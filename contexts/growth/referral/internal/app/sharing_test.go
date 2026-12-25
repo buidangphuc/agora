@@ -26,21 +26,15 @@ import (
 
 	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
 	"github.com/buidangphuc/agora/packages/go/pkg/logx"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/config"
-	"github.com/buidangphuc/agora/contexts/growth/referral/internal/store"
 	sharingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/sharing/v1"
 )
 
 func migratedSchema(t *testing.T) string {
 	t.Helper()
-	url := testkit.Schema(t, testkit.SharedPostgres(t))
-	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
-		t.Fatalf("migrate: %v", err)
-	}
-	return url
+	return testkit.MigratedDB(t).App
 }
 
 func TestNoInMemoryStoreOrFallbackInProductionSource(t *testing.T) {
@@ -109,7 +103,7 @@ func serviceRoot(t *testing.T) string {
 
 func TestHealthRecoversWhenDatabaseReturns(t *testing.T) {
 	// scenario: Health recovers when the database returns
-	url := testkit.Postgres(t)
+	url := testkit.MigratedDB(t).App
 	r := startApp(t, settings(testkit.FreePort(t), "local", sdkconfig.Postgres{URL: url}))
 	waitServing(t, r)
 
@@ -126,14 +120,18 @@ func TestHealthRecoversWhenDatabaseReturns(t *testing.T) {
 
 func setDatabaseAvailable(t *testing.T, url string, available bool) {
 	t.Helper()
-	admin, err := pgx.Connect(context.Background(), strings.Replace(url, "/test?", "/postgres?", 1))
+	target, err := pgx.ParseConfig(url)
+	if err != nil {
+		t.Fatalf("database address: %v", err)
+	}
+	admin, err := pgx.Connect(context.Background(), testkit.SharedPostgres(t))
 	if err != nil {
 		t.Fatalf("admin connect: %v", err)
 	}
 	defer func() { _ = admin.Close(context.Background()) }()
-	qs := []string{"ALTER DATABASE test ALLOW_CONNECTIONS " + strconv.FormatBool(available)}
+	qs := []string{"ALTER DATABASE " + target.Database + " ALLOW_CONNECTIONS " + strconv.FormatBool(available)}
 	if !available {
-		qs = append(qs, "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'test'")
+		qs = append(qs, "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '"+target.Database+"'")
 	}
 	for _, q := range qs {
 		if _, err := admin.Exec(context.Background(), q); err != nil {
@@ -350,7 +348,7 @@ func listServices(t *testing.T, r *running) ([]string, error) {
 
 func TestReflectionOffByDefault(t *testing.T) {
 	// scenario: Reflection is off by default
-	url := testkit.Schema(t, testkit.SharedPostgres(t))
+	url := testkit.MigratedDB(t).App
 	r := startApp(t, settings(testkit.FreePort(t), "local", sdkconfig.Postgres{URL: url}))
 	waitServing(t, r)
 
@@ -362,7 +360,7 @@ func TestReflectionOffByDefault(t *testing.T) {
 
 func TestReflectionEnabledLocally(t *testing.T) {
 	// scenario: Reflection works when enabled locally
-	url := testkit.Schema(t, testkit.SharedPostgres(t))
+	url := testkit.MigratedDB(t).App
 	s := settings(testkit.FreePort(t), "local", sdkconfig.Postgres{URL: url})
 	s.ReflectionEnabled = true
 	r := startApp(t, s)

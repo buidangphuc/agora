@@ -89,9 +89,9 @@ ADR-0016 layout under `internal/`:
 
 | Package | Role |
 |---|---|
-| `internal/app` | wiring: `grpcx.NewServer`, `rpc.Register`, outbox relay, `migrate up` |
+| `internal/app` | wiring: `grpcx.NewServer`, `rpc.Register`, outbox relay, the subcommand `backfill-campaign-sellers` |
 | `internal/config` | settings (SDK `config.Load`) |
-| `internal/store` | Postgres stores and embedded migrations |
+| `internal/store` | Postgres stores |
 | `internal/events` | event envelopes written to the outbox |
 | `internal/upstream` | `audit`, `listing`, `order` and `payment` clients |
 | `internal/consumer` | new-user voucher issuance from identity and referral events, verdict sweeper, purge, subscription renewal sweeper |
@@ -122,8 +122,8 @@ by the SDK outbox relay, so a Kafka outage delays publication but never fails th
 
 ## Data
 
-Own database `promotion_db` (user `promotion_svc`). One initial migration, `0001_initial`, in
-`internal/store/migrations/` (golang-migrate, `.up.sql`/`.down.sql`) creates the whole schema:
+Own database `promotion_db` (role `promotion_app`, which reads and writes rows only). One initial migration, `0001_initial`, in
+`contexts/growth/migrations/promotion/` (golang-migrate, `.up.sql`/`.down.sql`) creates the whole schema:
 
 | Table | Notes |
 |---|---|
@@ -140,9 +140,10 @@ Own database `promotion_db` (user `promotion_svc`). One initial migration, `0001
 | `promotion_processed_events` | consumer dedupe ledger |
 | `promotion_outbox` | transactional event outbox used by the relay (SDK shape) |
 
-Migrations are embedded in `internal/store/migrations` and applied by `server migrate up` (the
-`promotion-migrate` one-shot container in the root compose runs it; it needs only `ENV` and
-`DATABASE_URL`). The server itself does not run migrations.
+The service holds no migration and never migrates. The image `agora-growth-migrations`
+(`infra/docker/migrations.Dockerfile`, argument `promotion`) applies the SQL as the role `promotion_owner`; the
+`promotion-migrate` one-shot container in the root compose runs it. It needs only `DATABASE_URL` and exits non-zero on
+failure or a dirty state.
 
 ## Configuration
 
@@ -171,7 +172,7 @@ Startup fails when a required key is missing or invalid.
 | `OUTBOX_POLL_INTERVAL` | `1s` | outbox relay poll interval |
 | `OUTBOX_BATCH_SIZE` | `100` | rows per relay batch |
 | `OUTBOX_CLAIM_LOCK` | `60s` | relay row claim lock duration |
-| `UPSTREAM_LISTING_ADDR` (subcommand `backfill-campaign-sellers`) | none | `server backfill-campaign-sellers` with `ENV`, `DATABASE_URL` and `UPSTREAM_LISTING_ADDR` (all required) sets `seller_id` on campaigns where it is empty from `GetListing(listing_id).seller_id`, in keyset batches of 100. Idempotent, never overwrites; a deleted listing stays unassigned; a lookup failure stops the run (finished batches stay). Run once per environment after migrate |
+| `UPSTREAM_LISTING_ADDR` (subcommand `backfill-campaign-sellers`) | none | `server backfill-campaign-sellers` with `ENV`, `DATABASE_URL` and `UPSTREAM_LISTING_ADDR` (all required) sets `seller_id` on campaigns where it is empty from `GetListing(listing_id).seller_id`, in keyset batches of 100. Idempotent, never overwrites; a deleted listing stays unassigned; a lookup failure stops the run (finished batches stay). Runs with the login of the service, `promotion_app`. Run once per environment after the migrations |
 | `UPSTREAM_AUDIT_ADDR` | none | required. `audit` gRPC address (`audit:50066` in compose). Platform/unspecified-scope `CreateVoucher` (`voucher.platform_create`), `SHOP` `CreateVoucher` by a `promotion.admin` caller (`voucher.admin_create`), `DeactivateVoucher`, `UpdateVoucher`, admin `CreateCampaign`, `CancelCampaign`, `UpdateCampaign` and admin `CreateAdCampaign` write an audit event (as `service-promotion`, `audit.write`) before inserting; an audit failure is `Unavailable` and nothing is created. Seller paths are not audited |
 | `MAX_AD_BID` | `1000000` | Upper bound on a sponsored ad bid; larger is `InvalidArgument` |
 | `MAX_AD_BUDGET` | `1000000000` | Upper bound on an ad campaign budget; larger is `InvalidArgument` |
@@ -209,7 +210,7 @@ Standalone, from the repository root:
 ```bash
 cp contexts/growth/promotion/.env.example contexts/growth/promotion/.env     # DATABASE_URL points at localhost:5438; the compose Postgres is on localhost:5432
 make proto   # writes packages/go/gen; once, and after a proto change
-(cd contexts/growth/promotion && go run ./cmd/server migrate up)   # needs ENV and a reachable DATABASE_URL
+go run ./packages/go/cmd/migrate contexts/growth/migrations/promotion   # with DATABASE_URL of the login promotion_migrator
 make run UNIT=contexts/growth/promotion                 # go run ./cmd/server
 ```
 

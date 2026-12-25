@@ -35,14 +35,10 @@ func TestRunFailsOnUnreachableDatabase(t *testing.T) {
 
 func TestRunDoesNotMigrate(t *testing.T) {
 	// scenario: Boot does not migrate
-	url := freshURL(t)
+	url := testkit.EmptyDB(t).Owner
 	r := start(t, promoSettings(testkit.FreePort(t), url, deadBroker))
 	waitLiveness(t, r)
-	for _, table := range []string{"schema_migrations", "vouchers"} {
-		if tableExists(t, url, table) {
-			t.Errorf("table %s exists after boot; the service must not migrate", table)
-		}
-	}
+	assertNotMigrated(t, url)
 }
 
 func TestHealthServingAfterBoot(t *testing.T) {

@@ -11,10 +11,8 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
-	"github.com/buidangphuc/agora/contexts/growth/referral/internal/store"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 )
 
@@ -48,11 +46,8 @@ func topicText(t *testing.T, brokers, topic string) string {
 
 func TestErasureConsumerWiredOnIdentityTopic(t *testing.T) {
 	// REF-1, REF-3, REF-6, REF-8: the app consumes UserErased from identity.events on its own group
-	url := testkit.Postgres(t)
+	url := testkit.MigratedDB(t).App
 	brokers := testkit.Redpanda(t)
-	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
-		t.Fatalf("migrate: %v", err)
-	}
 	pool, err := pgxpool.New(context.Background(), url)
 	if err != nil {
 		t.Fatal(err)

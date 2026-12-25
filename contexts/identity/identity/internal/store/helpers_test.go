@@ -2,24 +2,19 @@ package store_test
 
 import (
 	"context"
-	"io/fs"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/config"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
 )
-
-func schemaDSN(t testing.TB) string {
-	t.Helper()
-	return testkit.Schema(t, testkit.SharedPostgres(t))
-}
 
 func openPool(t testing.TB, dsn string) *pgxpool.Pool {
 	t.Helper()
@@ -33,16 +28,18 @@ func openPool(t testing.TB, dsn string) *pgxpool.Pool {
 
 func latestPool(t testing.TB) *pgxpool.Pool {
 	t.Helper()
-	dsn := schemaDSN(t)
-	if err := migrate.Up(context.Background(), dsn, store.Migrations()); err != nil {
-		t.Fatalf("migrate: %v", err)
-	}
-	return openPool(t, dsn)
+	return openPool(t, testkit.MigratedDB(t).App)
+}
+
+func latestPools(t testing.TB) (app, owner *pgxpool.Pool) {
+	t.Helper()
+	db := testkit.MigratedDB(t)
+	return openPool(t, db.App), openPool(t, db.Owner)
 }
 
 func migrationSQL(t testing.TB, name string) string {
 	t.Helper()
-	b, err := fs.ReadFile(store.Migrations(), name)
+	b, err := os.ReadFile(filepath.Join(testkit.UnitMigrations(t), name))
 	if err != nil {
 		t.Fatalf("read %s: %v", name, err)
 	}

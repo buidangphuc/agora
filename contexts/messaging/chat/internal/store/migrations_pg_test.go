@@ -2,7 +2,8 @@ package store_test
 
 import (
 	"context"
-	"io/fs"
+	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -14,16 +15,9 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/postgres"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
-
-	"github.com/buidangphuc/agora/contexts/messaging/chat/internal/store"
 )
 
 const outboxTable = "chat_outbox_events"
-
-func freshSchema(t *testing.T) string {
-	t.Helper()
-	return testkit.Schema(t, testkit.SharedPostgres(t))
-}
 
 func openPool(t *testing.T, url string) *pgxpool.Pool {
 	t.Helper()
@@ -42,7 +36,7 @@ var (
 
 func TestOutboxSchemaMatchesSDK(t *testing.T) {
 	ctx := context.Background()
-	pool := chatDB(t)
+	pool := openPool(t, testkit.MigratedDB(t).Owner)
 
 	sdk, err := outbox.SchemaSQL(outboxTable)
 	if err != nil {
@@ -105,8 +99,12 @@ func TestOutboxSchemaMatchesSDK(t *testing.T) {
 	}
 }
 
+func TestMigrationFolder(t *testing.T) {
+	testkit.CheckMigrations(t)
+}
+
 func TestEveryUpHasDown(t *testing.T) {
-	entries, err := fs.ReadDir(store.Migrations(), ".")
+	entries, err := os.ReadDir(testkit.UnitMigrations(t))
 	if err != nil {
 		t.Fatalf("read migrations: %v", err)
 	}
@@ -120,10 +118,10 @@ func TestEveryUpHasDown(t *testing.T) {
 	}
 
 	ctx := context.Background()
-	pool := chatDB(t)
+	pool := openPool(t, testkit.MigratedDB(t).Owner)
 	down := func(name string) {
 		t.Helper()
-		sql, err := fs.ReadFile(store.Migrations(), name)
+		sql, err := os.ReadFile(filepath.Join(testkit.UnitMigrations(t), name))
 		if err != nil {
 			t.Fatalf("read %s: %v", name, err)
 		}

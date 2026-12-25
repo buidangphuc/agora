@@ -1028,7 +1028,7 @@ features:
       - "A failed migration fails the migrate subcommand"
     tags: [notification, unit]
     status: not-testable
-    notes: "VERIFIED BY `contexts/messaging/notification/internal/app` `TestMigrateUpFailsOnDirtyMigration`. Not producible end to end through the gateway (unit, database, log or boot level)."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-migrations-of-every-unit-are-checked."
   - id: notification-runtime.boot-never-migrates
     title: "Boot never migrates"
     persona: buyer

@@ -3,22 +3,18 @@ package store_test
 import (
 	"context"
 	"errors"
-	"net/url"
 	"os"
+	"path/filepath"
 	"reflect"
 	"sort"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
+	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
-
-	"github.com/buidangphuc/agora/contexts/ai/eval/internal/app"
-	"github.com/buidangphuc/agora/contexts/ai/eval/internal/config"
 )
 
 var baseTables = []string{
@@ -39,68 +35,10 @@ var viewColumns = map[string][]string{
 	"ab_arm_metrics":        {"arm", "day", "replies", "card_click_rate", "add_to_cart_rate", "error_rate", "p95_latency_ms", "token_cost"},
 }
 
-var dbSeq int
-
-func withDB(t *testing.T, adminURL string) string {
+func migratedDB(t *testing.T) (owner, ro string) {
 	t.Helper()
-	dbSeq++
-	name := "evaltest_" + strings.ReplaceAll(strings.ToLower(t.Name()), "/", "_")
-	name = strings.ReplaceAll(name, "-", "_")
-	if len(name) > 40 {
-		name = name[:40]
-	}
-	name += "_" + string(rune('a'+dbSeq))
-	ctx := context.Background()
-	c, err := pgx.Connect(ctx, adminURL)
-	if err != nil {
-		t.Fatalf("connect admin: %v", err)
-	}
-	defer c.Close(ctx)
-	if _, err := c.Exec(ctx, "CREATE DATABASE "+name); err != nil {
-		t.Fatalf("create database: %v", err)
-	}
-	u, _ := url.Parse(adminURL)
-	u.Path = "/" + name
-	return u.String()
-}
-
-func roleURL(t *testing.T, dbURL, user, password string) string {
-	t.Helper()
-	u, err := url.Parse(dbURL)
-	if err != nil {
-		t.Fatal(err)
-	}
-	u.User = url.UserPassword(user, password)
-	return u.String()
-}
-
-func migrateWith(t *testing.T, dbURL string) {
-	t.Helper()
-	s := config.Settings{
-		Runtime:  sdkconfig.Runtime{Env: "local", LogLevel: "error", LogJSON: true},
-		GRPC:     sdkconfig.GRPC{Host: "127.0.0.1", Port: testkit.FreePort(t), ShutdownGrace: 5 * time.Second},
-		Postgres: sdkconfig.Postgres{URL: dbURL},
-	}
-	if err := app.Migrate(context.Background(), s); err != nil {
-		t.Fatalf("Migrate: %v", err)
-	}
-}
-
-func unsetROPassword(t *testing.T) {
-	t.Helper()
-	t.Setenv("EVAL_RO_PASSWORD", "")
-	if err := os.Unsetenv("EVAL_RO_PASSWORD"); err != nil {
-		t.Fatal(err)
-	}
-}
-
-func migratedDB(t *testing.T) (admin, ro string) {
-	t.Helper()
-	unsetROPassword(t)
-	adminURL := testkit.Postgres(t)
-	db := withDB(t, adminURL)
-	migrateWith(t, db)
-	return db, roleURL(t, db, "eval_ro", "eval_ro_local")
+	db := testkit.MigratedDB(t)
+	return db.Owner, db.As("eval_ro", "eval_ro_local")
 }
 
 func connect(t *testing.T, dsn string) *pgx.Conn {
@@ -143,8 +81,8 @@ func TestReadOnlyRoleGrants_EO07(t *testing.T) {
 }
 
 func TestReadOnlyRoleHasNoBaseTablePrivilege_EO07(t *testing.T) {
-	adminDSN, _ := migratedDB(t)
-	a := connect(t, adminDSN)
+	ownerDSN, _ := migratedDB(t)
+	a := connect(t, ownerDSN)
 	ctx := context.Background()
 	for _, tbl := range baseTables {
 		var exists, sel bool
@@ -164,30 +102,30 @@ func TestReadOnlyRoleHasNoBaseTablePrivilege_EO07(t *testing.T) {
 }
 
 func TestServiceRoleCanUseBaseTables_EO20(t *testing.T) {
-	adminDSN, _ := migratedDB(t)
-	a := connect(t, adminDSN)
+	ownerDSN, _ := migratedDB(t)
+	a := connect(t, ownerDSN)
 	ctx := context.Background()
 	var exists bool
-	if err := a.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='eval_svc')").Scan(&exists); err != nil || !exists {
-		t.Fatalf("role eval_svc must exist: %v", err)
+	if err := a.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='eval_app')").Scan(&exists); err != nil || !exists {
+		t.Fatalf("role eval_app must exist: %v", err)
 	}
 	for _, tbl := range baseTables {
 		for _, priv := range []string{"SELECT", "INSERT", "UPDATE", "DELETE"} {
 			var ok bool
-			if err := a.QueryRow(ctx, "SELECT has_table_privilege('eval_svc', $1, $2)", tbl, priv).Scan(&ok); err != nil {
+			if err := a.QueryRow(ctx, "SELECT has_table_privilege('eval_app', $1, $2)", tbl, priv).Scan(&ok); err != nil {
 				t.Fatalf("%s %s: %v", tbl, priv, err)
 			}
 			if !ok {
-				t.Errorf("eval_svc must hold %s on %s", priv, tbl)
+				t.Errorf("eval_app must hold %s on %s", priv, tbl)
 			}
 		}
 	}
 }
 
 func TestReadOnlyRoleCannotWrite_EO19(t *testing.T) {
-	adminDSN, ro := migratedDB(t)
+	ownerDSN, ro := migratedDB(t)
 	c := connect(t, ro)
-	a := connect(t, adminDSN)
+	a := connect(t, ownerDSN)
 	ctx := context.Background()
 	stmts := []string{}
 	for _, v := range dashViews {
@@ -243,8 +181,8 @@ func TestReadOnlyRoleCannotWrite_EO19(t *testing.T) {
 }
 
 func TestReadOnlyRoleHasNoOtherSchemaAccess_EO07(t *testing.T) {
-	adminDSN, _ := migratedDB(t)
-	a := connect(t, adminDSN)
+	ownerDSN, _ := migratedDB(t)
+	a := connect(t, ownerDSN)
 	ctx := context.Background()
 	var usage, create, dashUsage, dashCreate bool
 	if err := a.QueryRow(ctx, `SELECT has_schema_privilege('eval_ro','eval_dash','USAGE'), has_schema_privilege('eval_ro','eval_dash','CREATE'),
@@ -257,8 +195,8 @@ func TestReadOnlyRoleHasNoOtherSchemaAccess_EO07(t *testing.T) {
 }
 
 func TestMigrationsCreateContract_EO20(t *testing.T) {
-	adminDSN, _ := migratedDB(t)
-	a := connect(t, adminDSN)
+	ownerDSN, _ := migratedDB(t)
+	a := connect(t, ownerDSN)
 	ctx := context.Background()
 	rows, err := a.Query(ctx, "SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='eval_dash' AND c.relkind IN ('r','v','m','f','p') ORDER BY 1")
 	if err != nil {
@@ -286,49 +224,46 @@ func TestMigrationsCreateContract_EO20(t *testing.T) {
 	if err := a.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='eval_ro' AND rolcanlogin AND NOT rolsuper AND NOT rolcreatedb AND NOT rolcreaterole)").Scan(&role); err != nil || !role {
 		t.Errorf("eval_ro must exist as plain login role: %v", err)
 	}
-	migrateWith(t, adminURLOnly(adminDSN))
+	if err := migrate.Up(ctx, ownerDSN, os.DirFS(testkit.UnitMigrations(t))); err != nil {
+		t.Fatalf("second run: %v", err)
+	}
 	var v int
 	if err := a.QueryRow(ctx, "SELECT version FROM schema_migrations").Scan(&v); err != nil || v != 2 {
 		t.Errorf("schema_migrations version = %d, %v, want 2", v, err)
 	}
 }
 
-func adminURLOnly(s string) string { return s }
+func TestMigrationFolder(t *testing.T) {
+	testkit.CheckMigrations(t)
+}
 
-func TestReadOnlyRolePassword_EO23(t *testing.T) {
-	unsetROPassword(t)
-	adminURL := testkit.Postgres(t)
-
-	db1 := withDB(t, adminURL)
-	migrateWith(t, db1)
-	tryLogin := func(dsn string) error {
-		c, err := pgx.Connect(context.Background(), dsn)
-		if err == nil {
-			_ = c.Close(context.Background())
+func TestDownMigrationsKeepTheBootstrapSchema(t *testing.T) {
+	c := connect(t, testkit.MigratedDB(t).Owner)
+	ctx := context.Background()
+	apply := func(name string) {
+		t.Helper()
+		sql, err := os.ReadFile(filepath.Join(testkit.UnitMigrations(t), name))
+		if err != nil {
+			t.Fatal(err)
 		}
-		return err
+		if _, err := c.Exec(ctx, string(sql)); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
 	}
-	if err := tryLogin(roleURL(t, db1, "eval_ro", "eval_ro_local")); err != nil {
-		t.Fatalf("eval_ro must log in with the default password: %v", err)
+	apply("0002_ab_daily_unmeasured.down.sql")
+	apply("0001_init.down.sql")
+	var schema bool
+	var left int
+	if err := c.QueryRow(ctx, `SELECT to_regnamespace('eval_dash') IS NOT NULL,
+		(SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+			WHERE n.nspname IN ('eval_dash', 'public') AND c.relkind IN ('r', 'p', 'v') AND c.relname <> 'schema_migrations')`).Scan(&schema, &left); err != nil {
+		t.Fatal(err)
 	}
-	if err := tryLogin(roleURL(t, db1, "eval_ro", "wrong")); err == nil {
-		t.Error("wrong password must be rejected")
+	if !schema || left != 0 {
+		t.Fatalf("after down: schema eval_dash exists = %v, relations left = %d, want true and 0", schema, left)
 	}
-
-	t.Setenv("EVAL_RO_PASSWORD", "s3cret")
-	db2 := withDB(t, adminURL)
-	migrateWith(t, db2)
-	c, err := pgx.Connect(context.Background(), roleURL(t, db2, "eval_ro", "s3cret"))
-	if err != nil {
-		t.Fatalf("eval_ro must log in with EVAL_RO_PASSWORD: %v", err)
-	}
-	_ = c.Close(context.Background())
-	if err := tryLogin(roleURL(t, db2, "eval_ro", "eval_ro_local")); err == nil {
-		t.Error("default password must be rejected once EVAL_RO_PASSWORD is set")
-	}
-	if err := tryLogin(roleURL(t, db2, "eval_ro", "wrong")); err == nil {
-		t.Error("wrong password must be rejected")
-	}
+	apply("0001_init.up.sql")
+	apply("0002_ab_daily_unmeasured.up.sql")
 }
 
 func TestViewColumnsExact_EO26_EO24(t *testing.T) {
@@ -382,8 +317,8 @@ func TestViewsHoldNoSensitiveColumns_EO21(t *testing.T) {
 }
 
 func TestReliabilityViewDoesNotComputePseudonym_EO21(t *testing.T) {
-	adminDSN, _ := migratedDB(t)
-	a := connect(t, adminDSN)
+	ownerDSN, _ := migratedDB(t)
+	a := connect(t, ownerDSN)
 	var def string
 	if err := a.QueryRow(context.Background(), "SELECT pg_get_viewdef('eval_dash.labeler_reliability'::regclass)").Scan(&def); err != nil {
 		t.Fatal(err)

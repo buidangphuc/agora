@@ -85,14 +85,14 @@ func TestReadme_MarksPortAndUpstreamsRequired_NoFallbackCodeInTheBinary(t *testi
 }
 
 // Scenario: Engagement SDK: Old packages are gone (README operations section).
-func TestReadme_DocumentsMigrateUpHealthOutboxAndCheck_OldPackagesAreGone(t *testing.T) {
+func TestReadme_DocumentsMigrationsHealthOutboxAndCheck_OldPackagesAreGone(t *testing.T) {
 	r := readme(t)
-	for _, s := range []string{"migrate up", "`liveness`", "`postgres`", "outbox", "make check", "LOG_KEY_FP_SECRET"} {
+	for _, s := range []string{"contexts/community/migrations/engagement", "agora-community-migrations", "`liveness`", "`postgres`", "outbox", "make check", "LOG_KEY_FP_SECRET"} {
 		if !strings.Contains(r, s) {
 			t.Errorf("README must mention %q", s)
 		}
 	}
-	if strings.Contains(r, "never by the server") && !strings.Contains(r, "migrate up") {
-		t.Error("README must describe the migrate up subcommand")
+	if strings.Contains(r, "migrate up") {
+		t.Error("README must not describe the removed migrate up subcommand")
 	}
 }

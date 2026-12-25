@@ -2,11 +2,8 @@ package review_test
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"errors"
 	"fmt"
-	"net/url"
 	"sort"
 	"strings"
 	"sync"
@@ -15,11 +12,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
-	"github.com/buidangphuc/agora/contexts/ai/eval/internal/app"
-	"github.com/buidangphuc/agora/contexts/ai/eval/internal/config"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/langfuse"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/review"
 )
@@ -98,32 +92,7 @@ func mkTrace(id string, extra ...string) langfuse.Trace {
 
 func newDB(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	adminURL := testkit.Postgres(t)
-	var raw [6]byte
-	if _, err := rand.Read(raw[:]); err != nil {
-		t.Fatal(err)
-	}
-	name := "evalrev_" + hex.EncodeToString(raw[:])
-	ctx := context.Background()
-	admin, err := pgxpool.New(ctx, adminURL)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer admin.Close()
-	if _, err := admin.Exec(ctx, "CREATE DATABASE "+name); err != nil {
-		t.Fatalf("create database: %v", err)
-	}
-	u, _ := url.Parse(adminURL)
-	u.Path = "/" + name
-	s := config.Settings{
-		Runtime:  sdkconfig.Runtime{Env: "local", LogLevel: "error", LogJSON: true},
-		GRPC:     sdkconfig.GRPC{Host: "127.0.0.1", Port: testkit.FreePort(t), ShutdownGrace: 5 * time.Second},
-		Postgres: sdkconfig.Postgres{URL: u.String()},
-	}
-	if err := app.Migrate(ctx, s); err != nil {
-		t.Fatalf("Migrate: %v", err)
-	}
-	pool, err := pgxpool.New(ctx, u.String())
+	pool, err := pgxpool.New(context.Background(), testkit.MigratedDB(t).App)
 	if err != nil {
 		t.Fatal(err)
 	}

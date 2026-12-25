@@ -24,6 +24,10 @@ var (
 		"TestCreateVoucherNilAuditUnavailable":          true,
 		"TestCreateVoucherShopAdminNilAuditUnavailable": true,
 		"TestCreateVoucherPlatformSellerDeniedNilAudit": true,
+		"TestMigrateUpMigratesEmptyDatabase":            true,
+		"TestMigrateUpTwiceIsNoop":                      true,
+		"TestMigrateUpFailsOnDirtyState":                true,
+		"TestLoadMigrateNeedsOnlyEnvAndDatabaseURL":     true,
 	}
 
 	removedPackages = []string{"service", "handler", "repository", "producer", "interceptor", "grpcserver", "bootstrap", "featureflags"}

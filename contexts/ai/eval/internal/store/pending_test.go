@@ -7,19 +7,22 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
+
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/store"
 )
 
 const pauseLock = 4242
 
-func pauseLabelInserts(t *testing.T, p *pgxpool.Pool) *pgxpool.Conn {
+func pauseLabelInserts(t *testing.T, db testkit.DB, p *pgxpool.Pool) *pgxpool.Conn {
 	t.Helper()
-	mustExec(t, p, `CREATE FUNCTION test_pause_label_insert() RETURNS trigger LANGUAGE plpgsql AS $$
+	owner := openPool(t, db.Owner)
+	mustExec(t, owner, `CREATE FUNCTION test_pause_label_insert() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   PERFORM pg_advisory_xact_lock(4242);
   RETURN NULL;
 END $$`)
-	mustExec(t, p, `CREATE TRIGGER test_pause_label_insert AFTER INSERT ON eval_labels FOR EACH STATEMENT EXECUTE FUNCTION test_pause_label_insert()`)
+	mustExec(t, owner, `CREATE TRIGGER test_pause_label_insert AFTER INSERT ON eval_labels FOR EACH STATEMENT EXECUTE FUNCTION test_pause_label_insert()`)
 	gate, err := p.Acquire(context.Background())
 	if err != nil {
 		t.Fatal(err)
@@ -58,13 +61,14 @@ func thumbVerdict(t *testing.T, p *pgxpool.Pool, trace, labeler string) string {
 }
 
 func TestResolveKeepsVoteWhenSnapshotLandsMidResolve(t *testing.T) {
-	p := poolDB(t)
+	db := testkit.MigratedDB(t)
+	p := openPool(t, db.App)
 	ctx := context.Background()
 	st := store.New(p)
 	if err := st.AddPendingFeedback(ctx, "req-mid", "buyer-1", "hmac-1", "pass", time.Now().Add(time.Hour)); err != nil {
 		t.Fatal(err)
 	}
-	gate := pauseLabelInserts(t, p)
+	gate := pauseLabelInserts(t, db, p)
 	done := make(chan error, 1)
 	go func() { done <- st.ResolvePendingFeedback(ctx, time.Now()) }()
 	waitForPausedInsert(t, p)

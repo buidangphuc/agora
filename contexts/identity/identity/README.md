@@ -101,7 +101,7 @@ the gateway knows how long to deny that session's token.
 
 ## Data
 
-Database `identity_db`. Migrations in `internal/store/migrations` (golang-migrate): `0001_init`, `0002_account_email`:
+Database `identity_db`, role `identity_app`, which reads and writes rows only. Migrations in `contexts/identity/migrations/identity`: `0001_init`, `0002_account_email`:
 
 | Table | Holds |
 |---|---|
@@ -122,14 +122,14 @@ Retention: `sessions` and `login_history` rows are purged by a background sweepe
 
 Account erasure: every `ACCOUNT_ERASURE_SWEEP_INTERVAL` the erasure sweeper takes users whose `erase_after` has passed, deletes their `user_addresses`, `sessions`, `login_history`, `handoff_codes`, `password_reset_tokens` and `account_mails` rows, replaces the username with `deleted_<16 hex characters>`, blanks the password hash, roles and email addresses, sets status `deleted` and enqueues `UserErased`, one transaction per user (`EraseOne` in `internal/store/account_deletion.go`). `consents` rows are kept. Before each erasure the sweeper asks the same order and payment obligation sources as `RequestAccountDeletion` (open orders, open returns, wallet balance, pending payouts); an account with a blocker, or whose source is unreachable, is skipped for that tick with its request untouched and re-checked on every later tick (no cap, no auto-cancel). The tick lists due accounts in keyset pages (`erase_after`, id) so blocked accounts never starve others, and logs only the count (`accounts_deferred`). `EraseOne` re-locks the row `FOR UPDATE SKIP LOCKED` and re-checks it is still due; the check-to-erase window stays open.
 
-All user-owned tables reference `users(id)` with `ON DELETE CASCADE`, except `consents`, which references it without a cascade. Migrations are never run by the
-service at boot. Run `server migrate up` (the `identity-migrate` job in the root compose does
-this) before the service starts; standalone use `make migrate UNIT=contexts/identity/identity`. A dirty `schema_migrations` state
-fails the subcommand and needs manual repair. A database created before the single initial migration has a higher
+All user-owned tables reference `users(id)` with `ON DELETE CASCADE`, except `consents`, which references it without a cascade. The service holds no migration, never migrates at boot and takes no argument. The image `agora-identity-migrations`
+(`infra/docker/migrations.Dockerfile`, argument `identity`) applies the SQL as the role `identity_owner` before the service starts (the `identity-migrate` job
+in the root compose); standalone use `make migrate UNIT=contexts/identity/identity`. A dirty `schema_migrations` state
+fails the run and needs manual repair. A database created before the single initial migration has a higher
 version there and cannot be migrated; drop and recreate it.
 
 Deploy order: `REFRESH_TOKEN_HMAC_SECRET` must be in `identity-env` first (on an existing cluster `vault-config` syncs before
-this service, `docs/runbooks/refresh-token-key-rollout.md`), then run `migrate up`, then roll out the service. To requeue outbox rows
+this service, `docs/runbooks/refresh-token-key-rollout.md`), then run the migrations, then roll out the service. To requeue outbox rows
 parked as `failed` by hand:
 
 ```sql
@@ -212,7 +212,7 @@ Standalone, from the repository root with the shared Postgres on `:5432` (`make`
 docker compose up -d postgres redpanda
 cp contexts/identity/identity/.env.example contexts/identity/identity/.env     # then set JWT_PRIVATE_KEY, see below
 make proto   # writes packages/go/gen; once, and after a proto change
-make migrate UNIT=contexts/identity/identity             # runs `server migrate up`
+make migrate UNIT=contexts/identity/identity             # applies contexts/identity/migrations/identity
 make run UNIT=contexts/identity/identity
 ```
 

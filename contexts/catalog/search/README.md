@@ -154,10 +154,12 @@ Handling (`internal/events/listing.go`):
   graph: the graph missed the nearest listing and SEMANTIC mode then answered nothing. The cost grows with the number of
   listings (about 12 ms at 90,000). An index created before this setting keeps its engine until it is rebuilt.
 - Postgres `search_db`, table `saved_searches` (`id`, `user_id`, `query`, `filters` JSONB,
-  `created_at`; index on `(user_id, created_at DESC)`), from `internal/store/migrations/0001_init.{up,down}.sql`.
-- Migrations are embedded in the server binary and applied only by `server migrate up`, never at boot. In root
+  `created_at`; index on `(user_id, created_at DESC)`), from `contexts/catalog/migrations/search/0001_init.{up,down}.sql`.
+  The server and the indexer log in as `search_app`, which reads and writes rows only.
+- Neither binary holds a migration or migrates at boot. The image `agora-catalog-migrations`
+  (`infra/docker/migrations.Dockerfile`, argument `search`) applies the SQL as the role `search_owner`. In root
   compose, the `search-migrate` one-shot runs it and `search` and `search-indexer` depend on it. Standalone, run
-  `make migrate UNIT=contexts/catalog/search` against `DATABASE_URL`.
+  `make migrate UNIT=contexts/catalog/search` with a `DATABASE_URL` of the login `search_migrator`.
 - The server always uses the Postgres store (the DB is pinged at startup and the server fails
   to start if it is unreachable). There is no in-memory fallback.
 
@@ -224,7 +226,7 @@ Standalone, from the repository root (`make` does not load the file, export its 
 docker compose up -d postgres opensearch redpanda
 cp contexts/catalog/search/.env.example contexts/catalog/search/.env
 make proto   # writes packages/go/gen; once, and after a proto change
-make migrate UNIT=contexts/catalog/search
+make migrate UNIT=contexts/catalog/search                                        # with DATABASE_URL of the login search_migrator
 GRPC_PORT=50053 make run UNIT=contexts/catalog/search BIN=indexer     # Kafka -> OpenSearch; health on :50053
 make run UNIT=contexts/catalog/search                                            # gRPC on :50052
 ```

@@ -25,12 +25,10 @@ import (
 
 	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
 	"github.com/buidangphuc/agora/packages/go/pkg/healthx"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
 	"github.com/buidangphuc/agora/contexts/identity/verification/internal/app"
 	"github.com/buidangphuc/agora/contexts/identity/verification/internal/config"
-	"github.com/buidangphuc/agora/contexts/identity/verification/internal/store"
 	auditv1 "github.com/buidangphuc/agora/packages/go/gen/platform/audit/v1"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
@@ -156,22 +154,6 @@ func runMustFail(t *testing.T, s config.Settings, within time.Duration) error {
 	return nil
 }
 
-func tableExists(t *testing.T, url, table string) bool {
-	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	conn, err := pgx.Connect(ctx, url)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = conn.Close(context.Background()) }()
-	var reg *string
-	if err := conn.QueryRow(ctx, "SELECT to_regclass($1)::text", table).Scan(&reg); err != nil {
-		t.Fatal(err)
-	}
-	return reg != nil
-}
-
 func serviceRoot(t *testing.T) string {
 	t.Helper()
 	_, file, _, ok := runtime.Caller(0)
@@ -181,53 +163,38 @@ func serviceRoot(t *testing.T) string {
 	return filepath.Join(filepath.Dir(file), "..", "..")
 }
 
-func TestMigrateUpSubcommandAppliesSchema(t *testing.T) {
-	// scenario: Migrate up subcommand applies schema
-	url := testkit.Schema(t, testkit.SharedPostgres(t))
-	root := serviceRoot(t)
-	bin := filepath.Join(t.TempDir(), "server")
-
-	build := exec.Command("go", "build", "-o", bin, "./cmd/server")
-	build.Dir = root
-	if out, err := build.CombinedOutput(); err != nil {
-		t.Fatalf("go build ./cmd/server: %v\n%s", err, out)
+func count(t *testing.T, url, from string) int {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	conn, err := pgx.Connect(ctx, url)
+	if err != nil {
+		t.Fatal(err)
 	}
-
-	for i := 0; i < 2; i++ {
-		ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
-		cmd := exec.CommandContext(ctx, bin, "migrate", "up")
-		cmd.Env = []string{"DATABASE_URL=" + url}
-		out, err := cmd.CombinedOutput()
-		cancel()
-		if err != nil {
-			t.Fatalf("migrate up run %d: %v\n%s", i+1, err, out)
-		}
+	defer func() { _ = conn.Close(context.Background()) }()
+	var n int
+	if err := conn.QueryRow(ctx, "SELECT count(*) FROM "+from).Scan(&n); err != nil {
+		t.Fatal(err)
 	}
-	if !tableExists(t, url, "kyc_submissions") {
-		t.Error("kyc_submissions missing after migrate up")
-	}
+	return n
 }
 
 func TestRunDoesNotMigrate(t *testing.T) {
-	// scenario: Run does not migrate
-	url := testkit.Schema(t, testkit.SharedPostgres(t))
+	// scenario: Boot never migrates
+	url := testkit.EmptyDB(t).Owner
 	r := startApp(t, settings(t, testkit.FreePort(t), url))
 	waitServing(t, r)
 
-	for _, table := range []string{"kyc_submissions", "schema_migrations"} {
-		if tableExists(t, url, table) {
-			t.Errorf("table %s exists after boot; Run must not migrate", table)
-		}
+	if n := count(t, url, "pg_tables WHERE schemaname = 'public' AND tablename <> 'schema_migrations'"); n != 0 {
+		t.Errorf("%d tables exist after boot; Run must not migrate", n)
+	}
+	if n := count(t, url, "schema_migrations"); n != 0 {
+		t.Errorf("schema_migrations holds %d rows after boot, want none", n)
 	}
 }
 
-func TestRunAfterMigrateServes(t *testing.T) {
-	// scenario: Migrate up subcommand applies schema (library path used by the subcommand)
-	url := testkit.Schema(t, testkit.SharedPostgres(t))
-	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
-		t.Fatalf("migrate: %v", err)
-	}
-	r := startApp(t, settings(t, testkit.FreePort(t), url))
+func TestRunOnMigratedDatabaseServes(t *testing.T) {
+	r := startApp(t, settings(t, testkit.FreePort(t), testkit.MigratedDB(t).App))
 	waitServing(t, r)
 }
 
@@ -255,7 +222,7 @@ func TestRunFailsWhenDatabaseUnreachable(t *testing.T) {
 
 func TestUnknownMockAdapterFailsBoot(t *testing.T) {
 	// scenario: Unknown mock adapter fails boot
-	url := testkit.Schema(t, testkit.SharedPostgres(t))
+	url := testkit.MigratedDB(t).App
 	port := testkit.FreePort(t)
 	s := settings(t, port, url)
 	s.MockData = sdkconfig.MockData{Adapters: "kyc"}
@@ -268,7 +235,7 @@ func TestUnknownMockAdapterFailsBoot(t *testing.T) {
 
 func TestHealthServingWhenDatabaseUp(t *testing.T) {
 	// scenario: Health serving when database up
-	url := testkit.Schema(t, testkit.SharedPostgres(t))
+	url := testkit.MigratedDB(t).App
 	r := startApp(t, settings(t, testkit.FreePort(t), url))
 	waitServing(t, r)
 	testkit.Eventually(t, healthWindow, func() bool {
@@ -313,7 +280,7 @@ func TestReadinessFollowsDatabaseLivenessIndependent(t *testing.T) {
 
 func TestRunShutsDownWithinGrace(t *testing.T) {
 	// scenario: Run shuts down within grace
-	url := testkit.Schema(t, testkit.SharedPostgres(t))
+	url := testkit.MigratedDB(t).App
 	s := settings(t, testkit.FreePort(t), url)
 	s.ShutdownGrace = 2 * time.Second
 	r := startApp(t, s)
@@ -336,7 +303,7 @@ func TestRunShutsDownWithinGrace(t *testing.T) {
 
 func TestReflectionOffByDefault(t *testing.T) {
 	// scenario: Reflection off by default
-	url := testkit.Schema(t, testkit.SharedPostgres(t))
+	url := testkit.MigratedDB(t).App
 	r := startApp(t, settings(t, testkit.FreePort(t), url))
 	waitServing(t, r)
 
@@ -385,10 +352,7 @@ func userErased(t *testing.T, eventID, user string) []byte {
 }
 
 func TestRunAppliesDuplicateUserErasedWithoutDeadLettering(t *testing.T) {
-	url := testkit.Schema(t, testkit.SharedPostgres(t))
-	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
-		t.Fatalf("migrate: %v", err)
-	}
+	url := testkit.MigratedDB(t).App
 	ctx := context.Background()
 	db, err := pgx.Connect(ctx, url)
 	if err != nil {

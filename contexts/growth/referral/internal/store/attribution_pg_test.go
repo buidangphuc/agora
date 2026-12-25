@@ -11,6 +11,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
+
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/store"
 	referralv1 "github.com/buidangphuc/agora/packages/go/gen/platform/referral/v1"
 )
@@ -49,12 +51,13 @@ func removeOutboxFailure(t *testing.T, pool *pgxpool.Pool) {
 
 func TestAttributionRollsBackWithOutbox(t *testing.T) {
 	ctx := context.Background()
-	pool := schemaPool(t)
+	db := testkit.MigratedDB(t)
+	pool, owner := openPool(t, db.App), openPool(t, db.Owner)
 	r := store.NewPostgresReferralRepo(pool)
 	if _, err := r.CreateCode(ctx, "alice", "REFAAAA1111"); err != nil {
 		t.Fatal(err)
 	}
-	installOutboxFailure(t, pool, "")
+	installOutboxFailure(t, owner, "")
 
 	in := store.UserRegisteredInput{EventID: "ev-1", UserID: "bob", ReferralCode: "REFAAAA1111", RegisteredAt: t0, At: t0, LifetimeCap: 50}
 	if err := r.ApplyUserRegistered(ctx, in); err == nil {
@@ -67,7 +70,7 @@ func TestAttributionRollsBackWithOutbox(t *testing.T) {
 		t.Fatalf("processed events = %d after rollback, want 0 so the event is retried", n)
 	}
 
-	removeOutboxFailure(t, pool)
+	removeOutboxFailure(t, owner)
 	if err := r.ApplyUserRegistered(ctx, in); err != nil {
 		t.Fatalf("retry: %v", err)
 	}
@@ -214,12 +217,13 @@ func TestConcurrentSweepReleasesOnce(t *testing.T) {
 
 func TestReleaseRollsBackWithOutbox(t *testing.T) {
 	ctx := context.Background()
-	pool := schemaPool(t)
+	db := testkit.MigratedDB(t)
+	pool, owner := openPool(t, db.App), openPool(t, db.Owner)
 	r := store.NewPostgresReferralRepo(pool)
 	dueReward(t, r, "alice", "REFAAAA1111", "bob", "o1")
 	now := t0.Add(2 * time.Hour)
 
-	installOutboxFailure(t, pool, "WHEN (NEW.event_type = '"+typeReleased+"')")
+	installOutboxFailure(t, owner, "WHEN (NEW.event_type = '"+typeReleased+"')")
 	_, _ = r.ReleaseDue(ctx, releaseIn(now, 5, 50))
 
 	rw, err := r.GetRewardByOrder(ctx, "o1")
@@ -231,7 +235,7 @@ func TestReleaseRollsBackWithOutbox(t *testing.T) {
 		t.Fatalf("after failed release: reward %s released_at=%v referral %s", rw.Status, rw.ReleasedAt, ref.Status)
 	}
 
-	removeOutboxFailure(t, pool)
+	removeOutboxFailure(t, owner)
 	n, err := r.ReleaseDue(ctx, releaseIn(now.Add(time.Minute), 5, 50))
 	if err != nil || n != 1 {
 		t.Fatalf("retry sweep = %d, %v; want 1 release", n, err)

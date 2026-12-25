@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io/fs"
 	"strings"
 	"testing"
 
@@ -12,8 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
-
-	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
 func pgCode(err error) string {
@@ -41,15 +39,12 @@ func scalar[T any](t *testing.T, pool *pgxpool.Pool, sql string, args ...any) T 
 	return v
 }
 
+func TestMigrationFolder(t *testing.T) {
+	testkit.CheckMigrations(t)
+}
+
 func TestMigrationsApplyUpDownUp(t *testing.T) {
-	names, err := fs.Glob(store.Migrations(), "*.sql")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := strings.Join(names, ","); got != "0001_init.down.sql,0001_init.up.sql,0002_payout_queue.down.sql,0002_payout_queue.up.sql" {
-		t.Fatalf("migrations = %s", got)
-	}
-	pool := migratedPool(t)
+	pool := openPool(t, testkit.MigratedDB(t).Owner)
 	tables := func() int {
 		return scalar[int](t, pool, `SELECT count(*) FROM pg_tables WHERE schemaname = current_schema() AND tablename <> 'schema_migrations'`)
 	}
@@ -88,7 +83,7 @@ func columnsOf(t *testing.T, pool *pgxpool.Pool, table string) string {
 
 func TestOutboxTableMatchesSDKSchema(t *testing.T) {
 	const reference = "sdk_reference_events"
-	pool := migratedPool(t)
+	pool := openPool(t, testkit.MigratedDB(t).Owner)
 	ddl, err := outbox.SchemaSQL(reference)
 	if err != nil {
 		t.Fatal(err)

@@ -7121,7 +7121,7 @@ features:
       - "migrate up applies the embedded migrations and exits"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY order `cmd/server` `TestMigrateUpAppliesEmbeddedMigrations`. Not producible end to end through the gateway (unit level)."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-migrations-of-every-unit-are-checked."
   - id: order.gosdk-migrate-up-against-an-unreachable-postgres-fails
     title: "migrate up against an unreachable Postgres fails"
     persona: admin
@@ -7133,7 +7133,7 @@ features:
       - "migrate up against an unreachable Postgres fails"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY order `cmd/server` `TestMigrateUpFailsWhenPostgresUnreachable`. Not producible end to end through the gateway (unit level)."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-runner-names-what-is-missing."
   - id: order.gosdk-a-dry-run-counts-rows-and-calls-nothing
     title: "A dry run counts rows and calls nothing"
     persona: admin

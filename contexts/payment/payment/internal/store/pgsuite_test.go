@@ -2,7 +2,8 @@ package store_test
 
 import (
 	"context"
-	"io/fs"
+	"os"
+	"path/filepath"
 	"sync"
 	"testing"
 
@@ -10,18 +11,15 @@ import (
 	"github.com/twmb/franz-go/pkg/kgo"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/config"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
-
-	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 )
 
 const outboxTable = "payment_outbox_events"
 
 func migrationSQL(t *testing.T, name string) string {
 	t.Helper()
-	body, err := fs.ReadFile(store.Migrations(), name)
+	body, err := os.ReadFile(filepath.Join(testkit.UnitMigrations(t), name))
 	if err != nil {
 		t.Fatalf("read %s: %v", name, err)
 	}
@@ -30,11 +28,12 @@ func migrationSQL(t *testing.T, name string) string {
 
 func migratedPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	dsn := testkit.Schema(t, testkit.SharedPostgres(t))
-	if err := migrate.Up(context.Background(), dsn, store.Migrations()); err != nil {
-		t.Fatalf("migrate: %v", err)
-	}
-	pool, err := pgxpool.New(context.Background(), dsn)
+	return openPool(t, testkit.MigratedDB(t).App)
+}
+
+func openPool(t *testing.T, url string) *pgxpool.Pool {
+	t.Helper()
+	pool, err := pgxpool.New(context.Background(), url)
 	if err != nil {
 		t.Fatalf("connect: %v", err)
 	}

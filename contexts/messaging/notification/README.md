@@ -79,9 +79,10 @@ The consumers always start with the service. Brokers are shared by all five; top
 
 ## Data
 
-Database `notification_db` on the shared Postgres (user `notification_svc`). Migrations
-`0001_init` and `0002_mock_mails` in `internal/store/migrations` (golang-migrate format), embedded in the binary. The service does not run it at boot; the
-`notification-migrate` job in `infra/compose/services.yaml` applies it (`server migrate up`) before the service starts.
+Database `notification_db` on the shared Postgres (role `notification_app`, which reads and writes rows only). Migrations
+`0001_init` and `0002_mock_mails` are in `contexts/messaging/migrations/notification` (golang-migrate format). The service holds no migration and never migrates at boot; the
+image `agora-messaging-migrations` (`infra/docker/migrations.Dockerfile`) applies them as the role `notification_owner`, and exits non-zero on failure or a dirty state.
+The `notification-migrate` job in `infra/compose/services.yaml` runs before the service starts.
 
 | Table | Notes |
 |---|---|
@@ -149,7 +150,7 @@ Standalone, from the repository root (needs a reachable Postgres; `ENV`, `GRPC_P
 ```bash
 make proto                                        # see Gotchas
 export ENV=local GRPC_PORT=50058 UPSTREAM_LISTING_ADDR=localhost:50051 UPSTREAM_IDENTITY_ADDR=localhost:50053
-export DATABASE_URL='postgres://notification_svc:notification_pass@localhost:5432/notification_db?sslmode=disable'
+export DATABASE_URL='postgres://notification_app:notification_app_pass@localhost:5432/notification_db?sslmode=disable'
 make migrate UNIT=contexts/messaging/notification
 make run UNIT=contexts/messaging/notification     # go run ./cmd/server
 ```

@@ -2,10 +2,7 @@ package rpc_test
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"fmt"
-	"net/url"
 	"slices"
 	"sync"
 	"testing"
@@ -17,11 +14,8 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
-	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
-	"github.com/buidangphuc/agora/contexts/ai/eval/internal/app"
-	"github.com/buidangphuc/agora/contexts/ai/eval/internal/config"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/langfuse"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/store"
@@ -159,37 +153,24 @@ func realSeeds(feature string, n int) []seed {
 
 func newDB(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	adminURL := testkit.Postgres(t)
-	var raw [6]byte
-	if _, err := rand.Read(raw[:]); err != nil {
-		t.Fatal(err)
-	}
-	name := "evalrpc_" + hex.EncodeToString(raw[:])
-	ctx := context.Background()
-	admin, err := pgxpool.New(ctx, adminURL)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer admin.Close()
-	if _, err := admin.Exec(ctx, "CREATE DATABASE "+name); err != nil {
-		t.Fatalf("create database: %v", err)
-	}
-	u, _ := url.Parse(adminURL)
-	u.Path = "/" + name
-	s := config.Settings{
-		Runtime:  sdkconfig.Runtime{Env: "local", LogLevel: "error", LogJSON: true},
-		GRPC:     sdkconfig.GRPC{Host: "127.0.0.1", Port: testkit.FreePort(t), ShutdownGrace: 5 * time.Second},
-		Postgres: sdkconfig.Postgres{URL: u.String()},
-	}
-	if err := app.Migrate(ctx, s); err != nil {
-		t.Fatalf("Migrate: %v", err)
-	}
-	pool, err := pgxpool.New(ctx, u.String())
+	pool, err := pgxpool.New(context.Background(), testkit.MigratedDB(t).App)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
 	return pool
+}
+
+func readOnly(t *testing.T, pool *pgxpool.Pool) *pgx.Conn {
+	t.Helper()
+	cfg := pool.Config().ConnConfig
+	cfg.User, cfg.Password = "eval_ro", "eval_ro_local"
+	c, err := pgx.ConnectConfig(context.Background(), cfg)
+	if err != nil {
+		t.Fatalf("connect as eval_ro: %v", err)
+	}
+	t.Cleanup(func() { _ = c.Close(context.Background()) })
+	return c
 }
 
 func snapshot(t *testing.T, pool *pgxpool.Pool, seeds ...seed) {

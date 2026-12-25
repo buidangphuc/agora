@@ -176,7 +176,7 @@ An admin acts as the seller on `UpdateOrderStatus`. A target the caller may neve
 
 ## Data
 
-Postgres `order_db` (compose credentials `order_svc` / `order_pass`, shared Postgres host `postgres:5432`). Migrations are in `internal/store/migrations/` as golang-migrate pairs (`.up.sql` / `.down.sql`).
+Postgres `order_db` (role `order_app`, which reads and writes rows only; shared Postgres host `postgres:5432`). Migrations are in `contexts/ordering/migrations/order/` as golang-migrate pairs (`.up.sql` / `.down.sql`).
 
 `0001_initial` creates the schema; `0002_return_auto_refund` adds `order_returns.auto_refund_at` and the partial index of the refund pass; `0003_seller_enforcement` adds `seller_enforcement`:
 
@@ -193,7 +193,7 @@ Postgres `order_db` (compose credentials `order_svc` / `order_pass`, shared Post
 | `processed_events` | Consumer dedupe ledger, primary key `(consumer, event_id)` |
 | `order_outbox_events` | SDK outbox table (status `pending` / `published` / `failed`); published rows are purged after 7 days |
 
-The service does **not** migrate on boot. The binary has a `migrate up` subcommand (`go run ./cmd/server migrate up`, `make migrate UNIT=contexts/ordering/order`) that applies the embedded `internal/store/migrations/` against `DATABASE_URL`; compose runs it as the one-shot `order-migrate` job (the `order` image with `migrate up`), which `order` depends on, and gitops runs it as an Argo PreSync Job.
+The service holds no migration, does **not** migrate on boot and refuses any argument. The image `agora-ordering-migrations` (`infra/docker/migrations.Dockerfile`) applies the SQL as the role `order_owner`, and exits non-zero on failure or a dirty state; compose runs it as the one-shot `order-migrate` job, which `order` depends on, and gitops runs it as an Argo PreSync Job.
 
 **Health.** The gRPC server registers `grpc.health.v1` with two services: the default (readiness, checks `postgres`) and `liveness` (process only); gitops sets `probes.livenessService: liveness`.
 

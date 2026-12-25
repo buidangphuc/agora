@@ -2722,7 +2722,7 @@ features:
       - "The migrate loader needs only the environment and the database"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY identity `internal/config` `TestLoadMigrateNeedsOnlyDatabase`. Not producible end to end through the compose stack (unit or Docker-backed Go test level)."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-runner-names-what-is-missing."
 
   - id: auth.sdk-strict-env-requires-the-brokers-and-log-fingerprint-secret
     title: "Strict ENV requires the brokers and log fingerprint secret"
@@ -2839,7 +2839,7 @@ features:
       - "An empty database is migrated by the subcommand"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY identity `internal/app` `TestMigrateUpAppliesAllMigrations`. Not producible end to end through the compose stack (unit or Docker-backed Go test level)."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-migrations-of-every-unit-are-checked."
 
   - id: auth.sdk-the-service-never-migrates-at-boot
     title: "The service never migrates at boot"
@@ -2865,7 +2865,7 @@ features:
       - "The binary dispatches migrate up"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY identity `cmd/server` `TestMigrateSubcommandDispatch`. Not producible end to end through the compose stack (unit or Docker-backed Go test level)."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-runner-names-what-is-missing."
 
   - id: auth.sdk-a-dirty-migration-state-fails-the-subcommand
     title: "A dirty migration state fails the subcommand"
@@ -2878,7 +2878,7 @@ features:
       - "A dirty migration state fails the subcommand"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY identity `internal/app` `TestMigrateFailsWhenStateIsDirty`. Not producible end to end through the compose stack (unit or Docker-backed Go test level)."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-migrations-of-every-unit-are-checked."
 
   - id: auth.sdk-a-failed-migration-leaves-no-half-started-server
     title: "A failed migration leaves no half-started server"
@@ -2891,7 +2891,7 @@ features:
       - "A failed migration leaves no half-started server"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY identity `internal/app` `TestMigrateFailsWhenStateIsDirty`. Not producible end to end through the compose stack (unit or Docker-backed Go test level)."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-migrations-of-every-unit-are-checked."
 
   - id: auth.sdk-the-outbox-table-has-the-sdk-shape
     title: "The outbox table has the SDK shape"

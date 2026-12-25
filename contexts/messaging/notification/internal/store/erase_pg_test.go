@@ -19,6 +19,7 @@ const (
 
 type eraseFixture struct {
 	pool  *pgxpool.Pool
+	owner *pgxpool.Pool
 	notes *store.Notifications
 	alert *store.Alerts
 	prefs *store.Prefs
@@ -27,9 +28,9 @@ type eraseFixture struct {
 
 func seedErase(t *testing.T) eraseFixture {
 	t.Helper()
-	pool := notifDB(t)
+	pool, owner := notifDBWithOwner(t)
 	ctx := context.Background()
-	f := eraseFixture{pool: pool, notes: store.NewNotifications(pool), alert: store.NewAlerts(pool), prefs: store.NewPrefs(pool), erase: store.NewEraser(pool)}
+	f := eraseFixture{pool: pool, owner: owner, notes: store.NewNotifications(pool), alert: store.NewAlerts(pool), prefs: store.NewPrefs(pool), erase: store.NewEraser(pool)}
 	for i, u := range []string{eraseVictim, eraseVictim, eraseVictim, eraseVictim, eraseBystander, eraseBystander} {
 		id := "n-" + string(rune('a'+i))
 		if _, err := f.notes.CreateNotification(ctx, note(id, u, "T"+id)); err != nil {
@@ -187,7 +188,7 @@ func TestEraseRollsBackOnFailure(t *testing.T) {
 	ctx := context.Background()
 	exec := func(q string) {
 		t.Helper()
-		if _, err := f.pool.Exec(ctx, q); err != nil {
+		if _, err := f.owner.Exec(ctx, q); err != nil {
 			t.Fatalf("exec %q: %v", q, err)
 		}
 	}

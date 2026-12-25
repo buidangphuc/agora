@@ -23,7 +23,7 @@
 - [ ] 4.1 [unit] Cluster: Postgres manifest, chart, service files, generated passwords
 - [ ] 4.2 [unit] `deploy.py`: migration image per context, wait for it
 - [ ] 4.3 [unit] Compose, `agora_env.py`, `repo_doctor.py`, `make migrate`
-- [ ] 4.4 [unit] `tools/asdlc/sql_check.py` in the `repo` job: own rules, and Squawk on added files
+- [ ] 4.4 [unit] `tools/asdlc/sql_check.py` in the `repo` job: own rules
 
 ## 5. Final gates and documents
 

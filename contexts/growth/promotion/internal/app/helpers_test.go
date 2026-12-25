@@ -3,7 +3,6 @@ package app_test
 import (
 	"context"
 	"io"
-	"io/fs"
 	"net"
 	"os"
 	"strconv"
@@ -21,12 +20,10 @@ import (
 
 	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
 	"github.com/buidangphuc/agora/packages/go/pkg/healthx"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/app"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/config"
-	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 )
 
 const (
@@ -35,8 +32,6 @@ const (
 	healthWindow      = healthx.DefaultInterval + 1*time.Second
 	eventsTopic       = "promotion.events"
 )
-
-var promotionTables = []string{"vouchers", "voucher_reservations", "flash_sale_campaigns", "flash_sale_holds", "promotion_outbox"}
 
 var strayKeys = []string{
 	"KAFKA_BROKERS", "GRPC_PORT", "GRPC_HOST", "LOG_LEVEL", "LOG_JSON", "OTEL_ENABLED",
@@ -55,27 +50,9 @@ func migrateEnv(t *testing.T, url string) {
 	t.Setenv("DATABASE_URL", url)
 }
 
-func freshURL(t *testing.T) string {
-	t.Helper()
-	return testkit.Schema(t, testkit.SharedPostgres(t))
-}
-
-func migrationsFS(t *testing.T) fs.FS {
-	t.Helper()
-	sub, err := fs.Sub(store.Migrations, "migrations")
-	if err != nil {
-		t.Fatalf("sub migrations: %v", err)
-	}
-	return sub
-}
-
 func migratedURL(t *testing.T) string {
 	t.Helper()
-	url := freshURL(t)
-	if err := migrate.Up(t.Context(), url, migrationsFS(t)); err != nil {
-		t.Fatalf("migrate: %v", err)
-	}
-	return url
+	return testkit.MigratedDB(t).App
 }
 
 func dial(t *testing.T, url string) *pgx.Conn {
@@ -99,25 +76,23 @@ func openPool(t *testing.T, url string) *pgxpool.Pool {
 	return pool
 }
 
-func tableExists(t *testing.T, url, table string) bool {
+func count(t *testing.T, url, from string) int {
 	t.Helper()
-	var ok bool
-	err := dial(t, url).QueryRow(t.Context(),
-		`SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = $1)`, table).Scan(&ok)
-	if err != nil {
-		t.Fatalf("query table %s: %v", table, err)
+	var n int
+	if err := dial(t, url).QueryRow(t.Context(), "SELECT count(*) FROM "+from).Scan(&n); err != nil {
+		t.Fatalf("count %s: %v", from, err)
 	}
-	return ok
+	return n
 }
 
-func schemaVersion(t *testing.T, url string) (int, bool) {
+func assertNotMigrated(t *testing.T, url string) {
 	t.Helper()
-	var v int
-	var dirty bool
-	if err := dial(t, url).QueryRow(t.Context(), `SELECT version, dirty FROM schema_migrations`).Scan(&v, &dirty); err != nil {
-		t.Fatalf("read schema_migrations: %v", err)
+	if n := count(t, url, "pg_tables WHERE schemaname = 'public' AND tablename <> 'schema_migrations'"); n != 0 {
+		t.Errorf("%d tables exist; the service must not migrate", n)
 	}
-	return v, dirty
+	if n := count(t, url, "schema_migrations"); n != 0 {
+		t.Errorf("schema_migrations holds %d rows, want none", n)
+	}
 }
 
 func promoSettings(port int, url, brokers string) config.Settings {
@@ -230,14 +205,18 @@ func assertPortFree(t *testing.T, port int) {
 func setDatabaseAvailable(t *testing.T, url string, available bool) {
 	t.Helper()
 	base := context.WithoutCancel(t.Context())
-	admin, err := pgx.Connect(base, strings.Replace(url, "/test?", "/postgres?", 1))
+	target, err := pgx.ParseConfig(url)
+	if err != nil {
+		t.Fatalf("database address: %v", err)
+	}
+	admin, err := pgx.Connect(base, testkit.SharedPostgres(t))
 	if err != nil {
 		t.Fatalf("admin connect: %v", err)
 	}
 	defer func() { _ = admin.Close(context.WithoutCancel(base)) }()
-	qs := []string{"ALTER DATABASE test ALLOW_CONNECTIONS " + strconv.FormatBool(available)}
+	qs := []string{"ALTER DATABASE " + target.Database + " ALLOW_CONNECTIONS " + strconv.FormatBool(available)}
 	if !available {
-		qs = append(qs, "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'test'")
+		qs = append(qs, "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '"+target.Database+"'")
 	}
 	for _, q := range qs {
 		if _, err := admin.Exec(base, q); err != nil {

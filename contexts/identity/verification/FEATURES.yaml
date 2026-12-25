@@ -618,7 +618,7 @@ features:
       - "migrate up applies the schema and boot never migrates (unit-verified)"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "verification-runtime: unit-verified: verification `internal/app` `TestMigrateUpSubcommandAppliesSchema` and `TestRunDoesNotMigrate`. Not producible end to end."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-migrations-of-every-unit-are-checked. Boot never migrates: verification `internal/app` `TestRunDoesNotMigrate`."
 
   - id: verification.unit-submit-and-review-round-trip-on-a-real-database
     title: "Submit and review round trip on a real database"

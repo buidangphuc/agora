@@ -174,7 +174,7 @@ today it can: the service logs in as the owner of its database, so injected SQL 
 - Roles and extensions that need more rights are created by the bootstrap of Postgres. `eval` creates roles inside its migration today and must be changed.
 
 What this does not stop: a hostile migration that was merged, and damage to rows the service may write. For the first, a check before a merge
-runs Squawk plus an own list (`GRANT`, roles, `SECURITY DEFINER`, `COPY ... PROGRAM`, changes without `WHERE`), and refuses edited (except for a repair, below) or
+runs an own list of rules, without Squawk (owner, 2026-12-25) (`GRANT`, roles, `SECURITY DEFINER`, `COPY ... PROGRAM`, changes without `WHERE`), and refuses edited (except for a repair, below) or
 out-of-order files, which golang-migrate does not notice.
 
 **Schema and rollback.** The schema never goes back; only the service does.

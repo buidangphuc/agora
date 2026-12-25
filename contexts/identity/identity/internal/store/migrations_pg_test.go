@@ -3,25 +3,29 @@ package store_test
 import (
 	"context"
 	"io/fs"
+	"os"
 	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
-
-	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
+func TestMigrationFolder(t *testing.T) {
+	testkit.CheckMigrations(t)
+}
+
 func TestMigrationsApplyUpDownUp(t *testing.T) {
-	names, err := fs.Glob(store.Migrations(), "*.sql")
+	names, err := fs.Glob(os.DirFS(testkit.UnitMigrations(t)), "*.sql")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got := strings.Join(names, ","); got != "0001_init.down.sql,0001_init.up.sql,0002_account_email.down.sql,0002_account_email.up.sql" {
 		t.Fatalf("migrations = %s", got)
 	}
-	pool := latestPool(t)
+	_, pool := latestPools(t)
 	tables := func() int {
 		return intOf(t, pool, `SELECT count(*) FROM pg_tables WHERE schemaname = current_schema() AND tablename <> 'schema_migrations'`)
 	}
@@ -62,7 +66,7 @@ func columnsOf(t *testing.T, pool *pgxpool.Pool, table string) string {
 // Scenario: The outbox table has the SDK shape
 func TestOutboxTableMatchesSDKSchema(t *testing.T) {
 	const reference = "sdk_reference_events"
-	pool := latestPool(t)
+	_, pool := latestPools(t)
 	ddl, err := outbox.SchemaSQL(reference)
 	if err != nil {
 		t.Fatal(err)

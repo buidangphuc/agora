@@ -54,9 +54,9 @@ Produces engagement facts (`FavoriteAdded`, `FavoriteRemoved`, `SellerFollowed`,
 
 ## 3. Layout and data
 
-Packages (ADR-0016): `cmd/server` (entrypoint, `migrate up`), `internal/app` (wiring, lifecycle, migrate), `internal/config` (settings), `internal/store` (Postgres repositories and outbox), `internal/engagement` (domain rules), `internal/upstream` (`order` and `audit` clients), `internal/rpc` (gRPC handlers), `internal/events` (listing and identity consumers, envelope builder).
+Packages (ADR-0016): `cmd/server` (entrypoint), `internal/app` (wiring, lifecycle), `internal/config` (settings), `internal/store` (Postgres repositories and outbox), `internal/engagement` (domain rules), `internal/upstream` (`order` and `audit` clients), `internal/rpc` (gRPC handlers), `internal/events` (listing and identity consumers, envelope builder).
 
-Own Postgres `engagement_db`, role `engagement_svc`. One initial migration, `internal/store/migrations/0001_init.up.sql` / `.down.sql`:
+Own Postgres `engagement_db`, role `engagement_app`, which reads and writes rows only. One initial migration, `contexts/community/migrations/engagement/0001_init.up.sql` / `.down.sql`:
 
 | Tables | Purpose |
 |---|---|
@@ -72,7 +72,7 @@ Own Postgres `engagement_db`, role `engagement_svc`. One initial migration, `int
 | `engagement_outbox_events` | engagement facts (SDK v1 outbox) |
 | `outbox` | legacy outbox; nothing writes or reads it |
 
-Migrations are applied by the same binary: `server migrate up` (`internal/app/migrate.go`), never by the serving process. Root compose: the `engagement-migrate` one-shot runs it before `engagement`. Standalone: `make migrate UNIT=contexts/community/engagement`.
+The service holds no migration and never migrates at boot. The image `agora-community-migrations` (`infra/docker/migrations.Dockerfile`) applies the SQL as the role `engagement_owner`, and exits non-zero on failure or a dirty state. Root compose: the `engagement-migrate` one-shot runs it before `engagement`. Standalone: `make migrate UNIT=contexts/community/engagement`.
 
 ## 4. Configuration
 
@@ -88,7 +88,7 @@ Loaded by `internal/config/config.go` through the SDK `config` package; `.env.ex
 | `GRPC_REFLECTION_ENABLED` | `false` | gRPC reflection; refused unless `ENV` is `local` or `test` (root compose: `true`) |
 | `SHUTDOWN_GRACE` | `10s` | Graceful stop timeout |
 | `SHUTDOWN_DRAIN_DELAY` | `0s` | Delay between failing readiness and stopping |
-| `DATABASE_URL` | required | Standalone `postgresql://engagement_svc:engagement_pass@localhost:5432/engagement_db`; in root compose the host is `postgres:5432` |
+| `DATABASE_URL` | required | Standalone `postgresql://engagement_app:engagement_app_pass@localhost:5432/engagement_db`; in root compose the host is `postgres:5432` |
 | `DB_MAX_CONNS` | `10` | pgx pool size |
 | `KAFKA_BROKERS` | `localhost:9092` | Comma-separated seed brokers (root compose: `redpanda:9092`); required in staging and prod |
 | `LOG_KEY_FP_SECRET` | local default | Required in staging and prod. HMAC secret for the `key_fp` log fields |

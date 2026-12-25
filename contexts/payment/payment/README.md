@@ -194,9 +194,9 @@ ledger sum. The refusal message names the instant (oldest credits released first
 
 ## Data
 
-PostgreSQL database `payment_db` (compose: shared `postgres:5432`, user `payment_svc`).
-The migrations are in `internal/store/migrations` (golang-migrate): `0001_init`, and `0002_payout_queue`, the index of `ListPayouts` on status, request time and id. Compose applies them
-with the one-shot `payment-migrate` job (the service image running `server migrate up`), which the service depends on.
+PostgreSQL database `payment_db` (compose: shared `postgres:5432`, role `payment_app`, which reads and writes rows only).
+The migrations are in `contexts/payment/migrations/payment` (golang-migrate): `0001_init`, and `0002_payout_queue`, the index of `ListPayouts` on status, request time and id. Compose applies them
+with the one-shot `payment-migrate` job (the image `agora-payment-migrations`), which the service depends on.
 The service never migrates at startup.
 
 | Table | Holds | Used by |
@@ -276,7 +276,8 @@ outage must not stop seller refunds). Liveness is the service `liveness`, indepe
 
 ## Migrate and deploy order
 
-`server migrate up` applies the embedded `internal/store/migrations/` (SDK `migrate`) and exits. The service never migrates at boot.
+The service holds no migration and never migrates at boot. The image `agora-payment-migrations` (`infra/docker/migrations.Dockerfile`)
+applies `contexts/payment/migrations/payment` as the role `payment_owner`, and exits non-zero on failure or a dirty state.
 Compose runs it as `payment-migrate`; gitops runs it as a PreSync Job.
 
 A database created before the single initial migration has a higher version in `schema_migrations` and cannot be
@@ -336,7 +337,7 @@ make check UNIT=contexts/payment/payment              # vet, lint, race tests, .
 cd contexts/payment/payment && GO_SDK_REQUIRE_DOCKER=1 go test -race ./... -count=1   # Postgres-backed tests start a container; a skip fails
 ```
 
-Layout (ADR-0016): `cmd/server` (`server` and `server migrate up`), `internal/app` (composition root),
+Layout (ADR-0016): `cmd/server`, `internal/app` (composition root),
 `internal/config`, `internal/rpc` (gRPC handlers), `internal/payment` (domain service), `internal/settlement`
 (order-event consumer handler), `internal/store` (Postgres stores; `internal/store/fake` for tests),
 `internal/upstream` (order, audit and verification clients), `internal/events` (envelope builder and the `UserErased`

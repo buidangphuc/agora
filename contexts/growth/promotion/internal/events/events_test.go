@@ -2,7 +2,6 @@ package events_test
 
 import (
 	"context"
-	"io/fs"
 	"testing"
 	"time"
 
@@ -10,13 +9,11 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/events"
-	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	"github.com/buidangphuc/agora/packages/go/pkg/config"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/reqctx"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
@@ -124,15 +121,7 @@ func TestEnvelopeWithoutPrincipalOmitsIt(t *testing.T) {
 
 // Scenario: The relayed record is keyed by the entity id
 func TestRelayedRecordKeyAndHeaders(t *testing.T) {
-	sub, err := fs.Sub(store.Migrations, "migrations")
-	if err != nil {
-		t.Fatal(err)
-	}
-	url := testkit.Schema(t, testkit.SharedPostgres(t))
-	if err := migrate.Up(t.Context(), url, sub); err != nil {
-		t.Fatalf("migrate up: %v", err)
-	}
-	pool, err := pgxpool.New(t.Context(), url)
+	pool, err := pgxpool.New(t.Context(), testkit.MigratedDB(t).App)
 	if err != nil {
 		t.Fatal(err)
 	}

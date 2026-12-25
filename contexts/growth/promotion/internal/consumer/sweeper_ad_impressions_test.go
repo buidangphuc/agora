@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/consumer"
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
 func seedImpression(t *testing.T, e *env, token string, age time.Duration) {
@@ -59,12 +60,10 @@ func TestSweeperPurgesInBatchesOfAtMost100(t *testing.T) {
 		t0.Add(-40*24*time.Hour)); err != nil {
 		t.Fatalf("seed bulk: %v", err)
 	}
-	if _, err := e.pool.Exec(context.Background(), `CREATE TABLE purge_stmt_log (n BIGINT);
+	execAsOwner(t, e.db, `CREATE TABLE purge_stmt_log (n BIGINT);
 		CREATE FUNCTION log_purge_stmt() RETURNS trigger LANGUAGE plpgsql AS $$
 		BEGIN INSERT INTO purge_stmt_log SELECT count(*) FROM old_rows; RETURN NULL; END $$;
-		CREATE TRIGGER log_purge AFTER DELETE ON ad_impressions REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION log_purge_stmt()`); err != nil {
-		t.Fatalf("install statement logger: %v", err)
-	}
+		CREATE TRIGGER log_purge AFTER DELETE ON ad_impressions REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION log_purge_stmt()`)
 
 	if _, err := e.sweeper.Sweep(context.Background()); err != nil {
 		t.Fatalf("Sweep: %v", err)
@@ -83,7 +82,8 @@ func TestSweeperPurgesInBatchesOfAtMost100(t *testing.T) {
 func TestSweeperPurgeFailureDoesNotBlockVouchers(t *testing.T) {
 	var buf bytes.Buffer
 	logger := slog.New(slog.NewJSONHandler(&buf, nil))
-	pool := newPool(t)
+	db := testkit.MigratedDB(t)
+	pool := openPool(t, db.App)
 	clock := t0
 	cfg := testConfig(func() time.Time { return clock })
 	cfg.Logger = logger
@@ -96,11 +96,9 @@ func TestSweeperPurgeFailureDoesNotBlockVouchers(t *testing.T) {
 	seedCampaign(t, e)
 	seedImpression(t, e, "old", 31*24*time.Hour)
 	e.mustRegister(t, "user-timeout", "C")
-	if _, err := pool.Exec(context.Background(), `CREATE FUNCTION fail_purge() RETURNS trigger LANGUAGE plpgsql AS $$
+	execAsOwner(t, db, `CREATE FUNCTION fail_purge() RETURNS trigger LANGUAGE plpgsql AS $$
 		BEGIN RAISE EXCEPTION 'purge boom'; END $$;
-		CREATE TRIGGER fail_purge BEFORE DELETE ON ad_impressions FOR EACH ROW EXECUTE FUNCTION fail_purge()`); err != nil {
-		t.Fatalf("install failing trigger: %v", err)
-	}
+		CREATE TRIGGER fail_purge BEFORE DELETE ON ad_impressions FOR EACH ROW EXECUTE FUNCTION fail_purge()`)
 	clock = t0.Add(verdictTimeout + time.Minute)
 	seedImpression(t, e, "old2", 31*24*time.Hour+verdictTimeout+time.Minute)
 

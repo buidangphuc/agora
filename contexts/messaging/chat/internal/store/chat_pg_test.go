@@ -10,19 +10,15 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
 	"github.com/buidangphuc/agora/contexts/messaging/chat/internal/store"
 )
 
 func chatDB(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	url := freshSchema(t)
-	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
-		t.Fatalf("migrate up: %v", err)
-	}
-	return openPool(t, url)
+	return openPool(t, testkit.MigratedDB(t).App)
 }
 
 func countRows(t *testing.T, pool *pgxpool.Pool, table string) int {

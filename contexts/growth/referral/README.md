@@ -68,7 +68,7 @@ A sweeper runs every `REFERRAL_RELEASE_SWEEP_INTERVAL`, releases due `PENDING` r
 
 ## Data
 
-Database `referral_db` (role `referral_svc`), one initial migration, `internal/store/migrations/0001_init.up.sql`. A database migrated by the files before the merge must be recreated.
+Database `referral_db` (role `referral_app`, which reads and writes rows only), one initial migration, `contexts/growth/migrations/referral/0001_init.up.sql`. A database migrated by the files before the merge must be recreated.
 
 | Table | Purpose |
 |---|---|
@@ -81,8 +81,9 @@ Database `referral_db` (role `referral_svc`), one initial migration, `internal/s
 | `referral_outbox_events` | Outbox rows published to `referral.events`. |
 | `share_links` | One row per short code: `short_code` PK, `target_type`, `target_id`, `utm`, `og_title`, `og_description`, `og_image_url`, `click_count`, `created_at`, `created_by` (`''` = anonymous); index `idx_share_links_target` on the target. |
 
-Migrations are applied by the `referral-migrate` job in the root `infra/compose/services.yaml`
-(`server migrate up` against the shared `postgres` container). The service itself never migrates.
+The service holds no migration and never migrates. The image `agora-growth-migrations`
+(`infra/docker/migrations.Dockerfile`, argument `referral`) applies the SQL as the role `referral_owner`, and exits
+non-zero on failure or a dirty state; the `referral-migrate` job in the root `infra/compose/services.yaml` runs it.
 
 ## Configuration
 

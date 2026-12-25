@@ -7,24 +7,19 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
-	"github.com/buidangphuc/agora/contexts/identity/verification/internal/store"
 	verificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/verification/v1"
 )
 
 func TestShutdownLeavesTheWholeGraceToRunningCalls(t *testing.T) {
-	url := testkit.Schema(t, testkit.SharedPostgres(t))
-	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
-		t.Fatalf("migrate: %v", err)
-	}
-	r := startApp(t, settings(t, testkit.FreePort(t), url))
+	db := testkit.MigratedDB(t)
+	r := startApp(t, settings(t, testkit.FreePort(t), db.App))
 	waitServing(t, r)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
-	locker, err := pgx.Connect(ctx, url)
+	locker, err := pgx.Connect(ctx, db.Owner)
 	if err != nil {
 		t.Fatal(err)
 	}

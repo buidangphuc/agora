@@ -522,7 +522,7 @@ func indexerSettings(t *testing.T, brokers, osURL string) config.IndexerSettings
 	t.Helper()
 	return config.IndexerSettings{
 		GRPC:       sdkconfig.GRPC{Host: "127.0.0.1", Port: testkit.FreePort(t), ShutdownGrace: 5 * time.Second},
-		Postgres:   sdkconfig.Postgres{URL: testkit.Schema(t, testkit.SharedPostgres(t)), MaxConns: 2},
+		Postgres:   sdkconfig.Postgres{URL: testkit.MigratedDB(t).App, MaxConns: 2},
 		Runtime:    sdkconfig.Runtime{Env: "local", LogLevel: "info", LogJSON: true},
 		OpenSearch: config.OpenSearch{URL: osURL, Index: "listings"},
 		Retrieval:  config.Retrieval{ModelServerURL: "http://127.0.0.1:1"},

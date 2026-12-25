@@ -1987,7 +1987,7 @@ features:
       - "Migrate settings need only ENV and the database URL"
     tags: [promotion, go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY promotion `internal/config` `TestLoadMigrateNeedsOnlyEnvAndDatabaseURL`. Not producible end to end through the gateway (unit level)."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-runner-names-what-is-missing."
 
   - id: promotion.runtime-unreachable-database-fails-boot
     title: "Unreachable database fails boot"
@@ -2026,7 +2026,7 @@ features:
       - "migrate up applies migrations to an empty database"
     tags: [promotion, go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY promotion `internal/app` `TestMigrateUpMigratesEmptyDatabase`. Not producible end to end through the gateway (unit level)."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-migrations-of-every-unit-are-checked."
 
   - id: promotion.runtime-migrate-up-twice-is-a-no-op
     title: "migrate up twice is a no-op"
@@ -2039,7 +2039,7 @@ features:
       - "migrate up twice is a no-op"
     tags: [promotion, go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY promotion `internal/app` `TestMigrateUpTwiceIsNoop`. Not producible end to end through the gateway (unit level)."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-migrations-of-every-unit-are-checked."
 
   - id: promotion.runtime-an-unknown-subcommand-is-refused
     title: "An unknown subcommand is refused"

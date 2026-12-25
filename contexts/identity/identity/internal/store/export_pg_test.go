@@ -28,6 +28,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
 )
 
@@ -41,7 +43,11 @@ func seedLoginEvents(_ testing.TB, e interface{ exec(string, ...any) }, user str
 
 func newExportRepo(t testing.TB) (*store.PostgresExportRepository, func(q string, args ...any), func(q string, args ...any) int) {
 	t.Helper()
-	pool := latestPool(t)
+	return exportRepoOn(t, latestPool(t))
+}
+
+func exportRepoOn(t testing.TB, pool *pgxpool.Pool) (*store.PostgresExportRepository, func(q string, args ...any), func(q string, args ...any) int) {
+	t.Helper()
 	exec := func(q string, args ...any) { execAll(t, pool, q, args...) }
 	count := func(q string, args ...any) int { return intOf(t, pool, q, args...) }
 	return store.NewPostgresExportRepository(pool), exec, count
@@ -259,15 +265,16 @@ func TestExportStoreE10SessionsCapBoundary(t *testing.T) {
 
 // Scenario: E13 A database error returns no partial file
 func TestExportStoreE13ErrorReturnsZeroExport(t *testing.T) {
-	for name, breakIt := range map[string]func(exec func(string, ...any)){
-		"login_history read fails": func(exec func(string, ...any)) { exec(`ALTER TABLE login_history RENAME TO login_history_gone`) },
-		"consents read fails":      func(exec func(string, ...any)) { exec(`ALTER TABLE consents RENAME TO consents_gone`) },
+	for name, breakIt := range map[string]string{
+		"login_history read fails": `ALTER TABLE login_history RENAME TO login_history_gone`,
+		"consents read fails":      `ALTER TABLE consents RENAME TO consents_gone`,
 	} {
 		t.Run(name, func(t *testing.T) {
-			repo, exec, _ := newExportRepo(t)
+			pool, owner := latestPools(t)
+			repo, exec, _ := exportRepoOn(t, pool)
 			seedExportUser(exec, "u-e13")
 			exec(`INSERT INTO user_addresses (id, user_id, recipient_name, phone, street, city) VALUES ('a13', 'u-e13', 'n', 'p', 's', 'c')`)
-			breakIt(exec)
+			execAll(t, owner, breakIt)
 			got, err := repo.ExportUserData(context.Background(), "u-e13")
 			if err == nil {
 				t.Fatalf("want error")

@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io/fs"
 	"os"
 	"regexp"
 	"sort"
@@ -15,7 +14,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/config"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/postgres"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
@@ -25,21 +23,8 @@ import (
 
 var _ store.Querier = (*pgxpool.Pool)(nil)
 
-func migrationFiles(t *testing.T) fs.FS {
+func openPool(t *testing.T, url string) *pgxpool.Pool {
 	t.Helper()
-	sub, err := fs.Sub(store.Migrations, "migrations")
-	if err != nil {
-		t.Fatalf("sub migrations: %v", err)
-	}
-	return sub
-}
-
-func notifDB(t *testing.T) *pgxpool.Pool {
-	t.Helper()
-	url := testkit.Schema(t, testkit.SharedPostgres(t))
-	if err := migrate.Up(context.Background(), url, migrationFiles(t)); err != nil {
-		t.Fatalf("migrate up: %v", err)
-	}
 	pool, err := postgres.Open(context.Background(), config.Postgres{URL: url, MaxConns: 5})
 	if err != nil {
 		t.Fatalf("open pool: %v", err)
@@ -48,39 +33,29 @@ func notifDB(t *testing.T) *pgxpool.Pool {
 	return pool
 }
 
-func note(id, user, title string) *notificationv1.Notification {
-	return &notificationv1.Notification{Id: id, UserId: user, Title: title, Body: "b-" + title, Type: notificationv1.NotificationType_NOTIFICATION_TYPE_ORDER, LinkUrl: "/x"}
+func notifDB(t *testing.T) *pgxpool.Pool {
+	t.Helper()
+	return openPool(t, testkit.MigratedDB(t).App)
 }
 
-func TestMigrationsAreEmbeddedUnderInternalStore(t *testing.T) {
-	entries, err := fs.ReadDir(migrationFiles(t), ".")
-	if err != nil {
-		t.Fatalf("read embedded migrations: %v", err)
-	}
-	var names []string
-	for _, e := range entries {
-		names = append(names, e.Name())
-	}
-	sort.Strings(names)
-	want := []string{"0001_init.down.sql", "0001_init.up.sql", "0002_mock_mails.down.sql", "0002_mock_mails.up.sql"}
-	if fmt.Sprint(names) != fmt.Sprint(want) {
-		t.Fatalf("embedded migrations = %v, want %v", names, want)
-	}
+func notifDBWithOwner(t *testing.T) (app, owner *pgxpool.Pool) {
+	t.Helper()
+	db := testkit.MigratedDB(t)
+	return openPool(t, db.App), openPool(t, db.Owner)
+}
+
+func TestMigrationFolder(t *testing.T) {
+	testkit.CheckMigrations(t)
+}
+
+func note(id, user, title string) *notificationv1.Notification {
+	return &notificationv1.Notification{Id: id, UserId: user, Title: title, Body: "b-" + title, Type: notificationv1.NotificationType_NOTIFICATION_TYPE_ORDER, LinkUrl: "/x"}
 }
 
 func TestLegacyRepositoryAndMigrationsDirsAreGone(t *testing.T) {
 	for _, p := range []string{"../repository", "../../migrations"} {
 		if _, err := os.Stat(p); !os.IsNotExist(err) {
 			t.Fatalf("%s must be deleted (stat err=%v)", p, err)
-		}
-	}
-}
-
-func TestMigrateUpIsRepeatableOnTheEmbeddedFiles(t *testing.T) {
-	url := testkit.Schema(t, testkit.SharedPostgres(t))
-	for i := 0; i < 2; i++ {
-		if err := migrate.Up(context.Background(), url, migrationFiles(t)); err != nil {
-			t.Fatalf("migrate up run %d: %v", i+1, err)
 		}
 	}
 }
@@ -416,7 +391,7 @@ func p95(d []time.Duration) time.Duration {
 }
 
 func TestInboxQueriesP95At10kRows(t *testing.T) {
-	pool := notifDB(t)
+	pool, owner := notifDBWithOwner(t)
 	ctx := context.Background()
 	if _, err := pool.Exec(ctx, `
 		INSERT INTO notifications (id, user_id, title, body, type, link_url, is_read, created_at)
@@ -424,7 +399,7 @@ func TestInboxQueriesP95At10kRows(t *testing.T) {
 		FROM generate_series(1, 10000) g`); err != nil {
 		t.Fatalf("seed 10k rows: %v", err)
 	}
-	if _, err := pool.Exec(ctx, `ANALYZE notifications`); err != nil {
+	if _, err := owner.Exec(ctx, `ANALYZE notifications`); err != nil {
 		t.Fatal(err)
 	}
 	repo := store.NewNotifications(pool)

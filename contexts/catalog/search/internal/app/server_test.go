@@ -10,7 +10,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"os/exec"
 	"strconv"
 	"strings"
 	"sync"
@@ -155,9 +154,9 @@ func startOpenSearch(t *testing.T) (*osStub, string) {
 	return stub, srv.URL
 }
 
-func freshURL(t *testing.T) string {
+func migratedURL(t *testing.T) string {
 	t.Helper()
-	return testkit.Schema(t, testkit.SharedPostgres(t))
+	return testkit.MigratedDB(t).App
 }
 
 func dial(t *testing.T, url string) *pgx.Conn {
@@ -170,27 +169,29 @@ func dial(t *testing.T, url string) *pgx.Conn {
 	return c
 }
 
-func tableExists(t *testing.T, url, table string) bool {
+func count(t *testing.T, url, from string) int {
 	t.Helper()
-	var ok bool
-	err := dial(t, url).QueryRow(context.Background(),
-		`SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = $1)`, table).Scan(&ok)
-	if err != nil {
-		t.Fatalf("query table %s: %v", table, err)
+	var n int
+	if err := dial(t, url).QueryRow(context.Background(), "SELECT count(*) FROM "+from).Scan(&n); err != nil {
+		t.Fatalf("count %s: %v", from, err)
 	}
-	return ok
+	return n
 }
 
 func setDatabaseAvailable(t *testing.T, url string, available bool) {
 	t.Helper()
-	admin, err := pgx.Connect(context.Background(), strings.Replace(url, "/test?", "/postgres?", 1))
+	target, err := pgx.ParseConfig(url)
+	if err != nil {
+		t.Fatalf("database address: %v", err)
+	}
+	admin, err := pgx.Connect(context.Background(), testkit.SharedPostgres(t))
 	if err != nil {
 		t.Fatalf("admin connect: %v", err)
 	}
 	defer func() { _ = admin.Close(context.Background()) }()
-	qs := []string{"ALTER DATABASE test ALLOW_CONNECTIONS " + strconv.FormatBool(available)}
+	qs := []string{"ALTER DATABASE " + target.Database + " ALLOW_CONNECTIONS " + strconv.FormatBool(available)}
 	if !available {
-		qs = append(qs, "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'test'")
+		qs = append(qs, "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '"+target.Database+"'")
 	}
 	for _, q := range qs {
 		if _, err := admin.Exec(context.Background(), q); err != nil {
@@ -340,7 +341,7 @@ func callCtx(t *testing.T) context.Context {
 func startServing(t *testing.T) (*running, *osStub) {
 	t.Helper()
 	stub, osURL := startOpenSearch(t)
-	r := start(t, searchSettings(testkit.FreePort(t), freshURL(t), osURL))
+	r := start(t, searchSettings(testkit.FreePort(t), migratedURL(t), osURL))
 	waitServing(t, r)
 	return r, stub
 }
@@ -364,7 +365,7 @@ func TestRunFailsOnUnreachableDatabase(t *testing.T) {
 
 func TestRunFailsOnUnreachableOpenSearch(t *testing.T) {
 	// scenario: An unreachable OpenSearch fails boot
-	s := searchSettings(testkit.FreePort(t), freshURL(t), closedOpenSearchURL)
+	s := searchSettings(testkit.FreePort(t), migratedURL(t), closedOpenSearchURL)
 	r := start(t, s)
 	err := awaitBootError(t, r)
 	if !strings.Contains(strings.ToLower(err.Error()), "index") {
@@ -391,7 +392,7 @@ func TestReadinessFollowsDependencies(t *testing.T) {
 func TestLivenessSurvivesDependencyOutage(t *testing.T) {
 	// scenario: Liveness stays serving while a dependency is down
 	stub, osURL := startOpenSearch(t)
-	url := freshURL(t)
+	url := migratedURL(t)
 	r := start(t, searchSettings(testkit.FreePort(t), url, osURL))
 	waitServing(t, r)
 
@@ -431,7 +432,7 @@ func failedCheckers(logs string) [][]string {
 func TestReadinessCheckersArePostgresAndOpenSearch(t *testing.T) {
 	// scenario: Readiness registers no Kafka checker
 	stub, osURL := startOpenSearch(t)
-	url := freshURL(t)
+	url := migratedURL(t)
 	r := start(t, searchSettings(testkit.FreePort(t), url, osURL))
 	waitServing(t, r)
 
@@ -471,7 +472,7 @@ func TestReadinessCheckersArePostgresAndOpenSearch(t *testing.T) {
 func TestShutdownDrainsHealth(t *testing.T) {
 	// scenario: Shutdown drains health, then stops serving
 	_, osURL := startOpenSearch(t)
-	s := searchSettings(testkit.FreePort(t), freshURL(t), osURL)
+	s := searchSettings(testkit.FreePort(t), migratedURL(t), osURL)
 	s.DrainDelay = 1500 * time.Millisecond
 	r := start(t, s)
 	waitServing(t, r)
@@ -559,7 +560,7 @@ func TestReflectionNotServedByDefault(t *testing.T) {
 func TestReflectionServedWhenEnabled(t *testing.T) {
 	// scenario: Reflection is served locally when enabled
 	_, osURL := startOpenSearch(t)
-	s := searchSettings(testkit.FreePort(t), freshURL(t), osURL)
+	s := searchSettings(testkit.FreePort(t), migratedURL(t), osURL)
 	s.Env = "local"
 	s.ReflectionEnabled = true
 	r := start(t, s)
@@ -580,11 +581,14 @@ func TestReflectionServedWhenEnabled(t *testing.T) {
 func TestRunDoesNotMigrate(t *testing.T) {
 	// scenario: The server does not migrate at boot
 	_, osURL := startOpenSearch(t)
-	url := freshURL(t)
+	url := testkit.EmptyDB(t).Owner
 	r := start(t, searchSettings(testkit.FreePort(t), url, osURL))
 	waitServing(t, r)
-	if tableExists(t, url, "saved_searches") {
-		t.Fatal("table saved_searches exists after boot; app.Run must not migrate")
+	if n := count(t, url, "pg_tables WHERE schemaname = 'public' AND tablename <> 'schema_migrations'"); n != 0 {
+		t.Errorf("%d tables exist after boot; app.Run must not migrate", n)
+	}
+	if n := count(t, url, "schema_migrations"); n != 0 {
+		t.Errorf("schema_migrations holds %d rows after boot, want none", n)
 	}
 }
 
@@ -748,7 +752,7 @@ func startTraced(t *testing.T) (*running, *fakeCollector) {
 	t.Helper()
 	collector, endpoint := startCollector(t)
 	_, osURL := startOpenSearch(t)
-	s := searchSettings(testkit.FreePort(t), freshURL(t), osURL)
+	s := searchSettings(testkit.FreePort(t), migratedURL(t), osURL)
 	s.OTel = sdkconfig.OTel{Enabled: true, Endpoint: endpoint}
 	r := start(t, s)
 	waitServing(t, r)
@@ -825,86 +829,5 @@ func TestRequestIDGeneratedAndBadTraceparentIgnored(t *testing.T) {
 	}
 	if !found {
 		t.Fatalf("no call log line for SearchListings:\n%s", r.logs.String())
-	}
-}
-
-func migrateSettings(url string) config.MigrateSettings {
-	return config.MigrateSettings{
-		Runtime:  sdkconfig.Runtime{Env: "local", LogLevel: "error", LogJSON: true},
-		Postgres: sdkconfig.Postgres{URL: url, MaxConns: 2},
-	}
-}
-
-func schemaVersion(t *testing.T, url string) (int, bool) {
-	t.Helper()
-	var v int
-	var dirty bool
-	if err := dial(t, url).QueryRow(context.Background(), `SELECT version, dirty FROM schema_migrations`).Scan(&v, &dirty); err != nil {
-		t.Fatalf("read schema_migrations: %v", err)
-	}
-	return v, dirty
-}
-
-func TestMigrateUpAppliesEmbeddedMigrations(t *testing.T) {
-	// scenario: migrate up applies the embedded migrations
-	url := freshURL(t)
-	if err := app.Migrate(context.Background(), migrateSettings(url)); err != nil {
-		t.Fatalf("first Migrate: %v", err)
-	}
-	if !tableExists(t, url, "saved_searches") {
-		t.Fatal("table saved_searches missing after migrate")
-	}
-	v, dirty := schemaVersion(t, url)
-	if dirty || v < 1 {
-		t.Fatalf("schema version = %d dirty=%v, want a clean applied version", v, dirty)
-	}
-	if err := app.Migrate(context.Background(), migrateSettings(url)); err != nil {
-		t.Fatalf("second Migrate: %v", err)
-	}
-	if v2, d2 := schemaVersion(t, url); v2 != v || d2 {
-		t.Errorf("version after rerun = %d dirty=%v, want %d clean", v2, d2, v)
-	}
-}
-
-func TestMigrateUpFailsOnUnreachableDatabase(t *testing.T) {
-	// scenario: migrate up with an unreachable database fails
-	done := make(chan error, 1)
-	go func() { done <- app.Migrate(context.Background(), migrateSettings(closedDatabaseURL)) }()
-	select {
-	case err := <-done:
-		if err == nil {
-			t.Fatal("Migrate returned nil for an unreachable database")
-		}
-	case <-time.After(bootBound):
-		t.Fatalf("Migrate did not return within %v", bootBound)
-	}
-}
-
-func TestMigrateSubcommandExitCodes(t *testing.T) {
-	// scenario: migrate up with an unreachable database fails (process exit) / migrate up applies the embedded migrations
-	bin := t.TempDir() + "/server"
-	build := exec.Command("go", "build", "-o", bin, "./cmd/server")
-	build.Dir = "../.."
-	if out, err := build.CombinedOutput(); err != nil {
-		t.Fatalf("go build ./cmd/server: %v\n%s", err, out)
-	}
-	run := func(url string) (string, error) {
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-		defer cancel()
-		cmd := exec.CommandContext(ctx, bin, "migrate", "up")
-		cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "ENV=local", "DATABASE_URL=" + url}
-		out, err := cmd.CombinedOutput()
-		return string(out), err
-	}
-
-	if out, err := run(closedDatabaseURL); err == nil {
-		t.Fatalf("migrate up against a closed port exited 0:\n%s", out)
-	}
-	url := freshURL(t)
-	if out, err := run(url); err != nil {
-		t.Fatalf("migrate up exited non-zero: %v\n%s", err, out)
-	}
-	if !tableExists(t, url, "saved_searches") {
-		t.Fatal("table saved_searches missing after `server migrate up`")
 	}
 }

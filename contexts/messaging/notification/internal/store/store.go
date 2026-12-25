@@ -2,15 +2,11 @@ package store
 
 import (
 	"context"
-	"embed"
 	"errors"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 )
-
-//go:embed migrations/*.sql
-var Migrations embed.FS
 
 var (
 	ErrNotFound             = errors.New("notification not found")

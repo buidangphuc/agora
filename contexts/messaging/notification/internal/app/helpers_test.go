@@ -2,11 +2,8 @@ package app_test
 
 import (
 	"context"
-	"io/fs"
 	"net"
-	"os"
 	"strconv"
-	"strings"
 	"testing"
 	"time"
 
@@ -18,12 +15,10 @@ import (
 
 	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
 	"github.com/buidangphuc/agora/packages/go/pkg/healthx"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
 	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/app"
 	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/config"
-	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/store"
 )
 
 const (
@@ -32,43 +27,9 @@ const (
 	healthWindow      = healthx.DefaultInterval + 1*time.Second
 )
 
-var strayKeys = []string{
-	"KAFKA_BROKERS", "GRPC_PORT", "GRPC_HOST", "LOG_LEVEL", "LOG_JSON", "OTEL_ENABLED",
-	"GRPC_REFLECTION_ENABLED", "SHUTDOWN_GRACE", "SHUTDOWN_DRAIN_DELAY", "DB_MAX_CONNS",
-	"UPSTREAM_LISTING_ADDR", "UPSTREAM_IDENTITY_ADDR", "LOG_KEY_FP_SECRET",
-}
-
-func migrateEnv(t *testing.T, url string) {
-	t.Helper()
-	for _, k := range strayKeys {
-		t.Setenv(k, "")
-		_ = os.Unsetenv(k)
-	}
-	t.Setenv("ENV", "local")
-	t.Setenv("DATABASE_URL", url)
-}
-
-func migrationFS(t *testing.T) fs.FS {
-	t.Helper()
-	sub, err := fs.Sub(store.Migrations, "migrations")
-	if err != nil {
-		t.Fatalf("sub migrations: %v", err)
-	}
-	return sub
-}
-
-func freshURL(t *testing.T) string {
-	t.Helper()
-	return testkit.Schema(t, testkit.SharedPostgres(t))
-}
-
 func migratedURL(t *testing.T) string {
 	t.Helper()
-	url := freshURL(t)
-	if err := migrate.Up(context.Background(), url, migrationFS(t)); err != nil {
-		t.Fatalf("migrate: %v", err)
-	}
-	return url
+	return testkit.MigratedDB(t).App
 }
 
 func dial(t *testing.T, url string) *pgx.Conn {
@@ -81,15 +42,23 @@ func dial(t *testing.T, url string) *pgx.Conn {
 	return c
 }
 
-func tableExists(t *testing.T, url, table string) bool {
+func countRows(t *testing.T, url, from string) int {
 	t.Helper()
-	var ok bool
-	err := dial(t, url).QueryRow(context.Background(),
-		`SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = $1)`, table).Scan(&ok)
-	if err != nil {
-		t.Fatalf("query table %s: %v", table, err)
+	var n int
+	if err := dial(t, url).QueryRow(context.Background(), "SELECT count(*) FROM "+from).Scan(&n); err != nil {
+		t.Fatalf("count %s: %v", from, err)
 	}
-	return ok
+	return n
+}
+
+func assertNothingMigrated(t *testing.T, ownerURL string) {
+	t.Helper()
+	if n := countRows(t, ownerURL, "pg_tables WHERE schemaname = 'public' AND tablename <> 'schema_migrations'"); n != 0 {
+		t.Errorf("tables after boot = %d, want 0; the service must not migrate", n)
+	}
+	if n := countRows(t, ownerURL, "schema_migrations"); n != 0 {
+		t.Errorf("schema_migrations rows after boot = %d, want 0; the service must not migrate", n)
+	}
 }
 
 func notifSettings(port int, url, brokers string) config.Settings {
@@ -186,14 +155,18 @@ func assertPortFree(t *testing.T, port int) {
 
 func setDatabaseAvailable(t *testing.T, url string, available bool) {
 	t.Helper()
-	admin, err := pgx.Connect(context.Background(), strings.Replace(url, "/test?", "/postgres?", 1))
+	target, err := pgx.ParseConfig(url)
+	if err != nil {
+		t.Fatalf("parse url: %v", err)
+	}
+	admin, err := pgx.Connect(context.Background(), testkit.SharedPostgres(t))
 	if err != nil {
 		t.Fatalf("admin connect: %v", err)
 	}
 	defer func() { _ = admin.Close(context.Background()) }()
-	qs := []string{"ALTER DATABASE test ALLOW_CONNECTIONS " + strconv.FormatBool(available)}
+	qs := []string{"ALTER DATABASE " + target.Database + " ALLOW_CONNECTIONS " + strconv.FormatBool(available)}
 	if !available {
-		qs = append(qs, "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'test'")
+		qs = append(qs, "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '"+target.Database+"'")
 	}
 	for _, q := range qs {
 		if _, err := admin.Exec(context.Background(), q); err != nil {

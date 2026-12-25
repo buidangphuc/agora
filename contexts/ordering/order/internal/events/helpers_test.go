@@ -3,14 +3,12 @@ package events_test
 import (
 	"context"
 	"log/slog"
-	"os"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/proto"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/consume"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
@@ -44,15 +42,11 @@ type rig struct {
 
 func newRig(t *testing.T) *rig {
 	t.Helper()
-	dsn := testkit.Schema(t, testkit.SharedPostgres(t))
-	pool, err := pgxpool.New(t.Context(), dsn)
+	pool, err := pgxpool.New(t.Context(), testkit.MigratedDB(t).App)
 	if err != nil {
 		t.Fatalf("connect: %v", err)
 	}
 	t.Cleanup(pool.Close)
-	if err := migrate.Up(t.Context(), dsn, os.DirFS("../store/migrations")); err != nil {
-		t.Fatalf("migrate up: %v", err)
-	}
 	ob, err := outbox.NewStore(pool, outboxTable)
 	if err != nil {
 		t.Fatalf("outbox store: %v", err)

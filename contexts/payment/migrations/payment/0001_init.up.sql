@@ -1,5 +1,3 @@
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
-
 CREATE TABLE payment_transactions (
     id                 VARCHAR(64) PRIMARY KEY,
     order_id           VARCHAR(64) NOT NULL,

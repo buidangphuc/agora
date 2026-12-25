@@ -29,6 +29,7 @@ All Go units with a database, `packages/go`, `infra/docker`, `infra/compose`, `i
 ## Non-goals
 
 - Converting existing databases: there is no real data, so volumes are reset with `docker compose down -v`.
+- Squawk (owner, 2026-12-25): it mostly warns about locks on large tables in use, and there is no real data. The gate has its own rule list.
 - Repairing a failed migration, and the check between contexts.
 - Requirements that only describe Vault, the backup job or the `marketplace` stack. They leave with that stack in another change.
 

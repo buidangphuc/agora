@@ -48,7 +48,7 @@ Outbox: the listing write and its outbox row commit in one DB transaction. The r
 
 ## Data
 
-Postgres `listing_db` (role `listing_svc`). Migrations in `internal/store/migrations` (golang-migrate, each with a `.down.sql`): `0001_init` creates the schema, `0002_newest_first_index` the index of `ListListings`:
+Postgres `listing_db` (role `listing_app`, which reads and writes rows only). Migrations in `contexts/catalog/migrations/listing` (golang-migrate, each with a `.down.sql`): `0001_init` creates the schema, `0002_newest_first_index` the index of `ListListings`:
 
 | Table | Holds |
 |---|---|
@@ -62,9 +62,9 @@ Postgres `listing_db` (role `listing_svc`). Migrations in `internal/store/migrat
 | `processed_events` | dedupe of `UserStatusChanged` and `UserErased`; rows are purged after 14 days |
 | `seller_status_applied` | stale-event guard |
 
-The checks `reservations.status IN ('active','committed','released')`, `listings.stock >= 0` and `listing_variants.stock >= 0` are `NOT VALID`. Validate them with `psql "$DATABASE_URL" -f scripts/validate_constraints.sql` (refuses unless every violation count is 0).
+The checks `reservations.status IN ('active','committed','released')`, `listings.stock >= 0` and `listing_variants.stock >= 0` are `NOT VALID`. Validate them by hand with `psql "$DATABASE_URL" -f scripts/validate_constraints.sql` (refuses unless every violation count is 0). It alters tables, so `DATABASE_URL` must use the login `listing_migrator`, not the one of the service.
 
-Applied by `make migrate UNIT=contexts/catalog/listing` (`go run ./cmd/server migrate up`) locally, or by the one-shot `listing-migrate` container in the root compose (the service waits for it to complete). A reservation sweeper (`internal/listing/sweeper.go`, tick `RESERVATION_SWEEP_INTERVAL`, TTL `RESERVATION_TTL`; defaults 1m / 15m) runs inside this service and restores stock for expired `active` reservations only (committed ones are never swept).
+The service holds no migration and never migrates. The image `agora-catalog-migrations` (`infra/docker/migrations.Dockerfile`, argument `listing`) applies the SQL as the role `listing_owner`, and exits non-zero on failure or a dirty state; in the root compose it runs as the one-shot `listing-migrate`, which the service waits for. A reservation sweeper (`internal/listing/sweeper.go`, tick `RESERVATION_SWEEP_INTERVAL`, TTL `RESERVATION_TTL`; defaults 1m / 15m) runs inside this service and restores stock for expired `active` reservations only (committed ones are never swept).
 
 ## Configuration
 
@@ -127,7 +127,7 @@ Standalone, from the repository root (`make` does not load the file, export its 
 ```
 cp contexts/catalog/listing/.env.example contexts/catalog/listing/.env
 docker compose up -d postgres redpanda   # listing_db
-make migrate UNIT=contexts/catalog/listing    # go run ./cmd/server migrate up, against DATABASE_URL
+make migrate UNIT=contexts/catalog/listing    # with DATABASE_URL of the login listing_migrator
 make run UNIT=contexts/catalog/listing        # go run ./cmd/server (set KAFKA_BROKERS to a reachable broker)
 ```
 

@@ -7,6 +7,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
+
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/langfuse"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/metrics"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/review"
@@ -78,14 +80,15 @@ func TestErasedBuyerTracesNotReingested(t *testing.T) {
 	}
 }
 
-func pauseInserts(t *testing.T, pool *pgxpool.Pool, table string) *pgxpool.Conn {
+func pauseInserts(t *testing.T, db testkit.DB, pool *pgxpool.Pool, table string) *pgxpool.Conn {
 	t.Helper()
-	exec(t, pool, `CREATE OR REPLACE FUNCTION test_pause_insert() RETURNS trigger LANGUAGE plpgsql AS $$
+	owner := openPool(t, db.Owner)
+	exec(t, owner, `CREATE OR REPLACE FUNCTION test_pause_insert() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   PERFORM pg_advisory_xact_lock(4242);
   RETURN NEW;
 END $$`)
-	exec(t, pool, `CREATE TRIGGER test_pause_insert BEFORE INSERT ON `+table+` FOR EACH ROW EXECUTE FUNCTION test_pause_insert()`)
+	exec(t, owner, `CREATE TRIGGER test_pause_insert BEFORE INSERT ON `+table+` FOR EACH ROW EXECUTE FUNCTION test_pause_insert()`)
 	gate, err := pool.Acquire(context.Background())
 	if err != nil {
 		t.Fatal(err)
@@ -147,11 +150,12 @@ func TestInflightIngestCannotRecreateErasedData(t *testing.T) {
 		}},
 	} {
 		t.Run(tc.table, func(t *testing.T) {
-			pool := newDB(t)
+			db := testkit.MigratedDB(t)
+			pool := openPool(t, db.App)
 			sc := newFakeScores()
 			ctx := context.Background()
 			src := &traceSource{fakeScores: sc, traces: []langfuse.Trace{buyerTrace("t-race", "buyer-race")}}
-			gate := pauseInserts(t, pool, tc.table)
+			gate := pauseInserts(t, db, pool, tc.table)
 			rec := userErased(t, "e-race", "buyer-race", "buyer")
 			polled := start(func() error { return tc.poll(ctx, pool, src) })
 			waitersAtLeast(t, pool, 1, polled.done)

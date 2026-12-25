@@ -14,13 +14,11 @@ import (
 
 	"github.com/buidangphuc/agora/packages/go/pkg/config"
 	"github.com/buidangphuc/agora/packages/go/pkg/consume"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/postgres"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
 	"github.com/buidangphuc/agora/contexts/identity/verification/internal/events"
 	"github.com/buidangphuc/agora/contexts/identity/verification/internal/objects"
-	"github.com/buidangphuc/agora/contexts/identity/verification/internal/store"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 )
@@ -31,11 +29,7 @@ const userErasedType = "platform.identity.v1.UserErased"
 
 func migratedPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	url := testkit.Schema(t, testkit.SharedPostgres(t))
-	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
-		t.Fatalf("migrate up: %v", err)
-	}
-	pool, err := postgres.Open(context.Background(), config.Postgres{URL: url, MaxConns: 5})
+	pool, err := postgres.Open(context.Background(), config.Postgres{URL: testkit.MigratedDB(t).App, MaxConns: 5})
 	if err != nil {
 		t.Fatalf("open pool: %v", err)
 	}

@@ -2,8 +2,6 @@ package store
 
 import (
 	"context"
-	"embed"
-	"io/fs"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -15,17 +13,6 @@ import (
 const outboxTable = "identity_outbox_events"
 
 const outboxAggregateType = "User"
-
-//go:embed migrations/*.sql
-var migrationFiles embed.FS
-
-func Migrations() fs.FS {
-	sub, err := fs.Sub(migrationFiles, "migrations")
-	if err != nil {
-		panic(err)
-	}
-	return sub
-}
 
 type OutboxRow = outbox.Row
 

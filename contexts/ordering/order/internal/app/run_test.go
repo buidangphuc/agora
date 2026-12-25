@@ -63,7 +63,7 @@ func TestRunRefusesEmptyFliptAddr(t *testing.T) {
 
 func TestRunDoesNotMigrate(t *testing.T) {
 	// scenario: Boot never migrates
-	url := freshURL(t)
+	url := testkit.EmptyDB(t).Owner
 	r := start(t, orderSettings(testkit.FreePort(t), url, deadBroker))
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
@@ -78,10 +78,11 @@ func TestRunDoesNotMigrate(t *testing.T) {
 	case <-time.After(20 * time.Second):
 		t.Fatal("app did not stop")
 	}
-	for _, table := range []string{"orders", "order_outbox_events", "processed_events", "order_sagas", "cart_items"} {
-		if tableExists(t, url, table) {
-			t.Errorf("table %s exists after boot; boot must never migrate", table)
-		}
+	if n := countRows(t, url, "pg_tables WHERE schemaname = 'public' AND tablename <> 'schema_migrations'"); n != 0 {
+		t.Errorf("tables after boot = %d, want 0; boot must never migrate", n)
+	}
+	if n := countRows(t, url, "schema_migrations"); n != 0 {
+		t.Errorf("schema_migrations rows after boot = %d, want 0; boot must never migrate", n)
 	}
 }
 

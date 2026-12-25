@@ -11,16 +11,12 @@ import (
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/store"
 	searchv1 "github.com/buidangphuc/agora/packages/go/gen/platform/search/v1"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
 func migratedPool(t *testing.T) (string, *pgxpool.Pool) {
 	t.Helper()
-	dsn := testkit.Schema(t, testkit.SharedPostgres(t))
-	if err := migrate.Up(t.Context(), dsn, store.Migrations()); err != nil {
-		t.Fatalf("migrate up: %v", err)
-	}
+	dsn := testkit.MigratedDB(t).App
 	pool, err := pgxpool.New(t.Context(), dsn)
 	if err != nil {
 		t.Fatal(err)

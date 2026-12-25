@@ -1822,7 +1822,7 @@ features:
       - "migrate up applies the embedded migrations"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY `contexts/catalog/search/internal/app` `TestMigrateUpAppliesEmbeddedMigrations` Not producible end to end through the gateway (unit level)."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-migrations-of-every-unit-are-checked."
 
   - id: runtime.sdk-migrate-up-with-an-unreachable-database-fails
     title: "migrate up with an unreachable database fails"
@@ -1835,7 +1835,7 @@ features:
       - "migrate up with an unreachable database fails"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY `contexts/catalog/search/internal/app` `TestMigrateUpFailsOnUnreachableDatabase` Not producible end to end through the gateway (unit level)."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-runner-names-what-is-missing."
 
   - id: runtime.sdk-migrate-up-needs-only-env-and-database-url
     title: "migrate up needs only ENV and DATABASE_URL"
@@ -1848,7 +1848,7 @@ features:
       - "migrate up needs only ENV and DATABASE_URL"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY `contexts/catalog/search/internal/config` `TestLoadMigrateNeedsOnlyEnvAndDatabaseURL` Not producible end to end through the gateway (unit level)."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-runner-names-what-is-missing."
 
   - id: runtime.sdk-the-server-does-not-migrate-at-boot
     title: "The server does not migrate at boot"

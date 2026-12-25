@@ -492,17 +492,17 @@ func TestReturnRequestedRedeliveryNotifiesOnce(t *testing.T) {
 }
 
 func TestOrderCompletedTransientFailureRetries(t *testing.T) {
-	pool := newDB(t)
+	pool, owner := newDBWithOwner(t)
 	h := events.NewOrderHandler(pool, nil)
 	raw := envelopeOf(t, "e-retry", orderDoneType, completed("O1", orderv1.CompletedBy_COMPLETED_BY_SYSTEM))
 
-	failInserts(t, pool)
+	failInserts(t, owner)
 	requireTransient(t, deliver(h, raw))
 	if got := ledgerRows(t, pool, "e-retry"); got != 0 {
 		t.Fatalf("ledger rows = %d, want 0", got)
 	}
 
-	healInserts(t, pool)
+	healInserts(t, owner)
 	mustDeliver(t, h, raw)
 	one(t, pool, "B1")
 }

@@ -155,10 +155,3 @@ func (s IndexerSettings) Validate() error {
 	}
 	return errors.Join(errs...)
 }
-
-type MigrateSettings struct {
-	sdkconfig.Runtime
-	Postgres sdkconfig.Postgres
-}
-
-func LoadMigrate() (MigrateSettings, error) { return sdkconfig.Load[MigrateSettings]() }

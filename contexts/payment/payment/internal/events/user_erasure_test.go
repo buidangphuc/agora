@@ -18,8 +18,6 @@ import (
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
-
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 )
 
 const (
@@ -41,15 +39,11 @@ type rig struct {
 
 func newRig(t *testing.T) *rig {
 	t.Helper()
-	dsn := testkit.Schema(t, testkit.SharedPostgres(t))
-	pool, err := pgxpool.New(t.Context(), dsn)
+	pool, err := pgxpool.New(t.Context(), testkit.MigratedDB(t).App)
 	if err != nil {
 		t.Fatalf("connect: %v", err)
 	}
 	t.Cleanup(pool.Close)
-	if err := migrate.Up(t.Context(), dsn, store.Migrations()); err != nil {
-		t.Fatalf("migrate: %v", err)
-	}
 	return &rig{t: t, pool: pool, w: store.NewPostgresWalletRepository(pool)}
 }
 

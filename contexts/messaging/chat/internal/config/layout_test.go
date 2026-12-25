@@ -45,13 +45,13 @@ func TestMainOnlyCallsAppRun(t *testing.T) {
 		t.Fatal(err)
 	}
 	src := string(b)
-	for _, want := range []string{"config.Load", "app.Run", "app.Migrate", "signal.NotifyContext"} {
+	for _, want := range []string{"config.Load", "app.Run", "signal.NotifyContext"} {
 		if !strings.Contains(src, want) {
 			t.Errorf("main.go lacks %s", want)
 		}
 	}
 	for _, bad := range []string{
-		"internal/bootstrap", "internal/observability", "internal/grpcserver", "internal/handler",
+		"migrate", "internal/bootstrap", "internal/observability", "internal/grpcserver", "internal/handler",
 		"internal/repository", "internal/service", "internal/events", "internal/store", "internal/rpc",
 		"pgxpool", "kafkax", "packages/go/pkg/outbox", "google.golang.org/grpc\"",
 	} {

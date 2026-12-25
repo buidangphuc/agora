@@ -7,6 +7,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
+
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 )
 
@@ -132,10 +134,11 @@ func TestEraseSellerPayouts(t *testing.T) {
 func TestEraseSellerPayoutsRollsBack(t *testing.T) {
 	// PER-6
 	ctx := context.Background()
-	pool := migratedPool(t)
+	db := testkit.MigratedDB(t)
+	pool, owner := openPool(t, db.App), openPool(t, db.Owner)
 	seedSeller(t, pool, "S")
-	mustExec(t, pool, `CREATE FUNCTION fail_payout_erase() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected failure'; END $$`)
-	mustExec(t, pool, `CREATE TRIGGER fail_payout_erase BEFORE UPDATE ON payout_requests FOR EACH ROW WHEN (OLD.id = 'p-S-3') EXECUTE FUNCTION fail_payout_erase()`)
+	mustExec(t, owner, `CREATE FUNCTION fail_payout_erase() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected failure'; END $$`)
+	mustExec(t, owner, `CREATE TRIGGER fail_payout_erase BEFORE UPDATE ON payout_requests FOR EACH ROW WHEN (OLD.id = 'p-S-3') EXECUTE FUNCTION fail_payout_erase()`)
 	before := snapshotMoney(t, pool)
 
 	w := store.NewPostgresWalletRepository(pool)
@@ -149,7 +152,7 @@ func TestEraseSellerPayoutsRollsBack(t *testing.T) {
 		t.Fatal("PER-6 rows changed after a failed erase")
 	}
 
-	mustExec(t, pool, `DROP TRIGGER fail_payout_erase ON payout_requests`)
+	mustExec(t, owner, `DROP TRIGGER fail_payout_erase ON payout_requests`)
 	if err := w.EraseSellerPayouts(ctx, "S"); err != nil {
 		t.Fatalf("PER-6 retry: %v", err)
 	}

@@ -12,13 +12,14 @@ func TestDashViewsReflectStoredRunsAndJudgeScores(t *testing.T) {
 ('t1', 'relevance', 'relevance', 'pass'), ('t2', 'relevance', 'relevance', 'pass'),
 ('t3', 'relevance', 'relevance', 'fail')`)
 
+	ro := readOnly(t, p)
 	for view, q := range map[string]string{
 		"l1_pass_rate":    `SELECT SUM(passed), SUM(total) FROM eval_dash.l1_pass_rate WHERE feature = 'price'`,
 		"judge_pass_rate": `SELECT SUM(passed), SUM(total) FROM eval_dash.judge_pass_rate WHERE judge = 'relevance' AND criterion = 'relevance'`,
 	} {
 		want := map[string][2]int{"l1_pass_rate": {25, 30}, "judge_pass_rate": {2, 3}}[view]
 		var passed, total int
-		if err := p.QueryRow(context.Background(), q).Scan(&passed, &total); err != nil {
+		if err := ro.QueryRow(context.Background(), q).Scan(&passed, &total); err != nil {
 			t.Fatalf("%s: %v", view, err)
 		}
 		if passed != want[0] || total != want[1] {

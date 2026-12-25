@@ -307,7 +307,8 @@ func TestShutdownDrainsHealthBeforeServerStops(t *testing.T) {
 
 func TestShutdownRelaysInFlightWrite(t *testing.T) {
 	// scenario: Domain SDK: An in-flight write is relayed during shutdown
-	url := migratedURL(t)
+	db := testkit.MigratedDB(t)
+	url := db.App
 	pool := openPool(t, url)
 	brokers := testkit.Redpanda(t)
 	s := domainSettings(testkit.FreePort(t), url, brokers)
@@ -318,7 +319,7 @@ func TestShutdownRelaysInFlightWrite(t *testing.T) {
 	r := start(t, s)
 	waitServing(t, r)
 
-	lock := dial(t, url)
+	lock := dial(t, db.Owner)
 	tx, err := lock.Begin(t.Context())
 	if err != nil {
 		t.Fatalf("begin: %v", err)
@@ -422,7 +423,8 @@ func TestConsumerFailureStopsRun(t *testing.T) {
 
 func TestShutdownGraceBoundsHangingCall(t *testing.T) {
 	// scenario: Domain SDK: A hanging call cannot outlive the grace period
-	url := migratedURL(t)
+	db := testkit.MigratedDB(t)
+	url := db.App
 	pool := openPool(t, url)
 	seedListing(t, pool, store.Listing{ID: "L-hang", Title: "t", Currency: "VND", Status: "published", SellerID: "seller-a", Stock: 1})
 	s := domainSettings(testkit.FreePort(t), url, deadBroker)
@@ -431,7 +433,7 @@ func TestShutdownGraceBoundsHangingCall(t *testing.T) {
 	r := start(t, s)
 	waitServing(t, r)
 
-	lock := dial(t, url)
+	lock := dial(t, db.Owner)
 	tx, err := lock.Begin(t.Context())
 	if err != nil {
 		t.Fatalf("begin: %v", err)

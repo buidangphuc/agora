@@ -18,7 +18,7 @@ tools/asdlc/ci_local.sh --docker-tools security web           # gitleaks, trivy,
 |---|---|---|
 | specs | `spec_job.sh`: `openspec validate --strict`, `spec_lint.py`, `spec_sync.py` per changed `openspec/changes/<id>` (`--strict` only when every task is checked or the change moved to `archive/`; a spec-only change gets a report); names not matching `^[a-z0-9][a-z0-9-]*$` are skipped with a warning; `cross_change_check.py` per changed `plans/*/slices.yaml` | yes |
 | features | `make -C e2e features-check` | yes |
-| repo | `units.py --check` (`units.yaml` against the tree, and the counts of units, manifests, features, compose services and codegen files against `tools/asdlc/floor.yaml`); `repo_doctor.py` (calls and deployment facts of `units.yaml`, ADR-0020); `spec_proofs.py` (every main spec of `openspec/specs` has a Purpose, and every test, scenario and file of a VERIFIED BY line exists at the place given, see below); `validate_plan.py` per changed `plans/*/` with slices (packets are required once `LOCK.md` is `status: approved`; packets of one wave may share the e2e `pyproject.toml` with a warning, and `--audit` then accepts only pytest marker additions there); `asdlc_config.py --check` (also fails when a routing glob matches no tracked file or a risk tag routes fewer files than the floor); `check_gates.py`; `tools/devenv/pipeline.py check` (every context that runs in an environment has a valid `ci.yaml`, and no context uses code of another one); the manifest tests of `infra/gitops/tests` (need `yq`, `helm`, `kubectl`) | yes |
+| repo | `units.py --check` (`units.yaml` against the tree, and the counts of units, manifests, features, compose services and codegen files against `tools/asdlc/floor.yaml`); `repo_doctor.py` (calls and deployment facts of `units.yaml`, ADR-0020); `spec_proofs.py` (every main spec of `openspec/specs` has a Purpose, and every test, scenario and file of a VERIFIED BY line exists at the place given, see below); `sql_check.py` (the SQL of new migrations, see below); `validate_plan.py` per changed `plans/*/` with slices (packets are required once `LOCK.md` is `status: approved`; packets of one wave may share the e2e `pyproject.toml` with a warning, and `--audit` then accepts only pytest marker additions there); `asdlc_config.py --check` (also fails when a routing glob matches no tracked file or a risk tag routes fewer files than the floor); `check_gates.py`; `tools/devenv/pipeline.py check` (every context that runs in an environment has a valid `ci.yaml`, and no context uses code of another one); the manifest tests of `infra/gitops/tests` (need `yq`, `helm`, `kubectl`) | yes |
 | proto | `buf lint`; `buf breaking` against the base | yes |
 | tests-asdlc | pytest for `tools/asdlc/tests`, `tools/asdlc/kev_eval/tests`, `tools/seed/tests`, the e2e scripts and `infra/observability/tests` (Docker; `promtool`; the Playwright Chromium build, `make -C e2e install`); the guard-hook test; the red_first test | yes |
 | tdd | `red_first.sh` and `no_self_mock.py` against the base, see below | yes |
@@ -49,6 +49,18 @@ replaces it.
   a variable (`it.each(...)("%s")`) proves nothing by itself: name a string of its table. A quoted text of several words after a
   directory, or after the words test, scenario or e2e, is a proof too and must exist.
 - It proves that the name exists, not that the test is right: that stays with the reviewer.
+
+## Migration SQL
+
+`sql_check.py --base <merge-base>` reads `contexts/<context>/migrations/<unit>/*.sql`, also uncommitted files.
+
+- A file that the base does not hold at the same path is new and is checked in full, up and down. It is refused when it changes rights (`GRANT`, `REVOKE`,
+  default privileges), handles roles, owners or extensions, uses `SECURITY DEFINER` or `COPY ... PROGRAM`, updates or deletes without `WHERE`, or holds a statement
+  that cannot run in one transaction (`BEGIN`, `COMMIT`, `VACUUM`, `CONCURRENTLY` and similar). Function and `DO` bodies are read too; comments and other strings are not.
+  Roles, rights and extensions belong in the database bootstrap (`infra/compose/postgres-init`).
+- A file that the base holds must not be edited, renamed or deleted: add a new migration. Its SQL is not checked again.
+- A new file is named `<number>_<name>.up.sql` or `.down.sql`, with a higher number than every file of its folder in the base.
+- A file that moves in from another folder counts as new, so it is checked in full, and the two rules above start with its new path.
 
 ## tdd
 

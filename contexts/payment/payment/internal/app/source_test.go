@@ -92,13 +92,16 @@ func TestMockPaymentsEnvIsNotReadAnywhere(t *testing.T) {
 }
 
 func TestMainDispatchesToAppOnly(t *testing.T) {
-	// scenario: The migrate subcommand applies every embedded migration
+	// scenario: Booting the service never migrates
 	main := goSources(t)[filepath.Join("cmd", "server", "main.go")]
 	if strings.Contains(main, "pgxpool") {
-		t.Error("cmd/server/main.go opens a pool itself; it must only call app.Run and app.Migrate")
+		t.Error("cmd/server/main.go opens a pool itself; it must only call app.Run")
 	}
-	if !strings.Contains(main, "app.Run") || !strings.Contains(main, "app.Migrate") {
-		t.Error("cmd/server/main.go must dispatch to app.Run and app.Migrate")
+	if !strings.Contains(main, "app.Run") {
+		t.Error("cmd/server/main.go must dispatch to app.Run")
+	}
+	if strings.Contains(strings.ToLower(main), "migrate") {
+		t.Error("cmd/server/main.go still has a migrate command")
 	}
 }
 

@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"runtime"
 	"strconv"
-	"strings"
 	"testing"
 	"time"
 
@@ -21,27 +20,10 @@ import (
 
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
-	"github.com/buidangphuc/agora/contexts/messaging/chat/internal/app"
 	chatv1 "github.com/buidangphuc/agora/packages/go/gen/platform/chat/v1"
 )
 
 const closedDatabaseURL = "postgres://u:p@127.0.0.1:1/db?sslmode=disable"
-
-var strayKeys = []string{
-	"KAFKA_BROKERS", "KAFKA_CHAT_TOPIC", "GRPC_PORT", "GRPC_HOST", "LOG_LEVEL", "LOG_JSON",
-	"OUTBOX_POLL_INTERVAL", "OUTBOX_BATCH_SIZE", "OUTBOX_CLAIM_LOCK", "OTEL_ENABLED",
-	"GRPC_REFLECTION_ENABLED", "SHUTDOWN_GRACE", "SHUTDOWN_DRAIN_DELAY", "DB_MAX_CONNS",
-}
-
-func migrateEnv(t *testing.T, url string) {
-	t.Helper()
-	for _, k := range strayKeys {
-		t.Setenv(k, "")
-		_ = os.Unsetenv(k)
-	}
-	t.Setenv("ENV", "local")
-	t.Setenv("DATABASE_URL", url)
-}
 
 func dial(t *testing.T, url string) *pgx.Conn {
 	t.Helper()
@@ -53,95 +35,13 @@ func dial(t *testing.T, url string) *pgx.Conn {
 	return c
 }
 
-func tableExists(t *testing.T, url, table string) bool {
+func count(t *testing.T, url, from string) int {
 	t.Helper()
-	var ok bool
-	err := dial(t, url).QueryRow(context.Background(),
-		`SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = $1)`, table).Scan(&ok)
-	if err != nil {
-		t.Fatalf("query table %s: %v", table, err)
+	var n int
+	if err := dial(t, url).QueryRow(context.Background(), "SELECT count(*) FROM "+from).Scan(&n); err != nil {
+		t.Fatalf("count %s: %v", from, err)
 	}
-	return ok
-}
-
-func schemaVersion(t *testing.T, url string) (int, bool) {
-	t.Helper()
-	var v int
-	var dirty bool
-	if err := dial(t, url).QueryRow(context.Background(), `SELECT version, dirty FROM schema_migrations`).Scan(&v, &dirty); err != nil {
-		t.Fatalf("read schema_migrations: %v", err)
-	}
-	return v, dirty
-}
-
-func TestMigrateUpAppliesAndIsIdempotent(t *testing.T) {
-	// scenario: migrate up applies all migrations and is idempotent
-	url := testkit.Schema(t, testkit.SharedPostgres(t))
-	migrateEnv(t, url)
-
-	if err := app.Migrate(context.Background()); err != nil {
-		t.Fatalf("first migrate up: %v", err)
-	}
-	if v, dirty := schemaVersion(t, url); v != 2 || dirty {
-		t.Fatalf("schema_migrations = (%d, dirty=%v), want (2, false)", v, dirty)
-	}
-	c := dial(t, url)
-	for _, col := range []string{"seq", "topic", "traceparent", "status", "aggregate_id"} {
-		var n int
-		if err := c.QueryRow(context.Background(), `SELECT count(*) FROM information_schema.columns
-			WHERE table_schema = current_schema() AND table_name = 'chat_outbox_events' AND column_name = $1`, col).Scan(&n); err != nil {
-			t.Fatal(err)
-		}
-		if n != 1 {
-			t.Errorf("chat_outbox_events.%s missing after migrate up", col)
-		}
-	}
-	for _, table := range []string{"chat_threads", "chat_messages"} {
-		if !tableExists(t, url, table) {
-			t.Errorf("table %s missing after migrate up", table)
-		}
-	}
-	if tableExists(t, url, "quick_replies") {
-		t.Error("quick_replies still exists after migrate up")
-	}
-
-	if err := app.Migrate(context.Background()); err != nil {
-		t.Fatalf("second migrate up: %v", err)
-	}
-	if v, dirty := schemaVersion(t, url); v != 2 || dirty {
-		t.Fatalf("after second run schema_migrations = (%d, dirty=%v), want (2, false)", v, dirty)
-	}
-}
-
-func TestMigrateUpNeedsOnlyEnvAndDatabaseURL(t *testing.T) {
-	// scenario: migrate up applies all migrations and is idempotent
-	url := testkit.Schema(t, testkit.SharedPostgres(t))
-	migrateEnv(t, url)
-	if err := app.Migrate(context.Background()); err != nil {
-		t.Fatalf("migrate up with only ENV and DATABASE_URL: %v", err)
-	}
-	if !tableExists(t, url, "chat_outbox_events") {
-		t.Error("chat_outbox_events missing")
-	}
-}
-
-func TestMigrateUpFailsOnUnreachableDatabase(t *testing.T) {
-	// scenario: migrate up fails loudly on an unreachable database
-	migrateEnv(t, closedDatabaseURL)
-
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	start := time.Now()
-	err := app.Migrate(ctx)
-	if err == nil {
-		t.Fatal("Migrate returned nil against an unreachable database")
-	}
-	if ctx.Err() != nil || time.Since(start) >= 10*time.Second {
-		t.Fatalf("Migrate did not fail within 10s: %v", err)
-	}
-	if !strings.Contains(err.Error(), "127.0.0.1") {
-		t.Errorf("error %q does not name the database host", err)
-	}
+	return n
 }
 
 func serviceRoot(t *testing.T) string {
@@ -155,7 +55,7 @@ func serviceRoot(t *testing.T) string {
 
 func TestBootDoesNotMigrate(t *testing.T) {
 	// scenario: Service boot never migrates
-	url := testkit.Schema(t, testkit.SharedPostgres(t))
+	url := testkit.EmptyDB(t).Owner
 	root := serviceRoot(t)
 	bin := filepath.Join(t.TempDir(), "server")
 	build := exec.Command("go", "build", "-o", bin, "./cmd/server")
@@ -208,10 +108,12 @@ func TestBootDoesNotMigrate(t *testing.T) {
 		t.Fatalf("server not reachable: %v", err)
 	}
 
-	for _, table := range []string{"schema_migrations", "chat_outbox_events", "chat_threads", "chat_messages"} {
-		if tableExists(t, url, table) {
-			t.Errorf("table %s exists after boot; the service must not migrate", table)
-		}
+	const tables = "pg_tables WHERE schemaname = 'public' AND tablename <> 'schema_migrations'"
+	if n := count(t, url, tables); n != 0 {
+		t.Errorf("%d tables exist after boot; the service must not migrate", n)
+	}
+	if n := count(t, url, "schema_migrations"); n != 0 {
+		t.Errorf("schema_migrations holds %d rows after boot, want none", n)
 	}
 
 	callCtx, callCancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -225,7 +127,7 @@ func TestBootDoesNotMigrate(t *testing.T) {
 	if st.Message() != "internal error" {
 		t.Errorf("SendMessage message = %q, want %q", st.Message(), "internal error")
 	}
-	if tableExists(t, url, "chat_messages") {
-		t.Error("SendMessage created chat_messages")
+	if n := count(t, url, tables); n != 0 {
+		t.Errorf("SendMessage created %d tables", n)
 	}
 }

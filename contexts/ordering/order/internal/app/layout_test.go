@@ -225,8 +225,11 @@ func TestCompositionRootWiring(t *testing.T) {
 func TestMainOnlyDispatches(t *testing.T) {
 	// scenario: Boot never migrates
 	main := prodSources(t)[filepath.Join("cmd", "server", "main.go")]
-	if !strings.Contains(main, "app.Run") || !strings.Contains(main, "migrate.Up") {
-		t.Error("cmd/server/main.go must call app.Run and migrate.Up")
+	if !strings.Contains(main, "app.Run") {
+		t.Error("cmd/server/main.go must call app.Run")
+	}
+	if strings.Contains(main, "pkg/migrate") {
+		t.Error("cmd/server/main.go imports the migration package")
 	}
 	if strings.Contains(main, "pgxpool") {
 		t.Error("cmd/server/main.go opens a pool itself")

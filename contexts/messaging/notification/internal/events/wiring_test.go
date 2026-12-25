@@ -45,11 +45,12 @@ func (b *syncBuffer) String() string {
 }
 
 type wiring struct {
-	pool *pgxpool.Pool
-	dlq  *testkit.Recorder
-	logs *syncBuffer
-	fp   *kafkax.Fingerprinter
-	key  string
+	pool  *pgxpool.Pool
+	owner *pgxpool.Pool
+	dlq   *testkit.Recorder
+	logs  *syncBuffer
+	fp    *kafkax.Fingerprinter
+	key   string
 }
 
 func startChatConsumer(t *testing.T, brokers string, pool *pgxpool.Pool, wrap func(consume.Handler) consume.Handler) *wiring {
@@ -124,8 +125,8 @@ func TestTransientFailureIsDeadLetteredWithinTheRetryBudget(t *testing.T) {
 	brokers := testkit.Redpanda(t)
 	testkit.Produce(t, brokers, wiringTopic, "buyer-1", chatEnvelope(t, "evt-budget", sellerReply()))
 
-	pool := newDB(t)
-	failInserts(t, pool)
+	pool, owner := newDBWithOwner(t)
+	failInserts(t, owner)
 	var attempts atomic.Int32
 	h := events.NewChatHandler(pool, nil, slog.New(slog.NewTextHandler(&syncBuffer{}, nil)))
 	counted := func(ctx context.Context, r consume.Record) error {
@@ -181,7 +182,7 @@ func TestTransientFailureRetriesBeforeCommit(t *testing.T) {
 	if got := len(w.dlq.Records()); got != 0 {
 		t.Fatalf("a transient failure must be retried, not dead-lettered; dlq has %d", got)
 	}
-	healInserts(t, w.pool)
+	healInserts(t, w.owner)
 
 	testkit.Eventually(t, 60*time.Second, func() bool { return totalNotifications(t, w.pool) == 1 })
 	one(t, w.pool, "buyer-1")
@@ -195,14 +196,16 @@ func TestTransientFailureRetriesBeforeCommit(t *testing.T) {
 
 func failingChatConsumer(t *testing.T, brokers string, attempts *atomic.Int32) *wiring {
 	t.Helper()
-	pool := newDB(t)
-	failInserts(t, pool)
-	return startChatConsumer(t, brokers, pool, func(inner consume.Handler) consume.Handler {
+	pool, owner := newDBWithOwner(t)
+	failInserts(t, owner)
+	w := startChatConsumer(t, brokers, pool, func(inner consume.Handler) consume.Handler {
 		return func(ctx context.Context, r consume.Record) error {
 			attempts.Add(1)
 			return inner(ctx, r)
 		}
 	})
+	w.owner = owner
+	return w
 }
 
 func TestConsumerLogsKeyFingerprintNotKey(t *testing.T) {
@@ -216,7 +219,7 @@ func TestConsumerLogsKeyFingerprintNotKey(t *testing.T) {
 	testkit.Eventually(t, 60*time.Second, func() bool {
 		return attempts.Load() >= 2 && strings.Contains(w.logs.String(), want)
 	})
-	healInserts(t, w.pool)
+	healInserts(t, w.owner)
 	testkit.Eventually(t, 60*time.Second, func() bool { return totalNotifications(t, w.pool) == 1 })
 
 	logs := w.logs.String()

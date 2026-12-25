@@ -402,15 +402,15 @@ func TestScheduleDeletionRevokesOtherSessionsKeepsCurrent(t *testing.T) {
 // Scenario: Scheduling revokes other sessions: Failed scheduling revokes nothing
 func TestScheduleDeletionFailureRevokesNothing(t *testing.T) {
 	ctx := context.Background()
-	pool := latestPool(t)
+	pool, owner := latestPools(t)
 	repo := store.NewPostgresUserRepository(pool)
 	seedUser(t, pool, "u-fail", "'{buyer}'")
 	for _, id := range []string{"s-cur", "s-a"} {
 		execAll(t, pool, `INSERT INTO sessions (id, user_id) VALUES ($1, 'u-fail')`, id)
 	}
-	execAll(t, pool, `CREATE FUNCTION deny_deletion_schedule() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+	execAll(t, owner, `CREATE FUNCTION deny_deletion_schedule() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
 		IF NEW.erase_after IS NOT NULL THEN RAISE EXCEPTION 'scheduling denied'; END IF; RETURN NEW; END $$`)
-	execAll(t, pool, `CREATE TRIGGER deny_deletion_schedule BEFORE UPDATE ON users FOR EACH ROW EXECUTE FUNCTION deny_deletion_schedule()`)
+	execAll(t, owner, `CREATE TRIGGER deny_deletion_schedule BEFORE UPDATE ON users FOR EACH ROW EXECUTE FUNCTION deny_deletion_schedule()`)
 
 	if _, err := repo.ScheduleDeletion(ctx, "u-fail", "s-cur", base, 48*time.Hour, revokeEnqueue); err == nil {
 		t.Fatal("expected scheduling to fail")

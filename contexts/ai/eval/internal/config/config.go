@@ -40,7 +40,6 @@ type Eval struct {
 	AnalyticsExportDir     string        `env:"EVAL_ANALYTICS_EXPORT_DIR" default:"/exports/analytics"`
 	PseudonymKey           string        `env:"EVAL_PSEUDONYM_KEY"`
 	UserHMACKey            string        `env:"EVAL_USER_HMAC_KEY"`
-	ROPassword             string        `env:"EVAL_RO_PASSWORD" default:"eval_ro_local"`
 	PendingFeedbackTTL     time.Duration `env:"EVAL_PENDING_FEEDBACK_TTL" default:"24h"`
 }
 
@@ -73,15 +72,4 @@ type Events struct {
 	ErasureGroup  string `env:"KAFKA_ERASURE_GROUP" default:"eval.erasure"`
 }
 
-type migrateSettings struct {
-	sdkconfig.Runtime
-	Postgres   sdkconfig.Postgres
-	ROPassword string `env:"EVAL_RO_PASSWORD" default:"eval_ro_local"`
-}
-
 func Load() (Settings, error) { return sdkconfig.Load[Settings]() }
-
-func LoadMigrate() (Settings, error) {
-	m, err := sdkconfig.Load[migrateSettings]()
-	return Settings{Runtime: m.Runtime, Postgres: m.Postgres, Eval: Eval{ROPassword: m.ROPassword}}, err
-}

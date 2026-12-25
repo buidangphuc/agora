@@ -14,11 +14,9 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/app"
-	"github.com/buidangphuc/agora/contexts/growth/referral/internal/store"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	referralv1 "github.com/buidangphuc/agora/packages/go/gen/platform/referral/v1"
@@ -46,12 +44,9 @@ func workerGoroutines() []string {
 }
 
 func TestShutdownStopsWorkers(t *testing.T) {
-	url := testkit.Postgres(t)
+	url := testkit.MigratedDB(t).App
 	s := withBrokers(settings(testkit.FreePort(t), "local", sdkconfig.Postgres{URL: url}), testkit.Redpanda(t))
 	s.ShutdownGrace = 2 * time.Second
-	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
-		t.Fatalf("migrate: %v", err)
-	}
 	r := startApp(t, s)
 	waitServing(t, r)
 	if len(workerGoroutines()) == 0 {
@@ -71,7 +66,7 @@ func TestShutdownStopsWorkers(t *testing.T) {
 }
 
 func TestBadKafkaConfigFailsBeforeTheGRPCListener(t *testing.T) {
-	url := testkit.Postgres(t)
+	url := testkit.MigratedDB(t).App
 	port := testkit.FreePort(t)
 	s := withBrokers(settings(port, "production", sdkconfig.Postgres{URL: url}), "")
 
@@ -108,11 +103,8 @@ func envelopeBytes(t *testing.T, id, typ string, payload proto.Message) []byte {
 }
 
 func TestAppAttributesFromIdentityEventsAndDeadLettersMalformedOnes(t *testing.T) {
-	url := testkit.Postgres(t)
+	url := testkit.MigratedDB(t).App
 	brokers := testkit.Redpanda(t)
-	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
-		t.Fatalf("migrate: %v", err)
-	}
 	r := startApp(t, withBrokers(settings(testkit.FreePort(t), "local", sdkconfig.Postgres{URL: url}), brokers))
 	waitServing(t, r)
 

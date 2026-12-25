@@ -11,8 +11,6 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
-
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/store"
 )
 
@@ -41,19 +39,6 @@ func (l *recordingLocker) LockUserForIngest(ctx context.Context, tx pgx.Tx, user
 	return ok && !l.erased[userHMAC], nil
 }
 
-func batchPool(t *testing.T) *pgxpool.Pool {
-	t.Helper()
-	unsetROPassword(t)
-	db := testkit.Postgres(t)
-	migrateWith(t, db)
-	p, err := pgxpool.New(context.Background(), db)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(p.Close)
-	return p
-}
-
 func userItems(users ...string) []store.NewItem {
 	out := make([]store.NewItem, 0, len(users))
 	for i, u := range users {
@@ -76,7 +61,7 @@ func rowCount(t *testing.T, p *pgxpool.Pool, q string, args ...any) int {
 }
 
 func TestCreateBatchLocksDistinctUsersInSortedOrder(t *testing.T) {
-	p := batchPool(t)
+	p := poolDB(t)
 	l := &recordingLocker{}
 	st := store.New(p, store.WithIngestLocker(l))
 	items := userItems("u-c", "u-a", "", "u-c", "u-b", "u-a", "u-c")
@@ -96,7 +81,7 @@ func TestCreateBatchLocksDistinctUsersInSortedOrder(t *testing.T) {
 }
 
 func TestCreateBatchSkipsErasedUsersItems(t *testing.T) {
-	p := batchPool(t)
+	p := poolDB(t)
 	l := &recordingLocker{erased: map[string]bool{"u-b": true}}
 	st := store.New(p, store.WithIngestLocker(l))
 	res, err := st.InsertBatch(context.Background(), newBatch(), userItems("u-a", "u-b", "", "u-b"))
@@ -112,7 +97,7 @@ func TestCreateBatchSkipsErasedUsersItems(t *testing.T) {
 }
 
 func TestCreateBatchLockFailureRollsBack_Postgres(t *testing.T) {
-	p := batchPool(t)
+	p := poolDB(t)
 	l := &recordingLocker{failOn: "u-b"}
 	st := store.New(p, store.WithIngestLocker(l))
 	if _, err := st.InsertBatch(context.Background(), newBatch(), userItems("u-a", "u-b", "u-c")); err == nil {
@@ -127,7 +112,7 @@ func TestCreateBatchLockFailureRollsBack_Postgres(t *testing.T) {
 }
 
 func TestCreateBatchLockOrdersWithErasure_Postgres(t *testing.T) {
-	p := batchPool(t)
+	p := poolDB(t)
 	ctx := context.Background()
 	if _, err := p.Exec(ctx, `INSERT INTO eval_trace_snapshots (trace_id, request_id, user_hmac, tags, feature, trace_ts) VALUES ('t-a', 'req-a', 'u-a', '{assistant}', 'price', now())`); err != nil {
 		t.Fatal(err)

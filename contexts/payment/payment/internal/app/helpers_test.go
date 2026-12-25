@@ -7,7 +7,6 @@ import (
 	"os"
 	"os/exec"
 	"strconv"
-	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -20,12 +19,10 @@ import (
 
 	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
 	"github.com/buidangphuc/agora/packages/go/pkg/healthx"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/app"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/config"
-	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 )
 
 const (
@@ -34,34 +31,9 @@ const (
 	healthWindow      = healthx.DefaultInterval + 1*time.Second
 )
 
-var strayKeys = []string{
-	"KAFKA_BROKERS", "GRPC_PORT", "GRPC_HOST", "LOG_LEVEL", "LOG_JSON", "OTEL_ENABLED",
-	"GRPC_REFLECTION_ENABLED", "SHUTDOWN_GRACE", "SHUTDOWN_DRAIN_DELAY", "DB_MAX_CONNS",
-	"UPSTREAM_ORDER_ADDR", "UPSTREAM_AUDIT_ADDR", "UPSTREAM_VERIFICATION_ADDR", "LOG_KEY_FP_SECRET", "MOCK_DATA", "MOCK_PAYMENTS",
-}
-
-func migrateEnv(t *testing.T, url string) {
-	t.Helper()
-	for _, k := range strayKeys {
-		t.Setenv(k, "")
-		_ = os.Unsetenv(k)
-	}
-	t.Setenv("ENV", "local")
-	t.Setenv("DATABASE_URL", url)
-}
-
-func freshURL(t *testing.T) string {
-	t.Helper()
-	return testkit.Schema(t, testkit.SharedPostgres(t))
-}
-
 func migratedURL(t *testing.T) string {
 	t.Helper()
-	url := freshURL(t)
-	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
-		t.Fatalf("migrate: %v", err)
-	}
-	return url
+	return testkit.MigratedDB(t).App
 }
 
 func dial(t *testing.T, url string) *pgx.Conn {
@@ -74,15 +46,13 @@ func dial(t *testing.T, url string) *pgx.Conn {
 	return c
 }
 
-func tableExists(t *testing.T, url, table string) bool {
+func countRows(t *testing.T, url, from string) int {
 	t.Helper()
-	var ok bool
-	err := dial(t, url).QueryRow(context.Background(),
-		`SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = $1)`, table).Scan(&ok)
-	if err != nil {
-		t.Fatalf("query table %s: %v", table, err)
+	var n int
+	if err := dial(t, url).QueryRow(context.Background(), "SELECT count(*) FROM "+from).Scan(&n); err != nil {
+		t.Fatalf("count %s: %v", from, err)
 	}
-	return ok
+	return n
 }
 
 func paySettings(port int, url, brokers string) config.Settings {
@@ -172,19 +142,20 @@ func assertPortFree(t *testing.T, port int) {
 
 func setDatabaseAvailable(t *testing.T, url string, available bool) {
 	t.Helper()
-	admin, err := pgx.Connect(context.Background(), strings.Replace(url, "/test?", "/postgres?", 1))
+	target, err := pgx.ParseConfig(url)
 	if err != nil {
-		t.Fatalf("admin connect: %v", err)
+		t.Fatal(err)
 	}
-	defer func() { _ = admin.Close(context.Background()) }()
-	qs := []string{"ALTER DATABASE test ALLOW_CONNECTIONS " + strconv.FormatBool(available)}
-	if !available {
-		qs = append(qs, "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'test'")
+	admin := dial(t, testkit.SharedPostgres(t))
+	ctx := context.Background()
+	if _, err := admin.Exec(ctx, "ALTER DATABASE "+target.Database+" ALLOW_CONNECTIONS "+strconv.FormatBool(available)); err != nil {
+		t.Fatalf("allow connections %t: %v", available, err)
 	}
-	for _, q := range qs {
-		if _, err := admin.Exec(context.Background(), q); err != nil {
-			t.Fatalf("%s: %v", q, err)
-		}
+	if available {
+		return
+	}
+	if _, err := admin.Exec(ctx, "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1", target.Database); err != nil {
+		t.Fatalf("end the open connections: %v", err)
 	}
 }
 

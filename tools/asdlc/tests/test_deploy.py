@@ -46,7 +46,8 @@ def steps(world, monkeypatch):
 
     def build(root, services, commit):
         seen["built"] += services
-        return {s: f"sha-{s}-{(root / PATHS[s] / 'main.go').read_text()}" for s in services}
+        made = {s: f"sha-{s}-{(root / PATHS[s] / 'main.go').read_text()}" for s in services}
+        return {s: {"tag": tag, "migrateTag": tag} for s, tag in made.items()}
 
     def wait(env, docs, timeout):
         seen["waited"] += 1
@@ -176,6 +177,65 @@ def test_a_failing_test_stops_the_release(world, steps, monkeypatch):
     assert commits(world) == before and steps["built"] == ["audit"]
 
 
+@pytest.fixture
+def images(world, monkeypatch):
+    seen = {"built": []}
+    inputs = {"agora-promotion": PATHS["promotion"], "agora-referral": PATHS["referral"], "agora-gateway": PATHS["gateway"],
+              "agora-audit": PATHS["audit"], "agora-growth-migrations": "contexts/growth/migrations", "agora-audit-migrations": "contexts/audit/migrations"}
+
+    def push_image(ref, repo):
+        seen["built"].append(repo)
+        code = "".join(f.read_text() for f in sorted((world / inputs[repo]).rglob("*")) if f.is_file())
+        recipe = (world / RECIPE).read_text() if repo.endswith("-migrations") else ""
+        return f"{repo}-{code}{recipe}"
+
+    for name in ("audit/migrations/audit", "growth/migrations/promotion", "growth/migrations/referral"):
+        (world / "contexts" / name).mkdir(parents=True)
+        (world / "contexts" / name / "0001_init.up.sql").write_text("a")
+    (world / RECIPE).parent.mkdir(parents=True)
+    (world / RECIPE).write_text("r")
+    save(world)
+    monkeypatch.setattr(ae, "push_image", push_image)
+    monkeypatch.setattr(ae, "gen_stubs", lambda root, path: None)
+    monkeypatch.setattr(ae, "run", lambda cmd, **kw: None)
+    monkeypatch.setattr(deploy, "test_units", lambda root, services: None)
+    monkeypatch.setattr(deploy, "wait", lambda env, docs, timeout: {})
+    return seen
+
+
+RECIPE = "infra/docker/migrations.Dockerfile"
+
+
+def test_an_sql_change_releases_a_new_migration_image(world, images):
+    deploy.deploy("dev", ["growth"], root=world)
+    assert images["built"] == ["agora-promotion", "agora-referral", "agora-growth-migrations"]
+    before, migrated = tags(world, "growth"), tags(world, "growth", "migrateTag")
+    assert migrated == {"promotion": "agora-growth-migrations-aar", "referral": "agora-growth-migrations-aar"}
+    images["built"].clear()
+    (world / "contexts/growth/migrations/promotion/0002_more.up.sql").write_text("b")
+    save(world)
+    deploy.deploy("dev", ["growth"], root=world)
+    assert images["built"] == ["agora-promotion", "agora-growth-migrations"]
+    assert tags(world, "growth") == before
+    assert tags(world, "growth", "migrateTag") == {
+        "promotion": "agora-growth-migrations-abar", "referral": migrated["referral"]}
+
+
+def test_a_changed_recipe_builds_every_migration_image_again(world, images):
+    deploy.deploy("dev", ["audit", "growth"], root=world)
+    (world / RECIPE).write_text("s")
+    save(world)
+    deploy.deploy("dev", ["audit", "growth"], root=world)
+    assert tags(world, "audit", "migrateTag") == {"audit": "agora-audit-migrations-as"}
+    assert tags(world, "growth", "migrateTag") == dict.fromkeys(("promotion", "referral"), "agora-growth-migrations-aas")
+
+
+def test_a_service_without_a_database_gets_no_migration_image(world, images):
+    deploy.deploy("dev", ["edge"], root=world)
+    assert images["built"] == ["agora-gateway"]
+    assert tags(world, "edge", "migrateTag") == tags(world, "edge")
+
+
 def test_the_images_of_a_run_wait_for_the_build_lock_once(monkeypatch, tmp_path):
     units, seen = ae.unit_map(ROOT), []
     monkeypatch.setattr(ae, "unit_map", lambda src=None: units)
@@ -183,10 +243,12 @@ def test_the_images_of_a_run_wait_for_the_build_lock_once(monkeypatch, tmp_path)
     monkeypatch.setattr(ae, "push_image", lambda ref, repo: f"sha-{ref}")
     monkeypatch.setattr(ae, "run", lambda cmd, **kw: seen.append([str(c) for c in cmd]))
     tags = deploy.build(tmp_path, ["audit", "promotion"], "0123456789abcdef")
-    assert tags == {"audit": "sha-agora-audit:0123456789ab", "promotion": "sha-agora-promotion:0123456789ab"}
+    assert tags == {name: {"tag": f"sha-agora-{name}:0123456789ab", "migrateTag": f"sha-agora-{context}-migrations:0123456789ab"}
+                    for name, context in (("audit", "audit"), ("promotion", "growth"))}
     locked = [c for c in seen if c[0].endswith("buildlock.sh")]
     assert len(locked) == 1
-    assert locked[0][-1].count("docker build") == 2 and "UNIT=contexts/growth/promotion" in locked[0][-1]
+    assert locked[0][-1].count("docker build") == 4 and "UNIT=contexts/growth/promotion " in locked[0][-1]
+    assert "-f infra/docker/migrations.Dockerfile --build-arg UNIT=contexts/growth/migrations " in locked[0][-1]
 
 
 @pytest.mark.parametrize("code,message", [(1, "tests failed: audit promotion"), (0, None)])
@@ -280,8 +342,12 @@ def test_a_removed_release_file_starts_the_history_again(world, steps):
         deploy.rollback("dev", ["audit"])
 
 
+def parameters(tag, migrate_tag):
+    return [{"name": "images.agora-audit", "value": tag}, {"name": "migrate.tag", "value": migrate_tag}]
+
+
 def application(**over):
-    source = {"repoURL": "r", "targetRevision": "rev2", "helm": {"parameters": [{"name": "images.agora-audit", "value": "sha-2"}]}}
+    source = {"repoURL": "r", "targetRevision": "rev2", "helm": {"parameters": parameters("sha-2", "sha-m2")}}
     app = {
         "spec": {"sources": [{"repoURL": "r", "targetRevision": "rev2", "ref": "values"}, source]},
         "status": {"operationState": {"phase": "Succeeded"}, "health": {"status": "Healthy"}, "sync": {"status": "Synced"}},
@@ -302,7 +368,9 @@ OWN = application()["spec"]["sources"]
 @pytest.mark.parametrize("over,reason", [
     ({}, ""),
     ({"spec__sources__0__targetRevision": "rev1"}, "new settings"),
-    ({"spec__sources__1__helm": {"parameters": [{"name": "images.agora-audit", "value": "sha-1"}]}}, "new image"),
+    ({"spec__sources__1__helm": {"parameters": parameters("sha-1", "sha-m2")}}, "new image"),
+    ({"spec__sources__1__helm": {"parameters": parameters("sha-2", "sha-m1")}}, "new migration image"),
+    ({"spec__sources__1__helm": {"parameters": parameters("sha-m2", "sha-2")}}, "new migration image"),
     ({"status__sync__comparedTo": {"sources": []}}, "Synced"),
     ({"status__sync__status": "OutOfSync"}, "OutOfSync"),
     ({"status__operationState": {"phase": "Failed", "message": "migrate failed", "operation": {"sync": {"sources": OWN}}}}, "migrate failed"),
@@ -310,12 +378,12 @@ OWN = application()["spec"]["sources"]
     ({"status__health__status": "Degraded"}, "Degraded"),
 ])
 def test_healthy_alone_is_not_enough(over, reason):
-    found = deploy.problem(application(**over), "rev2", "sha-2")
+    found = deploy.problem(application(**over), "rev2", "sha-2", "sha-m2")
     assert (reason in found) if reason else found == ""
 
 
 OLD_SYNC = {"phase": "Running", "message": "waiting for hook", "operation": {"sync": {"sources": [{"targetRevision": "rev1"}]}}}
-AUDIT = {"audit": {"configRevision": "rev2", "services": [{"name": "audit", "tag": "sha-2"}]}}
+AUDIT = {"audit": {"configRevision": "rev2", "services": [{"name": "audit", "tag": "sha-2", "migrateTag": "sha-m2"}]}}
 
 
 @pytest.fixture
@@ -354,3 +422,13 @@ def test_a_release_that_does_not_get_healthy_is_stopped_and_is_an_error(cluster)
     cluster["apps"] = [application(status__operationState=own, status__sync__status="OutOfSync")]
     assert deploy.wait("dev", AUDIT, 0.05) == {"audit": "OutOfSync: migrate failed"}
     assert cluster["patches"] == [("dev-audit", {"status": {"operationState": {"phase": "Terminating"}}})]
+
+
+def test_a_release_waits_for_its_migration_image(cluster):
+    old = application(spec__sources__1__helm={"parameters": parameters("sha-2", "sha-m1")})
+    old["status"]["sync"]["comparedTo"] = {"sources": old["spec"]["sources"]}
+    cluster["apps"] = [old]
+    assert deploy.wait("dev", AUDIT, 0.05) == {"audit": "waits for the new migration image"}
+    cluster["apps"] = [old, application()]
+    assert deploy.wait("dev", AUDIT, 5) == {}
+    assert cluster["apps"] == [application()]

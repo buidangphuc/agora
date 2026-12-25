@@ -91,15 +91,18 @@ def test_units(root, services):
 
 def build(root, services, commit):
     units = {service: ae.unit_map(root).by_name(service) for service in services}
-    refs = {service: f"agora-{service}:{commit[:12]}" for service in services}
     ae.gen_stubs(root, next(iter(units.values())).path)
-    print(f"deploy: building {' '.join(services)} (waits for the shared build lock)", flush=True)
-    script = " && ".join(shlex.join(["docker", "build", "-q", "-t", refs[service], "-f", "infra/docker/go.Dockerfile",
-                                     "--build-arg", f"UNIT={unit.path}", "."]) for service, unit in units.items())
+    recipes = {f"agora-{service}": ("go.Dockerfile", unit.path) for service, unit in units.items()}
+    migrations = {service: f"agora-{ae.unit_map(root).context(unit)}-migrations" for service, unit in units.items() if unit.migrations}
+    recipes.update({image: ("migrations.Dockerfile", os.path.dirname(units[service].migrations)) for service, image in migrations.items()})
+    refs = {image: f"{image}:{commit[:12]}" for image in recipes}
+    print(f"deploy: building {' '.join(recipes)} (waits for the shared build lock)", flush=True)
+    script = " && ".join(shlex.join(["docker", "build", "-q", "-t", refs[image], "-f", f"infra/docker/{recipe}",
+                                     "--build-arg", f"UNIT={path}", "."]) for image, (recipe, path) in recipes.items())
     ae.run([root / "tools/asdlc/wave/buildlock.sh", "sh", "-c", script], cwd=root, capture=True)
-    tags = {service: ae.push_image(ref, f"agora-{service}") for service, ref in refs.items()}
+    tags = {image: ae.push_image(ref, image) for image, ref in refs.items()}
     ae.run(["docker", "rmi", *refs.values()], check=False, capture=True)
-    return tags
+    return {s: {"tag": tags[f"agora-{s}"], "migrateTag": tags[migrations.get(s, f"agora-{s}")]} for s in services}
 
 
 def running(env):
@@ -130,14 +133,17 @@ def stop_sync(env, name):
     ae.kube("-n", "argocd", "patch", "application", f"{env}-{name}", "--type", "merge", "-p", patch, check=False)
 
 
-def problem(app, revision, tag):
+def problem(app, revision, tag, migrate_tag):
     if app is None:
         return "no Application yet"
     sources, status = sources_of(app["spec"]), app.get("status", {})
     if any(s["targetRevision"] != revision for s in sources):
         return "waits for the new settings"
-    if tag and not any(p["value"] == tag for s in sources for p in s.get("helm", {}).get("parameters", [])):
+    parameters = {p["name"]: p["value"] for s in sources for p in s.get("helm", {}).get("parameters", [])}
+    if tag and tag not in parameters.values():
         return "waits for the new image"
+    if migrate_tag and parameters.get("migrate.tag") != migrate_tag:
+        return "waits for the new migration image"
     operation, synced = status.get("operationState", {}), status.get("sync", {})
     if synced.get("status") != "Synced" or sources_of(synced.get("comparedTo", {})) != sources:
         return f"{synced.get('status', 'Unknown')}: {operation.get('message', '')[:200]}"
@@ -151,13 +157,13 @@ def problem(app, revision, tag):
 def wait(env, written, timeout):
     waiting = {}
     for doc in written.values():
-        for service in doc.get("services") or [{"name": PLATFORM, "tag": None}]:
-            waiting[service["name"]] = (doc["configRevision"], service["tag"])
+        for service in doc.get("services") or [{"name": PLATFORM, "tag": None, "migrateTag": None}]:
+            waiting[service["name"]] = (doc["configRevision"], service["tag"], service["migrateTag"])
     reasons, end = {}, time.time() + timeout
     while waiting and time.time() < end:
-        for name, (revision, tag) in list(waiting.items()):
+        for name, (revision, tag, migrate_tag) in list(waiting.items()):
             app = application(env, name)
-            reasons[name] = problem(app, revision, tag)
+            reasons[name] = problem(app, revision, tag, migrate_tag)
             if not reasons[name]:
                 del waiting[name]
                 print(f"deploy: {env}-{name} is Healthy{f' with {tag}' if tag else ''}", flush=True)
@@ -227,7 +233,7 @@ def deploy(env, names, root=ae.REPO, timeout=240):
                 doc.update(yaml.safe_load((tree / "envs" / env / "stores.yaml").read_text()))
             else:
                 old = {s["name"]: s for s in (bases[name] or {}).get("services", [])}
-                doc["services"] = [{"name": s, "tag": built[s], "migrateTag": built[s]} if s in built else old[s] for s in services]
+                doc["services"] = [{"name": s, **built[s]} if s in built else old[s] for s in services]
             docs[name] = doc
 
     gitea.read(compose)

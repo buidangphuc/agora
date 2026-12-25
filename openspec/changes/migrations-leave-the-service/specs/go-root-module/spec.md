@@ -100,7 +100,7 @@ schema or touch `schema_migrations`. A second run of the bootstrap SHALL keep al
 
 ### Requirement: The SQL of a new migration is checked
 
-The gate SHALL run Squawk on the migrations a change adds, and SHALL refuse a migration that grants or revokes rights, handles roles or extensions, uses `SECURITY DEFINER` or `COPY ... PROGRAM`, updates or deletes
+The gate SHALL refuse a migration that grants or revokes rights, handles roles or extensions, uses `SECURITY DEFINER` or `COPY ... PROGRAM`, updates or deletes
 without `WHERE`, or holds a statement that cannot run in one transaction. It SHALL refuse a migration that was edited, renamed or deleted after it was merged,
 and a new one with a lower number than an existing one.
 
@@ -108,11 +108,6 @@ and a new one with a lower number than an existing one.
 - **WHEN** a migration holds one of these statements
 - **THEN** the check fails and names the file and the rule
 - **VERIFIED BY**: `tools/asdlc/tests/test_sql_check.py` `test_a_refused_statement_is_named`
-
-#### Scenario: Squawk reads only the added migrations
-- **WHEN** a change adds a migration that breaks a rule of Squawk, beside merged ones that break it too
-- **THEN** the check fails, and names the file and the rule for the added migration only
-- **VERIFIED BY**: `tools/asdlc/tests/test_sql_check.py` `test_squawk_reads_only_added_migrations`
 
 #### Scenario: A merged migration stays as it is
 - **WHEN** a merged migration is edited, renamed or deleted, or a new one has a lower number

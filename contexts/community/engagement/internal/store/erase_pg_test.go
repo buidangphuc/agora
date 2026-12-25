@@ -376,11 +376,11 @@ func TestEraseReplayChangesNothing(t *testing.T) {
 
 // Scenario: A store failure rolls back and is retried
 func TestEraseRollsBackOnFailure(t *testing.T) {
-	pool := testPool(t)
+	pool, owner := testPools(t)
 	seedFullVictim(t, pool)
-	exec(t, pool, `CREATE FUNCTION fail_erase() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected failure'; END $$`)
+	exec(t, owner, `CREATE FUNCTION fail_erase() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected failure'; END $$`)
 	for _, tbl := range []string{"loyalty_accounts", "checkins", "view_history", "reports"} {
-		exec(t, pool, fmt.Sprintf(`CREATE TRIGGER fail_erase_%s BEFORE DELETE ON %s FOR EACH ROW EXECUTE FUNCTION fail_erase()`, tbl, tbl))
+		exec(t, owner, fmt.Sprintf(`CREATE TRIGGER fail_erase_%s BEFORE DELETE ON %s FOR EACH ROW EXECUTE FUNCTION fail_erase()`, tbl, tbl))
 	}
 	before := snapshot(t, pool)
 	repo := eraser(t, pool)
@@ -393,7 +393,7 @@ func TestEraseRollsBackOnFailure(t *testing.T) {
 		t.Fatalf("partial change survived the failure:\nbefore %v\nafter  %v", before, after)
 	}
 	for _, tbl := range []string{"loyalty_accounts", "checkins", "view_history", "reports"} {
-		exec(t, pool, fmt.Sprintf(`DROP TRIGGER fail_erase_%s ON %s`, tbl, tbl))
+		exec(t, owner, fmt.Sprintf(`DROP TRIGGER fail_erase_%s ON %s`, tbl, tbl))
 	}
 	eraseOK(t, repo, victim)
 	if n := countWhere(t, pool, "favorites", "user_id = $1", victim); n != 0 {

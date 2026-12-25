@@ -6,7 +6,6 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/sharelink"
@@ -171,14 +170,8 @@ func TestPostgresAnonymousCreatorStoredAsEmpty(t *testing.T) {
 
 func TestMigrationsApply(t *testing.T) {
 	ctx := context.Background()
-	url := testkit.Postgres(t)
-	if err := migrate.Up(ctx, url, store.Migrations()); err != nil {
-		t.Fatalf("migrate up on empty database: %v", err)
-	}
-	if err := migrate.Up(ctx, url, store.Migrations()); err != nil {
-		t.Fatalf("second migrate up must be a no-op: %v", err)
-	}
-	pool := openPool(t, url)
+	db := testkit.MigratedDB(t)
+	pool := openPool(t, db.App)
 
 	wantCols := map[string]bool{
 		"short_code": false, "target_type": false, "target_id": false, "utm": false,
@@ -215,7 +208,7 @@ func TestMigrationsApply(t *testing.T) {
 	}
 
 	var version int64
-	if err := pool.QueryRow(ctx, `SELECT version FROM schema_migrations`).Scan(&version); err != nil {
+	if err := openPool(t, db.Owner).QueryRow(ctx, `SELECT version FROM schema_migrations`).Scan(&version); err != nil {
 		t.Fatalf("schema_migrations: %v", err)
 	}
 	if version != 1 {

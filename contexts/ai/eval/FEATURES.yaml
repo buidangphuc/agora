@@ -2571,7 +2571,7 @@ features:
   - langfuse-setup
   acceptance:
   - EO-20
-  - When `eval-migrate` runs on an empty `eval_db`
+  - When the migrations run on an `eval_db` made by the bootstrap
   - Then schema `eval_dash` holds exactly the five named views, role `eval_ro` exists, and re-running the migration
     succeeds without change
   tags:
@@ -2619,7 +2619,7 @@ features:
   - langfuse-setup
   acceptance:
   - EO-23
-  - When migrations run with EVAL_RO_PASSWORD unset, then with EVAL_RO_PASSWORD=s3cret
+  - When the bootstrap runs with EVAL_RO_PASSWORD unset, then with EVAL_RO_PASSWORD=s3cret
   - Then eval_ro logs in with "eval_ro_local" in the first case and with "s3cret" in the second, and wrong passwords
     are rejected
   tags:
@@ -2628,7 +2628,7 @@ features:
   status: not-testable
   tests:
     integration:
-      - "contexts/ai/eval/internal/store/grants_test.go::TestReadOnlyRolePassword_EO23"
+      - "infra/observability/tests/test_dashboard_queries.py::test_the_read_only_role_logs_in_with_the_configured_password"
   notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eo-24-the-arm-view-carries-exactly-the-pinned-columns
   title: EO-24 The arm view carries exactly the pinned columns

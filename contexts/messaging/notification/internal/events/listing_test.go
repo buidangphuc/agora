@@ -223,11 +223,11 @@ func TestRedeliveredEventAfterRestartNotifiesOnce(t *testing.T) {
 }
 
 func TestStateReadFailureIsTransient(t *testing.T) {
-	pool := newDB(t)
+	pool, owner := newDBWithOwner(t)
 	subscribe(t, pool, "user_a", "listing_1", priceDrop)
 	h := newListing(pool)
 	mustDeliver(t, h, priceEvent(t, "evt_0", "listing_0", 100))
-	if _, err := pool.Exec(context.Background(), `DROP TABLE listing_last_seen`); err != nil {
+	if _, err := owner.Exec(context.Background(), `DROP TABLE listing_last_seen`); err != nil {
 		t.Fatalf("drop state table: %v", err)
 	}
 
@@ -401,18 +401,18 @@ func TestLowStockUnknownListingIgnored(t *testing.T) {
 }
 
 func TestLowStockFailureRedetectsOnRedelivery(t *testing.T) {
-	pool := newDB(t)
+	pool, owner := newDBWithOwner(t)
 	h := newListing(pool)
 	mustDeliver(t, h, snapshot(t, "e1", "L1", "S1", 8, listingv1.ChangeType_CHANGE_TYPE_UPDATED))
 	raw := stockChanged(t, "evt_cross", "L1", 5)
 
-	failInserts(t, pool)
+	failInserts(t, owner)
 	requireTransient(t, deliver(h, raw))
 	if _, _, low, known, _ := store.NewLowStock(pool).Get(context.Background(), "L1"); !known || low {
 		t.Fatalf("low must stay false after failure: low=%v known=%v", low, known)
 	}
 
-	healInserts(t, pool)
+	healInserts(t, owner)
 	mustDeliver(t, h, raw)
 	if got := len(lowNotifications(t, pool, "S1")); got != 1 {
 		t.Fatalf("redelivery must create exactly 1, got %d", got)

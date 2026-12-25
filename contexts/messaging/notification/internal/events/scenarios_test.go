@@ -63,16 +63,16 @@ func TestSameEventIDIsIndependentAcrossConsumers(t *testing.T) {
 
 func TestFailedWriteRollsBackLedgerAndRetryNotifies_Postgres(t *testing.T) {
 	t.Run("chat", func(t *testing.T) {
-		pool := newDB(t)
+		pool, owner := newDBWithOwner(t)
 		h := events.NewChatHandler(pool, nil, nil)
 		raw := chatEnvelope(t, "evt-retry", sellerReply())
 
-		failInserts(t, pool)
+		failInserts(t, owner)
 		requireTransient(t, deliver(h, raw))
 		if got := ledgerRows(t, pool, "evt-retry"); got != 0 {
 			t.Fatalf("a failed write must roll the ledger row back, rows = %d", got)
 		}
-		healInserts(t, pool)
+		healInserts(t, owner)
 		mustDeliver(t, h, raw)
 		one(t, pool, "buyer-1")
 		if got := ledgerRows(t, pool, "evt-retry"); got != 1 {
@@ -81,43 +81,43 @@ func TestFailedWriteRollsBackLedgerAndRetryNotifies_Postgres(t *testing.T) {
 	})
 
 	t.Run("order", func(t *testing.T) {
-		pool := newDB(t)
+		pool, owner := newDBWithOwner(t)
 		h := events.NewOrderHandler(pool, nil)
 		raw := envelopeOf(t, "e-retry", orderDoneType, completed("O1", orderv1.CompletedBy_COMPLETED_BY_SYSTEM))
 
-		failInserts(t, pool)
+		failInserts(t, owner)
 		requireTransient(t, deliver(h, raw))
 		if got := ledgerRows(t, pool, "e-retry"); got != 0 {
 			t.Fatalf("a failed write must roll the ledger row back, rows = %d", got)
 		}
-		healInserts(t, pool)
+		healInserts(t, owner)
 		mustDeliver(t, h, raw)
 		one(t, pool, "B1")
 	})
 
 	t.Run("listing keeps the baseline", func(t *testing.T) {
-		pool := newDB(t)
+		pool, owner := newDBWithOwner(t)
 		subscribe(t, pool, "user_a", "listing_1", priceDrop)
 		h := newListing(pool)
 		mustDeliver(t, h, priceEvent(t, "evt_seed", "listing_1", 100))
 		raw := priceEvent(t, "evt_drop", "listing_1", 80)
 
-		failInserts(t, pool)
+		failInserts(t, owner)
 		requireTransient(t, deliver(h, raw))
 		if got := ledgerRows(t, pool, "evt_drop"); got != 0 {
 			t.Fatalf("a failed write must roll the ledger row back, rows = %d", got)
 		}
-		healInserts(t, pool)
+		healInserts(t, owner)
 		mustDeliver(t, h, raw)
 		one(t, pool, "user_a")
 	})
 }
 
 func TestOrder_TransientFailureDoesNotRecordEvent(t *testing.T) {
-	pool := newDB(t)
+	pool, owner := newDBWithOwner(t)
 	h := events.NewOrderHandler(pool, nil)
 	mustDeliver(t, h, envelopeOf(t, "e-0", returnRefType, &orderv1.ReturnRefunded{ReturnId: "R0", OrderId: "O0", BuyerId: "B0", RefundAmount: 1}))
-	failInserts(t, pool)
+	failInserts(t, owner)
 
 	requireTransient(t, deliver(h, envelopeOf(t, "e-x", returnRefType, &orderv1.ReturnRefunded{ReturnId: "R1", OrderId: "O1", BuyerId: "B1", RefundAmount: 1})))
 

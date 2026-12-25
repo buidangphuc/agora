@@ -54,6 +54,7 @@ job_repo() {
   $PY tools/asdlc/repo_doctor.py
   $PY tools/devenv/pipeline.py check
   $PY tools/asdlc/spec_proofs.py
+  $PY tools/asdlc/sql_check.py --base "$BASE_SHA"
   local d
   for d in $(changed | sed -n 's#^\(plans/[^_/][^/]*/\).*#\1#p' | sort -u); do
     [ -f "$d/slices.yaml" ] || continue

@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
 var erasedAt = time.Date(2026, 11, 14, 3, 0, 0, 0, time.UTC)
@@ -74,13 +75,15 @@ func everything(t *testing.T, pool *pgxpool.Pool) string {
 }
 
 type seeded struct {
-	pool *pgxpool.Pool
-	repo *store.PostgresErasureRepository
+	owner *pgxpool.Pool
+	pool  *pgxpool.Pool
+	repo  *store.PostgresErasureRepository
 }
 
 func seedErasure(t *testing.T) seeded {
 	t.Helper()
-	pool := newTestPool(t)
+	db := testkit.MigratedDB(t)
+	pool := openPool(t, db.App)
 	seedErasureVoucher(t, pool, "v-u", "NU-U", store.VoucherKindNewUser, "U", "")
 	seedErasureState(t, pool, "U")
 	seedErasureReservation(t, pool, "r-1", "v-u", "U", 20000)
@@ -90,7 +93,7 @@ func seedErasure(t *testing.T) seeded {
 	seedErasureVoucher(t, pool, "v-shop", "SHOP-U", store.VoucherKindStandard, "", "U")
 	seedErasureSubscription(t, pool, "sub-u", "U", "plan_pro", store.SubscriptionStatusActive, true, "")
 	seedErasureCampaign(t, pool, "c-u", "U", store.AdCampaignStatusActive, 0, 0)
-	return seeded{pool: pool, repo: store.NewPostgresErasureRepository(pool)}
+	return seeded{pool: pool, owner: openPool(t, db.Owner), repo: store.NewPostgresErasureRepository(pool)}
 }
 
 func (s seeded) deactivated(t *testing.T, id string) (bool, *time.Time) {
@@ -162,7 +165,7 @@ func TestEraseUserIdempotent(t *testing.T) {
 func TestEraseUserRollsBack(t *testing.T) {
 	// PRO-6
 	s := seedErasure(t)
-	_, err := s.pool.Exec(t.Context(), `CREATE FUNCTION erasure_fail() RETURNS trigger AS $$
+	_, err := s.owner.Exec(t.Context(), `CREATE FUNCTION erasure_fail() RETURNS trigger AS $$
 BEGIN RAISE EXCEPTION 'injected failure'; END $$ LANGUAGE plpgsql;
 CREATE TRIGGER erasure_fail BEFORE DELETE ON new_user_voucher_state FOR EACH ROW EXECUTE FUNCTION erasure_fail();`)
 	if err != nil {
@@ -181,7 +184,7 @@ CREATE TRIGGER erasure_fail BEFORE DELETE ON new_user_voucher_state FOR EACH ROW
 		t.Error("PRO-6 voucher deactivated although the transaction failed")
 	}
 
-	if _, err := s.pool.Exec(t.Context(), `DROP TRIGGER erasure_fail ON new_user_voucher_state`); err != nil {
+	if _, err := s.owner.Exec(t.Context(), `DROP TRIGGER erasure_fail ON new_user_voucher_state`); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.repo.EraseUser(t.Context(), "U", erasedAt); err != nil {

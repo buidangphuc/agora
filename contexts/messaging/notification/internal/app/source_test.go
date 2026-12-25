@@ -62,10 +62,15 @@ func TestNoRuntimeFallbacksInSource(t *testing.T) {
 	}
 	main := goSources(t, false)[filepath.Join("cmd", "server", "main.go")]
 	if strings.Contains(main, "pgxpool") {
-		t.Error("cmd/server/main.go opens a pool itself; it must only call app.Run and app.Migrate")
+		t.Error("cmd/server/main.go opens a pool itself; it must only call app.Run")
 	}
-	if !strings.Contains(main, "app.Run") || !strings.Contains(main, "app.Migrate") {
-		t.Error("cmd/server/main.go must dispatch to app.Run and app.Migrate")
+	if !strings.Contains(main, "app.Run") {
+		t.Error("cmd/server/main.go must call app.Run")
+	}
+	for rel, src := range goSources(t, false) {
+		if strings.Contains(src, "pkg/migrate") {
+			t.Errorf("%s imports the migration package", rel)
+		}
 	}
 }
 

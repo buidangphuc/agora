@@ -16,8 +16,6 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
-const closedDatabaseURL = "postgres://u:p@127.0.0.1:1/db?sslmode=disable"
-
 func buildServer(t *testing.T) string {
 	t.Helper()
 	bin := filepath.Join(t.TempDir(), "server")
@@ -53,43 +51,25 @@ func runServer(t *testing.T, bin, url string, args ...string) (string, int) {
 	return "", -1
 }
 
-func schemaState(t *testing.T, url string) (version int, dirty, exists bool) {
+func count(t *testing.T, url, from string) int {
 	t.Helper()
 	conn, err := pgx.Connect(context.Background(), url)
 	if err != nil {
 		t.Fatalf("connect: %v", err)
 	}
 	defer conn.Close(context.Background())
-	if err := conn.QueryRow(context.Background(), `SELECT to_regclass('schema_migrations') IS NOT NULL`).Scan(&exists); err != nil {
+	var n int
+	if err := conn.QueryRow(context.Background(), "SELECT count(*) FROM "+from).Scan(&n); err != nil {
 		t.Fatal(err)
 	}
-	if !exists {
-		return 0, false, false
-	}
-	if err := conn.QueryRow(context.Background(), `SELECT version, dirty FROM schema_migrations`).Scan(&version, &dirty); err != nil {
-		t.Fatal(err)
-	}
-	return version, dirty, true
+	return n
 }
 
-func TestMigrateSubcommandDispatch(t *testing.T) {
-	// scenario: The binary dispatches migrate up
+func TestServerRefusesArguments(t *testing.T) {
 	bin := buildServer(t)
-
-	t.Run("migrate up", func(t *testing.T) {
-		url := testkit.Schema(t, testkit.SharedPostgres(t))
-		out, code := runServer(t, bin, url, "migrate", "up")
-		if code != 0 {
-			t.Fatalf("migrate up exit = %d, want 0\n%s", code, out)
-		}
-		if v, dirty, ok := schemaState(t, url); !ok || v != 2 || dirty {
-			t.Fatalf("schema_migrations = %d dirty=%v exists=%v, want 2 clean", v, dirty, ok)
-		}
-	})
-
-	for _, args := range [][]string{{"migrate"}, {"migrate", "down"}} {
+	for _, args := range [][]string{{"migrate"}, {"migrate", "down"}, {"migrate", "up"}, {"serve"}} {
 		t.Run(strings.Join(args, " "), func(t *testing.T) {
-			url := testkit.Schema(t, testkit.SharedPostgres(t))
+			url := testkit.EmptyDB(t).Owner
 			out, code := runServer(t, bin, url, args...)
 			if code == 0 {
 				t.Fatalf("%v exit = 0, want non-zero\n%s", args, out)
@@ -97,15 +77,9 @@ func TestMigrateSubcommandDispatch(t *testing.T) {
 			if !strings.Contains(strings.ToLower(out), "usage") {
 				t.Errorf("%v printed no usage line:\n%s", args, out)
 			}
-			if _, _, ok := schemaState(t, url); ok {
+			if n := count(t, url, "pg_tables WHERE schemaname = 'public' AND tablename <> 'schema_migrations'") + count(t, url, "schema_migrations"); n != 0 {
 				t.Errorf("%v changed the database", args)
 			}
 		})
 	}
-
-	t.Run("migrate up on an unreachable database", func(t *testing.T) {
-		if out, code := runServer(t, bin, closedDatabaseURL, "migrate", "up"); code == 0 {
-			t.Fatalf("exit = 0, want non-zero\n%s", out)
-		}
-	})
 }

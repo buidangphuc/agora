@@ -61,7 +61,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "VERIFIED BY `contexts/messaging/chat/internal/app` `TestMigrateUpAppliesAndIsIdempotent` (Postgres). Not producible end to end through the gateway (unit, database, log or boot level)."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-migrations-of-every-unit-are-checked."
 
   - id: chat-runtime.migrate-up-fails-loudly-on-an-unreachable-database
     title: "migrate up fails loudly on an unreachable database"
@@ -78,7 +78,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "VERIFIED BY `contexts/messaging/chat/internal/app` `TestMigrateUpFailsOnUnreachableDatabase`. Not producible end to end through the gateway (unit, database, log or boot level)."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-runner-names-what-is-missing."
 
   - id: chat-runtime.service-boot-never-migrates
     title: "Service boot never migrates"

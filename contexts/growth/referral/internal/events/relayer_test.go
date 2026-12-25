@@ -11,7 +11,6 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/config"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/postgres"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
@@ -40,10 +39,7 @@ func (f *flakyPublisher) PublishRecord(ctx context.Context, r *kgo.Record) error
 
 func setup(t *testing.T) (*store.PostgresReferralRepo, *outbox.Store, func(pub outbox.Publisher) *outbox.Relayer) {
 	t.Helper()
-	url := testkit.Schema(t, testkit.SharedPostgres(t))
-	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
-		t.Fatalf("migrate: %v", err)
-	}
+	url := testkit.MigratedDB(t).App
 	pool, err := postgres.Open(context.Background(), config.Postgres{URL: url, MaxConns: 5})
 	if err != nil {
 		t.Fatal(err)

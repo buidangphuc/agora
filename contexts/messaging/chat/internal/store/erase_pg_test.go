@@ -9,6 +9,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
+
 	"github.com/buidangphuc/agora/contexts/messaging/chat/internal/store"
 )
 
@@ -23,6 +25,7 @@ const (
 
 type erasureFixture struct {
 	pool *pgxpool.Pool
+	db   testkit.DB
 	repo *store.PostgresChatRepository
 	t1   store.ChatThread
 	t2   store.ChatThread
@@ -43,7 +46,8 @@ func send(t *testing.T, repo *store.PostgresChatRepository, th string, sender, n
 
 func seedErasure(t *testing.T) erasureFixture {
 	t.Helper()
-	pool := chatDB(t)
+	db := testkit.MigratedDB(t)
+	pool := openPool(t, db.App)
 	ctx := context.Background()
 	repo := store.NewPostgresChatRepository(pool)
 	mk := func(buyer, sell, listing string) store.ChatThread {
@@ -53,7 +57,7 @@ func seedErasure(t *testing.T) erasureFixture {
 		}
 		return th
 	}
-	f := erasureFixture{pool: pool, repo: repo}
+	f := erasureFixture{pool: pool, db: db, repo: repo}
 	f.t1 = mk(victim, seller, "l1")
 	f.t2 = mk(victim, "seller-two", "l2")
 	f.t3 = mk("buyer-three", victim, "l3")
@@ -328,9 +332,10 @@ func TestEraseEmptyUserIDRefusedAndChangesNothing(t *testing.T) {
 func TestEraseRollsBackOnFailure(t *testing.T) {
 	f := seedErasure(t)
 	ctx := context.Background()
+	owner := openPool(t, f.db.Owner)
 	exec := func(q string) {
 		t.Helper()
-		if _, err := f.pool.Exec(ctx, q); err != nil {
+		if _, err := owner.Exec(ctx, q); err != nil {
 			t.Fatalf("exec %q: %v", q, err)
 		}
 	}

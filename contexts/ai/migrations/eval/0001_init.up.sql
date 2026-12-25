@@ -217,8 +217,6 @@ CREATE TABLE eval_erased_users (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE SCHEMA eval_dash;
-
 CREATE VIEW eval_dash.l1_pass_rate AS
 SELECT date_trunc('hour', created_at) AS ts, feature, scenario,
        SUM(passed)::bigint AS passed, SUM(total)::bigint AS total
@@ -276,26 +274,3 @@ SELECT arm, day, replies,
        errors::double precision / NULLIF(replies, 0) AS error_rate,
        p95_latency_ms, token_cost
 FROM eval_ab_daily;
-
-DO $$
-BEGIN
-    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'eval_svc') THEN
-        CREATE ROLE eval_svc NOLOGIN;
-    END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'eval_ro') THEN
-        CREATE ROLE eval_ro LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE;
-    END IF;
-END
-$$;
-
-ALTER ROLE eval_ro PASSWORD '__EVAL_RO_PASSWORD__';
-
-REVOKE ALL ON SCHEMA public FROM eval_ro;
-REVOKE CREATE ON SCHEMA public FROM PUBLIC;
-GRANT USAGE ON SCHEMA public TO eval_svc;
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO eval_svc;
-GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO eval_svc;
-ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO eval_svc;
-ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO eval_svc;
-GRANT USAGE ON SCHEMA eval_dash TO eval_ro;
-GRANT SELECT ON ALL TABLES IN SCHEMA eval_dash TO eval_ro;

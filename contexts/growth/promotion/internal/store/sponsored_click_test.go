@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
 func insertImpression(t *testing.T, pool *pgxpool.Pool, token, campaign, listing string) {
@@ -104,11 +105,12 @@ func TestConcurrentClicksSameTokenChargeOnce(t *testing.T) {
 }
 
 func TestRecordClickRollsBackOnChargeFailure(t *testing.T) {
-	pool := newTestPool(t)
+	db := testkit.MigratedDB(t)
+	pool, owner := openPool(t, db.App), openPool(t, db.Owner)
 	repo := store.NewPostgresAdCampaignRepository(pool)
 	insertAd(t, pool, adRow{id: "c1", category: "C", bid: 500, budget: 5000})
 	insertImpression(t, pool, "tok", "c1", "listing-c1")
-	if _, err := pool.Exec(t.Context(), `ALTER TABLE ad_campaigns ADD CONSTRAINT click_always_fails CHECK (clicks = 0)`); err != nil {
+	if _, err := owner.Exec(t.Context(), `ALTER TABLE ad_campaigns ADD CONSTRAINT click_always_fails CHECK (clicks = 0)`); err != nil {
 		t.Fatalf("add failing constraint: %v", err)
 	}
 
@@ -123,7 +125,7 @@ func TestRecordClickRollsBackOnChargeFailure(t *testing.T) {
 	if clicked != nil {
 		t.Fatalf("token clicked_at = %v, want still unconsumed", clicked)
 	}
-	if _, err := pool.Exec(t.Context(), `ALTER TABLE ad_campaigns DROP CONSTRAINT click_always_fails`); err != nil {
+	if _, err := owner.Exec(t.Context(), `ALTER TABLE ad_campaigns DROP CONSTRAINT click_always_fails`); err != nil {
 		t.Fatalf("drop failing constraint: %v", err)
 	}
 	retry, err := repo.RecordClick(t.Context(), "tok", "buyer-1", servingEpoch.Add(time.Minute))

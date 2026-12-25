@@ -3027,7 +3027,7 @@ features:
       - "Domain SDK: Migrations build the v1 outbox on an empty database"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY listing `internal/store` `TestMigrateUpBuildsV1Outbox`. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY listing `internal/store` `TestMigrationsBuildV1Outbox`. Not producible end to end through the gateway (unit level)."
 
   - id: domain-go-sdk.pending-rows-are-relayed-in-seq-order
     title: "Domain SDK: Pending rows are relayed in seq order"
@@ -3066,7 +3066,7 @@ features:
       - "Domain SDK: The migrate subcommand applies the schema"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY listing `internal/app` `TestMigrateUpSubcommandAppliesSchema`. Not producible end to end through the gateway (unit level)."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-migrations-of-every-unit-are-checked."
 
   - id: domain-go-sdk.a-second-migrate-up-changes-nothing
     title: "Domain SDK: A second migrate up changes nothing"
@@ -3079,7 +3079,7 @@ features:
       - "Domain SDK: A second migrate up changes nothing"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY listing `internal/store` `TestMigrateUpIsIdempotent`. Not producible end to end through the gateway (unit level)."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-migrations-of-every-unit-are-checked."
 
   - id: domain-go-sdk.migrate-without-a-database-fails
     title: "Domain SDK: Migrate without a database fails"
@@ -3092,7 +3092,7 @@ features:
       - "Domain SDK: Migrate without a database fails"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY listing `internal/app` `TestMigrateFailsWithoutDatabase`. Not producible end to end through the gateway (unit level)."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-runner-names-what-is-missing."
 
   - id: domain-go-sdk.screening-calls-present-the-service-principal
     title: "Domain SDK: Screening calls present the service principal"

@@ -110,11 +110,11 @@ func TestReadmeHealthSection_SmokeWholeService(t *testing.T) {
 
 func TestReadmeMigrateNotes_SmokeWholeService(t *testing.T) {
 	md := read(t, "README.md")
-	if !strings.Contains(md, "server migrate up") {
-		t.Fatal("README must document `server migrate up`")
+	if strings.Contains(md, "server migrate up") {
+		t.Error("README still documents `server migrate up`")
 	}
 	low := strings.ToLower(md)
-	for _, w := range []string{"never migrates", "payment_outbox_events", "0001_init"} {
+	for _, w := range []string{"never migrates", "payment_outbox_events", "0001_init", "contexts/payment/migrations/payment", "agora-payment-migrations", "payment_app"} {
 		if !strings.Contains(low, strings.ToLower(w)) {
 			t.Errorf("README migrate notes missing %q", w)
 		}
