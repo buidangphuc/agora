@@ -9694,6 +9694,23 @@ features:
         - "contexts/growth/promotion/internal/store/voucher_save_pg_test.go::TestTheErasureDeletesTheSaves"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: promotion.promotion-user-erasure.pro-24-a-failed-look-up-names-no-user
+    title: "PRO-24 A failed look-up names no user and no voucher code"
+    persona: seller
+    priority: P2
+    summary: "PRO-24 A failed look-up names no user and no voucher code (change promotion-privacy-fixes)"
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When the look-up of a subscription by seller id or of a voucher by code fails"
+      - "Then the error text contains neither the seller id nor the code"
+    tags: [user-erasure]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/error_text_test.go::TestAFailedLookUpNamesNoUserAndNoVoucherCode"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: promotion.voucher-reservation-integrity.commit-racing-release-has-one-winner
     title: "Commit racing release has one winner"
     persona: seller
