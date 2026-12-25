@@ -39,8 +39,6 @@ func (r *PostgresRepository) Erase(ctx context.Context, userID string) (int64, e
 			{"delete reports", `DELETE FROM reports WHERE reporter_id = $1`},
 			{"delete collections", `DELETE FROM collections WHERE user_id = $1`},
 			{"delete history", `DELETE FROM view_history WHERE user_id = $1`},
-			{"delete checkins", `DELETE FROM checkins WHERE user_id = $1`},
-			{"delete loyalty", `DELETE FROM loyalty_accounts WHERE user_id = $1`},
 		}
 		for _, s := range steps {
 			var (

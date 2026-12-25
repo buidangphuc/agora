@@ -93,11 +93,28 @@ function stubAuth(rpcs: {
 beforeEach(() => vi.clearAllMocks());
 
 describe("loginAction", () => {
+  it("a blocked login asks to wait", async () => {
+    const login = vi
+      .fn()
+      .mockRejectedValue(new ConnectError("slow", Code.ResourceExhausted));
+    vi.mocked(makeClients).mockReturnValue({ auth: { login } } as never);
+    const res = await loginAction(
+      initial,
+      form({ identifier: "0912345678", password: "pw" }),
+    );
+    expect(res).toEqual({
+      ok: false,
+      error: "Bạn thử sai nhiều lần, vui lòng đợi vài giây rồi thử lại.",
+      identifier: "0912345678",
+    });
+    expect((await cookies()).set).not.toHaveBeenCalled();
+  });
+
   it("stores the session cookie and redirects home on success", async () => {
     stubAuth({
       login: vi.fn().mockResolvedValue({ result: { token: "jwt-123" } }),
     });
-    await loginAction(initial, form({ username: "alice", password: "pw" }));
+    await loginAction(initial, form({ identifier: "alice", password: "pw" }));
 
     const jar = await cookies();
     expect(jar.set).toHaveBeenCalledWith(
@@ -111,11 +128,11 @@ describe("loginAction", () => {
   it("names the empty fields without calling the gateway", async () => {
     const res = await loginAction(
       initial,
-      form({ username: "  ", password: "" }),
+      form({ identifier: "  ", password: "" }),
     );
     expect(res.ok).toBe(false);
     expect(res.fields).toEqual({
-      username: "Vui lòng nhập tên đăng nhập.",
+      identifier: "Vui lòng nhập số điện thoại hoặc email.",
       password: "Vui lòng nhập mật khẩu.",
     });
     expect(makeClients).not.toHaveBeenCalled();
@@ -130,12 +147,12 @@ describe("loginAction", () => {
     });
     const res = await loginAction(
       initial,
-      form({ username: "x", password: "y" }),
+      form({ identifier: "x", password: "y" }),
     );
     expect(res).toEqual({
       ok: false,
-      error: "Tên đăng nhập hoặc mật khẩu không chính xác.",
-      username: "x",
+      error: "Số điện thoại, email hoặc mật khẩu không chính xác.",
+      identifier: "x",
     });
     expect(redirect).not.toHaveBeenCalled();
   });
@@ -144,12 +161,12 @@ describe("loginAction", () => {
     stubAuth({ login: vi.fn().mockRejectedValue(new Error("dns")) });
     const res = await loginAction(
       initial,
-      form({ username: "x", password: "y" }),
+      form({ identifier: "x", password: "y" }),
     );
     expect(res).toEqual({
       ok: false,
       error: "Không thể kết nối đến máy chủ xác thực.",
-      username: "x",
+      identifier: "x",
     });
   });
 
@@ -157,12 +174,12 @@ describe("loginAction", () => {
     stubAuth({ login: vi.fn().mockResolvedValue({ result: { token: "" } }) });
     const res = await loginAction(
       initial,
-      form({ username: "x", password: "y" }),
+      form({ identifier: "x", password: "y" }),
     );
     expect(res).toEqual({
       ok: false,
       error: "Không nhận được phiên đăng nhập.",
-      username: "x",
+      identifier: "x",
     });
   });
 });
@@ -179,7 +196,7 @@ describe("client context forwarding", () => {
       login: vi.fn().mockResolvedValue({ result: { token: "t" } }),
     });
 
-    await loginAction(initial, form({ username: "alice", password: "pw" }));
+    await loginAction(initial, form({ identifier: "alice", password: "pw" }));
 
     const want = {
       client: { ip: "203.0.113.7", userAgent: "Mozilla/5.0 test" },
@@ -219,7 +236,7 @@ describe("refresh cookie (frontend-session-continuity)", () => {
         result: { token: "jwt-1", refreshToken: "rt-1" },
       }),
     });
-    await loginAction(initial, form({ username: "alice", password: "pw" }));
+    await loginAction(initial, form({ identifier: "alice", password: "pw" }));
 
     const calls = setCalls(jar);
     const session = find(calls, "seller_session");
@@ -249,7 +266,7 @@ describe("refresh cookie (frontend-session-continuity)", () => {
         result: { token: "jwt-3", refreshToken: "" },
       }),
     });
-    await loginAction(initial, form({ username: "alice", password: "pw" }));
+    await loginAction(initial, form({ identifier: "alice", password: "pw" }));
 
     const calls = setCalls(jar);
     expect(find(calls, "seller_session")?.[1]).toBe("jwt-3");
@@ -267,13 +284,13 @@ describe("refresh cookie (frontend-session-continuity)", () => {
     });
     const res = await loginAction(
       initial,
-      form({ username: "x", password: "y" }),
+      form({ identifier: "x", password: "y" }),
     );
     expect(jar.set).not.toHaveBeenCalled();
     expect(res).toEqual({
       ok: false,
-      error: "Tên đăng nhập hoặc mật khẩu không chính xác.",
-      username: "x",
+      error: "Số điện thoại, email hoặc mật khẩu không chính xác.",
+      identifier: "x",
     });
   });
 });
@@ -504,7 +521,7 @@ describe("returnUrl redirect (frontend-login-return)", () => {
     await loginAction(
       initial,
       form({
-        username: "alice",
+        identifier: "alice",
         password: "pw",
         returnUrl: "/listing/abc?variant=v2",
       }),
@@ -517,7 +534,7 @@ describe("returnUrl redirect (frontend-login-return)", () => {
     stubAuth({
       login: vi.fn().mockResolvedValue({ result: { token: "jwt" } }),
     });
-    await loginAction(initial, form({ username: "alice", password: "pw" }));
+    await loginAction(initial, form({ identifier: "alice", password: "pw" }));
     expect(redirect).toHaveBeenCalledTimes(1);
     expect(redirect).toHaveBeenCalledWith("/");
   });
@@ -534,7 +551,7 @@ describe("returnUrl redirect (frontend-login-return)", () => {
     });
     await loginAction(
       initial,
-      form({ username: "alice", password: "pw", returnUrl: bad }),
+      form({ identifier: "alice", password: "pw", returnUrl: bad }),
     );
     expect(redirect).toHaveBeenCalledTimes(1);
     expect(redirect).toHaveBeenCalledWith("/");
@@ -548,10 +565,12 @@ describe("returnUrl redirect (frontend-login-return)", () => {
     });
     const res = await loginAction(
       initial,
-      form({ username: "x", password: "y", returnUrl: "/listing/abc" }),
+      form({ identifier: "x", password: "y", returnUrl: "/listing/abc" }),
     );
     expect(res.ok).toBe(false);
-    expect(res.error).toBe("Tên đăng nhập hoặc mật khẩu không chính xác.");
+    expect(res.error).toBe(
+      "Số điện thoại, email hoặc mật khẩu không chính xác.",
+    );
     expect(redirect).not.toHaveBeenCalled();
   });
 });
@@ -565,7 +584,7 @@ describe("auth event cookie (loop events)", () => {
     stubAuth({
       login: vi.fn().mockResolvedValue({ result: { token: "jwt-123" } }),
     });
-    await loginAction(initial, form({ username: "alice", password: "pw" }));
+    await loginAction(initial, form({ identifier: "alice", password: "pw" }));
     const jar = await cookies();
     const calls = await evtCalls();
     expect(calls).toHaveLength(1);
@@ -598,9 +617,9 @@ describe("auth event cookie (loop events)", () => {
       stubAuth({ login: rpc });
       return loginAction(initial, form(fields));
     };
-    const ok = { username: "alice", password: "pass1234" };
+    const ok = { identifier: "alice", password: "pass1234" };
 
-    await login(vi.fn(), { username: "  ", password: "" });
+    await login(vi.fn(), { identifier: "  ", password: "" });
     await login(
       vi.fn().mockRejectedValue(new ConnectError("no", Code.Unauthenticated)),
       ok,
@@ -623,7 +642,7 @@ describe("login enforcement refusals (frontend-user-enforcement)", () => {
     stubAuth({ login: vi.fn().mockRejectedValue(err) });
     const res = await loginAction(
       initial,
-      form({ username: "x", password: "y" }),
+      form({ identifier: "x", password: "y" }),
     );
     return { res, jar };
   }
@@ -637,7 +656,7 @@ describe("login enforcement refusals (frontend-user-enforcement)", () => {
       const { res, jar } = await loginWith(
         new ConnectError(raw, Code.PermissionDenied),
       );
-      expect(res).toEqual({ ok: false, error: REFUSAL, username: "x" });
+      expect(res).toEqual({ ok: false, error: REFUSAL, identifier: "x" });
       expect(res.error).not.toContain("2026");
       expect(res.error).not.toContain(raw);
       expect(jar.set).not.toHaveBeenCalledWith(
@@ -655,8 +674,8 @@ describe("login enforcement refusals (frontend-user-enforcement)", () => {
     );
     expect(res).toEqual({
       ok: false,
-      error: "Tên đăng nhập hoặc mật khẩu không chính xác.",
-      username: "x",
+      error: "Số điện thoại, email hoặc mật khẩu không chính xác.",
+      identifier: "x",
     });
     expect(jar.set).not.toHaveBeenCalledWith(
       "seller_session",
@@ -699,7 +718,7 @@ describe("auth event cookie Secure (frontend-cookie-secure)", () => {
         .fn()
         .mockResolvedValue({ result: { token: "jwt", refreshToken: "rt" } }),
     });
-    await loginAction(initial, form({ username: "alice", password: "pw" }));
+    await loginAction(initial, form({ identifier: "alice", password: "pw" }));
   };
   const sets = async (name: string) =>
     vi
@@ -781,7 +800,7 @@ describe("auth event cookie Secure (frontend-cookie-secure)", () => {
         .fn()
         .mockRejectedValue(new ConnectError("no", Code.Unauthenticated)),
     });
-    await loginAction(initial, form({ username: "x", password: "y" }));
+    await loginAction(initial, form({ identifier: "x", password: "y" }));
     expect(await sets(EVT)).toHaveLength(0);
     expect(redirect).not.toHaveBeenCalled();
   });

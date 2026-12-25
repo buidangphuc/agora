@@ -28,8 +28,8 @@ seen.
 | Catalog & Discovery | `listing`, `search` (core) | `listing_db`: listings, variants, categories, storefronts, bundles, stock reservations. `search_db`: saved searches, plus the OpenSearch read model |
 | Ordering | `order` (core) | `order_db`: carts, orders, sagas, shipments, returns, listing sales |
 | Payment | `payment` (supporting; money, so held to the core standard) | `payment_db`: transactions, refunds, seller wallets, wallet ledger, payout requests |
-| Promotion & Growth | `promotion`, `referral` (core) | `promotion_db`: vouchers, flash sales, ad campaigns, seller subscriptions. `referral_db`: codes, referrals, rewards, share links |
-| Community | `engagement` (supporting) | `engagement_db`: reviews, Q&A, favorites, follows, collections, view history, disputes, reports, loyalty accounts, check-ins |
+| Promotion & Growth | `promotion`, `referral` (core) | `promotion_db`: vouchers, flash sales, ad campaigns, seller subscriptions, xu accounts with check-ins. `referral_db`: codes, referrals, rewards, share links |
+| Community | `engagement` (supporting) | `engagement_db`: reviews, Q&A, favorites, follows, collections, view history, disputes, reports |
 | Messaging | `chat`, `notification` (supporting) | `chat_db`: threads, messages. `notification_db`: notifications, preferences, alert subscriptions |
 | AI | `ai`, `eval`, `modelserve`, `langfuse-setup`, `finetune`, `recsys`, `featurestore` (core) | `eval_db`: labels, judge scores, trace snapshots. Qdrant collections, Redis features |
 | Analytics | `analytics`, `forecast` (supporting) | Warehouse, Parquet exports, forecasts in Redis DB 3 |
@@ -49,11 +49,12 @@ shared `analytics_data` volume and builds the datasets `recsys` trains on.
 | order | listing (listing, bundle, stock), identity (address), promotion (voucher and flash-sale holds), audit |
 | promotion | listing (listing), order (completed order), payment (seller fee), audit |
 | listing | promotion (seller entitlements), ai (listing screening), audit |
+| referral | audit |
 | payment | order (order), verification (KYC gate on payouts), audit |
 | identity | order and payment (open obligations before account deletion), audit |
-| engagement | order (order, return request), audit |
+| engagement | order (order, return request), identity (display name of a reviewer), audit |
 | notification | listing (storefront names), identity (profile names, account mails) |
-| chat | listing (listing owner) |
+| chat | listing (listing owner), identity (display name of a sender) |
 | verification | audit |
 | search | ai (tag classification in the indexer), modelserve (embeddings, reranking) |
 | eval | identity (consent) |
@@ -62,12 +63,12 @@ shared `analytics_data` volume and builds the datasets `recsys` trains on.
 
 The gateway calls every service, the web apps call only the gateway, and `e2e` calls the web apps and the gateway.
 
-The root compose does not set the address for search to modelserve, ai to eval, or the langfuse-setup experiments; those calls
-run only where the setting is supplied. The GitOps manifests set the one from search to modelserve.
+The root compose does not set the address for ai to eval or the langfuse-setup experiments; those calls run only where the
+setting is supplied.
 
 Two facts follow:
 
-- 28 calls between services cross a context boundary while they serve users or consume events. The only declared calls inside
+- 29 calls between services cross a context boundary while they serve users or consume events. The only declared calls inside
   a context are in AI: ai to eval, langfuse-setup to ai. Merging the services inside any other context would remove
   none of the calls.
 - Identity & Trust, Catalog & Discovery, Ordering, Payment and Promotion & Growth call each other in a cycle, so they
@@ -82,7 +83,7 @@ Two facts follow:
 | `order.events` | order | payment, notification, referral, search, analytics |
 | `payment.events` | payment | order |
 | `engagement.events` | engagement | order, search, analytics |
-| `referral.events` | referral | promotion |
+| `referral.events` | referral | `ReferralAttributed`, `ReferralRejected`: promotion. `ReferralRewardReleased`: notification |
 | `chat.events` | chat | notification, gateway (live rooms) |
 | `identity.events` | identity | `UserErased`: ai, analytics, chat, listing, engagement, eval, notification, order, payment, promotion, referral, search, verification and recsys. `UserRegistered`: promotion, referral. `UserStatusChanged`: listing, order. `SessionRevoked`: gateway. `AccountMailRequested`: notification |
 | `analytics.events` | gateway | analytics, recsys (nearline) |
@@ -90,7 +91,7 @@ Two facts follow:
 
 One side is missing for these event types:
 
-- `UserRoleGranted`, `ReferralRewardReleased`, `VoucherChanged` and `FlashSaleChanged` are published and have no consumer.
+- `UserRoleGranted`, `VoucherChanged` and `FlashSaleChanged` are published and have no consumer.
 - `ListingBaseInfoChanged` and `ListingPricingChanged` (search) and `ListingStatusChanged` (search, engagement) are
   handled and have no producer.
 
@@ -106,16 +107,16 @@ One side is missing for these event types:
 | Payment | Promotion & Growth | Customer/supplier for seller fees |
 | Identity & Trust (KYC) | Payment | Customer/supplier: payout gate |
 | Ordering, Community | Catalog & Discovery (search) | Conformist read model fed by events |
-| Catalog & Discovery, Ordering | Messaging | Conformist consumer |
+| Catalog & Discovery, Ordering, Promotion & Growth | Messaging | Conformist consumer |
 | Ordering | Community | Customer/supplier; `DisputeResolved` flows back |
 | AI | Catalog & Discovery | Customer/supplier for screening, tags and embeddings; the assistant reads the catalog back |
-| Audit | order, promotion, listing, payment, identity, engagement, verification | Open host service; the caller fails closed |
+| Audit | order, promotion, referral, listing, payment, identity, engagement, verification | Open host service; the caller fails closed |
 | all | Analytics | Conformist consumer |
 | Analytics | AI | Customer/supplier through the Parquet export that `featurestore` reads |
 
 ## Known weak spots
 
-- `engagement` is the least cohesive unit: disputes lean to Ordering, loyalty and check-ins to Promotion & Growth.
+- `engagement` is the least cohesive unit: disputes lean to Ordering.
 - `promotion` also holds seller monetisation (`internal/subscription`, `internal/sponsored`).
 - `verification` has no direct call to or from `identity`; the grouping is by language.
 - Share links live in `referral` ([ADR-0022](../adr/0022-merge-sharing-into-referral.md)) but have no code link to referral codes; a listing or shop link uses them too.

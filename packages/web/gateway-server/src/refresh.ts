@@ -18,8 +18,13 @@ const REFRESH_TIMEOUT_MS = 3000;
 export async function refreshSession(
   refreshToken: string,
   client?: ClientContext,
+  requestId?: string,
 ): Promise<AuthResult> {
-  const transport = gatewayTransport({ client, timeoutMs: REFRESH_TIMEOUT_MS });
+  const transport = gatewayTransport({
+    client,
+    requestId,
+    timeoutMs: REFRESH_TIMEOUT_MS,
+  });
   const res = await createPromiseClient(AuthService, transport).refreshSession({
     refreshToken,
   });

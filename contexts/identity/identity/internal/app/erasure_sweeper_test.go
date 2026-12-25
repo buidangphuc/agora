@@ -52,8 +52,8 @@ func startObligations(t testing.TB, order *fakeOrderObligations) (orderAddr, pay
 // Scenario: identity.account-deletion-due-account-is-erased (sweeper wired in cmd/app, runs at start)
 func TestErasureSweeperRunsAtStart(t *testing.T) {
 	url := migratedURL(t)
-	execSQL(t, url, `INSERT INTO users (id, username, password_hash, roles, deletion_requested_at, erase_after) VALUES ('u-erase', 'former-user', 'h', '{buyer}', now() - interval '49 hours', now() - interval '1 hour')`)
-	execSQL(t, url, `INSERT INTO users (id, username, password_hash, roles, deletion_requested_at, erase_after) VALUES ('u-wait', 'waiting-user', 'h', '{buyer}', now(), now() + interval '48 hours')`)
+	execSQL(t, url, `INSERT INTO users (id, phone, password_hash, roles, deletion_requested_at, erase_after) VALUES ('u-erase', 'former-user', 'h', '{buyer}', now() - interval '49 hours', now() - interval '1 hour')`)
+	execSQL(t, url, `INSERT INTO users (id, phone, password_hash, roles, deletion_requested_at, erase_after) VALUES ('u-wait', 'waiting-user', 'h', '{buyer}', now(), now() + interval '48 hours')`)
 	s := newSettings(t, url, deadBroker)
 	s.Upstream.OrderAddr, s.Upstream.PaymentAddr = startObligations(t, &fakeOrderObligations{})
 	s.AccountDeletion.CancelWindow = 48 * time.Hour

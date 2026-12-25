@@ -33,7 +33,8 @@ func (h *PrivacyHandler) WithExport(repo ExportRepository) *PrivacyHandler {
 
 type exportAccountDoc struct {
 	UserID                string   `json:"user_id"`
-	Username              string   `json:"username"`
+	Phone                 *string  `json:"phone"`
+	DisplayName           *string  `json:"display_name"`
 	Roles                 []string `json:"roles"`
 	Status                string   `json:"status"`
 	CreatedAt             string   `json:"created_at"`
@@ -128,7 +129,7 @@ func buildExportDoc(e store.UserExport, now time.Time) exportDoc {
 		SchemaVersion: exportSchemaVersion,
 		GeneratedAt:   exportTime(now),
 		Account: exportAccountDoc{
-			UserID: e.Account.UserID, Username: e.Account.Username, Roles: roles, Status: e.Account.Status,
+			UserID: e.Account.UserID, Phone: exportText(e.Account.Phone), DisplayName: exportText(e.Account.DisplayName), Roles: roles, Status: e.Account.Status,
 			CreatedAt: exportTime(e.Account.CreatedAt), SellerTermsVersion: e.Account.SellerTermsVersion,
 			SellerTermsAcceptedAt: exportTimePtr(e.Account.SellerTermsAcceptedAt),
 			Email:                 exportText(e.Account.Email), EmailVerifiedAt: exportTimePtr(e.Account.EmailVerifiedAt),

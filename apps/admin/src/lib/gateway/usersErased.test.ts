@@ -11,7 +11,8 @@ vi.mock("./session.js", () => ({ getToken: vi.fn(() => "test-token") }));
 it("reads USER_STATUS_DELETED as deleted and not as active", async () => {
   const users = [Pb.DELETED, Pb.ACTIVE].map((status, i) => ({
     id: `u${i}`,
-    username: `name-${i}`,
+    displayName: `name-${i}`,
+    loginHint: "",
     roles: ["buyer"],
     status,
   }));

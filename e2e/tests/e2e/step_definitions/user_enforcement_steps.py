@@ -54,7 +54,7 @@ def open_users(world: World) -> None:
     world.page.goto(f"{world.settings.admin_base_url}/admin/users", wait_until="domcontentloaded")
 
 
-@when("the admin searches for that buyer's username")
+@when("the admin searches for that buyer's phone number")
 def search_buyer(world: World) -> None:
     _users(world).search(_x(world)["buyer"]["username"])
     world.page.wait_for_url(re.compile(r"query="), timeout=timeouts.NAVIGATION)
@@ -62,7 +62,7 @@ def search_buyer(world: World) -> None:
 
 @when(parsers.parse('the admin submits "{status}" with reason "{reason}" and no end time'))
 def submit_no_until(world: World, status: str, reason: str) -> None:
-    _users(world).submit_status(_x(world)["buyer"]["username"], status, reason)
+    _users(world).submit_status(_x(world)["buyer"]["id"], status, reason)
 
 
 def _browser_login(world: World, password: str, host: str | None = None) -> None:
@@ -86,7 +86,7 @@ def login_correct(world: World) -> None:
 
 @then(parsers.parse('the buyer\'s row reads "{label}"'))
 def row_reads(world: World, label: str) -> None:
-    row = _users(world).row_of(_x(world)["buyer"]["username"])
+    row = _users(world).row_of(_x(world)["buyer"]["id"])
     expect(_status_cell(row)).to_have_text(label, timeout=timeouts.NAVIGATION)
 
 

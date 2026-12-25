@@ -18,8 +18,12 @@ const (
 	StatusCapped     = "CAPPED"
 
 	RewardPending  = "PENDING"
+	RewardHeld     = "HELD"
 	RewardReleased = "RELEASED"
 	RewardVoid     = "VOID"
+
+	ResolutionRelease = "RELEASE"
+	ResolutionVoid    = "VOID"
 
 	ReasonFirstOrder = "invitee_first_order"
 
@@ -31,6 +35,7 @@ var (
 	ErrAlreadyRedeemed  = errors.New("user has already redeemed a referral code")
 	ErrReferralNotFound = errors.New("referral not found")
 	ErrRewardNotFound   = errors.New("referral reward not found")
+	ErrRewardNotHeld    = errors.New("referral reward is not held")
 	ErrNotRegistered    = errors.New("no registration stored for user")
 	ErrSelfReferral     = errors.New("cannot redeem your own referral code")
 	ErrNotEligible      = errors.New("account is not eligible to redeem a referral code")
@@ -59,6 +64,31 @@ type Reward struct {
 	ReleasedAt *time.Time
 }
 
+type HeldReward struct {
+	ID         string
+	ReferrerID string
+	RefereeID  string
+	OrderID    string
+	SellerID   string
+	OrderTotal int64
+	AmountXU   int64
+	Status     string
+	Signals    []referralv1.ReferralHoldSignal
+	CreatedAt  time.Time
+	Resolution string
+	ResolvedBy string
+	ResolvedAt *time.Time
+	Note       string
+}
+
+type ResolveInput struct {
+	RewardID   string
+	Resolution string
+	AdminID    string
+	Note       string
+	At         time.Time
+}
+
 type RewardTotals struct {
 	PendingXU  int64
 	ReleasedXU int64
@@ -77,6 +107,8 @@ type OrderCompletedInput struct {
 	EventID     string
 	OrderID     string
 	BuyerID     string
+	SellerID    string
+	OrderTotal  int64
 	CompletedAt time.Time
 	ReleaseAt   time.Time
 	At          time.Time
@@ -95,6 +127,7 @@ type ReleaseInput struct {
 	DailyCap    int
 	LifetimeCap int
 	Location    *time.Location
+	Hold        HoldLimits
 }
 
 type RedeemInput struct {
@@ -121,6 +154,9 @@ type ReferralRepository interface {
 	ApplyReturnRequested(ctx context.Context, in ReturnRequestedInput) error
 	Redeem(ctx context.Context, in RedeemInput) error
 	ReleaseDue(ctx context.Context, in ReleaseInput) (int, error)
+	ListHeldRewards(ctx context.Context, status string, limit, offset int) ([]HeldReward, int64, error)
+	GetHeldReward(ctx context.Context, id string) (HeldReward, error)
+	ResolveHeldReward(ctx context.Context, in ResolveInput) error
 	PurgeProcessedEvents(ctx context.Context, before time.Time) (int64, error)
 	EraseUser(ctx context.Context, userID string) error
 }
@@ -146,6 +182,8 @@ func RewardStatusProto(status string) referralv1.ReferralRewardStatus {
 	switch status {
 	case RewardPending:
 		return referralv1.ReferralRewardStatus_REFERRAL_REWARD_STATUS_PENDING
+	case RewardHeld:
+		return referralv1.ReferralRewardStatus_REFERRAL_REWARD_STATUS_HELD
 	case RewardReleased:
 		return referralv1.ReferralRewardStatus_REFERRAL_REWARD_STATUS_RELEASED
 	case RewardVoid:

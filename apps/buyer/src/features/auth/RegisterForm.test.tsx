@@ -11,7 +11,7 @@ import { registerAction } from "./actions";
 beforeEach(() => vi.clearAllMocks());
 
 async function fillAllButEmail(user: ReturnType<typeof setupUser>) {
-  await user.type(screen.getByLabelText(/Tên đăng nhập/), "alice");
+  await user.type(screen.getByLabelText(/Số điện thoại/), "0912345678");
   await user.type(screen.getByLabelText(/Mật khẩu/), "pass1234");
   for (const box of screen.getAllByRole("checkbox")) await user.click(box);
 }
@@ -49,8 +49,8 @@ describe("RegisterForm email", () => {
   it("restores the address after a refused registration", async () => {
     vi.mocked(registerAction).mockResolvedValue({
       ok: false,
-      error: "Tên đăng nhập đã tồn tại.",
-      username: "alice",
+      error: "Số điện thoại đã được đăng ký.",
+      phone: "0912345678",
       email: "alice@example.com",
     });
     const user = setupUser();
@@ -59,7 +59,7 @@ describe("RegisterForm email", () => {
     await user.type(screen.getByLabelText(/^Email/), "alice@example.com");
     await user.click(screen.getByRole("button", { name: "Đăng ký" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Tên đăng nhập đã tồn tại.",
+      "Số điện thoại đã được đăng ký.",
     );
     expect(screen.getByLabelText(/^Email/)).toHaveValue("alice@example.com");
     expect(screen.getByLabelText(/Mật khẩu/)).toHaveValue("");

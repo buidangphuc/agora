@@ -17,6 +17,7 @@ package store_test
 import (
 	"context"
 	"fmt"
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -27,7 +28,7 @@ import (
 
 func seedConsentUser(t *testing.T, e regEnv, id string) {
 	t.Helper()
-	if _, err := e.users.Create(context.Background(), store.User{ID: id, Username: "n-" + id, PasswordHash: "x", Roles: []string{"buyer"}}); err != nil {
+	if _, err := e.users.Create(context.Background(), store.User{ID: id, Phone: storetest.Phone("n-" + id), PasswordHash: "x", Roles: []string{"buyer"}}); err != nil {
 		t.Fatalf("seed user %s: %v", id, err)
 	}
 }
@@ -154,7 +155,7 @@ func TestConsentInsertFailureRollsBackAccount(t *testing.T) {
 		t.Fatalf("create trigger: %v", err)
 	}
 	var seen []store.Registration
-	_, err := e.users.CreateRegisteredWithConsents(ctx, store.User{ID: "u-cr-1", Username: "crname", PasswordHash: "x", Roles: []string{"buyer"}}, "AB12",
+	_, err := e.users.CreateRegisteredWithConsents(ctx, store.User{ID: "u-cr-1", Phone: storetest.Phone("crname"), PasswordHash: "x", Roles: []string{"buyer"}}, "AB12",
 		[]store.ConsentInput{
 			{Purpose: "TERMS", Granted: true, Version: "2026-11", Source: "register"},
 			{Purpose: "PRIVACY_POLICY", Granted: true, Version: "2026-11", Source: "register"},
@@ -162,7 +163,7 @@ func TestConsentInsertFailureRollsBackAccount(t *testing.T) {
 	if err == nil {
 		t.Fatal("consent insert failure must fail registration")
 	}
-	if n := e.count(t, `SELECT count(*) FROM users WHERE id='u-cr-1' OR username='crname'`); n != 0 {
+	if n := e.count(t, `SELECT count(*) FROM users WHERE id='u-cr-1' OR phone=$1`, storetest.Phone("crname")); n != 0 {
 		t.Fatalf("user row left behind: %d", n)
 	}
 	if n := e.registeredRows(t, "u-cr-1"); n != 0 {
@@ -171,9 +172,9 @@ func TestConsentInsertFailureRollsBackAccount(t *testing.T) {
 	if _, err := e.pool.Exec(ctx, `DROP TRIGGER consents_fail ON consents`); err != nil {
 		t.Fatalf("drop trigger: %v", err)
 	}
-	if _, err := e.users.CreateRegisteredWithConsents(ctx, store.User{ID: "u-cr-2", Username: "crname", PasswordHash: "x", Roles: []string{"buyer"}}, "AB12",
+	if _, err := e.users.CreateRegisteredWithConsents(ctx, store.User{ID: "u-cr-2", Phone: storetest.Phone("crname"), PasswordHash: "x", Roles: []string{"buyer"}}, "AB12",
 		[]store.ConsentInput{{Purpose: "TERMS", Granted: true, Version: "2026-11", Source: "register"}}, registeredBuilder(&seen)); err != nil {
-		t.Fatalf("username must be registrable again: %v", err)
+		t.Fatalf("phone number must be registrable again: %v", err)
 	}
 	if n := e.count(t, `SELECT count(*) FROM consents WHERE user_id='u-cr-2'`); n != 1 {
 		t.Fatalf("consent rows for success = %d, want 1", n)
@@ -185,7 +186,7 @@ func TestConsentRegisteredWritesUserAndConsentsTogether(t *testing.T) {
 	e := newRegEnv(t)
 	ctx := context.Background()
 	var seen []store.Registration
-	if _, err := e.users.CreateRegisteredWithConsents(ctx, store.User{ID: "u-ok", Username: "okname", PasswordHash: "x", Roles: []string{"buyer"}}, "",
+	if _, err := e.users.CreateRegisteredWithConsents(ctx, store.User{ID: "u-ok", Phone: storetest.Phone("okname"), PasswordHash: "x", Roles: []string{"buyer"}}, "",
 		[]store.ConsentInput{
 			{Purpose: "TERMS", Granted: true, Version: "2026-11", Source: "register"},
 			{Purpose: "PRIVACY_POLICY", Granted: true, Version: "2026-11", Source: "register"},

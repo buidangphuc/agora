@@ -33,6 +33,8 @@ and search); `next_cursor` is the next page number as a string. A message that a
 has: merge by message id, as the buyer app does.
 
 Consumes: `platform.listing.v1.ListingService/GetListing` from `listing` (`UPSTREAM_LISTING_ADDR`),
+`platform.identity.v1.PublicProfileService/GetPublicProfiles` from `identity` (`UPSTREAM_IDENTITY_ADDR`) for the display name
+of the sender (300 ms, as `service-chat` with scope `identity.read`; without a name the message says "Người dùng"),
 only in `GetOrCreateThread`, forwarding the caller's principal with the SDK's fixed 2 s timeout.
 The client connects lazily and is not a readiness check: a `listing` outage fails only thread
 creation. Threads stored before the owner check (some with an empty `listing_id`) stay readable
@@ -97,6 +99,7 @@ Loaded by the `packages/go` config (`internal/config/config.go`); `.env.example`
 | `ENV`, `LOG_LEVEL`, `LOG_JSON` | Runtime and logging |
 | `DATABASE_URL`, `DB_MAX_CONNS` | Postgres (`chat_db`) |
 | `UPSTREAM_LISTING_ADDR` | `listing` gRPC address (required, no default) |
+| `UPSTREAM_IDENTITY_ADDR` | `identity` gRPC address (required, no default) |
 | `KAFKA_BROKERS` | Comma-separated seeds; default `localhost:9092`, required in staging and prod |
 | `KAFKA_CHAT_TOPIC` | Event topic, default `chat.events` |
 | `IDENTITY_EVENTS_TOPIC` | Erasure source topic, default `identity.events` |
@@ -117,7 +120,7 @@ and `redpanda` services must be available from the compose files:
 docker compose up -d --build chat
 ```
 
-Compose sets `KAFKA_BROKERS`, `DATABASE_URL`, `GRPC_PORT`, `GRPC_REFLECTION_ENABLED`, `UPSTREAM_LISTING_ADDR` and `ENV`.
+Compose sets `KAFKA_BROKERS`, `DATABASE_URL`, `GRPC_PORT`, `GRPC_REFLECTION_ENABLED`, `UPSTREAM_LISTING_ADDR`, `UPSTREAM_IDENTITY_ADDR` and `ENV`.
 
 Standalone: run `server migrate up` against a reachable `chat_db`, copy `.env.example` to `.env` and
 export it (the binary does not load `.env` itself), then `go run ./cmd/server`. Go (1.26) and `buf`
@@ -125,7 +128,7 @@ run on the host, per the root `AGENTS.md`.
 
 ## 6. Build, test and lint
 
-The root `Makefile` runs the gate: `make check UNIT=contexts/messaging/chat`. There is no repo-local CI config here.
+The root `Makefile` runs the gate: `make check UNIT=contexts/messaging/chat`.
 
 | Task | Command |
 |---|---|

@@ -34,7 +34,7 @@ type addressBook struct {
 
 func seedPropertyUsers(ctx context.Context, t *rapid.T, pool *pgxpool.Pool, users []string) {
 	for _, u := range users {
-		if _, err := pool.Exec(ctx, `INSERT INTO users (id, username, password_hash) VALUES ($1, $1, 'x')`, u); err != nil {
+		if _, err := pool.Exec(ctx, `INSERT INTO users (id, phone, password_hash) VALUES ($1, $1, 'x')`, u); err != nil {
 			t.Fatalf("seed user: %v", err)
 		}
 	}

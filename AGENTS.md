@@ -46,7 +46,7 @@ browser ─▶ buyer, seller, admin (Next.js SSR) ─▶ gateway (Connect edge) 
 | **identity** | Go | Register/login, issues RS256 JWT + serves JWKS (:50063), role→scopes, password reset | :50053 |
 | **listing** | Go | Listing write-model + owner enforcement, emits Kafka events | :50051 |
 | **search** | Go | Consumes `listing.events`, `order.events` and `engagement.events` → OpenSearch; search/suggest (read-model), saved searches | :50052 |
-| **engagement** | Go | Favorites, stats, reviews, Q&A, disputes, reports, follows, collections, loyalty | :50054 |
+| **engagement** | Go | Favorites, wishlist, collections, stats, reviews, Q&A, disputes, reports, follows, loyalty | :50054 |
 | **order** | Go | Distributed Saga purchase, cart, SPX shipment & RMA returns | :50055 |
 | **payment** | Go | Mock payment transactions, refund & seller wallet payouts | :50056 |
 | **chat** | Go | Buyer-seller chat threads & real-time messaging | :50057 |
@@ -130,8 +130,8 @@ Shared library (not a service): **`packages/python/modelregistry`** (package
   `ListingStockChanged` event, to Kafka `listing.events` through its outbox. `search` consumes and upserts/deletes into OpenSearch —
   a rebuildable read-model (replay the topic to rebuild; it holds nothing the
   events don't carry). Search is hybrid by default:
-  lexical plus semantic (k-NN on embeddings from modelserve), fused by RRF; without embeddings it answers with the lexical part only, which is the case in the compose stack
-  (it sets no `MODEL_SERVER_URL`). See `contexts/catalog/search/README.md`.
+  lexical plus semantic (k-NN on embeddings from modelserve), fused by RRF; without embeddings it answers with the lexical part only. The embeddings of the compose stack come from a
+  deterministic fake (`tei-fake`). See `contexts/catalog/search/README.md`.
 - **Proto distribution (ADR-0021).** `.proto` files live only in `contracts`.
   All Go units share `packages/go/gen`, which `make proto` writes from `contracts/buf.gen.yaml` for the whole contract.
   Every other consumer reads them there, lists the packages it uses, and generates **in its own tree**: the three apps

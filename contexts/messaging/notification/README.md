@@ -1,8 +1,8 @@
 # notification
 
 Go gRPC service (port `:50058`) that owns the in-app notification inbox, price-drop and
-back-in-stock alert subscriptions, and per-user notification preferences. It also runs three
-Kafka consumers that turn domain events into inbox notifications, and a fourth that erases a deleted user's rows. It is deployed in the root
+back-in-stock alert subscriptions, and per-user notification preferences. It also runs four
+Kafka consumers that turn domain events into inbox notifications, and a fifth that erases a deleted user's rows. It is deployed in the root
 compose stack. Bounded context: notifications. It owns the `notification_db` database.
 
 It also delivers account mails (the links that confirm an email address and reset a password) through a sender port. The only
@@ -59,6 +59,7 @@ Consumed only (it produces no events except dead-letter records). Each record va
 | `identity.events` (`IDENTITY_EVENTS_TOPIC`) | `platform.identity.v1.UserErased` | Deletes the user's `notifications`, `alert_subscriptions`, `notification_prefs` and `mock_mails` rows (`internal/store/erase_pg.go`). Group `KAFKA_ERASURE_CONSUMER_GROUP`. | `identity.events.notification.dlq` |
 | `identity.events` | `platform.identity.v1.AccountMailRequested` | Fetches address and link token from `identity`, renders the Vietnamese text (`internal/mail/template.go`) and hands it to the sender. Logs carry the mail id only. Own group `KAFKA_ACCOUNT_MAIL_CONSUMER_GROUP`, so a failing mail never delays erasure. A second delivery sends a second mail, and only its link then works. | `identity.events.notification-mail.dlq` |
 | `order.events` | `platform.order.v1.OrderShipped` | One `ORDER` notification to `buyer_id` with the carrier and the tracking code; without a code the body names the order instead. Link `/account/orders/{order_id}`. The other order types are listed below. | `order.events.dlq` |
+| `referral.events` | `platform.referral.v1.ReferralRewardReleased` | One `PROMOTION` notification to the inviter (`referrer_id`) with the amount in xu, never the invited account. Link `/account/referral`. Other types are ignored. Topic, group `notification.referral` and DLQ are fixed. | `referral.events.notification.dlq` |
 
 Order-work notifications. In addition to `OrderShipped`, the `order.events` consumer turns these envelope
 types (`platform.order.v1.*`) into `ORDER` notifications: `OrderPlaced` (COD orders), `OrderPaidEvent`,
@@ -69,13 +70,13 @@ database is embedded in the binary (`time/tzdata`).
 
 Delivery discipline (`internal/events/`, on `packages/go/pkg/consume`): auto-commit is off, and an offset advances only after the record
 is applied or dead-lettered. A transient error is retried with backoff for 25 s from its first failure (one record per poll), then the record is dead-lettered; a `consume.Permanent` error (bad envelope or payload,
-missing ids) goes to the DLQ at once. Chat and order notifications honour the recipient's `type_enabled` pref (a type
+missing ids) goes to the DLQ at once. Chat, order and referral notifications honour the recipient's `type_enabled` pref (a type
 with no stored setting counts as enabled). Listing alerts, the low-stock notification and the moderation notice do not check prefs.
 
 Idempotency: a ledger keyed by (`consumer`, `event_id`) in `processed_events`, written in the same
-transaction as the effect. Consumer names: `notification.listing`, `notification.chat`, `notification.order`.
+transaction as the effect. Consumer names: `notification.listing`, `notification.chat`, `notification.order`, `notification.referral`.
 
-The consumers always start with the service. Brokers are shared by all five; topic, DLQ and group are per consumer.
+The consumers always start with the service. Brokers are shared by all six; topic, DLQ and group are per consumer.
 
 ## Data
 
@@ -168,7 +169,7 @@ make check UNIT=contexts/messaging/notification   # the gate: vet, lint, tests, 
 ```
 
 The Postgres tests start their own container through `packages/go/pkg/testkit`; they are skipped without Docker,
-except in `make check`, where they must run. There is no CI config of its own; `make check` is the local gate. `infra/docker/go.Dockerfile` with `UNIT=contexts/messaging/notification` builds the image; it expects `packages/go/gen`
+except in `make check`, where they must run. `infra/docker/go.Dockerfile` with `UNIT=contexts/messaging/notification` builds the image; it expects `packages/go/gen`
 to exist.
 
 ## Spec and verification

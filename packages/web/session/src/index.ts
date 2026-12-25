@@ -17,6 +17,7 @@ export {
   CODE_PERMISSION_DENIED,
   CODE_UNAUTHENTICATED,
   createSessionMiddleware,
+  newRequestId,
   type ClientContext,
   type RefreshResult,
   type SessionMiddlewareDeps,

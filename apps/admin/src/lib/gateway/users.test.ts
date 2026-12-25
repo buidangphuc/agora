@@ -17,7 +17,7 @@ vi.mock("./session.js", () => ({
 //   listUsers({ query, status? }, cursor) =>
 //     { status: "ok"; users: AdminUserView[]; nextCursor: string }
 //   | { status: "unauthenticated" | "forbidden" | "invalid" | "unavailable" }
-//   AdminUserView = { id, username: string; roles: string[];
+//   AdminUserView = { id, displayName, loginHint: string; roles: string[];
 //     status: "active"|"restricted"|"suspended"|"banned";
 //     statusReason: string; statusUntil: string /* ISO-8601 UTC, "" if none */ }
 //   setUserStatus({ userId, status, reasonCode, note, until? }) =>
@@ -39,7 +39,13 @@ const okList = () =>
   vi.fn().mockResolvedValue({ users: [], page: { nextCursor: "" } });
 const okSet = () =>
   vi.fn().mockResolvedValue({
-    user: { id: "u1", username: "an01", roles: ["buyer"], status: Pb.BANNED },
+    user: {
+      id: "u1",
+      displayName: "an01",
+      loginHint: "••••••678",
+      roles: ["buyer"],
+      status: Pb.BANNED,
+    },
     sessionsRevoked: 3,
   });
 
@@ -89,7 +95,15 @@ describe("listUsers gateway wrapper", () => {
     async (status) => {
       stubAdmin(
         vi.fn().mockResolvedValue({
-          users: [{ id: "u1", username: "an01", roles: [], status }],
+          users: [
+            {
+              id: "u1",
+              displayName: "an01",
+              loginHint: "••••••678",
+              roles: [],
+              status,
+            },
+          ],
         }),
       );
       const res = await listUsers({ query: "" }, "");
@@ -103,13 +117,20 @@ describe("listUsers gateway wrapper", () => {
         users: [
           {
             id: "u1",
-            username: "an01",
+            displayName: "an01",
+            loginHint: "••••••678",
             roles: ["seller", "buyer"],
             status: Pb.SUSPENDED,
             statusReason: "fraud",
             statusUntil: Timestamp.fromDate(new Date("2026-10-20T10:00:00Z")),
           },
-          { id: "u2", username: "b", roles: [], status: Pb.ACTIVE },
+          {
+            id: "u2",
+            displayName: "b",
+            loginHint: "••••••678",
+            roles: [],
+            status: Pb.ACTIVE,
+          },
         ],
         page: { nextCursor: "c3" },
       }),
@@ -121,7 +142,8 @@ describe("listUsers gateway wrapper", () => {
       users: [
         {
           id: "u1",
-          username: "an01",
+          displayName: "an01",
+          loginHint: "••••••678",
           roles: ["seller", "buyer"],
           status: "suspended",
           statusReason: "fraud",
@@ -129,7 +151,8 @@ describe("listUsers gateway wrapper", () => {
         },
         {
           id: "u2",
-          username: "b",
+          displayName: "b",
+          loginHint: "••••••678",
           roles: [],
           status: "active",
           statusReason: "",
@@ -194,7 +217,12 @@ describe("setUserStatus gateway wrapper", () => {
     expect(r).toMatchObject({
       status: "ok",
       sessionsRevoked: 3,
-      user: { id: "u1", username: "an01", status: "banned" },
+      user: {
+        id: "u1",
+        displayName: "an01",
+        loginHint: "••••••678",
+        status: "banned",
+      },
     });
   });
 

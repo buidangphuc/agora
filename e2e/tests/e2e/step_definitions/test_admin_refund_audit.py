@@ -31,7 +31,7 @@ class _Auth:
         self._w = w
 
     def login(self, username: str, password: str) -> str:
-        resp = post(self._w, None, AUTH, "Login", {"username": username, "password": password})
+        resp = post(self._w, None, AUTH, "Login", {"identifier": username, "password": password})
         return (resp.json().get("result") or {}).get("token", "")
 
 

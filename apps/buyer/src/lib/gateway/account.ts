@@ -3,14 +3,28 @@ import "server-only";
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";
 
-export interface AccountEmail {
+export interface Account {
+  phone: string;
+  displayName: string;
   email: string;
   pendingEmail: string;
 }
 
-export async function getMyEmail(): Promise<AccountEmail> {
+export async function getMyAccount(): Promise<Account> {
   const res = await makeClients(getToken()).auth.getMyAccount({});
-  return { email: res.email, pendingEmail: res.pendingEmail };
+  return {
+    phone: res.phone,
+    displayName: res.displayName,
+    email: res.email,
+    pendingEmail: res.pendingEmail,
+  };
+}
+
+export async function updateMyProfile(displayName: string): Promise<string> {
+  const res = await makeClients(getToken()).auth.updateMyProfile({
+    displayName,
+  });
+  return res.displayName;
 }
 
 export async function setMyEmail(
@@ -28,8 +42,8 @@ export async function confirmEmail(token: string): Promise<void> {
   await makeClients().auth.confirmEmail({ token });
 }
 
-export async function requestPasswordReset(username: string): Promise<void> {
-  await makeClients().auth.requestPasswordReset({ username });
+export async function requestPasswordReset(identifier: string): Promise<void> {
+  await makeClients().auth.requestPasswordReset({ identifier });
 }
 
 export async function resetPassword(
