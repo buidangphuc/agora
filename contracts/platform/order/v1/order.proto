@@ -7,6 +7,7 @@ package platform.order.v1;
 import "google/protobuf/timestamp.proto";
 import "platform/common/v1/common.proto";
 import "platform/identity/v1/identity.proto";
+import "platform/identity/v1/province.proto";
 import "platform/payment/v1/payment.proto";
 import "platform/promotion/v1/voucher_refusal.proto";
 
@@ -543,8 +544,8 @@ message CreateOrderRequest {
   // addresses; the request carries no buyer id, and a seller or a service principal gets
   // PERMISSION_DENIED.
   string platform_voucher_code = 6;
-  // Optional address the buyer confirmed (recipient_name, phone, street, ward, district,
-  // city); compared with identity's copy, and a difference fails with FAILED_PRECONDITION
+  // Optional address the buyer confirmed (recipient_name, phone, street, province,
+  // ward_code); compared with identity's copy, and a difference fails with FAILED_PRECONDITION
   // "address changed". If identity cannot be reached the call fails closed with UNAVAILABLE.
   // In every address failure nothing is reserved. Only the authenticated buyer may send it,
   // on their own cart and own addresses; the request carries no buyer id, and a seller or a
@@ -624,8 +625,10 @@ message CancelOrderResponse {
 }
 
 message CalculateShippingFeeRequest {
-  string city = 1;
+  reserved 1;
+  reserved "city";
   int64 items_subtotal = 2;
+  platform.identity.v1.Province province = 3;
 }
 
 message CalculateShippingFeeResponse {

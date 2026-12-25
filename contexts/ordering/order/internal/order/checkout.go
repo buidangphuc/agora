@@ -5,35 +5,15 @@ import (
 	"errors"
 	"fmt"
 	"sort"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
+	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
-
-func isMajorCity(city string) bool {
-	cityUpper := strings.ToUpper(city)
-	return strings.Contains(cityUpper, "HỒ CHÍ MINH") || strings.Contains(cityUpper, "HCM") || strings.Contains(cityUpper, "HÀ NỘI") || strings.Contains(cityUpper, "HN")
-}
-
-func (s *OrderService) CalculateShippingFee(city string, itemsSubtotal int64) (int64, bool, string, int32, time.Time) {
-	days := int32(4)
-	if isMajorCity(city) {
-		days = 2
-	}
-	eta := s.now().Add(time.Duration(days) * 24 * time.Hour)
-	if itemsSubtotal >= 500000 {
-		return 0, true, "Miễn phí vận chuyển cho đơn hàng từ 500.000 VND", days, eta
-	}
-	if isMajorCity(city) {
-		return 20000, false, "Phí vận chuyển nội thành (20.000 VND)", days, eta
-	}
-	return 35000, false, "Phí vận chuyển toàn quốc (35.000 VND)", days, eta
-}
 
 func (s *OrderService) CreateOrdersFromCart(
 	ctx context.Context,
@@ -341,7 +321,7 @@ func (s *OrderService) quoteGroups(_ context.Context, c *checkoutState) error {
 		}
 		inputs = append(inputs, in)
 	}
-	quote := s.quoteCheckout(quoteInput{city: c.address.City, platformDiscount: c.resolved.platform.discount, groups: inputs})
+	quote := s.quoteCheckout(quoteInput{province: identityv1.Province(c.address.Province), platformDiscount: c.resolved.platform.discount, groups: inputs})
 	c.quoted = make(map[string]quoteGroup, len(quote.groups))
 	for _, g := range quote.groups {
 		c.quoted[g.sellerID] = g

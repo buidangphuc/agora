@@ -8,6 +8,7 @@ package platform.identity.v1;
 
 import "google/protobuf/timestamp.proto";
 import "platform/common/v1/common.proto";
+import "platform/identity/v1/province.proto";
 
 // Public auth surface: no Principal/scope is required to call these (they are
 // how a caller obtains one).
@@ -370,6 +371,8 @@ message ResetPasswordResponse {
 }
 
 // AddressService manages shipping addresses for registered buyers.
+// CreateAddress and UpdateAddress answer INVALID_ARGUMENT for an unknown
+// province and for a ward that is not in the province.
 // Requires valid user authentication (Principal).
 service AddressService {
   rpc ListAddresses(ListAddressesRequest) returns (ListAddressesResponse);
@@ -385,10 +388,16 @@ message Address {
   string recipient_name = 3;
   string phone = 4;
   string street = 5;
-  string ward = 6;
-  string district = 7;
-  string city = 8;
+  reserved 6 to 8;
+  reserved "ward", "district", "city";
   bool is_default = 9;
+  Province province = 10;
+  // Official code of 5 digits of a ward of the province.
+  string ward_code = 11;
+  // Read-only name of the province, for example "Hà Nội".
+  string province_name = 12;
+  // Read-only type and name of the ward, for example "Phường Ba Đình".
+  string ward_name = 13;
 }
 
 message ListAddressesRequest {}
@@ -401,10 +410,11 @@ message CreateAddressRequest {
   string recipient_name = 1;
   string phone = 2;
   string street = 3;
-  string ward = 4;
-  string district = 5;
-  string city = 6;
+  reserved 4 to 6;
+  reserved "ward", "district", "city";
   bool is_default = 7;
+  Province province = 8;
+  string ward_code = 9;
 }
 
 message CreateAddressResponse {
@@ -416,10 +426,11 @@ message UpdateAddressRequest {
   string recipient_name = 2;
   string phone = 3;
   string street = 4;
-  string ward = 5;
-  string district = 6;
-  string city = 7;
+  reserved 5 to 7;
+  reserved "ward", "district", "city";
   bool is_default = 8;
+  Province province = 9;
+  string ward_code = 10;
 }
 
 message UpdateAddressResponse {

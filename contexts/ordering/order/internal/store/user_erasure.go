@@ -35,14 +35,13 @@ func (r *PostgresOrderRepository) EraseUser(ctx context.Context, userID string) 
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	const maskAddress = `UPDATE orders SET shipping_address = jsonb_set(jsonb_set(jsonb_set(jsonb_set(jsonb_set(jsonb_set(
-		shipping_address,
+	const maskAddress = `UPDATE orders SET shipping_address = jsonb_set(jsonb_set(jsonb_set(jsonb_set(jsonb_set(
+		shipping_address - 'province_code' - 'ward_code',
 		'{recipient_name}', to_jsonb($2::text), false),
 		'{phone}', to_jsonb($2::text), false),
 		'{street}', to_jsonb($2::text), false),
-		'{ward}', to_jsonb($2::text), false),
-		'{district}', to_jsonb($2::text), false),
-		'{city}', to_jsonb($2::text), false)
+		'{ward_name}', to_jsonb($2::text), false),
+		'{province_name}', to_jsonb($2::text), false)
 		WHERE buyer_id = $1`
 	if _, err := tx.Exec(ctx, maskAddress, userID, erasedMask); err != nil {
 		return fmt.Errorf("erase user: mask addresses: %w", err)
