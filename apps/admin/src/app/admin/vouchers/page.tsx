@@ -6,9 +6,11 @@ import {
   VoucherForbidden,
 } from "@/features/vouchers/VoucherForbidden";
 import { VoucherListView } from "@/features/vouchers/VoucherListView";
+import { XuLiabilityCard } from "@/features/vouchers/XuLiabilityCard";
 import { isPromotionAdmin } from "@/lib/gateway/scopes";
 import { getPrincipal, getToken } from "@/lib/gateway/session";
 import { listPlatformVouchers } from "@/lib/gateway/vouchers";
+import { getXuLiability } from "@/lib/gateway/xu";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 export const metadata: Metadata = {
@@ -46,7 +48,10 @@ export default async function VouchersPage({
   }
 
   const cursor = cursorFrom(sp);
-  const result = await listPlatformVouchers(cursor);
+  const [result, xu] = await Promise.all([
+    listPlatformVouchers(cursor),
+    getXuLiability(),
+  ]);
   const now = new Date();
   if (result.status === "unauthenticated") {
     redirectGuestToLogin("/admin/vouchers", sp);
@@ -55,23 +60,27 @@ export default async function VouchersPage({
   if (result.status === "forbidden") {
     return <VoucherForbidden subTitle={GATEWAY_DENIED} />;
   }
-  if (result.status === "ok") {
-    return (
+  const list =
+    result.status === "ok" ? (
       <VoucherListView
         vouchers={result.vouchers}
         nextCursor={result.nextCursor}
         cursor={cursor}
         now={now}
       />
+    ) : (
+      <VoucherListView
+        vouchers={[]}
+        nextCursor=""
+        cursor={cursor}
+        now={now}
+        error="unavailable"
+      />
     );
-  }
   return (
-    <VoucherListView
-      vouchers={[]}
-      nextCursor=""
-      cursor={cursor}
-      now={now}
-      error="unavailable"
-    />
+    <div className="flex flex-col gap-6 md:gap-8">
+      {list}
+      <XuLiabilityCard xu={xu} />
+    </div>
   );
 }
