@@ -32,5 +32,5 @@
 
 ## 7. Verification
 
-- [ ] 7.1 The suites of the changed units with real stores and the local gate
-- [ ] 7.2 On a feature env: `ai/magic_listing.feature` and `recommendations/experiment_arms.feature`
+- [x] 7.1 The suites of the changed units with real stores and the local gate
+- [x] 7.2 On a feature env: `ai/magic_listing.feature` and `recommendations/experiment_arms.feature`
