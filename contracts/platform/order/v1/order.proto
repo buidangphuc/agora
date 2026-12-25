@@ -261,7 +261,8 @@ service OrderService {
   // enforced by the service itself. NOT routed at the gateway.
   rpc GetUserObligations(GetUserObligationsRequest) returns (GetUserObligationsResponse);
   // ListOrderMoney reads what payment compares with its own books: either the
-  // orders updated in [updated_from, updated_to), oldest update first, 500 a
+  // orders that changed, or whose returns changed, in
+  // [updated_from, updated_to), oldest change first, 500 a
   // page, or the orders named in order_ids (at most 200, unknown ids are left
   // out). It names no buyer and no address. Internal: requires a service
   // principal holding scope `order.internal.read`; every other principal gets
@@ -363,6 +364,18 @@ message OrderMoney {
   int64 platform_discount_amount = 9;
   // Returns in RETURN_STATUS_REFUNDED.
   repeated RefundedReturn refunded_returns = 10;
+  // The order was paid through the system, whatever its payment_method.
+  bool paid_online = 11;
+  // Valued returns of an order that was not paid online.
+  repeated ValuedReturn valued_returns = 12;
+}
+
+// What a return of an order that was not paid online takes back of the
+// platform share.
+message ValuedReturn {
+  string return_id = 1;
+  int64 xu_amount = 2;
+  int64 platform_discount_amount = 3;
 }
 
 message RefundedReturn {

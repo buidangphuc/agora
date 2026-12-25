@@ -2,19 +2,20 @@
 
 ### Requirement: The money of an order is compared across order and payment
 
-`payment` SHALL compare the orders and payments that changed in the period, and every item that is still open, by the rules below. A payment is settled when it is `PAID`, `PARTIALLY_REFUNDED` or `REFUNDED`. Orders with cash on delivery SHALL be left out.
+`payment` SHALL compare the orders and payments that changed in the period, and every item that is still open, by the rules below. A payment is settled when it is `PAID`, `PARTIALLY_REFUNDED` or `REFUNDED`. An order counts as paid online when it was paid in the system, whatever its payment method. The value of a payment is its money plus its xu. An order SHALL count as changed when it or one of its returns changed.
 
 | Rule | Subject | Holds when |
 |---|---|---|
-| `order_payment` | order | an order that is `PAID`, `SHIPPED` or `COMPLETED` has a settled payment with the same money and the same xu |
-| `payment_order` | order | the order of a settled payment exists and is not `PENDING`; if it is `CANCELLED`, the payment is refunded in full |
+| `order_payment` | order | an order paid online that is `PAID`, `SHIPPED` or `COMPLETED` has a settled payment with the same money and the same xu |
+| `payment_order` | order | the order of a settled payment exists, was paid online and is not `PENDING`; if it is `CANCELLED`, the payment is refunded in full, money and xu |
 | `return_refund` | order/return | a return that is `REFUNDED` has its row in `payment_refunds` |
 | `settlement_entry` | payment | a settled payment that is not refunded in full has one `ORDER_SETTLEMENT` of money plus xu plus the platform discount for the seller of the order, and its `COMMISSION` is the stored rate of the goods after the shop discount |
-| `refund_entry` | payment | the refunds of a payment add up to its `refunded_amount`, and each refund above 0 has its `REFUND_DEDUCTION` once the seller was credited |
+| `refund_entry` | payment | the refunds of a payment add up to its refunded money and xu; the refunded xu are the share that `refundsplit` gives for the refunded value; once the seller was credited, each refund has a `REFUND_DEDUCTION` of its money and an `XU_CLAWBACK` of its xu, and the `COMMISSION_REVERSAL` and `PLATFORM_VOUCHER_CLAWBACK` entries add up to the share of the refunded value |
+| `cod_share` | order, or order/return | an order that was not paid online and is `COMPLETED` has one `cod_sales` row with its cash, xu and voucher share and, for a sum of xu and voucher above 0, one `COD_PLATFORM_SHARE` of it for the seller; no other order has either; each valued return with xu or a voucher share has its `cod_share_reversals` row and, once the share was credited, its `COD_SHARE_REVERSAL` |
 | `payout_entry` | payout | a payout has one debit of its amount, and a rejected one also its reversal |
 
 #### Scenario: Money reconciliation: Consistent books give no item
-- **WHEN** orders were paid, paid with xu only, partly refunded, returned and cancelled after payment, all booked through the service, and the check runs
+- **WHEN** orders were paid with money, with both, with xu only and with a voucher only, refunded in parts before and after the credit, returned and cancelled after payment, and cash-on-delivery orders were completed, returned before and after that and cancelled, all booked through the service, and the check runs
 - **THEN** it finds nothing
 - **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestConsistentBooksGiveNoItem`
 
@@ -39,7 +40,7 @@
 - **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestAWrongSettlementIsFound`
 
 #### Scenario: Money reconciliation: A wrong refund booking is found
-- **WHEN** the refunds of a payment do not add up to its `refunded_amount`, or a refund of a credited payment has no deduction
+- **WHEN** the refunds of a payment do not add up to its refunded money or xu, the parts are not the split of the refunded value, or a refund of a credited payment lacks its deduction, its xu clawback, its commission reversal or its voucher clawback
 - **THEN** `refund_entry` names the payment
 - **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestAWrongRefundBookingIsFound`
 
@@ -48,10 +49,20 @@
 - **THEN** `payout_entry` names the payout
 - **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestAWrongPayoutBookingIsFound`
 
-#### Scenario: Money reconciliation: Cash on delivery is left out
-- **WHEN** a completed cash-on-delivery order has no payment
-- **THEN** nothing is found
-- **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestCashOnDeliveryIsLeftOut`
+#### Scenario: Money reconciliation: A wrong platform share of a cash order is found
+- **WHEN** a completed cash-on-delivery order has no `cod_sales` row or a wrong share entry, a cancelled one has a share, or a valued return has no reversal row or no reversal entry
+- **THEN** `cod_share` names each order or return
+- **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestAWrongPlatformShareOfACashOrderIsFound`
+
+#### Scenario: Money reconciliation: A cash order needs no payment
+- **WHEN** an order with an online method was handed over and completed without a payment, and one with cash on delivery was paid online
+- **THEN** the first is held to `cod_share`, the second to the rules of a paid order
+- **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestHowAnOrderWasPaidDecidesTheRules`
+
+#### Scenario: Money reconciliation: The check needs no more than row rights
+- **WHEN** the command runs with a login that can only read and write rows
+- **THEN** it stores what it found
+- **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestTheCheckNeedsNoMoreThanRowRights`
 
 ### Requirement: Only the payment service reads the money of orders
 
@@ -71,6 +82,11 @@
 - **WHEN** an order with a shop discount, a platform discount, xu and a refunded and an open return is read by its id
 - **THEN** it has its status, method, money, xu, seller and discounts, and only the refunded return
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/order_money_test.go` `TestOrderMoneyHasThePartsThatPaymentCompares`
+
+#### Scenario: Money reconciliation: A return brings its order into the period
+- **WHEN** a return is refunded or valued long after the last change of its order
+- **THEN** the order is in the period of the return, once
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/order_money_test.go` `TestAReturnBringsItsOrderIntoThePeriod`
 
 #### Scenario: Money reconciliation: A bad period is refused
 - **WHEN** the call has no period and no ids, both, a reversed period, more than 200 ids, or a cursor it did not give out
