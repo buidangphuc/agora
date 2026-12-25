@@ -338,7 +338,7 @@ Ngoài ra:
 - Sáu nơi giữ một **dấu băm** của tài khoản đã xóa, không thời hạn, để dữ liệu đến muộn không làm tài khoản xuất hiện trở lại.
 - Phần tin đăng giữ **mã băm không có khóa** của tài khoản đã xóa trong 14 ngày rồi xóa, để một phiên đăng nhập còn hạn không tạo được tin đăng, gói sản phẩm hoặc trang shop mới. Vì không có khóa, người đã biết một mã tài khoản có thể kiểm tra mã đó có trong danh sách đã xóa hay không.
 - Để người bán chỉ trả tiền một lần cho mỗi người nhấp vào một quảng cáo trong ngày, hệ thống lưu **mã băm không có khóa** của người nhấp cùng chiến dịch, tối đa 3 ngày. Mã này không bị xóa cùng tài khoản mà tự hết sau 3 ngày. Người đã biết một mã tài khoản có thể kiểm tra người đó đã nhấp hay chưa.
-- Mã giảm giá và chương trình giảm giá chớp nhoáng của **shop đã xóa** chưa được dừng. Mã giảm giá đó vẫn hiện trong danh sách của người mua đã lưu nó, kèm mã tài khoản của người bán, dù shop không còn sản phẩm.
+- Mã giảm giá và chương trình giảm giá chớp nhoáng của **shop đã xóa** được dừng cùng lúc với tài khoản, và người mua đã lưu mã giảm giá đó không còn thấy nó. Bản ghi vẫn giữ mã tài khoản của người bán; ai biết mã giảm giá vẫn tra ra được.
 - Cấu hình dành cho máy chủ dùng chung có tạo **bản sao lưu** cơ sở dữ liệu mỗi ngày và giữ 7 ngày. Người vừa xóa tài khoản vẫn còn trong các bản sao lưu cũ. Chưa có môi trường nào chạy với dữ liệu thật.
 
 **Câu hỏi**
