@@ -118,6 +118,8 @@ def write_export(rows_: list[dict]) -> Path:
         "CREATE TABLE ev (event_type VARCHAR, placement_id VARCHAR, session_id VARCHAR, principal_id VARCHAR, "
         "impression_id VARCHAR, occurred_at TIMESTAMP)"
     )
+    if path.exists():
+        con.execute(f"INSERT INTO ev SELECT * FROM read_parquet('{path}')")
     for row in rows_:
         con.execute(
             "INSERT INTO ev VALUES (?, ?, ?, ?, ?, ?)",
@@ -130,8 +132,10 @@ def write_export(rows_: list[dict]) -> Path:
                 datetime.now(timezone.utc).replace(tzinfo=None),
             ],
         )
-    con.execute(f"COPY ev TO '{path}' (FORMAT PARQUET)")
+    fresh = path.with_suffix(".tmp")
+    con.execute(f"COPY ev TO '{fresh}' (FORMAT PARQUET)")
     con.close()
+    fresh.replace(path)
     return path
 
 
