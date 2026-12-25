@@ -68,7 +68,7 @@ a read that records something upstream (`ListSponsoredSlots`, `GetKycDocumentUrl
 `ResolveShareLink` is retried although it counts a click: a lost visit loses the referral of a user, a retry only counts a click twice. Upstream gRPC statuses map to
 the matching Connect codes. An upstream `Unavailable` keeps its `ErrorInfo` details (domain and reason of each, no metadata)
 behind the sanitized message, and every client-meaningful code (for example `RESOURCE_EXHAUSTED` with
-`listing/PLAN_LISTING_LIMIT`) keeps them next to the upstream message (`internal/edge/forward.go`); the promotion forwarders add `promotion.platform/PROMOTION_UNAVAILABLE`
+`listing/PLAN_LISTING_LIMIT`) keeps them next to the upstream message (`internal/edge/forward.go`). Upstream metadata is dropped, except the keys in `publicMetadataKeys` on a `FAILED_PRECONDITION`: today only `allowed` of `order/FLASH_BUYER_LIMIT`; the promotion forwarders add `promotion.platform/PROMOTION_UNAVAILABLE`
 when the upstream sent none (`internal/edge/promotion.go`). The seller RPCs `FlashSaleService` `ListMyCampaigns` / `CancelMyCampaign` and `VoucherService` `ListMyShopVouchers` / `DeactivateMyShopVoucher` are forwarded for any authenticated principal (`UNAUTHENTICATED` for anonymous) with no edge scope gate; `promotion` enforces `listing.write` and ownership.
 `VoucherService` `ListMyVouchers`, `SaveVoucher` and `UnsaveVoucher` need any authenticated principal (no scope; `UNAUTHENTICATED` for anonymous) and are forwarded with the verified principal. `OrderService.HasCompletedOrder` is an internal RPC and is not routed (`501`).
 

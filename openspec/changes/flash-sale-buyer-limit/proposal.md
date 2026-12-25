@@ -26,10 +26,11 @@ None.
 - `seller-marketing-hub`: the field of the seller form.
 - `ui-product-detail`: the text of the limit.
 - `ui-cart-checkout`: the text of the refusal.
+- `gateway-service-runtime`: the allowed number passes the gateway.
 
 ## Impact
 
-`contracts/platform/promotion/v1`, `promotion` (migration `0010_flash_buyer_limit`), `order`, `packages/go/pkg/grpcx` (metadata of a refusal), `packages/web/contract` (reads that metadata), `apps/admin`, `apps/seller`, `apps/buyer`.
+`contracts/platform/promotion/v1`, `promotion` (migration `0010_flash_buyer_limit`), `order`, `packages/go/pkg/grpcx` (metadata of a refusal), `packages/web/contract` (reads that metadata), `edge/gateway` (forwards that one key), `apps/admin`, `apps/seller`, `apps/buyer`.
 
 ## Non-goals
 

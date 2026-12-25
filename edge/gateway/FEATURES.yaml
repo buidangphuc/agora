@@ -4968,6 +4968,40 @@ features:
         - "edge/gateway/internal/edge/error_info_forward_test.go::TestEveryReasonOfAnUpstreamReachesTheClient"
     notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: gateway.flash-buyer-limit-the-allowed-number-reaches-the-browser
+    title: "Flash buyer limit: The allowed number reaches the browser"
+    persona: buyer
+    priority: P2
+    summary: "Flash buyer limit: The allowed number reaches the browser (change flash-sale-buyer-limit)"
+    entry_route: /checkout
+    services: [gateway]
+    acceptance:
+      - "When `order` refuses a checkout with `FAILED_PRECONDITION`, reason `FLASH_BUYER_LIMIT` and the metadata `allowed` = `2`"
+      - "Then the client gets domain, reason and `allowed` = `2`"
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/error_info_forward_test.go::TestTheAllowedNumberOfTheFlashLimitReachesTheClient"
+    notes: "flash-sale-buyer-limit (gateway-service-runtime): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gateway.flash-buyer-limit-unlisted-metadata-is-dropped
+    title: "Flash buyer limit: Unlisted metadata is dropped"
+    persona: buyer
+    priority: P2
+    summary: "Flash buyer limit: Unlisted metadata is dropped (change flash-sale-buyer-limit)"
+    entry_route: /checkout
+    services: [gateway]
+    acceptance:
+      - "When an upstream sends another key with that reason, the key `allowed` with another reason or another domain, or the listed one with another code such as `UNAVAILABLE`"
+      - "Then the client gets domain and reason without that metadata"
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/error_info_forward_test.go::TestUnlistedMetadataOfARefusalIsDropped"
+    notes: "flash-sale-buyer-limit (gateway-service-runtime): VERIFIED BY the tests above; no e2e scenario."
+
   - id: gateway.a-checkout-value-outside-the-contract-is-left-empty
     title: "A checkout value outside the contract is left empty"
     persona: buyer
