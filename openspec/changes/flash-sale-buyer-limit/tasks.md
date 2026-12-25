@@ -12,6 +12,8 @@
 - [x] 3.1 `promotion`: migration `0010_flash_buyer_limit`, create, edit, reserve, active sale, erasure
 - [x] 3.2 `order`: sum per campaign, buyer in the reserve, refusal `FLASH_BUYER_LIMIT`
 
+- [ ] 3.3 `gateway`: forward `allowed` of `FLASH_BUYER_LIMIT`, drop all other metadata
+
 ## 4. Apps
 
 - [x] 4.1 Admin create and edit form, seller form
