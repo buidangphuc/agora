@@ -22,6 +22,7 @@ type Grant struct {
 	IssuedAt    time.Time
 	ExpiresAt   time.Time
 	UsedAt      *time.Time
+	ETag        string
 }
 
 type Document struct {
@@ -30,6 +31,7 @@ type Document struct {
 	ObjectKey    string
 	ContentType  string
 	SizeBytes    int64
+	ETag         string
 	DeletedAt    *time.Time
 }
 
@@ -84,7 +86,7 @@ func (r *PostgresKycRepo) GetGrant(ctx context.Context, key string) (*Grant, err
 
 func (r *PostgresKycRepo) ListDocuments(ctx context.Context, submissionID string) ([]Document, error) {
 	rows, err := r.pool.Query(ctx, `
-		SELECT submission_id, doc_index, object_key, content_type, size_bytes, deleted_at
+		SELECT submission_id, doc_index, object_key, content_type, size_bytes, etag, deleted_at
 		FROM kyc_documents WHERE submission_id = $1 ORDER BY doc_index`, submissionID)
 	if err != nil {
 		return nil, err
@@ -93,7 +95,7 @@ func (r *PostgresKycRepo) ListDocuments(ctx context.Context, submissionID string
 	var out []Document
 	for rows.Next() {
 		var d Document
-		if err := rows.Scan(&d.SubmissionID, &d.Index, &d.ObjectKey, &d.ContentType, &d.SizeBytes, &d.DeletedAt); err != nil {
+		if err := rows.Scan(&d.SubmissionID, &d.Index, &d.ObjectKey, &d.ContentType, &d.SizeBytes, &d.ETag, &d.DeletedAt); err != nil {
 			return nil, err
 		}
 		out = append(out, d)
