@@ -2,7 +2,7 @@
 
 - [x] 1.1 Red tests: local default, empty value, strict environment, compose value
 - [x] 1.2 `ERASURE_TOMBSTONE_SECRET` in `promotion`, `referral`, `recsys`, compose and the README tables
-- [ ] 1.3 The line in the three `.env.example` files (by the owner: agents do not write environment files)
+- [x] 1.3 The line in the three `.env.example` files (by the owner: agents do not write environment files)
 
 ## 2. Promotion
 
