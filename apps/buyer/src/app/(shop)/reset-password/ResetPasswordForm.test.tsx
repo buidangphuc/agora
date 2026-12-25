@@ -112,6 +112,22 @@ describe("reset password page", () => {
     expect(resetPasswordAction).not.toHaveBeenCalled();
   });
 
+  it("refuses a password over 72 bytes without a request", async () => {
+    vi.mocked(resetPasswordAction).mockResolvedValue("reset");
+    render(<Page />);
+    await setPassword(`${"ắ".repeat(24)}x`);
+    expect(
+      screen.getByText("Mật khẩu quá dài. Hãy chọn mật khẩu ngắn hơn."),
+    ).toBeVisible();
+    expect(passwordInput()).toHaveFocus();
+    expect(resetPasswordAction).not.toHaveBeenCalled();
+
+    const longest = "ắ".repeat(24);
+    await setupUser().clear(passwordInput());
+    await setPassword(longest);
+    expect(resetPasswordAction).toHaveBeenCalledWith(TOKEN, longest);
+  });
+
   it("an outage keeps the form for another try", async () => {
     vi.mocked(resetPasswordAction).mockResolvedValue("failed");
     render(<Page />);

@@ -3,6 +3,7 @@ package identity_test
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -119,6 +120,22 @@ func TestResetPassword_ShortPasswordKeepsToken(t *testing.T) {
 	}
 	if err := e.svc.ResetPassword(ctx, tok, "validpass1"); err != nil {
 		t.Fatalf("token burned by the short password: %v", err)
+	}
+}
+
+func TestResetPassword_LongPasswordKeepsToken(t *testing.T) {
+	e := newResetEnv(t)
+	ctx := context.Background()
+	tok := e.token(t)
+	if err := e.svc.ResetPassword(ctx, tok, strings.Repeat("ắ", 24)+"x"); !errors.Is(err, identity.ErrInvalidInput) {
+		t.Fatalf("73 bytes: err = %v, want ErrInvalidInput", err)
+	}
+	longest := strings.Repeat("ắ", 24)
+	if err := e.svc.ResetPassword(ctx, tok, longest); err != nil {
+		t.Fatalf("72 bytes: %v", err)
+	}
+	if _, err := e.svc.Login(ctx, "carol", longest); err != nil {
+		t.Fatalf("login with 72 bytes: %v", err)
 	}
 }
 

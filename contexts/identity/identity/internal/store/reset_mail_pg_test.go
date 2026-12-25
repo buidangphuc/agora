@@ -158,6 +158,31 @@ func TestResetPasswordEndsUnsentResetMails(t *testing.T) {
 	}
 }
 
+// Scenario: Password reset: A password change ends every reset link of the user
+func TestUpdatePasswordEndsResetLinks(t *testing.T) {
+	pool, repo := resetEnv(t, "u-change")
+	seedUser(t, pool, "u-other", "'{buyer}'")
+	confirmAddress(t, pool, "u-other", "other@example.com")
+	askReset(t, repo, "u-change", "m-1", mailNow)
+	askReset(t, repo, "u-change", "m-2", mailNow)
+	askReset(t, repo, "u-other", "m-3", mailNow)
+	issue(t, repo, "m-1", "h-1", mailNow)
+	issue(t, repo, "m-3", "h-3", mailNow)
+	if err := repo.UpdatePassword(context.Background(), "u-change", "hash", "owner-hash", "", revokeEnqueue); err != nil {
+		t.Fatal(err)
+	}
+	if err := resetWith(repo, "h-1", mailNow); !errors.Is(err, store.ErrTokenAlreadyUsed) {
+		t.Fatalf("the link from before the change: %v, want ErrTokenAlreadyUsed", err)
+	}
+	wantIssueRefused(t, repo, "late", "m-2", mailNow)
+	if got := pwHashOf(t, pool, "u-change"); got != "owner-hash" {
+		t.Fatalf("hash = %q, want the one of the change", got)
+	}
+	if err := resetWith(repo, "h-3", mailNow); err != nil {
+		t.Fatalf("the link of another user: %v", err)
+	}
+}
+
 // Scenario: Password reset: Only an account with a confirmed address gets a mail
 func TestCreateResetMailSkipsIneligibleAccounts(t *testing.T) {
 	pool, repo := resetEnv(t, "u-deleted")

@@ -151,6 +151,7 @@ func TestMailedLinkResetsThePasswordOnce(t *testing.T) {
 		_, err := e.auth.ResetPassword(context.Background(), &identityv1.ResetPasswordRequest{Token: mail.GetToken(), NewPassword: password})
 		return err
 	}
+	wantMailCode(t, "a password over 72 bytes", reset(strings.Repeat("a", 73)), codes.InvalidArgument)
 	if err := reset("brand-new-password"); err != nil {
 		t.Fatalf("ResetPassword: %v", err)
 	}
