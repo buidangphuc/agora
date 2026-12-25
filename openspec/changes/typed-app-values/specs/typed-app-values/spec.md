@@ -120,6 +120,11 @@ The facet groups of the classifier SHALL equal `contracts/testdata/facet-groups.
 - **THEN** the bucket and the active filter read the label of the response, and every facet group has a Vietnamese title
 - **VERIFIED BY**: `apps/buyer/src/features/search/FilterSidebar.test.tsx` `renders one group per dynamic facet with counts, variant groups win over a same-named tag group`, `apps/buyer/src/features/search/ActiveFilters.test.tsx` `shows one removable chip per selected tag value and a clear-all link`, `apps/buyer/src/features/search/domain/attributeLabels.contract.test.ts` `all have a Vietnamese title, and no other group has one`, `contexts/ai/ai/tests/unit/modules/tag_classifier/test_facet_groups_contract.py` `test_the_facet_groups_are_the_list_the_buyer_app_names`
 
+#### Scenario: Typed values: A price bucket without bounds is not offered
+- **WHEN** the response holds a price bucket with neither `price_from` nor `price_to`
+- **THEN** the page does not offer it, because its key is not a valid source of a price
+- **VERIFIED BY**: `apps/buyer/src/features/search/FilterSidebar.test.tsx` `reads the bounds of a price bucket and never its key`
+
 ### Requirement: The seller filters by every listing status
 
 The status filter of `/seller` SHALL offer published, draft, pending review, rejected, held and banned with the labels of the status
@@ -129,6 +134,11 @@ tag. The options, the request and the tag SHALL come from one table keyed by `Li
 - **WHEN** a seller picks "Chờ duyệt", "Tạm ẩn" or "Bị khóa"
 - **THEN** `ListMyListings` is called with that status and the option stays selected
 - **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `[Every listing status can be filtered] status=%s is offered and sent`
+
+#### Scenario: Typed values: An invalid status in the URL is not sent
+- **WHEN** a seller opens `/seller?status=bogus`
+- **THEN** no status is sent and the filter shows "Tất cả"
+- **VERIFIED BY**: `apps/seller/src/features/seller/domain/listParams.test.ts` `falls back for invalid values without throwing`
 
 ### Requirement: A payout goes to a bank of the list
 

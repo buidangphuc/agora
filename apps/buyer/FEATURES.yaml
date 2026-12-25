@@ -16096,6 +16096,23 @@ features:
         - "contexts/ai/ai/tests/unit/modules/tag_classifier/test_facet_groups_contract.py::test_the_facet_groups_are_the_list_the_buyer_app_names"
     notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: frontend.typed-price-bucket-without-bounds
+    title: "Typed values: A price bucket without bounds is not offered"
+    persona: buyer
+    priority: P2
+    summary: "Typed values: A price bucket without bounds is not offered (change typed-app-values)"
+    entry_route: /search
+    services: [buyer]
+    acceptance:
+      - "When the response holds a price bucket with neither `price_from` nor `price_to`"
+      - "Then the page does not offer it, because its key is not a valid source of a price"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/search/FilterSidebar.test.tsx::reads the bounds of a price bucket and never its key"
+    notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
   - id: privacy.ui.unit-pv20-obligation-service-outage-fails-closed
     title: "PV20 Obligation service outage fails closed"
     persona: buyer
