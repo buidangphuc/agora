@@ -1434,6 +1434,23 @@ features:
     status: not-testable
     notes: "VERIFIED BY promotion `internal/store` `TestPurgeKeepsCommittedHolds` and `internal/flashsale` `TestReleaseOldCommittedHoldAfterPurge`. Not producible end to end through the gateway (unit level)."
 
+  - id: promotion.flash-buyer-limit-a-read-cannot-name-another-buyer
+    title: "Flash buyer limit: A read cannot name another buyer"
+    persona: buyer
+    priority: P2
+    summary: "Flash buyer limit: A read cannot name another buyer (change flash-sale-buyer-limit)"
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When the descriptor test reads `GetActiveFlashSaleRequest`"
+      - "Then it has only `listing_id`, so a caller cannot ask what another buyer bought"
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/promotion/v1/flash_buyer_limit_contract_test.go::TestTheBuyerLimitFieldsAreFixed"
+    notes: "flash-sale-buyer-limit (flash-stock-contract): VERIFIED BY the tests above; no e2e scenario."
+
   - id: promotion.flash-buyer-limit-the-fields-have-fixed-names-and-numbers
     title: "Flash buyer limit: The fields have fixed names and numbers"
     persona: buyer
@@ -1443,7 +1460,7 @@ features:
     services: [promotion]
     acceptance:
       - "When the descriptor test reads the messages above"
-      - "Then the fields have these numbers and types, `buyer_remaining` has presence, and `GetActiveFlashSaleRequest` has only `listing_id`"
+      - "Then the fields have these numbers and types, and `buyer_remaining` has presence"
     tags: [flash-sale-buyer-limit]
     status: not-testable
     tests:

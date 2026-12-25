@@ -1,10 +1,14 @@
-import { errorReason } from "@fe-platform/contract/errors";
-import { orderErrorMessage } from "@fe-platform/contract/order-errors";
+import { errorMetadata, errorReason } from "@fe-platform/contract/errors";
+import {
+  orderErrorMessage,
+  orderErrorReason,
+} from "@fe-platform/contract/order-errors";
 
 import {
   ADDRESS_CHANGED_MESSAGE,
   ADDRESS_NOT_FOUND_MESSAGE,
   PRICE_CHANGED_MESSAGE,
+  flashLimitMessage,
 } from "./domain/shippingCopy";
 
 const BUYER_REFUSALS: ReadonlyMap<string, string> = new Map([
@@ -56,7 +60,14 @@ const BUYER_REFUSALS: ReadonlyMap<string, string> = new Map([
   ],
 ]);
 
+export function flashLimitRefusal(err: unknown): string | undefined {
+  if (orderErrorReason(err) !== "FLASH_BUYER_LIMIT") return undefined;
+  return flashLimitMessage(errorMetadata(err, "order").allowed);
+}
+
 export function buyerOrderError(err: unknown): string {
+  const limit = flashLimitRefusal(err);
+  if (limit) return limit;
   return orderErrorMessage(err, BUYER_REFUSALS);
 }
 

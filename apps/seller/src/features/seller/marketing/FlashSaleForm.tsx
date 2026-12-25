@@ -11,9 +11,9 @@ import { Input } from "@fe-platform/ui/adapters/Input";
 import { createCampaignAction } from "../actions";
 import { ListingPicker, type PickedListing } from "./ListingPicker";
 
-type Field = "listing" | "price" | "cap" | "start" | "end";
+type Field = "listing" | "price" | "cap" | "limit" | "start" | "end";
 
-const EMPTY = { price: "", cap: "", start: "", end: "" };
+const EMPTY = { price: "", cap: "", limit: "", start: "", end: "" };
 
 export function FlashSaleForm() {
   const router = useRouter();
@@ -39,6 +39,10 @@ export function FlashSaleForm() {
     if (!Number.isInteger(cap) || cap < 1) {
       errs.cap = "Số lượng tối đa phải từ 1 trở lên";
     }
+    const limit = Number(f.limit);
+    if (f.limit !== "" && (!Number.isInteger(limit) || limit < 1)) {
+      errs.limit = "Giới hạn phải từ 1 trở lên, hoặc để trống";
+    }
     if (!start) errs.start = "Chọn thời gian bắt đầu";
     if (!end) errs.end = "Chọn thời gian kết thúc";
     else if (start && end <= start) {
@@ -62,6 +66,7 @@ export function FlashSaleForm() {
           listingId: listing.id,
           salePrice: Number(f.price),
           stockCap: Number(f.cap),
+          perBuyerLimit: Number(f.limit),
           startsAt: start,
           endsAt: end,
           idempotencyKey: key.current,
@@ -110,6 +115,15 @@ export function FlashSaleForm() {
             value={f.cap}
             error={errors.cap}
             onChange={set("cap")}
+          />
+          <Input
+            label="Giới hạn mỗi người mua"
+            helperText="Để trống nếu không giới hạn"
+            type="number"
+            min={1}
+            value={f.limit}
+            error={errors.limit}
+            onChange={set("limit")}
           />
           <Input
             label="Bắt đầu (giờ Việt Nam)"
