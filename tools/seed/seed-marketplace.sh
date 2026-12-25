@@ -11,7 +11,7 @@ PER_SHOP="${PER_SHOP:-10}"
 PASSWORD="pass123"
 TERMS_VERSION="${LEGAL_TERMS_VERSION:-2026-11}"
 PRIVACY_VERSION="${PRIVACY_POLICY_VERSION:-2026-11}"
-SHOPS=("shop_thanhly" "shop_dienmay" "shop_thoitrang")
+SHOPS=("0900000131|Shop Thanh Lý" "0900000132|Shop Điện Máy" "0900000133|Shop Thời Trang")
 
 # Product name pools by loose category.
 declare -a PHONES=("iPhone 13" "iPhone 14 Pro" "Samsung Galaxy S23" "Xiaomi Redmi Note 12" "Oppo Reno8" "Vivo Y36" "Realme C55")
@@ -23,15 +23,15 @@ declare -a CONDITIONS=("mới 100%" "likenew 99%" "đã qua sử dụng" "chính
 
 ALL=("${PHONES[@]}" "${LAPTOPS[@]}" "${VEHICLES[@]}" "${FASHION[@]}" "${HOME[@]}")
 
-login() { # username -> token (register first, ignore if exists)
-  local u="$1"
+login() { # phone, display name -> token (register first, ignore if exists)
+  local phone="$1" name="$2"
   curl -s "$GW/platform.identity.v1.AuthService/Register" -H 'Content-Type: application/json' \
-    -d "{\"username\":\"$u\",\"password\":\"$PASSWORD\",\"role\":\"seller\",\"termsVersion\":\"$TERMS_VERSION\",\"privacyVersion\":\"$PRIVACY_VERSION\"}" >/dev/null || true
+    -d "{\"phone\":\"$phone\",\"displayName\":\"$name\",\"password\":\"$PASSWORD\",\"role\":\"seller\",\"termsVersion\":\"$TERMS_VERSION\",\"privacyVersion\":\"$PRIVACY_VERSION\"}" >/dev/null || true
   curl -s "$GW/platform.identity.v1.AuthService/Login" -H 'Content-Type: application/json' \
-    -d "{\"username\":\"$u\",\"password\":\"$PASSWORD\"}" | grep -o '"token":"[^"]*"' | cut -d'"' -f4
+    -d "{\"identifier\":\"$phone\",\"password\":\"$PASSWORD\"}" | grep -o '"token":"[^"]*"' | cut -d'"' -f4
 }
 
-ADMIN_USERNAME="${ADMIN_USERNAME:-admin}"
+ADMIN_EMAIL="${ADMIN_EMAIL:-admin@agora.test}"
 ADMIN_PASSWORD="${ADMIN_PASSWORD:-admin-dev-password-123}"
 S3_ENDPOINT="${KYC_S3_ENDPOINT:-http://localhost:9000}"
 VSVC="$GW/platform.verification.v1.VerificationService"
@@ -58,11 +58,12 @@ verify_seller() { # token -> KYC verified through the real RPC sequence, idempot
 }
 
 ADMIN_TOKEN="$(curl -s "$GW/platform.identity.v1.AuthService/Login" -H 'Content-Type: application/json' \
-  -d "{\"username\":\"$ADMIN_USERNAME\",\"password\":\"$ADMIN_PASSWORD\"}" | json_field token)"
+  -d "{\"identifier\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\"}" | json_field token)"
 
 created=0
-for shop in "${SHOPS[@]}"; do
-  token="$(login "$shop")"
+for entry in "${SHOPS[@]}"; do
+  shop="${entry#*|}"
+  token="$(login "${entry%%|*}" "$shop")"
   [ -z "$token" ] && { echo "! could not log in $shop"; continue; }
   verify_seller "$token" || echo "! could not verify $shop"
   added=0

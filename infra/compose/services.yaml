@@ -176,6 +176,7 @@ services:
       # Local-only first-admin seed (dev password; override via SEED_ADMIN_PASSWORD).
       # Deployment manifests must NOT enable this (gitops check).
       SEED_ADMIN_ENABLED: "true"
+      SEED_ADMIN_EMAIL: "${SEED_ADMIN_EMAIL:-admin@agora.test}"
       SEED_ADMIN_PASSWORD: "${SEED_ADMIN_PASSWORD:-admin-dev-password-123}"
       # SetUserStatus audits through the audit service and fails closed without it.
       UPSTREAM_AUDIT_ADDR: audit:50066
