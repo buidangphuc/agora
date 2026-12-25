@@ -90,6 +90,10 @@ service ListingService {
   // placed, so the TTL sweeper never restores it. Idempotent for an already
   // committed reservation; a released reservation cannot be committed.
   rpc CommitReservation(CommitReservationRequest) returns (CommitReservationResponse);
+  // BatchGetReservations reads the state of at most 200 reservations, so that
+  // order can compare them with its orders. Unknown ids are left out.
+  // INVALID_ARGUMENT for no id or more than 200.
+  rpc BatchGetReservations(BatchGetReservationsRequest) returns (BatchGetReservationsResponse);
 
   // ── Seller Storefront ──
   // UpsertStorefront creates or replaces the calling seller's storefront page.
@@ -421,6 +425,27 @@ message CommitReservationRequest {
 }
 
 message CommitReservationResponse {}
+
+enum ReservationStatus {
+  RESERVATION_STATUS_UNSPECIFIED = 0;
+  RESERVATION_STATUS_ACTIVE = 1;
+  RESERVATION_STATUS_COMMITTED = 2;
+  RESERVATION_STATUS_RELEASED = 3;
+}
+
+message ReservationState {
+  string reservation_id = 1;
+  ReservationStatus status = 2;
+  int32 quantity = 3;
+}
+
+message BatchGetReservationsRequest {
+  repeated string reservation_ids = 1;
+}
+
+message BatchGetReservationsResponse {
+  repeated ReservationState reservations = 1;
+}
 
 message Category {
   string id = 1;

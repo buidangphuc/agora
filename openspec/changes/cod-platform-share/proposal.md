@@ -22,7 +22,7 @@ never reach the seller, because `payment` holds no payment for such an order. A 
 ## Impact
 
 `contracts/platform/{order,payment,promotion}/v1` (additive), `contexts/ordering/order` (migration `0009`), `contexts/payment/payment`
-(migration `0008`), `contexts/growth/promotion`, `contexts/messaging/notification`, `edge/gateway` (list of internal calls),
+(migration `0009`), `contexts/growth/promotion`, `contexts/messaging/notification`, `edge/gateway` (list of internal calls),
 `packages/web/contract`, `apps/buyer`, `apps/seller`, `e2e`. No new setting, topic, consumer group or pair of calling services.
 
 ## Non-goals

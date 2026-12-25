@@ -6,6 +6,7 @@ export interface CampaignDraft {
   variantId: string;
   salePrice: string;
   stockCap: string;
+  perBuyerLimit: string;
   startsAt: string;
   endsAt: string;
 }
@@ -23,6 +24,7 @@ export const EMPTY_DRAFT: CampaignDraft = {
   variantId: "",
   salePrice: "",
   stockCap: "",
+  perBuyerLimit: "",
   startsAt: "",
   endsAt: "",
 };
@@ -60,6 +62,14 @@ export function parseCampaignDraft(
     errors.stockCap = "Số lượng tối đa phải là số nguyên lớn hơn 0.";
   }
 
+  const perBuyerLimit = draft.perBuyerLimit.trim()
+    ? positiveInt(draft.perBuyerLimit)
+    : 0;
+  if (perBuyerLimit === null) {
+    errors.perBuyerLimit =
+      "Giới hạn mỗi người mua phải là số nguyên lớn hơn 0, hoặc để trống.";
+  }
+
   const startsAt = parseVnDateTimeLocal(draft.startsAt);
   const endsAt = parseVnDateTimeLocal(draft.endsAt);
   if (!startsAt) errors.startsAt = "Chọn thời điểm bắt đầu.";
@@ -74,6 +84,7 @@ export function parseCampaignDraft(
     Object.keys(errors).length > 0 ||
     salePrice === null ||
     stockCap === null ||
+    perBuyerLimit === null ||
     !startsAt ||
     !endsAt
   ) {
@@ -81,8 +92,20 @@ export function parseCampaignDraft(
   }
   return {
     ok: true,
-    value: { listingId, variantId, salePrice, stockCap, startsAt, endsAt },
+    value: {
+      listingId,
+      variantId,
+      salePrice,
+      stockCap,
+      perBuyerLimit,
+      startsAt,
+      endsAt,
+    },
   };
+}
+
+export function perBuyerLimitText(limit: number): string {
+  return limit > 0 ? String(limit) : "Không giới hạn";
 }
 
 export function formatCampaignTime(iso: string): string {

@@ -11,7 +11,7 @@
 ## 3. payment (unit, integration)
 
 - [x] 3.1 Red tests: split, parallel refunds, entries in both orders, held funds, view, event, provider
-- [x] 3.2 Migration `0007`, store, event, RPC
+- [x] 3.2 Migration `0008`, store, event, RPC
 
 ## 4. promotion (unit, integration)
 

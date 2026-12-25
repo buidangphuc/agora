@@ -22,7 +22,7 @@ a cancelled or returned order gives no xu back, an order of 0 dong cannot be ret
 
 ## Impact
 
-`contracts/platform/{payment,order}/v1` (additive), `packages/go/pkg/refundsplit`, `contexts/payment/payment` (migration `0007`),
+`contracts/platform/{payment,order}/v1` (additive), `packages/go/pkg/refundsplit`, `contexts/payment/payment` (migration `0008`),
 `contexts/ordering/order`, `contexts/growth/promotion` (migration `0011`), `contexts/messaging/notification`, `infra/compose/topics.txt`,
 `infra/gitops/platform/infra/redpanda.yaml`, `docs/architecture`, `packages/web/contract`, `apps/buyer`, `apps/seller`, `e2e`. New topic
 `payment.events.promotion.dlq`. No new setting and no new pair of calling services.

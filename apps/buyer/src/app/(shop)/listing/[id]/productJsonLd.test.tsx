@@ -80,6 +80,7 @@ function flashSale(salePrice: number, variantId = "") {
       variantId,
       salePrice,
       stockCap: 10,
+      perBuyerLimit: 0,
       stockSold: 2,
       remaining: 8,
     },

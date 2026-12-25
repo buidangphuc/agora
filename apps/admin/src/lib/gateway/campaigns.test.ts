@@ -50,6 +50,7 @@ const campaign = new FlashSaleCampaign({
   variantId: "v-1",
   salePrice: 99000n,
   stockCap: 50n,
+  perBuyerLimit: 2n,
   stockSold: 7n,
   startsAt: Timestamp.fromDate(START),
   endsAt: Timestamp.fromDate(END),
@@ -61,6 +62,7 @@ const view = {
   variantId: "v-1",
   salePrice: 99000,
   stockCap: 50,
+  perBuyerLimit: 2,
   stockSold: 7,
   startsAt: START.toISOString(),
   endsAt: END.toISOString(),
@@ -73,6 +75,7 @@ const input = {
   variantId: "v-1",
   salePrice: 99000,
   stockCap: 50,
+  perBuyerLimit: 2,
   startsAt: START,
   endsAt: END,
 };
@@ -135,6 +138,7 @@ describe("createCampaign", () => {
     expect(seen?.variantId).toBe("v-1");
     expect(seen?.salePrice).toBe(99000n);
     expect(seen?.stockCap).toBe(50n);
+    expect(seen?.perBuyerLimit).toBe(2n);
     expect(seen?.startsAt?.toDate().toISOString()).toBe(START.toISOString());
     expect(seen?.endsAt?.toDate().toISOString()).toBe(END.toISOString());
     expect(res).toEqual({ status: "ok", campaign: view });

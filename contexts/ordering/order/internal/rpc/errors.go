@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"strconv"
 
 	"google.golang.org/grpc/codes"
 
@@ -40,6 +41,15 @@ func statusRefusal(message string) grpcx.Rule {
 
 func voucherRefusal(err error) grpcx.Rule {
 	return refusal(order.ErrVoucherRejected, codes.FailedPrecondition, err.Error(), reasonVoucherRejected)
+}
+
+func buyerLimitRefusal(err error) grpcx.Rule {
+	rule := refusal(order.ErrFlashBuyerLimit, codes.FailedPrecondition, "", "FLASH_BUYER_LIMIT")
+	var limit *order.FlashBuyerLimitError
+	if errors.As(err, &limit) && limit.Known {
+		rule.Metadata = map[string]string{"allowed": strconv.FormatInt(limit.Allowed, 10)}
+	}
+	return rule
 }
 
 func errorRules() []grpcx.Rule {
@@ -85,7 +95,7 @@ func errorRules() []grpcx.Rule {
 }
 
 func fail(ctx context.Context, logger *slog.Logger, err error, first ...grpcx.Rule) error {
-	table, terr := grpcx.NewErrorTable(append(first, errorRules()...)...)
+	table, terr := grpcx.NewErrorTable(append(append(first, buyerLimitRefusal(err)), errorRules()...)...)
 	if terr != nil {
 		err = errors.Join(terr, err)
 	}

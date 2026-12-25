@@ -22,16 +22,17 @@ var ErrNotOwner = errors.New("flash sale campaign not owned by caller")
 // mirror platform.promotion.v1.FlashSaleCampaign; wire mapping lives in the
 // service layer.
 type FlashSaleCampaign struct {
-	ID          string
-	ListingID   string
-	VariantID   string
-	SalePrice   int64
-	StockCap    int64
-	StockSold   int64
-	StartsAt    time.Time
-	EndsAt      time.Time
-	CancelledAt time.Time
-	SellerID    string
+	ID            string
+	ListingID     string
+	VariantID     string
+	SalePrice     int64
+	StockCap      int64
+	StockSold     int64
+	PerBuyerLimit int64
+	StartsAt      time.Time
+	EndsAt        time.Time
+	CancelledAt   time.Time
+	SellerID      string
 }
 
 // FlashSaleRepository is the persistence seam for flash-sale campaigns.
@@ -66,14 +67,14 @@ func (r *PostgresFlashSaleRepository) WithTombstoneSecret(secret string) *Postgr
 	return r
 }
 
-const campaignColumns = `id, listing_id, variant_id, sale_price, stock_cap, stock_sold, starts_at, ends_at, seller_id`
+const campaignColumns = `id, listing_id, variant_id, sale_price, stock_cap, stock_sold, starts_at, ends_at, seller_id, per_buyer_limit`
 
 const campaignSelectColumns = campaignColumns + `, cancelled_at`
 
 func scanCampaign(row pgx.Row, c *FlashSaleCampaign) error {
 	// starts_at / ends_at are nullable (NULL = open-ended, stored as the zero time).
 	var starts, ends, cancelled *time.Time
-	if err := row.Scan(&c.ID, &c.ListingID, &c.VariantID, &c.SalePrice, &c.StockCap, &c.StockSold, &starts, &ends, &c.SellerID, &cancelled); err != nil {
+	if err := row.Scan(&c.ID, &c.ListingID, &c.VariantID, &c.SalePrice, &c.StockCap, &c.StockSold, &starts, &ends, &c.SellerID, &c.PerBuyerLimit, &cancelled); err != nil {
 		return err
 	}
 	c.StartsAt, c.EndsAt, c.CancelledAt = time.Time{}, time.Time{}, time.Time{}
@@ -94,13 +95,13 @@ func (r *PostgresFlashSaleRepository) Create(ctx context.Context, c FlashSaleCam
 		c.ID = NewID()
 	}
 	const q = `INSERT INTO flash_sale_campaigns (` + campaignColumns + `)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`
 	err := postgres.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
 		if err := LockLiveUsers(ctx, tx, r.tombstoneSecret, c.SellerID); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, q,
-			c.ID, c.ListingID, c.VariantID, c.SalePrice, c.StockCap, c.StockSold, nullableTime(c.StartsAt), nullableTime(c.EndsAt), c.SellerID,
+			c.ID, c.ListingID, c.VariantID, c.SalePrice, c.StockCap, c.StockSold, nullableTime(c.StartsAt), nullableTime(c.EndsAt), c.SellerID, c.PerBuyerLimit,
 		); err != nil {
 			return fmt.Errorf("insert campaign: %w", err)
 		}

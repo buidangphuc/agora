@@ -10,7 +10,7 @@
 ## 3. payment (integration)
 
 - [x] 3.1 Red tests: one credit, both orders of the events, hold, table of endings
-- [x] 3.2 Migration `0008`, store, handler, service
+- [x] 3.2 Migration `0009`, store, handler, service
 
 ## 4. promotion (integration)
 

@@ -51,6 +51,7 @@ func mustErrorTable() grpcx.ErrorTable {
 		grpcx.Rule{Target: store.ErrCampaignEnded, Code: codes.FailedPrecondition, Message: "campaign has ended"},
 		grpcx.Rule{Target: store.ErrCampaignNotScheduled, Code: codes.FailedPrecondition, Message: "campaign is not scheduled"},
 		grpcx.Rule{Target: store.ErrCampaignCancelled, Code: codes.FailedPrecondition, Message: "campaign is cancelled"},
+		grpcx.Rule{Target: store.ErrFlashBuyerRequired, Code: codes.InvalidArgument, Message: "buyer_id is required for a campaign with a per_buyer_limit"},
 		grpcx.Rule{Target: store.ErrIdempotencyMismatch, Code: codes.AlreadyExists, Message: "idempotency_key already used with a different payload"},
 		grpcx.Rule{Target: sponsored.ErrInvalidAdCampaign, Code: codes.InvalidArgument, Message: "invalid ad campaign"},
 		grpcx.Rule{Target: store.ErrAdCampaignNotFound, Code: codes.NotFound, Message: "ad campaign not found"},
@@ -172,15 +173,16 @@ func voucherToProto(v store.Voucher) *promotionv1.Voucher {
 
 func campaignToProto(c store.FlashSaleCampaign) *promotionv1.FlashSaleCampaign {
 	return &promotionv1.FlashSaleCampaign{
-		Id:          c.ID,
-		ListingId:   c.ListingID,
-		VariantId:   c.VariantID,
-		SalePrice:   c.SalePrice,
-		StockCap:    c.StockCap,
-		StockSold:   c.StockSold,
-		StartsAt:    protoTime(c.StartsAt),
-		EndsAt:      protoTime(c.EndsAt),
-		CancelledAt: protoTime(c.CancelledAt),
+		Id:            c.ID,
+		ListingId:     c.ListingID,
+		VariantId:     c.VariantID,
+		SalePrice:     c.SalePrice,
+		StockCap:      c.StockCap,
+		StockSold:     c.StockSold,
+		PerBuyerLimit: c.PerBuyerLimit,
+		StartsAt:      protoTime(c.StartsAt),
+		EndsAt:        protoTime(c.EndsAt),
+		CancelledAt:   protoTime(c.CancelledAt),
 	}
 }
 

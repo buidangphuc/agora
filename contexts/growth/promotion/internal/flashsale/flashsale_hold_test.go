@@ -79,7 +79,7 @@ func (e holdEnv) campaignWith(t *testing.T, c store.FlashSaleCampaign) store.Fla
 
 func (e holdEnv) reserve(t *testing.T, id string, c store.FlashSaleCampaign, qty int64) (bool, string) {
 	t.Helper()
-	ok, reason, err := e.svc.ReserveFlashSaleStock(t.Context(), id, c.ID, c.ListingID, c.VariantID, qty, c.SalePrice)
+	ok, reason, err := reserveUnits(t.Context(), e.svc, id, c.ID, c.ListingID, c.VariantID, qty, c.SalePrice)
 	if err != nil {
 		t.Fatalf("ReserveFlashSaleStock(%s): %v", id, err)
 	}
@@ -171,7 +171,7 @@ func TestReserveFlashSaleStockReplayIgnoresChangedFields(t *testing.T) {
 	e := newHoldEnv(t, true)
 	c := e.campaign(t, 5, 0)
 	e.mustReserve(t, "r1", c, 2)
-	ok, reason, err := e.svc.ReserveFlashSaleStock(t.Context(), "r1", c.ID, c.ListingID, c.VariantID, 4, c.SalePrice-777)
+	ok, reason, err := reserveUnits(t.Context(), e.svc, "r1", c.ID, c.ListingID, c.VariantID, 4, c.SalePrice-777)
 	if err != nil || !ok || reason != "" {
 		t.Fatalf("replay: ok=%v reason=%q err=%v, want stored outcome reserved=true", ok, reason, err)
 	}
@@ -220,7 +220,7 @@ func TestReserveFlashSaleStockRefusesWhenKillSwitchOff(t *testing.T) {
 func TestReserveFlashSaleStockRefusesPriceMismatch(t *testing.T) {
 	e := newHoldEnv(t, true)
 	c := e.campaign(t, 5, 0)
-	ok, reason, err := e.svc.ReserveFlashSaleStock(t.Context(), "r1", c.ID, c.ListingID, c.VariantID, 1, c.SalePrice-1)
+	ok, reason, err := reserveUnits(t.Context(), e.svc, "r1", c.ID, c.ListingID, c.VariantID, 1, c.SalePrice-1)
 	if err != nil || ok || reason != "price_changed" {
 		t.Fatalf("ok=%v reason=%q err=%v, want false/price_changed", ok, reason, err)
 	}
@@ -260,7 +260,7 @@ func TestReserveFlashSaleStockReasonOrder(t *testing.T) {
 		ListingID: "l1", SalePrice: 100, StockCap: 1,
 		StartsAt: svcT0.Add(-2 * time.Hour), EndsAt: svcT0.Add(-time.Hour),
 	})
-	_, reason, err := e.svc.ReserveFlashSaleStock(t.Context(), "r1", ended.ID, "l1", "", 9, 55)
+	_, reason, err := reserveUnits(t.Context(), e.svc, "r1", ended.ID, "l1", "", 9, 55)
 	if err != nil || reason != "not_active" {
 		t.Fatalf("ended campaign: reason=%q err=%v, want not_active", reason, err)
 	}
@@ -268,7 +268,7 @@ func TestReserveFlashSaleStockReasonOrder(t *testing.T) {
 		ListingID: "l2", SalePrice: 100, StockCap: 1,
 		StartsAt: svcT0.Add(-time.Hour), EndsAt: svcT0.Add(time.Hour),
 	})
-	_, reason, err = e.svc.ReserveFlashSaleStock(t.Context(), "r2", active.ID, "l2", "", 9, 55)
+	_, reason, err = reserveUnits(t.Context(), e.svc, "r2", active.ID, "l2", "", 9, 55)
 	if err != nil || reason != "price_changed" {
 		t.Fatalf("active campaign: reason=%q err=%v, want price_changed", reason, err)
 	}
@@ -286,7 +286,7 @@ func TestReserveFlashSaleStockVariantScope(t *testing.T) {
 	})
 	ctx := t.Context()
 	reserve := func(id, campaign, listing, variant string) (bool, string) {
-		ok, reason, err := e.svc.ReserveFlashSaleStock(ctx, id, campaign, listing, variant, 1, 100)
+		ok, reason, err := reserveUnits(ctx, e.svc, id, campaign, listing, variant, 1, 100)
 		if err != nil {
 			t.Fatalf("%s: %v", id, err)
 		}
@@ -308,7 +308,7 @@ func TestReserveFlashSaleStockVariantScope(t *testing.T) {
 
 func TestReserveFlashSaleStockUnknownCampaign(t *testing.T) {
 	e := newHoldEnv(t, true)
-	ok, reason, err := e.svc.ReserveFlashSaleStock(t.Context(), "r1", "no-such-campaign", "l1", "", 1, 100)
+	ok, reason, err := reserveUnits(t.Context(), e.svc, "r1", "no-such-campaign", "l1", "", 1, 100)
 	if err != nil || ok || reason != "not_active" {
 		t.Fatalf("ok=%v reason=%q err=%v, want false/not_active/nil", ok, reason, err)
 	}
@@ -372,7 +372,7 @@ func TestReserveFlashSaleStockConcurrentCap(t *testing.T) {
 		wg.Add(1)
 		go func(i int) {
 			defer wg.Done()
-			ok, reason, err := e.svc.ReserveFlashSaleStock(t.Context(), fmt.Sprintf("r%d", i), c.ID, c.ListingID, "", 1, c.SalePrice)
+			ok, reason, err := reserveUnits(t.Context(), e.svc, fmt.Sprintf("r%d", i), c.ID, c.ListingID, "", 1, c.SalePrice)
 			mu.Lock()
 			defer mu.Unlock()
 			switch {
@@ -406,7 +406,7 @@ func TestReserveFlashSaleStockConcurrentSameReservation(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			ok, _, err := e.svc.ReserveFlashSaleStock(t.Context(), "same", c.ID, c.ListingID, "", 2, c.SalePrice)
+			ok, _, err := reserveUnits(t.Context(), e.svc, "same", c.ID, c.ListingID, "", 2, c.SalePrice)
 			mu.Lock()
 			defer mu.Unlock()
 			if err != nil {
@@ -450,7 +450,7 @@ func TestFlashHoldConcurrentCommitAndReserve(t *testing.T) {
 		wg.Add(1)
 		go func(i int) {
 			defer wg.Done()
-			ok, _, err := e.svc.ReserveFlashSaleStock(t.Context(), fmt.Sprintf("n%d", i), c.ID, c.ListingID, "", 1, c.SalePrice)
+			ok, _, err := reserveUnits(t.Context(), e.svc, fmt.Sprintf("n%d", i), c.ID, c.ListingID, "", 1, c.SalePrice)
 			mu.Lock()
 			defer mu.Unlock()
 			if err != nil {

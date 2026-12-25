@@ -14,6 +14,7 @@ import (
 const (
 	servicePrincipalID    = "service-payment"
 	servicePrincipalScope = "order.read"
+	orderMoneyScope       = "order.internal.read"
 )
 
 type OrderClient interface {
@@ -21,7 +22,7 @@ type OrderClient interface {
 }
 
 func DialOrderService(addr string) (orderv1.OrderServiceClient, *grpc.ClientConn, error) {
-	conn, err := sdkupstream.NewClient(addr, sdkupstream.AsService(servicePrincipalID, servicePrincipalScope))
+	conn, err := sdkupstream.NewClient(addr, sdkupstream.AsService(servicePrincipalID, servicePrincipalScope, orderMoneyScope))
 	if err != nil {
 		return nil, nil, fmt.Errorf("dial order service %s: %w", addr, err)
 	}

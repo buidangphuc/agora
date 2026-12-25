@@ -108,7 +108,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	}
 	stack.Push(func(context.Context) error { pub.Close(); return nil })
 
-	holds := store.NewPostgresFlashHoldRepository(pool)
+	holds := store.NewPostgresFlashHoldRepository(pool).WithTombstoneSecret(s.Erasure.TombstoneSecret)
 	campaigns := store.NewPostgresFlashSaleRepository(pool).WithTombstoneSecret(s.Erasure.TombstoneSecret)
 	payments, err := upstream.NewPaymentClient(s.Upstream.PaymentAddr, s.Upstream.PaymentTimeout)
 	if err != nil {

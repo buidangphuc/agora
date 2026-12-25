@@ -18,6 +18,7 @@ const base: CampaignView = {
   variantId: "",
   salePrice: 99000,
   stockCap: 50,
+  perBuyerLimit: 0,
   stockSold: 7,
   startsAt: "2099-11-01T01:00:00.000Z",
   endsAt: "2099-11-01T05:00:00.000Z",

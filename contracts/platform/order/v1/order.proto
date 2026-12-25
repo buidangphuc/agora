@@ -252,6 +252,15 @@ service OrderService {
   // `order.internal.read`; every other principal gets PERMISSION_DENIED,
   // enforced by the service itself. NOT routed at the gateway.
   rpc GetUserObligations(GetUserObligationsRequest) returns (GetUserObligationsResponse);
+  // ListOrderMoney reads what payment compares with its own books: either the
+  // orders updated in [updated_from, updated_to), oldest update first, 500 a
+  // page, or the orders named in order_ids (at most 200, unknown ids are left
+  // out). It names no buyer and no address. Internal: requires a service
+  // principal holding scope `order.internal.read`; every other principal gets
+  // PERMISSION_DENIED. INVALID_ARGUMENT for order_ids together with a window,
+  // for neither, for an empty or reversed window and for an unknown cursor. NOT
+  // routed at the gateway.
+  rpc ListOrderMoney(ListOrderMoneyRequest) returns (ListOrderMoneyResponse);
   // ListSellerCodFlags lists the sellers with an unusual share of cash-on-delivery refunds
   // settled outside the system, oldest flag first. Requires the scopes admin and order.admin.
   // INVALID_ARGUMENT for status UNSPECIFIED or an unknown cursor.
@@ -319,6 +328,38 @@ message ResolveSellerCodFlagRequest {
 
 message ResolveSellerCodFlagResponse {
   SellerCodFlag flag = 1;
+}
+
+message ListOrderMoneyRequest {
+  google.protobuf.Timestamp updated_from = 1;
+  google.protobuf.Timestamp updated_to = 2;
+  string cursor = 3;
+  repeated string order_ids = 4;
+}
+
+message ListOrderMoneyResponse {
+  repeated OrderMoney orders = 1;
+  string next_cursor = 2;
+}
+
+message OrderMoney {
+  string order_id = 1;
+  OrderStatus status = 2;
+  platform.payment.v1.PaymentMethod payment_method = 3;
+  // Money the buyer pays; the xu part is xu_amount.
+  int64 total_amount = 4;
+  int64 xu_amount = 5;
+  string seller_id = 6;
+  int64 items_subtotal = 7;
+  int64 shop_discount_amount = 8;
+  int64 platform_discount_amount = 9;
+  // Returns in RETURN_STATUS_REFUNDED.
+  repeated RefundedReturn refunded_returns = 10;
+}
+
+message RefundedReturn {
+  string return_id = 1;
+  int64 refund_amount = 2;
 }
 
 message GetUserObligationsRequest {
