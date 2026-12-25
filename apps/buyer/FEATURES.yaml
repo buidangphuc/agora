@@ -13513,6 +13513,24 @@ features:
 
   # ---- frontend-welcome-checklist (q7-q37-referral-welcome)
 
+  - id: frontend-referral-invite.s26-a-held-reward-is-under-review
+    title: "S26 A held reward is under review"
+    persona: buyer
+    priority: P1
+    summary: "S26 A held reward is under review (change referral-review)"
+    entry_route: /account/referral
+    services: [buyer]
+    acceptance:
+      - "When `ListReferralRewards` returns a reward with the status HELD and a past release date"
+      - "Then show \"Đang xem xét\" on its row, with no expected date and no reason"
+    tags: [frontend-referral-invite]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/account/referral/page.test.tsx::S26 shows a held reward as under review without a reason or a date"
+        - "apps/buyer/src/lib/gateway/referral.test.ts::S26 maps a held reward"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: frontend-welcome-checklist.w1-own-vouchers-listed-above-the-platform-list
     title: "W1 Own vouchers listed above the platform list"
     persona: buyer

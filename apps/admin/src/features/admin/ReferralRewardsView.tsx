@@ -1,0 +1,162 @@
+import { formatPrice } from "@/components/ui/format";
+import { formatVnMinutes } from "@/domain/dateTime";
+import type {
+  HeldRewardRow,
+  HeldRewardStatus,
+} from "@/lib/gateway/referralRewards";
+import { Card } from "@fe-platform/ui/adapters/Card";
+import { Link } from "@fe-platform/ui/adapters/Link";
+import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
+
+import { ReferralRewardControls } from "./ReferralRewardControls";
+import {
+  HOLD_SIGNAL_TEXT,
+  REWARD_FILTERS,
+  rewardsHref,
+} from "./domain/referralRewardParams";
+
+const xu = new Intl.NumberFormat("vi-VN");
+
+function UserLink({ id }: { id: string }) {
+  return (
+    <Link
+      href={`/admin/users?query=${encodeURIComponent(id)}`}
+      variant="subtle"
+      size="sm"
+    >
+      {id}
+    </Link>
+  );
+}
+
+function Decision({ reward }: { reward: HeldRewardRow }) {
+  if (!reward.resolution) return <span>Đơn bị trả hàng</span>;
+  return (
+    <div className="space-y-1 text-sm">
+      <p>{reward.note}</p>
+      <p className="text-text-secondary">
+        {reward.resolvedBy || "Tài khoản đã xóa"},{" "}
+        {formatVnMinutes(reward.resolvedAt)}
+      </p>
+    </div>
+  );
+}
+
+const COLUMNS: TableColumn<HeldRewardRow>[] = [
+  {
+    key: "referrer",
+    title: "Người mời",
+    render: (r) => <UserLink id={r.referrerId} />,
+  },
+  {
+    key: "referee",
+    title: "Người được mời",
+    render: (r) => <UserLink id={r.refereeId} />,
+  },
+  { key: "order", title: "Đơn hàng", dataIndex: "orderId" },
+  { key: "shop", title: "Shop", dataIndex: "sellerId" },
+  {
+    key: "total",
+    title: "Tiền đã trả",
+    align: "right",
+    render: (r) => (
+      <span className="whitespace-nowrap tabular-nums">
+        {formatPrice(r.orderTotal)}
+      </span>
+    ),
+  },
+  {
+    key: "amount",
+    title: "Thưởng",
+    align: "right",
+    render: (r) => (
+      <span className="whitespace-nowrap font-semibold tabular-nums">
+        {`${xu.format(r.amountXu)} xu`}
+      </span>
+    ),
+  },
+  {
+    key: "signals",
+    title: "Dấu hiệu",
+    render: (r) => (
+      <ul className="list-disc space-y-1 pl-4 text-sm">
+        {r.signals.map((s) => (
+          <li key={s}>{HOLD_SIGNAL_TEXT[s]}</li>
+        ))}
+      </ul>
+    ),
+  },
+  {
+    key: "created",
+    title: "Ngày tạo",
+    render: (r) => (
+      <span className="whitespace-nowrap text-sm text-text-secondary">
+        {formatVnMinutes(r.createdAt)}
+      </span>
+    ),
+  },
+];
+
+const columnsFor = (status: HeldRewardStatus): TableColumn<HeldRewardRow>[] => [
+  ...COLUMNS,
+  status === "HELD"
+    ? {
+        key: "actions",
+        title: "Thao tác",
+        render: (r) => <ReferralRewardControls rewardId={r.id} />,
+      }
+    : {
+        key: "decision",
+        title: "Quyết định",
+        render: (r) => <Decision reward={r} />,
+      },
+];
+
+export function ReferralRewardsView({
+  rows,
+  nextCursor,
+  status,
+}: {
+  rows: HeldRewardRow[];
+  nextCursor: string;
+  status: HeldRewardStatus;
+}) {
+  return (
+    <div className="mx-auto max-w-6xl space-y-4 p-6">
+      <nav aria-label="Lọc thưởng giới thiệu" className="flex gap-3 text-sm">
+        {REWARD_FILTERS.map((f) => (
+          <Link
+            key={f.status}
+            href={rewardsHref(f.status)}
+            variant="secondary"
+            size="sm"
+            aria-current={f.status === status ? "true" : undefined}
+          >
+            {f.label}
+          </Link>
+        ))}
+      </nav>
+      <Card>
+        <Table<HeldRewardRow>
+          caption="Thưởng giới thiệu cần xem xét"
+          columns={columnsFor(status)}
+          dataSource={rows}
+          rowKey="id"
+          emptyText="Không có thưởng nào."
+        />
+      </Card>
+      {nextCursor ? (
+        <div className="flex justify-end">
+          <Link
+            href={rewardsHref(status, nextCursor)}
+            variant="secondary"
+            size="sm"
+            fullWidth="mobile"
+          >
+            Trang sau
+          </Link>
+        </div>
+      ) : null}
+    </div>
+  );
+}

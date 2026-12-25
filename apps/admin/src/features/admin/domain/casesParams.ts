@@ -1,4 +1,4 @@
-export type CasesTab = "reports" | "queue" | "kyc";
+export type CasesTab = "reports" | "queue" | "kyc" | "referral";
 export type CasesStatus = "OPEN" | "ACTIONED" | "DISMISSED";
 
 export interface CasesParams {
@@ -21,7 +21,8 @@ export function parseCasesParams(sp: Raw): CasesParams {
   const tab = first(sp.tab);
   const status = first(sp.status);
   return {
-    tab: tab === "queue" || tab === "kyc" ? tab : "reports",
+    tab:
+      tab === "queue" || tab === "kyc" || tab === "referral" ? tab : "reports",
     status: status === "ACTIONED" || status === "DISMISSED" ? status : "OPEN",
     cursor: first(sp.cursor).slice(0, MAX_CURSOR),
   };

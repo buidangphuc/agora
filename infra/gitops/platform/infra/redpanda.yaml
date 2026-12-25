@@ -132,6 +132,7 @@ spec:
               for t in analytics.events.dlq listing.events.analytics.dlq identity.events.dlq \
                        referral.identity.dlq referral.order.dlq \
                        identity.events.promotion.dlq referral.events.promotion.dlq \
+                       referral.events.notification.dlq \
                        identity.events.search.dlq \
                        identity.events.analytics-relay.dlq identity.events.eval.dlq \
                        identity.events.analytics.dlq identity.events.recsys.dlq identity.events.ai.dlq \
