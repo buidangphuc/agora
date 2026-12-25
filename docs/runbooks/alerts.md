@@ -13,6 +13,8 @@ Pipeline: Prometheus rules (`infra/gitops/platform/monitoring/alerts.yaml`) -> A
 | `ServiceDown` | `up{job=~"ai\|otel-collector"} == 0` for 1m | scrape `up` | critical |
 | `Ga4ReconcileDivergence` | GA4 vs first-party event count diverges > 35% for 5m (`ga4_reconcile_diff_ratio > 0.35`, `analytics`) | `ga4_reconcile_diff_ratio` | warning |
 | `OutboxRowsParked` | a service has had a parked outbox row for 5m | `marketplace_outbox_rows{state="parked"}` | warning |
+| `ReconciliationOpenItems` | a nightly comparison has an open difference for 5m, see `docs/runbooks/reconciliation.md` | `marketplace_reconciliation_open_items` | warning |
+| `ReconciliationNotRunning` | no nightly comparison succeeded for 26 h, see the same page | `marketplace_reconciliation_last_success_seconds` | warning |
 
 The gateway RED series only exist while the gateway exports OTLP to `otel-collector` (`OTEL_ENABLED=true`, which no environment sets today).
 
