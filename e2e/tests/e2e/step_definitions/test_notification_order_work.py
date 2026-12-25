@@ -9,6 +9,8 @@ vacuously.
 
 from __future__ import annotations
 
+import time
+
 from pytest_bdd import parsers, scenarios, then, when
 
 from tests.e2e.step_definitions.oic_order_steps import *  # noqa: F401,F403
@@ -18,6 +20,8 @@ from tests.e2e.support import order_lifecycle_support as ol
 from tests.e2e.support import order_work_support as nw
 
 scenarios("notification/order_work.feature")
+
+SHIP_BY_MAX_S = 180.0
 
 _METHOD = {"MOCK_MOMO": "PAYMENT_METHOD_MOCK_MOMO", "COD": "PAYMENT_METHOD_COD"}
 
@@ -41,6 +45,19 @@ def when_pays(oic, b):
     s.wait_status(oic, buyer, oic.orders["order"], s.PAID)
 
 
+@when("the ship-by date of the order passes")
+def when_ship_by_passes(oic):
+    order = s.get_order(oic, oic.data["order:buyer"], oic.orders["order"])
+    left = ol.ts(order.get("shipBy")) - time.time()
+    assert order.get("shipBy") and left < SHIP_BY_MAX_S, f"ship-by is not short: {order}"
+    time.sleep(max(0.0, left))
+
+
+@when(parsers.parse('"{seller}" ships the order without a tracking code'))
+def when_ships_without_code(oic, seller):
+    ol.ship(oic, oic.orders["order"], oic.actors[seller])
+
+
 # ── feeds ────────────────────────────────────────────────────────────────
 @then(
     parsers.parse(
@@ -53,6 +70,13 @@ def then_exactly_one(oic, who, title, link):
     assert found, f'{who} never received "{title}" -> {url}; feed={nw.feed(oic, actor)}'
     found = nw.settle(oic, actor, title=title, link=url)
     assert len(found) == 1, f"{who}: expected exactly one {title!r} for {url}, got {found}"
+    oic.data["notification"] = found[0]
+
+
+@then("that notification does not mention a tracking code")
+def then_no_tracking_code(oic):
+    body = oic.data["notification"].get("body", "")
+    assert body and "Mã vận đơn" not in body, oic.data["notification"]
 
 
 @then(parsers.parse('"{who}" has no "{title}" notification linking to "{link}"'))
