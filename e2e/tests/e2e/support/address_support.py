@@ -12,9 +12,7 @@ def create_address(world, buyer, city: str, is_default: bool = True) -> dict[str
         recipient_name="Nguyen Van A",
         phone="0912345678",
         street="29 Lieu Giai",
-        city=city,
-        ward="Phuong Lieu Giai",
-        district="Quan Ba Dinh",
+        province=city,
         is_default=is_default,
     )
     address = res.get("address", {})

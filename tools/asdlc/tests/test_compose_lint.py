@@ -91,6 +91,14 @@ def test_images_that_read_the_variant_options_get_the_list():
     assert f"!{folder}" in (ROOT / "infra/docker/go.Dockerfile.dockerignore").read_text().split()
 
 
+def test_images_that_read_the_admin_units_get_the_files():
+    folder = "contracts/admin-units"
+    assert f"!{folder}" in (ROOT / "apps/buyer/Dockerfile.dockerignore").read_text().split()
+    build = (ROOT / "apps/buyer/Dockerfile").read_text().split("npm run build")[0]
+    assert f"COPY {folder} ./{folder}\n" in build
+    assert f"!{folder}" in (ROOT / "infra/docker/go.Dockerfile.dockerignore").read_text().split()
+
+
 def test_recsys_image_has_its_own_ignore_list():
     assert not (ROOT / ".dockerignore").exists()
     lines = (ROOT / "contexts/ai/recsys/Dockerfile.dockerignore").read_text().splitlines()

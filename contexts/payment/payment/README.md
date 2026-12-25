@@ -218,11 +218,7 @@ ledger sum. The refusal message names the instant (oldest credits released first
 ## Data
 
 PostgreSQL database `payment_db` (compose: shared `postgres:5432`, user `payment_svc`).
-<<<<<<< HEAD
 The migrations are in `internal/store/migrations` (golang-migrate): `0001_init`, `0002_payout_queue`, the index of `ListPayouts` on status, request time and id, `0003_ledger_status`, the CHECK on ledger statuses, and `0004_payment_attempts`, the tables of the provider flow. Compose applies them
-=======
-The migrations are in `internal/store/migrations` (golang-migrate): `0001_init`, `0002_payout_queue` (the index of `ListPayouts` on status, request time and id) and `0003_ledger_status` (the CHECK of the entry status). Compose applies them
->>>>>>> next/backlog
 with the one-shot `payment-migrate` job (the service image running `server migrate up`), which the service depends on.
 The service never migrates at startup.
 

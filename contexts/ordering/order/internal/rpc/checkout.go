@@ -2,7 +2,6 @@ package rpc
 
 import (
 	"context"
-	"strings"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
@@ -11,6 +10,7 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/order"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
+	adminunits "github.com/buidangphuc/agora/contracts/admin-units"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
@@ -63,7 +63,7 @@ func (h *OrderHandler) CreateOrder(ctx context.Context, req *orderv1.CreateOrder
 			break
 		}
 	}
-	if picked == nil || strings.TrimSpace(picked.GetCity()) == "" {
+	if !order.HasDeliveryUnits(picked) {
 		return nil, h.fail(ctx, order.ErrAddressNotFound)
 	}
 	if c := req.GetConfirmedAddress(); c != nil && !sameDeliveryAddress(c, picked) {
@@ -131,7 +131,7 @@ func (h *OrderHandler) PreviewCheckout(ctx context.Context, req *orderv1.Preview
 		}
 		found := false
 		for _, a := range al.GetAddresses() {
-			if a.GetId() == req.GetAddressId() && strings.TrimSpace(a.GetCity()) != "" {
+			if a.GetId() == req.GetAddressId() && order.HasDeliveryUnits(a) {
 				found = true
 				break
 			}
@@ -172,12 +172,12 @@ func idempotencyKeyFromContext(ctx context.Context) (string, error) {
 }
 
 func (h *OrderHandler) CalculateShippingFee(_ context.Context, req *orderv1.CalculateShippingFeeRequest) (*orderv1.CalculateShippingFeeResponse, error) {
-	fee, isFree, msg, days, at := h.svc.CalculateShippingFee(req.GetCity(), req.GetItemsSubtotal())
+	fee, isFree, msg, days, at := h.svc.CalculateShippingFee(req.GetProvince(), req.GetItemsSubtotal())
 	var etaAt *timestamppb.Timestamp
-	if strings.TrimSpace(req.GetCity()) == "" {
-		days = 0
-	} else {
+	if adminunits.HasProvince(req.GetProvince()) {
 		etaAt = timestamppb.New(at)
+	} else {
+		days = 0
 	}
 	return &orderv1.CalculateShippingFeeResponse{
 		ShippingFee:    fee,
@@ -193,9 +193,8 @@ func sameDeliveryAddress(a, b *identityv1.Address) bool {
 	return a.GetRecipientName() == b.GetRecipientName() &&
 		a.GetPhone() == b.GetPhone() &&
 		a.GetStreet() == b.GetStreet() &&
-		a.GetWard() == b.GetWard() &&
-		a.GetDistrict() == b.GetDistrict() &&
-		a.GetCity() == b.GetCity()
+		a.GetProvince() == b.GetProvince() &&
+		a.GetWardCode() == b.GetWardCode()
 }
 
 func toRepoAddress(a *identityv1.Address) store.Address {
@@ -208,9 +207,10 @@ func toRepoAddress(a *identityv1.Address) store.Address {
 		RecipientName: a.GetRecipientName(),
 		Phone:         a.GetPhone(),
 		Street:        a.GetStreet(),
-		Ward:          a.GetWard(),
-		District:      a.GetDistrict(),
-		City:          a.GetCity(),
+		Province:      int32(a.GetProvince()),
+		ProvinceName:  a.GetProvinceName(),
+		WardCode:      a.GetWardCode(),
+		WardName:      a.GetWardName(),
 		IsDefault:     a.GetIsDefault(),
 	}
 }

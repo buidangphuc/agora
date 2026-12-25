@@ -14,7 +14,9 @@ breaking:
     - FIELD_NO_DELETE_UNLESS_NUMBER_RESERVED
   ignore_only:
     FIELD_NO_DELETE:
+      - platform/identity/v1/identity.proto
       - platform/notification/v1/notification.proto
+      - platform/order/v1/order.proto
     MESSAGE_NO_DELETE:
       - platform/engagement/v1/engagement.proto
       - platform/identity/v1/identity.proto

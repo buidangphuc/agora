@@ -14,9 +14,10 @@ export interface ViewAddress {
   recipientName: string;
   phone: string;
   street: string;
-  ward: string;
-  district: string;
-  city: string;
+  province: number;
+  provinceName: string;
+  wardCode: string;
+  wardName: string;
   isDefault: boolean;
 }
 
@@ -24,9 +25,8 @@ export interface AddressInput {
   recipientName: string;
   phone: string;
   street: string;
-  ward?: string;
-  district?: string;
-  city: string;
+  province: number;
+  wardCode: string;
   isDefault?: boolean;
 }
 
@@ -37,9 +37,10 @@ function mapAddress(a: Address): ViewAddress {
     recipientName: a.recipientName,
     phone: a.phone,
     street: a.street,
-    ward: a.ward,
-    district: a.district,
-    city: a.city,
+    province: a.province,
+    provinceName: a.provinceName,
+    wardCode: a.wardCode,
+    wardName: a.wardName,
     isDefault: a.isDefault,
   };
 }
@@ -58,9 +59,8 @@ export async function createAddress(input: AddressInput): Promise<ViewAddress> {
     recipientName: input.recipientName,
     phone: input.phone,
     street: input.street,
-    ward: input.ward ?? "",
-    district: input.district ?? "",
-    city: input.city,
+    province: input.province,
+    wardCode: input.wardCode,
     isDefault: input.isDefault ?? false,
   });
   if (!res.address) throw new Error("create address failed");
@@ -76,9 +76,8 @@ export async function updateAddress(
     recipientName: input.recipientName,
     phone: input.phone,
     street: input.street,
-    ward: input.ward ?? "",
-    district: input.district ?? "",
-    city: input.city,
+    province: input.province,
+    wardCode: input.wardCode,
     isDefault: input.isDefault ?? false,
   });
   if (!res.address) throw new Error("update address failed");

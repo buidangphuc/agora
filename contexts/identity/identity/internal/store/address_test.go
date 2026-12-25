@@ -16,9 +16,8 @@ func TestInMemoryAddressRepository(t *testing.T) {
 		UserID:        "user_1",
 		RecipientName: "Test User",
 		Phone:         "0901234567",
-		City:          "TP.HCM",
-		District:      "Quan 1",
-		Ward:          "Ben Nghe",
+		Province:      79,
+		WardCode:      "26740",
 		Street:        "1 Le Duan",
 		IsDefault:     true,
 	})

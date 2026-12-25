@@ -10,16 +10,21 @@ import { ShippingInfo } from "./ShippingInfo";
 vi.mock("@/lib/gateway/addresses", () => ({ listAddresses: vi.fn() }));
 vi.mock("@/lib/gateway/orders", () => ({ calculateShippingFee: vi.fn() }));
 
-function addr(id: string, city: string, isDefault: boolean): ViewAddress {
+function addr(
+  id: string,
+  provinceName: string,
+  isDefault: boolean,
+): ViewAddress {
   return {
     id,
     userId: "u1",
     recipientName: "A",
     phone: "0900000000",
     street: "1 Đường A",
-    ward: "",
-    district: "",
-    city,
+    province: provinceName === "Hà Nội" ? 1 : 48,
+    provinceName,
+    wardCode: provinceName === "Hà Nội" ? "00004" : "20242",
+    wardName: "Phường A",
     isDefault,
   };
 }
@@ -36,7 +41,7 @@ beforeEach(() => {
 });
 
 describe("ShippingInfo (PDP shipping row)", () => {
-  it("shows the city fee for a default address", async () => {
+  it("shows the fee of the province of the default address", async () => {
     vi.mocked(listAddresses).mockResolvedValue([
       addr("a1", "Đà Nẵng", false),
       addr("a2", "Hà Nội", true),
@@ -48,7 +53,7 @@ describe("ShippingInfo (PDP shipping row)", () => {
       estimatedDeliveryAt: null,
     });
     const c = await row(true);
-    expect(calculateShippingFee).toHaveBeenCalledWith("Hà Nội", 0);
+    expect(calculateShippingFee).toHaveBeenCalledWith(1, 0);
     expect(c).toHaveTextContent("Vận chuyển");
     expect(c).toHaveTextContent("500.000");
     expect(c).toHaveTextContent("Hà Nội");

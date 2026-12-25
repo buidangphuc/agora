@@ -12,7 +12,7 @@ The PDP SHALL render one "Vận chuyển" row stating the free-shipping threshol
 #### Scenario: Advertised price: PDP shows the buyer's city fee
 - **WHEN** a signed-in buyer whose default address city is "Hà Nội" opens a PDP and the server returns `shipping_fee = 20000` for `CalculateShippingFee("Hà Nội", 0)`
 - **THEN** the shipping row contains "500.000" and "Hà Nội" and "20.000" and does not contain "35.000"
-- **VERIFIED BY**: `apps/buyer/src/features/listing/ShippingInfo.test.tsx` `shows the city fee for a default address`
+- **VERIFIED BY**: `apps/buyer/src/features/listing/ShippingInfo.test.tsx` `shows the fee of the province of the default address`
 
 #### Scenario: Advertised price: anonymous visitor sees the threshold and the range
 - **WHEN** an anonymous visitor opens a PDP

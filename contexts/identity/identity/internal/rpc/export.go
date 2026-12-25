@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net"
 	"time"
 
@@ -50,9 +51,10 @@ type exportAddressDoc struct {
 	RecipientName string `json:"recipient_name"`
 	Phone         string `json:"phone"`
 	Street        string `json:"street"`
+	ProvinceCode  string `json:"province_code"`
+	Province      string `json:"province"`
+	WardCode      string `json:"ward_code"`
 	Ward          string `json:"ward"`
-	District      string `json:"district"`
-	City          string `json:"city"`
 	IsDefault     bool   `json:"is_default"`
 }
 
@@ -143,7 +145,12 @@ func buildExportDoc(e store.UserExport, now time.Time) exportDoc {
 		Truncated:    exportTruncatedDoc{LoginHistory: e.LoginHistoryTruncated, Sessions: e.SessionsTruncated},
 	}
 	for _, a := range e.Addresses {
-		d.Addresses = append(d.Addresses, exportAddressDoc{ID: a.ID, RecipientName: a.RecipientName, Phone: a.Phone, Street: a.Street, Ward: a.Ward, District: a.District, City: a.City, IsDefault: a.IsDefault})
+		w := toWireAddress(a)
+		d.Addresses = append(d.Addresses, exportAddressDoc{
+			ID: a.ID, RecipientName: a.RecipientName, Phone: a.Phone, Street: a.Street,
+			ProvinceCode: fmt.Sprintf("%02d", a.Province), Province: w.GetProvinceName(), WardCode: a.WardCode, Ward: w.GetWardName(),
+			IsDefault: a.IsDefault,
+		})
 	}
 	for _, s := range e.Sessions {
 		d.Sessions = append(d.Sessions, exportSessionDoc{ID: s.ID, Device: s.Device, IP: s.IP, CreatedAt: exportTime(s.CreatedAt), LastSeen: exportTime(s.LastSeen), Revoked: s.Revoked})

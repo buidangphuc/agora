@@ -3,12 +3,7 @@ import { Card, CardContent } from "@fe-platform/ui/adapters/Card";
 import { Empty } from "@fe-platform/ui/adapters/Empty";
 import { Tag } from "@fe-platform/ui/adapters/Tag";
 import { AddAddressButton, AddressActions } from "./AddressActions";
-
-function fullAddress(addr: ViewAddress): string {
-  return [addr.street, addr.ward, addr.district, addr.city]
-    .filter(Boolean)
-    .join(", ");
-}
+import { formatAddress } from "./domain/formatAddress";
 
 /**
  * Address book: a server-rendered card list. Only the buttons that open
@@ -48,7 +43,7 @@ export function AddressManager({ addresses }: { addresses: ViewAddress[] }) {
                         {addr.isDefault && <Tag color="primary">Mặc định</Tag>}
                       </div>
                       <p className="text-sm text-text-primary">
-                        {fullAddress(addr)}
+                        {formatAddress(addr)}
                       </p>
                     </div>
                     <AddressActions address={addr} />

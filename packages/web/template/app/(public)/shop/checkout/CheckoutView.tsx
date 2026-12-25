@@ -1,6 +1,7 @@
 import { Button, Card, Checkbox, Input, Link, Select } from "@fe-platform/ui";
 import { Page } from "../../../../components/Page";
 import type { AddressView, QuoteView } from "../../../../domain/checkout";
+import { UnitSelects } from "./UnitSelects";
 
 type FormAction = (formData: FormData) => void | Promise<void>;
 
@@ -115,14 +116,7 @@ export function CheckoutView({
                 autoComplete="street-address"
                 required
               />
-              <Input label="Ward" name="ward" />
-              <Input label="District" name="district" />
-              <Input
-                label="City"
-                name="city"
-                autoComplete="address-level2"
-                required
-              />
+              <UnitSelects />
               <Checkbox label="Use as my default address" name="isDefault" />
               <Button type="submit" variant="secondary">
                 Save address

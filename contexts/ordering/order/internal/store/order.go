@@ -39,9 +39,10 @@ type Address struct {
 	RecipientName string `json:"recipient_name"`
 	Phone         string `json:"phone"`
 	Street        string `json:"street"`
-	Ward          string `json:"ward"`
-	District      string `json:"district"`
-	City          string `json:"city"`
+	Province      int32  `json:"province_code"`
+	ProvinceName  string `json:"province_name"`
+	WardCode      string `json:"ward_code"`
+	WardName      string `json:"ward_name"`
 	IsDefault     bool   `json:"is_default"`
 }
 

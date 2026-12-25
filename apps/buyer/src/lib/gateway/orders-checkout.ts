@@ -11,7 +11,7 @@ import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment
 import { type ViewOrder, gateway, isoTs, mapOrder } from "./orders-shared.js";
 
 export async function calculateShippingFee(
-  city: string,
+  province: number,
   itemsSubtotal: number,
 ): Promise<{
   shippingFee: number;
@@ -21,7 +21,7 @@ export async function calculateShippingFee(
 } | null> {
   try {
     const res = await gateway().order.calculateShippingFee(
-      { city, itemsSubtotal: BigInt(itemsSubtotal) },
+      { province, itemsSubtotal: BigInt(itemsSubtotal) },
       { timeoutMs: 2000 },
     );
     return {
@@ -46,9 +46,8 @@ export interface ConfirmedAddressInput {
   recipientName: string;
   phone: string;
   street: string;
-  ward: string;
-  district: string;
-  city: string;
+  province: number;
+  wardCode: string;
 }
 
 export interface CreateOrderOptions {
@@ -119,9 +118,10 @@ export interface ViewCheckoutPreview {
     recipientName: string;
     phone: string;
     street: string;
-    ward: string;
-    district: string;
-    city: string;
+    province: number;
+    provinceName: string;
+    wardCode: string;
+    wardName: string;
   } | null;
 }
 
@@ -189,9 +189,10 @@ export async function previewCheckout(
           recipientName: a.recipientName,
           phone: a.phone,
           street: a.street,
-          ward: a.ward,
-          district: a.district,
-          city: a.city,
+          province: a.province,
+          provinceName: a.provinceName,
+          wardCode: a.wardCode,
+          wardName: a.wardName,
         }
       : null,
   };

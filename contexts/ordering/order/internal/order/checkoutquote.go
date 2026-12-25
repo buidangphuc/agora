@@ -3,6 +3,8 @@ package order
 import (
 	"sort"
 	"time"
+
+	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 )
 
 type quoteGroupInput struct {
@@ -14,7 +16,7 @@ type quoteGroupInput struct {
 }
 
 type quoteInput struct {
-	city             string
+	province         identityv1.Province
 	platformDiscount int64
 	withoutShipping  bool
 	xuAmount         int64
@@ -78,7 +80,7 @@ func (s *OrderService) quoteCheckout(in quoteInput) quoteResult {
 
 	res := quoteResult{groups: make([]quoteGroup, 0, len(inputs))}
 	for i, g := range inputs {
-		fee, free, _, _, eta := s.CalculateShippingFee(in.city, g.itemsSubtotal)
+		fee, free, _, _, eta := s.CalculateShippingFee(in.province, g.itemsSubtotal)
 		if in.withoutShipping {
 			fee, free = 0, false
 		}

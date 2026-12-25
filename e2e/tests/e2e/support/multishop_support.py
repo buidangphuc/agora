@@ -5,6 +5,7 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
+from src.api.services import address_units
 from tests.e2e.support import oic_order_support as s
 
 
@@ -23,9 +24,7 @@ def create_address(w: s.OicWorld, buyer: s.Actor, city: str) -> None:
                 "recipientName": "Nguyen Van A",
                 "phone": "0912345678",
                 "street": "29 Lieu Giai",
-                "city": city,
-                "ward": "Phuong Lieu Giai",
-                "district": "Quan Ba Dinh",
+                **address_units(city),
                 "isDefault": True,
             },
         )

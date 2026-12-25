@@ -39,7 +39,7 @@ type pricedCheckout struct {
 	domain   *bundleDomain
 	orders   *fake.InMemoryOrderRepository
 	vouchers voucherBook
-	city     string
+	province identityv1.Province
 	stock    map[string]int32
 	sellers  []string
 }
@@ -47,9 +47,9 @@ type pricedCheckout struct {
 func drawPricedCheckout(t *rapid.T, tb testing.TB) *pricedCheckout {
 	ctx := context.Background()
 	c := &pricedCheckout{
-		orders: fake.NewInMemoryOrderRepository(),
-		city:   rapid.SampledFrom([]string{"Hà Nội", "Đà Nẵng"}).Draw(t, "city"),
-		stock:  map[string]int32{},
+		orders:   fake.NewInMemoryOrderRepository(),
+		province: rapid.SampledFrom([]identityv1.Province{identityv1.Province_PROVINCE_HA_NOI, identityv1.Province_PROVINCE_DA_NANG}).Draw(t, "province"),
+		stock:    map[string]int32{},
 		vouchers: voucherBook{holdBook{}, map[string]msVoucher{
 			"SHOPA": {promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP, "sa", rapid.Int64Range(1, 100).Draw(t, "shopPercentA")},
 			"SHOPB": {promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP, "sb", rapid.Int64Range(1, 100).Draw(t, "shopPercentB")},
@@ -100,7 +100,7 @@ func drawPricedCheckout(t *rapid.T, tb testing.TB) *pricedCheckout {
 
 	sagas := fake.NewInMemorySagaRepository()
 	sagas.BindOrders(c.orders)
-	address := &identityv1.Address{Id: "addr", UserId: "buyer_1", City: c.city, IsDefault: true}
+	address := &identityv1.Address{Id: "addr", UserId: "buyer_1", Province: c.province, WardCode: "00004", IsDefault: true}
 	c.svc = newSvc(tb, c.orders, cart, nil, nil, c.domain, &pvAddr{addrs: []*identityv1.Address{address}}, slog.New(slog.DiscardHandler),
 		order.WithSagaRepository(sagas),
 		order.WithOrderPlacer(fake.NewInMemoryOrderPlacer(c.orders, sagas)),
@@ -144,7 +144,7 @@ func TestPreviewShowsThePriceTheOrdersArePlacedAt(t *testing.T) {
 			rt.Fatal(err)
 		}
 		refused := slices.ContainsFunc(preview.GetVouchers(), func(v *orderv1.VoucherQuote) bool { return !v.GetValid() })
-		placed, err := c.svc.CreateOrdersFromCart(ctx, "buyer_1", store.Address{City: c.city}, nil, 2, "", opts...)
+		placed, err := c.svc.CreateOrdersFromCart(ctx, "buyer_1", store.Address{Province: int32(c.province)}, nil, 2, "", opts...)
 
 		if refused {
 			if !errors.Is(err, order.ErrVoucherRejected) || len(placed) != 0 {

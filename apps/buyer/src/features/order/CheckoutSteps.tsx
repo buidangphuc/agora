@@ -1,5 +1,6 @@
 import { formatPrice } from "@/components/ui/format";
 import { AddressSelectorModal } from "@/features/address/AddressSelectorModal";
+import { formatAddress } from "@/features/address/domain/formatAddress";
 import type { ViewAddress } from "@/lib/gateway/addresses";
 import type { ViewCartItem } from "@/lib/gateway/cart";
 import type { ViewCheckoutGroup, ViewVoucherQuote } from "@/lib/gateway/orders";
@@ -180,7 +181,14 @@ export function ConfirmStep({
   state: CheckoutState;
   address: Pick<
     ViewAddress,
-    "id" | "recipientName" | "phone" | "street" | "ward" | "district" | "city"
+    | "id"
+    | "recipientName"
+    | "phone"
+    | "street"
+    | "province"
+    | "provinceName"
+    | "wardCode"
+    | "wardName"
   >;
   items: ViewCartItem[];
   groups: ViewCheckoutGroup[];
@@ -217,14 +225,7 @@ export function ConfirmStep({
                 {
                   key: "address",
                   label: "Địa chỉ",
-                  children: [
-                    address.street,
-                    address.ward,
-                    address.district,
-                    address.city,
-                  ]
-                    .filter(Boolean)
-                    .join(", "),
+                  children: formatAddress(address),
                 },
                 {
                   key: "shipping",
@@ -269,9 +270,8 @@ export function ConfirmStep({
           recipientName: address.recipientName,
           phone: address.phone,
           street: address.street,
-          ward: address.ward,
-          district: address.district,
-          city: address.city,
+          province: address.province,
+          wardCode: address.wardCode,
         }}
         total={total}
         shippingTier={shipping.isFree ? "FREE" : "STANDARD"}

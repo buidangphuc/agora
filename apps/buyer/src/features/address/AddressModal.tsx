@@ -10,6 +10,7 @@ import { Checkbox } from "@fe-platform/ui/adapters/Checkbox";
 import { Input } from "@fe-platform/ui/adapters/Input";
 import { Modal } from "@fe-platform/ui/adapters/Modal";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
+import { AddressUnitFields } from "./AddressUnitFields";
 import { createAddressAction, updateAddressAction } from "./actions";
 import {
   type AddressErrors,
@@ -33,6 +34,10 @@ export function AddressModal({
   const formId = useId();
   const [errors, setErrors] = useState<AddressErrors>({});
   const [formError, setFormError] = useState("");
+  const [units, setUnits] = useState({
+    province: address?.province ?? 0,
+    wardCode: address?.wardCode ?? "",
+  });
   const { isRunning: pending, run } = useAsyncAction();
   const toast = useToast();
 
@@ -46,7 +51,11 @@ export function AddressModal({
     setErrors(found);
     const invalid = firstInvalid(found);
     if (invalid) {
-      form.querySelector<HTMLInputElement>(`[name="${invalid}"]`)?.focus();
+      form
+        .querySelector<HTMLInputElement>(
+          `[data-address-field~="${invalid}"] input, [name="${invalid}"]:not([type="hidden"])`,
+        )
+        ?.focus();
       return;
     }
 
@@ -117,29 +126,7 @@ export function AddressModal({
           autoComplete="street-address"
         />
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <Input
-            label="Phường / Xã"
-            name="ward"
-            defaultValue={address?.ward}
-            placeholder="VD: P. Bến Nghé"
-          />
-          <Input
-            label="Quận / Huyện"
-            name="district"
-            defaultValue={address?.district}
-            placeholder="VD: Quận 1"
-          />
-          <Input
-            label="Tỉnh / Thành phố"
-            error={errors.city}
-            name="city"
-            required
-            defaultValue={address?.city}
-            placeholder="VD: TP. HCM"
-            autoComplete="address-level1"
-          />
-        </div>
+        <AddressUnitFields value={units} onChange={setUnits} errors={errors} />
 
         <Checkbox
           name="isDefault"
