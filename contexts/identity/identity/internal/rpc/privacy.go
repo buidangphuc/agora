@@ -189,7 +189,7 @@ func (h *PrivacyHandler) RequestAccountDeletion(ctx context.Context, req *identi
 		case errors.Is(err, identity.ErrDeletionPasswordMismatch):
 			return nil, status.Error(codes.PermissionDenied, "password does not match")
 		case errors.As(err, &blocked):
-			return nil, status.Error(codes.FailedPrecondition, "account cannot be deleted while there are: "+strings.Join(blocked.Categories, ", "))
+			return nil, h.blockedErr(ctx, blocked)
 		case errors.Is(err, identity.ErrObligationsUnavailable):
 			h.logger.WarnContext(ctx, "obligation check failed", "op", "request account deletion", "error", err)
 			return nil, status.Error(codes.Unavailable, "service unavailable")
@@ -197,6 +197,14 @@ func (h *PrivacyHandler) RequestAccountDeletion(ctx context.Context, req *identi
 		return nil, statusErr(ctx, h.logger, err)
 	}
 	return &identityv1.RequestAccountDeletionResponse{EraseAfter: timestamppb.New(erase)}, nil
+}
+
+func (h *PrivacyHandler) blockedErr(ctx context.Context, blocked *identity.DeletionBlockedError) error {
+	st := status.New(codes.FailedPrecondition, blocked.Error()).Proto()
+	for _, blocker := range blocked.Blockers {
+		st.Details = append(st.Details, status.Convert(statusErr(ctx, h.logger, blocker)).Proto().GetDetails()...)
+	}
+	return status.ErrorProto(st)
 }
 
 func (h *PrivacyHandler) CancelAccountDeletion(ctx context.Context, _ *identityv1.CancelAccountDeletionRequest) (*identityv1.CancelAccountDeletionResponse, error) {

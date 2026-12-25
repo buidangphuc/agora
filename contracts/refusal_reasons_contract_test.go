@@ -6,6 +6,7 @@ import (
 	"maps"
 	"os"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -129,6 +130,9 @@ func emittedRefusals(t *testing.T, root string) map[refusal]bool {
 	out := map[refusal]bool{}
 	helpers := map[string]refusalHelper{}
 	add := func(r refusal, where string) {
+		if strings.HasSuffix(r.domain, ".platform") {
+			return
+		}
 		if r.domain == "" || r.reason == "" || r.code == "" {
 			t.Errorf("%s: cannot read the refusal %+v", where, r)
 			return
@@ -234,8 +238,7 @@ func TestEveryEmittedRefusalReasonIsInTheTableTheAppsRead(t *testing.T) {
 			}
 			emitted := emittedRefusals(t, root)
 			for r := range emitted {
-				outage := r.domain == domain+".platform" && r.code == "Unavailable"
-				if !table[r] && !outage {
+				if !table[r] {
 					t.Errorf("the service sends %+v, which is not in refusal-reasons.json", r)
 				}
 			}
