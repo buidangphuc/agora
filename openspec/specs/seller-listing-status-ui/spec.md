@@ -67,17 +67,17 @@ The seller listing views SHALL map `PENDING_REVIEW`, `BANNED` and `HELD` to the 
 #### Scenario: Moderation UI: Seller sees the pending status after publishing a flagged listing
 - **WHEN** a seller publishes a listing whose title contains the mock marker term
 - **THEN** the seller list shows the tag "Chờ duyệt" and the edit page shows "Tin đăng đang chờ kiểm duyệt."
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/seller_listing_status_ui.feature` `Moderation UI: Seller sees the pending status after publishing a flagged listing`
+- **VERIFIED BY**: `apps/seller/src/features/seller/StatusTag.test.tsx` `maps the new listing statuses`; `apps/seller/src/features/listing/ModerationBanner.test.tsx` `pending shows the waiting banner`; `contexts/catalog/listing/internal/listing/listing_test.go` `TestCreateWithEventKeywordHitPendingReview`; `contexts/catalog/listing/internal/rpc/listing_visibility_test.go` `TestGetListingVisibility`
 
 #### Scenario: Moderation UI: Seller sees a clean listing as selling
 - **WHEN** a seller publishes a clean listing
 - **THEN** the seller list shows the tag "Đang bán" and the listing opens for an anonymous visitor
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/seller_listing_status_ui.feature` `Moderation UI: Seller sees the pending status after publishing a flagged listing`
+- **VERIFIED BY**: `apps/seller/src/features/seller/StatusTag.test.tsx` `maps the new listing statuses`; `contexts/catalog/listing/internal/listing/listing_test.go` `TestCreateWithEventCleanPublishes`; `contexts/catalog/listing/internal/rpc/listing_visibility_test.go` `TestGetListingVisibility`
 
 #### Scenario: Moderation UI: Seller edits a rejected listing and it returns to review
 - **WHEN** an admin has rejected a listing and its seller saves an edit
 - **THEN** the seller list shows "Chờ duyệt" and the listing is still NOT_FOUND for an anonymous visitor
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/seller_listing_status_ui.feature` `Moderation UI: Seller edits a rejected listing and it returns to review`
+- **VERIFIED BY**: `contexts/catalog/listing/internal/listing/listing_test.go` `TestUpdateWithEventRejectedGoesToPendingReview`; `contexts/catalog/listing/internal/rpc/listing_moderation_view_test.go` `TestGetListingPendingReviewHiddenFromStranger`; `apps/seller/src/features/listing/actions.test.ts` `a pending result is reported as waiting for review`; `apps/seller/src/features/seller/StatusTag.test.tsx` `maps the new listing statuses`; `apps/seller/src/features/listing/ListingForm.test.tsx` `edit mode stays on the form with a success Alert`
 
 #### Scenario: Moderation UI: The seller never sees the screen flags
 - **WHEN** a seller opens the edit page of a flagged pending listing in the browser

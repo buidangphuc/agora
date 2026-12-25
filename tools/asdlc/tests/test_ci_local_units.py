@@ -48,7 +48,7 @@ def summary(out: subprocess.CompletedProcess[str]) -> dict[str, str]:
 def test_a_go_unit_is_picked_by_its_key_and_by_its_final_id(ci, name):
     out, log = ci(name, "go")
     assert summary(out) == {"go": "PASS"}, out.stdout + out.stderr
-    assert f"{Path(REAL.path('order')).name}: go test -p 2 ./..." in log
+    assert f"{Path(REAL.path('order')).name}: go test -race -timeout 20m -p 2 ./..." in log
     assert log.count("go test") == 1
 
 
@@ -99,7 +99,7 @@ def test_the_shared_go_packages_are_tested_when_the_root_module_changes(ci, tmp_
     fake_change(tmp_path, changed)
     out, log = ci("changed", "go")
     assert summary(out)["go"] == ("PASS" if tested else "SKIP (no unit selected)"), out.stdout + out.stderr
-    assert (f"{Path(REAL.path('go-sdk')).name}: go test -p 2 ./..." in log) is tested
+    assert (f"{Path(REAL.path('go-sdk')).name}: go test -race -timeout 20m -p 2 ./..." in log) is tested
 
 
 @pytest.mark.parametrize(("changed", "tested"), [("platform/order/v1/order.proto", True), ("internal/baseline/baseline.go", True), (None, False)])
@@ -109,9 +109,49 @@ def test_the_contract_tests_run_on_fresh_stubs_when_the_contract_changes(ci, tmp
     out, log = ci("changed", "go")
     assert summary(out)["go"] == ("PASS" if tested else "SKIP (no unit selected)"), out.stdout + out.stderr
     lines = log.splitlines()
-    test, languages = f"{contracts}: go test -p 2 ./...", f"{contracts}: buf generate --template buf.gen.languages.yaml"
+    test, languages = f"{contracts}: go test -race -timeout 20m -p 2 ./...", f"{contracts}: buf generate --template buf.gen.languages.yaml"
     assert (test in lines) is tested
     assert not tested or lines.index(languages) < lines.index(test)
+
+
+@pytest.mark.parametrize(("changed", "tested"), [
+    ("{order}/internal/rpc/refusal.go", True),
+    ("{gateway}/internal/edge/revocation.go", True),
+    ("{recsys}/recsys/erasure.py", True),
+    ("{order}/README.md", False),
+    ("{order}/internal/rpc/refusal_test.go", False),
+    ("{recsys}/tests/test_erasure.py", False),
+    ("{buyer}/src/lib/gateway/search.ts", False),
+    ("{recsys}/pyproject.toml", False),
+])
+def test_a_change_of_scanned_code_runs_the_contract_tests_that_scan_it(ci, tmp_path, changed, tested):
+    contracts = REAL.path("contracts")
+    fake_change(tmp_path, REAL.expand(changed))
+    out, log = ci("changed", "go")
+    assert not summary(out)["go"].startswith("FAIL"), out.stdout + out.stderr
+    lines = log.splitlines()
+    test = f"{contracts}: go test ."
+    assert (test in lines) is tested
+    assert not tested or any(line.startswith(f"{contracts}: buf generate") for line in lines[:lines.index(test)])
+    assert f"{contracts}: buf generate --template buf.gen.languages.yaml" not in lines
+    for scan in ("event_types_contract_test.go", "refusal_reasons_contract_test.go"):
+        assert (ROOT / contracts / scan).is_file()
+
+
+def test_a_failing_contract_scan_fails_the_go_job(ci, tmp_path):
+    contracts = REAL.path("contracts")
+    fake_change(tmp_path, REAL.expand("{order}/internal/rpc/refusal.go"))
+    (tmp_path / "bin/go").write_text(f'#!/bin/sh\n[ "$(basename "$PWD")" != "{contracts}" ]\n')
+    out, _ = ci("changed", "go")
+    assert summary(out) == {"go": "FAIL"}, out.stdout + out.stderr
+    assert "--- order: PASS" in out.stdout
+
+
+@pytest.mark.parametrize(("changed", "tested"), [("{compose}/infra.yaml", True), ("{compose}/services.yaml", False)])
+def test_the_store_images_run_the_registry_tests_that_read_them(ci, tmp_path, changed, tested):
+    fake_change(tmp_path, REAL.expand(changed))
+    out, log = ci("changed", "python")
+    assert (f"{Path(REAL.path('modelregistry')).name}: pytest -q" in log.splitlines()) is tested, out.stdout + out.stderr
 
 
 @pytest.mark.parametrize(("job", "changed", "tested"), [
@@ -153,6 +193,13 @@ def test_a_given_redis_is_used_as_it_is(ci):
     out, log = ci("ai", "python", REAL_REDIS_URL="redis://localhost:1/15")
     assert summary(out) == {"python": "PASS"}, out.stdout + out.stderr
     assert "tests.plugins.real_redis" in log and "docker run" not in log
+
+
+def test_the_ai_gate_runs_the_eval_recipe_with_the_example_settings(ci):
+    out, log = ci("ai", "python", REAL_REDIS_URL="redis://localhost:1/15")
+    assert summary(out) == {"python": "PASS"}, out.stdout + out.stderr
+    assert f"{Path(REAL.path('ai')).name}: make eval UV_RUN=uv run --env-file .env.example --all-extras" in log.splitlines()
+    assert "--min-score" not in log
 
 
 def test_mutation_is_advisory_and_not_a_default_job(ci):

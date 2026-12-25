@@ -11,7 +11,7 @@ features:
     title: "Router serves embeddings conforming to ai parser"
     persona: guest
     priority: P1
-    summary: "POST /embed {texts} returns {embeddings} of 384-dim vectors that satisfy ai _extract_vectors."
+    summary: "POST /embed {texts} returns {embeddings} of 384-dim vectors in the order of the request."
     entry_route: /embed
     services: [modelserve, redis]
     preconditions:
@@ -21,11 +21,16 @@ features:
       exercised: [modelserve.http]
     acceptance:
       - "When a client posts \"/embed\" to the router with two unique texts under the key \"texts\""
-      - "Then the router answers 200 with embeddings that pass the ai vector validation at dimension 384"
+      - "Then the router answers 200 with one embedding of dimension 384 for each text, which the client of search reads unchanged"
     tags: [modelserve, inference]
-    status: automated
-    covered_by: "modelserve/model_serving.feature::Router serves embeddings conforming to ai parser"
-    notes: "needs modelserve overlay (e2e/compose/standing.yaml)."
+    kind: contract
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/ai/modelserve/tests/test_embed_golden.py::test_the_router_answer_equals_the_golden_that_search_reads"
+        - "contexts/catalog/search/internal/retrieval/embed_client_test.go::TestHTTPEmbedClient_ReadsTheRecordedModelserveAnswer"
+        - "contexts/ai/modelserve/tests/test_contract_conformance.py::test_embed_conformance_ai"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: modelserve.router-accepts-openai-format-embeddings-request
     title: "Router accepts OpenAI format embeddings request"
@@ -118,6 +123,9 @@ features:
     tests:
       unit:
         - "contexts/ai/modelserve/tests/test_router.py::test_rerank_is_proxied_unchanged_in_both_directions"
+        - "contexts/ai/modelserve/tests/test_upstream_routing.py::test_each_route_calls_its_own_upstream"
+        - "contexts/ai/modelserve/tests/test_upstream_routing.py::test_top_k_is_passed_on_only_when_the_client_gives_it"
+        - "contexts/ai/modelserve/tests/test_search_client_contract.py::test_the_router_gives_the_recorded_answer_to_the_request_of_search"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: modelserve.router-proxies-chat-completions-to-vllm
@@ -141,6 +149,7 @@ features:
     tests:
       unit:
         - "contexts/ai/modelserve/tests/test_router.py::test_chat_completion_is_proxied_unchanged_in_both_directions"
+        - "contexts/ai/modelserve/tests/test_upstream_routing.py::test_each_route_calls_its_own_upstream"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: modelserve.backpressure-on-queue-depth-saturation
@@ -165,6 +174,8 @@ features:
     tests:
       unit:
         - "contexts/ai/modelserve/tests/test_router.py::test_requests_beyond_the_queue_depth_get_429_and_admitted_ones_finish"
+        - "contexts/ai/modelserve/tests/test_admission_release.py::test_failed_requests_do_not_block_the_router"
+        - "contexts/ai/modelserve/tests/test_admission_release.py::test_a_refused_request_takes_no_slot_and_is_counted_for_its_endpoint"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: modelserve.rerank-and-generate-latency-is-observed
@@ -197,11 +208,11 @@ features:
         - "contexts/ai/modelserve/tests/test_router.py::test_an_unexpected_error_is_observed_as_500"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: modelserve.networkpolicy-admits-ai-search-prometheus
-    title: "NetworkPolicy admits only ai, search and prometheus"
+  - id: modelserve.networkpolicy-admits-search-prometheus
+    title: "NetworkPolicy admits only search and prometheus"
     persona: guest
     priority: P1
-    summary: "Static: infra/gitops/platform/infra/modelserve.yaml allows ingress to app modelserve :8100 only from app ai, app search, app search-indexer and app prometheus."
+    summary: "Static: infra/gitops/platform/modelserve/modelserve.yaml allows ingress to app modelserve :8100 only from app search, app search-indexer and app prometheus."
     entry_route: /metrics
     services: [modelserve]
     preconditions:
@@ -211,7 +222,7 @@ features:
       exercised: [modelserve.http]
     acceptance:
       - "When the modelserve GitOps manifest is parsed"
-      - "Then a NetworkPolicy selects app modelserve and its only ingress sources are app ai, app search, app search-indexer and app prometheus on port 8100"
+      - "Then a NetworkPolicy selects app modelserve and its only ingress sources are app search, app search-indexer and app prometheus on port 8100"
     tags: [modelserve, security]
     status: not-testable
     tests:
@@ -219,3 +230,24 @@ features:
         - "infra/gitops/tests/test_modelserve_manifests.py::test_network_policy_admits_only_its_clients_and_prometheus"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: modelserve.networkpolicy-refuses-a-pod-that-is-not-a-client
+    title: "A pod that is not a client is not admitted"
+    persona: guest
+    priority: P1
+    summary: "Static: infra/gitops/platform/modelserve/modelserve.yaml has no ingress rule to app modelserve :8100 for a pod such as app ai."
+    entry_route: /metrics
+    services: [modelserve]
+    preconditions:
+      login: guest
+      data: "ModelServe router (:8100) with Redis and a TEI fake upstream, from e2e/compose/standing.yaml (host port 18100)."
+    api:
+      exercised: [modelserve.http]
+    acceptance:
+      - "When the modelserve GitOps manifest is parsed"
+      - "Then no ingress rule of the NetworkPolicy of app modelserve admits app ai"
+    tags: [modelserve, security]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_modelserve_manifests.py::test_network_policy_admits_only_its_clients_and_prometheus"
+    notes: "VERIFIED BY the tests above; no e2e scenario."

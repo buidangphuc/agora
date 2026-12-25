@@ -232,29 +232,9 @@ func TestScheduledRunIsANoOpWhenUnconfigured_TheJobIsANoOpWhenUnconfigured(t *te
 	}
 }
 
-func TestSchedulerPicksPreviousUTCDateAndNextRun_TheImportRunsInsideTheConsumerWithoutASecondWriter(t *testing.T) {
+func TestImportDateIsThePreviousUTCDate(t *testing.T) {
 	now := time.Date(2024, 3, 6, 3, 30, 0, 0, time.UTC)
 	if got, want := ga4import.ImportDate(now), time.Date(2024, 3, 5, 0, 0, 0, 0, time.UTC); !got.Equal(want) {
 		t.Errorf("import day = %v, want %v", got, want)
-	}
-	cases := []struct {
-		now  time.Time
-		at   string
-		want time.Time
-	}{
-		{time.Date(2024, 3, 5, 2, 0, 0, 0, time.UTC), "03:30", time.Date(2024, 3, 5, 3, 30, 0, 0, time.UTC)},
-		{time.Date(2024, 3, 5, 10, 0, 0, 0, time.UTC), "03:30", time.Date(2024, 3, 6, 3, 30, 0, 0, time.UTC)},
-		{time.Date(2024, 3, 5, 3, 30, 0, 0, time.UTC), "03:30", time.Date(2024, 3, 6, 3, 30, 0, 0, time.UTC)},
-	}
-	for _, c := range cases {
-		got, err := ga4import.NextRun(c.now, c.at)
-		if err != nil || !got.Equal(c.want) {
-			t.Errorf("NextRun(%v,%q) = %v,%v want %v", c.now, c.at, got, err, c.want)
-		}
-	}
-	for _, bad := range []string{"", "25:00", "3pm", "03:99"} {
-		if _, err := ga4import.NextRun(now, bad); err == nil {
-			t.Errorf("NextRun(%q) must fail", bad)
-		}
 	}
 }

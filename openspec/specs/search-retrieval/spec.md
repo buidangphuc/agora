@@ -53,6 +53,7 @@ The system SHALL fail open cleanly when an individual retrieval strategy encount
 #### Scenario: Model server unavailability fails open
 - **WHEN** the embedding model server is unreachable
 - **THEN** the search request succeeds by falling back to lexical search
+- **VERIFIED BY**: `contexts/catalog/search/internal/retrieval/engine_test.go` `TestEngine_FailOpenWhenEmbeddingFails`; `contexts/catalog/search/internal/retrieval/engine_test.go` `TestEngine_SlowEmbeddingDegradesToLexical`; `contexts/catalog/search/internal/retrieval/embed_client_down_test.go` `TestHTTPEmbedClient_ServerDownIsAnError`
 
 #### Scenario: Degraded search responses maintain facet aggregations
 - **WHEN** hybrid search degrades to lexical
@@ -141,6 +142,7 @@ The system SHALL vectorize listings upon ingestion and fail open without blockin
 #### Scenario: Published listing receives embedding at index time
 - **WHEN** a `ListingChanged` event is ingested
 - **THEN** its text is vectorized and indexed into the OpenSearch `embedding` field
+- **VERIFIED BY**: `contexts/catalog/search/internal/events/listing_test.go` `TestListingEventHandler_VectorizesPublishedListing`; `contexts/catalog/search/internal/retrieval/embed_client_test.go` `TestHTTPEmbedClient_EmbedSuccess`
 
 #### Scenario: Embedding failure marks vector_pending without DLQ
 - **WHEN** model server vectorization fails during indexing
@@ -159,6 +161,7 @@ The system SHALL support full index rebuilds including vector embeddings by repl
 #### Scenario: Replaying listing events generates dense embeddings
 - **WHEN** `listing.events` topic is replayed from offset zero
 - **THEN** the target index is fully populated with both text and vector fields
+- **VERIFIED BY**: `contexts/catalog/search/internal/app/indexer_replay_integration_test.go` `TestNewGroupRebuildsAnIndexWithEmbeddings`
 
 #### Scenario: Version guard prevents stale events during re-indexing
 - **WHEN** an out-of-order event arrives during replay
@@ -167,11 +170,26 @@ The system SHALL support full index rebuilds including vector embeddings by repl
 
 ### Requirement: Independent Scalability & Fusion Windowing
 
-The system SHALL decouple query-time fusion resources from deep pagination offsets.
+The system SHALL decouple query-time fusion resources from deep pagination offsets. Each leg of a hybrid search SHALL read
+`HYBRID_FUSION_WINDOW` candidates for every page inside the window, so that the fused order does not depend on the page.
+The total of a hybrid search SHALL count only listings that a page can show: at most `HYBRID_FUSION_WINDOW` fused candidates
+when the lexical matches fit in the window, and the lexical total when they do not.
 
 #### Scenario: Search within fusion window executes multi-strategy fusion
 - **WHEN** `from + size <= HYBRID_FUSION_WINDOW`
 - **THEN** multi-strategy candidate retrieval and RRF fusion are executed
+
+#### Scenario: Hybrid pages inside the fusion window never repeat or skip a listing
+- **WHEN** a client reads a hybrid search page by page while `from + size <= HYBRID_FUSION_WINDOW` and the index does not change
+- **THEN** the joined pages hold every listing at most once, in the order of the fused score, and no listing with a better score is missing
+- **VERIFIED BY**: `contexts/catalog/search/internal/retrieval/paging_property_test.go` `TestProperty_HybridPagesInsideTheFusionWindowShowEveryListingOnceBestFirst`, `contexts/catalog/search/internal/retrieval/paging_property_test.go` `TestHybridPagesStayDisjointWhenBothLegsRankAListingBelowTheFirstFifty`
+
+#### Scenario: A hybrid total promises only pages that hold listings
+- **GIVEN** a query with 150 lexical matches and 200 other semantic candidates above the floor, and a query with 250 lexical matches
+- **WHEN** a buyer opens every page that the total of the first page promises
+- **THEN** every page reports the same total, 200 for the first query and 250 for the second, and no page is empty
+- **AND** the facets of the first query count the same 200 listings
+- **VERIFIED BY**: `contexts/catalog/search/internal/retrieval/paging_property_test.go` `TestHybridTotalPromisesOnlyPagesThatHoldListings`
 
 #### Scenario: Deep pagination beyond fusion window falls back to BM25
 - **WHEN** `from > HYBRID_FUSION_WINDOW`

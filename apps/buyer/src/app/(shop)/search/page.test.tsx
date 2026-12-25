@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const loadSearch = vi.hoisted(() => vi.fn());
 const loadCategories = vi.hoisted(() => vi.fn());
+const listSavedSearches = vi.hoisted(() => vi.fn());
+const savedSearchesProps = vi.hoisted(() => vi.fn());
 
 vi.mock("@/features/search/data", () => ({
   loadSearch,
@@ -17,12 +19,13 @@ vi.mock("@/features/search/SearchBlocks", () => ({
   ),
 }));
 vi.mock("@/features/search/SavedSearches", () => ({
-  SavedSearches: ({ currentQuery }: { currentQuery: string }) => (
-    <div>SAVED:{currentQuery}</div>
-  ),
+  SavedSearches: (props: { currentQuery: string }) => {
+    savedSearchesProps(props);
+    return <div>SAVED:{props.currentQuery}</div>;
+  },
 }));
 vi.mock("@/lib/gateway/search", () => ({
-  listSavedSearches: async () => [],
+  listSavedSearches,
 }));
 
 import SearchPage from "./page";
@@ -30,6 +33,7 @@ import SearchPage from "./page";
 beforeEach(() => {
   vi.clearAllMocks();
   loadSearch.mockResolvedValue({ ok: false });
+  listSavedSearches.mockResolvedValue([]);
   loadCategories.mockResolvedValue([
     {
       id: "c1",
@@ -121,6 +125,18 @@ describe("SearchPage", () => {
     });
     expect(loadSearch).toHaveBeenCalledTimes(1);
     expect(screen.getByText("SAVED:ao")).toBeInTheDocument();
+  });
+
+  it("passes the stored searches to the panel", async () => {
+    const stored = [
+      { id: "ss1", query: "ao", filtersJson: "", createdAt: "14/10/2026" },
+    ];
+    listSavedSearches.mockResolvedValue(stored);
+    render(await SearchPage({ searchParams: Promise.resolve({ q: "quan" }) }));
+    expect(savedSearchesProps).toHaveBeenCalledWith({
+      currentQuery: "quan",
+      initialSaved: stored,
+    });
   });
 
   it("falls back to defaults for malformed params", async () => {

@@ -7,7 +7,8 @@ export type SellField =
   | "price"
   | "stock"
   | "stockDelta"
-  | "categoryId";
+  | "categoryId"
+  | "variantPrice";
 export type FieldErrors = Partial<Record<SellField, string>>;
 
 export interface ListingFields {
@@ -16,6 +17,7 @@ export interface ListingFields {
   stock: number;
   stockDelta?: number;
   categoryId: string;
+  variants?: { price?: number }[];
 }
 
 export const FIELD_MESSAGES: Record<SellField, string> = {
@@ -24,15 +26,23 @@ export const FIELD_MESSAGES: Record<SellField, string> = {
   stock: "Tồn kho không hợp lệ.",
   stockDelta: "Số điều chỉnh phải là số nguyên.",
   categoryId: "Chọn ngành hàng.",
+  variantPrice: "Giá phân loại không hợp lệ.",
 };
 
 export const NEGATIVE_RESULT_MESSAGE = "Tồn kho sau điều chỉnh không được âm.";
 
-/** Errors for the required fields: title, price > 0, stock >= 0, category. */
+export function variantPriceError(price?: number): string | undefined {
+  if (price === undefined || (Number.isSafeInteger(price) && price >= 0)) {
+    return undefined;
+  }
+  return FIELD_MESSAGES.variantPrice;
+}
+
+/** Errors for the required fields: title, whole price > 0, stock >= 0, category. */
 export function validateListingFields(f: ListingFields): FieldErrors {
   const errors: FieldErrors = {};
   if (!f.title.trim()) errors.title = FIELD_MESSAGES.title;
-  if (!Number.isFinite(f.price) || f.price <= 0) {
+  if (!Number.isSafeInteger(f.price) || f.price <= 0) {
     errors.price = FIELD_MESSAGES.price;
   }
   if (!Number.isFinite(f.stock) || f.stock < 0) {
@@ -50,5 +60,8 @@ export function validateListingFields(f: ListingFields): FieldErrors {
     }
   }
   if (!f.categoryId.trim()) errors.categoryId = FIELD_MESSAGES.categoryId;
+  if (f.variants?.some((v) => variantPriceError(v.price))) {
+    errors.variantPrice = FIELD_MESSAGES.variantPrice;
+  }
   return errors;
 }

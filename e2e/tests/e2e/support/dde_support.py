@@ -1,9 +1,7 @@
 """Gateway flows for engagement-dispute-escalation (initiative q6-trust-enforcement).
 
 Black box through the public edge with real, distinct users. The returns come from the prm_rma
-helpers, the audit trail is read with QueryAuditLog as admin, and the DisputeResolved fact is read
-off ``engagement.events`` with the prm_rma topic scan. Timers come from
-compose/standing.yaml (auto-complete 12s, return window 20s).
+helpers and the audit trail is read with QueryAuditLog as admin. Timers come from compose/standing.yaml (auto-complete 12s, return window 20s).
 """
 
 from __future__ import annotations
@@ -21,8 +19,6 @@ from tests.e2e.support import prm_rma_support as r
 from tests.e2e.support.oic_order_support import Actor, OicWorld, ok, post
 
 ENGAGEMENT = "/platform.engagement.v1.EngagementService"
-EVENTS_TOPIC = "engagement.events"
-RESOLVED_TYPE = b"platform.engagement.v1.DisputeResolved"
 OPEN = "DISPUTE_STATUS_OPEN"
 INVESTIGATING = "DISPUTE_STATUS_INVESTIGATING"
 RESOLVED = "DISPUTE_STATUS_RESOLVED"
@@ -64,12 +60,6 @@ def order_with_return(w: OicWorld, order: str, state: str, ret: str) -> tuple[st
     return order_id, return_id
 
 
-def plain_order(w: OicWorld, order: str) -> str:
-    order_id = o.place_order(w, w.actors["buyer"], "L", 1)
-    w.orders[order] = order_id
-    return order_id
-
-
 def create_dispute(
     w: OicWorld, actor: Actor | None, order_id: str, defendant_id: str, return_id: str = ""
 ) -> httpx.Response:
@@ -107,10 +97,6 @@ def get_dispute(w: OicWorld, actor: Actor, dispute_id: str) -> dict:
     )
 
 
-def list_order_disputes(w: OicWorld, actor: Actor | None, order_id: str) -> httpx.Response:
-    return post(w, actor, ENGAGEMENT, "ListOrderDisputes", {"orderId": order_id})
-
-
 def audit_events(w: OicWorld, dispute_id: str) -> list[dict]:
     token = admin(w).token
     resp = aud.query_events(
@@ -132,11 +118,3 @@ def wait_audit_up(w: OicWorld, timeout: float = 60.0) -> None:
             pass
         time.sleep(1)
     raise TimeoutError("audit did not recover")
-
-
-def resolved_facts(dispute_id: str, tail_s: float = 0.0) -> list[dict]:
-    return [
-        rec
-        for rec in r.scan(EVENTS_TOPIC, dispute_id.encode(), tail_s)
-        if RESOLVED_TYPE in rec["value"]
-    ]

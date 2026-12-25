@@ -98,12 +98,15 @@ func (r *InMemoryUserRepository) GetByIDs(_ context.Context, ids []string) ([]st
 	return out, nil
 }
 
-func (r *InMemoryUserRepository) UpdatePassword(_ context.Context, userID, newPasswordHash, keepSessionID string, revoke store.EnqueueFn) error {
+func (r *InMemoryUserRepository) UpdatePassword(_ context.Context, userID, checkedHash, newPasswordHash, keepSessionID string, revoke store.EnqueueFn) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	u, ok := r.byID[userID]
-	if !ok {
+	if !ok || u.Status == store.StatusDeleted {
 		return store.ErrNotFound
+	}
+	if u.PasswordHash != checkedHash {
+		return store.ErrPasswordChanged
 	}
 	return r.commitPassword(u, newPasswordHash, keepSessionID, revoke, nil)
 }
@@ -242,6 +245,9 @@ func (r *InMemoryUserRepository) SetStatus(_ context.Context, userID, status, re
 		return store.StatusResult{}, store.ErrNotFound
 	}
 	prev := u.Status
+	if prev == store.StatusDeleted {
+		return store.StatusResult{}, store.ErrUserErased
+	}
 	var rows []store.OutboxRow
 	revokedSessions := map[string]store.Session{}
 	if r.sessions != nil {

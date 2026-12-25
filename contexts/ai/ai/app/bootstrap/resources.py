@@ -15,11 +15,9 @@ if TYPE_CHECKING:
     from redis.asyncio import Redis
 
     from app.core.telemetry_otel import Telemetry
-    from app.modules.ai.rag.service import KnowledgeRetrievalService
     from app.modules.business.ai_assistant.adapters.clients import AssistantClients
     from app.modules.business.ai_assistant.factory import AIAssistantServices
     from app.modules.business.chat.ports import ChatService
-    from app.modules.business.completions.service import CompletionService
     from app.modules.business.listing_screen.ports import ScreenService
     from app.modules.business.recommendation.factory import RecommendationClients
     from app.modules.business.recommendation.service import RecommendationService
@@ -43,7 +41,6 @@ def opened(value: _T | None, name: str) -> _T:
 class ApplicationResources:
     # Business services: one instance per app, composed in lifespan after the
     # platform resources below are open (see app/bootstrap/services.py).
-    completion_service: CompletionService = field(init=False)
     ai_assistant: AIAssistantServices = field(init=False)
     chat: ChatService = field(init=False)
     tag_classifier: TagClassifierService = field(init=False)
@@ -54,7 +51,6 @@ class ApplicationResources:
     # Addon-provided components
     quota: QuotaService | None = None
     principal_rate_limiter: RedisRateLimiter | None = None
-    rag_service: KnowledgeRetrievalService | None = None
     taxonomy_store: RedisTaxonomyStore | None = None
     assistant_clients: AssistantClients | None = None
     recommendation_clients: RecommendationClients | None = None

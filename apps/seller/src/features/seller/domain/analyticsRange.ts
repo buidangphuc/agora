@@ -1,3 +1,4 @@
+import { toVnDateTimeLocal } from "@/domain/dateTime";
 import type { ViewDayRevenue } from "@/lib/gateway/analytics";
 
 export const RANGES = ["7d", "30d", "90d"] as const;
@@ -21,17 +22,18 @@ export function parseRange(value: string | string[] | undefined): Range {
     : DEFAULT_RANGE;
 }
 
-/** Revenue days inside the last N days (a day that cannot be parsed is kept). */
+function firstDay(range: Range, now: number): string {
+  return toVnDateTimeLocal(now - (DAYS[range] - 1) * DAY_MS).slice(0, 10);
+}
+
+/** Revenue days inside the last N Vietnam days (a day that cannot be parsed is kept). */
 export function daysInRange(
   days: ViewDayRevenue[],
   range: Range,
   now: number = Date.now(),
 ): ViewDayRevenue[] {
-  const cutoff = now - DAYS[range] * DAY_MS;
-  return days.filter((d) => {
-    const t = Date.parse(d.day);
-    return Number.isNaN(t) || t >= cutoff;
-  });
+  const first = firstDay(range, now);
+  return days.filter((d) => Number.isNaN(Date.parse(d.day)) || d.day >= first);
 }
 
 /** Funnel step as a percentage of impressions (impressions = 100). */
@@ -39,10 +41,13 @@ export function ratio(step: number, impressions: number): number {
   return impressions > 0 ? Math.min(100, (step / impressions) * 100) : 0;
 }
 
-/** Window [from, to] of the selected range ending at `now`. */
+/** Window [from, to] of the selected range, from Vietnam midnight of its first day to `now`. */
 export function rangeWindow(
   range: Range,
   now: number = Date.now(),
 ): { from: Date; to: Date } {
-  return { from: new Date(now - DAYS[range] * DAY_MS), to: new Date(now) };
+  return {
+    from: new Date(`${firstDay(range, now)}T00:00:00+07:00`),
+    to: new Date(now),
+  };
 }

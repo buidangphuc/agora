@@ -63,7 +63,7 @@ _FIELDS: list[tuple[str, str, str, Callable[[str], Any]]] = [
     ("als_max_iter", "ALS_MAX_ITER", "15", _as_int),
     # ── Outputs ──────────────────────────────────────────────────────────────
     ("top_n", "TOP_N", "50", _as_int),
-    # Qdrant (:6333 — the instance ai targets via RAG_QDRANT_URL).
+    # Qdrant (:6333 — the instance ai targets via RECS_QDRANT_URL).
     ("qdrant_url", "QDRANT_URL", "http://localhost:6333", _as_str),
     # Item-vector collection: MUST equal the consumer's RECS_QDRANT_COLLECTION
     # default (serve-recommendations-teamai) so producer and reader agree.

@@ -52,19 +52,25 @@ func (s *OrderService) quoteCheckout(in quoteInput) quoteResult {
 	var allocated int64
 	if itemsTotal > 0 {
 		for i, g := range inputs {
-			shares[i] = in.platformDiscount * g.itemsSubtotal / itemsTotal
+			shares[i] = proRata(in.platformDiscount, g.itemsSubtotal, itemsTotal)
 			allocated += shares[i]
 		}
 	}
 	remainder := in.platformDiscount - allocated
 	if remainder > 0 && len(inputs) > 0 {
-		largest := 0
-		for i, g := range inputs {
-			if g.itemsSubtotal > inputs[largest].itemsSubtotal {
-				largest = i
-			}
+		bySize := make([]int, len(inputs))
+		for i := range bySize {
+			bySize[i] = i
 		}
-		shares[largest] += remainder
+		sort.SliceStable(bySize, func(a, b int) bool {
+			return inputs[bySize[a]].itemsSubtotal > inputs[bySize[b]].itemsSubtotal
+		})
+		for _, i := range bySize {
+			add := min(remainder, max(0, inputs[i].itemsSubtotal-shares[i]))
+			shares[i] += add
+			remainder -= add
+		}
+		shares[bySize[0]] += remainder
 	}
 
 	res := quoteResult{groups: make([]quoteGroup, 0, len(inputs))}

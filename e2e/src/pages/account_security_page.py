@@ -30,10 +30,6 @@ class AccountSecurityPage(BasePage):
         return self.page.get_by_role("heading", name="Bảo mật tài khoản")
 
     @property
-    def sessions_section(self) -> Locator:
-        return self.page.get_by_role("heading", name="Phiên đăng nhập")
-
-    @property
     def login_history_section(self) -> Locator:
         return self.page.get_by_role("heading", name="Lịch sử đăng nhập")
 

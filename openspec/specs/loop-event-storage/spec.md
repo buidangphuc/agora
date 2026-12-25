@@ -17,7 +17,7 @@ The tracking consumer SHALL store a TrackingEvent whose EventType is `EVENT_TYPE
 #### Scenario: Loop storage: a produced event of each new type reaches the warehouse
 - **WHEN** one TrackingEvent envelope of each new type, each with a unique event id and session id, is produced to analytics.events
 - **THEN** the warehouse holds exactly one row per event id whose `event_type` is the matching lowercase name
-- **VERIFIED BY**: e2e `features/tracking/loop_event_storage.feature` "Loop storage: a produced event of each new type reaches the warehouse"
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/events/tracking_test.go` `TestNewLoopEventTypesMapToNames`; `contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go` `TestWriteIsIdempotentOnEventID`
 
 #### Scenario: Loop storage: existing types keep their names
 - **WHEN** a TrackingEvent of each existing EventType value 1 to 14 is mapped
@@ -36,8 +36,7 @@ The consumer SHALL persist the `properties` map, `listing_id`, session and anony
 #### Scenario: Loop storage: properties and listing id are preserved
 - **WHEN** an `ai_interaction` event with properties `surface=assistant`, `action=accepted` and listing id "l-1", and an `alert_subscribe` event with `alert_type=price_drop`, are mapped
 - **THEN** each record carries exactly those properties and listing id, and the principal id of the envelope
-- **VERIFIED BY**: `analytics` `internal/events` `TestNewLoopEventsPreservePropertiesAndPrincipal`
-- **VERIFIED BY**: `e2e/tests/e2e/features/tracking/loop_event_storage.feature` `Loop storage: a produced event of each new type reaches the warehouse`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/events/tracking_test.go` `TestNewLoopEventsPreservePropertiesAndPrincipal`
 
 #### Scenario: Loop storage: an event with no properties is stored with empty properties
 - **WHEN** a `referral_redeem` event with no properties is consumed
@@ -52,7 +51,7 @@ The consumer SHALL persist the `properties` map, `listing_id`, session and anony
 
 #### Scenario: Loop storage: a replayed event is stored once
 - **WHEN** the same `login` envelope (same event id) is produced to analytics.events twice
-- **THEN** the warehouse holds exactly one row for that event id after a 10 second settle (same pattern as `features/tracking/ingest_idempotency.feature`)
+- **THEN** the warehouse holds exactly one row for that event id after a 10 second settle
 - **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go` `TestWriteIsIdempotentOnEventID`
 
 ### Requirement: Non-tracking envelopes are still skipped

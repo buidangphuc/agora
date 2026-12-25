@@ -64,13 +64,6 @@ class SearchPage(BasePage):
         """A single facet bucket button by its `data-key` (e.g. '100000-500000')."""
         return self.page.locator(f'[data-testid="facet-bucket"][data-key="{key}"]')
 
-    @staticmethod
-    def bucket_count(bucket: Locator) -> int:
-        """Parse the `(N)` count rendered inside a facet bucket button."""
-        text = bucket.inner_text()
-        m = re.search(r"\((\d+)\)", text)
-        return int(m.group(1)) if m else -1
-
     # ── Discovery rework: sort, active filters, pagination, states, mobile ──
     @property
     def active_filters(self) -> Locator:
@@ -83,9 +76,6 @@ class SearchPage(BasePage):
     @property
     def clear_all_link(self) -> Locator:
         return self.page.get_by_role("link", name="Xóa tất cả bộ lọc")
-
-    def sort_link(self, label: str) -> Locator:
-        return self.page.get_by_role("link", name=label, exact=True)
 
     @property
     def price_sort_select(self) -> Locator:

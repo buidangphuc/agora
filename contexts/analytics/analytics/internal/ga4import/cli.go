@@ -29,16 +29,10 @@ func RunCLI(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	if day == "" {
 		day = ImportDate(time.Now()).Format(dateLayout)
 	}
-	base := strings.TrimSpace(settings.GA4.ImportTriggerURL)
-	u, err := url.Parse(base)
-	if err != nil {
-		_, _ = fmt.Fprintf(stderr, "invalid GA4_IMPORT_TRIGGER_URL %q: %v\n", base, err)
-		return 1
+	u := url.URL{
+		Scheme: "http", Host: settings.GA4.ImportTriggerAddr, Path: TriggerPath,
+		RawQuery: url.Values{"date": {day}}.Encode(),
 	}
-	q := u.Query()
-	q.Set("date", day)
-	u.RawQuery = q.Encode()
-
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, u.String(), nil)
 	if err != nil {
 		_, _ = fmt.Fprintf(stderr, "ga4import %s: %v\n", day, err)

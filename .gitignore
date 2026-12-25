@@ -67,3 +67,4 @@ metrics/kev-eval/runs/*/*/raw/
 
 # ── Leftover nested git dirs from the polyrepo snapshot era ──
 **/.git__snapshot_disabled/
+testdata/rapid/

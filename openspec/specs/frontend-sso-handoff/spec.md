@@ -27,6 +27,7 @@ redirect (303) to `next` without the code. GET and HEAD SHALL NOT consume the co
 #### Scenario: POST redeems and redirects without the code
 - **WHEN** the confirmation form is submitted and redemption succeeds
 - **THEN** the response is 303 to `/seller/orders`, sets `seller_session` and `seller_refresh` cookies, has `Referrer-Policy: no-referrer`, and the Location contains no `code`
+- **VERIFIED BY**: `packages/web/session/src/handoff.test.ts` `POST redeems and redirects without the code`, `apps/seller/src/app/auth/handoff/route.test.ts` `[Buyer to seller signed in / Seller to buyer signed in] mounts GET, HEAD and POST`, `contexts/identity/identity/internal/identity/handoff_test.go` `TestRedeemOpensNewSession`
 
 #### Scenario: Forged cross-site POST is refused
 - **WHEN** a POST to `/auth/handoff` arrives with `Origin: https://evil.example` (or `Sec-Fetch-Site: cross-site`)
@@ -180,6 +181,7 @@ Ingress and the Next server logs of the buyer and seller apps SHALL redact the `
 #### Scenario: Reused link shows the login form
 - **WHEN** the same hand-off URL is opened a second time in a fresh browser context
 - **THEN** the seller app shows its login form and no `seller_session` cookie is set
+- **VERIFIED BY**: `packages/web/session/src/handoff.test.ts` `invalid code on GET falls back to login`, `contexts/identity/identity/internal/identity/handoff_test.go` `TestRedeemReuseRefused`, `contexts/identity/identity/internal/identity/handoff_test.go` `TestPeekFailuresIndistinguishable`, `contexts/identity/identity/internal/store/handoff_pg_test.go` `TestHandoffPeekRefusesInvalid`, `contexts/identity/identity/internal/store/handoff_pg_test.go` `TestHandoffRedeemIsAtomic`
 
 #### Scenario: Expired link shows the login form
 - **WHEN** a hand-off URL is opened 61 s after it was built

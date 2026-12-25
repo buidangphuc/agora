@@ -40,10 +40,6 @@ def _lid(world: World, name: str) -> str:
     return _x(world)["listings"][name][0]
 
 
-def _title(world: World, name: str) -> str:
-    return _x(world)["listings"][name][1]
-
-
 def _new_seller(world: World, name: str) -> dict:
     x = _x(world)
     user = se.new_seller(f"sel_{name.lower()}")

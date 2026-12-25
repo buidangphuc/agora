@@ -10,11 +10,9 @@ from tests.e2e.support import eval_stack as st
 from .eval_behaviour_steps import *  # noqa: F403
 from .eval_behaviour_steps import row
 from .eval_common_steps import *  # noqa: F403
-from .eval_controls_steps import *  # noqa: F403
 from .eval_covert_steps import *  # noqa: F403
 from .eval_covert_steps import replies, send, users
 from .eval_judges_steps import *  # noqa: F403
-from .eval_labeling_steps import *  # noqa: F403
 
 
 @step(parsers.re(r'UserErased arrives for "(?P<who>[^"]+)"'))

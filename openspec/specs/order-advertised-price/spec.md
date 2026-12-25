@@ -52,7 +52,7 @@ Before creating the saga or reserving any stock, voucher or flash hold, `CreateO
 #### Scenario: Advertised price: Ended sale is refused end to end and the retry is charged the regular price
 - **WHEN** a buyer carts a flash-priced listing, the campaign is switched off, and the buyer calls CreateOrder, then GetCart, then CreateOrder again
 - **THEN** the first call fails with `failed_precondition` "price changed", the cart shows the regular price, and the second call returns an order whose item unit_price is the regular price
-- **VERIFIED BY**: e2e `features/order/advertised_price.feature` "Advertised price: Ended sale is refused end to end and the retry is charged the regular price"
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/flashprice_test.go` `TestCheckoutEndedSaleRefusedAndRepriced`; `contexts/ordering/order/internal/rpc/flashprice_test.go` `TestCreateOrderPriceChangedFailedPrecondition`; `contexts/ordering/order/internal/order/flashprice_test.go` `TestCheckoutRetryAfterRepriceSucceeds`
 
 ### Requirement: Flash-priced lines hold campaign stock in Phase A
 
@@ -130,7 +130,7 @@ Before `commitDomainReservations` runs, `runCheckout` SHALL store the reservatio
 #### Scenario: Advertised price: Placing a flash-priced order grows stock_sold end to end
 - **WHEN** a buyer places a flash-priced order of quantity 2
 - **THEN** the campaign's `stock_sold` is 2 higher without waiting for payment
-- **VERIFIED BY**: `e2e/tests/e2e/features/order/advertised_price.feature` `Advertised price: Flash price is visible end to end after add-to-cart`
+- **VERIFIED BY**: `e2e/tests/e2e/features/order/advertised_price.feature` `Advertised price: Cancelled placed order returns flash units end to end`
 
 ### Requirement: Flash holds are released on compensation and cancel
 
@@ -318,7 +318,7 @@ Before `commitDomainReservations` runs, `runCheckout` SHALL store the reservatio
 #### Scenario: Advertised price: Flash price is visible end to end after add-to-cart
 - **WHEN** a buyer adds a listing with an active campaign (sale_price below the regular price) through the gateway
 - **THEN** `GetCart` returns the line unit_price equal to the campaign sale_price
-- **VERIFIED BY**: e2e `features/order/advertised_price.feature` "Advertised price: Flash price is visible end to end after add-to-cart"
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/cart_test.go` `TestAddToCartFlashPriceListingWide`; `contexts/ordering/order/internal/order/flashprice_test.go` `TestCheckoutChargesFlashPrice`
 
 ### Requirement: A flash price that cannot be confirmed fails the checkout closed
 

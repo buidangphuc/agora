@@ -18,7 +18,7 @@ if [ -z "$OVERLAYS" ]; then
   exit 2
 fi
 LEFT_OUT="not langfuse and not needs_langfuse and not needs_next_dev"
-SLOW=(--ignore tests/e2e/static/test_pft_deploy.py --ignore tests/e2e/static/test_pft_import.py)
+SLOW=(--ignore tests/e2e/static/test_pft_deploy.py)
 runner() { e2e/.venv/bin/python tools/devenv/agora_env.py e2e "$@"; }
 
 failed=0
@@ -41,5 +41,5 @@ for part in "$@"; do
   echo "$part rc=$rc $(grep -E '(passed|failed|error).* in ' "$log" | tr '\n' ';') $log"
   grep -hE '^(FAILED|ERROR)' "$log" | cut -c1-240
 done
-echo "left out: scenarios marked langfuse, needs_langfuse or needs_next_dev, and test_pft_deploy.py, test_pft_import.py"
+echo "left out: scenarios marked langfuse, needs_langfuse or needs_next_dev, and test_pft_deploy.py"
 exit $failed

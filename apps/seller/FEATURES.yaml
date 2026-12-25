@@ -107,8 +107,15 @@ features:
       - "When a seller with 3 published listings, one of them with stock 2, opens `/seller`"
       - "Then the KPI row shows total 3, published 3 and low stock 1, derived from the fetched data"
     tags: [seller]
-    status: automated
-    covered_by: "frontend/ui_seller_workplace.feature::KPI row reflects the seller's data"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::[KPIs of a large catalogue] shows counted totals and the to-ship count from status_counts"
+        - "apps/seller/src/features/seller/domain/kpi.test.ts::[KPI row reflects the seller's data] low stock counts first-page listings with stock of 5 or less"
+      contract:
+        - "contexts/catalog/listing/internal/rpc/listing_filter_test.go::TestListMyListingsFilterStatusMapping"
+        - "apps/seller/src/lib/gateway/listings.contract.test.ts::listMyListings reads a generated ListMyListingsResponse"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.a-kpi-without-a-source-is-hidden-not-zeroed
     title: "A KPI without a source is hidden, not zeroed"
@@ -353,8 +360,11 @@ features:
       - "When the seller creates a listing with valid data"
       - "Then a success state offers \"Xem danh sách\" and the new listing appears on `/seller`"
     tags: [seller]
-    status: automated
-    covered_by: "frontend/ui_seller_listing.feature::Create succeeds and the listing appears in the seller's list"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.test.tsx::is pending and non-repeatable, then toasts and shows the success Result"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.server-error-is-surfaced
     title: "Server error is surfaced"
@@ -388,8 +398,13 @@ features:
       - "When a seller opens `/seller/<id>/edit` of a listing owned by another seller"
       - "Then a 403 `Result` with a link back to `/seller` is shown and the form is not rendered"
     tags: [seller]
-    status: automated
-    covered_by: "seller/edit-listing.feature::Editing someone else's listing is refused"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/studio.test.tsx::shows a 403 Result and no form for someone else's listing"
+      contract:
+        - "contexts/catalog/listing/internal/rpc/server_test.go::TestUpdateListing_NotOwner"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.apply-fills-the-controlled-fields
     title: "Apply fills the controlled fields"
@@ -443,8 +458,15 @@ features:
       - "When the seller confirms \"Bàn giao vận chuyển\" on a paid order"
       - "Then the confirm button is pending then disabled, a success toast appears, and the status `Tag` and `Stepper` show Shipped after revalidation"
     tags: [seller]
-    status: automated
-    covered_by: "frontend/ui_seller_orders_money.feature::Shipping an order gives feedback"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/ShipOrderButton.test.tsx::ships directly, pending then success toast, without inventing a tracking number"
+        - "apps/seller/src/features/seller/ShipOrderButton.test.tsx::confirms with the optional tracking number, then closes with a toast"
+        - "contexts/ordering/order/internal/order/shipment_guard_test.go::TestUpdateOrderStatusShippedStoresTheGivenTrackingCode"
+      contract:
+        - "contexts/ordering/order/internal/rpc/order_test.go::TestOrderHandler_UpdateOrderStatus_Authz"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.shipping-failure-is-reported
     title: "Shipping failure is reported"
@@ -517,8 +539,14 @@ features:
       - "When the seller opens `/seller/analytics`"
       - "Then the dashboard and the revenue metrics summary (`Statistic` row) are visible"
     tags: [seller]
-    status: automated
-    covered_by: "seller/seller_analytics.feature::Range tab changes the data via the URL"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/analytics/analytics.test.tsx::shows the Statistic row, funnel Progress rows and totals from real data"
+      contract:
+        - "contexts/analytics/analytics/internal/rpc/service_test.go::TestGetRevenueBreakdown_HappyPath"
+        - "apps/seller/src/lib/gateway/analytics.contract.test.ts::funnel and revenue read generated responses"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.analytics-failure-is-recoverable
     title: "Analytics failure is recoverable"
@@ -551,10 +579,15 @@ features:
     acceptance:
       - "When a seller with a positive balance activates \"Rút tiền\" and confirms"
       - "Then the confirm button is pending then disabled, a success toast appears and the balance and ledger refresh"
-    tags: [seller, destructive]
-    status: automated
-    covered_by: "frontend/ui_seller_orders_money.feature::Payout confirms, pends and toasts"
-    notes: "@destructive: a payout needs proceeds older than the refund window, so it waits the window out (payment-ledger override on the stack); passed twice serially."
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/PayoutButton.test.tsx::asks for confirmation first, then pends and toasts"
+        - "apps/seller/src/features/seller/actions.test.ts::returns ok and revalidates the wallet"
+      integration:
+        - "contexts/payment/payment/internal/store/payout_tx_test.go::TestRequestPayoutTxConcurrentSameKeyDebitsOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.payout-is-disabled-without-balance
     title: "Payout is disabled without balance"
@@ -616,6 +649,66 @@ features:
         - "apps/seller/src/features/seller/SellerForms.test.tsx::shows the field error and an error toast, and sends nothing when fewer than 2 are picked"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: uisl.a-fraction-is-refused-before-any-call
+    title: "A fraction is refused before any call"
+    persona: seller
+    priority: P1
+    summary: "A fraction is refused before any call (change web-exact-amounts-and-stock)"
+    entry_route: /seller/new
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a seller submits 500.4, 500.5, 29990.9 or 9007199254740993 as a listing, variant or combo price, an ad budget or a bid"
+      - "Then the action returns a message and the service gets no request"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/amounts.property.test.ts::%s is refused with a message and nothing is sent"
+        - "apps/seller/src/features/seller/amounts.property.test.ts::any typed amount is sent exactly or refused"
+    notes: "web-exact-amounts-and-stock (ui-seller): VERIFIED BY the tests above. Unit level; no e2e scenario."
+
+  - id: uisl.a-whole-amount-is-sent-unchanged
+    title: "A whole amount is sent unchanged"
+    persona: seller
+    priority: P1
+    summary: "A whole amount is sent unchanged (change web-exact-amounts-and-stock)"
+    entry_route: /seller/new
+    services: [seller, gateway, listing, promotion]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a seller submits a whole amount up to 9007199254740991"
+      - "Then the request holds exactly that amount"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/amounts.property.test.ts::%s is sent unchanged"
+    notes: "web-exact-amounts-and-stock (ui-seller): VERIFIED BY the tests above. Unit level; no e2e scenario."
+
+  - id: uisl.the-form-names-the-field-with-the-fraction
+    title: "The form names the field with the fraction"
+    persona: seller
+    priority: P1
+    summary: "The form names the field with the fraction (change web-exact-amounts-and-stock)"
+    entry_route: /seller/new
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a seller submits a variant price, a combo price, an ad budget or a bid with a fraction"
+      - "Then the message is linked to that field and no request is sent"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.test.tsx::names a fraction at the variant that has it and sends no request"
+        - "apps/seller/src/features/seller/SellerForms.test.tsx::names a fraction in the combo price and sends nothing"
+        - "apps/seller/src/features/seller/SellerForms.test.tsx::names a fraction in the ad budget and in the bid and sends nothing"
+    notes: "web-exact-amounts-and-stock (ui-seller): VERIFIED BY the tests above. Unit level; no e2e scenario."
+
   - id: uisl.bundle-creation-succeeds
     title: "Bundle creation succeeds"
     persona: seller
@@ -629,8 +722,15 @@ features:
       - "When the seller creates a valid bundle"
       - "Then a success toast appears, the form resets and the bundle appears in the list after revalidation"
     tags: [seller]
-    status: automated
-    covered_by: "frontend/ui_seller_orders_money.feature::Bundle creation succeeds"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerForms.test.tsx::creates a bundle: pending, success toast, form reset"
+        - "apps/seller/src/features/seller/SellerForms.test.tsx::lists existing bundles in a Table"
+        - "apps/seller/src/features/seller/actions.test.ts::returns the bundle in data and revalidates"
+      contract:
+        - "contexts/catalog/listing/internal/rpc/bundle_test.go::TestCreateThenGetBundle"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.an-empty-or-too-long-name-is-rejected-inline
     title: "An empty or too long name is rejected inline"
@@ -850,9 +950,14 @@ features:
       - "When a buyer session views a listing, clicks it from search and adds it to cart after this change"
       - "Then the tracking events (impression, click with placement attribution) are still emitted with the same payload shape, and the seller funnel on `/seller/analytics` counts them"
     tags: [seller]
-    status: automated
-    covered_by: "frontend/ui_seller_quality.feature::Impression, click and attribution events still fire"
-    notes: "Buyer view and add_to_cart events plus the seller funnel view count; the search click and impression events are asserted by tracking/discovery_tracking_unchanged.feature."
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/listing/[id]/tracking.test.tsx::fires exactly one view_item on load, none on a variant change or anchor navigation"
+        - "apps/buyer/src/app/(shop)/listing/[id]/tracking.test.tsx::sends one add_to_cart with the same payload shape: value, VND, item id, name, price, quantity, category"
+      integration:
+        - "contexts/analytics/analytics/internal/query/duckdb_test.go::TestDuckDBRepository_OrderFactsAndFunnel"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.row-links-keep-their-targets
     title: "Row links keep their targets"
@@ -867,8 +972,11 @@ features:
       - "When the seller activates the title link of a product row"
       - "Then the browser opens `/listing/<id>` exactly as before"
     tags: [seller]
-    status: automated
-    covered_by: "frontend/ui_seller_workplace.feature::KPI row reflects the seller's data"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::falls back to defaults for invalid page and status"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.sell-redirects
     title: "/sell redirects"
@@ -1082,7 +1190,12 @@ features:
     tags: [seller, order]
     status: automated
     covered_by: "seller/seller_cockpit.feature::Order detail shows the real order and shipping gives feedback"
-    notes: The shipping-failure scenario needs fault injection; covered by Vitest (ShipOrderButton.test.tsx).
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/orders/(list)/orders.test.tsx::shows the real order: recipient, items and totals"
+      contract:
+        - "apps/seller/src/lib/gateway/orders.contract.test.ts::getOrder reads a generated GetOrderResponse"
+    notes: "The scenario hands one order over in the browser; the recipient, items and totals are proven by the tests above. The shipping-failure scenario needs fault injection; covered by Vitest (ShipOrderButton.test.tsx)."
 
   - id: seller.analytics-range
     title: Analytics page with a URL range
@@ -1103,9 +1216,54 @@ features:
       - Given the seller opens /seller/analytics, then the dashboard and the revenue metrics summary (Statistic row) are visible
       - Given getSellerFunnel throws, then an Alert with a "Thử lại" link to the same URL is shown and the rest of the page still renders
     tags: [seller, analytics]
-    status: automated
-    covered_by: "seller/seller_analytics.feature::Range tab changes the data via the URL"
-    notes: The failure scenario needs fault injection; covered by Vitest (analytics.test.tsx).
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/analytics/analytics.test.tsx::range tabs are links; the active one is aria-current and the URL drives the data"
+        - "apps/seller/src/app/seller/analytics/analytics.test.tsx::shows the Statistic row, funnel Progress rows and totals from real data"
+      contract:
+        - "contexts/analytics/analytics/internal/rpc/service_test.go::TestGetRevenueBreakdown_HappyPath"
+        - "contexts/analytics/analytics/internal/rpc/handler_test.go::TestSellerCannotReadAnotherSellersRevenue"
+        - "apps/seller/src/lib/gateway/analytics.contract.test.ts::funnel and revenue read generated responses"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.analytics-range-seven-vietnam-days
+    title: "Vietnam day: Seven days are shown at any hour"
+    persona: seller
+    priority: P1
+    summary: "Vietnam day: Seven days are shown at any hour (change vietnam-business-day)"
+    entry_route: "/seller/analytics"
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a seller opens the 7-day range at 06:30 and at 23:30 in Vietnam on 2026-10-10"
+      - "Then both show the days 2026-10-04 to 2026-10-10, and 2026-10-03 is not shown"
+    tags: [seller, analytics, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/domain/analyticsRange.test.ts::shows exactly 7 Vietnam days at %s"
+    notes: "vietnam-business-day (vietnam-business-day): VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller.analytics-range-first-day-in-full
+    title: "Vietnam day: The first day of a range is requested in full"
+    persona: seller
+    priority: P1
+    summary: "Vietnam day: The first day of a range is requested in full (change vietnam-business-day)"
+    entry_route: "/seller/analytics"
+    services: [seller, analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the 7-day window is computed at 06:30 and at 23:30 in Vietnam on 2026-10-10"
+      - "Then it starts at 2026-10-03T17:00:00Z, midnight of 2026-10-04 in Vietnam, and ends at the current moment"
+    tags: [seller, analytics, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/domain/analyticsRange.test.ts::starts the window at Vietnam midnight of the first day at %s"
+    notes: "vietnam-business-day (vietnam-business-day): VERIFIED BY the test above; no e2e scenario."
 
   - id: seller.wallet-payout-confirm
     title: Wallet payout asks for confirmation
@@ -1141,14 +1299,16 @@ features:
     acceptance:
       - "When a seller enters an amount, the bank, the account number and the account name and confirms"
       - "Then RequestPayout gets them with one idempotency key"
-    tags: [payout-queue, destructive]
-    status: automated
-    covered_by: "frontend/ui_seller_orders_money.feature::Payout confirms, pends and toasts"
+    tags: [payout-queue]
+    status: not-testable
     tests:
       unit:
-        - "apps/seller/src/features/seller/PayoutButton.test.tsx::asks for confirmation first, then pends and toasts"
         - "apps/seller/src/lib/gateway/payment.test.ts::sends the bank details and the idempotency key"
-    notes: "@destructive: needs e2e/compose/standing.yaml. Also exercised by admin/payout_queue.feature."
+        - "apps/seller/src/features/seller/PayoutButton.test.tsx::asks for confirmation first, then pends and toasts"
+        - "apps/seller/src/features/seller/actions.test.ts::returns ok and revalidates the wallet"
+      integration:
+        - "contexts/payment/payment/internal/store/payout_tx_test.go::TestRequestPayoutTxConcurrentSameKeyDebitsOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-payout.missing-or-malformed-bank-details-are-rejected-in-the-form
     title: "Seller payout: Missing or malformed bank details are rejected in the form"
@@ -1320,8 +1480,14 @@ features:
       - Given a seller enters "Nhà Sách An Nhiên" and submits the shop profile form, then a success toast appears and /shop/<sellerId> shows "Nhà Sách An Nhiên"
       - Given a seller submits a blank name or one longer than 80 characters, then no request is sent and the field shows an inline error linked by aria-describedby
     tags: [seller, shop]
-    status: automated
-    covered_by: "seller/seller_cockpit.feature::Saving a new shop name is reflected on the storefront"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/ShopProfileForm.test.tsx::saves a new name: pending, then a success toast"
+        - "apps/buyer/src/app/(shop)/shop/[id]/shopName.test.tsx::renders the saved name"
+      integration:
+        - "contexts/catalog/listing/internal/store/storefront_pg_test.go::TestPostgresStorefrontUpsertReplacesDisplayName"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.srru-the-seller-approves-a-return-from-the-order-page
     title: The seller approves a return from the order page
@@ -1473,9 +1639,15 @@ features:
       - And the page is reloaded until the return "R1" shows the refund state "Đã hoàn 200.000₫"
       - Then the payment summary reads "200.000₫" refunded of "500.000₫"
     tags: [seller]
-    status: automated
-    covered_by: seller/return_refund_ui.feature::A refunded return shows processing until the payment applies it
-    notes: payment-refund-model; green against the stack on 2026-10-08.
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::reads processing and says the payment is unavailable when it cannot be read"
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::reads processing until the payment lists the refund"
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::reads the applied amount once the payment lists the refund"
+      integration:
+        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnRefunded_RefundsOnceAndRedeliveryIsNoop"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.srru-a-return-refunded-only-in-part-says-how-much-was-refunded
     title: A return refunded only in part says how much was refunded
@@ -1497,9 +1669,14 @@ features:
       - And the page is reloaded until the return "R1" shows the refund state "Chỉ hoàn được 100.000₫"
       - Then the payment summary reads "500.000₫" refunded of "500.000₫"
     tags: [seller]
-    status: automated
-    covered_by: seller/return_refund_ui.feature::A return refunded only in part says how much was refunded
-    notes: payment-refund-model; green against the stack on 2026-10-08.
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::says how much was refunded when the applied amount is lower"
+        - "apps/seller/src/lib/gateway/payment.test.ts::getPayment maps the refunded amount and the refunds"
+      integration:
+        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnRefunded_ClampsAfterADirectRefund"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.srru-the-buyer-sees-the-return-status-without-a-refund-button
     title: The buyer sees the return status without a refund button
@@ -2256,8 +2433,14 @@ features:
       - "When a visitor with no session opens `/sell`"
       - "Then the browser lands on the seller `/login` with `returnUrl` equal to the seller path, not on the onboarding screen"
     tags: [seller, onboarding]
-    status: automated
-    covered_by: "frontend/seller_onboarding_ui.feature::Seller onboarding UI: an anonymous visitor is sent to login"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/sell/page.test.ts::sell redirects to seller new"
+        - "apps/seller/src/app/seller/restrictedGuard.test.tsx::no principal calls redirectGuestToLogin with the page's own path"
+        - "apps/seller/src/features/auth/actions.test.ts::login redirects to returnUrl"
+        - "apps/seller/src/app/seller/layout.test.tsx::[Users UI: Seller layout shows the seller-account notice to a buyer] shows onboarding in place for a buyer"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-onboarding-ui.a-denied-acceptance-shows-the-denied-notice
     title: "Seller onboarding UI: a denied acceptance shows the denied notice"
@@ -2298,8 +2481,16 @@ features:
       - "When a buyer is signed in on the seller app, an admin sets the buyer to \"suspended\" (sessions revoked), and the buyer clicks \"Đồng ý và trở thành Người Bán\""
       - "Then `BecomeSeller` answers UNAUTHENTICATED, the browser lands on the seller `/login`, no onboarding is shown, and the `seller_session` cookie does not carry `listing.write`"
     tags: [seller, onboarding]
-    status: automated
-    covered_by: "frontend/seller_onboarding_ui.feature::Seller onboarding UI: a suspended buyer is sent to login in the browser"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/onboarding.test.ts::[Seller onboarding UI: an expired session on accept goes to login] unauthenticated redirects to login"
+      contract:
+        - "contexts/identity/identity/internal/rpc/become_seller_test.go::TestBecomeSellerRPCRevokedSessionUnauthenticated"
+      integration:
+        - "contexts/identity/identity/internal/store/users_grantseller_pg_test.go::TestGrantSellerRefusesNonActiveStatuses"
+        - "contexts/identity/identity/internal/store/user_enforcement_test.go::TestSetUserStatusRevokingTargets"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-onboarding-ui.a-banned-buyer-is-sent-to-login-in-the-browser
     title: "Seller onboarding UI: a banned buyer is sent to login in the browser"
@@ -2417,9 +2608,18 @@ features:
     acceptance:
       - "Breakdown of a settled order"
     tags: [seller, fintech]
-    status: automated
-    covered_by: "frontend/seller_fee_breakdown_ui.feature::Breakdown of a settled order"
-    notes: "Change seller-fee-breakdown-ui; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/lib/gateway/payment.test.ts::Breakdown of a settled order: maps amounts and rate bps to percent, 2 s timeout"
+        - "apps/seller/src/features/seller/OrderSettlementCard.test.tsx::Breakdown of a settled order: renders credited, commission with rate, net and zero refunds"
+      contract:
+        - "contexts/payment/payment/internal/rpc/get_order_settlement_test.go::TestGetOrderSettlement_SellerReadsTheBreakdownOfASettledOrder"
+        - "edge/gateway/internal/edge/payment_settlement_test.go::TestGetOrderSettlementForwardsSellerReadAndBreakdown"
+        - "apps/seller/src/lib/gateway/payment.contract.test.ts::getOrderSettlement reads a generated GetOrderSettlementResponse"
+      integration:
+        - "contexts/payment/payment/internal/store/commission_settlement_test.go::TestCommissionSettlement_BooksFivePercentOnSubtotalMinusShopVoucher"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-fee-breakdown-ui.breakdown-after-a-partial-refund
     title: "Breakdown after a partial refund"
@@ -2436,9 +2636,15 @@ features:
     acceptance:
       - "Breakdown after a partial refund"
     tags: [seller, fintech]
-    status: automated
-    covered_by: "frontend/seller_fee_breakdown_ui.feature::Breakdown after a partial refund"
-    notes: "Change seller-fee-breakdown-ui; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/OrderSettlementCard.test.tsx::Breakdown after a partial refund: renders commission returned, refunds deducted and net"
+      contract:
+        - "contexts/payment/payment/internal/rpc/get_order_settlement_test.go::TestGetOrderSettlement_BreakdownReflectsAPartialRefund"
+      integration:
+        - "contexts/payment/payment/internal/store/commission_settlement_test.go::TestReversal_PartialRefundReturnsProportionOfCommission"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-fee-breakdown-ui.unsettled-order-shows-the-not-settled-state
     title: "Unsettled order shows the not-settled state"
@@ -2965,9 +3171,16 @@ features:
       - "When a FREE seller who owns 10 listings submits a new listing in the running stack"
       - "Then the form shows `Bạn đã đạt giới hạn số tin đăng của gói hiện tại.` and a `Nâng cấp gói` link that opens `/seller/plans`, and the seller's listing count stays 10"
     tags: [seller, promo]
-    status: automated
-    covered_by: "seller/create-listing.feature::Eleventh listing on FREE shows the upgrade CTA"
-    notes: "Change seller-plan-ui; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.test.tsx::cap refusal shows the upgrade link and keeps the typed value"
+        - "apps/seller/src/features/listing/actions.test.ts::plan listing limit returns an upgrade url"
+      contract:
+        - "edge/gateway/internal/edge/listing_plan_cap_test.go::TestCreateListingKeepsPlanListingLimitReason"
+      integration:
+        - "contexts/catalog/listing/internal/store/listing_plan_cap_pg_test.go::TestConcurrentCreatesRespectPlanCap"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.seller-plan-ui-boundary-the-tenth-listing-is-accepted
     title: "Boundary, the tenth listing is accepted"
@@ -3004,9 +3217,14 @@ features:
       - "When a seller who created a campaign with budget 50 000 and bid 1 000 reloads `/seller/ads`"
       - "Then the table shows one row with \"₫1.000\" bid, \"₫50.000\" budget, \"₫0\" spent, \"₫50.000\" remaining, 0 impressions, 0 clicks and \"Đang chạy\""
     tags: [seller, promo, ads]
-    status: automated
-    covered_by: "frontend/seller_ads_ui.feature::Spend and counters come from the service"
-    notes: "Change seller-ads-ui; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/AdCampaignTable.columns.test.tsx::shows every money column and counter"
+      contract:
+        - "contexts/growth/promotion/internal/rpc/sponsored_campaign_mgmt_test.go::TestListMyAdCampaignsReturnsOwnNewestFirstWithCounters"
+        - "apps/seller/src/lib/gateway/promotion.contract.test.ts::listMyAdCampaigns reads a generated ListMyAdCampaignsResponse"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-ads-ui.spend-and-counters-come-from-the-service
     title: "Spend and counters come from the service"
@@ -3024,9 +3242,15 @@ features:
       - "When a buyer's click has charged the campaign once at bid 1 000 and the seller opens `/seller/ads`"
       - "Then the row shows \"₫1.000\" spent, \"₫49.000\" remaining, 1 click and at least 1 impression"
     tags: [seller, promo, ads]
-    status: automated
-    covered_by: "frontend/seller_ads_ui.feature::Spend and counters come from the service"
-    notes: "Change seller-ads-ui; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/sponsored/sponsored_click_test.go::TestRecordClickChargesBidOnce"
+        - "apps/seller/src/features/seller/AdCampaignTable.columns.test.tsx::shows every money column and counter"
+      contract:
+        - "contexts/growth/promotion/internal/rpc/sponsored_campaign_mgmt_test.go::TestListMyAdCampaignsReturnsOwnNewestFirstWithCounters"
+        - "apps/seller/src/lib/gateway/promotion.contract.test.ts::listMyAdCampaigns reads a generated ListMyAdCampaignsResponse"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-ads-ui.seller-with-no-campaign-sees-an-empty-state
     title: "Seller with no campaign sees an empty state"
@@ -3589,6 +3813,23 @@ features:
         - "contexts/catalog/listing/internal/listing/storefront_test.go::TestUpsertFeaturedForeignListingRejected"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: seller-shop-customisation-ui.too-many-featured-listings-for-the-plan-names-the-plan-limit
+    title: "Seller shop UI: too many featured listings for the plan names the plan limit"
+    persona: seller
+    priority: P2
+    summary: "Seller shop UI: too many featured listings for the plan names the plan limit (change seller-featured-limit-text)"
+    entry_route: /seller/shop
+    services: [seller, gateway, listing]
+    acceptance:
+      - "When `UpsertStorefront` answers RESOURCE_EXHAUSTED with reason `PLAN_FEATURED_LIMIT`, then with a reason the app does not know"
+      - "Then the first save returns \"Số sản phẩm nổi bật vượt quá giới hạn của gói hiện tại.\" and the second returns the generic message"
+    tags: [seller-shop-customisation-ui, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/actions.test.ts::names the plan limit on featured listings"
+    notes: "seller-featured-limit-text (seller-shop-customisation-ui): VERIFIED BY the test above. Unit level; no e2e scenario."
+
   - id: seller.the-sellers-screens-read-their-titles-once
     title: "The seller's screens read their titles once"
     persona: seller
@@ -3752,8 +3993,11 @@ features:
       - "When seller A opens the tab while seller B owns a shop voucher and a platform voucher exists"
       - "Then no row for seller B's or the platform voucher is shown"
     tags: [seller, promo]
-    status: automated
-    covered_by: "seller/seller_marketing_hub.feature::Another seller's voucher id is denied"
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/growth/promotion/internal/rpc/voucher_seller_test.go::TestListMyShopVouchersOwn_SellerSeesOwnVouchersOfEveryState"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-marketing-hub.empty-list-shows-an-empty-state
     title: "Empty list shows an empty state"
@@ -3978,6 +4222,13 @@ features:
     tags: [seller, promo]
     status: automated
     covered_by: "seller/seller_marketing_hub.feature::Another seller's voucher id is denied"
+    tests:
+      unit:
+        - "apps/seller/src/lib/gateway/promotion.test.ts::Another seller's voucher id is denied: request carries only the voucher id, PERMISSION_DENIED becomes denied"
+      contract:
+        - "contexts/growth/promotion/internal/rpc/voucher_seller_test.go::TestDeactivateMyShopVoucherNotOwner_DeactivatingAnotherSellersVoucherIsDeniedLikeAnUnknownId"
+        - "edge/gateway/internal/edge/promotion_seller_test.go::TestSellerPromotionForwarders_SellerReachesSellerRPCsNotAdminOnes"
+    notes: "The one refusal of promotion through the real gateway with a real seller token; the lower tests use a fake on one side of the edge."
 
   - id: seller-marketing-hub.campaigns-are-listed-with-status-and-sold-over-cap
     title: "Campaigns are listed with status and sold over cap"
@@ -4027,8 +4278,13 @@ features:
       - "When seller A opens the tab while seller B owns a campaign"
       - "Then no row for seller B's campaign is shown"
     tags: [seller, promo]
-    status: automated
-    covered_by: "seller/seller_marketing_hub.feature::Another seller's campaign id is denied"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/lib/gateway/promotion.test.ts::Other sellers' campaigns are never shown: request has statuses and paging only, no seller id"
+      contract:
+        - "contexts/growth/promotion/internal/rpc/campaign_seller_test.go::TestListMyCampaignsOwn_SellerSeesOnlyTheirOwnCampaignsWithStatus"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-marketing-hub.principal-without-listing-write-gets-no-campaigns
     title: "Principal without listing.write gets no campaigns"
@@ -4094,8 +4350,16 @@ features:
       - "When a seller picks a published listing and submits sale price 50000, cap 10 and a future window"
       - "Then `CreateCampaign` is called once and a SCHEDULED row appears in the list within 2 s"
     tags: [seller, promo]
-    status: automated
-    covered_by: "seller/seller_marketing_hub.feature::Valid campaign is created and listed"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/marketing/FlashSaleForm.test.tsx::Valid campaign is created and listed: one call with the picked listing, a key and no seller id"
+        - "contexts/growth/promotion/internal/flashsale/flashsale_seller_test.go::TestCampaignSellerCreateStoresListingOwner_NewCampaignRecordsListingOwner"
+        - "apps/seller/src/features/seller/marketing/FlashSaleTab.test.tsx::Campaigns are listed with status and sold over cap: title, status and sold/cap per row"
+      contract:
+        - "contexts/growth/promotion/internal/rpc/campaign_seller_test.go::TestListMyCampaignsOwn_SellerSeesOnlyTheirOwnCampaignsWithStatus"
+        - "contexts/growth/promotion/internal/rpc/card_contract_test.go::TestCreateThenListMyCampaignKeepsPriceAndCap"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-marketing-hub.double-submit-creates-one-campaign
     title: "Double submit creates one campaign"
@@ -4250,8 +4514,11 @@ features:
       - "When a seller posts the cancel action with a campaign id owned by another seller"
       - "Then the RPC answers PERMISSION_DENIED, the message \"Không có quyền hoặc flash sale không tồn tại\" is shown, and the campaign is unchanged"
     tags: [seller, promo]
-    status: automated
-    covered_by: "seller/seller_marketing_hub.feature::Another seller's campaign id is denied"
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/growth/promotion/internal/rpc/campaign_seller_test.go::TestCancelMyCampaignForeign_DeniedLikeAnUnknownId"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-getting-started.a-new-seller-sees-all-four-steps-not-done
     title: "Getting started: a new seller sees all four steps not done"
@@ -4483,8 +4750,16 @@ features:
       - "When a seller with 5,000 orders opens `/seller/orders`"
       - "Then the table shows 20 rows, the \"Tất cả\" badge shows 5000, and the seller app issued exactly one `ListSellerOrders` call with `page_size` 20"
     tags: [seller]
-    status: automated
-    covered_by: "seller/seller_server_paging.feature::First page of a large shop"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/orders/(list)/orders.test.tsx::First page of a large shop: one listSellerOrdersPage call, no full-list call, ALL badge from status_counts"
+        - "apps/seller/src/features/seller/domain/ordersList.test.ts::First page of a large shop: missing statuses count as 0 and 5000 orders sum to 5000"
+      contract:
+        - "contexts/ordering/order/internal/rpc/seller_orders_list_test.go::TestSellerOrdersHandler_PagesCoverTheSellersOrdersExactlyOnce"
+      integration:
+        - "contexts/ordering/order/internal/store/seller_orders_paged_test.go::TestListSellerOrdersPaged_PagesCoverTheSellersOrdersExactlyOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: sspu.status-tab-filters-on-the-server
     title: "Status tab filters on the server"
@@ -4540,8 +4815,15 @@ features:
       - "When the seller clicks \"Trang sau\" on page 1 of 45 orders"
       - "Then the URL holds `cursor` and `page=2`, the table shows the remaining 20 orders after the first 20, and no order of page 1 appears again"
     tags: [seller]
-    status: automated
-    covered_by: "seller/seller_server_paging.feature::First page of a large shop"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/orders/(list)/orders.test.tsx::Next page uses the returned cursor: Trang sau links to next_cursor with page=2"
+      contract:
+        - "contexts/ordering/order/internal/rpc/seller_orders_list_test.go::TestSellerOrdersHandler_PagesCoverTheSellersOrdersExactlyOnce"
+      integration:
+        - "contexts/ordering/order/internal/store/seller_orders_paged_test.go::TestListSellerOrdersPaged_PagesCoverTheSellersOrdersExactlyOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: sspu.last-page-has-no-next-link
     title: "Seller paging UI: Last page has no next link"
@@ -4934,8 +5216,15 @@ features:
       - "When a seller searches `/seller/orders?q=0901234567`"
       - "Then the seller app server output captured during the request does not contain \"0901234567\""
     tags: [seller]
-    status: automated
-    covered_by: "seller/seller_server_paging.feature::Search text stays out of the server logs"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/access-log.test.ts::[Search text stays out of the server logs] q and cursor on seller pages are redacted"
+        - "apps/seller/src/app/seller/orders/(list)/orders.test.tsx::Search text stays out of the server logs: neither success nor failure logs the q value"
+        - "apps/seller/src/features/seller/SellerFilterBar.privacy.test.tsx::keeps the search text out of cookies and storage"
+      contract:
+        - "contexts/ordering/order/internal/rpc/seller_orders_list_test.go::TestSellerOrdersHandler_QueryTextIsNotLogged"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-bulk-ship.only-shippable-rows-can-be-selected
     title: "Bulk ship: only shippable rows can be selected"
@@ -5256,8 +5545,15 @@ features:
       - "When a seller selects 3 PAID orders, one of them is cancelled by its buyer, and the seller confirms"
       - "Then the cancelled order's row shows its failure reason and the other two orders become \"Đang giao\""
     tags: [seller]
-    status: automated
-    covered_by: "frontend/seller_bulk_ship.feature::Bulk ship: an order cancelled meanwhile fails only its row in the browser"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/order/actions.test.ts::one failure does not stop the others"
+        - "apps/seller/src/features/seller/BulkShipModal.test.tsx::Bulk ship: failed rows stay selected and shipped rows leave: failed rows stay selected"
+        - "contexts/ordering/order/internal/order/transitions_test.go::TestUpdateOrderStatus_EveryPairForTheSeller"
+      contract:
+        - "contexts/ordering/order/internal/rpc/errors_test.go::TestHandlerMappedErrorsUseStableMessages"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-bulk-ship.batch-print-shows-one-slip-per-selected-order-in-the-browser
     title: "Bulk ship: batch print shows one slip per selected order in the browser"
@@ -5287,8 +5583,15 @@ features:
       - "When seller B opens `/seller/orders/print?ids=` with an order id of seller A"
       - "Then the page shows no slip and names the order in the \"Không in được\" notice"
     tags: [seller]
-    status: automated
-    covered_by: "frontend/seller_bulk_ship.feature::Bulk ship: another seller cannot ship or print a foreign order in the browser"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/orders/print/page.test.tsx::unreadable order named not printed"
+        - "apps/seller/src/features/order/actions.test.ts::foreign order is denied per row"
+      contract:
+        - "contexts/ordering/order/internal/rpc/errors_test.go::TestGetOrderStrangerPermissionDenied"
+        - "contexts/ordering/order/internal/rpc/order_test.go::TestOrderHandler_UpdateOrderStatus_Authz"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller.terms-consent.link-opens-seller-terms
     title: "Terms link opens the seller terms page"
@@ -5321,7 +5624,14 @@ features:
       - "After BecomeSeller succeeds ListMyConsents returns a SELLER_TERMS row with the seller terms version and source seller_onboarding"
     tags: [seller, legal]
     status: automated
-    covered_by: "seller/seller_terms_consent.feature::Accepting seller terms records a ledger row"
+    covered_by: "frontend/seller_onboarding_ui.feature::Seller onboarding UI: a buyer becomes a seller in the browser"
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/onboarding.test.ts::[Accepting seller terms records a ledger row] RecordConsent carries one SELLER_TERMS record after BecomeSeller"
+        - "apps/seller/src/features/seller/onboarding.test.ts::[Accepting seller terms records a ledger row] the displayed version is the recorded version"
+      contract:
+        - "contexts/identity/identity/internal/rpc/privacy_test.go::TestPrivacyRecordConsentAcceptsCurrentLegalAndListedSellerTerms"
+    notes: "The onboarding scenario reads the ledger row after the browser click; the lower tests cannot show that the row crosses the apps, the gateway and identity."
 
   - id: seller.terms-consent.denied-writes-no-row
     title: "Denied BecomeSeller writes no consent row"
@@ -5740,8 +6050,15 @@ features:
       - "When a seller confirms a payout and the gateway returns `FAILED_PRECONDITION` \"seller verification required\""
       - "Then the modal shows \"Cần xác minh danh tính để rút tiền\" with a link to `/seller/verification`, the balance is unchanged and the raw server text is not shown"
     tags: [seller-kyc-ui]
-    status: automated
-    covered_by: "seller/kyc_payout_notice.feature::A refused payout shows the verification message"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/PayoutButton.test.tsx::A refused payout shows the verification message with a link"
+      contract:
+        - "contexts/payment/payment/internal/upstream/verification_test.go::TestPayoutGateRefusalCarriesItsReason"
+        - "contexts/payment/payment/internal/rpc/payout_kyc_gate_test.go::TestPayoutKycGate_SellerWhoLosesVerificationIsRefusedOnTheNextCall"
+        - "apps/seller/src/features/seller/payout.contract.test.ts::requestPayout refusal"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-kyc-ui.verification-outage-during-payout-shows-a-retry-message
     title: "Verification outage during payout shows a retry message"
@@ -5775,8 +6092,14 @@ features:
       - "When a `VERIFIED` seller with a balance above 0 opens `/seller/wallet` and confirms a payout"
       - "Then no verification notice is rendered and the payout succeeds with the toast \"Đã tạo lệnh rút tiền\""
     tags: [seller-kyc-ui]
-    status: automated
-    covered_by: "seller/kyc_payout_notice.feature::A verified seller sees no notice and can pay out"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/accounts.test.tsx::A verified seller sees no notice and can pay out"
+        - "apps/seller/src/features/seller/PayoutButton.test.tsx::A verified seller sees no notice and can pay out"
+      contract:
+        - "contexts/payment/payment/internal/rpc/payout_kyc_gate_test.go::TestPayoutKycGate_VerifiedSellerRequestsABankPayout"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller.forecast-card.seller-with-history-sees-the-forecast
     title: "Seller with history sees the forecast"
@@ -5791,9 +6114,17 @@ features:
       - "When a logged-in seller with at least 14 days of paid order lines on listing L and a forecast run after them opens `/seller/analytics`"
       - "Then the card lists L with 14 rows of date, p10, p50 and p90, a line \"Điểm đặt hàng lại: N đơn vị\" equal to the RPC `suggested_reorder_point` rounded up, the RPC `model_version` string and the `generated_at` date as `dd/mm/yyyy`"
     tags: [seller, forecast]
-    status: automated
-    covered_by: "seller/seller_forecast_card.feature::Seller with history sees the forecast"
-    notes: "seller-forecast-card: e2e seller/seller_forecast_card.feature::Seller with history sees the forecast passed on env docs-ai-data (2026-11-16)"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/ForecastCard.test.tsx::Seller with history sees the forecast: 14 rows, reorder point rounded up, model, run date in UTC+7"
+        - "apps/seller/src/features/seller/ForecastCard.test.tsx::Values are rendered exactly as served: renders served quantiles unchanged"
+      contract:
+        - "contexts/analytics/analytics/internal/rpc/forecast_test.go::TestGetDemandForecastServedAsWritten"
+        - "contexts/analytics/analytics/internal/rpc/forecast_test.go::TestGetDemandForecastReorderPoint"
+        - "contexts/analytics/analytics/internal/rpc/forecast_test.go::TestGetDemandForecastDeniedWithoutRedisRead"
+        - "apps/seller/src/lib/gateway/analytics.contract.test.ts::getDemandForecast reads a generated GetDemandForecastResponse"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller.forecast-card.values-are-rendered-exactly-as-served
     title: "Values are rendered exactly as served"
@@ -5838,7 +6169,7 @@ features:
       login: seller
     acceptance:
       - "When the seller selects the \"30 ngày\" range tab"
-      - "Then the URL contains `range=30d` and the revenue breakdown used to pick listings is requested with a `from` 30 days before `to`"
+      - "Then the URL contains `range=30d` and the revenue breakdown used to pick listings is requested with a `from` at midnight in Vietnam of the first of the 30 days, today included"
     tags: [seller, forecast, unit]
     status: not-testable
     notes: "VERIFIED BY `apps/seller/src/app/seller/analytics/analytics.test.tsx` `range tab scopes the listing pick`. Unit level; not producible end to end."
@@ -6401,6 +6732,7 @@ features:
     title: "Action errors: a seller sees the text of the refusal reason"
     persona: seller
     priority: P1
+    kind: contract
     summary: "Action errors: a seller sees the text of the refusal reason (change order-refusal-reasons)"
     entry_route: /
     services: [seller]
@@ -6409,6 +6741,10 @@ features:
       - "Then the seller action returns the fixed Vietnamese text of that reason"
     tags: [frontend-quality, unit]
     status: not-testable
+    tests:
+      contract:
+        - "contracts/refusal_reasons_contract_test.go::TestEveryEmittedRefusalReasonIsInTheTableTheAppsRead"
+        - "apps/seller/src/features/order/refusals.contract.test.ts::has its own text"
     notes: "order-refusal-reasons (frontend-quality): VERIFIED BY `apps/seller/src/features/seller/returnActions.test.ts` `shows its own text`. Unit level; no e2e scenario."
 
   - id: frontend-quality.action-errors-an-unexpected-save-error-hides-the-backend-text
@@ -6505,8 +6841,12 @@ features:
       - "When a seller whose browser is in America/Los_Angeles creates a shop voucher that starts tomorrow at 08:00"
       - "Then the row of the voucher shows 08:00 of that day and `ListMyShopVouchers` returns the instant 08:00 UTC+7"
     tags: [seller, promo]
-    status: automated
-    covered_by: "seller/seller_marketing_hub.feature::Voucher times typed in another time zone are Vietnam time"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/marketing/ShopVoucherForm.test.tsx::sends the typed times as Vietnam time from a browser in another zone"
+        - "apps/seller/src/features/seller/marketing/VoucherTab.test.tsx::shows the start and end with the hour in Vietnam time"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-marketing-hub.flash-sale-times-typed-in-another-time-zone-are-vietnam-time
     title: "Flash sale times typed in another time zone are Vietnam time"

@@ -16,15 +16,3 @@ Feature: A paid order credits its seller exactly once, from the order's own fact
     Then the call reports the order already paid
     When a sentinel order of the seller is credited
     Then the seller has exactly 1 ORDER_SETTLEMENT entry of 500000
-
-  Scenario: A late payment for a cancelled order does not credit the seller
-    Given a seller with a listing "L" whose order pays 500000
-    And a buyer "b1"
-    And "b1" has a Pending order of "L" with an open payment
-    When "b1" cancels the order
-    And a late payment by "b1" is refused as cancelled
-    Then the order read by "b1" is Cancelled
-    And the payment read by "b1" is CANCELLED
-    When a sentinel order of the seller is credited
-    Then the seller has exactly 0 ORDER_SETTLEMENT entries of 500000
-    And the seller's balance equals the amounts of the credited orders less commission

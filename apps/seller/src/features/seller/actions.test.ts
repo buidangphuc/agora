@@ -555,6 +555,25 @@ describe("upsertStorefrontAction", () => {
     }
     expect(revalidatePath).not.toHaveBeenCalledWith("/shop/Seller-ID-123");
   });
+
+  it("names the plan limit on featured listings", async () => {
+    const save = async (reason: string) => {
+      vi.mocked(upsertStorefront).mockRejectedValue(
+        new ConnectError(
+          "featured listings limit",
+          Code.ResourceExhausted,
+          undefined,
+          [new ErrorInfo({ reason, domain: "listing" })],
+        ),
+      );
+      return upsertStorefrontAction(input);
+    };
+    expect(await save("PLAN_FEATURED_LIMIT")).toEqual({
+      ok: false,
+      error: "Số sản phẩm nổi bật vượt quá giới hạn của gói hiện tại.",
+    });
+    expect(await save("SOMETHING_NEW")).toEqual({ ok: false, error: GENERIC });
+  });
 });
 
 describe("searchMyListingsAction", () => {

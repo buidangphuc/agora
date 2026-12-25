@@ -1,3 +1,4 @@
+import { violations } from "@fe-platform/ui/testing/axe";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -183,5 +184,17 @@ describe("FlashSaleForm", () => {
     ).toBeInTheDocument();
     expect(screen.getByLabelText(/Giá flash sale/)).toHaveValue(50000);
     expect(screen.getByLabelText(/Số lượng tối đa/)).toHaveValue(10);
+  });
+});
+
+describe("FlashSaleForm accessibility", () => {
+  it("a refused submit has no axe violations", async () => {
+    vi.useRealTimers();
+    render(<FlashSaleForm />);
+    fireEvent.click(screen.getByRole("button", { name: "Tạo flash sale" }));
+    expect(
+      screen.getByText("Chọn sản phẩm cho flash sale"),
+    ).toBeInTheDocument();
+    expect(await violations(document.body)).toEqual([]);
   });
 });

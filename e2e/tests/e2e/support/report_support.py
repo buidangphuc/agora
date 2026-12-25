@@ -1,7 +1,7 @@
 """Gateway helpers for listing reports (slice engagement-listing-reports, initiative q6).
 
-Thin Connect JSON wrappers over EngagementService.CreateReport / ListReports / ResolveReport,
-black box through the gateway. Reuses the oic actor helpers and audit_support (never edits them).
+Thin Connect JSON wrappers over EngagementService.CreateReport and ListReports,
+black box through the gateway. Reuses the oic actor helpers.
 """
 
 from __future__ import annotations
@@ -10,14 +10,12 @@ import time
 
 import httpx
 
-from tests.e2e.support import audit_support as aud
 from tests.e2e.support import review_order_support as ros
 from tests.e2e.support.oic_order_support import Actor
 
 ENGAGEMENT = ros.ENGAGEMENT
 LISTING_TYPE = "REPORT_TARGET_TYPE_LISTING"
 OPEN = "REPORT_STATUS_OPEN"
-ACTIONED = "REPORT_STATUS_ACTIONED"
 
 
 def _token(actor: Actor | None) -> str | None:
@@ -46,15 +44,6 @@ def list_reports(
     return ros.post(_token(actor), ENGAGEMENT, "ListReports", body)
 
 
-def resolve_report(actor: Actor | None, report_id: str, status: str, note: str) -> httpx.Response:
-    return ros.post(
-        _token(actor),
-        ENGAGEMENT,
-        "ResolveReport",
-        {"reportId": report_id, "status": status, "resolutionNote": note},
-    )
-
-
 def reports_of(admin: Actor, listing_id: str, status: str | None = None) -> list[dict]:
     return ros.ok(list_reports(admin, target_id=listing_id, status=status)).get("reports", [])
 
@@ -70,8 +59,3 @@ def wait_seller_listing_known(listing_id: str, timeout: float = 30.0) -> None:
             return
         time.sleep(1)
     raise AssertionError(f"engagement never learned the owner of listing {listing_id}")
-
-
-def audit_events(admin: Actor, report_id: str) -> list[dict]:
-    found = aud.events_for(None, "report", report_id, action="report.resolve", token=admin.token)  # type: ignore[arg-type]
-    return [e for e in found if e.get("action") == "report.resolve"]

@@ -14,6 +14,7 @@ update. `SORT_BY_NEWEST` SHALL order hits by creation time, most recent first, w
 listings without a recorded creation time last. An explicit `SORT_BY_NEWEST`, `SORT_BY_PRICE_ASC` or
 `SORT_BY_PRICE_DESC` SHALL determine the order of the returned hits in every search mode, including
 `SEARCH_MODE_HYBRID` and the default mode with a non-empty query.
+Both price sorts SHALL order listings of one price by listing id, ascending.
 
 #### Scenario: Newest-first lists the most recently created listing first
 
@@ -35,3 +36,9 @@ listings without a recorded creation time last. An explicit `SORT_BY_NEWEST`, `S
 - **WHEN** a `ListingChanged` UPDATED for that id (status published, a title with the same keyword) with `occurred_at` T2 is published to `listing.events`, followed by its `ListingChanged` CREATED with `occurred_at` T1, where the real listing's creation is before T1 and T1 is before T2
 - **THEN** within 30 seconds a `SORT_BY_NEWEST` search for that keyword returns the out-of-order listing first, with the UPDATED event's title, and the real listing second
 - **VERIFIED BY**: `contexts/catalog/search/internal/index/created_at_integration_test.go` `TestIT_CreatedAt_LateCreatedAfterNewerUpdatedStillRecords`, `contexts/catalog/search/internal/events/listing_test.go` `TestListingEventHandler_CreatedAtOnlyFromCreated`
+
+#### Scenario: Pages of a price sort hold listings of one price once
+- **GIVEN** 60 published listings of one price
+- **WHEN** a buyer reads a search sorted by price, ascending or descending, in pages of 10, and shown listings are updated without a new price between the pages
+- **THEN** the joined pages hold each of the 60 listings once, ordered by listing id
+- **VERIFIED BY**: `contexts/catalog/search/internal/index/sort_price_integration_test.go` `TestIT_SortPrice_PagesShowEveryListingOfOnePriceOnceWhileListingsAreUpdated`, `contexts/catalog/search/internal/index/opensearch_test.go` `TestSortPrice_BothLegsOrderByPrice`

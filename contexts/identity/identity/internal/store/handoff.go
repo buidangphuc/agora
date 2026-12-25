@@ -41,6 +41,9 @@ func (r *PostgresHandoffRepository) InsertHandoffCode(ctx context.Context, c Han
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
+	if err := shareUser(ctx, tx, c.UserID); err != nil {
+		return err
+	}
 	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('handoff:' || $1::text, 0))`, c.UserID); err != nil {
 		return err
 	}
@@ -70,6 +73,20 @@ func (r *PostgresHandoffRepository) RedeemHandoffCode(ctx context.Context, codeH
 		return HandoffCode{}, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+
+	var userID string
+	err = tx.QueryRow(ctx, `SELECT user_id FROM handoff_codes
+		WHERE code_hash = $1 AND target_app = $2 AND redeemed_at IS NULL AND expires_at >= $3`,
+		codeHash, targetApp, now).Scan(&userID)
+	if err == nil {
+		err = shareUser(ctx, tx, userID)
+	}
+	if errors.Is(err, pgx.ErrNoRows) || errors.Is(err, ErrNotFound) {
+		return HandoffCode{}, ErrHandoffInvalid
+	}
+	if err != nil {
+		return HandoffCode{}, err
+	}
 
 	var c HandoffCode
 	err = tx.QueryRow(ctx, `UPDATE handoff_codes SET redeemed_at = $3

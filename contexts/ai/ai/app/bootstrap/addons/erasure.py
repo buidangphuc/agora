@@ -66,5 +66,5 @@ class ErasureAddon:
                 rate_limit_prefix=settings.RATE_LIMIT_REDIS_PREFIX,
             )
 
-        task = asyncio.create_task(supervise(build), name="user-erasure")  # type: ignore[arg-type]
+        task = asyncio.create_task(supervise(build), name="user-erasure")
         stack.push_async_callback(partial(_cancel, task))

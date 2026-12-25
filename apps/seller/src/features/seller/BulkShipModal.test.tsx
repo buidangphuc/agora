@@ -2,6 +2,7 @@ import { bulkShipOrdersAction } from "@/features/order/actions";
 import type { ViewOrder } from "@/lib/gateway/orders";
 import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
+import { violations } from "@fe-platform/ui/testing/axe";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BulkShipBar } from "./BulkShipBar";
@@ -104,5 +105,22 @@ describe("BulkShipModal", () => {
       screen.getByRole("checkbox", { name: "Chọn đơn #ord00003" }),
     ).not.toBeChecked();
     expect(screen.getByText("Đã chọn 1 đơn")).toBeInTheDocument();
+  });
+});
+
+describe("bulk shipping accessibility", () => {
+  it("selected orders and the open dialog have no axe violations", async () => {
+    const orders = [order("ord00001"), order("ord00002")];
+    render(
+      <BulkShipSelectionProvider>
+        <BulkShipBar orders={orders} />
+        <SellerOrdersTable orders={orders} />
+      </BulkShipSelectionProvider>,
+    );
+    fireEvent.click(screen.getAllByLabelText("Chọn đơn #ord00001")[0]);
+    expect(await violations(document.body)).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: "Gửi hàng loạt" }));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(await violations(document.body)).toEqual([]);
   });
 });

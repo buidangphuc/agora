@@ -332,7 +332,7 @@ Deployed configuration SHALL never enable the refused settings: no values file, 
 
 - **WHEN** the `payment` image is started with `ENV=production` and `MOCK_DATA=payment-provider`
 - **THEN** the process exits non-zero and its log names `MOCK_DATA`
-- **VERIFIED BY**: `contexts/payment/payment/internal/config` `TestMockDataRefusedBeforeValidation`; `e2e` `features/ops/boot_guard_payment.feature` "`payment` refuses mock payments in production"
+- **VERIFIED BY**: `contexts/payment/payment/internal/config/config_test.go` `TestMockDataRefusedBeforeValidation`; `contexts/payment/payment/internal/app/run_test.go` `TestMockPaymentRefusedWithoutMockData`; `contexts/payment/payment/internal/app/boot_exit_test.go` `TestServerBinaryExitsNonZeroNamingTheBadSetting`
 
 #### Scenario: gateway refuses mock data in staging
 
@@ -344,7 +344,7 @@ Deployed configuration SHALL never enable the refused settings: no values file, 
 
 - **WHEN** the `identity` image is started with `ENV=production` and the development signing key from the local compose file
 - **THEN** the process exits non-zero and its log names the signing key
-- **VERIFIED BY**: `contexts/identity/identity/internal/config` `TestStrictEnvRefusesDevSigningKey`; `contexts/identity/identity/internal/app` `TestRunRefusesDevSigningKeyBeforeConnecting`; `e2e` `features/ops/boot_guard_identity.feature` "`identity` refuses the development signing key in production"
+- **VERIFIED BY**: `contexts/identity/identity/internal/config/config_test.go` `TestStrictEnvRefusesDevSigningKey`; `contexts/identity/identity/internal/app/run_test.go` `TestRunRefusesDevSigningKeyBeforeConnecting`; `contexts/identity/identity/cmd/server/dev_signing_key_test.go` `TestServerExitsNonZeroOnDevSigningKey`
 
 #### Scenario: identity refuses an exposed reset token in staging
 
@@ -392,7 +392,7 @@ Deployed configuration SHALL never enable the refused settings: no values file, 
 
 - **WHEN** the `order` image is started with `ENV=production` and no `DATABASE_URL`
 - **THEN** the process exits non-zero and its log names `DATABASE_URL`
-- **VERIFIED BY**: `contexts/ordering/order/internal/config` `TestLoadRefusesEmptyDatabaseURL`; `e2e` `features/ops/boot_guard_order.feature` "`order` refuses to start without a database in production"
+- **VERIFIED BY**: `contexts/ordering/order/internal/config/config_test.go` `TestLoadRefusesEmptyDatabaseURL`; `contexts/ordering/order/cmd/server/boot_exit_test.go` `TestServerExitsNonZeroWithoutDatabaseURL`
 
 #### Scenario: search refuses in-memory storage in production
 
@@ -404,7 +404,7 @@ Deployed configuration SHALL never enable the refused settings: no values file, 
 
 - **WHEN** the `search` image is started with `ENV=production` and an unreachable `DATABASE_URL`
 - **THEN** the process exits non-zero within the 5 s database open bound and its log names the database setting
-- **VERIFIED BY**: `contexts/catalog/search/internal/app` `TestRunFailsOnUnreachableDatabase` (subtest `production`); `e2e` `features/ops/boot_guard_search.feature` "`search` refuses to boot without a reachable database in production"
+- **VERIFIED BY**: `contexts/catalog/search/internal/app/server_test.go` `TestRunFailsOnUnreachableDatabase`; `contexts/catalog/search/internal/app/boot_exit_test.go` `TestServerExitsNonZeroWithoutDatabaseURL`
 
 #### Scenario: A required upstream address is refused when empty in every environment
 
@@ -675,7 +675,7 @@ A Go service in `infra/compose/services.yaml` SHALL NOT set a key to its code de
 
 ### Requirement: The e2e stack runs one standing overlay
 
-`e2e/compose/standing.yaml` SHALL hold the settings the whole e2e suite needs, with `RAG_ENABLED=false`, and `agora_env.py` SHALL apply it to every compose environment. A Kubernetes preview SHALL use `e2e/compose/preview.yaml` instead, which SHALL NOT set a value that names a service the preview does not deploy. An overlay of one scenario group SHALL NOT repeat a standing value.
+`e2e/compose/standing.yaml` SHALL hold the settings the whole e2e suite needs, and `agora_env.py` SHALL apply it to every compose environment. A Kubernetes preview SHALL use `e2e/compose/preview.yaml` instead, which SHALL NOT set a value that names a service the preview does not deploy. An overlay of one scenario group SHALL NOT repeat a standing value.
 
 #### Scenario: Every environment uses the standing overlay
 

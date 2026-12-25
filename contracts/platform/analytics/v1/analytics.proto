@@ -109,7 +109,7 @@ message GetSellerFunnelResponse {
 }
 
 message DayRevenue {
-  string day = 1;      // ISO date, e.g. "2026-09-04"
+  string day = 1;      // ISO date in Vietnam (UTC+7), e.g. "2026-09-04"
   int64 revenue = 2;   // minor units
   int64 order_count = 3;
 }
@@ -165,8 +165,8 @@ message GetRetentionCohortsRequest {
   uint32 weeks = 2;
 }
 
-// RetentionCohort is one signup week, starting on a UTC Monday. d1, d7, d30,
-// weekly_active and repeat_purchase_30d are ratios in 0..1.
+// RetentionCohort is one signup week, starting on a Monday in Vietnam (UTC+7).
+// d1, d7, d30, weekly_active and repeat_purchase_30d are ratios in 0..1.
 message RetentionCohort {
   string cohort_week = 1;
   int64 cohort_size = 2;

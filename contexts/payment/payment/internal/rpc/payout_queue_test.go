@@ -195,6 +195,33 @@ func TestListPayoutsMasksResolvedAccountNumbers(t *testing.T) {
 	}
 }
 
+func TestAResolvedPayoutShowsAtMostTheLastFourOfALongerAccountNumber(t *testing.T) {
+	f := newQueueFixture(t)
+	f.credit(t, "seller-a", 500, settledLongAgo)
+	for number, want := range map[string]string{
+		"7":              "*",
+		"1234":           "****",
+		"12345":          "*2345",
+		"số9":            "***",
+		"tàikhoản":       "****hoản",
+		store.MaskedText: store.MaskedText,
+	} {
+		req := bankReq("seller-a", 10)
+		req.AccountNumber = number
+		res, err := f.h.RequestPayout(sellerCtx("seller-a"), req)
+		if err != nil {
+			t.Fatalf("RequestPayout: %v", err)
+		}
+		answer, err := f.resolve(res.GetPayout().GetId(), completed, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := answer.GetAccountNumber(); got != want {
+			t.Errorf("resolved %q shows %q, want %q", number, got, want)
+		}
+	}
+}
+
 func TestResolvePayoutShortBalanceCarriesItsReason(t *testing.T) {
 	f := newQueueFixture(t)
 	f.credit(t, "seller-a", 100, settledLongAgo)

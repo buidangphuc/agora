@@ -42,6 +42,7 @@ gate it at the edge.
 - **WHEN** a visitor posts three views of a listing and the admin reads the report for the last hour
 - **THEN** the view count is at least 3, the latest ingest time is within the last 5 minutes, and the status is not
   degraded for `stale`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/quality_test.go` `TestDuckDBTrackingQuality`; `contexts/analytics/analytics/internal/rpc/quality_test.go` `TestGetTrackingQualityReport_Status`; `contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go` `TestIngestedAtIsSetByTheSinkClock`; `contexts/analytics/analytics/internal/rpc/quality_test.go` `TestGetTrackingQualityReport_Access`
 
 #### Scenario: Views without a listing make the report incomplete
 
@@ -73,6 +74,7 @@ the data is unavailable rather than show zeros.
 
 - **WHEN** the seeded admin opens `/admin/cockpit` after views were tracked
 - **THEN** the "Tracking data quality" panel shows a status and a view count of at least 1
+- **VERIFIED BY**: `apps/admin/src/features/admin/TrackingQualityPanel.test.tsx` `renders status, reasons, last ingest time and per-type rows`; `edge/gateway/internal/edge/cockpit_test.go` `TestCockpitTrackingQuality`; `edge/gateway/internal/edge/cockpit_contract_test.go` `TestCockpitAnswerIsTheOneTheAdminAppReads`; `apps/admin/src/lib/gateway/cockpit.contract.test.tsx` `shows every figure of a complete answer`
 
 #### Scenario: The panel says unavailable when analytics is down
 

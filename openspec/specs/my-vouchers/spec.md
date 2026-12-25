@@ -12,7 +12,7 @@ Lets a buyer list the vouchers issued to them, and keeps those vouchers out of p
 #### Scenario: A signed-in buyer sees only their own vouchers
 - **WHEN** buyer A holds a VOUCHER_KIND_NEW_USER voucher and buyer B holds another, and A calls `ListMyVouchers` through the gateway
 - **THEN** the response has exactly A's voucher and no voucher whose `owner_user_id` is B
-- **VERIFIED BY**: `e2e/tests/e2e/features/promotion/my_vouchers.feature` `A signed-in buyer sees only their own vouchers`; unit `contexts/growth/promotion/internal/rpc/voucher_my_test.go` `TestListMyVouchersOwnerOnly`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/voucher_my_test.go` `TestGetVoucherOwnerOnly`, `TestListMyVouchersOwnerOnly`; `edge/gateway/internal/edge/q7_promotion_test.go` `TestListMyVouchersAnonymous`; `edge/gateway/internal/edge/edge_logging_test.go` `TestVerifiedCallerContextCarriesSDKPrincipal`; `apps/buyer/src/lib/gateway/promotion.test.ts` `W5 sends no user id in the request (the principal comes from the bearer)`
 
 #### Scenario: An anonymous caller is refused
 - **WHEN** `ListMyVouchers` is called through the gateway without a token

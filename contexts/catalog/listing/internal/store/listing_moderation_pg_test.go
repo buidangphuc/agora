@@ -1,8 +1,10 @@
 package store_test
 
 import (
+	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -12,7 +14,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/listing"
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
+	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 )
 
 func modWriter(t *testing.T, pool *pgxpool.Pool) *store.PgTxWriter {
@@ -391,5 +395,57 @@ func TestListModerationQueueIndexAndLatency(t *testing.T) {
 	sort.Slice(durs, func(i, j int) bool { return durs[i] < durs[j] })
 	if p95 := durs[18]; p95 > 200*time.Millisecond {
 		t.Fatalf("p95 = %v, want <= 200ms", p95)
+	}
+}
+
+type auditDuring func(context.Context) error
+
+func (f auditDuring) WriteAuditEvent(ctx context.Context, _ auditx.Event) error { return f(ctx) }
+
+func TestAdminUpdateRacingABanOrASellerHoldKeepsTheLockedStatus_Postgres(t *testing.T) {
+	for want, lock := range map[string]func(context.Context, *store.PgTxWriter, store.Listing) error{
+		"banned": func(ctx context.Context, w *store.PgTxWriter, l store.Listing) error {
+			_, err := w.ModerateTx(ctx, l.ID, l.Status, l.UpdatedAt, store.ModerationUpdate{
+				ToStatus: "banned", ReasonCode: "counterfeit", DecidedAt: time.Now().UTC(),
+			}, modEv(l.ID))
+			return err
+		},
+		"held": func(ctx context.Context, w *store.PgTxWriter, l store.Listing) error {
+			_, err := w.HoldSellerListings(ctx, l.SellerID, uuid.NewString(), time.Now().UTC(), modEv(l.ID))
+			return err
+		},
+	} {
+		t.Run(want, func(t *testing.T) {
+			repo, pool := newPGRepo(t.Context(), t)
+			ctx := t.Context()
+			w := modWriter(t, pool)
+			seedOwned(t, repo, pool, "L1", "seller-a", "published")
+			loaded, err := repo.Get(ctx, "L1")
+			if err != nil {
+				t.Fatal(err)
+			}
+			svc := listing.NewListingServiceWithOutbox(repo, w).
+				WithAudit(auditx.NewGate(auditDuring(func(ctx context.Context) error { return lock(ctx, w, loaded) }), nil))
+
+			var announced []string
+			edit := store.Listing{ID: "L1", Title: "admin edit", Currency: "VND", Price: 100}
+			_, err = svc.UpdateWithEvent(ctx, edit, "admin-1", true, func(l store.Listing) (store.OutboxRow, error) {
+				announced = append(announced, l.Status)
+				return modEv(l.ID)(l)
+			})
+			if !errors.Is(err, store.ErrStatusChanged) {
+				t.Errorf("admin update = %v, want ErrStatusChanged", err)
+			}
+			got, err := repo.Get(ctx, "L1")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.Status != want {
+				t.Errorf("stored status = %q, want %q", got.Status, want)
+			}
+			if slices.Contains(announced, "published") {
+				t.Errorf("announced statuses = %v, want no published event after the listing was %s", announced, want)
+			}
+		})
 	}
 }

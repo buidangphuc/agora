@@ -90,24 +90,12 @@ class CheckoutPage(BasePage):
         return self.page.get_by_test_id(f"shop-voucher-{seller_id}")
 
     @property
-    def voucher_input(self) -> Locator:
-        return self.platform_voucher.locator('input[name="voucher_code"]')
-
-    @property
-    def apply_voucher_button(self) -> Locator:
-        return self.platform_voucher.get_by_role("button", name="Áp dụng")
-
-    @property
     def voucher_discount(self) -> Locator:
         return self.page.get_by_test_id("voucher-discount").last
 
     @property
     def order_total(self) -> Locator:
         return self.page.get_by_test_id("order-total")
-
-    @property
-    def voucher_error(self) -> Locator:
-        return self.platform_voucher.get_by_role("alert")
 
     # ── Confirm step ──────────────────────────────────────────────────────
     @property
@@ -117,16 +105,6 @@ class CheckoutPage(BasePage):
     @property
     def saga_alert(self) -> Locator:
         return self.page.get_by_test_id("saga-alert-slot").get_by_role("alert")
-
-    @property
-    def alert_retry_button(self) -> Locator:
-        return self.page.get_by_test_id("saga-alert-slot").get_by_role("button", name="Thử lại")
-
-    @property
-    def alert_back_to_cart_link(self) -> Locator:
-        return self.page.get_by_test_id("saga-alert-slot").get_by_role(
-            "link", name="Quay lại giỏ hàng"
-        )
 
     # ── Helpers ───────────────────────────────────────────────────────────
     def current_step(self) -> str:

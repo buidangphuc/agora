@@ -1,3 +1,4 @@
+import { violations } from "@fe-platform/ui/testing/axe";
 import {
   cleanup,
   fireEvent,
@@ -16,6 +17,7 @@ vi.mock("./userActions", () => ({
 import type { AdminUserView } from "@/lib/gateway/users";
 
 import { Users } from "./Users";
+import { setUserStatusAction } from "./userActions";
 
 // Contract under test (implementer creates src/features/admin/UsersView.tsx):
 //   <Users users nextCursor filters selfId error? />
@@ -250,6 +252,28 @@ describe("UsersView", () => {
     expect(select).toHaveValue("active");
   });
 
+  it("shows the success message of a status change (Users UI: Admin suspends a buyer from the users page)", async () => {
+    const message = "Đã cập nhật trạng thái; đã đăng xuất 2 phiên.";
+    vi.mocked(setUserStatusAction).mockResolvedValueOnce({ ok: true, message });
+    render(<Users {...base} users={[user({ id: "u-3", status: "active" })]} />);
+    const flash = screen.getByTestId("users-flash");
+    expect(flash).toBeEmptyDOMElement();
+
+    fireEvent.change(screen.getByLabelText("Trạng thái mới"), {
+      target: { value: "suspended" },
+    });
+    fireEvent.change(screen.getByLabelText("Mã lý do"), {
+      target: { value: "fraud" },
+    });
+    fireEvent.submit(screen.getByTestId("users-status-form"));
+
+    expect(await within(flash).findByRole("status")).toHaveTextContent(message);
+    const sent = vi.mocked(setUserStatusAction).mock.lastCall?.[0];
+    expect(sent?.get("userId")).toBe("u-3");
+    expect(sent?.get("status")).toBe("suspended");
+    expect(sent?.get("reason")).toBe("fraud");
+  });
+
   it("shows the h1 and the clear-filter control (Users UI: Rows show the user columns)", () => {
     render(<Users {...base} />);
     expect(
@@ -269,5 +293,15 @@ describe("UsersView", () => {
       .filter((o) => o.getAttribute("value"))
       .map((o) => o.textContent);
     expect(labels).toEqual(["Hoạt động", "Hạn chế", "Tạm khóa", "Cấm"]);
+  });
+});
+
+describe("Users accessibility", () => {
+  it("the search and the status forms of two users have no axe violations", async () => {
+    render(
+      <Users {...base} users={[user(), user({ id: "u-2" })]} nextCursor="c3" />,
+    );
+    expect(screen.getAllByTestId("users-status-form")).toHaveLength(2);
+    expect(await violations(document.body)).toEqual([]);
   });
 });

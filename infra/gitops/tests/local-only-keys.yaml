@@ -3,12 +3,6 @@ all:
 ai:
   the cluster runs the code default: [ENVIRONMENT]
   recommendation experiments are off in the cluster: [RECS_FLIPT_URL, RECS_EXPERIMENT_SALT]
-  RAG is off in the cluster:
-    - RAG_ENABLED
-    - RAG_QDRANT_URL
-    - RAG_QDRANT_COLLECTION
-    - RAG_EMBED_SERVER_URL
-    - RAG_EMBED_DIM
 gateway:
   origins of the compose ports: [CORS_ORIGINS]
   raised for local e2e: [RATE_LIMIT_RPS, RATE_LIMIT_BURST, TRACK_RATE_LIMIT_RPS, TRACK_RATE_LIMIT_BURST]

@@ -34,6 +34,7 @@ horizontally scrollable row above the content with no page-level horizontal scro
 - **WHEN** the viewport is 375px wide
 - **THEN** the menu renders as one scrollable row above the content and `document.documentElement.scrollWidth`
   does not exceed the viewport width
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/account/responsive.test.tsx` `settings pages: menu beside content from lg, one scrollable row below`; `apps/buyer/src/features/account/AccountShell.test.tsx` `scrolls the menu row on mobile and becomes a 240px column from lg`; `e2e/tests/e2e/features/frontend/account_ui.feature` `No horizontal scroll on mobile`
 
 ### Requirement: Account pages require a session
 
@@ -65,6 +66,7 @@ render an `Alert type="error"` with `role="alert"` above the submit button; succ
 - **WHEN** a visitor submits valid credentials
 - **THEN** the submit button shows a spinner, has `aria-busy="true"`, keeps its width, and a second click does
   not send a second request
+- **VERIFIED BY**: `apps/buyer/src/features/auth/forms.test.tsx` `is pending, busy and inert while the action runs`; `packages/web/ui/src/adapters/Button.test.tsx` `a loading submit button does not submit its form`; `packages/web/ui/src/adapters/Button.test.tsx` `a loading button shows a spinner, keeps its label and blocks clicks`; `packages/web/ui/src/ui.test.tsx` `keeps the label in layout under the spinner so the width does not change`
 
 #### Scenario: Wrong credentials show an inline error
 
@@ -91,6 +93,7 @@ its button, and finish with a success or error toast.
 - **WHEN** a buyer submits a valid address in the add `Modal`
 - **THEN** the submit button is pending during the request, the modal closes, a success toast appears and the
   new address card is in the list
+- **VERIFIED BY**: `apps/buyer/src/features/address/address.test.tsx` `adds an address: validates, sends, toasts and closes`; `apps/buyer/src/features/address/address.test.tsx` `is pending while the action runs`; `apps/buyer/src/features/address/actions.test.ts` `creates the address, revalidates, and returns it as data`; `apps/buyer/src/app/(shop)/account/addresses/page.test.tsx` `renders inside the AccountShell with the address list`; `apps/buyer/src/lib/gateway/addresses.test.ts` `listAddresses maps proto addresses to view models`; `contexts/identity/identity/internal/rpc/address_test.go` `TestAddressHandler`
 
 #### Scenario: Delete requires confirmation
 
@@ -124,6 +127,7 @@ with a toast. Rows beyond 20 SHALL be paginated with `Pagination` via `?page=`.
 - **WHEN** a buyer confirms "Thu hồi" on an active session
 - **THEN** the button is pending, a success toast appears, and after revalidation that row shows "Đã thu hồi"
   with no Revoke button
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/account/security/page.test.tsx` `revoking a session asks for confirmation, then toasts`; `apps/buyer/src/app/(shop)/account/security/page.test.tsx` `the confirm button is busy while revoking`; `apps/buyer/src/app/(shop)/account/security/page.test.tsx` `shows the shell, both sections and result Tags`; `contexts/identity/identity/internal/rpc/session_test.go` `TestSessionHandler_ListAndRevoke`
 
 #### Scenario: Empty history
 
@@ -181,6 +185,7 @@ characters of the id only when the name is empty), and link to `/shop/{id}`; pro
 
 - **WHEN** a buyer follows a shop whose display name is "Cửa hàng Hoa Mai"
 - **THEN** the shop card shows "Cửa hàng Hoa Mai" and not "Shop #"
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/account/following/page.test.tsx` `shop cards show the real shop name and link to the shop`; `apps/buyer/src/lib/gateway/follow.contract.test.ts` `listFollowedSellers reads generated messages`; `contexts/catalog/listing/internal/rpc/storefront_test.go` `TestBatchGetStorefronts`; `contexts/community/engagement/internal/rpc/engagement_test.go` `Follow Seller feed roundtrip`
 
 #### Scenario: Empty shop name falls back
 
@@ -218,6 +223,7 @@ unknown collection id SHALL render a `Result status="404"` with a link back to `
 
 - **WHEN** a buyer creates a collection
 - **THEN** the create button is pending and disabled, a success toast appears, and the new collection is listed
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/favorites/page.test.tsx` `create is pending/disabled, then toasts and lists the new collection`; `apps/buyer/src/app/(shop)/favorites/page.test.tsx` `create is busy while the action runs`; `apps/buyer/src/lib/gateway/engagement.contract.test.ts` `createCollection reads a generated Collection`; `contexts/community/engagement/internal/rpc/collections_contract_test.go` `TestCollectionRPCsAnswerTheContractFields`; `contexts/community/engagement/internal/rpc/collections_contract_test.go` `TestCollectionRPCsRefuseAnonymous`
 
 ### Requirement: Every account route has a loading and an error state
 
@@ -282,6 +288,7 @@ fill the width; at 1280px the settings pages show the 240px menu beside a `max-w
 
 - **WHEN** `/account/addresses` is rendered at 1280px wide
 - **THEN** the menu column is visible to the left of the content
+- **VERIFIED BY**: `apps/buyer/src/features/account/AccountShell.test.tsx` `scrolls the menu row on mobile and becomes a 240px column from lg`; `apps/buyer/src/app/(shop)/account/responsive.test.tsx` `settings pages: menu beside content from lg, one scrollable row below`
 
 ### Requirement: Tracking hooks are unchanged
 
@@ -302,6 +309,7 @@ and `data-type`, and `AnalyticsProvider` still wraps the pages.
 - **WHEN** `/notifications` renders notifications and alert subscriptions
 - **THEN** each row exposes `data-testid="notification-item"` or `data-testid="alert-subscription"` and a
   `data-type` value as before
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/notifications/page.test.tsx` `keeps data-testid and data-type on notification and alert rows`; `contexts/messaging/notification/internal/events/listing_test.go` `TestPriceDrop_MatchingSubscription_CreatesOneNotification`
 
 ### Requirement: Notifications tabs are URL state and read state comes from the server
 

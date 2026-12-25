@@ -1,4 +1,4 @@
-"""flag-trim: four switches remain; limits, taxonomy and quota are always on."""
+"""flag-trim: three switches remain; limits, taxonomy and quota are always on."""
 
 from __future__ import annotations
 
@@ -34,6 +34,7 @@ REMOVED_FLAGS = (
     "QUOTA_ENABLED",
     "TAXONOMY_PERSISTENCE_ENABLED",
     "LISTING_INDEXER_ENABLED",
+    "RAG_ENABLED",
     "OTEL_ENABLED",
     "LANGFUSE_ENABLED",
 )
@@ -70,7 +71,6 @@ def test_switches_are_the_five_that_remain():
     }
 
     assert switches == {
-        "RAG_ENABLED",
         "DOCS_ENABLED",
         "CHAT_BACKEND",
         "SCREEN_BACKEND",  # ai-listing-screen: mock|llm_router selector
@@ -109,9 +109,10 @@ def test_llm_router_in_production_has_no_boot_guard():
     assert _prod_settings(CHAT_BACKEND="llm_router").CHAT_BACKEND == "llm_router"
 
 
-def test_rag_on_needs_the_embed_server():
-    with pytest.raises(ValidationError, match="RAG_EMBED_SERVER_URL"):
-        build_test_settings(RAG_ENABLED=True, RAG_EMBED_SERVER_URL="")
+def test_no_setting_configures_a_listing_index():
+    index = re.compile(r"^(RAG|LISTING_INDEXER|SEARCH_RANKER)_")
+
+    assert [n for n in Settings.model_fields if index.match(n)] == []
 
 
 async def test_grpc_burst_over_the_limit_is_resource_exhausted():

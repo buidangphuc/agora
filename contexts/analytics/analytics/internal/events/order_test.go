@@ -163,3 +163,19 @@ func TestPaidRowsStoreTheLineAmountAndTheEventTime(t *testing.T) {
 	assert.Equal(t, int64(600000), amount)
 	assert.True(t, at.Equal(recordedAt), "recorded_at %v", recordedAt)
 }
+
+func TestOrderEventsWithoutAnEventIDAreRejected(t *testing.T) {
+	lines := cLines()
+	for eventType, payload := range map[string]proto.Message{
+		events.OrderPaidEventType:      &orderv1.OrderPaidEvent{OrderId: "o-1", Items: lines},
+		events.OrderCancelledEventType: cCancelled(orderv1.OrderStatus_ORDER_STATUS_PAID),
+		events.ReturnRefundedEventType: cRefunded("r-1", lines, 500000, 500000, 500000),
+	} {
+		t.Run(eventType, func(t *testing.T) {
+			records, ok, err := events.OrderFactsFromEnvelope(hEnvelope(t, "", eventType, hMarshal(t, payload)))
+			require.ErrorContains(t, err, "event_id")
+			assert.False(t, ok)
+			assert.Nil(t, records)
+		})
+	}
+}

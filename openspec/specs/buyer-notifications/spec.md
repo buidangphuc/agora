@@ -54,6 +54,7 @@ neutral label and the notification SHALL still be created.
 
 - **WHEN** a seller whose shop display name is "Nhà Sách An Nhiên" replies in a thread
 - **THEN** the buyer's chat notification title contains "Nhà Sách An Nhiên"
+- **VERIFIED BY**: `contexts/messaging/notification/internal/names/names_test.go` `TestResolve_SellerGetsShopName`, `TestResolverSendsReadOnlyServicePrincipal`; `contexts/catalog/listing/internal/rpc/storefront_test.go` `TestBatchGetStorefronts`; `contexts/messaging/notification/internal/events/chat_test.go` `TestChat_TitleUsesResolvedName`, `TestChat_LookupFailureStillNotifies`
 
 #### Scenario: Name lookup failure still notifies
 

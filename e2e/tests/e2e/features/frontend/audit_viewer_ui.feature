@@ -8,6 +8,7 @@ Feature: Admin audit viewer in the browser (frontend-audit-viewer)
     Given I am logged in as a buyer via API
     When the visitor opens the audit page
     Then the audit page shows "Không có quyền" and no audit table
+    And the gateway refuses that buyer the audit log with "permission_denied"
     Given 25 audit events seeded one second apart for one fresh target
     And an admin is logged in
     When the admin opens the audit page filtered to that target

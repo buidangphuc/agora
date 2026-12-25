@@ -109,7 +109,7 @@ Note: creating the link counts as the first copy.
 #### Scenario: Loop events: favoriting emits one favorite event and the add_to_wishlist dataLayer entry
 - **WHEN** a signed-in buyer with analytics consent clicks the heart on a seeded listing
 - **THEN** within 10 s exactly one TrackingEvent `EVENT_TYPE_FAVORITE` with that listing id is on `analytics.events`, and `window.dataLayer` holds exactly one `add_to_wishlist` entry whose `ecommerce.items[0].item_id` is that listing
-- **VERIFIED BY**: `e2e/tests/e2e/features/tracking/loop_events.feature` `Loop events: favoriting emits one favorite event and the add_to_wishlist dataLayer entry`
+- **VERIFIED BY**: `apps/buyer/src/features/engagement/FavoriteButton.test.tsx` `tracks add_to_wishlist after success`; `packages/web/analytics/src/data-layer.privacy.test.ts` `loop events respect consent`; `edge/gateway/internal/edge/collector_test.go` `TestHandleTrackExistingTypesUnchanged`; `packages/web/analytics/src/wishlist.test.ts` `favoriting with consent pushes one add_to_wishlist entry and sends one favorite beacon`
 
 #### Scenario: Loop events: un-favoriting emits nothing
 - **WHEN** a buyer who has just favorited a listing clicks the heart again to remove it

@@ -49,7 +49,12 @@ features:
       - Then the review and updated rating appear on the listing
     tags: [buyer]
     status: automated
-    covered_by: "engagement/review_integrity.feature::Review from a completed order, end to end"
+    covered_by: "frontend/review_integrity_ui.feature::Review from a completed order still works"
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/store/pgtest_review_test.go::TestPGRatingSummaryVerifiedOnly"
+        - "contexts/community/engagement/internal/rpc/reviews_hide_test.go::TestHideReviewUpdatesSummaries"
+    notes: "The journey runs in the buyer app scenario; the average over verified reviews is proven by the tests above."
 
   - id: engagement.qa
     title: Product Q&A threads
@@ -68,8 +73,17 @@ features:
       - When the buyer asks a question and the seller answers
       - Then the Q&A thread shows both entries
     tags: [buyer]
-    status: automated
-    covered_by: "engagement/qa.feature::Buyer asks question and seller answers on product listing"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/engagement/qa_test.go::TestQAService"
+        - "apps/buyer/src/features/listing/qa/QuestionList.test.tsx::lists questions and answers with a Shop tag on shop replies and the answer toggle"
+      contract:
+        - "contexts/community/engagement/internal/rpc/engagement_test.go::Product Q&A"
+        - "apps/buyer/src/lib/gateway/engagement.contract.test.ts::maps a question with a shop reply"
+      integration:
+        - "contexts/community/engagement/internal/store/qa_answers_test.go::TestAnAnswerIsReadBackWithItsQuestionOnly"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.disputes
     title: Dispute resolution
@@ -88,7 +102,17 @@ features:
       - Then an admin can resolve it and the status updates
     tags: [buyer]
     status: automated
-    covered_by: "engagement/dispute_escalation.feature::Dispute escalation: Rejected return to resolved dispute end to end"
+    covered_by: "order/dispute_refund.feature::Dispute refund: Ruling reaches the refund end to end"
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/disputes_escalation_test.go::TestCreateDisputeEscalatesRejectedReturn"
+        - "contexts/community/engagement/internal/rpc/disputes_escalation_test.go::TestResolveDisputeInvestigatingWritesNoFact"
+        - "contexts/community/engagement/internal/rpc/disputes_escalation_test.go::TestResolveDisputeBuyerFavourAuditAndEvent"
+        - "contexts/community/engagement/internal/rpc/disputes_audit_test.go::TestResolveDisputeAuditsEveryStatus"
+        - "contexts/community/engagement/internal/rpc/disputes_escalation_test.go::TestGetDisputeCarriesReturnAndRuling"
+      integration:
+        - "contexts/community/engagement/internal/store/pgtest_dispute_test.go::TestDisputeReturnIDAndRulingRoundTrip"
+    notes: "The journey runs in the dispute refund scenario; the reads and audit events are proven by the tests above."
 
   - id: engagement.collections
     title: Wishlist collections
@@ -113,8 +137,20 @@ features:
       - When the buyer creates a collection and adds the listing
       - Then the collection shows the listing, and removing it empties the collection
     tags: [buyer, engagement]
-    status: automated
-    covered_by: "engagement/collections.feature::Buyer creates a collection, adds a listing, views it, then removes it"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/favorites/page.test.tsx::create is pending/disabled, then toasts and lists the new collection"
+        - "apps/buyer/src/app/(shop)/favorites/page.test.tsx::an active collection filters by id and shows its name"
+        - "apps/buyer/src/app/(shop)/favorites/page.test.tsx::shows collection-specific Empty text with a link to search"
+        - "apps/buyer/src/features/engagement/AddToCollectionButton.test.tsx::adds the listing to the chosen collection and closes"
+        - "apps/buyer/src/app/(shop)/favorites/page.test.tsx::an opened collection hands its own listings to the grid"
+      contract:
+        - "apps/buyer/src/lib/gateway/engagement.contract.test.ts::maps collections, collection items and cursor"
+        - "contexts/community/engagement/internal/rpc/collections_contract_test.go::TestCollectionRPCsAnswerTheContractFields"
+      integration:
+        - "contexts/community/engagement/internal/store/wishlist_test.go::TestPostgresCollectionAddViewRemove"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.reviews-media
     title: Review with photos
@@ -160,6 +196,7 @@ features:
     tests:
       integration:
         - "contexts/community/engagement/internal/store/pgtest_review_test.go::TestPGMarkHelpfulCountsEachVoterOnce"
+        - "contexts/community/engagement/internal/store/helpful_atomic_pg_test.go::TestPGAHelpfulVoteIsNotKeptWhenItsCountFails"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.shop-rating-summary
@@ -252,10 +289,13 @@ features:
       - When the buyer of an order opens a dispute naming the order's seller
       - Then the dispute is created and both the buyer and the seller can read it
     tags: [engagement, authz]
-    status: automated
-    covered_by: "security/dispute_access.feature::The buyer opens a dispute against the order's seller"
-    notes: >
-      port-security-hardening dispute-and-qa-access: disputes are tied to a real order and its parties.
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/community/engagement/internal/rpc/authz_test.go::TestCreateDisputeVerifiesTheOrder"
+        - "contexts/community/engagement/internal/rpc/authz_test.go::TestGetDisputeOnlyForPartiesAndAdmin"
+        - "contexts/community/engagement/internal/upstream/order_timeout_test.go::TestGetOrderParties"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.dispute-wrong-defendant-denied
     title: A buyer cannot name a different defendant
@@ -366,9 +406,15 @@ features:
       - When a logged-in buyer adds a listing to their favourites through the gateway
       - Then one FavoriteAdded envelope for that buyer and listing appears on engagement.events
     tags: [engagement, kafka]
-    status: automated
-    covered_by: "engagement/engagement_facts.feature::Favouriting a listing publishes a fact"
-    notes: "engagement-fact-events: engagement/engagement_facts.feature::Favouriting a listing publishes a fact"
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/analytics/analytics/internal/events/engagement_test.go::TestEngagementFactFromEnvelope"
+      integration:
+        - "contexts/community/engagement/internal/events/relay_test.go::TestFactReachesTopicWithinTwoSeconds"
+        - "contexts/community/engagement/internal/store/facts_pg_test.go::TestFactsWrittenWithTheChange"
+        - "contexts/community/engagement/internal/store/facts_pg_test.go::TestRepeatedFavouriteWritesOneFact"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.fact-favorite-removed
     title: "Removing a favourite publishes a removal"
@@ -777,8 +823,12 @@ features:
       - "Review from a completed order, end to end"
     tags: [buyer, review-integrity]
     status: automated
-    covered_by: "engagement/review_integrity.feature::Review from a completed order, end to end"
-    notes: "engagement-review-integrity: review-integrity. API-level journey through the gateway."
+    covered_by: "frontend/review_integrity_ui.feature::Review from a completed order still works"
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/store/pgtest_review_test.go::TestPGRatingSummaryVerifiedOnly"
+        - "contexts/community/engagement/internal/rpc/reviews_hide_test.go::TestHideReviewUpdatesSummaries"
+    notes: "The journey runs in the buyer app scenario; the average over verified reviews is proven by the tests above."
 
   - id: engagement-review-integrity.second-review-for-the-same-order-is-refused-end-to-end
     title: "Second review for the same order is refused, end to end"
@@ -1117,9 +1167,18 @@ features:
     acceptance:
       - "Hide a review end to end"
     tags: [admin, review-integrity]
-    status: automated
-    covered_by: "engagement/review_integrity.feature::Hide a review end to end"
-    notes: "engagement-review-integrity: review-moderation. API-level journey through the gateway."
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/reviews_hide_test.go::TestHideReviewUpdatesSummaries"
+        - "contexts/community/engagement/internal/rpc/reviews_hide_test.go::TestHideReviewAuditEventFields"
+        - "edge/gateway/internal/edge/policy_edge_hidereview_test.go::TestHideReviewNonAdminPermissionDenied"
+      contract:
+        - "contexts/community/engagement/internal/upstream/audit_test.go::TestAuditClientUsesServicePrincipal"
+        - "contexts/audit/audit/internal/rpc/audit_test.go::TestWriteAuditEventServicePrincipalMayActOnBehalf"
+      integration:
+        - "contexts/community/engagement/internal/store/pgtest_review_test.go::TestPGListReviewsExcludesHidden"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement-review-integrity.re-hide-writes-no-second-audit-event-end-to-end
     title: "Re-hide writes no second audit event, end to end"
@@ -1192,9 +1251,16 @@ features:
     acceptance:
       - "Another buyer's completed order is refused as ineligible, end to end"
     tags: [buyer, review-integrity]
-    status: automated
-    covered_by: "engagement/review_integrity.feature::Another buyer's completed order is refused as ineligible, end to end"
-    notes: "engagement-review-integrity: review-integrity (extra e2e for 'Ineligible order returns one message', which is unit-verified)."
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/engagement_test.go::TestCreateReviewIneligibleOrderSingleMessage"
+        - "contexts/community/engagement/internal/engagement/review_test.go::TestCreateReviewRefusedWritesNoOutbox"
+        - "contexts/ordering/order/internal/rpc/order_test.go::TestOrderHandler_GetOrder_Authz"
+        - "contexts/community/engagement/internal/upstream/principal_test.go::TestOrderCallCarriesServicePrincipal"
+      contract:
+        - "contexts/community/engagement/internal/upstream/order_test.go::TestVerifyPurchaseIneligibleClasses_NotFoundIsNotAnOutage"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement-dispute-audit.resolved-dispute-leaves-one-audit-event-end-to-end
     title: "Dispute audit: Resolved dispute leaves one audit event end to end"
@@ -1228,9 +1294,16 @@ features:
     acceptance:
       - "Dispute audit: Resolution is refused while audit is down end to end"
     tags: [buyer, dispute-audit]
-    status: automated
-    covered_by: "engagement/dispute_escalation.feature::Dispute escalation: Audit down blocks the ruling"
-    notes: "engagement-dispute-audit: audited-dispute-resolution. API-level journey through the gateway."
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/disputes_audit_test.go::TestResolveDisputeAuditDownIsUnavailable"
+        - "contexts/community/engagement/internal/engagement/dispute_test.go::TestResolveDisputeAuditDownNoEvent"
+        - "edge/gateway/internal/edge/sanitize_test.go::TestUpstreamErrorMessagesAreSanitisedAtTheEdge"
+        - "contexts/community/engagement/internal/rpc/disputes_audit_recovery_test.go::TestResolveDisputeSucceedsAfterAuditRecovers"
+      contract:
+        - "contexts/community/engagement/internal/upstream/audit_test.go::TestAuditWriterUpstreamErrorIsReturned"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement-dispute-audit.a-buyer-cannot-resolve-a-dispute-end-to-end
     title: "Dispute audit: A buyer cannot resolve a dispute end to end"
@@ -1663,6 +1736,11 @@ features:
       - "Listing reports: Open report cap per reporter"
     tags: [listing-reports, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/engagement/report_test.go::TestCreateReportOpenCapPerReporter"
+      integration:
+        - "contexts/community/engagement/internal/engagement/report_cap_pg_test.go::TestParallelReportsNeverPassTheOpenReportCap"
     notes: "engagement-listing-reports: unit-verified, not producible end to end (service/edge internals). Verified by: engagement `internal/engagement` `TestCreateReportOpenCapPerReporter`"
 
   - id: engagement-listing-reports.listing-reports-report-of-an-unknown-listing-is-accepted
@@ -2049,8 +2127,16 @@ features:
       - "Listing reports: Admin works a report end to end"
     tags: [listing-reports]
     status: automated
-    notes: "engagement-listing-reports: e2e engagement/listing_reports.feature::Listing reports: Admin works a report end to end"
-    covered_by: "engagement/listing_reports.feature::Listing reports: Admin works a report end to end"
+    covered_by: "frontend/admin_cases_ui.feature::Moderation UI: Admin bans a reported listing and closes the report"
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/reports_test.go::TestResolveReportActioned"
+        - "contexts/community/engagement/internal/rpc/reports_test.go::TestResolveReportAuditEventFields"
+      contract:
+        - "contexts/community/engagement/internal/upstream/audit_test.go::TestAuditClientUsesServicePrincipalForReports"
+      integration:
+        - "contexts/community/engagement/internal/store/report_test.go::TestListReportsFilterByTarget"
+    notes: "The journey runs in the moderation UI scenario; the audit event fields are proven by the tests above."
 
   - id: engagement-listing-reports.listing-reports-audit-outage-blocks-closing-end-to-end
     title: "Listing reports: Audit outage blocks closing end to end"
@@ -2077,9 +2163,13 @@ features:
     acceptance:
       - "Listing reports: Buyer cannot work the queue end to end"
     tags: [listing-reports]
-    status: automated
-    notes: "engagement-listing-reports: e2e engagement/listing_reports.feature::Listing reports: Buyer cannot work the queue end to end"
-    covered_by: "engagement/listing_reports.feature::Listing reports: Buyer cannot work the queue end to end"
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/policy_edge_reports_test.go::TestReportAdminProceduresNonAdminPermissionDenied"
+        - "contexts/community/engagement/internal/rpc/reports_test.go::TestResolveReportAuthzMatrix"
+        - "contexts/community/engagement/internal/rpc/reports_test.go::TestListReportsAuthzMatrix"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement-listing-reports.listing-reports-old-closed-report-is-pseudonymised
     title: "Listing reports: Old closed report is pseudonymised"
@@ -2403,9 +2493,13 @@ features:
     acceptance:
       - "Review hidden event: admin hide appears on engagement.events"
     tags: [admin, review-hidden-event]
-    status: automated
-    covered_by: "engagement/review_hidden_event.feature::Review hidden event: analytics records review_hidden"
-    notes: "engagement-review-hidden-event: API-level journey through the gateway."
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/store/review_hide_fact_test.go::TestHideReviewEnqueuesReviewHiddenOnce"
+        - "contexts/community/engagement/internal/store/review_hide_fact_test.go::TestReviewHiddenFactOmitsAdminAndReason"
+        - "contexts/community/engagement/internal/events/relay_test.go::TestRelayPublishesPerKeyInOrder"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement-review-hidden-event.repeated-hide-publishes-nothing-new
     title: "Review hidden event: repeated hide publishes nothing new"
@@ -2458,9 +2552,13 @@ features:
     acceptance:
       - "Review hidden event: analytics records review_hidden"
     tags: [admin, review-hidden-event]
-    status: automated
-    covered_by: "engagement/review_hidden_event.feature::Review hidden event: analytics records review_hidden"
-    notes: "engagement-review-hidden-event: API-level journey through the gateway."
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/events/engagement_test.go::TestEngagementFactFromEnvelopeReviewHidden"
+      integration:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go::TestReviewHiddenIdempotent"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   # ---- engagement-dispute-escalation (initiative q6-trust-enforcement)
 
@@ -2540,11 +2638,20 @@ features:
     acceptance:
       - "Dispute escalation: Audit down blocks the ruling"
     tags: [engagement, order]
-    status: automated
-    covered_by: "engagement/dispute_escalation.feature::Dispute escalation: Audit down blocks the ruling"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/disputes_audit_test.go::TestResolveDisputeAuditDownIsUnavailable"
+        - "contexts/community/engagement/internal/engagement/dispute_test.go::TestResolveDisputeAuditDownNoEvent"
+        - "edge/gateway/internal/edge/sanitize_test.go::TestUpstreamErrorMessagesAreSanitisedAtTheEdge"
+        - "contexts/community/engagement/internal/rpc/disputes_audit_recovery_test.go::TestResolveDisputeSucceedsAfterAuditRecovers"
+      contract:
+        - "contexts/community/engagement/internal/upstream/audit_test.go::TestAuditWriterUpstreamErrorIsReturned"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.dispute-escalation.resolved-fact
     title: DisputeResolved reaches engagement.events once
+    kind: async_event
     persona: admin
     priority: P2
     summary: DisputeResolved reaches engagement.events once.
@@ -2561,6 +2668,7 @@ features:
     tests:
       integration:
         - "contexts/community/engagement/internal/store/facts_pg_test.go::TestResolveWithEventEnqueuesOneDisputeResolved"
+        - "contexts/community/engagement/internal/app/broker_test.go::TestTheRunningServicePublishesEachFactOnceToItsTopic"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.dispute-escalation.list-order-parties
@@ -2642,7 +2750,17 @@ features:
       - "Dispute escalation: Rejected return to resolved dispute end to end"
     tags: [engagement, order]
     status: automated
-    covered_by: "engagement/dispute_escalation.feature::Dispute escalation: Rejected return to resolved dispute end to end"
+    covered_by: "order/dispute_refund.feature::Dispute refund: Ruling reaches the refund end to end"
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/disputes_escalation_test.go::TestCreateDisputeEscalatesRejectedReturn"
+        - "contexts/community/engagement/internal/rpc/disputes_escalation_test.go::TestResolveDisputeInvestigatingWritesNoFact"
+        - "contexts/community/engagement/internal/rpc/disputes_escalation_test.go::TestResolveDisputeBuyerFavourAuditAndEvent"
+        - "contexts/community/engagement/internal/rpc/disputes_audit_test.go::TestResolveDisputeAuditsEveryStatus"
+        - "contexts/community/engagement/internal/rpc/disputes_escalation_test.go::TestGetDisputeCarriesReturnAndRuling"
+      integration:
+        - "contexts/community/engagement/internal/store/pgtest_dispute_test.go::TestDisputeReturnIDAndRulingRoundTrip"
+    notes: "The journey runs in the dispute refund scenario; the reads and audit events are proven by the tests above."
 
   - id: engagement.dispute-escalation.return-unchanged
     title: A dispute under investigation leaves the return status alone
@@ -2658,8 +2776,11 @@ features:
     acceptance:
       - "Dispute escalation: Return keeps its status until the refund consumer acts"
     tags: [engagement, order]
-    status: automated
-    covered_by: "engagement/dispute_escalation.feature::Dispute escalation: Rejected return to resolved dispute end to end"
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/community/engagement/internal/rpc/disputes_escalation_test.go::TestResolveDisputeInvestigatingWritesNoFact"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.dispute-escalation.buyer-cannot-rule
     title: A buyer cannot rule on their own dispute
@@ -3976,6 +4097,11 @@ features:
       - "Engagement SDK: Unknown question is not found"
     tags: [engagement, go-sdk, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/errors_test.go::TestAnswerQuestionNotFoundKeepsMessage"
+      integration:
+        - "contexts/community/engagement/internal/store/qa_answers_test.go::TestAnsweringAnUnknownQuestionIsQuestionNotFound"
     notes: "VERIFIED BY engagement `internal/rpc` `TestAnswerQuestionNotFoundKeepsMessage`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: engagement-go-sdk.engagement-sdk-context-errors-keep-their-codes
@@ -4093,6 +4219,10 @@ features:
       - "Engagement SDK: Public RPCs serve anonymous callers"
     tags: [engagement, go-sdk, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/gates_test.go::TestPublicRpcsServeAnonymousCallers"
+        - "contexts/community/engagement/internal/rpc/anonymous_view_test.go::TestAnAnonymousViewIsCountedButNotRemembered"
     notes: "VERIFIED BY engagement `internal/rpc` `TestPublicRpcsServeAnonymousCallers`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: engagement-go-sdk.engagement-sdk-every-rpc-has-a-classified-gate
@@ -4292,6 +4422,7 @@ features:
 
   - id: engagement-go-sdk.engagement-sdk-follow-fact-is-keyed-by-seller
     title: "Engagement SDK: Follow fact is keyed by seller"
+    kind: async_event
     persona: buyer
     priority: P2
     summary: Unit-verified scenario of change engagement-go-sdk-v1.
@@ -4301,6 +4432,9 @@ features:
       - "Engagement SDK: Follow fact is keyed by seller"
     tags: [engagement, go-sdk, unit]
     status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/app/broker_test.go::TestTheRunningServicePublishesEachFactOnceToItsTopic"
     notes: "VERIFIED BY engagement `internal/store` `TestFollowEnqueuesSellerKeyedFact`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: engagement-go-sdk.engagement-sdk-a-rolled-back-write-leaves-no-fact
@@ -4820,8 +4954,16 @@ features:
     acceptance:
       - SDK audit gate message
     tags: [engagement, go-sdk]
-    status: automated
-    covered_by: "engagement/dispute_escalation.feature::Dispute escalation: Audit down blocks the ruling"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/disputes_audit_test.go::TestResolveDisputeAuditDownIsUnavailable"
+        - "contexts/community/engagement/internal/engagement/dispute_test.go::TestResolveDisputeAuditDownNoEvent"
+        - "edge/gateway/internal/edge/sanitize_test.go::TestUpstreamErrorMessagesAreSanitisedAtTheEdge"
+        - "contexts/community/engagement/internal/rpc/disputes_audit_recovery_test.go::TestResolveDisputeSucceedsAfterAuditRecovers"
+      contract:
+        - "contexts/community/engagement/internal/upstream/audit_test.go::TestAuditWriterUpstreamErrorIsReturned"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.sdk-outbox-facts
     title: SDK outbox facts and broker outage
@@ -4883,9 +5025,15 @@ features:
     acceptance:
       - "A new review publishes the new average and count"
     tags: [buyer, listing-rating-events]
-    status: automated
-    covered_by: engagement/listing_rating_events.feature::A new review publishes the new average and count
-    notes: "engagement-listing-rating-events: API-level journey through the gateway; engagement/listing_rating_events.feature::A new review publishes the new average and count"
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/store/listing_rating_event_test.go::TestCreateReviewWritesListingRatingChanged"
+        - "contexts/community/engagement/internal/store/listing_rating_event_test.go::TestListingRatingChangedEnvelopeCarriesNoPersonalData"
+        - "contexts/community/engagement/internal/events/relay_test.go::TestRelayPublishesPerKeyInOrder"
+        - "contexts/community/engagement/internal/app/app_test.go::TestFactsQueuedWhileKafkaIsDownArePublishedOnce"
+        - "contexts/catalog/search/internal/app/indexer_test.go::TestRunIndexerAppliesRatingEventsFromTheEngagementTopic"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement-listing-rating-events.hiding-a-review-lowers-the-published-values
     title: "Hiding a review lowers the published values"
@@ -5179,9 +5327,50 @@ features:
       - "When a `UserErased` event is consumed for a seller followed by 3 buyers"
       - "Then zero `follows` rows with that `seller_id` remain and each follower's other follows are unchanged"
     tags: [user-erasure, engagement]
-    status: automated
-    covered_by: "engagement/user_erasure.feature::An erased seller loses their followers"
-    notes: "content-user-erasure: e2e in engagement/user_erasure.feature (green: test_engagement_user_erasure.py::test_an_erased_seller_loses_their_followers)."
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/store/erase_pg_test.go::TestEraseErasedSellerLosesFollowers"
+        - "contexts/community/engagement/internal/app/app_test.go::TestErasureIsReachableOnlyThroughTheIdentityTopic"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: engagement.check-in-once-per-vietnam-morning
+    title: "Vietnam day: A second check-in of one Vietnam morning earns no coins"
+    persona: buyer
+    priority: P1
+    summary: "Vietnam day: A second check-in of one Vietnam morning earns no coins (change vietnam-business-day)"
+    entry_route: "/"
+    services: [engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a buyer checks in at 2026-09-03T23:30:00Z and at 2026-09-04T00:30:00Z, 06:30 and 07:30 of one day in Vietnam"
+      - "Then the second check-in earns 0 coins, the streak does not change from 1 and the stored date is 2026-09-04"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/loyalty_test.go::TestCheckInCountsOncePerVietnamDay"
+    notes: "vietnam-business-day (vietnam-business-day): VERIFIED BY the test above; no e2e scenario."
+
+  - id: engagement.check-in-streak-over-vietnam-midnight
+    title: "Vietnam day: The streak continues over midnight in Vietnam"
+    persona: buyer
+    priority: P1
+    summary: "Vietnam day: The streak continues over midnight in Vietnam (change vietnam-business-day)"
+    entry_route: "/"
+    services: [engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a buyer checks in at 2026-09-04T16:59:00Z and at 2026-09-04T17:00:00Z"
+      - "Then both check-ins earn coins and the streak is 2"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/loyalty_test.go::TestCheckInStreakContinuesOverVietnamMidnight"
+    notes: "vietnam-business-day (vietnam-business-day): VERIFIED BY the test above; no e2e scenario."
 
   - id: engagement.cue-collections-history-check-ins-and-loyalty-are-deleted
     title: "Collections, history, check-ins and loyalty are deleted"
@@ -5370,9 +5559,15 @@ features:
       - "When a `UserErased` event is consumed for a buyer who filed one RESOLVED dispute with reason \"Hàng giả\" and two evidence URLs, ruling BUYER_FAVOUR"
       - "Then the dispute row still exists with status RESOLVED and ruling BUYER_FAVOUR, `claimant_id` is `erased`, `reason` is empty, `evidence_urls` is empty, and `defendant_id` is unchanged"
     tags: [engagement, user-erasure, e2e]
-    status: automated
-    covered_by: "engagement/dispute_user_erasure.feature::A claimant's dispute is anonymised and its free text blanked"
-    notes: "engagement-side-integrity: e2e written, not yet run against the feature env (live run at the final gate); spec VERIFIED BY: engagement `internal/store` `TestEraseAnonymisesClaimantDisputeAndBlanksFreeText`"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/events/identity_test.go::TestIdentityUserErasedCallsStoreWithUserID"
+      integration:
+        - "contexts/community/engagement/internal/store/erase_pg_test.go::TestEraseAnonymisesClaimantDisputeAndBlanksFreeText"
+        - "contexts/community/engagement/internal/app/app_test.go::TestErasureIsReachableOnlyThroughTheIdentityTopic"
+        - "contexts/community/engagement/internal/store/erase_pg_test.go::TestEraseKeepsOpenDisputeResolvable"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.user-erasure.a-defendant-s-id-is-anonymised-and-the-claimant-s-text-stays
     title: "A defendant's id is anonymised and the claimant's text stays"

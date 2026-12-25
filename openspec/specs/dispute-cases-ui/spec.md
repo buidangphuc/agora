@@ -82,7 +82,7 @@ On the buyer's order detail the returns tab SHALL show the button "Khiếu nại
 #### Scenario: Buyer escalates a rejected return in the browser
 - **WHEN** a buyer with a REJECTED return whose `can_escalate` is true taps "Khiếu nại lên Agora", types a reason and submits
 - **THEN** the order detail shows a dispute with "Đang chờ xử lý" and the button is gone
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/dispute_cases_ui.feature` `Buyer escalates a rejected return`
+- **VERIFIED BY**: `apps/buyer/src/features/order/ReturnRequestSection.test.tsx` `[Button is shown on an escalable return] shows the escalate button when canEscalate and no open dispute`; `apps/buyer/src/features/order/ReturnRequestSection.test.tsx` `[Escalation creates a dispute] shows the created dispute as Đang chờ xử lý and hides the button`; `apps/buyer/src/features/dispute/EscalateDisputeModal.test.tsx` `[Escalation creates a dispute] sends the trimmed reason with order, seller and return ids once`; `contexts/community/engagement/internal/rpc/disputes_escalation_test.go` `TestCreateDisputeEscalatesRejectedReturn`; `contexts/community/engagement/internal/store/pgtest_dispute_test.go` `TestCreateDisputeUniqueOpenPerReturnConcurrent`; `contexts/ordering/order/internal/rpc/can_escalate_test.go` `TestCanEscalateRejectedOnShipped`
 
 ### Requirement: The order detail lists the order's disputes
 

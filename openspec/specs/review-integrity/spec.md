@@ -137,7 +137,7 @@ The e2e suite SHALL cover the review rules through the gateway using a shared co
 #### Scenario: Review from a completed order, end to end
 - **WHEN** a buyer completes an order through the gateway and reviews the listing with that order id
 - **THEN** ListReviews shows the review with `verified_purchase=true` and the listing summary `review_count` is 1
-- **VERIFIED BY**: e2e `features/engagement/review_integrity.feature` "Review from a completed order, end to end"
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/review_integrity_ui.feature` `Review from a completed order still works`; `contexts/community/engagement/internal/store/pgtest_review_test.go` `TestPGRatingSummaryVerifiedOnly`; `contexts/community/engagement/internal/rpc/reviews_hide_test.go` `TestHideReviewUpdatesSummaries`
 
 #### Scenario: Second review for the same order is refused, end to end
 - **WHEN** the same buyer submits a second review for the same order and listing through the gateway

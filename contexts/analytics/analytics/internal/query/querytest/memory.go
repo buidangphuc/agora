@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/query"
+	"github.com/buidangphuc/agora/packages/go/pkg/vntime"
 )
 
 // Event is a single flattened warehouse row as the in-memory repository sees it.
@@ -103,7 +104,7 @@ func (m *MemoryRepository) SellerFunnel(_ context.Context, sellerID string, from
 	return f, nil
 }
 
-// RevenueBreakdown aggregates revenue by UTC day (over order rows) and the
+// RevenueBreakdown aggregates revenue by Vietnam day (over order rows) and the
 // top-N SKUs by revenue.
 func (m *MemoryRepository) RevenueBreakdown(_ context.Context, sellerID string, from, to time.Time, topN int) (query.Breakdown, error) {
 	type dayAgg struct {
@@ -124,7 +125,7 @@ func (m *MemoryRepository) RevenueBreakdown(_ context.Context, sellerID string, 
 		}
 		// Revenue-by-day is keyed on order rows (a purchase carries an order_id).
 		if e.OrderID != "" {
-			key := e.OccurredAt.UTC().Format("2006-01-02")
+			key := vntime.Day(e.OccurredAt).Format("2006-01-02")
 			d := days[key]
 			if d == nil {
 				d = &dayAgg{orders: map[string]struct{}{}}

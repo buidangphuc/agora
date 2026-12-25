@@ -1,13 +1,11 @@
 """Shared helpers for the tracking-ingest-integrity scenarios (area tii-e2e).
 
-Black box through the public gateway edge (`POST /api/track`), observed on two surfaces:
-
-* the `analytics.events` Kafka topic (binary protobuf envelopes, decoded here without stubs);
-* the analytics DuckDB warehouse. The image is distroless (no `docker exec`) and DuckDB
-  allows one writer, so the live file cannot be opened concurrently. `warehouse_rows` therefore
-  `docker cp`s `analytics.duckdb` and `analytics.duckdb.wal` into a temp dir and opens the COPY
-  read-only with the `duckdb` Python package (a read-only open replays the WAL). A copy can be
-  torn while the sink writes, so it is polled and re-copied until the expected rows appear.
+Black box through the public gateway edge (`POST /api/track`), observed in the analytics DuckDB
+warehouse. The image is distroless (no `docker exec`) and DuckDB allows one writer, so the live file
+cannot be opened concurrently. `warehouse_rows` therefore `docker cp`s `analytics.duckdb` and
+`analytics.duckdb.wal` into a temp dir and opens the COPY read-only with the `duckdb` Python package (a
+read-only open replays the WAL). A copy can be torn while the sink writes, so it is polled and re-copied
+until the expected rows appear.
 
 Container and path come from the environment with the local `agora` compose defaults:
 
@@ -34,20 +32,9 @@ import httpx
 from config.settings import get_settings
 from src.constants import gateway_endpoints as ep
 from src.constants import legal_versions as legal
-from tests.e2e.flows.tracking_flow import _fields, consume_tracking_events
 
 PASSWORD = "Sup3r-secret-pass!"
 WAREHOUSE_TIMEOUT_S = 90.0
-
-# EventEnvelope fields / TrackingEvent fields (proto field numbers).
-_ENV_EVENT_ID = 1
-_ENV_PAYLOAD = 7
-_EV_LISTING_ID = 2
-_EV_SESSION_ID = 3
-_EV_ANONYMOUS_ID = 4
-_EV_PAGE_PATH = 5
-_EV_REFERRER = 6
-_EV_SEARCH_QUERY = 8
 
 
 def gateway_url() -> str:
@@ -107,59 +94,6 @@ def jwt_subject(token: str) -> str:
     payload = token.split(".")[1]
     payload += "=" * (-len(payload) % 4)
     return str(json.loads(base64.urlsafe_b64decode(payload))["sub"])
-
-
-# ── Kafka ────────────────────────────────────────────────────────────────
-def kafka_envelopes(marker: str, *, timeout_s: float = 30.0) -> list[dict[str, str]]:
-    """Decoded envelopes on analytics.events whose bytes contain `marker`.
-
-    Each item: event_id, listing_id, session_id, anonymous_id, page_path, referrer,
-    search_query.
-    """
-    settings = get_settings()
-    raws = consume_tracking_events(
-        settings.kafka_brokers,
-        settings.kafka_analytics_topic,
-        contains=marker,
-        timeout_s=timeout_s,
-    )
-    return [decode_envelope(r) for r in raws]
-
-
-def _text(value: Any) -> str:
-    return bytes(value).decode("utf-8") if isinstance(value, (bytes, bytearray)) else ""
-
-
-def decode_envelope(raw: Any) -> dict[str, str]:
-    assert isinstance(raw, (bytes, bytearray)), f"expected a binary protobuf envelope, got {raw!r}"
-    out = dict.fromkeys(
-        (
-            "event_id",
-            "listing_id",
-            "session_id",
-            "anonymous_id",
-            "page_path",
-            "referrer",
-            "search_query",
-        ),
-        "",
-    )
-    names = {
-        _EV_LISTING_ID: "listing_id",
-        _EV_SESSION_ID: "session_id",
-        _EV_ANONYMOUS_ID: "anonymous_id",
-        _EV_PAGE_PATH: "page_path",
-        _EV_REFERRER: "referrer",
-        _EV_SEARCH_QUERY: "search_query",
-    }
-    for number, wire, value in _fields(bytes(raw)):
-        if number == _ENV_EVENT_ID and wire == 2:
-            out["event_id"] = _text(value)
-        elif number == _ENV_PAYLOAD and wire == 2:
-            for inner, inner_wire, inner_value in _fields(bytes(value)):  # type: ignore[arg-type]
-                if inner in names and inner_wire == 2:
-                    out[names[inner]] = _text(inner_value)
-    return out
 
 
 # ── Warehouse ────────────────────────────────────────────────────────────

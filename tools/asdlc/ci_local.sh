@@ -4,7 +4,7 @@
 #   go, python and web run the suites of the units of units.yaml that changed vs BASE, one after another;
 #   a change to docs only (README, AGENTS, CLAUDE, CHANGELOG and .md under docs/) selects no unit.
 #   UNITS="order search" names units instead (map key, final id or shared id), UNITS=all takes every one;
-#   a named unit that no selected job tests is a FAIL. --docker-tools also builds the web images.
+#   a named unit that no selected job tests is a FAIL. --docker-tools also builds the web and finetune images.
 # Default: all jobs except mutation and security-review, which are advisory and never fail the gate.
 # env: BASE (default origin/main; PR base ref, an unknown ref fails), ALLOW_DIRTY=1 (let the tdd job ignore uncommitted changes). --docker-tools runs gitleaks/trivy/semgrep via official images.
 set -uo pipefail
@@ -183,7 +183,16 @@ check_go() {
   if [ -z "${OPENSEARCH_TEST_URL:-}" ] && git grep -q OPENSEARCH_TEST_URL -- '*_test.go'; then
     echo "SKIP real OpenSearch tests of $1: OPENSEARCH_TEST_URL is not set"
   fi
-  go test -p 2 ./...
+  go test -race -timeout 20m -p 2 ./...
+}
+check_contract_scans() {
+  ( go_stubs )
+  cd "$2"
+  go test .
+}
+scanned_code_changed() {
+  [ "${UNITS:-changed}" = changed ] &&
+    grep -qE '^(contexts|edge)/.*\.(go|py)$' <<< "$(changed_units | { grep -vE '_test\.go$|/tests/.*\.py$' || true; })"
 }
 check_contracts() {
   ( cd "$2"; buf generate --template buf.gen.languages.yaml )
@@ -195,7 +204,8 @@ job_go() {
   fi
   export TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock GO_SDK_REQUIRE_DOCKER=1
   if shared_selected go-sdk go.mod go.sum; then check_unit check_go go-sdk "$($PY tools/asdlc/units.py --path go-sdk)"; fi
-  if shared_selected contracts; then check_unit check_contracts contracts "$($PY tools/asdlc/units.py --path contracts)"; fi
+  if shared_selected contracts; then check_unit check_contracts contracts "$($PY tools/asdlc/units.py --path contracts)"
+  elif scanned_code_changed; then check_unit check_contract_scans contracts "$($PY tools/asdlc/units.py --path contracts)"; fi
   each_unit check_go go
   return $UNIT_RC
 }
@@ -236,7 +246,7 @@ check_python() {
       uv run --all-extras python -m scripts.check_env_example
       uv run --all-extras pytest -q --cov=app --cov-report=term-missing --cov-fail-under=80
       ( real_redis_tests )
-      uv run --env-file .env.example --all-extras python -m scripts.run_eval --min-score 0.8
+      make eval UV_RUN="uv run --env-file .env.example --all-extras"
       py_env 3.12 --no-dev
       uv run --no-dev --env-file .env.example python -c "import main; print('boots on core dependencies only')" ;;
     recsys)
@@ -261,10 +271,14 @@ check_python() {
     *) echo "no check is defined for the python unit $1"; return 1 ;;
   esac
 }
+build_image() { docker build -t "agora-$1:ci" "$2"; }
 job_python() {
+  local finetune
   have uv || { echo "uv is not installed"; return 1; }
-  if shared_selected modelregistry; then check_unit check_python modelregistry "$($PY tools/asdlc/units.py --path modelregistry)"; fi
+  if shared_selected modelregistry "$($PY tools/asdlc/units.py --path compose)/infra.yaml"; then check_unit check_python modelregistry "$($PY tools/asdlc/units.py --path modelregistry)"; fi
   each_unit check_python python
+  finetune=$($PY tools/asdlc/units.py --path finetune)
+  if [ "$DOCKER_TOOLS" -eq 1 ] && grep -qxF "$finetune" "$UNITS_RUN"; then check_unit build_image finetune "$finetune"; fi
   return $UNIT_RC
 }
 check_web() {

@@ -444,6 +444,21 @@ describe("SearchResultsBlock sponsored slots", () => {
     ).toBe(true);
   });
 
+  it("Sponsored slot precedes the organic results", async () => {
+    loadSearch.mockResolvedValue(ok());
+    loadSponsored.mockResolvedValue([sponsored("sp1")]);
+    const { container } = render(
+      await SearchResultsBlock({ state: state({ q: "ao", category: "c1" }) }),
+    );
+    const slot = screen.getByTestId("sponsored-slot");
+    const organic = container.querySelector(
+      'a[href^="/listing/a"]',
+    ) as HTMLElement;
+    expect(
+      slot.compareDocumentPosition(organic) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("Page 2 has no sponsored slots", async () => {
     loadSearch.mockResolvedValue(ok({ page: 2 }));
     loadSponsored.mockResolvedValue([sponsored("sp1")]);

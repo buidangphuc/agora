@@ -23,6 +23,7 @@ unaffected); the run then fails parity when the previous manifest has rows for t
 - **WHEN** a seller creates a listing with a category and a price, the export cycle completes, and the materialisation
   job runs
 - **THEN** the online features of that listing under item_attributes@v1 carry that category and price and the seller
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_item_attributes.py` `test_item_attributes_carry_seller_category_price_and_null_when_unknown`; `contexts/ai/featurestore/tests/test_item_attributes.py` `test_online_values_and_parity`
 
 #### Scenario: A buyer's preferred categories follow their interactions
 
@@ -69,12 +70,16 @@ earliest offset to the end offsets captured at start, on its own consumer group 
 different from `KAFKA_LISTING_CONSUMER_GROUP`, upserts every decodable `ListingChanged` through the normal decoder and
 upsert, and exits 0 when done. A listing whose newest event is `CHANGE_TYPE_DELETED` SHALL end with status `LISTING_STATUS_DELETED`, including a listing deleted before this change. It SHALL NOT be started by the service and SHALL NOT be an enable flag. It SHALL NOT move
 the offsets of the live group. It SHALL be safe to run more than once.
+It SHALL always end. WHEN no record of an unfinished partition came for 20 s while the group has all unfinished partitions
+assigned, it SHALL ask the broker for the end offsets again: an error SHALL fail the command, and an answer SHALL end it with
+exit 0 and one WARN per unfinished partition with the last offset seen and the end offset. WHEN an unfinished partition is not
+assigned for 2 minutes, or the group session is lost, the command SHALL fail.
 
 #### Scenario: After replay every listing with a status event has its status in the export
 
 - **WHEN** a warehouse holds rows for listings `L1..L3` with null `status`, `listing.events` holds a status-bearing `ListingChanged` for each, `listing-replay` runs to completion and the next export cycle completes
 - **THEN** `listing_sellers.parquet` has exactly one row per listing and each `status` equals the enum name of that listing's newest event
-- **VERIFIED BY**: `contexts/analytics/analytics/internal/app/listing_replay_test.go` `TestListingReplay_FillsStatusForAllListings`, `e2e/tests/e2e/features/featurestore/item_attributes.feature` "After replay every listing with a status event has its status in the export"
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/app/listing_replay_test.go` `TestListingReplay_FillsStatusForAllListings`; `contexts/analytics/analytics/internal/export/export_test.go` `TestListingSellersParquetHasStatusColumn`
 
 #### Scenario: Replay does not touch the live consumer group
 
@@ -117,6 +122,36 @@ the offsets of the live group. It SHALL be safe to run more than once.
 - **WHEN** a row for `L2` has null `status` and `listing.events` holds no event for `L2` (retention expired) and replay runs
 - **THEN** the row of `L2` is unchanged (status still null) and the command exits 0
 - **VERIFIED BY**: `contexts/analytics/analytics/internal/app/listing_replay_test.go` `TestListingReplay_ExpiredDeleteEventLeavesRowUnchanged`
+
+#### Scenario: Replay ends behind a transaction marker
+
+- **WHEN** the last offset of `listing.events` is the marker of a committed transaction with 2 events and `listing-replay` runs
+- **THEN** both events are applied, the command exits 0, and one WARN names the partition, its last offset seen and its end offset
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/app/listing_replay_test.go` `TestListingReplay_EndsBehindATransactionMarker`
+
+#### Scenario: Silence before the assignment does not end the replay
+
+- **WHEN** an unfinished partition is not assigned and no record comes
+- **THEN** the replay goes on until 2 minutes have passed and then fails
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/app/listing_replay_progress_test.go` `TestReplayProgress_SilenceBeforeTheAssignmentIsNotTheEnd`
+
+#### Scenario: Silence after the assignment ends the replay
+
+- **WHEN** all unfinished partitions are assigned and no record comes for 20 s
+- **THEN** the replay asks the broker once and ends
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/app/listing_replay_progress_test.go` `TestReplayProgress_SilenceAfterTheAssignmentIsTheEnd`
+
+#### Scenario: A broker that does not answer fails a silent replay
+
+- **WHEN** no record comes for 20 s and the broker does not answer the offset request
+- **THEN** the command exits non-zero with that error
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/app/listing_replay_progress_test.go` `TestReplayProgress_AFailingLookupIsAnError`
+
+#### Scenario: A lost group session fails the replay
+
+- **WHEN** the broker becomes unreachable after the assignment and the group session ends in a dial timeout
+- **THEN** the command exits non-zero with that error, and the lost partitions do not count as assigned
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/app/listing_replay_poll_test.go` `TestReplayPoll_ALostGroupSessionIsAnError`
 
 ### Requirement: item_attributes@v2 carries the listing status
 
@@ -201,7 +236,7 @@ A change of `status` SHALL be visible in the parquet within 2 x `PARQUET_EXPORT_
 
 - **WHEN** a seller creates a listing with a category and a price and the next export cycle completes
 - **THEN** `listing_sellers.parquet` on the analytics volume has a row for that listing with that `category_id` and `price`
-- **VERIFIED BY**: `e2e/tests/e2e/features/featurestore/item_attributes.feature` "A listing's category and price reach the listing export"
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/events/listing_test.go` `TestListingSellerFromEnvelope`; `contexts/analytics/analytics/internal/query/duckdb_test.go` `TestDuckDBWriter_ExportsListingAttributes`
 
 #### Scenario: An edited listing's attributes replace the old ones
 

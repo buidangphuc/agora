@@ -10,7 +10,6 @@ compose defaults:
     GATEWAY_CONTAINER      agora-gateway-1
     AI_CONTAINER           agora-ai-1
     PAYMENT_CONTAINER      agora-payment-1
-    GATEWAY_BOOT_IMAGE     agora-gateway:local
     IDENTITY_BOOT_IMAGE    agora-identity:local   (falls back to IDENTITY_IMAGE)
     DC_WRAPPER             the stack's compose wrapper script
 """
@@ -19,7 +18,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import struct
 import subprocess
 import time
@@ -51,16 +49,6 @@ def payment_container() -> str:
     return os.getenv("PAYMENT_CONTAINER", "agora-payment-1")
 
 
-def gateway_boot_image() -> str:
-    return os.getenv("GATEWAY_BOOT_IMAGE", "agora-gateway:local")
-
-
-def identity_boot_image() -> str:
-    return os.getenv(
-        "IDENTITY_BOOT_IMAGE", os.getenv("IDENTITY_IMAGE", "agora-identity:local")
-    )
-
-
 def stack_network() -> str:
     return get_settings().stack_network
 
@@ -88,27 +76,6 @@ def container_env(name: str) -> dict[str, str]:
         key, _, value = item.partition("=")
         env[key] = value
     return env
-
-
-def compose_env(service: str) -> dict[str, str]:
-    """The environment the root compose file gives `service` (a map or KEY=VALUE entries)."""
-    import yaml
-
-    compose = yaml.safe_load((REPO_ROOT / "infra/compose/services.yaml").read_text())
-    entries = compose["services"][service]["environment"]
-    if isinstance(entries, dict):
-        pairs = [(key, str(value)) for key, value in entries.items() if value is not None]
-    else:
-        pairs = [tuple(e.split("=", 1)) for e in entries if isinstance(e, str) and "=" in e]
-    return {key: _expand_compose_vars(value) for key, value in pairs}
-
-
-_COMPOSE_VAR = re.compile(r"\$\{(\w+)(?::-([^}]*))?\}")
-
-
-def _expand_compose_vars(value: str) -> str:
-    """Resolve `${NAME:-default}` the way compose does (environment first, then the default)."""
-    return _COMPOSE_VAR.sub(lambda m: os.environ.get(m[1]) or m[2] or "", value)
 
 
 def wait_healthy(name: str, timeout_s: float = 120.0) -> None:
@@ -187,11 +154,6 @@ class StreamResult:
         return bool(self.deltas)
 
 
-def _envelope(message: dict) -> bytes:
-    payload = json.dumps(message).encode()
-    return b"\x00" + struct.pack(">I", len(payload)) + payload
-
-
 def parse_stream(resp_status: int, headers: httpx.Headers, raw: bytes) -> StreamResult:
     result = StreamResult(http_status=resp_status, headers=headers, raw=raw)
     if "application/connect+json" not in headers.get("content-type", ""):
@@ -217,60 +179,3 @@ def parse_stream(resp_status: int, headers: httpx.Headers, raw: bytes) -> Stream
         elif data.get("delta"):
             result.deltas.append(data["delta"])
     return result
-
-
-def stream_chat(
-    token: str | None,
-    message: str = "hello",
-    request_id: str | None = None,
-    base_url: str | None = None,
-    client: httpx.Client | None = None,
-    timeout: float = 60,
-) -> StreamResult:
-    headers = {"Content-Type": "application/connect+json", "Connect-Protocol-Version": "1"}
-    if token:
-        headers["Authorization"] = f"bearer {token}"
-    if request_id:
-        headers["X-Request-Id"] = request_id
-    url = f"{base_url or gateway_url()}{CHAT_STREAM}"
-    body = _envelope({"sessionId": f"e2e-{uuid.uuid4().hex[:8]}", "message": message})
-    http = client or httpx
-    resp = http.post(url, content=body, headers=headers, timeout=timeout)
-    return parse_stream(resp.status_code, resp.headers, resp.content)
-
-
-_PRIVATE_SKIP_ENV = {"PATH", "HOME", "HOSTNAME"}
-
-
-def private_gateway(world, overrides: dict[str, str]) -> str:
-    """Start a throwaway gateway from the stack's image and env plus `overrides`; return its URL.
-
-    Used when the stack's own limits are raised for parallel e2e (compose sets RATE_LIMIT_* and
-    TRACK_RATE_LIMIT_* high), so a limit scenario can still exceed a real default-sized bucket.
-    The container joins the stack network, produces to the same Kafka, and is removed on cleanup.
-    """
-    import uuid as _uuid
-
-    env = container_env(gateway_container())
-    name = f"e2e-edge-gw-{_uuid.uuid4().hex[:8]}"
-    image = docker("inspect", gateway_container(), "--format", "{{.Config.Image}}").stdout.strip()
-    args = ["run", "-d", "--rm", "--name", name, "--network", stack_network()]
-    args += ["-p", "127.0.0.1::8080"]
-    private = {k: v for k, v in env.items() if k not in _PRIVATE_SKIP_ENV}
-    private.update(overrides)
-    private["GRPC_PORT"] = "8080"
-    for key, value in private.items():
-        args += ["-e", f"{key}={value}"]
-    world.add_cleanup(lambda: docker("rm", "-f", name, check=False))
-    docker(*args, image)
-    port = docker("port", name, "8080/tcp").stdout.strip().splitlines()[0].rsplit(":", 1)[1]
-    base = f"http://127.0.0.1:{port}"
-    deadline = time.monotonic() + 60
-    while time.monotonic() < deadline:
-        try:
-            if httpx.get(f"{base}/healthz", timeout=2).status_code == httpx.codes.OK:
-                return base
-        except httpx.HTTPError:
-            pass
-        time.sleep(0.5)
-    raise TimeoutError(f"private gateway {name} did not become healthy")

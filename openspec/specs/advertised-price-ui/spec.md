@@ -117,4 +117,4 @@ The checkout page SHALL show the shipping fee, the discounts and the total that 
 #### Scenario: Advertised price: shown checkout total equals the placed order total
 - **WHEN** a buyer with default address city "Hà Nội" and a single-shop cart with subtotal 350000 (one flash-priced line) opens the confirm step and places the order
 - **THEN** the confirm step shows shipping 20000 and total 370000, and the created order's `total_amount` is 370000
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/advertised_price_ui.feature` `Advertised price: shown checkout total equals the placed order total`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/flashprice_test.go` `TestCheckoutChargesFlashPrice`; `apps/buyer/src/features/order/OrderSummary.test.tsx` `Checkout coherence: the frontend adds nothing up: shows the server total unchanged even when it differs from subtotal - discount + shipping`; `e2e/tests/e2e/features/frontend/advertised_price_ui.feature` `Advertised price: the buyer sees the new total and places again`

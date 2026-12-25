@@ -19,7 +19,6 @@ from typing import Any
 import httpx
 
 from config.settings import get_settings
-from tests.e2e.flows import srm_events_flow as ev
 from tests.e2e.flows.oic_inv_flow import Actor, fill_cart, make_buyer, register
 from tests.e2e.support.world import World
 
@@ -27,8 +26,6 @@ LISTING = "/platform.listing.v1.ListingService/"
 SEARCH = "/platform.search.v1.SearchService/"
 ORDER = "/platform.order.v1.OrderService/"
 VISIBLE_S = 30.0  # spec: a change is visible through the gateway within 30 seconds
-DLQ_S = 60.0
-CONSUME_S = 60.0
 
 
 def post(path: str, body: dict, token: str | None = None) -> httpx.Response:
@@ -84,7 +81,6 @@ class Ctx:
     orders: list[dict[str, Any]] = field(default_factory=list)
     resp: httpx.Response | None = None
     resps: list[httpx.Response] = field(default_factory=list)
-    saved_id: str = ""
     event: tuple[int, int] | None = None  # (partition, offset) of the last crafted record
     extra: dict[str, Any] = field(default_factory=dict)
 
@@ -106,13 +102,6 @@ def buyer_of(world: World) -> Actor:
     if c.buyer is None:
         c.buyer = make_buyer(world)
     return c.buyer
-
-
-def second_buyer(world: World) -> Actor:
-    c = ctx(world)
-    if c.buyer2 is None:
-        c.buyer2 = make_buyer(world)
-    return c.buyer2
 
 
 def create_listing(
@@ -249,44 +238,5 @@ def save_search(token: str, query: str, filters_json: str = "") -> httpx.Respons
     return post(SEARCH + "SaveSearch", body, token)
 
 
-def run_saved(token: str, saved_id: str) -> httpx.Response:
-    return post(SEARCH + "RunSavedSearch", {"id": saved_id}, token)
-
-
 def list_saved(token: str) -> list[dict[str, Any]]:
     return ok_json(post(SEARCH + "ListSavedSearches", {}, token)).get("savedSearches", [])
-
-
-# ── real events on the topic ─────────────────────────────────────────────
-
-
-# ── deletes ──────────────────────────────────────────────────────────────
-def delete_listing(world: World, label: str) -> ev.Record:
-    """DeleteListing as the owner through the gateway; returns the domain's delete record
-    (a ListingChanged / ListingBaseInfoChanged with change type DELETED) once it is on the topic."""
-    lid = listing(world, label).id
-    since = int(time.time() * 1000) - 2_000
-    resp = post(LISTING + "DeleteListing", {"id": lid}, seller_of(world).token)
-    assert resp.status_code == 200, f"DeleteListing {resp.status_code}: {resp.text}"
-
-    def _find():
-        for rec in ev.records_for(lid, since):
-            if rec.change_type == ev.DELETED:
-                return rec
-        return None
-
-    rec = eventually(_find, f"the delete event of {label} on {ev.TOPIC}", 30.0)
-    ctx(world).extra[f"delete:{label}"] = rec
-    return rec
-
-
-def delete_and_wait_consumed(world: World, label: str) -> ev.Record:
-    rec = delete_listing(world, label)
-    ev.wait_consumed(rec.partition, rec.offset, CONSUME_S)
-    return rec
-
-
-def suggestions(query: str, limit: int = 20) -> list[str]:
-    return ok_json(post(SEARCH + "Suggest", {"query": query, "limit": limit})).get(
-        "suggestions", []
-    )

@@ -12,8 +12,6 @@ from __future__ import annotations
 import re
 from urllib.parse import urlsplit
 
-import httpx
-from playwright.sync_api import expect
 from pytest_bdd import parsers, then, when
 
 from config.settings import get_settings
@@ -34,47 +32,6 @@ XORIGIN = "http://xorigin.e2e.invalid"
 
 def _x(world: World) -> dict:
     return world.state.extra
-
-
-def _meta(world: World) -> list[str | None]:
-    loc = world.page.locator('head meta[name="referrer"]')
-    return [loc.nth(i).get_attribute("content") for i in range(loc.count())]
-
-
-# ── headers ──────────────────────────────────────────────────────────────────
-@when(
-    parsers.parse(
-        'the storefront is requested at "{a}", "{b}" and "{c}" without following redirects'
-    )
-)
-def request_paths(world: World, a: str, b: str, c: str) -> None:
-    responses = {}
-    with httpx.Client(follow_redirects=False, timeout=30) as client:
-        for path in (a, b, c):
-            responses[path] = client.get(f"{_host(path)}{path}")
-    _x(world)["rh_responses"] = responses
-
-
-@then(parsers.parse('every response has the header Referrer-Policy "{value}"'))
-def every_has_policy(world: World, value: str) -> None:
-    for path, r in _x(world)["rh_responses"].items():
-        assert (
-            r.headers.get("referrer-policy") == value
-        ), f"{path} (HTTP {r.status_code}): Referrer-Policy = {r.headers.get('referrer-policy')!r}"
-
-
-@then("every response still has a Content-Security-Policy header")
-def every_has_csp(world: World) -> None:
-    for path, r in _x(world)["rh_responses"].items():
-        assert r.headers.get(
-            "content-security-policy"
-        ), f"{path}: no Content-Security-Policy header"
-
-
-# ── meta referrer ────────────────────────────────────────────────────────────
-
-
-# ── 403 view ─────────────────────────────────────────────────────────────────
 
 
 # ── outbound Referer ─────────────────────────────────────────────────────────
@@ -131,9 +88,6 @@ def origin_only_referer(world: World) -> None:
 
 
 # ── dataLayer ────────────────────────────────────────────────────────────────
-_LAYER = "() => Array.from(window.dataLayer || [], (e) => JSON.parse(JSON.stringify(e)))"
-
-
 def _walk(node, out: list[tuple[str, str]]) -> None:
     if isinstance(node, dict):
         for k, v in node.items():
@@ -143,17 +97,3 @@ def _walk(node, out: list[tuple[str, str]]) -> None:
     elif isinstance(node, list):
         for v in node:
             _walk(v, out)
-
-
-def _snapshot(world: World, path: str) -> None:
-    page = world.page
-    expect(page).to_have_url(re.compile(rf"{re.escape(ADMIN_BASE)}{path}"))
-    page.wait_for_load_state("networkidle", timeout=timeouts.NAVIGATION)
-    entries = page.evaluate(_LAYER)
-    _x(world).setdefault("rh_layers", []).append((path, entries))
-    found: list[tuple[str, str]] = []
-    _walk(entries, found)
-    _x(world).setdefault("rh_pushed", []).extend(found)
-
-
-# ── guest returnUrl ──────────────────────────────────────────────────────────

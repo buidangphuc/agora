@@ -1,17 +1,13 @@
 """Commerce access control + saga steps (port-security-hardening).
 
-Covers security/promotion_access.feature, payment/mock_payment_gate.feature and ops/boot_guard_payment.feature. Everything runs
-black box through the gateway (Connect JSON) with real, distinct users; the boot-guard
-scenario starts the real payment image with ``docker run --rm`` and never touches
-the running stack.
+Covers security/promotion_access.feature. Everything runs
+black box through the gateway (Connect JSON) with real, distinct users.
 """
 
 from __future__ import annotations
 
 import base64
 import json
-import os
-import subprocess
 import time
 import uuid
 
@@ -29,13 +25,10 @@ from src.api.services import (
 )
 from src.models import Listing
 from src.utils import get_test_data_manager
-from tests.e2e.support import flash_hold_support as fh
 from tests.e2e.support.world import World
 
 PASSWORD = "Sup3r-secret-pass!"
 _VOUCHER = "/platform.promotion.v1.VoucherService/"
-_SUBSCRIPTION = "/platform.promotion.v1.SubscriptionService/"
-_SPONSORED = "/platform.promotion.v1.SponsoredService/"
 _PAID_STATES = ("ORDER_STATUS_PAID", "ORDER_STATUS_SHIPPED", "ORDER_STATUS_COMPLETED")
 _SETTLE_TIMEOUT_S = 25.0
 
@@ -75,12 +68,6 @@ def _save_address(token: str) -> None:
         district="Quan Ba Dinh",
         is_default=True,
     )
-
-
-def _stock(world: World) -> int:
-    seller = _x(world)["seller"]["token"]
-    listing = ListingService(token=seller).get_listing(_x(world)["listing_id"])
-    return int(listing.get("stock") or 0)
 
 
 def _voucher_used(token: str, code: str) -> int:
@@ -136,16 +123,6 @@ def admin_creates_voucher(world: World, percent: int, quota: int) -> None:
     _create_voucher(world, percent, quota)
 
 
-@given(
-    parsers.parse(
-        "an admin created a {percent:d} percent voucher with a quota of {quota:d}"
-        " and a limit of {limit:d} per buyer"
-    )
-)
-def admin_creates_limited_voucher(world: World, percent: int, quota: int, limit: int) -> None:
-    _create_voucher(world, percent, quota, perUserLimit=limit)
-
-
 def _create_voucher(world: World, percent: int, quota: int, **extra: int) -> None:
     admin = get_test_data_manager().get_user_by_role("admin")
     token = AuthService().login(admin.username, admin.password)
@@ -169,51 +146,6 @@ def _create_voucher(world: World, percent: int, quota: int, **extra: int) -> Non
     assert _voucher_used(token, code) == 0, "fresh voucher already redeemed"
 
 
-# ── voucher saga RPCs ────────────────────────────────────────────────────
-def _preview(world: World, code: str, subtotal: int) -> httpx.Response:
-    buyer = _x(world)["buyer"]
-    _x(world)["preview_id"] = f"preview:{buyer['id']}:{code}"
-    return _call(
-        buyer["token"],
-        _VOUCHER + "ValidateAndReserve",
-        {
-            "reservationId": _x(world)["preview_id"],
-            "code": code,
-            "buyerId": buyer["id"],
-            "cartSubtotal": subtotal,
-        },
-    )
-
-
-@when(
-    parsers.parse(
-        "the buyer previews the created voucher {times:d} times for a {subtotal:d} subtotal"
-    )
-)
-def buyer_previews_created(world: World, times: int, subtotal: int) -> None:
-    code = _x(world)["voucher_code"]
-    _x(world)["previews"] = [_preview(world, code, subtotal) for _ in range(times)]
-
-
-@then(parsers.parse("every preview is valid with a discount of {amount:d}"))
-def every_preview_valid(world: World, amount: int) -> None:
-    for resp in _x(world)["previews"]:
-        assert resp.status_code == 200, f"{resp.status_code}: {resp.text}"
-        body = resp.json()
-        assert body.get("valid") is True, body
-        assert int(body.get("discountAmount") or 0) == amount, body
-
-
-@then("no voucher hold exists for the buyer's preview")
-def no_preview_hold(world: World) -> None:
-    rows = fh.psql(
-        "SELECT count(*) FROM voucher_reservations "
-        f"WHERE reservation_id = {fh.sql_lit(_x(world)['preview_id'])}"
-    ).stdout.strip()
-    assert rows == "0", f"{rows} hold rows for a preview"
-
-
-# ── plans, ads, entitlements ─────────────────────────────────────────────
 # ── checkout through the saga ────────────────────────────────────────────
 def _checkout(world: World, quantity: int, voucher: bool) -> None:
     x = _x(world)
@@ -239,27 +171,6 @@ def checkout_with_voucher(world: World, quantity: int) -> None:
     _checkout(world, quantity, voucher=True)
 
 
-@when(
-    parsers.parse("the buyer checks out {quantity:d} of the listing and pays with the mock payment")
-)
-def checkout_without_voucher(world: World, quantity: int) -> None:
-    _checkout(world, quantity, voucher=False)
-
-
-@then("the payment succeeds")
-def payment_succeeds(world: World) -> None:
-    tx = _x(world)["payment"].get("transaction") or {}
-    assert tx.get("status") == "PAYMENT_STATUS_PAID", f"payment not settled: {_x(world)['payment']}"
-
-
-@then("the order becomes paid")
-def order_becomes_paid(world: World) -> None:
-    x = _x(world)
-    order = _wait_paid(x["buyer"]["token"], x["order_id"])
-    assert order.get("status") in _PAID_STATES, f"order {x['order_id']} is {order.get('status')!r}"
-    x["order"] = order
-
-
 @then(parsers.parse("the order is paid with the {percent:d} percent voucher discount applied"))
 def order_paid_with_discount(world: World, percent: int) -> None:
     x = _x(world)
@@ -283,39 +194,3 @@ def voucher_committed_once(world: World) -> None:
         time.sleep(0.5)
         used = _voucher_used(token, x["voucher_code"])
     assert used == 1, f"voucher {x['voucher_code']} redeemed {used} times, expected exactly 1"
-
-
-# ── a seller buying their own listing ────────────────────────────────────
-
-
-# ── boot guard (black-box docker run) ────────────────────────────────────
-@when(parsers.parse('the payment image is started with ENV "{env}" and MOCK_DATA "{mock}"'))
-def start_payment_image(world: World, env: str, mock: str) -> None:
-    image = os.getenv("PAYMENT_BOOT_IMAGE", "agora-payment:local")
-    cmd = [
-        "docker", "run", "--rm",
-        "-e", f"ENV={env}",
-        "-e", "GRPC_PORT=50056",
-        "-e", f"MOCK_DATA={mock}",
-        image,
-    ]  # fmt: skip
-    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=90, check=False)
-    _x(world)["boot"] = proc
-    world.logger.info(f"{image} exited {proc.returncode}: {proc.stderr.strip()[:300]}")
-
-
-@then("the process exits non-zero")
-def process_exits_nonzero(world: World) -> None:
-    proc = _x(world)["boot"]
-    assert proc.returncode not in (0, 125, 126, 127), (
-        f"expected the service to exit by itself with a failure, got {proc.returncode}: "
-        f"{proc.stderr[:300]}"
-    )
-
-
-@then("its log names MOCK_DATA")
-def log_names_mock_payments(world: World) -> None:
-    proc = _x(world)["boot"]
-    assert (
-        "MOCK_DATA" in proc.stdout + proc.stderr
-    ), f"log does not name MOCK_DATA: {proc.stdout[-300:]} {proc.stderr[-300:]}"

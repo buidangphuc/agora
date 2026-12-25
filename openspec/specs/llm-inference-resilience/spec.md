@@ -27,6 +27,7 @@ last failure was a 429, with a fixed message and no partial reply.
 
 - **WHEN** a buyer streams a chat message for which the primary target answers 429 and the first fallback is healthy
 - **THEN** the buyer receives one complete reply from the first fallback and no error
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/test_llm_http_fallback.py` `test_http_429_from_the_real_client_falls_back_to_the_next_target`; `contexts/ai/ai/tests/unit/modules/test_llm_stream.py` `test_falls_back_on_a_transient_error_before_the_first_text`; `contexts/ai/ai/tests/unit/modules/test_llm_stream.py` `test_stream_tries_the_whole_chain_in_order`
 
 #### Scenario: The whole chain is tried in order
 
@@ -138,6 +139,7 @@ was delivered. A principal whose quota is exhausted SHALL get `RESOURCE_EXHAUSTE
 
 - **WHEN** a buyer has used up the per-principal quota configured on the e2e stack and streams another chat message
 - **THEN** the call fails with `resource_exhausted` and the fake provider received no request for that message
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/chat/test_llm_chat_service.py` `test_quota_exhausted_makes_no_model_call`; `contexts/ai/ai/tests/unit/transport/test_chat_servicer.py` `test_errors_map_to_fixed_status_and_message`; `contexts/ai/ai/tests/unit/modules/chat/test_llm_chat_service.py` `test_quota_subject_is_caller_key`; `contexts/ai/ai/tests/unit/modules/test_quota.py` `test_redis_store_is_atomic_across_concurrent_reserves`
 
 #### Scenario: A failed call does not consume quota
 
@@ -159,6 +161,7 @@ switched off or moved to process memory, so ai has no boot guard for them (flag-
 - **WHEN** one buyer streams more chat messages within a minute than the per-principal limit on the e2e stack
 - **THEN** the calls past the limit fail with `resource_exhausted`, and a different buyer's chat message right after
   succeeds
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/transport/test_chat_rate_limit_isolation.py` `test_one_principal_over_the_limit_does_not_affect_another`; `contexts/ai/ai/tests/unit/modules/test_rate_limit.py` `test_redis_rate_limiter_lua_script_against_fakeredis`
 
 ### Requirement: The model input carries a system prompt and bounded session history
 
@@ -225,6 +228,7 @@ observation, the propagated trace metadata, tags and session id, and the error t
 - **WHEN** a buyer streams "gọi 0912 345 678, CCCD 079123456789"
 - **THEN** the request the fake provider received contains redaction markers and neither "0912 345 678" nor
   "079123456789"
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/chat/test_llm_input_privacy.py` `test_spaced_phone_and_cccd_never_reach_the_model`
 
 #### Scenario: Prices and order numbers are not masked
 
@@ -236,6 +240,7 @@ observation, the propagated trace metadata, tags and session id, and the error t
 
 - **WHEN** a buyer asks the Shopping Assistant through the gateway a question containing "a.b@example.com"
 - **THEN** no ai log line contains "a.b@example.com"
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/transport/test_rpc_log_privacy.py` `test_shopping_assistant_rpc_logs_no_contact_data`; `contexts/ai/ai/tests/unit/test_assistant_grounding.py` `test_user_id_never_logged`
 
 #### Scenario: A model trace is masked
 - **WHEN** a model call whose prompt and answer hold a phone number, an e-mail address and a CCCD number is traced
@@ -281,6 +286,7 @@ fail or delay a chat reply.
   message with `X-Request-Id` "e2e-trace-<random>"
 - **THEN** the fake ingestion endpoint SHALL receive a trace containing "e2e-trace-<random>" and the HMAC of the buyer's id,
   and SHALL NOT receive the buyer's raw id
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/test_langfuse_mask.py` `test_chat_spans_carry_request_id_and_pseudonym_never_the_raw_id`; `contexts/ai/ai/tests/unit/modules/test_llm_langfuse.py` `test_trace_config_sends_hmac_pseudonym_and_no_raw_principal_id`; `contexts/ai/ai/tests/unit/transport/test_chat_servicer.py` `test_forwards_principal_request_id_and_deadline`; `contexts/ai/ai/tests/unit/transport/test_grpc_interceptors.py` `test_incoming_request_id_is_kept`; `edge/gateway/internal/edge/headers_test.go` `TestRequestIDIsValidatedBeforeForwarding`
 
 #### Scenario: Chat tags reach the Langfuse trace
 - **WHEN** ai builds the trace config for a buyer chat attempt
@@ -295,19 +301,31 @@ fail or delay a chat reply.
 
 ### Requirement: The eval gate runs the deterministic cases
 
-`make eval` in ai SHALL grade the completions surface against the built-in echo handler with the deterministic
-evaluators (`exact`, `contains`), exit zero at a pass rate of at least the gate threshold, and print a JSON report. A case
-that needs a judge SHALL be skipped, and reported as skipped, when `JUDGE_CHAT_MODEL` is empty.
+`make eval` in ai SHALL grade the replies of the shopping assistant over fixed cards, with the mock replier and the deterministic
+evaluators, on two case files: `evals/assistant_grounding.jsonl` and `evals/assistant_l1.jsonl`. It SHALL print one JSON report per file and
+exit zero only at a pass rate of 100% on both, so one broken case fails the gate. A case that needs a judge SHALL be skipped, and
+reported as skipped, when `JUDGE_CHAT_MODEL` is empty.
 
-Known gap: the rewritten gate no longer includes chat resilience cases (primary 429 fallback, all targets failing, a
-failure after the first chunk; these are covered by ai's unit tests only) and no longer fails on an unscored judge
-case.
+Known gap: the gate has no chat resilience cases (primary 429 fallback, all targets failing, a failure after the first chunk; these are
+covered by ai's unit tests only) and does not fail on an unscored judge case.
 
 #### Scenario: The eval gate scores the deterministic cases
 
 - **WHEN** `make eval` runs in ai with no judge configured
-- **THEN** it exits zero with a pass rate of 100% and the judge cases skipped
-- **VERIFIED BY**: `contexts/ai/ai/tests/unit/test_run_eval_entry.py` `test_eval_gate_passes_on_default_dataset`
+- **THEN** it exits zero, every case of both files is scored and both pass rates are 100%
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/test_run_eval_entry.py` `test_make_eval_grades_the_assistant_cases`
+
+#### Scenario: One broken case fails the eval gate
+
+- **WHEN** the assistant names a product and a price outside the cards in the reply to one case of either file
+- **THEN** `make eval` exits non-zero and the report names that case
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/test_run_eval_entry.py` `test_make_eval_fails_when_one_case_breaks`
+
+#### Scenario: A judge case is skipped without a judge model
+
+- **WHEN** a case file with one deterministic case and one judge case runs while `JUDGE_CHAT_MODEL` is empty
+- **THEN** the report counts one scored and one skipped case
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/test_run_eval_entry.py` `test_a_judge_case_is_skipped_without_a_judge_model`
 
 ### Requirement: A completed chat reply is checked for unverified claims without delaying the stream
 

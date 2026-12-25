@@ -31,7 +31,8 @@ All three hold, else stop and say which one does not:
    `SRC=<checkout with dependencies> tools/asdlc/wave/setup.sh <worktree>...`.
    Done when it prints `ready` with `dirty=0` for every lane.
 3. **Build, review, fix.** Tell the owner the number of agents (build stages + up to 3 reviews + up to 2 fixes per lane) and an
-   estimated time. Run the Workflow tool with `scriptPath` = the absolute path of `wave.js` and `args`:
+   estimated time. Copy `wave.js` into the scratchpad of the session, because the Workflow
+   tool reads scripts only from the folders of the session, and run it with `scriptPath` = that copy and `args`:
    ```json
    {"wave": 4, "plan": "plans/<id>", "base": "<sha of origin/main>", "note": "<what else runs now>",
     "lanes": [{"key": "T2", "wt": "/abs/agora-w4-reset", "br": "feat/password-reset",
@@ -40,6 +41,8 @@ All three hold, else stop and say which one does not:
    ```
    Split a package into a backend and a web stage when one agent cannot finish it. Write the `lens` per lane; it steers the review.
    Done when every lane returns `stopped: null`. Settle any other value yourself or with the owner; `rounds` means that findings are open after round 3.
+   To go on after a stop, start a new run with only the unfinished lanes: `built` holds the stages that are done, `reports` their reports, and `stages` what is
+   left (`[]` goes straight to the review). `resumeFromRunId` matches calls by order, so with several lanes it repeats finished reviews.
 4. **Integrate.** Create `../agora-w<N>-int` on `feat/<id>-wave-<N>` from `origin/main`, run `setup.sh`, and merge the lanes with `--no-ff`
    in the order of the plan. Merge manifests by entry id. Every lane changes the feature counts in the unit READMEs, so recount them after the last merge. Work through every `open` and `deviations` line of the reports. Raise the floor once:
    `units.py --update-floor`.
@@ -52,9 +55,11 @@ All three hold, else stop and say which one does not:
    Add the secret scan of the new commits (`docs/asdlc/README.md`, section 10, says why `security --docker-tools` proves nothing in a worktree).
    Done when all jobs pass on the commit that will be pushed. A later code change repeats the jobs that it affects.
 6. **Full e2e** on a feature env built from the integration worktree: `agora_env.py up <env> --src <int worktree> --services <every unit>`,
-   then `tools/asdlc/wave/e2e.sh <int worktree> <env>`. Give the owner an estimated time first. Rerun a red scenario alone, then compare it with `main`,
+   then `tools/asdlc/wave/e2e.sh <int worktree> <env>`. Give the owner an estimated time first. It needs about 20 GB of free disk; the Go build cache is the first thing to clean
+   (`go clean -cache`, when no session builds). Rerun a red scenario alone, then compare it with `main`,
    and fix the cause. Run it while no heavy gate job runs.
-   The script prints what it leaves out. When the wave touches traces or `eval`, start `langfuse-worker` of the env first and run
+   The script prints what it leaves out. When the wave touches traces or `eval`, start the worker first with
+   `sh ~/.cache/agora-env/<env>/dc.sh --profile langfuse up -d langfuse-worker`, and run
    `agora_env.py e2e --with-overlays <env> tests/e2e/step_definitions -m "langfuse or needs_langfuse"`: the overlay option alone starts the worker only for `needs_langfuse`.
    Done when each scenario is green or its failure is proven on `main` too.
 7. **Close the changes.** Tick `tasks.md`, `openspec archive <change> -y` for each finished change on the integration branch, run the

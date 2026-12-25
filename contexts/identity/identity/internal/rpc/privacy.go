@@ -101,6 +101,9 @@ func (h *PrivacyHandler) RecordConsent(ctx context.Context, req *identityv1.Reco
 		in = append(in, store.ConsentInput{Purpose: strings.TrimPrefix(name, "CONSENT_PURPOSE_"), Granted: r.GetGranted(), Version: v, Source: r.GetSource()})
 	}
 	if err := h.repo.AppendConsents(ctx, p.ID, in); err != nil {
+		if errors.Is(err, store.ErrNotFound) {
+			return nil, statusErr(ctx, h.logger, err)
+		}
 		h.logger.ErrorContext(ctx, "record consent failed", "op", "record consent", "error", err)
 		return nil, status.Error(codes.Internal, "internal error")
 	}

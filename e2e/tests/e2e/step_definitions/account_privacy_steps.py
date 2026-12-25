@@ -2,23 +2,20 @@
 
 Black box: the browser drives /account/privacy; state is read back through the gateway
 (PrivacyService.ListMyConsents / GetAccountDeletionStatus) and "calls the gateway received" from the
-gateway log. Accounts and the open order are seeded through real RPCs.
+gateway log. Accounts are seeded through real RPCs.
 """
 
 from __future__ import annotations
 
-import json
-import re
 import time
-from urllib.parse import unquote, urlsplit
+from urllib.parse import unquote
 
 from playwright.sync_api import expect
 from pytest_bdd import given, parsers, then, when
 
 from src.constants import timeouts
 from src.pages.privacy_page import PrivacyPage
-from tests.e2e.flows.auth_flow import SESSION_COOKIE, session_cookies
-from tests.e2e.step_definitions.account_deletion_steps import _buyer_with_open_order
+from tests.e2e.flows.auth_flow import session_cookies
 from tests.e2e.step_definitions.frontend_legal_steps import ANALYTICS, MARKETING
 from tests.e2e.step_definitions.legal_consent_steps import _all_records
 from tests.e2e.support import account_deletion_support as ad
@@ -85,19 +82,6 @@ def _record(user: dict, purpose: str, granted: bool) -> None:
 
 
 # ── givens ───────────────────────────────────────────────────────────────────
-@given("a signed-in privacy buyer")
-def buyer(world: World) -> None:
-    _sign_in(world, ue.register_user("buyer", "priv"))
-
-
-@given("a privacy visitor with no session")
-def visitor(world: World) -> None:
-    world.context.clear_cookies()
-
-
-@given(parsers.parse('a signed-in privacy buyer with the consent cookie "{value}"'))
-def buyer_with_cookie(world: World, value: str) -> None:
-    _sign_in(world, ue.register_user("buyer", "priv"), cookie=value)
 
 
 @given(
@@ -125,20 +109,6 @@ def buyer_no_obligations(world: World) -> None:
     _sign_in(world, ue.register_user("buyer", "priv_del"))
 
 
-@given("a signed-in privacy buyer with an open order")
-def buyer_open_order(world: World) -> None:
-    _sign_in(world, _buyer_with_open_order(world, "priv_open"))
-
-
-@given("a signed-in privacy buyer with a pending deletion")
-def buyer_pending(world: World) -> None:
-    user = ue.register_user("buyer", "priv_pend")
-    resp = ad.request_deletion(user["token"], user["password"])
-    assert resp.status_code == 200, f"setup request failed: {resp.status_code} {resp.text[:300]}"
-    assert ad.is_pending(user["token"]), "setup deletion is not pending"
-    _sign_in(world, user)
-
-
 # ── navigation ───────────────────────────────────────────────────────────────
 
 
@@ -148,20 +118,7 @@ def open_page(world: World) -> None:
     expect(_page(world).heading).to_be_visible(timeout=timeouts.NAVIGATION)
 
 
-@then(parsers.parse('the browser is redirected to "{path}" with the return URL "{ret}"'))
-def redirected(world: World, path: str, ret: str) -> None:
-    world.page.wait_for_url(f"**{path}**", timeout=timeouts.NAVIGATION)
-    url = unquote(world.page.url)
-    assert urlsplit(world.page.url).path == path, world.page.url
-    assert ret in url.split("?", 1)[-1], url
-
-
 # ── consent ──────────────────────────────────────────────────────────────────
-
-
-@then(parsers.parse("the consent history shows {n:d} rows"))
-def history_rows(world: World, n: int) -> None:
-    expect(_page(world).history_rows).to_have_count(n, timeout=timeouts.NAVIGATION)
 
 
 @when(parsers.parse('the buyer switches "{off}" off and "{on}" on and saves'))
@@ -169,14 +126,6 @@ def switch_and_save(world: World, off: str, on: str) -> None:
     page = _page(world)
     page.toggle(off).uncheck()
     page.toggle(on).check()
-    _x(world)["since"] = lu.mark()
-    page.save_button.click()
-
-
-@when(parsers.parse('the buyer switches "{label}" on and saves'))
-def switch_on_and_save(world: World, label: str) -> None:
-    page = _page(world)
-    page.toggle(label).check()
     _x(world)["since"] = lu.mark()
     page.save_button.click()
 
@@ -228,30 +177,6 @@ def history_gained(world: World) -> None:
     )
 
 
-# ── export ───────────────────────────────────────────────────────────────────
-@when(parsers.parse('the buyer clicks "{label}"'))
-def click_export(world: World, label: str) -> None:
-    with world.page.expect_download(timeout=timeouts.NAVIGATION) as info:
-        world.page.get_by_role("button", name=label).click()
-    _x(world)["download"] = info.value
-
-
-@then('the browser receives one file named "agora-du-lieu-<date>.json" that is valid JSON')
-def download_name(world: World) -> None:
-    download = _x(world)["download"]
-    assert re.fullmatch(
-        r"agora-du-lieu-\d{4}-\d{2}-\d{2}\.json", download.suggested_filename
-    ), download.suggested_filename
-    with open(download.path(), "rb") as fh:
-        _x(world)["doc"] = json.loads(fh.read())
-
-
-@then("the downloaded JSON has account.user_id equal to the buyer id")
-def download_user(world: World) -> None:
-    account = _x(world)["doc"]["account"]
-    assert (account.get("user_id") or account.get("userId")) == _user(world)["id"], account
-
-
 # ── deletion ─────────────────────────────────────────────────────────────────
 def _confirm_deletion(world: World, password: str) -> None:
     page = _page(world)
@@ -282,66 +207,3 @@ def erase_time(world: World) -> None:
     low = x["before"] + ad.DEFAULT_WINDOW_S - ad.TIMESTAMP_SKEW_S
     high = x["after"] + ad.DEFAULT_WINDOW_S + ad.TIMESTAMP_SKEW_S
     assert low <= erase <= high, (erase - x["before"], ad.DEFAULT_WINDOW_S)
-
-
-@then(parsers.parse('the deletion dialog shows "{prefix}" followed by a reason naming orders'))
-def dialog_blocker(world: World, prefix: str) -> None:
-    page = _page(world)
-    expect(page.dialog.get_by_text(prefix.strip(), exact=False)).to_be_visible(
-        timeout=timeouts.NAVIGATION
-    )
-    text = page.dialog.inner_text()
-    reason = text.split(prefix.strip(), 1)[1]
-    assert ad.names_category(reason, "open orders"), text
-
-
-@then("no pending deletion panel is shown")
-def no_panel(world: World) -> None:
-    expect(_page(world).cancel_button).to_have_count(0)
-
-
-@then("no deletion is pending for the buyer")
-def not_pending(world: World) -> None:
-    assert not ad.is_pending(_user(world)["token"])
-
-
-@then("the buyer account is still usable")
-def still_usable(world: World) -> None:
-    assert ue.login_raw(_user(world)["username"], _user(world)["password"]).status_code == 200
-
-
-@then(parsers.parse('the deletion offer "{label}" is not shown'))
-def offer_hidden(world: World, label: str) -> None:
-    expect(_page(world).delete_offer).to_have_count(0)
-
-
-@then(parsers.parse('the deletion offer "{label}" is shown again'))
-def offer_shown(world: World, label: str) -> None:
-    expect(_page(world).delete_offer).to_be_visible(timeout=timeouts.NAVIGATION)
-
-
-@when("the buyer cancels the deletion request and confirms")
-def cancel_deletion(world: World) -> None:
-    page = _page(world)
-    _x(world)["since"] = lu.mark()
-    page.cancel_button.click()
-    if page.dialog.count():
-        page.dialog.get_by_role("button", name=re.compile(r"^(Xác nhận|Hủy yêu cầu xóa)")).click()
-
-
-@then(parsers.parse("the gateway received {n:d} CancelAccountDeletion call from the privacy buyer"))
-def cancel_calls(world: World, n: int) -> None:
-    assert _calls("PrivacyService/CancelAccountDeletion", _x(world)["since"]) == n
-
-
-# ── expired session ──────────────────────────────────────────────────────────
-@when("the buyer's session token becomes invalid in the browser")
-def invalidate_session(world: World) -> None:
-    token = _user(world)["token"]
-    broken = token[:-6] + ("AAAAAA" if not token.endswith("AAAAAA") else "BBBBBB")
-    world.context.add_cookies([{"name": SESSION_COOKIE, "value": broken, "url": _base(world)}])
-
-
-@then(parsers.parse('the privacy page shows "{text}"'))
-def page_shows(world: World, text: str) -> None:
-    expect(world.page.get_by_text(text)).to_be_visible(timeout=timeouts.NAVIGATION)

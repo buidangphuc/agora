@@ -17,6 +17,7 @@ stores it.
 
 - **WHEN** a seller owning 3 published, 2 draft and 1 rejected listing calls `ListMyListings` with `statuses = [PUBLISHED]`
 - **THEN** the response holds exactly the 3 published listings and `page.total` is 3
+- **VERIFIED BY**: `contexts/catalog/listing/internal/store/listing_filter_test.go` `TestListByOwnerFilterSingleStatus`; `contexts/catalog/listing/internal/rpc/listing_filter_test.go` `TestListMyListingsFilterStatusMapping`
 
 #### Scenario: Several statuses are OR-ed
 

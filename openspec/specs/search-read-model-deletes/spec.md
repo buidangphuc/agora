@@ -58,6 +58,7 @@ status SHALL NOT be requestable as a `status` filter.
 - **GIVEN** a seller with two published listings, so `SearchListings` with `filters["seller_id"]` set to that seller returns total 2 and a sellers facet count of 2
 - **WHEN** the seller deletes one of them through the gateway
 - **THEN** within 30 seconds the same search returns total 1, only the remaining listing, and a sellers facet count of 1, and a saved search with that filter run by a buyer returns only the remaining listing
+- **VERIFIED BY**: `contexts/catalog/search/internal/index/tombstone_integration_test.go` `TestIT_Tombstone_InvisibleToSearchAndSuggest`; `contexts/catalog/search/internal/events/listing_test.go` `TestListingEventHandler_DeletePathsCarryVersion`; `contexts/catalog/search/internal/rpc/saved_search_test.go` `TestRunSavedSearch`
 
 #### Scenario: A deleted draft leaves the owner's draft view
 

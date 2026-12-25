@@ -18,22 +18,11 @@ from tests.e2e.support.world import World
 
 SHIPPING_FEE_PATH = "/platform.order.v1.OrderService/CalculateShippingFee"
 
-# The three texts the PDP must never render again.
-REMOVED_PDP_TEXTS = (
-    "Miễn phí vận chuyển cho đơn hàng từ 0Đ",
-    "SPX Express (1-2 ngày)",
-    "Bảo hiểm thiết bị và bảo vệ người mua",
-)
 
 PRICE_CHANGED_MESSAGE = (
     "Giá một số sản phẩm trong giỏ đã thay đổi. Giỏ hàng đã được cập nhật, "
     "vui lòng kiểm tra tổng tiền mới rồi đặt hàng lại."
 )
-
-
-def vnd(amount: int) -> str:
-    """20000 -> "20.000" (the Vietnamese grouping the pages use)."""
-    return f"{amount:,}".replace(",", ".")
 
 
 def state(world: World) -> dict[str, Any]:
@@ -59,9 +48,7 @@ def sign_in_browser(world: World, token: str | None) -> None:
     """Make the browser this buyer (token) or an anonymous visitor (None)."""
     world.context.clear_cookies()
     if token:
-        world.context.add_cookies(
-            session_cookies(world.settings, token)
-        )
+        world.context.add_cookies(session_cookies(world.settings, token))
 
 
 def shipping_fee(token: str, city: str, items_subtotal: int) -> dict[str, Any]:

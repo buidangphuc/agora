@@ -1,12 +1,10 @@
 from __future__ import annotations
 
 import pytest
-from pytest_bdd import parsers, step, then
+from pytest_bdd import parsers, step
 
 from tests.e2e.support import eval_ctx as ec
 from tests.e2e.support import eval_stack as st
-
-SCENARIOS = ("one_match", "many_matches", "no_match", "out_of_scope")
 
 
 @pytest.fixture
@@ -37,13 +35,3 @@ def given_synthetic(ev, n, f, s):
 def when_create_batch(ev, who, key, args):
     res = ev.create_batch(who, key, **ec.batch_kwargs(args))
     assert res.ok, f"CreateBatch failed {res.code} {res.message}"
-
-
-@step(parsers.re(r'"(?P<who>[^"]+)" calls NextTask'))
-def when_next_task(ev, who):
-    ev.next_task(who)
-
-
-@then("the call succeeds")
-def then_ok(ev):
-    assert ev.last.ok, f"expected OK, got {ev.last.code}: {ev.last.message}"

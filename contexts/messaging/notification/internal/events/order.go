@@ -8,6 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/consume"
 
@@ -102,12 +103,12 @@ func buildOrderNotification(ctx context.Context, logger *slog.Logger, msg proto.
 		if e.GetSellerId() == "" {
 			return skip("OrderPlaced")
 		}
-		return sellerNewOrder(e.GetSellerId(), e.GetOrderId(), e.GetTotalAmount(), e.GetCurrency()), nil
+		return sellerNewOrder(e.GetSellerId(), e.GetOrderId(), e.GetTotalAmount(), e.GetCurrency(), e.GetShipBy()), nil
 	case *orderv1.OrderPaidEvent:
 		if e.GetSellerId() == "" {
 			return skip("OrderPaidEvent")
 		}
-		return sellerNewOrder(e.GetSellerId(), e.GetOrderId(), e.GetTotalAmount(), e.GetCurrency()), nil
+		return sellerNewOrder(e.GetSellerId(), e.GetOrderId(), e.GetTotalAmount(), e.GetCurrency(), e.GetShipBy()), nil
 	case *orderv1.OrderPaymentReminder:
 		if e.GetBuyerId() == "" {
 			return skip("OrderPaymentReminder")
@@ -165,9 +166,12 @@ func cancelText(e *orderv1.OrderCancelled) (title, body string) {
 	return "", ""
 }
 
-func sellerNewOrder(seller, orderID string, amount int64, currency string) *notificationv1.Notification {
-	return orderNotification(seller, "Đơn hàng mới",
-		fmt.Sprintf("Đơn %s trị giá %d %s", orderID, amount, currency), "/seller/orders/"+orderID)
+func sellerNewOrder(seller, orderID string, amount int64, currency string, shipBy *timestamppb.Timestamp) *notificationv1.Notification {
+	body := fmt.Sprintf("Đơn %s trị giá %d %s", orderID, amount, currency)
+	if shipBy != nil {
+		body += ". Hạn gửi hàng: " + formatVN(shipBy, "02/01/2006")
+	}
+	return orderNotification(seller, "Đơn hàng mới", body, "/seller/orders/"+orderID)
 }
 
 // Run consumes order.events until ctx is cancelled.

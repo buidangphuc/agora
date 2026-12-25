@@ -90,7 +90,7 @@ async def test_factory_receives_composed_resources():
     )
     async with api_client_for(app):
         assert seen == [app.state.resources]
-        assert app.state.resources.completion_service is not None
+        assert app.state.resources.ai_assistant is not None
 
 
 async def test_not_started_without_init_resources():

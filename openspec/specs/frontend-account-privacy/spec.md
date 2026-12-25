@@ -87,8 +87,7 @@ in-app views of orders, reviews and chats.
 #### Scenario: PV11 Export downloads one JSON file
 - **WHEN** a signed-in user clicks "Tải dữ liệu của tôi"
 - **THEN** the browser receives one file named `agora-du-lieu-<date>.json` whose JSON has `account.user_id` equal to the user's id
-- **VERIFIED BY**: `apps/buyer/src/features/privacy/actions.test.ts` `export returns filename and content from the response`
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/account_privacy_ui.feature` `PV11 Export downloads one JSON file`
+- **VERIFIED BY**: `apps/buyer/src/features/privacy/ExportButton.test.tsx` `PV11 downloads one application/json Blob named agora-du-lieu-<date>.json`; `apps/buyer/src/features/privacy/actions.test.ts` `[PV11 Export downloads one JSON file] export returns filename and content from the response`; `apps/buyer/src/lib/gateway/privacy.test.ts` `[PV11 Export downloads one JSON file] decodes the bytes to text and maps type and generated time`; `contexts/identity/identity/internal/rpc/export_test.go` `TestExportMyDataListsAllRecords`; `contexts/identity/identity/internal/rpc/export_test.go` `TestExportMyDataIsolatedPerUser`; `edge/gateway/internal/edge/privacy_export_test.go` `TestExportMyDataSetsNoStore`
 
 #### Scenario: PV12 Export failure is shown and retryable
 - **WHEN** `ExportMyData` fails `Unavailable`
@@ -143,8 +142,7 @@ password SHALL NOT be stored, logged or returned to the page.
 #### Scenario: PV19 An open obligation shows the reason
 - **WHEN** the gateway answers `FailedPrecondition` with a message naming open orders
 - **THEN** the modal shows "Chưa thể xóa tài khoản: " followed by that message, no pending panel appears and the account stays usable
-- **VERIFIED BY**: `apps/buyer/src/features/privacy/actions.test.ts` `maps FailedPrecondition to prefix plus category`
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/account_privacy_ui.feature` `PV19 An open obligation shows the reason`
+- **VERIFIED BY**: `apps/buyer/src/features/privacy/actions.test.ts` `[PV19 An open obligation shows the reason] maps FailedPrecondition to prefix plus category`; `apps/buyer/src/features/privacy/DeleteAccountModal.test.tsx` `PV19 a blocker is shown with the prefix and the field is cleared`; `apps/buyer/src/features/privacy/DeletionCard.test.tsx` `PV19 a refused request shows no pending panel`; `contexts/identity/identity/internal/rpc/privacy_deletion_test.go` `TestRequestAccountDeletionOpenOrderBlocks`; `contexts/identity/identity/internal/rpc/privacy_deletion_blocked_test.go` `TestRequestAccountDeletionBlockedRevokesNothing`; `contexts/identity/identity/internal/upstream/obligations_test.go` `TestObligationsClientMapsCountersAndUserID`; `contexts/ordering/order/internal/rpc/user_obligations_test.go` `TestGetUserObligationsCounts`
 
 #### Scenario: PV20 Obligation service outage fails closed
 - **WHEN** the gateway answers `Unavailable` to `RequestAccountDeletion`
@@ -154,8 +152,7 @@ password SHALL NOT be stored, logged or returned to the page.
 #### Scenario: PV21 Pending deletion can be cancelled
 - **WHEN** a user whose deletion is pending clicks "Hủy yêu cầu xóa" and confirms
 - **THEN** `CancelAccountDeletion` is called once, the panel returns to the "Xóa tài khoản" offer and the toast "Đã hủy yêu cầu xóa tài khoản." shows
-- **VERIFIED BY**: `apps/buyer/src/features/privacy/DeletionCard.test.tsx` `cancel returns to the delete offer`
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/account_privacy_ui.feature` `PV21 Pending deletion can be cancelled`
+- **VERIFIED BY**: `apps/buyer/src/features/privacy/DeletionCard.test.tsx` `PV23 pending state hides the delete offer and shows the vi-VN erase time`; `apps/buyer/src/features/privacy/DeletionCard.test.tsx` `PV21 cancel returns to the delete offer`; `apps/buyer/src/lib/gateway/privacy.test.ts` `[PV22 Cancel with nothing pending is explained] calls CancelAccountDeletion once and propagates errors`; `contexts/identity/identity/internal/rpc/privacy_deletion_test.go` `TestCancelAccountDeletionWithinWindow`; `edge/gateway/internal/edge/privacy_deletion_test.go` `TestIdentityAccountDeletionSignedInUserReachesTheRpc`; `contexts/identity/identity/internal/store/account_deletion_pg_test.go` `TestEraseDueIgnoresCancelledAccount`
 
 #### Scenario: PV22 Cancel with nothing pending is explained
 - **WHEN** `CancelAccountDeletion` fails `FailedPrecondition` because the window already ended or was cancelled elsewhere
@@ -190,8 +187,7 @@ to the fixed Vietnamese texts of the design; the raw gateway message SHALL be sh
 #### Scenario: PV26 A call without a session is refused
 - **WHEN** an action runs and the gateway answers `Unauthenticated`
 - **THEN** the action returns "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại." and shows no technical text
-- **VERIFIED BY**: `apps/buyer/src/features/privacy/actions.test.ts` `maps Unauthenticated on every action`
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/account_privacy_ui.feature` `PV26 A call without a session is refused`
+- **VERIFIED BY**: `apps/buyer/src/features/privacy/actions.test.ts` `[PV26 A call without a session is refused] maps Unauthenticated on every action`; `apps/buyer/src/features/privacy/ConsentForm.test.tsx` `PV7 does not write the cookie when the record fails`; `edge/gateway/internal/edge/privacy_test.go` `TestPrivacyForwarderAnonymousRecordConsentRefused`; `edge/gateway/internal/edge/privacy_invalid_token_test.go` `TestPrivacyForwarderInvalidTokenRefused`
 
 #### Scenario: PV27 No request carries a user id
 - **WHEN** any privacy action calls the gateway

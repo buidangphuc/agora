@@ -16,7 +16,6 @@ import base64
 import json
 import os
 import subprocess
-import threading
 import time
 from datetime import datetime, timedelta, timezone
 
@@ -36,7 +35,6 @@ SESSIONS = f"{IDENTITY}.SessionService/ListSessions"
 SET_STATUS = f"{IDENTITY}.AccountAdminService/SetUserStatus"
 LIST_USERS = f"{IDENTITY}.AccountAdminService/ListUsers"
 
-LOCKED_MESSAGE = "tài khoản bị khóa"
 REVOKE_WITHIN_S = 60
 
 _STATUS = {
@@ -120,15 +118,6 @@ def _psql(sql: str) -> None:
     assert proc.returncode == 0, f"identity_db update failed: {proc.stderr}"
 
 
-def register_second_admin() -> dict:
-    """A registered user promoted to role admin (no RPC creates a second admin)."""
-    user = register_user("buyer", "ue_admin2")
-    _psql(f"UPDATE users SET roles = ARRAY['admin'] WHERE id = '{user['id']}';")
-    user.update(login(user))
-    assert "admin" in json.dumps(claims(user["token"])), "promoted user token carries no admin"
-    return user
-
-
 def admin_token(world: World) -> str:
     return aud.admin_token(world)
 
@@ -192,40 +181,6 @@ def wait_until(predicate, timeout_s: float, interval_s: float = 1.0):
         if time.monotonic() >= deadline:
             return None
         time.sleep(interval_s)
-
-
-# ── SSE ──────────────────────────────────────────────────────────────────────
-class Stream:
-    """One open `/api/events/live` connection read in a thread; records when it closed."""
-
-    def __init__(self, token: str, room: str, limit_s: float = 90.0) -> None:
-        self.lines: list[str] = []
-        self.status = 0
-        self.closed = threading.Event()
-        self._opened = threading.Event()
-        url = _gw(f"/api/events/live?room={room}")
-        self._thread = threading.Thread(
-            target=self._run, args=(url, {"Authorization": f"bearer {token}"}, limit_s), daemon=True
-        )
-        self._thread.start()
-        assert self._opened.wait(15), "the SSE connection never opened"
-        assert self.status == 200, f"SSE open answered {self.status}"
-
-    def _run(self, url: str, headers: dict, limit_s: float) -> None:
-        try:
-            with httpx.stream("GET", url, headers=headers, timeout=limit_s) as resp:
-                self.status = resp.status_code
-                self._opened.set()
-                for line in resp.iter_lines():
-                    self.lines.append(line)
-        except Exception:  # noqa: BLE001 - a transport error also ends the stream
-            pass
-        finally:
-            self._opened.set()
-            self.closed.set()
-
-    def wait_closed(self, timeout_s: float) -> bool:
-        return self.closed.wait(timeout_s)
 
 
 # ── Kafka: UserStatusChanged on identity.events ──────────────────────────────
@@ -305,6 +260,3 @@ class StatusEventTap:
 
     def close(self) -> None:
         self._consumer.close()
-
-
-STATUS_ENUM = {"active": 1, "restricted": 2, "suspended": 3, "banned": 4}

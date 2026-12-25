@@ -18,7 +18,6 @@ Semantics of the fake that these scenarios rely on (e2e/fakes/tei_fake/server.py
 
 from __future__ import annotations
 
-import time
 import uuid
 from typing import Any
 
@@ -30,7 +29,6 @@ from tests.e2e.support import srm_support as s
 from tests.e2e.support.world import World
 
 DEFAULT_DESCRIPTION = "hrp"
-FUSION_WINDOW = 200  # HYBRID_FUSION_WINDOW default; the overlay does not change it
 HYBRID = "SEARCH_MODE_HYBRID"
 LEXICAL = "SEARCH_MODE_LEXICAL"
 SEMANTIC = "SEARCH_MODE_SEMANTIC"
@@ -135,9 +133,3 @@ def embed_calls(text: str) -> list[dict[str, Any]]:
 
 def rerank_calls(text: str) -> list[dict[str, Any]]:
     return ms.fake_calls(text, "rerank")
-
-
-def timed(call) -> tuple[Any, float]:  # noqa: ANN001
-    started = time.monotonic()
-    value = call()
-    return value, time.monotonic() - started

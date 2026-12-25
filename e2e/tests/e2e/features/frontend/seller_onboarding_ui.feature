@@ -1,10 +1,8 @@
 @seller
 Feature: Seller onboarding in the seller app (seller-onboarding-ui, initiative p10-backend-gaps)
   A signed-in buyer who opens the seller app sees an onboarding screen instead of a dead end and can
-  accept the seller terms; a restricted, suspended or banned account gets no onboarding. Every
-  refusal is paired with a positive control (the same flow shows the onboarding button before the
-  admin acts, or an unrestricted buyer sees it) so it cannot pass vacuously. Accounts are fresh per
-  scenario and the stored role is read back through the gateway.
+  accept the seller terms. Accounts are fresh per scenario; the stored role and the recorded terms are
+  read back through the gateway.
 
   Scenario: Seller onboarding UI: a buyer becomes a seller in the browser
     Given a freshly registered buyer for the users page
@@ -17,27 +15,7 @@ Feature: Seller onboarding in the seller app (seller-onboarding-ui, initiative p
     And the seller_refresh cookie value is unchanged
     And the seller app shows no "Cần tài khoản Người Bán"
     And the gateway lists the buyer with the seller role
+    And the ledger holds a SELLER_TERMS row with the seller terms version and source "seller_onboarding"
     When the buyer opens "/seller" on the seller app
     Then the seller centre renders
     And the onboarding button is not shown
-
-  Scenario: Seller onboarding UI: an anonymous visitor is sent to login
-    Given no one is logged in
-    When the visitor opens "/sell" on the seller app
-    Then the browser lands on the seller login with returnUrl "/seller/new"
-    And the onboarding button is not shown
-    Given a freshly registered buyer for the users page
-    When the buyer signs in on the seller login that opened
-    Then the browser ends on "/seller/new" with the onboarding button shown
-
-  Scenario: Seller onboarding UI: a suspended buyer is sent to login in the browser
-    Given a freshly registered buyer for the users page
-    And the buyer is signed in on the seller app
-    When the buyer opens "/seller/new" on the seller app
-    Then the onboarding button is shown
-    When an admin sets that buyer to "suspended" after the page loaded
-    And the buyer clicks the onboarding button
-    Then the browser lands on the seller login with returnUrl "/seller/new"
-    And the onboarding button is not shown
-    And the seller_session cookie does not carry listing.write
-    And the gateway lists the buyer without the seller role

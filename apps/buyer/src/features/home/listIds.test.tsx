@@ -14,6 +14,12 @@ const loadFeed = vi.hoisted(() => vi.fn());
 const getRecentlyViewed = vi.hoisted(() => vi.fn());
 const getListings = vi.hoisted(() => vi.fn());
 
+const getRecommendations = vi.hoisted(() => vi.fn());
+
+vi.mock("@/lib/gateway/recommendations", () => ({
+  getRecommendations,
+  RecommendationContext: { HOMEPAGE: 1, SIMILAR_ITEMS: 2 },
+}));
 vi.mock("./data", () => ({ loadFeed }));
 vi.mock("@/features/engagement/FavoriteButton", () => ({
   FavoriteButton: () => null,
@@ -21,6 +27,7 @@ vi.mock("@/features/engagement/FavoriteButton", () => ({
 vi.mock("@/lib/gateway/engagement", () => ({ getRecentlyViewed }));
 vi.mock("@/lib/gateway/listings", () => ({ getListings }));
 
+import { RecommendationsRow } from "@/features/recommendations/RecommendationsRow";
 import { FeedBlock } from "./FeedBlock";
 import { RecentlyViewedRow } from "./RecentlyViewedRow";
 
@@ -44,6 +51,38 @@ describe("home list item list ids", () => {
     // RecommendationsRow defaults its placement to "home_feed"; ids must not collide.
     expect(ids.beacon).not.toContain("home_feed");
   });
+
+  it.each(["home_feed", ""])(
+    "RecommendationsRow home_feed beacons carry the response request id (served placement %j)",
+    async (placementId) => {
+      getRecommendations.mockResolvedValue({
+        items: [viewListing("a"), viewListing("b"), viewListing("c")],
+        requestId: "req-home-1",
+        placementId,
+        modelVersion: "m1",
+      });
+      render(await RecommendationsRow({}));
+      await drain();
+      const beacons = beaconsOf(fetchMock);
+      expect(beacons.map((b) => b.listingId)).toEqual(["a", "b", "c"]);
+      for (const beacon of beacons) {
+        expect(beacon).toMatchObject({
+          type: "impression",
+          impressionId: "req-home-1",
+          placementId: "home_feed",
+          modelVersion: "m1",
+        });
+      }
+      expect(listIds(fetchMock)).toEqual({
+        beacon: ["home_feed"],
+        layer: ["home_feed"],
+      });
+      expect(getRecommendations.mock.lastCall?.[0]).toMatchObject({
+        context: 1,
+        seedListingId: undefined,
+      });
+    },
+  );
 
   it("[Fan-out rows share a group id] RecentlyViewedRow beacons and view_item_list carry item list id recently_viewed", async () => {
     getRecentlyViewed.mockResolvedValue(["a", "b"]);

@@ -6,7 +6,6 @@ signs in through the login form; the browser drives /shop/{id}, /cart and /check
 
 from __future__ import annotations
 
-import re
 import time
 import uuid
 from typing import Any
@@ -16,7 +15,6 @@ from pytest_bdd import given, parsers, then, when
 
 from src.constants import timeouts
 from tests.e2e.flows.auth_flow import login_via_ui
-from tests.e2e.step_definitions.d2_checkout_steps import summary_rows
 from tests.e2e.support.oic_order_support import (
     CART,
     LISTING,
@@ -109,15 +107,6 @@ def buyer_signs_in(world: World) -> None:
     world.page.wait_for_url(lambda url: "/login" not in url, timeout=timeouts.NAVIGATION)
 
 
-@given("the bsp buyer has the combo in the cart")
-def buyer_has_combo(world: World) -> None:
-    resp = post(
-        _api(world), _api(world).actors["buyer"], CART, "AddBundleToCart",
-        {"bundleId": _combo(world)["id"], "quantity": 1},
-    )  # fmt: skip
-    ok(resp)
-
-
 @when("the bsp buyer opens the seller's shop page once the combo can be added")
 def open_shop_addable(world: World) -> None:
     button = world.page.get_by_role("button", name=_ADD)
@@ -127,18 +116,6 @@ def open_shop_addable(world: World) -> None:
 @when(parsers.parse('the bsp buyer clicks "{label}"'))
 def click_button(world: World, label: str) -> None:
     world.page.get_by_role("button", name=label).first.click()
-
-
-@when("the bsp buyer opens the cart")
-def open_cart(world: World) -> None:
-    world.page.goto(f"{world.settings.base_url}/cart", wait_until="domcontentloaded")
-    world.page.wait_for_load_state("networkidle")
-
-
-@when("the bsp buyer opens the checkout page")
-def open_checkout(world: World) -> None:
-    world.page.goto(f"{world.settings.base_url}/checkout", wait_until="domcontentloaded")
-    world.page.wait_for_load_state("networkidle")
 
 
 @then(parsers.parse('the bsp page shows "{text}" with a link to "{href}"'))
@@ -155,35 +132,3 @@ def cart_tagged(world: World) -> None:
         x["id"] for x in combo["listings"]
     ), items
     assert all(i.get("bundleId") == combo["id"] for i in items), items
-
-
-@then('the bsp cart shows both combo lines under one "Combo" label')
-def cart_one_label(world: World) -> None:
-    page = world.page
-    label = page.get_by_text("Combo", exact=True)
-    expect(label).to_have_count(1, timeout=timeouts.NAVIGATION)
-    for listing in _combo(world)["listings"]:
-        expect(page.get_by_text(listing["title"]).first).to_be_visible()
-
-
-@then(parsers.parse('the bsp cart summary shows "Giảm giá combo" with {amount:d}'))
-def cart_discount_row(world: World, amount: int) -> None:
-    summary = world.page.get_by_test_id("order-summary")
-    expect(summary).to_contain_text("Giảm giá combo", timeout=timeouts.NAVIGATION)
-    flat = summary.inner_text().replace("\n", " ")
-    digits = re.sub(r"\D", "", flat.split("Giảm giá combo", 1)[1])[: len(str(amount))]
-    assert digits == str(amount), flat
-
-
-@then(
-    parsers.parse(
-        'the bsp checkout summary shows "Giảm giá combo" with {amount:d} and a merchandise total of {total:d}'
-    )
-)
-def checkout_summary(world: World, amount: int, total: int) -> None:
-    summary = world.page.get_by_test_id("order-summary")
-    expect(summary).to_contain_text("Giảm giá combo", timeout=timeouts.NAVIGATION)
-    flat = summary.inner_text().replace("\n", " ")
-    got = re.sub(r"\D", "", flat.split("Giảm giá combo", 1)[1])[: len(str(amount))]
-    assert got == str(amount), flat
-    assert summary_rows(world.page)["subtotal"] == total, flat

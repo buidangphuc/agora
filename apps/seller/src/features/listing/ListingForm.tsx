@@ -37,6 +37,7 @@ import {
   NEGATIVE_RESULT_MESSAGE,
   type SellField,
   validateListingFields,
+  variantPriceError,
 } from "./domain/validation";
 
 const initialSellState: SellState = { ok: false, message: "" };
@@ -169,7 +170,9 @@ export function ListingForm({
   const [rows, setRows] = useState<VariantRow[]>(() =>
     toRows(Array.isArray(defaults.variants) ? defaults.variants : []),
   );
-  const variants = rows.map((r) => r.value);
+  const sentVariants = rows
+    .map((r) => r.value)
+    .filter((v) => v.name.trim() !== "");
   const [stockDelta, setStockDelta] = useState("");
   const [variantDeltas, setVariantDeltas] = useState<Record<string, string>>(
     {},
@@ -193,6 +196,7 @@ export function ListingForm({
     stock: toNumber(stock),
     stockDelta: isEdit ? toDelta(stockDelta) : undefined,
     categoryId,
+    variants: sentVariants,
   });
   const existingRows = rows.filter((r) => isEdit && r.value.id);
   const variantDeltaErrors: Record<string, string> = {};
@@ -247,6 +251,7 @@ export function ListingForm({
         stock: true,
         stockDelta: true,
         categoryId: true,
+        variantPrice: true,
       });
       setVariantDeltaTouched(true);
       return;
@@ -322,7 +327,6 @@ export function ListingForm({
   }
 
   const serverBanner = !state.ok && (state.error ?? state.message);
-  const sentVariants = variants.filter((v) => v.name.trim() !== "");
 
   // Created: a success Result replaces the form (no accidental re-submit).
   if (state.ok && !id) {
@@ -592,6 +596,12 @@ export function ListingForm({
                   label="Giá (₫)"
                   type="number"
                   min={0}
+                  error={
+                    touched.variantPrice && v.name.trim() !== ""
+                      ? variantPriceError(v.price)
+                      : undefined
+                  }
+                  onBlur={() => touch("variantPrice")}
                   value={v.price ?? ""}
                   onChange={(e) =>
                     patchVariant(key, {

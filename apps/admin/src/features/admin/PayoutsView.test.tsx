@@ -1,3 +1,4 @@
+import { violations } from "@fe-platform/ui/testing/axe";
 import {
   cleanup,
   fireEvent,
@@ -233,4 +234,17 @@ describe("PayoutsView reject", () => {
     expect(rejectPayoutAction).toHaveBeenCalledWith("p1", "Sai số tài khoản");
     expect(screen.queryByRole("dialog")).toBeNull();
   });
+});
+
+describe("PayoutsView accessibility", () => {
+  it.each(["Hoàn tất", "Từ chối"])(
+    "the queue and the dialog of %s have no axe violations",
+    async (action) => {
+      show([row()], { nextCursor: "c1" });
+      expect(await violations(document.body)).toEqual([]);
+      press(action);
+      expect(await screen.findByRole("dialog")).toBeInTheDocument();
+      expect(await violations(document.body)).toEqual([]);
+    },
+  );
 });

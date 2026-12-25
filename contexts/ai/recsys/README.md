@@ -271,7 +271,7 @@ exits 2 as written.
 | `make compile` | byte-compile `recsys sample_data tests` |
 | `make lint` | `ruff check` + `black --check` (line length 110) |
 | `make check-env` | `.env.example` drift gate |
-| `make test-host` | PySpark-free tests (config, dataset, weights, recommend, env drift, evals, registry, nearline, ranker, point id, structural gate, generations). The Lua pointer tests need `fakeredis` + `lupa` (in the `dev` extra) and skip without them |
+| `make test-host` | the test files of the gate: the PySpark-free ones (config, dataset, weights, recommend, env drift, evals, registry, nearline, ranker, point id, structural gate, generations, erasure compose wiring), plus the registry privacy and dataset contract tests, which fail without Java, the two consumers on a Redpanda container and the erasure tests on real Redis, Qdrant and Redpanda containers, which fail without Docker. The Lua pointer tests need `fakeredis` + `lupa` (in the `dev` extra) and skip without them |
 | `make test` | full pytest; Spark-gated tests skip without PySpark and run in the image |
 | `make eval` | `python -m recsys.evals` offline evaluation CLI on built-in sample interactions |
 
@@ -284,7 +284,7 @@ Java is required; the former bitnami/spark base is gone). `pyproject.toml` requi
 
 ## 8. Spec and verification
 
-- `FEATURES.yaml` has 193 entries: 9 `automated` (each with a `covered_by` e2e scenario) and 184 `not-testable`.
+- `FEATURES.yaml` has 193 entries: 2 `automated` (each with a `covered_by` e2e scenario) and 191 `not-testable`.
 - Coverage is verified from the workspace root with `make -C e2e features-check` and, for a
   change, `make -C e2e spec-check CHANGE=<id>`.
 - Changes go through OpenSpec in the root `openspec/changes/<id>` (this repo has no `openspec/` of its

@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import yaml
@@ -48,6 +49,15 @@ def test_images_carry_explicit_non_latest_tag():
         image = services[name]["image"]
         assert ":" in image.rsplit("/", 1)[-1], name
         assert image.rsplit(":", 1)[1] != "latest", name
+
+
+def test_langfuse_images_are_the_recorded_version():
+    fixture = Path(__file__).parent / "fixtures" / "evaluator_categorical_4_88_0.json"
+    recorded = json.loads(fixture.read_text())["langfuse_version"]
+    services = _services()
+    assert recorded == "4.88.0"
+    assert services["langfuse-web"]["image"] == f"langfuse/langfuse:{recorded}"
+    assert services["langfuse-worker"]["image"] == f"langfuse/langfuse-worker:{recorded}"
 
 
 def test_minio_init_creates_langfuse_events_bucket():

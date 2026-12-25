@@ -93,6 +93,15 @@ def test_compose_ai_waits_for_search_and_domain():
     assert {"search", "listing"} <= set(depends)
 
 
+def test_compose_gives_ai_no_listing_index():
+    """Scenario: The ai container needs no listing index."""
+    service = _ai_service()
+    keys = {item.split("=", 1)[0] for item in service["environment"]}
+
+    assert [k for k in keys if k.startswith("RAG_")] == []
+    assert "modelserve" not in service["depends_on"]
+
+
 COPILOT_KEYS = ("COPILOT_BACKEND", "COPILOT_TIMEOUT_SECONDS")
 
 
