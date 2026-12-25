@@ -82,7 +82,7 @@ Read by the code (see `.env.example`; there is no drift gate for this repo):
 | `NEXT_PUBLIC_APP_ENV` | build | unset; `staging` turns on GA4 `debug_mode` | `src/lib/analytics/destinations/gtm.ts` |
 | `GA4_USER_ID_HMAC_KEY` | runtime | unset (server-only secret from Vault): `user_id` disabled, `/api/analytics/identity` returns 204 | `src/lib/analytics/ga4/userId.ts` |
 
-`build` settings are build args of the `Dockerfile` and are fixed in the image: a value in the container environment has no effect. `packages/web/scripts/app-settings.test.mjs` compares this table, the `Dockerfile` and compose. `.env.example` omits `NEXT_PUBLIC_MEDIA_BASE_URL`, `NEXT_PUBLIC_BUYER_APP_URL`, `NEXT_PUBLIC_GTM_ID`, `NEXT_PUBLIC_APP_ENV`, the two legal versions and `GA4_USER_ID_HMAC_KEY`. Feature flags are evaluated server-side only.
+`build` settings are build args of the `Dockerfile` and are fixed in the image: a value in the container environment has no effect. `packages/web/scripts/app-settings.test.mjs` compares this table, the `Dockerfile` and compose. `.env.example` omits only the secret `GA4_USER_ID_HMAC_KEY`. Feature flags are evaluated server-side only.
 
 ### GA4 via GTM
 
@@ -147,11 +147,10 @@ Three tiers, documented in `docs/architecture/UI_SYSTEM_DESIGN.md`: primitives i
 
 ## 9. Known gaps
 
-- `.env.example` omits `NEXT_PUBLIC_MEDIA_BASE_URL`, whose default points at a local MinIO URL that is wrong outside local dev.
 - `FEATURES.yaml` has 6 `planned` features with no automated coverage yet.
 - `/seller*` and `/sell` moved to `apps/seller` (`:3001`) and are a 404 here (`src/app/sellerRoutes.test.ts`).
 - SSO covers the buyer and seller apps only (one-time hand-off code); the admin app is excluded by design, and logout still clears only this app's cookies.
-- `NEXT_PUBLIC_BUYER_APP_URL` is not in `.env.example` and not a Dockerfile build arg. It is read at runtime and defaults to `http://localhost:3000`: any other host must set it in the container environment, or every hand-off `POST` is refused (`src/features/handoff/config.ts`; `tools/devenv/agora_env.py` sets it for feature environments).
+- `NEXT_PUBLIC_BUYER_APP_URL` is read at runtime and defaults to `http://localhost:3000`: any other host must set it in the container environment, or every hand-off `POST` is refused (`src/features/handoff/config.ts`; `tools/devenv/agora_env.py` sets it for feature environments).
 
 ## 10. Links
 

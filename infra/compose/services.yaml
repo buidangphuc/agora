@@ -232,10 +232,13 @@ services:
         condition: service_healthy
       redpanda:
         condition: service_healthy
+      modelserve:
+        condition: service_healthy
     environment:
       <<: *go-kafka-env
       DATABASE_URL: *search-db
       OPENSEARCH_URL: http://opensearch:9200
+      MODEL_SERVER_URL: http://modelserve:8100
       GRPC_PORT: "50052"
 
   search-indexer:
@@ -250,12 +253,15 @@ services:
         condition: service_healthy
       redpanda:
         condition: service_healthy
+      modelserve:
+        condition: service_healthy
       ai:
         condition: service_started
     environment:
       <<: *go-kafka-env
       DATABASE_URL: *search-db
       OPENSEARCH_URL: http://opensearch:9200
+      MODEL_SERVER_URL: http://modelserve:8100
       # Tag classification during ingestion (AIService.ClassifyTags, service principal, scope ai.classify).
       # A failed call never blocks ingestion: the listing is indexed with tags_pending.
       UPSTREAM_AI_ADDR: ai:50060
@@ -618,7 +624,7 @@ services:
       - "${AI_HOST_PORT:-8001}:8000"   # override when 8001 is taken on the host
       - "50060:50060"
 
-  # Embedding and reranking path of search (e2e/compose/standing.yaml sets its address). tei-fake is a lightweight deterministic
+  # Embedding and reranking path of search. tei-fake is a lightweight deterministic
   # stand-in for Hugging Face TEI (dim 384, no model download); swap TEI_*_URL for a real TEI to use real embeddings.
   # No host ports here; e2e/compose/standing.yaml publishes them for the tests.
   tei-fake:

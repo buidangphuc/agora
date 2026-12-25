@@ -168,8 +168,8 @@ the gateway exports nothing.
 | `make test-levels` | reports the minimum test evidence per feature kind; not a gate |
 | `make clean` | removes `test-results`, caches |
 
-Ruff and black use line length 100, Python 3.10+. There is no CI workflow in this repo; treat
-`make check`, `make collect` and `make features-check` as the CI-equivalent gate.
+Ruff and black use line length 100, Python 3.10+. The gate is
+`make check`, `make collect` and `make features-check`.
 
 ## Spec and verification
 

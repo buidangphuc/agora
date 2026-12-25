@@ -106,7 +106,8 @@ id is replaced by `[redacted]` in logged upstream error text.
 
 Rate limiting is a per-instance token bucket (`RATE_LIMIT_RPS` / `RATE_LIMIT_BURST`), keyed by
 principal id, or for anonymous callers by the trusted-proxy client IP (the `X-Forwarded-For` entry honoured only from a `TRUSTED_PROXIES` peer, else the socket peer) on every Connect call, stream and plain-HTTP route except `/healthz`. `/api/track` has its own bucket (`TRACK_RATE_LIMIT_RPS` / `TRACK_RATE_LIMIT_BURST`). Idle buckets are evicted after 10 minutes.
-With N replicas the effective limit is N times higher (TODO ADR-0010).
+The limit and the session denylist are per replica: with N replicas the effective limit is N times higher. That is accepted; put a
+coarse limit at the ingress when there are two replicas.
 
 ### Edge HTTP endpoints
 
