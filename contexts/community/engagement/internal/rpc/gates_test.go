@@ -44,6 +44,12 @@ func allCalls() []rpcCall {
 		{"HideReview", gateAdmin, func(h *rpc.Handler, c context.Context) error {
 			return e(h.HideReview(c, &engagementv1.HideReviewRequest{ReviewId: "r-1", Reason: "spam"}))
 		}},
+		{"UnhideReview", gateAdmin, func(h *rpc.Handler, c context.Context) error {
+			return e(h.UnhideReview(c, &engagementv1.UnhideReviewRequest{ReviewId: "r-1", Reason: "wrong hide"}))
+		}},
+		{"ListHiddenReviews", gateAdmin, func(h *rpc.Handler, c context.Context) error {
+			return e(h.ListHiddenReviews(c, &engagementv1.ListHiddenReviewsRequest{ListingId: "l-1"}))
+		}},
 		{"ResolveDispute", gateAdmin, func(h *rpc.Handler, c context.Context) error {
 			return e(h.ResolveDispute(c, &engagementv1.ResolveDisputeRequest{DisputeId: "d-1", Status: engagementv1.DisputeStatus_DISPUTE_STATUS_RESOLVED}))
 		}},
@@ -237,7 +243,11 @@ func TestAdminRpcsRejectAnonymous(t *testing.T) {
 func TestAdminRpcsDenyNonAdminBeforeValidation(t *testing.T) {
 	ctx := principalCtx("u-1", auth.TypeUser, "user")
 	invalid := map[string]func(h *rpc.Handler) error{
-		"HideReview":     func(h *rpc.Handler) error { return e(h.HideReview(ctx, &engagementv1.HideReviewRequest{})) },
+		"HideReview":   func(h *rpc.Handler) error { return e(h.HideReview(ctx, &engagementv1.HideReviewRequest{})) },
+		"UnhideReview": func(h *rpc.Handler) error { return e(h.UnhideReview(ctx, &engagementv1.UnhideReviewRequest{})) },
+		"ListHiddenReviews": func(h *rpc.Handler) error {
+			return e(h.ListHiddenReviews(ctx, &engagementv1.ListHiddenReviewsRequest{Page: &commonv1.PageRequest{Cursor: "abc"}}))
+		},
 		"ResolveDispute": func(h *rpc.Handler) error { return e(h.ResolveDispute(ctx, &engagementv1.ResolveDisputeRequest{})) },
 		"ListDisputes": func(h *rpc.Handler) error {
 			return e(h.ListDisputes(ctx, &engagementv1.ListDisputesRequest{Page: &commonv1.PageRequest{Cursor: "%%%"}}))
@@ -247,8 +257,8 @@ func TestAdminRpcsDenyNonAdminBeforeValidation(t *testing.T) {
 		},
 		"ResolveReport": func(h *rpc.Handler) error { return e(h.ResolveReport(ctx, &engagementv1.ResolveReportRequest{})) },
 	}
-	if len(invalid) != 5 {
-		t.Fatalf("want 5 admin RPCs, have %d", len(invalid))
+	if len(invalid) != 7 {
+		t.Fatalf("want 7 admin RPCs, have %d", len(invalid))
 	}
 	for name, call := range invalid {
 		t.Run(name, func(t *testing.T) {

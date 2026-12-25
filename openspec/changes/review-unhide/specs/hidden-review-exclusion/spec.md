@@ -16,7 +16,7 @@
 #### Scenario: AS_OF between two actions uses the earlier one
 - **WHEN** AS_OF lies between the hide and the unhide of a review, or between the unhide and a second hide
 - **THEN** the first build leaves the review out, and the second counts it
-- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_hidden_review_exclusion.py` `test_as_of_between_two_actions`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_hidden_review_exclusion.py` `test_as_of_between_two_actions`, `test_as_of_after_the_show_and_before_the_second_hide`
 
 #### Scenario: An unhide without a valid order keeps the review hidden
 - **WHEN** the hide and the unhide of a review carry the same time, or the unhide names an unknown review

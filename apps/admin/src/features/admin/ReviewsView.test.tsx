@@ -11,9 +11,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReviewRow } from "@/lib/gateway/reviews";
 
 import { ReviewsView } from "./ReviewsView";
-import { hideReviewAction } from "./reviewActions";
+import { hideReviewAction, unhideReviewAction } from "./reviewActions";
 
-vi.mock("./reviewActions", () => ({ hideReviewAction: vi.fn() }));
+vi.mock("./reviewActions", () => ({
+  hideReviewAction: vi.fn(),
+  unhideReviewAction: vi.fn(),
+}));
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => toast,
@@ -112,11 +115,12 @@ describe("ReviewsView list", () => {
 });
 
 describe("ReviewsView hide dialog", () => {
-  it("says that hiding cannot be undone", () => {
+  it("says that a hidden review can be shown again", () => {
     show([row()]);
     expect(screen.queryByRole("dialog")).toBeNull();
     fireEvent.click(hideButton());
-    expect(dialog()).toHaveTextContent("Không thể hoàn tác");
+    expect(dialog()).toHaveTextContent("Có thể hiện lại ở mục Đã ẩn");
+    expect(dialog()).not.toHaveTextContent("Không thể hoàn tác");
   });
 
   it("does not hide without a reason", () => {
@@ -180,5 +184,82 @@ describe("ReviewsView hide dialog", () => {
     expect(await within(dialog()).findByRole("alert")).toHaveTextContent(error);
     expect(reason()).toHaveValue("Spam");
     expect(toast.success).not.toHaveBeenCalled();
+  });
+});
+
+describe("ReviewsView hidden view", () => {
+  const hidden = row({
+    hiddenAt: "2026-12-25T03:00:00.000Z",
+    hideReason: "Spam quảng cáo",
+  });
+  const showHidden = (rows = [hidden], extra = {}) =>
+    show(rows, { hidden: true, ...extra });
+  const unhideButton = () => screen.getByRole("button", { name: "Hiện lại" });
+  const unhideDialog = () =>
+    screen.getByRole("dialog", { name: "Hiện lại đánh giá" });
+
+  function unhideWith(text: string) {
+    showHidden();
+    fireEvent.click(unhideButton());
+    fireEvent.change(within(unhideDialog()).getByLabelText("Lý do hiện lại"), {
+      target: { value: text },
+    });
+    fireEvent.click(
+      within(unhideDialog()).getByRole("button", { name: "Hiện lại đánh giá" }),
+    );
+  }
+
+  it("lists the hidden reviews with the time and the reason", () => {
+    showHidden([hidden], { page: 1, total: 45 });
+    expect(screen.getByText("2026-12-25 10:00")).toBeInTheDocument();
+    expect(screen.getByText("Spam quảng cáo")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Ẩn" })).toBeNull();
+    expect(screen.queryByLabelText("Số sao")).toBeNull();
+    expect(screen.getByRole("link", { name: "Trang 2" })).toHaveAttribute(
+      "href",
+      "/admin/reviews?listing=l-1&view=hidden&page=2",
+    );
+  });
+
+  it("links the two views once a listing is chosen", () => {
+    showHidden();
+    expect(screen.getByRole("link", { name: "Đã ẩn" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.getByRole("link", { name: "Đang hiện" })).toHaveAttribute(
+      "href",
+      "/admin/reviews?listing=l-1",
+    );
+    cleanup();
+    show([], { listing: "" });
+    expect(screen.queryByRole("link", { name: "Đã ẩn" })).toBeNull();
+  });
+
+  it("does not show a review again without a reason", () => {
+    unhideWith("   ");
+    expect(unhideDialog()).toHaveTextContent("Vui lòng nhập lý do hiện lại.");
+    expect(unhideReviewAction).not.toHaveBeenCalled();
+  });
+
+  it("closes with a toast after the review is shown again", async () => {
+    vi.mocked(unhideReviewAction).mockResolvedValue({
+      ok: true,
+      message: "Đã hiện lại đánh giá.",
+    });
+    unhideWith("Ẩn nhầm");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(unhideReviewAction).toHaveBeenCalledWith("r1", "Ẩn nhầm");
+    expect(hideReviewAction).not.toHaveBeenCalled();
+    expect(toast.success).toHaveBeenCalledWith("Đã hiện lại đánh giá.");
+  });
+
+  it("keeps the dialog open when the review cannot be shown again", async () => {
+    const error = "Chưa hiện lại được đánh giá. Vui lòng thử lại sau.";
+    vi.mocked(unhideReviewAction).mockResolvedValue({ ok: false, error });
+    unhideWith("Ẩn nhầm");
+    expect(await within(unhideDialog()).findByRole("alert")).toHaveTextContent(
+      error,
+    );
   });
 });

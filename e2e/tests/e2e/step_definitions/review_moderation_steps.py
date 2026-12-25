@@ -134,6 +134,34 @@ def audit_event(world: World, action: str, reason: str) -> None:
     )
 
 
+@when(parsers.parse('the admin shows that review again from "{view}" with the reason "{reason}"'))
+def admin_shows_again(world: World, view: str, reason: str) -> None:
+    page = AdminReviewsPage(world.page)
+    expect(page.dialog).to_have_count(0, timeout=timeouts.NAVIGATION)
+    page.page.get_by_role("link", name=view, exact=True).click()
+    row = page.hidden_rows.filter(has_text=_x(world)["revmod_hidden"]["comment"])
+    expect(row).to_have_count(1, timeout=timeouts.NAVIGATION)
+    page.press(row, ui.SHOW)
+    page.show_dialog.get_by_label(ui.SHOW_REASON_FIELD).fill(reason)
+    page.press(page.show_dialog, ui.SHOW_DIALOG)
+
+
+@then("no hidden review is left in the admin list")
+def hidden_list_is_empty(world: World) -> None:
+    page = AdminReviewsPage(world.page)
+    expect(page.page.get_by_text(ui.SHOWN_TOAST).first).to_be_visible(timeout=timeouts.NAVIGATION)
+    expect(page.hidden_rows).to_have_count(0, timeout=timeouts.NAVIGATION)
+    expect(page.page.get_by_text(ui.NO_REVIEW)).to_be_visible()
+
+
+@then(parsers.parse('the page shows all {count:d} reviews and an average of "{average}"'))
+def buyer_page_shows_all(world: World, count: int, average: str) -> None:
+    expect(_buyer_items(world)).to_have_count(count, timeout=timeouts.NAVIGATION)
+    shown = _x(world)["revmod_hidden"]["comment"]
+    expect(_buyer_items(world).filter(has_text=shown)).to_have_count(1)
+    expect(world.page.get_by_test_id("review-summary")).to_contain_text(average)
+
+
 @when("a guest opens that listing page")
 def guest_opens(world: World) -> None:
     world.context.clear_cookies()

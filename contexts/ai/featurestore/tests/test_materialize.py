@@ -162,7 +162,7 @@ def test_item_popularity_features(dirs, settings, redis):
         fact("r2", "review_created", "u2", d(20), listing="L1", rating=2),  # reviews are not windowed
     ]
     write_inputs(dirs[0], events, facts)
-    rows = rows_by_id(run(settings, redis)["item_popularity@v2"])
+    rows = rows_by_id(run(settings, redis)["item_popularity@v3"])
     assert rows["L1"] == {
         "entity_id": "L1",
         "views_7d": 3,
@@ -196,7 +196,7 @@ def test_snapshot_manifest_and_online(dirs, settings, redis):
     snap = out / "user_activity/v3/as_of=20261009T120000Z.parquet"
     snap_row = pq.read_table(snap).to_pylist()[0]
     assert snap_row["user_key"] == "u1" and snap_row["views_7d"] == 1 and "entity_id" not in snap_row
-    item = pq.read_table(out / "item_popularity/v2/as_of=20261009T120000Z.parquet").to_pylist()[0]
+    item = pq.read_table(out / "item_popularity/v3/as_of=20261009T120000Z.parquet").to_pylist()[0]
     assert item["listing_id"] == "L1"
     m = manifest_of(out, "20261009T120000Z")
     assert m["as_of"] == "2026-10-09T12:00:00Z" and m["input_watermark"] == "2026-10-09T11:00:00Z"
@@ -279,7 +279,7 @@ def test_committed_lock_matches_registry(settings):
     registry.check_lock(settings.registry_dir, views)
     assert {v.key for v in views} == {
         "user_activity@v3",
-        "item_popularity@v2",
+        "item_popularity@v3",
         "item_attributes@v1",
         "item_attributes@v2",
         "user_preferences@v2",
