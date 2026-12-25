@@ -38,7 +38,11 @@ export function ImageClient({
   }, [src]);
 
   if (status === "error" || !src) {
-    return <div className={image.fallback}>{fallback}</div>;
+    return (
+      <div key="fallback" className={image.fallback}>
+        {fallback}
+      </div>
+    );
   }
 
   return (
