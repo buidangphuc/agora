@@ -2,6 +2,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, Literal, Protocol
 
+from app.modules.business.recommendation.placements import RankingModel
 from app.modules.business.recommendation.schemas import Candidate
 
 
@@ -92,7 +93,7 @@ class StockLookup(Protocol):
 @dataclass(frozen=True, slots=True)
 class Assignment:
     variant: str | None
-    ranking_model: str | None
+    ranking_model: RankingModel | None
     status: Literal["assigned", "unassigned", "none"]
 
 
