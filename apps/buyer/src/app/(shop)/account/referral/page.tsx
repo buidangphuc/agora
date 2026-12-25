@@ -1,4 +1,5 @@
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
+import Link from "next/link";
 
 import { formatXu } from "@/components/ui/format";
 import { AccountShell } from "@/features/account/AccountShell";
@@ -21,6 +22,7 @@ export const metadata = {
 
 const STATUS = {
   PENDING: { label: "Đang chờ", variant: "warning", tone: "warning" },
+  HELD: { label: "Đang xem xét", variant: "warning", tone: "warning" },
   RELEASED: { label: "Đã nhận", variant: "success", tone: "success" },
   VOID: { label: "Đã hủy", variant: "neutral", tone: "neutral" },
 } as const;
@@ -98,6 +100,9 @@ export default async function ReferralPage() {
                 }
               />
             </div>
+            <Link href="/account/xu" className="text-sm underline">
+              Xem số dư và lịch sử xu
+            </Link>
           </div>
         </CardContent>
       </Card>

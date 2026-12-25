@@ -6,7 +6,11 @@
  */
 import { Code, ConnectError, type Interceptor } from "@connectrpc/connect";
 
-import { type ClientContext, ambientClientIp } from "./client-context";
+import {
+  type ClientContext,
+  ambientClientIp,
+  ambientRequestId,
+} from "./client-context";
 
 export const AUTHORIZATION_HEADER = "authorization";
 export const REQUEST_ID_HEADER = "x-request-id";
@@ -41,7 +45,9 @@ export function authInterceptor(ctx: RequestContext = {}): Interceptor {
     if (!req.header.has(REQUEST_ID_HEADER)) {
       req.header.set(
         REQUEST_ID_HEADER,
-        ctx.requestId?.trim() || crypto.randomUUID(),
+        ctx.requestId?.trim() ||
+          (await ambientRequestId()) ||
+          crypto.randomUUID(),
       );
     }
     return next(req);

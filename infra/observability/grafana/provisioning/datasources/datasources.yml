@@ -16,6 +16,14 @@ datasources:
     isDefault: false
     editable: true
 
+  - name: Loki
+    type: loki
+    uid: loki
+    access: proxy
+    url: http://loki:3100
+    isDefault: false
+    editable: false
+
   - name: EvalDB
     type: postgres
     uid: eval-db

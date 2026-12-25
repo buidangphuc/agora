@@ -114,7 +114,7 @@ func seedReward(t testing.TB, repo store.ReferralRepository, _, code, referee, o
 	if err != nil {
 		t.Fatalf("signup %s: %v", referee, err)
 	}
-	err = repo.ApplyOrderCompleted(ctx, store.OrderCompletedInput{EventID: "oc-" + order, OrderID: order, BuyerID: referee, CompletedAt: now, ReleaseAt: releaseAt, At: now, RewardXU: 10000, LifetimeCap: 1000})
+	err = repo.ApplyOrderCompleted(ctx, store.OrderCompletedInput{EventID: "oc-" + order, OrderID: order, BuyerID: referee, CompletedAt: now, ReleaseAt: releaseAt, At: now, OrderTotal: 500000, RewardXU: 10000, LifetimeCap: 1000})
 	if err != nil {
 		t.Fatalf("order %s: %v", order, err)
 	}

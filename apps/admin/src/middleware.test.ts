@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { Code, ConnectError } from "@connectrpc/connect";
 import { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const refreshSession = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/gateway/refresh", () => ({ refreshSession }));
@@ -47,7 +47,11 @@ describe("admin middleware", () => {
     const res = await middleware(
       req(`admin_session=${jwt(nowSec() - 60)}; admin_refresh=R1`),
     );
-    expect(refreshSession).toHaveBeenCalledWith("R1", expect.anything());
+    expect(refreshSession).toHaveBeenCalledWith(
+      "R1",
+      expect.anything(),
+      expect.any(String),
+    );
     expect(res.cookies.get("admin_session")).toEqual(
       expect.objectContaining({
         value: access,
@@ -82,7 +86,11 @@ describe("admin middleware", () => {
     const res = await middleware(
       req("__Host-admin_refresh=R1", { "x-forwarded-proto": "https" }),
     );
-    expect(refreshSession).toHaveBeenCalledWith("R1", expect.anything());
+    expect(refreshSession).toHaveBeenCalledWith(
+      "R1",
+      expect.anything(),
+      expect.any(String),
+    );
     expect(res.cookies.get("__Host-admin_session")?.secure).toBe(true);
   });
 
@@ -273,10 +281,43 @@ describe("labeler denial after a session refresh", () => {
           },
         }),
       );
-      expect(refreshSession).toHaveBeenCalledWith("R1", expect.anything());
+      expect(refreshSession).toHaveBeenCalledWith(
+        "R1",
+        expect.anything(),
+        expect.any(String),
+      );
       expect(res.status).toBe(status);
       expect(res.cookies.get("admin_session")?.value).toBe(access);
       expect(res.cookies.get("admin_refresh")?.value).toBe("R2");
     },
   );
+});
+
+describe("request id", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("the log line, the forwarded header and the refresh call hold one request id", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const headers = { "x-request-id": "chosen-by-browser" };
+    refreshSession.mockResolvedValue({
+      token: jwt(nowSec() + 1800),
+      refreshToken: "R2",
+    });
+    const res = await middleware(
+      req(`admin_session=${jwt(nowSec() - 60)}; admin_refresh=R1`, headers),
+    );
+    const id = refreshSession.mock.calls[0]?.[2];
+    expect(id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(res.headers.get("x-middleware-request-x-request-id")).toBe(id);
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(log.mock.calls[0]?.[0]).toMatch(new RegExp(` request_id=${id}$`));
+  });
+
+  it("the access log holds the path without the query", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    await middleware(req(""));
+    expect(log.mock.calls[0]?.[0]).toMatch(
+      /^GET \/admin\/users request_id=[0-9a-f-]{36}$/,
+    );
+  });
 });

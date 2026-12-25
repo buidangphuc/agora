@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"time"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -40,14 +39,9 @@ type Handler struct {
 	returns       ReturnReader
 	logger        *slog.Logger
 	errs          grpcx.ErrorTable
-	now           func() time.Time
 }
 
 type Option func(*Handler)
-
-func WithClock(now func() time.Time) Option {
-	return func(h *Handler) { h.now = now }
-}
 
 func NewHandler(
 	repo store.Repository,
@@ -80,7 +74,6 @@ func NewHandler(
 		returns:       returns,
 		logger:        logger,
 		errs:          errs,
-		now:           time.Now,
 	}
 	for _, option := range options {
 		option(h)

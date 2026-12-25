@@ -83,3 +83,14 @@ def test_text_mode_line_without_bound_fields_is_unchanged(capsys):
     out = capsys.readouterr().out
     line = next(entry for entry in out.splitlines() if "plain message" in entry)
     assert line.endswith("- plain message")
+
+
+def test_a_text_line_names_the_request_id(capsys):
+    configure_logging()
+    token = set_request_id("req-1")
+    try:
+        logger.info("hello")
+    finally:
+        reset_request_id(token)
+
+    assert "request_id=req-1" in capsys.readouterr().out

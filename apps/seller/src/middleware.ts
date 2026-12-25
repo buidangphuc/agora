@@ -1,4 +1,4 @@
-import { createSessionMiddleware } from "@fe-platform/session";
+import { createSessionMiddleware, newRequestId } from "@fe-platform/session";
 import { type NextRequest, type NextResponse } from "next/server";
 
 import { logAccess } from "@/lib/access-log";
@@ -7,7 +7,7 @@ import { sellerSession } from "@/lib/session-config";
 import { clientContextFrom } from "@fe-platform/gateway-server";
 
 const sessionMiddleware = createSessionMiddleware(sellerSession, {
-  refresh: (refreshToken, client) => refreshSession(refreshToken, client),
+  refresh: refreshSession,
   clientContext: clientContextFrom,
   pathnameHeader: "x-pathname",
 });
@@ -26,8 +26,12 @@ function hardenHandoff(req: NextRequest, res: NextResponse): NextResponse {
 }
 
 export async function middleware(req: NextRequest) {
-  logAccess(req);
-  return hardenHandoff(req, (await sessionMiddleware(req)) as NextResponse);
+  const requestId = newRequestId();
+  logAccess(req, requestId);
+  return hardenHandoff(
+    req,
+    (await sessionMiddleware(req, requestId)) as NextResponse,
+  );
 }
 
 export const config = {

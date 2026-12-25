@@ -184,7 +184,7 @@ func checkRewards(t *testing.T, b *backend) {
 			n := len(m.completed) + 1
 			in := store.OrderCompletedInput{
 				EventID: fmt.Sprintf("oc-%d", n), OrderID: fmt.Sprintf("o-%d", n), BuyerID: buyer, CompletedAt: m.now,
-				ReleaseAt: m.now.Add(window + time.Duration(n)*time.Millisecond), At: m.now, RewardXU: rewardXU, LifetimeCap: modelLifetimeCap,
+				ReleaseAt: m.now.Add(window + time.Duration(n)*time.Millisecond), At: m.now, OrderTotal: paidOrder, RewardXU: rewardXU, LifetimeCap: modelLifetimeCap,
 			}
 			if err := b.repo.ApplyOrderCompleted(ctx, in); err != nil {
 				t.Fatalf("ApplyOrderCompleted: %v", err)
