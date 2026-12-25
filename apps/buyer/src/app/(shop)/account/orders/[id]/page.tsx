@@ -1,3 +1,4 @@
+import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { Suspense } from "react";
@@ -10,8 +11,10 @@ import {
 } from "@/features/order/OrderTimelineSection";
 import { ReturnStateProvider } from "@/features/order/ReturnState";
 import { parseDetailTab } from "@/features/order/domain/detailTab";
+import { OrderRefunds } from "@/features/payment/OrderRefunds";
 import { listOrderDisputes } from "@/lib/gateway/disputes";
 import { listOrderReturns } from "@/lib/gateway/orders";
+import { getPayment } from "@/lib/gateway/payment";
 import { getPrincipal } from "@/lib/gateway/session";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Result } from "@fe-platform/ui/adapters/Result";
@@ -77,9 +80,12 @@ export default async function BuyerOrderDetailPage(props: {
   }
 
   // Server data, so the returns are still listed after a reload.
-  const [returns, disputeRes] = await Promise.all([
+  const [returns, disputeRes, payment] = await Promise.all([
     listOrderReturns(res.order.id),
     listOrderDisputes(res.order.id),
+    res.order.paymentMethod === PaymentMethod.COD
+      ? null
+      : getPayment(undefined, res.order.id),
   ]);
 
   return (
@@ -89,6 +95,7 @@ export default async function BuyerOrderDetailPage(props: {
           order={res.order}
           tab={parseDetailTab(searchParams.tab)}
           disputes={disputeRes.status === "ok" ? disputeRes.disputes : []}
+          refunds={<OrderRefunds refunds={payment?.refunds ?? []} />}
           disputesFailed={disputeRes.status !== "ok"}
           timeline={
             <Suspense fallback={<OrderTimelineSkeleton />}>

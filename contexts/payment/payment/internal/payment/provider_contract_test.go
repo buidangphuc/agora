@@ -23,6 +23,12 @@ func TestEveryProviderKeepsThePort(t *testing.T) {
 		if _, err := p.Query(ctx, a); err == nil {
 			t.Error("answered a status check")
 		}
+		if _, err := p.Refund(ctx, payment.RefundOrder{ID: "r"}); err == nil {
+			t.Error("refunded")
+		}
+		if _, err := p.QueryRefund(ctx, payment.RefundOrder{ID: "r"}); err == nil {
+			t.Error("answered a refund question")
+		}
 		if got := p.Ack(payment.AckAccepted).Status; got != 404 {
 			t.Errorf("answers %d, want 404", got)
 		}
@@ -49,6 +55,20 @@ func TestEveryProviderKeepsThePort(t *testing.T) {
 			}
 			if got, err := p.Query(ctx, a); err != nil || len(got) != 0 {
 				t.Errorf("an unpaid attempt has %v, %v", got, err)
+			}
+			refund := payment.RefundOrder{ID: "refund-1", ProviderTxnID: "T1", Amount: 400}
+			if got, err := p.QueryRefund(ctx, refund); err != nil || got.State != payment.RefundUnknown {
+				t.Errorf("a refund that was never sent is %+v, %v", got, err)
+			}
+			sent, err := p.Refund(ctx, refund)
+			if err != nil || sent.State != payment.RefundPaid || sent.ProviderRef == "" {
+				t.Fatalf("refund: %+v, %v", sent, err)
+			}
+			if again, err := p.Refund(ctx, refund); err != nil || again != sent {
+				t.Errorf("the same refund again gave %+v, %v, want %+v", again, err, sent)
+			}
+			if got, err := p.QueryRefund(ctx, refund); err != nil || got != sent {
+				t.Errorf("the refund is known as %+v, %v, want %+v", got, err, sent)
 			}
 		})
 	}

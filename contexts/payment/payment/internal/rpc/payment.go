@@ -61,6 +61,9 @@ func NewHandler(svc *payment.Service, gate *auditx.Gate, payoutGate PayoutGate, 
 		grpcx.Rule{Target: payment.ErrPaymentDeadline, Code: codes.FailedPrecondition, Message: payment.ErrPaymentDeadline.Error()},
 		grpcx.Rule{Target: payment.ErrProviderUnavailable, Code: codes.Unavailable, Message: "payment provider unavailable"},
 		grpcx.Rule{Target: payment.ErrUnknownProvider, Code: codes.NotFound, Message: "unknown payment provider"},
+		grpcx.Rule{Target: payment.ErrProviderRefundNotFound, Code: codes.NotFound, Message: "refund not found"},
+		grpcx.Rule{Target: payment.ErrRefundNoteRequired, Code: codes.InvalidArgument, Message: payment.ErrRefundNoteRequired.Error()},
+		grpcx.Rule{Target: payment.ErrRefundNoteTooLong, Code: codes.InvalidArgument, Message: payment.ErrRefundNoteTooLong.Error()},
 		grpcx.Rule{Target: payment.ErrPayoutNotFound, Code: codes.NotFound, Message: "payout not found"},
 		grpcx.Rule{Target: payment.ErrInvalidPayoutOutcome, Code: codes.InvalidArgument, Message: "outcome must be COMPLETED or REJECTED"},
 		grpcx.Rule{Target: payment.ErrResolutionReasonTooLong, Code: codes.InvalidArgument, Message: "reason must be at most 200 characters"},
@@ -102,6 +105,12 @@ func (h *Handler) fail(ctx context.Context, err error) error {
 	}
 	if errors.Is(err, payment.ErrSellerBalanceShort) {
 		return rpcerr.New(codes.FailedPrecondition, "seller balance does not cover the payout", rpcerr.ReasonSellerBalanceShort)
+	}
+	if errors.Is(err, payment.ErrRefundNotFailed) {
+		return rpcerr.New(codes.FailedPrecondition, "refund has not failed", rpcerr.ReasonRefundNotFailed)
+	}
+	if errors.Is(err, payment.ErrRefundAlreadyPaid) {
+		return rpcerr.New(codes.FailedPrecondition, "the provider paid this refund or is still paying it", rpcerr.ReasonRefundAlreadyPaid)
 	}
 	return grpcx.Status(ctx, h.logger, err, h.errs)
 }
@@ -354,6 +363,7 @@ func toWireRefunds(rs []store.Refund) []*paymentv1.PaymentRefund {
 			Amount:          r.Amount,
 			Reason:          r.Reason,
 			CreatedAt:       timestamppb.New(r.CreatedAt),
+			ProviderStatus:  providerStatusToWire[r.ProviderStatus],
 		})
 	}
 	return out

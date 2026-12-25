@@ -46,7 +46,7 @@ func TestMigrationsApplyUpDownUp(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := strings.Join(names, ","); got != "0001_init.down.sql,0001_init.up.sql,0002_payout_queue.down.sql,0002_payout_queue.up.sql,0003_ledger_status.down.sql,0003_ledger_status.up.sql,0004_payment_attempts.down.sql,0004_payment_attempts.up.sql" {
+	if got := strings.Join(names, ","); got != "0001_init.down.sql,0001_init.up.sql,0002_payout_queue.down.sql,0002_payout_queue.up.sql,0003_ledger_status.down.sql,0003_ledger_status.up.sql,0004_payment_attempts.down.sql,0004_payment_attempts.up.sql,0005_provider_refunds.down.sql,0005_provider_refunds.up.sql" {
 		t.Fatalf("migrations = %s", got)
 	}
 	pool := migratedPool(t)
@@ -58,9 +58,10 @@ func TestMigrationsApplyUpDownUp(t *testing.T) {
 			AND tablename = 'payout_requests' AND indexdef LIKE '%(status, created_at, id)'`)
 	}
 	want := tables()
-	if want != 12 || queueIndexes() != 1 {
-		t.Fatalf("after up: tables = %d queue indexes = %d, want 12 and 1", want, queueIndexes())
+	if want != 14 || queueIndexes() != 1 {
+		t.Fatalf("after up: tables = %d queue indexes = %d, want 14 and 1", want, queueIndexes())
 	}
+	mustExec(t, pool, migrationSQL(t, "0005_provider_refunds.down.sql"))
 	mustExec(t, pool, migrationSQL(t, "0004_payment_attempts.down.sql"))
 	if got := tables(); got != 7 {
 		t.Fatalf("after down of 0004: tables = %d, want 7", got)
@@ -78,6 +79,7 @@ func TestMigrationsApplyUpDownUp(t *testing.T) {
 	mustExec(t, pool, migrationSQL(t, "0002_payout_queue.up.sql"))
 	mustExec(t, pool, migrationSQL(t, "0003_ledger_status.up.sql"))
 	mustExec(t, pool, migrationSQL(t, "0004_payment_attempts.up.sql"))
+	mustExec(t, pool, migrationSQL(t, "0005_provider_refunds.up.sql"))
 	if got := tables(); got != want || queueIndexes() != 1 {
 		t.Fatalf("after the second up: tables = %d queue indexes = %d, want %d and 1", got, queueIndexes(), want)
 	}

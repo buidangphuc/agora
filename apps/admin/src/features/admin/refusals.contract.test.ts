@@ -11,6 +11,7 @@ import { changePasswordAction } from "@/features/auth/changePasswordActions";
 
 import { resolveCodFlagAction } from "./codFlagActions";
 import { completePayoutAction } from "./payoutActions";
+import { retryRefundAction } from "./refundActions";
 
 vi.mock("@/lib/gateway/client", () => ({ makeClients: vi.fn() }));
 vi.mock("@/lib/gateway/session", () => ({
@@ -44,6 +45,15 @@ async function payoutText(err: ConnectError) {
     payment: { resolvePayout },
   } as never);
   const res = await completePayoutAction("p1");
+  return res.ok ? "" : res.error;
+}
+
+async function refundText(err: ConnectError) {
+  const resolveProviderRefund = vi.fn().mockRejectedValue(err);
+  vi.mocked(makeClients).mockReturnValue({
+    payment: { resolveProviderRefund },
+  } as never);
+  const res = await retryRefundAction("r1");
   return res.ok ? "" : res.error;
 }
 
@@ -85,10 +95,11 @@ describe("refusal reasons the services send to an admin", () => {
   });
 
   it.each(rows)("$reason has its own text", async (row) => {
-    const text = await shownBy[row.domain](refused(row));
-    const unknown = await shownBy[row.domain](
-      refused({ ...row, reason: "NEW" }),
-    );
+    const shown = row.reason.startsWith("REFUND_")
+      ? refundText
+      : shownBy[row.domain];
+    const text = await shown(refused(row));
+    const unknown = await shown(refused({ ...row, reason: "NEW" }));
     expect(text).not.toBe("");
     expect(text).not.toBe(unknown);
     expect(text).not.toContain("raw server text");

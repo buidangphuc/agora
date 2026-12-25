@@ -19,6 +19,7 @@
     "order.admin_status_update",
     "order.force_fail",
     "payment.admin_refund",
+    "payment.refund_resolve",
     "payment.resolve_payout",
     "referral.reward_resolve",
     "report.resolve",

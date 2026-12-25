@@ -279,7 +279,8 @@ func TestTrustLegal_GetPayoutObligationsExistsWithFixedMessages(t *testing.T) {
 		"CreatePayment", "GetPayment", "ProcessMockPayment", "GetSellerWallet", "RequestPayout", "ListPayoutHistory",
 		"RefundPayment", "GetWalletBalance", "ListLedgerEntries", "GetPayoutObligations",
 		"ChargeSellerFee", "GetOrderSettlement", "ResolvePayout", "ListPayouts", "ListPaymentMethods",
-		"StartPayment", "GetPaymentAttempt", "HandleProviderCallback", "CompleteMockPayment"))
+		"StartPayment", "GetPaymentAttempt", "HandleProviderCallback", "CompleteMockPayment",
+		"ListProviderRefunds", "ResolveProviderRefund"))
 	tcShape(t, fd, "GetPayoutObligationsRequest", map[string]string{"user_id": "1 string"})
 	tcShape(t, fd, "GetPayoutObligationsResponse", map[string]string{
 		"available_balance": "1 int64", "held_balance": "2 int64", "pending_payouts": "3 int32",

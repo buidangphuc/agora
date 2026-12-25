@@ -99,7 +99,7 @@ func paySettings(port int, url, brokers string) config.Settings {
 			ConsumerGroup: "payment.settlement",
 			DLQTopic:      "order.events.payment-settlement.dlq",
 		},
-		Provider: config.Provider{MockSecret: "test-only-mock-provider-secret", SweepInterval: time.Minute, CheckAfter: 5 * time.Minute},
+		Provider: config.Provider{MockSecret: "test-only-mock-provider-secret", SweepInterval: time.Minute, CheckAfter: 5 * time.Minute, RefundMaxWait: time.Hour},
 		Upstream: config.Upstream{OrderAddr: "127.0.0.1:1", AuditAddr: "127.0.0.1:1"},
 	}
 }

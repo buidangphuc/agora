@@ -55,6 +55,7 @@ type Refund struct {
 	Amount          int64 // applied
 	Reason          string
 	CreatedAt       time.Time
+	ProviderStatus  ProviderRefundStatus
 }
 
 // RefundRequest is one ApplyRefund call.
@@ -156,10 +157,11 @@ func RefundDeduction(sellerID, refundKey string, applied int64) LedgerEntry {
 	}
 }
 
-const refundColumns = `id, payment_id, source, source_id, requested_amount, amount, reason, created_at`
+const refundColumns = `payment_refunds.id, payment_id, source, source_id, requested_amount, payment_refunds.amount, reason, payment_refunds.created_at,
+	COALESCE((SELECT p.status FROM provider_refunds p WHERE p.id = payment_refunds.id), '')`
 
 func scanRefund(row pgx.Row, r *Refund) error {
-	return row.Scan(&r.ID, &r.PaymentID, &r.Source, &r.SourceID, &r.RequestedAmount, &r.Amount, &r.Reason, &r.CreatedAt)
+	return row.Scan(&r.ID, &r.PaymentID, &r.Source, &r.SourceID, &r.RequestedAmount, &r.Amount, &r.Reason, &r.CreatedAt, &r.ProviderStatus)
 }
 
 func listRefunds(ctx context.Context, q DBTX, paymentID string) ([]Refund, error) {
@@ -235,6 +237,12 @@ func (s *PostgresSettlementLedger) ApplyRefund(ctx context.Context, req RefundRe
 	}
 	res := RefundResult{Transaction: t, Refund: r, Created: true}
 	if applied > 0 {
+		if t.SettledProvider != "" {
+			if err := requestProviderRefund(ctx, tx, t.SettledProvider, t.SettledTxnID, r.ID, nil, r.Amount); err != nil {
+				return RefundResult{}, err
+			}
+			res.Refund.ProviderStatus = ProviderRefundRequested
+		}
 		if res.Transaction, err = addRefundedAmount(ctx, tx, t, r); err != nil {
 			return RefundResult{}, err
 		}

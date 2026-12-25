@@ -22,6 +22,7 @@ const (
 	ActionOrderAdminStatusUpdate  = "order.admin_status_update"
 	ActionOrderForceFail          = "order.force_fail"
 	ActionPaymentAdminRefund      = "payment.admin_refund"
+	ActionPaymentRefundResolve    = "payment.refund_resolve"
 	ActionPaymentResolvePayout    = "payment.resolve_payout"
 	ActionReferralRewardResolve   = "referral.reward_resolve"
 	ActionReportResolve           = "report.resolve"
@@ -75,6 +76,7 @@ var actions = []string{
 	ActionOrderAdminStatusUpdate,
 	ActionOrderForceFail,
 	ActionPaymentAdminRefund,
+	ActionPaymentRefundResolve,
 	ActionPaymentResolvePayout,
 	ActionReferralRewardResolve,
 	ActionReportResolve,

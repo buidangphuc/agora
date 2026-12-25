@@ -43,6 +43,8 @@ var adminProcedures = map[string]string{
 	orderv1connect.OrderServiceListSellerCodFlagsProcedure:                        adminScope,
 	orderv1connect.OrderServiceResolveSellerCodFlagProcedure:                      adminScope,
 	paymentv1connect.PaymentServiceListPayoutsProcedure:                           adminScope,
+	paymentv1connect.PaymentServiceListProviderRefundsProcedure:                   adminScope,
+	paymentv1connect.PaymentServiceResolveProviderRefundProcedure:                 adminScope,
 	paymentv1connect.PaymentServiceResolvePayoutProcedure:                         adminScope,
 	identityv1connect.AccountAdminServiceListUsersProcedure:                       adminScope,
 	identityv1connect.AccountAdminServiceSetUserStatusProcedure:                   adminScope,

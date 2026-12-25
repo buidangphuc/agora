@@ -6,6 +6,7 @@ import { Link } from "@fe-platform/ui/adapters/Link";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 
 import { PayoutRowControls } from "./PayoutRowControls";
+import { PayoutTabs } from "./PayoutTabs";
 import {
   PAYOUT_FILTERS,
   type PayoutFilter,
@@ -94,6 +95,7 @@ export function PayoutsView({
   return (
     <div className="mx-auto max-w-6xl space-y-4 p-6">
       <h1 className="text-2xl font-bold text-text-primary">Yêu cầu rút tiền</h1>
+      <PayoutTabs current="payouts" />
       <nav aria-label="Lọc yêu cầu rút tiền" className="flex gap-3 text-sm">
         {PAYOUT_FILTERS.map((f) => (
           <Link

@@ -301,6 +301,38 @@ func (f *PaymentForwarder) CompleteMockPayment(
 	return connect.NewResponse(out), nil
 }
 
+func (f *PaymentForwarder) ListProviderRefunds(
+	ctx context.Context,
+	req *connect.Request[paymentv1.ListProviderRefundsRequest],
+) (*connect.Response[paymentv1.ListProviderRefundsResponse], error) {
+	var out *paymentv1.ListProviderRefundsResponse
+	err := f.edge.callRead(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.ListProviderRefunds(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
+
+func (f *PaymentForwarder) ResolveProviderRefund(
+	ctx context.Context,
+	req *connect.Request[paymentv1.ResolveProviderRefundRequest],
+) (*connect.Response[paymentv1.ResolveProviderRefundResponse], error) {
+	var out *paymentv1.ResolveProviderRefundResponse
+	err := f.edge.callWrite(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.ResolveProviderRefund(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
+
 func HandlePaymentCallback(e *Edge, client paymentv1.PaymentServiceClient) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxPaymentCallbackBytes))

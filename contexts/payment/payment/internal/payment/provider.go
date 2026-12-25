@@ -27,6 +27,29 @@ type Provider interface {
 	VerifyCallback(ctx context.Context, cb Callback) (ProviderResult, error)
 	Ack(k AckKind) CallbackAnswer
 	Query(ctx context.Context, a store.Attempt) ([]ProviderResult, error)
+	Refund(ctx context.Context, r RefundOrder) (RefundReport, error)
+	QueryRefund(ctx context.Context, r RefundOrder) (RefundReport, error)
+}
+
+type RefundOrder struct {
+	ID            string
+	ProviderTxnID string
+	Amount        int64
+}
+
+type RefundState int
+
+const (
+	RefundUnknown RefundState = iota + 1
+	RefundPending
+	RefundPaid
+	RefundRefused
+)
+
+type RefundReport struct {
+	State       RefundState
+	ProviderRef string
+	ErrorCode   string
 }
 
 type ProviderStart struct {
@@ -87,6 +110,14 @@ func (liveProvider) Ack(AckKind) CallbackAnswer { return CallbackAnswer{Status: 
 
 func (liveProvider) Query(context.Context, store.Attempt) ([]ProviderResult, error) {
 	return nil, errNoProvider
+}
+
+func (liveProvider) Refund(context.Context, RefundOrder) (RefundReport, error) {
+	return RefundReport{}, errNoProvider
+}
+
+func (liveProvider) QueryRefund(context.Context, RefundOrder) (RefundReport, error) {
+	return RefundReport{}, errNoProvider
 }
 
 type MockProviderOptions struct {

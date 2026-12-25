@@ -5577,6 +5577,39 @@ features:
         - "edge/gateway/internal/edge/payment_callback_test.go::TestAProviderCallbackReachesPaymentAsItCame"
     notes: "Change payment-provider-flow. VERIFIED BY the tests above; no e2e scenario."
 
+  - id: provider-refund-edge.only-an-admin-reaches-payment
+    title: "Provider refund edge: only an admin reaches payment"
+    persona: admin
+    priority: P1
+    entry_route: "/admin/payouts/refunds"
+    services: [gateway, payment]
+    acceptance:
+      - "When an anonymous caller, a seller and an admin call both procedures"
+      - "Then the first gets 401 and the second 403 without a call to payment, and the admin gets the answer of payment"
+    tags: [provider-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/provider_refund_test.go::TestProviderRefundsNeedTheAdminScope"
+        - "edge/gateway/internal/edge/policy_test.go::TestAdminProceduresPinnedSet"
+    notes: "Change provider-refunds. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: provider-refund-edge.a-decision-is-not-retried
+    title: "Provider refund edge: a decision is not retried"
+    persona: admin
+    priority: P1
+    entry_route: "/admin/payouts/refunds"
+    services: [gateway, payment]
+    acceptance:
+      - "When payment answers `unavailable` to a decision and the gateway may retry 2 times"
+      - "Then payment receives exactly 1 call and the admin gets 503"
+    tags: [provider-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/provider_refund_test.go::TestARefundDecisionIsNotRetried"
+    notes: "Change provider-refunds. VERIFIED BY the tests above; no e2e scenario."
+
   - id: edge.clv-room-gets-hint
     title: "A participant with an open room gets the hint"
     persona: buyer

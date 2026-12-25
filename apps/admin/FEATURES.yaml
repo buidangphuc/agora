@@ -6246,6 +6246,73 @@ features:
         - "apps/admin/src/app/admin/payouts/page.test.tsx::does not list payouts without the admin scope"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: admin-refund-tab.failed-and-unmatched-money-is-listed
+    title: "Refund tab: failed and unmatched money is listed"
+    persona: admin
+    priority: P1
+    entry_route: "/admin/payouts/refunds"
+    services: [admin, gateway, payment]
+    acceptance:
+      - "When the list holds a FAILED refund of an order and a returned second payment"
+      - "Then both show their reason and status, and only the FAILED one offers a decision"
+    tags: [provider-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/RefundsView.test.tsx::lists failed and unmatched money and offers a decision only on a failed one"
+        - "apps/admin/src/app/admin/payouts/refunds/page.test.tsx::lists the failed refunds by default and forwards the filter"
+    notes: "Change provider-refunds. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-refund-tab.paying-by-hand-needs-a-note
+    title: "Refund tab: paying by hand needs a note"
+    persona: admin
+    priority: P1
+    entry_route: "/admin/payouts/refunds"
+    services: [admin, gateway, payment]
+    acceptance:
+      - "When an admin confirms \"Đã trả thủ công\" with an empty note, and then with \"CK 123\""
+      - "Then the first shows an error and sends nothing, the second records the payment"
+    tags: [provider-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/RefundsView.test.tsx::needs a note to record a payment by hand"
+        - "apps/admin/src/features/admin/refundActions.test.ts::needs a valid note to record a payment by hand"
+    notes: "Change provider-refunds. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-refund-tab.an-outage-claims-nothing
+    title: "Refund tab: an outage claims nothing"
+    persona: admin
+    priority: P1
+    entry_route: "/admin/payouts/refunds"
+    services: [admin, gateway, payment]
+    acceptance:
+      - "When the decision fails because the provider or the audit log does not answer"
+      - "Then the dialog stays open with the error and the list is not read again"
+    tags: [provider-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/RefundsView.test.tsx::keeps the dialog open with the error when nothing changed"
+        - "apps/admin/src/features/admin/refundActions.test.ts::claims nothing when the answer is"
+    notes: "Change provider-refunds. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-refund-tab.a-caller-without-the-admin-scope-sees-nothing
+    title: "Refund tab: a caller without the admin scope sees nothing"
+    persona: admin
+    priority: P1
+    entry_route: "/admin/payouts/refunds"
+    services: [admin, gateway, payment]
+    acceptance:
+      - "When a signed-in user without the scope `admin`, or a guest, opens the tab"
+      - "Then the page shows that an admin is needed, or goes to the login, and no refund is read"
+    tags: [provider-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/payouts/refunds/page.test.tsx::lists nothing without the admin scope or a session"
+    notes: "Change provider-refunds. VERIFIED BY the tests above; no e2e scenario."
+
   - id: admin-referral-review.the-tab-lists-held-rewards-with-signals-in-words
     title: "Admin referral review: The tab lists held rewards with signals in words"
     persona: admin

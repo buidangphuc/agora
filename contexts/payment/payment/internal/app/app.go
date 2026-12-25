@@ -140,6 +140,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		payment.WithCommissionRate(s.Commission.RateBps),
 		payment.WithProvider(provider),
 		payment.WithStatusCheckAfter(s.Provider.CheckAfter),
+		payment.WithRefundWaits(s.Provider.SweepInterval, s.Provider.RefundMaxWait),
 	)
 	if err != nil {
 		return err
@@ -171,6 +172,11 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	}
 
 	sweep, err := lifecycle.Every(s.Provider.SweepInterval, svc.SweepPayments, lifecycle.RunAtStart(), lifecycle.WithLogger(logger))
+	if err != nil {
+		return err
+	}
+
+	refunds, err := lifecycle.Every(s.Provider.SweepInterval, svc.SweepRefunds, lifecycle.RunAtStart(), lifecycle.WithLogger(logger))
 	if err != nil {
 		return err
 	}
@@ -218,5 +224,5 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		OnShutdown:    []func(){health.Drain},
 		Closers:       []func(context.Context) error{stack.Close},
 		Logger:        logger,
-	}, health, lifecycle.StopAfter(grpcx.Serve(srv, s.GRPC), relayer, purge, sweep, consumer, erasureConsumer))
+	}, health, lifecycle.StopAfter(grpcx.Serve(srv, s.GRPC), relayer, purge, sweep, refunds, consumer, erasureConsumer))
 }

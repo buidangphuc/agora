@@ -28,6 +28,9 @@ have been cancelled meanwhile. Money that arrived must never be lost, and one pa
 8. **The mock is an adapter.** It lives behind `MOCK_DATA=payment-provider`, signs its callbacks and uses the same path, so local runs and e2e
    test what a real provider will use.
 
+9. **Refunds use the same port.** `Refund` and `QueryRefund` carry our refund id, the same on every try. A row is stored as sent before the
+   call, and a sent row is asked about before it is sent again. After 10 failed tries an admin decides; paying by hand asks the provider first.
+
 ## Consequences
 
 - A new provider is one adapter, its settings and one entry in the contract suite.
@@ -35,7 +38,7 @@ have been cancelled meanwhile. Money that arrived must never be lost, and one pa
   sends everything from a few addresses.
 - A buyer can be told "your payment is being confirmed" while `order` is down. A new start then offers no second page to pay.
 - An attempt is asked about for up to 30 minutes after it started. Money that arrives later still settles through its callback.
-- Real money needs refunds through the provider first.
+- The seller is charged when a refund is decided, not when the provider confirms it.
 
 ## Alternatives
 
