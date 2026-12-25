@@ -21,6 +21,7 @@ export const metadata = {
 
 const STATUS = {
   PENDING: { label: "Đang chờ", variant: "warning", tone: "warning" },
+  HELD: { label: "Đang xem xét", variant: "warning", tone: "warning" },
   RELEASED: { label: "Đã nhận", variant: "success", tone: "success" },
   VOID: { label: "Đã hủy", variant: "neutral", tone: "neutral" },
 } as const;

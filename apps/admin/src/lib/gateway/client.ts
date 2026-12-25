@@ -38,6 +38,7 @@ import {
   VoucherService,
 } from "@fe-platform/contract/platform/promotion/v1/promotion_connect";
 import { RecommendationService } from "@fe-platform/contract/platform/recommendation/v1/recommendation_connect";
+import { ReferralService } from "@fe-platform/contract/platform/referral/v1/referral_connect";
 import { SearchService } from "@fe-platform/contract/platform/search/v1/search_connect";
 import { VerificationService } from "@fe-platform/contract/platform/verification/v1/verification_connect";
 
@@ -59,6 +60,7 @@ const SERVICES = {
   voucher: VoucherService,
   flashSale: FlashSaleService,
   subscription: SubscriptionService,
+  referral: ReferralService,
   verification: VerificationService,
   labeling: LabelingService,
   evalAdmin: EvalAdminService,

@@ -134,7 +134,7 @@ func (r *PostgresReferralRepo) CountReferralsByReferrer(ctx context.Context, ref
 func (r *PostgresReferralRepo) RewardTotals(ctx context.Context, userID string) (RewardTotals, error) {
 	var t RewardTotals
 	err := r.pool.QueryRow(ctx, `
-		SELECT COALESCE(SUM(amount) FILTER (WHERE status = 'PENDING'), 0),
+		SELECT COALESCE(SUM(amount) FILTER (WHERE status IN ('PENDING', 'HELD')), 0),
 		       COALESCE(SUM(amount) FILTER (WHERE status = 'RELEASED'), 0)
 		FROM referral_rewards WHERE user_id = $1`, userID).Scan(&t.PendingXU, &t.ReleasedXU)
 	return t, err
@@ -144,7 +144,7 @@ func (r *PostgresReferralRepo) ListRewards(ctx context.Context, userID string, l
 	rows, err := r.pool.Query(ctx, `
 		SELECT id, amount, reason, created_at, status, release_at
 		FROM referral_rewards
-		WHERE user_id = $1 AND status IN ('PENDING', 'RELEASED')
+		WHERE user_id = $1 AND status <> 'VOID'
 		ORDER BY created_at DESC, id DESC
 		LIMIT $2 OFFSET $3`, userID, limit, offset)
 	if err != nil {
@@ -201,7 +201,9 @@ func (r *PostgresReferralRepo) EraseUser(ctx context.Context, userID string) err
 			return err
 		}
 		for _, q := range []string{
-			`UPDATE referral_rewards SET status = 'VOID' WHERE user_id = $1 AND status = 'PENDING'`,
+			`UPDATE referral_rewards SET status = 'VOID' WHERE user_id = $1 AND status IN ('PENDING', 'HELD')`,
+			`UPDATE referral_rewards SET seller_id = NULL WHERE seller_id = $1`,
+			`UPDATE referral_rewards SET resolved_by = '' WHERE resolved_by = $1 AND $1 <> ''`,
 			`DELETE FROM referral_codes WHERE user_id = $1`,
 			`DELETE FROM referral_accounts WHERE user_id = $1`,
 			`DELETE FROM referral_buyer_orders WHERE buyer_id = $1`,

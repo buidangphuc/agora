@@ -7,6 +7,7 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/store"
 	referralv1 "github.com/buidangphuc/agora/packages/go/gen/platform/referral/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 )
 
 var (
@@ -21,14 +22,15 @@ var (
 )
 
 type Service struct {
-	repo store.ReferralRepository
-	cfg  Config
-	now  func() time.Time
+	repo  store.ReferralRepository
+	cfg   Config
+	now   func() time.Time
+	audit *auditx.Gate
 }
 
 func NewService(repo store.ReferralRepository, opts ...Option) *Service {
 	s := newSettings(opts)
-	return &Service{repo: repo, cfg: s.cfg, now: s.now}
+	return &Service{repo: repo, cfg: s.cfg, now: s.now, audit: s.audit}
 }
 
 func (s *Service) CreateCode(ctx context.Context, userID string) (string, error) {
@@ -118,7 +120,7 @@ func (s *Service) ListRewards(ctx context.Context, userID string, page *referral
 	if userID == "" {
 		return nil, "", ErrEmptyUser
 	}
-	limit, offset := decodePage(page)
+	limit, offset := decodePage(page.GetPage())
 	rewards, err := s.repo.ListRewards(ctx, userID, limit+1, offset)
 	if err != nil {
 		return nil, "", err

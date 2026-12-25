@@ -31,7 +31,7 @@ It SHALL show `pending_xu` as "Xu đang chờ", `released_xu` as "Xu đã nhận
 - **THEN** the system SHALL show only the totals and rewards returned for A's own session and call no RPC with another user id
 - **VERIFIED BY**: `contexts/growth/referral/internal/rpc/summary_test.go` `TestSummaryScopedToPrincipal`, `contexts/growth/referral/internal/store/store_test.go` `TestMigrationsApplyAndPostgresRoundtrip`
 
-#### Scenario: S25 A held reward is under review
+#### Scenario: S26 A held reward is under review
 - **WHEN** `ListReferralRewards` returns a reward with the status HELD and a past release date
 - **THEN** the system SHALL show "Đang xem xét" on its row, with no expected date and no reason
-- **VERIFIED BY**: `apps/buyer/src/app/(shop)/account/referral/page.test.tsx` `S25 shows a held reward as under review without a reason or a date`, `apps/buyer/src/lib/gateway/referral.test.ts` `S25 maps a held reward`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/account/referral/page.test.tsx` `S26 shows a held reward as under review without a reason or a date`, `apps/buyer/src/lib/gateway/referral.test.ts` `S26 maps a held reward`

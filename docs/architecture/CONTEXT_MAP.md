@@ -49,6 +49,7 @@ shared `analytics_data` volume and builds the datasets `recsys` trains on.
 | order | listing (listing, bundle, stock), identity (address), promotion (voucher and flash-sale holds), audit |
 | promotion | listing (listing), order (completed order), payment (seller fee), audit |
 | listing | promotion (seller entitlements), ai (listing screening), audit |
+| referral | audit |
 | payment | order (order), verification (KYC gate on payouts), audit |
 | identity | order and payment (open obligations before account deletion), audit |
 | engagement | order (order, return request), audit |
@@ -67,7 +68,7 @@ run only where the setting is supplied. The GitOps manifests set the one from se
 
 Two facts follow:
 
-- 28 calls between services cross a context boundary while they serve users or consume events. The only declared calls inside
+- 29 calls between services cross a context boundary while they serve users or consume events. The only declared calls inside
   a context are in AI: ai to eval, langfuse-setup to ai. Merging the services inside any other context would remove
   none of the calls.
 - Identity & Trust, Catalog & Discovery, Ordering, Payment and Promotion & Growth call each other in a cycle, so they
@@ -82,7 +83,7 @@ Two facts follow:
 | `order.events` | order | payment, notification, referral, search, analytics |
 | `payment.events` | payment | order |
 | `engagement.events` | engagement | order, search, analytics |
-| `referral.events` | referral | promotion |
+| `referral.events` | referral | `ReferralAttributed`, `ReferralRejected`: promotion. `ReferralRewardReleased`: notification |
 | `chat.events` | chat | notification, gateway (live rooms) |
 | `identity.events` | identity | `UserErased`: ai, analytics, chat, listing, engagement, eval, notification, order, payment, promotion, referral, search, verification and recsys. `UserRegistered`: promotion, referral. `UserStatusChanged`: listing, order. `SessionRevoked`: gateway. `AccountMailRequested`: notification |
 | `analytics.events` | gateway | analytics, recsys (nearline) |
@@ -90,7 +91,7 @@ Two facts follow:
 
 One side is missing for these event types:
 
-- `UserRoleGranted`, `ReferralRewardReleased`, `VoucherChanged` and `FlashSaleChanged` are published and have no consumer.
+- `UserRoleGranted`, `VoucherChanged` and `FlashSaleChanged` are published and have no consumer.
 - `ListingBaseInfoChanged` and `ListingPricingChanged` (search) and `ListingStatusChanged` (search, engagement) are
   handled and have no producer.
 
@@ -106,10 +107,10 @@ One side is missing for these event types:
 | Payment | Promotion & Growth | Customer/supplier for seller fees |
 | Identity & Trust (KYC) | Payment | Customer/supplier: payout gate |
 | Ordering, Community | Catalog & Discovery (search) | Conformist read model fed by events |
-| Catalog & Discovery, Ordering | Messaging | Conformist consumer |
+| Catalog & Discovery, Ordering, Promotion & Growth | Messaging | Conformist consumer |
 | Ordering | Community | Customer/supplier; `DisputeResolved` flows back |
 | AI | Catalog & Discovery | Customer/supplier for screening, tags and embeddings; the assistant reads the catalog back |
-| Audit | order, promotion, listing, payment, identity, engagement, verification | Open host service; the caller fails closed |
+| Audit | order, promotion, referral, listing, payment, identity, engagement, verification | Open host service; the caller fails closed |
 | all | Analytics | Conformist consumer |
 | Analytics | AI | Customer/supplier through the Parquet export that `featurestore` reads |
 

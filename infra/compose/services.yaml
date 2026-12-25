@@ -420,6 +420,7 @@ services:
       DATABASE_URL: *referral-db
       LOG_KEY_FP_SECRET: local-dev-log-key-fp-secret
       ERASURE_TOMBSTONE_SECRET: local-dev-erasure-tombstone-secret
+      UPSTREAM_AUDIT_ADDR: audit:50066
       GRPC_PORT: "50062"
 
   verification:

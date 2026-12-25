@@ -185,6 +185,10 @@ func (r *PostgresReferralRepo) ApplyOrderCompleted(ctx context.Context, in Order
 		if err := lockLiveUser(ctx, tx, r.tombstoneSecret, in.BuyerID); err != nil {
 			return err
 		}
+		seller, err := r.liveSeller(ctx, tx, in.SellerID)
+		if err != nil {
+			return err
+		}
 		fresh, err := markProcessed(ctx, tx, in.EventID, in.At)
 		if err != nil || !fresh {
 			return err
@@ -225,16 +229,30 @@ func (r *PostgresReferralRepo) ApplyOrderCompleted(ctx context.Context, in Order
 			return err
 		}
 		tag, err := tx.Exec(ctx, `
-			INSERT INTO referral_rewards (id, user_id, amount, reason, created_at, status, release_at, order_id, referee_id)
-			VALUES ($1, $2, $3, $4, $5, 'PENDING', $6, $7, $8)
+			INSERT INTO referral_rewards (id, user_id, amount, reason, created_at, status, release_at, order_id, referee_id, seller_id, order_total)
+			VALUES ($1, $2, $3, $4, $5, 'PENDING', $6, $7, $8, $9, $10)
 			ON CONFLICT (order_id) WHERE order_id IS NOT NULL DO NOTHING`,
-			NewRewardID(), referrer, in.RewardXU, ReasonFirstOrder, in.At, in.ReleaseAt, in.OrderID, in.BuyerID)
+			NewRewardID(), referrer, in.RewardXU, ReasonFirstOrder, in.At, in.ReleaseAt, in.OrderID, in.BuyerID, seller, in.OrderTotal)
 		if err != nil || tag.RowsAffected() == 0 {
 			return err
 		}
 		_, err = tx.Exec(ctx, `UPDATE referrals SET status = 'QUALIFIED' WHERE referee_id = $1`, in.BuyerID)
 		return err
 	})
+}
+
+func (r *PostgresReferralRepo) liveSeller(ctx context.Context, tx pgx.Tx, sellerID string) (*string, error) {
+	if sellerID == "" {
+		return nil, nil
+	}
+	err := lockLiveUser(ctx, tx, r.tombstoneSecret, sellerID)
+	if errors.Is(err, ErrUserErased) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &sellerID, nil
 }
 
 func (r *PostgresReferralRepo) ApplyReturnRequested(ctx context.Context, in ReturnRequestedInput) error {
@@ -259,7 +277,7 @@ func (r *PostgresReferralRepo) ApplyReturnRequested(ctx context.Context, in Retu
 		var referee *string
 		err = tx.QueryRow(ctx, `
 			UPDATE referral_rewards SET status = 'VOID'
-			WHERE order_id = $1 AND status = 'PENDING'
+			WHERE order_id = $1 AND status IN ('PENDING', 'HELD')
 			RETURNING referee_id`, in.OrderID).Scan(&referee)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
@@ -324,16 +342,28 @@ func (r *PostgresReferralRepo) releaseOne(ctx context.Context, d dueReward, in R
 		} else if err != nil {
 			return err
 		}
-		var referee *string
+		var referee, seller *string
 		var amount int64
+		var orderTotal *int64
+		var resolution string
 		err := tx.QueryRow(ctx, `
-			SELECT referee_id, amount FROM referral_rewards
-			WHERE id = $1 AND status = 'PENDING' FOR UPDATE`, d.id).Scan(&referee, &amount)
+			SELECT referee_id, amount, seller_id, order_total, resolution FROM referral_rewards
+			WHERE id = $1 AND status = 'PENDING' FOR UPDATE`, d.id).Scan(&referee, &amount, &seller, &orderTotal, &resolution)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
 		if err != nil {
 			return err
+		}
+		if resolution == "" {
+			facts := HoldFacts{ReferrerID: d.referrer, OrderTotal: orderTotal, RewardXU: amount}
+			if seller != nil {
+				facts.SellerID = *seller
+			}
+			held, err := holdIfSuspicious(ctx, tx, d.id, referee, facts, in.Hold)
+			if err != nil || held {
+				return err
+			}
 		}
 		start, end := DayBounds(in.At, in.Location)
 		var today, total int

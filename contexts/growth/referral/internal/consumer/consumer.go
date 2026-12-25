@@ -152,6 +152,8 @@ func applyOrderCompleted(ctx context.Context, repo store.ReferralRepository, cfg
 		EventID:     env.GetEventId(),
 		OrderID:     ev.GetOrderId(),
 		BuyerID:     ev.GetBuyerId(),
+		SellerID:    ev.GetSellerId(),
+		OrderTotal:  ev.GetTotalAmount(),
 		CompletedAt: timeOr(ev.GetCompletedAt(), timeOr(env.GetOccurredAt(), now)),
 		ReleaseAt:   ev.GetReturnWindowEndsAt().AsTime(),
 		At:          now,

@@ -2023,6 +2023,57 @@ features:
         - "edge/gateway/internal/edge/policy_test.go::TestAdminProceduresPinnedSet"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: referral-review-edge.anonymous-and-buyer-callers-are-refused
+    title: "Referral review edge: Anonymous and buyer callers are refused"
+    persona: admin
+    priority: P1
+    summary: "Referral review edge: Anonymous and buyer callers are refused (change referral-review)"
+    entry_route: /admin/cases
+    services: [gateway]
+    acceptance:
+      - "When a request without a token and a logged-in buyer each call both RPCs through the gateway"
+      - "Then the gateway answers HTTP 401 to the first and HTTP 403 to the second, and `referral` receives no call"
+    tags: [referral-review]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/referral_review_test.go::TestReferralReviewNeedsTheAdminScope"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: referral-review-edge.an-admin-call-reaches-referral-once
+    title: "Referral review edge: An admin call reaches referral once"
+    persona: admin
+    priority: P1
+    summary: "Referral review edge: An admin call reaches referral once (change referral-review)"
+    entry_route: /admin/cases
+    services: [gateway]
+    acceptance:
+      - "When an admin calls both RPCs and `referral` answers, and calls the resolve again while `referral` is unavailable"
+      - "Then each request arrives unchanged with the admin's principal id, and the failed resolve arrives exactly once"
+    tags: [referral-review]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/referral_review_test.go::TestReferralReviewForwardsTheAdminPrincipalOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: referral-review-edge.the-policy-entries-are-pinned
+    title: "Referral review edge: The policy entries are pinned"
+    persona: admin
+    priority: P1
+    summary: "Referral review edge: The policy entries are pinned (change referral-review)"
+    entry_route: /admin/cases
+    services: [gateway]
+    acceptance:
+      - "When the pinned-set test compares `adminProcedures` with the expected list"
+      - "Then the list contains both procedures with the scope `admin`"
+    tags: [referral-review]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/policy_test.go::TestAdminProceduresPinnedSet"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: user-enforcement.user-enforcement-edge-procedures-are-covered-by-the-unrouted-guard
     title: "User enforcement edge: Procedures are covered by the unrouted guard"
     persona: admin

@@ -44,6 +44,8 @@ v1alpha) is served only when `GRPC_REFLECTION_ENABLED=true` (default off; accept
 
 `PaymentService.ListPayouts` (read) and `ResolvePayout` (write, one attempt) are forwarded for scope `admin` only (`internal/edge/policy.go`); `payment` checks the scope again.
 
+`ReferralService.ListHeldRewards` (read) and `ResolveHeldReward` (write, one attempt) are forwarded for scope `admin` only; `referral` checks the scope again.
+
 `PaymentService.ChargeSellerFee` is not forwarded: it is service-to-service only (built in `payment` by payment-seller-fee-charge), the mux mounts `http.NotFoundHandler` on its procedure path (`internal/edge/server.go`), so the edge answers HTTP 404 as not routed and never calls `payment`.
 
 RPCs of a served service that no forwarder implements answer `unimplemented` (HTTP 501) and never reach the upstream: `AIService` `ClassifyTags`, `ScreenListing`; `AnalyticsQueryService` `GetPlatformOrderSummary`, `ListRecentOrders` (the cockpit calls them itself); `AuditService.WriteAuditEvent`; `EvalAdminService.RecordEvalRun`; `ListingService` `ReserveStock`, `ReleaseStock`, `CommitReservation`; `OrderService` `HasCompletedOrder`, `GetUserObligations`; `PaymentService` `ResolvePayout`, `GetPayoutObligations`; `VoucherService` `BindReservation`, `CommitReservation`, `ReleaseReservation`; `FlashSaleService` `ReserveFlashSaleStock`, `CommitFlashSaleStock`, `ReleaseFlashSaleStock`; `SearchService.GetListingStock`. Identity `PublicProfileService` and `ConsentLookupService` are not mounted at all.
