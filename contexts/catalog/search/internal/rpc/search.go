@@ -114,30 +114,18 @@ func (h *Handler) SearchListings(ctx context.Context, req *searchv1.SearchListin
 		return nil, err
 	}
 
-	var res index.SearchResult
-	modelVersion := string(retrieval.ModeLexical)
-	if h.engine != nil {
-		var mode retrieval.Mode
-		var reranked bool
-		res, mode, reranked, err = h.engine.Execute(ctx, retrieval.SearchParams{
-			Query:      req.GetQuery(),
-			Filters:    filters,
-			CategoryID: req.GetCategoryId(),
-			MinPrice:   req.GetMinPrice(),
-			MaxPrice:   req.GetMaxPrice(),
-			MinRating:  req.GetMinRating(),
-			SortBy:     req.GetSortBy(),
-			SearchMode: req.GetSearchMode(),
-			From:       from,
-			Size:       size,
-		})
-		modelVersion = string(mode)
-		if reranked {
-			modelVersion += "+rerank"
-		}
-	} else {
-		res, err = h.idx.Search(ctx, req.GetQuery(), filters, req.GetCategoryId(), req.GetMinPrice(), req.GetMaxPrice(), req.GetMinRating(), req.GetSortBy(), from, size)
-	}
+	res, modelVersion, err := h.search(ctx, retrieval.SearchParams{
+		Query:      req.GetQuery(),
+		Filters:    filters,
+		CategoryID: req.GetCategoryId(),
+		MinPrice:   req.GetMinPrice(),
+		MaxPrice:   req.GetMaxPrice(),
+		MinRating:  req.GetMinRating(),
+		SortBy:     req.GetSortBy(),
+		SearchMode: req.GetSearchMode(),
+		From:       from,
+		Size:       size,
+	})
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
@@ -150,8 +138,21 @@ func (h *Handler) SearchListings(ctx context.Context, req *searchv1.SearchListin
 		Page:         &commonv1.PageResponse{NextCursor: nextCursor(from, size, res.Total), Total: res.Total},
 		Facets:       toFacets(res.Facets),
 		RequestId:    requestID,
-		ModelVersion: modelVersion + "@" + h.rankerVersion,
+		ModelVersion: modelVersion,
 	}, nil
+}
+
+func (h *Handler) search(ctx context.Context, p retrieval.SearchParams) (index.SearchResult, string, error) {
+	if h.engine == nil {
+		res, err := h.idx.Search(ctx, p.Query, p.Filters, p.CategoryID, p.MinPrice, p.MaxPrice, p.MinRating, p.SortBy, p.From, p.Size)
+		return res, string(retrieval.ModeLexical) + "@" + h.rankerVersion, err
+	}
+	res, mode, reranked, err := h.engine.Execute(ctx, p)
+	version := string(mode)
+	if reranked {
+		version += "+rerank"
+	}
+	return res, version + "@" + h.rankerVersion, err
 }
 
 func (h *Handler) Suggest(ctx context.Context, req *searchv1.SuggestRequest) (*searchv1.SuggestResponse, error) {

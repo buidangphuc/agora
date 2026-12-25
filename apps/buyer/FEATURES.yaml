@@ -17772,3 +17772,85 @@ features:
       unit:
         - "apps/buyer/src/features/chat/Chat.test.tsx::shows a listing card without its raw payload"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seo.seo-46-a-listing-page-holds-one-product-block
+    title: "SEO-46 A listing page holds one Product block"
+    persona: guest
+    priority: P2
+    summary: "Scenario of change search-without-accents: SEO-46 A listing page holds one Product block"
+    entry_route: /listing/{listing_id}
+    services: [buyer, gateway, listing]
+    acceptance:
+      - "When an anonymous crawler fetches `/listing/<id>` of a published listing with stock"
+      - "Then the HTML holds one `application/ld+json` block of type `Product` whose `url` is the canonical URL and whose offer is in `VND` and `InStock`"
+    tags: [buyer, search]
+    status: automated
+    covered_by: frontend/seo.feature::SEO-46 A listing page holds one Product block
+
+  - id: seo.seo-47-a-sold-out-listing-is-out-of-stock
+    title: "SEO-47 A sold-out listing is out of stock"
+    persona: guest
+    priority: P2
+    summary: "Scenario of change search-without-accents: SEO-47 A sold-out listing is out of stock"
+    entry_route: /listing/{listing_id}
+    services: [buyer, gateway, listing]
+    acceptance:
+      - "When a crawler fetches the page of a listing with stock 0"
+      - "Then the `availability` of the offer is `https://schema.org/OutOfStock`"
+    tags: [buyer, search]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/listing/[id]/productJsonLd.test.tsx::SEO-47 says out of stock when the shown variant is sold out"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seo.seo-48-a-listing-without-reviews-has-no-rating
+    title: "SEO-48 A listing without reviews has no rating"
+    persona: guest
+    priority: P2
+    summary: "Scenario of change search-without-accents: SEO-48 A listing without reviews has no rating"
+    entry_route: /listing/{listing_id}
+    services: [buyer, gateway, listing]
+    acceptance:
+      - "When a crawler fetches the page of a listing without reviews"
+      - "Then the block has no `aggregateRating`, and a listing with 12 reviews has one with `reviewCount` 12"
+    tags: [buyer, search]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/listing/[id]/productJsonLd.test.tsx::SEO-48 carries a rating only when there are reviews"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seo.seo-49-a-title-cannot-close-the-block
+    title: "SEO-49 A title cannot close the block"
+    persona: guest
+    priority: P2
+    summary: "Scenario of change search-without-accents: SEO-49 A title cannot close the block"
+    entry_route: /listing/{listing_id}
+    services: [buyer, gateway, listing]
+    acceptance:
+      - "When a crawler fetches the page of a listing whose title contains `</script>`"
+      - "Then the rendered block holds no `<` character and its `name` parses back to the title"
+    tags: [buyer, search, security]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/listing/[id]/productJsonLd.test.tsx::SEO-49 a title with a closing script tag stays inside the block"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seo.seo-50-the-offer-has-the-price-the-page-shows
+    title: "SEO-50 The offer has the price the page shows"
+    persona: guest
+    priority: P2
+    summary: "Scenario of change search-without-accents: SEO-50 The offer has the price the page shows"
+    entry_route: /listing/{listing_id}
+    services: [buyer, gateway, listing]
+    acceptance:
+      - "When a crawler fetches the page of a listing with a running flash sale"
+      - "Then the `price` of the offer is the sale price"
+    tags: [buyer, search]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/listing/[id]/productJsonLd.test.tsx::SEO-50 offers the price the page shows"
+    notes: "VERIFIED BY the tests above; no e2e scenario."

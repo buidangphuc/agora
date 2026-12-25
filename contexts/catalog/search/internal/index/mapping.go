@@ -19,15 +19,22 @@ const indexMapping = `{
     },
     "analysis": {
       "analyzer": {
-        "default": { "type": "standard" }
+        "default": { "type": "standard" },
+        "folded":  { "type": "custom", "tokenizer": "standard", "filter": ["lowercase", "asciifolding"] }
       }
     }
   },
   "mappings": {
     "properties": {
       "id":             { "type": "keyword" },
-      "title":          { "type": "search_as_you_type" },
-      "description":    { "type": "text" },
+      "title":          {
+        "type": "search_as_you_type",
+        "fields": { "folded": { "type": "search_as_you_type", "analyzer": "folded" } }
+      },
+      "description":    {
+        "type": "text",
+        "fields": { "folded": { "type": "text", "analyzer": "folded" } }
+      },
       "status":         { "type": "keyword" },
       "currency":       { "type": "keyword" },
       "price":          { "type": "long" },

@@ -3090,8 +3090,8 @@ features:
     entry_route: /platform.search.v1.SearchService/SearchListings
     services: [gateway, search]
     acceptance:
-      - "When the owner calls `RunSavedSearch`"
-      - "Then `model_version` equals `lexical@v1`, because the run uses the lexical index search"
+      - "When the handler has no retrieval engine and the owner calls `RunSavedSearch`"
+      - "Then `model_version` equals `lexical@v1`"
     tags: [search]
     status: not-testable
     tests:
@@ -4256,3 +4256,141 @@ features:
       unit:
         - "contexts/catalog/search/internal/app/indexer_test.go::TestIndexerReadinessFollowsKafka"
     notes: "consumer-process-lifecycle: VERIFIED BY the test above; no user journey, no e2e scenario."
+
+  - id: search.wa-a-buyer-who-types-without-accents-finds-an-accented-listing
+    title: "A buyer who types without accents finds an accented listing"
+    persona: buyer
+    priority: P2
+    summary: "Scenario of change search-without-accents: A buyer who types without accents finds an accented listing"
+    entry_route: /search
+    services: [buyer, gateway, search, listing]
+    acceptance:
+      - "Given a published listing whose title has Vietnamese accents"
+      - "When a buyer types that title without accents in the search bar and submits it"
+      - "Then the search bar suggests the title and the search page shows the listing"
+    tags: [search, buyer]
+    status: automated
+    covered_by: search/search_without_accents.feature::A buyer who types without accents finds an accented listing
+
+  - id: search.wa-the-letter-d-is-folded
+    title: "The letter đ is folded"
+    persona: guest
+    priority: P2
+    summary: "Scenario of change search-without-accents: The letter đ is folded"
+    entry_route: /platform.search.v1.SearchService/SearchListings
+    services: [gateway, search]
+    acceptance:
+      - "Given a published listing titled 'Áo đỏ'"
+      - "When a buyer searches for 'do'"
+      - "Then the listing is among the hits"
+    tags: [search]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/search/internal/index/accents_integration_test.go::TestIT_Search_MatchesWithoutAccents"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: search.wa-the-exact-word-ranks-before-a-word-of-another-tone
+    title: "The exact word ranks before a word of another tone"
+    persona: guest
+    priority: P2
+    summary: "Scenario of change search-without-accents: The exact word ranks before a word of another tone"
+    entry_route: /platform.search.v1.SearchService/SearchListings
+    services: [gateway, search]
+    acceptance:
+      - "Given published listings titled 'Bàn gỗ' and 'Bán gỗ'"
+      - "When a buyer searches for 'bàn', and then for 'bán'"
+      - "Then the first search returns 'Bàn gỗ' first and the second returns 'Bán gỗ' first"
+    tags: [search]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/search/internal/index/accents_integration_test.go::TestIT_Search_ExactAccentsRankFirst"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: search.wa-an-index-without-the-folded-fields-still-answers
+    title: "An index without the folded fields still answers"
+    persona: guest
+    priority: P2
+    summary: "Scenario of change search-without-accents: An index without the folded fields still answers"
+    entry_route: /platform.search.v1.SearchService/SearchListings
+    services: [gateway, search]
+    acceptance:
+      - "Given an index created before this change that holds a listing titled 'Điện thoại'"
+      - "When a buyer searches for 'điện thoại' and asks for suggestions for 'điện th'"
+      - "Then both return the listing and neither call fails"
+    tags: [search]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/search/internal/index/accents_integration_test.go::TestIT_Search_IndexWithoutFoldedFieldsKeepsWorking"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: search.wa-a-saved-search-run-reports-the-mode-that-ran
+    title: "A saved search run reports the mode that ran"
+    persona: buyer
+    priority: P2
+    summary: "Scenario of change search-without-accents: A saved search run reports the mode that ran"
+    entry_route: /platform.search.v1.SearchService/RunSavedSearch
+    services: [gateway, search]
+    acceptance:
+      - "When the owner calls `RunSavedSearch` for a saved query, with hybrid enabled and the embedding client configured"
+      - "Then `model_version` equals `hybrid@v1`"
+    tags: [search]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/rpc/attribution_test.go::TestSearchAttributionSavedSearchRunReportsTheModeThatRan"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: search.wa-a-saved-search-returns-the-listings-of-the-search-page
+    title: "A saved search returns the listings of the search page"
+    persona: buyer
+    priority: P2
+    summary: "Scenario of change search-without-accents: A saved search returns the listings of the search page"
+    entry_route: /platform.search.v1.SearchService/RunSavedSearch
+    services: [gateway, search]
+    acceptance:
+      - "Given a saved search with a query, a filter, a price range and `min_rating`, and hybrid enabled"
+      - "When the owner calls `RunSavedSearch`, and `SearchListings` with the same values"
+      - "Then both return the same listing ids in the same order, the same total and the same `model_version`"
+    tags: [search]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/rpc/attribution_test.go::TestRunSavedSearchReturnsTheListingsOfTheSearchPage"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: search.wa-a-failed-search-of-a-saved-search-returns-an-error
+    title: "A failed search of a saved search returns an error"
+    persona: buyer
+    priority: P2
+    summary: "Scenario of change search-without-accents: A failed search of a saved search returns an error"
+    entry_route: /platform.search.v1.SearchService/RunSavedSearch
+    services: [gateway, search]
+    acceptance:
+      - "When the index is unavailable and the owner calls `RunSavedSearch`"
+      - "Then the call returns the error status and no response body"
+    tags: [search]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/rpc/attribution_test.go::TestRunSavedSearchFailedSearchReturnsNoResponse"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: search.wa-another-user-cannot-run-the-saved-search
+    title: "Another user cannot run the saved search"
+    persona: buyer
+    priority: P2
+    summary: "Scenario of change search-without-accents: Another user cannot run the saved search"
+    entry_route: /platform.search.v1.SearchService/RunSavedSearch
+    services: [gateway, search]
+    acceptance:
+      - "When a user calls `RunSavedSearch` for a saved search owned by another user"
+      - "Then the call fails with `NOT_FOUND` and no search runs"
+    tags: [search, security]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/rpc/attribution_test.go::TestSearchAttributionSavedSearchOfAnotherUserReturnsNoRequestID"
+    notes: "VERIFIED BY the tests above; no e2e scenario."

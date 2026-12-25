@@ -15,6 +15,12 @@ Feature: Search-engine metadata, crawl files and indexing policy (frontend-seo)
     And the meta tag og:url is "[site]/listing/[listing]"
     And the meta tag og:image is an absolute URL of the first image
 
+  Scenario: SEO-46 A listing page holds one Product block
+    Given a published listing with an image
+    When an anonymous crawler fetches "/listing/[listing]" on the storefront
+    Then the response status is 200
+    And the page holds one Product block for "[site]/listing/[listing]" that is in stock and priced in VND
+
   Scenario: SEO-5 A missing listing answers 404 without Open Graph tags
     When an anonymous crawler fetches "/listing/does-not-exist" on the storefront
     Then the response status is 404
