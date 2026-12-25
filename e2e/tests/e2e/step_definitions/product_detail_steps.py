@@ -10,7 +10,7 @@ from __future__ import annotations
 from playwright.sync_api import expect
 from pytest_bdd import given, parsers, then, when
 
-from src.api.services import ListingService
+from src.api.services import ListingService, variant_options
 from src.constants import PageName, timeouts
 from src.models import Listing
 from src.pages import ListingDetailPage
@@ -53,9 +53,14 @@ def seed_variant_listing(
     listing_id = svc.create_listing(
         listing,
         variants=[
-            {"name": first, "sku": "SKU-A", "price": first_price, "stock": 10},
-            {"name": second, "sku": "SKU-B", "price": second_price, "stock": 3},
-            {"name": _OUT_OF_STOCK_NAME, "sku": "SKU-C", "price": second_price * 2, "stock": 0},
+            {"options": variant_options(other_size=first), "sku": "SKU-A", "price": first_price, "stock": 10},
+            {"options": variant_options(other_size=second), "sku": "SKU-B", "price": second_price, "stock": 3},
+            {
+                "options": variant_options(other_size=_OUT_OF_STOCK_NAME),
+                "sku": "SKU-C",
+                "price": second_price * 2,
+                "stock": 0,
+            },
         ],
     )
     assert listing_id, "variant listing was not created"

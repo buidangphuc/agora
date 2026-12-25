@@ -18,6 +18,7 @@ import httpx
 import pytest
 from pytest_bdd import given, parsers, then, when
 
+from src.api.services import variant_options
 from tests.e2e.support.oic_order_support import (
     CART,
     LISTING,
@@ -70,8 +71,13 @@ def _new_listing(
     }
     if variants:
         listing["variants"] = [
-            {"name": "Red", "sku": f"R-{uuid.uuid4().hex[:6]}", "price": price, "stock": 5},
-            {"name": "Blue", "sku": f"B-{uuid.uuid4().hex[:6]}", "price": price, "stock": 5},
+            {
+                "options": variant_options(color=color),
+                "sku": f"{color}-{uuid.uuid4().hex[:6]}",
+                "price": price,
+                "stock": 5,
+            }
+            for color in ("do", "xanh-duong")
         ]
     resp = post(w, owner, LISTING, "CreateListing", {"listing": listing})
     listing_id = (ok(resp).get("listing") or {}).get("id", "")

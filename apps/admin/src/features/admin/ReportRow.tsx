@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 
-import { LinkButton } from "@/components/LinkButton";
 import { formatVnSeconds } from "@/domain/dateTime";
 import { moderationReasonText } from "@fe-platform/contract/views/moderation";
 import { Button } from "@fe-platform/ui/adapters/Button";
+import { LinkButton } from "@fe-platform/ui/adapters/LinkButton";
 
 import { CloseReportDialog } from "./CloseReportDialog";
 import { ModerateDialog } from "./ModerateDialog";

@@ -245,7 +245,7 @@ func TestEraseErasedModeratorNoLongerHiddenBy(t *testing.T) {
 	seedReview(t, pool, "r1", "l1", "u1", "U1", 1, "x")
 	seedReview(t, pool, "r2", "l1", "u2", "U2", 1, "y")
 	seedReview(t, pool, "r3", "l1", "u3", "U3", 1, "z")
-	exec(t, pool, `UPDATE reviews SET hidden_at = now(), hidden_by = $1, hide_reason = 'scam' WHERE id IN ('r1','r2')`, victim)
+	exec(t, pool, `UPDATE reviews SET hidden_at = now(), hidden_by = $1, hide_reason = 'spam' WHERE id IN ('r1','r2')`, victim)
 	exec(t, pool, `UPDATE reviews SET hidden_at = now(), hidden_by = 'admin-2', hide_reason = 'abuse' WHERE id = 'r3'`)
 	eraseOK(t, eraser(t, pool), victim)
 	for _, id := range []string{"r1", "r2"} {

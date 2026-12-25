@@ -81,7 +81,7 @@ func (s *scriptedTx) QueryRow(_ context.Context, sql string, _ ...any) pgx.Row {
 	s.statements = append(s.statements, sql)
 	return scriptedRow(func(dest ...any) error {
 		switch {
-		case strings.HasPrefix(sql, "SELECT prefs, digest_freq "):
+		case strings.HasPrefix(sql, "SELECT prefs FROM notification_prefs "):
 			if s.prefsErr != nil {
 				return s.prefsErr
 			}
@@ -89,7 +89,6 @@ func (s *scriptedTx) QueryRow(_ context.Context, sql string, _ ...any) pgx.Row {
 				return pgx.ErrNoRows
 			}
 			*dest[0].(*[]byte) = s.prefs
-			*dest[1].(*int32) = 0
 		case strings.HasPrefix(sql, "SELECT price FROM listing_last_seen "):
 			*dest[0].(**int64) = s.price
 		case strings.HasPrefix(sql, "SELECT stock FROM listing_last_seen "):

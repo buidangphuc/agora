@@ -358,10 +358,17 @@ describe("FilterSidebar dynamic facets", () => {
     const navy = inline.querySelector(
       '[data-testid="facet-sku-color"] [data-key="xanh-navy"]',
     ) as HTMLAnchorElement;
-    expect(navy.textContent).toContain("Màu Xanh Navy(2)");
+    expect(navy.textContent).toContain("Xanh navy(2)");
     expect(within(inline).getByText("Bluetooth 5.3")).toBeInTheDocument();
     expect(within(inline).getByText("Wifi 6")).toBeInTheDocument();
     expect(navy).toHaveAttribute("href", "/search?q=ao&sku.color=xanh-navy");
+  });
+
+  it("shows the Vietnamese label of a colour", () => {
+    const { container } = setup({ facets: dyn });
+    const colors = within(inlineOf(container)).getByTestId("facet-sku-color");
+    expect(within(colors).getByText("Đen")).toBeInTheDocument();
+    expect(within(colors).getByText("Xanh navy")).toBeInTheDocument();
   });
 
   it("toggles a value in the URL: a second value is added, a selected one removed", () => {

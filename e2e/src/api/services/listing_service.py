@@ -18,12 +18,25 @@ _STATUS_ENUM = {
 }
 
 
+def variant_options(
+    *, color: str = "", size: str = "", other_color: str = "", other_size: str = ""
+) -> list[dict[str, str]]:
+    """Options of a variant: slugs of contracts/variant-options/options.json, or free text ("Khác")."""
+    chosen = [
+        ("VARIANT_OPTION_GROUP_COLOR", "value", color),
+        ("VARIANT_OPTION_GROUP_COLOR", "customText", other_color),
+        ("VARIANT_OPTION_GROUP_SIZE", "value", size),
+        ("VARIANT_OPTION_GROUP_SIZE", "customText", other_size),
+    ]
+    return [{"group": group, field: text} for group, field, text in chosen if text]
+
+
 class ListingService(BaseService):
     def create_listing(self, listing: Listing, variants: list[dict[str, Any]] | None = None) -> str:
         """Create a listing (requires a seller bearer token). Returns listing id.
 
-        `variants` (optional) are Variant dicts (`name`, `sku`, `price`, `stock`,
-        `imageUrl`); the server assigns their ids.
+        `variants` (optional) are Variant dicts (`options` from `variant_options`, `sku`, `price`,
+        `stock`, `imageUrl`); the server assigns their ids and derives their names.
 
         The RPC wraps the entity: request `{"listing": {...}}`, response
         `{"listing": {"id": ...}}`.

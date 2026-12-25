@@ -13,7 +13,6 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/events"
-	"github.com/buidangphuc/agora/contexts/catalog/search/internal/index"
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/taxonomy"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
@@ -22,12 +21,8 @@ import (
 
 type variantClassifier struct{}
 
-func (variantClassifier) Classify(_ context.Context, l taxonomy.Listing) (taxonomy.Classification, error) {
-	var out taxonomy.Classification
-	for _, v := range l.Variants {
-		out.SKUs = append(out.SKUs, index.SkuDoc{VariantID: v.ID, SkuCode: v.SkuCode, Name: v.Name, Price: v.Price, Stock: v.Stock, InStock: v.Stock > 0})
-	}
-	return out, nil
+func (variantClassifier) Classify(context.Context, taxonomy.Listing) (taxonomy.Classification, error) {
+	return taxonomy.Classification{VariantTags: map[string][]string{"V-2": {"capacity:512gb"}}}, nil
 }
 
 func indexListingEvent(t *testing.T, at time.Time, typ, key string, payload proto.Message) []string {
@@ -65,9 +60,9 @@ func TestSharedListingEventsReachTheRightDocument(t *testing.T) {
 	const version = "1700000000000000000"
 	upsert := func(status, created string) string {
 		return `upsert {"id":"L-1","title":"Rain jacket","description":"Light and dry","status":"` + status +
-			`","currency":"VND","price":250000,"category_id":"cat-1","seller_id":"seller-a","version":` + version + `,"stock":5` + created +
-			`,"skus":[{"variant_id":"V-1","sku_code":"RJ-R","name":"Red","price":250000,"stock":4,"is_in_stock":true,"attrs":null},` +
-			`{"variant_id":"V-2","sku_code":"RJ-B","name":"Blue","price":260000,"stock":2,"is_in_stock":true,"attrs":null}]}`
+			`","currency":"VND","price":250000,"category_id":"cat-fashion","seller_id":"seller-a","version":` + version + `,"stock":5` + created +
+			`,"skus":[{"variant_id":"V-1","sku_code":"RJ-R","name":"Đỏ / L","price":250000,"stock":4,"is_in_stock":true,"attrs":["color:do","size:l"]},` +
+			`{"variant_id":"V-2","sku_code":"RJ-B","name":"Xanh dương","price":260000,"stock":2,"is_in_stock":true,"attrs":["capacity:512gb","color:xanh-duong"]}]}`
 	}
 	want := map[string]string{
 		"created draft":          upsert("draft", `,"created_at":1700000000000`),

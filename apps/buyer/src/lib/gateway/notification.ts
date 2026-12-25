@@ -15,7 +15,6 @@ import { NotificationService } from "@fe-platform/contract/platform/notification
 import {
   type AlertSubscription,
   AlertType,
-  DigestFrequency,
   type Notification,
   type NotificationPrefs,
   NotificationType,
@@ -32,7 +31,7 @@ function notification() {
   return createPromiseClient(NotificationService, transport);
 }
 
-export { AlertType, NotificationType, DigestFrequency };
+export { AlertType, NotificationType };
 
 export interface ViewNotification {
   id: string;
@@ -120,17 +119,15 @@ export async function listAlertSubscriptions(): Promise<
   }
 }
 
-// ── Notification preferences (per-type toggles + digest frequency) ──────────
+// ── Notification preferences (per-type toggles) ──────────
 
 export interface ViewNotificationPrefs {
   typeEnabled: Record<string, boolean>;
-  digestFreq: DigestFrequency;
 }
 
 function mapPrefs(p?: NotificationPrefs): ViewNotificationPrefs {
   return {
     typeEnabled: p?.typeEnabled ?? {},
-    digestFreq: p?.digestFreq ?? DigestFrequency.OFF,
   };
 }
 
@@ -139,16 +136,15 @@ export async function getNotificationPrefs(): Promise<ViewNotificationPrefs> {
     const res = await notification().getNotificationPrefs({});
     return mapPrefs(res.prefs);
   } catch {
-    return { typeEnabled: {}, digestFreq: DigestFrequency.OFF };
+    return { typeEnabled: {} };
   }
 }
 
 export async function updateNotificationPrefs(
   typeEnabled: Record<string, boolean>,
-  digestFreq: DigestFrequency,
 ): Promise<ViewNotificationPrefs> {
   const res = await notification().updateNotificationPrefs({
-    prefs: { typeEnabled, digestFreq },
+    prefs: { typeEnabled },
   });
   return mapPrefs(res.prefs);
 }

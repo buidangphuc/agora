@@ -31,7 +31,7 @@ Defined in `contracts/platform/engagement/v1/engagement.proto`. Authorization is
 | `ListOrderDisputes` | `engagement:read` | The order's disputes, newest first. Callable by the order's buyer, the order's seller or an admin (others `PermissionDenied`); empty `order_id` is `InvalidArgument`. |
 | `ListDisputes` | `admin` | Oldest first, optional status filter (unspecified means all). A read, not audited. |
 | `HideReview` | `admin` | Hides a review (audited first; idempotent). Hidden reviews drop out of listings and ratings. |
-| `CreateReport` | authenticated, `engagement:write` | Reports a listing; idempotent per (reporter, target) while `OPEN`; 20 `OPEN` reports per reporter cap. |
+| `CreateReport` | authenticated, `engagement:write` | Reports a listing with a `listing.v1.ModerationReason` (not `DUPLICATE` or `SELLER_ENFORCEMENT`); idempotent per (reporter, target) while `OPEN`; 20 `OPEN` reports per reporter cap. |
 | `ListReports`, `ResolveReport` | `admin` | `ResolveReport` writes a `report.resolve` audit entry first and moves the report to `ACTIONED` or `DISMISSED`. |
 | `FollowSeller`, `UnfollowSeller` | `engagement:write` | Cannot follow yourself. |
 | `ListFollowedSellers`, `IsFollowing`, `ListFollowedListings` | `engagement:read` | The feed is newest first (`created_at` then listing id, descending) with an opaque keyset cursor; a malformed cursor is `InvalidArgument`. Needs the listing consumer (see Events). |
@@ -65,7 +65,7 @@ Own Postgres `engagement_db`, role `engagement_svc`. One initial migration, `int
 | `collections`, `collection_items` | wishlist collections |
 | `view_history` | recently viewed listings |
 | `follows`, `seller_listings` | follow graph and the newest-first follow feed |
-| `reports` | listing reports |
+| `reports` | listing reports; `reason_code` is the lower-case name of a report reason (CHECK, `0002_report_reasons`) |
 | `engagement_outbox_events` | engagement facts (SDK v1 outbox) |
 | `outbox` | legacy outbox; nothing writes or reads it |
 

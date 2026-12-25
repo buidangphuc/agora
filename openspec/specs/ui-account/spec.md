@@ -292,7 +292,7 @@ page). Tab labels show counts via `Badge`; unread rows are marked by a brand `Ba
 hidden "Chưa đọc" label. The list SHALL be rendered on the server; only the row links, the "mark all read"
 control, the preferences form and the alert subscriptions are client islands. Read state SHALL come from the
 server only; nothing about it SHALL be simulated locally. The preferences form SHALL use `Checkbox`,
-`Select` and `FormItem`, with pending state and a toast on save.
+with pending state and a toast on save, and SHALL offer no digest frequency, because no digest is ever sent.
 
 #### Scenario: Tab survives reload and sharing
 
@@ -312,6 +312,12 @@ server only; nothing about it SHALL be simulated locally. The preferences form S
 - **THEN** the button is pending, then a success toast appears; on failure an error toast appears and the
   toggles keep the unsaved values
 - **VERIFIED BY**: `apps/buyer/src/app/(shop)/notifications/page.test.tsx` `the save button is busy and disabled until the preferences action resolves`
+
+#### Scenario: No digest option
+
+- **WHEN** a buyer opens the preferences form
+- **THEN** it offers the notification types and the save button, and no choice of a digest frequency
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/notifications/page.test.tsx` `offers no digest frequency`
 
 ### Requirement: Unread notifications can be marked as read
 

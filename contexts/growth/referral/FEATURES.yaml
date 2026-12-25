@@ -915,6 +915,25 @@ features:
       - "contexts/growth/referral/internal/store/attribution_pg_test.go::TestInitialMigrationSetsDefaultsChecksAndIndexes"
   notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
 
+- id: referral.typed-referral-code-any-spelling
+  title: "Typed values: A referral code is found in any spelling"
+  persona: buyer
+  priority: P2
+  summary: "Typed values: A referral code is found in any spelling (change typed-value-sets)"
+  entry_route: /account/referral
+  services: [referral]
+  acceptance:
+    - "When a user redeems or registers with a code in lower case"
+    - "Then the referral is attributed to its owner"
+  tags: [typed-values]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/referral/referral_test.go::TestAReferralCodeIsUpperCaseAndFoundInAnySpelling"
+      - "contexts/growth/referral/internal/consumer/identity_test.go::TestUserRegisteredAttributesACodeInLowerCase"
+      - "contexts/growth/referral/internal/store/typed_sets_pg_test.go::TestTheTablesKeepOnlyUpperCaseCodesAndKnownTargets"
+  notes: "typed-value-sets (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
 - id: referral-runtime.a-buyer-with-no-referral-is-ignored
   title: A buyer with no referral is ignored
   persona: buyer
@@ -2439,8 +2458,8 @@ features:
   entry_route: /
   services: [referral, gateway]
   acceptance:
-    - "When `CreateShareLink` is called with `target_type` `evil`, then `Listing`, then `listing ` (trailing space)"
-    - "Then each call returns `InvalidArgument` naming `target_type`, and no row is stored"
+    - "When `CreateShareLink` is called with a `target_kind` number outside the enum"
+    - "Then the call returns `InvalidArgument` naming the target type, and no row is stored"
   tags: [sharing, share-links, e2e]
   status: not-testable
   tests:

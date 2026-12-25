@@ -139,7 +139,7 @@ An admin acts as the seller on `UpdateOrderStatus`. A target the caller may neve
 
 **Flash release sweep.** Its own component on the same interval, so a slow `promotion` never delays the stock release of Cancelled orders through this pass. Each tick repeats the flash releases owed by at most 100 orders cancelled at least one release timeout (30s) ago, and stops at the first `Unavailable` or `DeadlineExceeded`. The next tick continues after the last order tried and wraps around; the position is kept in memory per replica.
 
-**Saga view.** `GetSagaState` is built from the order row, its reservations and `paid_at` (no invented times). `ForceFailSaga` accepts `fail_step` "", `payment` or `shipping`, cancels through `CancelOrder`, and answers `success=false` ("stock release is pending retry") when a release is parked.
+**Saga view.** `GetSagaState` is built from the order row, its reservations and `paid_at` (no invented times). Each step carries `kind` and `step_status` enums; the app names them. `ForceFailSaga` accepts `fail_step` "", `payment` or `shipping`, cancels through `CancelOrder`, and answers `success=false` ("stock release is pending retry") when a release is parked.
 
 ### Consumes (upstream)
 

@@ -50,6 +50,7 @@ describe("catalog", () => {
       "formatPrice",
       "initials",
       "useAsyncAction",
+      "useRouteRetry",
       "useStepperEngine",
       "useToast",
     ]);

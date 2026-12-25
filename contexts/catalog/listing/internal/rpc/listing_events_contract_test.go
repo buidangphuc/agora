@@ -30,10 +30,10 @@ type sharedListingEvent struct {
 func contractListing(status string) store.Listing {
 	return store.Listing{
 		ID: "L-1", Title: "Rain jacket", Description: "Light and dry", Currency: "VND", Price: 250000, Status: status,
-		SellerID: "seller-a", CategoryID: "cat-1", Stock: 5, ImageKeys: []string{"img-1"}, UpdatedAt: modT1, SubmittedAt: modT1,
+		SellerID: "seller-a", CategoryID: "cat-fashion", Stock: 5, ImageKeys: []string{"img-1"}, UpdatedAt: modT1, SubmittedAt: modT1,
 		Variants: []store.Variant{
-			{ID: "V-1", ListingID: "L-1", Name: "Red", SKU: "RJ-R", Price: 250000, Stock: 4, ImageURL: "img-r"},
-			{ID: "V-2", ListingID: "L-1", Name: "Blue", SKU: "RJ-B", Price: 260000, Stock: 2},
+			{ID: "V-1", ListingID: "L-1", Name: "Đỏ / L", Options: []store.VariantOption{{Group: "color", Value: "do"}, {Group: "size", Value: "l"}}, SKU: "RJ-R", Price: 250000, Stock: 4, ImageURL: "img-r"},
+			{ID: "V-2", ListingID: "L-1", Name: "Xanh dương", Options: []store.VariantOption{{Group: "color", Value: "xanh-duong"}}, SKU: "RJ-B", Price: 260000, Stock: 2},
 		},
 	}
 }
@@ -41,10 +41,10 @@ func contractListing(status string) store.Listing {
 func contractWire(status listingv1.ListingStatus) *listingv1.Listing {
 	return &listingv1.Listing{
 		Id: "L-1", Title: "Rain jacket", Description: "Light and dry", Currency: "VND", Price: 250000, Status: status,
-		CategoryId: "cat-1", Stock: 5, ImageKeys: []string{"img-1"},
+		CategoryId: "cat-fashion", Stock: 5, ImageKeys: []string{"img-1"},
 		Variants: []*listingv1.Variant{
-			{Id: "V-1", Name: "Red", Sku: "RJ-R", Price: 250000, Stock: 4, ImageUrl: "img-r"},
-			{Id: "V-2", Name: "Blue", Sku: "RJ-B", Price: 260000, Stock: 2},
+			{Id: "V-1", Options: []*listingv1.VariantOption{listedOption(colorGroup, "do"), listedOption(sizeGroup, "l")}, Sku: "RJ-R", Price: 250000, Stock: 4, ImageUrl: "img-r"},
+			{Id: "V-2", Options: []*listingv1.VariantOption{listedOption(colorGroup, "xanh-duong")}, Sku: "RJ-B", Price: 260000, Stock: 2},
 		},
 	}
 }
