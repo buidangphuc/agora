@@ -23,7 +23,7 @@ const (
 var eraseTables = []string{
 	"favorites", "listing_stats", "reviews", "review_helpful_votes", "product_questions",
 	"product_answers", "collections", "collection_items", "view_history", "follows",
-	"loyalty_accounts", "checkins", "reports", "seller_listings", "disputes",
+	"reports", "seller_listings", "disputes",
 }
 
 func eraser(t *testing.T, pool *pgxpool.Pool) *store.PostgresRepository {
@@ -102,8 +102,6 @@ func seedFullVictim(t *testing.T, pool *pgxpool.Pool) {
 	for _, u := range []string{victim, other} {
 		exec(t, pool, `INSERT INTO favorites (user_id, listing_id) VALUES ($1,'l1'),($1,'l2')`, u)
 		exec(t, pool, `INSERT INTO follows (user_id, seller_id) VALUES ($1,'seller-x')`, u)
-		exec(t, pool, `INSERT INTO loyalty_accounts (user_id, coin_balance, streak, last_checkin) VALUES ($1,30,3,'2026-10-01')`, u)
-		exec(t, pool, `INSERT INTO checkins (user_id, day) VALUES ($1,'2026-09-29'),($1,'2026-09-30'),($1,'2026-10-01')`, u)
 		for i := 1; i <= 5; i++ {
 			exec(t, pool, `INSERT INTO view_history (user_id, listing_id) VALUES ($1,$2)`, u, fmt.Sprintf("v%d", i))
 		}
@@ -271,8 +269,6 @@ func TestEraseOtherUsersContentUntouched(t *testing.T) {
 		"questions": `SELECT * FROM product_questions WHERE id = 'q-` + other + `'`,
 		"favorites": `SELECT * FROM favorites WHERE user_id = '` + other + `'`,
 		"follows":   `SELECT * FROM follows WHERE user_id = '` + other + `'`,
-		"loyalty":   `SELECT * FROM loyalty_accounts WHERE user_id = '` + other + `'`,
-		"checkins":  `SELECT * FROM checkins WHERE user_id = '` + other + `'`,
 		"history":   `SELECT * FROM view_history WHERE user_id = '` + other + `'`,
 		"coll":      `SELECT * FROM collections WHERE user_id = '` + other + `'`,
 		"items":     `SELECT * FROM collection_items WHERE collection_id = 'col-` + other + `'`,
@@ -325,13 +321,12 @@ func TestEraseErasedSellerLosesFollowers(t *testing.T) {
 	}
 }
 
-// Scenario: Collections, history, check-ins and loyalty are deleted
-func TestEraseDeletesCollectionsHistoryCheckinsAndLoyalty(t *testing.T) {
+func TestEraseDeletesCollectionsAndHistory(t *testing.T) {
 	pool := testPool(t)
 	seedFullVictim(t, pool)
 	eraseOK(t, eraser(t, pool), victim)
 	for tbl, col := range map[string]string{
-		"collections": "user_id", "view_history": "user_id", "checkins": "user_id", "loyalty_accounts": "user_id",
+		"collections": "user_id", "view_history": "user_id",
 	} {
 		if n := countWhere(t, pool, tbl, col+" = $1", victim); n != 0 {
 			t.Errorf("%s keeps %d rows of the erased user", tbl, n)
@@ -379,7 +374,7 @@ func TestEraseRollsBackOnFailure(t *testing.T) {
 	pool := testPool(t)
 	seedFullVictim(t, pool)
 	exec(t, pool, `CREATE FUNCTION fail_erase() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected failure'; END $$`)
-	for _, tbl := range []string{"loyalty_accounts", "checkins", "view_history", "reports"} {
+	for _, tbl := range []string{"view_history", "reports"} {
 		exec(t, pool, fmt.Sprintf(`CREATE TRIGGER fail_erase_%s BEFORE DELETE ON %s FOR EACH ROW EXECUTE FUNCTION fail_erase()`, tbl, tbl))
 	}
 	before := snapshot(t, pool)
@@ -392,7 +387,7 @@ func TestEraseRollsBackOnFailure(t *testing.T) {
 	if after := snapshot(t, pool); !reflect.DeepEqual(before, after) {
 		t.Fatalf("partial change survived the failure:\nbefore %v\nafter  %v", before, after)
 	}
-	for _, tbl := range []string{"loyalty_accounts", "checkins", "view_history", "reports"} {
+	for _, tbl := range []string{"view_history", "reports"} {
 		exec(t, pool, fmt.Sprintf(`DROP TRIGGER fail_erase_%s ON %s`, tbl, tbl))
 	}
 	eraseOK(t, repo, victim)

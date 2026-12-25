@@ -139,8 +139,8 @@ func embeddedMigrationCount(t *testing.T) int {
 }
 
 var engagementTables = []string{
-	"checkins", "collection_items", "collections", "disputes", "engagement_outbox_events", "favorites", "follows",
-	"listing_stats", "loyalty_accounts", "outbox", "product_answers", "product_questions", "reports",
+	"collection_items", "collections", "disputes", "engagement_outbox_events", "favorites", "follows",
+	"listing_stats", "outbox", "product_answers", "product_questions", "reports",
 	"review_helpful_votes", "reviews", "seller_listings", "view_history",
 }
 
