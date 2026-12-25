@@ -590,6 +590,8 @@ message Order {
   int64 platform_discount_amount = 27;
   // Xu used on this order, 1 xu for 1 dong; not part of discount_amount.
   int64 xu_amount = 28;
+  // Money refunded by the seller or an admin outside a return or a cancel.
+  int64 direct_refunded_amount = 29;
 }
 
 message ListOrderReturnsRequest {
@@ -784,8 +786,32 @@ message ReturnRefunded {
   google.protobuf.Timestamp paid_at = 9;
   // goods_amount is what the buyer paid for the goods, without shipping.
   int64 goods_amount = 10;
-  // cumulative_refunded_amount is the sum of the refunded returns of the order, this one included.
+  // cumulative_refunded_amount is the sum of the refunded returns of the order, this one included, and its direct refunds.
   int64 cumulative_refunded_amount = 11;
+}
+
+// OrderRefundRecorded is emitted (via the outbox, to order.events) in the same transaction that
+// records on the order a refund made by a seller or an admin directly on the payment, outside a
+// return or a cancel. The event id is stable per refund_key.
+message OrderRefundRecorded {
+  string refund_key = 1;
+  string order_id = 2;
+  string buyer_id = 3;
+  string seller_id = 4;
+  // refund_amount is the refunded money, in integer VND. Xu given back is not part of it.
+  int64 refund_amount = 5;
+  string currency = 6;
+  google.protobuf.Timestamp refunded_at = 7;
+  // items are the lines of the whole order, as in OrderPaidEvent; a refund names no line.
+  repeated OrderLineItemFact items = 8;
+  // paid_at is the time of the sale. Unset when the order was never recorded as paid.
+  google.protobuf.Timestamp paid_at = 9;
+  // goods_amount is what the buyer paid for the goods, without shipping.
+  int64 goods_amount = 10;
+  // cumulative_refunded_amount is the sum of the settled returns and the direct refunds of the order, this one included.
+  int64 cumulative_refunded_amount = 11;
+  // no_sale is true when the order is cancelled or was never recorded as paid: the refund corrects no sale figure.
+  bool no_sale = 12;
 }
 
 // ReturnSettledOutside is emitted (via the outbox, to order.events) in the same transaction as
@@ -819,6 +845,10 @@ message OrderCancelled {
   repeated OrderLineItemFact items = 9;
   // paid_at is the time of the sale. Unset when the order was never paid.
   google.protobuf.Timestamp paid_at = 10;
+  // goods_amount and refunded_amount are set only when money was refunded before the cancel: what the
+  // buyer paid for the goods, without shipping, and what was refunded. The cancel then reverses only the rest of the sale.
+  int64 goods_amount = 11;
+  int64 refunded_amount = 12;
 }
 
 // OrderShipped is emitted (via the outbox, to order.events) when a seller creates

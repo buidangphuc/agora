@@ -131,6 +131,23 @@ message PaymentSettled {
   string occurred_at = 5;    // RFC3339; also the read-model version source
 }
 
+// PaymentRefunded is emitted on Kafka topic "payment.events" (key = order_id), wrapped in
+// platform.events.v1.EventEnvelope, in the transaction that applies a refund of more than 0,
+// whatever its source. The event id is stable per refund_key. order acts on SELLER_OR_ADMIN
+// only, because it started the refunds of returns and cancels itself.
+message PaymentRefunded {
+  string payment_id = 1;
+  string order_id = 2;
+  string refund_key = 3; // PaymentRefund.id
+  PaymentRefundSource source = 4;
+  int64 requested_amount = 5;
+  // amount is the refunded money, in integer VND.
+  int64 amount = 6;
+  // refunded_total is the money refunded on the payment so far, this refund included.
+  int64 refunded_total = 7;
+  google.protobuf.Timestamp refunded_at = 8;
+}
+
 message PaymentTransaction {
   string id = 1;
   string order_id = 2;
