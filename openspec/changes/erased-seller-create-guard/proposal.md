@@ -1,11 +1,12 @@
 ## Why
 
-An access token lives one hour. After the erasure of an account, a token that is still valid can create a listing, a bundle or a shop page in `listing`, because the erasure leaves no mark there. Nothing deletes that data a second time, and the shop page holds a name.
+An access token lives one hour. After the erasure of an account, a token that is still valid can create a listing, a bundle or a shop page in `listing`, because the erasure leaves no mark there. Nothing deletes that data a second time, and the shop page holds a name. A `UserStatusChanged` that arrives after the erasure writes the raw user id to `seller_status_applied` again, because the two events have separate consumer groups.
 
 ## What Changes
 
 - The erasure of a seller writes a mark to the new table `erased_sellers`: the SHA-256 of the user id and the time.
 - Creating a listing or a bundle and saving a shop page look for the mark under the lock per seller that the erasure takes, in the transaction of the write. A marked seller gets `PERMISSION_DENIED`.
+- A status event of a marked seller is recorded as processed and stores nothing else.
 - The reservation sweeper deletes a mark after 14 days, the retention of `processed_events`.
 
 ## Capabilities
@@ -25,6 +26,7 @@ none
 - Images uploaded with the old token stay in storage (P2-TL-IMAGES).
 - Sellers erased before this change are not marked.
 - `Create` and `CreateTx` without a cap are not guarded: no code of the service calls them.
+- A status event that is delivered later than 14 days after the erasure finds no mark and stores the id.
 - No call to `identity` on each write.
 
 ## Non-functional requirements

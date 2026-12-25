@@ -186,6 +186,7 @@ func TestMigrationFilesAndDown(t *testing.T) {
 		"0002_newest_first_index.down.sql", "0002_newest_first_index.up.sql",
 		"0003_variant_options.down.sql", "0003_variant_options.up.sql",
 		"0004_offer_update_results.down.sql", "0004_offer_update_results.up.sql",
+		"0005_erased_sellers.down.sql", "0005_erased_sellers.up.sql",
 	}; !slices.Equal(names, want) {
 		t.Fatalf("migrations = %v, want %v", names, want)
 	}

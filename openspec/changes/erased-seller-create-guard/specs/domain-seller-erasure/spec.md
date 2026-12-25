@@ -28,3 +28,17 @@ The erasure SHALL store the lowercase hex SHA-256 of the user id and the time in
 - **WHEN** the sweeper runs with one mark of 15 days and one of 13 days
 - **THEN** the mark of 15 days is gone and the one of 13 days stays
 - **VERIFIED BY**: `contexts/catalog/listing/internal/store/erased_seller_pg_test.go` `TestAMarkIsDeletedAfter14Days`
+
+### Requirement: A status event stores no id of an erased seller
+
+`UserStatusChanged` and `UserErased` arrive in separate consumer groups, in any order. The handling of a status event SHALL look for the mark of the seller under the lock per seller that the erasure takes. WHEN the seller is marked, THE SYSTEM SHALL record the event as processed, SHALL change no listing and SHALL store no row in `seller_status_applied`.
+
+#### Scenario: A status event after the erasure stores no user id
+- **WHEN** a suspension and then a reinstatement of an erased seller are delivered after the erasure
+- **THEN** both events are recorded as processed, `seller_status_applied` has 0 rows of the seller, and the status of another seller is stored
+- **VERIFIED BY**: `contexts/catalog/listing/internal/store/erased_seller_pg_test.go` `TestAStatusEventAfterTheErasureStoresNoUserID`
+
+#### Scenario: A status event and the erasure overlap
+- **WHEN** a suspension is handled while the erasure of the same seller runs, in any order
+- **THEN** `seller_status_applied` has 0 rows of the seller after both
+- **VERIFIED BY**: `contexts/catalog/listing/internal/store/erased_seller_pg_test.go` `TestAStatusEventDuringTheErasureLeavesNoUserID`

@@ -5103,6 +5103,40 @@ features:
         - "contexts/catalog/listing/internal/store/erased_seller_pg_test.go::TestAMarkIsDeletedAfter14Days"
     notes: "erased-seller-create-guard (domain-seller-erasure): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: domain.dse-a-status-event-after-the-erasure-stores-no-user-id
+    title: "A status event after the erasure stores no user id"
+    persona: seller
+    priority: P2
+    summary: "Scenario of change erased-seller-create-guard: A status event after the erasure stores no user id"
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When a suspension and a reinstatement of an erased seller are delivered after the erasure"
+      - "Then both are recorded as processed and seller_status_applied has no row of the seller"
+    tags: [user-erasure, seller]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/erased_seller_pg_test.go::TestAStatusEventAfterTheErasureStoresNoUserID"
+    notes: "erased-seller-create-guard (domain-seller-erasure): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: domain.dse-a-status-event-and-the-erasure-overlap
+    title: "A status event and the erasure overlap"
+    persona: seller
+    priority: P2
+    summary: "Scenario of change erased-seller-create-guard: A status event and the erasure overlap"
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When a suspension is handled while the erasure of the same seller runs"
+      - "Then no row with the user id is left in seller_status_applied"
+    tags: [user-erasure, seller]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/erased_seller_pg_test.go::TestAStatusEventDuringTheErasureLeavesNoUserID"
+    notes: "erased-seller-create-guard (domain-seller-erasure): VERIFIED BY the tests above; no e2e scenario."
+
   - id: domain.dse-malformed-event-goes-to-the-dlq
     title: "Malformed event goes to the DLQ"
     persona: seller
