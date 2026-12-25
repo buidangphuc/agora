@@ -39,7 +39,8 @@ Gitea and the registry keep running after `cluster-down` and `cluster-delete`.
 - Run `agora_env.py preview down <id>` before `cluster-down`, or start the cluster for it. With a stopped cluster it reports `removed`, but the namespace `e2e-<id>` stays on the node. Left over? After the start: `kubectl --context kind-marketplace delete namespace e2e-<id>`.
 - `cluster-delete` removes the databases, topics and generated Secrets of every environment and preview for good. It refuses without `CONFIRM=marketplace`. After it, `cluster-up` makes a new cluster: ArgoCD runs the releases again from their files in Gitea,
   with empty databases and new passwords.
-- **Not proven yet:** a stop and a start were tested with faked commands only. How ingress, ArgoCD and the stores come back on kind is an open task of `openspec/changes/cluster-down-keeps-the-data`.
+- Tried on kind on 2026-12-26 with `dev` and `staging` on: `cluster-down` took 60 s, because the node does not end within the limit and Docker kills it; both Postgres had shut down cleanly in the first second. `cluster-up` took 51 s, and within 3 minutes more all Applications were Healthy
+  with the same images, Secrets, topics and users. The Go services restart a few times until Postgres answers. The stop freed about 2.7 GiB of the Docker VM.
 
 ## Layout
 ```
@@ -99,7 +100,7 @@ differs from the release before, the command stops and changes nothing: release 
 To add one: copy the folder of `staging`, change `ENV`, the hosts and the addresses, leave out the `SEED_ADMIN_*` keys, add the environment to the `ci.yaml` of its contexts (`manual`) and to the three forms, then `make -C infra/cluster cluster-up`
 or a deploy. No ApplicationSet and no script changes.
 
-Every host is https only, with the self-signed certificate of ingress-nginx: a browser asks once for each host. The first admin of `dev` is `admin`, for `https://admin.dev.localtest.me`; its password is generated:
+Every host is https only, with the self-signed certificate of ingress-nginx: a browser asks once for each host. The first admin of `dev` is `admin@agora.test`, for `https://admin.dev.localtest.me`; its password is generated:
 `kubectl -n agora-dev get secret identity-env -o jsonpath='{.data.SEED_ADMIN_PASSWORD}' | base64 -d`.
 
 A web app is built for one environment, because its `NEXT_PUBLIC_*` addresses are part of the build. `deploy.py` takes them from `build` in the settings, stops when one has no value, and builds the app again when that file changed.
@@ -210,7 +211,7 @@ e2e/.venv/bin/python tools/devenv/deploy.py dev platform
 e2e/.venv/bin/python tools/devenv/deploy.py dev audit growth identity edge admin
 ```
 
-`cluster-delete` removes the databases, topics and generated Secrets of every environment and preview for good. For `staging`, continue with the first release under "Staging". These commands were not run as a whole.
+`cluster-delete` removes the databases, topics and generated Secrets of every environment and preview for good. For `staging`, continue with the first release under "Staging". Tried on 2026-12-26, without a preview.
 
 ## Smoke
 `agora_env.py preview e2e <id>` runs the `@smoke` scenarios of `e2e` against a preview on the cluster (`infra/gitops/README.md` "E2E preview"). No smoke run

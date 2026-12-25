@@ -2,10 +2,10 @@
 
 `deploy.py` ended with `migration of audit failed: database audit_db is dirty at version 2`. golang-migrate sets the dirty mark before it runs a file and removes it after that, so
 file `0002` was refused, or its Job was stopped in the middle. The old pods still run. Until the mark is gone, every release and rollback of this context is refused before its tests. Nothing repairs it: you decide.
-The steps under "Look" and "Reset a database of dev" were tried on kind on 2026-12-25; "Keep the data" was not.
+The steps under "Look" and "Reset a database of dev" were tried on kind on 2026-12-25; of "Keep the data" the first case was tried on 2026-12-26, the second was not.
 
 **Better not switch the environment off while one of its databases is dirty.** The old pods stop, and they do not come back: `--running on` starts the migration Job before the pods, and the Job stops at the dirty mark. `--running off` is accepted and prints a warning with database and version.
-Already off? Run `--running on`: the command ends with an error as soon as Postgres answers, and names database, version and service. The stores and the other services start without it. Then follow this runbook. After the mark is gone, start a sync with the third command under "Reset a database of dev", with the name of the environment. This way back was not tried.
+Already off? Run `--running on`: the command ends with an error as soon as Postgres answers, and names database, version and service. The stores and the other services start without it. Then follow this runbook. After the mark is gone, start a sync with the third command under "Reset a database of dev", with the name of the environment. Tried in `staging` on 2026-12-26: `audit` was back after about 40 s.
 
 ## Look
 ```bash

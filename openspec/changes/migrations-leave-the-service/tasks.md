@@ -41,5 +41,5 @@
 - [x] 7.1 Release on kind, after the old release files are removed: roles, separate credential, SQL-only release, failing migration, restart of Postgres and the
   requested sync of `infra/gitops/README.md` that migrates again
   Evidence: 2026-12-25, every service logs in as `<svc>_app`; `identity_app`, the only login tested for it, is refused DDL, `schema_migrations`, `SET ROLE` and a table of `audit_db`; no pod of a service holds the migrator login; new SQL alone restarted no pod (after the image fix); a failed migration left the old pod running; Postgres kept its data, and with an empty claim the requested syncs migrated again.
-- [ ] 7.2 Full e2e on a fresh compose environment
-  Open: the full e2e did not run with this change yet. The release on kind of 7.1 ran before the migrations were joined.
+- [x] 7.2 Full e2e on a fresh compose environment
+  Evidence: 2026-12-26, fresh volumes: all 13 migrate jobs exit 0; 225 parallel, 5 overlay and 18 destructive scenarios pass; `reconcile` finds 0 differences; no `permission denied` in the log of Postgres. `dev` and `staging` were released on kind with the joined files.

@@ -44,9 +44,9 @@
 - [x] 7.7 A rollback in `staging` leaves `dev` as it is
   Evidence: 2026-12-25, `growth` back in 26 s with the newest migration image kept; Applications and pods of `dev` identical.
 - [x] 7.8 A failed group with a context that is new in `staging`: the others come back, and ArgoCD deletes the Applications and pods of the new one
-  Evidence: 2026-12-25, `audit` and `growth` restored in one commit; Application, pod and Service of the gateway deleted. It took 1025 s, because refused tries counted as running; the fix for that has a unit test and did not run on a cluster.
-- [ ] 7.9 With a dirty `audit_db` in `staging`: `--running off` warns and switches off; `--running on` names database, version and service soon after Postgres answers, and the other services get healthy. After the runbook the service comes back
-  Open: for the next run on a cluster; only unit tests ran.
+  Evidence: 2026-12-25, `audit` and `growth` restored in one commit; Application, pod and Service of the gateway deleted. It took 1025 s, because refused tries counted as running; with the fix a refused migration of one context took 250 s on 2026-12-26.
+- [x] 7.9 With a dirty `audit_db` in `staging`: `--running off` warns and switches off; `--running on` names database, version and service soon after Postgres answers, and the other services get healthy. After the runbook the service comes back
+  Evidence: 2026-12-26, a trial migration that `staging` refuses: failed and `audit restored` after 250 s; off warned and took 17 s; on named database, version and service after 4 s, the other services got Healthy and the gateway answered 200; after the mark was set back `audit` ran again in about 40 s and the next promotion was Healthy.
 
 ## 8. Switch with a dirty database
 
