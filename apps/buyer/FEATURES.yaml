@@ -1428,6 +1428,25 @@ features:
         - "apps/buyer/src/app/(shop)/notifications/page.test.tsx::the save button is busy and disabled until the preferences action resolves"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: account.no-digest-option
+    title: "No digest option"
+    persona: buyer
+    priority: P2
+    summary: "The preferences form offers no digest frequency"
+    entry_route: /notifications
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a buyer opens the preferences form"
+      - "Then it offers the notification types and the save button, and no choice of a digest frequency"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/notifications/page.test.tsx::offers no digest frequency"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
   - id: account.test-hooks-are-preserved
     title: "Test hooks are preserved"
     persona: buyer
@@ -2190,6 +2209,23 @@ features:
         - "apps/buyer/src/features/search/SearchBar.test.tsx::hides suggestions silently when the request fails"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: discovery.failed-suggestion-call-is-visible-to-operators
+    title: "A failed suggestion call is visible to operators"
+    persona: guest
+    priority: P2
+    summary: "A failed suggestion call is visible to operators"
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When the gateway call behind `/api/suggest?q=ao` fails"
+      - "Then the route answers 502 with an empty list and logs the kind of the error without the query"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/api/suggest/route.test.ts::answers 502 and logs the kind of the error without the query"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
   - id: discovery.keyboard-selects-a-suggestion
     title: "Keyboard selects a suggestion"
     persona: buyer
@@ -2493,6 +2529,23 @@ features:
       unit:
         - "apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx::shows the variant's price, stock and SKU in the first server render for ?variant="
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.options.the-product-page-names-the-options
+    title: "The product page names the options"
+    persona: buyer
+    priority: P1
+    summary: "The product page names the options (change variant-options)"
+    entry_route: /listing/{id}
+    services: [buyer]
+    acceptance:
+      - "When a buyer opens a product whose selected variant has the colour `xanh-la` and the custom size \"256GB\""
+      - "Then the details show \"Màu sắc\" with \"Xanh lá\" and \"Kích cỡ\" with \"256GB\", and follow the selection"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/listing/SpecsSection.test.tsx::shows the options of the selected variant with their labels"
+    notes: "variant-options (variant-options): VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.an-unknown-variant-id-falls-back-safely
     title: "An unknown variant id falls back safely"
@@ -6831,7 +6884,7 @@ features:
     persona: guest
     priority: P1
     summary: "A failed lookup keeps the last known stock (change web-exact-amounts-and-stock)"
-    entry_route: /listing/[id]
+    entry_route: /listing/{id}
     services: [buyer, gateway, promotion]
     preconditions:
       login: guest
@@ -6851,7 +6904,7 @@ features:
     persona: guest
     priority: P1
     summary: "A reported zero is sold out (change web-exact-amounts-and-stock)"
-    entry_route: /listing/[id]
+    entry_route: /listing/{id}
     services: [buyer, gateway, promotion]
     preconditions:
       login: guest
@@ -15918,6 +15971,23 @@ features:
     status: not-testable
     notes: "frontend-legal-pages: unit-verified. VERIFIED BY apps/buyer/src/features/legal/content.test.ts \"[Terms and privacy page versions equal the configured versions] terms\", \"[Terms and privacy page versions equal the configured versions] privacy\". Not producible end to end: reads content files and build-time env, not observable through the running app."
 
+  - id: legal.pages.unit-seller-terms-version-is-one-value
+    title: "The four places hold the same seller terms version"
+    persona: guest
+    priority: P2
+    summary: "The four places hold the same seller terms version"
+    entry_route: /dieu-khoan-nguoi-ban
+    services: [buyer]
+    acceptance:
+      - "When the unit suite reads the constant, the compose file, the GitOps values of `identity` and the legal page"
+      - "Then all four hold the same version"
+    tags: [legal]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/domain/onboardingTerms.test.ts::the constant equals the version of compose, GitOps and the legal page"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
   - id: legal.signup.unit-boundary-version-length
     title: "Boundary version length"
     persona: buyer
@@ -16319,6 +16389,41 @@ features:
         - "apps/buyer/src/lib/gateway/referral.test.ts::S18 maps status and formats release_at as dd/MM/yyyy in Asia/Ho_Chi_Minh"
     notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: frontend.options.filters-show-vietnamese-labels
+    title: "Filters show Vietnamese labels"
+    persona: buyer
+    priority: P1
+    summary: "Filters show Vietnamese labels (change variant-options)"
+    entry_route: /search
+    services: [buyer]
+    acceptance:
+      - "When the search answer has the values `xanh-la` and `trang-ngoc-trai` in the `color` facet"
+      - "Then the sidebar and the active filters show \"Xanh lá\" and \"Trắng ngọc trai\""
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/search/domain/attributeLabels.test.ts::reads colour and size labels from the option list"
+        - "apps/buyer/src/features/search/FilterSidebar.test.tsx::shows the Vietnamese label of a colour"
+    notes: "variant-options (variant-options): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend.options.an-unknown-colour-in-the-url-is-ignored
+    title: "An unknown colour in the URL is ignored"
+    persona: buyer
+    priority: P1
+    summary: "An unknown colour in the URL is ignored (change variant-options)"
+    entry_route: /search
+    services: [buyer]
+    acceptance:
+      - "When a buyer opens `/search?sku.color=do,khong-co`"
+      - "Then the colour `do` is sent to the gateway and `khong-co` is not"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/search/domain/url.test.ts::drops a colour or size that is not on the list"
+    notes: "variant-options (variant-options): VERIFIED BY the tests above; no e2e scenario."
+
   - id: frontend.typed-facet-names
     title: "Typed values: The filters show the names of the taxonomy"
     persona: buyer
@@ -16355,6 +16460,23 @@ features:
       unit:
         - "apps/buyer/src/features/search/FilterSidebar.test.tsx::reads the bounds of a price bucket and never its key"
     notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend.typed-saga-steps-in-vietnamese
+    title: "Typed values: The order timeline names every step"
+    persona: buyer
+    priority: P2
+    summary: "Typed values: The order timeline names every step (change typed-value-sets)"
+    entry_route: /account/orders
+    services: [buyer]
+    acceptance:
+      - "When an order shows its saga steps"
+      - "Then every step kind has a Vietnamese title and an unknown kind or status stays neutral"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/OrderTimeline.test.tsx::names every step of the contract in Vietnamese and keeps an unknown one neutral"
+    notes: "typed-value-sets (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
 
   - id: privacy.ui.unit-pv20-obligation-service-outage-fails-closed
     title: "PV20 Obligation service outage fails closed"
@@ -17025,66 +17147,6 @@ features:
         - "apps/buyer/src/features/chat/Chat.test.tsx::buyer quick replies emit nothing"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: buyer-ai-surfaces-ui.a-resolved-variant-is-returned-and-the-id-is-hashed
-    title: "A resolved variant is returned and the id is hashed"
-    persona: buyer
-    priority: P2
-    entry_route: "/"
-    services: [buyer]
-    acceptance:
-      - "A resolved variant is returned and the id is hashed"
-    tags: [ai-surfaces, buyer-ai-surfaces-ui, unit]
-    status: not-testable
-    notes: "buyer-ai-surfaces-ui: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `hashes the entity id` in `apps/buyer/src/lib/flags/variant.test.ts`"
-
-  - id: buyer-ai-surfaces-ui.a-slow-or-failing-flipt-yields-no-variant
-    title: "A slow or failing Flipt yields no variant"
-    persona: buyer
-    priority: P2
-    entry_route: "/"
-    services: [buyer]
-    acceptance:
-      - "A slow or failing Flipt yields no variant"
-    tags: [ai-surfaces, buyer-ai-surfaces-ui, unit]
-    status: not-testable
-    notes: "buyer-ai-surfaces-ui: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `times out to null` in `apps/buyer/src/lib/flags/variant.test.ts`"
-
-  - id: buyer-ai-surfaces-ui.disabled-flags-or-an-empty-entity-yield-no-variant
-    title: "Disabled flags or an empty entity yield no variant"
-    persona: buyer
-    priority: P2
-    entry_route: "/"
-    services: [buyer]
-    acceptance:
-      - "Disabled flags or an empty entity yield no variant"
-    tags: [ai-surfaces, buyer-ai-surfaces-ui, unit]
-    status: not-testable
-    notes: "buyer-ai-surfaces-ui: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `returns null when disabled or without entity` in `apps/buyer/src/lib/flags/variant.test.ts`"
-
-  - id: buyer-ai-surfaces-ui.exposure-is-sent-once-per-mount-with-only-flag-and-variant
-    title: "Exposure is sent once per mount with only flag and variant"
-    persona: buyer
-    priority: P2
-    entry_route: "/"
-    services: [buyer]
-    acceptance:
-      - "Exposure is sent once per mount with only flag and variant"
-    tags: [ai-surfaces, buyer-ai-surfaces-ui, unit]
-    status: not-testable
-    notes: "buyer-ai-surfaces-ui: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `sends one exposure per mount` in `apps/buyer/src/features/tracking/ExperimentExposure.test.tsx`"
-
-  - id: buyer-ai-surfaces-ui.no-variant-sends-no-exposure
-    title: "No variant sends no exposure"
-    persona: buyer
-    priority: P2
-    entry_route: "/"
-    services: [buyer]
-    acceptance:
-      - "No variant sends no exposure"
-    tags: [ai-surfaces, buyer-ai-surfaces-ui, unit]
-    status: not-testable
-    notes: "buyer-ai-surfaces-ui: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `sends nothing without a variant` in `apps/buyer/src/features/tracking/ExperimentExposure.test.tsx`"
-
   - id: buyer-ai-surfaces-ui.a-browser-bundle-never-contains-the-flag-client
     title: "A browser bundle never contains the flag client"
     persona: buyer
@@ -17095,7 +17157,7 @@ features:
       - "A browser bundle never contains the flag client"
     tags: [ai-surfaces, buyer-ai-surfaces-ui, unit]
     status: not-testable
-    notes: "buyer-ai-surfaces-ui: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `is server-only` in `apps/buyer/src/lib/flags/variant.test.ts`"
+    notes: "buyer-ai-surfaces-ui: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `no client component reaches the flag module or SDK, and the address is not public` in `apps/buyer/src/lib/flags/index.test.ts`"
 
   # ---- eval-buyer-feedback (buyer thumbs on the assistant reply)
 
@@ -17703,6 +17765,57 @@ features:
         - "apps/buyer/src/lib/gateway/promotion.test.ts::a failed check says that the voucher could not be checked, never err.message"
         - "apps/buyer/src/features/voucher/actions.test.ts::refuses a blank code with CODE_REQUIRED and makes no call"
     notes: "Unit level; no e2e scenario."
+
+  - id: frontend-quality.settings-in-the-readme-match-the-dockerfile
+    title: "Settings in the README match the Dockerfile"
+    persona: guest
+    priority: P2
+    summary: "Settings in the README match the Dockerfile"
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When the unit suite compares the build arguments of each Dockerfile with the settings table of the README"
+      - "Then every build argument is listed as `build` and every other `NEXT_PUBLIC_` setting as `runtime`"
+    tags: [frontend-quality]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/scripts/app-settings.test.mjs::lists every build argument as build and every other public setting as runtime"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: frontend-quality.compose-passes-build-settings-as-build-arguments
+    title: "Compose passes build settings as build arguments"
+    persona: guest
+    priority: P2
+    summary: "Compose passes build settings as build arguments"
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When the unit suite reads the web services of the compose file"
+      - "Then no build setting is in a container environment, and the public URL of the buyer app is a build argument of the buyer and the seller image"
+    tags: [frontend-quality]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/scripts/app-settings.test.mjs::passes build settings as build arguments only"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: frontend-session-continuity.a-vietnamese-display-name-is-read-unchanged
+    title: "A Vietnamese display name is read unchanged"
+    persona: guest
+    priority: P2
+    summary: "A Vietnamese display name is read unchanged"
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When a token carries the name Nguyễn Văn Ánh"
+      - "Then the principal has the same name, and a malformed token gives no principal"
+    tags: [frontend-session-continuity]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/session/src/token.test.ts::reads a Vietnamese name as UTF-8"
+    notes: "VERIFIED BY the test above; no e2e scenario."
 
   - id: frontend.return-endings-the-buyer-sees-the-refund-date-and-the-outside-refund
     title: "Return endings: The buyer sees the refund date and the outside refund"

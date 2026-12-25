@@ -16,11 +16,10 @@ func NewPrefs(q Querier) *Prefs { return &Prefs{q: q} }
 
 func (r *Prefs) Get(ctx context.Context, userID string) (*notificationv1.NotificationPrefs, error) {
 	var raw []byte
-	var freq int32
 	err := r.q.QueryRow(ctx, `
-		SELECT prefs, digest_freq
+		SELECT prefs
 		FROM notification_prefs
-		WHERE user_id = $1`, userID).Scan(&raw, &freq)
+		WHERE user_id = $1`, userID).Scan(&raw)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrPrefsNotFound
 	}
@@ -33,10 +32,7 @@ func (r *Prefs) Get(ctx context.Context, userID string) (*notificationv1.Notific
 			return nil, err
 		}
 	}
-	return &notificationv1.NotificationPrefs{
-		TypeEnabled: typeEnabled,
-		DigestFreq:  notificationv1.DigestFrequency(freq),
-	}, nil
+	return &notificationv1.NotificationPrefs{TypeEnabled: typeEnabled}, nil
 }
 
 func (r *Prefs) Upsert(ctx context.Context, userID string, prefs *notificationv1.NotificationPrefs) (*notificationv1.NotificationPrefs, error) {
@@ -45,37 +41,16 @@ func (r *Prefs) Upsert(ctx context.Context, userID string, prefs *notificationv1
 		return nil, err
 	}
 	const q = `
-		INSERT INTO notification_prefs (user_id, prefs, digest_freq, updated_at)
-		VALUES ($1, $2, $3, NOW())
+		INSERT INTO notification_prefs (user_id, prefs, updated_at)
+		VALUES ($1, $2, NOW())
 		ON CONFLICT (user_id)
-		DO UPDATE SET prefs = EXCLUDED.prefs, digest_freq = EXCLUDED.digest_freq, updated_at = NOW()`
-	if _, err := r.q.Exec(ctx, q, userID, raw, int(prefs.GetDigestFreq())); err != nil {
+		DO UPDATE SET prefs = EXCLUDED.prefs, updated_at = NOW()`
+	if _, err := r.q.Exec(ctx, q, userID, raw); err != nil {
 		return nil, err
 	}
 	te := make(map[string]bool, len(prefs.GetTypeEnabled()))
 	for k, v := range prefs.GetTypeEnabled() {
 		te[k] = v
 	}
-	return &notificationv1.NotificationPrefs{TypeEnabled: te, DigestFreq: prefs.GetDigestFreq()}, nil
-}
-
-func (r *Prefs) ListUsersByDigestFreq(ctx context.Context, freq notificationv1.DigestFrequency) ([]string, error) {
-	rows, err := r.q.Query(ctx, `
-		SELECT user_id
-		FROM notification_prefs
-		WHERE digest_freq = $1
-		ORDER BY user_id`, int(freq))
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var users []string
-	for rows.Next() {
-		var u string
-		if err := rows.Scan(&u); err != nil {
-			return nil, err
-		}
-		users = append(users, u)
-	}
-	return users, rows.Err()
+	return &notificationv1.NotificationPrefs{TypeEnabled: te}, nil
 }

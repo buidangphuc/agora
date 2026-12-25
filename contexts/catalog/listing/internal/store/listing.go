@@ -64,6 +64,13 @@ type Variant struct {
 	Price     int64
 	Stock     int32
 	ImageURL  string
+	Options   []VariantOption
+}
+
+type VariantOption struct {
+	Group      string `json:"group"`
+	Value      string `json:"value,omitempty"`
+	CustomText string `json:"custom_text,omitempty"`
 }
 
 type VariantStockDelta struct {

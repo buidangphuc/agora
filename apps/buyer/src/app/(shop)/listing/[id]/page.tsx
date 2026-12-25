@@ -333,6 +333,7 @@ export default async function ProductDetailPage(props: {
           <SpecsSection
             categoryName={category?.name}
             hasSku={listing.variants.some((v) => v.sku !== "")}
+            variants={listing.variants}
             description={listing.description}
           />
           <ReviewSection

@@ -26,7 +26,7 @@ A missing or empty `x-principal-id` returns `Unauthenticated`, and so does the g
 
 | RPC | Behavior | Errors |
 |---|---|---|
-| `CreateReferralCode` | Returns the caller's code, minting one (`REF` + 8 chars of a UUID) if none exists. Idempotent. | `Unauthenticated`; `NotFound` erased caller |
+| `CreateReferralCode` | Returns the caller's code, minting one (`REF` + 8 chars of a UUID, upper case) if none exists. Idempotent. | `Unauthenticated`; `NotFound` erased caller |
 | `GetMyReferral` | Caller's code (minted on first read), `invited_count`, `pending_xu` (rewards that are `PENDING` or `HELD`), `released_xu` and `rewards_total` (equal to `released_xu`), all xu. | `Unauthenticated`; `NotFound` erased caller |
 | `RedeemReferral` | Caller redeems `code` owned by another user: attributes the caller as referee (status `ATTRIBUTED`, `ReferralAttributed` in the same transaction) and credits nothing. Only an account younger than `REFERRAL_REDEEM_MAX_ACCOUNT_AGE` with a stored registration and no completed order may redeem. | `InvalidArgument` empty code; `NotFound` unknown code or erased caller; `FailedPrecondition` (Vietnamese message) own code, caller already referred, ineligible account or code owner at the lifetime cap; `Unauthenticated` |
 | `ListReferralRewards` | Caller's own `PENDING`, `HELD` and `RELEASED` rewards (`VOID` omitted) with `status`, `reward_reason`, `amount` in xu and `release_at`, newest first. Cursor is a decimal row offset; default page size 20, max 100. `page.total` is the length of the returned page, not the full count. | `Unauthenticated` |
@@ -53,7 +53,7 @@ Neither RPC needs a principal or a scope; anonymous callers are accepted.
 
 | RPC | Behavior | Errors |
 |---|---|---|
-| `CreateShareLink(target_type, target_id, utm)` | Mints a 7-character base62 `short_code` (crypto/rand, up to 5 tries on a collision). The id of an authenticated principal is stored as `created_by`; without a principal, or with the gateway's anonymous one, it is `''`. | `InvalidArgument`: empty or unknown `target_type` (allowed: `listing`, `shop`, `seller`, `referral`), empty `target_id` or one over 128 runes, `utm` over 10 keys, a key over 32 runes or a value over 128. The message names the field, never the value. `NotFound` erased caller. |
+| `CreateShareLink(target_kind, target_id, utm)` | Mints a 7-character base62 `short_code` (crypto/rand, up to 5 tries on a collision). The id of an authenticated principal is stored as `created_by`; without a principal, or with the gateway's anonymous one, it is `''`. | `InvalidArgument`: unspecified or unknown `target_kind` (`ShareTargetType`: `LISTING`, `SHOP`, `SELLER`, `REFERRAL`), empty `target_id` or one over 128 runes, `utm` over 10 keys, a key over 32 runes or a value over 128. The message names the field, never the value. `NotFound` erased caller. |
 | `ResolveShareLink(short_code)` | Atomically increments `click_count` and returns the target, `utm`, `og_meta` and the new `click_count`. | `InvalidArgument` empty code; `NotFound` unknown code |
 
 Consumes: `audit` `AuditService/WriteAuditEvent` as the service principal `service-referral` (scope `audit.write`). Postgres and Kafka. A share link's target is not checked against the service that owns it.
@@ -91,11 +91,11 @@ A sweeper runs every `REFERRAL_RELEASE_SWEEP_INTERVAL`, releases due `PENDING` r
 
 ## Data
 
-Database `referral_db` (role `referral_svc`), five migrations in `internal/store/migrations`: `0001_init` creates the schema, `0002_erased_users` adds `referral_erased_users`, `0003_reward_reason_check` allows only the known reward reasons, `0004_typed_sets` keeps codes in upper case and share targets to the known ones, `0005_reward_review` adds the review of held rewards. A database migrated by the files before the merge must be recreated.
+Database `referral_db` (role `referral_svc`), five migrations in `internal/store/migrations`: `0001_init` creates the schema, `0002_erased_users` adds `referral_erased_users`, `0003_reward_reason_check` allows only the known reward reasons, `0004_typed_sets` turns codes into upper case and allows only known share targets, `0005_reward_review` adds the review of held rewards. A database migrated by the files before the merge must be recreated.
 
 | Table | Purpose |
 |---|---|
-| `referral_codes` | One code per user (`user_id` PK, `code` unique). |
+| `referral_codes` | One code per user (`user_id` PK, `code` unique, trimmed upper case; every lookup normalises the code). |
 | `referrals` | `referrer_id`, `referee_id` (unique, so a user is referred once), `code`, `status` (`ATTRIBUTED`, `QUALIFIED`, `REWARDED`, `CAPPED`), `attributed_at`; index on `referrer_id`. |
 | `referral_rewards` | Reward ledger: `id`, `user_id`, `amount` (BIGINT xu), `reason` (`invitee_first_order`), `status` (`PENDING`, `HELD`, `RELEASED`, `VOID`), `release_at`, `released_at`, `order_id` (unique when set), `referee_id`, `seller_id`, `order_total` (money paid), `signals`, `resolution` (empty, `RELEASE`, `VOID`), `resolved_by`, `resolved_at`, `note`; indexes `(user_id, created_at DESC)`, `(status, release_at)`, `(user_id, released_at)`. |
 | `referral_accounts` | `user_id` PK, `registered_at` from `UserRegistered`. |
@@ -103,7 +103,7 @@ Database `referral_db` (role `referral_svc`), five migrations in `internal/store
 | `referral_processed_events` | `event_id` PK, `processed_at`; consumer idempotency, purged after 7 days. |
 | `referral_erased_users` | Erased users: `user_hmac` PK (hex HMAC-SHA256 of the user id keyed by `ERASURE_TOMBSTONE_SECRET`; no clear id), `erased_at`; never purged. |
 | `referral_outbox_events` | Outbox rows published to `referral.events`. |
-| `share_links` | One row per short code: `short_code` PK, `target_type`, `target_id`, `utm`, `og_title`, `og_description`, `og_image_url`, `click_count`, `created_at`, `created_by` (`''` = anonymous); index `idx_share_links_target` on the target. |
+| `share_links` | One row per short code: `short_code` PK, `target_type` (CHECK: `listing`, `shop`, `seller`, `referral`), `target_id`, `utm`, `og_title`, `og_description`, `og_image_url`, `click_count`, `created_at`, `created_by` (`''` = anonymous); index `idx_share_links_target` on the target. |
 
 Migrations are applied by the `referral-migrate` job in the root `infra/compose/services.yaml`
 (`server migrate up` against the shared `postgres` container). The service itself never migrates.

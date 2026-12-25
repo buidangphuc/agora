@@ -14,8 +14,8 @@ func stockFixture(status string) (*listing.ListingService, *storetest.InMemoryLi
 	repo := storetest.NewInMemoryListingRepository(store.Listing{
 		ID: "L-1", Title: "orig", Currency: "VND", Price: 100, Status: status, SellerID: "seller-a", Stock: 7,
 		Variants: []store.Variant{
-			{ID: "V1", ListingID: "L-1", Name: "one", Price: 10, Stock: 3},
-			{ID: "V2", ListingID: "L-1", Name: "two", Price: 20, Stock: 4},
+			{ID: "V1", ListingID: "L-1", Name: "one", Options: named("one"), Price: 10, Stock: 3},
+			{ID: "V2", ListingID: "L-1", Name: "two", Options: named("two"), Price: 20, Stock: 4},
 		},
 	})
 	txw := storetest.NewInMemoryTxWriter(repo)
@@ -26,8 +26,8 @@ func stockEdit() store.Listing {
 	return store.Listing{
 		ID: "L-1", Title: "orig", Currency: "VND", Price: 100, Stock: 7,
 		Variants: []store.Variant{
-			{ID: "V1", Name: "one", Price: 10, Stock: 3},
-			{ID: "V2", Name: "two", Price: 20, Stock: 4},
+			{ID: "V1", Name: "one", Options: named("one"), Price: 10, Stock: 3},
+			{ID: "V2", Name: "two", Options: named("two"), Price: 20, Stock: 4},
 		},
 	}
 }
@@ -72,7 +72,7 @@ func TestUpdateWithEventAppliesVariantStockDelta(t *testing.T) {
 func TestUpdateWithEventRejectsUnknownOrDuplicateVariantIds(t *testing.T) {
 	cases := map[string]func(l *store.Listing){
 		"foreign id in listing.variants": func(l *store.Listing) {
-			l.Variants = append(l.Variants, store.Variant{ID: "OTHER-LISTING-V", Name: "x"})
+			l.Variants = append(l.Variants, store.Variant{ID: "OTHER-LISTING-V", Name: "x", Options: named("x")})
 		},
 		"unknown id in deltas": func(l *store.Listing) {
 			l.VariantStockDeltas = []store.VariantStockDelta{{VariantID: "nope", Delta: 1}}
@@ -141,4 +141,8 @@ func TestCreateWithEventIgnoresClientId(t *testing.T) {
 	if _, err := repo.Get(context.Background(), "mine"); !errors.Is(err, store.ErrNotFound) {
 		t.Fatalf("listing with the client id exists: %v", err)
 	}
+}
+
+func named(name string) []store.VariantOption {
+	return []store.VariantOption{{Group: "size", CustomText: name}}
 }

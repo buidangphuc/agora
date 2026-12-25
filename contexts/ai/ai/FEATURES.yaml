@@ -94,11 +94,46 @@ features:
         - "contexts/ai/ai/tests/unit/modules/tag_classifier/test_golden.py::test_replay_matches_ai"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: ai.tag-spu-classification
+    title: "SPU Level Tag Classification"
+    persona: seller
+    priority: P1
+    summary: "SPU Level Tag Classification (change variant-options)"
+    entry_route: /seller/new
+    services: [ai]
+    acceptance:
+      - "Given a seller provides a product title and description (e.g., \"Tai nghe Bluetooth 5.3 chống ồn ANC sạc nhanh 65W GaN\")"
+      - "When the seller requests tag classification via `/api/v1/ai/tags/classify`"
+      - "Then the system returns matching canonical tags (`bluetooth-5-3`, `chong-on-chu-dong-anc`, `sac-nhanh-65w-gan`) mapped to their respective facet groups (`connectivity`, `feature`, `power`) in under 10ms."
+    tags: [ai, taxonomy]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/tag_classifier/test_golden.py::test_replay_matches_ai"
+    notes: "variant-options (tag-taxonomy-enrichment): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.tag-colour-or-size-not-promoted
+    title: "A colour or size tag cannot be promoted"
+    persona: admin
+    priority: P1
+    summary: "A colour or size tag cannot be promoted (change variant-options)"
+    entry_route: /api/v1/ai/tags/promote
+    services: [ai]
+    acceptance:
+      - "When an admin calls `POST /api/v1/ai/tags/promote` with the target facet group `color` or `size`"
+      - "Then the call answers 422 and the taxonomy is unchanged"
+    tags: [ai, taxonomy]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ai/ai/tests/integration/test_tag_routes.py::test_a_colour_or_size_tag_cannot_be_promoted"
+    notes: "variant-options (tag-taxonomy-enrichment): VERIFIED BY the tests above; no e2e scenario."
+
   - id: ai.tag-sku-hierarchy
     title: Granular SKU level hierarchical classification
     persona: seller
     priority: P1
-    summary: Each child SKU inherits the parent's tags and gets its own color and capacity facets, plus an OpenSearch nested document.
+    summary: Each child SKU inherits the parent's tags and gets its own facets, such as the capacity, plus an OpenSearch nested document.
     entry_route: /seller/new
     services: [ai]
     api:
@@ -6768,3 +6803,21 @@ features:
       unit:
         - "contexts/ai/ai/tests/unit/modules/recommendation/test_redis_adapters.py::test_a_failed_user_list_read_logs_no_user_id"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.typed-prompt-names-reasons
+    title: "Typed values: The prompt offers the reasons of the contract"
+    persona: admin
+    priority: P2
+    summary: "Typed values: The prompt offers the reasons of the contract (change typed-value-sets)"
+    entry_route: /
+    services: [ai]
+    acceptance:
+      - "When the screen builds its prompt"
+      - "Then it names every reason that a report can have and never the reason of the server"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/screen/test_llm_screen.py::test_the_prompt_names_every_reason_the_screen_may_give"
+        - "contexts/ai/ai/tests/unit/transport/test_ai_servicer.py::test_screen_listing_sends_the_reasons_and_the_unreadable_mark"
+    notes: "typed-value-sets (typed-app-values): VERIFIED BY the tests above; no e2e scenario."

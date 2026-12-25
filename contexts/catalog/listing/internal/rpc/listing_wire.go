@@ -5,8 +5,10 @@ import (
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	variantoptions "github.com/buidangphuc/agora/contracts/variant-options"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 
+	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/events"
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
 	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 )
@@ -23,6 +25,7 @@ func fromWire(l *listingv1.Listing) store.Listing {
 			Price:     v.GetPrice(),
 			Stock:     v.GetStock(),
 			ImageURL:  v.GetImageUrl(),
+			Options:   variantOptions(v.GetOptions()),
 		})
 	}
 	return store.Listing{
@@ -38,6 +41,14 @@ func fromWire(l *listingv1.Listing) store.Listing {
 		Stock:       l.GetStock(),
 		Variants:    variants,
 	}
+}
+
+func variantOptions(sent []*listingv1.VariantOption) []store.VariantOption {
+	out := make([]store.VariantOption, 0, len(sent))
+	for _, o := range sent {
+		out = append(out, store.VariantOption{Group: variantoptions.GroupID(o.GetGroup()), Value: o.GetValue(), CustomText: o.GetCustomText()})
+	}
+	return out
 }
 
 // domainStatus maps the proto enum to the stored string.
@@ -72,6 +83,7 @@ func toWire(l store.Listing) *listingv1.Listing {
 			Price:     v.Price,
 			Stock:     v.Stock,
 			ImageUrl:  v.ImageURL,
+			Options:   events.VariantOptionsWire(v.Options),
 		})
 	}
 	return &listingv1.Listing{

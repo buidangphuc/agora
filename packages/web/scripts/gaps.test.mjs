@@ -38,8 +38,12 @@ describe("gaps.md", () => {
     expect(rowIds).not.toContain("G6");
   });
 
-  it("V35 other gaps untouched: G1 and G3-G5 rows remain", () => {
-    for (const n of [1, 3, 4, 5]) {
+  it("web-config-cleanup gap removed: no row with id G1", () => {
+    expect(rowIds).not.toContain("G1");
+  });
+
+  it("V35 other gaps untouched: G3-G5 rows remain", () => {
+    for (const n of [3, 4, 5]) {
       expect(rowIds).toContain(`G${n}`);
     }
   });

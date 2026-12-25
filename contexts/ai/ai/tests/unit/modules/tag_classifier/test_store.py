@@ -123,7 +123,7 @@ async def test_restore_overlays_the_seed_and_survives_a_new_service():
     )
 
     second = TagClassifierService(store=RedisTaxonomyStore(_redis(server), prefix="p"))
-    assert second.list_tags(ListTagsRequest()).total == 25  # seed until restored
+    assert second.list_tags(ListTagsRequest()).total == 17  # seed until restored
     await second.restore()
 
     promoted = {
@@ -132,7 +132,7 @@ async def test_restore_overlays_the_seed_and_survives_a_new_service():
     }
     assert SLUG in promoted
     assert promoted[SLUG].synonyms == ["77w"]
-    assert len(promoted) == 26  # seed + the promoted tag
+    assert len(promoted) == 18  # seed + the promoted tag
     exploring = [
         t.slug
         for t in second.list_tags(ListTagsRequest(status=TagStatus.EXPLORING)).tags
@@ -150,7 +150,7 @@ async def test_restore_failure_serves_the_seed():
 
     service = TagClassifierService(store=Broken())
     await service.restore()
-    assert service.list_tags(ListTagsRequest()).total == 25
+    assert service.list_tags(ListTagsRequest()).total == 17
 
 
 @pytest.mark.parametrize("prefix", ["tagtax", "other"])

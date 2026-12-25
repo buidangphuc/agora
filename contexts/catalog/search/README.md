@@ -88,6 +88,8 @@ Behaviour of `SearchListings`:
   is `InvalidArgument` (also in saved searches). `Facets.tags` and `Facets.skus` in the response carry the
   per-group buckets, counting listings; `label` is the name of the tag in the taxonomy (`tag_labels` and
   `sku_labels` on the document, `group:slug=name`), empty for a listing indexed without it.
+- Colour and size (`sku.color`, `sku.size`) come only from the variant options of the event, never from words. Their values and
+  labels are the list `contracts/variant-options`: another value is `InvalidArgument`, and the facets return all values instead of 12.
 - A price-range bucket carries `price_from` (inclusive) and `price_to` (exclusive); its key is an opaque id.
 
 Consumes: modelserve over HTTP (`MODEL_SERVER_URL`: `/embed`, and `/rerank` when enabled), and, in

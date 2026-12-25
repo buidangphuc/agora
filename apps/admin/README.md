@@ -63,15 +63,14 @@ The tests need Node >= 22.12 (vitest 5, jsdom 26, the versions `packages/web` us
 
 `@fe-platform/tokens`, `ui`, `contract`, `gateway-server`, `session`, `checks` and `config` are packages of the npm workspace at the repository root (`docs/frontend/adr/FE-0009-one-npm-workspace.md`): a change in `packages/web/` is used here at once, with nothing to pack or copy. There is one `package-lock.json`, at the root. `Dockerfile.dockerignore` is the allow-list of the image build.
 
-| Variable | Default | Meaning |
-|---|---|---|
-| `GATEWAY_URL` | `http://127.0.0.1:8080` | Gateway base URL for server-side calls |
-| `NEXT_PUBLIC_GATEWAY_URL` | `http://localhost:8080` | Gateway origin allowed in the CSP `connect-src` (build time) |
-| `TRUSTED_PROXY_HOPS` | `1` | Reverse proxies in front of this server, for the client IP sent at login |
-| `OTEL_SERVICE_NAME` | `buyer` | Service name on gateway calls (`@fe-platform/gateway-server`) |
-| `COOKIE_SECURE` | unset | `true` forces `Secure` and the `__Host-` prefix on the admin cookies (TLS environments only) |
+| Variable | Read at | Default | Meaning |
+|---|---|---|---|
+| `GATEWAY_URL` | runtime | `http://127.0.0.1:8080` | Gateway base URL for server-side calls |
+| `NEXT_PUBLIC_GATEWAY_URL` | build | `http://localhost:8080` | Gateway origin allowed in the CSP `connect-src` |
+| `TRUSTED_PROXY_HOPS` | runtime | `1` | Reverse proxies in front of this server, for the client IP sent at login |
+| `COOKIE_SECURE` | runtime | unset | `true` forces `Secure` and the `__Host-` prefix on the admin cookies (TLS environments only) |
 
-There is no `NEXT_PUBLIC_*_APP_URL`: the admin app links to neither the buyer nor the seller app, and neither of them links here. `NEXT_PUBLIC_*` values are baked in at `next build`; the Dockerfile takes `NEXT_PUBLIC_GATEWAY_URL` and `NEXT_PUBLIC_APP_ENV` (which this app does not read) as build args.
+There is no `NEXT_PUBLIC_*_APP_URL`: the admin app links to neither the buyer nor the seller app, and neither of them links here. `build` settings are build args of the `Dockerfile` and are fixed in the image: a value in the container environment has no effect. `packages/web/scripts/app-settings.test.mjs` compares this table, the `Dockerfile` and compose.
 
 Local stack (from the repo root; the gateway has no `depends_on` link, so start it too):
 
@@ -91,10 +90,9 @@ Gate: `UNITS=admin tools/asdlc/ci_local.sh web` (`npm run proto`, `check`, `buil
 
 - `/admin/users` labels an erased account (`USER_STATUS_DELETED`) "Đã xóa" and shows no status form for it, but the status filter does not offer that status.
 - `/admin/eval/labelers` and `/admin/eval/batches` have no entry in the navigation (`src/components/shell/nav.ts`); an admin opens them by URL.
-- Duplicated with `apps/buyer` until shared pieces move to `packages/web` (plan step D): `src/features/auth/{LoginForm,actions}` (their helpers are shared: `@fe-platform/session`), `src/features/dispute/` (resolve action, allowed actions), `src/lib/useRouteRetry.ts`, `src/components/LinkButton.tsx`.
+- Duplicated with `apps/buyer` until shared pieces move to `packages/web` (plan step D): `src/features/auth/{LoginForm,actions}` (their helpers are shared: `@fe-platform/session`), `src/features/dispute/` (resolve action, allowed actions).
 - Platform vouchers cannot be deleted; they can only be stopped (`DeactivateVoucher`) or have `ends_at`/`quota` extended.
 - `/admin/campaigns/new`, the campaign edit form and `/admin/plans` have no e2e scenario; they are tested with an in-memory Connect transport only. The campaign list, its filter and cancel do have one (`e2e/tests/e2e/features/promo/promotion_admin_campaigns.feature`).
 - Ingress is not limited to a VPN or IP allow-list (gitops, FE-0006 open risk). Nothing deploys this app yet: `infra/gitops/services/admin.yaml` exists, but the ApplicationSet excludes it (`infra/gitops/apps/services.yaml`), it has no image tag, and no overlay sets `COOKIE_SECURE` for it (`infra/gitops/README.md` known gaps).
 - Locally the gateway trusts this app (`TRUSTED_PROXIES` in `infra/compose/services.yaml`); the gitops gateway config trusts only `buyer` (`infra/gitops/services/gateway.yaml`), so a deployed gateway records the pod IP instead of the operator's browser IP on admin login and refresh.
-- `OTEL_SERVICE_NAME` defaults to `buyer`; set it to `admin` in deployed environments.
 - No single sign-on by design (FE-0006): the buyer-seller hand-off (`@fe-platform/session` `createHandoffHandler`/`startHandoff`) throws for the admin preset, so an operator always signs in here.

@@ -141,12 +141,9 @@ fails the subcommand and needs manual repair. A database created before the sing
 version there and cannot be migrated; drop and recreate it.
 
 Deploy order: `REFRESH_TOKEN_HMAC_SECRET` must be in `identity-env` first (on an existing cluster `vault-config` syncs before
-this service, `docs/runbooks/refresh-token-key-rollout.md`), then run `migrate up`, then roll out the service. To requeue outbox rows
-parked as `failed` by hand:
-
-```sql
-UPDATE identity_outbox_events SET status='pending', attempts=0, available_at=now(), locked_until=NULL, error=NULL WHERE status='failed';
-```
+this service, `docs/runbooks/refresh-token-key-rollout.md`), then run `migrate up`, then roll out the service. Outbox rows
+parked as `failed` are requeued with `packages/go/cmd/outbox-requeue -table identity_outbox_events`
+(`docs/runbooks/alerts.md`, "OutboxRowsParked").
 
 ## Configuration
 

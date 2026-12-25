@@ -29,21 +29,21 @@ describe("ActiveFilters dynamic facets", () => {
           skus: [
             {
               group: "color",
-              buckets: [{ key: "xanh-navy", label: "Màu Xanh Navy", count: 1 }],
+              buckets: [{ key: "xanh-navy", label: "Xanh navy", count: 1 }],
             },
           ],
         }}
       />,
     );
     const remove = screen.getByRole("link", {
-      name: "Bỏ lọc Màu sắc: Màu Xanh Navy",
+      name: "Bỏ lọc Màu sắc: Xanh navy",
     });
     expect(remove).toHaveAttribute(
       "href",
       "/search?q=tai+nghe&sku.color=den&tag.connectivity=bluetooth-5-3",
     );
     expect(screen.getByText("Kết nối: Bluetooth 5.3")).toBeInTheDocument();
-    expect(screen.getByText("Màu sắc: Den")).toBeInTheDocument();
+    expect(screen.getByText("Màu sắc: Đen")).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Xóa tất cả bộ lọc" }),
     ).toHaveAttribute("href", "/search?q=tai+nghe");

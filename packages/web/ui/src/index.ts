@@ -90,6 +90,7 @@ export {
   type AsyncAction,
   useAsyncAction,
 } from "./useAsyncAction";
+export { useRouteRetry } from "./useRouteRetry";
 export {
   type FlowStatus,
   type FlowStep,

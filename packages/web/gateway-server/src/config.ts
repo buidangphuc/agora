@@ -5,7 +5,6 @@
  */
 export interface GatewayConfig {
   readonly gatewayUrl: string;
-  readonly serviceName: string;
 }
 
 function isHttpUrl(value: string): boolean {
@@ -24,10 +23,7 @@ export function loadGatewayConfig(
   if (!isHttpUrl(gatewayUrl)) {
     throw new Error(`GATEWAY_URL must be an http(s) URL, got "${gatewayUrl}"`);
   }
-  return Object.freeze({
-    gatewayUrl,
-    serviceName: env.OTEL_SERVICE_NAME?.trim() || "buyer",
-  });
+  return Object.freeze({ gatewayUrl });
 }
 
 export const gatewayConfig: GatewayConfig = loadGatewayConfig();

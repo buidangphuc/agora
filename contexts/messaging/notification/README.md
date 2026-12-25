@@ -28,7 +28,7 @@ anonymous principal or an empty id gives `Unauthenticated`; a non-user (service)
 | `UnsubscribeAlert` | Idempotent; an unknown or foreign id is a no-op success, an empty one `InvalidArgument`. |
 | `ListAlertSubscriptions` | Caller's subscriptions. |
 | `GetNotificationPrefs` | Stored prefs, or defaults when the user has none (`prefs.DefaultPrefs`). |
-| `UpdateNotificationPrefs` | Upserts `type_enabled` (keyed by `NotificationType` enum name) and `digest_freq`. |
+| `UpdateNotificationPrefs` | Upserts `type_enabled` (keyed by `NotificationType` enum name). |
 
 The gRPC server registers the standard health service; reflection only when `GRPC_REFLECTION_ENABLED` is set in a local ENV.
 
@@ -88,7 +88,7 @@ Database `notification_db` on the shared Postgres (user `notification_svc`). Mig
 |---|---|
 | `notifications` | `id`, `user_id`, `title`, `body`, `type` (int), `link_url`, `is_read`, `created_at`; index `(user_id, created_at DESC)`. |
 | `alert_subscriptions` | Unique `(user_id, listing_id, type)`; index `(listing_id, type)` used by the listing consumer. |
-| `notification_prefs` | One row per user: `prefs` JSONB, `digest_freq` int, `updated_at`; index on `digest_freq`. |
+| `notification_prefs` | One row per user: `prefs` JSONB and `updated_at`. |
 | `processed_events`, `listing_last_seen` | Durable consumer state: dedupe ledger `(consumer, event_id)`, and last `price` (BIGINT) and `stock` (INT) per listing, each nullable (null means unknown prior). |
 | `mock_mails` | Mails of the mock sender: `user_id`, `to_address`, `subject`, `body` (holds a live link), `created_at`. Deleted after 24 hours (at start and hourly) and on erasure. |
 | `listing_low_stock_state` | Per listing: `seller_id`, `title`, and `low` (whether stock is currently at or below the threshold). |
@@ -190,8 +190,6 @@ to exist.
 ## Known gaps
 
 - **No real mail sender.** Without `MOCK_DATA=mail` every account mail is dead-lettered, so an address stays pending and nobody can reset a password.
-- **No digest delivery.** `digest_freq` is stored and `BundleDigest` (`internal/prefs`) / `ListUsersByDigestFreq`
-  exist, but nothing calls them: no scheduler runs and no digest notification is ever produced.
 - **`promotion.events` is not consumed.** The topic is created by `redpanda-init`, but no code references it.
   `NOTIFICATION_TYPE_PROMOTION` notifications are never produced by this service.
 - **No scope checks.** Handlers only require a user principal; no RPC calls

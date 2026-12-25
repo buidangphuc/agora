@@ -92,6 +92,16 @@ A change here reaches every service of the root module in the same commit, so ru
   Flags: `-dlq-topic` (required), `-group` (default `<dlq-topic>.redrive`), `-target-topic`, `-max` (0 means no limit), `-dry-run`. Fix the cause of the failures first, or the records return to the DLQ.
 - `grpcx.Status` order: (1) an error that itself is a gRPC status with a code other than `Unknown` is returned unchanged; (2) `context.Canceled` and `DeadlineExceeded`; (3) the first `ErrorTable` rule that matches with `errors.Is`; (4) Postgres unique violation to `AlreadyExists`; (5) an error wrapping a gRPC status with code `NotFound`, `InvalidArgument`, `FailedPrecondition`, `AlreadyExists`, `ResourceExhausted`, `Unavailable`, `DeadlineExceeded` or `Canceled` keeps the code with a fixed message and is logged at Warn; (6) everything else, including a wrapped `PermissionDenied` or `Unauthenticated`, becomes `Internal` "internal error". Upstream text never reaches the caller from steps 2 to 6; add an `ErrorTable` rule for any other mapping.
 - Outbox backlog: the relayer registers the observable gauge `outbox.rows` (unit `{row}`) on `RelayerOptions.Meter` (default: the global meter provider) while `Run` is active; `Store.RegisterMetrics(meter)` does the same for a service that reads its own store. The attribute `state` is `pending`, `backing_off` or `parked`. Alert when `outbox.rows{state="parked"} > 0`: a parked row blocks its aggregate until `Store.Requeue` or `Store.RequeueParked`.
+- Parked outbox rows: `Store.ListParked(ctx, filter, limit)` and `Store.CountParked(ctx, filter)` show what a `RequeueFilter` (`EventID`, `Topic`, `ErrorContains`) matches, without payload and aggregate id. The command `cmd/outbox-requeue` reads `DATABASE_URL`, prints the matching rows and their number as one JSON line, and changes them only with `-apply`:
+
+  ```sh
+  DATABASE_URL=postgres://... go run ./packages/go/cmd/outbox-requeue \
+    -table order_outbox_events -error-contains "MESSAGE_TOO_LARGE"
+  DATABASE_URL=postgres://... go run ./packages/go/cmd/outbox-requeue \
+    -table order_outbox_events -error-contains "MESSAGE_TOO_LARGE" -apply
+  ```
+
+  Flags: `-table` (required), exactly one of `-event-id`, `-topic`, `-error-contains` and `-all`, `-limit` (rows printed, default 100; `-apply` requeues all that match), `-apply`. `-topic` finds only rows that name a topic of their own. Fix the cause first, or the rows are parked again. Exit code 2 means wrong flags, 1 a failed run.
 - `ENV` must be one of `local`, `test`, `staging`, `stage`, `prod`, `production` (the strict values case-insensitively); any other value, such as `prd`, fails `Load`.
 
 ## v1.0.2 rules
@@ -190,7 +200,7 @@ v1 changes API and configuration on purpose; there are no deprecated aliases. Th
 
 `seq` orders events: `created_at` is the transaction start, so events enqueued in one transaction tie on it.
 
-Parked rows: alert on `Store.Stats(ctx).Parked` (a parked row blocks its aggregate). After fixing the cause, `Store.Requeue(ctx, eventID)` resets one row; `Store.RequeueParked(ctx, outbox.RequeueFilter{Topic: ..., ErrorContains: ...})` resets every parked row that matches. Do not edit rows by hand. Only an error permanent for the record parks a row (`MessageTooLarge`, `RecordListTooLarge`, `CorruptMessage`, `InvalidRecord`, `InvalidTimestamp`, or one a custom `Publisher` wraps in `outbox.Permanent`); everything else retries and is logged at ERROR after `RelayerOptions.AlertAfter` attempts.
+Parked rows: alert on `Store.Stats(ctx).Parked` (a parked row blocks its aggregate). After fixing the cause, `Store.Requeue(ctx, eventID)` resets one row; `Store.RequeueParked(ctx, outbox.RequeueFilter{Topic: ..., ErrorContains: ...})` resets every parked row that matches; the command `cmd/outbox-requeue` does it from a shell. Do not edit rows by hand. Only an error permanent for the record parks a row (`MessageTooLarge`, `RecordListTooLarge`, `CorruptMessage`, `InvalidRecord`, `InvalidTimestamp`, or one a custom `Publisher` wraps in `outbox.Permanent`); everything else retries and is logged at ERROR after `RelayerOptions.AlertAfter` attempts.
 
 ### From v0.1.1
 

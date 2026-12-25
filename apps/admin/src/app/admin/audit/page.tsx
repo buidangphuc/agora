@@ -1,7 +1,6 @@
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import type { Metadata } from "next";
 
-import { LinkButton } from "@/components/LinkButton";
 import { AuditLogView } from "@/features/admin/AuditLogView";
 import {
   type SearchParams,
@@ -9,6 +8,7 @@ import {
 } from "@/features/admin/domain/auditFilters";
 import { queryAuditLog } from "@/lib/gateway/audit";
 import { getPrincipal, getToken } from "@/lib/gateway/session";
+import { LinkButton } from "@fe-platform/ui/adapters/LinkButton";
 import { Result } from "@fe-platform/ui/adapters/Result";
 
 export const metadata: Metadata = {

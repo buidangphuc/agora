@@ -15,3 +15,6 @@ breaking:
   ignore_only:
     FIELD_NO_DELETE:
       - platform/identity/v1/identity.proto
+      - platform/notification/v1/notification.proto
+    ENUM_NO_DELETE:
+      - platform/notification/v1/notification.proto

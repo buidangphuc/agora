@@ -288,6 +288,18 @@ describe("dynamic facet params (tag.<group> / sku.<group>)", () => {
     });
   });
 
+  it("drops a colour or size that is not on the list", () => {
+    const s = parseSearchParams({
+      "sku.color": "do,khong-co",
+      "sku.size": "size-l",
+      "sku.capacity": "512gb",
+    });
+    expect(s.attrs).toEqual({
+      "sku.color": ["do"],
+      "sku.capacity": ["512gb"],
+    });
+  });
+
   it("round-trips through buildSearchHref in stable key order and resets the page", () => {
     const s = parseSearchParams({
       q: "ao",
