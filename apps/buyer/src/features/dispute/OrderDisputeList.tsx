@@ -4,7 +4,8 @@ import type { ViewDispute } from "@/lib/gateway/disputes";
 import type { ViewOrderReturn } from "@/lib/gateway/orders";
 import { ReturnStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 
-type ClaimedReturn = Pick<ViewOrderReturn, "id" | "status" | "autoRefundAt">;
+type ClaimedReturn = Pick<ViewOrderReturn, "id" | "status" | "autoRefundAt"> &
+  Partial<Pick<ViewOrderReturn, "xuPart" | "valuedAt">>;
 
 function isCashReturn(ret: ClaimedReturn): boolean {
   return (
@@ -43,6 +44,14 @@ export function OrderDisputeList({
               {d.rulingText !== "" && (
                 <p className="text-text-primary">{d.rulingText}</p>
               )}
+              {d.ruling === "BUYER_FAVOUR" &&
+                returns.some(
+                  (r) => r.id === d.returnId && r.valuedAt && r.xuPart,
+                ) && (
+                  <p className="text-text-secondary">
+                    Phần trả bằng xu đã được trả về tài khoản xu của bạn
+                  </p>
+                )}
               {d.ruling === "BUYER_FAVOUR" &&
                 returns.some((r) => r.id === d.returnId && isCashReturn(r)) && (
                   <p className="text-text-secondary">

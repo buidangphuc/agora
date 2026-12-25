@@ -28,6 +28,7 @@ const (
 	evReturnRequested = "platform.order.v1.ReturnRequested"
 	evReturnRefunded  = "platform.order.v1.ReturnRefunded"
 	evReturnSettled   = "platform.order.v1.ReturnSettledOutside"
+	evDirectRefund    = "platform.order.v1.OrderRefundRecorded"
 )
 
 func NewOrderHandler(pool TxBeginner, logger *slog.Logger) consume.Handler {
@@ -59,6 +60,8 @@ func NewOrderHandler(pool TxBeginner, logger *slog.Logger) consume.Handler {
 			msg = &orderv1.ReturnRefunded{}
 		case evReturnSettled:
 			msg = &orderv1.ReturnSettledOutside{}
+		case evDirectRefund:
+			msg = &orderv1.OrderRefundRecorded{}
 		default:
 			return nil
 		}
@@ -112,12 +115,12 @@ func buildOrderNotification(ctx context.Context, logger *slog.Logger, msg proto.
 		if e.GetSellerId() == "" {
 			return skip("OrderPlaced")
 		}
-		return sellerNewOrder(e.GetSellerId(), e.GetOrderId(), e.GetTotalAmount(), e.GetCurrency(), e.GetShipBy()), nil
+		return sellerNewOrder(e.GetSellerId(), e.GetOrderId(), e.GetTotalAmount()+e.GetXuAmount(), e.GetCurrency(), e.GetShipBy()), nil
 	case *orderv1.OrderPaidEvent:
 		if e.GetSellerId() == "" {
 			return skip("OrderPaidEvent")
 		}
-		return sellerNewOrder(e.GetSellerId(), e.GetOrderId(), e.GetTotalAmount(), e.GetCurrency(), e.GetShipBy()), nil
+		return sellerNewOrder(e.GetSellerId(), e.GetOrderId(), e.GetTotalAmount()+e.GetXuAmount(), e.GetCurrency(), e.GetShipBy()), nil
 	case *orderv1.OrderPaymentReminder:
 		if e.GetBuyerId() == "" {
 			return skip("OrderPaymentReminder")
@@ -162,16 +165,23 @@ func buildOrderNotification(ctx context.Context, logger *slog.Logger, msg proto.
 		if e.GetBuyerId() == "" {
 			return skip("ReturnRefunded")
 		}
-		return orderNotification(e.GetBuyerId(), "Yêu cầu trả hàng đã được hoàn tiền",
-			fmt.Sprintf("Đơn %s đã được hoàn %d", e.GetOrderId(), e.GetRefundAmount()),
+		title, body := returnRefundText(e)
+		return orderNotification(e.GetBuyerId(), title, body,
 			"/account/orders/"+e.GetOrderId()), nil
 	case *orderv1.ReturnSettledOutside:
 		if e.GetBuyerId() == "" {
 			return skip("ReturnSettledOutside")
 		}
 		return orderNotification(e.GetBuyerId(), "Người bán báo đã hoàn tiền",
-			"Người bán báo đã hoàn tiền cho đơn "+e.GetOrderId()+" ngoài hệ thống. Nếu chưa nhận được tiền, hãy báo trong 7 ngày",
+			"Người bán báo đã hoàn tiền cho đơn "+e.GetOrderId()+" ngoài hệ thống. "+returnedXuText(e.GetXuAmount())+"Nếu chưa nhận được tiền, hãy báo trong 7 ngày",
 			"/account/orders/"+e.GetOrderId()+"?tab=returns"), nil
+	case *orderv1.OrderRefundRecorded:
+		if e.GetBuyerId() == "" {
+			return skip("OrderRefundRecorded")
+		}
+		return orderNotification(e.GetBuyerId(), "Đơn hàng đã được hoàn tiền",
+			fmt.Sprintf("Đơn %s đã được hoàn %s", e.GetOrderId(), partsText(e.GetRefundAmount()-e.GetXuAmount(), e.GetXuAmount(), e.GetCurrency())),
+			"/account/orders/"+e.GetOrderId()), nil
 	}
 	return nil, nil
 }
@@ -184,11 +194,52 @@ func cancelText(e *orderv1.OrderCancelled) (title, body string) {
 	case orderv1.CancelReason_CANCEL_REASON_SELLER_UNAVAILABLE:
 		body = "Đơn " + e.GetOrderId() + " đã bị hủy vì người bán không thể giao hàng"
 		if e.GetPreviousStatus() == orderv1.OrderStatus_ORDER_STATUS_PAID {
-			body += ". Số tiền đã thanh toán sẽ được hoàn lại"
+			body += ". " + cancelledPartsText(e.GetTotalAmount(), e.GetXuAmount())
 		}
 		return "Đơn hàng đã bị hủy vì người bán không thể giao hàng", body
 	}
 	return "", ""
+}
+
+func cancelledPartsText(money, xu int64) string {
+	switch {
+	case xu == 0:
+		return "Số tiền đã thanh toán sẽ được hoàn lại"
+	case money == 0:
+		return fmt.Sprintf("%d xu đã dùng sẽ được hoàn lại", xu)
+	default:
+		return fmt.Sprintf("Số tiền đã thanh toán và %d xu sẽ được hoàn lại", xu)
+	}
+}
+
+func returnRefundText(e *orderv1.ReturnRefunded) (title, body string) {
+	title, body = "Yêu cầu trả hàng đã được hoàn tiền", fmt.Sprintf("Đơn %s đã được hoàn %d", e.GetOrderId(), e.GetRefundAmount())
+	switch {
+	case e.GetOrderXuAmount() == 0:
+		return title, body
+	case e.GetOrderTotalAmount() == 0:
+		return "Yêu cầu trả hàng đã được hoàn xu", body + " xu vào tài khoản xu của bạn"
+	default:
+		return title, body + ": tiền về phương thức thanh toán, xu về tài khoản xu của bạn"
+	}
+}
+
+func returnedXuText(xu int64) string {
+	if xu == 0 {
+		return ""
+	}
+	return fmt.Sprintf("%d xu được trả về tài khoản xu của bạn. ", xu)
+}
+
+func partsText(money, xu int64, currency string) string {
+	switch {
+	case xu == 0:
+		return fmt.Sprintf("%d %s", money, currency)
+	case money == 0:
+		return fmt.Sprintf("%d xu", xu)
+	default:
+		return fmt.Sprintf("%d %s và %d xu", money, currency, xu)
+	}
 }
 
 func sellerNewOrder(seller, orderID string, amount int64, currency string, shipBy *timestamppb.Timestamp) *notificationv1.Notification {

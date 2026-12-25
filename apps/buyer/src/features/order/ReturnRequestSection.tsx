@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 
+import { formatXu } from "@/components/ui/format";
 import { formatDateTime } from "@/domain/dateTime";
 import { EscalateDisputeModal } from "@/features/dispute/EscalateDisputeModal";
 import { OrderDisputeList } from "@/features/dispute/OrderDisputeList";
@@ -40,6 +41,8 @@ function claimOf(ret: ViewOrderReturn) {
 export function ReturnRequestSection({
   orderId,
   orderTotal,
+  money = orderTotal,
+  xu = 0,
   initialReturns = [],
   canRequest = false,
   sellerId = "",
@@ -48,6 +51,8 @@ export function ReturnRequestSection({
 }: {
   orderId: string;
   orderTotal: number;
+  money?: number;
+  xu?: number;
   initialReturns?: ViewOrderReturn[];
   /** Offer the request action inside the empty state. */
   canRequest?: boolean;
@@ -87,8 +92,22 @@ export function ReturnRequestSection({
                   label: "Số tiền hoàn",
                   children: `${ret.refundAmount.toLocaleString("vi-VN")}₫`,
                 },
+                ...(ret.xuPart > 0
+                  ? [
+                      {
+                        key: "parts",
+                        label: "Gồm",
+                        children: `${ret.cashPart.toLocaleString("vi-VN")}₫ tiền mặt và ${formatXu(ret.xuPart)}`,
+                      },
+                    ]
+                  : []),
               ]}
             />
+            {ret.xuPart > 0 && ret.valuedAt !== "" && (
+              <p className="text-sm text-text-secondary">
+                {formatXu(ret.xuPart)} đã được trả về tài khoản xu của bạn.
+              </p>
+            )}
             {ret.status === ReturnStatus.APPROVED &&
               ret.autoRefundAt !== "" && (
                 <p
@@ -127,6 +146,8 @@ export function ReturnRequestSection({
         onClose={() => setOpen(false)}
         orderId={orderId}
         orderTotal={orderTotal}
+        money={money}
+        xu={xu}
         onCreated={addReturn}
       />
 

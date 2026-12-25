@@ -1,8 +1,8 @@
+DROP TABLE IF EXISTS seller_listing_events;
+DROP TABLE IF EXISTS review_replies;
 DROP TABLE IF EXISTS engagement_outbox_events;
 DROP TABLE IF EXISTS reports;
 DROP TABLE IF EXISTS outbox;
-DROP TABLE IF EXISTS checkins;
-DROP TABLE IF EXISTS loyalty_accounts;
 DROP TABLE IF EXISTS seller_listings;
 DROP TABLE IF EXISTS follows;
 DROP TABLE IF EXISTS view_history;

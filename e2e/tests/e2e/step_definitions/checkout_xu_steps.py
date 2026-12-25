@@ -30,6 +30,7 @@ def _cancel(oic, name: str, order: dict) -> None:  # noqa: F811
 def given_buyer(oic, name: str, amount: int) -> None:  # noqa: F811
     actor = s.register(oic, name, "buyer")
     s.ensure_address(oic, actor)
+    xu.first_purchase(oic, actor)
     xu.publish_reward(uuid.uuid4().hex, actor.user_id, amount)
     _wait_balance(oic, name, amount)
 

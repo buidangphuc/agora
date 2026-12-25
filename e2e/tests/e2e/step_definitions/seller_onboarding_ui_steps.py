@@ -7,6 +7,8 @@ user_enforcement_steps through the shared `ueui` state bucket.
 
 from __future__ import annotations
 
+import uuid
+
 from playwright.sync_api import expect
 from pytest_bdd import given, parsers, then, when
 
@@ -69,11 +71,13 @@ def open_on_seller_app(world: World, path: str) -> None:
     world.page.goto(_seller(world, path), wait_until="domcontentloaded")
 
 
-@when("the buyer clicks the onboarding button")
+@when("the buyer names the shop and clicks the onboarding button")
 def click_onboarding(world: World) -> None:
     button = _button(world)
     expect(button).to_be_visible(timeout=timeouts.NAVIGATION)
     LoginPage(world.page).wait_until_interactive(button)
+    _x(world)["shop_name"] = f"Shop E2E {uuid.uuid4().hex[:8]}"
+    world.page.get_by_label("Tên shop").fill(_x(world)["shop_name"])
     _x(world)["click_index"] = len(_x(world).get("visited", []))
     button.click()
 
@@ -120,5 +124,14 @@ def gateway_seller_role(world: World) -> None:
 @then("the seller centre renders")
 def seller_centre(world: World) -> None:
     expect(world.page.get_by_text("Tổng quan gian hàng").first).to_be_visible(
+        timeout=timeouts.NAVIGATION
+    )
+
+
+@then("the shop page of the buyer app shows the chosen shop name")
+def shop_page_name(world: World) -> None:
+    base = world.settings.base_url.rstrip("/")
+    world.page.goto(f"{base}/shop/{_x(world)['buyer']['id']}", wait_until="domcontentloaded")
+    expect(world.page.get_by_role("heading", name=_x(world)["shop_name"])).to_be_visible(
         timeout=timeouts.NAVIGATION
     )

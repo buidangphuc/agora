@@ -13,6 +13,7 @@ import { reorder } from "@/lib/gateway/cart";
 import {
   type ConfirmedAddressInput,
   type ShopVoucherInput,
+  type ViewOrder,
   type ViewOrderReturn,
   cancelOrder,
   confirmReceipt,
@@ -20,14 +21,15 @@ import {
   createReturnRequest,
 } from "@/lib/gateway/orders";
 import { orderErrorReason } from "@fe-platform/contract/order-errors";
-import type { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
+import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { findCancelReason } from "./domain/cancelReasons";
 import { UNAVAILABLE_RETRY_MESSAGE } from "./domain/shippingCopy";
 import { buyerOrderError } from "./refusals";
 
 export interface CheckoutData {
   orderIds: string[];
-  paymentUrl?: string;
+  /** Where the buyer goes next; the order list when unset. */
+  nextUrl?: string;
 }
 
 const CHECKOUT_IN_PROGRESS =
@@ -40,6 +42,8 @@ export interface CheckoutInput {
   shopVouchers?: ShopVoucherInput[];
   platformVoucherCode?: string;
   confirmedAddress?: ConfirmedAddressInput;
+  xuAmount?: number;
+  expectedTotal?: number;
   idempotencyKey?: string;
 }
 
@@ -51,7 +55,25 @@ export type CheckoutResult =
       priceChanged?: boolean;
       addressChanged?: boolean;
       addressNotFound?: boolean;
+      /** The xu or the total changed: load the preview again. */
+      quoteChanged?: boolean;
     };
+
+function nextPage(
+  orders: Pick<ViewOrder, "id" | "paymentMethod">[],
+  method?: PaymentMethod,
+): string | undefined {
+  const unpaid = orders.find(
+    (o) => o.paymentMethod !== PaymentMethod.NOT_NEEDED,
+  );
+  if (unpaid)
+    return method && method !== PaymentMethod.COD
+      ? `/checkout/pay/${unpaid.id}`
+      : undefined;
+  return orders.length === 1
+    ? `/account/orders/${orders[0]?.id}?success=1`
+    : undefined;
+}
 
 export async function checkoutAction(
   input: CheckoutInput,
@@ -66,15 +88,13 @@ export async function checkoutAction(
         shopVouchers: input.shopVouchers,
         platformVoucherCode: input.platformVoucherCode,
         confirmedAddress: input.confirmedAddress,
+        xuAmount: input.xuAmount,
+        expectedTotal: input.expectedTotal,
       },
     );
 
     const orderIds = orders.map((o) => o.id);
-    const online =
-      orders.length > 0 && input.paymentMethod && input.paymentMethod !== 1;
-    const paymentUrl = online ? `/checkout/pay/${orders[0].id}` : undefined;
-
-    return ok({ orderIds, paymentUrl });
+    return ok({ orderIds, nextUrl: nextPage(orders, input.paymentMethod) });
   } catch (err: unknown) {
     if (err instanceof ConnectError && err.code === Code.Aborted) {
       return fail(CHECKOUT_IN_PROGRESS);
@@ -91,6 +111,11 @@ export async function checkoutAction(
       case "ADDRESS_CHANGED":
         revalidatePath("/checkout");
         return { ok: false, error, addressChanged: true };
+      case "XU_SHORT":
+      case "XU_AMOUNT_CHANGED":
+      case "XU_FIRST_PURCHASE_NEEDED":
+        revalidatePath("/checkout");
+        return { ok: false, error, quoteChanged: true };
       case "ADDRESS_NOT_FOUND":
         return { ok: false, error, addressNotFound: true };
       default:

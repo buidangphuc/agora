@@ -29,15 +29,6 @@ CREATE TABLE chat_messages (
 );
 CREATE INDEX idx_chat_messages_thread ON chat_messages (thread_id, created_at);
 
-CREATE TABLE quick_replies (
-    id         VARCHAR(64) PRIMARY KEY,
-    seller_id  VARCHAR(64) NOT NULL,
-    body       TEXT        NOT NULL,
-    sort_order INT         NOT NULL DEFAULT 0,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-CREATE INDEX idx_quick_replies_seller ON quick_replies (seller_id, sort_order);
-
 CREATE TABLE chat_outbox_events (
     event_id       TEXT        PRIMARY KEY,
     aggregate_type TEXT        NOT NULL,

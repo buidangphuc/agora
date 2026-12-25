@@ -11,6 +11,7 @@ import { VoucherService } from "@fe-platform/contract/platform/promotion/v1/prom
 import {
   type CreateVoucherRequest,
   type DeactivateVoucherRequest,
+  type DeleteVoucherRequest,
   DiscountType,
   type GetVoucherRequest,
   type ListVouchersRequest,
@@ -23,6 +24,7 @@ import { makeClients } from "./client.js";
 import {
   createPlatformVoucher,
   deactivateVoucher,
+  deleteVoucher,
   getVoucher,
   listPlatformVouchers,
   updateVoucher,
@@ -36,6 +38,7 @@ type Impl = {
   getVoucher?: (req: GetVoucherRequest) => unknown;
   createVoucher?: (req: CreateVoucherRequest) => unknown;
   deactivateVoucher?: (req: DeactivateVoucherRequest) => unknown;
+  deleteVoucher?: (req: DeleteVoucherRequest) => unknown;
   updateVoucher?: (req: UpdateVoucherRequest) => unknown;
 };
 
@@ -54,6 +57,8 @@ function useFakeGateway(impl: Impl) {
         (impl.createVoucher ?? unimplemented)(req),
       deactivateVoucher: (req: DeactivateVoucherRequest) =>
         (impl.deactivateVoucher ?? unimplemented)(req),
+      deleteVoucher: (req: DeleteVoucherRequest) =>
+        (impl.deleteVoucher ?? unimplemented)(req),
       updateVoucher: (req: UpdateVoucherRequest) =>
         (impl.updateVoucher ?? unimplemented)(req),
     } as never);
@@ -485,5 +490,33 @@ describe("updateVoucher over a fake transport", () => {
     expect(await updateVoucher("v-1", { quota: 150 })).toEqual({
       status: "failed",
     });
+  });
+});
+
+describe("deleteVoucher", () => {
+  it("sends the voucher id and tells a voucher that runs again from a failure", async () => {
+    const ids: string[] = [];
+    useFakeGateway({
+      deleteVoucher: (req) => {
+        ids.push(req.voucherId);
+        return { archived: true };
+      },
+    });
+    expect(await deleteVoucher("v-1")).toEqual({ status: "ok" });
+    expect(ids).toEqual(["v-1"]);
+
+    for (const [reason, status] of [
+      ["VOUCHER_NOT_DELETABLE", "not_deletable"],
+      ["OTHER", "failed"],
+    ]) {
+      useFakeGateway({
+        deleteVoucher: () => {
+          throw new ConnectError("no", Code.FailedPrecondition, undefined, [
+            new ErrorInfo({ reason, domain: "promotion.platform" }),
+          ]);
+        },
+      });
+      expect(await deleteVoucher("v-1")).toEqual({ status });
+    }
   });
 });

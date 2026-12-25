@@ -13,7 +13,7 @@ import (
 func TestTheOrderContractNamesXu(t *testing.T) {
 	messages := orderv1.File_platform_order_v1_order_proto.Messages()
 	for name, number := range map[string]int32{
-		"Order": 28, "OrderPlaced": 10, "CheckoutGroupQuote": 11, "CreateOrderRequest": 8, "PreviewCheckoutRequest": 5, "PreviewCheckoutResponse": 12,
+		"Order": 28, "OrderPlaced": 10, "OrderPaidEvent": 13, "CheckoutGroupQuote": 11, "CreateOrderRequest": 8, "PreviewCheckoutRequest": 5, "PreviewCheckoutResponse": 12,
 	} {
 		found := messages.ByName(protoreflect.Name(name)).Fields().ByName("xu_amount")
 		if found == nil || int32(found.Number()) != number {

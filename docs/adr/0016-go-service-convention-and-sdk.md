@@ -94,7 +94,7 @@ func Run(ctx context.Context, s config.Settings) error {
 
 `packages/go/examples/hello/internal/app/app.go` is the full version.
 
-- Migrations: files `NNNN_name.up.sql` / `.down.sql` (four digits) in `contexts/<context>/migrations/<unit>`, never in the service. The image `agora-<context>-migrations` applies them as `<unit>_migrator` before the service starts: a PreSync Job on a cluster, the `<unit>-migrate` job in compose. The service never migrates, embeds no SQL, and logs in as `<unit>_app`, which reads and writes rows only. A failed migration stops the rollout, not a running service.
+- Migrations: files `NNNN_name.up.sql` / `.down.sql` (four digits) in `contexts/<context>/migrations/<unit>`, never in the service. The down files are for tests only. The image `agora-<context>-migrations` holds the up files and applies them as `<unit>_migrator` before the service starts: a PreSync Job on a cluster, the `<unit>-migrate` job in compose. The service never migrates, embeds no SQL, and logs in as `<unit>_app`, which reads and writes rows only. A failed migration stops the rollout, not a running service.
 - Health: one `healthx.Health`, interval `healthx.DefaultInterval`, a component (`lifecycle.Func(health.Run)`), `OnShutdown: health.Drain`. A checker is named after its dependency (`"postgres"`).
 
 ### Run(ctx) error and lifecycle

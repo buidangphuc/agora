@@ -56,6 +56,8 @@ function order(status: OrderStatus, extra: Partial<ViewOrder> = {}): ViewOrder {
     id: "order-12345678",
     status,
     totalAmount: 330000,
+    xuAmount: 0,
+    orderValue: 330000,
     paymentMethod: PaymentMethod.MOCK_MOMO,
     paymentMethodText: "Ví điện tử MoMo (Demo)",
     paymentDueAt: FUTURE,
@@ -298,6 +300,12 @@ describe("Checkout coherence: pay page", () => {
       OrderStatus.PENDING,
       { paymentMethod: PaymentMethod.COD },
       "Đơn hàng thanh toán khi nhận hàng",
+    ],
+    [
+      "0 dong",
+      OrderStatus.PENDING,
+      { paymentMethod: PaymentMethod.NOT_NEEDED },
+      "Đơn hàng không cần thanh toán",
     ],
     [
       "CANCELLED",

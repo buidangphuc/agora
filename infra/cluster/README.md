@@ -197,6 +197,21 @@ images, so ArgoCD cannot render it and a rollback to it cannot work. Remove them
 Then release `platform` first, and every context after it. If a cluster still runs with the old ApplicationSets `dev-platform` and `dev-services`, delete that cluster with `cluster-delete` before `cluster-up`: two sets of
 ApplicationSets would own the same Applications.
 
+### Databases from before the single initial migrations
+The migrations of each database were joined into one initial file. The Job of a new release fails on a database that ran the older files (`no migration found for version`), and a database that stopped at version 1 of a
+longer chain stays without the missing tables and columns. No database holds real data, so create the cluster again. The release files in Gitea outlive it and name the old migration images, so remove them before `cluster-up`;
+otherwise ArgoCD builds the old databases again. First end every preview with `agora_env.py preview down <id>`. Then, from the repository root, with Gitea running:
+
+```bash
+make -C infra/cluster cluster-delete CONFIRM=marketplace
+(cd tools/devenv && ../../e2e/.venv/bin/python -c 'import gitea; gitea.write("remove the releases from before the single initial migrations", lambda tree: [f.unlink() for f in tree.glob("envs/*/releases/*.yaml")])')
+make -C infra/cluster cluster-up
+e2e/.venv/bin/python tools/devenv/deploy.py dev platform
+e2e/.venv/bin/python tools/devenv/deploy.py dev audit growth identity edge admin
+```
+
+`cluster-delete` removes the databases, topics and generated Secrets of every environment and preview for good. For `staging`, continue with the first release under "Staging". These commands were not run as a whole.
+
 ## Smoke
 `agora_env.py preview e2e <id>` runs the `@smoke` scenarios of `e2e` against a preview on the cluster (`infra/gitops/README.md` "E2E preview"). No smoke run
 covers `dev`; check it with `curl -k https://api.dev.localtest.me/healthz`.

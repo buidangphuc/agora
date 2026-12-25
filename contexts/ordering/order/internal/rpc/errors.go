@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"strconv"
 
 	"google.golang.org/grpc/codes"
 
@@ -27,6 +28,7 @@ var (
 	errShopVoucherPerSeller = errors.New("only one shop voucher per seller")
 	errVoucherCodeRepeated  = errors.New("a voucher code can be used only once")
 	errXuAmountNegative     = errors.New("xu_amount must not be negative")
+	errMethodNotForClients  = errors.New("payment_method must be a method the buyer can choose")
 )
 
 func refusal(target error, code codes.Code, message, reason string) grpcx.Rule {
@@ -41,6 +43,15 @@ func voucherRefusal(err error) grpcx.Rule {
 	return refusal(order.ErrVoucherRejected, codes.FailedPrecondition, err.Error(), reasonVoucherRejected)
 }
 
+func buyerLimitRefusal(err error) grpcx.Rule {
+	rule := refusal(order.ErrFlashBuyerLimit, codes.FailedPrecondition, "", "FLASH_BUYER_LIMIT")
+	var limit *order.FlashBuyerLimitError
+	if errors.As(err, &limit) && limit.Known {
+		rule.Metadata = map[string]string{"allowed": strconv.FormatInt(limit.Allowed, 10)}
+	}
+	return rule
+}
+
 func errorRules() []grpcx.Rule {
 	return []grpcx.Rule{
 		{Target: store.ErrOrderNotFound, Code: codes.NotFound, Message: "order not found"},
@@ -53,6 +64,8 @@ func errorRules() []grpcx.Rule {
 		refusal(errShopVoucherPerSeller, codes.InvalidArgument, "", reasonVoucherCombination),
 		refusal(errVoucherCodeRepeated, codes.InvalidArgument, "", reasonVoucherCombination),
 		{Target: errXuAmountNegative, Code: codes.InvalidArgument},
+		{Target: errMethodNotForClients, Code: codes.InvalidArgument},
+		refusal(order.ErrXuFirstPurchaseNeeded, codes.FailedPrecondition, "", "XU_FIRST_PURCHASE_NEEDED"),
 		refusal(order.ErrXuShort, codes.FailedPrecondition, "", "XU_SHORT"),
 		refusal(order.ErrXuAmountChanged, codes.FailedPrecondition, "the amount to pay has changed", "XU_AMOUNT_CHANGED"),
 		refusal(order.ErrEmptyCart, codes.FailedPrecondition, "", "CART_EMPTY"),
@@ -83,7 +96,7 @@ func errorRules() []grpcx.Rule {
 }
 
 func fail(ctx context.Context, logger *slog.Logger, err error, first ...grpcx.Rule) error {
-	table, terr := grpcx.NewErrorTable(append(first, errorRules()...)...)
+	table, terr := grpcx.NewErrorTable(append(append(first, buyerLimitRefusal(err)), errorRules()...)...)
 	if terr != nil {
 		err = errors.Join(terr, err)
 	}

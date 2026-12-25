@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/twmb/franz-go/pkg/kgo"
+	"go.opentelemetry.io/otel"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
@@ -20,6 +21,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/otelx"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/postgres"
+	"github.com/buidangphuc/agora/packages/go/pkg/reconcile"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/config"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/events"
@@ -168,6 +170,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		store.WithShipReminderOutbox(events.BuildShipReminderOutboxRow),
 		store.WithCompletedOutbox(events.BuildCompletedOutboxRow),
 		store.WithShippedOutbox(events.BuildShippedOutboxRow),
+		store.WithDirectRefundOutbox(events.BuildOrderRefundRecordedOutboxRow),
 		store.WithListingSalesOutbox(events.BuildListingSalesChangedOutboxRow),
 		store.WithAutoCompleteAfter(s.AutoCompleteAfter()),
 		store.WithReturnWindow(s.ReturnWindow()),
@@ -176,6 +179,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		store.WithReturnOutbox(events.BuildReturnRefundedOutboxRow),
 		store.WithReturnRequestedOutbox(events.BuildReturnRequestedOutboxRow),
 		store.WithReturnSettledOutbox(events.BuildReturnSettledOutsideOutboxRow),
+		store.WithCodShareReversedOutbox(events.BuildCodPlatformShareReversedOutboxRow),
 		store.WithCodFlagRule(store.CodFlagRule{Window: s.CodRefundFlagWindow(), MinOrders: s.CodFlag.MinOrders, Percent: s.CodFlag.Percent}),
 		store.WithReturnListingSalesOutbox(events.BuildListingSalesChangedOutboxRow),
 		store.WithReturnAutoApproveAfter(s.ReturnAutoApproveAfter()),
@@ -204,6 +208,8 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	if err != nil {
 		return err
 	}
+
+	orderHandler.WithMoneyBooks(orderRepo)
 
 	srv := grpcx.NewServer(grpcx.ServerOptions{Config: s.GRPC, Logger: logger, Health: health})
 	rpc.Register(srv, rpc.NewCartHandler(cartSvc, logger), orderHandler)
@@ -281,6 +287,25 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		return err
 	}
 
+	reconciliation, err := newReconciliation(pool, clients.Stock, logger)
+	if err != nil {
+		return err
+	}
+	gauges, err := reconciliation.RegisterMetrics(otel.Meter("order/reconcile"))
+	if err != nil {
+		return fmt.Errorf("reconciliation gauges: %w", err)
+	}
+	stack.Push(func(context.Context) error { return gauges.Unregister() })
+	owedXu, err := store.RegisterOwedXuMetrics(otel.Meter("order/xu"), pool)
+	if err != nil {
+		return fmt.Errorf("owed xu gauge: %w", err)
+	}
+	stack.Push(func(context.Context) error { return owedXu.Unregister() })
+	nightly, err := lifecycle.Every(reconcile.TickInterval, reconciliation.Tick, lifecycle.RunAtStart(), lifecycle.WithLogger(logger))
+	if err != nil {
+		return err
+	}
+
 	return lifecycle.Run(ctx, lifecycle.Options{
 		ShutdownGrace: s.ShutdownGrace + 2*closeGrace,
 		CloseGrace:    closeGrace,
@@ -296,6 +321,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		wrapComponent("reservation-sweep", reservations),
 		wrapComponent("flash-release-sweep", flashReleases),
 		wrapComponent("lifecycle-sweep", lifecycles),
+		wrapComponent("reconciliation", nightly),
 		wrapComponent("outbox-purge", purge)))
 }
 

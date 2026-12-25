@@ -850,6 +850,7 @@ func TestQ7_VoucherUserBoundFieldsHaveFixedNumbers(t *testing.T) {
 	wantV["kind"] = "16 " + kindEnum
 	wantV["per_user_limit"] = "17 TYPE_INT32"
 	wantV["new_user_only"] = "18 TYPE_BOOL"
+	wantV["saved"] = "19 TYPE_BOOL"
 	for _, n := range []string{"scope", "discount_type"} {
 		if fd, _, ok := vm.fieldIndex(n); ok {
 			wantV[n] = fieldShape(fd)
@@ -887,7 +888,8 @@ func TestQ7_VoucherUserBoundFieldsHaveFixedNumbers(t *testing.T) {
 // Scenario: Q7 referral welcome contract: ListMyVouchers exists on VoucherService
 func TestQ7_ListMyVouchersExistsOnVoucherService(t *testing.T) {
 	f := loadFile(t, promotionFile)
-	assertRPCs(t, f, "VoucherService", voucherExisting, "ListMyVouchers", "ListMyShopVouchers", "DeactivateMyShopVoucher", "BindReservation")
+	assertRPCs(t, f, "VoucherService", voucherExisting, "ListMyVouchers", "ListMyShopVouchers", "DeactivateMyShopVoucher", "BindReservation",
+		"SaveVoucher", "UnsaveVoucher", "DeleteVoucher")
 	assertMessageFields(t, f, map[string]map[string]string{
 		"ListMyVouchersRequest":  {},
 		"ListMyVouchersResponse": {"vouchers": "1 TYPE_MESSAGE .platform.promotion.v1.Voucher repeated"},
@@ -1025,7 +1027,7 @@ var orderExisting = []string{
 	"CreateOrder", "GetOrder", "ListBuyerOrders", "ListSellerOrders", "UpdateOrderStatus",
 	"CancelOrder", "ConfirmReceipt", "CalculateShippingFee", "PreviewCheckout", "GetSagaState", "ForceFailSaga",
 	"CreateReturnRequest", "GetReturnRequest", "UpdateReturnStatus", "ListOrderReturns", "CreateShipment",
-	"GetShipmentTracking", "GetUserObligations", "ListSellerCodFlags", "ResolveSellerCodFlag",
+	"GetShipmentTracking", "GetUserObligations", "ListOrderMoney", "ListSellerCodFlags", "ResolveSellerCodFlag",
 }
 
 // Scenario: Q7 referral welcome contract: HasCompletedOrder RPC exists

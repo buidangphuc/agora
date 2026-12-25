@@ -1318,6 +1318,415 @@ features:
     covered_by: "payment/cumulative_refunds.feature::Two partial refunds leave the payment partially refunded and then refunded"
     notes: "Written from the spec ahead of the code (cumulative_refunds.feature); red until payment cumulative refunds land; integrator flips to automated."
 
+  - id: payment.direct-refund-a-refund-and-its-replay-are-announced-once
+    title: "Direct refund: A refund and its replay are announced once"
+    persona: seller
+    priority: P2
+    summary: "Direct refund: A refund and its replay are announced once (change direct-refund-event)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a paid payment of 500000 is refunded 200000 and the same refund id is sent again"
+      - "Then the outbox holds one `PaymentRefunded` with amount 200000, refunded total 200000, source `SELLER_OR_ADMIN` and the order id as its key"
+    tags: [direct-refund-event]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/refund_outbox_pg_test.go::TestARefundAndItsReplayAreAnnouncedOnce"
+    notes: "direct-refund-event (payment-cumulative-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.direct-refund-a-refund-that-cannot-be-announced-is-not-applied
+    title: "Direct refund: A refund that cannot be announced is not applied"
+    persona: seller
+    priority: P2
+    summary: "Direct refund: A refund that cannot be announced is not applied (change direct-refund-event)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the outbox row of a refund cannot be written"
+      - "Then the call fails, and no refund, no deduction and no outbox row exist"
+    tags: [direct-refund-event]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/refund_outbox_pg_test.go::TestARefundThatCannotBeAnnouncedIsNotApplied"
+    notes: "direct-refund-event (payment-cumulative-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.direct-refund-a-return-refund-that-finds-nothing-left-is-not-announced
+    title: "Direct refund: A return refund that finds nothing left is not announced"
+    persona: seller
+    priority: P2
+    summary: "Direct refund: A return refund that finds nothing left is not announced (change direct-refund-event)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a return asks for 100000 of a payment that is fully refunded"
+      - "Then its refund is recorded with 0 and no `PaymentRefunded` is written for it"
+    tags: [direct-refund-event]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/refund_outbox_pg_test.go::TestARefundOfNothingIsNotAnnounced"
+    notes: "direct-refund-event (payment-cumulative-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.direct-refund-the-settlement-leaves-before-the-refund
+    title: "Direct refund: The settlement leaves before the refund"
+    persona: seller
+    priority: P2
+    summary: "Direct refund: The settlement leaves before the refund (change direct-refund-event)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a payment is settled and refunded before the relayer runs"
+      - "Then `payment.events` receives `PaymentSettled` and then `PaymentRefunded`, both with the order id as key"
+    tags: [direct-refund-event]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/refund_outbox_pg_test.go::TestTheSettlementLeavesBeforeTheRefund"
+    notes: "direct-refund-event (payment-cumulative-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.direct-refund-the-running-service-announces-refunds
+    title: "Direct refund: The running service announces refunds"
+    persona: seller
+    priority: P2
+    summary: "Direct refund: The running service announces refunds (change direct-refund-event)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the started `payment` service refunds a payment"
+      - "Then its outbox holds the `PaymentRefunded` of that refund"
+    tags: [direct-refund-event]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/app/refund_wiring_test.go::TestTheRunningServiceAnnouncesARefund"
+    notes: "direct-refund-event (payment-cumulative-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.money-reconciliation-consistent-books-give-no-item
+    title: "Money reconciliation: Consistent books give no item"
+    persona: admin
+    priority: P2
+    summary: "Money reconciliation: Consistent books give no item (change money-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When orders were paid with money, with both, with xu only and with a voucher only, refunded in parts before and after the credit, returned and cancelled after payment, and cash-on-delivery orders were completed, returned before and after that and cancelled, all booked through the service, and the check runs"
+      - "Then it finds nothing"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/money_test.go::TestConsistentBooksGiveNoItem"
+    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.money-reconciliation-an-order-without-its-money-is-found
+    title: "Money reconciliation: An order without its money is found"
+    persona: admin
+    priority: P2
+    summary: "Money reconciliation: An order without its money is found (change money-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a paid order has no settled payment, another has a payment with another amount, and a third has one with another xu amount"
+      - "Then `order_payment` names each of the three orders with both sides"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/money_test.go::TestAnOrderWithoutItsMoneyIsFound"
+    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.money-reconciliation-a-payment-whose-order-stayed-behind-is-found
+    title: "Money reconciliation: A payment whose order stayed behind is found"
+    persona: admin
+    priority: P2
+    summary: "Money reconciliation: A payment whose order stayed behind is found (change money-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a payment settled in the period belongs to an order that is still `PENDING`, to a cancelled order without a full refund, or to an order that does not exist, and none of these orders changed in the period"
+      - "Then `payment_order` names each of them"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/money_test.go::TestAPaymentWhoseOrderStayedBehindIsFound"
+    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.money-reconciliation-a-refunded-return-without-a-refund-is-found
+    title: "Money reconciliation: A refunded return without a refund is found"
+    persona: admin
+    priority: P2
+    summary: "Money reconciliation: A refunded return without a refund is found (change money-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When an order lists a refunded return and `payment_refunds` has no row for it"
+      - "Then `return_refund` names the order and the return"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/money_test.go::TestARefundedReturnWithoutARefundIsFound"
+    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.money-reconciliation-a-wrong-settlement-is-found
+    title: "Money reconciliation: A wrong settlement is found"
+    persona: admin
+    priority: P2
+    summary: "Money reconciliation: A wrong settlement is found (change money-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a settled payment has no credit, one with another amount, one for another seller, or a commission that is not its rate"
+      - "Then `settlement_entry` names each payment"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/money_test.go::TestAWrongSettlementIsFound"
+    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.money-reconciliation-a-wrong-refund-booking-is-found
+    title: "Money reconciliation: A wrong refund booking is found"
+    persona: admin
+    priority: P2
+    summary: "Money reconciliation: A wrong refund booking is found (change money-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the refunds of a payment do not add up to its refunded money or xu, the parts are not the split of the refunded value, or a refund of a credited payment lacks its deduction, its xu clawback, its commission reversal or its voucher clawback"
+      - "Then `refund_entry` names the payment"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/money_test.go::TestAWrongRefundBookingIsFound"
+    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.money-reconciliation-a-wrong-payout-booking-is-found
+    title: "Money reconciliation: A wrong payout booking is found"
+    persona: admin
+    priority: P2
+    summary: "Money reconciliation: A wrong payout booking is found (change money-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a payout has no debit, or a rejected payout has no reversal"
+      - "Then `payout_entry` names the payout"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/money_test.go::TestAWrongPayoutBookingIsFound"
+    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.money-reconciliation-a-wrong-platform-share-of-a-cash-order-is-found
+    title: "Money reconciliation: A wrong platform share of a cash order is found"
+    persona: admin
+    priority: P2
+    summary: "Money reconciliation: A wrong platform share of a cash order is found (change money-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a completed cash-on-delivery order has no `cod_sales` row or a wrong share entry, a cancelled one has a share, or a valued return has no reversal row or no reversal entry"
+      - "Then `cod_share` names each order or return"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/money_test.go::TestAWrongPlatformShareOfACashOrderIsFound"
+    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.money-reconciliation-a-cash-order-needs-no-payment
+    title: "Money reconciliation: A cash order needs no payment"
+    persona: admin
+    priority: P2
+    summary: "Money reconciliation: A cash order needs no payment (change money-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When an order with an online method was handed over and completed without a payment, and one with cash on delivery was paid online"
+      - "Then the first is held to `cod_share`, the second to the rules of a paid order"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/money_test.go::TestHowAnOrderWasPaidDecidesTheRules"
+    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.money-reconciliation-the-check-needs-no-more-than-row-rights
+    title: "Money reconciliation: The check needs no more than row rights"
+    persona: admin
+    priority: P2
+    summary: "Money reconciliation: The check needs no more than row rights (change money-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the command runs with a login that can only read and write rows"
+      - "Then it stores what it found"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/money_test.go::TestTheCheckNeedsNoMoreThanRowRights"
+    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.reconciliation-job-an-event-that-is-still-on-its-way-is-not-reported
+    title: "Reconciliation job: An event that is still on its way is not reported"
+    persona: admin
+    priority: P2
+    summary: "Reconciliation job: An event that is still on its way is not reported (change money-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a run finds a difference and the run 15 minutes later does not"
+      - "Then the item was never open and is closed"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "packages/go/pkg/reconcile/reconcile_test.go::TestALateEventIsNotReported"
+    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.reconciliation-job-a-difference-is-open-after-the-second-run-and-closed-when-it-is-gone
+    title: "Reconciliation job: A difference is open after the second run and closed when it is gone"
+    persona: admin
+    priority: P2
+    summary: "Reconciliation job: A difference is open after the second run and closed when it is gone (change money-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When two runs 15 minutes apart find a difference, a third does not, and a fourth finds it again"
+      - "Then it is open after the second run, closed after the third, and not open after the fourth"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "packages/go/pkg/reconcile/reconcile_test.go::TestADifferenceIsOpenAfterTheSecondRunAndClosedWhenItIsGone"
+    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.reconciliation-job-the-job-runs-once-a-night
+    title: "Reconciliation job: The job runs once a night"
+    persona: admin
+    priority: P2
+    summary: "Reconciliation job: The job runs once a night (change money-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the job is asked every 5 minutes from 02:00 to 04:00 Vietnam time without a difference"
+      - "Then it runs once, at 02:30"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "packages/go/pkg/reconcile/reconcile_test.go::TestTheJobRunsOnceANight"
+    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.reconciliation-job-two-replicas-run-one-check
+    title: "Reconciliation job: Two replicas run one check"
+    persona: admin
+    priority: P2
+    summary: "Reconciliation job: Two replicas run one check (change money-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When two replicas are asked at the same moment"
+      - "Then the check runs once"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "packages/go/pkg/reconcile/reconcile_test.go::TestTwoReplicasRunOneCheck"
+    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.reconciliation-job-a-failed-run-changes-nothing
+    title: "Reconciliation job: A failed run changes nothing"
+    persona: admin
+    priority: P2
+    summary: "Reconciliation job: A failed run changes nothing (change money-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the check fails while an item is open"
+      - "Then the item stays open, no success is recorded and the next call tries again"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "packages/go/pkg/reconcile/reconcile_test.go::TestAFailedRunChangesNothing"
+    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.reconciliation-job-the-command-checks-any-period
+    title: "Reconciliation job: The command checks any period"
+    persona: admin
+    priority: P2
+    summary: "Reconciliation job: The command checks any period (change money-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When an operator runs `reconcile -from 2026-01-05 -to 2026-01-06`"
+      - "Then the check gets both Vietnamese days in full, the differences are printed, the nightly run is still due, and a wrong day or a reversed period is refused"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "packages/go/pkg/reconcile/command_test.go::TestTheCommandChecksAnyPeriod"
+    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.reconciliation-job-the-gauges-show-open-items-and-the-last-success
+    title: "Reconciliation job: The gauges show open items and the last success"
+    persona: admin
+    priority: P2
+    summary: "Reconciliation job: The gauges show open items and the last success (change money-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the metrics are collected with one open and one unconfirmed item"
+      - "Then the gauge of open items is 1 for that rule and 0 for every other rule, and the last success is the time of the last nightly run"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "packages/go/pkg/reconcile/reconcile_test.go::TestTheGaugesShowOpenItemsAndTheLastSuccess"
+    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.reconciliation-job-the-alerts-fire
+    title: "Reconciliation job: The alerts fire"
+    persona: admin
+    priority: P2
+    summary: "Reconciliation job: The alerts fire (change money-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a rule has an open item, or the last success is more than 26 hours old"
+      - "Then `ReconciliationOpenItems` or `ReconciliationNotRunning` fires, and neither fires otherwise"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/observability/tests/test_reconciliation_alert.py::test_an_open_item_fires"
+        - "infra/observability/tests/test_reconciliation_alert.py::test_a_job_that_stopped_fires"
+        - "infra/observability/tests/test_reconciliation_alert.py::test_a_clean_job_fires_nothing"
+    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.reconciliation-job-a-payment-whose-order-stayed-behind-is-listed-until-the-order-follows
+    title: "Reconciliation job: A payment whose order stayed behind is listed until the order follows"
+    persona: admin
+    priority: P2
+    summary: "Reconciliation job: A payment whose order stayed behind is listed until the order follows (change money-reconciliation)"
+    entry_route: /
+    services: [payment, order, listing, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a buyer paid an order online, the order falls back to `PENDING` in its database, the command runs, the order is put right, and the command runs again"
+      - "Then the first run lists the order under `payment_order` and the second does not"
+    tags: [money-reconciliation]
+    status: automated
+    covered_by: "payment/reconciliation.feature::Reconciliation job: A payment whose order stayed behind is listed until the order follows"
+
   - id: payment.prm-cum-the-order-s-seller-reads-the-payment-of-their-or
     title: "The order's seller reads the payment of their order"
     persona: seller
@@ -5714,7 +6123,7 @@ features:
     services: [payment]
     acceptance:
       - "When the migrations run up, down and up again"
-      - "Then payout_requests has the queue index after each up and not after the down"
+      - "Then payout_requests has the queue index after each up, and no table is left after the down"
     tags: [payout-queue, unit]
     status: not-testable
     tests:
@@ -6493,6 +6902,163 @@ features:
     status: not-testable
     notes: "VERIFIED BY payment `internal/payment` `TestCreatePaymentNotOrderBuyerDeniedWritesNothing`. Service-level only, no e2e scenario."
 
+  - id: payment.xu-settlement.xus-13-orders-paid-with-xu-money-and-both-credit-their-sellers-end-to-end
+    title: "XUS-13 Orders paid with xu, money and both credit their sellers end to end"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/wallet"
+    services: [payment]
+    acceptance:
+      - "When buyers pay three orders of 100000 dong with 100000 xu, with 60000 dong and 40000 xu, and with money, and the xu order is then cancelled"
+      - "Then the xu order becomes `Paid` without a payment, the three sellers have the same balance, and after the cancel the first seller has 0"
+    tags: [xu-settlement]
+    status: automated
+    covered_by: "payment/xu_settlement.feature::XUS-13 Orders paid with xu, money and both credit their sellers end to end"
+
+  - id: payment.xu-settlement.only-a-cancel-may-store-a-refund-of-0
+    title: "Only a cancel may store a refund of 0"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/wallet"
+    services: [payment]
+    acceptance:
+      - "When a refund with a requested amount of 0 and another source than `ORDER_CANCEL` is inserted directly into the database"
+      - "Then the insert fails with a check violation"
+    tags: [xu-settlement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/zero_refund_pg_test.go::TestOnlyACancelMayStoreARefundOfZero"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.xu-settlement.cancelling-a-free-paid-order-takes-the-whole-credit-back
+    title: "Cancelling a free paid order takes the whole credit back"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/wallet"
+    services: [payment]
+    acceptance:
+      - "When a paid order of 0 dong with a platform voucher of 60000 and 40000 xu is cancelled, once before and once after its credit, and the cancellation is delivered twice"
+      - "Then in both cases the payment reads `REFUNDED` with one refund of 0, and the seller has one credit of +100000, clawbacks of -40000 and -60000, the whole commission back and a net of 0"
+    tags: [xu-settlement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/zero_total_test.go::TestCancellingAFreePaidOrderTakesTheCreditBack"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.xu-settlement.xus-9-the-seller-reads-the-xu-part-of-a-settlement
+    title: "XUS-9 The seller reads the xu part of a settlement"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/wallet"
+    services: [payment]
+    acceptance:
+      - "When the seller of an order of 60000 dong and 40000 xu reads its settlement"
+      - "Then `credited` is 100000 and `xu_credited` is 40000"
+    tags: [xu-settlement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/get_order_settlement_test.go::TestTheSettlementNamesTheXuPart"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.xu-settlement.xus-8-the-provider-is-asked-only-for-the-money
+    title: "XUS-8 The provider is asked only for the money"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/wallet"
+    services: [payment]
+    acceptance:
+      - "When a buyer starts a payment for an order of 60000 dong and 40000 xu"
+      - "Then the attempt is over 60000 dong and the payment stores 40000 xu"
+    tags: [xu-settlement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/attempt_test.go::TestAnAttemptAsksOnlyForTheMoney"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.xu-settlement.xus-7-a-voucher-that-covers-the-order-is-credited
+    title: "XUS-7 A voucher that covers the order is credited"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/wallet"
+    services: [payment]
+    acceptance:
+      - "When a platform voucher of 100000 covers an order, and a shop voucher covers another one"
+      - "Then the first seller is credited 100000 and pays the commission, the second has no entry, and nothing is parked"
+    tags: [xu-settlement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/zero_total_test.go::TestAnOrderCoveredByAVoucherIsCredited"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.xu-settlement.xus-6-the-same-order-with-and-without-xu-gives-the-seller-the-same
+    title: "XUS-6 The same order with and without xu gives the seller the same"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/wallet"
+    services: [payment]
+    acceptance:
+      - "When orders of 100000 dong are paid with money, with 60000 dong and 40000 xu, and with 100000 xu"
+      - "Then each seller has the same credit, the same commission and the same net"
+    tags: [xu-settlement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/zero_total_test.go::TestTheSellerGetsTheSameWithAndWithoutXu"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.xu-settlement.xus-5-a-buyer-cannot-open-a-payment-for-a-free-order
+    title: "XUS-5 A buyer cannot open a payment for a free order"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/wallet"
+    services: [payment]
+    acceptance:
+      - "When the buyer calls `StartPayment` or `CreatePayment` for an order of 0 dong, alone or with another order"
+      - "Then the calls fail and no payment is stored"
+    tags: [xu-settlement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/attempt_test.go::TestAFreeOrderOpensNoPayment"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.xu-settlement.xus-4-an-order-cancelled-before-the-settle-ends-refunded
+    title: "XUS-4 An order cancelled before the settle ends refunded"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/wallet"
+    services: [payment]
+    acceptance:
+      - "When an order of 0 dong is placed and cancelled while it is pending"
+      - "Then its payment reads `REFUNDED`, its seller has no entry and nothing is parked"
+    tags: [xu-settlement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/zero_total_test.go::TestAFreeOrderCancelledWhilePendingCreditsNobody"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.xu-settlement.xus-3-a-redelivered-placement-settles-once
+    title: "XUS-3 A redelivered placement settles once"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/wallet"
+    services: [payment]
+    acceptance:
+      - "When the `OrderPlaced` of an order of 0 dong with 100000 xu is delivered twice, and one of a cash-on-delivery order once"
+      - "Then the first order has one PAID payment of 0 with 100000 xu and one `PaymentSettled` row, and the other has none"
+    tags: [xu-settlement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/zero_total_test.go::TestAFreeOrderIsSettledOnceByItsPlacement"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: payment.resolve-payout-anonymous-refused
     title: "An anonymous caller is refused"
     persona: guest
@@ -6734,20 +7300,20 @@ features:
         - "contexts/payment/payment/internal/payment/attempt_test.go::TestAnAttemptEndsAtTheFirstPaymentDeadline"
     notes: "Change payment-provider-flow. VERIFIED BY the tests above; no e2e scenario."
 
-  - id: payment.provider.an-order-of-zero-is-paid-without-the-provider
-    title: "Provider payment: an order of zero is paid without the provider"
+  - id: payment.provider.an-order-of-zero-opens-no-payment
+    title: "Provider payment: an order of zero opens no payment"
     persona: buyer
     priority: P1
     entry_route: "/checkout"
     services: [payment]
     acceptance:
-      - "When a buyer starts a payment twice for an order with a total of 0"
-      - "Then the order is paid, one `PaymentSettled` row exists and there is no attempt; together with another order only the other one is in the attempt"
+      - "When a buyer starts a payment for an order with a total of 0, alone or with another order"
+      - "Then the call fails and no payment is stored; the order is settled by its placement"
     tags: [payment-provider-flow]
     status: not-testable
     tests:
       integration:
-        - "contexts/payment/payment/internal/payment/attempt_test.go::TestAnOrderOfZeroIsPaidWithoutTheProvider"
+        - "contexts/payment/payment/internal/payment/attempt_test.go::TestAFreeOrderOpensNoPayment"
     notes: "Change payment-provider-flow. VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.provider.a-refused-payment-can-be-tried-again
@@ -7284,3 +7850,255 @@ features:
       unit:
         - "contexts/payment/payment/internal/payment/provider_refund_test.go::TestTheRefundListIsPagedAndFiltered"
     notes: "Change provider-refunds. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.xu-refunds.xur-1-any-split-of-refunds-closes-both-parts
+    title: "XUR-1 Any split of refunds closes both parts"
+    persona: seller
+    priority: P1
+    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
+    services: [payment]
+    acceptance:
+      - "When a payment of any money and xu is refunded in any number of parts until nothing is left"
+      - "Then the parts sum to its money and its xu, and no single part is negative"
+    tags: [xu-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/refundsplit/refundsplit_test.go::TestAnySplitClosesBothParts"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.xu-refunds.xur-2-two-refunds-of-a-mixed-payment-return-both-parts
+    title: "XUR-2 Two refunds of a mixed payment return both parts"
+    persona: seller
+    priority: P1
+    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
+    services: [payment]
+    acceptance:
+      - "When a payment of 60000 dong and 40000 xu is refunded 50000 twice at the same time"
+      - "Then each refund applies 30000 dong and 20000 xu, and the payment reads `REFUNDED` with 60000 dong and 40000 xu refunded"
+    tags: [xu-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/xu_refund_pg_test.go::TestTwoRefundsAtOnceReturnBothParts"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.xu-refunds.xur-3-a-payment-of-xu-alone-is-refunded
+    title: "XUR-3 A payment of xu alone is refunded"
+    persona: seller
+    priority: P1
+    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
+    services: [payment]
+    acceptance:
+      - "When a payment of 0 dong and 100000 xu gets a refund of 30000, one of 80000 and a cancel"
+      - "Then the first applies 30000 xu and no money, the second is refused, and the cancel applies the other 70000 xu"
+    tags: [xu-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/xu_refund_pg_test.go::TestAPaymentOfXuAloneIsRefunded"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.xu-refunds.xur-4-a-full-refund-leaves-the-seller-nothing
+    title: "XUR-4 A full refund leaves the seller nothing"
+    persona: seller
+    priority: P1
+    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
+    services: [payment]
+    acceptance:
+      - "When orders paid with money, with both and with xu alone, each with a platform voucher, are refunded in two parts, before and after the credit"
+      - "Then each seller has a net of 0, with the money as deductions, the xu as xu clawbacks and the voucher share as a voucher clawback"
+    tags: [xu-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/xu_refund_test.go::TestAFullRefundLeavesTheSellerNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.xu-refunds.xur-5-a-refunded-sale-is-no-longer-held
+    title: "XUR-5 A refunded sale is no longer held"
+    persona: seller
+    priority: P1
+    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
+    services: [payment]
+    acceptance:
+      - "When a sale of 60000 dong and 40000 xu inside the hold window is refunded in full"
+      - "Then nothing of it is held"
+    tags: [xu-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/xu_refund_test.go::TestARefundedXuSaleIsNotHeld"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.xu-refunds.xur-6-the-settlement-view-adds-up
+    title: "XUR-6 The settlement view adds up"
+    persona: seller
+    priority: P1
+    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
+    services: [payment]
+    acceptance:
+      - "When the seller reads the settlement of a sale of 60000 dong and 40000 xu after a refund of 50000"
+      - "Then `refund_deducted` is 30000, `xu_clawback` is 20000 and `net` is the balance that the sale gave"
+    tags: [xu-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/get_order_settlement_test.go::TestTheSettlementNamesTheXuTakenBack"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.xu-refunds.xur-7-a-refund-of-xu-alone-is-announced-and-sends-no-money
+    title: "XUR-7 A refund of xu alone is announced and sends no money"
+    persona: seller
+    priority: P1
+    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
+    services: [payment]
+    acceptance:
+      - "When a payment of 0 dong and 100000 xu, and one of 60000 dong and 40000 xu paid through a provider, are refunded in full"
+      - "Then the first event has an amount of 0 and 100000 xu and goes out without a provider refund, and the provider refund of the second is 60000"
+    tags: [xu-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/xu_refund_pg_test.go::TestARefundOfXuAloneIsAnnouncedWithoutMoney"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.xu-refunds.xur-15-each-ending-settles-each-kind-of-payment
+    title: "XUR-15 Each ending settles each kind of payment"
+    persona: seller
+    priority: P1
+    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
+    services: [payment]
+    acceptance:
+      - "When orders paid with money, with both, with xu alone and with a platform voucher end by a cancel before the settle, a cancel after it, two returns, and a direct refund followed by a cancel"
+      - "Then in each case the refunds sum to the money and the xu of the order, the net of the seller is 0, and an order cancelled without a payment gets nothing back"
+    tags: [xu-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/xu_refund_test.go::TestEveryOnlineEndingGivesBothPartsBack"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.xu-refunds.xur-16-returns-and-a-cancel-give-xu-and-money-back-end-to-end
+    title: "XUR-16 Returns and a cancel give xu and money back end to end"
+    persona: seller
+    priority: P1
+    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
+    services: [payment]
+    acceptance:
+      - "When a buyer returns an order paid with money and 40000 xu in two parts, and cancels a paid order bought with xu alone"
+      - "Then the first return gives its share of the xu back and the second one the rest, the payment reads `REFUNDED`, the cancel gives all its xu back, and both sellers have a balance of 0"
+    tags: [xu-refunds]
+    status: automated
+    covered_by: "payment/xu_refunds.feature::XUR-16 Returns and a cancel give xu and money back end to end"
+
+  - id: payment.cod-platform-share.cps-1-a-redelivered-completion-credits-the-share-once
+    title: "CPS-1 A redelivered completion credits the share once"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/wallet"
+    services: [payment]
+    acceptance:
+      - "When the completion of a cash-on-delivery order with 40000 xu and a platform voucher of 10000 is delivered twice, and one each of an order without a share and of an order paid online"
+      - "Then the first seller has one entry of 50000, and the others have none and are not parked"
+    tags: [cod-platform-share]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/cod_share_test.go::TestACompletedCodOrderCreditsItsShareOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.cod-platform-share.cps-3-every-order-of-events-ends-with-the-same-balance
+    title: "CPS-3 Every order of events ends with the same balance"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/wallet"
+    services: [payment]
+    acceptance:
+      - "When a sale with a share of 50000 is completed and two returns take 20000 and 30000 back, in every order of the three events and each twice"
+      - "Then the seller has one credit, two reversals and a balance of 0"
+      - "And a reversal of an order that is not completed books nothing"
+    tags: [cod-platform-share]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/cod_share_test.go::TestCompletionAndReversalsCommute"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.cod-platform-share.cps-4-a-share-is-held-and-a-reversed-share-is-not
+    title: "CPS-4 A share is held and a reversed share is not"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/wallet"
+    services: [payment]
+    acceptance:
+      - "When a share of 50000 was credited inside the hold window and a return takes 20000 back"
+      - "Then 30000 is held, and a payout of more than the rest is refused"
+    tags: [cod-platform-share]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/cod_share_test.go::TestAPlatformShareIsHeldUntilTheWindowEnds"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.cod-platform-share.cps-5-every-cash-on-delivery-ending-gives-the-seller-the-right-share
+    title: "CPS-5 Every cash-on-delivery ending gives the seller the right share"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/wallet"
+    services: [payment]
+    acceptance:
+      - "When orders with cash only, with xu, and with xu and a platform voucher end by a cancel before shipping, by a completion, by a return before it, by a return after it, and by two partial returns"
+      - "Then each seller has the share of what was not returned, and a cancelled order has no entry"
+    tags: [cod-platform-share]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/cod_share_test.go::TestEveryCodEndingGivesTheSellerTheRightShare"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.cod-platform-share.cps-16-a-cash-on-delivery-sale-and-its-return-move-the-share-end-to-end
+    title: "CPS-16 A cash-on-delivery sale and its return move the share end to end"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/wallet"
+    services: [payment]
+    acceptance:
+      - "When a cash-on-delivery order with 40000 xu is completed and a return of 50000 is settled outside the system"
+      - "Then the seller first has 40000 and then less by the xu of the return, and the buyer has these xu back without a word of the seller"
+    tags: [cod-platform-share]
+    status: automated
+    covered_by: "payment/cod_platform_share.feature::CPS-16 A cash-on-delivery sale and its return move the share end to end"
+
+  - id: payment.checkout-xu-ui.cxu-11-a-row-is-marked-at-both-limits
+    title: "CXU-11 A row is marked at both limits"
+    persona: admin
+    priority: P1
+    entry_route: "/admin/payouts"
+    services: [payment]
+    acceptance:
+      - "When sellers have xu income at, just below and above each limit, one only from cash on delivery, one with a refunded sale and one from 31 days ago"
+      - "Then only the rows that reach both limits are marked, and refunded and older income does not count"
+    tags: [checkout-xu-ui]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/xu_income_test.go::TestXuIncomeCountsTheWindowLessRefunds"
+        - "contexts/payment/payment/internal/payment/xu_review_test.go::TestAPayoutIsMarkedAtBothLimits"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.checkout-xu-ui.cxu-13-a-wrong-limit-stops-the-start
+    title: "CXU-13 A wrong limit stops the start"
+    persona: admin
+    priority: P1
+    entry_route: "/admin/payouts"
+    services: [payment]
+    acceptance:
+      - "When `payment` starts with a percent of 0 or 101, or with a negative minimum"
+      - "Then it fails with the name of the setting"
+    tags: [checkout-xu-ui]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/config/xu_review_test.go::TestTheXuReviewLimitsAreChecked"
+    notes: "VERIFIED BY the tests above; no e2e scenario."

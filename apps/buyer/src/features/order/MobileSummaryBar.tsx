@@ -13,10 +13,12 @@ import { PriceTag } from "@fe-platform/ui/adapters/PriceTag";
  */
 export function MobileSummaryBar({
   total,
+  label = "Tổng cộng",
   action,
   children,
 }: {
   total: number;
+  label?: string;
   action: ReactNode;
   children: ReactNode;
 }) {
@@ -28,7 +30,7 @@ export function MobileSummaryBar({
         className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-border-subtle bg-surface-card px-4 py-3 lg:hidden"
       >
         <div className="min-w-0 flex-1">
-          <p className="text-xs text-text-secondary">Tổng cộng</p>
+          <p className="text-xs text-text-secondary">{label}</p>
           <PriceTag price={total} size="lg" />
         </div>
         <Button variant="outline" size="md" onClick={() => setOpen(true)}>

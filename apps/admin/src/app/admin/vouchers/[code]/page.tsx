@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { VoucherActions } from "@/features/vouchers/VoucherActions";
+import { VoucherDelete } from "@/features/vouchers/VoucherDelete";
 import { VoucherDetails } from "@/features/vouchers/VoucherDetails";
 import {
   GATEWAY_DENIED,
@@ -79,6 +80,7 @@ export default async function VoucherDetailPage({
     return <NotFound />;
   }
 
+  const now = new Date();
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 md:gap-8">
       <header className="flex flex-col items-start gap-3">
@@ -94,9 +96,12 @@ export default async function VoucherDetailPage({
       {result.status === "ok" ? (
         <>
           <Card padded>
-            <VoucherDetails voucher={result.voucher} now={new Date()} />
+            <VoucherDetails voucher={result.voucher} now={now} />
           </Card>
           <VoucherActions voucher={result.voucher} />
+          <div>
+            <VoucherDelete voucher={result.voucher} now={now} toList />
+          </div>
         </>
       ) : (
         <Alert

@@ -25,6 +25,8 @@ const (
 var (
 	ErrXuShort         = errors.New("not enough xu")
 	ErrXuAmountChanged = errors.New("the amount to pay has changed")
+
+	ErrXuFirstPurchaseNeeded = errors.New("xu can be used after a first completed order that cost money")
 )
 
 type XuClient interface {
@@ -32,6 +34,7 @@ type XuClient interface {
 	HoldXu(ctx context.Context, in *promotionv1.HoldXuRequest, opts ...grpc.CallOption) (*promotionv1.HoldXuResponse, error)
 	BindXu(ctx context.Context, in *promotionv1.BindXuRequest, opts ...grpc.CallOption) (*promotionv1.BindXuResponse, error)
 	ReleaseXu(ctx context.Context, in *promotionv1.ReleaseXuRequest, opts ...grpc.CallOption) (*promotionv1.ReleaseXuResponse, error)
+	ReturnXu(ctx context.Context, in *promotionv1.ReturnXuRequest, opts ...grpc.CallOption) (*promotionv1.ReturnXuResponse, error)
 }
 
 func WithXuClient(c XuClient) OrderServiceOption {
@@ -145,29 +148,29 @@ func (s *OrderService) releaseOrderXu(ctx context.Context, orderID string) error
 	return nil
 }
 
-func (s *OrderService) sweepOwedXuReleases(ctx context.Context, cancelledBefore time.Time) error {
+func (s *OrderService) sweepOwedXuReleases(ctx context.Context, cancelledBefore time.Time) (promotionDown bool, err error) {
 	page, err := s.orderRepo.ListXuReleaseOwed(ctx, cancelledBefore, s.owedXuAfter, lifecycleBatch)
 	if err == nil && len(page) == 0 && s.owedXuAfter != (store.OwedReleaseCursor{}) {
 		s.owedXuAfter = store.OwedReleaseCursor{}
 		page, err = s.orderRepo.ListXuReleaseOwed(ctx, cancelledBefore, s.owedXuAfter, lifecycleBatch)
 	}
 	if err != nil {
-		return fmt.Errorf("find cancelled orders owing an xu release: %w", err)
+		return false, fmt.Errorf("find cancelled orders owing an xu release: %w", err)
 	}
 	for _, o := range page {
 		if ctx.Err() != nil {
-			return nil
+			return false, nil
 		}
 		err := s.sweepOrderXu(ctx, o.ID)
 		s.owedXuAfter = store.OwedReleaseCursor{UpdatedAt: o.UpdatedAt, ID: o.ID}
 		if isPromotionDown(err) {
-			return nil
+			return true, nil
 		}
 	}
 	if len(page) < lifecycleBatch {
 		s.owedXuAfter = store.OwedReleaseCursor{}
 	}
-	return nil
+	return false, nil
 }
 
 func (s *OrderService) sweepOrderXu(ctx context.Context, orderID string) error {
@@ -185,4 +188,15 @@ func (s *OrderService) xuBalance(ctx context.Context, buyerID string) (balance i
 		return 0, false
 	}
 	return resp.GetBalanceXu(), true
+}
+
+func (s *OrderService) requireFirstPurchase(ctx context.Context, buyerID string) error {
+	bought, err := s.orderRepo.HasMoneyPurchase(ctx, buyerID)
+	if err != nil {
+		return err
+	}
+	if !bought {
+		return ErrXuFirstPurchaseNeeded
+	}
+	return nil
 }

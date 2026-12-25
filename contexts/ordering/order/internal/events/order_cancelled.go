@@ -44,7 +44,7 @@ func BuildCancelledOutboxRow(order store.Order) (outbox.Row, error) {
 		paidAt = timestamppb.New(order.PaidAt.UTC())
 	}
 	eventID := OrderCancelledEventID(order.ID)
-	payload, err := proto.Marshal(&orderv1.OrderCancelled{
+	event := &orderv1.OrderCancelled{
 		OrderId:        order.ID,
 		BuyerId:        order.BuyerID,
 		SellerId:       order.SellerID,
@@ -55,7 +55,12 @@ func BuildCancelledOutboxRow(order store.Order) (outbox.Row, error) {
 		ReasonCode:     orderv1.CancelReason(order.CancelReason),
 		Items:          lineItemFacts(order.Items, order.SellerID, order.Currency),
 		PaidAt:         paidAt,
-	})
+		XuAmount:       order.XuAmount,
+	}
+	if order.DirectRefundedAmount > 0 {
+		event.GoodsAmount, event.RefundedAmount = order.GoodsAmount(), order.DirectRefundedAmount
+	}
+	payload, err := proto.Marshal(event)
 	if err != nil {
 		return outbox.Row{}, fmt.Errorf("marshal OrderCancelled: %w", err)
 	}

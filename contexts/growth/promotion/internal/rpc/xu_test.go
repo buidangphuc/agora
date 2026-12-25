@@ -148,3 +148,36 @@ func TestXuLiabilityNeedsPromotionAdmin(t *testing.T) {
 		t.Errorf("report = %v, want one check-in", got)
 	}
 }
+
+func TestAnXuEntryNamesItsOrder(t *testing.T) {
+	now := sept(4, 3, 0)
+	c := startXu(t, &now)
+	if _, err := c.CheckIn(buyerCtx(t), &promotionv1.CheckInRequest{}); err != nil {
+		t.Fatal(err)
+	}
+	svc := orderSvcCtx(t)
+	if _, err := c.HoldXu(svc, holdReq("c1", xuShare("o1", 50))); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.ReleaseXu(svc, releaseOrder("o1")); err != nil {
+		t.Fatal(err)
+	}
+	got, err := c.ListMyXuEntries(buyerCtx(t), &promotionv1.ListMyXuEntriesRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	orders := map[promotionv1.XuEntryKind]string{}
+	for _, e := range got.GetEntries() {
+		orders[e.GetKind()] = e.GetOrderId()
+	}
+	want := map[promotionv1.XuEntryKind]string{
+		promotionv1.XuEntryKind_XU_ENTRY_KIND_CHECK_IN: "",
+		promotionv1.XuEntryKind_XU_ENTRY_KIND_SPEND:    "o1",
+		promotionv1.XuEntryKind_XU_ENTRY_KIND_RETURN:   "o1",
+	}
+	for kind, order := range want {
+		if found, ok := orders[kind]; !ok || found != order {
+			t.Errorf("%v names the order %q, want %q", kind, found, order)
+		}
+	}
+}

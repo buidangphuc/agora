@@ -117,9 +117,9 @@ import json, sys
 sys.path.insert(0, "tools/devenv")
 from pathlib import Path
 import yaml
-import agora_env
+from envlib import builds, core
 src, changed = Path(".").resolve(), sys.argv[1]
-services = yaml.safe_load((src / agora_env.units.COMPOSE).read_text())["services"]
+services = yaml.safe_load((src / core.units.COMPOSE).read_text())["services"]
 for service in services.values():
     build = service.get("build")
     if build:
@@ -127,8 +127,8 @@ for service in services.values():
         args = build.get("args") or {}
         args = dict(a.split("=", 1) for a in args) if isinstance(args, list) else args
         service["build"] = {**build, "args": args, "context": str(src / build["context"])}
-agora_env.unit_map(src)
-print(json.dumps(sorted(agora_env.changed_builders(services, src, [changed]))))
+core.unit_map(src)
+print(json.dumps(sorted(builds.changed_builders(services, src, [changed]))))
 """
 
 

@@ -149,7 +149,77 @@ func (r *InMemoryReturnRepository) TransitionReturn(ctx context.Context, id stri
 			return store.OrderReturn{}, store.ErrReturnEndingNotAllowed
 		}
 	}
-	return r.move(ctx, ret, to), nil
+	if to == store.ReturnStatusRejected && ret.ValuedAt != nil {
+		return store.OrderReturn{}, store.ErrReturnStatusConflict
+	}
+	moved := r.move(ctx, ret, to)
+	if to == store.ReturnStatusSettledOutside {
+		moved = r.value(ctx, moved)
+	}
+	return moved, nil
+}
+
+func (r *InMemoryReturnRepository) value(ctx context.Context, ret store.OrderReturn) store.OrderReturn {
+	if ret.ValuedAt != nil || r.orderSource == nil {
+		return ret
+	}
+	o, err := r.orderSource.GetOrder(ctx, ret.OrderID)
+	if err != nil || !o.HasPlatformShare() {
+		return ret
+	}
+	var before int64
+	for _, other := range r.returns {
+		if other.OrderID == ret.OrderID && other.ValuedAt != nil {
+			before += other.RefundAmount
+		}
+	}
+	p, now := o.PartsOf(before, ret.RefundAmount), time.Now()
+	ret.CashPart, ret.XuPart, ret.VoucherPart, ret.ValuedAt, ret.XuReturnOwed = p.Cash, p.Xu, p.Voucher, &now, p.Xu > 0
+	r.returns[ret.ID] = ret
+	return ret
+}
+
+func (r *InMemoryReturnRepository) ValueReturn(ctx context.Context, id string) (store.OrderReturn, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	ret, ok := r.returns[id]
+	if !ok {
+		return store.OrderReturn{}, store.ErrReturnNotFound
+	}
+	if ret.Status != store.ReturnStatusApproved {
+		return ret, nil
+	}
+	return r.value(ctx, ret), nil
+}
+
+func (r *InMemoryReturnRepository) ListValuable(ctx context.Context, approvedBefore time.Time, limit int) ([]store.OrderReturn, error) {
+	due := r.due(store.ReturnStatusApproved, approvedBefore, 0, func(ret store.OrderReturn) *time.Time { return &ret.StatusChangedAt })
+	var res []store.OrderReturn
+	for _, ret := range due {
+		if ret.ValuedAt != nil || r.orderSource == nil || len(res) == limit {
+			continue
+		}
+		if o, err := r.orderSource.GetOrder(ctx, ret.OrderID); err == nil && o.HasPlatformShare() {
+			res = append(res, ret)
+		}
+	}
+	return res, nil
+}
+
+func (r *InMemoryReturnRepository) ListXuReturnOwed(_ context.Context, afterID string, limit int) ([]store.OrderReturn, error) {
+	res := r.filter(func(ret store.OrderReturn) bool { return ret.XuReturnOwed && ret.ID > afterID })
+	sort.Slice(res, func(i, j int) bool { return res[i].ID < res[j].ID })
+	return res[:min(limit, len(res))], nil
+}
+
+func (r *InMemoryReturnRepository) ClearXuReturnOwed(_ context.Context, id string) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if ret, ok := r.returns[id]; ok {
+		ret.XuReturnOwed = false
+		r.returns[id] = ret
+	}
+	return nil
 }
 
 // ListAutoApprovable: PENDING returns with auto_approve_at <= now, oldest first.

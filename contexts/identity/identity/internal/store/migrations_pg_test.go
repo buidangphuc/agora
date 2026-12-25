@@ -22,7 +22,7 @@ func TestMigrationsApplyUpDownUp(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := strings.Join(names, ","); got != "0001_init.down.sql,0001_init.up.sql,0002_account_email.down.sql,0002_account_email.up.sql,0003_password_reset_mail.down.sql,0003_password_reset_mail.up.sql,0004_login_throttle.down.sql,0004_login_throttle.up.sql,0005_phone_login.down.sql,0005_phone_login.up.sql,0006_address_units.down.sql,0006_address_units.up.sql" {
+	if got := strings.Join(names, ","); got != "0001_init.down.sql,0001_init.up.sql" {
 		t.Fatalf("migrations = %s", got)
 	}
 	_, pool := latestPools(t)
@@ -66,40 +66,11 @@ func TestMigrationsApplyUpDownUp(t *testing.T) {
 	if got := unitColumns(); got != "province_code,ward_code" {
 		t.Fatalf("unit columns after up = %s", got)
 	}
-	seedUser(t, pool, "u-kept", "'{buyer}'")
-	execAll(t, pool, migrationSQL(t, "0006_address_units.down.sql"))
-	if got := unitColumns(); got != "city,district,ward" {
-		t.Fatalf("unit columns after down 0006 = %s", got)
-	}
-	execAll(t, pool, migrationSQL(t, "0005_phone_login.down.sql"))
-	if got := loginColumns(); got != "username" {
-		t.Fatalf("login columns after down 0005 = %s", got)
-	}
-	if n := intOf(t, pool, `SELECT count(*) FROM users WHERE username = 'u-kept'`); n != 1 {
-		t.Fatal("down 0005 did not fill the username")
-	}
-	execAll(t, pool, migrationSQL(t, "0004_login_throttle.down.sql"))
-	if got := tables(); got != 10 {
-		t.Fatalf("tables after down 0004 = %d, want 10", got)
-	}
-	execAll(t, pool, migrationSQL(t, "0003_password_reset_mail.down.sql"))
-	if got := mailColumn(); got != 0 {
-		t.Fatalf("password_reset_tokens.mail_id after down 0003 = %d, want 0", got)
-	}
-	execAll(t, pool, migrationSQL(t, "0002_account_email.down.sql"))
-	if got := tables(); got != 9 || emailColumns() != 0 {
-		t.Fatalf("after down 0002: tables %d, email columns %d, want 9 and 0", got, emailColumns())
-	}
 	execAll(t, pool, migrationSQL(t, "0001_init.down.sql"))
 	if got := tables(); got != 0 {
 		t.Fatalf("tables after down = %d, want 0", got)
 	}
 	execAll(t, pool, migrationSQL(t, "0001_init.up.sql"))
-	execAll(t, pool, migrationSQL(t, "0002_account_email.up.sql"))
-	execAll(t, pool, migrationSQL(t, "0003_password_reset_mail.up.sql"))
-	execAll(t, pool, migrationSQL(t, "0004_login_throttle.up.sql"))
-	execAll(t, pool, migrationSQL(t, "0005_phone_login.up.sql"))
-	execAll(t, pool, migrationSQL(t, "0006_address_units.up.sql"))
 	if got := tables(); got != 11 {
 		t.Fatalf("tables after the second up = %d, want 11", got)
 	}

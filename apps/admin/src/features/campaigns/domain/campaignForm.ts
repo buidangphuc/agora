@@ -8,6 +8,7 @@ import type { UpdateCampaignInput } from "@/lib/gateway/campaigns";
 export interface CampaignEditValues {
   salePrice: string;
   stockCap: string;
+  perBuyerLimit: string;
   startsAt: string;
   endsAt: string;
 }
@@ -33,10 +34,16 @@ export function parseCampaignEdit(
   };
   const parsed = parseCampaignDraft(draft, now);
   if (!parsed.ok) {
-    const { salePrice, stockCap, startsAt, endsAt } =
+    const { salePrice, stockCap, perBuyerLimit, startsAt, endsAt } =
       parsed.errors as CampaignFieldErrors;
-    return { ok: false, errors: { salePrice, stockCap, startsAt, endsAt } };
+    return {
+      ok: false,
+      errors: { salePrice, stockCap, perBuyerLimit, startsAt, endsAt },
+    };
   }
-  const { salePrice, stockCap, startsAt, endsAt } = parsed.value;
-  return { ok: true, value: { salePrice, stockCap, startsAt, endsAt } };
+  const { salePrice, stockCap, perBuyerLimit, startsAt, endsAt } = parsed.value;
+  return {
+    ok: true,
+    value: { salePrice, stockCap, perBuyerLimit, startsAt, endsAt },
+  };
 }

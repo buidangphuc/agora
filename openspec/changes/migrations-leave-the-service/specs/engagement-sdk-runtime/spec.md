@@ -13,10 +13,10 @@
 
 ### Requirement: The initial migration creates the SDK outbox
 
-The initial migration `0001_init` SHALL create `engagement_outbox_events` with the SDK schema (`outbox.SchemaSQL`) next to the unused legacy `outbox` table. The down migrations, run in reverse order, SHALL remove the whole schema of the service.
+The initial migration `0001_init` SHALL create `engagement_outbox_events` with the SDK schema (`outbox.SchemaSQL`) next to the unused legacy `outbox` table. Its down migration SHALL remove the whole schema of the service.
 
 #### Scenario: Engagement SDK: Down migration removes the schema
-- **WHEN** every migration is applied and then reverted in reverse order
+- **WHEN** `0001_init` is applied and then reverted
 - **THEN** no table, index or sequence of the service remains
 - **VERIFIED BY**: `engagement` `internal/store` `TestInitialMigrationFilesAndDown`
 

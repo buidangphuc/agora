@@ -28,6 +28,23 @@ func (r *InMemoryFlashHoldRepository) heldLocked(campaignID string, now time.Tim
 	return n
 }
 
+func (r *InMemoryFlashHoldRepository) buyerUnitsLocked(campaignID, buyerID string, now time.Time) int64 {
+	var n int64
+	for _, h := range r.holds {
+		live := h.Status == store.FlashHoldCommitted || (h.Status == store.FlashHoldReserved && now.Before(h.ExpiresAt))
+		if live && h.CampaignID == campaignID && buyerID != "" && h.BuyerID == buyerID {
+			n += h.Quantity
+		}
+	}
+	return n
+}
+
+func (r *InMemoryFlashHoldRepository) BuyerUnits(_ context.Context, campaignID, buyerID string, now time.Time) (int64, error) {
+	r.camp.mu.RLock()
+	defer r.camp.mu.RUnlock()
+	return r.buyerUnitsLocked(campaignID, buyerID, now), nil
+}
+
 func (r *InMemoryFlashHoldRepository) Reserve(_ context.Context, h store.FlashHold, now time.Time) (store.FlashHold, bool, error) {
 	r.camp.mu.Lock()
 	defer r.camp.mu.Unlock()
@@ -40,6 +57,14 @@ func (r *InMemoryFlashHoldRepository) Reserve(_ context.Context, h store.FlashHo
 	}
 	if !c.CancelledAt.IsZero() {
 		return store.FlashHold{}, false, store.ErrCampaignCancelled
+	}
+	if c.PerBuyerLimit > 0 {
+		if h.BuyerID == "" {
+			return store.FlashHold{}, false, store.ErrFlashBuyerRequired
+		}
+		if h.Quantity > c.PerBuyerLimit-r.buyerUnitsLocked(c.ID, h.BuyerID, now) {
+			return store.FlashHold{}, false, store.ErrFlashBuyerLimit
+		}
 	}
 	if h.Quantity > c.StockCap-c.StockSold-r.heldLocked(c.ID, now) {
 		return store.FlashHold{}, false, store.ErrFlashStockInsufficient

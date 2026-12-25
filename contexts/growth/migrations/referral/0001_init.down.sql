@@ -1,3 +1,4 @@
+DROP TABLE IF EXISTS referral_erased_users;
 DROP TABLE IF EXISTS share_links;
 DROP TABLE IF EXISTS referral_outbox_events;
 DROP TABLE IF EXISTS referral_processed_events;

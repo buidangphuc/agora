@@ -11,6 +11,11 @@ export interface XuLiabilityView {
   open: number;
   expiring: number;
   earned: { source: XuSource; amount: number }[];
+  /** Held by open checkouts now. */
+  held: number;
+  spent: number;
+  returned: number;
+  expired: number;
 }
 
 function sourceOf(kind: XuEntryKind): XuSource {
@@ -29,6 +34,10 @@ export async function getXuLiability(): Promise<XuLiabilityView | null> {
         source: sourceOf(e.kind),
         amount: Number(e.amountXu),
       })),
+      held: Number(res.heldXu) || 0,
+      spent: Number(res.spentXu) || 0,
+      returned: Number(res.returnedXu) || 0,
+      expired: Number(res.expiredXu) || 0,
     };
   } catch {
     return null;

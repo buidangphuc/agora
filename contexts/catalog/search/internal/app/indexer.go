@@ -25,6 +25,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/index"
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/retrieval"
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/store"
+	"github.com/buidangphuc/agora/contexts/catalog/search/internal/tagsweep"
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/taxonomy"
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/tombstone"
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/vectorsweep"
@@ -105,7 +106,7 @@ func RunIndexer(ctx context.Context, s config.IndexerSettings) (err error) {
 		{s.Events.OrderTopic, events.NewListingSalesHandler(idx)},
 		{s.Events.EngagementTopic, events.NewListingRatingHandler(idx)},
 	}
-	runners := make([]lifecycle.Component, 0, len(sources)+3)
+	runners := make([]lifecycle.Component, 0, len(sources)+4)
 	for _, src := range sources {
 		if strings.TrimSpace(src.topic) == "" {
 			return errors.New("kafka topic is empty: set KAFKA_LISTING_TOPIC, KAFKA_ORDER_TOPIC and KAFKA_ENGAGEMENT_TOPIC")
@@ -157,6 +158,12 @@ func RunIndexer(ctx context.Context, s config.IndexerSettings) (err error) {
 		return err
 	}
 
+	tagSweeper := tagsweep.New(idx, classifier, logger)
+	tagSweep, err := lifecycle.Every(s.TagSweep.Interval, tagSweeper.Sweep, lifecycle.WithLogger(logger))
+	if err != nil {
+		return err
+	}
+
 	logger.InfoContext(ctx, "indexer consuming",
 		"topics", []string{s.Events.ListingTopic, s.Events.OrderTopic, s.Events.EngagementTopic, s.Events.IdentityTopic},
 		"group", s.Events.ConsumerGroup,
@@ -170,7 +177,7 @@ func RunIndexer(ctx context.Context, s config.IndexerSettings) (err error) {
 		OnShutdown:    []func(){health.Drain},
 		Closers:       []func(context.Context) error{stack.Close},
 		Logger:        logger,
-	}, health, lifecycle.StopAfter(grpcx.Serve(srv, s.GRPC), append(runners, purge, sweep)...))
+	}, health, lifecycle.StopAfter(grpcx.Serve(srv, s.GRPC), append(runners, purge, sweep, tagSweep)...))
 }
 
 func newIndexerConsumer(client *kgo.Client, h consume.Handler, dlq consume.DLQProducer, topic string, fp *kafkax.Fingerprinter, logger *slog.Logger, retryBudget time.Duration) (*consume.Consumer, error) {

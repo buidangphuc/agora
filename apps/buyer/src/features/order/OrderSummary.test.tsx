@@ -32,6 +32,53 @@ describe("OrderSummary", () => {
     expect(within(card).queryByText("₫290.000")).toBeNull();
   });
 
+  it("lists xu before the rest to pay and the rows add up", () => {
+    const { rerender } = render(
+      <OrderSummary
+        itemCount={2}
+        subtotal={300000}
+        bundleDiscount={0}
+        discount={30000}
+        xu={100000}
+        total={190000}
+        shipping={{ fee: 20000, isFree: false }}
+        action={action}
+      />,
+    );
+    const card = screen.getByTestId("order-summary");
+    const labels = within(card)
+      .getAllByRole("term")
+      .map((t) => t.textContent);
+    expect(labels).toEqual([
+      "Tạm tính (2 sản phẩm)",
+      "Giảm giá",
+      "Phí vận chuyển",
+      "Xu",
+      "Còn phải trả",
+    ]);
+    const amounts = within(card)
+      .getAllByRole("definition")
+      .map((d) => {
+        const text = d.textContent ?? "";
+        const value = Number(text.replace(/\D/g, ""));
+        return text.trim().startsWith("-") ? -value : value;
+      });
+    const rest = amounts.pop();
+    expect(amounts.reduce((a, b) => a + b, 0)).toBe(rest);
+    rerender(
+      <OrderSummary
+        itemCount={2}
+        subtotal={300000}
+        discount={0}
+        total={300000}
+        shipping={null}
+        action={action}
+      />,
+    );
+    expect(within(card).queryByText("Xu")).toBeNull();
+    expect(within(card).getByText("Tổng cộng")).toBeInTheDocument();
+  });
+
   it("always renders the discount row ('-' when none) and a Freeship tag", () => {
     render(
       <OrderSummary

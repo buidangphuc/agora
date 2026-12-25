@@ -14,6 +14,7 @@ import {
 } from "@/features/order/domain/checkoutParams";
 import { offeredMethods } from "@/features/order/domain/paymentOptions";
 import type { ShippingFee } from "@/features/order/domain/shippingCopy";
+import { flashLimitRefusal } from "@/features/order/refusals";
 import { isCheckoutEnabled } from "@/lib/flags";
 import { listAddresses } from "@/lib/gateway/addresses";
 import { getCart } from "@/lib/gateway/cart";
@@ -100,10 +101,26 @@ export default async function CheckoutPage(props: {
         code,
       })),
       platformVoucherCode: state.pv,
+      useXu: state.xu,
     });
   } catch (e) {
     if (orderErrorReason(e) === "CART_EMPTY") redirect("/cart");
-    throw e;
+    const limit = flashLimitRefusal(e);
+    if (!limit) throw e;
+    return (
+      <section className="mx-auto w-full max-w-xl py-6 md:py-10">
+        <Result
+          status="warning"
+          title="Vượt quá giới hạn flash sale"
+          subTitle={limit}
+          extra={
+            <Link href="/cart" variant="primary">
+              Quay lại giỏ hàng
+            </Link>
+          }
+        />
+      </section>
+    );
   }
 
   const available: Record<string, ViewVoucher[]> = {};
@@ -182,6 +199,8 @@ export default async function CheckoutPage(props: {
         enabledMethods={enabledMethods}
         available={available}
         myVouchers={myVouchers}
+        xu={quote.xu}
+        total={total}
       />
     ),
     confirm:
@@ -196,6 +215,7 @@ export default async function CheckoutPage(props: {
           shippingQuoted={quote.shippingQuoted}
           shipping={shipping}
           total={total}
+          xuAmount={quote.xu.amount}
           trackItems={trackItems}
           vouchers={quote.vouchers}
           payUnavailable={state.payUnavailable}
@@ -214,6 +234,7 @@ export default async function CheckoutPage(props: {
             subtotal={subtotal}
             discount={discount}
             bundleDiscount={cart.bundleDiscountTotal}
+            xu={quote.xu.amount}
             total={total}
             voucherCode={state.pv}
             shipping={shipping}

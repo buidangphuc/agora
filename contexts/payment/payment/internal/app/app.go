@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/twmb/franz-go/pkg/kgo"
+	"go.opentelemetry.io/otel"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
@@ -20,6 +21,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/otelx"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/postgres"
+	"github.com/buidangphuc/agora/packages/go/pkg/reconcile"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/config"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/events"
@@ -135,8 +137,9 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		store.NewPgTxWriter(pool, outStore),
 		store.NewPgAttemptStore(pool, outStore),
 		store.NewPostgresLedgerRepository(pool),
-		store.NewPostgresSettlementLedger(pool),
+		store.NewPostgresSettlementLedger(pool, store.WithRefundOutbox(outStore, events.BuildPaymentRefundedOutboxRow)),
 		payment.WithPayoutHold(s.Payout.Window),
+		payment.WithXuReview(s.XuReview.Percent, s.XuReview.Min),
 		payment.WithCommissionRate(s.Commission.RateBps),
 		payment.WithProvider(provider),
 		payment.WithStatusCheckAfter(s.Provider.CheckAfter),
@@ -177,6 +180,20 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	}
 
 	refunds, err := lifecycle.Every(s.Provider.SweepInterval, svc.SweepRefunds, lifecycle.RunAtStart(), lifecycle.WithLogger(logger))
+	if err != nil {
+		return err
+	}
+
+	reconciliation, err := newReconciliation(pool, orderClient, logger)
+	if err != nil {
+		return err
+	}
+	gauges, err := reconciliation.RegisterMetrics(otel.Meter("payment/reconcile"))
+	if err != nil {
+		return fmt.Errorf("reconciliation gauges: %w", err)
+	}
+	stack.Push(func(context.Context) error { return gauges.Unregister() })
+	nightly, err := lifecycle.Every(reconcile.TickInterval, reconciliation.Tick, lifecycle.RunAtStart(), lifecycle.WithLogger(logger))
 	if err != nil {
 		return err
 	}
@@ -224,5 +241,5 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		OnShutdown:    []func(){health.Drain},
 		Closers:       []func(context.Context) error{stack.Close},
 		Logger:        logger,
-	}, health, lifecycle.StopAfter(grpcx.Serve(srv, s.GRPC), relayer, purge, sweep, refunds, consumer, erasureConsumer))
+	}, health, lifecycle.StopAfter(grpcx.Serve(srv, s.GRPC), relayer, purge, sweep, refunds, nightly, consumer, erasureConsumer))
 }

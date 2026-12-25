@@ -25,8 +25,8 @@
 - **VERIFIED BY**: `identity` `internal/store` `TestOutboxTableMatchesSDKSchema`
 
 #### Scenario: The initial migration is reversible
-- **WHEN** every migration runs up, then down in reverse order, then up again
-- **THEN** the eleven identity tables exist after each up, ten after the down of `0004`, the nine tables of the initial migration after the down of `0002`, and none after the last down
+- **WHEN** the initial migration runs up, down and up again
+- **THEN** the eleven identity tables exist after each up and none after the down
 - **VERIFIED BY**: `identity` `internal/store` `TestMigrationsApplyUpDownUp`
 
 ### Requirement: identity loads its settings from the environment without dependency flags

@@ -221,3 +221,90 @@ async def test_outbound_calls_carry_the_request_id_of_the_served_call():
 
     sent = {method: dict(meta)["x-request-id"] for method, _, _, meta in channel.calls}
     assert sent == {"SearchListings": "req-42", "GetListing": "req-42"}
+
+
+async def test_similar_listings_are_searched_by_words_in_the_category():
+    channel = FakeChannel(
+        {
+            "SearchListings": search_pb2.SearchListingsResponse(
+                hits=[
+                    search_pb2.SearchHit(listing_id="l-1"),
+                    search_pb2.SearchHit(listing_id="l-2"),
+                ]
+            )
+        }
+    )
+
+    ids = await _search(channel).find_similar(
+        "tai nghe", category_id="cat-electronics", limit=40, timeout_s=0.8
+    )
+
+    (method, request, timeout, metadata) = channel.calls[0]
+    assert ids == ["l-1", "l-2"]
+    assert (method, timeout) == ("SearchListings", 0.8)
+    assert request.query == "tai nghe"
+    assert request.search_mode == search_pb2.SEARCH_MODE_LEXICAL
+    assert request.category_id == "cat-electronics"
+    assert dict(request.filters) == {}
+    assert request.page.page_size == 40
+    assert dict(metadata)["x-principal-scopes"] == "search:read"
+
+
+async def test_similar_listings_search_failures_are_typed():
+    down = FakeChannel({"SearchListings": _RpcError(grpc.StatusCode.UNAVAILABLE)})
+    slow = FakeChannel({"SearchListings": _RpcError(grpc.StatusCode.DEADLINE_EXCEEDED)})
+
+    with pytest.raises(RetrievalError):
+        await _search(down).find_similar("x", category_id="", limit=40, timeout_s=0.8)
+    with pytest.raises(TimeoutError):
+        await _search(slow).find_similar("x", category_id="", limit=40, timeout_s=0.8)
+
+
+async def test_listing_reader_reads_a_batch_in_one_call():
+    channel = FakeChannel(
+        {
+            "BatchGetListings": listing_pb2.BatchGetListingsResponse(
+                listings=[
+                    listing_pb2.Listing(
+                        id="l-1",
+                        title="Tai nghe",
+                        price=450000,
+                        currency="VND",
+                        seller_id="s-1",
+                        status=listing_pb2.LISTING_STATUS_PUBLISHED,
+                    ),
+                    listing_pb2.Listing(id="l-2"),
+                ]
+            )
+        }
+    )
+
+    facts = await _reader(channel).get_many(["l-1", "l-2", "gone"], timeout_s=0.5)
+
+    (method, request, timeout, metadata) = channel.calls[0]
+    assert (method, list(request.ids)) == ("BatchGetListings", ["l-1", "l-2", "gone"])
+    assert timeout == 0.5
+    assert dict(metadata)["x-principal-scopes"] == "listing.read"
+    assert [(f.listing_id, f.price, f.seller_id, f.published) for f in facts] == [
+        ("l-1", 450000, "s-1", True),
+        ("l-2", 0, "", False),
+    ]
+
+
+async def test_listing_reader_batch_failures_are_typed():
+    down = FakeChannel({"BatchGetListings": _RpcError(grpc.StatusCode.UNAVAILABLE)})
+    slow = FakeChannel(
+        {"BatchGetListings": _RpcError(grpc.StatusCode.DEADLINE_EXCEEDED)}
+    )
+
+    with pytest.raises(RetrievalError):
+        await _reader(down).get_many(["l-1"], timeout_s=0.5)
+    with pytest.raises(TimeoutError):
+        await _reader(slow).get_many(["l-1"], timeout_s=0.5)
+
+
+async def test_listing_reader_sends_no_call_for_an_empty_batch():
+    channel = FakeChannel({})
+
+    assert await _reader(channel).get_many([], timeout_s=0.5) == []
+    assert channel.calls == []

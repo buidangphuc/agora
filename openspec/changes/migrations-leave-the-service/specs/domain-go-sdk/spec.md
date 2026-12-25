@@ -2,11 +2,11 @@
 
 ### Requirement: listing never migrates at boot and its outbox table has the SDK v1 shape
 
-`app.Run` SHALL NOT run, create or alter any migration or table at boot, in any `ENV`. Migration `0001_init` SHALL create `outbox_events` in the shape of `outbox.SchemaSQL("outbox_events")`, and `0002_newest_first_index` SHALL add the index of the newest-first list. Each migration SHALL have a down file, and the down files run in reverse order SHALL remove the whole schema of the service. Rows that are `pending` SHALL be published by the SDK relayer in `seq` order per listing id.
+`app.Run` SHALL NOT run, create or alter any migration or table at boot, in any `ENV`. Migration `0001_init` SHALL create `outbox_events` in the shape of `outbox.SchemaSQL("outbox_events")` and the index of the newest-first list. Its down file SHALL remove the whole schema of the service. Rows that are `pending` SHALL be published by the SDK relayer in `seq` order per listing id.
 
 #### Scenario: Domain SDK: Migrations build the v1 outbox on an empty database
 - **WHEN** the migrations run on an empty database
-- **THEN** `outbox_events` has the columns `topic`, `traceparent` and `seq` (NOT NULL, default from the sequence) and the indexes `outbox_events_agg_idx` and `outbox_events_pending_idx`, and `schema_migrations` is at 4
+- **THEN** `outbox_events` has the columns `topic`, `traceparent` and `seq` (NOT NULL, default from the sequence) and the indexes `outbox_events_agg_idx` and `outbox_events_pending_idx`, and `schema_migrations` is at 1
 - **VERIFIED BY**: `listing` `internal/store` `TestMigrationsBuildV1Outbox`
 
 #### Scenario: Domain SDK: Pending rows are relayed in seq order

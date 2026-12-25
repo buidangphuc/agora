@@ -11,6 +11,7 @@ import {
   EMPTY_DRAFT,
   formatCampaignTime,
   parseCampaignDraft,
+  perBuyerLimitText,
 } from "@/features/admin/domain/campaignForm";
 import type {
   CampaignView,
@@ -59,6 +60,13 @@ const FIELDS: {
     required: true,
   },
   {
+    key: "perBuyerLimit",
+    label: "Giới hạn mỗi người mua",
+    type: "number",
+    required: false,
+    help: "Số sản phẩm mỗi người được mua với giá flash sale. Để trống nếu không giới hạn.",
+  },
+  {
     key: "startsAt",
     label: "Bắt đầu (giờ Việt Nam)",
     type: "datetime-local",
@@ -90,6 +98,11 @@ function Summary({ value }: { value: CreateCampaignInput }) {
           children: formatPrice(value.salePrice),
         },
         { key: "stock", label: "Số lượng tối đa", children: value.stockCap },
+        {
+          key: "perBuyer",
+          label: "Giới hạn mỗi người mua",
+          children: perBuyerLimitText(value.perBuyerLimit),
+        },
         {
           key: "starts",
           label: "Bắt đầu",

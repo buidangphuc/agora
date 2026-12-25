@@ -2,6 +2,7 @@ package order
 
 import (
 	"context"
+	"errors"
 
 	"github.com/google/uuid"
 	"google.golang.org/protobuf/proto"
@@ -96,6 +97,12 @@ func (s *OrderService) PreviewCheckout(ctx context.Context, buyerID, addressID s
 	resp := &orderv1.PreviewCheckoutResponse{ShippingQuoted: quoted}
 	resp.XuBalance, resp.XuAvailable = s.xuBalance(ctx, buyerID)
 	resp.XuUsable = min(resp.XuBalance, q.totalAmount)
+	switch err := s.requireFirstPurchase(ctx, buyerID); {
+	case errors.Is(err, ErrXuFirstPurchaseNeeded):
+		resp.XuUsable, resp.XuRefusal = 0, orderv1.CheckoutXuRefusal_CHECKOUT_XU_REFUSAL_FIRST_PURCHASE_NEEDED
+	case err != nil:
+		return nil, err
+	}
 	if quote.xuAmount = min(cfg.xuAmount, resp.XuUsable); quote.xuAmount > 0 {
 		q = s.quoteCheckout(quote)
 	}

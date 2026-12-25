@@ -102,7 +102,7 @@ the gateway knows how long to deny that session's token.
 
 ## Data
 
-Database `identity_db`, role `identity_app`, which reads and writes rows only. Migrations in `contexts/identity/migrations/identity` (golang-migrate): `0001_init`, `0002_account_email`, `0003_password_reset_mail`, `0004_login_throttle`, `0005_phone_login` (drops `username`: accounts made before it have no login, so reset the local volume and seed again), `0006_address_units`:
+Database `identity_db`, role `identity_app`, which reads and writes rows only. The migration `0001_init` in `contexts/identity/migrations/identity` (golang-migrate) creates the schema:
 
 | Table | Holds |
 |---|---|
@@ -139,8 +139,8 @@ A transaction that touches only existing rows of one other table (refresh rotati
 All user-owned tables reference `users(id)` with `ON DELETE CASCADE`, except `consents`, which references it without a cascade. The service holds no migration, never migrates at boot and takes no argument. The image `agora-identity-migrations`
 (`infra/docker/migrations.Dockerfile`, argument `identity`) applies the SQL as the role `identity_owner` before the service starts (the `identity-migrate` job
 in the root compose); standalone use `make migrate UNIT=contexts/identity/identity`. A dirty `schema_migrations` state
-fails the run and needs manual repair. A database created before the single initial migration has a higher
-version there and cannot be migrated; drop and recreate it.
+fails the run and needs manual repair. A database created before the single initial migration has to be
+created again (`infra/compose/README.md`, "Data").
 
 Deploy order: `REFRESH_TOKEN_HMAC_SECRET` must be in the Secret `identity-env` first (`docs/asdlc/release.md`, "Before a
 release"), then run the migrations, then roll out the service. Outbox rows

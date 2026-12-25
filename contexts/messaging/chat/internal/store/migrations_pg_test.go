@@ -112,23 +112,13 @@ func TestEveryUpHasDown(t *testing.T) {
 	for _, e := range entries {
 		names = append(names, e.Name())
 	}
-	want := []string{"0001_init.down.sql", "0001_init.up.sql", "0002_drop_quick_replies.down.sql", "0002_drop_quick_replies.up.sql"}
+	want := []string{"0001_init.down.sql", "0001_init.up.sql"}
 	if !slices.Equal(names, want) {
 		t.Fatalf("migrations = %v, want %v", names, want)
 	}
 
 	ctx := context.Background()
 	pool := openPool(t, testkit.MigratedDB(t).Owner)
-	down := func(name string) {
-		t.Helper()
-		sql, err := os.ReadFile(filepath.Join(testkit.UnitMigrations(t), name))
-		if err != nil {
-			t.Fatalf("read %s: %v", name, err)
-		}
-		if _, err := pool.Exec(ctx, string(sql)); err != nil {
-			t.Fatalf("%s: %v", name, err)
-		}
-	}
 	relations := func(where string) int {
 		t.Helper()
 		var n int
@@ -138,16 +128,17 @@ func TestEveryUpHasDown(t *testing.T) {
 		}
 		return n
 	}
-	const quickReplies = `c.relname IN ('quick_replies', 'idx_quick_replies_seller')`
-	if n := relations(quickReplies); n != 0 {
-		t.Errorf("%d quick reply relations after all up migrations, want 0", n)
+	if n := relations(`c.relname IN ('quick_replies', 'idx_quick_replies_seller')`); n != 0 {
+		t.Errorf("%d quick reply relations after the up migration, want 0", n)
 	}
-	down("0002_drop_quick_replies.down.sql")
-	if n := relations(quickReplies); n != 2 {
-		t.Errorf("%d quick reply relations after the second down migration, want the table and its index", n)
+	down, err := os.ReadFile(filepath.Join(testkit.UnitMigrations(t), "0001_init.down.sql"))
+	if err != nil {
+		t.Fatalf("read the down migration: %v", err)
 	}
-	down("0001_init.down.sql")
+	if _, err := pool.Exec(ctx, string(down)); err != nil {
+		t.Fatalf("down migration: %v", err)
+	}
 	if n := relations(`c.relname NOT LIKE 'schema_migrations%'`); n != 0 {
-		t.Errorf("%d relations remain after the down migrations, want 0", n)
+		t.Errorf("%d relations remain after the down migration, want 0", n)
 	}
 }

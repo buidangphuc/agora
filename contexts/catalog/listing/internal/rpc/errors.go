@@ -26,6 +26,7 @@ const (
 	msgFeaturedCap   = "featured listings limit of the current plan exceeded"
 	reasonFeatured   = "PLAN_FEATURED_LIMIT"
 	errorDomain      = "listing"
+	msgSellerErased  = "account no longer exists"
 	msgReusedID      = "reservation_id already used for a different listing, variant or quantity"
 )
 
@@ -56,6 +57,7 @@ func newErrorTable() grpcx.ErrorTable {
 		grpcx.Rule{Target: objects.ErrImageSizeInvalid, Code: codes.InvalidArgument},
 		grpcx.Rule{Target: store.ErrReservationMismatch, Code: codes.FailedPrecondition, Message: msgReusedID},
 		grpcx.Rule{Target: listing.ErrTransitionNotAllowed, Code: codes.FailedPrecondition, Message: msgStatusDecide},
+		grpcx.Rule{Target: store.ErrSellerErased, Code: codes.PermissionDenied, Message: msgSellerErased},
 		grpcx.Rule{Target: listing.ErrForbidden, Code: codes.PermissionDenied},
 		grpcx.Rule{Target: listing.ErrBundleListingNotOwned, Code: codes.PermissionDenied, Message: "listing not found or not yours"},
 		grpcx.Rule{Target: listing.ErrBundleListingCount, Code: codes.InvalidArgument, Message: "a bundle needs 2 to 10 listings"},

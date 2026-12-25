@@ -126,7 +126,7 @@ func (r *PostgresOrderRepository) ListAutoCompletable(ctx context.Context, now t
 
 func (r *PostgresOrderRepository) FindReminderDue(ctx context.Context, now time.Time, before time.Duration, limit int) ([]Order, error) {
 	const q = `SELECT ` + orderColumns + ` FROM orders
-		WHERE status = $1 AND payment_method <> $2 AND payment_due_at IS NOT NULL
+		WHERE status = $1 AND payment_method <> $2 AND total_amount > 0 AND payment_due_at IS NOT NULL
 		  AND payment_reminder_sent_at IS NULL
 		  AND payment_due_at - make_interval(secs => $3) <= $4 AND payment_due_at > $4
 		  AND NOT EXISTS (SELECT 1 FROM seller_enforcement e WHERE e.seller_id = orders.seller_id AND e.banned)

@@ -60,6 +60,10 @@ class SellerNewListingPage(BasePage):
         return self.page.get_by_test_id("magic-suggestion")
 
     @property
+    def magic_price_range(self) -> Locator:
+        return self.page.get_by_test_id("magic-price-range")
+
+    @property
     def magic_apply_all(self) -> Locator:
         return self.page.get_by_role("button", name="Áp dụng tất cả")
 

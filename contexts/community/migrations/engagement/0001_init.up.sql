@@ -104,6 +104,14 @@ CREATE TABLE review_helpful_votes (
     PRIMARY KEY (review_id, user_id)
 );
 
+CREATE TABLE review_replies (
+    review_id  VARCHAR(64) PRIMARY KEY REFERENCES reviews (id) ON DELETE CASCADE,
+    seller_id  VARCHAR(64) NOT NULL,
+    body       TEXT        NOT NULL CHECK (char_length(body) BETWEEN 1 AND 500),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX idx_review_replies_seller_id ON review_replies (seller_id);
+
 CREATE TABLE view_history (
     user_id    TEXT        NOT NULL,
     listing_id TEXT        NOT NULL,
@@ -131,20 +139,10 @@ CREATE INDEX seller_listings_listing_idx ON seller_listings (listing_id);
 CREATE INDEX seller_listings_recent_idx ON seller_listings (seller_id, created_at DESC, listing_id DESC);
 CREATE INDEX seller_listings_seller_idx ON seller_listings (seller_id, listing_id);
 
-CREATE TABLE loyalty_accounts (
-    user_id      TEXT   PRIMARY KEY,
-    coin_balance BIGINT NOT NULL DEFAULT 0,
-    streak       INT    NOT NULL DEFAULT 0,
-    last_checkin DATE
+CREATE TABLE seller_listing_events (
+    listing_id    TEXT        PRIMARY KEY,
+    last_event_at TIMESTAMPTZ NOT NULL
 );
-
-CREATE TABLE checkins (
-    user_id    TEXT        NOT NULL,
-    day        DATE        NOT NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    UNIQUE (user_id, day)
-);
-CREATE INDEX checkins_user_idx ON checkins (user_id);
 
 CREATE TABLE outbox (
     seq            BIGSERIAL   PRIMARY KEY,
@@ -174,7 +172,10 @@ CREATE TABLE reports (
     created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     resolved_at     TIMESTAMPTZ,
     resolved_by     VARCHAR(64) NOT NULL DEFAULT '',
-    resolution_note TEXT        NOT NULL DEFAULT ''
+    resolution_note TEXT        NOT NULL DEFAULT '',
+    CONSTRAINT reports_reason_code_check CHECK (
+        reason_code IN ('prohibited_item', 'counterfeit', 'scam', 'misleading', 'inappropriate', 'other')
+    )
 );
 CREATE INDEX idx_reports_resolved_at ON reports (resolved_at);
 CREATE INDEX idx_reports_status_created ON reports (status, created_at, id);

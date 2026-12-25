@@ -119,6 +119,7 @@ var previewRespF = []wf{
 	i64("shipping_fee", 4), i64("discount_amount", 5), i64("total_amount", 6),
 	boolean("shipping_quoted", 7), msg("shipping_address", 8, addressT),
 	boolean("xu_available", 9), i64("xu_balance", 10), i64("xu_usable", 11), i64("xu_amount", 12),
+	enm("xu_refusal", 13, orderPkg+"CheckoutXuRefusal"),
 }
 
 var createOrderF = []wf{
@@ -142,7 +143,7 @@ func TestCheckoutContract_PreviewCheckoutExistsOnOrderService(t *testing.T) {
 	for _, m := range svc.Method {
 		got[m.Name] = m
 	}
-	names := append(append([]string{}, existingOrderRPCs...), "ConfirmReceipt", "HasCompletedOrder", "GetUserObligations", "ListSellerCodFlags", "ResolveSellerCodFlag")
+	names := append(append([]string{}, existingOrderRPCs...), "ConfirmReceipt", "HasCompletedOrder", "GetUserObligations", "ListOrderMoney", "ListSellerCodFlags", "ResolveSellerCodFlag")
 	for _, n := range names {
 		m, ok := got[n]
 		if !ok {
@@ -477,6 +478,7 @@ func TestCheckoutContract_OrderFieldsAreFixedAnd18To24StayFree(t *testing.T) {
 	f := loadCheckoutSet(t).file(t, orderFile)
 	m, _ := f.message(t, "Order")
 	want := append(append(append([]wf{}, orderExisting...), orderLifecycle...), orderQ11F...)
+	want = append(want, i64("direct_refunded_amount", 29))
 	requireFields(t, m, want, 0)
 	var nums []int
 	for _, fd := range m.Field {

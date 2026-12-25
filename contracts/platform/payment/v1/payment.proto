@@ -13,6 +13,8 @@ enum PaymentMethod {
   PAYMENT_METHOD_MOCK_MOMO = 2;   // Mock MoMo QR
   PAYMENT_METHOD_MOCK_BANK = 3;   // Mock Bank Transfer
   PAYMENT_METHOD_MOCK_CARD = 4;   // Mock Credit/Debit Card
+  // Set by the order service on an order whose total_amount is 0. A client that sends it is refused.
+  PAYMENT_METHOD_NOT_NEEDED = 5;
 }
 
 enum PaymentStatus {
@@ -58,6 +60,14 @@ enum WalletTransactionType {
   // Returns the platform-funded share of a voucher discount to the platform when an order is
   // refunded or cancelled after payment. One entry per refund key.
   WALLET_TRANSACTION_TYPE_PLATFORM_VOUCHER_CLAWBACK = 8;
+  // Returns to the platform the xu part of a sale that goes back to the buyer as xu. One entry per
+  // refund key.
+  WALLET_TRANSACTION_TYPE_XU_CLAWBACK = 9;
+  // The xu and the platform voucher share of a completed cash-on-delivery order, paid by the platform.
+  // The reference is the order.
+  WALLET_TRANSACTION_TYPE_COD_PLATFORM_SHARE = 10;
+  // The part of a COD_PLATFORM_SHARE that a return takes back. One entry per return.
+  WALLET_TRANSACTION_TYPE_COD_SHARE_REVERSAL = 11;
 }
 
 enum WalletEntryStatus {
@@ -131,6 +141,26 @@ message PaymentSettled {
   string occurred_at = 5;    // RFC3339; also the read-model version source
 }
 
+// PaymentRefunded is emitted on Kafka topic "payment.events" (key = order_id), wrapped in
+// platform.events.v1.EventEnvelope, in the transaction that applies a refund of more than 0
+// in money or xu, whatever its source. The event id is stable per refund_key. order acts on SELLER_OR_ADMIN
+// only, because it started the refunds of returns and cancels itself. promotion returns the xu.
+message PaymentRefunded {
+  string payment_id = 1;
+  string order_id = 2;
+  string refund_key = 3; // PaymentRefund.id
+  PaymentRefundSource source = 4;
+  // requested_amount is the asked order value: money plus xu.
+  int64 requested_amount = 5;
+  // amount is the refunded money, in integer VND; 0 when only xu went back.
+  int64 amount = 6;
+  // refunded_total is the money refunded on the payment so far, this refund included.
+  int64 refunded_total = 7;
+  google.protobuf.Timestamp refunded_at = 8;
+  // xu_amount is the refunded xu.
+  int64 xu_amount = 9;
+}
+
 message PaymentTransaction {
   string id = 1;
   string order_id = 2;
@@ -142,14 +172,18 @@ message PaymentTransaction {
   string provider_reference = 8;
   google.protobuf.Timestamp created_at = 9;
   google.protobuf.Timestamp updated_at = 10;
-  // Cumulative amount refunded so far (0..amount).
+  // Cumulative money refunded so far (0..amount).
   int64 refunded_amount = 11;
   // Every refund applied to this payment, oldest first.
   repeated PaymentRefund refunds = 12;
+  // Xu used on the order. The value of the payment is amount + xu_amount.
+  int64 xu_amount = 13;
+  // Cumulative xu refunded so far (0..xu_amount).
+  int64 refunded_xu = 14;
 }
 
-// One refund of a payment. requested_amount is what was asked; amount is what was
-// applied (it may be less, or 0, when a return asked for more than was left).
+// One refund of a payment. requested_amount is the asked order value; amount is the money and
+// xu_amount the xu that were applied (together less, or 0, when a return asked for more than was left).
 message PaymentRefund {
   string id = 1;
   PaymentRefundSource source = 2;
@@ -160,6 +194,7 @@ message PaymentRefund {
   google.protobuf.Timestamp created_at = 7;
   // UNSPECIFIED when the payment was not made through a provider or nothing was applied.
   ProviderRefundStatus provider_status = 8;
+  int64 xu_amount = 9;
 }
 
 // Money on its way back through the provider: one refund of a payment, or received money that fits no order.
@@ -249,12 +284,16 @@ message GetOrderSettlementResponse {
   int64 commission_reversed = 4;
   int64 refund_deducted = 5;
   // net = credited - commission + commission_reversed - refund_deducted
-  // - platform_voucher_clawback.
+  // - platform_voucher_clawback - xu_clawback.
   int64 net = 6;
   int32 commission_rate_bps = 7;
   // Total platform voucher share clawed back from the seller over all refunds of the order.
   // Positive integer VND or 0.
   int64 platform_voucher_clawback = 8;
+  // The part of credited that the buyer paid with xu and the platform pays.
+  int64 xu_credited = 9;
+  // Total xu part taken back from the seller over all refunds of the order. Positive integer VND or 0.
+  int64 xu_clawback = 10;
 }
 
 message ChargeSellerFeeRequest {
@@ -575,6 +614,13 @@ message PayoutQueueRow {
   int64 seller_balance = 2;
   // True when the payout is PENDING and ResolvePayout would accept COMPLETED now.
   bool can_complete = 3;
+  // What the platform paid the seller for xu in the last 30 days, online and cash on delivery, less
+  // what refunds took back. Integer VND.
+  int64 xu_income = 4;
+  // xu_income as a share of the seller's sales in the same time, in basis points.
+  int32 xu_share_bps = 5;
+  // True when both reach the limits of the service. It blocks nothing.
+  bool needs_review = 6;
 }
 
 message ListPayoutHistoryRequest {

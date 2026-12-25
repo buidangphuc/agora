@@ -14,6 +14,7 @@ type promotionAdminCall struct {
 var promotionAdminCalls = []promotionAdminCall{
 	{"DeactivateVoucher", deactivateVoucherPath, `{"voucher_id":"v-1"}`, true},
 	{"UpdateVoucher", updateVoucherPath, `{"voucher_id":"v-1","quota":150}`, true},
+	{"DeleteVoucher", deleteVoucherPath, `{"voucher_id":"v-1"}`, true},
 	{"ListCampaigns", listCampaignsPath, `{}`, false},
 	{"CancelCampaign", cancelCampaignPath, `{"campaign_id":"c-1"}`, false},
 	{"UpdateCampaign", updateCampaignPath, `{"campaign_id":"c-1","sale_price":900}`, false},

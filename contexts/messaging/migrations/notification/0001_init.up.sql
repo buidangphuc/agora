@@ -21,12 +21,10 @@ CREATE UNIQUE INDEX uq_alert_sub_user_listing_type ON alert_subscriptions (user_
 CREATE INDEX idx_alert_sub_listing_type ON alert_subscriptions (listing_id, type);
 
 CREATE TABLE notification_prefs (
-    user_id     VARCHAR(64) PRIMARY KEY,
-    prefs       JSONB NOT NULL DEFAULT '{}'::jsonb,
-    digest_freq INT NOT NULL DEFAULT 0,
-    updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    user_id    VARCHAR(64) PRIMARY KEY,
+    prefs      JSONB NOT NULL DEFAULT '{}'::jsonb,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
-CREATE INDEX idx_notification_prefs_digest_freq ON notification_prefs (digest_freq);
 
 CREATE TABLE processed_events (
     consumer     TEXT NOT NULL,
@@ -49,3 +47,19 @@ CREATE TABLE listing_low_stock_state (
     low        BOOLEAN NOT NULL DEFAULT FALSE,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE TABLE listing_decision_seen (
+    listing_id TEXT PRIMARY KEY,
+    decided_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE mock_mails (
+    id         TEXT PRIMARY KEY,
+    user_id    TEXT NOT NULL,
+    to_address TEXT NOT NULL,
+    subject    TEXT NOT NULL,
+    body       TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX idx_mock_mails_user_id ON mock_mails (user_id);
+CREATE INDEX idx_mock_mails_created_at ON mock_mails (created_at);

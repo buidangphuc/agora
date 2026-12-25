@@ -120,12 +120,14 @@ class AIServicer(ai_pb2_grpc.AIServiceServicer):
         request: ai_pb2.MagicListingRequest,
         context: grpc.aio.ServicerContext,
     ) -> ai_pb2.MagicListingResponse:
-        result = self._services.listing.generate(
+        principal = current_principal()
+        result = await self._services.listing.generate(
             MagicListingRequest(
                 title_hint=request.title_hint,
                 category_hint=request.category_hint,
                 image_url=request.image_url,
-            )
+            ),
+            seller_id=principal.id if principal else "",
         )
         return ai_pb2.MagicListingResponse(
             generated_title=result.generated_title,
@@ -135,7 +137,8 @@ class AIServicer(ai_pb2_grpc.AIServiceServicer):
             suggested_price_max=result.suggested_price_max,
             highlight_tags=result.highlight_tags,
             request_id=uuid.uuid4().hex,
-            model_version="rules-v1",
+            model_version="rules-v2",
+            comparable_count=result.comparable_count,
         )
 
     async def ChatCopilot(

@@ -4,6 +4,7 @@
 !packages/go
 !contexts/*/migrations
 **/.*
+**/*.down.sql
 **/testdata
 **/*_test.go
 **/*.md

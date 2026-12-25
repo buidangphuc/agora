@@ -2,7 +2,7 @@
 
 ### Requirement: payment never migrates at boot
 
-`app.Run` SHALL NOT apply, create or alter any schema. The migrations of `contexts/payment/migrations/payment` SHALL be reversible.
+`app.Run` SHALL NOT apply, create or alter any schema. The migration `0001_init` of `contexts/payment/migrations/payment` SHALL be reversible.
 
 #### Scenario: Booting the service never migrates
 - **WHEN** `app.Run` starts against an empty Postgres with no migration applied
@@ -10,8 +10,8 @@
 - **VERIFIED BY**: `payment` `internal/app` `TestRunDoesNotMigrate`
 
 #### Scenario: Payout queue: The queue index is applied and reverted
-- **WHEN** the migrations are applied up, the down files run in reverse order, then every up file
-- **THEN** `payout_requests` has the index on `(status, created_at, id)` after each up and not after the down of `0002_payout_queue`, and no table is left after the down of `0001_init`
+- **WHEN** `0001_init` is applied up, down and up again
+- **THEN** `payout_requests` has the index on `(status, created_at, id)` after each up, and no table is left after the down
 - **VERIFIED BY**: `payment` `internal/store` `TestMigrationsApplyUpDownUp`
 
 ## REMOVED Requirements

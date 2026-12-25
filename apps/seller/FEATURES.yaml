@@ -525,6 +525,25 @@ features:
         - "apps/seller/src/app/seller/orders/print/page.test.tsx::prints the bundle tag and discount on the slip"
     notes: "order-visibility-fixes (ui-seller): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: uisl.direct-refund-the-seller-reads-the-refunded-amount-on-the-order
+    title: "Direct refund: The seller reads the refunded amount on the order"
+    persona: seller
+    priority: P2
+    summary: "Direct refund: The seller reads the refunded amount on the order (change direct-refund-event)"
+    entry_route: /seller/orders
+    services: [seller]
+    acceptance:
+      - "When a seller opens an order with a direct refund of 200000"
+      - "Then a warning and the price summary name 200000"
+      - "And an order without a direct refund shows neither"
+    tags: [direct-refund-event]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/OrderDetailView.test.tsx::shows a direct refund above the order and in the summary"
+        - "apps/seller/src/features/seller/OrderDetailView.test.tsx::shows no refund when nothing was refunded directly"
+    notes: "direct-refund-event (order-direct-refunds): VERIFIED BY the tests above; no e2e scenario."
+
   - id: uisl.the-order-view-carries-the-bundle-of-a-line
     title: "Order visibility: The order view carries the bundle of a line"
     persona: seller
@@ -1473,6 +1492,57 @@ features:
       unit:
         - "apps/seller/src/features/listing/ListingForm.test.tsx::applies suggestions only on request"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.mlp-suggestions-are-applied-only-on-request
+    title: "Suggestions are applied only on request"
+    persona: seller
+    priority: P2
+    summary: "Change magic-listing-comparable-price."
+    entry_route: /seller/new
+    services: [seller, ai]
+    acceptance:
+      - "When the seller has typed a title and a description and runs Magic Listing"
+      - "Then a suggestion card appears and the typed values are unchanged until the seller activates \"Áp dụng\""
+    tags: [seller, ai]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.test.tsx::applies suggestions only on request"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.mlp-a-price-names-the-similar-products-behind-it
+    title: "A price names the similar products behind it"
+    persona: seller
+    priority: P2
+    summary: "Change magic-listing-comparable-price."
+    entry_route: /seller/new
+    services: [seller, ai]
+    acceptance:
+      - "When a suggestion has a price range from 6 listings"
+      - "Then the card shows the range with \"Dựa trên 6 sản phẩm tương tự\""
+    tags: [seller, ai]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/MagicListingAssist.test.tsx::names the similar products behind the price"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.mlp-without-similar-products-the-form-shows-no-price
+    title: "Without similar products the form shows no price"
+    persona: seller
+    priority: P2
+    summary: "Change magic-listing-comparable-price."
+    entry_route: /seller/new
+    services: [seller, ai]
+    acceptance:
+      - "When a seller asks for a suggestion for a product that nobody else sells"
+      - "Then the card says \"Chưa đủ sản phẩm tương tự để gợi ý giá\", has no price button, and \"Áp dụng tất cả\" leaves the price field as it is"
+    tags: [seller, ai]
+    status: automated
+    covered_by: "ai/magic_listing.feature::Without similar products the form shows no price"
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/MagicListingAssist.test.tsx::says so when there are too few similar products"
 
   - id: seller.order-detail
     title: Seller order detail on real data
@@ -2707,6 +2777,107 @@ features:
       - "When a freshly registered buyer logs in on the seller app, opens `/sell` and clicks \"Đồng ý và trở thành Người Bán\""
       - "Then the browser ends on `/seller/new` with the new-listing form visible, the `seller_session` cookie carries `listing.write`, the `seller_refresh` cookie value is unchanged, and the page shows no \"Cần tài khoản Người Bán\""
     tags: [seller, onboarding]
+    status: automated
+    covered_by: "frontend/seller_onboarding_ui.feature::Seller onboarding UI: a buyer becomes a seller in the browser"
+
+  - id: seller-onboarding-ui.first-shop-name-the-field-is-filled-from-the-account
+    title: "First shop name: The field is filled from the account"
+    persona: buyer
+    priority: P1
+    summary: "First shop name: The field is filled from the account (change first-shop-name)"
+    entry_route: /seller/new
+    services: [seller, gateway, identity, listing]
+    acceptance:
+      - "When the onboarding screen renders for an account with the display name \"An\", for one without a display name, and while `GetMyAccount` fails"
+      - "Then the field holds \"Shop An\" in the first case and is empty in the others"
+    tags: [first-shop-name]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/layout.test.tsx::fills the shop name from the display name of the account"
+        - "apps/seller/src/lib/gateway/account.test.ts::an account without a name or an answer suggests nothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller-onboarding-ui.first-shop-name-the-name-is-saved-with-the-new-token
+    title: "First shop name: The name is saved with the new token"
+    persona: buyer
+    priority: P1
+    summary: "First shop name: The name is saved with the new token (change first-shop-name)"
+    entry_route: /seller/new
+    services: [seller, gateway, identity, listing]
+    acceptance:
+      - "When the buyer accepts with the name \" Shop An \""
+      - "Then `UpsertStorefront` runs after `BecomeSeller` with the new token, the id of the caller and the name \"Shop An\", and then the action redirects to `/seller/new`"
+    tags: [first-shop-name]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/onboarding.test.ts::saves the shop name with the new token before the redirect"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller-onboarding-ui.first-shop-name-an-invalid-name-stops-before-the-role
+    title: "First shop name: An invalid name stops before the role"
+    persona: buyer
+    priority: P1
+    summary: "First shop name: An invalid name stops before the role (change first-shop-name)"
+    entry_route: /seller/new
+    services: [seller, gateway, identity, listing]
+    acceptance:
+      - "When the buyer accepts with an empty name, a name of 81 characters or one with a control character"
+      - "Then the screen shows the text of the shop name rule, `BecomeSeller` is not called and no cookie changes"
+    tags: [first-shop-name]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/onboarding.test.ts::an invalid shop name asks for no seller role"
+        - "apps/seller/src/features/seller/SellerOnboarding.test.tsx::an invalid shop name is shown at the field and sends nothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller-onboarding-ui.first-shop-name-a-failed-save-lets-the-seller-in
+    title: "First shop name: A failed save lets the seller in"
+    persona: buyer
+    priority: P1
+    summary: "First shop name: A failed save lets the seller in (change first-shop-name)"
+    entry_route: /seller/new
+    services: [seller, gateway, identity, listing]
+    acceptance:
+      - "When `BecomeSeller` succeeds and `GetStorefront` or `UpsertStorefront` answers UNAVAILABLE"
+      - "Then the session cookie holds the new token and the action redirects to `/seller/new` without an error"
+    tags: [first-shop-name]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/onboarding.test.ts::a failed shop name still lets the seller in"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller-onboarding-ui.first-shop-name-a-stored-shop-keeps-its-other-fields
+    title: "First shop name: A stored shop keeps its other fields"
+    persona: buyer
+    priority: P1
+    summary: "First shop name: A stored shop keeps its other fields (change first-shop-name)"
+    entry_route: /seller/new
+    services: [seller, gateway, identity, listing]
+    acceptance:
+      - "When the account already has a shop with a banner and a tagline"
+      - "Then `UpsertStorefront` carries them with the new name"
+    tags: [first-shop-name]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/onboarding.test.ts::keeps the other fields of a stored shop"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller-onboarding-ui.first-shop-name-the-shop-page-shows-the-chosen-name
+    title: "First shop name: The shop page shows the chosen name"
+    persona: buyer
+    priority: P1
+    summary: "First shop name: The shop page shows the chosen name (change first-shop-name)"
+    entry_route: /seller/new
+    services: [seller, gateway, identity, listing]
+    acceptance:
+      - "When a freshly registered buyer accepts the terms in the browser with a shop name"
+      - "Then the shop page of the buyer app shows that name instead of \"Shop #\""
+    tags: [first-shop-name]
     status: automated
     covered_by: "frontend/seller_onboarding_ui.feature::Seller onboarding UI: a buyer becomes a seller in the browser"
 
@@ -7080,6 +7251,23 @@ features:
     status: not-testable
     notes: "VERIFIED BY `apps/seller/src/features/order/actions.test.ts` `duplicate tracking number is explained per row`. Asserts the per-row result of a refused call."
 
+  - id: seller.xu-settlement.xus-12-the-seller-sees-the-order-value-and-both-parts
+    title: "XUS-12 The seller sees the order value and both parts"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/orders"
+    services: [seller]
+    acceptance:
+      - "When a seller opens the order list and the page of an order of 0 dong and 100000 xu"
+      - "Then the list shows 100.000 and the page shows what the buyer paid and what Agora pays with xu"
+    tags: [xu-settlement]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerOrdersTable.test.tsx"
+        - "apps/seller/src/features/seller/OrderDetailView.test.tsx"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: frontend-local-time.local-time-an-order-placed-late-in-the-utc-day-shows-the-vietnam-day-to-the-seller
     title: "Local time: An order placed late in the UTC day shows the Vietnam day to the seller"
     persona: seller
@@ -7337,6 +7525,23 @@ features:
     status: not-testable
     notes: "seller-vietnam-time (seller-marketing-hub): VERIFIED BY `apps/seller/src/features/seller/marketing/VoucherTab.test.tsx` `shows the start and end with the hour in Vietnam time`, `apps/seller/src/features/seller/marketing/FlashSaleTab.test.tsx` `shows the start and end with the hour in Vietnam time`. Unit level; no e2e scenario."
 
+  - id: seller-marketing-hub.flash-buyer-limit-the-seller-form-sends-the-limit
+    title: "Flash buyer limit: The seller form sends the limit"
+    persona: seller
+    priority: P2
+    summary: "Flash buyer limit: The seller form sends the limit (change flash-sale-buyer-limit)"
+    entry_route: /seller/marketing
+    services: [seller]
+    acceptance:
+      - "When a seller leaves the limit empty, types 2, or types 0"
+      - "Then the form sends 0, sends 2, or shows an inline error and calls nothing"
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/marketing/FlashSaleForm.test.tsx::sends the limit per buyer, 0 when it is empty, and refuses a limit below 1"
+    notes: "flash-sale-buyer-limit (seller-marketing-hub): VERIFIED BY the tests above; no e2e scenario."
+
   - id: seller-plan-ui.a-downgrade-names-the-day-it-starts
     title: "A downgrade names the day it starts"
     persona: seller
@@ -7416,3 +7621,19 @@ features:
     tags: [seller-kyc-ui, unit]
     status: not-testable
     notes: "seller-vietnam-time (seller-kyc-ui): VERIFIED BY `apps/seller/src/features/seller/domain/verificationStatus.test.ts` `names a wrong document type and keeps suspected fraud generic`. Unit level; no e2e scenario."
+
+  - id: seller.cod-platform-share.cps-14-the-seller-reads-the-cash-to-give-back
+    title: "CPS-14 The seller reads the cash to give back"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/orders/[id]"
+    services: [seller]
+    acceptance:
+      - "When the seller opens an approved return with 30000 cash and 20000 xu, and one without xu"
+      - "Then the first names 30000 cash and says that Agora returns 20000 xu, and the second shows no xu"
+    tags: [cod-platform-share]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::names the cash the seller owes and the part that Agora returns"
+    notes: "VERIFIED BY the tests above; no e2e scenario."

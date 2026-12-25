@@ -51,6 +51,16 @@ service VoucherService {
   // Errors carry google.rpc.ErrorInfo (domain promotion.platform): reasons
   // AUDIT_UNAVAILABLE, PROMOTION_UNAVAILABLE.
   rpc UpdateVoucher(UpdateVoucherRequest) returns (UpdateVoucherResponse);
+  // admin-only (scopes `admin` and `promotion.admin`): audited first as
+  // voucher.delete, fail closed. Only a voucher that is not of a shop, is not
+  // bound to a buyer and is stopped or has ended; otherwise FAILED_PRECONDITION
+  // with reason VOUCHER_NOT_DELETABLE. A voucher without a reservation is
+  // removed and its code is free again; one with a reservation is archived: it
+  // leaves the lists and the saves, takes no new reservation, and its code stays
+  // taken. An unknown or archived voucher is NOT_FOUND.
+  // Errors carry google.rpc.ErrorInfo (domain promotion.platform): reasons
+  // AUDIT_UNAVAILABLE, PROMOTION_UNAVAILABLE, VOUCHER_NOT_DELETABLE.
+  rpc DeleteVoucher(DeleteVoucherRequest) returns (DeleteVoucherResponse);
   // Idempotent on reservation_id: same id returns the same discount without
   // decrementing quota twice. Reject (valid=false + refusal) if expired,
   // below min_spend, or quota exhausted. A user-bound voucher used by any other
@@ -75,9 +85,19 @@ service VoucherService {
   // non-service), keyed on the principal id; the buyer id is never a request
   // field. Anonymous gets UNAUTHENTICATED; a service principal gets
   // PERMISSION_DENIED. Routed at the gateway with no admin edge policy; the
-  // anonymous reject lives in the service. Returns only the caller's own
-  // active, unexpired user-bound vouchers.
+  // anonymous reject lives in the service. Returns the caller's own active,
+  // unexpired user-bound vouchers and, after them, the vouchers the caller
+  // saved (saved = true) under the same conditions; at most 50 in all.
   rpc ListMyVouchers(ListMyVouchersRequest) returns (ListMyVouchersResponse);
+  // Keeps a public voucher for the calling USER principal, never a request
+  // field; no scope. Can be repeated. Reserves no quota. A voucher bound to
+  // another buyer or an unknown id is NOT_FOUND. Errors carry
+  // google.rpc.ErrorInfo (domain promotion.platform) with FAILED_PRECONDITION:
+  // reasons VOUCHER_NOT_SAVABLE (stopped, ended or bound to the caller) and
+  // VOUCHER_SAVE_LIMIT (100 saved vouchers that still run).
+  rpc SaveVoucher(SaveVoucherRequest) returns (SaveVoucherResponse);
+  // Removes a save of the calling USER principal. Can be repeated.
+  rpc UnsaveVoucher(UnsaveVoucherRequest) returns (UnsaveVoucherResponse);
   // Seller centre: lists the vouchers of the shop of the calling principal. The
   // shop is the principal id and is never a request field. Requires the scope
   // `listing.write`; otherwise PERMISSION_DENIED.
@@ -97,6 +117,9 @@ service FlashSaleService {
   // Errors carry google.rpc.ErrorInfo (domain promotion.platform): reasons
   // AUDIT_UNAVAILABLE, PROMOTION_UNAVAILABLE, LISTING_UNAVAILABLE.
   rpc CreateCampaign(CreateCampaignRequest) returns (CreateCampaignResponse);
+  // Answers for the signed-in user of the call, never for a user named in the
+  // request: a buyer who used up per_buyer_limit gets active=false, so every
+  // caller falls back to the regular price.
   rpc GetActiveFlashSale(GetActiveFlashSaleRequest) returns (GetActiveFlashSaleResponse);
   rpc ListActiveCampaigns(ListActiveCampaignsRequest) returns (ListActiveCampaignsResponse);
   // admin-only (scopes `admin` and `promotion.admin`): lists campaigns of any status, filtered by statuses.
@@ -109,7 +132,7 @@ service FlashSaleService {
   // AUDIT_UNAVAILABLE, PROMOTION_UNAVAILABLE.
   rpc CancelCampaign(CancelCampaignRequest) returns (CancelCampaignResponse);
   // admin-only (scopes `admin` and `promotion.admin`): audited, audit action campaign.update.
-  // Replaces sale_price, stock_cap, starts_at and ends_at.
+  // Replaces sale_price, stock_cap, starts_at, ends_at and per_buyer_limit.
   // Errors carry google.rpc.ErrorInfo (domain promotion.platform): reasons
   // AUDIT_UNAVAILABLE, PROMOTION_UNAVAILABLE, LISTING_UNAVAILABLE.
   rpc UpdateCampaign(UpdateCampaignRequest) returns (UpdateCampaignResponse);
@@ -136,15 +159,18 @@ service FlashSaleService {
   // uses fresh order ids, so a reservation_id is never reused after release.
   // An uncommitted hold expires 15 minutes after it is reserved.
   //
-  // Checks run in the order not_active, price_changed, insufficient_stock and
-  // the first failure wins: the campaign must be active (not_active);
-  // expected_sale_price must equal the campaign sale price (price_changed);
-  // and insufficient_stock means cap - sold - holds < quantity. The reason set
-  // is closed: only these three values are ever returned.
+  // Checks run in the order not_active, price_changed, buyer_limit,
+  // insufficient_stock and the first failure wins: the campaign must be active
+  // (not_active); expected_sale_price must equal the campaign sale price
+  // (price_changed); buyer_limit means the committed units and live holds of
+  // buyer_id plus quantity exceed per_buyer_limit; and insufficient_stock means
+  // cap - sold - holds < quantity. The reason set is closed: only these four
+  // values are ever returned.
   //
   // Invalid input is an INVALID_ARGUMENT error, not a reason: empty
   // reservation_id, campaign_id or listing_id, an id over 200 bytes, or
-  // quantity <= 0. An empty variant_id is valid.
+  // quantity <= 0, or an empty buyer_id on a campaign with a per_buyer_limit.
+  // An empty variant_id is valid.
   rpc ReserveFlashSaleStock(ReserveFlashSaleStockRequest) returns (ReserveFlashSaleStockResponse);
   // SERVICE-ONLY: requires the scope promotion.reserve; other callers get
   // PERMISSION_DENIED, no principal gets UNAUTHENTICATED; not exposed by the gateway.
@@ -283,6 +309,20 @@ message ListMyVouchersResponse {
   repeated Voucher vouchers = 1;
 }
 
+message SaveVoucherRequest {
+  string voucher_id = 1;
+}
+
+message SaveVoucherResponse {
+  Voucher voucher = 1;
+}
+
+message UnsaveVoucherRequest {
+  string voucher_id = 1;
+}
+
+message UnsaveVoucherResponse {}
+
 message ListMyShopVouchersRequest {
   platform.common.v1.PageRequest page = 1;
 }
@@ -340,6 +380,17 @@ message Voucher {
   // Redemptions allowed per buyer; 0 = global quota only.
   int32 per_user_limit = 17;
   bool new_user_only = 18;
+  // Set only by ListMyVouchers and SaveVoucher: the caller saved the voucher.
+  bool saved = 19;
+}
+
+message DeleteVoucherRequest {
+  string voucher_id = 1;
+}
+
+message DeleteVoucherResponse {
+  // True when the voucher had reservations and was archived instead of removed.
+  bool archived = 1;
 }
 
 message DeactivateVoucherRequest {
@@ -460,6 +511,8 @@ message FlashSaleCampaign {
   google.protobuf.Timestamp cancelled_at = 10;
   // server-owned: set from the principal that created the campaign, never from a request field.
   string seller_id = 11;
+  // Units one buyer gets at the sale price, over all orders and variants; 0 = no limit.
+  int64 per_buyer_limit = 12;
 }
 
 message CreateCampaignRequest {
@@ -470,6 +523,7 @@ message CreateCampaignRequest {
   google.protobuf.Timestamp starts_at = 5;
   google.protobuf.Timestamp ends_at = 6;
   string idempotency_key = 7;
+  int64 per_buyer_limit = 8;
 }
 
 message CreateCampaignResponse {
@@ -483,6 +537,9 @@ message GetActiveFlashSaleRequest {
 message GetActiveFlashSaleResponse {
   bool active = 1;
   FlashSaleCampaign campaign = 2;
+  // Units the signed-in user can still buy at the sale price. Unset for a
+  // visitor and for a campaign without a per_buyer_limit.
+  optional int64 buyer_remaining = 3;
 }
 
 message ListActiveCampaignsRequest {
@@ -520,6 +577,7 @@ message UpdateCampaignRequest {
   int64 stock_cap = 3;
   google.protobuf.Timestamp starts_at = 4;
   google.protobuf.Timestamp ends_at = 5;
+  int64 per_buyer_limit = 6;
 }
 
 message UpdateCampaignResponse {
@@ -546,12 +604,14 @@ message ReserveFlashSaleStockRequest {
   int64 quantity = 5;
   // The sale price the buyer was shown; compared with the campaign sale price.
   int64 expected_sale_price = 6;
+  // The buyer of the order. Required when the campaign has a per_buyer_limit.
+  string buyer_id = 7;
 }
 
 message ReserveFlashSaleStockResponse {
   bool reserved = 1;
   // Empty when reserved=true. Otherwise one of the closed set: not_active,
-  // price_changed, insufficient_stock.
+  // price_changed, buyer_limit, insufficient_stock.
   string reason = 2;
 }
 

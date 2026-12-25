@@ -32,6 +32,11 @@ func (f fakeXu) BindXu(ctx context.Context, _ *promotionv1.BindXuRequest) (*prom
 	return &promotionv1.BindXuResponse{}, nil
 }
 
+func (f fakeXu) ReturnXu(ctx context.Context, _ *promotionv1.ReturnXuRequest) (*promotionv1.ReturnXuResponse, error) {
+	f.rec(ctx, "ReturnXu")
+	return &promotionv1.ReturnXuResponse{}, nil
+}
+
 func (f fakeXu) ReleaseXu(ctx context.Context, _ *promotionv1.ReleaseXuRequest) (*promotionv1.ReleaseXuResponse, error) {
 	f.rec(ctx, "ReleaseXu")
 	return &promotionv1.ReleaseXuResponse{}, nil
@@ -57,6 +62,7 @@ func TestXuCallsAreSentAsTheOrderService(t *testing.T) {
 		"GetXuBalance": func() error { _, err := c.GetXuBalance(buyerCtx(), &promotionv1.GetXuBalanceRequest{}); return err },
 		"HoldXu":       func() error { _, err := c.HoldXu(buyerCtx(), &promotionv1.HoldXuRequest{}); return err },
 		"BindXu":       func() error { _, err := c.BindXu(buyerCtx(), &promotionv1.BindXuRequest{}); return err },
+		"ReturnXu":     func() error { _, err := c.ReturnXu(buyerCtx(), &promotionv1.ReturnXuRequest{}); return err },
 		"ReleaseXu":    func() error { _, err := c.ReleaseXu(buyerCtx(), &promotionv1.ReleaseXuRequest{}); return err },
 	} {
 		if err := call(); err != nil {

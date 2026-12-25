@@ -3,24 +3,12 @@ package store_test
 import (
 	"errors"
 	"fmt"
-	"os"
-	"path/filepath"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
-	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
-
-func readMigration(t *testing.T, name string) string {
-	t.Helper()
-	raw, err := os.ReadFile(filepath.Join(testkit.UnitMigrations(t), name))
-	if err != nil {
-		t.Fatal(err)
-	}
-	return string(raw)
-}
 
 type flagRig struct {
 	*endingRig

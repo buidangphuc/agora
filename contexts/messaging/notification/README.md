@@ -64,7 +64,7 @@ Consumed only (it produces no events except dead-letter records). Each record va
 Order-work notifications. In addition to `OrderShipped`, the `order.events` consumer turns these envelope
 types (`platform.order.v1.*`) into `ORDER` notifications: `OrderPlaced` (COD orders), `OrderPaidEvent`,
 `OrderPaymentReminder`, `OrderShipReminder` (to the seller, when the ship-by date passed), `OrderCancelled` (unpaid-order expiry, and an order whose seller was banned, in neutral words), `OrderCompleted`, `ReturnRequested` and
-`ReturnRefunded`, `ReturnSettledOutside` (asks the buyer whether the money came). Low-stock state is kept durably per listing and compared with `LOW_STOCK_THRESHOLD`.
+`ReturnRefunded`, `ReturnSettledOutside` (asks the buyer whether the money came), `OrderRefundRecorded` (a refund outside a return, to the buyer). Low-stock state is kept durably per listing and compared with `LOW_STOCK_THRESHOLD`.
 The payment deadline, the return deadline and the ship-by date of a new or late order in these bodies are formatted in `Asia/Ho_Chi_Minh`; the zone
 database is embedded in the binary (`time/tzdata`).
 
@@ -80,9 +80,9 @@ The consumers always start with the service. Brokers are shared by all six; topi
 
 ## Data
 
-Database `notification_db` on the shared Postgres (role `notification_app`, which reads and writes rows only). Migrations
-`0001_init`, `0002_mock_mails`, `0003_listing_decision_seen` and `0004_drop_digest_freq` (drops `digest_freq` of the preferences) are in `contexts/messaging/migrations/notification` (golang-migrate format). The service holds no migration and never migrates at boot; the
-image `agora-messaging-migrations` (`infra/docker/migrations.Dockerfile`) applies them as the role `notification_owner`, and exits non-zero on failure or a dirty state.
+Database `notification_db` on the shared Postgres (role `notification_app`, which reads and writes rows only). The migration
+`0001_init` in `contexts/messaging/migrations/notification` (golang-migrate format) creates the schema. The service holds no migration and never migrates at boot; the
+image `agora-messaging-migrations` (`infra/docker/migrations.Dockerfile`) applies it as the role `notification_owner`, and exits non-zero on failure or a dirty state.
 The `notification-migrate` job in `infra/compose/services.yaml` runs before the service starts.
 
 | Table | Notes |

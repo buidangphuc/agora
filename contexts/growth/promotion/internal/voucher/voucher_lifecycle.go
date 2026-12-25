@@ -269,6 +269,39 @@ func (s *Service) UpdateVoucher(ctx context.Context, p UpdateVoucherParams) (sto
 	return out, nil
 }
 
+type DeleteVoucherParams struct {
+	VoucherID    string
+	AuditActorID string
+}
+
+func (s *Service) DeleteVoucher(ctx context.Context, p DeleteVoucherParams) (bool, error) {
+	cur, err := s.vouchers.GetByID(ctx, p.VoucherID)
+	if err != nil {
+		return false, err
+	}
+	now := s.nowFn()
+	if err := cur.CheckDeletable(now); err != nil {
+		return false, err
+	}
+	archived := false
+	ev := auditx.Event{
+		ActorID:    p.AuditActorID,
+		Action:     auditx.ActionVoucherDelete,
+		TargetType: auditx.TargetVoucher,
+		TargetID:   cur.Code,
+		Metadata:   map[string]string{"used": strconv.FormatBool(cur.Used > 0)},
+	}
+	err = s.audit.Do(ctx, ev, func(ctx context.Context) error {
+		var derr error
+		archived, derr = s.vouchers.Delete(ctx, cur.ID, now)
+		return derr
+	})
+	if err != nil {
+		return false, err
+	}
+	return archived, nil
+}
+
 func (s *Service) DeactivateMyShopVoucher(ctx context.Context, voucherID, sellerID string) (store.Voucher, error) {
 	if voucherID == "" || sellerID == "" {
 		return store.Voucher{}, store.ErrNotOwner

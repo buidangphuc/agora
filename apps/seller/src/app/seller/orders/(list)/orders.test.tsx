@@ -59,6 +59,8 @@ function order(
     phone: "0900000000",
     addressFull: "18 Tràng Tiền, Hoàn Kiếm, Hà Nội",
     totalAmount: 250000,
+    xuAmount: 0,
+    orderValue: 250000,
     itemsSubtotal: 220000,
     shippingFee: 30000,
     discountAmount: 0,

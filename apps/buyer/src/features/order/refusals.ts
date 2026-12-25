@@ -1,11 +1,18 @@
-import { errorReason } from "@fe-platform/contract/errors";
-import { orderErrorMessage } from "@fe-platform/contract/order-errors";
+import { errorMetadata, errorReason } from "@fe-platform/contract/errors";
+import {
+  orderErrorMessage,
+  orderErrorReason,
+} from "@fe-platform/contract/order-errors";
 
 import {
   ADDRESS_CHANGED_MESSAGE,
   ADDRESS_NOT_FOUND_MESSAGE,
   PRICE_CHANGED_MESSAGE,
+  flashLimitMessage,
 } from "./domain/shippingCopy";
+
+const XU_CHANGED =
+  "Số xu của bạn hoặc giá đơn vừa thay đổi. Hãy kiểm tra lại đơn hàng.";
 
 const BUYER_REFUSALS: ReadonlyMap<string, string> = new Map([
   ["PRICE_CHANGED", PRICE_CHANGED_MESSAGE],
@@ -25,10 +32,11 @@ const BUYER_REFUSALS: ReadonlyMap<string, string> = new Map([
     "VOUCHER_REJECTED",
     "Mã giảm giá không còn áp dụng được. Vui lòng bỏ mã hoặc chọn mã khác.",
   ],
-  ["XU_SHORT", "Bạn không đủ xu. Vui lòng giảm số xu muốn dùng."],
+  ["XU_SHORT", XU_CHANGED],
+  ["XU_AMOUNT_CHANGED", XU_CHANGED],
   [
-    "XU_AMOUNT_CHANGED",
-    "Số tiền cần trả đã thay đổi. Vui lòng xem lại đơn hàng.",
+    "XU_FIRST_PURCHASE_NEEDED",
+    "Bạn dùng được xu sau khi hoàn thành một đơn hàng có trả bằng tiền.",
   ],
   ["VOUCHER_COMBINATION_INVALID", "Các mã giảm giá này không dùng chung được."],
   [
@@ -56,7 +64,14 @@ const BUYER_REFUSALS: ReadonlyMap<string, string> = new Map([
   ],
 ]);
 
+export function flashLimitRefusal(err: unknown): string | undefined {
+  if (orderErrorReason(err) !== "FLASH_BUYER_LIMIT") return undefined;
+  return flashLimitMessage(errorMetadata(err, "order").allowed);
+}
+
 export function buyerOrderError(err: unknown): string {
+  const limit = flashLimitRefusal(err);
+  if (limit) return limit;
   return orderErrorMessage(err, BUYER_REFUSALS);
 }
 

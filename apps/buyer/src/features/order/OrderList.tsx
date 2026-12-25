@@ -1,8 +1,8 @@
+import { formatXu } from "@/components/ui/format";
 import { formatDateTime } from "@/domain/dateTime";
 import type { ViewOrder } from "@/lib/gateway/orders";
 import { shopLabel } from "@/lib/gateway/shops";
 import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
-import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Empty } from "@fe-platform/ui/adapters/Empty";
 import { Link } from "@fe-platform/ui/adapters/Link";
@@ -14,7 +14,7 @@ import { OrderActions, ReviewButton } from "./OrderActionButtons";
 import { OrderItemThumb } from "./OrderItemThumb";
 import { OrderStatusBadge } from "./OrderStatusBadge";
 import { ordersHref } from "./OrderStatusTabs";
-import { canPayAgain } from "./domain/lifecycle";
+import { awaitsPayment, canPayAgain } from "./domain/lifecycle";
 import type { OrderStatusKey } from "./domain/paginateOrders";
 
 /** Cancel is offered on the list only while the order is still pending. */
@@ -33,10 +33,7 @@ function OrderRow({
   first: boolean;
   sharedCheckout: boolean;
 }) {
-  const isOnlinePending =
-    order.status === OrderStatus.PENDING &&
-    order.paymentMethod !== PaymentMethod.COD &&
-    order.paymentMethod !== PaymentMethod.UNSPECIFIED;
+  const isOnlinePending = awaitsPayment(order);
 
   const now = new Date();
   const payable = isOnlinePending && canPayAgain(order, now);
@@ -124,11 +121,18 @@ function OrderRow({
               <p className="break-all">Mã vận đơn: {order.trackingNumber}</p>
             )}
           </div>
-          <div className="flex shrink-0 items-baseline justify-between gap-2 sm:justify-end">
-            <span className="text-sm text-text-secondary">
-              Tổng thanh toán:
-            </span>
-            <PriceTag price={order.totalAmount} size="lg" />
+          <div className="flex shrink-0 flex-col gap-1 sm:items-end">
+            <div className="flex items-baseline justify-between gap-2 sm:justify-end">
+              <span className="text-sm text-text-secondary">
+                Tổng thanh toán:
+              </span>
+              <PriceTag price={order.totalAmount} size="lg" />
+            </div>
+            {order.xuAmount > 0 && (
+              <p className="text-sm text-text-secondary">
+                Đã dùng {formatXu(order.xuAmount)}
+              </p>
+            )}
           </div>
         </div>
 
@@ -156,7 +160,10 @@ function OrderRow({
           )}
           <OrderActions
             orderId={order.id}
-            orderTotal={order.totalAmount}
+            orderTotal={order.orderValue}
+            money={order.totalAmount}
+            xu={order.xuAmount}
+            paid={order.paidAt !== ""}
             canCancel={canCancelFromList(order.status)}
             canReturn={false}
           />

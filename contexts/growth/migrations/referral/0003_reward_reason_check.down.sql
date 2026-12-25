@@ -1,1 +1,0 @@
-ALTER TABLE referral_rewards DROP CONSTRAINT referral_rewards_reason_check;

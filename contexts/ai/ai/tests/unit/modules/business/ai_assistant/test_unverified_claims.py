@@ -60,9 +60,9 @@ def _redaction() -> RedactionPolicy:
 
 
 @pytest.mark.parametrize("hint", HINTS)
-def test_magic_listing_has_no_unverified_claim(hint):
-    result = ListingCopywriter(redaction=_redaction()).generate(
-        MagicListingRequest(title_hint=hint)
+async def test_magic_listing_has_no_unverified_claim(hint):
+    result = await ListingCopywriter(redaction=_redaction()).generate(
+        MagicListingRequest(title_hint=hint), seller_id=SELLER
     )
 
     text = strip_accents(

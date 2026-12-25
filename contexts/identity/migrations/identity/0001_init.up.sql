@@ -1,6 +1,5 @@
 CREATE TABLE users (
     id                       TEXT PRIMARY KEY,
-    username                 TEXT NOT NULL UNIQUE,
     password_hash            TEXT NOT NULL,
     roles                    TEXT[] NOT NULL DEFAULT '{}',
     created_at               TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -13,10 +12,19 @@ CREATE TABLE users (
     deletion_requested_at    TIMESTAMPTZ,
     erase_after              TIMESTAMPTZ,
     must_change_password     BOOLEAN NOT NULL DEFAULT false,
-    CONSTRAINT users_status_check CHECK (status IN ('active', 'restricted', 'suspended', 'banned', 'deleted'))
+    email                    TEXT,
+    email_verified_at        TIMESTAMPTZ,
+    pending_email            TEXT,
+    phone                    TEXT,
+    display_name             TEXT,
+    CONSTRAINT users_status_check CHECK (status IN ('active', 'restricted', 'suspended', 'banned', 'deleted')),
+    CONSTRAINT users_email_verified_check CHECK ((email IS NULL) = (email_verified_at IS NULL))
 );
 
+CREATE UNIQUE INDEX users_phone_uidx ON users (phone);
+CREATE UNIQUE INDEX users_email_uidx ON users (lower(email));
 CREATE INDEX users_status_idx ON users (status);
+CREATE INDEX users_suspended_until_idx ON users (status_until, id) WHERE status = 'suspended';
 CREATE INDEX users_erase_after_idx ON users (erase_after) WHERE erase_after IS NOT NULL;
 
 CREATE TABLE user_addresses (
@@ -25,12 +33,11 @@ CREATE TABLE user_addresses (
     recipient_name TEXT NOT NULL,
     phone          TEXT NOT NULL,
     street         TEXT NOT NULL,
-    ward           TEXT NOT NULL DEFAULT '',
-    district       TEXT NOT NULL DEFAULT '',
-    city           TEXT NOT NULL,
     is_default     BOOLEAN NOT NULL DEFAULT false,
     created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
-    updated_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+    updated_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+    province_code  INTEGER NOT NULL CHECK (province_code > 0),
+    ward_code      TEXT NOT NULL CHECK (ward_code ~ '^[0-9]{5}$')
 );
 
 CREATE INDEX user_addresses_user_idx ON user_addresses (user_id);
@@ -40,10 +47,25 @@ CREATE TABLE password_reset_tokens (
     user_id    TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
     expires_at TIMESTAMPTZ NOT NULL,
     used       BOOLEAN NOT NULL DEFAULT false,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    mail_id    TEXT UNIQUE
 );
 
 CREATE INDEX password_reset_tokens_user_idx ON password_reset_tokens (user_id);
+CREATE INDEX password_reset_tokens_expires_at_idx ON password_reset_tokens (expires_at);
+
+CREATE TABLE account_mails (
+    id         TEXT PRIMARY KEY,
+    user_id    TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    purpose    TEXT NOT NULL,
+    token_hash TEXT UNIQUE,
+    created_at TIMESTAMPTZ NOT NULL,
+    expires_at TIMESTAMPTZ NOT NULL,
+    used_at    TIMESTAMPTZ
+);
+
+CREATE INDEX account_mails_user_idx ON account_mails (user_id, purpose, created_at DESC);
+CREATE INDEX account_mails_expires_at_idx ON account_mails (expires_at);
 
 CREATE TABLE sessions (
     id                 TEXT PRIMARY KEY,
@@ -83,6 +105,15 @@ CREATE TABLE login_history (
 );
 
 CREATE INDEX login_history_user_idx ON login_history (user_id, created_at DESC);
+
+CREATE TABLE login_throttle (
+    identifier_hmac BYTEA PRIMARY KEY,
+    failures        INT NOT NULL,
+    last_failed_at  TIMESTAMPTZ NOT NULL,
+    blocked_until   TIMESTAMPTZ
+);
+
+CREATE INDEX login_throttle_last_failed_at_idx ON login_throttle (last_failed_at);
 
 CREATE TABLE handoff_codes (
     code_hash   BYTEA PRIMARY KEY,

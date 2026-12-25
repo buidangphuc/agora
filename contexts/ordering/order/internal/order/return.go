@@ -46,10 +46,10 @@ func (s *OrderService) CreateReturnRequest(ctx context.Context, buyerID, orderID
 		Status:       store.ReturnStatusPending,
 	}
 
-	// The cap (order total minus the order's non-rejected returns) is checked and
+	// The cap (order value minus the order's non-rejected returns) is checked and
 	// the return inserted under one per-order lock, so concurrent requests never
-	// exceed the order total.
-	created, err := s.returnRepo.CreateReturnCapped(ctx, req, order.TotalAmount)
+	// exceed the order value.
+	created, err := s.returnRepo.CreateReturnCapped(ctx, req, order.Value())
 	if err != nil {
 		switch {
 		case errors.Is(err, store.ErrReturnExceedsRemainder):
@@ -90,6 +90,10 @@ func (s *OrderService) UpdateReturnStatus(ctx context.Context, id string, newSta
 		return store.OrderReturn{}, err
 	}
 
+	if newStatus == store.ReturnStatusRejected && existing.ValuedAt != nil {
+		return store.OrderReturn{}, fmt.Errorf("%w: the xu and the voucher share of the return are already given back", ErrInvalidReturnStatus)
+	}
+
 	// Only an order paid through the payment service can have its return refunded in the
 	// system (design D5). paid_at is written only by the Pending -> Paid CAS and
 	// never cleared, so checking it outside the transition cannot be raced.
@@ -122,6 +126,7 @@ func (s *OrderService) UpdateReturnStatus(ctx context.Context, id string, newSta
 		"new_status", int(newStatus),
 	)
 
+	s.returnXuInline(ctx, updated)
 	return updated, nil
 }
 

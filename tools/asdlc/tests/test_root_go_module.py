@@ -106,6 +106,11 @@ def test_a_migration_image_holds_the_runner_and_the_sql_of_one_context():
     assert [line[1:] for line in ignore if line.startswith("!")] == ["go.mod", "go.sum", SHARED, "contexts/*/migrations"]
 
 
+def test_a_migration_image_leaves_the_down_files_out():
+    ignore = (ROOT / f"{MIGRATIONS}.dockerignore").read_text(encoding="utf-8").splitlines()
+    assert "**/*.down.sql" in ignore[ignore.index("!contexts/*/migrations"):]
+
+
 def test_every_migration_image_is_built_from_the_folder_of_its_context():
     folders = {str(Path(u.migrations).parent) for u in REAL.of_kind("go") if u.migrations}
     built = {s["build"]["args"]["UNIT"]: s["image"] for s in SERVICES.values()

@@ -25,6 +25,8 @@ var (
 	ErrFlashHoldNotFound = errors.New("flash sale hold not found")
 	// ErrFlashStockInsufficient is returned when a reserve asks for more units than remain.
 	ErrFlashStockInsufficient = errors.New("flash sale stock insufficient")
+	ErrFlashBuyerLimit        = errors.New("flash sale limit per buyer exceeded")
+	ErrFlashBuyerRequired     = errors.New("flash sale with a limit per buyer needs a buyer")
 )
 
 // FlashHold is the persistence view of one stock hold.
@@ -33,6 +35,7 @@ type FlashHold struct {
 	CampaignID    string
 	ListingID     string
 	VariantID     string
+	BuyerID       string
 	Quantity      int64
 	Status        string
 	ExpiresAt     time.Time
@@ -44,7 +47,7 @@ type FlashHold struct {
 type FlashHoldRepository interface {
 	// Reserve creates the hold (ExpiresAt = now+FlashHoldTTL) under the campaign
 	// lock, or returns the stored hold with created=false for a known reservation
-	// id. ErrCampaignNotFound / ErrFlashStockInsufficient on refusal.
+	// id. ErrCampaignNotFound / ErrFlashBuyerLimit / ErrFlashStockInsufficient on refusal.
 	Reserve(ctx context.Context, h FlashHold, now time.Time) (stored FlashHold, created bool, err error)
 	// Get returns the raw row (ErrFlashHoldNotFound on miss).
 	Get(ctx context.Context, reservationID string) (FlashHold, error)
@@ -56,6 +59,8 @@ type FlashHoldRepository interface {
 	Release(ctx context.Context, reservationID string, now time.Time) (found bool, err error)
 	// ActiveHeld sums the quantity of reserved, unexpired holds of a campaign.
 	ActiveHeld(ctx context.Context, campaignID string, now time.Time) (int64, error)
+	// BuyerUnits sums the committed and the reserved, unexpired units of a buyer.
+	BuyerUnits(ctx context.Context, campaignID, buyerID string, now time.Time) (int64, error)
 	// PurgeReleasedAndExpiredHolds deletes released holds released before, and
 	// uncommitted holds that expired before. Committed and active holds are kept.
 	PurgeReleasedAndExpiredHolds(ctx context.Context, before time.Time) (int64, error)
@@ -67,18 +72,24 @@ type FlashHoldRepository interface {
 // the campaign row (FOR UPDATE) first, so reserves of one campaign are serialized
 // and the cap cannot be oversold.
 type PostgresFlashHoldRepository struct {
-	pool *pgxpool.Pool
+	pool            *pgxpool.Pool
+	tombstoneSecret string
 }
 
 func NewPostgresFlashHoldRepository(pool *pgxpool.Pool) *PostgresFlashHoldRepository {
 	return &PostgresFlashHoldRepository{pool: pool}
 }
 
-const holdColumns = `reservation_id, campaign_id, listing_id, variant_id, quantity, status, expires_at, released_at`
+func (r *PostgresFlashHoldRepository) WithTombstoneSecret(secret string) *PostgresFlashHoldRepository {
+	r.tombstoneSecret = secret
+	return r
+}
+
+const holdColumns = `reservation_id, campaign_id, listing_id, variant_id, quantity, status, expires_at, released_at, buyer_id`
 
 func scanHold(row pgx.Row, h *FlashHold) error {
 	var released *time.Time
-	if err := row.Scan(&h.ReservationID, &h.CampaignID, &h.ListingID, &h.VariantID, &h.Quantity, &h.Status, &h.ExpiresAt, &released); err != nil {
+	if err := row.Scan(&h.ReservationID, &h.CampaignID, &h.ListingID, &h.VariantID, &h.Quantity, &h.Status, &h.ExpiresAt, &released, &h.BuyerID); err != nil {
 		return err
 	}
 	if released != nil {
@@ -106,11 +117,14 @@ func (r *PostgresFlashHoldRepository) Reserve(ctx context.Context, h FlashHold, 
 	var stored FlashHold
 	var created bool
 	err := r.inTx(ctx, func(tx pgx.Tx) error {
-		var capacity, sold int64
+		if err := LockLiveUsers(ctx, tx, r.tombstoneSecret, h.BuyerID); err != nil {
+			return err
+		}
+		var capacity, sold, limit int64
 		var cancelled *time.Time
 		if err := tx.QueryRow(ctx,
-			`SELECT stock_cap, stock_sold, cancelled_at FROM flash_sale_campaigns WHERE id = $1 FOR UPDATE`, h.CampaignID,
-		).Scan(&capacity, &sold, &cancelled); err != nil {
+			`SELECT stock_cap, stock_sold, per_buyer_limit, cancelled_at FROM flash_sale_campaigns WHERE id = $1 FOR UPDATE`, h.CampaignID,
+		).Scan(&capacity, &sold, &limit, &cancelled); err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				return ErrCampaignNotFound
 			}
@@ -126,6 +140,18 @@ func (r *PostgresFlashHoldRepository) Reserve(ctx context.Context, h FlashHold, 
 		if cancelled != nil {
 			return ErrCampaignCancelled
 		}
+		if limit > 0 {
+			if h.BuyerID == "" {
+				return ErrFlashBuyerRequired
+			}
+			units, err := buyerUnits(ctx, tx, h.CampaignID, h.BuyerID, now)
+			if err != nil {
+				return err
+			}
+			if h.Quantity > limit-units {
+				return ErrFlashBuyerLimit
+			}
+		}
 		var held int64
 		if err := tx.QueryRow(ctx,
 			`SELECT COALESCE(SUM(quantity), 0) FROM flash_sale_holds
@@ -140,9 +166,9 @@ func (r *PostgresFlashHoldRepository) Reserve(ctx context.Context, h FlashHold, 
 		h.Status = FlashHoldReserved
 		h.ExpiresAt = now.Add(FlashHoldTTL)
 		if _, err := tx.Exec(ctx,
-			`INSERT INTO flash_sale_holds (reservation_id, campaign_id, listing_id, variant_id, quantity, status, expires_at, created_at, updated_at)
-			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8)`,
-			h.ReservationID, h.CampaignID, h.ListingID, h.VariantID, h.Quantity, h.Status, h.ExpiresAt, now,
+			`INSERT INTO flash_sale_holds (reservation_id, campaign_id, listing_id, variant_id, quantity, status, expires_at, created_at, updated_at, buyer_id)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8, $9)`,
+			h.ReservationID, h.CampaignID, h.ListingID, h.VariantID, h.Quantity, h.Status, h.ExpiresAt, now, h.BuyerID,
 		); err != nil {
 			return fmt.Errorf("insert hold: %w", err)
 		}
@@ -251,6 +277,23 @@ func (r *PostgresFlashHoldRepository) ActiveHeld(ctx context.Context, campaignID
 		return 0, fmt.Errorf("sum active holds: %w", err)
 	}
 	return n, nil
+}
+
+func buyerUnits(ctx context.Context, q queryRower, campaignID, buyerID string, now time.Time) (int64, error) {
+	var n int64
+	if err := q.QueryRow(ctx,
+		`SELECT COALESCE(SUM(quantity), 0) FROM flash_sale_holds
+		 WHERE campaign_id = $1 AND buyer_id = $2 AND buyer_id <> ''
+		   AND (status = $3 OR (status = $4 AND expires_at > $5))`,
+		campaignID, buyerID, FlashHoldCommitted, FlashHoldReserved, now,
+	).Scan(&n); err != nil {
+		return 0, fmt.Errorf("sum units of the buyer: %w", err)
+	}
+	return n, nil
+}
+
+func (r *PostgresFlashHoldRepository) BuyerUnits(ctx context.Context, campaignID, buyerID string, now time.Time) (int64, error) {
+	return buyerUnits(ctx, r.pool, campaignID, buyerID, now)
 }
 
 func (r *PostgresFlashHoldRepository) PurgeReleasedAndExpiredHolds(ctx context.Context, before time.Time) (int64, error) {

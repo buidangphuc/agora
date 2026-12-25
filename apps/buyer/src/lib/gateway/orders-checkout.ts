@@ -2,10 +2,11 @@ import "server-only";
 
 import type { VoucherRefusal } from "@fe-platform/contract/platform/promotion/v1/voucher_refusal_pb";
 
-import type {
-  CheckoutGroupQuote,
-  CheckoutVoucherScope,
-  VoucherQuote,
+import {
+  type CheckoutGroupQuote,
+  type CheckoutVoucherScope,
+  CheckoutXuRefusal,
+  type VoucherQuote,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { type ViewOrder, gateway, isoTs, mapOrder } from "./orders-shared.js";
@@ -54,6 +55,9 @@ export interface CreateOrderOptions {
   shopVouchers?: ShopVoucherInput[];
   platformVoucherCode?: string;
   confirmedAddress?: ConfirmedAddressInput;
+  xuAmount?: number;
+  /** The total that the buyer was shown; another one is refused. */
+  expectedTotal?: number;
 }
 
 export async function createOrder(
@@ -72,6 +76,10 @@ export async function createOrder(
     ...(opts.confirmedAddress
       ? { confirmedAddress: opts.confirmedAddress }
       : {}),
+    ...(opts.xuAmount ? { xuAmount: BigInt(opts.xuAmount) } : {}),
+    ...(opts.expectedTotal === undefined
+      ? {}
+      : { expectedTotalAmount: BigInt(opts.expectedTotal) }),
   };
   // One key per checkout attempt: the gateway forwards it to the order service, which
   // replays the same orders for a repeated key instead of placing a second set.
@@ -92,6 +100,7 @@ export interface ViewCheckoutGroup {
   shopVoucherCode: string;
   shopDiscountAmount: number;
   platformDiscountAmount: number;
+  xuAmount: number;
   totalAmount: number;
   estimatedDeliveryAt: string | null;
 }
@@ -105,7 +114,18 @@ export interface ViewVoucherQuote {
   discountAmount: number;
 }
 
+export interface ViewCheckoutXu {
+  /** False when the balance cannot be read now. */
+  available: boolean;
+  balance: number;
+  usable: number;
+  /** The xu that this quote uses. */
+  amount: number;
+  firstPurchaseNeeded: boolean;
+}
+
 export interface ViewCheckoutPreview {
+  xu: ViewCheckoutXu;
   groups: ViewCheckoutGroup[];
   vouchers: ViewVoucherQuote[];
   itemsSubtotal: number;
@@ -130,7 +150,11 @@ export interface PreviewCheckoutInput {
   itemIds: string[];
   shopVouchers?: ShopVoucherInput[];
   platformVoucherCode?: string;
+  /** Use as many xu as fit. */
+  useXu?: boolean;
 }
+
+const ALL_XU = BigInt(Number.MAX_SAFE_INTEGER);
 
 function mapGroup(g: CheckoutGroupQuote): ViewCheckoutGroup {
   return {
@@ -142,6 +166,7 @@ function mapGroup(g: CheckoutGroupQuote): ViewCheckoutGroup {
     shopVoucherCode: g.shopVoucherCode,
     shopDiscountAmount: Number(g.shopDiscountAmount),
     platformDiscountAmount: Number(g.platformDiscountAmount),
+    xuAmount: Number(g.xuAmount) || 0,
     totalAmount: Number(g.totalAmount),
     estimatedDeliveryAt: g.estimatedDeliveryAt
       ? isoTs(g.estimatedDeliveryAt)
@@ -171,6 +196,7 @@ export async function previewCheckout(
       itemIds: input.itemIds,
       shopVouchers: input.shopVouchers ?? [],
       platformVoucherCode: input.platformVoucherCode ?? "",
+      ...(input.useXu ? { xuAmount: ALL_XU } : {}),
     },
     { timeoutMs: 5000 },
   );
@@ -183,6 +209,14 @@ export async function previewCheckout(
     discountAmount: Number(res.discountAmount),
     totalAmount: Number(res.totalAmount),
     shippingQuoted: res.shippingQuoted,
+    xu: {
+      available: res.xuAvailable ?? false,
+      balance: Number(res.xuBalance) || 0,
+      usable: Number(res.xuUsable) || 0,
+      amount: Number(res.xuAmount) || 0,
+      firstPurchaseNeeded:
+        res.xuRefusal === CheckoutXuRefusal.FIRST_PURCHASE_NEEDED,
+    },
     shippingAddress: a
       ? {
           id: a.id,

@@ -133,6 +133,10 @@ Handling (`internal/events/listing.go`):
   read (`_seq_no` / `_primary_term`), so an event or a delete always wins. After 5 failures in a row a sweep
   stops, and the next one continues behind them. Each sweep that did something logs one line with counts; when
   OpenSearch refused a write, `last_write_error` gives the reason (listing id and status).
+- Pending tags: every `TAG_SWEEP_INTERVAL` the indexer classifies the live documents with `tags_pending=true` again
+  (`internal/tagsweep`), from the stored title, description, category and variants. It works like the sweep of pending
+  vectors: it writes only if the document has not changed since it was read, stops after 5 failures in a row and logs one
+  `tag sweep` line with counts. Colour and size of a variant stay as they are; its other attributes come from the new answer.
 - `ListingStockChanged`: sets `stock` / `stock_version` when newer than `stock_version`
   (independent of the document version); never creates a document. An empty id, a negative stock
   or a missing `occurred_at` is malformed.
@@ -203,6 +207,7 @@ if `.env.example` and the config structs drift in either direction.
 | `TOMBSTONE_TTL` | `336h` | indexer only; tombstone retention from when the indexer applied the delete; must be a positive duration; invalid values fail startup |
 | `TOMBSTONE_PURGE_INTERVAL` | `1h` | indexer only; how often expired tombstones are purged; must be a positive duration; invalid values fail startup |
 | `VECTOR_SWEEP_INTERVAL` | `1m` | indexer only; how often documents with `vector_pending=true` are embedded again; must be a positive duration; invalid values fail startup |
+| `TAG_SWEEP_INTERVAL` | `1m` | indexer only; how often documents with `tags_pending=true` are classified again; must be a positive duration; invalid values fail startup |
 | `DATABASE_URL` | none | required by both binaries; `.env.example` supplies a local value |
 | `DB_MAX_CONNS` | `10` | Postgres pool size |
 | `LOG_KEY_FP_SECRET` | local default | indexer only; secret for log key fingerprints; required in staging and prod |
@@ -320,7 +325,7 @@ index and seeding again is shorter.
 - The indexer is ready (health service name `""`) only while each of its consumers reaches Kafka and can commit; `liveness` does not depend on Kafka, so an outage never restarts it. The query server has no Kafka check.
 - The index mapping is created once; changing a field's type or analyzer needs a new index ("Runbook: recreate the index"; a new vector dimension also needs new vectors, so a replay of the topic). Adding fields does not: `EnsureIndex` puts `additiveMapping` onto an existing index at boot (`stock`, `created_at`, `facet_tags`, nested `skus`, `tags_pending`, ...), idempotently.
 - Tags, nested SKUs and their names (`facet_tags`, `skus`, `tag_labels`, `sku_labels`) are written only from events indexed after the classifier was enabled. To backfill existing listings (or to pick up tags promoted in ai later), replay the topic: stop the indexer, move the consumer group `search.indexer` back to the earliest offset (for example `rpk group seek search.indexer --to start`), start it. The version guard makes the replay idempotent. `search-migrate` handles the saved-search Postgres only and plays no part.
-- A classifier failure does not fail the event: the document gets `tags_pending` and keeps its stored tags (`writeScript`); a replay fixes it once ai is back.
+- A classifier failure does not fail the event: the document gets `tags_pending` and keeps its stored tags (`writeScript`); the tag sweep repairs it once ai is back.
 - Hybrid search fails open quietly (plain `log.Printf`); a missing modelserve shows up as lexical-only results, not errors.
 
 ## Known gaps

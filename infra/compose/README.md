@@ -25,9 +25,23 @@ To add a service, append it to the `SERVICES` list of that script, then run
 from before these roles needs the same reset.
 
 The SQL is in `contexts/<context>/migrations/<svc>`. The image `agora-<context>-migrations` (`infra/docker/migrations.Dockerfile`)
-holds the SQL of one context and the runner. The job `<svc>-migrate` runs it with `<svc>` as its only argument, before the service starts.
+holds the up files of one context and the runner; the `*.down.sql` files are for tests and stay out. The job `<svc>-migrate` runs it with `<svc>` as its only argument, before the service starts.
 From the host, `DATABASE_URL='postgres://audit_migrator:audit_migrator_pass@localhost:5432/audit_db?sslmode=disable' make migrate UNIT=contexts/audit/audit`
 does the same without an image.
+
+### Databases from before the single initial migrations
+
+The migrations of each database were joined into one initial file (`0001_init`, or `0001_initial` for `order` and `promotion`). A database that ran the older files is at a higher version, and its migrate job fails
+with `no migration found for version`. A database that stopped at version 1 of a longer chain gets no error, but misses tables and columns. No upgrade exists, because no database holds real data:
+create every local database again. The commands delete all local data of the stack, also images, search index and topics, because these name rows that are gone.
+
+```bash
+docker compose --profile '*' down -v
+docker compose up -d --build
+```
+
+`--build` matters: an old `agora-<context>-migrations:local` image still holds the old files. An environment of `agora_env.py` has volumes of its own: `e2e/.venv/bin/python tools/devenv/agora_env.py down <env>`, then `up` again.
+For the kind cluster see `infra/cluster/README.md`, "Databases from before the single initial migrations".
 
 `postgres-mlflow` (database of MLflow) and `postgres-langfuse` (profile `langfuse`) are separate instances without a host port.
 

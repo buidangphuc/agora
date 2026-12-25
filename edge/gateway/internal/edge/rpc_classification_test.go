@@ -20,11 +20,13 @@ var internalRPCs = []string{
 	"platform.identity.v1.AccountMailService/IssueAccountMail",
 	"platform.identity.v1.ConsentLookupService/GetUserConsent",
 	"platform.identity.v1.PublicProfileService/GetPublicProfiles",
+	"platform.listing.v1.ListingService/BatchGetReservations",
 	"platform.listing.v1.ListingService/CommitReservation",
 	"platform.listing.v1.ListingService/ReleaseStock",
 	"platform.listing.v1.ListingService/ReserveStock",
 	"platform.order.v1.OrderService/GetUserObligations",
 	"platform.order.v1.OrderService/HasCompletedOrder",
+	"platform.order.v1.OrderService/ListOrderMoney",
 	"platform.payment.v1.PaymentService/ChargeSellerFee",
 	"platform.payment.v1.PaymentService/GetPayoutObligations",
 	"platform.payment.v1.PaymentService/HandleProviderCallback",
@@ -38,6 +40,7 @@ var internalRPCs = []string{
 	"platform.promotion.v1.XuService/GetXuBalance",
 	"platform.promotion.v1.XuService/HoldXu",
 	"platform.promotion.v1.XuService/ReleaseXu",
+	"platform.promotion.v1.XuService/ReturnXu",
 	"platform.search.v1.SearchService/GetListingStock",
 }
 

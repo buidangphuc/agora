@@ -75,7 +75,7 @@ def test_a_provider_before_its_caller_is_refused_and_the_caller_is_named(repo):
     old = head(repo)
     new = change(repo, "audit")
     found = check(repo, {"audit": new}, {"audit": old, "edge": old, "growth": old})
-    assert pairs(found) == {("gateway", "audit", ("audit",), "edge"), ("promotion", "audit", ("audit",), "growth")}
+    assert pairs(found) == {("gateway", "audit", ("audit",), "edge"), *((unit, "audit", ("audit",), "growth") for unit in ("promotion", "referral"))}
 
 
 def test_equal_contracts_are_accepted(repo):

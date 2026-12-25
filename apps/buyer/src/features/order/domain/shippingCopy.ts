@@ -14,6 +14,13 @@ export interface ShippingFee {
 export const PRICE_CHANGED_MESSAGE =
   "Giá một số sản phẩm trong giỏ đã thay đổi. Giỏ hàng đã được cập nhật, vui lòng kiểm tra tổng tiền mới rồi đặt hàng lại.";
 
+export function flashLimitMessage(allowed?: string): string {
+  const lower = "Vui lòng giảm số lượng trong giỏ hàng.";
+  return allowed
+    ? `Bạn chỉ còn mua được ${allowed} sản phẩm với giá flash sale. ${lower}`
+    : `Số lượng vượt quá giới hạn flash sale cho mỗi người. ${lower}`;
+}
+
 /** Shown when the address was edited after the buyer confirmed it. */
 export const ADDRESS_CHANGED_MESSAGE =
   "Địa chỉ giao hàng đã thay đổi. Trang đã được cập nhật, vui lòng kiểm tra lại địa chỉ rồi đặt hàng.";

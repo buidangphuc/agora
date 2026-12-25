@@ -13,7 +13,6 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/sharelink"
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/store"
-	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
 func share(t *testing.T, pool *pgxpool.Pool, creator, target string, utm map[string]string) string {
@@ -150,14 +149,4 @@ func TestAUseKeepsTheLink(t *testing.T) {
 	}
 	purge(t, pool, 0)
 	requireLinks(t, pool, resolved, shared)
-}
-
-func TestTheLifecycleMigrationFillsTheLastUse(t *testing.T) {
-	pool := openPool(t, testkit.MigratedDB(t).Owner)
-	execAll(t, pool, `INSERT INTO share_links (short_code, target_type, target_id, created_at) VALUES ('old0001', 'listing', 'l1', '2026-01-02T03:04:05Z')`)
-	down, up := readMigration(t, "0006_share_link_lifecycle.down.sql"), readMigration(t, "0006_share_link_lifecycle.up.sql")
-	execAll(t, pool, down, up)
-	if n := count(t, pool, `SELECT count(*) FROM share_links WHERE last_used_at = created_at AND dedupe_key IS NULL AND created_at = '2026-01-02T03:04:05Z'`); n != 1 {
-		t.Error("an older link does not start with its creation as the last use")
-	}
 }

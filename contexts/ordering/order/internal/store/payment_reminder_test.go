@@ -109,10 +109,17 @@ func runReminderContract(t *testing.T, repo store.OrderRepository, rows reminder
 		}
 		cod := newUnpaid(ctx, t, repo, paymentv1.PaymentMethod_PAYMENT_METHOD_COD, &d)
 		noDue := newUnpaid(ctx, t, repo, momo, nil)
+		free, err := repo.CreateOrder(ctx, store.Order{
+			BuyerID: "b", SellerID: "s", XuAmount: 10, Currency: "VND", PaymentMethod: int32(paymentv1.PaymentMethod_PAYMENT_METHOD_NOT_NEEDED),
+			PaymentDueAt: &d, Items: []store.OrderItem{{ListingID: "l", Quantity: 1, UnitPrice: 10}},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
 		live := newUnpaid(ctx, t, repo, momo, &d)
 		got := find(in)
-		if got[paid.ID] || got[cod.ID] || got[noDue.ID] {
-			t.Fatalf("must not be due: paid=%v cod=%v noDue=%v", got[paid.ID], got[cod.ID], got[noDue.ID])
+		if got[paid.ID] || got[cod.ID] || got[noDue.ID] || got[free.ID] {
+			t.Fatalf("must not be due: paid=%v cod=%v noDue=%v free=%v", got[paid.ID], got[cod.ID], got[noDue.ID], got[free.ID])
 		}
 		if !got[live.ID] {
 			t.Fatal("the unpaid online order in the window must be due")

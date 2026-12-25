@@ -11,6 +11,7 @@ export interface FlashSaleCampaignView {
   id: string;
   salePrice: number;
   stockCap: number;
+  perBuyerLimit: number;
   stockSold: number;
   remaining: number;
 }
@@ -101,6 +102,11 @@ export function LiveFlashSaleStock({
           Còn {remaining} sản phẩm
         </span>
       </div>
+      {campaign.perBuyerLimit > 0 && (
+        <p className="mt-1 text-xs font-semibold text-orange-700">
+          {`Tối đa ${campaign.perBuyerLimit} sản phẩm mỗi người`}
+        </p>
+      )}
     </div>
   );
 }

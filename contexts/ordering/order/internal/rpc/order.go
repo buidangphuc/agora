@@ -30,6 +30,7 @@ type OrderHandler struct {
 	flags      flags.Evaluator
 	gate       *auditx.Gate
 	logger     *slog.Logger
+	money      MoneyBooks
 }
 
 func NewOrderHandler(svc *order.OrderService, addrClient identityv1.AddressServiceClient, ev flags.Evaluator, gate *auditx.Gate, logger *slog.Logger) (*OrderHandler, error) {
@@ -332,6 +333,7 @@ func toWireOrder(o store.Order) *orderv1.Order {
 		PlatformVoucherCode:    o.PlatformVoucherCode,
 		PlatformDiscountAmount: o.PlatformDiscountAmount,
 		XuAmount:               o.XuAmount,
+		DirectRefundedAmount:   o.DirectRefundedAmount,
 	}
 }
 

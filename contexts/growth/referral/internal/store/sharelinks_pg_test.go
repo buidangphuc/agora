@@ -212,7 +212,7 @@ func TestMigrationsApply(t *testing.T) {
 	if err := openPool(t, db.Owner).QueryRow(ctx, `SELECT version FROM schema_migrations`).Scan(&version); err != nil {
 		t.Fatalf("schema_migrations: %v", err)
 	}
-	if version != 6 {
-		t.Fatalf("schema version = %d, want 6", version)
+	if version != 1 {
+		t.Fatalf("schema version = %d, want 1", version)
 	}
 }

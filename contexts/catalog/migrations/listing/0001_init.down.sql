@@ -1,3 +1,5 @@
+DROP TABLE IF EXISTS erased_sellers;
+DROP TABLE IF EXISTS offer_update_results;
 DROP TABLE IF EXISTS seller_status_applied;
 DROP TABLE IF EXISTS processed_events;
 DROP TABLE IF EXISTS bundles;

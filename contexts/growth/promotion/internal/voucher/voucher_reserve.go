@@ -86,7 +86,12 @@ func (s *Service) ValidateAndReserve(ctx context.Context, reservationID, code, b
 	} else {
 		stored, _, err = s.reservations.Create(ctx, hold)
 	}
-	if err != nil {
+	switch {
+	case errors.Is(err, store.ErrVoucherInactive):
+		return refuse(promotionv1.VoucherRefusal_VOUCHER_REFUSAL_INACTIVE)
+	case errors.Is(err, store.ErrVoucherNotFound):
+		return refuse(promotionv1.VoucherRefusal_VOUCHER_REFUSAL_CODE_NOT_FOUND)
+	case err != nil:
 		return ReserveResult{}, err
 	}
 	return ReserveResult{Valid: true, DiscountAmount: stored.DiscountAmount, VoucherID: stored.VoucherID, Scope: voucher.Scope, SellerID: voucher.SellerID}, nil

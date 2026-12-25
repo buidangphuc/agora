@@ -11657,6 +11657,41 @@ features:
         - "packages/go/pkg/auditx/catalogue_test.go::TestTheCatalogueIsTheSharedList"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: audit-query-contract.voucher-delete-the-catalogue-lists-the-deletion
+    title: "Voucher delete: The catalogue lists the deletion"
+    persona: admin
+    priority: P1
+    summary: "Voucher delete: The catalogue lists the deletion (change platform-voucher-delete)"
+    entry_route: /admin/audit
+    services: [contracts]
+    acceptance:
+      - "When the catalogue tests compare the comment, the shared list and the constants"
+      - "Then the header reads \"Action catalogue (35)\" and all of them hold `voucher.delete`, and a comment without one of the actions is rejected"
+    tags: [platform-voucher-delete]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/audit/v1/auditquery_roundtrip_test.go::TestWriteAuditEventRequest_Comment_Scenarios_NamingRuleCatalogueAndAdminPathWording"
+        - "packages/go/pkg/auditx/catalogue_test.go::TestTheCatalogueIsTheSharedList"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: audit-query-contract.voucher-delete-audit-stores-the-event
+    title: "Voucher delete: Audit stores the event"
+    persona: admin
+    priority: P1
+    summary: "Voucher delete: Audit stores the event (change platform-voucher-delete)"
+    entry_route: /admin/audit
+    services: [contracts]
+    acceptance:
+      - "When `promotion` writes a `voucher.delete` event with the code and whether the voucher had been used"
+      - "Then `audit` accepts it and returns it for that code"
+    tags: [platform-voucher-delete]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/audit/audit/internal/rpc/producers_contract_test.go::TestAuditAcceptsPromotionVoucherEvents"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: trust-legal-contract.missing-internal-note-is-caught
     title: "Trust legal contract: Missing internal note is caught"
     persona: guest
@@ -15109,6 +15144,22 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_root_go_module.py::test_a_migration_image_holds_the_runner_and_the_sql_of_one_context"
+    notes: "migrations-leave-the-service: no user journey; verified by the named tests."
+
+  - id: go-module.the-migration-image-holds-no-down-file
+    title: "The migration image holds no down file"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the allow-list of the recipe is read"
+      - "Then it leaves every `*.down.sql` out of the build"
+    tags: [go-module, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_root_go_module.py::test_a_migration_image_leaves_the_down_files_out"
     notes: "migrations-leave-the-service: no user journey; verified by the named tests."
 
   - id: go-module.a-changed-recipe-selects-every-go-unit

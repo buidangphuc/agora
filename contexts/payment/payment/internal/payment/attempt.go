@@ -44,13 +44,6 @@ type StartedPayment struct {
 	PaidOrderIDs []string
 }
 
-type ZeroTotalOrder struct {
-	OrderID  string
-	BuyerID  string
-	Currency string
-	Method   store.PaymentMethod
-}
-
 func (s *Service) StartPayment(ctx context.Context, orderIDs []string, callerID string) (StartedPayment, error) {
 	ids := slices.Compact(slices.Sorted(slices.Values(orderIDs)))
 	if len(ids) == 0 || len(ids) > MaxOrdersPerAttempt || ids[0] == "" {
@@ -126,6 +119,8 @@ func (s *Service) payableOrder(ctx context.Context, orderID, callerID string) (*
 		return nil, ErrNotOrderBuyer
 	case o.GetStatus() != orderv1.OrderStatus_ORDER_STATUS_PENDING:
 		return nil, ErrInvalidOrderState
+	case o.GetTotalAmount() == 0:
+		return nil, ErrOrderNotAwaitingPayment
 	}
 	return o, nil
 }
@@ -153,40 +148,14 @@ func (s *Service) checkOneCheckout(orders []*orderv1.Order) error {
 }
 
 func (s *Service) openTransaction(ctx context.Context, o *orderv1.Order) (store.PaymentTransaction, error) {
-	method := store.PaymentMethod(o.GetPaymentMethod())
-	if o.GetTotalAmount() == 0 {
-		return s.SettleZeroTotal(ctx, ZeroTotalOrder{
-			OrderID: o.GetId(), BuyerID: o.GetBuyerId(), Currency: o.GetCurrency(), Method: method,
-		})
-	}
 	tx, err := s.paymentRepo.CreateTransaction(ctx, store.PaymentTransaction{
 		OrderID: o.GetId(), BuyerID: o.GetBuyerId(), Amount: o.GetTotalAmount(), Currency: o.GetCurrency(),
-		Method: method, Status: store.PaymentStatusPending,
+		XuAmount: o.GetXuAmount(), Method: store.PaymentMethod(o.GetPaymentMethod()), Status: store.PaymentStatusPending,
 	})
 	if err != nil {
 		return store.PaymentTransaction{}, fmt.Errorf("create transaction: %w", err)
 	}
 	return tx, nil
-}
-
-func (s *Service) SettleZeroTotal(ctx context.Context, o ZeroTotalOrder) (store.PaymentTransaction, error) {
-	tx, err := s.paymentRepo.CreateTransaction(ctx, store.PaymentTransaction{
-		OrderID: o.OrderID, BuyerID: o.BuyerID, Currency: o.Currency, Method: o.Method, Status: store.PaymentStatusPending,
-	})
-	if err != nil {
-		return store.PaymentTransaction{}, fmt.Errorf("create transaction: %w", err)
-	}
-	if tx.Amount != 0 {
-		return store.PaymentTransaction{}, ErrInvalidAmount
-	}
-	settled, err := s.txWriter.SettleTx(ctx, tx.ID, store.PaymentStatusPaid, "", s.settledEvent())
-	if errors.Is(err, store.ErrNotSettleable) {
-		return s.paymentRepo.GetTransaction(ctx, tx.ID)
-	}
-	if err != nil {
-		return store.PaymentTransaction{}, fmt.Errorf("settle payment: %w", err)
-	}
-	return settled, nil
 }
 
 func (s *Service) openAttempt(ctx context.Context, transactionIDs []string, expiresAt time.Time) (store.Attempt, error) {

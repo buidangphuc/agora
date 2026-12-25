@@ -30,6 +30,7 @@ describe("ai gateway wrapper", () => {
         suggestedPriceMin: 100n,
         suggestedPriceMax: 200n,
         highlightTags: ["a"],
+        comparableCount: 6,
       }),
     });
     const res = await magicListing("hint", "cat", "img");
@@ -42,6 +43,7 @@ describe("ai gateway wrapper", () => {
       generatedTitle: "T",
       suggestedPriceMin: 100,
       suggestedPriceMax: 200,
+      comparableCount: 6,
     });
   });
 

@@ -1,3 +1,5 @@
+DROP TABLE IF EXISTS login_throttle;
+DROP TABLE IF EXISTS account_mails;
 DROP TABLE IF EXISTS identity_outbox_events;
 DROP TABLE IF EXISTS consents;
 DROP TABLE IF EXISTS handoff_codes;

@@ -34,8 +34,8 @@ func TestMigrationsBuildV1Outbox(t *testing.T) {
 	ctx := t.Context()
 	pool := openPool(ctx, t, testkit.MigratedDB(t).Owner)
 
-	if v := readVersion(t, pool); v.version != 4 || v.dirty {
-		t.Errorf("schema_migrations = %+v, want version 4 and clean", v)
+	if v := readVersion(t, pool); v.version != 1 || v.dirty {
+		t.Errorf("schema_migrations = %+v, want version 1 and clean", v)
 	}
 
 	type column struct {
@@ -131,36 +131,18 @@ func TestDownMigrationsRemoveTheSchema(t *testing.T) {
 	for _, e := range entries {
 		names = append(names, e.Name())
 	}
-	if want := []string{
-		"0001_init.down.sql", "0001_init.up.sql",
-		"0002_newest_first_index.down.sql", "0002_newest_first_index.up.sql",
-		"0003_variant_options.down.sql", "0003_variant_options.up.sql",
-		"0004_offer_update_results.down.sql", "0004_offer_update_results.up.sql",
-	}; !slices.Equal(names, want) {
+	if want := []string{"0001_init.down.sql", "0001_init.up.sql"}; !slices.Equal(names, want) {
 		t.Fatalf("migrations = %v, want %v", names, want)
 	}
 
 	pool := openPool(t.Context(), t, testkit.MigratedDB(t).Owner)
-	runDown := func(name string) {
-		t.Helper()
-		down, err := os.ReadFile(filepath.Join(testkit.UnitMigrations(t), name))
-		if err != nil {
-			t.Fatalf("read %s: %v", name, err)
-		}
-		if _, err := pool.Exec(t.Context(), string(down)); err != nil {
-			t.Fatalf("%s: %v", name, err)
-		}
+	down, err := os.ReadFile(filepath.Join(testkit.UnitMigrations(t), "0001_init.down.sql"))
+	if err != nil {
+		t.Fatalf("read the down migration: %v", err)
 	}
-	runDown("0004_offer_update_results.down.sql")
-	runDown("0003_variant_options.down.sql")
-	if _, err := pool.Exec(t.Context(), `SELECT options FROM listing_variants`); err == nil {
-		t.Error("the column options remains after its down migration")
+	if _, err := pool.Exec(t.Context(), string(down)); err != nil {
+		t.Fatalf("down migration: %v", err)
 	}
-	runDown("0002_newest_first_index.down.sql")
-	if _, ok := listingIndexDef(t, pool, "listings_status_newest_idx"); ok {
-		t.Errorf("index listings_status_newest_idx remains after its down migration")
-	}
-	runDown("0001_init.down.sql")
 	var left int
 	if err := pool.QueryRow(t.Context(), `SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
 		WHERE n.nspname = current_schema() AND c.relname NOT LIKE 'schema_migrations%'`).Scan(&left); err != nil {

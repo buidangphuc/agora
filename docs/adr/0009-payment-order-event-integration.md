@@ -68,3 +68,16 @@ Status: accepted. Change: `openspec/changes/archive/2026-10-08-port-payment-ledg
   payment outbox claim can let a later row of one order overtake an earlier one; that
   is not observable today, but per-order ordering must be ported before a second event
   type (e.g. `PaymentRefunded`) joins `payment.events`.
+
+## Addendum (2026-12): `PaymentRefunded` joins `payment.events`
+
+Status: accepted. Change: `direct-refund-event`.
+
+- **`payment.events` carries a second type.** Every refund with applied money or xu writes one `PaymentRefunded` in its own
+  transaction, whatever its source.
+- **The warning above about per-order ordering is outdated.** The shared outbox (`packages/go/pkg/outbox/claim.go`) claims only the oldest
+  unpublished row of an aggregate. Both types use the aggregate `Payment` with the order id, so `PaymentSettled` leaves first.
+- **`order` acts only on refunds of a seller or an admin.** It started the refunds of returns and cancels itself. It records the refund on
+  the order and writes `OrderRefundRecorded` to `order.events`, which `analytics` and `notification` read. They do not read `payment.events`,
+  because only `order` knows the lines of the sale.
+- **A direct refund does not cancel the order.** The seller sees a warning on the order.

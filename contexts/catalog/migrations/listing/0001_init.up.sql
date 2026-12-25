@@ -26,6 +26,7 @@ CREATE INDEX listings_seller_hold_idx ON listings (seller_id)
     WHERE status IN ('published', 'pending_review', 'held');
 CREATE INDEX listings_seller_idx ON listings (seller_id);
 CREATE INDEX listings_status_idx ON listings (status);
+CREATE INDEX listings_status_newest_idx ON listings (status, created_at DESC, id DESC);
 ALTER TABLE listings
     ADD CONSTRAINT listings_stock_nonneg CHECK (stock >= 0) NOT VALID;
 
@@ -51,11 +52,25 @@ CREATE TABLE listing_variants (
     stock      INT         NOT NULL DEFAULT 0,
     image_url  TEXT        NOT NULL DEFAULT '',
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    options    JSONB       NOT NULL DEFAULT '[]',
+    CONSTRAINT listing_variants_options_array CHECK (jsonb_typeof(options) = 'array')
 );
 CREATE INDEX listing_variants_listing_idx ON listing_variants (listing_id);
 ALTER TABLE listing_variants
     ADD CONSTRAINT listing_variants_stock_nonneg CHECK (stock >= 0) NOT VALID;
+
+CREATE TABLE offer_update_results (
+    seller_id       TEXT        NOT NULL,
+    idempotency_key TEXT        NOT NULL,
+    listing_id      TEXT        NOT NULL REFERENCES listings (id) ON DELETE CASCADE,
+    request_hash    BYTEA       NOT NULL,
+    results         JSONB       NOT NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (seller_id, idempotency_key, listing_id)
+);
+CREATE INDEX offer_update_results_listing_idx ON offer_update_results (listing_id);
+CREATE INDEX offer_update_results_created_idx ON offer_update_results (created_at);
 
 CREATE TABLE outbox_events (
     event_id       TEXT        PRIMARY KEY,
@@ -124,6 +139,11 @@ CREATE TABLE processed_events (
 CREATE TABLE seller_status_applied (
     user_id    TEXT        PRIMARY KEY,
     changed_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE erased_sellers (
+    user_hash TEXT        PRIMARY KEY,
+    erased_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 INSERT INTO categories (id, name, slug, parent_id, display_order, icon_url) VALUES

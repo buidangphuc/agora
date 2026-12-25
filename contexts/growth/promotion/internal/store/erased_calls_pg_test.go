@@ -38,6 +38,12 @@ var callsOfAUser = map[string]userCall{
 		},
 		rows: `SELECT count(*) FROM voucher_reservations WHERE buyer_id = 'U'`,
 	},
+	"save a voucher": {
+		call: func(ctx context.Context, _ *testing.T, p *pgxpool.Pool) error {
+			return store.NewPostgresVoucherRepository(p).Save(ctx, "U", "v1", erasedAt, 100)
+		},
+		rows: `SELECT count(*) FROM voucher_saves WHERE user_id = 'U'`,
+	},
 	"create a flash sale": {
 		call: func(ctx context.Context, t *testing.T, p *pgxpool.Pool) error {
 			_, err := store.NewPostgresFlashSaleRepository(p).Create(ctx, store.FlashSaleCampaign{ListingID: "l1", SellerID: "U"})

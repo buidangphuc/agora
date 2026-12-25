@@ -6,12 +6,14 @@ import { getPrincipal } from "@/lib/gateway/session";
 import {
   createPlatformVoucher,
   deactivateVoucher,
+  deleteVoucher,
   updateVoucher,
 } from "@/lib/gateway/vouchers";
 
 import {
   createPlatformVoucherAction,
   deactivateVoucherAction,
+  deleteVoucherAction,
   updateVoucherAction,
 } from "./actions";
 import { VOUCHER_MESSAGES } from "./domain/voucherMessages";
@@ -26,6 +28,7 @@ vi.mock("@/lib/gateway/session", () => ({ getPrincipal: vi.fn() }));
 vi.mock("@/lib/gateway/vouchers", () => ({
   createPlatformVoucher: vi.fn(),
   deactivateVoucher: vi.fn(),
+  deleteVoucher: vi.fn(),
   updateVoucher: vi.fn(),
 }));
 
@@ -341,5 +344,58 @@ describe("updateVoucherAction", () => {
     const res = await updateVoucherAction(stored, edit);
     expect(res.ok).toBe(false);
     expect(updateVoucher).not.toHaveBeenCalled();
+  });
+});
+
+describe("deleteVoucherAction", () => {
+  it("deletes by id and renders the list again", async () => {
+    vi.mocked(deleteVoucher).mockResolvedValue({ status: "ok" });
+    expect(await deleteVoucherAction("v-1")).toEqual({ ok: true });
+    expect(deleteVoucher).toHaveBeenCalledWith("v-1");
+    expect(revalidatePath).toHaveBeenCalledWith("/admin/vouchers");
+  });
+
+  it("refuses a session without promotion.admin", async () => {
+    vi.mocked(getPrincipal).mockReturnValue({
+      id: "u-1",
+      name: "Admin",
+      scopes: ["admin"],
+    });
+    expect(await deleteVoucherAction("v-1")).toEqual({
+      ok: false,
+      error: VOUCHER_MESSAGES.forbidden,
+    });
+    expect(deleteVoucher).not.toHaveBeenCalled();
+  });
+
+  it("sends an expired session to login", async () => {
+    vi.mocked(deleteVoucher).mockResolvedValue({ status: "unauthenticated" });
+    await expect(deleteVoucherAction("v-1")).rejects.toThrow("NEXT_REDIRECT");
+    expect(redirect).toHaveBeenCalled();
+  });
+
+  it("a refused deletion has a text for each reason", async () => {
+    const texts: string[] = [];
+    for (const status of [
+      "not_deletable",
+      "not_found",
+      "audit_unavailable",
+      "promotion_unavailable",
+      "timeout",
+      "failed",
+    ] as const) {
+      vi.mocked(deleteVoucher).mockResolvedValue({ status });
+      const res = await deleteVoucherAction("v-1");
+      texts.push(res.ok ? "" : res.error);
+    }
+    expect(texts).toEqual([
+      VOUCHER_MESSAGES.notDeletable,
+      VOUCHER_MESSAGES.gone,
+      VOUCHER_MESSAGES.auditDownChange,
+      VOUCHER_MESSAGES.promotionDownChange,
+      VOUCHER_MESSAGES.timeout,
+      VOUCHER_MESSAGES.failedChange,
+    ]);
+    expect(revalidatePath).not.toHaveBeenCalled();
   });
 });

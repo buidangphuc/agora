@@ -75,6 +75,7 @@ const props: PlaceOrderFormProps = {
   itemIds: ["l1"],
   confirmedAddress: CONFIRMED,
   total: 290000,
+  xuAmount: 0,
   shippingTier: "STANDARD",
   items: [
     { itemId: "l1", itemName: "Áo", price: 100000, quantity: 3, index: 1 },
@@ -92,6 +93,35 @@ function setup() {
 }
 
 beforeEach(() => vi.clearAllMocks());
+
+describe("PlaceOrderForm with xu", () => {
+  it("sends the xu and the total of the preview", async () => {
+    vi.mocked(checkoutAction)
+      .mockResolvedValueOnce({ ok: false, error: "đổi", quoteChanged: true })
+      .mockResolvedValueOnce({
+        ok: true,
+        data: { orderIds: ["o1"], nextUrl: "/account/orders/o1?success=1" },
+      });
+    const { rerender } = render(<PlaceOrderForm {...props} xuAmount={35200} />);
+    const place = () =>
+      act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Đặt hàng" }));
+      });
+    await place();
+    expect(checkoutAction).toHaveBeenLastCalledWith(
+      expect.objectContaining({ xuAmount: 35200, expectedTotal: 290000 }),
+    );
+    expect(nav.refresh).toHaveBeenCalledTimes(1);
+    expect(nav.push).not.toHaveBeenCalled();
+    const first = vi.mocked(checkoutAction).mock.calls[0]?.[0].idempotencyKey;
+    rerender(<PlaceOrderForm {...props} xuAmount={100} total={325100} />);
+    await place();
+    const second = vi.mocked(checkoutAction).mock.calls[1]?.[0];
+    expect(second).toMatchObject({ xuAmount: 100, expectedTotal: 325100 });
+    expect(second?.idempotencyKey).not.toBe(first);
+    expect(nav.push).toHaveBeenCalledWith("/account/orders/o1?success=1");
+  });
+});
 
 describe("PlaceOrderForm double-submit guard", () => {
   it("a same-tick double click calls checkoutAction exactly once and tracks one purchase", async () => {
@@ -115,13 +145,15 @@ describe("PlaceOrderForm double-submit guard", () => {
       shopVouchers: [],
       platformVoucherCode: "SAVE10",
       confirmedAddress: CONFIRMED,
+      xuAmount: 0,
+      expectedTotal: 290000,
       idempotencyKey: expect.any(String),
     });
 
     await act(async () => {
       d.resolve({
         ok: true,
-        data: { orderIds: ["o1"], paymentUrl: "/pay/o1" },
+        data: { orderIds: ["o1"], nextUrl: "/pay/o1" },
       });
       await d.promise;
     });
@@ -587,7 +619,7 @@ describe("PlaceOrderForm checkout coherence", () => {
     const user = setupUser();
     vi.mocked(checkoutAction).mockResolvedValue({
       ok: true,
-      data: { orderIds: ["o1", "o2"], paymentUrl: "/checkout/pay/o1" },
+      data: { orderIds: ["o1", "o2"], nextUrl: "/checkout/pay/o1" },
     });
     setup();
     await place(user);

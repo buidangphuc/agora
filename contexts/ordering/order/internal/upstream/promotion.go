@@ -98,6 +98,10 @@ func (c serviceXuClient) BindXu(ctx context.Context, req *promotionv1.BindXuRequ
 	return c.XuServiceClient.BindXu(sdkupstream.WithServicePrincipal(ctx, servicePrincipalID, promotionScope), req, opts...)
 }
 
+func (c serviceXuClient) ReturnXu(ctx context.Context, req *promotionv1.ReturnXuRequest, opts ...grpc.CallOption) (*promotionv1.ReturnXuResponse, error) {
+	return c.XuServiceClient.ReturnXu(sdkupstream.WithServicePrincipal(ctx, servicePrincipalID, promotionScope), req, opts...)
+}
+
 func (c serviceXuClient) ReleaseXu(ctx context.Context, req *promotionv1.ReleaseXuRequest, opts ...grpc.CallOption) (*promotionv1.ReleaseXuResponse, error) {
 	return c.XuServiceClient.ReleaseXu(sdkupstream.WithServicePrincipal(ctx, servicePrincipalID, promotionScope), req, opts...)
 }

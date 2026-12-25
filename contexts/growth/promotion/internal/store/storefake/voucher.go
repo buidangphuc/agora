@@ -15,10 +15,16 @@ import (
 type InMemoryVoucherRepository struct {
 	mu       sync.RWMutex
 	vouchers map[string]store.Voucher // keyed by id
+	saves    map[string]map[string]bool
+	reserved func(voucherID string) bool
 }
 
 func NewInMemoryVoucherRepository() *InMemoryVoucherRepository {
-	return &InMemoryVoucherRepository{vouchers: make(map[string]store.Voucher)}
+	return &InMemoryVoucherRepository{
+		vouchers: make(map[string]store.Voucher),
+		saves:    make(map[string]map[string]bool),
+		reserved: func(string) bool { return false },
+	}
 }
 
 func (r *InMemoryVoucherRepository) Create(_ context.Context, v store.Voucher) (store.Voucher, error) {
@@ -67,7 +73,7 @@ func (r *InMemoryVoucherRepository) List(_ context.Context, sellerID string, lim
 	defer r.mu.RUnlock()
 	var all []store.Voucher
 	for _, v := range r.vouchers {
-		if v.SellerID == sellerID && v.OwnerUserID == "" && (sellerID == "" || v.Scope != 2) {
+		if v.SellerID == sellerID && v.OwnerUserID == "" && v.ArchivedAt.IsZero() && (sellerID == "" || v.Scope != 2) {
 			all = append(all, v)
 		}
 	}
@@ -83,12 +89,13 @@ func (r *InMemoryVoucherRepository) List(_ context.Context, sellerID string, lim
 	return all, nil
 }
 
-func (r *InMemoryVoucherRepository) ListByOwner(_ context.Context, ownerID string, now time.Time, limit int) ([]store.Voucher, error) {
+func (r *InMemoryVoucherRepository) ListForUser(_ context.Context, userID string, now time.Time, limit int) ([]store.Voucher, error) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	var out []store.Voucher
 	for _, v := range r.vouchers {
-		if v.OwnerUserID != ownerID || !v.Active {
+		v.Saved = r.saves[userID][v.ID]
+		if (v.OwnerUserID != userID && !v.Saved) || !v.Active {
 			continue
 		}
 		if v.Quota > 0 && v.Used >= v.Quota {
@@ -105,6 +112,8 @@ func (r *InMemoryVoucherRepository) ListByOwner(_ context.Context, ownerID strin
 	sort.Slice(out, func(i, j int) bool {
 		a, b := out[i], out[j]
 		switch {
+		case (a.OwnerUserID == "") != (b.OwnerUserID == ""):
+			return a.OwnerUserID != ""
 		case a.EndsAt.IsZero() != b.EndsAt.IsZero():
 			return !a.EndsAt.IsZero()
 		case !a.EndsAt.Equal(b.EndsAt):
@@ -175,6 +184,61 @@ func (r *InMemoryVoucherRepository) Update(_ context.Context, id string, u store
 	}
 	r.vouchers[id] = v
 	return v, nil
+}
+
+func (r *InMemoryVoucherRepository) Save(_ context.Context, userID, voucherID string, now time.Time, limit int) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if _, ok := r.vouchers[voucherID]; !ok {
+		return store.ErrVoucherNotFound
+	}
+	if r.saves[userID] == nil {
+		r.saves[userID] = make(map[string]bool)
+	}
+	saves := r.saves[userID]
+	for id := range saves {
+		if !r.vouchers[id].Runs(now) {
+			delete(saves, id)
+		}
+	}
+	if !saves[voucherID] && len(saves) >= limit {
+		return store.ErrSaveLimit
+	}
+	saves[voucherID] = true
+	return nil
+}
+
+func (r *InMemoryVoucherRepository) Unsave(_ context.Context, userID, voucherID string) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	delete(r.saves[userID], voucherID)
+	return nil
+}
+
+func (r *InMemoryVoucherRepository) Delete(_ context.Context, id string, now time.Time) (bool, error) {
+	reserved := r.reserved(id)
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	v, ok := r.vouchers[id]
+	if !ok {
+		return false, store.ErrVoucherNotFound
+	}
+	if err := v.CheckDeletable(now); err != nil {
+		return false, err
+	}
+	for _, saves := range r.saves {
+		delete(saves, id)
+	}
+	if !reserved {
+		delete(r.vouchers, id)
+		return false, nil
+	}
+	v.Active, v.ArchivedAt = false, now
+	if v.DeactivatedAt.IsZero() {
+		v.DeactivatedAt = now
+	}
+	r.vouchers[id] = v
+	return true, nil
 }
 
 func (r *InMemoryVoucherRepository) Ping(_ context.Context) error { return nil }

@@ -30,6 +30,10 @@ const view = {
   statusText: "Đã hoàn tiền",
   canEscalate: false,
   autoRefundAt: "",
+  cashPart: 0,
+  xuPart: 0,
+  voucherPart: 0,
+  valuedAt: "",
 };
 
 const GENERIC = "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại.";

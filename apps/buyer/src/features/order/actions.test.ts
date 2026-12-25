@@ -67,7 +67,7 @@ describe("checkoutAction", () => {
     expect(startPayment).toHaveBeenCalledTimes(0);
     expect(res).toEqual({
       ok: true,
-      data: { orderIds: ["o1", "o2"], paymentUrl: "/checkout/pay/o1" },
+      data: { orderIds: ["o1", "o2"], nextUrl: "/checkout/pay/o1" },
     });
   });
 
@@ -81,7 +81,7 @@ describe("checkoutAction", () => {
     expect(startPayment).not.toHaveBeenCalled();
     expect(res).toEqual({
       ok: true,
-      data: { orderIds: ["o1"], paymentUrl: undefined },
+      data: { orderIds: ["o1"], nextUrl: undefined },
     });
   });
 
@@ -97,6 +97,39 @@ describe("checkoutAction", () => {
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 
+  it("leads a free checkout to its orders and a mixed one to the payment", async () => {
+    const free = (id: string) => ({
+      id,
+      paymentMethod: PaymentMethod.NOT_NEEDED,
+    });
+    const money = { id: "o2", paymentMethod: PaymentMethod.MOCK_MOMO };
+    const cash = { id: "o3", paymentMethod: PaymentMethod.COD };
+    const next = async (
+      orders: unknown[],
+      method = PaymentMethod.MOCK_MOMO,
+    ) => {
+      vi.mocked(createOrder).mockResolvedValue(orders as never);
+      const res = await checkoutAction({ paymentMethod: method });
+      return res.ok ? res.data?.nextUrl : res;
+    };
+    expect(await next([free("o1"), money])).toBe("/checkout/pay/o2");
+    expect(await next([free("o1")])).toBe("/account/orders/o1?success=1");
+    expect(await next([free("o1")], PaymentMethod.COD)).toBe(
+      "/account/orders/o1?success=1",
+    );
+    expect(await next([free("o1"), free("o2")])).toBeUndefined();
+    expect(await next([free("o1"), cash], PaymentMethod.COD)).toBeUndefined();
+  });
+
+  it("sends the xu and the total that the buyer saw", async () => {
+    vi.mocked(createOrder).mockResolvedValue([{ id: "o1" }] as never);
+    await checkoutAction({ xuAmount: 35200, expectedTotal: 0 });
+    expect(vi.mocked(createOrder).mock.calls[0]?.[4]).toMatchObject({
+      xuAmount: 35200,
+      expectedTotal: 0,
+    });
+  });
+
   it("Checkout coherence: placing an online order goes to the first pay page - an online order never starts a payment even when it would fail", async () => {
     vi.mocked(createOrder).mockResolvedValue([{ id: "o9" }] as never);
     vi.mocked(startPayment).mockRejectedValue(new Error("pay down"));
@@ -107,7 +140,7 @@ describe("checkoutAction", () => {
     expect(startPayment).not.toHaveBeenCalled();
     expect(res).toEqual({
       ok: true,
-      data: { orderIds: ["o9"], paymentUrl: "/checkout/pay/o9" },
+      data: { orderIds: ["o9"], nextUrl: "/checkout/pay/o9" },
     });
   });
 
@@ -276,6 +309,45 @@ describe("order refusals by reason", () => {
       expect(await checkoutAction(input)).toEqual({ ok: false, error });
     },
   );
+
+  it.each([
+    [
+      "XU_SHORT",
+      "Số xu của bạn hoặc giá đơn vừa thay đổi. Hãy kiểm tra lại đơn hàng.",
+    ],
+    [
+      "XU_AMOUNT_CHANGED",
+      "Số xu của bạn hoặc giá đơn vừa thay đổi. Hãy kiểm tra lại đơn hàng.",
+    ],
+    [
+      "XU_FIRST_PURCHASE_NEEDED",
+      "Bạn dùng được xu sau khi hoàn thành một đơn hàng có trả bằng tiền.",
+    ],
+  ])(
+    "asks for a new preview when the xu or the total changed: %s",
+    async (reason, error) => {
+      vi.mocked(createOrder).mockRejectedValue(
+        refusal(reason, Code.FailedPrecondition),
+      );
+      expect(await checkoutAction(input)).toEqual({
+        ok: false,
+        error,
+        quoteChanged: true,
+      });
+      expect(revalidatePath).toHaveBeenCalledWith("/checkout");
+    },
+  );
+
+  it("a refusal of the flash sale limit asks for a lower quantity", async () => {
+    vi.mocked(createOrder).mockRejectedValue(
+      refusal("FLASH_BUYER_LIMIT", Code.FailedPrecondition),
+    );
+    expect(await checkoutAction(input)).toEqual({
+      ok: false,
+      error:
+        "Số lượng vượt quá giới hạn flash sale cho mỗi người. Vui lòng giảm số lượng trong giỏ hàng.",
+    });
+  });
 
   it("a reason of another service is not read as an order reason", async () => {
     vi.mocked(createOrder).mockRejectedValue(

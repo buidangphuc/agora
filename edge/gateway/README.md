@@ -52,7 +52,7 @@ v1alpha) is served only when `GRPC_REFLECTION_ENABLED=true` (default off; accept
 
 `PaymentService.ChargeSellerFee` is not forwarded: it is service-to-service only (built in `payment` by payment-seller-fee-charge), the mux mounts `http.NotFoundHandler` on its procedure path (`internal/edge/server.go`), so the edge answers HTTP 404 as not routed and never calls `payment`.
 
-RPCs of a served service that no forwarder implements answer `unimplemented` (HTTP 501) and never reach the upstream: `AIService` `ClassifyTags`, `ScreenListing`; `AnalyticsQueryService` `GetPlatformOrderSummary`, `ListRecentOrders` (the cockpit calls them itself); `AuditService.WriteAuditEvent`; `EvalAdminService.RecordEvalRun`; `ListingService` `ReserveStock`, `ReleaseStock`, `CommitReservation`; `OrderService` `HasCompletedOrder`, `GetUserObligations`; `PaymentService` `ResolvePayout`, `GetPayoutObligations`; `VoucherService` `BindReservation`, `CommitReservation`, `ReleaseReservation`; `FlashSaleService` `ReserveFlashSaleStock`, `CommitFlashSaleStock`, `ReleaseFlashSaleStock`; `SearchService.GetListingStock`. Identity `PublicProfileService` and `ConsentLookupService` are not mounted at all.
+RPCs of a served service that no forwarder implements answer `unimplemented` (HTTP 501) and never reach the upstream: `AIService` `ClassifyTags`, `ScreenListing`; `AnalyticsQueryService` `GetPlatformOrderSummary`, `ListRecentOrders` (the cockpit calls them itself); `AuditService.WriteAuditEvent`; `EvalAdminService.RecordEvalRun`; `ListingService` `ReserveStock`, `ReleaseStock`, `CommitReservation`, `BatchGetReservations`; `OrderService` `HasCompletedOrder`, `GetUserObligations`, `ListOrderMoney`; `PaymentService` `ResolvePayout`, `GetPayoutObligations`; `VoucherService` `BindReservation`, `CommitReservation`, `ReleaseReservation`; `FlashSaleService` `ReserveFlashSaleStock`, `CommitFlashSaleStock`, `ReleaseFlashSaleStock`; `SearchService.GetListingStock`. Identity `PublicProfileService` and `ConsentLookupService` are not mounted at all.
 
 Eval at the edge (`internal/edge/eval.go`): each forwarded RPC needs an authenticated principal with its scope before any upstream call (`requireScope`, `internal/edge/eval.go:19`; anonymous gets `UNAUTHENTICATED`, a missing scope `PERMISSION_DENIED`): `LabelingService` `NextTask` / `SubmitLabel` need `eval.label`, `EvalAdminService` `CreateBatch`, `GetBatchReport`, `ListLabelerStats`, `GetJudgeAgreement`, `ListReviewItems` and `ResolveReviewItem` need `eval.admin`, `FeedbackService.RecordAssistantFeedback` needs `ai:use`. `NextTask`, `SubmitLabel`, `CreateBatch`, `ResolveReviewItem` and `RecordAssistantFeedback` are writes (never retried); the other admin RPCs are reads. `EvalAdminService.RecordEvalRun` is not forwarded: `EvalAdminForwarder` does not implement it, so the edge returns `Unimplemented` (service-to-service only). The principal headers are rebuilt from the verified token, so a client cannot claim a `service-*` principal. When `UPSTREAM_EVAL_ADDR` names no reachable `eval`, eval calls fail `Unavailable` and other routes keep working.
 
@@ -70,7 +70,7 @@ the matching Connect codes. An upstream `Unavailable` keeps its `ErrorInfo` deta
 behind the sanitized message, and every client-meaningful code (for example `RESOURCE_EXHAUSTED` with
 `listing/PLAN_LISTING_LIMIT`) keeps them next to the upstream message (`internal/edge/forward.go`); the promotion forwarders add `promotion.platform/PROMOTION_UNAVAILABLE`
 when the upstream sent none (`internal/edge/promotion.go`). The seller RPCs `FlashSaleService` `ListMyCampaigns` / `CancelMyCampaign` and `VoucherService` `ListMyShopVouchers` / `DeactivateMyShopVoucher` are forwarded for any authenticated principal (`UNAUTHENTICATED` for anonymous) with no edge scope gate; `promotion` enforces `listing.write` and ownership.
-`VoucherService.ListMyVouchers` needs any authenticated principal (no scope; `UNAUTHENTICATED` for anonymous) and is forwarded with the verified principal. `OrderService.HasCompletedOrder` is an internal RPC and is not routed (`501`).
+`VoucherService` `ListMyVouchers`, `SaveVoucher` and `UnsaveVoucher` need any authenticated principal (no scope; `UNAUTHENTICATED` for anonymous) and are forwarded with the verified principal. `OrderService.HasCompletedOrder` is an internal RPC and is not routed (`501`).
 
 Identity `AuthService` extras at the edge (`internal/edge/auth.go`): `CreateHandoffCode` needs an
 authenticated principal, and so does `ChangePassword` (`UNAUTHENTICATED` for anonymous); `BecomeSeller` needs a `user` principal
@@ -318,11 +318,11 @@ Go 1.26; the root `go.mod` is the source for dependency versions (ADR-0023). The
 - The `session` cookie is honored by `/api/track` and `/api/events/live` but not by Connect RPCs,
   `/api/session/principal` or `/api/admin/metrics`, which read only the `Authorization` header.
 - Revocation is fail-open and per replica. Edge-side admin gating is the `adminProcedures` map
-  in `policy.go` (46 procedures: `ReviewKyc`, `ListKycSubmissions`, `GetKycDocumentUrl`, `ResolveDispute`, `HideReview`, `UnhideReview`, `ListHiddenReviews`, `ListDisputes`, `ListReports`,
+  in `policy.go` (49 procedures: `ReviewKyc`, `ListKycSubmissions`, `GetKycDocumentUrl`, `ResolveDispute`, `HideReview`, `UnhideReview`, `ListHiddenReviews`, `ListDisputes`, `ListReports`,
   `ResolveReport`, `QueryAuditLog`, `ModerateListing`, `ListModerationQueue`, `ForceFailSaga`, `ListSellerCodFlags`, `ResolveSellerCodFlag`, `ListPayouts`, `ResolvePayout`,
   `AccountAdmin` `ListUsers` / `SetUserStatus` / `CreateLabeler` / `GetAccountStats`, referral
   `ListHeldRewards` / `ResolveHeldReward`, seven analytics reports, `GetXuLiability`, promotion
-  `DeactivateVoucher`, `UpdateVoucher`, `ListCampaigns`, `CancelCampaign`, `UpdateCampaign`, and the
+  `DeactivateVoucher`, `UpdateVoucher`, `DeleteVoucher`, `ListCampaigns`, `CancelCampaign`, `UpdateCampaign`, and the
   nine eval RPCs with their `eval.label`, `eval.admin` or `ai:use` scope).
 - Upstream connections use insecure transport credentials (ADR-0010 zero-trust is not applied at
   this hop).

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SELLER_TERMS_VERSION } from "@/features/seller/domain/onboardingTerms";
+import { getAccountName } from "@/lib/gateway/account";
 import { listSellerOrders } from "@/lib/gateway/orders";
 import { getPrincipal } from "@/lib/gateway/session";
 import { batchGetShopNames } from "@/lib/gateway/shops";
@@ -29,6 +30,7 @@ vi.mock("@/features/auth/actions", () => ({ logoutAction: vi.fn() }));
 vi.mock("@/features/seller/onboarding", () => ({
   acceptSellerTerms: vi.fn(),
 }));
+vi.mock("@/lib/gateway/account", () => ({ getAccountName: vi.fn() }));
 vi.mock("@/lib/gateway/session", () => ({
   getPrincipal: vi.fn(),
   hasSellerAccess: (p: { scopes: string[] } | null) =>
@@ -54,6 +56,27 @@ beforeEach(() => {
   headerValues.pathname = null;
   vi.mocked(getPrincipal).mockReturnValue(seller);
   vi.mocked(batchGetShopNames).mockResolvedValue(new Map());
+  vi.mocked(getAccountName).mockResolvedValue("");
+});
+
+describe("SellerLayout shop name", () => {
+  it("fills the shop name from the display name of the account", async () => {
+    vi.mocked(getPrincipal).mockReturnValue({ ...seller, scopes: [] });
+    vi.mocked(getAccountName).mockResolvedValue("An");
+    await renderLayout();
+    expect(screen.getByLabelText(/Tên shop/)).toHaveValue("Shop An");
+  });
+
+  it("leaves the shop name empty for an account without a name", async () => {
+    vi.mocked(getPrincipal).mockReturnValue({ ...seller, scopes: [] });
+    await renderLayout();
+    expect(screen.getByLabelText(/Tên shop/)).toHaveValue("");
+  });
+
+  it("reads no account for a seller", async () => {
+    await renderLayout();
+    expect(getAccountName).not.toHaveBeenCalled();
+  });
 });
 
 describe("SellerLayout", () => {

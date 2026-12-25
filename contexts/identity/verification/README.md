@@ -73,8 +73,8 @@ Database `verification_db` (role `verification_app`, which reads and writes rows
 `kyc_documents` (one row per document with its object key, type, size and `etag`). A user may have many submissions. Index
 `idx_kyc_submissions_user_id (user_id, created_at DESC)` serves the latest-submission lookup.
 
-The service holds no migration. The migrations are in `contexts/identity/migrations/verification` (golang-migrate): `0001_init`, `0002_document_etag` (`kyc_documents.etag`) and `0003_typed_sets` (the CHECKs of `doc_type` and `reason_code`);
-the image `agora-identity-migrations` (`infra/docker/migrations.Dockerfile`, argument `verification`) applies them as the role `verification_owner`, and exits
+The service holds no migration. The migration `0001_init` in `contexts/identity/migrations/verification` (golang-migrate) creates the schema;
+the image `agora-identity-migrations` (`infra/docker/migrations.Dockerfile`, argument `verification`) applies it as the role `verification_owner`, and exits
 non-zero on failure or a dirty state. In compose the one-shot `verification-migrate` job does this before the service starts. `app.Run` never migrates.
 
 ## Configuration

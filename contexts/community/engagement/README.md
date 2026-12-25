@@ -58,20 +58,20 @@ Produces engagement facts (`FavoriteAdded`, `FavoriteRemoved`, `SellerFollowed`,
 
 Packages (ADR-0016): `cmd/server` (entrypoint), `internal/app` (wiring, lifecycle), `internal/config` (settings), `internal/store` (Postgres repositories and outbox), `internal/engagement` (domain rules), `internal/upstream` (`order` and `audit` clients), `internal/rpc` (gRPC handlers), `internal/events` (listing and identity consumers, envelope builder).
 
-Own Postgres `engagement_db`, role `engagement_app`, which reads and writes rows only. Migrations in `contexts/community/migrations/engagement` (golang-migrate, each with a `.down.sql`): `0001_init` creates the schema, `0002_report_reasons` the CHECK of the report reasons, `0003_drop_loyalty` drops the loyalty tables, `0004_review_replies` and `0005_seller_listing_events` add the tables of that name:
+Own Postgres `engagement_db`, role `engagement_app`, which reads and writes rows only. The migration `0001_init` in `contexts/community/migrations/engagement` (golang-migrate, with a `.down.sql`) creates the schema:
 
 | Tables | Purpose |
 |---|---|
 | `favorites`, `listing_stats` | favourites and per-listing counters |
 | `reviews`, `review_helpful_votes` | reviews (media, seller, helpful count, `hidden_at`, `hidden_by`, `hide_reason`); at most one verified review per (order, listing) |
-| `review_replies` | the one reply of the seller per review (`0004_review_replies`) |
+| `review_replies` | the one reply of the seller per review |
 | `product_questions`, `product_answers` | product Q&A |
 | `disputes` | order disputes with `return_id` and `ruling` |
 | `collections`, `collection_items` | wishlist collections |
 | `view_history` | recently viewed listings |
 | `follows`, `seller_listings` | follow graph and the newest-first follow feed |
-| `seller_listing_events` | `occurred_at` of the last applied event per listing, also of removed ones; never purged (`0005_seller_listing_events`) |
-| `reports` | listing reports; `reason_code` is the lower-case name of a report reason (CHECK, `0002_report_reasons`) |
+| `seller_listing_events` | `occurred_at` of the last applied event per listing, also of removed ones; never purged |
+| `reports` | listing reports; `reason_code` is the lower-case name of a report reason (CHECK) |
 | `engagement_outbox_events` | engagement facts (SDK v1 outbox) |
 | `outbox` | legacy outbox; nothing writes or reads it |
 

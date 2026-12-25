@@ -143,9 +143,15 @@ export function MagicListingAssist({
                   onApply={() => apply({ description: s.generatedDescription })}
                 />
               )}
-              {price !== undefined && (
+              {price === undefined ? (
+                <p className="text-sm text-text-secondary">
+                  Chưa đủ sản phẩm tương tự để gợi ý giá
+                </p>
+              ) : (
                 <SuggestionRow
                   label="Khoảng giá gợi ý"
+                  note={`Dựa trên ${s.comparableCount} sản phẩm tương tự`}
+                  valueTestId="magic-price-range"
                   value={`${formatPrice(s.suggestedPriceMin)} - ${formatPrice(
                     s.suggestedPriceMax,
                   )}`}
@@ -183,12 +189,16 @@ export function MagicListingAssist({
 function SuggestionRow({
   label,
   value,
+  note,
+  valueTestId,
   multiline = false,
   applyLabel = "Áp dụng",
   onApply,
 }: {
   label: string;
   value: string;
+  note?: string;
+  valueTestId?: string;
   multiline?: boolean;
   applyLabel?: string;
   onApply: () => void;
@@ -198,12 +208,14 @@ function SuggestionRow({
       <div className="min-w-0">
         <p className="text-xs font-medium text-text-secondary">{label}</p>
         <p
+          data-testid={valueTestId}
           className={`mt-0.5 text-sm text-text-primary ${
             multiline ? "whitespace-pre-line" : ""
           }`}
         >
           {value}
         </p>
+        {note && <p className="mt-0.5 text-xs text-text-secondary">{note}</p>}
       </div>
       <Button
         size="sm"

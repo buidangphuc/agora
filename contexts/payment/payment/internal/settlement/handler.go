@@ -14,14 +14,20 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/consume"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/payment"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
 const (
 	OrderPaidEventType      = "platform.order.v1.OrderPaidEvent"
+	OrderPlacedEventType    = "platform.order.v1.OrderPlaced"
 	OrderCancelledEventType = "platform.order.v1.OrderCancelled"
 	ReturnRefundedEventType = "platform.order.v1.ReturnRefunded"
+	OrderCompletedEventType = "platform.order.v1.OrderCompleted"
+
+	CodPlatformShareReversedEventType = "platform.order.v1.CodPlatformShareReversed"
 )
 
 var skippedNoBreakdown, _ = otel.Meter("payment/settlement").Int64Counter("payment_commission_skipped")
@@ -44,6 +50,15 @@ type BreakdownApplier interface {
 
 type Voider interface {
 	VoidCancelledOrder(ctx context.Context, orderID string) error
+}
+
+type FreeOrderSettler interface {
+	SettleFreeOrder(ctx context.Context, o payment.FreeOrder) error
+}
+
+type CodShareBooker interface {
+	CreditCodShare(ctx context.Context, sale store.CodSale) error
+	ReverseCodShare(ctx context.Context, reversal store.CodShareReversal) error
 }
 
 type Handler struct {
@@ -78,7 +93,7 @@ func (h *Handler) handle(ctx context.Context, value []byte) error {
 		return permanent("unmarshal envelope: %v", err)
 	}
 	switch env.GetType() {
-	case OrderPaidEventType, OrderCancelledEventType, ReturnRefundedEventType:
+	case OrderPaidEventType, OrderPlacedEventType, OrderCancelledEventType, ReturnRefundedEventType, OrderCompletedEventType, CodPlatformShareReversedEventType:
 	default:
 		return nil
 	}
@@ -86,12 +101,74 @@ func (h *Handler) handle(ctx context.Context, value []byte) error {
 		return permanent("envelope missing event_id")
 	}
 	switch env.GetType() {
+	case OrderPlacedEventType:
+		return h.handlePlaced(ctx, &env)
 	case OrderCancelledEventType:
 		return h.handleCancelled(ctx, &env)
 	case ReturnRefundedEventType:
 		return h.handleReturnRefunded(ctx, &env)
+	case OrderCompletedEventType:
+		return h.handleCompleted(ctx, &env)
+	case CodPlatformShareReversedEventType:
+		return h.handleShareReversed(ctx, &env)
 	}
 	return h.handlePaid(ctx, &env)
+}
+
+func (h *Handler) handlePlaced(ctx context.Context, env *eventsv1.EventEnvelope) error {
+	var placed orderv1.OrderPlaced
+	if err := proto.Unmarshal(env.GetPayload(), &placed); err != nil {
+		return permanent("unmarshal OrderPlaced: %v", err)
+	}
+	settler, ok := h.apply.(FreeOrderSettler)
+	if !ok || placed.GetPaymentMethod() != paymentv1.PaymentMethod_PAYMENT_METHOD_NOT_NEEDED {
+		return nil
+	}
+	switch {
+	case placed.GetOrderId() == "":
+		return permanent("OrderPlaced missing order_id")
+	case placed.GetTotalAmount() != 0:
+		return permanent("OrderPlaced %s needs no payment but has a total of %d", placed.GetOrderId(), placed.GetTotalAmount())
+	}
+	err := settler.SettleFreeOrder(ctx, payment.FreeOrder{
+		OrderID: placed.GetOrderId(), BuyerID: placed.GetBuyerId(), Currency: placed.GetCurrency(), XuAmount: placed.GetXuAmount(),
+	})
+	return classify(err, "settle free order "+placed.GetOrderId())
+}
+
+func (h *Handler) handleCompleted(ctx context.Context, env *eventsv1.EventEnvelope) error {
+	var done orderv1.OrderCompleted
+	if err := proto.Unmarshal(env.GetPayload(), &done); err != nil {
+		return permanent("unmarshal OrderCompleted: %v", err)
+	}
+	booker, ok := h.apply.(CodShareBooker)
+	cash, xu, voucher := done.GetTotalAmount(), done.GetXuAmount(), done.GetPlatformDiscountAmount()
+	if !ok || done.GetPaidOnline() || (cash == 0 && xu == 0 && voucher == 0) {
+		return nil
+	}
+	if done.GetOrderId() == "" || done.GetSellerId() == "" || cash < 0 || xu < 0 || voucher < 0 {
+		return permanent("OrderCompleted %q without an order, a seller or valid amounts", done.GetOrderId())
+	}
+	return classify(booker.CreditCodShare(ctx, store.CodSale{OrderID: done.GetOrderId(), SellerID: done.GetSellerId(), Cash: cash, Xu: xu, Voucher: voucher}),
+		"credit the platform share of order "+done.GetOrderId())
+}
+
+func (h *Handler) handleShareReversed(ctx context.Context, env *eventsv1.EventEnvelope) error {
+	var ev orderv1.CodPlatformShareReversed
+	if err := proto.Unmarshal(env.GetPayload(), &ev); err != nil {
+		return permanent("unmarshal CodPlatformShareReversed: %v", err)
+	}
+	booker, ok := h.apply.(CodShareBooker)
+	if !ok {
+		return nil
+	}
+	xu, voucher := ev.GetXuAmount(), ev.GetPlatformDiscountAmount()
+	if ev.GetReturnId() == "" || ev.GetOrderId() == "" || ev.GetSellerId() == "" || xu < 0 || voucher < 0 || xu+voucher == 0 {
+		return permanent("CodPlatformShareReversed %q without a return, an order, a seller or a valid amount", ev.GetReturnId())
+	}
+	return classify(booker.ReverseCodShare(ctx, store.CodShareReversal{
+		ReturnID: ev.GetReturnId(), OrderID: ev.GetOrderId(), SellerID: ev.GetSellerId(), Xu: xu, Voucher: voucher,
+	}), "reverse the platform share of return "+ev.GetReturnId())
 }
 
 func (h *Handler) handleReturnRefunded(ctx context.Context, env *eventsv1.EventEnvelope) error {

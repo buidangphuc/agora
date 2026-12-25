@@ -1,7 +1,12 @@
 import { MyVouchersSection } from "@/features/voucher/MyVouchersSection";
 import { VouchersView } from "@/features/voucher/VouchersView";
-import { parseVoucherTab } from "@/features/voucher/domain/tabs";
+import {
+  parseVoucherTab,
+  voucherTabHref,
+} from "@/features/voucher/domain/tabs";
 import { listMyVouchers, listVouchers } from "@/lib/gateway/promotion";
+import { getPrincipal } from "@/lib/gateway/session";
+import { loginPath } from "@fe-platform/session/return-url";
 
 export const dynamic = "force-dynamic";
 
@@ -21,11 +26,18 @@ export default async function VouchersPage(props: {
     listMyVouchers(),
   ]);
   const type = parseVoucherTab(searchParams.type);
+  const saved = new Set(
+    mine.ok ? mine.vouchers.filter((v) => v.saved).map((v) => v.id) : [],
+  );
 
   return (
     <section className="space-y-8 py-2">
       {mine.ok && <MyVouchersSection vouchers={mine.vouchers} />}
-      <VouchersView vouchers={vouchers} type={type} />
+      <VouchersView
+        vouchers={vouchers.map((v) => ({ ...v, saved: saved.has(v.id) }))}
+        type={type}
+        loginHref={getPrincipal() ? undefined : loginPath(voucherTabHref(type))}
+      />
     </section>
   );
 }

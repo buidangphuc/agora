@@ -3,7 +3,6 @@ package payment_test
 import (
 	"context"
 	"errors"
-	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -109,21 +108,46 @@ func TestAnAttemptEndsAtTheFirstPaymentDeadline(t *testing.T) {
 	})
 }
 
-func TestAnOrderOfZeroIsPaidWithoutTheProvider(t *testing.T) {
+func TestAFreeOrderOpensNoPayment(t *testing.T) {
 	eachAttemptBackend(t, func(t *testing.T, r *attemptRig) {
-		r.order("free", 0)
-		for range 2 {
-			got, err := r.svc.StartPayment(context.Background(), []string{"free"}, "buyer-1")
-			if err != nil || got.Attempt != nil || got.RedirectURL != "" || !slices.Equal(got.PaidOrderIDs, []string{"free"}) {
-				t.Fatalf("%+v, %v, want the order paid without an attempt", got, err)
+		ctx := context.Background()
+		r.order("free", 0, func(o *orderv1.Order) { o.PaymentMethod = paymentv1.PaymentMethod_PAYMENT_METHOD_NOT_NEEDED })
+		r.order("odd", 0)
+		r.order("money", 5000)
+		for _, ids := range [][]string{{"free"}, {"odd"}, {"money", "free"}} {
+			if got, err := r.svc.StartPayment(ctx, ids, "buyer-1"); !errors.Is(err, payment.ErrOrderNotAwaitingPayment) {
+				t.Errorf("start %v: %+v, %v, want ErrOrderNotAwaitingPayment", ids, got, err)
 			}
-			r.wantPayment("free", store.PaymentStatusPaid, 1)
 		}
-		r.order("paid-part", 5000)
-		r.order("free-part", 0)
-		got, err := r.svc.StartPayment(context.Background(), []string{"paid-part", "free-part"}, "buyer-1")
-		if err != nil || got.Attempt == nil || got.Attempt.Amount != 5000 || !slices.Equal(got.PaidOrderIDs, []string{"free-part"}) {
-			t.Fatalf("%+v, %v, want an attempt for the other order only", got, err)
+		for _, id := range []string{"free", "odd"} {
+			if _, _, err := r.svc.CreatePayment(ctx, id, "buyer-1"); !errors.Is(err, payment.ErrOrderNotAwaitingPayment) {
+				t.Errorf("create %s: %v, want ErrOrderNotAwaitingPayment", id, err)
+			}
+		}
+		for _, id := range []string{"free", "odd", "money"} {
+			if tx, err := r.payments.GetTransactionByOrderID(ctx, id); !errors.Is(err, store.ErrTransactionNotFound) {
+				t.Errorf("%s has a payment %+v, %v, want none", id, tx, err)
+			}
+		}
+	})
+}
+
+func TestAnAttemptAsksOnlyForTheMoney(t *testing.T) {
+	eachAttemptBackend(t, func(t *testing.T, r *attemptRig) {
+		withXu := func(o *orderv1.Order) { o.XuAmount = 40000 }
+		r.order("started", 60000, withXu)
+		r.order("created", 60000, withXu)
+		if a := r.start("started"); a.Amount != 60000 {
+			t.Fatalf("the attempt asks for %d, want 60000", a.Amount)
+		}
+		if _, _, err := r.svc.CreatePayment(context.Background(), "created", "buyer-1"); err != nil {
+			t.Fatal(err)
+		}
+		for _, id := range []string{"started", "created"} {
+			tx, err := r.payments.GetTransactionByOrderID(context.Background(), id)
+			if err != nil || tx.Amount != 60000 || tx.XuAmount != 40000 {
+				t.Errorf("payment of %s = %+v, %v, want 60000 dong and 40000 xu", id, tx, err)
+			}
 		}
 	})
 }

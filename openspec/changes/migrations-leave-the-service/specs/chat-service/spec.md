@@ -22,7 +22,7 @@ The initial migration `0001_init` SHALL create `chat_outbox_events` in the shape
 
 #### Scenario: Every up migration has a down migration
 - **WHEN** the migration files of `contexts/messaging/migrations/chat` are listed
-- **THEN** they are `0001_init` and `0002_drop_quick_replies`, each with an up and a down file; after all are applied the down file of 0002 restores `quick_replies` with its index, and the down file of 0001 then leaves no table, index or sequence of the service
+- **THEN** they are the up and the down file of `0001_init`; the up file creates no `quick_replies`, and the down file leaves no table, index or sequence of the service
 - **VERIFIED BY**: `contexts/messaging/chat/internal/store` `TestEveryUpHasDown` (Postgres)
 
 #### Scenario: Published rows older than 7 days are purged on a schedule

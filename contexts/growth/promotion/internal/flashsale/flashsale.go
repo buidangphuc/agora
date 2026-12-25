@@ -58,12 +58,13 @@ var ErrInvalidCampaign = errors.New("invalid flash sale campaign")
 
 // CreateCampaignParams is the validated input for CreateCampaign.
 type CreateCampaignParams struct {
-	ListingID string
-	VariantID string
-	SalePrice int64
-	StockCap  int64
-	StartsAt  time.Time
-	EndsAt    time.Time
+	ListingID     string
+	VariantID     string
+	SalePrice     int64
+	StockCap      int64
+	PerBuyerLimit int64
+	StartsAt      time.Time
+	EndsAt        time.Time
 
 	// CallerID is the authenticated principal id; IsAdmin skips the ownership check.
 	CallerID string
@@ -86,6 +87,7 @@ func payloadHash(c store.FlashSaleCampaign) string {
 		c.ListingID, c.VariantID,
 		strconv.FormatInt(c.SalePrice, 10), strconv.FormatInt(c.StockCap, 10),
 		strconv.FormatInt(c.StartsAt.UnixNano(), 10), strconv.FormatInt(c.EndsAt.UnixNano(), 10),
+		strconv.FormatInt(c.PerBuyerLimit, 10),
 	}, "\x1f")
 	sum := sha256.Sum256([]byte(raw))
 	return hex.EncodeToString(sum[:])
@@ -97,6 +99,9 @@ func (s *Service) validateFields(c store.FlashSaleCampaign) error {
 	}
 	if c.StockCap <= 0 {
 		return invalidField("stock_cap", "must be positive")
+	}
+	if c.PerBuyerLimit < 0 {
+		return invalidField("per_buyer_limit", "must not be negative")
 	}
 	if !c.EndsAt.After(c.StartsAt) {
 		return invalidField("ends_at", "must be after starts_at")
@@ -113,12 +118,13 @@ func (s *Service) CreateCampaign(ctx context.Context, p CreateCampaignParams) (s
 		return store.FlashSaleCampaign{}, invalidField("listing_id", "is required")
 	}
 	c := store.FlashSaleCampaign{
-		ListingID: listingID,
-		VariantID: p.VariantID,
-		SalePrice: p.SalePrice,
-		StockCap:  p.StockCap,
-		StartsAt:  p.StartsAt,
-		EndsAt:    p.EndsAt,
+		ListingID:     listingID,
+		VariantID:     p.VariantID,
+		SalePrice:     p.SalePrice,
+		StockCap:      p.StockCap,
+		PerBuyerLimit: p.PerBuyerLimit,
+		StartsAt:      p.StartsAt,
+		EndsAt:        p.EndsAt,
 	}
 	idem, useKey := s.campaigns.(idempotentCreator)
 	useKey = useKey && p.IsAdmin && p.IdempotencyKey != ""
@@ -199,21 +205,41 @@ func (s *Service) CreateCampaign(ctx context.Context, p CreateCampaignParams) (s
 	return created, nil
 }
 
+type ActiveSale struct {
+	Campaign store.FlashSaleCampaign
+	// BuyerRemaining is nil for a visitor and for a campaign without a limit.
+	BuyerRemaining *int64
+}
+
 // GetActiveFlashSale returns the active campaign for a listing, honoring the sale
-// window. The flash-sale kill-switch (FlagFlashSaleEnabled, fail-open) suppresses
+// window. A buyer who used up the limit of the campaign gets no sale. The flash-sale kill-switch (FlagFlashSaleEnabled, fail-open) suppresses
 // the sale when a human turns it OFF during an incident.
-func (s *Service) GetActiveFlashSale(ctx context.Context, listingID string) (store.FlashSaleCampaign, bool, error) {
+func (s *Service) GetActiveFlashSale(ctx context.Context, listingID, buyerID string) (ActiveSale, bool, error) {
 	if !s.flashSaleEnabled(ctx) {
-		return store.FlashSaleCampaign{}, false, nil
+		return ActiveSale{}, false, nil
 	}
-	c, err := s.campaigns.GetActiveByListing(ctx, listingID, s.nowFn())
+	now := s.nowFn()
+	c, err := s.campaigns.GetActiveByListing(ctx, listingID, now)
 	if err != nil {
 		if errors.Is(err, store.ErrCampaignNotFound) {
-			return store.FlashSaleCampaign{}, false, nil
+			return ActiveSale{}, false, nil
 		}
-		return store.FlashSaleCampaign{}, false, err
+		return ActiveSale{}, false, err
 	}
-	return c, true, nil
+	sale := ActiveSale{Campaign: c}
+	if c.PerBuyerLimit == 0 || buyerID == "" || s.holds == nil {
+		return sale, true, nil
+	}
+	units, err := s.holds.BuyerUnits(ctx, c.ID, buyerID, now)
+	if err != nil {
+		return ActiveSale{}, false, err
+	}
+	left := c.PerBuyerLimit - units
+	if left <= 0 {
+		return ActiveSale{}, false, nil
+	}
+	sale.BuyerRemaining = &left
+	return sale, true, nil
 }
 
 // ListActiveCampaigns returns a page of currently-active campaigns. The cursor is
@@ -268,6 +294,7 @@ func (s *Service) GetFlashSaleStock(ctx context.Context, campaignID string) (rem
 const (
 	reasonNotActive         = "not_active"
 	reasonPriceChanged      = "price_changed"
+	reasonBuyerLimit        = "buyer_limit"
 	reasonInsufficientStock = "insufficient_stock"
 )
 
@@ -289,15 +316,25 @@ func (s *Service) replayOutcome(h store.FlashHold) (bool, string) {
 	return false, reasonNotActive
 }
 
-// ReserveFlashSaleStock holds quantity units of a campaign under reservationID.
-// Idempotent on reservationID: a replay returns the stored outcome whatever the other
+type ReserveParams struct {
+	ReservationID     string
+	CampaignID        string
+	ListingID         string
+	VariantID         string
+	BuyerID           string
+	Quantity          int64
+	ExpectedSalePrice int64
+}
+
+// ReserveFlashSaleStock holds p.Quantity units of a campaign under p.ReservationID.
+// Idempotent on the reservation id: a replay returns the stored outcome whatever the other
 // fields say. The first failing check decides the reason: not_active, price_changed,
-// insufficient_stock.
-func (s *Service) ReserveFlashSaleStock(ctx context.Context, reservationID, campaignID, listingID, variantID string, quantity, expectedSalePrice int64) (bool, string, error) {
+// buyer_limit, insufficient_stock.
+func (s *Service) ReserveFlashSaleStock(ctx context.Context, p ReserveParams) (bool, string, error) {
 	if s.holds == nil {
 		return false, "", errHoldsNotConfigured
 	}
-	stored, err := s.holds.Get(ctx, reservationID)
+	stored, err := s.holds.Get(ctx, p.ReservationID)
 	if err == nil {
 		reserved, reason := s.replayOutcome(stored)
 		return reserved, reason, nil
@@ -308,7 +345,7 @@ func (s *Service) ReserveFlashSaleStock(ctx context.Context, reservationID, camp
 	if !s.flashSaleEnabled(ctx) {
 		return false, reasonNotActive, nil
 	}
-	c, err := s.campaigns.GetByID(ctx, campaignID)
+	c, err := s.campaigns.GetByID(ctx, p.CampaignID)
 	if err != nil {
 		if errors.Is(err, store.ErrCampaignNotFound) {
 			return false, reasonNotActive, nil
@@ -317,16 +354,19 @@ func (s *Service) ReserveFlashSaleStock(ctx context.Context, reservationID, camp
 	}
 	now := s.nowFn()
 	if (!c.StartsAt.IsZero() && now.Before(c.StartsAt)) || (!c.EndsAt.IsZero() && !now.Before(c.EndsAt)) ||
-		c.ListingID != listingID || (c.VariantID != "" && c.VariantID != variantID) {
+		c.ListingID != p.ListingID || (c.VariantID != "" && c.VariantID != p.VariantID) {
 		return false, reasonNotActive, nil
 	}
-	if c.SalePrice != expectedSalePrice {
+	if c.SalePrice != p.ExpectedSalePrice {
 		return false, reasonPriceChanged, nil
 	}
 	stored, created, err := s.holds.Reserve(ctx, store.FlashHold{
-		ReservationID: reservationID, CampaignID: campaignID, ListingID: listingID, VariantID: variantID, Quantity: quantity,
+		ReservationID: p.ReservationID, CampaignID: p.CampaignID, ListingID: p.ListingID, VariantID: p.VariantID,
+		BuyerID: p.BuyerID, Quantity: p.Quantity,
 	}, now)
 	switch {
+	case errors.Is(err, store.ErrFlashBuyerLimit):
+		return false, reasonBuyerLimit, nil
 	case errors.Is(err, store.ErrFlashStockInsufficient):
 		return false, reasonInsufficientStock, nil
 	case errors.Is(err, store.ErrCampaignNotFound), errors.Is(err, store.ErrCampaignCancelled):

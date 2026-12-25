@@ -67,7 +67,7 @@ CREATE UNIQUE INDEX eval_judge_scores_trace_judge_idx ON eval_judge_scores (trac
 
 CREATE TABLE eval_tasks (
     task_id     UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    batch_id    UUID NOT NULL REFERENCES eval_batches (batch_id) ON DELETE CASCADE,
+    batch_id    UUID NOT NULL,
     item_id     UUID NOT NULL,
     labeler_id  TEXT NOT NULL,
     kind        TEXT NOT NULL DEFAULT 'ordinary',
@@ -164,8 +164,8 @@ CREATE TABLE eval_ab_daily (
     card_clicks           BIGINT NOT NULL DEFAULT 0,
     add_to_carts          BIGINT NOT NULL DEFAULT 0,
     errors                BIGINT NOT NULL DEFAULT 0,
-    p95_latency_ms        DOUBLE PRECISION NOT NULL DEFAULT 0,
-    token_cost            DOUBLE PRECISION NOT NULL DEFAULT 0,
+    p95_latency_ms        DOUBLE PRECISION,
+    token_cost            DOUBLE PRECISION,
     created_at            TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     consented_impressions BIGINT NOT NULL DEFAULT 0,
     PRIMARY KEY (arm, day)

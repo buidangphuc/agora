@@ -30,10 +30,16 @@
 - [x] 5.1 [unit] `tools/asdlc/tests/test_migrations_leave_the_service.py`
 - [x] 5.2 ADR-0016, runbook, READMEs, skills, feature manifests, floor, plan
 
-## 6. Proof
+## 6. One initial migration per database
 
-- [x] 6.1 Release on kind, after the old release files are removed: roles, separate credential, SQL-only release, failing migration, restart of Postgres and the
+- [x] 6.1 [unit] One file pair for each of the 13 databases, compared with the old chain by complete dumps; tests that converted old rows are removed
+- [x] 6.2 [unit] The migration images hold no `*.down.sql`
+- [x] 6.3 READMEs, feature manifests and the commands that create the local databases again
+
+## 7. Proof
+
+- [x] 7.1 Release on kind, after the old release files are removed: roles, separate credential, SQL-only release, failing migration, restart of Postgres and the
   requested sync of `infra/gitops/README.md` that migrates again
   Evidence: 2026-12-25, every service logs in as `<svc>_app`; `identity_app`, the only login tested for it, is refused DDL, `schema_migrations`, `SET ROLE` and a table of `audit_db`; no pod of a service holds the migrator login; new SQL alone restarted no pod (after the image fix); a failed migration left the old pod running; Postgres kept its data, and with an empty claim the requested syncs migrated again.
-- [ ] 6.2 Full e2e on a fresh compose environment
-  Open: the full e2e did not run with this change yet.
+- [ ] 7.2 Full e2e on a fresh compose environment
+  Open: the full e2e did not run with this change yet. The release on kind of 7.1 ran before the migrations were joined.

@@ -19,20 +19,33 @@ func TestNetFacts_CorrectionFieldsAreFixed(t *testing.T) {
 
 	cancelled := nfEarlier("OrderCancelled")
 	cancelled["items"], cancelled["paid_at"] = "9 "+nfLines, "10 "+dsTS
+	cancelled["goods_amount"], cancelled["refunded_amount"] = "11 int64", "12 int64"
+	cancelled["xu_amount"] = "13 int64"
 	dsShape(t, fd, "OrderCancelled", cancelled)
 
 	refunded := nfEarlier("ReturnRefunded")
 	refunded["items"], refunded["paid_at"] = "8 "+nfLines, "9 "+dsTS
 	refunded["goods_amount"], refunded["cumulative_refunded_amount"] = "10 int64", "11 int64"
-	dsShape(t, fd, "ReturnRefunded", refunded)
+	withOrder := maps.Clone(refunded)
+	withOrder["order_total_amount"], withOrder["order_xu_amount"] = "12 int64", "13 int64"
+	dsShape(t, fd, "ReturnRefunded", withOrder)
+
+	direct := maps.Clone(refunded)
+	delete(direct, "return_id")
+	direct["refund_key"], direct["no_sale"] = "1 string", "12 bool"
+	direct["xu_amount"] = "13 int64"
+	dsShape(t, fd, "OrderRefundRecorded", direct)
 }
 
 func TestNetFacts_CorrectionFieldsAreDocumented(t *testing.T) {
 	fd, _ := dsFile(t, dsOrderProto)
 	for _, c := range []struct{ msg, field, says string }{
 		{"OrderCancelled", "paid_at", "Unset when the order was never paid"},
-		{"ReturnRefunded", "goods_amount", "what the buyer paid for the goods, without shipping"},
-		{"ReturnRefunded", "cumulative_refunded_amount", "sum of the refunded returns of the order, this one included"},
+		{"ReturnRefunded", "goods_amount", "what the buyer paid for the goods in money and xu, without shipping"},
+		{"ReturnRefunded", "cumulative_refunded_amount", "sum of the refunded returns of the order, this one included, and its direct refunds"},
+		{"OrderCancelled", "goods_amount", "reverses only the rest of the sale"},
+		{"OrderRefundRecorded", "refund_amount", "the refunded order value: money plus xu"},
+		{"OrderRefundRecorded", "no_sale", "corrects no sale figure"},
 	} {
 		dsCheck(t, c.msg+"."+c.field, dsFieldComment(t, fd, c.msg, c.field), c.says)
 	}

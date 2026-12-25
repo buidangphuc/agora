@@ -2,7 +2,8 @@
 
 ### Requirement: The migrations of a unit live beside it and never in its service
 
-The SQL of a unit with a database SHALL be in `contexts/<context>/migrations/<unit>`, each version with an up and a down file. No unit SHALL hold a migration
+The SQL of a unit with a database SHALL be in `contexts/<context>/migrations/<unit>`, each version with an up and a down file. The first version SHALL create the
+whole schema and its fixed rows; the older chains are joined into it, and a database that ran them SHALL be created again. No unit SHALL hold a migration
 or import the migration package outside its tests, so no service binary can change a schema. A changed migration SHALL select the unit of its database and carry
 its risk tags.
 
@@ -49,13 +50,18 @@ with a message when something is missing, the database is unreachable or dirty, 
 ### Requirement: One image recipe builds the migrations of a context
 
 `infra/docker/migrations.Dockerfile` SHALL build `agora-<context>-migrations` from the runner and the folder named by the build argument `UNIT`
-(`contexts/<context>/migrations`). The image SHALL run as a non-root user, hold nothing else and take the name of the unit as its argument. A change of the
+(`contexts/<context>/migrations`), without its `*.down.sql` files, which are for tests only. The image SHALL run as a non-root user, hold nothing else and take the name of the unit as its argument. A change of the
 recipe or of the database bootstrap SHALL select every Go unit, and a change of the bootstrap SHALL also run the tests of `packages/go`, which prove its roles.
 
 #### Scenario: The migration image holds the runner and the SQL of one context
 - **WHEN** the recipe and its allow-list are read
 - **THEN** the final image runs as non-root, starts `/migrate`, and copies only the runner and the folder in `UNIT`; without `UNIT` the build fails
 - **VERIFIED BY**: `tools/asdlc/tests/test_root_go_module.py` `test_a_migration_image_holds_the_runner_and_the_sql_of_one_context`
+
+#### Scenario: The migration image holds no down file
+- **WHEN** the allow-list of the recipe is read
+- **THEN** it leaves every `*.down.sql` out of the build
+- **VERIFIED BY**: `tools/asdlc/tests/test_root_go_module.py` `test_a_migration_image_leaves_the_down_files_out`
 
 #### Scenario: A changed recipe selects every Go unit
 - **WHEN** the recipe, its allow-list or the bootstrap script changes

@@ -5,6 +5,8 @@ import (
 	"errors"
 	"sync"
 
+	"github.com/google/uuid"
+
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 )
@@ -55,6 +57,28 @@ func (w *InMemoryTxWriter) SettleTx(ctx context.Context, id string, status store
 	w.rows = append(w.rows, row)
 	w.mu.Unlock()
 	return updated, nil
+}
+
+func (w *InMemoryTxWriter) CreatePaidTx(ctx context.Context, t store.PaymentTransaction, ev store.SettleFn) (bool, error) {
+	if w.FailWrite {
+		return false, errors.New("simulated write failure")
+	}
+	if t.ID == "" {
+		t.ID = uuid.NewString()
+	}
+	t.Status = store.PaymentStatusPaid
+	row, err := ev(t)
+	if err != nil {
+		return false, err
+	}
+	saved, err := w.repo.CreateTransaction(ctx, t)
+	if err != nil || saved.ID != t.ID {
+		return false, err
+	}
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.rows = append(w.rows, row)
+	return true, nil
 }
 
 func (w *InMemoryTxWriter) Payments() *InMemoryPaymentRepository { return w.repo }

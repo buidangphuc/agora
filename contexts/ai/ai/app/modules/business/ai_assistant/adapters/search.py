@@ -45,24 +45,16 @@ class GrpcListingSearch:
         page_size: int,
         timeout_s: float,
     ) -> SearchOutcome:
-        try:
-            reply = await search_pb2_grpc.SearchServiceStub(
-                self._channel
-            ).SearchListings(
-                search_pb2.SearchListingsRequest(
-                    query=query,
-                    search_mode=search_pb2.SEARCH_MODE_HYBRID,
-                    filters={"in_stock": "true"},
-                    max_price=max_price or 0,
-                    page=common_pb2.PageRequest(page_size=page_size),
-                ),
-                timeout=timeout_s,
-                metadata=(*self._metadata, ("x-request-id", get_request_id())),
-            )
-        except grpc.aio.AioRpcError as exc:
-            if exc.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
-                raise TimeoutError("search deadline exceeded") from exc
-            raise RetrievalError(f"search rejected: {exc.code().name}") from exc
+        reply = await self._send(
+            search_pb2.SearchListingsRequest(
+                query=query,
+                search_mode=search_pb2.SEARCH_MODE_HYBRID,
+                filters={"in_stock": "true"},
+                max_price=max_price or 0,
+                page=common_pb2.PageRequest(page_size=page_size),
+            ),
+            timeout_s,
+        )
         return SearchOutcome(
             hits=[
                 SearchHitFacts(
@@ -74,3 +66,33 @@ class GrpcListingSearch:
             ],
             model_version=reply.model_version,
         )
+
+    async def find_similar(
+        self, query: str, *, category_id: str, limit: int, timeout_s: float
+    ) -> list[str]:
+        reply = await self._send(
+            search_pb2.SearchListingsRequest(
+                query=query,
+                search_mode=search_pb2.SEARCH_MODE_LEXICAL,
+                category_id=category_id,
+                page=common_pb2.PageRequest(page_size=limit),
+            ),
+            timeout_s,
+        )
+        return [hit.listing_id for hit in reply.hits]
+
+    async def _send(
+        self, request: search_pb2.SearchListingsRequest, timeout_s: float
+    ) -> search_pb2.SearchListingsResponse:
+        try:
+            return await search_pb2_grpc.SearchServiceStub(
+                self._channel
+            ).SearchListings(
+                request,
+                timeout=timeout_s,
+                metadata=(*self._metadata, ("x-request-id", get_request_id())),
+            )
+        except grpc.aio.AioRpcError as exc:
+            if exc.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
+                raise TimeoutError("search deadline exceeded") from exc
+            raise RetrievalError(f"search rejected: {exc.code().name}") from exc

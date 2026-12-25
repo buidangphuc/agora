@@ -13,8 +13,9 @@ import (
 )
 
 func main() {
-	if len(os.Args) > 1 {
-		fmt.Fprintln(os.Stderr, "usage: server (no arguments)")
+	reconcile := len(os.Args) > 1 && os.Args[1] == "reconcile"
+	if len(os.Args) > 1 && !reconcile {
+		fmt.Fprintln(os.Stderr, "usage: server [reconcile -from YYYY-MM-DD -to YYYY-MM-DD]")
 		os.Exit(2)
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -24,6 +25,13 @@ func main() {
 	if err != nil {
 		stop()
 		log.Fatal(err)
+	}
+	if reconcile {
+		if err := app.Reconcile(ctx, s, os.Args[2:], os.Stdout); err != nil {
+			stop()
+			log.Fatal(err)
+		}
+		return
 	}
 	if err := app.Run(ctx, s); err != nil {
 		stop()

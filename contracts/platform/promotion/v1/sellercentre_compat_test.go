@@ -121,7 +121,7 @@ func TestSellerCentre_FlashSaleCampaignCarriesSellerID(t *testing.T) {
 		"sale_price": "4 TYPE_INT64", "stock_cap": "5 TYPE_INT64", "stock_sold": "6 TYPE_INT64",
 		"starts_at": "7 TYPE_MESSAGE .google.protobuf.Timestamp", "ends_at": "8 TYPE_MESSAGE .google.protobuf.Timestamp",
 		"status": "9 TYPE_ENUM " + pkgPrefix + "CampaignStatus", "cancelled_at": "10 TYPE_MESSAGE .google.protobuf.Timestamp",
-		"seller_id": "11 TYPE_STRING",
+		"seller_id": "11 TYPE_STRING", "per_buyer_limit": "12 TYPE_INT64",
 	}
 	if g := scMsgFields(t, f, "FlashSaleCampaign"); !reflect.DeepEqual(g, want) {
 		t.Errorf("FlashSaleCampaign fields = %v, want exactly %v", g, want)

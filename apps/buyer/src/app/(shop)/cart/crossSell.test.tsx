@@ -21,6 +21,7 @@ import CartPage from "./page";
 vi.mock("@/lib/flags", () => ({ isCheckoutEnabled: vi.fn() }));
 vi.mock("@/lib/gateway/cart", () => ({ getCartWithShopNames: vi.fn() }));
 vi.mock("@/lib/gateway/promotion", () => ({
+  listMyVouchers: vi.fn(async () => ({ ok: true, vouchers: [] })),
   listVouchers: vi.fn(),
   previewVoucher: vi.fn(),
 }));

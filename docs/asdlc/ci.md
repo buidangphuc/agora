@@ -58,7 +58,7 @@ replaces it.
   default privileges), handles roles, owners or extensions, uses `SECURITY DEFINER` or `COPY ... PROGRAM`, updates or deletes without `WHERE`, or holds a statement
   that cannot run in one transaction (`BEGIN`, `COMMIT`, `VACUUM`, `CONCURRENTLY` and similar). Function and `DO` bodies are read too, and the strings in a body that has `EXECUTE`; comments, messages of `RAISE` and other strings are not.
   Roles, rights and extensions belong in the database bootstrap (`infra/compose/postgres-init`).
-- A file that the base holds must not be edited, renamed or deleted: add a new migration. Its SQL is not checked again.
+- A file that the base holds must not be edited, renamed or deleted: add a new migration. Its SQL is not checked again. This holds for the initial file of a database too: the next change of a schema is `0002_<name>`.
 - A new file is named `<number>_<name>.up.sql` or `.down.sql`, with a higher number than every file of its folder in the base.
 - A file that moves in from another folder counts as new, so it is checked in full, and the two rules above start with its new path.
 

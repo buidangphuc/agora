@@ -6449,3 +6449,19 @@ features:
         - "apps/admin/src/app/admin/cases/referral.test.tsx::refuses a user without the admin scope"
         - "apps/admin/src/app/admin/cases/referral.test.tsx::keeps the tabs when the read fails"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.checkout-xu-ui.cxu-12-the-admin-sees-the-mark
+    title: "CXU-12 The admin sees the mark"
+    persona: admin
+    priority: P1
+    entry_route: "/admin/payouts"
+    services: [admin]
+    acceptance:
+      - "When an admin opens the queue with a marked and an unmarked payout"
+      - "Then the first shows its xu income, the share and \"Cần kiểm tra\" with a link to the seller, the second is not marked, and both can be completed"
+    tags: [checkout-xu-ui]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/payouts/page.test.tsx::marks a payout with a high income from xu"
+    notes: "VERIFIED BY the tests above; no e2e scenario."

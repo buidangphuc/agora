@@ -72,7 +72,7 @@ which tells the open live room of the thread.
 ## 3. Data
 
 Database `chat_db`, role `chat_app`, which reads and writes rows only (the shared `postgres` instance in compose). The schema is
-`contexts/messaging/migrations/chat`: `0001_init`, and `0002_drop_quick_replies`, which drops a table nothing wrote. Each has a down file.
+`contexts/messaging/migrations/chat/0001_init`, with a down file.
 
 | Table | Purpose |
 |---|---|

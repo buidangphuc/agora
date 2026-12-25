@@ -1,3 +1,8 @@
+DROP TABLE IF EXISTS reconciliation_runs;
+DROP TABLE IF EXISTS reconciliation_items;
+DROP TABLE IF EXISTS seller_enforcement;
+DROP TABLE IF EXISTS seller_cod_flags;
+DROP TABLE IF EXISTS order_direct_refunds;
 DROP TABLE IF EXISTS order_outbox_events;
 DROP TABLE IF EXISTS processed_events;
 DROP TABLE IF EXISTS listing_sales_orders;

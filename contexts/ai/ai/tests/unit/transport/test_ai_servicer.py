@@ -11,6 +11,7 @@ import pytest
 from loguru import logger
 
 from app.core.errors import ServiceUnavailableError
+from app.modules.business.ai_assistant.comparables import PriceSuggestion
 from app.modules.business.ai_assistant.factory import build_ai_assistant_services
 from app.modules.business.ai_assistant.grounding import GroundedCards
 from app.modules.business.ai_assistant.schemas import ProductCard
@@ -55,8 +56,9 @@ async def _serving(
     require_ai_use: bool = False,
     screen: object | None = None,
     grounding: object | None = None,
+    comparables: object | None = None,
 ) -> AsyncIterator[ai_pb2_grpc.AIServiceStub]:
-    services = build_ai_assistant_services(grounding=grounding)
+    services = build_ai_assistant_services(grounding=grounding, comparables=comparables)
     server = build_grpc_server(
         registrations=(
             ai_service_registration(
@@ -134,8 +136,18 @@ async def test_shopping_assistant_requires_ai_use_when_flag_on():
         assert reply.reply_text
 
 
+class _FakeComparables:
+    def __init__(self) -> None:
+        self.sellers: list[str] = []
+
+    async def suggest(self, title: str, *, category_id: str, seller_id: str):
+        self.sellers.append(seller_id)
+        return PriceSuggestion(low=110_000, high=130_000, count=6)
+
+
 async def test_magic_listing_maps_fields():
-    async with _serving() as stub:
+    comparables = _FakeComparables()
+    async with _serving(comparables=comparables) as stub:
         reply = await stub.MagicListing(
             ai_pb2.MagicListingRequest(title_hint="áo thun nam"),
             metadata=_md("s1", "listing.write"),
@@ -144,7 +156,9 @@ async def test_magic_listing_maps_fields():
     assert reply.generated_title
     assert reply.generated_description
     assert reply.suggested_category_id
-    assert reply.suggested_price_max >= reply.suggested_price_min > 0
+    assert (reply.suggested_price_min, reply.suggested_price_max) == (110_000, 130_000)
+    assert reply.comparable_count == 6
+    assert comparables.sellers == ["s1"]
     assert list(reply.highlight_tags)
 
 

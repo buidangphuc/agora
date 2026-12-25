@@ -2,7 +2,7 @@
 
 ### Requirement: order never migrates at boot
 
-Starting the service SHALL NOT apply any migration: boot opens Postgres and serves, and a missing schema surfaces as an error of the first query, never as an automatic migration. The binary SHALL refuse any argument.
+Starting the service SHALL NOT apply any migration: boot opens Postgres and serves, and a missing schema surfaces as an error of the first query, never as an automatic migration. The binary SHALL refuse any command other than `reconcile`.
 
 #### Scenario: Boot never migrates
 - **WHEN** `app.Run` starts against an empty Postgres on which no migration ran

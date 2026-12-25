@@ -50,6 +50,8 @@ func BuildReturnRefundedOutboxRow(refund store.ReturnRefund) (outbox.Row, error)
 		PaidAt:                   timestamppb.New(refund.PaidAt.UTC()),
 		GoodsAmount:              refund.GoodsAmount,
 		CumulativeRefundedAmount: refund.CumulativeRefunded,
+		OrderTotalAmount:         refund.OrderTotal,
+		OrderXuAmount:            refund.OrderXu,
 	})
 	if err != nil {
 		return outbox.Row{}, fmt.Errorf("marshal ReturnRefunded: %w", err)
@@ -128,6 +130,7 @@ func BuildReturnSettledOutsideOutboxRow(ret store.OrderReturn, _ string) (outbox
 		SellerId:     ret.SellerID,
 		RefundAmount: ret.RefundAmount,
 		SettledAt:    settledAt,
+		XuAmount:     ret.XuPart,
 	})
 	if err != nil {
 		return outbox.Row{}, fmt.Errorf("marshal ReturnSettledOutside: %w", err)

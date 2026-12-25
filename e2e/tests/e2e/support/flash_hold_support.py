@@ -65,6 +65,7 @@ def seed_flash_campaign(
     sale_price: int,
     starts_at: str | None = None,
     ends_at: str | None = None,
+    per_buyer_limit: int = 0,
 ) -> str:
     """CreateCampaign through the gateway; the new campaign id.
 
@@ -84,6 +85,7 @@ def seed_flash_campaign(
             "stockCap": stock_cap,
             "startsAt": starts_at,
             "endsAt": ends_at,
+            "perBuyerLimit": per_buyer_limit,
         },
     )
     assert resp.status_code == 200, f"CreateCampaign failed {resp.status_code}: {resp.text}"

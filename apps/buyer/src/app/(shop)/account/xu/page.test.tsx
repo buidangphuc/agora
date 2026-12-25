@@ -38,9 +38,27 @@ beforeEach(() => {
   });
   vi.mocked(listMyXuEntries).mockResolvedValue({
     entries: [
-      { id: "3", kind: "EXPIRE", amount: -200, createdAt: "3/12/2026" },
-      { id: "2", kind: "REFERRAL", amount: 10000, createdAt: "2/12/2026" },
-      { id: "1", kind: "CHECK_IN", amount: 200, createdAt: "1/12/2026" },
+      {
+        id: "3",
+        kind: "EXPIRE",
+        amount: -200,
+        createdAt: "3/12/2026",
+        orderId: "",
+      },
+      {
+        id: "2",
+        kind: "REFERRAL",
+        amount: 10000,
+        createdAt: "2/12/2026",
+        orderId: "",
+      },
+      {
+        id: "1",
+        kind: "CHECK_IN",
+        amount: 200,
+        createdAt: "1/12/2026",
+        orderId: "",
+      },
     ],
     nextCursor: "",
   });
@@ -80,14 +98,72 @@ describe("/account/xu", () => {
   it("names spent and returned xu", async () => {
     vi.mocked(listMyXuEntries).mockResolvedValue({
       entries: [
-        { id: "2", kind: "RETURN", amount: 50, createdAt: "2/12/2026" },
-        { id: "1", kind: "SPEND", amount: -50, createdAt: "1/12/2026" },
+        {
+          id: "2",
+          kind: "RETURN",
+          amount: 50,
+          createdAt: "2/12/2026",
+          orderId: "",
+        },
+        {
+          id: "1",
+          kind: "SPEND",
+          amount: -50,
+          createdAt: "1/12/2026",
+          orderId: "",
+        },
       ],
       nextCursor: "",
     });
     render(await page());
     expect(screen.getByText("Dùng xu cho đơn hàng")).toBeInTheDocument();
     expect(screen.getByText("Hoàn xu")).toBeInTheDocument();
+  });
+
+  it("links spent and returned xu to the order and gives the rules", async () => {
+    vi.mocked(listMyXuEntries).mockResolvedValue({
+      entries: [
+        {
+          id: "3",
+          kind: "EXPIRE",
+          amount: -20,
+          createdAt: "3/12/2026",
+          orderId: "",
+        },
+        {
+          id: "2",
+          kind: "RETURN",
+          amount: 50,
+          createdAt: "2/12/2026",
+          orderId: "order-aaaa-1111",
+        },
+        {
+          id: "1",
+          kind: "SPEND",
+          amount: -50,
+          createdAt: "1/12/2026",
+          orderId: "order-aaaa-1111",
+        },
+      ],
+      nextCursor: "",
+    });
+    render(await page());
+    const links = screen.getAllByRole("link", { name: "Đơn #order-aa" });
+    expect(links).toHaveLength(2);
+    for (const link of links) {
+      expect(link).toHaveAttribute("href", "/account/orders/order-aaaa-1111");
+    }
+    const rules = screen.getByRole("list", { name: "Cách dùng xu" });
+    expect(rules.children).toHaveLength(5);
+    for (const rule of [
+      "Điểm danh",
+      "1 xu = 1đ",
+      "12 tháng",
+      "hủy",
+      "tiền mặt",
+    ]) {
+      expect(rules).toHaveTextContent(rule);
+    }
   });
 
   it("pages through the history", async () => {

@@ -21,10 +21,26 @@ var (
 	// (flash sale started, ended, or its hold was refused). The lines were
 	// re-priced; nothing is held and no order exists. -> FAILED_PRECONDITION.
 	ErrPriceChanged = errors.New("price changed")
+	// ErrFlashBuyerLimit: the lines of one campaign exceed what the buyer may still
+	// buy at the sale price. Nothing is held and the prices stay. -> FAILED_PRECONDITION.
+	ErrFlashBuyerLimit = errors.New("flash sale limit per buyer exceeded")
 	// ErrPromotionUnavailable: a flash-priced line could not be confirmed or held
 	// because the promotion service failed. Nothing is placed. -> UNAVAILABLE.
 	ErrPromotionUnavailable = errors.New("promotion service unavailable")
 )
+
+const reasonBuyerLimit = "buyer_limit"
+
+// FlashBuyerLimitError is an ErrFlashBuyerLimit. Allowed is what the buyer may
+// still buy; it is valid only when Known, a hold refused in a race tells no number.
+type FlashBuyerLimitError struct {
+	Allowed int64
+	Known   bool
+}
+
+func (e *FlashBuyerLimitError) Error() string { return ErrFlashBuyerLimit.Error() }
+
+func (e *FlashBuyerLimitError) Unwrap() error { return ErrFlashBuyerLimit }
 
 // OrderFlashClient is the part of the promotion service's FlashSaleService checkout
 // needs: the price lookup and the three stock-hold RPCs.
@@ -187,7 +203,25 @@ func (s *OrderService) precheckPrices(ctx context.Context, buyerID string, items
 	if unavailable {
 		return nil, ErrPromotionUnavailable
 	}
+	if err := checkBuyerLimits(items, flash, lookups); err != nil {
+		return nil, err
+	}
 	return flash, nil
+}
+
+func checkBuyerLimits(items []store.CartItem, flash map[string]flashLine, lookups map[string]flashLookup) error {
+	units := map[string]int64{}
+	for _, it := range items {
+		fl, ok := flash[it.ID]
+		if !ok {
+			continue
+		}
+		units[fl.campaignID] += int64(it.Quantity)
+		if left := lookups[it.ListingID].resp.BuyerRemaining; left != nil && units[fl.campaignID] > *left {
+			return &FlashBuyerLimitError{Allowed: *left, Known: true}
+		}
+	}
+	return nil
 }
 
 // regularPriceKnown reports whether any selected line of the listing has a known
@@ -202,7 +236,8 @@ func regularPriceKnown(l *listingv1.Listing, items []store.CartItem, listingID s
 }
 
 // holdFlashLine reserves the flash stock of one line (Phase A). A refusal re-prices
-// the line to its regular price (ErrPriceChanged); a transport error is
+// the line to its regular price (ErrPriceChanged), except for the limit per buyer
+// (ErrFlashBuyerLimit), which leaves the price; a transport error is
 // ErrPromotionUnavailable. The hold is recorded whenever it may exist.
 func (s *OrderService) holdFlashLine(ctx context.Context, buyerID string, g *sellerGroup, it store.CartItem, fl flashLine) error {
 	id := FlashReservationID(g.orderID, it.ListingID, it.VariantID)
@@ -213,6 +248,7 @@ func (s *OrderService) holdFlashLine(ctx context.Context, buyerID string, g *sel
 		VariantId:         it.VariantID,
 		Quantity:          int64(it.Quantity),
 		ExpectedSalePrice: it.UnitPrice,
+		BuyerId:           buyerID,
 	})
 	if err != nil {
 		// The hold may have been applied; release it by id on compensation.
@@ -223,6 +259,9 @@ func (s *OrderService) holdFlashLine(ctx context.Context, buyerID string, g *sel
 	if !resp.GetReserved() {
 		s.logger.WarnContext(ctx, "flash stock hold refused",
 			"listing_id", it.ListingID, "reason", resp.GetReason())
+		if resp.GetReason() == reasonBuyerLimit {
+			return &FlashBuyerLimitError{}
+		}
 		if uerr := s.cartRepo.UpdateItemPrice(ctx, buyerID, it.ID, fl.regular); uerr != nil {
 			s.logger.ErrorContext(ctx, "failed to re-price cart line",
 				"item_id", it.ID, "err", uerr)
@@ -369,7 +408,11 @@ func (s *OrderService) SweepOwedReleases(ctx context.Context, now time.Time) err
 	if promotionDown || ctx.Err() != nil {
 		return err
 	}
-	return errors.Join(err, s.sweepOwedXuReleases(ctx, cancelledBefore))
+	promotionDown, xuErr := s.sweepOwedXuReleases(ctx, cancelledBefore)
+	if promotionDown || ctx.Err() != nil {
+		return errors.Join(err, xuErr)
+	}
+	return errors.Join(err, xuErr, s.sweepOwedReturnXu(ctx))
 }
 
 func (s *OrderService) sweepOwedFlashReleases(ctx context.Context, cancelledBefore time.Time) (promotionDown bool, err error) {

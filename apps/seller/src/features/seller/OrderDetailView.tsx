@@ -104,11 +104,42 @@ function ItemsPanel({ order }: { order: ViewOrder }) {
                 },
               ]
             : []),
-          {
-            key: "total",
-            label: "Tổng thanh toán",
-            children: <PriceTag price={order.totalAmount} size="md" />,
-          },
+          ...(order.xuAmount > 0
+            ? [
+                {
+                  key: "value",
+                  label: "Giá trị đơn hàng",
+                  children: <PriceTag price={order.orderValue} size="md" />,
+                },
+                {
+                  key: "buyer",
+                  label: "Người mua trả",
+                  children: <PriceTag price={order.totalAmount} size="sm" />,
+                },
+                {
+                  key: "xu",
+                  label: "Agora trả bằng xu",
+                  children: <PriceTag price={order.xuAmount} size="sm" />,
+                },
+              ]
+            : [
+                {
+                  key: "total",
+                  label: "Tổng thanh toán",
+                  children: <PriceTag price={order.totalAmount} size="md" />,
+                },
+              ]),
+          ...(order.directRefundedAmount
+            ? [
+                {
+                  key: "directRefund",
+                  label: "Đã hoàn trực tiếp",
+                  children: (
+                    <PriceTag price={order.directRefundedAmount} size="sm" />
+                  ),
+                },
+              ]
+            : []),
         ]}
       />
     </div>
@@ -239,6 +270,12 @@ export function OrderDetailView({
       </div>
 
       <div className="min-w-0 space-y-6 lg:col-span-2 lg:col-start-1 lg:row-start-1">
+        {order.directRefundedAmount ? (
+          <Alert
+            type="warning"
+            description={`Người mua đã được hoàn trực tiếp ${formatPrice(order.directRefundedAmount)}. Kiểm tra trước khi gửi hàng.`}
+          />
+        ) : null}
         {cancelled ? (
           <Alert type="info" description="Đơn hàng này đã bị hủy." />
         ) : (

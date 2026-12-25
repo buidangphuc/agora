@@ -76,8 +76,8 @@ unlimited allowance and no line when the allowance could not be read.
 
 #### Scenario: Typed values: The plan table keeps typed limits
 - **WHEN** a plan row is written with a text number, a missing allowance, a negative count or an unknown analytics level
-- **THEN** the table refuses it, and the migration turns the seeded texts into typed limits
-- **VERIFIED BY**: `contexts/growth/promotion/internal/store/typed_sets_pg_test.go` `TestThePlanTableKeepsOnlyTypedLimits`, `contexts/growth/promotion/internal/store/typed_sets_pg_test.go` `TestMigrationTypesTheStoredCodesAndLimits`
+- **THEN** the table refuses it, and the seeded plans have typed limits
+- **VERIFIED BY**: `contexts/growth/promotion/internal/store/typed_sets_pg_test.go` `TestThePlanTableKeepsOnlyTypedLimits`, `contexts/growth/promotion/internal/store/typed_sets_pg_test.go` `TestTheSeededPlansHaveTypedLimits`
 
 #### Scenario: Typed values: An unread allowance is not shown
 - **WHEN** the entitlements of the seller could not be read

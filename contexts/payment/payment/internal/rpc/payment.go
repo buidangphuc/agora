@@ -338,6 +338,8 @@ func toWireTransaction(t store.PaymentTransaction) *paymentv1.PaymentTransaction
 		CreatedAt:         timestamppb.New(t.CreatedAt),
 		UpdatedAt:         timestamppb.New(t.UpdatedAt),
 		RefundedAmount:    t.RefundedAmount,
+		XuAmount:          t.XuAmount,
+		RefundedXu:        t.RefundedXu,
 		Refunds:           toWireRefunds(t.Refunds),
 	}
 }
@@ -361,6 +363,7 @@ func toWireRefunds(rs []store.Refund) []*paymentv1.PaymentRefund {
 			SourceId:        r.SourceID,
 			RequestedAmount: r.RequestedAmount,
 			Amount:          r.Amount,
+			XuAmount:        r.XuAmount,
 			Reason:          r.Reason,
 			CreatedAt:       timestamppb.New(r.CreatedAt),
 			ProviderStatus:  providerStatusToWire[r.ProviderStatus],
