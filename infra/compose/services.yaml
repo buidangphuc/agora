@@ -282,6 +282,8 @@ services:
       UPSTREAM_ORDER_ADDR: order:50055
       # HideReview writes an audit record via audit; fails closed (Unavailable) when unset
       UPSTREAM_AUDIT_ADDR: audit:50066
+      # Display name of a reviewer; a failed lookup shows a neutral label
+      UPSTREAM_IDENTITY_ADDR: identity:50053
       OUTBOX_POLL_INTERVAL: 500ms
       GRPC_PORT: "50054"
       LOG_KEY_FP_SECRET: local-e2e-log-key-fp-secret
@@ -383,6 +385,7 @@ services:
       <<: [*go-kafka-env, *otel-env]
       DATABASE_URL: *chat-db
       UPSTREAM_LISTING_ADDR: listing:50051
+      UPSTREAM_IDENTITY_ADDR: identity:50053
       GRPC_PORT: "50057"
 
   notification:

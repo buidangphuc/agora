@@ -28,6 +28,10 @@ type ReturnReader interface {
 	GetReturn(ctx context.Context, returnID string) (orderID string, status orderv1.ReturnStatus, canEscalate bool, err error)
 }
 
+type NameReader interface {
+	DisplayName(ctx context.Context, userID string) string
+}
+
 type Handler struct {
 	engagementv1.UnimplementedEngagementServiceServer
 	repo          store.Repository
@@ -38,6 +42,7 @@ type Handler struct {
 	reportSvc     *engagement.ReportService
 	orders        OrderPartiesReader
 	returns       ReturnReader
+	names         NameReader
 	logger        *slog.Logger
 	errs          grpcx.ErrorTable
 	now           func() time.Time
@@ -58,11 +63,12 @@ func NewHandler(
 	reportSvc *engagement.ReportService,
 	orders OrderPartiesReader,
 	returns ReturnReader,
+	names NameReader,
 	logger *slog.Logger,
 	options ...Option,
 ) (*Handler, error) {
 	if repo == nil || reviewSvc == nil || qaSvc == nil || disputeSvc == nil || collectionSvc == nil ||
-		reportSvc == nil || orders == nil || returns == nil || logger == nil {
+		reportSvc == nil || orders == nil || returns == nil || names == nil || logger == nil {
 		return nil, errors.New("rpc: every dependency is required")
 	}
 	errs, err := grpcx.NewErrorTable(errorRules()...)
@@ -78,6 +84,7 @@ func NewHandler(
 		reportSvc:     reportSvc,
 		orders:        orders,
 		returns:       returns,
+		names:         names,
 		logger:        logger,
 		errs:          errs,
 		now:           time.Now,
