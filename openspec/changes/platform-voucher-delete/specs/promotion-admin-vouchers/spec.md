@@ -6,6 +6,8 @@
 
 A voucher without a reservation SHALL be removed and its code SHALL be free again. A voucher with one SHALL be archived: `archived_at` is set, `active` is false, `ListVouchers` and the saves of buyers no longer hold it, `GetVoucher` answers `NOT_FOUND`, and its code stays taken. The response SHALL tell with `archived` which of the two happened.
 
+The event SHALL hold `used`, which is `true` exactly when the voucher is archived: any reservation counts, also one whose order is placed but not yet counted in `Voucher.used`. The decision and the event SHALL be taken while the voucher row is locked, so a reservation that arrives during the deletion is either in both or refused.
+
 #### Scenario: Voucher delete: An unused voucher is removed and its code is free
 - **WHEN** an admin deletes a stopped platform voucher that nobody used, and creates a voucher with the same code
 - **THEN** the response has `archived` false, one `voucher.delete` event names the code, the list no longer has the old voucher, and the new one is created
@@ -15,6 +17,11 @@ A voucher without a reservation SHALL be removed and its code SHALL be free agai
 - **WHEN** an admin deletes a voucher that ended after one redemption, and the same reservation is replayed, a new one is tried, and the code is created again
 - **THEN** the response has `archived` true, the replay gets the stored discount, the new reservation is refused as inactive, the lists and `GetVoucher` no longer show the voucher, and the code is `ALREADY_EXISTS`
 - **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/voucher_delete_test.go` `TestDeletingAUsedVoucherArchivesIt`
+
+#### Scenario: Voucher delete: The audit event agrees with the decision
+- **WHEN** an admin deletes a voucher without a reservation, one with a reservation that is not committed yet, and one that gets its first reservation just before the row is locked
+- **THEN** the event of the first has `used` false and the response `archived` false, and the other two have `used` true and `archived` true
+- **VERIFIED BY**: `contexts/growth/promotion/internal/voucher/voucher_delete_test.go` `TestTheDeletionAuditFollowsTheReservations`, `contexts/growth/promotion/internal/store/voucher_delete_pg_test.go` `TestAReservationAndADeletionNeverMissEachOther`
 
 #### Scenario: Voucher delete: Only a finished platform voucher can be deleted
 - **WHEN** an admin tries to delete a running voucher, one that has not started, a stopped shop voucher, a stopped voucher of a buyer, an unknown id and an archived voucher
