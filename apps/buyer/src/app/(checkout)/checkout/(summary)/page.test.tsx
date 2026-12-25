@@ -25,6 +25,8 @@ import { getPrincipal } from "@/lib/gateway/session";
 import { CheckoutVoucherScope } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 
+import { ErrorInfo as LimitInfo } from "@fe-platform/contract/errors";
+
 import CheckoutPage from "./page";
 
 const ErrorInfo = proto3.makeMessageType("google.rpc.ErrorInfo", [
@@ -241,6 +243,32 @@ describe("/checkout page redirects and gates", () => {
       }),
     ).rejects.toThrow();
     expect(nav.redirect).not.toHaveBeenCalledWith("/cart");
+  });
+
+  it("a preview over the flash sale limit asks for a lower quantity", async () => {
+    vi.mocked(previewCheckout).mockRejectedValue(
+      new ConnectError("limit", Code.FailedPrecondition, undefined, [
+        new LimitInfo({
+          reason: "FLASH_BUYER_LIMIT",
+          domain: "order",
+          metadata: { allowed: "2" },
+        }),
+      ]),
+    );
+    render(
+      await CheckoutPage({
+        searchParams: Promise.resolve({ step: "shipping", addr: "a2" }),
+      }),
+    );
+    expect(
+      screen.getByText(
+        "Bạn chỉ còn mua được 2 sản phẩm với giá flash sale. Vui lòng giảm số lượng trong giỏ hàng.",
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "Quay lại giỏ hàng" }),
+    ).toHaveAttribute("href", "/cart");
+    expect(screen.queryByTestId("order-total")).toBeNull();
   });
 
   it("redirects a skip-ahead with no address to step=address", async () => {

@@ -20,6 +20,7 @@ export interface CampaignView {
   variantId: string;
   salePrice: number;
   stockCap: number;
+  perBuyerLimit: number;
   stockSold: number;
   startsAt: string;
   endsAt: string;
@@ -50,6 +51,7 @@ export interface CreateCampaignInput {
   variantId: string;
   salePrice: number;
   stockCap: number;
+  perBuyerLimit: number;
   startsAt: Date;
   endsAt: Date;
 }
@@ -57,6 +59,7 @@ export interface CreateCampaignInput {
 export interface UpdateCampaignInput {
   salePrice: number;
   stockCap: number;
+  perBuyerLimit: number;
   startsAt: Date;
   endsAt: Date;
 }
@@ -132,6 +135,7 @@ function toCampaign(c: FlashSaleCampaign): CampaignView {
     variantId: c.variantId,
     salePrice: Number(c.salePrice),
     stockCap: Number(c.stockCap),
+    perBuyerLimit: Number(c.perBuyerLimit),
     stockSold: Number(c.stockSold),
     startsAt: iso(c.startsAt),
     endsAt: iso(c.endsAt),
@@ -236,6 +240,7 @@ export async function createCampaign(
         variantId: input.variantId,
         salePrice: BigInt(input.salePrice),
         stockCap: BigInt(input.stockCap),
+        perBuyerLimit: BigInt(input.perBuyerLimit),
         startsAt: Timestamp.fromDate(input.startsAt),
         endsAt: Timestamp.fromDate(input.endsAt),
         idempotencyKey,
@@ -276,6 +281,7 @@ export async function updateCampaign(
         campaignId,
         salePrice: BigInt(input.salePrice),
         stockCap: BigInt(input.stockCap),
+        perBuyerLimit: BigInt(input.perBuyerLimit),
         startsAt: Timestamp.fromDate(input.startsAt),
         endsAt: Timestamp.fromDate(input.endsAt),
       },

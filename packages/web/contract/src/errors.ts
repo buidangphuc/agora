@@ -58,14 +58,31 @@ export function toApiError(err: unknown, requestId?: string): ApiError {
 export const ErrorInfo = proto3.makeMessageType("google.rpc.ErrorInfo", [
   { no: 1, name: "reason", kind: "scalar", T: ScalarType.STRING },
   { no: 2, name: "domain", kind: "scalar", T: ScalarType.STRING },
+  {
+    no: 3,
+    name: "metadata",
+    kind: "map",
+    K: ScalarType.STRING,
+    V: { kind: "scalar", T: ScalarType.STRING },
+  },
 ]);
 
-export function errorReasons(err: unknown, domain?: string): string[] {
+function errorInfos(err: unknown, domain?: string) {
   if (!(err instanceof ConnectError)) return [];
   return err
     .findDetails(ErrorInfo)
-    .filter((d) => domain === undefined || d.domain === domain)
-    .map((d) => d.reason);
+    .filter((d) => domain === undefined || d.domain === domain);
+}
+
+export function errorReasons(err: unknown, domain?: string): string[] {
+  return errorInfos(err, domain).map((d) => d.reason);
+}
+
+export function errorMetadata(
+  err: unknown,
+  domain?: string,
+): Record<string, string> {
+  return errorInfos(err, domain)[0]?.metadata ?? {};
 }
 
 export function errorReason(err: unknown, domain?: string): string {

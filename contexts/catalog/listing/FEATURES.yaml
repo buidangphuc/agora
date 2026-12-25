@@ -6209,6 +6209,40 @@ features:
         - "contexts/catalog/listing/internal/store/restock_reserved_pg_test.go::TestARestockDuringAReserveCountsTheReservedUnits_Postgres"
     notes: "limits-and-erased-labels (listing-stock-edits): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: listing.stock-reconciliation-reservations-are-read-by-id
+    title: "Stock reconciliation: Reservations are read by id"
+    persona: admin
+    priority: P2
+    summary: "Stock reconciliation: Reservations are read by id (change stock-reconciliation)"
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When `order` asks for an active, a committed, a released and an unknown reservation"
+      - "Then it gets the first three with their status and quantity"
+    tags: [stock-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/batch_get_reservations_test.go::TestReservationsAreReadByID"
+    notes: "stock-reconciliation (stock-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.stock-reconciliation-everybody-else-is-refused
+    title: "Stock reconciliation: Everybody else is refused"
+    persona: admin
+    priority: P2
+    summary: "Stock reconciliation: Everybody else is refused (change stock-reconciliation)"
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When a visitor, a seller and a service without the scope ask, and a service with it asks for no id and for 201 ids"
+      - "Then they get `UNAUTHENTICATED`, `PERMISSION_DENIED`, `PERMISSION_DENIED` and twice `INVALID_ARGUMENT`"
+    tags: [stock-reconciliation]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/batch_get_reservations_test.go::TestOnlyAServiceReadsReservations"
+    notes: "stock-reconciliation (stock-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
   - id: listing.stock-edits.an-update-is-validated-like-a-create
     title: "An update is validated like a create"
     persona: seller

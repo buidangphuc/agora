@@ -87,6 +87,7 @@ export interface ViewFlashSaleCampaign {
   variantId: string;
   salePrice: number;
   stockCap: number;
+  perBuyerLimit: number;
   stockSold: number;
   remaining: number;
 }
@@ -144,6 +145,7 @@ function mapCampaign(c: FlashSaleCampaign): ViewFlashSaleCampaign {
     variantId: c.variantId,
     salePrice: Number(c.salePrice),
     stockCap: cap,
+    perBuyerLimit: Number(c.perBuyerLimit),
     stockSold: sold,
     remaining: Math.max(0, cap - sold),
   };

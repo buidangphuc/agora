@@ -177,6 +177,9 @@ type ListingRepository interface {
 	// a no-op success. ErrReservationReleased if it was released;
 	// ErrReservationNotFound if the id is unknown.
 	CommitReservation(ctx context.Context, reservationID string) error
+	// ReservationStates reads the named reservations, ordered by id. Unknown ids
+	// are omitted.
+	ReservationStates(ctx context.Context, ids []string) ([]ReservationState, error)
 	// ReleaseReservation releases a reservation by id: if it is active or
 	// committed it moves to released and the quantity STORED on the reservation
 	// is restored, exactly once, in the same transaction. A repeat, or a

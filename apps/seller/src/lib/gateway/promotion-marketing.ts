@@ -155,6 +155,7 @@ export interface MyCampaignRow {
   variantId: string;
   salePrice: number;
   stockCap: number;
+  perBuyerLimit: number;
   stockSold: number;
   soldText: string;
   startsAt: string;
@@ -185,6 +186,7 @@ function mapMyCampaign(c: FlashSaleCampaign): MyCampaignRow {
     variantId: c.variantId,
     salePrice: Number(c.salePrice),
     stockCap: Number(c.stockCap),
+    perBuyerLimit: Number(c.perBuyerLimit),
     stockSold: Number(c.stockSold),
     soldText: `${Number(c.stockSold)}/${Number(c.stockCap)}`,
     startsAt: tsToIso(c.startsAt),
@@ -221,6 +223,7 @@ export interface CreateCampaignInput {
   listingId: string;
   salePrice: number;
   stockCap: number;
+  perBuyerLimit: number;
   startsAt: Date;
   endsAt: Date;
   idempotencyKey: string;
@@ -235,6 +238,7 @@ export async function createCampaign(
       variantId: "",
       salePrice: BigInt(Math.max(0, Math.round(input.salePrice))),
       stockCap: BigInt(Math.max(0, Math.round(input.stockCap))),
+      perBuyerLimit: BigInt(input.perBuyerLimit),
       startsAt: Timestamp.fromDate(input.startsAt),
       endsAt: Timestamp.fromDate(input.endsAt),
       idempotencyKey: input.idempotencyKey,

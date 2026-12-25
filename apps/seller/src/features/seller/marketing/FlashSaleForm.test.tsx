@@ -85,6 +85,33 @@ describe("FlashSaleForm", () => {
     expect("sellerId" in arg).toBe(false);
   });
 
+  it("sends the limit per buyer, 0 when it is empty, and refuses a limit below 1", async () => {
+    const limit = (value: string) =>
+      fireEvent.change(screen.getByLabelText(/Giới hạn mỗi người mua/), {
+        target: { value },
+      });
+    render(<FlashSaleForm />);
+    await pick();
+    fill();
+    limit("0");
+    await act(async () => submit());
+    expect(
+      screen.getByText("Giới hạn phải từ 1 trở lên, hoặc để trống"),
+    ).toBeInTheDocument();
+    expect(createCampaignAction).not.toHaveBeenCalled();
+    limit("2");
+    await act(async () => submit());
+    expect(createCampaignAction).toHaveBeenLastCalledWith(
+      expect.objectContaining({ perBuyerLimit: 2 }),
+    );
+    await pick();
+    fill();
+    await act(async () => submit());
+    expect(createCampaignAction).toHaveBeenLastCalledWith(
+      expect.objectContaining({ perBuyerLimit: 0 }),
+    );
+  });
+
   it("sends the typed times as Vietnam time from a browser in another zone", async () => {
     vi.stubEnv("TZ", "America/Los_Angeles");
     render(<FlashSaleForm />);

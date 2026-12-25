@@ -1,0 +1,98 @@
+package rpc_test
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/timestamppb"
+
+	"github.com/buidangphuc/agora/contexts/ordering/order/internal/rpc"
+	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+)
+
+type moneyBooks struct {
+	pages [][]store.OrderMoney
+	after []store.OrderMoneyCursor
+}
+
+func (b *moneyBooks) ListOrderMoney(_ context.Context, _, _ time.Time, after store.OrderMoneyCursor, _ int) ([]store.OrderMoney, error) {
+	b.after = append(b.after, after)
+	return b.pages[len(b.after)-1], nil
+}
+
+func (b *moneyBooks) OrderMoneyByIDs(_ context.Context, ids []string) ([]store.OrderMoney, error) {
+	return []store.OrderMoney{{OrderID: ids[0]}}, nil
+}
+
+func moneyHandler(t *testing.T, b rpc.MoneyBooks) *rpc.OrderHandler {
+	t.Helper()
+	return newHandler(t, newSvc(t, nil, nil, nil, nil, nil, nil, nil), nil, nil).WithMoneyBooks(b)
+}
+
+func period(from, to time.Time) *orderv1.ListOrderMoneyRequest {
+	return &orderv1.ListOrderMoneyRequest{UpdatedFrom: timestamppb.New(from), UpdatedTo: timestamppb.New(to)}
+}
+
+func TestOnlyAServiceWithTheScopeReadsOrderMoney(t *testing.T) {
+	h := moneyHandler(t, &moneyBooks{})
+	req := &orderv1.ListOrderMoneyRequest{OrderIds: []string{"o1"}}
+	for name, tc := range map[string]struct {
+		ctx  context.Context
+		want codes.Code
+	}{
+		"visitor":                   {t.Context(), codes.Unauthenticated},
+		"buyer":                     {incomingPrincipalCtx("buyer_1", "buyer"), codes.PermissionDenied},
+		"admin":                     {adminCtx(), codes.PermissionDenied},
+		"service without the scope": {serviceCtx("order.read"), codes.PermissionDenied},
+		"service":                   {serviceCtx("order.internal.read"), codes.OK},
+	} {
+		if _, err := h.ListOrderMoney(tc.ctx, req); status.Code(err) != tc.want {
+			t.Errorf("%s: %v, want %v", name, err, tc.want)
+		}
+	}
+}
+
+func TestABadPeriodIsRefused(t *testing.T) {
+	svc := serviceCtx("order.internal.read")
+	now := time.Now()
+	both := period(now.Add(-time.Hour), now)
+	both.OrderIds = []string{"o1"}
+	cursor := period(now.Add(-time.Hour), now)
+	cursor.Cursor = "made up"
+	for name, req := range map[string]*orderv1.ListOrderMoneyRequest{
+		"nothing":  {},
+		"half":     {UpdatedFrom: timestamppb.New(now)},
+		"both":     both,
+		"reversed": period(now, now.Add(-time.Hour)),
+		"empty":    period(now, now),
+		"201 ids":  {OrderIds: make([]string, 201)},
+		"cursor":   cursor,
+	} {
+		if _, err := moneyHandler(t, &moneyBooks{}).ListOrderMoney(svc, req); status.Code(err) != codes.InvalidArgument {
+			t.Errorf("%s: %v, want InvalidArgument", name, err)
+		}
+	}
+
+	at := now.Add(-time.Minute).Truncate(time.Microsecond)
+	full := make([]store.OrderMoney, 500)
+	full[499] = store.OrderMoney{OrderID: "last", UpdatedAt: at}
+	books := &moneyBooks{pages: [][]store.OrderMoney{full, {{OrderID: "tail"}}}}
+	h := moneyHandler(t, books)
+	req := period(now.Add(-time.Hour), now)
+	first, err := h.ListOrderMoney(svc, req)
+	if err != nil || first.GetNextCursor() == "" {
+		t.Fatalf("first page: %v, %v", first.GetNextCursor(), err)
+	}
+	req.Cursor = first.GetNextCursor()
+	second, err := h.ListOrderMoney(svc, req)
+	if err != nil || second.GetNextCursor() != "" || len(second.GetOrders()) != 1 {
+		t.Fatalf("second page: %v, %v", second, err)
+	}
+	if got := books.after[1]; got.ID != "last" || !got.UpdatedAt.Equal(at) {
+		t.Errorf("the second page starts after %+v, want the last order of the first", got)
+	}
+}

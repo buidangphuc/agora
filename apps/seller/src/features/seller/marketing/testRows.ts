@@ -40,6 +40,7 @@ export function campaignRow(
     variantId: "",
     salePrice: 50000,
     stockCap: cap,
+    perBuyerLimit: 0,
     stockSold: sold,
     soldText: `${sold}/${cap}`,
     startsAt: "2030-01-01T00:00:00Z",

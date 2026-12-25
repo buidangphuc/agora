@@ -25,6 +25,12 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	if len(os.Args) > 1 && os.Args[1] == "reconcile" {
+		if err := app.Reconcile(ctx, s, os.Args[2:], os.Stdout); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	if err := app.Run(ctx, s); err != nil {
 		log.Fatal(err)
 	}

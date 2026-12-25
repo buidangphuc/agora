@@ -117,6 +117,9 @@ service FlashSaleService {
   // Errors carry google.rpc.ErrorInfo (domain promotion.platform): reasons
   // AUDIT_UNAVAILABLE, PROMOTION_UNAVAILABLE, LISTING_UNAVAILABLE.
   rpc CreateCampaign(CreateCampaignRequest) returns (CreateCampaignResponse);
+  // Answers for the signed-in user of the call, never for a user named in the
+  // request: a buyer who used up per_buyer_limit gets active=false, so every
+  // caller falls back to the regular price.
   rpc GetActiveFlashSale(GetActiveFlashSaleRequest) returns (GetActiveFlashSaleResponse);
   rpc ListActiveCampaigns(ListActiveCampaignsRequest) returns (ListActiveCampaignsResponse);
   // admin-only (scopes `admin` and `promotion.admin`): lists campaigns of any status, filtered by statuses.
@@ -129,7 +132,7 @@ service FlashSaleService {
   // AUDIT_UNAVAILABLE, PROMOTION_UNAVAILABLE.
   rpc CancelCampaign(CancelCampaignRequest) returns (CancelCampaignResponse);
   // admin-only (scopes `admin` and `promotion.admin`): audited, audit action campaign.update.
-  // Replaces sale_price, stock_cap, starts_at and ends_at.
+  // Replaces sale_price, stock_cap, starts_at, ends_at and per_buyer_limit.
   // Errors carry google.rpc.ErrorInfo (domain promotion.platform): reasons
   // AUDIT_UNAVAILABLE, PROMOTION_UNAVAILABLE, LISTING_UNAVAILABLE.
   rpc UpdateCampaign(UpdateCampaignRequest) returns (UpdateCampaignResponse);
@@ -156,15 +159,18 @@ service FlashSaleService {
   // uses fresh order ids, so a reservation_id is never reused after release.
   // An uncommitted hold expires 15 minutes after it is reserved.
   //
-  // Checks run in the order not_active, price_changed, insufficient_stock and
-  // the first failure wins: the campaign must be active (not_active);
-  // expected_sale_price must equal the campaign sale price (price_changed);
-  // and insufficient_stock means cap - sold - holds < quantity. The reason set
-  // is closed: only these three values are ever returned.
+  // Checks run in the order not_active, price_changed, buyer_limit,
+  // insufficient_stock and the first failure wins: the campaign must be active
+  // (not_active); expected_sale_price must equal the campaign sale price
+  // (price_changed); buyer_limit means the committed units and live holds of
+  // buyer_id plus quantity exceed per_buyer_limit; and insufficient_stock means
+  // cap - sold - holds < quantity. The reason set is closed: only these four
+  // values are ever returned.
   //
   // Invalid input is an INVALID_ARGUMENT error, not a reason: empty
   // reservation_id, campaign_id or listing_id, an id over 200 bytes, or
-  // quantity <= 0. An empty variant_id is valid.
+  // quantity <= 0, or an empty buyer_id on a campaign with a per_buyer_limit.
+  // An empty variant_id is valid.
   rpc ReserveFlashSaleStock(ReserveFlashSaleStockRequest) returns (ReserveFlashSaleStockResponse);
   // SERVICE-ONLY: requires the scope promotion.reserve; other callers get
   // PERMISSION_DENIED, no principal gets UNAUTHENTICATED; not exposed by the gateway.
@@ -505,6 +511,8 @@ message FlashSaleCampaign {
   google.protobuf.Timestamp cancelled_at = 10;
   // server-owned: set from the principal that created the campaign, never from a request field.
   string seller_id = 11;
+  // Units one buyer gets at the sale price, over all orders and variants; 0 = no limit.
+  int64 per_buyer_limit = 12;
 }
 
 message CreateCampaignRequest {
@@ -515,6 +523,7 @@ message CreateCampaignRequest {
   google.protobuf.Timestamp starts_at = 5;
   google.protobuf.Timestamp ends_at = 6;
   string idempotency_key = 7;
+  int64 per_buyer_limit = 8;
 }
 
 message CreateCampaignResponse {
@@ -528,6 +537,9 @@ message GetActiveFlashSaleRequest {
 message GetActiveFlashSaleResponse {
   bool active = 1;
   FlashSaleCampaign campaign = 2;
+  // Units the signed-in user can still buy at the sale price. Unset for a
+  // visitor and for a campaign without a per_buyer_limit.
+  optional int64 buyer_remaining = 3;
 }
 
 message ListActiveCampaignsRequest {
@@ -565,6 +577,7 @@ message UpdateCampaignRequest {
   int64 stock_cap = 3;
   google.protobuf.Timestamp starts_at = 4;
   google.protobuf.Timestamp ends_at = 5;
+  int64 per_buyer_limit = 6;
 }
 
 message UpdateCampaignResponse {
@@ -591,12 +604,14 @@ message ReserveFlashSaleStockRequest {
   int64 quantity = 5;
   // The sale price the buyer was shown; compared with the campaign sale price.
   int64 expected_sale_price = 6;
+  // The buyer of the order. Required when the campaign has a per_buyer_limit.
+  string buyer_id = 7;
 }
 
 message ReserveFlashSaleStockResponse {
   bool reserved = 1;
   // Empty when reserved=true. Otherwise one of the closed set: not_active,
-  // price_changed, insufficient_stock.
+  // price_changed, buyer_limit, insufficient_stock.
   string reason = 2;
 }
 

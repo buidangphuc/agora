@@ -1434,6 +1434,159 @@ features:
     status: not-testable
     notes: "VERIFIED BY promotion `internal/store` `TestPurgeKeepsCommittedHolds` and `internal/flashsale` `TestReleaseOldCommittedHoldAfterPurge`. Not producible end to end through the gateway (unit level)."
 
+  - id: promotion.flash-buyer-limit-a-read-cannot-name-another-buyer
+    title: "Flash buyer limit: A read cannot name another buyer"
+    persona: buyer
+    priority: P2
+    summary: "Flash buyer limit: A read cannot name another buyer (change flash-sale-buyer-limit)"
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When the descriptor test reads `GetActiveFlashSaleRequest`"
+      - "Then it has only `listing_id`, so a caller cannot ask what another buyer bought"
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/promotion/v1/flash_buyer_limit_contract_test.go::TestTheBuyerLimitFieldsAreFixed"
+    notes: "flash-sale-buyer-limit (flash-stock-contract): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.flash-buyer-limit-the-fields-have-fixed-names-and-numbers
+    title: "Flash buyer limit: The fields have fixed names and numbers"
+    persona: buyer
+    priority: P2
+    summary: "Flash buyer limit: The fields have fixed names and numbers (change flash-sale-buyer-limit)"
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When the descriptor test reads the messages above"
+      - "Then the fields have these numbers and types, and `buyer_remaining` has presence"
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/promotion/v1/flash_buyer_limit_contract_test.go::TestTheBuyerLimitFieldsAreFixed"
+    notes: "flash-sale-buyer-limit (flash-stock-contract): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.flash-buyer-limit-parallel-reserves-of-one-buyer-stay-within-the-limit
+    title: "Flash buyer limit: Parallel reserves of one buyer stay within the limit"
+    persona: buyer
+    priority: P2
+    summary: "Flash buyer limit: Parallel reserves of one buyer stay within the limit (change flash-sale-buyer-limit)"
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When one buyer sends ten parallel reserves of 1 unit on a campaign with limit 2 and stock 10"
+      - "Then exactly 2 are reserved and 8 are refused with `buyer_limit`"
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/flash_buyer_limit_test.go::TestParallelReservesOfOneBuyerStayWithinTheLimit"
+    notes: "flash-sale-buyer-limit (flash-stock-hold): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.flash-buyer-limit-released-and-expired-units-come-back-to-the-buyer
+    title: "Flash buyer limit: Released and expired units come back to the buyer"
+    persona: buyer
+    priority: P2
+    summary: "Flash buyer limit: Released and expired units come back to the buyer (change flash-sale-buyer-limit)"
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a buyer with limit 2 has 2 committed units and releases them, or has 2 held units that expire"
+      - "Then the buyer can reserve 2 units again"
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/flash_buyer_limit_test.go::TestReleasedAndExpiredUnitsComeBackToTheBuyer"
+    notes: "flash-sale-buyer-limit (flash-stock-hold): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.flash-buyer-limit-a-replay-is-answered-before-the-limit
+    title: "Flash buyer limit: A replay is answered before the limit"
+    persona: buyer
+    priority: P2
+    summary: "Flash buyer limit: A replay is answered before the limit (change flash-sale-buyer-limit)"
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a buyer who reached the limit sends the reserve of a live hold again"
+      - "Then the stored outcome `reserved=true` is returned and no unit is added"
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/flash_buyer_limit_test.go::TestAReplayIsAnsweredBeforeTheLimit"
+    notes: "flash-sale-buyer-limit (flash-stock-hold): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.flash-buyer-limit-another-buyer-is-not-affected
+    title: "Flash buyer limit: Another buyer is not affected"
+    persona: buyer
+    priority: P2
+    summary: "Flash buyer limit: Another buyer is not affected (change flash-sale-buyer-limit)"
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When one buyer reached the limit and another buyer reserves"
+      - "Then the other buyer gets the units"
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/flash_buyer_limit_test.go::TestAnotherBuyerIsNotAffected"
+    notes: "flash-sale-buyer-limit (flash-stock-hold): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.flash-buyer-limit-a-limited-campaign-refuses-an-unnamed-buyer
+    title: "Flash buyer limit: A limited campaign refuses an unnamed buyer"
+    persona: buyer
+    priority: P2
+    summary: "Flash buyer limit: A limited campaign refuses an unnamed buyer (change flash-sale-buyer-limit)"
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When the order service reserves with an empty `buyer_id` on a campaign with a limit, and on one without"
+      - "Then the first call returns `INVALID_ARGUMENT` without a hold and the second is reserved"
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/flash_buyer_limit_test.go::TestALimitedCampaignRefusesAnUnnamedBuyer"
+    notes: "flash-sale-buyer-limit (flash-stock-hold): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.flash-buyer-limit-a-visitor-sees-the-public-limit
+    title: "Flash buyer limit: A visitor sees the public limit"
+    persona: buyer
+    priority: P2
+    summary: "Flash buyer limit: A visitor sees the public limit (change flash-sale-buyer-limit)"
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a visitor asks for the active sale of a listing with limit 2"
+      - "Then the sale is active with `per_buyer_limit` 2 and `buyer_remaining` is unset"
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/flash_buyer_limit_test.go::TestTheActiveSaleIsAnsweredForTheUserWhoAsks"
+    notes: "flash-sale-buyer-limit (flash-stock-hold): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.flash-buyer-limit-a-buyer-sees-what-is-left-and-then-the-regular-price
+    title: "Flash buyer limit: A buyer sees what is left and then the regular price"
+    persona: buyer
+    priority: P2
+    summary: "Flash buyer limit: A buyer sees what is left and then the regular price (change flash-sale-buyer-limit)"
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a buyer with limit 2 asks after holding 1 unit, and again after holding 2"
+      - "Then the first answer has `buyer_remaining` 1 and the second is `active=false` without a campaign"
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/flash_buyer_limit_test.go::TestTheActiveSaleIsAnsweredForTheUserWhoAsks"
+    notes: "flash-sale-buyer-limit (flash-stock-hold): VERIFIED BY the tests above; no e2e scenario."
+
   - id: promotion.shop-voucher-audit-admin-creates-a-shop-voucher
     title: "Shop voucher audit: admin creates a shop voucher"
     persona: admin
@@ -9393,6 +9546,74 @@ features:
     status: not-testable
     notes: "VERIFIED BY promotion `internal/store` `TestCancelRacesReserve`. Service-level only, no e2e scenario."
 
+  - id: promotion.flash-sale-admin.flash-buyer-limit-the-limit-is-stored-and-edited
+    title: "Flash buyer limit: The limit is stored and edited"
+    persona: admin
+    priority: P2
+    summary: "Flash buyer limit: The limit is stored and edited (change flash-sale-buyer-limit)"
+    entry_route: /admin/campaigns
+    services: [promotion]
+    acceptance:
+      - "When an admin creates a scheduled campaign with limit 2 and edits it to 3"
+      - "Then both answers and the list carry the limit that was sent last"
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/flash_buyer_limit_test.go::TestTheLimitIsStoredAndEdited"
+    notes: "flash-sale-buyer-limit (flash-sale-admin): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.flash-sale-admin.flash-buyer-limit-a-negative-limit-is-refused
+    title: "Flash buyer limit: A negative limit is refused"
+    persona: admin
+    priority: P2
+    summary: "Flash buyer limit: A negative limit is refused (change flash-sale-buyer-limit)"
+    entry_route: /admin/campaigns
+    services: [promotion]
+    acceptance:
+      - "When a campaign is created or edited with `per_buyer_limit` -1"
+      - "Then the call returns `INVALID_ARGUMENT` naming `per_buyer_limit` and nothing changes"
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/flash_buyer_limit_test.go::TestANegativeLimitIsRefused"
+    notes: "flash-sale-buyer-limit (flash-sale-admin): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.flash-sale-admin.flash-buyer-limit-the-same-key-with-another-limit-is-a-mismatch
+    title: "Flash buyer limit: The same key with another limit is a mismatch"
+    persona: admin
+    priority: P2
+    summary: "Flash buyer limit: The same key with another limit is a mismatch (change flash-sale-buyer-limit)"
+    entry_route: /admin/campaigns
+    services: [promotion]
+    acceptance:
+      - "When an admin repeats a create with the same idempotency key and another limit"
+      - "Then the call returns `ALREADY_EXISTS`"
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/flash_buyer_limit_test.go::TestTheSameKeyWithAnotherLimitIsAMismatch"
+    notes: "flash-sale-buyer-limit (flash-sale-admin): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.flash-sale-admin.flash-buyer-limit-the-admin-form-sends-the-limit
+    title: "Flash buyer limit: The admin form sends the limit"
+    persona: admin
+    priority: P2
+    summary: "Flash buyer limit: The admin form sends the limit (change flash-sale-buyer-limit)"
+    entry_route: /admin/campaigns
+    services: [admin]
+    acceptance:
+      - "When an admin leaves the limit empty, types 2, or types 0"
+      - "Then the form sends 0, sends 2, or shows an inline error and sends nothing"
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/domain/campaignLimit.test.ts::an empty limit means none, a whole number above 0 is sent, anything else is refused"
+    notes: "flash-sale-buyer-limit (flash-sale-admin): VERIFIED BY the tests above; no e2e scenario."
+
   - id: promotion.promotion-access-control.a-user-or-admin-token-cannot-bind-a-reservation
     title: "A user or admin token cannot bind a reservation"
     persona: seller
@@ -9727,6 +9948,40 @@ features:
       integration:
         - "contexts/growth/promotion/internal/store/erasure_shop_test.go::TestEraseUserEndsTheShopVouchersAndFlashSales"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.promotion-user-erasure.pro-24-flash-holds-lose-the-erased-buyer
+    title: "PRO-24 Flash holds lose the erased buyer"
+    persona: buyer
+    priority: P2
+    summary: "PRO-24 Flash holds lose the erased buyer (change flash-sale-buyer-limit)"
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a user with a committed and a live flash hold is erased"
+      - "Then both holds have an empty `buyer_id` and the same units and status, and the holds of another user are unchanged"
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/flash_buyer_limit_test.go::TestErasureEmptiesTheBuyerOfFlashHolds"
+    notes: "flash-sale-buyer-limit (promotion-user-erasure): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.promotion-user-erasure.pro-25-a-late-reserve-for-an-erased-user-stores-nothing
+    title: "PRO-25 A late reserve for an erased user stores nothing"
+    persona: buyer
+    priority: P2
+    summary: "PRO-25 A late reserve for an erased user stores nothing (change flash-sale-buyer-limit)"
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a reserve for an erased user arrives after the erasure"
+      - "Then it is refused as an erased user and no hold exists"
+    tags: [flash-sale-buyer-limit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/flash_buyer_limit_test.go::TestALateReserveForAnErasedUserStoresNothing"
+    notes: "flash-sale-buyer-limit (promotion-user-erasure): VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.voucher-reservation-integrity.commit-racing-release-has-one-winner
     title: "Commit racing release has one winner"

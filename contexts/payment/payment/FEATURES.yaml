@@ -1403,6 +1403,296 @@ features:
         - "contexts/payment/payment/internal/app/refund_wiring_test.go::TestTheRunningServiceAnnouncesARefund"
     notes: "direct-refund-event (payment-cumulative-refunds): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: payment.money-reconciliation-consistent-books-give-no-item
+    title: "Money reconciliation: Consistent books give no item"
+    persona: admin
+    priority: P2
+    summary: "Money reconciliation: Consistent books give no item (change money-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When orders were paid, paid with xu only, partly refunded, returned and cancelled after payment, all booked through the service, and the check runs"
+      - "Then it finds nothing"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/money_test.go::TestConsistentBooksGiveNoItem"
+    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.money-reconciliation-an-order-without-its-money-is-found
+    title: "Money reconciliation: An order without its money is found"
+    persona: admin
+    priority: P2
+    summary: "Money reconciliation: An order without its money is found (change money-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a paid order has no settled payment, another has a payment with another amount, and a third has one with another xu amount"
+      - "Then `order_payment` names each of the three orders with both sides"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/money_test.go::TestAnOrderWithoutItsMoneyIsFound"
+    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.money-reconciliation-a-payment-whose-order-stayed-behind-is-found
+    title: "Money reconciliation: A payment whose order stayed behind is found"
+    persona: admin
+    priority: P2
+    summary: "Money reconciliation: A payment whose order stayed behind is found (change money-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a payment settled in the period belongs to an order that is still `PENDING`, to a cancelled order without a full refund, or to an order that does not exist, and none of these orders changed in the period"
+      - "Then `payment_order` names each of them"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/money_test.go::TestAPaymentWhoseOrderStayedBehindIsFound"
+    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.money-reconciliation-a-refunded-return-without-a-refund-is-found
+    title: "Money reconciliation: A refunded return without a refund is found"
+    persona: admin
+    priority: P2
+    summary: "Money reconciliation: A refunded return without a refund is found (change money-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When an order lists a refunded return and `payment_refunds` has no row for it"
+      - "Then `return_refund` names the order and the return"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/money_test.go::TestARefundedReturnWithoutARefundIsFound"
+    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.money-reconciliation-a-wrong-settlement-is-found
+    title: "Money reconciliation: A wrong settlement is found"
+    persona: admin
+    priority: P2
+    summary: "Money reconciliation: A wrong settlement is found (change money-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a settled payment has no credit, one with another amount, one for another seller, or a commission that is not its rate"
+      - "Then `settlement_entry` names each payment"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/money_test.go::TestAWrongSettlementIsFound"
+    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.money-reconciliation-a-wrong-refund-booking-is-found
+    title: "Money reconciliation: A wrong refund booking is found"
+    persona: admin
+    priority: P2
+    summary: "Money reconciliation: A wrong refund booking is found (change money-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the refunds of a payment do not add up to its `refunded_amount`, or a refund of a credited payment has no deduction"
+      - "Then `refund_entry` names the payment"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/money_test.go::TestAWrongRefundBookingIsFound"
+    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.money-reconciliation-a-wrong-payout-booking-is-found
+    title: "Money reconciliation: A wrong payout booking is found"
+    persona: admin
+    priority: P2
+    summary: "Money reconciliation: A wrong payout booking is found (change money-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a payout has no debit, or a rejected payout has no reversal"
+      - "Then `payout_entry` names the payout"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/money_test.go::TestAWrongPayoutBookingIsFound"
+    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.money-reconciliation-cash-on-delivery-is-left-out
+    title: "Money reconciliation: Cash on delivery is left out"
+    persona: admin
+    priority: P2
+    summary: "Money reconciliation: Cash on delivery is left out (change money-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a completed cash-on-delivery order has no payment"
+      - "Then nothing is found"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/money_test.go::TestCashOnDeliveryIsLeftOut"
+    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.reconciliation-job-an-event-that-is-still-on-its-way-is-not-reported
+    title: "Reconciliation job: An event that is still on its way is not reported"
+    persona: admin
+    priority: P2
+    summary: "Reconciliation job: An event that is still on its way is not reported (change money-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a run finds a difference and the run 15 minutes later does not"
+      - "Then the item was never open and is closed"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "packages/go/pkg/reconcile/reconcile_test.go::TestALateEventIsNotReported"
+    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.reconciliation-job-a-difference-is-open-after-the-second-run-and-closed-when-it-is-gone
+    title: "Reconciliation job: A difference is open after the second run and closed when it is gone"
+    persona: admin
+    priority: P2
+    summary: "Reconciliation job: A difference is open after the second run and closed when it is gone (change money-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When two runs 15 minutes apart find a difference, a third does not, and a fourth finds it again"
+      - "Then it is open after the second run, closed after the third, and not open after the fourth"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "packages/go/pkg/reconcile/reconcile_test.go::TestADifferenceIsOpenAfterTheSecondRunAndClosedWhenItIsGone"
+    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.reconciliation-job-the-job-runs-once-a-night
+    title: "Reconciliation job: The job runs once a night"
+    persona: admin
+    priority: P2
+    summary: "Reconciliation job: The job runs once a night (change money-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the job is asked every 5 minutes from 02:00 to 04:00 Vietnam time without a difference"
+      - "Then it runs once, at 02:30"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "packages/go/pkg/reconcile/reconcile_test.go::TestTheJobRunsOnceANight"
+    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.reconciliation-job-two-replicas-run-one-check
+    title: "Reconciliation job: Two replicas run one check"
+    persona: admin
+    priority: P2
+    summary: "Reconciliation job: Two replicas run one check (change money-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When two replicas are asked at the same moment"
+      - "Then the check runs once"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "packages/go/pkg/reconcile/reconcile_test.go::TestTwoReplicasRunOneCheck"
+    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.reconciliation-job-a-failed-run-changes-nothing
+    title: "Reconciliation job: A failed run changes nothing"
+    persona: admin
+    priority: P2
+    summary: "Reconciliation job: A failed run changes nothing (change money-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the check fails while an item is open"
+      - "Then the item stays open, no success is recorded and the next call tries again"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "packages/go/pkg/reconcile/reconcile_test.go::TestAFailedRunChangesNothing"
+    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.reconciliation-job-the-command-checks-any-period
+    title: "Reconciliation job: The command checks any period"
+    persona: admin
+    priority: P2
+    summary: "Reconciliation job: The command checks any period (change money-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When an operator runs `reconcile -from 2026-01-05 -to 2026-01-06`"
+      - "Then the check gets both Vietnamese days in full, the differences are printed, the nightly run is still due, and a wrong day or a reversed period is refused"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "packages/go/pkg/reconcile/command_test.go::TestTheCommandChecksAnyPeriod"
+    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.reconciliation-job-the-gauges-show-open-items-and-the-last-success
+    title: "Reconciliation job: The gauges show open items and the last success"
+    persona: admin
+    priority: P2
+    summary: "Reconciliation job: The gauges show open items and the last success (change money-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the metrics are collected with one open and one unconfirmed item"
+      - "Then the gauge of open items is 1 for that rule and 0 for every other rule, and the last success is the time of the last nightly run"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "packages/go/pkg/reconcile/reconcile_test.go::TestTheGaugesShowOpenItemsAndTheLastSuccess"
+    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.reconciliation-job-the-alerts-fire
+    title: "Reconciliation job: The alerts fire"
+    persona: admin
+    priority: P2
+    summary: "Reconciliation job: The alerts fire (change money-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a rule has an open item, or the last success is more than 26 hours old"
+      - "Then `ReconciliationOpenItems` or `ReconciliationNotRunning` fires, and neither fires otherwise"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/observability/tests/test_reconciliation_alert.py::test_an_open_item_fires"
+        - "infra/observability/tests/test_reconciliation_alert.py::test_a_job_that_stopped_fires"
+        - "infra/observability/tests/test_reconciliation_alert.py::test_a_clean_job_fires_nothing"
+    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.reconciliation-job-a-payment-whose-order-stayed-behind-is-listed-until-the-order-follows
+    title: "Reconciliation job: A payment whose order stayed behind is listed until the order follows"
+    persona: admin
+    priority: P2
+    summary: "Reconciliation job: A payment whose order stayed behind is listed until the order follows (change money-reconciliation)"
+    entry_route: /
+    services: [payment, order, listing, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a buyer paid an order online, the order falls back to `PENDING` in its database, the command runs, the order is put right, and the command runs again"
+      - "Then the first run lists the order under `payment_order` and the second does not"
+    tags: [money-reconciliation]
+    status: automated
+    covered_by: "payment/reconciliation.feature::Reconciliation job: A payment whose order stayed behind is listed until the order follows"
+
   - id: payment.prm-cum-the-order-s-seller-reads-the-payment-of-their-or
     title: "The order's seller reads the payment of their order"
     persona: seller

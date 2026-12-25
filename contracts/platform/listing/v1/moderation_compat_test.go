@@ -163,10 +163,11 @@ var listingExisting = map[string][2]string{
 	"ReserveStock": {"ReserveStockRequest", "ReserveStockResponse"}, "ReleaseStock": {"ReleaseStockRequest", "ReleaseStockResponse"},
 	"CommitReservation": {"CommitReservationRequest", "CommitReservationResponse"},
 	"UpsertStorefront":  {"UpsertStorefrontRequest", "UpsertStorefrontResponse"}, "GetStorefront": {"GetStorefrontRequest", "GetStorefrontResponse"},
-	"BatchGetStorefronts": {"BatchGetStorefrontsRequest", "BatchGetStorefrontsResponse"},
-	"BatchGetListings":    {"BatchGetListingsRequest", "BatchGetListingsResponse"},
-	"BatchUpdateOffers":   {"BatchUpdateOffersRequest", "BatchUpdateOffersResponse"},
-	"CreateBundle":        {"CreateBundleRequest", "CreateBundleResponse"}, "GetBundle": {"GetBundleRequest", "GetBundleResponse"},
+	"BatchGetStorefronts":  {"BatchGetStorefrontsRequest", "BatchGetStorefrontsResponse"},
+	"BatchGetListings":     {"BatchGetListingsRequest", "BatchGetListingsResponse"},
+	"BatchGetReservations": {"BatchGetReservationsRequest", "BatchGetReservationsResponse"},
+	"BatchUpdateOffers":    {"BatchUpdateOffersRequest", "BatchUpdateOffersResponse"},
+	"CreateBundle":         {"CreateBundleRequest", "CreateBundleResponse"}, "GetBundle": {"GetBundleRequest", "GetBundleResponse"},
 	"ListBundlesBySeller": {"ListBundlesBySellerRequest", "ListBundlesBySellerResponse"},
 }
 

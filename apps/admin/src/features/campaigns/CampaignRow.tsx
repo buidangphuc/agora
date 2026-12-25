@@ -42,6 +42,7 @@ const EDIT_FIELDS: {
 }[] = [
   { key: "salePrice", label: "Giá flash sale (₫)", type: "number" },
   { key: "stockCap", label: "Số lượng tối đa", type: "number" },
+  { key: "perBuyerLimit", label: "Giới hạn mỗi người mua", type: "number" },
   { key: "startsAt", label: "Bắt đầu (giờ Việt Nam)", type: "datetime-local" },
   { key: "endsAt", label: "Kết thúc (giờ Việt Nam)", type: "datetime-local" },
 ];
@@ -50,6 +51,7 @@ function editValues(c: CampaignView): CampaignEditValues {
   return {
     salePrice: String(c.salePrice),
     stockCap: String(c.stockCap),
+    perBuyerLimit: c.perBuyerLimit > 0 ? String(c.perBuyerLimit) : "",
     startsAt: toVnDateTimeLocal(c.startsAt),
     endsAt: toVnDateTimeLocal(c.endsAt),
   };
