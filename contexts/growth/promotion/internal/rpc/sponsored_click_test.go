@@ -39,25 +39,32 @@ func TestRecordAdClickUnknownTokenNotFound(t *testing.T) {
 	}
 }
 
-func TestRecordAdClickNeedsNoPrincipalOrScope(t *testing.T) {
-	for name, ctxf := range map[string]func(*testing.T) context.Context{
-		"anonymous":    anonCtx,
-		"buyer":        buyerCtx,
-		"no principal": func(t *testing.T) context.Context { return t.Context() },
+func TestRecordAdClickNeedsNoPrincipalAndChargesOnlyABuyer(t *testing.T) {
+	for name, c := range map[string]struct {
+		ctx     func(*testing.T) context.Context
+		charged bool
+	}{
+		"anonymous":    {anonCtx, false},
+		"buyer":        {buyerCtx, true},
+		"no principal": {func(t *testing.T) context.Context { return t.Context() }, false},
 	} {
 		t.Run(name, func(t *testing.T) {
 			r := startRig(t, rigOpts{})
 			token, listing := servedClickToken(t, r)
-			resp, err := r.ads.RecordAdClick(ctxf(t), &promotionv1.RecordAdClickRequest{ImpressionToken: token})
-			if err != nil {
-				t.Fatalf("RecordAdClick: %v", err)
+			resp, err := r.ads.RecordAdClick(c.ctx(t), &promotionv1.RecordAdClickRequest{ImpressionToken: token})
+			if err != nil || resp.GetCharged() != c.charged || resp.GetListingId() != listing {
+				t.Fatalf("resp = %v err=%v, want charged=%v for %s", resp, err, c.charged, listing)
 			}
-			if !resp.GetCharged() || resp.GetListingId() != listing {
-				t.Fatalf("resp = %v, want charged for %s", resp, listing)
-			}
-			again, err := r.ads.RecordAdClick(ctxf(t), &promotionv1.RecordAdClickRequest{ImpressionToken: token})
+			again, err := r.ads.RecordAdClick(c.ctx(t), &promotionv1.RecordAdClickRequest{ImpressionToken: token})
 			if err != nil || again.GetCharged() || again.GetListingId() != listing {
 				t.Fatalf("replay = %v err=%v, want uncharged for %s", again, err, listing)
+			}
+			mine, err := r.ads.ListMyAdCampaigns(sellerCtx(t), &promotionv1.ListMyAdCampaignsRequest{})
+			if err != nil || len(mine.GetCampaigns()) != 1 {
+				t.Fatalf("campaigns = %v err=%v", mine, err)
+			}
+			if free := mine.GetCampaigns()[0].GetUnbilledClicks(); (free == 0) != c.charged {
+				t.Fatalf("unbilled clicks = %d, charged = %v", free, c.charged)
 			}
 		})
 	}
