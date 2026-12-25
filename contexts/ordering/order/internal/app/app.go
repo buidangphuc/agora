@@ -168,6 +168,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		store.WithShipReminderOutbox(events.BuildShipReminderOutboxRow),
 		store.WithCompletedOutbox(events.BuildCompletedOutboxRow),
 		store.WithShippedOutbox(events.BuildShippedOutboxRow),
+		store.WithDirectRefundOutbox(events.BuildOrderRefundRecordedOutboxRow),
 		store.WithListingSalesOutbox(events.BuildListingSalesChangedOutboxRow),
 		store.WithAutoCompleteAfter(s.AutoCompleteAfter()),
 		store.WithReturnWindow(s.ReturnWindow()),

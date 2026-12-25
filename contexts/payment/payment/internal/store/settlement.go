@@ -7,6 +7,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 )
 
 // ErrNotSettled is returned when an order has no PAID, PARTIALLY_REFUNDED or REFUNDED
@@ -73,11 +75,23 @@ func (v OrderSettlementView) Net() int64 {
 // ── Postgres Implementation ──────────────────────────────────────────
 
 type PostgresSettlementLedger struct {
-	pool *pgxpool.Pool
+	pool         *pgxpool.Pool
+	outbox       *outbox.Store
+	refundOutbox RefundOutboxBuilder
 }
 
-func NewPostgresSettlementLedger(pool *pgxpool.Pool) *PostgresSettlementLedger {
-	return &PostgresSettlementLedger{pool: pool}
+type SettlementLedgerOption func(*PostgresSettlementLedger)
+
+func WithRefundOutbox(ob *outbox.Store, b RefundOutboxBuilder) SettlementLedgerOption {
+	return func(s *PostgresSettlementLedger) { s.outbox, s.refundOutbox = ob, b }
+}
+
+func NewPostgresSettlementLedger(pool *pgxpool.Pool, opts ...SettlementLedgerOption) *PostgresSettlementLedger {
+	s := &PostgresSettlementLedger{pool: pool}
+	for _, opt := range opts {
+		opt(s)
+	}
+	return s
 }
 
 const settledTxSQL = `SELECT ` + txColumns + ` FROM payment_transactions

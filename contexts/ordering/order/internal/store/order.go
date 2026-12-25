@@ -107,6 +107,7 @@ type Order struct {
 	FlashReleaseOwed       bool
 	XuAmount               int64
 	XuReleaseOwed          bool
+	DirectRefundedAmount   int64
 	// CompletedBy is the orderv1.CompletedBy of the write that won the move to
 	// Completed; it is set on the row that write returns and is not persisted.
 	CompletedBy int32
@@ -225,6 +226,7 @@ type orderRepoConfig struct {
 	completedOutbox    CompletedOutboxBuilder
 	listingSalesOutbox ListingSalesOutboxBuilder
 	shippedOutbox      ShipmentOutboxBuilder
+	directRefundOutbox DirectRefundOutboxBuilder
 
 	autoCompleteAfter, returnWindow, shipByAfter time.Duration
 }
@@ -266,6 +268,7 @@ type PostgresOrderRepository struct {
 	completedOutbox    CompletedOutboxBuilder
 	listingSalesOutbox ListingSalesOutboxBuilder
 	shippedOutbox      ShipmentOutboxBuilder
+	directRefundOutbox DirectRefundOutboxBuilder
 
 	autoCompleteAfter, returnWindow, shipByAfter time.Duration
 }
@@ -274,12 +277,12 @@ func NewPostgresOrderRepository(pool *pgxpool.Pool, ob *outbox.Store, opts ...Or
 	cfg := newOrderRepoConfig(opts)
 	return &PostgresOrderRepository{
 		pool: pool, outbox: ob, paidOutbox: cfg.paidOutbox, cancelledOutbox: cfg.cancelledOutbox, placedOutbox: cfg.placedOutbox, reminderOutbox: cfg.reminderOutbox, shipReminderOutbox: cfg.shipReminderOutbox,
-		completedOutbox: cfg.completedOutbox, listingSalesOutbox: cfg.listingSalesOutbox, shippedOutbox: cfg.shippedOutbox, autoCompleteAfter: cfg.autoCompleteAfter, returnWindow: cfg.returnWindow, shipByAfter: cfg.shipByAfter,
+		completedOutbox: cfg.completedOutbox, listingSalesOutbox: cfg.listingSalesOutbox, shippedOutbox: cfg.shippedOutbox, directRefundOutbox: cfg.directRefundOutbox, autoCompleteAfter: cfg.autoCompleteAfter, returnWindow: cfg.returnWindow, shipByAfter: cfg.shipByAfter,
 	}
 }
 
 const (
-	orderColumns     = `id, buyer_id, seller_id, status, total_amount, currency, shipping_address, tracking_number, created_at, updated_at, shipping_fee, items_subtotal, payment_method, voucher_code, discount_amount, paid_at, payment_due_at, cancel_reason, payment_reminder_sent_at, shipped_at, auto_complete_at, completed_at, return_window_ends_at, ship_by, checkout_id, platform_voucher_code, platform_discount_amount, voucher_settle_state, flash_release_owed, ship_reminder_sent_at, xu_amount, xu_release_owed`
+	orderColumns     = `id, buyer_id, seller_id, status, total_amount, currency, shipping_address, tracking_number, created_at, updated_at, shipping_fee, items_subtotal, payment_method, voucher_code, discount_amount, paid_at, payment_due_at, cancel_reason, payment_reminder_sent_at, shipped_at, auto_complete_at, completed_at, return_window_ends_at, ship_by, checkout_id, platform_voucher_code, platform_discount_amount, voucher_settle_state, flash_release_owed, ship_reminder_sent_at, xu_amount, xu_release_owed, direct_refunded_amount`
 	orderItemColumns = `id, order_id, listing_id, variant_id, title, variant_name, quantity, unit_price, image_url, bundle_id, bundle_discount`
 )
 
@@ -287,7 +290,7 @@ func scanOrder(row pgx.Row, o *Order) error {
 	var addrRaw []byte
 	var statusInt int32
 	var paidAt, dueAt, remindedAt *time.Time
-	if err := row.Scan(&o.ID, &o.BuyerID, &o.SellerID, &statusInt, &o.TotalAmount, &o.Currency, &addrRaw, &o.TrackingNumber, &o.CreatedAt, &o.UpdatedAt, &o.ShippingFee, &o.ItemsSubtotal, &o.PaymentMethod, &o.VoucherCode, &o.DiscountAmount, &paidAt, &dueAt, &o.CancelReason, &remindedAt, &o.ShippedAt, &o.AutoCompleteAt, &o.CompletedAt, &o.ReturnWindowEndsAt, &o.ShipBy, &o.CheckoutID, &o.PlatformVoucherCode, &o.PlatformDiscountAmount, &o.VoucherSettleState, &o.FlashReleaseOwed, &o.ShipReminderSentAt, &o.XuAmount, &o.XuReleaseOwed); err != nil {
+	if err := row.Scan(&o.ID, &o.BuyerID, &o.SellerID, &statusInt, &o.TotalAmount, &o.Currency, &addrRaw, &o.TrackingNumber, &o.CreatedAt, &o.UpdatedAt, &o.ShippingFee, &o.ItemsSubtotal, &o.PaymentMethod, &o.VoucherCode, &o.DiscountAmount, &paidAt, &dueAt, &o.CancelReason, &remindedAt, &o.ShippedAt, &o.AutoCompleteAt, &o.CompletedAt, &o.ReturnWindowEndsAt, &o.ShipBy, &o.CheckoutID, &o.PlatformVoucherCode, &o.PlatformDiscountAmount, &o.VoucherSettleState, &o.FlashReleaseOwed, &o.ShipReminderSentAt, &o.XuAmount, &o.XuReleaseOwed, &o.DirectRefundedAmount); err != nil {
 		return err
 	}
 	o.PaidAt = paidAt

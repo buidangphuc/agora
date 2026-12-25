@@ -64,8 +64,8 @@ type ReturnRepository interface {
 	// service uses CreateReturnCapped).
 	CreateReturn(ctx context.Context, ret OrderReturn) (OrderReturn, error)
 	// CreateReturnCapped inserts ret only if its RefundAmount fits the order's
-	// returnable remainder: orderTotal minus the refund amounts of the order's
-	// returns that are not REJECTED. A RefundAmount <= 0 means "the remainder".
+	// returnable remainder: orderTotal minus the order's direct refunds and the refund
+	// amounts of its returns that are not REJECTED. A RefundAmount <= 0 means "the remainder".
 	// The check and the insert are serialised per order (the order row is locked
 	// FOR UPDATE in Postgres, the repository mutex in memory). It returns
 	// ErrReturnExceedsRemainder, ErrNoReturnableRemainder or ErrOrderNotFound.
@@ -91,7 +91,7 @@ type ReturnRepository interface {
 // refunds. Return is the row the compare-and-set returned (its RefundAmount is the
 // stored amount and its UpdatedAt the transition time). GoodsAmount is what the buyer
 // paid without shipping; CumulativeRefunded sums the order's refunded returns, this
-// one included.
+// one included, and its direct refunds.
 type ReturnRefund struct {
 	Return             OrderReturn
 	Currency           string
@@ -245,10 +245,9 @@ func (r *PostgresReturnRepository) CreateReturnCapped(ctx context.Context, ret O
 		}
 		return OrderReturn{}, fmt.Errorf("lock order %q: %w", ret.OrderID, err)
 	}
-	var taken int64
-	if err := tx.QueryRow(ctx, `SELECT COALESCE(SUM(refund_amount), 0) FROM order_returns WHERE order_id = $1 AND status <> $2`,
-		ret.OrderID, int32(ReturnStatusRejected)).Scan(&taken); err != nil {
-		return OrderReturn{}, fmt.Errorf("sum returns of order %q: %w", ret.OrderID, err)
+	taken, err := takenAmount(ctx, tx, ret.OrderID)
+	if err != nil {
+		return OrderReturn{}, err
 	}
 	amount, err := ReturnRemainder(ret.RefundAmount, orderTotal, taken)
 	if err != nil {
@@ -415,10 +414,11 @@ func (r *PostgresReturnRepository) TransitionReturn(ctx context.Context, id stri
 
 	var refunded int64
 	if ending {
-		if err := tx.QueryRow(ctx, `SELECT COALESCE(SUM(refund_amount), 0) FROM order_returns WHERE order_id = $1 AND status = ANY($2)`,
-			ret.OrderID, []int32{int32(ReturnStatusRefunded), int32(ReturnStatusSettledOutside)}).Scan(&refunded); err != nil {
-			return OrderReturn{}, fmt.Errorf("sum refunds of order %q: %w", ret.OrderID, err)
+		returned, err := settledReturns(ctx, tx, ret.OrderID)
+		if err != nil {
+			return OrderReturn{}, err
 		}
+		refunded = returned + sale.directRefunded
 	}
 
 	// Domain fact (ADR-0013): ReturnRefunded commits or rolls back with the won
@@ -490,25 +490,23 @@ func (r *PostgresReturnRepository) enqueueRefunded(ctx context.Context, tx pgx.T
 }
 
 type returnedSale struct {
-	goods    int64
-	currency string
-	paidAt   *time.Time
+	goods          int64
+	directRefunded int64
+	currency       string
+	paidAt         *time.Time
 }
 
 func lockReturnOrder(ctx context.Context, tx pgx.Tx, returnID string) (sale returnedSale, found bool, err error) {
 	var total, shipping int64
-	err = tx.QueryRow(ctx, `SELECT total_amount, shipping_fee, currency, paid_at FROM orders
-		WHERE id = (SELECT order_id FROM order_returns WHERE id = $1) FOR UPDATE`, returnID).Scan(&total, &shipping, &sale.currency, &sale.paidAt)
+	err = tx.QueryRow(ctx, `SELECT total_amount, shipping_fee, direct_refunded_amount, currency, paid_at FROM orders
+		WHERE id = (SELECT order_id FROM order_returns WHERE id = $1) FOR UPDATE`, returnID).Scan(&total, &shipping, &sale.directRefunded, &sale.currency, &sale.paidAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return returnedSale{}, false, nil
 	}
 	if err != nil {
 		return returnedSale{}, false, fmt.Errorf("lock order of return %q: %w", returnID, err)
 	}
-	sale.goods = total
-	if total > shipping {
-		sale.goods = total - shipping
-	}
+	sale.goods = goodsAmount(total, shipping)
 	return sale, true, nil
 }
 
@@ -541,10 +539,9 @@ func (r *PostgresReturnRepository) ReapproveReturn(ctx context.Context, id strin
 	if ReturnStatus(status) != ReturnStatusRejected {
 		return OrderReturn{}, ErrReturnStatusConflict
 	}
-	var taken int64
-	if err := tx.QueryRow(ctx, `SELECT COALESCE(SUM(refund_amount), 0) FROM order_returns WHERE order_id = $1 AND status <> $2`,
-		orderID, int32(ReturnStatusRejected)).Scan(&taken); err != nil {
-		return OrderReturn{}, fmt.Errorf("sum returns of order %q: %w", orderID, err)
+	taken, err := takenAmount(ctx, tx, orderID)
+	if err != nil {
+		return OrderReturn{}, err
 	}
 	if _, err := ReturnRemainder(amount, orderTotal, taken); err != nil {
 		return OrderReturn{}, err
