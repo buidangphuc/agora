@@ -637,6 +637,7 @@ func TestQ7_ReferralEnumsHaveFixedNamesAndNumbers(t *testing.T) {
 		"REFERRAL_REWARD_STATUS_PENDING":     1,
 		"REFERRAL_REWARD_STATUS_RELEASED":    2,
 		"REFERRAL_REWARD_STATUS_VOID":        3,
+		"REFERRAL_REWARD_STATUS_HELD":        4,
 	})
 	assertEnum(t, f, "ReferralRewardReason", map[string]int{
 		"REFERRAL_REWARD_REASON_UNSPECIFIED":         0,
@@ -1024,7 +1025,7 @@ var orderExisting = []string{
 	"CreateOrder", "GetOrder", "ListBuyerOrders", "ListSellerOrders", "UpdateOrderStatus",
 	"CancelOrder", "ConfirmReceipt", "CalculateShippingFee", "PreviewCheckout", "GetSagaState", "ForceFailSaga",
 	"CreateReturnRequest", "GetReturnRequest", "UpdateReturnStatus", "ListOrderReturns", "CreateShipment",
-	"GetShipmentTracking", "GetUserObligations",
+	"GetShipmentTracking", "GetUserObligations", "ListSellerCodFlags", "ResolveSellerCodFlag",
 }
 
 // Scenario: Q7 referral welcome contract: HasCompletedOrder RPC exists

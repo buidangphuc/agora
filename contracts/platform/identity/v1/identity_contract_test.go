@@ -155,8 +155,8 @@ func TestAuditCatalogueHasLabelerCreate(t *testing.T) {
 		t.Fatalf("harness: read audit.proto: %v", err)
 	}
 	s := string(b)
-	if !strings.Contains(s, "Action catalogue (30)") {
-		t.Errorf("audit.proto lacks heading 'Action catalogue (30)'")
+	if !strings.Contains(s, "Action catalogue (32)") {
+		t.Errorf("audit.proto lacks heading 'Action catalogue (32)'")
 	}
 	if strings.Contains(s, "Action catalogue (28)") {
 		t.Errorf("audit.proto still has heading 'Action catalogue (28)'")
