@@ -435,7 +435,7 @@ features:
     - audit
     - unit
     status: not-testable
-    notes: "VERIFIED BY audit internal/app TestMigrateUpLeavesMigratedDatabaseUnchanged. Not producible end to end through the gateway (unit or database level)."
+    notes: "VERIFIED BY audit internal/store TestMigrationFolder. Not producible end to end through the gateway (unit or database level)."
   - id: audit.qf-helper-finds-seeded-events-through-the-gateway
     title: Helper finds seeded events through the gateway
     persona: admin
@@ -714,7 +714,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "VERIFIED BY `contexts/audit/audit/internal/app` `TestMigrateUpMigratesEmptyDatabase`. Not producible end to end through the gateway (unit, database, log or boot level)."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-migrations-of-every-unit-are-checked."
   - id: audit-runtime.a-database-already-at-version-1-is-unchanged
     title: "A database already at version 1 is unchanged"
     persona: admin
@@ -729,7 +729,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "VERIFIED BY `contexts/audit/audit/internal/app` `TestMigrateUpLeavesMigratedDatabaseUnchanged`. Not producible end to end through the gateway (unit, database, log or boot level)."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-migrations-of-every-unit-are-checked."
   - id: audit-runtime.a-dirty-migration-state-fails-migrate-up
     title: "A dirty migration state fails migrate up"
     persona: admin
@@ -744,7 +744,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "VERIFIED BY `contexts/audit/audit/internal/app` `TestMigrateUpFailsWhenMigrationStateIsDirty`. Not producible end to end through the gateway (unit, database, log or boot level)."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-migrations-of-every-unit-are-checked."
   - id: audit-runtime.run-does-not-migrate
     title: "Run does not migrate"
     persona: admin
@@ -774,7 +774,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "VERIFIED BY `contexts/audit/audit/internal/app` `TestMigrateUpSubcommandExitsNonZeroOnUnreachableDatabase`. Not producible end to end through the gateway (unit, database, log or boot level)."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-runner-names-what-is-missing."
   - id: audit-runtime.the-initial-migration-creates-and-drops-the-action-index
     title: "The initial migration creates and drops the action index"
     persona: admin
@@ -1261,7 +1261,4 @@ features:
       - "Then the first run fails on the connection and not on a missing setting, and the second exits non-zero and names `DATABASE_URL`"
     tags: [go-module, unit]
     status: not-testable
-    tests:
-      unit:
-        - "contexts/audit/audit/internal/app/app_test.go::TestMigrateUpNeedsOnlyEnvAndDatabaseURL"
-    notes: "one-go-module: boot behaviour with no user journey; verified by the named tests."
+    notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-runner-names-what-is-missing."

@@ -97,6 +97,11 @@ class Unit:
     def place(self) -> str:
         return self.target_path or self.path
 
+    @property
+    def migrations(self) -> str | None:
+        folder, _, name = self.path.rpartition("/")
+        return f"{folder}/migrations/{name}" if self.db else None
+
 
 @dataclass(frozen=True)
 class Shared:
@@ -168,11 +173,15 @@ class UnitMap:
         for entry in (*self.units.values(), *self.shared.values()):
             for tag in entry.risk:
                 out[tag].append(entry.path)
+        for unit in self.units.values():
+            if unit.migrations and (self.root / unit.migrations).is_dir():
+                for tag in unit.risk:
+                    out[tag].append(unit.migrations)
         return out
 
     def _inputs(self, unit: Unit) -> list[str]:
         raw = [*self.inputs.get(unit.kind, []), *self.inputs.get(unit.final_id, [])]
-        return [self.expand(p.removeprefix("?")) for p in raw]
+        return [self.expand(p.removeprefix("?")) for p in raw] + ([f"{unit.migrations}/"] if unit.migrations else [])
 
     def affected(self, files: list[str], *kinds: str) -> list[Unit]:
         def hit(unit: Unit) -> bool:
@@ -241,6 +250,7 @@ class UnitMap:
 
     def stray_dirs(self) -> list[str]:
         mapped = [e.path for e in (*self.units.values(), *self.shared.values())]
+        mapped += [u.migrations for u in self.units.values() if u.migrations]
         strays = []
 
         def visit(folder: Path) -> None:

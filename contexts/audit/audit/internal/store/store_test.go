@@ -2,7 +2,8 @@ package store_test
 
 import (
 	"context"
-	"io/fs"
+	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -11,7 +12,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/config"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/postgres"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
@@ -147,11 +147,7 @@ func openPool(t *testing.T, url string) *pgxpool.Pool {
 
 func migratedPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	url := testkit.Postgres(t)
-	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
-		t.Fatalf("migrate up: %v", err)
-	}
-	return openPool(t, url)
+	return openPool(t, testkit.MigratedDB(t).App)
 }
 
 func seedPostgres(t *testing.T, pool *pgxpool.Pool) {
@@ -225,7 +221,7 @@ func actionIndexCount(t *testing.T, pool *pgxpool.Pool) int {
 
 func execFile(t *testing.T, pool *pgxpool.Pool, name string) {
 	t.Helper()
-	sql, err := fs.ReadFile(store.Migrations(), name)
+	sql, err := os.ReadFile(filepath.Join(testkit.UnitMigrations(t), name))
 	if err != nil {
 		t.Fatalf("read %s: %v", name, err)
 	}
@@ -234,24 +230,13 @@ func execFile(t *testing.T, pool *pgxpool.Pool, name string) {
 	}
 }
 
-func TestMigrationFilesAreFourDigit(t *testing.T) {
-	entries, err := fs.ReadDir(store.Migrations(), ".")
-	if err != nil {
-		t.Fatalf("read dir: %v", err)
-	}
-	var names []string
-	for _, e := range entries {
-		names = append(names, e.Name())
-	}
-	want := []string{"0001_init.down.sql", "0001_init.up.sql"}
-	if !reflect.DeepEqual(names, want) {
-		t.Fatalf("migrations = %v, want %v", names, want)
-	}
+func TestMigrationFolder(t *testing.T) {
+	testkit.CheckMigrations(t)
 }
 
 func TestInitialMigrationActionIndex(t *testing.T) {
 	ctx := context.Background()
-	pool := openPool(t, testkit.Postgres(t))
+	pool := openPool(t, testkit.EmptyDB(t).Owner)
 	execFile(t, pool, "0001_init.up.sql")
 	if n := actionIndexCount(t, pool); n != 1 {
 		t.Fatalf("after up: want 1 index, got %d", n)
@@ -275,12 +260,5 @@ func TestInitialMigrationActionIndex(t *testing.T) {
 	}
 	if n := actionIndexCount(t, pool); n != 0 {
 		t.Fatalf("after down: want 0 indexes, got %d", n)
-	}
-}
-
-func TestMigrateUpAppliesEmbeddedFiles(t *testing.T) {
-	pool := migratedPool(t)
-	if n := actionIndexCount(t, pool); n != 1 {
-		t.Fatalf("migrate.Up on embedded files: want index, got %d", n)
 	}
 }

@@ -1,0 +1,10 @@
+*
+!go.mod
+!go.sum
+!packages/go
+!contexts/*/migrations
+**/.*
+**/testdata
+**/*_test.go
+**/*.md
+**/coverage.*

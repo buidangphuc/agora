@@ -2,10 +2,8 @@ package store
 
 import (
 	"context"
-	"embed"
 	"encoding/json"
 	"fmt"
-	"io/fs"
 	"time"
 
 	"github.com/google/uuid"
@@ -13,17 +11,6 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/audit/audit/internal/audit"
 )
-
-//go:embed migrations/*.sql
-var migrationFiles embed.FS
-
-func Migrations() fs.FS {
-	sub, err := fs.Sub(migrationFiles, "migrations")
-	if err != nil {
-		panic(err)
-	}
-	return sub
-}
 
 func NewEventID() string { return "audit_" + uuid.NewString() }
 

@@ -95,7 +95,7 @@ def go_units():
 
 SERVICES = sorted(p.stem for p in (ROOT / "services").glob("*.yaml"))
 GO_SERVICES = [s for s in go_units() if s in SERVICES]
-DB_SERVICES = [s for s in GO_SERVICES if any(unit_dir(s).rglob("*.up.sql"))]
+DB_SERVICES = [s for s in GO_SERVICES if UNITS[s].get("db")]
 APPSETS = {"local": "apps/services.yaml", "staging": "apps/appset-staging-kind.yaml",
            "e2e": "preview/appset-e2e.yaml"}
 

@@ -92,15 +92,12 @@ services:
       timeout: 3s
       retries: 10
 
-  # ── OWNED DBs — one Postgres per service, isolated credentials ────────
-  # Rule 3: no service holds another service's connection string.
-  # Add a new service DB by copying a block: next free host port 543X,
-  # <name>_db / <name>_svc / <name>_pass, and a pg_<name> volume.
   # ── SHARED Postgres (single instance, logical DB-per-service) ─────────
-  # One postgres for every service; the init script creates <svc>_db/<svc>_svc
-  # per service (identity/listing/search/engagement/order/payment/chat/
-  # notification/promotion/audit/referral/verification). Add a service =
-  # append it to postgres-init/10-create-service-databases.sh (no new container).
+  # One postgres for every service; for each one the init script creates <unit>_db
+  # with the roles <unit>_owner (no login), <unit>_migrator and <unit>_app
+  # (identity/listing/search/engagement/order/payment/chat/notification/
+  # promotion/audit/referral/verification/eval). Add a service = append it to
+  # postgres-init/10-create-service-databases.sh (no new container).
   postgres:
     image: postgres:16-alpine
     ports: ["5432:5432"]
@@ -108,6 +105,7 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: postgres
+      EVAL_RO_PASSWORD: ${EVAL_RO_PASSWORD:-eval_ro_local}
     volumes:
       - pg_data:/var/lib/postgresql/data
       - ./postgres-init:/docker-entrypoint-initdb.d:ro

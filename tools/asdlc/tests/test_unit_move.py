@@ -260,4 +260,4 @@ def test_routing_fails_when_a_unit_with_risk_moves_and_the_map_does_not_follow(t
     git(root, "add", "-A", "-f")
     out = run(root, *CHECKS["routing"])
     assert out.returncode != 0
-    assert "routed_files.payment: 4 is under the floor" in out.stderr
+    assert re.search(r"routed_files\.payment: \d+ is under the floor", out.stderr), out.stderr

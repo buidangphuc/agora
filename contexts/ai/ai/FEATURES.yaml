@@ -1167,10 +1167,10 @@ features:
     services: [ai, gateway]
     preconditions:
       login: buyer
-      data: "Reads `docker inspect` of the running ai container."
+      data: "Reads the ai service of the compose file."
     acceptance:
-      - "When the running `ai` container's environment is inspected"
-      - "Then none of its variables starts with `POSTGRES_`, `DATABASE_` or `DB_`, and none holds `listing_svc` or `listing_pass`"
+      - "When the environment of the `ai` container is read from the compose file"
+      - "Then none of its variables starts with `POSTGRES`, `DATABASE`, `DB_` or `PG`, and none holds a `postgres://` or `postgresql://` address"
     tags: [recsys, recommendations]
     status: not-testable
     tests:

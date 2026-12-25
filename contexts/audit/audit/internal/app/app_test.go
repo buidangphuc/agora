@@ -2,7 +2,6 @@ package app_test
 
 import (
 	"context"
-	"errors"
 	"net"
 	"os/exec"
 	"path/filepath"
@@ -21,12 +20,10 @@ import (
 	"google.golang.org/grpc/status"
 
 	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
 	"github.com/buidangphuc/agora/contexts/audit/audit/internal/app"
 	"github.com/buidangphuc/agora/contexts/audit/audit/internal/config"
-	"github.com/buidangphuc/agora/contexts/audit/audit/internal/store"
 	auditv1 "github.com/buidangphuc/agora/packages/go/gen/platform/audit/v1"
 )
 
@@ -99,15 +96,6 @@ func conn(t *testing.T, url string) *pgx.Conn {
 	return c
 }
 
-func exists(t *testing.T, url, qualified string) bool {
-	t.Helper()
-	var reg *string
-	if err := conn(t, url).QueryRow(context.Background(), "SELECT to_regclass($1)::text", qualified).Scan(&reg); err != nil {
-		t.Fatal(err)
-	}
-	return reg != nil
-}
-
 func count(t *testing.T, url, table string) int {
 	t.Helper()
 	var n int
@@ -115,16 +103,6 @@ func count(t *testing.T, url, table string) int {
 		t.Fatal(err)
 	}
 	return n
-}
-
-func schemaVersion(t *testing.T, url string) (int, bool) {
-	t.Helper()
-	var v int
-	var dirty bool
-	if err := conn(t, url).QueryRow(context.Background(), "SELECT version, dirty FROM schema_migrations").Scan(&v, &dirty); err != nil {
-		t.Fatalf("schema_migrations: %v", err)
-	}
-	return v, dirty
 }
 
 func TestRunFailsWhenDatabaseUnreachable(t *testing.T) {
@@ -166,10 +144,7 @@ func TestServerBinaryExcludesInMemoryStore(t *testing.T) {
 
 func TestRunWriteIsCommittedToPostgres(t *testing.T) {
 	// scenario: A written event is durable
-	url := testkit.Schema(t, testkit.SharedPostgres(t))
-	if err := app.Migrate(context.Background(), settings(testkit.FreePort(t), url)); err != nil {
-		t.Fatalf("migrate: %v", err)
-	}
+	url := testkit.MigratedDB(t).App
 	r := startApp(t, settings(testkit.FreePort(t), url))
 	waitServing(t, r)
 
@@ -196,108 +171,17 @@ func TestRunWriteIsCommittedToPostgres(t *testing.T) {
 	}
 }
 
-func TestMigrateUpMigratesEmptyDatabase(t *testing.T) {
-	// scenario: An empty database is migrated by migrate up
-	url := testkit.Schema(t, testkit.SharedPostgres(t))
-	if err := app.Migrate(context.Background(), settings(testkit.FreePort(t), url)); err != nil {
-		t.Fatalf("Migrate: %v", err)
-	}
-	if !exists(t, url, "audit_events") {
-		t.Error("audit_events missing after migrate up")
-	}
-	if !exists(t, url, "idx_audit_events_action_created") {
-		t.Error("idx_audit_events_action_created missing after migrate up")
-	}
-	if v, dirty := schemaVersion(t, url); v != 1 || dirty {
-		t.Errorf("schema_migrations = (%d, dirty=%v), want (1, false)", v, dirty)
-	}
-}
-
-func TestMigrateUpLeavesMigratedDatabaseUnchanged(t *testing.T) {
-	// scenario: A database already at version 1 is unchanged
-	url := testkit.Schema(t, testkit.SharedPostgres(t))
-	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
-		t.Fatalf("seed migrate: %v", err)
-	}
-	c := conn(t, url)
-	for _, id := range []string{"a1", "a2", "a3"} {
-		if _, err := c.Exec(context.Background(),
-			"INSERT INTO audit_events (id, actor_id, action) VALUES ($1::text, 'actor', 'act.'||$1::text)", id); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if err := app.Migrate(context.Background(), settings(testkit.FreePort(t), url)); err != nil {
-		t.Fatalf("Migrate: %v", err)
-	}
-	if n := count(t, url, "audit_events"); n != 3 {
-		t.Errorf("audit_events rows = %d, want 3", n)
-	}
-	if !exists(t, url, "idx_audit_events_action_created") {
-		t.Error("idx_audit_events_action_created missing after the second migrate up")
-	}
-	if v, dirty := schemaVersion(t, url); v != 1 || dirty {
-		t.Errorf("schema_migrations = (%d, dirty=%v), want (1, false)", v, dirty)
-	}
-}
-
-func TestMigrateUpFailsWhenMigrationStateIsDirty(t *testing.T) {
-	// scenario: A dirty migration state fails migrate up
-	url := testkit.Schema(t, testkit.SharedPostgres(t))
-	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
-		t.Fatalf("seed migrate: %v", err)
-	}
-	if _, err := conn(t, url).Exec(context.Background(), "UPDATE schema_migrations SET dirty = true"); err != nil {
-		t.Fatal(err)
-	}
-	if err := app.Migrate(context.Background(), settings(testkit.FreePort(t), url)); err == nil {
-		t.Fatal("Migrate returned nil on a dirty schema_migrations row")
-	}
-	if v, dirty := schemaVersion(t, url); v != 1 || !dirty {
-		t.Errorf("schema_migrations = (%d, dirty=%v), want (1, true) unchanged", v, dirty)
-	}
-}
-
 func TestRunDoesNotMigrate(t *testing.T) {
 	// scenario: Run does not migrate
-	url := testkit.Schema(t, testkit.SharedPostgres(t))
+	url := testkit.EmptyDB(t).Owner
 	r := startApp(t, settings(testkit.FreePort(t), url))
 	waitServing(t, r)
-	for _, table := range []string{"audit_events", "schema_migrations"} {
-		if exists(t, url, table) {
-			t.Errorf("table %s exists after boot; Run must not migrate", table)
-		}
+	if n := count(t, url, "pg_tables WHERE schemaname = 'public' AND tablename <> 'schema_migrations'"); n != 0 {
+		t.Errorf("%d tables exist after boot; Run must not migrate", n)
 	}
-}
-
-func TestMigrateUpSubcommandExitsNonZeroOnUnreachableDatabase(t *testing.T) {
-	// scenario: The migrate up subcommand is dispatched by main
-	bin := filepath.Join(t.TempDir(), "server")
-	build := exec.Command("go", "build", "-o", bin, "./cmd/server")
-	build.Dir = serviceRoot(t)
-	if out, err := build.CombinedOutput(); err != nil {
-		t.Fatalf("go build ./cmd/server: %v\n%s", err, out)
+	if n := count(t, url, "schema_migrations"); n != 0 {
+		t.Errorf("schema_migrations holds %d rows after boot, want none", n)
 	}
-
-	port := testkit.FreePort(t)
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	cmd := exec.CommandContext(ctx, bin, "migrate", "up")
-	cmd.Env = []string{"ENV=local", "GRPC_PORT=" + strconv.Itoa(port), "DATABASE_URL=" + closedDatabaseURL}
-	out, err := cmd.CombinedOutput()
-	if ctx.Err() != nil {
-		t.Fatalf("migrate up did not exit within 10s\n%s", out)
-	}
-	if err == nil {
-		t.Fatalf("migrate up exited 0 against an unreachable database\n%s", out)
-	}
-	if exitErr := (*exec.ExitError)(nil); !errors.As(err, &exitErr) {
-		t.Fatalf("migrate up failed to run: %v", err)
-	}
-	l, lerr := net.Listen("tcp", "127.0.0.1:"+strconv.Itoa(port))
-	if lerr != nil {
-		t.Fatalf("port %d is bound after migrate up: %v", port, lerr)
-	}
-	_ = l.Close()
 }
 
 func TestShutdownDrainsHealthFirst(t *testing.T) {
@@ -359,32 +243,5 @@ func TestUnknownHealthServiceNotFound(t *testing.T) {
 	_, err := grpc_health_v1.NewHealthClient(r.conn).Check(ctx, &grpc_health_v1.HealthCheckRequest{Service: "nope"})
 	if status.Code(err) != codes.NotFound {
 		t.Fatalf("Check(nope) code = %v, want NotFound (err=%v)", status.Code(err), err)
-	}
-}
-
-func TestMigrateUpNeedsOnlyEnvAndDatabaseURL(t *testing.T) {
-	// scenario: The migrate job of compose sets only ENV and DATABASE_URL
-	bin := filepath.Join(t.TempDir(), "server")
-	build := exec.Command("go", "build", "-o", bin, "./cmd/server")
-	build.Dir = serviceRoot(t)
-	if out, err := build.CombinedOutput(); err != nil {
-		t.Fatalf("go build ./cmd/server: %v\n%s", err, out)
-	}
-	run := func(env ...string) string {
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		cmd := exec.CommandContext(ctx, bin, "migrate", "up")
-		cmd.Env = env
-		out, err := cmd.CombinedOutput()
-		if err == nil || ctx.Err() != nil {
-			t.Fatalf("migrate up with %v: err = %v, want a non-zero exit within 10s\n%s", env, err, out)
-		}
-		return string(out)
-	}
-	if out := run("ENV=local", "DATABASE_URL="+closedDatabaseURL); !strings.Contains(out, "connection refused") {
-		t.Errorf("migrate up did not reach the database: %s", out)
-	}
-	if out := run("ENV=local"); !strings.Contains(out, "DATABASE_URL") {
-		t.Errorf("migrate up without a database URL does not name it: %s", out)
 	}
 }

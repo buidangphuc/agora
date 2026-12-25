@@ -94,9 +94,11 @@ def fake_change(tmp_path, changed):
     git.chmod(0o755)
 
 
-@pytest.mark.parametrize(("changed", "tested"), [("go.mod", True), ("go.sum", True), ("packages/go/pkg/x.go", True), ("package.json", False)])
+@pytest.mark.parametrize(("changed", "tested"), [("go.mod", True), ("go.sum", True), ("packages/go/pkg/x.go", True),
+                                                 ("{compose}/postgres-init/10-create-service-databases.sh", True), ("{compose}/infra.yaml", False),
+                                                 ("package.json", False)])
 def test_the_shared_go_packages_are_tested_when_the_root_module_changes(ci, tmp_path, changed, tested):
-    fake_change(tmp_path, changed)
+    fake_change(tmp_path, changed.format(compose=REAL.path("compose")))
     out, log = ci("changed", "go")
     assert summary(out)["go"] == ("PASS" if tested else "SKIP (no unit selected)"), out.stdout + out.stderr
     assert (f"{Path(REAL.path('go-sdk')).name}: go test -race -timeout 20m -p 2 ./..." in log) is tested

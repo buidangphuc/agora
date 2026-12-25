@@ -110,6 +110,40 @@ def test_a_directory_outside_the_map_fails(tmp_path):
     assert [e.split("/ is")[0] for e in errs] == ["contexts/ordering/ghost", "ghost"]
 
 
+def test_the_migrations_of_a_unit_with_a_database_belong_to_it(tmp_path):
+    small_tree(tmp_path)
+    path = tmp_path / "units.yaml"
+    path.write_text(path.read_text().replace("kind: go,", "kind: go, db: order_db, risk: [payment],"))
+    folder = "contexts/ordering/migrations/order"
+    assert units.load(tmp_path).risk_paths()["payment"] == ["contexts/ordering/order"]
+    (tmp_path / folder).mkdir(parents=True)
+    m = units.load(tmp_path)
+    write_floor(tmp_path, m.counts())
+    assert units.check(tmp_path) == []
+    assert [u.id for u in m.affected([f"{folder}/0001_init.up.sql"])] == ["order"]
+    assert m.risk_paths()["payment"] == ["contexts/ordering/order", folder]
+    (tmp_path / "contexts/ordering/migrations/ghost").mkdir()
+    assert [e.split("/ is")[0] for e in units.check(tmp_path)] == ["contexts/ordering/migrations/ghost"]
+
+
+def test_a_unit_without_a_database_has_no_migrations(tmp_path):
+    assert small_tree(tmp_path).unit("order").migrations is None
+
+
+@pytest.mark.parametrize("path", [
+    "{go-image}/migrations.Dockerfile", "{go-image}/migrations.Dockerfile.dockerignore", "{compose}/postgres-init/10-create-service-databases.sh",
+])
+def test_the_recipe_and_the_roles_of_migrations_select_every_go_unit(path):
+    real = REAL.expand(path)
+    assert (ROOT / real).is_file()
+    assert {u.id for u in REAL.affected([real], "go")} == {u.id for u in REAL.of_kind("go")}
+
+
+@pytest.mark.parametrize("name", ["go.Dockerfile", "migrations.Dockerfile"])
+def test_an_image_recipe_is_routed_to_every_risk_it_builds(name):
+    assert {"auth", "pii", "payment"} <= asdlc_config.route([REAL.expand(f"{{go-image}}/{name}")])
+
+
 def test_manifests_refuse_a_moved_unit_the_map_does_not_know(tmp_path):
     small_tree(tmp_path)
     (tmp_path / "contexts/ordering/order").rename(tmp_path / "contexts/ordering/moved")
@@ -165,7 +199,7 @@ def test_a_glob_that_matches_no_tracked_file_fails():
 def test_a_risk_tag_with_fewer_files_than_the_floor_fails():
     cfg = asdlc_config.load()
     cfg["risk_paths"] = {**cfg["risk_paths"], "payment": []}
-    assert [e for e in asdlc_config.tree_errors(config=cfg) if e.startswith("routed_files.payment: 4 is under")]
+    assert [e for e in asdlc_config.tree_errors(config=cfg) if e.startswith("routed_files.payment: 6 is under")]
 
 
 @pytest.mark.parametrize("path", [

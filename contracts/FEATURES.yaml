@@ -14436,3 +14436,243 @@ features:
       unit:
         - "contracts/platform/order/v1/net_facts_compat_test.go::TestNetFacts_EventsWithoutTheCorrectionFieldsParse"
     notes: "order-facts-corrections (order-lifecycle-contract): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: go-module.the-migrations-of-every-unit-are-checked
+    title: "The migrations of every unit are checked"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the folder of a unit is applied to an empty database, applied again, and applied to a database marked dirty"
+      - "Then the first two runs succeed, the last one is refused, and the service role has rights on every row and none on the schema or the version table"
+    tags: [go-module, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/audit/audit/internal/store/store_test.go::TestMigrationFolder"
+    notes: "migrations-leave-the-service: no user journey; verified by the named tests."
+
+  - id: go-module.the-runner-names-what-is-missing
+    title: "The runner names what is missing"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the argument, the folder, its SQL files or `DATABASE_URL` is missing, the address is malformed or the database is unreachable"
+      - "Then the run fails, names the cause and shows no password"
+    tags: [go-module, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/cmd/migrate/main_test.go::TestRunNamesWhatIsMissing"
+    notes: "migrations-leave-the-service: no user journey; verified by the named tests."
+
+  - id: go-module.the-runner-applies-a-folder-once
+    title: "The runner applies a folder once"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the runner runs twice on an empty database"
+      - "Then both runs succeed, and the version is the newest one after each"
+    tags: [go-module, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/cmd/migrate/main_test.go::TestRunAppliesTheFolderOnce"
+    notes: "migrations-leave-the-service: no user journey; verified by the named tests."
+
+  - id: go-module.the-runner-refuses-a-dirty-database
+    title: "The runner refuses a dirty database"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the version of the database is marked dirty"
+      - "Then the run fails, names the version and changes nothing"
+    tags: [go-module, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/cmd/migrate/main_test.go::TestRunRefusesADirtyDatabase"
+    notes: "migrations-leave-the-service: no user journey; verified by the named tests."
+
+  - id: go-module.a-stopped-run-is-not-a-success
+    title: "A stopped run is not a success"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the runner is told to stop before it is done"
+      - "Then it returns an error"
+    tags: [go-module, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/cmd/migrate/main_test.go::TestAStoppedRunIsNotASuccess"
+    notes: "migrations-leave-the-service: no user journey; verified by the named tests."
+
+  - id: go-module.a-changed-migration-selects-its-unit
+    title: "A changed migration selects its unit"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When a file of a migration folder changes"
+      - "Then exactly the unit of its database is selected"
+    tags: [go-module, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_units.py::test_the_migrations_of_a_unit_with_a_database_belong_to_it"
+    notes: "migrations-leave-the-service: no user journey; verified by the named tests."
+
+  - id: go-module.the-migration-image-holds-the-runner-and-the-sql-of-one-context
+    title: "The migration image holds the runner and the SQL of one context"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the recipe and its allow-list are read"
+      - "Then the final image runs as non-root and copies only the runner and the folder in `UNIT`"
+    tags: [go-module, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_root_go_module.py::test_a_migration_image_holds_the_runner_and_the_sql_of_one_context"
+    notes: "migrations-leave-the-service: no user journey; verified by the named tests."
+
+  - id: go-module.a-changed-recipe-selects-every-go-unit
+    title: "A changed recipe selects every Go unit"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the recipe, its allow-list or the bootstrap script changes"
+      - "Then every Go unit is selected"
+    tags: [go-module, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_units.py::test_the_recipe_and_the_roles_of_migrations_select_every_go_unit"
+    notes: "migrations-leave-the-service: no user journey; verified by the named tests."
+
+  - id: go-module.a-changed-bootstrap-runs-the-tests-of-its-roles
+    title: "A changed bootstrap runs the tests of its roles"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the bootstrap script of compose changes and the go job picks what to test"
+      - "Then the tests of packages/go run"
+    tags: [go-module, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ci_local_units.py::test_the_shared_go_packages_are_tested_when_the_root_module_changes"
+    notes: "migrations-leave-the-service: no user journey; verified by the named tests."
+
+  - id: go-module.migrations-run-as-the-owner-role
+    title: "Migrations run as the owner role"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When a folder is applied with the login of the migrator"
+      - "Then every table belongs to the owner role"
+    tags: [go-module, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/testkit/migrated_test.go::TestMigrationsRunAsTheOwnerRole"
+    notes: "migrations-leave-the-service: no user journey; verified by the named tests."
+
+  - id: go-module.the-service-role-cannot-change-the-schema
+    title: "The service role cannot change the schema"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the service role creates, alters, drops or truncates a table, or touches the version table"
+      - "Then Postgres refuses each, while reading and writing rows works"
+    tags: [go-module, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/testkit/migrated_test.go::TestTheServiceRoleWritesRowsOnly"
+    notes: "migrations-leave-the-service: no user journey; verified by the named tests."
+
+  - id: go-module.the-bootstrap-runs-again-on-a-live-server
+    title: "The bootstrap runs again on a live server"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the bootstrap runs a second time after a password was changed"
+      - "Then no row and no version is lost, and the configured password works again"
+    tags: [go-module, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/testkit/bootstrap_internal_test.go::TestTheBootstrapRunsAgainOnALiveServer"
+    notes: "migrations-leave-the-service: no user journey; verified by the named tests."
+
+  - id: go-module.a-migration-that-breaks-the-roles-is-refused
+    title: "A migration that breaks the roles is refused"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When a migration takes a right on rows from the service role, or lets it change a schema or the database, empty a table, or use the version table"
+      - "Then the check fails and names the table or the statement"
+    tags: [go-module, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/testkit/check_internal_test.go::TestCheckMigrationsNamesTheBrokenRule"
+    notes: "migrations-leave-the-service: no user journey; verified by the named tests."
+
+  - id: go-module.tests-do-not-share-rows
+    title: "Tests do not share rows"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When two tests ask for a database of the same folder and one writes a row"
+      - "Then the other one does not see it"
+    tags: [go-module, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/testkit/migrated_test.go::TestEachTestGetsItsOwnDatabase"
+    notes: "migrations-leave-the-service: no user journey; verified by the named tests."
+
+  - id: go-module.the-unit-is-found-from-the-working-directory
+    title: "The unit is found from the working directory"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When a test inside a unit asks for an empty database"
+      - "Then it gets one with the roles of that unit"
+    tags: [go-module, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/testkit/migrated_test.go::TestTheUnitIsFoundFromTheWorkingDirectory"
+    notes: "migrations-leave-the-service: no user journey; verified by the named tests."

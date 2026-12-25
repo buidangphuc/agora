@@ -440,6 +440,9 @@ inputs:
     - go.sum
     - "{go-image}/go.Dockerfile"
     - "{go-image}/go.Dockerfile.dockerignore"
+    - "{go-image}/migrations.Dockerfile"
+    - "{go-image}/migrations.Dockerfile.dockerignore"
+    - "{compose}/postgres-init/"
   web:
     - "{proto}/"
     - package.json

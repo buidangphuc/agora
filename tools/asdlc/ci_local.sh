@@ -191,11 +191,13 @@ check_contracts() {
   check_go "$1" "$2"
 }
 job_go() {
+  local compose
   if [ -z "${DOCKER_HOST:-}" ] && have docker; then
     DOCKER_HOST=$(docker context inspect --format '{{.Endpoints.docker.Host}}'); export DOCKER_HOST
   fi
   export TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock GO_SDK_REQUIRE_DOCKER=1
-  if shared_selected go-sdk go.mod go.sum; then check_unit check_go go-sdk "$($PY tools/asdlc/units.py --path go-sdk)"; fi
+  compose=$($PY tools/asdlc/units.py --path compose)
+  if shared_selected go-sdk go.mod go.sum "$compose/postgres-init/10-create-service-databases.sh"; then check_unit check_go go-sdk "$($PY tools/asdlc/units.py --path go-sdk)"; fi
   if shared_selected contracts; then check_unit check_contracts contracts "$($PY tools/asdlc/units.py --path contracts)"; fi
   each_unit check_go go
   return $UNIT_RC

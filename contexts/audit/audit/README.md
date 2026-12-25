@@ -23,7 +23,7 @@ None. There is no Kafka code in this unit.
 
 ## Data
 
-Database `audit_db` (role `audit_svc`) on the stack's shared Postgres. One table, `audit_events`, from `internal/store/migrations/0001_init.up.sql`:
+Database `audit_db` (role `audit_app`, which reads and writes rows only) on the stack's shared Postgres. One table, `audit_events`, from `contexts/audit/migrations/audit/0001_init.up.sql`:
 
 | Column | Type |
 |---|---|
@@ -36,7 +36,7 @@ Database `audit_db` (role `audit_svc`) on the stack's shared Postgres. One table
 
 Indexes: `(actor_id, created_at DESC)`, `(target_type, target_id, created_at DESC)` and `(action, created_at DESC)`. Rows are immutable: the code never issues `UPDATE` or `DELETE`, and there is no such RPC.
 
-The binary embeds the migrations: `server migrate up` (needs only `ENV` and `DATABASE_URL`) applies them and exits non-zero on failure or a dirty state. `app.Run` never migrates and fails boot when Postgres is unreachable.
+The service holds no migration. The SQL is in `contexts/audit/migrations/audit`; the image `agora-audit-migrations` (`infra/docker/migrations.Dockerfile`) applies it as the role `audit_owner`, and exits non-zero on failure or a dirty state. `app.Run` never migrates and fails boot when Postgres is unreachable.
 
 ## Configuration
 
