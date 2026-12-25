@@ -16,7 +16,12 @@ import (
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/config"
 )
 
-var ErrContentTypeNotAllowed = errors.New("content type not allowed")
+const maxImageBytes = 10 << 20
+
+var (
+	ErrContentTypeNotAllowed = errors.New("content type not allowed")
+	ErrImageSizeInvalid      = errors.New("size_bytes must be between 1 and 10485760")
+)
 
 var allowedImageTypes = map[string]string{
 	"image/jpeg": ".jpg",
@@ -27,7 +32,7 @@ var allowedImageTypes = map[string]string{
 
 // StorageClient provides presigned upload URLs and public access URLs for product media.
 type StorageClient interface {
-	GetPresignedUploadURL(ctx context.Context, contentType, filename string) (uploadURL, imageKey, publicURL string, err error)
+	GetPresignedUploadURL(ctx context.Context, contentType, filename string, size int64) (uploadURL, imageKey, publicURL string, err error)
 }
 
 // S3Storage generates standard S3 SigV4 presigned PUT URLs compatible with MinIO and AWS S3.
@@ -63,10 +68,14 @@ func PublicBase(cfg config.Storage) string {
 func (s *S3Storage) GetPresignedUploadURL(
 	_ context.Context,
 	contentType, _ string,
+	size int64,
 ) (uploadURL, imageKey, publicURL string, err error) {
 	ext, ok := allowedImageTypes[contentType]
 	if !ok {
 		return "", "", "", ErrContentTypeNotAllowed
+	}
+	if size < 1 || size > maxImageBytes {
+		return "", "", "", ErrImageSizeInvalid
 	}
 	imageKey = fmt.Sprintf("%s%s", uuid.New().String(), ext)
 
@@ -102,12 +111,12 @@ func (s *S3Storage) GetPresignedUploadURL(
 	query.Set("X-Amz-Credential", credential)
 	query.Set("X-Amz-Date", amzDate)
 	query.Set("X-Amz-Expires", fmt.Sprintf("%d", expires))
-	query.Set("X-Amz-SignedHeaders", "content-type;host")
+	signedHeaders := "content-length;content-type;host"
+	query.Set("X-Amz-SignedHeaders", signedHeaders)
 
 	canonicalQuery := query.Encode()
 
-	canonicalHeaders := fmt.Sprintf("content-type:%s\nhost:%s\n", contentType, host)
-	signedHeaders := "content-type;host"
+	canonicalHeaders := fmt.Sprintf("content-length:%d\ncontent-type:%s\nhost:%s\n", size, contentType, host)
 	payloadHash := "UNSIGNED-PAYLOAD"
 
 	canonicalRequest := fmt.Sprintf(

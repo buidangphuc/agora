@@ -303,6 +303,7 @@ func (h *ListingHandler) GetImageUploadUrl( //nolint:revive
 		ctx,
 		req.GetContentType(),
 		req.GetFilename(),
+		req.GetSizeBytes(),
 	)
 	if err != nil {
 		return nil, fail(ctx, err)
