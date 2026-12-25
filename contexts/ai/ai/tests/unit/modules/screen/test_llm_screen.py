@@ -90,11 +90,11 @@ async def test_unparseable_output_is_review(reply: str):
 async def test_the_prompt_names_every_reason_the_screen_may_give():
     llm = _FakeLLM(json.dumps({"verdict": "allow", "labels": []}))
     await _screen(llm)
-    system_text = str(list(llm.inputs[0])[0].content)
+    system_text = str(next(iter(llm.inputs[0])).content)
 
     texts = {
         name.removeprefix("MODERATION_REASON_").lower()
-        for name in listing_pb2.ModerationReason.keys()
+        for name in listing_pb2.ModerationReason.DESCRIPTOR.values_by_name
     }
     offered = texts - {"unspecified", "seller_enforcement", "duplicate"}
     assert set(SCREEN_REASONS) == offered
