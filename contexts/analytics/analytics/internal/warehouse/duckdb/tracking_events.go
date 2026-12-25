@@ -40,7 +40,7 @@ func buildInsertSQL() string {
 	for i, c := range warehouse.Schema {
 		types[i] = c.DuckDBType
 	}
-	return buildIdempotentInsert(warehouse.TableName, warehouse.ColumnNames(), types)
+	return buildInsert(warehouse.TableName, warehouse.ColumnNames(), types)
 }
 
 // Write appends the batch in one transaction — DuckDB strongly prefers bulk
@@ -73,9 +73,14 @@ func (w *Writer) Write(ctx context.Context, batch []*warehouse.TrackingRecord) e
 		return err
 	}
 
+	fresh, err := newRows(ctx, tx, warehouse.TableName, batch, func(r *warehouse.TrackingRecord) string { return r.EventID })
+	if err != nil {
+		_ = tx.Rollback()
+		return err
+	}
+
 	ingestedAt := w.now().UTC()
-	var inserted int64
-	for _, r := range batch {
+	for _, r := range fresh {
 		props, err := marshalProperties(r.Properties)
 		if err != nil {
 			_ = tx.Rollback()
@@ -87,7 +92,7 @@ func (w *Writer) Write(ctx context.Context, batch []*warehouse.TrackingRecord) e
 			principalID, sessionID, anonymousID = pseudo, pseudo, pseudo
 			propsArg, gaClient = nil, nil
 		}
-		res, err := stmt.ExecContext(ctx,
+		if _, err := stmt.ExecContext(ctx,
 			r.EventID,
 			r.EventType,
 			r.ListingID,
@@ -122,24 +127,16 @@ func (w *Writer) Write(ctx context.Context, batch []*warehouse.TrackingRecord) e
 			r.ConsentAnalytics,
 			r.ConsentMarketing,
 			r.ConsentPersonalization,
-			r.EventID, // NOT EXISTS dedupe key
-		)
-		if err != nil {
+		); err != nil {
 			_ = tx.Rollback()
 			return fmt.Errorf("insert row %s: %w", r.EventID, err)
-		}
-		// The anti-join inserts 0 rows for a duplicate event_id.
-		if n, rerr := res.RowsAffected(); rerr == nil {
-			inserted += n
-		} else {
-			inserted++ // driver reports nothing: do not invent duplicates
 		}
 	}
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("commit batch: %w", err)
 	}
 	// Counter failures must never block ingestion (analytics-data-quality D1).
-	if dup := int64(len(batch)) - inserted; dup > 0 {
+	if dup := int64(len(batch) - len(fresh)); dup > 0 {
 		if err := w.addCounters(ctx, ingestedAt, 0, dup); err != nil {
 			slog.WarnContext(ctx, "tracking ingest counters not updated", "err", err)
 		}
