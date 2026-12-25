@@ -222,6 +222,12 @@ export interface ViewOrderReturn {
   statusText: string;
   canEscalate: boolean;
   autoRefundAt: string;
+  /** The parts of a return of an order never paid online; 0 for one paid online. */
+  cashPart: number;
+  xuPart: number;
+  voucherPart: number;
+  /** Empty until the parts are final. */
+  valuedAt: string;
 }
 
 export function getReturnStatusText(s: ReturnStatus): string {
@@ -251,5 +257,9 @@ export function mapReturn(r: OrderReturn): ViewOrderReturn {
     statusText: getReturnStatusText(r.status),
     canEscalate: r.canEscalate,
     autoRefundAt: isoTs(r.autoRefundAt),
+    cashPart: Number(r.cashPart) || 0,
+    xuPart: Number(r.xuPart) || 0,
+    voucherPart: Number(r.voucherPart) || 0,
+    valuedAt: isoTs(r.valuedAt),
   };
 }

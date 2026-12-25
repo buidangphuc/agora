@@ -369,7 +369,11 @@ func (s *OrderService) SweepOwedReleases(ctx context.Context, now time.Time) err
 	if promotionDown || ctx.Err() != nil {
 		return err
 	}
-	return errors.Join(err, s.sweepOwedXuReleases(ctx, cancelledBefore))
+	promotionDown, xuErr := s.sweepOwedXuReleases(ctx, cancelledBefore)
+	if promotionDown || ctx.Err() != nil {
+		return errors.Join(err, xuErr)
+	}
+	return errors.Join(err, xuErr, s.sweepOwedReturnXu(ctx))
 }
 
 func (s *OrderService) sweepOwedFlashReleases(ctx context.Context, cancelledBefore time.Time) (promotionDown bool, err error) {

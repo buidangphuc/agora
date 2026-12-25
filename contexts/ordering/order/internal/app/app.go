@@ -177,6 +177,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		store.WithReturnOutbox(events.BuildReturnRefundedOutboxRow),
 		store.WithReturnRequestedOutbox(events.BuildReturnRequestedOutboxRow),
 		store.WithReturnSettledOutbox(events.BuildReturnSettledOutsideOutboxRow),
+		store.WithCodShareReversedOutbox(events.BuildCodPlatformShareReversedOutboxRow),
 		store.WithCodFlagRule(store.CodFlagRule{Window: s.CodRefundFlagWindow(), MinOrders: s.CodFlag.MinOrders, Percent: s.CodFlag.Percent}),
 		store.WithReturnListingSalesOutbox(events.BuildListingSalesChangedOutboxRow),
 		store.WithReturnAutoApproveAfter(s.ReturnAutoApproveAfter()),

@@ -40,6 +40,9 @@ func BuildCompletedOutboxRow(order store.Order) (outbox.Row, error) {
 		CompletedBy: orderv1.CompletedBy(order.CompletedBy),
 		PaidOnline:  order.PaidAt != nil,
 		CompletedAt: timestamppb.New(completedAt),
+
+		XuAmount:               order.XuAmount,
+		PlatformDiscountAmount: order.PlatformDiscountAmount,
 	}
 	if order.ReturnWindowEndsAt != nil {
 		ev.ReturnWindowEndsAt = timestamppb.New(order.ReturnWindowEndsAt.UTC())

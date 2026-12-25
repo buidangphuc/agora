@@ -50,7 +50,7 @@ Erasure is not an RPC: a user is erased only by the `UserErased` event on `ident
 | `SponsoredService/PauseAdCampaign`, `ResumeAdCampaign` | Requires `listing.write` (or `promotion.admin`); empty `campaign_id` is `InvalidArgument`. One conditional `UPDATE` scoped to the caller's seller id (`internal/store/sponsored.go:37`): pause moves `ACTIVE`, `PAUSED` or `PAUSED_BUDGET` to `PAUSED`; resume moves `PAUSED` to `ACTIVE` only while `budget - spent >= bid`, and an `ACTIVE` campaign is returned unchanged. Any other state (ended, `PAUSED_BUDGET` on resume, budget left below the bid) is `FailedPrecondition`; an unknown id or another seller's campaign is `NotFound`. |
 | `SponsoredService/RecordAdClick` | None (public). Empty `impression_token` is `InvalidArgument`, unknown `NotFound`. Consumes the token in one transaction and charges the bid only for the first click of a signed-in user per campaign and Vietnam day; an anonymous or repeated click adds 1 to `unbilled_clicks` and is answered with `charged=false`; an expired or already clicked token, a click by the campaign's own seller, a non-active campaign or budget left below the bid is answered with `charged=false`; a charge that leaves less than one bid sets `PAUSED_BUDGET` (`internal/store/sponsored.go:270`). Store errors are `Unavailable`. |
 | `XuService/CheckIn`, `GetMyXu`, `ListMyXuEntries` | A signed-in `user` principal, no scope; `Unauthenticated` for anonymous, `PermissionDenied` for a service. The user is the caller. See [Xu](#xu). |
-| `XuService/GetXuBalance`, `HoldXu`, `BindXu`, `ReleaseXu` | SERVICE principal holding `promotion.reserve` only; not routed at the gateway. See [Xu of a checkout](#xu-of-a-checkout). |
+| `XuService/GetXuBalance`, `HoldXu`, `BindXu`, `ReleaseXu`, `ReturnXu` | SERVICE principal holding `promotion.reserve` only; not routed at the gateway. See [Xu of a checkout](#xu-of-a-checkout). |
 | `XuService/GetXuLiability` | Admin (scopes `admin` and `promotion.admin`). Sums over all users: live xu, live xu that expire within 30 days, xu earned in the last 30 days by source. Not audited. |
 
 Also served: `grpc.health.v1.Health` (service `""` follows the `postgres` check, service `liveness` does not) and gRPC reflection (`GRPC_REFLECTION_ENABLED`, default false, only allowed when `ENV` is `local` or `test`).
@@ -117,7 +117,7 @@ nothing more; other shares are `AlreadyExists`.
   one `RETURN` lot of 30 days; xu of an expired `RETURN` lot are not renewed, and the history shows the return and the expiry.
 - A refund of a paid order returns its xu part: `PaymentRefunded` on `payment.events` (group `promotion.payment`, dead letters on
   `payment.events.promotion.dlq`). `store.Return` books each refund key once and never more than the hold still has, so a release and a
-  refund of one order pay once. An order without a hold is parked; a hold of an erased buyer is acknowledged without a booking.
+  refund of one order pay once. `order` calls `ReturnXu` for the returns of cash orders, which `payment` does not know. An order without a hold is parked; a hold of an erased buyer is acknowledged without a booking.
 - The erasure empties `user_id` in the holds and deletes their lots. A later release returns 0 and creates no account.
 - Closed holds are kept.
 

@@ -208,6 +208,10 @@ describe("OrderActions return", () => {
         statusText: "Chờ duyệt",
         canEscalate: false,
         autoRefundAt: "",
+        cashPart: 0,
+        xuPart: 0,
+        voucherPart: 0,
+        valuedAt: "",
       },
     });
     renderActions({ canReturn: true });

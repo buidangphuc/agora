@@ -15,15 +15,20 @@ export function refundParts(money: number, xu: number): string {
 
 export type ReturnAction = "approve" | "reject" | "refund" | "settle";
 
-/** The actions a return offers; an order never paid online is settled outside instead of refunded. */
+/**
+ * The actions a return offers; an order never paid online is settled outside instead of refunded, and
+ * cannot be rejected once its parts are final.
+ */
 export function returnActions(
   status: ReturnStatus,
   paidOnline: boolean,
+  valued = false,
 ): ReturnAction[] {
   switch (status) {
     case ReturnStatus.PENDING:
       return ["approve", "reject"];
     case ReturnStatus.APPROVED:
+      if (valued) return ["settle"];
       return paidOnline ? ["refund", "reject"] : ["settle", "reject"];
     default:
       return [];

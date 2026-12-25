@@ -142,6 +142,28 @@ func (s *Service) VoidCancelledOrder(ctx context.Context, orderID string) error 
 	return s.RefundCancelledOrder(ctx, orderID)
 }
 
+func (s *Service) CreditCodShare(ctx context.Context, share store.CodShare) error {
+	if s.settle == nil {
+		return ErrSettlementNotConfigured
+	}
+	if err := s.settle.CreditCodShare(ctx, share); err != nil {
+		return err
+	}
+	s.logger.InfoContext(ctx, "platform share credited", "order_id", share.OrderID, "xu", share.Xu, "voucher", share.Voucher)
+	return nil
+}
+
+func (s *Service) ReverseCodShare(ctx context.Context, reversal store.CodShareReversal) error {
+	if s.settle == nil {
+		return ErrSettlementNotConfigured
+	}
+	if err := s.settle.ReverseCodShare(ctx, reversal); err != nil {
+		return err
+	}
+	s.logger.InfoContext(ctx, "platform share reversed", "order_id", reversal.OrderID, "return_id", reversal.ReturnID, "xu", reversal.Xu, "voucher", reversal.Voucher)
+	return nil
+}
+
 // GetOrderSettlement reads the settlement breakdown of an order without writing.
 // ErrNotSettled when the order has no settled payment or no credit yet.
 func (s *Service) GetOrderSettlement(ctx context.Context, orderID string) (store.OrderSettlementView, error) {

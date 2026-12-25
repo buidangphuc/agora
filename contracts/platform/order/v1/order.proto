@@ -409,6 +409,15 @@ message OrderReturn {
   // 7 days; and when it is APPROVED for 3 days or more and the order was never paid online.
   bool can_escalate = 10;
   google.protobuf.Timestamp auto_refund_at = 11;
+  // The parts of refund_amount for an order that was never paid online: the cash the seller gives back
+  // outside the system, and the xu that Agora returns. Until valued_at is set they are the parts the
+  // return would have now. 0 for an order paid online, whose parts are the refunds of the payment.
+  int64 cash_part = 12;
+  int64 xu_part = 13;
+  // The part of the platform voucher that the platform takes back from the seller besides the xu.
+  int64 voucher_part = 14;
+  // When the parts became final. The return can no longer be rejected after it.
+  google.protobuf.Timestamp valued_at = 15;
 }
 
 message CreateReturnRequestRequest {
@@ -831,6 +840,8 @@ message ReturnSettledOutside {
   string seller_id = 4;
   int64 refund_amount = 5;
   google.protobuf.Timestamp settled_at = 6;
+  // The xu that Agora returns to the buyer for this return.
+  int64 xu_amount = 7;
 }
 
 // OrderCancelled is emitted (via the outbox, to order.events) in the same
@@ -920,6 +931,24 @@ message OrderCompleted {
   google.protobuf.Timestamp completed_at = 7;
   google.protobuf.Timestamp return_window_ends_at = 8;
   bool paid_online = 9;
+  // What the platform pays of the order: its xu and its share of the platform voucher, always in full,
+  // also when a return was valued before. payment credits their sum to the seller of an order that was
+  // not paid online.
+  int64 xu_amount = 10;
+  int64 platform_discount_amount = 11;
+}
+
+// CodPlatformShareReversed is emitted once per return (via the outbox, to order.events) in the same
+// transaction that fixes the parts of a return of an order that was never paid online: when the seller
+// settles it outside the system, when it has been approved for 3 days, or when a ruling favours the
+// buyer. payment takes the sum back from the seller, before or after the order is completed.
+message CodPlatformShareReversed {
+  string return_id = 1;
+  string order_id = 2;
+  string seller_id = 3;
+  int64 xu_amount = 4;
+  int64 platform_discount_amount = 5;
+  google.protobuf.Timestamp reversed_at = 6;
 }
 
 // ReturnRequested is emitted once per created return (via the outbox, to order.events);

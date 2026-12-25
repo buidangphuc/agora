@@ -30,6 +30,7 @@ type XuStore interface {
 	Hold(ctx context.Context, checkoutID, userID string, shares []store.XuShare, now time.Time) (int64, error)
 	Bind(ctx context.Context, checkoutID string, now time.Time) error
 	Release(ctx context.Context, target store.XuHoldTarget, now time.Time) (int64, error)
+	Return(ctx context.Context, orderID, key string, amount int64, now time.Time) (int64, error)
 }
 
 type XuHandler struct {

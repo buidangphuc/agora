@@ -130,6 +130,10 @@ describe("orders gateway wrapper", () => {
         statusText: "Đã hoàn tiền",
         canEscalate: false,
         autoRefundAt: "",
+        cashPart: 0,
+        xuPart: 0,
+        voucherPart: 0,
+        valuedAt: "",
       },
     ]);
   });

@@ -173,7 +173,7 @@ func buildOrderNotification(ctx context.Context, logger *slog.Logger, msg proto.
 			return skip("ReturnSettledOutside")
 		}
 		return orderNotification(e.GetBuyerId(), "Người bán báo đã hoàn tiền",
-			"Người bán báo đã hoàn tiền cho đơn "+e.GetOrderId()+" ngoài hệ thống. Nếu chưa nhận được tiền, hãy báo trong 7 ngày",
+			"Người bán báo đã hoàn tiền cho đơn "+e.GetOrderId()+" ngoài hệ thống. "+returnedXuText(e.GetXuAmount())+"Nếu chưa nhận được tiền, hãy báo trong 7 ngày",
 			"/account/orders/"+e.GetOrderId()+"?tab=returns"), nil
 	case *orderv1.OrderRefundRecorded:
 		if e.GetBuyerId() == "" {
@@ -222,6 +222,13 @@ func returnRefundText(e *orderv1.ReturnRefunded) (title, body string) {
 	default:
 		return title, body + ": tiền về phương thức thanh toán, xu về tài khoản xu của bạn"
 	}
+}
+
+func returnedXuText(xu int64) string {
+	if xu == 0 {
+		return ""
+	}
+	return fmt.Sprintf("%d xu được trả về tài khoản xu của bạn. ", xu)
 }
 
 func partsText(money, xu int64, currency string) string {

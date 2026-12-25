@@ -61,8 +61,8 @@ func TestMigrationsApplyUpDownUp(t *testing.T) {
 			AND tablename = 'payout_requests' AND indexdef LIKE '%(status, created_at, id)'`)
 	}
 	want := tables()
-	if want != 14 || queueIndexes() != 1 {
-		t.Fatalf("after up: tables = %d queue indexes = %d, want 14 and 1", want, queueIndexes())
+	if want != 16 || queueIndexes() != 1 {
+		t.Fatalf("after up: tables = %d queue indexes = %d, want 16 and 1", want, queueIndexes())
 	}
 	for _, name := range downs {
 		mustExec(t, pool, migrationSQL(t, name))

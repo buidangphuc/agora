@@ -202,6 +202,10 @@ describe("Order page returns tab", () => {
         statusText: "Đã duyệt",
         canEscalate: false,
         autoRefundAt: "",
+        cashPart: 0,
+        xuPart: 0,
+        voucherPart: 0,
+        valuedAt: "",
       },
     ]);
     await renderPage("returns");

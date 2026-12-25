@@ -63,6 +63,11 @@ enum WalletTransactionType {
   // Returns to the platform the xu part of a sale that goes back to the buyer as xu. One entry per
   // refund key.
   WALLET_TRANSACTION_TYPE_XU_CLAWBACK = 9;
+  // The xu and the platform voucher share of a completed cash-on-delivery order, paid by the platform.
+  // The reference is the order.
+  WALLET_TRANSACTION_TYPE_COD_PLATFORM_SHARE = 10;
+  // The part of a COD_PLATFORM_SHARE that a return takes back. One entry per return.
+  WALLET_TRANSACTION_TYPE_COD_SHARE_REVERSAL = 11;
 }
 
 enum WalletEntryStatus {

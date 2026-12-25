@@ -40,6 +40,11 @@ func (s *scriptedReturns) ReapproveReturn(context.Context, string, int64) (store
 	return s.ret, s.reapproveErr
 }
 
+func (s *scriptedReturns) ValueReturn(context.Context, string) (store.OrderReturn, error) {
+	s.moves = append(s.moves, "value")
+	return s.ret, nil
+}
+
 func TestDisputeRulingIsAcknowledgedParkedOrRetried(t *testing.T) {
 	for _, tc := range []struct {
 		name    string

@@ -216,4 +216,26 @@ describe("return view", () => {
     expect(deadline.autoRefundAt).toBe("2026-12-26T03:00:00.000Z");
     expect(ret(ReturnStatus.APPROVED, false).autoRefundAt).toBe("");
   });
+
+  it("maps the parts of a cash return and when they became final", () => {
+    const valued = mapReturn(
+      new OrderReturn({
+        status: ReturnStatus.APPROVED,
+        cashPart: 30000n,
+        xuPart: 20000n,
+        voucherPart: 5000n,
+        valuedAt: Timestamp.fromDate(new Date("2026-12-26T03:00:00Z")),
+      }),
+    );
+    expect(valued).toMatchObject({
+      cashPart: 30000,
+      xuPart: 20000,
+      voucherPart: 5000,
+      valuedAt: "2026-12-26T03:00:00.000Z",
+    });
+    expect(ret(ReturnStatus.APPROVED, false)).toMatchObject({
+      xuPart: 0,
+      valuedAt: "",
+    });
+  });
 });

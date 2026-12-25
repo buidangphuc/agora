@@ -61,7 +61,7 @@ the own transaction. The
 |---|---|---|---|---|
 | Produces | `payment.events` | `platform.payment.v1.PaymentSettled` in an `EventEnvelope` | `order_id` | Emitted only when a payment is settled PAID. A failed payment emits nothing. |
 | Produces | `payment.events` | `platform.payment.v1.PaymentRefunded` in an `EventEnvelope` | `order_id` | One per refund with applied money or xu, whatever its source, written in the transaction of `ApplyRefund`. Event id `payment-refunded:<refund key>`. Same outbox aggregate as `PaymentSettled`, so the rows of one order leave in order. `amount` and `refunded_total` are money, `xu_amount` the xu that `promotion` returns, `requested_amount` the asked value. No buyer id and no reason. |
-| Consumes | `order.events` | `platform.order.v1.OrderPaidEvent`, `platform.order.v1.OrderPlaced` (only `PAYMENT_METHOD_NOT_NEEDED`), `platform.order.v1.OrderCancelled`, `platform.order.v1.ReturnRefunded` (others ignored) | `order_id` | Group `payment.settlement`; poison records go to `order.events.payment-settlement.dlq`. Credits the seller; refunds the remainder of a cancelled paid order; refunds an RMA return. |
+| Consumes | `order.events` | `platform.order.v1.OrderPaidEvent`, `platform.order.v1.OrderPlaced` (only `PAYMENT_METHOD_NOT_NEEDED`), `platform.order.v1.OrderCancelled`, `platform.order.v1.ReturnRefunded`, `platform.order.v1.OrderCompleted` (only with a platform share and not paid online), `platform.order.v1.CodPlatformShareReversed` (others ignored) | `order_id` | Group `payment.settlement`; poison records go to `order.events.payment-settlement.dlq`. Credits the seller; refunds the remainder of a cancelled paid order; refunds an RMA return. |
 | Consumes | `identity.events` | `platform.identity.v1.UserErased` (others ignored) | `user_id` | Group `payment.erasure`; poison records (no `user_id`, undecodable) go to `identity.events.payment.dlq`. Masks `account_number` and `account_name` of every `payout_requests` row of the seller with `Đã xóa`; amounts, status and ledger rows are kept. Idempotent; logs the event id only. |
 
 - `event_id` (the outbox primary key) is the envelope `event_id`. Delivery is at-least-once, so
@@ -104,7 +104,10 @@ cancelled order there.
 - An order of 0 dong (`PAYMENT_METHOD_NOT_NEEDED`) is settled by its `OrderPlaced`: one `PAID` transaction of 0 with the xu of the order and
   its `PaymentSettled` row in one transaction (`SettleFreeOrder`), only when the order has none. Its seller is credited like any other. A sum
   of 0 (a shop voucher covers the order) writes no entry.
-- In the same transaction it books one negative `COMMISSION` row, `COMMISSION_RATE_BPS` of the items subtotal less the
+- A completed cash-on-delivery order has no payment here. For its xu and its platform voucher share the seller gets one `COD_PLATFORM_SHARE`
+  entry with the order id as reference, without a commission (`internal/store/cod_share.go`). `CodPlatformShareReversed` is stored per return
+  and books a `COD_SHARE_REVERSAL`; under the seller lock the credit books reversals that came first, so both orders end the same.
+- In the same transaction as a payment credit it books one negative `COMMISSION` row, `COMMISSION_RATE_BPS` of the items subtotal less the
   shop discount, rounded half up. A refund of the payment writes a `COMMISSION_REVERSAL` in proportion to the refunded
   value. An event without the four breakdown fields credits the money and the xu of the transaction, books no commission and
   increments `payment_commission_skipped`; a negative or inconsistent breakdown goes to the DLQ.
@@ -233,7 +236,7 @@ type and reference). Held amounts and the `GetOrderSettlement` net include it.
 
 Withdrawable = `max(0, balance - held)`; `held` is the unrefunded part (credit less its commission, plus the
 deductions, commission reversals and voucher clawbacks of every refund of that payment, joined through `payment_refunds`, never below 0) of
-every `COMPLETED` `ORDER_SETTLEMENT` created inside the window. A
+every `COMPLETED` `ORDER_SETTLEMENT` and every `COD_PLATFORM_SHARE` (less its reversals) created inside the window. A
 refund of a held sale consumes its held amount; a refund of an older sale lowers the balance.
 Computed in the payout's seller-locked transaction. The window starts at the credit's
 `created_at`. `GetWalletBalance` / `GetSellerWallet` / `ListLedgerEntries` still show the full
@@ -242,14 +245,15 @@ ledger sum. The refusal message names the instant (oldest credits released first
 ## Data
 
 PostgreSQL database `payment_db` (compose: shared `postgres:5432`, user `payment_svc`).
-The migrations are in `internal/store/migrations` (golang-migrate): `0001_init`, `0002_payout_queue`, the index of `ListPayouts` on status, request time and id, `0003_ledger_status`, the CHECK on ledger statuses, `0004_payment_attempts`, the tables of the provider flow, `0005_provider_refunds`, `0006_xu`, the xu of a payment and the refund of 0, and `0007_xu_refunds`, the refunded xu and the entry type `XU_CLAWBACK`. Compose applies them
+The migrations are in `internal/store/migrations` (golang-migrate): `0001_init`, `0002_payout_queue`, the index of `ListPayouts` on status, request time and id, `0003_ledger_status`, the CHECK on ledger statuses, `0004_payment_attempts`, the tables of the provider flow, `0005_provider_refunds`, `0006_xu`, the xu of a payment and the refund of 0, `0007_xu_refunds`, the refunded xu and the entry type `XU_CLAWBACK`, and `0008_cod_platform_share`, the platform share of cash orders. Compose applies them
 with the one-shot `payment-migrate` job (the service image running `server migrate up`), which the service depends on.
 The service never migrates at startup.
 
 | Table | Holds | Used by |
 |---|---|---|
-| `payment_transactions` | status 1 PENDING, 2 PAID, 3 FAILED, 4 REFUNDED, 5 PARTIALLY_REFUNDED, 6 CANCELLED; `refunded_amount`; `xu_amount`, the part the buyer paid with xu. Unique index on `order_id` where `status <> 6`; CHECKs `status <> 4 OR refunded_amount = amount` and `status <> 5 OR 0 < refunded_amount < amount` | payment RPCs, `CreatePayment` |
+| `payment_transactions` | status 1 PENDING, 2 PAID, 3 FAILED, 4 REFUNDED, 5 PARTIALLY_REFUNDED, 6 CANCELLED; `refunded_amount` and `refunded_xu`; `xu_amount`, the part the buyer paid with xu. Unique index on `order_id` where `status <> 6`; CHECKs tie status 4 and 5 to both refunded parts | payment RPCs, `CreatePayment` |
 | `payment_refunds` | one row per refund, keyed by its stored refund key | refunds, refund deduction, hold-back |
+| `cod_shares`, `cod_share_reversals` | xu and voucher part that the platform pays for a completed cash-on-delivery order, and what each return takes back | settlement consumer, hold-back |
 | `wallet_ledger` | single-entry signed rows: `type`, `amount`, `status`, `reference_id`, `commission_rate_bps`. Unique `(type, reference_id)`; type/sign, status and reference-required CHECKs | `GetSellerWallet`, `GetWalletBalance`, `ListLedgerEntries`, `RequestPayout`, `ResolvePayout`, `ListPayouts`, `ChargeSellerFee`, settlement credit, `ApplyRefund` |
 | `payout_requests` | bank details, status, `ledger_entry_id`, `idempotency_key`, `resolution_reason`, `resolved_by`, `resolved_at`. Unique `(seller_id, idempotency_key)`; index `(status, created_at, id)` | `RequestPayout`, `ResolvePayout`, `ListPayouts`, `ListPayoutHistory` |
 | `payment_outbox_events` | outbox rows in the SDK shape (`seq`, `topic`, `traceparent`) | settle + relayer |

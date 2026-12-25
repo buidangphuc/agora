@@ -3,6 +3,7 @@ package fake
 import (
 	"context"
 	"errors"
+	"slices"
 	"sync"
 	"time"
 
@@ -59,6 +60,8 @@ type InMemorySettlementLedger struct {
 	payments *InMemoryPaymentRepository
 	ledger   *InMemoryLedgerRepository
 	refunds  *refundIndex
+
+	codReversals []store.CodShareReversal
 }
 
 func NewInMemorySettlementLedger(payments *InMemoryPaymentRepository, ledger *InMemoryLedgerRepository) *InMemorySettlementLedger {
@@ -256,6 +259,37 @@ func (s *InMemorySettlementLedger) commissionLocked(paymentID string) int64 {
 		return -e.Amount
 	}
 	return 0
+}
+
+func (s *InMemorySettlementLedger) CreditCodShare(_ context.Context, share store.CodShare) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.ledger.mu.Lock()
+	defer s.ledger.mu.Unlock()
+	entries := []store.LedgerEntry{share.Entry()}
+	for _, r := range s.codReversals {
+		if r.OrderID == share.OrderID {
+			entries = append(entries, r.Entry())
+		}
+	}
+	_, err := s.bookLocked(entries)
+	return err
+}
+
+func (s *InMemorySettlementLedger) ReverseCodShare(_ context.Context, reversal store.CodShareReversal) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if slices.ContainsFunc(s.codReversals, func(r store.CodShareReversal) bool { return r.ReturnID == reversal.ReturnID }) {
+		return nil
+	}
+	s.codReversals = append(s.codReversals, reversal)
+	s.ledger.mu.Lock()
+	defer s.ledger.mu.Unlock()
+	if _, ok := s.ledger.byReferenceLocked(store.LedgerTypeCodPlatformShare, reversal.OrderID); !ok {
+		return nil
+	}
+	_, err := s.bookLocked([]store.LedgerEntry{reversal.Entry()})
+	return err
 }
 
 var _ store.SettlementLedger = (*InMemorySettlementLedger)(nil)

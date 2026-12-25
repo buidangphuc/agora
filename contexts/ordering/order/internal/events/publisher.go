@@ -31,4 +31,6 @@ const OrderEventsTopic = "order.events"
 
 const ReturnSettledOutsideEventType = "platform.order.v1.ReturnSettledOutside"
 
+const CodPlatformShareReversedEventType = "platform.order.v1.CodPlatformShareReversed"
+
 const OrderRefundRecordedEventType = "platform.order.v1.OrderRefundRecorded"
