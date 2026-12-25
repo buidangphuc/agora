@@ -84,7 +84,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		return err
 	}
 
-	sharing, err := rpc.NewSharingHandler(sharelink.NewService(store.NewPostgresShareLinkRepo(pool)), logger)
+	sharing, err := rpc.NewSharingHandler(sharelink.NewService(store.NewPostgresShareLinkRepo(pool).WithTombstoneSecret(s.Erasure.TombstoneSecret)), logger)
 	if err != nil {
 		return err
 	}
