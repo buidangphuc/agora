@@ -282,6 +282,44 @@ describe("ReturnRequestSection", () => {
   });
 
   describe("escalation to Agora", () => {
+    it.each([
+      [ReturnStatus.SETTLED_OUTSIDE, "Chưa nhận được tiền", "chưa trả tiền"],
+      [ReturnStatus.APPROVED, "Chưa nhận được tiền", "chưa trả tiền"],
+      [ReturnStatus.REJECTED, "Khiếu nại lên Agora", "không đồng ý"],
+    ])(
+      "names the claim of an escalable return in status %i",
+      async (status, label, description) => {
+        const user = setupUser();
+        render(
+          escalable({
+            initialReturns: [{ ...rejectedReturn, status }],
+            disputes: [],
+          }),
+        );
+        await user.click(screen.getByRole("button", { name: label }));
+        const dialog = screen.getByRole("dialog", { name: label });
+        expect(dialog).toHaveTextContent(description);
+      },
+    );
+
+    it("tells the winner of a claim on a cash return that Agora holds no cash", () => {
+      render(
+        escalable({
+          initialReturns: [
+            {
+              ...rejectedReturn,
+              status: ReturnStatus.SETTLED_OUTSIDE,
+              canEscalate: false,
+            },
+          ],
+          disputes: [dispute({ status: "RESOLVED", ruling: "BUYER_FAVOUR" })],
+        }),
+      );
+      expect(screen.getByTestId("dispute-item")).toHaveTextContent(
+        "Agora không giữ tiền của đơn COD nên không thể hoàn thay người bán",
+      );
+    });
+
     it("[Button is shown on an escalable return] shows the escalate button when canEscalate and no open dispute", () => {
       render(escalable({ disputes: [] }));
       expect(screen.getAllByRole("button", ESCALATE)).toHaveLength(1);

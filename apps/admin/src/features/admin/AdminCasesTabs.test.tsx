@@ -40,6 +40,7 @@ describe("AdminCasesTabs", () => {
       "Hàng chờ duyệt",
       "Xác minh người bán",
       "Thưởng giới thiệu",
+      "Hoàn tiền COD",
     ]);
     const kyc = screen.getByRole("link", { name: "Xác minh người bán" });
     expect(kyc).toHaveAttribute("href", "/admin/cases?tab=kyc");

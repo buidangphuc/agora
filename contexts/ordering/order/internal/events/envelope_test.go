@@ -446,3 +446,24 @@ func TestBuildShippedOutboxRow(t *testing.T) {
 	assert.Equal(t, "GHN-123", ev.GetTrackingCode())
 	assert.True(t, at.Equal(ev.GetShippedAt().AsTime()))
 }
+
+func TestSettledOutsideEnvelopeMatchesContract(t *testing.T) {
+	settledAt := time.Date(2026, 12, 25, 8, 0, 0, 0, time.UTC)
+	row, err := events.BuildReturnSettledOutsideOutboxRow(store.OrderReturn{
+		ID: "ret-1", OrderID: "ord-1", BuyerID: "b-1", SellerID: "s-1", Reason: "hỏng", RefundAmount: 120000,
+		Status: store.ReturnStatusSettledOutside, StatusChangedAt: settledAt,
+	}, "VND")
+	require.NoError(t, err)
+	var ev orderv1.ReturnSettledOutside
+	env := decodeEnvelope(t, row.Payload, &ev)
+	assert.Equal(t, "platform.order.v1.ReturnSettledOutside", env.GetType())
+	assert.Equal(t, events.ReturnSettledOutsideEventID("ret-1"), env.GetEventId(), "event id is stable per return")
+	assert.Equal(t, "ord-1", row.AggregateID)
+	assert.Equal(t, "ret-1", ev.GetReturnId())
+	assert.Equal(t, "ord-1", ev.GetOrderId())
+	assert.Equal(t, "b-1", ev.GetBuyerId())
+	assert.Equal(t, "s-1", ev.GetSellerId())
+	assert.Equal(t, int64(120000), ev.GetRefundAmount())
+	assert.True(t, settledAt.Equal(ev.GetSettledAt().AsTime()))
+	assert.True(t, settledAt.Equal(env.GetOccurredAt().AsTime()))
+}

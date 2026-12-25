@@ -27,6 +27,7 @@ const (
 	evOrderCompleted  = "platform.order.v1.OrderCompleted"
 	evReturnRequested = "platform.order.v1.ReturnRequested"
 	evReturnRefunded  = "platform.order.v1.ReturnRefunded"
+	evReturnSettled   = "platform.order.v1.ReturnSettledOutside"
 )
 
 func NewOrderHandler(pool TxBeginner, logger *slog.Logger) consume.Handler {
@@ -56,6 +57,8 @@ func NewOrderHandler(pool TxBeginner, logger *slog.Logger) consume.Handler {
 			msg = &orderv1.ReturnRequested{}
 		case evReturnRefunded:
 			msg = &orderv1.ReturnRefunded{}
+		case evReturnSettled:
+			msg = &orderv1.ReturnSettledOutside{}
 		default:
 			return nil
 		}
@@ -162,6 +165,13 @@ func buildOrderNotification(ctx context.Context, logger *slog.Logger, msg proto.
 		return orderNotification(e.GetBuyerId(), "Yêu cầu trả hàng đã được hoàn tiền",
 			fmt.Sprintf("Đơn %s đã được hoàn %d", e.GetOrderId(), e.GetRefundAmount()),
 			"/account/orders/"+e.GetOrderId()), nil
+	case *orderv1.ReturnSettledOutside:
+		if e.GetBuyerId() == "" {
+			return skip("ReturnSettledOutside")
+		}
+		return orderNotification(e.GetBuyerId(), "Người bán báo đã hoàn tiền",
+			"Người bán báo đã hoàn tiền cho đơn "+e.GetOrderId()+" ngoài hệ thống. Nếu chưa nhận được tiền, hãy báo trong 7 ngày",
+			"/account/orders/"+e.GetOrderId()+"?tab=returns"), nil
 	}
 	return nil, nil
 }

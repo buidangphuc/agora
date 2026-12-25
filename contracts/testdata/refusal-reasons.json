@@ -23,6 +23,7 @@
   {"domain": "order", "reason": "CART_ITEM_NOT_FOUND", "code": "NotFound", "audience": ["buyer"]},
   {"domain": "order", "reason": "CHECKOUT_DISABLED", "code": "FailedPrecondition", "audience": ["buyer"]},
   {"domain": "order", "reason": "CHECKOUT_IN_PROGRESS", "code": "Aborted", "audience": ["buyer"]},
+  {"domain": "order", "reason": "COD_FLAG_NOT_OPEN", "code": "FailedPrecondition", "audience": ["admin"]},
   {"domain": "order", "reason": "LISTING_NOT_FOUND", "code": "NotFound", "audience": ["buyer"]},
   {"domain": "order", "reason": "NOTHING_TO_RETURN", "code": "FailedPrecondition", "audience": ["buyer"]},
   {"domain": "order", "reason": "ORDER_NOT_PAID_ONLINE", "code": "FailedPrecondition", "audience": ["seller"]},
