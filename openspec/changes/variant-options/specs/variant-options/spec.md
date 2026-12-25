@@ -123,5 +123,5 @@ colour or size in the URL.
 #### Scenario: An unknown colour in the URL is ignored
 
 - **WHEN** a buyer opens `/search?sku.color=do,khong-co`
-- **THEN** only the colour `do` is sent to the gateway
+- **THEN** the colour `do` is sent to the gateway and `khong-co` is not
 - **VERIFIED BY**: `apps/buyer/src/features/search/domain/url.test.ts` `drops a colour or size that is not on the list`
