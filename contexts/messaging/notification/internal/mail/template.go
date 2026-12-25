@@ -42,7 +42,7 @@ Có người vừa yêu cầu đặt lại mật khẩu cho tài khoản Agora d
 
 %s
 
-Liên kết chỉ dùng được một lần và hết hạn lúc %s (giờ Việt Nam). Khi mật khẩu được đổi, tài khoản sẽ bị đăng xuất khỏi mọi thiết bị.
+Liên kết chỉ dùng được một lần và hết hạn lúc %s (giờ Việt Nam). Nếu bạn nhận được nhiều thư, hãy dùng liên kết trong thư mới nhất. Khi mật khẩu được đổi, tài khoản sẽ bị đăng xuất khỏi mọi thiết bị.
 
 Nếu bạn không yêu cầu điều này, hãy bỏ qua thư này. Mật khẩu hiện tại vẫn giữ nguyên.
 `,
