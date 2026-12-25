@@ -104,6 +104,14 @@ export default async function PayPage(props: {
         extra={accountLink(`/account/orders/${order.id}`)}
       />
     );
+  } else if (order.paymentMethod === PaymentMethod.NOT_NEEDED) {
+    state = (
+      <Result
+        status="info"
+        title="Đơn hàng không cần thanh toán"
+        extra={accountLink(`/account/orders/${order.id}`)}
+      />
+    );
   } else if (expired) {
     state = (
       <Result

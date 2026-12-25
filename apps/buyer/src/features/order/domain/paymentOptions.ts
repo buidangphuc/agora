@@ -7,6 +7,7 @@ export const PAYMENT_TYPES: Record<PaymentMethod, PaymentType | undefined> = {
   [PaymentMethod.MOCK_MOMO]: "MOCK_MOMO",
   [PaymentMethod.MOCK_BANK]: "MOCK_BANK",
   [PaymentMethod.MOCK_CARD]: "MOCK_CARD",
+  [PaymentMethod.NOT_NEEDED]: undefined,
 };
 
 export interface PaymentOption {

@@ -28,6 +28,7 @@ type SettleFn func(settled PaymentTransaction) (outbox.Row, error)
 
 type PaymentTxWriter interface {
 	SettleTx(ctx context.Context, id string, status PaymentStatus, providerRef string, ev SettleFn) (PaymentTransaction, error)
+	CreatePaidTx(ctx context.Context, t PaymentTransaction, ev SettleFn) (bool, error)
 }
 
 type PgTxWriter struct {
@@ -50,17 +51,42 @@ func (w *PgTxWriter) SettleTx(ctx context.Context, id string, status PaymentStat
 	if err != nil {
 		return PaymentTransaction{}, err
 	}
-	row, err := ev(updated)
-	if err != nil {
+	if err := w.commitWithEvent(ctx, tx, updated, ev); err != nil {
 		return PaymentTransaction{}, err
-	}
-	if err := w.outbox.EnqueueTx(ctx, tx, row); err != nil {
-		return PaymentTransaction{}, err
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return PaymentTransaction{}, fmt.Errorf("commit tx: %w", err)
 	}
 	return updated, nil
+}
+
+func (w *PgTxWriter) CreatePaidTx(ctx context.Context, t PaymentTransaction, ev SettleFn) (bool, error) {
+	tx, err := w.pool.Begin(ctx)
+	if err != nil {
+		return false, fmt.Errorf("begin tx: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	t.Status = PaymentStatusPaid
+	paid, created, err := insertTransaction(ctx, tx, t)
+	if err != nil || !created {
+		return false, err
+	}
+	if err := w.commitWithEvent(ctx, tx, paid, ev); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+func (w *PgTxWriter) commitWithEvent(ctx context.Context, tx pgx.Tx, t PaymentTransaction, ev SettleFn) error {
+	row, err := ev(t)
+	if err != nil {
+		return err
+	}
+	if err := w.outbox.EnqueueTx(ctx, tx, row); err != nil {
+		return err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("commit tx: %w", err)
+	}
+	return nil
 }
 
 func PurgeOutbox(ctx context.Context, ob *outbox.Store) (int64, error) {

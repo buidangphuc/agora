@@ -112,12 +112,12 @@ func buildOrderNotification(ctx context.Context, logger *slog.Logger, msg proto.
 		if e.GetSellerId() == "" {
 			return skip("OrderPlaced")
 		}
-		return sellerNewOrder(e.GetSellerId(), e.GetOrderId(), e.GetTotalAmount(), e.GetCurrency(), e.GetShipBy()), nil
+		return sellerNewOrder(e.GetSellerId(), e.GetOrderId(), e.GetTotalAmount()+e.GetXuAmount(), e.GetCurrency(), e.GetShipBy()), nil
 	case *orderv1.OrderPaidEvent:
 		if e.GetSellerId() == "" {
 			return skip("OrderPaidEvent")
 		}
-		return sellerNewOrder(e.GetSellerId(), e.GetOrderId(), e.GetTotalAmount(), e.GetCurrency(), e.GetShipBy()), nil
+		return sellerNewOrder(e.GetSellerId(), e.GetOrderId(), e.GetTotalAmount()+e.GetXuAmount(), e.GetCurrency(), e.GetShipBy()), nil
 	case *orderv1.OrderPaymentReminder:
 		if e.GetBuyerId() == "" {
 			return skip("OrderPaymentReminder")

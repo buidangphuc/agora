@@ -31,11 +31,12 @@ type SettlementLedger interface {
 	// SettledTransaction returns the order's PAID, PARTIALLY_REFUNDED or REFUNDED
 	// transaction (ErrNotSettled when none).
 	SettledTransaction(ctx context.Context, orderID string) (PaymentTransaction, error)
-	// CreditSettlement appends one ORDER_SETTLEMENT for sellerID of the amount of the
-	// order's settled transaction, referencing it (no-op when it exists), then one
+	// CreditSettlement appends one ORDER_SETTLEMENT for sellerID of the money, the xu and the
+	// platform voucher share of the order's settled transaction, referencing it (no-op when it
+	// exists or when the sum is 0), then one
 	// REFUND_DEDUCTION per refund of the payment with a positive applied amount, each
 	// referencing its refund (no-op when it exists). ErrNotSettled when there is no such
-	// transaction, ErrInvalidAmount for a non-positive amount.
+	// transaction, ErrInvalidAmount for a negative amount.
 	CreditSettlement(ctx context.Context, orderID, sellerID string, c Commissionable) (CreditResult, error)
 	// ApplyRefund applies one refund of a payment in one transaction (design D1): lock the
 	// payment row; replay an existing key (same payment and requested amount, or any
@@ -64,6 +65,8 @@ type OrderSettlementView struct {
 	RefundDeducted     int64
 
 	PlatformVoucherClawback int64
+
+	XuCredited int64
 }
 
 func (v OrderSettlementView) Net() int64 {
@@ -122,8 +125,11 @@ func (s *PostgresSettlementLedger) CreditSettlement(ctx context.Context, orderID
 	if err != nil {
 		return CreditResult{}, err
 	}
-	if t.Amount <= 0 {
+	if t.Amount < 0 {
 		return CreditResult{}, ErrInvalidAmount
+	}
+	if c.CreditAmount(t.Amount+t.XuAmount) == 0 {
+		return CreditResult{Transaction: t}, nil
 	}
 	if err := lockSeller(ctx, tx, sellerID); err != nil {
 		return CreditResult{}, err
@@ -159,7 +165,7 @@ func bookCredit(ctx context.Context, tx pgx.Tx, t PaymentTransaction, sellerID s
 	credit, credited, err := insertLedgerOnce(ctx, tx, LedgerEntry{
 		SellerID:    sellerID,
 		Type:        LedgerTypeOrderSettlement,
-		Amount:      c.CreditAmount(t.Amount),
+		Amount:      c.CreditAmount(t.Amount + t.XuAmount),
 		Status:      LedgerStatusCompleted,
 		ReferenceID: t.ID,
 	})
@@ -186,9 +192,9 @@ func bookEarlyRefunds(ctx context.Context, tx pgx.Tx, t PaymentTransaction, cred
 	lockedOwner := credit.SellerID == lockedSeller
 	share := credit.Amount - t.Amount
 	var anyDeducted bool
-	var before int64
+	var refunded, reversed, clawed int64
 	for _, r := range refunds {
-		if r.Amount <= 0 {
+		if r.Amount <= 0 && !t.Closes(r) {
 			continue
 		}
 		if !lockedOwner {
@@ -197,21 +203,20 @@ func bookEarlyRefunds(ctx context.Context, tx pgx.Tx, t PaymentTransaction, cred
 			}
 			lockedOwner = true
 		}
-		_, deducted, err := insertLedgerOnce(ctx, tx, RefundDeduction(credit.SellerID, r.ID, r.Amount))
+		deducted, err := bookDeduction(ctx, tx, credit.SellerID, r)
 		if err != nil {
 			return false, err
 		}
 		anyDeducted = anyDeducted || deducted
-		after := before + r.Amount
-		reversal := ReversalTarget(commission, after, t.Amount) - ReversalTarget(commission, before, t.Amount)
-		if err := bookReversal(ctx, tx, credit.SellerID, r.ID, reversal); err != nil {
+		refunded += r.Amount
+		reversal, clawback := RefundedPart(commission, refunded, t.Amount), RefundedPart(share, refunded, t.Amount)
+		if err := bookReversal(ctx, tx, credit.SellerID, r.ID, reversal-reversed); err != nil {
 			return false, err
 		}
-		clawback := ClawbackTarget(share, after, t.Amount) - ClawbackTarget(share, before, t.Amount)
-		if err := bookClawback(ctx, tx, credit.SellerID, r.ID, clawback); err != nil {
+		if err := bookClawback(ctx, tx, credit.SellerID, r.ID, clawback-clawed); err != nil {
 			return false, err
 		}
-		before = after
+		reversed, clawed = reversal, clawback
 	}
 	return anyDeducted, nil
 }
@@ -226,7 +231,7 @@ func (s *PostgresSettlementLedger) OrderSettlement(ctx context.Context, orderID 
 		}
 		return OrderSettlementView{}, fmt.Errorf("load settled transaction: %w", err)
 	}
-	var v OrderSettlementView
+	v := OrderSettlementView{XuCredited: t.XuAmount}
 	credited := false
 	rows, err := s.pool.Query(ctx, `SELECT type, seller_id, amount, COALESCE(commission_rate_bps, 0)
 		FROM wallet_ledger WHERE type IN ('ORDER_SETTLEMENT', 'COMMISSION') AND reference_id = $1`, t.ID)

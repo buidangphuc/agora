@@ -132,7 +132,7 @@ func Plan(t PaymentTransaction, req RefundRequest) (requested, applied int64, wr
 			return 0, 0, false, ErrNotRefundable
 		}
 	default: // RefundRemainder
-		if !refundable || remaining == 0 {
+		if !refundable || (remaining == 0 && t.Amount != 0) {
 			return 0, 0, false, nil
 		}
 		return remaining, remaining, true, nil
@@ -236,8 +236,8 @@ func (s *PostgresSettlementLedger) ApplyRefund(ctx context.Context, req RefundRe
 		return RefundResult{Transaction: t, Refund: r}, nil
 	}
 	res := RefundResult{Transaction: t, Refund: r, Created: true}
-	if applied > 0 {
-		if t.SettledProvider != "" {
+	if applied > 0 || t.Closes(r) {
+		if applied > 0 && t.SettledProvider != "" {
 			if err := requestProviderRefund(ctx, tx, t.SettledProvider, t.SettledTxnID, r.ID, nil, r.Amount); err != nil {
 				return RefundResult{}, err
 			}
@@ -327,7 +327,7 @@ func bookRefund(ctx context.Context, tx pgx.Tx, t PaymentTransaction, r Refund) 
 	if err := lockSeller(ctx, tx, credit.SellerID); err != nil {
 		return false, err
 	}
-	_, deducted, err := insertLedgerOnce(ctx, tx, RefundDeduction(credit.SellerID, r.ID, r.Amount))
+	deducted, err := bookDeduction(ctx, tx, credit.SellerID, r)
 	if err != nil {
 		return false, err
 	}
@@ -338,6 +338,14 @@ func bookRefund(ctx context.Context, tx pgx.Tx, t PaymentTransaction, r Refund) 
 		return false, err
 	}
 	return deducted, nil
+}
+
+func bookDeduction(ctx context.Context, tx pgx.Tx, sellerID string, r Refund) (bool, error) {
+	if r.Amount == 0 {
+		return false, nil
+	}
+	_, deducted, err := insertLedgerOnce(ctx, tx, RefundDeduction(sellerID, r.ID, r.Amount))
+	return deducted, err
 }
 
 func reverseCommission(ctx context.Context, tx pgx.Tx, t PaymentTransaction, r Refund, credit LedgerEntry) error {
@@ -354,7 +362,7 @@ func reverseCommission(ctx context.Context, tx pgx.Tx, t PaymentTransaction, r R
 		WHERE d.type = 'COMMISSION_REVERSAL' AND r.payment_id = $1`, t.ID).Scan(&reversed); err != nil {
 		return fmt.Errorf("sum commission reversals: %w", err)
 	}
-	return bookReversal(ctx, tx, credit.SellerID, r.ID, ReversalTarget(commission, t.RefundedAmount+r.Amount, t.Amount)-reversed)
+	return bookReversal(ctx, tx, credit.SellerID, r.ID, RefundedPart(commission, t.RefundedAmount+r.Amount, t.Amount)-reversed)
 }
 
 func clawBackVoucher(ctx context.Context, tx pgx.Tx, t PaymentTransaction, r Refund, credit LedgerEntry) error {
@@ -368,7 +376,7 @@ func clawBackVoucher(ctx context.Context, tx pgx.Tx, t PaymentTransaction, r Ref
 		WHERE d.type = 'PLATFORM_VOUCHER_CLAWBACK' AND r.payment_id = $1`, t.ID).Scan(&clawed); err != nil {
 		return fmt.Errorf("sum platform voucher clawbacks: %w", err)
 	}
-	return bookClawback(ctx, tx, credit.SellerID, r.ID, ClawbackTarget(share, t.RefundedAmount+r.Amount, t.Amount)-clawed)
+	return bookClawback(ctx, tx, credit.SellerID, r.ID, RefundedPart(share, t.RefundedAmount+r.Amount, t.Amount)-clawed)
 }
 
 func bookReversal(ctx context.Context, tx pgx.Tx, sellerID, refundKey string, delta int64) error {

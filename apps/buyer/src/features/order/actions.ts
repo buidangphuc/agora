@@ -20,7 +20,7 @@ import {
   createReturnRequest,
 } from "@/lib/gateway/orders";
 import { orderErrorReason } from "@fe-platform/contract/order-errors";
-import type { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
+import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { findCancelReason } from "./domain/cancelReasons";
 import { UNAVAILABLE_RETRY_MESSAGE } from "./domain/shippingCopy";
 import { buyerOrderError } from "./refusals";
@@ -70,9 +70,12 @@ export async function checkoutAction(
     );
 
     const orderIds = orders.map((o) => o.id);
-    const online =
-      orders.length > 0 && input.paymentMethod && input.paymentMethod !== 1;
-    const paymentUrl = online ? `/checkout/pay/${orders[0].id}` : undefined;
+    const online = input.paymentMethod && input.paymentMethod !== 1;
+    const unpaid = orders.find(
+      (o) => o.paymentMethod !== PaymentMethod.NOT_NEEDED,
+    );
+    const paymentUrl =
+      online && unpaid ? `/checkout/pay/${unpaid.id}` : undefined;
 
     return ok({ orderIds, paymentUrl });
   } catch (err: unknown) {

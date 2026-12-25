@@ -34,6 +34,7 @@ func BuildOrderPaidEnvelope(
 		TotalAmount: order.TotalAmount,
 		Currency:    order.Currency,
 		PaidAt:      timestamppb.New(occurredAt),
+		XuAmount:    order.XuAmount,
 	}
 	if order.ShipBy != nil {
 		paid.ShipBy = timestamppb.New(order.ShipBy.UTC())
@@ -76,7 +77,7 @@ func lineItemFacts(items []store.OrderItem, sellerID, currency string) []*orderv
 func applyPaidBreakdown(paid *orderv1.OrderPaidEvent, order store.Order) {
 	shop := order.DiscountAmount - order.PlatformDiscountAmount
 	platform := order.PlatformDiscountAmount
-	if shop < 0 || platform < 0 || order.ItemsSubtotal+order.ShippingFee-shop-platform != order.TotalAmount {
+	if shop < 0 || platform < 0 || order.ItemsSubtotal+order.ShippingFee-shop-platform-order.XuAmount != order.TotalAmount {
 		recordBreakdownSkipped()
 		slog.Error("order paid breakdown incoherent, fields omitted", "event", OrderPaidEventType)
 		return

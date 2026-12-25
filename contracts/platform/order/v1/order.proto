@@ -764,6 +764,8 @@ message OrderPaidEvent {
   optional int64 shop_discount_amount = 11;
   // platform_discount_amount is the platform voucher share, in integer VND. Absent when published without a breakdown; an explicit 0 means no discount.
   optional int64 platform_discount_amount = 12;
+  // Xu used on the order; its value is total_amount + xu_amount.
+  int64 xu_amount = 13;
 }
 
 // ReturnRefunded is emitted (via the outbox, to order.events) in the same transaction

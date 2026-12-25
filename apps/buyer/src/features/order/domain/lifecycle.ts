@@ -9,10 +9,30 @@ function instant(iso: string): number | null {
   return Number.isNaN(ms) ? null : ms;
 }
 
+const PAID_LATER_OR_NEVER: readonly PaymentMethod[] = [
+  PaymentMethod.UNSPECIFIED,
+  PaymentMethod.COD,
+  PaymentMethod.NOT_NEEDED,
+];
+
+/** A pending order that waits for an online payment. */
+export function awaitsPayment(
+  order: Pick<ViewOrder, "status" | "paymentMethod">,
+): boolean {
+  return (
+    order.status === OrderStatus.PENDING &&
+    !PAID_LATER_OR_NEVER.includes(order.paymentMethod)
+  );
+}
+
 /** Pay action: pending online-paid order whose deadline (if any) has not passed. */
 export function canPayAgain(order: ViewOrder, now: Date): boolean {
   if (order.status !== OrderStatus.PENDING) return false;
-  if (order.paymentMethod === PaymentMethod.COD) return false;
+  if (
+    order.paymentMethod === PaymentMethod.COD ||
+    order.paymentMethod === PaymentMethod.NOT_NEEDED
+  )
+    return false;
   const due = instant(order.paymentDueAt);
   return due === null || now.getTime() < due;
 }

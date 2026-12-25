@@ -27,6 +27,7 @@ var (
 	errShopVoucherPerSeller = errors.New("only one shop voucher per seller")
 	errVoucherCodeRepeated  = errors.New("a voucher code can be used only once")
 	errXuAmountNegative     = errors.New("xu_amount must not be negative")
+	errMethodNotForClients  = errors.New("payment_method must be a method the buyer can choose")
 )
 
 func refusal(target error, code codes.Code, message, reason string) grpcx.Rule {
@@ -53,6 +54,7 @@ func errorRules() []grpcx.Rule {
 		refusal(errShopVoucherPerSeller, codes.InvalidArgument, "", reasonVoucherCombination),
 		refusal(errVoucherCodeRepeated, codes.InvalidArgument, "", reasonVoucherCombination),
 		{Target: errXuAmountNegative, Code: codes.InvalidArgument},
+		{Target: errMethodNotForClients, Code: codes.InvalidArgument},
 		refusal(order.ErrXuShort, codes.FailedPrecondition, "", "XU_SHORT"),
 		refusal(order.ErrXuAmountChanged, codes.FailedPrecondition, "the amount to pay has changed", "XU_AMOUNT_CHANGED"),
 		refusal(order.ErrEmptyCart, codes.FailedPrecondition, "", "CART_EMPTY"),

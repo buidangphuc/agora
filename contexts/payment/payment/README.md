@@ -22,7 +22,7 @@ principal, id `anonymous` and type ANONYMOUS are rejected with `Unauthenticated`
 | `ListPaymentMethods` | None: open to visitors | Cash on delivery, then the online methods of the adapter chosen with `MOCK_DATA` (`Provider.Methods` in `internal/payment/provider.go`): `MOCK_MOMO`, `MOCK_BANK`, `MOCK_CARD` with `payment-provider`, none without it. Reads no database. |
 | `CreatePayment` | Authenticated; caller must be the order's buyer as reported by `order` (`PermissionDenied` otherwise) | Calls `order.GetOrder`; order must be `PENDING`, else `FailedPrecondition`; an unreachable `order` gives `Unavailable`; an unknown order gives `NotFound`, and so does any other `GetOrder` error. An order has at most one open (non-`CANCELLED`) transaction, enforced by a unique index; the insert is conflict-safe, so concurrent calls and repeats return the one existing transaction, and only a not-found lookup counts as absent (any other lookup error is returned and nothing is inserted). The method is read from the order and the `method` of the request is ignored. Without an open transaction, cash on delivery, an order without a method and a method that the active adapter does not name are `FailedPrecondition` with reason `PAYMENT_METHOD_DISABLED`, and nothing is stored. `payment_url` is `/checkout/pay/<order_id>`. |
 | `GetPayment` | Authenticated; the transaction's buyer (user principal), a principal with scope `admin`, or the order's seller (user principal, resolved via `order.GetOrder` only for callers who are neither); else `PermissionDenied`. A failed seller lookup is `Unavailable` when `order` is unreachable, else `NotFound`, never success | By `id` or `order_id`. Carries `refunded_amount` and `refunds` (oldest first). |
-| `StartPayment` | A user who is the buyer of every order; an admin or a service is `PermissionDenied` | 1 to 20 PENDING orders of one checkout with one online method, see [Payment through a provider](#payment-through-a-provider). Answers the attempt and the page of the provider; an order with a total of 0 is paid at once |
+| `StartPayment` | A user who is the buyer of every order; an admin or a service is `PermissionDenied` | 1 to 20 PENDING orders of one checkout with one online method, see [Payment through a provider](#payment-through-a-provider). Answers the attempt and the page of the provider; an order with a total of 0 is refused (`FailedPrecondition`), because its placement settles it |
 | `GetPaymentAttempt` | The attempt's buyer or a principal with scope `admin` | The only proof of a payment a page may show. A STARTED attempt past `expires_at` reads EXPIRED unless its money is being confirmed |
 | `HandleProviderCallback` | Service principal with scope `payment.callback` (`auth.RequireService`); not routed at the gateway | The raw request of a provider, from `/api/payments/callback/{provider}` of the gateway. Answers the status and body the adapter builds; an unknown provider is `NotFound` |
 | `CompleteMockPayment` | The attempt's buyer only | Mock provider only (`FailedPrecondition` without it). Outcomes: paid, refused, paid with a lost callback, paid with a wrong amount. Returns the signed callback query |
@@ -60,7 +60,7 @@ the own transaction. The
 | Direction | Topic | Type | Key | Notes |
 |---|---|---|---|---|
 | Produces | `payment.events` | `platform.payment.v1.PaymentSettled` in an `EventEnvelope` | `order_id` | Emitted only when a payment is settled PAID. A failed or refunded payment emits nothing. |
-| Consumes | `order.events` | `platform.order.v1.OrderPaidEvent`, `platform.order.v1.OrderCancelled`, `platform.order.v1.ReturnRefunded` (others ignored) | `order_id` | Group `payment.settlement`; poison records go to `order.events.payment-settlement.dlq`. Credits the seller; refunds the remainder of a cancelled paid order; refunds an RMA return. |
+| Consumes | `order.events` | `platform.order.v1.OrderPaidEvent`, `platform.order.v1.OrderPlaced` (only `PAYMENT_METHOD_NOT_NEEDED`), `platform.order.v1.OrderCancelled`, `platform.order.v1.ReturnRefunded` (others ignored) | `order_id` | Group `payment.settlement`; poison records go to `order.events.payment-settlement.dlq`. Credits the seller; refunds the remainder of a cancelled paid order; refunds an RMA return. |
 | Consumes | `identity.events` | `platform.identity.v1.UserErased` (others ignored) | `user_id` | Group `payment.erasure`; poison records (no `user_id`, undecodable) go to `identity.events.payment.dlq`. Masks `account_number` and `account_name` of every `payout_requests` row of the seller with `Đã xóa`; amounts, status and ledger rows are kept. Idempotent; logs the event id only. |
 
 - `event_id` (the outbox primary key) is the envelope `event_id`. Delivery is at-least-once, so
@@ -95,14 +95,17 @@ cancelled order there.
 - `order` writes `OrderPaidEvent` once, in the same transaction as the only `Pending -> Paid`
   compare-and-set. For each one the consumer appends one `ORDER_SETTLEMENT` (`COMPLETED`) for the
   line items' single `seller_id`, of the amount of this service's own `PAID`/`PARTIALLY_REFUNDED`/`REFUNDED` transaction
-  for the order plus the platform voucher share of the event (a mismatch of the transaction with `total_amount` is
+  for the order plus its `xu_amount` plus the platform voucher share of the event (a mismatch of the transaction with `total_amount` is
   logged; the transaction wins), with
   `reference_id` = the transaction id. A late payment for an order `order` already cancelled
   produces no `OrderPaidEvent`, so it never credits. The credit appears a few seconds after the
   payment (two outbox hops); the credit needs Kafka and `order`.
+- An order of 0 dong (`PAYMENT_METHOD_NOT_NEEDED`) is settled by its `OrderPlaced`: one `PAID` transaction of 0 with the xu of the order and
+  its `PaymentSettled` row in one transaction (`SettleFreeOrder`), only when the order has none. Its seller is credited like any other. A sum
+  of 0 (a shop voucher covers the order) writes no entry.
 - In the same transaction it books one negative `COMMISSION` row, `COMMISSION_RATE_BPS` of the items subtotal less the
   shop discount, rounded half up. A refund of the payment writes a `COMMISSION_REVERSAL` in proportion to the refunded
-  amount. An event without the four breakdown fields credits the transaction amount only, books no commission and
+  amount. An event without the four breakdown fields credits the money and the xu of the transaction, books no commission and
   increments `payment_commission_skipped`; a negative or inconsistent breakdown goes to the DLQ.
 - At-least-once and idempotent: the unique `(type, reference_id)` index makes redelivery and
   replays no-ops (no dedupe table). The SDK `consume` loop retries DB errors with backoff for a 25 s budget per record (one record per poll), then the
@@ -144,7 +147,8 @@ mode against `remaining = amount - refunded_amount`:
 - **clamp** (return): applies `min(requested, remaining)` and records both. On a `REFUNDED`
   payment it records an applied 0 with no deduction.
 - **remainder** (cancel): applies `remaining`; writes nothing when 0 remains or the payment is
-  `REFUNDED`.
+  `REFUNDED`. For a payment with an amount of 0 it writes one refund of 0, sets `REFUNDED`, and takes back the whole credit (as
+  `PLATFORM_VOUCHER_CLAWBACK`) and the whole commission.
 
 It writes the refund row, `refunded_amount`, the status and, when the applied amount is positive
 and the payment was credited, one `REFUND_DEDUCTION` of `-applied` referencing the refund key, for
@@ -235,13 +239,13 @@ ledger sum. The refusal message names the instant (oldest credits released first
 ## Data
 
 PostgreSQL database `payment_db` (compose: shared `postgres:5432`, user `payment_svc`).
-The migrations are in `internal/store/migrations` (golang-migrate): `0001_init`, `0002_payout_queue`, the index of `ListPayouts` on status, request time and id, `0003_ledger_status`, the CHECK on ledger statuses, `0004_payment_attempts`, the tables of the provider flow, and `0005_provider_refunds`. Compose applies them
+The migrations are in `internal/store/migrations` (golang-migrate): `0001_init`, `0002_payout_queue`, the index of `ListPayouts` on status, request time and id, `0003_ledger_status`, the CHECK on ledger statuses, `0004_payment_attempts`, the tables of the provider flow, `0005_provider_refunds`, and `0006_xu`, the xu of a payment and the refund of 0. Compose applies them
 with the one-shot `payment-migrate` job (the service image running `server migrate up`), which the service depends on.
 The service never migrates at startup.
 
 | Table | Holds | Used by |
 |---|---|---|
-| `payment_transactions` | status 1 PENDING, 2 PAID, 3 FAILED, 4 REFUNDED, 5 PARTIALLY_REFUNDED, 6 CANCELLED; `refunded_amount`. Unique index on `order_id` where `status <> 6`; CHECKs `status <> 4 OR refunded_amount = amount` and `status <> 5 OR 0 < refunded_amount < amount` | payment RPCs, `CreatePayment` |
+| `payment_transactions` | status 1 PENDING, 2 PAID, 3 FAILED, 4 REFUNDED, 5 PARTIALLY_REFUNDED, 6 CANCELLED; `refunded_amount`; `xu_amount`, the part the buyer paid with xu. Unique index on `order_id` where `status <> 6`; CHECKs `status <> 4 OR refunded_amount = amount` and `status <> 5 OR 0 < refunded_amount < amount` | payment RPCs, `CreatePayment` |
 | `payment_refunds` | one row per refund, keyed by its stored refund key | refunds, refund deduction, hold-back |
 | `wallet_ledger` | single-entry signed rows: `type`, `amount`, `status`, `reference_id`, `commission_rate_bps`. Unique `(type, reference_id)`; type/sign, status and reference-required CHECKs | `GetSellerWallet`, `GetWalletBalance`, `ListLedgerEntries`, `RequestPayout`, `ResolvePayout`, `ListPayouts`, `ChargeSellerFee`, settlement credit, `ApplyRefund` |
 | `payout_requests` | bank details, status, `ledger_entry_id`, `idempotency_key`, `resolution_reason`, `resolved_by`, `resolved_at`. Unique `(seller_id, idempotency_key)`; index `(status, created_at, id)` | `RequestPayout`, `ResolvePayout`, `ListPayouts`, `ListPayoutHistory` |
@@ -419,8 +423,7 @@ Docker build: `infra/docker/go.Dockerfile` with `UNIT=contexts/payment/payment` 
 
 - `RefundPayment` emits no event.
 - A provider refund that waits for a slow provider (`RefundPending`) is asked about only every `PAYMENT_REFUND_MAX_WAIT`.
-- An order with a total of 0 is paid, but the credit of its seller is refused (`CreditSettlement` needs a positive payment), so a platform
-  voucher that covers a whole order never reaches the seller.
+- A refund gives no xu back to the buyer, and the xu part of the seller's deduction is booked as `PLATFORM_VOUCHER_CLAWBACK`.
 - The outbox payload carries ids and status only, not the amount.
 
 ## Links

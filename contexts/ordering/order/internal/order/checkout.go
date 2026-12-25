@@ -414,13 +414,10 @@ func (s *OrderService) placeOrders(ctx context.Context, c *checkoutState) error 
 }
 
 func (s *OrderService) ordersToPlace(c *checkoutState) []store.PlacedOrder {
-	var deadline time.Duration
-	if c.paymentMethod != int32(paymentv1.PaymentMethod_PAYMENT_METHOD_COD) {
-		deadline = s.paymentDeadline
-	}
 	placed := make([]store.PlacedOrder, 0, len(c.groups))
 	for _, g := range c.groups {
 		qg := c.quoted[g.sellerID]
+		method, deadline := s.paymentTerms(c.paymentMethod, qg.totalAmount)
 		resIDs := make([]string, 0, len(g.reservations))
 		for _, r := range g.reservations {
 			resIDs = append(resIDs, r.ID)
@@ -436,7 +433,7 @@ func (s *OrderService) ordersToPlace(c *checkoutState) []store.PlacedOrder {
 				TotalAmount:     qg.totalAmount,
 				ItemsSubtotal:   g.itemsSubtotal,
 				ShippingFee:     qg.shippingFee,
-				PaymentMethod:   c.paymentMethod,
+				PaymentMethod:   method,
 				Currency:        "VND",
 				ShippingAddress: c.address,
 				Items:           g.orderItems,
@@ -452,6 +449,16 @@ func (s *OrderService) ordersToPlace(c *checkoutState) []store.PlacedOrder {
 		})
 	}
 	return placed
+}
+
+func (s *OrderService) paymentTerms(chosen int32, total int64) (method int32, deadline time.Duration) {
+	switch {
+	case total == 0:
+		return int32(paymentv1.PaymentMethod_PAYMENT_METHOD_NOT_NEEDED), s.paymentDeadline
+	case chosen == int32(paymentv1.PaymentMethod_PAYMENT_METHOD_COD):
+		return chosen, 0
+	}
+	return chosen, s.paymentDeadline
 }
 
 func (c *checkoutState) itemIDs() []string {

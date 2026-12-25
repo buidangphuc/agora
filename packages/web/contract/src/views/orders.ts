@@ -32,7 +32,10 @@ export interface ViewOrder {
   sellerId: string;
   status: OrderStatus;
   statusText: string;
+  /** The money the buyer pays; `orderValue` adds the xu. */
   totalAmount: number;
+  xuAmount: number;
+  orderValue: number;
   itemsSubtotal: number;
   shippingFee: number;
   paymentMethod: PaymentMethod;
@@ -114,6 +117,7 @@ export function mapOrder(o: Order): ViewOrder {
 
   const itemsSubtotal = Number(o.itemsSubtotal) || Number(o.totalAmount);
   const shippingFee = Number(o.shippingFee) || 0;
+  const xuAmount = Number(o.xuAmount) || 0;
 
   return {
     id: o.id,
@@ -122,6 +126,8 @@ export function mapOrder(o: Order): ViewOrder {
     status: o.status,
     statusText: getStatusText(o.status),
     totalAmount: Number(o.totalAmount),
+    xuAmount,
+    orderValue: Number(o.totalAmount) + xuAmount,
     itemsSubtotal,
     shippingFee,
     paymentMethod: o.paymentMethod,
