@@ -70,6 +70,21 @@ func (f *EngagementForwarder) CreateReview(
 	return connect.NewResponse(out), nil
 }
 
+func (f *EngagementForwarder) ReplyToReview(
+	ctx context.Context, req *connect.Request[engagementv1.ReplyToReviewRequest],
+) (*connect.Response[engagementv1.ReplyToReviewResponse], error) {
+	var out *engagementv1.ReplyToReviewResponse
+	err := f.edge.callWrite(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.ReplyToReview(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
+
 func (f *EngagementForwarder) ListReviews(
 	ctx context.Context, req *connect.Request[engagementv1.ListReviewsRequest],
 ) (*connect.Response[engagementv1.ListReviewsResponse], error) {

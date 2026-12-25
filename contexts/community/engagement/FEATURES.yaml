@@ -938,6 +938,176 @@ features:
     status: not-testable
     notes: "engagement-review-integrity: unit-verified, not producible end to end (service/edge internals). Verified by: engagement `internal/rpc` `TestHideReviewHidesFromList`"
 
+  - id: review-integrity.seller-reply-the-reply-is-listed-with-the-review
+    title: "Seller reply: The reply is listed with the review"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-seller-reply."
+    entry_route: /
+    services: [engagement]
+    acceptance:
+      - "When the seller of a review replies"
+      - "Then the call returns the reply, and ListReviews returns the review with its body and time for every caller"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/rpc/reviews_reply_test.go::TestSellerReplyIsListedWithTheReview"
+    notes: "review-seller-reply: verified by the tests above; no e2e scenario."
+
+  - id: review-integrity.seller-reply-another-caller-is-refused
+    title: "Seller reply: Another caller is refused"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-seller-reply."
+    entry_route: /
+    services: [engagement]
+    acceptance:
+      - "When another seller, the buyer or an anonymous caller replies, or the review has no stored seller"
+      - "Then the call returns PermissionDenied, or Unauthenticated for the anonymous caller, and nothing is stored"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/rpc/reviews_reply_test.go::TestOnlyTheSellerOfTheReviewReplies"
+    notes: "review-seller-reply: verified by the tests above; no e2e scenario."
+
+  - id: review-integrity.seller-reply-invalid-bodies-are-refused
+    title: "Seller reply: Invalid bodies are refused"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-seller-reply."
+    entry_route: /
+    services: [engagement]
+    acceptance:
+      - "When the body is empty, only spaces, has 501 characters or holds a phone number"
+      - "Then the call returns InvalidArgument, with the reason REVIEW_TEXT_REFUSED for the phone number, and 500 characters are accepted"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/rpc/reviews_reply_test.go::TestReplyBodyLimits"
+    notes: "review-seller-reply: verified by the tests above; no e2e scenario."
+
+  - id: review-integrity.seller-reply-two-parallel-replies-store-one
+    title: "Seller reply: Two parallel replies store one"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-seller-reply."
+    entry_route: /
+    services: [engagement]
+    acceptance:
+      - "When the seller sends two replies at the same time"
+      - "Then one is stored and the other returns AlreadyExists"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/store/review_reply_test.go::TestParallelRepliesStoreOne"
+    notes: "review-seller-reply: verified by the tests above; no e2e scenario."
+
+  - id: review-integrity.seller-reply-a-hidden-review-hides-its-reply
+    title: "Seller reply: A hidden review hides its reply"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-seller-reply."
+    entry_route: /
+    services: [engagement]
+    acceptance:
+      - "When a review with a reply is hidden and shown again, and a hidden review gets a reply"
+      - "Then the reply leaves and returns with the review, and the new reply is refused with NotFound"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/store/review_reply_test.go::TestReplyFollowsTheVisibilityOfTheReview"
+    notes: "review-seller-reply: verified by the tests above; no e2e scenario."
+
+  - id: review-integrity.contact-details-and-banned-words-are-refused
+    title: "Contact details and banned words are refused"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-text-check."
+    entry_route: /
+    services: [engagement]
+    acceptance:
+      - "When a text holds a phone number that is plain, spaced, dotted or with +84, a link, an email address or a listed word"
+      - "Then the check refuses it"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/textcheck/textcheck_test.go::TestRefusedTexts"
+    notes: "review-text-check: verified by the tests above; no e2e scenario."
+
+  - id: review-integrity.prices-sizes-dates-and-order-numbers-are-accepted
+    title: "Prices, sizes, dates and order numbers are accepted"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-text-check."
+    entry_route: /
+    services: [engagement]
+    acceptance:
+      - "When a text holds a price, a list of sizes, a date with a time, an order number or a word that differs from a listed one by an accent or is a part of another word"
+      - "Then the check accepts it"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/textcheck/textcheck_test.go::TestAcceptedTexts"
+    notes: "review-text-check: verified by the tests above; no e2e scenario."
+
+  - id: review-integrity.a-review-with-a-phone-number-is-refused
+    title: "A review with a phone number is refused"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-text-check."
+    entry_route: /
+    services: [engagement]
+    acceptance:
+      - "When a buyer with a completed order sends a comment with a phone number"
+      - "Then the call returns InvalidArgument with the reason REVIEW_TEXT_REFUSED, no review is stored, order is not asked and the comment is in no log line"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/rpc/reviews_text_test.go::TestReviewWithAPhoneNumberIsRefused"
+    notes: "review-text-check: verified by the tests above; no e2e scenario."
+
+  - id: review-integrity.no-rpc-edits-a-review
+    title: "No RPC edits a review"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-text-check."
+    entry_route: /
+    services: [engagement]
+    acceptance:
+      - "When the methods of EngagementService are listed"
+      - "Then none updates, edits or deletes a review, and a second CreateReview for the same order returns AlreadyExists and leaves the first one as it was"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/rpc/reviews_text_test.go::TestNoCallChangesAPostedReview"
+    notes: "review-text-check: verified by the tests above; no e2e scenario."
+
+  - id: review-integrity.a-second-review-is-an-error
+    title: "A second review is an error"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-text-check."
+    entry_route: /
+    services: [engagement]
+    acceptance:
+      - "When a buyer sends another rating for the same order and listing"
+      - "Then the call is refused with AlreadyExists"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/rpc/reviews_text_test.go::TestNoCallChangesAPostedReview"
+    notes: "review-text-check: verified by the tests above; no e2e scenario."
+
   - id: review-hidden-event.showing-a-review-enqueues-one-fact-and-the-new-rating
     title: "Showing a review enqueues one fact and the new rating"
     persona: guest
@@ -5437,6 +5607,40 @@ features:
       integration:
         - "contexts/community/engagement/internal/store/erase_pg_test.go::TestEraseQuestionAndAnswersKeepTextUnderAnonymisedAuthor"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: engagement-user-erasure.the-replies-of-an-erased-seller-are-gone
+    title: "The replies of an erased seller are gone"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-seller-reply."
+    entry_route: /
+    services: [engagement]
+    acceptance:
+      - "When a seller with replies is erased, and the erasure is delivered again"
+      - "Then the replies of this seller are deleted, those of other sellers and all reviews stay, and the second erasure changes nothing"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/store/review_reply_test.go::TestEraseDeletesTheRepliesOfTheSeller"
+    notes: "review-seller-reply: verified by the tests above; no e2e scenario."
+
+  - id: engagement-user-erasure.a-failed-erasure-deletes-no-reply
+    title: "A failed erasure deletes no reply"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-seller-reply."
+    entry_route: /
+    services: [engagement]
+    acceptance:
+      - "When the erasure fails in a later step"
+      - "Then the replies are still there"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/store/review_reply_test.go::TestFailedEraseKeepsTheReplies"
+    notes: "review-seller-reply: verified by the tests above; no e2e scenario."
 
   - id: engagement.cue-the-listing-rating-is-unchanged
     title: "The listing rating is unchanged"

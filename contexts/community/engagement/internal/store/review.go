@@ -26,6 +26,12 @@ var ErrReviewNotFound = errors.New("review not found")
 // same (order, listing).
 var ErrDuplicateReview = errors.New("review already exists for this order and listing")
 
+// ErrReplyExists is returned for a second reply to a review.
+var ErrReplyExists = errors.New("review already has a reply")
+
+// ErrNotReviewSeller is returned when the caller is not the seller stored on the review.
+var ErrNotReviewSeller = errors.New("only the seller of the review may reply")
+
 type Review struct {
 	ID               string
 	ListingID        string
@@ -42,6 +48,8 @@ type Review struct {
 	HiddenAt         *time.Time
 	HiddenBy         string
 	HideReason       string
+	ReplyBody        string
+	ReplyAt          *time.Time
 }
 
 type RatingBreakdown struct {
@@ -87,6 +95,10 @@ type ReviewRepository interface {
 	// ListHiddenReviews returns one page of a listing's hidden reviews, the latest
 	// hide first, and their total.
 	ListHiddenReviews(ctx context.Context, listingID string, offset, limit int) ([]Review, int64, error)
+	// ReplyToReview stores the only reply of the review's seller and returns its
+	// time. ErrReviewNotFound when the review is absent or hidden,
+	// ErrNotReviewSeller, or ErrReplyExists.
+	ReplyToReview(ctx context.Context, reviewID, sellerID, body string) (time.Time, error)
 }
 
 type PostgresReviewRepository struct {
@@ -98,12 +110,15 @@ func NewPostgresReviewRepository(pool *pgxpool.Pool, ob *outbox.Store) *Postgres
 	return &PostgresReviewRepository{pool: pool, outbox: ob}
 }
 
-const reviewColumns = `id, listing_id, user_id, user_name, order_id, rating, comment, media_urls, helpful_count, verified_purchase, seller_id, created_at, hidden_at, hidden_by, hide_reason`
+const reviewColumns = `id, listing_id, user_id, user_name, order_id, rating, comment, media_urls, helpful_count, verified_purchase, seller_id, created_at, hidden_at, hidden_by, hide_reason, COALESCE(reply_body, ''), reply_at`
+
+const reviewTable = `reviews LEFT JOIN (SELECT review_id, body AS reply_body, created_at AS reply_at FROM review_replies) replies ON replies.review_id = reviews.id`
 
 func scanReview(row pgx.Row, rev *Review) error {
 	return row.Scan(&rev.ID, &rev.ListingID, &rev.UserID, &rev.UserName, &rev.OrderID,
 		&rev.Rating, &rev.Comment, &rev.MediaURLs, &rev.HelpfulCount, &rev.VerifiedPurchase,
-		&rev.SellerID, &rev.CreatedAt, &rev.HiddenAt, &rev.HiddenBy, &rev.HideReason)
+		&rev.SellerID, &rev.CreatedAt, &rev.HiddenAt, &rev.HiddenBy, &rev.HideReason,
+		&rev.ReplyBody, &rev.ReplyAt)
 }
 
 func (r *PostgresReviewRepository) CreateReview(ctx context.Context, review Review) (Review, error) {
@@ -162,11 +177,11 @@ func (r *PostgresReviewRepository) ListReviews(ctx context.Context, listingID st
 
 	if ratingFilter >= 1 && ratingFilter <= 5 {
 		_ = r.pool.QueryRow(ctx, `SELECT COUNT(*) FROM reviews WHERE listing_id = $1 AND hidden_at IS NULL AND rating = $2`, listingID, ratingFilter).Scan(&total)
-		listQ = `SELECT ` + reviewColumns + ` FROM reviews WHERE listing_id = $1 AND hidden_at IS NULL AND rating = $2 ORDER BY created_at DESC, id DESC LIMIT $3 OFFSET $4`
+		listQ = `SELECT ` + reviewColumns + ` FROM ` + reviewTable + ` WHERE listing_id = $1 AND hidden_at IS NULL AND rating = $2 ORDER BY created_at DESC, id DESC LIMIT $3 OFFSET $4`
 		rows, err = r.pool.Query(ctx, listQ, listingID, ratingFilter, limit, offset)
 	} else {
 		_ = r.pool.QueryRow(ctx, `SELECT COUNT(*) FROM reviews WHERE listing_id = $1 AND hidden_at IS NULL`, listingID).Scan(&total)
-		listQ = `SELECT ` + reviewColumns + ` FROM reviews WHERE listing_id = $1 AND hidden_at IS NULL ORDER BY created_at DESC, id DESC LIMIT $2 OFFSET $3`
+		listQ = `SELECT ` + reviewColumns + ` FROM ` + reviewTable + ` WHERE listing_id = $1 AND hidden_at IS NULL ORDER BY created_at DESC, id DESC LIMIT $2 OFFSET $3`
 		rows, err = r.pool.Query(ctx, listQ, listingID, limit, offset)
 	}
 
@@ -304,7 +319,7 @@ func (r *PostgresReviewRepository) MarkHelpful(ctx context.Context, reviewID, us
 
 func (r *PostgresReviewRepository) GetReview(ctx context.Context, id string) (Review, error) {
 	var rev Review
-	err := scanReview(r.pool.QueryRow(ctx, `SELECT `+reviewColumns+` FROM reviews WHERE id = $1`, id), &rev)
+	err := scanReview(r.pool.QueryRow(ctx, `SELECT `+reviewColumns+` FROM `+reviewTable+` WHERE id = $1`, id), &rev)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Review{}, ErrReviewNotFound
 	}
@@ -376,7 +391,7 @@ func (r *PostgresReviewRepository) ListHiddenReviews(ctx context.Context, listin
 	if err := r.pool.QueryRow(ctx, `SELECT COUNT(*) FROM reviews WHERE listing_id = $1 AND hidden_at IS NOT NULL`, listingID).Scan(&total); err != nil {
 		return nil, 0, fmt.Errorf("count hidden reviews: %w", err)
 	}
-	rows, err := r.pool.Query(ctx, `SELECT `+reviewColumns+` FROM reviews WHERE listing_id = $1 AND hidden_at IS NOT NULL
+	rows, err := r.pool.Query(ctx, `SELECT `+reviewColumns+` FROM `+reviewTable+` WHERE listing_id = $1 AND hidden_at IS NOT NULL
 		ORDER BY hidden_at DESC, id DESC LIMIT $2 OFFSET $3`, listingID, limit, offset)
 	if err != nil {
 		return nil, 0, fmt.Errorf("query hidden reviews: %w", err)
@@ -390,6 +405,33 @@ func (r *PostgresReviewRepository) ListHiddenReviews(ctx context.Context, listin
 		return nil, 0, fmt.Errorf("query hidden reviews: %w", err)
 	}
 	return reviews, total, nil
+}
+
+func (r *PostgresReviewRepository) ReplyToReview(ctx context.Context, reviewID, sellerID, body string) (time.Time, error) {
+	var at time.Time
+	err := postgres.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
+		var owner string
+		err := tx.QueryRow(ctx, `SELECT seller_id FROM reviews WHERE id = $1 AND hidden_at IS NULL FOR SHARE`, reviewID).Scan(&owner)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrReviewNotFound
+		}
+		if err != nil {
+			return fmt.Errorf("load review for reply: %w", err)
+		}
+		if owner == "" || owner != sellerID {
+			return ErrNotReviewSeller
+		}
+		err = tx.QueryRow(ctx, `INSERT INTO review_replies (review_id, seller_id, body) VALUES ($1, $2, $3)
+			ON CONFLICT (review_id) DO NOTHING RETURNING created_at`, reviewID, sellerID, body).Scan(&at)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrReplyExists
+		}
+		if err != nil {
+			return fmt.Errorf("insert review reply: %w", err)
+		}
+		return nil
+	})
+	return at, err
 }
 
 var _ ReviewRepository = (*PostgresReviewRepository)(nil)

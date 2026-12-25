@@ -126,7 +126,28 @@ func toWireReview(r store.Review) *engagementv1.Review {
 		HelpfulCount:     r.HelpfulCount,
 		VerifiedPurchase: r.VerifiedPurchase,
 		CreatedAt:        timestamppb.New(r.CreatedAt),
+		Reply:            toWireReply(r),
 	}
+}
+
+func toWireReply(r store.Review) *engagementv1.ReviewReply {
+	if r.ReplyAt == nil {
+		return nil
+	}
+	return &engagementv1.ReviewReply{Body: r.ReplyBody, CreatedAt: timestamppb.New(*r.ReplyAt)}
+}
+
+func (h *Handler) ReplyToReview(
+	ctx context.Context, req *engagementv1.ReplyToReviewRequest,
+) (*engagementv1.ReplyToReviewResponse, error) {
+	if err := requireScopes(ctx, "engagement:write"); err != nil {
+		return nil, err
+	}
+	rev, err := h.reviewSvc.ReplyToReview(ctx, userID(ctx), req.GetReviewId(), req.GetBody())
+	if err != nil {
+		return nil, h.fail(ctx, err)
+	}
+	return &engagementv1.ReplyToReviewResponse{Reply: toWireReply(rev)}, nil
 }
 
 func (h *Handler) MarkReviewHelpful(

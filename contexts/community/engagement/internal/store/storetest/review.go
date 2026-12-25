@@ -215,4 +215,26 @@ func (r *FakeReviewRepository) ListHiddenReviews(_ context.Context, listingID st
 	return hidden[start:min(start+limit, len(hidden))], int64(len(hidden)), nil
 }
 
+func (r *FakeReviewRepository) ReplyToReview(_ context.Context, reviewID, sellerID, body string) (time.Time, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for i := range r.data {
+		rev := &r.data[i]
+		switch {
+		case rev.ID != reviewID:
+			continue
+		case rev.HiddenAt != nil:
+			return time.Time{}, store.ErrReviewNotFound
+		case rev.SellerID == "" || rev.SellerID != sellerID:
+			return time.Time{}, store.ErrNotReviewSeller
+		case rev.ReplyAt != nil:
+			return time.Time{}, store.ErrReplyExists
+		}
+		now := time.Now()
+		rev.ReplyBody, rev.ReplyAt = body, &now
+		return now, nil
+	}
+	return time.Time{}, store.ErrReviewNotFound
+}
+
 var _ store.ReviewRepository = (*FakeReviewRepository)(nil)

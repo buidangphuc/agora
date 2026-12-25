@@ -11,6 +11,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
+	"github.com/buidangphuc/agora/contexts/community/engagement/internal/textcheck"
 )
 
 var (
@@ -22,10 +23,15 @@ var (
 	ErrOrderUnavailable = errors.New("order verification unavailable")
 	ErrOrderNotEligible = errors.New("order not eligible for review")
 	ErrReasonTooLong    = errors.New("reason must be at most 500 characters")
+	ErrTextRefused      = errors.New("text holds contact details or a banned word")
+	ErrEmptyReply       = errors.New("body is required")
+	ErrReplyTooLong     = errors.New("body must be at most 500 characters")
 )
 
 // maxModerationReasonRunes bounds the reason of a hide or an unhide after trimming.
 const maxModerationReasonRunes = 500
+
+const maxReplyRunes = 500
 
 // OrderVerifier consults the order service to confirm a buyer completed an order for a
 // listing. Implemented by internal/upstream.OrderClient.
@@ -63,6 +69,9 @@ func (s *ReviewService) CreateReview(
 
 	if orderID == "" {
 		return store.Review{}, ErrEmptyOrderID
+	}
+	if textcheck.Refused(comment) {
+		return store.Review{}, ErrTextRefused
 	}
 	verified, sellerID, err := s.verifier.VerifyPurchase(ctx, userID, listingID, orderID)
 	if err != nil {
@@ -137,6 +146,26 @@ func (s *ReviewService) GetShopRatingSummary(ctx context.Context, sellerID strin
 		return store.ShopRatingSummary{}, ErrEmptySeller
 	}
 	return s.repo.GetShopRatingSummary(ctx, sellerID)
+}
+
+// ReplyToReview stores the final reply of the review's seller, trimmed.
+func (s *ReviewService) ReplyToReview(ctx context.Context, sellerID, reviewID, body string) (store.Review, error) {
+	body = strings.TrimSpace(body)
+	switch {
+	case reviewID == "":
+		return store.Review{}, ErrEmptyReviewID
+	case body == "":
+		return store.Review{}, ErrEmptyReply
+	case utf8.RuneCountInString(body) > maxReplyRunes:
+		return store.Review{}, ErrReplyTooLong
+	case textcheck.Refused(body):
+		return store.Review{}, ErrTextRefused
+	}
+	at, err := s.repo.ReplyToReview(ctx, reviewID, sellerID, body)
+	if err != nil {
+		return store.Review{}, err
+	}
+	return store.Review{ID: reviewID, ReplyBody: body, ReplyAt: &at}, nil
 }
 
 // HideReview hides a review after durably writing an audit event. Hiding an
