@@ -1,8 +1,3 @@
-## RENAMED Requirements
-
-- FROM: `### Requirement: Partial and stock updates never revive a deleted listing`
-- TO: `### Requirement: Stock updates never revive a deleted listing`
-
 ## MODIFIED Requirements
 
 ### Requirement: A deleted listing cannot be resurrected by an older event
@@ -32,6 +27,16 @@ domain can produce, for example a re-approved listing) SHALL replace it.
 - **WHEN** an event of a type that `listing` does not send, for example `platform.listing.v1.ListingStatusChanged`, names that listing
 - **THEN** the event is acknowledged and the document does not change
 - **VERIFIED BY**: `contexts/catalog/search/internal/events/listing_tape_test.go` `TestListingEventTape`
+
+## REMOVED Requirements
+
+### Requirement: Partial and stock updates never revive a deleted listing
+
+**Reason**: The partial update events are gone.
+
+**Migration**: See "Stock updates never revive a deleted listing".
+
+## ADDED Requirements
 
 ### Requirement: Stock updates never revive a deleted listing
 

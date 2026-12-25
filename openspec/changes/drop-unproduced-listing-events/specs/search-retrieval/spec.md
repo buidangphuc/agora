@@ -1,6 +1,14 @@
-## MODIFIED Requirements
+## REMOVED Requirements
 
 ### Requirement: Index-time Vector Embedding with Fail-Open
+
+**Reason**: Its price event is gone.
+
+**Migration**: See "Listings are embedded at index time and fail open".
+
+## ADDED Requirements
+
+### Requirement: Listings are embedded at index time and fail open
 
 The system SHALL vectorize listings upon ingestion and fail open without blocking catalog writes or sending to DLQ.
 
