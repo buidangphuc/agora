@@ -39,7 +39,7 @@ var (
 	ErrTitleInvalid        = errors.New("title must be 1 to 200 characters")
 	ErrPriceInvalid        = errors.New("price must be between 1 and 1000000000000")
 	ErrStockInvalid        = errors.New("stock must not be negative")
-	ErrVariantPriceInvalid = errors.New("variant price must not be negative")
+	ErrVariantPriceInvalid = errors.New("variant price must be between 0 and 1000000000000")
 )
 
 const (
@@ -56,7 +56,7 @@ func validateListing(l store.Listing) error {
 		return ErrPriceInvalid
 	}
 	for _, v := range l.Variants {
-		if v.Price < 0 {
+		if v.Price < 0 || v.Price > maxPrice {
 			return ErrVariantPriceInvalid
 		}
 	}
