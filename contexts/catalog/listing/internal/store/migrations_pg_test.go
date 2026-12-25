@@ -202,6 +202,7 @@ func TestMigrationFilesAndDown(t *testing.T) {
 			t.Fatalf("%s: %v", name, err)
 		}
 	}
+	runDown("0005_erased_sellers.down.sql")
 	runDown("0004_offer_update_results.down.sql")
 	runDown("0003_variant_options.down.sql")
 	if _, err := pool.Exec(t.Context(), `SELECT options FROM listing_variants`); err == nil {
