@@ -160,6 +160,7 @@ Standalone, point `KAFKA_BROKERS` at a reachable broker (the local Redpanda expo
 - The contract is `contracts` (ADR-0021). Change it there and regenerate; `contracts/buf.gen.yaml` covers every package.
 - Postgres and Kafka are required; the service does not start without them.
 - An erased seller stores no new listing, bundle or shop page with a token that is still valid: the write looks for the mark under the lock per seller that the erasure takes, and answers `PERMISSION_DENIED`.
+- `UserStatusChanged` and `UserErased` have separate consumer groups and can arrive in any order. A status event of an erased seller is only recorded in `processed_events`; it writes no row to `seller_status_applied`.
 - `ListingChanged` carries the full listing; `ListingStockChanged` is the only other event emitted.
 
 ## Known gaps
