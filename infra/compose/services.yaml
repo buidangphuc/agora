@@ -656,6 +656,7 @@ services:
       - KAFKA_BROKERS=redpanda:9092
       - KAFKA_ANALYTICS_TOPIC=analytics.events
       - NEARLINE_CONSUMER_GROUP=recsys.nearline
+      - ERASURE_TOMBSTONE_SECRET=local-dev-erasure-tombstone-secret
       - REDIS_HOST=redis
       - REDIS_PORT=6379
     depends_on:
@@ -676,6 +677,7 @@ services:
       - IDENTITY_EVENTS_TOPIC=identity.events
       - ERASURE_CONSUMER_GROUP=recsys.erasure
       - ERASURE_DLQ_TOPIC=identity.events.recsys.dlq
+      - ERASURE_TOMBSTONE_SECRET=local-dev-erasure-tombstone-secret
       - REDIS_HOST=redis
       - REDIS_PORT=6379
       - QDRANT_URL=http://qdrant:6333

@@ -17,7 +17,7 @@ from tests.test_nearline_consent import consent, event
 from tests.test_nearline_consumer import FakeSource
 from tests.test_nearline_consumer import Msg as TrackingMsg
 
-SECRET = "recsys-test-secret"  # pragma: allowlist secret
+SECRET = "recsys-test-secret"
 GONE = "user-7f3a-secret-id"
 HERE = "user-9b21"
 ERASED_KEY = "recs:erased_users"

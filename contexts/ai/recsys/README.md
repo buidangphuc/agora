@@ -52,6 +52,7 @@ dropped. The offline evaluation split uses `last_occurred_at`.
 | Redis | `recs:v1:gen:<model_version>:item:{listing_id}` | Similar items, same shape |
 | Redis | `recs:v1:gen:<model_version>:popular` | Popularity fallback (summed weight), same shape |
 | Redis | `recs:v1:gen:<model_version>:ranker` | Only when `ENABLE_GBDT=true` and the GBDT candidate was promoted: the trained ranker as JSON (`agora-gbdt/1`: feature list, defaults, trees, learning rate, metrics), written before the switch, TTL-refreshed and retired with its generation. A rejected candidate leaves the generation without one. Format and loader contract: change `recsys-gbdt-trainer` design D7. |
+| Redis | `recs:erased_users` | Set of erased users: hex HMAC-SHA256 of the user id keyed by `ERASURE_TOMBSTONE_SECRET`, no clear id. No TTL. Written by the erasure consumer, read by the nearline consumer |
 | Redis | `recs:v1:serving` | The generation being served. No TTL. Moved last, by one Lua script |
 | Redis | `recs:v1:previous` | The generation `serving` replaced (rollback target). No TTL. Same script |
 | Redis | `recs:v1:model_version` | Mirrors `serving` (same script) for readers that predate generations |
@@ -78,13 +79,15 @@ ai. An event without personalisation consent is counted and dropped. It is a lon
 `openspec/changes/archive/2026-10-10-add-recsys-nearline-signals/design.md`. Offsets are committed after the Redis write; a
 Redis failure exits 1 and the restart replays (idempotent by event id). Settings: `KAFKA_BROKERS`,
 `KAFKA_ANALYTICS_TOPIC`, `NEARLINE_CONSUMER_GROUP`, `NEARLINE_START_OFFSET`, `NEARLINE_TTL_SECONDS`,
-`NEARLINE_IDLE_EXIT_SECONDS`.
+`NEARLINE_IDLE_EXIT_SECONDS`, `ERASURE_TOMBSTONE_SECRET`. An event of an erased user writes nothing and is counted
+(`erased_user` in the counters it logs when it stops): the look-up in `recs:erased_users` is watched together with the write, so an erasure in between
+makes the write start again and find the user.
 
 The **erasure consumer** (`python -m recsys.erasure`, change `analytics-user-erasure`) consumes Kafka
 `identity.events` (`IDENTITY_EVENTS_TOPIC`) as group `ERASURE_CONSUMER_GROUP` (`recsys.erasure`) and, on
 `platform.identity.v1.UserErased`, deletes the user's Redis keys (`recs:v1:user:*`, every generation's
 `recs:v1:gen:*:user:*`, `recs:nearline:user:*`) and the points whose `user_key` matches in every user Qdrant
-collection. Deletes are idempotent and the offset is committed after them; a Redis or Qdrant failure exits 1 and the
+collection. Before the deletes it remembers the user in the Redis set `recs:erased_users`. Deletes are idempotent and the offset is committed after them; a Redis or Qdrant failure exits 1 and the
 restart replays. A poison record (undecodable, or no user id) is published to `ERASURE_DLQ_TOPIC`
 (`identity.events.recsys.dlq`) before the commit. The user id is never logged. It runs as the long-running
 `recsys-erasure` service in the root `infra/compose/services.yaml`; it has no cluster manifest (Known gaps).
@@ -216,7 +219,7 @@ mirrors it. `make check-env` (`tests/test_env_drift.py`) fails if the two drift,
 | GBDT ranker | `ENABLE_GBDT` (false), `RANK_DATASET_DIR` (/features/datasets/rank_training/v2), `RANK_DATASET_PATH`, `GBDT_TREES` (40), `GBDT_MAX_DEPTH` (3), `GBDT_LEARNING_RATE` (0.1), `GBDT_MIN_LEAF` (10), `GBDT_HOLDOUT_FRACTION` (0.2), `GBDT_MAX_LIST` (30), `GBDT_MAX_LISTS` (50000), `GBDT_CTR_MIN_IMPRESSIONS` (3), `GBDT_ROWS_PATH` (empty). Features: every `as_of` snapshot under `ITEM_FEATURES_DIR` and `ITEM_ATTRIBUTES_DIR` |
 | Candidate attributes | `ITEM_ATTRIBUTES_V2_DIR` (/features/item_attributes/v2), `ITEM_ATTRIBUTES_V2_PATH` (empty; an explicit file, overrides the dir) |
 | Nearline | `KAFKA_BROKERS` (localhost:19092), `KAFKA_ANALYTICS_TOPIC` (analytics.events), `NEARLINE_CONSUMER_GROUP` (recsys.nearline), `NEARLINE_START_OFFSET` (latest), `NEARLINE_TTL_SECONDS` (86400), `NEARLINE_IDLE_EXIT_SECONDS` (0 = run until stopped) |
-| Erasure | `IDENTITY_EVENTS_TOPIC` (identity.events), `ERASURE_CONSUMER_GROUP` (recsys.erasure), `ERASURE_DLQ_TOPIC` (identity.events.recsys.dlq) |
+| Erasure | `IDENTITY_EVENTS_TOPIC` (identity.events), `ERASURE_CONSUMER_GROUP` (recsys.erasure), `ERASURE_DLQ_TOPIC` (identity.events.recsys.dlq), `ERASURE_TOMBSTONE_SECRET` (a local value; required when `ENV` is staging or prod, never empty, the same for the nearline and the erasure consumer) |
 | Drift | `DRIFT_ALERT_THRESHOLD` (0.25), `DRIFT_METRICS_PATH` (empty: no Prometheus file) |
 | Gate | `MODEL_VERSION` (empty). Promotion thresholds are not env vars: they live in modelregistry `policies.yaml` |
 | Structural gate | `GATE_MIN_USER_COVERAGE` (0.5), `GATE_MIN_ITEM_COVERAGE` (0.05), `GATE_MAX_LIST_OVERLAP` (0.9) |
