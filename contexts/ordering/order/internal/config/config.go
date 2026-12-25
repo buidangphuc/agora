@@ -77,6 +77,26 @@ type Lifecycle struct {
 	ShipByAfter            string `env:"SHIP_BY_AFTER" default:"48h"`
 }
 
+type CodFlag struct {
+	Window    string `env:"COD_REFUND_FLAG_WINDOW" default:"720h"`
+	MinOrders int    `env:"COD_REFUND_FLAG_MIN" default:"5"`
+	Percent   int    `env:"COD_REFUND_FLAG_PERCENT" default:"20"`
+}
+
+func (c CodFlag) Validate() error {
+	var errs []error
+	if strictDuration(c.Window) == 0 {
+		errs = append(errs, fmt.Errorf("COD_REFUND_FLAG_WINDOW: want a positive Go duration such as 720h, got %q", c.Window))
+	}
+	if c.MinOrders < 1 {
+		errs = append(errs, fmt.Errorf("COD_REFUND_FLAG_MIN: must be at least 1, got %d", c.MinOrders))
+	}
+	if c.Percent < 1 || c.Percent > 100 {
+		errs = append(errs, fmt.Errorf("COD_REFUND_FLAG_PERCENT: must be from 1 to 100, got %d", c.Percent))
+	}
+	return errors.Join(errs...)
+}
+
 func (l Lifecycle) Validate() error {
 	var errs []error
 	for _, c := range []struct{ key, raw string }{
@@ -112,6 +132,7 @@ type Settings struct {
 	Audit       Audit
 	Reservation Reservation
 	Lifecycle   Lifecycle
+	CodFlag     CodFlag
 }
 
 func Load() (Settings, error) {
@@ -140,7 +161,8 @@ func (s *Settings) ReturnAutoApproveAfter() time.Duration {
 func (s *Settings) ReturnAutoRefundAfter() time.Duration {
 	return strictDuration(s.Lifecycle.ReturnAutoRefundAfter)
 }
-func (s *Settings) ShipByAfter() time.Duration { return strictDuration(s.Lifecycle.ShipByAfter) }
+func (s *Settings) CodRefundFlagWindow() time.Duration { return strictDuration(s.CodFlag.Window) }
+func (s *Settings) ShipByAfter() time.Duration         { return strictDuration(s.Lifecycle.ShipByAfter) }
 
 func (s *Settings) PaymentDeadline() (time.Duration, string) {
 	return positiveDuration("PAYMENT_DEADLINE", s.Lifecycle.PaymentDeadline, DefaultPaymentDeadline)

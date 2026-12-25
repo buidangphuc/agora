@@ -18126,6 +18126,40 @@ features:
         - "apps/seller/src/features/order/OrderStatusBadge.test.tsx::maps return statuses to tones"
     notes: "return-endings (ui-orders): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: frontend.cod-claims-the-button-names-the-missing-money
+    title: "COD claims: The button names the missing money"
+    persona: buyer
+    priority: P2
+    summary: "COD claims: The button names the missing money (change cod-refund-abuse)"
+    entry_route: /account/orders
+    services: [buyer]
+    acceptance:
+      - "When the buyer opens the returns tab with an escalable SETTLED_OUTSIDE, APPROVED or REJECTED return"
+      - "Then the button reads \"Chưa nhận được tiền\" for the first two and \"Khiếu nại lên Agora\" for the third, and the modal does not say that the buyer disagrees with a decision in the first two"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/ReturnRequestSection.test.tsx::names the claim of an escalable return"
+    notes: "cod-refund-abuse (dispute-cases-ui): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend.cod-claims-a-won-dispute-over-cash-says-that-agora-holds-no-money
+    title: "COD claims: A won dispute over cash says that Agora holds no money"
+    persona: buyer
+    priority: P2
+    summary: "COD claims: A won dispute over cash says that Agora holds no money (change cod-refund-abuse)"
+    entry_route: /account/orders
+    services: [buyer]
+    acceptance:
+      - "When a dispute won by the buyer names a cash return, then one refunded online"
+      - "Then the first entry shows the note and the second does not"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/dispute/OrderDisputeList.test.tsx::says that Agora holds no cash only for a won claim on a cash return"
+    notes: "cod-refund-abuse (dispute-cases-ui): VERIFIED BY the tests above; no e2e scenario."
+
   - id: chat.clp-older-page-above
     title: "The older page is added above the loaded messages"
     persona: buyer

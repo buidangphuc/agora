@@ -27,5 +27,5 @@
 
 ## 6. Verification
 
-- [ ] 6.1 Tests of the touched packages, `tsc` and lint of both apps, `ci_local.sh specs features repo proto tdd`
+- [x] 6.1 Tests of the touched packages, `tsc` and lint of both apps, `ci_local.sh specs features repo proto tdd`
 - [ ] 6.2 e2e `test_referral_review.py` on a feature env

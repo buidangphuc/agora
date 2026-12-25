@@ -46,6 +46,8 @@ func TestAdminProceduresPinnedSet(t *testing.T) {
 		engagementv1connect.EngagementServiceListReportsProcedure,   // listing reports
 		engagementv1connect.EngagementServiceResolveReportProcedure, // listing reports
 		orderv1connect.OrderServiceForceFailSagaProcedure,
+		orderv1connect.OrderServiceListSellerCodFlagsProcedure,
+		orderv1connect.OrderServiceResolveSellerCodFlagProcedure,
 		paymentv1connect.PaymentServiceListPayoutsProcedure,
 		paymentv1connect.PaymentServiceResolvePayoutProcedure,
 		verificationv1connect.VerificationServiceReviewKycProcedure,

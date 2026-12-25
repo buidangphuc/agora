@@ -27,6 +27,7 @@ describe("parseCasesParams", () => {
 
   it("accepts the queue tab and each report status (Moderation UI: Unknown tab or status falls back)", () => {
     expect(parseCasesParams({ tab: "queue" }).tab).toBe("queue");
+    expect(parseCasesParams({ tab: "cod" }).tab).toBe("cod");
     expect(parseCasesParams({ status: "ACTIONED" }).status).toBe("ACTIONED");
     expect(parseCasesParams({ status: "DISMISSED" }).status).toBe("DISMISSED");
     expect(parseCasesParams({ status: "OPEN" }).status).toBe("OPEN");

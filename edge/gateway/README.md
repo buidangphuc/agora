@@ -44,7 +44,7 @@ v1alpha) is served only when `GRPC_REFLECTION_ENABLED=true` (default off; accept
 
 `PaymentService.ListPaymentMethods` is forwarded as a read for every caller, visitors included.
 
-`PaymentService.ListPayouts` (read) and `ResolvePayout` (write, one attempt) are forwarded for scope `admin` only (`internal/edge/policy.go`); `payment` checks the scope again.
+`PaymentService.ListPayouts` (read) and `ResolvePayout` (write, one attempt) are forwarded for scope `admin` only (`internal/edge/policy.go`); `payment` checks the scope again. `OrderService.ListSellerCodFlags` (read) and `ResolveSellerCodFlag` (write, one attempt) follow the same rule; `order` also needs `order.admin`.
 
 `SharingService.ListMyShareLinks` (read) and `DeleteShareLink` (write, one attempt) are forwarded with the verified principal and no edge scope gate; `referral` checks the owner.
 
@@ -319,7 +319,7 @@ Go 1.26; the root `go.mod` is the source for dependency versions (ADR-0023). The
   `/api/session/principal` or `/api/admin/metrics`, which read only the `Authorization` header.
 - Revocation is fail-open and per replica. Edge-side admin gating is the `adminProcedures` map
   in `policy.go` (38 procedures: `ReviewKyc`, `ListKycSubmissions`, `GetKycDocumentUrl`, `ResolveDispute`, `HideReview`, `ListDisputes`, `ListReports`,
-  `ResolveReport`, `QueryAuditLog`, `ModerateListing`, `ListModerationQueue`, `ForceFailSaga`, `ListPayouts`, `ResolvePayout`,
+  `ResolveReport`, `QueryAuditLog`, `ModerateListing`, `ListModerationQueue`, `ForceFailSaga`, `ListSellerCodFlags`, `ResolveSellerCodFlag`, `ListPayouts`, `ResolvePayout`,
   `AccountAdmin` `ListUsers` / `SetUserStatus` / `CreateLabeler`, seven analytics reports, promotion
   `DeactivateVoucher`, `UpdateVoucher`, `ListCampaigns`, `CancelCampaign`, `UpdateCampaign`, and the
   nine eval RPCs with their `eval.label`, `eval.admin` or `ai:use` scope).

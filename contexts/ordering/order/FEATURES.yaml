@@ -11854,3 +11854,379 @@ features:
         - "contexts/messaging/notification/internal/events/order_test.go::TestReturnRefundedNotifiesBuyer"
         - "contexts/messaging/notification/internal/events/scenarios_test.go::TestRedeliveredEventNotifiesOnce_Postgres"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-claims-a-late-rejection-can-be-disputed-after-the-window
+    title: "COD claims: A late rejection can be disputed after the window"
+    persona: seller
+    priority: P2
+    summary: "COD claims: A late rejection can be disputed after the window (change cod-refund-abuse)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a return was REJECTED 6 days ago and the return window of its completed order has closed"
+      - "Then `can_escalate` is true, and false from the seventh day on"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/can_escalate_test.go::TestCanEscalateTable"
+    notes: "cod-refund-abuse (order-receipt-completion): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-claims-a-settlement-outside-the-system-can-be-disputed-for-7-days
+    title: "COD claims: A settlement outside the system can be disputed for 7 days"
+    persona: seller
+    priority: P2
+    summary: "COD claims: A settlement outside the system can be disputed for 7 days (change cod-refund-abuse)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a return is SETTLED_OUTSIDE for 6 days, then for 8 days"
+      - "Then `can_escalate` is true, then false, and `GetReturnRequest` and `ListOrderReturns` give the same answer"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/can_escalate_test.go::TestCanEscalateTable"
+        - "contexts/ordering/order/internal/rpc/cod_claims_test.go::TestAFreshSettlementOutsideCanBeDisputed"
+    notes: "cod-refund-abuse (order-receipt-completion): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-claims-an-approved-cash-return-left-open-can-be-disputed-after-3-days
+    title: "COD claims: An approved cash return left open can be disputed after 3 days"
+    persona: seller
+    priority: P2
+    summary: "COD claims: An approved cash return left open can be disputed after 3 days (change cod-refund-abuse)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a return of an order never paid online is APPROVED for 2 days, then for 4 days, and one of an order paid online for 4 days"
+      - "Then `can_escalate` is false, then true, and false for the order paid online"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/can_escalate_test.go::TestCanEscalateTable"
+    notes: "cod-refund-abuse (order-receipt-completion): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-claims-every-status-change-restarts-the-clock
+    title: "COD claims: Every status change restarts the clock"
+    persona: seller
+    priority: P2
+    summary: "COD claims: Every status change restarts the clock (change cod-refund-abuse)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a return is approved, rejected and approved again"
+      - "Then `status_changed_at` moves with each change"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/cod_claims_test.go::TestEveryMoveStampsTheTimeOfTheStatus"
+    notes: "cod-refund-abuse (order-receipt-completion): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-claims-erasing-a-seller-removes-the-flags
+    title: "COD claims: Erasing a seller removes the flags"
+    persona: seller
+    priority: P2
+    summary: "COD claims: Erasing a seller removes the flags (change cod-refund-abuse)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a `UserErased` event arrives for a seller with an open and a resolved flag"
+      - "Then no flag of that seller is left and the flags of other sellers are unchanged"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/cod_flags_test.go::TestErasingASellerRemovesTheFlags"
+    notes: "cod-refund-abuse (order-user-erasure): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-claims-a-fresh-settlement-keeps-the-seller
+    title: "COD claims: A fresh settlement keeps the seller"
+    persona: seller
+    priority: P2
+    summary: "COD claims: A fresh settlement keeps the seller (change cod-refund-abuse)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a return is SETTLED_OUTSIDE for 6 days, then for 8 days"
+      - "Then `open_returns` of the seller is 1, then 0, and the buyer reads 0 both times"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/cod_claims_test.go::TestAFreshSettlementIsAnObligationOfTheSeller"
+    notes: "cod-refund-abuse (order-user-obligations): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-claims-a-settlement-outside-is-announced-once
+    title: "COD claims: A settlement outside is announced once"
+    persona: seller
+    priority: P2
+    summary: "COD claims: A settlement outside is announced once (change cod-refund-abuse)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When two callers move the same `APPROVED` cash return to `SETTLED_OUTSIDE` at the same time"
+      - "Then one wins, one `ReturnSettledOutside` row exists, and the loser wrote nothing"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/cod_claims_test.go::TestASettlementOutsideIsAnnouncedOnce"
+        - "contexts/ordering/order/internal/events/envelope_test.go::TestSettledOutsideEnvelopeMatchesContract"
+    notes: "cod-refund-abuse (return-refund-settlement): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-claims-the-flag-needs-enough-orders
+    title: "COD claims: The flag needs enough orders"
+    persona: seller
+    priority: P2
+    summary: "COD claims: The flag needs enough orders (change cod-refund-abuse)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a seller has settled 4 of 4 delivered cash orders"
+      - "Then no flag exists"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/cod_flags_test.go::TestTheFlagNeedsEnoughOrdersAndAHighShare"
+    notes: "cod-refund-abuse (seller-cod-flags): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-claims-the-flag-needs-a-high-share
+    title: "COD claims: The flag needs a high share"
+    persona: seller
+    priority: P2
+    summary: "COD claims: The flag needs a high share (change cod-refund-abuse)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a seller settles the fifth of 25 delivered cash orders, and another the fifth of 24"
+      - "Then the first has no flag and the second has one OPEN flag with the counts 5 and 24"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/cod_flags_test.go::TestTheFlagNeedsEnoughOrdersAndAHighShare"
+    notes: "cod-refund-abuse (seller-cod-flags): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-claims-several-returns-of-one-order-count-once
+    title: "COD claims: Several returns of one order count once"
+    persona: seller
+    priority: P2
+    summary: "COD claims: Several returns of one order count once (change cod-refund-abuse)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a seller settles five partial returns of one order"
+      - "Then the settled count is 1 and no flag exists"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/cod_flags_test.go::TestPartialReturnsOfOneOrderCountOnce"
+    notes: "cod-refund-abuse (seller-cod-flags): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-claims-settled-orders-that-were-never-completed-count-as-delivered
+    title: "COD claims: Settled orders that were never completed count as delivered"
+    persona: seller
+    priority: P2
+    summary: "COD claims: Settled orders that were never completed count as delivered (change cod-refund-abuse)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a seller settles returns of five orders that are still SHIPPED"
+      - "Then the flag has the counts 5 and 5"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/cod_flags_test.go::TestSettledOrdersStillShippedCountAsDelivered"
+    notes: "cod-refund-abuse (seller-cod-flags): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-claims-two-settlements-at-once-leave-one-flag
+    title: "COD claims: Two settlements at once leave one flag"
+    persona: seller
+    priority: P2
+    summary: "COD claims: Two settlements at once leave one flag (change cod-refund-abuse)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a seller with 3 settled orders settles two more at the same time"
+      - "Then one OPEN flag exists and its settled count is 5"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/cod_flags_test.go::TestTwoSettlementsAtOnceLeaveOneFlag"
+    notes: "cod-refund-abuse (seller-cod-flags): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-claims-a-resolved-flag-restarts-the-count
+    title: "COD claims: A resolved flag restarts the count"
+    persona: seller
+    priority: P2
+    summary: "COD claims: A resolved flag restarts the count (change cod-refund-abuse)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When an admin dismissed the flag and the seller settles one more order"
+      - "Then no new flag exists"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/cod_flags_test.go::TestAResolvedFlagRestartsTheCount"
+    notes: "cod-refund-abuse (seller-cod-flags): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-claims-callers-without-both-admin-scopes-are-refused
+    title: "COD claims: Callers without both admin scopes are refused"
+    persona: seller
+    priority: P2
+    summary: "COD claims: Callers without both admin scopes are refused (change cod-refund-abuse)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When an anonymous caller, a seller and an admin without `order.admin` call both RPCs"
+      - "Then the first gets `UNAUTHENTICATED`, the others `PERMISSION_DENIED`, and nothing is audited"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/cod_flags_test.go::TestSellerFlagsNeedBothAdminScopes"
+    notes: "cod-refund-abuse (seller-cod-flags): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-claims-the-admin-sees-the-counts-and-the-returns
+    title: "COD claims: The admin sees the counts and the returns"
+    persona: seller
+    priority: P2
+    summary: "COD claims: The admin sees the counts and the returns (change cod-refund-abuse)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When an admin lists the OPEN flags page by page"
+      - "Then every flag appears once, oldest first, with its counts and the latest returns of its seller"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/cod_flags_test.go::TestAdminListsTheFlagsWithTheReturns"
+        - "contexts/ordering/order/internal/store/cod_flags_test.go::TestFlagsArePagedOldestFirst"
+    notes: "cod-refund-abuse (seller-cod-flags): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-claims-a-resolve-is-audited-first
+    title: "COD claims: A resolve is audited first"
+    persona: seller
+    priority: P2
+    summary: "COD claims: A resolve is audited first (change cod-refund-abuse)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When an admin resolves a flag, and then another while `audit` is down"
+      - "Then the first is closed after one audit entry, and the second fails `UNAVAILABLE` and stays OPEN"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/cod_flags_test.go::TestResolveIsAuditedFirst"
+    notes: "cod-refund-abuse (seller-cod-flags): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-claims-a-closed-flag-cannot-be-resolved-again
+    title: "COD claims: A closed flag cannot be resolved again"
+    persona: seller
+    priority: P2
+    summary: "COD claims: A closed flag cannot be resolved again (change cod-refund-abuse)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When an admin resolves a flag that another admin closed"
+      - "Then the call fails `FAILED_PRECONDITION` with `COD_FLAG_NOT_OPEN` and writes no audit entry"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/cod_flags_test.go::TestAClosedFlagIsRefused"
+        - "contexts/ordering/order/internal/store/cod_flags_test.go::TestOnlyOneResolveWins"
+    notes: "cod-refund-abuse (seller-cod-flags): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-claims-an-invalid-resolve-is-refused
+    title: "COD claims: An invalid resolve is refused"
+    persona: seller
+    priority: P2
+    summary: "COD claims: An invalid resolve is refused (change cod-refund-abuse)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When an admin sends no outcome, a blank note or a note of 501 characters"
+      - "Then the call fails `INVALID_ARGUMENT` and the flag stays OPEN"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/cod_flags_test.go::TestAnInvalidResolveIsRefused"
+    notes: "cod-refund-abuse (seller-cod-flags): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-claims-an-invalid-threshold-stops-the-start
+    title: "COD claims: An invalid threshold stops the start"
+    persona: seller
+    priority: P2
+    summary: "COD claims: An invalid threshold stops the start (change cod-refund-abuse)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the service starts with a window of `0s`, a minimum of 0 or a percentage of 101"
+      - "Then the start fails and names the key"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/config/cod_flag_test.go::TestInvalidFlagThresholdStopsTheStart"
+    notes: "cod-refund-abuse (seller-cod-flags): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-claims-the-defaults-apply
+    title: "COD claims: The defaults apply"
+    persona: seller
+    priority: P2
+    summary: "COD claims: The defaults apply (change cod-refund-abuse)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When no key is set"
+      - "Then the window is 720 hours, the minimum 5 and the percentage 20"
+    tags: [cod-refund-claims]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/config/cod_flag_test.go::TestFlagThresholdDefaults"
+    notes: "cod-refund-abuse (seller-cod-flags): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-claims-a-disputed-settlement-reaches-the-admin-end-to-end
+    title: "COD claims: A disputed settlement reaches the admin end to end"
+    persona: admin
+    priority: P1
+    summary: "COD claims: A disputed settlement reaches the admin end to end (change cod-refund-abuse)"
+    entry_route: /admin/cases
+    services: [order, engagement, gateway, buyer, admin]
+    api:
+      exercised: [order.v1.UpdateReturnStatus, engagement.v1.CreateDispute, identity.v1.SetUserStatus]
+    acceptance:
+      - "When a seller settles a cash return, the buyer reports that no money came, and the admin opens the case and suspends the seller"
+      - "Then the case shows the order, and the seller is suspended"
+    tags: [cod-refund-claims]
+    status: automated
+    covered_by: "order/cod_refund_claims.feature::COD claims: A disputed settlement reaches the admin end to end"
+
+  - id: order.cod-claims-five-settlements-raise-a-flag-end-to-end
+    title: "COD claims: Five settlements raise a flag end to end"
+    persona: admin
+    priority: P1
+    summary: "COD claims: Five settlements raise a flag end to end (change cod-refund-abuse)"
+    entry_route: /admin/cases
+    services: [order, engagement, gateway, buyer, admin]
+    api:
+      exercised: [order.v1.UpdateReturnStatus, order.v1.ListSellerCodFlags, order.v1.ResolveSellerCodFlag]
+    acceptance:
+      - "When a seller settles the cash returns of five orders, and an admin lists the flags and dismisses the one of the seller"
+      - "Then the flag shows 5 settled orders and leaves the open list"
+    tags: [cod-refund-claims]
+    status: automated
+    covered_by: "order/cod_refund_claims.feature::COD claims: Five settlements raise a flag end to end"

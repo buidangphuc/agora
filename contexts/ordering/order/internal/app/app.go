@@ -175,6 +175,8 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	returnRepo := store.NewPostgresReturnRepository(pool, outStore,
 		store.WithReturnOutbox(events.BuildReturnRefundedOutboxRow),
 		store.WithReturnRequestedOutbox(events.BuildReturnRequestedOutboxRow),
+		store.WithReturnSettledOutbox(events.BuildReturnSettledOutsideOutboxRow),
+		store.WithCodFlagRule(store.CodFlagRule{Window: s.CodRefundFlagWindow(), MinOrders: s.CodFlag.MinOrders, Percent: s.CodFlag.Percent}),
 		store.WithReturnListingSalesOutbox(events.BuildListingSalesChangedOutboxRow),
 		store.WithReturnAutoApproveAfter(s.ReturnAutoApproveAfter()),
 		store.WithReturnAutoRefundAfter(s.ReturnAutoRefundAfter()))
@@ -190,6 +192,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		order.WithPaymentReminderBefore(reminderBefore),
 		order.WithSagaRepository(store.NewPostgresSagaRepository(pool)),
 		order.WithOrderShipper(orderRepo),
+		order.WithCodFlags(store.NewPostgresCodFlagRepository(pool)),
 		order.WithOrderPlacer(orderRepo),
 		order.WithPromotionClient(clients.Voucher),
 		order.WithOrderFlashSaleClient(clients.Flash),

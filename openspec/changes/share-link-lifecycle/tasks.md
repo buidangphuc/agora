@@ -20,5 +20,5 @@
 
 ## 5. Verification
 
-- [ ] 5.1 Tests of the touched packages, `tsc` and lint of the buyer app, `ci_local.sh specs features repo proto tdd`
+- [x] 5.1 Tests of the touched packages, `tsc` and lint of the buyer app, `ci_local.sh specs features repo proto tdd`
 - [ ] 5.2 e2e `test_share_links.py` on a feature env

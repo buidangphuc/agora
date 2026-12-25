@@ -155,7 +155,7 @@ Own database `promotion_db` (user `promotion_svc`). Seven migrations in `interna
 (golang-migrate, `.up.sql`/`.down.sql`): `0001_initial` creates the schema, `0002_erased_users` adds `promotion_erased_users`,
 `0003_typed_sets` turns voucher codes into upper case and types the plan limits, `0004_xu_accounts` adds the xu tables,
 `0005_drop_promotion_outbox` drops the event outbox,
-`0006_ad_click_days` adds the free click counter and `ad_click_days`, `0007_xu_holds` adds the xu holds:
+`0006_ad_click_days` adds the free click counter and `ad_click_days`, `0007_xu_holds` the xu holds:
 
 | Table | Notes |
 |---|---|
