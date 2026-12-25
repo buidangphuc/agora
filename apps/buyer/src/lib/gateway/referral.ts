@@ -80,12 +80,6 @@ function mapReward(r: ReferralReward): ViewReferralReward {
   };
 }
 
-/** Mint (or return the existing) referral code for the calling user. */
-export async function createReferralCode(): Promise<string> {
-  const res = await referral().createReferralCode({});
-  return res.code;
-}
-
 export async function getMyReferral(): Promise<ViewReferral> {
   try {
     const res = await referral().getMyReferral({});

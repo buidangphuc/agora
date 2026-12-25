@@ -1925,9 +1925,11 @@ features:
       - When the admin creates a voucher with the same code again
       - Then the second call fails with AlreadyExists
     tags: [promotion, vouchers]
-    status: planned
-    covered_by: ""
-    notes: "Change promotion-go-sdk-v1. Scenario to be added by the e2e author."
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/errors_test.go::TestDuplicateVoucherCodeIsAlreadyExists"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-audit-an-empty-audit-address-is-refused-in-every-env
     title: "An empty audit address is refused in every ENV"

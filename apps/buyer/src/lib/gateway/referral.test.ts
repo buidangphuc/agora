@@ -9,7 +9,6 @@ import {
 const rpc = vi.hoisted(() => ({
   getMyReferral: vi.fn(),
   listReferralRewards: vi.fn(),
-  createReferralCode: vi.fn(),
   redeemReferral: vi.fn(),
 }));
 
