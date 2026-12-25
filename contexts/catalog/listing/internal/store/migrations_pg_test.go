@@ -45,8 +45,8 @@ func TestMigrateUpBuildsV1Outbox(t *testing.T) {
 	}
 	ctx := t.Context()
 
-	if v := readVersion(t, pool); v.version != 4 || v.dirty {
-		t.Errorf("schema_migrations = %+v, want version 4 and clean", v)
+	if v := readVersion(t, pool); v.version != 5 || v.dirty {
+		t.Errorf("schema_migrations = %+v, want version 5 and clean", v)
 	}
 
 	type column struct {
@@ -120,8 +120,8 @@ func TestMigrateUpIsIdempotent(t *testing.T) {
 	if err := migrate.Up(t.Context(), dsn, fsys); err != nil {
 		t.Fatalf("second migrate up: %v", err)
 	}
-	if after := readVersion(t, pool); after != before || after.version != 4 {
-		t.Errorf("schema_migrations %+v -> %+v, want unchanged at 2", before, after)
+	if after := readVersion(t, pool); after != before || after.version != 5 {
+		t.Errorf("schema_migrations %+v -> %+v, want unchanged at 5", before, after)
 	}
 	var n int
 	var seqAfter int64

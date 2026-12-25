@@ -16,3 +16,4 @@ Feature: listing deletes an erased seller's listings and shop data on UserErased
     And exactly 1 DELETED event exists for each of the 6 listings of "A"
     And within 60 seconds a search for the title of "P1" returns 0 results
     And GetListing for "P1" returns not_found
+    And the erasure seller "A" cannot create a listing with a token that is still valid
