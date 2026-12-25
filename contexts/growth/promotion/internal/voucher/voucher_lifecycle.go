@@ -275,31 +275,16 @@ type DeleteVoucherParams struct {
 }
 
 func (s *Service) DeleteVoucher(ctx context.Context, p DeleteVoucherParams) (bool, error) {
-	cur, err := s.vouchers.GetByID(ctx, p.VoucherID)
-	if err != nil {
-		return false, err
-	}
-	now := s.nowFn()
-	if err := cur.CheckDeletable(now); err != nil {
-		return false, err
-	}
-	archived := false
-	ev := auditx.Event{
-		ActorID:    p.AuditActorID,
-		Action:     auditx.ActionVoucherDelete,
-		TargetType: auditx.TargetVoucher,
-		TargetID:   cur.Code,
-		Metadata:   map[string]string{"used": strconv.FormatBool(cur.Used > 0)},
-	}
-	err = s.audit.Do(ctx, ev, func(ctx context.Context) error {
-		var derr error
-		archived, derr = s.vouchers.Delete(ctx, cur.ID, now)
-		return derr
+	return s.vouchers.Delete(ctx, p.VoucherID, s.nowFn(), func(v store.Voucher, archive bool) error {
+		ev := auditx.Event{
+			ActorID:    p.AuditActorID,
+			Action:     auditx.ActionVoucherDelete,
+			TargetType: auditx.TargetVoucher,
+			TargetID:   v.Code,
+			Metadata:   map[string]string{"used": strconv.FormatBool(archive)},
+		}
+		return s.audit.Do(ctx, ev, func(context.Context) error { return nil })
 	})
-	if err != nil {
-		return false, err
-	}
-	return archived, nil
 }
 
 func (s *Service) DeactivateMyShopVoucher(ctx context.Context, voucherID, sellerID string) (store.Voucher, error) {

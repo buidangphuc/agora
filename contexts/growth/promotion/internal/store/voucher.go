@@ -90,6 +90,8 @@ func (u VoucherUpdate) ChangesPerUser() bool {
 	return u.PerUserLimit != nil || u.NewUserOnly != nil
 }
 
+type DeletionConfirm func(v Voucher, archive bool) error
+
 // VoucherRepository is the persistence seam for vouchers.
 type VoucherRepository interface {
 	// Create inserts a new voucher. A blank ID is filled with a generated one.
@@ -108,7 +110,8 @@ type VoucherRepository interface {
 	Save(ctx context.Context, userID, voucherID string, now time.Time, limit int) error
 	Unsave(ctx context.Context, userID, voucherID string) error
 	// Delete removes a finished platform voucher, or archives it when a reservation points to it.
-	Delete(ctx context.Context, id string, now time.Time) (archived bool, err error)
+	// confirm gets that decision while the voucher is locked; its error cancels the deletion.
+	Delete(ctx context.Context, id string, now time.Time, confirm DeletionConfirm) (archived bool, err error)
 	// IncrementUsed atomically adds delta to a voucher's used counter. Called on
 	// commit to finalize a redemption.
 	IncrementUsed(ctx context.Context, id string, delta int64) error

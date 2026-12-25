@@ -13,7 +13,7 @@ import (
 
 const foreignKeyViolation = "23503"
 
-func (r *PostgresVoucherRepository) Delete(ctx context.Context, id string, now time.Time) (bool, error) {
+func (r *PostgresVoucherRepository) Delete(ctx context.Context, id string, now time.Time, confirm DeletionConfirm) (bool, error) {
 	archived := false
 	err := postgres.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
 		var v Voucher
@@ -28,6 +28,9 @@ func (r *PostgresVoucherRepository) Delete(ctx context.Context, id string, now t
 		}
 		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM voucher_reservations WHERE voucher_id = $1)`, id).Scan(&archived); err != nil {
 			return fmt.Errorf("look for reservations of voucher %q: %w", id, err)
+		}
+		if err := confirm(v, archived); err != nil {
+			return err
 		}
 		if !archived {
 			if _, err := tx.Exec(ctx, `DELETE FROM vouchers WHERE id = $1`, id); err != nil {
