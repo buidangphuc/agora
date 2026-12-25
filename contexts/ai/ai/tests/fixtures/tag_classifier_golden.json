@@ -415,7 +415,7 @@
         "form-rong-oversize"
        ]
       },
-      "category_id": "cat-general",
+      "category_id": "",
       "execution_time_ms": 0.0
      }
     }
@@ -722,7 +722,7 @@
        }
       ],
       "suggested_facet_filters": {},
-      "category_id": "cat-general",
+      "category_id": "",
       "execution_time_ms": 0.0
      }
     }
@@ -2237,7 +2237,7 @@
      },
      "response": {
       "spu_title": "Ốp lưng điện thoại",
-      "category_id": "cat-general",
+      "category_id": "",
       "spu_canonical_tags": [],
       "sku_results": [
        {
