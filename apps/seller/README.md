@@ -38,19 +38,19 @@ No database, no migrations.
 
 ## 4. Configuration
 
-| Var | Default | Used in |
-|---|---|---|
-| `GATEWAY_URL` | `http://127.0.0.1:8080` | `@fe-platform/gateway-server` |
-| `NEXT_PUBLIC_GATEWAY_URL` | `http://localhost:8080` (build-time) | `next.config.mjs` (CSP) |
-| `NEXT_PUBLIC_BUYER_APP_URL` | `http://localhost:3000` (build-time, Dockerfile `ARG`); every link to the buyer app goes through `buyerAppUrl()` | `src/lib/apps.ts` |
-| `NEXT_PUBLIC_MEDIA_BASE_URL` | `http://localhost:9000/listing-images` (build-time) | `src/domain/media.ts` |
-| `OTEL_SERVICE_NAME` | `buyer` | `@fe-platform/gateway-server` |
-| `TRUSTED_PROXY_HOPS` | `1` | `@fe-platform/gateway-server` |
-| `COOKIE_SECURE` | unset (`true` forces `Secure` and the `__Host-` prefix; TLS environments only) | `@fe-platform/session` via `src/lib/gateway/session-cookie.ts` |
-| `NEXT_PUBLIC_SELLER_APP_URL` | `http://localhost:3001` (read at runtime, because the Dockerfile has no build arg for it); this app's own origin, checked against the `Origin` of a hand-off `POST` | `src/features/handoff/config.ts` |
-| `NEXT_PUBLIC_SELLER_TERMS_VERSION` | `2026-11-02` (the Dockerfile has no build arg for it); the terms version sent to `BecomeSeller`, must equal the first identity `SELLER_TERMS_VERSIONS` entry | `src/features/seller/domain/onboardingTerms.ts` |
+| Var | Read at | Default | Used in |
+|---|---|---|---|
+| `GATEWAY_URL` | runtime | `http://127.0.0.1:8080` | `@fe-platform/gateway-server` |
+| `NEXT_PUBLIC_GATEWAY_URL` | build | `http://localhost:8080` | `next.config.mjs` (CSP) |
+| `NEXT_PUBLIC_BUYER_APP_URL` | build | `http://localhost:3000`; every link to the buyer app goes through `buyerAppUrl()` | `src/lib/apps.ts` |
+| `NEXT_PUBLIC_MEDIA_BASE_URL` | build | `http://localhost:9000/listing-images` | `src/domain/media.ts` |
+| `TRUSTED_PROXY_HOPS` | runtime | `1` | `@fe-platform/gateway-server` |
+| `COOKIE_SECURE` | runtime | unset (`true` forces `Secure` and the `__Host-` prefix; TLS environments only) | `@fe-platform/session` via `src/lib/gateway/session-cookie.ts` |
+| `NEXT_PUBLIC_SELLER_APP_URL` | runtime | `http://localhost:3001`; this app's own origin, checked against the `Origin` of a hand-off `POST` | `src/features/handoff/config.ts` |
 
-`NEXT_PUBLIC_*` values that are set at `next build` are baked in; the Dockerfile takes `NEXT_PUBLIC_GATEWAY_URL`, `NEXT_PUBLIC_MEDIA_BASE_URL`, `NEXT_PUBLIC_BUYER_APP_URL` and `NEXT_PUBLIC_APP_ENV` (which this app does not read) as build args.
+`build` settings are build args of the `Dockerfile` and are fixed in the image: a value in the container environment has no effect. `packages/web/scripts/app-settings.test.mjs` compares this table, the `Dockerfile` and compose.
+
+The terms version sent to `BecomeSeller` is the constant in `src/features/seller/domain/onboardingTerms.ts`; a test compares it with the first `SELLER_TERMS_VERSIONS` entry of `identity` and with the legal page of the buyer app.
 
 ## 5. Run locally
 
@@ -92,10 +92,8 @@ Gate: `UNITS=seller tools/asdlc/ci_local.sh web` (`npm run proto`, `check`, `bui
 
 ## 9. Known gaps
 
-- Duplicated from `apps/buyer` on purpose (to be shared or trimmed later): the read functions of `src/lib/gateway/{listings,orders,payment,shops}.ts` (the mappers are shared), `src/features/auth/{LoginForm,actions}` (their helpers are shared: `@fe-platform/session`), `src/features/order/OrderStatusBadge.tsx`, `src/features/account/skeletons.tsx`, `src/domain/media.ts`, `src/lib/useRouteRetry.ts` and `src/app/globals.css`.
+- Duplicated from `apps/buyer` on purpose (to be shared or trimmed later): the read functions of `src/lib/gateway/{listings,orders,payment,shops}.ts` (the mappers are shared), `src/features/auth/{LoginForm,actions}` (their helpers are shared: `@fe-platform/session`), `src/features/order/OrderStatusBadge.tsx`, and `src/features/account/skeletons.tsx`.
 - SSO with the buyer app is a one-time hand-off code (buyer "Kênh Người Bán" and the seller layout's "Về trang mua sắm"); other links to the buyer app, such as "Chăm sóc khách hàng", still open it with whatever buyer session it has. Logout ("Đăng xuất" in the sidebar, the mobile drawer and the in-place 403) revokes the server session and clears only `seller_session`/`seller_refresh`.
-- `NEXT_PUBLIC_SELLER_APP_URL` and `NEXT_PUBLIC_SELLER_TERMS_VERSION` are not in `.env.example` (nor is `NEXT_PUBLIC_MEDIA_BASE_URL`) and not Dockerfile build args. The origin is read at runtime and defaults to `http://localhost:3001`: any other host must set `NEXT_PUBLIC_SELLER_APP_URL` in the container environment, or every hand-off `POST` is refused (`tools/devenv/agora_env.py` sets it for feature environments). The terms version defaults to `2026-11-02`.
+- `NEXT_PUBLIC_SELLER_APP_URL` is not in `.env.example` (nor is `NEXT_PUBLIC_MEDIA_BASE_URL`) and not a Dockerfile build arg. It is read at runtime and defaults to `http://localhost:3001`: any other host must set `NEXT_PUBLIC_SELLER_APP_URL` in the container environment, or every hand-off `POST` is refused (`tools/devenv/agora_env.py` sets it for feature environments).
 - Locally the gateway trusts this app: compose sets `TRUSTED_PROXIES=buyer,seller,admin` (service `gateway` in `infra/compose/services.yaml`). The gitops gateway config still trusts only `buyer` (`TRUSTED_PROXIES` in `infra/gitops/services/gateway.yaml`), so in a deployed environment the gateway ignores the `X-Forwarded-For` this app sends on login and refresh and records the pod IP instead of the browser IP.
-- Compose passes `NEXT_PUBLIC_BUYER_APP_URL` as a runtime variable, which has no effect on the built image; the image bakes the `http://localhost:3000` default. Other hosts need `--build-arg NEXT_PUBLIC_BUYER_APP_URL=...`.
-- `OTEL_SERVICE_NAME` defaults to `buyer` in `@fe-platform/gateway-server`; set it to `seller` in deployed environments.
 - Nothing deploys this app: `infra/gitops/services/seller.yaml` exists, but the ApplicationSet excludes it (`infra/gitops/apps/services.yaml`), it has no image tag, and no overlay sets `COOKIE_SECURE` for it (`infra/gitops/README.md` known gaps).

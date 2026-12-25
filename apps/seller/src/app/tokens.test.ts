@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
 
 import {
   colorVar,
@@ -15,7 +15,7 @@ import { describe, expect, it } from "vitest";
 import config from "../../tailwind.config";
 
 const globalsCss = readFileSync(
-  fileURLToPath(new URL("./globals.css", import.meta.url)),
+  createRequire(import.meta.url).resolve("@fe-platform/config/shop.css"),
   "utf8",
 );
 

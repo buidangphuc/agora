@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { LinkButton } from "@/components/LinkButton";
 import { AdminCasesTabs } from "@/features/admin/AdminCasesTabs";
 import {
   DisputeCasesPanel,
@@ -20,6 +19,7 @@ import { listModerationQueue } from "@/lib/gateway/moderation";
 import { listReports } from "@/lib/gateway/reports";
 import { getPrincipal, getToken } from "@/lib/gateway/session";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
+import { LinkButton } from "@fe-platform/ui/adapters/LinkButton";
 import { Result } from "@fe-platform/ui/adapters/Result";
 
 export const metadata: Metadata = {

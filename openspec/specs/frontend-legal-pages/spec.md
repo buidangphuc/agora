@@ -182,3 +182,13 @@ source `banner`. For an anonymous visitor it SHALL make no `PrivacyService` call
 - **WHEN** `BecomeSeller` succeeds and `RecordConsent` fails with `UNAVAILABLE`
 - **THEN** the user is redirected as a seller and no error is shown to the user
 - **VERIFIED BY**: `apps/seller/src/features/seller/onboarding.test.ts` `[Consent write failure does not undo seller status] RecordConsent UNAVAILABLE still sets the session cookie and redirects without error`
+
+### Requirement: The seller terms version is one value in the app, in identity and on the page
+
+The seller app SHALL hold the seller terms version as a constant and SHALL read no setting for it. The constant SHALL equal the first entry of
+`SELLER_TERMS_VERSIONS` of `identity` in compose and in GitOps, and the `version` of `content/legal/dieu-khoan-nguoi-ban.md`.
+
+#### Scenario: The four places hold the same seller terms version
+- **WHEN** the unit suite reads the constant, the compose file, the GitOps values of `identity` and the legal page
+- **THEN** all four hold the same version, else the test fails
+- **VERIFIED BY**: `apps/seller/src/features/seller/domain/onboardingTerms.test.ts` `the constant equals the version of compose, GitOps and the legal page`

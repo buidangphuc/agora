@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 
-import { LinkButton } from "@/components/LinkButton";
 import { CreateBatchForm } from "@/features/eval/CreateBatchForm";
 import { isAdmin } from "@/lib/gateway/scopes";
 import { getPrincipal } from "@/lib/gateway/session";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
+import { LinkButton } from "@fe-platform/ui/adapters/LinkButton";
 import { Result } from "@fe-platform/ui/adapters/Result";
 
 export const metadata: Metadata = {

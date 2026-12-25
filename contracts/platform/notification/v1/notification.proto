@@ -19,13 +19,6 @@ service NotificationService {
   rpc UpdateNotificationPrefs(UpdateNotificationPrefsRequest) returns (UpdateNotificationPrefsResponse);
 }
 
-// How often batched (digest) notifications are delivered.
-enum DigestFrequency {
-  DIGEST_FREQUENCY_OFF = 0;
-  DIGEST_FREQUENCY_DAILY = 1;
-  DIGEST_FREQUENCY_WEEKLY = 2;
-}
-
 enum NotificationType {
   NOTIFICATION_TYPE_UNSPECIFIED = 0;
   NOTIFICATION_TYPE_ORDER = 1;
@@ -110,7 +103,9 @@ message ListAlertSubscriptionsResponse {
 message NotificationPrefs {
   // Per-type opt-in map keyed by NotificationType enum name (e.g. "NOTIFICATION_TYPE_ORDER").
   map<string, bool> type_enabled = 1;
-  DigestFrequency digest_freq = 2;
+
+  reserved 2;
+  reserved "digest_freq";
 }
 
 message GetNotificationPrefsRequest {}

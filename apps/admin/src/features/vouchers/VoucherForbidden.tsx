@@ -1,4 +1,4 @@
-import { LinkButton } from "@/components/LinkButton";
+import { LinkButton } from "@fe-platform/ui/adapters/LinkButton";
 import { Result } from "@fe-platform/ui/adapters/Result";
 
 export const GATEWAY_DENIED =

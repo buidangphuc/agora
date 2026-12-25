@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 
-import { LinkButton } from "@/components/LinkButton";
 import { ModerationQueueView } from "@/features/admin/ModerationQueueView";
 import { listReviewItems } from "@/lib/gateway/eval";
 import { listModerationQueue } from "@/lib/gateway/moderation";
 import { getPrincipal, getToken } from "@/lib/gateway/session";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Card } from "@fe-platform/ui/adapters/Card";
+import { LinkButton } from "@fe-platform/ui/adapters/LinkButton";
 import { Result } from "@fe-platform/ui/adapters/Result";
 
 export const metadata: Metadata = {
