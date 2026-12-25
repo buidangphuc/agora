@@ -109,11 +109,28 @@ function stubAuth(rpcs: {
 beforeEach(() => vi.clearAllMocks());
 
 describe("loginAction", () => {
+  it("a blocked login asks to wait", async () => {
+    const login = vi
+      .fn()
+      .mockRejectedValue(new ConnectError("slow", Code.ResourceExhausted));
+    vi.mocked(makeClients).mockReturnValue({ auth: { login } } as never);
+    const res = await loginAction(
+      initial,
+      form({ identifier: "0912345678", password: "pw" }),
+    );
+    expect(res).toEqual({
+      ok: false,
+      error: "Bạn thử sai nhiều lần, vui lòng đợi vài giây rồi thử lại.",
+      identifier: "0912345678",
+    });
+    expect((await cookies()).set).not.toHaveBeenCalled();
+  });
+
   it("stores the session cookie and redirects home on success", async () => {
     stubAuth({
       login: vi.fn().mockResolvedValue({ result: { token: "jwt-123" } }),
     });
-    await loginAction(initial, form({ username: "alice", password: "pw" }));
+    await loginAction(initial, form({ identifier: "alice", password: "pw" }));
 
     const jar = await cookies();
     expect(jar.set).toHaveBeenCalledWith(
@@ -127,11 +144,11 @@ describe("loginAction", () => {
   it("names the empty fields without calling the gateway", async () => {
     const res = await loginAction(
       initial,
-      form({ username: "  ", password: "" }),
+      form({ identifier: "  ", password: "" }),
     );
     expect(res.ok).toBe(false);
     expect(res.fields).toEqual({
-      username: "Vui lòng nhập tên đăng nhập.",
+      identifier: "Vui lòng nhập số điện thoại hoặc email.",
       password: "Vui lòng nhập mật khẩu.",
     });
     expect(makeClients).not.toHaveBeenCalled();
@@ -146,12 +163,12 @@ describe("loginAction", () => {
     });
     const res = await loginAction(
       initial,
-      form({ username: "x", password: "y" }),
+      form({ identifier: "x", password: "y" }),
     );
     expect(res).toEqual({
       ok: false,
-      error: "Tên đăng nhập hoặc mật khẩu không chính xác.",
-      username: "x",
+      error: "Số điện thoại, email hoặc mật khẩu không chính xác.",
+      identifier: "x",
     });
     expect(redirect).not.toHaveBeenCalled();
   });
@@ -160,12 +177,12 @@ describe("loginAction", () => {
     stubAuth({ login: vi.fn().mockRejectedValue(new Error("dns")) });
     const res = await loginAction(
       initial,
-      form({ username: "x", password: "y" }),
+      form({ identifier: "x", password: "y" }),
     );
     expect(res).toEqual({
       ok: false,
       error: "Không thể kết nối đến máy chủ xác thực.",
-      username: "x",
+      identifier: "x",
     });
   });
 
@@ -173,12 +190,12 @@ describe("loginAction", () => {
     stubAuth({ login: vi.fn().mockResolvedValue({ result: { token: "" } }) });
     const res = await loginAction(
       initial,
-      form({ username: "x", password: "y" }),
+      form({ identifier: "x", password: "y" }),
     );
     expect(res).toEqual({
       ok: false,
       error: "Không nhận được phiên đăng nhập.",
-      username: "x",
+      identifier: "x",
     });
   });
 });
@@ -196,11 +213,11 @@ describe("client context forwarding", () => {
       register: vi.fn().mockResolvedValue({ result: { token: "t" } }),
     });
 
-    await loginAction(initial, form({ username: "alice", password: "pw" }));
+    await loginAction(initial, form({ identifier: "alice", password: "pw" }));
     await registerAction(
       initial,
       form({
-        username: "alice",
+        phone: "0912345678",
         password: "pass1234",
         role: "buyer",
         ...ACCEPT,
@@ -216,15 +233,50 @@ describe("client context forwarding", () => {
 });
 
 describe("registerAction", () => {
-  it("validates username/password length before calling the gateway", async () => {
+  it("register sends the phone number and the optional display name", async () => {
+    const register = vi.fn().mockResolvedValue({ result: { token: "jwt" } });
+    stubAuth({ register });
+    for (const displayName of ["  An ", ""]) {
+      await registerAction(
+        initial,
+        form({ phone: " 0912 345 678 ", password: "pass", displayName }),
+      );
+      expect(register.mock.lastCall?.[0]).toMatchObject({
+        phone: "0912 345 678",
+        displayName: displayName.trim(),
+      });
+    }
+  });
+
+  it.each([
+    ["PHONE_INVALID", "phone"],
+    ["DISPLAY_NAME_INVALID", "displayName"],
+  ])("shows the refusal %s at its field", async (reason, field) => {
+    stubAuth({
+      register: vi
+        .fn()
+        .mockRejectedValue(
+          new ConnectError("refused", Code.InvalidArgument, undefined, [
+            new ErrorInfo({ domain: "identity", reason }),
+          ]),
+        ),
+    });
     const res = await registerAction(
       initial,
-      form({ username: "ab", password: "123", ...ACCEPT }),
+      form({ phone: "0912345678", password: "pass" }),
+    );
+    expect(Object.keys(res.fields ?? {})).toEqual([field]);
+  });
+
+  it("validates the phone number and the password before calling the gateway", async () => {
+    const res = await registerAction(
+      initial,
+      form({ phone: "ab", password: "123", ...ACCEPT }),
     );
     expect(res.ok).toBe(false);
-    expect(res.error).toContain("≥ 3 ký tự");
+    expect(res.error).toBe("Vui lòng kiểm tra lại thông tin đăng ký.");
     expect(res.fields).toEqual({
-      username: "Tên đăng nhập tối thiểu 3 ký tự.",
+      phone: "Vui lòng nhập số điện thoại di động Việt Nam hợp lệ.",
       password: "Mật khẩu tối thiểu 4 ký tự.",
     });
     expect(makeClients).not.toHaveBeenCalled();
@@ -237,7 +289,7 @@ describe("registerAction", () => {
     await registerAction(
       initial,
       form({
-        username: "alice",
+        phone: "0912345678",
         password: "pass",
         role: "seller",
         ...ACCEPT,
@@ -251,7 +303,7 @@ describe("registerAction", () => {
     expect(redirect).toHaveBeenCalledWith("/");
   });
 
-  it("maps AlreadyExists to a taken-username error", async () => {
+  it("maps AlreadyExists to a taken-phone error", async () => {
     stubAuth({
       register: vi
         .fn()
@@ -259,14 +311,15 @@ describe("registerAction", () => {
     });
     const res = await registerAction(
       initial,
-      form({ username: "alice", password: "pass", ...ACCEPT }),
+      form({ phone: "0912345678", password: "pass", ...ACCEPT }),
     );
     expect(res).toEqual({
       ok: false,
-      error: "Tên đăng nhập đã tồn tại.",
-      username: "alice",
+      error: "Số điện thoại đã được đăng ký.",
+      phone: "0912345678",
+      displayName: "",
       email: "alice@example.com",
-      fields: { username: "Tên đăng nhập đã tồn tại." },
+      fields: { phone: "Số điện thoại đã được đăng ký." },
     });
   });
 
@@ -276,7 +329,7 @@ describe("registerAction", () => {
     await registerAction(
       initial,
       form({
-        username: "alice",
+        phone: "0912345678",
         password: "pass",
         email: " alice@example.com ",
       }),
@@ -293,7 +346,7 @@ describe("registerAction", () => {
       stubAuth({ register });
       const res = await registerAction(
         initial,
-        form({ username: "alice", password: "pass", email }),
+        form({ phone: "0912345678", password: "pass", email }),
       );
       expect(res.ok).toBe(false);
       expect(Object.keys(res.fields ?? {})).toEqual(["email"]);
@@ -314,7 +367,7 @@ describe("registerAction", () => {
     });
     const res = await registerAction(
       initial,
-      form({ username: "alice", password: "pass" }),
+      form({ phone: "0912345678", password: "pass" }),
     );
     expect(res.fields).toEqual({
       email: "Vui lòng nhập địa chỉ email hợp lệ.",
@@ -331,11 +384,11 @@ describe("registerAction legal acceptance", () => {
     stubAuth({ register });
     await registerAction(
       initial,
-      form({ username: "alice", password: "pass1234", ...ACCEPT }),
+      form({ phone: "0912345678", password: "pass1234", ...ACCEPT }),
     );
     expect(register).toHaveBeenCalledTimes(1);
     expect(register.mock.calls[0][0]).toMatchObject({
-      username: "alice",
+      phone: "0912345678",
       termsVersion: "T".repeat(32),
       privacyVersion: "2026-11",
     });
@@ -347,7 +400,7 @@ describe("registerAction legal acceptance", () => {
     stubAuth({ register });
     await registerAction(
       initial,
-      form({ username: "alice", password: "pass1234", ...ACCEPT }),
+      form({ phone: "0912345678", password: "pass1234", ...ACCEPT }),
     );
     const req = register.mock.calls[0][0] as {
       termsVersion: string;
@@ -372,7 +425,7 @@ describe("registerAction legal acceptance", () => {
       stubAuth({ register });
       const res = await registerAction(
         initial,
-        bare({ username: "alice", password: "pass1234", ...present }),
+        bare({ phone: "0912345678", password: "pass1234", ...present }),
       );
       expect(res.ok).toBe(false);
       expect(
@@ -397,7 +450,7 @@ describe("registerAction legal acceptance", () => {
       });
       const res = await registerAction(
         initial,
-        form({ username: "alice", password: "pass1234", ...ACCEPT }),
+        form({ phone: "0912345678", password: "pass1234", ...ACCEPT }),
       );
       expect(res.ok).toBe(false);
       expect(res.error).toBe(STALE);
@@ -440,7 +493,7 @@ describe("refresh cookie (frontend-session-continuity)", () => {
         result: { token: "jwt-1", refreshToken: "rt-1" },
       }),
     });
-    await loginAction(initial, form({ username: "alice", password: "pw" }));
+    await loginAction(initial, form({ identifier: "alice", password: "pw" }));
 
     const calls = setCalls(jar);
     const session = find(calls, "session");
@@ -472,7 +525,7 @@ describe("refresh cookie (frontend-session-continuity)", () => {
     });
     await registerAction(
       initial,
-      form({ username: "alice", password: "pass", role: "buyer" }),
+      form({ phone: "0912345678", password: "pass", role: "buyer" }),
     );
 
     const calls = setCalls(jar);
@@ -503,7 +556,7 @@ describe("refresh cookie (frontend-session-continuity)", () => {
         result: { token: "jwt-3", refreshToken: "" },
       }),
     });
-    await loginAction(initial, form({ username: "alice", password: "pw" }));
+    await loginAction(initial, form({ identifier: "alice", password: "pw" }));
 
     const calls = setCalls(jar);
     expect(find(calls, "session")?.[1]).toBe("jwt-3");
@@ -521,7 +574,7 @@ describe("refresh cookie (frontend-session-continuity)", () => {
     });
     await registerAction(
       initial,
-      form({ username: "alice", password: "pass", role: "buyer" }),
+      form({ phone: "0912345678", password: "pass", role: "buyer" }),
     );
 
     const calls = setCalls(jar);
@@ -540,13 +593,13 @@ describe("refresh cookie (frontend-session-continuity)", () => {
     });
     const res = await loginAction(
       initial,
-      form({ username: "x", password: "y" }),
+      form({ identifier: "x", password: "y" }),
     );
     expect(jar.set).not.toHaveBeenCalled();
     expect(res).toEqual({
       ok: false,
-      error: "Tên đăng nhập hoặc mật khẩu không chính xác.",
-      username: "x",
+      error: "Số điện thoại, email hoặc mật khẩu không chính xác.",
+      identifier: "x",
     });
   });
 });
@@ -767,7 +820,7 @@ describe("returnUrl redirect (frontend-login-return)", () => {
     await loginAction(
       initial,
       form({
-        username: "alice",
+        identifier: "alice",
         password: "pw",
         returnUrl: "/listing/abc?variant=v2",
       }),
@@ -780,7 +833,7 @@ describe("returnUrl redirect (frontend-login-return)", () => {
     stubAuth({
       login: vi.fn().mockResolvedValue({ result: { token: "jwt" } }),
     });
-    await loginAction(initial, form({ username: "alice", password: "pw" }));
+    await loginAction(initial, form({ identifier: "alice", password: "pw" }));
     expect(redirect).toHaveBeenCalledTimes(1);
     expect(redirect).toHaveBeenCalledWith("/");
   });
@@ -797,7 +850,7 @@ describe("returnUrl redirect (frontend-login-return)", () => {
     });
     await loginAction(
       initial,
-      form({ username: "alice", password: "pw", returnUrl: bad }),
+      form({ identifier: "alice", password: "pw", returnUrl: bad }),
     );
     expect(redirect).toHaveBeenCalledTimes(1);
     expect(redirect).toHaveBeenCalledWith("/");
@@ -811,10 +864,12 @@ describe("returnUrl redirect (frontend-login-return)", () => {
     });
     const res = await loginAction(
       initial,
-      form({ username: "x", password: "y", returnUrl: "/listing/abc" }),
+      form({ identifier: "x", password: "y", returnUrl: "/listing/abc" }),
     );
     expect(res.ok).toBe(false);
-    expect(res.error).toBe("Tên đăng nhập hoặc mật khẩu không chính xác.");
+    expect(res.error).toBe(
+      "Số điện thoại, email hoặc mật khẩu không chính xác.",
+    );
     expect(redirect).not.toHaveBeenCalled();
   });
 
@@ -825,7 +880,7 @@ describe("returnUrl redirect (frontend-login-return)", () => {
     await registerAction(
       initial,
       form({
-        username: "alice",
+        phone: "0912345678",
         password: "pass",
         role: "buyer",
         returnUrl: "/listing/abc",
@@ -842,7 +897,7 @@ describe("returnUrl redirect (frontend-login-return)", () => {
     await registerAction(
       initial,
       form({
-        username: "alice",
+        phone: "0912345678",
         password: "pass",
         returnUrl: "https://evil.example",
       }),
@@ -858,10 +913,14 @@ describe("returnUrl redirect (frontend-login-return)", () => {
     });
     const res = await registerAction(
       initial,
-      form({ username: "alice", password: "pass", returnUrl: "/listing/abc" }),
+      form({
+        phone: "0912345678",
+        password: "pass",
+        returnUrl: "/listing/abc",
+      }),
     );
     expect(res.ok).toBe(false);
-    expect(res.error).toBe("Tên đăng nhập đã tồn tại.");
+    expect(res.error).toBe("Số điện thoại đã được đăng ký.");
     expect(redirect).not.toHaveBeenCalled();
   });
 });
@@ -877,7 +936,7 @@ describe("auth event cookie (loop events)", () => {
     });
     await registerAction(
       initial,
-      form({ username: "alice", password: "pass", role: "buyer" }),
+      form({ phone: "0912345678", password: "pass", role: "buyer" }),
     );
     const jar = await cookies();
     const calls = await evtCalls();
@@ -907,7 +966,7 @@ describe("auth event cookie (loop events)", () => {
     stubAuth({
       login: vi.fn().mockResolvedValue({ result: { token: "jwt-123" } }),
     });
-    await loginAction(initial, form({ username: "alice", password: "pw" }));
+    await loginAction(initial, form({ identifier: "alice", password: "pw" }));
     const jar = await cookies();
     const calls = await evtCalls();
     expect(calls).toHaveLength(1);
@@ -947,9 +1006,9 @@ describe("auth event cookie (loop events)", () => {
       stubAuth({ register: rpc });
       return registerAction(initial, form(fields));
     };
-    const ok = { username: "alice", password: "pass1234" };
+    const ok = { phone: "0912345678", password: "pass1234" };
 
-    await login(vi.fn(), { username: "  ", password: "" });
+    await login(vi.fn(), { phone: "  ", password: "" });
     await login(
       vi.fn().mockRejectedValue(new ConnectError("no", Code.Unauthenticated)),
       ok,
@@ -957,7 +1016,7 @@ describe("auth event cookie (loop events)", () => {
     await login(vi.fn().mockRejectedValue(new Error("dns")), ok);
     await login(vi.fn().mockResolvedValue({ result: { token: "" } }), ok);
 
-    await register(vi.fn(), { username: "ab", password: "1" });
+    await register(vi.fn(), { phone: "ab", password: "1" });
     await register(
       vi.fn().mockRejectedValue(new ConnectError("dup", Code.AlreadyExists)),
       ok,
@@ -980,7 +1039,7 @@ describe("login enforcement refusals (frontend-user-enforcement)", () => {
     stubAuth({ login: vi.fn().mockRejectedValue(err) });
     const res = await loginAction(
       initial,
-      form({ username: "x", password: "y" }),
+      form({ identifier: "x", password: "y" }),
     );
     return { res, jar };
   }
@@ -994,7 +1053,7 @@ describe("login enforcement refusals (frontend-user-enforcement)", () => {
       const { res, jar } = await loginWith(
         new ConnectError(raw, Code.PermissionDenied),
       );
-      expect(res).toEqual({ ok: false, error: REFUSAL, username: "x" });
+      expect(res).toEqual({ ok: false, error: REFUSAL, identifier: "x" });
       expect(res.error).not.toContain("2026");
       expect(res.error).not.toContain(raw);
       expect(jar.set).not.toHaveBeenCalledWith(
@@ -1012,8 +1071,8 @@ describe("login enforcement refusals (frontend-user-enforcement)", () => {
     );
     expect(res).toEqual({
       ok: false,
-      error: "Tên đăng nhập hoặc mật khẩu không chính xác.",
-      username: "x",
+      error: "Số điện thoại, email hoặc mật khẩu không chính xác.",
+      identifier: "x",
     });
     expect(jar.set).not.toHaveBeenCalledWith(
       "session",
@@ -1056,7 +1115,7 @@ describe("auth event cookie Secure (frontend-cookie-secure)", () => {
         .fn()
         .mockResolvedValue({ result: { token: "jwt", refreshToken: "rt" } }),
     });
-    await loginAction(initial, form({ username: "alice", password: "pw" }));
+    await loginAction(initial, form({ identifier: "alice", password: "pw" }));
   };
   const doRegister = async () => {
     stubAuth({
@@ -1067,7 +1126,7 @@ describe("auth event cookie Secure (frontend-cookie-secure)", () => {
     await registerAction(
       initial,
       form({
-        username: "alice",
+        phone: "0912345678",
         password: "pass1234",
         role: "buyer",
         ...ACCEPT,
@@ -1169,7 +1228,7 @@ describe("auth event cookie Secure (frontend-cookie-secure)", () => {
         .fn()
         .mockRejectedValue(new ConnectError("no", Code.Unauthenticated)),
     });
-    await loginAction(initial, form({ username: "x", password: "y" }));
+    await loginAction(initial, form({ identifier: "x", password: "y" }));
     expect(await sets(EVT)).toHaveLength(0);
     expect(redirect).not.toHaveBeenCalled();
   });
@@ -1310,11 +1369,11 @@ describe("registerAction referral attribution (frontend-referral-invite)", () =>
     const register = okRegister();
     await registerAction(
       initial,
-      form({ username: "alice", password: "pass1234", ref: "ABC123" }),
+      form({ phone: "0912345678", password: "pass1234", ref: "ABC123" }),
     );
     expect(register).toHaveBeenCalledWith(
       expect.objectContaining({
-        username: "alice",
+        phone: "0912345678",
         referralCode: "ABC123",
       }),
     );
@@ -1325,7 +1384,7 @@ describe("registerAction referral attribution (frontend-referral-invite)", () =>
     const register = okRegister();
     await registerAction(
       initial,
-      form({ username: "alice", password: "pass1234", ref: "  aBc_1-Z  " }),
+      form({ phone: "0912345678", password: "pass1234", ref: "  aBc_1-Z  " }),
     );
     expect(sentCode(register)).toBe("aBc_1-Z");
   });
@@ -1335,7 +1394,7 @@ describe("registerAction referral attribution (frontend-referral-invite)", () =>
     const register = okRegister();
     await registerAction(
       initial,
-      form({ username: "alice", password: "pass1234" }),
+      form({ phone: "0912345678", password: "pass1234" }),
     );
     expect(sentCode(register)).toBe("ABC123");
     expect(await refDeletes()).toHaveLength(1);
@@ -1347,7 +1406,7 @@ describe("registerAction referral attribution (frontend-referral-invite)", () =>
     okRegister();
     await registerAction(
       initial,
-      form({ username: "alice", password: "pass1234", ref: "NEW1" }),
+      form({ phone: "0912345678", password: "pass1234", ref: "NEW1" }),
     );
     expect(await refDeletes()).toHaveLength(1);
   });
@@ -1357,7 +1416,7 @@ describe("registerAction referral attribution (frontend-referral-invite)", () =>
     const register = okRegister();
     await registerAction(
       initial,
-      form({ username: "alice", password: "pass1234", ref: "NEW1" }),
+      form({ phone: "0912345678", password: "pass1234", ref: "NEW1" }),
     );
     expect(sentCode(register)).toBe("NEW1");
   });
@@ -1372,7 +1431,7 @@ describe("registerAction referral attribution (frontend-referral-invite)", () =>
       const register = okRegister();
       await registerAction(
         initial,
-        form({ username: "alice", password: "pass1234", ref }),
+        form({ phone: "0912345678", password: "pass1234", ref }),
       );
       expect(sentCode(register) ?? "").toBe("");
       expect(redirect).toHaveBeenCalledWith("/");
@@ -1384,7 +1443,7 @@ describe("registerAction referral attribution (frontend-referral-invite)", () =>
     const ref = "a".repeat(32);
     await registerAction(
       initial,
-      form({ username: "alice", password: "pass1234", ref }),
+      form({ phone: "0912345678", password: "pass1234", ref }),
     );
     expect(sentCode(register)).toBe(ref);
   });
@@ -1394,7 +1453,7 @@ describe("registerAction referral attribution (frontend-referral-invite)", () =>
     const register = okRegister();
     await registerAction(
       initial,
-      form({ username: "alice", password: "pass1234", ref: "bad code!" }),
+      form({ phone: "0912345678", password: "pass1234", ref: "bad code!" }),
     );
     expect(sentCode(register)).toBe("COOK1");
   });
@@ -1404,13 +1463,13 @@ describe("registerAction referral attribution (frontend-referral-invite)", () =>
     const register = okRegister();
     await registerAction(
       initial,
-      form({ username: "alice", password: "pass1234" }),
+      form({ phone: "0912345678", password: "pass1234" }),
     );
     expect(sentCode(register) ?? "").toBe("");
     expect(redirect).toHaveBeenCalledWith("/");
   });
 
-  it("S14 a failed register returns the taken-username error and keeps the cookie", async () => {
+  it("S14 a failed register returns the taken-phone error and keeps the cookie", async () => {
     await seedRef("ABC123");
     stubAuth({
       register: vi
@@ -1419,9 +1478,9 @@ describe("registerAction referral attribution (frontend-referral-invite)", () =>
     });
     const res = await registerAction(
       initial,
-      form({ username: "alice", password: "pass1234", ref: "ABC123" }),
+      form({ phone: "0912345678", password: "pass1234", ref: "ABC123" }),
     );
-    expect(res.error).toBe("Tên đăng nhập đã tồn tại.");
+    expect(res.error).toBe("Số điện thoại đã được đăng ký.");
     expect(await refDeletes()).toHaveLength(0);
     expect((await cookies()).get("agora_ref")).toEqual({
       name: "agora_ref",
@@ -1436,7 +1495,7 @@ describe("registerAction referral attribution (frontend-referral-invite)", () =>
     });
     const res = await registerAction(
       initial,
-      form({ username: "alice", password: "pass1234" }),
+      form({ phone: "0912345678", password: "pass1234" }),
     );
     expect(res.ok).toBe(false);
     expect(await refDeletes()).toHaveLength(0);
@@ -1446,7 +1505,7 @@ describe("registerAction referral attribution (frontend-referral-invite)", () =>
     const register = okRegister();
     await registerAction(
       initial,
-      form({ username: "alice", password: "pass1234" }),
+      form({ phone: "0912345678", password: "pass1234" }),
     );
     expect(sentCode(register) ?? "").toBe("");
     expect(await refDeletes()).toHaveLength(0);
@@ -1461,7 +1520,7 @@ describe("registerAction referral attribution (frontend-referral-invite)", () =>
     await registerAction(
       initial,
       form({
-        username: "alice",
+        phone: "0912345678",
         password: "pass1234",
         ref: "ABC123",
         returnUrl: "/cart",
@@ -1476,7 +1535,7 @@ describe("registerAction referral attribution (frontend-referral-invite)", () =>
     await registerAction(
       initial,
       form({
-        username: "alice",
+        phone: "0912345678",
         password: "pass1234",
         ref: "ABC123",
         returnUrl: "https://evil.example",
