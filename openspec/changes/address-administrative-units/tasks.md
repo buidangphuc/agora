@@ -7,8 +7,8 @@
 
 ## 2. Address form
 
-- [ ] 2.1 Red component tests: one successor, several, changed province, keyboard, failed load, axe
-- [ ] 2.2 `UnitCombobox` and `AddressUnitFields`
+- [x] 2.1 Red component tests: one successor, several, changed province, keyboard, failed load, axe
+- [x] 2.2 `UnitCombobox` and `AddressUnitFields`
 
 ## 3. Contract
 
