@@ -10,7 +10,7 @@ INFRA = ROOT / "infra/compose/infra.yaml"
 SERVICES = ROOT / "infra/compose/services.yaml"
 TOPICS = ROOT / "infra/compose/topics.txt"
 OVERLAYS = ROOT / "e2e/compose"
-OBSERVABILITY = {"kafka-ui", "jaeger", "prometheus", "grafana", "otel-collector"}
+OBSERVABILITY = {"kafka-ui", "jaeger", "prometheus", "grafana", "otel-collector", "loki", "alloy"}
 LANGFUSE = {"postgres-langfuse", "clickhouse", "redis-langfuse", "langfuse-worker", "langfuse-web"}
 
 
