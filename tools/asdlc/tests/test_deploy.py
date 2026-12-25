@@ -27,14 +27,49 @@ def world(tmp_path, monkeypatch):
     (settings / "stores.yaml").write_text("stores: '{pg.yaml}'\n")
     for name in ("audit", "promotion", "referral", "gateway"):
         (settings / f"services/{name}.yaml").write_text("env: {}\n")
+    for path in ("contexts/audit/audit", "contexts/growth/promotion", "contexts/growth/referral", "edge/gateway"):
+        (root / path).mkdir(parents=True)
+        (root / path / "main.go").write_text("1")
+    git(root, "init", "-q", "-b", "main")
+    save(root)
     units = ae.unit_map(ROOT)
     monkeypatch.setattr(ae, "unit_map", lambda src=None: units)
     monkeypatch.setattr(gitea, "remote", lambda repo: str(tmp_path / f"{repo}.git"))
     monkeypatch.setattr(gitea, "SECRET", tmp_path / "password")
-    monkeypatch.setattr(ae, "push_image", lambda ref, repo: f"sha-{ref.split(':')[0]}-1")
     monkeypatch.setattr(deploy, "refresh", lambda env: None)
-    monkeypatch.setattr(deploy, "wait", lambda env, written, timeout: None)
     return root
+
+
+@pytest.fixture
+def steps(world, monkeypatch):
+    seen = {"tested": [], "built": [], "fail": {}, "waited": 0}
+
+    def build(root, services, commit):
+        seen["built"] += services
+        return {s: f"sha-{s}-{(root / PATHS[s] / 'main.go').read_text()}" for s in services}
+
+    def wait(env, docs, timeout):
+        seen["waited"] += 1
+        return seen["fail"].pop(seen["waited"], {})
+
+    monkeypatch.setattr(deploy, "test_units", lambda root, services: seen["tested"].append(sorted(services)))
+    monkeypatch.setattr(deploy, "build", build)
+    monkeypatch.setattr(deploy, "wait", wait)
+    return seen
+
+
+PATHS = {"audit": "contexts/audit/audit", "promotion": "contexts/growth/promotion", "referral": "contexts/growth/referral", "gateway": "edge/gateway"}
+
+
+def save(root):
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "x")
+    return git(root, "rev-parse", "HEAD")
+
+
+def edit(root, service, text, name="main.go"):
+    (root / PATHS[service] / name).write_text(text)
+    return save(root)
 
 
 def bare(root):
@@ -45,23 +80,32 @@ def release(root, name):
     return yaml.safe_load(git(bare(root), "show", f"main:envs/dev/releases/{name}.yaml"))
 
 
+def tags(root, name, key="tag"):
+    return {s["name"]: s[key] for s in release(root, name)["services"]}
+
+
 def commits(root):
     return int(git(bare(root), "rev-list", "--count", "main"))
 
 
-def test_a_release_names_the_services_and_the_settings_of_one_context(world):
+def test_a_release_names_the_services_and_the_settings_of_one_context(world, steps):
     deploy.deploy("dev", ["growth"], root=world)
     doc = release(world, "growth")
-    assert doc["context"] == "growth"
-    assert doc["services"] == [{"name": "promotion", "tag": "sha-agora-promotion-1"}, {"name": "referral", "tag": "sha-agora-referral-1"}]
+    assert doc["context"] == "growth" and doc["status"] == "healthy"
+    assert doc["commit"] == git(world, "rev-parse", "HEAD")
+    assert doc["services"] == [
+        {"name": "promotion", "tag": "sha-promotion-1", "migrateTag": "sha-promotion-1"},
+        {"name": "referral", "tag": "sha-referral-1", "migrateTag": "sha-referral-1"},
+    ]
     assert git(bare(world), "ls-tree", "--name-only", "main:envs/dev/releases") == "growth.yaml"
     assert git(bare(world), "log", "-1", "--format=%s", doc["configRevision"]).startswith("gitops: publish")
 
 
-def test_changed_settings_reach_only_the_context_that_is_released(world):
+def test_changed_settings_reach_only_the_context_that_is_released(world, steps):
     deploy.deploy("dev", ["audit", "growth"], root=world)
     audit, growth = release(world, "audit"), release(world, "growth")
     (world / "infra/gitops/envs/dev/services/audit.yaml").write_text("env: { A: b }\n")
+    save(world)
     gitea.publish(world)
     assert (release(world, "audit"), release(world, "growth")) == (audit, growth)
     deploy.deploy("dev", ["audit"], root=world)
@@ -69,18 +113,21 @@ def test_changed_settings_reach_only_the_context_that_is_released(world):
     assert release(world, "growth") == growth
 
 
-def test_a_release_file_does_not_count_as_a_setting(world):
+def test_a_release_file_does_not_count_as_a_setting(world, steps):
     deploy.deploy("dev", ["audit"], root=world)
     first = release(world, "audit")["configRevision"]
     deploy.deploy("dev", ["edge"], root=world)
     assert release(world, "edge")["configRevision"] == first
 
 
-def test_contexts_released_together_are_one_commit(world):
+def test_contexts_released_together_are_one_commit(world, steps):
     gitea.publish(world)
     before = commits(world)
     deploy.deploy("dev", ["platform", "audit", "growth"], root=world)
-    assert commits(world) == before + 1
+    assert commits(world) == before + 2
+    assert git(bare(world), "log", "-2", "--format=%s").split("\n") == [
+        "dev: platform audit growth healthy", "dev: release platform audit growth"]
+    assert len(git(bare(world), "show", "--name-only", "--format=", "main~1").split()) == 3
     assert release(world, "platform")["stores"] == "{pg.yaml}"
 
 
@@ -89,11 +136,136 @@ def test_contexts_released_together_are_one_commit(world):
     ("dev", "messaging", "messaging has no settings in envs/dev/services"),
     ("prod", "audit", "unknown environment prod"),
 ])
-def test_an_unknown_target_changes_nothing(world, env, name, message):
+def test_an_unknown_target_changes_nothing(world, steps, env, name, message):
     gitea.publish(world)
     before = commits(world)
     with pytest.raises(SystemExit, match=message):
         deploy.deploy(env, ["audit", name], root=world)
+    assert commits(world) == before and steps["tested"] == []
+
+
+def test_only_changed_services_are_tested_and_built(world, steps):
+    deploy.deploy("dev", ["growth"], root=world)
+    assert (steps["tested"], steps["built"]) == ([["promotion", "referral"]], ["promotion", "referral"])
+    edit(world, "audit", "2")
+    edit(world, "referral", "docs", name="README.md")
+    edit(world, "promotion", "2")
+    deploy.deploy("dev", ["growth"], root=world)
+    assert (steps["tested"][1:], steps["built"][2:]) == ([["promotion"]], ["promotion"])
+    assert tags(world, "growth") == {"promotion": "sha-promotion-2", "referral": "sha-referral-1"}
+
+
+def test_uncommitted_code_is_refused(world, steps):
+    (world / PATHS["audit"] / "main.go").write_text("dirty")
+    with pytest.raises(SystemExit, match="uncommitted changes"):
+        deploy.deploy("dev", ["audit"], root=world)
+    assert steps["built"] == []
+
+
+def test_a_failing_test_stops_the_release(world, steps, monkeypatch):
+    deploy.deploy("dev", ["audit"], root=world)
+    edit(world, "audit", "2")
+    before = commits(world)
+
+    def red(root, services):
+        raise SystemExit("deploy: tests failed: audit")
+
+    monkeypatch.setattr(deploy, "test_units", red)
+    with pytest.raises(SystemExit, match="tests failed: audit"):
+        deploy.deploy("dev", ["audit"], root=world)
+    assert commits(world) == before and steps["built"] == ["audit"]
+
+
+def test_the_images_of_a_run_wait_for_the_build_lock_once(monkeypatch, tmp_path):
+    units, seen = ae.unit_map(ROOT), []
+    monkeypatch.setattr(ae, "unit_map", lambda src=None: units)
+    monkeypatch.setattr(ae, "gen_stubs", lambda root, path: None)
+    monkeypatch.setattr(ae, "push_image", lambda ref, repo: f"sha-{ref}")
+    monkeypatch.setattr(ae, "run", lambda cmd, **kw: seen.append([str(c) for c in cmd]))
+    tags = deploy.build(tmp_path, ["audit", "promotion"], "0123456789abcdef")
+    assert tags == {"audit": "sha-agora-audit:0123456789ab", "promotion": "sha-agora-promotion:0123456789ab"}
+    locked = [c for c in seen if c[0].endswith("buildlock.sh")]
+    assert len(locked) == 1
+    assert locked[0][-1].count("docker build") == 2 and "UNIT=contexts/growth/promotion" in locked[0][-1]
+
+
+@pytest.mark.parametrize("code,message", [(1, "tests failed: audit promotion"), (0, None)])
+def test_the_gate_tests_the_named_services(monkeypatch, tmp_path, code, message):
+    units, seen = ae.unit_map(ROOT), {}
+    monkeypatch.setattr(ae, "unit_map", lambda src=None: units)
+
+    def call(cmd, cwd=None, env=None):
+        seen.update(cmd=cmd, cwd=cwd, units=env["UNITS"])
+        return code
+
+    monkeypatch.setattr(deploy.subprocess, "call", call)
+    if message:
+        with pytest.raises(SystemExit, match=message):
+            deploy.test_units(tmp_path, ["audit", "promotion"])
+    else:
+        deploy.test_units(tmp_path, ["audit", "promotion"])
+    assert seen == {"cmd": ["tools/asdlc/ci_local.sh", "go"], "cwd": tmp_path, "units": "audit promotion"}
+
+
+def test_a_failed_release_returns_to_the_last_healthy_one(world, steps):
+    deploy.deploy("dev", ["audit", "growth"], root=world)
+    good = {n: release(world, n) for n in ("audit", "growth")}
+    edit(world, "audit", "2")
+    edit(world, "promotion", "2")
+    steps["fail"] = {2: {"promotion": "health Degraded"}}
+    with pytest.raises(SystemExit, match="dev-promotion: health Degraded.*restored"):
+        deploy.deploy("dev", ["audit", "growth"], root=world)
+    assert tags(world, "audit") == {"audit": "sha-audit-1"}
+    assert tags(world, "growth") == {"promotion": "sha-promotion-1", "referral": "sha-referral-1"}
+    assert release(world, "growth")["commit"] == good["growth"]["commit"]
+    assert release(world, "growth")["status"] == "healthy"
+    assert git(bare(world), "log", "-1", "--format=%s") == "dev: restore audit growth"
+
+
+def test_after_a_failed_release_the_same_code_is_tested_and_built_again(world, steps):
+    deploy.deploy("dev", ["audit"], root=world)
+    edit(world, "audit", "2")
+    steps["fail"] = {2: {"audit": "health Degraded"}}
+    with pytest.raises(SystemExit):
+        deploy.deploy("dev", ["audit"], root=world)
+    deploy.deploy("dev", ["audit"], root=world)
+    assert steps["tested"] == [["audit"]] * 3
+    assert tags(world, "audit") == {"audit": "sha-audit-2"}
+
+
+def test_a_first_release_that_fails_has_nothing_to_restore(world, steps):
+    steps["fail"] = {1: {"audit": "no Application yet"}}
+    with pytest.raises(SystemExit, match="no healthy release to restore"):
+        deploy.deploy("dev", ["audit"], root=world)
+    assert release(world, "audit")["status"] == "pending"
+
+
+def test_a_rollback_keeps_the_newest_migrations(world, steps):
+    deploy.deploy("dev", ["growth"], root=world)
+    edit(world, "promotion", "2")
+    deploy.deploy("dev", ["growth"], root=world)
+    deploy.rollback("dev", ["growth"])
+    assert tags(world, "growth") == {"promotion": "sha-promotion-1", "referral": "sha-referral-1"}
+    assert tags(world, "growth", "migrateTag") == {"promotion": "sha-promotion-2", "referral": "sha-referral-1"}
+    assert release(world, "growth")["status"] == "healthy"
+    assert len(steps["tested"]) == 2
+
+
+@pytest.mark.parametrize("reason,kept", [("health Degraded", "2"), ("OutOfSync: migrate failed", "1")])
+def test_a_restore_keeps_new_migrations_only_when_they_ran(world, steps, reason, kept):
+    deploy.deploy("dev", ["audit"], root=world)
+    edit(world, "audit", "2")
+    steps["fail"] = {2: {"audit": reason}}
+    with pytest.raises(SystemExit):
+        deploy.deploy("dev", ["audit"], root=world)
+    assert tags(world, "audit", "migrateTag") == {"audit": f"sha-audit-{kept}"}
+
+
+def test_a_rollback_without_an_earlier_release_changes_nothing(world, steps):
+    deploy.deploy("dev", ["audit"], root=world)
+    before = commits(world)
+    with pytest.raises(SystemExit, match="audit has no earlier healthy release"):
+        deploy.rollback("dev", ["audit"])
     assert commits(world) == before
 
 
@@ -153,7 +325,7 @@ def cluster(monkeypatch):
 
 def test_a_sync_of_an_older_release_is_stopped(cluster):
     cluster["apps"] = [application(status__operationState=OLD_SYNC, status__sync__status="OutOfSync"), application()]
-    deploy.wait("dev", AUDIT, 5)
+    assert deploy.wait("dev", AUDIT, 5) == {}
     assert cluster["patches"] == [("dev-audit", {"status": {"operationState": {"phase": "Terminating"}}})]
 
 
@@ -161,7 +333,7 @@ def test_a_running_sync_of_this_release_is_left_alone(cluster):
     sources = application()["spec"]["sources"]
     own = {"phase": "Running", "operation": {"sync": {"sources": sources}}}
     cluster["apps"] = [application(status__operationState=own, status__sync__status="OutOfSync"), application()]
-    deploy.wait("dev", AUDIT, 5)
+    assert deploy.wait("dev", AUDIT, 5) == {}
     assert cluster["patches"] == []
 
 
@@ -169,6 +341,5 @@ def test_a_release_that_does_not_get_healthy_is_stopped_and_is_an_error(cluster)
     sources = application()["spec"]["sources"]
     own = {"phase": "Running", "message": "migrate failed", "operation": {"sync": {"sources": sources}}}
     cluster["apps"] = [application(status__operationState=own, status__sync__status="OutOfSync")]
-    with pytest.raises(SystemExit, match="dev-audit: OutOfSync: migrate failed"):
-        deploy.wait("dev", AUDIT, 0.05)
+    assert deploy.wait("dev", AUDIT, 0.05) == {"audit": "OutOfSync: migrate failed"}
     assert cluster["patches"] == [("dev-audit", {"status": {"operationState": {"phase": "Terminating"}}})]

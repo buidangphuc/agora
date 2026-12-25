@@ -17,7 +17,7 @@ def render(service):
     for f in helm["valueFiles"]:
         cmd += ["-f", str(ROOT / f.replace("$values/", "").replace("{{.name}}", service))]
     for p in helm["parameters"]:
-        cmd += ["--set-string", f"{p['name'].replace('{{.name}}', service)}={p['value'].replace('{{.tag}}', 'sha-1')}"]
+        cmd += ["--set-string", f"{p['name'].replace('{{.name}}', service)}={p['value'].replace('{{.tag}}', 'sha-1').replace('{{.migrateTag}}', 'sha-2')}"]
     res = subprocess.run(cmd, capture_output=True, text=True)
     assert res.returncode == 0, res.stderr
     return yq_docs(res.stdout)
@@ -44,10 +44,10 @@ class DevEnvironment(unittest.TestCase):
             with self.subTest(service=service):
                 docs = render(service)
                 deployment = of_kind(docs, "Deployment")[0]
-                pods = [deployment["spec"]["template"]["spec"], *(j["spec"]["template"]["spec"] for j in of_kind(docs, "Job"))]
-                for pod in pods:
+                pods = [(deployment["spec"]["template"]["spec"], "sha-1"), *((j["spec"]["template"]["spec"], "sha-2") for j in of_kind(docs, "Job"))]
+                for pod, tag in pods:
                     for container in pod["containers"]:
-                        self.assertEqual(container["image"], f"localhost:5001/agora-{service}:sha-1")
+                        self.assertEqual(container["image"], f"localhost:5001/agora-{service}:{tag}")
                         for name, value in env_of(container).items():
                             self.assertNotIn(".marketplace", str(value), name)
                 self.assertEqual({d["metadata"].get("namespace", "agora-dev") for d in docs}, {"agora-dev"})

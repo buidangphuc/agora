@@ -98,6 +98,13 @@ def write(message, change, repo="gitops"):
     sys.exit(f"gitea: {repo} changed during each of {WRITE_TRIES} tries")
 
 
+def read(look, repo="gitops"):
+    with tempfile.TemporaryDirectory() as scratch:
+        tree = Path(scratch) / "repo"
+        run(["git", "clone", "-q", remote(repo), tree], env=git_env())
+        return look(tree)
+
+
 def publish(root=ROOT):
     source = Path(root) / "infra/gitops"
 

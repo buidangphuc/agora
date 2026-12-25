@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
-"""Release contexts to an environment (plans/context-deploy): push images, write release files, wait for ArgoCD."""
+"""Release contexts to an environment (plans/context-deploy): test and build what changed, write release files, wait for ArgoCD."""
 import argparse
 import json
+import os
+import re
+import shlex
+import subprocess
 import sys
 import time
 
@@ -11,6 +15,7 @@ import agora_env as ae
 import gitea
 
 PLATFORM = "platform"
+DOCS = re.compile(r"(^|/)(README|AGENTS|CLAUDE|CHANGELOG)\.md$|(^|/)docs/.*\.md$")
 ONLY_IN_GITEA = [":(exclude,glob)envs/*/releases/**", ":(exclude,glob)envs/e2e/initiatives/**"]
 
 
@@ -36,23 +41,64 @@ def config_revision(tree):
     return gitea.run(["git", "log", "-1", "--format=%H", "--", ".", *ONLY_IN_GITEA], cwd=tree).stdout.strip()
 
 
-def write_releases(env, tags):
-    written = {}
+def history(tree, env, name):
+    path = f"envs/{env}/releases/{name}.yaml"
+    for commit in gitea.run(["git", "log", "--format=%H", "--", path], check=False, cwd=tree).stdout.split():
+        shown = gitea.run(["git", "show", f"{commit}:{path}"], check=False, cwd=tree)
+        if shown.returncode == 0:
+            yield yaml.safe_load(shown.stdout)
 
+
+def healthy(docs):
+    return (d for d in docs if d.get("status") == "healthy")
+
+
+def content(doc):
+    return doc["configRevision"], doc.get("stores"), {s["name"]: s["tag"] for s in doc.get("services", [])}
+
+
+def write_docs(env, docs, message):
     def change(tree):
-        revision, folder = config_revision(tree), tree / "envs" / env / "releases"
+        folder = tree / "envs" / env / "releases"
         folder.mkdir(parents=True, exist_ok=True)
-        for name, services in tags.items():
-            doc = {"context": name, "configRevision": revision}
-            if name == PLATFORM:
-                doc.update(yaml.safe_load((tree / "envs" / env / "stores.yaml").read_text()))
-            else:
-                doc["services"] = [{"name": s, "tag": t} for s, t in services.items()]
-            written[name] = doc
+        for name, doc in docs.items():
             (folder / f"{name}.yaml").write_text(yaml.safe_dump(doc, sort_keys=False, width=1000))
 
-    gitea.write(f"{env}: release {' '.join(tags)}", change)
-    return written
+    gitea.write(f"{env}: {message}", change)
+
+
+def changed_services(root, services, base):
+    if not base or not base.get("commit"):
+        return list(services)
+    diff = gitea.run(["git", "diff", "--name-only", base["commit"], "HEAD"], check=False, cwd=root)
+    if diff.returncode != 0:
+        return list(services)
+    units = ae.unit_map(root)
+    touched = {u.name or u.id for u in units.affected([f for f in diff.stdout.splitlines() if not DOCS.search(f)])}
+    released = {s["name"] for s in base.get("services", [])}
+    return [s for s in services if s in touched or s not in released]
+
+
+def test_units(root, services):
+    kinds = {ae.unit_map(root).by_name(s).kind for s in services}
+    if kinds != {"go"}:
+        sys.exit(f"deploy: only Go services can be released so far, not {', '.join(sorted(kinds - {'go'}))}")
+    names = " ".join(services)
+    if subprocess.call(["tools/asdlc/ci_local.sh", "go"], cwd=root, env={**os.environ, "UNITS": names}) != 0:
+        sys.exit(f"deploy: tests failed: {names}")
+
+
+def build(root, services, commit):
+    units = {service: ae.unit_map(root).by_name(service) for service in services}
+    refs = {service: f"agora-{service}:{commit[:12]}" for service in services}
+    ae.gen_stubs(root, next(iter(units.values())).path)
+    print(f"deploy: building {' '.join(services)} (waits for the shared build lock)", flush=True)
+    script = " && ".join(shlex.join(["docker", "build", "-q", "-t", refs[service], "-f", "infra/docker/go.Dockerfile",
+                                     "--build-arg", f"UNIT={unit.path}", "."]) for service, unit in units.items())
+    ae.run([root / "tools/asdlc/wave/buildlock.sh", "sh", "-c", script], cwd=root, capture=True)
+    tags = {service: ae.push_image(ref, f"agora-{service}") for service, ref in refs.items()}
+    ae.run(["docker", "rmi", *refs.values()], check=False, capture=True)
+    return tags
 
 
 def refresh(env):
@@ -121,25 +167,97 @@ def wait(env, written, timeout):
     for name in waiting:
         if running_sync(application(env, name)) is not None:
             stop_sync(env, name)
-    if waiting:
-        sys.exit("deploy: not Healthy: " + "; ".join(f"{env}-{name}: {reasons.get(name)}" for name in waiting))
+    return {name: reasons.get(name) or "not checked in time" for name in waiting}
+
+
+def settle(env, docs, timeout):
+    refresh(env)
+    return wait(env, docs, timeout)
+
+
+def report(env, failed):
+    return "; ".join(f"{env}-{name}: {why}" for name, why in failed.items())
+
+
+def with_migrations(doc, newest):
+    services = [{**s, "migrateTag": newest.get(s["name"], s["migrateTag"])} for s in doc.get("services", [])]
+    return {**doc, **({"services": services} if services else {})}
+
+
+def restore(env, docs, bases, failed, timeout):
+    missing = [name for name in docs if not bases[name]]
+    if missing:
+        sys.exit(f"deploy: not Healthy: {report(env, failed)}; no healthy release to restore for {', '.join(missing)}")
+    ran = {s["name"]: s["migrateTag"] for d in docs.values() for s in d.get("services", [])
+           if not failed.get(s["name"], "").startswith(("OutOfSync", "Unknown"))}
+    old = {name: with_migrations(bases[name], ran) for name in docs}
+    write_docs(env, old, f"restore {' '.join(old)}")
+    still = settle(env, old, timeout)
+    end = f"NOT restored: {report(env, still)}" if still else f"{', '.join(old)} restored"
+    sys.exit(f"deploy: not Healthy: {report(env, failed)}; {end}")
 
 
 def deploy(env, names, root=ae.REPO, timeout=240):
     if not (root / "infra/gitops/envs" / env / "stores.yaml").exists():
         sys.exit(f"deploy: unknown environment {env}")
     plan = {name: [] if name == PLATFORM else services_of(root, env, name) for name in names}
+    if gitea.run(["git", "status", "--porcelain"], cwd=root).stdout:
+        sys.exit("deploy: uncommitted changes; a release names the commit it was built from")
+    commit = gitea.run(["git", "rev-parse", "HEAD"], cwd=root).stdout.strip()
+    bases = gitea.read(lambda tree: {name: next(healthy(history(tree, env, name)), None) for name in names})
+    changed = [s for name, services in plan.items() for s in changed_services(root, services, bases[name])]
+    print(f"deploy: changed services: {' '.join(changed) or 'none'}", flush=True)
+    built = {}
+    if changed:
+        test_units(root, changed)
+        built = build(root, changed, commit)
     gitea.publish(root)
-    tags = {name: {s: ae.push_image(f"agora-{s}:{ae.MAIN_TAG}", f"agora-{s}") for s in services} for name, services in plan.items()}
-    written = write_releases(env, tags)
-    refresh(env)
-    wait(env, written, timeout)
+    docs = {}
+
+    def compose(tree):
+        revision = config_revision(tree)
+        for name, services in plan.items():
+            doc = {"context": name, "commit": commit, "configRevision": revision, "status": "pending"}
+            if name == PLATFORM:
+                doc.update(yaml.safe_load((tree / "envs" / env / "stores.yaml").read_text()))
+            else:
+                old = {s["name"]: s for s in (bases[name] or {}).get("services", [])}
+                doc["services"] = [{"name": s, "tag": built[s], "migrateTag": built[s]} if s in built else old[s] for s in services]
+            docs[name] = doc
+
+    gitea.read(compose)
+    write_docs(env, docs, f"release {' '.join(docs)}")
+    failed = settle(env, docs, timeout)
+    if failed:
+        restore(env, docs, bases, failed, timeout)
+    write_docs(env, {name: {**doc, "status": "healthy"} for name, doc in docs.items()}, f"{' '.join(docs)} healthy")
+
+
+def rollback(env, names, timeout=240):
+    def find(tree):
+        found = {}
+        for name in names:
+            docs = list(history(tree, env, name))
+            older = [d for d in healthy(docs[1:]) if content(d) != content(docs[0])]
+            if not older:
+                sys.exit(f"deploy: {name} has no earlier healthy release")
+            newest = {s["name"]: s["migrateTag"] for s in docs[0].get("services", [])}
+            found[name] = {**with_migrations(older[0], newest), "status": "pending"}
+        return found
+
+    docs = gitea.read(find)
+    write_docs(env, docs, f"rollback {' '.join(docs)}")
+    failed = settle(env, docs, timeout)
+    if failed:
+        sys.exit(f"deploy: rollback is not Healthy: {report(env, failed)}")
+    write_docs(env, {name: {**doc, "status": "healthy"} for name, doc in docs.items()}, f"{' '.join(docs)} healthy")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("env")
     parser.add_argument("context", nargs="+", help=f"a context of units.yaml, edge, an app, or {PLATFORM}")
+    parser.add_argument("--rollback", action="store_true", help="return to the healthy release before the current one")
     parser.add_argument("--timeout", type=int, default=240)
     args = parser.parse_args()
-    deploy(args.env, args.context, timeout=args.timeout)
+    (rollback if args.rollback else deploy)(args.env, args.context, timeout=args.timeout)
