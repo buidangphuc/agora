@@ -876,6 +876,103 @@ features:
         - "apps/buyer/src/app/(shop)/verify-email/VerifyEmail.test.tsx::a missing or refused token shows one message"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: account.password-reset-a-buyer-sets-a-new-password-from-the-mailed-link
+    title: "Password reset: A buyer sets a new password from the mailed link"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (ui-account)."
+    entry_route: /forgot-password
+    services: [buyer, gateway, identity, notification]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a buyer with a confirmed address, two sessions and an unused hand-off code asks for a link in the browser, opens it and sets a new password"
+      - "Then the address bar holds no token, the login page is open without a session, both sessions are refused at refresh and at the gateway, the hand-off code and the old password are refused, the new password signs in, and the link is refused the second time"
+    tags: [buyer, password-reset]
+    status: automated
+    covered_by: "frontend/password_reset_ui.feature::Password reset: A buyer sets a new password from the mailed link"
+    notes: "The main journey: browser, mail, sessions at the gateway and the hand-off code."
+
+  - id: account.password-reset-the-request-screen-shows-one-confirmation
+    title: "Password reset: The request screen shows one confirmation"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (ui-account)."
+    entry_route: /forgot-password
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a visitor sends a username on `/forgot-password`"
+      - "Then an accepted request shows one confirmation that does not depend on the account, names the 15 minutes, says to ask again when no mail arrives and to contact support without a confirmed address; a refused or failed request shows one error and keeps the username"
+    tags: [buyer, password-reset]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/forgot-password/ForgotPasswordForm.test.tsx::shows the confirmation with the way out for an account without an address"
+        - "apps/buyer/src/app/(shop)/forgot-password/ForgotPasswordForm.test.tsx::a failed request keeps the name for another try"
+        - "apps/buyer/src/app/(shop)/forgot-password/actions.test.ts::reports every refusal and outage alike"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.password-reset-a-dead-link-shows-one-message
+    title: "Password reset: A dead link shows one message"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (ui-account)."
+    entry_route: /reset-password
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When `/reset-password` has no token, or `ResetPassword` refuses it"
+      - "Then one message says that the link is not valid any more and links to `/forgot-password`"
+    tags: [buyer, password-reset]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/reset-password/ResetPasswordForm.test.tsx::a missing or refused token shows one message with a link to ask again"
+        - "apps/buyer/src/app/(shop)/reset-password/actions.test.ts::tells a refused link from an outage"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.password-reset-a-password-of-a-wrong-length-is-refused-at-the-field
+    title: "Password reset: A password of a wrong length is refused at the field"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (ui-account)."
+    entry_route: /reset-password
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a buyer enters 3 characters, or 73 bytes, on `/reset-password`"
+      - "Then the field shows its own message and has the focus, nothing is sent, and a password of 72 bytes is sent"
+    tags: [buyer, password-reset]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/reset-password/ResetPasswordForm.test.tsx::refuses a password under the minimum without a request"
+        - "apps/buyer/src/app/(shop)/reset-password/ResetPasswordForm.test.tsx::refuses a password over 72 bytes without a request"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.password-reset-the-token-and-the-password-stay-out-of-analytics
+    title: "Password reset: The token and the password stay out of analytics"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change password-reset-by-email (ui-account)."
+    entry_route: /reset-password
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a buyer with analytics consent opens the link and sets a new password"
+      - "Then no `dataLayer` entry and no beacon contains the token or the password"
+    tags: [buyer, password-reset]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/reset-password/ResetPasswordForm.test.tsx::no dataLayer entry and no beacon holds the token or the password"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: account.empty-history
     title: "Empty history"
     persona: buyer
@@ -3270,6 +3367,40 @@ features:
         - "apps/buyer/src/features/review/AiReviewSummary.test.tsx::renders nothing when the summary call rejects (ai UNAVAILABLE)"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: listing.review-summary-every-sentiment-has-a-vietnamese-label
+    title: "Every sentiment has a Vietnamese label"
+    persona: buyer
+    priority: P2
+    summary: "Every sentiment has a Vietnamese label"
+    entry_route: /listing/{id}
+    services: [buyer, ai]
+    acceptance:
+      - "When the summary is positive, mixed, neutral or negative"
+      - "Then the label is \"Tích cực\", \"Trái chiều\", \"Trung lập\" or \"Tiêu cực\", each in its own colour"
+    tags: [buyer, reviews]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/review/AiReviewSummary.test.tsx::has a Vietnamese label for every value of the contract"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.review-summary-an-unknown-sentiment-has-no-label
+    title: "An unknown sentiment has no label"
+    persona: buyer
+    priority: P2
+    summary: "An unknown sentiment has no label"
+    entry_route: /listing/{id}
+    services: [buyer, ai]
+    acceptance:
+      - "When the summary has no sentiment, or one that this build does not know"
+      - "Then the card shows no sentiment label"
+    tags: [buyer, reviews]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/review/AiReviewSummary.test.tsx::shows no label without a sentiment or for a value it does not know"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: listing.a-slow-recommendation-call-does-not-block-the-page
     title: "A slow recommendation call does not block the page"
     persona: buyer
@@ -3384,25 +3515,27 @@ features:
         - "apps/buyer/src/lib/gateway/outage.test.ts::listNotifications: empty stays empty, an RPC error throws"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: account.generating-a-code
-    title: "Generating a code"
+  - id: account.referral-no-code-to-show
+    title: "No code to show"
     persona: buyer
     priority: P2
-    summary: "Generating a code"
+    summary: "The referral page without a code offers no button that creates one"
     entry_route: /account/referral
     services: [buyer]
     preconditions:
       login: buyer
     acceptance:
-      - "When a buyer without a code presses \"Tạo mã\""
-      - "Then the button is pending, a success toast appears and the code is displayed after revalidation"
+      - "When the read of the referral code returns no code"
+      - "Then the page shows \"Bạn chưa có mã giới thiệu.\" and no button \"Tạo mã giới thiệu\""
     tags: [buyer]
     status: not-testable
-    notes: "Verified by the Vitest test apps/buyer/src/app/(shop)/account/referral/page.test.tsx › /account/referral › generating a code is pending, then toasts. NOT E2E-REACHABLE: referral GetMyReferral mints the code on first read, so a buyer without a code never reaches the Tạo mã button."
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/account/referral/page.test.tsx::without a code shows the text and no button that creates one"
+    notes: "VERIFIED BY the tests above; no e2e scenario. Not producible end to end: GetMyReferral creates the code on the first read."
 
   # ---- d1-entries-end (append new d1 entries above this line)
-  # ---- ui-foundation (design tokens + Exception shells). status: planned until the
-  # ---- ui_foundation.feature scenarios have run green against the local stack.
+  # ---- ui-foundation (design tokens + Exception shells).
 
   - id: ui.not-found
     title: Unknown route shows the 404 result
@@ -3872,6 +4005,24 @@ features:
       "Sort options match what the server honours" (frontend/search_facets.feature) and "Selecting a category navigates by URL"
       (frontend/shell.feature). "Changing a filter resets the page" and "Current category is announced" are unit-tested.
 
+  - id: discovery.filters-are-shareable-urls
+    title: "Filters are shareable URLs"
+    persona: guest
+    priority: P2
+    summary: "Filters are shareable URLs (change typed-app-values)"
+    entry_route: /search
+    services: [buyer]
+    acceptance:
+      - "When a buyer selects the price bucket from 100000 to 500000 and sort \"price_asc\""
+      - "Then the URL contains `minPrice=100000&maxPrice=499999&sort=price_asc`, and opening that URL shows the same selected state"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/search/FilterSidebar.test.tsx::renders buckets as links with counts and keeps q and sort"
+        - "apps/buyer/src/features/search/FilterSidebar.test.tsx::marks the active bucket and links back to the unfiltered URL"
+    notes: "typed-app-values (ui-discovery): VERIFIED BY the tests above; no e2e scenario."
+
   - id: discovery.search-pagination
     title: Search results are paginated by URL
     persona: guest
@@ -4130,7 +4281,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: checkout.payment-options
-    title: Payment method one-of-many, keyboard operable
+    title: Payment method is one-of-many and keyboard operable
     persona: buyer
     priority: P1
     summary: The Thanh toán step renders payment methods as radio cards; arrow keys move the single selection and ?pay= follows it.
@@ -4511,13 +4662,47 @@ features:
       login: buyer
     acceptance:
       - "When the buyer enters \"BOGUS-NOPE-999\" and presses \"Áp dụng\""
-      - "Then the `FormItem` shows the reason returned by the server, an error toast is shown, no discount is applied and the modal stays open"
+      - "Then the `FormItem` shows the text of the refusal returned by the server, an error toast is shown, no discount is applied and the modal stays open"
     tags: [buyer]
     status: not-testable
     tests:
       unit:
         - "apps/buyer/src/features/voucher/VoucherModal.test.tsx::rejects an invalid code with the reason, keeps the modal open and applies nothing"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uicc.a-refused-voucher-shows-its-vietnamese-text-in-the-cart-dialog
+    title: "A refused voucher shows its Vietnamese text in the cart dialog"
+    persona: buyer
+    priority: P2
+    summary: "A refused voucher shows its Vietnamese text in the cart dialog (change voucher-refusal-codes)"
+    entry_route: /cart
+    services: [buyer, gateway, promotion]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a buyer applies an expired platform voucher, and one below its minimum spend, in the cart dialog"
+      - "Then \"Mã giảm giá đã hết hạn.\" and \"Đơn hàng chưa đạt giá trị tối thiểu của mã giảm giá.\" show, and no discount is applied"
+    tags: [buyer, promo]
+    status: automated
+    covered_by: "frontend/ui_cart_page.feature::A refused voucher shows its Vietnamese text in the cart dialog"
+    notes: "Change voucher-refusal-codes."
+
+  - id: uicc.a-refused-voucher-shows-its-vietnamese-text-at-checkout
+    title: "A refused voucher shows its Vietnamese text at checkout"
+    persona: buyer
+    priority: P2
+    summary: "A refused voucher shows its Vietnamese text at checkout (change voucher-refusal-codes)"
+    entry_route: /checkout
+    services: [buyer, gateway, order, promotion]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a buyer applies an expired platform voucher, and one below its minimum spend, on the payment step"
+      - "Then \"Mã giảm giá đã hết hạn.\" and \"Đơn hàng chưa đạt giá trị tối thiểu của mã giảm giá.\" show, and no discount is applied"
+    tags: [buyer, promo]
+    status: automated
+    covered_by: "frontend/ui_checkout_flow.feature::A refused voucher shows its Vietnamese text at checkout"
+    notes: "Change voucher-refusal-codes."
 
   - id: uicc.voucher-modal-traps-focus-and-closes-with-escape
     title: "Voucher modal traps focus and closes with Escape"
@@ -5356,6 +5541,23 @@ features:
     status: not-testable
     notes: "Verified by the Vitest test apps/buyer/src/features/order/OrderStatusBadge.test.tsx › OrderStatusBadge › renders an unknown status as a neutral tag with its text. NOT E2E-TESTABLE: the gateway never returns an unrecognised order status."
 
+  - id: uior.orders-of-one-checkout-are-labelled
+    title: "Order visibility: Orders of one checkout are labelled"
+    persona: buyer
+    priority: P2
+    summary: "Order visibility: Orders of one checkout are labelled (change order-visibility-fixes)"
+    entry_route: /account/orders
+    services: [buyer]
+    acceptance:
+      - "When the list shows two orders of one checkout, one order of another checkout and two orders without a checkout id"
+      - "Then the two orders of the shared checkout show the label and the other three do not"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/OrderList.test.tsx::labels the orders that share a checkout and no other order"
+    notes: "order-visibility-fixes (ui-orders): VERIFIED BY the tests above; no e2e scenario."
+
   - id: uior.a-buyer-with-no-orders-sees-empty-with-a-shopping-actio
     title: "A buyer with no orders sees Empty with a shopping action"
     persona: buyer
@@ -5987,9 +6189,15 @@ features:
       - And the "Hành trình" tab is active and selecting "Trả hàng / Hoàn tiền" adds ?tab=returns
       - And a CANCELLED order shows the "Đơn hàng đã hủy" Alert instead of the Stepper
     tags: [buyer, order]
-    status: planned
-    notes: >-
-      No dedicated e2e scenario yet (the RMA and timeline journeys only touch parts of the detail page).
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/OrderDetailView.test.tsx::shows header, progress, descriptions, items and tabs for a shipped order"
+        - "apps/buyer/src/features/order/OrderDetailView.test.tsx::shows the breadcrumb link, the recipient and the payment figures"
+        - "apps/buyer/src/features/order/OrderDetailView.test.tsx::replaces the Stepper by an Alert on a cancelled order"
+        - "apps/buyer/src/features/order/OrderDetailTabs.test.tsx::writes the selected tab to ?tab= and drops it for the default"
+        - "apps/buyer/src/app/(shop)/account/orders/[id]/page.test.tsx::opens the returns tab from ?tab=returns"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: orders.timeline-saga-failure
     title: Saga failure checkpoint in the order timeline
@@ -6200,29 +6408,31 @@ features:
     persona: buyer
     priority: P2
     summary: >-
-      The referral page shows the code with a copy button, invited and reward Statistics, a redeem form and the rewards ledger as a Timeline; generate and redeem are Server Actions with pending state and toasts.
+      The referral page shows the code with a copy button, invited and reward Statistics, a redeem form and the rewards ledger as a Timeline; redeem is a Server Action with pending state and toasts.
     entry_route: /account/referral
     services: [buyer, referral]
     preconditions:
       login: buyer
     api:
       exercised:
-        - referral.v1.CreateReferralCode
         - referral.v1.GetMyReferral
         - referral.v1.RedeemReferral
         - referral.v1.ListReferralRewards
     ui:
       key_elements:
-        generate: "role:button=Tạo mã giới thiệu"
         redeem_input: "label:Mã của bạn bè"
     acceptance:
-      - "Generating a code: when a buyer without a code presses Tạo mã then the button is pending, a success toast appears and the code is shown after revalidation"
+      - "No code to show: when the read returns no code then the page shows Bạn chưa có mã giới thiệu. and no button that creates one"
       - "Redeeming an invalid code: when the server rejects the code then an error toast is shown and the redeem field shows the server message as help with aria-invalid=true"
       - "No rewards yet: with an empty rewards list the Timeline area renders Empty Chưa có phần thưởng nào."
     tags: [buyer]
-    status: planned
-    notes: >-
-      No e2e scenario yet.
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/account/referral/page.test.tsx::without a code shows the text and no button that creates one"
+        - "apps/buyer/src/app/(shop)/account/referral/page.test.tsx::S23 an invalid redeem toasts and puts the server message on the field"
+        - "apps/buyer/src/app/(shop)/account/referral/page.test.tsx::S19 shows Empty when there are no rewards"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: account.following-tabs
     title: Following page is URL-tabbed with real shop names
@@ -6248,9 +6458,14 @@ features:
       - "Empty shop name falls back: a followed shop with an empty name shows Shop # plus the first 6 characters of its id"
       - "Empty follow list: with no followed shops the shops tab shows Empty Bạn chưa theo dõi gian hàng nào. with a Khám phá gian hàng action to /search"
     tags: [buyer]
-    status: planned
-    notes: >-
-      No e2e scenario yet.
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/account/following/page.test.tsx::?tab=items selects the items tab and renders the feed"
+        - "apps/buyer/src/app/(shop)/account/following/page.test.tsx::shop cards show the real shop name and link to the shop"
+        - "apps/buyer/src/app/(shop)/account/following/page.test.tsx::an empty shop name falls back to Shop # and the first 6 characters"
+        - "apps/buyer/src/app/(shop)/account/following/page.test.tsx::an empty follow list shows Empty with a link to /search"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: account.favorites-url-state
     title: Favorites keep URL state and reuse ListingGrid unchanged
@@ -6278,9 +6493,16 @@ features:
       - "Unknown collection: opening /favorites?collection=does-not-exist renders a Result that offers Xem tất cả sản phẩm yêu thích"
       - "Collection management gives feedback: when a buyer creates a collection the create button is pending and disabled, a success toast appears and the new collection is listed"
     tags: [buyer, engagement]
-    status: planned
-    notes: >-
-      Only the unknown-collection Result is covered ('An unknown favorites collection shows a not-found result'); the collection filter URL and collection management have no e2e scenario.
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/favorites/page.test.tsx::an active collection filters by id and shows its name"
+        - "apps/buyer/src/app/(shop)/favorites/page.test.tsx::an opened collection hands its own listings to the grid"
+        - "apps/buyer/src/app/(shop)/favorites/page.test.tsx::keeps the e2e hooks: form label, row test id and name"
+        - "apps/buyer/src/app/(shop)/favorites/page.test.tsx::an unknown collection renders a 404 Result with a way back"
+        - "apps/buyer/src/app/(shop)/favorites/page.test.tsx::create is pending/disabled, then toasts and lists the new collection"
+        - "apps/buyer/src/app/(shop)/favorites/page.test.tsx::create is busy while the action runs"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: account.notifications-tab-url
     title: Notification tabs are URL state and the list is server-rendered
@@ -6386,9 +6608,21 @@ features:
       - "When the seller has zero reviews"
       - "Then the shop card shows \"Chưa có đánh giá\" instead of \"0.0 / 5.0\""
     tags: [buyer, ui]
-    status: planned
-    notes: >-
-      No dedicated e2e scenario yet (variant, buy bar, anchor nav, reviews and not-found are covered by their own entries).
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx::has exactly one h1 with the title, in the order breadcrumb, header, shop card, anchor nav, sections"
+        - "apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx::renders stock and category in a Descriptions block followed by the description"
+        - "apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx::renders the shop name from the shop-display-name contract in the shop card"
+        - "apps/buyer/src/app/(shop)/listing/[id]/streaming.test.tsx::gallery and info are columns of one grid"
+        - "apps/buyer/src/app/(shop)/listing/[id]/streaming.test.tsx::the similar-items row follows the Q&A"
+        - "apps/buyer/src/features/listing/ImageGallery.test.tsx::swaps the stage image on a thumbnail click without changing the stage box"
+        - "apps/buyer/src/features/listing/ImageGallery.test.tsx::renders the Image fallback in the same 1:1 box when there are no images"
+        - "apps/buyer/src/features/listing/ImageGallery.test.tsx::loads the stage eagerly and the thumbnails lazily"
+        - "apps/buyer/src/features/shop/ShopHeaderCard.test.tsx::shows the real shop name, the rating summary and a link to the storefront"
+        - "apps/buyer/src/features/shop/ShopHeaderCard.test.tsx::falls back to Shop # plus 6 characters for an empty or missing name"
+        - "apps/buyer/src/features/shop/ShopHeaderCard.test.tsx::shows Chưa có đánh giá, not 0.0 / 5.0, for a shop with no reviews"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.pdp-variant-url
     title: Variant selection lives in the URL and drives price and stock
@@ -6691,10 +6925,19 @@ features:
       - "When the buyer adds quantity 2 of a listing priced 100000"
       - "Then one add_to_cart event is sent with value 200000, currency VND and the item id, name, price, quantity and category"
     tags: [buyer, ui, recommendations]
-    status: planned
-    notes: >-
-      No e2e scenario. The similar-items row and its skeleton are proven by
-      apps/buyer/src/app/(shop)/listing/[id]/streaming.test.tsx::the similar-items row replaces its skeleton.
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/listing/[id]/streaming.test.tsx::flushes header, price and actions while ai hangs"
+        - "apps/buyer/src/app/(shop)/listing/[id]/streaming.test.tsx::the similar-items row replaces its skeleton"
+        - "apps/buyer/src/app/(shop)/listing/[id]/streaming.test.tsx::an empty answer leaves neither a row nor a skeleton"
+        - "apps/buyer/src/features/review/AiReviewSummary.test.tsx::renders nothing when the summary call rejects (ai UNAVAILABLE)"
+        - "apps/buyer/src/app/(shop)/listing/[id]/tracking.test.tsx::renders nothing when the recommendation service fails or returns no items"
+        - "apps/buyer/src/app/(shop)/listing/[id]/tracking.test.tsx::fires exactly one view_item on load, none on a variant change or anchor navigation"
+        - "apps/buyer/src/app/(shop)/listing/[id]/tracking.test.tsx::seeds the row with the listing, keeps ListingGrid placement similar_items and fires impressions at positions 1..n"
+        - "apps/buyer/src/app/(shop)/listing/[id]/tracking.test.tsx::fires select_item with the placement and position when a card is clicked"
+        - "apps/buyer/src/app/(shop)/listing/[id]/tracking.test.tsx::sends one add_to_cart with the same payload shape: value, VND, item id, name, price, quantity, category"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: checkout.idempotency-replay-no-second-order
     title: A replayed checkout submission creates no second order
@@ -12744,7 +12987,7 @@ features:
       - "S2 Buyer has no code yet (boundary)"
     tags: [buyer, referral, invite, unit]
     status: not-testable
-    notes: "VERIFIED BY `apps/buyer/src/app/(shop)/account/referral/page.test.tsx` `S2 renders the invite button disabled and keeps generate-code when there is no code`. Not producible end to end: a buyer without a code never reaches the page with the button in the stack: GetMyReferral mints the code on first read."
+    notes: "VERIFIED BY `apps/buyer/src/app/(shop)/account/referral/page.test.tsx` `S2 renders the invite button disabled and offers no generate-code when there is no code`. Not producible end to end: no buyer is without a code in the stack: GetMyReferral mints the code on first read."
 
   - id: frontend-referral-invite.s3-share-link-creation-fails-error
     title: "S3 Share link creation fails (error)"
@@ -16025,13 +16268,13 @@ features:
     preconditions:
       login: buyer
     acceptance:
-      - "When the gateway answers `FailedPrecondition` with a message naming open orders"
-      - "Then the modal shows \"Chưa thể xóa tài khoản: \" followed by that message, no pending panel appears and the account stays usable"
+      - "When the gateway answers `FailedPrecondition` with the reasons `OPEN_ORDERS`, `WALLET_BALANCE` and `PENDING_PAYOUTS`"
+      - "Then the modal shows \"Chưa thể xóa tài khoản: còn đơn hàng chưa hoàn tất, còn số dư trong ví, còn lệnh rút tiền đang chờ.\" and no text of the server, no pending panel appears and the account stays usable"
     tags: [buyer, privacy]
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/features/privacy/actions.test.ts::[PV19 An open obligation shows the reason] maps FailedPrecondition to prefix plus category"
+        - "apps/buyer/src/features/privacy/actions.test.ts::[PV19 An open obligation shows the reason] maps the reasons %j to Vietnamese"
         - "apps/buyer/src/features/privacy/DeleteAccountModal.test.tsx::PV19 a blocker is shown with the prefix and the field is cleared"
         - "apps/buyer/src/features/privacy/DeletionCard.test.tsx::PV19 a refused request shows no pending panel"
       contract:
@@ -16040,6 +16283,60 @@ features:
         - "contexts/identity/identity/internal/upstream/obligations_test.go::TestObligationsClientMapsCountersAndUserID"
         - "contexts/ordering/order/internal/rpc/user_obligations_test.go::TestGetUserObligationsCounts"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend.typed-reward-reason-label
+    title: "Typed values: The reward history is in Vietnamese"
+    persona: buyer
+    priority: P2
+    summary: "Typed values: The reward history is in Vietnamese (change typed-app-values)"
+    entry_route: /account/referral
+    services: [buyer]
+    acceptance:
+      - "When a buyer with a reward for a first order opens the referral page"
+      - "Then the entry is titled \"Bạn bè hoàn tất đơn hàng đầu tiên\", and one with an unknown reason \"Phần thưởng giới thiệu\""
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/lib/gateway/referral.test.ts::S18 maps status and formats release_at as dd/MM/yyyy in Asia/Ho_Chi_Minh"
+    notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend.typed-facet-names
+    title: "Typed values: The filters show the names of the taxonomy"
+    persona: buyer
+    priority: P2
+    summary: "Typed values: The filters show the names of the taxonomy (change typed-app-values)"
+    entry_route: /search
+    services: [buyer]
+    acceptance:
+      - "When a buyer opens the filters and picks a colour"
+      - "Then the bucket and the active filter read the label of the response, and every facet group has a Vietnamese title"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/search/FilterSidebar.test.tsx::renders one group per dynamic facet with counts, variant groups win over a same-named tag group"
+        - "apps/buyer/src/features/search/ActiveFilters.test.tsx::shows one removable chip per selected tag value and a clear-all link"
+        - "apps/buyer/src/features/search/domain/attributeLabels.contract.test.ts::all have a Vietnamese title, and no other group has one"
+        - "contexts/ai/ai/tests/unit/modules/tag_classifier/test_facet_groups_contract.py::test_the_facet_groups_are_the_list_the_buyer_app_names"
+    notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend.typed-price-bucket-without-bounds
+    title: "Typed values: A price bucket without bounds is not offered"
+    persona: buyer
+    priority: P2
+    summary: "Typed values: A price bucket without bounds is not offered (change typed-app-values)"
+    entry_route: /search
+    services: [buyer]
+    acceptance:
+      - "When the response holds a price bucket with neither `price_from` nor `price_to`"
+      - "Then the page does not offer it, because its key is not a valid source of a price"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/search/FilterSidebar.test.tsx::reads the bounds of a price bucket and never its key"
+    notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
 
   - id: privacy.ui.unit-pv20-obligation-service-outage-fails-closed
     title: "PV20 Obligation service outage fails closed"
@@ -17337,19 +17634,57 @@ features:
     status: not-testable
     notes: "order-refusal-reasons (frontend-quality): VERIFIED BY `apps/buyer/src/features/order/actions.test.ts` `a reason of another service is not read as an order reason`. Unit level; no e2e scenario."
 
-  - id: frontend-quality.action-errors-a-voucher-preview-reason-is-still-shown-as-written
-    title: "Action errors: a voucher preview reason is still shown as written"
+  - id: frontend-quality.action-errors-a-voucher-refusal-is-shown-in-vietnamese
+    title: "Action errors: a voucher refusal is shown in Vietnamese"
     persona: buyer
     priority: P2
-    summary: "Action errors: a voucher preview reason is still shown as written (change order-refusal-reasons)"
+    summary: "Action errors: a voucher refusal is shown in Vietnamese (change voucher-refusal-codes)"
     entry_route: /
     services: [buyer]
     acceptance:
-      - "When `previewVoucherAction` answers `valid = false` with a reason other than `inactive`"
-      - "Then the voucher dialog shows that reason in the field error and the toast"
+      - "When `previewVoucherAction` answers `valid = false` with `VOUCHER_REFUSAL_EXPIRED`"
+      - "Then the voucher dialog shows \"Mã giảm giá đã hết hạn.\" in the field error and the toast"
     tags: [frontend-quality, unit]
     status: not-testable
-    notes: "order-refusal-reasons (frontend-quality): VERIFIED BY `apps/buyer/src/features/voucher/VoucherModal.test.tsx` `V28b: a reason other than inactive keeps its text`. Unit level; no e2e scenario."
+    tests:
+      unit:
+        - "apps/buyer/src/features/voucher/VoucherModal.test.tsx::V28b: a refusal other than inactive has its own Vietnamese text"
+    notes: "Unit level; the cart and checkout scenarios of voucher-refusal-codes cover it end to end."
+
+  - id: frontend-quality.action-errors-every-voucher-refusal-has-its-own-text
+    title: "Action errors: every voucher refusal has its own text"
+    persona: buyer
+    priority: P2
+    summary: "Action errors: every voucher refusal has its own text (change voucher-refusal-codes)"
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When the text of each value of `VoucherRefusal` and of an unknown number is read"
+      - "Then every named value has its own Vietnamese text and an unknown one shows \"Mã giảm giá không hợp lệ.\""
+    tags: [frontend-quality, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/voucher-refusals.test.ts::has its own Vietnamese text for every refusal of the contract"
+    notes: "Unit level; no e2e scenario."
+
+  - id: frontend-quality.action-errors-a-voucher-that-cannot-be-checked-says-so
+    title: "Action errors: a voucher that cannot be checked says so"
+    persona: buyer
+    priority: P2
+    summary: "Action errors: a voucher that cannot be checked says so (change voucher-refusal-codes)"
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When the preview call fails, and when the buyer sends a blank code"
+      - "Then the first is refused as `VOUCHER_REFUSAL_UNAVAILABLE` and the second as `VOUCHER_REFUSAL_CODE_REQUIRED` with no call"
+    tags: [frontend-quality, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/lib/gateway/promotion.test.ts::a failed check says that the voucher could not be checked, never err.message"
+        - "apps/buyer/src/features/voucher/actions.test.ts::refuses a blank code with CODE_REQUIRED and makes no call"
+    notes: "Unit level; no e2e scenario."
 
   - id: frontend.return-endings-the-buyer-sees-the-refund-date-and-the-outside-refund
     title: "Return endings: The buyer sees the refund date and the outside refund"
@@ -17552,3 +17887,166 @@ features:
       unit:
         - "apps/buyer/src/features/chat/Chat.test.tsx::shows a listing card without its raw payload"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seo.seo-46-a-listing-page-holds-one-product-block
+    title: "SEO-46 A listing page holds one Product block"
+    persona: guest
+    priority: P2
+    summary: "Scenario of change search-without-accents: SEO-46 A listing page holds one Product block"
+    entry_route: /listing/{listing_id}
+    services: [buyer, gateway, listing]
+    acceptance:
+      - "When an anonymous crawler fetches `/listing/<id>` of a published listing with stock"
+      - "Then the HTML holds one `application/ld+json` block of type `Product` whose `url` is the canonical URL and whose offer is in `VND` and `InStock`"
+    tags: [buyer, search]
+    status: automated
+    covered_by: frontend/seo.feature::SEO-46 A listing page holds one Product block
+
+  - id: seo.seo-47-a-sold-out-listing-is-out-of-stock
+    title: "SEO-47 A sold-out listing is out of stock"
+    persona: guest
+    priority: P2
+    summary: "Scenario of change search-without-accents: SEO-47 A sold-out listing is out of stock"
+    entry_route: /listing/{listing_id}
+    services: [buyer, gateway, listing]
+    acceptance:
+      - "When a crawler fetches the page of a listing with stock 0"
+      - "Then the `availability` of the offer is `https://schema.org/OutOfStock`"
+    tags: [buyer, search]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/listing/[id]/productJsonLd.test.tsx::SEO-47 says out of stock when the shown variant is sold out"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seo.seo-48-a-listing-without-reviews-has-no-rating
+    title: "SEO-48 A listing without reviews has no rating"
+    persona: guest
+    priority: P2
+    summary: "Scenario of change search-without-accents: SEO-48 A listing without reviews has no rating"
+    entry_route: /listing/{listing_id}
+    services: [buyer, gateway, listing]
+    acceptance:
+      - "When a crawler fetches the page of a listing without reviews"
+      - "Then the block has no `aggregateRating`, and a listing with 12 reviews has one with `reviewCount` 12"
+    tags: [buyer, search]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/listing/[id]/productJsonLd.test.tsx::SEO-48 carries a rating only when there are reviews"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seo.seo-49-a-title-cannot-close-the-block
+    title: "SEO-49 A title cannot close the block"
+    persona: guest
+    priority: P2
+    summary: "Scenario of change search-without-accents: SEO-49 A title cannot close the block"
+    entry_route: /listing/{listing_id}
+    services: [buyer, gateway, listing]
+    acceptance:
+      - "When a crawler fetches the page of a listing whose title contains `</script>`"
+      - "Then the rendered block holds no `<` character and its `name` parses back to the title"
+    tags: [buyer, search, security]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/listing/[id]/productJsonLd.test.tsx::SEO-49 a title with a closing script tag stays inside the block"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seo.seo-50-the-offer-has-the-price-the-page-shows
+    title: "SEO-50 The offer has the price the page shows"
+    persona: guest
+    priority: P2
+    summary: "Scenario of change search-without-accents: SEO-50 The offer has the price the page shows"
+    entry_route: /listing/{listing_id}
+    services: [buyer, gateway, listing]
+    acceptance:
+      - "When a crawler fetches the page of a listing with a running flash sale"
+      - "Then the `price` of the offer is the sale price"
+    tags: [buyer, search]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/listing/[id]/productJsonLd.test.tsx::SEO-50 offers the price the page shows"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: checkout.payment-methods.only-the-listed-methods-are-offered
+    title: "Payment methods: only the listed methods are offered"
+    persona: buyer
+    priority: P1
+    entry_route: /checkout
+    services: [buyer, gateway, payment]
+    acceptance:
+      - "When the payment service lists COD and MOCK_BANK"
+      - "Then the Thanh toán step shows exactly those two cards"
+    tags: [buyer, checkout]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx::offers only the payment methods the payment service lists"
+    notes: "Change enabled-payment-methods. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: checkout.payment-methods.a-method-that-is-not-offered-becomes-cash-on-delivery
+    title: "Payment methods: a method that is not offered becomes cash on delivery"
+    persona: buyer
+    priority: P1
+    entry_route: /checkout
+    services: [buyer, gateway, payment]
+    acceptance:
+      - "When the buyer opens the confirm step with ?pay=2 and the payment service lists COD only"
+      - "Then the step shows cash on delivery, says that the chosen method is not available and places the order with COD"
+    tags: [buyer, checkout]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx::confirms with cash on delivery when the chosen method is not offered"
+        - "apps/buyer/src/features/order/domain/checkoutParams.test.ts::turns a method that is not offered into COD and says so"
+    notes: "Change enabled-payment-methods. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: checkout.payment-methods.a-failed-list-leaves-cash-on-delivery
+    title: "Payment methods: a failed list leaves cash on delivery"
+    persona: buyer
+    priority: P1
+    entry_route: /checkout
+    services: [buyer, gateway, payment]
+    acceptance:
+      - "When the methods cannot be read while the Thanh toán step renders"
+      - "Then the step shows the COD card only and says that online payment is not available"
+    tags: [buyer, checkout]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx::offers cash on delivery only when the methods cannot be read"
+    notes: "Change enabled-payment-methods. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: cc.a-refused-method-is-shown-on-the-pay-page
+    title: "Checkout coherence: a refused method is shown on the pay page"
+    persona: buyer
+    priority: P1
+    entry_route: /checkout/pay/{order_id}
+    services: [buyer, gateway, payment]
+    acceptance:
+      - "When CreatePayment fails with the reason PAYMENT_METHOD_DISABLED for a PENDING online order"
+      - "Then the pay page says that the method is not available, links to the order and shows no payment button"
+    tags: [buyer, checkout]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx::shows a refused payment method with a link to the order"
+    notes: "Change enabled-payment-methods. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: cc.another-payment-failure-still-reaches-the-error-page
+    title: "Checkout coherence: another payment failure still reaches the error page"
+    persona: buyer
+    priority: P1
+    entry_route: /checkout/pay/{order_id}
+    services: [buyer, gateway, payment]
+    acceptance:
+      - "When CreatePayment fails with `unavailable`"
+      - "Then the page render fails with that error"
+    tags: [buyer, checkout]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx::leaves every other payment failure to the error page"
+    notes: "Change enabled-payment-methods. VERIFIED BY the tests above; no e2e scenario."

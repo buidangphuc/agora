@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse"
@@ -266,8 +267,12 @@ WHERE hour >= ? AND hour <= ?`, warehouse.CountersTableName)
 
 var _ QualityRepository = (*DuckDBRepository)(nil)
 
-// FallbackModelVersion is the model_version serving stamps on fallback lists.
-const FallbackModelVersion = "serving-fallback"
+var fallbackTiers = map[string]bool{"popular": true, "serving-fallback": true}
+
+func ServedByFallback(modelVersion string) bool {
+	parts := strings.Split(modelVersion, "/")
+	return len(parts) == 4 && fallbackTiers[parts[1]]
+}
 
 // RecommendationPerformance attributes clicks, add-to-carts and purchases to the
 // (placement, model_version) of the impression that was served, over

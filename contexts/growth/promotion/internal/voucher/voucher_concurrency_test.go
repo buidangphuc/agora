@@ -12,6 +12,7 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/voucher"
+	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
@@ -89,7 +90,7 @@ func TestPerUserLimitRace(t *testing.T) {
 		switch {
 		case o.res.Valid:
 			valid++
-		case o.res.Reason == "VOUCHER_PER_USER_LIMIT":
+		case o.res.Refusal == promotionv1.VoucherRefusal_VOUCHER_REFUSAL_PER_USER_LIMIT:
 			limited++
 		default:
 			t.Fatalf("call %d: unexpected result %+v", i, o.res)
@@ -161,7 +162,7 @@ func TestQuotaRaceAtReserve(t *testing.T) {
 		switch {
 		case o.res.Valid:
 			valid++
-		case o.res.Reason == "voucher quota exhausted":
+		case o.res.Refusal == promotionv1.VoucherRefusal_VOUCHER_REFUSAL_QUOTA_EXHAUSTED:
 			exhausted++
 		default:
 			t.Fatalf("call %d: unexpected result %+v", i, o.res)

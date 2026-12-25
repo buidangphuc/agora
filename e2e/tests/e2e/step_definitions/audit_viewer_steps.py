@@ -45,23 +45,17 @@ def _wait_table(world: World) -> None:
     )
 
 
-def _submit(world: World, **fields: str) -> None:
-    form = world.page.locator("form").filter(has=world.page.get_by_role("button", name="Lọc"))
-    for name, value in fields.items():
-        form.locator(f'input[name="{name}"]').fill(value)
-    form.get_by_role("button", name="Lọc").click()
-
-
 # ── Givens ───────────────────────────────────────────────────────────────
 @given(parsers.parse("{n:d} audit events seeded one second apart for one fresh target"))
 def seed_paging(world: World, n: int) -> None:
-    ttype, tid = aud.fresh_target()
+    ttype = "listing"
+    _, tid = aud.fresh_target()
     base = datetime(2026, 9, 1, 10, 0, 0, tzinfo=timezone.utc)
     aud.seed_events(
         [
             {
                 "actor_id": f"e2e-actor-{uuid.uuid4().hex[:8]}",
-                "action": "e2e.page",
+                "action": "listing.moderate",
                 "target_type": ttype,
                 "target_id": tid,
                 "metadata": {"seq": str(i)},

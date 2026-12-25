@@ -3,6 +3,7 @@ import { setupUser } from "@/test/user";
 import { trackEcommerce } from "@fe-platform/analytics";
 import { CheckoutVoucherScope } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
+import { VoucherRefusal } from "@fe-platform/contract/platform/promotion/v1/voucher_refusal_pb";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CheckoutPendingProvider } from "./CheckoutPending";
@@ -61,7 +62,7 @@ const quote = (over: Partial<ViewVoucherQuote>): ViewVoucherQuote => ({
   scope: CheckoutVoucherScope.PLATFORM,
   sellerId: "",
   valid: true,
-  reason: "",
+  refusal: VoucherRefusal.UNSPECIFIED,
   discountAmount: 10000,
   ...over,
 });
@@ -133,7 +134,7 @@ describe("PlaceOrderForm double-submit guard", () => {
         currency: "VND",
         value: 290000,
         shippingTier: "STANDARD",
-        paymentType: String(PaymentMethod.MOCK_MOMO),
+        paymentType: "MOCK_MOMO",
         items: props.items,
       }),
     );
@@ -449,10 +450,14 @@ describe("PlaceOrderForm checkout coherence", () => {
               scope: CheckoutVoucherScope.SHOP,
               sellerId: "s2",
               valid: false,
-              reason: "forbidden scope",
+              refusal: VoucherRefusal.WRONG_SLOT,
               discountAmount: 0,
             }),
-            quote({ code: "PLATBAD", valid: false, reason: "expired" }),
+            quote({
+              code: "PLATBAD",
+              valid: false,
+              refusal: VoucherRefusal.EXPIRED,
+            }),
           ]}
         />
       </CheckoutPendingProvider>,

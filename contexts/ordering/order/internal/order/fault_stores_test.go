@@ -62,6 +62,13 @@ func (f *faultyOrders) FindReminderDue(ctx context.Context, now time.Time, befor
 	return f.InMemoryOrderRepository.FindReminderDue(ctx, now, before, limit)
 }
 
+func (f *faultyOrders) FindLateShipments(ctx context.Context, now time.Time, limit int) ([]store.Order, error) {
+	if err := f.listErr["late"]; err != nil {
+		return nil, err
+	}
+	return f.InMemoryOrderRepository.FindLateShipments(ctx, now, limit)
+}
+
 func (f *faultyOrders) ListAutoCompletable(ctx context.Context, now time.Time, limit int) ([]store.Order, error) {
 	if err := f.listErr["complete"]; err != nil {
 		return nil, err

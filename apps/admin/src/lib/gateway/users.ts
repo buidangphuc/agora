@@ -8,13 +8,14 @@ import "server-only";
 import { Timestamp } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 
+import { errorReasons } from "@fe-platform/contract/errors";
 import { UserStatus as Pb } from "@fe-platform/contract/platform/identity/v1/identity_pb";
 
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";
 
 export type UserStatusName = "active" | "restricted" | "suspended" | "banned";
-export type AccountStatusName = UserStatusName | "deleted";
+export type AccountStatusName = UserStatusName | "deleted" | "unknown";
 
 export interface AdminUserView {
   id: string;
@@ -38,6 +39,7 @@ export type SetUserStatusResult =
         | "forbidden"
         | "invalid"
         | "failed_precondition"
+        | "erased"
         | "not_found"
         | "unavailable";
     };
@@ -53,20 +55,14 @@ const TO_PB: Record<UserStatusName, Pb> = {
   banned: Pb.BANNED,
 };
 
-function fromPb(s: Pb): AccountStatusName {
-  switch (s) {
-    case Pb.RESTRICTED:
-      return "restricted";
-    case Pb.SUSPENDED:
-      return "suspended";
-    case Pb.BANNED:
-      return "banned";
-    case Pb.DELETED:
-      return "deleted";
-    default:
-      return "active";
-  }
-}
+const FROM_PB: Record<Pb, AccountStatusName> = {
+  [Pb.UNSPECIFIED]: "unknown",
+  [Pb.ACTIVE]: "active",
+  [Pb.RESTRICTED]: "restricted",
+  [Pb.SUSPENDED]: "suspended",
+  [Pb.BANNED]: "banned",
+  [Pb.DELETED]: "deleted",
+};
 
 function toView(u: {
   id: string;
@@ -80,7 +76,7 @@ function toView(u: {
     id: u.id,
     username: u.username,
     roles: [...u.roles],
-    status: fromPb(u.status),
+    status: FROM_PB[u.status] ?? "unknown",
     statusReason: u.statusReason ?? "",
     statusUntil: u.statusUntil?.toDate().toISOString() ?? "",
   };
@@ -151,7 +147,11 @@ export async function setUserStatus(input: {
       if (err.code === Code.PermissionDenied) return { status: "forbidden" };
       if (err.code === Code.InvalidArgument) return { status: "invalid" };
       if (err.code === Code.FailedPrecondition)
-        return { status: "failed_precondition" };
+        return {
+          status: errorReasons(err, "identity.platform").includes("USER_ERASED")
+            ? "erased"
+            : "failed_precondition",
+        };
       if (err.code === Code.NotFound) return { status: "not_found" };
     }
     return { status: "unavailable" };

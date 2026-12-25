@@ -4,6 +4,7 @@ import { formatPrice } from "@/components/ui/format";
 import type { ViewVoucher } from "@/lib/gateway/promotion";
 import { trackEcommerce } from "@fe-platform/analytics";
 import { DiscountType } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
+import { voucherRefusalText } from "@fe-platform/contract/views/voucher-refusals";
 import { useAsyncAction } from "@fe-platform/ui";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Card } from "@fe-platform/ui/adapters/Card";
@@ -79,10 +80,7 @@ export function VoucherModal({
           properties: { valid: String(res.valid) },
         });
         if (!res.valid) {
-          const msg =
-            res.reason === "inactive"
-              ? "Mã giảm giá đã ngừng áp dụng."
-              : res.reason || "Mã giảm giá không hợp lệ.";
+          const msg = voucherRefusalText(res.refusal);
           setError(msg);
           toast.error(msg);
           return;

@@ -12,14 +12,15 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store/storefake"
+	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 )
 
 const (
-	reasonNotEligible  = "VOUCHER_NOT_ELIGIBLE"
-	reasonPerUserLimit = "VOUCHER_PER_USER_LIMIT"
-	reasonMinSpend     = "order subtotal below minimum spend"
+	reasonNotEligible  = promotionv1.VoucherRefusal_VOUCHER_REFUSAL_NOT_ELIGIBLE
+	reasonPerUserLimit = promotionv1.VoucherRefusal_VOUCHER_REFUSAL_PER_USER_LIMIT
+	reasonMinSpend     = promotionv1.VoucherRefusal_VOUCHER_REFUSAL_BELOW_MIN_SPEND
 )
 
 var userT0 = time.Date(2026, 11, 6, 3, 0, 0, 0, time.UTC)
@@ -121,10 +122,10 @@ func (e *userEnv) reserve(t *testing.T, id, code, buyer string, subtotal int64) 
 	return res
 }
 
-func assertRefused(t *testing.T, got ReserveResult, reason string) {
+func assertRefused(t *testing.T, got ReserveResult, refusal promotionv1.VoucherRefusal) {
 	t.Helper()
-	if got.Valid || got.Reason != reason {
-		t.Fatalf("result = %+v, want valid=false reason %q", got, reason)
+	if got.Valid || got.Refusal != refusal {
+		t.Fatalf("result = %+v, want valid=false refusal %s", got, refusal)
 	}
 }
 

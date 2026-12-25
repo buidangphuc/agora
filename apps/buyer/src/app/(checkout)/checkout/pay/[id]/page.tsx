@@ -1,4 +1,5 @@
 import { formatDateTime } from "@/domain/dateTime";
+import { buyerPaymentRefusal } from "@/features/order/refusals";
 import {
   PaymentSimulator,
   type SimulatorPhase,
@@ -51,6 +52,19 @@ function ensureTransaction(
   });
   inflightTransactions.set(orderId, created);
   return created;
+}
+
+async function openTransaction(
+  orderId: string,
+  method: PaymentMethod,
+): Promise<ViewPaymentTransaction | string> {
+  try {
+    return await ensureTransaction(orderId, method);
+  } catch (err: unknown) {
+    const refusal = buyerPaymentRefusal(err);
+    if (!refusal) throw err;
+    return refusal;
+  }
 }
 
 export default async function MockPaymentPage(props: {
@@ -120,44 +134,54 @@ export default async function MockPaymentPage(props: {
       />
     );
   } else {
-    const transaction = await ensureTransaction(params.id, order.paymentMethod);
-    let nextOrderId: string | undefined;
-    if (order.checkoutId) {
-      const siblings = await listBuyerOrdersResult();
-      if (siblings.ok) {
-        nextOrderId = siblings.orders
-          .filter(
-            (o) =>
-              o.checkoutId === order.checkoutId &&
-              o.id !== order.id &&
-              o.status === OrderStatus.PENDING &&
-              o.paymentMethod !== PaymentMethod.COD,
-          )
-          .sort((a, b) => a.sellerId.localeCompare(b.sellerId))[0]?.id;
-      }
-    }
-    const phase: SimulatorPhase =
-      transaction.status === PaymentStatus.PAID
-        ? "success"
-        : transaction.status === PaymentStatus.FAILED
-          ? "failed"
-          : "idle";
-    state = (
-      <>
-        {phase === "failed" && due !== null && !Number.isNaN(due) ? (
-          <Alert
-            type="info"
-            description={`Đơn hàng vẫn được giữ đến ${formatDateTime(due)}. Bạn có thể thử thanh toán lại.`}
-          />
-        ) : null}
-        <PaymentSimulator
-          orderId={order.id}
-          transactionId={transaction.id}
-          initialPhase={phase}
-          nextOrderId={nextOrderId}
+    const transaction = await openTransaction(params.id, order.paymentMethod);
+    if (typeof transaction === "string") {
+      state = (
+        <Result
+          status="warning"
+          title={transaction}
+          extra={accountLink(`/account/orders/${order.id}`)}
         />
-      </>
-    );
+      );
+    } else {
+      let nextOrderId: string | undefined;
+      if (order.checkoutId) {
+        const siblings = await listBuyerOrdersResult();
+        if (siblings.ok) {
+          nextOrderId = siblings.orders
+            .filter(
+              (o) =>
+                o.checkoutId === order.checkoutId &&
+                o.id !== order.id &&
+                o.status === OrderStatus.PENDING &&
+                o.paymentMethod !== PaymentMethod.COD,
+            )
+            .sort((a, b) => a.sellerId.localeCompare(b.sellerId))[0]?.id;
+        }
+      }
+      const phase: SimulatorPhase =
+        transaction.status === PaymentStatus.PAID
+          ? "success"
+          : transaction.status === PaymentStatus.FAILED
+            ? "failed"
+            : "idle";
+      state = (
+        <>
+          {phase === "failed" && due !== null && !Number.isNaN(due) ? (
+            <Alert
+              type="info"
+              description={`Đơn hàng vẫn được giữ đến ${formatDateTime(due)}. Bạn có thể thử thanh toán lại.`}
+            />
+          ) : null}
+          <PaymentSimulator
+            orderId={order.id}
+            transactionId={transaction.id}
+            initialPhase={phase}
+            nextOrderId={nextOrderId}
+          />
+        </>
+      );
+    }
   }
 
   return (

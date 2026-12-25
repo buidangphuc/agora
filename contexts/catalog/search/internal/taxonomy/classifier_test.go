@@ -108,6 +108,31 @@ func TestClassify_SendsServicePrincipalAndMapsVariants(t *testing.T) {
 	}
 }
 
+func TestClassify_KeepsTheNamesOfTheTags(t *testing.T) {
+	named := func(group, slug, name string) *aiv1.ClassifiedTag {
+		return &aiv1.ClassifiedTag{Slug: slug, FacetGroup: group, Name: name, Confidence: 1}
+	}
+	f := &fakeAI{resp: &aiv1.ClassifyTagsResponse{
+		Tags: []*aiv1.ClassifiedTag{named("feature", "chong-nuoc", "Chống nước"), named("feature", "chong-nuoc", "Chống nước"), named("usage", "gaming", " ")},
+		Skus: []*aiv1.SkuClassification{
+			{VariantId: "v1", Tags: []*aiv1.ClassifiedTag{named("color", "den-nham", "Màu Đen Nhám")}},
+			{VariantId: "v2", Tags: []*aiv1.ClassifiedTag{named("color", "den-nham", "Màu Đen Nhám"), named("capacity", "1tb", "1TB")}},
+		},
+	}}
+	res, err := serve(t, f, time.Second).Classify(context.Background(), taxonomy.Listing{
+		Title: "iPhone 15 Pro Max", Variants: []taxonomy.Variant{{ID: "v1", Name: "a"}, {ID: "v2", Name: "b"}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"feature:chong-nuoc=Chống nước"}; !reflect.DeepEqual(res.TagLabels, want) {
+		t.Errorf("TagLabels = %v, want %v", res.TagLabels, want)
+	}
+	if want := []string{"capacity:1tb=1TB"}; !reflect.DeepEqual(res.SKULabels, want) {
+		t.Errorf("SKULabels = %v, want %v", res.SKULabels, want)
+	}
+}
+
 func TestClassify_WithoutVariantsHasNoSkus(t *testing.T) {
 	f := &fakeAI{resp: &aiv1.ClassifyTagsResponse{Tags: []*aiv1.ClassifiedTag{tag("connectivity", "bluetooth-5-3")}}}
 	res, err := serve(t, f, time.Second).Classify(context.Background(), taxonomy.Listing{Title: "Tai nghe Bluetooth 5.3"})

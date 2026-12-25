@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { EMPTY_FACETS } from "@/lib/gateway/search";
+
 import { ActiveFilters } from "./ActiveFilters";
 import { parseSearchParams } from "./domain/url";
 
@@ -11,7 +13,28 @@ describe("ActiveFilters dynamic facets", () => {
       "sku.color": "xanh-navy,den",
       "tag.connectivity": "bluetooth-5-3",
     });
-    render(<ActiveFilters state={state} />);
+    render(
+      <ActiveFilters
+        state={state}
+        facets={{
+          ...EMPTY_FACETS,
+          tags: [
+            {
+              group: "connectivity",
+              buckets: [
+                { key: "bluetooth-5-3", label: "Bluetooth 5.3", count: 1 },
+              ],
+            },
+          ],
+          skus: [
+            {
+              group: "color",
+              buckets: [{ key: "xanh-navy", label: "Xanh navy", count: 1 }],
+            },
+          ],
+        }}
+      />,
+    );
     const remove = screen.getByRole("link", {
       name: "Bỏ lọc Màu sắc: Xanh navy",
     });
@@ -19,7 +42,8 @@ describe("ActiveFilters dynamic facets", () => {
       "href",
       "/search?q=tai+nghe&sku.color=den&tag.connectivity=bluetooth-5-3",
     );
-    expect(screen.getByText("Kết nối: Bluetooth 5 3")).toBeInTheDocument();
+    expect(screen.getByText("Kết nối: Bluetooth 5.3")).toBeInTheDocument();
+    expect(screen.getByText("Màu sắc: Đen")).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Xóa tất cả bộ lọc" }),
     ).toHaveAttribute("href", "/search?q=tai+nghe");

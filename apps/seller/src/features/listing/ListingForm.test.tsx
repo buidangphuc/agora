@@ -701,11 +701,31 @@ describe("ListingForm upload", () => {
       },
     });
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    expect(getUploadUrlAction).toHaveBeenCalledWith("image/webp", "a.webp");
+    expect(getUploadUrlAction).toHaveBeenCalledWith("image/webp", 1, "a.webp");
     expect(fetchMock.mock.calls[0][1].headers["Content-Type"]).toBe(
       "image/webp",
     );
     vi.unstubAllGlobals();
+  });
+
+  it("an image above 10 MB or without content asks for no upload URL", async () => {
+    render(<ListingForm categories={categories} />);
+    const input = document.querySelector(
+      'input[type="file"]',
+    ) as HTMLInputElement;
+    const pick = (size: number) =>
+      fireEvent.change(input, {
+        target: {
+          files: [
+            new File([new Uint8Array(size)], "a.png", { type: "image/png" }),
+          ],
+        },
+      });
+    pick(10 * 1024 * 1024 + 1);
+    await screen.findByText("Kích thước file không vượt quá 10MB.");
+    pick(0);
+    await screen.findByText("File ảnh không có dữ liệu.");
+    expect(getUploadUrlAction).not.toHaveBeenCalled();
   });
 });
 

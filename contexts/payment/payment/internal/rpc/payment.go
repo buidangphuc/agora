@@ -58,6 +58,7 @@ func NewHandler(svc *payment.Service, gate *auditx.Gate, payoutGate PayoutGate, 
 		grpcx.Rule{Target: payment.ErrPayoutNotFound, Code: codes.NotFound, Message: "payout not found"},
 		grpcx.Rule{Target: payment.ErrInvalidPayoutOutcome, Code: codes.InvalidArgument, Message: "outcome must be COMPLETED or REJECTED"},
 		grpcx.Rule{Target: payment.ErrResolutionReasonTooLong, Code: codes.InvalidArgument, Message: "reason must be at most 200 characters"},
+		grpcx.Rule{Target: payment.ErrUnknownBank, Code: codes.InvalidArgument},
 		grpcx.Rule{Target: payment.ErrInvalidPayoutKey, Code: codes.InvalidArgument, Message: payment.ErrInvalidPayoutKey.Error()},
 		grpcx.Rule{Target: payment.ErrOrderServiceUnavailable, Code: codes.Unavailable},
 		grpcx.Rule{Target: payment.ErrInvalidAmount, Code: codes.InvalidArgument},
@@ -87,6 +88,9 @@ func (h *Handler) fail(ctx context.Context, err error) error {
 	if errors.Is(err, payment.ErrInsufficientBalance) {
 		return rpcerr.New(codes.FailedPrecondition, "insufficient wallet balance", rpcerr.ReasonInsufficientBalance)
 	}
+	if errors.Is(err, payment.ErrPaymentMethodDisabled) {
+		return rpcerr.New(codes.FailedPrecondition, "payment method is not available", rpcerr.ReasonMethodDisabled)
+	}
 	if errors.Is(err, payment.ErrPayoutNotResolvable) {
 		return rpcerr.New(codes.FailedPrecondition, "payout is not pending", rpcerr.ReasonPayoutNotPending)
 	}
@@ -94,6 +98,14 @@ func (h *Handler) fail(ctx context.Context, err error) error {
 		return rpcerr.New(codes.FailedPrecondition, "seller balance does not cover the payout", rpcerr.ReasonSellerBalanceShort)
 	}
 	return grpcx.Status(ctx, h.logger, err, h.errs)
+}
+
+func (h *Handler) ListPaymentMethods(context.Context, *paymentv1.ListPaymentMethodsRequest) (*paymentv1.ListPaymentMethodsResponse, error) {
+	res := &paymentv1.ListPaymentMethodsResponse{}
+	for _, m := range h.svc.PaymentMethods() {
+		res.Methods = append(res.Methods, paymentv1.PaymentMethod(m))
+	}
+	return res, nil
 }
 
 func (h *Handler) CreatePayment(ctx context.Context, req *paymentv1.CreatePaymentRequest) (*paymentv1.CreatePaymentResponse, error) {
@@ -104,7 +116,7 @@ func (h *Handler) CreatePayment(ctx context.Context, req *paymentv1.CreatePaymen
 	if req.GetOrderId() == "" {
 		return nil, status.Error(codes.InvalidArgument, "order_id is required")
 	}
-	tx, url, err := h.svc.CreatePayment(ctx, req.GetOrderId(), principal.ID, store.PaymentMethod(req.GetMethod()))
+	tx, url, err := h.svc.CreatePayment(ctx, req.GetOrderId(), principal.ID)
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
@@ -214,8 +226,8 @@ func (h *Handler) RefundPayment(ctx context.Context, req *paymentv1.RefundPaymen
 	if principal.HasScope("admin") {
 		ev := auditx.Event{
 			ActorID:    principal.ID,
-			Action:     "payment.admin_refund",
-			TargetType: "payment",
+			Action:     auditx.ActionPaymentAdminRefund,
+			TargetType: auditx.TargetPayment,
 			TargetID:   target.ID,
 			Metadata: map[string]string{
 				"order_id":  target.OrderID,
@@ -268,6 +280,9 @@ func (h *Handler) RequestPayout(ctx context.Context, req *paymentv1.RequestPayou
 	}
 	if req.GetBankCode() == "" || req.GetAccountNumber() == "" || req.GetAccountName() == "" {
 		return nil, status.Error(codes.InvalidArgument, "bank_code, account_number, and account_name are required")
+	}
+	if !payment.KnownBank(req.GetBankCode()) {
+		return nil, status.Error(codes.InvalidArgument, payment.ErrUnknownBank.Error())
 	}
 	if err := h.payout.Require(ctx, sellerID); err != nil {
 		return nil, err

@@ -34,6 +34,8 @@ const (
 	FilterSkuPrefix = "sku."
 
 	fieldFacetTags = "facet_tags"
+	fieldTagLabels = "tag_labels"
+	fieldSkuLabels = "sku_labels"
 	nestedSkus     = "skus"
 	fieldSkuAttrs  = "skus.attrs"
 	fieldSkuStock  = "skus.is_in_stock"
@@ -42,6 +44,8 @@ const (
 	maxFacetValues = 20
 	// attrAggSize is how many "group:slug" buckets each attribute aggregation asks for.
 	attrAggSize = 200
+	// labelAggSize is larger, because listings indexed before a rename keep the old name.
+	labelAggSize = 2 * attrAggSize
 	// maxBucketsPerGroup caps the buckets returned for one open facet group.
 	maxBucketsPerGroup = 12
 )
@@ -64,6 +68,9 @@ type SkuDoc struct {
 
 // AttrKey renders the keyword stored for one tag of a facet group.
 func AttrKey(group, slug string) string { return group + ":" + slug }
+
+// AttrLabel renders the keyword that stores the taxonomy name of one tag beside its key.
+func AttrLabel(group, slug, name string) string { return AttrKey(group, slug) + "=" + name }
 
 // AttributeFacet is one facet group (e.g. "color") with its value buckets
 // (key = canonical tag slug).
@@ -183,7 +190,9 @@ func attrAggs(filters map[string]string) map[string]any {
 		skuFilters = []any{map[string]any{"term": map[string]any{fieldSkuStock: true}}}
 	}
 	return map[string]any{
-		"tag_facets": map[string]any{"terms": map[string]any{"field": fieldFacetTags, "size": attrAggSize}},
+		fieldTagLabels: map[string]any{"terms": map[string]any{"field": fieldTagLabels, "size": labelAggSize}},
+		fieldSkuLabels: map[string]any{"terms": map[string]any{"field": fieldSkuLabels, "size": labelAggSize}},
+		"tag_facets":   map[string]any{"terms": map[string]any{"field": fieldFacetTags, "size": attrAggSize}},
 		"sku_facets": map[string]any{
 			"nested": map[string]any{"path": nestedSkus},
 			"aggs": map[string]any{"available": map[string]any{
@@ -213,8 +222,8 @@ type osSkuAgg struct {
 // groupBuckets folds "group:slug" bucket keys into per-group facets, keeping the
 // order OpenSearch returned (count desc) for both the groups (by first
 // appearance) and the buckets within a group, capped at maxBucketsPerGroup except
-// for the closed groups of the variant options.
-func groupBuckets(keys []string, counts []int64) []AttributeFacet {
+// for the closed groups of the variant options, whose names come from their list.
+func groupBuckets(keys []string, counts []int64, labels map[string]string) []AttributeFacet {
 	out := []AttributeFacet{}
 	at := map[string]int{}
 	for i, k := range keys {
@@ -228,30 +237,46 @@ func groupBuckets(keys []string, counts []int64) []AttributeFacet {
 			at[group] = gi
 			out = append(out, AttributeFacet{Group: group, Buckets: []FacetBucket{}})
 		}
+		label, listed := variantoptions.List().Label(group, slug)
+		if !listed {
+			label = labels[k]
+		}
 		if len(out[gi].Buckets) < maxBucketsPerGroup || variantoptions.List().HasGroup(group) {
-			out[gi].Buckets = append(out[gi].Buckets, FacetBucket{Key: slug, Count: counts[i]})
+			out[gi].Buckets = append(out[gi].Buckets, FacetBucket{Key: slug, Label: label, Count: counts[i]})
 		}
 	}
 	return out
 }
 
-func parseTagFacets(a osTermsAgg) []AttributeFacet {
+// parseLabels maps "group:slug" to its name; the most frequent name wins.
+func parseLabels(a osTermsAgg) map[string]string {
+	out := make(map[string]string, len(a.Buckets))
+	for _, b := range a.Buckets {
+		key, name, _ := strings.Cut(termKey(b.Key), "=")
+		if _, seen := out[key]; !seen {
+			out[key] = name
+		}
+	}
+	return out
+}
+
+func parseTagFacets(a osTermsAgg, labels map[string]string) []AttributeFacet {
 	keys := make([]string, len(a.Buckets))
 	counts := make([]int64, len(a.Buckets))
 	for i, b := range a.Buckets {
 		keys[i], counts[i] = termKey(b.Key), b.DocCount
 	}
-	return groupBuckets(keys, counts)
+	return groupBuckets(keys, counts, labels)
 }
 
-func parseSkuFacets(a osSkuAgg) []AttributeFacet {
+func parseSkuFacets(a osSkuAgg, labels map[string]string) []AttributeFacet {
 	bs := a.Available.Attrs.Buckets
 	keys := make([]string, len(bs))
 	counts := make([]int64, len(bs))
 	for i, b := range bs {
 		keys[i], counts[i] = termKey(b.Key), b.Listings.DocCount
 	}
-	return groupBuckets(keys, counts)
+	return groupBuckets(keys, counts, labels)
 }
 
 // ValidAttr reports whether group and slug are well-formed, i.e. a facet value a

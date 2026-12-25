@@ -112,7 +112,7 @@ services:
       - pg_data:/var/lib/postgresql/data
       - ./postgres-init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -128,7 +128,7 @@ services:
     volumes:
       - pg_mlflow_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U mlflow -d mlflow"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U mlflow -d mlflow"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -174,7 +174,7 @@ services:
     volumes:
       - pg_langfuse_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U langfuse -d langfuse"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U langfuse -d langfuse"]
       interval: 5s
       timeout: 3s
       retries: 10

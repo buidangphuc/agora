@@ -6,7 +6,7 @@ analytics volume (read through the job image). The job runs as the real image on
 writes Redis DB 3.
 
 The order is shared with forecast/nightly_forecast.feature (see `_shared`). The first scenario that needs it
-creates it and waits for the export (PARQUET_EXPORT_INTERVAL_SECONDS, 300 s locally). Override the wait
+creates it and waits for the export (PARQUET_EXPORT_INTERVAL_SECONDS, 15 s in compose/standing.yaml). Override the wait
 with OFB_EXPORT_WAIT_S.
 """
 
@@ -31,7 +31,7 @@ from tests.e2e.support import tii_support as tii
 from tests.e2e.support.oic_order_support import Actor, OicWorld, register
 
 EXPORT_WAIT_S = float(os.getenv("OFB_EXPORT_WAIT_S", "390"))
-POLL_S = 10.0
+POLL_S = 5.0
 FEATURE = "paid_orders_30d"
 
 
@@ -57,7 +57,7 @@ def _pay(w: OicWorld, buyer: Actor, *listings: str) -> str:
     oic.ensure_address(w, buyer)
     for name in listings:
         oic.add_to_cart(w, buyer, name, 1)
-    orders = oic.ok(oic.checkout(w, buyer)).get("orders", [])
+    orders = oic.ok(oic.checkout(w, buyer, method=oic.ONLINE)).get("orders", [])
     assert len(orders) == 1, f"one seller, one checkout -> one order, got {orders}"
     order_id = orders[0]["id"]
     oic.pay_order(w, buyer, order_id)

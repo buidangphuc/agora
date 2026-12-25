@@ -22,9 +22,9 @@ import { priceRangeError } from "./PriceRangeForm";
 const facets = {
   categories: [{ key: "c1", count: 5 }],
   priceRanges: [
-    { key: "0-100000", count: 2 },
-    { key: "100000-500000", count: 3 },
-    { key: "1000000+", count: 1 },
+    { key: "0-100000", count: 2, to: 100000 },
+    { key: "100000-500000", count: 3, from: 100000, to: 500000 },
+    { key: "1000000+", count: 1, from: 1000000 },
   ],
   ratings: [
     { key: "4", count: 4 },
@@ -166,17 +166,36 @@ describe("FilterSidebar", () => {
     ) as HTMLAnchorElement;
     expect(bucket).toHaveAttribute(
       "href",
-      "/search?q=ao&minPrice=100000&maxPrice=500000&sort=newest",
+      "/search?q=ao&minPrice=100000&maxPrice=499999&sort=newest",
     );
     expect(bucket.textContent).toContain("(3)");
     expect(bucket).toHaveAttribute("data-active", "false");
     expect(within(inline).getByText("Shop Một")).toBeInTheDocument();
   });
 
+  it("reads the bounds of a price bucket and never its key", () => {
+    const { container } = setup({
+      facets: {
+        ...facets,
+        priceRanges: [
+          { key: "cheap", count: 2, to: 200000 },
+          { key: "0-100000", count: 9 },
+        ],
+      },
+    });
+    const inline = container.querySelector(".hidden.lg\\:block") as HTMLElement;
+    const buckets = within(
+      within(inline).getByTestId("facet-price_ranges"),
+    ).getAllByTestId("facet-bucket");
+    expect(buckets).toHaveLength(1);
+    expect(buckets[0]).toHaveTextContent("Dưới 200.000₫");
+    expect(buckets[0]).toHaveAttribute("href", "/search?q=ao&maxPrice=199999");
+  });
+
   it("marks the active bucket and links back to the unfiltered URL", () => {
     const { container } = setup({
       currentMinPrice: 100000,
-      currentMaxPrice: 500000,
+      currentMaxPrice: 499999,
     });
     const inline = container.querySelector(".hidden.lg\\:block") as HTMLElement;
     const bucket = inline.querySelector(
@@ -303,7 +322,7 @@ describe("FilterSidebar dynamic facets", () => {
       {
         group: "connectivity",
         buckets: [
-          { key: "bluetooth-5-3", count: 4 },
+          { key: "bluetooth-5-3", label: "Bluetooth 5.3", count: 4 },
           { key: "wifi-6", count: 1 },
         ],
       },
@@ -313,7 +332,7 @@ describe("FilterSidebar dynamic facets", () => {
       {
         group: "color",
         buckets: [
-          { key: "xanh-navy", count: 2 },
+          { key: "xanh-navy", label: "Màu Xanh Navy", count: 2 },
           { key: "den", count: 3 },
         ],
       },
@@ -339,7 +358,9 @@ describe("FilterSidebar dynamic facets", () => {
     const navy = inline.querySelector(
       '[data-testid="facet-sku-color"] [data-key="xanh-navy"]',
     ) as HTMLAnchorElement;
-    expect(navy.textContent).toContain("(2)");
+    expect(navy.textContent).toContain("Xanh navy(2)");
+    expect(within(inline).getByText("Bluetooth 5.3")).toBeInTheDocument();
+    expect(within(inline).getByText("Wifi 6")).toBeInTheDocument();
     expect(navy).toHaveAttribute("href", "/search?q=ao&sku.color=xanh-navy");
   });
 

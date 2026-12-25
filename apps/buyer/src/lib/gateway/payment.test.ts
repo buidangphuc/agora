@@ -7,7 +7,12 @@ import {
 } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 
 import { makeClients } from "./client.js";
-import { createPayment, getPayment, processMockPayment } from "./payment.js";
+import {
+  createPayment,
+  getPayment,
+  listPaymentMethods,
+  processMockPayment,
+} from "./payment.js";
 
 vi.mock("./client.js", () => ({ makeClients: vi.fn() }));
 vi.mock("./session.js", () => ({
@@ -110,6 +115,22 @@ describe("payment gateway wrapper", () => {
   it("getPayment returns null on error", async () => {
     stubPayment({ getPayment: vi.fn().mockRejectedValue(new Error("x")) });
     await expect(getPayment("tx1")).resolves.toBeNull();
+  });
+
+  it("listPaymentMethods returns the methods of the server", async () => {
+    stubPayment({
+      listPaymentMethods: vi
+        .fn()
+        .mockResolvedValue({ methods: [PaymentMethod.COD] }),
+    });
+    await expect(listPaymentMethods()).resolves.toEqual([PaymentMethod.COD]);
+  });
+
+  it("listPaymentMethods returns null when the call fails", async () => {
+    stubPayment({
+      listPaymentMethods: vi.fn().mockRejectedValue(new Error("x")),
+    });
+    await expect(listPaymentMethods()).resolves.toBeNull();
   });
 
   it("processMockPayment forwards flags and returns success + message", async () => {

@@ -706,6 +706,7 @@ services:
       - MLFLOW_TRACKING_URI=http://mlflow:5050
       - ENABLE_GBDT=true
       - ENABLE_TWO_TOWER=true
+      - ERASURE_TOMBSTONE_SECRET=local-dev-erasure-tombstone-secret
     volumes:
       - featurestore_data:/features:ro
     depends_on:

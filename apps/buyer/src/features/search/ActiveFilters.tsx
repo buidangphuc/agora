@@ -1,10 +1,12 @@
 import NextLink from "next/link";
 
+import { EMPTY_FACETS, type ViewFacets } from "@/lib/gateway/search";
+
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { focusRing } from "@fe-platform/ui/adapters/focus";
 import {
   attributeGroupLabel,
-  attributeValueLabel,
+  selectedAttributeLabel,
   splitAttrKey,
 } from "./domain/attributeLabels";
 import {
@@ -26,10 +28,12 @@ function formatVnd(n: number): string {
  */
 export function ActiveFilters({
   state,
+  facets = EMPTY_FACETS,
   categoryName,
   sellerName,
 }: {
   state: SearchState;
+  facets?: ViewFacets;
   categoryName?: string;
   sellerName?: string;
 }) {
@@ -78,7 +82,7 @@ export function ActiveFilters({
     for (const slug of slugs) {
       tags.push({
         key: `${key}:${slug}`,
-        label: `${attributeGroupLabel(splitAttrKey(key).group)}: ${attributeValueLabel(splitAttrKey(key).group, slug)}`,
+        label: `${attributeGroupLabel(splitAttrKey(key).group)}: ${selectedAttributeLabel(facets, key, slug)}`,
         href: buildSearchHref(state, {
           attrs: toggleAttr(state.attrs, key, slug),
         }),

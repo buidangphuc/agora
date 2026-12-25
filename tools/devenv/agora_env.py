@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import argparse
 import contextlib
+import fcntl
 import fnmatch
 import json
 import os
@@ -59,6 +60,16 @@ CODE_DEFAULTS = {
 }
 RPK_BROKERS = "127.0.0.1:9092"
 UP_RETRY_WAIT = 10
+SLOTS = 10
+PORT_BASE = 20000
+GA4_MOCK = 18120
+PORTS = (
+    3000, 3001, 3002, 3003, 3030, 4317, 4318, 5050, 5432, 6333, 6334, 6379, 8001, 8080, 8083, 8088, 8889, 9000, 9001, 9090,
+    9200, 9644, 16686, 18067, 18099, 18100, 18110, GA4_MOCK, 19092, 50059, 50060, 50067,
+)
+JOB_PROFILES = {"jobs", "featurestore", "forecast"}
+LOGIN_RPC = "platform.identity.v1.AuthService/Login"
+QUICK_ANSWER = 1.0
 RECSYS_E2E = ("*rgp*", "*recsys*", "*recommend*")
 E2E_CONTAINERS = {
     "GATEWAY": "gateway", "IDENTITY": "identity", "LISTING": "listing", "PAYMENT": "payment", "FRONTEND": "buyer", "AUDIT": "audit",
@@ -167,7 +178,42 @@ def load_state(env):
 def save_state(st):
     d = state_dir(st["env"])
     d.mkdir(parents=True, exist_ok=True)
-    (d / "state.json").write_text(json.dumps(st, indent=2) + "\n")
+    tmp = d / "state.json.tmp"
+    tmp.write_text(json.dumps(st, indent=2) + "\n")
+    tmp.replace(d / "state.json")
+
+
+@contextlib.contextmanager
+def file_lock(name, mode):
+    STATE_ROOT.mkdir(parents=True, exist_ok=True)
+    with (STATE_ROOT / f"{name}.lock").open("a+") as f:
+        fcntl.flock(f, mode)
+        yield f
+
+
+@contextlib.contextmanager
+def env_lock(env, what, shared=False):
+    try:
+        with file_lock(f"env-{env}", (fcntl.LOCK_SH if shared else fcntl.LOCK_EX) | fcntl.LOCK_NB) as f:
+            if not shared:
+                f.truncate(0)
+            f.write(f"{what}, pid {os.getpid()}, since {time.strftime('%H:%M:%S')}\n")
+            f.flush()
+            yield
+    except BlockingIOError:
+        lines = (STATE_ROOT / f"env-{env}.lock").read_text().splitlines()
+        sys.exit(f"agora-env: env {env} is in use ({'; '.join(x for x in lines if alive(x)) or 'holder unknown'})")
+
+
+def alive(holder):
+    pid = re.search(r"pid (\d+)", holder)
+    try:
+        os.kill(int(pid[1]), 0)
+    except (TypeError, ProcessLookupError):
+        return False
+    except PermissionError:
+        return True
+    return True
 
 
 def compose_files(st):
@@ -177,8 +223,15 @@ def compose_files(st):
     return [a for f in files for a in ("-f", f)]
 
 
+def host_env(st):
+    if st["env"] == MAIN or st.get("slot") is None:
+        return {}
+    return {"GA4_MOCK_PORT": str(feature_port(GA4_MOCK, st["slot"])), "EVAL_ANALYTICS_EXPORT_HOST_DIR": str(state_dir(st["env"]) / "eval-export")}
+
+
 def compose(st, *args, check=True, capture=False):
-    return run(["docker", "compose", "-p", st["project"], *compose_files(st), *args], cwd=st["src"], check=check, capture=capture)
+    return run(["docker", "compose", "-p", st["project"], *compose_files(st), *args], cwd=st["src"], check=check, capture=capture,
+               env={**os.environ, **host_env(st)})
 
 
 def compose_up(st, services, retry_wait=UP_RETRY_WAIT):
@@ -234,7 +287,8 @@ def publishers(services):
 
 
 def deps_of(name, svc, hosts, with_optional, published=None):
-    found = set((svc.get("depends_on") or {}).keys())
+    declared = set((svc.get("depends_on") or {}).keys())
+    found = set()
     env = {**for_service(CODE_DEFAULTS, name), **(svc.get("environment") or {})}
     for k, v in env.items():
         if k in NOT_DEPS or v is None:
@@ -247,6 +301,9 @@ def deps_of(name, svc, hosts, with_optional, published=None):
         for port in re.findall(r"(?<![\w.-])(?:localhost|127\.0\.0\.1):(\d+)", str(v)):
             if int(port) in (published or {}):
                 found.add(published[int(port)])
+    if not with_optional:
+        found = {h for h in found if not hosts[h].get("profiles")}
+    found |= declared
     if not with_optional:
         found -= OPTIONAL_HOSTS
     found.discard(name)
@@ -375,8 +432,18 @@ def listening_ports():
 
 
 def feature_port(p, slot):
-    off = 30000 + 1000 * slot
-    return p + off if p + off <= 65535 else p + 100 * (slot + 1)
+    if p not in PORTS:
+        sys.exit(f"agora-env: host port {p} has no place in PORTS of {Path(__file__).name}; add it there")
+    return PORT_BASE + 100 * slot + PORTS.index(p)
+
+
+def free_slot():
+    taken = {json.loads(p.read_text()).get("slot") for p in STATE_ROOT.glob("*/state.json")}
+    busy = listening_ports()
+    for slot in range(SLOTS):
+        if slot not in taken and not busy & {feature_port(p, slot) for p in PORTS}:
+            return slot
+    sys.exit(f"agora-env: no free slot, {SLOTS} envs at most; see `agora_env.py ls` and take one `down`")
 
 
 def port_map(services, slot):
@@ -472,7 +539,7 @@ def ids_in_use():
     ids = res.stdout.split()
     if not ids:
         return set()
-    return set(out(["docker", "inspect", "-f", "{{.Image}}", *ids]).split())
+    return set(run(["docker", "inspect", "-f", "{{.Image}}", *ids], check=False, capture=True).stdout.split())
 
 
 def drop_unused(ids):
@@ -604,9 +671,9 @@ def seeded_in_export(st, services, run_id):
         return None
 
 
-def wait_recsys_export(st, services, run_id, timeout=RECSYS_EXPORT_WAIT, poll=15):
+def wait_recsys_export(st, services, run_id, timeout=RECSYS_EXPORT_WAIT, poll=5):
     end = time.time() + timeout
-    print(f"waiting up to {timeout}s for the analytics Parquet export (every 300s) to hold the recsys seed ...")
+    print(f"waiting up to {timeout}s for the analytics Parquet export to hold the recsys seed ...")
     while True:
         n = seeded_in_export(st, services, run_id)
         if n is not None and n >= RECSYS_SEED_USERS:
@@ -624,9 +691,20 @@ def write_dc_wrapper(st):
     d.mkdir(parents=True, exist_ok=True)
     files = " ".join(f"'{a}'" for a in compose_files(st))
     w = d / "dc.sh"
-    w.write_text(f"#!/bin/sh\ncd '{st['src']}' || exit 1\nexec docker compose -p '{st['project']}' {files} \"$@\"\n")
+    exports = "".join(f"export {k}='{v}'\n" for k, v in host_env(st).items())
+    w.write_text(f"#!/bin/sh\n{exports}cd '{st['src']}' || exit 1\nexec docker compose -p '{st['project']}' {files} \"$@\"\n")
     w.chmod(0o755)
     return w
+
+
+def is_job(svc):
+    return bool(JOB_PROFILES & set(svc.get("profiles") or []))
+
+
+def wanted_builders(services, src, files, changed, start, with_optional):
+    run_set = closure(services, start | {n for n in changed if not services[n].get("profiles")}, with_optional)
+    own = lambda n: any(f.startswith(f"{build_dir(src, services[n])}/") for f in files)
+    return {n for n in changed if not services[n].get("profiles") or own(n) or run_set & set(image_users(services, n))}
 
 
 def cmd_plan(a, overlays=None):
@@ -636,17 +714,21 @@ def cmd_plan(a, overlays=None):
     names = list(a.services or [])
     if a.slices:
         names += owners_from_slices(a.slices)
-    changed = changed_builders(services, src, branch_changed_files(src))
+    files = branch_changed_files(src)
+    changed = changed_builders(services, src, files)
     if not names and not changed:
         sys.exit(f"agora-env: give --slices or --services (no service differs from {BASE_REF})")
-    owners = one_per_image(services, set(resolve_builders(services, names, src)) | changed, src)
-    start = {runtime("gateway")} | set(owners) | set(a.with_ or [])
+    named = set(resolve_builders(services, names, src))
+    start = {runtime("gateway")} | named | set(a.with_ or [])
     if a.slices:
         start |= slice_extras(a.slices, src)
-    for o in owners:
+    changed = wanted_builders(services, src, files, changed, start, a.with_optional)
+    builders = named | changed
+    for o in builders:
         start.update(image_users(services, o))
     run_set = sorted(closure(services, start, a.with_optional))
-    return src, services, owners, run_set
+    web = {n for n in run_set if is_frontend(n) and services[n].get("build")}
+    return src, services, one_per_image(services, builders | web, src), run_set
 
 
 def cmd_plan_print(a):
@@ -659,47 +741,58 @@ def cmd_up(a):
     env = slug(a.env)
     if env in (MAIN, MAIN_PROJECT):
         sys.exit(f"agora-env: {env} names the main env, which is updated with `promote`")
+    with env_lock(env, "up"):
+        up(a, env)
+
+
+def refuse_takeover(env, prev, src, force):
+    owner = Path(prev["src"]) if prev.get("src") else None
+    if owner and owner != src and owner.is_dir() and not force:
+        sys.exit(f"agora-env: env {env} belongs to {owner}; choose another name, or pass --force to take it over")
+
+
+def up(a, env):
     prev = json.loads((state_dir(env) / "state.json").read_text()) if (state_dir(env) / "state.json").exists() else {}
+    refuse_takeover(env, prev, Path(a.src or REPO).resolve(), a.force)
     unit_map(a.src or REPO)
     overlays = merge_overlays(prev.get("overlays"), a.overlay)
     src, services, owners, run_set = cmd_plan(a, overlays)
-    slot = prev.get("slot")
-    if slot is None:
-        taken = {json.loads(p.read_text()).get("slot") for p in STATE_ROOT.glob("*/state.json")}
-        slot = next(i for i in range(10) if i not in taken)
-    pm = port_map(services, slot)
     branch = out(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=src).strip()
-    st = {"env": env, "project": env, "src": str(src), "branch": a.branch or branch, "slot": slot,
-          "owners": sorted(set(prev.get("owners", [])) | set(owners)), "services": sorted(set(prev.get("services", [])) | set(run_set)),
-          "overlays": overlays, "ports": {str(k): v for k, v in pm.items()}}
-    if prev.get("recsys_seeded"):
-        st["recsys_seeded"] = prev["recsys_seeded"]
-    if not prev:
-        busy = listening_ports() & set(pm.values())
-        if busy:
-            sys.exit(f"agora-env: host ports already in use: {sorted(busy)}")
-    d = state_dir(env)
-    d.mkdir(parents=True, exist_ok=True)
-    (d / "override.yaml").write_text(yaml.dump(make_override(env, services, st["owners"], pm), sort_keys=False))
-    save_state(st)
+    with file_lock("slots", fcntl.LOCK_EX):
+        slot = free_slot() if prev.get("slot") is None else prev["slot"]
+        pm = port_map(services, slot)
+        st = {"env": env, "project": env, "src": str(src), "branch": a.branch or branch, "slot": slot, "ready": False,
+              "owners": sorted(set(prev.get("owners", [])) | set(owners)), "services": sorted(set(prev.get("services", [])) | set(run_set)),
+              "overlays": overlays, "ports": {str(k): v for k, v in pm.items()}}
+        if prev.get("recsys_seeded"):
+            st["recsys_seeded"] = prev["recsys_seeded"]
+        save_state(st)
+    (state_dir(env) / "override.yaml").write_text(yaml.dump(make_override(env, services, st["owners"], pm), sort_keys=False))
     write_dc_wrapper(st)
     check_images(services, st["services"], st["owners"], env)
     old = [] if a.no_build else build(st, services, owners)
-    compose_up(st, st["services"])
+    compose_up(st, [n for n in st["services"] if not is_job(services.get(n, {}))])
     if runtime("gateway") in st["services"]:
         compose(st, "restart", runtime("gateway"), capture=True)
-    drop_unused(old)
-    if runtime("recsys") in st["services"] and not st.get("recsys_seeded"):
+    if {runtime("recsys"), runtime("analytics")} <= set(st["services"]) and not st.get("recsys_seeded"):
         run_id = seed_recsys(st)
         if run_id:
             st["recsys_seeded"] = run_id
             save_state(st)
             if a.seed_wait:
                 wait_recsys_export(st, services, run_id, a.seed_wait)
+    drop_unused(old)
+    st["ready"] = True
+    save_state(st)
     print(f"env {env} up: project {env}, gateway http://localhost:{pm.get(8080)}, frontend http://localhost:{pm.get(3000)}")
 
 
 def cmd_wait_seed(a):
+    with env_lock(slug(a.env), "wait-seed", shared=True):
+        wait_seed(a)
+
+
+def wait_seed(a):
     st = load_state(slug(a.env))
     run_id = st.get("recsys_seeded")
     if not isinstance(run_id, str):
@@ -737,7 +830,7 @@ def e2e_exports(st):
     port = lambda p: pm.get(p, p)
     P = st["project"]
     e = {
-        "HEADLESS": "true", "BASE_URL": f"http://localhost:{port(3000)}", "GATEWAY_URL": f"http://localhost:{port(8080)}",
+        "AGORA_ENV": st["env"], "HEADLESS": "true", "BASE_URL": f"http://localhost:{port(3000)}", "GATEWAY_URL": f"http://localhost:{port(8080)}",
         "KAFKA_BROKERS": f"127.0.0.1:{port(19092)}",
         "SELLER_BASE_URL": f"http://localhost:{port(3001)}", "ADMIN_BASE_URL": f"http://localhost:{port(3002)}", "FLIPT_URL": f"http://localhost:{port(8083)}",
         "AI_URL": f"http://localhost:{port(8001)}", "PROMETHEUS_URL": f"http://localhost:{port(9090)}",
@@ -755,6 +848,7 @@ def e2e_exports(st):
               "EVAL_GRPC_ADDR": f"127.0.0.1:{port(50067)}", "EVAL_METRICS_URL": f"http://127.0.0.1:{port(18067)}/metrics",
               "EVAL_HEALTH_URL": f"http://127.0.0.1:{port(18067)}/healthz"})
     e["FSM_REDIS_PORT"] = str(port(6379))
+    e.update(host_env(st))
     c = lambda n: container(st, n)
     for k in ("POSTGRES", "PLP_POSTGRES", "OIC_INV_POSTGRES", "AUDIT_POSTGRES", "KYC_POSTGRES", "BCO_POSTGRES", "BDL_POSTGRES"):
         e[f"{k}_CONTAINER"] = c("postgres")
@@ -781,16 +875,58 @@ def cmd_e2e_env(a):
         print(f"export {k}='{v}'")
 
 
+def login_seconds(url):
+    body = json.dumps({"username": f"ready-{uuid.uuid4().hex}", "password": "not-a-real-password"}).encode()
+    req = urllib.request.Request(f"{url}/{LOGIN_RPC}", data=body, method="POST", headers={"Content-Type": "application/json"})
+    t0 = time.monotonic()
+    try:
+        with urllib.request.urlopen(req, timeout=10):
+            pass
+    except urllib.error.HTTPError as e:
+        if e.code != 401:
+            return None
+    except (urllib.error.URLError, OSError):
+        return None
+    return time.monotonic() - t0
+
+
+def wait_ready(st, timeout=180):
+    if runtime("identity") not in st.get("services", [runtime("identity")]):
+        return
+    url = f"http://localhost:{(st.get('ports') or {}).get('8080', 8080)}"
+    end, quick, last = time.time() + timeout, 0, None
+    while quick < 3:
+        last = login_seconds(url)
+        quick = quick + 1 if last is not None and last < QUICK_ANSWER else 0
+        if quick == 0 and time.time() >= end:
+            answer = "no answer" if last is None else f"last answer after {last:.1f}s"
+            sys.exit(f"agora-env: env {st['env']} is too slow to test after {timeout}s ({answer}); see its containers and the load of the machine")
+        time.sleep(1)
+
+
+def check_testable(st):
+    if st.get("ready") is False:
+        sys.exit(f"agora-env: the last `up` of env {st['env']} did not finish; run it again (`--no-build` if the images are built)")
+    moved = {p: host for p, host in (st.get("ports") or {}).items() if host != feature_port(int(p), st["slot"])} if st.get("slot") is not None else {}
+    if moved:
+        sys.exit(f"agora-env: env {st['env']} was started with another port table; run `down` and `up` again")
+
+
 def cmd_e2e(a):
-    st = load_state(slug(a.env) if a.env != MAIN else MAIN)
     args = list(a.pytest)
     if args and args[0] == "--":
         args = args[1:]
     if not args and not a.all:
         sys.exit("agora-env: give test paths, or --all for the full suite")
-    wt = Path(a.wt or st["src"]).resolve()
-    args = e2e_paths(args)
-    sys.exit(e2e_with_overlays(st, wt, args) if a.with_overlays else run_pytest(st, wt, args))
+    env = slug(a.env) if a.env != MAIN else MAIN
+    with env_lock(env, "e2e", shared=not a.with_overlays):
+        st = load_state(env)
+        check_testable(st)
+        wt = Path(a.wt or st["src"]).resolve()
+        args = e2e_paths(args)
+        wait_ready(st)
+        code = e2e_with_overlays(st, wt, args) if a.with_overlays else run_pytest(st, wt, args)
+    sys.exit(code)
 
 
 def run_pytest(st, wt, args, quiet=False, extra=None):
@@ -943,8 +1079,15 @@ def cmd_down(a):
     env = slug(a.env)
     if env in (MAIN, MAIN_PROJECT):
         sys.exit("agora-env: refusing to remove main")
+    if not state_dir(env).is_dir() and not a.force:
+        sys.exit(f"agora-env: no env {env!r}; to remove the compose project {env!r} with its volumes anyway, pass --force")
+    with env_lock(env, "down"):
+        down(env)
+
+
+def down(env):
     p = state_dir(env) / "state.json"
-    if p.exists():
+    if p.exists() and Path(load_state(env)["src"]).is_dir():
         compose(load_state(env), "down", "-v", "--remove-orphans", check=False)
     else:
         run(["docker", "compose", "-p", env, "down", "-v", "--remove-orphans"], check=False)
@@ -953,8 +1096,8 @@ def cmd_down(a):
     if left:
         run(["docker", "rm", "-f", *left], check=False, capture=True)
     vols = out(["docker", "volume", "ls", "-q", "--filter", label]).split()
-    if vols:
-        run(["docker", "volume", "rm", *vols], check=False, capture=True)
+    if vols and run(["docker", "volume", "rm", *vols], check=False, capture=True).returncode != 0:
+        print(f"agora-env: some volumes of {env} are still in use: {' '.join(vols)}", file=sys.stderr)
     imgs = env_images(env)
     if imgs:
         run(["docker", "rmi", *imgs], check=False)
@@ -990,6 +1133,11 @@ def deployed_owners(services, owners, existing, has_image, src=None):
 
 
 def cmd_promote(a):
+    with env_lock(MAIN, "promote"):
+        promote(a)
+
+
+def promote(a):
     run(["git", "fetch", "-q", "origin"], cwd=REPO)
     new = out(["git", "rev-parse", a.ref], cwd=REPO).strip()
     p = state_dir(MAIN) / "state.json"
@@ -1236,7 +1384,7 @@ def cmd_preview_e2e(a):
         args = ["-m", "smoke"]
     wt = Path(a.wt or REPO).resolve()
     py = e2e_python(wt)
-    e = {**os.environ, "HEADLESS": "true", "BASE_URL": f"http://{fe}", "GATEWAY_URL": f"http://{api}"}
+    e = {**os.environ, "AGORA_ENV": f"preview-{env}", "HEADLESS": "true", "BASE_URL": f"http://{fe}", "GATEWAY_URL": f"http://{api}"}
     sys.exit(subprocess.run([str(py), "-m", "pytest", "-q", "-p", "no:cacheprovider", *args], cwd=wt / unit_map(wt).path("e2e"), env=e).returncode)
 
 
@@ -1281,6 +1429,7 @@ def parser():
     p.add_argument("--overlay", action="append")
     p.add_argument("--no-build", action="store_true")
     p.add_argument("--seed-wait", type=int, default=RECSYS_EXPORT_WAIT)
+    p.add_argument("--force", action="store_true")
     p.set_defaults(fn=cmd_up)
     p = sub.add_parser("wait-seed")
     p.add_argument("env")
@@ -1302,6 +1451,7 @@ def parser():
     p.set_defaults(fn=cmd_dc)
     p = sub.add_parser("down")
     p.add_argument("env")
+    p.add_argument("--force", action="store_true")
     p.set_defaults(fn=cmd_down)
     p = sub.add_parser("promote")
     p.add_argument("--ref", default="origin/main")

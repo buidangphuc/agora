@@ -39,7 +39,9 @@ type Listing struct {
 // Classification is ready to be stored on the document.
 type Classification struct {
 	FacetTags   []string
+	TagLabels   []string
 	VariantTags map[string][]string
+	SKULabels   []string
 }
 
 // Classifier classifies one listing. An error means "could not classify" (the
@@ -86,22 +88,42 @@ func (c *GRPCClassifier) Classify(ctx context.Context, l Listing) (Classificatio
 // build maps the response to document fields, dropping malformed entries and
 // every tag of a group that sellers choose from the list of variant options.
 func build(l Listing, r *aiv1.ClassifyTagsResponse) Classification {
-	out := Classification{FacetTags: attrKeys(r.GetTags())}
+	out := Classification{FacetTags: attrKeys(r.GetTags()), TagLabels: labels(r.GetTags())}
 	if len(l.Variants) == 0 || len(r.GetSkus()) != len(l.Variants) {
 		return out
 	}
 	out.VariantTags = make(map[string][]string, len(l.Variants))
+	var skuTags []*aiv1.ClassifiedTag
 	for i, v := range l.Variants {
-		out.VariantTags[v.ID] = attrKeys(r.GetSkus()[i].GetTags())
+		tags := r.GetSkus()[i].GetTags()
+		out.VariantTags[v.ID] = attrKeys(tags)
+		skuTags = append(skuTags, tags...)
 	}
+	out.SKULabels = labels(skuTags)
 	return out
+}
+
+func open(t *aiv1.ClassifiedTag) bool {
+	return index.ValidAttr(t.GetFacetGroup(), t.GetSlug()) && !variantoptions.List().HasGroup(t.GetFacetGroup())
 }
 
 func attrKeys(tags []*aiv1.ClassifiedTag) []string {
 	out := []string{}
 	for _, t := range tags {
-		if index.ValidAttr(t.GetFacetGroup(), t.GetSlug()) && !variantoptions.List().HasGroup(t.GetFacetGroup()) {
+		if open(t) {
 			out = append(out, index.AttrKey(t.GetFacetGroup(), t.GetSlug()))
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
+}
+
+func labels(tags []*aiv1.ClassifiedTag) []string {
+	var out []string
+	for _, t := range tags {
+		name := strings.TrimSpace(t.GetName())
+		if name != "" && open(t) {
+			out = append(out, index.AttrLabel(t.GetFacetGroup(), t.GetSlug(), name))
 		}
 	}
 	slices.Sort(out)

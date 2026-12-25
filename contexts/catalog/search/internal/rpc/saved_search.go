@@ -3,6 +3,7 @@ package rpc
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"strconv"
 	"strings"
 
@@ -37,7 +38,7 @@ func (h *Handler) SaveSearch(ctx context.Context, req *searchv1.SaveSearchReques
 	if err != nil {
 		return nil, status.Error(codes.InvalidArgument, "filters_json must be a JSON object of string values")
 	}
-	if _, err := effectiveFilters(p, parsed); err != nil {
+	if _, _, err := storedFilters(p, parsed); err != nil {
 		return nil, err
 	}
 	saved, err := h.saved.Create(ctx, store.SavedSearch{UserID: p.ID, Query: req.GetQuery(), FiltersJSON: filtersJSON})
@@ -100,16 +101,18 @@ func (h *Handler) RunSavedSearch(ctx context.Context, req *searchv1.RunSavedSear
 	if err != nil {
 		filters = nil
 	}
-	filters, err = effectiveFilters(p, filters)
+	filters, limits, err := storedFilters(p, filters)
 	if err != nil {
 		return nil, err
 	}
-	minRating, err := storedMinRating(filters)
-	if err != nil {
-		return nil, err
-	}
-	delete(filters, filterMinRating)
-	res, err := h.idx.Search(ctx, saved.Query, filters, "", 0, 0, minRating, searchv1.SortBy_SORT_BY_UNSPECIFIED, 0, defaultPageSize)
+	res, modelVersion, err := h.search(ctx, retrieval.SearchParams{
+		Query:     saved.Query,
+		Filters:   filters,
+		MinPrice:  limits.minPrice,
+		MaxPrice:  limits.maxPrice,
+		MinRating: limits.minRating,
+		Size:      defaultPageSize,
+	})
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
@@ -122,23 +125,37 @@ func (h *Handler) RunSavedSearch(ctx context.Context, req *searchv1.RunSavedSear
 		Page:         &commonv1.PageResponse{NextCursor: nextCursor(0, defaultPageSize, res.Total), Total: res.Total},
 		Facets:       toFacets(res.Facets),
 		RequestId:    requestID,
-		ModelVersion: string(retrieval.ModeLexical) + "@" + h.rankerVersion,
+		ModelVersion: modelVersion,
 	}, nil
 }
 
-func storedMinRating(filters map[string]string) (int32, error) {
-	raw, has := filters[filterMinRating]
-	if !has {
-		return 0, nil
+type storedLimits struct {
+	minPrice, maxPrice int64
+	minRating          int32
+}
+
+func storedFilters(p auth.Principal, stored map[string]string) (map[string]string, storedLimits, error) {
+	rest := maps.Clone(stored)
+	var limits storedLimits
+	var rating int64
+	for key, into := range map[string]*int64{filterMinPrice: &limits.minPrice, filterMaxPrice: &limits.maxPrice, filterMinRating: &rating} {
+		raw, has := rest[key]
+		if !has {
+			continue
+		}
+		delete(rest, key)
+		n, err := strconv.ParseInt(strings.TrimSpace(raw), 10, 64)
+		if err != nil || n < 0 {
+			return nil, storedLimits{}, status.Errorf(codes.InvalidArgument, "filters_json %s must be a whole number of 0 or more", key)
+		}
+		*into = n
 	}
-	n, err := strconv.ParseInt(strings.TrimSpace(raw), 10, 64)
-	if err != nil {
-		return 0, status.Error(codes.InvalidArgument, "filters_json min_rating must be an integer between 0 and 5")
+	if rating > maxMinRating {
+		return nil, storedLimits{}, status.Error(codes.InvalidArgument, "min_rating must be between 0 and 5")
 	}
-	if n < 0 || n > maxMinRating {
-		return 0, status.Error(codes.InvalidArgument, "min_rating must be between 0 and 5")
-	}
-	return int32(n), nil
+	limits.minRating = int32(rating)
+	filters, err := effectiveFilters(p, rest)
+	return filters, limits, err
 }
 
 func hasFilters(filtersJSON string) bool {

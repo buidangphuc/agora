@@ -40,10 +40,12 @@ export const FIELD_MESSAGES: Record<SellField, string> = {
   variantStock: "Tồn kho phân loại phải là số nguyên từ 0 đến 2.147.483.647.",
 };
 
-const MAX_VARIANT_PRICE = 1_000_000_000_000;
-export const MAX_VARIANT_STOCK = 2_147_483_647;
+const MAX_PRICE = 1_000_000_000_000;
+export const MAX_STOCK = 2_147_483_647;
 const VARIANT_PRICE_OVER_MESSAGE =
   "Giá phân loại tối đa là 1.000.000.000.000₫.";
+const PRICE_OVER_MESSAGE = "Giá tối đa là 1.000.000.000.000₫.";
+const STOCK_MAX_MESSAGE = "Tồn kho tối đa là 2.147.483.647.";
 export const STOCK_OVER_MESSAGE =
   "Tồn kho sau điều chỉnh tối đa là 2.147.483.647.";
 
@@ -54,12 +56,12 @@ export function variantPriceError(price?: number): string | undefined {
   if (!Number.isSafeInteger(price) || price < 0) {
     return FIELD_MESSAGES.variantPrice;
   }
-  return price > MAX_VARIANT_PRICE ? VARIANT_PRICE_OVER_MESSAGE : undefined;
+  return price > MAX_PRICE ? VARIANT_PRICE_OVER_MESSAGE : undefined;
 }
 
 export function variantStockError(stock?: number): string | undefined {
   if (stock === undefined) return undefined;
-  return Number.isInteger(stock) && stock >= 0 && stock <= MAX_VARIANT_STOCK
+  return Number.isInteger(stock) && stock >= 0 && stock <= MAX_STOCK
     ? undefined
     : FIELD_MESSAGES.variantStock;
 }
@@ -70,9 +72,13 @@ export function validateListingFields(f: ListingFields): FieldErrors {
   if (!f.title.trim()) errors.title = FIELD_MESSAGES.title;
   if (!Number.isSafeInteger(f.price) || f.price <= 0) {
     errors.price = FIELD_MESSAGES.price;
+  } else if (f.price > MAX_PRICE) {
+    errors.price = PRICE_OVER_MESSAGE;
   }
-  if (!Number.isFinite(f.stock) || f.stock < 0) {
+  if (!Number.isInteger(f.stock) || f.stock < 0) {
     errors.stock = FIELD_MESSAGES.stock;
+  } else if (f.stock > MAX_STOCK) {
+    errors.stock = STOCK_MAX_MESSAGE;
   }
   if (f.stockDelta !== undefined) {
     if (!Number.isInteger(f.stockDelta)) {
@@ -83,6 +89,8 @@ export function validateListingFields(f: ListingFields): FieldErrors {
       f.stock + f.stockDelta < 0
     ) {
       errors.stockDelta = NEGATIVE_RESULT_MESSAGE;
+    } else if (f.stockDelta > 0 && f.stock + f.stockDelta > MAX_STOCK) {
+      errors.stockDelta = STOCK_OVER_MESSAGE;
     }
   }
   if (!f.categoryId.trim()) errors.categoryId = FIELD_MESSAGES.categoryId;

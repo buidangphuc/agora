@@ -181,7 +181,7 @@ class RawListingItem(BaseModel):
     listing_id: str
     title: str
     description: str = ""
-    category_id: str = "cat-general"
+    category_id: str = ""
     attributes: dict[str, Any] = Field(default_factory=dict)
     variants: list[SkuVariantInput] = Field(default_factory=list)
 

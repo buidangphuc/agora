@@ -79,7 +79,14 @@ func TestSearch_DynamicFacetsParsedPerGroup(t *testing.T) {
 	    "sku_facets": {"doc_count": 6, "available": {"doc_count": 4, "attrs": {"buckets": [
 	      {"key": "color:xanh-navy", "doc_count": 2, "listings": {"doc_count": 2}},
 	      {"key": "capacity:512gb", "doc_count": 3, "listings": {"doc_count": 2}},
-	      {"key": "color:den", "doc_count": 1, "listings": {"doc_count": 1}}]}}}
+	      {"key": "color:den", "doc_count": 1, "listings": {"doc_count": 1}}]}}},
+	    "tag_labels": {"buckets": [
+	      {"key": "connectivity:bluetooth-5-3=Bluetooth 5.3", "doc_count": 2},
+	      {"key": "connectivity:bluetooth-5-3=Bluetooth 5.3 (cũ)", "doc_count": 1},
+	      {"key": "feature:chong-nuoc=Chống nước", "doc_count": 2}]},
+	    "sku_labels": {"buckets": [
+	      {"key": "color:xanh-navy=Màu Xanh Navy", "doc_count": 2},
+	      {"key": "capacity:512gb=512GB", "doc_count": 1}]}
 	  }
 	}`
 	idx := fakeOpenSearch(t, 200, resp, &captured)
@@ -88,12 +95,12 @@ func TestSearch_DynamicFacetsParsedPerGroup(t *testing.T) {
 		t.Fatal(err)
 	}
 	wantTags := []index.AttributeFacet{
-		{Group: "connectivity", Buckets: []index.FacetBucket{{Key: "bluetooth-5-3", Count: 3}, {Key: "wifi-6", Count: 1}}},
-		{Group: "feature", Buckets: []index.FacetBucket{{Key: "chong-nuoc", Count: 2}}},
+		{Group: "connectivity", Buckets: []index.FacetBucket{{Key: "bluetooth-5-3", Label: "Bluetooth 5.3", Count: 3}, {Key: "wifi-6", Count: 1}}},
+		{Group: "feature", Buckets: []index.FacetBucket{{Key: "chong-nuoc", Label: "Chống nước", Count: 2}}},
 	}
 	wantSkus := []index.AttributeFacet{
-		{Group: "color", Buckets: []index.FacetBucket{{Key: "xanh-navy", Count: 2}, {Key: "den", Count: 1}}},
-		{Group: "capacity", Buckets: []index.FacetBucket{{Key: "512gb", Count: 2}}}, // listings, not variants
+		{Group: "color", Buckets: []index.FacetBucket{{Key: "xanh-navy", Label: "Xanh navy", Count: 2}, {Key: "den", Label: "Đen", Count: 1}}},
+		{Group: "capacity", Buckets: []index.FacetBucket{{Key: "512gb", Label: "512GB", Count: 2}}}, // listings, not variants
 	}
 	if got, _ := json.Marshal(res.Facets.Tags); string(got) != mustJSON(wantTags) {
 		t.Errorf("tags = %s, want %s", got, mustJSON(wantTags))

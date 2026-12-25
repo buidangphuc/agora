@@ -178,9 +178,10 @@ client JavaScript.
 
 #### Scenario: Filters are shareable URLs
 
-- **WHEN** a buyer selects the "100000-500000" price bucket and sort "price_asc"
-- **THEN** the URL contains `minPrice=100000&maxPrice=500000&sort=price_asc`, and opening that URL in a new
+- **WHEN** a buyer selects the price bucket from 100000 to 500000 and sort "price_asc"
+- **THEN** the URL contains `minPrice=100000&maxPrice=499999&sort=price_asc`, and opening that URL in a new
   tab shows the same results and the same selected state
+- **VERIFIED BY**: `apps/buyer/src/features/search/FilterSidebar.test.tsx` `renders buckets as links with counts and keeps q and sort`, `apps/buyer/src/features/search/FilterSidebar.test.tsx` `marks the active bucket and links back to the unfiltered URL`
 
 #### Scenario: Changing a filter resets the page
 

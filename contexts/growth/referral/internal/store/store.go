@@ -130,6 +130,13 @@ func NewCode() string {
 
 func NewRewardID() string { return "rwd_" + uuid.NewString() }
 
+func RewardReasonProto(reason string) referralv1.ReferralRewardReason {
+	if reason == ReasonFirstOrder {
+		return referralv1.ReferralRewardReason_REFERRAL_REWARD_REASON_INVITEE_FIRST_ORDER
+	}
+	return referralv1.ReferralRewardReason_REFERRAL_REWARD_REASON_UNSPECIFIED
+}
+
 func RewardStatusProto(status string) referralv1.ReferralRewardStatus {
 	switch status {
 	case RewardPending:

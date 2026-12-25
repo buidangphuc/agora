@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -20,11 +21,14 @@ import (
 
 // ── Payment Processing ───────────────────────────────────────────────
 
+func (s *Service) PaymentMethods() []store.PaymentMethod {
+	return append([]store.PaymentMethod{store.PaymentMethodCOD}, s.provider.Methods()...)
+}
+
 func (s *Service) CreatePayment(
 	ctx context.Context,
 	orderID string,
 	callerID string,
-	method store.PaymentMethod,
 ) (store.PaymentTransaction, string, error) {
 	if orderID == "" {
 		return store.PaymentTransaction{}, "", errors.New("order id is required")
@@ -64,6 +68,10 @@ func (s *Service) CreatePayment(
 	}
 
 	// 3. Create a new pending transaction
+	method := store.PaymentMethod(order.GetPaymentMethod())
+	if !slices.Contains(s.provider.Methods(), method) {
+		return store.PaymentTransaction{}, "", ErrPaymentMethodDisabled
+	}
 	tx := store.PaymentTransaction{
 		OrderID:  orderID,
 		BuyerID:  buyerID,

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from enum import StrEnum
+
 from pydantic import BaseModel, Field
 
 
@@ -37,7 +39,7 @@ class MagicListingRequest(BaseModel):
     title_hint: str = Field(
         ..., min_length=2, description="Short product name / seller idea"
     )
-    category_hint: str = Field(default="", description="Optional category hint")
+    category_hint: str = Field(default="", description="Optional category id")
     image_url: str = Field(default="", description="Optional product image URL")
 
 
@@ -79,8 +81,16 @@ class SummarizeReviewsRequest(BaseModel):
     )
 
 
+class ReviewSentiment(StrEnum):
+    UNKNOWN = "unknown"
+    POSITIVE = "positive"
+    MIXED = "mixed"
+    NEUTRAL = "neutral"
+    NEGATIVE = "negative"
+
+
 class SummarizeReviewsResponse(BaseModel):
     summary: str
     pros: list[str] = Field(default_factory=list)
     cons: list[str] = Field(default_factory=list)
-    sentiment: str = "unknown"
+    sentiment: ReviewSentiment = ReviewSentiment.UNKNOWN

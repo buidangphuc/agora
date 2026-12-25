@@ -109,8 +109,8 @@ async def test_restore_overlays_the_seed_and_survives_a_new_service():
         ExploreTagsRequest(
             batch_listings=[
                 RawListingItem(listing_id="a", title="Sạc 77W"),
-                RawListingItem(listing_id="b", title="Củ sạc 77W 1TB"),
-                RawListingItem(listing_id="c", title="Củ sạc 90W 1TB"),
+                RawListingItem(listing_id="b", title="Củ sạc 77W 2TB"),
+                RawListingItem(listing_id="c", title="Củ sạc 90W 2TB"),
             ],
             min_frequency=2,
             min_confidence=0.8,
@@ -137,7 +137,7 @@ async def test_restore_overlays_the_seed_and_survives_a_new_service():
         t.slug
         for t in second.list_tags(ListTagsRequest(status=TagStatus.EXPLORING)).tags
     ]
-    assert exploring == ["bo-nho-1tb"]
+    assert exploring == ["bo-nho-2tb"]
 
 
 async def test_restore_failure_serves_the_seed():

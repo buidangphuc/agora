@@ -4,14 +4,20 @@ import type { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/pa
 import { Radio } from "@fe-platform/ui/adapters/Radio";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { PAYMENT_OPTIONS } from "./domain/paymentOptions";
+import { offeredOptions } from "./domain/paymentOptions";
 
 /**
- * One Radio card per payment method. Native radios share one name, so arrow
+ * One Radio card per offered payment method. Native radios share one name, so arrow
  * keys move the selection; the choice is mirrored to `?pay=` (replace, no
  * history entry) so a reload or a later step keeps it.
  */
-export function PaymentOptionsGrid({ selected }: { selected: PaymentMethod }) {
+export function PaymentOptionsGrid({
+  methods,
+  selected,
+}: {
+  methods: readonly PaymentMethod[] | null;
+  selected: PaymentMethod;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -28,7 +34,7 @@ export function PaymentOptionsGrid({ selected }: { selected: PaymentMethod }) {
     <fieldset className="m-0 min-w-0 border-0 p-0">
       <legend className="sr-only">Phương thức thanh toán</legend>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {PAYMENT_OPTIONS.map((opt) => {
+        {offeredOptions(methods).map((opt) => {
           const isSelected = current === opt.method;
           return (
             <div

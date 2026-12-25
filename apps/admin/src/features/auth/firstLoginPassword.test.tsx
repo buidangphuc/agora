@@ -1,4 +1,5 @@
 import { Code, ConnectError } from "@connectrpc/connect";
+import { ErrorInfo } from "@fe-platform/contract/errors";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { cookies } from "next/headers";
@@ -183,7 +184,12 @@ describe("first login forced password change", () => {
     expect(fieldsOf(policy)).toEqual(["newPassword"]);
 
     changePassword.mockRejectedValueOnce(
-      new ConnectError("old password is incorrect", Code.InvalidArgument),
+      new ConnectError("refused", Code.PermissionDenied, undefined, [
+        new ErrorInfo({
+          domain: "identity",
+          reason: "CURRENT_PASSWORD_WRONG",
+        }),
+      ]),
     );
     const wrongOld = await changePasswordAction(input());
     expect(wrongOld.ok).toBe(false);

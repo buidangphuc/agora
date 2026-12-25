@@ -104,12 +104,12 @@ func TestListingEventTape(t *testing.T) {
 	const (
 		docHead  = `upsert {"id":"l1","title":" Shoe ","description":"red ","status":"published","currency":"VND","price":10,"category_id":"c1","seller_id":"s1","version":` + version + `,"stock":4`
 		docSkus  = `,"skus":[{"variant_id":"v1","sku_code":"SKU","name":"Red","price":11,"stock":2,"is_in_stock":true,"attrs":[]}]`
-		docTags  = `,"facet_tags":["t:1"],"skus":[{"variant_id":"v1","sku_code":"SKU","name":"Red","price":11,"stock":2,"is_in_stock":true,"attrs":["t:2"]}]`
+		docTags  = `,"facet_tags":["t:1"],"tag_labels":["t:1=T"],"skus":[{"variant_id":"v1","sku_code":"SKU","name":"Red","price":11,"stock":2,"is_in_stock":true,"attrs":["t:2"]}],"sku_labels":["t:2=C"]`
 		baseHead = `partial "l1" {"category_id":"c1","description":"red",`
 		baseTail = `"id":"l1","seller_id":"s1","status":"draft",`
 	)
 	down := errors.New("down")
-	tags := taxonomy.Classification{FacetTags: []string{"t:1"}, VariantTags: map[string][]string{"v1": {"t:2"}}}
+	tags := taxonomy.Classification{FacetTags: []string{"t:1"}, TagLabels: []string{"t:1=T"}, VariantTags: map[string][]string{"v1": {"t:2"}}, SKULabels: []string{"t:2=C"}}
 
 	cases := []struct {
 		name         string
@@ -170,12 +170,12 @@ func TestListingEventTape(t *testing.T) {
 		},
 		{
 			name: "base info", typ: base, msg: baseEvent(updated),
-			want:      baseHead + `"embedding":[1,2],"facet_tags":["t:1"],` + baseTail + `"tags_pending":false,"title":"Shoe","vector_pending":false,"version":` + version + `}`,
+			want:      baseHead + `"embedding":[1,2],"facet_tags":["t:1"],` + baseTail + `"tag_labels":["t:1=T"],"tags_pending":false,"title":"Shoe","vector_pending":false,"version":` + version + `}`,
 			wantEmbed: "Shoe red", wantClassify: "{Shoe red c1 []}",
 		},
 		{
 			name: "base info with no tags writes an empty list", typ: base, msg: baseEvent(updated), noEmbed: true, tags: &taxonomy.Classification{},
-			want:         baseHead + `"facet_tags":[],` + baseTail + `"tags_pending":false,"title":"Shoe","version":` + version + `}`,
+			want:         baseHead + `"facet_tags":[],` + baseTail + `"tag_labels":[],"tags_pending":false,"title":"Shoe","version":` + version + `}`,
 			wantClassify: "{Shoe red c1 []}",
 		},
 		{

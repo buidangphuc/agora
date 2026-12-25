@@ -20,7 +20,7 @@ import (
 const (
 	disputeResolvedType = "platform.engagement.v1.DisputeResolved"
 	disputeConsumerName = "order.dispute"
-	disputeRefundAction = "return.dispute_refund"
+	disputeRefundAction = auditx.ActionReturnDisputeRefund
 )
 
 type DisputeReturnStore interface {
@@ -122,7 +122,7 @@ func (h *DisputeHandler) apply(ctx context.Context, ev *engagementv1.DisputeReso
 	return h.gate.Do(ctx, auditx.Event{
 		ActorID:    ev.GetResolverId(),
 		Action:     disputeRefundAction,
-		TargetType: "return_request",
+		TargetType: auditx.TargetReturnRequest,
 		TargetID:   id,
 		Metadata: map[string]string{
 			"order_id":    ret.OrderID,

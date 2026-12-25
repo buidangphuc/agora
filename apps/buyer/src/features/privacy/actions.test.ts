@@ -8,6 +8,7 @@ import {
   recordConsents,
   requestDeletion,
 } from "@/lib/gateway/privacy";
+import { ErrorInfo } from "@fe-platform/contract/errors";
 
 import {
   cancelDeletionAction,
@@ -143,16 +144,43 @@ describe("requestDeletionAction", () => {
     expect(revalidatePath).toHaveBeenCalledWith("/account/privacy");
   });
 
-  it("[PV19 An open obligation shows the reason] maps FailedPrecondition to prefix plus category", async () => {
-    vi.mocked(requestDeletion).mockRejectedValue(
-      new ConnectError("còn đơn hàng đang mở", Code.FailedPrecondition),
+  const blocked = (...reasons: string[]) =>
+    new ConnectError(
+      "account cannot be deleted while there are: open orders",
+      Code.FailedPrecondition,
+      undefined,
+      reasons.map((reason) => new ErrorInfo({ domain: "identity", reason })),
     );
-    await expect(requestDeletionAction("pw")).resolves.toEqual({
-      ok: false,
-      error: "Chưa thể xóa tài khoản: còn đơn hàng đang mở",
-    });
-    expect(revalidatePath).not.toHaveBeenCalled();
-  });
+
+  it.each([
+    [["OPEN_ORDERS"], "Chưa thể xóa tài khoản: còn đơn hàng chưa hoàn tất."],
+    [
+      ["OPEN_RETURNS"],
+      "Chưa thể xóa tài khoản: còn yêu cầu trả hàng chưa xử lý xong.",
+    ],
+    [
+      ["OPEN_ORDERS", "WALLET_BALANCE", "PENDING_PAYOUTS"],
+      "Chưa thể xóa tài khoản: còn đơn hàng chưa hoàn tất, còn số dư trong ví, còn lệnh rút tiền đang chờ.",
+    ],
+    [
+      ["SOMETHING_NEW"],
+      "Chưa thể xóa tài khoản: còn việc chưa hoàn tất. Vui lòng liên hệ hỗ trợ.",
+    ],
+    [
+      [],
+      "Chưa thể xóa tài khoản: còn việc chưa hoàn tất. Vui lòng liên hệ hỗ trợ.",
+    ],
+  ])(
+    "[PV19 An open obligation shows the reason] maps the reasons %j to Vietnamese",
+    async (reasons, error) => {
+      vi.mocked(requestDeletion).mockRejectedValue(blocked(...reasons));
+      await expect(requestDeletionAction("pw")).resolves.toEqual({
+        ok: false,
+        error,
+      });
+      expect(revalidatePath).not.toHaveBeenCalled();
+    },
+  );
 
   it("[PV20 Obligation service outage fails closed] maps Unavailable on request deletion", async () => {
     vi.mocked(requestDeletion).mockRejectedValue(

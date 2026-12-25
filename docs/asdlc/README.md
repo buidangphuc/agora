@@ -11,10 +11,10 @@ State on 2026-12-25:
 |---|---|
 | System | **29** units in [`units.yaml`](../../units.yaml), 21 of them in **10** bounded contexts |
 | Commits | **6,643**, of which **5,417** are co-authored by an agent |
-| Requirement changes run through the lifecycle | **400** archived OpenSpec changes, **285** capability specs |
+| Requirement changes run through the lifecycle | **413** archived OpenSpec changes, **286** capability specs |
 | Scenarios with a machine-readable contract (`FEATURES.yaml`) | **8,279**: 310 `automated` end to end, 7,958 `not-testable` end to end (proven by unit or integration tests), 11 `planned` |
 | End-to-end suite | **170** `.feature` files, run in a parallel and a serial part |
-| Gates | **4** question sets (`spec`, `task`, `feature`, `release`) with 32 questions, each traced to a standard; **10** default gate jobs and two on request |
+| Gates | **10** default gate jobs and two on request; reviewer checklists for the spec, task and feature gates, based on published standards |
 
 Process source of truth: [`ASDLC-v2.md`](ASDLC-v2.md); where this page differs, that file wins. One-page start:
 [`docs/ONBOARDING.md`](../ONBOARDING.md).
@@ -66,9 +66,9 @@ flowchart LR
 | 3 | Plan | code track per unit + e2e track | write-sets disjoint; a proto change lands first, alone | `validate_plan.py` |
 | 4 | Build | e2e red → per task: unit red → code → green → e2e green | Task gate per task | skill `feature-run` (`e2e-author` → `test-author` → `implementer` → `task-reviewer`) |
 | 5 | Verify | gate green | every default job | `tools/asdlc/ci_local.sh` |
-| 6 | Review | decision table per `FEATURES.yaml` entry | Feature gate: no veto | `feature-reviewer` (+ `privacy-reviewer` when routing flags PII) |
+| 6 | Review | verdict table per `FEATURES.yaml` entry | Feature gate: every entry passes | `feature-reviewer` (+ `privacy-reviewer` when routing flags PII) |
 | 7 | Integrate | branch merged, one fix = one commit, change archived | features-check + full e2e | human: merge, `openspec archive` |
-| 8 | Release | commit-sha image tag, staging overlay, canary | Release gate (SRE PRR); rollback tried once | skill `release`, `make -C infra/cluster release-tag gitops-push smoke-staging` |
+| 8 | Release | commit-sha image tag, staging overlay, canary | Release gate: the readiness questions (SRE PRR) in the skill; rollback tried once | skill `release`, `make -C infra/cluster release-tag gitops-push smoke-staging` |
 | 9 | Operate | health, logs, alerts, runbooks | alert reaches the local receiver | `incident-triager` (read-only), [`docs/runbooks/`](../runbooks) |
 | 10 | Learn | proposed `AGENTS.md` / ADR diffs from incidents and metrics | human approves | `tools/asdlc/metrics.py` vs `metrics/baseline.json` |
 
@@ -83,35 +83,26 @@ sub-agents. Each worker sees only what its role needs.
 
 | Role | Sees | Cannot |
 |---|---|---|
-| Orchestrator (`initiative-plan`, `initiative-build`, `feature-run`, `spec-clarify`, `release`) | initiative, changes, worker results, decision tables | write production code or tests |
+| Orchestrator (`initiative-plan`, `initiative-build`, `feature-run`, `spec-clarify`, `release`) | initiative, changes, worker results, verdict tables | write production code or tests |
 | `team-spec-author` (1 per slice) | initiative, its owner unit, proto | write outside `openspec/changes/<slice>/` |
 | `spec-quality-reviewer` | the spec | see code |
 | `e2e-author` | spec + `FEATURES.yaml` | see service code |
 | `test-author` | spec + interfaces/proto | see the implementation |
 | `implementer` (own worktree) | tests + code | **edit tests** (blocked by `guard-tests.sh`) |
-| `task-reviewer`, `feature-reviewer`, `privacy-reviewer` | diff, scenarios, decision table | edit anything |
+| `task-reviewer`, `feature-reviewer`, `privacy-reviewer` | diff, scenarios | edit anything |
 | `incident-triager` | logs, metrics, `kubectl get/describe` | change anything; proposes one runbook step |
 | `contract-boundary-reviewer`, `auth-scope-reviewer` | diff | — (routed by path glob, not by an LLM) |
 
-## 4. Gates and the decision engine
+## 4. Gates
 
-Each gate runs **script → Kev → `decide.py` → LLM reviewer → human**, and the decision table goes
-into the PR.
+Each gate runs **script → reviewer → human**, and the reviewer's table goes into the PR.
 
 - **Scripts first.** Anything a machine can check is a script: path-glob routing, write-sets,
   secrets, `buf breaking`, spec format (`spec_lint.py`), self-mocks (`no_self_mock.py`), red-first.
-- **Checklist questions, not a free-form review.** `tools/gates/<gate>.v<N>.yaml` holds closed
-  questions (yes/no, choice, score), each with a `source:` in a published standard: ISO/IEC/IEEE
-  29148 and EARS (spec), 29119-4 and test-smell catalogs (task/feature), OWASP ASVS 4.0.3,
-  Decree 13/2023 (privacy), Google SRE PRR (release).
-- **Kev** is a small local model that answers those questions per scenario; only uncertain
-  questions escalate to an LLM. It only gave **advice**. The experiment
-  that would have proven it will not be run, so Kev and `decide.py` are to be removed (`plans/after-track-d`, package T8);
-  until then the LLM reviewer decides.
-- **`decide.py` applies fixed rules, never an average.** Precedence:
-  `ENGINE_DOWN` > `BLOCK` (veto failed; `WOULD_BLOCK` in advisory) > `ESCALATE_LLM` > `FAIL` > `PASS`.
-  Script routing adds `NEEDS_HUMAN` for auth, payment, PII and prod release; a pass never clears it.
-  Infrastructure failure never blocks.
+- **A checklist, not a free-form review.** Each reviewer agent answers the questions in its own file, taken from
+  published standards: ISO/IEC/IEEE 29148 and EARS (spec), 29119-4 and test-smell catalogs (task and feature),
+  OWASP ASVS 4.0.3, Decree 13/2023 (privacy). Its verdict decides, and a blocking finding goes back to the author.
+- **Risk goes to a human.** Script routing adds `NEEDS_HUMAN` for auth, payment, PII and prod release; a pass never clears it.
 
 **The gate** (`tools/asdlc/ci_local.sh`, run on the developer's machine before a PR; [job table](ci.md)):
 
@@ -119,7 +110,7 @@ into the PR.
 |---|---|---|
 | `specs` | `openspec validate --strict`, `spec_lint`, scenario ↔ `FEATURES.yaml` cross-check on changed changes | yes |
 | `features` | `features.py --strict` (manifests valid, every `covered_by` resolves) | yes |
-| `repo` | `units.py --check` (unit map and count floor), `repo_doctor`, `asdlc_config --check`, `check_gates`, manifest tests | yes |
+| `repo` | `units.py --check` (unit map and count floor), `repo_doctor`, `asdlc_config --check`, manifest tests | yes |
 | `proto` | `buf lint`, `buf breaking` vs base | yes |
 | `tests-asdlc` | unit tests of the ASDLC, seed, e2e and observability scripts, the guard hook and `red_first` | yes |
 | `tdd` | red-first proof, `no_self_mock` | yes |
@@ -141,8 +132,8 @@ Parallel agents are only useful if they do not collide:
 4. **Track isolation.** Inside a change the e2e track and the code track are written by
    different agents from the same spec; the gate is the sync point.
 5. **Runtime isolation.** One initiative at a time gets its own compose project
-   (`tools/devenv/agora_env.py up <id>`): own infra, containers named `<id>-<unit>-1`, host ports
-   +30000 (+1000 more for each further env), images `agora-<unit>:<id>` only for the services it changes. Main runs as project `agora`
+   (`tools/devenv/agora_env.py up <id>`): own infra, containers named `<id>-<unit>-1`, its own
+   block of 100 host ports from 20000 up (10 envs at most), images `agora-<unit>:<id>` for the services it changes and the web apps. Main runs as project `agora`
    with `:local` images, rebuilt only after a merge (`promote`). Slice workers run unit tests and
    red-first only, no containers.
 6. **Pre-merge preview.** `agora_env.py preview up <id>` deploys the initiative through ArgoCD
@@ -183,7 +174,7 @@ A change is done when **all** of these hold.
 | Merge, push, `openspec archive`, branch protection | Human, per action |
 | Prod release | Human, after staging smoke + canary |
 | Destructive operations (volumes, clusters, force pushes) | Human; reversible alternatives offered first |
-| Rule changes from Learn (`AGENTS.md`, ADRs, gate files) | Human |
+| Rule changes from Learn (`AGENTS.md`, ADRs, reviewer checklists) | Human |
 | Secrets | Never in git; dev defaults only where overridable |
 
 ## 8. Evidence: what the lifecycle caught

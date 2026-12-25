@@ -10,6 +10,7 @@ import {
   PAYOUT_FILTERS,
   type PayoutFilter,
   maskAccountNumber,
+  payoutBankName,
   payoutsHref,
 } from "./domain/payoutParams";
 
@@ -43,7 +44,11 @@ const columnsFor = (status: PayoutFilter): TableColumn<PayoutRow>[] => [
       </span>
     ),
   },
-  { key: "bank", title: "Ngân hàng", dataIndex: "bankCode" },
+  {
+    key: "bank",
+    title: "Ngân hàng",
+    render: (p) => payoutBankName(p.bankCode),
+  },
   { key: "name", title: "Chủ tài khoản", dataIndex: "accountName" },
   {
     key: "number",

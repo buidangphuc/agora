@@ -39,6 +39,8 @@ func NewHandler(svc *audit.Service, logger *slog.Logger) (*Handler, error) {
 	}
 	errs, err := grpcx.NewErrorTable(
 		grpcx.Rule{Target: audit.ErrEmptyAction, Code: codes.InvalidArgument},
+		grpcx.Rule{Target: audit.ErrUnknownAction, Code: codes.InvalidArgument},
+		grpcx.Rule{Target: audit.ErrUnknownTargetType, Code: codes.InvalidArgument},
 		grpcx.Rule{Target: audit.ErrInvalidTimeRange, Code: codes.InvalidArgument},
 	)
 	if err != nil {

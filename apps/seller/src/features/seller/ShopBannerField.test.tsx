@@ -60,7 +60,11 @@ describe("ShopBannerField", () => {
       expect(preview()).toHaveAttribute("src", "http://pub/banner-new.png"),
     );
     expect(getUploadUrlAction).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(getUploadUrlAction).mock.calls[0][0]).toBe("image/png");
+    expect(getUploadUrlAction).toHaveBeenCalledWith(
+      "image/png",
+      2 * MB,
+      "a.png",
+    );
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls[0][0]).toBe("http://put/x");
     expect(fetchMock.mock.calls[0][1]).toMatchObject({ method: "PUT" });
@@ -78,6 +82,10 @@ describe("ShopBannerField", () => {
     expect(
       await screen.findByText("Kích thước file không vượt quá 10MB."),
     ).toBeInTheDocument();
+    pick(fileOf(0, "image/png", "empty.png"));
+    expect(
+      await screen.findByText("File ảnh không có dữ liệu."),
+    ).toBeInTheDocument();
     expect(getUploadUrlAction).toHaveBeenCalledTimes(0);
     expect(fetchMock).not.toHaveBeenCalled();
     expect(onValue).not.toHaveBeenCalled();
@@ -87,7 +95,11 @@ describe("ShopBannerField", () => {
     render(<Harness />);
     pick(fileOf(10 * MB, "image/webp", "ok.webp"));
     await waitFor(() => expect(getUploadUrlAction).toHaveBeenCalledTimes(1));
-    expect(vi.mocked(getUploadUrlAction).mock.calls[0][0]).toBe("image/webp");
+    expect(getUploadUrlAction).toHaveBeenCalledWith(
+      "image/webp",
+      10 * MB,
+      "ok.webp",
+    );
   });
 
   it("Seller shop UI: a failed upload keeps the previous banner — failed upload keeps previous banner", async () => {

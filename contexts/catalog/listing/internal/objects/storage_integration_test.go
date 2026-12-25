@@ -60,7 +60,12 @@ func startStorage(t *testing.T) *objects.S3Storage {
 
 func send(t *testing.T, method, url, contentType string, body []byte) (*http.Response, []byte) {
 	t.Helper()
-	req, err := http.NewRequestWithContext(t.Context(), method, url, bytes.NewReader(body))
+	return sendBody(t, method, url, contentType, bytes.NewReader(body))
+}
+
+func sendBody(t *testing.T, method, url, contentType string, body io.Reader) (*http.Response, []byte) {
+	t.Helper()
+	req, err := http.NewRequestWithContext(t.Context(), method, url, body)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,12 +85,13 @@ func send(t *testing.T, method, url, contentType string, body []byte) (*http.Res
 }
 
 func TestStorageRefusesAnotherContentType(t *testing.T) {
-	upload, _, public, err := startStorage(t).GetPresignedUploadURL(t.Context(), "image/png", "a.png")
+	page := []byte("<script>alert(1)</script>")
+	upload, _, public, err := startStorage(t).GetPresignedUploadURL(t.Context(), "image/png", "a.png", int64(len(page)))
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	res, body := send(t, http.MethodPut, upload, "text/html", []byte("<script>alert(1)</script>"))
+	res, body := send(t, http.MethodPut, upload, "text/html", page)
 
 	if res.StatusCode != http.StatusForbidden || !strings.Contains(string(body), "SignatureDoesNotMatch") {
 		t.Fatalf("PUT as text/html = %d %s, want 403 SignatureDoesNotMatch", res.StatusCode, body)
@@ -95,12 +101,38 @@ func TestStorageRefusesAnotherContentType(t *testing.T) {
 	}
 }
 
-func TestUploadedImageIsPubliclyReadable(t *testing.T) {
-	upload, _, public, err := startStorage(t).GetPresignedUploadURL(t.Context(), "image/png", "a.png")
+func TestStorageRefusesAnotherLength(t *testing.T) {
+	image := []byte("\x89PNG\r\n\x1a\nproduct")
+	upload, _, public, err := startStorage(t).GetPresignedUploadURL(t.Context(), "image/png", "a.png", int64(len(image)))
 	if err != nil {
 		t.Fatal(err)
 	}
+
+	bodies := map[string]io.Reader{
+		"one byte longer":  bytes.NewReader(append(bytes.Clone(image), 'x')),
+		"one byte shorter": bytes.NewReader(image[:len(image)-1]),
+		"without a length": io.MultiReader(bytes.NewReader(image), bytes.NewReader(make([]byte, 1<<20))),
+	}
+	for name, body := range bodies {
+		if res, got := sendBody(t, http.MethodPut, upload, "image/png", body); res.StatusCode/100 != 4 {
+			t.Errorf("PUT %s = %d %s, want a refusal", name, res.StatusCode, got)
+		}
+		if res, _ := send(t, http.MethodGet, public, "", nil); res.StatusCode != http.StatusNotFound {
+			t.Errorf("GET after a PUT %s = %d, want 404", name, res.StatusCode)
+		}
+	}
+
+	if res, got := send(t, http.MethodPut, upload, "image/png", image); res.StatusCode != http.StatusOK {
+		t.Fatalf("PUT of the announced length = %d %s, want 200", res.StatusCode, got)
+	}
+}
+
+func TestUploadedImageIsPubliclyReadable(t *testing.T) {
 	image := []byte("\x89PNG\r\n\x1a\nbanner")
+	upload, _, public, err := startStorage(t).GetPresignedUploadURL(t.Context(), "image/png", "a.png", int64(len(image)))
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	if res, body := send(t, http.MethodPut, upload, "image/png", image); res.StatusCode != http.StatusOK {
 		t.Fatalf("PUT as image/png = %d %s, want 200", res.StatusCode, body)

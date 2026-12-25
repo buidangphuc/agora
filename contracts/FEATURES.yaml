@@ -2400,6 +2400,41 @@ features:
         - "contracts/platform/identity/v1/account_email_contract_test.go::TestAccountEmail_CallerRulesAreDocumented"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: identity-auth-contract.password-reset-the-answer-to-a-request-has-no-field
+    title: "Password reset contract: The answer to a request has no field"
+    persona: guest
+    priority: P2
+    summary: "Scenario of change password-reset-by-email (identity-auth-contract)."
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the descriptor test reads the identity contract"
+      - "Then `RequestPasswordResetResponse` has no field and reserves the two removed ones, the other three reset messages keep their fields, and the purpose has the number 2"
+    tags: [password-reset, identity-auth-contract]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/identity/v1/password_reset_contract_test.go::TestPasswordReset_AnswerIsEmpty"
+        - "contracts/platform/identity/v1/account_email_contract_test.go::TestAccountEmail_FieldsAndCallsAreFixed"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity-auth-contract.password-reset-caller-rules-and-secrets-are-documented
+    title: "Password reset contract: Caller rules and secrets are documented"
+    persona: guest
+    priority: P2
+    summary: "Scenario of change password-reset-by-email (identity-auth-contract)."
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When a reader opens the comments of `RequestPasswordReset` and `ResetPassword`"
+      - "Then they name the error codes, the size limit, the mail cap, the 15-minute life, the single use and \"never logged\""
+    tags: [password-reset, identity-auth-contract]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/identity/v1/password_reset_contract_test.go::TestPasswordReset_CallerRulesAreDocumented"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: engagement-review-contract.service-and-messages-exist-in-every-generated-language
     title: "Service and messages exist in every generated language"
     persona: guest
@@ -4486,6 +4521,40 @@ features:
     - unit
     status: not-testable
     notes: "Pure proto contract with no user journey; not producible end to end. Verified by: Go round-trip test `lifecycle_compat_test.go` (tasks 2.1)"
+
+  - id: order-lifecycle-contract.the-ship-reminder-has-fixed-fields-and-documented-semantics
+    title: "Order lifecycle contract: The ship reminder has fixed fields and documented semantics"
+    persona: guest
+    priority: P2
+    summary: "Order lifecycle contract: The ship reminder has fixed fields and documented semantics (change order-visibility-fixes)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the descriptor test reads `OrderShipReminder`"
+      - "Then its fields equal the list above without any other field, so it does not name the buyer, a message with every field set round-trips, and the comment states the rules above"
+    tags: [order-lifecycle-contract, unit]
+    status: not-testable
+    tests:
+      contract:
+        - "contracts/platform/order/v1/lifecycle_compat_test.go::TestLifecycleContract_ShipReminderIsFixedAndDocumented"
+    notes: "order-visibility-fixes (order-lifecycle-contract): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order-lifecycle-contract.the-ship-reminder-envelope-matches-the-contract
+    title: "Order lifecycle contract: The ship reminder envelope matches the contract"
+    persona: guest
+    priority: P2
+    summary: "Order lifecycle contract: The ship reminder envelope matches the contract (change order-visibility-fixes)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When `order` builds the outbox row of a reminded order"
+      - "Then the envelope type is the full message name, the key is the order id, the occurrence time is the stamp and the event id is the same for every build of that order"
+    tags: [order-lifecycle-contract, unit]
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/ordering/order/internal/events/envelope_test.go::TestShipReminderEnvelopeMatchesContract"
+    notes: "order-visibility-fixes (order-lifecycle-contract): VERIFIED BY the tests above; no e2e scenario."
 
   - id: order-lifecycle-contract.reminder-and-return-events-round-trip
     title: "Order lifecycle contract: Reminder and return events round-trip"
@@ -6914,6 +6983,59 @@ features:
     tags: [checkout-contract, unit]
     status: not-testable
     notes: "q11-checkout-contract: verified by: Go descriptor and round-trip test `checkout_compat_test.go` (tasks 2.1). Not producible end to end."
+
+  - id: checkout-contract.unit-voucher-refusals-have-fixed-names-and-numbers
+    title: "Checkout contract: Voucher refusals have fixed names and numbers"
+    persona: buyer
+    priority: P2
+    summary: "Checkout contract: Voucher refusals have fixed names and numbers (change voucher-refusal-codes)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the descriptor test reads `VoucherRefusal`"
+      - "Then its names and numbers are exactly those of the spec"
+    tags: [checkout-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/promotion/v1/voucher_refusal_compat_test.go::TestVoucherRefusalHasFixedNamesAndNumbers"
+    notes: "Not producible end to end."
+
+  - id: checkout-contract.unit-the-text-of-a-voucher-refusal-is-deprecated
+    title: "Checkout contract: The text of a voucher refusal is deprecated"
+    persona: buyer
+    priority: P2
+    summary: "Checkout contract: The text of a voucher refusal is deprecated (change voucher-refusal-codes)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the descriptor test reads `ValidateAndReserveResponse` and `VoucherQuote`"
+      - "Then `reason` is deprecated and `refusal` has the type `VoucherRefusal` in both"
+    tags: [checkout-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/promotion/v1/voucher_refusal_compat_test.go::TestTheTextOfAVoucherRefusalIsDeprecated"
+    notes: "Not producible end to end."
+
+  - id: checkout-contract.unit-the-order-service-passes-the-refusal-of-promotion-on
+    title: "Checkout contract: The order service passes the refusal of promotion on"
+    persona: buyer
+    priority: P2
+    summary: "Checkout contract: The order service passes the refusal of promotion on (change voucher-refusal-codes)"
+    entry_route: /
+    services: [contracts, order]
+    acceptance:
+      - "When a checkout is previewed and placed with a voucher that promotion refuses, and with one in the wrong slot"
+      - "Then the quote and the refused order carry the refusal"
+    tags: [checkout-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/preview_test.go::TestPreviewCheckoutRefusedVoucherGivesNoDiscount_MultishopCheckout"
+        - "contexts/ordering/order/internal/order/route_voucher_edges_test.go::TestVoucherCountsOnlyInASlotOfItsScopeAndShop"
+        - "contexts/ordering/order/internal/order/redemption_test.go::TestCreateOrders_InvalidVoucher_RejectedAndStockReleased"
+    notes: "Unit level; the buyer text is covered by the two e2e scenarios of voucher-refusal-codes."
 
   - id: checkout-contract.unit-existing-order-messages-are-untouched
     title: "Checkout contract: Existing order messages are untouched"
@@ -11194,6 +11316,40 @@ features:
       unit:
         - "contracts/gaps_contract_docs_test.go::TestAuditCatalogueListsThePayoutResolve"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: contracts.typed-identity-reasons-table
+    title: "Typed values: The reasons of identity are in the shared table"
+    persona: admin
+    priority: P2
+    summary: "Typed values: The reasons of identity are in the shared table (change typed-app-values)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When `identity` sends a reason that `refusal-reasons.json` does not list, or the table lists one that no service sends"
+      - "Then the contract test fails"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/refusal_reasons_contract_test.go::TestEveryEmittedRefusalReasonIsInTheTableTheAppsRead"
+    notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: contracts.typed-audit-constants
+    title: "Typed values: No service writes a literal audit name"
+    persona: admin
+    priority: P2
+    summary: "Typed values: No service writes a literal audit name (change typed-app-values)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When a service builds an audit event with a literal, or the shared list holds a name that no service writes"
+      - "Then the contract test fails"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/audit_catalogue_contract_test.go::TestEveryAuditEventUsesTheCatalogueConstants"
+    notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
 
   - id: payout-queue-contract.a-catalogue-without-the-payout-resolve-is-rejected
     title: "Payout queue: A catalogue without the payout resolve is rejected"

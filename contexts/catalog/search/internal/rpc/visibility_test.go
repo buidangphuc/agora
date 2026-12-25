@@ -30,7 +30,7 @@ func TestEffectiveFilters(t *testing.T) {
 	}{
 		{"no filters", principal("a", user), nil, codes.OK},
 		{"no status, anonymous", principal("anonymous", anon), map[string]string{"category_id": "c"}, codes.OK},
-		{"no principal and no status", auth.Principal{}, map[string]string{"q": "x"}, codes.OK},
+		{"no principal and no status", auth.Principal{}, map[string]string{"currency": "VND"}, codes.OK},
 		{"published explicit, anonymous", principal("anonymous", anon), map[string]string{"status": "published"}, codes.OK},
 		{"owner sees own drafts", principal("A", user), map[string]string{"seller_id": "A", "status": "draft"}, codes.OK},
 		{"owner view is explicit: seller_id alone is fine (index defaults published)", principal("A", user), map[string]string{"seller_id": "A"}, codes.OK},

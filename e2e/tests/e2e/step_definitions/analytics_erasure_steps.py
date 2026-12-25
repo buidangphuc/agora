@@ -117,7 +117,7 @@ def paid_order(aue_world, name):
     s.ensure_address(aue_world, buyer)
     for ln in ("L1", "L2", "L3"):
         s.add_to_cart(aue_world, buyer, ln, 1)
-    orders = s.ok(s.checkout(aue_world, buyer)).get("orders", [])
+    orders = s.ok(s.checkout(aue_world, buyer, method=s.ONLINE)).get("orders", [])
     assert orders, "checkout created no order"
     for order in orders:
         s.pay_order(aue_world, buyer, order["id"])

@@ -3,36 +3,52 @@ import {
   optionLabel,
 } from "@fe-platform/contract/variant-options";
 
-/**
- * Display labels for the dynamic facets. The search answer carries only a facet
- * group and a slug. Colour and size read their labels from the list of variant
- * options. For the classifier groups they are derived here: a Vietnamese title per
- * known group (fallback: the group id) and the slug read back as words.
- */
-const GROUP_LABELS: Record<string, string> = {
-  connectivity: "Kết nối",
-  feature: "Tính năng",
-  material: "Chất liệu",
-  display: "Màn hình",
-  capacity: "Dung lượng",
-  ram: "RAM",
-  power: "Công suất",
-  style: "Kiểu dáng",
-  usage: "Nhu cầu sử dụng",
-  edition: "Phiên bản",
-  general: "Khác",
-};
+import type { ViewAttributeFacet, ViewFacets } from "@/lib/gateway/search";
+
+export const GROUP_LABELS: ReadonlyMap<string, string> = new Map([
+  ["connectivity", "Kết nối"],
+  ["feature", "Tính năng"],
+  ["material", "Chất liệu"],
+  ["display", "Màn hình"],
+  ["capacity", "Dung lượng"],
+  ["ram", "RAM"],
+  ["power", "Công suất"],
+  ["style", "Kiểu dáng"],
+  ["usage", "Nhu cầu sử dụng"],
+  ["edition", "Phiên bản"],
+  ["general", "Khác"],
+]);
 
 export function attributeGroupLabel(group: string): string {
-  return optionGroupLabel(group) ?? GROUP_LABELS[group] ?? group;
+  return optionGroupLabel(group) ?? GROUP_LABELS.get(group) ?? group;
 }
 
-/** ("color", "xanh-la") -> "Xanh lá"; ("connectivity", "bluetooth-5-3") -> "Bluetooth 5 3". */
-export function attributeValueLabel(group: string, slug: string): string {
-  const listed = optionLabel(group, slug);
-  if (listed) return listed;
+function slugWords(slug: string): string {
   const words = slug.replace(/-/g, " ").trim();
   return words ? words.charAt(0).toUpperCase() + words.slice(1) : slug;
+}
+
+export function attributeLabel(
+  group: string,
+  bucket: { key: string; label?: string },
+): string {
+  return (
+    optionLabel(group, bucket.key) || bucket.label || slugWords(bucket.key)
+  );
+}
+
+export function selectedAttributeLabel(
+  facets: ViewFacets,
+  key: string,
+  slug: string,
+): string {
+  const { prefix, group } = splitAttrKey(key);
+  const groups: ViewAttributeFacet[] =
+    prefix === "sku" ? facets.skus : facets.tags;
+  const bucket = groups
+    .find((g) => g.group === group)
+    ?.buckets.find((b) => b.key === slug);
+  return attributeLabel(group, bucket ?? { key: slug });
 }
 
 /** `sku.color` -> { prefix: "sku", group: "color" }. */

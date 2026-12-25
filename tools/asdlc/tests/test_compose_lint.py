@@ -29,6 +29,12 @@ def test_no_healthcheck_probes_dev_tcp_through_sh():
     assert checks["infra.yaml:qdrant"][:3] == ["CMD", "bash", "-c"]
 
 
+def test_postgres_is_healthy_only_when_it_accepts_network_connections():
+    checks = {n: " ".join(s["healthcheck"]["test"]) for n, s in services(INFRA).items() if "pg_isready" in str(s.get("healthcheck"))}
+    assert len(checks) == 3
+    assert [n for n, t in checks.items() if "-h 127.0.0.1" not in t] == []
+
+
 def test_every_map_form_qdrant_dependency_waits_for_health():
     deps = {
         name: svc["depends_on"]["qdrant"]

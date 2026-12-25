@@ -34,7 +34,7 @@ This is where OpenSpec's isolation pays off: disjoint surfaces → no conflicts.
 4. **Converge — gate (all must pass)**:
    - `openspec validate <change-id> --strict`
    - `make -C e2e features-check`
-   - `cd e2e && HEADLESS=true python -m pytest -q` (the change's scenarios green)
+   - `e2e/.venv/bin/python tools/devenv/agora_env.py e2e <env> <paths>` (the change's scenarios green)
    - `ruff check e2e && black --check e2e`
 5. **Archive**: when green, `openspec archive <change-id>` (folds the spec delta into
    `openspec/specs/`). The `<repo>/FEATURES.yaml` is already updated by the e2e track.

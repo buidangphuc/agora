@@ -91,7 +91,7 @@ func TestCreateOrderVoucherCodeRefusesAShopVoucher(t *testing.T) {
 	h, orders := twoShopCheckout(t, promo)
 	_, err := h.CreateOrder(incomingPrincipalCtx("buyer_1", "buyer"), &orderv1.CreateOrderRequest{VoucherCode: "SHOPA"})
 	wantCode(t, err, codes.FailedPrecondition)
-	if !strings.Contains(err.Error(), "voucher cannot be used in this slot") {
+	if !strings.Contains(err.Error(), "wrong_slot") {
 		t.Fatalf("want the wrong-slot reason, got %v", err)
 	}
 	assertNothingLeft(t, promo, orders)

@@ -72,7 +72,7 @@ func TestAReplyWithoutAnOrderMeansTheOrderIsMissing(t *testing.T) {
 	if seller, err := svc.OrderSellerID(ctx, "o1"); seller != "" || !errors.Is(err, payment.ErrOrderNotFound) {
 		t.Errorf("seller %q, %v, want none and ErrOrderNotFound", seller, err)
 	}
-	if _, _, err := svc.CreatePayment(ctx, "o1", "b", store.PaymentMethodMockCard); !errors.Is(err, payment.ErrOrderNotFound) {
+	if _, _, err := svc.CreatePayment(ctx, "o1", "b"); !errors.Is(err, payment.ErrOrderNotFound) {
 		t.Errorf("create: %v, want ErrOrderNotFound", err)
 	}
 	if n := len(repo.OrderTransactions("o1")); n != 0 {

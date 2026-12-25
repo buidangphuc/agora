@@ -17,6 +17,20 @@ const user = (id: string, status: AdminUserView["status"]): AdminUserView => ({
 });
 
 describe("Users with an erased account", () => {
+  it("says that a status is unknown and offers no status form for it", () => {
+    render(
+      <Users
+        users={[user("u-9", "unknown")]}
+        nextCursor=""
+        filters={{ query: "", status: undefined, cursor: "" }}
+        selfId="admin-1"
+      />,
+    );
+    const row = screen.getByTestId("users-row");
+    expect(within(row).getByText("Không xác định")).toBeInTheDocument();
+    expect(within(row).queryByTestId("users-status-form")).toBeNull();
+  });
+
   it("labels the erased account and offers no status form for it", () => {
     render(
       <Users

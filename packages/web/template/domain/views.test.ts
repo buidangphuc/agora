@@ -123,16 +123,21 @@ describe("maps", () => {
     expect(orderStatusLabel(OrderStatus.UNSPECIFIED)).toBe("UNSPECIFIED");
   });
 
-  it("offers every payment method except unspecified and parses the choice", () => {
-    const options = paymentOptions();
-    expect(options.length).toBeGreaterThan(0);
-    expect(options.map((o) => o.value)).not.toContain(
-      String(PaymentMethod.UNSPECIFIED),
-    );
-    expect(parsePaymentMethod(String(PaymentMethod.COD))).toBe(
-      PaymentMethod.COD,
-    );
-    expect(parsePaymentMethod("99")).toBe(PaymentMethod.UNSPECIFIED);
-    expect(parsePaymentMethod(null)).toBe(PaymentMethod.UNSPECIFIED);
+  it("offers the methods it is given with their labels", () => {
+    expect(
+      paymentOptions([PaymentMethod.COD, PaymentMethod.MOCK_BANK]),
+    ).toEqual([
+      { value: "1", label: "Cash on delivery" },
+      { value: "3", label: "Bank transfer (test)" },
+    ]);
+    expect(paymentOptions([])).toEqual([]);
+  });
+
+  it("parses only a method that is offered", () => {
+    const offered = [PaymentMethod.COD, PaymentMethod.MOCK_BANK];
+    expect(parsePaymentMethod("3", offered)).toBe(PaymentMethod.MOCK_BANK);
+    for (const raw of ["2", "99", "0", "", null]) {
+      expect(parsePaymentMethod(raw, offered)).toBe(PaymentMethod.UNSPECIFIED);
+    }
   });
 });

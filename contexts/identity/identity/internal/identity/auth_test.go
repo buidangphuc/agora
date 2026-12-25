@@ -142,41 +142,13 @@ func TestAuthService(t *testing.T) {
 		}
 	})
 
-	t.Run("RequestPasswordReset success", func(t *testing.T) {
-		_, err := svc.Register(ctx, "reset_user", "originalpass123", "buyer")
-		if err != nil {
-			t.Fatalf("unexpected register error: %v", err)
-		}
-
-		token, expiresAt, err := svc.RequestPasswordReset(ctx, "reset_user")
-		if err != nil {
-			t.Fatalf("unexpected request password reset error: %v", err)
-		}
-		if token == "" {
-			t.Errorf("expected non-empty reset token")
-		}
-		if !expiresAt.After(time.Now()) {
-			t.Errorf("expected expiresAt to be in the future")
-		}
-	})
-
-	t.Run("RequestPasswordReset non-existent user succeeds without a token", func(t *testing.T) {
-		token, _, err := svc.RequestPasswordReset(ctx, "non_existent_reset_user")
-		if err != nil || token != "" {
-			t.Errorf("token %q err %v, want success with an empty token", token, err)
-		}
-	})
-
 	t.Run("ResetPassword success and prevents reuse", func(t *testing.T) {
-		_, err := svc.Register(ctx, "reset_user2", "originalpass123", "buyer")
+		registered, err := svc.Register(ctx, "reset_user2", "originalpass123", "buyer")
 		if err != nil {
 			t.Fatalf("unexpected register error: %v", err)
 		}
 
-		token, _, err := svc.RequestPasswordReset(ctx, "reset_user2")
-		if err != nil {
-			t.Fatalf("unexpected request password reset error: %v", err)
-		}
+		token := mintResetToken(t, repo, registered.UserID, time.Now())
 
 		err = svc.ResetPassword(ctx, token, "brandnewpass789")
 		if err != nil {
@@ -210,8 +182,7 @@ func TestAuthService(t *testing.T) {
 	})
 
 	t.Run("ResetPassword short new password fails", func(t *testing.T) {
-		token, _, _ := svc.RequestPasswordReset(ctx, "reset_user")
-		err := svc.ResetPassword(ctx, token, "12")
+		err := svc.ResetPassword(ctx, mintResetToken(t, repo, "u-1", time.Now()), "12")
 		if err == nil {
 			t.Errorf("expected short password error")
 		}

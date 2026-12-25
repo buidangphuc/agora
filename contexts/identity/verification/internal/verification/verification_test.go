@@ -152,8 +152,8 @@ func TestDocumentKeyOfSweptDocumentIsNotFound(t *testing.T) {
 		t.Fatal(err)
 	}
 	svc := verification.NewVerificationService(repo)
-	if _, _, err := svc.DocumentKey(context.Background(), sub.ID, 0); !errors.Is(err, store.ErrNotFound) {
-		t.Fatalf("DocumentKey of a swept document: err = %v, want store.ErrNotFound", err)
+	if _, _, err := svc.Document(context.Background(), sub.ID, 0); !errors.Is(err, store.ErrNotFound) {
+		t.Fatalf("Document of a swept document: err = %v, want store.ErrNotFound", err)
 	}
 }
 
@@ -169,8 +169,14 @@ func (s ttlStore) PresignGet(ctx context.Context, key string, ttl time.Duration)
 
 func TestDocumentURLIsSignedForFiveMinutes(t *testing.T) {
 	var ttl time.Duration
-	svc := verification.NewVerificationService(storetest.NewInMemoryKycRepo(), verification.WithObjects(ttlStore{objects.NewFake(), &ttl}))
-	if _, _, err := svc.DocumentURL(context.Background(), "kyc/u/k"); err != nil {
+	objs := objects.NewFake()
+	objs.Put("kyc/u/k", "image/jpeg", 10)
+	info, err := objs.Stat(context.Background(), "kyc/u/k")
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc := verification.NewVerificationService(storetest.NewInMemoryKycRepo(), verification.WithObjects(ttlStore{objs, &ttl}))
+	if _, _, err := svc.DocumentURL(context.Background(), store.Document{ObjectKey: "kyc/u/k", ETag: info.ETag}); err != nil {
 		t.Fatal(err)
 	}
 	if ttl != 5*time.Minute {

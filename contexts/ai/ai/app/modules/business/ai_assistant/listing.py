@@ -3,11 +3,77 @@ import re
 from loguru import logger
 
 from app.core.redaction import RedactionPolicy
+from app.core.text import has_phrase
 from app.modules.business.ai_assistant.schemas import (
     MagicListingRequest,
     MagicListingResponse,
 )
-from app.modules.business.ai_assistant.text import strip_accents
+
+CATEGORIES = {
+    "cat-electronics": "Điện tử & Công nghệ",
+    "cat-fashion": "Thời trang & Phụ kiện",
+    "cat-home": "Nhà cửa & Đời sống",
+    "cat-beauty": "Sắc đẹp & Sức khỏe",
+    "cat-sports": "Thể thao & Du lịch",
+    "cat-books": "Sách & Văn phòng phẩm",
+    "cat-food": "Bách hóa & Thực phẩm",
+    "cat-appliances": "Thiết bị gia dụng",
+}
+KEYWORDS = {
+    "cat-fashion": (
+        "áo",
+        "quần",
+        "váy",
+        "đầm",
+        "giày",
+        "dép",
+        "túi",
+        "balo",
+        "mũ",
+        "nón",
+    ),
+    "cat-electronics": (
+        "tai nghe",
+        "chuột",
+        "bàn phím",
+        "sạc",
+        "cáp",
+        "pin",
+        "loa",
+        "máy tính",
+        "điện thoại",
+    ),
+    "cat-home": (
+        "bình",
+        "nồi",
+        "chảo",
+        "đèn",
+        "hộp",
+        "chăn",
+        "ga",
+        "gối",
+        "kệ",
+        "ghế",
+        "bàn",
+    ),
+    "cat-beauty": ("kem", "serum", "son", "phấn", "sữa rửa mặt", "nước hoa", "tắm"),
+    "cat-sports": ("vợt", "bóng", "thảm", "xe đạp", "tạ", "chạy bộ"),
+}
+_ACCENTED_ONLY = frozenset({"cáp", "bàn", "tạ"})
+_TITLES = {
+    "cat-fashion": "[{}] Form Rộng Unisex Thoáng Mát Chuẩn Xu Hướng",
+    "cat-electronics": "{} Thiết Kế Hiện Đại Gọn Nhẹ",
+    "cat-home": "{} Đa Năng Tiện Lợi Chất Liệu Cao Cấp",
+    "cat-beauty": "{} Dưỡng Ẩm Chuyên Sâu",
+}
+_PRICES: tuple[tuple[str, tuple[str, ...], tuple[int, int]], ...] = (
+    ("cat-electronics", ("tai nghe", "chuột"), (250000, 490000)),
+    ("cat-electronics", ("bàn phím", "loa"), (450000, 950000)),
+    ("cat-fashion", ("áo khoác", "giày"), (290000, 550000)),
+    ("cat-fashion", ("áo", "quần", "váy"), (120000, 250000)),
+    ("cat-beauty", ("kem", "serum", "son"), (180000, 350000)),
+    ("cat-home", ("bình", "đèn"), (99000, 220000)),
+)
 
 
 class ListingCopywriter:
@@ -20,12 +86,12 @@ class ListingCopywriter:
             "magic_listing.generate hint={}", self._redaction.redact_text(title_hint)
         )
 
-        category_id, cat_name = _infer_category(title_hint, request.category_hint)
-        generated_title = _generate_seo_title(title_hint, cat_name)
+        category_id = _category(title_hint, request.category_hint)
+        generated_title = _generate_seo_title(title_hint, category_id)
         generated_desc = _generate_seo_description(
-            title_hint, cat_name, generated_title
+            title_hint, category_id, generated_title
         )
-        price_min, price_max = _estimate_price_range(title_hint)
+        price_min, price_max = _estimate_price_range(title_hint, category_id)
         highlight_tags = _generate_tags(title_hint)
 
         return MagicListingResponse(
@@ -38,87 +104,25 @@ class ListingCopywriter:
         )
 
 
-def _infer_category(title_hint: str, category_hint: str = "") -> tuple[str, str]:
-    if category_hint:
-        return category_hint, category_hint
-
-    norm = strip_accents(title_hint)
-    if any(
-        k in norm
-        for k in [
-            "ao",
-            "quan",
-            "vay",
-            "dam",
-            "giay",
-            "dep",
-            "tui",
-            "balo",
-            "mu",
-            "non",
-        ]
-    ):
-        return "cat-fashion", "Thời Trang & Phụ Kiện"
-    if any(
-        k in norm
-        for k in [
-            "tai nghe",
-            "chuot",
-            "ban phim",
-            "sac",
-            "cap",
-            "pin",
-            "loa",
-            "may tinh",
-            "dien thoai",
-        ]
-    ):
-        return "cat-electronics", "Thiết Bị Điện Tử & Phụ Kiện"
-    if any(
-        k in norm
-        for k in [
-            "binh",
-            "noi",
-            "chao",
-            "den",
-            "hop",
-            "chan",
-            "ga",
-            "goi",
-            "ke",
-            "ghe",
-            "ban",
-        ]
-    ):
-        return "cat-home-living", "Nhà Cửa & Đời Sống"
-    if any(
-        k in norm
-        for k in ["kem", "serum", "son", "phan", "sua rua mat", "nuoc hoa", "tam"]
-    ):
-        return "cat-beauty", "Sức Khỏe & Sắc Đẹp"
-    if any(k in norm for k in ["vot", "bong", "tham", "xe dap", "ta", "chay bo"]):
-        return "cat-sports", "Thể Thao & Dã Ngoại"
-    return "cat-general", "Sản Phẩm Tổng Hợp"
+def _category(title_hint: str, chosen: str) -> str:
+    if chosen:
+        return chosen if chosen in CATEGORIES else ""
+    for category_id, keywords in KEYWORDS.items():
+        if has_phrase(title_hint, keywords, accented_only=_ACCENTED_ONLY):
+            return category_id
+    return ""
 
 
-def _generate_seo_title(title_hint: str, cat_name: str) -> str:
-    clean = title_hint.strip()
-    # Capitalize nicely
-    clean = " ".join(w.capitalize() for w in clean.split())
-    if "Thời Trang" in cat_name:
-        return f"[{clean}] Form Rộng Unisex Thoáng Mát Chuẩn Xu Hướng"
-    if "Điện Tử" in cat_name:
-        return f"{clean} Thiết Kế Hiện Đại Gọn Nhẹ"
-    if "Nhà Cửa" in cat_name:
-        return f"{clean} Đa Năng Tiện Lợi Chất Liệu Cao Cấp"
-    if "Sắc Đẹp" in cat_name:
-        return f"{clean} Dưỡng Ẩm Chuyên Sâu"
-    return f"{clean} Cao Cấp Tiện Lợi Đa Năng"
+def _generate_seo_title(title_hint: str, category_id: str) -> str:
+    clean = " ".join(w.capitalize() for w in title_hint.split())
+    return _TITLES.get(category_id, "{} Cao Cấp Tiện Lợi Đa Năng").format(clean)
 
 
 def _generate_seo_description(
-    title_hint: str, cat_name: str, generated_title: str
+    title_hint: str, category_id: str, generated_title: str
 ) -> str:
+    name = CATEGORIES.get(category_id)
+    category_line = f"- **Ngành hàng:** {name}\n" if name else ""
     return f"""### 🌟 **{generated_title}**
 
 Chào mừng bạn đến với gian hàng! Sản phẩm **{title_hint}** được thiết kế hiện đại, chất lượng vượt trội nhằm mang lại trải nghiệm tốt nhất cho người dùng.
@@ -134,8 +138,7 @@ Chào mừng bạn đến với gian hàng! Sản phẩm **{title_hint}** đư�
 ---
 
 #### 📐 **THÔNG SỐ KỸ THUẬT & PHÂN LOẠI**
-- **Ngành hàng:** {cat_name}
-- **Tình trạng:** Người bán bổ sung
+{category_line}- **Tình trạng:** Người bán bổ sung
 - **Xuất xứ:** Người bán bổ sung
 - **Màu sắc & Kích thước:** Đa dạng tuỳ chọn theo phân loại sản phẩm.
 
@@ -153,21 +156,11 @@ Chào mừng bạn đến với gian hàng! Sản phẩm **{title_hint}** đư�
 """
 
 
-def _estimate_price_range(title_hint: str) -> tuple[int, int]:
-    norm = strip_accents(title_hint)
-    if "tai nghe" in norm or "chuot" in norm:
-        return 250000, 490000
-    if "ban phim" in norm or "loa" in norm:
-        return 450000, 950000
-    if "ao khoac" in norm or "giay" in norm:
-        return 290000, 550000
-    if "ao" in norm or "quan" in norm or "vay" in norm:
-        return 120000, 250000
-    if "kem" in norm or "serum" in norm or "son" in norm:
-        return 180000, 350000
-    if "binh" in norm or "den" in norm:
-        return 99000, 220000
-    return 150000, 350000
+def _estimate_price_range(title_hint: str, category_id: str) -> tuple[int, int]:
+    for category, keywords, price_range in _PRICES:
+        if category == category_id and has_phrase(title_hint, keywords):
+            return price_range
+    return 0, 0
 
 
 def _generate_tags(title_hint: str) -> list[str]:

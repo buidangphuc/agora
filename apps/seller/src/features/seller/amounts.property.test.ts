@@ -131,7 +131,7 @@ function typedAmounts(seed: number, count: number): string[] {
 }
 
 describe.each(Object.entries(senders))("%s", (name, send) => {
-  const [highest, over] = name.includes("variant")
+  const [highest, over] = /listing|variant/.test(name)
     ? ["1000000000000", "1000000000001"]
     : ["9007199254740991", "9007199254740993"];
   beforeEach(resetRpc);

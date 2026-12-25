@@ -271,7 +271,7 @@ func TestGetImageUploadUrl_DisallowedContentType(t *testing.T) {
 	ctx, cancel := principalCtx(t, "listing.read,listing.write")
 	defer cancel()
 	for _, ct := range []string{"image/svg+xml", "text/html", ""} {
-		resp, err := client.GetImageUploadUrl(ctx, &listingv1.GetImageUploadUrlRequest{ContentType: ct, Filename: "a.png"})
+		resp, err := client.GetImageUploadUrl(ctx, &listingv1.GetImageUploadUrlRequest{ContentType: ct, Filename: "a.png", SizeBytes: 1024})
 		if status.Code(err) != codes.InvalidArgument {
 			t.Fatalf("content type %q: code = %v (%v), want InvalidArgument", ct, status.Code(err), err)
 		}

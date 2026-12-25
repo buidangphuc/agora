@@ -194,8 +194,8 @@ func TestForcedChange_PasswordPolicyAcceptsFourChars(t *testing.T) { // scenario
 
 func TestForcedChange_WrongOldPasswordKeepsFlag(t *testing.T) { // scenario: ChangePassword is allowed while a change is forced
 	e := newForcedEnv(t)
-	if err := e.change(t, e.labID, "wrong-old-pw", "brand-new-pw"); status.Code(err) != codes.Unauthenticated {
-		t.Fatalf("err = %v, want Unauthenticated", err)
+	if err := e.change(t, e.labID, "wrong-old-pw", "brand-new-pw"); status.Code(err) != codes.PermissionDenied {
+		t.Fatalf("err = %v, want PermissionDenied", err)
 	}
 	if r := e.labelerLogin(t, forcedOTP); !r.GetMustChangePassword() {
 		t.Fatalf("flag cleared by a failed change")

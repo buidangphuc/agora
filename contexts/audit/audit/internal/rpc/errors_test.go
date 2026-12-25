@@ -27,7 +27,7 @@ func TestCanceledRequestMapsToCanceled(t *testing.T) {
 func TestDeadlineExceededMapsToDeadlineExceeded(t *testing.T) {
 	h, repo := newHandler(t)
 	repo.appendErr = context.DeadlineExceeded
-	_, err := h.WriteAuditEvent(asService("svc-order"), &auditv1.WriteAuditEventRequest{Action: "x"})
+	_, err := h.WriteAuditEvent(asService("svc-order"), &auditv1.WriteAuditEventRequest{Action: "review.hide", TargetType: "review"})
 	if code(err) != codes.DeadlineExceeded {
 		t.Fatalf("got %v, want DeadlineExceeded", code(err))
 	}
@@ -37,7 +37,7 @@ func TestDeadlineExceededMapsToDeadlineExceeded(t *testing.T) {
 func TestUniqueViolationMapsToAlreadyExists(t *testing.T) {
 	h, repo := newHandler(t)
 	repo.appendErr = &pgconn.PgError{Code: "23505", ConstraintName: "audit_events_pkey", Message: "duplicate key value violates unique constraint"}
-	_, err := h.WriteAuditEvent(asService("svc-order"), &auditv1.WriteAuditEventRequest{Action: "x"})
+	_, err := h.WriteAuditEvent(asService("svc-order"), &auditv1.WriteAuditEventRequest{Action: "review.hide", TargetType: "review"})
 	if code(err) != codes.AlreadyExists {
 		t.Fatalf("got %v, want AlreadyExists", code(err))
 	}

@@ -9,6 +9,8 @@ HOME = "/"
 LOGIN = "/login"
 REGISTER = "/register"
 VERIFY_EMAIL = "/verify-email"
+FORGOT_PASSWORD = "/forgot-password"
+RESET_PASSWORD = "/reset-password"
 SEARCH = "/search"  # ?q=&category=&minPrice=&maxPrice=&sort=
 LISTING_DETAIL = "/listing/{listing_id}"
 SHOP = "/shop/{shop_id}"

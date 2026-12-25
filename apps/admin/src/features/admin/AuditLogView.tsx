@@ -1,6 +1,7 @@
 import { formatVnSeconds } from "@/domain/dateTime";
 import { Link } from "@fe-platform/ui/adapters/Link";
-import type { AuditParams } from "./domain/auditFilters";
+import { AUDIT_ACTIONS, AUDIT_TARGET_TYPES } from "./domain/auditCatalogue";
+import type { AuditFilterError, AuditParams } from "./domain/auditFilters";
 
 export interface AuditEventRow {
   id: string;
@@ -12,12 +13,13 @@ export interface AuditEventRow {
   metadata: Record<string, string>;
 }
 
-export type AuditViewError = "invalid_range" | "unavailable" | "invalid_date";
+export type AuditViewError = "invalid_range" | "unavailable" | AuditFilterError;
 
 const ERROR_TEXT: Record<AuditViewError, string> = {
   invalid_range:
     "Khoảng thời gian không hợp lệ: ngày kết thúc phải sau hoặc trùng ngày bắt đầu.",
   invalid_date: "Ngày không hợp lệ. Vui lòng chọn lại.",
+  unknown_filter: "Loại đối tượng hoặc hành động không có trong danh mục.",
   unavailable: "Không tải được nhật ký kiểm toán. Vui lòng thử lại sau.",
 };
 
@@ -78,6 +80,49 @@ function Field({
   );
 }
 
+function SelectField({
+  label,
+  name,
+  options,
+  value,
+}: {
+  label: string;
+  name: (typeof KEYS)[number];
+  options: ReadonlyMap<string, string>;
+  value?: string;
+}) {
+  const id = `audit-${name}`;
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id} className="text-xs text-text-secondary">
+        {label}
+      </label>
+      <select
+        id={id}
+        name={name}
+        defaultValue={value ?? ""}
+        className={inputClass}
+      >
+        <option value="">Tất cả</option>
+        {[...options].map(([code, text]) => (
+          <option key={code} value={code}>
+            {text}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+function Coded({ label, code }: { label?: string; code: string }) {
+  return (
+    <>
+      {label ? <span className="block">{label}</span> : null}
+      <span className="text-xs text-text-secondary">{code}</span>
+    </>
+  );
+}
+
 export function AuditLogView({
   events,
   nextCursor,
@@ -104,9 +149,10 @@ export function AuditLogView({
         action="/admin/audit"
         className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3"
       >
-        <Field
+        <SelectField
           label="Loại đối tượng"
           name="target_type"
+          options={AUDIT_TARGET_TYPES}
           value={params.target_type}
         />
         <Field label="Mã đối tượng" name="target_id" value={params.target_id} />
@@ -115,7 +161,12 @@ export function AuditLogView({
           name="actor_id"
           value={params.actor_id}
         />
-        <Field label="Hành động" name="action" value={params.action} />
+        <SelectField
+          label="Hành động"
+          name="action"
+          options={AUDIT_ACTIONS}
+          value={params.action}
+        />
         <Field label="Từ ngày" name="from" type="date" value={params.from} />
         <Field label="Đến ngày" name="to" type="date" value={params.to} />
         <div className="flex items-center gap-3">
@@ -159,8 +210,18 @@ export function AuditLogView({
                 <tr key={e.id}>
                   <td>{formatVnSeconds(e.createdAt)}</td>
                   <td>{e.actorId}</td>
-                  <td>{e.action}</td>
-                  <td>{`${e.targetType}/${e.targetId}`}</td>
+                  <td>
+                    <Coded
+                      label={AUDIT_ACTIONS.get(e.action)}
+                      code={e.action}
+                    />
+                  </td>
+                  <td>
+                    <Coded
+                      label={AUDIT_TARGET_TYPES.get(e.targetType)}
+                      code={`${e.targetType}/${e.targetId}`}
+                    />
+                  </td>
                   <td>{formatMetadata(e.metadata)}</td>
                 </tr>
               ))}

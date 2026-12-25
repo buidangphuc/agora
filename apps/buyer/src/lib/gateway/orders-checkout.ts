@@ -1,5 +1,7 @@
 import "server-only";
 
+import type { VoucherRefusal } from "@fe-platform/contract/platform/promotion/v1/voucher_refusal_pb";
+
 import type {
   CheckoutGroupQuote,
   CheckoutVoucherScope,
@@ -100,7 +102,7 @@ export interface ViewVoucherQuote {
   scope: CheckoutVoucherScope;
   sellerId: string;
   valid: boolean;
-  reason: string;
+  refusal: VoucherRefusal;
   discountAmount: number;
 }
 
@@ -153,7 +155,7 @@ function mapVoucherQuote(v: VoucherQuote): ViewVoucherQuote {
     scope: v.scope,
     sellerId: v.sellerId,
     valid: v.valid,
-    reason: v.reason,
+    refusal: v.refusal,
     discountAmount: Number(v.discountAmount),
   };
 }

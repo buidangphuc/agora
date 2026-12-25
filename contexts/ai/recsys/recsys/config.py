@@ -303,6 +303,7 @@ class Settings:
         """Inputs a training run cannot start without (the job exits 2)."""
         if not self.mlflow_tracking_uri.strip():
             raise ConfigError("MLFLOW_TRACKING_URI is required for training")
+        self.validate_for_erasure()
 
     def validate_for_erasure(self) -> None:
         if not self.erasure_tombstone_secret.strip():

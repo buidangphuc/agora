@@ -117,7 +117,7 @@ def place_and_pay(world: World, buyer: str, order: str) -> None:
     stack.wait_settled("identity")
     for listing, quantity in _LINES.items():
         o.add_to_cart(w, actor, listing, quantity)
-    ids = o.order_ids(o.checkout(w, actor))
+    ids = o.order_ids(o.checkout(w, actor, method=o.ONLINE))
     assert len(ids) == 1, f"one seller's cart gave {len(ids)} orders"
     plp.pay(w, actor, ids[0])
     o.wait_status(w, actor, ids[0], o.PAID)

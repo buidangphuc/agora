@@ -61,7 +61,6 @@ def test_fixture_covers_the_e2e_paths():
         "explore_lone_wattage_not_registered",
         "promote_exploring_with_synonyms_and_facet_override",
         "promote_existing_canonical_adds_synonyms",
-        "promote_unknown_slug",
         "list_by_category",
         "list_by_facet_group",
         "list_by_status_promoted",

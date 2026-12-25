@@ -15,9 +15,28 @@ vi.mock("next/navigation", () => ({
 
 beforeEach(() => vi.clearAllMocks());
 
+const ALL = [
+  PaymentMethod.COD,
+  PaymentMethod.MOCK_MOMO,
+  PaymentMethod.MOCK_BANK,
+  PaymentMethod.MOCK_CARD,
+];
+
 describe("PaymentOptionsGrid", () => {
+  it("shows only the methods it is given", () => {
+    render(
+      <PaymentOptionsGrid
+        methods={[PaymentMethod.COD, PaymentMethod.MOCK_BANK]}
+        selected={PaymentMethod.COD}
+      />,
+    );
+    expect(
+      screen.getAllByRole("radio").map((r) => r.getAttribute("value")),
+    ).toEqual([String(PaymentMethod.COD), String(PaymentMethod.MOCK_BANK)]);
+  });
+
   it("renders four methods, exactly one checked, COD by default", () => {
-    render(<PaymentOptionsGrid selected={PaymentMethod.COD} />);
+    render(<PaymentOptionsGrid methods={ALL} selected={PaymentMethod.COD} />);
     const radios = screen.getAllByRole("radio");
     expect(radios).toHaveLength(4);
     expect(radios.filter((r) => (r as HTMLInputElement).checked)).toHaveLength(
@@ -30,7 +49,7 @@ describe("PaymentOptionsGrid", () => {
 
   it("selects the next method with the Down arrow and mirrors it to ?pay=", async () => {
     const user = setupUser();
-    render(<PaymentOptionsGrid selected={PaymentMethod.COD} />);
+    render(<PaymentOptionsGrid methods={ALL} selected={PaymentMethod.COD} />);
     const cod = screen.getByRole("radio", { name: /Thanh toán khi nhận hàng/ });
     cod.focus();
     await user.keyboard("{ArrowDown}");
@@ -45,7 +64,7 @@ describe("PaymentOptionsGrid", () => {
 
   it("uses one column on mobile and keeps each card at least 44px tall", () => {
     const { container } = render(
-      <PaymentOptionsGrid selected={PaymentMethod.COD} />,
+      <PaymentOptionsGrid methods={ALL} selected={PaymentMethod.COD} />,
     );
     const grid = container.querySelector(".grid") as HTMLElement;
     expect(grid.className).toContain("grid-cols-1");

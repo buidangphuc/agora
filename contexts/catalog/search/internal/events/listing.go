@@ -228,6 +228,7 @@ func classifyFields(ctx context.Context, c taxonomy.Classifier, base *listingv1.
 		return
 	}
 	fields["facet_tags"] = nonNil(res.FacetTags)
+	fields["tag_labels"] = nonNil(res.TagLabels)
 	fields["tags_pending"] = false
 }
 
@@ -250,6 +251,8 @@ func classifyDoc(ctx context.Context, c taxonomy.Classifier, l *listingv1.Listin
 		return
 	}
 	doc.FacetTags = res.FacetTags
+	doc.TagLabels = res.TagLabels
+	doc.SKULabels = res.SKULabels
 	for i := range doc.SKUs {
 		s := &doc.SKUs[i]
 		s.Attrs = append(s.Attrs, res.VariantTags[s.VariantID]...)

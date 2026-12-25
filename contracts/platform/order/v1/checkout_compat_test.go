@@ -111,7 +111,7 @@ var groupQuoteF = []wf{
 
 var voucherQuoteF = []wf{
 	str("code", 1), enm("scope", 2, scopeT), str("seller_id", 3), boolean("valid", 4),
-	str("reason", 5), i64("discount_amount", 6),
+	str("reason", 5), i64("discount_amount", 6), enm("refusal", 7, promoPkg+"VoucherRefusal"),
 }
 
 var previewRespF = []wf{
@@ -529,6 +529,7 @@ func TestCheckoutContract_VoucherResponseReportsScopeAndShop(t *testing.T) {
 	requireFields(t, m, []wf{
 		boolean("valid", 1), str("reason", 2), i64("discount_amount", 3), str("voucher_id", 4),
 		enm("scope", 5, promoPkg+"VoucherScope"), str("seller_id", 6),
+		enm("refusal", 7, promoPkg+"VoucherRefusal"),
 	}, 0)
 	in := map[string]any{"valid": true, "discount_amount": 10000, "voucher_id": "v-1", "scope": 1, "seller_id": "s-a"}
 	assertEqual(t, roundTrip(t, s, m, in), in)

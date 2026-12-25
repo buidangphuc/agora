@@ -60,7 +60,7 @@ func TestValidateAndReserveHandlerEchoesScope(t *testing.T) {
 		t.Fatalf("reserve: %v", err)
 	}
 	if !resp.GetValid() {
-		t.Fatalf("valid=false reason=%q", resp.GetReason())
+		t.Fatalf("valid=false refusal=%s", resp.GetRefusal())
 	}
 	if resp.GetScope() != promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP || resp.GetSellerId() != "seller-1" {
 		t.Errorf("scope=%v seller=%q, want SHOP/seller-1", resp.GetScope(), resp.GetSellerId())
@@ -82,6 +82,9 @@ func TestValidateAndReserveHandlerEchoesScopeOnRejection(t *testing.T) {
 	}
 	if resp.GetValid() || resp.GetScope() != promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP || resp.GetSellerId() != "seller-1" {
 		t.Errorf("valid=%v scope=%v seller=%q, want false/SHOP/seller-1", resp.GetValid(), resp.GetScope(), resp.GetSellerId())
+	}
+	if resp.GetRefusal() != promotionv1.VoucherRefusal_VOUCHER_REFUSAL_WRONG_SELLER {
+		t.Errorf("refusal = %s, want WRONG_SELLER", resp.GetRefusal())
 	}
 }
 

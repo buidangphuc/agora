@@ -24,8 +24,8 @@ type AuthHandler struct {
 	identityv1.UnimplementedAuthServiceServer
 	svc *identity.AuthService
 
-	exposeResetToken bool
-	logger           *slog.Logger
+	resets *identity.PasswordResets
+	logger *slog.Logger
 }
 
 func NewAuthHandler(svc *identity.AuthService) *AuthHandler {
@@ -39,15 +39,15 @@ func (h *AuthHandler) WithLogger(l *slog.Logger) *AuthHandler {
 	return h
 }
 
-func (h *AuthHandler) WithExposeResetToken(on bool) *AuthHandler {
-	h.exposeResetToken = on
+func (h *AuthHandler) WithPasswordResets(r *identity.PasswordResets) *AuthHandler {
+	h.resets = r
 	return h
 }
 
 func (h *AuthHandler) Register(ctx context.Context, req *identityv1.RegisterRequest) (*identityv1.RegisterResponse, error) {
 	res, err := h.svc.RegisterWithEmail(withClient(ctx), req.GetUsername(), req.GetPassword(), req.GetRole(), req.GetReferralCode(), req.GetTermsVersion(), req.GetPrivacyVersion(), req.GetEmail())
 	if err != nil {
-		return nil, h.fieldErr(ctx, err)
+		return nil, statusErr(ctx, h.logger, err)
 	}
 	return &identityv1.RegisterResponse{Result: toResult(res)}, nil
 }
@@ -107,20 +107,10 @@ func (h *AuthHandler) ChangePassword(ctx context.Context, req *identityv1.Change
 }
 
 func (h *AuthHandler) RequestPasswordReset(ctx context.Context, req *identityv1.RequestPasswordResetRequest) (*identityv1.RequestPasswordResetResponse, error) {
-	iss, err := h.svc.IssuePasswordReset(ctx, req.GetUsername())
-	if err != nil {
+	if err := h.resets.Request(ctx, req.GetUsername()); err != nil {
 		return nil, statusErr(ctx, h.logger, err)
 	}
-	if iss.Token != "" {
-		h.logger.InfoContext(ctx, "password_reset.issued",
-			"expires_at", iss.ExpiresAt.Unix(),
-			"token_fingerprint", identity.TokenFingerprint(iss.Token))
-	}
-	resp := &identityv1.RequestPasswordResetResponse{ExpiresAt: iss.ExpiresAt.Unix()}
-	if h.exposeResetToken {
-		resp.ResetToken = iss.Token
-	}
-	return resp, nil
+	return &identityv1.RequestPasswordResetResponse{}, nil
 }
 
 func (h *AuthHandler) ResetPassword(ctx context.Context, req *identityv1.ResetPasswordRequest) (*identityv1.ResetPasswordResponse, error) {

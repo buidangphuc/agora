@@ -38,8 +38,8 @@ func (s *AuthService) CreateLabeler(ctx context.Context, actorID, username strin
 	id := uuid.NewString()
 	ev := auditx.Event{
 		ActorID:    actorID,
-		Action:     "labeler.create",
-		TargetType: "user",
+		Action:     auditx.ActionLabelerCreate,
+		TargetType: auditx.TargetUser,
 		TargetID:   id,
 		Metadata:   map[string]string{"role": authz.RoleLabeler},
 	}

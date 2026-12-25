@@ -30,10 +30,10 @@ const statusDeleted = "deleted"
 //     set-if-absent-or-earlier from params.created_at (a CREATED event's
 //     occurred_at, also when its base fields are stale) and otherwise carried
 //     forward; it is never written onto a tombstone. When the document carries
-//     tags_pending (the tag classifier failed), the stored facet_tags and, per
-//     variant, the stored attrs of every group outside params.option_groups are
-//     carried forward, so an outage never wipes a listing's facets. The option
-//     groups (colour, size) always come from params.doc.
+//     tags_pending (the tag classifier failed), the stored facet_tags, the labels
+//     and, per variant, the stored attrs of every group outside
+//     params.option_groups are carried forward, so an outage never wipes a
+//     listing's facets. The option groups (colour, size) always come from params.doc.
 //   - kind 'upsert' on a tombstone: noop when the incoming version is 0 (no
 //     occurred_at) or not newer than the tombstone's; a newer one replaces it.
 //   - kind 'delete': writes {id, status: deleted, version, tombstoned_at} and
@@ -66,7 +66,9 @@ if (params.kind == 'delete') {
   def oldSV = (absent || tomb) ? null : s.stock_version;
   def oldCreated = (absent || tomb) ? null : s.created_at;
   def oldFacetTags = (absent || tomb) ? null : s.facet_tags;
+  def oldTagLabels = (absent || tomb) ? null : s.tag_labels;
   def oldSkus = (absent || tomb) ? null : s.skus;
+  def oldSkuLabels = (absent || tomb) ? null : s.sku_labels;
   def oldSold = absent ? null : s.sold_count;
   def oldSalesV = absent ? null : s.sales_version;
   def oldAvg = absent ? null : s.rating_avg;
@@ -82,7 +84,11 @@ if (params.kind == 'delete') {
     s.clear();
     s.putAll(params.doc);
     boolean pending = Boolean.TRUE.equals(params.doc.get('tags_pending'));
-    if (pending && oldFacetTags != null) { s.facet_tags = oldFacetTags; }
+    if (pending) {
+      if (oldFacetTags != null) { s.facet_tags = oldFacetTags; }
+      if (oldTagLabels != null) { s.tag_labels = oldTagLabels; }
+      if (oldSkuLabels != null && s.skus != null) { s.sku_labels = oldSkuLabels; }
+    }
     if (s.skus != null) {
       for (k in s.skus) {
         k.stock_version = v;

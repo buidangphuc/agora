@@ -22,9 +22,9 @@ func TestAWriteThatWaitsForTheErasureStoresNothing_Postgres(t *testing.T) {
 			_, err := store.NewPostgresAddressRepository(pool).Create(ctx, store.Address{UserID: user, RecipientName: "R", Phone: "0901234567", Street: "1 Le Duan", City: "HCM"})
 			return err
 		}, `SELECT count(*) FROM user_addresses WHERE user_id = $1`},
-		{"password reset token", func(ctx context.Context, pool *pgxpool.Pool) error {
-			return store.NewPostgresUserRepository(pool).CreateResetToken(ctx, store.PasswordResetToken{TokenHash: "t", UserID: user, ExpiresAt: base.Add(time.Hour), CreatedAt: base})
-		}, `SELECT count(*) FROM password_reset_tokens WHERE user_id = $1`},
+		{"password reset mail", func(ctx context.Context, pool *pgxpool.Pool) error {
+			return store.NewPostgresUserRepository(pool).CreateResetMail(ctx, user, resetMail("m", base), resetCap)
+		}, `SELECT count(*) FROM account_mails WHERE user_id = $1`},
 		{"hand-off code", func(ctx context.Context, pool *pgxpool.Pool) error {
 			return store.NewPostgresHandoffRepository(pool).InsertHandoffCode(ctx, newCode("c", user, handoffSeller, base.Add(time.Minute)), handoffCap, base, nil)
 		}, `SELECT count(*) FROM handoff_codes WHERE user_id = $1`},
@@ -44,6 +44,7 @@ func TestAWriteThatWaitsForTheErasureStoresNothing_Postgres(t *testing.T) {
 			ctx := context.Background()
 			pool := latestPool(t)
 			seedUser(t, pool, user, "'{buyer}'")
+			confirmAddress(t, pool, user, "going@example.com")
 			markDue(t, pool, user, base.Add(-time.Hour), base)
 
 			done := make(chan error, 1)

@@ -32,14 +32,12 @@ vi.mock("@/lib/gateway/referral", () => ({
   listReferralRewards: vi.fn(),
 }));
 vi.mock("@/features/account/referral/actions", () => ({
-  ensureReferralCodeAction: vi.fn(),
   redeemReferralAction: vi.fn(),
   createReferralInviteLinkAction: vi.fn(),
 }));
 
 import {
   createReferralInviteLinkAction,
-  ensureReferralCodeAction,
   redeemReferralAction,
 } from "@/features/account/referral/actions";
 import ReferralPage from "./page";
@@ -94,16 +92,12 @@ describe("/account/referral", () => {
     expect(within(item as HTMLElement).getByText(/\+/)).toBeInTheDocument();
   });
 
-  it("S2 generating a code is pending, then toasts", async () => {
-    const user = setupUser();
-    vi.mocked(ensureReferralCodeAction).mockResolvedValue({
-      ok: true,
-      data: { code: "NEW1" },
-    });
+  it("without a code shows the text and no button that creates one", async () => {
     render(await ReferralPage());
-    await user.click(screen.getByRole("button", { name: "Tạo mã giới thiệu" }));
-    expect(ensureReferralCodeAction).toHaveBeenCalledTimes(1);
-    expect(toast.success).toHaveBeenCalledWith("Đã tạo mã giới thiệu của bạn.");
+    expect(screen.getByText("Bạn chưa có mã giới thiệu.")).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Tạo mã giới thiệu" }),
+    ).toBeNull();
   });
 
   it("S23 an invalid redeem toasts and puts the server message on the field", async () => {
@@ -172,13 +166,13 @@ describe("/account/referral invite link", () => {
     expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/s/sh0rt`);
   });
 
-  it("S2 renders the invite button disabled and keeps generate-code when there is no code", async () => {
+  it("S2 renders the invite button disabled and offers no generate-code when there is no code", async () => {
     render(await ReferralPage());
     const share = screen.getByRole("button", { name: "Chia sẻ link mời" });
     expect(share).toBeDisabled();
     expect(
-      screen.getByRole("button", { name: "Tạo mã giới thiệu" }),
-    ).toBeVisible();
+      screen.queryByRole("button", { name: "Tạo mã giới thiệu" }),
+    ).toBeNull();
     fireEvent.click(share);
     expect(createReferralInviteLinkAction).not.toHaveBeenCalled();
   });

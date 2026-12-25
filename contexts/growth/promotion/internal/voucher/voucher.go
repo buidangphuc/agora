@@ -26,12 +26,9 @@ const (
 const (
 	defaultPageSize = 50
 
-	maxPerUserLimit   = 1000
-	myVouchersLimit   = 50
-	defaultHoldTTL    = 15 * time.Minute
-	ReasonNotEligible = "VOUCHER_NOT_ELIGIBLE"
-	ReasonPerUser     = "VOUCHER_PER_USER_LIMIT"
-	ReasonQuota       = "voucher quota exhausted"
+	maxPerUserLimit = 1000
+	myVouchersLimit = 50
+	defaultHoldTTL  = 15 * time.Minute
 )
 
 const grpcCodeUnavailable int32 = 14

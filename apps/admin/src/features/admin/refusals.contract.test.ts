@@ -7,6 +7,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeClients } from "@/lib/gateway/client";
 import { ErrorInfo } from "@fe-platform/contract/errors";
 
+import { changePasswordAction } from "@/features/auth/changePasswordActions";
+
 import { completePayoutAction } from "./payoutActions";
 
 vi.mock("@/lib/gateway/client", () => ({ makeClients: vi.fn() }));
@@ -44,19 +46,38 @@ async function payoutText(err: ConnectError) {
   return res.ok ? "" : res.error;
 }
 
+async function passwordText(err: ConnectError) {
+  const changePassword = vi.fn().mockRejectedValue(err);
+  vi.mocked(makeClients).mockReturnValue({
+    auth: { changePassword },
+  } as never);
+  const res = await changePasswordAction({
+    oldPassword: "old-pw",
+    newPassword: "new-pw",
+    confirmPassword: "new-pw",
+  });
+  return res.ok ? "" : (res.fieldErrors?.oldPassword ?? res.error);
+}
+
+const shownBy: Record<string, (err: ConnectError) => Promise<string>> = {
+  payment: payoutText,
+  identity: passwordText,
+};
+
 beforeEach(() => vi.clearAllMocks());
 
 describe("refusal reasons the services send to an admin", () => {
-  it("come from the payment service only", () => {
-    expect(rows.length).toBeGreaterThan(0);
+  it("come from the payment service and identity", () => {
     expect(new Set(rows.map((row) => row.domain))).toEqual(
-      new Set(["payment"]),
+      new Set(["payment", "identity"]),
     );
   });
 
   it.each(rows)("$reason has its own text", async (row) => {
-    const text = await payoutText(refused(row));
-    const unknown = await payoutText(refused({ ...row, reason: "NEW" }));
+    const text = await shownBy[row.domain](refused(row));
+    const unknown = await shownBy[row.domain](
+      refused({ ...row, reason: "NEW" }),
+    );
     expect(text).not.toBe("");
     expect(text).not.toBe(unknown);
     expect(text).not.toContain("raw server text");

@@ -9,13 +9,6 @@ export const CHECKOUT_STEPS = [
 
 export type CheckoutStep = (typeof CHECKOUT_STEPS)[number];
 
-export const PAYMENT_METHODS: readonly PaymentMethod[] = [
-  PaymentMethod.COD,
-  PaymentMethod.MOCK_MOMO,
-  PaymentMethod.MOCK_BANK,
-  PaymentMethod.MOCK_CARD,
-];
-
 export type RawSearchParams = Record<string, string | string[] | undefined>;
 
 export interface CheckoutState {
@@ -29,6 +22,8 @@ export interface CheckoutState {
 }
 
 export interface ResolvedCheckout extends CheckoutState {
+  /** True when the URL asked for a payment method that is not offered; `pay` is COD then. */
+  payUnavailable: boolean;
   /** True when the URL asked for a step (or address) the state cannot satisfy. */
   needsRedirect: boolean;
 }
@@ -59,9 +54,15 @@ function isStep(v: string | undefined): v is CheckoutStep {
   return CHECKOUT_STEPS.includes(v as CheckoutStep);
 }
 
-function parsePay(v: string | undefined): PaymentMethod {
-  const n = Number(v);
-  return PAYMENT_METHODS.includes(n) ? (n as PaymentMethod) : PaymentMethod.COD;
+function parsePay(
+  v: string | undefined,
+  offered: readonly PaymentMethod[],
+): Pick<ResolvedCheckout, "pay" | "payUnavailable"> {
+  const pay = offered.find((m) => String(m) === v);
+  return {
+    pay: pay ?? PaymentMethod.COD,
+    payUnavailable: v !== undefined && pay === undefined,
+  };
 }
 
 export interface AddressRef {
@@ -70,7 +71,8 @@ export interface AddressRef {
 }
 
 /**
- * Validate the checkout search params against the buyer's addresses.
+ * Validate the checkout search params against the buyer's addresses and the
+ * offered payment methods.
  * - an unknown step becomes "address";
  * - every step after "address" needs a valid `addr`; a missing or stale one
  *   (deleted address) sends the buyer back to "address" (needsRedirect);
@@ -80,13 +82,14 @@ export interface AddressRef {
 export function resolveCheckout(
   raw: RawSearchParams,
   addresses: readonly AddressRef[],
+  offered: readonly PaymentMethod[],
 ): ResolvedCheckout {
   const rawStep = first(raw.step);
   const requested: CheckoutStep = isStep(rawStep) ? rawStep : "address";
   const rawAddr = first(raw.addr);
   const valid = addresses.some((a) => a.id === rawAddr);
   const fallback = (addresses.find((a) => a.isDefault) ?? addresses[0])?.id;
-  const pay = parsePay(first(raw.pay));
+  const payment = parsePay(first(raw.pay), offered);
   const items = parseItems(raw.items);
   const sv = parseSv(raw.sv);
   const pv = first(raw.pv);
@@ -95,7 +98,7 @@ export function resolveCheckout(
     return {
       step: "address",
       addr: fallback,
-      pay,
+      ...payment,
       items,
       sv,
       pv,
@@ -105,7 +108,7 @@ export function resolveCheckout(
   return {
     step: requested,
     addr: valid ? rawAddr : fallback,
-    pay,
+    ...payment,
     items,
     sv,
     pv,

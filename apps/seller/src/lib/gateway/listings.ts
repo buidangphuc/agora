@@ -250,10 +250,12 @@ export async function deleteListing(id: string): Promise<void> {
 /** Request a presigned URL to upload a product image. */
 export async function getImageUploadUrl(
   contentType: string,
+  sizeBytes: number,
   filename?: string,
 ): Promise<{ uploadUrl: string; imageKey: string; publicUrl: string }> {
   const res = await gateway().listing.getImageUploadUrl({
     contentType,
+    sizeBytes: BigInt(sizeBytes),
     filename: filename ?? "",
   });
   return {

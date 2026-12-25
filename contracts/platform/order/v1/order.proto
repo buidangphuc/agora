@@ -8,6 +8,7 @@ import "google/protobuf/timestamp.proto";
 import "platform/common/v1/common.proto";
 import "platform/identity/v1/identity.proto";
 import "platform/payment/v1/payment.proto";
+import "platform/promotion/v1/voucher_refusal.proto";
 
 enum OrderStatus {
   ORDER_STATUS_UNSPECIFIED = 0;
@@ -122,7 +123,7 @@ message ReorderResponse {
 // ── Order Service ──
 
 // Mirrors platform.promotion.v1.VoucherScope (same names after the prefix and same numbers);
-// declared locally so this file needs no promotion import.
+// declared locally so this file needs no promotion import beyond voucher_refusal.proto.
 enum CheckoutVoucherScope {
   CHECKOUT_VOUCHER_SCOPE_UNSPECIFIED = 0;
   CHECKOUT_VOUCHER_SCOPE_SHOP = 1;
@@ -164,8 +165,11 @@ message VoucherQuote {
   // Empty for a platform voucher.
   string seller_id = 3;
   bool valid = 4;
-  string reason = 5;
+  // Never set: use refusal.
+  string reason = 5 [deprecated = true];
   int64 discount_amount = 6;
+  // Set exactly when valid=false.
+  platform.promotion.v1.VoucherRefusal refusal = 7;
 }
 
 message PreviewCheckoutResponse {
@@ -196,7 +200,7 @@ service OrderService {
   rpc CalculateShippingFee(CalculateShippingFeeRequest) returns (CalculateShippingFeeResponse);
   // PreviewCheckout quotes a checkout: per-seller groups, shipping, vouchers and totals. It
   // reserves nothing and writes nothing; CreateOrder places the order. A voucher that is
-  // refused is reported in vouchers[] with valid=false and a reason, not as an error. An
+  // refused is reported in vouchers[] with valid=false and a refusal, not as an error. An
   // empty selection (item_ids resolving to no cart items) fails with FAILED_PRECONDITION
   // "cart is empty", not an empty groups list. Only the authenticated buyer may call it, on
   // their own cart and addresses; the request carries no buyer id, and a seller or a
@@ -720,6 +724,15 @@ message OrderPaymentReminder {
   int64 total_amount = 3;
   string currency = 4;
   google.protobuf.Timestamp payment_due_at = 5;
+}
+
+// OrderShipReminder is emitted once per order (via the outbox, to order.events) by the
+// first lifecycle sweep after ship_by, while the order is not shipped. It cancels nothing.
+// The consumer dispatches on EventEnvelope.type.
+message OrderShipReminder {
+  string order_id = 1;
+  string seller_id = 2;
+  google.protobuf.Timestamp ship_by = 3;
 }
 
 // OrderCompleted is emitted once per order (via the outbox, to order.events) in the

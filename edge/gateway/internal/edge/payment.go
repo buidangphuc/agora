@@ -218,3 +218,19 @@ func (f *PaymentForwarder) GetOrderSettlement(
 	}
 	return connect.NewResponse(out), nil
 }
+
+func (f *PaymentForwarder) ListPaymentMethods(
+	ctx context.Context,
+	req *connect.Request[paymentv1.ListPaymentMethodsRequest],
+) (*connect.Response[paymentv1.ListPaymentMethodsResponse], error) {
+	var out *paymentv1.ListPaymentMethodsResponse
+	err := f.edge.callRead(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.ListPaymentMethods(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}

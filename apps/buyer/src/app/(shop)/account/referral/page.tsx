@@ -3,7 +3,6 @@ import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { formatXu } from "@/components/ui/format";
 import { AccountShell } from "@/features/account/AccountShell";
 import { CopyCodeButton } from "@/features/account/referral/CopyCodeButton";
-import { GenerateReferralCodeButton } from "@/features/account/referral/GenerateReferralCodeButton";
 import { RedeemReferralForm } from "@/features/account/referral/RedeemReferralForm";
 import { ShareInviteButton } from "@/features/account/referral/ShareInviteButton";
 import { getMyReferral, listReferralRewards } from "@/lib/gateway/referral";
@@ -74,7 +73,6 @@ export default async function ReferralPage() {
                       <span className="font-normal text-text-secondary">
                         Bạn chưa có mã giới thiệu.
                       </span>
-                      <GenerateReferralCodeButton />
                       <ShareInviteButton code="" />
                     </span>
                   ),
@@ -118,7 +116,7 @@ export default async function ReferralPage() {
             emptyText="Chưa có phần thưởng nào."
             items={rewards.map((r) => ({
               key: r.id,
-              title: r.reason || "Phần thưởng giới thiệu",
+              title: r.reason,
               time: r.createdAt,
               tone: STATUS[r.status].tone,
               description: (

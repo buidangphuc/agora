@@ -58,6 +58,39 @@ describe("AuditLogView", () => {
     expect(text).toContain("decision=approve, user_id=u-7");
   });
 
+  it("offers the two fixed sets as selects with Vietnamese labels", () => {
+    render(
+      <AuditLogView
+        {...base}
+        params={{ target_type: "flash_sale", action: "campaign.cancel" }}
+      />,
+    );
+    const target = screen.getByRole("combobox", { name: "Loại đối tượng" });
+    expect(target).toHaveAttribute("name", "target_type");
+    expect(target).toHaveDisplayValue("Flash sale");
+    const action = screen.getByRole("combobox", { name: "Hành động" });
+    expect(action).toHaveAttribute("name", "action");
+    expect(action).toHaveDisplayValue("Hủy flash sale");
+    expect(within(target).getAllByRole("option")[0]).toHaveTextContent(
+      "Tất cả",
+    );
+  });
+
+  it("names the action of a row in Vietnamese beside its code", () => {
+    render(<AuditLogView {...base} />);
+    expect(screen.getAllByRole("row")[1]).toHaveTextContent(
+      /Duyệt hồ sơ KYC.*kyc\.review.*Hồ sơ KYC.*kyc_submission\/s-9/,
+    );
+  });
+
+  it("says that a filter is not in the catalogue", () => {
+    render(<AuditLogView {...base} events={[]} error="unknown_filter" />);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Loại đối tượng hoặc hành động không có trong danh mục.",
+    );
+    expect(screen.queryByText("Không có sự kiện nào")).toBeNull();
+  });
+
   it("keeps the server order (Server order is kept)", () => {
     render(
       <AuditLogView

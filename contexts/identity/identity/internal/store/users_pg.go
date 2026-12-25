@@ -228,8 +228,13 @@ func (r *PostgresUserRepository) applyPassword(ctx context.Context, tx pgx.Tx, u
 	if _, err := tx.Exec(ctx, `UPDATE users SET password_hash = $2, must_change_password = false, pending_email = NULL WHERE id = $1`, userID, newPasswordHash); err != nil {
 		return fmt.Errorf("update password: %w", err)
 	}
-	if err := disableVerifyMails(ctx, tx, userID); err != nil {
-		return err
+	if _, err := tx.Exec(ctx, `UPDATE password_reset_tokens SET used = true WHERE user_id = $1 AND NOT used`, userID); err != nil {
+		return fmt.Errorf("invalidate reset tokens: %w", err)
+	}
+	for _, purpose := range []string{MailPurposeVerifyEmail, MailPurposeResetPassword} {
+		if err := disableMails(ctx, tx, userID, purpose); err != nil {
+			return err
+		}
 	}
 	_, err := r.revokeSessions(ctx, tx, userID, keepSessionID, revoke)
 	return err
@@ -316,9 +321,6 @@ func (r *PostgresUserRepository) ResetPassword(ctx context.Context, tokenHash, n
 		}
 		return ErrTokenExpired
 	}
-	if _, err := tx.Exec(ctx, `UPDATE password_reset_tokens SET used = true WHERE user_id = $1 AND NOT used`, userID); err != nil {
-		return fmt.Errorf("invalidate other reset tokens: %w", err)
-	}
 	if err := r.applyPassword(ctx, tx, userID, newPasswordHash, "", revoke); err != nil {
 		return err
 	}
@@ -326,21 +328,6 @@ func (r *PostgresUserRepository) ResetPassword(ctx context.Context, tokenHash, n
 		return fmt.Errorf("commit tx: %w", err)
 	}
 	return nil
-}
-
-// CreateResetToken inserts a password reset token.
-func (r *PostgresUserRepository) CreateResetToken(ctx context.Context, token PasswordResetToken) error {
-	const q = `INSERT INTO password_reset_tokens (token_hash, user_id, expires_at, used, created_at)
-		VALUES ($1, $2, $3, $4, COALESCE(NULLIF($5, '0001-01-01 00:00:00+00'::timestamptz), now()))`
-	return r.inTx(ctx, func(tx pgx.Tx) error {
-		if err := shareUser(ctx, tx, token.UserID); err != nil {
-			return err
-		}
-		if _, err := tx.Exec(ctx, q, token.TokenHash, token.UserID, token.ExpiresAt, token.Used, token.CreatedAt); err != nil {
-			return fmt.Errorf("create reset token: %w", err)
-		}
-		return nil
-	})
 }
 
 // GetResetToken retrieves a password reset token by its hash.

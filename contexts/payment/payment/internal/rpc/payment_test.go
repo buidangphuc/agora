@@ -42,11 +42,12 @@ func setupHandlerTest(t *testing.T) (*rpc.Handler, *fake.InMemoryPaymentReposito
 	orderClient := &mockOrderClient{
 		orders: map[string]*orderv1.Order{
 			"order-1": {
-				Id:          "order-1",
-				BuyerId:     "buyer-1",
-				TotalAmount: 100000,
-				Currency:    "VND",
-				Status:      orderv1.OrderStatus_ORDER_STATUS_PENDING,
+				Id:            "order-1",
+				BuyerId:       "buyer-1",
+				TotalAmount:   100000,
+				Currency:      "VND",
+				Status:        orderv1.OrderStatus_ORDER_STATUS_PENDING,
+				PaymentMethod: paymentv1.PaymentMethod_PAYMENT_METHOD_MOCK_CARD,
 			},
 		},
 	}
@@ -62,7 +63,7 @@ func TestPaymentHandler_Payments(t *testing.T) {
 	t.Run("CreatePayment", func(t *testing.T) {
 		res, err := h.CreatePayment(ctx, &paymentv1.CreatePaymentRequest{
 			OrderId: "order-1",
-			Method:  paymentv1.PaymentMethod_PAYMENT_METHOD_COD,
+			Method:  paymentv1.PaymentMethod_PAYMENT_METHOD_MOCK_CARD,
 		})
 		if err != nil {
 			t.Fatalf("unexpected error creating payment: %v", err)
@@ -112,7 +113,7 @@ func TestPaymentHandler_Payments(t *testing.T) {
 
 func TestPaymentHandler_CreatePaymentOwnership(t *testing.T) {
 	h, _, _, _ := setupHandlerTest(t)
-	req := &paymentv1.CreatePaymentRequest{OrderId: "order-1", Method: paymentv1.PaymentMethod_PAYMENT_METHOD_COD}
+	req := &paymentv1.CreatePaymentRequest{OrderId: "order-1", Method: paymentv1.PaymentMethod_PAYMENT_METHOD_MOCK_CARD}
 	user := auth.TypeUser
 
 	tests := []struct {
