@@ -4,7 +4,7 @@ Mirrors what featurestore writes: ``as_of=<stamp>.parquet`` with the columns
 user_key, listing_id, weight, interactions, last_occurred_at, and the
 ``as_of=<stamp>.manifest.json`` beside it. Uses pandas + pyarrow only (no Spark).
 
-    python sample_data/generate_sample.py ./data/datasets/als_interactions/v3
+    python sample_data/generate_sample.py ./data/datasets/als_interactions/v4
 """
 
 from __future__ import annotations
@@ -49,7 +49,7 @@ def main(dst_dir: str) -> None:
     df.to_parquet(parquet, index=False, coerce_timestamps="ms", allow_truncated_timestamps=True)
     manifest = {
         "name": "als_interactions",
-        "version": 3,
+        "version": 4,
         "as_of": as_of,
         "window_days": 30,
         "rows": len(df),
@@ -65,4 +65,4 @@ def main(dst_dir: str) -> None:
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "./data/datasets/als_interactions/v3")
+    main(sys.argv[1] if len(sys.argv) > 1 else "./data/datasets/als_interactions/v4")

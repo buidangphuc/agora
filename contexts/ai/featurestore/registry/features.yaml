@@ -21,9 +21,9 @@ views:
       follows_current: int
       paid_orders_30d: int
   - name: item_popularity
-    version: 2
+    version: 3
     entity: listing_id
-    sql: sql/item_popularity_v2.sql
+    sql: sql/item_popularity_v3.sql
     features:
       views_7d: int
       clicks_7d: int
@@ -58,8 +58,8 @@ views:
 
 datasets:
   - name: als_interactions
-    version: 3
-    sql: sql/als_interactions_v3.sql
+    version: 4
+    sql: sql/als_interactions_v4.sql
   - name: rank_training
     version: 2
     sql: sql/rank_training_v2.sql

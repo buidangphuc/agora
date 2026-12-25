@@ -3573,6 +3573,57 @@ features:
     status: not-testable
     notes: "analytics-review-hidden: unit-verified: contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go TestReviewHiddenDoesNotAffectCurrentViews. Not producible end to end."
 
+  - id: analytics-review-hidden.a-reviewunhidden-envelope-maps-to-a-review-unhidden-fact
+    title: "A ReviewUnhidden envelope maps to a review_unhidden fact"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-unhide."
+    entry_route: /
+    services: [analytics]
+    acceptance:
+      - "When an envelope of type platform.engagement.v1.ReviewUnhidden is mapped, with and without unhidden_at"
+      - "Then the record holds the fact, the review, the listing and the payload time, or the envelope time"
+    tags: [analytics, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/analytics/analytics/internal/events/engagement_test.go::TestEngagementFactFromEnvelopeReviewUnhidden"
+    notes: "review-unhide: verified by the tests above; no e2e scenario."
+
+  - id: analytics-review-hidden.the-history-of-a-review-is-append-only
+    title: "The history of a review is append-only"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-unhide."
+    entry_route: /
+    services: [analytics]
+    acceptance:
+      - "When a review is created, hidden and shown, and the last event is delivered twice"
+      - "Then the warehouse holds one row of each fact with the same review id, and only the created row has a rating"
+    tags: [analytics, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/review_unhidden_test.go::TestReviewUnhiddenKeepsTheHistory"
+    notes: "review-unhide: verified by the tests above; no e2e scenario."
+
+  - id: analytics-review-hidden.a-corrupt-reviewunhidden-payload-is-an-error
+    title: "A corrupt ReviewUnhidden payload is an error"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-unhide."
+    entry_route: /
+    services: [analytics]
+    acceptance:
+      - "When the payload of a ReviewUnhidden envelope is not valid protobuf"
+      - "Then the mapping returns an error that sends the record to the DLQ"
+    tags: [analytics, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/analytics/analytics/internal/events/engagement_test.go::TestEngagementFactFromEnvelopeReviewUnhidden"
+    notes: "review-unhide: verified by the tests above; no e2e scenario."
+
   - id: analytics.runtime-go-mod-requires-the-sdk-tag
     title: "go.mod requires the SDK tag"
     persona: guest

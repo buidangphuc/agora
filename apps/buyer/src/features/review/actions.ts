@@ -1,6 +1,7 @@
 "use server";
 
-import { Code, ConnectError } from "@connectrpc/connect";
+import { Code } from "@connectrpc/connect";
+import { codeOf, errorReason } from "@fe-platform/contract/errors";
 import { revalidatePath } from "next/cache";
 
 import {
@@ -12,14 +13,15 @@ import {
 import { createReview, markReviewHelpful } from "@/lib/gateway/reviews";
 
 const SESSION_EXPIRED = "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.";
+const TEXT_REFUSED =
+  "Đánh giá không được chứa số điện thoại, đường link, email hoặc từ ngữ thô tục.";
 const ORDERS_HINT = "Vui lòng đánh giá từ trang Đơn hàng của tôi.";
 
-function connectCode(err: unknown): Code | undefined {
-  return err instanceof ConnectError ? err.code : undefined;
-}
-
 function createErrorMessage(err: unknown): string {
-  switch (connectCode(err)) {
+  if (errorReason(err, "engagement") === "REVIEW_TEXT_REFUSED") {
+    return TEXT_REFUSED;
+  }
+  switch (codeOf(err)) {
     case Code.AlreadyExists:
       return "Bạn đã đánh giá sản phẩm này cho đơn hàng này.";
     case Code.FailedPrecondition:

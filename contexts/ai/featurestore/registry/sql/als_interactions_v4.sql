@@ -1,4 +1,4 @@
--- als_interactions@v3 (v2 minus reviews hidden by $as_of), per (user_key, listing_id), consented events only. Reads only the point-in-time tables (events, facts) and the
+-- als_interactions@v4 (v3, but only the latest hide or unhide of a review by $as_of counts), per (user_key, listing_id), consented events only. Reads only the point-in-time tables (events, facts) and the
 -- parameters $as_of and $window_days. Weights per signal: see the VALUES table and the favourite/review terms below.
 WITH -- Consent (recsys-consent-and-context): an event counts only when consent_personalization is true and
 -- consent_version > 0 (null/0 = denied), and only when it is after that user's latest personalization=false event.
@@ -42,6 +42,13 @@ fav AS (
   SELECT user_key, listing_id, 3.0 AS weight, 1 AS interactions, occurred_at AS last_at
   FROM fav_latest WHERE rn = 1 AND fact = 'favorite_added'
 ),
+hidden AS (
+  SELECT review_id FROM facts
+  WHERE fact IN ('review_hidden', 'review_unhidden') AND review_id IS NOT NULL AND occurred_at <= $as_of
+  GROUP BY review_id
+  HAVING max(occurred_at) FILTER (WHERE fact = 'review_hidden')
+    >= coalesce(max(occurred_at) FILTER (WHERE fact = 'review_unhidden'), TIMESTAMP '1970-01-01')
+),
 rev_latest AS (
   SELECT user_id AS user_key, listing_id, rating, occurred_at,
     row_number() OVER (PARTITION BY user_id, listing_id ORDER BY occurred_at DESC, event_id DESC) AS rn
@@ -49,10 +56,7 @@ rev_latest AS (
   WHERE f.user_id IN (SELECT user_key FROM cons)
     AND f.occurred_at > coalesce((SELECT max(d.occurred_at) FROM events d WHERE d.user_key = f.user_id AND d.consent_personalization = false), TIMESTAMP '1970-01-01')
     AND fact = 'review_created'
-    AND NOT EXISTS (
-      SELECT 1 FROM facts h
-      WHERE h.fact = 'review_hidden' AND h.occurred_at <= $as_of
-        AND f.review_id IS NOT NULL AND h.review_id = f.review_id)
+    AND NOT EXISTS (SELECT 1 FROM hidden h WHERE h.review_id = f.review_id)
     AND user_id IS NOT NULL AND user_id <> '' AND listing_id IS NOT NULL AND listing_id <> ''
     AND occurred_at > $as_of - to_days($window_days::INTEGER) AND occurred_at <= $as_of
 ),

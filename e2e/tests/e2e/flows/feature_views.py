@@ -7,9 +7,9 @@ standard library only. `unit/test_feature_views.py` compares it with the registr
 from __future__ import annotations
 
 VERSIONS = {
-    "als_interactions": 3,
+    "als_interactions": 4,
     "rank_training": 2,
-    "item_popularity": 2,
+    "item_popularity": 3,
     "user_activity": 3,
     "user_preferences": 2,
 }

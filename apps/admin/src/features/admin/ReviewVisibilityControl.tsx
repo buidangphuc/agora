@@ -8,20 +8,50 @@ import { Button } from "@fe-platform/ui/adapters/Button";
 import { Modal } from "@fe-platform/ui/adapters/Modal";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 
-import { HIDE_REASON_MAX, hideReasonError } from "./domain/reviewParams";
-import { hideReviewAction } from "./reviewActions";
+import {
+  MODERATION_REASON_MAX,
+  hideReasonError,
+  unhideReasonError,
+} from "./domain/reviewParams";
+import { hideReviewAction, unhideReviewAction } from "./reviewActions";
 
 const fieldClass =
   "w-full rounded-md border border-border-strong bg-surface-card px-3 py-1.5 text-sm text-text-primary";
 
-export function HideReviewControl({ reviewId }: { reviewId: string }) {
+const HIDE = {
+  button: "Ẩn",
+  title: "Ẩn đánh giá",
+  description:
+    "Đánh giá biến mất khỏi trang sản phẩm và không còn tính vào điểm. Có thể hiện lại ở mục Đã ẩn.",
+  reasonLabel: "Lý do ẩn",
+  variant: "danger",
+  reasonError: hideReasonError,
+  action: hideReviewAction,
+} as const;
+
+const UNHIDE = {
+  button: "Hiện lại",
+  title: "Hiện lại đánh giá",
+  description:
+    "Đánh giá trở lại trang sản phẩm và lại được tính vào điểm của sản phẩm và của shop.",
+  reasonLabel: "Lý do hiện lại",
+  variant: "primary",
+  reasonError: unhideReasonError,
+  action: unhideReviewAction,
+} as const;
+
+export function ReviewVisibilityControl({
+  reviewId,
+  hidden,
+}: { reviewId: string; hidden: boolean }) {
+  const text = hidden ? UNHIDE : HIDE;
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [fieldError, setFieldError] = useState("");
   const [error, setError] = useState("");
   const { isRunning: pending, run } = useAsyncAction();
   const toast = useToast();
-  const id = `hide-review-${reviewId}`;
+  const id = `review-visibility-${reviewId}`;
 
   function show() {
     setReason("");
@@ -36,11 +66,11 @@ export function HideReviewControl({ reviewId }: { reviewId: string }) {
 
   async function confirm() {
     if (pending) return;
-    const invalid = hideReasonError(reason);
+    const invalid = text.reasonError(reason);
     setFieldError(invalid ?? "");
     setError("");
     if (invalid) return;
-    const result = await run(() => hideReviewAction(reviewId, reason));
+    const result = await run(() => text.action(reviewId, reason));
     if (!result.ok) return;
     if (result.value.ok) {
       setOpen(false);
@@ -53,26 +83,26 @@ export function HideReviewControl({ reviewId }: { reviewId: string }) {
   return (
     <>
       <Button size="sm" variant="outline" onClick={show}>
-        Ẩn
+        {text.button}
       </Button>
       <Modal
         isOpen={open}
         onClose={close}
         size="sm"
-        title="Ẩn đánh giá"
-        description="Đánh giá biến mất khỏi trang sản phẩm và không còn tính vào điểm. Không thể hoàn tác."
+        title={text.title}
+        description={text.description}
         footer={
           <>
             <Button variant="outline" onClick={close} disabled={pending}>
               Huỷ
             </Button>
             <Button
-              variant="danger"
+              variant={text.variant}
               onClick={confirm}
               isLoading={pending}
               disabled={pending}
             >
-              Ẩn đánh giá
+              {text.title}
             </Button>
           </>
         }
@@ -80,13 +110,13 @@ export function HideReviewControl({ reviewId }: { reviewId: string }) {
         <div className="space-y-3">
           <div className="flex flex-col gap-1">
             <label htmlFor={`${id}-reason`} className="text-xs">
-              Lý do ẩn
+              {text.reasonLabel}
             </label>
             <textarea
               id={`${id}-reason`}
               value={reason}
               rows={4}
-              maxLength={HIDE_REASON_MAX}
+              maxLength={MODERATION_REASON_MAX}
               required
               disabled={pending}
               aria-invalid={fieldError ? true : undefined}

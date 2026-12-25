@@ -318,7 +318,7 @@ Go 1.26; the root `go.mod` is the source for dependency versions (ADR-0023). The
 - The `session` cookie is honored by `/api/track` and `/api/events/live` but not by Connect RPCs,
   `/api/session/principal` or `/api/admin/metrics`, which read only the `Authorization` header.
 - Revocation is fail-open and per replica. Edge-side admin gating is the `adminProcedures` map
-  in `policy.go` (38 procedures: `ReviewKyc`, `ListKycSubmissions`, `GetKycDocumentUrl`, `ResolveDispute`, `HideReview`, `ListDisputes`, `ListReports`,
+  in `policy.go` (45 procedures: `ReviewKyc`, `ListKycSubmissions`, `GetKycDocumentUrl`, `ResolveDispute`, `HideReview`, `UnhideReview`, `ListHiddenReviews`, `ListDisputes`, `ListReports`,
   `ResolveReport`, `QueryAuditLog`, `ModerateListing`, `ListModerationQueue`, `ForceFailSaga`, `ListSellerCodFlags`, `ResolveSellerCodFlag`, `ListPayouts`, `ResolvePayout`,
   `AccountAdmin` `ListUsers` / `SetUserStatus` / `CreateLabeler`, seven analytics reports, promotion
   `DeactivateVoucher`, `UpdateVoucher`, `ListCampaigns`, `CancelCampaign`, `UpdateCampaign`, and the

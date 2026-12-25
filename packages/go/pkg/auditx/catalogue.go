@@ -29,6 +29,7 @@ const (
 	ActionReturnCodFlagResolve    = "return.cod_flag_resolve"
 	ActionReturnDisputeRefund     = "return.dispute_refund"
 	ActionReviewHide              = "review.hide"
+	ActionReviewUnhide            = "review.unhide"
 	ActionShipmentAdminCreate     = "shipment.admin_create"
 	ActionUserSetStatus           = "user.set_status"
 	ActionVoucherAdminCreate      = "voucher.admin_create"
@@ -81,6 +82,7 @@ var actions = []string{
 	ActionReturnCodFlagResolve,
 	ActionReturnDisputeRefund,
 	ActionReviewHide,
+	ActionReviewUnhide,
 	ActionShipmentAdminCreate,
 	ActionUserSetStatus,
 	ActionVoucherAdminCreate,

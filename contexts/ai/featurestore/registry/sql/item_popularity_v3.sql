@@ -1,4 +1,4 @@
--- item_popularity@v2, v1 minus reviews hidden by $as_of (review_hidden anti-join on review_id), per listing_id. Reads only the point-in-time views (events, facts) and $as_of.
+-- item_popularity@v3 (v2, but only the latest hide or unhide of a review by $as_of counts), per listing_id. Reads only the point-in-time views (events, facts) and $as_of.
 WITH ev AS (
   SELECT listing_id,
     count(*) FILTER (WHERE event_type = 'view') AS views_7d,
@@ -21,14 +21,18 @@ fav AS (
   SELECT listing_id, count(*) AS favorites_current FROM latest WHERE rn = 1 AND fact = 'favorite_added'
   GROUP BY listing_id
 ),
+hidden AS (
+  SELECT review_id FROM facts
+  WHERE fact IN ('review_hidden', 'review_unhidden') AND review_id IS NOT NULL AND occurred_at <= $as_of
+  GROUP BY review_id
+  HAVING max(occurred_at) FILTER (WHERE fact = 'review_hidden')
+    >= coalesce(max(occurred_at) FILTER (WHERE fact = 'review_unhidden'), TIMESTAMP '1970-01-01')
+),
 rev AS (
   SELECT listing_id, count(*) AS review_count, avg(rating)::DOUBLE AS avg_rating
   FROM facts f
   WHERE f.fact = 'review_created' AND f.occurred_at <= $as_of AND f.listing_id IS NOT NULL AND f.listing_id <> ''
-    AND NOT EXISTS (
-      SELECT 1 FROM facts h
-      WHERE h.fact = 'review_hidden' AND h.occurred_at <= $as_of
-        AND f.review_id IS NOT NULL AND h.review_id = f.review_id)
+    AND NOT EXISTS (SELECT 1 FROM hidden h WHERE h.review_id = f.review_id)
   GROUP BY listing_id
 ),
 keys AS (

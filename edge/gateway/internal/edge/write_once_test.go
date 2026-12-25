@@ -51,6 +51,7 @@ var repeatableReads = []string{
 	"platform.engagement.v1.EngagementService/ListFavorites",
 	"platform.engagement.v1.EngagementService/ListFollowedListings",
 	"platform.engagement.v1.EngagementService/ListFollowedSellers",
+	"platform.engagement.v1.EngagementService/ListHiddenReviews",
 	"platform.engagement.v1.EngagementService/ListQuestionsByListing",
 	"platform.engagement.v1.EngagementService/ListReports",
 	"platform.engagement.v1.EngagementService/ListReviews",

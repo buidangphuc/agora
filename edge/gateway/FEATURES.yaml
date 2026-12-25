@@ -1421,6 +1421,74 @@ features:
     status: not-testable
     notes: "engagement-review-integrity: unit-verified, not producible end to end (service/edge internals). Verified by: gateway `internal/edge` `TestUnroutedGuardCoversHideReview`"
 
+  - id: edge-route-policy.a-reply-reaches-engagement-once
+    title: "A reply reaches engagement once"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-seller-reply."
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When a signed-in seller replies through the gateway and engagement answers, or is unavailable"
+      - "Then engagement receives exactly 1 call with the id of the seller"
+    tags: [gateway, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "edge/gateway/internal/edge/review_reply_test.go::TestReplyIsForwardedOnceAsTheCaller"
+    notes: "review-seller-reply: verified by the tests above; no e2e scenario."
+
+  - id: edge-route-policy.an-unverifiable-caller-is-refused-at-the-edge
+    title: "An unverifiable caller is refused at the edge"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-seller-reply."
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When the bearer token is not valid"
+      - "Then the gateway returns unauthenticated and engagement receives no call"
+    tags: [gateway, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "edge/gateway/internal/edge/review_reply_test.go::TestReplyWithABadTokenIsRefused"
+    notes: "review-seller-reply: verified by the tests above; no e2e scenario."
+
+  - id: edge-route-policy.an-admin-call-reaches-engagement
+    title: "An admin call reaches engagement"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-unhide."
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When an admin calls UnhideReview and ListHiddenReviews through the gateway"
+      - "Then engagement receives each call, and UnhideReview once also when it answers Unavailable"
+    tags: [gateway, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "edge/gateway/internal/edge/policy_edge_unhidereview_test.go::TestUnhideAndListHiddenAreForwarded"
+    notes: "review-unhide: verified by the tests above; no e2e scenario."
+
+  - id: edge-route-policy.a-caller-without-the-admin-scope-is-refused-at-the-edge
+    title: "A caller without the admin scope is refused at the edge"
+    persona: guest
+    priority: P2
+    summary: "Unit-verified scenario of change review-unhide."
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When an anonymous client and a buyer call both RPCs"
+      - "Then they get unauthenticated and permission_denied, and engagement receives no call"
+    tags: [gateway, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "edge/gateway/internal/edge/policy_edge_unhidereview_test.go::TestUnhideAndListHiddenAreRefused"
+    notes: "review-unhide: verified by the tests above; no e2e scenario."
+
   - id: loop-event-intake.each-activation-and-loop-beacon-becomes-a-tracking-event
     title: "Loop intake: each activation and loop beacon becomes a tracking event"
     persona: guest

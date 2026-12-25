@@ -23,7 +23,7 @@ data out.
 
 | What | Source | Detail |
 |---|---|---|
-| Governed dataset `als_interactions@v3` | Written by `featurestore` (`python -m featurestore dataset`) as `<DATASET_DIR>/as_of=<YYYYMMDDTHHMMSSZ>.parquet` plus `as_of=<stamp>.manifest.json`; the root compose mounts the `featurestore_data` volume read-only at `/features` | Columns `user_key`, `listing_id`, `weight` (double), `interactions` (int), `last_occurred_at` (timestamp). Manifest keys: `name`, `version`, `as_of`, `window_days`, `rows`, `users`, `items`, `definition_sha256`, `input_watermark`, `file_sha256`, `file`. |
+| Governed dataset `als_interactions@v4` | Written by `featurestore` (`python -m featurestore dataset`) as `<DATASET_DIR>/as_of=<YYYYMMDDTHHMMSSZ>.parquet` plus `as_of=<stamp>.manifest.json`; the root compose mounts the `featurestore_data` volume read-only at `/features` | Columns `user_key`, `listing_id`, `weight` (double), `interactions` (int), `last_occurred_at` (timestamp). Manifest keys: `name`, `version`, `as_of`, `window_days`, `rows`, `users`, `items`, `definition_sha256`, `input_watermark`, `file_sha256`, `file`. |
 
 Resolution (`recsys/dataset.py`): `DATASET_PATH` (an explicit file; its manifest is the same name with
 `.parquet` replaced by `.manifest.json`) wins, otherwise the lexically latest `as_of=*.parquet` under
@@ -47,7 +47,7 @@ dropped. The offline evaluation split uses `last_occurred_at`.
 | Qdrant | `user_als_vectors__<model_version>` | Same for users; payload `user_key`. |
 | Qdrant | alias `QDRANT_ITEM_COLLECTION` (`item_als_vectors`) | Alias, not a collection: points at the serving generation's item collection. Deprecated compatibility shim (serving-switch-atomicity): ai names `<alias>__<recs:v1:serving>` itself, so one pointer decides Redis and Qdrant; the alias is only for readers that predate that and for a deployment with no pointer yet. |
 | Qdrant | alias `QDRANT_USER_COLLECTION` (`user_als_vectors`) | Same for users. |
-| Qdrant | `item_two_tower_vectors__<model_version>` (`QDRANT_TWO_TOWER_COLLECTION` + `__` + generation) | Only when `ENABLE_TWO_TOWER=true`: L2-normalised item vectors, dim `TWO_TOWER_DIM`, written with the generation before the switch, retired with it, no alias (name it from `recs:v1:serving`). Needs the `item_popularity@v2` and `user_activity@v3` featurestore snapshots under `/features` (else exit 2). Also reads `item_attributes@v1` (category, price; attribute-only listings join the catalogue) and `user_preferences@v2` (preferred categories) when present; `TWO_TOWER_REQUIRE_ATTRIBUTES=true` makes a missing item snapshot exit 2. |
+| Qdrant | `item_two_tower_vectors__<model_version>` (`QDRANT_TWO_TOWER_COLLECTION` + `__` + generation) | Only when `ENABLE_TWO_TOWER=true`: L2-normalised item vectors, dim `TWO_TOWER_DIM`, written with the generation before the switch, retired with it, no alias (name it from `recs:v1:serving`). Needs the `item_popularity@v3` and `user_activity@v3` featurestore snapshots under `/features` (else exit 2). Also reads `item_attributes@v1` (category, price; attribute-only listings join the catalogue) and `user_preferences@v2` (preferred categories) when present; `TWO_TOWER_REQUIRE_ATTRIBUTES=true` makes a missing item snapshot exit 2. |
 | Redis | `recs:v1:gen:<model_version>:user:{user_key}` | JSON `[{listing_id, score}]`, capped at `TOP_N`; each entry also carries the `seller_id` / `category_id` / `visible` it has in the `item_attributes@v2` snapshot (same for the item, popular and legacy `recs:v1:*` entries) |
 | Redis | `recs:v1:gen:<model_version>:item:{listing_id}` | Similar items, same shape |
 | Redis | `recs:v1:gen:<model_version>:popular` | Popularity fallback (summed weight), same shape |
@@ -212,11 +212,11 @@ mirrors it. `make check-env` (`tests/test_env_drift.py`) fails if the two drift,
 | Runtime | `ENV` (local), `LOG_LEVEL` (info) |
 | Spark | `SPARK_MASTER` (local[*]), `SPARK_APP_NAME` (recsys-als) |
 | Registry | `MLFLOW_TRACKING_URI` (empty; required for training, exit 2 without it) |
-| Dataset | `DATASET_DIR` (/features/datasets/als_interactions/v3), `DATASET_PATH` (empty; an explicit file, overrides `DATASET_DIR`), `MAX_DATASET_AGE_MINUTES` (0 = guard off; rejects an older snapshot) |
+| Dataset | `DATASET_DIR` (/features/datasets/als_interactions/v4), `DATASET_PATH` (empty; an explicit file, overrides `DATASET_DIR`), `MAX_DATASET_AGE_MINUTES` (0 = guard off; rejects an older snapshot) |
 | Interactions | `MIN_INTERACTIONS_PER_USER` (1), `MIN_INTERACTIONS_PER_ITEM` (1) |
 | ALS | `ALS_RANK` (64), `ALS_REG_PARAM` (0.05), `ALS_ALPHA` (40.0), `ALS_MAX_ITER` (15) |
 | Outputs | `TOP_N` (50), `QDRANT_URL` (http://localhost:6333), `QDRANT_ITEM_COLLECTION`, `QDRANT_USER_COLLECTION`, `REDIS_HOST` (localhost), `REDIS_PORT` (6379), `REDIS_PASSWORD` (empty), `REDIS_DATABASE` (0), `RECS_CACHE_PREFIX` (recs), `RECS_SCHEMA_VERSION` (v1), `RECS_CACHE_TTL_SECONDS` (172800) |
-| Two-Tower | `ENABLE_TWO_TOWER` (false), `QDRANT_TWO_TOWER_COLLECTION` (item_two_tower_vectors), `TWO_TOWER_DIM` (32), `ITEM_FEATURES_DIR` (/features/item_popularity/v2), `ITEM_FEATURES_PATH`, `USER_FEATURES_DIR` (/features/user_activity/v3), `USER_FEATURES_PATH`, `ITEM_ATTRIBUTES_DIR` (/features/item_attributes/v1), `ITEM_ATTRIBUTES_PATH`, `USER_PREFERENCES_DIR` (/features/user_preferences/v2), `USER_PREFERENCES_PATH`, `TWO_TOWER_REQUIRE_ATTRIBUTES` (false), `TWO_TOWER_MAX_CATEGORIES` (64), `TWO_TOWER_EPOCHS` (5), `TWO_TOWER_LR` (0.05), `TWO_TOWER_BATCH_SIZE` (256), `TWO_TOWER_TEMPERATURE` (0.1), `TWO_TOWER_MAX_PAIRS` (200000), `TWO_TOWER_HOLDOUT_FRACTION` (0.1; seeded random share of pairs the gate evaluates on) |
+| Two-Tower | `ENABLE_TWO_TOWER` (false), `QDRANT_TWO_TOWER_COLLECTION` (item_two_tower_vectors), `TWO_TOWER_DIM` (32), `ITEM_FEATURES_DIR` (/features/item_popularity/v3), `ITEM_FEATURES_PATH`, `USER_FEATURES_DIR` (/features/user_activity/v3), `USER_FEATURES_PATH`, `ITEM_ATTRIBUTES_DIR` (/features/item_attributes/v1), `ITEM_ATTRIBUTES_PATH`, `USER_PREFERENCES_DIR` (/features/user_preferences/v2), `USER_PREFERENCES_PATH`, `TWO_TOWER_REQUIRE_ATTRIBUTES` (false), `TWO_TOWER_MAX_CATEGORIES` (64), `TWO_TOWER_EPOCHS` (5), `TWO_TOWER_LR` (0.05), `TWO_TOWER_BATCH_SIZE` (256), `TWO_TOWER_TEMPERATURE` (0.1), `TWO_TOWER_MAX_PAIRS` (200000), `TWO_TOWER_HOLDOUT_FRACTION` (0.1; seeded random share of pairs the gate evaluates on) |
 | GBDT ranker | `ENABLE_GBDT` (false), `RANK_DATASET_DIR` (/features/datasets/rank_training/v2), `RANK_DATASET_PATH`, `GBDT_TREES` (40), `GBDT_MAX_DEPTH` (3), `GBDT_LEARNING_RATE` (0.1), `GBDT_MIN_LEAF` (10), `GBDT_HOLDOUT_FRACTION` (0.2), `GBDT_MAX_LIST` (30), `GBDT_MAX_LISTS` (50000), `GBDT_CTR_MIN_IMPRESSIONS` (3), `GBDT_ROWS_PATH` (empty). Features: every `as_of` snapshot under `ITEM_FEATURES_DIR` and `ITEM_ATTRIBUTES_DIR` |
 | Candidate attributes | `ITEM_ATTRIBUTES_V2_DIR` (/features/item_attributes/v2), `ITEM_ATTRIBUTES_V2_PATH` (empty; an explicit file, overrides the dir) |
 | Nearline | `KAFKA_BROKERS` (localhost:19092), `KAFKA_ANALYTICS_TOPIC` (analytics.events), `NEARLINE_CONSUMER_GROUP` (recsys.nearline), `NEARLINE_START_OFFSET` (latest), `NEARLINE_TTL_SECONDS` (86400), `NEARLINE_IDLE_EXIT_SECONDS` (0 = run until stopped) |
@@ -257,8 +257,8 @@ job trains again on the previous one while it is within `MAX_DATASET_AGE_MINUTES
 **Standalone**
 
 ```bash
-make sample SAMPLE=./data/datasets/als_interactions/v3      # tiny governed dataset (parquet + manifest)
-make run-local SAMPLE=./data/datasets/als_interactions/v3   # needs PySpark, Java, local Qdrant + Redis, and the two settings below
+make sample SAMPLE=./data/datasets/als_interactions/v4      # tiny governed dataset (parquet + manifest)
+make run-local SAMPLE=./data/datasets/als_interactions/v4   # needs PySpark, Java, local Qdrant + Redis, and the two settings below
 make docker-build && make docker-run   # both build from the monorepo root
 # by hand, from the monorepo root: docker build -f contexts/ai/recsys/Dockerfile -t agora-recsys .
 ```
@@ -330,7 +330,7 @@ Java is required; the former bitnami/spark base is gone). `pyproject.toml` requi
 
 `recsys/ranker/` trains a LambdaRank gradient-boosted tree model (numpy, no new dependency; the artifact is JSON a
 service scores in pure Python) on the governed `rank_training@v2` impressions (featurestore `dataset`). The input
-vector is `contract.RANKING_FEATURES`: the seven `item_popularity@v2` features in registry order, then
+vector is `contract.RANKING_FEATURES`: the seven `item_popularity@v3` features in registry order, then
 `item_attributes@v1.price`, from the featurestore snapshot in force at each impression (rows older than every snapshot are
 dropped). The `ctr_7d` slot is replaced by a position-debiased CTR over the TRAIN rows (the row's own outcome removed), recorded per row as
 `ctr_source` `debiased` or `fallback`; `GBDT_ROWS_PATH` writes every row for audit. The latest `GBDT_HOLDOUT_FRACTION` of

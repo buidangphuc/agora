@@ -59,16 +59,19 @@ type Repository interface {
 	// UpsertSellerListing stamped with the current time.
 	IndexSellerListing(ctx context.Context, sellerID, listingID string) error
 	// UpsertSellerListing records a published listing for its seller. Idempotent:
-	// a redelivered event keeps the original createdAt (the feed's sort key), and
-	// a listing is only ever owned by one seller.
-	UpsertSellerListing(ctx context.Context, sellerID, listingID string, createdAt time.Time) error
+	// a redelivered event keeps the original created_at (the feed's sort key), and
+	// a listing is only ever owned by one seller. at is the time of the event: an
+	// event older than the last one applied to the listing changes nothing, and one
+	// without a time (zero) counts only while no time is stored.
+	UpsertSellerListing(ctx context.Context, sellerID, listingID string, at time.Time) error
 	// ListingSeller returns the seller that owns listingID per the seller_listings
 	// projection (fed by listing.events). found=false when the projection has no
 	// owner for it (not yet consumed, or removed).
 	ListingSeller(ctx context.Context, listingID string) (sellerID string, found bool, err error)
 	// RemoveSellerListing drops a deleted or unpublished listing from the feed
-	// source. Idempotent; removing an unknown listing is a no-op.
-	RemoveSellerListing(ctx context.Context, listingID string) error
+	// source, under the same rule on the time of the event. Idempotent; removing
+	// an unknown listing is a no-op.
+	RemoveSellerListing(ctx context.Context, listingID string, at time.Time) error
 }
 
 // FeedCursor encodes the keyset position of the follow feed: the last row's

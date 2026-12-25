@@ -35,7 +35,7 @@ def add_consent(input_dir, consent):
     pq.write_table(table, path)
 
 
-VERSIONS = {"als_interactions": 3, "rank_training": 2}
+VERSIONS = {"als_interactions": 4, "rank_training": 2}
 
 
 def build(dirs, env, name="als_interactions", key=("user_key", "listing_id")):
@@ -124,7 +124,7 @@ def test_legacy_parquet_without_consent_columns_loads_and_is_denied(dirs, env):
     assert "consent_personalization" not in cols and "consent_version" not in cols
     rows, manifest, _ = build(dirs, env)  # exit 0: absent columns do not fail the build
     assert rows == {}
-    assert (manifest["name"], manifest["version"], manifest["rows"]) == ("als_interactions", 3, 0)
+    assert (manifest["name"], manifest["version"], manifest["rows"]) == ("als_interactions", 4, 0)
 
 
 LISTINGS = [

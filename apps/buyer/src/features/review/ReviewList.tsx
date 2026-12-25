@@ -51,6 +51,23 @@ function ReviewItem({ review }: { review: ViewReview }) {
         </div>
       )}
 
+      {review.reply && (
+        <div
+          data-testid="review-reply"
+          className="space-y-1 rounded-xl bg-surface-muted p-4"
+        >
+          <p className="flex flex-wrap items-center gap-x-2 text-sm font-semibold text-text-primary">
+            Phản hồi của shop
+            <span className="text-xs font-normal text-text-secondary">
+              {review.reply.createdAt}
+            </span>
+          </p>
+          <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-text-primary">
+            {review.reply.body}
+          </p>
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center gap-3 pt-1">
         <ReviewHelpfulButton
           reviewId={review.id}
