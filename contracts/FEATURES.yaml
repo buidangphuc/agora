@@ -4496,7 +4496,7 @@ features:
     services: [contracts]
     acceptance:
       - "When the descriptor test reads `OrderShipReminder`"
-      - "Then its fields equal the list above, a message with every field set round-trips, and the comment states the rules above"
+      - "Then its fields equal the list above without any other field, so it does not name the buyer, a message with every field set round-trips, and the comment states the rules above"
     tags: [order-lifecycle-contract, unit]
     status: not-testable
     tests:

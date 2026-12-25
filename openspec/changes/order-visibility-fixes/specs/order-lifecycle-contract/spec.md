@@ -6,7 +6,7 @@
 
 #### Scenario: Order lifecycle contract: The ship reminder has fixed fields and documented semantics
 - **WHEN** the descriptor test reads `OrderShipReminder`
-- **THEN** its fields equal the list above, a message with every field set round-trips, and the comment states the rules above
+- **THEN** its fields equal the list above without any other field, so it does not name the buyer, a message with every field set round-trips, and the comment states the rules above
 - **VERIFIED BY**: `contracts/platform/order/v1/lifecycle_compat_test.go` `TestLifecycleContract_ShipReminderIsFixedAndDocumented`
 
 #### Scenario: Order lifecycle contract: The ship reminder envelope matches the contract
