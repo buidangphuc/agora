@@ -1,6 +1,6 @@
 # Backlog: plan for every point
 
-Status: FINAL, 2026-12-24. Built: K6 and F1 (wave 4a, 2026-12-25), V1 (PR 166) and V2 (with the test rework); V3 is reduced to a scan of real pages. This continues [plan.md](plan.md): waves 2 to 8 stay as they are, a few packages here are pulled into them, and the rest runs as waves 9 to 19. Details: [backlog-packages.md](backlog-packages.md). Rules, sizes and the definition of done are those of plan.md.
+Status: FINAL, 2026-12-24. Merged: P2 change A (PR 161), P11 (PR 162), K6 and F1 (wave 4a, PR 167), V1 (PR 166) and V2 (with the test rework, PR 170); V3 is reduced to a scan of real pages. Open: every other package of section 2, and P2 change B in wave 10. This continues [plan.md](plan.md): waves 2 to 8 stay as they are, a few packages here are pulled into them, and the rest runs as waves 9 to 19. Details: [backlog-packages.md](backlog-packages.md). Rules, sizes and the definition of done are those of plan.md.
 
 ## 1. Owner decisions, 2026-12-24
 
@@ -56,7 +56,7 @@ Smaller choices are under "Decisions" of each package. They follow the recommend
 | K16 | Addresses use administrative units, not free text | L | high | next | N-25 |
 | K17 | The rest of the closed value lists: KYC document type, reasons, wallet entries, voucher codes, plan limits | M | high | next | N-26 |
 | K18 | Variant colour and size come from a list | L | high | next | N-27 |
-| K19 | Login by phone number or email instead of a username | M | high | after wave 4 | N-28 |
+| K19 | Login by phone number or email instead of a username | M | high | with wave 5 | N-28 |
 | V5 | E2e runs on released images; a machine builds only the unit that is changed | L | high | after A5 | N-29 |
 | V6 | Leftovers of the test rework | S | medium | next | N-30 |
 | K20 | The assistant reads budgets and sizes correctly | S | low | 12 | N-31 |

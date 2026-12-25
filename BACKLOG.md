@@ -4,12 +4,12 @@ Open points that no active plan covers. Planned work is in `plans/<id>/` and `op
 
 - One line per point. A point that is done or no longer wanted is deleted; git history keeps it.
 - A point waits until its trigger happens. Then it becomes an OpenSpec change.
-- Ids are labels. `P`, `S`, `X` and `C` ids come from the review of 2026-12-23, `N` ids are newer. The next free one is N-32.
+- Ids are labels. `P`, `S`, `X` and `C` ids come from the review of 2026-12-23, `N` ids are newer. The next free one is N-35.
 - The first product review is at the local git tag `archive/pm-review-2026-10`.
 
 ## Points
 
-Every other point is planned in `plans/after-track-d/backlog.md` since 2026-12-24. The designs of the points below are there too, except for N-14 to N-19, which have no design yet.
+Every other point is planned in `plans/after-track-d/backlog.md` since 2026-12-24. The designs of the points below are there too, except for N-14 to N-19 and N-32 to N-34, which have no design yet.
 
 | Id | Point | Owner | Trigger |
 |---|---|---|---|
@@ -17,7 +17,7 @@ Every other point is planned in `plans/after-track-d/backlog.md` since 2026-12-2
 | P2-Q28 | Check identities with a real eKYC vendor. An admin reviews the documents by hand today. | Owner | The owner decides to launch to the public. |
 | P2-Q15 | Magic Listing reads the product photo (package P6). Prices from comparable listings are planned. | Owner | The ai service gets a model that reads images, and about 30 real product photos exist to judge it. |
 | P2-Q26 | Rank search results with a model learned from impressions and clicks. | Owner | Real buyers search every day and their clicks are recorded. |
-| P2-Q36 | Send reminders outside the app (flash sale, check-in, abandoned cart), by email first. | Owner | The password reset mail works and the owner has a real sender account. |
+| P2-Q36 | Send reminders outside the app (flash sale, check-in, abandoned cart), by email first. | Owner | The owner has a real sender account. The password reset mail works since 2026-12-25, with the mock sender. |
 | N-01 | Mobile app. The contract, tokens and validation can be shared; the screens cannot. | Owner | The owner decides to build one. Start with a trial of login, session refresh and one listing page. |
 | N-14 | Separate switches for the shopping assistant and for each payment method. Today only checkout and flash sale can be turned off without a deploy (`checkout-enabled`, `flash-sale-enabled`). | Owner | A real payment provider or a real language model is to be connected. |
 | N-15 | Rotate the JWT signing key without a break. ADR-0006 describes a key set that lists the old and the new key, but identity publishes only the key it signs with. | Owner | The owner plans a public launch, or the key must be replaced. |
@@ -25,6 +25,9 @@ Every other point is planned in `plans/after-track-d/backlog.md` since 2026-12-2
 | N-17 | Show which searches return nothing, and how often. The search report counts only searches that showed a result. | Owner | Real buyers search every day. |
 | N-18 | Measure how fast the pages load and respond for real visitors (LCP, INP, CLS). | Owner | The owner plans a public launch. |
 | N-19 | Delete old carts and uploaded images that no listing uses. Nothing removes them today. | Owner | The tables or the bucket grow noticeably, or a retention period is set. |
+| N-32 | The buyer sees the discount of a bundle on each order line. Today the lines of the buyer's order pages show the price before the discount, so they do not add up to the total; the seller's pages show the net amount. | Owner | The owner wants both sides to show the same line amounts. |
+| N-33 | A limit on how many images one seller can store, and a check that the content of an uploaded file matches its type. Today each file is limited to 10 MB, but not their number. | Owner | The bucket grows noticeably, or the owner plans a public launch. |
+| N-34 | A Vietnamese title on the shopping assistant page. It shows "RAG AI COPILOT", although listing search in the AI service was removed. | Owner | The owner chooses the text. |
 
 ## Questions for the DPO and legal
 
