@@ -11,6 +11,38 @@ import (
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 )
 
+func confirmed(store.Voucher, bool) error { return nil }
+
+func TestAnUnconfirmedDeletionChangesNothing(t *testing.T) {
+	pool := newTestPool(t)
+	repo := store.NewPostgresVoucherRepository(pool)
+	ctx := t.Context()
+	refused := errors.New("audit is down")
+	for code, used := range map[string]bool{"UNUSED": false, "USED": true} {
+		v := createPublic(t, repo, code, nil)
+		saveAll(t, repo, "u1", v)
+		if used {
+			seedErasureReservation(t, pool, "r1", v.ID, "b1", 10)
+		}
+		rows := func() string {
+			return rowJSON(t, pool, `SELECT to_jsonb(v)::text || (SELECT count(*) FROM voucher_saves s WHERE s.voucher_id = v.id) FROM vouchers v WHERE v.id = '`+v.ID+`'`)
+		}
+		before := rows()
+		var told string
+		var archive bool
+		_, err := repo.Delete(ctx, v.ID, v.EndsAt, func(got store.Voucher, a bool) error {
+			told, archive = got.Code, a
+			return refused
+		})
+		if !errors.Is(err, refused) || told != v.Code || archive != used {
+			t.Errorf("used=%v: err=%v, confirm got %q archive=%v", used, err, told, archive)
+		}
+		if after := rows(); before == "" || after != before {
+			t.Errorf("used=%v: the voucher changed:\nbefore %s\nafter  %s", used, before, after)
+		}
+	}
+}
+
 func TestAReservationKeepsItsVoucherRow(t *testing.T) {
 	pool := newTestPool(t)
 	seedErasureVoucher(t, pool, "v1", "USED", store.VoucherKindStandard, "", "")
@@ -39,11 +71,11 @@ func TestTheArchiveKeepsReservationsAndDropsSaves(t *testing.T) {
 	}
 	before := reservationRows(t, pool)
 
-	if _, err := repo.Delete(ctx, v.ID, myNow); !errors.Is(err, store.ErrVoucherNotDeletable) {
+	if _, err := repo.Delete(ctx, v.ID, myNow, confirmed); !errors.Is(err, store.ErrVoucherNotDeletable) {
 		t.Fatalf("deleting a running voucher = %v, want ErrVoucherNotDeletable", err)
 	}
 	end := v.EndsAt
-	archived, err := repo.Delete(ctx, v.ID, end)
+	archived, err := repo.Delete(ctx, v.ID, end, confirmed)
 	if err != nil || !archived {
 		t.Fatalf("Delete = %v err=%v, want an archive", archived, err)
 	}
@@ -60,7 +92,7 @@ func TestTheArchiveKeepsReservationsAndDropsSaves(t *testing.T) {
 	if list, err := repo.List(ctx, "", 50, 0); err != nil || len(list) != 0 {
 		t.Errorf("list after the archive = %v err=%v, want none", list, err)
 	}
-	if _, err := repo.Delete(ctx, v.ID, end); !errors.Is(err, store.ErrVoucherNotFound) {
+	if _, err := repo.Delete(ctx, v.ID, end, confirmed); !errors.Is(err, store.ErrVoucherNotFound) {
 		t.Errorf("deleting an archived voucher = %v, want ErrVoucherNotFound", err)
 	}
 }
@@ -83,7 +115,15 @@ func TestAReservationAndADeletionNeverMissEachOther(t *testing.T) {
 		start, deleted, reserved := make(chan struct{}), make(chan deletion, 1), make(chan error, 1)
 		go func() {
 			<-start
-			archived, err := vouchers.Delete(ctx, v.ID, myNow)
+			time.Sleep(time.Duration(i%6) * 500 * time.Microsecond)
+			told := false
+			archived, err := vouchers.Delete(ctx, v.ID, myNow, func(_ store.Voucher, archive bool) error {
+				told = archive
+				return nil
+			})
+			if err == nil && told != archived {
+				err = fmt.Errorf("confirm was told archive=%v, the deletion archived=%v", told, archived)
+			}
 			deleted <- deletion{archived, err}
 		}()
 		go func() {
@@ -122,7 +162,7 @@ func TestAnArchivedVoucherTakesNoNewReservation(t *testing.T) {
 	ctx := t.Context()
 	v := createPublic(t, vouchers, "ARCHIVED", nil)
 	seedErasureReservation(t, pool, "r1", v.ID, "b1", 10)
-	if _, err := vouchers.Delete(ctx, v.ID, v.EndsAt); err != nil {
+	if _, err := vouchers.Delete(ctx, v.ID, v.EndsAt, confirmed); err != nil {
 		t.Fatal(err)
 	}
 	late := store.Reservation{ReservationID: "late", VoucherID: v.ID, BuyerID: "b1"}

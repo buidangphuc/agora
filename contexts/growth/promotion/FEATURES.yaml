@@ -10639,6 +10639,25 @@ features:
         - "contexts/growth/promotion/internal/rpc/voucher_delete_test.go::TestDeletingAUsedVoucherArchivesIt"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: promotion.promotion-admin-vouchers.voucher-delete-the-audit-event-agrees-with-the-decision
+    title: "Voucher delete: The audit event agrees with the decision"
+    persona: admin
+    priority: P1
+    summary: "Voucher delete: The audit event agrees with the decision (change platform-voucher-delete)"
+    entry_route: /admin/vouchers
+    services: [promotion, gateway, audit]
+    acceptance:
+      - "When an admin deletes a voucher without a reservation, one with a reservation that is not committed yet, and one that gets its first reservation just before the row is locked"
+      - "Then the event of the first has `used` false and the response `archived` false, and the other two have `used` true and `archived` true"
+    tags: [platform-voucher-delete]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/voucher/voucher_delete_test.go::TestTheDeletionAuditFollowsTheReservations"
+      integration:
+        - "contexts/growth/promotion/internal/store/voucher_delete_pg_test.go::TestAReservationAndADeletionNeverMissEachOther"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: promotion.promotion-admin-vouchers.voucher-delete-only-a-finished-platform-voucher-can-be-deleted
     title: "Voucher delete: Only a finished platform voucher can be deleted"
     persona: admin
@@ -10688,6 +10707,8 @@ features:
     tests:
       unit:
         - "contexts/growth/promotion/internal/rpc/voucher_delete_test.go::TestNoVoucherIsDeletedWhileAuditIsDown"
+      integration:
+        - "contexts/growth/promotion/internal/store/voucher_delete_pg_test.go::TestAnUnconfirmedDeletionChangesNothing"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.promotion-admin-vouchers.voucher-delete-a-deleted-voucher-leaves-the-lists-in-the-browser

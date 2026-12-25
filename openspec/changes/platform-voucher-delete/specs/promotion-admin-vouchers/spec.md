@@ -36,7 +36,7 @@ The event SHALL hold `used`, which is `true` exactly when the voucher is archive
 #### Scenario: Voucher delete: Audit down changes nothing
 - **WHEN** an admin deletes a stopped voucher while audit is down
 - **THEN** the call answers `UNAVAILABLE` with `AUDIT_UNAVAILABLE` and the voucher is still listed
-- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/voucher_delete_test.go` `TestNoVoucherIsDeletedWhileAuditIsDown`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/voucher_delete_test.go` `TestNoVoucherIsDeletedWhileAuditIsDown`, `contexts/growth/promotion/internal/store/voucher_delete_pg_test.go` `TestAnUnconfirmedDeletionChangesNothing`
 
 ### Requirement: Admin app screens for the deletion
 
