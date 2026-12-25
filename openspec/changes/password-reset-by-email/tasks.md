@@ -27,7 +27,7 @@
 
 - [ ] 6.1 buyer: link on the login page, pages `/forgot-password` and `/reset-password`
 - [ ] 6.2 seller: link on the login page
-- [ ] 6.3 README and FEATURES.yaml
+- [ ] 6.3 README and FEATURES.yaml of the web apps
 
 ## 7. Verification
 
