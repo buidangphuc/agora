@@ -406,5 +406,5 @@ again before the decision is stored, and SHALL fail when the storage does not an
 
 #### Scenario: Each document keeps its own ETag
 - **WHEN** a submission with two documents is stored
-- **THEN** each document row holds the ETag that was read for its object, and a document stored before this change holds an empty one that matches no object
-- **VERIFIED BY**: `contexts/identity/verification/internal/store/document_etag_pg_test.go` `TestSubmitStoresTheETagOfEachDocument`; `contexts/identity/verification/internal/store/document_etag_pg_test.go` `TestDocumentETagMigrationGoesDownAndUpWithStoredDocuments`
+- **THEN** each document row holds the ETag that was read for its object
+- **VERIFIED BY**: `contexts/identity/verification/internal/store/document_etag_pg_test.go` `TestSubmitStoresTheETagOfEachDocument`

@@ -5,35 +5,6 @@ Defines how `engagement` runs on the Go SDK: migrations, required database, heal
 
 ## Requirements
 
-### Requirement: Migrations are applied by a subcommand and never at boot
-
-The binary SHALL implement `migrate up`: it SHALL apply every pending migration of the embedded `internal/store/migrations` files with the SDK `migrate.Up` against `DATABASE_URL` and exit 0, also when nothing is pending, and exit non-zero with the error when the database is unreachable or a migration fails. The subcommand SHALL load only the `Runtime` and `Postgres` settings groups, so a migrate job needs neither Kafka nor upstream variables. `app.Run` SHALL NOT apply any migration. The migrations SHALL be embedded in the image (`internal/store/migrations.go`), so the same image serves the service and its migrate job.
-
-#### Scenario: Engagement SDK: migrate up applies the embedded migrations
-- **WHEN** `app.Migrate` runs against an empty Postgres with the embedded file `0001_init`
-- **THEN** it returns nil, every table of the service exists including `engagement_outbox_events`, and the version recorded by golang-migrate is 1
-- **VERIFIED BY**: `engagement` `internal/app` `TestMigrateUpAppliesEmbeddedMigrations`
-
-#### Scenario: Engagement SDK: migrate up with nothing pending succeeds
-- **WHEN** `app.Migrate` runs a second time against the same database
-- **THEN** it returns nil and the recorded version is still 1
-- **VERIFIED BY**: `engagement` `internal/app` `TestMigrateUpTwiceIsNoOp`
-
-#### Scenario: Engagement SDK: migrate up fails loudly
-- **WHEN** `app.Migrate` runs with a `DATABASE_URL` that points at a closed port, and `main` runs with the argument `migrate up` and that variable
-- **THEN** `app.Migrate` returns a non-nil error and the process exits with a non-zero status
-- **VERIFIED BY**: `engagement` `internal/app` `TestMigrateUpUnreachableDatabaseFails`
-
-#### Scenario: Engagement SDK: The service never migrates at boot
-- **WHEN** `app.Run` starts against a database on which no migration was applied
-- **THEN** no table and no `schema_migrations` row exists after `app.Run` returned
-- **VERIFIED BY**: `engagement` `internal/app` `TestRunDoesNotMigrate`
-
-#### Scenario: Engagement SDK: The migrate job needs only the database url
-- **WHEN** the `migrate up` settings are loaded with only `ENV=local` and `DATABASE_URL` set
-- **THEN** loading succeeds and `UPSTREAM_ORDER_ADDR`, `UPSTREAM_AUDIT_ADDR` and `KAFKA_BROKERS` are not required
-- **VERIFIED BY**: `engagement` `internal/config` `TestMigrateSettingsNeedOnlyDatabase`
-
 ### Requirement: The database is required at boot and readiness follows it
 
 `app.Run` SHALL open Postgres with `postgres.Open` in every `ENV` and SHALL return an error before the gRPC port opens when the database is unreachable. The health server SHALL register one readiness check, `postgres`; Kafka SHALL NOT be a readiness check (readiness is Postgres only, because engagement has no required upstream health check: `order` and `audit` are called per request and fail the request, not the pod). The overall status (service name empty) SHALL be NOT_SERVING while the check fails. The `liveness` service SHALL stay SERVING while the check fails. A Kafka outage SHALL NOT change either status.
@@ -363,9 +334,9 @@ The initial migration `0001_init` SHALL create `engagement_outbox_events` with t
 - **VERIFIED BY**: `engagement` `internal/store` `TestInitialMigrationFilesAndDown`
 
 #### Scenario: Engagement SDK: Service role keeps its grants
-- **WHEN** `0001_init` is applied by the migration owner role on a schema with default privileges for the service role
+- **WHEN** `0001_init` is applied by the migration owner role
 - **THEN** the service role can insert into and select from `engagement_outbox_events` and the legacy `outbox` table
-- **VERIFIED BY**: `engagement` `internal/store` `TestMigrationServiceRoleKeepsGrants`
+- **VERIFIED BY**: `engagement` `internal/store` `TestMigrationFolder`
 
 ### Requirement: The follow feed lists published listings of followed sellers
 
@@ -589,7 +560,7 @@ The service SHALL consume `KAFKA_LISTING_TOPIC` with group `KAFKA_CONSUMER_GROUP
 
 ### Requirement: engagement follows the ADR-0016 layout and keeps no runtime fallback
 
-`contexts/community/engagement` SHALL be a package tree of the root module and SHALL hold no `go.mod`, codegen template, `Dockerfile` or `third_party` directory of its own (`go-root-module`). The root `Makefile` SHALL run its gate with `UNIT=contexts/community/engagement` and lint with `packages/go/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`. `cmd/server/main.go` SHALL only dispatch the `migrate up` subcommand to `internal/app.Migrate` or load settings and call `internal/app.Run`. The packages `bootstrap`, `grpcserver`, `observability`, `interceptor`, `handler`, `service`, `repository` and `consumer` SHALL NOT exist. Non-test Go files SHALL NOT contain `InMemory`, `Noop` or `RequireDurableStorage`, no non-test file SHALL import the fake-store package `internal/store/storetest`, and the service SHALL NOT read an environment variable that switches Postgres, Kafka, the outbox, a consumer or the sweep on or off.
+`contexts/community/engagement` SHALL be a package tree of the root module and SHALL hold no `go.mod`, codegen template, `Dockerfile` or `third_party` directory of its own (`go-root-module`). The root `Makefile` SHALL run its gate with `UNIT=contexts/community/engagement` and lint with `packages/go/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`. `cmd/server/main.go` SHALL only load settings and call `internal/app.Run`. The packages `bootstrap`, `grpcserver`, `observability`, `interceptor`, `handler`, `service`, `repository` and `consumer` SHALL NOT exist. Non-test Go files SHALL NOT contain `InMemory`, `Noop` or `RequireDurableStorage`, no non-test file SHALL import the fake-store package `internal/store/storetest`, and the service SHALL NOT read an environment variable that switches Postgres, Kafka, the outbox, a consumer or the sweep on or off.
 
 #### Scenario: Engagement SDK: Old packages are gone
 - **WHEN** the packages under `internal/` are listed
@@ -610,3 +581,12 @@ The service SHALL consume `KAFKA_LISTING_TOPIC` with group `KAFKA_CONSUMER_GROUP
 - **WHEN** the files of `engagement` are listed
 - **THEN** no `Makefile`, `make/`, `go-service.mk` or `.golangci.yml` exists there, otherwise the test fails and names the file
 - **VERIFIED BY**: `engagement` `internal/docs` `TestMakefileUsesSharedFiles`
+
+### Requirement: engagement never migrates at boot
+
+`app.Run` SHALL NOT apply any migration. The SQL is in `contexts/community/migrations/engagement`.
+
+#### Scenario: Engagement SDK: The service never migrates at boot
+- **WHEN** `app.Run` starts against a database on which no migration was applied
+- **THEN** no table of the service and no `schema_migrations` row exists after `app.Run` returned
+- **VERIFIED BY**: `engagement` `internal/app` `TestRunDoesNotMigrate`

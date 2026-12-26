@@ -12,7 +12,7 @@ Flow: `merge -> deploy.py (test, build, push, release file) -> ArgoCD -> healthy
 | Release what a merge changed | `e2e/.venv/bin/python tools/devenv/pipeline.py auto dev`, or the workflow `release` |
 | Switch an environment on or off | `e2e/.venv/bin/python tools/devenv/deploy.py <env> --running on\|off`, or the form `switch` |
 | Status | `make -C infra/cluster status` |
-| Smoke | `curl -k https://api.dev.localtest.me/healthz`; the `@smoke` scenarios run on a preview: `agora_env.py preview e2e <id>` |
+| Smoke | `curl -k https://api.dev.localtest.me/healthz` prints `ok`; the `@smoke` scenarios run on a preview: `agora_env.py preview e2e <id>` |
 | Rollback | `e2e/.venv/bin/python tools/devenv/deploy.py dev <context> --rollback` |
 
 `dev` runs with `ENV=local`, `staging` with `ENV=staging`. `staging` is off at first; a deploy switches it on. It gets only releases that are healthy in `dev`; its stores (`platform`) come from `main`. There is no prod.

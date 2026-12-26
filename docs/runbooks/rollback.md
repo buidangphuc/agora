@@ -23,7 +23,7 @@ Or the form `rollback` at `http://localhost:3030/ci/agora/actions`. Both return 
 ## Drill
 1. Note the version: `kubectl -n agora-dev get deploy <service> -o jsonpath='{.spec.template.spec.containers[0].image}'`.
 2. Release a change of the context, then run the rollback.
-3. The image is the one of step 1, `kubectl -n argocd get applications` shows the context Synced and Healthy, and `curl -k https://api.dev.localtest.me/healthz` answers 200.
+3. The image is the one of step 1, `kubectl -n argocd get applications` shows the context Synced and Healthy, and `curl -k https://api.dev.localtest.me/healthz` prints `ok` (an empty 200 is ingress-nginx, not the gateway).
 4. Fill in the log.
 
 ## Drill log

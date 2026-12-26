@@ -5,32 +5,6 @@ Defines how `search` starts, applies migrations, depends on Postgres and OpenSea
 
 ## Requirements
 
-### Requirement: The server binary migrates through a migrate up subcommand and never at boot
-
-`/server migrate up` SHALL load `config.LoadMigrate` (`ENV` and `DATABASE_URL` required; no `GRPC_PORT`, OpenSearch or Kafka key), apply the embedded migrations through the SDK `migrate.Up`, and exit 0, or exit non-zero with a message naming the failure. `app.Run` SHALL NOT apply migrations. The indexer SHALL have no `migrate` subcommand.
-
-#### Scenario: migrate up applies the embedded migrations
-- **GIVEN** an empty Postgres database
-- **WHEN** `app.Migrate` runs with `ENV=local` and that `DATABASE_URL`, and then runs a second time
-- **THEN** the table `saved_searches` exists after the first run, both runs return nil, and the second run changes no row of the migration version table
-- **VERIFIED BY**: `contexts/catalog/search/internal/app` `TestMigrateUpAppliesEmbeddedMigrations`
-
-#### Scenario: migrate up with an unreachable database fails
-- **WHEN** `app.Migrate` runs with a `DATABASE_URL` that points at a closed port
-- **THEN** it returns an error within 10 seconds and the `/server migrate up` process exits non-zero
-- **VERIFIED BY**: `contexts/catalog/search/internal/app` `TestMigrateUpFailsOnUnreachableDatabase`
-
-#### Scenario: migrate up needs only ENV and DATABASE_URL
-- **WHEN** `config.LoadMigrate` runs with `ENV=production` and `DATABASE_URL` set, and no `GRPC_PORT`, `OPENSEARCH_URL` or `KAFKA_BROKERS`; and again with `DATABASE_URL` unset
-- **THEN** the first returns settings and a nil error and the second returns an error that names `DATABASE_URL`
-- **VERIFIED BY**: `contexts/catalog/search/internal/config` `TestLoadMigrateNeedsOnlyEnvAndDatabaseURL`
-
-#### Scenario: The server does not migrate at boot
-- **GIVEN** an empty Postgres database and a reachable OpenSearch stub
-- **WHEN** `app.Run` starts
-- **THEN** the table `saved_searches` does not exist after boot
-- **VERIFIED BY**: `contexts/catalog/search/internal/app` `TestRunDoesNotMigrate`
-
 ### Requirement: The query server boots only with Postgres and OpenSearch reachable
 
 `app.Run` SHALL open Postgres with `postgres.Open` and ensure the OpenSearch index before it listens. When either is unreachable, `Run` SHALL return an error and the process SHALL exit non-zero, in every `ENV`. The non-test sources of `search` SHALL contain no in-memory saved-search store, no `RequireDurableStorage` and no `DATABASE_ENABLED`.
@@ -477,3 +451,13 @@ The indexer SHALL consume `KAFKA_LISTING_TOPIC` (default `listing.events`) in gr
 - **WHEN** the broker of a running indexer stops and later starts again
 - **THEN** the overall status turns NOT_SERVING within 11 s and SERVING again within 60 s of the restart, `liveness` stays SERVING and `RunIndexer` does not return
 - **VERIFIED BY**: `contexts/catalog/search/internal/app` `TestIndexerReadinessFollowsKafka`
+
+### Requirement: The query server never migrates at boot
+
+`app.Run` SHALL NOT apply migrations. Neither the server nor the indexer SHALL have a `migrate` subcommand.
+
+#### Scenario: The server does not migrate at boot
+- **GIVEN** an empty Postgres database and a reachable OpenSearch stub
+- **WHEN** `app.Run` starts
+- **THEN** the table `saved_searches` does not exist after boot
+- **VERIFIED BY**: `contexts/catalog/search/internal/app` `TestRunDoesNotMigrate`

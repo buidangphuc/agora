@@ -39,8 +39,8 @@
   Evidence: 2026-12-25, refused in 2 s; the three commands of the runbook worked as written, and the fix was healthy at version 4.
 - [x] 7.5 A migration of more than 240 seconds is not cut off
   Evidence: 2026-12-25, a migration with `pg_sleep(330)` ran in one Job, `still runs, waiting longer`, healthy after 430 s with the tests.
-- [ ] 7.6 The form `deploy` with `edge` and `growth` in the text field promotes both; a wrong name is refused
-  Open: the form was not tried, because the workflows of this branch are not on the `main` of `ci/agora` yet. The command it runs is proven: `--further="growth"` promotes both, a wrong name is refused with the known names.
+- [x] 7.6 The form `deploy` with `edge` and `growth` in the text field promotes both; a wrong name is refused
+  Evidence: 2026-12-26, in Gitea on `main` at 24d3552d2: `edge` with `growth` in `further` promoted both in 80 s with the image tags of `dev`; `grwoth` was refused in 10 s, the run is red and names the known contexts, and `staging` did not change.
 - [x] 7.7 A rollback in `staging` leaves `dev` as it is
   Evidence: 2026-12-25, `growth` back in 26 s with the newest migration image kept; Applications and pods of `dev` identical.
 - [x] 7.8 A failed group with a context that is new in `staging`: the others come back, and ArgoCD deletes the Applications and pods of the new one

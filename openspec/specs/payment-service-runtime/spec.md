@@ -151,30 +151,6 @@ The gRPC health service SHALL report the overall status `""` from the registered
 - **THEN** `app.Run` does not return, `""` and `liveness` stay SERVING, and after the broker is back the next event is applied
 - **VERIFIED BY**: `contexts/payment/payment/internal/app` `TestServiceOutlivesABrokerThatStopsBeforeTheCommit`
 
-### Requirement: Migrations run only through the migrate subcommand
-
-The `server` binary SHALL accept the subcommand `migrate up`, which applies the embedded migrations of `contexts/payment/payment/internal/store/migrations` (`0001_init` and `0002_payout_queue`) with the SDK `migrate.Up` against `DATABASE_URL` and exits 0 on success, non-zero on failure. `app.Run` SHALL NOT apply, create or alter any schema. The compose stack SHALL run a `payment-migrate` service from the service image with `migrate up`, and the gitops chart SHALL run the same command in an Argo PreSync Job (deploy track).
-
-#### Scenario: The migrate subcommand applies every embedded migration
-- **WHEN** `server migrate up` runs against an empty Postgres
-- **THEN** it exits 0 and `payment_outbox_events` has the columns `seq`, `topic` and `traceparent`, and a second run exits 0 and changes nothing
-- **VERIFIED BY**: `payment` `internal/app` `TestMigrateUpAppliesEveryEmbeddedMigration`
-
-#### Scenario: The migrate subcommand fails on an unreachable database
-- **WHEN** `server migrate up` runs with a `DATABASE_URL` that refuses connections
-- **THEN** it exits non-zero and its log names the database open failure
-- **VERIFIED BY**: `payment` `internal/app` `TestMigrateUpFailsOnUnreachableDatabase` and `TestMigrateSubcommandRunsMigrationsAndFailsNonZero`
-
-#### Scenario: Booting the service never migrates
-- **WHEN** `app.Run` starts against an empty Postgres with no migration applied
-- **THEN** no table is created and the overall health status is NOT_SERVING
-- **VERIFIED BY**: `payment` `internal/app` `TestRunDoesNotMigrate`
-
-#### Scenario: Payout queue: The queue index is applied and reverted
-- **WHEN** the migrations are applied up, the down file of `0002_payout_queue` runs, then the down file of `0001_init`, then both up files
-- **THEN** `payout_requests` has the index on `(status, created_at, id)` after each up and not after the down, and no table is left after the down of `0001_init`
-- **VERIFIED BY**: `payment` `internal/store` `TestMigrationsApplyUpDownUp`
-
 ### Requirement: Docker-backed tests run and never skip
 
 The Postgres and Kafka test suites of `payment` SHALL run under `GO_SDK_REQUIRE_DOCKER=1`, and a missing Docker daemon SHALL fail the suite instead of skipping it. A skipped Docker-backed test SHALL count as a gate failure.
@@ -392,3 +368,17 @@ Handlers SHALL return errors through `grpcx.Status` with one `ErrorTable`. A sen
 - **WHEN** the directories under `contexts/payment/payment/internal` are listed
 - **THEN** `bootstrap`, `interceptor` and `grpcserver` are absent, and `internal/app`, `internal/config`, `internal/rpc`, `internal/payment`, `internal/settlement` and `internal/store` are present
 - **VERIFIED BY**: `payment` `internal/app` `TestHandRolledInfrastructurePackagesAreGone`
+
+### Requirement: payment never migrates at boot
+
+`app.Run` SHALL NOT apply, create or alter any schema. The migration `0001_init` of `contexts/payment/migrations/payment` SHALL be reversible.
+
+#### Scenario: Booting the service never migrates
+- **WHEN** `app.Run` starts against an empty Postgres with no migration applied
+- **THEN** no table of the service is created and the overall health status is NOT_SERVING
+- **VERIFIED BY**: `payment` `internal/app` `TestRunDoesNotMigrate`
+
+#### Scenario: Payout queue: The queue index is applied and reverted
+- **WHEN** `0001_init` is applied up, down and up again
+- **THEN** `payout_requests` has the index on `(status, created_at, id)` after each up, and no table is left after the down
+- **VERIFIED BY**: `payment` `internal/store` `TestMigrationsApplyUpDownUp`
