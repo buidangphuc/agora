@@ -30,7 +30,7 @@ OWNER_DECIDES = "nothing repairs a dirty database, the owner decides: docs/runbo
 RELEASED = ("go", "web")
 SAME_IMAGE = ("-q", "--provenance=false", "--build-arg", "SOURCE_DATE_EPOCH=0")
 ADDRESS = re.compile(r"(?m)^ARG (NEXT_PUBLIC_\w+)")
-NOT_CODE = re.compile(r"(^|/)(README|AGENTS|CLAUDE|CHANGELOG)\.md$|(^|/)docs/.*\.md$|(^|/)ci\.yaml$")
+NOT_CODE = re.compile(r"(^|/)(README|AGENTS|CLAUDE|CHANGELOG)\.md$|(^|/)docs/.*\.md$|(^|/)(ci|FEATURES)\.yaml$")
 ONLY_IN_GITEA = [":(exclude,glob)envs/*/releases/**", ":(exclude,glob)envs/e2e/initiatives/**", ":(exclude,glob)envs/*/state.yaml"]
 
 

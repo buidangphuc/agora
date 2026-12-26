@@ -30,8 +30,9 @@ tools/asdlc/ci_local.sh --docker-tools security web           # gitleaks, trivy,
 | security-review | not a default job. `claude -p "/security-review"` | never |
 
 A change to docs only selects no unit for `go`, `python` and `web`: `README.md`, `AGENTS.md`, `CLAUDE.md`, `CHANGELOG.md` and the `.md` files
-under a `docs/` directory. Any other `.md` counts as code, because some are read at run time (`apps/buyer/content/legal`,
-`contexts/ai/langfuse-setup/evaluators`). The unit tests that check a README then run with the next code change of the unit, or with `UNITS="<unit>"`.
+under a `docs/` directory. `FEATURES.yaml` counts as docs too: the job `features` checks it. Any other `.md` counts as code, because some are read at run time (`apps/buyer/content/legal`,
+`contexts/ai/langfuse-setup/evaluators`). The unit tests that check a README, and the seller test that looks for a removed text in every
+`.yaml` of the app (`removedText.test.ts`), then run with the next code change of the unit, or with `UNITS="<unit>"`. `deploy.py` uses the same rule: such a change releases nothing.
 
 A job that selects no unit is a SKIP; a unit named in `UNITS` that no selected job tests is a FAIL; a missing `buf`, `claude`, or both `gitleaks` and `trivy`
 (without `--docker-tools`) is a SKIP with a message; without `uv` the python job is a FAIL.
