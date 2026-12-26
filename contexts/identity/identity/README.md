@@ -201,7 +201,7 @@ and the session sweeper are always on.
 Admin seed: with `SEED_ADMIN_ENABLED=true` the user is created only if absent and an existing
 password is never overwritten. A missing or short password aborts startup. A seeding failure after
 that (for example a DB error) is only logged as a warning. The local compose stack enables it with a
-dev password; deployment manifests must not (gitops has a check). Older databases may still
+dev password; deployment manifests must not hold a value of it (gitops has a check). Older databases may still
 hold an `admin` / `admin123` row from earlier versions that seeded unconditionally: delete or
 rotate it (`users.password_hash` is bcrypt). Tokens already issued stay valid until they expire.
 

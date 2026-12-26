@@ -87,7 +87,7 @@ With `secrets.enabled: true` the container reads the Secret `<svc>-env` of its o
 `secrets.keys` in `services/<svc>.yaml` names the keys the Secret holds; `test_config_agreement.py` compares them with the code.
 
 - Environments: `infra/cluster/env-secrets.sh <env>` creates the Secrets before the first sync and before each release. It calls `db-secrets.sh` and adds every other key that `secrets.keys` of the service and `secrets.extraKeys` of the environment name, with a random `ERASURE_TOMBSTONE_SECRET`, `LOG_KEY_FP_SECRET`
-  and `REFRESH_TOKEN_HMAC_SECRET` and a generated signing key whose id is the name of the environment, and stops with the names of the keys it cannot generate. Only `dev` names `SEED_ADMIN_*`, for the login to the admin app; no manifest holds a value of them. `gateway` has no Secret in `dev`, so it uses the local default of `LOG_KEY_FP_SECRET`; in `staging` it reads `gateway-env`, because the strict mode has no default.
+  and `REFRESH_TOKEN_HMAC_SECRET` and a generated signing key whose id is the name of the environment, and stops with the names of the keys it cannot generate. Each environment names `SEED_ADMIN_*`, for the login to the admin app; no manifest holds a value of them. `gateway` has no Secret in `dev`, so it uses the local default of `LOG_KEY_FP_SECRET`; in `staging` it reads `gateway-env`, because the strict mode has no default.
 - Previews: `agora_env.py preview up` calls `db-secrets.sh` for `e2e-<id>`. A service without a database reads no Secret there; the keys that are not of the database come from the preview file.
 
 `platform/postgres` reads the passwords from `postgres-passwords`. It runs the same bootstrap as `infra/compose/postgres-init` (a test compares the two) when its data folder is empty, and the Job

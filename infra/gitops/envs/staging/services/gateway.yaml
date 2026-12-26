@@ -1,5 +1,9 @@
 env:
   TRUSTED_PROXIES: "admin"
+  RATE_LIMIT_RPS: "1000"
+  RATE_LIMIT_BURST: "2000"
+  TRACK_RATE_LIMIT_RPS: "1000"
+  TRACK_RATE_LIMIT_BURST: "2000"
 secrets:
   enabled: true
 ingress:

@@ -63,7 +63,10 @@ data:
 EOF
 
 log "3/4 ingress-nginx (ALB stand-in)"
-kubectl apply -f "https://raw.githubusercontent.com/kubernetes/ingress-nginx/${INGRESS_VERSION}/deploy/static/provider/kind/deploy.yaml"
+bash "${HERE}/../ingress-cert.sh"
+curl -fsSL "https://raw.githubusercontent.com/kubernetes/ingress-nginx/${INGRESS_VERSION}/deploy/static/provider/kind/deploy.yaml" |
+  yq '(select(.kind == "Deployment") | .spec.template.spec.containers[0].args) += ["--default-ssl-certificate=ingress-nginx/default-certificate"]' |
+  kubectl apply -f -
 kubectl -n ingress-nginx wait --for=condition=available deploy/ingress-nginx-controller --timeout=240s || \
   kubectl -n ingress-nginx rollout status deploy/ingress-nginx-controller --timeout=240s || true
 kubectl -n ingress-nginx wait --for=condition=complete job --all --timeout=240s

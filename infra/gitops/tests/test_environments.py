@@ -109,7 +109,7 @@ class Template(unittest.TestCase):
                 self.assertLessEqual(set(services_of(env)), set(CHART_SERVICES))
 
     def test_the_template_names_no_environment(self):
-        for path in (APPSETS, ROOT_APP, CLUSTER / "Makefile", CLUSTER / "env-secrets.sh"):
+        for path in (APPSETS, ROOT_APP, CLUSTER / "Makefile", CLUSTER / "env-secrets.sh", CLUSTER / "ingress-cert.sh"):
             for env in ENVIRONMENTS:
                 self.assertNotRegex(path.read_text(), rf"(?<![\w/]){env}(?!\w|/null|env/|/stdin)", path.name)
         for kind, name in (("platform", "platform"), ("services", "audit")):
@@ -210,7 +210,18 @@ class Isolation(unittest.TestCase):
 
 
 class Staging(unittest.TestCase):
-    def test_staging_is_strict_and_has_no_seed_and_no_mock_data(self):
+    def test_staging_has_the_limits_and_windows_of_the_e2e(self):
+        standing = yq_json((WORKSPACE / "e2e/compose/standing.yaml").read_text())["services"]
+        edge = yq_json((WORKSPACE / "infra/compose/services.yaml").read_text())["services"]["gateway"]["environment"]
+        limits = dict(item.split("=", 1) for item in edge if "RATE_LIMIT" in item)
+        self.assertEqual(len(limits), 4)
+        for name, wanted in (("gateway", limits), ("identity", standing["identity"]["environment"])):
+            for env, same in (("staging", wanted), ("dev", {})):
+                with self.subTest(env=env, service=name):
+                    container = of_kind(service(env, name), "Deployment")[0]["spec"]["template"]["spec"]["containers"][0]
+                    self.assertEqual({k: v for k, v in env_of(container).items() if k in wanted}, same)
+
+    def test_staging_is_strict_and_has_no_mock_data(self):
         self.assertEqual(set(services_of("staging")), set(services_of("dev")))
         self.assertEqual(stores_of("staging"), stores_of("dev"))
         self.assertEqual(yq_json((ENVS / "staging/state.yaml").read_text()), {"running": False})
@@ -349,8 +360,8 @@ class Secrets(unittest.TestCase):
     def test_staging_shares_no_secret_with_dev(self):
         dev, staging = self.generated("dev", "staging")
         self.assertIn("gateway-env/LOG_KEY_FP_SECRET", staging)
-        self.assertEqual({k for k in staging if k.rpartition("/")[2] in SEED}, set())
-        self.assertEqual(set(dev.values()) & set(staging.values()), set())
+        self.assertLessEqual({f"identity-env/{key}" for key in SEED}, set(staging))
+        self.assertEqual({k for k in staging if staging[k] in dev.values()}, {"identity-env/SEED_ADMIN_ENABLED"})
         self.assertEqual(staging["identity-env/JWT_KID"], "staging")
 
     def test_a_pod_uses_only_secrets_of_its_own_environment(self):
@@ -397,10 +408,10 @@ class Secrets(unittest.TestCase):
                 self.assertNotEqual(cluster.run("env-secrets.sh", *args).returncode, 0)
                 self.assertEqual(list(cluster.store.iterdir()), [])
 
-    def test_only_dev_has_a_seeded_admin(self):
+    def test_the_admin_seed_is_named_by_the_environments_only(self):
         named = {(env, name) for env in ENVIRONMENTS for name in services_of(env)
                  if SEED & set((settings(env, name).get("secrets") or {}).get("extraKeys") or [])}
-        self.assertEqual(named, {("dev", "identity")})
+        self.assertEqual(named, {("dev", "identity"), ("staging", "identity")})
         for name in CHART_SERVICES:
             self.assertFalse(SEED & set((baseline(name).get("secrets") or {}).get("keys") or []), name)
 

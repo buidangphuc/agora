@@ -49,7 +49,8 @@ gitea/         the Service that leads the cluster to Gitea, and the script that 
 argocd/        root Applications: the environments and the e2e previews
 db-secrets.sh  the generated database passwords and addresses of one namespace
 env-secrets.sh the generated Secrets of one environment; calls db-secrets.sh
-secrets.sh     functions of the two scripts
+ingress-cert.sh the certificate authority of this machine and the certificate of the ingress
+secrets.sh     functions of the three scripts
 ../gitops/     desired state (chart/, services/, environments/, envs/, platform/, preview/)
 ```
 
@@ -116,10 +117,17 @@ differs from the release before, the command stops and changes nothing: release 
 | `values.yaml` | `ENV`, and `registry` with the name of the environment at its end. What all environments share is in `envs/common.yaml` |
 | `services/<svc>.yaml` | One file per service that runs there: host, Secret, addresses of a web app (`build`) |
 
-To add one: copy the folder of `staging`, change `ENV`, `registry`, the hosts and the addresses, leave out the `SEED_ADMIN_*` keys, add the environment to the `ci.yaml` of its contexts (`manual`) and to the forms `deploy`, `rollback` and `switch`, then `make -C infra/cluster cluster-up`
+To add one: copy the folder of `staging`, change `ENV`, `registry`, the hosts and the addresses, add the environment to the `ci.yaml` of its contexts (`manual`) and to the forms `deploy`, `rollback` and `switch`, then `make -C infra/cluster cluster-up`
 or a deploy. The CI has to build every context once more first, because the new environment has no images yet. No ApplicationSet and no script changes.
 
-Every host is https only, with the self-signed certificate of ingress-nginx: a browser asks once for each host. The first admin of `dev` is `admin@agora.test`, for `https://admin.dev.localtest.me`; its password is generated:
+Every host is https only. `cluster-up` calls `ingress-cert.sh`, which makes a certificate authority of this machine once and a certificate for `<env>.localtest.me` and `*.<env>.localtest.me` of every environment, in `~/.config/agora/tls`. ingress-nginx serves it.
+
+- A client trusts it with `curl --cacert ~/.config/agora/tls/ca.crt …`, or `SSL_CERT_FILE=~/.config/agora/tls/ca.crt` for Python. A browser asks once for each host, or never after you trust the authority:
+  `security add-trusted-cert -r trustRoot -p ssl -k ~/Library/Keychains/login.keychain-db ~/.config/agora/tls/ca.crt`. It can sign names under `localtest.me` only.
+- The certificate lasts 820 days. `cluster-up` makes a new one when an environment is added or 30 days before the end; the authority stays.
+- **Keep the folder.** Browsers remember for a year that these hosts need https. With a new authority they refuse the hosts until you trust it or clear that memory. `ca.key` never enters the cluster.
+
+The first admin of an environment is `admin@agora.test`, for `https://admin.<env>.localtest.me`; its password is generated, a different one in each environment:
 `kubectl -n agora-dev get secret identity-env -o jsonpath='{.data.SEED_ADMIN_PASSWORD}' | base64 -d`.
 
 ### On and off
@@ -141,7 +149,7 @@ services are Healthy, `off` until no pod runs. Claims, Secrets and release files
 
 ### Staging
 `staging` runs the stores and services of `dev`, with `ENV=staging`: the services refuse development fallbacks. Its hosts are `https://api.staging.localtest.me` and `https://admin.staging.localtest.me`. It has its own generated Secrets and
-signing key, no first admin and no mock data. So the admin app of `staging` shows its login page, but nobody can sign in: only the seed of `dev` makes an admin, and a way to make the first one in `staging` is still open. It gets only what is healthy in `dev`. The first release, in this order:
+signing key, its own first admin and no mock data. For e2e, its gateway has the raised limits of compose, and an account is erased about a minute after its deletion is asked for; `dev` keeps the defaults of the code. It gets only what is healthy in `dev`. The first release, in this order:
 
 ```bash
 e2e/.venv/bin/python tools/devenv/deploy.py staging platform

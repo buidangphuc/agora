@@ -4097,10 +4097,10 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: gitops.a6-only-dev-has-a-seeded-admin
-    title: "Only dev has a seeded admin"
+    title: "The admin seed is named by the environments only"
     persona: admin
     priority: P1
-    summary: "Only dev has a seeded admin"
+    summary: "The admin seed is named by the environments only"
     entry_route: /
     services: [gitops]
     preconditions:
@@ -4108,12 +4108,12 @@ features:
       data: "None: static check of the repository, no cluster."
     acceptance:
       - "When the settings of all environments are read"
-      - "Then only `identity` in `dev` names the keys of the seed"
+      - "Then only `identity` in `dev` and in `staging` names the keys of the seed, and no shared service file names them"
     tags: [ops, unit]
     status: not-testable
     tests:
       unit:
-        - "infra/gitops/tests/test_environments.py::test_only_dev_has_a_seeded_admin"
+        - "infra/gitops/tests/test_environments.py::test_the_admin_seed_is_named_by_the_environments_only"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: gitops.a6-a-web-app-is-built-with-the-addresses-of-its-environment
@@ -4708,12 +4708,12 @@ features:
       data: "None: scratch git repositories, rendered manifests and faked cluster answers."
     acceptance:
       - "When the services of `staging` are rendered"
-      - "Then they are those of `dev` without `admin`, every container and Job has `ENV` `staging`, none has mock data, reflection or a seed, and the first state is off"
+      - "Then they are those of `dev` without `admin`, every container and Job has `ENV` `staging`, none has mock data, reflection or a value of the seed, and the first state is off"
     tags: [ops, unit]
     status: not-testable
     tests:
       unit:
-        - "infra/gitops/tests/test_environments.py::test_staging_is_strict_and_has_no_seed_and_no_mock_data"
+        - "infra/gitops/tests/test_environments.py::test_staging_is_strict_and_has_no_mock_data"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: gitops.a7-the-stores-of-an-environment-keep-their-data-on-claims
@@ -4768,7 +4768,7 @@ features:
       data: "None: scratch git repositories, rendered manifests and faked cluster answers."
     acceptance:
       - "When the secrets script runs for `dev` and for `staging`"
-      - "Then no value of `staging` equals a value of `dev`, and `staging` has no key of the seed"
+      - "Then no value of `staging` equals a value of `dev` except the switch `SEED_ADMIN_ENABLED`, so the admin of `staging` has a password of its own"
     tags: [ops, unit]
     status: not-testable
     tests:
@@ -6068,12 +6068,12 @@ features:
     services: [gitops]
     acceptance:
       - "When the services of `staging` are rendered"
-      - "Then they are those of `dev`, every container and Job has `ENV` `staging`, none has mock data, reflection or a seed, and the first state is off"
+      - "Then they are those of `dev`, every container and Job has `ENV` `staging`, none has mock data, reflection or a value of the seed, and the first state is off"
     tags: [ops]
     status: not-testable
     tests:
       unit:
-        - "infra/gitops/tests/test_environments.py::test_staging_is_strict_and_has_no_seed_and_no_mock_data"
+        - "infra/gitops/tests/test_environments.py::test_staging_is_strict_and_has_no_mock_data"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: gitops.cbld-the-stores-of-an-environment-keep-their-data-on-claims
@@ -6116,7 +6116,7 @@ features:
     services: [gitops]
     acceptance:
       - "When the secrets script runs for `dev` and for `staging`"
-      - "Then no value of `staging` equals a value of `dev`, and `staging` has no key of the seed"
+      - "Then no value of `staging` equals a value of `dev` except the switch `SEED_ADMIN_ENABLED`, so the admin of `staging` has a password of its own"
     tags: [ops]
     status: not-testable
     tests:
@@ -6266,4 +6266,132 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_the_images_of_a_run_wait_for_the_build_lock_once"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a10-the-certificate-names-the-hosts-of-every-environment
+    title: "The certificate names the hosts of every environment"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When a client that trusts the authority connects to a host of `dev` or `staging`, one that does not trust it connects to the same host, and one that does connects to a host of no environment"
+      - "Then only the first is accepted"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ingress_cert.py::test_the_certificate_names_the_hosts_of_every_environment"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a10-a-second-run-keeps-the-certificate
+    title: "A second run keeps the certificate"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the script runs twice"
+      - "Then authority, certificate and keys are the same"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ingress_cert.py::test_a_second_run_keeps_the_certificate"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a10-a-new-environment-gets-a-certificate-of-the-same-authority
+    title: "A new environment gets a certificate of the same authority"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When an environment folder is added and the script runs again"
+      - "Then a new certificate names the hosts of the old and the new environments, and the authority is the same"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ingress_cert.py::test_a_new_environment_gets_a_certificate_of_the_same_authority"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a10-a-certificate-that-ends-soon-is-replaced
+    title: "A certificate that ends soon is replaced"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the certificate ends in 10 days"
+      - "Then the next run makes a new one of the same authority, and the run after that keeps it"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ingress_cert.py::test_a_certificate_that_ends_soon_is_replaced"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a10-the-key-of-the-authority-stays-on-the-machine
+    title: "The key of the authority stays on the machine"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the script has run"
+      - "Then both keys are readable by the owner only, no key is printed, and no command to the cluster names the key of the authority"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ingress_cert.py::test_the_key_of_the_authority_stays_on_the_machine"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a10-the-authority-can-sign-only-hosts-of-this-machine
+    title: "The authority can sign only hosts of this machine"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the certificate of the authority is read"
+      - "Then a critical constraint permits only names under `localtest.me`"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ingress_cert.py::test_the_authority_can_sign_only_hosts_of_this_machine"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a10-the-ingress-serves-the-certificate-of-this-machine
+    title: "The ingress serves the certificate of this machine"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the cluster starts"
+      - "Then the certificate is in the cluster before the ingress controller is applied, and the controller names it as its default"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_cluster.py::test_the_ingress_serves_the_certificate_of_this_machine"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a10-staging-has-the-limits-and-windows-of-the-e2e
+    title: "Staging has the limits and windows of the e2e"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When `gateway` and `identity` of `staging` and of `dev` are rendered"
+      - "Then in `staging` the rate limits equal those of compose and the deletion windows those of `e2e/compose/standing.yaml`, and `dev` keeps the defaults of the code"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_environments.py::test_staging_has_the_limits_and_windows_of_the_e2e"
     notes: "VERIFIED BY the tests above; no e2e scenario."
