@@ -124,9 +124,9 @@ The `audit_events` table SHALL have the index `idx_audit_events_action_created` 
 - **VERIFIED BY**: `audit` `internal/store` `TestInitialMigrationActionIndex`
 
 #### Scenario: Migration up is re-runnable without failure
-- **WHEN** `migrate up` runs twice in a row
-- **THEN** the second run does not fail and exactly one `idx_audit_events_action_created` index exists
-- **VERIFIED BY**: `audit` `internal/app` `TestMigrateUpLeavesMigratedDatabaseUnchanged`
+- **WHEN** the migrations run twice in a row
+- **THEN** the second run does not fail and the version stays the same
+- **VERIFIED BY**: `audit` `internal/store` `TestMigrationFolder`
 
 ### Requirement: Shared e2e audit helper
 

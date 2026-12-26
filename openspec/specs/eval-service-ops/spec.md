@@ -62,9 +62,10 @@ The service SHALL expose Prometheus metrics `eval_next_task_seconds` (histogram)
 
 ### Requirement: Dashboards read a view-only contract
 
-The migrations (`eval-migrate`) SHALL create schema `eval_dash` holding exactly the views `l1_pass_rate`,
-`judge_pass_rate`, `judge_human_agreement`, `labeler_reliability` and `ab_arm_metrics`, and role `eval_ro` (login password from env `EVAL_RO_PASSWORD`, default `eval_ro_local`, read by the migrations) with USAGE on
-schema `eval_dash` and SELECT on those five views only. `eval_ro` SHALL have no privilege on any base table or on any
+The database bootstrap SHALL create schema `eval_dash` and role `eval_ro`, and the migrations SHALL fill the schema with exactly the views `l1_pass_rate`,
+`judge_pass_rate`, `judge_human_agreement`, `labeler_reliability` and `ab_arm_metrics`, and nothing else.
+The login password of `eval_ro` SHALL come from env `EVAL_RO_PASSWORD` of the database (default `eval_ro_local`), and the role SHALL have USAGE on
+schema `eval_dash` and SELECT on those five views only. No migration SHALL name a role or a password. `eval_ro` SHALL have no privilege on any base table or on any
 other schema, and no INSERT, UPDATE, DELETE, TRUNCATE or DDL privilege. View `labeler_reliability` SHALL expose the
 labeller pseudonym only, never the identity user id or any critique (an erased labeller shows the constant `erased`). No view SHALL expose critique,
 edited answer, question, answer, trace id, request_id or user id. The views SHALL expose exactly these columns (`ts` is a timestamptz bucket start):
@@ -91,7 +92,7 @@ and `GRAFANA_EVAL_DB_PASSWORD` (compose default `${EVAL_RO_PASSWORD:-eval_ro_loc
 - **VERIFIED BY**: `contexts/ai/eval/internal/store/grants_test.go` `TestReadOnlyRoleCannotWrite_EO19`
 
 #### Scenario: EO-20 The migrations create the contract
-- **WHEN** `eval-migrate` runs on an empty `eval_db`
+- **WHEN** the migrations run on an `eval_db` made by the bootstrap
 - **THEN** schema `eval_dash` holds exactly the five named views, role `eval_ro` exists, and re-running the migration succeeds without change
 - **VERIFIED BY**: `contexts/ai/eval/internal/store/grants_test.go` `TestMigrationsCreateContract_EO20`
 
@@ -101,9 +102,9 @@ and `GRAFANA_EVAL_DB_PASSWORD` (compose default `${EVAL_RO_PASSWORD:-eval_ro_loc
 - **VERIFIED BY**: `contexts/ai/eval/internal/store/labeler_stats_test.go` `TestLabelerStatsFeedTheReliabilityView_EO21`
 
 #### Scenario: EO-23 The read-only role logs in with the configured password
-- **WHEN** migrations run with EVAL_RO_PASSWORD unset, then with EVAL_RO_PASSWORD=s3cret
+- **WHEN** the bootstrap runs with EVAL_RO_PASSWORD unset, then with EVAL_RO_PASSWORD=s3cret
 - **THEN** eval_ro logs in with "eval_ro_local" in the first case and with "s3cret" in the second, and wrong passwords are rejected
-- **VERIFIED BY**: `contexts/ai/eval/internal/store/grants_test.go` `TestReadOnlyRolePassword_EO23`
+- **VERIFIED BY**: `infra/observability/tests/test_dashboard_queries.py` `test_the_read_only_role_logs_in_with_the_configured_password`
 
 #### Scenario: EO-24 The arm view carries exactly the pinned columns
 - **WHEN** arm A has 100 replies, card click rate 0.2, add-to-cart rate 0.1, error rate 0.05, p95 latency 95 ms and mean token cost 0.002 for a day and eval_ro selects from `ab_arm_metrics`
@@ -210,7 +211,7 @@ shared with the erasure, so an ingest in flight when the erasure commits cannot 
 ### Requirement: The service is deployable and healthy
 
 The service SHALL run as `eval` on gRPC port 50067 (gateway upstream key `UPSTREAM_EVAL_ADDR`) behind `eval-migrate`, as a non-root user, with Postgres
-`eval_db` owned by role `eval_svc`, and report health through the go-sdk health endpoint.
+`eval_db` as role `eval_app`, and report health through the go-sdk health endpoint.
 
 #### Scenario: EO-16 The service starts after migration
 - **WHEN** the compose stack starts eval-migrate then eval

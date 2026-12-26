@@ -1349,12 +1349,15 @@ def test_a_running_migration_is_not_cut_off(cluster, monkeypatch):
             cluster["apps"] = [application()]
         return True
 
+    clock = [0]
     monkeypatch.setattr(deploy, "migrating", migrating)
-    assert deploy.wait("dev", AUDIT, 0.01) == {}
+    monkeypatch.setattr(deploy.time, "time", lambda: clock[0])
+    monkeypatch.setattr(deploy.time, "sleep", lambda seconds: clock.__setitem__(0, clock[0] + seconds))
+    assert deploy.wait("dev", AUDIT, 2) == {}
     assert asked == [("dev", "audit")] * 3 and cluster["patches"] == []
     cluster["apps"] = [application(status__operationState=own, status__sync__status="OutOfSync")]
-    monkeypatch.setattr(deploy, "MIGRATION_SECONDS", 0.05)
-    assert "audit" in deploy.wait("dev", AUDIT, 0.01)
+    monkeypatch.setattr(deploy, "MIGRATION_SECONDS", 10)
+    assert "audit" in deploy.wait("dev", AUDIT, 2)
     assert len(cluster["patches"]) == 1
 
 

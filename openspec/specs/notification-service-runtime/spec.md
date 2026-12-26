@@ -44,50 +44,6 @@ Defines how `notification` starts, loads its settings, uses its dependencies, re
 - **THEN** it reports no missing and no extra key, and `.env.example` lists neither `DATABASE_ENABLED`, `KAFKA_ENABLED` nor `SHUTDOWN_GRACE_SECONDS`
 - **VERIFIED BY**: `notification` `internal/config` `TestEnvExampleInSync`
 
-### Requirement: Boot uses the real database and broker or fails
-
-The service binary SHALL provide a `migrate up` subcommand that applies the embedded migrations with the SDK `pkg/migrate` and exits non-zero on failure. `app.Run` SHALL open Postgres with `postgres.Open`, register the `postgres` health checker and start the server and consumers; it SHALL NOT run migrations at boot. An unreachable database SHALL make `app.Run` return an error in every `ENV`, with already opened resources closed. The service SHALL NOT start with a nil pool, SHALL NOT use an in-memory repository, deduper or state store outside tests, and SHALL return no `Unimplemented` for the alert or preferences RPCs. A consumer that stops with an error SHALL stop the process with that error.
-
-#### Scenario: An unreachable database fails boot
-- **WHEN** `app.Run` starts with `ENV=local` and a `DATABASE_URL` pointing at a closed port
-- **THEN** it returns an error within 10 s and the gRPC port is never listening
-- **VERIFIED BY**: `notification` `internal/app` `TestRunFailsWhenDatabaseUnreachable`
-
-#### Scenario: A failed migration fails the migrate subcommand
-- **WHEN** `server migrate up` runs against a database whose `schema_migrations` is marked dirty
-- **THEN** it exits non-zero with an error that wraps the migrate error, and a second run on a clean database exits 0
-- **VERIFIED BY**: `notification` `internal/app` `TestMigrateUpFailsOnDirtyMigration`
-
-#### Scenario: Boot never migrates
-- **WHEN** `app.Run` starts against an empty Postgres (`testkit.Postgres`)
-- **THEN** no table is created by `app.Run` (`schema_migrations` is absent) and no `migrate` call is made from `app.Run`
-- **VERIFIED BY**: `notification` `internal/app` `TestRunDoesNotMigrate`
-
-#### Scenario: Migrate then boot serves every RPC
-- **WHEN** `server migrate up` runs against an empty Postgres (`testkit.Postgres`), then `app.Run` starts with a Redpanda broker from `testkit.Redpanda`
-- **THEN** the tables `notifications`, `alert_subscriptions`, `notification_prefs`, `processed_events` and `listing_last_seen` exist and `SubscribeAlert`, `GetNotificationPrefs` and `ListNotifications` with a user principal return `OK`
-- **VERIFIED BY**: `notification` `internal/app` `TestMigrateThenRunServesAllRPCs`
-
-#### Scenario: A consumer failure stops the process
-- **WHEN** one consumer component returns an error while the server runs
-- **THEN** `app.Run` returns that error and the health service reports NOT_SERVING on the overall name
-- **VERIFIED BY**: `notification` `internal/app` `TestConsumerErrorStopsRun`
-
-#### Scenario: Postgres open is bounded and fails fast
-- **WHEN** `postgres.Open` is given an address that accepts no connection (the SDK ping bound is 5 s)
-- **THEN** `app.Run` returns the wrapped `ping database` error within 10 s; the 5 s bound itself is inherited from the SDK and tested there
-- **VERIFIED BY**: `notification` `internal/app` `TestRunFailsWhenDatabaseUnreachable`
-
-#### Scenario: Docker-backed tests never skip
-- **WHEN** the suite runs with `GO_SDK_REQUIRE_DOCKER=1` and Docker is unavailable
-- **THEN** the Docker-backed tests (`testkit.Postgres`, `testkit.Redpanda`) fail instead of skipping, and `make check` exits non-zero
-- **VERIFIED BY**: `notification` `internal/app` `TestDockerRequiredNeverSkips`
-
-#### Scenario: Production wiring has no in-memory fallback
-- **WHEN** the non-test Go sources of `cmd/` and `internal/` are scanned
-- **THEN** none contains `InMemory`, `Noop`, `mock mode`, `lookup disabled` or `RequireDurableStorage`
-- **VERIFIED BY**: `notification` `internal/app` `TestNoRuntimeFallbacksInSource`
-
 ### Requirement: Readiness follows dependencies and liveness does not
 
 The service SHALL register the health checker `postgres` only; Kafka SHALL NOT be a readiness check. The overall health status SHALL be SERVING only while the `postgres` checker passes. The health service name `liveness` SHALL stay SERVING while a checker fails, and SHALL become NOT_SERVING only when shutdown drains. On shutdown the service SHALL drain health first, wait `SHUTDOWN_DRAIN_DELAY`, then stop within `SHUTDOWN_GRACE`. gRPC reflection SHALL be registered only when `GRPC_REFLECTION_ENABLED` is true.
@@ -572,3 +528,42 @@ create one. A decision without a `seller_id` SHALL be neither stored nor told. N
 - **WHEN** each `ListingChanged` of the event file that `listing` proves it sends is consumed
 - **THEN** only the approved, the rejected and the banned listing create a notice, one each
 - **VERIFIED BY**: `contexts/messaging/notification/internal/events/listing_decision_test.go` `TestOnlyDecisionsOfTheSharedListingEventsSendANotice`
+
+### Requirement: notification boots on the real database and broker or fails, and never migrates
+
+`app.Run` SHALL open Postgres with `postgres.Open`, register the `postgres` health checker and start the server and consumers; it SHALL NOT run migrations at boot. An unreachable database SHALL make `app.Run` return an error in every `ENV`, with already opened resources closed. The service SHALL NOT start with a nil pool, SHALL NOT use an in-memory repository, deduper or state store outside tests, and SHALL return no `Unimplemented` for the alert or preferences RPCs. A consumer that stops with an error SHALL stop the process with that error.
+
+#### Scenario: An unreachable database fails boot
+- **WHEN** `app.Run` starts with `ENV=local` and a `DATABASE_URL` pointing at a closed port
+- **THEN** it returns an error within 10 s and the gRPC port is never listening
+- **VERIFIED BY**: `notification` `internal/app` `TestRunFailsWhenDatabaseUnreachable`
+
+#### Scenario: Boot never migrates
+- **WHEN** `app.Run` starts against an empty Postgres (`testkit.EmptyDB`)
+- **THEN** no table is created by `app.Run` and `schema_migrations` is empty
+- **VERIFIED BY**: `notification` `internal/app` `TestRunDoesNotMigrate`
+
+#### Scenario: Migrate then boot serves every RPC
+- **WHEN** `app.Run` starts on a migrated database (`testkit.MigratedDB`) with a Redpanda broker from `testkit.Redpanda`
+- **THEN** the tables `notifications`, `alert_subscriptions`, `notification_prefs`, `processed_events` and `listing_last_seen` exist and `SubscribeAlert`, `GetNotificationPrefs` and `ListNotifications` with a user principal return `OK`
+- **VERIFIED BY**: `notification` `internal/app` `TestMigrateThenRunServesAllRPCs`
+
+#### Scenario: A consumer failure stops the process
+- **WHEN** one consumer component returns an error while the server runs
+- **THEN** `app.Run` returns that error and the health service reports NOT_SERVING on the overall name
+- **VERIFIED BY**: `notification` `internal/app` `TestConsumerErrorStopsRun`
+
+#### Scenario: Postgres open is bounded and fails fast
+- **WHEN** `postgres.Open` is given an address that accepts no connection (the SDK ping bound is 5 s)
+- **THEN** `app.Run` returns the wrapped `ping database` error within 10 s; the 5 s bound itself is inherited from the SDK and tested there
+- **VERIFIED BY**: `notification` `internal/app` `TestRunFailsWhenDatabaseUnreachable`
+
+#### Scenario: Docker-backed tests never skip
+- **WHEN** the suite runs with `GO_SDK_REQUIRE_DOCKER=1` and Docker is unavailable
+- **THEN** the Docker-backed tests (`testkit.Postgres`, `testkit.Redpanda`) fail instead of skipping, and `make check` exits non-zero
+- **VERIFIED BY**: `notification` `internal/app` `TestDockerRequiredNeverSkips`
+
+#### Scenario: Production wiring has no in-memory fallback
+- **WHEN** the non-test Go sources of `cmd/` and `internal/` are scanned
+- **THEN** none contains `InMemory`, `Noop`, `mock mode`, `lookup disabled` or `RequireDurableStorage`
+- **VERIFIED BY**: `notification` `internal/app` `TestNoRuntimeFallbacksInSource`

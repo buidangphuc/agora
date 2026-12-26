@@ -16,7 +16,7 @@ Read `docs/asdlc/release.md` first (commands, tagging rules, order rules). The d
 2. Confirm the stack with the human -> `make -C infra/cluster status`; do not start/stop the cluster or compose stacks unless the user approves.
 3. Order rules -> `docs/asdlc/release.md` ("Before a release"): a new required secret is in the Secret of the service before the release.
 4. Release -> after a merge the workflow `release` does it; by hand `e2e/.venv/bin/python tools/devenv/deploy.py dev <context>...`. It tests, builds, pushes, writes the release file and waits. It fails and writes the last healthy release back when the new one does not get healthy: stop, report the reason it prints, run `incident-triager`.
-5. Check -> `make -C infra/cluster status`: the applications `dev-*` are Synced and Healthy; `curl -k https://api.dev.localtest.me/healthz` answers 200.
+5. Check -> `make -C infra/cluster status`: the applications `dev-*` are Synced and Healthy; `curl -k https://api.dev.localtest.me/healthz` prints `ok` (an empty 200 is ingress-nginx, not the gateway).
 6. Rollback path (always stated up front) -> `e2e/.venv/bin/python tools/devenv/deploy.py dev <context> --rollback`. Details: `docs/runbooks/rollback.md`.
 7. Report -> readiness answers b-e, contexts and commit released, tags (new/previous), checks run with results, open issues.
 
