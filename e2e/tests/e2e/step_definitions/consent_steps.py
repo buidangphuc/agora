@@ -1,23 +1,21 @@
-"""Consent banner / Consent Mode v2 / edge consent stamping steps (tracking/consent*.feature).
+"""Consent banner and Consent Mode v2 steps (tracking/consent*.feature).
 
-Black-box: the browser is observed through the DOM, window.dataLayer, cookies and network
-requests; the edge stamping through the TrackingEvent envelope on analytics.events (field 26 =
-ConsentState{analytics=1, marketing=2, personalization=3, version=4}). Google hosts are mocked.
+Black box: the browser is observed through the DOM, window.dataLayer, cookies and network requests. The
+edge stamps the consent from the cookie of the beacon request (`edge/gateway/internal/edge/consent_cookie_test.go`),
+so the cookie the browser sends to the gateway is what is asserted here. Google hosts are mocked.
 """
 
 from __future__ import annotations
 
 import re
-import time
+from urllib.parse import parse_qsl, unquote
 
 from playwright.sync_api import expect
 from pytest_bdd import parsers, then, when
 
-from config.settings import get_settings
 from src.constants import timeouts
-from tests.e2e.flows.tracking_flow import _fields, consume_tracking_events
-from tests.e2e.step_definitions.consent_contract_steps import _CONSENT, _payload_fields
 from tests.e2e.step_definitions.ga4_datalayer_steps import _IDLE_WAIT_MS, _start_recording
+from tests.e2e.support import beacon_cookies as bc
 from tests.e2e.support.world import World
 
 _CLS_OBSERVER = """
@@ -43,6 +41,7 @@ def _banner(world: World):
 
 def _open_home(world: World, *, cls: bool = False) -> None:
     _start_recording(world)
+    _x(world)["track_requests"] = bc.record_requests(world)
     if cls:
         world.page.add_init_script(_CLS_OBSERVER)
     world.page.goto(world.settings.base_url + "/", wait_until="domcontentloaded")
@@ -71,7 +70,7 @@ def view_listing(world: World) -> None:
     listing_id = world.state.listing.listing_id  # type: ignore[union-attr]
     x = _x(world)
     x["listing_id"] = listing_id
-    x.setdefault("view_marks", []).append(len(x["track_batches"]))
+    x.setdefault("request_marks", []).append(len(x["track_requests"]))
     world.page.goto(
         f"{world.settings.base_url}/listing/{listing_id}", wait_until="domcontentloaded"
     )
@@ -85,7 +84,7 @@ def grant_personalization(world: World) -> None:
     expect(_banner(world)).to_be_visible(timeout=timeouts.NAVIGATION)
     box = _banner(world).get_by_role("checkbox", name=re.compile(_GROUPS[2], re.I))
     box.check()
-    _x(world)["grant_ts"] = time.time()
+    _x(world)["grant_mark"] = len(_x(world)["track_requests"])
     _banner(world).get_by_role("button", name=re.compile("save choices|lưu lựa chọn", re.I)).click()
     world.page.wait_for_timeout(500)
 
@@ -107,61 +106,28 @@ def no_consent_key(world: World) -> None:
             assert "consent" not in beacon, f"consent key in beacon body: {beacon}"
 
 
-# ── edge stamping, observed on analytics.events ──────────────────────────
-def _envelopes(marker: str) -> list[bytes]:
-    s = get_settings()
-    raws = consume_tracking_events(
-        s.kafka_brokers, s.kafka_analytics_topic, contains=marker, timeout_s=30.0
-    )
-    out = [bytes(r) for r in raws if isinstance(r, (bytes, bytearray))]
-    assert out, f"no envelope published for {marker}"
-    return out
+# ── what the edge is told with each beacon ───────────────────────────────
+def _assert_choice(world: World, first: int, last: int | None, personalization: str) -> None:
+    world.page.wait_for_timeout(_IDLE_WAIT_MS)
+    sent = [bc.cookies_of(r) for r in _x(world)["track_requests"][first:last]]
+    assert sent, "no beacon was sent to the gateway"
+    for cookies in sent:
+        choice = dict(parse_qsl(unquote(cookies.get("agora_consent", ""))))
+        assert choice.get("v") == "1" and choice.get("p") == personalization, (
+            f"the gateway got the consent {choice} with a beacon of the buyer app, "
+            f"want p={personalization}; cookies sent: {sorted(cookies)}"
+        )
 
 
-def _consent(raw: bytes) -> dict[int, int] | None:
-    """ConsentState of an envelope as {field: int}; None when TrackingEvent.consent is unset."""
-    found = [v for n, w, v in _payload_fields(raw) if n == _CONSENT and w == 2]
-    if not found:
-        return None
-    return {n: int(v) for n, w, v in _fields(bytes(found[0])) if w == 0}
-
-
-def _assert_consent(raw: bytes, *, p: bool, version: int) -> None:
-    c = _consent(raw)
-    assert c is not None, "TrackingEvent.consent is not stamped by the edge"
-    assert bool(c.get(3, 0)) is p, f"personalization expected {p}, consent={c}"
-    assert c.get(4, 0) == version, f"version expected {version}, consent={c}"
-
-
-def _published_at(raw: bytes) -> int:
-    """Envelope timestamp (seconds); the gateway re-keys event ids, so beacon ids are not on the wire."""
-    for n, w, v in _fields(raw):
-        if n == 3 and w == 2:
-            return next(int(s) for m, ww, s in _fields(bytes(v)) if m == 1)
-    raise AssertionError("envelope has no timestamp")
-
-
-def _phase_events(world: World, *, after: bool) -> list[bytes]:
-    t_grant = int(_x(world)["grant_ts"])
-    raws = _envelopes(_x(world)["listing_id"])
-    picked = [r for r in raws if (_published_at(r) >= t_grant) is after]
-    assert picked, f"no published event {'after' if after else 'before'} the consent change"
-    return picked
-
-
-@then("the events published for beacons sent before the change carry personalization false")
+@then("the beacons sent before the change tell the gateway that personalization is refused")
 def before_change(world: World) -> None:
-    for raw in _phase_events(world, after=False):
-        _assert_consent(raw, p=False, version=1)
+    x = _x(world)
+    _assert_choice(world, x["request_marks"][0], x["grant_mark"], "0")
 
 
-@then(
-    "the events published for beacons sent after the change carry personalization true "
-    "and version 1"
-)
+@then("the beacons sent after the change tell the gateway that personalization is granted")
 def after_change(world: World) -> None:
-    for raw in _phase_events(world, after=True):
-        _assert_consent(raw, p=True, version=1)
+    _assert_choice(world, _x(world)["request_marks"][1], None, "1")
 
 
 # ── API-level cookie / body cases ────────────────────────────────────────

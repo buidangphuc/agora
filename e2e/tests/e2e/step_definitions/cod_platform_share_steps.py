@@ -2,14 +2,13 @@ from __future__ import annotations
 
 from pytest_bdd import parsers, then, when
 
-from tests.e2e.step_definitions.checkout_xu_steps import _wait_balance as wait_xu
 from tests.e2e.step_definitions.xu_settlement_steps import *  # noqa: F401,F403
 from tests.e2e.step_definitions.xu_settlement_steps import _wait_balance as wait_money
 from tests.e2e.support import oic_order_support as s
 from tests.e2e.support import prm_rma_support as rma
 from tests.e2e.support import xu_support as xu
 
-START_XU = 200000
+START_XU = 20000
 
 
 @when(parsers.parse('"{name}" buys the item of "{shop}" for cash on delivery with {amount:d} xu'))
@@ -50,5 +49,5 @@ def then_share(oic, name: str, shop: str) -> None:  # noqa: F811
     order = s.get_order(oic, oic.actors[name], oic.orders[shop])
     total, used = xu.number(order, "totalAmount"), xu.number(order, "xuAmount")
     back = used * oic.data["cod_return"] // (total + used)
-    wait_xu(oic, name, START_XU - used + back)
+    xu.wait_balance(oic, oic.actors[name], START_XU - used + back)
     wait_money(oic, shop, lambda got: got == used - back)

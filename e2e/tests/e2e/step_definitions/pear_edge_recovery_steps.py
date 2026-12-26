@@ -1,4 +1,4 @@
-"""Upstream recovery after a container recreate (port-edge-authz-residuals, destructive).
+"""Upstream recovery after a container recreate (port-edge-authz-residuals).
 
 payment is recreated through the stack's compose wrapper (DC_WRAPPER) so it comes back
 on a new address; the port-ready moment is measured from a probe on the stack network, and

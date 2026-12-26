@@ -64,6 +64,7 @@ def seller_posted_listings(world: World) -> None:
 def row_or_no_row(world: World) -> None:
     shown = row_shown(world)
     world.state.extra["recs_row"] = shown
+    assert shown or not flow.model_is_served(), "a model is served but no row shows"
     if shown:
         expect(recommendations_row(world).cards.first).to_be_visible(timeout=timeouts.LONG)
 

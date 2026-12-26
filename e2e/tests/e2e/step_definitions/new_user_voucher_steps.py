@@ -7,40 +7,19 @@ from pytest_bdd import given, parsers, then, when
 from tests.e2e.step_definitions.oic_order_steps import oic  # noqa: F401
 from tests.e2e.support import new_user_voucher_support as nu
 from tests.e2e.support import oic_order_support as s
-from tests.e2e.support import referral_events_support as rev
-
-REFERRAL = "/platform.referral.v1.ReferralService"
-
-
-def _tap(oic) -> rev.ReferralEventsTap:  # noqa: F811
-    if "nuv_tap" not in oic.data:
-        oic.data["nuv_tap"] = rev.ReferralEventsTap()
-    return oic.data["nuv_tap"]
-
-
-@given("the referral events topic is being observed for new-user vouchers")
-def given_tap(oic) -> None:  # noqa: F811
-    _tap(oic)
+from tests.e2e.support import referral_support as rf
 
 
 @given(parsers.parse('an inviter "{name}" with a referral code for new-user vouchers'))
 def given_inviter(oic, name: str) -> None:  # noqa: F811
     actor = s.register(oic, name, "buyer")
-    body = s.ok(s.post(oic, actor, REFERRAL, "CreateReferralCode", {}))
-    assert body.get("code"), body
-    oic.data.setdefault("nuv_codes", {})[name] = body["code"]
+    oic.data.setdefault("nuv_codes", {})[name] = rf.create_code(oic, actor)
 
 
 @when(parsers.parse('"{name}" registers through the gateway with the code of "{inviter}"'))
 def when_register_with_code(oic, name: str, inviter: str) -> None:  # noqa: F811
-    _tap(oic)
-    nu.register(oic, name, oic.data["nuv_codes"][inviter])
-
-
-@then(parsers.parse('ReferralAttributed for "{name}" is observed within {wait:d} seconds'))
-def then_attributed(oic, name: str, wait: int) -> None:  # noqa: F811
-    found = _tap(oic).wait_for(rev.ATTRIBUTED, oic.actors[name].user_id, float(wait))
-    assert found, f"no ReferralAttributed for {name} within {wait} s"
+    s.register(oic, name, "buyer", referral_code=oic.data["nuv_codes"][inviter])
+    rf.wait_invited(oic, oic.actors[inviter], 1)
 
 
 @then(

@@ -6,8 +6,6 @@ helpers and the audit trail is read with QueryAuditLog as admin. Timers come fro
 
 from __future__ import annotations
 
-import os
-import time
 from typing import Any
 
 import httpx
@@ -25,10 +23,6 @@ RESOLVED = "DISPUTE_STATUS_RESOLVED"
 REJECTED = "DISPUTE_STATUS_REJECTED"
 BUYER_FAVOUR = "DISPUTE_RULING_BUYER_FAVOUR"
 RULING_UNSPECIFIED = "DISPUTE_RULING_UNSPECIFIED"
-
-
-def audit_container() -> str:
-    return os.getenv("AUDIT_CONTAINER", "agora-audit-1")
 
 
 def parties(w: OicWorld) -> None:
@@ -104,17 +98,3 @@ def audit_events(w: OicWorld, dispute_id: str) -> list[dict]:
     )
     assert resp.status_code == 200, f"QueryAuditLog {resp.status_code}: {resp.text}"
     return [e for e in resp.json().get("events", []) if e.get("action") == "dispute.resolve"]
-
-
-def wait_audit_up(w: OicWorld, timeout: float = 60.0) -> None:
-    token = admin(w).token
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        try:
-            if aud.query_events(token, page_size=1).status_code == 200:
-                time.sleep(aud.RECONNECT_GRACE_S)
-                return
-        except aud.AuditUnavailable:
-            pass
-        time.sleep(1)
-    raise TimeoutError("audit did not recover")

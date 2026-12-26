@@ -1,25 +1,10 @@
 from __future__ import annotations
 
-import time
-import uuid
-
 from pytest_bdd import given, parsers, then, when
 
 from tests.e2e.step_definitions.oic_order_steps import oic  # noqa: F401
 from tests.e2e.support import oic_order_support as s
 from tests.e2e.support import xu_support as xu
-
-WAIT_S = 20.0
-
-
-def _wait_balance(oic, name: str, want: int) -> None:  # noqa: F811
-    actor = oic.actors[name]
-    deadline = time.monotonic() + WAIT_S
-    got = xu.number(xu.my_xu(oic, actor), "balanceXu")
-    while got != want and time.monotonic() < deadline:
-        time.sleep(0.5)
-        got = xu.number(xu.my_xu(oic, actor), "balanceXu")
-    assert got == want, f"{name} has {got} xu, want {want}"
 
 
 def _cancel(oic, name: str, order: dict) -> None:  # noqa: F811
@@ -31,8 +16,7 @@ def given_buyer(oic, name: str, amount: int) -> None:  # noqa: F811
     actor = s.register(oic, name, "buyer")
     s.ensure_address(oic, actor)
     xu.first_purchase(oic, actor)
-    xu.publish_reward(uuid.uuid4().hex, actor.user_id, amount)
-    _wait_balance(oic, name, amount)
+    xu.earn(oic, actor, amount)
 
 
 @given(
@@ -72,7 +56,7 @@ def then_split(oic, amount: int) -> None:  # noqa: F811
 
 @then(parsers.parse('"{name}" is left with {amount:d} xu'))
 def then_balance(oic, name: str, amount: int) -> None:  # noqa: F811
-    _wait_balance(oic, name, amount)
+    xu.wait_balance(oic, oic.actors[name], amount)
     oic.data["xu_left"] = amount
 
 
@@ -84,7 +68,7 @@ def when_cancel_first(oic, name: str) -> None:  # noqa: F811
 @then(parsers.parse('"{name}" has back only the xu of that order'))
 def then_share_back(oic, name: str) -> None:  # noqa: F811
     share = xu.number(oic.data["xu_orders"][0], "xuAmount")
-    _wait_balance(oic, name, oic.data["xu_left"] + share)
+    xu.wait_balance(oic, oic.actors[name], oic.data["xu_left"] + share)
 
 
 @when(parsers.parse('"{name}" cancels the other two orders'))

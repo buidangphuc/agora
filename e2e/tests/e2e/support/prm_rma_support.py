@@ -2,8 +2,7 @@
 
 Everything goes through the public edge (Connect JSON) with real, distinct users: one seller per
 scenario, distinct buyers for A-vs-B. What
-payment applied is read from `GetPayment` and the seller's ledger (the reference of a row
-is not on the wire, so it is read with psql). It reuses the plp_* helpers (one-seller listings, payment waits, ledger reads).
+payment applied is read from `GetPayment` and the seller's ledger. It reuses the plp_* helpers (one-seller listings, payment waits, ledger reads).
 """
 
 from __future__ import annotations
@@ -118,13 +117,11 @@ def wait_refunded(
 
 
 def deductions(w: OicWorld, seller: Actor) -> list[dict]:
-    """The seller's REFUND_DEDUCTION rows with their reference (psql: it is not on the wire)."""
-    rows = stack.psql_rows(
-        "SELECT id, amount, COALESCE(reference_id, '') FROM wallet_ledger "
-        f"WHERE seller_id = {stack.sql_lit(seller.user_id)} AND type = {stack.sql_lit(p.DEDUCTION)} "
-        "ORDER BY created_at, id"
-    )
-    return [{"id": r[0], "amount": int(r[1]), "reference": r[2]} for r in rows]
+    """The seller's REFUND_DEDUCTION rows with their reference."""
+    return [
+        {"id": e["id"], "amount": int(e["amount"]), "reference": e.get("referenceId", "")}
+        for e in p.rows(w, seller, p.DEDUCTION)
+    ]
 
 
 # ── order.events facts ───────────────────────────────────────────────────

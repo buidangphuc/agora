@@ -2,9 +2,9 @@
 Feature: Admin payout queue in the browser (admin-payout-queue)
   /admin/payouts lists the payouts sellers requested, oldest first; an admin completes a payout after
   paying it, or rejects it with a reason the seller reads. Every resolve is audited first. The payout
-  needs an aged credit, so the scenario uses e2e/compose/standing.yaml (PAYOUT_HOLD_WINDOW=20s).
+  needs an aged credit, so the environment runs with a short PAYOUT_HOLD_WINDOW.
 
-  # @destructive: waits the hold window out (needs standing.yaml). Serial lane only.
+  # @destructive: waits the hold window out. Serial lane only.
   @destructive
   Scenario: Payout queue: An admin completes one payout and rejects the other
     Given a seller with a listing "L" whose order pays 500000

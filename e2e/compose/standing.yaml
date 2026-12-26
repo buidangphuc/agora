@@ -65,6 +65,11 @@ services:
       RETURN_AUTO_REFUND_AFTER: 90s
       SHIP_BY_AFTER: 60s
 
+  identity:
+    environment:
+      ACCOUNT_DELETION_CANCEL_WINDOW: 60s
+      ACCOUNT_ERASURE_SWEEP_INTERVAL: 10s
+
   payment:
     environment:
       PAYOUT_HOLD_WINDOW: 20s

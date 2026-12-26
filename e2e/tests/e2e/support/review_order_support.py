@@ -2,8 +2,7 @@
 
 A review needs the caller's COMPLETED order, so API-level seeding goes through the real
 gateway: place a COD order, the listing's seller ships and completes it, then CreateReview with
-that order id. Bulk rows are inserted by direct SQL into `engagement_db.reviews` via
-`docker exec <postgres> psql`.
+that order id.
 
 `buyer` / `seller` are anything with a `.token` (src.models.User or oic Actor); `world` is only
 kept for call-site symmetry and is not read.
@@ -11,8 +10,6 @@ kept for call-site symmetry and is not read.
 
 from __future__ import annotations
 
-import os
-import subprocess
 from typing import Any
 
 import httpx
@@ -123,26 +120,3 @@ def list_reviews(listing_id: str, rating: int = 0, page_size: int = 100) -> dict
     if rating:
         body["ratingFilter"] = rating
     return ok(post(None, ENGAGEMENT, "ListReviews", body))
-
-
-# ── direct SQL (engagement_db) ───────────────────────────────────────────
-def postgres_container() -> str:
-    return os.getenv("POSTGRES_CONTAINER", "agora-postgres-1")
-
-
-def sql_lit(value: str) -> str:
-    return "'" + value.replace("'", "''") + "'"
-
-
-def engagement_psql(sql: str) -> str:
-    res = subprocess.run(
-        [
-            "docker", "exec", postgres_container(), "psql", "-U", "postgres",
-            "-d", "engagement_db", "-v", "ON_ERROR_STOP=1", "-At", "-c", sql,
-        ],
-        capture_output=True,
-        text=True,
-        timeout=90,
-    )  # fmt: skip
-    assert res.returncode == 0, f"psql failed: {res.stderr.strip()[:400]}"
-    return res.stdout.strip()

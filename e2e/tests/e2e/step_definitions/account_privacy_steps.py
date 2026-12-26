@@ -1,8 +1,7 @@
 """Steps for frontend/account_privacy_ui.feature (change frontend-account-privacy).
 
 Black box: the browser drives /account/privacy; state is read back through the gateway
-(PrivacyService.ListMyConsents / GetAccountDeletionStatus) and "calls the gateway received" from the
-gateway log. Accounts are seeded through real RPCs.
+(PrivacyService.ListMyConsents / GetAccountDeletionStatus). Accounts are seeded through real RPCs.
 """
 
 from __future__ import annotations
@@ -20,7 +19,6 @@ from tests.e2e.step_definitions.frontend_legal_steps import ANALYTICS, MARKETING
 from tests.e2e.step_definitions.legal_consent_steps import _all_records
 from tests.e2e.support import account_deletion_support as ad
 from tests.e2e.support import data_export_support as de
-from tests.e2e.support import legal_ui_support as lu
 from tests.e2e.support import user_enforcement_support as ue
 from tests.e2e.support.world import World
 
@@ -67,11 +65,6 @@ def _consent_cookie(world: World) -> str:
     return ""
 
 
-def _calls(procedure: str, since: str) -> int:
-    lu.settle_gateway_log()
-    return lu.gateway_calls(procedure, since)
-
-
 def _record(user: dict, purpose: str, granted: bool) -> None:
     resp = ue.call(
         de.RECORD_CONSENT,
@@ -93,15 +86,6 @@ def buyer_analytics_granted(world: World, value: str) -> None:
     user = ue.register_user("buyer", "priv")
     _record(user, ANALYTICS, True)
     _sign_in(world, user, cookie=value)
-
-
-@given("the privacy stack runs the default 48 hour cancel window")
-def default_window(world: World) -> None:
-    window = ad.configured_window_s()
-    assert window in (None, ad.DEFAULT_WINDOW_S), (
-        f"identity runs with ACCOUNT_DELETION_CANCEL_WINDOW={window}s; "
-        "use the default stack for this scenario"
-    )
 
 
 @given("a signed-in privacy buyer with no obligations")
@@ -126,7 +110,6 @@ def switch_and_save(world: World, off: str, on: str) -> None:
     page = _page(world)
     page.toggle(off).uncheck()
     page.toggle(on).check()
-    _x(world)["since"] = lu.mark()
     page.save_button.click()
 
 
@@ -141,11 +124,6 @@ def cookie_holds(world: World, fragment: str) -> None:
     while fragment not in _consent_cookie(world) and time.monotonic() < deadline:
         time.sleep(0.25)
     assert fragment in _consent_cookie(world), _consent_cookie(world)
-
-
-@then(parsers.parse("the gateway received {n:d} RecordConsent call from the privacy buyer"))
-def record_calls(world: World, n: int) -> None:
-    assert _calls(lu.RECORD_PROC, _x(world)["since"]) == n
 
 
 @then(
@@ -204,6 +182,7 @@ def erase_time(world: World) -> None:
     erase = ad.erase_after_of(ad.status_body(_user(world)["token"]))
     assert erase is not None, "no erase_after stored"
     x = _x(world)
-    low = x["before"] + ad.DEFAULT_WINDOW_S - ad.TIMESTAMP_SKEW_S
-    high = x["after"] + ad.DEFAULT_WINDOW_S + ad.TIMESTAMP_SKEW_S
-    assert low <= erase <= high, (erase - x["before"], ad.DEFAULT_WINDOW_S)
+    window = world.settings.account_deletion_window_s
+    low = x["before"] + window - ad.TIMESTAMP_SKEW_S
+    high = x["after"] + window + ad.TIMESTAMP_SKEW_S
+    assert low <= erase <= high, (erase - x["before"], window)

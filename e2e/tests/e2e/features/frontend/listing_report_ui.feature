@@ -8,7 +8,6 @@ Feature: Reporting a listing from its page (frontend-listing-moderation)
   Scenario: Moderation UI: A buyer's report reaches the admin inbox
     Given a moderation seller with a published clean listing
     And a freshly registered moderation buyer
-    And the engagement service knows the moderation listing
     And the moderation buyer is signed in the browser
     When the moderation buyer reports the listing in the browser with reason "Lừa đảo" and the note "Giá quá rẻ, yêu cầu chuyển khoản ngoài"
     Then the toast "Đã gửi báo cáo. Cảm ơn bạn." is shown

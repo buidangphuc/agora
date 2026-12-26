@@ -261,7 +261,7 @@ Go 1.26. Dependency versions are those of the root `go.mod` (ADR-0023), shared b
 
 ## Spec and verification
 
-- Feature manifest: `FEATURES.yaml` in this directory (246 features: 14 `automated`, 232 `not-testable`), with
+- Feature manifest: `FEATURES.yaml` in this directory (246 features: 12 `automated`, 234 `not-testable`), with
   `automated` entries mapped to feature files in `e2e/tests/e2e/features/` (for example
   `search/search_stock_read_model.feature`, `search/hybrid_retrieval.feature`).
 - Verify coverage: `make -C e2e features-check`; for an OpenSpec change,

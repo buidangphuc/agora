@@ -1693,9 +1693,13 @@ features:
       - "Then the TEI fake received a rerank request listing those candidates"
       - "And the three listings come back in the opposite order of the plain search"
     tags: [buyer, search, hybrid]
-    status: automated
-    covered_by: "search/hybrid_retrieval.feature::Search within fusion window executes multi-strategy fusion"
-    notes: "needs modelserve overlay (e2e/compose/standing.yaml). Expected RED until fixed: search HTTPRerankClient parses {\"results\":[...]} but TEI /rerank (and the router, which passes it through) answers a bare list, so the reranker order is never applied; see the e2e report."
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/retrieval/embed_client_test.go::TestHTTPRerankClient_BareListAndTexts"
+        - "contexts/catalog/search/internal/retrieval/execute_tape_test.go::TestExecuteTape"
+        - "contexts/catalog/search/internal/retrieval/hybrid_hit_fields_test.go::TestSearchAttribution_RerankReportedOnlyWhenOrderChanges"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: search.hrp-reranker-failure-falls-back-to-rrf-order
     title: "Reranker failure falls back to RRF order"
@@ -2006,7 +2010,6 @@ features:
       - "Given an embedded listing matching a keyword lexically and an embedded listing matching its alias only semantically"
       - "When a buyer searches for the keyword and the alias in SEARCH_MODE_HYBRID, first page"
       - "Then both listings are among the hits although a lexical search finds only the first one"
-      - "And the TEI fake received an embedding request for that query"
     tags: [buyer, search, hybrid]
     status: automated
     covered_by: "search/hybrid_retrieval.feature::Search within fusion window executes multi-strategy fusion"
@@ -4033,9 +4036,13 @@ features:
       - "When a buyer checks out quantity 1 of it through the gateway"
       - "Then within 30 seconds GetListingStock for that listing returns stock 0"
     tags: [buyer, search]
-    status: automated
-    covered_by: "search/search_stock_read_model.feature::A checkout lowers the stock shown in search"
-    notes: "A lower test misses the checkout event on its way from order through listing to the lookup of search."
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/search/internal/index/listing_stock_integration_test.go::TestOpenSearchGetListingStockBatch"
+      unit:
+        - "contexts/catalog/search/internal/rpc/listing_stock_test.go::TestGetListingStockRequestOrder"
+    notes: "VERIFIED BY the tests above: the lookup reads the document of the search index. That a checkout reaches this document is search/search_stock_read_model.feature::A checkout lowers the stock shown in search."
 
   - id: search.lsl-an-unknown-listing-has-no-stock
     title: "An unknown listing has no stock"

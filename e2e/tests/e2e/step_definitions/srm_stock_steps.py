@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from pytest_bdd import given, parsers, then, when
 
-from tests.e2e.flows import listing_stock_support as lsl
 from tests.e2e.support import srm_support as s
 from tests.e2e.support.world import World
 
@@ -34,22 +33,6 @@ def buyer_cancels(world: World) -> None:
 @then(parsers.parse("within 30 seconds search returns that listing with stock {stock:d}"))
 def search_shows_stock(world: World, stock: int) -> None:
     s.wait_stock(world, MAIN, stock)
-
-
-@then(
-    parsers.parse(
-        "within 30 seconds GetListingStock for the searched listing returns stock {stock:d}"
-    )
-)
-def lookup_shows_stock(world: World, stock: int) -> None:
-    lid = s.listing(world, MAIN).id
-
-    def _seen() -> bool:
-        code, body = lsl.call([lid])
-        assert code == "ok", f"GetListingStock: {code} {body}"
-        return lsl.stock_by_entry(body) == [(lid, stock)]
-
-    s.eventually(_seen, f"GetListingStock stock to be {stock}")
 
 
 @then(

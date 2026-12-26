@@ -36,6 +36,11 @@ E2E_IMAGES = {
     "ORDER_BOOT": "order", "FORECAST": "forecast",
 }
 
+WINDOWS = {
+    "order": ("RETURN_WINDOW",), "payment": ("PAYOUT_HOLD_WINDOW",), "referral": ("REFERRAL_RELEASE_SWEEP_INTERVAL",),
+    "identity": ("ACCOUNT_DELETION_CANCEL_WINDOW", "ACCOUNT_ERASURE_SWEEP_INTERVAL"),
+}
+
 
 def e2e_exports(st):
     core.unit_map(st["src"])
@@ -80,6 +85,8 @@ def e2e_exports(st):
             e[f"{pre}_{k}_CONTAINER"] = c(n)
             e[f"{pre}_{k}_IMAGE"] = builds.image_ref(st, services, n)
         e[f"UIF_{k}_CONTAINER"] = c(n)
+    e.update({n: v for name, names in WINDOWS.items() for n in names if (v := (services.get(name, {}).get("environment") or {}).get(n))})
+    e["RECOMMENDATIONS_TRAINED"] = os.environ.get("RECOMMENDATIONS_TRAINED", "false")
     return e
 
 

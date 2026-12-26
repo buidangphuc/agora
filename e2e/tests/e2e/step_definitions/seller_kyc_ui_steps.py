@@ -17,7 +17,7 @@ from src.constants import PageName, timeouts
 from src.pages import SellerVerificationPage, SellerWalletPage
 from tests.e2e.flows import kyc_flow as k
 from tests.e2e.support import kyc_documents_support as kyc
-from tests.e2e.support import plp_stack
+from tests.e2e.support import plp_support as plp
 from tests.e2e.support import seller_kyc_ui_support as sup
 from tests.e2e.support.world import World
 
@@ -211,5 +211,5 @@ def confirm_payout(world: World) -> None:
     if not amount.input_value().strip():
         amount.fill(str(_x(world)["balance_before"]))
     page.fill_bank_details()
-    time.sleep(plp_stack.require_hold_wait() + 4)
+    time.sleep(plp.require_hold_wait() + 4)
     page.confirm_payout.click()

@@ -147,9 +147,9 @@ If the order's transaction is PAID when an `OrderCancelled` with `previous_statu
 An online-pay order cancelled by the system for non-payment SHALL show a CANCELLED payment and refuse any later pay attempt through the gateway.
 
 #### Scenario: Expired order's payment is cancelled and cannot be paid
-- **WHEN** a buyer places an online-pay order, opens its payment, and the order is cancelled by the payment deadline sweep (e2e overlay deadline of seconds)
+- **WHEN** a buyer places an online-pay order, opens its payment, and the order is cancelled by the payment deadline sweep
 - **THEN** within 30 s GetPayment for the order reads `PAYMENT_STATUS_CANCELLED` and a ProcessMockPayment with simulate_success=true returns `FAILED_PRECONDITION` and the order stays CANCELLED
-- **VERIFIED BY**: e2e `features/payment/unpaid_cancel.feature` `Expired order's payment is cancelled and cannot be paid`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/lifecycle_test.go` `TestExpiryEmitsOrderCancelledWithExpiryReason`, `contexts/payment/payment/internal/settlement/unpaid_cancel_test.go` `TestCancelledPendingVoidsPendingTransaction`, `e2e/tests/e2e/features/payment/unpaid_cancel.feature` `Cancelled order's payment is cancelled and cannot be paid`
 
 #### Scenario: Buyer-cancelled pending order voids its failed payment
 - **WHEN** a buyer's payment on a PENDING order fails (simulate_success=false) and the buyer then cancels the order

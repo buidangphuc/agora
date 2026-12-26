@@ -21,4 +21,4 @@ Feature: Checkout coherence in the buyer UI
     When the cc buyer places the order paying with MoMo
     Then the cc browser lands on the pay page of one of the two orders
     When the cc buyer pays both orders at once with the mock provider
-    Then both cc orders reach status PAID with exactly one payment transaction each
+    Then both cc orders reach status PAID, each with its own payment

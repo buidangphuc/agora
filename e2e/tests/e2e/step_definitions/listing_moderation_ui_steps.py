@@ -181,11 +181,6 @@ def fresh_buyer(world: World) -> None:
     _x(world)["buyer"] = _register(world, "buyer", "modui_buyer")
 
 
-@given("the engagement service knows the moderation listing")
-def engagement_knows(world: World) -> None:
-    rs.wait_seller_listing_known(_x(world)["listing_id"])
-
-
 @given("the moderation buyer is signed in the browser")
 def buyer_signed_in(world: World) -> None:
     _sign_in(world, _x(world)["buyer"])

@@ -3,13 +3,12 @@
 Promotion publishes no host port, so its internal RPCs are driven with `grpcurl` from a throwaway
 container on the stack network against `promotion:50061`.
 
-Names come from the environment with the compose defaults (see `plp_stack`):
+Names come from the environment with the compose defaults:
 
     FLASH_HOLD_PROMOTION_ADDR       gRPC address on that network (default promotion:50061)
     FLASH_HOLD_GRPCURL_IMAGE        default fullstorydev/grpcurl:latest
     FLASH_HOLD_PROTO_DIR            proto root holding platform/promotion/v1/promotion.proto
                                     (default contracts of this checkout)
-    PLP_POSTGRES_CONTAINER          postgres container (promotion_db is read/backdated through psql)
 """
 
 from __future__ import annotations
@@ -23,7 +22,6 @@ from typing import Any
 import httpx
 
 from config.settings import get_settings
-from tests.e2e.support import plp_stack as stack
 
 PROTO_FILE = "platform/promotion/v1/promotion.proto"
 GATEWAY_FLASH = "/platform.promotion.v1.FlashSaleService/"
@@ -104,17 +102,3 @@ def stock(campaign_id: str) -> dict[str, int]:
         "remaining": int(data.get("remaining", 0) or 0),
         "stock_cap": int(data.get("stockCap", data.get("stock_cap", 0)) or 0),
     }
-
-
-# ── promotion_db through psql ────────────────────────────────────────────
-def psql(sql: str, check: bool = True):
-    """One statement in promotion_db as the superuser (rows as `a|b|c`, no headers)."""
-    return stack.docker(
-        "exec", stack.postgres_container(), "psql", "-U", "postgres", "-d", "promotion_db",
-        "-v", "ON_ERROR_STOP=1", "-At", "-c", sql,
-        check=check,
-    )  # fmt: skip
-
-
-def sql_lit(value: str) -> str:
-    return "'" + value.replace("'", "''") + "'"

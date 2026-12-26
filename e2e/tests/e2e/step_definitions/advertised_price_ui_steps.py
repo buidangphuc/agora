@@ -11,6 +11,7 @@ from playwright.sync_api import expect
 from pytest_bdd import given, parsers, then, when
 
 from src.constants import timeouts
+from tests.e2e.flows.kyc_flow import admin_token
 from tests.e2e.flows.oic_inv_flow import poll
 from tests.e2e.step_definitions.d2_checkout_steps import summary_rows
 from tests.e2e.support import advertised_price_ui_support as sup
@@ -76,7 +77,7 @@ def anonymous_opens_pdp(world: World) -> None:
 
 @when("the flash campaign of the cart item is switched off")
 def campaign_off(world: World) -> None:
-    fs.end_campaign(sup.state(world)["campaign"])
+    fs.cancel_campaign(admin_token(), sup.state(world)["campaign"])
 
 
 # ── Then: PDP ────────────────────────────────────────────────────────────

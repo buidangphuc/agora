@@ -760,9 +760,12 @@ features:
       - Then within the settle window the payment read by "b1" is PARTIALLY_REFUNDED with 200000 refunded
       - And within the settle window the seller has exactly 1 REFUND_DEDUCTION of -200000 referencing the return "R1"
     tags: [order, fintech]
-    status: automated
-    covered_by: order/return_refund_settlement.feature::An RMA refund while payment is stopped is applied when it restarts
-    notes: payment-refund-model; green against the stack on 2026-10-08.
+    status: not-testable
+    tests:
+      unit:
+        - contexts/ordering/order/internal/rpc/return_refund_test.go::TestReturnRefund_Handler
+        - contexts/payment/payment/internal/app/restart_test.go::TestAReturnRefundedWhileTheServiceIsStoppedIsAppliedOnceAfterItStartsAgain
+    notes: VERIFIED BY the tests above. order refunds a return without a call to payment, and payment reads the fact when it runs again.
 
   - id: order.rrs-a-redelivered-returnrefunded-does-not-refund-again
     title: A redelivered ReturnRefunded does not refund again

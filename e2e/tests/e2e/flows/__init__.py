@@ -24,8 +24,7 @@ from .session_flow import (
     status_of,
     wait_until_rejected,
 )
-from .stack_flow import stop_container, wait_for_gateway
-from .tracking_flow import consume_tracking_events, tracking_event_type
+from .stack_flow import wait_for_gateway
 from .wallet_flow import request_seller_payout_via_api
 
 __all__ = [
@@ -44,10 +43,7 @@ __all__ = [
     "toggle_favorite_via_api",
     "verify_seller",
     "request_seller_payout_via_api",
-    "consume_tracking_events",
-    "tracking_event_type",
     "set_checkout_flag",
-    "stop_container",
     "wait_for_gateway",
     "login_with_headers",
     "public_status_of",

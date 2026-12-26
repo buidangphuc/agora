@@ -7,7 +7,7 @@ The erasure SHALL store the lowercase hex SHA-256 of the user id and the time in
 #### Scenario: A token that outlives the account creates nothing
 - **WHEN** a seller is erased and then creates a listing, creates a bundle or saves a shop page with a token that is still valid
 - **THEN** each write is refused, 0 listings, bundles, storefronts and outbox rows are added, and the same writes of another seller succeed
-- **VERIFIED BY**: `contexts/catalog/listing/internal/store/erased_seller_pg_test.go` `TestAnErasedSellerStoresNoNewShopData`, `e2e/tests/e2e/features/domain/seller_erasure.feature` `Erased seller's listings in every status are deleted`
+- **VERIFIED BY**: `contexts/catalog/listing/internal/store/erased_seller_pg_test.go` `TestAnErasedSellerStoresNoNewShopData`
 
 #### Scenario: The refusal is a permission error
 - **WHEN** `CreateListing`, `CreateBundle` or `UpsertStorefront` is called by an erased seller

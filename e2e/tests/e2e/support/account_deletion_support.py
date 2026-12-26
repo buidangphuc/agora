@@ -8,7 +8,6 @@ Env: POSTGRES_CONTAINER (default agora-postgres-1), IDENTITY_CONTAINER (default 
 from __future__ import annotations
 
 import base64
-import json
 import os
 import re
 import subprocess
@@ -16,7 +15,6 @@ from datetime import datetime, timezone
 
 import httpx
 
-from tests.e2e.support import plp_stack as stack
 from tests.e2e.support import user_enforcement_support as ue
 
 PRIVACY = "/platform.identity.v1.PrivacyService"
@@ -24,7 +22,6 @@ REQUEST = f"{PRIVACY}/RequestAccountDeletion"
 STATUS = f"{PRIVACY}/GetAccountDeletionStatus"
 REFRESH = ue.REFRESH
 
-DEFAULT_WINDOW_S = 48 * 3600.0
 TIMESTAMP_SKEW_S = 5.0
 
 CATEGORY_WORDS = {
@@ -38,26 +35,6 @@ CATEGORY_WORDS = {
 
 def identity_container() -> str:
     return os.getenv("IDENTITY_CONTAINER", "agora-identity-1")
-
-
-def identity_env() -> dict[str, str]:
-    out = subprocess.run(
-        ["docker", "inspect", "-f", "{{json .Config.Env}}", identity_container()],
-        capture_output=True,
-        text=True,
-        timeout=30,
-    )
-    assert out.returncode == 0, f"cannot inspect {identity_container()}: {out.stderr.strip()[:300]}"
-    env: dict[str, str] = {}
-    for item in json.loads(out.stdout) or []:
-        name, _, value = item.partition("=")
-        env[name] = value
-    return env
-
-
-def configured_window_s() -> float | None:
-    raw = identity_env().get("ACCOUNT_DELETION_CANCEL_WINDOW", "").strip()
-    return stack.parse_go_duration(raw) if raw else None
 
 
 # ── calls ────────────────────────────────────────────────────────────────────

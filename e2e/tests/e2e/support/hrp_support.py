@@ -1,19 +1,13 @@
 """Helpers for the add-hybrid-retrieval-platform scenarios (area hrp).
 
-Black box through the gateway (Connect JSON) like `srm_support`, which it builds on for actors,
-polling and the Kafka / OpenSearch readers. The model server behind search is the
-modelserve router with the deterministic TEI fake (compose overlay
-`e2e/compose/standing.yaml`); see `ms_support` for how the fake's request log
-proves "an embedding call was / was not made".
+Black box through the gateway (Connect JSON) like `srm_support`, which it builds on for actors and
+polling. The model server behind search is the modelserve router with the deterministic TEI fake.
 
 Semantics of the fake that these scenarios rely on (e2e/fakes/tei_fake/server.py):
 
 * a text is a hashed bag of concepts, so a title and a query that share a word are close;
 * a word `<stem>zalias` is the same concept as `<stem>`: a per-run unique pair that is
-  lexically different (BM25 finds nothing) yet semantically identical (k-NN finds it);
-* `[[fake status=500]]`, `[[fake delay=4000]]`, `[[fake rerank=reverse]]`,
-  `[[fake rerank_status=500]]` inside a query or a title drive the failure scenarios, and are
-  removed before hashing.
+  lexically different (BM25 finds nothing) yet semantically identical (k-NN finds it).
 """
 
 from __future__ import annotations
@@ -23,8 +17,6 @@ from typing import Any
 
 import httpx
 
-from tests.e2e.flows import srm_events_flow as ev
-from tests.e2e.support import ms_support as ms
 from tests.e2e.support import srm_support as s
 from tests.e2e.support.world import World
 
@@ -115,21 +107,11 @@ def wait_searchable(world: World, label: str, query: str) -> None:
     )
 
 
-def wait_embedded(world: World, label: str) -> dict[str, Any]:
-    """Positive control: the read-model document carries a 384 dimension embedding."""
-    lid = s.listing(world, label).id
-
-    def _doc() -> dict[str, Any] | None:
-        doc = ev.os_doc(lid)
-        return doc if doc and len(doc.get("embedding") or []) == ms.EMBED_DIM else None
-
-    return s.eventually(_doc, f"{label} {lid} to be embedded in the read-model", 90.0)
-
-
-def embed_calls(text: str) -> list[dict[str, Any]]:
-    """Embedding requests the TEI fake received whose body contains `text`."""
-    return ms.fake_calls(text, "embed")
-
-
-def rerank_calls(text: str) -> list[dict[str, Any]]:
-    return ms.fake_calls(text, "rerank")
+def wait_embedded(world: World, label: str) -> None:
+    """Positive control: a semantic search for its title returns the listing, so it has a vector."""
+    listed = s.listing(world, label)
+    s.eventually(
+        lambda: listed.id in ids(search(listed.title, mode=SEMANTIC)),
+        f"{label} {listed.id} semantically searchable",
+        90.0,
+    )

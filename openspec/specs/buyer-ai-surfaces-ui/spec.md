@@ -231,7 +231,7 @@ reply and MAY change it. A response with `stored` false and status OK SHALL be t
 #### Scenario: The vote reaches eval and is stored as a covert label
 - **WHEN** a consenting signed-in buyer clicks thumbs up under a real assistant reply on the local stack
 - **THEN** the gateway answers the call with status 200 and `RecordAssistantFeedbackResponse.stored` is true and a label with the reply's `request_id` exists
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/buyer_ai_surfaces.feature` `The vote reaches eval and is stored as a covert label`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/buyer_ai_surfaces.feature` `The vote of the browser is accepted by eval`, `contexts/ai/eval/internal/rpc/feedback_test.go` `TestEarlyVoteStoredPendingThenAttached_ER34`
 
 #### Scenario: An early vote is kept
 - **WHEN** a consenting signed-in buyer clicks thumbs up under a real assistant reply right after it renders, before `eval` has snapshotted the reply's trace

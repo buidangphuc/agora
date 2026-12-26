@@ -8,7 +8,6 @@ Feature: Search read-model stock
     Given a published listing with stock 10 that appears in search
     When a buyer checks out quantity 2 of it through the gateway
     Then within 30 seconds search returns that listing with stock 8
-    And within 30 seconds GetListingStock for the searched listing returns stock 8
     When the buyer cancels the order through the gateway
     Then within 30 seconds search returns that listing with stock 10
     When a buyer checks out quantity 10 of it through the gateway

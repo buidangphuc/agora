@@ -100,6 +100,6 @@ For a return of an order that was never paid online and has xu or a platform vou
 - **VERIFIED BY**: `apps/buyer/src/features/order/ReturnRequestSection.test.tsx` `says which xu came back`, `contexts/messaging/notification/internal/events/cod_return_text_test.go` `TestASettledReturnNamesItsXu`
 
 #### Scenario: CPS-16 A cash-on-delivery sale and its return move the share end to end
-- **WHEN** a cash-on-delivery order with 40000 xu is completed and a return of 50000 is settled outside the system
-- **THEN** the seller first has 40000 and then less by the xu of the return, and the buyer has these xu back without a word of the seller
+- **WHEN** a cash-on-delivery order with 10000 xu is completed and a return of 50000 is settled outside the system
+- **THEN** the seller first has 10000 and then less by the xu of the return, and the buyer has these xu back without a word of the seller
 - **VERIFIED BY**: `e2e/tests/e2e/features/payment/cod_platform_share.feature` `CPS-16 A cash-on-delivery sale and its return move the share end to end`

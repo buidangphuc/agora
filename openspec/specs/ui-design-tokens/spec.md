@@ -79,6 +79,7 @@ action, and `src/app/loading.tsx` SHALL render a skeleton that reserves the layo
 
 - **WHEN** a server component throws during render
 - **THEN** the error result is shown with a "Thử lại" (retry) button that re-renders the segment
+- **VERIFIED BY**: `apps/buyer/src/lib/gateway/listings.test.ts` `getListing rethrows non-NotFound errors`; `apps/buyer/src/app/(shop)/listing/[id]/layout.test.tsx` `a failed listing read rejects with its own error, not a 404`; `apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx` `rejects with the error of a failed listing read`; `apps/buyer/src/app/(shop)/listing/[id]/states.test.tsx` `renders an error Alert whose Thử lại action calls reset()`; `apps/buyer/src/app/errorRetry.test.tsx` `route error boundaries: retry re-fetches server data`
 
 ### Requirement: Server Actions share one result type
 

@@ -1,47 +1,16 @@
 from __future__ import annotations
 
-import time
 import uuid
 
+from config.settings import get_settings
 from tests.e2e.support import oic_order_support as s
-from tests.e2e.support import plp_stack as stack
+from tests.e2e.support import referral_support as rf
+from tests.e2e.support.srm_support import eventually
 
 XU = "/platform.promotion.v1.XuService"
-TOPIC = "referral.events"
-RELEASED = "platform.referral.v1.ReferralRewardReleased"
-
-
-def _varint(value: int) -> bytes:
-    out = bytearray()
-    while value > 0x7F:
-        out.append((value & 0x7F) | 0x80)
-        value >>= 7
-    out.append(value)
-    return bytes(out)
-
-
-def _bytes(number: int, value: bytes) -> bytes:
-    return _varint(number << 3 | 2) + _varint(len(value)) + value
-
-
-def _int(number: int, value: int) -> bytes:
-    return _varint(number << 3) + _varint(value)
-
-
-def publish_reward(reward_id: str, referrer_id: str, amount: int) -> None:
-    referee = f"e2e-referee-{uuid.uuid4().hex[:8]}"
-    now = _int(1, int(time.time()))
-    payload = (
-        _bytes(1, reward_id.encode())
-        + _bytes(2, referrer_id.encode())
-        + _bytes(3, referee.encode())
-        + _int(4, amount)
-        + _bytes(5, now)
-    )
-    envelope = (
-        _bytes(1, uuid.uuid4().hex.encode()) + _bytes(2, RELEASED.encode()) + _bytes(7, payload)
-    )
-    stack.produce(TOPIC, key=referee.encode(), value=envelope)
+REWARD_XU = 10_000
+MAX_REWARDS = 4
+BALANCE_WAIT_S = 30.0
 
 
 def my_xu(w: s.OicWorld, actor: s.Actor) -> dict:
@@ -52,9 +21,44 @@ def number(body: dict, key: str) -> int:
     return int(body.get(key) or 0)
 
 
+def wait_balance(
+    w: s.OicWorld, actor: s.Actor, want: int, timeout_s: float = BALANCE_WAIT_S
+) -> None:
+    def reached() -> bool:
+        got = number(my_xu(w, actor), "balanceXu")
+        assert got == want, f"the buyer has {got} xu"
+        return True
+
+    eventually(reached, f"a balance of {want} xu", timeout_s, 0.5)
+
+
 def first_purchase(w: s.OicWorld, buyer: s.Actor) -> None:
     name = f"first-{uuid.uuid4().hex[:8]}"
     seller = s.register(w, name, "seller")
     s.create_listing(w, name, seller, 1, price=50000)
     order_id = s.place_order(w, buyer, name, 1)
     s.put_in_status(w, order_id, buyer, seller, s.COMPLETED)
+
+
+def earn(w: s.OicWorld, buyer: s.Actor, amount: int) -> None:
+    """Give `buyer` xu the way a user gets them: invited friends who each complete a first order.
+
+    Each friend buys in another shop, since many first orders in one shop hold the reward.
+    """
+    rewards, rest = divmod(amount, REWARD_XU)
+    assert rest == 0 and 1 <= rewards <= MAX_REWARDS, f"{amount} xu cannot be earned by referrals"
+    settings = get_settings()
+    release_s = settings.return_window_s + settings.referral_sweep_s
+    assert release_s <= settings.max_wait_s, (
+        f"RETURN_WINDOW and REFERRAL_RELEASE_SWEEP_INTERVAL add up to {release_s:.0f}s, longer than "
+        f"PLP_MAX_WAIT_S={settings.max_wait_s:.0f}s: a reward is released only after both"
+    )
+    code = rf.create_code(w, buyer)
+    friends = [
+        s.register(w, f"friend-{uuid.uuid4().hex[:8]}", "buyer", referral_code=code)
+        for _ in range(rewards)
+    ]
+    rf.wait_invited(w, buyer, rewards)
+    for friend in friends:
+        first_purchase(w, friend)
+    wait_balance(w, buyer, amount, release_s + BALANCE_WAIT_S)

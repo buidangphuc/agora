@@ -180,7 +180,7 @@ On the running stack, a seller on each plan SHALL be limited by that plan's `max
 - **GIVEN** a seeded PRO seller who owns 10 listings on the running stack
 - **WHEN** the seller creates an 11th listing through the gateway
 - **THEN** the create succeeds and the seller's listing list has 11 entries
-- **VERIFIED BY**: `e2e/tests/e2e/features/listing/listing_plan_cap.feature` `FREE seller is blocked at the 11th listing end to end`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/subscription/subscription_test.go` `TestSubscribeThenEntitlements`, `contexts/catalog/listing/internal/listing/plan_cap_test.go` `TestCreateAllowedBelowPlanCap`
 
 #### Scenario: Over-cap seller keeps their listings end to end
 - **GIVEN** a seeded seller on FREE who owns 12 listings

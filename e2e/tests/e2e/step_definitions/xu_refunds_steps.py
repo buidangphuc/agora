@@ -2,13 +2,12 @@ from __future__ import annotations
 
 from pytest_bdd import parsers, then, when
 
-from tests.e2e.step_definitions.checkout_xu_steps import _wait_balance as wait_xu
 from tests.e2e.step_definitions.xu_settlement_steps import *  # noqa: F401,F403
 from tests.e2e.support import oic_order_support as s
 from tests.e2e.support import prm_rma_support as rma
 from tests.e2e.support import xu_support as xu
 
-START_XU = 300000
+START_XU = 30000
 
 
 def _refund(oic, shop: str, name: str, amount: int | None) -> None:  # noqa: F811
@@ -43,7 +42,7 @@ def then_part_back(oic, shop: str, amount: int, name: str) -> None:  # noqa: F81
     back = used * amount // (total + used)
     paid = rma.wait_refunded(oic, buyer, order_id, amount - back, rma.PAY_PARTIAL)
     assert xu.number(paid, "refundedXu") == back, paid
-    wait_xu(oic, name, START_XU - used + back)
+    xu.wait_balance(oic, buyer, START_XU - used + back)
 
 
 @then(parsers.parse('the payment of "{shop}" is refunded in full, and "{name}" has {amount:d} xu'))
@@ -52,4 +51,4 @@ def then_all_back(oic, shop: str, name: str, amount: int) -> None:  # noqa: F811
     total = xu.number(s.get_order(oic, buyer, order_id), "totalAmount")
     paid = rma.wait_refunded(oic, buyer, order_id, total, rma.PAY_REFUNDED)
     assert xu.number(paid, "refundedXu") == xu.number(paid, "xuAmount"), paid
-    wait_xu(oic, name, amount)
+    xu.wait_balance(oic, buyer, amount)

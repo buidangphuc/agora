@@ -1,43 +1,24 @@
-"""Put a seller on a subscription plan for seeding past the free plan's limits.
-
-The row is written straight into promotion_db (no wallet funding), so use the gateway's
-Subscribe instead when billing is what a scenario tests.
-"""
+"""Put a seller on a paid plan through the gateway: a sale funds the wallet, then Subscribe charges it."""
 
 from __future__ import annotations
 
-import uuid
-
-import httpx
-
-from config.settings import get_settings
-from tests.e2e.support import flash_hold_support as fh
-from tests.e2e.support.oic_order_support import _sub
+from tests.e2e.support import oic_order_support as s
+from tests.e2e.support import plp_support as p
 
 PLAN_PRO = "plan_pro"
-PLAN_PREMIUM = "plan_premium"
 FREE_MAX_LISTINGS = 10
 
-_ENTITLEMENTS = "/platform.promotion.v1.SubscriptionService/GetEntitlements"
+_SUBSCRIPTION = "/platform.promotion.v1.SubscriptionService"
+_SALE = 500_000
 
 
-def set_seller_plan(token: str, plan_id: str = PLAN_PREMIUM) -> None:
-    seller_id = _sub(token)
-    fh.psql(
-        "INSERT INTO seller_subscriptions "
-        "(id, seller_id, plan_id, status, current_period_start, current_period_end, auto_renew) "
-        f"VALUES ({fh.sql_lit(str(uuid.uuid4()))}, {fh.sql_lit(seller_id)}, "
-        f"{fh.sql_lit(plan_id)}, 'active', now(), now() + interval '30 days', false) "
-        "ON CONFLICT (seller_id) DO UPDATE SET plan_id = EXCLUDED.plan_id, "
-        "status = EXCLUDED.status, current_period_start = EXCLUDED.current_period_start, "
-        "current_period_end = EXCLUDED.current_period_end, auto_renew = false"
-    )
-    resp = httpx.post(
-        f"{get_settings().gateway_url}{_ENTITLEMENTS}",
-        json={"sellerId": seller_id},
-        headers={"Authorization": f"bearer {token}"},
-        timeout=45,
-    )
-    assert resp.status_code == 200, f"GetEntitlements: {resp.status_code} {resp.text[:300]}"
-    tier = "PLAN_TIER_PRO" if plan_id == PLAN_PRO else "PLAN_TIER_PREMIUM"
-    assert resp.json().get("plan") == tier, f"seller not on {plan_id}: {resp.text[:300]}"
+def set_seller_plan(token: str, plan_id: str = PLAN_PRO) -> None:
+    """The sale adds one listing to the shop; its credit has to leave the payout hold first."""
+    w = s.OicWorld()
+    seller = s.Actor("plan-seller", token, "seller", s._sub(token))
+    w.actors["seller"] = seller
+    p.seller_with_listing(w, _SALE, "plan-fund")
+    p.credit_and_age(w, seller, p.buyer(w, "plan-fund-buyer"), "plan-fund", _SALE)
+    s.ok(s.post(w, seller, _SUBSCRIPTION, "Subscribe", {"planId": plan_id}))
+    got = s.ok(s.post(w, seller, _SUBSCRIPTION, "GetEntitlements", {"sellerId": seller.user_id}))
+    assert got.get("plan") == "PLAN_TIER_PRO", f"seller not on {plan_id}: {got}"

@@ -12,14 +12,22 @@ import httpx
 from pytest_bdd import parsers, then, when
 
 from config.settings import get_settings
+from tests.e2e.flows.auth_flow import (
+    ADMIN_SESSION_COOKIE,
+    SELLER_SESSION_COOKIE,
+    SESSION_COOKIE,
+    host_cookie,
+)
 from tests.e2e.support.world import World
 
 SETTINGS = get_settings()
 SITE = SETTINGS.base_url.rstrip("/")
+SELLER = SETTINGS.seller_base_url.rstrip("/")
+ADMIN = SETTINGS.admin_base_url.rstrip("/")
 APPS = {
-    "storefront": (SITE, "session"),
-    "seller app": (SETTINGS.seller_base_url.rstrip("/"), "seller_session"),
-    "admin app": (SETTINGS.admin_base_url.rstrip("/"), "admin_session"),
+    "storefront": (SITE, SESSION_COOKIE),
+    "seller app": (SELLER, host_cookie(SELLER, SELLER_SESSION_COOKIE)),
+    "admin app": (ADMIN, host_cookie(ADMIN, ADMIN_SESSION_COOKIE)),
 }
 CRAWLER_UA = "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
 

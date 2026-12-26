@@ -1,9 +1,8 @@
-@eval_dashboards @observability @admin
+@ops @eval_dashboards @observability @admin
 Feature: LLM eval dashboards in Grafana
   The "LLM eval" Grafana folder is provisioned as code over the read-only eval_dash views and Prometheus guard
-  metrics. The scenario recreates grafana, so it runs in the serial lane.
+  metrics. The scenario recreates grafana.
 
-  @destructive
   Scenario: A fresh stack loads every dashboard
     Given grafana runs on empty storage
     When 30 seconds have passed after grafana health answers 200

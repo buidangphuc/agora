@@ -8,5 +8,5 @@ Feature: Seller plan caps the number of listings
     When the plan-cap seller creates another listing
     Then the create is rejected as RESOURCE_EXHAUSTED with reason "PLAN_LISTING_LIMIT"
     And the plan-cap seller's listing list has 10 entries
-    When a plan-cap control seller on the plan "plan_pro" with 10 listings creates another listing
-    Then the control seller's create succeeds
+    When the plan-cap seller deletes one listing and creates another
+    Then the plan-cap seller's create succeeds

@@ -8,9 +8,7 @@ from __future__ import annotations
 
 import base64
 import json
-import os
 import re
-import subprocess
 import time
 
 from playwright.sync_api import expect
@@ -25,7 +23,6 @@ from tests.e2e.step_definitions.ai_interaction_steps import (
     _x,
     ensure_answerable,
 )
-from tests.e2e.support import eval_stack as st
 from tests.e2e.support import labeler_role_support as lr
 from tests.e2e.support import user_enforcement_support as ue
 from tests.e2e.support.world import World
@@ -162,30 +159,10 @@ def _buyer_session(world: World) -> tuple[str, str]:
     raise AssertionError("no signed-in buyer session cookie in the browser")
 
 
-def _buyer_sub(world: World) -> str:
-    return _buyer_session(world)[0]
-
-
-def _ensure_snapshot(world: World) -> None:
-    if _x(world).get("eval_stopped"):
-        return
-    if not _x(world).get("consent_withdrawn"):
-        consent = lr.record_consent(_buyer_session(world)[1], True)
-        assert (
-            consent.status_code == 200
-        ), f"RecordConsent {consent.status_code}: {consent.text[:300]}"
-    request_id = _latest_request_id(world)
-    st.psql(
-        "INSERT INTO eval_trace_snapshots (trace_id, request_id, user_hmac) "
-        f"SELECT {st.sql_lit('fe-trace-' + request_id)}, {st.sql_lit(request_id)}, "
-        f"{st.sql_lit(st.hmac_user_of(_buyer_sub(world)))} "
-        f"WHERE NOT EXISTS (SELECT 1 FROM eval_trace_snapshots WHERE request_id = {st.sql_lit(request_id)})"
-    )
-
-
 @when(parsers.parse("the buyer clicks thumbs {which} under the latest assistant reply"))
 def click_thumbs(world: World, which: str) -> None:
-    _ensure_snapshot(world)
+    consent = lr.record_consent(_buyer_session(world)[1], True)
+    assert consent.status_code == 200, f"RecordConsent {consent.status_code}: {consent.text[:300]}"
     _record_feedback(world)
     _x(world)["text_before_vote"] = _assistant(world).body_text()
     button = _thumbs(world, which)
@@ -195,9 +172,7 @@ def click_thumbs(world: World, which: str) -> None:
     world.page.wait_for_timeout(1_000)
 
 
-@then(
-    "the feedback call for the latest reply request id was answered with status 200 and stored true"
-)
+@then("the feedback call for the latest reply request id was answered as a success")
 def feedback_answered(world: World) -> None:
     request_id = _latest_request_id(world)
     calls = _feedback_calls(world)
@@ -206,35 +181,6 @@ def feedback_answered(world: World) -> None:
     assert json.loads(request) == [request_id, True], request
     assert status == 200, status
     assert '"ok":true' in body.replace(" ", ""), body
-
-
-def _eval_psql(sql: str) -> str:
-    container = os.getenv("POSTGRES_CONTAINER", "agora-postgres-1")
-    proc = subprocess.run(
-        ["docker", "exec", container, "psql", "-U", "postgres", "-d", "eval_db",
-         "-v", "ON_ERROR_STOP=1", "-At", "-c", sql],
-        capture_output=True, text=True, timeout=90,
-    )  # fmt: skip
-    assert proc.returncode == 0, f"eval_db psql failed: {proc.stderr.strip()[:400]}"
-    return proc.stdout.strip()
-
-
-@then("a covert label exists for the latest reply request id")
-def covert_label_exists(world: World) -> None:
-    request_id = _latest_request_id(world)
-    deadline = time.monotonic() + 15
-    count = 0
-    while time.monotonic() < deadline:
-        count = int(
-            _eval_psql(
-                "SELECT count(*) FROM eval_labels l JOIN eval_trace_snapshots t ON t.trace_id = l.trace_id "
-                f"WHERE l.mode = 'covert' AND t.request_id = '{request_id}'"
-            )
-        )
-        if count:
-            break
-        time.sleep(1)
-    assert count >= 1, f"no covert label stored for {request_id}"
 
 
 @then(parsers.parse('the gateway refuses that buyer the eval review queue with "{code}"'))

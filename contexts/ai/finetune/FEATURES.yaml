@@ -696,10 +696,10 @@ features:
   status: not-testable
   tests:
     integration:
-      - "e2e/tests/e2e/static/test_pft_deploy.py::test_image_builds_cpu_host"
+      - "tools/asdlc/tests/test_ci_local_finetune_image.py::test_docker_tools_build_the_finetune_image_after_its_tests"
     unit:
       - "contexts/ai/finetune/tests/test_import_history.py::test_image_starts_the_pipeline"
-  notes: "VERIFIED BY the tests above; no .feature scenario. The image build is a static test of the e2e suite until the gate has built the image with ci_local.sh --docker-tools."
+  notes: "VERIFIED BY the tests above; no .feature scenario. `ci_local.sh --docker-tools python` builds the image and fails when the build fails."
 - id: finetune.cronjob.the-manifest-is-weekly-non-overlapping-and-bounded
   title: The manifest is weekly, non-overlapping and bounded
   persona: guest

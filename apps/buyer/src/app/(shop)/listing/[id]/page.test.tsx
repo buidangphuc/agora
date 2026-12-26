@@ -1,3 +1,4 @@
+import { Code, ConnectError } from "@connectrpc/connect";
 import { violations } from "@fe-platform/ui/testing/axe";
 import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -391,6 +392,12 @@ describe("ProductDetailPage: anatomy", () => {
         searchParams: Promise.resolve({}),
       }),
     ).rejects.toThrow("NEXT_NOT_FOUND");
+  });
+
+  it("rejects with the error of a failed listing read", async () => {
+    const outage = new ConnectError("listing is down", Code.Unavailable);
+    vi.mocked(getListing).mockRejectedValue(outage);
+    await expect(renderPage()).rejects.toBe(outage);
   });
 });
 

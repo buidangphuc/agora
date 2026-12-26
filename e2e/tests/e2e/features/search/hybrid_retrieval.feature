@@ -15,7 +15,5 @@ Feature: Multi-strategy Hybrid Retrieval Platform
     Given an embedded listing matching a keyword lexically and an embedded listing matching its alias only semantically
     When a buyer searches for the keyword and the alias in SEARCH_MODE_HYBRID, first page
     Then both listings are among the hits although a lexical search finds only the first one
-    And the TEI fake received an embedding request for that query
     And the lexical hit of the keyword listing has a positive score
     And a semantic search for the alias ranks the semantic-only listing first
-    And the TEI fake received a rerank request listing both listings

@@ -2,7 +2,7 @@
 Feature: The PDP and checkout show the server's shipping and price figures
   The PDP "Vận chuyển" row names only the reader's own city, and a price change at checkout is
   explained and recoverable at the server's figures. Everything is seeded through the gateway;
-  a sale ends by moving its ends_at into the past (never the shared Flipt kill switch).
+  an admin cancels the running sale (never the shared Flipt kill switch).
   (openspec change frontend-advertised-price, initiative q5-advertised-price; scenario names echo
   the spec titles, the unit-level scenarios are not-testable entries in apps/buyer/FEATURES.yaml)
 

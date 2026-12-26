@@ -1,8 +1,6 @@
 from __future__ import annotations
 
 import re
-import time
-import uuid
 
 from playwright.sync_api import expect
 from pytest_bdd import given, parsers, then, when
@@ -18,7 +16,6 @@ from tests.e2e.support import xu_support as xu
 from tests.e2e.support.world import World
 
 ORDER_URL = re.compile(r".*/account/orders/([0-9a-f-]{36})")
-WAIT_S = 30.0
 
 
 def _buyer(world: World) -> s.Actor:
@@ -33,29 +30,19 @@ def _detail(world: World) -> OrderDetailPage:
     return OrderDetailPage(world.page)
 
 
-def _wait_xu(oic, buyer: s.Actor, want: int) -> None:  # noqa: F811
-    deadline = time.monotonic() + WAIT_S
-    got = xu.number(xu.my_xu(oic, buyer), "balanceXu")
-    while got != want and time.monotonic() < deadline:
-        time.sleep(0.5)
-        got = xu.number(xu.my_xu(oic, buyer), "balanceXu")
-    assert got == want, f"the buyer has {got} xu, want {want}"
-
-
 @given(
     parsers.parse(
         "a signed-in buyer with {amount:d} xu, a first purchase and an item of {price:d} dong in the cart"
     )
 )
 def given_buyer(world: World, oic, amount: int, price: int) -> None:  # noqa: F811
-    shops = cc.seed_cart(world, "Đà Nẵng", [price])
+    shops = cc.seed_cart(world, "Hà Nội", [price])
     token = cc.buyer_token(world)
     buyer = s.Actor("cc-buyer", token, "buyer", s._sub(token))
     cc.ctx(world)["xu_buyer"] = buyer
     xu.first_purchase(oic, buyer)
     d2.add_to_cart(world, shops[0])
-    xu.publish_reward(uuid.uuid4().hex, buyer.user_id, amount)
-    _wait_xu(oic, buyer, amount)
+    xu.earn(oic, buyer, amount)
 
 
 @when('the buyer opens the payment step and turns on "Dùng xu"')
@@ -104,4 +91,4 @@ def when_cancel(world: World) -> None:
 
 @then(parsers.parse("the buyer has {amount:d} xu again"))
 def then_xu(world: World, oic, amount: int) -> None:  # noqa: F811
-    _wait_xu(oic, _buyer(world), amount)
+    xu.wait_balance(oic, _buyer(world), amount)

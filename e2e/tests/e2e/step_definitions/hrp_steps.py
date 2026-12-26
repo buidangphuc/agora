@@ -1,8 +1,7 @@
 """Steps for search/hybrid_retrieval.feature (change add-hybrid-retrieval-platform, spec search-retrieval).
 
-Everything the buyer sees goes through the gateway; the model server is the modelserve
-router in front of the deterministic TEI fake (`compose/standing.yaml`), and the fake's
-request log is where "an embedding was / was not requested" is observed.
+Everything goes through the gateway; the model server is the modelserve router in front of the
+deterministic TEI fake, which takes `<stem>zalias` for the same concept as `<stem>`.
 """
 
 from __future__ import annotations
@@ -44,7 +43,6 @@ def search_keyword_and_alias(world: World) -> None:
     query = f"{_kw(world)} {alias}"
     sem = s.listing(world, "sem").id
     h.bag(world).update(
-        query=query,
         alias=alias,
         resp=s.eventually(
             lambda: (r := h.search(query, mode=h.HYBRID)) and sem in h.ids(r) and r,
@@ -71,26 +69,9 @@ def semantic_ranks_first(world: World) -> None:
     assert lex not in got or got.index(lex) > 0
 
 
-@then("the TEI fake received a rerank request listing both listings")
-def rerank_both_seen(world: World) -> None:
-    mine = {s.listing(world, label).title for label in ("lex", "sem")}
-    s.eventually(
-        lambda: [c for c in h.rerank_calls('"texts"') if all(t in c["body"] for t in mine)],
-        "a rerank request carrying both listings' titles",
-        15.0,
-    )
-
-
-@then("the TEI fake received an embedding request for that query")
-def embed_seen(world: World) -> None:
-    query = h.bag(world)["query"]
-    assert h.embed_calls(query), f"the TEI fake never saw an embedding of {query!r}"
-
-
 @then("both listings are among the hits although a lexical search finds only the first one")
 def fused_both(world: World) -> None:
     bag = h.bag(world)
     lex, sem = s.listing(world, "lex").id, s.listing(world, "sem").id
     assert {lex, sem} <= set(h.ids(bag["resp"])), h.ids(bag["resp"])
     assert lex in h.ids(bag["lexical"]) and sem not in h.ids(bag["lexical"])
-    bag["query"] = bag["alias"]

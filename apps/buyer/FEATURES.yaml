@@ -3886,10 +3886,16 @@ features:
     acceptance:
       - "When the listing fetch fails with a non-NotFound error"
       - "Then an error `Alert` with a \"Thử lại\" button is shown, and clicking it re-renders the route"
-    tags: [buyer, destructive]
-    status: automated
-    covered_by: "frontend/uif_foundation.feature::A thrown page error is recoverable"
-    notes: "@destructive: green after the failure-path fixes (uifix3) and rebuild: frontend/uif_product_detail.feature::A gateway failure shows a recoverable error"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/lib/gateway/listings.test.ts::getListing rethrows non-NotFound errors"
+        - "apps/buyer/src/app/(shop)/listing/[id]/layout.test.tsx::a failed listing read rejects with its own error, not a 404"
+        - "apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx::rejects with the error of a failed listing read"
+        - "apps/buyer/src/app/(shop)/listing/[id]/states.test.tsx::renders an error Alert whose Thử lại action calls reset()"
+        - "apps/buyer/src/app/errorRetry.test.tsx::route error boundaries: retry re-fetches server data"
+    notes: "VERIFIED BY the tests above; no e2e scenario stops listing for it."
 
   - id: discovery.title-link-click-keeps-its-attribution
     title: "Card click still records select_item"
@@ -4000,9 +4006,7 @@ features:
     priority: P2
     summary: >-
       When a server component throws during render, src/app/error.tsx shows the
-      error result with a "Thử lại" button that re-renders the segment. Needs a
-      fault-injection hook (none exists), so it is covered by the Vitest shell test
-      until a test route is added.
+      error result with a "Thử lại" button that re-renders the segment.
     entry_route: /
     services: [buyer]
     preconditions:
@@ -4011,10 +4015,16 @@ features:
       - When a server component throws during render
       - Then the error result is shown with a "Thử lại" (retry) button
       - And clicking it re-renders the segment
-    tags: [buyer, destructive]
-    status: automated
-    covered_by: "frontend/uif_foundation.feature::A thrown page error is recoverable"
-    notes: "@destructive: green after the failure-path fixes (uifix3) and rebuild: frontend/uif_foundation.feature::A thrown page error is recoverable"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/lib/gateway/listings.test.ts::getListing rethrows non-NotFound errors"
+        - "apps/buyer/src/app/(shop)/listing/[id]/layout.test.tsx::a failed listing read rejects with its own error, not a 404"
+        - "apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx::rejects with the error of a failed listing read"
+        - "apps/buyer/src/app/(shop)/listing/[id]/states.test.tsx::renders an error Alert whose Thử lại action calls reset()"
+        - "apps/buyer/src/app/errorRetry.test.tsx::route error boundaries: retry re-fetches server data"
+    notes: "VERIFIED BY the tests above; no e2e scenario stops listing for it."
 
   - id: ui.brand-colour-token
     title: The brand colour resolves from the design tokens
@@ -5460,7 +5470,7 @@ features:
         - "apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx::renders a Result (info) instead of the wizard when the kill-switch is off"
         - "apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx::the kill-switch Result links back to the cart and shows no stepper"
         - "apps/buyer/src/lib/flags/index.test.ts::blocks checkout when the flag is OFF"
-    notes: "VERIFIED BY the tests above. The real flag is turned off in feature_flags/checkout_kill_switch.feature."
+    notes: "VERIFIED BY the tests above. The real flag is turned off in ops/checkout_kill_switch.feature."
 
   - id: uicc.successful-payment-shows-the-success-result
     title: "Successful payment shows the success Result"
@@ -8144,6 +8154,10 @@ features:
       - "Then beacons before T carry no personalization consent and beacons after T are stamped personalization=true by the edge"
     tags: [tracking, consent]
     status: automated
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/consent_cookie_test.go::TestConsentStamp_ValidCookieIsStampedOnEachEvent"
+        - "edge/gateway/internal/edge/consent_cookie_test.go::TestConsentStamp_RejectedBuyerIsFlaggedPersonalizationDenied"
     covered_by: "tracking/consent.feature::Consent change applies to later beacons only"
 
   - id: consent.banner-no-layout-shift
@@ -10378,6 +10392,10 @@ features:
       - "Loop events: registering emits one sign_up event with the new principal"
     tags: [tracking, loop-events]
     status: automated
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/collector_test.go::TestHandleTrackLoopEventPrincipalFromCookie"
+        - "edge/gateway/internal/edge/collector_test.go::TestHandleTrackLoopEventProperties"
     covered_by: "tracking/loop_events.feature::Loop events: registering emits one sign_up event with the new principal"
     notes: "frontend-loop-events: e2e tracking/loop_events.feature::Loop events: registering emits one sign_up event with the new principal"
 
@@ -11775,7 +11793,7 @@ features:
         - "apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx::expired order shows the expiry message"
         - "apps/buyer/src/features/order/OrderList.test.tsx::a cancelled order shows Đã hủy and no pay link"
         - "contexts/ordering/order/internal/order/lifecycle_test.go::TestExpiryCancelsUnpaidOrderAndReleasesStock"
-    notes: "VERIFIED BY the tests above. Expiry on the stack is payment/unpaid_cancel.feature::Expired order's payment is cancelled and cannot be paid."
+    notes: "VERIFIED BY the tests above. A cancelled order on the stack is payment/unpaid_cancel.feature::Cancelled order's payment is cancelled and cannot be paid."
 
   - id: frontend.olc-a-shipped-order-row-offers-receipt-on-the-buyer-list
     title: "Order lifecycle: a shipped order row offers receipt on the buyer list"
@@ -17555,7 +17573,7 @@ features:
         - "apps/buyer/src/features/assistant/AssistantChat.test.tsx::asks once and never streams"
         - "apps/buyer/src/app/sellerRoutes.test.ts::/api/assistant/stream"
         - "apps/buyer/src/lib/gateway/ai.test.ts::shoppingAssistant maps request + response (bigint price → number)"
-    notes: "VERIFIED BY the tests above. A question is answered on the stack in frontend/buyer_ai_surfaces.feature::The vote reaches eval and is stored as a covert label."
+    notes: "VERIFIED BY the tests above. A question is answered on the stack in frontend/buyer_ai_surfaces.feature::The vote of the browser is accepted by eval."
 
   - id: buyer-ai-surfaces-ui.the-stream-route-is-gone
     title: "The stream route is gone"
@@ -18027,8 +18045,11 @@ features:
       - "The vote reaches eval and is stored as a covert label"
     tags: [ai-surfaces, eval-buyer-feedback]
     status: automated
-    covered_by: "frontend/buyer_ai_surfaces.feature::The vote reaches eval and is stored as a covert label"
-    notes: "Only the stack shows that the request id made by ai is the id eval stores from the browser. The states of the thumbs are in AssistantChat.test.tsx."
+    tests:
+      integration:
+        - "contexts/ai/eval/internal/rpc/feedback_test.go::TestEarlyVoteStoredPendingThenAttached_ER34"
+    covered_by: "frontend/buyer_ai_surfaces.feature::The vote of the browser is accepted by eval"
+    notes: "The stack shows that eval accepts the request id that ai made and the browser sent. That the vote becomes a covert label is in the test above. The states of the thumbs are in AssistantChat.test.tsx."
 
   - id: eval-buyer-feedback.an-early-vote-is-kept
     title: "An early vote is kept"

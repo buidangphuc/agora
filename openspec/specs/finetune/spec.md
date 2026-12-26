@@ -152,7 +152,7 @@ The trainer SHALL create the MLflow run and pass its `run_id` to `submit`, and t
 #### Scenario: The image builds without a GPU
 - **WHEN** `docker build contexts/ai/finetune` runs on a host with no GPU
 - **THEN** the build exits 0 and the image entrypoint runs `python main.py run`
-- **VERIFIED BY**: `e2e/tests/e2e/static/test_pft_deploy.py` `test_image_builds_cpu_host`; `contexts/ai/finetune/tests/test_import_history.py` `test_image_starts_the_pipeline`
+- **VERIFIED BY**: `tools/asdlc/tests/test_ci_local_finetune_image.py` `test_docker_tools_build_the_finetune_image_after_its_tests`; `contexts/ai/finetune/tests/test_import_history.py` `test_image_starts_the_pipeline`
 
 ### Requirement: The weekly CronJob trains unattended on the GPU pool
 

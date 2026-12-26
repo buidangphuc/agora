@@ -12,6 +12,6 @@ Feature: Consent choice and edge consent stamping
     And the visitor views the seeded listing and waits for the tracking queue idle window
     And the visitor grants personalization through the Cookie settings link
     And the visitor views the seeded listing and waits for the tracking queue idle window
-    Then the events published for beacons sent before the change carry personalization false
-    And the events published for beacons sent after the change carry personalization true and version 1
+    Then the beacons sent before the change tell the gateway that personalization is refused
+    And the beacons sent after the change tell the gateway that personalization is granted
     And no beacon body has a consent key

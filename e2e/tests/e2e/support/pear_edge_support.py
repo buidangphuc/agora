@@ -124,16 +124,6 @@ def post_json(
     )
 
 
-def connect_code(resp: httpx.Response) -> str:
-    """Connect error code of a unary response (``ok`` for a 2xx)."""
-    if resp.status_code < 400:
-        return "ok"
-    try:
-        return str(resp.json().get("code", f"http_{resp.status_code}"))
-    except ValueError:
-        return f"http_{resp.status_code}"
-
-
 # ── Connect server streaming over HTTP ───────────────────────────────────
 @dataclass
 class StreamResult:

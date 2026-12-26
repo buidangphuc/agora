@@ -58,7 +58,6 @@ def listing_with_reviews(world: World) -> None:
 def buyer_reported(world: World) -> None:
     username = fake.unique_username("revmod_buyer")
     token = AuthService().register(username, get_settings().seed_password, "buyer")
-    rs.wait_seller_listing_known(_listing_id(world))
     reporter = User(username, get_settings().seed_password, "buyer", token=token)
     ros.ok(rs.create_report(reporter, _listing_id(world), "scam", "Đánh giá spam"))
 

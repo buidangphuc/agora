@@ -5,7 +5,6 @@ Feature: Referral attribution and pending rewards
 
   Background:
     Given a seller with a stocked listing for referral orders
-    And the referral events topic is being observed
     And an inviter "alice" with a referral code
 
   Scenario: A return before release voids the reward and the next order qualifies

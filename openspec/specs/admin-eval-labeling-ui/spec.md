@@ -47,7 +47,7 @@ class names, script or style content, nor the task text fixture itself, which us
 #### Scenario: Labeling UI: A labeler works through the queue in the browser
 - **WHEN** a labeler signs in, opens `/label`, marks the task pass and submits
 - **THEN** the next task is shown and no screen or request in the session exposes judge verdict, source, arm or model
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/admin_eval_labeling_ui.feature` `Labeling UI: A labeler works through the queue in the browser`
+- **VERIFIED BY**: `e2e/tests/e2e/features/ops/eval_labeling.feature` `Labeling UI: A labeler works through the queue in the browser`
 
 #### Scenario: Labeling UI: An unavailable task is shown as not found
 - **WHEN** `NextTask` or `SubmitLabel` answers not found because the task id is unknown or not assignable to the account

@@ -171,3 +171,50 @@ def test_a_worktree_never_gets_the_go_stubs_of_another_contract(tmp_path, stamp,
     assert result.returncode == 0, result.stdout + result.stderr
     assert (work / "packages/go/gen/stub").read_text() == ("made\n" if generated else "copied\n")
     assert (work / "packages/go/gen/.contract").read_text().strip() == contract
+
+
+def run_e2e(tmp_path, *parts, codes=None):
+    tree = tmp_path / "tree"
+    (tree / "e2e/.venv/bin").mkdir(parents=True)
+    python = tree / "e2e/.venv/bin/python"
+    python.write_text(
+        f'#!/bin/sh\nexec "{sys.executable}" -c \'import json, os, sys\nline = " ".join(sys.argv[1:])\n'
+        'open(os.environ["CALLS"], "a").write(json.dumps(sys.argv[1:]) + "\\n")\n'
+        'sys.exit(next((int(c) for m, c in json.loads(os.environ["CODES"]).items() if m in line), 0))\' "$@"\n'
+    )
+    python.chmod(0o755)
+    calls = tmp_path / "calls"
+    calls.touch()
+    env = {**os.environ, "LOG_DIR": str(tmp_path / "logs"), "CALLS": str(calls), "CODES": json.dumps(codes or {})}
+    out = subprocess.run([str(SCRIPTS / "e2e.sh"), str(tree), "env1", *parts], capture_output=True, text=True, env=env, timeout=30)
+    ran = [json.loads(line) for line in calls.read_text().splitlines()]
+    return out, [(call, call[call.index("-m") + 1]) for call in ran]
+
+
+def test_the_default_e2e_parts_leave_the_operations_suite_out(tmp_path):
+    out, ran = run_e2e(tmp_path)
+    assert out.returncode == 0, out.stdout + out.stderr
+    assert [marks for _, marks in ran] == ["not destructive and not ops", "destructive and not ops"]
+    assert "operations suite (part ops)" in out.stdout
+
+
+@pytest.mark.parametrize(("code", "failed"), [(0, 0), (1, 1), (5, 1)])
+def test_the_ops_part_runs_only_the_operations_suite_one_scenario_at_a_time(tmp_path, code, failed):
+    out, ran = run_e2e(tmp_path, "ops", codes={"-m ops": code})
+    assert out.returncode == failed, out.stdout + out.stderr
+    [(call, marks)] = ran
+    assert marks == "ops"
+    assert "--with-overlays" in call and "-n" not in call
+
+
+def test_a_default_part_without_scenarios_does_not_fail_the_run(tmp_path):
+    out, ran = run_e2e(tmp_path, codes={"-m destructive and": 5})
+    assert out.returncode == 0, out.stdout + out.stderr
+    assert len(ran) == 2
+    assert "destructive: nothing to run" in out.stdout
+
+
+@pytest.mark.parametrize("part", ["operations", "overlays"])
+def test_an_unknown_e2e_part_is_refused(tmp_path, part):
+    out, ran = run_e2e(tmp_path, part)
+    assert (out.returncode, ran) == (2, [])

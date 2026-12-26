@@ -112,11 +112,3 @@ def seed_shop_voucher(seller_token: str, code: str, min_spend: int = 0, quota: i
 
 def seed_platform_voucher(admin_token: str, code: str, min_spend: int = 0, quota: int = 100) -> str:
     return _create(admin_token, _voucher_body(code, "VOUCHER_SCOPE_PLATFORM", min_spend, quota))
-
-
-def reservation_rows(reservation_id: str) -> list[list[str]]:
-    out = fh.psql(
-        "SELECT reservation_id, buyer_id, status FROM voucher_reservations "
-        f"WHERE reservation_id = {fh.sql_lit(reservation_id)}"
-    ).stdout.strip()
-    return [line.split("|") for line in out.splitlines() if line]

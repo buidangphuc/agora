@@ -1,9 +1,8 @@
 """Black-box helpers for KYC documents (change verification-kyc-documents, initiative trust-legal).
 
 Everything goes through the gateway as a client would (CreateKycUploadUrl, presigned PUT, SubmitKyc).
-
-Env: KYC_S3_ENDPOINT (default http://localhost:9000). Presigned URLs are signed for the service's in-network
-endpoint; the helpers reach them on KYC_S3_ENDPOINT and keep the signed Host header.
+The upload URL is used as returned, so the environment signs it for a storage host that the runner
+reaches (STORAGE_PUBLIC_ENDPOINT).
 """
 
 from __future__ import annotations
@@ -13,7 +12,6 @@ import json
 import os
 import time
 from datetime import datetime, timezone
-from urllib.parse import urlsplit, urlunsplit
 
 import httpx
 
@@ -23,23 +21,8 @@ DLQ_TOPIC = "identity.events.verification.dlq"
 PASSWORD = "Sup3r-secret-pass!"
 
 
-def s3_endpoint() -> str:
-    return os.getenv("KYC_S3_ENDPOINT", "http://localhost:9000")
-
-
-def reach(url: str) -> tuple[str, dict[str, str]]:
-    """The presigned URL rewritten to the host-reachable endpoint, with the signed Host header kept."""
-    parts = urlsplit(url)
-    target = urlsplit(s3_endpoint())
-    return urlunsplit((target.scheme, target.netloc, parts.path, parts.query, "")), {
-        "Host": parts.netloc
-    }
-
-
 def http_put(url: str, body: bytes, content_type: str) -> httpx.Response:
-    target, headers = reach(url)
-    headers["Content-Type"] = content_type
-    return httpx.put(target, content=body, headers=headers, timeout=60)
+    return httpx.put(url, content=body, headers={"Content-Type": content_type}, timeout=60)
 
 
 def jwt_sub(token: str) -> str:

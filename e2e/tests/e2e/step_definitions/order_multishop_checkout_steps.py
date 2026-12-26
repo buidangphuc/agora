@@ -13,7 +13,6 @@ from pytest_bdd import given, parsers, then, when
 
 from tests.e2e.support import multishop_support as ms
 from tests.e2e.support import oic_order_support as s
-from tests.e2e.support import voucher_scope_support as vs
 
 
 @pytest.fixture
@@ -67,11 +66,11 @@ def shop_voucher_fixed(msw: s.OicWorld, name: str, shop: str, amount: int) -> No
     )
 
 
-@given(parsers.parse('a platform voucher "{name}" worth {amount:d} off with min spend {minimum:d}'))
-def platform_voucher(msw: s.OicWorld, name: str, amount: int, minimum: int) -> None:
+@given(parsers.parse('a platform voucher "{name}" worth {amount:d} off with a quota of {quota:d}'))
+def platform_voucher(msw: s.OicWorld, name: str, amount: int, quota: int) -> None:
     code = ms.fresh_code("MSP")
     _d(msw)["vouchers"][name] = ms.seed_voucher(
-        msw, _admin(msw), "VOUCHER_SCOPE_PLATFORM", code, fixed=amount, min_spend=minimum
+        msw, _admin(msw), "VOUCHER_SCOPE_PLATFORM", code, fixed=amount, quota=quota
     )
 
 
@@ -107,13 +106,11 @@ def first_cancelled(msw: s.OicWorld) -> None:
     assert s.order_status(msw, msw.actors["b1"], order["id"]) == s.CANCELLED
 
 
-@then("the platform voucher hold of the checkout is still held")
-def platform_hold_kept(msw: s.OicWorld) -> None:
-    checkout_id = _placed(msw, "b1")[0].get("checkoutId")
-    assert checkout_id, _placed(msw, "b1")
-    rows = vs.reservation_rows(f"platform:{checkout_id}")
-    assert len(rows) == 1, rows
-    assert rows[0][2].lower() not in ("released", "cancelled", "expired"), rows
+@then(parsers.parse('"{label}" is refused the same selection because the voucher is used up'))
+def voucher_still_held(msw: s.OicWorld, label: str) -> None:
+    resp = ms.place(msw, msw.actors[label], _req(msw, label))
+    assert s.code_of(resp) == "failed_precondition", f"{resp.status_code}: {resp.text[:300]}"
+    assert "quota_exhausted" in resp.text, resp.text
 
 
 @then(
