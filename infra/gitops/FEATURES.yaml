@@ -7256,3 +7256,275 @@ features:
       unit:
         - "infra/gitops/tests/test_config_agreement.py::test_the_scan_knows_what_only_the_strict_mode_refuses"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.guard-a-push-needs-the-gate-on-that-commit
+    title: "A push needs the gate on that commit"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When a commit is pushed before the default jobs of the gate passed on it, and again after they did"
+      - "Then the first push is refused and names the missing jobs, the second one passes, and a new commit needs the gate again"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_gate_stamp.py::test_a_push_needs_the_gate_on_that_commit"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.guard-the-last-result-of-a-job-counts
+    title: "The last result of a job counts"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When a job is green, then red, then green on one commit"
+      - "Then the push is refused while the last result is red"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_gate_stamp.py::test_the_last_result_of_a_job_counts"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.guard-a-job-that-was-skipped-for-a-missing-tool-proves-nothing
+    title: "A job that was skipped for a missing tool proves nothing"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When a job was skipped because its tool is not installed"
+      - "Then the push is refused and shows the reason of the skip"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_gate_stamp.py::test_a_job_that_was_skipped_for_a_missing_tool_proves_nothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.guard-a-tree-with-changes-proves-no-commit
+    title: "A tree with changes proves no commit"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the gate runs while files are not committed"
+      - "Then its results count for no commit"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_gate_stamp.py::test_a_tree_with_changes_proves_no_commit"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.guard-the-gate-notes-its-results
+    title: "The gate notes its results"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When a job of the gate ends"
+      - "Then its result is noted for the commit"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_gate_stamp.py::test_the_gate_notes_its_results"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.guard-documents-need-the-light-gate
+    title: "Documents need the light gate"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When a branch changes only documents"
+      - "Then the jobs specs, features and repo are enough"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_gate_stamp.py::test_documents_need_the_light_gate"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.guard-a-wip-commit-is-a-backup
+    title: "A wip commit is a backup"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the subject of the pushed commit starts with wip"
+      - "Then the push passes without the gate and says so"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_gate_stamp.py::test_a_wip_commit_is_a_backup"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.guard-code-without-a-change-gets-a-note
+    title: "Code without a change gets a note"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When code of a unit changed and no OpenSpec change is in the branch"
+      - "Then the push passes and prints a note"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_gate_stamp.py::test_code_without_a_change_gets_a_note"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.guard-the-install-keeps-a-path-that-somebody-set
+    title: "The install keeps a path that somebody set"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the hooks are installed twice, and once while another hooks path is set"
+      - "Then the second run says nothing, and the other path stays with a warning"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_gate_stamp.py::test_the_install_keeps_a_path_that_somebody_set"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.guard-a-command-against-the-flow-is-stopped
+    title: "A command against the flow is stopped"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When an agent calls a merge, a PR that is no draft, a commit or push without hooks, or a change of an environment by kubectl"
+      - "Then the merge asks the owner, the others are refused with the rule, and the same words in a text or a heredoc are not stopped"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_guard_flow.py::test_a_command_against_the_flow_is_stopped"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.guard-nothing-is-pruned-while-the-cluster-is-stopped
+    title: "Nothing is pruned while the cluster is stopped"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When an agent prunes containers or the system of Docker"
+      - "Then it is refused while the node of the cluster exists and is stopped, and allowed otherwise"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_guard_flow.py::test_nothing_is_pruned_while_the_cluster_is_stopped"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.guard-a-full-compose-run-waits-for-the-cluster-to-be-down
+    title: "A full compose run waits for the cluster to be down"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When an agent starts the full e2e on compose"
+      - "Then it is refused while the cluster runs"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_guard_flow.py::test_a_full_compose_run_waits_for_the_cluster_to_be_down"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.guard-the-incident-triager-only-reads
+    title: "The incident triager only reads"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the agent incident-triager calls a changing command"
+      - "Then it is refused; other agents are not stopped by this rule"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_guard_flow.py::test_the_incident_triager_only_reads"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.guard-the-hooks-are-wired
+    title: "The hooks are wired"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the settings of the repository are read"
+      - "Then the guard runs before every shell command of an agent, and a session switches the git hooks on"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_guard_flow.py::test_the_hooks_are_wired"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-an-e2e-that-could-not-run-is-red
+    title: "An e2e that could not run is red"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the e2e ends with an error of its own, such as a missing certificate or a failed kubectl"
+      - "Then the last healthy releases come back, and the reason names the error"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_an_e2e_that_could_not_run_is_red"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-a-release-that-changed-during-the-e2e-is-left-alone
+    title: "A release that changed during the e2e is left alone"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When somebody rolls the context back while its e2e runs"
+      - "Then the promotion fails and writes nothing, whatever the e2e says"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_release_that_changed_during_the_e2e_is_left_alone"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-what-a-killed-run-left-behind-ends
+    title: "What a killed run left behind ends"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When an earlier run was killed and its tests still run"
+      - "Then the next e2e ends them first, and ends no other process"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_release_e2e.py::test_what_a_killed_run_left_behind_ends"
+    notes: "VERIFIED BY the tests above; no e2e scenario."

@@ -74,7 +74,8 @@ spec:
               set -eu
               mc alias set local http://minio:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD"
               mc mb --ignore-existing local/listing-images
-              mc anonymous set download local/listing-images
+              printf '%s' '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"AWS":["*"]},"Action":["s3:GetObject"],"Resource":["arn:aws:s3:::listing-images/*"]}]}' > /tmp/read-objects.json
+              mc anonymous set-json /tmp/read-objects.json local/listing-images
               mc mb --ignore-existing local/kyc-documents
               mc anonymous set none local/kyc-documents
               mc encrypt set sse-s3 local/kyc-documents

@@ -8,7 +8,7 @@ All public addresses, build addresses, CORS origins and links SHALL name the htt
 #### Scenario: Public storage host
 
 - **WHEN** the stores of an environment include MinIO
-- **THEN** one https Ingress storage.<env>.localtest.me with a 12m body size points to minio:9000
+- **THEN** one https Ingress `storage.<env>.localtest.me` with a 12m body size points to minio:9000, and it writes no access log, because its addresses hold signatures
 - **VERIFIED BY**: `infra/gitops/tests/test_stores_chart.py` `test_only_minio_has_a_public_host_and_it_is_the_one_of_the_namespace`
 
 #### Scenario: Stores are safe on a claim and bounded
@@ -20,7 +20,7 @@ All public addresses, build addresses, CORS origins and links SHALL name the htt
 #### Scenario: MinIO buckets
 
 - **WHEN** the init Job runs
-- **THEN** listing-images is public to read and kyc-documents is private and encrypted, with the commands of compose
+- **THEN** an object of listing-images can be read without a login but the bucket cannot be listed, and kyc-documents is private and encrypted
 - **VERIFIED BY**: `infra/gitops/tests/test_stores_chart.py` `test_minio_has_the_buckets_of_compose`
 
 #### Scenario: No fixed MinIO login

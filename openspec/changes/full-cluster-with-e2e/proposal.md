@@ -13,10 +13,13 @@ A release in `staging` counts as healthy when its pods run. Nothing shows that t
 - A promotion runs e2e over the public hosts between "ArgoCD is ready" and `healthy`. Red scenarios run once more; still red brings the last healthy releases back.
 - `FEATURES.yaml` decides which scenarios belong to a release. Its gaps are closed, and the check keeps them closed.
 
+- Rules of the lifecycle that only discipline kept become hooks: no push without a green gate, and a guard on the shell commands of agents (owner, 2026-12-26).
+
 ## Capabilities
 
 ### New Capabilities
 - `release-e2e`
+- `flow-guards`
 
 ### Modified Capabilities
 - `context-builds`

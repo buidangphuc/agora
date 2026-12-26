@@ -108,7 +108,7 @@ def test_an_image_does_not_run_as_root(dockerfile):
 
 
 def test_the_image_of_analytics_depends_only_on_its_code():
-    assert "&& touch -t 197001010000 /out/bin/*\n" in (ROOT / "contexts/analytics/analytics/Dockerfile").read_text()
+    assert "&& touch -t 197001010000 /out/bin/* /out/data\n" in (ROOT / "contexts/analytics/analytics/Dockerfile").read_text()
 
 
 def test_what_a_test_run_leaves_behind_is_not_in_the_image_of_ai():

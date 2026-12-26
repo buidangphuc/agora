@@ -1345,6 +1345,41 @@ def test_a_red_e2e_brings_the_last_healthy_release_back(world, steps, promoted):
     assert len(steps["e2e"]) == 2
 
 
+@pytest.mark.parametrize("error", [FileNotFoundError("ca.crt"), SystemExit("kubectl failed")])
+def test_an_e2e_that_could_not_run_is_red(world, steps, promoted, monkeypatch, error):
+    both(world, "growth")
+    edit(world, "promotion", "2")
+    ship("dev", ["growth"], root=world)
+
+    def check(*args):
+        raise error
+
+    monkeypatch.setattr(release_e2e, "check", check)
+    with pytest.raises(SystemExit, match="it could not run: .*growth restored"):
+        deploy.deploy("staging", ["growth"], root=world)
+    assert tags(world, "growth", env="staging")["promotion"] == "sha-promotion-1"
+    assert release(world, "growth", "staging")["status"] == "healthy"
+
+
+@pytest.mark.parametrize("red", ["", "test_a"])
+def test_a_release_that_changed_during_the_e2e_is_left_alone(world, steps, promoted, monkeypatch, red):
+    for version in ("1", "2"):
+        edit(world, "promotion", version + "x")
+        both(world, "growth")
+    edit(world, "promotion", "3x")
+    ship("dev", ["growth"], root=world)
+
+    def check(*args):
+        deploy.rollback("staging", ["growth"], root=world)
+        return red
+
+    monkeypatch.setattr(release_e2e, "check", check)
+    with pytest.raises(SystemExit, match="growth in staging was changed by somebody else"):
+        deploy.deploy("staging", ["growth"], root=world)
+    assert tags(world, "growth", env="staging")["promotion"] == "sha-promotion-2x"
+    assert release(world, "growth", "staging")["status"] == "healthy"
+
+
 def test_a_red_e2e_of_an_unchanged_release_is_not_healthy(world, steps, promoted):
     both(world, "audit")
     steps["red"] = ["test_a"]

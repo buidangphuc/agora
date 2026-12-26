@@ -14,12 +14,19 @@ import release_e2e  # noqa: E402
 DOCS = {"growth": {"commit": "HEAD", "services": [{"name": "promotion"}, {"name": "referral"}]}}
 
 
+@pytest.fixture(autouse=True)
+def group(monkeypatch, tmp_path):
+    monkeypatch.setattr(release_e2e, "GROUP", tmp_path / "e2e.group")
+    return release_e2e.GROUP
+
+
 @pytest.fixture
 def runs(monkeypatch):
-    seen = {"calls": [], "codes": [], "red": ["tests/test_x.py::test_a[chromium]"]}
+    seen = {"prepared": [], "calls": [], "codes": [], "red": ["tests/test_x.py::test_a[chromium]"]}
 
     def run(cmd, cwd, env, end):
-        if cmd[0] == "uv":
+        if cmd[0] == "uv" or "playwright" in cmd:
+            seen["prepared"].append(cmd[0] == "uv" or cmd[-2:])
             return 0
         seen["calls"].append((cmd, env))
         code = seen["codes"].pop(0)
@@ -48,6 +55,7 @@ def test_the_e2e_asks_for_the_scenarios_of_the_release(runs):
     assert first[first.index("--running") + 1] == "gateway,promotion,referral"
     assert (first[first.index("-m", 3) + 1], second[second.index("-m", 3) + 1]) == ("not destructive", "destructive")
     assert (first[first.index("-n") + 1], second[second.index("-n") + 1]) == (str(release_e2e.WORKERS), "0")
+    assert runs["prepared"] == [True, ["install", "chromium"]]
     assert env["SEED_ADMIN_PASSWORD"] == "generated" and "generated" not in " ".join(first)
 
 
@@ -89,6 +97,20 @@ def test_a_run_that_takes_too_long_ends_with_its_children(tmp_path):
     assert time.monotonic() - before < 15
     child = (tmp_path / "child").read_text().strip()
     assert subprocess.run(["ps", "-o", "stat=", "-p", child], capture_output=True, text=True).stdout.strip() in ("", "Z")
+
+
+@pytest.mark.parametrize("ours", [True, False])
+def test_what_a_killed_run_left_behind_ends(group, monkeypatch, tmp_path, ours):
+    venv = tmp_path / "venv"
+    monkeypatch.setattr(release_e2e, "VENV", venv)
+    left = subprocess.Popen(["sh", "-c", "sleep 60; true", str(venv) if ours else "other"], start_new_session=True)
+    group.write_text(str(left.pid))
+    release_e2e.end_leftover()
+    try:
+        assert not group.exists()
+        assert (left.wait(timeout=5) if ours else left.poll()) == (-9 if ours else None)
+    finally:
+        release_e2e.stop(left)
 
 
 def test_the_newest_commit_of_a_group_is_tested(tmp_path):

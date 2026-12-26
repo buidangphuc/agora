@@ -89,6 +89,7 @@ Every rule of the lifecycle, what enforces it and what happens when it is broken
 notices: the person or agent must know the rule. "Reviewer" is a reviewer agent; its verdict counts only when somebody starts it. A job name is a
 job of `tools/asdlc/ci_local.sh`; a red job makes the gate red. Tests without a folder are in `tools/asdlc/tests`, those marked (g) in
 `infra/gitops/tests`; both run in the gate (`tests-asdlc`, `repo`). Change a rule and its row here in the same PR.
+The git hooks are on after `tools/githooks/install.sh`; a Claude Code session runs it at its start. "Agents only" means that a person in a terminal is not stopped.
 
 ### Phase 1: Initiative
 
@@ -106,7 +107,7 @@ job of `tools/asdlc/ci_local.sh`; a red job makes the gate red. Tests without a 
 
 | Rule | Enforced by | When broken |
 |---|---|---|
-| Changed behaviour starts with an OpenSpec change | nothing: discipline; the reviewer may see it | the specs describe another system |
+| Changed behaviour starts with an OpenSpec change | the hook `pre-push` prints a note when code of a unit changed without one; it blocks nothing | the specs describe another system |
 | A change is valid, and its proposal has NFR, Data classification and Threat model | `openspec validate --strict`, `spec_lint.py` (`specs`) | red job |
 | A requirement says SHALL or MUST and has a scenario with WHEN and THEN; an added one has an error scenario | `spec_lint.py` (`specs`) | red job |
 | A scenario is testable in one way only | `spec-quality-reviewer`, skill `spec-clarify` | back to the author; after 3 rounds a human decides |
@@ -160,8 +161,9 @@ job of `tools/asdlc/ci_local.sh`; a red job makes the gate red. Tests without a 
 
 | Rule | Enforced by | When broken |
 |---|---|---|
-| The gate is green on the commit that is pushed | nothing: discipline; no hook runs it and GitHub requires no check | the CI repeats only `go`, `python` and `web`; a fault in specs, manifests, contracts, SQL or secrets reaches `main` unseen |
-| A SKIP is no proof: `buf`, `gitleaks` or `trivy` was missing | nothing: the run ends green; read the summary | an unchecked contract or a leaked secret |
+| The gate is green on the commit that is pushed: all default jobs, or `specs`, `features` and `repo` for documents | git hook `tools/githooks/pre-push`, `gate_stamp.sh`; `ci_local.sh` notes each result for the commit of a clean tree | the push is refused and names the jobs. A commit whose subject starts with `wip` is a backup and passes |
+| The hooks stay on | hook `.claude/hooks/guard-flow.py`, agents only | the call is blocked; only the owner can skip them |
+| A SKIP is no proof: `buf`, `gitleaks` or `trivy` was missing | `pre-push` accepts only `SKIP (no unit selected)` | the push is refused |
 | A unit named in `UNITS` is tested | `ci_local.sh` | FAIL for that name |
 | The counts of units, scenarios and routed files do not fall | `tools/asdlc/floor.yaml`, read by `units.py`, `features.py` and `asdlc_config.py` | red job; lower the floor only in the commit that deletes |
 | A renamed, moved or deleted test changes its `VERIFIED BY` line in the same PR | `spec_proofs.py` (`repo`) | red job |
@@ -181,7 +183,9 @@ job of `tools/asdlc/ci_local.sh`; a red job makes the gate red. Tests without a 
 
 | Rule | Enforced by | When broken |
 |---|---|---|
-| A PR is a draft with the results of the gate and the e2e; only the owner merges | nothing: discipline; GitHub refuses only a force push to `main` | unreviewed code on `main`; no environment changes yet |
+| A PR is a draft | `guard-flow.py`, agents only | the call is blocked |
+| The PR names the results of the gate and the e2e | nothing: discipline | the owner decides without proof |
+| Only the owner merges | `guard-flow.py` asks the owner before `gh pr merge`, agents only | unreviewed code on `main`; no environment changes yet |
 | The full e2e is green on the integrated tree: before the PR in a wave, after the merge in an initiative | nothing: discipline (skills `wave-build`, `initiative-build`) | a promotion finds the fault later, and only in the scenarios of its services |
 | A change is archived when every scenario is proven | `spec_sync.py --strict` (`specs`) | red job |
 | Nothing is pushed, merged or archived without the owner | nothing: discipline | the owner reverts it |
@@ -196,15 +200,16 @@ Commands and how to read a red promotion: [release.md](release.md).
 | A red context keeps its last green build and stops no other one | `pipeline.py` | the run is red, and a deploy of that context is refused |
 | Every context is `manual`; `staging` never accepts `auto` | the `ci.yaml` files; `pipeline.py check` refuses `auto` for `staging` only | with `auto`, a merge reaches `dev` by itself |
 | **Dev.** A deploy takes only a green build of the commit | `deploy.py` | refused, nothing is written |
-| Settings and Secrets are complete, no database is dirty, the stores are healthy | `deploy.py`, `required_settings.py`, `env-secrets.sh` | refused, nothing is written |
+| The settings of Go services and the named Secrets are complete, no database is dirty, the stores are healthy | `deploy.py`, `required_settings.py`, `env-secrets.sh` | refused, nothing is written; a missing plain setting of `ai` shows only when its pod does not start |
 | A changed setting needs a new release, also one that only `staging` uses: deploy `dev`, then promote | release files pin the settings (`configRevision`) | the old value stays, without a warning |
 | A release is healthy when ArgoCD runs exactly this version | `deploy.py` | the last healthy release comes back and the run is red; a first release that is alone in its call stays `pending` |
 | `dev` gets no e2e: check `/healthz` and the changed flow by hand | nothing: discipline | the promotion is the first test |
-| The cluster changes only through `infra/gitops` and `deploy.py` | ArgoCD reverts changes to its objects; for other objects nothing | the change is gone, or stays unknown |
+| The cluster changes only through `infra/gitops` and `deploy.py` | `guard-flow.py` blocks a changing `kubectl` in `agora-<env>`, agents only; ArgoCD reverts changes to its objects | the call is blocked; by hand, the change is gone or stays unknown |
 | **Staging.** Only what is healthy in `dev` is promoted, with the same commit and settings | `deploy.py` | refused |
 | The contracts of direct calls fit between what moves and what stays | `compat.py` | refused; the message names the call to run |
 | No other context there is `pending` | `deploy.py` | refused; name that context in the same call |
-| The stores (`platform`) of `staging` are released from `main` and alone | `deploy.py` | refused |
+| The stores (`platform`) of `staging` are released alone | `deploy.py` | refused |
+| They come from `main` | the form checks out `main`; the command on the laptop: nothing, discipline | stores that nobody merged run in `staging` |
 | A promotion is healthy only after the e2e of its services over the public hosts, within 20 minutes | `release_e2e.py`; `test_release_e2e.py`, `test_deploy.py` | red scenarios run once more; still red: the last healthy releases come back |
 | An unchanged release that is red stays `pending`; a first one is removed | `deploy.py` | other promotions wait until the `pending` one is green |
 | A scenario that needed its second run gets its cause found | nothing: the log names it | flaky tests hide the next defect |
@@ -219,12 +224,12 @@ Commands and how to read a red promotion: [release.md](release.md).
 | Rule | Enforced by | When broken |
 |---|---|---|
 | Somebody looks at the health of the environments: no alert fires in the cluster | nothing: discipline (`make -C infra/cluster status`) | a broken service is found by chance |
-| `incident-triager` changes nothing and proposes one step | only the text of the agent | an unrecorded change during an incident |
+| `incident-triager` changes nothing and proposes one step | `guard-flow.py` | the call is blocked |
 | A dirty database is repaired by the decision of the owner | `deploy.py` refuses every release and rollback of the context | see [failed-migration.md](../runbooks/failed-migration.md) |
 | An environment with a `pending` release is not switched off | `deploy.py --running off` | refused |
 | `cluster-down` keeps the data; `cluster-delete` loses it and is asked for first | `CONFIRM=marketplace` in `infra/cluster/Makefile` | refused without it |
-| No `docker system prune` or `docker container prune` while the cluster is stopped | nothing: `cluster-down` prints a warning | all data of both environments is lost |
-| A full e2e on compose needs the cluster down; a promotion does not | nothing: discipline | the machine runs out of memory |
+| No `docker system prune` or `docker container prune` while the cluster is stopped | `guard-flow.py`, agents only; `cluster-down` prints a warning | the call is blocked; by hand, all data of both environments is lost |
+| A full e2e on compose needs the cluster down; a promotion does not | `guard-flow.py`, agents only | the call is blocked; by hand, the machine runs out of memory |
 | `~/.config/agora/tls` is kept | `ingress-cert.sh` stops when one file is missing | browsers refuse the hosts until they trust a new authority |
 
 ### Phase 10: Learn

@@ -18,6 +18,24 @@ A deploy to `dev`, a rollback and a release of `platform` SHALL run no e2e. The 
 - **THEN** one commit restores every context of the group, the new migration images stay, and the run fails with the scenarios
 - **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_red_e2e_brings_the_last_healthy_release_back`
 
+#### Scenario: An e2e that could not run is red
+
+- **WHEN** the e2e ends with an error of its own, such as a missing certificate or a failed kubectl
+- **THEN** the last healthy releases come back, and the reason names the error
+- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_an_e2e_that_could_not_run_is_red`
+
+#### Scenario: A release that changed during the e2e is left alone
+
+- **WHEN** somebody rolls the context back while its e2e runs
+- **THEN** the promotion fails and writes nothing, whatever the e2e says
+- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_release_that_changed_during_the_e2e_is_left_alone`
+
+#### Scenario: What a killed run left behind ends
+
+- **WHEN** an earlier run was killed and its tests still run
+- **THEN** the next e2e ends them first, and ends no other process
+- **VERIFIED BY**: `tools/asdlc/tests/test_release_e2e.py` `test_what_a_killed_run_left_behind_ends`
+
 #### Scenario: A red e2e of an unchanged release is not healthy
 
 - **WHEN** a release that equals the last healthy one gets a red e2e

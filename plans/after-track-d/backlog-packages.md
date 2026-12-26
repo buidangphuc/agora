@@ -859,6 +859,8 @@ Wave 10, size S, value medium. Covers C-15.
 
 ## C3. Seller and admin apps run on the cluster, and the admin address is closed by default
 
+**The apps run on the cluster since `plans/context-deploy` A9 and A14.** Still open: the admin address is closed by default. Read the steps against the code first.
+
 Wave 11, size L, value medium. Covers X-19, S-23.
 
 **Goal.** All three web apps run on the kind cluster over https, with links and security headers built for the cluster hosts. The admin app cannot be rendered without an address allow-list. Today seller and admin have service files, but the ApplicationSet excludes them (infra/gitops/apps/services.yaml) and they have no image tag. Links between the apps are baked at build time with localhost defaults (apps/buyer/src/domain/apps.ts:1, apps/seller/src/lib/apps.ts:1).
@@ -1286,6 +1288,8 @@ Wave 12, size M, value medium. Covers P2-Q15.
 - Lexical search only. The local embedding model is a stand-in, so semantic matches would mean nothing.
 
 ## C5. KYC documents and product images can be uploaded on the cluster
+
+**Built by `plans/context-deploy/full-cluster-e2e.md`, A12 and A13, on 2026-12-26.** Still open: a KMS key with a backup, and a storage user for each service.
 
 Wave 13, size M, value medium. Covers X-18.
 

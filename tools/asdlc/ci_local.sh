@@ -365,6 +365,7 @@ echo; echo "---- summary (base=$BASE) ----"
 rc=0
 for i in "${!names[@]}"; do
   printf '%-14s %s\n' "${names[$i]}" "${results[$i]}"
+  if [ "${UNITS:-changed}" = changed ] && [ "$BASE" = origin/main ]; then bash tools/asdlc/gate_stamp.sh write "${names[$i]}" "${results[$i]}"; fi
   [[ "${results[$i]}" == FAIL* ]] && rc=1
 done
 exit $rc

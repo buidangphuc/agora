@@ -116,6 +116,7 @@ class ChartRender(unittest.TestCase):
                 values = {"volume": {"path": "/data", "size": "2Gi"}, "workers": [WORKER]}
                 docs = with_values("search", values, running=running)
                 claim = named(docs, "PersistentVolumeClaim")["search-data"]
+                self.assertEqual(claim["metadata"]["annotations"], {"argocd.argoproj.io/sync-options": "Delete=false,Prune=false"})
                 self.assertEqual(claim["spec"], {"accessModes": ["ReadWriteOnce"], "resources": {"requests": {"storage": "2Gi"}}})
                 found = named(docs, "Deployment")
                 spec = found["search"]["spec"]

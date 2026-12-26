@@ -11,7 +11,7 @@ features:
     summary: A seller publishes a product via the new-listing form.
     entry_route: /seller/new
     related_routes: [/seller]
-    services: [listing, buyer]
+    services: [listing, seller]
     preconditions:
       login: seller
     api:

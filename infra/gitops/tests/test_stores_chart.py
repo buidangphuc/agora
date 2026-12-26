@@ -1,3 +1,4 @@
+import json
 import subprocess
 import unittest
 
@@ -65,7 +66,8 @@ class StoresChart(unittest.TestCase):
                     (ingress,) = of_kind(render([MINIO], running, f"agora-{env}"), "Ingress")
                     self.assertEqual(ingress["metadata"]["annotations"], {
                         "nginx.ingress.kubernetes.io/force-ssl-redirect": "true",
-                        "nginx.ingress.kubernetes.io/proxy-body-size": "12m"})
+                        "nginx.ingress.kubernetes.io/proxy-body-size": "12m",
+                        "nginx.ingress.kubernetes.io/enable-access-log": "false"})
                     (rule,) = ingress["spec"]["rules"]
                     self.assertEqual(rule["host"], f"storage.{env}.localtest.me")
                     (path,) = rule["http"]["paths"]
@@ -104,11 +106,14 @@ class StoresChart(unittest.TestCase):
         self.assertEqual(script[0], "set -eu")
         compose = [yq_json((WORKSPACE / f"infra/compose/{file}.yaml").read_text())["services"][name]["entrypoint"]
                    for file, name in (("infra", "minio-init"), ("services", "kyc-minio-init"))]
-        wanted = [f"mc {c}" for c in ("anonymous set download local/listing-images", "anonymous set none local/kyc-documents",
+        wanted = [f"mc {c}" for c in ("anonymous set none local/kyc-documents",
                                       "encrypt set sse-s3 local/kyc-documents")]
         for command in wanted:
             self.assertIn(command, " ".join(compose))
             self.assertIn(command, script)
+        self.assertIn("mc anonymous set-json /tmp/read-objects.json local/listing-images", script)
+        policy = json.loads(next(line for line in script if "/tmp/read-objects.json" in line and line.startswith("printf")).split("'")[3])
+        self.assertEqual([(s["Action"], s["Resource"]) for s in policy["Statement"]], [(["s3:GetObject"], ["arn:aws:s3:::listing-images/*"])])
 
 
 if __name__ == "__main__":

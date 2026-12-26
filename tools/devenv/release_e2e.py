@@ -18,6 +18,7 @@ from envlib import e2e
 
 TOOLS = Path(__file__).resolve().parent
 VENV = Path.home() / ".local/share/agora-ci/e2e-venv"
+GROUP = VENV.with_suffix(".group")
 AUTHORITY = Path.home() / ".config/agora/tls/ca.crt"
 LIMIT_SECONDS = 1200
 READY_SECONDS = 180
@@ -44,22 +45,38 @@ def admin_password(env):
     return base64.b64decode(shown).decode()
 
 
+def end_group(group, how):
+    with contextlib.suppress(ProcessLookupError, PermissionError):
+        os.killpg(group, how)
+
+
+def end_leftover():
+    if not GROUP.exists():
+        return
+    group = GROUP.read_text().strip()
+    if str(VENV) in subprocess.run(["ps", "-o", "command=", "-g", group], capture_output=True, text=True).stdout:
+        end_group(int(group), signal.SIGKILL)
+    GROUP.unlink()
+
+
 def stop(process):
     for how in (signal.SIGTERM, signal.SIGKILL):
-        with contextlib.suppress(ProcessLookupError, PermissionError):
-            os.killpg(process.pid, how)
+        end_group(process.pid, how)
         with contextlib.suppress(subprocess.TimeoutExpired):
             process.wait(timeout=10)
 
 
 def run(cmd, cwd, env, end):
     process = subprocess.Popen(cmd, cwd=cwd, env=env, start_new_session=True)
+    GROUP.parent.mkdir(parents=True, exist_ok=True)
+    GROUP.write_text(str(process.pid))
     try:
         return process.wait(timeout=max(end - time.monotonic(), 1))
     except subprocess.TimeoutExpired:
         return None
     finally:
         stop(process)
+        GROUP.unlink(missing_ok=True)
 
 
 def is_ready(url, seconds=READY_SECONDS):
@@ -94,6 +111,7 @@ def check(root, env, docs, running):
     """Why the release is red, or an empty text."""
     services = sorted(s["name"] for doc in docs.values() for s in doc.get("services", []))
     end = time.monotonic() + LIMIT_SECONDS
+    end_leftover()
     with tempfile.TemporaryDirectory() as folder:
         tree = unpack(root, newest(root, list(dict.fromkeys(doc["commit"] for doc in docs.values()))), Path(folder))
         given = settings(tree, env)
@@ -102,6 +120,8 @@ def check(root, env, docs, running):
         base = {**os.environ, "UV_PROJECT_ENVIRONMENT": str(VENV)}
         if run(["uv", "sync", "--frozen", "--all-extras", "--quiet"], tree / "e2e", base, end) != 0:
             return "the Python environment of the e2e could not be made"
+        if run([str(VENV / "bin/python"), "-m", "playwright", "install", "chromium"], tree / "e2e", base, end) != 0:
+            return "the browser of the e2e could not be installed"
         base |= {**given, "SEED_ADMIN_PASSWORD": admin_password(env), "PYTHONPATH": str(TOOLS)}
         ran = False
         for stage, (marker, workers) in STAGES.items():

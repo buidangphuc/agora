@@ -221,6 +221,12 @@ class NginxLoadsTheRedaction(unittest.TestCase):
                 self.assertTrue(declared, "$handoff_log_uri is used but not declared")
                 self.assertLess(declared.start(), text.index("log_format"))
 
+    def test_the_referer_is_logged_without_its_query(self):
+        for text in self.snippets().values():
+            self.assertNotIn('"$http_referer"', text)
+            pattern = re.search(r'map \$http_referer \$handoff_log_referer \{[^}]*"~([^"]+)" \$handoff_ref;', text)[1].replace("?<", "?P<")
+            self.assertEqual(re.match(pattern, "https://x/auth/handoff?code=SECRET&next=a")["handoff_ref"], "https://x/auth/handoff")
+
     def test_captures_use_the_syntax_nginx_knows(self):
         for app in APPS:
             for env in ENVS:
