@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The local git host of the deploy platform (plans/context-deploy): Gitea, its runner and every write to it."""
+"""The local git host of the deploy platform (plans/context-deploy): Gitea, its runners and every write to it."""
 import argparse
 import base64
 import json
@@ -27,14 +27,13 @@ CONTAINER = "agora-gitea"
 ADDRESS = "127.0.0.1:3030"
 LOCAL_HOST = re.compile(r"(127\.0\.0\.1|localhost)(:\d+)?")
 USER = "ci"
-REPOS = ("gitops", "agora")
+REPOS = ("gitops", "agora", "builds")
 ONLY_IN_GITEA = ("envs/e2e/initiatives/*", "envs/*/releases")
 STATE_IN_GITEA = "envs/*/state.yaml"
 NOT_PUBLISHED = shutil.ignore_patterns(".DS_Store", "__pycache__", ".pytest_cache")
 WRITE_TRIES = 5
 
-LABEL = "mac:host"
-RUNNER_AGENT = "local.agora.gitea-runner"
+RUNNERS = {"local.agora.gitea-runner": ("mac", "runner"), "local.agora.gitea-runner-deploy": ("mac-deploy", "runner-deploy")}
 MIRROR_AGENT = "local.agora.gitea-mirror"
 MIRROR_SECONDS = 60
 TOOLS = ("gitea-runner", "docker", "git", "go", "node", "uv", "buf", "helm", "yq", "kubectl")
@@ -236,37 +235,42 @@ def agent(name, args, path, **extra):
     run(["launchctl", "bootstrap", domain, target])
 
 
+def register(program, label, home):
+    home.mkdir(parents=True, exist_ok=True)
+    home.chmod(0o700)
+    registration, config = home / "registration.json", home / "config.yaml"
+    config.write_text(json.dumps({
+        "runner": {"file": str(registration), "capacity": 1, "labels": [f"{label}:host"], "timeout": "3h"},
+        "cache": {"enabled": False},
+        "host": {"workdir_parent": str(home / "work")},
+    }, indent=2) + "\n")
+    if not registration.exists():
+        token = run(["docker", "exec", CONTAINER, "gitea", "actions", "generate-runner-token", "--scope", f"{USER}/agora"]).stdout.strip()
+        run([program, "-c", config, "register", "--no-interactive", "--instance", f"http://{ADDRESS}",
+             "--name", label, "--labels", f"{label}:host"], env={"GITEA_RUNNER_REGISTRATION_TOKEN": token}, cwd=home)
+    return config
+
+
 def runner_install():
     found = {tool: shutil.which(tool) or "" for tool in TOOLS}
     missing = [tool for tool, path in found.items() if not path]
     if missing:
         sys.exit(f"gitea: missing programs: {', '.join(missing)} (brew install <name>)")
     path = ":".join(dict.fromkeys([*(str(Path(p).parent) for p in found.values()), "/usr/bin", "/bin", "/usr/sbin", "/sbin"]))
-    home = STATE / "runner"
-    home.mkdir(parents=True, exist_ok=True)
-    home.chmod(0o700)
-    registration, config = home / "registration.json", home / "config.yaml"
-    config.write_text(json.dumps({
-        "runner": {"file": str(registration), "capacity": 1, "labels": [LABEL], "timeout": "3h"},
-        "cache": {"enabled": False},
-        "host": {"workdir_parent": str(home / "work")},
-    }, indent=2) + "\n")
-    if not registration.exists():
-        token = run(["docker", "exec", CONTAINER, "gitea", "actions", "generate-runner-token", "--scope", f"{USER}/agora"]).stdout.strip()
-        run([found["gitea-runner"], "-c", config, "register", "--no-interactive", "--instance", f"http://{ADDRESS}",
-             "--name", "mac", "--labels", LABEL], env={"GITEA_RUNNER_REGISTRATION_TOKEN": token}, cwd=home)
+    configs = {name: register(found["gitea-runner"], label, STATE / folder) for name, (label, folder) in RUNNERS.items()}
     program = STATE / "gitea.py"
     shutil.copyfile(__file__, program)
-    agent(RUNNER_AGENT, [found["gitea-runner"], "-c", config, "daemon"], path, KeepAlive=True)
+    for name, config in configs.items():
+        agent(name, [found["gitea-runner"], "-c", config, "daemon"], path, KeepAlive=True)
     agent(MIRROR_AGENT, ["/usr/bin/python3", program, "mirror"], path, StartInterval=MIRROR_SECONDS)
-    print("gitea: runner and poller are installed")
+    print("gitea: runners and poller are installed")
 
 
 def runner_uninstall():
-    for name in (RUNNER_AGENT, MIRROR_AGENT):
+    for name in (*RUNNERS, MIRROR_AGENT):
         run(["launchctl", "bootout", f"gui/{os.getuid()}/{name}"], check=False)
         (AGENTS / f"{name}.plist").unlink(missing_ok=True)
-    print("gitea: runner and poller are removed")
+    print("gitea: runners and poller are removed")
 
 
 def down():
@@ -277,7 +281,7 @@ def down():
 
 def status():
     print("container:", " ".join(container_state() or ["absent"]))
-    for name in (RUNNER_AGENT, MIRROR_AGENT):
+    for name in (*RUNNERS, MIRROR_AGENT):
         loaded = run(["launchctl", "print", f"gui/{os.getuid()}/{name}"], check=False).returncode == 0
         print(f"{name}:", "loaded" if loaded else "absent")
 

@@ -6,7 +6,10 @@ on:
 
 jobs:
   toolchains:
-    runs-on: mac
+    strategy:
+      matrix:
+        runner: [mac, mac-deploy]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 5
     steps:
       - name: fetch the commit
@@ -24,7 +27,7 @@ jobs:
           helm version --short
           yq --version
           kubectl version --client
-          name="agora-runner-check-${{ gitea.run_id }}"
+          name="agora-runner-check-${{ gitea.run_id }}-${{ matrix.runner }}"
           docker run --rm -d --name "$name" -p 127.0.0.1::5000 registry:2
           trap 'docker stop "$name"' EXIT
           curl -sf --retry 10 --retry-all-errors "http://$(docker port "$name" 5000)/v2/"

@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
-"""Release contexts to an environment (plans/context-deploy): test and build what changed, write release files, wait for ArgoCD. Staging gets what is healthy in dev. Or switch an environment on and off."""
+"""Release contexts to an environment (plans/context-deploy): take the green build of the CI, write release files, wait for ArgoCD. Staging gets what is healthy in dev. Or switch an environment on and off."""
 import argparse
 import itertools
 import json
-import os
 import re
-import shlex
 import subprocess
 import sys
 import tarfile
@@ -21,17 +19,19 @@ import gitea
 import required_settings
 
 PLATFORM = "platform"
+BUILDS = "builds"
 PROMOTED_FROM = {"staging": "dev"}
 MIGRATION_SECONDS = 600
 LAST_LOOK_SECONDS = 10
 REFUSED_AS_DIRTY = "Dirty database version"
 MIGRATION_QUERY = "SELECT version, dirty FROM public.schema_migrations"
 OWNER_DECIDES = "nothing repairs a dirty database, the owner decides: docs/runbooks/failed-migration.md"
-RELEASED = ("go", "web")
-SAME_IMAGE = ("-q", "--provenance=false", "--build-arg", "SOURCE_DATE_EPOCH=0")
-ADDRESS = re.compile(r"(?m)^ARG (NEXT_PUBLIC_\w+)")
 NOT_CODE = re.compile(r"(^|/)(README|AGENTS|CLAUDE|CHANGELOG)\.md$|(^|/)docs/.*\.md$|(^|/)(ci|FEATURES)\.yaml$")
 ONLY_IN_GITEA = [":(exclude,glob)envs/*/releases/**", ":(exclude,glob)envs/e2e/initiatives/**", ":(exclude,glob)envs/*/state.yaml"]
+
+
+class NotBuilt(SystemExit):
+    pass
 
 
 class EnvironmentOff(SystemExit):
@@ -48,6 +48,14 @@ def releases(root):
 
 def settings_file(env, service):
     return f"infra/gitops/envs/{env}/services/{service}.yaml"
+
+
+def environments(root):
+    return sorted(p.parent.name for p in (root / "infra/gitops/envs").glob("*/stores.yaml"))
+
+
+def environments_of(root, service):
+    return [env for env in environments(root) if (root / settings_file(env, service)).exists()]
 
 
 def known_environment(root, env):
@@ -98,13 +106,16 @@ def config_revision(tree):
     return gitea.run(["git", "log", "-1", "--format=%H", "--", ".", *ONLY_IN_GITEA], cwd=tree).stdout.strip()
 
 
-def history(tree, env, name):
-    path = f"envs/{env}/releases/{name}.yaml"
+def versions(tree, path):
     for commit in gitea.run(["git", "log", "--format=%H", "--", path], check=False, cwd=tree).stdout.split():
         shown = gitea.run(["git", "show", f"{commit}:{path}"], check=False, cwd=tree)
         if shown.returncode != 0:
             return
         yield yaml.safe_load(shown.stdout)
+
+
+def history(tree, env, name):
+    return versions(tree, f"envs/{env}/releases/{name}.yaml")
 
 
 def healthy(docs):
@@ -144,67 +155,47 @@ def write_docs(env, docs, message, gone=()):
     gitea.write(f"{env}: {message}", change)
 
 
-def changed_services(root, env, services, base):
+def changed_services(root, services, base):
     if not base or not base.get("commit"):
         return list(services)
-    diff = gitea.run(["git", "diff", "--name-only", base["commit"], "HEAD"], check=False, cwd=root)
+    diff = gitea.run(["git", "diff", "--name-only", "--no-renames", base["commit"], "HEAD"], check=False, cwd=root)
     if diff.returncode != 0:
         return list(services)
     units, files = ae.unit_map(root), diff.stdout.splitlines()
     touched = {u.name or u.id for u in units.affected([f for f in files if not NOT_CODE.search(f)])}
-    touched |= {s for s in services if units.by_name(s).kind == "web" and settings_file(env, s) in files}
+    touched |= {s for s in services if units.by_name(s).kind == "web" and any(settings_file(env, s) in files for env in environments(root))}
     released = {s["name"] for s in base.get("services", [])}
     return [s for s in services if s in touched or s not in released]
 
 
-def test_units(root, services):
-    kinds = {ae.unit_map(root).by_name(s).kind for s in services}
-    if other := sorted(kinds - set(RELEASED)):
-        sys.exit(f"deploy: only Go services and web apps can be released so far, not {', '.join(other)}")
-    names = " ".join(services)
-    if subprocess.call(["tools/asdlc/ci_local.sh", *sorted(kinds)], cwd=root, env={**os.environ, "UNITS": names}) != 0:
-        sys.exit(f"deploy: tests failed: {names}")
+def ancestor(root, old, new):
+    return gitea.run(["git", "merge-base", "--is-ancestor", old, new], check=False, cwd=root).returncode == 0
+
+
+def builds(tree, name):
+    return versions(tree, f"{name}.yaml")
+
+
+def newest_build(root, tree, name):
+    return next((doc for doc in builds(tree, name) if ancestor(root, doc["commit"], "HEAD")), None)
+
+
+def unbuilt(root, services, doc):
+    whole = [s for s in (doc or {}).get("services", []) if set(environments_of(root, s["name"])) <= set(s["images"])]
+    return changed_services(root, services, {"commit": (doc or {}).get("commit"), "services": whole})
+
+
+def green(root, env, plan):
+    docs = gitea.read(lambda tree: {name: newest_build(root, tree, name) for name in plan}, BUILDS)
+    if missing := [f"{name} ({' '.join(found)})" for name, services in plan.items() if (found := unbuilt(root, services, docs[name]))]:
+        raise NotBuilt(f"deploy: nothing was released to {env}: the CI has no green build of {', '.join(missing)} for this commit; "
+                       "wait for the workflow ci, or look at why its last run is red")
+    return {s["name"]: s["images"][env] for doc in docs.values() for s in doc["services"] if env in s["images"]}
 
 
 def add_secrets(root, env):
     if subprocess.call(["bash", str(root / "infra/cluster/env-secrets.sh"), env]) != 0:
         sys.exit(f"deploy: the secrets of {env} are not complete")
-
-
-def addresses_of(root, env, services):
-    found = {}
-    for service in services:
-        unit = ae.unit_map(root).by_name(service)
-        if unit.kind != "web":
-            continue
-        given = (yaml.safe_load((root / settings_file(env, service)).read_text()) or {}).get("build") or {}
-        wanted = ADDRESS.findall((root / unit.path / "Dockerfile").read_text())
-        if missing := [name for name in wanted if not given.get(name)]:
-            sys.exit(f"deploy: {service} needs {', '.join(missing)} under build in {settings_file(env, service)}")
-        found[service] = {name: given[name] for name in wanted}
-    return found
-
-
-def recipe(dockerfile, args):
-    return ["-f", dockerfile, *(part for name, value in args.items() for part in ("--build-arg", f"{name}={value}"))]
-
-
-def build(root, services, commit, addresses):
-    units = {service: ae.unit_map(root).by_name(service) for service in services}
-    for path in {unit.kind: unit.path for unit in units.values()}.values():
-        ae.gen_stubs(root, path)
-    recipes = {f"agora-{service}": recipe(f"{unit.path}/Dockerfile", addresses[service]) if unit.kind == "web"
-               else recipe("infra/docker/go.Dockerfile", {"UNIT": unit.path}) for service, unit in units.items()}
-    migrations = {service: f"agora-{ae.unit_map(root).context(unit)}-migrations" for service, unit in units.items() if unit.migrations}
-    recipes.update({image: recipe("infra/docker/migrations.Dockerfile", {"UNIT": os.path.dirname(units[service].migrations)})
-                    for service, image in migrations.items()})
-    refs = {image: f"{image}:{commit[:12]}" for image in recipes}
-    print(f"deploy: building {' '.join(recipes)} (waits for the shared build lock)", flush=True)
-    script = " && ".join(shlex.join(["docker", "build", *SAME_IMAGE, "-t", refs[image], *how, "."]) for image, how in recipes.items())
-    ae.run([root / "tools/asdlc/wave/buildlock.sh", "sh", "-c", script], cwd=root, capture=True)
-    tags = {image: ae.push_image(ref, image) for image, ref in refs.items()}
-    ae.run(["docker", "rmi", *refs.values()], check=False, capture=True)
-    return {s: {"tag": tags[f"agora-{s}"], "migrateTag": tags[migrations.get(s, f"agora-{s}")]} for s in services}
 
 
 def running():
@@ -527,13 +518,24 @@ def next_step(env, name, doc):
     return f"; this was read at {doc['commit'][:12]}, the commit that runs in {source}: after the change is on main run deploy.py {source} {name}, then promote again"
 
 
-def copy_of(tree, env, name, doc):
+def same_build(root, env, name, doc, released, docs):
+    source, found = PROMOTED_FROM[env], {}
+    before = [d for d in docs if ancestor(root, d["commit"], doc["commit"])]
+    for key, where in (("tag", before), ("migrateTag", docs)):
+        images = (s["images"] for d in where for s in d["services"] if s["name"] == released["name"])
+        found[key] = next((i[env][key] for i in images if env in i and i.get(source, {}).get(key) == released[key]), None)
+    if None in found.values():
+        sys.exit(f"deploy: nothing was promoted: the CI kept no image of {released['name']} for {env} from the build that runs in {source}; "
+                 f"release it there again first: deploy.py {source} {name}")
+    return {"name": released["name"], **found}
+
+
+def copy_of(root, tree, env, name, doc, docs):
     services, released = services_of(tree, env, name, next_step(env, name, doc)), {s["name"]: s for s in doc["services"]}
-    if web := [s for s in services if ae.unit_map(tree).by_name(s).kind == "web"]:
-        sys.exit(f"deploy: {', '.join(web)} cannot be promoted: a web app is built for the addresses of one environment")
     if missing := [s for s in services if s not in released]:
         sys.exit(f"deploy: {', '.join(missing)} of {name} has settings in {env}, but does not run in {PROMOTED_FROM[env]}")
-    return {"context": name, "commit": doc["commit"], "configRevision": doc["configRevision"], "status": "pending", "services": [released[s] for s in services]}
+    return {"context": name, "commit": doc["commit"], "configRevision": doc["configRevision"], "status": "pending",
+            "services": [same_build(root, env, name, doc, released[s], docs) for s in services]}
 
 
 def promote(env, names, root=ae.REPO, timeout=240):
@@ -550,7 +552,8 @@ def promote(env, names, root=ae.REPO, timeout=240):
         sys.exit(f"deploy: no healthy release of {', '.join(missing)} in {source}; nothing was promoted")
     with tempfile.TemporaryDirectory() as folder:
         trees = {commit: tree_of(root, commit, Path(folder)) for commit in dict.fromkeys(doc["commit"] for doc in found.values())}
-        docs = {name: copy_of(trees[doc["commit"]], env, name, doc) for name, doc in found.items()}
+        built = gitea.read(lambda tree: {name: list(builds(tree, name)) for name in names}, BUILDS)
+        docs = {name: copy_of(root, trees[doc["commit"]], env, name, doc, built[name]) for name, doc in found.items()}
         for name, doc in docs.items():
             check_settings(trees[doc["commit"]], env, [s["name"] for s in doc["services"]], next_step(env, name, doc))
         need_contracts(root, env, docs)
@@ -584,13 +587,8 @@ def deploy(env, names, root=ae.REPO, timeout=240, may_switch=True):
         need_clean(root, env, services, PLATFORM in names)
     commit = gitea.run(["git", "rev-parse", "HEAD"], cwd=root).stdout.strip()
     bases = gitea.read(lambda tree: {name: next(healthy(history(tree, env, name)), None) for name in names})
-    changed = [s for name, found in plan.items() for s in changed_services(root, env, found, bases[name])]
-    print(f"deploy: changed services: {' '.join(changed) or 'none'}", flush=True)
-    addresses, built = addresses_of(root, env, changed), {}
+    built = green(root, env, {name: found for name, found in plan.items() if found})
     add_secrets(root, env)
-    if changed:
-        test_units(root, changed)
-        built = build(root, changed, commit, addresses)
     gitea.publish(root)
     prepare(env, names, timeout, may_switch)
     if not on:
@@ -604,8 +602,7 @@ def deploy(env, names, root=ae.REPO, timeout=240, may_switch=True):
             if name == PLATFORM:
                 doc.update(yaml.safe_load((tree / "envs" / env / "stores.yaml").read_text()))
             else:
-                old = {s["name"]: s for s in (bases[name] or {}).get("services", [])}
-                doc["services"] = [{"name": s, **built[s]} if s in built else old[s] for s in found]
+                doc["services"] = [{"name": s, **built[s]} for s in found]
             docs[name] = doc
 
     gitea.read(compose)

@@ -920,8 +920,8 @@ features:
       login: admin
       data: "None: scratch git repositories, manifests and faked host commands."
     acceptance:
-      - "When the runner is installed"
-      - "Then its registration token is scoped to `ci/agora`, its capacity is 1 and its only label runs on the host"
+      - "When the runners are installed"
+      - "Then each registration token is scoped to `ci/agora`, each has a folder of its own, the capacity 1 and one label that runs on the host"
     tags: [ops]
     status: not-testable
     tests:
@@ -1301,7 +1301,7 @@ features:
       data: "None: scratch git repositories and faked host commands."
     acceptance:
       - "When the checkout has uncommitted changes"
-      - "Then the run fails and nothing is built"
+      - "Then the CI and a release fail, and nothing is built or written"
     tags: [ops]
     status: not-testable
     tests:
@@ -1321,7 +1321,7 @@ features:
       data: "None: scratch git repositories and faked host commands."
     acceptance:
       - "When a test of a changed service fails"
-      - "Then nothing is built and no release file is written"
+      - "Then nothing is built, no build is kept, and no release file is written"
     tags: [ops]
     status: not-testable
     tests:
@@ -1350,10 +1350,10 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: gitops.crel-retry
-    title: "After a failed release the same code is tested and built again"
+    title: "After a failed release the same build is released again"
     persona: admin
     priority: P1
-    summary: "After a failed release the same code is tested and built again"
+    summary: "After a failed release the same build is released again"
     entry_route: /
     services: [gitops]
     preconditions:
@@ -1361,12 +1361,12 @@ features:
       data: "None: scratch git repositories and faked host commands."
     acceptance:
       - "When a release failed and is started again without a new commit"
-      - "Then the changed service is tested and built again"
+      - "Then the same green build is released, and nothing is tested or built"
     tags: [ops]
     status: not-testable
     tests:
       unit:
-        - "tools/asdlc/tests/test_deploy.py::test_after_a_failed_release_the_same_code_is_tested_and_built_again"
+        - "tools/asdlc/tests/test_deploy.py::test_after_a_failed_release_the_same_build_is_released_again"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: gitops.crel-restore
@@ -1620,7 +1620,7 @@ features:
       login: admin
       data: "None: scratch git repositories and the files of the repository."
     acceptance:
-      - "When the tests of one of two changed contexts fail"
+      - "When one of two changed contexts does not get healthy"
       - "Then the other one is released, and the run fails and names the first one"
     tags: [ops]
     status: not-testable
@@ -1641,7 +1641,7 @@ features:
       data: "None: scratch git repositories and the files of the repository."
     acceptance:
       - "When the cluster is off or does not run the environment"
-      - "Then an automatic run says so and ends without an error, a deploy or rollback fails, and nothing is tested, built or written"
+      - "Then an automatic run says so and ends without an error, a deploy or rollback fails, and nothing is written"
     tags: [ops]
     status: not-testable
     tests:
@@ -1650,30 +1650,30 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: gitops.ctxci-merge-starts-one-automatic-run
-    title: "A merge starts one automatic run"
+    title: "A merge starts the CI"
     persona: admin
     priority: P1
-    summary: "A merge starts one automatic run"
+    summary: "A merge starts the CI"
     entry_route: /
     services: [gitops]
     preconditions:
       login: admin
       data: "None: scratch git repositories and the files of the repository."
     acceptance:
-      - "When the main workflow is read"
-      - "Then it starts on a push to `main` and by hand, waits for a running automatic run, and names no context"
+      - "When the workflow `ci` is read"
+      - "Then it starts on a push to `main` and by hand for all changed contexts or for one, no run is in a group, because Gitea cancels a waiting run of a group and the runner takes one job at a time anyway, and its second job is an automatic run that starts also when a context is red"
     tags: [ops]
     status: not-testable
     tests:
       unit:
-        - "tools/asdlc/tests/test_pipeline.py::test_a_merge_starts_one_automatic_run"
+        - "tools/asdlc/tests/test_pipeline.py::test_a_merge_starts_the_ci"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: gitops.ctxci-form-stops-automatic-run-never-lost
-    title: "A form stops the automatic run and is never lost"
+    title: "A form is one job that nothing cancels"
     persona: admin
     priority: P1
-    summary: "A form stops the automatic run and is never lost"
+    summary: "A form is one job that nothing cancels"
     entry_route: /
     services: [gitops]
     preconditions:
@@ -1681,12 +1681,12 @@ features:
       data: "None: scratch git repositories and the files of the repository."
     acceptance:
       - "When the workflows `deploy`, `rollback` and `switch` are read"
-      - "Then only their first job cancels the automatic run, the job that does the work always runs and belongs to no group, and the last job is an automatic run"
+      - "Then each is one job without a concurrency group"
     tags: [ops]
     status: not-testable
     tests:
       unit:
-        - "tools/asdlc/tests/test_pipeline.py::test_a_form_stops_the_automatic_run_and_is_never_lost"
+        - "tools/asdlc/tests/test_pipeline.py::test_a_form_is_one_job_that_nothing_cancels"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: gitops.ctxci-form-offers-exactly-contexts-environment
@@ -1750,10 +1750,10 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: gitops.ctxci-same-folder
-    title: "A job works in the same folder each time"
+    title: "CI and deploy never share a runner or a folder"
     persona: admin
     priority: P1
-    summary: "A job works in the same folder each time"
+    summary: "CI and deploy never share a runner or a folder"
     entry_route: /
     services: [gitops]
     preconditions:
@@ -1761,12 +1761,12 @@ features:
       data: "None: scratch git repositories and the files of the repository."
     acceptance:
       - "When the workflows are read"
-      - "Then every job checks out into one fixed folder of the repository"
+      - "Then only jobs on `mac-deploy` call `deploy.py` or `pipeline.py auto`, and each runner has one fixed folder for its checkout, because the Go cache depends on the path"
     tags: [ops]
     status: not-testable
     tests:
       unit:
-        - "tools/asdlc/tests/test_pipeline.py::test_a_job_works_in_the_same_folder_each_time"
+        - "tools/asdlc/tests/test_pipeline.py::test_ci_and_deploy_never_share_a_runner_or_a_folder"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: gitops.crel-removed-release-file
@@ -4007,7 +4007,7 @@ features:
       login: admin
       data: "None: static check of the repository, no cluster."
     acceptance:
-      - "When only a migration of `promotion` changes"
+      - "When only a migration of `promotion` changes, and the CI and a release run"
       - "Then `promotion` gets a new migration image and keeps its service image, `referral` keeps both, and the image is built once"
     tags: [ops, unit]
     status: not-testable
@@ -4068,7 +4068,7 @@ features:
       data: "None: static check of the repository, no cluster."
     acceptance:
       - "When the secrets script fails"
-      - "Then nothing is tested, built or written"
+      - "Then nothing is written"
     tags: [ops, unit]
     status: not-testable
     tests:
@@ -4127,8 +4127,8 @@ features:
       login: admin
       data: "None: static check of the repository, no cluster."
     acceptance:
-      - "When a Go service and a web app are built together"
-      - "Then the web app uses its own Dockerfile and gets every `NEXT_PUBLIC_*` value from the settings of the environment"
+      - "When Go services and a web app are built together for two environments"
+      - "Then the web app uses its own Dockerfile and is built once for each environment with every `NEXT_PUBLIC_*` value of its settings; the Go services are built once"
     tags: [ops, unit]
     status: not-testable
     tests:
@@ -4147,8 +4147,8 @@ features:
       login: admin
       data: "None: static check of the repository, no cluster."
     acceptance:
-      - "When the Dockerfile takes an address that the settings do not hold"
-      - "Then the run names it, and nothing is tested, built or written"
+      - "When the Dockerfile takes an address that the settings of one environment do not hold"
+      - "Then the run names it, and nothing is tested, built or kept"
     tags: [ops, unit]
     status: not-testable
     tests:
@@ -4187,7 +4187,7 @@ features:
       login: admin
       data: "None: static check of the repository, no cluster."
     acceptance:
-      - "When a release holds a changed Python service"
+      - "When a context holds a changed Python service"
       - "Then the run fails and names the kind"
     tags: [ops, unit]
     status: not-testable
@@ -4888,7 +4888,7 @@ features:
       data: "None: scratch git repositories, rendered manifests and faked cluster answers."
     acceptance:
       - "When a context is released and one of its services misses a key"
-      - "Then the run names the service and the key, and no Secret, test, build or commit is made"
+      - "Then the run names the service and the key, and no Secret or commit is made"
     tags: [ops, unit]
     status: not-testable
     tests:
@@ -4908,7 +4908,7 @@ features:
       data: "None: scratch git repositories, rendered manifests and faked cluster answers."
     acceptance:
       - "When the stores were never released, they are not Healthy, or their `pending` release does not get healthy"
-      - "Then a deploy and a rollback of a context fail with the reason, and nothing is tested, built or written"
+      - "Then a deploy and a rollback of a context fail with the reason, and nothing is written"
     tags: [ops, unit]
     status: not-testable
     tests:
@@ -4967,7 +4967,7 @@ features:
       login: admin
       data: "None: scratch git repositories, rendered manifests and faked cluster answers."
     acceptance:
-      - "When the environment was off when a deploy started, and somebody switched it on during the tests"
+      - "When the environment was off when a deploy started, and somebody switched it on before the release was written"
       - "Then the deploy waits for the stores before it writes the release, and writes none when they do not get healthy"
     tags: [ops, unit]
     status: not-testable
@@ -4987,7 +4987,7 @@ features:
       login: admin
       data: "None: scratch git repositories, rendered manifests and faked cluster answers."
     acceptance:
-      - "When somebody switches the environment off while an automatic run tests a context"
+      - "When somebody switches the environment off while an automatic run prepares a release"
       - "Then the environment stays off, neither this context nor a later one is released, and the run ends without an error"
     tags: [ops, unit]
     status: not-testable
@@ -5048,7 +5048,7 @@ features:
       data: "None: scratch git repositories and faked cluster answers."
     acceptance:
       - "When a context is released to `staging`"
-      - "Then its release file gets the commit, settings revision, image tags and migration tags of `dev`, first `pending` and then `healthy`; nothing is tested or built, and no other release file changes"
+      - "Then its release file gets the commit, settings revision, and the images of the same build as in `dev`, first `pending` and then `healthy`; nothing is tested or built, and no other release file changes"
     tags: [ops, unit]
     status: not-testable
     tests:
@@ -5137,23 +5137,23 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: gitops.a8-a-web-app-is-not-promoted
-    title: "A web app is not promoted"
+    title: "A promoted web app gets the image of its environment"
     persona: admin
     priority: P1
-    summary: "A web app is not promoted"
+    summary: "A promoted web app gets the image of its environment"
     entry_route: /
     services: [gitops]
     preconditions:
       login: admin
       data: "None: scratch git repositories and faked cluster answers."
     acceptance:
-      - "When a web app has settings in `staging`"
-      - "Then its promotion is refused with the reason"
+      - "When a web app that runs in `dev` is promoted while the CI has built a newer commit"
+      - "Then `staging` gets the image that was built for `staging` from the commit that runs in `dev`"
     tags: [ops, unit]
     status: not-testable
     tests:
       unit:
-        - "tools/asdlc/tests/test_deploy.py::test_a_web_app_is_not_promoted"
+        - "tools/asdlc/tests/test_deploy.py::test_a_promoted_web_app_gets_the_image_of_its_environment"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: gitops.a8-the-stores-of-staging-are-released-from-main-and-alone
@@ -5348,7 +5348,7 @@ features:
       data: "None: scratch git repositories and faked cluster answers."
     acceptance:
       - "When one database of the call is dirty, still in a migration, or gives no answer"
-      - "Then a release, a promotion and a rollback stop with that reason, and nothing is tested, built or written"
+      - "Then a release, a promotion and a rollback stop with that reason, and nothing is written"
     tags: [ops, unit]
     status: not-testable
     tests:
@@ -5930,4 +5930,340 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_compose_lint.py::test_search_uses_the_model_server_of_the_plain_stack"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cbld-a-release-without-a-green-build-is-refused
+    title: "A release without a green build is refused"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When a service of the call has code that no green build holds"
+      - "Then the call fails, names the context, the service and the workflow `ci`, tests nothing and writes nothing; a change of documents alone needs no new build"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_release_without_a_green_build_is_refused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cbld-a-file-that-moves-away-is-a-change
+    title: "A file that moves away is a change"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When a file moves from one service to another"
+      - "Then both services need a new build"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_file_that_moves_away_is_a_change"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cbld-a-build-of-another-branch-does-not-count
+    title: "A build of another branch does not count"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the newest build was made from a commit that is not in the history of the checkout"
+      - "Then a release and the CI use the newest build that is, and its changes count from there"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_build_of_another_branch_does_not_count"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cbld-a-new-environment-needs-a-new-build
+    title: "A new environment needs a new build"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When a service gets settings in one more environment"
+      - "Then its last build does not count until the CI has built it for that environment too"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_new_environment_needs_a_new_build"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cbld-a-promotion-takes-no-image-of-a-newer-build
+    title: "A promotion takes no image of a newer build"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When a newer build has the same image for `dev` and another one for `staging`, because only an address of `staging` changed"
+      - "Then `staging` gets the image of the build that runs in `dev`"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_promotion_takes_no_image_of_a_newer_build"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cbld-a-promotion-after-a-rollback-finds-the-newest-migrations
+    title: "A promotion after a rollback finds the newest migrations"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When a context was rolled back in `dev` and is promoted"
+      - "Then `staging` gets the older service image and the newest migration image, as `dev` runs them"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_promotion_after_a_rollback_finds_the_newest_migrations"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cbld-a-release-without-a-kept-build-is-not-promoted
+    title: "A release without a kept build is not promoted"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When no build holds the image that runs in `dev`"
+      - "Then the promotion is refused and names the release in `dev` that is needed first"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_release_from_before_the_builds_is_not_promoted"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cbld-nothing-is-released-by-itself
+    title: "Nothing is released by itself"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the `ci.yaml` files of the repository are read"
+      - "Then every context and `platform` are `manual` in every environment"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_pipeline.py::test_nothing_is_released_by_itself"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cbld-staging-is-strict
+    title: "Staging is strict"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the services of `staging` are rendered"
+      - "Then they are those of `dev`, every container and Job has `ENV` `staging`, none has mock data, reflection or a seed, and the first state is off"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_environments.py::test_staging_is_strict_and_has_no_seed_and_no_mock_data"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cbld-the-stores-of-an-environment-keep-their-data-on-claims
+    title: "The stores of an environment keep their data on claims"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the stores of each environment are rendered"
+      - "Then each one mounts a claim of its own manifest, and none keeps data in a volume of the pod"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_environments.py::test_the_stores_of_an_environment_keep_their_data_on_claims"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cbld-a-pod-uses-only-secrets-of-its-own-environment
+    title: "A pod uses only Secrets of its own environment"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the services and stores of every environment are rendered, and the Secrets of every environment are generated"
+      - "Then every Secret that a pod names is one of its own namespace, no object is in another namespace, and no object grants rights on the cluster"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_environments.py::test_a_pod_uses_only_secrets_of_its_own_environment"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cbld-staging-shares-no-secret-with-dev
+    title: "Staging shares no secret with dev"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the secrets script runs for `dev` and for `staging`"
+      - "Then no value of `staging` equals a value of `dev`, and `staging` has no key of the seed"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_environments.py::test_staging_shares_no_secret_with_dev"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cbld-every-environment-has-the-settings-its-services-require
+    title: "Every environment has the settings its services require"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the code of every Go service of every environment is compared with its settings"
+      - "Then no key is missing, and the settings that the check reads are those that the chart renders"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_environments.py::test_every_environment_has_the_settings_its_services_require"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cbld-a-missing-setting-is-named
+    title: "A missing setting is named"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the gateway of `staging` reads no Secret, or an address that `identity` requires is removed or empty"
+      - "Then the check names exactly that key"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_environments.py::test_a_missing_setting_is_named"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cbld-a-key-of-the-strict-mode-counts-only-in-a-strict-environment
+    title: "A key of the strict mode counts only in a strict environment"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the gateway has no `LOG_KEY_FP_SECRET`"
+      - "Then it is missing in `staging` and not in `dev`, which has a local default"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_environments.py::test_a_key_of_the_strict_mode_counts_only_in_a_strict_environment"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cbld-no-settings-file-holds-a-value-of-a-secret-key
+    title: "No settings file holds a value of a secret key"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When every settings file of services and environments is read"
+      - "Then none sets a secret key, or a key that `secrets.keys` or `secrets.extraKeys` names"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_config_agreement.py::test_no_settings_file_holds_a_value_of_a_secret_key"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cbld-the-ci-builds-what-a-merge-changed-and-deploys-nothing
+    title: "The CI builds what a merge changed and deploys nothing"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When a merge changes one service, the documents of a second and the settings of a third"
+      - "Then only the first is tested and built, a second run finds nothing new, a named context is built again, and no environment changes"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_pipeline.py::test_the_ci_builds_what_a_merge_changed_and_deploys_nothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cbld-the-ci-keeps-a-build-and-releases-nothing
+    title: "The CI keeps a build and releases nothing"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the CI of a context is green"
+      - "Then its file holds the commit and the images of every service, unchanged services keep theirs, and `ci/gitops` gets no commit"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_the_ci_keeps_a_build_and_releases_nothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cbld-a-red-context-keeps-its-last-build-and-stops-no-other
+    title: "A red context keeps its last build and stops no other"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the tests of one of two changed contexts fail"
+      - "Then the other one gets a new build, the run fails and names the first, whose last build stays, and the next run tests it again"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_pipeline.py::test_a_red_context_keeps_its_last_build_and_stops_no_other"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cbld-every-environment-has-an-image-name-of-its-own
+    title: "Every environment has an image name of its own"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the settings of the environments are read"
+      - "Then the registry path of each one ends with its name"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_every_environment_has_an_image_name_of_its_own"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cbld-the-images-of-a-run-wait-for-the-build-lock-once
+    title: "The images of a run wait for the build lock once"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When two Go services are built for two environments"
+      - "Then each image is built once under one lock and pushed with the same tag under both names"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_the_images_of_a_run_wait_for_the_build_lock_once"
     notes: "VERIFIED BY the tests above; no e2e scenario."

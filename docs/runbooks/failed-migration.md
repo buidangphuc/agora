@@ -53,4 +53,4 @@ Only when the table above gives a clear answer. In `psql`:
 ## Release a fix
 - The file has to be corrected, because a later file does not run before it. `sql_check.py` refuses every edit of a merged migration, so the `repo` job of that pull request is red and the owner decides. Edit a file only when it
   succeeded in no environment; otherwise their schemas differ.
-- Then `deploy.py dev <context>`. A file that failed in `dev` never reaches `staging`, because only a healthy release is promoted.
+- After the merge and its green build: `deploy.py dev <context>`. A file that failed in `dev` never reaches `staging`, because only a healthy release is promoted.

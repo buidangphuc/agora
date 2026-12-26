@@ -1,0 +1,8 @@
+env:
+  COOKIE_SECURE: "true"
+  OTEL_SERVICE_NAME: admin
+ingress:
+  host: admin.staging.localtest.me
+build:
+  NEXT_PUBLIC_APP_ENV: staging
+  NEXT_PUBLIC_GATEWAY_URL: https://api.staging.localtest.me
