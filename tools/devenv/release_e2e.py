@@ -117,7 +117,7 @@ def check(root, env, docs, running):
         given = settings(tree, env)
         if not is_ready(given["GATEWAY_URL"]):
             return f"{given['GATEWAY_URL']} does not answer quickly"
-        base = {**os.environ, "UV_PROJECT_ENVIRONMENT": str(VENV)}
+        base = {**os.environ, "UV_PROJECT_ENVIRONMENT": str(VENV), "PLAYWRIGHT_SKIP_BROWSER_GC": "1"}
         if run(["uv", "sync", "--frozen", "--all-extras", "--quiet"], tree / "e2e", base, end) != 0:
             return "the Python environment of the e2e could not be made"
         if run([str(VENV / "bin/python"), "-m", "playwright", "install", "chromium"], tree / "e2e", base, end) != 0:

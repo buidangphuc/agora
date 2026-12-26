@@ -26,7 +26,7 @@ def runs(monkeypatch):
 
     def run(cmd, cwd, env, end):
         if cmd[0] == "uv" or "playwright" in cmd:
-            seen["prepared"].append(cmd[0] == "uv" or cmd[-2:])
+            seen["prepared"].append(cmd[0] == "uv" or (*cmd[-2:], env["PLAYWRIGHT_SKIP_BROWSER_GC"]))
             return 0
         seen["calls"].append((cmd, env))
         code = seen["codes"].pop(0)
@@ -55,7 +55,7 @@ def test_the_e2e_asks_for_the_scenarios_of_the_release(runs):
     assert first[first.index("--running") + 1] == "gateway,promotion,referral"
     assert (first[first.index("-m", 3) + 1], second[second.index("-m", 3) + 1]) == ("not destructive", "destructive")
     assert (first[first.index("-n") + 1], second[second.index("-n") + 1]) == (str(release_e2e.WORKERS), "0")
-    assert runs["prepared"] == [True, ["install", "chromium"]]
+    assert runs["prepared"] == [True, ("install", "chromium", "1")]
     assert env["SEED_ADMIN_PASSWORD"] == "generated" and "generated" not in " ".join(first)
 
 
