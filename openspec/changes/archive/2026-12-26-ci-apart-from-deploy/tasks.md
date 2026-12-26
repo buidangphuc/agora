@@ -29,4 +29,5 @@
   Evidence: 2026-12-26, five contexts promoted in 35 s; the five Go services have equal tags under `dev/` and `staging/`, `admin` has two; its login page names `api.staging.localtest.me` in `staging` and `api.dev.localtest.me` in `dev`.
 - [x] 5.5 A rollback works
   Evidence: 2026-12-26, `audit` in `dev` back to the release from before the builds in 25 s, started while the CI tested and built the same context, and forward again in 27 s.
-- [ ] 5.6 After the merge, in Gitea: a merge starts `ci` and deploys nothing; the form `deploy` starts while `ci` runs
+- [x] 5.6 After the merge, in Gitea: a merge starts `ci` and deploys nothing; the form `deploy` starts while `ci` runs
+  Evidence: 2026-12-26, main 5fbeffc3b: the merge started `ci`, which found no new build to make, and no pod and no release file changed. While the form `ci` built `growth`, the form `deploy` released `audit` and `edge` to `dev` in 15 s; `admin` went to `staging` by the form in 35 s.

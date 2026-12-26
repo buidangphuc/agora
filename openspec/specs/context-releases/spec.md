@@ -10,8 +10,8 @@ and when a release counts as done.
 
 `tools/devenv/deploy.py <env> <context>...` SHALL write
 `envs/<env>/releases/<context>.yaml` in `ci/gitops` through the one writer. It SHALL change nothing in the cluster itself except adding missing generated Secrets
-of the environment and asking ArgoCD to read Git again or to stop a sync. An unknown environment or context, or a context without settings in the environment, SHALL fail before anything is written. The migration image of a context SHALL be
-built once per release when a changed service of it has a database. The same code SHALL give a Go service the same image, and the same runner and SQL SHALL give a
+of the environment and asking ArgoCD to read Git again or to stop a sync. An unknown environment or context, or a context without settings in the environment, SHALL fail before anything is written. The CI SHALL build the migration image of a context
+once per run when a changed service of it has a database. The same code SHALL give a Go service the same image, and the same runner and SQL SHALL give a
 context the same migration image, with or without a build cache: an image SHALL hold no time and no provenance record, so that a release with only new SQL restarts no pod
 and a release without new SQL can be rolled back. A release SHALL count as healthy only when the Application runs its migration image too.
 
@@ -34,7 +34,7 @@ and a release without new SQL can be rolled back. A release SHALL count as healt
 - **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_an_unknown_target_changes_nothing`
 
 #### Scenario: New SQL releases a new migration image
-- **WHEN** only a migration of `promotion` changes
+- **WHEN** only a migration of `promotion` changes, and the CI and a release run
 - **THEN** `promotion` gets a new migration image and keeps its service image, `referral` keeps both, and the image is built once
 - **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_an_sql_change_releases_a_new_migration_image`
 
@@ -51,7 +51,7 @@ and a release without new SQL can be rolled back. A release SHALL count as healt
 #### Scenario: A missing secret stops the release
 
 - **WHEN** the secrets script fails
-- **THEN** nothing is tested, built or written
+- **THEN** nothing is written
 - **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_missing_secret_stops_the_release`
 
 ### Requirement: Settings are pinned by the release
@@ -157,69 +157,6 @@ otherwise, and SHALL NOT leave a sync behind that blocks the next release.
 - **THEN** the call fails, names the service and the reason, and stops the running sync
 - **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_release_that_does_not_get_healthy_is_stopped_and_is_an_error`
 
-### Requirement: A release tests and builds only what changed
-
-This requirement SHALL hold for every release except a promotion, which tests and builds nothing, takes the images of the promoted release and does not read uncommitted changes.
-`deploy.py` SHALL release Go services and web apps, and refuse others. It SHALL compare the code with the commit of the last healthy release of the context in that environment, test the changed services with the gate
-(`UNITS=... ci_local.sh go web`, only the jobs that are needed), and build their images from the committed code. A service without a change SHALL keep its image. Documents SHALL NOT count as
-a change. Uncommitted changes and a failing test SHALL stop the run before anything is built or written.
-A web app SHALL be built with the addresses in `build` of `envs/<env>/services/<app>.yaml`, and built again when that file changed. An address that its Dockerfile takes and that has no value SHALL
-stop the run before the tests.
-
-#### Scenario: Only changed services are tested and built
-
-- **WHEN** one of two services of a context changed, the other got a new README, and another context changed too
-- **THEN** only the changed service is tested and built, and the other keeps its image
-- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_only_changed_services_are_tested_and_built`
-
-#### Scenario: Uncommitted code is refused
-
-- **WHEN** the checkout has uncommitted changes
-- **THEN** the run fails and nothing is built
-- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_uncommitted_code_is_refused`
-
-#### Scenario: A failing test stops the release
-
-- **WHEN** a test of a changed service fails
-- **THEN** nothing is built and no release file is written
-- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_failing_test_stops_the_release`
-
-#### Scenario: The gate tests the named services
-
-- **WHEN** services are tested
-- **THEN** the gate runs the job of their kind for exactly these services, and its failure is the failure of the run
-- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_the_gate_tests_the_named_services`
-
-#### Scenario: After a failed release the same code is tested and built again
-
-- **WHEN** a release failed and is started again without a new commit
-- **THEN** the changed service is tested and built again
-- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_after_a_failed_release_the_same_build_is_released_again`
-
-#### Scenario: A web app is built with the addresses of its environment
-
-- **WHEN** a Go service and a web app are built together
-- **THEN** the web app uses its own Dockerfile and gets every `NEXT_PUBLIC_*` value from the settings of the environment
-- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_web_app_is_built_with_the_addresses_of_its_environment`
-
-#### Scenario: A web app without an address is refused
-
-- **WHEN** the Dockerfile takes an address that the settings do not hold
-- **THEN** the run names it, and nothing is tested, built or written
-- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_web_app_without_an_address_is_refused`
-
-#### Scenario: A changed address builds only the web app again
-
-- **WHEN** the settings of a web app and of a Go service change
-- **THEN** the web app is built again and the Go service keeps its image
-- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_changed_address_builds_only_the_web_app_again`
-
-#### Scenario: A Python service is refused
-
-- **WHEN** a release holds a changed Python service
-- **THEN** the run fails and names the kind
-- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_python_service_is_refused`
-
 ### Requirement: A failed release returns to the last healthy one
 
 A release file SHALL carry the status `pending` until every service runs the released version, and `healthy` after that. When a service does not get healthy, the
@@ -295,7 +232,7 @@ differs from the release before the current one, because a rollback does not und
 
 ### Requirement: Each context says how it is released
 
-A context with settings in an environment SHALL have a `ci.yaml` beside its code with `auto` or `manual` for that environment. `staging` SHALL accept only `manual`. The gate SHALL refuse a missing
+A context with settings in an environment SHALL have a `ci.yaml` beside its code with `auto` or `manual` for that environment. `staging` SHALL accept only `manual`. `platform` has no such file and SHALL be `manual`. The gate SHALL refuse a missing
 file, an unknown key, environment or value, and code of a context that uses a path of another context. Files that already do so are listed, and the list SHALL
 only shrink.
 
@@ -319,8 +256,8 @@ only shrink.
 
 ### Requirement: A merge releases the contexts it changed
 
-`pipeline.py auto <env>` SHALL release every `auto` context whose code or settings changed after the newest commit that was tried in that environment, one after
-another. A context that failed SHALL wait for a newer change, and one that was rolled back for a
+After the CI of a merge, `pipeline.py auto <env>` SHALL release every `auto` context whose code or settings changed after the newest commit that was tried in that environment, one after
+another. A context without a green build SHALL be named and left as it is, which is no error of this run, because the CI is red for it. A context that failed SHALL wait for a newer change, and one that was rolled back for a
 change that is merged after the rollback. A release that was interrupted SHALL be started again. One context that fails
 SHALL NOT keep another from its release, and SHALL make the run fail.
 
@@ -362,58 +299,21 @@ SHALL NOT keep another from its release, and SHALL make the run fail.
 
 #### Scenario: One failing context does not stop the others
 
-- **WHEN** the tests of one of two changed contexts fail
+- **WHEN** one of two changed contexts does not get healthy
 - **THEN** the other one is released, and the run fails and names the first one
 - **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_one_failing_context_does_not_stop_the_others`
 
 #### Scenario: Without the environment nothing is released
 
 - **WHEN** the cluster is off or does not run the environment
-- **THEN** an automatic run says so and ends without an error, a deploy or rollback fails, and nothing is tested, built or written
+- **THEN** an automatic run says so and ends without an error, a deploy or rollback fails, and nothing is written
 - **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_without_the_environment_nothing_is_released`
 
-### Requirement: The workflows only choose what to release
+#### Scenario: Nothing is released by itself
 
-The workflows of `ci/agora` SHALL check out `main` and call `pipeline.py` or `deploy.py`; they SHALL hold no rule about a single context. A form SHALL stop a running
-automatic run, SHALL release even when a later merge replaces its first job, and SHALL start an automatic run when it is done. A merge SHALL NOT stop a running release.
-The form `switch` SHALL switch an environment on or off under the same rules.
-The forms `deploy` and `rollback` SHALL accept further contexts for the same call as a text. Every field SHALL reach the command as an environment variable, and `deploy.py` SHALL refuse a name that is no context.
-
-#### Scenario: A merge starts one automatic run
-
-- **WHEN** the main workflow is read
-- **THEN** it starts on a push to `main` and by hand, waits for a running automatic run, and names no context
-- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_a_merge_starts_the_ci`
-
-#### Scenario: A form stops the automatic run and is never lost
-
-- **WHEN** the workflows `deploy`, `rollback` and `switch` are read
-- **THEN** only their first job cancels the automatic run, the job that does the work always runs and belongs to no group, and the last job is an automatic run
-- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_a_form_is_one_job_that_nothing_cancels`
-
-#### Scenario: A job works in the same folder each time
-
-- **WHEN** the workflows are read
-- **THEN** every job checks out into one fixed folder of the repository, because the Go cache depends on the path and a new folder each time compiles everything again
-- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_ci_and_deploy_never_share_a_runner_or_a_folder`
-
-#### Scenario: A form offers exactly the contexts of the environment
-
-- **WHEN** the lists of a form are compared with the settings of the environments
-- **THEN** they are equal to all environments and to every context that runs in one of them, further contexts are an optional text, and every field reaches the command as an environment variable
-- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_a_form_offers_exactly_the_contexts_of_the_environment`
-
-#### Scenario: The switch form offers every environment
-
-- **WHEN** the form `switch` is read
-- **THEN** it offers all environments, the values on and off as text, and passes both to `deploy.py` as environment variables
-- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_the_switch_form_offers_every_environment`
-
-#### Scenario: Further contexts are checked names
-
-- **WHEN** the text for further contexts holds names, nothing, an option, shell code or a path
-- **THEN** the names join the context of the form without doubles, and everything that is no context is refused by name
-- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_further_contexts_are_checked_names`
+- **WHEN** the `ci.yaml` files of the repository are read
+- **THEN** every context and `platform` are `manual` in every environment
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_nothing_is_released_by_itself`
 
 ### Requirement: An environment is a folder
 
@@ -582,7 +482,7 @@ It SHALL NOT add a context by itself. Comments, spaces and line breaks SHALL NOT
 `envs/<env>/state.yaml` in `ci/gitops` SHALL be the only switch of an environment. The repository holds only its first value: publishing SHALL keep the value in Gitea, and the file SHALL NOT count as a setting.
 `deploy.py <env> --running on|off` SHALL commit the value and wait: for `on` until every released store and service is Healthy, for `off` until no pod runs. It SHALL NOT scale anything itself.
 `off` SHALL be refused, in the same write, while a release of the environment is `pending`. A release that is written back after a failure SHALL be `pending` until it runs.
-A deploy or a rollback to an environment that is off SHALL switch it on and wait for its stores before it writes the release, unless it releases the stores themselves; the environment stays on after that. It SHALL wait for the stores in the same way when somebody else switched the environment on during its tests and builds.
+A deploy or a rollback to an environment that is off SHALL switch it on and wait for its stores before it writes the release, unless it releases the stores themselves; the environment stays on after that. It SHALL wait for the stores in the same way when somebody else switched the environment on while it prepared the release.
 A release SHALL NOT be written as `pending`, and SHALL NOT count as healthy, while the environment is off. An automatic run SHALL release nothing to an environment that is off, and
 SHALL never switch one on, also when somebody switched it off during the run.
 
@@ -636,7 +536,7 @@ SHALL never switch one on, also when somebody switched it off during the run.
 
 #### Scenario: A release waits for stores that somebody else switched on
 
-- **WHEN** the environment was off when a deploy started, and somebody switched it on during the tests
+- **WHEN** the environment was off when a deploy started, and somebody switched it on before the release was written
 - **THEN** the deploy waits for the stores before it writes the release, and writes none when they do not get healthy
 - **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_release_waits_for_stores_that_somebody_else_switched_on`
 
@@ -666,20 +566,20 @@ SHALL never switch one on, also when somebody switched it off during the run.
 
 #### Scenario: An automatic run does not switch an environment on again
 
-- **WHEN** somebody switches the environment off while an automatic run tests a context
+- **WHEN** somebody switches the environment off while an automatic run prepares a release
 - **THEN** the environment stays off, neither this context nor a later one is released, and the run ends without an error
 - **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_an_automatic_run_does_not_switch_an_environment_on_again`
 
 ### Requirement: Staging is the second environment
 
-`staging` SHALL run the stores and the services of `dev` except `admin`, in the namespace `agora-staging`, with `ENV` `staging`, its own hosts under `staging.localtest.me` and its own generated Secrets.
+`staging` SHALL run the stores and the services of `dev`, in the namespace `agora-staging`, with `ENV` `staging`, its own hosts under `staging.localtest.me` and its own generated Secrets.
 It SHALL have no seeded admin and no mock data, and its first state SHALL be off. The stores of every environment SHALL keep their data on claims.
 No pod of an environment SHALL be able to use a Secret of another one.
 
 #### Scenario: Staging is strict
 
 - **WHEN** the services of `staging` are rendered
-- **THEN** they are those of `dev` without `admin`, every container and Job has `ENV` `staging`, none has mock data, reflection or a seed, and the first state is off
+- **THEN** they are those of `dev`, every container and Job has `ENV` `staging`, none has mock data, reflection or a seed, and the first state is off
 - **VERIFIED BY**: `infra/gitops/tests/test_environments.py` `test_staging_is_strict_and_has_no_seed_and_no_mock_data`
 
 #### Scenario: The stores of an environment keep their data on claims
@@ -709,7 +609,7 @@ No pod of an environment SHALL be able to use a Secret of another one.
 ### Requirement: The settings that a version requires are checked first
 
 For every environment and every Go service in it, each key that the code requires there SHALL be a plain setting with a value or be named in `secrets.keys` or `secrets.extraKeys`. The keys that only the strict mode
-requires SHALL count when `ENV` is strict. The repository suite SHALL check all environments, and `deploy.py` SHALL check the services of the call before it creates a Secret, tests or builds; both SHALL name
+requires SHALL count when `ENV` is strict. The repository suite SHALL check all environments, and `deploy.py` SHALL check the services of the call before it creates a Secret; both SHALL name
 the service and the key. No settings file SHALL hold a value of a secret key.
 
 #### Scenario: Every environment has the settings its services require
@@ -739,7 +639,7 @@ the service and the key. No settings file SHALL hold a value of a secret key.
 #### Scenario: A missing setting stops the release
 
 - **WHEN** a context is released and one of its services misses a key
-- **THEN** the run names the service and the key, and no Secret, test, build or commit is made
+- **THEN** the run names the service and the key, and no Secret or commit is made
 - **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_missing_setting_stops_the_release`
 
 ### Requirement: A context needs the stores of its environment
@@ -751,7 +651,7 @@ reason and the command that releases the stores. A call that releases `platform`
 #### Scenario: A context is refused while the stores are not healthy
 
 - **WHEN** the stores were never released, they are not Healthy, or their `pending` release does not get healthy
-- **THEN** a deploy and a rollback of a context fail with the reason, and nothing is tested, built or written
+- **THEN** a deploy and a rollback of a context fail with the reason, and nothing is written
 - **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_context_is_refused_while_the_stores_are_not_healthy`
 
 #### Scenario: A pending release of the stores counts when they are healthy
@@ -759,74 +659,6 @@ reason and the command that releases the stores. A call that releases `platform`
 - **WHEN** a cancelled run left the release `platform` as `pending`, and its stores are Healthy or get so in time
 - **THEN** a rollback of a context is done
 - **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_pending_release_of_the_stores_counts_when_they_are_healthy`
-
-### Requirement: Staging gets the release that is healthy in dev
-
-One table in `tools/devenv/deploy.py` SHALL say which environment gets its releases from which one: `staging` from `dev`. There, `deploy.py <env> <context>...` SHALL take the newest healthy release of each
-context in the source and write its commit, `configRevision`, image tags and migration tags. It SHALL test nothing, build nothing and publish no settings, so that a setting changed on `main` changes nothing until the context
-is released in the source again. The settings and Secrets that the promoted commit requires SHALL be checked before anything is written, and a refusal for a setting SHALL name that commit and the release in the source that is needed first.
-While a rollback in the source is not healthy, the version it left SHALL NOT be promoted. The release SHALL be `pending`, then `healthy`, or the last
-healthy releases SHALL come back as one commit, in which a context that was never healthy there loses its release file. `platform` SHALL be released from `main`, in a call of its own. A web app SHALL be refused, because its addresses are compiled in.
-
-#### Scenario: A promotion copies the healthy release of dev
-
-- **WHEN** a context is released to `staging`
-- **THEN** its release file gets the commit, settings revision, image tags and migration tags of `dev`, first `pending` and then `healthy`; nothing is tested or built, and no other release file changes
-- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_promotion_copies_the_healthy_release_of_dev`
-
-#### Scenario: Only a release that got healthy in dev is promoted
-
-- **WHEN** the newest release in `dev` is `pending`, or a context has no healthy release there
-- **THEN** the newest healthy one is promoted in the first case, and the call is refused with the names of the contexts in the second
-- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_only_a_release_that_got_healthy_in_dev_is_promoted`
-
-#### Scenario: A version that dev rolled away from is not promoted
-
-- **WHEN** a rollback in `dev` did not get healthy, also when a later release there was cut off
-- **THEN** a promotion is refused and names the release in `dev` that is needed; after a restore that did not get healthy, the healthy release it restores is still promoted
-- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_version_that_dev_rolled_away_from_is_not_promoted`
-
-#### Scenario: A promotion uses the settings of the promoted release
-
-- **WHEN** a setting of `staging` changes on `main` after the release in `dev`
-- **THEN** a promotion does not use it until the context is released in `dev` again, and a context without settings in the promoted commit is refused with that next step
-- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_promotion_uses_the_settings_of_the_promoted_release`
-
-#### Scenario: A promotion checks the settings and secrets of the promoted code
-
-- **WHEN** the promoted commit requires a key that `staging` does not give
-- **THEN** the run names the service, the key, the commit and the release in `dev` that is needed, and writes nothing, and the code of the promoted commit is read, not the one of the checkout
-- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_promotion_checks_the_settings_and_secrets_of_the_promoted_code`
-
-#### Scenario: A promotion needs the commit in the checkout
-
-- **WHEN** the promoted commit is not in the checkout
-- **THEN** the run fails and names the commit
-- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_promotion_needs_the_commit_in_the_checkout`
-
-#### Scenario: A web app is not promoted
-
-- **WHEN** a web app has settings in `staging`
-- **THEN** its promotion is refused with the reason
-- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_promoted_web_app_gets_the_image_of_its_environment`
-
-#### Scenario: The stores of staging are released from main and alone
-
-- **WHEN** `platform` is released to `staging`
-- **THEN** it gets the commit of the checkout, and a call that also names a context is refused
-- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_the_stores_of_staging_are_released_from_main_and_alone`
-
-#### Scenario: A failed promotion restores the group
-
-- **WHEN** one service of two promoted contexts does not get healthy
-- **THEN** one commit restores both contexts in `staging`, the run fails with the reason, and `dev` does not change
-- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_failed_promotion_restores_the_group`
-
-#### Scenario: A promotion switches staging on
-
-- **WHEN** `staging` is off
-- **THEN** the environment is switched on and its stores get healthy before the release is written
-- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_promotion_switches_staging_on`
 
 ### Requirement: Contracts fit before a promotion or a rollback
 
@@ -868,7 +700,7 @@ as one commit. `dev` SHALL NOT be compared, because an automatic run releases it
 ### Requirement: A failed migration is left to the owner
 
 When a service of a release does not get healthy, `deploy.py` SHALL read version and dirty mark of its database before it writes the last healthy release back, and SHALL name a dirty database with its version, say that nothing repairs it
-and name the runbook. Before a release, a promotion or a rollback, in every environment, a dirty database of a service of the call SHALL stop the run with the same message, before the tests; in an environment that was off, as soon
+and name the runbook. Before a release, a promotion or a rollback, in every environment, a dirty database of a service of the call SHALL stop the run with the same message, before anything is written; in an environment that was off, as soon
 as its stores run. An answer that cannot be read SHALL NOT count as clean. `deploy.py` SHALL only read, and SHALL print neither SQL nor a credential nor the answer of Postgres. It SHALL NOT stop a migration Job that runs within its own time limit.
 A Job whose log says that the database was already dirty SHALL NOT count as running, because it is a repeated try that was refused. A log that cannot be read SHALL count as running.
 
@@ -893,7 +725,7 @@ A Job whose log says that the database was already dirty SHALL NOT count as runn
 #### Scenario: A dirty database stops a release before its tests
 
 - **WHEN** one database of the call is dirty, still in a migration, or gives no answer
-- **THEN** a release, a promotion and a rollback stop with that reason, and nothing is tested, built or written
+- **THEN** a release, a promotion and a rollback stop with that reason, and nothing is written
 - **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_dirty_database_stops_a_release_before_its_tests`
 
 #### Scenario: A dirty database of an environment that was off stops the release
@@ -982,3 +814,168 @@ the databases before a release.
 - **WHEN** Postgres gives no answer until the time of the command is over
 - **THEN** the command fails with the stores and services that are not healthy, and calls no database dirty
 - **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_switching_on_without_an_answer_of_postgres_names_what_is_not_healthy`
+
+### Requirement: A release takes a green build
+
+`deploy.py` SHALL test and build nothing. A release of contexts to `dev` SHALL take the images that the newest green build in `ci/builds` of a commit in the history of the checkout holds for `dev`. When code of a service of the call changed after that build, or the build
+misses an environment of the service, the call SHALL be refused before anything is written. Documents SHALL NOT count as a change. Uncommitted changes SHALL be refused, because a release publishes the settings of its commit.
+
+#### Scenario: A release without a green build is refused
+
+- **WHEN** a service of the call has code that no green build holds
+- **THEN** the call fails, names the context, the service and the workflow `ci`, tests nothing and writes nothing; a change of documents alone needs no new build
+- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_release_without_a_green_build_is_refused`
+
+#### Scenario: After a failed release the same build is released again
+
+- **WHEN** a release failed and is started again without a new commit
+- **THEN** the same green build is released, and nothing is tested or built
+- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_after_a_failed_release_the_same_build_is_released_again`
+
+#### Scenario: A file that moves away is a change
+
+- **WHEN** a file moves from one service to another
+- **THEN** both services need a new build
+- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_file_that_moves_away_is_a_change`
+
+#### Scenario: A build of another branch does not count
+
+- **WHEN** the newest build was made from a commit that is not in the history of the checkout
+- **THEN** a release and the CI use the newest build that is, and its changes count from there
+- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_build_of_another_branch_does_not_count`
+
+#### Scenario: A new environment needs a new build
+
+- **WHEN** a service gets settings in one more environment
+- **THEN** its last build does not count until the CI has built it for that environment too
+- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_new_environment_needs_a_new_build`
+
+### Requirement: Staging gets the build that is healthy in dev
+
+One table in `tools/devenv/deploy.py` SHALL say which environment gets its releases from which one: `staging` from `dev`. There, `deploy.py <env> <context>...` SHALL take the newest healthy release of each
+context in the source and write its commit, its `configRevision`, and the images that the CI built for this environment together with the ones that run in the source. A promotion without such a build SHALL be refused. It SHALL test nothing, build nothing and publish no settings, so that a setting changed on `main` changes nothing until the context
+is released in the source again. The settings and Secrets that the promoted commit requires SHALL be checked before anything is written, and a refusal for a setting SHALL name that commit and the release in the source that is needed first.
+While a rollback in the source is not healthy, the version it left SHALL NOT be promoted. The release SHALL be `pending`, then `healthy`, or the last
+healthy releases SHALL come back as one commit, in which a context that was never healthy there loses its release file. `platform` SHALL be released from `main`, in a call of its own.
+
+#### Scenario: A promotion copies the healthy release of dev
+
+- **WHEN** a context is released to `staging`
+- **THEN** its release file gets the commit, settings revision, and the images of the same build as in `dev`, first `pending` and then `healthy`; nothing is tested or built, and no other release file changes
+- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_promotion_copies_the_healthy_release_of_dev`
+
+#### Scenario: Only a release that got healthy in dev is promoted
+
+- **WHEN** the newest release in `dev` is `pending`, or a context has no healthy release there
+- **THEN** the newest healthy one is promoted in the first case, and the call is refused with the names of the contexts in the second
+- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_only_a_release_that_got_healthy_in_dev_is_promoted`
+
+#### Scenario: A version that dev rolled away from is not promoted
+
+- **WHEN** a rollback in `dev` did not get healthy, also when a later release there was cut off
+- **THEN** a promotion is refused and names the release in `dev` that is needed; after a restore that did not get healthy, the healthy release it restores is still promoted
+- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_version_that_dev_rolled_away_from_is_not_promoted`
+
+#### Scenario: A promotion uses the settings of the promoted release
+
+- **WHEN** a setting of `staging` changes on `main` after the release in `dev`
+- **THEN** a promotion does not use it until the context is released in `dev` again, and a context without settings in the promoted commit is refused with that next step
+- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_promotion_uses_the_settings_of_the_promoted_release`
+
+#### Scenario: A promotion checks the settings and secrets of the promoted code
+
+- **WHEN** the promoted commit requires a key that `staging` does not give
+- **THEN** the run names the service, the key, the commit and the release in `dev` that is needed, and writes nothing, and the code of the promoted commit is read, not the one of the checkout
+- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_promotion_checks_the_settings_and_secrets_of_the_promoted_code`
+
+#### Scenario: A promotion needs the commit in the checkout
+
+- **WHEN** the promoted commit is not in the checkout
+- **THEN** the run fails and names the commit
+- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_promotion_needs_the_commit_in_the_checkout`
+
+#### Scenario: The stores of staging are released from main and alone
+
+- **WHEN** `platform` is released to `staging`
+- **THEN** it gets the commit of the checkout, and a call that also names a context is refused
+- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_the_stores_of_staging_are_released_from_main_and_alone`
+
+#### Scenario: A failed promotion restores the group
+
+- **WHEN** one service of two promoted contexts does not get healthy
+- **THEN** one commit restores both contexts in `staging`, the run fails with the reason, and `dev` does not change
+- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_failed_promotion_restores_the_group`
+
+#### Scenario: A promotion switches staging on
+
+- **WHEN** `staging` is off
+- **THEN** the environment is switched on and its stores get healthy before the release is written
+- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_promotion_switches_staging_on`
+
+#### Scenario: A promoted web app gets the image of its environment
+
+- **WHEN** a web app that runs in `dev` is promoted while the CI has built a newer commit
+- **THEN** `staging` gets the image that was built for `staging` from the commit that runs in `dev`
+- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_promoted_web_app_gets_the_image_of_its_environment`
+
+#### Scenario: A promotion takes no image of a newer build
+
+- **WHEN** a newer build has the same image for `dev` and another one for `staging`, because only an address of `staging` changed
+- **THEN** `staging` gets the image of the build that runs in `dev`
+- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_promotion_takes_no_image_of_a_newer_build`
+
+#### Scenario: A promotion after a rollback finds the newest migrations
+
+- **WHEN** a context was rolled back in `dev` and is promoted
+- **THEN** `staging` gets the older service image and the newest migration image, as `dev` runs them
+- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_promotion_after_a_rollback_finds_the_newest_migrations`
+
+#### Scenario: A release without a kept build is not promoted
+
+- **WHEN** no build holds the image that runs in `dev`
+- **THEN** the promotion is refused and names the release in `dev` that is needed first
+- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_release_from_before_the_builds_is_not_promoted`
+
+### Requirement: The workflows hold no rule about a context
+
+The workflows of `ci/agora` SHALL check out `main` and call `pipeline.py` or `deploy.py`; they SHALL hold no rule about a single context. The workflow
+`ci` SHALL test and build on the runner `mac`; everything that writes to an environment SHALL run on the runner `mac-deploy`, one job at a time and in a checkout of its own, so that a form never waits for a build and two releases never
+run at the same time. A form SHALL be one job that nothing cancels.
+The form `switch` SHALL switch an environment on or off under the same rules.
+The forms `deploy` and `rollback` SHALL accept further contexts for the same call as a text. Every field SHALL reach the command as an environment variable, and `deploy.py` SHALL refuse a name that is no context.
+
+#### Scenario: A form offers exactly the contexts of the environment
+
+- **WHEN** the lists of a form are compared with the settings of the environments
+- **THEN** they are equal to all environments and to every context that runs in one of them, further contexts are an optional text, and every field reaches the command as an environment variable
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_a_form_offers_exactly_the_contexts_of_the_environment`
+
+#### Scenario: The switch form offers every environment
+
+- **WHEN** the form `switch` is read
+- **THEN** it offers all environments, the values on and off as text, and passes both to `deploy.py` as environment variables
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_the_switch_form_offers_every_environment`
+
+#### Scenario: Further contexts are checked names
+
+- **WHEN** the text for further contexts holds names, nothing, an option, shell code or a path
+- **THEN** the names join the context of the form without doubles, and everything that is no context is refused by name
+- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_further_contexts_are_checked_names`
+
+#### Scenario: A merge starts the CI
+
+- **WHEN** the workflow `ci` is read
+- **THEN** it starts on a push to `main` and by hand for all changed contexts or for one, no run is in a group, because Gitea cancels a waiting run of a group and the runner takes one job at a time anyway, and its second job is an automatic run that starts also when a context is red
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_a_merge_starts_the_ci`
+
+#### Scenario: A form is one job that nothing cancels
+
+- **WHEN** the workflows `deploy`, `rollback` and `switch` are read
+- **THEN** each is one job without a concurrency group
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_a_form_is_one_job_that_nothing_cancels`
+
+#### Scenario: CI and deploy never share a runner or a folder
+
+- **WHEN** the workflows are read
+- **THEN** only jobs on `mac-deploy` call `deploy.py` or `pipeline.py auto`, and each runner has one fixed folder for its checkout, because the Go cache depends on the path
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_ci_and_deploy_never_share_a_runner_or_a_folder`
