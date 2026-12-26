@@ -194,7 +194,7 @@ stop the run before the tests.
 
 - **WHEN** a release failed and is started again without a new commit
 - **THEN** the changed service is tested and built again
-- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_after_a_failed_release_the_same_code_is_tested_and_built_again`
+- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_after_a_failed_release_the_same_build_is_released_again`
 
 #### Scenario: A web app is built with the addresses of its environment
 
@@ -383,19 +383,19 @@ The forms `deploy` and `rollback` SHALL accept further contexts for the same cal
 
 - **WHEN** the main workflow is read
 - **THEN** it starts on a push to `main` and by hand, waits for a running automatic run, and names no context
-- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_a_merge_starts_one_automatic_run`
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_a_merge_starts_the_ci`
 
 #### Scenario: A form stops the automatic run and is never lost
 
 - **WHEN** the workflows `deploy`, `rollback` and `switch` are read
 - **THEN** only their first job cancels the automatic run, the job that does the work always runs and belongs to no group, and the last job is an automatic run
-- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_a_form_stops_the_automatic_run_and_is_never_lost`
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_a_form_is_one_job_that_nothing_cancels`
 
 #### Scenario: A job works in the same folder each time
 
 - **WHEN** the workflows are read
 - **THEN** every job checks out into one fixed folder of the repository, because the Go cache depends on the path and a new folder each time compiles everything again
-- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_a_job_works_in_the_same_folder_each_time`
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_ci_and_deploy_never_share_a_runner_or_a_folder`
 
 #### Scenario: A form offers exactly the contexts of the environment
 
@@ -808,7 +808,7 @@ healthy releases SHALL come back as one commit, in which a context that was neve
 
 - **WHEN** a web app has settings in `staging`
 - **THEN** its promotion is refused with the reason
-- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_web_app_is_not_promoted`
+- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_promoted_web_app_gets_the_image_of_its_environment`
 
 #### Scenario: The stores of staging are released from main and alone
 

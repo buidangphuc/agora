@@ -10,7 +10,7 @@ Or the form `rollback` at `http://localhost:3030/ci/agora/actions`. Both return 
 
 - The migration image stays the newest, because the schema never goes back.
 - When only the SQL differs from the release before, the command stops and changes nothing: a rollback does not undo SQL. Release a fix.
-- After a rollback the automatic run leaves the context alone until a later merge changes it. The form `deploy` releases it at once.
+- After a rollback the form `deploy` releases the newest green build again. An `auto` context is left alone until a later merge changes it.
 - A release that does not get healthy needs no rollback: `deploy.py` writes the last healthy release back by itself and fails.
 - A rollback in an environment that is off switches it on first. It is refused while the release `platform` there is not healthy.
 - In `staging` a rollback is refused when the contracts of the older version do not fit those that stay. The message names the contexts that must go back too: name them in the same call, or in the field `further` of the form.
@@ -18,6 +18,7 @@ Or the form `rollback` at `http://localhost:3030/ci/agora/actions`. Both return 
 - In `staging` a rollback and a promotion are refused while another context there is `pending`: name it in the same call.
 - A rollback is refused while a database of the context is dirty: [failed-migration.md](failed-migration.md).
 - Do not use `kubectl rollout undo`: ArgoCD reverts it (selfHeal).
+- A release from before 2026-12-26 reads image names without an environment. A rollback to it works only while its migration image has the tag of the newest one (`infra/cluster/README.md`, "Releases from before the builds").
 - A release from before the environment template cannot run any more: its commit has no environment folder to render, and the oldest ones also ask for old Secret names. Remove those release files once (`infra/cluster/README.md`, "Release files from before the template").
 
 ## Drill

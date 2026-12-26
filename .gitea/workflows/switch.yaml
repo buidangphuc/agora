@@ -13,22 +13,12 @@ on:
         options: ["on", "off"]
 
 env:
-  CHECKOUT: .local/share/agora-ci/checkouts/${{ gitea.repository }}
+  CHECKOUT: .local/share/agora-ci/checkouts/${{ gitea.repository }}-deploy
 
 jobs:
-  stop-automatic:
-    runs-on: mac
-    concurrency:
-      group: automatic
-      cancel-in-progress: true
-    steps:
-      - run: echo "a running automatic run is stopped; the last job starts a new one"
-
   switch:
-    needs: stop-automatic
-    if: always()
-    runs-on: mac
-    timeout-minutes: 180
+    runs-on: mac-deploy
+    timeout-minutes: 60
     env:
       ENVIRONMENT: ${{ inputs.environment }}
       STATE: ${{ inputs.state }}
@@ -46,26 +36,3 @@ jobs:
         run: |
           cd ~/"$CHECKOUT"
           uv run --no-project --with pyyaml python tools/devenv/deploy.py "$ENVIRONMENT" --running "$STATE" --timeout 600
-
-  automatic:
-    needs: switch
-    if: always()
-    runs-on: mac
-    timeout-minutes: 180
-    concurrency:
-      group: automatic
-      cancel-in-progress: false
-    steps:
-      - name: check out main
-        run: |
-          mkdir -p ~/"$CHECKOUT"
-          cd ~/"$CHECKOUT"
-          git init -q
-          find .git -name '*.lock' -delete
-          git fetch -q "${{ gitea.server_url }}/${{ gitea.repository }}" +refs/heads/main:refs/remotes/origin/main
-          git checkout -qf --detach origin/main
-          git clean -qfdx
-      - name: release the contexts that changed
-        run: |
-          cd ~/"$CHECKOUT"
-          uv run --no-project --with pyyaml python tools/devenv/pipeline.py auto dev

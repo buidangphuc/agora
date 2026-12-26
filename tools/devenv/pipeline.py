@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The CI of a merge (plans/context-deploy): which contexts an environment gets by itself, and the check of each ci.yaml."""
+"""What a merge starts (plans/context-deploy): the CI of the contexts it changed, the releases an environment gets by itself, and the check of each ci.yaml."""
 import argparse
 import re
 import sys
@@ -7,11 +7,14 @@ import sys
 import yaml
 
 import agora_env as ae
+import ci
 import deploy
 import gitea
 
 MODES = ("auto", "manual")
 AUTOMATIC = ("dev",)
+PLATFORM_MODE = "manual"
+CHANGED = "changed"
 CODE = ("*.go", "*.py", "*.ts", "*.tsx", "*.js", "*.mjs", "*.json", "*.toml")
 QUOTED = re.compile(r"""["'][^"'\s]*\bcontexts/([a-z]+)/""")
 BORROWED = {
@@ -28,10 +31,6 @@ BORROWED = {
 }
 RULE = "a context may use only its own folder and the shared inputs"
 GITOPS = "infra/gitops"
-
-
-def environments(root):
-    return sorted(p.parent.name for p in (root / GITOPS / "envs").glob("*/stores.yaml"))
 
 
 def services(root, env):
@@ -92,14 +91,14 @@ def independence_errors(root):
 
 def errors(root):
     needed = {}
-    for env in environments(root):
+    for env in deploy.environments(root):
         for name in contexts(root, env):
             needed.setdefault(name, []).append(env)
     return [e for name, envs in needed.items() for e in ci_errors(root, name, envs)] + independence_errors(root)
 
 
 def mode(root, name, env):
-    return "auto" if name == deploy.PLATFORM else yaml.safe_load((root / ci_file(root, name)).read_text())["environments"][env]["deploy"]
+    return PLATFORM_MODE if name == deploy.PLATFORM else yaml.safe_load((root / ci_file(root, name)).read_text())["environments"][env]["deploy"]
 
 
 def settings_of(root, env, name, names):
@@ -110,24 +109,39 @@ def settings_of(root, env, name, names):
     return [f"{GITOPS}/chart", f"{GITOPS}/envs/common.yaml", f"{here}/values.yaml", *(f"{folder}/services/{s}.yaml" for folder in (GITOPS, here) for s in names)]
 
 
-def ancestor(root, old, new):
-    return gitea.run(["git", "merge-base", "--is-ancestor", old, new], check=False, cwd=root).returncode == 0
-
-
 def due(root, env, name, names, docs):
-    tried = [c for d in docs for c in (d.get("commit"), d.get("rolledBackAt")) if c and ancestor(root, c, "HEAD")]
-    if not tried or not ancestor(root, docs[0].get("commit", ""), "HEAD"):
+    tried = [c for d in docs for c in (d.get("commit"), d.get("rolledBackAt")) if c and deploy.ancestor(root, c, "HEAD")]
+    if not tried or not deploy.ancestor(root, docs[0].get("commit", ""), "HEAD"):
         return True
     newest = tried[0]
     for commit in tried:
-        if ancestor(root, newest, commit):
+        if deploy.ancestor(root, newest, commit):
             newest = commit
     if docs[0].get("status") == "pending" and docs[0]["commit"] == newest:
         return True
     settings = settings_of(root, env, name, names)
-    if gitea.run(["git", "diff", "--name-only", newest, "HEAD", "--", *settings], cwd=root).stdout:
+    if gitea.run(["git", "diff", "--name-only", "--no-renames", newest, "HEAD", "--", *settings], cwd=root).stdout:
         return True
-    return bool(names) and bool(deploy.changed_services(root, env, names, {"commit": newest, "services": [{"name": s} for s in names]}))
+    return bool(names) and bool(deploy.changed_services(root, names, {"commit": newest, "services": [{"name": s} for s in names]}))
+
+
+def build(name=CHANGED, root=ae.REPO):
+    if wrong := errors(root):
+        sys.exit("pipeline: " + "\n".join(wrong))
+    known = {context: found for context, all_ in deploy.releases(root).items() if (found := sorted(s for s in all_ if deploy.environments_of(root, s)))}
+    if name not in (CHANGED, *known):
+        sys.exit(f"pipeline: {name} has nothing to build (known: {', '.join(sorted(known))})")
+    failed, done = [], []
+    for context in known if name == CHANGED else [name]:
+        try:
+            if ci.run(root, context, known[context], again=name != CHANGED):
+                done.append(context)
+        except SystemExit as e:
+            print(e, flush=True)
+            failed.append(context)
+    print(f"pipeline: green builds: {' '.join(done) or 'none is new'}", flush=True)
+    if failed:
+        sys.exit(f"pipeline: no green build: {' '.join(failed)}")
 
 
 def is_on(env):
@@ -161,6 +175,8 @@ def auto(env, root=ae.REPO):
             print(e, flush=True)
             off = True
             break
+        except deploy.NotBuilt as e:
+            print(e, flush=True)
         except SystemExit as e:
             print(e, flush=True)
             failed.append(name)
@@ -184,6 +200,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("check")
+    commands.add_parser("ci").add_argument("context", nargs="?", default=CHANGED, help="build this context again, also without a change")
     commands.add_parser("auto").add_argument("env")
     args = parser.parse_args()
-    check() if args.command == "check" else auto(args.env)
+    {"check": check, "ci": lambda: build(args.context), "auto": lambda: auto(args.env)}[args.command]()

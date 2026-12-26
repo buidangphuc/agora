@@ -1,6 +1,6 @@
 ---
 name: release
-description: Release a built and reviewed change through the local GitOps plane (ASDLC v2 phase 8): gates green, deploy.py releases the context to dev, ArgoCD sync, health check, rollback path. Use after the Feature gate when the user says "release", "deploy to dev", "ship it", or after initiative-build converges. Needs the kind stack up; never runs against a stack that is not approved for this session.
+description: Release a built and reviewed change through the local GitOps plane (ASDLC v2 phase 8): gates green, the CI builds the merge, deploy.py releases the context to dev, ArgoCD sync, health check, rollback path. Use after the Feature gate when the user says "release", "deploy to dev", "ship it", or after initiative-build converges. Needs the kind stack up; never runs against a stack that is not approved for this session.
 ---
 
 Read `docs/asdlc/release.md` first (commands, tagging rules, order rules). The deploy plane is the local kind cluster + Gitea + ArgoCD. Never `kubectl apply` or `helm upgrade` by hand; change `gitops` and let ArgoCD pull. The environments are `dev` and `staging` (off at first, by hand only, gets only what is healthy in `dev`); there is no prod.
@@ -15,7 +15,7 @@ Read `docs/asdlc/release.md` first (commands, tagging rules, order rules). The d
    e. A runbook or the release note says what the on-call does for each new failure mode.
 2. Confirm the stack with the human -> `make -C infra/cluster status`; do not start/stop the cluster or compose stacks unless the user approves.
 3. Order rules -> `docs/asdlc/release.md` ("Before a release"): a new required secret is in the Secret of the service before the release.
-4. Release -> after a merge the workflow `release` does it; by hand `e2e/.venv/bin/python tools/devenv/deploy.py dev <context>...`. It tests, builds, pushes, writes the release file and waits. It fails and writes the last healthy release back when the new one does not get healthy: stop, report the reason it prints, run `incident-triager`.
+4. Build -> after a merge the workflow `ci` tests, builds and keeps the green build; by hand `e2e/.venv/bin/python tools/devenv/pipeline.py ci`. Then release by hand -> `e2e/.venv/bin/python tools/devenv/deploy.py dev <context>...` or the form `deploy`. It takes the green build, writes the release file and waits; without a green build it is refused. It fails and writes the last healthy release back when the new one does not get healthy: stop, report the reason it prints, run `incident-triager`.
 5. Check -> `make -C infra/cluster status`: the applications `dev-*` are Synced and Healthy; `curl -k https://api.dev.localtest.me/healthz` prints `ok` (an empty 200 is ingress-nginx, not the gateway).
 6. Rollback path (always stated up front) -> `e2e/.venv/bin/python tools/devenv/deploy.py dev <context> --rollback`. Details: `docs/runbooks/rollback.md`.
 7. Report -> readiness answers b-e, contexts and commit released, tags (new/previous), checks run with results, open issues.

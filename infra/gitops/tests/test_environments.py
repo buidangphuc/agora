@@ -200,7 +200,7 @@ class Isolation(unittest.TestCase):
                     pods += [(j["spec"]["template"]["spec"], f"{migration_image(name)}:sha-2") for j in of_kind(docs, "Job")]
                     self.assertEqual(len(pods), 2 if name in DB_SERVICES else 1)
                     for pod, image in pods:
-                        self.assertEqual([c["image"] for c in pod["containers"]], [f"localhost:5001/{image}"])
+                        self.assertEqual([c["image"] for c in pod["containers"]], [f"localhost:5001/{env}/{image}"])
                     self.assertEqual({d["metadata"]["namespace"] for d in docs}, {f"agora-{env}"})
 
     def test_the_stores_of_dev_exist(self):
@@ -211,7 +211,7 @@ class Isolation(unittest.TestCase):
 
 class Staging(unittest.TestCase):
     def test_staging_is_strict_and_has_no_seed_and_no_mock_data(self):
-        self.assertEqual(set(services_of("staging")), set(services_of("dev")) - {"admin"})
+        self.assertEqual(set(services_of("staging")), set(services_of("dev")))
         self.assertEqual(stores_of("staging"), stores_of("dev"))
         self.assertEqual(yq_json((ENVS / "staging/state.yaml").read_text()), {"running": False})
         for name in services_of("staging"):
