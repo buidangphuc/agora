@@ -93,7 +93,7 @@ With `secrets.enabled: true` the container reads the Secret `<svc>-env` of its o
 `platform/postgres` reads the passwords from `postgres-passwords`. It runs the same bootstrap as `infra/compose/postgres-init` (a test compares the two) when its data folder is empty, and the Job
 `postgres-users` runs it again after each sync, which also sets the passwords again. The data is on the claim `postgres-data` and survives a new pod. When the claim is deleted, Postgres starts with empty databases,
 nothing migrates them by itself, and the services still show Synced and Healthy. Start a sync of each service with a database; it runs the migrate Job again:
-`kubectl -n argocd patch application <env>-<svc> --type merge -p '{"operation":{"sync":{}}}'`. In `dev`, delete the pod of `identity` after that: it creates the first admin only when it starts.
+`kubectl -n argocd patch application <env>-<svc> --type merge -p '{"operation":{"sync":{}}}'`. In every environment, delete the pod of `identity` after that: it creates the first admin only when it starts.
 For a new unit run `db-secrets.sh` first: the bootstrap stops when a password is missing.
 
 ## Cluster up and down

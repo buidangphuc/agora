@@ -32,9 +32,12 @@ class Machine:
         kubectl.chmod(0o755)
         self.path = f"{kubectl.parent}:{os.environ['PATH']}"
 
-    def run(self, **env):
-        done = subprocess.run(["bash", str(self.repo / "infra/cluster/ingress-cert.sh")], capture_output=True, text=True,
+    def start(self, **env):
+        return subprocess.run(["bash", str(self.repo / "infra/cluster/ingress-cert.sh")], capture_output=True, text=True,
                               env={**os.environ, "HOME": str(self.home), "PATH": self.path, **env})
+
+    def run(self, **env):
+        done = self.start(**env)
         assert done.returncode == 0, done.stderr
         self.shown = done.stdout + done.stderr + (self.home / "calls").read_text()
         return self.files()
@@ -116,5 +119,42 @@ def test_the_key_of_the_authority_stays_on_the_machine(machine):
 
 def test_the_authority_can_sign_only_hosts_of_this_machine(machine):
     machine.run()
-    shown = subprocess.run(["openssl", "x509", "-in", str(machine.tls / "ca.crt"), "-noout", "-ext", "nameConstraints"], capture_output=True, text=True).stdout
-    assert "critical" in shown and "DNS:localtest.me" in shown
+    ca, leaf = machine.tls / "ca", machine.home / "leaf"
+
+    def openssl(*args):
+        return subprocess.run(["openssl", *map(str, args)], capture_output=True, text=True)
+
+    for name, allowed in (("DNS:api.dev.localtest.me", True), ("DNS:example.com", False), ("IP:192.168.1.1", False), ("IP:::1", False)):
+        Path(f"{leaf}.cnf").write_text(f"subjectAltName = {name}\n")
+        assert openssl("req", "-new", "-newkey", "rsa:2048", "-noenc", "-subj", "/CN=x", "-keyout", f"{leaf}.key", "-out", f"{leaf}.csr").returncode == 0
+        assert openssl("x509", "-req", "-in", f"{leaf}.csr", "-CA", f"{ca}.crt", "-CAkey", f"{ca}.key", "-extfile", f"{leaf}.cnf", "-out", f"{leaf}.crt").returncode == 0
+        assert (openssl("verify", "-CAfile", f"{ca}.crt", f"{leaf}.crt").returncode == 0) is allowed, name
+
+
+@pytest.mark.parametrize("lost", ["ca.crt", "ca.key"])
+def test_half_an_authority_is_never_replaced(machine, lost):
+    files = machine.run()
+    (machine.tls / lost).unlink()
+    done = machine.start()
+    assert done.returncode != 0 and lost in done.stderr
+    assert machine.files() == {name: data for name, data in files.items() if name != lost}
+
+
+def test_a_key_that_does_not_belong_to_its_certificate_is_noticed(machine, tmp_path):
+    files = machine.run()
+    foreign = subprocess.run(["openssl", "genpkey", "-quiet", "-algorithm", "EC", "-pkeyopt", "ec_paramgen_curve:P-256"], capture_output=True).stdout
+    (machine.tls / "tls.key").write_bytes(foreign)
+    assert machine.run()["tls.crt"] != files["tls.crt"]
+    machine.connect("api.dev.localtest.me")
+    (machine.tls / "ca.key").write_bytes(foreign)
+    done = machine.start()
+    assert done.returncode != 0 and "do not belong together" in done.stderr
+    assert machine.files()["ca.key"] == foreign
+
+
+def test_an_old_openssl_is_named(machine, tmp_path):
+    fake = tmp_path / "bin/openssl"
+    fake.write_text("#!/bin/sh\necho LibreSSL 3.3.6\n")
+    fake.chmod(0o755)
+    done = machine.start()
+    assert done.returncode != 0 and "OpenSSL 3" in done.stderr and "LibreSSL 3.3.6" in done.stderr

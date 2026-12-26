@@ -175,7 +175,7 @@ The settings of a service deployed by `infra/gitops/chart` SHALL live in `infra/
 
 ### Requirement: Code, compose and cluster settings agree
 
-Every setting that the code of a chart service requires, and every key its compose service sets to something other than the code default, SHALL reach the cluster from `services/<svc>.yaml`, `global.env`, the keys that `secrets.keys` of the service names, or its image, or SHALL be named with a reason in `infra/gitops/tests/local-only-keys.yaml`. A key on that list (the first-admin seed, mock adapters, reflection, raised local limits) SHALL be in no service file. `envs/dev` MAY name the keys of the first-admin seed in `secrets.extraKeys`, so that their values are generated in the Secret; no manifest SHALL hold a value of them. A service file SHALL NOT repeat a code default, except upstream addresses and the observability URLs of the gateway, and SHALL NOT hold a secret.
+Every setting that the code of a chart service requires, and every key its compose service sets to something other than the code default, SHALL reach the cluster from `services/<svc>.yaml`, `global.env`, the keys that `secrets.keys` of the service names, or its image, or SHALL be named with a reason in `infra/gitops/tests/local-only-keys.yaml`. A key on that list (the first-admin seed, mock adapters, reflection, raised local limits) SHALL be in no service file. An environment MAY set such a key in its own folder, but not a mock adapter or reflection in `staging`. It MAY name the keys of the first-admin seed in `secrets.extraKeys`, so that their values are generated in the Secret; no manifest SHALL hold a value of them. A service file SHALL NOT repeat a code default, except upstream addresses and the observability URLs of the gateway, and SHALL NOT hold a secret.
 
 #### Scenario: A required key that no manifest sets is flagged
 
@@ -185,7 +185,7 @@ Every setting that the code of a chart service requires, and every key its compo
 
 #### Scenario: A local-only key in a manifest is flagged
 
-- **WHEN** the local-only list is compared with the keys that reach each pod
+- **WHEN** the local-only list is compared with the keys that the shared service files, `envs/common.yaml` and the images give
 - **THEN** none of them is set, among them `SEED_ADMIN_ENABLED` and `MOCK_DATA`
 - **VERIFIED BY**: `infra/gitops/tests/test_config_agreement.py` `test_a_local_only_key_is_in_no_manifest`
 

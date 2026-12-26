@@ -12,7 +12,7 @@ Every setting that the code of a chart service requires, and every key its compo
 
 #### Scenario: A local-only key in a manifest is flagged
 
-- **WHEN** the local-only list is compared with the keys that reach each pod
+- **WHEN** the local-only list is compared with the keys that the shared service files, `envs/common.yaml` and the images give
 - **THEN** none of them is set, among them `SEED_ADMIN_ENABLED` and `MOCK_DATA`
 - **VERIFIED BY**: `infra/gitops/tests/test_config_agreement.py` `test_a_local_only_key_is_in_no_manifest`
 

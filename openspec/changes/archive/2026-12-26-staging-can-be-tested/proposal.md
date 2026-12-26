@@ -20,13 +20,13 @@ nobody can sign in to the admin app; and the gateway limits a client to 20 reque
 
 ## Impact
 
-`infra/cluster/ingress-cert.sh` (new), `infra/cluster/kind/bootstrap.sh`, `infra/gitops/envs/staging/services/{gateway,identity}.yaml`, tests, READMEs. After the merge: `make -C infra/cluster cluster-up` once; `identity` and `edge` released in `dev` and promoted.
+`infra/cluster/ingress-cert.sh` (new), `infra/cluster/kind/{bootstrap.sh,kind-config.yaml}`, `infra/gitops/envs/staging/services/{gateway,identity}.yaml`, tests, READMEs. After the merge: `make -C infra/cluster cluster-up` once; `identity` and `edge` released in `dev` and promoted.
 
 ## Decisions
 
 - **The default certificate of the controller, not `tls` in the chart.** The chart is pinned by each release, so a restore of an old release would take the certificate away again.
 - **A script with openssl, not cert-manager.** One certificate does not need a controller.
-- **The authority may sign `localtest.me` only** (a critical name constraint). Whoever trusts it in a browser does not trust it for any other site.
+- **The authority may sign `localtest.me` only** (a critical name constraint, which also refuses IP addresses). Whoever trusts it in a browser does not trust it for any other site.
 - **The key of the authority stays in `~/.config/agora/tls`**, outside the cluster, and survives `cluster-delete`. The browser remembers for a year that these hosts need https, so a new authority would lock out a browser that trusted the old one.
 - **`staging` keeps `ENV=staging`.** Only numbers and the seed change; the strict mode stays.
 
@@ -49,4 +49,4 @@ A generated password and two private keys. No personal data.
 |---|---|---|
 | Key of the authority | Somebody signs a certificate for another site | Readable by the owner only, never sent to the cluster, and the name constraint |
 | Admin of `staging` | A known password | Generated in the Secret `identity-env`, different from the one of `dev`, in no file of Git |
-| Gateway of `staging` | Higher limits allow a flood | The cluster listens on this machine only |
+| Gateway of `staging` | Higher limits allow a flood | A new cluster publishes 80 and 443 on 127.0.0.1 only. One created before this change still listens on every interface of the machine until it is created again |

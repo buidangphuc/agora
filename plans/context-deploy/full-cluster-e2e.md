@@ -1,6 +1,6 @@
 # Full cluster and e2e before `healthy` in staging
 
-Status: draft, waits for the owner. Replaces the old package A10 ("e2e in `dev`") of [plan.md](plan.md).
+Status: approved by the owner on 2026-12-26. Replaces the old package A10 ("e2e in `dev`") of [plan.md](plan.md).
 
 ## Decisions of the owner (2026-12-26)
 
@@ -72,7 +72,7 @@ Each is one OpenSpec change and one draft PR, useful alone.
 
 | # | Package | Size | Verify |
 |---|---|---|---|
-| A10 | `staging` can be tested: own CA and certificate for the hosts of `dev` and `staging` as default of ingress-nginx, made once by `cluster-up`, CA key in `~/.config/agora`; a seeded admin with a generated password; gateway limits and short windows for tests | M | https to `api.staging` works with the CA and fails without it, also after cluster down and up; about 7 scenarios for today's services are green by hand |
+| A10 | **Built 2026-12-26.** `staging` can be tested: own CA and certificate for the hosts of `dev` and `staging` as default of ingress-nginx, made once by `cluster-up`, CA key in `~/.config/agora`; a seeded admin with a generated password; gateway limits and short windows for tests | M | https to `api.staging` works with the CA and fails without it, also after cluster down and up; about 7 scenarios for today's services are green by hand |
 | A11 | The gate in `deploy.py`: after ArgoCD, before `healthy`, for promotions only; one rerun; own limit of 10 minutes; tests from the promoted commit; list by hand; e2e venv of the deploy runner outside its checkout | M | A broken `growth` comes back to the last healthy release and the run names the scenario; a good one becomes healthy; a rollback runs no e2e |
 | A12 | `ai` and `catalog`: Python in the CI, opensearch, minio, valkey with volumes, `search-indexer`. **Stop: measure memory of both environments, idle and beside a CI build** | L | A new listing is published and found by search in both environments |
 | A13 | `verification`, `ordering`, `payment`: KYC bucket, flipt, mock payment | M | A KYC approval, a paid order and a refund over the API |
@@ -89,9 +89,9 @@ Order: as numbered. A11 comes before the services on purpose: from then on every
 - A run that hits its limit counts as red, and pytest with its browsers is stopped.
 - The admin password goes from the Secret to pytest by the environment and is never printed.
 
-## Open for the owner
+## Payment in `staging`
 
-- Payment in `staging`. The SDK refuses mock payment when `ENV=staging`. Proposed: `ENV: test` for `payment` alone. Otherwise online payment is not tested there.
+The SDK refuses mock payment when `ENV=staging`. So `payment` alone gets `ENV: test` there (approved with the plan, built in A13).
 
 ## Risks
 
@@ -102,4 +102,4 @@ Order: as numbered. A11 comes before the services on purpose: from then on every
 
 ## Tried so far
 
-Three API scenarios for today's services ran against `dev` through a port-forward on 2026-12-26: 9 of 9 green, 8 to 10 s per round. Nothing was run in `staging`.
+Three API scenarios for today's services ran against `dev` through a port-forward on 2026-12-26: 9 of 9 green, 8 to 10 s per round. With A10, seven scenarios for today's services ran in `staging` over its public hosts: green in every round, 13 to 18 s each, also after the cluster was stopped and started.

@@ -37,9 +37,21 @@ The authority SHALL be able to sign names under `localtest.me` only. Its key SHA
 
 #### Scenario: The authority can sign only hosts of this machine
 
-- **WHEN** the certificate of the authority is read
-- **THEN** a critical constraint permits only names under `localtest.me`
+- **WHEN** the authority signs a certificate for a host under `localtest.me`, for another domain and for an IP address
+- **THEN** a client that trusts the authority accepts only the first
 - **VERIFIED BY**: `tools/asdlc/tests/test_ingress_cert.py` `test_the_authority_can_sign_only_hosts_of_this_machine`
+
+#### Scenario: Half an authority is never replaced
+
+- **WHEN** the key or the certificate of the authority is missing, or they do not belong together
+- **THEN** the script fails, names the file and changes nothing; a certificate of the ingress that does not fit its key is made again
+- **VERIFIED BY**: `tools/asdlc/tests/test_ingress_cert.py` `test_half_an_authority_is_never_replaced`, `test_a_key_that_does_not_belong_to_its_certificate_is_noticed`
+
+#### Scenario: An old openssl is named
+
+- **WHEN** the first `openssl` on the path is not OpenSSL 3 or later
+- **THEN** the script fails and names what it needs and what it found
+- **VERIFIED BY**: `tools/asdlc/tests/test_ingress_cert.py` `test_an_old_openssl_is_named`
 
 #### Scenario: The ingress serves the certificate of this machine
 
@@ -94,7 +106,7 @@ before it creates a key of a service. The Secret of `identity` SHALL hold the se
 #### Scenario: The admin seed is named by the environments only
 
 - **WHEN** the settings of all environments are read
-- **THEN** only `identity` in `dev` and in `staging` names the keys of the seed, and no shared service file names them
+- **THEN** only `identity` names the keys of the seed, in each environment, and no shared service file names them
 - **VERIFIED BY**: `infra/gitops/tests/test_environments.py` `test_the_admin_seed_is_named_by_the_environments_only`
 
 

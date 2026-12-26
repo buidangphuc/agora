@@ -411,7 +411,7 @@ class Secrets(unittest.TestCase):
     def test_the_admin_seed_is_named_by_the_environments_only(self):
         named = {(env, name) for env in ENVIRONMENTS for name in services_of(env)
                  if SEED & set((settings(env, name).get("secrets") or {}).get("extraKeys") or [])}
-        self.assertEqual(named, {("dev", "identity"), ("staging", "identity")})
+        self.assertEqual(named, {(env, "identity") for env in ENVIRONMENTS})
         for name in CHART_SERVICES:
             self.assertFalse(SEED & set((baseline(name).get("secrets") or {}).get("keys") or []), name)
 

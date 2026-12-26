@@ -117,15 +117,17 @@ differs from the release before, the command stops and changes nothing: release 
 | `values.yaml` | `ENV`, and `registry` with the name of the environment at its end. What all environments share is in `envs/common.yaml` |
 | `services/<svc>.yaml` | One file per service that runs there: host, Secret, addresses of a web app (`build`) |
 
-To add one: copy the folder of `staging`, change `ENV`, `registry`, the hosts and the addresses, add the environment to the `ci.yaml` of its contexts (`manual`) and to the forms `deploy`, `rollback` and `switch`, then `make -C infra/cluster cluster-up`
+To add one: copy the folder of `staging`, change `ENV`, `registry`, the hosts and the addresses, remove the raised `*RATE_LIMIT*` keys of `gateway` and the short `ACCOUNT_*` windows of `identity` unless e2e runs there, add the environment to the `ci.yaml` of its contexts (`manual`) and to the forms `deploy`, `rollback` and `switch`, then `make -C infra/cluster cluster-up`
 or a deploy. The CI has to build every context once more first, because the new environment has no images yet. No ApplicationSet and no script changes.
 
 Every host is https only. `cluster-up` calls `ingress-cert.sh`, which makes a certificate authority of this machine once and a certificate for `<env>.localtest.me` and `*.<env>.localtest.me` of every environment, in `~/.config/agora/tls`. ingress-nginx serves it.
 
 - A client trusts it with `curl --cacert ~/.config/agora/tls/ca.crt …`, or `SSL_CERT_FILE=~/.config/agora/tls/ca.crt` for Python. A browser asks once for each host, or never after you trust the authority:
-  `security add-trusted-cert -r trustRoot -p ssl -k ~/Library/Keychains/login.keychain-db ~/.config/agora/tls/ca.crt`. It can sign names under `localtest.me` only.
+  `security add-trusted-cert -r trustRoot -p ssl -k ~/Library/Keychains/login.keychain-db ~/.config/agora/tls/ca.crt`. It can sign names under `localtest.me` only, and no IP address.
 - The certificate lasts 820 days. `cluster-up` makes a new one when an environment is added or 30 days before the end; the authority stays.
-- **Keep the folder.** Browsers remember for a year that these hosts need https. With a new authority they refuse the hosts until you trust it or clear that memory. `ca.key` never enters the cluster.
+- **Keep the folder.** Browsers remember for a year that these hosts need https. With a new authority they refuse the hosts until you trust it or clear that memory. `ca.key` never enters the cluster. When one file of the authority is missing, the script stops instead of making a new one.
+- The script needs OpenSSL 3 first on `PATH` (`brew install openssl`), not the LibreSSL of macOS.
+- A new cluster publishes the ports 80 and 443 on 127.0.0.1 only. A cluster created before 2026-12-26 publishes them on every interface of the machine (`docker port marketplace-control-plane`); only `cluster-delete` and `cluster-up` change that, and they remove its data.
 
 The first admin of an environment is `admin@agora.test`, for `https://admin.<env>.localtest.me`; its password is generated, a different one in each environment:
 `kubectl -n agora-dev get secret identity-env -o jsonpath='{.data.SEED_ADMIN_PASSWORD}' | base64 -d`.

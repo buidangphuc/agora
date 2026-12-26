@@ -2903,7 +2903,7 @@ features:
       login: admin
       data: "None: static check of the repository, no stack."
     acceptance:
-      - "When the local-only list is compared with the keys that reach each pod"
+      - "When the local-only list is compared with the keys that the shared service files, `envs/common.yaml` and the images give"
       - "Then none of them is set, among them `SEED_ADMIN_ENABLED` and `MOCK_DATA`"
     tags: [ops, unit]
     status: not-testable
@@ -4108,7 +4108,7 @@ features:
       data: "None: static check of the repository, no cluster."
     acceptance:
       - "When the settings of all environments are read"
-      - "Then only `identity` in `dev` and in `staging` names the keys of the seed, and no shared service file names them"
+      - "Then only `identity` names the keys of the seed, in each environment, and no shared service file names them"
     tags: [ops, unit]
     status: not-testable
     tests:
@@ -6355,8 +6355,8 @@ features:
     entry_route: /
     services: [gitops]
     acceptance:
-      - "When the certificate of the authority is read"
-      - "Then a critical constraint permits only names under `localtest.me`"
+      - "When the authority signs a certificate for a host under `localtest.me`, for another domain and for an IP address"
+      - "Then a client that trusts the authority accepts only the first"
     tags: [ops]
     status: not-testable
     tests:
@@ -6394,4 +6394,37 @@ features:
     tests:
       unit:
         - "infra/gitops/tests/test_environments.py::test_staging_has_the_limits_and_windows_of_the_e2e"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a10-half-an-authority-is-never-replaced
+    title: "Half an authority is never replaced"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the key or the certificate of the authority is missing, or they do not belong together"
+      - "Then the script fails, names the file and changes nothing; a certificate of the ingress that does not fit its key is made again"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ingress_cert.py::test_half_an_authority_is_never_replaced"
+        - "tools/asdlc/tests/test_ingress_cert.py::test_a_key_that_does_not_belong_to_its_certificate_is_noticed"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.a10-an-old-openssl-is-named
+    title: "An old openssl is named"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the first `openssl` on the path is not OpenSSL 3 or later"
+      - "Then the script fails and names what it needs and what it found"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ingress_cert.py::test_an_old_openssl_is_named"
     notes: "VERIFIED BY the tests above; no e2e scenario."
