@@ -1,0 +1,17 @@
+env:
+  COOKIE_SECURE: "true"
+  NEXT_PUBLIC_BUYER_APP_URL: https://dev.localtest.me
+ingress:
+  host: dev.localtest.me
+secrets:
+  enabled: true
+resources:
+  limits: { cpu: "2", memory: 512Mi }
+build:
+  NEXT_PUBLIC_APP_ENV: dev
+  NEXT_PUBLIC_GATEWAY_URL: https://api.dev.localtest.me
+  NEXT_PUBLIC_MEDIA_BASE_URL: https://storage.dev.localtest.me/listing-images
+  NEXT_PUBLIC_SELLER_APP_URL: https://seller.dev.localtest.me
+  NEXT_PUBLIC_SITE_URL: https://dev.localtest.me
+  NEXT_PUBLIC_LEGAL_TERMS_VERSION: "2026-11"
+  NEXT_PUBLIC_PRIVACY_POLICY_VERSION: "2026-11"

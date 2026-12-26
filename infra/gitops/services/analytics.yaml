@@ -1,0 +1,24 @@
+name: analytics
+containerPort: 50059
+service:
+  port: 50059
+grpcPort: 50059
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 250m
+    memory: 256Mi
+env:
+  GRPC_PORT: "50059"
+volume:
+  path: /data
+  size: 2Gi
+probes:
+  livenessService: liveness
+secrets:
+  enabled: true
+  keys: [LOG_KEY_FP_SECRET, ERASURE_TOMBSTONE_SECRET]
+networkPolicy:
+  allowFrom: [gateway]

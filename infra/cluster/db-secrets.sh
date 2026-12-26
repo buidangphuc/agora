@@ -35,6 +35,17 @@ for role in ${missing}; do
 done
 add_to_secret "${namespace}" postgres-passwords "${data}"
 
+if [[ "${namespace}" == e2e-* ]]; then
+  missing="$(missing_keys "${namespace}" minio-credentials ${MINIO_KEYS})"
+  data=""
+  for key in ${missing}; do
+    value=minioadmin
+    [ "${key}" != MINIO_KMS_SECRET_KEY ] || value="$(kms_key)"
+    data+="  ${key}: $(printf '%s' "${value}" | base64)"$'\n'
+  done
+  add_to_secret "${namespace}" minio-credentials "${data}"
+fi
+
 passwords="$(secret_data "${namespace}" postgres-passwords)"
 for service in "$@"; do
   grep -qx -- "${service}" <<<"${databases}" || continue

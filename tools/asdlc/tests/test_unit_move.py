@@ -25,6 +25,7 @@ TEXT = {".yaml", ".yml", ".md", ".json", ".toml", ".sh", ".example", ".txt"}
 DEPLOYMENT = ("AGENTS.md", units.COMPOSE, f"{E2E}/compose/", f"{REAL.path('gitops')}/envs/", f"{REAL.path('gitops')}/services/")
 OPEN_CHANGE = "scratch-open-change"
 SLICES = "plans/x/slices.yaml"
+SERVICES = re.compile(r"^ *services:(?: \[.*\]|(?:\n *- [\w-]+$)+)", re.M)
 
 
 def git(root: Path, *args: str) -> str:
@@ -87,6 +88,8 @@ def rewrite_references(root: Path) -> None:
             continue
         text = path.read_text(encoding="utf-8", errors="surrogateescape")
         new = folder.sub(NEW_PATH, text)
+        if path.name == "FEATURES.yaml":
+            new = SERVICES.sub(lambda m: name.sub(NEW, m[0]), new)
         if rel.startswith(DEPLOYMENT):
             new = name.sub(NEW, image.sub(f"agora-{NEW}", new))
         if new != text:

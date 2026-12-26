@@ -15,7 +15,7 @@ spec:
   {{- else if not .Values.autoscaling.enabled }}
   replicas: {{ .Values.replicas }}
   {{- end }}
-  {{- with .Values.strategy }}
+  {{- with ternary (dict "type" "Recreate") .Values.strategy (not (empty .Values.volume)) }}
   strategy:
     {{- toYaml . | nindent 4 }}
   {{- end }}

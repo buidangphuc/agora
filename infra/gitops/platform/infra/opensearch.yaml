@@ -1,14 +1,25 @@
 # OpenSearch (search read-model) — shared; per-service isolation via index. Single-node,
 # security off, low heap for local. initContainer raises vm.max_map_count on the node.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: opensearch-data }
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 5Gi
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata: { name: opensearch }
 spec:
   replicas: 1
+  strategy: { type: Recreate }
   selector: { matchLabels: { app: opensearch } }
   template:
     metadata: { labels: { app: opensearch } }
     spec:
+      securityContext: { fsGroup: 1000 }
       initContainers:
         - name: sysctl
           image: busybox:1.36
@@ -22,13 +33,17 @@ spec:
             - { name: DISABLE_SECURITY_PLUGIN, value: "true" }
             - { name: bootstrap.memory_lock, value: "false" }
             - { name: OPENSEARCH_JAVA_OPTS, value: "-Xms512m -Xmx512m" }
+          resources:
+            requests: { cpu: 100m, memory: 1Gi }
+            limits: { memory: 1536Mi }
           ports: [{ containerPort: 9200 }]
           readinessProbe:
-            httpGet: { path: /_cluster/health, port: 9200 }
+            httpGet: { path: "/_cluster/health?wait_for_status=yellow&timeout=3s", port: 9200 }
             initialDelaySeconds: 20
             periodSeconds: 10
+            timeoutSeconds: 5
           volumeMounts: [{ name: data, mountPath: /usr/share/opensearch/data }]
-      volumes: [{ name: data, emptyDir: {} }]
+      volumes: [{ name: data, persistentVolumeClaim: { claimName: opensearch-data } }]
 ---
 apiVersion: v1
 kind: Service

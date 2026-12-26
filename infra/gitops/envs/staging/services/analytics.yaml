@@ -1,0 +1,8 @@
+env:
+  GA4_MEASUREMENT_ID: none
+  GA4_EXPORT_DATASET: none
+secrets:
+  enabled: true
+  extraKeys: [GA4_API_SECRET]
+resources:
+  limits: { cpu: "1", memory: 512Mi }

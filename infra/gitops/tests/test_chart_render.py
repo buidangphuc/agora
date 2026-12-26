@@ -1,10 +1,26 @@
+import json
 import subprocess
+import tempfile
 import unittest
 
-from test_deploy_go_sdk_v1_manifests import DB_SERVICES, ROOT, SERVICES, container, helm, jobs, of_kind, workload, yq_docs
+from test_deploy_go_sdk_v1_manifests import DB_SERVICES, ROOT, SERVICES, container, env_of, helm, jobs, of_kind, workload, yq_docs
 
 LIVENESS = "probes.livenessService=liveness"
 PROBES = ("readinessProbe", "livenessProbe", "startupProbe")
+WORKER = {"name": "search-indexer", "command": ["/indexer"], "env": {"TOMBSTONE_TTL": "30s", "GRPC_PORT": "50099"}}
+
+
+def with_values(svc, values, **top):
+    with tempfile.NamedTemporaryFile("w", suffix=".yaml") as file:
+        json.dump({"secrets": {"enabled": True}, **values, **top}, file)
+        file.flush()
+        cmd = ["helm", "template", svc, str(ROOT / "chart"), "--namespace", "agora-dev", "-f", str(ROOT / "services" / f"{svc}.yaml")]
+        cmd += ["-f", str(ROOT / "envs/common.yaml"), "-f", str(ROOT / "envs/dev/values.yaml"), "-f", file.name]
+        return yq_docs(subprocess.run(cmd, capture_output=True, text=True, check=True).stdout)
+
+
+def named(docs, kind):
+    return {d["metadata"]["name"]: d for d in of_kind(docs, kind)}
 
 
 def render_text(svc, sets=()):
@@ -71,6 +87,43 @@ class ChartRender(unittest.TestCase):
                 self.assertEqual(wait["command"], ["sh", "-c", "until pg_isready -h postgres -p 5432; do sleep 2; done"])
                 self.assertFalse({"env", "envFrom", "volumeMounts"} & set(wait))
                 self.assertEqual(wait["securityContext"], {"runAsNonRoot": True, "runAsUser": 70, "allowPrivilegeEscalation": False})
+
+    def test_a_worker_is_one_more_deployment_of_the_same_image(self):
+        plain = with_values("search", {"workers": []})
+        docs = with_values("search", {"workers": [WORKER]})
+        self.assertEqual([d["kind"] for d in docs if d not in plain], ["Deployment"])
+        self.assertEqual([d for d in plain if d not in docs], [])
+        found = named(docs, "Deployment")
+        self.assertEqual(set(found), {"search", "search-indexer"})
+        own, worker = found["search"], found["search-indexer"]
+        self.assertEqual(worker["spec"]["replicas"], 1)
+        self.assertEqual(worker["spec"]["selector"]["matchLabels"], {"app": "search-indexer"})
+        self.assertEqual(worker["spec"]["template"]["metadata"]["labels"], {"app": "search-indexer"})
+        own, worker = container(own), container(worker)
+        self.assertEqual((worker["name"], worker["command"]), ("search-indexer", ["/indexer"]))
+        self.assertNotIn("command", own)
+        self.assertEqual(env_of(worker), {**env_of(own), **WORKER["env"]})
+        for key in ("image", "envFrom", "resources", *PROBES):
+            self.assertEqual(worker[key], own[key], key)
+
+    def test_a_worker_of_a_service_that_does_not_run_has_no_pod(self):
+        docs = with_values("search", {"workers": [WORKER]}, running=False)
+        self.assertEqual({name: d["spec"]["replicas"] for name, d in named(docs, "Deployment").items()}, {"search": 0, "search-indexer": 0})
+
+    def test_a_volume_is_a_claim_that_one_pod_at_a_time_mounts(self):
+        for running in (True, False):
+            with self.subTest(running=running):
+                values = {"volume": {"path": "/data", "size": "2Gi"}, "workers": [WORKER]}
+                docs = with_values("search", values, running=running)
+                claim = named(docs, "PersistentVolumeClaim")["search-data"]
+                self.assertEqual(claim["spec"], {"accessModes": ["ReadWriteOnce"], "resources": {"requests": {"storage": "2Gi"}}})
+                found = named(docs, "Deployment")
+                spec = found["search"]["spec"]
+                self.assertEqual(spec["strategy"], {"type": "Recreate"})
+                self.assertEqual(spec["template"]["spec"]["volumes"], [{"name": "data", "persistentVolumeClaim": {"claimName": "search-data"}}])
+                self.assertEqual(container(found["search"])["volumeMounts"], [{"name": "data", "mountPath": "/data"}])
+                self.assertNotIn("volumes", found["search-indexer"]["spec"]["template"]["spec"])
+                self.assertNotIn("volumeMounts", container(found["search-indexer"]))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,21 @@
+{{- range $worker := .Values.workers }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $worker.name }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    app: {{ $worker.name }}
+spec:
+  replicas: {{ ternary 1 0 $.Values.running }}
+  selector:
+    matchLabels:
+      app: {{ $worker.name }}
+  template:
+    metadata:
+      labels:
+        app: {{ $worker.name }}
+    spec:
+      {{- include "service.podSpec" (dict "Values" $.Values "worker" $worker) | nindent 6 }}
+{{- end }}

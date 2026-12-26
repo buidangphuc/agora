@@ -10,7 +10,7 @@ from pathlib import Path
 
 from test_deploy_go_sdk_v1_manifests import DB_SERVICES, ROOT, UNITS, WORKSPACE, baseline, env_of, migration_image, of_kind, yq_docs, yq_json
 from test_deploy_go_sdk_v1_manifests import SERVICES as CHART_SERVICES
-from test_dev_environment import CLUSTER, DATABASE_KEYS, FakeCluster
+from test_dev_environment import CLUSTER, DATABASE_KEYS, KMS_KEY, FakeCluster
 
 sys.path.insert(0, str(WORKSPACE / "tools/devenv"))
 import required_settings  # noqa: E402
@@ -20,6 +20,8 @@ ENVIRONMENTS = sorted(p.name for p in ENVS.iterdir() if p.is_dir() and p.name !=
 APPSETS = ROOT / "environments/appsets.yaml"
 ROOT_APP = CLUSTER / "argocd/environments-root-app.yaml"
 SEED = {"SEED_ADMIN_ENABLED", "SEED_ADMIN_PASSWORD"}
+MINIO_KEYS = {"MINIO_ROOT_USER", "MINIO_ROOT_PASSWORD", "MINIO_KMS_SECRET_KEY"}
+STORAGE = {"STORAGE_ACCESS_KEY": "MINIO_ROOT_USER", "STORAGE_SECRET_KEY": "MINIO_ROOT_PASSWORD"}
 FORCE_HTTPS = "nginx.ingress.kubernetes.io/force-ssl-redirect"
 BUYER_HOST = "marketplace.localtest.me"
 NAMES_THE_BUYER_HOST = {"buyer": f'"host": "{BUYER_HOST}"', "notification": f'"value": "http://{BUYER_HOST}"'}
@@ -184,10 +186,14 @@ class Isolation(unittest.TestCase):
                         hosts.append(ingress["spec"]["rules"][0]["host"])
                         self.assertEqual(ingress["metadata"]["annotations"][FORCE_HTTPS], "true")
                     build = settings(env, name).get("build") or {}
-                    public = re.findall(r"([a-z]*:?/*)([\w.-]*localtest\.me)", json.dumps([docs, build]))
+                    public = re.findall(r"((?:[a-z]+://)?)([\w.-]*localtest\.me)", json.dumps([docs, build]))
                     for scheme, host in public:
                         self.assertRegex(host, rf"(^|\.){env}\.localtest\.me$")
                         self.assertNotEqual(scheme, "http://")
+            for ingress in of_kind(stores(env), "Ingress"):
+                hosts.append(ingress["spec"]["rules"][0]["host"])
+                self.assertEqual(ingress["metadata"]["annotations"][FORCE_HTTPS], "true")
+            self.assertIn(f"storage.{env}.localtest.me", hosts)
             self.assertEqual(len(hosts), len(set(hosts)))
 
     def test_dev_services_run_the_released_image_inside_their_own_namespace(self):
@@ -195,10 +201,10 @@ class Isolation(unittest.TestCase):
             for name in services_of(env):
                 with self.subTest(env=env, service=name):
                     docs = service(env, name)
-                    deployment = of_kind(docs, "Deployment")[0]
-                    pods = [(deployment["spec"]["template"]["spec"], f"agora-{name}:sha-1")]
+                    deployments = of_kind(docs, "Deployment")
+                    pods = [(d["spec"]["template"]["spec"], f"agora-{name}:sha-1") for d in deployments]
                     pods += [(j["spec"]["template"]["spec"], f"{migration_image(name)}:sha-2") for j in of_kind(docs, "Job")]
-                    self.assertEqual(len(pods), 2 if name in DB_SERVICES else 1)
+                    self.assertEqual(len(pods), len(deployments) + (name in DB_SERVICES))
                     for pod, image in pods:
                         self.assertEqual([c["image"] for c in pod["containers"]], [f"localhost:5001/{env}/{image}"])
                     self.assertEqual({d["metadata"]["namespace"] for d in docs}, {f"agora-{env}"})
@@ -206,7 +212,7 @@ class Isolation(unittest.TestCase):
     def test_the_stores_of_dev_exist(self):
         for env in ENVIRONMENTS:
             deployed = {d["metadata"]["name"] for d in of_kind(stores(env), "Deployment")}
-            self.assertLessEqual({"postgres", "redpanda"}, deployed)
+            self.assertEqual(deployed, {"postgres", "redpanda", "opensearch", "minio", "valkey", "flipt"})
 
 
 class Staging(unittest.TestCase):
@@ -215,14 +221,20 @@ class Staging(unittest.TestCase):
         edge = yq_json((WORKSPACE / "infra/compose/services.yaml").read_text())["services"]["gateway"]["environment"]
         limits = dict(item.split("=", 1) for item in edge if "RATE_LIMIT" in item)
         self.assertEqual(len(limits), 4)
-        for name, wanted in (("gateway", limits), ("identity", standing["identity"]["environment"])):
-            for env, same in (("staging", wanted), ("dev", {})):
+        windows = {name: {k: v for k, v in (doc.get("environment") or {}).items() if re.fullmatch(r"\d+s", v)} for name, doc in standing.items()}
+        wanted = {"gateway": limits, **{name: values for name, values in windows.items() if values}}
+        self.assertEqual(set(wanted), {"gateway", "identity", "listing", "order", "payment", "search-indexer"})
+        for env in ("staging", "dev"):
+            given = {d["metadata"]["name"]: env_of(d["spec"]["template"]["spec"]["containers"][0])
+                     for name in services_of(env) for d in of_kind(service(env, name), "Deployment")}
+            for name, values in wanted.items():
                 with self.subTest(env=env, service=name):
-                    container = of_kind(service(env, name), "Deployment")[0]["spec"]["template"]["spec"]["containers"][0]
-                    self.assertEqual({k: v for k, v in env_of(container).items() if k in wanted}, same)
+                    self.assertIn(name, given)
+                    self.assertEqual({k: v for k, v in given[name].items() if k in values}, values if env == "staging" else {})
 
     def test_staging_is_strict_and_has_no_mock_data(self):
         self.assertEqual(set(services_of("staging")), set(services_of("dev")))
+        self.assertEqual(set(services_of("staging")), set(CHART_SERVICES))
         self.assertEqual(stores_of("staging"), stores_of("dev"))
         self.assertEqual(yq_json((ENVS / "staging/state.yaml").read_text()), {"running": False})
         for name in services_of("staging"):
@@ -230,8 +242,11 @@ class Staging(unittest.TestCase):
                 for doc in of_kind(service("staging", name), "Deployment", "Job"):
                     for container in doc["spec"]["template"]["spec"]["containers"]:
                         env = env_of(container)
-                        self.assertEqual(env["ENV"], "staging")
-                        self.assertFalse({"MOCK_DATA", "GRPC_REFLECTION_ENABLED", *SEED} & set(env))
+                        mocked = name == "payment"
+                        self.assertEqual(env["ENV"], "test" if mocked else "staging")
+                        if doc["kind"] == "Deployment":
+                            self.assertEqual(env.get("MOCK_DATA"), "payment-provider" if mocked else None)
+                        self.assertFalse({"GRPC_REFLECTION_ENABLED", *SEED} & set(env))
 
     def test_the_stores_of_an_environment_keep_their_data_on_claims(self):
         for env in ENVIRONMENTS:
@@ -321,6 +336,7 @@ class Secrets(unittest.TestCase):
         want = {f"{name}-env/{key}" for name in own
                 for key in baseline(name)["secrets"]["keys"] + settings("dev", name)["secrets"].get("extraKeys", [])}
         want |= {f"{name}/DATABASE_URL" for name in read if name.endswith("-migrate")} | {f"postgres-passwords/{key}" for key in DATABASE_KEYS}
+        want |= {f"minio-credentials/{key}" for key in MINIO_KEYS}
         self.assertEqual(set(first), want)
         self.assertLessEqual({f"identity-env/{key}" for key in SEED}, set(first))
         random = [value for name, value in first.items()
@@ -333,9 +349,54 @@ class Secrets(unittest.TestCase):
         self.assertEqual((first["identity-env/JWT_KID"], first["identity-env/SEED_ADMIN_ENABLED"]), ("dev", "true"))
         self.assertEqual(second, first)
         for name, value in first.items():
+            key = name.partition("/")[2]
+            if key in STORAGE:
+                self.assertEqual(value, first[f"minio-credentials/{STORAGE[key]}"])
             if not name.endswith(("/JWT_KID", "/SEED_ADMIN_ENABLED")):
                 self.assertNotIn(value.strip(), shown, name)
                 self.assertNotIn(base64.b64encode(value.encode()).decode(), shown, name)
+
+    def with_keys(self, folder, stores, keys):
+        root = self.copy(folder)
+        env = root / "infra/gitops/envs/other"
+        (env / "services").mkdir(parents=True)
+        (env / "stores.yaml").write_text(f"stores: '{{{stores}}}'\n")
+        (env / "services/audit.yaml").write_text(json.dumps({"secrets": {"enabled": True, "extraKeys": keys}}))
+        return FakeCluster(folder, root / "infra/cluster")
+
+    def test_the_services_and_minio_share_the_generated_credentials(self):
+        keys = [*STORAGE, "AUTH_API_KEYS", "MOCK_PROVIDER_SECRET", "GA4_USER_ID_HMAC_KEY", "GA4_API_SECRET"]
+        with tempfile.TemporaryDirectory() as tmp:
+            cluster = self.with_keys(tmp, "infra/minio.yaml", keys)
+            runs = []
+            for _ in range(2):
+                res = cluster.run("env-secrets.sh", "other")
+                self.assertEqual(res.returncode, 0, res.stderr)
+                runs.append(cluster.secrets("agora-other"))
+            shown = cluster.shown()
+        first, second = runs
+        self.assertEqual(second, first)
+        self.assertRegex(first["minio-credentials/MINIO_KMS_SECRET_KEY"], KMS_KEY)
+        self.assertRegex(first["audit-env/AUTH_API_KEYS"], r"\Anobody::[0-9a-f]{64}\Z")
+        random = [first[f"audit-env/{key}"] for key in keys if key != "AUTH_API_KEYS"]
+        self.assertEqual(len(set(random)), len(random))
+        for value in random:
+            self.assertRegex(value, r"\A[0-9a-f]{64}\Z")
+        for key, source in STORAGE.items():
+            self.assertEqual(first[f"audit-env/{key}"], first[f"minio-credentials/{source}"])
+        for value in [first[f"audit-env/{key}"] for key in keys] + [first["minio-credentials/MINIO_KMS_SECRET_KEY"]]:
+            self.assertNotIn(value, shown)
+
+    def test_an_environment_without_minio_gets_no_credentials_for_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cluster = self.with_keys(tmp, "infra/redpanda.yaml", [])
+            res = cluster.run("env-secrets.sh", "other")
+            self.assertEqual(res.returncode, 0, res.stderr)
+            self.assertFalse([k for k in cluster.secrets("agora-other") if k.startswith("minio-credentials/")])
+        with tempfile.TemporaryDirectory() as tmp:
+            res = self.with_keys(tmp, "infra/redpanda.yaml", list(STORAGE)).run("env-secrets.sh", "other")
+            self.assertNotEqual(res.returncode, 0)
+            self.assertIn("audit-env/STORAGE_ACCESS_KEY", res.stderr)
 
     def test_a_new_folder_gets_its_own_secrets(self):
         with tempfile.TemporaryDirectory() as tmp:

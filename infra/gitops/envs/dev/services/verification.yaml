@@ -1,0 +1,4 @@
+env:
+  STORAGE_PUBLIC_ENDPOINT: https://storage.dev.localtest.me
+secrets:
+  enabled: true

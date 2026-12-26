@@ -6,7 +6,7 @@ on:
       context:
         type: choice
         required: true
-        options: [audit, growth, identity, edge, admin, platform]
+        options: [audit, growth, identity, ai, analytics, catalog, community, messaging, ordering, payment, edge, admin, buyer, seller, platform]
       further:
         type: string
         required: false

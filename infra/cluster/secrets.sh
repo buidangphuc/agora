@@ -1,4 +1,9 @@
 K=(kubectl --context kind-marketplace)
+MINIO_KEYS="MINIO_KMS_SECRET_KEY MINIO_ROOT_PASSWORD MINIO_ROOT_USER"
+
+kms_key() {
+  printf 'agora:%s' "$(openssl rand -base64 32)"
+}
 
 secret_data() {
   "${K[@]}" -n "$1" get secret "$2" --ignore-not-found \

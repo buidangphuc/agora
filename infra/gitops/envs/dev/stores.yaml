@@ -1,1 +1,1 @@
-stores: '{postgres/postgres.yaml,infra/redpanda.yaml}'
+stores: '{postgres/postgres.yaml,infra/redpanda.yaml,infra/opensearch.yaml,infra/minio.yaml,infra/valkey.yaml,infra/flipt.yaml}'

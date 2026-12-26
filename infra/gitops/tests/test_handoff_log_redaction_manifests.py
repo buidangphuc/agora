@@ -6,10 +6,21 @@ Run: python3 -m unittest discover -s infra/gitops/tests -v   (from the repo root
 import json
 import re
 import subprocess
+import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT.parents[1] / "tools/asdlc/tests"))
+from test_cluster import FAKES, Plane  # noqa: E402
+
+UPSTREAM = """printf 'kind: ConfigMap
+metadata: { name: ingress-nginx-controller }
+data: { allow-snippet-annotations: "false" }
+---
+'
+"""
 APPS = ("buyer", "seller")
 VALUES = {"dev": ("envs/common.yaml", "envs/dev/values.yaml")}
 ENVS = tuple(VALUES)
@@ -215,6 +226,29 @@ class NginxLoadsTheRedaction(unittest.TestCase):
             for env in ENVS:
                 with self.subTest(app=app, env=env):
                     self.assertNotRegex(redaction_text(render_ingress(app, env)), r"\$\{\d")
+
+
+class TheClusterInstallsTheRedaction(unittest.TestCase):
+    def test_the_controller_gets_the_snippets_in_the_same_apply(self):
+        wanted = yq_json((ROOT / "platform/ingress-nginx/configmap.yaml").read_text())["data"]
+        with tempfile.TemporaryDirectory() as tmp:
+            plane = Plane(Path(tmp))
+            (plane.folder / "bin/curl").write_text(f"#!/usr/bin/env bash\n{UPSTREAM}{FAKES['curl']}")
+            plane.node("running")
+            runs = []
+            for _ in range(2):
+                done = plane.start()
+                self.assertEqual(done.returncode, 0, done.stderr)
+                applied = plane.folder / "applied"
+                runs.append(applied.read_text())
+                applied.write_text("")
+        self.assertEqual(runs[0], runs[1])
+        docs = [yq_json(doc) for doc in re.split(r"(?m)^---\s*$", runs[0]) if doc.strip()]
+        config = [d["data"] for d in docs if d.get("metadata", {}).get("name") == "ingress-nginx-controller"]
+        self.assertEqual(config, [wanted])
+        (controller,) = [d for d in docs if d["kind"] == "Deployment"]
+        self.assertEqual(controller["spec"]["template"]["spec"]["containers"][0]["args"],
+                         ["/controller", "--default-ssl-certificate=ingress-nginx/default-certificate"])
 
 
 class BuyerHandoffLogRedaction(HandoffLogRedactionChecks, unittest.TestCase):

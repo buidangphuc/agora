@@ -1,5 +1,8 @@
 env:
-  TRUSTED_PROXIES: "admin"
+  TRUSTED_PROXIES: "buyer,seller,admin"
+  CORS_ORIGINS: https://dev.localtest.me,https://seller.dev.localtest.me,https://admin.dev.localtest.me
+resources:
+  limits: { cpu: "1", memory: 512Mi }
 ingress:
   enabled: true
   host: api.dev.localtest.me

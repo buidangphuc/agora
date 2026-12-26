@@ -25,6 +25,6 @@ migrate:
   image: agora-catalog-migrations
 secrets:
   enabled: true
-  keys: [DATABASE_URL, LOG_KEY_FP_SECRET]
+  keys: [DATABASE_URL, LOG_KEY_FP_SECRET, STORAGE_ACCESS_KEY, STORAGE_SECRET_KEY]
 networkPolicy:
   allowFrom: [gateway, order, notification, promotion, chat, ai]

@@ -1,11 +1,14 @@
 env:
-  TRUSTED_PROXIES: "admin"
+  TRUSTED_PROXIES: "buyer,seller,admin"
+  CORS_ORIGINS: https://staging.localtest.me,https://seller.staging.localtest.me,https://admin.staging.localtest.me
   RATE_LIMIT_RPS: "1000"
   RATE_LIMIT_BURST: "2000"
   TRACK_RATE_LIMIT_RPS: "1000"
   TRACK_RATE_LIMIT_BURST: "2000"
 secrets:
   enabled: true
+resources:
+  limits: { cpu: "1", memory: 512Mi }
 ingress:
   enabled: true
   host: api.staging.localtest.me

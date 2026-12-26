@@ -27,13 +27,24 @@ Shared parts of the Deployment and the migrate Job.
 {{- define "service.env" -}}
 {{- $env := deepCopy (.Values.global.env | default dict) -}}
 {{- range $k, $v := .Values.env }}{{- $_ := set $env $k $v }}{{- end -}}
+{{- range $k, $v := (.worker | default dict).env }}{{- $_ := set $env $k $v }}{{- end -}}
 {{- toYaml $env -}}
 {{- end -}}
 
 {{- define "service.container" -}}
-- name: {{ .Values.name }}
+{{- $worker := .worker | default dict -}}
+- name: {{ $worker.name | default .Values.name }}
   image: "{{ include "service.image" . }}"
   imagePullPolicy: {{ include "service.pullPolicy" . }}
+  {{- with $worker.command }}
+  command:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  {{- if and .Values.volume (not .worker) }}
+  volumeMounts:
+    - name: data
+      mountPath: {{ .Values.volume.path }}
+  {{- end }}
   ports:
     - containerPort: {{ .Values.containerPort }}
     {{- if .Values.jwksPort }}
@@ -109,4 +120,10 @@ Shared parts of the Deployment and the migrate Job.
 automountServiceAccountToken: false
 containers:
   {{- include "service.container" . | nindent 2 }}
+{{- if and .Values.volume (not .worker) }}
+volumes:
+  - name: data
+    persistentVolumeClaim:
+      claimName: {{ .Values.name }}-data
+{{- end }}
 {{- end -}}

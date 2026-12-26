@@ -1,0 +1,14 @@
+{{- with .Values.volume }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $.Values.name }}-data
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    app: {{ $.Values.name }}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: {{ .size }}
+{{- end }}

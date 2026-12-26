@@ -1,27 +1,40 @@
-# MinIO (S3) — shared; per-service isolation via bucket / prefix. Bucket listing-images
-# created by a PostSync init Job (mirrors compose minio-init).
+# MinIO (S3) — shared; per-service isolation via bucket / prefix. Buckets created by a
+# PostSync init Job (mirrors compose minio-init and kyc-minio-init).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: minio-data }
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 5Gi
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata: { name: minio }
 spec:
   replicas: 1
+  strategy: { type: Recreate }
   selector: { matchLabels: { app: minio } }
   template:
     metadata: { labels: { app: minio } }
     spec:
+      securityContext: { fsGroup: 65532 }
       containers:
         - name: minio
           image: cgr.dev/chainguard/minio@sha256:cee9a8e35885e93f14b3cb32960e5017aff74e2adfb52ba87c65003b0163886b
           args: ["server", "/data", "--console-address", ":9001"]
-          env:
-            - { name: MINIO_ROOT_USER, value: minioadmin }
-            - { name: MINIO_ROOT_PASSWORD, value: minioadmin }
+          envFrom:
+            - secretRef: { name: minio-credentials }
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { memory: 512Mi }
           ports: [{ containerPort: 9000 }, { containerPort: 9001 }]
           readinessProbe:
             httpGet: { path: /minio/health/ready, port: 9000 }
             periodSeconds: 5
           volumeMounts: [{ name: data, mountPath: /data }]
-      volumes: [{ name: data, emptyDir: {} }]
+      volumes: [{ name: data, persistentVolumeClaim: { claimName: minio-data } }]
 ---
 apiVersion: v1
 kind: Service
@@ -49,6 +62,8 @@ spec:
           # minio/mc is no longer published; pinned multi-arch client (runs as uid 1001, HOME=/).
           image: bitnamilegacy/minio-client:2025.5.21-debian-12-r4
           imagePullPolicy: IfNotPresent
+          envFrom:
+            - secretRef: { name: minio-credentials }
           env:
             - name: MC_CONFIG_DIR
               value: /tmp/.mc
@@ -56,9 +71,11 @@ spec:
             - sh
             - -c
             - |
-              until mc alias set local http://minio:9000 minioadmin minioadmin; do sleep 3; done
+              set -eu
+              mc alias set local http://minio:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD"
               mc mb --ignore-existing local/listing-images
               mc anonymous set download local/listing-images
-              echo "bucket listing-images ready"
+              mc mb --ignore-existing local/kyc-documents
+              mc anonymous set none local/kyc-documents
+              mc encrypt set sse-s3 local/kyc-documents
               mc mb --ignore-existing local/mlflow-artifacts
-              echo "bucket mlflow-artifacts ready"
