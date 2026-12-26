@@ -3,6 +3,3 @@
 "identity/account_email.feature::Account email: A registered address is confirmed through the mailed link": reads the mailed link with docker and SQL from mock_mails, and the container logs
 "identity/password_reset.feature::Password reset: An unknown username gets the same answer as a known one and no mail": reads the mailed links with docker and SQL from mock_mails
 "identity/phone_login.feature::Phone login: A buyer signs in with the phone number and with the confirmed address": reads the mailed link with docker and SQL from mock_mails
-"tracking/consent.feature::Consent change applies to later beacons only": the consent cookie of the buyer host does not reach the api host
-"tracking/loop_events.feature::Loop events: registering emits one sign_up event with the new principal": the session cookie of the buyer host does not reach the api host
-"chat/chat_live_push.feature::A seller's message appears in the open conversation of the buyer": the session cookie of the buyer host does not reach the live stream of the api host

@@ -64,8 +64,6 @@ The whole suite takes about 5 minutes on compose, so a full run on request stays
 ## Not runnable over public hosts
 
 - Five mail scenarios read the mail with docker and SQL: they stay on compose.
-- `chat/chat_live_push`: the live stream of the api host does not get the session cookie of the buyer host.
-- `tracking/consent` and `tracking/loop_events` are expected red until the cookie defect is fixed (the consent and session cookies do not reach the api host).
 The list with reasons is `e2e/not-on-the-cluster.yaml`. The run prints every scenario that it leaves out, with the reason.
 
 ## Packages

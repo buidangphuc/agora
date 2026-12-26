@@ -17,6 +17,9 @@ env:
 ingress:
   enabled: true
   host: marketplace.localtest.me
+  routes:
+    - { path: /api/track, service: gateway, port: 8080 }
+    - { path: /api/events/live, service: gateway, port: 8080 }
   path: /
   annotations:
     nginx.ingress.kubernetes.io/server-snippet: |

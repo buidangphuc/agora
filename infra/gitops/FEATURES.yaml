@@ -7528,3 +7528,19 @@ features:
       unit:
         - "tools/asdlc/tests/test_release_e2e.py::test_what_a_killed_run_left_behind_ends"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.same-origin-the-buyer-host-leads-the-calls-of-the-browser-to-the-gateway
+    title: "The buyer host leads the calls of the browser to the gateway"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the ingresses of an environment are rendered"
+      - "Then the host of the buyer app leads the two paths to `gateway` and the rest to `buyer`, and the hosts of the other services lead only to themselves"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_frontend_cookie_secure_manifests.py::test_the_buyer_host_leads_the_calls_of_the_browser_to_the_gateway"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
