@@ -26,4 +26,13 @@ spec:
                 name: {{ .Values.name }}
                 port:
                   number: {{ .Values.service.port }}
+          {{- range .Values.ingress.routes }}
+          - path: {{ .path }}
+            pathType: Exact
+            backend:
+              service:
+                name: {{ .service }}
+                port:
+                  number: {{ .port }}
+          {{- end }}
 {{- end }}

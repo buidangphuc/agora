@@ -9,7 +9,7 @@ resources:
   limits: { cpu: "2", memory: 512Mi }
 build:
   NEXT_PUBLIC_APP_ENV: dev
-  NEXT_PUBLIC_GATEWAY_URL: https://api.dev.localtest.me
+  NEXT_PUBLIC_GATEWAY_URL: https://dev.localtest.me
   NEXT_PUBLIC_MEDIA_BASE_URL: https://storage.dev.localtest.me/listing-images
   NEXT_PUBLIC_SELLER_APP_URL: https://seller.dev.localtest.me
   NEXT_PUBLIC_SITE_URL: https://dev.localtest.me

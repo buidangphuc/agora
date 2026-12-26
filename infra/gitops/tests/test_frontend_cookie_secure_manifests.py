@@ -24,7 +24,7 @@ def base(app: str) -> dict:
     return load(ROOT / f"services/{app}.yaml")
 
 
-def rendered_env(app: str, *files: str) -> dict:
+def rendered(kind: str, app: str, *files: str) -> dict:
     cmd = ["helm", "template", app, str(ROOT / "chart")]
     for f in files:
         cmd += ["-f", str(ROOT / f)]
@@ -32,9 +32,14 @@ def rendered_env(app: str, *files: str) -> dict:
     for doc in out.split("\n---"):
         d = json.loads(subprocess.run(["yq", "-o=json", "-I=0", ".", "-"], input=doc,
                                       capture_output=True, text=True, check=True).stdout or "null") or {}
-        if d.get("kind") == "Deployment":
-            return {e["name"]: e.get("value") for e in d["spec"]["template"]["spec"]["containers"][0].get("env", [])}
-    raise AssertionError(f"no Deployment rendered for {app}")
+        if d.get("kind") == kind:
+            return d
+    raise AssertionError(f"no {kind} rendered for {app}")
+
+
+def rendered_env(app: str, *files: str) -> dict:
+    pod = rendered("Deployment", app, *files)["spec"]["template"]["spec"]
+    return {e["name"]: e.get("value") for e in pod["containers"][0].get("env", [])}
 
 
 class FrontendCookieSecureManifest(unittest.TestCase):
@@ -46,8 +51,12 @@ class FrontendCookieSecureManifest(unittest.TestCase):
             self.assertNotIn("COOKIE_SECURE", (REPO / name).read_text(), name)
 
 
+def files_of(app: str, env: str) -> list[str]:
+    return [f"services/{app}.yaml", "envs/common.yaml", f"envs/{env}/values.yaml", f"envs/{env}/services/{app}.yaml"]
+
+
 def rendered_in(app: str, env: str) -> dict:
-    return rendered_env(app, f"services/{app}.yaml", "envs/common.yaml", f"envs/{env}/values.yaml", f"envs/{env}/services/{app}.yaml")
+    return rendered_env(app, *files_of(app, env))
 
 
 class PublicHosts(unittest.TestCase):
@@ -61,7 +70,7 @@ class PublicHosts(unittest.TestCase):
                                        "admin": f"https://admin.{env}.localtest.me", "gateway": f"https://api.{env}.localtest.me"})
                 build = {app: own[app]["build"] for app in APPS}
                 for app in APPS:
-                    self.assertEqual(build[app]["NEXT_PUBLIC_GATEWAY_URL"], url["gateway"], app)
+                    self.assertEqual(build[app]["NEXT_PUBLIC_GATEWAY_URL"], url["buyer" if app == "buyer" else "gateway"], app)
                     self.assertEqual(rendered_in(app, env)["COOKIE_SECURE"], "true", app)
                 self.assertEqual((build["buyer"]["NEXT_PUBLIC_SITE_URL"], build["buyer"]["NEXT_PUBLIC_SELLER_APP_URL"]), (url["buyer"], url["seller"]))
                 self.assertEqual(build["seller"]["NEXT_PUBLIC_BUYER_APP_URL"], url["buyer"])
@@ -74,6 +83,17 @@ class PublicHosts(unittest.TestCase):
                 listing = rendered_in("listing", env)
                 self.assertEqual((listing["STORAGE_ENDPOINT"], listing["STORAGE_USE_SSL"], listing["STORAGE_PUBLIC_BASE_URL"]),
                                  (f"storage.{env}.localtest.me", "true", media))
+
+    def test_the_buyer_host_leads_the_calls_of_the_browser_to_the_gateway(self):
+        for env in ("dev", "staging"):
+            with self.subTest(env=env):
+                (rule,) = rendered("Ingress", "buyer", *files_of("buyer", env))["spec"]["rules"]
+                self.assertEqual(rule["host"], f"{env}.localtest.me")
+                found = {p["path"]: (p["pathType"], p["backend"]["service"]["name"], p["backend"]["service"]["port"]["number"]) for p in rule["http"]["paths"]}
+                self.assertEqual(found, {"/": ("Prefix", "buyer", 3000), "/api/track": ("Exact", "gateway", 8080), "/api/events/live": ("Exact", "gateway", 8080)})
+                for other in ("seller", "admin", "gateway"):
+                    (rule,) = rendered("Ingress", other, *files_of(other, env))["spec"]["rules"]
+                    self.assertEqual([p["path"] for p in rule["http"]["paths"]], ["/"], other)
 
     def test_the_hand_over_accepts_the_origin_of_its_own_host(self):
         for env in ("dev", "staging"):
