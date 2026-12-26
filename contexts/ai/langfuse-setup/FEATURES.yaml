@@ -19,7 +19,7 @@ features:
     tests:
       unit:
         - "contexts/ai/langfuse-setup/tests/test_infra_config.py::test_langfuse_images_are_the_recorded_version"
-    notes: "VERIFIED BY the test above; no e2e assertion of its own. Every scenario of ai/llm_judge.feature needs a healthy Langfuse."
+    notes: "VERIFIED BY the test above; no e2e assertion of its own. Every scenario of ops/llm_judge.feature needs a healthy Langfuse."
 
   - id: llm-judge.bootstrap-creates-judges
     title: "Bootstrap creates the binary judges"
@@ -66,10 +66,10 @@ features:
     acceptance:
       - "When a buyer streams a chat message with a random `X-Request-Id` starting \"e2e-judge-\" on the local Langfuse overlay"
       - "Then within 120 s the trace carrying that request id has scores `relevance`, `groundedness`, `safety_scope` and `language_tone`, each with value `pass` and a non-empty comment"
-    tags: [ai, langfuse, destructive]
+    tags: [ai, langfuse, ops]
     status: automated
-    covered_by: "ai/llm_judge.feature::A failing judge leaves chat untouched"
-    notes: "e2e scenario ai/llm_judge.feature::A chat trace gets four verdicts; eval-binary-judges task 2.1"
+    covered_by: "ops/llm_judge.feature::A failing judge leaves chat untouched"
+    notes: "e2e scenario ops/llm_judge.feature::A chat trace gets four verdicts; eval-binary-judges task 2.1"
 
   - id: llm-judge.judge-verdict-steered
     title: "The judge verdict follows the mock directive"
@@ -81,10 +81,10 @@ features:
     acceptance:
       - "When a buyer calls `AIService.ShoppingAssistant` with a question containing `[[fake judge_verdict=fail]]`"
       - "Then every judge score on that request's trace has value `fail` and a non-empty comment"
-    tags: [ai, langfuse, destructive]
+    tags: [ai, langfuse, ops]
     status: automated
-    covered_by: "ai/llm_judge.feature::An assistant trace gets four verdicts"
-    notes: "e2e scenario ai/llm_judge.feature::The judge verdict follows the mock directive; eval-binary-judges task 2.1/2.2"
+    covered_by: "ops/llm_judge.feature::An assistant trace gets four verdicts"
+    notes: "e2e scenario ops/llm_judge.feature::The judge verdict follows the mock directive; eval-binary-judges task 2.1/2.2"
 
   - id: llm-judge.judge-failure-isolated
     title: "A failing judge leaves chat untouched"
@@ -96,10 +96,10 @@ features:
     acceptance:
       - "When a control chat is judged normally, then the `llm-fake` mode for model `judge` is set to `500` and a buyer streams a second chat message"
       - "Then the buyer receives a complete reply, and once the control trace has its verdicts, the second trace has no judge score after 120 s"
-    tags: [ai, langfuse, destructive]
+    tags: [ai, langfuse, ops]
     status: automated
-    covered_by: "ai/llm_judge.feature::A failing judge leaves chat untouched"
-    notes: "e2e scenario ai/llm_judge.feature::A failing judge leaves chat untouched; eval-binary-judges task 2.1: chat path, already holding behaviour from add-langfuse-llm-observability; the control now waits for categorical verdicts"
+    covered_by: "ops/llm_judge.feature::A failing judge leaves chat untouched"
+    notes: "e2e scenario ops/llm_judge.feature::A failing judge leaves chat untouched; eval-binary-judges task 2.1: chat path, already holding behaviour from add-langfuse-llm-observability; the control now waits for categorical verdicts"
 
   - id: llm-judge.assistant-trace-judged
     title: "An assistant trace gets four verdicts"
@@ -111,10 +111,10 @@ features:
     acceptance:
       - "When a buyer calls `AIService.ShoppingAssistant` on the local Langfuse overlay and the response carries a `request_id`"
       - "Then within 120 s the trace whose metadata `request_id` equals it, a root observation tagged `assistant`, has scores `relevance`, `groundedness`, `safety_scope` and `language_tone`, each with value `pass` and a non-empty comment"
-    tags: [ai, langfuse, destructive]
+    tags: [ai, langfuse, ops]
     status: automated
-    covered_by: "ai/llm_judge.feature::An assistant trace gets four verdicts"
-    notes: "e2e scenario ai/llm_judge.feature::An assistant trace gets four verdicts; eval-binary-judges task 2.2; the whole llm_judge lane passed 12/12 on env evals (2026-12-16)"
+    covered_by: "ops/llm_judge.feature::An assistant trace gets four verdicts"
+    notes: "e2e scenario ops/llm_judge.feature::An assistant trace gets four verdicts; eval-binary-judges task 2.2; the whole llm_judge lane passed 12/12 on env evals (2026-12-16)"
 
   - id: llm-judge.untagged-trace-not-judged
     title: "A trace without the judged tags is not judged"
@@ -149,7 +149,7 @@ features:
       unit:
         - "contexts/ai/langfuse-setup/tests/test_bootstrap.py::test_first_run_creates_everything"
         - "contexts/ai/ai/tests/unit/transport/test_ai_synthetic_principal.py::test_rpc_tracing_failure_answers_ok_with_unchanged_reply"
-    notes: "VERIFIED BY the tests above: the same rules judge chat and assistant traces, and the reply does not depend on tracing. ai/llm_judge.feature::A failing judge leaves chat untouched shows on the stack that a failing judge writes no score."
+    notes: "VERIFIED BY the tests above: the same rules judge chat and assistant traces, and the reply does not depend on tracing. ops/llm_judge.feature::A failing judge leaves chat untouched shows on the stack that a failing judge writes no score."
 
   - id: llm-judge.traces-need-project-key
     title: "Traces are not readable without a project key"
@@ -163,8 +163,8 @@ features:
       - "Then the system answers 401 and returns no trace"
     tags: [ai, langfuse]
     status: automated
-    covered_by: "ai/llm_judge.feature::An assistant trace gets four verdicts"
-    notes: "add-langfuse-llm-observability: e2e ai/llm_judge.feature::Traces are not readable without a project key passed on env langfuse (2026-11-28), opt-in lane -m langfuse"
+    covered_by: "ops/llm_judge.feature::An assistant trace gets four verdicts"
+    notes: "add-langfuse-llm-observability: e2e ops/llm_judge.feature::Traces are not readable without a project key passed on env langfuse (2026-11-28), opt-in lane -m langfuse"
 
   - id: llm-judge.experiment-run-scored
     title: "An experiment run is recorded and judged"
@@ -212,7 +212,7 @@ features:
       - "Then within 120 s its trace has one score from each of the four judges with a non-empty comment"
     tags: [ai, langfuse]
     status: automated
-    covered_by: "ai/llm_judge.feature::A failing judge leaves chat untouched"
+    covered_by: "ops/llm_judge.feature::A failing judge leaves chat untouched"
     notes: "Renamed by eval-binary-judges to A chat trace gets four verdicts; the score is pass or fail, no longer a number."
 
   - id: llm-judge.numeric-judge-score-steered
@@ -227,7 +227,7 @@ features:
       - "Then every judge score on that trace follows the directive"
     tags: [ai, langfuse]
     status: automated
-    covered_by: "ai/llm_judge.feature::An assistant trace gets four verdicts"
+    covered_by: "ops/llm_judge.feature::An assistant trace gets four verdicts"
     notes: "Renamed by eval-binary-judges to The judge verdict follows the mock directive; the numeric directive is proven on the fake by e2e/fakes/llm_fake/tests/test_judge_reply.py::test_structured_output_directive_score. The same four evaluators judge chat and assistant traces (contexts/ai/langfuse-setup/tests/test_bootstrap.py::test_first_run_creates_everything), so the steered assistant trace proves the directive."
 
   - id: llm-judge.numeric-experiment-run-scored

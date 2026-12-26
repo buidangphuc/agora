@@ -1,4 +1,4 @@
-"""Helpers for ai/llm_judge.feature (change add-langfuse-llm-observability, design D10, R2, R3).
+"""Helpers for ops/llm_judge.feature (change add-langfuse-llm-observability, design D10, R2, R3).
 
 Langfuse is read through its public API on the host (`LANGFUSE_URL`, default http://localhost:3030)
 with the headless-init project key pair. Traces are found the way R2 prescribes: list traces tagged

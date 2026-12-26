@@ -16,12 +16,6 @@ from tests.e2e.support import plp_support as p
 from tests.e2e.support import prm_rma_support as r
 from tests.e2e.support.oic_order_support import Actor, OicWorld
 
-_STATUS = {
-    "PENDING": r.PENDING,
-    "APPROVED": r.APPROVED,
-    "REJECTED": r.REJECTED,
-    "REFUNDED": r.REFUNDED,
-}
 _PAYMENT = {"PARTIALLY_REFUNDED": r.PAY_PARTIAL, "REFUNDED": r.PAY_REFUNDED, "PAID": p.PAID}
 _W = r"(?:within the settle window )?"
 
@@ -94,12 +88,6 @@ def seller_approves(prm, name):
 def seller_refunds(prm, name):
     prm.responses["last"] = r.set_return_status(prm, _seller(prm), _rid(prm, name), r.REFUNDED)
     prm.data["refunded_at"] = time.time()
-
-
-@then(parsers.re(r'the return "(?P<name>\w+)" reads (?P<status>[A-Z]+)$'))
-def return_reads(prm, name, status):
-    got = r.return_status(prm, _seller(prm), _rid(prm, name))
-    assert got == _STATUS[status], f"return {name} reads {got}, want {_STATUS[status]}"
 
 
 # ── what the payment service applied ────────────────────────────────────────────

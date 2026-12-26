@@ -1,4 +1,4 @@
-"""Langfuse judge scenarios (destructive, tagged @langfuse).
+"""Langfuse judge scenarios (operations suite, tagged @langfuse).
 
 Each scenario that needs live chat traces recreates ai with
 compose/langfuse-local.override.yaml (profile `langfuse` stack must be running) and restores the

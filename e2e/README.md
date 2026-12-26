@@ -20,11 +20,17 @@ per-scenario World, page/service factories, tag-driven API seeding and env-based
   `tests/e2e/flows/tracking_flow.py`. Some scenarios also read
   `identity.events`, `listing.events` and `referral.events`, and several
   produce records themselves (for example `UserErased` in `tests/e2e/support/erasure_events_support.py`).
-- **Flipt** (`FLIPT_URL`): toggles flags per scenario (`flipt_flow.py`), notably
-  `checkout-enabled`.
-- **Docker CLI** on the host: fault injection (see below).
+- **Flipt** (`FLIPT_URL`): the operations suite turns `checkout-enabled` off and on (`flipt_flow.py`).
+- **Docker CLI** on the host: only the operations suite stops or recreates containers (see below).
 
 Data: none (test accounts and listings are created through the gateway; fixtures are in `test-data/`).
+
+## Two suites
+
+- **e2e** (the default) runs after a deploy, over the public hosts. No scenario stops, recreates or reconfigures a service.
+- **Operations suite** (`tests/e2e/features/ops`, marker `ops`, 6 scenarios) runs on request: recovery of the gateway, the checkout
+  kill-switch, telemetry in the cockpit, dashboards on a fresh Grafana, judge verdicts in Langfuse. pytest leaves it out unless
+  `-m` names `ops` (`conftest.py`).
 
 ## Test lanes
 
@@ -36,14 +42,13 @@ fails collection). Select with `pytest -m <marker>`.
 | Wiring check | `make collect` | `pytest --collect-only`, no browser, no stack needed |
 | Smoke | `make smoke` | `@smoke`, headless, JUnit + self-contained HTML report in `test-results/` |
 | Personas | `make buyer`, `make seller`, `make auth`, `make wap` | `wap` = smoke with `DEVICE='iPhone 12'` |
-| Full, serial | `make test` | Everything, including `destructive`, one worker, with report |
+| Full, serial | `make test` | Everything except the operations suite, one worker, with report |
 | Parallel lane | `pytest -n 4 -m "not destructive"` | No Make target; pytest-xdist |
 | Destructive lane | `pytest -m destructive` | No Make target; serial, run after the parallel lane |
+| Operations suite | `tools/asdlc/wave/e2e.sh <worktree> <env> ops` | Serial, alone on a compose environment; needs the services listed under "Operations suite" |
 | With overlays | `tools/devenv/agora_env.py e2e --with-overlays <env> tests/e2e` | Brings up the overlay of every `@overlay_<name>` scenario, then restores the services (`compose/README.md`) |
 
-`destructive` scenarios stop a real stack service, flip a stack-wide switch
-(`checkout-enabled`) or need an idle stack; they restore state in teardown and must never run in parallel. List the files that hold them with
-`grep -rl "@destructive" tests/e2e/features` (9 today).
+`destructive` scenarios need an idle stack and must never run in parallel (1 file today, `admin/payout_queue.feature`).
 The commands of this table need `AGORA_ENV` (see below), apart from `make collect`. Headed mode: `AGORA_ENV=main HEADLESS=false make smoke`.
 
 What a scenario may check and how it gets its data: `AGENTS.md`, "Shape of a scenario".
@@ -71,8 +76,8 @@ in `env/.env.<ENV>`; use the shell variable to override both. There is no `.env.
 | `KAFKA_ANALYTICS_TOPIC` | `analytics.events` | Tracking assertions |
 | `KAFKA_ORDER_TOPIC` | `order.events` | Order-fact assertions |
 | `FLIPT_URL` | `http://localhost:8083` | Flag toggling |
-| `GATEWAY_CONTAINER` | `agora-gateway-1` | Restarted by session revocation |
-| `NOTIFICATION_CONTAINER` | `agora-notification-1` | Restarted by notification hardening |
+| `GATEWAY_CONTAINER` | `agora-gateway-1` | Its log is read by the legal pages scenarios |
+| `NOTIFICATION_CONTAINER` | `agora-notification-1` | Its log is read by the account email scenarios |
 | `STACK_NETWORK` | `agora_default` | Docker network for one-off containers (grpcurl, ghz) |
 
 The timeout fields on `Settings` (`action_timeout_ms`, `navigation_timeout_ms`,
@@ -103,12 +108,13 @@ AGORA_ENV=main make smoke
 The stack must be up for anything but `make collect`. Select an environment with `ENV`
 (`AGORA_ENV=staging ENV=staging pytest -m smoke`).
 
-### Fault-injection scenarios
+### Operations suite
 
-`tests/e2e/flows/stack_flow.py` shells out to `docker stop` / `docker start` on the container
-names in the table above (a genuine failure, no test hooks in production code) and waits for
-recovery through the gateway. Run these only on an idle stack, serially, with the docker CLI
-available on the host.
+    tools/asdlc/wave/e2e.sh <worktree> <env> ops
+
+It runs `agora_env.py e2e --with-overlays <env> tests/e2e/step_definitions -m ops`: one scenario at a time, and Langfuse is started for the
+run and stopped afterwards. It needs the docker CLI on the host, nobody else on the environment, and `prometheus`, `otel-collector`
+(with `OTEL_ENABLED=true` for the gateway), `grafana` and an `eval` that migrated its database. Each scenario restores what it changed.
 
 ### Standing settings (`compose/standing.yaml`)
 
@@ -225,15 +231,15 @@ env/        .env.staging (committed), .env.local (gitignored)
 - `login_via_api` puts the raw gateway JWT in the `session`, `seller_session` and `admin_session` cookies
   of the three apps; if a frontend wraps it, switch the default to UI login.
 - `docker run` / `docker stop` scenarios need the docker CLI and the stack on
-  `agora_default`.
+  `agora_default`; those that stop a service are in the operations suite.
 
 ## Known gaps
 
 - `AGENTS.md` rule 2 forbids `wait_for_timeout`, but it is used in
   `BasePage.wait_until_interactive` (100 ms poll) and in 16 files
   (`grep -rl wait_for_timeout tests`).
-- No Make targets for the parallel or destructive lanes; `make test` runs
-  everything serially, destructive included.
+- No Make targets for the parallel, destructive or operations lanes; `make test` runs
+  everything but the operations suite serially, destructive included.
 - No `.env.example` drift gate.
 - Timeouts are not env-configurable (see Configuration).
 

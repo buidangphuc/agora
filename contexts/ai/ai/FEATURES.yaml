@@ -934,7 +934,7 @@ features:
         - "contexts/ai/ai/tests/unit/transport/test_chat_servicer.py::test_forwards_principal_request_id_and_deadline"
         - "contexts/ai/ai/tests/unit/transport/test_grpc_interceptors.py::test_incoming_request_id_is_kept"
         - "edge/gateway/internal/edge/headers_test.go::TestRequestIDIsValidatedBeforeForwarding"
-    notes: "VERIFIED BY the tests above; no e2e scenario of its own. ai/llm_judge.feature::A failing judge leaves chat untouched finds a chat trace by the X-Request-Id that the buyer sent."
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own. ops/llm_judge.feature::A failing judge leaves chat untouched finds a chat trace by the X-Request-Id that the buyer sent."
 
   - id: observability.the-assistants-search-and-listing-calls-carry-the-incoming-id
     title: "The assistant's search and listing calls carry the incoming id"
@@ -1055,7 +1055,7 @@ features:
       - "Chat tags reach the Langfuse trace"
     tags: [ai, langfuse, unit]
     status: not-testable
-    notes: "VERIFIED BY `contexts/ai/ai/tests/unit/modules/test_llm_langfuse.py::test_trace_tags_also_travel_as_langfuse_tags_metadata`. The trace config shape is unit level; end to end it is exercised by ai/llm_judge.feature::A failing judge leaves chat untouched, whose rules match the chat tag."
+    notes: "VERIFIED BY `contexts/ai/ai/tests/unit/modules/test_llm_langfuse.py::test_trace_tags_also_travel_as_langfuse_tags_metadata`. The trace config shape is unit level; end to end it is exercised by ops/llm_judge.feature::A failing judge leaves chat untouched, whose rules match the chat tag."
 
   - id: ai.llf-the-langfuse-prompt-fetch-does-not-retry
     title: "The Langfuse prompt fetch does not retry"

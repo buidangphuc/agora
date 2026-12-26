@@ -33,10 +33,19 @@ Architecture is ported from `bds-qa-e2e-web`; this file is the local contract.
 6. Page methods return values or `None`; steps take the `world` fixture, log via
    `world.logger`, and share data through `world.state`.
 
+## Two suites
+
+- **e2e** (the default): runs after a deploy, over the public hosts. It never stops, recreates or reconfigures a service.
+- **Operations suite** (`features/ops`, marker `ops`): stops or recreates a service, turns a switch of the whole environment, or
+  reads Prometheus, Grafana or Langfuse. It runs on request, alone, on a compose environment:
+  `tools/asdlc/wave/e2e.sh <worktree> <env> ops`. pytest leaves it out unless `-m` names `ops`, also when you name its file.
+- A new scenario goes to the operations suite only when a lower test cannot prove it. Put it in `features/ops` with `@ops` on the
+  Feature line, and restore in teardown what it changes.
+
 ## What belongs in e2e
 
 - A scenario runs against a deployed environment, over its public hosts: the three apps and the gateway.
-- No docker, SQL, Kafka, container name or direct service port in a scenario or its helpers.
+- No docker, SQL, Kafka, container name or direct service port in a scenario or its helpers (the operations suite is the exception).
 - What proves the behaviour of one unit goes to a lower test: unit, component, store, contract or app wiring.
   e2e keeps what needs several deployed units or a real browser.
 - Older scenarios that still break this are kept only until they are rewritten; do not copy them.

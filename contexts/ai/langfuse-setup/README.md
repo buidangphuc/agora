@@ -79,7 +79,7 @@ data type (CATEGORICAL for verdicts, NUMERIC for old scores).
 - Checked live against Langfuse 4.88.0 and `llm-fake` on 2026-11-27, before the binary-verdict migration: a trace tagged `chat` gets the four judge scores
   (0.8 by default), `[[fake judge_score=0.2]]` gives 0.2 on all four, and with `POST /_mode {"judge":"500"}` the trace gets
   no score.
-- `ai/llm_judge.feature` (8 scenarios then, 3 now) passed through the gateway on the feature env `langfuse` on 2026-11-28, together
+- `ops/llm_judge.feature` (8 scenarios then, 2 now) passed through the gateway on the feature env `langfuse` on 2026-11-28, together
   with `llm_tracing` and the LLM routing files (33 tests).
 - Chat first-token p95 through the gateway, 60 messages after 5 warm-up, ai on `llm-fake`, 2026-11-28: Langfuse off
   12.7-14.2 ms, Langfuse on 5.0-7.9 ms with the prompt seeded and 18.9 ms with the prompt deleted (budget: on minus off

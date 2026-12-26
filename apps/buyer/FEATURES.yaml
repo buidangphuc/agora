@@ -5466,7 +5466,7 @@ features:
         - "apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx::renders a Result (info) instead of the wizard when the kill-switch is off"
         - "apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx::the kill-switch Result links back to the cart and shows no stepper"
         - "apps/buyer/src/lib/flags/index.test.ts::blocks checkout when the flag is OFF"
-    notes: "VERIFIED BY the tests above. The real flag is turned off in feature_flags/checkout_kill_switch.feature."
+    notes: "VERIFIED BY the tests above. The real flag is turned off in ops/checkout_kill_switch.feature."
 
   - id: uicc.successful-payment-shows-the-success-result
     title: "Successful payment shows the success Result"
