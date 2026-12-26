@@ -1,40 +1,18 @@
-"""Tracking (analytics beacon -> analytics.events) step definitions.
-
-Emits browsing beacons at the gateway edge (`POST /api/track`) and asserts the
-resulting `EventEnvelope` on the `analytics.events` Kafka topic. Kafka assertions
-run only against the local stack (broker + `kafka-python`); see tracking_flow.py.
-"""
+"""Tracking step definitions: beacons at the gateway edge (`POST /api/track`), read back in the reports."""
 
 from __future__ import annotations
 
 import re
-import uuid
 
 from playwright.sync_api import expect
 from pytest_bdd import parsers, then, when
 
 from src.constants import PageName, timeouts
-from tests.e2e.flows import consume_tracking_events, tracking_event_type
+from tests.e2e.support import audit_support as aud
+from tests.e2e.support import roe_support as roe
 from tests.e2e.support.world import World
 
 
-def _envelopes_for_session(world: World, session_id: str) -> list:
-    return consume_tracking_events(
-        world.settings.kafka_brokers,
-        world.settings.kafka_analytics_topic,
-        contains=session_id,
-    )
-
-
-def _as_text(envelope) -> str:
-    import json
-
-    if isinstance(envelope, (bytes, bytearray)):
-        return envelope.decode("utf-8", errors="replace")
-    return json.dumps(envelope)
-
-
-# ── Placement attribution regression (ui-phase-seller 7.4) ────────────────
 @when(
     parsers.parse(
         'the gateway receives an impression and a click beacon with placement "{placement}" for the listing'
@@ -42,41 +20,32 @@ def _as_text(envelope) -> str:
 )
 def emit_impression_and_click_with_placement(world: World, placement: str) -> None:
     listing = world.state.listing
-    session_id = f"e2e-sess-{uuid.uuid4()}"
-    impression_id = f"imp-{uuid.uuid4()}"
-    common = {
-        "listingId": listing.listing_id,  # type: ignore[union-attr]
-        "sessionId": session_id,
-        "path": "/",
-        "position": 1,
-        "placementId": placement,
-        "impressionId": impression_id,
-        "modelVersion": "e2e-v1",
+    beacon = {
+        "listing_id": listing.listing_id,  # type: ignore[union-attr]
+        "anonymous_id": roe.unique("anon"),
+        "impression_id": roe.unique("imp"),
+        "placement_id": placement,
+        "model_version": roe.unique("model"),
     }
-    status = world.service_factory.tracking.emit_batch(
-        [{"type": "impression", **common}, {"type": "click", **common}]
-    )
-    assert status in (200, 202, 204), f"batch beacon should be accepted, got {status}"
-    world.state.extra["track_session_id"] = session_id
-    world.state.extra["impression_id"] = impression_id
+    # A click counts only on an impression that was served before it.
+    for kind in ("impression", "click"):
+        roe.post([roe.beacon(kind, **beacon)], world.state.current_user.token)
+    world.state.extra["track_model"] = beacon["model_version"]
 
 
 @then(
     parsers.parse(
-        'both beacons are published to the "{topic}" topic carrying placement "{placement}"'
+        'the recommendation report counts the impression and the click under placement "{placement}"'
     )
 )
-def both_beacons_carry_placement(world: World, topic: str, placement: str) -> None:
-    session_id = world.state.extra["track_session_id"]
-    envelopes = _envelopes_for_session(world, session_id)
-    kinds = {
-        kind: [_as_text(e) for e in envelopes if tracking_event_type(e) == kind]
-        for kind in ("EVENT_TYPE_IMPRESSION", "EVENT_TYPE_CLICK")
-    }
-    for kind, found in kinds.items():
-        assert found, f"no {kind} envelope published for session {session_id}"
-        assert placement in found[0], f"{kind} lost its placement {placement!r}: {found[0][:300]}"
-        assert world.state.extra["impression_id"] in found[0], f"{kind} lost its impression id"
+def report_counts_both(world: World, placement: str) -> None:
+    model = world.state.extra["track_model"]
+
+    def counted(report: dict) -> bool:
+        row = roe.row(report, placement, model)
+        return roe.num(row, "impressions") == 1 and roe.num(row, "clicks") == 1
+
+    roe.poll_report(aud.admin_token(world), counted)
 
 
 @then("the seller analytics funnel counts the impression")

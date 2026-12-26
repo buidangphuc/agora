@@ -1596,7 +1596,7 @@ features:
   tests:
     integration:
       - "contexts/ai/eval/internal/rpc/feedback_test.go::TestConsentingBuyerThumbStored_ER09"
-  notes: "VERIFIED BY the test above; no e2e scenario of its own. frontend/buyer_ai_surfaces.feature::The vote reaches eval and is stored as a covert label walks the browser path."
+  notes: "VERIFIED BY the test above; no e2e scenario of its own. frontend/buyer_ai_surfaces.feature::The vote reaches eval and is stored walks the browser path."
 - id: eval.er-10-without-consent-nothing-is-stored
   title: ER-10 Without consent nothing is stored
   persona: buyer

@@ -6,7 +6,6 @@ Feature: Admin cases inbox in the browser (frontend-listing-moderation)
   Scenario: Moderation UI: Admin bans a reported listing and closes the report
     Given a moderation seller with a published clean listing
     And a freshly registered moderation buyer
-    And the engagement service knows the moderation listing
     And the buyer has reported the listing through the gateway with the note "Hàng nhái"
     And an admin is signed in the browser
     When the admin opens the cases inbox

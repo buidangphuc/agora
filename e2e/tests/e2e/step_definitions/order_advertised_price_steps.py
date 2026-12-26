@@ -50,6 +50,10 @@ def _place(world: World, label: str) -> None:
     st["orders"][label] = res.get("orders", [])
 
 
+def _sold(world: World, campaign: str) -> int:
+    return fs.flash_sold(_x(world)["seller"].token, campaign)
+
+
 def _address(world: World, buyer: Actor) -> None:
     from src.api.services import AddressService
 
@@ -79,7 +83,7 @@ def seller_listing(world: World, price: int, stock: int) -> None:
 def flash_campaign(world: World, price: int, cap: int) -> None:
     st = _x(world)
     campaign = fs.create_campaign(st["seller"].token, st["listing"], price, cap)
-    st.update(campaign=campaign, sale=price, cap=cap, sold_before=fs.flash_sold(campaign))
+    st.update(campaign=campaign, sale=price, cap=cap, sold_before=_sold(world, campaign))
 
 
 @given(
@@ -126,8 +130,8 @@ def named_order_item_price(world: World, label: str, price: int) -> None:
 @then(parsers.parse("the campaign's stock_sold is {n:d} higher"))
 def sold_grows(world: World, n: int) -> None:
     st = _x(world)
-    sold = poll(lambda: fs.flash_sold(st["campaign"]) == st["sold_before"] + n, timeout_s=5)
-    assert sold, f"stock_sold {fs.flash_sold(st['campaign'])}, expected {st['sold_before'] + n}"
+    sold = poll(lambda: _sold(world, st["campaign"]) == st["sold_before"] + n, timeout_s=5)
+    assert sold, f"stock_sold {_sold(world, st['campaign'])}, expected {st['sold_before'] + n}"
 
 
 @then(
@@ -138,11 +142,11 @@ def sold_grows(world: World, n: int) -> None:
 def sold_returns(world: World, n: int, remaining: int) -> None:
     st = _x(world)
     ok = poll(
-        lambda: fs.flash_sold(st["campaign"]) == st["sold_before"]
+        lambda: _sold(world, st["campaign"]) == st["sold_before"]
         and fs.flash_remaining(st["campaign"]) == remaining,
         timeout_s=10,
     )
     assert ok, (
-        f"stock_sold {fs.flash_sold(st['campaign'])} (before the order {st['sold_before']}), "
+        f"stock_sold {_sold(world, st['campaign'])} (before the order {st['sold_before']}), "
         f"remaining {fs.flash_remaining(st['campaign'])}, expected {remaining} after returning {n}"
     )

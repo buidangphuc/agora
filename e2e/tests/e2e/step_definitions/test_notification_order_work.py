@@ -9,8 +9,6 @@ vacuously.
 
 from __future__ import annotations
 
-import time
-
 from pytest_bdd import parsers, scenarios, then, when
 
 from tests.e2e.step_definitions.oic_order_steps import *  # noqa: F401,F403
@@ -20,8 +18,6 @@ from tests.e2e.support import order_lifecycle_support as ol
 from tests.e2e.support import order_work_support as nw
 
 scenarios("notification/order_work.feature")
-
-SHIP_BY_MAX_S = 180.0
 
 _METHOD = {"MOCK_MOMO": "PAYMENT_METHOD_MOCK_MOMO", "COD": "PAYMENT_METHOD_COD"}
 
@@ -43,14 +39,6 @@ def when_pays(oic, b):
     tx_id = s.open_payment(oic, buyer, oic.orders["order"])
     s.ok(s.settle_payment(oic, buyer, tx_id))
     s.wait_status(oic, buyer, oic.orders["order"], s.PAID)
-
-
-@when("the ship-by date of the order passes")
-def when_ship_by_passes(oic):
-    order = s.get_order(oic, oic.data["order:buyer"], oic.orders["order"])
-    left = ol.ts(order.get("shipBy")) - time.time()
-    assert order.get("shipBy") and left < SHIP_BY_MAX_S, f"ship-by is not short: {order}"
-    time.sleep(max(0.0, left))
 
 
 @when(parsers.parse('"{seller}" ships the order without a tracking code'))

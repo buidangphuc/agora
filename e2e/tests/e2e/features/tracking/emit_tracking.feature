@@ -9,5 +9,5 @@ Feature: Browsing actions emit tracking events
     Given a buyer is logged in
     And a listing has been seeded via the API
     When the gateway receives an impression and a click beacon with placement "home.recs" for the listing
-    Then both beacons are published to the "analytics.events" topic carrying placement "home.recs"
+    Then the recommendation report counts the impression and the click under placement "home.recs"
     And the seller analytics funnel counts the impression

@@ -39,16 +39,16 @@ def seed_voucher(
     *,
     percent: int = 0,
     fixed: int = 0,
-    min_spend: int = 0,
+    quota: int = 100,
 ) -> str:
     body: dict[str, Any] = {
         "code": code,
         "scope": scope,
         "discountType": "DISCOUNT_TYPE_PERCENT" if percent else "DISCOUNT_TYPE_FIXED",
         "discountValue": str(percent or fixed),
-        "minSpend": str(min_spend),
+        "minSpend": "0",
         "maxDiscount": "0",
-        "quota": "100",
+        "quota": str(quota),
         "startsAt": "2026-01-01T00:00:00Z",
         "endsAt": "2030-12-31T23:59:59Z",
     }

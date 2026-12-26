@@ -1,7 +1,7 @@
 """Steps for payment-refund-model / return-refund-settlement (area prm-rma).
 
 Black box through the gateway with real, distinct users (one seller and its buyers per scenario).
-The reference of a ledger row (not on the wire) is read with psql. Scenarios that stop payment are
+Scenarios that stop payment are
 tagged @destructive in the feature.
 """
 

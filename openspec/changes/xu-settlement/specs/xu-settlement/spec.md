@@ -95,6 +95,6 @@ The order facts SHALL hold the gross line values, whatever part was paid with xu
 - **VERIFIED BY**: `apps/seller/src/features/seller/SellerOrdersTable.test.tsx`, `apps/seller/src/features/seller/OrderDetailView.test.tsx`
 
 #### Scenario: XUS-13 Orders paid with xu, money and both credit their sellers end to end
-- **WHEN** buyers pay three orders of 100000 dong with 100000 xu, with 60000 dong and 40000 xu, and with money, and the xu order is then cancelled
+- **WHEN** buyers pay three orders of 30000 dong with 30000 xu, with 20000 dong and 10000 xu, and with money, and the xu order is then cancelled
 - **THEN** the xu order becomes `Paid` without a payment, the three sellers have the same balance, and after the cancel the first seller has 0
 - **VERIFIED BY**: `e2e/tests/e2e/features/payment/xu_settlement.feature` `XUS-13 Orders paid with xu, money and both credit their sellers end to end`

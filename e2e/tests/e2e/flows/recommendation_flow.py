@@ -1,8 +1,9 @@
 """Recommendations through the real flow: people and listings from the API, nothing written to a store.
 
-A stack without a trained model answers Recommend with `unavailable` and the storefront hides the
-row. A stack with one answers with a request id, and the row shows cards. Both are specified, so
-`ask` accepts the first only while no generation is served, and never looks at which listings come back.
+An environment without a trained model answers Recommend with `unavailable` and the storefront hides
+the row. One with a model answers with a request id, and the row shows cards. Both are specified. Where
+`RECOMMENDATIONS_TRAINED` says that a model is served, only the second passes. No scenario looks at which
+listings come back.
 """
 
 from __future__ import annotations
@@ -19,7 +20,6 @@ from src.api.services.recommendation_service import CONTEXT_HOMEPAGE
 from src.constants import gateway_endpoints as ep
 from src.models import Listing
 from src.utils import data as fake
-from tests.e2e.flows.recsys_stock_flow import has_serving_generation
 
 READY_S = 45.0
 POLL_S = 1.0
@@ -70,8 +70,8 @@ def ask(
     deadline = time.monotonic() + READY_S
     while True:
         resp = _call(service, body)
-        waiting = resp.status_code == httpx.codes.SERVICE_UNAVAILABLE and has_serving_generation()
-        if not waiting or time.monotonic() >= deadline:
+        down = resp.status_code == httpx.codes.SERVICE_UNAVAILABLE
+        if not (down and get_settings().recommendations_trained) or time.monotonic() >= deadline:
             return resp
         time.sleep(POLL_S)
 
@@ -84,7 +84,7 @@ def assert_handled(resp: httpx.Response) -> None:
         return
     assert resp.status_code == httpx.codes.SERVICE_UNAVAILABLE, f"{resp.status_code}: {resp.text}"
     assert resp.json().get("code") == "unavailable", resp.text
-    assert not has_serving_generation(), "a trained generation is served but Recommend is down"
+    assert not get_settings().recommendations_trained, "a model is served but Recommend is down"
 
 
 def listing_ids(resp: httpx.Response) -> list[str]:

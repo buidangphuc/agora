@@ -107,6 +107,6 @@ Whatever ends an order that was paid in the system, the buyer SHALL have both pa
 - **VERIFIED BY**: `contexts/payment/payment/internal/settlement/xu_refund_test.go` `TestEveryOnlineEndingGivesBothPartsBack`
 
 #### Scenario: XUR-16 Returns and a cancel give xu and money back end to end
-- **WHEN** a buyer returns an order paid with money and 40000 xu in two parts, and cancels a paid order bought with xu alone
+- **WHEN** a buyer returns an order paid with money and 10000 xu in two parts, and cancels a paid order bought with xu alone
 - **THEN** the first return gives its share of the xu back and the second one the rest, the payment reads `REFUNDED`, the cancel gives all its xu back, and both sellers have a balance of 0
 - **VERIFIED BY**: `e2e/tests/e2e/features/payment/xu_refunds.feature` `XUR-16 Returns and a cancel give xu and money back end to end`

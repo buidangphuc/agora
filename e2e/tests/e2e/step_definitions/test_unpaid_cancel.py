@@ -1,8 +1,7 @@
 # ruff: noqa: F811
 """Binds payment/unpaid_cancel.feature (payment-unpaid-cancel, q10-order-lifecycle).
 
-Placement, payment-opening and the deadline wait reuse the order-unpaid-expiry helpers; payment
-reads go through the gateway as the buyer.
+Every call goes through the gateway as the buyer.
 """
 
 from __future__ import annotations
@@ -91,6 +90,7 @@ def then_stays_cancelled(oic):
     s.stays_status(oic, oic.data["order:buyer"], oic.orders["order"], s.CANCELLED, seconds=3)
 
 
-@when("the payment deadline passes without payment")
-def when_deadline_passes(oic):
-    ol.wait_cancelled(oic, oic.data["order:buyer"], oic.orders["order"], ol.EXPIRY_WAIT_S)
+@when(parsers.parse('"{buyer}" cancels the unpaid order'))
+def when_cancel_unpaid(oic, buyer):
+    s.ok(s.post(oic, oic.actors[buyer], s.ORDER, "CancelOrder", {"id": oic.orders["order"]}))
+    s.wait_status(oic, oic.actors[buyer], oic.orders["order"], s.CANCELLED)

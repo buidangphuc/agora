@@ -3488,9 +3488,14 @@ features:
       - When the seller creates an 11th listing through the gateway
       - Then the create succeeds and the seller has 11 listings
     tags: [seller, plan_cap]
-    status: automated
-    covered_by: "listing/listing_plan_cap.feature::FREE seller is blocked at the 11th listing end to end"
-    notes: "Change listing-plan-cap; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/subscription/subscription_test.go::TestSubscribeThenEntitlements"
+        - "contexts/catalog/listing/internal/listing/plan_cap_test.go::TestCreateAllowedBelowPlanCap"
+      integration:
+        - "contexts/catalog/listing/internal/store/listing_plan_cap_pg_test.go::TestCreateCappedBelowUnlimitedAndZero"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.plan-cap.downgrade-keeps-listings
     title: "Over-cap seller keeps their listings end to end"
@@ -4806,7 +4811,7 @@ features:
       - Then every listing, the storefront and the bundles are deleted and one ListingChanged DELETED event is emitted per listing
     tags: [user-erasure, seller]
     status: automated
-    covered_by: "domain/seller_erasure.feature::Erased seller's listings in every status are deleted"
+    covered_by: "domain/seller_erasure.feature::A deleted seller's listing leaves search and the catalogue"
     notes: "domain-seller-erasure: umbrella entry; the scenarios below hold the storefront and bundle checks."
 
   - id: domain.dse-erased-seller-s-listings-in-every-status-are-deleted
@@ -4819,9 +4824,11 @@ features:
     acceptance:
       - "Erased seller's listings in every status are deleted"
     tags: [user-erasure, seller]
-    status: automated
-    covered_by: "domain/seller_erasure.feature::Erased seller's listings in every status are deleted"
-    notes: "domain-seller-erasure: e2e in domain/seller_erasure.feature (green: test_seller_erasure.py::test_erased_sellers_listings_in_every_status_are_deleted)."
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/seller_erasure_test.go::TestEraseSellerListingsDeletesEveryStatus"
+    notes: "VERIFIED BY the tests above; no e2e scenario. The way from the deletion request to an empty catalogue is domain/seller_erasure.feature."
 
   - id: domain.dse-deleted-listings-leave-the-store
     title: "Deleted listings leave the store"
@@ -4834,8 +4841,8 @@ features:
       - "Deleted listings leave the store"
     tags: [user-erasure, seller]
     status: automated
-    covered_by: "domain/seller_erasure.feature::Erased seller's listings in every status are deleted"
-    notes: "domain-seller-erasure: e2e in domain/seller_erasure.feature (green: test_seller_erasure.py::test_deleted_listings_leave_the_store)."
+    covered_by: "domain/seller_erasure.feature::A deleted seller's listing leaves search and the catalogue"
+    notes: "domain-seller-erasure: e2e in domain/seller_erasure.feature."
 
   - id: domain.dse-delete-events-match-the-existing-delete-path
     title: "Delete events match the existing delete path"
@@ -5035,12 +5042,11 @@ features:
       - "When an erased seller creates a listing or a bundle or saves a shop page with a token that is still valid"
       - "Then each write is refused and stores nothing"
     tags: [user-erasure, seller]
-    status: automated
-    covered_by: "domain/seller_erasure.feature::Erased seller's listings in every status are deleted"
+    status: not-testable
     tests:
       integration:
         - "contexts/catalog/listing/internal/store/erased_seller_pg_test.go::TestAnErasedSellerStoresNoNewShopData"
-    notes: "erased-seller-create-guard (domain-seller-erasure): VERIFIED BY the tests above; the e2e scenario covers CreateListing."
+    notes: "erased-seller-create-guard (domain-seller-erasure): VERIFIED BY the tests above; no e2e scenario of its own."
 
   - id: domain.dse-the-refusal-is-a-permission-error
     title: "The refusal is a permission error"

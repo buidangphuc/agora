@@ -2,9 +2,7 @@
 seller-refund-deduction.
 
 Black box through the gateway with real, distinct users (one seller and its buyers per scenario).
-The ledger is read through `ListLedgerEntries` / `GetWalletBalance`; the reference of a row, the
-store-constraint scenarios and the Kafka replay/DLQ scenarios go to the real stores (`psql` on
-payment_db, confluent-kafka and `rpk` on the broker). "Absence" assertions never sleep blindly:
+The ledger is read through `ListLedgerEntries` / `GetWalletBalance`. "Absence" assertions never sleep blindly:
 they follow a sentinel order of the same seller, whose credit proves the single ordered consumer
 has applied (or parked) everything produced before it. Scenarios that stop payment, replay
 Kafka records or wait out the hold window (overlay
@@ -208,13 +206,8 @@ def balance_grew(plp, amount):
 @then("that entry references the payment transaction of the order")
 def entry_references_payment(plp):
     entry = plp.data["last_rows"][-1]
-    proc = stack.psql(
-        f"SELECT reference_id FROM wallet_ledger WHERE id = {stack.sql_lit(entry['id'])}",
-        check=False,
-    )
-    assert proc.returncode == 0, f"wallet_ledger has no reference_id: {proc.stderr.strip()[:300]}"
-    assert proc.stdout.strip() == _paid(plp)["tx"], (
-        f"credit references {proc.stdout.strip()!r}, want the payment transaction "
+    assert entry.get("referenceId") == _paid(plp)["tx"], (
+        f"credit references {entry.get('referenceId')!r}, want the payment transaction "
         f"{_paid(plp)['tx']!r}"
     )
 

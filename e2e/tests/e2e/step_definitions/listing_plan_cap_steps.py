@@ -12,14 +12,10 @@ from src.api.services import ListingService
 from src.constants import gateway_endpoints as ep
 from src.models import Listing
 from tests.e2e.step_definitions.commerce_steps import _call, _user
-from tests.e2e.support import plp_support as p
-from tests.e2e.support.oic_order_support import OicWorld
 from tests.e2e.support.world import World
 
 _SUBSCRIPTION = "/platform.promotion.v1.SubscriptionService/"
 _STATUSES = ("published", "draft")
-_FREE_PLAN = "plan_free"
-_FUND_AMOUNT = 500_000
 
 
 _EXTRA_PAYLOAD = {
@@ -54,29 +50,13 @@ def _subscribe(token: str, plan_id: str) -> None:
     assert resp.status_code == 200, f"Subscribe {plan_id}: {resp.status_code} {resp.text}"
 
 
-def _funded_seller() -> dict:
-    w = OicWorld()
-    w.data.update(paid=[], credited=[], inserted=[])
-    actor = p.seller_with_listing(w, _FUND_AMOUNT, "fund")
-    p.credit_and_age(w, actor, p.buyer(w, "fund_buyer"), "fund", _FUND_AMOUNT)
-    return {"token": actor.token, "id": actor.user_id, "listing_ids": [w.listings["fund"]["id"]]}
-
-
 def _seed_seller(plan_id: str, count: int) -> dict:
-    if plan_id == _FREE_PLAN:
-        seller = _user("seller")
-        seller["listing_ids"] = []
-    else:
-        seller = _funded_seller()
+    seller = _user("seller")
     _subscribe(seller["token"], plan_id)
     svc = ListingService(token=seller["token"])
-    seeded = len(seller["listing_ids"])
-    ids = [
-        svc.create_listing(_new_listing(i, _STATUSES[i % len(_STATUSES)]))
-        for i in range(seeded, count)
-    ]
+    ids = [svc.create_listing(_new_listing(i, _STATUSES[i % len(_STATUSES)])) for i in range(count)]
     assert all(ids), "seeding a listing failed"
-    seller["listing_ids"] += ids
+    seller["listing_ids"] = ids
     return seller
 
 
@@ -126,20 +106,16 @@ def plan_cap_create(world: World) -> None:
     _x(world)["pc_resp"] = _call(_x(world)["pc_seller"]["token"], ep.LISTING_CREATE, _EXTRA_PAYLOAD)
 
 
-@when(
-    parsers.parse(
-        'a plan-cap control seller on the plan "{plan_id}" with {count:d} listings '
-        "creates another listing"
-    )
-)
-def control_seller_creates(world: World, plan_id: str, count: int) -> None:
-    control = _seed_seller(plan_id, count)
-    _x(world)["pc_control_resp"] = _call(control["token"], ep.LISTING_CREATE, _EXTRA_PAYLOAD)
+@when("the plan-cap seller deletes one listing and creates another")
+def plan_cap_delete_then_create(world: World) -> None:
+    seller = _x(world)["pc_seller"]
+    ListingService(token=seller["token"]).delete_listing(seller["listing_ids"][0])
+    plan_cap_create(world)
 
 
-@then("the control seller's create succeeds")
-def control_succeeds(world: World) -> None:
-    resp: httpx.Response = _x(world)["pc_control_resp"]
+@then("the plan-cap seller's create succeeds")
+def plan_cap_create_succeeds(world: World) -> None:
+    resp: httpx.Response = _x(world)["pc_resp"]
     assert resp.status_code == 200, f"create failed: {resp.status_code} {resp.text}"
     assert (resp.json().get("listing") or {}).get("id"), resp.text
 

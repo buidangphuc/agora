@@ -6,6 +6,7 @@ from pytest_bdd import given, parsers, then, when
 from config.settings import get_settings
 from tests.e2e.step_definitions import referral_reward_steps as rr
 from tests.e2e.support import oic_order_support as s
+from tests.e2e.support import referral_support as rf
 
 SHARING = "/platform.sharing.v1.SharingService"
 
@@ -27,7 +28,7 @@ def _location(code: str) -> str:
 @given(parsers.parse('a sharing buyer "{name}" with an invite link'))
 def buyer_with_invite(oic, name: str) -> None:
     actor = s.register(oic, name, "buyer")
-    code = s.ok(s.post(oic, actor, rr.REFERRAL, "CreateReferralCode", {}))["code"]
+    code = rf.create_code(oic, actor)
     utm = {"utm_source": "referral", "utm_medium": "invite"}
     oic.data["invite"] = _share(oic, name, "REFERRAL", code, utm)
 

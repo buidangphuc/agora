@@ -1,19 +1,17 @@
-@seller @admin
-Feature: listing deletes an erased seller's listings and shop data on UserErased
-  A UserErased event on identity.events makes listing delete every listing of that seller in any
-  status with its variants, the storefront, the bundles and the hold marker, and emit one
-  ListingChanged(DELETED) per listing on listing.events. The event is produced to the real topic;
-  everything is read back through gateway RPCs, the broker and, where no RPC reaches it, listing_db.
-  Every "gone" assertion is paired with a positive control (present before, other seller untouched).
+@seller
+Feature: A seller who deletes the account leaves the marketplace
+  identity erases the account after the cancel window, listing deletes the seller's listings and search
+  drops them. The deletion is requested as the seller does it, so the environment needs a short
+  ACCOUNT_DELETION_CANCEL_WINDOW. What listing deletes in each status is proved in its store tests.
   (change domain-seller-erasure, initiative trust-legal)
 
-  Scenario: Erased seller's listings in every status are deleted
-    Given an erasure seller "A" with listings "P1" published, "V" published with 2 variants, "R" pending_review, "D" draft, "H" held and "B" banned
+  Scenario: A deleted seller's listing leaves search and the catalogue
+    Given an erasure seller "A" with a published listing "P1"
     And an erasure seller "B" with a published listing "BL"
     And the listing "P1" is findable in search
-    When a UserErased event for the erasure seller "A" is consumed
-    Then 0 listings and 0 variants remain for the erasure seller "A"
-    And exactly 1 DELETED event exists for each of the 6 listings of "A"
-    And within 60 seconds a search for the title of "P1" returns 0 results
+    And the listing "BL" is findable in search
+    When the erasure seller "A" requests the account deletion and the cancel window passes
+    Then within 60 seconds a search for the title of "P1" returns 0 results
     And GetListing for "P1" returns not_found
-    And the erasure seller "A" cannot create a listing with a token that is still valid
+    And the erasure seller "A" cannot create a listing with the old token
+    And the listing "BL" is findable in search

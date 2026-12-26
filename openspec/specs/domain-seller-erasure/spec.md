@@ -12,12 +12,12 @@ WHEN `listing` consumes `platform.identity.v1.UserErased` from `identity.events`
 #### Scenario: Erased seller's listings in every status are deleted
 - **WHEN** a seller owning 2 `published`, 1 `pending_review`, 1 `draft`, 1 `held` and 1 `banned` listing (one with 2 variants) is the subject of `UserErased`
 - **THEN** 0 listings and 0 variants remain for that seller and exactly 6 `ListingChanged(DELETED)` outbox rows exist, one per deleted listing id
-- **VERIFIED BY**: e2e/tests/e2e/features/domain/seller_erasure.feature::Erased seller's listings in every status are deleted
+- **VERIFIED BY**: `contexts/catalog/listing/internal/store/seller_erasure_test.go` `TestEraseSellerListingsDeletesEveryStatus`
 
 #### Scenario: Deleted listings leave the store
 - **WHEN** the erasure of a seller with a published listing has been applied
 - **THEN** within 60 s a search for the listing title returns 0 results and `GetListing` for its id returns `NotFound`
-- **VERIFIED BY**: `e2e/tests/e2e/features/domain/seller_erasure.feature` `Erased seller's listings in every status are deleted`
+- **VERIFIED BY**: `e2e/tests/e2e/features/domain/seller_erasure.feature` `A deleted seller's listing leaves search and the catalogue`
 
 #### Scenario: Delete events match the existing delete path
 - **WHEN** a listing is deleted by the erasure

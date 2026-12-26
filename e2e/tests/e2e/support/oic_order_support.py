@@ -103,20 +103,17 @@ def ok(resp: httpx.Response) -> dict:
 
 
 # ── actors / catalogue ───────────────────────────────────────────────────
-def register(w: OicWorld, name: str, role: str) -> Actor:
+def register(w: OicWorld, name: str, role: str, referral_code: str = "") -> Actor:
     username = fake.unique_username()
-    resp = post(
-        w,
-        None,
-        AUTH,
-        "Register",
-        {
-            "phone": username,
-            "password": get_settings().seed_password,
-            "role": role,
-            **legal.versions(),
-        },
-    )
+    body = {
+        "phone": username,
+        "password": get_settings().seed_password,
+        "role": role,
+        **legal.versions(),
+    }
+    if referral_code:
+        body["referralCode"] = referral_code
+    resp = post(w, None, AUTH, "Register", body)
     token = (ok(resp).get("result") or {}).get("token", "")
     assert token, f"register {role}: {resp.text[:300]}"
     actor = Actor(username, token, role, _sub(token))

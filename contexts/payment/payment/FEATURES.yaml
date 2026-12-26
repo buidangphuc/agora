@@ -2479,8 +2479,12 @@ features:
       - "Expired order's payment is cancelled and cannot be paid"
     tags: [payment, unpaid-cancel]
     status: automated
-    covered_by: "payment/unpaid_cancel.feature::Expired order's payment is cancelled and cannot be paid"
-    notes: "payment-unpaid-cancel e2e."
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/lifecycle_test.go::TestExpiryEmitsOrderCancelledWithExpiryReason"
+        - "contexts/payment/payment/internal/settlement/unpaid_cancel_test.go::TestCancelledPendingVoidsPendingTransaction"
+    covered_by: "payment/unpaid_cancel.feature::Cancelled order's payment is cancelled and cannot be paid"
+    notes: "payment-unpaid-cancel e2e: the buyer cancels there; that the deadline sweep sends the same event is in the tests above."
 
   - id: payment.puc-buyer-cancelled-pending-order-voids-its-failed-payment
     title: "Buyer-cancelled pending order voids its failed payment"
@@ -6920,7 +6924,7 @@ features:
     entry_route: "/seller/wallet"
     services: [payment]
     acceptance:
-      - "When buyers pay three orders of 100000 dong with 100000 xu, with 60000 dong and 40000 xu, and with money, and the xu order is then cancelled"
+      - "When buyers pay three orders of 30000 dong with 30000 xu, with 20000 dong and 10000 xu, and with money, and the xu order is then cancelled"
       - "Then the xu order becomes `Paid` without a payment, the three sellers have the same balance, and after the cancel the first seller has 0"
     tags: [xu-settlement]
     status: automated
@@ -8000,7 +8004,7 @@ features:
     entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
     services: [payment]
     acceptance:
-      - "When a buyer returns an order paid with money and 40000 xu in two parts, and cancels a paid order bought with xu alone"
+      - "When a buyer returns an order paid with money and 10000 xu in two parts, and cancels a paid order bought with xu alone"
       - "Then the first return gives its share of the xu back and the second one the rest, the payment reads `REFUNDED`, the cancel gives all its xu back, and both sellers have a balance of 0"
     tags: [xu-refunds]
     status: automated
@@ -8078,8 +8082,8 @@ features:
     entry_route: "/seller/wallet"
     services: [payment]
     acceptance:
-      - "When a cash-on-delivery order with 40000 xu is completed and a return of 50000 is settled outside the system"
-      - "Then the seller first has 40000 and then less by the xu of the return, and the buyer has these xu back without a word of the seller"
+      - "When a cash-on-delivery order with 10000 xu is completed and a return of 50000 is settled outside the system"
+      - "Then the seller first has 10000 and then less by the xu of the return, and the buyer has these xu back without a word of the seller"
     tags: [cod-platform-share]
     status: automated
     covered_by: "payment/cod_platform_share.feature::CPS-16 A cash-on-delivery sale and its return move the share end to end"

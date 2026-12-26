@@ -174,7 +174,7 @@ After placing with an online method the frontend SHALL send the buyer to `/check
 #### Scenario: Checkout coherence: both orders of a two-shop checkout are payable
 - **WHEN** a buyer places a two-shop MOCK_MOMO checkout, pays the first order on its pay page and follows "Thanh toán đơn tiếp theo"
 - **THEN** both orders reach status PAID, each has exactly one payment transaction, and a COD two-shop checkout creates no transaction
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/checkout_coherence_ui.feature` `Checkout coherence: both orders of a two-shop checkout are payable`; `apps/buyer/src/features/order/actions.test.ts` `Checkout coherence: placing an online order goes to the first pay page - COD returns no pay page and no payment is created`; `apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx` `cod order offers no online payment`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/checkout_coherence_ui.feature` `Checkout coherence: both orders of a two-shop checkout are payable`; `contexts/payment/payment/internal/store/schema_pg_test.go` `TestStoreRefusesSecondOpenTransactionForOneOrder`; `apps/buyer/src/features/order/actions.test.ts` `Checkout coherence: placing an online order goes to the first pay page - COD returns no pay page and no payment is created`; `apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx` `cod order offers no online payment`
 
 #### Scenario: Checkout coherence: pay now works for an order without a transaction
 - **WHEN** a buyer clicks "Thanh toán ngay" on `/account/orders` for a PENDING online order that has no transaction

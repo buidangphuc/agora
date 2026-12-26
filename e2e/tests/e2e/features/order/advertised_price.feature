@@ -3,8 +3,8 @@ Feature: A buyer is charged the price advertised to them
   order prices a cart line at the active flash price, refuses a checkout whose price changed
   (failed_precondition "price changed") after re-pricing the cart, holds and commits flash stock
   while the order is placed, and returns the units when the order is cancelled. Everything goes
-  through the gateway; campaigns are seeded as the owning seller and a sale ends by moving its
-  ends_at into the past, so no scenario flips shared feature flags.
+  through the gateway; campaigns are seeded as the owning seller, and no scenario flips shared
+  feature flags.
   (openspec change order-advertised-price, initiative q5-advertised-price; scenario names echo the
   spec titles, the unit-level scenarios are not-testable entries in contexts/ordering/order/FEATURES.yaml)
 

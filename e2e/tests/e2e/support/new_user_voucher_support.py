@@ -6,9 +6,6 @@ from typing import Any
 
 import httpx
 
-from config.settings import get_settings
-from src.constants import legal_versions as legal
-from src.utils import data as fake
 from tests.e2e.support import oic_order_support as s
 
 VOUCHER = "/platform.promotion.v1.VoucherService"
@@ -18,24 +15,6 @@ ISSUE_DEADLINE_S = 10.0
 QUIET_S = 4.0
 MIN_SPEND = 100000
 TTL_S = 336 * 3600
-
-
-def register(oic: s.OicWorld, name: str, code: str | None = None) -> s.Actor:
-    body: dict[str, Any] = {
-        "phone": fake.unique_username(),
-        "password": get_settings().seed_password,
-        "role": "buyer",
-        **legal.versions(),
-    }
-    if code is not None:
-        body["referralCode"] = code
-    resp = s.post(oic, None, s.AUTH, "Register", body)
-    token = (s.ok(resp).get("result") or {}).get("token", "")
-    assert token, f"register {name}: {resp.text[:300]}"
-    actor = s.Actor(body["phone"], token, "buyer", s._sub(token))
-    oic.actors[name] = actor
-    oic.data.setdefault("nuv_registered_at", {})[name] = time.monotonic()
-    return actor
 
 
 def list_my_response(oic: s.OicWorld, actor: s.Actor | None) -> httpx.Response:

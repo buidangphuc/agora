@@ -43,7 +43,7 @@ def limited_campaign(world: World, price: int, cap: int, limit: int) -> None:
     campaign = fh.seed_flash_campaign(
         st["seller"].token, st["listing"], cap, price, per_buyer_limit=limit
     )
-    st.update(campaign=campaign, sale=price, cap=cap, sold_before=fs.flash_sold(campaign))
+    st.update(campaign=campaign, sale=price, cap=cap)
 
 
 @then(parsers.parse('the order of "{label}" is refused because {allowed:d} units are allowed'))

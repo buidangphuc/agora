@@ -8,11 +8,8 @@ from __future__ import annotations
 
 from tests.e2e.support import oic_order_support as s
 
-# Overlay (e2e/compose/standing.yaml): PAYMENT_DEADLINE=45s,
-# PAYMENT_REMINDER_BEFORE=30s, LIFECYCLE_SWEEP_INTERVAL=2s.
-DEADLINE_S = 45.0
+# LIFECYCLE_SWEEP_INTERVAL of e2e/compose/standing.yaml.
 SWEEP_S = 2.0
-EXPIRY_WAIT_S = DEADLINE_S + 3 * SWEEP_S + 20
 
 
 def place(w: s.OicWorld, buyer: s.Actor, listing: str, qty: int, method: str) -> str:

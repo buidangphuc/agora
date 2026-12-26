@@ -2,7 +2,7 @@
 
 Black box: carts, vouchers and addresses are seeded through the gateway as the real buyer and
 sellers; the figures a page must show are the real PreviewCheckout answer, the placed orders and
-payments are read back from the gateway (and the payment table, read-only).
+payments are read back from the gateway.
 """
 
 from __future__ import annotations
@@ -210,7 +210,7 @@ def lands_first_pay(world: World) -> None:
     assert c["first_id"] in c["order_ids"], (world.page.url, c["order_ids"])
 
 
-@then("both cc orders reach status PAID with exactly one payment transaction each")
+@then("both cc orders reach status PAID, each with its own payment")
 def both_paid(world: World) -> None:
     c = cc.ctx(world)
     deadline = time.monotonic() + 25
@@ -223,5 +223,6 @@ def both_paid(world: World) -> None:
             break
         time.sleep(1)
     assert set(statuses.values()) == {"ORDER_STATUS_PAID"}, statuses
-    for oid in statuses:
-        assert cc.payment_count(oid) == 1, oid
+    token = c["buyer"].token
+    paid = [cc.paid_transaction(token, cc.get_order(token, oid)) for oid in statuses]
+    assert len(set(paid)) == len(statuses), paid

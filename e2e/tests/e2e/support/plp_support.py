@@ -3,8 +3,7 @@
 Everything goes through the public edge (Connect JSON). Actors are separate registered users
 (one seller per scenario, distinct buyers), listings are priced so an order's payment amount is
 the spec's figure (shipping is not part of the payment: the order total is price x quantity).
-Ledger rows are read through the gateway (`ListLedgerEntries`, `GetWalletBalance`); the
-reference of a row (not on the wire) and the store scenarios use psql, see `plp_stack`.
+Ledger rows are read through the gateway (`ListLedgerEntries`, `GetWalletBalance`).
 """
 
 from __future__ import annotations
@@ -16,6 +15,7 @@ from typing import Any
 
 import httpx
 
+from config.settings import get_settings
 from tests.e2e.support import oic_order_support as o
 from tests.e2e.support import plp_stack as stack
 from tests.e2e.support.oic_order_support import Actor, OicWorld, code_of, ok, post
@@ -209,13 +209,24 @@ def parse_ts(text: str) -> datetime:
     return datetime.fromisoformat(text.replace("Z", "+00:00")).astimezone(timezone.utc)
 
 
+def require_hold_wait(margin_s: float = 4.0) -> float:
+    """The payout hold window in seconds; fails at once when it is too long to wait out."""
+    settings = get_settings()
+    window = settings.payout_hold_s
+    assert window + margin_s <= settings.max_wait_s, (
+        f"PAYOUT_HOLD_WINDOW is {window:.0f}s, longer than PLP_MAX_WAIT_S={settings.max_wait_s:.0f}s: "
+        "this scenario needs an environment with a short window"
+    )
+    return window
+
+
 def wait_past_window(created_at: str, margin_s: float = 4.0) -> None:
     """Block until the credit written at `created_at` is older than the hold window.
 
     Deadline loop on the wall clock (host and containers share it), never a fixed sleep; fails
     fast, naming the overlay, when the window is too long to wait out.
     """
-    window = stack.require_hold_wait(margin_s)
+    window = require_hold_wait(margin_s)
     deadline = parse_ts(created_at).timestamp() + window + margin_s
     while time.time() < deadline:
         time.sleep(min(1.0, max(0.1, deadline - time.time())))
@@ -223,7 +234,7 @@ def wait_past_window(created_at: str, margin_s: float = 4.0) -> None:
 
 def credit_and_age(w: OicWorld, seller: Actor, b: Actor, listing: str, price: int) -> str:
     """One paid order of `listing`, its credit observed and older than the hold window."""
-    stack.require_hold_wait()  # fail fast before paying anything
+    require_hold_wait()  # fail fast before paying anything
     order_id, tx_id = place_and_pay(w, b, listing)
     entry = wait_rows(w, seller, SETTLEMENT, price, 1)[-1]
     wait_past_window(entry["createdAt"])

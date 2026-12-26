@@ -2,7 +2,7 @@
 
 Black box: shops, vouchers, addresses and carts are seeded through the gateway; the figures a
 page must show are read from the real `PreviewCheckout` the frontend itself calls, never
-recomputed here. Payment transactions are counted with a read-only query on payment_db.
+recomputed here.
 """
 
 from __future__ import annotations
@@ -16,7 +16,6 @@ from src.api.services.base_service import BaseService
 from src.core import ServiceFactory
 from src.utils import get_test_data_manager
 from tests.e2e.support import d2_support as d2
-from tests.e2e.support import plp_stack as stack
 from tests.e2e.support import voucher_scope_support as vs
 from tests.e2e.support.world import World
 
@@ -115,14 +114,16 @@ def get_order(token: str, order_id: str) -> dict[str, Any]:
         svc.close()
 
 
-def payment_count(order_id: str) -> int:
-    """Number of payment transactions of an order (read-only)."""
-    out = stack.docker(
-        "exec", stack.postgres_container(), "psql", "-U", "postgres", "-d", "payment_db",
-        "-v", "ON_ERROR_STOP=1", "-At", "-c",
-        f"SELECT count(*) FROM payment_transactions WHERE order_id = '{order_id}'",
-    )  # fmt: skip
-    return int(out.stdout.strip() or 0)
+def paid_transaction(token: str, order: dict[str, Any]) -> str:
+    """The id of the payment that settled this order in full."""
+    svc = BaseService(token=token)
+    try:
+        tx = svc.post(PAYMENT_PATH + "GetPayment", {"orderId": order["id"]}).get("transaction", {})
+    finally:
+        svc.close()
+    assert tx.get("status") == "PAYMENT_STATUS_PAID", tx
+    assert n(tx.get("amount")) == n(order.get("totalAmount")), (tx, order)
+    return tx["id"]
 
 
 def base(world: World) -> str:

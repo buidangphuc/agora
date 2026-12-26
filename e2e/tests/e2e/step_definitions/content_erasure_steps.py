@@ -4,19 +4,7 @@ from __future__ import annotations
 
 from pytest_bdd import given, parsers
 
-from tests.e2e.support import erasure_events_support as ev
 from tests.e2e.support import oic_order_support as s
-
-GROUPS = {
-    "engagement": ev.ENGAGEMENT_GROUP,
-    "chat": ev.CHAT_GROUP,
-    "notification": ev.NOTIFICATION_GROUP,
-}
-DLQS = {
-    "engagement": ev.ENGAGEMENT_DLQ,
-    "chat": ev.CHAT_DLQ,
-    "notification": ev.NOTIFICATION_DLQ,
-}
 
 
 def _buyer(oic, name: str) -> s.Actor:

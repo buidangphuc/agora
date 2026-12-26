@@ -6,31 +6,18 @@ Container and image names come from the environment with the local compose defau
     PLP_<SVC>_CONTAINER / PLP_<SVC>_IMAGE   e.g. PLP_PAYMENT_CONTAINER
     PLP_POSTGRES_CONTAINER                  default agora-postgres-1
     PLP_REDPANDA_CONTAINER                  default agora-redpanda-1
-    PLP_MAX_WAIT_S                          longest hold-window wait a scenario may sit through
-
-Hold-back scenarios that wait out the window need the short-window overlay
-(`e2e/compose/standing.yaml`: PAYOUT_HOLD_WINDOW=20s on payment).
-The effective window is read from the running container's environment, so a stack without
-the overlay fails the wait guard with a message naming the overlay instead of sleeping for
-7 days.
 """
 
 from __future__ import annotations
 
-import json
 import os
-import re
 import subprocess
 import time
 from datetime import datetime, timezone
 
 from config.settings import get_settings
 
-DEFAULT_HOLD_DAYS = 7
-OVERLAY = "e2e/compose/standing.yaml"
-SETTLEMENT_GROUP = os.getenv("PLP_SETTLEMENT_GROUP", "payment.settlement")
 _DOCKER_TIMEOUT_S = 90
-_UNITS = {"ns": 1e-9, "us": 1e-6, "µs": 1e-6, "ms": 1e-3, "s": 1.0, "m": 60.0, "h": 3600.0}
 
 
 def _key(service: str) -> str:
@@ -52,10 +39,6 @@ def redpanda_container() -> str:
 
 def stack_network() -> str:
     return os.getenv("STACK_NETWORK", "agora_default")
-
-
-def max_wait_s() -> float:
-    return float(os.getenv("PLP_MAX_WAIT_S", "180"))
 
 
 def docker(*args: str, check: bool = True, timeout: int = _DOCKER_TIMEOUT_S):
@@ -81,57 +64,6 @@ def wait_settled(service: str, settle_s: float = 35.0, timeout: float = 90.0) ->
         time.sleep(1)
 
 
-# ── Go durations ─────────────────────────────────────────────────────────
-def parse_go_duration(text: str) -> float | None:
-    """Seconds of a Go duration such as `20s`, `1m30s`, `168h0m0s`; None when unparsable."""
-    text = text.strip()
-    parts = re.findall(r"(\d+(?:\.\d+)?)(ns|us|µs|ms|s|m|h)", text)
-    if not parts or "".join(n + u for n, u in parts) != text:
-        return None
-    return sum(float(n) * _UNITS[u] for n, u in parts)
-
-
-# ── Effective hold window ────────────────────────────────────────────────
-def container_env(service: str) -> dict[str, str]:
-    out = docker("inspect", container_name(service), "--format", "{{json .Config.Env}}").stdout
-    env: dict[str, str] = {}
-    for item in json.loads(out) or []:
-        name, _, value = item.partition("=")
-        env[name] = value
-    return env
-
-
-def hold_window_s() -> float:
-    """Hold window (seconds) the running payment is configured with.
-
-    PAYOUT_HOLD_WINDOW (Go duration) wins over PAYOUT_HOLD_DAYS (default 7), as in the spec.
-    """
-    env = container_env("payment")
-    raw = (env.get("PAYOUT_HOLD_WINDOW") or "").strip()
-    if raw:
-        parsed = parse_go_duration(raw)
-        if parsed is not None:
-            return parsed
-    days = (env.get("PAYOUT_HOLD_DAYS") or "").strip()
-    if days.lstrip("-").isdigit():
-        return int(days) * 86400.0
-    return DEFAULT_HOLD_DAYS * 86400.0
-
-
-def require_hold_wait(margin_s: float = 4.0) -> float:
-    """Seconds a scenario waits for a credit to leave the window; fails fast without the overlay."""
-    window = hold_window_s()
-    wait = window + margin_s
-    if wait > max_wait_s():
-        raise AssertionError(
-            f"the payout hold window is {window:.0f}s (wait {wait:.0f}s > PLP_MAX_WAIT_S="
-            f"{max_wait_s():.0f}s): the short-window overlay is not active on payment; start "
-            f"the stack with `docker compose -f compose.yaml -f {OVERLAY} up -d` "
-            f"(or raise PLP_MAX_WAIT_S to wait out the default 7-day hold)"
-        )
-    return window
-
-
 # ── payment_db through psql ──────────────────────────────────────────────
 def psql(sql: str, check: bool = True) -> subprocess.CompletedProcess[str]:
     """Run one statement in payment_db as the superuser (rows as `a|b|c`, no headers)."""
@@ -140,11 +72,6 @@ def psql(sql: str, check: bool = True) -> subprocess.CompletedProcess[str]:
         "-v", "ON_ERROR_STOP=1", "-At", "-c", sql,
         check=check,
     )  # fmt: skip
-
-
-def psql_rows(sql: str) -> list[list[str]]:
-    out = psql(sql).stdout.strip()
-    return [line.split("|") for line in out.splitlines() if line]
 
 
 def sql_lit(value: str) -> str:
@@ -163,26 +90,6 @@ def start_payment() -> None:
 # ── rpk on the redpanda container ────────────────────────────────────────
 def rpk(*args: str, check: bool = True, timeout: int = 60) -> subprocess.CompletedProcess[str]:
     return docker("exec", redpanda_container(), "rpk", *args, check=check, timeout=timeout)
-
-
-def group_lag(group: str = SETTLEMENT_GROUP) -> int | None:
-    """TOTAL-LAG of the group, None when the group does not exist yet."""
-    proc = rpk("group", "describe", group, check=False)
-    if proc.returncode != 0 or re.search(r"STATE\s+Dead", proc.stdout):
-        return None
-    m = re.search(r"TOTAL-LAG\s+(\d+)", proc.stdout)
-    return int(m.group(1)) if m else None
-
-
-def wait_group_caught_up(group: str = SETTLEMENT_GROUP, timeout: float = 60.0) -> None:
-    deadline = time.monotonic() + timeout
-    lag: int | None = None
-    while time.monotonic() < deadline:
-        lag = group_lag(group)
-        if lag == 0:
-            return
-        time.sleep(1)
-    raise AssertionError(f"consumer group {group} did not catch up (lag {lag!r})")
 
 
 # ── Kafka records through confluent-kafka (bytes kept verbatim) ──────────

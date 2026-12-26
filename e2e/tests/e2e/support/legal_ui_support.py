@@ -1,19 +1,14 @@
 """Helpers for the frontend-legal-pages e2e features (change frontend-legal-pages).
 
 Black box: pages are read over HTTP or in the browser, the ledger through the gateway
-(PrivacyService.ListMyConsents), and "calls the gateway received" from the gateway
-container log (docker logs, one `edge.request` line per call naming the procedure).
+(PrivacyService.ListMyConsents).
 """
 
 from __future__ import annotations
 
 import re
-import time
-from datetime import datetime, timezone
 
 import httpx
-
-from tests.e2e.support import pear_edge_support as pe
 
 SLUGS = (
     "dieu-khoan-su-dung",
@@ -26,26 +21,8 @@ SLUGS = (
 )
 RMA_TARGET = "/chinh-sach-doi-tra"
 
-RECORD_PROC = "PrivacyService/RecordConsent"
-
 _TAG = re.compile(r"<[^>]+>")
 _COMMENT = re.compile(r"<!--.*?-->", re.S)
-
-
-def mark() -> str:
-    """UTC timestamp usable as `docker logs --since`."""
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
-
-
-def gateway_calls(procedure: str, since: str) -> int:
-    """Gateway log lines naming `procedure` since `since`."""
-    proc = pe.docker("logs", "--since", since, pe.gateway_container(), check=False)
-    text = proc.stdout + proc.stderr
-    return sum(1 for line in text.splitlines() if procedure in line)
-
-
-def settle_gateway_log() -> None:
-    time.sleep(2.0)
 
 
 def get(base: str, path: str) -> httpx.Response:

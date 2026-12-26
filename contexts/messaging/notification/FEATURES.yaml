@@ -567,7 +567,7 @@ features:
       integration:
         - "contexts/ordering/order/internal/app/wiring_test.go::TestRunSweepRemindsTheSellerOfALateOrderOnce"
         - "contexts/messaging/notification/internal/events/order_test.go::TestShipReminderNotifiesTheSellerOnce"
-    covered_by: "notification/order_work.feature::Order work: A late seller is reminded once and ships without a tracking code"
+    covered_by: "notification/order_work.feature::Order work: A shipment without a tracking code reaches the buyer feed once"
 
   - id: notification.order-work.unpaid-buyer
     title: "Order work: An unpaid order reminds and then expires its buyer end to end"

@@ -11775,7 +11775,7 @@ features:
         - "apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx::expired order shows the expiry message"
         - "apps/buyer/src/features/order/OrderList.test.tsx::a cancelled order shows Đã hủy and no pay link"
         - "contexts/ordering/order/internal/order/lifecycle_test.go::TestExpiryCancelsUnpaidOrderAndReleasesStock"
-    notes: "VERIFIED BY the tests above. Expiry on the stack is payment/unpaid_cancel.feature::Expired order's payment is cancelled and cannot be paid."
+    notes: "VERIFIED BY the tests above. A cancelled order on the stack is payment/unpaid_cancel.feature::Cancelled order's payment is cancelled and cannot be paid."
 
   - id: frontend.olc-a-shipped-order-row-offers-receipt-on-the-buyer-list
     title: "Order lifecycle: a shipped order row offers receipt on the buyer list"
@@ -17555,7 +17555,7 @@ features:
         - "apps/buyer/src/features/assistant/AssistantChat.test.tsx::asks once and never streams"
         - "apps/buyer/src/app/sellerRoutes.test.ts::/api/assistant/stream"
         - "apps/buyer/src/lib/gateway/ai.test.ts::shoppingAssistant maps request + response (bigint price → number)"
-    notes: "VERIFIED BY the tests above. A question is answered on the stack in frontend/buyer_ai_surfaces.feature::The vote reaches eval and is stored as a covert label."
+    notes: "VERIFIED BY the tests above. A question is answered on the stack in frontend/buyer_ai_surfaces.feature::The vote reaches eval and is stored."
 
   - id: buyer-ai-surfaces-ui.the-stream-route-is-gone
     title: "The stream route is gone"
@@ -18027,7 +18027,10 @@ features:
       - "The vote reaches eval and is stored as a covert label"
     tags: [ai-surfaces, eval-buyer-feedback]
     status: automated
-    covered_by: "frontend/buyer_ai_surfaces.feature::The vote reaches eval and is stored as a covert label"
+    tests:
+      integration:
+        - "contexts/ai/eval/internal/rpc/feedback_test.go::TestEarlyVoteStoredPendingThenAttached_ER34"
+    covered_by: "frontend/buyer_ai_surfaces.feature::The vote reaches eval and is stored"
     notes: "Only the stack shows that the request id made by ai is the id eval stores from the browser. The states of the thumbs are in AssistantChat.test.tsx."
 
   - id: eval-buyer-feedback.an-early-vote-is-kept

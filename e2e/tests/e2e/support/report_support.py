@@ -6,8 +6,6 @@ black box through the gateway. Reuses the oic actor helpers.
 
 from __future__ import annotations
 
-import time
-
 import httpx
 
 from tests.e2e.support import review_order_support as ros
@@ -51,16 +49,3 @@ def list_reports(
 
 def reports_of(admin: Actor, listing_id: str, status: str | None = None) -> list[dict]:
     return ros.ok(list_reports(admin, target_id=listing_id, status=status)).get("reports", [])
-
-
-def wait_seller_listing_known(listing_id: str, timeout: float = 30.0) -> None:
-    """The engagement service learns listing ownership from events; wait until it has the row."""
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        out = ros.engagement_psql(
-            f"SELECT count(*) FROM seller_listings WHERE listing_id = {ros.sql_lit(listing_id)}"
-        )
-        if out == "1":
-            return
-        time.sleep(1)
-    raise AssertionError(f"engagement never learned the owner of listing {listing_id}")

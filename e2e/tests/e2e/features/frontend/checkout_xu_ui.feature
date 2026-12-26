@@ -4,10 +4,10 @@ Feature: A buyer pays with xu at the checkout
   (change checkout-xu-ui)
 
   Scenario: CXU-17 A buyer pays with xu in the browser and cancels
-    Given a signed-in buyer with 900000 xu, a first purchase and an item of 200000 dong in the cart
+    Given a signed-in buyer with 30000 xu, a first purchase and an item of 10000 dong in the cart
     When the buyer opens the payment step and turns on "Dùng xu"
     Then the checkout asks for no payment method and the total is 0
     When the buyer places the xu order
     Then the browser lands on that order, which becomes paid without a payment page
     When the buyer cancels the xu order in the browser
-    Then the buyer has 900000 xu again
+    Then the buyer has 30000 xu again

@@ -264,4 +264,4 @@
 - **WHEN** the ship-by date of a cash-on-delivery order passes, two sweeps run, and the seller then ships the order without a tracking code
 - **THEN** the seller's `ListNotifications` returns exactly one "Đơn hàng đã quá hạn gửi" notification for the order, and none before the date
 - **AND** the buyer's list returns one shipped notification that does not mention a tracking code
-- **VERIFIED BY**: `e2e/tests/e2e/features/notification/order_work.feature` `Order work: A late seller is reminded once and ships without a tracking code`
+- **VERIFIED BY**: `contexts/ordering/order/internal/app/wiring_test.go` `TestRunSweepRemindsTheSellerOfALateOrderOnce`, `contexts/messaging/notification/internal/events/order_test.go` `TestShipReminderNotifiesTheSellerOnce`, `e2e/tests/e2e/features/notification/order_work.feature` `Order work: A shipment without a tracking code reaches the buyer feed once`
