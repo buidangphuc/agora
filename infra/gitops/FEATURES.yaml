@@ -7089,7 +7089,7 @@ features:
     services: [gitops]
     acceptance:
       - "When no FEATURES.yaml entry covers it"
-      - "Then the strict check reports it"
+      - "Then the strict check fails and names it"
     tags: [ops]
     status: not-testable
     tests:
@@ -7105,7 +7105,7 @@ features:
     services: [gitops]
     acceptance:
       - "When a covered app entry names only apps, the gateway or things that are no unit"
-      - "Then the strict check reports it, unless the entry sets no_backend"
+      - "Then the strict check fails and names it, unless the entry sets no_backend"
     tags: [ops]
     status: not-testable
     tests:
@@ -7121,7 +7121,7 @@ features:
     services: [gitops]
     acceptance:
       - "When a line of not-on-the-cluster.yaml names no scenario or has no reason"
-      - "Then the strict check reports it"
+      - "Then the strict check fails and names it"
     tags: [ops]
     status: not-testable
     tests:

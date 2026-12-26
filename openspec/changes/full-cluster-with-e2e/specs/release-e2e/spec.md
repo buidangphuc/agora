@@ -138,19 +138,19 @@ The check of the feature manifests SHALL fail for a scenario outside `@ops` with
 #### Scenario: A scenario outside @ops needs an owner
 
 - **WHEN** no FEATURES.yaml entry covers it
-- **THEN** the strict check reports it
+- **THEN** the strict check fails and names it
 - **VERIFIED BY**: `e2e/scripts/tests/test_features_owners.py` `test_a_scenario_outside_the_operations_suite_needs_an_owner`
 
 #### Scenario: An entry of an app names a backend
 
 - **WHEN** a covered app entry names only apps, the gateway or things that are no unit
-- **THEN** the strict check reports it, unless the entry sets no_backend
+- **THEN** the strict check fails and names it, unless the entry sets no_backend
 - **VERIFIED BY**: `e2e/scripts/tests/test_features_owners.py` `test_an_entry_of_an_app_names_a_backend_besides_the_gateway`
 
 #### Scenario: A line of the list names a scenario and a reason
 
 - **WHEN** a line of not-on-the-cluster.yaml names no scenario or has no reason
-- **THEN** the strict check reports it
+- **THEN** the strict check fails and names it
 - **VERIFIED BY**: `e2e/scripts/tests/test_features_owners.py` `test_a_line_of_the_list_names_a_scenario_and_a_reason`
 
 #### Scenario: Scenarios per context are counted
