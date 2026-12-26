@@ -15,6 +15,7 @@ import (
 
 	"github.com/buidangphuc/agora/packages/go/pkg/consume"
 	"github.com/buidangphuc/agora/packages/go/pkg/kafkax"
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/events"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/ga4relay"
@@ -73,6 +74,19 @@ func TestRelayErasureDeletesClientMapRow(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, ok)
 	assert.Equal(t, "222.2", id)
+}
+
+func TestTheErasureThatIdentityProducesDeletesTheMappingOfThatUser(t *testing.T) {
+	store, rows := relayMappings(t)
+	require.NoError(t, store.Put(context.Background(), "user-1", "333.3"))
+	h, _ := relayErasureHandler(t, store)
+	value := testkit.GoldenEvent(t, "../../../../identity/identity/internal/identity/testdata/user_erased.golden.json",
+		&eventsv1.EventEnvelope{}, &identityv1.UserErased{})
+
+	require.NoError(t, h(context.Background(), consume.Record{Value: value}))
+
+	assert.Zero(t, rows("user-1"))
+	assert.Equal(t, 1, rows("buyer-keep"))
 }
 
 // Scenario: AUE-42 A replayed UserErased changes nothing

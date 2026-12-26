@@ -174,6 +174,24 @@ func TestCreateScoreWritesCategorical_ES05(t *testing.T) {
 	}
 }
 
+func TestCreateScoreSendsTheLabellerPseudonym(t *testing.T) {
+	var body struct{ Metadata map[string]string }
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		_, _ = io.WriteString(w, `{"id":"h1"}`)
+	}))
+	defer srv.Close()
+
+	err := newClient(srv.URL, 5*time.Second).CreateScore(t.Context(),
+		langfuse.Score{ID: "h1", TraceID: "t1", Name: "human_relevance", Value: "fail", Metadata: map[string]string{"labeller": "0123456789abcdef"}})
+	if err != nil {
+		t.Fatalf("CreateScore: %v", err)
+	}
+	if len(body.Metadata) != 1 || body.Metadata["labeller"] != "0123456789abcdef" {
+		t.Errorf("metadata = %v, want only the labeller pseudonym", body.Metadata)
+	}
+}
+
 func TestCreateScoreRejectedIsAnError_ES07(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		http.Error(w, "bad", http.StatusBadRequest)

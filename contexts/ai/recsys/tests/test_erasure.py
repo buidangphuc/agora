@@ -10,8 +10,10 @@ Scenarios AUE-19 to AUE-23 (ml-stores-erasure). Contract the implementation must
 
 from __future__ import annotations
 
+import json
 import logging
 import re
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -22,6 +24,10 @@ from recsys.erasure.consumer import ErasureConsumer
 USER = "user-7f3a-secret-id"
 OTHER = "user-9b21"
 DLQ = "identity.events.recsys.dlq"
+PRODUCED = (
+    Path(__file__).resolve().parents[3]
+    / "identity/identity/internal/identity/testdata/user_erased.golden.json"
+)
 
 
 def _varint(n: int) -> bytes:
@@ -363,3 +369,19 @@ def test_aue19_readme_documents_the_erasure_consumer():
     text = (Path(__file__).resolve().parents[1] / "README.md").read_text()
     for needle in ("recsys.erasure", "ERASURE_CONSUMER_GROUP", "ERASURE_DLQ_TOPIC", DLQ):
         assert needle in text
+
+
+def test_the_erasure_that_identity_produces_removes_the_keys_of_that_user():
+    golden = json.loads(PRODUCED.read_text())
+    event, payload = golden["envelope"], golden["payload"]
+    body = _ld(1, payload["userId"].encode())
+    body += b"".join(_ld(2, role.encode()) for role in payload["roles"])
+    body += _ld(3, b"\x08\x01")
+    redis = Redis(user_keys(payload["userId"]) + user_keys(OTHER))
+    consumer, source, producer, *_ = build(
+        [Msg(envelope(event["type"], body, event["eventId"]))], redis=redis
+    )
+    stats = consumer.run()
+    assert (stats.erased, stats.poison) == (1, 0)
+    assert sorted(redis.store) == sorted(user_keys(OTHER))
+    assert source.commits >= 1 and producer.sent == []

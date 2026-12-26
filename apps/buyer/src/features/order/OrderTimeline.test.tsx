@@ -7,13 +7,22 @@ import { render, screen } from "@testing-library/react";
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
 
-import type { ViewShipment } from "@/lib/gateway/orders";
+import {
+  type ViewShipment,
+  getSagaState,
+  getShipmentTracking,
+} from "@/lib/gateway/orders";
 import { ShipmentStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 
 import { OrderTimeline } from "./OrderTimeline";
+import { OrderTimelineSection } from "./OrderTimelineSection";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
+}));
+vi.mock("@/lib/gateway/orders", () => ({
+  getSagaState: vi.fn(),
+  getShipmentTracking: vi.fn(),
 }));
 vi.mock("./actions", () => ({
   reorderAction: vi.fn(),
@@ -188,5 +197,16 @@ describe("OrderTimeline", () => {
     );
     expect(screen.getByRole("alert")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Mua lại" })).toBeNull();
+  });
+});
+
+describe("OrderTimelineSection", () => {
+  it("renders the timeline from the shipment and saga of the order", async () => {
+    vi.mocked(getShipmentTracking).mockResolvedValue(shipmentWithCheckpoints);
+    vi.mocked(getSagaState).mockResolvedValue([]);
+    render(await OrderTimelineSection({ orderId: "o1" }));
+    expect(getShipmentTracking).toHaveBeenCalledWith("o1");
+    expect(getSagaState).toHaveBeenCalledWith("o1");
+    expect(screen.getByTestId("order-timeline")).toHaveTextContent("TRK123");
   });
 });

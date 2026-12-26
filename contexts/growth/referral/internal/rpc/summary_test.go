@@ -53,6 +53,23 @@ func TestSummaryScopedToPrincipal(t *testing.T) {
 	}
 }
 
+func TestAnErasedInviterHasNoReferral(t *testing.T) {
+	repo := fake.NewInMemoryReferralRepo()
+	h := handlerFor(t, repo)
+	if _, err := h.CreateReferralCode(userCtx("alice"), &referralv1.CreateReferralCodeRequest{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.GetMyReferral(userCtx("alice"), &referralv1.GetMyReferralRequest{}); err != nil {
+		t.Fatalf("before the erasure: %v", err)
+	}
+	if err := repo.EraseUser(context.Background(), "alice"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.GetMyReferral(userCtx("alice"), &referralv1.GetMyReferralRequest{}); status.Code(err) != codes.NotFound {
+		t.Fatalf("after the erasure: %v, want NotFound", err)
+	}
+}
+
 func TestRedeemRefusalsAreFailedPreconditionWithVietnameseMessages(t *testing.T) {
 	repo := fake.NewInMemoryReferralRepo()
 	h := handlerFor(t, repo)

@@ -88,6 +88,16 @@ describe("ReviewList", () => {
     );
   });
 
+  it("page 1 of 105 reviews shows 10 and ends the pagination at page 11", async () => {
+    await renderList({ reviews: makeReviews(10), total: 105 });
+    expect(screen.getAllByTestId("review-item")).toHaveLength(10);
+    expect(screen.getByRole("link", { name: "Trang 11" })).toHaveAttribute(
+      "href",
+      "/listing/L?rpage=11#reviews",
+    );
+    expect(screen.queryByRole("link", { name: "Trang 12" })).toBeNull();
+  });
+
   it("shows an Empty with a way out when no review matches the filter", async () => {
     await renderList({
       reviews: [],

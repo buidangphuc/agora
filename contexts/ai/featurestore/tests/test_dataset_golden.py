@@ -9,6 +9,7 @@ from test_materialize import ev, fact
 from featurestore import cli
 
 GOLDEN = Path(__file__).parent / "golden" / "datasets" / "als_interactions" / "v4"
+RANK_GOLDEN = Path(__file__).parent / "golden" / "datasets" / "rank_training" / "v2"
 STEM = "as_of=20261009T120000Z"
 
 
@@ -45,4 +46,31 @@ def test_the_built_dataset_equals_the_golden_that_recsys_reads(dirs, env):
     for directory, found in ((dirs[1] / "datasets/als_interactions/v4", manifest), (GOLDEN, golden_manifest)):
         content = (directory / f"{STEM}.parquet").read_bytes()
         assert found["file_sha256"] == hashlib.sha256(content).hexdigest()
+    assert {**manifest, "file_sha256": ""} == {**golden_manifest, "file_sha256": ""}
+
+
+def test_the_built_ranking_dataset_equals_the_golden_that_recsys_reads(dirs, env):
+    write_inputs(
+        dirs[0],
+        [
+            ev("i1", "impression", "u1", "L1", h(5), impression="I1", position=1),
+            ev("i2", "impression", "u1", "L2", h(5), impression="I1", position=2),
+            ev("i3", "impression", "u1", "L3", h(5), impression="I1", position=3),
+            ev("c1", "click", "u1", "L1", h(4), impression="I1"),
+            ev("a2", "add_to_cart", "u1", "L2", h(4), impression="I1"),
+        ],
+    )
+    assert cli.main(["dataset"], env=env) == 0
+    schema, rows, manifest = _read(dirs[1] / "datasets" / "rank_training" / "v2")
+    golden_schema, golden_rows, golden_manifest = _read(RANK_GOLDEN)
+
+    assert schema.equals(golden_schema)
+    assert rows == golden_rows
+    assert [(r["listing_id"], r["position"], r["label"]) for r in rows] == [
+        ("L1", 1, 1),
+        ("L2", 2, 2),
+        ("L3", 3, 0),
+    ]
+    content = (RANK_GOLDEN / f"{STEM}.parquet").read_bytes()
+    assert golden_manifest["file_sha256"] == hashlib.sha256(content).hexdigest()
     assert {**manifest, "file_sha256": ""} == {**golden_manifest, "file_sha256": ""}

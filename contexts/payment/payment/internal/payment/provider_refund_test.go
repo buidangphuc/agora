@@ -232,6 +232,32 @@ func TestAFailedRefundWaitsForAnAdminAndSucceedsAfterARetry(t *testing.T) {
 	}
 }
 
+func TestASellerRefundThatTheProviderRefusesFailsAfterTenTriesAndSucceedsAfterARetry(t *testing.T) {
+	ctx := context.Background()
+	r := postgresAttemptRig(t)
+	r.order("o1", 300000)
+	r.pay("o1")
+	tx, err := r.svc.FindTransaction(ctx, "o1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, _, err := r.svc.RefundPayment(ctx, tx.ID, "R", 911, "damaged"); err != nil {
+		t.Fatal(err)
+	}
+	for range 10 {
+		r.sweep()
+		r.clock.add(6 * time.Hour)
+	}
+	if failed := r.wantRefund("rpc:R", store.ProviderRefundFailed, 911, 10); failed.Tries != 10 {
+		t.Fatalf("refund %+v, want ten tries", failed)
+	}
+	if _, err := r.svc.RetryProviderRefund(ctx, "rpc:R", "", "fp"); err != nil {
+		t.Fatal(err)
+	}
+	r.sweep()
+	r.wantRefund("rpc:R", store.ProviderRefundSucceeded, 911, 11)
+}
+
 func TestARefundPaidByHandIsNeverSentAgain(t *testing.T) {
 	ctx := context.Background()
 	r := memoryAttemptRig(t)

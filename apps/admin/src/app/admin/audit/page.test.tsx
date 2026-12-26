@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { redirect } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -185,5 +185,50 @@ describe("AuditPage", () => {
     } as never);
     render(await AuditPage({ searchParams: Promise.resolve({}) }));
     expect(screen.getByText("Không có sự kiện nào")).toBeInTheDocument();
+  });
+
+  it("walks 25 events over two pages by the next page link", async () => {
+    const page = (from: number, count: number, nextCursor: string) =>
+      vi.mocked(queryAuditLog).mockResolvedValueOnce({
+        status: "ok",
+        events: Array.from({ length: count }, (_, i) => ({
+          ...event,
+          id: `e-${from - i}`,
+          metadata: { seq: String(from - i) },
+        })),
+        nextCursor,
+      } as never);
+    const shown = () =>
+      screen
+        .getAllByRole("row")
+        .slice(1)
+        .map((r) => r.lastElementChild?.textContent);
+    const seqs = (from: number, count: number) =>
+      Array.from({ length: count }, (_, i) => `seq=${from - i}`);
+
+    page(24, 20, "20");
+    render(
+      await AuditPage({ searchParams: Promise.resolve({ target_id: "o-1" }) }),
+    );
+    expect(shown()).toEqual(seqs(24, 20));
+    const next = new URL(
+      screen.getByRole("link", { name: "Trang sau" }).getAttribute("href") ??
+        "",
+      "http://admin.test",
+    );
+    cleanup();
+
+    page(4, 5, "");
+    render(
+      await AuditPage({
+        searchParams: Promise.resolve(Object.fromEntries(next.searchParams)),
+      }),
+    );
+    expect(vi.mocked(queryAuditLog).mock.lastCall).toEqual([
+      expect.objectContaining({ targetId: "o-1" }),
+      "20",
+    ]);
+    expect(shown()).toEqual(seqs(4, 5));
+    expect(screen.queryByRole("link", { name: "Trang sau" })).toBeNull();
   });
 });

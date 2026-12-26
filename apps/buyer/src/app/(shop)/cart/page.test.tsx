@@ -144,6 +144,35 @@ describe("/cart page", () => {
     ).toHaveAttribute("href", "/checkout?items=a%2Cb");
   });
 
+  it("keeps each shop's item in its own linked group and sums both in the subtotal", async () => {
+    vi.mocked(getCartWithShopNames).mockResolvedValue(
+      cartOf([
+        item("a", "s1", "Shop Alpha"),
+        { ...item("b", "s2", "Shop Beta"), unitPrice: 200000 },
+      ]),
+    );
+    await renderPage();
+    const linksOf = (group: HTMLElement) =>
+      within(group)
+        .getAllByRole("link")
+        .map((l) => [l.textContent, l.getAttribute("href")]);
+    expect(screen.getAllByTestId("cart-shop-group").map(linksOf)).toEqual([
+      [
+        ["Shop Alpha", "/shop/s1"],
+        ["Sản phẩm a", "/listing/l-a"],
+      ],
+      [
+        ["Shop Beta", "/shop/s2"],
+        ["Sản phẩm b", "/listing/l-b"],
+      ],
+    ]);
+    expect(screen.queryByText(/Shop #/)).not.toBeInTheDocument();
+    expect(
+      within(screen.getByTestId("order-summary")).getByText(/Tạm tính/)
+        .nextElementSibling,
+    ).toHaveTextContent("300.000");
+  });
+
   it("disables Mua hàng and explains with an Alert when the kill-switch is off", async () => {
     vi.mocked(isCheckoutEnabled).mockResolvedValue(false);
     vi.mocked(getCartWithShopNames).mockResolvedValue(

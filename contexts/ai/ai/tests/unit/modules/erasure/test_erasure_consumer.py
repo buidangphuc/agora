@@ -11,8 +11,10 @@ Contract the implementation must offer:
 
 from __future__ import annotations
 
+import json
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, cast
 from urllib.parse import quote
 
@@ -41,6 +43,10 @@ CHAT = "chat:session"
 QUOTA = "quota"
 RATE = "rate-limit"
 DLQ_TOPIC = "identity.events.ai.dlq"
+PRODUCED = (
+    Path(__file__).resolve().parents[6]
+    / "identity/identity/internal/identity/testdata/user_erased.golden.json"
+)
 WINDOW_SECONDS = 86400
 MARGIN_SECONDS = 3600
 POLICY = QuotaPolicy(
@@ -409,3 +415,24 @@ async def test_aue_36_prefix_sharing_quota_subject_kept() -> None:
     await run(build(Source([user_erased("abc")]), Dlq(), redis))
 
     assert kept <= await all_keys(redis)
+
+
+async def test_the_erasure_that_identity_produces_removes_the_keys_of_that_user() -> (
+    None
+):
+    golden = json.loads(PRODUCED.read_text())
+    payload = golden["payload"]
+    body = _ld(1, payload["userId"].encode())
+    body += b"".join(_ld(2, role.encode()) for role in payload["roles"])
+    body += _ld(3, b"\x08\x01")
+    redis = FlakyRedis()
+    seeded = await seed(redis, payload["userId"], OTHER)
+    source, dlq = Source([envelope(golden["envelope"]["type"], body)]), Dlq()
+
+    await run(build(source, dlq, redis))
+
+    assert await all_keys(redis) == set(seeded[OTHER].keys) | {
+        seeded[payload["userId"]].reservation
+    }
+    assert source.commits == [0]
+    assert dlq.sent == []

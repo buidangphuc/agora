@@ -233,6 +233,25 @@ func TestAVoidedRewardIsNotEarnedAgain(t *testing.T) {
 	})
 }
 
+func TestAVoidedRewardLeavesTheInviterNothing(t *testing.T) {
+	onEachBackend(t, func(t *testing.T, b *backend) {
+		id := heldInOwnShop(t, b.repo, "alice", "bob", "O1")
+		if err := decide(b.repo, id, store.ResolutionVoid, "admin"); err != nil {
+			t.Fatal(err)
+		}
+		sweepAt(t, b.repo, t0.Add(48*time.Hour), 0)
+		if totals, err := b.repo.RewardTotals(context.Background(), "alice"); err != nil || totals != (store.RewardTotals{}) {
+			t.Errorf("totals = %+v, %v; want nothing pending or released", totals, err)
+		}
+		if rows, err := b.repo.ListRewards(context.Background(), "alice", 10, 0); err != nil || len(rows) != 0 {
+			t.Errorf("rewards of the inviter = %v, %v; want none", rows, err)
+		}
+		if got := releasedFor(t, b); got != nil {
+			t.Errorf("released events for %v, want none", got)
+		}
+	})
+}
+
 func TestErasureEndsTheHeldRewardsOfTheInviter(t *testing.T) {
 	onEachBackend(t, func(t *testing.T, b *backend) {
 		heldInOwnShop(t, b.repo, "alice", "bob", "O1")

@@ -3,14 +3,17 @@ package rpc_test
 import (
 	"context"
 	"errors"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
 
 	"google.golang.org/grpc/codes"
 
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/payment"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
@@ -130,5 +133,72 @@ func TestTheAuditTargetOfLooseMoneyFitsTheAuditLog(t *testing.T) {
 	})
 	if err != nil || target != strings.Repeat("t", 64) {
 		t.Fatalf("target %q, %v, want 64 characters of the provider transaction", target, err)
+	}
+}
+
+type refundFlow struct {
+	t   *testing.T
+	h   *rpc.Handler
+	svc *payment.Service
+	id  string
+}
+
+func paidOnline(t *testing.T) *refundFlow {
+	t.Helper()
+	f := &refundFlow{t: t}
+	orders := &mockOrderClient{orders: map[string]*orderv1.Order{"o1": {
+		Id: "o1", BuyerId: "buyer-1", SellerId: "seller-1", TotalAmount: 50000, Currency: "VND", CheckoutId: "c1",
+		Status: orderv1.OrderStatus_ORDER_STATUS_PENDING, PaymentMethod: paymentv1.PaymentMethod_PAYMENT_METHOD_MOCK_MOMO,
+	}}}
+	f.svc = newStores().service(t, orders)
+	f.h = newHandler(t, f.svc, permissiveAudit)
+	f.id = startAttempt(t, f.h, "o1").GetAttempt().GetId()
+	f.pay()
+	return f
+}
+
+func (f *refundFlow) pay() string {
+	f.t.Helper()
+	res, err := f.h.CompleteMockPayment(principalCtx("buyer-1", auth.TypeUser), &paymentv1.CompleteMockPaymentRequest{
+		AttemptId: f.id, Outcome: paymentv1.MockPaymentOutcome_MOCK_PAYMENT_OUTCOME_SUCCESS,
+	})
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	q, err := url.ParseQuery(res.GetCallbackQuery())
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	return q.Get("txn_id")
+}
+
+func (f *refundFlow) sweep() {
+	f.t.Helper()
+	if err := f.svc.SweepRefunds(context.Background()); err != nil {
+		f.t.Fatal(err)
+	}
+}
+
+func (f *refundFlow) onlyRefund(req *paymentv1.ListProviderRefundsRequest) *paymentv1.ProviderRefund {
+	f.t.Helper()
+	res, err := f.h.ListProviderRefunds(adminCtx(), req)
+	if err != nil || len(res.GetRefunds()) != 1 {
+		f.t.Fatalf("%v, %v, want one refund", res, err)
+	}
+	return res.GetRefunds()[0]
+}
+
+func TestASecondPaymentIsListedAsReturnedAndTheOrderStaysPaid(t *testing.T) {
+	f := paidOnline(t)
+	second := f.pay()
+	f.sweep()
+	got := f.onlyRefund(&paymentv1.ListProviderRefundsRequest{UnmatchedOnly: true})
+	if got.GetProviderTxnId() != second || got.GetAmount() != 50000 || got.GetStatus() != paymentv1.ProviderRefundStatus_PROVIDER_REFUND_STATUS_SUCCEEDED ||
+		got.GetUnmatchedReason() != paymentv1.UnmatchedMoneyReason_UNMATCHED_MONEY_REASON_DUPLICATE_PAYMENT {
+		t.Fatalf("refund %v, want the whole second payment %s returned", got, second)
+	}
+	res, err := f.h.GetPayment(principalCtx("buyer-1", auth.TypeUser), &paymentv1.GetPaymentRequest{OrderId: "o1"})
+	if err != nil || res.GetTransaction().GetStatus() != paymentv1.PaymentStatus_PAYMENT_STATUS_PAID || res.GetTransaction().GetAmount() != 50000 {
+		t.Fatalf("%v, %v, want the order still paid", res, err)
 	}
 }
