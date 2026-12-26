@@ -28,9 +28,9 @@ Data: none (test accounts and listings are created through the gateway; fixtures
 ## Two suites
 
 - **e2e** (the default) runs after a deploy, over the public hosts. No scenario stops, recreates or reconfigures a service.
-- **Operations suite** (`tests/e2e/features/ops`, marker `ops`, 6 scenarios) runs on request: recovery of the gateway, the checkout
-  kill-switch, telemetry in the cockpit, dashboards on a fresh Grafana, judge verdicts in Langfuse. pytest leaves it out unless
-  `-m` names `ops` (`conftest.py`).
+- **Operations suite** (`tests/e2e/features/ops`, marker `ops`, 7 scenarios) runs on request: recovery of the gateway, the checkout
+  kill-switch, telemetry in the cockpit, dashboards on a fresh Grafana, judge verdicts in Langfuse, the labelling queue
+  of eval. pytest leaves it out unless `-m` selects it by `ops` (`conftest.py`).
 
 ## Test lanes
 
@@ -46,7 +46,6 @@ fails collection). Select with `pytest -m <marker>`.
 | Parallel lane | `pytest -n 4 -m "not destructive"` | No Make target; pytest-xdist |
 | Destructive lane | `pytest -m destructive` | No Make target; serial, run after the parallel lane |
 | Operations suite | `tools/asdlc/wave/e2e.sh <worktree> <env> ops` | Serial, alone on a compose environment; needs the services listed under "Operations suite" |
-| With overlays | `tools/devenv/agora_env.py e2e --with-overlays <env> tests/e2e` | Brings up the overlay of every `@overlay_<name>` scenario, then restores the services (`compose/README.md`) |
 
 `destructive` scenarios need an idle stack and must never run in parallel (1 file today, `admin/payout_queue.feature`).
 The commands of this table need `AGORA_ENV` (see below), apart from `make collect`. Headed mode: `AGORA_ENV=main HEADLESS=false make smoke`.
@@ -112,8 +111,8 @@ The stack must be up for anything but `make collect`. Select an environment with
 
     tools/asdlc/wave/e2e.sh <worktree> <env> ops
 
-It runs `agora_env.py e2e --with-overlays <env> tests/e2e/step_definitions -m ops`: one scenario at a time, and Langfuse is started for the
-run and stopped afterwards. It needs the docker CLI on the host, nobody else on the environment, and `prometheus`, `otel-collector`
+It runs `agora_env.py e2e --with-overlays <env> tests/e2e/step_definitions -m ops`: one scenario at a time. Langfuse and the overlays
+(`compose/README.md`) come up for the run and go away afterwards. It needs the docker CLI on the host, nobody else on the environment, and `prometheus`, `otel-collector`
 (with `OTEL_ENABLED=true` for the gateway), `grafana` and an `eval` that migrated its database. Each scenario restores what it changed.
 
 ### Standing settings (`compose/standing.yaml`)

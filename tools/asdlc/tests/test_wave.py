@@ -173,11 +173,9 @@ def test_a_worktree_never_gets_the_go_stubs_of_another_contract(tmp_path, stamp,
     assert (work / "packages/go/gen/.contract").read_text().strip() == contract
 
 
-def run_e2e(tmp_path, *parts, tags="@overlay_a @overlay_b", codes=None):
+def run_e2e(tmp_path, *parts, codes=None):
     tree = tmp_path / "tree"
     (tree / "e2e/.venv/bin").mkdir(parents=True)
-    (tree / "e2e/tests").mkdir()
-    (tree / "e2e/tests/x.feature").write_text(f"{tags}\nFeature: x\n")
     python = tree / "e2e/.venv/bin/python"
     python.write_text(
         f'#!/bin/sh\nexec "{sys.executable}" -c \'import json, os, sys\nline = " ".join(sys.argv[1:])\n'
@@ -196,11 +194,7 @@ def run_e2e(tmp_path, *parts, tags="@overlay_a @overlay_b", codes=None):
 def test_the_default_e2e_parts_leave_the_operations_suite_out(tmp_path):
     out, ran = run_e2e(tmp_path)
     assert out.returncode == 0, out.stdout + out.stderr
-    assert [marks for _, marks in ran] == [
-        "not destructive and not ops and not needs_langfuse and not (overlay_a or overlay_b)",
-        "(overlay_a or overlay_b) and not ops and not needs_langfuse",
-        "destructive and not ops and not needs_langfuse and not (overlay_a or overlay_b)",
-    ]
+    assert [marks for _, marks in ran] == ["not destructive and not ops", "destructive and not ops"]
     assert "operations suite (part ops)" in out.stdout
 
 
@@ -214,12 +208,13 @@ def test_the_ops_part_runs_only_the_operations_suite_one_scenario_at_a_time(tmp_
 
 
 def test_a_default_part_without_scenarios_does_not_fail_the_run(tmp_path):
-    out, ran = run_e2e(tmp_path, tags="@buyer", codes={"-m destructive and": 5})
+    out, ran = run_e2e(tmp_path, codes={"-m destructive and": 5})
     assert out.returncode == 0, out.stdout + out.stderr
-    assert [marks for _, marks in ran] == ["not destructive and not ops and not needs_langfuse", "destructive and not ops and not needs_langfuse"]
+    assert len(ran) == 2
     assert "destructive: nothing to run" in out.stdout
 
 
-def test_an_unknown_e2e_part_is_refused(tmp_path):
-    out, ran = run_e2e(tmp_path, "operations")
+@pytest.mark.parametrize("part", ["operations", "overlays"])
+def test_an_unknown_e2e_part_is_refused(tmp_path, part):
+    out, ran = run_e2e(tmp_path, part)
     assert (out.returncode, ran) == (2, [])

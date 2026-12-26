@@ -164,7 +164,7 @@ features:
     tags: [ai, langfuse]
     status: automated
     covered_by: "ops/llm_judge.feature::An assistant trace gets four verdicts"
-    notes: "add-langfuse-llm-observability: e2e ops/llm_judge.feature::Traces are not readable without a project key passed on env langfuse (2026-11-28), opt-in lane -m langfuse"
+    notes: "add-langfuse-llm-observability: e2e ops/llm_judge.feature::Traces are not readable without a project key passed on env langfuse (2026-11-28), operations suite, -m ops"
 
   - id: llm-judge.experiment-run-scored
     title: "An experiment run is recorded and judged"

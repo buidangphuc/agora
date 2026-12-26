@@ -36,7 +36,7 @@ deploy them: chat answers from the mock backend and `search` keeps the settings 
 A scenario that needs an overlay carries the tag `@overlay_<name>`, where `<name>.override.yaml` (dashes as
 underscores) is the file. That tag is the only place that says so. A run brings the overlays up by itself:
 
-    python tools/devenv/agora_env.py e2e --with-overlays <env> tests/e2e -m "not langfuse"
+    python tools/devenv/agora_env.py e2e --with-overlays <env> tests/e2e -m ops
 
 It runs the untagged scenarios on the stack as it is, then recreates the services the needed overlays name, runs the
 tagged scenarios, and recreates those services without the overlays. Overlays on different services are active
@@ -55,7 +55,7 @@ profile for them and stops it afterwards.
 | Overlay | Used by | Effect |
 |---|---|---|
 | `langfuse-local.override.yaml` | `ops/llm_judge.feature` (`@ops @langfuse`), manual trials | ai `LANGFUSE_*` pointed at the real local Langfuse `http://langfuse-web:3000` with the dev keys `pk-lf-agora-local` / `sk-lf-agora-local` and `LANGFUSE_USER_ID_HMAC_KEY=agora-local-langfuse-hmac`; needs the `langfuse` profile |
-| `eval-labeling.override.yaml` | `frontend/admin_eval_labeling_ui.feature` (`@overlay_eval_labeling`) | publishes `eval` gRPC on `127.0.0.1:${EVAL_HOST_PORT:-50067}` and HTTP on `127.0.0.1:${EVAL_METRICS_HOST_PORT:-18067}`, and sets short `EVAL_*` worker intervals |
+| `eval-labeling.override.yaml` | `ops/eval_labeling.feature` (`@ops @overlay_eval_labeling`) | publishes `eval` gRPC on `127.0.0.1:${EVAL_HOST_PORT:-50067}` and HTTP on `127.0.0.1:${EVAL_METRICS_HOST_PORT:-18067}`, and sets short `EVAL_*` worker intervals |
 | `ga4-user-id.override.yaml` | no scenario today (`tools/asdlc/tests/test_agora_env.py` reads it) | `buyer` `GA4_USER_ID_HMAC_KEY` from `E2E_GA4_USER_ID_HMAC_KEY`, a throwaway value that `--with-overlays` generates per run and also gives to the test |
 
 ## The LLM fake (change ai-path-resilience)

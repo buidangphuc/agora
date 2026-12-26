@@ -31,12 +31,24 @@ def test_the_ops_marker_and_the_ops_folder_name_the_same_features():
 
 
 @pytest.mark.parametrize(
-    "args", [(), ("-m", "not destructive"), ("-m", "admin or buyer"), ("-m", "buyer or not ops")]
+    "args",
+    [
+        (),
+        ("-m", "not destructive"),
+        ("-m", "admin or buyer"),
+        ("-m", "buyer or not ops"),
+        ("-m", "not (langfuse and ops)"),
+    ],
 )
 def test_no_run_that_does_not_name_ops_collects_the_operations_suite(ops, args):
     assert ops
     got = _collected("tests", *args)
     assert got and not got & ops
+
+
+def test_an_expression_that_needs_the_marker_selects_a_part_of_the_suite(ops):
+    got = _collected("tests", "-m", "(ops) and (langfuse)")
+    assert got and got < ops
 
 
 def test_a_file_of_the_operations_suite_named_by_path_collects_nothing(ops):

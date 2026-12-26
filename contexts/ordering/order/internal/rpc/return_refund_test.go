@@ -102,6 +102,10 @@ func TestReturnRefund_Handler(t *testing.T) {
 		if err := e.setStatus(seller, id, orderv1.ReturnStatus_RETURN_STATUS_REFUNDED); err != nil {
 			t.Fatal(err)
 		}
+		got, err := e.h.GetReturnRequest(seller, &orderv1.GetReturnRequestRequest{Id: id})
+		if err != nil || got.GetReturnRequest().GetStatus() != orderv1.ReturnStatus_RETURN_STATUS_REFUNDED {
+			t.Fatalf("status: %v %v", got, err)
+		}
 		if e.refundRows(seller) != 1 {
 			t.Fatalf("want 1 ReturnRefunded row, got %d", e.refundRows(seller))
 		}

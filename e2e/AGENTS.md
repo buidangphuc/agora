@@ -36,9 +36,9 @@ Architecture is ported from `bds-qa-e2e-web`; this file is the local contract.
 ## Two suites
 
 - **e2e** (the default): runs after a deploy, over the public hosts. It never stops, recreates or reconfigures a service.
-- **Operations suite** (`features/ops`, marker `ops`): stops or recreates a service, turns a switch of the whole environment, or
-  reads Prometheus, Grafana or Langfuse. It runs on request, alone, on a compose environment:
-  `tools/asdlc/wave/e2e.sh <worktree> <env> ops`. pytest leaves it out unless `-m` names `ops`, also when you name its file.
+- **Operations suite** (`features/ops`, marker `ops`): stops or recreates a service, turns a switch of the whole environment, empties
+  tables, or reads Prometheus, Grafana or Langfuse. It runs on request, alone, on a compose environment:
+  `tools/asdlc/wave/e2e.sh <worktree> <env> ops`. pytest leaves it out unless `-m` selects it by `ops`, also when you name its file.
 - A new scenario goes to the operations suite only when a lower test cannot prove it. Put it in `features/ops` with `@ops` on the
   Feature line, and restore in teardown what it changes.
 
@@ -69,8 +69,8 @@ Gherkin tags become pytest markers (register new ones in `pyproject.toml`).
   (payload in `config/tags.py::TAG_PAYLOAD_MAP`). Seeding runs via `seed_by_tags`
   before steps — never seed heavy data inside `@smoke`.
 
-- `@overlay_<name>` needs `compose/<name>.override.yaml`; `agora_env.py e2e --with-overlays <env>` brings it up
-  (`compose/README.md`).
+- `@overlay_<name>` needs `compose/<name>.override.yaml`; only the operations suite uses one, and its
+  command brings it up (`compose/README.md`).
 
 ## Validate before a PR
 

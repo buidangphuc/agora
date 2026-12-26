@@ -447,7 +447,7 @@ WHEN `ENV` is staging, stage, prod or production, `config.Load` SHALL refuse a m
 #### Scenario: The eval address is set in the compose file
 - **WHEN** the gateway service block in `infra/compose/services.yaml` is read
 - **THEN** it sets `UPSTREAM_EVAL_ADDR` to the `eval` service address on port 50067
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/admin_eval_labeling_ui.feature` `Labeling UI: A labeler works through the queue in the browser` (the stack starts and an eval route answers)
+- **VERIFIED BY**: `e2e/tests/e2e/features/ops/eval_labeling.feature` `Labeling UI: A labeler works through the queue in the browser` (the stack starts and an eval route answers)
 
 ### Requirement: gateway is a unit of the root module with the ADR-0016 layout
 
