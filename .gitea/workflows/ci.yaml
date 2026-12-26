@@ -1,0 +1,57 @@
+name: ci
+run-name: "ci ${{ inputs.context || 'of a merge' }}"
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      context:
+        type: choice
+        required: true
+        default: changed
+        description: changed builds what has no green build yet, a name builds that context again
+        options: [changed, audit, growth, identity, edge, admin]
+
+jobs:
+  build:
+    runs-on: mac
+    timeout-minutes: 180
+    env:
+      CHECKOUT: .local/share/agora-ci/checkouts/${{ gitea.repository }}
+      CONTEXT: ${{ inputs.context }}
+    steps:
+      - name: check out main
+        run: |
+          mkdir -p ~/"$CHECKOUT"
+          cd ~/"$CHECKOUT"
+          git init -q
+          find .git -name '*.lock' -delete
+          git fetch -q "${{ gitea.server_url }}/${{ gitea.repository }}" +refs/heads/main:refs/remotes/origin/main
+          git checkout -qf --detach origin/main
+          git clean -qfdx
+      - name: test and build
+        run: |
+          cd ~/"$CHECKOUT"
+          uv run --no-project --with pyyaml python tools/devenv/pipeline.py ci "${CONTEXT:-changed}"
+
+  automatic:
+    needs: build
+    if: always()
+    runs-on: mac-deploy
+    timeout-minutes: 60
+    env:
+      CHECKOUT: .local/share/agora-ci/checkouts/${{ gitea.repository }}-deploy
+    steps:
+      - name: check out main
+        run: |
+          mkdir -p ~/"$CHECKOUT"
+          cd ~/"$CHECKOUT"
+          git init -q
+          find .git -name '*.lock' -delete
+          git fetch -q "${{ gitea.server_url }}/${{ gitea.repository }}" +refs/heads/main:refs/remotes/origin/main
+          git checkout -qf --detach origin/main
+          git clean -qfdx
+      - name: release the contexts that are set to auto
+        run: |
+          cd ~/"$CHECKOUT"
+          uv run --no-project --with pyyaml python tools/devenv/pipeline.py auto dev

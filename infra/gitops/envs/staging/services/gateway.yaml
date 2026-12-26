@@ -1,5 +1,5 @@
 env:
-  TRUSTED_PROXIES: ""
+  TRUSTED_PROXIES: "admin"
 secrets:
   enabled: true
 ingress:

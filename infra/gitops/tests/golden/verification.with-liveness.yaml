@@ -58,7 +58,7 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: verification
-          image: "localhost:5001/agora-verification:local"
+          image: "localhost:5001/dev/agora-verification:local"
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 50064

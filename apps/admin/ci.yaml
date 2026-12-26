@@ -1,2 +1,3 @@
 environments:
-  dev: { deploy: auto }
+  dev: { deploy: manual }
+  staging: { deploy: manual }

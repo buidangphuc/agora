@@ -3,11 +3,11 @@
 
 GITEA := $(CURDIR)/../../tools/devenv/gitea.py
 
-ci-up:                 ## Gitea outside the cluster, its runner and the poller of GitHub main
+ci-up:                 ## Gitea outside the cluster, its runners and the poller of GitHub main
 	python3 $(GITEA) up
 	python3 $(GITEA) runner-install
 
-ci-down:               ## stop Gitea, the runner and the poller; the data is kept
+ci-down:               ## stop Gitea, the runners and the poller; the data is kept
 	python3 $(GITEA) down
 
 preview-cluster-up:    ## kind (new, or the stopped one) + registry + ingress + argocd + gitea + only the e2e preview ApplicationSets

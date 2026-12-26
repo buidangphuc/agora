@@ -1,3 +1,4 @@
 global:
+  registry: localhost:5001/dev
   env:
     ENV: local

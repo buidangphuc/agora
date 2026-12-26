@@ -119,7 +119,7 @@ GitOps settings file; run `proto-change` /
    - Every caller is in `calls` of `units.yaml` and in `allowFrom`; a route of the gateway needs `UPSTREAM_<NAME>_ADDR` in
      `infra/gitops/services/gateway.yaml`. Set `cluster: chart` for the unit in `units.yaml`.
    → verify: `helm template <name> infra/gitops/chart -f infra/gitops/services/<name>.yaml -f infra/gitops/envs/e2e.yaml` renders;
-     `e2e/.venv/bin/python -m pytest infra/gitops/tests -q` is green. Release it with `e2e/.venv/bin/python tools/devenv/deploy.py dev <context>`.
+     `e2e/.venv/bin/python -m pytest infra/gitops/tests -q` is green. After the merge the workflow `ci` builds it; then release it with `e2e/.venv/bin/python tools/devenv/deploy.py dev <context>`.
 
 ## Then
 - If this service introduced/changed any proto, that change belongs in

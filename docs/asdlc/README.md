@@ -217,6 +217,7 @@ $PY tools/devenv/agora_env.py preview e2e <id>
 
 # 8-9  Release to dev, roll back
 make -C infra/cluster cluster-up
+$PY tools/devenv/pipeline.py ci
 $PY tools/devenv/deploy.py dev <context>
 $PY tools/devenv/deploy.py dev <context> --rollback
 

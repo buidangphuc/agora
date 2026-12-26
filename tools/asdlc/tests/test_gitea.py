@@ -222,18 +222,18 @@ def test_the_runner_is_limited_to_one_repository_and_one_job(calls, tools):
     gitea.runner_install()
     token = command(calls, "generate-runner-token")
     assert token[token.index("--scope") + 1] == "ci/agora"
-    register = command(calls, "register")
-    assert register[register.index("--labels") + 1] == "mac:host"
-    config = yaml.safe_load((gitea.STATE / "runner/config.yaml").read_text())
-    assert config["runner"]["capacity"] == 1
-    assert config["runner"]["labels"] == ["mac:host"]
+    assert [c[c.index("--labels") + 1] for c, _ in calls if "register" in c] == ["mac:host", "mac-deploy:host"]
+    for folder, label in (("runner", "mac:host"), ("runner-deploy", "mac-deploy:host")):
+        config = yaml.safe_load((gitea.STATE / folder / "config.yaml").read_text())
+        assert (config["runner"]["capacity"], config["runner"]["labels"]) == (1, [label])
+        assert config["runner"]["file"] == str(gitea.STATE / folder / "registration.json")
     assert not any("token-1" in " ".join(c) for c, _ in calls)
 
 
 def test_the_background_programs_find_the_toolchains(calls, tools):
     gitea.runner_install()
     plists = {p.name: plistlib.loads(p.read_bytes()) for p in gitea.AGENTS.glob("*.plist")}
-    assert set(plists) == {"local.agora.gitea-runner.plist", "local.agora.gitea-mirror.plist"}
+    assert set(plists) == {"local.agora.gitea-runner.plist", "local.agora.gitea-runner-deploy.plist", "local.agora.gitea-mirror.plist"}
     secret = gitea.password()
     for name, doc in plists.items():
         assert doc["RunAtLoad"] is True
