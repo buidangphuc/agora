@@ -1805,7 +1805,7 @@ features:
     priority: P1
     summary: "A seller can still request a payout"
     entry_route: /seller/analytics
-    services: [gateway, payment, order, listing]
+    services: [gateway, payment, order, listing, verification, audit, seller]
     preconditions:
       login: seller
       data: Registers its own seller, buyer(s) and listing through the gateway.
@@ -6922,7 +6922,7 @@ features:
     persona: seller
     priority: P1
     entry_route: "/seller/wallet"
-    services: [payment]
+    services: [payment, order, promotion]
     acceptance:
       - "When buyers pay three orders of 30000 dong with 30000 xu, with 20000 dong and 10000 xu, and with money, and the xu order is then cancelled"
       - "Then the xu order becomes `Paid` without a payment, the three sellers have the same balance, and after the cancel the first seller has 0"
@@ -7255,7 +7255,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: "/checkout"
-    services: [payment]
+    services: [payment, order]
     acceptance:
       - "When a buyer starts a payment for two PENDING orders of one checkout, 300000 and 120000 VND, and pays at the provider"
       - "Then there is one attempt of 420000 VND, both payments read PAID and each order has exactly one `PaymentSettled` row"
@@ -7417,7 +7417,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: "/checkout"
-    services: [payment]
+    services: [payment, order]
     acceptance:
       - "When one of two orders is cancelled while the payment is open and the buyer pays both"
       - "Then the other order is PAID and one ORDER_CANCELLED row holds the amount of the cancelled one"
@@ -7629,7 +7629,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: "/account/orders"
-    services: [payment]
+    services: [payment, order]
     acceptance:
       - "When a return of 120000 of an online payment of 300000 is refunded twice by redelivery, and the order is then cancelled"
       - "Then the provider gets one refund of 120000 and one of 180000, and both read SUCCEEDED on the payment"
@@ -8002,7 +8002,7 @@ features:
     persona: seller
     priority: P1
     entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
-    services: [payment]
+    services: [payment, order, promotion]
     acceptance:
       - "When a buyer returns an order paid with money and 10000 xu in two parts, and cancels a paid order bought with xu alone"
       - "Then the first return gives its share of the xu back and the second one the rest, the payment reads `REFUNDED`, the cancel gives all its xu back, and both sellers have a balance of 0"
@@ -8080,7 +8080,7 @@ features:
     persona: seller
     priority: P1
     entry_route: "/seller/wallet"
-    services: [payment]
+    services: [payment, order, promotion]
     acceptance:
       - "When a cash-on-delivery order with 10000 xu is completed and a return of 50000 is settled outside the system"
       - "Then the seller first has 10000 and then less by the xu of the return, and the buyer has these xu back without a word of the seller"

@@ -4804,7 +4804,7 @@ features:
     priority: P1
     summary: A UserErased event on identity.events makes listing delete the seller's listings, storefront and bundles (change domain-seller-erasure).
     entry_route: /
-    services: [listing, identity]
+    services: [listing, identity, search, order, payment]
     acceptance:
       - Given a seller owns listings, a storefront and bundles
       - When a UserErased event for the seller is consumed

@@ -112,6 +112,15 @@ It runs `agora_env.py e2e --with-overlays <env> tests/e2e/step_definitions -m op
 (`compose/README.md`) come up for the run and go away afterwards. It needs the docker CLI on the host, nobody else on the environment, and `prometheus`, `otel-collector`
 (with `OTEL_ENABLED=true` for the gateway), `grafana` and an `eval` that migrated its database. Each scenario restores what it changed.
 
+### Promotion to staging
+
+A promotion to `staging` runs its e2e through `tools/devenv/release_e2e.py`, called by `tools/devenv/deploy.py`, over
+the public https hosts. It runs the scenarios of the released units (`docs/FEATURE_MANIFEST.md`, "`services` chooses
+the scenarios of a release") and repeats the failed ones once. If they stay red, the release goes back to the last healthy one.
+
+`not-on-the-cluster.yaml` lists the scenarios that never run there, each with its reason. A scenario that names a
+service that does not run in the environment is left out too. The run prints every scenario it leaves out.
+
 ### Standing settings (`compose/standing.yaml`)
 
 The suite waits out timers that last minutes to days with the code defaults. `compose/standing.yaml`
@@ -132,8 +141,9 @@ docker compose -f compose.yaml -f e2e/compose/standing.yaml up -d --build
 docker compose -f compose.yaml -f e2e/compose/standing.yaml config | grep RESERVATION   # check
 ```
 
-Deployed environments keep the code defaults. The other files in `compose/` serve one scenario group each
-or conflict with a standing value; `compose/README.md` lists them.
+On the cluster, `staging` has short windows too: `infra/gitops/envs/staging/services/<unit>.yaml` sets them for
+`identity`, `listing`, `order`, `payment`, `referral` and `search`. The other files in `compose/` serve one scenario
+group each or conflict with a standing value; `compose/README.md` lists them.
 
 Metrics and trace scenarios need the `observability` profile (`--profile observability`, or name the
 services: `up -d prometheus otel-collector`) and `OTEL_ENABLED=true` in the shell that starts the stack: without it

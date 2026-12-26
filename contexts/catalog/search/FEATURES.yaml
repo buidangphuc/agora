@@ -224,7 +224,7 @@ features:
       Search queries retrieve products via concurrent lexical (BM25) and semantic
       (k-NN dense vector) strategies, fused via in-process RRF with fail-open resiliency.
     entry_route: /search
-    services: [search, modelserve]
+    services: [search]
     preconditions:
       login: buyer
     api:
@@ -4673,3 +4673,33 @@ features:
       unit:
         - "contexts/catalog/search/internal/rpc/attribution_test.go::TestSearchAttributionSavedSearchOfAnotherUserReturnsNoRequestID"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: search.a-buyer-saves-the-current-search
+    title: "A buyer saves the current search and sees it listed"
+    persona: buyer
+    priority: P1
+    entry_route: /search
+    services: [search, gateway, buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a buyer saves the current search"
+      - "Then it is in the saved list, also after a reload"
+    tags: [search, buyer]
+    status: automated
+    covered_by: "frontend/saved_searches.feature::A buyer saves the current search and sees it listed"
+
+  - id: search.choosing-a-rating-filters-the-results-by-url
+    title: "Choosing a rating filters the results by URL"
+    persona: buyer
+    priority: P1
+    entry_route: /search
+    services: [search, gateway, engagement, buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a buyer selects a minimum rating on the search page"
+      - "Then the URL holds the rating and only listings at or above it are listed"
+    tags: [search, buyer]
+    status: automated
+    covered_by: "frontend/search_rating_removed.feature::Choosing a rating filters the results by URL"

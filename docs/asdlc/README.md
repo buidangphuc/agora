@@ -109,7 +109,7 @@ Each gate runs **script → reviewer → human**, and the reviewer's table goes 
 | Job | Checks | Fails the gate |
 |---|---|---|
 | `specs` | `openspec validate --strict`, `spec_lint`, scenario ↔ `FEATURES.yaml` cross-check on changed changes | yes |
-| `features` | `features.py --strict` (manifests valid, every `covered_by` resolves) | yes |
+| `features` | `features.py --strict`: manifests valid, every `covered_by` resolves, every scenario outside the operations suite has an owner entry, every app entry with `covered_by` names a backend besides `gateway` or sets `no_backend`, every line of `e2e/not-on-the-cluster.yaml` names a real scenario and a reason | yes |
 | `repo` | `units.py --check` (unit map and count floor), `repo_doctor`, `asdlc_config --check`, manifest tests | yes |
 | `proto` | `buf lint`, `buf breaking` vs base | yes |
 | `tests-asdlc` | unit tests of the ASDLC, seed, e2e and observability scripts, the guard hook and `red_first` | yes |

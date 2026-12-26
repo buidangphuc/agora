@@ -33,7 +33,7 @@ features:
     summary: Header exposes search, cart counter and the account menu on every page.
     entry_route: /
     related_routes: [/cart, /login]
-    services: [buyer]
+    services: [buyer, listing, search]
     preconditions:
       login: guest
     ui:
@@ -82,7 +82,7 @@ features:
     priority: P2
     summary: Buyers can view a seller's dedicated shop storefront, follow the shop and browse items.
     entry_route: "/shop/{id}"
-    services: [buyer, listing]
+    services: [buyer, listing, engagement]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -331,7 +331,7 @@ features:
       hidden and the page still renders.
     entry_route: /
     related_routes: ["/listing/{id}"]
-    services: [ai, gateway, buyer]
+    services: [ai, gateway, buyer, listing]
     api:
       exercised: [recommendation.v1.Recommend]
     preconditions:
@@ -511,7 +511,7 @@ features:
     priority: P2
     summary: "Menu navigation is a real navigation"
     entry_route: /account/security
-    services: [buyer]
+    services: [buyer, identity]
     preconditions:
       login: buyer
     acceptance:
@@ -1663,7 +1663,7 @@ features:
     priority: P2
     summary: "Skeleton matches the content"
     entry_route: /account/security
-    services: [buyer]
+    services: [buyer, identity]
     preconditions:
       login: buyer
     acceptance:
@@ -1680,7 +1680,7 @@ features:
     priority: P2
     summary: "No horizontal scroll on mobile"
     entry_route: /account/security
-    services: [buyer]
+    services: [buyer, identity, promotion]
     preconditions:
       login: buyer
     acceptance:
@@ -1735,7 +1735,7 @@ features:
     priority: P2
     summary: "Selecting a category navigates by URL"
     entry_route: /
-    services: [buyer]
+    services: [buyer, listing, search]
     preconditions:
       login: buyer
     acceptance:
@@ -1915,7 +1915,7 @@ features:
     priority: P2
     summary: "Card layout works at 375px"
     entry_route: /search
-    services: [buyer]
+    services: [buyer, search]
     preconditions:
       login: buyer
     acceptance:
@@ -1969,7 +1969,7 @@ features:
     priority: P2
     summary: "Card reserves its image box"
     entry_route: /search
-    services: [buyer]
+    services: [buyer, search]
     preconditions:
       login: buyer
     acceptance:
@@ -2062,7 +2062,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change review-seller-reply."
     entry_route: /seller
-    services: [buyer]
+    services: [buyer, engagement, seller]
     acceptance:
       - "When a buyer has reviewed a completed order and the seller replies on the reviews page of the listing"
       - "Then the product page shows the reply under the review, the seller page offers no second reply, and a reply with a phone number was refused before"
@@ -2955,7 +2955,7 @@ features:
     priority: P2
     summary: "Add to cart shows pending then success"
     entry_route: /listing/{id}
-    services: [buyer]
+    services: [buyer, listing, search, order, promotion, referral, engagement, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -3014,7 +3014,7 @@ features:
     priority: P2
     summary: "Only one set of purchase buttons is visible per breakpoint"
     entry_route: /listing/{id}
-    services: [buyer]
+    services: [buyer, listing]
     preconditions:
       login: buyer
     acceptance:
@@ -3401,7 +3401,7 @@ features:
     priority: P2
     summary: "The bar covers no content"
     entry_route: /listing/{id}
-    services: [buyer]
+    services: [buyer, listing]
     preconditions:
       login: buyer
     acceptance:
@@ -3519,7 +3519,7 @@ features:
     priority: P2
     summary: "Asking a question shows pending and a toast"
     entry_route: /listing/{id}
-    services: [buyer]
+    services: [buyer, engagement]
     preconditions:
       login: buyer
     acceptance:
@@ -3694,7 +3694,7 @@ features:
     priority: P1
     summary: "The page streams to the end whatever the description length"
     entry_route: /listing/{id}
-    services: [buyer]
+    services: [buyer, listing]
     preconditions:
       login: guest
     acceptance:
@@ -3710,7 +3710,7 @@ features:
     priority: P2
     summary: "An unknown listing renders Result 404"
     entry_route: /listing/does-not-exist
-    services: [buyer]
+    services: [buyer, listing]
     preconditions:
       login: guest
     acceptance:
@@ -3731,7 +3731,7 @@ features:
     priority: P2
     summary: "The loading skeleton matches the final layout"
     entry_route: /listing/{id}
-    services: [buyer]
+    services: [buyer, listing]
     preconditions:
       login: buyer
     acceptance:
@@ -5117,7 +5117,7 @@ features:
     priority: P2
     summary: "A refused voucher shows its Vietnamese text in the cart dialog (change voucher-refusal-codes)"
     entry_route: /cart
-    services: [buyer, gateway, promotion]
+    services: [buyer, gateway, promotion, order]
     preconditions:
       login: buyer
     acceptance:
@@ -5722,7 +5722,7 @@ features:
     priority: P2
     summary: "Applying a voucher does not shift the layout"
     entry_route: /cart
-    services: [buyer, gateway, order]
+    services: [buyer, gateway, order, promotion]
     preconditions:
       login: buyer
     acceptance:
@@ -8130,7 +8130,7 @@ features:
     priority: P1
     summary: "Rejecting all keeps first-party /api/track beacons flowing with no consent key in the body."
     entry_route: "/"
-    services: [buyer, gateway]
+    services: [buyer, gateway, listing]
     preconditions:
       login: guest
     acceptance:
@@ -8146,7 +8146,7 @@ features:
     priority: P1
     summary: "Granting personalization stamps only beacons sent after the grant."
     entry_route: "/"
-    services: [buyer, gateway]
+    services: [buyer, gateway, listing]
     preconditions:
       login: guest
     acceptance:
@@ -8167,6 +8167,7 @@ features:
     summary: "The banner mounts in a fixed layer; cold-load CLS stays below 0.1."
     entry_route: "/"
     services: [buyer, gateway]
+    no_backend: true
     preconditions:
       login: guest
     acceptance:
@@ -10385,7 +10386,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/"
-    services: [buyer, gateway, analytics]
+    services: [buyer, gateway, analytics, identity]
     preconditions:
       login: guest
     acceptance:
@@ -10997,7 +10998,7 @@ features:
     priority: P0
     summary: "End-to-end scenario of change frontend-advertised-price (initiative q5-advertised-price)."
     entry_route: "/listing/{id}"
-    services: [buyer, gateway, order, promotion, listing]
+    services: [buyer, gateway, order, promotion, listing, identity]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing, buyer(s) with a default address and an owner-seeded flash campaign through the gateway."
@@ -13826,7 +13827,7 @@ features:
     priority: P1
     summary: "Scenario S10 of change frontend-referral-invite."
     entry_route: "/register"
-    services: [buyer, gateway, referral]
+    services: [buyer, gateway, referral, identity]
     preconditions:
       login: guest
     acceptance:
@@ -16345,6 +16346,7 @@ features:
     summary: "All seven slugs resolve"
     entry_route: /dieu-khoan-su-dung
     services: [buyer]
+    no_backend: true
     preconditions:
       login: guest
     acceptance:
@@ -17069,7 +17071,7 @@ features:
     priority: P1
     summary: "Buyer schedules account deletion (PV16)"
     entry_route: /account/privacy
-    services: [buyer, gateway, identity]
+    services: [buyer, gateway, identity, order, payment]
     preconditions:
       login: buyer
     acceptance:
@@ -19286,10 +19288,85 @@ features:
     persona: buyer
     priority: P1
     entry_route: "/checkout"
-    services: [buyer]
+    services: [buyer, order, payment, promotion]
     acceptance:
       - "When a buyer with xu and a first purchase turns on \"Dùng xu\", places an order of 0 dong and cancels it"
       - "Then no payment page opens, the order becomes paid, and after the cancel the buyer has the same xu again"
     tags: [checkout-xu-ui]
     status: automated
     covered_by: "frontend/checkout_xu_ui.feature::CXU-17 A buyer pays with xu in the browser and cancels"
+
+  - id: cart.increasing-quantity-shows-pending-and-then-the-new-total
+    title: "Increasing quantity shows pending and then the new total"
+    persona: buyer
+    priority: P1
+    entry_route: /cart
+    services: [buyer, gateway, order]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When the buyer increases the quantity of a cart line"
+      - "Then the line is pending, and the quantity, line total and subtotal show the server values"
+    tags: [buyer]
+    status: automated
+    covered_by: "frontend/ui_cart_page.feature::Increasing quantity shows pending and then the new total"
+
+  - id: cart.valid-code-applies-a-discount
+    title: "Valid code applies a discount"
+    persona: buyer
+    priority: P1
+    entry_route: /cart
+    services: [buyer, gateway, order, promotion]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When the buyer applies a valid voucher code in the voucher modal"
+      - "Then the modal closes and the discount row and the total show the server amount"
+    tags: [buyer, promo]
+    status: automated
+    covered_by: "frontend/ui_cart_page.feature::Valid code applies a discount"
+
+  - id: orders.reordering-shows-pending-then-success
+    title: "Reordering shows pending then success"
+    persona: buyer
+    priority: P1
+    entry_route: /account/orders
+    services: [buyer, gateway, order]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When the buyer orders a past order again"
+      - "Then the button is busy, and the buyer lands on the cart with the item of the order"
+    tags: [buyer, order]
+    status: automated
+    covered_by: "frontend/ui_orders_actions.feature::Reordering shows pending then success"
+
+  - id: orders.cancelling-from-the-detail-really-cancels
+    title: "Cancelling from the detail really cancels"
+    persona: buyer
+    priority: P1
+    entry_route: /account/orders/{order_id}
+    services: [buyer, gateway, order]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When the buyer confirms the cancellation on the order detail"
+      - "Then the order is cancelled once and the detail shows it"
+    tags: [buyer, order]
+    status: automated
+    covered_by: "frontend/ui_orders_detail.feature::Cancelling from the detail really cancels"
+
+  - id: payment.successful-payment-shows-the-success-result
+    title: "Successful payment shows the success Result"
+    persona: buyer
+    priority: P1
+    entry_route: /checkout/pay/{order_id}
+    services: [buyer, gateway, order, payment]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When the buyer pays an order at the mock provider"
+      - "Then a success result links to the order list and the order is PAID"
+    tags: [buyer]
+    status: automated
+    covered_by: "frontend/ui_payment_result.feature::Successful payment shows the success Result"

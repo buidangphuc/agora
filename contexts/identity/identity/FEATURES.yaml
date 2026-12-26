@@ -2292,7 +2292,7 @@ features:
     priority: P1
     summary: "User enforcement: Ban writes one audit event and revokes sessions"
     entry_route: /
-    services: [identity, gateway]
+    services: [identity, gateway, audit]
     preconditions:
       login: admin
     acceptance:
@@ -9863,7 +9863,7 @@ features:
     priority: P1
     summary: "Scenario of change phone-email-login (auth)."
     entry_route: /
-    services: [identity, gateway]
+    services: [identity, gateway, notification]
     acceptance:
       - "When a buyer signs up with a phone number and an address, confirms the address and signs in with the number in another spelling and with the address in another case"
       - "Then both logins open a session of the same account"

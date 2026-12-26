@@ -10640,7 +10640,7 @@ features:
     priority: P1
     summary: "Scenario of change order-fulfilment-integrity."
     entry_route: /
-    services: [order]
+    services: [order, promotion]
     acceptance:
       - "When the buyer calls `ConfirmReceipt` for a `Shipped` COD order that holds a shop voucher and a platform voucher"
       - "Then the order is `Completed` and `CommitReservation` is called once with the order id and once with `platform:<checkout id>`"
@@ -12725,7 +12725,7 @@ features:
     priority: P1
     summary: "COD claims: A disputed settlement reaches the admin end to end (change cod-refund-abuse)"
     entry_route: /admin/cases
-    services: [order, engagement, gateway, buyer, admin]
+    services: [order, engagement, gateway, buyer, admin, identity]
     api:
       exercised: [order.v1.UpdateReturnStatus, engagement.v1.CreateDispute, identity.v1.SetUserStatus]
     acceptance:

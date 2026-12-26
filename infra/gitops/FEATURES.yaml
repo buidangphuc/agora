@@ -4176,26 +4176,6 @@ features:
         - "tools/asdlc/tests/test_deploy.py::test_a_changed_address_builds_only_the_web_app_again"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: gitops.a6-a-python-service-is-refused
-    title: "A Python service is refused"
-    persona: admin
-    priority: P1
-    summary: "A Python service is refused"
-    entry_route: /
-    services: [gitops]
-    preconditions:
-      login: admin
-      data: "None: static check of the repository, no cluster."
-    acceptance:
-      - "When a context holds a changed Python service"
-      - "Then the run fails and names the kind"
-    tags: [ops, unit]
-    status: not-testable
-    tests:
-      unit:
-        - "tools/asdlc/tests/test_deploy.py::test_a_python_service_is_refused"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.a6-postgres-data-is-not-lost-with-its-pod
     title: "Postgres data is not lost with its pod"
     persona: admin
@@ -4708,7 +4688,7 @@ features:
       data: "None: scratch git repositories, rendered manifests and faked cluster answers."
     acceptance:
       - "When the services of `staging` are rendered"
-      - "Then they are those of `dev` without `admin`, every container and Job has `ENV` `staging`, none has mock data, reflection or a value of the seed, and the first state is off"
+      - "Then they are those of `dev` without `admin`, every container and Job has `ENV` `staging`, none but `payment` has mock data, and none has reflection or a value of the seed, and the first state is off"
     tags: [ops, unit]
     status: not-testable
     tests:
@@ -6068,7 +6048,7 @@ features:
     services: [gitops]
     acceptance:
       - "When the services of `staging` are rendered"
-      - "Then they are those of `dev`, every container and Job has `ENV` `staging`, none has mock data, reflection or a value of the seed, and the first state is off"
+      - "Then they are those of `dev`, every container and Job has `ENV` `staging`, none but `payment` has mock data, and none has reflection or a value of the seed, and the first state is off"
     tags: [ops]
     status: not-testable
     tests:
@@ -6427,4 +6407,852 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_ingress_cert.py::test_an_old_openssl_is_named"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-public-storage-host
+    title: "Public storage host"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the stores of an environment include MinIO"
+      - "Then one https Ingress storage.<env>.localtest.me with a 12m body size points to minio:9000"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_stores_chart.py::test_only_minio_has_a_public_host_and_it_is_the_one_of_the_namespace"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-stores-are-safe-on-a-claim-and-bounded
+    title: "Stores are safe on a claim and bounded"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When opensearch, minio, valkey or flipt is rendered"
+      - "Then each has one claim, strategy Recreate, a ready probe and a memory limit"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_stores_chart.py::test_every_store_has_one_writer_a_ready_probe_and_a_memory_limit"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-minio-buckets
+    title: "MinIO buckets"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the init Job runs"
+      - "Then listing-images is public to read and kyc-documents is private and encrypted, with the commands of compose"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_stores_chart.py::test_minio_has_the_buckets_of_compose"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-no-fixed-minio-login
+    title: "No fixed MinIO login"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When MinIO and its init Job start"
+      - "Then both read Secret minio-credentials and the manifest holds no minioadmin"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_stores_chart.py::test_minio_takes_its_credentials_from_the_secret"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-shared-storage-credentials
+    title: "Shared storage credentials"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When env-secrets.sh runs twice for an environment with MinIO"
+      - "Then STORAGE_ACCESS_KEY and STORAGE_SECRET_KEY equal the MinIO login, the other new keys are generated, nothing is printed and the second run changes nothing"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_environments.py::test_the_services_and_minio_share_the_generated_credentials"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-environment-without-minio
+    title: "Environment without MinIO"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When stores.yaml does not list MinIO"
+      - "Then no minio-credentials Secret is made, and a service that asks for STORAGE_* is refused by name"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_environments.py::test_an_environment_without_minio_gets_no_credentials_for_it"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-preview-minio
+    title: "Preview MinIO"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When db-secrets.sh runs for an e2e-* namespace"
+      - "Then minio-credentials holds the login of compose and a generated KMS key; an agora-* namespace gets none from this script"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_dev_environment.py::test_the_minio_of_a_preview_has_the_credentials_of_compose"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-ingress-snippets-are-installed
+    title: "Ingress snippets are installed"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When bootstrap.sh runs twice"
+      - "Then both runs apply the same manifest, with the snippet ConfigMap and the --default-ssl-certificate argument"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_handoff_log_redaction_manifests.py::test_the_controller_gets_the_snippets_in_the_same_apply"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-search-without-the-model-server
+    title: "Search without the model server"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When search is rendered for dev"
+      - "Then hybrid search is off and the reranker is not turned on"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py::test_search_runs_without_the_model_server"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-mock-data-only-for-payment
+    title: "Mock data only for payment"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the committed settings are read"
+      - "Then only the payment files of dev and staging name MOCK_DATA, with the value payment-provider"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py::test_no_deployed_manifest_sets_reflection_or_mock_data"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-public-https-hosts-agree
+    title: "Public https hosts agree"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When apps, gateway, notification, listing and verification are rendered for dev and staging"
+      - "Then build addresses, CORS origins, cookie setting, mail link and storage addresses all name the https hosts of the same environment"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_frontend_cookie_secure_manifests.py::test_every_address_is_the_https_host_of_its_environment"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-hand-over-between-apps
+    title: "Hand-over between apps"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When buyer and seller are rendered for dev and staging"
+      - "Then each pod knows its own https origin, which the hand-over compares with the Origin header"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_frontend_cookie_secure_manifests.py::test_the_hand_over_accepts_the_origin_of_its_own_host"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-a-python-service-is-built-as-compose-builds-it
+    title: "A Python service is built as compose builds it"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the CI builds ai for dev and staging"
+      - "Then one image is built with the Dockerfile, context, named context and build args of compose, and it gets the same tag in both environments"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ci_images.py::test_a_python_service_is_built_as_compose_builds_it"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-a-go-service-with-a-dockerfile-of-its-own-uses-it
+    title: "A Go service with a Dockerfile of its own uses it"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the CI builds analytics and audit"
+      - "Then analytics uses its own Dockerfile and gets no migrations image, audit uses the shared Go recipe and gets one"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ci_images.py::test_a_go_service_with_a_dockerfile_of_its_own_uses_it"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-the-gate-tests-a-python-service
+    title: "The gate tests a Python service"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the CI tests ai and analytics"
+      - "Then ci_local.sh runs the go and python jobs for these units, and a failure stops the CI"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ci_images.py::test_the_gate_tests_a_python_service"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-an-input-of-an-image-builds-it-again
+    title: "An input of an image builds it again"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the lock file, the Dockerfile, a contract, the Go SDK or go.sum changes"
+      - "Then exactly those of ai and analytics that use the file count as changed"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ci_images.py::test_an_input_of_an_image_builds_it_again"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-a-web-app-needs-its-addresses-and-nothing-else
+    title: "A web app needs its addresses and nothing else"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When buyer or seller has all addresses, but no optional value"
+      - "Then the build is accepted with exactly these values"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ci_images.py::test_a_web_app_needs_its_addresses_and_nothing_else"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-a-missing-address-is-named
+    title: "A missing address is named"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When one required address of buyer or seller is missing"
+      - "Then the CI stops and names the app and the address"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ci_images.py::test_a_missing_address_is_named"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-an-optional-value-is-used-when-it-is-given
+    title: "An optional value is used when it is given"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the settings of buyer name a GTM id or a legal version"
+      - "Then the value is passed to the build"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ci_images.py::test_an_optional_value_is_used_when_it_is_given"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-an-image-does-not-run-as-root
+    title: "An image does not run as root"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the final stage of the Dockerfile of ai, analytics, buyer or seller is read"
+      - "Then its last USER is not root"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ci_images.py::test_an_image_does_not_run_as_root"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-the-image-of-analytics-depends-only-on-its-code
+    title: "The image of analytics depends only on its code"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the Dockerfile of analytics builds the programs"
+      - "Then they get a fixed file time"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ci_images.py::test_the_image_of_analytics_depends_only_on_its_code"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-what-a-test-run-leaves-behind-is-not-in-the-image-of-ai
+    title: "What a test run leaves behind is not in the image of ai"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the tests of ai ran in the checkout before the build"
+      - "Then Python caches and generated stubs are ignored by the build"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ci_images.py::test_what_a_test_run_leaves_behind_is_not_in_the_image_of_ai"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-a-promotion-is-healthy-after-its-e2e
+    title: "A promotion is healthy after its e2e"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When two contexts are promoted, then one of them again, then a rollback and a release of the stores follow"
+      - "Then each promotion runs one e2e while its release is `pending`, and is `healthy` after it; the rollback and the stores run none"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_promotion_is_healthy_after_its_e2e"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-a-red-e2e-brings-the-last-healthy-release-back
+    title: "A red e2e brings the last healthy release back"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the e2e of a promoted group stays red"
+      - "Then one commit restores every context of the group, the new migration images stay, and the run fails with the scenarios"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_red_e2e_brings_the_last_healthy_release_back"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-a-red-e2e-of-an-unchanged-release-is-not-healthy
+    title: "A red e2e of an unchanged release is not healthy"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When a release that equals the last healthy one gets a red e2e"
+      - "Then it stays `pending`, because there is nothing to go back to, and a later green run makes it `healthy`"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_red_e2e_of_an_unchanged_release_is_not_healthy"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-a-red-e2e-of-a-first-release-removes-it
+    title: "A red e2e of a first release removes it"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When a context that was never healthy in `staging` gets a red e2e"
+      - "Then its release file is removed and other contexts can still be promoted"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_red_e2e_of_a_first_release_removes_it"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-the-e2e-asks-for-the-scenarios-of-the-release
+    title: "The e2e asks for the scenarios of the release"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the e2e of two services starts"
+      - "Then pytest gets the released and the running services, first the parallel and then the serial scenarios, and the password is in no argument"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_release_e2e.py::test_the_e2e_asks_for_the_scenarios_of_the_release"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-a-red-scenario-is-run-once-more
+    title: "A red scenario is run once more"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When a scenario is red and then green"
+      - "Then the release is green, and the log names the scenario that needed the second run"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_release_e2e.py::test_a_red_scenario_is_run_once_more"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-a-red-result-is-named
+    title: "A red result is named"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the second run is red, the time is over, no scenario ran, or pytest itself failed"
+      - "Then the reason says which"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_release_e2e.py::test_a_red_result_is_named"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-an-environment-that-does-not-answer-is-red
+    title: "An environment that does not answer is red"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the gateway does not answer a login quickly"
+      - "Then no scenario starts and the reason names the address"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_release_e2e.py::test_an_environment_that_does_not_answer_is_red"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-the-settings-come-from-the-environment-folder
+    title: "The settings come from the environment folder"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the settings of the tests are read for `staging` and for `dev`"
+      - "Then hosts and time windows are those of the folder of the environment"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_release_e2e.py::test_the_settings_come_from_the_environment_folder"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-a-run-that-takes-too-long-ends-with-its-children
+    title: "A run that takes too long ends with its children"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When a run is over its limit"
+      - "Then the process and its children end"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_release_e2e.py::test_a_run_that_takes_too_long_ends_with_its_children"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-the-newest-commit-of-a-group-is-tested
+    title: "The newest commit of a group is tested"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the contexts of a call come from different commits"
+      - "Then the scenarios of the newest one run"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_release_e2e.py::test_the_newest_commit_of_a_group_is_tested"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-a-scenario-belongs-to-the-units-that-own-it-or-that-it-names
+    title: "A scenario belongs to the units that own it or that it names"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When order or payment is released"
+      - "Then the scenarios of its own entries, of entries that name it under services, and the smoke scenarios are chosen"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_release_scenarios.py::test_a_scenario_belongs_to_the_units_that_own_it_or_that_it_names"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-the-gateway-runs-everything-but-the-operations-suite
+    title: "The gateway runs everything but the operations suite"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When gateway is released"
+      - "Then every scenario without @ops is chosen or left out with a reason"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_release_scenarios.py::test_the_gateway_runs_everything_but_the_operations_suite"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-a-scenario-is-left-out-with-its-reason
+    title: "A scenario is left out with its reason"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When a scenario of the release is on the list or names a unit that does not run in the environment"
+      - "Then it is not chosen and its reason is given, such as 'eval does not run there'"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_release_scenarios.py::test_a_scenario_is_left_out_with_its_reason"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-an-older-tree-without-the-list
+    title: "An older tree without the list"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the released commit has no e2e/not-on-the-cluster.yaml"
+      - "Then no scenario is left out by name"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_release_scenarios.py::test_a_tree_without_the_list_leaves_nothing_out_by_name"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-an-unknown-service-is-refused
+    title: "An unknown service is refused"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When a released name is no unit of units.yaml"
+      - "Then the selection stops and names it"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_release_scenarios.py::test_a_service_that_is_no_unit_is_refused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-pytest-runs-the-scenarios-of-the-release-and-names-the-others
+    title: "Pytest runs the scenarios of the release and names the others"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When pytest runs with the plugin, with and without xdist workers"
+      - "Then only the chosen scenarios run, outlines included, and the count and each left-out scenario are printed once"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_release_scenarios.py::test_pytest_runs_the_scenarios_of_the_release_and_names_the_others"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-pytest-fails-when-nothing-is-chosen
+    title: "Pytest fails when nothing is chosen"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When no scenario is left for the release"
+      - "Then pytest ends with a usage error that says so"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_release_scenarios.py::test_pytest_fails_when_nothing_is_chosen"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-pytest-without-a-release
+    title: "Pytest without a release"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the plugin is loaded without --release"
+      - "Then every scenario runs"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_release_scenarios.py::test_pytest_without_a_release_runs_everything"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-the-smoke-scenarios-of-the-real-tree-run-on-the-cluster
+    title: "The smoke scenarios of the real tree run on the cluster"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the services of the cluster run, without eval and modelserve"
+      - "Then all smoke scenarios are chosen and only eval and modelserve are named as absent"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_release_scenarios.py::test_a_file_of_the_list_exists_for_the_real_tree_and_its_smoke_runs_without_modelserve"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-a-scenario-outside-ops-needs-an-owner
+    title: "A scenario outside @ops needs an owner"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When no FEATURES.yaml entry covers it"
+      - "Then the strict check reports it"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "e2e/scripts/tests/test_features_owners.py::test_a_scenario_outside_the_operations_suite_needs_an_owner"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-an-entry-of-an-app-names-a-backend
+    title: "An entry of an app names a backend"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When a covered app entry names only apps, the gateway or things that are no unit"
+      - "Then the strict check reports it, unless the entry sets no_backend"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "e2e/scripts/tests/test_features_owners.py::test_an_entry_of_an_app_names_a_backend_besides_the_gateway"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-a-line-of-the-list-names-a-scenario-and-a-reason
+    title: "A line of the list names a scenario and a reason"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When a line of not-on-the-cluster.yaml names no scenario or has no reason"
+      - "Then the strict check reports it"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "e2e/scripts/tests/test_features_owners.py::test_a_line_of_the_list_names_a_scenario_and_a_reason"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-scenarios-per-context-are-counted
+    title: "Scenarios per context are counted"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When features.py runs"
+      - "Then every context and app has a count above 0, and edge has the highest"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "e2e/scripts/tests/test_features_owners.py::test_the_counts_name_every_context_and_app"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-a-worker-runs-beside-its-service
+    title: "A worker runs beside its service"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When a service has a workers entry with a name, command and env"
+      - "Then one more Deployment is rendered from the same image and Secret with the merged env, and no Service or Ingress"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_chart_render.py::test_a_worker_is_one_more_deployment_of_the_same_image"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-a-worker-of-a-switched-off-service
+    title: "A worker of a switched-off service"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When running is false"
+      - "Then the service and its worker both have 0 replicas"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_chart_render.py::test_a_worker_of_a_service_that_does_not_run_has_no_pod"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-a-service-with-a-volume
+    title: "A service with a volume"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When volume has a path and a size"
+      - "Then the claim <name>-data exists, only the service mounts it, and the strategy is Recreate"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_chart_render.py::test_a_volume_is_a_claim_that_one_pod_at_a_time_mounts"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-the-indexer-runs-beside-search
+    title: "The indexer runs beside search"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When search is rendered for dev"
+      - "Then a second Deployment search-indexer runs /indexer with the address of ai"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py::test_the_indexer_runs_beside_search_with_its_settings"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-analytics-keeps-its-data
+    title: "Analytics keeps its data"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When analytics is rendered for dev"
+      - "Then it has the claim analytics-data mounted at /data"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py::test_analytics_keeps_its_warehouse_on_a_claim"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-settings-of-a-worker
+    title: "Settings of a worker"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When search-indexer runs in staging without UPSTREAM_AI_ADDR"
+      - "Then the missing key is named, and it is accepted when the worker's own env gives it"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_config_agreement.py::test_the_settings_of_a_worker_are_checked_with_its_own_env"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.full-strict-mode-refuses-a-default
+    title: "Strict mode refuses a default"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When listing, notification or analytics is checked for a strict and for a local environment"
+      - "Then the storage keys, BUYER_APP_URL and the GA4 keys are required only in the strict one"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_config_agreement.py::test_the_scan_knows_what_only_the_strict_mode_refuses"
     notes: "VERIFIED BY the tests above; no e2e scenario."

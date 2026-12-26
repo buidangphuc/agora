@@ -30,7 +30,7 @@ features:
     priority: P2
     summary: The seller form fills the description from ai, and a price when similar listings give one.
     entry_route: /seller/new
-    services: [ai, buyer]
+    services: [ai, buyer, seller]
     preconditions:
       login: seller
     api:
@@ -6363,7 +6363,7 @@ features:
     priority: P2
     summary: "Change magic-listing-comparable-price."
     entry_route: /seller/new
-    services: [ai, search, listing]
+    services: [ai, search, listing, seller]
     acceptance:
       - "Given three sellers have two published listings each with the same words in the title"
       - "When a fourth seller asks for a suggestion with those words"

@@ -26,7 +26,26 @@ feature-centric layer next to it.
   [`schemas/features.schema.json`](../schemas/features.schema.json) (`scripts/features.py`).
 - A feature is owned by the unit that **owns the capability**, even when the UI
   lives in `buyer` (e.g. `order.purchase-saga` → `order`). `services:`
-  lists every unit the journey touches. Purely presentational UI → `buyer`.
+  lists the units whose behaviour the scenario checks (next section). Purely presentational UI → `buyer`.
+
+## `services` chooses the scenarios of a release
+
+`tools/devenv/release_scenarios.py` runs a scenario for a release when an `automated` entry that covers it
+sits in a released unit or names one under `services`. Several entries can cover one scenario; their units
+add up. A release of `gateway` runs every scenario, and the `@smoke` scenarios run for every release. The
+operations suite runs for none.
+
+- List a unit when a When step acts through it, or a Then step depends on its result.
+- Leave out a unit that only prepares: register, sign in, become a seller, seed a listing, an address or a
+  paid order as a Given. The `@smoke` scenarios cover those paths.
+- The unit that holds the entry always counts, listed or not.
+- An entry of an app (`buyer`, `seller`, `admin`) with `covered_by` names at least one backend unit besides
+  `gateway`. If its scenario checks no backend, it sets `no_backend: true` instead.
+
+Example: a buyer cancels an order that was paid as a Given, and the refund is read from the payment. The
+entry lists `order` and `payment`, not `identity` and `listing`.
+
+`scripts/features.py` prints the number of scenarios per release.
 
 ## Field reference (summary — schema is authoritative)
 
@@ -36,7 +55,8 @@ feature-centric layer next to it.
 | `persona` | Which account the scenario logs in as (`preconditions.login` may override). |
 | `priority` | `P0` → eligible for `@smoke`. |
 | `entry_route` | Where the scenario navigates first (`{param}` allowed). |
-| `services` | The set of units that must be up for this test to run. |
+| `services` | The units whose behaviour the scenario checks. They choose the releases that run it (see above). |
+| `no_backend` | `true` on an app entry whose scenario checks no backend, e.g. a static page. Not allowed beside a backend unit under `services`. |
 | `preconditions.login` / `.seed_tag` | Login persona + a `TAG_PAYLOAD_MAP` marker that seeds state via the gateway API. |
 | `api.seed` / `.exercised` | RPCs (`<service>.v1.<Method>`) for setup and for coverage/API assertions. |
 | `ui.key_elements` | `name → semantic-locator` (our `role:`/`label:`/`text:`… DSL) → seeds page objects. |

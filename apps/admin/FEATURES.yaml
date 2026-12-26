@@ -1888,6 +1888,7 @@ features:
     - gateway
     - listing
     - engagement
+    - ai
     acceptance:
     - When a seller publishes a listing whose title contains the mock marker term and an admin opens `/admin/listings`
     - Then the queue lists that listing with a screen flag, and a clean listing published at the same time is not listed
@@ -2768,6 +2769,7 @@ features:
     - gateway
     - listing
     - engagement
+    - seller
     acceptance:
     - When a buyer reports a published listing with reason `scam` and a note in the browser, and an admin opens `/admin/cases`
     - Then the report is listed under "Đang mở" for that listing with the buyer as reporter
@@ -3097,7 +3099,7 @@ features:
     priority: P1
     summary: "Review moderation: An admin hides a review of a reported listing (change admin-review-moderation)"
     entry_route: /admin/reviews
-    services: [admin, gateway, engagement]
+    services: [admin, gateway, engagement, audit, buyer]
     preconditions:
       login: admin
     acceptance:
@@ -3113,7 +3115,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change review-unhide."
     entry_route: /admin/reviews
-    services: [admin]
+    services: [admin, engagement, audit, buyer]
     acceptance:
       - "When a listing has verified reviews of 5, 3 and 1 stars, and an admin hides the 1-star review and shows it again from \"Đã ẩn\""
       - "Then the hidden view is empty, the product page shows the three reviews and the average 3.0 of 3, and the audit log holds one review.unhide event with the reason"
@@ -3445,7 +3447,7 @@ features:
     priority: P2
     summary: "Browser scenario of change frontend-dispute-cases."
     entry_route: /
-    services: [admin, engagement, order, gateway]
+    services: [admin, engagement, order, gateway, payment, buyer]
     acceptance:
       - "Admin investigates and rules for the buyer in the browser"
     tags: [admin, order, engagement]
