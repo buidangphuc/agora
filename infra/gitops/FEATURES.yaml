@@ -7544,3 +7544,19 @@ features:
       unit:
         - "infra/gitops/tests/test_frontend_cookie_secure_manifests.py::test_the_buyer_host_leads_the_calls_of_the_browser_to_the_gateway"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.same-origin-every-address-is-the-https-host-of-its-environment
+    title: "Every address is the https host of its environment"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the build addresses of the three apps are read"
+      - "Then the browser code of `buyer` calls the host of `buyer`, and that of `seller` and `admin` the host of `gateway`"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_frontend_cookie_secure_manifests.py::test_every_address_is_the_https_host_of_its_environment"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
