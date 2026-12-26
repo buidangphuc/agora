@@ -15,11 +15,6 @@ per-scenario World, page/service factories, tag-driven API seeding and env-based
   `http://localhost:8080`). Endpoint paths are in `src/constants/gateway_endpoints.py`; clients
   are in `src/api/`. The gateway enforces authorization; the tests only probe it (for example
   cross-user access checks).
-- **Kafka** (`confluent-kafka`): consumers of `analytics.events` (tracking envelopes
-  produced by the gateway) and `order.events` (`order` outbox facts); flows:
-  `tests/e2e/flows/tracking_flow.py`. Some scenarios also read
-  `identity.events`, `listing.events` and `referral.events`, and several
-  produce records themselves (for example `UserErased` in `tests/e2e/support/erasure_events_support.py`).
 - **Flipt** (`FLIPT_URL`): the operations suite turns `checkout-enabled` off and on (`flipt_flow.py`).
 - **Docker CLI** on the host: only the operations suite stops or recreates containers (see below).
 
@@ -72,8 +67,10 @@ in `env/.env.<ENV>`; use the shell variable to override both. There is no `.env.
 | `DEVICE` | unset | Playwright device emulation, e.g. `iPhone 12` |
 | `SEED_PASSWORD` | `pass123` | Password of seeded accounts (`seed-marketplace.sh` uses `pass123`) |
 | `KAFKA_BROKERS` | `localhost:9092` | Broker for the consumers. Compose publishes it on `localhost:19092`, so set that against plain compose; `agora_env.py e2e` sets it |
-| `KAFKA_ANALYTICS_TOPIC` | `analytics.events` | Tracking assertions |
 | `KAFKA_ORDER_TOPIC` | `order.events` | Order-fact assertions |
+| `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` | the local admin of `test-data` | Admin login. A deployed environment has its own password |
+| `SSL_CERT_FILE` | unset | CA that signed the certificate of an https environment |
+| `RECOMMENDATIONS_TRAINED` and the time windows | see `compose/README.md`, "What the tests have to be told" | Facts of the environment that a test cannot read |
 | `FLIPT_URL` | `http://localhost:8083` | Flag toggling |
 | `GATEWAY_CONTAINER` | `agora-gateway-1` | Its log is read by the legal pages scenarios |
 | `NOTIFICATION_CONTAINER` | `agora-notification-1` | Its log is read by the account email scenarios |
