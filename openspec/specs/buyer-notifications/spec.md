@@ -18,6 +18,7 @@ a message that fails to store SHALL produce no event.
 - **WHEN** a seller replies while the relayer cannot reach Kafka, and Kafka comes back
 - **THEN** the event is published after recovery and the buyer receives the chat
   notification once
+- **VERIFIED BY**: `contexts/messaging/chat/internal/app/run_test.go` `TestMessageSentWhileKafkaDownIsDeliveredAfterRecovery`; `contexts/messaging/notification/internal/app/run_test.go` `TestChatEventBecomesNotificationWithin30s`; `contexts/messaging/notification/internal/events/chat_test.go` `TestChat_RedeliveryAfterRestartNotifiesOnce`
 
 #### Scenario: A failed message write publishes nothing
 

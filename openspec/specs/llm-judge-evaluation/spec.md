@@ -136,18 +136,18 @@ call fails, THEN THE SYSTEM SHALL record no verdict for that evaluator, and the 
 - **WHEN** a buyer streams a chat message with a random `X-Request-Id` starting "e2e-judge-" on the local Langfuse overlay
 - **THEN** within 120 s the trace carrying that request id SHALL have scores named `relevance`, `groundedness`,
   `safety_scope` and `language_tone`, each with value `pass` and a non-empty comment
-- **VERIFIED BY**: e2e `ai/llm_judge.feature` scenario "A failing judge leaves chat untouched"
+- **VERIFIED BY**: e2e `ops/llm_judge.feature` scenario "A failing judge leaves chat untouched"
 
 #### Scenario: An assistant trace gets four verdicts
 - **WHEN** a buyer calls `AIService.ShoppingAssistant` on the local Langfuse overlay and the response carries a `request_id`
 - **THEN** within 120 s the trace whose metadata `request_id` equals it, a root observation tagged `assistant`, SHALL have scores named
   `relevance`, `groundedness`, `safety_scope` and `language_tone`, each with value `pass` and a non-empty comment
-- **VERIFIED BY**: e2e `ai/llm_judge.feature` scenario "An assistant trace gets four verdicts"
+- **VERIFIED BY**: e2e `ops/llm_judge.feature` scenario "An assistant trace gets four verdicts"
 
 #### Scenario: The judge verdict follows the mock directive
 - **WHEN** a buyer calls `AIService.ShoppingAssistant` with a question containing `[[fake judge_verdict=fail]]`
 - **THEN** every judge score on that request's trace SHALL have value `fail` and a non-empty comment
-- **VERIFIED BY**: e2e `ai/llm_judge.feature` scenario "An assistant trace gets four verdicts"
+- **VERIFIED BY**: e2e `ops/llm_judge.feature` scenario "An assistant trace gets four verdicts"
 
 #### Scenario: A trace without the judged tags is not judged
 - **WHEN** a trace whose root observation carries neither tag `chat` nor tag `assistant` is ingested into Langfuse
@@ -161,30 +161,30 @@ call fails, THEN THE SYSTEM SHALL record no verdict for that evaluator, and the 
   calls `AIService.ShoppingAssistant`
 - **THEN** the buyer SHALL receive a complete reply, and once the control trace has its verdicts, the second trace SHALL
   have no judge score after 120 s
-- **VERIFIED BY**: `contexts/ai/langfuse-setup/tests/test_bootstrap.py` `test_first_run_creates_everything`; `contexts/ai/ai/tests/unit/transport/test_ai_synthetic_principal.py` `test_rpc_tracing_failure_answers_ok_with_unchanged_reply`; e2e `ai/llm_judge.feature` scenario "A failing judge leaves chat untouched"
+- **VERIFIED BY**: `contexts/ai/langfuse-setup/tests/test_bootstrap.py` `test_first_run_creates_everything`; `contexts/ai/ai/tests/unit/transport/test_ai_synthetic_principal.py` `test_rpc_tracing_failure_answers_ok_with_unchanged_reply`; e2e `ops/llm_judge.feature` scenario "A failing judge leaves chat untouched"
 
 #### Scenario: Traces are not readable without a project key
 - **WHEN** `GET http://localhost:3030/api/public/v2/observations` is called without credentials, or with the made-up pair
   `pk-lf-not-a-key` / `sk-lf-not-a-key`
 - **THEN** the system SHALL answer 401 and return no trace
-- **VERIFIED BY**: e2e `ai/llm_judge.feature` scenario "An assistant trace gets four verdicts"
+- **VERIFIED BY**: e2e `ops/llm_judge.feature` scenario "An assistant trace gets four verdicts"
 
 #### Scenario: A chat trace gets four judge scores
 - **WHEN** a buyer streams a chat message on the local Langfuse overlay
 - **THEN** within 120 s that chat's trace SHALL have a score from each of the four evaluators, each `pass` or `fail`
-- **VERIFIED BY**: e2e `ai/llm_judge.feature` scenario "A failing judge leaves chat untouched"
+- **VERIFIED BY**: e2e `ops/llm_judge.feature` scenario "A failing judge leaves chat untouched"
 
 #### Scenario: The judge score follows the mock directive
 - **WHEN** a buyer streams a chat message containing `[[fake judge_verdict=fail]]`
 - **THEN** every judge score on that chat's trace SHALL have value `fail`
-- **VERIFIED BY**: e2e `ai/llm_judge.feature` scenario "An assistant trace gets four verdicts"; `contexts/ai/langfuse-setup/tests/test_bootstrap.py` `test_first_run_creates_everything`
+- **VERIFIED BY**: e2e `ops/llm_judge.feature` scenario "An assistant trace gets four verdicts"; `contexts/ai/langfuse-setup/tests/test_bootstrap.py` `test_first_run_creates_everything`
 
 #### Scenario: A failing judge leaves chat untouched
 - **WHEN** a control chat is judged normally, then the `llm-fake` mode for model `judge` is set to `500` and a buyer
   streams a second chat message
 - **THEN** the buyer SHALL receive a complete reply, and once the control trace has its verdicts, the second trace SHALL
   have no judge score after 120 s
-- **VERIFIED BY**: e2e `ai/llm_judge.feature` scenario "A failing judge leaves chat untouched"
+- **VERIFIED BY**: e2e `ops/llm_judge.feature` scenario "A failing judge leaves chat untouched"
 
 ### Requirement: The mock provider answers judge requests with a structured score
 

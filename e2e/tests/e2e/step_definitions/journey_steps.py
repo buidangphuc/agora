@@ -1,4 +1,4 @@
-"""Steps of journeys/buyer_full_funnel_journey.feature, and the chat steps other features share."""
+"""Steps of journeys/buyer_full_funnel_journey.feature."""
 
 from __future__ import annotations
 
@@ -8,7 +8,6 @@ import time
 from playwright.sync_api import expect
 from pytest_bdd import given, then, when
 
-from config.settings import get_settings
 from src.api.services import AnalyticsService, BaseService
 from src.constants import PageName, timeouts
 from src.constants import gateway_endpoints as ep
@@ -21,9 +20,6 @@ from src.pages import (
 )
 from tests.e2e.support.voucher_scope_support import fresh_code, seed_shop_voucher
 from tests.e2e.support.world import World
-
-SETTINGS = get_settings()
-
 
 # ============================================================================
 # Journey 1: Buyer Full Funnel Journey
@@ -279,97 +275,7 @@ def seller_funnel_counts_one_purchase(world: World) -> None:
 # ============================================================================
 
 
-def _buyer(world: World):
-    buyer = world.state.extra.get("seeded_buyer")
-    assert buyer and buyer.token, "no seeded buyer; tag the scenario @needsBuyer"
-    return buyer
-
-
 def _seller(world: World):
     seller = world.state.seeded_seller
     assert seller and seller.token, "no seeded seller; tag the scenario @needsSeller"
     return seller
-
-
-def _act_as(world: World, user) -> None:
-    """Switch every gateway client to this account's token."""
-    world.service_factory.set_token(user.token)
-    world.state.current_user = user
-
-
-def _order(world: World) -> dict:
-    """GetOrder as the buyer (who owns it)."""
-    _act_as(world, _buyer(world))
-    resp = world.service_factory.order.get_order(world.state.order_id)
-    order = resp.get("order", {})
-    assert order.get("id") == world.state.order_id, f"GetOrder returned the wrong order: {resp}"
-    return order
-
-
-def _thread_messages(world: World, user) -> list[dict]:
-    _act_as(world, user)
-    return world.service_factory.chat.get_thread_messages(world.state.extra["chat_thread_id"])
-
-
-@given("the buyer who placed the order is logged in")
-def seeded_buyer_logged_in(world: World) -> None:
-    # The order belongs to the @needsBuyer account, not to a shared test-data buyer.
-    _act_as(world, _buyer(world))
-
-
-@given("an order has been placed and is pending fulfillment")
-def order_placed_pending_fulfillment_step(world: World) -> None:
-    assert world.state.order_id, "the @needsOrder hook did not create an order"
-    order = _order(world)
-    assert order.get("status") == "ORDER_STATUS_PENDING", f"unexpected order status: {order}"
-    assert order.get("buyerId") == _buyer(world).user_id, f"order is not the buyer's: {order}"
-    assert order.get("sellerId") == _seller(world).user_id, f"order is not the seller's: {order}"
-
-
-@when("the buyer sends a chat inquiry to the seller regarding the order")
-def buyer_sends_chat_inquiry_to_seller(world: World) -> None:
-    order = _order(world)
-    listing_id = (order.get("items") or [{}])[0].get("listingId", "")
-    text = f"Xin chào Shop, đơn hàng {world.state.order_id} của tôi dự kiến khi nào giao?"
-    chat = world.service_factory.chat
-    thread = chat.get_or_create_thread(order["sellerId"], listing_id)
-    assert thread.get("id"), f"GetOrCreateThread returned no thread: {thread}"
-    msg = chat.send_message(thread["id"], text)
-    assert msg.get("id"), f"SendMessage returned no message: {msg}"
-    world.state.extra["chat_thread_id"] = thread["id"]
-    world.state.extra["chat_inquiry"] = text
-
-
-@when("the seller replies to the buyer inquiry")
-def seller_replies_to_buyer(world: World) -> None:
-    reply = "Chào bạn, đơn hàng đã đóng gói xong và đang chờ bàn giao cho SPX Express hôm nay ạ!"
-    _act_as(world, _seller(world))
-    msg = world.service_factory.chat.send_message(world.state.extra["chat_thread_id"], reply)
-    assert msg.get("id"), f"SendMessage returned no message: {msg}"
-    world.state.extra["chat_reply"] = reply
-
-
-@then("the buyer sees the seller's reply in the conversation thread")
-def buyer_sees_seller_reply(world: World) -> None:
-    reply = world.state.extra["chat_reply"]
-    seller = _seller(world)
-    messages = _thread_messages(world, _buyer(world))
-    got = [m for m in messages if m.get("content") == reply]
-    assert got, f"buyer's thread has no seller reply: {messages}"
-    assert got[0].get("senderId") == seller.user_id, f"wrong sender: {got[0]}"
-    ordered = [m.get("content") for m in messages]
-    assert ordered.index(reply) > ordered.index(world.state.extra["chat_inquiry"]), ordered
-    threads = {t["id"]: t for t in world.service_factory.chat.list_threads()}
-    thread = threads.get(world.state.extra["chat_thread_id"], {})
-    assert int(thread.get("unreadCountBuyer", 0)) >= 1, f"buyer sees no unread: {thread}"
-
-
-def _find_notifications(world: World, user, kind: str, needle: str) -> list[dict]:
-    """The `user`'s notifications of `kind` mentioning `needle` in title, body or link."""
-    _act_as(world, user)
-    return [
-        n
-        for n in world.service_factory.notification.list_notifications()
-        if n.get("type") == kind
-        and needle in f"{n.get('title', '')} {n.get('body', '')} {n.get('linkUrl', '')}"
-    ]

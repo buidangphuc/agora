@@ -35,7 +35,7 @@ design is wrong or a simpler way exists, keep the owner decisions, do the right 
 - Update the README and doc sections that list what you changed.
 - Update the e2e files for changed user behaviour and name the scenarios in `open`; the integrator runs them. Scenarios create their data
   through the API and check existence and flow. No direct writes to a store or topic, no seed scripts, no skips.
-- Tag a scenario `@destructive` when it stops or restarts a shared service, because the parallel part reads that service at the same time.
+- A scenario that stops, recreates or reconfigures a service goes to `features/ops` with `@ops` (`e2e/AGENTS.md`, "Two suites"), and only when no lower test can prove it.
 - A scenario creates every row that it asserts, and passes on an empty environment.
 - A repair of a flaky existing test is green at the base, so its commit needs a `Red-First-Exempt: <glob> -- <reason>` trailer.
 - Small commits. Add files by path, because `git add -A` also takes temporary files. End each message with the attribution line of your session.

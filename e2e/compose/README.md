@@ -54,7 +54,7 @@ deploy them: chat answers from the mock backend and `search` keeps the settings 
 A scenario that needs an overlay carries the tag `@overlay_<name>`, where `<name>.override.yaml` (dashes as
 underscores) is the file. That tag is the only place that says so. A run brings the overlays up by itself:
 
-    python tools/devenv/agora_env.py e2e --with-overlays <env> tests/e2e -m "not langfuse"
+    python tools/devenv/agora_env.py e2e --with-overlays <env> tests/e2e -m ops
 
 It runs the untagged scenarios on the stack as it is, then recreates the services the needed overlays name, runs the
 tagged scenarios, and recreates those services without the overlays. Overlays on different services are active
@@ -72,8 +72,8 @@ profile for them and stops it afterwards.
 
 | Overlay | Used by | Effect |
 |---|---|---|
-| `langfuse-local.override.yaml` | `ai/llm_judge.feature` (`@langfuse @destructive`), manual trials | ai `LANGFUSE_*` pointed at the real local Langfuse `http://langfuse-web:3000` with the dev keys `pk-lf-agora-local` / `sk-lf-agora-local` and `LANGFUSE_USER_ID_HMAC_KEY=agora-local-langfuse-hmac`; needs the `langfuse` profile |
-| `eval-labeling.override.yaml` | `frontend/admin_eval_labeling_ui.feature` (`@overlay_eval_labeling`) | publishes `eval` gRPC on `127.0.0.1:${EVAL_HOST_PORT:-50067}` and HTTP on `127.0.0.1:${EVAL_METRICS_HOST_PORT:-18067}`, and sets short `EVAL_*` worker intervals |
+| `langfuse-local.override.yaml` | `ops/llm_judge.feature` (`@ops @langfuse`), manual trials | ai `LANGFUSE_*` pointed at the real local Langfuse `http://langfuse-web:3000` with the dev keys `pk-lf-agora-local` / `sk-lf-agora-local` and `LANGFUSE_USER_ID_HMAC_KEY=agora-local-langfuse-hmac`; needs the `langfuse` profile |
+| `eval-labeling.override.yaml` | `ops/eval_labeling.feature` (`@ops @overlay_eval_labeling`) | publishes `eval` gRPC on `127.0.0.1:${EVAL_HOST_PORT:-50067}` and HTTP on `127.0.0.1:${EVAL_METRICS_HOST_PORT:-18067}`, and sets short `EVAL_*` worker intervals |
 | `ga4-user-id.override.yaml` | no scenario today (`tools/asdlc/tests/test_agora_env.py` reads it) | `buyer` `GA4_USER_ID_HMAC_KEY` from `E2E_GA4_USER_ID_HMAC_KEY`, a throwaway value that `--with-overlays` generates per run and also gives to the test |
 
 ## The LLM fake (change ai-path-resilience)
@@ -109,13 +109,13 @@ the container named by `AI_CONTAINER` (default `agora-ai-1`); `agora_env.py e2e`
 ### Langfuse local variant (change add-langfuse-llm-observability)
 
 `langfuse-local.override.yaml` points ai at the real self-hosted Langfuse (`http://langfuse-web:3000`, host
-`http://localhost:3030`) instead of the fake's ingestion endpoint. `ai/llm_judge.feature` applies it itself
+`http://localhost:3030`) instead of the fake's ingestion endpoint. `ops/llm_judge.feature` applies it itself
 (`up -d --no-deps ai` with the extra `-f`, `--profile langfuse` for the stack) and teardown recreates ai
-without it. It is not part of the standing suite (machine budget); run it with `-m langfuse`:
+without it. It belongs to the operations suite, so only `-m ops` runs it:
 
     DC=~/.cache/agora-env/<env>/dc.sh
     $DC --profile langfuse up -d langfuse-web langfuse-worker
-    e2e/.venv/bin/python tools/devenv/agora_env.py e2e <env> tests/e2e/step_definitions/test_llm_judge.py -m langfuse
+    e2e/.venv/bin/python tools/devenv/agora_env.py e2e <env> tests/e2e/step_definitions/test_llm_judge.py -m ops
 
 The steps read Langfuse at `LANGFUSE_URL` (default `http://localhost:3030`) with the dev key pair and run
 `langfuse-setup` and the experiment through `$DC --profile langfuse run --rm`.
@@ -149,14 +149,12 @@ so scenarios that recreate a service keep it. After recreating a service, `docke
 <gateway container>` and wait ~10 s. Restore each recreated service without the overlay afterwards
 (`DC up -d --no-build --no-deps --force-recreate <svc>`). Run each file one at a time:
 `python tools/asdlc/gate_digest.py run --cwd . -- "<e2e env> python -m pytest -q e2e/tests/e2e/step_definitions/<file>"`,
-where `<e2e env>` sets `AGORA_ENV` and names the project's containers (`POSTGRES_CONTAINER`, `UIF_*`/`PLP_*` names, `STACK_NETWORK`,
-`KAFKA_BROKERS=localhost:19092`, `DC_WRAPPER`) and, on a project not named `agora`,
-`UIF_COMPOSE_PROJECT=<project>`.
+where `<e2e env>` sets `AGORA_ENV` and names the project's containers (`POSTGRES_CONTAINER`, `PLP_*` names, `STACK_NETWORK`,
+`KAFKA_BROKERS=localhost:19092`, `DC_WRAPPER`).
 
 | Group | Test files | Services | Overlays | Env vars | Seed step | Run |
 |---|---|---|---|---|---|---|
-| UI failure paths (uif) | `test_uif_foundation.py`, `test_uif_pdp.py` | base stack, seller app | - | `UIF_COMPOSE_PROJECT=<project>`, `UIF_<SERVICE>_CONTAINER` | - | each file (stops and restores real containers) |
 | Payment ledger | `test_plp_refund_deduction.py` | base stack | - | `PLP_*_CONTAINER` | - | each file |
-| Metrics | `test_cockpit_metrics.py`, `test_session_revocation.py` | `prometheus`, `otel-collector` (profile `observability`: name them in `up`, with `OTEL_ENABLED=true` for the gateway) | - | `PROMETHEUS_URL` (default `http://localhost:9090`) | - | each file; the denylist expiry scenario can fail right after a gateway restart, rerun the file |
+| Metrics | `test_cockpit_metrics.py` (`-m ops`), `test_session_revocation.py` | `prometheus`, `otel-collector` (profile `observability`: name them in `up`, with `OTEL_ENABLED=true` for the gateway) | - | `PROMETHEUS_URL` (default `http://localhost:9090`) | - | each file; the denylist expiry scenario can fail right after a gateway restart, rerun the file |
 | Seller categories | `test_seller.py` | base stack, seller app | - | - | `docker exec -i <postgres container> psql -U listing_app -d listing_db < e2e/scripts/seed_base_categories.sql` (inserts the base categories, `ON CONFLICT DO NOTHING`, touches nothing else) | the file |
 | Hybrid search, assistant grounding | `test_hybrid_retrieval.py`, `test_assistant_grounding.py` | qdrant, `tei-fake`, `modelserve`, `search`, search-indexer, ai | - | `MODELSERVE_URL` (default `http://localhost:18100`) | - | each file |

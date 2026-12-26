@@ -247,9 +247,9 @@ features:
       - And recent_orders lists that order id with a total of 300000
     tags: [admin, observability, order]
     status: automated
-    covered_by: "ops/cockpit_real_data.feature::A paid order shows up in the 24h figures"
+    covered_by: "admin/cockpit_real_data.feature::A paid order shows up in the 24h figures"
     notes: >
-      Written in ops/cockpit_real_data.feature ("A paid order shows up in the 24h figures"); flips to automated, with covered_by,
+      Written in admin/cockpit_real_data.feature ("A paid order shows up in the 24h figures"); flips to automated, with covered_by,
       after it passes against the stack.
 
   - id: ops.cockpit-admin-sees
@@ -5320,7 +5320,7 @@ features:
       - "Then the next task is shown and no screen or request in the session exposes judge verdict, source, arm or model"
     tags: [admin, eval]
     status: automated
-    covered_by: "frontend/admin_eval_labeling_ui.feature::Labeling UI: A labeler works through the queue in the browser"
+    covered_by: "ops/eval_labeling.feature::Labeling UI: A labeler works through the queue in the browser"
 
   - id: frontend.eval-labeling-ui-a-labeler-lands-on-the-labelling-screen-and-cannot-open-admin-pages
     title: 'Labeling UI: Login sends a labeler to the labelling screen'

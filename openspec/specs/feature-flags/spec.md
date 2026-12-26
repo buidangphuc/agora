@@ -109,4 +109,4 @@ restart, and flipping it back on restores checkout the same way. The flag SHALL 
   are running unchanged
 - **THEN** the new state takes effect within seconds through the streamed in-memory snapshot,
   with no code change, image rebuild, ArgoCD sync, or pod restart
-- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/order_test.go` `TestOrderHandler_CreateOrder_KillSwitchOff`
+- **VERIFIED BY**: e2e `ops/checkout_kill_switch.feature` scenario "Kill-switch off blocks checkout end-to-end"; `contexts/ordering/order/internal/rpc/order_test.go` `TestOrderHandler_CreateOrder_KillSwitchOff`

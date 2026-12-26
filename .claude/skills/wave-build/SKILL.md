@@ -58,8 +58,8 @@ All three hold, else stop and say which one does not:
    then `tools/asdlc/wave/e2e.sh <int worktree> <env>`. Give the owner an estimated time first. It needs about 20 GB of free disk; the Go build cache is the first thing to clean
    (`go clean -cache`, when no session builds). Rerun a red scenario alone, then compare it with `main`,
    and fix the cause. Run it while no heavy gate job runs.
-   The script prints what it leaves out. When the wave touches traces or `eval`, also run
-   `agora_env.py e2e --with-overlays <env> tests/e2e/step_definitions -m "langfuse or needs_langfuse"`: it starts Langfuse and stops it afterwards.
+   The script prints what it leaves out. When the wave touches recovery, flags, metrics, dashboards, traces or `eval`, also run its part `ops`
+   (the operations suite: it stops and recreates services, so run it alone). It starts Langfuse and stops it afterwards.
    Done when each scenario is green or its failure is proven on `main` too.
 7. **Close the changes.** Tick `tasks.md`, `openspec archive <change> -y` for each finished change on the integration branch, run the
    `docs-sync` skill, then the gate jobs `specs features repo` again.

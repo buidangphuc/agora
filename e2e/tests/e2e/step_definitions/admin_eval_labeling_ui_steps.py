@@ -1,4 +1,4 @@
-"""Steps for frontend/admin_eval_labeling_ui.feature (change eval-admin-labeling-ui).
+"""Steps for frontend/admin_eval_labeling_ui.feature and ops/eval_labeling.feature.
 
 Accounts, batches and review items are seeded through the gateway; everything the change promises
 is asserted on the rendered admin app and the stored state read back through the gateway.

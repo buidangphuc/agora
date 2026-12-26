@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { Code, ConnectError } from "@connectrpc/connect";
 import { getAccessFallbackHTTPStatus } from "next/dist/client/components/http-access-fallback/http-access-fallback";
 import { describe, expect, it, vi } from "vitest";
 
@@ -26,6 +27,12 @@ describe("listing layout", () => {
 
     vi.mocked(getListing).mockResolvedValue(makeListing({ id: "L" }));
     await expect(renderLayout("L")).resolves.toBe("PAGE");
+  });
+
+  it("a failed listing read rejects with its own error, not a 404", async () => {
+    const outage = new ConnectError("listing is down", Code.Unavailable);
+    vi.mocked(getListing).mockRejectedValue(outage);
+    await expect(renderLayout("L")).rejects.toBe(outage);
   });
 
   it("SEO-5 no loading boundary above the layout sends a 200 before the 404", () => {

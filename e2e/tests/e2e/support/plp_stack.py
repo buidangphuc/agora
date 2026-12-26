@@ -12,8 +12,6 @@ from __future__ import annotations
 
 import os
 import subprocess
-import time
-from datetime import datetime, timezone
 
 from config.settings import get_settings
 
@@ -47,23 +45,6 @@ def docker(*args: str, check: bool = True, timeout: int = _DOCKER_TIMEOUT_S):
     )
 
 
-def container_age_s(service: str) -> float:
-    """Seconds since the service's container last started (0 when it is not running)."""
-    out = docker("inspect", "-f", "{{.State.StartedAt}}", container_name(service), check=False)
-    if out.returncode != 0 or not out.stdout.strip():
-        return 0.0
-    started = datetime.fromisoformat(out.stdout.strip().replace("Z", "+00:00")[:26] + "+00:00")
-    return (datetime.now(timezone.utc) - started).total_seconds()
-
-
-def wait_settled(service: str, settle_s: float = 35.0, timeout: float = 90.0) -> None:
-    """Block until the restarted service has been up long enough for its callers'
-    gRPC clients to re-resolve it (deadline loop, no fixed sleep)."""
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline and container_age_s(service) < settle_s:
-        time.sleep(1)
-
-
 # ── payment_db through psql ──────────────────────────────────────────────
 def psql(sql: str, check: bool = True) -> subprocess.CompletedProcess[str]:
     """Run one statement in payment_db as the superuser (rows as `a|b|c`, no headers)."""
@@ -76,15 +57,6 @@ def psql(sql: str, check: bool = True) -> subprocess.CompletedProcess[str]:
 
 def sql_lit(value: str) -> str:
     return "'" + value.replace("'", "''") + "'"
-
-
-# ── the payment service lifecycle (destructive lane) ────────────────────────────
-def stop_payment() -> None:
-    docker("stop", container_name("payment"))
-
-
-def start_payment() -> None:
-    docker("start", container_name("payment"))
 
 
 # ── rpk on the redpanda container ────────────────────────────────────────

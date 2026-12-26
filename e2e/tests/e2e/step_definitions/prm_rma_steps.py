@@ -1,8 +1,6 @@
 """Steps for payment-refund-model / return-refund-settlement (area prm-rma).
 
 Black box through the gateway with real, distinct users (one seller and its buyers per scenario).
-Scenarios that stop payment are
-tagged @destructive in the feature.
 """
 
 from __future__ import annotations
@@ -13,17 +11,10 @@ import uuid
 import pytest
 from pytest_bdd import given, parsers, then, when
 
-from tests.e2e.support import plp_stack as stack
 from tests.e2e.support import plp_support as p
 from tests.e2e.support import prm_rma_support as r
 from tests.e2e.support.oic_order_support import Actor, OicWorld
 
-_STATUS = {
-    "PENDING": r.PENDING,
-    "APPROVED": r.APPROVED,
-    "REJECTED": r.REJECTED,
-    "REFUNDED": r.REFUNDED,
-}
 _PAYMENT = {"PARTIALLY_REFUNDED": r.PAY_PARTIAL, "REFUNDED": r.PAY_REFUNDED, "PAID": p.PAID}
 _W = r"(?:within the settle window )?"
 
@@ -43,11 +34,7 @@ def any_step(pattern):
 def prm():
     w = OicWorld()
     w.data.update(returns={})
-    yield w
-    if w.data.get("payment_stopped"):  # never leave the payment service stopped
-        stack.start_payment()
-        stack.wait_settled("payment")  # the next scenario must not hit a stale IP
-        w.data.pop("payment_stopped", None)
+    return w
 
 
 def _seller(w: OicWorld) -> Actor:
@@ -102,12 +89,6 @@ def seller_refunds(prm, name):
     prm.data["refunded_at"] = time.time()
 
 
-@then(parsers.re(r'the return "(?P<name>\w+)" reads (?P<status>[A-Z]+)$'))
-def return_reads(prm, name, status):
-    got = r.return_status(prm, _seller(prm), _rid(prm, name))
-    assert got == _STATUS[status], f"return {name} reads {got}, want {_STATUS[status]}"
-
-
 # ── what the payment service applied ────────────────────────────────────────────
 @then(
     parsers.re(
@@ -153,17 +134,3 @@ def one_deduction(prm, n, amount, name):
 
 def _count(got: int, want: int) -> None:
     assert got == want, f"{got} ORDER_SETTLEMENT row(s), want {want}"
-
-
-# ── the payment service lifecycle (destructive lane) ────────────────────────────
-@any_step("payment is stopped")
-def stop_payment(prm):
-    stack.stop_payment()
-    prm.data["payment_stopped"] = True
-
-
-@any_step("payment is started again")
-def start_payment(prm):
-    stack.start_payment()
-    prm.data.pop("payment_stopped", None)
-    p.wait_payment_up(prm, _seller(prm))

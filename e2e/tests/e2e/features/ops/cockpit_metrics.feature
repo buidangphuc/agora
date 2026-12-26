@@ -1,4 +1,4 @@
-@observability @admin
+@ops @observability @admin
 Feature: Admin cockpit shows live per-service metrics from Prometheus
   As an admin, the /admin/cockpit HUD reflects real per-service RED metrics
   sourced from Prometheus through the gateway's shaped, read-only proxy —
