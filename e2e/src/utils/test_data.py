@@ -51,10 +51,6 @@ class TestDataManager:
                 return _to_user(u)
         raise LookupError(f"No seeded user with id={user_id!r} in {self._dir}")
 
-    # ── Listings / categories ────────────────────────────────────────────
-    def categories(self) -> list[dict]:
-        return self._load("listings.json")["categories"]
-
     def default_search_term(self) -> str:
         return self._load("listings.json")["search_terms"][0]
 

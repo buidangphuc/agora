@@ -81,7 +81,7 @@ The page SHALL call `AuditService.QueryAuditLog` once per render with `page.page
 #### Scenario: Seeded events paginate end to end
 - **WHEN** an admin has 25 events seeded with `seed_events` at distinct whole-second `created_at` values for one target id and opens `/admin/audit?target_id=<id>`, then clicks "Trang sau"
 - **THEN** page 1 shows 20 rows with the newest event first and page 2 shows the remaining 5 rows and no "Trang sau" link
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/audit_viewer_ui.feature` `Admin pages through 25 events`
+- **VERIFIED BY**: `apps/admin/src/app/admin/audit/page.test.tsx` `walks 25 events over two pages by the next page link`; `apps/admin/src/lib/gateway/audit.test.ts` `sends page size 20 and the cursor (Page size is 20)`; `contexts/audit/audit/internal/rpc/audit_test.go` `TestQueryAuditLogCursorPaging`; `contexts/audit/audit/internal/store/store_test.go` `TestRepositoryFilterParity`
 
 ### Requirement: Filters live in the URL and map to QueryAuditLog
 

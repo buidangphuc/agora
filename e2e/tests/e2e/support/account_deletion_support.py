@@ -1,13 +1,8 @@
 """Helpers for change identity-account-deletion (initiative trust-legal).
 
-Black box through the gateway (Connect JSON). Two things go around the edge, both test-environment
-access that has no RPC: a read-only SELECT on identity_db (rows really gone, proof rows kept) and
-the `identity.events` topic read for `UserErased`. The service-principal call is a grpcurl call to
-identity on the stack network.
+Black box through the gateway (Connect JSON). The read-only SELECT on identity_db goes around the edge.
 
-Env: POSTGRES_CONTAINER (default agora-postgres-1), KAFKA_BROKERS (default localhost:19092),
-IDENTITY_CONTAINER (default identity), IDENTITY_ADDR (default identity:50053),
-STACK_NETWORK.
+Env: POSTGRES_CONTAINER (default agora-postgres-1), IDENTITY_CONTAINER (default agora-identity-1).
 """
 
 from __future__ import annotations
@@ -17,7 +12,6 @@ import json
 import os
 import re
 import subprocess
-import time
 from datetime import datetime, timezone
 
 import httpx
@@ -31,8 +25,6 @@ STATUS = f"{PRIVACY}/GetAccountDeletionStatus"
 REFRESH = ue.REFRESH
 
 DEFAULT_WINDOW_S = 48 * 3600.0
-OVERRIDE_WINDOW_S = 20.0
-OVERRIDE_SWEEP_S = 2.0
 TIMESTAMP_SKEW_S = 5.0
 
 CATEGORY_WORDS = {
@@ -65,11 +57,6 @@ def identity_env() -> dict[str, str]:
 
 def configured_window_s() -> float | None:
     raw = identity_env().get("ACCOUNT_DELETION_CANCEL_WINDOW", "").strip()
-    return stack.parse_go_duration(raw) if raw else None
-
-
-def configured_sweep_s() -> float | None:
-    raw = identity_env().get("ACCOUNT_ERASURE_SWEEP_INTERVAL", "").strip()
     return stack.parse_go_duration(raw) if raw else None
 
 
@@ -155,89 +142,3 @@ def user_row(user_id: str) -> dict[str, str]:
     assert raw, f"no users row for {user_id}"
     personal, status, password_hash, roles = (raw.split("|") + ["", "", "", ""])[:4]
     return {"personal": personal, "status": status, "password_hash": password_hash, "roles": roles}
-
-
-ERASED_TABLE_PATTERNS = {
-    "addresses": r"address",
-    "sessions": r"^sessions$",
-    "login history": r"login",
-    "handoff codes": r"handoff",
-    "reset tokens": r"reset",
-}
-
-
-def erased_table_counts(user_id: str) -> dict[str, int]:
-    """Row count per erased category for the user (tables found by name pattern with a user_id column)."""
-    names = psql(
-        "SELECT table_name FROM information_schema.columns "
-        "WHERE table_schema = 'public' AND column_name = 'user_id' ORDER BY table_name;"
-    ).splitlines()
-    counts: dict[str, int] = {}
-    for label, pattern in ERASED_TABLE_PATTERNS.items():
-        tables = [n for n in names if re.search(pattern, n)]
-        assert tables, f"no identity_db table for '{label}' (pattern {pattern}) among {names}"
-        counts[label] = sum(
-            int(psql(f"SELECT count(*) FROM {t} WHERE user_id = {lit(user_id)};")) for t in tables
-        )
-    return counts
-
-
-# ── identity.events: UserErased ──────────────────────────────────────────────
-class ErasedTap:
-    """Reads `identity.events` for `UserErased` from the moment it is created (end offsets)."""
-
-    TOPIC = "identity.events"
-    TYPE = "platform.identity.v1.UserErased"
-
-    def __init__(self) -> None:
-        from confluent_kafka import Consumer, TopicPartition
-
-        self._consumer = Consumer(
-            {
-                "bootstrap.servers": os.getenv("KAFKA_BROKERS", "localhost:19092"),
-                "group.id": f"e2e-del-{time.time_ns()}",
-                "enable.auto.commit": False,
-            }
-        )
-        meta = self._consumer.list_topics(self.TOPIC, timeout=15)
-        assigns = []
-        for p in list(meta.topics[self.TOPIC].partitions):
-            _, high = self._consumer.get_watermark_offsets(
-                TopicPartition(self.TOPIC, p), timeout=15
-            )
-            assigns.append(TopicPartition(self.TOPIC, p, high))
-        self._consumer.assign(assigns)
-        self.seen: list[dict] = []
-
-    def poll(self, wait_s: float) -> None:
-        deadline = time.monotonic() + wait_s
-        while time.monotonic() < deadline:
-            msg = self._consumer.poll(1.0)
-            if msg is None or msg.error():
-                continue
-            env = ue._fields(msg.value())
-            if env.get(2, [b""])[0].decode() != self.TYPE:
-                continue
-            payload = ue._fields(env[7][0])
-            self.seen.append(
-                {
-                    "key": (msg.key() or b"").decode(errors="ignore"),
-                    "user_id": payload.get(1, [b""])[0].decode(),
-                    "roles": [r.decode() for r in payload.get(2, [])],
-                    "has_erased_at": 3 in payload,
-                }
-            )
-
-    def events_for(self, user_id: str) -> list[dict]:
-        return [e for e in self.seen if e["user_id"] == user_id]
-
-    def wait_for(self, user_id: str, wait_s: float) -> list[dict]:
-        deadline = time.monotonic() + wait_s
-        while time.monotonic() < deadline:
-            self.poll(1.0)
-            if self.events_for(user_id):
-                break
-        return self.events_for(user_id)
-
-    def close(self) -> None:
-        self._consumer.close()

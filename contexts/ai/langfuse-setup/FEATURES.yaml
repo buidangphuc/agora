@@ -49,9 +49,12 @@ features:
       - "When `langfuse-setup` runs a second time on the same stack"
       - "Then it exits 0 and the evaluator ids, versions, rule ids and dataset item count equal those after the first run"
     tags: [ai, langfuse, destructive]
-    status: automated
-    covered_by: "ai/llm_judge.feature::A second bootstrap changes nothing"
-    notes: "add-langfuse-llm-observability: e2e ai/llm_judge.feature::A second bootstrap changes nothing passed on env langfuse (2026-11-28), opt-in lane -m langfuse"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/langfuse-setup/tests/test_bootstrap.py::test_the_command_exits_0_twice_and_leaves_the_same_definitions"
+        - "contexts/ai/langfuse-setup/tests/test_bootstrap.py::test_second_run_makes_no_write_calls"
+    notes: "add-langfuse-llm-observability: VERIFIED BY the tests above; no e2e scenario."
 
   - id: llm-judge.chat-trace-judged
     title: "A chat trace gets four verdicts"

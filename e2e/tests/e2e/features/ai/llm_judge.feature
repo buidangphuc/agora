@@ -1,16 +1,9 @@
 @langfuse @destructive
 Feature: Langfuse judges the chatbot's answers
   The local Langfuse stack (compose profile langfuse) runs against the llm-fake provider. Bootstrap
-  configures the project idempotently, live chat traces get four judge scores, and an offline
-  dataset experiment scores the chatbot. Destructive and opt-in: it recreates ai with
+  configures the project and live chat traces get four judge scores. Destructive and opt-in: it recreates ai with
   compose/langfuse-local.override.yaml and restores the standing configuration in teardown; run it
   with -m langfuse. Changes: add-langfuse-llm-observability, eval-binary-judges (llm-judge-evaluation).
-
-  Scenario: A second bootstrap changes nothing
-    Given the local Langfuse stack is up
-    When langfuse-setup runs once
-    And langfuse-setup runs a second time on the same stack
-    Then both runs exited 0 and the evaluator ids and versions, rule ids and dataset item count are equal
 
   Scenario: An assistant trace gets four verdicts
     Given the local Langfuse stack is up

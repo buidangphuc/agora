@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { redirect } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -200,5 +200,22 @@ describe("SellerLayout", () => {
   it("falls back to Shop # + 6 chars of the seller id for an empty name", async () => {
     await renderLayout();
     expect(screen.getAllByText("Shop #zxcvbn").length).toBeGreaterThan(0);
+  });
+
+  it("replaces the sidebar with a menu button and its drawer below the md breakpoint", async () => {
+    await renderLayout();
+    expect(screen.getByRole("complementary")).toHaveClass("hidden", "md:block");
+    const menu = screen.getByRole("button", { name: "Mở menu người bán" });
+    const bar = menu.closest(".md\\:hidden");
+    expect(bar).not.toBeNull();
+    expect(bar).not.toHaveClass("hidden");
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(menu);
+    expect(
+      within(screen.getByRole("dialog")).getByRole("link", {
+        name: "Quản lý đơn hàng",
+      }),
+    ).toHaveAttribute("href", "/seller/orders");
   });
 });

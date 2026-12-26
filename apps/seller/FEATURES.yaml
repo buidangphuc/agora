@@ -15,8 +15,12 @@ features:
       - "When a seller at a 375px viewport taps the menu button"
       - "Then a Drawer (`role=\"dialog\"`) lists the seller links, the sidebar is not rendered inline, and choosing \"Quản lý đơn hàng\" navigates to `/seller/orders` and closes the Drawer"
     tags: [seller]
-    status: automated
-    covered_by: "seller/seller_cockpit.feature::Navigation opens as a Drawer at 375px"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/layout.test.tsx::replaces the sidebar with a menu button and its drawer below the md breakpoint"
+        - "apps/seller/src/features/seller/SellerShell.test.tsx::opens the navigation in a dialog and closes it on navigation"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.shop-card-shows-the-real-shop-name
     title: "Shop card shows the real shop name"
@@ -1538,11 +1542,13 @@ features:
       - "When a seller asks for a suggestion for a product that nobody else sells"
       - "Then the card says \"Chưa đủ sản phẩm tương tự để gợi ý giá\", has no price button, and \"Áp dụng tất cả\" leaves the price field as it is"
     tags: [seller, ai]
-    status: automated
-    covered_by: "ai/magic_listing.feature::Without similar products the form shows no price"
+    status: not-testable
     tests:
       unit:
         - "apps/seller/src/features/listing/MagicListingAssist.test.tsx::says so when there are too few similar products"
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_comparable_prices.py::test_a_price_needs_five_comparable_listings"
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_comparable_prices.py::test_a_listing_that_shares_one_word_does_not_count"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller.order-detail
     title: Seller order detail on real data
@@ -4744,15 +4750,16 @@ features:
       - "When a seller posts the deactivate action with a voucher id owned by another seller"
       - "Then the RPC answers PERMISSION_DENIED, the message \"Không có quyền hoặc voucher không tồn tại\" is shown, and the voucher stays active"
     tags: [seller, promo]
-    status: automated
-    covered_by: "seller/seller_marketing_hub.feature::Another seller's voucher id is denied"
+    status: not-testable
     tests:
       unit:
         - "apps/seller/src/lib/gateway/promotion.test.ts::Another seller's voucher id is denied: request carries only the voucher id, PERMISSION_DENIED becomes denied"
+        - "apps/seller/src/features/seller/actions.test.ts::Another seller's voucher id is denied: message shown and nothing revalidated"
+        - "edge/gateway/internal/edge/sanitize_test.go::TestUpstreamErrorMessagesAreSanitisedAtTheEdge"
       contract:
         - "contexts/growth/promotion/internal/rpc/voucher_seller_test.go::TestDeactivateMyShopVoucherNotOwner_DeactivatingAnotherSellersVoucherIsDeniedLikeAnUnknownId"
         - "edge/gateway/internal/edge/promotion_seller_test.go::TestSellerPromotionForwarders_SellerReachesSellerRPCsNotAdminOnes"
-    notes: "The one refusal of promotion through the real gateway with a real seller token; the lower tests use a fake on one side of the edge."
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-marketing-hub.campaigns-are-listed-with-status-and-sold-over-cap
     title: "Campaigns are listed with status and sold over cap"
@@ -7109,9 +7116,16 @@ features:
       - "When a seller generates a Magic Listing suggestion on the stack with ai on the mock backend"
       - "Then the stored `ai_interaction` event has `model_version` equal to the response `model_version` and a non-empty `impression_id`"
     tags: [seller, forecast]
-    status: automated
-    covered_by: "seller/seller_forecast_card.feature::Provenance reaches the warehouse"
-    notes: "seller-forecast-card: e2e seller/seller_forecast_card.feature::Provenance reaches the warehouse passed on env docs-ai-data (2026-11-16)"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/MagicListingAssist.test.tsx::shown beacon carries request id and model version"
+      contract:
+        - "edge/gateway/internal/edge/collector_contract_test.go::TestTrackAcceptsEveryBrowserBeaconWithEveryField"
+      integration:
+        - "edge/gateway/internal/events/publisher_test.go::TestKafkaPublisherPutsTheSignedInUserIntoTheEnvelope"
+        - "contexts/analytics/analytics/internal/events/warehouse_rows_test.go::TestAnAiInteractionKeepsItsProvenanceInTheWarehouse"
+    notes: "seller-forecast-card: VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller.forecast-card.older-ai-returns-no-provenance
     title: "Older ai returns no provenance"

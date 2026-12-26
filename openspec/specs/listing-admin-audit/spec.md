@@ -178,4 +178,4 @@ Through the gateway, an admin update and an admin delete of another seller's lis
 #### Scenario: Listing audit: Seller cannot edit another seller's listing end to end
 - **WHEN** a seller without the `admin` scope updates another seller's listing through the gateway
 - **THEN** the call returns `permission_denied`, the listing is unchanged, and `assert_no_event` finds none for that listing
-- **VERIFIED BY**: e2e `features/seller/listing_admin_audit.feature` "Listing audit: Seller cannot edit another seller's listing end to end"
+- **VERIFIED BY**: `contexts/catalog/listing/internal/rpc/listing_audit_test.go` `TestUpdateListingNonOwnerNonAdminDeniedNoAudit`; `edge/gateway/internal/edge/sanitize_test.go` `TestUpstreamErrorMessagesAreSanitisedAtTheEdge`

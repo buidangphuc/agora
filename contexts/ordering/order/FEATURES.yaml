@@ -10192,9 +10192,13 @@ features:
       - "When a `UserErased` event for U is consumed"
       - "Then all 3 orders read recipient name, phone, street, ward name and province name \"Đã xóa\" and have no unit code, the return reason reads \"Đã xóa\", U has 0 cart items, and order ids, `buyer_id`, `seller_id`, `total_amount`, items and shipments are byte-identical to before"
     tags: [order, user-erasure]
-    status: automated
-    covered_by: "order/user_erasure.feature::ORD-1 Buyer contact data is masked and accounting data is kept"
-    notes: "commerce-user-erasure: e2e in order/user_erasure.feature (green: test_order_user_erasure.py::test_ord1_buyer_contact_data_is_masked_and_accounting_data_is_kept)."
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/ordering/order/internal/events/user_erased_contract_test.go::TestTheErasureThatIdentityProducesMasksTheOrdersOfThatUser"
+      integration:
+        - "contexts/ordering/order/internal/store/user_erasure_test.go::TestEraseUser"
+    notes: "commerce-user-erasure: VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.ord-2-another-user-s-data-is-untouched
     title: "ORD-2 Another user's data is untouched"
@@ -10208,9 +10212,11 @@ features:
       - "When a `UserErased` event for U is consumed"
       - "Then W's orders, returns and cart items are unchanged"
     tags: [order, user-erasure]
-    status: automated
-    covered_by: "order/user_erasure.feature::ORD-1 Buyer contact data is masked and accounting data is kept"
-    notes: "commerce-user-erasure: e2e in order/user_erasure.feature (green: test_order_user_erasure.py::test_ord2_another_users_data_is_untouched)."
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/user_erasure_test.go::TestEraseUser"
+    notes: "commerce-user-erasure: VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.ord-3-a-redelivered-event-changes-nothing
     title: "ORD-3 A redelivered event changes nothing"
@@ -10317,9 +10323,12 @@ features:
       - "When S reads that order through `GetOrder`"
       - "Then the order returns with recipient name \"Đã xóa\", its original total and items, and the call succeeds"
     tags: [order, user-erasure]
-    status: automated
-    covered_by: "order/user_erasure.feature::ORD-1 Buyer contact data is masked and accounting data is kept"
-    notes: "commerce-user-erasure: e2e in order/user_erasure.feature (green: test_order_user_erasure.py::test_ord9_the_masked_order_stays_readable_by_its_parties)."
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/rpc/user_obligations_test.go::TestGetOrderAfterBuyerErasure"
+        - "contexts/ordering/order/internal/store/user_erasure_test.go::TestEraseUser"
+    notes: "commerce-user-erasure: VERIFIED BY the tests above; no e2e scenario."
   - id: order.ofi-a-bundle-whose-lines-vanished-at-the-second-read
     title: "Fulfilment: A bundle whose lines vanished at the second read is reported dropped"
     persona: buyer
@@ -12736,8 +12745,11 @@ features:
       - "When a seller settles the cash returns of five orders, and an admin lists the flags and dismisses the one of the seller"
       - "Then the flag shows 5 settled orders and leaves the open list"
     tags: [cod-refund-claims]
-    status: automated
-    covered_by: "order/cod_refund_claims.feature::COD claims: Five settlements raise a flag end to end"
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/app/rpc_wiring_test.go::TestRunRaisesASellerFlagAtTheFifthCashSettlementAndAnAdminDismissesIt"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.xu-refunds.xur-11-an-order-of-0-dong-can-be-returned
     title: "XUR-11 An order of 0 dong can be returned"

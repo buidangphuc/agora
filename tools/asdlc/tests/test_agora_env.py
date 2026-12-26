@@ -758,14 +758,6 @@ def test_feature_env_exports_the_eval_dashboard_and_indexer_endpoints(monkeypatc
     assert e["GRAFANA_CONTAINER"] == "q7-grafana-1"
 
 
-def test_the_ga4_mock_listens_on_the_port_the_overlay_sends_the_relay_to():
-    e2e = core.REPO / core.units.load(core.REPO).path("e2e")
-    overlay = (e2e / "compose" / "ga4-relay-e2e.override.yaml").read_text()
-    support = (e2e / "tests" / "e2e" / "support" / "ga4_relay_support.py").read_text()
-    sent = re.search(r"\$\{GA4_MOCK_PORT:-(\d+)\}", overlay)[1]
-    assert re.search(r'getenv\("GA4_MOCK_PORT", "(\d+)"\)', support)[1] == sent
-
-
 def test_main_env_exports_the_agora_containers_and_default_ports(monkeypatch, tmp_path):
     monkeypatch.setattr(compose, "config", lambda src, overlays: EXPORT_SERVICES)
     monkeypatch.setattr(state, "state_dir", lambda e: tmp_path / e)
@@ -1002,7 +994,7 @@ def test_a_feature_env_cannot_take_the_name_of_the_main_env(name):
 
 def test_overlay_marks_name_the_override_files_of_the_e2e_unit():
     marks = e2e.overlay_marks(core.REPO)
-    assert marks["overlay_account_deletion"] == "e2e/compose/account-deletion.override.yaml"
+    assert marks["overlay_eval_labeling"] == "e2e/compose/eval-labeling.override.yaml"
     assert all((core.REPO / p).is_file() for p in marks.values())
 
 

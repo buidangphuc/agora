@@ -1472,9 +1472,15 @@ features:
     - "When a seller invites a buyer who buys first in the shop of the seller, the return window ends, and an admin voids the held reward through the gateway"
     - "Then the seller sees the reward as held and then no reward, no `ReferralRewardReleased` is published for it, and the audit log has one `referral.reward_resolve` of the admin"
   tags: [referral-service]
-  status: automated
-  covered_by: "referral/referral_review.feature::An admin voids the reward of an order in the inviter's own shop"
-  notes: "What a lower test misses: the order, referral and audit services with the gateway scope over real events."
+  status: not-testable
+  tests:
+    contract:
+      - "contexts/growth/referral/internal/consumer/event_contract_test.go::TestTheCompletedOrderThatOrderProducesIsHeldInTheInvitersOwnShop"
+    integration:
+      - "contexts/growth/referral/internal/store/held_rewards_test.go::TestAFirstOrderInTheInvitersShopIsHeld"
+      - "contexts/growth/referral/internal/store/held_rewards_test.go::TestAVoidedRewardLeavesTheInviterNothing"
+      - "contexts/growth/referral/internal/app/reward_review_test.go::TestAppAuditsTheVoidOfAHeldReward"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: referral-review.the-service-needs-the-audit-address
   title: "Referral review: The service needs the audit address"
   persona: admin
@@ -1770,9 +1776,12 @@ features:
     - "When a `UserErased` event for U is consumed"
     - "Then U's code, account and first-order rows are gone, the 2 attributions are unchanged, a `PENDING` reward becomes `VOID`, and the 3 reward rows keep their ids and amounts"
   tags: [order, user-erasure]
-  status: automated
-  covered_by: "referral/user_erasure.feature::REF-1 Code, account and first-order rows are deleted and the ledger is kept"
-  notes: "commerce-user-erasure: e2e in referral/user_erasure.feature (green: test_referral_user_erasure.py::test_ref1_code_account_and_firstorder_rows_are_deleted_and_the_ledger_is_kept)."
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/growth/referral/internal/store/erasure_test.go::TestEraseUser"
+      - "contexts/growth/referral/internal/store/erasure_test.go::TestEraseUserVoidsPendingRewardsAndKeepsLedger"
+  notes: "commerce-user-erasure: VERIFIED BY the tests above; no e2e scenario."
 
 - id: referral.ref-2-a-deleted-code-no-longer-resolves
   title: "REF-2 A deleted code no longer resolves"
@@ -1786,9 +1795,13 @@ features:
     - "When a new user registers with code `ABC123` after U's erasure is consumed"
     - "Then the referral is not attributed to U and no `referrals` row is added for that code"
   tags: [order, user-erasure]
-  status: automated
-  covered_by: "referral/user_erasure.feature::REF-1 Code, account and first-order rows are deleted and the ledger is kept"
-  notes: "commerce-user-erasure: e2e in referral/user_erasure.feature (green: test_referral_user_erasure.py::test_ref2_a_deleted_code_no_longer_resolves)."
+  status: not-testable
+  tests:
+    contract:
+      - "contexts/growth/referral/internal/consumer/event_contract_test.go::TestTheErasureThatIdentityProducesEndsTheCodeOfThatUser"
+    integration:
+      - "contexts/growth/referral/internal/store/erasure_test.go::TestEraseUserCodeNoLongerResolves"
+  notes: "commerce-user-erasure: VERIFIED BY the tests above; no e2e scenario."
 
 - id: referral.ref-23-a-link-to-the-shop-of-an-erased-seller-ends
   title: "REF-23 A link of another person to the shop of an erased seller ends"

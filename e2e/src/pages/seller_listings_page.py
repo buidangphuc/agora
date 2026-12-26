@@ -1,7 +1,7 @@
 """Seller Workplace (`/seller`): shell, KPI row, quick actions and product Table List.
 
-Gated: requires `listing.write` scope. The shell locators (sidebar, collapse
-toggle, mobile menu + Drawer, shop card) live here because every seller page
+Gated: requires `listing.write` scope. The shell locators (collapse
+toggle, shop card) live here because every seller page
 renders inside the same shell and `/seller` is its entry point.
 """
 
@@ -18,11 +18,6 @@ class SellerListingsPage(BasePage):
     path = routes.SELLER
     name = "seller listings"
 
-    # ── Shell (sidebar / Drawer / shop card) ─────────────────────────────
-    @property
-    def sidebar(self) -> Locator:
-        return self.page.get_by_role("complementary")
-
     @property
     def collapse_toggle(self) -> Locator:
         return self.page.get_by_role("button", name="Thu gọn thanh bên")
@@ -30,14 +25,6 @@ class SellerListingsPage(BasePage):
     @property
     def expand_toggle(self) -> Locator:
         return self.page.get_by_role("button", name="Mở rộng thanh bên")
-
-    @property
-    def menu_button(self) -> Locator:
-        return self.page.get_by_role("button", name="Mở menu người bán")
-
-    @property
-    def drawer(self) -> Locator:
-        return self.page.get_by_role("dialog")
 
     @property
     def shop_name(self) -> Locator:

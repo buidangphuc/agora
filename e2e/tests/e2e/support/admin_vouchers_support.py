@@ -7,7 +7,6 @@ test fixture shaping (an end date in the past) and reading reservation rows.
 
 from __future__ import annotations
 
-import base64
 import json
 import os
 import subprocess
@@ -75,50 +74,6 @@ def message_of(resp: httpx.Response) -> str:
         return str(resp.json().get("message", ""))
     except ValueError:
         return ""
-
-
-def _decode_error_info(raw: bytes) -> dict[str, str]:
-    out: dict[str, str] = {}
-    i = 0
-    while i < len(raw):
-        tag = raw[i]
-        i += 1
-        field, wire = tag >> 3, tag & 7
-        if wire != 2:
-            return out
-        length = 0
-        shift = 0
-        while True:
-            b = raw[i]
-            i += 1
-            length |= (b & 0x7F) << shift
-            if not b & 0x80:
-                break
-            shift += 7
-        chunk = raw[i : i + length]
-        i += length
-        if field == 1:
-            out["reason"] = chunk.decode()
-        elif field == 2:
-            out["domain"] = chunk.decode()
-    return out
-
-
-def error_info(resp: httpx.Response) -> dict[str, str]:
-    try:
-        details = resp.json().get("details") or []
-    except ValueError:
-        return {}
-    for d in details:
-        if not str(d.get("type", "")).endswith("google.rpc.ErrorInfo"):
-            continue
-        debug = d.get("debug") or {}
-        if debug.get("reason"):
-            return {"reason": str(debug["reason"]), "domain": str(debug.get("domain", ""))}
-        raw = d.get("value", "")
-        raw += "=" * (-len(raw) % 4)
-        return _decode_error_info(base64.b64decode(raw))
-    return {}
 
 
 def voucher_of(resp: httpx.Response) -> dict[str, Any]:

@@ -3,14 +3,18 @@ package consumer_test
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"testing"
 	"time"
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	"github.com/buidangphuc/agora/packages/go/pkg/consume"
 
+	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
+	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 	referralv1 "github.com/buidangphuc/agora/packages/go/gen/platform/referral/v1"
 )
 
@@ -42,6 +46,51 @@ func TestAReleasedRewardIsBookedOnce(t *testing.T) {
 	}
 	if n := count(t, e.pool, `SELECT count(*) FROM new_user_voucher_state`); n != 0 {
 		t.Errorf("a reward left %d voucher state rows, want 0", n)
+	}
+}
+
+func TestACheckInAndARepeatedRewardAreOneBalance(t *testing.T) {
+	e := newEnv(t)
+	now := t0
+	h := rpc.NewXuHandler(store.NewPostgresXuRepository(e.pool), 200, slog.New(slog.DiscardHandler)).WithClock(func() time.Time { return now })
+	alice := auth.WithPrincipal(t.Context(), auth.Principal{ID: "alice", Type: auth.TypeUser})
+	want := func(when string) {
+		t.Helper()
+		got, err := h.GetMyXu(alice, &promotionv1.GetMyXuRequest{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if day := got.GetNextExpiryAt().AsTime().Add(7 * time.Hour).Format("2006-01-02"); got.GetBalanceXu() != 10200 || got.GetStreak() != 1 || day != "2027-11-06" {
+			t.Fatalf("%s: account = %v with expiry day %s, want 10200 xu, streak 1 and 2027-11-06", when, got, day)
+		}
+	}
+	checkIn := func() {
+		t.Helper()
+		if _, err := h.CheckIn(alice, &promotionv1.CheckInRequest{}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	checkIn()
+	for _, eventID := range []string{"ev-1", "ev-2"} {
+		if err := e.referral(t.Context(), rewardRecord(t, eventID, reward("rw-1", "alice"))); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want("after the reward")
+	now = now.Add(time.Hour)
+	checkIn()
+	want("after the second check-in")
+
+	page, err := h.ListMyXuEntries(alice, &promotionv1.ListMyXuEntriesRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	amounts := map[promotionv1.XuEntryKind]int64{}
+	for _, entry := range page.GetEntries() {
+		amounts[entry.GetKind()] += entry.GetAmountXu()
+	}
+	if len(page.GetEntries()) != 2 || amounts[promotionv1.XuEntryKind_XU_ENTRY_KIND_CHECK_IN] != 200 || amounts[promotionv1.XuEntryKind_XU_ENTRY_KIND_REFERRAL] != 10000 {
+		t.Fatalf("history = %v, want a check-in of 200 and a reward of 10000", page.GetEntries())
 	}
 }
 

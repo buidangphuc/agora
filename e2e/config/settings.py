@@ -62,16 +62,12 @@ class Settings(BaseSettings):
 
     # Fault injection (discovery.search-states): compose container_name of the search service,
     # stopped for the "Backend failure" scenario and restarted in teardown.
-    search_container: str = Field(default="agora-search-1")
     # Fault injection (session-revocation): compose container_name of the gateway service,
     # restarted for the "revocation survives a gateway restart" scenario.
     gateway_container: str = Field(default="agora-gateway-1")
     # Fault injection (notification-delivery-hardening): compose container_name of
     # the notification service, restarted for the "price drop after a restart" scenario.
     notification_container: str = Field(default="agora-notification-1")
-    # Offline recsys job (tests/e2e/flows/recsys_job_flow.py): the recsys image
-    # is run with `docker run` on the compose stack's network.
-    recsys_image: str = Field(default="agora-recsys:local")
     stack_network: str = Field(default="agora_default")
 
     # Timeouts (ms) — keep close to Playwright defaults; do not hardcode long sleeps.
@@ -98,10 +94,8 @@ def get_settings() -> Settings:
         kafka_analytics_topic=os.getenv("KAFKA_ANALYTICS_TOPIC", "analytics.events"),
         kafka_order_topic=os.getenv("KAFKA_ORDER_TOPIC", "order.events"),
         flipt_url=os.getenv("FLIPT_URL", "http://localhost:8083"),
-        search_container=os.getenv("SEARCH_CONTAINER", "agora-search-1"),
         gateway_container=os.getenv("GATEWAY_CONTAINER", "agora-gateway-1"),
         notification_container=os.getenv("NOTIFICATION_CONTAINER", "agora-notification-1"),
-        recsys_image=os.getenv("RECSYS_IMAGE", "agora-recsys:local"),
         stack_network=os.getenv("STACK_NETWORK", "agora_default"),
     )
 

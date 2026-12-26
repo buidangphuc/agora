@@ -31,14 +31,8 @@ class SearchPage(BasePage):
     def open_query(self, query: str, **params: str) -> None:
         self.goto(f"{self.url()}?{urlencode({'q': query, **params})}")
 
-    def scroll_first_result_into_view(self) -> None:
-        self.results.cards.first.scroll_into_view_if_needed()
-
     def has_results(self) -> bool:
         return self.results.count() > 0
-
-    def open_first_result(self) -> None:
-        self.results.open_first()
 
     def is_displayed(self) -> bool:
         return "/search" in self.page.url

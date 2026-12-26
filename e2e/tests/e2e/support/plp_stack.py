@@ -22,7 +22,6 @@ import os
 import re
 import subprocess
 import time
-import uuid
 from datetime import datetime, timezone
 
 from config.settings import get_settings
@@ -198,51 +197,3 @@ def produce(topic: str, key: bytes, value: bytes, headers: list[tuple[str, bytes
     p.produce(topic, key=key, value=value, headers=headers or None)
     left = p.flush(20)
     assert left == 0, f"{left} record(s) not delivered to {topic}"
-
-
-def find_records(topic: str, needle: bytes, timeout_s: float = 20.0, settle_s: float = 2.0):
-    """Every record on `topic` whose key, value or a header value contains `needle`.
-
-    Scans from the earliest offset; stops `settle_s` after the last match (or at the timeout).
-    A topic that does not exist yields an empty list.
-    """
-    from confluent_kafka import OFFSET_BEGINNING, Consumer, TopicPartition
-
-    c = Consumer(
-        {
-            "bootstrap.servers": _brokers(),
-            "group.id": f"plp-e2e-{uuid.uuid4().hex}",
-            "enable.auto.commit": False,
-            "auto.offset.reset": "earliest",
-        }
-    )
-    found: list[dict] = []
-    try:
-        meta = c.list_topics(topic, timeout=10).topics.get(topic)
-        if meta is None or meta.error is not None:
-            return found
-        c.assign([TopicPartition(topic, p, OFFSET_BEGINNING) for p in meta.partitions])
-        deadline = time.monotonic() + timeout_s
-        last = 0.0
-        while time.monotonic() < deadline:
-            if found and time.monotonic() - last >= settle_s:
-                break
-            msg = c.poll(0.5)
-            if msg is None or msg.error():
-                continue
-            hdrs = msg.headers() or []
-            hay = [msg.key() or b"", msg.value() or b""] + [v or b"" for _, v in hdrs]
-            if any(needle in h for h in hay):
-                found.append(
-                    {
-                        "key": msg.key() or b"",
-                        "value": msg.value() or b"",
-                        "headers": hdrs,
-                        "offset": msg.offset(),
-                        "timestamp_ms": msg.timestamp()[1],
-                    }
-                )
-                last = time.monotonic()
-    finally:
-        c.close()
-    return found

@@ -105,11 +105,6 @@ class ListingService(BaseService):
             json_body={"contentType": content_type, "sizeBytes": size_bytes},
         )
 
-    def list_categories(self) -> list[dict]:
-        data = self.post(ep.LISTING_CATEGORIES, {})
-        result = data.get("result") or data
-        return result.get("categories", [])
-
     # ── Storefront / shop display name ───────────────────────────────────
     def upsert_storefront(self, slug: str, display_name: str = "") -> dict[str, Any]:
         """Create/replace the calling seller's storefront (seller bearer token).
@@ -124,11 +119,6 @@ class ListingService(BaseService):
 
     def get_storefront(self, seller_id: str) -> dict[str, Any]:
         data = self.post(ep.LISTING_GET_STOREFRONT, {"sellerId": seller_id})
-        return data.get("storefront") or {}
-
-    def upsert_full_storefront(self, storefront: dict[str, Any]) -> dict[str, Any]:
-        """UpsertStorefront with a complete proto-JSON storefront body (seller token)."""
-        data = self.post(ep.LISTING_UPSERT_STOREFRONT, {"storefront": storefront})
         return data.get("storefront") or {}
 
     def set_listing_status(self, listing_id: str, status: str) -> dict[str, Any]:

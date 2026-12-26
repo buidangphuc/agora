@@ -183,10 +183,12 @@ The frontend SHALL load the GTM script only when `NEXT_PUBLIC_GTM_ID` is non-emp
 #### Scenario: GTM loads when ID is set
 - **WHEN** a page loads with `NEXT_PUBLIC_GTM_ID=GTM-TEST`
 - **THEN** exactly 1 script element with `id=GTM-TEST` in its `src` is present
+- **VERIFIED BY**: `apps/buyer/src/lib/analytics/destinations/gtm.test.ts` `[Accept analytics loads GTM and updates consent] default(all denied) then update(analytics granted) precede exactly 1 GTM script`; `apps/buyer/src/features/tracking/AnalyticsProvider.test.tsx` `[Accept analytics loads GTM and updates consent] clicking Accept all in the banner loads GTM`
 
 #### Scenario: No external request to Google in e2e
 - **WHEN** a page loads in the e2e stack with `NEXT_PUBLIC_GTM_ID=GTM-TEST`
 - **THEN** the GTM script is served by the mock (stub response to the intercepted `googletagmanager.com` / `google-analytics.com` route) and 0 requests leave the stack to Google hosts
+- **VERIFIED BY**: `e2e/tests/e2e/support/world.py`, which answers the Google requests of a context that starts with analytics consent
 
 ### Requirement: Data layer privacy
 The frontend SHALL push to `window.dataLayer` only allowlisted keys, SHALL nest caller-supplied `properties` under a single `properties` key (never spread at top level, never overriding the reserved keys `event` and `ecommerce`), and SHALL scrub `search_term`, `page_path` and `page_referrer` the same way the gateway does (emails, phone numbers, digit runs of 13+; referrer reduced to `scheme://host/path`).

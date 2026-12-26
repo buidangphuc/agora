@@ -27,7 +27,6 @@ CANCELLED = "CAMPAIGN_STATUS_CANCELLED"
 iso = av.iso
 code_of = av.code_of
 message_of = av.message_of
-error_info = av.error_info
 
 
 def state(world: World) -> dict:

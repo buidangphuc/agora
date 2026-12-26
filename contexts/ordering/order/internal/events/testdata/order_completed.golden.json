@@ -1,0 +1,18 @@
+{
+  "envelope": {
+    "eventId": "order-completed:order-1",
+    "type": "platform.order.v1.OrderCompleted",
+    "occurredAt": "2026-12-01T09:30:00Z"
+  },
+  "payload": {
+    "orderId": "order-1",
+    "buyerId": "buyer-1",
+    "sellerId": "seller-1",
+    "totalAmount": "300000",
+    "currency": "VND",
+    "completedBy": "COMPLETED_BY_BUYER",
+    "completedAt": "2026-12-01T09:30:00Z",
+    "returnWindowEndsAt": "2026-12-16T09:30:00Z",
+    "platformDiscountAmount": "10000"
+  }
+}

@@ -4457,9 +4457,11 @@ features:
       - "When the `UserErased` event reaches search"
       - "Then within 60 seconds the user's `saved_searches` rows are gone"
     tags: [buyer, search]
-    status: automated
-    covered_by: "search/search_user_erasure.feature::Saved searches are gone end to end"
-    notes: "listing-stock-and-tracking-integrity (search-user-erasure): e2e written from the spec, not yet run against a stack; the live run is the final gate."
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/search/internal/app/erasure_run_test.go::TestRunIndexerErasesTheSavedSearchesOfAnErasedUserAfterAnUndecodableRecord"
+    notes: "listing-stock-and-tracking-integrity (search-user-erasure): VERIFIED BY the tests above; no e2e scenario."
 
   - id: search.stock-read-model.a-stock-event-with-no-listing-id-is-parked-at-once
     title: "A stock event with no listing id is parked at once"

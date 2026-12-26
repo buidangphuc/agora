@@ -126,6 +126,7 @@ with only the voucher id and then shows the row as Đã tắt.
 #### Scenario: Another seller's voucher id is denied
 - **WHEN** a seller posts the deactivate action with a voucher id owned by another seller
 - **THEN** the RPC answers PERMISSION_DENIED, the message "Không có quyền hoặc voucher không tồn tại" is shown, and the voucher stays active
+- **VERIFIED BY**: `apps/seller/src/features/seller/actions.test.ts` `Another seller's voucher id is denied: message shown and nothing revalidated`; `contexts/growth/promotion/internal/rpc/voucher_seller_test.go` `TestDeactivateMyShopVoucherNotOwner_DeactivatingAnotherSellersVoucherIsDeniedLikeAnUnknownId`; `edge/gateway/internal/edge/sanitize_test.go` `TestUpstreamErrorMessagesAreSanitisedAtTheEdge`
 
 ### Requirement: Seller lists own flash sales
 

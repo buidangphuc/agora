@@ -47,7 +47,7 @@ The job SHALL exit 0 on success or empty input, 2 on a configuration or input er
 
 - **WHEN** a seller's listing has paid orders of 3 and 2 units, the order of 2 is cancelled, the only order of another listing is cancelled, and the job runs on the export for the next day
 - **THEN** the p50 of the first listing is 3 on every day and the second listing has no key
-- **VERIFIED BY**: `e2e/tests/e2e/features/analytics/net_order_facts.feature` `The forecast counts net units`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/events/order_contract_test.go` `TestTheSaleAndTheCancelThatOrderProducesBecomeOppositeFacts`; `contexts/analytics/forecast/tests/test_extract_net_units.py` `test_the_job_forecasts_the_net_units_and_skips_a_cancelled_listing`
 
 #### Scenario: FNJ-22 A cancel lowers the day of the sale
 
@@ -146,7 +146,7 @@ otherwise. A listing with fewer than `MIN_HISTORY_DAYS_FOR_ML` days of history S
 
 - **WHEN** the job runs on the local stack export
 - **THEN** a payload carries `lgbm_quantile_v1` only if meta `wape` is lower than meta `baseline_wape`
-- **VERIFIED BY**: `e2e/tests/e2e/features/forecast/nightly_forecast.feature` `A label never overstates the model`
+- **VERIFIED BY**: `contexts/analytics/forecast/tests/test_model_selection.py` `test_label_never_overstates_model`; `contexts/analytics/forecast/tests/test_cli_exit_codes.py` `test_every_published_label_agrees_with_the_published_errors`
 
 ### Requirement: The job records a run summary
 

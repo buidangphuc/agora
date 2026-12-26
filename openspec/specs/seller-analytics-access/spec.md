@@ -25,6 +25,7 @@ gateway-forwarded principal; the gateway stays a plain forwarder.
 
 - **WHEN** seller A requests `GetRevenueBreakdown` with seller B's id through the gateway
 - **THEN** the gateway returns `permission_denied` and no revenue figures
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/handler_test.go` `TestSellerCannotReadAnotherSellersRevenue`; `edge/gateway/internal/edge/sanitize_test.go` `TestUpstreamErrorMessagesAreSanitisedAtTheEdge`
 
 #### Scenario: An anonymous caller is rejected
 

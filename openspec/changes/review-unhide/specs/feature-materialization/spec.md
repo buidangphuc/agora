@@ -40,6 +40,7 @@ facts: `occurred_at` at or before `AS_OF`). The buyers in the scenarios agreed t
 
 - **WHEN** a new buyer who agreed to personalisation views a listing and pays one order, the export cycle completes, and the materialisation job runs
 - **THEN** the online `paid_orders_30d` of that buyer under `user_activity@v3` is 1
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_export_contract.py` `test_materialize_reads_files_in_the_exported_schema`; `contexts/ai/featurestore/tests/test_materialize.py` `test_paid_orders_30d_counts_distinct_orders_not_lines`; `contexts/ai/featurestore/tests/test_consent_filter.py` `test_denied_buyer_has_no_user_feature_row`
 
 #### Scenario: Only orders in the 30 days before AS_OF count
 

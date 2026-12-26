@@ -288,7 +288,7 @@ Java is required; the former bitnami/spark base is gone). `pyproject.toml` requi
 
 ## 8. Spec and verification
 
-- `FEATURES.yaml` has 193 entries: 2 `automated` (each with a `covered_by` e2e scenario) and 191 `not-testable`.
+- `FEATURES.yaml` has 201 entries, all `not-testable`.
 - Coverage is verified from the workspace root with `make -C e2e features-check` and, for a
   change, `make -C e2e spec-check CHANGE=<id>`.
 - Changes go through OpenSpec in the root `openspec/changes/<id>` (this repo has no `openspec/` of its

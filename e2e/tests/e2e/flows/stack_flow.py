@@ -37,23 +37,6 @@ def stop_container(name: str) -> Callable[[], None]:
     return restore
 
 
-def wait_for_search(gateway_url: str, timeout_s: float = 60.0) -> None:
-    """Block until an anonymous SearchListings through the gateway succeeds again."""
-    url = f"{gateway_url.rstrip('/')}/platform.search.v1.SearchService/SearchListings"
-    deadline = time.monotonic() + timeout_s
-    last = "no response"
-    while time.monotonic() < deadline:
-        try:
-            r = httpx.post(url, json={}, headers={"Content-Type": "application/json"}, timeout=5)
-            if r.status_code == httpx.codes.OK:
-                return
-            last = f"HTTP {r.status_code}"
-        except httpx.HTTPError as exc:
-            last = str(exc)
-        time.sleep(1)
-    raise TimeoutError(f"search did not recover through the gateway within {timeout_s}s ({last})")
-
-
 def wait_for_gateway(gateway_url: str, timeout_s: float = 60.0) -> None:
     """Block until the gateway answers /healthz again."""
     url = f"{gateway_url.rstrip('/')}/healthz"

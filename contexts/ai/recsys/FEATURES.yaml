@@ -376,14 +376,19 @@ features:
     services: [recsys]
     preconditions:
       login: buyer
-      data: "The real recsys job image run against the stack in an isolated Redis DB / Qdrant namespace (mlr_job_flow)."
     acceptance:
       - "When a user views item A and then item B"
       - "Then the nearline layer records [B, A] in the user's recent items list in Redis and increments the category affinities"
     tags: [recsys, recommendations, batch]
-    status: automated
-    covered_by: "recommendations/mlr_ml_recsys.feature::User recent views update nearline signals"
-    notes: "green after rebuild: recommendations/mlr_ml_recsys.feature::User recent views update nearline signals"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/recsys/tests/test_nearline.py::test_redis_recent_views_and_category_affinities"
+      contract:
+        - "contexts/ai/recsys/tests/test_nearline_wire.py::test_signed_in_view_decodes_to_the_users_interaction"
+      integration:
+        - "edge/gateway/internal/events/publisher_test.go::TestKafkaPublisherPutsTheSignedInUserIntoTheEnvelope"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.mlr-nearline-coview
     title: "Real-time item co-occurrence is tracked"
@@ -394,7 +399,6 @@ features:
     services: [recsys]
     preconditions:
       login: buyer
-      data: "The real recsys job image run against the stack in an isolated Redis DB / Qdrant namespace (mlr_job_flow)."
     acceptance:
       - "When multiple users view A and B within the same session"
       - "Then the co-view count between A and B is incremented in Redis"
@@ -414,7 +418,6 @@ features:
     services: [recsys]
     preconditions:
       login: guest
-      data: "The real recsys job image run against the stack in an isolated Redis DB / Qdrant namespace (mlr_job_flow)."
     acceptance:
       - "When nearline keys exist and the recsys job promotes three generations in a row"
       - "Then the nearline keys are unchanged and keep their TTL"
@@ -434,7 +437,6 @@ features:
     services: [recsys]
     preconditions:
       login: guest
-      data: "The real recsys job image run against the stack in an isolated Redis DB / Qdrant namespace (mlr_job_flow)."
     acceptance:
       - "When the recsys job runs with an empty registry"
       - "Then the summary and model metadata report drift status no_baseline and the distribution is stored"
@@ -454,7 +456,6 @@ features:
     services: [recsys]
     preconditions:
       login: guest
-      data: "The real recsys job image run against the stack in an isolated Redis DB / Qdrant namespace (mlr_job_flow)."
     acceptance:
       - "When the recsys job runs a second time on a governed dataset on which the model improves ndcg@10"
       - "Then the second run's drift names the first as baseline with a PSI and level per feature, none flagged, and the second run is promoted"
@@ -475,7 +476,6 @@ features:
     services: [recsys]
     preconditions:
       login: guest
-      data: "The real recsys job image run against the stack in an isolated Redis DB / Qdrant namespace (mlr_job_flow)."
     acceptance:
       - "When the recsys job runs a second time with DRIFT_ALERT_THRESHOLD set to 0"
       - "Then every feature is flagged, the metadata carries the verdict and the run is promoted"
@@ -495,7 +495,6 @@ features:
     services: [recsys]
     preconditions:
       login: guest
-      data: "The real recsys job image run against the stack in an isolated Redis DB / Qdrant namespace (mlr_job_flow)."
     acceptance:
       - "When the recsys job runs twice with DRIFT_METRICS_PATH set"
       - "Then the file holds recsys_feature_psi per feature and recsys_model_drift_alert"
@@ -515,7 +514,6 @@ features:
     services: [recsys]
     preconditions:
       login: guest
-      data: "The real recsys job image run against the stack in an isolated Redis DB / Qdrant namespace (mlr_job_flow)."
     acceptance:
       - "When pipeline.run() executes with the two-tower stage enabled over a sample catalog"
       - "Then the summary has two_tower_items greater than zero and the collection holds that many points"
@@ -535,7 +533,6 @@ features:
     services: [recsys]
     preconditions:
       login: guest
-      data: "The real recsys job image run against the stack in an isolated Redis DB / Qdrant namespace (mlr_job_flow)."
     acceptance:
       - "When the two-tower stage loads vectors during three runs"
       - "Then every point carries its run's model_version and earlier generations' collections are pruned"
@@ -555,7 +552,6 @@ features:
     services: [recsys]
     preconditions:
       login: guest
-      data: "The real recsys job image run against the stack in an isolated Redis DB / Qdrant namespace (mlr_job_flow)."
     acceptance:
       - "When the catalog contains an item with no recorded interactions"
       - "Then it has a non-zero two-tower vector that differs from another item's, and no ALS vector"
@@ -575,7 +571,6 @@ features:
     services: [recsys]
     preconditions:
       login: guest
-      data: "The real recsys job image run against the stack in an isolated Redis DB / Qdrant namespace (mlr_job_flow)."
     acceptance:
       - "When the two-tower stage runs over a dataset with interactions"
       - "Then the summary reports first and last epoch loss and the metadata records pairs, epochs and feature snapshots"
@@ -595,7 +590,6 @@ features:
     services: [recsys]
     preconditions:
       login: guest
-      data: "The real recsys job image run against the stack in an isolated Redis DB / Qdrant namespace (mlr_job_flow)."
     acceptance:
       - "When the stage is enabled and no item_popularity snapshot exists"
       - "Then the job exits 2, its log names ITEM_FEATURES_DIR and no model is registered"
@@ -615,7 +609,6 @@ features:
     services: [recsys]
     preconditions:
       login: guest
-      data: "The real recsys job image run against the stack in an isolated Redis DB / Qdrant namespace (mlr_job_flow)."
     acceptance:
       - "When the catalogue has an item with all-zero features and the towers are untrained"
       - "Then one refused vector is counted and the collection has no point for that item"
@@ -635,7 +628,6 @@ features:
     services: [recsys]
     preconditions:
       login: guest
-      data: "The real recsys job image run against the stack in an isolated Redis DB / Qdrant namespace (mlr_job_flow)."
     acceptance:
       - "When pipeline.run() executes with the two-tower stage disabled"
       - "Then the summary has no two-tower entries and no two-tower collection is written"
@@ -1506,7 +1498,7 @@ features:
       - "Then MLflow shows a new `recsys-als` version tagged `gate.outcome=promoted` after the publish, the alias `champion` names it and the old holder is under `previous`"
     tags: [recsys, unit]
     status: not-testable
-    notes: "recsys-auto-train: VERIFIED BY contexts/ai/recsys/tests/test_gate_als.py::test_als_promotable_then_applied_after_publish. Not verifiable end to end: it exercises job or library internals (gate arithmetic, registry call order, configuration validation) that no public-edge call can reach. Also exercised by recommendations/recsys_auto_train.feature::RAT-15 Gate pass swaps the generation pointer."
+    notes: "recsys-auto-train: VERIFIED BY contexts/ai/recsys/tests/test_gate_als.py::test_als_promotable_then_applied_after_publish. Not verifiable end to end: it exercises job or library internals (gate arithmetic, registry call order, configuration validation) that no public-edge call can reach."
 
   - id: recsys.rat-02-a-candidate-below-the-improvement-threshold-is-rejected
     title: "RAT-02 A candidate below the improvement threshold is rejected"
@@ -1522,7 +1514,7 @@ features:
       - "Then the new version is tagged `gate.outcome=rejected` with a `gate.reason` naming `ndcg@10`, and the alias `champion` still names the old version"
     tags: [recsys, unit]
     status: not-testable
-    notes: "recsys-auto-train: VERIFIED BY contexts/ai/recsys/tests/test_gate_als.py::test_als_below_threshold_rejected. Not verifiable end to end: it exercises job or library internals (gate arithmetic, registry call order, configuration validation) that no public-edge call can reach. Also exercised by recommendations/recsys_auto_train.feature::Gate fail keeps the previous generation."
+    notes: "recsys-auto-train: VERIFIED BY contexts/ai/recsys/tests/test_gate_als.py::test_als_below_threshold_rejected. Not verifiable end to end: it exercises job or library internals (gate arithmetic, registry call order, configuration validation) that no public-edge call can reach."
 
   - id: recsys.rat-03-the-coverage-guard-rejects-a-candidate-that-wins-on-ndcg
     title: "RAT-03 The coverage guard rejects a candidate that wins on ndcg"
@@ -1570,7 +1562,7 @@ features:
       - "Then the version is registered through `register_rejected` with `gate.outcome=rejected` and `gate.reason` carrying the structural reason, `evaluate` is not called, no alias moves, nothing is published and the job exits 0"
     tags: [recsys, unit]
     status: not-testable
-    notes: "recsys-auto-train: VERIFIED BY contexts/ai/recsys/tests/test_gate_als.py::test_structural_reject_uses_register_rejected. Not verifiable end to end: it exercises job or library internals (gate arithmetic, registry call order, configuration validation) that no public-edge call can reach. Also exercised by recommendations/generation_publish.feature::A one-size-fits-all model is rejected."
+    notes: "recsys-auto-train: VERIFIED BY contexts/ai/recsys/tests/test_gate_als.py::test_structural_reject_uses_register_rejected. Not verifiable end to end: it exercises job or library internals (gate arithmetic, registry call order, configuration validation) that no public-edge call can reach."
 
   - id: recsys.rat-06-a-run-with-no-usable-holdout-is-not-registered
     title: "RAT-06 A run with no usable holdout is not registered"
@@ -1650,7 +1642,7 @@ features:
       - "Then each of `recsys-als`, `recsys-gbdt` and `recsys-two-tower` has a new version tagged `gate.outcome=promoted`, and the generation in Redis and Qdrant holds the ranker key and the two-tower collection"
     tags: [recsys, unit]
     status: not-testable
-    notes: "recsys-auto-train: VERIFIED BY contexts/ai/recsys/tests/test_pipeline_gates.py::test_all_three_promoted_in_one_generation. Not verifiable end to end: it exercises job or library internals (gate arithmetic, registry call order, configuration validation) that no public-edge call can reach. Also exercised by recommendations/recsys_auto_train.feature::RAT-34 The nightly chain end to end on the stack."
+    notes: "recsys-auto-train: VERIFIED BY contexts/ai/recsys/tests/test_pipeline_gates.py::test_all_three_promoted_in_one_generation. Not verifiable end to end: it exercises job or library internals (gate arithmetic, registry call order, configuration validation) that no public-edge call can reach."
 
   - id: recsys.rat-08-a-rejected-gbdt-leaves-the-ranker-out-of-the-generation
     title: "RAT-08 A rejected GBDT leaves the ranker out of the generation"
@@ -2312,7 +2304,7 @@ features:
       - "Then `recs:v1:serving` names `g1`, `recs:v1:previous` names `g2`, and `recsys-als` `@champion` names the version that built `g1`"
     tags: [recsys, unit]
     status: not-testable
-    notes: "recsys-auto-train: VERIFIED BY contexts/ai/recsys/tests/test_generations.py::test_rollback_moves_registry_champion. Not verifiable end to end: it exercises job or library internals (gate arithmetic, registry call order, configuration validation) that no public-edge call can reach. Also exercised by recommendations/generation_publish.feature::Rolling back restores the earlier model."
+    notes: "recsys-auto-train: VERIFIED BY contexts/ai/recsys/tests/test_generations.py::test_rollback_moves_registry_champion. Not verifiable end to end: it exercises job or library internals (gate arithmetic, registry call order, configuration validation) that no public-edge call can reach."
 
   - id: recsys.rat-32-rollback-with-no-previous-generation-is-refused
     title: "RAT-32 Rollback with no previous generation is refused"
@@ -2328,7 +2320,7 @@ features:
       - "Then it exits 2 and no alias or pointer changes"
     tags: [recsys, unit]
     status: not-testable
-    notes: "recsys-auto-train: VERIFIED BY contexts/ai/recsys/tests/test_generations.py::test_rollback_without_previous_refused. Not verifiable end to end: it exercises job or library internals (gate arithmetic, registry call order, configuration validation) that no public-edge call can reach. Also exercised by recommendations/generation_publish.feature::Rollback without a previous generation is refused."
+    notes: "recsys-auto-train: VERIFIED BY contexts/ai/recsys/tests/test_generations.py::test_rollback_without_previous_refused. Not verifiable end to end: it exercises job or library internals (gate arithmetic, registry call order, configuration validation) that no public-edge call can reach."
 
   - id: recsys.rat-54-rollback-to-an-artifact-less-version-is-refused
     title: "RAT-54 Rollback to an artifact-less version is refused"
@@ -2487,9 +2479,18 @@ features:
       - "When the featurestore dataset job finishes and then the recsys job runs on the compose stack with the `jobs` profile against seeded weak champions"
       - "Then MLflow on :5050 shows a new version of each of `recsys-als`, `recsys-gbdt` and `recsys-two-tower` tagged `gate.outcome=promoted` or `gate.outcome=rejected`, and the job exits 0"
     tags: [recsys, recommendations, destructive]
-    status: automated
-    covered_by: "recommendations/recsys_auto_train.feature::RAT-34 The nightly chain end to end on the stack"
-    notes: "recsys-auto-train: the fixture seeds price-dependent impression/click events (impression ids prefixed rat34-) through the gateway. Which decision the gate takes depends on the data and is not asserted; promotion of all three is proven by contexts/ai/recsys/tests/test_pipeline_gates.py::test_all_three_promoted_in_one_generation."
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/ai/featurestore/tests/test_dataset_golden.py::test_the_built_dataset_equals_the_golden_that_recsys_reads"
+        - "contexts/ai/recsys/tests/test_featurestore_dataset_contract.py::test_the_registered_model_names_the_featurestore_golden"
+        - "contexts/ai/recsys/tests/test_featurestore_dataset_contract.py::test_the_ranker_reads_every_row_of_the_featurestore_ranking_golden"
+        - "contexts/ai/recsys/tests/test_compose_wiring.py::test_rat33_compose_job_sets_chain_env"
+        - "contexts/ai/recsys/tests/test_compose_wiring.py::test_rat34_compose_job_reads_the_default_paths_from_the_features_volume"
+      integration:
+        - "contexts/ai/recsys/tests/test_pipeline_gates.py::test_all_three_promoted_in_one_generation"
+        - "contexts/ai/recsys/tests/test_candidate_attributes.py::test_stale_snapshot_still_trains"
+    notes: "recsys-auto-train: VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.rat-36-a-manifest-without-the-mlflow-uri-is-rejected-by-the-manifes
     title: "RAT-36 A manifest without the MLflow URI is rejected by the manifest check"

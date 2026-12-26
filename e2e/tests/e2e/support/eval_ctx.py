@@ -59,9 +59,6 @@ class EvalCtx:
         self.principals[name] = p
         return p
 
-    def set_principal(self, name: str, p: g.Principal) -> None:
-        self.principals[name] = p
-
     def who(self, name: str | None) -> g.Principal | None:
         return None if name in (None, "", "nobody") else self.principal(name)
 
@@ -166,13 +163,6 @@ class EvalCtx:
             > 0
         )
 
-    def create_batch(self, who: str, key: str | None = None, **kw) -> g.Result:
-        body = batch_body(**kw)
-        res = self.call(g.ADMIN, "CreateBatch", body, who)
-        if res.ok and key:
-            self.batches[key] = res.body["batchId"]
-        return res
-
     def report(self, key_or_id: str, who: str = "admin-root") -> dict:
         batch_id = self.batches.get(key_or_id, key_or_id)
         res = g.call(g.ADMIN, "GetBatchReport", {"batchId": batch_id}, self.who(who))
@@ -209,53 +199,3 @@ class EvalCtx:
         if key:
             self.served[key] = served
         return served
-
-
-def batch_body(
-    size: int = 20,
-    criterion: str = "relevance",
-    audience: str = "AUDIENCE_SYNTHETIC",
-    features: list[str] | None = None,
-    gold: float = 0.0,
-    repeat: float = 0.0,
-    double: float = 0.0,
-) -> dict:
-    return {
-        "size": size,
-        "criterion": criterion,
-        "audience": audience,
-        "features": features or [],
-        "goldRatio": gold,
-        "repeatRatio": repeat,
-        "doubleRatio": double,
-    }
-
-
-def parse_kv(text: str) -> dict:
-    out: dict = {}
-    for part in text.split():
-        key, _, value = part.partition("=")
-        out[key] = value
-    return out
-
-
-def batch_kwargs(args: str) -> dict:
-    kv = parse_kv(args)
-    kw: dict = {}
-    if "size" in kv:
-        kw["size"] = int(kv["size"])
-    if "criterion" in kv:
-        kw["criterion"] = kv["criterion"]
-    if "audience" in kv:
-        aud = kv["audience"]
-        kw["audience"] = (
-            int(aud)
-            if aud.isdigit()
-            else (aud if aud.startswith("AUDIENCE_") else f"AUDIENCE_{aud.upper()}")
-        )
-    if "features" in kv:
-        kw["features"] = [f for f in kv["features"].split(",") if f]
-    for src, dst in (("gold", "gold"), ("repeat", "repeat"), ("double", "double")):
-        if src in kv:
-            kw[dst] = float(kv[src])
-    return kw

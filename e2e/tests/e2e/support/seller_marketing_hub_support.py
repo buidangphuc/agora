@@ -63,12 +63,3 @@ def my_vouchers(token: str) -> list[dict[str, Any]]:
         if not cursor:
             break
     return found
-
-
-def by_id(items: list[dict[str, Any]], item_id: str) -> dict[str, Any] | None:
-    return next((i for i in items if i.get("id") == item_id), None)
-
-
-def shop_voucher(token: str, prefix: str, **kw: Any) -> tuple[str, str]:
-    code = av.fresh_code(prefix)
-    return code, av.create_voucher(token, code, scope=av.SHOP, **kw)["id"]

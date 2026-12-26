@@ -115,4 +115,4 @@ seller on `/admin/users`, where the admin restricts, suspends or bans. An OPEN f
 #### Scenario: COD claims: Five settlements raise a flag end to end
 - **WHEN** a seller settles the cash returns of five orders, and an admin lists the flags and dismisses the one of the seller
 - **THEN** the flag shows 5 settled orders and leaves the open list
-- **VERIFIED BY**: `e2e/tests/e2e/features/order/cod_refund_claims.feature` `COD claims: Five settlements raise a flag end to end`
+- **VERIFIED BY**: `contexts/ordering/order/internal/app/rpc_wiring_test.go` `TestRunRaisesASellerFlagAtTheFifthCashSettlementAndAnAdminDismissesIt`

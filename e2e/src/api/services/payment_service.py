@@ -106,9 +106,6 @@ class PaymentService(BaseService):
     def wallet_response(self, seller_id: str) -> httpx.Response:
         return self.send("POST", _PAYMENT + "GetSellerWallet", json_body={"sellerId": seller_id})
 
-    def ledger_response(self, seller_id: str) -> httpx.Response:
-        return self.send("POST", _PAYMENT + "ListLedgerEntries", json_body={"sellerId": seller_id})
-
     def payout_response(self, seller_id: str, amount: int = 1000) -> httpx.Response:
         return self.send(
             "POST",

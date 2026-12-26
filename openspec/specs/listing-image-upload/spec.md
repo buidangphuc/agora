@@ -49,7 +49,7 @@ without a length.
 #### Scenario: Image upload: Only the announced size is stored
 - **WHEN** a seller gets an upload URL for an image and PUTs a file that is one byte longer, one byte shorter, or sent without a length
 - **THEN** storage refuses it and no object exists under the key, and a PUT of the announced image succeeds and is served at `public_url`
-- **VERIFIED BY**: `e2e/tests/e2e/features/listing/image_upload.feature` `Image upload: Only the announced size is stored`; `contexts/catalog/listing/internal/objects/storage_integration_test.go` `TestStorageRefusesAnotherLength`; `contexts/catalog/listing/internal/objects/storage_test.go` `TestPresignedUploadSignsContentType`
+- **VERIFIED BY**: `contexts/catalog/listing/internal/objects/storage_integration_test.go` `TestStorageRefusesAnotherLength`; `contexts/catalog/listing/internal/objects/storage_test.go` `TestPresignedUploadSignsContentType`; `contexts/catalog/listing/internal/objects/storage_integration_test.go` `TestUploadedImageIsPubliclyReadable`
 
 #### Scenario: Image upload: A size outside the limit is refused
 - **WHEN** a seller calls `GetImageUploadUrl` with `size_bytes` -1, 0 and 10485761

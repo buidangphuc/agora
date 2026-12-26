@@ -375,6 +375,7 @@ The system SHALL maintain real-time user session signals and recent interactions
 
 - **WHEN** a user views item `item-A` and then `item-B`
 - **THEN** the nearline signal layer records `[item-B, item-A]` in the user's recent items list in Redis and increments the respective category affinities
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_nearline.py` `test_redis_recent_views_and_category_affinities`; `contexts/ai/recsys/tests/test_nearline_wire.py` `test_signed_in_view_decodes_to_the_users_interaction`; `edge/gateway/internal/events/publisher_test.go` `TestKafkaPublisherPutsTheSignedInUserIntoTheEnvelope`
 
 #### Scenario: Real-time item co-occurrence is tracked
 

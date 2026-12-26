@@ -129,6 +129,7 @@ if `NEXT_PUBLIC_GTM_ID` is non-empty, and SHALL include no other third-party ana
 
 - **WHEN** a script from a host outside the allowlist is injected
 - **THEN** the browser blocks it and reports a CSP violation
+- **VERIFIED BY**: `apps/buyer/src/next-config.test.ts` `Unlisted host is blocked: no wildcard source and no arbitrary third party`; `apps/buyer/next.config.test.ts` `headers() sets Referrer-Policy and keeps CSP`
 
 ### Requirement: One GA4 property per environment, debug in staging
 

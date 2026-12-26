@@ -20,9 +20,7 @@ from tests.e2e.support.world import World
 ASSISTANT = "/platform.ai.v1.AIService/ShoppingAssistant"
 INDEX_S = 90.0
 ASK_EVERY_S = 4.0
-REQUEST_ID = re.compile(r"^[0-9a-f]{32}$")
 MODEL_VERSION = re.compile(r"^mock:assistant-v1\|.+$")
-RETRIEVAL_FAILED_MODEL_VERSION = "mock:assistant-v1"
 
 
 def bag(world: World) -> dict[str, Any]:

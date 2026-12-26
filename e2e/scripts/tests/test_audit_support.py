@@ -1,4 +1,3 @@
-import re
 from types import SimpleNamespace
 
 import httpx
@@ -82,24 +81,8 @@ def test_unavailable_audit_raises(monkeypatch, world, down):
         aud.events_for(world, "order", "o-1", token="admin-token")
 
 
-def test_seeded_events_are_read_back_newest_first_over_every_page(monkeypatch, world):
-    sql = []
-
-    def run(_cmd, input, **_kwargs):
-        sql.append(input)
-        return SimpleNamespace(returncode=0, stderr="")
-
-    monkeypatch.setattr(aud.subprocess, "run", run)
-    row = {"action": "listing.update", "target_type": "type-a", "target_id": "id-a"}
-    older, newer = aud.seed_events(
-        [
-            {**row, "created_at": "2026-01-01T10:00:00Z"},
-            {**row, "created_at": "2026-01-01T11:00:00Z"},
-        ]
-    )
-    stored = re.findall(r"VALUES \('([^']+)'.*'type-a', 'id-a'.*'([^']+)'::timestamptz\)", sql[0])
-    assert stored == [(older, "2026-01-01T10:00:00Z"), (newer, "2026-01-01T11:00:00Z")]
-
+def test_events_are_read_newest_first_over_every_page(monkeypatch, world):
+    older, newer = "event-1", "event-2"
     sent, _ = _answers(
         monkeypatch,
         httpx.Response(200, json={"events": [{"id": newer}], "page": {"nextCursor": "1"}}),

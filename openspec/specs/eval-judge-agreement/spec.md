@@ -66,7 +66,7 @@ behaviour labels and moderator review labels SHALL NOT be written to Langfuse. T
 #### Scenario: EJ-07 The score appears on the trace
 - **WHEN** a labeler submits FAIL for a synthetic item of a batch with criterion `relevance`
 - **THEN** within 30 s the Langfuse trace holds a CATEGORICAL score `human_relevance` with string value `fail` and metadata `labeller` equal to a 16-hex-char string that is not the identity user id
-- **VERIFIED BY**: `e2e/tests/e2e/features/eval/label_writeback.feature` `Human score appears on the trace`
+- **VERIFIED BY**: `contexts/ai/eval/internal/langfuse/client_test.go` `TestCreateScoreWritesCategorical_ES05`; `contexts/ai/eval/internal/langfuse/client_test.go` `TestCreateScoreSendsTheLabellerPseudonym`; `contexts/ai/eval/internal/rpc/writeback_flow_test.go` `TestSubmitLabelEnqueuesAndWorkerWritesScore_EJ07`; `contexts/ai/eval/internal/writeback/worker_test.go` `TestBatchLabelWrittenAsCategoricalScore_EJ07`
 
 #### Scenario: EJ-08 A Langfuse outage does not fail the submit
 - **WHEN** Langfuse is unavailable while a labeler submits

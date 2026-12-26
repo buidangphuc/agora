@@ -85,6 +85,17 @@ describe("seller print layout", () => {
 });
 
 describe("SellerNavDrawer", () => {
+  it("replaces the sidebar below the md breakpoint only", () => {
+    render(<SellerSidebar shop={shop} />);
+    render(<SellerNavDrawer shop={shop} />);
+    expect(screen.getByRole("complementary")).toHaveClass("hidden", "md:block");
+    const bar = screen
+      .getByRole("button", { name: "Mở menu người bán" })
+      .closest(".md\\:hidden");
+    expect(bar).not.toBeNull();
+    expect(bar).not.toHaveClass("hidden");
+  });
+
   it("opens the navigation in a dialog and closes it on navigation", () => {
     const { rerender } = render(<SellerNavDrawer shop={shop} />);
     expect(screen.queryByRole("dialog")).toBeNull();

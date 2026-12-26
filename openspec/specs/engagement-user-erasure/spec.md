@@ -15,7 +15,7 @@ answers, SHALL show the author as "Người dùng đã xóa", SHALL clear `hide_
 
 - **WHEN** a `UserErased` event for a user with a 4-star review "Giao nhanh" is consumed
 - **THEN** the review is still returned by `ListReviews` with rating 4 and comment "Giao nhanh" and author name "Người dùng đã xóa"
-- **VERIFIED BY**: `e2e/tests/e2e/features/engagement/user_erasure.feature` `A review keeps rating and text under an anonymised author`
+- **VERIFIED BY**: `contexts/community/engagement/internal/store/erase_pg_test.go` `TestEraseReviewKeepsRatingAndTextUnderAnonymisedAuthor`; `contexts/community/engagement/internal/app/app_test.go` `TestErasureIsReachableOnlyThroughTheIdentityTopic`
 
 #### Scenario: A question and its answers keep their text under an anonymised author
 
@@ -45,7 +45,7 @@ answers, SHALL show the author as "Người dùng đã xóa", SHALL clear `hide_
 
 - **WHEN** a `UserErased` event for user A is consumed and user B has a review, a question and a favourite
 - **THEN** every row of user B is byte-identical to its state before the event
-- **VERIFIED BY**: `e2e/tests/e2e/features/engagement/user_erasure.feature` `A review keeps rating and text under an anonymised author`
+- **VERIFIED BY**: `contexts/community/engagement/internal/store/erase_pg_test.go` `TestEraseOtherUsersContentUntouched`
 
 #### Scenario: Erasure is reachable only through the identity topic
 

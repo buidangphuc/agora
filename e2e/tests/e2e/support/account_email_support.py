@@ -1,8 +1,8 @@
 """Helpers for change account-email.
 
 Black box through the gateway (Connect JSON). Two reads go around the edge, because the local stack has no
-mailbox: a SELECT on `mock_mails`, where the mock sender stores a mail, and the container logs. The erasure
-check reads a data dump of both databases. Nothing is written to a store.
+mailbox: a SELECT on `mock_mails`, where the mock sender stores a mail, and the container logs. Nothing is
+written to a store.
 """
 
 from __future__ import annotations
@@ -10,7 +10,6 @@ from __future__ import annotations
 import os
 import re
 import subprocess
-import time
 
 import httpx
 
@@ -23,12 +22,9 @@ from tests.e2e.support import user_enforcement_support as ue
 
 AUTH = f"{ue.IDENTITY}.AuthService"
 GET_MY_ACCOUNT = f"{AUTH}/GetMyAccount"
-SET_MY_EMAIL = f"{AUTH}/SetMyEmail"
 CONFIRM_EMAIL = f"{AUTH}/ConfirmEmail"
 
-DATABASES = ("identity_db", "notification_db")
 MAIL_WAIT_S = 45.0
-MAIL_CAP_WAIT_S = 90.0
 TOKEN = re.compile(r"/verify-email#token=([A-Za-z0-9_-]{43})(?![A-Za-z0-9_-])")
 
 
@@ -55,19 +51,6 @@ def account(token: str) -> dict:
 
 def confirm(token: str) -> httpx.Response:
     return ue.call(CONFIRM_EMAIL, {"token": token})
-
-
-def set_email_after_cap(user: dict, email: str) -> None:
-    """The mail cap allows one mail per 60 s: ask again until it lets the request through."""
-    body = {"email": email, "currentPassword": user["password"]}
-    deadline = time.monotonic() + MAIL_CAP_WAIT_S
-    while True:
-        resp = ue.call(SET_MY_EMAIL, body, user["token"])
-        if resp.status_code == 200:
-            return
-        assert ue.code_of(resp) == "resource_exhausted", f"{resp.status_code} {resp.text[:300]}"
-        assert time.monotonic() < deadline, "the mail cap never let the second address through"
-        time.sleep(2)
 
 
 def _docker(*args: str) -> str:
@@ -102,22 +85,6 @@ def link_token(email: str) -> str:
     value = ue.wait_until(token, MAIL_WAIT_S)
     assert value, f"no mail with a confirmation link was stored within {MAIL_WAIT_S:.0f}s"
     return value
-
-
-def databases_holding(email: str) -> list[str]:
-    needles = (email.lower(), email.lower().encode().hex())
-    dumps = {
-        db: _docker("exec", _postgres(), "pg_dump", "-U", "postgres", "--data-only", db).lower()
-        for db in DATABASES
-    }
-    return [db for db, dump in dumps.items() if any(n in dump for n in needles)]
-
-
-def mail_rows(user_id: str) -> int:
-    where = f"WHERE user_id = {ad.lit(user_id)};"
-    return int(select("identity_db", f"SELECT count(*) FROM account_mails {where}")) + int(
-        select("notification_db", f"SELECT count(*) FROM mock_mails {where}")
-    )
 
 
 def service_logs(since_epoch: float) -> dict[str, str]:

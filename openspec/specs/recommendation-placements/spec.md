@@ -15,7 +15,7 @@ context lines; the response score is the ranker's and results SHALL be in descen
 
 - **WHEN** `Recommend` is called with `context=RECOMMENDATION_CONTEXT_CART` (the response placement is `cart_cross_sell`) and `context_listing_ids=[A,B]` where A and B have similar-item neighbours
 - **THEN** the response contains at most 8 items in descending score, each item is a neighbour of A or B; each candidate's score before ranking is the maximum of its similarities to A and B
-- **VERIFIED BY**: `e2e/tests/e2e/features/recommendations/cart_cross_sell.feature` `Similar listings for cart lines`; `contexts/ai/ai/tests/unit/test_cart_cross_similarity.py` (max-across-lines candidate score)
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/test_cart_cross_similarity.py` `test_a_full_cart_placement_serves_only_neighbours_of_the_cart_lines`; `contexts/ai/ai/tests/unit/test_cart_cross_similarity.py` `test_similar_listings_for_cart_lines_score_is_max_across_lines`
 
 #### Scenario: Empty context ends at global popular
 
@@ -129,7 +129,7 @@ The `category_popular` strategy SHALL return popular listings from the category 
 
 - **WHEN** a listing that `Recommend` returned on `home_feed` has its search stock set to 0 and `Recommend` is called again with no training run in between
 - **THEN** the second response no longer contains that listing
-- **VERIFIED BY**: `e2e/tests/e2e/features/recsys/in_stock_recommendations.feature` `Stock sold out after indexing is dropped without a batch run`
+- **VERIFIED BY**: `contexts/catalog/listing/internal/listing/stock_delta_test.go` `TestUpdateWithEventAppliesStockDelta`; `contexts/catalog/search/internal/events/listing_test.go` `TestListingEventHandler_ListingChangedCarriesStock`; `contexts/ai/ai/tests/unit/test_in_stock_lookup.py` `test_a_listing_sold_out_between_two_requests_leaves_the_home_feed`; `contexts/catalog/search/internal/index/stock_integration_test.go` `TestIT_Stock_NewerListingChangedReplacesStock`
 
 #### Scenario: Absent stock or missing entry drops only that candidate
 

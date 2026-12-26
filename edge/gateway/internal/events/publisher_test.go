@@ -128,3 +128,31 @@ func TestKafkaPublisherKeyFallsBackToAnonymousThenListing(t *testing.T) {
 		t.Fatalf("keys = %v, want a-9 and l-9", keys)
 	}
 }
+
+func TestKafkaPublisherPutsTheSignedInUserIntoTheEnvelope(t *testing.T) {
+	brokers := testkit.Redpanda(t)
+	producer, err := kafkax.NewProducer(config.Kafka{Brokers: brokers}, kgo.AllowAutoTopicCreation())
+	if err != nil {
+		t.Fatalf("NewProducer: %v", err)
+	}
+	t.Cleanup(producer.Close)
+
+	const topic = "analytics.events.principal"
+	principal := &commonv1.Principal{Id: "buyer-7", Type: commonv1.PrincipalType_PRINCIPAL_TYPE_USER}
+	if err := events.NewKafkaPublisher(producer, topic).PublishTrackingEvent(context.Background(),
+		&analyticsv1.TrackingEvent{SessionId: "s-7"}, principal, "req-7", "evt-7"); err != nil {
+		t.Fatalf("PublishTrackingEvent: %v", err)
+	}
+
+	recs := testkit.ReadAll(t, brokers, topic, 1, 30*time.Second)
+	if len(recs) != 1 {
+		t.Fatalf("records = %d, want 1", len(recs))
+	}
+	var env eventsv1.EventEnvelope
+	if err := proto.Unmarshal(recs[0].Value, &env); err != nil {
+		t.Fatalf("unmarshal envelope: %v", err)
+	}
+	if got := env.GetPrincipal(); got.GetId() != "buyer-7" || got.GetType() != commonv1.PrincipalType_PRINCIPAL_TYPE_USER {
+		t.Fatalf("principal = %v, want the user buyer-7", got)
+	}
+}

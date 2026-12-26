@@ -91,3 +91,26 @@ def test_fully_cancelled_listing_has_no_series(
     assert set(redis_srv.keys()) == {"fc:v1:seller:S:KEPT", "fc:v1:meta"}
     summary = json.loads(capsys.readouterr().out)
     assert (summary["listings"], summary["cold_starts"]) == (1, 1)
+
+
+def test_the_job_forecasts_the_net_units_and_skips_a_cancelled_listing(
+    tmp_path, write_order_facts, monkeypatch, redis_srv
+):
+    write_order_facts(
+        tmp_path,
+        [
+            _row("L", 3, "2026-11-09"),
+            _row("L", 2, "2026-11-09"),
+            _row("L", -2, "2026-11-09", "CANCELLED"),
+            _row("GONE", 1, "2026-11-09"),
+            _row("GONE", -1, "2026-11-09", "CANCELLED"),
+        ],
+    )
+    monkeypatch.setenv("REDIS_URL", redis_srv.url)
+    monkeypatch.setenv("INPUT_DIR", str(tmp_path))
+    monkeypatch.setenv("AS_OF", "2026-11-10T02:45:00Z")
+    assert main(["run"]) == 0
+    assert set(redis_srv.keys()) == {"fc:v1:seller:S:L", "fc:v1:meta"}
+    days = json.loads(redis_srv.store[b"fc:v1:seller:S:L"][0])["daily_forecasts"]
+    assert len(days) == 14
+    assert {day["p50"] for day in days} == {3.0}

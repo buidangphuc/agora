@@ -367,7 +367,7 @@ The gitops CronJob `recsys` SHALL set `ENABLE_GBDT=true`, `ENABLE_TWO_TOWER=true
 #### Scenario: RAT-34 The nightly chain end to end on the stack
 - **WHEN** the featurestore dataset job finishes and then the recsys job runs on the compose stack with the `jobs` profile against seeded weak champions
 - **THEN** MLflow on :5050 shows a new version of each of `recsys-als`, `recsys-gbdt` and `recsys-two-tower` tagged `gate.outcome=promoted` or `gate.outcome=rejected`, and the job exits 0
-- **VERIFIED BY**: `e2e/tests/e2e/features/recommendations/recsys_auto_train.feature::RAT-34 The nightly chain end to end on the stack`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_dataset_golden.py` `test_the_built_dataset_equals_the_golden_that_recsys_reads`; `contexts/ai/recsys/tests/test_featurestore_dataset_contract.py` `test_the_registered_model_names_the_featurestore_golden`; `contexts/ai/recsys/tests/test_featurestore_dataset_contract.py` `test_the_ranker_reads_every_row_of_the_featurestore_ranking_golden`; `contexts/ai/recsys/tests/test_compose_wiring.py` `test_rat33_compose_job_sets_chain_env`; `contexts/ai/recsys/tests/test_compose_wiring.py` `test_rat34_compose_job_reads_the_default_paths_from_the_features_volume`; `contexts/ai/recsys/tests/test_pipeline_gates.py` `test_all_three_promoted_in_one_generation`; `contexts/ai/recsys/tests/test_candidate_attributes.py` `test_stale_snapshot_still_trains`
 
 #### Scenario: RAT-36 A manifest without the MLflow URI is rejected by the manifest check
 - **WHEN** the CronJob `recsys-config` lacks `MLFLOW_TRACKING_URI` or sets `ENABLE_GBDT=false`

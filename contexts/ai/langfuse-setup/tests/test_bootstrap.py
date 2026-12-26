@@ -288,3 +288,14 @@ def test_bootstrap_creates_judges_falls_back_to_boolean_when_categorical_rejecte
     fake.write_calls.clear()
     run_bootstrap(fake.api(settings), settings)
     assert [c for c in fake.write_calls if "/evaluators" in c[1]] == []
+
+
+def test_the_command_exits_0_twice_and_leaves_the_same_definitions(settings, monkeypatch):
+    fake = FakeLangfuse()
+    monkeypatch.setattr("langfuse_setup.cli.load_settings", lambda need_gateway: settings)
+    monkeypatch.setattr("langfuse_setup.cli.LangfuseApi", lambda *_: fake.api(settings))
+    assert main(["bootstrap"]) == 0
+    after_first = _snapshot(fake)
+    assert (len(fake.evaluators), len(fake.rules), len(fake.items)) == (4, 4, len(d.load_dataset_items()))
+    assert main(["bootstrap"]) == 0
+    assert _snapshot(fake) == after_first

@@ -1,6 +1,6 @@
 ## 1. e2e track
 
-- [x] 1.1 `payment/provider_refund.feature` with its steps: cancel, second payment, failed refund with a retry; `pytest --collect-only`
+- [x] 1.1 `payment/provider_refund.feature` with its steps: cancel; `pytest --collect-only`. The second payment and the failed refund with a retry are proven by the tests of `payment`
 - [x] 1.2 FEATURES.yaml entries of `payment`, `gateway`, `contracts`, `apps/admin` and `apps/buyer`
 
 ## 2. Contract

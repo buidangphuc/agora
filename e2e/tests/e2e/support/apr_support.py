@@ -18,7 +18,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import secrets
 import string
 import struct
@@ -32,8 +31,6 @@ import httpx
 from tests.e2e.support import pear_edge_support as pe
 
 DEFAULT_FAKE_URL = "http://localhost:18099"
-# What the fake appends after the "[<model>] " prefix (fakes/llm_fake/server.py REPLY_WORDS).
-REPLY_TAIL = "xin chào đây là câu trả lời thử nghiệm"
 ASSISTANT = "/platform.ai.v1.AIService/ShoppingAssistant"
 # Words that would betray an exception or a provider body in a client-visible error message.
 
@@ -48,16 +45,6 @@ def fake_url() -> str:
     return os.getenv("LLM_FAKE_URL", DEFAULT_FAKE_URL).rstrip("/")
 
 
-def fake_requests(contains: str) -> list[dict]:
-    resp = httpx.get(f"{fake_url()}/_requests", params={"contains": contains}, timeout=10)
-    resp.raise_for_status()
-    return sorted(resp.json()["requests"], key=lambda r: r["seq"])
-
-
-def fake_models(contains: str) -> list[str]:
-    return [r["model"] for r in fake_requests(contains)]
-
-
 def fake_set_mode(**modes: str) -> None:
     httpx.post(f"{fake_url()}/_mode", json=modes, timeout=10).raise_for_status()
 
@@ -65,14 +52,6 @@ def fake_set_mode(**modes: str) -> None:
 # ── ai ──────────────────────────────────────────────────────────────
 def ai_env() -> dict[str, str]:
     return pe.container_env(pe.ai_container())
-
-
-def ai_setting(name: str, default: str) -> str:
-    return ai_env().get(name) or default
-
-
-def ai_int(name: str, default: int) -> int:
-    return int(float(ai_setting(name, str(default))))
 
 
 # ── StreamChat ───────────────────────────────────────────────────────────
@@ -178,15 +157,6 @@ def stream(
         elapsed=elapsed,
         extra={"tag": tagged},
     )
-
-
-def answered_by(reply: Reply) -> str | None:
-    match = re.match(r"\[(\w+)\] ", reply.text)
-    return match.group(1) if match else None
-
-
-def full_reply(model: str) -> str:
-    return f"[{model}] {REPLY_TAIL}"
 
 
 # ── compose wrapper ──────────────────────────────────────────────────────

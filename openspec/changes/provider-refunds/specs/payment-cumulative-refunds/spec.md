@@ -17,7 +17,7 @@ A refund with a positive applied amount of a payment that a provider receipt set
 #### Scenario: Provider refund: money that fits no order goes back in full
 - **WHEN** a buyer pays 1700 for two orders of which one of 700 was cancelled, and then pays the same attempt again
 - **THEN** 700 and 1700 go back through the provider, the paid order keeps its payment and has no refund
-- **VERIFIED BY**: `contexts/payment/payment/internal/payment/provider_refund_test.go` `TestMoneyThatFitsNoOrderGoesBackInFull`; `e2e/tests/e2e/features/payment/provider_refund.feature` `Provider refund: a second payment goes back in full`
+- **VERIFIED BY**: `contexts/payment/payment/internal/payment/provider_refund_test.go` `TestMoneyThatFitsNoOrderGoesBackInFull`; `contexts/payment/payment/internal/rpc/provider_refund_test.go` `TestASecondPaymentIsListedAsReturnedAndTheOrderStaysPaid`
 
 #### Scenario: Provider refund: refunds never exceed the received amount
 - **WHEN** 12 refunds of 900 for the two orders of a receipt of 5000 run in parallel, and then a payment row claims more than was received
@@ -41,7 +41,7 @@ The service SHALL send a due refund outside a database transaction, under the sa
 #### Scenario: Provider refund: a failed refund waits for an admin
 - **WHEN** the provider refuses a refund 10 times and an admin then sends it again
 - **THEN** it reads FAILED and is not sent in between, and succeeds after the retry
-- **VERIFIED BY**: `contexts/payment/payment/internal/payment/provider_refund_test.go` `TestAFailedRefundWaitsForAnAdminAndSucceedsAfterARetry`; `e2e/tests/e2e/features/payment/provider_refund.feature` `Provider refund: a refused refund waits for an admin and succeeds after a retry`
+- **VERIFIED BY**: `contexts/payment/payment/internal/payment/provider_refund_test.go` `TestAFailedRefundWaitsForAnAdminAndSucceedsAfterARetry`; `contexts/payment/payment/internal/rpc/provider_refund_test.go` `TestTheAuditTargetOfLooseMoneyFitsTheAuditLog`; `contexts/payment/payment/internal/payment/provider_refund_test.go` `TestASellerRefundThatTheProviderRefusesFailsAfterTenTriesAndSucceedsAfterARetry`
 
 ### Requirement: Paying a refund by hand asks the provider first
 

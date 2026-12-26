@@ -3,9 +3,15 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
+from fakeredis import FakeAsyncRedis
 from langchain_core.messages import HumanMessage
 
 from app.modules.ai.llm.runtime import build_llm_instance
+from app.modules.business.chat.factory import build_chat_service
+from app.modules.platform.quota.factory import (
+    build_memory_quota_store,
+    build_quota_service,
+)
 from tests.factories import build_test_settings
 
 RATE_LIMITED = {
@@ -91,3 +97,29 @@ async def test_http_429_from_the_real_client_falls_back_to_the_next_target(provi
 
     assert "".join(text) == "fb1 says hello"
     assert provider == ["primary", "fb1"]
+
+
+async def test_the_chat_service_asks_only_a_healthy_primary(provider):
+    chat = build_chat_service(
+        build_test_settings(
+            CHAT_BACKEND="llm_router",
+            CHAT_MODEL="openai:healthy",
+            CHAT_FALLBACK_MODELS="openai:fb1,openai:fb2",
+        ),
+        quota=build_quota_service(build_memory_quota_store()),
+        redis=FakeAsyncRedis(decode_responses=True),
+    )
+
+    deltas = [
+        delta
+        async for delta in chat.stream(
+            "hello",
+            session_id="s1",
+            principal_id="u1",
+            request_id="r1",
+            deadline_seconds=None,
+        )
+    ]
+
+    assert "".join(deltas) == "healthy says hello"
+    assert provider == ["healthy"]

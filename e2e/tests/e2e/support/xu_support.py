@@ -44,17 +44,8 @@ def publish_reward(reward_id: str, referrer_id: str, amount: int) -> None:
     stack.produce(TOPIC, key=referee.encode(), value=envelope)
 
 
-def check_in(w: s.OicWorld, actor: s.Actor) -> dict:
-    return s.ok(s.post(w, actor, XU, "CheckIn", {}))
-
-
 def my_xu(w: s.OicWorld, actor: s.Actor) -> dict:
     return s.ok(s.post(w, actor, XU, "GetMyXu", {}))
-
-
-def entries(w: s.OicWorld, actor: s.Actor) -> list[dict]:
-    body = s.ok(s.post(w, actor, XU, "ListMyXuEntries", {"page": {"pageSize": 50}}))
-    return body.get("entries", [])
 
 
 def number(body: dict, key: str) -> int:

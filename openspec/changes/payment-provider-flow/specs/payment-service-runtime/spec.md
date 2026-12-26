@@ -41,7 +41,7 @@ A paid result of the provider SHALL first be stored as a receipt under its provi
 #### Scenario: Provider payment: a repeated callback settles once
 - **WHEN** the same signed callback arrives 10 more times in parallel after the payment was settled
 - **THEN** the payment reads PAID, one `PaymentSettled` row exists and there is no unmatched money
-- **VERIFIED BY**: `contexts/payment/payment/internal/payment/callback_test.go` `TestARepeatedCallbackSettlesOnce`; `e2e/tests/e2e/features/payment/provider_payment.feature` `Provider payment: a repeated callback settles once`
+- **VERIFIED BY**: `contexts/payment/payment/internal/payment/callback_test.go` `TestARepeatedCallbackSettlesOnce`; `contexts/payment/payment/internal/payment/callback_test.go` `TestARepeatedCallbackIsAnsweredWith200AndLeavesBothOrdersPaid`
 
 #### Scenario: Provider payment: the callback and the status check race
 - **WHEN** 10 callbacks and 10 status checks of two replicas report the same payment at the same time
@@ -85,7 +85,7 @@ A sweep SHALL ask the provider about every open attempt after `PAYMENT_CHECK_AFT
 #### Scenario: Provider payment: a lost callback is found by the status check
 - **WHEN** a buyer pays and the provider sends no callback
 - **THEN** the payment is PENDING after 4 minutes and PAID after the check that follows 5 minutes
-- **VERIFIED BY**: `contexts/payment/payment/internal/payment/callback_test.go` `TestALostCallbackIsFoundByTheStatusCheck`; `e2e/tests/e2e/features/payment/provider_payment.feature` `Provider payment: a lost callback is found by the status check`
+- **VERIFIED BY**: `contexts/payment/payment/internal/payment/callback_test.go` `TestALostCallbackIsFoundByTheStatusCheck`; `contexts/payment/payment/internal/app/status_check_test.go` `TestTheRunningServiceFindsALostCallbackByItsStatusCheck`
 
 #### Scenario: Provider payment: a failed status check stops nothing else
 - **WHEN** the provider fails to answer for one attempt that has expired and answers for another
@@ -104,7 +104,7 @@ An adapter SHALL start the same attempt twice with the same result, SHALL refuse
 #### Scenario: Provider payment: a forged callback changes nothing
 - **WHEN** a callback arrives without a signature, with another one, or with a changed outcome, attempt, amount or extra field
 - **THEN** each is answered with HTTP 400 and no attempt and no payment changes
-- **VERIFIED BY**: `contexts/payment/payment/internal/payment/callback_test.go` `TestAForgedCallbackChangesNothing`; `e2e/tests/e2e/features/payment/provider_payment.feature` `Provider payment: a changed signature is refused`
+- **VERIFIED BY**: `contexts/payment/payment/internal/payment/callback_test.go` `TestAForgedCallbackChangesNothing`; `edge/gateway/internal/edge/payment_callback_test.go` `TestAProviderCallbackReachesPaymentAsItCame`
 
 #### Scenario: Provider payment: the mock provider needs a secret
 - **WHEN** `MOCK_DATA` names `payment-provider` and `MOCK_PROVIDER_SECRET` has 5 characters

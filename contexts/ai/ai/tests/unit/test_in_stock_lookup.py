@@ -413,3 +413,22 @@ async def test_logs_carry_outcome_and_no_ids(tmp_path, outcome):
     assert "candidates=5" in text or "'candidates': 5" in text
     for listing_id in ids:
         assert listing_id not in text
+
+
+async def test_a_listing_sold_out_between_two_requests_leaves_the_home_feed():
+    redis = aioredis.FakeRedis(decode_responses=True)
+    ids = ["p0", "p1", "p2", "p3"]
+    await seed_popular(
+        redis, [popular_entry(lid, 100.0 - n) for n, lid in enumerate(ids)]
+    )
+    servicer = _Search(dict.fromkeys(ids, 5))
+    server, channel, lookup = await _search_lookup(servicer)
+    service = build_service(redis=redis, stock_lookup=lookup)
+    query = RecommendationQuery(placement_id="home_feed", user_id="u1", limit=8)
+    try:
+        assert _item_ids(await service.recommend(query)) == ids
+        servicer.stock["p1"] = 0
+        assert _item_ids(await service.recommend(query)) == ["p0", "p2", "p3"]
+    finally:
+        await channel.close()
+        await server.stop(None)

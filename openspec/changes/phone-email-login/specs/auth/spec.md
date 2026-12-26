@@ -66,6 +66,7 @@
 #### Scenario: Login back-off: The gateway slows a guesser down
 - **WHEN** a caller sends wrong passwords for one account through the gateway without a pause
 - **THEN** the first answers are `unauthenticated`, a later one is `resource_exhausted`, and the right password signs in once the block has ended
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/login_backoff_test.go` `TestLoginBackoffIsTheSameForUnknownIdentifiers`; `contexts/identity/identity/internal/identity/login_backoff_test.go` `TestLoginBackoffDoublesToThirtySeconds`; `contexts/identity/identity/internal/rpc/phone_login_test.go` `TestLoginBackoffAnswer`; `edge/gateway/internal/edge/auth_login_backoff_test.go` `TestLoginBackoffReachesTheClientAsResourceExhausted`
 
 #### Scenario: Login back-off: Old rows are purged
 - **WHEN** the session sweeper runs with rows whose last failure is 23 and 25 hours old

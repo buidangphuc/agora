@@ -21,6 +21,7 @@ with no cap, auto-cancel or notification; a skipped account SHALL NOT keep other
 
 - **WHEN** an account is erased
 - **THEN** exactly one outbox row of type `platform.identity.v1.UserErased` exists for the user id with the roles held before erasure, and if the transaction rolls back neither the row nor any deletion remains
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/erasure_sweeper_test.go` `TestEraserDueAccountIsErasedAndPublishesUserErased`; `contexts/identity/identity/internal/store/account_deletion_pg_test.go` `TestEraseDueWritesUserErasedWithErasure`
 
 #### Scenario: Every live session is announced before UserErased
 

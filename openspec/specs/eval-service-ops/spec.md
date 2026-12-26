@@ -181,7 +181,7 @@ shared with the erasure, so an ingest in flight when the erasure commits cannot 
 #### Scenario: EO-12 A buyer's data is deleted
 - **WHEN** UserErased arrives for a buyer who has a thumb, a behaviour label and a review item on their traces
 - **THEN** within 60 s none of those rows, the text copies or the trace snapshot rows exist and the Langfuse `human_*` scores on those traces are deleted
-- **VERIFIED BY**: `e2e/tests/e2e/features/eval/eval_erasure.feature` `Buyer data is deleted on erasure`
+- **VERIFIED BY**: `contexts/ai/eval/internal/langfuse/client_test.go` `TestDeleteScoreCallsDeleteByID_ES05`; `contexts/ai/eval/internal/erasure/consumer_test.go` `TestBuyerDataDeleted_EO12`
 
 #### Scenario: EO-13 A replayed event changes nothing
 - **WHEN** the same event id is delivered twice

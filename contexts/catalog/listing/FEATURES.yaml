@@ -115,7 +115,7 @@ features:
         - "contexts/catalog/listing/internal/store/pg_reservation_test.go::TestPG_ReserveStockIdempotent_VariantOfAnotherListingIsRefused"
         - "contexts/catalog/listing/internal/rpc/reserve_variant_pg_test.go::TestReserveStock_VariantOfAnotherListingIsNotFound_Postgres"
     notes: >
-      Backend invariant. inventory/oic_inv_inventory_reservations.feature shows through the gateway that a placed order keeps its stock.
+      Backend invariant.
       Hardened: ReserveStock is now idempotent on a caller-supplied reservation_id
       (re-reserve with the same id is a no-op) so a retried checkout cannot
       double-decrement stock, and reservations carry a TTL swept by listing's
@@ -586,12 +586,15 @@ features:
       - WHEN a buyer checks out quantity 2 of a listing with stock 10, and more than the configured reservation TTL plus two sweep intervals of both services pass
       - THEN the listing's stock read through the gateway is still 8 and the order is still Pending
     tags: [order, destructive]
-    status: automated
-    covered_by: "inventory/oic_inv_inventory_reservations.feature::A placed order keeps its stock after the reservation TTL"
-    notes: >-
-      Needs the short-TTL overlay e2e/compose/standing.yaml (RESERVATION_TTL=20s,
-      RESERVATION_SWEEP_INTERVAL=2s); tagged @destructive (serial/overlay lane). Scenario in
-      inventory/oic_inv_inventory_reservations.feature. RED on the pre-change stack (default 15m TTL, waited 17m): stock 10 instead of 8, the sweep returned a placed order's stock (no CommitReservation yet).
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/checkout_sequence_test.go::TestCheckoutCallSequence"
+        - "contexts/ordering/order/internal/order/sweep_test.go::TestSweep_NeverTouchesACompletedSaga"
+      integration:
+        - "contexts/ordering/order/internal/order/lifecycle_test.go::TestExpirySkipsCodOrder"
+        - "contexts/catalog/listing/internal/store/pg_reservation_test.go::TestPG_CommittedReservationSurvivesSweep"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: inventory.failed-checkout-returns-stock-once
     title: A failed checkout returns its stock once even after the TTL sweep
@@ -1215,8 +1218,12 @@ features:
     acceptance:
       - "Listing audit: Seller cannot edit another seller's listing end to end"
     tags: [admin, audit]
-    status: automated
-    covered_by: "seller/listing_admin_audit.feature::Listing audit: Seller cannot edit another seller's listing end to end"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/listing_audit_test.go::TestUpdateListingNonOwnerNonAdminDeniedNoAudit"
+        - "edge/gateway/internal/edge/sanitize_test.go::TestUpstreamErrorMessagesAreSanitisedAtTheEdge"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.moderation-moderation-approve-publishes-a-pending-listing
     title: "Moderation: Approve publishes a pending listing"
@@ -5347,13 +5354,14 @@ features:
       - "When a seller gets an upload URL for an image and PUTs a file that is longer, shorter or sent without a length"
       - "Then storage refuses it and stores nothing, and a PUT of the announced image succeeds and is served at its public URL"
     tags: [seller, listing]
-    status: automated
-    covered_by: "listing/image_upload.feature::Image upload: Only the announced size is stored"
+    status: not-testable
     tests:
       unit:
         - "contexts/catalog/listing/internal/objects/storage_test.go::TestPresignedUploadSignsContentType"
       integration:
         - "contexts/catalog/listing/internal/objects/storage_integration_test.go::TestStorageRefusesAnotherLength"
+        - "contexts/catalog/listing/internal/objects/storage_integration_test.go::TestUploadedImageIsPubliclyReadable"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.image-upload.a-size-outside-the-limit-is-refused
     title: "Image upload: A size outside the limit is refused"
