@@ -27,7 +27,6 @@ def emit_impression_and_click_with_placement(world: World, placement: str) -> No
         "placement_id": placement,
         "model_version": roe.unique("model"),
     }
-    # A click counts only on an impression that was served before it.
     for kind in ("impression", "click"):
         roe.post([roe.beacon(kind, **beacon)], world.state.current_user.token)
     world.state.extra["track_model"] = beacon["model_version"]

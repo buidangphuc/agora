@@ -21,6 +21,7 @@ from tests.e2e.support import pear_edge_support as pe
 
 PUBLIC_KEY = "pk-lf-agora-local"
 SECRET_KEY = "sk-lf-agora-local"
+HMAC_KEY = "agora-local-langfuse-hmac"
 OVERLAY = pe.REPO_ROOT / "e2e" / "compose" / "langfuse-local.override.yaml"
 DATASET = "chat-mock"
 EVALUATORS = ("relevance", "groundedness", "safety_scope", "language_tone")

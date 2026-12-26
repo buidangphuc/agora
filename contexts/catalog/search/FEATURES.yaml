@@ -1697,6 +1697,7 @@ features:
     tests:
       unit:
         - "contexts/catalog/search/internal/retrieval/embed_client_test.go::TestHTTPRerankClient_BareListAndTexts"
+        - "contexts/catalog/search/internal/retrieval/execute_tape_test.go::TestExecuteTape"
         - "contexts/catalog/search/internal/retrieval/hybrid_hit_fields_test.go::TestSearchAttribution_RerankReportedOnlyWhenOrderChanges"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 

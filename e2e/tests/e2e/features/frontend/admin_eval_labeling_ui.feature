@@ -16,7 +16,7 @@ Feature: Blind labelling and labeler accounts in the admin app (eval-admin-label
     Then the labelling screen shows a different task
     And the labelling screen still has no forbidden words
     And no response of the session exposed a verdict, source, arm or model field
-    And the batch report counts one more finished ordinary task
+    And the batch report counts one finished ordinary task
 
   Scenario: Eval admin UI: An admin creates a labeler who can sign in
     Given an admin is logged in

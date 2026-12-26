@@ -52,10 +52,7 @@ class Settings(BaseSettings):
     device: str | None = Field(default=None)  # e.g. "iPhone 12", "Pixel 7"
     seed_password: str = Field(default="pass123")
 
-    # Analytics tracking (emit-tracking-events): where the gateway produces
-    # TrackingEvent envelopes so the e2e can consume + assert them.
     kafka_brokers: str = Field(default="localhost:9092")
-    kafka_analytics_topic: str = Field(default="analytics.events")
     # Order domain facts (ADR-0013): the order service's outbox relayer produces
     # OrderPaidEvent envelopes here.
     kafka_order_topic: str = Field(default="order.events")
@@ -73,18 +70,14 @@ class Settings(BaseSettings):
     notification_container: str = Field(default="agora-notification-1")
     stack_network: str = Field(default="agora_default")
 
-    # Windows the environment runs with, in seconds. Each is read from the variable that sets it on
-    # the service, as a Go duration (`20s`, `48h`), so a runner passes on what it deployed.
-    return_window_s: float = Field(default=20.0)
+    return_window_s: float = Field(default=360 * 3600.0)
     referral_sweep_s: float = Field(default=60.0)
-    payout_hold_s: float = Field(default=20.0)
+    payout_hold_s: float = Field(default=168 * 3600.0)
     account_deletion_window_s: float = Field(default=48 * 3600.0)
     account_erasure_sweep_s: float = Field(default=3600.0)
-    # The longest window a scenario waits out; a longer one fails at once, naming the variable.
     max_wait_s: float = Field(default=180.0)
 
-    # A trained recommendation model is served, so an unavailable Recommend or a missing row is a failure.
-    recommendations_trained: bool = Field(default=False)
+    recommendations_trained: bool | None = Field(default=None)
 
     # Timeouts (ms) — keep close to Playwright defaults; do not hardcode long sleeps.
     action_timeout_ms: int = Field(default=10_000)
@@ -107,18 +100,17 @@ def get_settings() -> Settings:
         device=os.getenv("DEVICE") or None,
         seed_password=os.getenv("SEED_PASSWORD", "pass123"),
         kafka_brokers=os.getenv("KAFKA_BROKERS", "localhost:9092"),
-        kafka_analytics_topic=os.getenv("KAFKA_ANALYTICS_TOPIC", "analytics.events"),
         kafka_order_topic=os.getenv("KAFKA_ORDER_TOPIC", "order.events"),
         flipt_url=os.getenv("FLIPT_URL", "http://localhost:8083"),
         gateway_container=os.getenv("GATEWAY_CONTAINER", "agora-gateway-1"),
         notification_container=os.getenv("NOTIFICATION_CONTAINER", "agora-notification-1"),
         stack_network=os.getenv("STACK_NETWORK", "agora_default"),
-        return_window_s=_go_duration_s("RETURN_WINDOW", "20s"),
+        return_window_s=_go_duration_s("RETURN_WINDOW", "360h"),
         referral_sweep_s=_go_duration_s("REFERRAL_RELEASE_SWEEP_INTERVAL", "1m"),
-        payout_hold_s=_go_duration_s("PAYOUT_HOLD_WINDOW", "20s"),
+        payout_hold_s=_go_duration_s("PAYOUT_HOLD_WINDOW", "168h"),
         account_deletion_window_s=_go_duration_s("ACCOUNT_DELETION_CANCEL_WINDOW", "48h"),
         account_erasure_sweep_s=_go_duration_s("ACCOUNT_ERASURE_SWEEP_INTERVAL", "1h"),
-        recommendations_trained=_as_bool(os.getenv("RECOMMENDATIONS_TRAINED"), default=False),
+        recommendations_trained=_as_optional_bool("RECOMMENDATIONS_TRAINED"),
         max_wait_s=float(os.getenv("PLP_MAX_WAIT_S", "180")),
     )
 
@@ -130,6 +122,15 @@ def _go_duration_s(name: str, default: str) -> float:
     if not parts or "".join(n + u for n, u in parts) != text:
         raise ValueError(f"{name}={text!r} is not a Go duration")
     return sum(float(n) * _UNITS[u] for n, u in parts)
+
+
+def _as_optional_bool(name: str) -> bool | None:
+    text = (os.getenv(name) or "").strip().lower()
+    if not text:
+        return None
+    if text not in {"true", "false"}:
+        raise ValueError(f"{name}={text!r} is neither true nor false")
+    return text == "true"
 
 
 def _as_bool(value: str | None, *, default: bool) -> bool:

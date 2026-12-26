@@ -1,8 +1,8 @@
 @tracking @buyer
 Feature: Browsing actions emit tracking events
   As the platform, a browsing action (view / click / add-to-cart / impression)
-  is collected at the gateway edge and published as a TrackingEvent envelope on
-  the analytics.events Kafka topic — best-effort, never blocking the browser.
+  is collected at the gateway edge and counted in the reports of analytics,
+  best-effort, never blocking the browser.
 
   @needsBuyer @needsListing
   Scenario: Impression and click beacons keep their placement attribution and the seller funnel counts them

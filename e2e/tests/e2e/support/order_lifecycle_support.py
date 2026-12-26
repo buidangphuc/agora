@@ -8,7 +8,6 @@ from __future__ import annotations
 
 from tests.e2e.support import oic_order_support as s
 
-# LIFECYCLE_SWEEP_INTERVAL of e2e/compose/standing.yaml.
 SWEEP_S = 2.0
 
 

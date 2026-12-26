@@ -1,50 +1,37 @@
 """Steps for tracking/loop_events.feature (frontend-loop-events).
 
-Black box: the UI is driven through the real pages; the outcome is read from analytics.events,
-window.dataLayer and document.cookie (see support/loop_events_support.py).
+Black box: the UI is driven through the real pages; the outcome is read from the beacon requests,
+window.dataLayer and the retention report (see support/loop_events_support.py).
 """
 
 from __future__ import annotations
+
+import time
 
 from pytest_bdd import given, parsers, then, when
 
 from src.constants import PageName, timeouts
 from src.pages import RegisterPage
 from src.utils import data as fake
+from tests.e2e.support import audit_support as aud
+from tests.e2e.support import beacon_cookies as bc
 from tests.e2e.support import loop_events_support as lp
+from tests.e2e.support import srm_support as srm
 from tests.e2e.support.world import World
-
-_EVENT_TYPES = {
-    "favorite": lp.FAVORITE,
-    "share": lp.SHARE,
-    "sign_up": lp.SIGN_UP,
-    "login": lp.LOGIN,
-    "follow_seller": lp.FOLLOW_SELLER,
-    "referral_redeem": lp.REFERRAL_REDEEM,
-    "daily_check_in": lp.DAILY_CHECK_IN,
-    "alert_subscribe": lp.ALERT_SUBSCRIBE,
-}
 
 
 def _x(world: World) -> dict:
     return world.state.extra
 
 
-def _buyer(world: World):  # noqa: ANN202
-    buyer = _x(world).get("seeded_buyer")
-    assert buyer and buyer.token, "scenario must be tagged @needsBuyer"
-    return buyer
-
-
-def _principal(world: World) -> str:
-    """The principal the scenario's events are attributed to."""
-    return _x(world).get("loop_principal") or lp.jwt_subject(_buyer(world).token)
-
-
 # ── Setup ────────────────────────────────────────────────────────────────
 @given("the browser records tracking beacons")
 def browser_records_beacons(world: World) -> None:
-    lp.start_beacon_recording(world)
+    x = _x(world)
+    x["beacons"] = lp.start_beacon_recording(world)
+    x["requests"] = bc.record_requests(world)
+    x["admin_token"] = aud.admin_token(world)
+    x["signed_up_before"] = lp.signed_up(x["admin_token"])
 
 
 # ── Activation ───────────────────────────────────────────────────────────
@@ -59,31 +46,39 @@ def visitor_registers(world: World) -> None:
     _x(world)["loop_principal"] = lp.jwt_subject(token)
 
 
-# ── Observation: analytics.events ────────────────────────────────────────
-def _store(world: World, events: list[dict]) -> None:
-    _x(world)["loop_events"] = events
+# ── Observation: the beacon ──────────────────────────────────────────────
+@then(parsers.parse('the browser sends exactly 1 "{name}" beacon with method "{method}"'))
+def one_beacon(world: World, name: str, method: str) -> None:
+    def sent() -> list[dict]:
+        return [b for b in _x(world)["beacons"] if b.get("type") == name]
+
+    deadline = time.monotonic() + 10
+    while not sent() and time.monotonic() < deadline:
+        world.page.wait_for_timeout(250)
+    world.page.wait_for_timeout(2_500)
+    assert len(sent()) == 1, f"{name} beacons: {sent()}"
+    assert (sent()[0].get("properties") or {}).get("method") == method, sent()[0]
 
 
-@then(
-    parsers.parse(
-        'exactly {n:d} "{name}" event is on analytics.events for the principal within 10 seconds'
+@then("the gateway gets the session of the new account with the beacons")
+def beacon_has_session(world: World) -> None:
+    sessions = [bc.cookies_of(r).get("session", "") for r in _x(world)["requests"]]
+    principals = {lp.jwt_subject(token) for token in sessions if token}
+    assert principals == {_x(world)["loop_principal"]}, (
+        f"beacons of the buyer app reached the gateway for {principals or 'nobody'}, "
+        f"want {_x(world)['loop_principal']}"
     )
-)
-@then(
-    parsers.parse(
-        'exactly {n:d} "{name}" events are on analytics.events for the principal within 10 seconds'
+
+
+@then("the retention report counts a new user more")
+def report_counts(world: World) -> None:
+    x = _x(world)
+    srm.eventually(
+        lambda: lp.signed_up(x["admin_token"]) > x["signed_up_before"],
+        f"more than {x['signed_up_before']} new users in the retention report",
+        60.0,
+        2.0,
     )
-)
-def exact_events_for_principal(world: World, n: int, name: str) -> None:
-    events = lp.settled_events(_principal(world), _EVENT_TYPES[name], n)
-    assert len(events) == n, f"expected {n} {name} event(s) for {_principal(world)}, got {events}"
-    _store(world, events)
-
-
-@then(parsers.parse('the event property "{key}" equals "{value}"'))
-def event_property_equals(world: World, key: str, value: str) -> None:
-    (event,) = _x(world)["loop_events"]
-    assert event["properties"].get(key) == value, event["properties"]
 
 
 # ── Observation: window.dataLayer ────────────────────────────────────────

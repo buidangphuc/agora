@@ -9,7 +9,6 @@ from tests.e2e.support.srm_support import eventually
 
 XU = "/platform.promotion.v1.XuService"
 REWARD_XU = 10_000
-# The fifth sign-up of one inviter in 24 hours is held for an admin instead of released.
 MAX_REWARDS = 4
 BALANCE_WAIT_S = 30.0
 

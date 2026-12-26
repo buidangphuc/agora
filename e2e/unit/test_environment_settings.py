@@ -1,4 +1,4 @@
-"""The harness against https hosts: the certificate of the cluster, the cookie names, the windows."""
+"""What the harness needs to know of an environment: certificate, cookie names, windows, model."""
 
 import http.server
 import ssl
@@ -12,6 +12,9 @@ import pytest
 from config import settings as cfg
 from src.api.services.base_service import BaseService
 from tests.e2e.flows.auth_flow import host_cookie, session_cookies
+from tests.e2e.flows.recommendation_flow import model_is_served
+from tests.e2e.support.plp_support import require_hold_wait
+from tests.e2e.support.xu_support import earn
 
 
 class _Gateway(http.server.BaseHTTPRequestHandler):
@@ -72,3 +75,25 @@ def test_a_window_is_read_as_the_go_duration_of_the_service(monkeypatch):
     monkeypatch.setenv("RETURN_WINDOW", "90")
     with pytest.raises(ValueError, match="RETURN_WINDOW"):
         cfg._go_duration_s("RETURN_WINDOW", "20s")
+
+
+def test_a_run_that_does_not_say_if_a_model_is_served_is_refused_by_name(monkeypatch):
+    monkeypatch.delenv("RECOMMENDATIONS_TRAINED", raising=False)
+    cfg.get_settings.cache_clear()
+    with pytest.raises(AssertionError, match="RECOMMENDATIONS_TRAINED"):
+        model_is_served()
+    monkeypatch.setenv("RECOMMENDATIONS_TRAINED", "false")
+    cfg.get_settings.cache_clear()
+    assert model_is_served() is False
+    cfg.get_settings.cache_clear()
+
+
+def test_a_long_window_is_refused_by_name(monkeypatch):
+    for name in ("RETURN_WINDOW", "PAYOUT_HOLD_WINDOW"):
+        monkeypatch.delenv(name, raising=False)
+    cfg.get_settings.cache_clear()
+    with pytest.raises(AssertionError, match="PAYOUT_HOLD_WINDOW"):
+        require_hold_wait()
+    with pytest.raises(AssertionError, match="RETURN_WINDOW"):
+        earn(None, None, 10_000)
+    cfg.get_settings.cache_clear()

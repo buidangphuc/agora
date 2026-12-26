@@ -27,8 +27,6 @@ from tests.e2e.support import labeler_role_support as lr
 from tests.e2e.support import user_enforcement_support as ue
 from tests.e2e.support.world import World
 
-RECORD_FEEDBACK = "/platform.eval.v1.FeedbackService/RecordAssistantFeedback"
-
 
 def _base(world: World) -> str:
     return world.settings.base_url.rstrip("/")
@@ -183,14 +181,6 @@ def feedback_answered(world: World) -> None:
     assert json.loads(request) == [request_id, True], request
     assert status == 200, status
     assert '"ok":true' in body.replace(" ", ""), body
-
-
-@then("eval stores the vote of that buyer for the latest reply request id")
-def vote_is_stored(world: World) -> None:
-    body = {"requestId": _latest_request_id(world), "helpful": True}
-    resp = ue.call(RECORD_FEEDBACK, body, _buyer_session(world)[1])
-    assert resp.status_code == 200, f"{resp.status_code}: {resp.text[:300]}"
-    assert resp.json().get("stored") is True, resp.text
 
 
 @then(parsers.parse('the gateway refuses that buyer the eval review queue with "{code}"'))

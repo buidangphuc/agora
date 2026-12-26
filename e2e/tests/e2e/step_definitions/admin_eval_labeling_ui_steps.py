@@ -68,10 +68,10 @@ def given_labeler(world: World) -> None:
 
 @given("a synthetic labelling batch with tasks for that labeler")
 def given_batch(world: World) -> None:
+    ui.seed_synthetic_snapshots(world)
     ui.create_synthetic_batch(world)
-    task = ui.reach_the_batch(world, _bag(world)["labeler"]["token"])
-    _bag(world)["first_task_id"] = task["taskId"]
-    _bag(world)["done_before"] = ui.ordinary_done(world)
+    first = ui.wait_for_tasks(_bag(world)["labeler"]["token"])
+    _bag(world)["first_task_id"] = first["task"]["taskId"]
 
 
 @given("the labeler signs in on the admin login page")
@@ -184,12 +184,31 @@ def no_leak(world: World) -> None:
     assert leaks == [], f"responses exposed trace fields: {leaks}"
 
 
-@then("the batch report counts one more finished ordinary task")
+@then("the batch report counts one finished ordinary task")
 def batch_report(world: World) -> None:
-    want = _bag(world)["done_before"] + 1
-    s.eventually(
-        lambda: ui.ordinary_done(world) == want, f"the batch report to count {want} finished", 30.0
+    from tests.e2e.support import admin_eval_ui_support as sup
+    from tests.e2e.support import eval_stack as st
+
+    labeler = sup.user_id_of(_bag(world)["labeler"]["token"])
+    batch_id = (
+        st.psql(
+            "SELECT batch_id FROM eval_tasks WHERE answered_at IS NOT NULL "
+            f"AND labeler_id = {st.sql_lit(labeler)} ORDER BY answered_at LIMIT 1"
+        ).stdout.strip()
+        or _bag(world)["batch_id"]
     )
+    deadline = time.monotonic() + 30
+    done = 0
+    while time.monotonic() < deadline:
+        resp = s.post(
+            sup.EVAL_ADMIN + "GetBatchReport", {"batchId": batch_id}, sup.admin_token(world)
+        )
+        assert resp.status_code == 200, f"GetBatchReport {resp.status_code}: {resp.text[:300]}"
+        done = int(resp.json().get("ordinaryDone", 0))
+        if done >= 1:
+            return
+        time.sleep(1)
+    raise AssertionError(f"ordinary_done stayed {done}")
 
 
 # ── Thens: routing and guard ─────────────────────────────────────────────

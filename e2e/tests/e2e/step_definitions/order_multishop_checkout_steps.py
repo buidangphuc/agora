@@ -110,7 +110,7 @@ def first_cancelled(msw: s.OicWorld) -> None:
 def voucher_still_held(msw: s.OicWorld, label: str) -> None:
     resp = ms.place(msw, msw.actors[label], _req(msw, label))
     assert s.code_of(resp) == "failed_precondition", f"{resp.status_code}: {resp.text[:300]}"
-    assert "voucher" in resp.text.lower(), resp.text
+    assert "quota_exhausted" in resp.text, resp.text
 
 
 @then(

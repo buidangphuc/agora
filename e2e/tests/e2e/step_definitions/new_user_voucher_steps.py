@@ -19,6 +19,7 @@ def given_inviter(oic, name: str) -> None:  # noqa: F811
 @when(parsers.parse('"{name}" registers through the gateway with the code of "{inviter}"'))
 def when_register_with_code(oic, name: str, inviter: str) -> None:  # noqa: F811
     s.register(oic, name, "buyer", referral_code=oic.data["nuv_codes"][inviter])
+    rf.wait_invited(oic, oic.actors[inviter], 1)
 
 
 @then(

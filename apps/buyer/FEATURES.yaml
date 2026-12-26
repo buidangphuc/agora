@@ -8144,6 +8144,10 @@ features:
       - "Then beacons before T carry no personalization consent and beacons after T are stamped personalization=true by the edge"
     tags: [tracking, consent]
     status: automated
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/consent_cookie_test.go::TestConsentStamp_ValidCookieIsStampedOnEachEvent"
+        - "edge/gateway/internal/edge/consent_cookie_test.go::TestConsentStamp_RejectedBuyerIsFlaggedPersonalizationDenied"
     covered_by: "tracking/consent.feature::Consent change applies to later beacons only"
 
   - id: consent.banner-no-layout-shift
@@ -10378,6 +10382,10 @@ features:
       - "Loop events: registering emits one sign_up event with the new principal"
     tags: [tracking, loop-events]
     status: automated
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/collector_test.go::TestHandleTrackLoopEventPrincipalFromCookie"
+        - "edge/gateway/internal/edge/collector_test.go::TestHandleTrackLoopEventProperties"
     covered_by: "tracking/loop_events.feature::Loop events: registering emits one sign_up event with the new principal"
     notes: "frontend-loop-events: e2e tracking/loop_events.feature::Loop events: registering emits one sign_up event with the new principal"
 
@@ -17555,7 +17563,7 @@ features:
         - "apps/buyer/src/features/assistant/AssistantChat.test.tsx::asks once and never streams"
         - "apps/buyer/src/app/sellerRoutes.test.ts::/api/assistant/stream"
         - "apps/buyer/src/lib/gateway/ai.test.ts::shoppingAssistant maps request + response (bigint price → number)"
-    notes: "VERIFIED BY the tests above. A question is answered on the stack in frontend/buyer_ai_surfaces.feature::The vote reaches eval and is stored."
+    notes: "VERIFIED BY the tests above. A question is answered on the stack in frontend/buyer_ai_surfaces.feature::The vote of the browser is accepted by eval."
 
   - id: buyer-ai-surfaces-ui.the-stream-route-is-gone
     title: "The stream route is gone"
@@ -18030,8 +18038,8 @@ features:
     tests:
       integration:
         - "contexts/ai/eval/internal/rpc/feedback_test.go::TestEarlyVoteStoredPendingThenAttached_ER34"
-    covered_by: "frontend/buyer_ai_surfaces.feature::The vote reaches eval and is stored"
-    notes: "Only the stack shows that the request id made by ai is the id eval stores from the browser. The states of the thumbs are in AssistantChat.test.tsx."
+    covered_by: "frontend/buyer_ai_surfaces.feature::The vote of the browser is accepted by eval"
+    notes: "The stack shows that eval accepts the request id that ai made and the browser sent. That the vote becomes a covert label is in the test above. The states of the thumbs are in AssistantChat.test.tsx."
 
   - id: eval-buyer-feedback.an-early-vote-is-kept
     title: "An early vote is kept"

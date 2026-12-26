@@ -1,31 +1,18 @@
 """Helpers for tracking/loop_events.feature (frontend-loop-events).
 
-Black box: events are read from the `analytics.events` topic (binary protobuf envelopes),
-the browser is observed through `window.dataLayer`, `document.cookie` and the `/api/track`
-request bodies. Nothing here reads frontend code.
+Black box: the browser is observed through `window.dataLayer`, `document.cookie` and the requests to
+`/api/track`, analytics through its retention report. Nothing here reads frontend code.
 """
 
 from __future__ import annotations
 
 import base64
 import json
-import time
+from datetime import UTC, datetime, timedelta
 
-from config.settings import get_settings
-from tests.e2e.flows.tracking_flow import _fields, consume_tracking_events
+from tests.e2e.support import srm_support as srm
 
-# platform.analytics.v1.EventType numbers (see tracking_flow._EVENT_TYPES and the loop intake slice)
-FAVORITE = 9
-SHARE = 10
-SIGN_UP = 15
-LOGIN = 16
-FOLLOW_SELLER = 17
-REFERRAL_REDEEM = 18
-DAILY_CHECK_IN = 19
-ALERT_SUBSCRIBE = 20
-
-POSITIVE_WAIT_S = 10.0
-SETTLE_S = 2.5
+COHORTS = "/platform.analytics.v1.AnalyticsQueryService/GetRetentionCohorts"
 
 AUTH_COOKIE = "agora_auth_evt"
 
@@ -94,96 +81,10 @@ def session_token(world) -> str:  # noqa: ANN001
     return ""
 
 
-# ── analytics.events ─────────────────────────────────────────────────────
-def decode(raw) -> dict:
-    """Decode an EventEnvelope: event type, listing, session, properties, principal."""
-    assert isinstance(raw, (bytes, bytearray)), f"expected binary protobuf envelope, got {raw!r}"
-    out: dict = {
-        "event_type": 0,
-        "listing_id": "",
-        "session_id": "",
-        "properties": {},
-        "principal_id": "",
-        "principal_type": 0,
-        "raw": bytes(raw),
-    }
-    for number, wire, value in _fields(bytes(raw)):
-        if number == 4 and wire == 2:  # EventEnvelope.principal
-            for n, w, v in _fields(bytes(value)):  # type: ignore[arg-type]
-                if n == 1 and w == 2:
-                    out["principal_id"] = bytes(v).decode()  # type: ignore[arg-type]
-                elif n == 2 and w == 0:
-                    out["principal_type"] = v
-        elif number == 7 and wire == 2:  # EventEnvelope.payload = TrackingEvent
-            for n, w, v in _fields(bytes(value)):  # type: ignore[arg-type]
-                if n == 1 and w == 0:
-                    out["event_type"] = v
-                elif n == 2 and w == 2:
-                    out["listing_id"] = bytes(v).decode()  # type: ignore[arg-type]
-                elif n == 3 and w == 2:
-                    out["session_id"] = bytes(v).decode()  # type: ignore[arg-type]
-                elif n == 9 and w == 2:  # map<string,string> entry
-                    entry = {k: bytes(val).decode() for k, _, val in _fields(bytes(v))}  # type: ignore[arg-type]
-                    out["properties"][entry.get(1, "")] = entry.get(2, "")
-    return out
-
-
-def events_for(marker: str, event_type: int, *, listing_id: str | None = None) -> list[dict]:
-    """Events of `event_type` on analytics.events whose envelope carries `marker`."""
-    s = get_settings()
-    raws = consume_tracking_events(
-        s.kafka_brokers, s.kafka_analytics_topic, contains=marker, timeout_s=4.0, settle_s=1.5
-    )
-    events = [decode(r) for r in raws]
-    events = [e for e in events if e["event_type"] == event_type]
-    if listing_id is not None:
-        events = [e for e in events if e["listing_id"] == listing_id]
-    return events
-
-
-def wait_for_events(
-    markers: list[str] | str,
-    event_type: int,
-    count: int,
-    *,
-    listing_id: str | None = None,
-    within_s: float = POSITIVE_WAIT_S,
-) -> list[dict]:
-    """Poll until at least `count` events of the type were seen for any marker, or time is up.
-
-    Returns the events seen at the last poll (may be fewer than `count` on timeout, so the
-    caller asserts on the exact number).
-    """
-    if isinstance(markers, str):
-        markers = [markers]
-    deadline = time.time() + within_s
-    found: list[dict] = []
-    while True:
-        found = _across(markers, event_type, listing_id)
-        if len(found) >= count or time.time() >= deadline:
-            return found
-        time.sleep(1.0)
-
-
-def settled_events(
-    markers: list[str] | str,
-    event_type: int,
-    count: int,
-    *,
-    listing_id: str | None = None,
-    within_s: float = POSITIVE_WAIT_S,
-) -> list[dict]:
-    """Wait for `count` events, let the topic settle, then re-read so extras are visible."""
-    wait_for_events(markers, event_type, count, listing_id=listing_id, within_s=within_s)
-    time.sleep(SETTLE_S)
-    if isinstance(markers, str):
-        markers = [markers]
-    return _across(markers, event_type, listing_id)
-
-
-def _across(markers: list[str], event_type: int, listing_id: str | None) -> list[dict]:
-    seen: dict[bytes, dict] = {}
-    for marker in markers:
-        for event in events_for(marker, event_type, listing_id=listing_id):
-            seen[event["raw"]] = event
-    return list(seen.values())
+# ── the retention report ─────────────────────────────────────────────────
+def signed_up(token: str) -> int:
+    """New users of this and the last week in the retention report, which leaves visitors out."""
+    since = datetime.now(UTC) - timedelta(days=7)
+    body = {"from": since.strftime("%Y-%m-%dT%H:%M:%SZ"), "weeks": 2}
+    cohorts = srm.ok_json(srm.post(COHORTS, body, token)).get("cohorts", [])
+    return sum(int(c.get("cohortSize") or 0) for c in cohorts)

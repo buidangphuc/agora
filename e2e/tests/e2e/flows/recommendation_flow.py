@@ -1,8 +1,8 @@
 """Recommendations through the real flow: people and listings from the API, nothing written to a store.
 
 An environment without a trained model answers Recommend with `unavailable` and the storefront hides
-the row. One with a model answers with a request id, and the row shows cards. Both are specified. Where
-`RECOMMENDATIONS_TRAINED` says that a model is served, only the second passes. No scenario looks at which
+the row. One with a model answers with a request id, and the row shows cards. Both are specified. `RECOMMENDATIONS_TRAINED`
+has to say which one this is, and with a model only the second passes. No scenario looks at which
 listings come back.
 """
 
@@ -24,6 +24,15 @@ from src.utils import data as fake
 READY_S = 45.0
 POLL_S = 1.0
 _PUBLISHED = "LISTING_STATUS_PUBLISHED"
+
+
+def model_is_served() -> bool:
+    trained = get_settings().recommendations_trained
+    assert trained is not None, (
+        "RECOMMENDATIONS_TRAINED is not set: pass true where a trained recommendation model is "
+        "served and false where none is"
+    )
+    return trained
 
 
 def post_listings(count: int = 3) -> list[Listing]:
@@ -71,7 +80,7 @@ def ask(
     while True:
         resp = _call(service, body)
         down = resp.status_code == httpx.codes.SERVICE_UNAVAILABLE
-        if not (down and get_settings().recommendations_trained) or time.monotonic() >= deadline:
+        if not (down and model_is_served()) or time.monotonic() >= deadline:
             return resp
         time.sleep(POLL_S)
 
@@ -84,7 +93,7 @@ def assert_handled(resp: httpx.Response) -> None:
         return
     assert resp.status_code == httpx.codes.SERVICE_UNAVAILABLE, f"{resp.status_code}: {resp.text}"
     assert resp.json().get("code") == "unavailable", resp.text
-    assert not get_settings().recommendations_trained, "a model is served but Recommend is down"
+    assert not model_is_served(), "a model is served but Recommend is down"
 
 
 def listing_ids(resp: httpx.Response) -> list[str]:

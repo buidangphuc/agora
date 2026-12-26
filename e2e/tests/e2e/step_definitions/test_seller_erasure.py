@@ -84,5 +84,4 @@ def then_get_not_found(world: World, label: str) -> None:
 @then(parsers.parse('the erasure seller "{name}" cannot create a listing with the old token'))
 def then_cannot_create(world: World, name: str) -> None:
     resp = se.post_listing(_seller(world, name), se.payload("Created after the erasure"))
-    # The gateway refuses the revoked session, listing refuses the erased seller.
     assert ad.code(resp) in ("unauthenticated", "permission_denied"), resp.text

@@ -102,6 +102,3 @@ def stock(campaign_id: str) -> dict[str, int]:
         "remaining": int(data.get("remaining", 0) or 0),
         "stock_cap": int(data.get("stockCap", data.get("stock_cap", 0)) or 0),
     }
-
-
-# ── promotion_db through psql ────────────────────────────────────────────
