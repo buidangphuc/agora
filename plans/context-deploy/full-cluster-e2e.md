@@ -30,6 +30,8 @@ Their three or so scenarios stay on compose.
 
 ## Memory (Docker VM 11.7 GiB)
 
+Measured on 2026-12-26 with every service in both environments: 6.0 GiB idle, at most 6.4 GiB while the whole suite runs in `staging`. So `dev` stays on during a promotion. The estimates from before:
+
 | State | Idle | During e2e | E2e and a CI build |
 |---|---|---|---|
 | Today, 6 services in both | 2.4 measured | - | - |
@@ -48,23 +50,23 @@ Edge runs everything. Three smoke scenarios always run.
 
 | Release | Scenarios | | Release | Scenarios |
 |---|---|---|---|---|
-| audit | 12 | | messaging | 17 |
-| identity | 43 | | ai | 11 |
-| growth | 27 | | analytics | 7 |
-| catalog | 51 | | buyer | 79 |
-| ordering | 59 | | seller | 16 |
-| payment | 25 | | admin | 17 |
-| community | 12 | | edge | all |
+| identity | 53 | | ai | 14 |
+| catalog | 63 | | analytics | 11 |
+| ordering | 80 | | audit | 19 |
+| payment | 36 | | buyer | 93 |
+| growth | 38 | | seller | 26 |
+| community | 20 | | admin | 21 |
+| messaging | 21 | | edge | all 169 |
 
-The `services` lists have gaps: 8 scenarios have no owner, about 15 entries of the apps and 7 of the services leave out a backend.
-A promotion of `ordering` would skip 7 order and payment scenarios today. So the first gate uses a short list by hand, and the rule comes last (A16) after the gaps are closed.
+The gaps in `services` are closed, and `features.py --strict` keeps them closed. `services` names the units whose behaviour a scenario checks, not those that only prepare it.
 The whole suite takes about 5 minutes on compose, so a full run on request stays cheap.
 
 ## Not runnable over public hosts
 
 - Five mail scenarios read the mail with docker and SQL: they stay on compose.
+- `chat/chat_live_push`: the live stream of the api host does not get the session cookie of the buyer host.
 - `tracking/consent` and `tracking/loop_events` are expected red until the cookie defect is fixed (the consent and session cookies do not reach the api host).
-The run prints every scenario that it leaves out, with the reason.
+The list with reasons is `e2e/not-on-the-cluster.yaml`. The run prints every scenario that it leaves out, with the reason.
 
 ## Packages
 
@@ -73,12 +75,12 @@ Each is one OpenSpec change and one draft PR, useful alone.
 | # | Package | Size | Verify |
 |---|---|---|---|
 | A10 | **Built 2026-12-26.** `staging` can be tested: own CA and certificate for the hosts of `dev` and `staging` as default of ingress-nginx, made once by `cluster-up`, CA key in `~/.config/agora`; a seeded admin with a generated password; gateway limits and short windows for tests | M | https to `api.staging` works with the CA and fails without it, also after cluster down and up; about 7 scenarios for today's services are green by hand |
-| A11 | The gate in `deploy.py`: after ArgoCD, before `healthy`, for promotions only; one rerun; own limit of 10 minutes; tests from the promoted commit; list by hand; e2e venv of the deploy runner outside its checkout | M | A broken `growth` comes back to the last healthy release and the run names the scenario; a good one becomes healthy; a rollback runs no e2e |
-| A12 | `ai` and `catalog`: Python in the CI, opensearch, minio, valkey with volumes, `search-indexer`. **Stop: measure memory of both environments, idle and beside a CI build** | L | A new listing is published and found by search in both environments |
-| A13 | `verification`, `ordering`, `payment`: KYC bucket, flipt, mock payment | M | A KYC approval, a paid order and a refund over the API |
-| A14 | `buyer` and `seller`: hosts in the build, CORS, ingress snippets, higher limits | M | Login and checkout in the browser over https |
-| A15 | `community`, `messaging`, `analytics` | M to L | All runnable scenarios green twice in a row in `staging`; time and memory written down |
-| A16 | Scenarios chosen by the rule above: gaps closed, option `--release`, a check in the `features` job against new gaps | S | Every release lists its scenarios; a scenario without owner fails the gate |
+| A11 | **Built 2026-12-26.** The gate in `deploy.py`: after ArgoCD, before `healthy`, for promotions only; one rerun; own limit of 20 minutes; tests from the promoted commit; scenarios by the rule above; e2e venv of the deploy runner outside its checkout | M | A broken `growth` comes back to the last healthy release and the run names the scenario; a good one becomes healthy; a rollback runs no e2e |
+| A12 | **Built 2026-12-26.** `ai` and `catalog`: Python in the CI, opensearch, minio, valkey with volumes, `search-indexer`. **Stop: measure memory of both environments, idle and beside a CI build** | L | A new listing is published and found by search in both environments |
+| A13 | **Built 2026-12-26.** `verification`, `ordering`, `payment`: KYC bucket, flipt, mock payment | M | A KYC approval, a paid order and a refund over the API |
+| A14 | **Built 2026-12-26.** `buyer` and `seller`: hosts in the build, CORS, ingress snippets, higher limits | M | Login and checkout in the browser over https |
+| A15 | **Built 2026-12-26.** `community`, `messaging`, `analytics` | M to L | All runnable scenarios green twice in a row in `staging`; time and memory written down |
+| A16 | **Built 2026-12-26.** Scenarios chosen by the rule above: gaps closed, option `--release`, a check in the `features` job against new gaps | S | Every release lists its scenarios; a scenario without owner fails the gate |
 
 Order: as numbered. A11 comes before the services on purpose: from then on every new context enters `staging` through the gate.
 
