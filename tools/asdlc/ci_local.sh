@@ -70,7 +70,9 @@ job_proto() {
     && git archive --format=tar "$BASE_SHA" "$base_dir" | buf breaking "$dir" --against "-#format=tar,subdir=$base_dir"
 }
 job_tests_asdlc() {
-  $PY -m pytest -q --ignore-glob="*/fixtures/*" tools/asdlc/tests e2e/scripts/tests tools/seed/tests infra/observability/tests
+  local workers=()
+  if $PY -c 'import xdist' 2>/dev/null; then workers=(-n "${TEST_WORKERS:-6}"); fi
+  $PY -m pytest -q ${workers[@]+"${workers[@]}"} --ignore-glob="*/fixtures/*" tools/asdlc/tests e2e/scripts/tests tools/seed/tests infra/observability/tests
   bash .claude/hooks/tests/test_guard_tests.sh
   bash tools/asdlc/tests/test_red_first.sh
 }
