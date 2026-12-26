@@ -15,6 +15,7 @@ from pytest_bdd import given, then, when
 from config.settings import get_settings
 from src.constants import legal_versions as legal
 from src.core.base_page import wait_streamed
+from tests.e2e.flows.auth_flow import SELLER_SESSION_COOKIE, host_cookie
 from tests.e2e.support import handoff_support as ho
 from tests.e2e.support import user_enforcement_support as ue
 from tests.e2e.support.world import World
@@ -133,5 +134,5 @@ def ends_on_seller(world: World) -> None:
 @when("the seller_session cookie is set and the URL holds no code")
 @then("the seller_session cookie is set and the URL holds no code")
 def seller_cookie_set(world: World) -> None:
-    assert _seller_cookies(world).get("seller_session")
+    assert _seller_cookies(world).get(host_cookie(SETTINGS.seller_base_url, SELLER_SESSION_COOKIE))
     assert "code=" not in world.page.url

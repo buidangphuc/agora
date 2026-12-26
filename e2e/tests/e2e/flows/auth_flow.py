@@ -14,16 +14,23 @@ from src.models import User
 
 SESSION_COOKIE = "session"
 SELLER_SESSION_COOKIE = "seller_session"
+ADMIN_SESSION_COOKIE = "admin_session"
+
+
+def host_cookie(base_url: str, name: str) -> str:
+    """The name the seller and admin apps read: they prefix it on https (packages/web/session)."""
+    return f"__Host-{name}" if base_url.startswith("https://") else name
 
 
 def session_cookies(settings, token: str) -> list[dict]:
     return [
         {"name": SESSION_COOKIE, "value": token, "url": settings.base_url},
-        {"name": SELLER_SESSION_COOKIE, "value": token, "url": settings.seller_base_url},
+        {
+            "name": host_cookie(settings.seller_base_url, SELLER_SESSION_COOKIE),
+            "value": token,
+            "url": settings.seller_base_url,
+        },
     ]
-
-
-ADMIN_SESSION_COOKIE = "admin_session"
 
 
 def admin_url(world, path: str = "") -> str:
@@ -31,8 +38,9 @@ def admin_url(world, path: str = "") -> str:
 
 
 def sign_in_admin_app(world, token: str) -> None:
+    base_url = world.settings.admin_base_url
     world.context.add_cookies(
-        [{"name": ADMIN_SESSION_COOKIE, "value": token, "url": world.settings.admin_base_url}]
+        [{"name": host_cookie(base_url, ADMIN_SESSION_COOKIE), "value": token, "url": base_url}]
     )
 
 
