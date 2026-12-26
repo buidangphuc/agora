@@ -3,26 +3,16 @@
 
 from __future__ import annotations
 
-import time
-
-import httpx
-from pytest_bdd import given, parsers, scenarios, then, when
+from pytest_bdd import given, scenarios, then, when
 
 from tests.e2e.step_definitions.oic_order_steps import oic  # noqa: F401  (fixture)
 from tests.e2e.support import oic_order_support as s
 
 scenarios("payment/provider_payment.feature")
 
-_CALLBACK = "/api/payments/callback/mock"
-
-
-def _attempt(oic) -> dict:
-    body = {"attemptId": oic.data["attempt"]["id"]}
-    return s.ok(s.post(oic, oic.actors["buyer"], s.PAYMENT, "GetPaymentAttempt", body))["attempt"]
-
 
 def _complete(oic, outcome: str) -> None:
-    done = s.ok(
+    s.ok(
         s.post(
             oic,
             oic.actors["buyer"],
@@ -34,7 +24,6 @@ def _complete(oic, outcome: str) -> None:
             },
         )
     )
-    oic.data["callback"] = done["callbackQuery"]
 
 
 @given("a provider buyer has an unpaid checkout with orders of two shops")
@@ -72,16 +61,6 @@ def when_pay(oic):
     _complete(oic, "SUCCESS")
 
 
-@when("the provider refuses the payment")
-def when_refused(oic):
-    _complete(oic, "FAILURE")
-
-
-@when("the provider buyer pays but the callback is lost")
-def when_lost(oic):
-    _complete(oic, "CALLBACK_LOST")
-
-
 @when("the provider buyer cancels the second order")
 def when_cancel(oic):
     s.ok(
@@ -95,45 +74,10 @@ def when_cancel(oic):
     )
 
 
-def _send_callback(oic, query: str) -> None:
-    oic.responses["callback"] = httpx.get(f"{oic.gateway}{_CALLBACK}?{query}", timeout=15)
-
-
-@when("the same callback arrives again at the gateway")
-def when_repeat(oic):
-    _send_callback(oic, oic.data["callback"])
-
-
-@when("the callback arrives at the gateway as a paid one")
-def when_forged(oic):
-    _send_callback(oic, oic.data["callback"].replace("outcome=failed", "outcome=paid"))
-
-
-@then(parsers.parse("the callback is answered with {status:d}"))
-def then_answer(oic, status):
-    got = oic.responses["callback"]
-    assert got.status_code == status, got.text
-
-
 @then("both provider orders become paid")
 def then_both_paid(oic):
     for key in ("first", "second"):
         s.wait_status(oic, oic.actors["buyer"], oic.orders[key], s.PAID, timeout=40)
-
-
-@then("both provider orders stay unpaid")
-def then_both_unpaid(oic):
-    time.sleep(3)
-    for key in ("first", "second"):
-        got = s.order_status(oic, oic.actors["buyer"], oic.orders[key])
-        assert got == s.PENDING, (key, got)
-
-
-@then("the attempt stays settled")
-def then_settled(oic):
-    attempt = _attempt(oic)
-    assert attempt["status"] == "PAYMENT_ATTEMPT_STATUS_SETTLED", attempt
-    assert {i["status"] for i in attempt["items"]} == {"PAYMENT_STATUS_PAID"}, attempt
 
 
 @then("the first provider order becomes paid and the second stays cancelled")

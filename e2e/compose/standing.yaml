@@ -69,8 +69,6 @@ services:
     environment:
       PAYOUT_HOLD_WINDOW: 20s
       PAYMENT_SWEEP_INTERVAL: 2s
-      PAYMENT_CHECK_AFTER: 8s
-      PAYMENT_REFUND_MAX_WAIT: 2s
 
   analytics:
     environment:

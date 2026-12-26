@@ -26,7 +26,7 @@ LAST_LOOK_SECONDS = 10
 REFUSED_AS_DIRTY = "Dirty database version"
 MIGRATION_QUERY = "SELECT version, dirty FROM public.schema_migrations"
 OWNER_DECIDES = "nothing repairs a dirty database, the owner decides: docs/runbooks/failed-migration.md"
-NOT_CODE = re.compile(r"(^|/)(README|AGENTS|CLAUDE|CHANGELOG)\.md$|(^|/)docs/.*\.md$|(^|/)ci\.yaml$")
+NOT_CODE = re.compile(r"(^|/)(README|AGENTS|CLAUDE|CHANGELOG)\.md$|(^|/)docs/.*\.md$|(^|/)(ci|FEATURES)\.yaml$")
 ONLY_IN_GITEA = [":(exclude,glob)envs/*/releases/**", ":(exclude,glob)envs/e2e/initiatives/**", ":(exclude,glob)envs/*/state.yaml"]
 
 

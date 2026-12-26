@@ -46,7 +46,7 @@ The featurestore input views `events`, `facts` and `orders` SHALL exclude rows w
 #### Scenario: AUE-24 A user erased upstream disappears from the online store
 - **WHEN** `materialize` runs on inputs where U's rows were re-keyed to `erased:<hex>` and Redis DB 2 still holds `fs:user_activity:v3:<U>` and `fs:user_preferences:v2:<U>` from the previous run
 - **THEN** both keys are gone, no key with entity `erased:<hex>` exists, other users' keys are present, and the parity gate passes
-- **VERIFIED BY**: `e2e/tests/e2e/features/analytics/user_erasure_stores.feature` `AUE-33 End to end across the stores`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_erasure_reconcile.py` `test_erased_user_disappears_from_online_store_AUE_24`
 
 #### Scenario: AUE-25 Pseudonymised rows do not become features or training rows
 - **WHEN** `materialize` and `dataset` run on inputs containing rows with `user_key` = `erased:<hex>`
@@ -124,7 +124,7 @@ The local stack SHALL create the topics `identity.events.analytics.dlq`, `identi
 #### Scenario: AUE-33 End to end across the stores
 - **WHEN** a `UserErased` for a seeded user is produced, then one Parquet export cycle and one `materialize` run complete
 - **THEN** the warehouse, Parquet files, Redis (recs, nearline, featurestore, chat session) and Qdrant contain zero occurrences of the user id and the three DLQ topics have zero records
-- **VERIFIED BY**: `e2e/tests/e2e/features/analytics/user_erasure_stores.feature` `AUE-33 End to end across the stores`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/erasure/test_erasure_consumer.py` `test_the_erasure_that_identity_produces_removes_the_keys_of_that_user`; `contexts/analytics/analytics/internal/app/erasure_kafka_test.go` `TestErasureConsumerPurgesUserAndCommitsAfterPurge`; `contexts/analytics/analytics/internal/events/erasure_test.go` `TestErasureHandlerPurgesUser`; `contexts/analytics/analytics/internal/export/export_test.go` `TestExportErasedUserAbsentFromAllSevenFilesAfterOneCycle`; `contexts/ai/recsys/tests/test_erasure_stores.py` `test_erasing_a_user_leaves_every_other_user_in_the_real_stores`; `contexts/ai/featurestore/tests/test_erasure_reconcile.py` `test_erased_user_disappears_from_online_store_AUE_24`
 
 #### Scenario: AUE-34 A missing DLQ topic stops the consumer
 - **WHEN** a consumer starts and its DLQ topic is absent

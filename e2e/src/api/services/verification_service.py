@@ -63,12 +63,3 @@ class VerificationService(BaseService):
         if page:
             body["page"] = page
         return self.send("POST", f"{_SVC}/ListKycSubmissions", json_body=body)
-
-    def get_kyc_document_url_response(self, submission_id: str, index: int = 0) -> httpx.Response:
-        body: dict = {"submissionId": submission_id}
-        if index:
-            body["index"] = index
-        return self.send("POST", f"{_SVC}/GetKycDocumentUrl", json_body=body)
-
-    def get_public_badges_response(self, user_ids: list[str]) -> httpx.Response:
-        return self.send("POST", f"{_SVC}/GetPublicBadges", json_body={"userIds": user_ids})

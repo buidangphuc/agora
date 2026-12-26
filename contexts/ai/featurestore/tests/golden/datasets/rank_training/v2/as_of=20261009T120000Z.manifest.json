@@ -1,0 +1,13 @@
+{
+  "name": "rank_training",
+  "version": 2,
+  "as_of": "2026-10-09T12:00:00Z",
+  "window_days": 30,
+  "rows": 3,
+  "users": 1,
+  "items": 3,
+  "definition_sha256": "9f8ceb9f3a92339377b17d0468baf3853895116772352f5f661b1057781d0089",
+  "input_watermark": "2026-10-09T08:00:00Z",
+  "file_sha256": "db4783b19ec1ce5b200b6b7c000fadd1312bd19c96014c761d14564d1d15e379",
+  "file": "as_of=20261009T120000Z.parquet"
+}

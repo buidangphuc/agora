@@ -5,14 +5,16 @@ import json
 from pathlib import Path
 
 from recsys.config import Settings
-from recsys.dataset import resolve_dataset
+from recsys.dataset import resolve_dataset, resolve_rank_dataset
 from recsys.interactions import dataset_triples
 from recsys.pipeline import run, timestamped_interactions
+from recsys.ranker.training import read_dataset
 from recsys.spark import build_spark
 from tests.fakes import FakeQdrantClient, FakeRedis
 from tests.pipeline_fixture import ALS, outcome, settings, versions
 
 GOLDEN = Path(__file__).resolve().parents[2] / "featurestore/tests/golden/datasets/als_interactions/v4"
+RANK_GOLDEN = GOLDEN.parents[1] / "rank_training/v2"
 
 
 def test_resolves_the_featurestore_golden():
@@ -67,3 +69,13 @@ def test_the_registered_model_names_the_featurestore_golden(reg):
         "dataset_as_of": manifest["as_of"],
         "dataset_sha256": manifest["file_sha256"],
     }
+
+
+def test_the_ranker_reads_every_row_of_the_featurestore_ranking_golden():
+    frame = read_dataset(resolve_rank_dataset(Settings(rank_dataset_dir=str(RANK_GOLDEN))).path)
+
+    assert frame[["user_key", "impression_id", "listing_id", "position", "label"]].values.tolist() == [
+        ["u1", "I1", "L1", 1, 1],
+        ["u1", "I1", "L2", 2, 2],
+        ["u1", "I1", "L3", 3, 0],
+    ]

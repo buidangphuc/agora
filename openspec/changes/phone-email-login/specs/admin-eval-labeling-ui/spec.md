@@ -23,17 +23,17 @@ again. A duplicate identifier SHALL show "Tài khoản đã tồn tại". The fo
 #### Scenario: Eval admin UI: A duplicate username is rejected
 - **WHEN** `CreateLabeler` answers `AlreadyExists`
 - **THEN** the form shows "Tài khoản đã tồn tại" and no password
-- **VERIFIED BY**: `apps/admin/src/features/eval/labelerActions.test.ts` `rejects a duplicate username`
+- **VERIFIED BY**: `apps/admin/src/features/eval/labelerActions.test.ts` `rejects a duplicate identifier`
 
 #### Scenario: Eval admin UI: An invalid username is refused
 - **WHEN** the admin submits an empty or whitespace-only value, "ab", "labeler.one" or "Bad Name!"
 - **THEN** the form shows a field error for each and `CreateLabeler` is called zero times
-- **VERIFIED BY**: `apps/admin/src/features/eval/labelerActions.test.ts` `refuses an invalid username`
+- **VERIFIED BY**: `apps/admin/src/features/eval/labelerActions.test.ts` `refuses an invalid identifier`
 
 #### Scenario: Eval admin UI: Username length boundaries are accepted
 - **WHEN** the admin submits a phone number and an email address
 - **THEN** `CreateLabeler` is called once for each with exactly that value
-- **VERIFIED BY**: `apps/admin/src/features/eval/labelerActions.test.ts` `accepts usernames of 3 and 64`
+- **VERIFIED BY**: `apps/admin/src/features/eval/labelerActions.test.ts` `accepts a phone number and an email address`
 
 #### Scenario: Eval admin UI: A gateway field error or outage is shown without a password
 - **WHEN** `CreateLabeler` answers `InvalidArgument` naming `identifier`, or `Unavailable`

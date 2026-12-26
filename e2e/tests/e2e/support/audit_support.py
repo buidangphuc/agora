@@ -1,21 +1,15 @@
 """Shared e2e helper for the audit trail (slice audit-query-filters, initiative q3-audit-log).
 
-Black box through the gateway as the seeded admin. Events are seeded by direct SQL into
-``audit_db`` (audit has no host port and the e2e venv has no gRPC client); that is the
-only seeding path and it lets a test choose ``created_at``. Events written by a producer
-(the thing under test elsewhere) always arrive through the producer RPC, never ``seed_events``.
+Black box through the gateway as the seeded admin. Events always arrive through the RPC of the producer.
 
-Env: AUDIT_CONTAINER (default agora-audit-1), AUDIT_POSTGRES_CONTAINER (default
-agora-postgres-1). Other slices import this module and never edit it.
+Env: AUDIT_CONTAINER (default agora-audit-1). Other slices import this module and never edit it.
 """
 
 from __future__ import annotations
 
-import json
 import os
 import subprocess
 import time
-import uuid
 
 import httpx
 
@@ -34,16 +28,6 @@ class AuditUnavailable(AssertionError):
 
 def _audit_container() -> str:
     return os.getenv("AUDIT_CONTAINER", "agora-audit-1")
-
-
-def _pg_container() -> str:
-    return os.getenv("AUDIT_POSTGRES_CONTAINER", "agora-postgres-1")
-
-
-def fresh_target(prefix: str = "e2e-aud") -> tuple[str, str]:
-    """(target_type, target_id), both unique per call."""
-    suffix = uuid.uuid4().hex[:10]
-    return f"{prefix}-type-{suffix}", f"{prefix}-id-{suffix}"
 
 
 def admin_token(world: World) -> str:
@@ -163,53 +147,6 @@ def assert_no_event(
     assert (
         not found
     ), f"expected no event for {target_type}/{target_id} (action={action}), got {found}"
-
-
-def _sql_lit(value: str) -> str:
-    return "'" + value.replace("'", "''") + "'"
-
-
-def seed_events(rows: list[dict]) -> list[str]:
-    """Insert rows into audit_db.audit_events; returns the generated ids."""
-    ids: list[str] = []
-    stmts: list[str] = []
-    for row in rows:
-        eid = f"e2e-aud-{uuid.uuid4().hex[:8]}"
-        ids.append(eid)
-        created = (
-            _sql_lit(row["created_at"]) + "::timestamptz" if row.get("created_at") else "NOW()"
-        )
-        meta = json.dumps(row.get("metadata") or {})
-        stmts.append(
-            "INSERT INTO audit_events (id, actor_id, action, target_type, target_id, metadata, created_at) "
-            f"VALUES ({_sql_lit(eid)}, {_sql_lit(row.get('actor_id', 'e2e-actor'))}, "
-            f"{_sql_lit(row['action'])}, {_sql_lit(row['target_type'])}, {_sql_lit(row['target_id'])}, "
-            f"{_sql_lit(meta)}::jsonb, {created});"
-        )
-    if not stmts:
-        return ids
-    proc = subprocess.run(
-        [
-            "docker",
-            "exec",
-            "-i",
-            _pg_container(),
-            "psql",
-            "-U",
-            "postgres",
-            "-d",
-            "audit_db",
-            "-v",
-            "ON_ERROR_STOP=1",
-            "-q",
-        ],
-        input="\n".join(stmts),
-        capture_output=True,
-        text=True,
-        timeout=60,
-    )
-    assert proc.returncode == 0, f"seeding audit_db failed: {proc.stderr}"
-    return ids
 
 
 def _docker(*args: str) -> None:

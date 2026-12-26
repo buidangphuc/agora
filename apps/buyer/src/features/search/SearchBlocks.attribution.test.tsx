@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -78,6 +78,30 @@ describe("SearchResultsBlock attribution", () => {
       expect(b.modelVersion).toBe("hybrid@v1");
       expect(b.placementId).toBe("search_results");
     }
+  });
+
+  it("the click beacon of a result carries the identity of the impressions", async () => {
+    loadSearch.mockResolvedValue(
+      loaded({ requestId: "r".repeat(32), modelVersion: "hybrid@v1" }),
+    );
+    const { container } = render(
+      await SearchResultsBlock({ state: parseSearchParams({ q: "ao" }) }),
+    );
+    await drain();
+    const link = container.querySelector(
+      'a[href="/listing/a"]',
+    ) as HTMLAnchorElement;
+    link.addEventListener("click", (e) => e.preventDefault());
+    fireEvent.click(link);
+    await drain();
+    const clicks = beaconsOf(fetchMock).filter((b) => b.type === "click");
+    expect(clicks).toHaveLength(1);
+    expect(clicks[0]).toMatchObject({
+      listingId: "a",
+      impressionId: "r".repeat(32),
+      modelVersion: "hybrid@v1",
+      placementId: "search_results",
+    });
   });
 
   it("[Paging gets a new impression id] page 2 beacons carry that response's id, not page 1's", async () => {

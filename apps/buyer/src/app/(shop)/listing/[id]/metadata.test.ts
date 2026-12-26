@@ -46,6 +46,7 @@ vi.mock("@/lib/gateway/session", () => ({ getPrincipal: vi.fn(() => null) }));
 vi.mock("@/features/cart/actions", () => ({ addToCartAction: vi.fn() }));
 vi.mock("@fe-platform/analytics", () => ({ trackEcommerce: vi.fn() }));
 
+import { metadata as rootMetadata } from "../../../layout";
 import ListingLayout from "./layout";
 import { generateMetadata } from "./page";
 import { makeListing } from "./pdpFixtures";
@@ -110,6 +111,18 @@ describe("listing generateMetadata", () => {
           : String(i instanceof URL ? i : (i as { url: unknown }).url),
       ),
     ).toEqual(["http://localhost:9000/listing-images/a.jpg"]);
+  });
+
+  it("SEO-4 the served title is the listing title with one Agora suffix", async () => {
+    const id = nextId();
+    vi.mocked(getListing).mockResolvedValue(
+      makeListing({ id, title: "Điện thoại Demo" }),
+    );
+    const { title } = await metaFor(id);
+    const { template } = rootMetadata.title as { template: string };
+    expect(template.replace("%s", String(title))).toBe(
+      "Điện thoại Demo | Agora",
+    );
   });
 
   it("SEO-6 cuts a 400 character multi-line description at 160 with no line break", async () => {

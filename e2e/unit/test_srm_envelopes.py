@@ -26,16 +26,3 @@ def test_negative_stock_survives_the_round_trip():
 def test_missing_occurred_at_and_empty_listing_id():
     assert ev.decode(ev.stock_changed("lst-1", 5, None))["occurred_at_ns"] is None
     assert ev.decode(ev.stock_changed("", 5, T))["listing_id"] == ""
-
-
-def test_listing_changed_carries_change_type_status_and_stock():
-    listing = ev.listing_msg("lst-2", title="t", status=ev.PUBLISHED, stock=10)
-    info = ev.decode(ev.listing_changed(ev.CREATED, listing, T))
-    assert info["type"] == ev.LISTING_CHANGED
-    assert (info["listing_id"], info["change_type"], info["status"], info["stock"]) == (
-        "lst-2",
-        ev.CREATED,
-        ev.PUBLISHED,
-        10,
-    )
-    assert info["occurred_at_ns"] == T

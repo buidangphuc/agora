@@ -5674,9 +5674,12 @@ features:
       - "When a `UserErased` event for a user with a 4-star review \"Giao nhanh\" is consumed"
       - "Then the review is still returned by `ListReviews` with rating 4 and comment \"Giao nhanh\" and author name \"Người dùng đã xóa\""
     tags: [user-erasure, engagement]
-    status: automated
-    covered_by: "engagement/user_erasure.feature::A review keeps rating and text under an anonymised author"
-    notes: "content-user-erasure: e2e in engagement/user_erasure.feature (green: test_engagement_user_erasure.py::test_a_review_keeps_rating_and_text_under_an_anonymised_author)."
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/store/erase_pg_test.go::TestEraseReviewKeepsRatingAndTextUnderAnonymisedAuthor"
+        - "contexts/community/engagement/internal/app/app_test.go::TestErasureIsReachableOnlyThroughTheIdentityTopic"
+    notes: "content-user-erasure: VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.display-name-a-review-carries-the-name-of-its-author
     title: "Display name: A review carries the name of its author"
@@ -5808,9 +5811,11 @@ features:
       - "When a `UserErased` event for user A is consumed and user B has a review, a question and a favourite"
       - "Then every row of user B is byte-identical to its state before the event"
     tags: [user-erasure, engagement]
-    status: automated
-    covered_by: "engagement/user_erasure.feature::A review keeps rating and text under an anonymised author"
-    notes: "content-user-erasure: e2e in engagement/user_erasure.feature (green: test_engagement_user_erasure.py::test_other_users_content_is_untouched)."
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/store/erase_pg_test.go::TestEraseOtherUsersContentUntouched"
+    notes: "content-user-erasure: VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.cue-erasure-is-reachable-only-through-the-identity-topic
     title: "Erasure is reachable only through the identity topic"

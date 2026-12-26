@@ -1,6 +1,6 @@
 ## 1. e2e track
 
-- [x] 1.1 `payment/provider_payment.feature` with its steps: two shops, repeated callback, changed signature, lost callback, one cancelled order; `pytest --collect-only`
+- [x] 1.1 `payment/provider_payment.feature` with its steps: two shops, one cancelled order; `pytest --collect-only`. The repeated, changed and lost callbacks are proven by the tests of `payment`
 - [x] 1.2 FEATURES.yaml entries of `payment` and `gateway` for every scenario
 
 ## 2. Contract

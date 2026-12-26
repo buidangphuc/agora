@@ -522,9 +522,12 @@ features:
       - "When a signed-in buyer opens `/admin/audit` in the browser"
       - "Then the page shows \"Cần tài khoản Quản trị\" and no audit table"
     tags: [admin, audit]
-    status: automated
-    covered_by: "frontend/audit_viewer_ui.feature::Seeded events paginate end to end - Admin pages through 25 events"
-    notes: "frontend-audit-viewer: e2e. VERIFIED BY: `e2e/tests/e2e/features/frontend/audit_viewer_ui.feature` `Seeded events paginate end to end - Admin pages through 25 events`"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/audit/page.test.tsx::renders 403 for a non-admin (Non-admin sees the 403 result)"
+        - "apps/admin/src/app/admin/layout.test.tsx::shows Không có quyền to a signed-in user without the admin scope"
+    notes: "frontend-audit-viewer: VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-audit-viewer.rows-show-the-five-columns
     title: "Rows show the five columns"
@@ -623,9 +626,15 @@ features:
       - "When an admin has 25 events seeded with `seed_events` at distinct whole-second `created_at` values for one target id and opens `/admin/audit?target_id=<id>`, then clicks \"Trang sau\""
       - "Then page 1 shows 20 rows with the newest event first and page 2 shows the remaining 5 rows and no \"Trang sau\" link"
     tags: [admin, audit]
-    status: automated
-    covered_by: "frontend/audit_viewer_ui.feature::Seeded events paginate end to end - Admin pages through 25 events"
-    notes: "frontend-audit-viewer: e2e. VERIFIED BY: `e2e/tests/e2e/features/frontend/audit_viewer_ui.feature` `Admin pages through 25 events`"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/audit/page.test.tsx::walks 25 events over two pages by the next page link"
+        - "apps/admin/src/lib/gateway/audit.test.ts::sends page size 20 and the cursor (Page size is 20)"
+        - "contexts/audit/audit/internal/rpc/audit_test.go::TestQueryAuditLogCursorPaging"
+      integration:
+        - "contexts/audit/audit/internal/store/store_test.go::TestRepositoryFilterParity"
+    notes: "frontend-audit-viewer: VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-audit-viewer.all-filters-are-forwarded
     title: "All filters are forwarded"
@@ -3342,8 +3351,11 @@ features:
       - "When an admin opens `/admin/audit?target_id=u-1` in a browser and the page issues a cross-origin request"
       - "Then that request carries no `Referer` header"
     tags: [auth, referrer-hygiene, privacy]
-    status: automated
-    covered_by: "frontend/referrer_hygiene.feature::Referrer hygiene: no admin query reaches a cross-origin request header"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/referrerMetadata.test.ts::admin audit page declares no-referrer (Referrer hygiene: admin audit page declares no-referrer)"
+    notes: "VERIFIED BY the test above for the declared policy: it reads the source of the audit page and finds `no-referrer`. No test runs a browser that sends a cross-origin request without the header. No e2e scenario."
 
   - id: auth.referrer-hygiene.datalayer-after-an-admin-visit-has-no-admin-query
     title: "Referrer hygiene: dataLayer after an admin visit has no admin query"

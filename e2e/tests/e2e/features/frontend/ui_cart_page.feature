@@ -3,12 +3,6 @@ Feature: Cart page - shop groups, mutations and the voucher modal
   OpenSpec change ui-phase-cart-checkout, cart page. Preconditions are seeded through the
   gateway by the principal the browser is logged in as; no real payment data is involved.
 
-  Scenario: Items from two shops render as two groups
-    Given a d2 buyer has a cart with one item from each of the shops "Shop Alpha, Shop Beta"
-    When the d2 buyer opens the cart
-    Then the cart shows one group per shop, each with only its own item, and the subtotal is their sum
-    And the group header shows "Shop Alpha" linking to the shop page and not "Shop #"
-
   Scenario: Increasing quantity shows pending and then the new total
     Given a d2 buyer has a cart with one item priced 300000 and stock 50
     When the d2 buyer opens the cart

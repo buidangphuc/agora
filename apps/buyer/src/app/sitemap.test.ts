@@ -1,3 +1,6 @@
+import { join } from "node:path";
+import { resolveRouteData } from "next/dist/build/webpack/loaders/metadata/resolve-route-data";
+import metadataRouteLoader from "next/dist/build/webpack/loaders/next-metadata-route-loader";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { makeClients } from "@/lib/gateway/client";
@@ -94,6 +97,26 @@ describe("sitemap", () => {
     ]);
     for (const u of got) expect(u.startsWith(`${ORIGIN}/`)).toBe(true);
     expect(new Set(got).size).toBe(got.length);
+  });
+
+  it("SEO-23 is served as an XML document", async () => {
+    serve([{ listingId: "l1", sellerId: "s1" }]);
+    const route = await metadataRouteLoader.call(
+      {
+        getOptions: () => ({
+          filePath: join(__dirname, "sitemap.ts"),
+          isDynamicRouteExtension: "1",
+        }),
+        addDependency: () => {},
+        loadModule: (_path: string, done: (...args: unknown[]) => void) =>
+          done(null, "", null, { dependencies: [] }),
+      } as never,
+      "",
+    );
+    expect(route).toContain('const contentType = "application/xml"');
+    expect(resolveRouteData(await sitemap(), "sitemap")).toContain(
+      `<loc>${ORIGIN}/listing/l1</loc>`,
+    );
   });
 
   it("SEO-24 asks the search index for published listings only, newest first, 50 per page", async () => {

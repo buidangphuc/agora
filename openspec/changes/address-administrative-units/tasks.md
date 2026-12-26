@@ -37,4 +37,4 @@
 
 ## 8. Common run
 
-- [ ] 8.1 e2e: `test_addresses.py`, `test_order_user_erasure.py`, `test_advertised_price_ui.py`, `test_checkout_coherence_ui.py`, `test_order_multishop_checkout.py`, `test_d2_orders_detail.py`
+- [ ] 8.1 e2e: `test_addresses.py`, `test_advertised_price_ui.py`, `test_checkout_coherence_ui.py`, `test_order_multishop_checkout.py`, `test_d2_orders_detail.py`

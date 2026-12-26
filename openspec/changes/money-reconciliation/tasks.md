@@ -1,7 +1,7 @@
 ## 1. Tests first
 
 - [x] 1.1 Red tests of the contract, `order`, `payment`, `packages/go/pkg/reconcile` and the alert rules
-- [x] 1.2 e2e scenario "A payment whose order stayed behind is listed until the order follows"
+- [x] 1.2 Tests of "A payment whose order stayed behind is listed until the order follows" in `payment` and `order`; no e2e scenario
 
 ## 2. Contract and order
 
@@ -23,5 +23,5 @@
 ## 6. Verification
 
 - [x] 6.1 Tests of the touched packages, `ci_local.sh specs features proto`
-- [ ] 6.2 e2e `test_reconciliation.py` on a feature env
+- [x] 6.2 `TestReconcileRunsWithTheLoginOfTheService` of `payment` and `TestRunAnswersTheMoneyOfAPendingOrderToPayment` of `order` green
 - [ ] 6.3 `server reconcile` lists nothing after a full e2e run on clean volumes

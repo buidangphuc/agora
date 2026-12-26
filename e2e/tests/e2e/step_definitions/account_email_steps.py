@@ -1,4 +1,4 @@
-"""Account email: registration, mailed link, erasure and the browser journey (change account-email)."""
+"""Account email: registration, mailed link and the browser journey (change account-email)."""
 
 from __future__ import annotations
 
@@ -11,12 +11,9 @@ from src.constants import PageName, timeouts
 from src.pages import RegisterPage, VerifyEmailPage
 from src.pages.account_security_page import AccountSecurityPage
 from src.utils import data as fake
-from tests.e2e.support import account_deletion_support as ad
 from tests.e2e.support import account_email_support as ae
 from tests.e2e.support import user_enforcement_support as ue
 from tests.e2e.support.world import World
-
-ERASURE_WAIT_S = 45.0
 
 
 def _x(world: World) -> dict:
@@ -29,13 +26,12 @@ def registers_with_email(world: World) -> None:
     _x(world)["since"] = time.time() - 1
     email = ae.unique_email()
     user = ae.register_with_email(email)
-    _x(world).update(user=user, emails=[email])
+    _x(world)["user"] = user
     shown = ae.account(user["token"])
     assert shown.get("pendingEmail") == email, f"the address is not pending: {sorted(shown)}"
     assert not shown.get("emailVerified") and not shown.get("email"), "confirmed without a link"
 
 
-@given("the token of the mailed link is sent to ConfirmEmail without a session")
 @when("the token of the mailed link is sent to ConfirmEmail without a session")
 def confirms_link(world: World) -> None:
     token = ae.link_token(_x(world)["user"]["email"])
@@ -64,39 +60,6 @@ def logs_hold_nothing(world: World) -> None:
     for service, text in ae.service_logs(_x(world)["since"]).items():
         assert _x(world)["user"]["email"] not in text, f"the {service} log holds the address"
         assert _x(world)["link_token"] not in text, f"the {service} log holds the link token"
-
-
-# ── erasure ──────────────────────────────────────────────────────────────────
-@given("the user asks for another address that stays pending")
-def second_address(world: World) -> None:
-    email = ae.unique_email("mail2")
-    ae.set_email_after_cap(_x(world)["user"], email)
-    ae.link_token(email)
-    _x(world)["emails"].append(email)
-
-
-@when("the user requests account deletion and the window passes")
-def deletion_passes(world: World) -> None:
-    user = _x(world)["user"]
-    held = {email: ae.databases_holding(email) for email in _x(world)["emails"]}
-    assert all(sorted(dbs) == sorted(ae.DATABASES) for dbs in held.values()), "setup: not stored"
-    resp = ad.request_deletion(user["token"], user["password"])
-    assert resp.status_code == 200, f"request failed: {resp.status_code} {resp.text[:300]}"
-    bound = ad.OVERRIDE_WINDOW_S + 2 * ad.OVERRIDE_SWEEP_S + 15
-    erased = ue.wait_until(lambda: ad.user_row(user["id"])["status"] == "deleted", bound)
-    assert erased, f"the account was not erased within {bound:.0f}s"
-
-
-@then("neither address is found in identity_db or notification_db")
-def addresses_are_gone(world: World) -> None:
-    emails = _x(world)["emails"]
-    gone = ue.wait_until(lambda: not any(ae.databases_holding(e) for e in emails), ERASURE_WAIT_S)
-    assert gone, f"an address is still stored in {[ae.databases_holding(e) for e in emails]}"
-
-
-@then("no mail row of the user is left in either database")
-def no_mail_rows(world: World) -> None:
-    assert ae.mail_rows(_x(world)["user"]["id"]) == 0
 
 
 # ── browser ──────────────────────────────────────────────────────────────────

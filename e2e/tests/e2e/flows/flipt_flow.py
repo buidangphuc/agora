@@ -14,11 +14,6 @@ Flipt REST shape (namespace/flag/create) is confirmed at apply time against the
 
 from __future__ import annotations
 
-import subprocess
-import sys
-from pathlib import Path
-from typing import Any
-
 import httpx
 
 from config.settings import get_settings
@@ -58,83 +53,3 @@ def set_checkout_flag(enabled: bool) -> bool:
         if resp.status_code == httpx.codes.NOT_FOUND:
             client.post(base, json=payload)
     return enabled
-
-
-EXPERIMENT_FLAG = "recs-home-feed-ranker"
-EXPERIMENT_SEGMENT = "recs-everyone"
-SEED_SCRIPT = (
-    Path(__file__).resolve().parents[4] / "contexts/ai/ai" / "scripts" / "seed_flipt_flags.py"
-)
-
-
-def run_seed_script() -> subprocess.CompletedProcess[str]:
-    """Run ai's idempotent flag seeding against the stack's Flipt."""
-    return subprocess.run(
-        [sys.executable, str(SEED_SCRIPT), "--url", get_settings().flipt_url.rstrip("/")],
-        capture_output=True,
-        text=True,
-        timeout=60,
-        check=False,
-    )
-
-
-def get_flag(key: str = EXPERIMENT_FLAG) -> dict[str, Any] | None:
-    with _client() as client:
-        resp = client.get(f"/api/v1/namespaces/{NAMESPACE}/flags/{key}")
-    if resp.status_code == httpx.codes.NOT_FOUND:
-        return None
-    resp.raise_for_status()
-    return resp.json()
-
-
-def delete_flag(key: str = EXPERIMENT_FLAG) -> None:
-    with _client() as client:
-        resp = client.delete(f"/api/v1/namespaces/{NAMESPACE}/flags/{key}")
-    if resp.status_code not in (httpx.codes.OK, httpx.codes.NO_CONTENT, httpx.codes.NOT_FOUND):
-        resp.raise_for_status()
-
-
-def set_flag_enabled(enabled: bool, key: str = EXPERIMENT_FLAG) -> None:
-    flag = get_flag(key)
-    assert flag is not None, f"flag {key} does not exist"
-    body = {k: flag[k] for k in ("key", "name", "description") if k in flag}
-    body["enabled"] = enabled
-    with _client() as client:
-        client.put(f"/api/v1/namespaces/{NAMESPACE}/flags/{key}", json=body).raise_for_status()
-
-
-def set_even_rollout(key: str = EXPERIMENT_FLAG) -> None:
-    """One rule over a match-everything segment splitting the flag's variants evenly."""
-    flag = get_flag(key)
-    assert flag is not None, f"flag {key} does not exist"
-    variants = flag.get("variants") or []
-    assert len(variants) >= 2, f"flag {key} has fewer than two variants: {variants}"
-    base = f"/api/v1/namespaces/{NAMESPACE}"
-    with _client() as client:
-        client.post(
-            f"{base}/segments",
-            json={
-                "key": EXPERIMENT_SEGMENT,
-                "name": EXPERIMENT_SEGMENT,
-                "matchType": "ALL_MATCH_TYPE",
-            },
-        )
-        for rule in client.get(f"{base}/flags/{key}/rules").json().get("rules", []):
-            client.delete(f"{base}/flags/{key}/rules/{rule['id']}")
-        rule = client.post(
-            f"{base}/flags/{key}/rules", json={"segmentKey": EXPERIMENT_SEGMENT, "rank": 1}
-        )
-        rule.raise_for_status()
-        rule_id = rule.json()["id"]
-        share = 100.0 / len(variants)
-        for variant in variants:
-            client.post(
-                f"{base}/flags/{key}/rules/{rule_id}/distributions",
-                json={"variantId": variant["id"], "rollout": share},
-            ).raise_for_status()
-
-
-def restore_experiment_flag_disabled() -> None:
-    """Teardown: the flag is back to its seeded state, disabled and without rules."""
-    delete_flag()
-    run_seed_script()

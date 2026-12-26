@@ -89,6 +89,7 @@ is non-zero. The system SHALL fail closed with `UNAVAILABLE` when either call er
 
 - **WHEN** both obligation calls return all zeros for the user
 - **THEN** the request succeeds and `erase_after` is set
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/privacy_deletion_test.go` `TestRequestAccountDeletionZeroObligationsAllows`
 
 #### Scenario: Payment service unreachable fails closed
 
@@ -210,6 +211,7 @@ with no cap, auto-cancel or notification; a skipped account SHALL NOT keep other
 
 - **WHEN** an account is erased
 - **THEN** exactly one outbox row of type `platform.identity.v1.UserErased` exists for the user id with the roles held before erasure, and if the transaction rolls back neither the row nor any deletion remains
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/erasure_sweeper_test.go` `TestEraserDueAccountIsErasedAndPublishesUserErased`; `contexts/identity/identity/internal/store/account_deletion_pg_test.go` `TestEraseDueWritesUserErasedWithErasure`
 
 #### Scenario: Every live session is announced before UserErased
 
@@ -356,6 +358,7 @@ The erasure transaction SHALL clear `email`, `pending_email` and `email_verified
 #### Scenario: Account email: The address of an erased account is gone from both databases
 - **WHEN** an account with a confirmed address and a pending address is erased
 - **THEN** neither address is found in `identity_db` or `notification_db`, and no `account_mails` or `mock_mails` row of the user remains
+- **VERIFIED BY**: `contexts/identity/identity/internal/store/account_mail_pg_test.go` `TestNoTableHoldsTheAddressesOfAnErasedUser`; `contexts/messaging/notification/internal/store/mock_mails_pg_test.go` `TestNoTableHoldsTheMailAddressOfAnErasedUser`; `contexts/messaging/notification/internal/app/account_mail_test.go` `TestErasureKeepsMovingWhileMailFails`
 
 #### Scenario: Account email: Erasure removes the address of that user only
 - **WHEN** one of two users with a confirmed address, a pending address and an open mail is erased

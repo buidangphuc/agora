@@ -2,9 +2,11 @@ package store_test
 
 import (
 	"context"
+	"encoding/hex"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/mail"
@@ -63,5 +65,47 @@ func TestEraseDeletesTheMockMailsOfTheUser(t *testing.T) {
 	}
 	if countMails(t, pool, `user_id = 'user-1'`) != 0 || countMails(t, pool, `user_id = 'user-2'`) != 1 {
 		t.Fatal("the erasure removed the wrong mails")
+	}
+}
+
+func tablesHolding(t *testing.T, pool *pgxpool.Pool, text string) []string {
+	t.Helper()
+	rows, err := pool.Query(context.Background(), `SELECT table_name FROM information_schema.tables WHERE table_schema = current_schema() AND table_type = 'BASE TABLE'`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tables, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil || len(tables) == 0 {
+		t.Fatalf("tables = %v, %v", tables, err)
+	}
+	var holding []string
+	for _, table := range tables {
+		var n int
+		q := `SELECT count(*) FROM ` + pgx.Identifier{table}.Sanitize() + ` r WHERE strpos(lower(r::text), $1) > 0 OR strpos(lower(r::text), $2) > 0`
+		if err := pool.QueryRow(context.Background(), q, text, hex.EncodeToString([]byte(text))).Scan(&n); err != nil {
+			t.Fatalf("scan %s: %v", table, err)
+		}
+		if n > 0 {
+			holding = append(holding, table)
+		}
+	}
+	return holding
+}
+
+func TestNoTableHoldsTheMailAddressOfAnErasedUser(t *testing.T) {
+	pool := notifDB(t)
+	sendMock(t, pool, "user-1", "a")
+	sendMock(t, pool, "user-2", "b")
+	if len(tablesHolding(t, pool, "user-1@example.com")) == 0 {
+		t.Fatal("setup: the address is not stored")
+	}
+	if _, err := store.NewEraser(pool).Erase(context.Background(), "user-1"); err != nil {
+		t.Fatal(err)
+	}
+	if tables := tablesHolding(t, pool, "user-1@example.com"); len(tables) != 0 {
+		t.Errorf("the address is still in %v", tables)
+	}
+	if len(tablesHolding(t, pool, "user-2@example.com")) == 0 {
+		t.Error("the address of the other user is gone")
 	}
 }

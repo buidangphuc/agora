@@ -1,6 +1,6 @@
 ## 1. Tests first
 
-- [x] 1.1 e2e scenarios of the disputed settlement and of the flag
+- [x] 1.1 e2e scenario of the disputed settlement; the flag is proven by the tests of `order`
 - [x] 1.2 Red tests of `order`, `notification`, `payment`, `analytics`, the gateway, the contract and the two apps
 
 ## 2. Contract

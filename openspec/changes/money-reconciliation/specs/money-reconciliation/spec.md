@@ -140,4 +140,4 @@ The job SHALL run once a day after 02:30 Vietnam time over the last 3 days. A di
 #### Scenario: Reconciliation job: A payment whose order stayed behind is listed until the order follows
 - **WHEN** a buyer paid an order online, the order falls back to `PENDING` in its database, the command runs, the order is put right, and the command runs again
 - **THEN** the first run lists the order under `payment_order` and the second does not
-- **VERIFIED BY**: `e2e/tests/e2e/features/payment/reconciliation.feature` `Reconciliation job: A payment whose order stayed behind is listed until the order follows`
+- **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestAPaymentWhoseOrderStayedBehindIsFound`; `contexts/payment/payment/internal/app/reconcile_test.go` `TestReconcileRunsWithTheLoginOfTheService`; `contexts/ordering/order/internal/app/rpc_wiring_test.go` `TestRunAnswersTheMoneyOfAPendingOrderToPayment`

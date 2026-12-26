@@ -159,3 +159,27 @@ async def test_seed_is_eligible_when_exclude_seed_is_off(tmp_path):
         RecommendationQuery(placement_id="keep_seed", seed_listing_id="seed")
     )
     assert sorted(_ids(result)) == ["a", "seed"]
+
+
+async def test_a_full_cart_placement_serves_only_neighbours_of_the_cart_lines():
+    lines = {
+        line: [
+            cand(f"{line}-{n}", base - n / 100, seller_id=f"seller-{line}-{n}")
+            for n in range(10)
+        ]
+        for line, base in (("A", 0.99), ("B", 0.95))
+    }
+    redis = aioredis.FakeRedis(decode_responses=True)
+    await seed_popular(redis, [popular_entry(f"p{n}", 100.0 - n) for n in range(4)])
+
+    result = await build_service(Source(lines), redis).recommend(
+        RecommendationQuery(
+            placement_id="cart_cross_sell", context_listing_ids=["A", "B"]
+        )
+    )
+
+    neighbours = {c.listing_id for found in lines.values() for c in found}
+    scores = [i.score for i in result.items]
+    assert len(result.items) == 8
+    assert set(_ids(result)) <= neighbours
+    assert scores == sorted(scores, reverse=True)

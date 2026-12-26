@@ -39,12 +39,12 @@ WHEN the relay receives an `OrderPaidEvent` for a buyer with a mapping, THE SYST
 #### Scenario: Paid order is relayed
 - **WHEN** an `OrderPaidEvent` for order `o1` (2 line items, total 500000 VND, buyer `b1` mapped to `222.2`) is consumed
 - **THEN** the GA4 mock receives exactly 1 request whose body has `client_id=222.2`, one `purchase` event with `transaction_id=o1`, `currency=VND`, `value=500000` and 2 items, each with `item_id`, `quantity`, `price`
-- **VERIFIED BY**: `e2e/tests/e2e/features/tracking/ga4_purchase_relay.feature::Paid order is relayed`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/ga4relay/mapping_test.go` `TestMappingLatestConsentedClientIDWins`; `edge/gateway/internal/edge/consent_cookie_test.go` `TestConsentStamp_ClientIdIsCopiedUnderAnalyticsConsent`; `contexts/analytics/analytics/internal/ga4relay/order_paid_contract_test.go` `TestThePaidOrderThatOrderProducesIsSentOnceWithoutPersonalData`; `edge/gateway/internal/events/publisher_test.go` `TestKafkaPublisherPutsTheSignedInUserIntoTheEnvelope`
 
 #### Scenario: Payload carries no personal data
 - **WHEN** the request for order `o1` is captured
 - **THEN** the body and URL contain none of `buyer_id`, `user_id`, `email`, `phone`, and the URL carries `measurement_id` and `api_secret` only
-- **VERIFIED BY**: `e2e/tests/e2e/features/tracking/ga4_purchase_relay.feature::Paid order is relayed`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/ga4relay/order_paid_contract_test.go` `TestThePaidOrderThatOrderProducesIsSentOnceWithoutPersonalData`
 
 #### Scenario: Item ids and value mapping
 - **WHEN** an `OrderPaidEvent` has `total_amount=500000` and items `(listing l1, variant v1, qty 2, unit_price 200000)` and `(listing l2, no variant, qty 1, unit_price 90000)`
@@ -189,6 +189,7 @@ The frontend `map.ts` SHALL NOT map the internal `purchase` event to a browser G
 #### Scenario: dataLayer has no purchase
 - **WHEN** the order confirmation page tracks a purchase for order `o1`
 - **THEN** `window.dataLayer` contains no entry with `event=purchase` and the `/api/track` request contains one `purchase` event with `transaction_id=o1`
+- **VERIFIED BY**: `packages/web/analytics/src/ecommerce.test.ts` `[Payload keys limited to schema] purchase is not in dataLayer; beacon carries exactly the schema keys, no buyer PII`
 
 #### Scenario: Other events unchanged
 - **WHEN** a `begin_checkout` is tracked
@@ -198,6 +199,7 @@ The frontend `map.ts` SHALL NOT map the internal `purchase` event to a browser G
 #### Scenario: Warehouse purchase still recorded
 - **WHEN** the beacon `purchase` for `o1` is consumed by the warehouse consumer
 - **THEN** `tracking_events` has one `purchase` row with `transaction_id=o1`
+- **VERIFIED BY**: `apps/buyer/src/features/order/PlaceOrderForm.test.tsx` `a same-tick double click calls checkoutAction exactly once and tracks one purchase`; `edge/gateway/internal/edge/collector_contract_test.go` `TestTrackAcceptsEveryBrowserBeaconWithEveryField`; `contexts/analytics/analytics/internal/events/purchase_envelope_test.go` `TestPurchaseEnvelopeKeepsTransactionID`; `contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go` `TestOpenMigratesLegacyTrackingColumns_DuckDBMigratesALegacyDatabase`
 
 #### Scenario: Purchase with missing transaction id is not mapped to GA4
 - **WHEN** the order confirmation tracks a purchase with an empty `transaction_id`

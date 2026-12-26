@@ -35,6 +35,7 @@ orders, and SHALL NOT place an order whose commit failed.
 - **WHEN** a buyer checks out quantity 2 of a listing with stock 10, and more than the configured reservation TTL plus
   two sweep intervals of both services pass
 - **THEN** the listing's stock read through the gateway is still 8 and the order is still `Pending`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/checkout_sequence_test.go` `TestCheckoutCallSequence`; `contexts/ordering/order/internal/order/sweep_test.go` `TestSweep_NeverTouchesACompletedSaga`; `contexts/ordering/order/internal/order/lifecycle_test.go` `TestExpirySkipsCodOrder`; `contexts/catalog/listing/internal/store/pg_reservation_test.go` `TestPG_CommittedReservationSurvivesSweep`
 
 ### Requirement: Release is idempotent on reservation_id
 

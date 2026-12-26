@@ -47,7 +47,7 @@ root default metadata instead of throwing.
 
 - **WHEN** an anonymous crawler fetches `/listing/<id>` of a published listing with an image
 - **THEN** `<title>` is `<listing title> | Agora`, `og:type` is `product`, `og:site_name` is `Agora`, `og:url` equals the canonical `<NEXT_PUBLIC_SITE_URL>/listing/<id>`, and `og:image` is an absolute URL of the first image
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/seo.feature` `SEO-4 A listing page has title, description, canonical and Open Graph tags`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/listing/[id]/metadata.test.ts` `SEO-4 the served title is the listing title with one Agora suffix`; `apps/buyer/src/app/(shop)/listing/[id]/metadata.test.ts` `SEO-4 builds title, canonical and Open Graph product tags`; `packages/web/contract/src/views/listings.test.ts` `resolves the first image through the caller's resolver`; `apps/buyer/src/lib/gateway/listings.test.ts` `listListings maps request paging + status and view-maps results`
 
 #### Scenario: SEO-5 A missing listing answers 404 without Open Graph tags
 

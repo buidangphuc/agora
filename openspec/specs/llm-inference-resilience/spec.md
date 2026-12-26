@@ -22,6 +22,7 @@ last failure was a 429, with a fixed message and no partial reply.
 
 - **WHEN** a buyer streams a chat message through the gateway and every fake target is healthy
 - **THEN** the full reply comes from the primary target
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/test_llm_http_fallback.py` `test_the_chat_service_asks_only_a_healthy_primary`; `edge/gateway/internal/edge/stream_idle_test.go` `TestSteadyStreamLongerThanTheIdleLimitCompletes`
 
 #### Scenario: A primary 429 before the first token falls back
 

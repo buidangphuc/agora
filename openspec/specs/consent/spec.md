@@ -106,6 +106,7 @@ The frontend SHALL NOT inject the GTM script until `agora_consent` has `a=1`; WH
 #### Scenario: Accept analytics loads GTM and updates consent
 - **WHEN** a buyer grants analytics on a page with `NEXT_PUBLIC_GTM_ID=GTM-TEST`
 - **THEN** `window.dataLayer` contains a `consent default` entry with every signal `denied` followed by a `consent update` entry with `analytics_storage=granted`, and exactly 1 GTM script is injected after them
+- **VERIFIED BY**: `apps/buyer/src/features/tracking/AnalyticsProvider.test.tsx` `[Accept analytics loads GTM and updates consent] clicking Accept all in the banner loads GTM`; `apps/buyer/src/lib/analytics/destinations/gtm.test.ts` `[Accept analytics loads GTM and updates consent] default(all denied) then update(analytics granted) precede exactly 1 GTM script`
 
 #### Scenario: Marketing and personalization map to signals
 - **WHEN** a buyer grants analytics and marketing but not personalization

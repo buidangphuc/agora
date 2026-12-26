@@ -156,6 +156,41 @@ describe("orders gateway wrapper", () => {
     if (res.kind === "ok") expect(res.order.id).toBe("o1");
   });
 
+  it("getOrderResult maps the figures, recipient and item of a shipped order", async () => {
+    stubOrder({
+      getOrder: vi.fn().mockResolvedValue({
+        order: { ...protoOrder, status: OrderStatus.SHIPPED },
+      }),
+    });
+    await expect(getOrderResult("o1")).resolves.toMatchObject({
+      kind: "ok",
+      order: {
+        id: "o1",
+        status: OrderStatus.SHIPPED,
+        statusText: "Đang giao hàng",
+        totalAmount: 120000,
+        recipientName: "A",
+        items: [{ title: "Item", quantity: 2, unitPrice: 50000 }],
+      },
+    });
+  });
+
+  it("getOrder keeps the status and the reason of an order cancelled by an admin", async () => {
+    stubOrder({
+      getOrder: vi.fn().mockResolvedValue({
+        order: {
+          ...protoOrder,
+          status: OrderStatus.CANCELLED,
+          cancelReason: CancelReason.ADMIN_FORCE_FAIL,
+        },
+      }),
+    });
+    await expect(getOrder("o1")).resolves.toMatchObject({
+      status: OrderStatus.CANCELLED,
+      cancelReason: CancelReason.ADMIN_FORCE_FAIL,
+    });
+  });
+
   it("getOrderResult maps PermissionDenied to forbidden", async () => {
     stubOrder({
       getOrder: vi

@@ -662,12 +662,12 @@ features:
       - When seller A requests GetRevenueBreakdown with seller B's id
       - Then the gateway returns 403 and no revenue figures
     tags: [analytics, seller, authz]
-    status: automated
-    covered_by: "analytics/seller_analytics_access.feature::A seller cannot read another seller's revenue"
-    notes: >
-      Written in analytics/seller_analytics_access.feature ("A seller cannot read another seller's revenue"); flip to
-      automated, with covered_by, after it passes against the stack
-      (OpenSpec change secure-seller-analytics-and-admin-seed, task 4.1).
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/rpc/handler_test.go::TestSellerCannotReadAnotherSellersRevenue"
+        - "edge/gateway/internal/edge/sanitize_test.go::TestUpstreamErrorMessagesAreSanitisedAtTheEdge"
+    notes: "Change secure-seller-analytics-and-admin-seed. VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.anonymous-forecast-401
     title: An anonymous caller is rejected
@@ -949,9 +949,11 @@ features:
       - When a buyer adds two listings to their favourites and then removes the first one
       - Then engagement_facts holds three rows for the buyer, and favorites_current lists only the second listing for the buyer
     tags: [analytics, integration]
-    status: automated
-    covered_by: "analytics/engagement_facts_warehouse.feature::A favourite that was removed is not current"
-    notes: "engagement-fact-events: analytics/engagement_facts_warehouse.feature::A favourite that was removed is not current"
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/analytics/analytics/internal/events/warehouse_rows_test.go::TestARemovedFavouriteLeavesThreeFactsAndOneCurrentRow"
+    notes: "engagement-fact-events: VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.engagement-follow-current
     title: "A follow appears in the current follows"
@@ -1397,8 +1399,12 @@ features:
       - "When a guest loads a page with NEXT_PUBLIC_GTM_ID=GTM-E2E0001"
       - "Then exactly 1 script element with id=GTM-E2E0001 in its src is present and window.dataLayer exists"
     tags: [tracking, ga4]
-    status: automated
-    covered_by: "tracking/consent.feature::Accept analytics loads GTM and updates consent"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/lib/analytics/destinations/gtm.test.ts::[Accept analytics loads GTM and updates consent] default(all denied) then update(analytics granted) precede exactly 1 GTM script"
+        - "apps/buyer/src/features/tracking/AnalyticsProvider.test.tsx::[Accept analytics loads GTM and updates consent] clicking Accept all in the banner loads GTM"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: tracking.ga4-no-external-google-request
     title: "No external request to Google in e2e"
@@ -1413,8 +1419,8 @@ features:
       - "When a page loads in the e2e stack with NEXT_PUBLIC_GTM_ID=GTM-TEST"
       - "Then the GTM script is served by the mock (stub response to the intercepted googletagmanager.com / google-analytics.com route) and 0 requests leave the stack to Google hosts"
     tags: [tracking, ga4]
-    status: automated
-    covered_by: "tracking/consent.feature::Accept analytics loads GTM and updates consent"
+    status: not-testable
+    notes: "A rule of the e2e browser setup, not of the product: e2e/tests/e2e/support/world.py answers the Google requests of a context that starts with analytics consent. No lower test applies."
 
   - id: tracking.ga4-payload-no-pii
     title: "Payload keys limited to schema"
@@ -2663,8 +2669,16 @@ features:
     acceptance:
       - "Paid order is relayed"
     tags: [tracking, analytics, ga4-purchase-relay]
-    status: automated
-    covered_by: "tracking/ga4_purchase_relay.feature::Paid order is relayed"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/ga4relay/mapping_test.go::TestMappingLatestConsentedClientIDWins"
+        - "edge/gateway/internal/edge/consent_cookie_test.go::TestConsentStamp_ClientIdIsCopiedUnderAnalyticsConsent"
+      contract:
+        - "contexts/analytics/analytics/internal/ga4relay/order_paid_contract_test.go::TestThePaidOrderThatOrderProducesIsSentOnceWithoutPersonalData"
+      integration:
+        - "edge/gateway/internal/events/publisher_test.go::TestKafkaPublisherPutsTheSignedInUserIntoTheEnvelope"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-purchase-relay.payload-carries-no-personal-data
     title: "Payload carries no personal data"
@@ -2678,8 +2692,11 @@ features:
     acceptance:
       - "Payload carries no personal data"
     tags: [tracking, analytics, ga4-purchase-relay]
-    status: automated
-    covered_by: "tracking/ga4_purchase_relay.feature::Paid order is relayed"
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/analytics/analytics/internal/ga4relay/order_paid_contract_test.go::TestThePaidOrderThatOrderProducesIsSentOnceWithoutPersonalData"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-purchase-relay.item-ids-and-value-mapping
     title: "Item ids and value mapping"
@@ -3149,8 +3166,11 @@ features:
     acceptance:
       - "dataLayer has no purchase"
     tags: [tracking, analytics, ga4-purchase-relay]
-    status: automated
-    covered_by: "tracking/ga4_purchase_browser.feature::Warehouse purchase still recorded"
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/analytics/src/ecommerce.test.ts::[Payload keys limited to schema] purchase is not in dataLayer; beacon carries exactly the schema keys, no buyer PII"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-purchase-relay.other-events-unchanged
     title: "Other events unchanged"
@@ -3184,8 +3204,16 @@ features:
     acceptance:
       - "Warehouse purchase still recorded"
     tags: [tracking, analytics, ga4-purchase-relay]
-    status: automated
-    covered_by: "tracking/ga4_purchase_browser.feature::Warehouse purchase still recorded"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/PlaceOrderForm.test.tsx::a same-tick double click calls checkoutAction exactly once and tracks one purchase"
+      contract:
+        - "edge/gateway/internal/edge/collector_contract_test.go::TestTrackAcceptsEveryBrowserBeaconWithEveryField"
+        - "contexts/analytics/analytics/internal/events/purchase_envelope_test.go::TestPurchaseEnvelopeKeepsTransactionID"
+      integration:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go::TestOpenMigratesLegacyTrackingColumns_DuckDBMigratesALegacyDatabase"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-purchase-relay.late-event-of-an-erased-buyer
     title: "A late consented event of an erased buyer writes no mapping"
@@ -6296,7 +6324,7 @@ features:
     tests:
       integration:
         - "contexts/analytics/analytics/internal/app/erasure_kafka_test.go::TestErasureConsumerPurgesUserAndCommitsAfterPurge"
-    notes: "analytics-user-erasure: backend consumer capability (no UI). One FEATURES entry per spec scenario (analytics.aue-*); analytics/user_erasure_stores.feature walks the erasure across the stores."
+    notes: "analytics-user-erasure: backend consumer capability (no UI). One FEATURES entry per spec scenario (analytics.aue-*)."
 
   - id: analytics.demand-forecast-horizon
     title: "The horizon truncates and never pads"
@@ -7121,9 +7149,14 @@ features:
       - "When buyer U has a client-id mapping and a `UserErased` for U is consumed by the relay, then an `OrderPaidEvent` for U arrives"
       - "Then the row of U in `ga4_relay_client_map` is gone, the GA4 mock receives 0 requests, and the rows of other buyers are unchanged"
     tags: [analytics, user-erasure, e2e]
-    status: automated
-    covered_by: "analytics/ga4_relay_claim.feature::AUE-41 UserErased deletes the relay mapping"
-    notes: "e2e deletes the account through the gateway and reads the relay mapping before and after; an erased buyer cannot buy, so the 0 requests of a later OrderPaidEvent are proved by the integration test; spec VERIFIED BY: analytics `internal/events` `TestRelayErasureDeletesClientMapRow`; analytics `internal/app` `TestRelayErasedBuyerPurchaseSendsNothing`"
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/analytics/analytics/internal/events/relay_erasure_test.go::TestTheErasureThatIdentityProducesDeletesTheMappingOfThatUser"
+      integration:
+        - "contexts/analytics/analytics/internal/events/relay_erasure_test.go::TestRelayErasureDeletesClientMapRow"
+        - "contexts/analytics/analytics/internal/app/relay_test.go::TestRelayErasedBuyerPurchaseSendsNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.user-erasure.aue-48-concurrent-write-and-erasure
     title: "AUE-48 Erasure and a mapping write at the same time leave no mapping"

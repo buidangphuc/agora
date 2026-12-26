@@ -36,27 +36,11 @@ def _seller(world: World) -> None:
         st["token"], st["id"] = sh.register(world, "seller", "smh_a")
 
 
-def _other(world: World) -> None:
-    st = _s(world)
-    if "b_token" not in st:
-        st["b_token"], st["b_id"] = sh.register(world, "seller", "smh_b")
-
-
 # ── Givens: accounts ─────────────────────────────────────────────────────
 @given("a seller is signed in the seller app")
 def seller_signed_in(world: World) -> None:
     _seller(world)
     sh.sign_in(world, _s(world)["token"])
-
-
-# ── Givens: vouchers ─────────────────────────────────────────────────────
-
-
-@given("another seller owns a shop voucher")
-def other_voucher(world: World) -> None:
-    _other(world)
-    st = _s(world)
-    st["b_code"], st["b_voucher_id"] = sh.shop_voucher(st["b_token"], "SMHB")
 
 
 # ── Givens: campaigns ────────────────────────────────────────────────────
@@ -85,12 +69,6 @@ def submits_voucher(world: World) -> None:
     page = _page(world)
     page.fill_voucher_form(st["new_code"], 100, av.iso(days=1), av.iso(days=30))
     page.submit_voucher()
-
-
-@when("the seller deactivates the other seller's voucher id through the gateway")
-def deactivates_foreign(world: World) -> None:
-    st = _s(world)
-    st["resp"] = av.gw(st["token"], "DeactivateMyShopVoucher", {"voucherId": st["b_voucher_id"]})
 
 
 # ── Thens: access and navigation ─────────────────────────────────────────
@@ -125,16 +103,3 @@ def stored_new_voucher(world: World) -> None:
     assert len(mine) == 1, mine
     assert mine[0].get("scope") == av.SHOP and str(mine[0].get("quota")) == "100", mine
     assert mine[0].get("sellerId") == st["id"], mine
-
-
-@then(parsers.parse('the gateway answers "{code}"'))
-def gateway_answers(world: World, code: str) -> None:
-    resp = _s(world)["resp"]
-    assert av.code_of(resp) == code, f"want {code}: {resp.status_code} {resp.text}"
-
-
-@then("the other seller's voucher is still active")
-def other_voucher_active(world: World) -> None:
-    st = _s(world)
-    mine = sh.by_id(sh.my_vouchers(st["b_token"]), st["b_voucher_id"])
-    assert mine and mine.get("active") and not mine.get("deactivatedAt"), mine

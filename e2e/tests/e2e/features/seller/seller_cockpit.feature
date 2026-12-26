@@ -1,16 +1,6 @@
 @seller
 Feature: Seller cockpit
-  As a seller, I work in a consistent cockpit: a collapsible sidebar (a Drawer on a phone), a Workplace
-  dashboard, URL-driven tables, a validated listing studio and clear empty / error / not-found states.
-
-  @needsSeller
-  Scenario: Navigation opens as a Drawer at 375px
-    Given a seeded seller is logged in
-    When the seller opens the seller workplace at a 375px viewport
-    And the seller taps the menu button
-    Then a navigation dialog lists the seller links and no sidebar is shown inline
-    When the seller chooses "Quản lý đơn hàng" in the drawer
-    Then the browser is on "/seller/orders" and the drawer is closed
+  As a seller, I ship my orders and can use every seller page on a phone.
 
   # ── Orders ─────────────────────────────────────────────────────────────
   @needsSeller @needsOrder

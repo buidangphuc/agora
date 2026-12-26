@@ -18,9 +18,6 @@ class AnalyticsService(BaseService):
     def funnel_response(self, seller_id: str) -> httpx.Response:
         return self.send("POST", ep.ANALYTICS_SELLER_FUNNEL, json_body={"seller_id": seller_id})
 
-    def revenue_response(self, seller_id: str) -> httpx.Response:
-        return self.send("POST", ep.ANALYTICS_REVENUE_BREAKDOWN, json_body={"seller_id": seller_id})
-
     def forecast_response(
         self,
         seller_id: str,

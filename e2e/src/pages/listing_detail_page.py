@@ -80,11 +80,6 @@ class ListingDetailPage(BasePage):
     def toast(self, text: str) -> Locator:
         return self.page.get_by_text(text, exact=False)
 
-    # ── Rich reviews slot (the engagement service) ─────────────────────────────
-    @property
-    def review_items(self) -> Locator:
-        return self.page.get_by_test_id("review-item")
-
     @property
     def verified_purchase_badges(self) -> Locator:
         return self.page.get_by_test_id("verified-purchase")

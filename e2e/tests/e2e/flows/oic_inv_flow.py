@@ -8,7 +8,6 @@ Reservation RPCs are unreachable at the edge, so stock is the observable.
 from __future__ import annotations
 
 import time
-import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
@@ -17,10 +16,9 @@ from src.api.services import (
     AddressService,
     AuthService,
     CartService,
-    ListingService,
     OrderService,
 )
-from src.models import Listing, User
+from src.models import User
 from src.utils import data as fake
 
 PASSWORD = "pass123"
@@ -42,7 +40,6 @@ class Fixture:
 
     sellers: list[Actor] = field(default_factory=list)
     listings: list[str] = field(default_factory=list)
-    stock_before: dict[str, int] = field(default_factory=dict)
     buyer: Actor | None = None
     orders: list[dict[str, Any]] = field(default_factory=list)
     checkout_error: Exception | None = None
@@ -63,22 +60,6 @@ def register(world, role: str) -> Actor:
     name = fake.unique_username()
     token = _svc(world, AuthService, None).register(name, PASSWORD, role)
     return Actor(token=token, user=User(username=name, password=PASSWORD, role=role, token=token))
-
-
-def create_listing(world, seller: Actor, stock: int, title: str = "oic-inv") -> str:
-    listing = Listing(title=f"{title}-{uuid.uuid4().hex[:6]}", stock=stock)
-    listing_id = _svc(world, ListingService, seller.token).create_listing(listing)
-    assert listing_id, "listing was not created"
-    fx = fixture(world)
-    fx.listings.append(listing_id)
-    fx.stock_before[listing_id] = stock
-    return listing_id
-
-
-def stock_of(world, listing_id: str) -> int:
-    """Stock as the gateway reports it (proto3 JSON omits a zero stock)."""
-    listing = _svc(world, ListingService, None).get_listing(listing_id)
-    return int(listing.get("stock", 0))
 
 
 def make_buyer(world) -> Actor:
@@ -109,11 +90,6 @@ def checkout(world, buyer: Actor) -> list[dict[str, Any]]:
     assert orders, f"CreateOrder returned no orders: {res}"
     fixture(world).orders = orders
     return orders
-
-
-def order_status(world, buyer: Actor, order_id: str) -> str:
-    order = _svc(world, OrderService, buyer.token).get_order(order_id).get("order", {})
-    return order.get("status", "")
 
 
 def buyer_orders(world, buyer: Actor) -> list[dict[str, Any]]:

@@ -212,6 +212,14 @@ def test_only_changed_services_are_tested_and_built(world, steps):
     assert tags(world, "growth") == {"promotion": "sha-promotion-2", "referral": "sha-referral-1"}
 
 
+@pytest.mark.parametrize("name", ["README.md", "FEATURES.yaml"])
+def test_a_file_that_is_not_code_tests_and_builds_nothing(world, steps, name):
+    ship("dev", ["growth"], root=world)
+    edit(world, "referral", "text", name=name)
+    ship("dev", ["growth"], root=world)
+    assert (steps["tested"], steps["built"]) == ([["promotion", "referral"]], ["promotion", "referral"])
+
+
 def test_uncommitted_code_is_refused(world, steps):
     green(world, "audit")
     (world / PATHS["audit"] / "main.go").write_text("dirty")

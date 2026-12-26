@@ -90,6 +90,14 @@ describe("searchListings paging", () => {
     expect(res.items.map((l) => l.id)).toEqual(["p1-a", "p1-b"]);
   });
 
+  it("asks for the published listings of one seller", async () => {
+    rpc.mockResolvedValueOnce(pageOf(1, ""));
+    await searchListings("", { sellerId: "s1" });
+    expect(rpc.mock.calls[0]?.[0]).toMatchObject({
+      filters: { status: "published", seller_id: "s1" },
+    });
+  });
+
   it("requests no minimum rating when none is chosen", async () => {
     rpc
       .mockResolvedValueOnce(pageOf(1, "c1"))

@@ -5,6 +5,7 @@ import {
   ReturnStatus,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
+import { components } from "@fe-platform/tokens";
 import { violations } from "@fe-platform/ui/testing/axe";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import React from "react";
@@ -165,6 +166,30 @@ describe("OrderDetailView", () => {
     expect(value("Tổng tiền hàng")).toHaveTextContent("100.000");
     expect(value("Phí vận chuyển")).toHaveTextContent("20.000");
     expect(value("Tổng thanh toán")).toHaveTextContent("120.000");
+  });
+
+  it("puts the id, the info badge and the total in the header, the current step in the progress and the item in the table", () => {
+    render(view(makeOrder("order-1234-abcd", OrderStatus.SHIPPED)));
+    const header = screen
+      .getByRole("heading", { level: 1 })
+      .closest("header") as HTMLElement;
+    expect(within(header).getByText("120.000")).toBeInTheDocument();
+    expect(within(header).getByTestId("order-status")).toHaveClass(
+      ...components.tone.info.split(" "),
+    );
+    expect(
+      within(header).getByRole("navigation", { name: "Breadcrumb" }),
+    ).toHaveTextContent("Chi tiết #order-12");
+    const progress = screen.getAllByRole("navigation", { name: "Progress" });
+    expect(progress.length).toBeGreaterThan(0);
+    for (const nav of progress) {
+      expect(nav.querySelector('[aria-current="step"]')).toHaveTextContent(
+        "Đang vận chuyển",
+      );
+    }
+    expect(
+      within(screen.getByRole("table")).getByText("Áo thun"),
+    ).toBeInTheDocument();
   });
 
   it("replaces the Stepper by an Alert on a cancelled order", () => {

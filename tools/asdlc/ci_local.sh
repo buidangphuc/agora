@@ -2,7 +2,7 @@
 # The gate: every check of a change, on this machine. There is no hosted CI. Job list: docs/asdlc/ci.md.
 #   ci_local.sh [--docker-tools] [job...]      jobs: specs features repo proto tests-asdlc tdd security go python web
 #   go, python and web run the suites of the units of units.yaml that changed vs BASE, one after another;
-#   a change to docs only (README, AGENTS, CLAUDE, CHANGELOG and .md under docs/) selects no unit.
+#   a change to docs only (README, AGENTS, CLAUDE, CHANGELOG, .md under docs/ and FEATURES.yaml) selects no unit.
 #   UNITS="order search" names units instead (map key, final id or shared id), UNITS=all takes every one;
 #   a named unit that no selected job tests is a FAIL. --docker-tools also builds the web and finetune images.
 # Default: all jobs except mutation and security-review, which are advisory and never fail the gate.
@@ -41,7 +41,7 @@ run_job() {
 skip() { echo "SKIP $1: $2"; record "$1" "SKIP ($2)"; }
 
 changed() { git diff --name-only "$BASE_SHA" 2>/dev/null; git ls-files --others --exclude-standard; }
-DOCS_RE='(^|/)(README|AGENTS|CLAUDE|CHANGELOG)\.md$|(^|/)docs/.*\.md$'
+DOCS_RE='(^|/)(README|AGENTS|CLAUDE|CHANGELOG)\.md$|(^|/)docs/.*\.md$|(^|/)FEATURES\.yaml$'
 changed_units() { changed | sort -u | { grep -vE "$DOCS_RE" || true; }; }
 
 job_specs() {

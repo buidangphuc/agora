@@ -13,7 +13,7 @@ Feature: Buyer Full Funnel Journey
   #   * voucher: the seller's own 10% shop voucher, on the checkout page's discount and total rows;
   #   * order: ListBuyerOrders + GetOrder; GA4: no `purchase` in window.dataLayer; the page sends one
   #     first-party purchase beacon with that order id and GetSellerFunnel counts one purchase for the
-  #     new seller (tracking/ga4_purchase_browser.feature reads the warehouse row itself).
+  #     new seller.
   # The backend today: SearchListings reports no retrieval mode, so "hybrid" is not observable and
   # the step claims only keyword search + facet; the checkout does not render an order
   # confirmation page, it lands on the buyer's order list (/account/orders?success=1).

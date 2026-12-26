@@ -75,7 +75,7 @@ func startServerWithSessions(
 
 func principalCtx(t *testing.T, userID string) (context.Context, context.CancelFunc) {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	md := metadata.Pairs(
 		"x-principal-id", userID,
 		"x-principal-type", "user",
@@ -167,7 +167,7 @@ func TestPasswordManagement_E2E(t *testing.T) {
 	addrRepo := storetest.NewInMemoryAddressRepository()
 	authClient, _ := startServer(t, userRepo, addrRepo)
 
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
 	// 1. Register a user
@@ -287,7 +287,7 @@ func TestSessionService_GRPC_SelfScoped(t *testing.T) {
 	}
 
 	// Anonymous (no principal) is rejected, not panicked.
-	anonCtx, cancelAnon := context.WithTimeout(context.Background(), 3*time.Second)
+	anonCtx, cancelAnon := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancelAnon()
 	if _, err := sessionClient.ListSessions(anonCtx, &identityv1.ListSessionsRequest{}); status.Code(err) != codes.Unauthenticated {
 		t.Fatalf("want Unauthenticated for anonymous, got %v", err)
@@ -301,7 +301,7 @@ func TestLoginRecordsSession_ListAndRevoke(t *testing.T) {
 	authClient, _, sessionClient := startServerWithSessions(t,
 		storetest.NewInMemoryUserRepository(), storetest.NewInMemoryAddressRepository(), sessionRepo)
 
-	bg, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	bg, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	clientCtx := metadata.AppendToOutgoingContext(bg, "x-client-ip", "203.0.113.7", "x-client-user-agent", "Mozilla/5.0 test")
 

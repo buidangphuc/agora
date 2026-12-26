@@ -24,6 +24,7 @@ event type.
 - **GIVEN** user U owns 1 new-user voucher (kind 2, active), has a `new_user_voucher_state` row, and 2 committed reservations of 20000 and 30000
 - **WHEN** a `UserErased` event for U is consumed
 - **THEN** the voucher has `active` false and a `deactivated_at`, U's state row is gone, and the 2 reservations keep their buyer id, `status` and `discount_amount`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/consumer/user_erased_contract_test.go` `TestTheErasureThatIdentityProducesEndsTheWelcomeVoucher`; `contexts/growth/promotion/internal/store/erasure_test.go` `TestEraseUser`
 
 #### Scenario: PRO-2 Other users' vouchers and state are untouched
 - **GIVEN** user W owns an active voucher and has a state row, and W's shop has a voucher
@@ -62,6 +63,7 @@ event type.
 - **GIVEN** U's owned voucher was deactivated by erasure
 - **WHEN** any caller reserves that voucher code at checkout
 - **THEN** the reservation is refused as an inactive voucher and no quota is consumed
+- **VERIFIED BY**: `contexts/growth/promotion/internal/voucher/voucher_inactive_test.go` `TestValidateAndReserve_V1b_inactiveCreatesNoHold`; `contexts/growth/promotion/internal/consumer/user_erased_contract_test.go` `TestTheErasureThatIdentityProducesEndsTheWelcomeVoucher`
 
 #### Scenario: PRO-9 A voucher owner cannot trigger erasure through the API
 - **WHEN** a signed-in USER principal calls any `VoucherService` RPC naming another user's id, or a `UserErased` envelope is produced to another topic

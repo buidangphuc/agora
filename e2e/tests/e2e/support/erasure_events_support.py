@@ -21,7 +21,6 @@ from tests.e2e.support import plp_stack as stack
 
 TOPIC = ide.TOPIC
 USER_ERASED_TYPE = "platform.identity.v1.UserErased"
-MASK = "Đã xóa"
 
 ORDER_GROUP = "order.erasure"
 PAYMENT_GROUP = "payment.erasure"
@@ -74,17 +73,6 @@ def publish_user_erased(
 def wait_group_caught_up(group: str, timeout: float = CONSUME_WAIT_S) -> None:
     """The erasure consumer group exists and has no lag (it has handled what was produced)."""
     stack.wait_group_caught_up(group, timeout=timeout)
-
-
-def topic_exists(topic: str) -> bool:
-    out = stack.rpk("topic", "list", check=False).stdout
-    return any(line.split()[:1] == [topic] for line in out.splitlines())
-
-
-def assert_dlq_empty(topic: str, needle: bytes) -> None:
-    assert topic_exists(topic), f"DLQ topic {topic} does not exist on the broker"
-    found = stack.find_records(topic, needle, timeout_s=6.0, settle_s=1.0)
-    assert not found, f"{topic} holds {len(found)} record(s) mentioning {needle!r}"
 
 
 def wait_for(fn, ok, what: str, timeout: float = CONSUME_WAIT_S):

@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import os
 import subprocess
-import uuid
 from typing import Any
 
 import httpx
@@ -147,31 +146,3 @@ def engagement_psql(sql: str) -> str:
     )  # fmt: skip
     assert res.returncode == 0, f"psql failed: {res.stderr.strip()[:400]}"
     return res.stdout.strip()
-
-
-def seed_verified_reviews_sql(
-    listing_id: str,
-    seller_id: str,
-    n: int,
-    user_id: str = "",
-    comment_prefix: str = "rvp",
-) -> list[str]:
-    """`n` verified rows with distinct synthetic order ids; comments `rvp-001`.. in creation order.
-
-    created_at advances one second per row so newest-first paging is deterministic.
-    """
-    user = user_id or f"rvp-user-{uuid.uuid4().hex[:8]}"
-    ids = [str(uuid.uuid4()) for _ in range(n)]
-    rows = []
-    for i, review_id in enumerate(ids, start=1):
-        rows.append(
-            f"({sql_lit(review_id)}, {sql_lit(listing_id)}, {sql_lit(seller_id)}, "
-            f"{sql_lit(user)}, {1 + i % 5}, {sql_lit(f'{comment_prefix}-{i:03d}')}, true, "
-            f"{sql_lit('synthetic-order-' + uuid.uuid4().hex)}, "
-            f"now() - interval '{n - i} seconds')"
-        )
-    engagement_psql(
-        "INSERT INTO reviews (id, listing_id, seller_id, user_id, rating, comment, "
-        "verified_purchase, order_id, created_at) VALUES " + ", ".join(rows)
-    )
-    return ids

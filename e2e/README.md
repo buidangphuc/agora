@@ -18,11 +18,11 @@ per-scenario World, page/service factories, tag-driven API seeding and env-based
 - **Kafka** (`confluent-kafka`): consumers of `analytics.events` (tracking envelopes
   produced by the gateway) and `order.events` (`order` outbox facts); flows:
   `tests/e2e/flows/tracking_flow.py`. Some scenarios also read
-  `identity.events`, `listing.events`, `engagement.events` and `referral.events`, and several
+  `identity.events`, `listing.events` and `referral.events`, and several
   produce records themselves (for example `UserErased` in `tests/e2e/support/erasure_events_support.py`).
 - **Flipt** (`FLIPT_URL`): toggles flags per scenario (`flipt_flow.py`), notably
   `checkout-enabled`.
-- **Docker CLI** on the host: fault injection and the recsys job (see below).
+- **Docker CLI** on the host: fault injection (see below).
 
 Data: none (test accounts and listings are created through the gateway; fixtures are in `test-data/`).
 
@@ -43,11 +43,8 @@ fails collection). Select with `pytest -m <marker>`.
 
 `destructive` scenarios stop a real stack service, flip a stack-wide switch
 (`checkout-enabled`) or need an idle stack; they restore state in teardown and must never run in parallel. List the files that hold them with
-`grep -rl "@destructive" tests/e2e/features` (18 today).
+`grep -rl "@destructive" tests/e2e/features` (9 today).
 The commands of this table need `AGORA_ENV` (see below), apart from `make collect`. Headed mode: `AGORA_ENV=main HEADLESS=false make smoke`.
-
-Run files in parallel with `pytest -n`, not as separate pytest processes: the recsys and featurestore jobs isolate
-their Redis DB (`10+N`) and Qdrant collections by xdist worker, and processes without a worker id all use DB 10.
 
 What a scenario may check and how it gets its data: `AGENTS.md`, "Shape of a scenario".
 
@@ -74,11 +71,9 @@ in `env/.env.<ENV>`; use the shell variable to override both. There is no `.env.
 | `KAFKA_ANALYTICS_TOPIC` | `analytics.events` | Tracking assertions |
 | `KAFKA_ORDER_TOPIC` | `order.events` | Order-fact assertions |
 | `FLIPT_URL` | `http://localhost:8083` | Flag toggling |
-| `SEARCH_CONTAINER` | `agora-search-1` | Stopped by the assistant grounding scenario |
 | `GATEWAY_CONTAINER` | `agora-gateway-1` | Restarted by session revocation |
 | `NOTIFICATION_CONTAINER` | `agora-notification-1` | Restarted by notification hardening |
-| `RECSYS_IMAGE` | `agora-recsys:local` | Image run by the recsys job scenarios |
-| `STACK_NETWORK` | `agora_default` | Docker network for the job container |
+| `STACK_NETWORK` | `agora_default` | Docker network for one-off containers (grpcurl, ghz) |
 
 The timeout fields on `Settings` (`action_timeout_ms`, `navigation_timeout_ms`,
 `expect_timeout_ms`) are not read from the environment by `get_settings()`.
@@ -115,24 +110,9 @@ names in the table above (a genuine failure, no test hooks in production code) a
 recovery through the gateway. Run these only on an idle stack, serially, with the docker CLI
 available on the host.
 
-### Recsys job scenarios
-
-The `@recsys` scenarios run the real
-`recsys` batch job as a black box via `tests/e2e/flows/recsys_job_flow.py`: `docker run`
-of `RECSYS_IMAGE` on `STACK_NETWORK`, with `recsys_job_driver.py` mounted as the program. The
-driver writes the Parquet from the scenario events, runs `python -m recsys` and snapshots the
-stores. The job refuses a run without an `item_attributes@v2` snapshot (exit 2), so the driver
-writes one marking every dataset listing published unless the run sets `@item_attributes` (a dict
-of statuses, or `null` for no snapshot). The `mlr` job driver gets the same default from `tests/e2e/flows/item_attributes_support.py`, copied next to it like `registry_support.py`. Live plans train at `RECS_VECTOR_DIM` (default 64), the
-size ai serves; namespace plans keep rank 4. Prerequisites: the image must be built beforehand (the root compose service
-`recsys`, profile `jobs`, tags it `agora-recsys:local`), and Redis and Qdrant must
-be running on the network (hosts `redis`, `qdrant`). Isolation is per xdist worker: Redis DB
-`10+N` and Qdrant collections `e2e_recsys_gwN_*`; live serving data (Redis DB 0, default
-collections) is not touched.
-
 ### Standing settings (`compose/standing.yaml`)
 
-The suite waits out timers that last minutes to days in a deployed environment. `compose/standing.yaml`
+The suite waits out timers that last minutes to days with the code defaults. `compose/standing.yaml`
 shortens them, and it points the services at the fakes the tests control:
 
 - `listing`, `order`: 20s reservation TTL, 2s sweep, short payment, return and shipping deadlines.
@@ -250,7 +230,7 @@ env/        .env.staging (committed), .env.local (gitignored)
 ## Known gaps
 
 - `AGENTS.md` rule 2 forbids `wait_for_timeout`, but it is used in
-  `BasePage.wait_until_interactive` (100 ms poll) and in 25 step files
+  `BasePage.wait_until_interactive` (100 ms poll) and in 16 files
   (`grep -rl wait_for_timeout tests`).
 - No Make targets for the parallel or destructive lanes; `make test` runs
   everything serially, destructive included.

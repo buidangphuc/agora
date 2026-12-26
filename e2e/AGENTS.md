@@ -33,6 +33,14 @@ Architecture is ported from `bds-qa-e2e-web`; this file is the local contract.
 6. Page methods return values or `None`; steps take the `world` fixture, log via
    `world.logger`, and share data through `world.state`.
 
+## What belongs in e2e
+
+- A scenario runs against a deployed environment, over its public hosts: the three apps and the gateway.
+- No docker, SQL, Kafka, container name or direct service port in a scenario or its helpers.
+- What proves the behaviour of one unit goes to a lower test: unit, component, store, contract or app wiring.
+  e2e keeps what needs several deployed units or a real browser.
+- Older scenarios that still break this are kept only until they are rewritten; do not copy them.
+
 ## Shape of a scenario
 
 - Do one action and check that the expected kind of result arrives: a response, a row, a card, a page, a new state.
@@ -43,7 +51,6 @@ Architecture is ported from `bds-qa-e2e-web`; this file is the local contract.
   model: no recommendations row), that outcome passes too.
 - Behaviour rules stay asserted: permission, money, stock, state changes, delivery at least once, erasure.
 - A scenario that walks the real flow and still fails may have found a defect: report it, do not soften it.
-- Older scenarios that write to a store are kept until they are changed; do not copy them.
 
 ## Tags → markers
 
@@ -54,8 +61,7 @@ Gherkin tags become pytest markers (register new ones in `pyproject.toml`).
   before steps — never seed heavy data inside `@smoke`.
 
 - `@overlay_<name>` needs `compose/<name>.override.yaml`; `agora_env.py e2e --with-overlays <env>` brings it up
-  (`compose/README.md`). The same run starts the buyer app under `next dev` for
-  `@needs_next_dev`.
+  (`compose/README.md`).
 
 ## Validate before a PR
 

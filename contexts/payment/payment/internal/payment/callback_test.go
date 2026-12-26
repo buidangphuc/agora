@@ -77,6 +77,23 @@ func TestARepeatedCallbackSettlesOnce(t *testing.T) {
 	})
 }
 
+func TestARepeatedCallbackIsAnsweredWith200AndLeavesBothOrdersPaid(t *testing.T) {
+	eachAttemptBackend(t, func(t *testing.T, r *attemptRig) {
+		r.order("o1", 1000)
+		r.order("o2", 2000)
+		a := r.start("o1", "o2")
+		query := r.complete(a.ID, payment.MockPaid)
+		for range 2 {
+			if got := r.deliver(query); got != 200 {
+				t.Fatalf("answered %d, want 200", got)
+			}
+		}
+		r.wantAttempt(a.ID, store.AttemptSettled)
+		r.wantPayment("o1", store.PaymentStatusPaid, 1)
+		r.wantPayment("o2", store.PaymentStatusPaid, 1)
+	})
+}
+
 func TestParallelFirstCallbacksAndTheStatusCheckSettleOnce(t *testing.T) {
 	eachAttemptBackend(t, func(t *testing.T, r *attemptRig) {
 		r.order("o1", 1000)

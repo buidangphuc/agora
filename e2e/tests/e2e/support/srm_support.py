@@ -228,15 +228,3 @@ def checkout(world: World, buyer: Actor, label: str, quantity: int) -> dict[str,
 def cancel_order(buyer: Actor, order_id: str) -> None:
     resp = post(ORDER + "CancelOrder", {"id": order_id, "reason": "srm e2e"}, buyer.token)
     assert resp.status_code == 200, f"CancelOrder {resp.status_code}: {resp.text}"
-
-
-# ── saved searches ───────────────────────────────────────────────────────
-def save_search(token: str, query: str, filters_json: str = "") -> httpx.Response:
-    body: dict[str, Any] = {"query": query}
-    if filters_json:
-        body["filtersJson"] = filters_json
-    return post(SEARCH + "SaveSearch", body, token)
-
-
-def list_saved(token: str) -> list[dict[str, Any]]:
-    return ok_json(post(SEARCH + "ListSavedSearches", {}, token)).get("savedSearches", [])

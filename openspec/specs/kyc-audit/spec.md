@@ -130,7 +130,7 @@ ReviewKyc SHALL write no audit event when the call is refused before the audit s
 #### Scenario: Non-admin approval writes no event end to end
 - **WHEN** a buyer approves their own pending KYC through the gateway
 - **THEN** the gateway returns 403 and QueryAuditLog as admin for that submission id returns 0 events
-- **VERIFIED BY**: e2e `features/services/verification_kyc_audit.feature` "A refused KYC review writes no audit event"
+- **VERIFIED BY**: `contexts/identity/verification/internal/rpc/verification_test.go` `TestBuyerCannotReview`; `contexts/identity/verification/internal/rpc/verification_audit_test.go` `TestReviewKycNonAdminNoAudit`; `edge/gateway/internal/edge/sanitize_test.go` `TestUpstreamErrorMessagesAreSanitisedAtTheEdge`
 
 ### Requirement: Failure after audit is retryable
 

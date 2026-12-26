@@ -133,8 +133,13 @@ features:
       - "When the buyer approves their own KYC submission"
       - "Then the gateway returns 403 and QueryAuditLog returns 0 events for the submission"
     tags: [buyer, security, audit]
-    status: automated
-    covered_by: "services/verification_kyc_audit.feature::A refused KYC review writes no audit event (Non-admin approval writes no event end to end)"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/verification/internal/rpc/verification_test.go::TestBuyerCannotReview"
+        - "contexts/identity/verification/internal/rpc/verification_audit_test.go::TestReviewKycNonAdminNoAudit"
+        - "edge/gateway/internal/edge/sanitize_test.go::TestUpstreamErrorMessagesAreSanitisedAtTheEdge"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.unit-admin-approval-writes-one-audit-event
     title: "Admin approval writes one audit event"
@@ -1431,8 +1436,11 @@ features:
       - "When an admin rejects a pending submission with reject_reason DOCUMENT_UNREADABLE and the seller calls GetVerificationStatus"
       - "Then the response has status REJECTED and reject_reason DOCUMENT_UNREADABLE"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::Verified seller shows a badge"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/verification/internal/rpc/kyc_documents_test.go::TestGetVerificationStatusRejectedShowsReasonCode"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.kyc-upload.reject-without-a-reason-code-is-rejected
     title: "Reject without a reason code is rejected"
@@ -1705,11 +1713,13 @@ features:
       - "When a seller uploads another file of the same type and size through the first upload URL after SubmitKyc, and an admin then opens the document and approves the submission"
       - "Then both calls fail FAILED_PRECONDITION with reason DOCUMENT_CHANGED, no URL is returned, the submission stays PENDING, no kyc.review event is written, and the admin can still reject it"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::A document replaced after the submission cannot be approved"
+    status: not-testable
     tests:
       unit:
         - "contexts/identity/verification/internal/rpc/document_changed_test.go::TestReplacedDocumentCanOnlyBeRejected"
+      integration:
+        - "contexts/identity/verification/internal/objects/compose_init_test.go::TestETagIsStableUntilTheEncryptedObjectIsReplaced"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.kyc-pin.a-missing-document-cannot-be-approved
     title: "A missing document cannot be approved"
@@ -1876,8 +1886,11 @@ features:
       - "When an anonymous caller calls GetPublicBadges with a verified seller, a pending seller, a rejected seller and an unknown id"
       - "Then the response has 4 entries with verified true only for the verified seller"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::Verified seller shows a badge"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/verification/internal/rpc/kyc_documents_test.go::TestGetPublicBadgesVerifiedSellerShowsBadge"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.public-badge.empty-or-oversized-id-list-is-rejected
     title: "Empty or oversized id list is rejected"
@@ -1996,8 +2009,14 @@ features:
       - "When UserErased for a seller with a verified and a rejected submission is consumed"
       - "Then within 1 hour no object under kyc/<user>/ exists, ListKycSubmissions holds no row of that user, and GetVerificationStatus returns NOT_SUBMITTED"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::UserErased removes the user's KYC data"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/verification/internal/rpc/read_failure_test.go::TestStatusWithoutASubmissionIsNotSubmitted"
+      integration:
+        - "contexts/identity/verification/internal/events/user_erased_test.go::TestScenarioUserErasedRemovesTheUsersKYCData"
+        - "contexts/identity/verification/internal/objects/objects_test.go::TestMinioStorageBehaviour"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.kyc-erasure.an-upload-after-the-erasure-is-swept
     title: "An upload after the erasure is swept"
@@ -2097,8 +2116,11 @@ features:
       - "When UserErased for seller A is consumed"
       - "Then seller B's submissions and objects are unchanged"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::UserErased removes the user's KYC data"
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/verification/internal/events/user_erased_test.go::TestScenarioErasureOfOneUserLeavesOthersUntouched"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.kyc-erasure.storage-outage-sends-the-event-to-retry-then-dlq
     title: "Storage outage sends the event to retry then DLQ"
@@ -2125,8 +2147,11 @@ features:
       - "When a client without a token calls GetPublicBadges through the gateway with one id"
       - "Then the response status is 200 and the body holds one entry"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::Verified seller shows a badge"
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/verification_kyc_edge_test.go::TestScenarioAnonymousPublicBadgeCallSucceedsThroughTheGateway"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.kyc-upload.admin-only-rpcs-refuse-non-admins-at-the-edge
     title: "Admin-only RPCs refuse non-admins at the edge"

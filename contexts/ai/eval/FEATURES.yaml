@@ -1816,8 +1816,13 @@ features:
   tags:
   - eval
   - eval-covert
-  status: automated
-  covered_by: "eval/consent_sweep.feature::ER-27 A withdrawn consent deletes the user's covert labels (Withdrawn consent deletes covert labels)"
+  status: not-testable
+  tests:
+    contract:
+    - "contexts/ai/eval/internal/identity/consent_test.go::TestTheLookupAsksForAnalyticsAsTheEvalServiceWhoeverCalls"
+    integration:
+    - "contexts/ai/eval/internal/consent/sweep_test.go::TestWithdrawnConsentDeletesCovertLabels_ER27"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.er-28-moderator-labels-survive-the-sweep
   title: ER-28 Moderator labels survive the sweep
   persona: admin
@@ -2383,8 +2388,15 @@ features:
   tags:
   - eval
   - eval-judge-agreement
-  status: automated
-  covered_by: "eval/label_writeback.feature::EJ-07 The score appears on the trace (Human score appears on the trace)"
+  status: not-testable
+  tests:
+    unit:
+    - "contexts/ai/eval/internal/langfuse/client_test.go::TestCreateScoreWritesCategorical_ES05"
+    - "contexts/ai/eval/internal/langfuse/client_test.go::TestCreateScoreSendsTheLabellerPseudonym"
+    integration:
+    - "contexts/ai/eval/internal/rpc/writeback_flow_test.go::TestSubmitLabelEnqueuesAndWorkerWritesScore_EJ07"
+    - "contexts/ai/eval/internal/writeback/worker_test.go::TestBatchLabelWrittenAsCategoricalScore_EJ07"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.ej-08-a-langfuse-outage-does-not-fail-the-submit
   title: EJ-08 A Langfuse outage does not fail the submit
   persona: admin
@@ -2929,8 +2941,13 @@ features:
   tags:
   - eval
   - eval-service-ops
-  status: automated
-  covered_by: "eval/eval_erasure.feature::EO-12 A buyer's data is deleted (Buyer data is deleted on erasure)"
+  status: not-testable
+  tests:
+    unit:
+    - "contexts/ai/eval/internal/langfuse/client_test.go::TestDeleteScoreCallsDeleteByID_ES05"
+    integration:
+    - "contexts/ai/eval/internal/erasure/consumer_test.go::TestBuyerDataDeleted_EO12"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eo-13-a-replayed-event-changes-nothing
   title: EO-13 A replayed event changes nothing
   persona: admin

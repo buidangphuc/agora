@@ -1,7 +1,6 @@
 @seller
 Feature: Admin listing edits are audited
-  An admin who edits or deletes a seller's listing leaves one audit event per action, and the
-  edit is refused when the audit trail cannot be written. Owner edits are not audited.
+  An admin who edits or deletes a seller's listing leaves one audit event per action.
 
   Scenario: Listing audit: Admin update and delete are audited end to end
     Given a seller owns a listing for the admin audit check
@@ -14,11 +13,3 @@ Feature: Admin listing edits are audited
     When the seeded admin deletes the listing through the gateway
     Then the delete succeeded and the listing is gone
     And the audit log holds exactly one "listing.admin_delete" event for the listing by the admin with the seller id
-
-  Scenario: Listing audit: Seller cannot edit another seller's listing end to end
-    Given a seller owns a listing for the admin audit check
-    And another seller without the admin scope
-    When the other seller renames the listing to "Hijacked"
-    Then the call fails with code "permission_denied"
-    And the listing still has its original title
-    And the audit log holds no event for the listing

@@ -233,9 +233,14 @@ features:
       - When a new buyer who agreed to personalisation views a listing and pays one order, the export cycle completes, and the materialisation job runs
       - Then the online paid_orders_30d of that buyer under user_activity@v3 is 1
     tags: [analytics, batch, integration]
-    status: automated
-    covered_by: "featurestore/order_features.feature::A paid order becomes a user feature"
-    notes: "recsys-consented-inputs: the buyer now needs a consented event; needs rebuild."
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/ai/featurestore/tests/test_export_contract.py::test_materialize_reads_files_in_the_exported_schema"
+      integration:
+        - "contexts/ai/featurestore/tests/test_materialize.py::test_paid_orders_30d_counts_distinct_orders_not_lines"
+        - "contexts/ai/featurestore/tests/test_consent_filter.py::test_denied_buyer_has_no_user_feature_row"
+    notes: "recsys-consented-inputs: VERIFIED BY the tests above; no e2e scenario."
 
   - id: featurestore.paid-orders-window
     title: "Only orders in the 30 days before AS_OF count"
@@ -1186,12 +1191,13 @@ features:
       - "When `materialize` runs on inputs where U's rows were re-keyed to `erased:<hex>` and Redis DB 2 still holds `fs:user_activity:v3:<U>` and `fs:user_preferences:v2:<U>` from the previous run"
       - "Then both keys are gone, no key with entity `erased:<hex>` exists, other users' keys are present, and the parity gate passes"
     tags: [user-erasure, analytics]
-    status: automated
-    covered_by: "analytics/user_erasure_stores.feature::AUE-33 End to end across the stores"
+    status: not-testable
     tests:
       unit:
         - "contexts/ai/featurestore/tests/test_online_chunks.py"
-    notes: "analytics-user-erasure: e2e in analytics/user_erasure_stores.feature (green: test_analytics_user_erasure_stores.py::test_aue24_a_user_erased_upstream_disappears_from_the_online_store)."
+      integration:
+        - "contexts/ai/featurestore/tests/test_erasure_reconcile.py::test_erased_user_disappears_from_online_store_AUE_24"
+    notes: "analytics-user-erasure: VERIFIED BY the tests above; no e2e scenario."
 
   - id: featurestore.aue-25-pseudonymised-rows-do-not-become-features-or-training-rows
     title: "AUE-25 Pseudonymised rows do not become features or training rows"

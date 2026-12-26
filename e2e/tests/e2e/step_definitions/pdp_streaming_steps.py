@@ -1,4 +1,4 @@
-"""Browser-beacon and streaming steps for the PDP (ui-phase-product-detail).
+"""Browser-beacon tap for the PDP (ui-phase-product-detail).
 
 The browser batches tracking beacons to `${gateway}/api/track` as a JSON array of
 `{type, listingId, placementId, position, ...}` (see packages/web/analytics/src).
@@ -9,17 +9,9 @@ from __future__ import annotations
 
 import json
 
-from playwright.sync_api import expect
-
-from src.constants import PageName, timeouts
-from src.pages import ListingDetailPage
 from tests.e2e.support.world import World
 
 _FLUSH_WAIT_S = 4  # the beacon queue flushes on a short timer
-
-
-def _detail(world: World) -> ListingDetailPage:
-    return world.get_page(PageName.LISTING_DETAIL)  # type: ignore[return-value]
 
 
 # The browser queue flushes with `navigator.sendBeacon(url, Blob)`; Playwright does not expose a
@@ -65,11 +57,3 @@ def _record_beacons(world: World) -> list[dict]:
     world.page.expose_function("__e2eRecordBeacon", collect)
     world.page.add_init_script(_BEACON_TAP)
     return beacons
-
-
-def _open_listing_recording(world: World) -> None:
-    listing = world.state.listing
-    assert listing and listing.listing_id, "No seeded listing in state"
-    _record_beacons(world)
-    world.navigate_to(PageName.LISTING_DETAIL, listing_id=listing.listing_id)
-    expect(_detail(world).add_to_cart_button).to_be_visible(timeout=timeouts.NAVIGATION)

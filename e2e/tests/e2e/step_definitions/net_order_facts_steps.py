@@ -1,15 +1,12 @@
-"""Steps for order-facts-corrections (order-facts, demand-forecast-job).
+"""Steps for order-facts-corrections (order-facts).
 
 Black box: orders, cancels and returns go through the gateway with new users of this scenario; the
-seller's figures are read with GetRevenueBreakdown and GetSellerFunnel as that seller. The forecast
-scenario waits for the analytics export and runs the real job image on it (Redis DB 3).
+seller's figures are read with GetRevenueBreakdown and GetSellerFunnel as that seller.
 """
 
 from __future__ import annotations
 
-import json
 import time
-from datetime import timedelta
 
 import pytest
 from playwright.sync_api import expect
@@ -18,10 +15,7 @@ from pytest_bdd import given, parsers, then, when
 from src.constants import PageName, timeouts
 from src.core.base_page import wait_streamed
 from src.pages.seller_analytics_page import SellerAnalyticsPage
-from tests.e2e.flows import fnj_job_flow as job
-from tests.e2e.flows import ofb_flow as ofb
 from tests.e2e.flows.auth_flow import session_cookies
-from tests.e2e.step_definitions.ofb_steps import EXPORT_WAIT_S, POLL_S
 from tests.e2e.support import oic_order_support as o
 from tests.e2e.support import plp_support as p
 from tests.e2e.support import prm_rma_support as r
@@ -37,14 +31,8 @@ FIGURES_WAIT_S = 60.0
 @pytest.fixture
 def nof():
     w = OicWorld()
-    w.data.update(last="", paid=[], cancelled=[], forecast_keys=[])
-    yield w
-    if w.data["forecast_keys"]:
-        cli = job.Redis()
-        try:
-            cli.delete(*w.data["forecast_keys"])
-        finally:
-            cli.close()
+    w.data.update(last="", paid=[], cancelled=[])
+    return w
 
 
 def _figures(w: OicWorld) -> tuple[int, int, int]:
@@ -66,11 +54,6 @@ def new_seller(nof, name, price):
     o.create_listing(nof, name, seller, 50, price=price)
 
 
-@given(parsers.parse('the seller has another listing "{name}" priced {price:d}'))
-def another_listing(nof, name, price):
-    o.create_listing(nof, name, nof.actors["seller"], 50, price=price)
-
-
 @given(parsers.re(r'"(?P<b>\w+)" pays an order of (?P<qty>\d+) units? of "(?P<name>\w+)"'))
 @when(parsers.re(r'"(?P<b>\w+)" pays an order of (?P<qty>\d+) units? of "(?P<name>\w+)"'))
 def pays(nof, b, qty, name):
@@ -81,7 +64,6 @@ def pays(nof, b, qty, name):
     nof.data["paid"].append(order_id)
 
 
-@given(parsers.parse('"{b}" cancels that order'))
 @when(parsers.parse('"{b}" cancels that order'))
 def cancels(nof, b):
     order_id = nof.orders[b]
@@ -141,46 +123,3 @@ def revenue_row_of_the_sale(world: World, nof, revenue, orders):
     assert day.strip() in sale_days, (day, sale_days)
     assert int(count) == orders, count
     assert int("".join(c for c in amount if c.isdigit())) == revenue, amount
-
-
-@when("the export holds the sales and their corrections and the forecast job runs for the next day")
-def forecast_after_export(nof):
-    paid, cancelled = set(nof.data["paid"]), set(nof.data["cancelled"])
-    deadline = time.monotonic() + EXPORT_WAIT_S
-    rows: list[dict] = []
-    while time.monotonic() < deadline:
-        rows = ofb.inspect_orders(sorted(paid))["rows"]
-        sold = {x["order_id"] for x in rows if x["status"] == "PAID"}
-        undone = {x["order_id"] for x in rows if x["status"] == "CANCELLED"}
-        if sold == paid and undone == cancelled:
-            break
-        time.sleep(POLL_S)
-    else:
-        raise AssertionError(f"the export misses a sale or a correction: {rows}")
-    seller = nof.actors["seller"].user_id
-    keys = {n: f"fc:v1:seller:{seller}:{x['id']}" for n, x in nof.listings.items()}
-    nof.data["keys"], nof.data["forecast_keys"] = keys, list(keys.values())
-    as_of = nof.data["sale_day"] + timedelta(days=1)
-    result = job.run_job(as_of=f"{as_of.isoformat()}T02:45:00Z")
-    assert result.exit_code == 0, f"exit {result.exit_code}: {result.stderr[-1500:]}"
-
-
-def _forecast(w: OicWorld, name: str) -> str | None:
-    cli = job.Redis()
-    try:
-        return cli.get(w.data["keys"][name])
-    finally:
-        cli.close()
-
-
-@then(parsers.parse('the median forecast of "{name}" is {units:d} units a day'))
-def median_forecast(nof, name, units):
-    raw = _forecast(nof, name)
-    assert raw, f"listing {name} has no forecast"
-    days = json.loads(raw)["daily_forecasts"]
-    assert days and {d["p50"] for d in days} == {float(units)}, days
-
-
-@then(parsers.parse('"{name}" has no forecast'))
-def no_forecast(nof, name):
-    assert _forecast(nof, name) is None, f"listing {name} has a forecast"

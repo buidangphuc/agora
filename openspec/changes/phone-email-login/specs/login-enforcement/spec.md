@@ -52,3 +52,4 @@ When a user whose status is `suspended` and whose `status_until` is at or before
 #### Scenario: Login enforcement: A suspended seller is back after the sweep without a login
 - **WHEN** a seller is suspended for a few seconds and does not log in
 - **THEN** after the next sweep the listings of the seller are public again
+- **VERIFIED BY**: `contexts/catalog/listing/internal/events/identity_test.go` `TestUserStatusChangedActiveRestores`; `contexts/identity/identity/internal/app/run_test.go` `TestSuspensionSweepRunsAtStartAndAnnouncesTheActiveUser`; `contexts/catalog/listing/internal/store/seller_hold_test.go` `TestRestoreSellerListingsReturnsPriorStatus`

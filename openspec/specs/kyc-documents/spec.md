@@ -118,7 +118,7 @@ rejecting and an empty `reason_code` when approving, and SHALL record it in the 
 #### Scenario: Rejected seller sees the reason code
 - **WHEN** an admin rejects a pending submission with `reason_code` `document_unreadable` and the seller calls `GetVerificationStatus`
 - **THEN** the response has status `REJECTED` and `reject_reason_code` `document_unreadable`
-- **VERIFIED BY**: `e2e/tests/e2e/features/verification/kyc_documents.feature` `Verified seller shows a badge`
+- **VERIFIED BY**: `contexts/identity/verification/internal/rpc/kyc_documents_test.go` `TestGetVerificationStatusRejectedShowsReasonCode`
 
 #### Scenario: Reject without a reason code is rejected
 - **WHEN** an admin calls `ReviewKyc` with decision `reject` and an empty `reason_code`, or a `reason_code` `Bad Reason!` or one of 65 characters
@@ -223,7 +223,7 @@ before presigning, and return a presigned GET valid 5 minutes only when the audi
 #### Scenario: Verified seller shows a badge
 - **WHEN** an anonymous caller calls `GetPublicBadges` with a verified seller, a pending seller, a rejected seller and an unknown id
 - **THEN** the response has 4 entries with `verified` true only for the verified seller
-- **VERIFIED BY**: e2e/tests/e2e/features/verification/kyc_documents.feature::Verified seller shows a badge
+- **VERIFIED BY**: `contexts/identity/verification/internal/rpc/kyc_documents_test.go` `TestGetPublicBadgesVerifiedSellerShowsBadge`
 
 #### Scenario: Empty or oversized id list is rejected
 - **WHEN** a caller calls `GetPublicBadges` with 0 ids, or with 51 ids
@@ -266,7 +266,7 @@ deleted at once, so that the sweep of abandoned grants also deletes an object up
 #### Scenario: UserErased removes the user's KYC data
 - **WHEN** `UserErased` for a seller with a verified and a rejected submission is consumed
 - **THEN** within 1 hour no object under `kyc/<user>/` exists, `ListKycSubmissions` holds no row of that user, and `GetVerificationStatus` returns `NOT_SUBMITTED`
-- **VERIFIED BY**: e2e/tests/e2e/features/verification/kyc_documents.feature::UserErased removes the user's KYC data
+- **VERIFIED BY**: `contexts/identity/verification/internal/rpc/read_failure_test.go` `TestStatusWithoutASubmissionIsNotSubmitted`; `contexts/identity/verification/internal/events/user_erased_test.go` `TestScenarioUserErasedRemovesTheUsersKYCData`; `contexts/identity/verification/internal/objects/objects_test.go` `TestMinioStorageBehaviour`
 
 #### Scenario: Duplicate UserErased is harmless
 - **WHEN** the same `UserErased` event is delivered twice
@@ -276,7 +276,7 @@ deleted at once, so that the sweep of abandoned grants also deletes an object up
 #### Scenario: Erasure of one user leaves others untouched
 - **WHEN** `UserErased` for seller A is consumed
 - **THEN** seller B's submissions and objects are unchanged
-- **VERIFIED BY**: `e2e/tests/e2e/features/verification/kyc_documents.feature` `UserErased removes the user's KYC data`
+- **VERIFIED BY**: `contexts/identity/verification/internal/events/user_erased_test.go` `TestScenarioErasureOfOneUserLeavesOthersUntouched`
 
 #### Scenario: Storage outage sends the event to retry then DLQ
 - **WHEN** MinIO is unavailable while `UserErased` is consumed and stays unavailable past the retry limit
@@ -296,7 +296,7 @@ SHALL require the `admin` scope at the edge for `ListKycSubmissions` and `GetKyc
 #### Scenario: Anonymous public badge call succeeds through the gateway
 - **WHEN** a client without a token calls `GetPublicBadges` through the gateway with one id
 - **THEN** the response status is 200 and the body holds one entry
-- **VERIFIED BY**: `e2e/tests/e2e/features/verification/kyc_documents.feature` `Verified seller shows a badge`
+- **VERIFIED BY**: `edge/gateway/internal/edge/verification_kyc_edge_test.go` `TestScenarioAnonymousPublicBadgeCallSucceedsThroughTheGateway`
 
 #### Scenario: Admin-only RPCs refuse non-admins at the edge
 - **WHEN** a seller token calls `ListKycSubmissions` through the gateway
@@ -372,7 +372,7 @@ again before the decision is stored, and SHALL fail when the storage does not an
 #### Scenario: A document replaced after the submission cannot be approved
 - **WHEN** a seller uploads another file of the same type and size through the first upload URL after `SubmitKyc`, and an admin then opens the document and approves the submission
 - **THEN** both calls fail `FAILED_PRECONDITION` with reason `DOCUMENT_CHANGED`, no URL is returned, the submission stays `PENDING`, no `kyc.review` event is written, and the admin can still reject it
-- **VERIFIED BY**: `e2e/tests/e2e/features/verification/kyc_documents.feature` `A document replaced after the submission cannot be approved`; `contexts/identity/verification/internal/rpc/document_changed_test.go` `TestReplacedDocumentCanOnlyBeRejected`
+- **VERIFIED BY**: `contexts/identity/verification/internal/rpc/document_changed_test.go` `TestReplacedDocumentCanOnlyBeRejected`; `contexts/identity/verification/internal/objects/compose_init_test.go` `TestETagIsStableUntilTheEncryptedObjectIsReplaced`
 
 #### Scenario: A missing document cannot be approved
 - **WHEN** the stored object of a pending submission no longer exists and an admin opens it and approves the submission

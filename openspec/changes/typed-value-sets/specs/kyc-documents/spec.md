@@ -77,7 +77,7 @@ latest submission; it SHALL return `reject_reason` only to the owner or an admin
 #### Scenario: Rejected seller sees the reason code
 - **WHEN** an admin rejects a pending submission with `reject_reason` `DOCUMENT_UNREADABLE` and the seller calls `GetVerificationStatus`
 - **THEN** the response has status `REJECTED` and `reject_reason` `DOCUMENT_UNREADABLE`
-- **VERIFIED BY**: `e2e/tests/e2e/features/verification/kyc_documents.feature` `Verified seller shows a badge`
+- **VERIFIED BY**: `contexts/identity/verification/internal/rpc/kyc_documents_test.go` `TestGetVerificationStatusRejectedShowsReasonCode`
 
 #### Scenario: Reject without a reason code is rejected
 - **WHEN** an admin calls `ReviewKyc` with decision `reject` and no `reject_reason`, or a number outside the enum

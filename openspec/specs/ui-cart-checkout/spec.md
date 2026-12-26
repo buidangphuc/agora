@@ -266,6 +266,7 @@ One user action SHALL result in exactly one `checkoutAction` call and one create
 
 - **WHEN** the order is pending and the buyer presses Enter inside the confirm form
 - **THEN** no second `checkoutAction` call is made
+- **VERIFIED BY**: `apps/buyer/src/features/order/PlaceOrderForm.test.tsx` `Enter in the form cannot bypass the guard while pending`
 
 #### Scenario: Button stays locked after success
 

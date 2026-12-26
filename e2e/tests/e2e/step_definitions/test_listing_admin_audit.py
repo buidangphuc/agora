@@ -94,11 +94,6 @@ def seller_listing(world: World) -> None:
     world.add_cleanup(lambda: _call(token, "DeleteListing", {"id": listing_id}))
 
 
-@given("another seller without the admin scope")
-def other_seller(world: World) -> None:
-    _x(world)["la_other"] = _register_seller(world)
-
-
 # ── Whens ────────────────────────────────────────────────────────────────
 
 
@@ -118,12 +113,6 @@ def admin_sends_rejected(world: World) -> None:
 def owner_renames(world: World, title: str) -> None:
     st = _x(world)
     st["la_resp"] = _update(st["la_owner"], st["la_listing"], title=title)
-
-
-@when(parsers.parse('the other seller renames the listing to "{title}"'))
-def other_renames(world: World, title: str) -> None:
-    st = _x(world)
-    st["la_resp"] = _update(st["la_other"], st["la_listing"], title=title)
 
 
 # ── Thens ────────────────────────────────────────────────────────────────
@@ -193,18 +182,3 @@ def one_event(world: World, action: str) -> None:
 @then("the audit log holds no event for the listing")
 def no_event(world: World) -> None:
     aud.assert_no_event(world, target_type=TARGET_TYPE, target_id=_x(world)["la_listing"])
-
-
-@then(parsers.parse('the call fails with code "{code}"'))
-def call_fails(world: World, code: str) -> None:
-    resp = _x(world)["la_resp"]
-    assert resp.status_code >= 400, f"expected failure, got {resp.status_code} {resp.text}"
-    assert resp.json().get("code") == code, f"{resp.status_code} {resp.text}"
-
-
-@then("the listing still has its original title")
-def title_unchanged(world: World) -> None:
-    got = (_get(_x(world)["la_admin"], _x(world)["la_listing"]).json().get("listing") or {}).get(
-        "title"
-    )
-    assert got == ORIGINAL_TITLE, f"title={got!r}, want {ORIGINAL_TITLE!r}"

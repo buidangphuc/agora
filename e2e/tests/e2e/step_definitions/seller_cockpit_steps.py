@@ -1,8 +1,6 @@
 """Seller cockpit steps (OpenSpec change `ui-phase-seller`).
 
-Shell (sidebar / Drawer / shop card), Workplace, product Table List, delete
-Modal, listing-studio validation, Magic Listing assist, order Table List and
-detail, analytics range, wallet payout, shop profile and the 375px layout.
+Listing studio, Magic Listing assist, order detail and the 375px layout.
 
 Every step is driven through the page objects in `src/pages/seller_*.py`; seed
 state comes from the `needsSeller` / `needsListing` / `needsOrder` tags.
@@ -10,27 +8,20 @@ state comes from the `needsSeller` / `needsListing` / `needsOrder` tags.
 
 from __future__ import annotations
 
-import re
-
 from playwright.sync_api import expect
 from pytest_bdd import parsers, then, when
 
 from src.constants import PageName, timeouts
 from src.pages import (
-    SellerListingsPage,
     SellerNewListingPage,
     SellerOrderDetailPage,
     SellerOrdersPage,
 )
+from tests.e2e.support.apps import app_url
 from tests.e2e.support.world import World
 
 DESKTOP = {"width": 1280, "height": 720}
 PHONE = {"width": 375, "height": 812}
-
-
-def _workplace(world: World) -> SellerListingsPage:
-    page = world.get_page(PageName.SELLER_LISTINGS)
-    return page  # type: ignore[return-value]
 
 
 def _new_listing(world: World) -> SellerNewListingPage:
@@ -51,47 +42,6 @@ def _no_horizontal_scroll(world: World) -> bool:
             "document.documentElement.scrollWidth <= document.documentElement.clientWidth"
         )
     )
-
-
-# ── Shell ────────────────────────────────────────────────────────────────
-
-
-@when("the seller opens the seller workplace at a 375px viewport")
-def open_workplace_phone(world: World) -> None:
-    world.page.set_viewport_size(PHONE)
-    world.navigate_to(PageName.SELLER_LISTINGS)
-    expect(_workplace(world).menu_button).to_be_visible(timeout=timeouts.NAVIGATION)
-
-
-@when("the seller taps the menu button")
-def tap_menu_button(world: World) -> None:
-    page = _workplace(world)
-    page.wait_until_interactive(page.menu_button)
-    page.menu_button.click()
-
-
-@then("a navigation dialog lists the seller links and no sidebar is shown inline")
-def drawer_lists_links(world: World) -> None:
-    page = _workplace(world)
-    expect(page.drawer).to_be_visible(timeout=timeouts.DEFAULT)
-    expect(page.drawer.get_by_role("link", name="Quản lý đơn hàng")).to_be_visible()
-    expect(page.sidebar).to_be_hidden()
-
-
-@when(parsers.parse('the seller chooses "{name}" in the drawer'))
-def choose_in_drawer(world: World, name: str) -> None:
-    _workplace(world).drawer.get_by_role("link", name=name).click()
-
-
-@then(parsers.parse('the browser is on "{path}" and the drawer is closed'))
-def on_path_drawer_closed(world: World, path: str) -> None:
-    expect(world.page).to_have_url(
-        re.compile(rf".*{re.escape(path)}$"), timeout=timeouts.NAVIGATION
-    )
-    expect(_workplace(world).drawer).to_be_hidden()
-
-
-# ── Workplace ────────────────────────────────────────────────────────────
 
 
 # ── Listing studio ───────────────────────────────────────────────────────
@@ -146,7 +96,7 @@ def shipped_feedback(world: World) -> None:
 @when(parsers.parse('the seller opens "{path}" at a 375px viewport'))
 def open_path_phone(world: World, path: str) -> None:
     world.page.set_viewport_size(PHONE)
-    world.page.goto(f"{world.settings.base_url}{path}", wait_until="networkidle")
+    world.page.goto(app_url(world.settings, path), wait_until="networkidle")
 
 
 @when("the seller opens their order detail at a 375px viewport")

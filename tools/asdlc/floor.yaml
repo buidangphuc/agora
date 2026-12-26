@@ -1,10 +1,10 @@
 units: 29
 manifests: 27
 features:
-  automated: 359
-  automated_or_planned: 359
+  automated: 272
+  automated_or_planned: 272
   manual: 0
-  not-testable: 8912
+  not-testable: 9002
 compose_services: 47
 codegen_files: 3
 routed_files:

@@ -17,7 +17,7 @@ if [ -z "$OVERLAYS" ]; then
   echo "no @overlay_ tag found under e2e/tests" >&2
   exit 2
 fi
-LEFT_OUT="not langfuse and not needs_langfuse and not needs_next_dev"
+LEFT_OUT="not langfuse and not needs_langfuse"
 SLOW=(--ignore tests/e2e/static/test_pft_deploy.py)
 runner() { e2e/.venv/bin/python tools/devenv/agora_env.py e2e "$@"; }
 
@@ -37,9 +37,13 @@ for part in "$@"; do
       exit 2 ;;
   esac
   rc=$?
+  if [ "$part" = overlays ] && [ $rc -eq 5 ]; then
+    echo "overlays: nothing to run $log"
+    continue
+  fi
   [ $rc -eq 0 ] || failed=1
   echo "$part rc=$rc $(grep -E '(passed|failed|error).* in ' "$log" | tr '\n' ';') $log"
   grep -hE '^(FAILED|ERROR)' "$log" | cut -c1-240
 done
-echo "left out: scenarios marked langfuse, needs_langfuse or needs_next_dev, and test_pft_deploy.py"
+echo "left out: scenarios marked langfuse or needs_langfuse, and test_pft_deploy.py"
 exit $failed

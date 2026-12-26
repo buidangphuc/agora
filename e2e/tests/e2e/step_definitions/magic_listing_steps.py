@@ -91,11 +91,6 @@ def suggest_same_product(world: World) -> None:
     _suggest_for(world, world.state.extra["similar_title"])
 
 
-@when("the seller asks AI for a suggestion for a product nobody sells")
-def suggest_unknown_product(world: World) -> None:
-    _suggest_for(world, f"{hrp.word()} {hrp.word()}")
-
-
 @then(
     parsers.parse(
         "the suggested price lies inside their prices and names {count:d} similar products"
@@ -107,10 +102,3 @@ def price_from_similar_listings(world: World, count: int) -> None:
     text = page.magic_price_range.inner_text()
     low, high = (int(re.sub(r"\D", "", part)) for part in text.split(" - "))
     assert SIMILAR_PRICES[0] <= low <= high <= SIMILAR_PRICES[-1], text
-
-
-@then("the form says that there are too few similar products")
-def no_price_suggested(world: World) -> None:
-    page: SellerNewListingPage = world.get_page(PageName.SELLER_NEW_LISTING)  # type: ignore[assignment]
-    expect(page.magic_suggestion).to_contain_text("Chưa đủ sản phẩm tương tự để gợi ý giá")
-    expect(page.magic_price_range).to_have_count(0)

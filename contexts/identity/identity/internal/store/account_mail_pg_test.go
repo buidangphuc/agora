@@ -2,6 +2,7 @@ package store_test
 
 import (
 	"context"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"sync"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
@@ -358,5 +360,58 @@ func TestExportReadsTheEmailAddresses(t *testing.T) {
 	}
 	if a := got.Account; a.Email != "an@example.com" || a.PendingEmail != "binh@example.com" || a.EmailVerifiedAt == nil || !a.EmailVerifiedAt.Equal(mailNow) {
 		t.Fatalf("exported addresses = %+v", a)
+	}
+}
+
+func tablesHolding(t testing.TB, pool *pgxpool.Pool, text string) []string {
+	t.Helper()
+	rows, err := pool.Query(context.Background(), `SELECT table_name FROM information_schema.tables WHERE table_schema = current_schema() AND table_type = 'BASE TABLE'`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tables, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil || len(tables) == 0 {
+		t.Fatalf("tables = %v, %v", tables, err)
+	}
+	var holding []string
+	for _, table := range tables {
+		var n int
+		q := `SELECT count(*) FROM ` + pgx.Identifier{table}.Sanitize() + ` r WHERE strpos(lower(r::text), $1) > 0 OR strpos(lower(r::text), $2) > 0`
+		if err := pool.QueryRow(context.Background(), q, text, hex.EncodeToString([]byte(text))).Scan(&n); err != nil {
+			t.Fatalf("scan %s: %v", table, err)
+		}
+		if n > 0 {
+			holding = append(holding, table)
+		}
+	}
+	return holding
+}
+
+func TestNoTableHoldsTheAddressesOfAnErasedUser(t *testing.T) {
+	pool, repo := mailEnv(t, "u-gone")
+	const confirmed, pending = "confirmed@example.com", "pending@example.com"
+	setPending(t, repo, "u-gone", confirmed, "m-1", mailNow)
+	issue(t, repo, "m-1", "h-1", mailNow)
+	if err := repo.ConfirmEmail(context.Background(), "h-1", mailNow); err != nil {
+		t.Fatal(err)
+	}
+	setPending(t, repo, "u-gone", pending, "m-2", mailNow)
+	for _, address := range []string{confirmed, pending} {
+		if len(tablesHolding(t, pool, address)) == 0 {
+			t.Fatalf("setup: %s is not stored", address)
+		}
+	}
+
+	markDue(t, pool, "u-gone", mailNow, mailNow)
+	if erased, err := repo.EraseOne(context.Background(), "u-gone", mailNow, revokeEnqueue, userErasedEnqueue("")); err != nil || !erased {
+		t.Fatalf("EraseOne = %v, %v", erased, err)
+	}
+	for _, address := range []string{confirmed, pending} {
+		if tables := tablesHolding(t, pool, address); len(tables) != 0 {
+			t.Errorf("%s is still in %v", address, tables)
+		}
+	}
+	if n := intOf(t, pool, `SELECT count(*) FROM account_mails WHERE user_id = 'u-gone'`); n != 0 {
+		t.Errorf("mails of the erased user = %d, want 0", n)
 	}
 }

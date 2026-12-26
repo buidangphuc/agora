@@ -15,11 +15,13 @@ only `UserStatusChanged` (`order-lifecycle-guards`) and SHALL ignore the rest.
 - **GIVEN** buyer U has 3 orders with recipient "Nguyễn Văn A", phone "0901234567" and a street address, one return with reason "Hàng bị vỡ", and 2 cart items
 - **WHEN** a `UserErased` event for U is consumed
 - **THEN** all 3 orders read recipient name, phone, street, ward name and province name "Đã xóa" and have no unit code, the return reason reads "Đã xóa", U has 0 cart items, and order ids, `buyer_id`, `seller_id`, `total_amount`, items and shipments are byte-identical to before
+- **VERIFIED BY**: `contexts/ordering/order/internal/events/user_erased_contract_test.go` `TestTheErasureThatIdentityProducesMasksTheOrdersOfThatUser`; `contexts/ordering/order/internal/store/user_erasure_test.go` `TestEraseUser`
 
 #### Scenario: ORD-2 Another user's data is untouched
 - **GIVEN** users U and W each have orders, returns and cart items
 - **WHEN** a `UserErased` event for U is consumed
 - **THEN** W's orders, returns and cart items are unchanged
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/user_erasure_test.go` `TestEraseUser`
 
 #### Scenario: ORD-3 A redelivered event changes nothing
 - **GIVEN** a `UserErased` event for U was consumed
@@ -58,6 +60,7 @@ only `UserStatusChanged` (`order-lifecycle-guards`) and SHALL ignore the rest.
 - **GIVEN** U's data was erased and a seller S owns one of U's orders
 - **WHEN** S reads that order through `GetOrder`
 - **THEN** the order returns with recipient name "Đã xóa", its original total and items, and the call succeeds
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/user_obligations_test.go` `TestGetOrderAfterBuyerErasure`; `contexts/ordering/order/internal/store/user_erasure_test.go` `TestEraseUser`
 
 #### Scenario: Seller ban: Erasing a user removes the stored ban
 - **WHEN** a `UserErased` event arrives for a user whose ban is stored

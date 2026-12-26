@@ -5,6 +5,7 @@ import json
 
 import pytest
 from _fake_redis import FakeRedis, closed_port_url
+from _selection_fixtures import seasonal_noisy
 
 from forecast.cli import main
 
@@ -130,3 +131,24 @@ def test_missing_export_file_exits_2_and_writes_no_key(env, tmp_path, redis_srv,
     assert "order_facts.parquet" in capsys.readouterr().err
     assert redis_srv.keys() == []
     assert redis_srv.write_log == []
+
+
+@pytest.mark.parametrize("trend", [True, False])
+def test_every_published_label_agrees_with_the_published_errors(
+    write_order_facts, env, tmp_path, redis_srv, trend
+):
+    rows = [
+        ("S1", f"L{n}", int(units), DAY0 - dt.timedelta(days=83 - day), "PAID", "b1")
+        for n in range(8)
+        for day, units in enumerate(seasonal_noisy(84, n) if trend else [5] * 84)
+    ]
+    write_order_facts(tmp_path / "in", rows)
+    env(redis_srv.url)
+    assert main(["run"]) == 0
+    published = {key: json.loads(redis_srv.store[key.encode()][0]) for key in redis_srv.keys()}
+    meta = published.pop("fc:v1:meta")
+    assert meta["status"] == "ok"
+    assert set(published) == {f"fc:v1:seller:S1:L{n}" for n in range(8)}
+    assert (meta["wape"] < meta["baseline_wape"]) is trend
+    wanted = "lgbm_quantile_v1" if trend else "seasonal_naive_v1"
+    assert {payload["model_version"] for payload in published.values()} == {wanted}

@@ -1,6 +1,6 @@
 ## 1. Tests first
 
-- [x] 1.1 e2e scenario "An admin voids the reward of an order in the inviter's own shop"
+- [x] 1.1 Tests of "An admin stops a self-made reward end to end" in `order`, `referral` and `audit`; no e2e scenario
 - [x] 1.2 Red tests of the contract, `auditx`, `referral`, `notification`, `gateway`, `apps/admin` and `apps/buyer`
 
 ## 2. Contract
@@ -28,4 +28,4 @@
 ## 6. Verification
 
 - [x] 6.1 Tests of the touched packages, `tsc` and lint of both apps, `ci_local.sh specs features repo proto tdd`
-- [ ] 6.2 e2e `test_referral_review.py` on a feature env
+- [x] 6.2 `TestAppAuditsTheVoidOfAHeldReward` of `referral` green

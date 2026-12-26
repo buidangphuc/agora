@@ -27,7 +27,6 @@ DATASET = "chat-mock"
 EVALUATORS = ("relevance", "groundedness", "safety_scope", "language_tone")
 JUDGE_BUDGET_S = 120
 EXPERIMENT_BUDGET_S = 300
-RULES_PATH = "/api/public/v2/evaluation-rules"
 KEYED_PATH = "/api/public/v2/observations"
 
 
@@ -234,16 +233,3 @@ def assert_no_scores(trace_id: str, since: str, budget_s: float = JUDGE_BUDGET_S
         got = judge_scores(trace_id, since)
         assert not got, f"trace {trace_id} unexpectedly got judge scores {sorted(got)}"
         time.sleep(5)
-
-
-def snapshot() -> dict:
-    evaluators = paged("/api/public/v2/evaluators")
-    rules = paged(RULES_PATH)
-    items = paged("/api/public/dataset-items", datasetName=DATASET)
-    connections = paged("/api/public/llm-connections")
-    return {
-        "evaluators": evaluators,
-        "rules": rules,
-        "connections": connections,
-        "item_count": len(items),
-    }

@@ -16,6 +16,7 @@ import (
 	"google.golang.org/grpc/health/grpc_health_v1"
 	reflectionpb "google.golang.org/grpc/reflection/grpc_reflection_v1"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
@@ -24,6 +25,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/config"
+	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 )
 
@@ -457,5 +459,45 @@ func TestSessionSweeperRunsAtStart(t *testing.T) {
 	}
 	if n := count(`SELECT count(*) FROM login_history WHERE id = 'lh-new'`); n != 1 {
 		t.Errorf("recent login rows = %d, want 1", n)
+	}
+}
+
+func TestSuspensionSweepRunsAtStartAndAnnouncesTheActiveUser(t *testing.T) {
+	url := migratedURL(t)
+	execSQL(t, url, `INSERT INTO users (id, phone, password_hash, roles, status, status_reason, status_until) VALUES
+		('u-over', 'over', 'h', '{seller}', 'suspended', 'scam', now() - interval '1 minute'),
+		('u-still', 'still', 'h', '{seller}', 'suspended', 'scam', now() + interval '1 hour')`)
+	r := start(t, newSettings(t, url, deadBroker))
+	waitServing(t, r)
+
+	db := dial(t, url)
+	statusOf := func(id string) (st string) {
+		if err := db.QueryRow(context.Background(), `SELECT status FROM users WHERE id = $1`, id).Scan(&st); err != nil {
+			t.Fatalf("status of %s: %v", id, err)
+		}
+		return st
+	}
+	testkit.Eventually(t, 10*time.Second, func() bool { return statusOf("u-over") == "active" })
+	if st := statusOf("u-still"); st != "suspended" {
+		t.Errorf("user inside the suspension = %s, want suspended", st)
+	}
+	if n := queryInt(t, url, `SELECT count(*) FROM identity_outbox_events`); n != 1 {
+		t.Fatalf("events = %d, want one for the user whose suspension ended", n)
+	}
+	var raw []byte
+	if err := db.QueryRow(context.Background(), `SELECT payload FROM identity_outbox_events WHERE aggregate_id = 'u-over'`).Scan(&raw); err != nil {
+		t.Fatal(err)
+	}
+	var env eventsv1.EventEnvelope
+	if err := proto.Unmarshal(raw, &env); err != nil {
+		t.Fatal(err)
+	}
+	var ev identityv1.UserStatusChanged
+	if err := proto.Unmarshal(env.GetPayload(), &ev); err != nil {
+		t.Fatal(err)
+	}
+	if env.GetType() != "platform.identity.v1.UserStatusChanged" || env.GetEventId() == "" || ev.GetUserId() != "u-over" ||
+		ev.GetStatus() != identityv1.UserStatus_USER_STATUS_ACTIVE || ev.GetPreviousStatus() != identityv1.UserStatus_USER_STATUS_SUSPENDED || ev.GetChangedAt() == nil {
+		t.Fatalf("envelope %q %q with %v, want u-over from suspended to active", env.GetType(), env.GetEventId(), &ev)
 	}
 }
