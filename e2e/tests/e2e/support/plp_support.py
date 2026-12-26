@@ -240,28 +240,3 @@ def message_of(resp: httpx.Response) -> str:
 
 def describe(resp: httpx.Response) -> dict[str, Any]:
     return {"status": resp.status_code, "code": code_of(resp), "body": resp.text[:300]}
-
-
-# gRPC clients keep a restarted peer's old IP and re-resolve at most every ~30 s, so
-# a single 200 right after a restart does not mean every caller has reconnected.
-RESTART_SETTLE_S = 35.0
-
-
-def wait_payment_up(w: OicWorld, seller: Actor, timeout: float = 120.0) -> None:
-    """Block until payment is stably reachable through the gateway after a restart.
-
-    Waits until its container has been up for RESTART_SETTLE_S and three consecutive
-    wallet reads succeed (deadline loop, no fixed sleep).
-    """
-    deadline = time.monotonic() + timeout
-    streak = 0
-    while time.monotonic() < deadline:
-        try:
-            ok_now = post(w, seller, PAYMENT, "GetWalletBalance", {}).status_code == 200
-        except httpx.HTTPError:
-            ok_now = False
-        streak = streak + 1 if ok_now else 0
-        if streak >= 3 and stack.container_age_s("payment") >= RESTART_SETTLE_S:
-            return
-        time.sleep(1)
-    raise TimeoutError("payment did not come back stably")

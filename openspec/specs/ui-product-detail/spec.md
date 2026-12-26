@@ -394,6 +394,7 @@ calling `reset()`.
 
 - **WHEN** the listing fetch fails with a non-NotFound error
 - **THEN** an error `Alert` with a "Thử lại" button is shown, and clicking it re-renders the route
+- **VERIFIED BY**: `apps/buyer/src/lib/gateway/listings.test.ts` `getListing rethrows non-NotFound errors`; `apps/buyer/src/app/(shop)/listing/[id]/states.test.tsx` `renders an error Alert whose Thử lại action calls reset()`; `apps/buyer/src/app/errorRetry.test.tsx` `route error boundaries: retry re-fetches server data`
 
 #### Scenario: The loading skeleton matches the final layout
 

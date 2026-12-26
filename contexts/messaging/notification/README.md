@@ -175,7 +175,7 @@ to exist.
 
 ## Spec and verification
 
-- Feature manifest: `FEATURES.yaml` (180 features: 6 `automated`, 174 `not-testable`). Each `automated` feature has a `covered_by` scenario in `e2e`.
+- Feature manifest: `FEATURES.yaml` (180 features: 5 `automated`, 175 `not-testable`). Each `automated` feature has a `covered_by` scenario in `e2e`.
 - Verify coverage: `make -C e2e features-check`; verify a change:
   `make -C e2e spec-check CHANGE=<id>`.
 - Changes go through OpenSpec (`openspec/changes/<id>` at the repo root), per the root README's ASDLC.

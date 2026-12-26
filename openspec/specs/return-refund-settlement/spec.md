@@ -102,6 +102,7 @@ the credited seller exactly as `seller-refund-deduction` requires. This SHALL ho
 - **THEN** the return reads `REFUNDED` as soon as the call returns
 - **AND** after the restart, within the settle window, the payment reads `PARTIALLY_REFUNDED` with a refunded amount
   of 200000, and the seller has exactly one `REFUND_DEDUCTION` of -200000 for the return
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/return_refund_test.go` `TestReturnRefund_Handler`; `contexts/payment/payment/internal/app/restart_test.go` `TestAReturnRefundedWhileTheServiceIsStoppedIsAppliedOnceAfterItStartsAgain`
 
 #### Scenario: A redelivered ReturnRefunded does not refund again
 

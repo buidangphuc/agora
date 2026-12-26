@@ -1,8 +1,7 @@
 """Steps for payment-refund-model / return-refund-settlement (area prm-rma).
 
 Black box through the gateway with real, distinct users (one seller and its buyers per scenario).
-The reference of a ledger row (not on the wire) is read with psql. Scenarios that stop payment are
-tagged @destructive in the feature.
+The reference of a ledger row (not on the wire) is read with psql.
 """
 
 from __future__ import annotations
@@ -13,7 +12,6 @@ import uuid
 import pytest
 from pytest_bdd import given, parsers, then, when
 
-from tests.e2e.support import plp_stack as stack
 from tests.e2e.support import plp_support as p
 from tests.e2e.support import prm_rma_support as r
 from tests.e2e.support.oic_order_support import Actor, OicWorld
@@ -43,11 +41,7 @@ def any_step(pattern):
 def prm():
     w = OicWorld()
     w.data.update(returns={})
-    yield w
-    if w.data.get("payment_stopped"):  # never leave the payment service stopped
-        stack.start_payment()
-        stack.wait_settled("payment")  # the next scenario must not hit a stale IP
-        w.data.pop("payment_stopped", None)
+    return w
 
 
 def _seller(w: OicWorld) -> Actor:
@@ -153,17 +147,3 @@ def one_deduction(prm, n, amount, name):
 
 def _count(got: int, want: int) -> None:
     assert got == want, f"{got} ORDER_SETTLEMENT row(s), want {want}"
-
-
-# ── the payment service lifecycle (destructive lane) ────────────────────────────
-@any_step("payment is stopped")
-def stop_payment(prm):
-    stack.stop_payment()
-    prm.data["payment_stopped"] = True
-
-
-@any_step("payment is started again")
-def start_payment(prm):
-    stack.start_payment()
-    prm.data.pop("payment_stopped", None)
-    p.wait_payment_up(prm, _seller(prm))
