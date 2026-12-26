@@ -88,13 +88,13 @@ A poller SHALL copy `main` of the GitHub repository to `ci/agora` every minute. 
 
 ### Requirement: One runner on the host serves one repository
 
-The runner SHALL execute jobs on the host, one at a time, and SHALL be registered for `ci/agora` only. The runner and the poller SHALL start at login. Their
+Two runners SHALL execute jobs on the host, `mac` for the CI and `mac-deploy` for everything that writes to an environment. Each SHALL run one job at a time and SHALL be registered for `ci/agora` only. The runners and the poller SHALL start at login. Their
 environment SHALL contain the directories of the toolchains found at installation, because launchd passes none.
 
 #### Scenario: The runner is limited to one repository and one job
 
-- **WHEN** the runner is installed
-- **THEN** its registration token is scoped to `ci/agora`, its capacity is 1 and its only label runs on the host
+- **WHEN** the runners are installed
+- **THEN** each registration token is scoped to `ci/agora`, each has a folder of its own, the capacity 1 and one label that runs on the host
 - **VERIFIED BY**: `tools/asdlc/tests/test_gitea.py` `test_the_runner_is_limited_to_one_repository_and_one_job`
 
 #### Scenario: The background programs find the toolchains
