@@ -161,11 +161,16 @@ def test_the_store_images_run_the_registry_tests_that_read_them(ci, tmp_path, ch
     ("go", "packages/go/CHANGELOG.md", False),
     ("python", "{ai}/docs/agents/architecture.md", False),
     ("web", "{web}/AGENTS.md", False),
+    ("go", "{order}/FEATURES.yaml", False),
+    ("go", "contracts/FEATURES.yaml", False),
+    ("python", "{ai}/FEATURES.yaml", False),
+    ("web", "{buyer}/FEATURES.yaml", False),
+    ("go", "{order}/FEATURES.yaml {order}/main.go", True),
     ("go", "{order}/README.md {order}/main.go", True),
     ("web", "{buyer}/content/legal/quy-che-hoat-dong.md", True),
     ("python", "{langfuse-setup}/evaluators/relevance.md", True),
 ])
-def test_only_a_doc_change_selects_no_unit(ci, tmp_path, job, changed, tested):
+def test_only_a_doc_or_manifest_change_selects_no_unit(ci, tmp_path, job, changed, tested):
     paths = {name: REAL.path(name) for name in ("order", "ai", "web", "buyer", "langfuse-setup")}
     fake_change(tmp_path, f"-e '{changed.format(**paths)}' | tr ' ' '\\n'")
     out, _ = ci("changed", job)
