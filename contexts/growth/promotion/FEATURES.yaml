@@ -8625,9 +8625,13 @@ features:
       - "When a `UserErased` event for U is consumed"
       - "Then the voucher has `active` false and a `deactivated_at`, U's state row is gone, and the 2 reservations keep their buyer id, `status` and `discount_amount`"
     tags: [promotion, user-erasure]
-    status: automated
-    covered_by: "promotion/user_erasure.feature::PRO-1 Owned vouchers are deactivated and state is deleted"
-    notes: "commerce-user-erasure: e2e in promotion/user_erasure.feature (green: test_promotion_user_erasure.py::test_pro1_owned_vouchers_are_deactivated_and_state_is_deleted)."
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/growth/promotion/internal/consumer/user_erased_contract_test.go::TestTheErasureThatIdentityProducesEndsTheWelcomeVoucher"
+      integration:
+        - "contexts/growth/promotion/internal/store/erasure_test.go::TestEraseUser"
+    notes: "commerce-user-erasure: VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.pro-2-other-users-vouchers-and-state-are-untouched
     title: "PRO-2 Other users' vouchers and state are untouched"
@@ -8728,9 +8732,13 @@ features:
       - "When any caller reserves that voucher code at checkout"
       - "Then the reservation is refused as an inactive voucher and no quota is consumed"
     tags: [promotion, user-erasure]
-    status: automated
-    covered_by: "promotion/user_erasure.feature::PRO-1 Owned vouchers are deactivated and state is deleted"
-    notes: "commerce-user-erasure: e2e in promotion/user_erasure.feature (green: test_promotion_user_erasure.py::test_pro8_a_deactivated_voucher_cannot_be_redeemed)."
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/voucher/voucher_inactive_test.go::TestValidateAndReserve_V1b_inactiveCreatesNoHold"
+      contract:
+        - "contexts/growth/promotion/internal/consumer/user_erased_contract_test.go::TestTheErasureThatIdentityProducesEndsTheWelcomeVoucher"
+    notes: "commerce-user-erasure: VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.pro-9-a-voucher-owner-cannot-trigger-erasure-through-the-api
     title: "PRO-9 A voucher owner cannot trigger erasure through the API"
@@ -9122,8 +9130,11 @@ features:
       - "When a buyer checks in, receives a released reward of 10000 xu and checks in again on the same day"
       - "Then the balance is 10200 xu before and after the second check-in, and the history has two entries"
     tags: [xu-one-account]
-    status: automated
-    covered_by: "promotion/xu_account.feature::XU-10 Check-in and reward are one balance"
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/consumer/xu_reward_test.go::TestACheckInAndARepeatedRewardAreOneBalance"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.xu-account.xu-11-the-history-is-paged-without-gaps
     title: "XU-11 The history is paged without gaps"

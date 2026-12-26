@@ -73,6 +73,7 @@ Every hour, and at start, `promotion` SHALL set the remaining xu of each lot who
 #### Scenario: XU-10 Check-in and reward are one balance
 - **WHEN** a buyer checks in, receives a released reward of 10000 xu and checks in again on the same day
 - **THEN** the balance is 10200 xu before and after the second check-in, and the history has two entries
+- **VERIFIED BY**: `contexts/growth/promotion/internal/consumer/xu_reward_test.go` `TestACheckInAndARepeatedRewardAreOneBalance`
 
 #### Scenario: XU-11 The history is paged without gaps
 - **WHEN** a user with 5 entries of one moment reads pages of 2

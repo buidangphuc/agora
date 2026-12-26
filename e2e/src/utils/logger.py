@@ -26,8 +26,5 @@ class ScenarioLogger:
     def info(self, msg: str) -> None:
         self._emit(logging.INFO, msg)
 
-    def warning(self, msg: str) -> None:
-        self._emit(logging.WARNING, msg)
-
     def error(self, msg: str) -> None:
         self._emit(logging.ERROR, msg)

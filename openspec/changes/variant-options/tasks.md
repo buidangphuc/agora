@@ -36,4 +36,4 @@
 
 ## 8. Common run
 
-- [ ] 8.1 e2e on an index of this branch: `test_variant_option_filters.py` (new), `test_product_detail.py`, `test_d1_pdp.py`, `test_order_bundle_checkout.py`, `test_login_return.py`, `test_emit_tracking.py`, `test_referrer_hygiene.py`, `test_seller_erasure.py`, `test_search_facets.py`
+- [ ] 8.1 e2e on an index of this branch: `test_variant_option_filters.py` (new), `test_product_detail.py`, `test_d1_pdp.py`, `test_order_bundle_checkout.py`, `test_login_return.py`, `test_emit_tracking.py`, `test_seller_erasure.py`, `test_search_facets.py`

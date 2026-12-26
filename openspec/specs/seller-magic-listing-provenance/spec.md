@@ -31,7 +31,7 @@ The seller app SHALL map `request_id` and `model_version` from `MagicListingResp
 #### Scenario: Provenance reaches the warehouse
 - **WHEN** a seller generates a Magic Listing suggestion on the stack with ai on the mock backend
 - **THEN** the stored `ai_interaction` event has `model_version` equal to the response `model_version` and a non-empty `impression_id`
-- **VERIFIED BY**: `e2e/tests/e2e/features/seller/seller_forecast_card.feature` `Provenance reaches the warehouse`
+- **VERIFIED BY**: `apps/seller/src/features/listing/MagicListingAssist.test.tsx` `shown beacon carries request id and model version`; `edge/gateway/internal/edge/collector_contract_test.go` `TestTrackAcceptsEveryBrowserBeaconWithEveryField`; `edge/gateway/internal/events/publisher_test.go` `TestKafkaPublisherPutsTheSignedInUserIntoTheEnvelope`; `contexts/analytics/analytics/internal/events/warehouse_rows_test.go` `TestAnAiInteractionKeepsItsProvenanceInTheWarehouse`
 
 ### Requirement: Missing provenance is omitted, not invented
 The seller app SHALL omit `impressionId` and `modelVersion` from the beacon when `request_id` or `model_version` is an empty string, and SHALL NOT substitute a placeholder or a client-generated id.

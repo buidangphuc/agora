@@ -192,7 +192,7 @@ affected users, increases `eval_consent_sweep_errors_total` and retries on the n
 #### Scenario: ER-27 A withdrawn consent deletes the user's covert labels
 - **WHEN** a buyer with one thumb and two behaviour labels withdraws analytics consent and the sweep runs
 - **THEN** those three rows are gone, and the labels of a buyer who still consents remain
-- **VERIFIED BY**: `e2e/tests/e2e/features/eval/consent_sweep.feature` `Withdrawn consent deletes covert labels`
+- **VERIFIED BY**: `contexts/ai/eval/internal/identity/consent_test.go` `TestTheLookupAsksForAnalyticsAsTheEvalServiceWhoeverCalls`; `contexts/ai/eval/internal/consent/sweep_test.go` `TestWithdrawnConsentDeletesCovertLabels_ER27`
 
 #### Scenario: ER-28 Moderator labels survive the sweep
 - **WHEN** consent is withdrawn by a buyer whose trace has a moderator_review label and the sweep runs

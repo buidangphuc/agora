@@ -16,7 +16,7 @@ workspace root so that relative build contexts resolve:
 | `listing`, `order` | `RESERVATION_TTL=20s`, `RESERVATION_SWEEP_INTERVAL=2s` | expired holds are visible in seconds; placed orders are committed and never swept |
 | `order` | `PAYMENT_DEADLINE=45s`, `PAYMENT_REMINDER_BEFORE=30s`, `LIFECYCLE_SWEEP_INTERVAL=2s`, `AUTO_COMPLETE_AFTER=12s`, `RETURN_WINDOW=20s`, `RETURN_AUTO_APPROVE_AFTER=30s`, `RETURN_AUTO_REFUND_AFTER=90s`, `SHIP_BY_AFTER=60s` | order lifecycle; the auto-approval stays above the auto-complete time, so a return opened right after shipping is still PENDING then; the automatic refund leaves 90 s for a scenario to answer an approved return, so one that needs it APPROVED for longer uses a cash-on-delivery order |
 | `payment` | `PAYOUT_HOLD_WINDOW=20s` | a fresh sale can be paid out (default 7 days) |
-| `analytics` | `PARQUET_EXPORT_INTERVAL_SECONDS=15` | scenarios that wait for the warehouse export wait seconds, not the 5 minutes of the plain stack |
+| `analytics` | `PARQUET_EXPORT_INTERVAL_SECONDS=15` | the warehouse export runs every 15 seconds, not every 5 minutes; no scenario waits for it today |
 | search-indexer | `TOMBSTONE_TTL=30s`, `TOMBSTONE_PURGE_INTERVAL=2s` | the purge scenario; only deleted-listing tombstones are purged |
 | ai | `RECS_RETRIEVE_TIMEOUT_MS=200` | a local Docker stack exceeds the 15 ms product default, and Recommend then answers empty |
 | ai, `llm-fake` | see "The LLM fake" | the real `llm_router` chat path against a provider that fails on request |
@@ -45,24 +45,18 @@ its file.
 
 | Tag | Services | Together with |
 |---|---|---|
-| `@overlay_account_deletion` | `identity` | every overlay below |
-| `@overlay_eval_labeling` | `eval` (`langfuse-worker` when it runs) | every overlay here |
-| `@overlay_ga4_relay_e2e` | `ga4-relay` | every overlay here |
+| `@overlay_eval_labeling` | `eval` (`langfuse-worker` when it runs) | no other scenario overlay exists today |
 
 `langfuse-local` sets `ai` and is applied by its own scenarios.
 
 `@needs_langfuse` marks the eval scenarios that post traces to the local Langfuse: the same run starts the `langfuse`
-profile for them and stops it afterwards. For `@needs_next_dev` it starts the buyer app of the test tree under `next dev` on
-a free port, points `BASE_URL` at it and stops it (log: `next-dev.log` in the state directory of the env); the first run
-installs the npm workspace.
+profile for them and stops it afterwards.
 
 | Overlay | Used by | Effect |
 |---|---|---|
-| `account-deletion.override.yaml` | `identity/account_deletion_erasure.feature`, `identity/account_email_erasure.feature`, `analytics/ga4_relay_claim.feature` (`@overlay_account_deletion`) | `identity` `ACCOUNT_DELETION_CANCEL_WINDOW=20s`, `ACCOUNT_ERASURE_SWEEP_INTERVAL=2s` |
 | `langfuse-local.override.yaml` | `ai/llm_judge.feature` (`@langfuse @destructive`), manual trials | ai `LANGFUSE_*` pointed at the real local Langfuse `http://langfuse-web:3000` with the dev keys `pk-lf-agora-local` / `sk-lf-agora-local` and `LANGFUSE_USER_ID_HMAC_KEY=agora-local-langfuse-hmac`; needs the `langfuse` profile |
-| `eval-labeling.override.yaml` | `eval/*.feature` and `frontend/admin_eval_labeling_ui.feature` (`@overlay_eval_labeling`; `@eval_analytics` needs its Parquet export mount) | publishes `eval` gRPC on `127.0.0.1:${EVAL_HOST_PORT:-50067}` and HTTP on `127.0.0.1:${EVAL_METRICS_HOST_PORT:-18067}`, mounts `${EVAL_ANALYTICS_EXPORT_HOST_DIR:-/tmp/agora-eval-export}` read-only at `/exports/analytics`, and sets short `EVAL_*` worker intervals |
+| `eval-labeling.override.yaml` | `frontend/admin_eval_labeling_ui.feature` (`@overlay_eval_labeling`) | publishes `eval` gRPC on `127.0.0.1:${EVAL_HOST_PORT:-50067}` and HTTP on `127.0.0.1:${EVAL_METRICS_HOST_PORT:-18067}`, and sets short `EVAL_*` worker intervals |
 | `ga4-user-id.override.yaml` | no scenario today (`tools/asdlc/tests/test_agora_env.py` reads it) | `buyer` `GA4_USER_ID_HMAC_KEY` from `E2E_GA4_USER_ID_HMAC_KEY`, a throwaway value that `--with-overlays` generates per run and also gives to the test |
-| `ga4-relay-e2e.override.yaml` | `test_ga4_purchase_relay.py`, `test_ga4_relay_claim.py` | gives `ga4-relay` a secret and an endpoint on the host mock (`GA4_MOCK_PORT`, default 18120; `agora_env.py` gives each env its own) and publishes 50059 |
 
 ## The LLM fake (change ai-path-resilience)
 
@@ -137,19 +131,14 @@ so scenarios that recreate a service keep it. After recreating a service, `docke
 <gateway container>` and wait ~10 s. Restore each recreated service without the overlay afterwards
 (`DC up -d --no-build --no-deps --force-recreate <svc>`). Run each file one at a time:
 `python tools/asdlc/gate_digest.py run --cwd . -- "<e2e env> python -m pytest -q e2e/tests/e2e/step_definitions/<file>"`,
-where `<e2e env>` sets `AGORA_ENV` and names the project's containers (`POSTGRES_CONTAINER`, `REDIS_CONTAINER`,
-`UIF_*`/`PLP_*`/`OIC_INV_*` names, `STACK_NETWORK`, `ANALYTICS_VOLUME`,
+where `<e2e env>` sets `AGORA_ENV` and names the project's containers (`POSTGRES_CONTAINER`, `UIF_*`/`PLP_*` names, `STACK_NETWORK`,
 `KAFKA_BROKERS=localhost:19092`, `DC_WRAPPER`) and, on a project not named `agora`,
 `UIF_COMPOSE_PROJECT=<project>`.
 
 | Group | Test files | Services | Overlays | Env vars | Seed step | Run |
 |---|---|---|---|---|---|---|
-| GA4 purchase relay | `test_ga4_purchase_relay.py`, `test_ga4_relay_claim.py` | redpanda, redis, gateway, identity, listing, ai, order, payment, promotion, `ga4-relay` | `ga4-relay-e2e.override.yaml` on `ga4-relay`; `account-deletion.override.yaml` on `identity` for the claim file | `GA4_MOCK_PORT=18120` | - | both files (~1 min) |
-| LLM routing | `test_apr_routing.py` | `llm-fake`, ai | - | `LLM_FAKE_URL` (default `http://localhost:18099`) | - | each file |
 | UI failure paths (uif) | `test_uif_foundation.py`, `test_uif_pdp.py` | base stack, seller app | - | `UIF_COMPOSE_PROJECT=<project>`, `UIF_<SERVICE>_CONTAINER` | - | each file (stops and restores real containers) |
 | Payment ledger | `test_plp_refund_deduction.py` | base stack | - | `PLP_*_CONTAINER` | - | each file |
 | Metrics | `test_cockpit_metrics.py`, `test_session_revocation.py` | `prometheus`, `otel-collector` (profile `observability`: name them in `up`, with `OTEL_ENABLED=true` for the gateway) | - | `PROMETHEUS_URL` (default `http://localhost:9090`) | - | each file; the denylist expiry scenario can fail right after a gateway restart, rerun the file |
 | Seller categories | `test_seller.py` | base stack, seller app | - | - | `docker exec -i <postgres container> psql -U listing_app -d listing_db < e2e/scripts/seed_base_categories.sql` (inserts the base categories, `ON CONFLICT DO NOTHING`, touches nothing else) | the file |
-| UI catalogue | `test_ui_components.py` | base stack, buyer app under `next dev` (`/dev/ui` only exists there) | - | `BASE_URL=http://localhost:<dev port>` | `cd apps/buyer && NEXT_PUBLIC_GATEWAY_URL=http://localhost:8080 GATEWAY_URL=http://localhost:8080 NEXT_PUBLIC_MEDIA_BASE_URL=http://localhost:9000/listing-images npm run dev -- -p <dev port>` | the file |
 | Hybrid search, assistant grounding | `test_hybrid_retrieval.py`, `test_assistant_grounding.py` | qdrant, `tei-fake`, `modelserve`, `search`, search-indexer, ai | - | `MODELSERVE_URL` (default `http://localhost:18100`) | - | each file |
-| Recsys and featurestore jobs | `test_mlr_ml_recsys.py`, `test_ofb.py`, `test_recsys_auto_train.py`, `test_rgp_generation_publish.py`, `test_rss_recommendation_attribution.py` | the hybrid search row plus `postgres-mlflow`, `minio` and `mlflow`, redis published on the host, `recsys-nearline` | - | `FSM_REDIS_PORT=6379` (the stack's Redis host port), `RECSYS_IMAGE`, `FEATURESTORE_IMAGE`, `ANALYTICS_VOLUME` | one serving generation: `DC --profile featurestore run --rm --no-deps featurestore`, `DC --profile featurestore run --rm --no-deps featurestore-dataset`, `DC --profile jobs run --rm --no-deps recsys` | each file, with a timeout of 2400 s or more |

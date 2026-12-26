@@ -97,7 +97,7 @@ reported `model_version` (`<generation>/<tier>/<ranker>/<arm>`) SHALL be the ser
 
 - **WHEN** a new model is promoted
 - **THEN** within 10 seconds the generation segment of a buyer's `model_version` through the gateway is the new model's version
-- **VERIFIED BY**: `e2e/tests/e2e/features/recommendations/generation_publish.feature` `Serving follows a promotion within seconds`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/recommendation/test_redis_adapters.py` `test_the_pointer_is_memoised_for_five_seconds`; `contexts/ai/ai/tests/unit/test_recommend_servicer.py` `test_the_served_model_version_names_generation_tier_ranker_and_arm_a_buyer_with_precomputed_recommendations_reports_the_user_tier`; `contexts/ai/recsys/tests/test_pipeline_generations.py` `test_successive_promotions_keep_two_generations_and_move_the_pointers`
 
 #### Scenario: A similar-items request reads the vectors of the serving generation
 

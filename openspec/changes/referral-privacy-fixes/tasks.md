@@ -10,4 +10,4 @@
 
 ## 3. Common run
 
-- [ ] 3.1 e2e: `test_referral_user_erasure.py`, `test_share_links.py`
+- [ ] 3.1 e2e: `test_share_links.py`

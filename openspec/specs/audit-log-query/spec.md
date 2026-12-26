@@ -13,7 +13,6 @@
 - **WHEN** an admin queries with target_type "order" and target_id "o-1" while the log holds events for orders "o-1" and "o-2"
 - **THEN** only the events of "o-1" are returned and `page.total` equals their count
 - **VERIFIED BY**: `audit` `internal/rpc` `TestQueryAuditLogFilterByTarget`
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/audit_viewer_ui.feature` `Seeded events paginate end to end - Admin pages through 25 events`
 
 #### Scenario: Action filter is an exact match
 - **WHEN** an admin queries with action "kyc.review" while the log also holds "kyc.reviewed" and "review.hide"
@@ -135,7 +134,7 @@ The `audit_events` table SHALL have the index `idx_audit_events_action_created` 
 #### Scenario: Helper finds seeded events through the gateway
 - **WHEN** the helper seeds two events for a fresh target and queries them as admin
 - **THEN** it returns exactly those two events, newest first
-- **VERIFIED BY**: `e2e/scripts/tests/test_audit_support.py` `test_seeded_events_are_read_back_newest_first_over_every_page`; `contexts/audit/audit/internal/rpc/audit_test.go` `TestQueryAuditLogFilterByTarget`
+- **VERIFIED BY**: `e2e/scripts/tests/test_audit_support.py` `test_events_are_read_newest_first_over_every_page`; `contexts/audit/audit/internal/rpc/audit_test.go` `TestQueryAuditLogFilterByTarget`
 
 #### Scenario: Helper restarts audit after a stop
 - **WHEN** a scenario stops `audit` through the helper and finishes, passing or failing

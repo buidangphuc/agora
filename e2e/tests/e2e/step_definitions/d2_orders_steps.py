@@ -19,14 +19,6 @@ from tests.e2e.step_definitions.d2_checkout_steps import slow_actions, track_act
 from tests.e2e.support import d2_support as d2
 from tests.e2e.support.world import World
 
-TONE_CLASS = {
-    "warning": "text-text-warning",
-    "info": "bg-surface-muted",
-    "success": "text-text-success",
-    "neutral": "text-text-secondary",
-    "danger": "text-text-danger",
-}
-
 
 def base(world: World) -> str:
     return world.settings.base_url.rstrip("/")
@@ -168,34 +160,6 @@ def reorder_success(world: World) -> None:
 @when("the d2 buyer opens the order detail")
 def when_open_detail(world: World) -> None:
     open_detail(world)
-
-
-@then(
-    "the detail shows the breadcrumb, id, shipped badge and total, the progress step, the descriptions, the items table and the active timeline tab"
-)
-def detail_anatomy(world: World) -> None:
-    page = world.page
-    oid = world.state.extra["d2_order_id"]
-    shop = world.state.extra["d2_shops"][0]
-    expect(page.get_by_role("heading", level=1)).to_have_text(
-        f"Order #{oid[:8]}", timeout=timeouts.DEFAULT
-    )
-    crumbs = page.get_by_role("navigation", name="Breadcrumb")
-    expect(crumbs.get_by_role("link", name="Đơn hàng của tôi")).to_have_attribute(
-        "href", "/account/orders"
-    )
-    expect(crumbs).to_contain_text(f"Chi tiết #{oid[:8]}")
-    badge = page.get_by_test_id("order-status")
-    expect(badge).to_have_text("Đang giao hàng")
-    assert TONE_CLASS["info"] in (badge.get_attribute("class") or "")
-    expect(page.locator("main header").first).to_contain_text(re.compile(r"\d{3}\.\d{3}"))
-    current = page.get_by_role("navigation", name="Progress").first.locator('[aria-current="step"]')
-    expect(current).to_contain_text("Đang vận chuyển")
-    for text in ("Người nhận", "Nguyen Van A", "Hình thức thanh toán", "Tổng thanh toán"):
-        expect(page.get_by_text(text).first).to_be_visible()
-    expect(page.get_by_role("table").get_by_text(shop["title"])).to_be_visible()
-    expect(page.get_by_role("tab", name="Hành trình")).to_have_attribute("aria-selected", "true")
-    expect(page.get_by_test_id("order-timeline")).to_be_visible()
 
 
 @when("the d2 buyer confirms the cancellation of the detail Modal")

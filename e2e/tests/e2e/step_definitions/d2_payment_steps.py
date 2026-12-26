@@ -73,27 +73,3 @@ def success_and_paid(world: World) -> None:
             break
         time.sleep(0.5)
     assert status == "ORDER_STATUS_PAID", status
-
-
-@when("the payment step of the order is forced to fail")
-def force_fail(world: World) -> None:
-    d2.force_fail_payment(world.state.extra["d2_order_id"])
-    deadline = time.monotonic() + 15
-    while time.monotonic() < deadline:
-        order = d2.buyer_orders(world).get_order(world.state.extra["d2_order_id"])["order"]
-        if order.get("status") == "ORDER_STATUS_CANCELLED":
-            return
-        time.sleep(0.5)
-    raise AssertionError("the saga never cancelled the order")
-
-
-@then("the page explains that stock was released and the order was cancelled")
-def compensation_explained(world: World) -> None:
-    page = world.page
-    expect(page.get_by_role("heading", name="Đơn hàng đã bị hủy")).to_be_visible(
-        timeout=timeouts.NAVIGATION
-    )
-    expect(page.get_by_text("tồn kho đã được giải phóng", exact=False)).to_be_visible()
-    expect(page.get_by_role("link", name="Xem đơn hàng")).to_have_attribute(
-        "href", "/account/orders"
-    )

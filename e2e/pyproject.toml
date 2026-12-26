@@ -16,9 +16,6 @@ dependencies = [
     "pydantic-settings>=2.5",
     "python-dotenv>=1.0",
     "confluent-kafka>=2.4",
-    "duckdb>=1.1",
-    "mlflow-skinny==3.18.*",
-    "boto3>=1.35",
     "pyyaml>=6.0",
 ]
 
@@ -57,17 +54,13 @@ markers = [
     "freshVisitor: starts with no agora_consent cookie so the consent banner shows (default pre-seeds a grant)",
     "legal_consent: legal versions at Register and the PrivacyService consent ledger (change identity-legal-consent)",
     "account_deletion: account deletion lifecycle, obligations and erasure sweeper (change identity-account-deletion)",
-    "overlay_account_deletion: needs compose/account-deletion.override.yaml on identity (20 s cancel window, 2 s sweep)",
     "overlay_eval_labeling: needs compose/eval-labeling.override.yaml on eval (host ports, short worker intervals)",
-    "overlay_ga4_relay_e2e: needs compose/ga4-relay-e2e.override.yaml on ga4-relay (mock endpoint and secret)",
     "needs_langfuse: posts traces to the local Langfuse, which --with-overlays starts for the run",
-    "needs_next_dev: needs the buyer app under next dev, which --with-overlays starts for the run",
     "legal_pages: legal pages and footer (change frontend-legal-pages)",
     "legal_signup: sign-up acceptance of Terms and Privacy (change frontend-legal-pages)",
     "account_privacy_ui: account privacy page consent, export and deletion (change frontend-account-privacy)",
     "eval_dashboards: LLM eval Grafana folder and eval-db datasource (change eval-dashboards); needs the observability services and an eval that migrated eval_db; recreates grafana, so it runs in the serial lane",
     "langfuse: needs the langfuse compose profile and compose/langfuse-local.override.yaml (change add-langfuse-llm-observability); never in the standing run, select with -m langfuse",
-    "slow: waits on a real timer (a prune cycle, an expiry) and takes over a minute",
     "seller_kyc_ui: seller verification page, payout notice and public verified badge (change seller-kyc-ui)",
     "kyc_queue: admin KYC verification tab at /admin/cases?tab=kyc (change admin-kyc-queue)",
     "lifecycle_ui: order lifecycle buyer and seller UI (change frontend-order-lifecycle)",
@@ -81,15 +74,8 @@ markers = [
     "needsOrder: Before-seeds a PENDING order with items for testing",
     "notification: notification delivery, alerts, and badges",
     "analytics: analytics warehouse, funnels, and tracking",
-    "recsys: recsys pipelines, evaluation, and models",
-    "batch: batch processing and offline pipelines",
     "integration: end-to-end multi-service integration tests",
     "handoff: one-time hand-off code that opens a session on the other app (change identity-sso-handoff)",
-    "eval: eval labelling, review, feedback and operations over gRPC (change eval-labeling-service)",
-    "eval_judges: judge-human agreement and Langfuse write-back (change eval-labeling-service)",
-    "eval_covert: review items, buyer thumbs, consent sweep and behaviour labels (change eval-labeling-service)",
-    "eval_analytics: needs the Parquet export mount of compose/eval-labeling.override.yaml (change eval-labeling-service)",
-    "eval_ops: run history, metrics, dashboard views, retention and erasure (change eval-labeling-service)",
 ]
 
 [tool.ruff]

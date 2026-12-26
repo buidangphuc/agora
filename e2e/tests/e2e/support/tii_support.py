@@ -1,30 +1,14 @@
 """Shared helpers for the tracking-ingest-integrity scenarios (area tii-e2e).
 
-Black box through the public gateway edge (`POST /api/track`), observed in the analytics DuckDB
-warehouse. The image is distroless (no `docker exec`) and DuckDB allows one writer, so the live file
-cannot be opened concurrently. `warehouse_rows` therefore `docker cp`s `analytics.duckdb` and
-`analytics.duckdb.wal` into a temp dir and opens the COPY read-only with the `duckdb` Python package (a
-read-only open replays the WAL). A copy can be torn while the sink writes, so it is polled and re-copied
-until the expected rows appear.
-
-Container and path come from the environment with the local `agora` compose defaults:
-
-    ANALYTICS_CONTAINER   agora-analytics-1
-    WAREHOUSE_DB_PATH          /data/analytics.duckdb
+Black box through the public gateway edge (`POST /api/track`).
 """
 
 from __future__ import annotations
 
 import base64
 import json
-import os
-import shutil
-import subprocess
-import tempfile
 import time
 import uuid
-from collections.abc import Callable
-from pathlib import Path
 from typing import Any
 
 import httpx
@@ -35,7 +19,6 @@ from src.constants import legal_versions as legal
 from src.utils import data as fake
 
 PASSWORD = "Sup3r-secret-pass!"
-WAREHOUSE_TIMEOUT_S = 90.0
 
 
 def gateway_url() -> str:
@@ -95,84 +78,3 @@ def jwt_subject(token: str) -> str:
     payload = token.split(".")[1]
     payload += "=" * (-len(payload) % 4)
     return str(json.loads(base64.urlsafe_b64decode(payload))["sub"])
-
-
-# ── Warehouse ────────────────────────────────────────────────────────────
-def analytics_container() -> str:
-    return os.getenv("ANALYTICS_CONTAINER", "agora-analytics-1")
-
-
-def warehouse_path() -> str:
-    return os.getenv("WAREHOUSE_DB_PATH", "/data/analytics.duckdb")
-
-
-def _copy_warehouse(dest: Path, container: str = "", path: str = "") -> Path:
-    """docker cp the DuckDB file and its WAL into `dest`; returns the copied db path."""
-    src = path or warehouse_path()
-    for suffix in ("", ".wal"):
-        res = subprocess.run(
-            ["docker", "cp", f"{container or analytics_container()}:{src}{suffix}", str(dest)],
-            capture_output=True,
-            text=True,
-            timeout=60,
-        )
-        if res.returncode != 0 and suffix == "":
-            raise RuntimeError(f"docker cp of {src} failed: {res.stderr.strip()}")
-        # A missing .wal just means the sink has checkpointed; tolerated.
-    return dest / Path(src).name
-
-
-def warehouse_query(
-    sql: str, params: list[Any] | None = None, container: str = "", path: str = ""
-) -> list[tuple]:
-    """One read-only query against a fresh copy of a live DuckDB file (default: the warehouse)."""
-    import duckdb  # imported lazily: only the warehouse scenarios need it
-
-    tmp = Path(tempfile.mkdtemp(prefix="tii-wh-"))
-    try:
-        db = _copy_warehouse(tmp, container, path)
-        con = duckdb.connect(str(db), read_only=True)
-        try:
-            return con.execute(sql, params or []).fetchall()
-        finally:
-            con.close()
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
-
-
-def warehouse_rows(
-    sql: str,
-    params: list[Any] | None = None,
-    *,
-    until: Callable[[list[tuple]], bool] = bool,
-    settle_s: float = 0.0,
-    timeout_s: float = WAREHOUSE_TIMEOUT_S,
-) -> list[tuple]:
-    """Poll `sql` on fresh copies until `until(rows)` holds, then return the rows.
-
-    The sink batches writes and a copy can be torn (duckdb.Error), so failures are retried.
-    With `settle_s`, once `until` holds the query is repeated after that pause and must still
-    hold: this is what makes "exactly one row" meaningful rather than "one row so far".
-    The last rows (or the last error) are reported when the deadline passes.
-    """
-    deadline = time.monotonic() + timeout_s
-    last: list[tuple] = []
-    last_err: Exception | None = None
-    while time.monotonic() < deadline:
-        try:
-            last = warehouse_query(sql, params)
-            last_err = None
-            if until(last):
-                if not settle_s:
-                    return last
-                time.sleep(settle_s)
-                last = warehouse_query(sql, params)
-                if until(last):
-                    return last
-        except Exception as exc:  # noqa: BLE001 - torn copy / not yet created: retry
-            last_err = exc
-        time.sleep(2.0)
-    raise AssertionError(
-        f"warehouse never satisfied the expectation within {timeout_s:.0f}s; "
-        f"last rows={last!r} last error={last_err!r}"
-    )

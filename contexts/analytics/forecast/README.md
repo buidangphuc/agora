@@ -72,7 +72,7 @@ Gate: `UNITS=forecast tools/asdlc/ci_local.sh python`. No lint tooling is config
 ## 7. Spec and verification
 
 OpenSpec changes `forecast-nightly-job`, `order-facts-corrections` and `vietnam-business-day`; behaviours are listed in `FEATURES.yaml` and verified by
-`tests/` and `e2e/tests/e2e/features/forecast/nightly_forecast.feature`.
+`tests/`; no e2e scenario.
 
 ## 8. Gotchas
 

@@ -22,7 +22,7 @@ every call. When the caller has neither id, or the flag is disabled or does not 
 
 - **WHEN** 40 distinct anonymous visitors request homepage recommendations while the 50/50 flag is enabled
 - **THEN** the responses contain both arm `recs-home-feed-ranker:control` and arm `recs-home-feed-ranker:similarity`
-- **VERIFIED BY**: `e2e/tests/e2e/features/recommendations/experiment_arms.feature` `The similarity arm changes the ranker segment`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/test_experiment_arms.py` `test_similarity_arm_changes_the_ranker_segment_only`; `contexts/ai/ai/tests/unit/test_experiment_arms.py` `test_control_variant_without_attachment_keeps_default_ranker`; `contexts/ai/ai/tests/unit/test_seed_flipt_flags.py` `test_seeding_creates_a_disabled_flag_with_both_variants`
 
 #### Scenario: A disabled flag means no arm
 
@@ -84,7 +84,7 @@ logged. So an experiment never reports a variant whose setting did not run.
 
 - **WHEN** a visitor is assigned the `similarity` variant whose attachment is `{"ranking":{"model":"cosine_rank"}}`
 - **THEN** the ranker segment of `model_version` is `similarity` and the tier segment is the one the default ladder would produce
-- **VERIFIED BY**: `e2e/tests/e2e/features/recommendations/experiment_arms.feature` `The similarity arm changes the ranker segment`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/test_experiment_arms.py` `test_similarity_arm_changes_the_ranker_segment_only`; `contexts/ai/ai/tests/unit/test_seed_flipt_flags.py` `test_similarity_variant_carries_the_ranker_attachment_and_control_none`
 
 #### Scenario: An attachment cannot change the ladder
 

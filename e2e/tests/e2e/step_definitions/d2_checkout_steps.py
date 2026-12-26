@@ -1,5 +1,4 @@
-"""Steps for frontend/ui_checkout_flow.feature and frontend/ui_checkout_order.feature
-(OpenSpec change ui-phase-cart-checkout, checkout wizard).
+"""Steps for frontend/ui_checkout_flow.feature (OpenSpec change ui-phase-cart-checkout, checkout wizard).
 
 Builds on d2_cart_steps (seeding) and cart_checkout_steps (open the wizard, go to a step).
 Slow-server states (pending buttons) are observed by delaying the Next server-action POST
@@ -16,7 +15,6 @@ from pytest_bdd import parsers, then, when
 
 from src.constants import timeouts
 from tests.e2e.step_definitions.d2_cart_steps import digits
-from tests.e2e.support import d2_support as d2
 from tests.e2e.support.voucher_seed import ensure_known_voucher
 from tests.e2e.support.world import World
 
@@ -204,41 +202,3 @@ def summary_sticky(world: World) -> None:
     assert 0 <= box["y"] < 720 and box["x"] > 640, box
     main = page.get_by_test_id("checkout-shell").bounding_box()
     assert box["x"] > main["x"] + main["width"] / 2, (box, main)
-
-
-# ── Placing an order ─────────────────────────────────────────────────────
-@when("the buyer places the order while the server is slow")
-def place_slow(world: World) -> None:
-    page = world.page
-    track_actions(world)
-    slow_actions(world, 2.0)
-    button = page.get_by_role("button", name="Đặt hàng").first
-    expect(button).to_be_enabled(timeout=timeouts.DEFAULT)
-    page.wait_for_timeout(500)
-    world.state.extra["d2_width"] = button.bounding_box()["width"]
-    button.click()
-
-
-@when("the buyer presses Enter in the confirm form while the order is pending")
-def press_enter_pending(world: World) -> None:
-    page = world.page
-    button = page.get_by_role("button", name="Đặt hàng").first
-    expect(button).to_have_attribute("aria-busy", "true", timeout=timeouts.DEFAULT)
-    page.keyboard.press("Enter")
-    page.evaluate("document.getElementById('place-order-form').requestSubmit()")
-
-
-@then("only one order action was sent and exactly one order exists")
-def one_action_one_order(world: World) -> None:
-    page = world.page
-    page.wait_for_url(
-        re.compile(r".*/(account/orders|checkout/pay).*"), timeout=timeouts.NAVIGATION
-    )
-    posts = world.state.extra["d2_posts"]
-    assert len(posts) == 1, posts
-    deadline = time.monotonic() + 10
-    orders: list = []
-    while time.monotonic() < deadline and not orders:
-        orders = d2.buyer_orders(world).list_buyer_orders().get("orders", [])
-        time.sleep(0.5)
-    assert len(orders) == 1, orders

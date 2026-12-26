@@ -67,8 +67,13 @@ features:
   - analytics
   - batch
   - ml
-  status: automated
-  covered_by: "analytics/net_order_facts.feature::The forecast counts net units"
+  status: not-testable
+  tests:
+    contract:
+    - "contexts/analytics/analytics/internal/events/order_contract_test.go::TestTheSaleAndTheCancelThatOrderProducesBecomeOppositeFacts"
+    integration:
+    - "contexts/analytics/forecast/tests/test_extract_net_units.py::test_the_job_forecasts_the_net_units_and_skips_a_cancelled_listing"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: forecast.nightly-cancel-lowers-the-sale-day
   title: "FNJ-22 A cancel lowers the day of the sale"
   persona: seller
@@ -243,9 +248,13 @@ features:
   - analytics
   - batch
   - ml
-  status: automated
-  covered_by: "forecast/nightly_forecast.feature::A label never overstates the model"
-  notes: "forecast-nightly-job: e2e forecast/nightly_forecast.feature::A label never overstates the model passed on env docs-ai-data (2026-11-16)"
+  status: not-testable
+  tests:
+    unit:
+    - "contexts/analytics/forecast/tests/test_model_selection.py::test_label_never_overstates_model"
+    integration:
+    - "contexts/analytics/forecast/tests/test_cli_exit_codes.py::test_every_published_label_agrees_with_the_published_errors"
+  notes: "forecast-nightly-job: VERIFIED BY the tests above; no e2e scenario."
 - id: forecast.nightly-run-summary
   title: FNJ-15 The summary counts the run
   persona: seller

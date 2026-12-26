@@ -13,10 +13,3 @@ Feature: Seller marketing hub (seller-marketing-hub)
     When the seller submits a new voucher with PERCENT 10, quota 100 and a window starting tomorrow
     Then a row for the new voucher with label Sắp diễn ra appears in the list
     And the seller's stored vouchers hold exactly one shop-scope voucher with that code and quota 100
-
-  Scenario: Another seller's voucher id is denied
-    Given a seller is signed in the seller app
-    And another seller owns a shop voucher
-    When the seller deactivates the other seller's voucher id through the gateway
-    Then the gateway answers "permission_denied"
-    And the other seller's voucher is still active

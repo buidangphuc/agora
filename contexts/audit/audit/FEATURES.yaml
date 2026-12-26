@@ -86,16 +86,15 @@ features:
     tags:
     - security
     - audit
-    status: automated
-    covered_by: "frontend/audit_viewer_ui.feature::Seeded events paginate end to end - Admin pages through 25 events"
+    status: not-testable
     tests:
       unit:
-        - "contexts/audit/audit/internal/rpc/audit_test.go::TestQueryAuditLogFilterByTarget"
-      integration:
-        - "contexts/audit/audit/internal/store/store_test.go::TestRepositoryFilterParity"
+      - "contexts/audit/audit/internal/rpc/audit_test.go::TestQueryAuditLogFilterByTarget"
       contract:
-        - "edge/gateway/internal/edge/audit_test.go::TestQueryAuditLogForwardsFilters"
-    notes: "The scenario opens the audit page filtered to one target; the exact set and the total are in the tests above."
+      - "edge/gateway/internal/edge/audit_test.go::TestQueryAuditLogForwardsFilters"
+      integration:
+      - "contexts/audit/audit/internal/store/store_test.go::TestRepositoryFilterParity"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: audit.qf-action-filter-is-an-exact-match
     title: Action filter is an exact match
     persona: admin

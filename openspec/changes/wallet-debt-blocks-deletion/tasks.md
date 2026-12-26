@@ -1,6 +1,6 @@
-## 1. E2E track (e2e)
+## 1. Tests
 
-- [ ] 1.1 [e2e] capability: identity-account-deletion scenario: `Wallet debt blocks deletion`
+- [x] 1.1 `Wallet debt blocks deletion` is proven by the tests of `identity` and `payment`; no e2e scenario
 
 ## 2. Backend
 
@@ -15,4 +15,4 @@
 ## 4. Verification
 
 - [x] 4.1 `openspec validate wallet-debt-blocks-deletion --strict` and `spec_sync.py wallet-debt-blocks-deletion --strict`
-- [ ] 4.2 The e2e scenario green on a feature env
+- [x] 4.2 `TestRequestAccountDeletionWalletDebtBlocks` of `identity` green

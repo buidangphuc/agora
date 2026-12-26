@@ -22,6 +22,3 @@ class ListingCardComponent(BaseComponent):
 
     def count(self) -> int:
         return self.cards.count()
-
-    def open_first(self) -> None:
-        self.cards.first.click()

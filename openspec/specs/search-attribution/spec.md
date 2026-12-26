@@ -130,6 +130,7 @@ The `/search` page SHALL pass `SearchListingsResponse.request_id` of the respons
 #### Scenario: Impression and click carry the identity
 - **WHEN** a buyer opens `/search?q=laptop` and clicks the first result
 - **THEN** the impression beacons and the click beacon each carry `impression_id` equal to the page's response `request_id` and `model_version` equal to the response `model_version`
+- **VERIFIED BY**: `apps/buyer/src/lib/gateway/search.test.ts` `[Search page beacons carry the response identity] returns requestId and modelVersion of the response`; `apps/buyer/src/features/search/SearchBlocks.attribution.test.tsx` `[Search page beacons carry the response identity] every impression carries impressionId, modelVersion and placementId search_results`; `apps/buyer/src/features/search/SearchBlocks.attribution.test.tsx` `the click beacon of a result carries the identity of the impressions`
 
 #### Scenario: Re-sorting gets a new impression id
 - **WHEN** a buyer opens `/search?q=laptop` and then picks a different sort

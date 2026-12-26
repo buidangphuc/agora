@@ -278,8 +278,8 @@ Database tests run against Docker Postgres and never skip; a skip is a gate fail
 
 ## Spec and verification
 
-- `FEATURES.yaml` declares 588 features: 15 `automated` (each with a `covered_by` scenario, for example in
-  `e2e/tests/e2e/features/promo/` and `security/promotion_access.feature`), 572 `not-testable` and 1 `planned` (`grep -c '^  - id:'` and `grep -c 'status: <s>'` on `FEATURES.yaml`).
+- `FEATURES.yaml` declares 641 features: 15 `automated` (each with a `covered_by` scenario, for example in
+  `e2e/tests/e2e/features/promo/` and `security/promotion_access.feature`) and 626 `not-testable` (`grep -c '^  - id:'` and `grep -c 'status: <s>'` on `FEATURES.yaml`).
 - Verify coverage with `make -C e2e features-check` and, per change,
   `make -C e2e spec-check CHANGE=<id>`.
 - Behaviour changes go through OpenSpec (`openspec/changes/<id>`) per the root README's ASDLC.

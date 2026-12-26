@@ -2,23 +2,21 @@
 
 What the search scenarios need from Kafka and OpenSearch, with no vendored stubs:
 
-* an `EventEnvelope` encoder (`ListingChanged`, `ListingStockChanged`) with a chosen `occurred_at`, published keyed by
+* an `EventEnvelope` encoder (`ListingStockChanged`) with a chosen `occurred_at`, published keyed by
   listing id, and a raw re-publish of a record already on the topic (a redelivery);
 * a reader of the records on `listing.events` for one listing (type, `occurred_at`, change type,
   partition/offset) so a scenario can derive times from the REAL domain events;
-* `wait_consumed`: the committed offset of the `search.indexer` group passing a record;
 * a reader of `search-indexer.listing.events.dlq`;
 * a reader of one OpenSearch `_doc` (the tombstone / "no document" observations).
 
 Names come from the environment with the local compose defaults: `KAFKA_BROKERS`
-(localhost:19092), `SRM_INDEXER_GROUP` (search.indexer), `SRM_OPENSEARCH_URL`
+(localhost:19092), `SRM_OPENSEARCH_URL`
 (http://localhost:9200), `SRM_OPENSEARCH_INDEX` (listings). confluent-kafka is imported lazily.
 """
 
 from __future__ import annotations
 
 import os
-import time
 import uuid
 from typing import Any
 
@@ -32,17 +30,9 @@ DLQ_TOPIC = "listing.events.dlq"
 LISTING_CHANGED = "platform.listing.v1.ListingChanged"
 STOCK_CHANGED = "platform.listing.v1.ListingStockChanged"
 
-# platform.listing.v1 enums
-CREATED, UPDATED, DELETED = 1, 2, 3
-DRAFT, PUBLISHED, REJECTED = 1, 2, 3
-
 
 def brokers() -> str:
     return os.getenv("KAFKA_BROKERS", "localhost:19092")
-
-
-def indexer_group() -> str:
-    return os.getenv("SRM_INDEXER_GROUP", "search.indexer")
 
 
 def opensearch_url() -> str:
@@ -86,48 +76,12 @@ def timestamp(ns: int) -> bytes:
     return _int(1, seconds) + (_int(2, nanos) if nanos else b"")
 
 
-def listing_msg(
-    listing_id: str,
-    *,
-    title: str = "",
-    description: str = "",
-    price: int = 100_000,
-    currency: str = "VND",
-    status: int = PUBLISHED,
-    seller_id: str = "",
-    category_id: str = "cat-laptop",
-    stock: int = 0,
-) -> bytes:
-    """platform.listing.v1.Listing (a zero/empty field is omitted, as proto3 does)."""
-    out = _str(1, listing_id)
-    for number, text in ((2, title), (3, description)):
-        if text:
-            out += _str(number, text)
-    if price:
-        out += _int(4, price)
-    if currency:
-        out += _str(5, currency)
-    if status:
-        out += _int(6, status)
-    if seller_id:
-        out += _str(7, seller_id)
-    if category_id:
-        out += _str(9, category_id)
-    if stock:
-        out += _int(10, stock)
-    return out
-
-
 def envelope(type_name: str, payload: bytes, occurred_at_ns: int | None) -> bytes:
     """platform.events.v1.EventEnvelope; `occurred_at_ns=None` leaves occurred_at absent."""
     out = _str(1, str(uuid.uuid4())) + _str(2, type_name)
     if occurred_at_ns is not None:
         out += _bytes(3, timestamp(occurred_at_ns))
     return out + _bytes(7, payload)
-
-
-def listing_changed(change_type: int, listing: bytes, occurred_at_ns: int | None) -> bytes:
-    return envelope(LISTING_CHANGED, _bytes(1, listing) + _int(2, change_type), occurred_at_ns)
 
 
 def stock_changed(listing_id: str, stock: int, occurred_at_ns: int | None) -> bytes:
@@ -201,45 +155,6 @@ def publish(listing_id: str, value: bytes, *, topic: str = TOPIC) -> tuple[int, 
     producer.flush(30)
     assert result.get("err") is None and result.get("pos"), f"publish to {topic} failed: {result}"
     return result["pos"]
-
-
-# ── read ─────────────────────────────────────────────────────────────────
-
-
-def committed_offset(partition: int, group: str | None = None) -> int:
-    """Next offset the indexer group will read on `listing.events` (-1001 when none)."""
-    from confluent_kafka import Consumer, TopicPartition
-
-    consumer = Consumer(
-        {
-            "bootstrap.servers": brokers(),
-            "group.id": group or indexer_group(),
-            "enable.auto.commit": False,
-        }
-    )
-    try:
-        return consumer.committed([TopicPartition(TOPIC, partition)], timeout=10)[0].offset
-    finally:
-        consumer.close()
-
-
-def wait_consumed(partition: int, offset: int, timeout_s: float = 60.0) -> None:
-    """Block (bounded poll) until the indexer group's committed offset has passed `offset`."""
-    deadline = time.monotonic() + timeout_s
-    last = -1
-    while time.monotonic() < deadline:
-        last = committed_offset(partition)
-        if last > offset:
-            return
-        time.sleep(0.5)
-    raise AssertionError(
-        f"the {indexer_group()} group did not consume {TOPIC}[{partition}]@{offset} within "
-        f"{timeout_s:.0f}s (committed offset {last})"
-    )
-
-
-def now_ns() -> int:
-    return time.time_ns()
 
 
 # ── OpenSearch _doc ──────────────────────────────────────────────────────

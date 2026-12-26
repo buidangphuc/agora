@@ -15,7 +15,6 @@ from tests.e2e.support import referral_events_support as rev
 REFERRAL = "/platform.referral.v1.ReferralService"
 ATTRIBUTION_WAIT_S = 10.0
 CONSUME_WAIT_S = 15.0
-CONSUME_SETTLE_S = 6.0
 SELLER = "refseller"
 LISTING = "REFL"
 PRICE = 600000

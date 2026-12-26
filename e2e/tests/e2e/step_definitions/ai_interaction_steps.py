@@ -3,13 +3,10 @@
 from __future__ import annotations
 
 from playwright.sync_api import expect
-from pytest_bdd import when
 
 from src.constants import timeouts
-from src.core.base_page import goto_streamed
-from src.pages import AssistantPage, SellerNewListingPage
+from src.pages import AssistantPage
 from tests.e2e.support import srm_support as srm
-from tests.e2e.support.apps import app_url
 from tests.e2e.support.world import World
 
 
@@ -40,28 +37,3 @@ def ensure_answerable(world: World, question: str) -> None:
     label = f"ai-{len(srm.ctx(world).listings)}"
     srm.create_listing(world, label, stock=5, title_suffix=question, price=100_000)
     srm.wait_indexed(world, label)
-
-
-# ── Magic Listing ────────────────────────────────────────────────────────
-def _form(world: World) -> SellerNewListingPage:
-    return SellerNewListingPage(world.page)
-
-
-@when("the seller opens the new listing form for Magic Listing")
-def open_form(world: World) -> None:
-    goto_streamed(world.page, app_url(world.settings, "/seller/new"))
-    form = _form(world)
-    expect(form.title_input).to_be_visible(timeout=timeouts.NAVIGATION)
-    form.wait_until_interactive(form.title_input)
-    form.title_input.fill("Laptop Dell XPS 13 9340 Chính Hãng")
-
-
-@when("the seller generates a Magic Listing draft")
-def generate(world: World) -> None:
-    form = _form(world)
-    expect(form.magic_generate).to_be_enabled(timeout=timeouts.DEFAULT)
-    n = _x(world).get("ai_drafts", 0)
-    form.magic_generate.click()
-    expect(form.magic_suggestion).to_be_visible(timeout=timeouts.LONG)
-    _x(world)["ai_drafts"] = n + 1
-    world.page.wait_for_timeout(500)

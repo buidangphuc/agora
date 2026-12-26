@@ -110,7 +110,7 @@ The system SHALL fill `rating_text` only from the search hit's `rating_avg` and 
 #### Scenario: No invented catalog remains
 - **WHEN** the assistant answers with `search` unavailable
 - **THEN** no card carries any rating or discount text
-- **VERIFIED BY**: `e2e/tests/e2e/features/ai/assistant_grounding.feature` `Search is down and no invented catalog remains`
+- **VERIFIED BY**: `contexts/ai/ai/tests/integration/test_assistant_search_outage.py` `test_the_assistant_answers_normally_again_after_a_search_outage`
 
 ### Requirement: Retrieval failure degrades without an RPC error
 The system SHALL answer with the existing "chưa tra cứu được" reply and no cards when `search` fails or times out, and SHALL NOT fail the RPC because of a search or domain outage.
@@ -118,7 +118,7 @@ The system SHALL answer with the existing "chưa tra cứu được" reply and n
 #### Scenario: Search is down
 - **WHEN** `search` is stopped and a buyer asks the assistant a question
 - **THEN** the call succeeds with the retrieval-failed reply and no product cards
-- **VERIFIED BY**: `e2e/tests/e2e/features/ai/assistant_grounding.feature` `Search is down and no invented catalog remains`
+- **VERIFIED BY**: `contexts/ai/ai/tests/integration/test_assistant_search_outage.py` `test_the_assistant_answers_normally_again_after_a_search_outage`
 
 #### Scenario: Every hydration fails
 - **WHEN** search returns hits and every `GetListing` call fails with UNAVAILABLE

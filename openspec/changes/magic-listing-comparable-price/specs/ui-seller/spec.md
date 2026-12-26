@@ -39,4 +39,4 @@ there are too few similar products and SHALL offer no price to apply.
 
 - **WHEN** a seller asks for a suggestion for a product that nobody else sells
 - **THEN** the card says "Chưa đủ sản phẩm tương tự để gợi ý giá", has no price button, and "Áp dụng tất cả" leaves the price field as it is
-- **VERIFIED BY**: `e2e/tests/e2e/features/ai/magic_listing.feature` `Without similar products the form shows no price`, `apps/seller/src/features/listing/MagicListingAssist.test.tsx` `says so when there are too few similar products`
+- **VERIFIED BY**: `apps/seller/src/features/listing/MagicListingAssist.test.tsx` `says so when there are too few similar products`; `contexts/ai/ai/tests/unit/modules/ai_assistant/test_comparable_prices.py` `test_a_price_needs_five_comparable_listings`; `contexts/ai/ai/tests/unit/modules/ai_assistant/test_comparable_prices.py` `test_a_listing_that_shares_one_word_does_not_count`

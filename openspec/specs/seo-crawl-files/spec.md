@@ -43,7 +43,7 @@ A cold render of 5,000 listings SHALL be measured and its duration reported; the
 
 - **WHEN** a crawler fetches `/sitemap.xml` on a stack with 3 categories, 4 published listings of 2 sellers
 - **THEN** the document holds the home URL, 3 category URLs, 4 `/listing/<id>` URLs newest first, and 2 `/shop/<sellerId>` URLs, all absolute
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/seo.feature` `SEO-23 The sitemap lists home, categories, listings and shops`
+- **VERIFIED BY**: `apps/buyer/src/app/sitemap.test.ts` `SEO-23 lists home, categories, listings newest first and each shop once, all absolute`; `apps/buyer/src/app/sitemap.test.ts` `SEO-24 asks the search index for published listings only, newest first, 50 per page`; `contexts/catalog/search/internal/index/created_at_integration_test.go` `TestIT_SortNewest_OrdersByCreationTimeMissingLast`
 
 #### Scenario: SEO-24 The sitemap omits unpublished listings
 

@@ -127,25 +127,6 @@ def ingest(events: list[dict]) -> None:
         assert not errors, f"ingestion rejected events: {errors[:3]}"
 
 
-def scores_of(trace_id: str) -> list[dict]:
-    return lf.paged("/api/public/v2/scores", traceId=trace_id)
-
-
-def human_scores(trace_id: str) -> list[dict]:
-    return [s for s in scores_of(trace_id) if str(s.get("name", "")).startswith("human_")]
-
-
-def wait_scores(trace_id: str, predicate, timeout_s: float, what: str) -> list[dict]:
-    deadline = time.monotonic() + timeout_s
-    got: list[dict] = []
-    while time.monotonic() < deadline:
-        got = human_scores(trace_id)
-        if predicate(got):
-            return got
-        time.sleep(2)
-    raise AssertionError(f"{what}: Langfuse scores after {timeout_s:.0f}s were {got}")
-
-
 def delete_traces(trace_ids: list[str]) -> None:
     for i in range(0, len(trace_ids), 100):
         httpx.request(

@@ -11,7 +11,6 @@ with the `x-principal-*` headers the interceptor reads.
     LSL_PROTO_DIR              proto root holding platform/search/v1/search.proto
                                (default contracts of this checkout)
     LSL_OPENSEARCH_CONTAINER   default: REDIS_CONTAINER with its redis-1 suffix replaced by opensearch-1
-    SEARCH_CONTAINER           search container (settings.search_container)
 """
 
 from __future__ import annotations
@@ -22,7 +21,6 @@ import re
 from pathlib import Path
 from typing import Any
 
-from config.settings import get_settings
 from tests.e2e.support import plp_stack as stack
 
 PROTO_FILE = "platform/search/v1/search.proto"
@@ -47,10 +45,6 @@ def grpcurl_image() -> str:
 
 def ghz_image() -> str:
     return os.getenv("LSL_GHZ_IMAGE", "ghcr.io/bojand/ghz:0.120.0")
-
-
-def search_container() -> str:
-    return get_settings().search_container
 
 
 def proto_dir() -> Path:

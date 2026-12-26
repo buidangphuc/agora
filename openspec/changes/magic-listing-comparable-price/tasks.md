@@ -1,6 +1,6 @@
 ## 1. Tests first
 
-- [x] 1.1 e2e: a price from six listings of three sellers, and no price for a product that nobody sells
+- [x] 1.1 e2e: a price from six listings of three sellers; the missing price of a product that nobody sells is proven by the tests of `ai` and `apps/seller`
 - [x] 1.2 Red unit tests for the percentiles, the limits, an outage, the adapters, the provenance and the card
 
 ## 2. Code

@@ -23,6 +23,7 @@ SHALL consume with its own consumer group (separate from the existing identity a
 - **GIVEN** U's referral code was `ABC123` before erasure
 - **WHEN** a new user registers with code `ABC123` after U's erasure is consumed
 - **THEN** the referral is not attributed to U and no `referrals` row is added for that code
+- **VERIFIED BY**: `contexts/growth/referral/internal/consumer/event_contract_test.go` `TestTheErasureThatIdentityProducesEndsTheCodeOfThatUser`; `contexts/growth/referral/internal/store/erasure_test.go` `TestEraseUserCodeNoLongerResolves`
 
 #### Scenario: REF-3 Another user's referral data is untouched
 - **GIVEN** user W has a referral code, account row and first-order row

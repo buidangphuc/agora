@@ -205,12 +205,12 @@ features:
       - When the buyer requests the seller's ledger
       - Then the wallet call returns 403
     tags: [payment, seller, authz]
-    status: automated
-    covered_by: "payment/seller_wallet_access.feature::A user cannot read another seller's ledger"
-    notes: >
-      IDOR regression: the wallet RPCs used to trust the request seller_id, so any
-      signed-in user could read a seller's wallet or book a payout from it to their
-      own bank account.
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/wallet_access_test.go::TestWalletRPCAccess"
+        - "edge/gateway/internal/edge/sanitize_test.go::TestUpstreamErrorMessagesAreSanitisedAtTheEdge"
+    notes: "IDOR regression: the wallet RPCs used to trust the request seller_id, so any signed-in user could read a seller's wallet or book a payout from it to their own bank account. VERIFIED BY the tests above; no e2e scenario."
   - id: payment.admin-reads-but-cannot-pay-out
     title: An admin reads a seller's wallet but cannot pay it out
     persona: admin
@@ -1724,8 +1724,13 @@ features:
       - "When a buyer paid an order online, the order falls back to `PENDING` in its database, the command runs, the order is put right, and the command runs again"
       - "Then the first run lists the order under `payment_order` and the second does not"
     tags: [money-reconciliation]
-    status: automated
-    covered_by: "payment/reconciliation.feature::Reconciliation job: A payment whose order stayed behind is listed until the order follows"
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/money_test.go::TestAPaymentWhoseOrderStayedBehindIsFound"
+        - "contexts/payment/payment/internal/app/reconcile_test.go::TestReconcileRunsWithTheLoginOfTheService"
+        - "contexts/ordering/order/internal/app/rpc_wiring_test.go::TestRunAnswersTheMoneyOfAPendingOrderToPayment"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.prm-cum-the-order-s-seller-reads-the-payment-of-their-or
     title: "The order's seller reads the payment of their order"
@@ -4080,12 +4085,13 @@ features:
       - "When a `UserErased` event for S is consumed"
       - "Then the 3 payout requests read `account_number` and `account_name` \"Đã xóa\", and their ids, `bank_code`, `amount`, `status`, `ledger_entry_id` and S's ledger sum of 400000 are unchanged"
     tags: [payment, user-erasure]
-    status: automated
-    covered_by: "payment/user_erasure.feature::PER-1 Bank details are masked and money records are kept"
+    status: not-testable
     tests:
       contract:
         - "contexts/payment/payment/internal/events/user_erased_contract_test.go::TestTheErasureThatIdentityProducesErasesThePayoutsOfThatUser"
-    notes: "commerce-user-erasure: e2e in payment/user_erasure.feature (green: test_payment_user_erasure.py::test_per1_bank_details_are_masked_and_money_records_are_kept)."
+      integration:
+        - "contexts/payment/payment/internal/store/payout_erasure_test.go::TestEraseSellerPayouts"
+    notes: "commerce-user-erasure: VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.per-2-another-seller-s-payouts-are-untouched
     title: "PER-2 Another seller's payouts are untouched"
@@ -4099,9 +4105,11 @@ features:
       - "When a `UserErased` event for S is consumed"
       - "Then T's `account_number` and `account_name` are unchanged"
     tags: [payment, user-erasure]
-    status: automated
-    covered_by: "payment/user_erasure.feature::PER-1 Bank details are masked and money records are kept"
-    notes: "commerce-user-erasure: e2e in payment/user_erasure.feature (green: test_payment_user_erasure.py::test_per2_another_sellers_payouts_are_untouched)."
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/payout_erasure_test.go::TestEraseSellerPayouts"
+    notes: "commerce-user-erasure: VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.per-3-a-redelivered-event-changes-nothing
     title: "PER-3 A redelivered event changes nothing"
@@ -4200,9 +4208,12 @@ features:
       - "When an admin lists S's payout history"
       - "Then each entry shows `account_number` and `account_name` \"Đã xóa\" with its original amount and status"
     tags: [payment, user-erasure]
-    status: automated
-    covered_by: "payment/user_erasure.feature::PER-1 Bank details are masked and money records are kept"
-    notes: "commerce-user-erasure: e2e in payment/user_erasure.feature (green: test_payment_user_erasure.py::test_per8_payout_history_shows_the_mask)."
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/rpc/payout_obligations_test.go::TestListPayoutHistoryShowsMaskAfterErasure"
+        - "contexts/payment/payment/internal/store/payout_erasure_test.go::TestEraseSellerPayouts"
+    notes: "commerce-user-erasure: VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.payout-requires-kyc
     title: Payouts require a VERIFIED seller
@@ -7342,12 +7353,12 @@ features:
       - "When the same signed callback arrives 10 more times in parallel after the payment was settled"
       - "Then the payment reads PAID, one `PaymentSettled` row exists and there is no unmatched money"
     tags: [payment-provider-flow]
-    status: automated
-    covered_by: "payment/provider_payment.feature::Provider payment: a repeated callback settles once"
+    status: not-testable
     tests:
       integration:
         - "contexts/payment/payment/internal/payment/callback_test.go::TestARepeatedCallbackSettlesOnce"
-    notes: "Change payment-provider-flow. The tests above and the e2e scenario."
+        - "contexts/payment/payment/internal/payment/callback_test.go::TestARepeatedCallbackIsAnsweredWith200AndLeavesBothOrdersPaid"
+    notes: "Change payment-provider-flow. VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.provider.the-callback-and-the-status-check-race
     title: "Provider payment: the callback and the status check race"
@@ -7472,12 +7483,12 @@ features:
       - "When a buyer pays and the provider sends no callback"
       - "Then the payment is PENDING after 4 minutes and PAID after the check that follows 5 minutes"
     tags: [payment-provider-flow]
-    status: automated
-    covered_by: "payment/provider_payment.feature::Provider payment: a lost callback is found by the status check"
+    status: not-testable
     tests:
       integration:
         - "contexts/payment/payment/internal/payment/callback_test.go::TestALostCallbackIsFoundByTheStatusCheck"
-    notes: "Change payment-provider-flow. The tests above and the e2e scenario."
+        - "contexts/payment/payment/internal/app/status_check_test.go::TestTheRunningServiceFindsALostCallbackByItsStatusCheck"
+    notes: "Change payment-provider-flow. VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.provider.every-adapter-keeps-the-port
     title: "Provider payment: every adapter keeps the port"
@@ -7505,12 +7516,13 @@ features:
       - "When a callback arrives without a signature, with another one, or with a changed outcome, attempt, amount or extra field"
       - "Then each is answered with HTTP 400 and no attempt and no payment changes"
     tags: [payment-provider-flow]
-    status: automated
-    covered_by: "payment/provider_payment.feature::Provider payment: a changed signature is refused"
+    status: not-testable
     tests:
+      unit:
+        - "edge/gateway/internal/edge/payment_callback_test.go::TestAProviderCallbackReachesPaymentAsItCame"
       integration:
         - "contexts/payment/payment/internal/payment/callback_test.go::TestAForgedCallbackChangesNothing"
-    notes: "Change payment-provider-flow. The tests above and the e2e scenario."
+    notes: "Change payment-provider-flow. VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.provider.the-mock-provider-needs-a-secret
     title: "Provider payment: the mock provider needs a secret"
@@ -7651,12 +7663,12 @@ features:
       - "When a buyer pays 1700 for two orders of which one of 700 was cancelled, and then pays the same attempt again"
       - "Then 700 and 1700 go back through the provider, the paid order keeps its payment and has no refund"
     tags: [provider-refunds]
-    status: automated
-    covered_by: "payment/provider_refund.feature::Provider refund: a second payment goes back in full"
+    status: not-testable
     tests:
       unit:
         - "contexts/payment/payment/internal/payment/provider_refund_test.go::TestMoneyThatFitsNoOrderGoesBackInFull"
-    notes: "Change provider-refunds. The tests above and the e2e scenario."
+        - "contexts/payment/payment/internal/rpc/provider_refund_test.go::TestASecondPaymentIsListedAsReturnedAndTheOrderStaysPaid"
+    notes: "Change provider-refunds. VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.provider-refund.refunds-never-exceed-the-received-amount
     title: "Provider refund: refunds never exceed the received amount"
@@ -7716,12 +7728,14 @@ features:
       - "When the provider refuses a refund 10 times and an admin then sends it again"
       - "Then it reads FAILED and is not sent in between, and succeeds after the retry"
     tags: [provider-refunds]
-    status: automated
-    covered_by: "payment/provider_refund.feature::Provider refund: a refused refund waits for an admin and succeeds after a retry"
+    status: not-testable
     tests:
       unit:
         - "contexts/payment/payment/internal/payment/provider_refund_test.go::TestAFailedRefundWaitsForAnAdminAndSucceedsAfterARetry"
-    notes: "Change provider-refunds. The tests above and the e2e scenario."
+        - "contexts/payment/payment/internal/rpc/provider_refund_test.go::TestTheAuditTargetOfLooseMoneyFitsTheAuditLog"
+      integration:
+        - "contexts/payment/payment/internal/payment/provider_refund_test.go::TestASellerRefundThatTheProviderRefusesFailsAfterTenTriesAndSucceedsAfterARetry"
+    notes: "Change provider-refunds. VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.provider-refund.a-refund-paid-by-hand-is-never-sent-again
     title: "Provider refund: a refund paid by hand is never sent again"

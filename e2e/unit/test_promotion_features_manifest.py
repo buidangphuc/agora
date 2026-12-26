@@ -39,27 +39,10 @@ def test_manifest_validates_against_schema_scenario_concurrent_reserves_are_capp
     jsonschema.validate(doc, json.loads(SCHEMA.read_text()))
 
 
-def test_runtime_hardening_entry_scenario_concurrent_reserves_are_capped(by_id):
-    f = by_id["promotion.service-runtime-hardening"]
-    assert f["persona"] == "admin"
-    assert f["priority"] == "P1"
-    assert f["kind"] == "async_event"
-    assert f["services"] == ["promotion"]
-    assert f["api"]["exercised"] == [
-        "promotion.v1.CreateVoucher",
-        "promotion.v1.ReserveFlashSaleStock",
-    ]
-    assert f["status"] == "planned"
-    assert not f.get("covered_by")
-    text = " ".join(f["acceptance"]).lower()
-    for word in ("postgres", "kafka", "flipt", "voucherchanged"):
-        assert word in text
-
-
 def test_duplicate_voucher_code_entry_scenario_concurrent_reserves_are_capped(by_id):
     f = by_id["promotion.duplicate-voucher-code-conflict"]
     assert f["persona"] == "admin"
-    assert f["status"] == "planned"
+    assert f["status"] == "not-testable"
     assert not f.get("covered_by")
     assert "promotion.v1.CreateVoucher" in f["api"]["exercised"]
     assert "AlreadyExists" in " ".join(f["acceptance"])

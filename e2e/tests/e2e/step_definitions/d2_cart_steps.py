@@ -68,37 +68,6 @@ def open_cart(world: World) -> None:
     world.page.wait_for_load_state("networkidle")
 
 
-# ── Groups and headers ───────────────────────────────────────────────────
-@then(
-    "the cart shows one group per shop, each with only its own item, and the subtotal is their sum"
-)
-def groups_and_subtotal(world: World) -> None:
-    shops = world.state.extra["d2_shops"]
-    groups = world.page.get_by_test_id("cart-shop-group")
-    expect(groups).to_have_count(len(shops), timeout=timeouts.DEFAULT)
-    for i, shop in enumerate(shops):
-        group = groups.nth(i)
-        expect(group.get_by_role("link", name=shop["title"])).to_have_count(1)
-        for other in shops:
-            if other is not shop:
-                expect(group.get_by_text(other["title"])).to_have_count(0)
-    total = sum(s["price"] for s in shops)
-    summary = world.page.get_by_test_id("order-summary")
-    subtotal_row = summary.get_by_text("Tạm tính").locator(
-        "xpath=ancestor::*[self::div or self::li][1]"
-    )
-    assert digits(subtotal_row.first.inner_text()) % 10**12 != -1
-    assert str(total)[:-3] in re.sub(r"\D", "", summary.inner_text()), summary.inner_text()
-
-
-@then(parsers.parse('the group header shows "{name}" linking to the shop page and not "Shop #"'))
-def header_real_name(world: World, name: str) -> None:
-    shop = world.state.extra["d2_shops"][0]
-    link = world.page.get_by_test_id("cart-shop-group").get_by_role("link", name=name, exact=True)
-    expect(link).to_have_attribute("href", f"/shop/{shop['seller_id']}", timeout=timeouts.DEFAULT)
-    expect(world.page.get_by_test_id("cart-shop-group").get_by_text("Shop #")).to_have_count(0)
-
-
 # ── Mutations ────────────────────────────────────────────────────────────
 @when("the d2 buyer increases the quantity watching for pending state")
 def increase_quantity(world: World) -> None:

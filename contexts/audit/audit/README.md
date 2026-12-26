@@ -73,7 +73,7 @@ make tidy       # go mod tidy
 
 ## Spec and verification
 
-- `FEATURES.yaml` lists the audit features; their e2e coverage is in `e2e/tests/e2e/features/frontend/audit_viewer_ui.feature`.
+- `FEATURES.yaml` lists the audit features; each is `not-testable` and names the lower tests that prove it.
 - Verify from the repo root: `make -C e2e features-check` and `make -C e2e spec-check CHANGE=<id>` (every scenario of an OpenSpec change is green).
 - Changes go through OpenSpec (`openspec/changes/<id>` at the repo root): propose, implement code and e2e together, verify, archive. See the root `README.md` (ASDLC).
 

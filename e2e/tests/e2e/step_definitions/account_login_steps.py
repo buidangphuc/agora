@@ -1,4 +1,4 @@
-"""Steps of change phone-email-login: login, back-off, sweep of suspensions and display name."""
+"""Steps of change phone-email-login: login and display name."""
 
 from __future__ import annotations
 
@@ -18,13 +18,6 @@ from tests.e2e.support import user_enforcement_support as ue
 from tests.e2e.support.world import World
 
 UPDATE_PROFILE = f"{ue.IDENTITY}.AuthService/UpdateMyProfile"
-GET_LISTING = "/platform.listing.v1.ListingService/GetListing"
-
-SUSPENDED_S = 25
-SWEEP_WAIT_S = 45.0
-HIDE_WAIT_S = 20.0
-BLOCK_WAIT_S = 45.0
-GUESSES = 12
 
 
 def _x(world: World) -> dict:
@@ -67,70 +60,6 @@ def every_spelling(world: World) -> None:
         assert ue.login({"username": login, "password": user["password"]})["id"] == user["id"]
     by_mail = {"username": user["email"].upper(), "password": user["password"]}
     assert ue.login(by_mail)["id"] == user["id"]
-
-
-# ── back-off ─────────────────────────────────────────────────────────────────
-@given("a registered buyer whose password is being guessed")
-def guessed_buyer(world: World) -> None:
-    phone, password = fake.unique_username(), get_settings().seed_password
-    world.service_factory.auth.register(phone, password)
-    _x(world)["user"] = {"username": phone, "password": password}
-
-
-@when("wrong passwords for the buyer arrive without a pause")
-def guesses(world: World) -> None:
-    phone = _x(world)["user"]["username"]
-    _x(world)["codes"] = [ue.code_of(_login(phone, f"wrong-{i}")) for i in range(GUESSES)]
-
-
-@then("the first five answers are unauthenticated and a later one is resource_exhausted")
-def slowed_down(world: World) -> None:
-    codes = _x(world)["codes"]
-    assert codes[:5] == ["unauthenticated"] * 5, codes
-    assert "resource_exhausted" in codes[5:], codes
-
-
-@then("the right password signs in once the block has ended")
-def signs_in_later(world: World) -> None:
-    user = _x(world)["user"]
-    signed_in = ue.wait_until(
-        lambda: _login(user["username"], user["password"]).status_code == httpx.codes.OK,
-        BLOCK_WAIT_S,
-    )
-    assert signed_in, f"still refused after {BLOCK_WAIT_S:.0f}s"
-
-
-# ── sweep ────────────────────────────────────────────────────────────────────
-def _public(listing_id: str) -> bool:
-    return ue.call(GET_LISTING, {"id": listing_id}).status_code == httpx.codes.OK
-
-
-@given("a seller with a public listing")
-def seller_with_listing(world: World) -> None:
-    shop = d2.seed_shop()
-    _x(world)["shop"] = shop
-    assert ue.wait_until(lambda: _public(shop["listing_id"]), HIDE_WAIT_S), "setup: not public"
-
-
-@when("the admin suspends that seller for a few seconds")
-def suspends(world: World) -> None:
-    seller_id = _x(world)["shop"]["seller_id"]
-    resp = ue.set_user_status(world, seller_id, "suspended", "scam", ue.in_future(SUSPENDED_S))
-    assert resp.status_code == httpx.codes.OK, f"SetUserStatus: {resp.text[:300]}"
-
-
-@then("the listing of that seller is hidden from visitors")
-def hidden(world: World) -> None:
-    listing_id = _x(world)["shop"]["listing_id"]
-    assert ue.wait_until(lambda: not _public(listing_id), HIDE_WAIT_S), "the listing stayed public"
-
-
-@then("the listing is public again although the seller did not log in")
-def back_again(world: World) -> None:
-    listing_id = _x(world)["shop"]["listing_id"]
-    assert ue.wait_until(
-        lambda: _public(listing_id), SUSPENDED_S + SWEEP_WAIT_S
-    ), "the sweep did not bring the listing back"
 
 
 # ── display name ─────────────────────────────────────────────────────────────

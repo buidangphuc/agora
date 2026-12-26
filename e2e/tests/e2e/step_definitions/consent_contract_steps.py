@@ -14,9 +14,6 @@ from typing import Any
 import httpx
 
 from tests.e2e.flows.tracking_flow import _fields
-from tests.e2e.step_definitions.seller_analytics_access_steps import (
-    signed_in_seller,  # noqa: F401  (Given a signed-in seller)
-)
 from tests.e2e.support.world import World
 
 _CONSENT = 26

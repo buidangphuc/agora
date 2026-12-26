@@ -104,7 +104,7 @@ The gateway SHALL load `LOG_KEY_FP_SECRET` through `sdkconfig.LogKeyFP` and SHAL
 - **VERIFIED BY**: `edge/gateway/internal/lintcfg` `TestGWFP13b_NoPrincipalFindingsInGateway`
 
 #### Scenario: GW-FP-14 e2e-observable gateway log check
-- **WHEN** the e2e harness makes one authenticated request through the stack, then reads the `gateway` container log via `docker logs` (as `oic_inv_stack.container_logs` does for other services)
+- **WHEN** the e2e harness makes one authenticated request through the stack, then reads the `gateway` container log via `docker logs`
 - **THEN** the log SHALL contain an `edge.request` line with `principal_fp` matching `^[0-9a-f]{12}$` and `principal_kind="user"` and not the test user's id
 
 ### Requirement: The deployment names the secret of the gateway

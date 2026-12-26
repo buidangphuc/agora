@@ -47,7 +47,7 @@ The frontend SHALL send `Referrer-Policy: strict-origin-when-cross-origin` on ev
 #### Scenario: Referrer hygiene: no admin query reaches a cross-origin request header
 - **WHEN** an admin opens `/admin/audit?target_id=u-1` in a browser and the page issues a cross-origin request
 - **THEN** that request carries no `Referer` header
-- **VERIFIED BY**: e2e `e2e/tests/e2e/features/frontend/referrer_hygiene.feature` `Referrer hygiene: no admin query reaches a cross-origin request header`
+- **VERIFIED BY**: `apps/admin/src/app/referrerMetadata.test.ts` `admin audit page declares no-referrer (Referrer hygiene: admin audit page declares no-referrer)`
 
 ### Requirement: GTM page_location hides admin queries
 

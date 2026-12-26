@@ -13,7 +13,6 @@ PROTO_ROOT = Path(__file__).resolve().parents[4] / "contracts"
 PROTO_FILE = "platform/eval/v1/eval.proto"
 LABELING = "platform.eval.v1.LabelingService"
 ADMIN = "platform.eval.v1.EvalAdminService"
-FEEDBACK = "platform.eval.v1.FeedbackService"
 
 LABEL_SCOPE = "eval.label"
 ADMIN_SCOPES = ("eval.admin", "eval.label")

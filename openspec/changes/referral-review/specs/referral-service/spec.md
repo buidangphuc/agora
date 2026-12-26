@@ -161,6 +161,7 @@ A held reward SHALL publish no event, SHALL leave the referral `QUALIFIED`, SHAL
 #### Scenario: Referral review: An admin stops a self-made reward end to end
 - **WHEN** a seller invites a buyer who buys first in the shop of the seller, the return window ends, and an admin voids the held reward through the gateway
 - **THEN** the seller sees the reward as held and then no reward, no `ReferralRewardReleased` is published for it, and the audit log has one `referral.reward_resolve` of the admin
+- **VERIFIED BY**: `contexts/growth/referral/internal/consumer/event_contract_test.go` `TestTheCompletedOrderThatOrderProducesIsHeldInTheInvitersOwnShop`; `contexts/growth/referral/internal/store/held_rewards_test.go` `TestAFirstOrderInTheInvitersShopIsHeld`; `contexts/growth/referral/internal/store/held_rewards_test.go` `TestAVoidedRewardLeavesTheInviterNothing`; `contexts/growth/referral/internal/app/reward_review_test.go` `TestAppAuditsTheVoidOfAHeldReward`
 
 #### Scenario: Referral review: The service needs the audit address
 - **WHEN** `referral` starts without `UPSTREAM_AUDIT_ADDR`

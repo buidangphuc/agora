@@ -28,6 +28,7 @@ unauthenticated visitor SHALL be redirected to `/login`.
 - **WHEN** a seller at a 375px viewport taps the menu button
 - **THEN** a Drawer (`role="dialog"`) lists the seller links, the sidebar is not rendered inline, and
   choosing "Quản lý đơn hàng" navigates to `/seller/orders` and closes the Drawer
+- **VERIFIED BY**: `apps/seller/src/app/seller/layout.test.tsx` `replaces the sidebar with a menu button and its drawer below the md breakpoint`; `apps/seller/src/features/seller/SellerShell.test.tsx` `opens the navigation in a dialog and closes it on navigation`
 
 #### Scenario: Shop card shows the real shop name
 

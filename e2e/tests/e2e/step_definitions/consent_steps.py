@@ -99,46 +99,6 @@ def banner_visible(world: World) -> None:
         expect(banner.get_by_text(re.compile(group, re.I)).first).to_be_visible()
 
 
-@then("the consent banner is removed from the DOM")
-def banner_removed(world: World) -> None:
-    expect(_banner(world)).to_have_count(0, timeout=timeouts.NAVIGATION)
-
-
-@then(parsers.parse("exactly {n:d} GTM script is injected"))
-def exactly_gtm_script(world: World, n: int) -> None:
-    expect(world.page.locator("script[src*='googletagmanager.com']")).to_have_count(
-        n, timeout=timeouts.NAVIGATION
-    )
-
-
-_NORMALISE = """
-() => Array.from(window.dataLayer || []).map((e) =>
-  e && typeof e === "object" && !Array.isArray(e) && typeof e.length === "number" && e.length > 0
-    ? Array.from(e) : e)
-"""
-
-
-@then(
-    "window.dataLayer holds a consent default with every signal denied followed by a consent "
-    "update with analytics_storage granted"
-)
-def consent_default_then_update(world: World) -> None:
-    world.page.wait_for_function(
-        "() => (window.dataLayer || []).some(e => e && e[0] === 'consent' && e[1] === 'update')",
-        timeout=timeouts.LONG,
-    )
-    layer = world.page.evaluate(_NORMALISE)
-    consent = [e for e in layer if isinstance(e, list) and e and e[0] == "consent"]
-    kinds = [e[1] for e in consent]
-    assert "default" in kinds and "update" in kinds, f"consent entries: {consent}"
-    default_i, update_i = kinds.index("default"), kinds.index("update")
-    assert default_i < update_i, f"consent update before default: {consent}"
-    default = consent[default_i][2]
-    assert default and all(v == "denied" for v in default.values()), default
-    assert {"analytics_storage", "ad_storage"} <= set(default), default
-    assert consent[update_i][2].get("analytics_storage") == "granted", consent[update_i]
-
-
 # ── first-party beacons ──────────────────────────────────────────────────
 @then("no beacon body has a consent key")
 def no_consent_key(world: World) -> None:

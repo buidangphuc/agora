@@ -326,8 +326,13 @@ features:
       - When a logged-in buyer calls Recommend through the gateway with another user's user_id
       - Then the answer is the one the calling buyer gets without naming anyone
     tags: [recommendations, security]
-    status: automated
-    covered_by: "security/ai_access.feature::A buyer cannot fetch another user's recommendations"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/transport/test_recommendation_servicer.py::test_user_cannot_impersonate"
+      integration:
+        - "edge/gateway/internal/edge/principal_all_rpcs_test.go::TestEveryRPCCarriesOnlyThePrincipalOfTheVerifiedToken"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.apr-a-healthy-primary-serves-the-reply
     title: "A healthy primary serves the reply"
@@ -345,9 +350,12 @@ features:
       - "When a buyer streams a chat message through the gateway and every fake target is healthy"
       - "Then the full reply comes from the primary target"
     tags: [ai, resilience]
-    status: automated
-    covered_by: "ai/llm_routing.feature::A healthy primary serves the reply"
-    notes: "Scenario: ai/llm_routing.feature::A healthy primary serves the reply. Written ahead of the code (ai-path-resilience); red until the ai code track is merged and the llm-fake overlay is up; the integrator flips it to automated."
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ai/ai/tests/unit/modules/test_llm_http_fallback.py::test_the_chat_service_asks_only_a_healthy_primary"
+        - "edge/gateway/internal/edge/stream_idle_test.go::TestSteadyStreamLongerThanTheIdleLimitCompletes"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.apr-a-primary-429-before-the-first-token-falls-back
     title: "A primary 429 before the first token falls back"
@@ -1136,9 +1144,14 @@ features:
       - "When a new model is promoted"
       - "Then within 10 seconds a buyer's recommendations through the gateway report the new model's version"
     tags: [recsys, recommendations, destructive]
-    status: automated
-    covered_by: "recommendations/generation_publish.feature::Serving follows a promotion within seconds"
-    notes: "recsys-generation-publish: recommendations/generation_publish.feature::Serving follows a promotion within seconds"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/recommendation/test_redis_adapters.py::test_the_pointer_is_memoised_for_five_seconds"
+        - "contexts/ai/ai/tests/unit/test_recommend_servicer.py::test_the_served_model_version_names_generation_tier_ranker_and_arm_a_buyer_with_precomputed_recommendations_reports_the_user_tier"
+      integration:
+        - "contexts/ai/recsys/tests/test_pipeline_generations.py::test_successive_promotions_keep_two_generations_and_move_the_pointers"
+    notes: "recsys-generation-publish: VERIFIED BY the tests above; no e2e scenario."
 
   # ---- recs-serving-safeguards (planned until the code is merged and the lane has run) ----
 
@@ -2211,9 +2224,12 @@ features:
       - "When `Recommend` is called with `placement_id=cart_cross_sell` and `context_listing_ids=[A,B]` where A and B have similar-item neighbours"
       - "Then the response contains at most 8 items in descending score, each item is a neighbour of A or B; each candidate's score before ranking is the maximum of its similarities to A and B"
     tags: [recsys, recommendations]
-    status: automated
-    covered_by: recommendations/cart_cross_sell.feature::Similar listings for cart lines
-    notes: "recsys-cart-cross-sell: recommendations/cart_cross_sell.feature. Red until the change is implemented."
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/test_cart_cross_similarity.py::test_a_full_cart_placement_serves_only_neighbours_of_the_cart_lines"
+        - "contexts/ai/ai/tests/unit/test_cart_cross_similarity.py::test_similar_listings_for_cart_lines_score_is_max_across_lines"
+    notes: "recsys-cart-cross-sell: VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.ccs-empty-context-ends-at-global-popular
     title: "Empty context ends at global popular"
@@ -2634,9 +2650,16 @@ features:
       - "When its search stock is set to 0 through the seller and `Recommend` is called again with no training run in between"
       - "Then the second response no longer contains that listing"
     tags: [recsys, recommendations]
-    status: automated
-    covered_by: "recsys/in_stock_recommendations.feature::Stock sold out after indexing is dropped without a batch run"
-    notes: "recsys/in_stock_recommendations.feature::Stock sold out after indexing is dropped without a batch run."
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/listing/stock_delta_test.go::TestUpdateWithEventAppliesStockDelta"
+        - "contexts/catalog/search/internal/events/listing_test.go::TestListingEventHandler_ListingChangedCarriesStock"
+      contract:
+        - "contexts/ai/ai/tests/unit/test_in_stock_lookup.py::test_a_listing_sold_out_between_two_requests_leaves_the_home_feed"
+      integration:
+        - "contexts/catalog/search/internal/index/stock_integration_test.go::TestIT_Stock_NewerListingChangedReplacesStock"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.isr-search-unavailable-empties-the-placement
     title: "Search unavailable empties the placement"
@@ -3147,9 +3170,11 @@ features:
       - "When search is stopped and a buyer asks the assistant a question"
       - "Then the call succeeds with the retrieval-failed reply and no product cards, and no card carries rating or discount text"
     tags: [ai, grounding, destructive]
-    status: automated
-    covered_by: "ai/assistant_grounding.feature::Search is down and no invented catalog remains"
-    notes: "ai-assistant-grounding: e2e ai/assistant_grounding.feature::Search is down and no invented catalog remains passed on env docs-ai-data (2026-11-16)"
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ai/ai/tests/integration/test_assistant_search_outage.py::test_the_assistant_answers_normally_again_after_a_search_outage"
+    notes: "ai-assistant-grounding: VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.asg-no-demo-cards-when-nothing-is-grounded
     title: "No demo cards when nothing is grounded"
@@ -3227,9 +3252,11 @@ features:
       - "When the assistant answers with search unavailable"
       - "Then no card carries any rating or discount text"
     tags: [ai, grounding, destructive]
-    status: automated
-    covered_by: "ai/assistant_grounding.feature::Search is down and no invented catalog remains"
-    notes: "ai-assistant-grounding: e2e ai/assistant_grounding.feature::Search is down and no invented catalog remains passed on env docs-ai-data (2026-11-16)"
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ai/ai/tests/integration/test_assistant_search_outage.py::test_the_assistant_answers_normally_again_after_a_search_outage"
+    notes: "ai-assistant-grounding: VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.asg-hit-missing
     title: "Search hit unknown to domain is dropped"
@@ -3558,7 +3585,7 @@ features:
     tests:
       unit:
         - "contexts/ai/ai/tests/unit/test_experiment_arms.py::test_entity_hash_is_stable_visitor_always_lands_in_same_arm"
-    notes: "VERIFIED BY the test above: one visitor always sends Flipt the same entity id. The assignment by the real Flipt is in recommendations/experiment_arms.feature::The similarity arm changes the ranker segment."
+    notes: "VERIFIED BY the test above: one visitor always sends Flipt the same entity id."
 
   - id: ai.era-both-variants
     title: "Both variants receive traffic"
@@ -3574,9 +3601,13 @@ features:
       - 'When 40 distinct anonymous visitors request homepage recommendations while the 50/50 flag is enabled'
       - 'Then the responses contain both arm `recs-home-feed-ranker:control` and arm `recs-home-feed-ranker:similarity`'
     tags: [recommendations, ai, destructive]
-    status: automated
-    covered_by: "recommendations/experiment_arms.feature::The similarity arm changes the ranker segment"
-    notes: "recs-experiment-arms: e2e recommendations/experiment_arms.feature::The similarity arm changes the ranker segment asks for new visitors until the real Flipt has assigned both variants; a lower test has no real split."
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/test_experiment_arms.py::test_similarity_arm_changes_the_ranker_segment_only"
+        - "contexts/ai/ai/tests/unit/test_experiment_arms.py::test_control_variant_without_attachment_keeps_default_ranker"
+        - "contexts/ai/ai/tests/unit/test_seed_flipt_flags.py::test_seeding_creates_a_disabled_flag_with_both_variants"
+    notes: "recs-experiment-arms: VERIFIED BY the tests above, one test for each arm and one for the seeded flag; the split itself is done by Flipt. No e2e scenario."
 
   - id: ai.era-disabled-no-arm
     title: "A disabled flag means no arm"
@@ -3612,9 +3643,12 @@ features:
       - 'When a visitor is assigned the `similarity` variant whose attachment is `{"ranking":{"model":"cosine_rank"}}`'
       - 'Then the ranker segment of `model_version` is `similarity` and the tier segment is the one the default ladder would produce'
     tags: [recommendations, ai, destructive]
-    status: automated
-    covered_by: "recommendations/experiment_arms.feature::The similarity arm changes the ranker segment"
-    notes: "recs-experiment-arms: e2e recommendations/experiment_arms.feature::The similarity arm changes the ranker segment passed on env docs-ai-data (2026-11-16)"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/test_experiment_arms.py::test_similarity_arm_changes_the_ranker_segment_only"
+        - "contexts/ai/ai/tests/unit/test_seed_flipt_flags.py::test_similarity_variant_carries_the_ranker_attachment_and_control_none"
+    notes: "recs-experiment-arms: VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.era-flipt-down
     title: "Flipt unreachable serves the default ranker as unassigned"

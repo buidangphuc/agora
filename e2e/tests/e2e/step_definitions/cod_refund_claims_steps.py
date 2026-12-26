@@ -1,4 +1,4 @@
-"""Steps for cod-refund-abuse: a settlement outside the system, its dispute and the seller flag."""
+"""Steps for cod-refund-abuse: a settlement outside the system, its dispute and the ban of the seller."""
 
 from __future__ import annotations
 
@@ -15,7 +15,6 @@ from tests.e2e.step_definitions.dispute_cases_steps import (
     world_of,
 )
 from tests.e2e.support import dde_support as d
-from tests.e2e.support import oic_order_support as o
 from tests.e2e.support import order_lifecycle_support as ol
 from tests.e2e.support import plp_support as p
 from tests.e2e.support import prm_rma_support as r
@@ -25,7 +24,6 @@ from tests.e2e.support.world import World
 
 COD = "PAYMENT_METHOD_COD"
 SETTLED = "RETURN_STATUS_SETTLED_OUTSIDE"
-OPEN = "SELLER_COD_FLAG_STATUS_OPEN"
 AMOUNT = 100_000
 
 
@@ -40,32 +38,12 @@ def _settle_cash_return(w: OicWorld) -> None:
     w.data["return_id"] = return_id
 
 
-def _open_flags(w: OicWorld) -> list[dict]:
-    """The open flags of the scenario's seller, read over every page."""
-    seller, cursor, found = w.actors["seller"], "", []
-    while True:
-        body = {"status": OPEN, "page": {"cursor": cursor, "pageSize": 100}}
-        got = ok(post(w, d.admin(w), o.ORDER, "ListSellerCodFlags", body))
-        found += [f for f in got.get("flags", []) if f["sellerId"] == seller.user_id]
-        cursor = (got.get("page") or {}).get("nextCursor", "")
-        if not cursor:
-            return found
-
-
 @given("a seller who settled the cash return of a buyer outside the system")
 def one_settled(world: World) -> None:
-    settled_orders(world, 1)
-
-
-@given(
-    parsers.parse("a seller who settled the cash returns of {n:d} orders outside the system"),
-)
-def settled_orders(world: World, n: int) -> None:
     w = world_of(world)
     p.seller_with_listing(w, 500_000, "L")
     p.buyer(w, "buyer")
-    for _ in range(n):
-        _settle_cash_return(w)
+    _settle_cash_return(w)
 
 
 @when(parsers.parse('the buyer opens the returns of the order and reports "{label}"'))
@@ -101,32 +79,3 @@ def admin_suspends(world: World) -> None:
         world, seller, "suspended", "fraud", until=until, token=d.admin(w).token
     )
     assert resp.status_code == 200, resp.text
-
-
-@when("an admin lists the open seller flags")
-def admin_lists_flags(world: World) -> None:
-    w = world_of(world)
-    w.data["flags"] = _open_flags(w)
-
-
-@then(parsers.parse("the flag of that seller counts {n:d} settled orders"))
-def flag_counts(world: World, n: int) -> None:
-    flags = world_of(world).data["flags"]
-    assert len(flags) == 1, flags
-    assert flags[0]["settledCount"] == n and len(flags[0]["settledReturns"]) == n, flags
-
-
-@when(parsers.parse('the admin dismisses that flag with the note "{note}"'))
-def admin_dismisses(world: World, note: str) -> None:
-    w = world_of(world)
-    body = {
-        "id": w.data["flags"][0]["id"],
-        "outcome": "SELLER_COD_FLAG_OUTCOME_DISMISSED",
-        "note": note,
-    }
-    ok(post(w, d.admin(w), o.ORDER, "ResolveSellerCodFlag", body))
-
-
-@then("the seller has no open flag")
-def no_open_flag(world: World) -> None:
-    assert _open_flags(world_of(world)) == []

@@ -69,6 +69,7 @@ pairs whose latest follow fact is a follow.
 - **WHEN** a buyer adds two listings to their favourites and then removes the first one
 - **THEN** `engagement_facts` holds three rows for the buyer, and `favorites_current` lists only the second listing for
   the buyer
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/events/warehouse_rows_test.go` `TestARemovedFavouriteLeavesThreeFactsAndOneCurrentRow`
 
 #### Scenario: A follow appears in the current follows
 

@@ -69,7 +69,7 @@ print no secret value.
 - **WHEN** `langfuse-setup` runs a second time on the same stack
 - **THEN** it SHALL exit 0 and the evaluator ids, versions, rule ids and dataset item count SHALL equal those after the
   first run
-- **VERIFIED BY**: e2e `ai/llm_judge.feature` scenario "A second bootstrap changes nothing"
+- **VERIFIED BY**: `contexts/ai/langfuse-setup/tests/test_bootstrap.py` `test_the_command_exits_0_twice_and_leaves_the_same_definitions`; `contexts/ai/langfuse-setup/tests/test_bootstrap.py` `test_second_run_makes_no_write_calls`
 
 #### Scenario: Bootstrap migrates numeric judges in place
 - **WHEN** the project holds the four evaluators with a numeric 0..1 output and rules filtered on tag `chat` only, and

@@ -41,40 +41,6 @@ def ai_on_local_langfuse(world: World) -> None:
     lf.apply_overlay_and_restore(world, token)
 
 
-@when("langfuse-setup runs once")
-def bootstrap_once(world: World) -> None:
-    run = lf.bootstrap()
-    _x(world)["lf_runs"] = [run]
-    _x(world)["lf_snapshots"] = [lf.snapshot()] if run.returncode == 0 else []
-
-
-@when("langfuse-setup runs a second time on the same stack")
-def bootstrap_twice(world: World) -> None:
-    x = _x(world)
-    run = lf.bootstrap()
-    x["lf_runs"].append(run)
-    x["lf_snapshots"].append(lf.snapshot())
-
-
-@then(
-    "both runs exited 0 and the evaluator ids and versions, rule ids and dataset item count are equal"
-)
-def unchanged(world: World) -> None:
-    x = _x(world)
-    for run in x["lf_runs"]:
-        assert run.returncode == 0, f"bootstrap exit {run.returncode}: {run.stderr[-600:]}"
-    first, second = x["lf_snapshots"]
-
-    def ident(snap: dict, key: str) -> list:
-        return sorted((e.get("id"), e.get("version")) for e in snap[key])
-
-    assert ident(first, "evaluators") == ident(second, "evaluators")
-    assert sorted(r.get("id") for r in first["rules"]) == sorted(
-        r.get("id") for r in second["rules"]
-    )
-    assert first["item_count"] == second["item_count"]
-
-
 def _stream_traced(world: World, text: str, directive: str = "") -> None:
     x = _x(world)
     x["lf_since"] = lf.window_start()

@@ -10,27 +10,18 @@ FEATURES.yaml entries stay `planned` until they have been run green.
 from __future__ import annotations
 
 import re
-import time
 import uuid
 
 from playwright.sync_api import expect
 from pytest_bdd import given, then, when
 
-from config.settings import get_settings
 from src.api.services import BaseService
 from src.constants import PageName, timeouts
-from src.constants import gateway_endpoints as ep
 from src.core.base_page import goto_streamed
-from src.models import Listing, User
 from src.pages import HomePage, SearchPage
-from src.utils import data as fake
 from src.utils import get_test_data_manager
-from tests.e2e.flows import login_via_api
 from tests.e2e.support.world import World
 
-SETTINGS = get_settings()
-
-_INDEX_WAIT_SECONDS = 60
 _MOBILE = {"width": 375, "height": 812}
 
 
@@ -42,47 +33,6 @@ def _search(world: World) -> SearchPage:
 def _data_layer_events(world: World, name: str) -> list[dict]:
     events = world.page.evaluate("() => (window.dataLayer || []).filter(e => e && e.event)")
     return [e for e in events if e.get("event") == name]
-
-
-def _seed_indexed_listings(world: World, count: int, prefix: str) -> str:
-    """Publish `count` listings under one unique keyword and wait for the search index."""
-    sf = world.service_factory
-    keyword = f"{prefix}{uuid.uuid4().hex[:10]}"
-    seller_name = fake.unique_username("disc_seller")
-    seller_token = sf.auth.register(seller_name, SETTINGS.seed_password, "seller")
-    sf.set_token(seller_token)
-    for i in range(count):
-        sf.listing.create_listing(
-            Listing(
-                title=f"{keyword} sản phẩm {i}",
-                category_id="cat-electronics",
-                price=100_000 + i * 1_000,
-                stock=100,
-                status="published",
-                description="Sản phẩm seed tự động cho Discovery E2E.",
-            )
-        )
-    world.state.seeded_seller = User(
-        username=seller_name, password=SETTINGS.seed_password, role="seller", token=seller_token
-    )
-    read_model = BaseService(token=None)
-    deadline = time.time() + _INDEX_WAIT_SECONDS
-    hits = 0
-    try:
-        while time.time() < deadline:
-            resp = read_model.post(ep.SEARCH_LISTINGS, {"query": keyword})
-            # `hits` is only the first page (the backend page size is below the seeded count),
-            # so count through the page total.
-            hits = int((resp.get("page") or {}).get("total") or len(resp.get("hits") or []))
-            if hits >= count:
-                break
-            time.sleep(2)
-    finally:
-        read_model.close()
-    assert hits >= count, f"only {hits}/{count} listings indexed for {keyword!r}"
-    login_via_api(world, User(fake.unique_username("disc_buyer"), SETTINGS.seed_password, "buyer"))
-    world.state.extra["disc_keyword"] = keyword
-    return keyword
 
 
 # ── home ─────────────────────────────────────────────────────────────────
@@ -226,6 +176,3 @@ def voucher_seeded(world: World) -> None:
         api.close()
     assert (resp.get("voucher") or {}).get("code") == code, f"CreateVoucher failed: {resp}"
     world.state.extra["voucher_code"] = code
-
-
-# ── tracking (unchanged behaviour) ───────────────────────────────────────

@@ -17,11 +17,13 @@ idempotent by user id, and SHALL ignore every other event type on the topic.
 - **GIVEN** seller S has 3 payout requests (PENDING, COMPLETED, REJECTED) with account number "0123456789" and account name "NGUYEN VAN A", and ledger entries summing to 400000
 - **WHEN** a `UserErased` event for S is consumed
 - **THEN** the 3 payout requests read `account_number` and `account_name` "Đã xóa", and their ids, `bank_code`, `amount`, `status`, `ledger_entry_id` and S's ledger sum of 400000 are unchanged
+- **VERIFIED BY**: `contexts/payment/payment/internal/events/user_erased_contract_test.go` `TestTheErasureThatIdentityProducesErasesThePayoutsOfThatUser`; `contexts/payment/payment/internal/store/payout_erasure_test.go` `TestEraseSellerPayouts`
 
 #### Scenario: PER-2 Another seller's payouts are untouched
 - **GIVEN** sellers S and T each have payout requests
 - **WHEN** a `UserErased` event for S is consumed
 - **THEN** T's `account_number` and `account_name` are unchanged
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/payout_erasure_test.go` `TestEraseSellerPayouts`
 
 #### Scenario: PER-3 A redelivered event changes nothing
 - **GIVEN** a `UserErased` event for S was consumed
@@ -54,3 +56,4 @@ idempotent by user id, and SHALL ignore every other event type on the topic.
 - **GIVEN** S's data was erased
 - **WHEN** an admin lists S's payout history
 - **THEN** each entry shows `account_number` and `account_name` "Đã xóa" with its original amount and status
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/payout_obligations_test.go` `TestListPayoutHistoryShowsMaskAfterErasure`; `contexts/payment/payment/internal/store/payout_erasure_test.go` `TestEraseSellerPayouts`

@@ -128,11 +128,14 @@ func TestTheAuditTargetOfLooseMoneyFitsTheAuditLog(t *testing.T) {
 		ID: "unmatched:" + strings.Repeat("u", 200), Provider: "mock", ProviderTxnID: strings.Repeat("t", 128), Amount: 5000,
 		Status: store.ProviderRefundFailed, UnmatchedReason: store.UnmatchedWrongAmount,
 	})
-	_, err := h.ResolveProviderRefund(principalCtx("root", auth.TypeUser, "admin"), &paymentv1.ResolveProviderRefundRequest{
+	res, err := h.ResolveProviderRefund(principalCtx("root", auth.TypeUser, "admin"), &paymentv1.ResolveProviderRefundRequest{
 		Id: "unmatched:" + strings.Repeat("u", 200), Resolution: retryRefund,
 	})
 	if err != nil || target != strings.Repeat("t", 64) {
 		t.Fatalf("target %q, %v, want 64 characters of the provider transaction", target, err)
+	}
+	if got := res.GetRefund().GetStatus(); got != paymentv1.ProviderRefundStatus_PROVIDER_REFUND_STATUS_SENT {
+		t.Fatalf("status after the retry = %v, want SENT", got)
 	}
 }
 
