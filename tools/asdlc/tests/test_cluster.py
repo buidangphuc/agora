@@ -3,6 +3,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
 CLUSTER = ROOT / "infra/cluster"
@@ -29,13 +30,16 @@ esac
     "kubectl": """
 [ "$(cat "$FAKE/node")" = running ] || { echo refused >&2; exit 1; }
 case "$*" in
-  *"-f -"*) cat > /dev/null ;;
+  *"-f -"*) cat >> "$FAKE/applied" ;;
   *"get node"*)
     line="$(head -n 1 "$FAKE/answers")"
     [ "$(wc -l < "$FAKE/answers")" -le 1 ] || { tail -n +2 "$FAKE/answers" > "$FAKE/rest"; mv "$FAKE/rest" "$FAKE/answers"; }
     [ "$line" != refused ] || exit 1
     printf '%s' "$line" ;;
 esac
+""",
+    "curl": """
+printf 'kind: Service\n---\nkind: Deployment\nspec: { template: { spec: { containers: [{ args: [/controller] }] } } }\n'
 """,
     "sleep": "",
 }
@@ -62,7 +66,7 @@ class Plane:
 
     def run(self, *command):
         self.log.write_text("")
-        env = {**os.environ, "FAKE": str(self.folder), "PATH": f"{self.folder / 'bin'}:{os.environ['PATH']}"}
+        env = {**os.environ, "FAKE": str(self.folder), "HOME": str(self.folder), "PATH": f"{self.folder / 'bin'}:{os.environ['PATH']}"}
         env.pop("CONFIRM", None)
         done = subprocess.run(command, capture_output=True, text=True, env=env, timeout=60)
         self.calls = self.log.read_text().splitlines()
@@ -155,3 +159,14 @@ def test_deleting_the_cluster_keeps_gitea_and_the_registry(plane):
     plane.node("stopped")
     assert plane.make("cluster-delete", "CONFIRM=marketplace").returncode == 0
     assert plane.changes() == ["kind delete cluster --name marketplace"]
+
+
+def test_the_ingress_serves_the_certificate_of_this_machine(plane):
+    plane.node("running")
+    done = plane.start()
+    assert done.returncode == 0, done.stderr
+    docs = [d for d in yaml.safe_load_all((plane.folder / "applied").read_text()) if d]
+    controller = next(d for d in docs if d["kind"] == "Deployment")
+    assert controller["spec"]["template"]["spec"]["containers"][0]["args"] == ["/controller", "--default-ssl-certificate=ingress-nginx/default-certificate"]
+    created = next(i for i, c in enumerate(plane.calls) if "create secret tls default-certificate" in c)
+    assert created < next(i for i, c in enumerate(plane.calls) if c.startswith("curl ") and "ingress-nginx" in c)

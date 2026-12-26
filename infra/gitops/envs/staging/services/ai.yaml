@@ -1,0 +1,8 @@
+env:
+  ENVIRONMENT: prod
+  CORS_ALLOW_ORIGINS: ""
+  TRUSTED_HOSTS: ai,localhost
+secrets:
+  enabled: true
+resources:
+  limits: { cpu: "1", memory: 512Mi }

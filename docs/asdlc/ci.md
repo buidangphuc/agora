@@ -1,7 +1,8 @@
 # The gate (ASDLC v2)
 
 `tools/asdlc/ci_local.sh [job...]` runs every check on this machine. There is no hosted CI: run it before a PR and paste its
-summary there. It prints one PASS, FAIL or SKIP line per job and fails when a job fails.
+summary there. Nothing else forces it. It prints one PASS, FAIL or SKIP line per job and fails when a job fails; a SKIP does not fail, so read the reason.
+The rules of every phase and what enforces them: [README.md, section 2a](README.md#2a-rules-by-phase).
 
 ```bash
 BASE=origin/main tools/asdlc/ci_local.sh                     # all default jobs, against the PR base
@@ -17,10 +18,10 @@ tools/asdlc/ci_local.sh --docker-tools security web           # gitleaks, trivy,
 | Job | What it runs | Fails the gate |
 |---|---|---|
 | specs | `spec_job.sh`: `openspec validate --strict`, `spec_lint.py`, `spec_sync.py` per changed `openspec/changes/<id>` (`--strict` only when every task is checked or the change moved to `archive/`; a spec-only change gets a report); names not matching `^[a-z0-9][a-z0-9-]*$` are skipped with a warning; `cross_change_check.py` per changed `plans/*/slices.yaml` | yes |
-| features | `make -C e2e features-check` | yes |
+| features | `make -C e2e features-check` (`features.py --strict`): valid manifests, every `covered_by` and named test exists, a test module runs every scenario, every scenario outside `@ops` has an `automated` entry, every app entry with `covered_by` names a backend besides `gateway` or sets `no_backend`, every line of `e2e/not-on-the-cluster.yaml` names a real scenario and a reason. It prints the number of scenarios per release | yes |
 | repo | `units.py --check` (`units.yaml` against the tree, and the counts of units, manifests, features, compose services and codegen files against `tools/asdlc/floor.yaml`); `repo_doctor.py` (calls and deployment facts of `units.yaml`, ADR-0020); `spec_proofs.py` (every main spec of `openspec/specs` has a Purpose, and every test, scenario and file of a VERIFIED BY line exists at the place given, see below); `sql_check.py` (the SQL of new migrations, see below); `validate_plan.py` per changed `plans/*/` with slices (packets are required once `LOCK.md` is `status: approved`; packets of one wave may share the e2e `pyproject.toml` with a warning, and `--audit` then accepts only pytest marker additions there); `asdlc_config.py --check` (also fails when a routing glob matches no tracked file or a risk tag routes fewer files than the floor); `tools/devenv/pipeline.py check` (every context that runs in an environment has a valid `ci.yaml`, and no context uses code of another one); the manifest tests of `infra/gitops/tests` (need `yq`, `helm`, `kubectl`) | yes |
 | proto | `buf lint`; `buf breaking` against the base | yes |
-| tests-asdlc | pytest for `tools/asdlc/tests`, `tools/seed/tests`, the e2e scripts and `infra/observability/tests` (Docker; `promtool`; the Playwright Chromium build, `make -C e2e install`); the guard-hook test; the red_first test | yes |
+| tests-asdlc | pytest for `tools/asdlc/tests` (also `deploy.py`, the CI, the e2e of a promotion and the forms in `.gitea/workflows`), `tools/seed/tests`, the e2e scripts and `infra/observability/tests` (Docker; `promtool`; the Playwright Chromium build, `make -C e2e install`); the guard-hook test; the red_first test | yes |
 | tdd | `red_first.sh` and `no_self_mock.py` against the base, see below | yes |
 | security | gitleaks (`.gitleaksignore` fingerprints), trivy fs (HIGH and CRITICAL, unfixed ignored, reviewed false positives in `.trivyignore.yaml`), semgrep | gitleaks and trivy yes; semgrep is advisory until its rule pack has a clean baseline |
 | go | per changed Go unit: stubs, `gofmt -l`, `go vet`, `go test -race` (a data race that a test runs into fails the job) with real containers and 20 minutes per package; also the shared Go packages, and the tests of `contracts` when it changes (they generate the other languages with the remote BSR plugins, so they need network). A changed `.go` or `.py` file under `contexts` or `edge`, tests excepted, runs only the root package of the `contracts` tests, which scans that code for refusal reasons and event types. `OPENSEARCH_TEST_URL` enables the search index tests | yes |
@@ -36,6 +37,11 @@ under a `docs/` directory. `FEATURES.yaml` counts as docs too: the job `features
 
 A job that selects no unit is a SKIP; a unit named in `UNITS` that no selected job tests is a FAIL; a missing `buf`, `claude`, or both `gitleaks` and `trivy`
 (without `--docker-tools`) is a SKIP with a message; without `uv` the python job is a FAIL.
+
+## The CI after a merge
+
+The workflow `ci` in the local Gitea runs on `main`, not on a PR. For each context with changed code it runs this script with the jobs `go`, `python` and `web` for the changed services,
+builds their images and keeps the green build. It does not run `specs`, `features`, `repo`, `proto`, `tests-asdlc`, `tdd` or `security`: what they check is checked only here, before the merge. It deploys nothing. Details: `infra/cluster/README.md` "Builds"; the way to `dev` and `staging`: [release.md](release.md).
 
 ## Spec proofs
 
@@ -78,5 +84,5 @@ replaces it.
 
 ## Human approval points
 
-Merging a PR is the human approval; the gate only informs it. Full-stack e2e (`agora_env.py e2e`), live-cluster checks and
-anything that needs real secrets are not part of the gate.
+Merging a PR is the human approval; the gate only informs it. After it, a deploy to `dev` and a promotion to `staging` are two more, each a press of a form.
+Full-stack e2e (`agora_env.py e2e`), the e2e of a promotion (`release_e2e.py`), live-cluster checks and anything that needs real secrets are not part of the gate.

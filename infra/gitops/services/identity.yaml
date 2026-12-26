@@ -19,7 +19,7 @@ env:
   # audit sink: audited admin mutations fail closed (Unavailable) when unset.
   UPSTREAM_AUDIT_ADDR: "audit:50066"
   # First-admin seed is intentionally NOT configured here (default off; enforced by
-  # tests/check_identity_seed.py). Create the first admin out of band.
+  # tests/check_identity_seed.py). An environment names its keys in secrets.extraKeys.
   UPSTREAM_ORDER_ADDR: "order:50055"
   UPSTREAM_PAYMENT_ADDR: "payment:50056"
   SELLER_TERMS_VERSIONS: "2026-11-02"

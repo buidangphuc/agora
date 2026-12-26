@@ -30,6 +30,8 @@ that holds the change, before the pre-commit-ci skill.
    | `e2e/compose/*.yaml` | `e2e/compose/README.md` overlay table |
    | new ADR / status change | `docs/adr/`: status line of the ADR it replaces |
    | new skill, agent, hook | `AGENTS.md` lists |
+   | a check, gate job, reviewer question, or a rule of build, deploy or promotion (`tools/asdlc`, `tools/devenv`, `.gitea/workflows`) | `docs/asdlc/README.md` section 2a: the row of the rule, what enforces it, what happens when it is broken; then `ci.md` or `release.md` |
+   | store, host, Secret key or service in `infra/gitops/envs` | `infra/gitops/README.md`, `infra/cluster/README.md` |
    | `go` line in `go.mod`, Node/Python version | README Build section |
    | `FEATURES.yaml` entries | README feature count only if the README states one |
 

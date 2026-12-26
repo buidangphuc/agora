@@ -45,7 +45,7 @@ Smaller choices are under "Decisions" of each package. They follow the recommend
 | K13 | Share links: one row per link, owners can delete, unused ones end | S | low | 10 | S-54 |
 | K3 | Refunds go back through the provider | M | medium | 10 | - |
 | K9 | Ad clicks: only a signed-in buyer costs money, once a day | S | medium | 10 | C-15 |
-| C3 | Seller and admin apps run on the cluster, and the admin address is closed by default | L | medium | 11 | X-19, S-23 |
+| C3 | The admin address on the cluster is closed by default (the apps run there since `plans/context-deploy` A9 and A14) | L | medium | 11 | X-19, S-23 |
 | F9 | Split the three longest files | M | low | 11 | P2-AN-LONG |
 | K12 | Save vouchers, remove old platform vouchers, and a shop name from the start | M | medium | 11 | C-20, P1-47 |
 | K4 | Direct refunds are announced and correct the sales figures | M | low | 11 | S-47 |
@@ -64,7 +64,7 @@ Smaller choices are under "Decisions" of each package. They follow the recommend
 | K7 | Referral rewards: fraud check, admin review and notifications | L | medium | 12 | P1-42 |
 | P4 | Seller replies and a check on review text | M | low | 12 | P1-13, Owner decision 6 |
 | P5 | Magic Listing takes the price from comparable listings | M | medium | 12 | P2-Q15 |
-| C5 | KYC documents and product images can be uploaded on the cluster | M | medium | 13 | X-18 |
+| C5 | **Built by `plans/context-deploy` A12 and A13 (2026-12-26).** KYC documents and product images can be uploaded on the cluster | M | medium | 13 | X-18 |
 | F3 | Parked outbox rows: an alert and a requeue command | M | medium | 13 | S-09 |
 | K15 | Orders, payments, seller balances and stock are compared every day | L | high | 13 | N-11 |
 | K8a | One xu account in promotion, with lots that expire after 12 months | L | high | 13 | P2-Q30 (first part), Owner decisions 2 and 4 |

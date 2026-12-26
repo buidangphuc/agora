@@ -3147,7 +3147,7 @@ features:
   priority: P1
   summary: "Share link lifecycle: Share, delete and invite end to end (change share-link-lifecycle)"
   entry_route: /account/referral
-  services: [referral]
+  services: [referral, buyer]
   acceptance:
     - "When a buyer shares a listing twice through the gateway, deletes the link, and opens the short address of the link and of the own invite"
     - "Then both shares gave one code, the deleted code answers `not_found` and leads to the home page, and the invite still leads to the sign-up"

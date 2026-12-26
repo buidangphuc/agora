@@ -27,7 +27,11 @@ spec scenario ↔ one `FEATURES.yaml` entry; the entry points either to a `.feat
 - Manifest contract: `e2e/docs/FEATURE_MANIFEST.md`;
   schema `e2e/schemas/features.schema.json`.
 - Ownership: a feature lives in the repo that OWNS the capability (frontend is the UI
-  shell only); `services:` lists every repo the journey touches.
+  shell only).
+- `services:` lists the units whose behaviour the scenario checks: a When step acts through it, or a Then
+  step depends on its result. Leave out units that only prepare (sign in, seed a listing). The list chooses
+  which releases run the scenario in `staging`, so a missing unit lets a broken release pass. An app entry
+  names a backend unit besides `gateway`, or sets `no_backend: true`.
 
 ## Steps
 1. **Map** each spec scenario to a feature: pick the owning repo, choose/append a
@@ -52,11 +56,15 @@ spec scenario ↔ one `FEATURES.yaml` entry; the entry points either to a `.feat
 3. **Run** against the live stack: `e2e/.venv/bin/python tools/devenv/agora_env.py e2e <env>
    tests/e2e/step_definitions/test_<area>.py`.
    Fix locators/timing (wait on real signals, never `wait_for_timeout`). If a
-   scenario is blocked by a real backend gap, keep it `planned`/`manual` and add a
-   `notes: BLOCKED: ...` line rather than papering over it.
+   scenario is blocked by a real backend gap, keep the entry `planned`/`manual` with a
+   `notes: BLOCKED: ...` line and leave the scenario out of the `.feature` file: `features-check`
+   refuses a scenario without an `automated` entry.
+   A scenario that cannot run over the public hosts belongs in a lower test. A line in
+   `e2e/not-on-the-cluster.yaml` is the last resort: it needs a reason that a run or the code proves.
 4. **Flip** each green feature: `status: automated`,
    `covered_by: "<area>/<file>.feature::<Scenario name>"`.
-5. **Gate**: `make -C e2e features-check` (must exit 0) and
+5. **Gate**: `make -C e2e features-check` (must exit 0; it refuses a scenario without an owner entry, an
+   app entry without a backend and a wrong line of `not-on-the-cluster.yaml`) and
    `ruff check . && black --check .`.
 
 ## Output

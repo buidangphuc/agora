@@ -1,0 +1,6 @@
+env:
+  STORAGE_ENDPOINT: storage.dev.localtest.me
+  STORAGE_USE_SSL: "true"
+  STORAGE_PUBLIC_BASE_URL: https://storage.dev.localtest.me/listing-images
+secrets:
+  enabled: true

@@ -11,7 +11,7 @@ features:
     summary: A seller publishes a product via the new-listing form.
     entry_route: /seller/new
     related_routes: [/seller]
-    services: [listing, buyer]
+    services: [listing, seller]
     preconditions:
       login: seller
     api:
@@ -4804,7 +4804,7 @@ features:
     priority: P1
     summary: A UserErased event on identity.events makes listing delete the seller's listings, storefront and bundles (change domain-seller-erasure).
     entry_route: /
-    services: [listing, identity]
+    services: [listing, identity, search, order, payment]
     acceptance:
       - Given a seller owns listings, a storefront and bundles
       - When a UserErased event for the seller is consumed

@@ -4,6 +4,7 @@ import os
 import secrets
 import signal
 import socket
+import ssl
 import subprocess
 import sys
 import time
@@ -90,12 +91,13 @@ def e2e_exports(st):
     return e
 
 
-def login_seconds(url):
+def login_seconds(url, authority=None):
     body = json.dumps({"identifier": f"ready-{uuid.uuid4().hex}", "password": "not-a-real-password"}).encode()
     req = urllib.request.Request(f"{url}/{LOGIN_RPC}", data=body, method="POST", headers={"Content-Type": "application/json"})
+    context = ssl.create_default_context(cafile=authority) if authority else None
     t0 = time.monotonic()
     try:
-        with urllib.request.urlopen(req, timeout=10):
+        with urllib.request.urlopen(req, timeout=10, context=context):
             pass
     except urllib.error.HTTPError as e:
         if e.code != 401:

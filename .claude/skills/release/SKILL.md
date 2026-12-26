@@ -1,9 +1,9 @@
 ---
 name: release
-description: Release a built and reviewed change through the local GitOps plane (ASDLC v2 phase 8): gates green, the CI builds the merge, deploy.py releases the context to dev, ArgoCD sync, health check, rollback path. Use after the Feature gate when the user says "release", "deploy to dev", "ship it", or after initiative-build converges. Needs the kind stack up; never runs against a stack that is not approved for this session.
+description: Release a merged change through the local GitOps plane (ASDLC v2 phase 8): gates green, the CI builds the merge, deploy.py releases the context to dev, a promotion to staging runs its e2e before it is healthy, rollback path. Use after the merge when the user says "release", "deploy to dev", "promote to staging", "ship it", or when a promotion is red. Needs the kind stack up; never runs against a stack that is not approved for this session.
 ---
 
-Read `docs/asdlc/release.md` first (commands, tagging rules, order rules). The deploy plane is the local kind cluster + Gitea + ArgoCD. Never `kubectl apply` or `helm upgrade` by hand; change `gitops` and let ArgoCD pull. The environments are `dev` and `staging` (off at first, by hand only, gets only what is healthy in `dev`); there is no prod.
+Read `docs/asdlc/release.md` first (commands, tagging rules, order rules, how to read a red e2e) and the table of phase 8 in `docs/asdlc/README.md`, section 2a. The deploy plane is the local kind cluster + Gitea + ArgoCD. Never `kubectl apply` or `helm upgrade` by hand; change `gitops` and let ArgoCD pull. The environments are `dev` and `staging` (off at first, gets only what is healthy in `dev`), each with all services; there is no prod. Nothing is released by itself.
 
 ## Steps (stop at the first red; each line is `step -> check`)
 1. Gates green -> every entry of the `feature-reviewer` table passes; `tools/asdlc/ci_local.sh` (`docs/asdlc/ci.md`) and the full-stack e2e (`agora_env.py e2e`) are green; working tree committed (a release names a commit). Say which checks were run.
@@ -15,9 +15,13 @@ Read `docs/asdlc/release.md` first (commands, tagging rules, order rules). The d
    e. A runbook or the release note says what the on-call does for each new failure mode.
 2. Confirm the stack with the human -> `make -C infra/cluster status`; do not start/stop the cluster or compose stacks unless the user approves.
 3. Order rules -> `docs/asdlc/release.md` ("Before a release"): a new required secret is in the Secret of the service before the release.
-4. Build -> after a merge the workflow `ci` tests, builds and keeps the green build; by hand `e2e/.venv/bin/python tools/devenv/pipeline.py ci`. Then release by hand -> `e2e/.venv/bin/python tools/devenv/deploy.py dev <context>...` or the form `deploy`. It takes the green build, writes the release file and waits; without a green build it is refused. It fails and writes the last healthy release back when the new one does not get healthy: stop, report the reason it prints, run `incident-triager`.
-5. Check -> `make -C infra/cluster status`: the applications `dev-*` are Synced and Healthy; `curl -k https://api.dev.localtest.me/healthz` prints `ok` (an empty 200 is ingress-nginx, not the gateway).
-6. Rollback path (always stated up front) -> `e2e/.venv/bin/python tools/devenv/deploy.py dev <context> --rollback`. Details: `docs/runbooks/rollback.md`.
-7. Report -> readiness answers b-e, contexts and commit released, tags (new/previous), checks run with results, open issues.
+4. Build -> after a merge the workflow `ci` tests, builds and keeps the green build, and deploys nothing; by hand `e2e/.venv/bin/python tools/devenv/pipeline.py ci`. Release `dev` -> `e2e/.venv/bin/python tools/devenv/deploy.py dev <context>...` or the form `deploy`. It takes the green build, writes the release file and waits; without a green build it is refused. It fails and writes the last healthy release back when the new one does not get healthy: stop, report the reason it prints, run `incident-triager`.
+5. Check -> `make -C infra/cluster status`: the applications `dev-*` are Synced and Healthy; `curl --cacert ~/.config/agora/tls/ca.crt https://api.dev.localtest.me/healthz` prints `ok` (an empty 200 is ingress-nginx, not the gateway). `dev` gets no e2e: try the changed flow once.
+   Promote, only when the human asks for `staging` -> `e2e/.venv/bin/python tools/devenv/deploy.py staging <context>...` or the form. Backend and app of one change go in one call. It stays `pending` until the e2e of the released services is green, 20 minutes at most.
+   - Green -> report the number of scenarios, every scenario that was left out with its reason, and every one that needed the second run. Find the cause of that one.
+   - Red -> the last healthy releases are back already: do not roll back, do not repeat the promotion to see if it passes. Find the message in `docs/asdlc/release.md` "Reading the end of a run", run `incident-triager`, and report the scenarios and the cause. The fix is a PR, then `dev`, then a new promotion.
+   - Never add a line to `e2e/not-on-the-cluster.yaml` or remove a unit from `services` to get a release through.
+6. Rollback path (always stated up front) -> `e2e/.venv/bin/python tools/devenv/deploy.py <env> <context> --rollback`, per environment: a rollback in `dev` does not change `staging`. It keeps the newest migrations and runs no e2e. Details: `docs/runbooks/rollback.md`.
+7. Report -> readiness answers b-e, contexts, environments and commit released, tags (new/previous), e2e of the promotion, checks run with results, open issues.
 
-Release gate exit criterion (plan phase 8): the rollback has been drilled live at least once (`docs/runbooks/rollback.md` Drill log). If the log is empty, say the gate is not met.
+Release gate exit criterion (plan phase 8): `staging` is `healthy` after its e2e, or the human stops at `dev`; and the rollback has been drilled live at least once (`docs/runbooks/rollback.md` Drill log). If the log is empty, say the gate is not met.

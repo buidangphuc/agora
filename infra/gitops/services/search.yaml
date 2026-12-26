@@ -14,7 +14,11 @@ env:
   GRPC_PORT: "50052"
   OPENSEARCH_URL: "http://opensearch:9200"
   MODEL_SERVER_URL: "http://modelserve:8100"
-  ENABLE_RERANKER: "true"
+  UPSTREAM_AI_ADDR: "ai:50060"
+  ENABLE_HYBRID_SEARCH: "false"
+workers:
+  - name: search-indexer
+    command: ["/indexer"]
 probes:
   livenessService: liveness
 migrate:
@@ -22,6 +26,6 @@ migrate:
   image: agora-catalog-migrations
 secrets:
   enabled: true
-  keys: [DATABASE_URL]
+  keys: [DATABASE_URL, LOG_KEY_FP_SECRET]
 networkPolicy:
   allowFrom: [gateway, ai]

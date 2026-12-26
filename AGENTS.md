@@ -221,7 +221,8 @@ context, with its own tables if it needs them. No new service.
 **c) New service** (only when the decision rule below says so) → a new
 directory `contexts/<context>/<name>` in the root Go module. Copy the shape of `contexts/audit/audit` (config, wiring, gRPC
 transport, domain package, store), put its SQL in `contexts/<context>/migrations/<name>`, add its proto to `contracts`, add a gateway
-forwarder, and add the unit and its calls to `units.yaml`.
+forwarder, and add the unit and its calls to `units.yaml`. `dev` and `staging` run every service of the chart, so it also needs
+settings in both, a `ci.yaml` and a place in the forms. The skill `new-go-service` has the list and the test behind each line.
 
 **Decision rule — new service or not (ADR-0020):** split only for a named reason
 (unrelated scope, volatility, scaling, faults, security, growth) that outweighs the
@@ -299,6 +300,7 @@ so many changes/agents run in parallel (each change is an isolated
 - Build in parallel with the **`spec-dispatch`** skill: code track (per repo, obey rules §3) ∥ e2e track (**`spec-to-e2e`** skill → updates the owning repo's `FEATURES.yaml`, plus a `.feature` in `e2e` for the scenarios only a running stack can prove).
 - Before any commit/PR that touches code or config, run the **`docs-sync`** skill: every changed RPC, migration, env var, topic, port, route or target is reflected in the owner README (or listed under its Known gaps).
 - Every `#### Scenario:` is proven at the lowest level that can prove it: e2e only for a capability's main journey, effects across services and real browser behaviour; everything else in a unit, component or integration test (levels in `openspec/config.yaml`). Gate before archive: `make -C e2e spec-check CHANGE=<id>` (manifests valid + every change scenario has a green e2e, or names its lower test in a `**VERIFIED BY**:` line and its FEATURES entry is `not-testable` with that test under `tests:`) + `pytest` green + lint.
+- An e2e scenario needs an `automated` entry whose `services` name the units whose behaviour it checks, not those that only prepare it: they choose the scenarios of a promotion to `staging` (`e2e/docs/FEATURE_MANIFEST.md`).
 - Which test types belong to which phase, and which are not in place yet: `docs/asdlc/ASDLC-v2.md` section 7a.
 - Archive: `openspec archive <id>` folds the delta into `openspec/specs/`.
 - Conventions for OpenSpec live in `openspec/config.yaml`; e2e conventions in `e2e/AGENTS.md` + `e2e/docs/FEATURE_MANIFEST.md`.
@@ -306,6 +308,8 @@ so many changes/agents run in parallel (each change is an isolated
 ## 9c. ASDLC v2 (agentic SDLC)
 
 - Process source of truth: [`docs/asdlc/ASDLC-v2.md`](docs/asdlc/ASDLC-v2.md) (10 phases, roles, gates, initiative workflow, test guard, human approval points). One-page start: [`docs/ONBOARDING.md`](docs/ONBOARDING.md).
+- **Rules by phase:** [`docs/asdlc/README.md`](docs/asdlc/README.md#2a-rules-by-phase), section 2a, lists every rule, what enforces it and what happens when it is broken. Read the table of your phase first.
+- **After a merge:** the CI tests and builds and deploys nothing. `dev` and then `staging` are released by hand, `staging` with e2e before it counts as healthy: [`docs/asdlc/release.md`](docs/asdlc/release.md), skill `release`.
 - Config and profile (`solo` / `team`): `asdlc.config.yaml`; scripts: `tools/asdlc/`; agents/skills: `.claude/`.
 - **Default route:** an approved plan in `plans/<id>/` is built wave by wave with the skill `wave-build`; its agents follow `.claude/skills/wave-build/RULES.md`.
 - Other skills: with a signed spec lock, `initiative-plan` -> human lock -> `initiative-build` -> `feature-run`; `spec-clarify` before the lock; `release` for phase 8. By task: `proto-change` (contract), `new-go-service`, `web` (`packages/web`), `spec-to-e2e`, `spec-dispatch`, `docs-sync`, `repo-doctor`, `gate-digest`.
@@ -321,5 +325,6 @@ so many changes/agents run in parallel (each change is an isolated
   `TAG_CLASSIFIER_AND_FILTER_ENRICHMENT.md`.
 - `docs/adr/` — the ADRs: async broker, auth, observability, search read-model, saga, zero-trust, model serving, Go services,
   bounded contexts, one proto source and more. The first lines of each give its status.
-- `infra/compose/README.md` (local infra, ports, databases), `infra/gitops/README.md` and `infra/cluster/README.md` (cluster).
+- `infra/compose/README.md` (local infra, ports, databases), `infra/gitops/README.md` (settings of the environments, Secrets) and
+  `infra/cluster/README.md` (cluster, CI, releases).
 - Each unit's `README.md`.

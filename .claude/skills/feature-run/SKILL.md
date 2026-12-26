@@ -51,7 +51,7 @@ Run every test/coverage/gate command below through the `gate-digest` skill (`too
    Then the worktree, one per change: `git worktree add $WT -b asdlc/<change> <base>`
    (skip if the state file already names it).
 2. **E2E red.** Agent `e2e-author` with: change id, worktree path. Expect `STATUS: done` and
-   `e2e run=red as expected`. `green` or `red wrong reason` = defect → re-run with the reason
+   `e2e run=red as expected`, and per scenario the `services` it will name (rule: `e2e/docs/FEATURE_MANIFEST.md`). `green` or `red wrong reason` = defect → re-run with the reason
    (counts as a round of the e2e step, max 3). Checkpoint commit (see Guardrails): `test(e2e): <change> red`.
 3. **Per code-track task** in `tasks.md` order (tasks with `[e2e]` / `track: e2e` are done by step 2).
    For each task read its scenario ids and write-set from `tasks.md` (or the packet).
@@ -85,6 +85,7 @@ Run every test/coverage/gate command below through the `gate-digest` skill (`too
    make -C $WT/e2e features-check VENV=$ROOT/e2e/.venv/bin/
    (cd $WT && $PY e2e/scripts/spec_sync.py <change> --strict)
    ```
+   When the e2e is green, agent `e2e-author` sets `status: automated` and `covered_by`; `features-check` is red for a scenario without such an entry.
    Under initiative-build the slice's e2e runs on the initiative env after its merge instead
    (initiative-build step 3), so skip the two `agora_env.py` lines here. A red here goes back to
    the task that owns the failing scenario (counts as a round of it). After the human merges a

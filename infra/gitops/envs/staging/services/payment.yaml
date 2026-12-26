@@ -1,0 +1,8 @@
+env:
+  ENV: test
+  MOCK_DATA: payment-provider
+  PAYOUT_HOLD_WINDOW: 20s
+  PAYMENT_SWEEP_INTERVAL: 2s
+secrets:
+  enabled: true
+  extraKeys: [MOCK_PROVIDER_SECRET]

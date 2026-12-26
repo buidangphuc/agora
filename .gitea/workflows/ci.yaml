@@ -10,7 +10,7 @@ on:
         required: true
         default: changed
         description: changed builds what has no green build yet, a name builds that context again
-        options: [changed, audit, growth, identity, edge, admin]
+        options: [changed, audit, growth, identity, ai, analytics, catalog, community, messaging, ordering, payment, edge, admin, buyer, seller]
 
 jobs:
   build:

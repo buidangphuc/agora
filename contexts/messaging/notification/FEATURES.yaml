@@ -448,7 +448,7 @@ features:
     priority: P1
     summary: "Order work: A paid online order reaches the seller feed once end to end (notification-order-work, initiative q10-order-lifecycle)."
     entry_route: /notifications
-    services: [order, notification]
+    services: [order, notification, payment]
     preconditions:
       login: seller
     api:
@@ -2580,7 +2580,7 @@ features:
     priority: P1
     summary: "Back in stock is delivered end to end (change listing-stock-and-tracking-integrity)"
     entry_route: /
-    services: [notification]
+    services: [notification, listing]
     acceptance:
       - "Given a buyer subscribed to back-in-stock on a listing that the seller sold out through orders"
       - "When the seller restocks the listing through the gateway"

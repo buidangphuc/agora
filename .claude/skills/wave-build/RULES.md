@@ -35,6 +35,7 @@ design is wrong or a simpler way exists, keep the owner decisions, do the right 
 - Update the README and doc sections that list what you changed.
 - Update the e2e files for changed user behaviour and name the scenarios in `open`; the integrator runs them. Scenarios create their data
   through the API and check existence and flow. No direct writes to a store or topic, no seed scripts, no skips.
+- Every scenario has an `automated` entry whose `services` name the units whose behaviour it checks, not those that only prepare it (`e2e/docs/FEATURE_MANIFEST.md`): they choose the scenarios of a promotion to `staging`. A line in `e2e/not-on-the-cluster.yaml` needs a reason that a run or the code proves.
 - A scenario that stops, recreates or reconfigures a service goes to `features/ops` with `@ops` (`e2e/AGENTS.md`, "Two suites"), and only when no lower test can prove it.
 - A scenario creates every row that it asserts, and passes on an empty environment.
 - A repair of a flaky existing test is green at the base, so its commit needs a `Red-First-Exempt: <glob> -- <reason>` trailer.
@@ -54,6 +55,7 @@ design is wrong or a simpler way exists, keep the owner decisions, do the right 
 ## Review
 - Read the code, not the report. Compare with the design and the owner decisions, and look hard at the lens of the lane.
 - Always check: tests that would pass without the change, weakened assertions, spec text that differs from the code, contract boundaries, scope creep.
+- For a changed scenario or entry, check `services` as question j of `feature-reviewer.md` says.
 - Apply the checklist in `.claude/agents/` that fits the diff: `auth-scope-reviewer.md` for RPCs, scopes and principals,
   `contract-boundary-reviewer.md` for calls, events and the gateway, `privacy-reviewer.md` for personal data.
 - Report real problems with a concrete scenario. The verdict is `changes` only for a blocker or a major finding.

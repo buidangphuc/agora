@@ -11,7 +11,8 @@ Or the form `rollback` at `http://localhost:3030/ci/agora/actions`. Both return 
 - The migration image stays the newest, because the schema never goes back.
 - When only the SQL differs from the release before, the command stops and changes nothing: a rollback does not undo SQL. Release a fix.
 - After a rollback the form `deploy` releases the newest green build again. An `auto` context is left alone until a later merge changes it.
-- A release that does not get healthy needs no rollback: `deploy.py` writes the last healthy release back by itself and fails.
+- A release that does not get healthy needs no rollback: `deploy.py` writes the last healthy release back by itself and fails. The same holds for a promotion to `staging` whose e2e is red (`docs/asdlc/release.md`, "Reading the end of a run").
+- A rollback runs no e2e, also in `staging`. Check the changed flow by hand.
 - A rollback in an environment that is off switches it on first. It is refused while the release `platform` there is not healthy.
 - In `staging` a rollback is refused when the contracts of the older version do not fit those that stay. The message names the contexts that must go back too: name them in the same call, or in the field `further` of the form.
 - A rollback in `dev` that does not get healthy stays `pending`. Do not repeat it: a second rollback goes back to the version you left. Release a good version with `deploy.py dev <context>`; until then a promotion of the context is refused.

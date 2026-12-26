@@ -11,16 +11,15 @@ import yaml
 import agora_env as ae
 import deploy
 import gitea
+import units
 
-BUILT = ("go", "web")
 SAME_IMAGE = ("-q", "--provenance=false", "--build-arg", "SOURCE_DATE_EPOCH=0")
-ADDRESS = re.compile(r"(?m)^ARG (NEXT_PUBLIC_\w+)")
+ADDRESS = re.compile(r"(?m)^ARG (NEXT_PUBLIC_\w+)=(.*)$")
+OPTIONAL = {"NEXT_PUBLIC_GTM_ID"}
 
 
 def test_units(root, services):
     kinds = {ae.unit_map(root).by_name(s).kind for s in services}
-    if other := sorted(kinds - set(BUILT)):
-        sys.exit(f"ci: only Go services and web apps can be built so far, not {', '.join(other)}")
     names = " ".join(services)
     if subprocess.call(["tools/asdlc/ci_local.sh", *sorted(kinds)], cwd=root, env={**os.environ, "UNITS": names}) != 0:
         sys.exit(f"ci: tests failed: {names}")
@@ -33,15 +32,26 @@ def addresses_of(root, env, services):
         if unit.kind != "web":
             continue
         given = (yaml.safe_load((root / deploy.settings_file(env, service)).read_text()) or {}).get("build") or {}
-        wanted = ADDRESS.findall((root / unit.path / "Dockerfile").read_text())
-        if missing := [name for name in wanted if not given.get(name)]:
+        wanted = dict(ADDRESS.findall((root / unit.path / "Dockerfile").read_text()))
+        if missing := [name for name, default in wanted.items() if default == '""' and name not in OPTIONAL and not given.get(name)]:
             sys.exit(f"ci: {service} needs {', '.join(missing)} under build in {deploy.settings_file(env, service)}")
-        found[service] = {name: given[name] for name in wanted}
+        found[service] = {name: given[name] for name in wanted if given.get(name)}
     return found
 
 
-def recipe(dockerfile, args):
-    return ["-f", dockerfile, *(part for name, value in args.items() for part in ("--build-arg", f"{name}={value}"))]
+def recipe(dockerfile, args, context=".", contexts=None):
+    named = (part for name, path in (contexts or {}).items() for part in ("--build-context", f"{name}={os.path.normpath(path)}"))
+    return ["-f", dockerfile, *named, *(part for name, value in args.items() for part in ("--build-arg", f"{name}={value}")), context]
+
+
+def service_recipe(root, unit):
+    if unit.kind == "python":
+        how = yaml.safe_load((root / units.COMPOSE).read_text())["services"][unit.name]["build"]
+        context = os.path.normpath(how["context"])
+        return recipe(f"{context}/{how.get('dockerfile', 'Dockerfile')}", how.get("args", {}), context, how.get("additional_contexts"))
+    if (root / unit.path / "Dockerfile").exists():
+        return recipe(f"{unit.path}/Dockerfile", {})
+    return recipe("infra/docker/go.Dockerfile", {"UNIT": unit.path})
 
 
 def build(root, targets, commit, addresses):
@@ -60,12 +70,12 @@ def build(root, targets, commit, addresses):
             if unit.kind == "web":
                 use(f"agora-{service}", env, recipe(f"{unit.path}/Dockerfile", addresses[env][service]), f"-{env}")
             else:
-                use(f"agora-{service}", env, recipe("infra/docker/go.Dockerfile", {"UNIT": unit.path}))
+                use(f"agora-{service}", env, service_recipe(root, unit))
             if unit.migrations:
                 migrations[service] = f"agora-{ae.unit_map(root).context(unit)}-migrations"
                 use(migrations[service], env, recipe("infra/docker/migrations.Dockerfile", {"UNIT": os.path.dirname(unit.migrations)}))
     print(f"ci: building {' '.join(recipes)} (waits for the shared build lock)", flush=True)
-    script = " && ".join(shlex.join(["docker", "build", *SAME_IMAGE, "-t", ref, *how, "."]) for ref, how in recipes.items())
+    script = " && ".join(shlex.join(["docker", "build", *SAME_IMAGE, "-t", ref, *how]) for ref, how in recipes.items())
     ae.run([root / "tools/asdlc/wave/buildlock.sh", "sh", "-c", script], cwd=root, capture=True)
     tags = {(env, image): ae.push_image(ref, f"{env}/{image}") for (env, image), ref in refs.items()}
     ae.run(["docker", "rmi", *recipes], check=False, capture=True)

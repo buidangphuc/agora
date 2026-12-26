@@ -1840,7 +1840,7 @@ features:
       sticky bottom bar; at 1280px the KPI row is four-up beside the sidebar.
     entry_route: /seller
     related_routes: [/seller/orders, "/seller/orders/{id}", /seller/new]
-    services: [seller]
+    services: [seller, listing, order]
     preconditions:
       login: seller
       seed_tag: needsOrder
@@ -2879,7 +2879,7 @@ features:
     priority: P1
     summary: "First shop name: The shop page shows the chosen name (change first-shop-name)"
     entry_route: /seller/new
-    services: [seller, gateway, identity, listing]
+    services: [seller, gateway, identity, listing, buyer]
     acceptance:
       - "When a freshly registered buyer accepts the terms in the browser with a shop name"
       - "Then the shop page of the buyer app shows that name instead of \"Shop #\""
@@ -4057,7 +4057,7 @@ features:
     priority: P2
     summary: "Change seller-shop-customisation-ui (initiative seller-centre)."
     entry_route: /seller/shop
-    services: [seller, gateway, listing]
+    services: [seller, gateway, listing, promotion, buyer]
     acceptance:
       - "When a seller opens `/seller/shop`, uploads a banner, sets tagline \"Hoa tươi mỗi ngày\", picks two published listings and the theme `dark`, saves, and then reloads `/seller/shop`"
       - "Then the reloaded form shows the same banner, tagline, the two listings in the chosen order and `dark`, and the buyer app `/shop/{sellerId}` shows the tagline \"Hoa tươi mỗi ngày\""

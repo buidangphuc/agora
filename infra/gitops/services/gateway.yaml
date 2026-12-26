@@ -33,7 +33,7 @@ env:
   UPSTREAM_RECOMMENDATION_ADDR: "ai:50060"
   UPSTREAM_PROMOTION_ADDR: "promotion:50061"
   UPSTREAM_NOTIFICATION_ADDR: "notification:50058"
-  UPSTREAM_ANALYTICS_ADDR: "analytics:50059"   # cockpit orders (Service added in platform/analytics)
+  UPSTREAM_ANALYTICS_ADDR: "analytics:50059"   # cockpit orders
   UPSTREAM_REFERRAL_ADDR: "referral:50062"
   UPSTREAM_VERIFICATION_ADDR: "verification:50064"
   UPSTREAM_AUDIT_ADDR: "audit:50066"

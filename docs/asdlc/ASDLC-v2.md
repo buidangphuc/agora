@@ -2,6 +2,7 @@
 
 Agentic SDLC for this repository. "Repo" below means the directory of a unit in `units.yaml`, and "plan section N" or a `W` number points to the original ASDLC v2 plan, which is not in the repository. Where a file differs from this doc, the file wins and the difference is listed in "Known differences". One-page quick start: [ONBOARDING.md](../ONBOARDING.md). `$PY` =
 `e2e/.venv/bin/python` (system python lacks PyYAML). Everything runs locally; there is no hosted CI (see [ci.md](ci.md)).
+Every rule with its enforcement and its consequence, phase by phase: [README.md, section 2a](README.md#2a-rules-by-phase).
 
 ## 1. Two routes
 
@@ -10,7 +11,7 @@ Agentic SDLC for this repository. "Repo" below means the directory of a unit in 
 | **Wave** (default, from wave 4 of `plans/after-track-d`) | every approved plan with packages | skill [`wave-build`](../../.claude/skills/wave-build/SKILL.md), section 5 |
 | Initiative | only when the owner asks for signed, digest-locked specs before any code | skills `initiative-plan` -> `initiative-build` -> `feature-run`, section 5a |
 
-Both follow the phases below, use the same gate and stop at the same human approval points. They differ in phases 1 to 6:
+Both follow the phases below, use the same gate and stop at the same human approval points. Phases 8 and 9 are the same. The others:
 
 | # | Phase | Wave route | Exit gate |
 |---|---|---|---|
@@ -36,10 +37,10 @@ The commands of phases 1 to 7 and 10 in this table are those of the initiative r
 | 2 | Specify | `openspec/changes/<slice>/` (proposal with `initiative: <id>`, NFR, Data classification, Threat model; EARS delta spec; tasks) | strict validate + lint + cross-check + Spec gate + **human lock** | `openspec validate <slice> --strict`; `$PY tools/asdlc/spec_lint.py <slice>`; `$PY tools/asdlc/cross_change_check.py --slices plans/<id>/slices.yaml`; `spec-quality-reviewer` |
 | 3 | Plan | tasks split into code track / e2e track | write-sets disjoint | `$PY tools/asdlc/validate_plan.py plans/<id>` |
 | 4 | Build | e2e red -> per task (unit red -> code -> green) -> e2e green | Task gate per task | skill `feature-run <change>`; `tools/asdlc/red_first.sh --base <ref>` |
-| 5 | Verify | gate green | all default jobs of `ci_local.sh` | `tools/asdlc/ci_local.sh`; `make -C e2e features-check`, `make -C e2e spec-check CHANGE=<id>` |
+| 5 | Verify | gate green on this machine, before the PR | all default jobs of `ci_local.sh` | `tools/asdlc/ci_local.sh`; `make -C e2e features-check`, `make -C e2e spec-check CHANGE=<id>` |
 | 6 | Review | verdict table per FEATURES.yaml entry / scenario | Feature gate: every entry passes | `feature-reviewer` (+ `privacy-reviewer` if routing flags PII) |
-| 7 | Integrate | branch `asdlc/<change>` merged; one fix = one commit | converge: features-check + full e2e | `openspec archive <change>` (human) |
-| 8 | Release | release file per context, image tag from the image id, `dev` on kind | Release gate; rollback tried once | skill `release`; `tools/devenv/deploy.py dev <context>` ([release.md](release.md)) |
+| 7 | Integrate | draft PR of `asdlc/<id>`; one fix = one commit | converge: features-check + e2e of the slices; the owner merges; full e2e on main | `openspec archive <change>` (human) |
+| 8 | Release | green build of the CI, then a release file per context in `dev` and in `staging`; image tag from the image id | `dev` healthy; e2e of the released services green in `staging`; rollback tried once | skill `release`; `tools/devenv/deploy.py dev <context>`, then `deploy.py staging <context>` ([release.md](release.md)) |
 | 9 | Operate | health, logs, runbooks | the release is Healthy | `make -C infra/cluster status`; `incident-triager`; [runbooks/](../runbooks/) |
 | 10 | Learn | proposed `AGENTS.md` / ADR diffs from incidents and `metrics/` | human approves | `$PY tools/asdlc/metrics.py` ([metrics/README.md](../../metrics/README.md)) |
 
@@ -151,7 +152,7 @@ Section 7 says which tests a scenario needs. This table says in which phase each
 | 5 | Verify | all suites of the changed units, `buf breaking`, manifest and dashboard tests, AI and ML evals, security scan, race detector on Go units (part of the `go` job) | `ci_local.sh` green |
 | 6 | Review | no new suite; the reviewer looks for tests that pass without the change. Mutation on request, first for money, stock and access code | no open blocker or major finding |
 | 7 | Integrate | full e2e on the integrated tree (a wave runs it before its PR); then, alone on the machine, **load test** of the flows where users compete, when the change touches one | e2e green; data correct after the load |
-| 8 | Release | health of the release, **smoke** on a preview, rollback drill | smoke green, rollback tried once |
+| 8 | Release | the suites of the changed services again in the CI; health of the release; for a promotion the e2e of the released services over the public hosts, with **smoke** always among them; rollback drill | e2e green in `staging`, rollback tried once |
 | 9 | Operate | health again after a repair; alert route check once monitoring is deployed | the release is Healthy |
 | 10 | Learn | a regression test for every defect that got past a check, at the lowest level that can catch it | the test or check exists, or the lesson is dropped with a reason |
 
@@ -162,7 +163,7 @@ type deletes its row here.
 |---|---|---|
 | Accessibility | axe runs in component tests of the three apps and of `packages/web`; no real page is scanned yet, so contrast, heading order and the page as a whole are unchecked | an axe check in the component test of the new or changed screen, and queries by role and label |
 | Load test | nothing | concurrency tests on a real store, inside one service |
-| Smoke | few `@smoke` scenarios; one shared set comes with the deploy platform | the existing `@smoke` scenarios |
+| Smoke | three `@smoke` scenarios run in every promotion and on a preview; nothing runs in `dev` | `/healthz` of the gateway and the changed flow by hand |
 
 The load test proves correct data under load, not capacity: wait until the outbox and the consumers are drained before the check, and only log
 latency. It is never part of the gate of a PR.
@@ -182,7 +183,7 @@ latency. It is never part of the gate of a PR.
 | Wave scripts (worktree setup, gate, e2e, build lock) | `tools/asdlc/wave/` |
 | Open points without a plan | `BACKLOG.md` (rule: `docs/agents/project.md`, Tracker) |
 | Metrics and baseline | `metrics/`, `metrics/baseline.json` |
-| Release, rollback, runbooks | `docs/asdlc/release.md`, `tools/devenv/deploy.py`, `docs/runbooks/`, `infra/gitops/`, `infra/cluster/` |
+| CI, release, e2e of a promotion, rollback, runbooks | `docs/asdlc/release.md`, `.gitea/workflows/`, `tools/devenv/{pipeline,ci,deploy,release_e2e,release_scenarios}.py`, `docs/runbooks/`, `infra/gitops/`, `infra/cluster/` |
 | Ownership | `CODEOWNERS` (review owner); capability -> owning unit in `units.yaml` |
 
 ## 9. Human approval points
@@ -193,7 +194,8 @@ latency. It is never part of the gate of a PR.
 | Answers to `spec-clarify` questions; round-3 failures; `NEEDS_HUMAN` changes (auth, payment, PII, release) | orchestrator escalates |
 | Merge | every route stops at the draft PR. In a wave, building it covers the push of its branch and the archive of its finished changes |
 | `openspec archive`, push (initiatives) | `initiative-build` / `feature-run` stop |
-| Prod release (prod image tag) | `release` skill stops after `dev` is healthy; there is no prod |
+| Deploy to `dev`, promotion to `staging`, rollback | nothing is released by itself: every context is `manual`. The `release` skill promotes only when the owner asks for `staging` |
+| Prod release | there is no prod |
 | Commits | only when the user asks; never push unasked; the gate runs first |
 | Changes to rules (`AGENTS.md`, ADRs, reviewer checklists) from Learn | human approves |
 

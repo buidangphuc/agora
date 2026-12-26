@@ -4,9 +4,13 @@ A key reaches a cluster pod from services/<svc>.yaml, from global.env of the env
 of the service (secrets.keys) or from an ENV of its image. local-only-keys.yaml lists the compose keys that stay out.
 Run: python -m pytest infra/gitops/tests/test_config_agreement.py -q   (from the repo root)
 """
+import json
 import re
+import shutil
 import sys
+import tempfile
 import unittest
+from pathlib import Path
 
 from test_deploy_go_sdk_v1_manifests import (
     APPSETS,
@@ -30,15 +34,19 @@ COMPOSE_FILES = ("infra/compose/services.yaml", "compose.yaml")
 TOPICS = WORKSPACE / "infra/compose/topics.txt"
 SHARED_IMAGE = WORKSPACE / "infra/docker/go.Dockerfile"
 SECRET_KEYS = {"DATABASE_URL", "ERASURE_TOMBSTONE_SECRET", "LOG_KEY_FP_SECRET", "JWT_PRIVATE_KEY", "JWT_KID", "REFRESH_TOKEN_HMAC_SECRET",
-               "STORAGE_ACCESS_KEY", "STORAGE_SECRET_KEY", "AUTH_API_KEYS"}
+               "STORAGE_ACCESS_KEY", "STORAGE_SECRET_KEY", "AUTH_API_KEYS", "GA4_USER_ID_HMAC_KEY"}
 
 
 def go_settings(svc):
-    return required_settings.go_settings(WORKSPACE, UNITS[svc]["path"])
+    found = {}
+    for program in required_settings.programs(baseline(svc)):
+        found |= required_settings.go_settings(WORKSPACE, UNITS[svc]["path"], program)
+    return found
 
 
-def required_keys(svc):
-    return required_settings.required_keys(WORKSPACE, UNITS[svc]["path"], strict=True)
+def required_keys(svc, strict=True):
+    path = UNITS[svc]["path"]
+    return set().union(*(required_settings.required_keys(WORKSPACE, path, strict, program) for program in required_settings.programs(baseline(svc))))
 
 
 def code_defaults(svc):
@@ -104,6 +112,27 @@ class Settings(unittest.TestCase):
         self.assertIn("UPSTREAM_VERIFICATION_ADDR", required_keys("payment"))
         self.assertIn("STORAGE_SECRET_KEY", secret_keys("verification"))
         self.assertNotIn("STORAGE_SECRET_KEY", secret_keys("payment"))
+
+    def test_the_scan_knows_what_only_the_strict_mode_refuses(self):
+        for svc, keys in (("listing", {"STORAGE_ACCESS_KEY", "STORAGE_SECRET_KEY"}), ("notification", {"BUYER_APP_URL"}),
+                          ("analytics", {"GA4_API_SECRET", "GA4_MEASUREMENT_ID", "GA4_EXPORT_DATASET"}), ("payment", {"LOG_KEY_FP_SECRET"})):
+            with self.subTest(svc=svc):
+                self.assertLessEqual(keys, required_keys(svc))
+                self.assertFalse(keys & required_keys(svc, strict=False))
+        self.assertNotIn("MOCK_DATA", required_keys("payment"))
+
+    def test_the_settings_of_a_worker_are_checked_with_its_own_env(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, path = Path(tmp), UNITS["search"]["path"]
+            for part in ("infra/gitops/services", "infra/gitops/envs", "packages/go/pkg/config", f"{path}/internal/config"):
+                shutil.copytree(WORKSPACE / part, root / part)
+            file = root / "infra/gitops/envs/staging/services/search.yaml"
+            worker = {"name": "search-indexer", "command": ["/indexer"]}
+            for more, want in (({}, ["UPSTREAM_AI_ADDR"]), ({"env": {"UPSTREAM_AI_ADDR": "ai:50060"}}, [])):
+                file.write_text(json.dumps({"secrets": {"enabled": True}, "env": {"UPSTREAM_AI_ADDR": None}, "workers": [{**worker, **more}]}))
+                self.assertEqual(required_settings.missing(root, path, "staging", "search"), want)
+            file.write_text(json.dumps({"env": {"UPSTREAM_AI_ADDR": None}, "workers": []}))
+            self.assertEqual(required_settings.missing(root, path, "staging", "search"), ["DATABASE_URL"])
 
     def test_every_required_and_compose_key_reaches_the_cluster_or_is_local_only(self):
         excused = local_only()

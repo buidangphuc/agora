@@ -33,7 +33,7 @@ This is where OpenSpec's isolation pays off: disjoint surfaces → no conflicts.
    code lands. That's expected — the gate is the sync point, not per-task ordering.
 4. **Converge — gate (all must pass)**:
    - `openspec validate <change-id> --strict`
-   - `make -C e2e features-check`
+   - `make -C e2e features-check` (each scenario has an `automated` entry; `services` by the rule in `e2e/docs/FEATURE_MANIFEST.md`)
    - `e2e/.venv/bin/python tools/devenv/agora_env.py e2e <env> <paths>` (the change's scenarios green)
    - `ruff check e2e && black --check e2e`
 5. **Archive**: when green, `openspec archive <change-id>` (folds the spec delta into

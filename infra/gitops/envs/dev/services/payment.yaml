@@ -1,0 +1,5 @@
+env:
+  MOCK_DATA: payment-provider
+secrets:
+  enabled: true
+  extraKeys: [MOCK_PROVIDER_SECRET]

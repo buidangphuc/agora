@@ -1,9 +1,19 @@
 # Valkey (Redis-compatible) — shared; per-service isolation via key-prefix / db-index.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: valkey-data }
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata: { name: valkey }
 spec:
   replicas: 1
+  strategy: { type: Recreate }
   selector: { matchLabels: { app: valkey } }
   template:
     metadata: { labels: { app: valkey } }
@@ -11,10 +21,15 @@ spec:
       containers:
         - name: valkey
           image: valkey/valkey:8-alpine
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { memory: 128Mi }
           ports: [{ containerPort: 6379 }]
           readinessProbe:
             exec: { command: ["valkey-cli", "ping"] }
             periodSeconds: 5
+          volumeMounts: [{ name: data, mountPath: /data }]
+      volumes: [{ name: data, persistentVolumeClaim: { claimName: valkey-data } }]
 ---
 apiVersion: v1
 kind: Service

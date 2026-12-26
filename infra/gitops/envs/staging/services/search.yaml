@@ -1,0 +1,5 @@
+env:
+  TOMBSTONE_TTL: 30s
+  TOMBSTONE_PURGE_INTERVAL: 2s
+secrets:
+  enabled: true

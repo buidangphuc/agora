@@ -25,6 +25,8 @@ it reports; you (or the right skill) fix.
    ```bash
    e2e/.venv/bin/python tools/asdlc/units.py --check          # map against the tree, counts against tools/asdlc/floor.yaml
    e2e/.venv/bin/python tools/asdlc/repo_doctor.py --root .   # or any python3 with PyYAML
+   e2e/.venv/bin/python tools/devenv/pipeline.py check        # ci.yaml of every context, no code of another context
+   e2e/.venv/bin/python -m pytest -q infra/gitops/tests/test_environments.py   # both environments run every service, with all settings
    ```
    Catches: a unit absent from compose (won't run) or from the AGENTS.md §2
    port table (doc drift), a port, database, image or cluster kind that differs from `units.yaml` (❌), port collisions, no
@@ -49,7 +51,7 @@ it reports; you (or the right skill) fix.
 
 3. **Spec↔e2e drift (when an OpenSpec change is in flight).** Delegate to the owned gate:
    ```bash
-   make -C e2e features-check
+   make -C e2e features-check           # also: every scenario has an owner entry, every app entry a backend
    make -C e2e spec-check CHANGE=<id>   # every #### Scenario has an e2e or a named lower test
    ```
    → red = a scenario without evidence at any level (violates AGENTS.md §9b).

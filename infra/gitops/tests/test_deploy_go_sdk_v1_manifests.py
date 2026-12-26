@@ -26,7 +26,6 @@ ROOT = Path(__file__).resolve().parent.parent
 
 WORKSPACE = ROOT.parents[1]
 UNIT_MAP = WORKSPACE / "units.yaml"
-RAW_MANIFEST_UNITS = {"analytics"}
 NOT_IN_CLUSTER = {"eval"}
 
 REMOVED_KEYS = {"DATABASE_ENABLED", "KAFKA_ENABLED", "OUTBOX_ENABLED", "OUTBOX_MAX_ATTEMPTS",
@@ -84,6 +83,7 @@ SERVICES = sorted(p.stem for p in (ROOT / "services").glob("*.yaml"))
 GO_SERVICES = [s for s in go_units() if s in SERVICES]
 DATABASES = [s for s in go_units() if UNITS[s].get("db")]
 DB_SERVICES = [s for s in DATABASES if s in SERVICES]
+WORKERS = {w["name"]: s for s in SERVICES for w in baseline(s).get("workers") or []}
 DEV_SERVICES = sorted(p.stem for p in (ROOT / "envs/dev/services").glob("*.yaml"))
 APPSETS = {"dev": "environments/appsets.yaml", "e2e": "preview/appset-e2e.yaml"}
 SHARED = {"dev": ("envs/common.yaml", "envs/dev/values.yaml"), "e2e": ("envs/e2e.yaml",)}
@@ -143,6 +143,7 @@ def of_kind(docs, *kinds):
 
 def workload(docs):
     found = of_kind(docs, "Deployment")
+    found = [d for d in found if d["metadata"]["name"] not in WORKERS] or found
     assert len(found) == 1, f"expected one workload, got {len(found)}"
     return found[0]
 
@@ -237,7 +238,7 @@ class StrictEnv(unittest.TestCase):
                         self.assertEqual(env_of(c).get("ENV"), shared_values(env)["global"]["env"]["ENV"])
 
     def test_every_go_unit_is_deployed_or_named_as_left_out(self):
-        self.assertEqual(set(go_units()) - set(SERVICES), RAW_MANIFEST_UNITS | NOT_IN_CLUSTER)
+        self.assertEqual(set(go_units()) - set(SERVICES), NOT_IN_CLUSTER)
         self.assertLessEqual(set(DEV_SERVICES), set(SERVICES))
 
     def test_env_comes_from_the_environment_file_only(self):
@@ -442,8 +443,6 @@ class RemovedKeysAndEnv(unittest.TestCase):
         for svc in GO_SERVICES:
             for target, keys in calls.get(svc, {}).items():
                 for addr in keys:
-                    if svc == "search" and addr == "UPSTREAM_AI_ADDR":
-                        continue
                     for env in rendered_envs(svc):
                         with self.subTest(addr=addr, svc=svc, env=env):
                             checked += 1
@@ -459,6 +458,25 @@ class RemovedKeysAndEnv(unittest.TestCase):
         self.assertEqual(env_of(container(workload(helm("gateway")))).get("GRPC_PORT"), "8080")
         chat = baseline("chat")
         self.assertEqual(env_of(container(workload(helm("chat")))).get("GRPC_PORT"), str(chat["containerPort"]))
+
+
+class Workers(unittest.TestCase):
+    def test_the_indexer_runs_beside_search_with_its_settings(self):
+        self.assertEqual(WORKERS, {"search-indexer": "search"})
+        (worker,) = (d for d in of_kind(helm("search", "dev"), "Deployment") if d["metadata"]["name"] == "search-indexer")
+        c = container(worker)
+        self.assertEqual(c["command"], ["/indexer"])
+        self.assertEqual(env_of(c)["UPSTREAM_AI_ADDR"], "ai:50060")
+        self.assertIn("LOG_KEY_FP_SECRET", baseline("search")["secrets"]["keys"])
+
+    def test_search_runs_without_the_model_server(self):
+        env = env_of(container(workload(helm("search", "dev"))))
+        self.assertEqual((env["ENABLE_HYBRID_SEARCH"], env.get("ENABLE_RERANKER")), ("false", None))
+
+    def test_analytics_keeps_its_warehouse_on_a_claim(self):
+        docs = helm("analytics", "dev")
+        self.assertEqual([d["metadata"]["name"] for d in of_kind(docs, "PersistentVolumeClaim")], ["analytics-data"])
+        self.assertEqual([m["mountPath"] for m in container(workload(docs))["volumeMounts"]], ["/data"])
 
 
 class RawManifests(unittest.TestCase):
@@ -503,17 +521,20 @@ def committed_values():
 class Guards(unittest.TestCase):
     def test_no_deployed_manifest_sets_reflection_or_mock_data(self):
         banned = {"GRPC_REFLECTION_ENABLED", "MOCK_DATA"}
+        mocked = {ROOT / f"envs/{env}/services/payment.yaml" for env in ("dev", "staging")}
         for f in committed_values():
             with self.subTest(file=str(f.relative_to(ROOT))):
-                self.assertEqual(sorted(names_in(yq_json(f.read_text())) & banned), [])
+                self.assertEqual(sorted(names_in(yq_json(f.read_text())) & banned), ["MOCK_DATA"] if f in mocked else [])
+        for f in mocked:
+            self.assertEqual(yq_json(f.read_text())["env"]["MOCK_DATA"], "payment-provider")
         for raw in RAW.values():
             with self.subTest(raw=raw.name):
                 for d in kustomize(raw):
                     self.assertEqual(sorted(names_in(d) & banned), [])
 
     def test_no_literal_secret_in_committed_values(self):
-        keys = {"ERASURE_TOMBSTONE_SECRET", "LOG_KEY_FP_SECRET", "GA4_API_SECRET", "DATABASE_URL", "REFRESH_TOKEN_HMAC_SECRET",
-                "STORAGE_ACCESS_KEY", "STORAGE_SECRET_KEY"}
+        keys = {"ERASURE_TOMBSTONE_SECRET", "LOG_KEY_FP_SECRET", "GA4_API_SECRET", "GA4_USER_ID_HMAC_KEY", "DATABASE_URL",
+                "REFRESH_TOKEN_HMAC_SECRET", "STORAGE_ACCESS_KEY", "STORAGE_SECRET_KEY", "AUTH_API_KEYS", "MOCK_PROVIDER_SECRET"}
         for f in committed_values():
             with self.subTest(file=str(f.relative_to(ROOT))):
                 self.assertEqual(literal_values(yq_json(f.read_text()), keys), [])

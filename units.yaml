@@ -275,7 +275,7 @@ units:
     kind: go
     subdomain: supporting
     port: 50059
-    cluster: manifest
+    cluster: chart
     risk: []
     calls: {}
     specs:
@@ -467,6 +467,7 @@ inputs:
     - "{proto}/"
     - "{recsys}/tests/golden/"
     - "{compose}/infra.yaml"
+    - "{compose}/services.yaml"
   search:
     - "{modelserve}/tests/golden/"
   gateway:

@@ -34,6 +34,15 @@
             "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-tests.sh\""
           }
         ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-flow.py\""
+          }
+        ]
       }
     ],
     "PostToolUse": [
@@ -47,6 +56,16 @@
           {
             "type": "command",
             "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/drift-check.sh\""
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/tools/githooks/install.sh\""
           }
         ]
       }

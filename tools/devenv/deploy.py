@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Release contexts to an environment (plans/context-deploy): take the green build of the CI, write release files, wait for ArgoCD. Staging gets what is healthy in dev. Or switch an environment on and off."""
+"""Release contexts to an environment (plans/context-deploy): take the green build of the CI, write release files, wait for ArgoCD. Staging gets what is healthy in dev and counts it as healthy after its e2e. Or switch an environment on and off."""
 import argparse
 import itertools
 import json
 import re
+import signal
 import subprocess
 import sys
 import tarfile
@@ -16,6 +17,7 @@ import yaml
 import agora_env as ae
 import compat
 import gitea
+import release_e2e
 import required_settings
 
 PLATFORM = "platform"
@@ -141,8 +143,11 @@ def before_current(name, docs):
     sys.exit(f"deploy: {name} has no earlier healthy release")
 
 
-def write_docs(env, docs, message, gone=()):
+def write_docs(env, docs, message, gone=(), expected=None):
     def change(tree):
+        found = newest_releases(tree, env)
+        if moved := [name for name, doc in (expected or {}).items() if found.get(name) != doc]:
+            sys.exit(f"deploy: the release of {', '.join(moved)} in {env} was changed by somebody else during the e2e; nothing was written")
         if any(doc["status"] == "pending" for doc in docs.values()) and not is_on(tree, env):
             raise EnvironmentOff(env)
         folder = tree / "envs" / env / "releases"
@@ -443,35 +448,56 @@ def with_migrations(doc, newest):
     return {**doc, **({"services": services} if services else {})}
 
 
-def restore(env, docs, bases, failed, dirty, why, timeout):
+def restore(env, docs, bases, failed, dirty, why, timeout, expected=None):
     missing = [name for name in docs if not bases[name]]
     if PLATFORM in missing or len(missing) == len(docs):
-        sys.exit(f"deploy: not Healthy: {why}; no healthy release to restore for {', '.join(missing)}")
+        sys.exit(f"deploy: {why}; no healthy release to restore for {', '.join(missing)}")
     ran = {s["name"]: s["migrateTag"] for d in docs.values() for s in d.get("services", [])
            if s["name"] not in dirty and not failed.get(s["name"], "").startswith(("OutOfSync", "Unknown"))}
     old = {name: with_migrations(bases[name], ran) for name in docs if name not in missing}
-    write_docs(env, {name: {**doc, "status": "pending"} for name, doc in old.items()}, f"restore {' '.join(old)}", missing)
+    write_docs(env, {name: {**doc, "status": "pending"} for name, doc in old.items()}, f"restore {' '.join(old)}", missing, expected)
     still = settle(env, old, timeout)
     if not still:
         write_docs(env, old, f"{' '.join(old)} restored")
     end = f"NOT restored: {report(env, still)}" if still else f"{', '.join(old)} restored"
     if missing:
         end += f"; {', '.join(missing)} removed, because it was never healthy in {env}"
-    sys.exit(f"deploy: not Healthy: {why}; {end}")
+    sys.exit(f"deploy: {why}; {end}")
 
 
-def finish(root, env, docs, message, timeout, bases=None):
+def go_back(env, docs, bases, red, timeout):
+    why = f"the e2e in {env} is red: {red}"
+    if all(bases[name] and content(bases[name]) == content(doc) for name, doc in docs.items()):
+        sys.exit(f"deploy: {why}; {', '.join(docs)} did not change, so there is nothing to go back to and the release stays pending; "
+                 f"look at {env} itself, then release again")
+    if not any(bases.values()):
+        write_docs(env, {}, f"remove {' '.join(docs)}", list(docs), docs)
+        sys.exit(f"deploy: {why}; {', '.join(docs)} removed, because it was never healthy in {env}")
+    restore(env, docs, bases, {}, [], why, timeout, docs)
+
+
+def red_e2e(root, env, docs):
+    try:
+        running = {s["name"] for doc in gitea.read(lambda tree: newest_releases(tree, env)).values() for s in doc.get("services", [])}
+        return release_e2e.check(root, env, docs, running)
+    except (Exception, SystemExit) as error:
+        return f"it could not run: {error!r}"
+
+
+def finish(root, env, docs, message, timeout, bases=None, e2e=False):
     write_docs(env, docs, message)
     if not (failed := settle(env, docs, timeout)):
-        write_docs(env, {name: {**doc, "status": "healthy"} for name, doc in docs.items()}, f"{' '.join(docs)} healthy")
+        if e2e and (red := red_e2e(root, env, docs)):
+            go_back(env, docs, bases, red, timeout)
+        write_docs(env, {name: {**doc, "status": "healthy"} for name, doc in docs.items()}, f"{' '.join(docs)} healthy", expected=docs if e2e else None)
         return
     states = migration_states(root, env, failed)
     dirty = [service for service, (_, _, is_dirty) in states.items() if is_dirty]
     found = [failed_migration(s, *states[s][:2]) for s in dirty] + ([OWNER_DECIDES] if dirty else [])
     found += [f"the version of {db} is not known" for db, _, is_dirty in states.values() if is_dirty is None]
-    why = "; ".join([report(env, failed), *found])
+    why = f"not Healthy: {'; '.join([report(env, failed), *found])}"
     if bases is None:
-        sys.exit(f"deploy: rollback is not Healthy: {why}")
+        sys.exit(f"deploy: rollback is {why}")
     restore(env, docs, bases, failed, dirty, why, timeout)
 
 
@@ -568,7 +594,7 @@ def promote(env, names, root=ae.REPO, timeout=240):
     prepare(env, names, timeout)
     if not on:
         need_clean(root, env, services, False)
-    finish(root, env, docs, f"promote {' '.join(docs)}", timeout, bases)
+    finish(root, env, docs, f"promote {' '.join(docs)}", timeout, bases, e2e=True)
 
 
 def deploy(env, names, root=ae.REPO, timeout=240, may_switch=True):
@@ -632,7 +658,12 @@ def rollback(env, names, root=ae.REPO, timeout=240):
     finish(root, env, docs, f"rollback {' '.join(docs)}", timeout)
 
 
+def stopped(number, frame):
+    raise KeyboardInterrupt(f"signal {number}")
+
+
 def main(argv=None):
+    signal.signal(signal.SIGTERM, stopped)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("env")
     parser.add_argument("context", nargs="*", help=f"a context of units.yaml, edge, an app, or {PLATFORM}")

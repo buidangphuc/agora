@@ -2,24 +2,27 @@ all:
   refused outside local and test: [GRPC_REFLECTION_ENABLED]
   outbox services export telemetry in compose only: [OTEL_ENABLED, OTEL_EXPORTER_OTLP_ENDPOINT, OTEL_METRIC_EXPORT_INTERVAL]
 ai:
-  the cluster runs the code default: [ENVIRONMENT]
+  staging sets the strict value in its folder: [ENVIRONMENT]
   recommendation experiments are off in the cluster: [RECS_FLIPT_URL, RECS_EXPERIMENT_SALT]
   spans and metrics are exported in compose only: [OTEL_SERVICE_NAME]
 gateway:
-  origins of the compose ports: [CORS_ORIGINS]
-  raised for local e2e: [RATE_LIMIT_RPS, RATE_LIMIT_BURST, TRACK_RATE_LIMIT_RPS, TRACK_RATE_LIMIT_BURST]
+  each environment names its own hosts in its folder: [CORS_ORIGINS]
+  raised for e2e, in the folder of staging: [RATE_LIMIT_RPS, RATE_LIMIT_BURST, TRACK_RATE_LIMIT_RPS, TRACK_RATE_LIMIT_BURST]
   no environment runs a telemetry collector:
     - OTEL_ENABLED
     - OTEL_EXPORTER_OTLP_ENDPOINT
     - OTEL_SERVICE_NAME
     - OTEL_METRIC_EXPORT_INTERVAL
 identity:
-  the first admin of a cluster is created out of band: [SEED_ADMIN_ENABLED, SEED_ADMIN_PASSWORD]
+  each environment names the seed in its own folder: [SEED_ADMIN_ENABLED, SEED_ADMIN_PASSWORD]
 payment:
-  mock payment provider: [MOCK_DATA, MOCK_PROVIDER_SECRET]
+  each environment names the mock provider in its folder: [MOCK_DATA, MOCK_PROVIDER_SECRET]
 notification:
   mock mail sender: [MOCK_DATA]
 verification:
-  MinIO has no ingress in the cluster: [STORAGE_PUBLIC_ENDPOINT]
+  each environment names its own host in its folder: [STORAGE_PUBLIC_ENDPOINT]
+analytics:
+  the training side stays out of the cluster: [PARQUET_EXPORT_PATH, PARQUET_EXPORT_INTERVAL_SECONDS, FORECAST_REDIS_URL]
+  no GA4 property exists, staging names placeholders in its folder: [GA4_API_SECRET, GA4_MEASUREMENT_ID, GA4_EXPORT_DATASET]
 buyer:
   the cluster runs the code default: [FEATURE_FLAGS_ENABLED]

@@ -8,12 +8,12 @@ Defines how the first admin account is created in `identity`.
 ### Requirement: The admin account is seeded only when explicitly enabled with a supplied password
 
 `identity` SHALL NOT create any account with a built-in password. It SHALL seed an
-admin only when `SEED_ADMIN_ENABLED=true`, using `SEED_ADMIN_USERNAME` (default `admin`)
-and `SEED_ADMIN_PASSWORD`, which has no default. If seeding is enabled and the password is
+admin only when `SEED_ADMIN_ENABLED=true`, using `SEED_ADMIN_EMAIL` (default
+`admin@agora.test`), stored as a confirmed address, and `SEED_ADMIN_PASSWORD`, which has no default. If seeding is enabled and the password is
 empty or shorter than 12 characters, the service SHALL fail to start with a clear error.
 Seeding is off by default; the local compose stack enables it with a dev-only password
-from its env, and deployment manifests SHALL NOT enable it (an operator creates the first
-admin out of band, or enables it once with a secret).
+from its env. A deployment manifest SHALL NOT hold a value of the seed; an environment of the
+local cluster names the keys, and their values are generated in its Secret.
 
 #### Scenario: Default configuration creates no admin
 

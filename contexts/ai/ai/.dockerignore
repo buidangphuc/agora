@@ -1,8 +1,9 @@
 .git/
 .venv/
 venv/
-__pycache__/
-*.py[cod]
+**/__pycache__/
+**/*.py[cod]
+app/transport/grpc/_pb/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/

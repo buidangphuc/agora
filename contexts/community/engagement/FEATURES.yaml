@@ -5466,7 +5466,7 @@ features:
     priority: P2
     summary: The listing consumer feeds the follow feed.
     entry_route: /
-    services: [engagement]
+    services: [engagement, listing]
     acceptance:
       - SDK listing consumer
     tags: [engagement, go-sdk]

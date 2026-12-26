@@ -1,0 +1,11 @@
+env:
+  COOKIE_SECURE: "true"
+  NEXT_PUBLIC_SELLER_APP_URL: https://seller.dev.localtest.me
+ingress:
+  host: seller.dev.localtest.me
+resources:
+  limits: { cpu: "1", memory: 384Mi }
+build:
+  NEXT_PUBLIC_GATEWAY_URL: https://api.dev.localtest.me
+  NEXT_PUBLIC_MEDIA_BASE_URL: https://storage.dev.localtest.me/listing-images
+  NEXT_PUBLIC_BUYER_APP_URL: https://dev.localtest.me

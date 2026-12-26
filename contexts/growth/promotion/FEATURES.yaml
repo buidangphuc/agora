@@ -6397,7 +6397,7 @@ features:
     priority: P1
     summary: "Sponsored serving (promotion-ads-serving): a seller's ACTIVE ad campaign is served in the search and home slots with an impression token."
     entry_route: /
-    services: [gateway, promotion, listing]
+    services: [gateway, promotion, listing, search]
     api:
       exercised: [promotion.v1.SponsoredService.CreateAdCampaign, promotion.v1.SponsoredService.ListSponsoredSlots, promotion.v1.SponsoredService.ListMyAdCampaigns]
     acceptance:
@@ -9304,7 +9304,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /
-    services: [promotion]
+    services: [promotion, order]
     acceptance:
       - "When 10001 xu are used on orders of 33333, 33333 and 33334 dong, one order is cancelled unpaid and the others are cancelled later"
       - "Then the shares sum to 10001, the first cancel returns only its share, and the balance is whole at the end"
@@ -10728,7 +10728,7 @@ features:
     priority: P1
     summary: "Voucher delete: A deleted voucher leaves the lists in the browser (change platform-voucher-delete)"
     entry_route: /admin/vouchers
-    services: [promotion, gateway, audit]
+    services: [promotion, gateway, audit, order, buyer, admin]
     acceptance:
       - "When an admin stops and deletes a voucher that a buyer saved and used"
       - "Then it is neither in the admin list nor on `/vouchers` of the buyer, and the old order still shows its discount"

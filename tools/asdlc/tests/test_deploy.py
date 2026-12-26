@@ -13,6 +13,7 @@ import agora_env as ae  # noqa: E402
 import ci  # noqa: E402
 import deploy  # noqa: E402
 import gitea  # noqa: E402
+import release_e2e  # noqa: E402
 import required_settings  # noqa: E402
 
 
@@ -79,7 +80,7 @@ def subject(root):
 
 @pytest.fixture
 def steps(world, monkeypatch):
-    seen = {"tested": [], "built": [], "fail": {}, "waited": 0, "waits": []}
+    seen = {"tested": [], "built": [], "fail": {}, "waited": 0, "waits": [], "e2e": [], "red": []}
 
     def build(root, targets, commit, addresses):
         seen["built"] += targets
@@ -94,6 +95,12 @@ def steps(world, monkeypatch):
     monkeypatch.setattr(ci, "test_units", lambda root, services: seen["tested"].append(sorted(services)))
     monkeypatch.setattr(ci, "build", build)
     monkeypatch.setattr(deploy, "wait", wait)
+
+    def check(root, env, docs, running):
+        seen["e2e"].append((env, sorted(docs), sorted(running), subject(world)))
+        return seen["red"].pop(0) if seen["red"] else ""
+
+    monkeypatch.setattr(release_e2e, "check", check)
     return seen
 
 
@@ -441,14 +448,6 @@ def test_the_gate_tests_the_named_services(monkeypatch, tmp_path, services, jobs
     else:
         ci.test_units(tmp_path, services)
     assert seen == {"cmd": ["tools/asdlc/ci_local.sh", *jobs], "cwd": tmp_path, "units": " ".join(services)}
-
-
-def test_a_python_service_is_refused(monkeypatch, tmp_path):
-    units = ae.unit_map(ROOT)
-    monkeypatch.setattr(ae, "unit_map", lambda src=None: units)
-    monkeypatch.setattr(subprocess, "call", lambda *args, **kw: pytest.fail("the gate must not run"))
-    with pytest.raises(SystemExit, match="not python"):
-        ci.test_units(tmp_path, ["audit", "ai"])
 
 
 def test_a_missing_secret_stops_the_release(world, steps, monkeypatch):
@@ -1315,6 +1314,90 @@ def test_a_failed_promotion_restores_the_group(world, steps, promoted):
         now = release(world, name, "staging")
         assert (now["commit"], now["status"], tags(world, name, env="staging")) == (doc["commit"], "healthy", {s["name"]: s["tag"] for s in doc["services"]})
     assert {n: release(world, n) for n in good} == dev
+
+
+def test_a_promotion_is_healthy_after_its_e2e(world, steps, promoted):
+    both(world, "audit", "growth")
+    assert steps["e2e"] == [("staging", ["audit", "growth"], ["audit", "promotion", "referral"], "staging: promote audit growth")]
+    edit(world, "promotion", "2")
+    ship("dev", ["growth"], root=world)
+    deploy.deploy("staging", ["growth"], root=world)
+    assert steps["e2e"][1:] == [("staging", ["growth"], ["audit", "promotion", "referral"], "staging: promote growth")]
+    assert release(world, "growth", "staging")["status"] == "healthy"
+    deploy.rollback("staging", ["growth"], root=world)
+    deploy.deploy("staging", ["platform"], root=world)
+    assert len(steps["e2e"]) == 2
+
+
+def test_a_red_e2e_brings_the_last_healthy_release_back(world, steps, promoted):
+    both(world, "audit", "growth")
+    good = {n: release(world, n, "staging") for n in ("audit", "growth")}
+    edit(world, "audit", "2")
+    edit(world, "promotion", "2")
+    ship("dev", ["audit", "growth"], root=world)
+    steps["red"] = ["test_a, test_b"]
+    with pytest.raises(SystemExit, match="the e2e in staging is red: test_a, test_b; audit, growth restored"):
+        deploy.deploy("staging", ["audit", "growth"], root=world)
+    for name, doc in good.items():
+        now = release(world, name, "staging")
+        assert (now["commit"], now["status"], [s["tag"] for s in now["services"]]) == (doc["commit"], "healthy", [s["tag"] for s in doc["services"]])
+    assert tags(world, "growth", "migrateTag", env="staging")["promotion"] == "sha-promotion-2"
+    assert len(steps["e2e"]) == 2
+
+
+@pytest.mark.parametrize("error", [FileNotFoundError("ca.crt"), SystemExit("kubectl failed")])
+def test_an_e2e_that_could_not_run_is_red(world, steps, promoted, monkeypatch, error):
+    both(world, "growth")
+    edit(world, "promotion", "2")
+    ship("dev", ["growth"], root=world)
+
+    def check(*args):
+        raise error
+
+    monkeypatch.setattr(release_e2e, "check", check)
+    with pytest.raises(SystemExit, match="it could not run: .*growth restored"):
+        deploy.deploy("staging", ["growth"], root=world)
+    assert tags(world, "growth", env="staging")["promotion"] == "sha-promotion-1"
+    assert release(world, "growth", "staging")["status"] == "healthy"
+
+
+@pytest.mark.parametrize("red", ["", "test_a"])
+def test_a_release_that_changed_during_the_e2e_is_left_alone(world, steps, promoted, monkeypatch, red):
+    for version in ("1", "2"):
+        edit(world, "promotion", version + "x")
+        both(world, "growth")
+    edit(world, "promotion", "3x")
+    ship("dev", ["growth"], root=world)
+
+    def check(*args):
+        deploy.rollback("staging", ["growth"], root=world)
+        return red
+
+    monkeypatch.setattr(release_e2e, "check", check)
+    with pytest.raises(SystemExit, match="growth in staging was changed by somebody else"):
+        deploy.deploy("staging", ["growth"], root=world)
+    assert tags(world, "growth", env="staging")["promotion"] == "sha-promotion-2x"
+    assert release(world, "growth", "staging")["status"] == "healthy"
+
+
+def test_a_red_e2e_of_an_unchanged_release_is_not_healthy(world, steps, promoted):
+    both(world, "audit")
+    steps["red"] = ["test_a"]
+    with pytest.raises(SystemExit, match="test_a; audit did not change.*stays pending"):
+        deploy.deploy("staging", ["audit"], root=world)
+    assert release(world, "audit", "staging")["status"] == "pending"
+    deploy.deploy("staging", ["audit"], root=world)
+    assert release(world, "audit", "staging")["status"] == "healthy"
+
+
+def test_a_red_e2e_of_a_first_release_removes_it(world, steps, promoted):
+    ship("dev", ["audit", "growth"], root=world)
+    steps["red"] = ["test_a"]
+    with pytest.raises(SystemExit, match="test_a; audit removed, because it was never healthy in staging"):
+        deploy.deploy("staging", ["audit"], root=world)
+    assert git(bare(world), "ls-tree", "--name-only", "main:envs/staging/releases") == "platform.yaml"
+    deploy.deploy("staging", ["growth"], root=world)
+    assert release(world, "growth", "staging")["status"] == "healthy"
 
 
 def test_a_group_that_was_cut_off_stays_together(world, steps, promoted, monkeypatch):

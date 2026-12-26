@@ -21,6 +21,9 @@ service:
 
 env: {}
 
+workers: []
+volume: {}
+
 migrate:
   enabled: false
   image: ""

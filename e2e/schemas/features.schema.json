@@ -54,7 +54,11 @@
         "services": {
           "type": "array",
           "items": { "type": "string" },
-          "description": "All repos exercised — the set that must be running for this test."
+          "description": "The units that the scenario checks. A release runs the scenarios of the entries that name one of its units here, so list each unit whose behaviour the scenario checks, not one that only prepares it (sign-in, seeding)."
+        },
+        "no_backend": {
+          "const": true,
+          "description": "An app entry whose scenario stays green without any backend service, e.g. a static page. Every other app entry with covered_by names a backend unit under services besides the gateway (--strict)."
         },
         "preconditions": {
           "type": "object",

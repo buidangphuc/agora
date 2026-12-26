@@ -13,7 +13,7 @@ the cluster. The CI pushes the images, and `tools/devenv/deploy.py` writes the r
 | CD engine | ArgoCD | **ArgoCD** (ns `argocd`) |
 | Git host (desired state) | GitHub / CodeCommit | **Gitea** (`http://localhost:3030`, repo `ci/gitops`), a container beside the registry |
 | CI | GitHub Actions | **Gitea Actions**, two runners on this machine for `ci/agora`: one builds, one deploys |
-| Data infra | RDS / MSK / OpenSearch / S3 | Postgres / Redpanda / OpenSearch / MinIO (in-cluster) |
+| Data infra | RDS / MSK / OpenSearch / S3 / ElastiCache | Postgres / Redpanda / OpenSearch / MinIO / Valkey, and Flipt for flags (in-cluster) |
 
 ## Bring it up
 ```bash
@@ -40,7 +40,7 @@ Gitea and the registry keep running after `cluster-down` and `cluster-delete`.
 - `cluster-delete` removes the databases, topics and generated Secrets of every environment and preview for good. It refuses without `CONFIRM=marketplace`. After it, `cluster-up` makes a new cluster: ArgoCD runs the releases again from their files in Gitea,
   with empty databases and new passwords.
 - Tried on kind on 2026-12-26 with `dev` and `staging` on: `cluster-down` took 60 s, because the node does not end within the limit and Docker kills it; both Postgres had shut down cleanly in the first second. `cluster-up` took 51 s, and within 3 minutes more all Applications were Healthy
-  with the same images, Secrets, topics and users. The Go services restart a few times until Postgres answers. The stop freed about 2.7 GiB of the Docker VM.
+  with the same images, Secrets, topics and users. The Go services restart a few times until Postgres answers.
 
 ## Layout
 ```
@@ -48,8 +48,9 @@ kind/          kind cluster + registry + ingress + argocd bootstrap
 gitea/         the Service that leads the cluster to Gitea, and the script that applies a root Application
 argocd/        root Applications: the environments and the e2e previews
 db-secrets.sh  the generated database passwords and addresses of one namespace
-env-secrets.sh the generated Secrets of one environment; calls db-secrets.sh
-secrets.sh     functions of the two scripts
+env-secrets.sh the generated Secrets of one environment, also the login of MinIO; calls db-secrets.sh
+ingress-cert.sh the certificate authority of this machine and the certificate of the ingress
+secrets.sh     functions of the three scripts
 ../gitops/     desired state (chart/, services/, environments/, envs/, platform/, preview/)
 ```
 
@@ -78,8 +79,9 @@ e2e/.venv/bin/python tools/devenv/pipeline.py ci            # every context with
 e2e/.venv/bin/python tools/devenv/pipeline.py ci growth     # all services of growth again, also without a change
 ```
 
-- Every environment has image names of its own: `localhost:5001/dev/agora-order`, `localhost:5001/staging/agora-order`. A Go service and a migration image are built once and have the same tag under each name: equal tags mean the same code as
+- Every environment has image names of its own: `localhost:5001/dev/agora-order`, `localhost:5001/staging/agora-order`. A Go service, a Python service and a migration image are built once and have the same tag under each name: equal tags mean the same code as
   in the environment before it. A web app is built once per environment, because its `NEXT_PUBLIC_*` addresses are part of the build. The CI takes them from `build` in the settings, stops when one has no value, and builds the app again when one of these files changed.
+- A Go service is built with `infra/docker/go.Dockerfile`, or with the Dockerfile in its own folder (`analytics`). A Python service is built with the context, Dockerfile and build args that compose names for it.
 - A context whose tests fail keeps its last green build and does not stop another one. The run is red, and the next run tests it again.
 - Docker needs more than 5 GB of free disk. Below that the Redpanda of the tests refuses writes, and the run fails with `produce to ...: context deadline exceeded`.
 - A build counts only when its commit is in the history of the checkout. So a build from a branch changes nothing for `main` until the branch is merged.
@@ -87,14 +89,15 @@ e2e/.venv/bin/python tools/devenv/pipeline.py ci growth     # all services of gr
 - `ci/builds` and the registry belong together. Is an image gone from the registry? Build its context again with the form `ci`.
 
 ## Releases per context
-An environment is a folder `infra/gitops/envs/<env>/` and runs in the namespace `agora-<env>` with its own Postgres and Redpanda. There are two: `dev`, and `staging`, which is off at first. Each context has one release file, `envs/<env>/releases/<context>.yaml`,
+An environment is a folder `infra/gitops/envs/<env>/` and runs in the namespace `agora-<env>` with its own stores. There are two: `dev`, and `staging`, which is off at first. Both run every service that has a file in `infra/gitops/services`; a test compares the lists. Each context has one release file, `envs/<env>/releases/<context>.yaml`,
 which exists only in Gitea: the commit of the code, the image tags of each service, the commit of the chart and settings (`configRevision`), and the status.
 
 ```bash
 make -C infra/cluster cluster-up
 e2e/.venv/bin/python tools/devenv/pipeline.py ci
-e2e/.venv/bin/python tools/devenv/deploy.py dev platform audit growth identity edge admin
-curl -k https://api.dev.localtest.me/healthz
+e2e/.venv/bin/python tools/devenv/deploy.py dev platform
+e2e/.venv/bin/python tools/devenv/deploy.py dev audit identity growth catalog ordering payment community messaging ai analytics edge buyer seller admin
+curl --cacert ~/.config/agora/tls/ca.crt https://api.dev.localtest.me/healthz
 ```
 
 `deploy.py` works from a commit: it adds the generated Secrets that are missing and stops when a key cannot be generated, takes the images of the green build, publishes
@@ -111,15 +114,32 @@ differs from the release before, the command stops and changes nothing: release 
 ### An environment
 | File in `infra/gitops/envs/<env>/` | What it holds |
 |---|---|
-| `stores.yaml` | The manifests of `infra/gitops/platform` that run as its stores |
+| `stores.yaml` | The manifests of `infra/gitops/platform` that run as its stores: Postgres, Redpanda, OpenSearch, MinIO, Valkey, Flipt. Each keeps its data on a claim |
 | `state.yaml` | `running: true` or `false`. Off means no pods; claims, Secrets and release files stay |
 | `values.yaml` | `ENV`, and `registry` with the name of the environment at its end. What all environments share is in `envs/common.yaml` |
 | `services/<svc>.yaml` | One file per service that runs there: host, Secret, addresses of a web app (`build`) |
 
-To add one: copy the folder of `staging`, change `ENV`, `registry`, the hosts and the addresses, leave out the `SEED_ADMIN_*` keys, add the environment to the `ci.yaml` of its contexts (`manual`) and to the forms `deploy`, `rollback` and `switch`, then `make -C infra/cluster cluster-up`
+To add one: copy the folder of `staging`, change `ENV`, `registry`, the hosts and the addresses, remove the raised `*RATE_LIMIT*` keys of `gateway` and the short windows of `identity`, `listing`, `order`, `payment`, `referral` and `search` unless e2e runs there, add the environment to the `ci.yaml` of its contexts (`manual`) and to the forms `deploy`, `rollback` and `switch`, then `make -C infra/cluster cluster-up`
 or a deploy. The CI has to build every context once more first, because the new environment has no images yet. No ApplicationSet and no script changes.
 
-Every host is https only, with the self-signed certificate of ingress-nginx: a browser asks once for each host. The first admin of `dev` is `admin@agora.test`, for `https://admin.dev.localtest.me`; its password is generated:
+Every host is https only. `cluster-up` calls `ingress-cert.sh`, which makes a certificate authority of this machine once and a certificate for `<env>.localtest.me` and `*.<env>.localtest.me` of every environment, in `~/.config/agora/tls`. ingress-nginx serves it.
+
+| Host | Serves |
+|---|---|
+| `<env>.localtest.me`, `seller.<env>.localtest.me`, `admin.<env>.localtest.me` | the three apps |
+| `api.<env>.localtest.me` | the gateway |
+| `storage.<env>.localtest.me` | MinIO: images of listings, and signed addresses for uploads (up to 12 MB). KYC documents are private and encrypted |
+
+`cluster-up` also gives ingress-nginx the settings of `infra/gitops/platform/ingress-nginx/configmap.yaml`: the log format that hides hand-off codes, and the permission for the snippets that `buyer` and `seller` need.
+
+- A client trusts it with `curl --cacert ~/.config/agora/tls/ca.crt …`, or `SSL_CERT_FILE=~/.config/agora/tls/ca.crt` for Python. A browser asks once for each host, or never after you trust the authority:
+  `security add-trusted-cert -r trustRoot -p ssl -k ~/Library/Keychains/login.keychain-db ~/.config/agora/tls/ca.crt`. It can sign names under `localtest.me` only, and no IP address.
+- The certificate lasts 820 days. `cluster-up` makes a new one when an environment is added or 30 days before the end; the authority stays.
+- **Keep the folder.** Browsers remember for a year that these hosts need https. With a new authority they refuse the hosts until you trust it or clear that memory. `ca.key` never enters the cluster. When one file of the authority is missing, the script stops instead of making a new one.
+- The script needs OpenSSL 3 first on `PATH` (`brew install openssl`), not the LibreSSL of macOS.
+- A new cluster publishes the ports 80 and 443 on 127.0.0.1 only. A cluster created before 2026-12-26 publishes them on every interface of the machine (`docker port marketplace-control-plane`); only `cluster-delete` and `cluster-up` change that, and they remove its data.
+
+The first admin of an environment is `admin@agora.test`, for `https://admin.<env>.localtest.me`; its password is generated, a different one in each environment:
 `kubectl -n agora-dev get secret identity-env -o jsonpath='{.data.SEED_ADMIN_PASSWORD}' | base64 -d`.
 
 ### On and off
@@ -140,25 +160,27 @@ services are Healthy, `off` until no pod runs. Claims, Secrets and release files
 - An automatic run does nothing while `dev` is off, and it stops without an error when `dev` is switched off between its releases. It never switches `dev` on.
 
 ### Staging
-`staging` runs the stores and services of `dev`, with `ENV=staging`: the services refuse development fallbacks. Its hosts are `https://api.staging.localtest.me` and `https://admin.staging.localtest.me`. It has its own generated Secrets and
-signing key, no first admin and no mock data. So the admin app of `staging` shows its login page, but nobody can sign in: only the seed of `dev` makes an admin, and a way to make the first one in `staging` is still open. It gets only what is healthy in `dev`. The first release, in this order:
+`staging` runs the stores and services of `dev`, with `ENV=staging`: the services refuse development fallbacks. It has its own hosts, generated Secrets, signing key and first admin, and no mock data. Only `payment` runs with `ENV=test` and the
+mock provider, because the strict mode refuses it and no real provider exists. For e2e, `staging` has the raised limits and the short time windows of compose, for example an account is erased about a minute after its deletion is asked for; `dev` keeps the defaults of the code. It gets only what is healthy in `dev`. The first release, in this order:
 
 ```bash
 e2e/.venv/bin/python tools/devenv/deploy.py staging platform
-e2e/.venv/bin/python tools/devenv/deploy.py staging audit growth identity edge admin
+e2e/.venv/bin/python tools/devenv/deploy.py staging audit identity growth catalog ordering payment community messaging ai analytics edge buyer seller admin
 ```
 
 - **A deploy of contexts to `staging` is a promotion.** It writes the newest healthy release of `dev`, with the same commit and `configRevision`, and the images that the CI built for `staging` in the same build. It tests and builds nothing. The image is there before the context ran in `dev`, but it cannot be released before that. `PROMOTED_FROM` in `deploy.py` says which environment gets
-  its releases from which one. When a service does not get healthy, the last healthy releases of all contexts of the call come back.
+  its releases from which one. When a service does not get healthy, or the e2e is red, the last healthy releases of all contexts of the call come back.
   A context that was never healthy there is removed in the same commit: ArgoCD deletes its pods, its database stays. `dev` does the same for contexts that are released together.
+- **A promotion is healthy only after its e2e.** When ArgoCD runs the new version, `release_e2e.py` runs the scenarios of the released services over the public hosts, for at most 20 minutes. Red ones run once more. The selection, the messages and what to do: `docs/asdlc/release.md` "E2e of a promotion".
+  The run needs `uv` and the Chromium of Playwright (`make -C e2e install`). Its Python environment is `~/.local/share/agora-ci/e2e-venv`; it reads the password of the first admin from the Secret and never prints it.
 - The settings of `staging` are those of the promoted commit, because the release in `dev` pinned the settings of all environments. A setting that you change on `main` reaches `staging` after a new release of the context in `dev`, also when only `staging` uses it. A refusal for a missing setting names both steps.
 - `platform` is released from `main`, in a call of its own.
 - The commit of the release in `dev` must be in your checkout (`git fetch`).
 - After a rollback in `dev` that did not get healthy, a promotion of that context is refused, because the newest healthy release is the one you left. Release a good version in `dev` first.
 - Only the forms and this command release there. `pipeline.py` refuses `deploy: auto` for `staging` in a `ci.yaml`, and an automatic run for it.
 - The environments are separate by address, not by network: there is no NetworkPolicy. A pod of `dev` can reach the Postgres of `staging`, which asks for a password, and also its gRPC ports and its Redpanda, which has no authentication.
-- Memory of the kind node, idle (2026-12-25): 2.0 GiB with `dev`, 2.5 GiB with both, 2.1 GiB with `staging` off. Both can stay on. A full e2e on compose does not fit beside the cluster: run `make -C infra/cluster cluster-down` first.
-  That keeps the data (see Stop, start, delete).
+- Memory of the kind node with all services, measured on 2026-12-26: 6.0 GiB idle with `dev` and `staging` on, at most 6.4 GiB while the whole suite runs in `staging`, of the 11.7 GiB of the Docker VM. Both can stay on. A full e2e on compose does not fit beside the cluster: run `make -C infra/cluster cluster-down` first.
+  That keeps the data (see Stop, start, delete). A promotion runs its e2e against the cluster and needs no compose stack.
 
 ### When contracts do not fit
 Before a promotion, and before a rollback in `staging`, `tools/devenv/compat.py` compares the `.proto` files of each direct call between a context that moves and one that stays. Example:
@@ -194,10 +216,11 @@ In `http://localhost:3030/ci/agora/actions` as user `ci`: `ci` with a context to
 - `pipeline.py check`, part of the `repo` job of the gate, refuses a wrong `ci.yaml` and a context that uses code of another one.
 
 ### Limits
-- Go services and web apps only so far. A Python service is refused. `seller` and `buyer` follow when their contexts run in an environment.
-- To add a service: a file in `infra/gitops/envs/<env>/services/`, and for a new context its `ci.yaml` and an entry in the forms `ci`, `deploy` and `rollback`; with a database, it sets `secrets.enabled: true`. The next deploy creates its Secrets. A store: its manifest in `infra/gitops/envs/<env>/stores.yaml`.
+- `eval`, machine learning, monitoring, Langfuse and Qdrant do not run in an environment. Search is lexical only, and the assistant runs without a model server.
+- To add a service: skill `new-go-service`, steps 8 and 9. In short: a file in `infra/gitops/services/` and in `envs/<env>/services/` of every environment, and for a new context its `ci.yaml` and an entry in the forms `ci`, `deploy` and `rollback`; with a database, it sets `secrets.enabled: true`. The next deploy creates its Secrets. A store: its manifest in `stores.yaml` of every environment.
 - The gateway gets ready only when `identity` runs, because it fetches the public keys there.
-- `env-secrets.sh <env>` generates every key that `secrets.keys` of a service and `secrets.extraKeys` of the environment name, and every database password. `cluster-up` and each deploy run it. A new cluster gets new values, so old sessions become invalid. It never changes a value that exists; it adds a key that is missing. A key that it cannot generate stops it with the name: add that key to the Secret by hand. A running pod reads an added key only after a restart.
+- `env-secrets.sh <env>` generates every key that `secrets.keys` of a service and `secrets.extraKeys` of the environment name, and every database password. `cluster-up` and each deploy run it. A new cluster gets new values, so old sessions become invalid. It never changes a value that exists; it adds a key that is missing. A key that it cannot generate stops it with the name: add a line for it to the script, or add the key to the Secret by hand. A running pod reads an added key only after a restart.
+- With MinIO among the stores it generates `minio-credentials`: the login, and the key that encrypts the KYC documents. `listing` and `verification` get the same login. Without that key the stored KYC documents cannot be read, so keep the Secret as long as the claim `minio-data`.
 - `postgres-passwords` and the `DATABASE_URL` of the services belong together: never delete only one of them. The simplest way to new passwords is a new cluster (`cluster-delete`, then `cluster-up`), which loses all data.
 - A cluster from before 2026-12-25 has Secrets named `<service>-dev`, or fixed database passwords and the login `<service>_svc`. Delete it with `cluster-delete` and create it again.
 
@@ -226,16 +249,16 @@ make -C infra/cluster cluster-delete CONFIRM=marketplace
 (cd tools/devenv && ../../e2e/.venv/bin/python -c 'import gitea; gitea.write("remove the releases from before the single initial migrations", lambda tree: [f.unlink() for f in tree.glob("envs/*/releases/*.yaml")])')
 make -C infra/cluster cluster-up
 e2e/.venv/bin/python tools/devenv/pipeline.py ci
-e2e/.venv/bin/python tools/devenv/deploy.py dev platform
-e2e/.venv/bin/python tools/devenv/deploy.py dev audit growth identity edge admin
 ```
+
+Then release `platform` and the contexts in `dev` as shown under "Releases per context".
 
 `cluster-delete` removes the databases, topics and generated Secrets of every environment and preview for good. For `staging`, continue with the first release under "Staging". Tried on 2026-12-26, without a preview.
 
 ## Smoke
-`agora_env.py preview e2e <id>` runs the `@smoke` scenarios of `e2e` against a preview on the cluster (`infra/gitops/README.md` "E2E preview"). No smoke run
-covers `dev`; check it with `curl -k https://api.dev.localtest.me/healthz`. The gateway answers `ok`. An empty answer with status 200 comes from ingress-nginx, which answers `/healthz` for every host, also without a gateway.
+`agora_env.py preview e2e <id>` runs the `@smoke` scenarios of `e2e` against a preview on the cluster (`infra/gitops/README.md` "E2E preview"), and every promotion to `staging` runs them with its e2e. No smoke run
+covers `dev`; check it with `curl --cacert ~/.config/agora/tls/ca.crt https://api.dev.localtest.me/healthz`. The gateway answers `ok`. An empty answer with status 200 comes from ingress-nginx, which answers `/healthz` for every host, also without a gateway.
 
 ## GitOps flow
-merge → `ci` (test, build, push to the local registry, keep the green build) and, by hand, `deploy.py` (publish `infra/gitops`, write the release file) → local Gitea → ArgoCD → cluster.
+merge → `ci` (test, build, push to the local registry, keep the green build) and, by hand, `deploy.py` (publish `infra/gitops`, write the release file) → local Gitea → ArgoCD → cluster, and for `staging` → e2e → `healthy`.
 Never `kubectl apply`/`helm upgrade` by hand — change `infra/gitops` instead.

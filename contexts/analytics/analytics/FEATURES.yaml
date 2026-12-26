@@ -142,7 +142,7 @@ features:
     priority: P1
     summary: "A cancelled order leaves the seller's revenue, units and orders (change order-facts-corrections)"
     entry_route: /seller/analytics
-    services: [order, analytics, gateway]
+    services: [order, analytics, gateway, payment]
     preconditions:
       login: seller
     acceptance:
@@ -1159,7 +1159,7 @@ features:
     priority: P1
     summary: "A purchase after a recommended click is attributed."
     entry_route: "/"
-    services: [analytics, gateway]
+    services: [analytics, gateway, order, payment]
     preconditions:
       login: admin
     acceptance:
@@ -7544,3 +7544,18 @@ features:
       unit:
         - "contexts/analytics/analytics/internal/warehouse/duckdb/bulk_append_test.go::TestBatchStoresALateEventOfAnErasedUserOnceUnderThePseudonym"
     notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.beacons-reach-the-report-and-the-seller-funnel
+    title: "Impression and click beacons are counted under their placement and in the seller funnel"
+    persona: seller
+    priority: P1
+    entry_route: /seller/analytics
+    services: [analytics, gateway, seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the gateway receives an impression and a click beacon of a listing with a placement"
+      - "Then the recommendation report counts both under that placement and the seller funnel counts the impression"
+    tags: [analytics, tracking]
+    status: automated
+    covered_by: "tracking/emit_tracking.feature::Impression and click beacons keep their placement attribution and the seller funnel counts them"

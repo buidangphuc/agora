@@ -3,7 +3,9 @@
 Discovers the FEATURES.yaml of every unit of `units.yaml`, validates each against
 `schemas/features.schema.json`, cross-checks `covered_by` pointers against the
 scenarios e2e actually contains, and prints a coverage report. A manifest outside the map, a unit
-without its directory, or a count under `tools/asdlc/floor.yaml` is an error.
+without its directory, or a count under `tools/asdlc/floor.yaml` is an error. So is what would hide a
+scenario from the release that has to run it (`tools/devenv/release_scenarios.py`): a scenario without
+an entry, or an entry of an app that names no backend unit.
 
 Usage:
     python scripts/features.py            # report + validation
@@ -34,7 +36,8 @@ from jsonschema import Draft202012Validator
 
 ROOT = Path(__file__).resolve().parent.parent
 POLYREPO = ROOT.parent
-sys.path.insert(0, str(POLYREPO / "tools" / "asdlc"))
+sys.path[:0] = [str(POLYREPO / "tools" / "asdlc"), str(POLYREPO / "tools" / "devenv")]
+import release_scenarios as release  # noqa: E402
 import units  # noqa: E402
 
 SCHEMA_PATH = ROOT / "schemas" / "features.schema.json"
@@ -164,6 +167,55 @@ def unbound_scenarios(features_dir: Path = FEATURES_DIR, steps_dir: Path = STEPS
     return out
 
 
+def owner_errors(scenarios: dict[str, set[str]], owned: set[str]) -> list[str]:
+    """Scenarios outside the operations suite that no release would run for its own sake."""
+    return [
+        f"e2e: no FEATURES.yaml entry covers {name}"
+        for name, tags in scenarios.items()
+        if "ops" not in tags and name not in owned
+    ]
+
+
+def backend_errors(repo: str, kind: str, feat: dict, backends: set[str]) -> list[str]:
+    """An entry of an app that hides the backend its scenario needs."""
+    if kind != "web" or not feat.get("covered_by"):
+        return []
+    named = backends & set(feat.get("services") or [])
+    if feat.get("no_backend"):
+        return (
+            [f"{repo}: '{feat['id']}' sets no_backend but names {sorted(named)}"] if named else []
+        )
+    return [] if named else [f"{repo}: '{feat['id']}' names no backend unit under services"]
+
+
+def left_out_errors(scenarios: dict[str, set[str]], listed: dict[str, str]) -> list[str]:
+    """Lines of the list that name no scenario or give no reason."""
+    where = release.LEFT_OUT.as_posix()
+    return [
+        (
+            f"{where} names no scenario: {name}"
+            if name not in scenarios
+            else f"{where} gives no reason for {name}"
+        )
+        for name, reason in listed.items()
+        if name not in scenarios or not reason
+    ]
+
+
+def context_counts(unit_map: units.UnitMap) -> dict[str, int]:
+    """How many scenarios a release of each context or app runs."""
+    services: dict[str, set[str]] = {}
+    for unit in unit_map.of_kind(*units.SERVICE_KINDS):
+        name = "edge" if unit.id == release.EDGE else unit_map.context(unit) or unit.id
+        services.setdefault(name, set()).add(unit.id)
+    scenarios = release.scenarios(unit_map.root)
+    named = release.named_units(unit_map.root)
+    return {
+        name: sum(release.belongs(tags, named.get(s, set()), own) for s, tags in scenarios.items())
+        for name, own in services.items()
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--strict", action="store_true", help="exit non-zero on any error")
@@ -176,8 +228,9 @@ def main() -> int:
 
     validator = load_schema_validator()
     try:
+        unit_map = units.load(POLYREPO)
         manifests = discover_manifests()
-        errors = units.floor_errors(units.load(POLYREPO))
+        errors = units.floor_errors(unit_map)
     except units.UnitMapError as exc:
         print(f"✗ {exc}")
         return 1
@@ -185,6 +238,8 @@ def main() -> int:
     level_errors: list[str] = []
     totals: dict[str, int] = dict.fromkeys(STATUS_ORDER, 0)
     grand_total = 0
+    owned: set[str] = set()
+    backends = {u.id for u in unit_map.of_kind("go", "python")} - {release.EDGE}
 
     print(f"Feature manifests under {POLYREPO}\n")
     for repo, path in manifests:
@@ -216,6 +271,9 @@ def main() -> int:
                     errors.append(f"{repo}: '{f['id']}' covered_by not found: {covered}")
             elif covered:
                 errors.append(f"{repo}: '{f['id']}' is {status} but sets covered_by")
+            if status == "automated" and covered:
+                owned.add(covered)
+            errors.extend(backend_errors(repo, unit_map.unit(repo).kind, f, backends))
             errors.extend(lower_test_errors(repo, f))
             if args.test_levels:
                 level_errors.extend(test_level_errors(repo, f))
@@ -224,6 +282,9 @@ def main() -> int:
         print(f"  {repo:<16} {len(feats):>2} features   {summary}")
 
     errors.extend(unbound_scenarios())
+    scenarios = release.scenarios(POLYREPO)
+    errors.extend(owner_errors(scenarios, owned))
+    errors.extend(left_out_errors(scenarios, release.left_out_by_name(POLYREPO)))
 
     autom = totals["automated"]
     coverable = grand_total - totals["not-testable"]
@@ -232,6 +293,10 @@ def main() -> int:
     for s in STATUS_ORDER:
         print(f"  {s:<13} {totals[s]}")
     print(f"  {'coverage':<13} {autom}/{coverable} automated ({pct:.0f}%)")
+
+    print("\nScenarios per release:")
+    for name, count in context_counts(unit_map).items():
+        print(f"  {name:<13} {count}")
 
     if errors:
         print(f"\n{len(errors)} issue(s):")

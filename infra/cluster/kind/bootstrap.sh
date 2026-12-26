@@ -8,6 +8,7 @@ NODE="${CLUSTER}-control-plane"
 REG_NAME=kind-registry
 REG_PORT=5001
 INGRESS_VERSION=controller-v1.11.2
+INGRESS_CONFIG="${HERE}/../../gitops/platform/ingress-nginx/configmap.yaml"
 
 log() { printf '\n\033[1;36m== %s\033[0m\n' "$*"; }
 
@@ -63,7 +64,11 @@ data:
 EOF
 
 log "3/4 ingress-nginx (ALB stand-in)"
-kubectl apply -f "https://raw.githubusercontent.com/kubernetes/ingress-nginx/${INGRESS_VERSION}/deploy/static/provider/kind/deploy.yaml"
+bash "${HERE}/../ingress-cert.sh"
+curl -fsSL "https://raw.githubusercontent.com/kubernetes/ingress-nginx/${INGRESS_VERSION}/deploy/static/provider/kind/deploy.yaml" |
+  yq '(select(.kind == "Deployment") | .spec.template.spec.containers[0].args) += ["--default-ssl-certificate=ingress-nginx/default-certificate"]' |
+  CONFIG="${INGRESS_CONFIG}" yq '(select(.kind == "ConfigMap" and .metadata.name == "ingress-nginx-controller") | .data) = load(strenv(CONFIG)).data' |
+  kubectl apply -f -
 kubectl -n ingress-nginx wait --for=condition=available deploy/ingress-nginx-controller --timeout=240s || \
   kubectl -n ingress-nginx rollout status deploy/ingress-nginx-controller --timeout=240s || true
 kubectl -n ingress-nginx wait --for=condition=complete job --all --timeout=240s

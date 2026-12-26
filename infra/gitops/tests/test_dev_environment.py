@@ -25,6 +25,7 @@ POSTGRES = ROOT / "platform/postgres/postgres.yaml"
 LOOP = "for unit in $SERVICES; do\n"
 ROLES = {f"{unit}_{role}" for unit in DATABASES for role in ("migrator", "app")}
 DATABASE_KEYS = {"postgres", "eval_ro"} | ROLES
+KMS_KEY = r"\A[a-z-]+:[A-Za-z0-9+/]{43}=\Z"
 KUBECTL = f"""#!{sys.executable}
 import json, os, sys
 from pathlib import Path
@@ -118,14 +119,14 @@ class DatabaseSecrets(unittest.TestCase):
         self.assertEqual(len(set(passwords.values())), len(DATABASE_KEYS))
         for value in passwords.values():
             self.assertRegex(value, r"\A[0-9a-f]{48}\Z")
-        urls = {k: v for k, v in found.items() if not k.startswith("postgres-passwords/")}
+        urls = {k: v for k, v in found.items() if not k.startswith(("postgres-passwords/", "minio-credentials/"))}
         self.assertEqual(urls, {
             f"{unit}-{secret}/DATABASE_URL":
                 f"postgres://{unit}_{role}:{passwords[f'{unit}_{role}']}@postgres:5432/{unit}_db?sslmode=disable"
             for unit in ("audit", "referral") for secret, role in (("env", "app"), ("migrate", "migrator"))})
         other = self.run_script("e2e-two", "audit")
         self.assertFalse(set(passwords.values()) & {v for k, v in other.items() if k.startswith("postgres-passwords/")})
-        for value in [*found.values(), *other.values()]:
+        for value in {*found.values(), *other.values()} - {"minioadmin"}:
             self.assertNotIn(value, self.cluster.shown())
             self.assertNotIn(base64.b64encode(value.encode()).decode(), self.cluster.shown())
 
@@ -138,6 +139,14 @@ class DatabaseSecrets(unittest.TestCase):
         kept = {k: v for k, v in first.items() if k != "postgres-passwords/referral_app"}
         self.assertEqual({k: second[k] for k in kept}, kept)
         self.assertEqual(self.run_script("agora-dev", "audit", "referral"), second)
+
+    def test_the_minio_of_a_preview_has_the_credentials_of_compose(self):
+        first = self.run_script("e2e-one", "audit")
+        minio = {k.removeprefix("minio-credentials/"): v for k, v in first.items() if k.startswith("minio-credentials/")}
+        self.assertRegex(minio.pop("MINIO_KMS_SECRET_KEY"), KMS_KEY)
+        self.assertEqual(minio, {"MINIO_ROOT_USER": "minioadmin", "MINIO_ROOT_PASSWORD": "minioadmin"})
+        self.assertEqual(self.run_script("e2e-one", "audit"), first)
+        self.assertFalse([k for k in self.run_script("agora-dev", "audit") if k.startswith("minio-credentials/")])
 
     def test_a_wrong_call_changes_nothing(self):
         for args in ((), ("e2e-x", "adit"), ("e2e-x", "audit", "adit")):
