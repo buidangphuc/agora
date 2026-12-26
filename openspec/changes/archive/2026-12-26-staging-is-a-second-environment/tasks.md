@@ -21,8 +21,8 @@
 
 ## 5. Proof on kind
 
-- [ ] 5.1 The form switches `staging` on; `platform audit growth identity edge` are released there, every service with `ENV=staging`, and the migration Jobs succeed the first time
-  Open: the form `switch` was not tried, because the workflows of this branch are not on the `main` of `ci/agora` yet. The command of the form and the rest are proven: stores in 39 s, the four contexts in 43 s, `ENV=staging` in every process, every migration Job completed the first time.
+- [x] 5.1 The form switches `staging` on; `platform audit growth identity edge` are released there, every service with `ENV=staging`, and the migration Jobs succeed the first time
+  Evidence: 2026-12-26, in Gitea on `main` at 24d3552d2: the form `switch` switched `staging` on in 20 s, the form `deploy` released `platform` in 45 s and the four contexts in two calls of 35 s and 80 s; all five services with `ENV=staging`, every migration Job completed the first time.
 - [x] 5.2 A user registered through `api.dev.localtest.me` can log in there and is refused by `api.staging.localtest.me`
   Evidence: 2026-12-25, the user of `dev` gets 200 there and 401 in `staging`, and the other way round.
 - [x] 5.3 The Postgres pod of `staging` is deleted; a user registered there can still log in

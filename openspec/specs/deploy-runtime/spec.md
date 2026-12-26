@@ -82,107 +82,16 @@ The ai deployment SHALL ship an ingress NetworkPolicy that admits only these pod
 ### Requirement: Local compose gives ai no database credentials
 
 ai owns no database and has no database settings, so the root compose file SHALL NOT give it any `POSTGRES_*`,
-`DATABASE_*` or `DB_*` variable, and in particular never the credentials of another service. Its only secret is
+`DATABASE_*`, `DB_*` or `PG*` variable, and in particular never the credentials of another service: no variable SHALL hold
+the address of a Postgres database, whatever the login in it. Its only secret is
 `AUTH_API_KEYS` (sha256 digests of API tokens), which defaults to the digests of the local placeholder tokens and can be
 replaced through `AI_AUTH_API_KEYS`, documented in the root `.env.example`.
 
 #### Scenario: The ai container does not hold database credentials
 
-- **WHEN** the running `ai` container's environment is inspected
-- **THEN** none of its variables starts with `POSTGRES_`, `DATABASE_` or `DB_`, and none holds `listing_svc` or `listing_pass`
+- **WHEN** the environment of the `ai` container is read from the compose file
+- **THEN** none of its variables starts with `POSTGRES`, `DATABASE`, `DB_` or `PG`, and none holds a `postgres://` or `postgresql://` address
 - **VERIFIED BY**: `contexts/ai/recsys/tests/test_compose_wiring.py` `test_ai_container_holds_no_database_credentials`
-
-### Requirement: Every database service migrates through a PreSync Job running the service image
-
-For each Go service that owns a Postgres database (`chat`, `verification`, `search`, `audit`, `notification`, `promotion`, `payment`, `engagement`, `listing`, `order`, `identity`, `referral`), `infra/gitops/chart` SHALL render, when `migrate.enabled` is true, one `batch/v1` Job named `<name>-migrate` with the Argo CD annotations `argocd.argoproj.io/hook: PreSync` and `argocd.argoproj.io/hook-delete-policy: BeforeHookCreation`, the same image as the Deployment, `args: ["migrate","up"]`, `backoffLimit` 2, `activeDeadlineSeconds` 600, `restartPolicy: Never`, no `sync-wave` annotation, `ENV` and the other keys of `global.env` from the environment file and `DATABASE_URL` from the Secret of the service (`envFrom` `<name>-env`) when `secrets.enabled` is true, or from `env.DATABASE_URL` of the values (no `envFrom`) when it is false, and no volume. The Deployment container `args` SHALL never contain `migrate`. When the Job fails (a pod fails more than `backoffLimit` times or runs past `activeDeadlineSeconds`), the sync SHALL fail; for every rollout other than the first rollout of an outbox service the old pods SHALL keep running, and the first rollout of an outbox service follows the failure rule of the rollout requirement below. `migrate.enabled` SHALL default to false, so a chart render without it is byte-identical to the previous one. Services without a database (`gateway`, `analytics`, `search` indexer) SHALL render no migrate Job. The file `infra/gitops/services/<name>.yaml` of every database service SHALL set `migrate.enabled: true`.
-
-#### Scenario: A database service renders one PreSync migrate Job
-
-- **WHEN** `infra/gitops/chart` is rendered for `order` with `global.env.ENV` set to "staging"
-- **THEN** exactly one `Job` named `order-migrate` is rendered with hook `PreSync`, delete policy `BeforeHookCreation`, `backoffLimit` 2, `activeDeadlineSeconds` 600, `args` `migrate` and `up`, the Deployment's image, `ENV` "staging" and `envFrom` secret `order-env`
-- **VERIFIED BY**: `e2e` `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_database_service_renders_one_presync_migrate_job`
-
-#### Scenario: Every database service renders a migrate Job and no other service does
-
-- **WHEN** `infra/gitops/chart` is rendered for each of the thirteen chart-based Go services and `buyer` against its baseline values
-- **THEN** the twelve database services listed in the requirement (including `referral`) render one migrate Job each, and `gateway` and `buyer` render none
-- **VERIFIED BY**: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_migrate_job_only_for_database_services`
-
-#### Scenario: The migrate Job is absent when disabled
-
-- **WHEN** `infra/gitops/chart` is rendered for `verification` with `migrate.enabled=false`
-- **THEN** no `Job` is rendered
-- **VERIFIED BY**: `e2e` `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_migrate_job_absent_when_disabled`
-
-#### Scenario: The secret exists before the migrate Job runs
-
-- **WHEN** the steps of `make -C infra/cluster dev-cluster-up` are read
-- **THEN** the script that creates the Secrets of `dev` runs before the ApplicationSets of `dev` are applied
-- **VERIFIED BY**: `infra/gitops/tests/test_dev_environment.py` `test_the_secrets_exist_before_the_first_sync`
-
-#### Scenario: A failing migrate Job is bounded and fails the sync
-
-- **WHEN** `infra/gitops/chart` is rendered for `order` with `migrate.enabled=true`
-- **THEN** the Job has `backoffLimit` 2, `activeDeadlineSeconds` 600, `restartPolicy: Never` and the hook `PreSync`, so a Job that fails three pod attempts or runs past 600 s fails the sync before the Deployment is applied
-- **VERIFIED BY**: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_migrate_job_failure_bounds`
-
-#### Scenario: The migrate Job renders without an ExternalSecret
-
-- **WHEN** `infra/gitops/chart` is rendered for `order` with `migrate.enabled=true`, `secrets.enabled=false` and `--set env.DATABASE_URL=postgres://x/y`
-- **THEN** the Job renders with `ENV` and `DATABASE_URL` `postgres://x/y` in `env`, and no `envFrom`
-- **VERIFIED BY**: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_migrate_job_without_secrets`
-
-#### Scenario: The Deployment never migrates at boot
-
-- **WHEN** the Deployment of every database service is rendered against its baseline values with `migrate.enabled=true`
-- **THEN** no container `args` or `command` of the Deployment contains `migrate`, and the only container running `migrate up` is the Job
-- **VERIFIED BY**: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_deployment_never_runs_migrate`
-
-#### Scenario: The Job takes no migrations from a mounted volume
-
-- **WHEN** the rendered migrate Job of any service is inspected
-- **THEN** it is rendered without `volumes` and without `volumeMounts`, so a missing migrations directory cannot fail it
-- **VERIFIED BY**: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_migrate_job_has_no_volume`
-
-### Requirement: Compose runs migrations with the service image and carries no removed flag
-
-In `infra/compose/services.yaml`, every `<svc>-migrate` service of a Go service (`chat`, `verification`, `search`, `audit`, `notification`, `promotion`, `payment`, `engagement`, `listing`, `order`, `identity`, `referral`; every binary has `migrate up`) SHALL build and run that service's image with `command: ["migrate","up"]`, `ENV=local`, the service `DATABASE_URL` and `restart: "no"`, and SHALL NOT use the `migrate/migrate` image or mount `./<svc>/migrations`; the service SHALL `depends_on` it with `condition: service_completed_successfully`. Every Go service block, including the `analytics` ga4-relay, SHALL set `ENV=local`, and every one except `gateway` SHALL set `GRPC_REFLECTION_ENABLED=true` (`gateway` serves the public edge, where reflection stays off), and the ga4-relay block SHALL also set `GRPC_PORT=50059`. No Go service block SHALL contain any of the removed keys `DATABASE_ENABLED`, `KAFKA_ENABLED`, `OUTBOX_ENABLED`, `OUTBOX_MAX_ATTEMPTS`, `OUTBOX_CLAIM_LOCK_SECONDS`, `FEATURE_FLAGS_ENABLED`, `FEATURE_FLAGS_EVAL_TIMEOUT_MS`, `IDENTITY_CONSUMER_ENABLED`, `PAYMENT_SETTLEMENT_CONSUMER_ENABLED`, `ENGAGEMENT_OUTBOX_RELAY_INTERVAL`, `MOCK_PAYMENTS`, `EDGE_REFLECTION_ENABLED`, `GA4_EXPORT_SOURCE`, `GA4_RELAY_PROBE_PORT`, `UPSTREAM_CALL_TIMEOUT_SECONDS` or `HTTP_PORT` (`gateway`), and the file SHALL parse with `docker compose config -q`.
-
-#### Scenario: A migrate service runs the service image
-
-- **WHEN** `infra/compose/services.yaml` is parsed and the `order-migrate` block is read
-- **THEN** its image is `agora-order:local`, its command is `migrate` and `up`, its environment is `ENV=local` and the `order` `DATABASE_URL`, and it has no volume; the same holds for `referral-migrate` (image `agora-referral:local`), and no `<svc>-migrate` block uses the `migrate/migrate` image
-- **VERIFIED BY**: `tools/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_migrate_services_run_service_image_order_referral_named_examples`, `test_migrate_services_run_service_image_environment_matches_service`, `test_migrate_services_run_service_image_no_golang_migrate_image_anywhere`
-
-#### Scenario: A Go service waits for its migration and no removed key remains
-
-- **WHEN** every Go service block of the parsed compose file is inspected
-- **THEN** each database service has `depends_on` its migrate service with `service_completed_successfully`, each block has `ENV=local`, each block except `gateway` has `GRPC_REFLECTION_ENABLED=true` and `gateway` has no `GRPC_REFLECTION_ENABLED`, and none has a removed key
-- **VERIFIED BY**: `tools/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_go_services_depend_on_migrate_and_carry_no_removed_key`, `test_go_services_enable_reflection_locally`
-
-#### Scenario: The relay block sets its gRPC port and environment
-
-- **WHEN** the `ga4-relay` block of the parsed compose file is read
-- **THEN** it sets `GRPC_PORT=50059`, `ENV=local` and `GRPC_REFLECTION_ENABLED=true`, and sets no `GA4_RELAY_PROBE_PORT`
-- **VERIFIED BY**: `tools/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_relay_sets_grpc_port_and_env`
-
-#### Scenario: The gateway listens on GRPC_PORT
-
-- **WHEN** the `gateway` block is parsed
-- **THEN** it sets `GRPC_PORT=8080` and `ENV=local`, publishes `8080:8080` and sets neither `HTTP_PORT` nor `EDGE_REFLECTION_ENABLED`
-- **VERIFIED BY**: `tools/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_gateway_uses_grpc_port`
-
-#### Scenario: The new dead-letter topics are created locally
-
-- **WHEN** the `redpanda-init` command of the compose file is read
-- **THEN** it creates `analytics.events.dlq`, `listing.events.analytics.dlq` and `identity.events.dlq`
-- **VERIFIED BY**: `tools/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_redpanda_init_creates_new_dlq_topics`
-
-#### Scenario: The compose file parses
-
-- **WHEN** `docker compose -f compose.yaml -f infra/compose/services.yaml config -q` runs
-- **THEN** it exits 0, and the command fails the test rather than skipping when the `docker` binary is absent
-- **VERIFIED BY**: `tools/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_compose_config_parses`
 
 ### Requirement: The first rollout of an outbox service never runs two relayers
 
@@ -214,37 +123,9 @@ In this first rollout the old pods are already at 0 when the Job runs, so a fail
 - **THEN** it contains, in order, the steps to disable auto-sync and `selfHeal`, to scale the old Deployment to 0, to sync once with the Recreate line, and to re-enable auto-sync; and it contains a failure section naming the outage, the 30 minute restore target, the two restore options and the empty-outbox-table check before scaling the old image back up
 - **VERIFIED BY**: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_outbox_runbook_covers_autosync_and_failed_job`
 
-### Requirement: referral migrates through a migrate up subcommand
-
-The `referral` binary SHALL accept the subcommand `migrate up`, which applies the migrations embedded in the binary (SDK `pkg/migrate`) to the database named by `DATABASE_URL`, then exits 0 without starting a server, and exits non-zero with a message naming `DATABASE_URL` or the failing migration when the database is unreachable or a migration fails. Running the server SHALL NOT apply migrations at boot. Its compose `referral-migrate` service and its PreSync Job SHALL use the same shape as every other database service (see the two requirements above), so no Go service keeps a golang-migrate image job or a mounted `migrations/` directory.
-
-#### Scenario: referral migrate up applies the embedded migrations
-
-- **WHEN** `referral migrate up` runs against an empty Postgres database
-- **THEN** the process exits 0, the referral tables and `share_links` exist, and a second run exits 0 and changes nothing
-- **VERIFIED BY**: `contexts/growth/referral/internal/app` `TestMigrateUpAppliesEmbeddedMigrations`, `TestMigrateUpIsIdempotent`
-
-#### Scenario: migrate up fails on an unreachable database or an empty DATABASE_URL
-
-- **WHEN** `referral migrate up` runs with an empty `DATABASE_URL`, and again with a `DATABASE_URL` naming a database that does not accept a connection within 5 s
-- **THEN** both runs exit non-zero within 10 s and name `DATABASE_URL` in the message
-- **VERIFIED BY**: `contexts/growth/referral/internal/app` `TestMigrateUpRefusesEmptyDatabaseURL`, `TestMigrateUpFailsOnUnreachableDatabase`
-
-#### Scenario: Server boot never migrates
-
-- **WHEN** the `referral` server starts against an empty Postgres database with no prior `migrate up`
-- **THEN** it creates no table, so the database schema stays empty until `migrate up` runs
-- **VERIFIED BY**: `contexts/growth/referral/internal/app` `TestBootBinaryNeverMigrates`
-
-#### Scenario: The migrate Job and compose job run the service image
-
-- **WHEN** `infra/gitops/chart` is rendered for `referral` against its baseline, and `infra/compose/services.yaml` is parsed
-- **THEN** it renders one PreSync Job with `args` `migrate` and `up`, `migrate.enabled` is `true` in its settings file, and `referral-migrate` uses the service image with `command: ["migrate","up"]` and no volume
-- **VERIFIED BY**: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_migrate_job_only_for_database_services`; `tools/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_migrate_services_run_service_image_order_referral_named_examples`
-
 ### Requirement: One settings file per service
 
-The settings of a service deployed by `infra/gitops/chart` SHALL live in `infra/gitops/services/<svc>.yaml`, and what one environment changes SHALL live in the files of that environment. The ApplicationSets of `dev` and of the previews SHALL read both. No ApplicationSet SHALL carry inline chart values; the ApplicationSet of `dev` passes the image tags of the release as parameters. Units with raw manifests have no settings file.
+The settings of a service deployed by `infra/gitops/chart` SHALL live in `infra/gitops/services/<svc>.yaml`, and what one environment changes SHALL live in the files of that environment. The ApplicationSets of the environments and of the previews SHALL read both. No ApplicationSet SHALL carry inline chart values; the ApplicationSet of the environments passes the image tags of the release and `running` as parameters. Units with raw manifests have no settings file.
 
 #### Scenario: The ApplicationSet serves every service file
 
@@ -254,8 +135,8 @@ The settings of a service deployed by `infra/gitops/chart` SHALL live in `infra/
 
 #### Scenario: No ApplicationSet carries inline values
 
-- **WHEN** the Helm sources of the `dev` and preview ApplicationSets are read
-- **THEN** none has `values` or `valuesObject`, the only parameters are the image tag and `migrate.tag` in `dev`, each lists `services/<svc>.yaml`, and every listed file that is not written per preview exists
+- **WHEN** the Helm sources of the environment and preview ApplicationSets are read
+- **THEN** none has `values` or `valuesObject`, the only parameters are the image tag, `migrate.tag` and `running` in an environment, each lists `services/<svc>.yaml`, and every listed file that is not written per preview exists
 - **VERIFIED BY**: `infra/gitops/tests/test_service_layout.py` `test_no_applicationset_carries_inline_values_or_a_missing_file`
 
 #### Scenario: Every Go unit is deployed or named as left out
@@ -266,7 +147,7 @@ The settings of a service deployed by `infra/gitops/chart` SHALL live in `infra/
 
 ### Requirement: The environment file carries what differs per environment
 
-`envs/dev/values.yaml` and `envs/e2e.yaml` SHALL carry the registry, the policy switches and `global.env` (`ENV` and `KAFKA_BROKERS`). The image tags SHALL come from the release file in `dev` and from the file of the preview. The chart SHALL render `global.env` in the container and in the migrate Job, SHALL let `env` of the service override it, and SHALL compose the image as `<global.registry>/agora-<name>:<images.agora-<name>>` unless the service sets `image.repo`. No file of `services/` SHALL set `ENV` or `KAFKA_BROKERS`.
+`envs/common.yaml` SHALL carry what all environments share: the registry, the policy switches and `KAFKA_BROKERS`. `envs/<env>/values.yaml` SHALL set `ENV`. `envs/e2e.yaml` SHALL carry all of these for the previews. The image tags SHALL come from the release file in an environment and from the file of the preview. The chart SHALL render `global.env` in the container and in the migrate Job, SHALL let `env` of the service override it, and SHALL compose the image as `<global.registry>/agora-<name>:<images.agora-<name>>` unless the service sets `image.repo`. No file of `services/` SHALL set `ENV` or `KAFKA_BROKERS`.
 
 #### Scenario: Registry, tag and environment come from the environment file
 
@@ -294,7 +175,7 @@ The settings of a service deployed by `infra/gitops/chart` SHALL live in `infra/
 
 ### Requirement: Code, compose and cluster settings agree
 
-Every setting that the code of a chart service requires, and every key its compose service sets to something other than the code default, SHALL reach the cluster from `services/<svc>.yaml`, `global.env`, the keys that `secrets.keys` of the service names, or its image, or SHALL be named with a reason in `infra/gitops/tests/local-only-keys.yaml`. A key on that list (the first-admin seed, mock adapters, reflection, raised local limits) SHALL be in no manifest. A service file SHALL NOT repeat a code default, except upstream addresses and the observability URLs of the gateway, and SHALL NOT hold a secret.
+Every setting that the code of a chart service requires, and every key its compose service sets to something other than the code default, SHALL reach the cluster from `services/<svc>.yaml`, `global.env`, the keys that `secrets.keys` of the service names, or its image, or SHALL be named with a reason in `infra/gitops/tests/local-only-keys.yaml`. A key on that list (the first-admin seed, mock adapters, reflection, raised local limits) SHALL be in no service file. `envs/dev` MAY name the keys of the first-admin seed in `secrets.extraKeys`, so that their values are generated in the Secret; no manifest SHALL hold a value of them. A service file SHALL NOT repeat a code default, except upstream addresses and the observability URLs of the gateway, and SHALL NOT hold a secret.
 
 #### Scenario: A required key that no manifest sets is flagged
 
@@ -471,12 +352,12 @@ A Go service in `infra/compose/services.yaml` SHALL NOT set a key to its code de
 
 ### Requirement: A service reads one Secret of its namespace
 
-With `secrets.enabled: true` the chart SHALL make the container and the migrate Job read the Secret `<name>-env` of their own namespace through `envFrom`, and SHALL render no Secret, no ServiceAccount and no resource of a secret operator. The environment creates the Secret. `secrets.keys` in `services/<svc>.yaml` SHALL name the keys the Secret holds. No values file and no raw manifest SHALL contain a value of `LOG_KEY_FP_SECRET`, `GA4_API_SECRET`, `DATABASE_URL`, `REFRESH_TOKEN_HMAC_SECRET`, `STORAGE_ACCESS_KEY` or `STORAGE_SECRET_KEY`. The manifests of `analytics`, which nothing deploys, still name an ExternalSecret.
+With `secrets.enabled: true` the chart SHALL make the container read the Secret `<name>-env` and the migrate Job read the Secret `<name>-migrate` of their own namespace through `envFrom`. It SHALL render no Secret, no resource of a secret operator, and no ServiceAccount except `<name>-migrate`, the one of the Job. The environment creates the Secrets. `secrets.keys` in `services/<svc>.yaml` SHALL name the keys that `<name>-env` holds. No values file and no raw manifest SHALL contain a value of `LOG_KEY_FP_SECRET`, `GA4_API_SECRET`, `DATABASE_URL`, `REFRESH_TOKEN_HMAC_SECRET`, `STORAGE_ACCESS_KEY` or `STORAGE_SECRET_KEY`. The manifests of `analytics`, which nothing deploys, still name an ExternalSecret.
 
 #### Scenario: The pod and the migrate Job read one Secret
 
 - **WHEN** every service with `secrets.enabled` in its settings is rendered with `secrets.enabled=true`
-- **THEN** the container and the migrate Job read the Secret `<name>-env`, and the output holds only kinds of Kubernetes itself and no ServiceAccount or Secret
+- **THEN** the container reads only the Secret `<name>-env`, the migrate Job reads only `<name>-migrate`, and the output holds only kinds of Kubernetes itself, no Secret, and no ServiceAccount except the one of the Job
 - **VERIFIED BY**: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_the_pod_and_the_migrate_job_read_one_secret`
 
 #### Scenario: The analytics consumer reads its secret through an ExternalSecret
@@ -626,3 +507,153 @@ Deployed configuration SHALL never enable the refused settings: no values file, 
 - **WHEN** `services/`, `envs/`, the chart defaults and the raw manifests of `analytics` and search-indexer are scanned for `GRPC_REFLECTION_ENABLED` and `MOCK_DATA`
 - **THEN** no file sets either key
 - **VERIFIED BY**: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_no_deployed_manifest_sets_reflection_or_mock_data`; `e2e` `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_no_deployed_manifest_sets_reflection_or_mock_data`
+
+### Requirement: Every database service migrates through a PreSync Job of its own
+
+For each chart service with a database, `infra/gitops/chart` SHALL render one Job `<name>-migrate` when `migrate.enabled` is true: hook `PreSync`, delete policy
+`BeforeHookCreation`, `backoffLimit` 2, `activeDeadlineSeconds` 600, `restartPolicy: Never` and no volume. It SHALL run the image in `migrate.image` with the
+name of the service as its only argument, after an init container has waited until Postgres answers, read `DATABASE_URL` from the Secret `<name>-migrate`, and run as the ServiceAccount `<name>-migrate` without a mounted
+token. The Deployment SHALL read only the Secret `<name>-env` and SHALL never migrate. The Deployment object, not its pod template, SHALL carry the tag of the
+migration image, so that a release with only new SQL starts the Job and restarts no pod. A chart with `migrate.enabled` and without a Secret SHALL fail to render.
+When the Job fails, the sync SHALL fail and the old pods SHALL keep running, except in the first rollout of an outbox service (see below).
+
+#### Scenario: A database service renders one PreSync migrate Job
+- **WHEN** the chart is rendered for `order`
+- **THEN** exactly one Job `order-migrate` has the hook, bounds, image `agora-ordering-migrations`, argument `order`, Secret and ServiceAccount of the requirement
+- **VERIFIED BY**: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_database_service_renders_one_presync_migrate_job`
+
+#### Scenario: Every database service renders a migrate Job and no other service does
+- **WHEN** the chart is rendered for each Go service and `buyer`
+- **THEN** the services with a database in `units.yaml` render one migrate Job each, and `gateway` and `buyer` render none
+- **VERIFIED BY**: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_migrate_job_only_for_database_services`
+
+#### Scenario: The migrate Job is absent when disabled
+- **WHEN** the chart is rendered for `verification` with `migrate.enabled=false`
+- **THEN** no Job is rendered
+- **VERIFIED BY**: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_migrate_job_absent_when_disabled`
+
+#### Scenario: The pod cannot read the migration credential
+- **WHEN** the Deployment and the Job of every database service are compared
+- **THEN** they share no Secret and no ServiceAccount, and the Job mounts no token
+- **VERIFIED BY**: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_the_migrate_job_never_shares_a_credential_with_the_pod`
+
+#### Scenario: The secret exists before the migrate Job runs
+- **WHEN** the steps of `make -C infra/cluster cluster-up` are read
+- **THEN** the script that creates the Secrets runs for every environment before the ApplicationSets are applied
+- **VERIFIED BY**: `infra/gitops/tests/test_environments.py` `test_the_secrets_exist_before_the_first_sync`
+
+#### Scenario: The ServiceAccount exists before the migrate Job runs
+- **WHEN** the chart is rendered for `order`
+- **THEN** the ServiceAccount of the Job has the hook `PreSync` in wave `-1`, and the Job has no wave (0, later)
+- **VERIFIED BY**: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_secret_resources_precede_migrate_job`
+
+#### Scenario: A failing migrate Job is bounded and fails the sync
+- **WHEN** the chart is rendered for `order`
+- **THEN** the Job has `backoffLimit` 2, `activeDeadlineSeconds` 600, `restartPolicy: Never` and the hook `PreSync`, so three failed pods or 600 s fail the sync before the Deployment is applied
+- **VERIFIED BY**: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_migrate_job_failure_bounds`
+
+#### Scenario: A migrate Job without a Secret is refused
+- **WHEN** the chart is rendered with `migrate.enabled=true` and `secrets.enabled=false`
+- **THEN** rendering fails and names the setting
+- **VERIFIED BY**: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_a_migrate_job_without_a_secret_is_refused`
+
+#### Scenario: The Deployment never migrates at boot
+- **WHEN** the Deployment of every database service is rendered
+- **THEN** no `args` or `command` of it contains `migrate`, and only the Job runs the migration image
+- **VERIFIED BY**: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_deployment_never_runs_migrate`
+
+#### Scenario: The Job takes no migrations from a mounted volume
+- **WHEN** the migrate Job of any service is rendered
+- **THEN** it has no `volumes` and no `volumeMounts`
+- **VERIFIED BY**: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_migrate_job_has_no_volume`
+
+#### Scenario: New SQL starts the Job and restarts no pod
+- **WHEN** only the tag of the migration image changes
+- **THEN** the annotation of the Deployment object changes and its pod template does not
+- **VERIFIED BY**: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_a_new_migration_image_changes_only_the_deployment_object`
+
+#### Scenario: The migrate Job waits for the database
+
+- **WHEN** the Job of every database service is rendered
+- **THEN** its only init container asks Postgres of the own namespace until it answers, reads no Secret, and does not run as root
+- **VERIFIED BY**: `infra/gitops/tests/test_chart_render.py` `test_the_migrate_job_waits_for_the_database`
+
+### Requirement: Compose runs the migration image of each context and carries no removed flag
+
+In `infra/compose/services.yaml`, every `<svc>-migrate` service SHALL run `agora-<context>-migrations:local`, built by `infra/docker/migrations.Dockerfile`, with `command: ["<svc>"]`, only `DATABASE_URL` with the login `<svc>_migrator`, `restart: "no"` and no volume, and the service itself SHALL log in as `<svc>_app`; the service SHALL `depends_on` it with `condition: service_completed_successfully`. Every Go service block, including the `analytics` ga4-relay, SHALL set `ENV=local`, and every one except `gateway` SHALL set `GRPC_REFLECTION_ENABLED=true` (`gateway` serves the public edge, where reflection stays off), and the ga4-relay block SHALL also set `GRPC_PORT=50059`. No Go service block SHALL contain any of the removed keys `DATABASE_ENABLED`, `KAFKA_ENABLED`, `OUTBOX_ENABLED`, `OUTBOX_MAX_ATTEMPTS`, `OUTBOX_CLAIM_LOCK_SECONDS`, `FEATURE_FLAGS_ENABLED`, `FEATURE_FLAGS_EVAL_TIMEOUT_MS`, `IDENTITY_CONSUMER_ENABLED`, `PAYMENT_SETTLEMENT_CONSUMER_ENABLED`, `ENGAGEMENT_OUTBOX_RELAY_INTERVAL`, `MOCK_PAYMENTS`, `EDGE_REFLECTION_ENABLED`, `GA4_EXPORT_SOURCE`, `GA4_RELAY_PROBE_PORT`, `UPSTREAM_CALL_TIMEOUT_SECONDS` or `HTTP_PORT` (`gateway`), and the file SHALL parse with `docker compose config -q`.
+
+#### Scenario: A migrate service runs the migration image of its context
+
+- **WHEN** the `<svc>-migrate` blocks of `infra/compose/services.yaml` are read
+- **THEN** each has the image and the build of its context, the name of the unit as its command, only `DATABASE_URL` and no volume
+- **VERIFIED BY**: `tools/asdlc/tests/test_compose_go_services.py` `test_a_migrate_service_runs_the_migration_image_of_its_context`
+
+#### Scenario: A Go service waits for its migration and no removed key remains
+
+- **WHEN** every Go service block of the parsed compose file is inspected
+- **THEN** each database service has `depends_on` its migrate service with `service_completed_successfully`, each block has `ENV=local`, each block except `gateway` has `GRPC_REFLECTION_ENABLED=true` and `gateway` has no `GRPC_REFLECTION_ENABLED`, and none has a removed key
+- **VERIFIED BY**: `tools/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_go_services_depend_on_migrate_and_carry_no_removed_key`, `test_go_services_enable_reflection_locally`
+
+#### Scenario: The relay block sets its gRPC port and environment
+
+- **WHEN** the `ga4-relay` block of the parsed compose file is read
+- **THEN** it sets `GRPC_PORT=50059`, `ENV=local` and `GRPC_REFLECTION_ENABLED=true`, and sets no `GA4_RELAY_PROBE_PORT`
+- **VERIFIED BY**: `tools/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_relay_sets_grpc_port_and_env`
+
+#### Scenario: The gateway listens on GRPC_PORT
+
+- **WHEN** the `gateway` block is parsed
+- **THEN** it sets `GRPC_PORT=8080` and `ENV=local`, publishes `8080:8080` and sets neither `HTTP_PORT` nor `EDGE_REFLECTION_ENABLED`
+- **VERIFIED BY**: `tools/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_gateway_uses_grpc_port`
+
+#### Scenario: The new dead-letter topics are created locally
+
+- **WHEN** the `redpanda-init` command of the compose file is read
+- **THEN** it creates `analytics.events.dlq`, `listing.events.analytics.dlq` and `identity.events.dlq`
+- **VERIFIED BY**: `tools/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_redpanda_init_creates_new_dlq_topics`
+
+#### Scenario: The compose file parses
+
+- **WHEN** `docker compose -f compose.yaml -f infra/compose/services.yaml config -q` runs
+- **THEN** it exits 0, and the command fails the test rather than skipping when the `docker` binary is absent
+- **VERIFIED BY**: `tools/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_compose_config_parses`
+
+#### Scenario: A service and its migrate job use different logins
+- **WHEN** the `DATABASE_URL` of each service and of its migrate job are compared
+- **THEN** the service logs in as `<svc>_app` and never as the migrator, and both name the same database
+- **VERIFIED BY**: `tools/asdlc/tests/test_compose_go_services.py` `test_a_service_and_its_migrate_job_use_different_logins`
+
+### Requirement: Compose and the cluster make the same roles
+
+The bootstrap script of compose and of the cluster SHALL be the same but for its head, which names the units and where a password comes from. Compose SHALL use
+fixed local passwords. On the cluster every database password SHALL be generated, the one of the superuser included, and SHALL NOT be in Git.
+
+#### Scenario: The two bootstrap scripts are the same
+- **WHEN** the script of compose and the one in the Postgres manifest are compared without their head
+- **THEN** they are equal, and neither misses a unit
+- **VERIFIED BY**: `infra/gitops/tests/test_dev_environment.py` `test_compose_and_the_cluster_share_one_bootstrap`
+
+#### Scenario: No database password is committed for the cluster
+- **WHEN** the manifests of the cluster are read
+- **THEN** none holds a database password or an address with one
+- **VERIFIED BY**: `infra/gitops/tests/test_dev_environment.py` `test_no_manifest_holds_a_database_password`
+
+#### Scenario: A password never shows in a process list
+- **WHEN** the commands of both bootstrap scripts are read
+- **THEN** no password is an argument of `psql`; each one is passed in the environment of the call
+- **VERIFIED BY**: `infra/gitops/tests/test_dev_environment.py` `test_no_password_is_an_argument_of_a_command`
+
+#### Scenario: The Job that sets the passwords does not run as root
+- **WHEN** the Job `postgres-users` is read
+- **THEN** it runs as the user `postgres` without privilege escalation, and neither it nor the server mounts a token
+- **VERIFIED BY**: `infra/gitops/tests/test_dev_environment.py` `test_the_job_that_sets_the_passwords_does_not_run_as_root`
+
+### Requirement: Postgres of the cluster keeps its data
+
+The Postgres of an environment SHALL keep its data on a claim in its namespace, and SHALL be recreated instead of rolled, because two servers must not share one data folder.
+
+#### Scenario: Postgres data is not lost with its pod
+
+- **WHEN** the manifest of Postgres is read
+- **THEN** the data folder is on a claim of the same manifest and not on a volume of the pod, and the strategy is `Recreate`
+- **VERIFIED BY**: `infra/gitops/tests/test_stores_chart.py` `test_postgres_keeps_its_data_on_a_claim`

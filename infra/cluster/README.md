@@ -215,7 +215,7 @@ e2e/.venv/bin/python tools/devenv/deploy.py dev audit growth identity edge admin
 
 ## Smoke
 `agora_env.py preview e2e <id>` runs the `@smoke` scenarios of `e2e` against a preview on the cluster (`infra/gitops/README.md` "E2E preview"). No smoke run
-covers `dev`; check it with `curl -k https://api.dev.localtest.me/healthz`.
+covers `dev`; check it with `curl -k https://api.dev.localtest.me/healthz`. The gateway answers `ok`. An empty answer with status 200 comes from ingress-nginx, which answers `/healthz` for every host, also without a gateway.
 
 ## GitOps flow
 `deploy.py` (test, build, push to the local registry, publish `infra/gitops`, write the release file) → local Gitea → ArgoCD → cluster.

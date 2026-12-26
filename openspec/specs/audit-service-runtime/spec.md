@@ -63,40 +63,6 @@ Defines how `audit` starts, loads its settings, uses Postgres, applies migration
 - **THEN** the table holds exactly one row with that action and actor
 - **VERIFIED BY**: `audit` `internal/app` `TestRunWriteIsCommittedToPostgres`
 
-### Requirement: Migrations are embedded and applied only by the migrate up subcommand
-
-The migrations SHALL be embedded in the binary from `internal/store/migrations` with the four-digit name `0001_init` (version 1). The command `server migrate up` SHALL apply pending migrations through `migrate.Up` and exit 0; any migration failure, including a dirty `schema_migrations` row or an unreachable database, SHALL exit non-zero in every `ENV`. `app.Run` SHALL NOT apply migrations. A database already at version 1 SHALL be left unchanged.
-
-#### Scenario: An empty database is migrated by migrate up
-- **WHEN** `app.Migrate` (the `migrate up` command) runs against an empty Postgres database
-- **THEN** it returns nil, the table `audit_events` and the index `idx_audit_events_action_created` exist and `schema_migrations.version` is 1
-- **VERIFIED BY**: `audit` `internal/app` `TestMigrateUpMigratesEmptyDatabase`
-
-#### Scenario: A database already at version 1 is unchanged
-- **WHEN** `migrate up` runs against a database that holds version 1 and 3 audit rows
-- **THEN** it returns nil, the rows are unchanged and the version stays 1
-- **VERIFIED BY**: `audit` `internal/app` `TestMigrateUpLeavesMigratedDatabaseUnchanged`
-
-#### Scenario: A dirty migration state fails migrate up
-- **WHEN** `migrate up` runs against a database whose `schema_migrations` row is marked dirty
-- **THEN** it returns an error and the schema is not changed
-- **VERIFIED BY**: `audit` `internal/app` `TestMigrateUpFailsWhenMigrationStateIsDirty`
-
-#### Scenario: Run does not migrate
-- **WHEN** `Run` starts against an empty Postgres database
-- **THEN** `audit_events` and `schema_migrations` do not exist after boot
-- **VERIFIED BY**: `audit` `internal/app` `TestRunDoesNotMigrate`
-
-#### Scenario: The migrate up subcommand is dispatched by main
-- **WHEN** the built `cmd/server` binary runs with the arguments `migrate up` against an unreachable database
-- **THEN** it exits non-zero within 10 seconds and starts no listener
-- **VERIFIED BY**: `audit` `internal/app` `TestMigrateUpSubcommandExitsNonZeroOnUnreachableDatabase`
-
-#### Scenario: The initial migration creates and drops the action index
-- **WHEN** migration `0001_init` is applied up and then down on an empty database
-- **THEN** the index exists after up and is absent after down
-- **VERIFIED BY**: `audit` `internal/store` `TestInitialMigrationActionIndex`
-
 ### Requirement: Readiness follows Postgres and liveness does not
 
 The server SHALL register a `postgres` health check. The overall status (`""`) SHALL be NOT_SERVING within one `healthx.DefaultInterval` after the check fails and SERVING again within one interval after it recovers. The `liveness` service SHALL stay SERVING while the check fails. On shutdown `Run` SHALL set both NOT_SERVING before the gRPC server stops, and SHALL stop within `SHUTDOWN_GRACE` plus `SHUTDOWN_DRAIN_DELAY`.
@@ -289,11 +255,16 @@ The service SHALL log through `logx` (JSON, `service=audit`, principal and trace
 - **THEN** no `Makefile`, `make/`, `go-service.mk` or `.golangci.yml` exists there, otherwise the test fails and names the file
 - **VERIFIED BY**: `audit` `internal/app` `TestMakefileUsesSharedFiles`
 
-### Requirement: audit migrate up needs no server settings
+### Requirement: audit never migrates at boot
 
-`server migrate up` SHALL load only the runtime and Postgres settings, because the shared image sets no `GRPC_PORT`. It SHALL start with `ENV` and `DATABASE_URL` alone, and SHALL exit non-zero and name `DATABASE_URL` when that is missing.
+`app.Run` SHALL NOT apply migrations or change the schema. The initial migration in `contexts/audit/migrations/audit` SHALL be reversible.
 
-#### Scenario: The migrate job sets only its environment and database
-- **WHEN** the built binary runs `migrate up` with `ENV=local` and `DATABASE_URL` of an unreachable database, and again without `DATABASE_URL`
-- **THEN** the first run fails on the connection and not on a missing setting, and the second exits non-zero and names `DATABASE_URL`
-- **VERIFIED BY**: `audit` `internal/app` `TestMigrateUpNeedsOnlyEnvAndDatabaseURL`
+#### Scenario: Run does not migrate
+- **WHEN** `Run` starts against an empty Postgres database
+- **THEN** no table of the service exists and `schema_migrations` is empty after boot
+- **VERIFIED BY**: `audit` `internal/app` `TestRunDoesNotMigrate`
+
+#### Scenario: The initial migration creates and drops the action index
+- **WHEN** migration `0001_init` is applied up and then down on an empty database
+- **THEN** the index exists after up and is absent after down
+- **VERIFIED BY**: `audit` `internal/store` `TestInitialMigrationActionIndex`

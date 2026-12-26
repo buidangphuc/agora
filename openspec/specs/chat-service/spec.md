@@ -5,25 +5,6 @@ Defines how `chat` starts and migrates, and how its RPCs serve threads, messages
 
 ## Requirements
 
-### Requirement: The service binary applies migrations through a migrate up subcommand and never at boot
-
-`contexts/messaging/chat/cmd/server` SHALL accept the subcommand `migrate up`, which SHALL apply the embedded migrations (`internal/store/migrations`) to `DATABASE_URL` with `migrate.Up`, exit 0 when applied or when nothing is pending, and exit non-zero with the cause when it fails. `app.Run` SHALL NOT call `migrate.Up` or run any DDL; a service started against an unmigrated database SHALL make `SendMessage` fail with `Internal` and SHALL NOT create any table. The `migrate up` subcommand SHALL be configured by `ENV` and `DATABASE_URL` only (a separate `config.LoadMigrate`), and SHALL NOT require Kafka, `GRPC_PORT` or any other variable.
-
-#### Scenario: migrate up applies all migrations and is idempotent
-- **WHEN** the `migrate up` subcommand runs twice against an empty database with only `ENV=local` and `DATABASE_URL` set
-- **THEN** both runs exit 0, and after the first the table `chat_outbox_events` matches `outbox.SchemaSQL` and `schema_migrations` holds version 2, and the table `quick_replies` does not exist
-- **VERIFIED BY**: `contexts/messaging/chat/internal/app` `TestMigrateUpAppliesAndIsIdempotent` (Postgres)
-
-#### Scenario: migrate up fails loudly on an unreachable database
-- **WHEN** `migrate up` runs with a `DATABASE_URL` that refuses connections
-- **THEN** it returns a non-zero exit code and an error naming the database, within 10 seconds
-- **VERIFIED BY**: `contexts/messaging/chat/internal/app` `TestMigrateUpFailsOnUnreachableDatabase`
-
-#### Scenario: Service boot never migrates
-- **WHEN** `app.Run` starts against an empty database with no tables
-- **THEN** no table is created (`schema_migrations` and `chat_outbox_events` do not exist after boot) and a `SendMessage` returns `Internal` with the text `internal error`
-- **VERIFIED BY**: `contexts/messaging/chat/internal/app` `TestBootDoesNotMigrate` (Postgres)
-
 ### Requirement: Chat RPCs act only for an authenticated thread participant
 
 Every `chat.v1.ChatService` RPC SHALL read the caller from the gateway principal metadata with `auth.RequirePrincipal` and SHALL use the principal id, never a request field, as the acting user. The gateway's anonymous principal (id `anonymous` or type ANONYMOUS) and a missing principal SHALL be rejected with `Unauthenticated`. `GetThreadMessages`, `SendMessage` and `MarkThreadRead` SHALL return `PermissionDenied` when the caller is neither the buyer nor the seller of the thread. `SearchMessages` SHALL return only messages of threads where the caller is a participant, and a blank query SHALL return an empty result without a database query. `GetOrCreateThread` SHALL return `InvalidArgument` for an empty seller id, for an empty listing id and for a seller id equal to the caller, and SHALL accept only the listing's owner as seller (requirement "A thread's seller is the owner of its listing").
@@ -220,8 +201,8 @@ The initial migration `0001_init` SHALL create `chat_outbox_events` in the shape
 - **VERIFIED BY**: `contexts/messaging/chat/internal/store` `TestOutboxSchemaMatchesSDK` (Postgres)
 
 #### Scenario: Every up migration has a down migration
-- **WHEN** the embedded migration files are listed
-- **THEN** they are `0001_init` and `0002_drop_quick_replies`, each with an up and a down file; after `migrate.Up` the down file of 0002 restores `quick_replies` with its index, and the down file of 0001 then leaves no table, index or sequence of the service
+- **WHEN** the migration files of `contexts/messaging/migrations/chat` are listed
+- **THEN** they are the up and the down file of `0001_init`; the up file creates no `quick_replies`, and the down file leaves no table, index or sequence of the service
 - **VERIFIED BY**: `contexts/messaging/chat/internal/store` `TestEveryUpHasDown` (Postgres)
 
 #### Scenario: Published rows older than 7 days are purged on a schedule
@@ -436,7 +417,7 @@ Message content, `payload`, `sender_name` and the thread participant ids are per
 
 ### Requirement: chat is a unit of the root module and shares its make and lint files
 
-`contexts/messaging/chat` SHALL be a package tree of the root module and SHALL hold no `go.mod`, codegen template, `Dockerfile` or `third_party` directory of its own (`go-root-module`). The root `Makefile` SHALL run its gate with `UNIT=contexts/messaging/chat` and lint with `packages/go/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`. `cmd/server/main.go` SHALL only load settings and call `internal/app.Run`, or `internal/app.Migrate` for the arguments `migrate up`.
+`contexts/messaging/chat` SHALL be a package tree of the root module and SHALL hold no `go.mod`, codegen template, `Dockerfile` or `third_party` directory of its own (`go-root-module`). The root `Makefile` SHALL run its gate with `UNIT=contexts/messaging/chat` and lint with `packages/go/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`. `cmd/server/main.go` SHALL only load settings and call `internal/app.Run`.
 
 #### Scenario: Make and lint files are referenced, not copied
 - **WHEN** the files of `chat` are listed
@@ -445,7 +426,7 @@ Message content, `payload`, `sender_name` and the thread participant ids are per
 
 #### Scenario: main stays a thin entry point
 - **WHEN** `cmd/server/main.go` is read
-- **THEN** it imports `internal/app` and `internal/config`, calls `app.Migrate` for the arguments `migrate up` and `app.Run` otherwise, and defines no other function than `main` and `run`
+- **THEN** it imports `internal/app` and `internal/config`, calls `app.Run`, and defines no other function than `main` and `run`
 - **VERIFIED BY**: `contexts/messaging/chat/internal/config` `TestMainOnlyCallsAppRun`
 
 ### Requirement: A thread shows the product it is about
@@ -572,3 +553,12 @@ message with the loaded ones, it SHALL replace them, so that no gap is hidden. A
 - **WHEN** an older page is added above the loaded messages
 - **THEN** the distance from the reading position to the end of the conversation stays the same, and only a new last message scrolls to the end
 - **VERIFIED BY**: `apps/buyer/src/features/chat/Chat.test.tsx` `keeps the reading position when older messages are added`
+
+### Requirement: chat never migrates at boot
+
+`app.Run` SHALL NOT run any DDL; a service started against an unmigrated database SHALL make `SendMessage` fail with `Internal` and SHALL NOT create any table.
+
+#### Scenario: Service boot never migrates
+- **WHEN** `app.Run` starts against an empty database with no tables
+- **THEN** no table is created (`chat_outbox_events` does not exist and `schema_migrations` is empty after boot) and a `SendMessage` returns `Internal` with the text `internal error`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/app` `TestBootDoesNotMigrate` (Postgres)

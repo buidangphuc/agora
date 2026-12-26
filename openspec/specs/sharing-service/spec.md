@@ -134,7 +134,7 @@ Creates and resolves share links, served by `referral`.
 - **VERIFIED BY**: `contexts/growth/referral/internal/app` `TestNoInMemoryStoreOrFallbackInProductionSource`
 
 #### Scenario: A running service persists links in Postgres
-- **WHEN** a link is created through the service wired to a throwaway Postgres database with the embedded migration applied, and a second service instance on the same database resolves the code
+- **WHEN** a link is created through the service wired to a throwaway Postgres database with the migrations applied, and a second service instance on the same database resolves the code
 - **THEN** the second instance returns the same target and `click_count` 1
 - **VERIFIED BY**: `contexts/growth/referral/internal/store` `TestPostgresCreateResolveAcrossInstances`
 
@@ -164,7 +164,7 @@ Creates and resolves share links, served by `referral`.
 
 ### Requirement: Health reports the database and boot does not migrate
 
-`app.Run` SHALL register a `postgres` check with `healthx` so that the readiness health service (empty service name) report `SERVING` while the database answers and `NOT_SERVING` within one probe interval after it stops answering, and SERVING again after it returns; the `liveness` health service SHALL stay `SERVING` whatever the database state. `app.Run` SHALL NOT apply migrations: it SHALL NOT create `share_links` or `schema_migrations` in an empty database. On shutdown (SIGINT or SIGTERM, modelled by cancelling the context) the service SHALL report NOT_SERVING, stop the gRPC server within `SHUTDOWN_GRACE`, and close the pool.
+`app.Run` SHALL register a `postgres` check with `healthx` so that the readiness health service (empty service name) report `SERVING` while the database answers and `NOT_SERVING` within one probe interval after it stops answering, and SERVING again after it returns; the `liveness` health service SHALL stay `SERVING` whatever the database state. `app.Run` SHALL NOT apply migrations: it SHALL NOT create `share_links` or write `schema_migrations` in an empty database. On shutdown (SIGINT or SIGTERM, modelled by cancelling the context) the service SHALL report NOT_SERVING, stop the gRPC server within `SHUTDOWN_GRACE`, and close the pool.
 
 #### Scenario: Database loss flips health to NOT_SERVING
 - **WHEN** the database of a running service is stopped
@@ -178,7 +178,7 @@ Creates and resolves share links, served by `referral`.
 
 #### Scenario: Boot does not apply migrations
 - **WHEN** `app.Run` starts against an empty database with reachable credentials
-- **THEN** the table `share_links` does not exist and `schema_migrations` does not exist after boot
+- **THEN** the table `share_links` does not exist and `schema_migrations` is empty after boot
 - **VERIFIED BY**: `contexts/growth/referral/internal/app` `TestBootBinaryNeverMigrates`
 
 #### Scenario: Shutdown stops the server within the grace period
@@ -187,7 +187,7 @@ Creates and resolves share links, served by `referral`.
 - **VERIFIED BY**: `contexts/growth/referral/internal/app` `TestShutdownWithinGrace`
 
 #### Scenario: Migrations apply cleanly to an empty database
-- **WHEN** `migrate.Up` applies the embedded `internal/store/migrations` to an empty throwaway database, and then a link with a creator is stored
+- **WHEN** the migrations run on an empty throwaway database, and then a link with a creator is stored
 - **THEN** the `share_links` table has the columns `short_code`, `target_type`, `target_id`, `utm`, `og_title`, `og_description`, `og_image_url`, `click_count`, `created_at`, `created_by`
 - **VERIFIED BY**: `contexts/growth/referral/internal/store` `TestMigrationsApply`
 

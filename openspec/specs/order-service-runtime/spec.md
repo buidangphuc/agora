@@ -446,30 +446,6 @@ The primary key of `processed_events` SHALL be `(consumer, event_id)`. The migra
 - **THEN** every step succeeds and no table of the service remains
 - **VERIFIED BY**: `order` `internal/store` `TestMigrationsApplyAndReverse`
 
-### Requirement: Migrations run only through the migrate subcommand
-
-The `server` binary SHALL accept the subcommand `migrate up`, which applies the migrations embedded in the binary (`internal/store/migrations.go`) with the SDK `migrate.Up` against `DATABASE_URL` and exits 0 on success and non-zero on any failure. Starting the service without a subcommand SHALL NOT apply any migration: boot opens Postgres and serves, and a missing schema surfaces as an error of the first query, never as an automatic migration. Local compose and gitops run `migrate up` from the same service image (deploy track).
-
-#### Scenario: migrate up applies the embedded migrations and exits
-- **WHEN** `server migrate up` runs against an empty Postgres with `ENV=local`
-- **THEN** it exits 0, the tables of the service exist and a second run exits 0 with no change
-- **VERIFIED BY**: `order` `cmd/server` `TestMigrateUpAppliesEmbeddedMigrations`
-
-#### Scenario: migrate up against an unreachable Postgres fails
-- **WHEN** `server migrate up` runs with a `DATABASE_URL` that points at a closed port
-- **THEN** it exits non-zero within 15 seconds and its stderr names the database
-- **VERIFIED BY**: `order` `cmd/server` `TestMigrateUpFailsWhenPostgresUnreachable`
-
-#### Scenario: Boot never migrates
-- **WHEN** `app.Run` starts against an empty Postgres with no `migrate up` run before
-- **THEN** no table of the service exists afterwards (the process may report the missing schema but creates nothing)
-- **VERIFIED BY**: `order` `internal/app` `TestRunDoesNotMigrate`
-
-#### Scenario: An unknown subcommand is refused
-- **WHEN** `server migrate down` runs
-- **THEN** it exits non-zero with a usage message and touches no database
-- **VERIFIED BY**: `order` `cmd/server` `TestUnknownSubcommandRefused`
-
 ### Requirement: Refusals a user can hit carry a stable reason
 
 A refusal that a buyer or seller can cause or hit in cart, checkout, order status, shipment or return RPCs SHALL carry exactly one `google.rpc.ErrorInfo` detail with domain `order` and a stable UPPER_SNAKE_CASE reason, next to the unchanged gRPC code and message. The reasons SHALL be: `PRICE_CHANGED`, `ADDRESS_CHANGED`, `ADDRESS_NOT_FOUND`, `ADDRESS_UNAVAILABLE`, `CART_EMPTY`, `OWN_LISTING`, `OUT_OF_STOCK`, `RESERVATION_LOST`, `VOUCHER_REJECTED`, `VOUCHER_COMBINATION_INVALID`, `PROMOTION_UNAVAILABLE`, `CHECKOUT_DISABLED`, `CHECKOUT_IN_PROGRESS`, `LISTING_NOT_FOUND`, `CART_ITEM_NOT_FOUND`, `BUNDLE_NOT_FOUND`, `BUNDLE_UNAVAILABLE`, `ORDER_STATUS_NOT_ALLOWED`, `TRACKING_CODE_TAKEN`, `RETURN_WINDOW_CLOSED`, `ORDER_NOT_RETURNABLE`, `NOTHING_TO_RETURN`, `REFUND_AMOUNT_INVALID`, `RETURN_STATUS_NOT_ALLOWED` and `ORDER_NOT_PAID_ONLINE`. The error behind a reason is logged, so it SHALL NOT contain a user id, contact data, a listing title or a voucher code typed by the buyer.
@@ -522,3 +498,17 @@ A refusal that a buyer or seller can cause or hit in cart, checkout, order statu
 - **WHEN** the directories under `contexts/ordering/order/internal` are listed
 - **THEN** `bootstrap`, `featureflags`, `interceptor`, `grpcserver`, `handler`, `service`, `repository` and `consumer` are absent, and `app`, `config`, `rpc`, `order`, `store`, `events` and `upstream` are present
 - **VERIFIED BY**: `order` `internal/app` `TestLayoutHasNoLegacyPackages`
+
+### Requirement: order never migrates at boot
+
+Starting the service SHALL NOT apply any migration: boot opens Postgres and serves, and a missing schema surfaces as an error of the first query, never as an automatic migration. The binary SHALL refuse any command other than `reconcile`.
+
+#### Scenario: Boot never migrates
+- **WHEN** `app.Run` starts against an empty Postgres on which no migration ran
+- **THEN** no table of the service exists afterwards (the process may report the missing schema but creates nothing)
+- **VERIFIED BY**: `order` `internal/app` `TestRunDoesNotMigrate`
+
+#### Scenario: An unknown subcommand is refused
+- **WHEN** `server migrate up` or `server migrate down` runs
+- **THEN** it exits non-zero with a usage message and touches no database
+- **VERIFIED BY**: `order` `cmd/server` `TestUnknownSubcommandRefused`
