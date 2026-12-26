@@ -19,7 +19,7 @@ change id, owner repo, FEATURES.yaml path, e2e result path or command, base ref.
 1. For each acceptance entry in FEATURES.yaml for this change, find: spec scenario, e2e test,
    unit tests, and the code path they exercise.
 2. Answer these questions per scenario (ISO/IEC/IEEE 29119-4 test design; test smells per Meszaros / tsDetect;
-   OWASP ASVS 4.0.3 V4). An entry fails on a wrong answer to a-d; report e-i as findings:
+   OWASP ASVS 4.0.3 V4). An entry fails on a wrong answer to a-d or j; report e-i as findings:
    a. Assertions check persisted state or behaviour that a user can observe, not only a status code, a toast or a mock call.
    b. They cover the outcome that Then/And promises. Score 0 unrelated, 1 the main outcome is missing, 2 main outcome,
       3 every clause; below 2 fails.
@@ -32,6 +32,9 @@ change id, owner repo, FEATURES.yaml path, e2e result path or command, base ref.
    g. The test creates or names all data that it needs (no pre-seeded ids, no shared accounts).
    h. No assertion compares a whole serialized value where only some fields matter.
    i. The implementation adds no behaviour that no test exercises.
+   j. `services` of an `automated` entry names every unit whose behaviour the scenario checks and no unit that only prepares it
+      (`e2e/docs/FEATURE_MANIFEST.md`). The script sees only a missing backend of an app entry; a missing unit means that a broken
+      release of it passes the promotion to `staging`. A new line of `e2e/not-on-the-cluster.yaml` cites a run or a code line that proves its reason.
    Also: is the entry's status honest (`automated` only if the test exists, runs, and is green)?
 3. Run the e2e / test command and record the result; do not trust old logs.
 

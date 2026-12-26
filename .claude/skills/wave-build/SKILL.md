@@ -66,7 +66,7 @@ All three hold, else stop and say which one does not:
 8. **Record.** Copy `RECORD.md` to `plans/<id>/run/wave-<N>.md` and fill it in.
    Done when every section has content or `none`, and every lesson has an outcome.
 9. **PR.** Push and open one draft PR with the gate and e2e results. Then **stop**: the owner merges, or says so for this wave.
-10. **After the merge.** Take the env down (`agora_env.py down <env>`), run `dev-cleanup`, and update the status in the plan. After the
+10. **After the merge.** The CI builds and deploys nothing; `dev` and `staging` get the wave with the skill `release`, when the owner asks. Take the env down (`agora_env.py down <env>`), run `dev-cleanup`, and update the status in the plan. After the
     last wave, move live points to `BACKLOG.md` and delete `plans/<id>/`.
 
 ## Learning

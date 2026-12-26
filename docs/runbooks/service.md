@@ -9,7 +9,7 @@ SVC=identity; NS=agora-dev      # NS=agora-staging, or NS=e2e-<id> for a preview
 | | |
 |---|---|
 | Ports, health, upstreams, policy callers | `infra/gitops/services/$SVC.yaml`: `containerPort`, `grpcPort`, `healthPath`, `env`, `networkPolicy.allowFrom` |
-| Image tag | `envs/<env>/releases/<context>.yaml` in the repository `ci/gitops` of the local Gitea |
+| Image tag and status of the release | `envs/<env>/releases/<context>.yaml` in the repository `ci/gitops` of the local Gitea. `pending` in `staging` can mean that its e2e still runs or was red |
 | Calls and database | `calls` and `db` of the unit in `units.yaml` |
 | Logs | `kubectl -n $NS logs deploy/$SVC --tail=200` |
 
@@ -25,7 +25,8 @@ No pod at all in `agora-<env>`: the environment is off. `envs/<env>/state.yaml` 
    `Dirty database version N` in its log: [failed-migration.md](failed-migration.md).
 2. `kubectl -n $NS logs deploy/$SVC --tail=200`: look for errors of a dependency.
 3. Check the dependencies before the service: its `*_ADDR` upstreams in the settings file, `redpanda`, `postgres` when the unit has a `db`,
-   and for `ai` also `valkey` and `qdrant`. `kubectl -n $NS get pods`.
+   `opensearch` for `search`, `minio` for `listing` and `verification`, `valkey` for `ai`, `flipt` for `order` and `promotion`. `kubectl -n $NS get pods`.
+   `search` has a second Deployment, `search-indexer`: when new listings are not found, look at that one.
 4. Recent change? `kubectl -n argocd get application dev-$SVC -o wide`, and the history of the release file in `ci/gitops`.
 
 ## Find one request or one order in the logs

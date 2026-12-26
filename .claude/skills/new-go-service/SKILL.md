@@ -1,6 +1,6 @@
 ---
 name: new-go-service
-description: Scaffold a new Go gRPC service at contexts/<context>/<name> by copying contexts/audit/audit (ADR-0016 layout: app, config, rpc, domain package, store with migrations; auth, tracing and health from packages/go; codegen from `contracts`; one root Go module, ADR-0023). Use when adding a brand-new backend service. Covers the service code, the local stack and the GitOps settings file (chart values, image tag, Vault). Triggers also: "thêm service vào gitops", "scaffold gitops service".
+description: Scaffold a new Go gRPC service at contexts/<context>/<name> by copying contexts/audit/audit (ADR-0016 layout: app, config, rpc, domain package, store with migrations; auth, tracing and health from packages/go; codegen from `contracts`; one root Go module, ADR-0023). Use when adding a brand-new backend service. Covers the service code, the local stack and the GitOps settings of both environments, the CI file and the forms. Triggers also: "thêm service vào gitops", "scaffold gitops service".
 disable-model-invocation: true
 ---
 
@@ -114,12 +114,32 @@ GitOps settings file; run `proto-change` /
    - `secrets.keys` names every key the service reads from the Secret `<name>-env`. The migrate Job reads only `<name>-migrate`; `infra/cluster/env-secrets.sh`
      creates both. With a database, append `<name>` to `SERVICES` in
      `infra/gitops/platform/postgres/postgres.yaml`.
-   - To run it in `dev`: `infra/gitops/envs/dev/services/<name>.yaml` with `secrets: {enabled: true}`; a key other than `DATABASE_URL` also
-     goes into `infra/cluster/env-secrets.sh`. A new context needs a `ci.yaml` and an entry in both forms (`infra/cluster/README.md`).
    - Every caller is in `calls` of `units.yaml` and in `allowFrom`; a route of the gateway needs `UPSTREAM_<NAME>_ADDR` in
      `infra/gitops/services/gateway.yaml`. Set `cluster: chart` for the unit in `units.yaml`.
    → verify: `helm template <name> infra/gitops/chart -f infra/gitops/services/<name>.yaml -f infra/gitops/envs/e2e.yaml` renders;
-     `e2e/.venv/bin/python -m pytest infra/gitops/tests -q` is green. After the merge the workflow `ci` builds it; then release it with `e2e/.venv/bin/python tools/devenv/deploy.py dev <context>`.
+     `e2e/.venv/bin/python -m pytest infra/gitops/tests -q` is green.
+
+9. **Run it in `dev` and `staging`.** Both run every service of the chart, so a service in only one place is a red gate.
+   (g) = `infra/gitops/tests`, job `repo`; the others are in `tools/asdlc/tests`, job `tests-asdlc`.
+
+   | Needed | Enforced by |
+   |---|---|
+   | The unit in `units.yaml`, with `cluster: chart` | `units.py --check`, `repo_doctor.py` (`repo`) |
+   | `infra/gitops/services/<name>.yaml` (step 8) | `test_every_go_unit_is_deployed_or_named_as_left_out` (g), `repo_doctor.py` |
+   | `<name>` in both `SERVICES` lists, with a database | `repo_doctor.py`; `test_database_services_equal_the_postgres_seed` (g) |
+   | `infra/gitops/envs/dev/services/<name>.yaml` and the same file in `staging`, with `secrets: {enabled: true}` when it has keys | `test_staging_is_strict_and_has_no_mock_data` (g): both lists equal the chart services |
+   | A value for each setting that the code requires, also those of the strict mode in `staging` | `test_every_environment_has_the_settings_its_services_require` (g); `deploy.py` refuses the release |
+   | Public addresses are the https hosts of the environment | `test_public_hosts_belong_to_the_environment_and_use_https` (g) |
+   | A new kind of secret key in `GENERATED` of `infra/cluster/env-secrets.sh` | `test_the_secrets_of_dev_are_generated_once` (g); `deploy.py` stops and names the key |
+   | Short windows of `e2e/compose/standing.yaml` also in the `staging` file | `test_staging_has_the_limits_and_windows_of_the_e2e` (g) |
+   | New context: `contexts/<context>/ci.yaml` with `manual` for `dev` and `staging` | `tools/devenv/pipeline.py check` (`repo`) |
+   | New context: its name in the options of `.gitea/workflows/{ci,deploy,rollback}.yaml` | `test_a_merge_starts_the_ci`, `test_a_form_offers_exactly_the_contexts_of_the_environment` |
+   | `FEATURES.yaml` with an entry per scenario; `services` of existing entries name the unit where they check it | `features.py --strict` for the entries; the right `services`: `feature-reviewer` |
+   | A store that no environment has yet: in `stores.yaml` of both, with a claim, a probe and a memory limit | `test_the_stores_of_dev_exist`, `test_every_store_has_one_writer_a_ready_probe_and_a_memory_limit` (g) |
+   | Memory of two more pods fits in the Docker VM | nothing: measure it (`infra/cluster/README.md` "Staging") |
+
+   → verify: `tools/asdlc/ci_local.sh features repo tests-asdlc` is green. After the merge the workflow `ci` builds the service; release it with the skill
+     `release`: first `dev`, then `staging`. Its first promotion that is red is removed, because there is nothing to go back to.
 
 ## Then
 - If this service introduced/changed any proto, that change belongs in

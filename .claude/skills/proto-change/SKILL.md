@@ -56,6 +56,8 @@ code and never fork/duplicate a message into a service to "fix it locally".
 5. **Ship as a versioned contract PR.** The contract change is one PR to
    `contracts` that affects everyone; generated code is gitignored, so
    only call-site changes in the consumers are committed, in their own PRs.
+   At a promotion `tools/devenv/compat.py` compares the contracts of direct calls and refuses a context that moves without
+   its caller or provider: release all contexts it names in one call, in `dev` first.
    → verify: `contract-boundary-reviewer` subagent reports CLEAN (no forked/duplicated
    contract, no hand-edited generated code).
 
