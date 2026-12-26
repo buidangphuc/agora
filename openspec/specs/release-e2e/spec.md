@@ -1,7 +1,7 @@
 # release-e2e Specification
 
 ## Purpose
-TBD - created by archiving change full-cluster-with-e2e. Update Purpose after archive.
+How the e2e of a promotion decides whether a release in `staging` counts as healthy, and which scenarios belong to it.
 
 ## Requirements
 

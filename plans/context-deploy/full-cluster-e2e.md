@@ -53,7 +53,7 @@ Edge runs everything. Three smoke scenarios always run.
 | identity | 53 | | ai | 14 |
 | catalog | 63 | | analytics | 11 |
 | ordering | 80 | | audit | 19 |
-| payment | 36 | | buyer | 93 |
+| payment | 36 | | buyer | 92 |
 | growth | 38 | | seller | 26 |
 | community | 20 | | admin | 21 |
 | messaging | 21 | | edge | all 169 |

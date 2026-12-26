@@ -1,7 +1,7 @@
 # flow-guards Specification
 
 ## Purpose
-TBD - created by archiving change full-cluster-with-e2e. Update Purpose after archive.
+The hooks that keep the rules of the lifecycle: a push needs a green gate, and agents are stopped before they break the flow.
 
 ## Requirements
 
