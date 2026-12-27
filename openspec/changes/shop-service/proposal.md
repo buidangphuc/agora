@@ -21,7 +21,7 @@ A shop is a row of the seller's user id in `listing`: no id, no status, no sendi
 
 ## Impact
 
-A service, a database, a topic, dead-letter topics and a bucket. Two more pods. Release order: `platform`, `audit`, `identity`, `shop`, `edge`, `admin`. The storefront in `listing` stays as it is until step S3.
+A service, a database, a topic, dead-letter topics and a bucket. Two more pods. Release order: `platform`, then `audit identity shop edge admin` in one call: the e2e scenarios of `shop` run through the gateway, so a promotion of `shop` alone to `staging` meets the old edge, is red and is removed. The storefront in `listing` stays as it is until step S3.
 
 ## Non-goals
 

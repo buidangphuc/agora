@@ -163,8 +163,9 @@ GitOps settings file; run `proto-change` /
 
    Some tests of `tools/asdlc/tests` name units (`CALLERS` of `test_unit_names.py`, the unknown context of `test_deploy.py`).
 
-   → verify: `tools/asdlc/ci_local.sh features repo tests-asdlc` is green. The first release goes in the order `platform`, `audit`,
-     `identity`, the new service, `edge`. After the merge the workflow `ci` builds the service; release it with the skill
+   → verify: `tools/asdlc/ci_local.sh features repo tests-asdlc` is green. The first release is `platform`, then in one call `audit`,
+     `identity`, the new service, `edge` and the contexts it changes (`deploy.py staging audit identity shop edge admin`). A new service and `edge`
+     always go to `staging` in one call: the e2e scenarios of the service run through the gateway. After the merge the workflow `ci` builds the service; release it with the skill
      `release`: first `dev`, then `staging`. Its first promotion that is red is removed, because there is nothing to go back to.
 
 ## Then

@@ -19,7 +19,7 @@
 #                             analytics.listing-attrs, analytics.listing-replay.
 #   • identity.events — PRODUCE: allow ONLY principal identity (a forged UserErased deletes data).
 #                             CONSUME: allow groups <unit>.erasure of chat, engagement, eval, listing, notification,
-#                             order, payment, promotion, recsys, referral and search; ai.user-erasure,
+#                             order, payment, promotion, recsys, referral, search and shop; ai.user-erasure,
 #                             analytics.user-erasure, analytics.ga4-relay-erasure, listing.identity,
 #                             notification.account-mail, promotion.account-status, promotion.identity,
 #                             referral.identity,
