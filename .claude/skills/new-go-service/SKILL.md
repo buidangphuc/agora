@@ -14,8 +14,9 @@ GitOps settings file; run `proto-change` /
 `contracts` for the contract.
 
 ## Inputs to confirm with the user
-- **Is a new service justified?** Apply the decision rule in `AGENTS.md` §6 (ADR-0020)
-  first. No named reason to split that outweighs the reasons to keep together → stop and
+- **Is a new service justified?** Apply the decision rule in `AGENTS.md` §6 (ADR-0020, amended by
+  ADR-0026: responsibility is a reason when a named person answers for the data, it has its own rate of change and an identifier
+  of its own; name each cut transaction and what a user can still do while the service is down) first. No named reason to split that outweighs the reasons to keep together → stop and
   add a package to a service of the same context. A justified split is recorded in a new ADR
   in `docs/adr/`.
 - **context** — which context of `docs/architecture/CONTEXT_MAP.md` it belongs to, and
@@ -64,6 +65,13 @@ GitOps settings file; run `proto-change` /
    (§3 rule 3).
    → verify: migrations apply; no other service's connection string appears.
 
+   **Events (if any).** Add `<name>.events` and every dead-letter topic (also `identity.events.<name>.dlq` for `UserErased`) in
+   both `infra/compose/topics.txt` and `infra/gitops/platform/infra/redpanda.yaml` (dead letters in the 7-day loop, and the
+   producer and consumer comment). Consumer groups are `<name>.<purpose>`. A unit that consumes a contract event goes into
+   `consumedOverKafka` in `contracts/event_types_contract_test.go`. A unit with an outbox exports telemetry (the three OTEL
+   settings in compose) and names its outbox table in `docs/runbooks/alerts.md`; new tables go into `DATA_ARCHITECTURE.md`.
+   → verify: `go test ./contracts/...`; `infra/gitops/tests/test_config_agreement.py` is green.
+
 5. **Register in the stack.** Add the service to `infra/compose/services.yaml`
    (its port + env, and a build of `infra/docker/go.Dockerfile` with `UNIT`; no `container_name`). If it owns a DB, add the job
    `<name>-migrate` (copy `audit-migrate`: login `<name>_migrator`) and give the service the login `<name>_app`. Add the
@@ -73,13 +81,18 @@ GitOps settings file; run `proto-change` /
    callers, every call it receives) with the setting that carries the address. Add its database
    to the `SERVICES` line of `postgres-init`; update the tables in `CONTEXT_MAP.md` to match.
    Raise the floor: `e2e/.venv/bin/python tools/asdlc/units.py --update-floor`.
+   An existing compose volume does not run `postgres-init` again (it runs on an empty data folder only), so run
+   `infra/compose/postgres-init/10-create-service-databases.sh` by hand in the running `postgres` container.
    → verify: `docker compose config -q` is valid;
      `e2e/.venv/bin/python tools/asdlc/units.py --check` and
      `e2e/.venv/bin/python tools/asdlc/repo_doctor.py` report no error.
 
 6. **FEATURES.yaml + gateway route.** Add the capability to
    `contexts/<context>/<name>/FEATURES.yaml`; if browser-facing, add a route in `gateway`
-   (gateway orchestrates + sets deadlines, holds no business logic — §3 rule 2).
+   (gateway orchestrates + sets deadlines, holds no business logic — §3 rule 2). The gateway also needs the config field and
+   `Validate` entry, `upstreamAddrs`, the client, the forwarder, handler and reflection list, the cockpit roster row and
+   `testdata/cockpit.golden.json`, and for read RPCs the list `readRPCs` of `internal/edge/write_once_test.go` (money and stock
+   writes: `moneyAndStockWrites`). The upstreams that the gateway tests expect come from `units.yaml`.
    → verify: `contract-boundary-reviewer` subagent reports CLEAN.
 
 7. **Tests.** Keep the app, config, layout and store tests and replace the RPC tests of
@@ -133,12 +146,13 @@ GitOps settings file; run `proto-change` /
    | A new kind of secret key in `GENERATED` of `infra/cluster/env-secrets.sh` | `test_the_secrets_of_dev_are_generated_once` (g); `deploy.py` stops and names the key |
    | Short windows of `e2e/compose/standing.yaml` also in the `staging` file | `test_staging_has_the_limits_and_windows_of_the_e2e` (g) |
    | New context: `contexts/<context>/ci.yaml` with `manual` for `dev` and `staging` | `tools/devenv/pipeline.py check` (`repo`) |
-   | New context: its name in the options of `.gitea/workflows/{ci,deploy,rollback}.yaml` | `test_a_merge_starts_the_ci`, `test_a_form_offers_exactly_the_contexts_of_the_environment` |
+   | New context: its name in the options of `.gitea/workflows/{ci,deploy,rollback}.yaml` | `test_a_merge_starts_the_ci`, `test_a_form_offers_exactly_the_contexts_of_the_environment` (both name the missing one) |
    | `FEATURES.yaml` with an entry per scenario; `services` of existing entries name the unit where they check it | `features.py --strict` for the entries; the right `services`: `feature-reviewer` |
    | A store that no environment has yet: in `stores.yaml` of both, with a claim, a probe and a memory limit | `test_the_stores_of_dev_exist`, `test_every_store_has_one_writer_a_ready_probe_and_a_memory_limit` (g) |
    | Memory of two more pods fits in the Docker VM | nothing: measure it (`infra/cluster/README.md` "Staging") |
 
-   → verify: `tools/asdlc/ci_local.sh features repo tests-asdlc` is green. After the merge the workflow `ci` builds the service; release it with the skill
+   → verify: `tools/asdlc/ci_local.sh features repo tests-asdlc` is green. The first release goes in the order `platform`, `audit`,
+     `identity`, the new service, `edge`. After the merge the workflow `ci` builds the service; release it with the skill
      `release`: first `dev`, then `staging`. Its first promotion that is red is removed, because there is nothing to go back to.
 
 ## Then

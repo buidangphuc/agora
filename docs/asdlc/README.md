@@ -100,7 +100,7 @@ The git hooks are on after `tools/githooks/install.sh`; a Claude Code session ru
 | `00-spec.md` has a `## Locked` line and no `[UNRESOLVED]` | `validate_plan.py` (`repo`, only for plans with `slices.yaml`) | red job |
 | A package of a wave names goal, steps, proof, dependencies and touched files | nothing: discipline | lanes collide, or nobody can say when it is done |
 | At most 3 open changes (`solo`), 5 (`team`) | nothing: discipline; `asdlc_config.py` checks only that the number is valid | open changes pile up and age |
-| A new service has a reason from ADR-0020 and an ADR | nothing: discipline; the skill `new-go-service` asks | one more service to run in two environments |
+| A new service has a reason from ADR-0020 or ADR-0026 and an ADR | nothing: discipline; the skill `new-go-service` asks | one more service to run in two environments |
 | Open work without a plan is in `BACKLOG.md` only | nothing: discipline | a point is lost or done twice |
 
 ### Phase 2: Specify

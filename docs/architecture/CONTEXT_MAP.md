@@ -2,6 +2,7 @@
 
 The marketplace has ten bounded contexts. A context is one language and one data boundary; it can hold more than one
 deployable unit. Decision and the rule for creating or merging a service: [ADR-0020](../adr/0020-bounded-contexts-and-service-boundaries.md).
+[ADR-0026](../adr/0026-split-by-responsibility.md) amends it: a service may also be split by responsibility.
 
 [`units.yaml`](../../units.yaml) at the repository root is the machine-readable form: the directory, runtime name, port,
 database, cluster kind, risk tags, subdomain kind and (from its target path) context of every unit, the allowed
