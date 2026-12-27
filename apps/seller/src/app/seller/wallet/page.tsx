@@ -131,6 +131,12 @@ export default async function SellerWalletPage(props: {
                       title="Đang giữ"
                       value={formatPrice(balanceValue.held)}
                     />
+                    {balanceValue.balance < 0 && (
+                      <Statistic
+                        title="Đang nợ"
+                        value={formatPrice(-balanceValue.balance)}
+                      />
+                    )}
                   </div>
                   <p className="text-xs text-text-secondary">
                     Tiền của đơn hàng được giữ đến khi đơn hoàn tất và hết hạn

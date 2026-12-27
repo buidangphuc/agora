@@ -1690,6 +1690,21 @@ features:
         - "apps/seller/src/app/seller/wallet/page.test.tsx::shows what can be paid out and what is held"
     notes: "VERIFIED BY the test above; no e2e scenario."
 
+  - id: seller-payout.shows-a-debt
+    title: "Wallet: A debt is shown"
+    persona: seller
+    priority: P1
+    entry_route: /seller/wallet
+    services: [seller]
+    acceptance:
+      - "Wallet: A debt is shown"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/wallet/page.test.tsx::shows the debt of a negative balance"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
   - id: seller-payout.more-than-is-free
     title: "Wallet: More than is free"
     persona: seller

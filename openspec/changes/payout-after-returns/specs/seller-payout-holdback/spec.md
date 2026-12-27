@@ -64,7 +64,7 @@ A PENDING payout SHALL be completed only while `balance + fees >= held`, where `
 
 ### Requirement: The wallet shows what can be paid out
 
-`GetWalletBalance` SHALL return the balance, the withdrawable amount and the held amount, the last never above the balance and never below 0. The wallet page of the seller app SHALL show the withdrawable amount as "Có thể rút" and the held one as "Đang giữ" with the reason, and the payout form SHALL check against the withdrawable amount.
+`GetWalletBalance` SHALL return the balance, the withdrawable amount and the held amount, the last never above the balance and never below 0. The wallet page of the seller app SHALL show the withdrawable amount as "Có thể rút" and the held one as "Đang giữ" with the reason, and the payout form SHALL check against the withdrawable amount. While the balance is negative the page SHALL also show the debt as "Đang nợ".
 
 #### Scenario: Wallet: Free and held money
 - **WHEN** a seller has 300000 released and 500000 held
@@ -75,6 +75,11 @@ A PENDING payout SHALL be completed only while `balance + fees >= held`, where `
 - **WHEN** a seller has 500000 held and paid a fee of 199000
 - **THEN** held is 301000 and withdrawable is 0
 - **VERIFIED BY**: `contexts/payment/payment/internal/rpc/wallet_balance_test.go` `TestHeldMoneyIsAtMostTheBalance`
+
+#### Scenario: Wallet: A debt is shown
+- **WHEN** a seller's balance is -199000
+- **THEN** the page shows 199000 under "Đang nợ"
+- **VERIFIED BY**: `apps/seller/src/app/seller/wallet/page.test.tsx` `shows the debt of a negative balance`
 
 #### Scenario: Wallet: More than is free
 - **WHEN** a seller types an amount above the withdrawable one and below the balance
