@@ -711,6 +711,24 @@ features:
       unit:
         - "apps/admin/src/features/staff/CreateGroupForm.test.tsx::edit ticks view"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: admin.shop-rights-a-sensitive-permission
+    title: "Shop rights: A sensitive permission"
+    persona: admin
+    priority: P1
+    summary: "Shop rights: A sensitive permission (change shop-service)"
+    entry_route: /admin/staff
+    services: [admin, identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the owner ticks \"Tạm dừng cửa hàng\" for a group"
+      - "Then the page asks for a confirmation and ticks \"Xem cửa hàng\" too"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/staff/CreateGroupForm.test.tsx::suspending a shop asks for a confirmation"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: admin.staff-groups-staff-pages-the-one-time-password
     title: "Staff pages: The one-time password"
     persona: admin

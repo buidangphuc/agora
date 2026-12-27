@@ -1,6 +1,6 @@
 # Context map
 
-The marketplace has ten bounded contexts. A context is one language and one data boundary; it can hold more than one
+The marketplace has eleven bounded contexts. A context is one language and one data boundary; it can hold more than one
 deployable unit. Decision and the rule for creating or merging a service: [ADR-0020](../adr/0020-bounded-contexts-and-service-boundaries.md).
 [ADR-0026](../adr/0026-split-by-responsibility.md) amends it: a service may also be split by responsibility.
 

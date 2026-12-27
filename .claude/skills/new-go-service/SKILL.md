@@ -80,9 +80,16 @@ GitOps settings file; run `proto-change` /
    cluster, risk tags, specs, and under `calls` every synchronous call it makes (and, in its
    callers, every call it receives) with the setting that carries the address. Add its database
    to the `SERVICES` line of `postgres-init`; update the tables in `CONTEXT_MAP.md` to match.
+   A new context also gets an entry under `contexts` of `units.yaml`, and a row and the context count in the root
+   `README.md`, `CONTEXT_MAP.md` and `AGENTS.md`. Add the proto package to `contracts/README.md`.
    Raise the floor: `e2e/.venv/bin/python tools/asdlc/units.py --update-floor`.
    An existing compose volume does not run `postgres-init` again (it runs on an empty data folder only), so run
    `infra/compose/postgres-init/10-create-service-databases.sh` by hand in the running `postgres` container.
+   **Object storage (if any).** A new bucket goes into `minio-init` of `infra/compose/infra.yaml` and into
+   `infra/gitops/platform/infra/minio.yaml`. A public bucket allows `s3:GetObject` only (`anonymous set-json`, not
+   `set download`, which also allows listing); extend `tools/asdlc/tests/test_compose_minio_init.py` and
+   `test_the_image_buckets_allow_only_reads`. A `STORAGE_PUBLIC_ENDPOINT` that each environment sets itself is named in
+   `infra/gitops/tests/local-only-keys.yaml`.
    → verify: `docker compose config -q` is valid;
      `e2e/.venv/bin/python tools/asdlc/units.py --check` and
      `e2e/.venv/bin/python tools/asdlc/repo_doctor.py` report no error.
@@ -93,6 +100,9 @@ GitOps settings file; run `proto-change` /
    `Validate` entry, `upstreamAddrs`, the client, the forwarder, handler and reflection list, the cockpit roster row and
    `testdata/cockpit.golden.json`, and for read RPCs the list `readRPCs` of `internal/edge/write_once_test.go` (money and stock
    writes: `moneyAndStockWrites`). The upstreams that the gateway tests expect come from `units.yaml`.
+   The apps generate the contract from the list in `packages/web/contract/buf.gen.yaml`; add the package there. A procedure
+   that visitors may call needs its scope in `PUBLIC_SCOPES` (config default, `edge/gateway/README.md` and
+   `docs/architecture/SECURITY_AND_RELIABILITY.md`).
    → verify: `contract-boundary-reviewer` subagent reports CLEAN.
 
 7. **Tests.** Keep the app, config, layout and store tests and replace the RPC tests of
@@ -150,6 +160,8 @@ GitOps settings file; run `proto-change` /
    | `FEATURES.yaml` with an entry per scenario; `services` of existing entries name the unit where they check it | `features.py --strict` for the entries; the right `services`: `feature-reviewer` |
    | A store that no environment has yet: in `stores.yaml` of both, with a claim, a probe and a memory limit | `test_the_stores_of_dev_exist`, `test_every_store_has_one_writer_a_ready_probe_and_a_memory_limit` (g) |
    | Memory of two more pods fits in the Docker VM | nothing: measure it (`infra/cluster/README.md` "Staging") |
+
+   Some tests of `tools/asdlc/tests` name units (`CALLERS` of `test_unit_names.py`, the unknown context of `test_deploy.py`).
 
    → verify: `tools/asdlc/ci_local.sh features repo tests-asdlc` is green. The first release goes in the order `platform`, `audit`,
      `identity`, the new service, `edge`. After the merge the workflow `ci` builds the service; release it with the skill

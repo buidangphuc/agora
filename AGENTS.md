@@ -18,7 +18,7 @@ means the directory of a unit.
 
 | Directory | What |
 |---|---|
-| `contexts/<context>/<unit>`, `edge/` | services and jobs, in **ten bounded contexts**; the gateway is the edge |
+| `contexts/<context>/<unit>`, `edge/` | services and jobs, in **eleven bounded contexts**; the gateway is the edge |
 | `apps/`, `packages/` | the three web apps; the shared web, Go and Python packages |
 | `contracts` | the gRPC contract, the only place for `.proto` files |
 | `e2e` | the e2e platform |

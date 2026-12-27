@@ -1,22 +1,22 @@
 ## 1. Contract
 
 - [x] 1.1 `platform/shop/v1/shop.proto`
-- [ ] 1.2 Permissions `shop.view` and `shop.suspend`, audit action and target type, web contract package
+- [x] 1.2 Permissions `shop.view` and `shop.suspend`, audit action and target type, web contract package
 
 ## 2. E2e first
 
-- [ ] 2.1 `shop/shop_service.feature`
+- [x] 2.1 `shop/shop_service.feature`
 
 ## 3. identity
 
-- [ ] 3.1 Red, then code: `shop.read` and `shop.write`
+- [x] 3.1 Red, then code: `shop.read` and `shop.write`
 
 ## 4. shop
 
-- [ ] 4.1 Service, database, settings, health, units.yaml, compose
-- [ ] 4.2 Red, then code: rules, store, events
-- [ ] 4.3 Red, then code: RPCs, scopes, suspension with audit
-- [ ] 4.4 Red, then code: banner upload, erasure
+- [x] 4.1 Service, database, settings, health, units.yaml, compose
+- [x] 4.2 Red, then code: rules, store, events
+- [x] 4.3 Red, then code: RPCs, scopes, suspension with audit
+- [x] 4.4 Red, then code: banner upload, erasure
 
 ## 5. gateway
 
@@ -28,5 +28,5 @@
 
 ## 7. Common
 
-- [ ] 7.1 READMEs (also the root README), `AGENTS.md`, `CONTEXT_MAP.md`, `DATA_ARCHITECTURE.md`, `FEATURES.yaml`
+- [x] 7.1 READMEs (also the root README), `AGENTS.md`, `CONTEXT_MAP.md`, `DATA_ARCHITECTURE.md`, `FEATURES.yaml`
 - [ ] 7.2 e2e on a feature env or on staging

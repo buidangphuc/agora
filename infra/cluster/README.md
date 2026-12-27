@@ -96,7 +96,7 @@ which exists only in Gitea: the commit of the code, the image tags of each servi
 make -C infra/cluster cluster-up
 e2e/.venv/bin/python tools/devenv/pipeline.py ci
 e2e/.venv/bin/python tools/devenv/deploy.py dev platform
-e2e/.venv/bin/python tools/devenv/deploy.py dev audit identity growth catalog ordering payment community messaging ai analytics edge buyer seller admin
+e2e/.venv/bin/python tools/devenv/deploy.py dev audit identity shop growth catalog ordering payment community messaging ai analytics edge buyer seller admin
 curl --cacert ~/.config/agora/tls/ca.crt https://api.dev.localtest.me/healthz
 ```
 
@@ -165,7 +165,7 @@ mock provider, because the strict mode refuses it and no real provider exists. F
 
 ```bash
 e2e/.venv/bin/python tools/devenv/deploy.py staging platform
-e2e/.venv/bin/python tools/devenv/deploy.py staging audit identity growth catalog ordering payment community messaging ai analytics edge buyer seller admin
+e2e/.venv/bin/python tools/devenv/deploy.py staging audit identity shop growth catalog ordering payment community messaging ai analytics edge buyer seller admin
 ```
 
 - **A deploy of contexts to `staging` is a promotion.** It writes the newest healthy release of `dev`, with the same commit and `configRevision`, and the images that the CI built for `staging` in the same build. It tests and builds nothing. The image is there before the context ran in `dev`, but it cannot be released before that. `PROMOTED_FROM` in `deploy.py` says which environment gets

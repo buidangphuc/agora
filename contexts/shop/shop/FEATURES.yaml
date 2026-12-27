@@ -87,8 +87,9 @@ features:
   services:
   - shop
   - gateway
+  - audit
   api:
-    exercised: [shop.v1.CreateShop, shop.v1.GetShop]
+    exercised: [shop.v1.CreateShop, shop.v1.GetShop, shop.v1.SetShopSuspension, shop.v1.CloseShop, shop.v1.ReopenShop]
   acceptance:
   - "Status: From the owner to the staff"
   tags:

@@ -30,12 +30,13 @@ flowchart LR
   M --> AI
 ```
 
-The code is split into ten bounded contexts. A context is one language and one data boundary.
+The code is split into eleven bounded contexts. A context is one language and one data boundary.
 
 | Context | Units |
 |---|---|
 | Identity & Trust | `identity`, `verification` |
 | Catalog & Discovery | `listing`, `search` |
+| Shop | `shop` |
 | Ordering | `order` |
 | Payment | `payment` |
 | Promotion & Growth | `promotion`, `referral` |
@@ -52,7 +53,7 @@ Services call each other over gRPC and publish events to Kafka. No service reads
 
 ## Run it
 
-You need Docker with Compose, Go 1.26, [buf](https://buf.build) and Node.js 22.12 or newer. The full stack is 34
+You need Docker with Compose, Go 1.26, [buf](https://buf.build) and Node.js 22.12 or newer. The full stack is 35
 containers and uses about 6 GB of memory after the start; give Docker at least 10 GB. The first build uses every core
 for some minutes. Put `COMPOSE_PARALLEL_LIMIT=4` in front of the command to keep the machine usable.
 

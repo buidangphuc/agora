@@ -24,6 +24,7 @@ The single source of truth of every message and RPC (rules: `docs/architecture/A
 | `referral` | `ReferralService` |
 | `sharing` | `SharingService` |
 | `verification` | `VerificationService` |
+| `shop` | `ShopService` |
 | `ai` | `AIService` |
 | `analytics` | `AnalyticsQueryService` |
 | `recommendation` | `RecommendationService` |
