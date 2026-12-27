@@ -36,6 +36,9 @@ const (
 
 	deletionInterval = 30 * time.Second
 	untilStored      = time.Duration(math.MaxInt64)
+
+	purgeInterval      = time.Hour
+	publishedRetention = 7 * 24 * time.Hour
 )
 
 func ErasureOptions(s config.Shop, logger *slog.Logger) consume.Options {
@@ -127,6 +130,14 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		return err
 	}
 
+	purge, err := lifecycle.Every(purgeInterval, func(ctx context.Context) error {
+		_, err := outStore.Purge(ctx, publishedRetention)
+		return err
+	}, lifecycle.RunAtStart(), lifecycle.WithLogger(logger))
+	if err != nil {
+		return err
+	}
+
 	srv := grpcx.NewServer(grpcx.ServerOptions{Config: s.GRPC, Logger: logger, Health: health})
 	shopv1.RegisterShopServiceServer(srv, rpc.NewHandler(shops, objs, upstream.NewAuditWriter(auditConn), logger))
 
@@ -137,5 +148,5 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		OnShutdown:    []func(){health.Drain},
 		Closers:       []func(context.Context) error{stack.Close},
 		Logger:        logger,
-	}, health, lifecycle.StopAfter(grpcx.Serve(srv, s.GRPC), relayer, consumer, deletions))
+	}, health, lifecycle.StopAfter(grpcx.Serve(srv, s.GRPC), relayer, purge, consumer, deletions))
 }
