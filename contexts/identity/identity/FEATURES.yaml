@@ -8899,6 +8899,51 @@ features:
     tags: [staff]
     status: automated
     covered_by: "admin/staff_groups.feature::Voucher team: The right is taken away"
+  - id: identity.staff-management-from-the-page-to-the-smaller-right
+    title: "Group page: From the page to the smaller right"
+    persona: admin
+    priority: P1
+    summary: "Group page: From the page to the smaller right (change staff-management)"
+    entry_route: /admin/staff
+    services: [identity, gateway, promotion, admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the owner takes the edit right from the group on its page"
+      - "Then the member signs in again and sees the vouchers without a control"
+    tags: [staff]
+    status: automated
+    covered_by: "admin/staff_management.feature::Group page: From the page to the smaller right"
+  - id: identity.staff-management-from-the-page-to-the-refused-call
+    title: "End employment: From the page to the refused call"
+    persona: admin
+    priority: P1
+    summary: "End employment: From the page to the refused call (change staff-management)"
+    entry_route: /admin/staff
+    services: [identity, gateway, admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the owner ends the employment on the page of the person"
+      - "Then the old token answers HTTP 401 within 10 seconds and the person cannot sign in"
+    tags: [staff]
+    status: automated
+    covered_by: "admin/staff_management.feature::End employment: From the page to the refused call"
+  - id: identity.staff-management-on-the-page
+    title: "New password: On the page"
+    persona: admin
+    priority: P1
+    summary: "New password: On the page (change staff-management)"
+    entry_route: /admin/staff
+    services: [identity, gateway, admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the owner gives a new one-time password on the page of the person"
+      - "Then the page shows it once and the member signs in with it"
+    tags: [staff]
+    status: automated
+    covered_by: "admin/staff_management.feature::New password: On the page"
   - id: identity.labeler-role-a-labeler-token-carries-exactly-one-scope
     title: "A labeler token carries exactly one scope"
     persona: admin
