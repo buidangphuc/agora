@@ -10,7 +10,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 )
 
-func (r *InMemoryWalletRepository) RequestPayoutTx(_ context.Context, hold store.Holdback, p store.PayoutRequest) (store.PayoutRequest, error) {
+func (r *InMemoryWalletRepository) RequestPayoutTx(_ context.Context, p store.PayoutRequest) (store.PayoutRequest, error) {
 	l := r.ledger
 	if p.Amount <= 0 {
 		return store.PayoutRequest{}, store.ErrInvalidAmount
@@ -31,13 +31,7 @@ func (r *InMemoryWalletRepository) RequestPayoutTx(_ context.Context, hold store
 			return x, nil
 		}
 	}
-	var balance int64
-	for _, x := range l.entries {
-		if x.SellerID == p.SellerID {
-			balance += x.Amount
-		}
-	}
-	if err := store.CheckWithdrawable(balance, p.Amount, l.heldCreditsLocked(p.SellerID, hold), hold); err != nil {
+	if err := store.CheckWithdrawable(l.fundsLocked(p.SellerID, nil), p.Amount); err != nil {
 		return store.PayoutRequest{}, err
 	}
 	if p.ID == "" {
@@ -55,12 +49,12 @@ func (r *InMemoryWalletRepository) RequestPayoutTx(_ context.Context, hold store
 	})
 	p.Status = store.PayoutStatusPending
 	p.LedgerEntryID = entry.ID
-	p.CreatedAt = time.Now()
+	p.CreatedAt = entry.CreatedAt
 	r.payouts[p.ID] = p
 	return p, nil
 }
 
-func (r *InMemoryWalletRepository) ResolvePayoutTx(_ context.Context, hold store.Holdback, id string, outcome store.PayoutStatus, reason string, resolver string) (store.PayoutResolution, error) {
+func (r *InMemoryWalletRepository) ResolvePayoutTx(_ context.Context, id string, outcome store.PayoutStatus, reason string, resolver string) (store.PayoutResolution, error) {
 	l := r.ledger
 	entryStatus := ""
 	switch outcome {
@@ -86,7 +80,7 @@ func (r *InMemoryWalletRepository) ResolvePayoutTx(_ context.Context, hold store
 	if cur.Status != store.PayoutStatusPending {
 		return store.PayoutResolution{}, store.ErrPayoutNotResolvable
 	}
-	if outcome == store.PayoutStatusCompleted && l.fundsLocked(cur.SellerID, hold).Short() {
+	if outcome == store.PayoutStatusCompleted && l.fundsLocked(cur.SellerID, &cur.CreatedAt).Short() {
 		return store.PayoutResolution{}, store.ErrSellerBalanceShort
 	}
 	moved := 0

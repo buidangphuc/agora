@@ -44,8 +44,7 @@ var (
 	ErrInvalidRefundID = errors.New("refund_id is required: 1-64 characters of [A-Za-z0-9._:-]")
 	// ErrNotSettled: the order has no PAID/REFUNDED payment to credit or refund.
 	ErrNotSettled = store.ErrNotSettled
-	// ErrFundsOnHold: the payout is within the balance but the proceeds are still in
-	// the refund hold window (errors.As gives *store.FundsOnHoldError).
+	// ErrFundsOnHold: the payout is within the balance but its orders can still be returned.
 	ErrFundsOnHold = store.ErrFundsOnHold
 	// ErrSettlementNotConfigured: no SettlementLedger was wired.
 	ErrSettlementNotConfigured = errors.New("settlement ledger not configured")
@@ -61,9 +60,7 @@ type Service struct {
 	settle      store.SettlementLedger
 	provider    Provider
 	logger      *slog.Logger
-	// holdWindow is the payout hold-back window (0 = off); now is the clock it is
-	// measured against (injectable for tests).
-	holdWindow time.Duration
+	// now is the clock (injectable for tests).
 	xuReview   xuReview
 	now        func() time.Time
 	commission int64
@@ -73,10 +70,6 @@ type Service struct {
 }
 
 type Option func(*Service)
-
-func WithPayoutHold(window time.Duration) Option {
-	return func(s *Service) { s.holdWindow = window }
-}
 
 func WithCommissionRate(bps int64) Option {
 	return func(s *Service) { s.commission = bps }

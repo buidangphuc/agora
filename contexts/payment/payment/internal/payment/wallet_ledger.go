@@ -23,15 +23,20 @@ var (
 	ErrInvalidPageToken = errors.New("invalid page token")
 )
 
-// GetWalletBalance returns the seller's mock wallet balance = SUM(ledger.amount).
-func (s *Service) GetWalletBalance(ctx context.Context, sellerID string) (int64, error) {
+// GetWalletBalance returns the seller's balance = SUM(ledger.amount), split into what a
+// payout may take and what is held.
+func (s *Service) GetWalletBalance(ctx context.Context, sellerID string) (store.Withdrawal, error) {
 	if sellerID == "" {
-		return 0, errors.New("seller id is required")
+		return store.Withdrawal{}, errors.New("seller id is required")
 	}
 	if s.ledgerRepo == nil {
-		return 0, ErrLedgerNotConfigured
+		return store.Withdrawal{}, ErrLedgerNotConfigured
 	}
-	return s.ledgerRepo.Balance(ctx, sellerID)
+	funds, err := s.ledgerRepo.SellerFunds(ctx, []string{sellerID})
+	if err != nil {
+		return store.Withdrawal{}, err
+	}
+	return funds[sellerID], nil
 }
 
 // ListLedgerEntries returns a page of the seller's ledger entries (newest first),

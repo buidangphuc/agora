@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -31,7 +32,7 @@ func PayoutReversalReference(payoutID string) string {
 	return payoutRejectReferencePrefix + payoutID
 }
 
-func (r *PostgresWalletRepository) RequestPayoutTx(ctx context.Context, hold Holdback, p PayoutRequest) (PayoutRequest, error) {
+func (r *PostgresWalletRepository) RequestPayoutTx(ctx context.Context, p PayoutRequest) (PayoutRequest, error) {
 	if p.Amount <= 0 {
 		return PayoutRequest{}, ErrInvalidAmount
 	}
@@ -57,15 +58,11 @@ func (r *PostgresWalletRepository) RequestPayoutTx(ctx context.Context, hold Hol
 	case !errors.Is(err, ErrPayoutNotFound):
 		return PayoutRequest{}, err
 	}
-	var balance int64
-	if err := tx.QueryRow(ctx, `SELECT COALESCE(SUM(amount), 0) FROM wallet_ledger WHERE seller_id = $1`, p.SellerID).Scan(&balance); err != nil {
-		return PayoutRequest{}, fmt.Errorf("sum ledger balance: %w", err)
-	}
-	credits, err := loadHeldCredits(ctx, tx, p.SellerID, hold)
+	funds, err := sellerFundsOf(ctx, tx, p.SellerID)
 	if err != nil {
 		return PayoutRequest{}, err
 	}
-	if err := CheckWithdrawable(balance, p.Amount, credits, hold); err != nil {
+	if err := CheckWithdrawable(funds, p.Amount); err != nil {
 		return PayoutRequest{}, err
 	}
 	entry := NormalizeEntry(LedgerEntry{
@@ -107,7 +104,7 @@ func payoutByKey(ctx context.Context, q DBTX, sellerID, key string) (PayoutReque
 	return p, nil
 }
 
-func (r *PostgresWalletRepository) ResolvePayoutTx(ctx context.Context, hold Holdback, id string, outcome PayoutStatus, reason string, resolver string) (PayoutResolution, error) {
+func (r *PostgresWalletRepository) ResolvePayoutTx(ctx context.Context, id string, outcome PayoutStatus, reason string, resolver string) (PayoutResolution, error) {
 	entryStatus := ""
 	switch outcome {
 	case PayoutStatusCompleted:
@@ -147,7 +144,7 @@ func (r *PostgresWalletRepository) ResolvePayoutTx(ctx context.Context, hold Hol
 		return PayoutResolution{}, ErrPayoutNotResolvable
 	}
 	if outcome == PayoutStatusCompleted {
-		if err := checkPayoutCovered(ctx, tx, cur.SellerID, hold); err != nil {
+		if err := checkPayoutCovered(ctx, tx, PayoutRef{SellerID: cur.SellerID, RequestedAt: cur.CreatedAt}); err != nil {
 			return PayoutResolution{}, err
 		}
 	}
@@ -181,16 +178,12 @@ func (r *PostgresWalletRepository) ResolvePayoutTx(ctx context.Context, hold Hol
 	return PayoutResolution{PayoutRequest: out}, nil
 }
 
-func checkPayoutCovered(ctx context.Context, q DBTX, sellerID string, hold Holdback) error {
-	var balance int64
-	if err := q.QueryRow(ctx, `SELECT COALESCE(SUM(amount), 0) FROM wallet_ledger WHERE seller_id = $1`, sellerID).Scan(&balance); err != nil {
-		return fmt.Errorf("sum ledger balance: %w", err)
-	}
-	credits, err := loadHeldCredits(ctx, q, sellerID, hold)
+func checkPayoutCovered(ctx context.Context, q DBTX, p PayoutRef) error {
+	funds, err := queryFunds(ctx, q, []string{p.SellerID}, []*time.Time{&p.RequestedAt})
 	if err != nil {
 		return err
 	}
-	if computeWithdrawal(balance, credits).Short() {
+	if funds[0].Short() {
 		return ErrSellerBalanceShort
 	}
 	return nil

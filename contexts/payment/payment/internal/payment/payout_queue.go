@@ -62,12 +62,14 @@ func (s *Service) ListPayouts(ctx context.Context, status store.PayoutStatus, cu
 		return nil, "", total, nil
 	}
 	sellers := make([]string, 0, len(payouts))
+	refs := make([]store.PayoutRef, 0, len(payouts))
 	for _, p := range payouts {
 		sellers = append(sellers, p.SellerID)
+		refs = append(refs, store.PayoutRef{SellerID: p.SellerID, RequestedAt: p.CreatedAt})
 	}
 	slices.Sort(sellers)
 	sellers = slices.Compact(sellers)
-	funds, err := s.ledgerRepo.SellerFunds(ctx, sellers, store.Holdback{Window: s.holdWindow, Now: s.now()})
+	funds, err := s.ledgerRepo.PayoutFunds(ctx, refs)
 	if err != nil {
 		return nil, "", 0, err
 	}
@@ -76,8 +78,8 @@ func (s *Service) ListPayouts(ctx context.Context, status store.PayoutStatus, cu
 		return nil, "", 0, err
 	}
 	rows := make([]QueuedPayout, 0, len(payouts))
-	for _, p := range payouts {
-		f, income := funds[p.SellerID], incomes[p.SellerID]
+	for i, p := range payouts {
+		f, income := funds[i], incomes[p.SellerID]
 		share, review := s.xuReview.judge(income)
 		rows = append(rows, QueuedPayout{
 			Payout:        p,

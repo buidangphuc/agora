@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
@@ -28,6 +29,7 @@ const (
 	OrderCompletedEventType = "platform.order.v1.OrderCompleted"
 
 	CodPlatformShareReversedEventType = "platform.order.v1.CodPlatformShareReversed"
+	OrderReturnsClosedEventType       = "platform.order.v1.OrderReturnsClosed"
 )
 
 var skippedNoBreakdown, _ = otel.Meter("payment/settlement").Int64Counter("payment_commission_skipped")
@@ -59,6 +61,10 @@ type FreeOrderSettler interface {
 type CodShareBooker interface {
 	CreditCodShare(ctx context.Context, sale store.CodSale) error
 	ReverseCodShare(ctx context.Context, reversal store.CodShareReversal) error
+}
+
+type OrderReleaser interface {
+	ReleaseOrder(ctx context.Context, orderID, sellerID string, at time.Time) error
 }
 
 type Handler struct {
@@ -93,7 +99,7 @@ func (h *Handler) handle(ctx context.Context, value []byte) error {
 		return permanent("unmarshal envelope: %v", err)
 	}
 	switch env.GetType() {
-	case OrderPaidEventType, OrderPlacedEventType, OrderCancelledEventType, ReturnRefundedEventType, OrderCompletedEventType, CodPlatformShareReversedEventType:
+	case OrderPaidEventType, OrderPlacedEventType, OrderCancelledEventType, ReturnRefundedEventType, OrderCompletedEventType, CodPlatformShareReversedEventType, OrderReturnsClosedEventType:
 	default:
 		return nil
 	}
@@ -111,6 +117,8 @@ func (h *Handler) handle(ctx context.Context, value []byte) error {
 		return h.handleCompleted(ctx, &env)
 	case CodPlatformShareReversedEventType:
 		return h.handleShareReversed(ctx, &env)
+	case OrderReturnsClosedEventType:
+		return h.handleReturnsClosed(ctx, &env)
 	}
 	return h.handlePaid(ctx, &env)
 }
@@ -151,6 +159,22 @@ func (h *Handler) handleCompleted(ctx context.Context, env *eventsv1.EventEnvelo
 	}
 	return classify(booker.CreditCodShare(ctx, store.CodSale{OrderID: done.GetOrderId(), SellerID: done.GetSellerId(), Cash: cash, Xu: xu, Voucher: voucher}),
 		"credit the platform share of order "+done.GetOrderId())
+}
+
+func (h *Handler) handleReturnsClosed(ctx context.Context, env *eventsv1.EventEnvelope) error {
+	var closed orderv1.OrderReturnsClosed
+	if err := proto.Unmarshal(env.GetPayload(), &closed); err != nil {
+		return permanent("unmarshal OrderReturnsClosed: %v", err)
+	}
+	releaser, ok := h.apply.(OrderReleaser)
+	if !ok {
+		return nil
+	}
+	if closed.GetOrderId() == "" || closed.GetSellerId() == "" || closed.GetClosedAt() == nil {
+		return permanent("OrderReturnsClosed %q without an order, a seller or a time", closed.GetOrderId())
+	}
+	return classify(releaser.ReleaseOrder(ctx, closed.GetOrderId(), closed.GetSellerId(), closed.GetClosedAt().AsTime()),
+		"release order "+closed.GetOrderId())
 }
 
 func (h *Handler) handleShareReversed(ctx context.Context, env *eventsv1.EventEnvelope) error {

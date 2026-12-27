@@ -16,7 +16,9 @@ type InMemoryLedgerRepository struct {
 	seqByID map[string]int64
 	// refunds is the settlement ledger's refund table (set by NewInMemorySettlementLedger):
 	// hold-back maps a deduction to its payment through it.
-	refunds *refundIndex
+	refunds        *refundIndex
+	orderOfPayment func(string) string
+	seeded         map[string]bool
 }
 
 func NewInMemoryLedgerRepository() *InMemoryLedgerRepository {
@@ -59,68 +61,108 @@ func (r *InMemoryLedgerRepository) AppendEntry(_ context.Context, e store.Ledger
 	return r.appendLocked(e), nil
 }
 
+// AppendReleased is AppendEntry for a credit whose order can no longer be returned. Test
+// seeding only.
+func (r *InMemoryLedgerRepository) AppendReleased(_ context.Context, e store.LedgerEntry) (store.LedgerEntry, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	e = r.appendLocked(e)
+	if r.seeded == nil {
+		r.seeded = map[string]bool{}
+	}
+	r.seeded[e.ID] = true
+	return e, nil
+}
+
 func (r *InMemoryLedgerRepository) AppendEntryOnce(_ context.Context, e store.LedgerEntry) (store.LedgerEntry, bool, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	return r.appendOnceLocked(e)
 }
 
-// heldCreditsLocked mirrors heldCreditsSQL; callers hold r.mu.
-func (r *InMemoryLedgerRepository) heldCreditsLocked(sellerID string, h store.Holdback) []store.HeldCredit {
-	if !h.Enabled() {
-		return nil
-	}
-	var out []store.HeldCredit
+// heldLocked mirrors heldCreditsSQL; callers hold r.mu.
+func (r *InMemoryLedgerRepository) heldLocked(sellerID string) int64 {
+	var held int64
 	for _, c := range r.entries {
-		if c.SellerID != sellerID || c.Type != store.LedgerTypeOrderSettlement || c.Status != store.LedgerStatusCompleted || !c.CreatedAt.After(h.Cutoff()) {
+		if c.SellerID != sellerID || r.releasedLocked(c) {
 			continue
 		}
-		net := c.Amount
-		for _, d := range r.entries {
-			if c.ReferenceID == "" {
+		switch {
+		case c.Type == store.LedgerTypeOrderSettlement && c.Status == store.LedgerStatusCompleted:
+			held += max(0, c.Amount+r.takenOfSaleLocked(c))
+		case c.Type == store.LedgerTypeCodPlatformShare:
+			held += max(0, c.Amount+r.takenOfShareLocked(c))
+		}
+	}
+	return held
+}
+
+func (r *InMemoryLedgerRepository) releasedLocked(c store.LedgerEntry) bool {
+	if r.seeded[c.ID] {
+		return true
+	}
+	if r.refunds == nil {
+		return false
+	}
+	switch c.Type {
+	case store.LedgerTypeOrderSettlement:
+		order := r.orderOfPayment(c.ReferenceID)
+		return order != "" && r.refunds.isReleased(order)
+	case store.LedgerTypeCodPlatformShare:
+		return r.refunds.isReleased(c.ReferenceID)
+	}
+	return false
+}
+
+func (r *InMemoryLedgerRepository) takenOfSaleLocked(c store.LedgerEntry) int64 {
+	var taken int64
+	for _, d := range r.entries {
+		if c.ReferenceID == "" {
+			break
+		}
+		switch d.Type {
+		case store.LedgerTypeRefundDeduction, store.LedgerTypeCommissionReversal, store.LedgerTypePlatformVoucherClawback, store.LedgerTypeXuClawback:
+			if r.refunds == nil {
 				continue
 			}
-			switch d.Type {
-			case store.LedgerTypeRefundDeduction, store.LedgerTypeCommissionReversal, store.LedgerTypePlatformVoucherClawback, store.LedgerTypeXuClawback:
-				if r.refunds == nil {
-					continue
-				}
-				if pid, ok := r.refunds.paymentOf(d.ReferenceID); ok && pid == c.ReferenceID {
-					net += d.Amount
-				}
-			case store.LedgerTypeCommission:
-				if d.ReferenceID == c.ReferenceID {
-					net += d.Amount
-				}
+			if pid, ok := r.refunds.paymentOf(d.ReferenceID); ok && pid == c.ReferenceID {
+				taken += d.Amount
+			}
+		case store.LedgerTypeCommission:
+			if d.ReferenceID == c.ReferenceID {
+				taken += d.Amount
 			}
 		}
-		out = append(out, store.HeldCredit{CreatedAt: c.CreatedAt, Net: net})
 	}
-	return out
+	return taken
+}
+
+func (r *InMemoryLedgerRepository) takenOfShareLocked(c store.LedgerEntry) int64 {
+	var taken int64
+	for _, d := range r.entries {
+		if d.Type == store.LedgerTypeCodShareReversal && r.refunds != nil && r.refunds.codOrderOf(d.ReferenceID) == c.ReferenceID {
+			taken += d.Amount
+		}
+	}
+	return taken
 }
 
 // AppendDebit checks the balance and the hold and appends the debit under one write lock.
-func (r *InMemoryLedgerRepository) AppendDebit(_ context.Context, e store.LedgerEntry, hold store.Holdback) (store.LedgerEntry, error) {
+func (r *InMemoryLedgerRepository) AppendDebit(_ context.Context, e store.LedgerEntry) (store.LedgerEntry, error) {
 	if e.Amount >= 0 {
 		return store.LedgerEntry{}, store.ErrInvalidAmount
 	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
-	var balance int64
-	for _, x := range r.entries {
-		if x.SellerID == e.SellerID {
-			balance += x.Amount
-		}
-	}
-	if err := store.CheckWithdrawable(balance, -e.Amount, r.heldCreditsLocked(e.SellerID, hold), hold); err != nil {
+	if err := store.CheckWithdrawable(r.fundsLocked(e.SellerID, nil), -e.Amount); err != nil {
 		return store.LedgerEntry{}, err
 	}
 	return r.appendLocked(e), nil
 }
 
 // AppendDebitOnce mirrors the Postgres version under one write lock.
-func (r *InMemoryLedgerRepository) AppendDebitOnce(_ context.Context, e store.LedgerEntry, hold store.Holdback) (store.LedgerEntry, bool, error) {
+func (r *InMemoryLedgerRepository) AppendDebitOnce(_ context.Context, e store.LedgerEntry) (store.LedgerEntry, bool, error) {
 	if e.Amount >= 0 {
 		return store.LedgerEntry{}, false, store.ErrInvalidAmount
 	}
@@ -136,14 +178,8 @@ func (r *InMemoryLedgerRepository) AppendDebitOnce(_ context.Context, e store.Le
 		}
 		return existing, false, nil
 	}
-	var balance int64
-	for _, x := range r.entries {
-		if x.SellerID == e.SellerID {
-			balance += x.Amount
-		}
-	}
-	if err := store.CheckWithdrawable(balance, -e.Amount, r.heldCreditsLocked(e.SellerID, hold), hold); err != nil {
-		return store.LedgerEntry{}, false, err
+	if r.fundsLocked(e.SellerID, nil).Balance < -e.Amount {
+		return store.LedgerEntry{}, false, store.ErrInsufficientBalance
 	}
 	return r.appendLocked(e), true, nil
 }
@@ -191,16 +227,18 @@ func (r *InMemoryLedgerRepository) ListEntries(_ context.Context, sellerID strin
 
 var _ store.LedgerRepository = (*InMemoryLedgerRepository)(nil)
 
-func (r *InMemoryLedgerRepository) fundsLocked(sellerID string, h store.Holdback) store.Withdrawal {
+func (r *InMemoryLedgerRepository) fundsLocked(sellerID string, since *time.Time) store.Withdrawal {
 	var w store.Withdrawal
 	for _, e := range r.entries {
-		if e.SellerID == sellerID {
-			w.Balance += e.Amount
+		if e.SellerID != sellerID {
+			continue
+		}
+		w.Balance += e.Amount
+		if since != nil && e.Type == store.LedgerTypeSubscriptionFee && e.CreatedAt.After(*since) {
+			w.Fees -= e.Amount
 		}
 	}
-	for _, c := range r.heldCreditsLocked(sellerID, h) {
-		w.Held += max(0, c.Net)
-	}
+	w.Held = r.heldLocked(sellerID)
 	w.Withdrawable = max(0, w.Balance-w.Held)
 	return w
 }
@@ -209,12 +247,22 @@ func (r *InMemoryLedgerRepository) XuIncome(context.Context, []string, time.Time
 	return map[string]store.XuIncome{}, nil
 }
 
-func (r *InMemoryLedgerRepository) SellerFunds(_ context.Context, sellerIDs []string, hold store.Holdback) (map[string]store.Withdrawal, error) {
+func (r *InMemoryLedgerRepository) SellerFunds(_ context.Context, sellerIDs []string) (map[string]store.Withdrawal, error) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	out := make(map[string]store.Withdrawal, len(sellerIDs))
 	for _, id := range sellerIDs {
-		out[id] = r.fundsLocked(id, hold)
+		out[id] = r.fundsLocked(id, nil)
+	}
+	return out, nil
+}
+
+func (r *InMemoryLedgerRepository) PayoutFunds(_ context.Context, payouts []store.PayoutRef) ([]store.Withdrawal, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	out := make([]store.Withdrawal, len(payouts))
+	for i, p := range payouts {
+		out[i] = r.fundsLocked(p.SellerID, &p.RequestedAt)
 	}
 	return out, nil
 }

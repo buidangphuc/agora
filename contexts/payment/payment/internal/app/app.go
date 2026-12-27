@@ -138,7 +138,6 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		store.NewPgAttemptStore(pool, outStore),
 		store.NewPostgresLedgerRepository(pool),
 		store.NewPostgresSettlementLedger(pool, store.WithRefundOutbox(outStore, events.BuildPaymentRefundedOutboxRow)),
-		payment.WithPayoutHold(s.Payout.Window),
 		payment.WithXuReview(s.XuReview.Percent, s.XuReview.Min),
 		payment.WithCommissionRate(s.Commission.RateBps),
 		payment.WithProvider(provider),
@@ -148,7 +147,6 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	if err != nil {
 		return err
 	}
-	logger.InfoContext(ctx, "payout hold window", "window", s.Payout.Window.String(), "enabled", s.Payout.Window > 0)
 
 	h, err := rpc.NewHandler(svc, auditx.NewGate(writer, logger), payoutGate, logger)
 	if err != nil {

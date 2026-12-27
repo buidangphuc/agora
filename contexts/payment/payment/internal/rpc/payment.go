@@ -91,8 +91,8 @@ func Register(srv *grpc.Server, h *Handler) {
 }
 
 func (h *Handler) fail(ctx context.Context, err error) error {
-	if held := (*store.FundsOnHoldError)(nil); errors.As(err, &held) {
-		return rpcerr.New(codes.FailedPrecondition, held.Error(), rpcerr.ReasonFundsOnHold)
+	if errors.Is(err, payment.ErrFundsOnHold) {
+		return rpcerr.New(codes.FailedPrecondition, payment.ErrFundsOnHold.Error(), rpcerr.ReasonFundsOnHold)
 	}
 	if errors.Is(err, payment.ErrInsufficientBalance) {
 		return rpcerr.New(codes.FailedPrecondition, "insufficient wallet balance", rpcerr.ReasonInsufficientBalance)

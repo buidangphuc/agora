@@ -16,9 +16,14 @@ type refundIndex struct {
 	mu    sync.RWMutex
 	byKey map[string]store.Refund
 	order []string // insertion order = created_at order
+
+	released map[string]bool
+	codOrder map[string]string
 }
 
-func newRefundIndex() *refundIndex { return &refundIndex{byKey: map[string]store.Refund{}} }
+func newRefundIndex() *refundIndex {
+	return &refundIndex{byKey: map[string]store.Refund{}, released: map[string]bool{}, codOrder: map[string]string{}}
+}
 
 func (ix *refundIndex) get(key string) (store.Refund, bool) {
 	ix.mu.RLock()
@@ -52,6 +57,30 @@ func (ix *refundIndex) paymentOf(key string) (string, bool) {
 	return r.PaymentID, ok
 }
 
+func (ix *refundIndex) release(orderID string) {
+	ix.mu.Lock()
+	defer ix.mu.Unlock()
+	ix.released[orderID] = true
+}
+
+func (ix *refundIndex) isReleased(orderID string) bool {
+	ix.mu.RLock()
+	defer ix.mu.RUnlock()
+	return ix.released[orderID]
+}
+
+func (ix *refundIndex) setCodOrder(returnID, orderID string) {
+	ix.mu.Lock()
+	defer ix.mu.Unlock()
+	ix.codOrder[returnID] = orderID
+}
+
+func (ix *refundIndex) codOrderOf(returnID string) string {
+	ix.mu.RLock()
+	defer ix.mu.RUnlock()
+	return ix.codOrder[returnID]
+}
+
 // InMemorySettlementLedger is the in-memory store.SettlementLedger over the in-memory payment
 // and ledger stores. One mutex plays the payment-row lock; the ledger's own mutex plays
 // the seller lock (lock order: s.mu, payments.mu, ledger.mu, refunds.mu).
@@ -68,6 +97,11 @@ func NewInMemorySettlementLedger(payments *InMemoryPaymentRepository, ledger *In
 	ix := newRefundIndex()
 	ledger.mu.Lock()
 	ledger.refunds = ix
+	ledger.orderOfPayment = func(id string) string {
+		payments.mu.RLock()
+		defer payments.mu.RUnlock()
+		return payments.data[id].OrderID
+	}
 	ledger.mu.Unlock()
 	return &InMemorySettlementLedger{payments: payments, ledger: ledger, refunds: ix}
 }
@@ -286,6 +320,7 @@ func (s *InMemorySettlementLedger) ReverseCodShare(_ context.Context, reversal s
 		return nil
 	}
 	s.codReversals = append(s.codReversals, reversal)
+	s.refunds.setCodOrder(reversal.ReturnID, reversal.OrderID)
 	s.ledger.mu.Lock()
 	defer s.ledger.mu.Unlock()
 	if _, ok := s.ledger.byReferenceLocked(store.LedgerTypeCodPlatformShare, reversal.OrderID); !ok {
@@ -293,6 +328,11 @@ func (s *InMemorySettlementLedger) ReverseCodShare(_ context.Context, reversal s
 	}
 	_, err := s.bookLocked([]store.LedgerEntry{reversal.Entry()})
 	return err
+}
+
+func (s *InMemorySettlementLedger) ReleaseOrder(_ context.Context, orderID, _ string, _ time.Time) error {
+	s.refunds.release(orderID)
+	return nil
 }
 
 var _ store.SettlementLedger = (*InMemorySettlementLedger)(nil)

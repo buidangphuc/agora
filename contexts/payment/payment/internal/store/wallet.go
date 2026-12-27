@@ -68,9 +68,9 @@ type PayoutCursor struct {
 type WalletRepository interface {
 	GetPayoutRequest(ctx context.Context, id string) (PayoutRequest, error)
 	ListPayoutRequestsBySellerID(ctx context.Context, sellerID string) ([]PayoutRequest, error)
-	RequestPayoutTx(ctx context.Context, hold Holdback, p PayoutRequest) (PayoutRequest, error)
+	RequestPayoutTx(ctx context.Context, p PayoutRequest) (PayoutRequest, error)
 	ListPayoutsByStatus(ctx context.Context, status PayoutStatus, after PayoutCursor, limit int) ([]PayoutRequest, int64, error)
-	ResolvePayoutTx(ctx context.Context, hold Holdback, id string, outcome PayoutStatus, reason string, resolver string) (PayoutResolution, error)
+	ResolvePayoutTx(ctx context.Context, id string, outcome PayoutStatus, reason string, resolver string) (PayoutResolution, error)
 }
 
 // ── Postgres Implementation ──────────────────────────────────────────
