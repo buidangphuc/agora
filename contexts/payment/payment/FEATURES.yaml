@@ -5994,6 +5994,126 @@ features:
     status: not-testable
     notes: "Change payment-money-integrity; admin or a service with payment:write; columns resolution_reason, resolved_at and resolved_by (resolver fingerprint); the resolve is audited; REJECTED without a PENDING entry is FAILED_PRECONDITION. VERIFIED BY payment tests `TestResolvePayoutCompletedMovesRowAndLedgerEntry`, `TestResolvePayoutRejectedReturnsAmountAtomically`, `TestResolvePayoutRolledBackWhenReversalFails`, `TestResolvePayoutSameOutcomeTwiceIsNoop`, `TestResolvePayoutOtherOutcomeIsRefused`, `TestResolvePayoutConcurrentOppositeOutcomes`, `TestResolvePayoutUnknownAndInvalid`, `TestResolvePayoutRefusesSellerAndUnscopedService`, `TestResolvePayoutAnonymousRefused`, `TestResolvePayoutProcessingIsRefused`, `TestPayoutObligationsStopCountingResolvedPayouts`, `TestPayoutObligationsBalances`, `TestResolvePayoutRejectedWithoutPendingEntryIsRefused`, `TestResolvePayoutIsAuditedWithResolver`. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
 
+  - id: payment.banned-money.a-request-before-the-ban
+    title: "Banned money: A request before the ban"
+    persona: admin
+    priority: P1
+    summary: "Banned money: A request before the ban (change banned-seller-money)"
+    entry_route: /admin/payouts
+    services: [payment]
+    acceptance:
+      - "When a seller asks for a payout, is banned, and an admin completes it without and then with the release"
+      - "Then the first call is refused with SELLER_BANNED, the second pays and its audit entry holds release_banned"
+    tags: [fintech, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/banned_seller_test.go::TestThePayoutOfABannedSellerNeedsARelease"
+    notes: "banned-seller-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.banned-money.rejecting-works
+    title: "Banned money: Rejecting works"
+    persona: admin
+    priority: P1
+    summary: "Banned money: Rejecting works (change banned-seller-money)"
+    entry_route: /admin/payouts
+    services: [payment]
+    acceptance:
+      - "When an admin rejects the payout of a banned seller"
+      - "Then the amount is back in the balance"
+    tags: [fintech, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/banned_seller_test.go::TestThePayoutOfABannedSellerCanBeRejected"
+    notes: "banned-seller-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.banned-money.a-new-request
+    title: "Banned money: A new request"
+    persona: seller
+    priority: P1
+    summary: "Banned money: A new request (change banned-seller-money)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When a banned seller asks for a payout, and repeats a key from before the ban"
+      - "Then the first is refused with SELLER_BANNED, the second returns the first payout"
+    tags: [fintech, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/banned_seller_test.go::TestABannedSellerCannotAskForAPayout"
+    notes: "banned-seller-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.banned-money.a-service-cannot-release
+    title: "Banned money: A service cannot release"
+    persona: admin
+    priority: P1
+    summary: "Banned money: A service cannot release (change banned-seller-money)"
+    entry_route: /admin/payouts
+    services: [payment]
+    acceptance:
+      - "When a service with payment:write completes with the release, and an admin rejects with it"
+      - "Then the first gets PERMISSION_DENIED, the second INVALID_ARGUMENT, and nothing is audited"
+    tags: [fintech, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/banned_seller_test.go::TestOnlyAPersonReleasesMoneyOfABannedSeller"
+    notes: "banned-seller-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.banned-money.old-and-late-events
+    title: "Banned money: Old and late events"
+    persona: admin
+    priority: P1
+    summary: "Banned money: Old and late events (change banned-seller-money)"
+    entry_route: /admin/payouts
+    services: [payment]
+    acceptance:
+      - "When a ban was sent before the first start of the group, an older active arrives later, and then the ban is lifted"
+      - "Then the seller is banned until the last event"
+    tags: [fintech, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/events/account_status_kafka_test.go::TestABanBeforeTheFirstStartIsApplied"
+        - "contexts/payment/payment/internal/store/account_status_pg_test.go::TestAnOlderStatusChangesNothing"
+    notes: "banned-seller-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.banned-money.a-ban-at-the-moment-of-the-decision
+    title: "Banned money: A ban at the moment of the decision"
+    persona: admin
+    priority: P1
+    summary: "Banned money: A ban at the moment of the decision (change banned-seller-money)"
+    entry_route: /admin/payouts
+    services: [payment]
+    acceptance:
+      - "When 20 decisions and bans run at the same time"
+      - "Then no payout is completed after the ban is stored"
+    tags: [fintech, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/account_status_pg_test.go::TestABanAndADecisionDoNotOverlap"
+    notes: "banned-seller-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.banned-money.erasure
+    title: "Banned money: Erasure"
+    persona: admin
+    priority: P1
+    summary: "Banned money: Erasure (change banned-seller-money)"
+    entry_route: /admin/payouts
+    services: [payment]
+    acceptance:
+      - "When the account of a banned seller is erased"
+      - "Then no status row is left"
+    tags: [fintech, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/events/account_status_test.go::TestTheErasureDeletesTheStatus"
+    notes: "banned-seller-money: VERIFIED BY the tests above; no e2e scenario."
+
   - id: payment.payout-queue.a-rejection-without-a-reason-is-refused
     title: "Payout queue: A rejection without a reason is refused"
     persona: admin
