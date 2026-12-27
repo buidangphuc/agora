@@ -23,15 +23,22 @@ const (
 	banned    = listingv1.ListingStatus_LISTING_STATUS_BANNED
 	pending   = listingv1.ListingStatus_LISTING_STATUS_PENDING_REVIEW
 	held      = listingv1.ListingStatus_LISTING_STATUS_HELD
+
+	unspecified    = listingv1.ModerationReason_MODERATION_REASON_UNSPECIFIED
+	prohibitedItem = listingv1.ModerationReason_MODERATION_REASON_PROHIBITED_ITEM
+	counterfeit    = listingv1.ModerationReason_MODERATION_REASON_COUNTERFEIT
+	misleading     = listingv1.ModerationReason_MODERATION_REASON_MISLEADING
+	duplicated     = listingv1.ModerationReason_MODERATION_REASON_DUPLICATE
+	enforcement    = listingv1.ModerationReason_MODERATION_REASON_SELLER_ENFORCEMENT
 )
 
 var decidedAt = time.Date(2026, 12, 1, 9, 0, 0, 123456789, time.UTC)
 
-func moderated(t *testing.T, eventID string, status listingv1.ListingStatus, reason string, at time.Time, price int64) []byte {
+func moderated(t *testing.T, eventID string, status listingv1.ListingStatus, reason listingv1.ModerationReason, at time.Time, price int64) []byte {
 	t.Helper()
 	l := &listingv1.Listing{Id: "listing_1", SellerId: "seller_a", Title: "Giày chạy bộ", Price: price, Stock: 100, Status: status}
-	if reason != "" || !at.IsZero() {
-		l.Moderation = &listingv1.ModerationInfo{ReasonCode: reason}
+	if reason != unspecified || !at.IsZero() {
+		l.Moderation = &listingv1.ModerationInfo{Reason: reason}
 		if !at.IsZero() {
 			l.Moderation.DecidedAt = timestamppb.New(at)
 		}
@@ -49,27 +56,32 @@ func seenDecisions(t *testing.T, pool *pgxpool.Pool) int {
 }
 
 func TestEachDecisionSendsTheSellerOneNotice(t *testing.T) {
-	for name, tc := range map[string]struct {
-		status      listingv1.ListingStatus
-		reason      string
-		title, body string
-	}{
-		"approved":           {published, "", "Sản phẩm đã được duyệt", `Sản phẩm "Giày chạy bộ" đã được duyệt và đang bán.`},
-		"rejected":           {rejected, "counterfeit", "Sản phẩm bị từ chối", `Sản phẩm "Giày chạy bộ" bị từ chối. Lý do: Hàng giả. Bạn có thể sửa và gửi lại.`},
-		"banned":             {banned, "prohibited_item", "Sản phẩm bị khóa", `Sản phẩm "Giày chạy bộ" bị khóa. Lý do: Hàng cấm.`},
-		"banned, misleading": {banned, "misleading", "Sản phẩm bị khóa", `Sản phẩm "Giày chạy bộ" bị khóa. Lý do: Thông tin gây hiểu lầm.`},
-		"banned, content":    {banned, "inappropriate", "Sản phẩm bị khóa", `Sản phẩm "Giày chạy bộ" bị khóa. Lý do: Nội dung không phù hợp.`},
-		"banned, duplicate":  {banned, "duplicate", "Sản phẩm bị khóa", `Sản phẩm "Giày chạy bộ" bị khóa. Lý do: Tin trùng lặp.`},
-		"banned, other":      {banned, "other", "Sản phẩm bị khóa", `Sản phẩm "Giày chạy bộ" bị khóa. Lý do: Khác.`},
-		"banned, a new code": {banned, "new_code", "Sản phẩm bị khóa", `Sản phẩm "Giày chạy bộ" bị khóa. Lý do: new_code.`},
-	} {
+	unknown := listingv1.ModerationReason(99)
+	labels := map[listingv1.ModerationReason]string{
+		unspecified:    "Khác",
+		prohibitedItem: "Hàng cấm",
+		counterfeit:    "Hàng giả",
+		listingv1.ModerationReason_MODERATION_REASON_SCAM: "Lừa đảo",
+		misleading: "Thông tin gây hiểu lầm",
+		listingv1.ModerationReason_MODERATION_REASON_INAPPROPRIATE: "Nội dung không phù hợp",
+		duplicated: "Tin đăng trùng lặp",
+		listingv1.ModerationReason_MODERATION_REASON_OTHER: "Khác",
+		unknown: "Khác",
+	}
+	reasons := []listingv1.ModerationReason{unknown}
+	for number := range listingv1.ModerationReason_name {
+		if reason := listingv1.ModerationReason(number); reason != enforcement {
+			reasons = append(reasons, reason)
+		}
+	}
+	check := func(name string, status listingv1.ListingStatus, reason listingv1.ModerationReason, title, body string) {
 		t.Run(name, func(t *testing.T) {
 			pool := newDB(t)
-			mustDeliver(t, newListing(pool), moderated(t, "evt_1", tc.status, tc.reason, decidedAt, 100))
+			mustDeliver(t, newListing(pool), moderated(t, "evt_1", status, reason, decidedAt, 100))
 
 			got := one(t, pool, "seller_a")
 			want := &notificationv1.Notification{
-				Id: got.GetId(), CreatedAt: got.GetCreatedAt(), UserId: "seller_a", Title: tc.title, Body: tc.body,
+				Id: got.GetId(), CreatedAt: got.GetCreatedAt(), UserId: "seller_a", Title: title, Body: body,
 				Type: notificationv1.NotificationType_NOTIFICATION_TYPE_SYSTEM, LinkUrl: "/seller/listing_1/edit",
 			}
 			if !proto.Equal(got, want) {
@@ -77,29 +89,39 @@ func TestEachDecisionSendsTheSellerOneNotice(t *testing.T) {
 			}
 		})
 	}
+	check("approved", published, unspecified, "Sản phẩm đã được duyệt", `Sản phẩm "Giày chạy bộ" đã được duyệt và đang bán.`)
+	for _, reason := range reasons {
+		label, known := labels[reason]
+		if !known {
+			t.Fatalf("no expected label for %v", reason)
+		}
+		check("rejected "+reason.String(), rejected, reason, "Sản phẩm bị từ chối",
+			`Sản phẩm "Giày chạy bộ" bị từ chối. Lý do: `+label+`. Bạn có thể sửa và gửi lại.`)
+		check("banned "+reason.String(), banned, reason, "Sản phẩm bị khóa", `Sản phẩm "Giày chạy bộ" bị khóa. Lý do: `+label+`.`)
+	}
 }
 
 func TestADecisionIsToldOnce(t *testing.T) {
 	pool := newDB(t)
 	h := newListing(pool)
-	ban := moderated(t, "evt_1", banned, "prohibited_item", decidedAt, 100)
+	ban := moderated(t, "evt_1", banned, prohibitedItem, decidedAt, 100)
 	mustDeliver(t, h, ban)
 	mustDeliver(t, h, ban)
-	mustDeliver(t, h, moderated(t, "evt_2", banned, "prohibited_item", decidedAt, 100))
-	mustDeliver(t, h, moderated(t, "evt_3", banned, "prohibited_item", decidedAt.Truncate(time.Microsecond), 80))
-	mustDeliver(t, h, moderated(t, "evt_4", rejected, "duplicate", decidedAt.Add(-time.Hour), 80))
+	mustDeliver(t, h, moderated(t, "evt_2", banned, prohibitedItem, decidedAt, 100))
+	mustDeliver(t, h, moderated(t, "evt_3", banned, prohibitedItem, decidedAt.Truncate(time.Microsecond), 80))
+	mustDeliver(t, h, moderated(t, "evt_4", rejected, duplicated, decidedAt.Add(-time.Hour), 80))
 	one(t, pool, "seller_a")
 }
 
 func TestEveryNewerDecisionIsTold(t *testing.T) {
 	pool := newDB(t)
 	h := newListing(pool)
-	mustDeliver(t, h, moderated(t, "evt_1", pending, "", time.Time{}, 100))
-	mustDeliver(t, h, moderated(t, "evt_2", rejected, "misleading", decidedAt, 100))
-	mustDeliver(t, h, moderated(t, "evt_3", pending, "misleading", decidedAt, 90))
-	mustDeliver(t, h, moderated(t, "evt_4", published, "", decidedAt.Add(time.Hour), 90))
-	mustDeliver(t, h, moderated(t, "evt_5", published, "", decidedAt.Add(time.Hour), 80))
-	mustDeliver(t, h, moderated(t, "evt_6", banned, "counterfeit", decidedAt.Add(2*time.Hour), 80))
+	mustDeliver(t, h, moderated(t, "evt_1", pending, unspecified, time.Time{}, 100))
+	mustDeliver(t, h, moderated(t, "evt_2", rejected, misleading, decidedAt, 100))
+	mustDeliver(t, h, moderated(t, "evt_3", pending, misleading, decidedAt, 90))
+	mustDeliver(t, h, moderated(t, "evt_4", published, unspecified, decidedAt.Add(time.Hour), 90))
+	mustDeliver(t, h, moderated(t, "evt_5", published, unspecified, decidedAt.Add(time.Hour), 80))
+	mustDeliver(t, h, moderated(t, "evt_6", banned, counterfeit, decidedAt.Add(2*time.Hour), 80))
 
 	var titles []string
 	for _, n := range notificationsOf(t, pool, "seller_a") {
@@ -114,11 +136,11 @@ func TestEveryNewerDecisionIsTold(t *testing.T) {
 func TestChangesWithoutADecisionSendNoNotice(t *testing.T) {
 	pool := newDB(t)
 	h := newListing(pool)
-	mustDeliver(t, h, moderated(t, "evt_1", published, "", time.Time{}, 100))
-	mustDeliver(t, h, moderated(t, "evt_2", held, "seller_enforcement", time.Time{}, 100))
-	mustDeliver(t, h, moderated(t, "evt_3", published, "", time.Time{}, 100))
-	mustDeliver(t, h, moderated(t, "evt_4", rejected, "seller_enforcement", decidedAt, 100))
-	mustDeliver(t, h, moderated(t, "evt_5", held, "seller_enforcement", decidedAt.Add(time.Hour), 100))
+	mustDeliver(t, h, moderated(t, "evt_1", published, unspecified, time.Time{}, 100))
+	mustDeliver(t, h, moderated(t, "evt_2", held, enforcement, time.Time{}, 100))
+	mustDeliver(t, h, moderated(t, "evt_3", published, unspecified, time.Time{}, 100))
+	mustDeliver(t, h, moderated(t, "evt_4", rejected, enforcement, decidedAt, 100))
+	mustDeliver(t, h, moderated(t, "evt_5", held, enforcement, decidedAt.Add(time.Hour), 100))
 	if got := totalNotifications(t, pool); got != 0 {
 		t.Fatalf("notifications = %d, want none", got)
 	}
@@ -129,7 +151,7 @@ func TestADecisionWithoutASellerIsNotSeen(t *testing.T) {
 	mustDeliver(t, newListing(pool), envelopeOf(t, "evt_1", listingChangedType, &listingv1.ListingChanged{
 		Listing: &listingv1.Listing{
 			Id: "listing_1", Title: "Giày chạy bộ", Price: 100, Stock: 100, Status: banned,
-			Moderation: &listingv1.ModerationInfo{ReasonCode: "counterfeit", DecidedAt: timestamppb.New(decidedAt)},
+			Moderation: &listingv1.ModerationInfo{Reason: counterfeit, DecidedAt: timestamppb.New(decidedAt)},
 		},
 		ChangeType: listingv1.ChangeType_CHANGE_TYPE_UPDATED,
 	}))
@@ -144,16 +166,16 @@ func TestADecisionWithoutASellerIsNotSeen(t *testing.T) {
 func TestAHoldAfterADecisionRepeatsNothing(t *testing.T) {
 	pool := newDB(t)
 	h := newListing(pool)
-	mustDeliver(t, h, moderated(t, "evt_1", published, "", decidedAt, 100))
-	mustDeliver(t, h, moderated(t, "evt_2", held, "seller_enforcement", decidedAt, 100))
-	mustDeliver(t, h, moderated(t, "evt_3", published, "", decidedAt, 100))
+	mustDeliver(t, h, moderated(t, "evt_1", published, unspecified, decidedAt, 100))
+	mustDeliver(t, h, moderated(t, "evt_2", held, enforcement, decidedAt, 100))
+	mustDeliver(t, h, moderated(t, "evt_3", published, unspecified, decidedAt, 100))
 	one(t, pool, "seller_a")
 }
 
 func TestADeletedListingDropsItsSeenDecision(t *testing.T) {
 	pool := newDB(t)
 	h := newListing(pool)
-	mustDeliver(t, h, moderated(t, "evt_1", banned, "counterfeit", decidedAt, 100))
+	mustDeliver(t, h, moderated(t, "evt_1", banned, counterfeit, decidedAt, 100))
 	if n := seenDecisions(t, pool); n != 1 {
 		t.Fatalf("seen decisions = %d, want 1", n)
 	}
@@ -167,7 +189,7 @@ func TestADeletedListingDropsItsSeenDecision(t *testing.T) {
 func TestAFailedNoticeIsSentOnRedelivery(t *testing.T) {
 	pool, owner := newDBWithOwner(t)
 	h := newListing(pool)
-	ban := moderated(t, "evt_1", banned, "counterfeit", decidedAt, 100)
+	ban := moderated(t, "evt_1", banned, counterfeit, decidedAt, 100)
 	failInserts(t, owner)
 	requireTransient(t, deliver(h, ban))
 	if n := seenDecisions(t, pool); n != 0 {
