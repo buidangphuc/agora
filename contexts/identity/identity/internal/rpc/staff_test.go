@@ -13,6 +13,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/identity"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/staff"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
@@ -54,6 +55,7 @@ type staffRPC struct {
 	c     identityv1.StaffServiceClient
 	pool  *pgxpool.Pool
 	users *store.PostgresUserRepository
+	svc   *identity.AuthService
 	audit *staffAudit
 }
 
@@ -71,7 +73,7 @@ func newStaffRPC(t *testing.T) staffRPC {
 	conn := startWire(t, rpc.Handlers{
 		Staff: rpc.NewStaffHandler(staff.NewService(users, auditx.NewGate(audit, logger), svc), logger),
 	}, logger)
-	return staffRPC{c: identityv1.NewStaffServiceClient(conn), pool: pool, users: users, audit: audit}
+	return staffRPC{c: identityv1.NewStaffServiceClient(conn), pool: pool, users: users, svc: svc, audit: audit}
 }
 
 func ownerCtx() (context.Context, context.CancelFunc) { return mdCtx("admin,staff.manage") }
