@@ -2,6 +2,8 @@ package config_test
 
 import (
 	"os"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -65,5 +67,15 @@ func TestStrictEnvRefusesTheDefaultStorageLogin(t *testing.T) {
 	_, err := config.Load()
 	if err == nil || !strings.Contains(err.Error(), "STORAGE_ACCESS_KEY") || !strings.Contains(err.Error(), "STORAGE_SECRET_KEY") {
 		t.Fatalf("err = %v, want both storage keys refused", err)
+	}
+}
+
+func TestEnvExampleInSync(t *testing.T) {
+	_, file, _, ok := runtime.Caller(0)
+	if !ok {
+		t.Fatal("cannot locate test file")
+	}
+	if err := sdkconfig.CheckEnvExample(filepath.Join(filepath.Dir(file), "..", "..", ".env.example"), config.Settings{}); err != nil {
+		t.Fatal(err)
 	}
 }
