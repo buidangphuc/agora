@@ -29,4 +29,4 @@
 ## 7. Common
 
 - [x] 7.1 READMEs (also the root README), `AGENTS.md`, `CONTEXT_MAP.md`, `DATA_ARCHITECTURE.md`, `FEATURES.yaml`
-- [ ] 7.2 e2e on a feature env or on staging
+- [x] 7.2 e2e on a feature env or on staging
