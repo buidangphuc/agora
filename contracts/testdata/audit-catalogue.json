@@ -1,7 +1,6 @@
 {
   "actions": [
     "account.deletion_cancel",
-    "account.deletion_request",
     "ad_campaign.admin_create",
     "auth.become_seller",
     "auth.handoff_mint",

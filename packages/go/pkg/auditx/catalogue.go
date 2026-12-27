@@ -4,7 +4,6 @@ import "slices"
 
 const (
 	ActionAccountDeletionCancel   = "account.deletion_cancel"
-	ActionAccountDeletionRequest  = "account.deletion_request"
 	ActionAdCampaignAdminCreate   = "ad_campaign.admin_create"
 	ActionAuthBecomeSeller        = "auth.become_seller"
 	ActionAuthHandoffMint         = "auth.handoff_mint"
@@ -69,7 +68,6 @@ const (
 
 var actions = []string{
 	ActionAccountDeletionCancel,
-	ActionAccountDeletionRequest,
 	ActionAdCampaignAdminCreate,
 	ActionAuthBecomeSeller,
 	ActionAuthHandoffMint,

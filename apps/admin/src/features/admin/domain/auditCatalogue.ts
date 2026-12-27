@@ -1,6 +1,5 @@
 export const AUDIT_ACTIONS: ReadonlyMap<string, string> = new Map([
   ["account.deletion_cancel", "Hủy yêu cầu xóa tài khoản"],
-  ["account.deletion_request", "Yêu cầu xóa tài khoản"],
   ["ad_campaign.admin_create", "Tạo quảng cáo"],
   ["auth.become_seller", "Đăng ký bán hàng"],
   ["auth.handoff_mint", "Tạo mã chuyển phiên"],
