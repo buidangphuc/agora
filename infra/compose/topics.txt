@@ -44,3 +44,5 @@ search-indexer.engagement.events.dlq
 search-indexer.listing.events.dlq
 search-indexer.order.events.dlq
 shop.events
+shop.events.listing.dlq
+shop.events.promotion.dlq

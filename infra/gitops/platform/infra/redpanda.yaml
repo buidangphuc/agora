@@ -26,7 +26,9 @@
 #                             verification.identity; and gateway, which reads without a group.
 #   • engagement.events — PRODUCE: allow ONLY principal engagement.
 #                             CONSUME: allow groups order.dispute, search.indexer, analytics.engagement.
-#   • shop.events — PRODUCE: allow ONLY principal shop. No consumer yet.
+#   • shop.events — PRODUCE: allow ONLY principal shop. No consumer yet; step S2 adds listing and promotion.
+#   • shop.events.listing.dlq — PRODUCE/CONSUME: allow ONLY listing (step S2).
+#   • shop.events.promotion.dlq — PRODUCE/CONSUME: allow ONLY promotion (step S2).
 #   • referral.events — PRODUCE: allow ONLY principal referral.
 #                             CONSUME: allow group promotion.referral.
 # Mirrors the network-layer default-deny in chart NetworkPolicy: only the
@@ -99,6 +101,7 @@ spec:
 #   chat.events      produced by chat                  consumed by notification (+ .dlq), gateway (live rooms)
 #   listing.events   produced by listing (outbox)       consumed by search indexer, notification (+ .dlq)
 #   identity.events  produced by identity (outbox)     consumed by gateway (revocation denylist) and the erasure consumers
+#   shop.events      produced by shop (outbox)         consumed by listing and promotion from step S2 (+ .listing.dlq, .promotion.dlq)
 #   analytics.events — producers/consumers per their services
 apiVersion: batch/v1
 kind: Job
@@ -138,6 +141,7 @@ spec:
                        payment.events.promotion.dlq \
                        referral.events.notification.dlq \
                        identity.events.search.dlq identity.events.shop.dlq \
+                       shop.events.listing.dlq shop.events.promotion.dlq \
                        identity.events.analytics-relay.dlq identity.events.eval.dlq \
                        identity.events.analytics.dlq identity.events.recsys.dlq identity.events.ai.dlq \
                        identity.events.listing.dlq identity.events.verification.dlq \
