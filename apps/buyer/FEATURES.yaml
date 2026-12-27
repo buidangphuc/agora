@@ -2929,6 +2929,40 @@ features:
         - "apps/buyer/src/features/listing/SpecsSection.test.tsx::shows the options of the selected variant with their labels"
     notes: "variant-options (variant-options): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: listing.return-window-the-page-and-the-system-agree
+    title: "Return window: The page and the system agree"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change silent-reasons-and-frozen-sellers (ui-product-detail): Return window: The page and the system agree"
+    entry_route: /listing/[id]
+    services: [buyer, order]
+    acceptance:
+      - "When the product page is rendered and the default of `RETURN_WINDOW` is read from the source of `order`"
+      - "Then both are 15 days"
+    tags: [listing, returns]
+    status: not-testable
+    tests:
+      integration:
+        - "apps/buyer/src/domain/returnWindow.contract.test.ts::the page states the return window of order"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.return-window-an-unreadable-default-is-an-error
+    title: "Return window: An unreadable default is an error"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change silent-reasons-and-frozen-sellers (ui-product-detail): Return window: An unreadable default is an error"
+    entry_route: /listing/[id]
+    services: [buyer, order]
+    acceptance:
+      - "When the default of `RETURN_WINDOW` cannot be found in the source of `order`"
+      - "Then the test fails instead of passing without a comparison"
+    tags: [listing, returns]
+    status: not-testable
+    tests:
+      integration:
+        - "apps/buyer/src/domain/returnWindow.contract.test.ts::a missing default fails"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: listing.an-unknown-variant-id-falls-back-safely
     title: "An unknown variant id falls back safely"
     persona: buyer

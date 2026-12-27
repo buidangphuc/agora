@@ -7,16 +7,16 @@
 
 ## 2. Promotion
 
-- [ ] 2.1 Red: status store, order of events, consumer from the start of the topic, erasure
-- [ ] 2.2 Migration 0002, consumer group `promotion.account-status`, dead-letter topic in compose and in the cluster
-- [ ] 2.3 Red: renewal of a banned and a suspended seller, a ban between the two halves
-- [ ] 2.4 Renewal sweep and ad query
+- [x] 2.1 Red: status store, order of events, consumer from the start of the topic, erasure
+- [x] 2.2 Migration 0002, consumer group `promotion.account-status`, dead-letter topic in compose and in the cluster
+- [x] 2.3 Red: renewal of a banned and a suspended seller, a ban between the two halves
+- [x] 2.4 Renewal sweep and ad query
 
 ## 3. Buyer app
 
-- [ ] 3.1 The product page says 15 days
+- [x] 3.1 The product page says 15 days
 
 ## 4. Common
 
-- [ ] 4.1 READMEs, `FEATURES.yaml`, `DATA_ARCHITECTURE.md`
+- [x] 4.1 READMEs, `FEATURES.yaml`, `DATA_ARCHITECTURE.md`
 - [ ] 4.2 e2e on staging: `listing_moderation.feature`, `seller_plans.feature`, `buyer_sponsored_slots.feature`
