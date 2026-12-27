@@ -8417,6 +8417,488 @@ features:
       unit:
         - "contexts/identity/identity/internal/identity/labeler_register_test.go::TestRegisterWithLabelerRoleYieldsBuyer"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-groups-staff-catalogue-the-code-and-the-file-agree
+    title: "Staff catalogue: The code and the file agree"
+    persona: admin
+    priority: P1
+    summary: "Staff catalogue: The code and the file agree (change staff-groups-voucher-team)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the names, areas and flags of `staffperm` are compared with the file"
+      - "Then they are equal, and a name that is missing on one side fails the test"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/staffperm/catalogue_test.go::TestCatalogueEqualsTheContractFile"
+        - "apps/admin/src/domain/staffPermissions.contract.test.ts::the labels cover the contract file"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-groups-staff-catalogue-no-clash-with-other-scopes
+    title: "Staff catalogue: No clash with other scopes"
+    persona: admin
+    priority: P1
+    summary: "Staff catalogue: No clash with other scopes (change staff-groups-voucher-team)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the catalogue is compared with the service-only scopes and the scopes of buyer, seller and labeler"
+      - "Then no name is in both, and `staff.manage` is not grantable to a group"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/authz/staff_scopes_test.go::TestStaffPermissionsClashWithNoOtherScope"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-groups-staff-token-the-union-of-two-groups
+    title: "Staff token: The union of two groups"
+    persona: admin
+    priority: P1
+    summary: "Staff token: The union of two groups (change staff-groups-voucher-team)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of a group with `voucher.view` and `voucher.edit` and of a group with `campaign.view` signs in and later refreshes"
+      - "Then both tokens carry the three permissions, `listing.read` and `search:read`, and nothing else"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/staff_token_test.go::TestAStaffTokenCarriesTheUnionOfItsGroups"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-groups-staff-token-no-group
+    title: "Staff token: No group"
+    persona: admin
+    priority: P1
+    summary: "Staff token: No group (change staff-groups-voucher-team)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a staff account without a group signs in"
+      - "Then the token carries only `listing.read` and `search:read`"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/staff_token_test.go::TestAStaffMemberWithoutAGroupReadsLikeAVisitor"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-groups-staff-token-the-owner-holds-the-catalogue
+    title: "Staff token: The owner holds the catalogue"
+    persona: admin
+    priority: P1
+    summary: "Staff token: The owner holds the catalogue (change staff-groups-voucher-team)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the owner signs in"
+      - "Then the token carries every name of the catalogue and every scope of before"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/authz/staff_scopes_test.go::TestTheOwnerHoldsTheWholeCatalogue"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-groups-staff-token-a-restricted-member-loses-the-permissions
+    title: "Staff token: A restricted member loses the permissions"
+    persona: admin
+    priority: P1
+    summary: "Staff token: A restricted member loses the permissions (change staff-groups-voucher-team)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member with status `restricted` signs in"
+      - "Then the token carries no permission of the catalogue"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/authz/staff_scopes_test.go::TestOnlyAnActiveAccountHasStaffPermissions"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-groups-staff-token-it-lives-15-minutes
+    title: "Staff token: It lives 15 minutes"
+    persona: admin
+    priority: P1
+    summary: "Staff token: It lives 15 minutes (change staff-groups-voucher-team)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a staff member, the owner and a buyer sign in and refresh, with a token life of one hour configured"
+      - "Then the first two get 15 minutes and the buyer one hour"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/staff_token_test.go::TestTokensOfStaffAndOwnerLive15Minutes"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-groups-staff-token-a-removal-during-a-sign-in
+    title: "Staff token: A removal during a sign-in"
+    persona: admin
+    priority: P1
+    summary: "Staff token: A removal during a sign-in (change staff-groups-voucher-team)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When 20 sign-ins of a member run while the member is taken out of the group"
+      - "Then no session that is still valid afterwards was created with the permission"
+    tags: [staff]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/staff_pg_test.go::TestARemovalDuringSignInsLeavesNoLiveSessionWithTheRight"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-groups-staff-group-it-is-created-and-listed
+    title: "Staff group: It is created and listed"
+    persona: admin
+    priority: P1
+    summary: "Staff group: It is created and listed (change staff-groups-voucher-team)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the owner creates \"Đội voucher\" with `voucher.view` and `voucher.edit` and lists the groups"
+      - "Then the list has it with both permissions and 0 members, and the audit log has `staff_group.create`"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/staff_test.go::TestTheOwnerCreatesAGroup"
+      integration:
+        - "contexts/identity/identity/internal/store/staff_pg_test.go::TestGroupsAreListedWithPermissionsAndMembers"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-groups-staff-group-refused-permissions
+    title: "Staff group: Refused permissions"
+    persona: admin
+    priority: P1
+    summary: "Staff group: Refused permissions (change staff-groups-voucher-team)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a group is created with `staff.manage`, with `audit.write`, with `admin`, with `voucher.fly`, or with `voucher.edit` without `voucher.view`"
+      - "Then each call fails with `INVALID_ARGUMENT`, no group exists and nothing is audited"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/staff_test.go::TestAGroupRefusesPermissionsThatAreNotGrantable"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-groups-staff-group-a-taken-name
+    title: "Staff group: A taken name"
+    persona: admin
+    priority: P1
+    summary: "Staff group: A taken name (change staff-groups-voucher-team)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a second group is created with the name in other letters"
+      - "Then it fails with `ALREADY_EXISTS`"
+    tags: [staff]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/staff_pg_test.go::TestAGroupNameIsTakenIgnoringCase"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-groups-staff-account-the-first-sign-in
+    title: "Staff account: The first sign-in"
+    persona: admin
+    priority: P1
+    summary: "Staff account: The first sign-in (change staff-groups-voucher-team)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the owner creates a member in \"Đội voucher\" and the member signs in with the one-time password"
+      - "Then the token has no scope until the password is changed, and afterwards the permissions of the group"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/staff_token_test.go::TestAStaffMemberChangesTheOneTimePasswordFirst"
+        - "contexts/identity/identity/internal/rpc/staff_test.go::TestTheOwnerCreatesAStaffAccount"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-groups-staff-account-a-taken-identifier
+    title: "Staff account: A taken identifier"
+    persona: admin
+    priority: P1
+    summary: "Staff account: A taken identifier (change staff-groups-voucher-team)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the owner creates a member with the phone number of a buyer"
+      - "Then it fails with `ALREADY_EXISTS` and the buyer is unchanged"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/staff_test.go::TestAStaffAccountNeedsAFreeIdentifier"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-groups-staff-account-it-is-not-a-customer
+    title: "Staff account: It is not a customer"
+    persona: admin
+    priority: P1
+    summary: "Staff account: It is not a customer (change staff-groups-voucher-team)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When an account with the role `staff` exists and the account figures are read"
+      - "Then the figures do not count it"
+    tags: [staff]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/staff_pg_test.go::TestStaffAreNotCountedAsCustomers"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-groups-staff-groups-a-removal-ends-the-sessions
+    title: "Staff groups: A removal ends the sessions"
+    persona: admin
+    priority: P1
+    summary: "Staff groups: A removal ends the sessions (change staff-groups-voucher-team)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member with 2 sessions is taken out of one of two groups"
+      - "Then both sessions are revoked with one event each, and the next sign-in has the smaller set"
+    tags: [staff]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/staff_pg_test.go::TestTakingAGroupAwayRevokesEverySession"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-groups-staff-groups-an-addition-ends-nothing
+    title: "Staff groups: An addition ends nothing"
+    persona: admin
+    priority: P1
+    summary: "Staff groups: An addition ends nothing (change staff-groups-voucher-team)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member gets one more group"
+      - "Then no session is revoked and the next refresh has the larger set"
+    tags: [staff]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/staff_pg_test.go::TestAddingAGroupRevokesNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-groups-staff-groups-not-a-member-of-staff
+    title: "Staff groups: Not a member of staff"
+    persona: admin
+    priority: P1
+    summary: "Staff groups: Not a member of staff (change staff-groups-voucher-team)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the owner sets groups for a buyer, for the owner account and for an unknown id"
+      - "Then each call fails with `NOT_FOUND` and nothing is stored"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/staff_test.go::TestGroupsAreOnlyForStaffAccounts"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-groups-staff-groups-two-changes-at-once
+    title: "Staff groups: Two changes at once"
+    persona: admin
+    priority: P1
+    summary: "Staff groups: Two changes at once (change staff-groups-voucher-team)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When two changes of the same member run at the same time"
+      - "Then the groups equal one of the two sets"
+    tags: [staff]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/staff_pg_test.go::TestTwoChangesOfOneMemberDoNotMix"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-groups-staff-access-who-is-refused
+    title: "Staff access: Who is refused"
+    persona: admin
+    priority: P1
+    summary: "Staff access: Who is refused (change staff-groups-voucher-team)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a visitor, a buyer, a seller, a labeler, a voucher member and a token with `admin` but without `staff.manage` call each RPC"
+      - "Then the visitor gets `UNAUTHENTICATED`, the others `PERMISSION_DENIED`"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/staff_test.go::TestStaffServiceIsForTheOwnerOnly"
+        - "edge/gateway/internal/edge/staff_policy_test.go::TestStaffProceduresNeedStaffManage"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-groups-staff-access-audit-is-down
+    title: "Staff access: Audit is down"
+    persona: admin
+    priority: P1
+    summary: "Staff access: Audit is down (change staff-groups-voucher-team)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the audit write fails for each of the three changes"
+      - "Then the call fails with `UNAVAILABLE` and no account, group or membership is stored"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/staff_test.go::TestAStaffChangeWithoutAuditIsRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-groups-staff-access-the-entry-holds-no-contact-data
+    title: "Staff access: The entry holds no contact data"
+    persona: admin
+    priority: P1
+    summary: "Staff access: The entry holds no contact data (change staff-groups-voucher-team)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member is created with a phone number and set to other groups"
+      - "Then no audit metadata holds the number, the name or the password"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/staff_test.go::TestStaffAuditEntriesHoldNoContactData"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-groups-work-account-refused-ways-out
+    title: "Work account: Refused ways out"
+    persona: admin
+    priority: P1
+    summary: "Work account: Refused ways out (change staff-groups-voucher-team)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a staff member calls `BecomeSeller` and `CreateHandoffCode`"
+      - "Then both fail with `PERMISSION_DENIED`, and the roles are still `[\"staff\"]`"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/staff_account_test.go::TestAStaffAccountCannotSellOrHandOff"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-groups-work-account-register
+    title: "Work account: Register"
+    persona: admin
+    priority: P1
+    summary: "Work account: Register (change staff-groups-voucher-team)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a visitor registers with the role `staff`"
+      - "Then the account has the role `buyer`"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/staff_account_test.go::TestRegisterDoesNotMakeStaff"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-groups-work-account-erasure
+    title: "Work account: Erasure"
+    persona: admin
+    priority: P1
+    summary: "Work account: Erasure (change staff-groups-voucher-team)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the account of a member is erased"
+      - "Then no membership of it is left"
+    tags: [staff]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/staff_pg_test.go::TestTheErasureDeletesMemberships"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-groups-voucher-team-from-the-group-to-the-voucher
+    title: "Voucher team: From the group to the voucher"
+    persona: admin
+    priority: P1
+    summary: "Voucher team: From the group to the voucher (change staff-groups-voucher-team)"
+    entry_route: /admin/staff
+    services: [identity, gateway, promotion, admin, audit]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the owner creates the group \"Đội voucher\" and a member on the screens, and the member signs in and changes the password"
+      - "Then the member lands on the vouchers, sees one menu item, and creates and stops a voucher"
+    tags: [staff]
+    status: automated
+    covered_by: "admin/staff_groups.feature::Voucher team: From the group to the voucher"
+  - id: identity.staff-groups-voucher-team-everything-else-is-refused
+    title: "Voucher team: Everything else is refused"
+    persona: admin
+    priority: P1
+    summary: "Voucher team: Everything else is refused (change staff-groups-voucher-team)"
+    entry_route: /admin/staff
+    services: [identity, gateway, promotion, admin, audit]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the member opens `/admin/users` and `/admin/campaigns` and calls `ListUsers`, `ListCampaigns` and `ResolvePayout`"
+      - "Then the pages say \"Không có quyền\" and the calls answer HTTP 403"
+    tags: [staff]
+    status: automated
+    covered_by: "admin/staff_groups.feature::Voucher team: Everything else is refused"
+  - id: identity.staff-groups-voucher-team-the-right-is-taken-away
+    title: "Voucher team: The right is taken away"
+    persona: admin
+    priority: P1
+    summary: "Voucher team: The right is taken away (change staff-groups-voucher-team)"
+    entry_route: /admin/staff
+    services: [identity, gateway, promotion, admin, audit]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the owner takes the group away while the member is signed in"
+      - "Then a call with the old token answers HTTP 401 within 10 seconds, and the audit log has the grant and the removal"
+    tags: [staff]
+    status: automated
+    covered_by: "admin/staff_groups.feature::Voucher team: The right is taken away"
   - id: identity.labeler-role-a-labeler-token-carries-exactly-one-scope
     title: "A labeler token carries exactly one scope"
     persona: admin

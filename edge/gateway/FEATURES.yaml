@@ -3785,7 +3785,7 @@ features:
     entry_route: /
     services: [gateway, promotion]
     acceptance:
-      - "When a visitor, a token with `admin` only and a token with `promotion.admin` call `DeleteVoucher` through the gateway"
+      - "When a visitor, a token with `admin` and `promotion.admin` and a token with `voucher.edit` call `DeleteVoucher` through the gateway"
       - "Then the answers are HTTP 401, 403 and 200, and `promotion` receives one call"
     tags: [platform-voucher-delete]
     status: not-testable
@@ -3797,6 +3797,78 @@ features:
         - "edge/gateway/internal/edge/policy_test.go::TestAdminProceduresPinnedSet"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: edge.staff-groups-staff-edge-each-procedure-needs-its-permission
+    title: "Staff edge: Each procedure needs its permission"
+    persona: admin
+    priority: P1
+    summary: "Staff edge: Each procedure needs its permission (change staff-groups-voucher-team)"
+    entry_route: /
+    services: [gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a voucher member and a campaign member call the six procedures through the gateway"
+      - "Then each is forwarded only for the member with its permission, and the other gets HTTP 403"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/staff_policy_test.go::TestPromotionProceduresNeedTheirStaffPermission"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: edge.staff-groups-staff-edge-old-scopes-are-refused
+    title: "Staff edge: Old scopes are refused"
+    persona: admin
+    priority: P1
+    summary: "Staff edge: Old scopes are refused (change staff-groups-voucher-team)"
+    entry_route: /
+    services: [gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a token with `admin` and `promotion.admin` only, and a request without a token, call the six procedures"
+      - "Then the answers are HTTP 403 and 401, and `promotion` gets no call"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/staff_policy_test.go::TestOldAdminScopesOpenNoPromotionProcedure"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: edge.staff-groups-staff-edge-only-the-owner-reaches-staffservice
+    title: "Staff edge: Only the owner reaches StaffService"
+    persona: admin
+    priority: P1
+    summary: "Staff edge: Only the owner reaches StaffService (change staff-groups-voucher-team)"
+    entry_route: /
+    services: [gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the owner, a voucher member and a visitor call each RPC"
+      - "Then the owner is forwarded, the others get HTTP 403 and 401"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/staff_policy_test.go::TestStaffProceduresNeedStaffManage"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: edge.staff-groups-staff-edge-a-change-is-not-sent-twice
+    title: "Staff edge: A change is not sent twice"
+    persona: admin
+    priority: P1
+    summary: "Staff edge: A change is not sent twice (change staff-groups-voucher-team)"
+    entry_route: /
+    services: [gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When `identity` answers `UNAVAILABLE` to `CreateStaff`"
+      - "Then it receives one call and the client gets the failure"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/write_once_test.go::TestStaffChangesAreSentOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: edge.xu-account.xu-5-a-visitor-cannot-check-in
     title: "XU-5 A visitor cannot check in"
     persona: buyer

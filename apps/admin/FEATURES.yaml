@@ -520,15 +520,252 @@ features:
       login: buyer
     acceptance:
       - "When a signed-in buyer opens `/admin/audit` in the browser"
-      - "Then the page shows \"Cần tài khoản Quản trị\" and no audit table"
+      - "Then the page shows \"Tài khoản chưa được giao quyền\" and no audit table"
     tags: [admin, audit]
     status: not-testable
     tests:
       unit:
         - "apps/admin/src/app/admin/audit/page.test.tsx::renders 403 for a non-admin (Non-admin sees the 403 result)"
-        - "apps/admin/src/app/admin/layout.test.tsx::shows Không có quyền to a signed-in user without the admin scope"
+        - "apps/admin/src/app/admin/layout.test.tsx::tells a signed-in user without any permission"
     notes: "frontend-audit-viewer: VERIFIED BY the tests above; no e2e scenario."
 
+  - id: admin.staff-groups-admin-areas-the-menu-of-a-voucher-member
+    title: "Admin areas: The menu of a voucher member"
+    persona: admin
+    priority: P1
+    summary: "Admin areas: The menu of a voucher member (change staff-groups-voucher-team)"
+    entry_route: /admin/staff
+    services: [admin, identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the shell is drawn for a token with `voucher.view` and `voucher.edit`"
+      - "Then it shows \"Voucher sàn\" and no other item"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/domain/areas.test.ts::a voucher member sees one item"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: admin.staff-groups-admin-areas-the-menu-of-the-owner
+    title: "Admin areas: The menu of the owner"
+    persona: admin
+    priority: P1
+    summary: "Admin areas: The menu of the owner (change staff-groups-voucher-team)"
+    entry_route: /admin/staff
+    services: [admin, identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the shell is drawn for the owner"
+      - "Then it shows every item of before, and \"Nhân viên\" and \"Nhóm quyền\""
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/domain/areas.test.ts::the owner sees every area"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: admin.staff-groups-admin-areas-the-start-page
+    title: "Admin areas: The start page"
+    persona: admin
+    priority: P1
+    summary: "Admin areas: The start page (change staff-groups-voucher-team)"
+    entry_route: /admin/staff
+    services: [admin, identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a voucher member, a campaign member, a labeler and the owner sign in without a return address, and a voucher member finishes the forced password change"
+      - "Then they land on `/admin/vouchers`, `/admin/campaigns`, `/label`, `/admin/cockpit` and `/admin/vouchers`"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/domain/areas.test.ts::each person starts on the first page they may open"
+        - "apps/admin/src/features/auth/changePasswordActions.test.ts::a voucher member lands on the vouchers"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: admin.staff-groups-admin-areas-no-page-is-forgotten
+    title: "Admin areas: No page is forgotten"
+    persona: admin
+    priority: P1
+    summary: "Admin areas: No page is forgotten (change staff-groups-voucher-team)"
+    entry_route: /admin/staff
+    services: [admin, identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a `page.tsx` below `/admin` or `/label` is not in the list"
+      - "Then the test fails and names the file"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/domain/areas.test.ts::every page file is in the list"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: admin.staff-groups-admin-guard-a-foreign-area
+    title: "Admin guard: A foreign area"
+    persona: admin
+    priority: P1
+    summary: "Admin guard: A foreign area (change staff-groups-voucher-team)"
+    entry_route: /admin/staff
+    services: [admin, identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a voucher member opens `/admin/users`, `/admin/campaigns` and `/api/admin/metrics`, and a labeler opens `/admin/vouchers`"
+      - "Then the pages lead to \"Không có quyền\" and the API answers HTTP 403"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/middleware.areas.test.ts::a foreign area is refused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: admin.staff-groups-admin-guard-an-unknown-path
+    title: "Admin guard: An unknown path"
+    persona: admin
+    priority: P1
+    summary: "Admin guard: An unknown path (change staff-groups-voucher-team)"
+    entry_route: /admin/staff
+    services: [admin, identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the owner opens `/admin/nothing`"
+      - "Then it is refused"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/middleware.areas.test.ts::an unlisted path is refused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: admin.staff-groups-admin-guard-no-permission
+    title: "Admin guard: No permission"
+    persona: admin
+    priority: P1
+    summary: "Admin guard: No permission (change staff-groups-voucher-team)"
+    entry_route: /admin/staff
+    services: [admin, identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a staff member without a group signs in"
+      - "Then the page says \"Tài khoản chưa được giao quyền\" and offers only to sign out"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/middleware.areas.test.ts::a member without a group is told so"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: admin.staff-groups-admin-guard-view-only
+    title: "Admin guard: View only"
+    persona: admin
+    priority: P1
+    summary: "Admin guard: View only (change staff-groups-voucher-team)"
+    entry_route: /admin/staff
+    services: [admin, identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member with `voucher.view` only opens the list and a voucher, and calls the actions to create, change, stop and delete"
+      - "Then no control for a change is drawn, and each action answers \"Không có quyền\" without a call to the gateway"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/vouchers/VoucherViewOnly.test.tsx::a viewer sees no control"
+        - "apps/admin/src/features/vouchers/actions.test.ts::a viewer cannot change a voucher"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: admin.staff-groups-admin-guard-the-xu-report
+    title: "Admin guard: The xu report"
+    persona: admin
+    priority: P1
+    summary: "Admin guard: The xu report (change staff-groups-voucher-team)"
+    entry_route: /admin/staff
+    services: [admin, identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a voucher member opens the voucher list"
+      - "Then the card of the xu liability is neither drawn nor requested"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/vouchers/VoucherViewOnly.test.tsx::the xu card is for the owner"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: admin.staff-groups-staff-pages-a-group-from-checkboxes
+    title: "Staff pages: A group from checkboxes"
+    persona: admin
+    priority: P1
+    summary: "Staff pages: A group from checkboxes (change staff-groups-voucher-team)"
+    entry_route: /admin/staff
+    services: [admin, identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the owner ticks \"Tạo và sửa voucher\""
+      - "Then \"Xem voucher\" is ticked too, and the group is created with both"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/staff/CreateGroupForm.test.tsx::edit ticks view"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: admin.staff-groups-staff-pages-the-one-time-password
+    title: "Staff pages: The one-time password"
+    persona: admin
+    priority: P1
+    summary: "Staff pages: The one-time password (change staff-groups-voucher-team)"
+    entry_route: /admin/staff
+    services: [admin, identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the owner creates a member"
+      - "Then the password is shown once with the note to hand it over, and is not in the address or the list"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/staff/CreateStaffForm.test.tsx::shows the one-time password once"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: admin.staff-groups-staff-pages-a-refused-call
+    title: "Staff pages: A refused call"
+    persona: admin
+    priority: P1
+    summary: "Staff pages: A refused call (change staff-groups-voucher-team)"
+    entry_route: /admin/staff
+    services: [admin, identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the gateway answers that the identifier or the name is taken"
+      - "Then the message is beside the field and the typed values stay"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/staff/CreateStaffForm.test.tsx::a taken identifier is shown beside the field"
+        - "apps/admin/src/features/staff/CreateGroupForm.test.tsx::a taken name is shown beside the field"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: admin.staff-groups-staff-pages-other-people
+    title: "Staff pages: Other people"
+    persona: admin
+    priority: P1
+    summary: "Staff pages: Other people (change staff-groups-voucher-team)"
+    entry_route: /admin/staff
+    services: [admin, identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a voucher member calls the server actions of both pages"
+      - "Then each answers \"Không có quyền\" without a call to the gateway"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/staff/actions.test.ts::only the owner may call the actions"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: frontend-audit-viewer.rows-show-the-five-columns
     title: "Rows show the five columns"
     persona: admin
@@ -6307,7 +6544,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/admin/src/app/admin/layout.test.tsx::shows Không có quyền to a signed-in user without the admin scope"
+        - "apps/admin/src/app/admin/layout.test.tsx::tells a signed-in user without any permission"
         - "apps/admin/src/app/admin/payouts/page.test.tsx::does not list payouts without the admin scope"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 

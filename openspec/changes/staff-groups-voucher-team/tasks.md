@@ -4,7 +4,7 @@
 
 ## 2. E2e first
 
-- [ ] 2.1 `admin/staff_groups.feature`: the voucher team can, and cannot do anything else
+- [x] 2.1 `admin/staff_groups.feature`: the voucher team can, and cannot do anything else
 
 ## 3. identity
 
@@ -21,11 +21,11 @@
 
 ## 5. Admin app
 
-- [ ] 5.1 Red, then code: `areas.ts`, menu, start page, guard
-- [ ] 5.2 Red, then code: voucher and campaign pages
-- [ ] 5.3 Red, then code: pages "Nhân viên" and "Nhóm quyền"
+- [x] 5.1 Red, then code: `areas.ts`, menu, start page, guard
+- [x] 5.2 Red, then code: voucher and campaign pages
+- [x] 5.3 Red, then code: pages "Nhân viên" and "Nhóm quyền"
 
 ## 6. Common
 
-- [ ] 6.1 READMEs, `FEATURES.yaml`
+- [x] 6.1 READMEs, `FEATURES.yaml`
 - [ ] 6.2 e2e on a feature env or on staging
