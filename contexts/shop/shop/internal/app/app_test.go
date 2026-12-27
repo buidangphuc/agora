@@ -22,7 +22,11 @@ func settings(port int, url string) config.Settings {
 		Postgres: sdkconfig.Postgres{URL: url},
 		Kafka:    sdkconfig.Kafka{Brokers: "127.0.0.1:1"},
 		Audit:    sdkconfig.Audit{Addr: "127.0.0.1:1"},
-		Shop:     config.Shop{EventsTopic: "shop.events"},
+		Storage:  config.Storage{Endpoint: "127.0.0.1:1", Bucket: "shop-images"},
+		Shop: config.Shop{
+			EventsTopic: "shop.events", IdentityTopic: "identity.events",
+			ErasureGroup: "shop.erasure", ErasureDLQTopic: "identity.events.shop.dlq",
+		},
 	}
 }
 
