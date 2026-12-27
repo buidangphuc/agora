@@ -20,9 +20,9 @@
 
 ## 5. Seller app
 
-- [ ] 5.1 Wallet page, payout button, texts of the fee
+- [x] 5.1 Wallet page, payout button, texts of the fee
 
 ## 6. Common
 
-- [ ] 6.1 READMEs, ADR-0009, `FEATURES.yaml`, `DATA_ARCHITECTURE.md`
+- [x] 6.1 READMEs, ADR-0009, `FEATURES.yaml`, `DATA_ARCHITECTURE.md`
 - [ ] 6.2 e2e on a feature env or on staging

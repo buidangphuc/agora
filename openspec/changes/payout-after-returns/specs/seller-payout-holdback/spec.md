@@ -79,7 +79,7 @@ A PENDING payout SHALL be completed only while `balance + fees >= held`, where `
 #### Scenario: Wallet: More than is free
 - **WHEN** a seller types an amount above the withdrawable one and below the balance
 - **THEN** the form refuses it without a call
-- **VERIFIED BY**: `apps/seller/src/app/seller/wallet/PayoutButton.test.tsx` `refuses an amount above what can be paid out`
+- **VERIFIED BY**: `apps/seller/src/features/seller/PayoutButton.test.tsx` `refuses an amount above what can be paid out`
 
 ## MODIFIED Requirements
 

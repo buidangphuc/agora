@@ -128,7 +128,7 @@ shortens them, and it points the services at the fakes the tests control:
 
 - `listing`, `order`: 20s reservation TTL, 2s sweep, short payment, return and shipping deadlines.
   Only uncommitted holds expire that fast; placed orders are committed and immune to the sweep.
-- `order`: `RETURN_WINDOW=20s`, so a completed sale leaves the payout hold in seconds.
+- `order`: `RETURN_WINDOW=20s`, so the returns of a completed sale end, and its money can be paid out, in seconds.
 - `search-indexer`: 30s tombstone TTL, 2s purge interval.
 - `ai`: the `llm-fake` provider, a 200 ms recommendation budget.
 - `search` and its indexer: `modelserve` in front of `tei-fake`.

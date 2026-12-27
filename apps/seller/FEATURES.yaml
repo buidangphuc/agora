@@ -1656,7 +1656,7 @@ features:
     persona: seller
     priority: P1
     summary: >-
-      /seller/wallet shows the balance and a ledger Table; Rút tiền opens a confirm Modal that asks for the bank details, is disabled with an
+      /seller/wallet shows what can be paid out, what is held and a ledger Table; Rút tiền opens a confirm Modal that asks for the bank details, is disabled with an
       explanation at zero balance and reports pending then a toast.
     entry_route: /seller/wallet
     services: [seller, payment]
@@ -1666,14 +1666,44 @@ features:
       key_elements:
         payout_button: "role:button=Rút tiền"
     acceptance:
-      - Given a seller with a positive balance activates "Rút tiền" and confirms, then the confirm button is pending then disabled, a success toast appears and the balance and ledger refresh
-      - Given the balance is 0, then the payout Button is disabled with aria-disabled="true" and explains why
+      - Given a seller with money that can be paid out activates "Rút tiền" and confirms, then the confirm button is pending then disabled, a success toast appears and the balance and ledger refresh
+      - Given nothing can be paid out, then the payout Button is disabled with aria-disabled="true" and explains why
     tags: [seller, fintech]
     status: not-testable
     tests:
       unit:
         - "apps/seller/src/features/seller/PayoutButton.test.tsx::asks for confirmation first, then pends and toasts"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller-payout.shows-what-is-free-and-held
+    title: "Wallet: Free and held money"
+    persona: seller
+    priority: P1
+    entry_route: /seller/wallet
+    services: [seller, payment]
+    acceptance:
+      - "Wallet: Free and held money"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/wallet/page.test.tsx::shows what can be paid out and what is held"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-payout.more-than-is-free
+    title: "Wallet: More than is free"
+    persona: seller
+    priority: P1
+    entry_route: /seller/wallet
+    services: [seller]
+    acceptance:
+      - "Wallet: More than is free"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/PayoutButton.test.tsx::refuses an amount above what can be paid out"
+    notes: "VERIFIED BY the test above; no e2e scenario."
 
   - id: seller-payout.the-dialog-sends-the-bank-details-to-requestpayout
     title: "Seller payout: The dialog sends the bank details to RequestPayout"
@@ -3478,7 +3508,7 @@ features:
       login: seller
     acceptance:
       - "When `Subscribe` fails with FAILED_PRECONDITION because the balance of 100000 VND is below the PRO price 199000"
-      - "Then the seller sees `Số dư có thể rút không đủ để trả gói này.` with a `Xem ví` link to `/seller/wallet`, an error toast appears and after reload the current plan is still FREE"
+      - "Then the seller sees `Số dư ví không đủ để trả gói này.` with a `Xem ví` link to `/seller/wallet`, an error toast appears and after reload the current plan is still FREE"
     tags: [seller, promo]
     status: not-testable
     tests:
@@ -3497,7 +3527,7 @@ features:
     preconditions:
       login: seller
     acceptance:
-      - "When a seller with a withdrawable balance of at least 199000 VND confirms the PRO upgrade"
+      - "When a seller with a wallet balance of at least 199000 VND confirms the PRO upgrade"
       - "Then after reload PRO is the current plan with `Hết hạn ngày` 30 days ahead, and the wallet ledger shows one subscription debit of 199000"
     tags: [seller, promo]
     status: automated

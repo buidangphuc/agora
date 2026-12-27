@@ -1043,6 +1043,36 @@ features:
         - "contexts/payment/payment/internal/store/holdback_test.go::TestAHeldSaleIsHeldNetOfItsDeductions"
     notes: "VERIFIED BY the test above; no e2e scenario."
 
+  - id: payment.payout-after-returns.payouts-at-once
+    title: "Payout hold: Payouts at the same time"
+    persona: seller
+    priority: P1
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "Payout hold: Payouts at the same time"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/holdback_test.go::TestHold_ConcurrentPayoutsCannotOverdraw"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: payment.payout-after-returns.refusal
+    title: "Payout refusal: Too much and held"
+    persona: seller
+    priority: P1
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "Payout refusal: Too much and held"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/ledger_integrity_test.go::TestPayoutRefusalsHeldVsInsufficient"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
   - id: payment.payout-after-returns.payout-cover-fee
     title: "Payout cover: A plan fee took held money"
     persona: seller
@@ -1086,6 +1116,7 @@ features:
     tests:
       unit:
         - "contexts/payment/payment/internal/rpc/wallet_balance_test.go::TestTheWalletSplitsFreeAndHeldMoney"
+        - "apps/seller/src/app/seller/wallet/page.test.tsx::shows what can be paid out and what is held"
     notes: "VERIFIED BY the test above; no e2e scenario."
 
   - id: payment.payout-after-returns.wallet-held-used-by-fee
@@ -1101,6 +1132,36 @@ features:
     tests:
       unit:
         - "contexts/payment/payment/internal/rpc/wallet_balance_test.go::TestHeldMoneyIsAtMostTheBalance"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: payment.payout-after-returns.fee-above-balance
+    title: "Fee balance: Above the balance"
+    persona: seller
+    priority: P1
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "Fee balance: Above the balance"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/seller_fee_test.go::TestChargeSellerFee"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: payment.payout-after-returns.fee-concurrent
+    title: "Fee balance: Fees and payouts at the same time"
+    persona: seller
+    priority: P1
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "Fee balance: Fees and payouts at the same time"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/seller_fee_test.go::TestChargeSellerFeeConcurrentWithPayout"
     notes: "VERIFIED BY the test above; no e2e scenario."
 
   - id: payment.payout-after-returns.fee-held-money
