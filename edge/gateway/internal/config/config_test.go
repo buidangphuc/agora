@@ -3,6 +3,7 @@ package config_test
 import (
 	"os"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -511,5 +512,17 @@ func TestChatEventsTopic(t *testing.T) {
 		if s.Chat.Topic != want {
 			t.Errorf("CHAT_EVENTS_TOPIC=%q gives %q, want %q", set, s.Chat.Topic, want)
 		}
+	}
+}
+
+func TestVisitorsReadShops(t *testing.T) {
+	baseEnv(t)
+	s, err := config.Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	got := s.PublicScopesList()
+	if !slices.Contains(got, "shop.read") || slices.Contains(got, "shop.write") {
+		t.Errorf("public scopes = %v, want shop.read and not shop.write", got)
 	}
 }
