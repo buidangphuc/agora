@@ -60,6 +60,10 @@ func TestTheSweepClosesOnlyOrdersWithoutAnOpenReturn(t *testing.T) {
 		}
 		return id
 	}
+	discounted := func(id string) string {
+		exec(`UPDATE orders SET platform_discount_amount = 200 WHERE id = $1`, id)
+		return id
+	}
 	day := 24 * time.Hour
 
 	paid, shipped, inWindow := completed(), completed(), completed()
@@ -71,6 +75,7 @@ func TestTheSweepClosesOnlyOrdersWithoutAnOpenReturn(t *testing.T) {
 		withReturn(store.ReturnStatusPending, 0),
 		withReturn(store.ReturnStatusApproved, 0),
 		cash(withReturn(store.ReturnStatusApproved, 0), 500, false),
+		discounted(cash(withReturn(store.ReturnStatusApproved, 0), 0, false)),
 		withReturn(store.ReturnStatusRejected, day),
 	}
 	closed := []string{
