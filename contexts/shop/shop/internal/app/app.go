@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"math"
 	"time"
 
@@ -36,6 +37,15 @@ const (
 	deletionInterval = 30 * time.Second
 	untilStored      = time.Duration(math.MaxInt64)
 )
+
+func ErasureOptions(s config.Shop, logger *slog.Logger) consume.Options {
+	return consume.Options{
+		DLQTopic:       s.ErasureDLQTopic,
+		Logger:         logger,
+		RetryBudget:    untilStored,
+		MaxPollRecords: 1,
+	}
+}
 
 func Run(ctx context.Context, s config.Settings) (err error) {
 	logger := logx.New(s.Runtime, serviceName)
@@ -91,12 +101,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		return err
 	}
 	stack.Push(kafkax.Closer(client))
-	consumer, err := consume.NewConsumer(client, events.NewErasureConsumer(shops).Handle, producer, consume.Options{
-		DLQTopic:       s.Shop.ErasureDLQTopic,
-		Logger:         logger,
-		RetryBudget:    untilStored,
-		MaxPollRecords: 1,
-	})
+	consumer, err := consume.NewConsumer(client, events.NewErasureConsumer(shops).Handle, producer, ErasureOptions(s.Shop, logger))
 	if err != nil {
 		return err
 	}

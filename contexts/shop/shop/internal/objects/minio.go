@@ -139,9 +139,21 @@ func (m *Minio) DeletePrefix(ctx context.Context, prefix string) error {
 func (m *Minio) do(ctx context.Context, method, path string, q url.Values) (*http.Response, error) {
 	req, err := http.NewRequestWithContext(ctx, method, m.presign(m.scheme, m.host, method, path, q, nil, time.Minute), nil)
 	if err != nil {
-		return nil, err
+		return nil, unsigned(method, path, err)
 	}
-	return m.http.Do(req)
+	resp, err := m.http.Do(req)
+	if err != nil {
+		return nil, unsigned(method, path, err)
+	}
+	return resp, nil
+}
+
+func unsigned(method, path string, err error) error {
+	var ue *url.Error
+	if errors.As(err, &ue) {
+		err = ue.Err
+	}
+	return fmt.Errorf("%s %s: %w", method, path, err)
 }
 
 func (m *Minio) presign(scheme, host, method, path string, extra url.Values, headers map[string]string, ttl time.Duration) string {
