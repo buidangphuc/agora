@@ -1,6 +1,9 @@
 package rpc_test
 
 import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"strings"
 	"testing"
 	"time"
@@ -35,4 +38,23 @@ func TestTheUploadLinkHasLimits(t *testing.T) {
 			t.Errorf("expires in %v", left)
 		}
 	}
+}
+
+func TestAnErasedOwnerGetsNoUploadLink(t *testing.T) {
+	// scenario: Shop erasure: An upload link while the erasure runs
+	e := newEnv(t)
+	id := e.open("seller-1", "").GetShopId()
+	ask := func() error {
+		_, err := e.h.GetShopImageUploadUrl(seller("seller-1"), &shopv1.GetShopImageUploadUrlRequest{ShopId: id, ContentType: "image/png", SizeBytes: 10})
+		return err
+	}
+	hash := sha256.Sum256([]byte("seller-1"))
+	if _, err := e.pool.Exec(context.Background(), `INSERT INTO erased_owners (owner_hash, erased_at) VALUES ($1, now())`, hex.EncodeToString(hash[:])); err != nil {
+		t.Fatal(err)
+	}
+	wantCode(t, ask(), codes.PermissionDenied)
+	if err := e.store.Erase(context.Background(), "evt-1", "seller-1"); err != nil {
+		t.Fatal(err)
+	}
+	wantCode(t, ask(), codes.NotFound)
 }

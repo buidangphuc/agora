@@ -6,6 +6,8 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/jackc/pgx/v5/pgconn"
+
 	"github.com/buidangphuc/agora/contexts/shop/shop/internal/shop"
 	"github.com/buidangphuc/agora/contexts/shop/shop/internal/store"
 )
@@ -184,5 +186,23 @@ func TestShopsAreFoundByIdSlugAndOwner(t *testing.T) {
 	}
 	if len(batch) != 2 || !ids[v.ID] || !ids[other.ID] {
 		t.Errorf("batch = %v", ids)
+	}
+}
+
+func TestASecondRowOfAnOwnerIsRefused(t *testing.T) {
+	// scenario: Open a shop: A second row is refused
+	_, pool := open(t)
+	insert := func() error {
+		v := newShop("seller-1", "")
+		_, err := pool.Exec(context.Background(), `INSERT INTO shops (shop_id, owner_id, name, slug, province_code, ward_code, created_at, updated_at)
+			VALUES ($1, $2, $3, $4, 1, '00004', now(), now())`, v.ID, v.OwnerID, v.Name, v.Slug)
+		return err
+	}
+	if err := insert(); err != nil {
+		t.Fatal(err)
+	}
+	var pgErr *pgconn.PgError
+	if err := insert(); !errors.As(err, &pgErr) || pgErr.Code != "23505" || pgErr.ConstraintName != "shops_one_per_owner" {
+		t.Errorf("second insert = %v", err)
 	}
 }

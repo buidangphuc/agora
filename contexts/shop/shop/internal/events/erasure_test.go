@@ -318,6 +318,22 @@ func TestAnImageDeletionIsRepeated(t *testing.T) {
 	}
 }
 
+func TestHashesAreKeptFor14Days(t *testing.T) {
+	// scenario: Shop erasure: Hashes are kept for 14 days
+	w := newWorld(t, &flaky{})
+	if err := w.handle(t.Context(), consume.Record{Value: erasedRecord(t, "evt-1", "seller-1")}); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct{ days, want int }{{13, 1}, {15, 0}} {
+		if err := w.worker.RunOnce(t.Context(), time.Now().Add(time.Duration(c.days)*24*time.Hour)); err != nil {
+			t.Fatal(err)
+		}
+		if h, p := rows(t, w.pool, "erased_owners"), rows(t, w.pool, "processed_events"); h != c.want || p != c.want {
+			t.Errorf("after %d days: hashes %d, events %d, want %d", c.days, h, p, c.want)
+		}
+	}
+}
+
 func TestAFailedImageDeletionLogsNoShopID(t *testing.T) {
 	// scenario: Shop erasure: Logs hold no id of the shop
 	w := newWorld(t, &flaky{})

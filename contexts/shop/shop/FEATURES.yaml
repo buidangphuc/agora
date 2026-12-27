@@ -518,3 +518,48 @@ features:
   - unit
   status: not-testable
   notes: VERIFIED BY `contexts/shop/shop/internal/objects` `TestAStorageErrorCarriesNoSignature`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.a-second-row-is-refused
+  title: "Open a shop: A second row is refused"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Open a shop: A second row is refused"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/store` `TestASecondRowOfAnOwnerIsRefused`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.an-upload-link-while-the-erasure-runs
+  title: "Shop erasure: An upload link while the erasure runs"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Shop erasure: An upload link while the erasure runs"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/rpc` `TestAnErasedOwnerGetsNoUploadLink`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.hashes-are-kept-for-14-days
+  title: "Shop erasure: Hashes are kept for 14 days"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Shop erasure: Hashes are kept for 14 days"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/events` `TestHashesAreKeptFor14Days`. Not producible end to end through the gateway (unit or database level).

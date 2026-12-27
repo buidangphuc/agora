@@ -29,6 +29,11 @@
 - **THEN** the visitor gets `UNAUTHENTICATED`, the others `PERMISSION_DENIED`
 - **VERIFIED BY**: `contexts/shop/shop/internal/rpc/access_test.go` `TestWhoMayCallWhat`
 
+#### Scenario: Open a shop: A second row is refused
+- **WHEN** a second row with the same owner id is inserted into the database
+- **THEN** it fails on the unique index `shops_one_per_owner`
+- **VERIFIED BY**: `contexts/shop/shop/internal/store/shop_pg_test.go` `TestASecondRowOfAnOwnerIsRefused`
+
 ### Requirement: The owner changes the shop with the version that was read
 
 `UpdateShop` SHALL change only the fields that are set and SHALL need `expected_version` equal to the stored version, else `ABORTED` with nothing changed. A change SHALL raise the version by 1 and write one `ShopChanged` in the same transaction; a call that changes nothing SHALL do neither. Every write of an owner SHALL pass one function `canManage(principal, shop)`; another user SHALL get `PERMISSION_DENIED`, an unknown shop `NOT_FOUND`. A `banner_key` SHALL start with the shop id and `/` and SHALL NOT contain a control character.
@@ -132,7 +137,7 @@ Every change SHALL write one `ShopChanged` to the outbox in its transaction, on 
 
 ### Requirement: An erasure removes the shop and its images
 
-On `UserErased` THE SYSTEM SHALL in one transaction under the lock of the owner store a hash of the owner id, delete the shop, write `ShopErased` and store the shop id as an open image deletion. `CreateShop`, `ImportShop` and `GetShopImageUploadUrl` SHALL take the same lock and refuse an erased owner with `PERMISSION_DENIED`. A worker SHALL delete every object below `<shop_id>/` at once and again after the last signed upload link has expired, and SHALL repeat a failed deletion until it succeeds; only then SHALL the row go away. An event SHALL NOT be skipped while the database is down. Hashes SHALL be deleted after 14 days. No log line and no storage error SHALL hold the id of a shop or the key of an object; a log line holds a fingerprint.
+On `UserErased` THE SYSTEM SHALL in one transaction under the lock of the owner store a hash of the owner id, delete the shop, write `ShopErased` and store the shop id as an open image deletion. `CreateShop`, `ImportShop` and `GetShopImageUploadUrl` SHALL take the same lock and refuse an erased owner with `PERMISSION_DENIED`; after the erasure has removed the shop, `GetShopImageUploadUrl` answers `NOT_FOUND`. A worker SHALL delete every object below `<shop_id>/` at once and again after the last signed upload link has expired, and SHALL repeat a failed deletion until it succeeds; only then SHALL the row go away. An event SHALL NOT be skipped while the database is down. Hashes SHALL be deleted after 14 days. No log line and no storage error SHALL hold the id of a shop or the key of an object; a log line holds a fingerprint.
 
 #### Scenario: Shop erasure: Shop and banner are gone
 - **WHEN** the owner of a shop with a banner is erased
@@ -168,6 +173,16 @@ On `UserErased` THE SYSTEM SHALL in one transaction under the lock of the owner 
 - **WHEN** storage refuses or drops a listing or a deletion
 - **THEN** the error names the method or action, the bucket and the cause, and no key, prefix or signature
 - **VERIFIED BY**: `contexts/shop/shop/internal/objects/endpoint_test.go` `TestAStorageErrorCarriesNoSignature`
+
+#### Scenario: Shop erasure: An upload link while the erasure runs
+- **WHEN** the marker of the erased owner is stored and the shop row still exists, and again after the erasure has removed the shop
+- **THEN** the first request for a link is `PERMISSION_DENIED`, the second `NOT_FOUND`
+- **VERIFIED BY**: `contexts/shop/shop/internal/rpc/upload_test.go` `TestAnErasedOwnerGetsNoUploadLink`
+
+#### Scenario: Shop erasure: Hashes are kept for 14 days
+- **WHEN** the worker runs 13 days and 15 days after an erasure
+- **THEN** the hash and the event id are kept at 13 days and deleted at 15
+- **VERIFIED BY**: `contexts/shop/shop/internal/events/erasure_test.go` `TestHashesAreKeptFor14Days`
 
 ### Requirement: A banner is uploaded with a signed link
 
