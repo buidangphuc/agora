@@ -30,10 +30,11 @@ message AuditEvent {
 }
 
 // Naming rule: action is "<entity>.<verb>" (lower snake_case parts), e.g.
-// "review.hide". Admin-path rule: every call by a caller holding the admin
-// scope (order: order.admin; promotion: admin and promotion.admin)
-// to one of the catalogued RPCs is audited, even when that admin also owns the
-// resource. A caller without that scope (for example a seller acting on their
+// "review.hide". Admin-path rule: every call allowed by a staff permission or by
+// the owner's right (promotion vouchers and campaigns: voucher.edit,
+// campaign.edit; identity staff: staff.manage), and elsewhere by the admin scope
+// (order: order.admin; promotion ads: promotion.admin), to one of the catalogued
+// RPCs is audited, even when that caller also owns the resource. A caller without that right (for example a seller acting on their
 // own order) is never audited, and a caller whose request is permission denied
 // writes no event.
 //
