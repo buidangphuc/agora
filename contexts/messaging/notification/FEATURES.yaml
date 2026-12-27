@@ -2165,6 +2165,109 @@ features:
     status: not-testable
     notes: "VERIFIED BY contexts/messaging/notification/internal/events/identity_test.go TestIdentityIgnoresOtherEventTypes. Not producible black box: needs a database fault, a unit-level handler or log capture."
 
+  - id: notification.sender-erasure-the-notices-of-the-recipient-lose-name-and-text
+    title: "Sender erasure: The notices of the recipient lose name and text"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change silent-reasons-and-frozen-sellers (notification-user-erasure): The notices of the recipient lose name and text"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When A sent chat messages to B and C, D sent one to B, and A is erased"
+      - "Then no notice of B or C holds the name or text of A, their number and links are unchanged, and the notice from D is unchanged"
+    tags: [user-erasure, notification]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/store/erase_sender_pg_test.go::TestErasingASenderNeutralisesTheNoticesOfOthers"
+        - "contexts/messaging/notification/internal/events/chat_erased_sender_test.go::TestAMessageBeforeTheErasureOfItsSenderBecomesNeutral"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.sender-erasure-a-late-message-stores-no-name-and-no-text
+    title: "Sender erasure: A late message stores no name and no text"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change silent-reasons-and-frozen-sellers (notification-user-erasure): A late message stores no name and no text"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When the chat event of A arrives after the `UserErased` of A"
+      - "Then B gets one notice with the neutral title and body and no `actor_id`"
+    tags: [user-erasure, notification]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/chat_erased_sender_test.go::TestAMessageAfterTheErasureOfItsSenderIsNeutral"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.sender-erasure-a-message-and-the-erasure-overlap
+    title: "Sender erasure: A message and the erasure overlap"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change silent-reasons-and-frozen-sellers (notification-user-erasure): A message and the erasure overlap"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When 20 chat events of A and the erasure of A run at the same time"
+      - "Then no notice holds the name or text of A"
+    tags: [user-erasure, notification]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/chat_erased_sender_test.go::TestMessagesDuringTheErasureOfTheirSenderAreNeutral"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.sender-erasure-a-failed-erasure-leaves-no-hash
+    title: "Sender erasure: A failed erasure leaves no hash"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change silent-reasons-and-frozen-sellers (notification-user-erasure): A failed erasure leaves no hash"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When the erasure fails after the hash was written"
+      - "Then no hash is stored and the notices are unchanged"
+    tags: [user-erasure, notification]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/store/erase_sender_pg_test.go::TestAFailedErasureLeavesNoHash"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.sender-erasure-a-hash-is-deleted-after-14-days
+    title: "Sender erasure: A hash is deleted after 14 days"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change silent-reasons-and-frozen-sellers (notification-user-erasure): A hash is deleted after 14 days"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When the purge runs with one hash of 15 days and one of 13 days"
+      - "Then only the one of 13 days is left"
+    tags: [user-erasure, notification]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/store/erase_sender_pg_test.go::TestAnErasedSenderHashIsDeletedAfter14Days"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.sender-erasure-older-chat-notices-become-neutral
+    title: "Sender erasure: Older chat notices become neutral"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change silent-reasons-and-frozen-sellers (notification-user-erasure): Older chat notices become neutral"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When migration 0002 runs on a database with a chat notice and an order notice"
+      - "Then the chat notice has the neutral title and body, and the order notice is unchanged"
+    tags: [user-erasure, notification]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/store/erase_sender_pg_test.go::TestMigration0002NeutralisesOlderChatNotices"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: notification.cue-the-erased-id-is-not-logged
     title: "Notification: The erased id is not logged"
     persona: buyer

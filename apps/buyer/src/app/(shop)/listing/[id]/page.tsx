@@ -4,6 +4,7 @@ import { Suspense } from "react";
 
 import { AlertToggle } from "@/components/alerts/AlertToggle";
 import { Rate } from "@/components/ui/Rate";
+import { RETURN_WINDOW_TEXT } from "@/domain/returnWindow";
 import { BuyBar } from "@/features/cart/BuyBar";
 import { PurchaseProvider } from "@/features/cart/PurchaseContext";
 import { PurchasePanel } from "@/features/cart/PurchasePanel";
@@ -297,7 +298,7 @@ export default async function ProductDetailPage(props: {
                     Đảm bảo hoàn tiền
                   </li>
                   <li className="rounded-full bg-surface-muted px-3 py-1.5">
-                    7 ngày miễn phí trả hàng
+                    {RETURN_WINDOW_TEXT}
                   </li>
                 </ul>
 

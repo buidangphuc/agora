@@ -253,6 +253,39 @@ func TestListDueForRenewal_SelectsOnlyDueActiveRows(t *testing.T) {
 	}
 }
 
+func TestListDueForRenewal_SuspendedSellersDoNotFillTheBatch(t *testing.T) {
+	pool := newTestPool(t)
+	repo := store.NewPostgresSubscriptionRepository(pool)
+	ctx := t.Context()
+	now := time.Now().UTC().Truncate(time.Second)
+	if _, err := pool.Exec(ctx, `INSERT INTO seller_subscriptions
+		(id, seller_id, plan_id, status, current_period_start, current_period_end, auto_renew) VALUES
+		('s-timed',  'timed',  'plan_pro', 'active', $1, $2, true),
+		('s-open',   'open',   'plan_pro', 'active', $1, $3, true),
+		('s-ended',  'ended',  'plan_pro', 'active', $1, $4, true),
+		('s-banned', 'banned', 'plan_pro', 'active', $1, $5, true)`,
+		now.Add(-31*24*time.Hour), now.Add(-4*time.Hour), now.Add(-3*time.Hour), now.Add(-2*time.Hour), now.Add(-time.Hour)); err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+	later, past := now.Add(time.Hour), now
+	applyStatus(t, pool, "timed", store.AccountStatusSuspended, &later, now)
+	applyStatus(t, pool, "open", store.AccountStatusSuspended, nil, now)
+	applyStatus(t, pool, "ended", store.AccountStatusSuspended, &past, now)
+	applyStatus(t, pool, "banned", store.AccountStatusBanned, nil, now)
+
+	got, err := repo.ListDueForRenewal(ctx, now, 2)
+	if err != nil {
+		t.Fatalf("ListDueForRenewal: %v", err)
+	}
+	var ids []string
+	for _, s := range got {
+		ids = append(ids, s.ID)
+	}
+	if !reflect.DeepEqual(ids, []string{"s-ended", "s-banned"}) {
+		t.Fatalf("due ids = %v, want [s-ended s-banned]", ids)
+	}
+}
+
 func TestListDueForRenewal_SkipsRowLockedBySubscribe(t *testing.T) {
 	pool := newTestPool(t)
 	repo := store.NewPostgresSubscriptionRepository(pool)

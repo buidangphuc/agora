@@ -82,7 +82,7 @@ func (r *InMemoryAdCampaignRepository) ListBySeller(_ context.Context, sellerID 
 	return all, nil
 }
 
-func (r *InMemoryAdCampaignRepository) ListActive(_ context.Context, limit int) ([]store.AdCampaign, error) {
+func (r *InMemoryAdCampaignRepository) ListActive(_ context.Context, _ time.Time, limit int) ([]store.AdCampaign, error) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	var all []store.AdCampaign
@@ -110,7 +110,7 @@ func (r *InMemoryAdCampaignRepository) ListActive(_ context.Context, limit int) 
 
 func (r *InMemoryAdCampaignRepository) Ping(_ context.Context) error { return nil }
 
-func (r *InMemoryAdCampaignRepository) ListServable(_ context.Context, category string, limit int) ([]store.AdCampaign, error) {
+func (r *InMemoryAdCampaignRepository) ListServable(_ context.Context, category string, _ time.Time, limit int) ([]store.AdCampaign, error) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	var all []store.AdCampaign

@@ -15,14 +15,18 @@ type Notifications struct{ q Querier }
 func NewNotifications(q Querier) *Notifications { return &Notifications{q: q} }
 
 func (r *Notifications) CreateNotification(ctx context.Context, n *notificationv1.Notification) (*notificationv1.Notification, error) {
+	return r.CreateNotificationFrom(ctx, n, "")
+}
+
+func (r *Notifications) CreateNotificationFrom(ctx context.Context, n *notificationv1.Notification, actorID string) (*notificationv1.Notification, error) {
 	if n.Id == "" {
 		n.Id = "noti_" + uuid.NewString()
 	}
 	now := time.Now()
 	_, err := r.q.Exec(ctx, `
-		INSERT INTO notifications (id, user_id, title, body, type, link_url, is_read, created_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-	`, n.Id, n.UserId, n.Title, n.Body, int(n.Type), n.LinkUrl, n.IsRead, now)
+		INSERT INTO notifications (id, user_id, title, body, type, link_url, is_read, created_at, actor_id)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NULLIF($9, ''))
+	`, n.Id, n.UserId, n.Title, n.Body, int(n.Type), n.LinkUrl, n.IsRead, now, actorID)
 	if err != nil {
 		return nil, err
 	}

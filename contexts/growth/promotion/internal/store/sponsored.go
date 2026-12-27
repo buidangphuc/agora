@@ -116,10 +116,10 @@ type AdCampaignRepository interface {
 	ListBySeller(ctx context.Context, sellerID string, limit int, after *AdCampaignCursor) ([]AdCampaign, error)
 	// ListActive returns the active campaigns ordered by bid descending (best bid
 	// first), bounded by limit. Ties break on newest-first for a stable order.
-	ListActive(ctx context.Context, limit int) ([]AdCampaign, error)
+	ListActive(ctx context.Context, now time.Time, limit int) ([]AdCampaign, error)
 	Pause(ctx context.Context, id, sellerID string) (AdCampaign, error)
 	Resume(ctx context.Context, id, sellerID string) (AdCampaign, error)
-	ListServable(ctx context.Context, category string, limit int) ([]AdCampaign, error)
+	ListServable(ctx context.Context, category string, now time.Time, limit int) ([]AdCampaign, error)
 	IssueImpressions(ctx context.Context, issues []ImpressionIssue) error
 	// RecordClick consumes token at instant now. The first click of a user per campaign
 	// and Vietnam day charges the bid; an anonymous (principalID "") or repeated click is
@@ -215,12 +215,13 @@ func (r *PostgresAdCampaignRepository) ListBySeller(ctx context.Context, sellerI
 	return out, rows.Err()
 }
 
-func (r *PostgresAdCampaignRepository) ListActive(ctx context.Context, limit int) ([]AdCampaign, error) {
+func (r *PostgresAdCampaignRepository) ListActive(ctx context.Context, now time.Time, limit int) ([]AdCampaign, error) {
 	if limit <= 0 {
 		limit = 50
 	}
-	const q = `SELECT ` + adCampaignColumns + ` FROM ad_campaigns WHERE status = $1 ORDER BY bid DESC, created_at DESC LIMIT $2`
-	rows, err := r.pool.Query(ctx, q, AdCampaignStatusActive, limit)
+	q := `SELECT ` + adCampaignColumns + ` FROM ad_campaigns WHERE status = $1
+		AND NOT ` + blockedSellerSQL("ad_campaigns.seller_id", "$2") + ` ORDER BY bid DESC, created_at DESC LIMIT $3`
+	rows, err := r.pool.Query(ctx, q, AdCampaignStatusActive, now, limit)
 	if err != nil {
 		return nil, fmt.Errorf("list active ad campaigns: %w", err)
 	}
@@ -240,14 +241,15 @@ func (r *PostgresAdCampaignRepository) Ping(ctx context.Context) error {
 	return r.pool.Ping(ctx)
 }
 
-func (r *PostgresAdCampaignRepository) ListServable(ctx context.Context, category string, limit int) ([]AdCampaign, error) {
+func (r *PostgresAdCampaignRepository) ListServable(ctx context.Context, category string, now time.Time, limit int) ([]AdCampaign, error) {
 	if limit <= 0 {
 		limit = 50
 	}
-	const q = `SELECT ` + adCampaignColumns + ` FROM ad_campaigns
+	q := `SELECT ` + adCampaignColumns + ` FROM ad_campaigns
 		WHERE status = $1 AND budget - spent >= bid AND ($2 = '' OR category_id = $2)
-		ORDER BY bid DESC, created_at ASC, id ASC LIMIT $3`
-	rows, err := r.pool.Query(ctx, q, AdCampaignStatusActive, category, limit)
+		AND NOT ` + blockedSellerSQL("ad_campaigns.seller_id", "$3") + `
+		ORDER BY bid DESC, created_at ASC, id ASC LIMIT $4`
+	rows, err := r.pool.Query(ctx, q, AdCampaignStatusActive, category, now, limit)
 	if err != nil {
 		return nil, fmt.Errorf("list servable ad campaigns: %w", err)
 	}

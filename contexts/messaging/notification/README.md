@@ -55,8 +55,8 @@ Consumed only (it produces no events except dead-letter records). Each record va
 | Topic | Envelope `type` | Effect | DLQ |
 |---|---|---|---|
 | `listing.events` | `platform.listing.v1.ListingChanged`; `platform.listing.v1.ListingStockChanged` | `ListingChanged` self-diffs the snapshot against the stored last-seen price and stock. A price decrease notifies `PRICE_DROP` subscribers; a stock move from 0 to positive notifies `BACK_IN_STOCK` subscribers. A first-ever snapshot (no prior) never fires. `ListingStockChanged` (caused by orders) only stores the last-seen stock, creating the baseline for an unseen listing, and never fires back-in-stock, so only a seller edit that takes stock from 0 to positive alerts. It also sends the owner one `SYSTEM` low-stock notification when stock falls to `LOW_STOCK_THRESHOLD` or below, re-armed when stock rises above it (state in `listing_low_stock_state`). A `ListingChanged` with status `PUBLISHED`, `REJECTED` or `BANNED` and a newer `moderation.decided_at` than the stored one sends the owner one `SYSTEM` notice with the reason and the link `/seller/{listing_id}/edit`; the reason `seller_enforcement` sends none, and a decision without a `seller_id` is ignored (state in `listing_decision_seen`). | `listing.events.dlq` |
-| `chat.events` | `platform.chat.v1.ChatMessage` | One `CHAT` notification to `recipient_id` (never the sender; skipped if `recipient_id` is empty). Link `/chat/{thread_id}`. | `chat.events.dlq` |
-| `identity.events` (`IDENTITY_EVENTS_TOPIC`) | `platform.identity.v1.UserErased` | Deletes the user's `notifications`, `alert_subscriptions`, `notification_prefs` and `mock_mails` rows (`internal/store/erase_pg.go`). Group `KAFKA_ERASURE_CONSUMER_GROUP`. | `identity.events.notification.dlq` |
+| `chat.events` | `platform.chat.v1.ChatMessage` | One `CHAT` notification to `recipient_id` (never the sender; skipped if `recipient_id` is empty). Link `/chat/{thread_id}`. The sender is stored as `actor_id`; for an erased sender the notice has a neutral title and body. | `chat.events.dlq` |
+| `identity.events` (`IDENTITY_EVENTS_TOPIC`) | `platform.identity.v1.UserErased` | Deletes the user's `notifications`, `alert_subscriptions`, `notification_prefs` and `mock_mails` rows, gives the chat notices it sent to others a neutral title and body, and remembers a hash of the id for 14 days, all in one transaction (`internal/store/erase_pg.go`). Group `KAFKA_ERASURE_CONSUMER_GROUP`. | `identity.events.notification.dlq` |
 | `identity.events` | `platform.identity.v1.AccountMailRequested` | Fetches address and link token from `identity`, renders the Vietnamese text (`internal/mail/template.go`) and hands it to the sender. Logs carry the mail id only. Own group `KAFKA_ACCOUNT_MAIL_CONSUMER_GROUP`, so a failing mail never delays erasure. A second delivery sends a second mail, and only its link then works. | `identity.events.notification-mail.dlq` |
 | `order.events` | `platform.order.v1.OrderShipped` | One `ORDER` notification to `buyer_id` with the carrier and the tracking code; without a code the body names the order instead. Link `/account/orders/{order_id}`. The other order types are listed below. | `order.events.dlq` |
 | `referral.events` | `platform.referral.v1.ReferralRewardReleased` | One `PROMOTION` notification to the inviter (`referrer_id`) with the amount in xu, never the invited account. Link `/account/referral`. Other types are ignored. Topic, group `notification.referral` and DLQ are fixed. | `referral.events.notification.dlq` |
@@ -81,13 +81,14 @@ The consumers always start with the service. Brokers are shared by all six; topi
 ## Data
 
 Database `notification_db` on the shared Postgres (role `notification_app`, which reads and writes rows only). The migration
-`0001_init` in `contexts/messaging/migrations/notification` (golang-migrate format) creates the schema. The service holds no migration and never migrates at boot; the
+`0001_init` in `contexts/messaging/migrations/notification` (golang-migrate format) creates the schema, and `0002_erased_senders` adds the sender of a chat notice (chat notices older than it get a neutral text). The service holds no migration and never migrates at boot; the
 image `agora-messaging-migrations` (`infra/docker/migrations.Dockerfile`) applies it as the role `notification_owner`, and exits non-zero on failure or a dirty state.
 The `notification-migrate` job in `infra/compose/services.yaml` runs before the service starts.
 
 | Table | Notes |
 |---|---|
-| `notifications` | `id`, `user_id`, `title`, `body`, `type` (int), `link_url`, `is_read`, `created_at`; index `(user_id, created_at DESC)`. |
+| `notifications` | `id`, `user_id`, `title`, `body`, `type` (int), `link_url`, `is_read`, `created_at`, `actor_id` (sender of a chat notice, nullable); indexes `(user_id, created_at DESC)` and `actor_id`. |
+| `notification_erased_users` | SHA-256 of an erased user id and `erased_at`. A late chat event of that sender stores a neutral notice. Deleted after 14 days (at start and hourly). |
 | `alert_subscriptions` | Unique `(user_id, listing_id, type)`; index `(listing_id, type)` used by the listing consumer. |
 | `notification_prefs` | One row per user: `prefs` JSONB and `updated_at`. |
 | `processed_events`, `listing_last_seen` | Durable consumer state: dedupe ledger `(consumer, event_id)`, and last `price` (BIGINT) and `stock` (INT) per listing, each nullable (null means unknown prior). |
@@ -175,7 +176,7 @@ to exist.
 
 ## Spec and verification
 
-- Feature manifest: `FEATURES.yaml` (180 features: 5 `automated`, 175 `not-testable`). Each `automated` feature has a `covered_by` scenario in `e2e`.
+- Feature manifest: `FEATURES.yaml` (186 features: 5 `automated`, 181 `not-testable`). Each `automated` feature has a `covered_by` scenario in `e2e`.
 - Verify coverage: `make -C e2e features-check`; verify a change:
   `make -C e2e spec-check CHANGE=<id>`.
 - Changes go through OpenSpec (`openspec/changes/<id>` at the repo root), per the root README's ASDLC.
