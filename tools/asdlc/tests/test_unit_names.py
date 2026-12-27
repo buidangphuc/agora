@@ -26,7 +26,7 @@ HISTORY = ("plans", "metrics", "openspec/changes/archive", "docs/adr", "packages
 FORMER_NAMES = ("tools/asdlc/units.py", "e2e/scripts/spec_sync.py", "tools/asdlc/tests/test_baseline.py", "e2e/scripts/tests/test_spec_sync_ext.py")
 PINNED = {"chat": ("contexts/messaging/chat/internal/inventory/inventory_test.go",)}
 EXTRA_DEAD_LETTERS = {"promotion": "identity.events.promotion-status.dlq", "analytics": "identity.events.analytics-relay.dlq", "referral": "identity.events.referral-signup.dlq"}
-CALLERS = {"identity": {"eval", "notification", "ai", "chat", "engagement"}, "eval": {"ai"}}
+CALLERS = {"identity": {"eval", "notification", "ai", "chat", "engagement"}, "eval": {"ai"}, "shop": {"listing"}}
 
 
 def documents(path: str) -> list[dict]:

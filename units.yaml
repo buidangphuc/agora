@@ -155,7 +155,7 @@ units:
     subdomain: core
     port: 50068
     db: shop_db
-    cluster: none
+    cluster: chart
     risk: [pii]
     calls:
       audit: [UPSTREAM_AUDIT_ADDR]

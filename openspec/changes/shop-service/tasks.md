@@ -20,11 +20,11 @@
 
 ## 5. gateway
 
-- [ ] 5.1 Route, first gate, visitors, cockpit
+- [x] 5.1 Route, first gate, visitors, cockpit
 
 ## 6. Environments
 
-- [ ] 6.1 Chart, settings of dev and staging, database, topics, bucket, forms, `ci.yaml`
+- [x] 6.1 Chart, settings of dev and staging, database, topics, bucket, forms, `ci.yaml`
 
 ## 7. Common
 
