@@ -136,7 +136,7 @@ func (r *moneyRig) payout(key string, outcome store.PayoutStatus) string {
 		r.t.Fatal(err)
 	}
 	if outcome != store.PayoutStatusPending {
-		if _, err := r.wallets.ResolvePayoutTx(r.t.Context(), p.ID, outcome, "", "admin"); err != nil {
+		if _, err := r.wallets.ResolvePayoutTx(r.t.Context(), p.ID, outcome, "", "admin", false); err != nil {
 			r.t.Fatal(err)
 		}
 	}

@@ -56,7 +56,7 @@ func newHeldPayout(t *testing.T) *heldPayout {
 }
 
 func (h *heldPayout) resolve(outcome store.PayoutStatus) (store.PayoutResolution, error) {
-	return h.svc.ResolvePayout(context.Background(), h.id, outcome, "reviewed", "fp")
+	return h.svc.ResolvePayout(context.Background(), h.id, outcome, "reviewed", "fp", false)
 }
 
 func TestCompletingAPayoutCountsOnlyTheReleasedMoney(t *testing.T) {

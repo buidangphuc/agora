@@ -196,7 +196,7 @@ func (r *walletRun) resolvePayout(t *rapid.T) {
 	case outcome == store.PayoutStatusCompleted && r.balance+r.feesAfter(p) < r.held():
 		want = store.ErrSellerBalanceShort
 	}
-	got, err := r.wallets.ResolvePayoutTx(r.ctx, p.ID, outcome, "reviewed", "resolver-fp")
+	got, err := r.wallets.ResolvePayoutTx(r.ctx, p.ID, outcome, "reviewed", "resolver-fp", false)
 	if !errors.Is(err, want) {
 		t.Fatalf("resolve %d payout as %d with balance %d, held %d: %v, want %v", p.Status, outcome, r.balance, r.held(), err, want)
 	}
