@@ -109,6 +109,17 @@ describe("payout actions", () => {
     expect(revalidatePath).toHaveBeenCalledWith("/admin/payouts");
   });
 
+  it("reports a seller banned meanwhile and reloads the list", async () => {
+    vi.mocked(resolvePayout).mockResolvedValue("seller_banned");
+    expect(await completePayoutAction("p1")).toEqual({
+      ok: false,
+      handled: true,
+      error:
+        "Người bán vừa bị khoá. Danh sách đã được tải lại, hãy kiểm tra trước khi giải ngân.",
+    });
+    expect(revalidatePath).toHaveBeenCalledWith("/admin/payouts");
+  });
+
   it("an unavailable audit log keeps the payout pending", async () => {
     vi.mocked(resolvePayout).mockResolvedValue("unavailable");
     expect(await completePayoutAction("p1")).toEqual({
