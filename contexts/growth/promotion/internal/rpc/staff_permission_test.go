@@ -198,12 +198,12 @@ func TestEveryStaffMutationIsAudited(t *testing.T) {
 		call                     func(context.Context, *rig, string, string) error
 	}{
 		{"CreateVoucher", voucherTeam, "staff-v", "voucher.platform_create", createVoucherCall("", promotionv1.VoucherScope_VOUCHER_SCOPE_PLATFORM).call},
-		{"UpdateVoucher", voucherTeam, "staff-v", "voucher.admin_update", updateVoucherCall},
-		{"DeactivateVoucher", voucherTeam, "staff-v", "voucher.admin_deactivate", deactivateCall},
-		{"DeleteVoucher", voucherTeam, "staff-v", "voucher.admin_delete", deleteVoucherCall},
+		{"UpdateVoucher", voucherTeam, "staff-v", "voucher.update", updateVoucherCall},
+		{"DeactivateVoucher", voucherTeam, "staff-v", "voucher.deactivate", deactivateCall},
+		{"DeleteVoucher", voucherTeam, "staff-v", "voucher.delete", deleteVoucherCall},
 		{"CreateCampaign", campaignTeam, "staff-c", "flash_sale.admin_create", createCampaignCall},
-		{"UpdateCampaign", campaignTeam, "staff-c", "flash_sale.admin_update", updateCampaignCall},
-		{"CancelCampaign", campaignTeam, "staff-c", "flash_sale.admin_cancel", cancelCampaignCall},
+		{"UpdateCampaign", campaignTeam, "staff-c", "campaign.update", updateCampaignCall},
+		{"CancelCampaign", campaignTeam, "staff-c", "campaign.cancel", cancelCampaignCall},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			c, voucherID, campaignID := seedStaffFixtures(t)
