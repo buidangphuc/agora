@@ -34,6 +34,8 @@ var enforcedScopes = []enforcedScope{
 	{"voucher.edit", "promotion, gateway edge policy"},
 	{"campaign.view", "promotion, gateway edge policy"},
 	{"campaign.edit", "promotion, gateway edge policy"},
+	{"shop.view", "shop, gateway edge policy"},
+	{"shop.suspend", "shop, gateway edge policy"},
 	{"staff.manage", "identity StaffService, gateway edge policy"},
 	{"admin", "gateway edge policy, engagement, verification, audit, promotion, payment, analytics, listing (admin-only RPCs and ownership overrides)"},
 }

@@ -63,6 +63,17 @@ describe("CreateGroupForm", () => {
     expect(box(sensitive)).toBeChecked();
   });
 
+  it("suspending a shop asks for a confirmation", async () => {
+    const user = userEvent.setup();
+    render(<CreateGroupForm />);
+    const suspend = "Tạm dừng cửa hàng (nhạy cảm)";
+    await user.click(box(suspend));
+    expect(box(suspend)).not.toBeChecked();
+    await user.click(screen.getByRole("button", { name: "Cấp quyền" }));
+    expect(box(suspend)).toBeChecked();
+    expect(box("Xem cửa hàng")).toBeChecked();
+  });
+
   it("a taken name is shown beside the field", async () => {
     vi.mocked(createGroupAction).mockResolvedValue({
       ok: false,

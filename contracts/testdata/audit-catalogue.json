@@ -29,6 +29,7 @@
     "review.hide",
     "review.unhide",
     "shipment.admin_create",
+    "shop.set_suspension",
     "staff.create",
     "staff.set_groups",
     "staff_group.create",
@@ -52,6 +53,7 @@
     "report",
     "return_request",
     "review",
+    "shop",
     "staff_group",
     "user",
     "voucher"
