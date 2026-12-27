@@ -58,6 +58,9 @@ func (r *PostgresUserRepository) ScheduleDeletion(ctx context.Context, userID, c
 	if err := lockUserWithPassword(ctx, tx, userID, checkedHash); err != nil {
 		return DeletionSchedule{}, err
 	}
+	if err := refuseWorkAccount(ctx, tx, userID); err != nil {
+		return DeletionSchedule{}, err
+	}
 	var requested, erase *time.Time
 	if err := tx.QueryRow(ctx, `SELECT deletion_requested_at, erase_after FROM users WHERE id = $1`, userID).Scan(&requested, &erase); err != nil {
 		return DeletionSchedule{}, fmt.Errorf("read pending deletion: %w", err)

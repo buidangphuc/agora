@@ -377,12 +377,15 @@ func (r *PostgresUserRepository) SetStatus(ctx context.Context, userID, status, 
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	prev, err := lockUserStatus(ctx, tx, userID)
+	prev, target, err := lockUserStatus(ctx, tx, userID)
 	if err != nil {
 		return StatusResult{}, err
 	}
 	if prev == StatusDeleted {
 		return StatusResult{}, ErrUserErased
+	}
+	if target.IsWorkAccount() {
+		return StatusResult{}, ErrWorkAccount
 	}
 	revoked := 0
 	if status != StatusActive {
@@ -404,15 +407,18 @@ func (r *PostgresUserRepository) SetStatus(ctx context.Context, userID, status, 
 	return StatusResult{User: u, SessionsRevoked: revoked}, nil
 }
 
-func lockUserStatus(ctx context.Context, tx pgx.Tx, userID string) (string, error) {
-	var status string
-	if err := tx.QueryRow(ctx, `SELECT status FROM users WHERE id = $1 FOR UPDATE`, userID).Scan(&status); err != nil {
+func lockUserStatus(ctx context.Context, tx pgx.Tx, userID string) (string, User, error) {
+	var (
+		status string
+		target User
+	)
+	if err := tx.QueryRow(ctx, `SELECT status,roles FROM users WHERE id = $1 FOR UPDATE`, userID).Scan(&status, &target.Roles); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return "", ErrNotFound
+			return "", User{}, ErrNotFound
 		}
-		return "", fmt.Errorf("lock user %q: %w", userID, err)
+		return "", User{}, fmt.Errorf("lock user %q: %w", userID, err)
 	}
-	return status, nil
+	return status, target, nil
 }
 
 func updateUserStatus(ctx context.Context, tx pgx.Tx, userID, status, reason string, until, now time.Time) (User, error) {

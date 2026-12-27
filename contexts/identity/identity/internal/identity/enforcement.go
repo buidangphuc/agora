@@ -9,7 +9,6 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/buidangphuc/agora/contexts/identity/identity/internal/authz"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/events"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
@@ -19,11 +18,13 @@ import (
 
 const reasonSuspensionExpired = "suspension_expired"
 
-// ErrStatusPrecondition: self target, admin target or erased account.
+// ErrStatusPrecondition: self target, staff or admin target, or erased account.
 var ErrStatusPrecondition = errors.New("status precondition failed")
 
 // ErrErasedTarget is the ErrStatusPrecondition of an erased account.
 var ErrErasedTarget = fmt.Errorf("%w: account is erased", ErrStatusPrecondition)
+
+var errWorkTarget = fmt.Errorf("%w: staff and owners are managed on the staff pages", ErrStatusPrecondition)
 
 // statusWriter is the optional repository surface for enforcement.
 type statusWriter interface {
@@ -118,10 +119,8 @@ func (s *AuthService) SetUserStatus(ctx context.Context, actorID, userID, status
 	if target.Status == store.StatusDeleted {
 		return store.StatusResult{}, ErrErasedTarget
 	}
-	for _, r := range target.Roles {
-		if r == authz.RoleAdmin {
-			return store.StatusResult{}, fmt.Errorf("%w: cannot change an admin", ErrStatusPrecondition)
-		}
+	if target.IsWorkAccount() {
+		return store.StatusResult{}, errWorkTarget
 	}
 	var untilT time.Time
 	if until != nil {
@@ -143,6 +142,9 @@ func (s *AuthService) SetUserStatus(ctx context.Context, actorID, userID, status
 		})
 	if errors.Is(err, store.ErrUserErased) {
 		return store.StatusResult{}, ErrErasedTarget
+	}
+	if errors.Is(err, store.ErrWorkAccount) {
+		return store.StatusResult{}, errWorkTarget
 	}
 	if err != nil {
 		return store.StatusResult{}, err

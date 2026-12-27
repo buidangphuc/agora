@@ -10,8 +10,8 @@
 ## 3. identity
 
 - [x] 3.1 Red, then code: change and archive a group
-- [ ] 3.2 Red, then code: end, restore, new password, owner
-- [ ] 3.3 Red, then code: `SetUserStatus`, deletion of an account
+- [x] 3.2 Red, then code: end, restore, new password, owner
+- [x] 3.3 Red, then code: `SetUserStatus`, deletion of an account
 
 ## 4. gateway
 

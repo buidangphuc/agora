@@ -17,7 +17,10 @@ const (
 	ReasonEmploymentRestored = "employment_restored"
 )
 
-var ErrStaffState = errors.New("staff account does not allow this")
+var (
+	ErrStaffState  = errors.New("staff account does not allow this")
+	ErrWorkAccount = errors.New("a staff or owner account")
+)
 
 func (u User) IsOwner() bool { return slices.Contains(u.Roles, authz.RoleAdmin) }
 
@@ -57,6 +60,17 @@ func lockStaff(ctx context.Context, tx pgx.Tx, userID string) (User, error) {
 		return User{}, fmt.Errorf("%w: the account is erased", ErrStaffState)
 	}
 	return u, nil
+}
+
+func refuseWorkAccount(ctx context.Context, tx pgx.Tx, userID string) error {
+	var u User
+	if err := tx.QueryRow(ctx, `SELECT roles FROM users WHERE id = $1`, userID).Scan(&u.Roles); err != nil {
+		return fmt.Errorf("read roles: %w", err)
+	}
+	if u.IsWorkAccount() {
+		return ErrWorkAccount
+	}
+	return nil
 }
 
 func voidAccountMails(ctx context.Context, tx pgx.Tx, userID string) error {
