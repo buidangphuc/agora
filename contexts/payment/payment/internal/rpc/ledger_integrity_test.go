@@ -2,7 +2,6 @@ package rpc_test
 
 import (
 	"context"
-	"strings"
 	"testing"
 	"time"
 
@@ -33,15 +32,20 @@ func ledgerOrders() *mockOrderClient {
 	}}
 }
 
-func newLedgerFixtureWith(t *testing.T, st *stores, hold time.Duration) ledgerFixture {
+func newLedgerFixtureWith(t *testing.T, st *stores, released bool) ledgerFixture {
 	t.Helper()
-	svc := st.service(t, ledgerOrders(), payment.WithPayoutHold(hold))
+	svc := st.service(t, ledgerOrders())
+	if released {
+		if err := st.settlement.ReleaseOrder(context.Background(), "order-L", "seller-L", time.Now()); err != nil {
+			t.Fatal(err)
+		}
+	}
 	return ledgerFixture{h: newHandler(t, svc, permissiveAudit), svc: svc, payments: st.payments, ledger: st.ledger, wallets: st.wallets}
 }
 
-func newLedgerFixture(t *testing.T, hold time.Duration) ledgerFixture {
+func newLedgerFixture(t *testing.T, released bool) ledgerFixture {
 	t.Helper()
-	return newLedgerFixtureWith(t, newStores(), hold)
+	return newLedgerFixtureWith(t, newStores(), released)
 }
 
 func userCtx(id string) context.Context {
@@ -79,7 +83,7 @@ func entriesOf(t *testing.T, f ledgerFixture, seller string) map[string][]store.
 }
 
 func TestMockPaymentWritesNoLedgerEntry(t *testing.T) {
-	f := newLedgerFixture(t, 0)
+	f := newLedgerFixture(t, true)
 	buyer := userCtx("buyer-L")
 	created, err := f.h.CreatePayment(buyer, &paymentv1.CreatePaymentRequest{OrderId: "order-L"})
 	if err != nil {
@@ -95,7 +99,7 @@ func TestMockPaymentWritesNoLedgerEntry(t *testing.T) {
 }
 
 func TestRefundDeductsCreditedSellerOnce(t *testing.T) {
-	f := newLedgerFixture(t, 0)
+	f := newLedgerFixture(t, true)
 	tx := f.payAndCredit(t)
 	seller := userCtx("seller-L")
 
@@ -119,7 +123,7 @@ func TestRefundDeductsCreditedSellerOnce(t *testing.T) {
 
 // A refund is applied even when it takes the balance negative.
 func TestRefundAfterPayoutTakesBalanceNegative(t *testing.T) {
-	f := newLedgerFixture(t, 0)
+	f := newLedgerFixture(t, true)
 	tx := f.payAndCredit(t)
 	seller := userCtx("seller-L")
 	if _, err := f.h.RequestPayout(seller, bankReq("", 500000)); err != nil {
@@ -135,7 +139,7 @@ func TestRefundAfterPayoutTakesBalanceNegative(t *testing.T) {
 }
 
 func TestPayoutRefusalsCarryTheirReason(t *testing.T) {
-	f := newLedgerFixture(t, 7*24*time.Hour)
+	f := newLedgerFixture(t, false)
 	f.payAndCredit(t)
 	seller := userCtx("seller-L")
 	for _, tc := range []struct {
@@ -159,24 +163,15 @@ func TestPayoutRefusalsCarryTheirReason(t *testing.T) {
 }
 
 func TestPayoutRefusalsHeldVsInsufficient(t *testing.T) {
-	f := newLedgerFixture(t, 7*24*time.Hour)
+	f := newLedgerFixture(t, false)
 	f.payAndCredit(t)
 	seller := userCtx("seller-L")
 
 	checkHeld := func(name string, err error) {
 		t.Helper()
 		st, _ := status.FromError(err)
-		if st.Code() != codes.FailedPrecondition || !strings.HasPrefix(st.Message(), "amount is held until ") ||
-			!strings.HasSuffix(st.Message(), " (refund window)") {
+		if st.Code() != codes.FailedPrecondition || st.Message() != "amount is held while its orders can be returned" {
 			t.Fatalf("%s: want held FailedPrecondition, got %v", name, err)
-		}
-		stamp := strings.TrimSuffix(strings.TrimPrefix(st.Message(), "amount is held until "), " (refund window)")
-		until, perr := time.Parse(time.RFC3339, stamp)
-		if perr != nil || until.Sub(time.Now().Add(7*24*time.Hour)).Abs() > 5*time.Second {
-			t.Fatalf("%s: release instant %q (%v) not ~now+7d", name, stamp, perr)
-		}
-		if strings.Contains(st.Message(), "100000") || strings.Contains(st.Message(), "500000") {
-			t.Fatalf("%s: message reveals an amount: %q", name, st.Message())
 		}
 	}
 

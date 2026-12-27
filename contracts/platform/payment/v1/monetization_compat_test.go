@@ -34,7 +34,7 @@ var monBaselineMessages = map[string]map[string]string{
 	"WalletTransaction":          {"id": "1 string", "wallet_id": "2 string", "amount": "3 int64", "type": "4 enum:" + monPkg + "WalletTransactionType", "reference_id": "5 string", "created_at": "6 " + monTS},
 	"WalletEntry":                {"id": "1 string", "seller_id": "2 string", "type": "3 string", "amount": "4 int64", "status": "5 string", "created_at": "6 " + monTS, "reference_id": "7 string"},
 	"GetWalletBalanceRequest":    {"seller_id": "1 string"},
-	"GetWalletBalanceResponse":   {"balance": "1 int64"},
+	"GetWalletBalanceResponse":   {"balance": "1 int64", "withdrawable": "2 int64", "held": "3 int64"},
 	"ListLedgerEntriesRequest":   {"seller_id": "1 string", "page": "2 message:platform.common.v1.PageRequest"},
 	"ListLedgerEntriesResponse":  {"entries": "1 repeated message:" + monPkg + "WalletEntry", "page": "2 message:platform.common.v1.PageResponse"},
 	"CreatePaymentRequest":       {"order_id": "1 string", "method": "2 enum:" + monPkg + "PaymentMethod"},
@@ -349,7 +349,7 @@ func TestMonetization_ChargeSellerFeeShape(t *testing.T) {
 func TestMonetization_ChargeSellerFeeSemanticsDocumented(t *testing.T) {
 	fd, _ := monFile(t)
 	rpc := monComment(fd, monMethod(t, fd, "ChargeSellerFee"))
-	monHas(t, "ChargeSellerFee rpc", rpc, "created = false", "nothing booked", "withdrawable balance", "FAILED_PRECONDITION")
+	monHas(t, "ChargeSellerFee rpc", rpc, "created = false", "nothing booked", "money on hold", "FAILED_PRECONDITION")
 	monHas(t, "amount", monFieldComment(t, fd, "ChargeSellerFeeRequest", "amount"), "integer VND", "greater than 0", "INVALID_ARGUMENT")
 	monHas(t, "reference_id", monFieldComment(t, fd, "ChargeSellerFeeRequest", "reference_id"), "idempotency key")
 	monHas(t, "created", monFieldComment(t, fd, "ChargeSellerFeeResponse", "created"), "replay", "false")

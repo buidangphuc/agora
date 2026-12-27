@@ -5,7 +5,6 @@ import (
 	"errors"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/payment"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
@@ -48,9 +47,12 @@ func TestRequestPayoutRefusalWritesNothing(t *testing.T) {
 
 	heldLedger := fake.NewInMemoryLedgerRepository()
 	heldWallets := fake.NewInMemoryWalletRepository(heldLedger)
-	held := newSvc(fake.NewInMemoryPaymentRepository(), heldWallets, nil, nil, withLedger(heldLedger),
-		withOptions(payment.WithPayoutHold(7*24*time.Hour)))
-	credit(ctx, t, heldLedger, "seller-held", 100000)
+	held := newSvc(fake.NewInMemoryPaymentRepository(), heldWallets, nil, nil, withLedger(heldLedger))
+	if _, err := heldLedger.AppendEntry(ctx, store.LedgerEntry{
+		SellerID: "seller-held", Type: store.LedgerTypeOrderSettlement, Amount: 100000, Status: store.LedgerStatusCompleted,
+	}); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := held.RequestPayout(ctx, "seller-held", 1000, "VCB", "1", "A", "k-2"); !errors.Is(err, store.ErrFundsOnHold) {
 		t.Fatalf("held proceeds: %v, want ErrFundsOnHold", err)
 	}

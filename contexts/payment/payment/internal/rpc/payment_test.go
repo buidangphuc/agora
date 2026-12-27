@@ -274,7 +274,7 @@ func TestPaymentHandler_SellerWalletAndPayout(t *testing.T) {
 
 	t.Run("RequestPayout and ListPayoutHistory", func(t *testing.T) {
 		// Settlement credit on the ledger
-		_, _ = ledger.AppendEntry(ctx, store.LedgerEntry{
+		_, _ = ledger.AppendReleased(ctx, store.LedgerEntry{
 			SellerID: "seller-1", Type: store.LedgerTypeOrderSettlement,
 			Amount: 1000000, Status: store.LedgerStatusCompleted,
 		})

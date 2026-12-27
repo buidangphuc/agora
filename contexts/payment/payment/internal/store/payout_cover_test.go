@@ -1,0 +1,70 @@
+package store_test
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+)
+
+func coverStores(t *testing.T) (stores, store.WalletRepository) {
+	t.Helper()
+	pool := migratedPool(t)
+	return stores{
+		settle:   store.NewPostgresSettlementLedger(pool),
+		ledger:   store.NewPostgresLedgerRepository(pool),
+		payments: store.NewPostgresPaymentRepository(pool),
+	}, store.NewPostgresWalletRepository(pool)
+}
+
+func canComplete(t *testing.T, s stores, p store.PayoutRequest) bool {
+	t.Helper()
+	funds, err := s.ledger.PayoutFunds(context.Background(), []store.PayoutRef{{SellerID: p.SellerID, RequestedAt: p.CreatedAt}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return !funds[0].Short()
+}
+
+func TestAFeeAfterTheRequestDoesNotBlockThePayout(t *testing.T) {
+	ctx := context.Background()
+	s, wallets := coverStores(t)
+	releasedCredit(t, s, payoutSeller, "o-free", 100000)
+	creditOf(t, s, payoutSeller, "o-held", 400000)
+	p, err := wallets.RequestPayoutTx(ctx, payoutReq(payoutSeller, "k-1", 100000))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := s.ledger.AppendDebitOnce(ctx, store.LedgerEntry{
+		SellerID: payoutSeller, Type: store.LedgerTypeSubscriptionFee, Amount: -199000, ReferenceID: "sub:1",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if !canComplete(t, s, p) {
+		t.Fatal("can_complete = false, want true")
+	}
+	if _, err := wallets.ResolvePayoutTx(ctx, p.ID, store.PayoutStatusCompleted, "reviewed", "fp"); err != nil {
+		t.Fatalf("complete: %v", err)
+	}
+}
+
+func TestARefundAfterTheRequestBlocksThePayout(t *testing.T) {
+	ctx := context.Background()
+	s, wallets := coverStores(t)
+	sale := releasedCredit(t, s, payoutSeller, "o-free", 100000)
+	creditOf(t, s, payoutSeller, "o-held", 400000)
+	p, err := wallets.RequestPayoutTx(ctx, payoutReq(payoutSeller, "k-1", 100000))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := rpcRefund(ctx, s, sale.ID, "r-1", 100000); err != nil {
+		t.Fatal(err)
+	}
+	if canComplete(t, s, p) {
+		t.Fatal("can_complete = true, want false")
+	}
+	if _, err := wallets.ResolvePayoutTx(ctx, p.ID, store.PayoutStatusCompleted, "reviewed", "fp"); !errors.Is(err, store.ErrSellerBalanceShort) {
+		t.Fatalf("complete: %v, want ErrSellerBalanceShort", err)
+	}
+}

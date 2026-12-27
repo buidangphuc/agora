@@ -10,7 +10,6 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/buidangphuc/agora/contexts/payment/payment/internal/payment"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
@@ -153,9 +152,9 @@ func (a *auditSink) recorded() []auditx.Event {
 func auditedPayoutFixture(t *testing.T, sink *auditSink) (kycFixture, string) {
 	t.Helper()
 	st := newStores()
-	svc := st.service(t, nil, payment.WithPayoutHold(0))
+	svc := st.service(t, nil)
 	h := newHandlerGated(t, svc, sink, discardLogger(), &recordingGate{})
-	if _, err := st.ledger.AppendEntry(context.Background(), store.LedgerEntry{
+	if _, err := st.ledger.AppendReleased(context.Background(), store.LedgerEntry{
 		SellerID: "seller-1", Type: store.LedgerTypeOrderSettlement, Amount: 1_000_000, Status: store.LedgerStatusCompleted,
 	}); err != nil {
 		t.Fatal(err)

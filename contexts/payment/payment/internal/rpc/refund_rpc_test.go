@@ -25,7 +25,7 @@ func refundReq(paymentID, refundID string, amount int64) *paymentv1.RefundPaymen
 }
 
 func TestRefundPayment_ErrorCodes(t *testing.T) {
-	f := newLedgerFixture(t, 0)
+	f := newLedgerFixture(t, true)
 	tx := f.payAndCredit(t)
 	seller := userCtx("seller-L")
 
@@ -87,7 +87,7 @@ func TestRefundPayment_IDReusedOnAnotherPayment(t *testing.T) {
 }
 
 func TestGetPayment_ReadersAndWireRefunds(t *testing.T) {
-	f := newLedgerFixture(t, 0)
+	f := newLedgerFixture(t, true)
 	tx := f.payAndCredit(t)
 	seller := userCtx("seller-L")
 	if _, err := f.h.RefundPayment(seller, &paymentv1.RefundPaymentRequest{PaymentId: tx.GetId(), RefundId: "R1", Amount: 200000, Reason: "damaged"}); err != nil {
@@ -154,7 +154,7 @@ func TestGetPayment_SellerLookupFailureIsNotSuccess(t *testing.T) {
 }
 
 func TestListLedgerEntries_References(t *testing.T) {
-	f := newLedgerFixture(t, 0)
+	f := newLedgerFixture(t, true)
 	tx := f.payAndCredit(t)
 	seller := userCtx("seller-L")
 	for id, amount := range map[string]int64{"R1": 200000, "R2": 100000} {
@@ -187,7 +187,7 @@ func TestListLedgerEntries_References(t *testing.T) {
 
 // Scenario: A refund exceeding the remainder keeps its refusal
 func TestRefundExceedsRemainderIsFailedPrecondition(t *testing.T) {
-	f := newLedgerFixture(t, 0)
+	f := newLedgerFixture(t, true)
 	tx := f.payAndCredit(t)
 	seller := userCtx("seller-L")
 	_, err := f.h.RefundPayment(seller, refundReq(tx.GetId(), "R-over", 500001))
@@ -201,7 +201,7 @@ func TestRefundExceedsRemainderIsFailedPrecondition(t *testing.T) {
 }
 
 func TestRefundPaymentOtherSellerWritesNoClawback(t *testing.T) {
-	f := newLedgerFixture(t, 0)
+	f := newLedgerFixture(t, true)
 	buyer := userCtx("buyer-L")
 	created, err := f.h.CreatePayment(buyer, &paymentv1.CreatePaymentRequest{OrderId: "order-L", Method: paymentv1.PaymentMethod_PAYMENT_METHOD_MOCK_CARD})
 	if err != nil {

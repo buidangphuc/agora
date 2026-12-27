@@ -25,6 +25,8 @@ func TestAppendDebitConcurrent_Postgres(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("seed credit: %v", err)
 	}
+	mustExec(t, pool, `INSERT INTO payment_transactions (id, order_id, buyer_id, amount) VALUES ('tx-seed', 'o-seed', 'buyer', 1000)`)
+	mustExec(t, pool, `INSERT INTO released_orders (order_id, seller_id, released_at) VALUES ('o-seed', $1, now())`, seller)
 
 	const workers = 20
 	var ok, insufficient atomic.Int32
@@ -37,7 +39,7 @@ func TestAppendDebitConcurrent_Postgres(t *testing.T) {
 			<-start
 			_, err := repo.AppendDebit(ctx, store.LedgerEntry{
 				SellerID: seller, Type: store.LedgerTypePayout, Amount: -100, Status: store.LedgerStatusPending,
-			}, store.Holdback{})
+			})
 			switch {
 			case err == nil:
 				ok.Add(1)

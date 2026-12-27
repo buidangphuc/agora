@@ -16,7 +16,6 @@ import (
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/payment"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
-	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/fake"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
@@ -29,6 +28,7 @@ const feeSeller = "seller-fee-1"
 type feeEnv struct {
 	h      *rpc.Handler
 	ledger store.LedgerRepository
+	settle store.SettlementLedger
 	seq    int
 }
 
@@ -42,33 +42,43 @@ func feePool(ctx context.Context, t *testing.T) *pgxpool.Pool {
 	return pool
 }
 
-func newFeeEnv(ctx context.Context, t *testing.T, backend string, hold time.Duration) *feeEnv {
+func newFeeEnv(ctx context.Context, t *testing.T, backend string) *feeEnv {
 	t.Helper()
 	st := newStores()
 	var ledger store.LedgerRepository = st.ledger
 	var wallets store.WalletRepository = st.wallets
+	settle := st.settlement
 	if backend == "postgres" {
 		pool := feePool(ctx, t)
 		ledger, wallets = store.NewPostgresLedgerRepository(pool), store.NewPostgresWalletRepository(pool)
+		settle = store.NewPostgresSettlementLedger(pool)
 	}
 	orders := &mockOrderClient{orders: map[string]*orderv1.Order{}}
-	svc, err := payment.NewService(st.payRepo, wallets, orders, discardLogger(), st.writer, st.attempts, ledger, fake.NewInMemorySettlementLedger(st.payments, st.ledger),
-		payment.WithProvider(fixtureProvider()), payment.WithPayoutHold(hold))
+	svc, err := payment.NewService(st.payRepo, wallets, orders, discardLogger(), st.writer, st.attempts, ledger, settle,
+		payment.WithProvider(fixtureProvider()))
 	if err != nil {
 		t.Fatalf("NewService: %v", err)
 	}
-	return &feeEnv{h: newHandler(t, svc, permissiveAudit), ledger: ledger}
+	return &feeEnv{h: newHandler(t, svc, permissiveAudit), ledger: ledger, settle: settle}
 }
 
-func (e *feeEnv) seed(ctx context.Context, t *testing.T, amount int64, age time.Duration) {
+func (e *feeEnv) seedHeld(ctx context.Context, t *testing.T, amount int64) string {
 	t.Helper()
 	e.seq++
+	order := fmt.Sprintf("seed-order-%d", e.seq)
 	if _, err := e.ledger.AppendEntry(ctx, store.LedgerEntry{
-		SellerID: feeSeller, Type: store.LedgerTypeOrderSettlement, Amount: amount,
-		Status: store.LedgerStatusCompleted, ReferenceID: fmt.Sprintf("seed-tx-%d", e.seq),
-		CreatedAt: time.Now().Add(-age),
+		SellerID: feeSeller, Type: store.LedgerTypeCodPlatformShare, Amount: amount,
+		Status: store.LedgerStatusCompleted, ReferenceID: order,
 	}); err != nil {
 		t.Fatalf("seed: %v", err)
+	}
+	return order
+}
+
+func (e *feeEnv) seed(ctx context.Context, t *testing.T, amount int64) {
+	t.Helper()
+	if err := e.settle.ReleaseOrder(ctx, e.seedHeld(ctx, t, amount), feeSeller, time.Now()); err != nil {
+		t.Fatalf("release: %v", err)
 	}
 }
 
@@ -125,8 +135,8 @@ func TestChargeSellerFee(t *testing.T) {
 	for _, backend := range feeBackends() {
 		t.Run(backend, func(t *testing.T) {
 			t.Run("A fee is debited from the wallet", func(t *testing.T) {
-				e := newFeeEnv(base, t, backend, 0)
-				e.seed(base, t, 500000, 0)
+				e := newFeeEnv(base, t, backend)
+				e.seed(base, t, 500000)
 				res, err := e.h.ChargeSellerFee(ctx, feeReq(199000, "sub:a:1"))
 				if err != nil {
 					t.Fatalf("ChargeSellerFee: %v", err)
@@ -145,8 +155,8 @@ func TestChargeSellerFee(t *testing.T) {
 			})
 
 			t.Run("Replaying a reference books nothing", func(t *testing.T) {
-				e := newFeeEnv(base, t, backend, 0)
-				e.seed(base, t, 500000, 0)
+				e := newFeeEnv(base, t, backend)
+				e.seed(base, t, 500000)
 				first, err := e.h.ChargeSellerFee(ctx, feeReq(199000, "sub:a:1"))
 				if err != nil {
 					t.Fatal(err)
@@ -167,8 +177,8 @@ func TestChargeSellerFee(t *testing.T) {
 			})
 
 			t.Run("Concurrent charges of one reference book once", func(t *testing.T) {
-				e := newFeeEnv(base, t, backend, 0)
-				e.seed(base, t, 500000, 0)
+				e := newFeeEnv(base, t, backend)
+				e.seed(base, t, 500000)
 				const workers = 8
 				var wg sync.WaitGroup
 				var mu sync.Mutex
@@ -201,8 +211,8 @@ func TestChargeSellerFee(t *testing.T) {
 			})
 
 			t.Run("A replay still succeeds after the balance dropped", func(t *testing.T) {
-				e := newFeeEnv(base, t, backend, 0)
-				e.seed(base, t, 300000, 0)
+				e := newFeeEnv(base, t, backend)
+				e.seed(base, t, 300000)
 				first, err := e.h.ChargeSellerFee(ctx, feeReq(199000, "sub:a:1"))
 				if err != nil {
 					t.Fatal(err)
@@ -223,8 +233,8 @@ func TestChargeSellerFee(t *testing.T) {
 			})
 
 			t.Run("Reusing a reference with a different amount is rejected", func(t *testing.T) {
-				e := newFeeEnv(base, t, backend, 0)
-				e.seed(base, t, 500000, 0)
+				e := newFeeEnv(base, t, backend)
+				e.seed(base, t, 500000)
 				if _, err := e.h.ChargeSellerFee(ctx, feeReq(199000, "sub:a:1")); err != nil {
 					t.Fatal(err)
 				}
@@ -242,8 +252,8 @@ func TestChargeSellerFee(t *testing.T) {
 			})
 
 			t.Run("A fee above the balance is refused", func(t *testing.T) {
-				e := newFeeEnv(base, t, backend, 0)
-				e.seed(base, t, 100000, 0)
+				e := newFeeEnv(base, t, backend)
+				e.seed(base, t, 100000)
 				_, err := e.h.ChargeSellerFee(ctx, feeReq(199000, "sub:a:1"))
 				if status.Code(err) != codes.FailedPrecondition {
 					t.Fatalf("want FailedPrecondition, got %v", err)
@@ -259,46 +269,42 @@ func TestChargeSellerFee(t *testing.T) {
 	}
 }
 
-// seller-fee-charge req2: A fee against funds still on hold is refused; A fee equal to the
-// withdrawable balance is accepted.
-func TestChargeSellerFeeWithdrawable(t *testing.T) {
+func TestChargeSellerFeeFromHeldMoney(t *testing.T) {
 	base := t.Context()
 	ctx := svcCtx(base)
-	const hold = 24 * time.Hour
 	for _, backend := range feeBackends() {
 		t.Run(backend, func(t *testing.T) {
-			t.Run("A fee against funds still on hold is refused", func(t *testing.T) {
-				e := newFeeEnv(base, t, backend, hold)
-				e.seed(base, t, 50000, 3*hold)
-				e.seed(base, t, 250000, 0)
-				_, err := e.h.ChargeSellerFee(ctx, feeReq(199000, "sub:a:1"))
-				if status.Code(err) != codes.FailedPrecondition {
-					t.Fatalf("want FailedPrecondition, got %v", err)
-				}
-				if n := len(e.feeEntries(base, t)); n != 0 {
-					t.Fatalf("want no fee entry, got %d", n)
-				}
-				if got := e.balance(base, t); got != 300000 {
-					t.Fatalf("balance: want 300000, got %d", got)
-				}
-			})
+			e := newFeeEnv(base, t, backend)
+			e.seed(base, t, 50000)
+			e.seedHeld(base, t, 250000)
+			res, err := e.h.ChargeSellerFee(ctx, feeReq(199000, "sub:a:1"))
+			if err != nil || !res.GetCreated() {
+				t.Fatalf("want created, got %+v err=%v", res, err)
+			}
+			if got := e.balance(base, t); got != 101000 {
+				t.Fatalf("balance: want 101000, got %d", got)
+			}
+		})
+	}
+}
 
-			t.Run("A fee equal to the withdrawable balance is accepted", func(t *testing.T) {
-				e := newFeeEnv(base, t, backend, hold)
-				e.seed(base, t, 50000, 3*hold)
-				e.seed(base, t, 250000, 0)
-				res, err := e.h.ChargeSellerFee(ctx, feeReq(50000, "sub:a:1"))
-				if err != nil || !res.GetCreated() {
-					t.Fatalf("want created, got %+v err=%v", res, err)
-				}
-				if got := e.balance(base, t); got != 250000 {
-					t.Fatalf("balance: want 250000 (held amount), got %d", got)
-				}
-				_, err = e.h.ChargeSellerFee(ctx, feeReq(1, "sub:a:2"))
-				if status.Code(err) != codes.FailedPrecondition {
-					t.Fatalf("fee above the withdrawable remainder: want FailedPrecondition, got %v", err)
-				}
-			})
+func TestAFeeLeavesARequestedPayoutAlone(t *testing.T) {
+	base := t.Context()
+	ctx := svcCtx(base)
+	for _, backend := range feeBackends() {
+		t.Run(backend, func(t *testing.T) {
+			e := newFeeEnv(base, t, backend)
+			e.seed(base, t, 300000)
+			if _, err := e.h.RequestPayout(feeSellerCtx(base), bankReq("", 200000)); err != nil {
+				t.Fatalf("payout: %v", err)
+			}
+			_, err := e.h.ChargeSellerFee(ctx, feeReq(199000, "sub:a:1"))
+			if status.Code(err) != codes.FailedPrecondition {
+				t.Fatalf("want FailedPrecondition, got %v", err)
+			}
+			if got := e.balance(base, t); got != 100000 {
+				t.Fatalf("balance: want 100000, got %d", got)
+			}
 		})
 	}
 }
@@ -309,8 +315,8 @@ func TestChargeSellerFeeConcurrentWithPayout(t *testing.T) {
 	ctx := svcCtx(base)
 	for _, backend := range feeBackends() {
 		t.Run(backend, func(t *testing.T) {
-			e := newFeeEnv(base, t, backend, 0)
-			e.seed(base, t, 300000, 0)
+			e := newFeeEnv(base, t, backend)
+			e.seed(base, t, 300000)
 
 			var wg sync.WaitGroup
 			var mu sync.Mutex
@@ -377,8 +383,8 @@ func TestChargeSellerFeeValidation(t *testing.T) {
 	ctx := svcCtx(base)
 	for _, backend := range feeBackends() {
 		t.Run(backend, func(t *testing.T) {
-			e := newFeeEnv(base, t, backend, 0)
-			e.seed(base, t, 500000, 0)
+			e := newFeeEnv(base, t, backend)
+			e.seed(base, t, 500000)
 
 			rejected := []struct {
 				name string
@@ -450,8 +456,8 @@ func TestChargeSellerFeeAuthz(t *testing.T) {
 	}
 	for _, backend := range feeBackends() {
 		t.Run(backend, func(t *testing.T) {
-			e := newFeeEnv(base, t, backend, 0)
-			e.seed(base, t, 500000, 0)
+			e := newFeeEnv(base, t, backend)
+			e.seed(base, t, 500000)
 			for _, tc := range cases {
 				t.Run(tc.name, func(t *testing.T) {
 					_, err := e.h.ChargeSellerFee(tc.ctx, tc.req)
@@ -475,8 +481,8 @@ func TestChargeSellerFeeUnpayableAmountTellsWhetherBooked(t *testing.T) {
 		t.Run(backend, func(t *testing.T) {
 			base := t.Context()
 			ctx := svcCtx(base)
-			e := newFeeEnv(base, t, backend, 0)
-			e.seed(base, t, 500000, 0)
+			e := newFeeEnv(base, t, backend)
+			e.seed(base, t, 500000)
 			if _, err := e.h.ChargeSellerFee(ctx, feeReq(math.MaxInt64, "sub:a:1:plan_pro")); status.Code(err) != codes.FailedPrecondition {
 				t.Fatalf("free reference: want FailedPrecondition, got %v", err)
 			}
@@ -498,8 +504,8 @@ func TestChargeSellerFeeReferenceBookedForAnotherSellerIsAConflict(t *testing.T)
 	for _, backend := range feeBackends() {
 		t.Run(backend, func(t *testing.T) {
 			ctx := t.Context()
-			e := newFeeEnv(ctx, t, backend, 0)
-			e.seed(ctx, t, 500000, 0)
+			e := newFeeEnv(ctx, t, backend)
+			e.seed(ctx, t, 500000)
 			if _, err := e.ledger.AppendEntry(ctx, store.LedgerEntry{
 				SellerID: other, Type: store.LedgerTypeOrderSettlement, Amount: 500000, ReferenceID: "seed-other",
 			}); err != nil {
