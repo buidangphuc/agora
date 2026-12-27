@@ -1,0 +1,28 @@
+## 1. Contract
+
+- [x] 1.1 `OrderReturnsClosed`; `withdrawable` and `held` in `GetWalletBalanceResponse`
+
+## 2. E2e first
+
+- [ ] 2.1 The payout helper ships and completes the order and waits for the release; scenarios of `payout_queue.feature` and the plan helpers follow
+- [ ] 2.2 `seller/payout_hold.feature`
+
+## 3. order
+
+- [ ] 3.1 Red, then code: migration 0002, the sweep, the event
+- [ ] 3.2 Red, then code: the return request checks window and mark under the lock
+
+## 4. payment
+
+- [ ] 4.1 Red, then code: migration 0002, consumer, held amount by order
+- [ ] 4.2 Red, then code: fee from the whole balance, coverage of a payout after a fee
+- [ ] 4.3 `GetWalletBalance`, obligations; both settings removed everywhere
+
+## 5. Seller app
+
+- [ ] 5.1 Wallet page, payout button, texts of the fee
+
+## 6. Common
+
+- [ ] 6.1 READMEs, ADR-0009, `FEATURES.yaml`, `DATA_ARCHITECTURE.md`
+- [ ] 6.2 e2e on a feature env or on staging

@@ -358,7 +358,8 @@ service PaymentService {
   // principal holding scope `payment:write`; any other principal gets PERMISSION_DENIED. REJECTED
   // returns the amount to the seller balance in the same transaction and needs a reason, which the
   // seller reads. COMPLETED fails with FAILED_PRECONDITION, ErrorInfo reason SELLER_BALANCE_SHORT,
-  // while the seller balance minus the money on hold is below 0. Only a PENDING payout can be
+  // while the seller balance, plus the plan fees taken since the request, minus the money on hold is
+  // below 0, and with reason SELLER_BANNED for a banned seller unless release_banned is set. Only a PENDING payout can be
   // resolved: a second resolve with the same outcome returns the payout unchanged and sets
   // already_resolved, with the other outcome it fails with FAILED_PRECONDITION, ErrorInfo reason
   // PAYOUT_NOT_PENDING. An unknown
@@ -403,7 +404,7 @@ service PaymentService {
   // ChargeSellerFee books a fee against the seller's wallet. It is service-to-service only,
   // not exposed by gateway: no end-user principal or scope may call it, so a seller
   // cannot charge another seller's wallet. A replay of the same key returns created = false
-  // and nothing booked. A fee that would exceed the withdrawable balance fails with
+  // and nothing booked. A fee may use money on hold; one that would exceed the balance fails with
   // FAILED_PRECONDITION. Kind AD_SPEND is reserved.
   rpc ChargeSellerFee(ChargeSellerFeeRequest) returns (ChargeSellerFeeResponse);
 }
@@ -442,7 +443,12 @@ message GetWalletBalanceRequest {
 }
 
 message GetWalletBalanceResponse {
-  int64 balance = 1; // minor units
+  int64 balance = 1; // minor units; may be negative after a refund
+  // What a payout may take now: the balance less the held money, never below 0.
+  int64 withdrawable = 2;
+  // Proceeds of orders that can still be returned, at most the balance. A plan fee may
+  // use it, a payout may not.
+  int64 held = 3;
 }
 
 message ListLedgerEntriesRequest {
@@ -589,6 +595,11 @@ message ResolvePayoutRequest {
   string payout_id = 1;
   PayoutOutcome outcome = 2;
   string reason = 3;
+  // Pay out although the seller is banned. Only a user with the scope admin may set it
+  // (PERMISSION_DENIED for a service), only with COMPLETED, and it is audited. Without
+  // it COMPLETED fails for a banned seller with FAILED_PRECONDITION, reason
+  // SELLER_BANNED.
+  bool release_banned = 4;
 }
 
 message ResolvePayoutResponse {
@@ -621,6 +632,9 @@ message PayoutQueueRow {
   int32 xu_share_bps = 5;
   // True when both reach the limits of the service. It blocks nothing.
   bool needs_review = 6;
+  // The account of the seller is banned: COMPLETED needs release_banned. can_complete
+  // speaks of the money only.
+  bool seller_banned = 7;
 }
 
 message ListPayoutHistoryRequest {
