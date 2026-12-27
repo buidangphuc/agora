@@ -22,7 +22,7 @@ vi.mock("@/features/campaigns/actions", () => ({
 const admin = {
   id: "u-admin",
   name: "Admin",
-  scopes: ["admin", "promotion.admin"],
+  scopes: ["admin", "promotion.admin", "campaign.view", "campaign.edit"],
 };
 
 const campaign: CampaignView = {

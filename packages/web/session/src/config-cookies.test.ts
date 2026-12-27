@@ -22,7 +22,7 @@ describe("presets", () => {
   it("requires listing.write for seller and admin for admin", () => {
     expect(SESSION_PRESETS.buyer.requiredScopes).toEqual([]);
     expect(SESSION_PRESETS.seller.requiredScopes).toEqual(["listing.write"]);
-    expect(SESSION_PRESETS.admin.requiredScopes).toEqual(["admin"]);
+    expect(SESSION_PRESETS.admin.requiredScopes).toEqual([]);
   });
 
   it("hardens admin: strict, shorter lifetimes", () => {

@@ -1,0 +1,59 @@
+// @vitest-environment node
+import { NextRequest } from "next/server";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/gateway/refresh", () => ({ refreshSession: vi.fn() }));
+vi.mock("@/features/auth/actions", () => ({ logoutAction: vi.fn() }));
+
+import NoPermissionPage from "./app/no-permission/page";
+import { middleware } from "./middleware";
+
+const VISITOR = ["listing.read", "search:read"];
+const voucher = [...VISITOR, "voucher.view", "voucher.edit"];
+
+function reqAt(path: string, scopes: string[]) {
+  const body = Buffer.from(
+    JSON.stringify({ sub: "s1", scopes, exp: Date.now() / 1000 + 900 }),
+  ).toString("base64url");
+  return new NextRequest(`http://localhost${path}`, {
+    headers: { cookie: `admin_session=e30.${body}.sig` },
+  });
+}
+
+async function outcome(path: string, scopes: string[]) {
+  const res = await middleware(reqAt(path, scopes));
+  const to = res.headers.get("location");
+  if (to) return new URL(to).pathname;
+  return res.status === 200 ? "pass" : String(res.status);
+}
+
+describe("admin middleware and the areas", () => {
+  it("a foreign area is refused", async () => {
+    expect(await outcome("/admin/users", voucher)).toBe("/forbidden");
+    expect(await outcome("/admin/campaigns", voucher)).toBe("/forbidden");
+    expect(await outcome("/api/admin/metrics", voucher)).toBe("403");
+    expect(await outcome("/admin/vouchers", ["eval.label"])).toBe("/forbidden");
+    expect(await outcome("/admin/vouchers", voucher)).toBe("pass");
+    expect(await outcome("/admin/vouchers/SALE11", voucher)).toBe("pass");
+    expect(await outcome("/", voucher)).toBe("pass");
+    expect(await outcome("/admin", voucher)).toBe("/");
+  });
+
+  it("an unlisted path is refused", async () => {
+    expect(await outcome("/admin/nothing", ["admin"])).toBe("/forbidden");
+    expect(await outcome("/label/nothing", ["admin"])).toBe("/forbidden");
+  });
+
+  it("a member without a group is told so", async () => {
+    expect(await outcome("/", VISITOR)).toBe("/no-permission");
+    expect(await outcome("/admin/vouchers", VISITOR)).toBe("/no-permission");
+    expect(await outcome("/no-permission", VISITOR)).toBe("pass");
+    expect(await outcome("/api/admin/metrics", VISITOR)).toBe("403");
+    const html = renderToStaticMarkup(createElement(NoPermissionPage));
+    expect(html).toContain("Tài khoản chưa được giao quyền");
+    expect(html).toContain("Đăng xuất");
+    expect(html).not.toContain("<a ");
+  });
+});

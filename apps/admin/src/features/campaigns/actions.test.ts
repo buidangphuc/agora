@@ -35,7 +35,7 @@ vi.mock("@fe-platform/session/guest-guard", () => ({
 const admin = {
   id: "u-admin",
   name: "Admin",
-  scopes: ["admin", "promotion.admin"],
+  scopes: ["admin", "promotion.admin", "campaign.view", "campaign.edit"],
 };
 const seller = { id: "u-2", name: "Seller", scopes: ["listing.write"] };
 const KEY = "retry-key-0001";
@@ -254,5 +254,22 @@ describe("updateCampaignAction", () => {
       fieldErrors: { stockCap: expect.any(String) },
     });
     expect(updateCampaign).not.toHaveBeenCalled();
+  });
+});
+
+describe("view only", () => {
+  it("a viewer cannot change a campaign", async () => {
+    vi.mocked(getPrincipal).mockReturnValue({
+      ...seller,
+      scopes: ["campaign.view"],
+    });
+    for (const res of [
+      await createCampaignAction(draft, KEY),
+      await cancelCampaignAction("fs-1"),
+    ]) {
+      expect(res).toMatchObject({ ok: false });
+    }
+    expect(createCampaign).not.toHaveBeenCalled();
+    expect(cancelCampaign).not.toHaveBeenCalled();
   });
 });

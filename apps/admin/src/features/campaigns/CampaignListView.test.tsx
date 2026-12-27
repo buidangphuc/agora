@@ -44,7 +44,7 @@ const hrefOf = (testId: string) =>
 
 describe("CampaignListView", () => {
   it("shows kill-switch banner and not the empty-list message", () => {
-    render(<CampaignListView {...props} flashSaleDisabled />);
+    render(<CampaignListView canEdit {...props} flashSaleDisabled />);
     expect(screen.getByTestId("flash-sale-disabled-banner")).toHaveTextContent(
       /flash sale is switched off/i,
     );
@@ -54,6 +54,7 @@ describe("CampaignListView", () => {
   it("shows kill-switch banner while still listing the returned campaigns", () => {
     render(
       <CampaignListView
+        canEdit
         {...props}
         flashSaleDisabled
         campaigns={[campaign("a", "scheduled")]}
@@ -66,7 +67,7 @@ describe("CampaignListView", () => {
   });
 
   it("shows the empty message and no banner when the switch is on", () => {
-    render(<CampaignListView {...props} />);
+    render(<CampaignListView canEdit {...props} />);
     expect(screen.getByTestId("campaigns-empty")).toBeInTheDocument();
     expect(screen.queryByTestId("flash-sale-disabled-banner")).toBeNull();
   });
@@ -74,6 +75,7 @@ describe("CampaignListView", () => {
   it("renders one row per campaign with its status", () => {
     render(
       <CampaignListView
+        canEdit
         {...props}
         campaigns={[campaign("a", "active"), campaign("b", "ended")]}
       />,
@@ -93,7 +95,7 @@ describe("CampaignListView", () => {
   });
 
   it("filter and cancel from the list: filter links cover all, scheduled, active, ended, cancelled", () => {
-    render(<CampaignListView {...props} filter="active" />);
+    render(<CampaignListView canEdit {...props} filter="active" />);
     expect(hrefOf("campaign-filter-all").pathname).toBe("/admin/campaigns");
     expect(hrefOf("campaign-filter-all").searchParams.get("status")).toBeNull();
     for (const s of ["scheduled", "active", "ended", "cancelled"]) {
@@ -115,6 +117,7 @@ describe("CampaignListView", () => {
   it("pages forward keeping the filter and back to the first page", () => {
     render(
       <CampaignListView
+        canEdit
         {...props}
         filter="ended"
         cursor="c1"
@@ -133,21 +136,25 @@ describe("CampaignListView", () => {
 
   it("hides paging links on a single page", () => {
     render(
-      <CampaignListView {...props} campaigns={[campaign("a", "active")]} />,
+      <CampaignListView
+        canEdit
+        {...props}
+        campaigns={[campaign("a", "active")]}
+      />,
     );
     expect(screen.queryByTestId("campaigns-next")).toBeNull();
     expect(screen.queryByTestId("campaigns-first")).toBeNull();
   });
 
   it("links to the create form", () => {
-    render(<CampaignListView {...props} />);
+    render(<CampaignListView canEdit {...props} />);
     expect(hrefOf("campaign-create-link").pathname).toBe(
       "/admin/campaigns/new",
     );
   });
 
   it("shows a load error instead of rows or the empty message", () => {
-    render(<CampaignListView {...props} error="unavailable" />);
+    render(<CampaignListView canEdit {...props} error="unavailable" />);
     expect(screen.getByRole("alert")).toBeInTheDocument();
     expect(screen.queryByTestId("campaigns-empty")).toBeNull();
     expect(screen.queryAllByTestId("campaign-row")).toHaveLength(0);

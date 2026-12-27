@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { labelerMayOpen } from "./labelerGuard";
+import { guardPath } from "@/domain/areas";
+
+const labelerMayOpen = (p: string) => guardPath(p, ["eval.label"]) === "allow";
 
 describe("labeler route guard", () => {
   it.each([

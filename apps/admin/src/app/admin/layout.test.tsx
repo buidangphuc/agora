@@ -24,7 +24,7 @@ describe("admin layout gate", () => {
     expect(redirectGuest).toHaveBeenCalled();
   });
 
-  it("shows Không có quyền to a signed-in user without the admin scope", async () => {
+  it("tells a signed-in user without any permission", async () => {
     getPrincipal.mockReturnValue({
       id: "u1",
       name: "b",
@@ -32,7 +32,7 @@ describe("admin layout gate", () => {
     });
     render((await AdminLayout({ children: "secret" })) as ReactElement);
     expect(
-      screen.getByRole("heading", { name: "Không có quyền" }),
+      screen.getByRole("heading", { name: "Tài khoản chưa được giao quyền" }),
     ).toBeVisible();
     expect(screen.queryByText("secret")).toBeNull();
     expect(redirectGuest).not.toHaveBeenCalled();
