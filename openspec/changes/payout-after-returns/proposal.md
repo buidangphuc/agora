@@ -34,7 +34,7 @@ Contract: `OrderReturnsClosed`, two fields of `GetWalletBalanceResponse`. Migrat
 
 - A release date for held money: `payment` does not know it, and an open return has none.
 - Money of a banned seller: change `banned-seller-money`.
-- Taking money back from a seller who was paid before a late dispute. That stays a debt of the wallet.
+- Taking money back from a seller who was paid before a dispute ended. A rejected return counts as open for 7 days and `order` does not see disputes, so a dispute that lasts longer can end in a refund after the money was released. That stays a debt of the wallet (accepted in `plans/core-entities/shop.md`).
 
 ## Non-functional requirements
 
