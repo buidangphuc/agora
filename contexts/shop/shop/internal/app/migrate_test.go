@@ -82,7 +82,8 @@ func TestBootBinaryNeverMigrates(t *testing.T) {
 	t.Cleanup(func() {
 		cancel()
 		select {
-		case <-exited:
+		case stopped := <-exited:
+			t.Logf("server stopped: %v", stopped)
 		case <-time.After(15 * time.Second):
 		}
 	})
