@@ -103,6 +103,7 @@ func (r *PostgresSubscriptionRepository) ListDueForRenewal(ctx context.Context, 
 		FROM seller_subscriptions s
 		JOIN subscription_plans p ON p.id = s.plan_id
 		WHERE s.status = $1 AND s.current_period_end <= $2
+		AND NOT ` + suspendedSellerSQL("s.seller_id", "$2") + `
 		ORDER BY s.current_period_end ASC, s.id ASC
 		LIMIT $3
 		FOR UPDATE OF s SKIP LOCKED`

@@ -32,9 +32,20 @@ func (a AccountStatus) Suspended(now time.Time) bool {
 }
 
 func blockedSellerSQL(sellerColumn, nowParam string) string {
+	return accountStatusSQL(sellerColumn, `a.status = '`+AccountStatusBanned+`' OR `+suspendedSQL(nowParam))
+}
+
+func suspendedSellerSQL(sellerColumn, nowParam string) string {
+	return accountStatusSQL(sellerColumn, suspendedSQL(nowParam))
+}
+
+func accountStatusSQL(sellerColumn, condition string) string {
 	return `EXISTS (SELECT 1 FROM promotion_account_status a WHERE a.user_id = ` + sellerColumn +
-		` AND (a.status = '` + AccountStatusBanned + `' OR (a.status = '` + AccountStatusSuspended +
-		`' AND (a.until IS NULL OR a.until > ` + nowParam + `))))`
+		` AND (` + condition + `))`
+}
+
+func suspendedSQL(nowParam string) string {
+	return `(a.status = '` + AccountStatusSuspended + `' AND (a.until IS NULL OR a.until > ` + nowParam + `))`
 }
 
 type PostgresAccountStatusRepository struct {
