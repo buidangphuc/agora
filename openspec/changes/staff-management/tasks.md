@@ -23,5 +23,5 @@
 
 ## 6. Common
 
-- [ ] 6.1 READMEs (also the root README), `FEATURES.yaml`
+- [x] 6.1 READMEs (also the root README), `FEATURES.yaml`
 - [ ] 6.2 e2e on a feature env or on staging

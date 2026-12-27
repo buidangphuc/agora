@@ -88,7 +88,7 @@ any role, so no user token can carry it, and nothing in this service mints servi
 scopes per service principal are pinned in `internal/authz/service_principals.go:5`: `service-notification` `identity.read` and `identity.mail`,
 `service-eval` `consent.read`, `service-ai` `features.read`, `eval.run`.
 
-Upstream: `audit` `AuditService.WriteAuditEvent` (`UPSTREAM_AUDIT_ADDR`), used by `SetUserStatus`, `CreateLabeler`, `CreateStaff`, `SetStaffGroups`, `CreateStaffGroup`, `CreateHandoffCode`, `RedeemHandoffCode`, the first `BecomeSeller` grant the other `StaffService` changes and the cancel of a deletion request of a staff or owner account. `order` `GetUserObligations` (`UPSTREAM_ORDER_ADDR`) and `payment` `GetPayoutObligations` (`UPSTREAM_PAYMENT_ADDR`) gate `RequestAccountDeletion` and the erasure sweeper (`internal/upstream/obligations.go`), called as `service-identity` with `order.internal.read` and `payment.internal.read`. Shared contract types: `platform.common.v1.Principal`,
+Upstream: `audit` `AuditService.WriteAuditEvent` (`UPSTREAM_AUDIT_ADDR`), used by `SetUserStatus`, `CreateLabeler`, `CreateStaff`, `SetStaffGroups`, `CreateStaffGroup`, `CreateHandoffCode`, `RedeemHandoffCode`, the first `BecomeSeller` grant, the other `StaffService` changes and the cancel of a deletion request of a staff or owner account. `order` `GetUserObligations` (`UPSTREAM_ORDER_ADDR`) and `payment` `GetPayoutObligations` (`UPSTREAM_PAYMENT_ADDR`) gate `RequestAccountDeletion` and the erasure sweeper (`internal/upstream/obligations.go`), called as `service-identity` with `order.internal.read` and `payment.internal.read`. Shared contract types: `platform.common.v1.Principal`,
 `platform.events.v1.EventEnvelope`, `platform.identity.v1.*`.
 
 ## Events
@@ -145,7 +145,8 @@ stores nothing for a `deleted` account. Two lock strengths are in use in `intern
   `FOR KEY SHARE` until it ends, because its session insert and the lift of an expired suspension run on a second connection and a stronger lock would block them.
 
 `CreateStaff` and `SetStaffGroups` lock the `staff_groups` rows by id (`FOR SHARE`) before any `users` row; `SetStaffGroups` then takes
-`FOR UPDATE` on the user.
+`FOR UPDATE` on the user. `UpdateStaffGroup` and `ArchiveStaffGroup` lock the group `FOR UPDATE` and then its members by id.
+`SetOwner` locks every active owner and the target by id.
 
 A transaction that touches only existing rows of one other table (refresh rotation, session revoke, address delete, the purges) takes no
 `users` lock and must not take one later.
