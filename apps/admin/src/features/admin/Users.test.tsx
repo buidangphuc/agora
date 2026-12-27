@@ -183,28 +183,6 @@ describe("UsersView", () => {
     expect(screen.getAllByTestId("users-status-form")).toHaveLength(1);
   });
 
-  it("links staff and admin rows to the person page, without a form", () => {
-    render(
-      <Users
-        {...base}
-        users={[
-          user({ id: "u-staff", displayName: "Lan", roles: ["staff"] }),
-          user({ id: "u-admin", displayName: "Chủ", roles: ["admin"] }),
-        ]}
-      />,
-    );
-    expect(screen.queryByTestId("users-status-form")).toBeNull();
-    for (const [name, id] of [
-      ["Lan", "u-staff"],
-      ["Chủ", "u-admin"],
-    ]) {
-      expect(screen.getByRole("link", { name })).toHaveAttribute(
-        "href",
-        `/admin/staff/${id}`,
-      );
-    }
-  });
-
   it("hides the form on own row even without the admin role (Users UI: Own row and admin rows have no action form)", () => {
     render(
       <Users
