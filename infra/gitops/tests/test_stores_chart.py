@@ -1,4 +1,5 @@
 import json
+import shlex
 import subprocess
 import unittest
 
@@ -114,6 +115,23 @@ class StoresChart(unittest.TestCase):
         self.assertIn("mc anonymous set-json /tmp/read-objects.json local/listing-images", script)
         policy = json.loads(next(line for line in script if "/tmp/read-objects.json" in line and line.startswith("printf")).split("'")[3])
         self.assertEqual([(s["Action"], s["Resource"]) for s in policy["Statement"]], [(["s3:GetObject"], ["arn:aws:s3:::listing-images/*"])])
+
+    def test_the_image_buckets_allow_only_reads(self):
+        compose = yq_json((WORKSPACE / "infra/compose/infra.yaml").read_text())["services"]["minio-init"]["entrypoint"]
+        (job,) = of_kind(raw(MINIO), "Job")
+        scripts = {"compose": shlex.split(compose)[-1].split(";"),
+                   "cluster": job["spec"]["template"]["spec"]["containers"][0]["command"][-1].splitlines()}
+        for place, script in scripts.items():
+            with self.subTest(place=place):
+                lines = [line.strip() for line in script]
+                self.assertIn("mc mb --ignore-existing local/shop-images", lines)
+                self.assertIn("mc anonymous set-json /tmp/read-shop-images.json local/shop-images", lines)
+                self.assertEqual([line for line in lines if line.startswith("mc anonymous") and "shop-images" in line],
+                                 ["mc anonymous set-json /tmp/read-shop-images.json local/shop-images"])
+                printed = next(line for line in lines if line.startswith("printf") and "/tmp/read-shop-images.json" in line)
+                policy = json.loads(shlex.split(printed)[2])
+                self.assertEqual([(s["Effect"], s["Action"], s["Resource"]) for s in policy["Statement"]],
+                                 [("Allow", ["s3:GetObject"], ["arn:aws:s3:::shop-images/*"])])
 
 
 if __name__ == "__main__":

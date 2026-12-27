@@ -17,6 +17,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1/paymentv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1/promotionv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/referral/v1/referralv1connect"
+	"github.com/buidangphuc/agora/packages/go/gen/platform/shop/v1/shopv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/verification/v1/verificationv1connect"
 	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
@@ -86,6 +87,8 @@ func TestAdminProceduresPinnedSet(t *testing.T) {
 		evalv1connect.EvalAdminServiceListReviewItemsProcedure,
 		evalv1connect.EvalAdminServiceResolveReviewItemProcedure,
 		evalv1connect.FeedbackServiceRecordAssistantFeedbackProcedure,
+		shopv1connect.ShopServiceListShopsForStaffProcedure,
+		shopv1connect.ShopServiceSetShopSuspensionProcedure,
 	}
 	var got []string
 	for k := range adminProcedures {
@@ -125,7 +128,7 @@ func TestPolicy_GetSearchPerformanceAdminOnly(t *testing.T) {
 func TestRequireProcedureScope(t *testing.T) {
 	anon := resolvedPrincipal{id: "anonymous", ptype: "anonymous", scopes: []string{"listing.read"}}
 	buyer := resolvedPrincipal{id: "u-1", ptype: "user", scopes: []string{"listing.read", "engagement:write"}}
-	admin := resolvedPrincipal{id: "u-2", ptype: "user", scopes: []string{"listing.read", "admin", "promotion.admin", "voucher.edit", "campaign.view", "campaign.edit", "staff.manage", "eval.label", "eval.admin", "ai:use"}}
+	admin := resolvedPrincipal{id: "u-2", ptype: "user", scopes: []string{"listing.read", "admin", "promotion.admin", "voucher.edit", "campaign.view", "campaign.edit", "staff.manage", "shop.view", "shop.suspend", "eval.label", "eval.admin", "ai:use"}}
 	service := resolvedPrincipal{id: "svc-order", ptype: "service", scopes: []string{"audit.write"}}
 
 	for proc := range adminProcedures {
@@ -191,6 +194,8 @@ func TestPromotionAndStaffPolicyEntries(t *testing.T) {
 		identityv1connect.StaffServiceSetStaffGroupsProcedure:       staffperm.StaffManage,
 		identityv1connect.StaffServiceCreateStaffGroupProcedure:     staffperm.StaffManage,
 		identityv1connect.StaffServiceListStaffGroupsProcedure:      staffperm.StaffManage,
+		shopv1connect.ShopServiceListShopsForStaffProcedure:         staffperm.ShopView,
+		shopv1connect.ShopServiceSetShopSuspensionProcedure:         staffperm.ShopSuspend,
 	}
 	for proc, scope := range adminProcedures {
 		expected, ok := want[proc]
