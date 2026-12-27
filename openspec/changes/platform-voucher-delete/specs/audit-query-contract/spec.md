@@ -6,7 +6,7 @@ The `WriteAuditEventRequest` comment, `contracts/testdata/audit-catalogue.json` 
 
 #### Scenario: Voucher delete: The catalogue lists the deletion
 - **WHEN** the catalogue tests compare the comment, the shared list and the constants
-- **THEN** the header reads "Action catalogue (35)" and all of them hold `voucher.delete`, and a comment without one of the actions is rejected
+- **THEN** the header reads "Action catalogue (38)" and all of them hold `voucher.delete`, and a comment without one of the actions is rejected
 - **VERIFIED BY**: `contracts/platform/audit/v1/auditquery_roundtrip_test.go` `TestWriteAuditEventRequest_Comment_Scenarios_NamingRuleCatalogueAndAdminPathWording`, `packages/go/pkg/auditx/catalogue_test.go` `TestTheCatalogueIsTheSharedList`
 
 #### Scenario: Voucher delete: Audit stores the event
