@@ -53,5 +53,6 @@
   {"domain": "payment", "reason": "REFUND_ALREADY_PAID", "code": "FailedPrecondition", "audience": ["admin"]},
   {"domain": "payment", "reason": "REFUND_NOT_FAILED", "code": "FailedPrecondition", "audience": ["admin"]},
   {"domain": "payment", "reason": "SELLER_BALANCE_SHORT", "code": "FailedPrecondition", "audience": ["admin"]},
+  {"domain": "payment", "reason": "SELLER_BANNED", "code": "FailedPrecondition", "audience": ["admin", "seller"]},
   {"domain": "payment", "reason": "SELLER_VERIFICATION_REQUIRED", "code": "FailedPrecondition", "audience": ["seller"]}
 ]
