@@ -134,6 +134,9 @@ function RowForm({
   );
 }
 
+const isWorkAccount = (u: AdminUserView) =>
+  u.roles.includes("admin") || u.roles.includes("staff");
+
 export interface UserFlash {
   ok: boolean;
   text: string;
@@ -252,7 +255,15 @@ export function UsersView({
           <tbody>
             {users.map((u) => (
               <tr key={u.id} data-testid="users-row" className="align-top">
-                <td className="p-2">{u.displayName}</td>
+                <td className="p-2">
+                  {isWorkAccount(u) ? (
+                    <Link href={`/admin/staff/${encodeURIComponent(u.id)}`}>
+                      {u.displayName}
+                    </Link>
+                  ) : (
+                    u.displayName
+                  )}
+                </td>
                 <td className="p-2">{u.loginHint}</td>
                 <td className="p-2">{u.id}</td>
                 <td className="p-2">{u.roles.join(", ")}</td>
@@ -261,7 +272,7 @@ export function UsersView({
                 <td className="p-2">{formatVnMinutes(u.statusUntil)}</td>
                 <td className="p-2">
                   {u.id === selfId ||
-                  u.roles.includes("admin") ||
+                  isWorkAccount(u) ||
                   u.status === "deleted" ||
                   u.status === "unknown" ? null : (
                     <RowForm userId={u.id} onSetStatus={onSetStatus} />
