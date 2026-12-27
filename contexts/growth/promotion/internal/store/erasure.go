@@ -30,6 +30,9 @@ func (r *PostgresErasureRepository) EraseUser(ctx context.Context, userID string
 		if err := rememberErasedUser(ctx, tx, r.tombstoneSecret, userID, at); err != nil {
 			return err
 		}
+		if _, err := tx.Exec(ctx, `DELETE FROM promotion_account_status WHERE user_id = $1`, userID); err != nil {
+			return fmt.Errorf("delete account status: %w", err)
+		}
 		if _, err := tx.Exec(ctx, `DELETE FROM new_user_voucher_state WHERE user_id = $1`, userID); err != nil {
 			return fmt.Errorf("delete voucher state: %w", err)
 		}

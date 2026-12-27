@@ -11,19 +11,21 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools" / "asdlc"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import compose_units  # noqa: E402
 import units  # noqa: E402
 
 REAL = units.load(ROOT)
 GO = [u.id for u in REAL.of_kind("go")]
 WITH_DB = [u.id for u in REAL.of_kind("go") if u.db]
 CHART = [u.id for u in REAL.of_kind("go") if u.cluster == "chart"]
-BESIDE = {"search": {"search-indexer"}, "analytics": {"ga4-relay"}}
+BESIDE = compose_units.BESIDE
 OLD = {uid: {"listing": "domain"}.get(uid, uid) for uid in GO}
 HISTORY = ("plans", "metrics", "openspec/changes/archive", "docs/adr", "packages/go/CHANGELOG.md",
            "docs/frontend/experiments", ".gitleaksignore")
 FORMER_NAMES = ("tools/asdlc/units.py", "e2e/scripts/spec_sync.py", "tools/asdlc/tests/test_baseline.py", "e2e/scripts/tests/test_spec_sync_ext.py")
 PINNED = {"chat": ("contexts/messaging/chat/internal/inventory/inventory_test.go",)}
-EXTRA_DEAD_LETTERS = {"analytics": "identity.events.analytics-relay.dlq", "referral": "identity.events.referral-signup.dlq"}
+EXTRA_DEAD_LETTERS = {"promotion": "identity.events.promotion-status.dlq", "analytics": "identity.events.analytics-relay.dlq", "referral": "identity.events.referral-signup.dlq"}
 CALLERS = {"identity": {"eval", "notification", "ai", "chat", "engagement"}, "eval": {"ai"}}
 
 
@@ -45,7 +47,8 @@ def service_list(path: str) -> list[str]:
 
 
 def test_every_go_unit_has_its_final_place_and_name():
-    assert len(GO) == 15
+    built = {SERVICES[n]["image"] for n in compose_units.go_run(REAL, SERVICES)}
+    assert built == {f"agora-{uid}:local" for uid in GO}
     assert [u.id for u in REAL.of_kind("go") if u.target_id or u.target_path] == []
 
 

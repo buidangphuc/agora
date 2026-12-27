@@ -40,6 +40,7 @@ const (
 
 	mockMailRetention = 24 * time.Hour
 	mockMailPurge     = time.Hour
+	erasedSenderPurge = time.Hour
 )
 
 type inboxStore struct{ *store.Notifications }
@@ -146,6 +147,13 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	if err != nil {
 		return err
 	}
+	senderPurge, err := lifecycle.Every(erasedSenderPurge, func(ctx context.Context) error {
+		_, err := store.PurgeErasedSenders(ctx, pool, time.Now().Add(-store.ErasedSenderRetention))
+		return err
+	}, lifecycle.RunAtStart(), lifecycle.WithLogger(logger))
+	if err != nil {
+		return err
+	}
 	specs := []struct {
 		topic, dlq, group string
 		handler           consume.Handler
@@ -157,7 +165,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		{identityTopic, identityTopic + ".notification.dlq", erasureGroup, events.IdentityEventHandler(store.NewEraser(pool), fp, logger)},
 		{identityTopic, identityTopic + ".notification-mail.dlq", n.MailConsumerGroup, events.NewAccountMailHandler(issuer, mail.SelectSender(mocks, mockMails), n.BuyerAppURL, logger)},
 	}
-	components := []lifecycle.Component{health, grpcx.Serve(srv, s.GRPC), purge}
+	components := []lifecycle.Component{health, grpcx.Serve(srv, s.GRPC), purge, senderPurge}
 	for _, sp := range specs {
 		c, err := consumer(s, logger, fp, dlq, &stack, sp.topic, sp.dlq, sp.group, sp.handler)
 		if err != nil {

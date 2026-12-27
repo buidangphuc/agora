@@ -66,7 +66,8 @@ func (s *scriptedTx) Exec(_ context.Context, sql string, args ...any) (pgconn.Co
 		if s.onInsert != nil {
 			s.onInsert()
 		}
-	case strings.HasPrefix(sql, "INSERT INTO listing_last_seen "),
+	case strings.HasPrefix(sql, "SELECT pg_advisory_xact_lock"),
+		strings.HasPrefix(sql, "INSERT INTO listing_last_seen "),
 		strings.HasPrefix(sql, "INSERT INTO listing_low_stock_state "),
 		strings.HasPrefix(sql, "DELETE FROM listing_low_stock_state "),
 		strings.HasPrefix(sql, "DELETE FROM listing_decision_seen "):
@@ -81,6 +82,8 @@ func (s *scriptedTx) QueryRow(_ context.Context, sql string, _ ...any) pgx.Row {
 	s.statements = append(s.statements, sql)
 	return scriptedRow(func(dest ...any) error {
 		switch {
+		case strings.HasPrefix(sql, "SELECT EXISTS (SELECT 1 FROM notification_erased_users "):
+			*dest[0].(*bool) = false
 		case strings.HasPrefix(sql, "SELECT prefs FROM notification_prefs "):
 			if s.prefsErr != nil {
 				return s.prefsErr

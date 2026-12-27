@@ -6797,6 +6797,23 @@ features:
     status: not-testable
     notes: "promotion-ads-serving: VERIFIED BY promotion `internal/rpc` TestListSponsoredSlotsPublicAndMinimal. Not producible end to end: internal consumer, store or service-only RPC behaviour that needs injected faults, clocks or a database."
 
+  - id: promotion.ads-of-a-banned-or-suspended-seller-give-their-slot-away
+    title: "Ads of a banned or suspended seller give their slot away"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change silent-reasons-and-frozen-sellers (promotion-ads-serving): Ads of a banned or suspended seller give their slot away"
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When the two highest bids of a category belong to a banned and a suspended seller, and a third seller has a lower bid"
+      - "Then only the third is served, for the slots and for the legacy answer, and the suspended seller is served again after the end of the suspension"
+    tags: [promotion, ads]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/account_status_pg_test.go::TestAdsOfABlockedSellerGiveTheirSlotAway"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: promotion.ads-unit-legacy-caller-without-placement-keeps-the-old-answer
     title: "Legacy caller without placement keeps the old answer"
     persona: seller
@@ -7639,6 +7656,125 @@ features:
     tags: [promotion, unit]
     status: not-testable
     notes: "promotion-plan-billing: VERIFIED BY promotion `internal/consumer` `TestSweepConcurrentSweepersSingleCharge`. Not producible end to end: internal consumer, store, config or service-only RPC behaviour that needs injected faults, clocks or a database."
+
+  - id: promotion.account-status-a-banned-seller-is-not-charged
+    title: "Account status: A banned seller is not charged"
+    persona: seller
+    priority: P1
+    summary: "Scenario of change silent-reasons-and-frozen-sellers (promotion-plan-billing): Account status: A banned seller is not charged"
+    entry_route: /seller
+    services: [promotion]
+    acceptance:
+      - "When the period of a PRO seller with `auto_renew` true ends, the account is banned and the sweep runs"
+      - "Then no charge is sent, the plan is FREE and the stored status is `cancelled`"
+    tags: [promotion, subscription]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/consumer/renewal_account_status_test.go::TestSweepDoesNotChargeABannedSeller"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.account-status-a-suspended-seller-waits
+    title: "Account status: A suspended seller waits"
+    persona: seller
+    priority: P1
+    summary: "Scenario of change silent-reasons-and-frozen-sellers (promotion-plan-billing): Account status: A suspended seller waits"
+    entry_route: /seller
+    services: [promotion]
+    acceptance:
+      - "When the period of a PRO seller ends during a suspension, the sweep runs past the retry window, the suspension ends and the sweep runs again"
+      - "Then no charge is sent during the suspension and the row is unchanged, and afterwards exactly one fee is charged"
+    tags: [promotion, subscription]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/consumer/renewal_account_status_test.go::TestSweepWaitsForASuspendedSeller"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.account-status-a-ban-between-preparing-and-charging
+    title: "Account status: A ban between preparing and charging"
+    persona: seller
+    priority: P1
+    summary: "Scenario of change silent-reasons-and-frozen-sellers (promotion-plan-billing): Account status: A ban between preparing and charging"
+    entry_route: /seller
+    services: [promotion]
+    acceptance:
+      - "When the ban is stored after the charge attempt was recorded and before it is sent"
+      - "Then no charge is sent, the attempt is cleared and the plan is FREE"
+    tags: [promotion, subscription]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/consumer/renewal_account_status_test.go::TestABanBetweenPrepareAndSettleIsNotCharged"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.account-status-a-fee-that-was-already-booked-still-starts-its-term
+    title: "Account status: A fee that was already booked still starts its term"
+    persona: seller
+    priority: P1
+    summary: "Scenario of change silent-reasons-and-frozen-sellers (promotion-plan-billing): Account status: A fee that was already booked still starts its term"
+    entry_route: /seller
+    services: [promotion]
+    acceptance:
+      - "When the fee of the period was booked at `payment` before the ban and the sweep runs after it"
+      - "Then the term starts and no second fee is charged"
+    tags: [promotion, subscription]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/consumer/renewal_account_status_test.go::TestABookedFeeStartsItsTermAfterABan"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.account-status-the-newest-event-wins
+    title: "Account status: The newest event wins"
+    persona: seller
+    priority: P1
+    summary: "Scenario of change silent-reasons-and-frozen-sellers (promotion-plan-billing): Account status: The newest event wins"
+    entry_route: /seller
+    services: [promotion]
+    acceptance:
+      - "When a ban of 10:00 is consumed, then a suspension of 09:00, then the ban again"
+      - "Then the stored status is banned with the time 10:00"
+    tags: [promotion, subscription]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/account_status_pg_test.go::TestTheNewestAccountStatusWins"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.account-status-a-ban-sent-before-the-first-start-is-applied
+    title: "Account status: A ban sent before the first start is applied"
+    persona: seller
+    priority: P1
+    summary: "Scenario of change silent-reasons-and-frozen-sellers (promotion-plan-billing): Account status: A ban sent before the first start is applied"
+    entry_route: /seller
+    services: [promotion]
+    acceptance:
+      - "When a ban is in the topic before the consumer group exists and the service starts"
+      - "Then the status is stored"
+    tags: [promotion, subscription]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/app/account_status_kafka_test.go::TestABanBeforeTheFirstStartIsApplied"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.account-status-a-malformed-event-is-dead-lettered
+    title: "Account status: A malformed event is dead-lettered"
+    persona: seller
+    priority: P1
+    summary: "Scenario of change silent-reasons-and-frozen-sellers (promotion-plan-billing): Account status: A malformed event is dead-lettered"
+    entry_route: /seller
+    services: [promotion]
+    acceptance:
+      - "When a `UserStatusChanged` without a user id is consumed"
+      - "Then it is in `identity.events.promotion-status.dlq` and the next event is applied"
+    tags: [promotion, subscription]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/consumer/account_status_test.go::TestAMalformedStatusEventIsPermanent"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.ppb-unit-blank-payment-address-is-rejected-at-startup
     title: "Blank payment address is rejected at startup"
@@ -8965,6 +9101,40 @@ features:
     tests:
       integration:
         - "contexts/growth/promotion/internal/consumer/late_events_pg_test.go::TestAFailedErasureRemembersNobody"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.account-status-nothing-is-left-after-the-erasure
+    title: "Account status: Nothing is left after the erasure"
+    persona: seller
+    priority: P1
+    summary: "Scenario of change silent-reasons-and-frozen-sellers (promotion-user-erasure): Account status: Nothing is left after the erasure"
+    entry_route: /seller
+    services: [promotion]
+    acceptance:
+      - "When a banned user is erased and another status event of the user arrives afterwards"
+      - "Then `promotion_account_status` has no row of the user and the row of another user is unchanged"
+    tags: [user-erasure, promotion]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/account_status_pg_test.go::TestTheAccountStatusOfAnErasedUserIsGone"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.account-status-a-failed-erasure-keeps-the-row
+    title: "Account status: A failed erasure keeps the row"
+    persona: seller
+    priority: P1
+    summary: "Scenario of change silent-reasons-and-frozen-sellers (promotion-user-erasure): Account status: A failed erasure keeps the row"
+    entry_route: /seller
+    services: [promotion]
+    acceptance:
+      - "When the erasure of a banned user fails after the row was deleted"
+      - "Then the row is still there and the ads of the user are still not served"
+    tags: [user-erasure, promotion]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/account_status_pg_test.go::TestAFailedErasureKeepsTheAccountStatus"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.user-erasure.skipped-event-log

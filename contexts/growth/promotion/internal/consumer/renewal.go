@@ -117,6 +117,14 @@ func (s *RenewalSweeper) prepare(ctx context.Context, sellerID string, now time.
 		if !due(cur, now) {
 			return nil
 		}
+		account, err := tx.AccountStatus(ctx)
+		if err != nil {
+			return err
+		}
+		if account.Suspended(now) {
+			stillOverdue = true
+			return nil
+		}
 		endPlan, endStatus := cur.PlanID, store.SubscriptionStatusCancelled
 		var want store.ChargeAttempt
 		if cur.AutoRenew {
@@ -129,7 +137,11 @@ func (s *RenewalSweeper) prepare(ctx context.Context, sellerID string, now time.
 				want = store.ChargeAttempt{PlanID: plan.ID, PeriodSeq: cur.PeriodSeq + 1, Amount: plan.Price}
 			}
 		}
-		prev, booked, err := subscription.BookedAttempt(ctx, tx, s.payment, cur, want)
+		sending := want
+		if account.Banned() {
+			sending = store.ChargeAttempt{}
+		}
+		prev, booked, err := subscription.BookedAttempt(ctx, tx, s.payment, cur, sending)
 		if errors.Is(err, subscription.ErrPaymentUnavailable) {
 			stillOverdue, err = s.deferOrLapse(ctx, tx, cur, now, endStatus, err)
 			return err
@@ -149,7 +161,10 @@ func (s *RenewalSweeper) prepare(ctx context.Context, sellerID string, now time.
 			_, err = subscription.StartTerm(ctx, tx, paid, prev.PeriodSeq, now, cur.AutoRenew, pending)
 			return err
 		}
-		if want.PlanID == "" {
+		if account.Banned() {
+			endPlan, endStatus = cur.PlanID, store.SubscriptionStatusCancelled
+		}
+		if account.Banned() || want.PlanID == "" {
 			if err := tx.ClearAttempt(ctx); err != nil {
 				return err
 			}
@@ -183,6 +198,32 @@ func (s *RenewalSweeper) settle(ctx context.Context, sellerID string, now time.T
 		if !open || !cur.AutoRenew || renewalTarget(cur) != attempt.PlanID {
 			stillOverdue = true
 			return nil
+		}
+		account, err := tx.AccountStatus(ctx)
+		if err != nil {
+			return err
+		}
+		if account.Suspended(now) {
+			stillOverdue = true
+			return nil
+		}
+		if account.Banned() {
+			_, booked, err := subscription.BookedAttempt(ctx, tx, s.payment, cur, store.ChargeAttempt{})
+			if errors.Is(err, subscription.ErrPaymentUnavailable) {
+				stillOverdue, err = s.deferOrLapse(ctx, tx, cur, now, store.SubscriptionStatusCancelled, err)
+				return err
+			}
+			if err != nil {
+				return err
+			}
+			if booked {
+				_, err = subscription.StartTerm(ctx, tx, plan, attempt.PeriodSeq, now, true, "")
+				return err
+			}
+			if err := tx.ClearAttempt(ctx); err != nil {
+				return err
+			}
+			return endTerm(ctx, tx, cur, cur.PlanID, store.SubscriptionStatusCancelled)
 		}
 		cerr := subscription.Charge(ctx, s.payment, sellerID, attempt.Amount, subscription.ChargeKey(cur.ID, attempt.PeriodSeq, attempt.PlanID))
 		switch {

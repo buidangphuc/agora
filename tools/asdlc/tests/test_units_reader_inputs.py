@@ -15,6 +15,7 @@ REAL = units.load(ROOT)
     ("{ai}/app/modules/business/recommendation/contract/features.py", {"ai", "recsys"}),
     ("{analytics}/internal/export/testdata/export_schemas.json", {"analytics", "forecast"}),
     ("{compose}/infra.yaml", {"ai", "recsys"}),
+    ("units.yaml", {"gateway"}),
 ])
 def test_a_changed_contract_file_selects_every_unit_whose_tests_read_it(path, readers):
     changed = REAL.expand(path)

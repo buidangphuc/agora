@@ -64,6 +64,10 @@ func (t *fakeSubscriptionTx) SetAttempt(ctx context.Context, a store.ChargeAttem
 	return nil
 }
 
+func (t *fakeSubscriptionTx) AccountStatus(_ context.Context) (store.AccountStatus, error) {
+	return store.AccountStatus{}, nil
+}
+
 func (t *fakeSubscriptionTx) ClearAttempt(ctx context.Context) error {
 	return t.SetAttempt(ctx, store.ChargeAttempt{})
 }

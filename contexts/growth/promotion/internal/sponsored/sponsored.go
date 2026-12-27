@@ -189,7 +189,7 @@ func (s *Service) ListSponsoredSlots(ctx context.Context, p SlotsParams) (SlotsR
 			return SlotsResult{}, nil
 		}
 	}
-	rows, err := s.repo.ListServable(ctx, category, servableFetch)
+	rows, err := s.repo.ListServable(ctx, category, s.now(), servableFetch)
 	if err != nil {
 		return SlotsResult{}, errSlotsUnavailable()
 	}
@@ -222,7 +222,7 @@ func (s *Service) ListSponsoredSlots(ctx context.Context, p SlotsParams) (SlotsR
 }
 
 func (s *Service) legacySlots(ctx context.Context) (SlotsResult, error) {
-	rows, err := s.repo.ListActive(ctx, servableFetch)
+	rows, err := s.repo.ListActive(ctx, s.now(), servableFetch)
 	if err != nil {
 		return SlotsResult{}, err
 	}

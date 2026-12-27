@@ -36,7 +36,7 @@ func insertAd(t *testing.T, pool *pgxpool.Pool, r adRow) {
 
 func servableIDs(t *testing.T, repo *store.PostgresAdCampaignRepository, category string, limit int) []string {
 	t.Helper()
-	rows, err := repo.ListServable(t.Context(), category, limit)
+	rows, err := repo.ListServable(t.Context(), category, time.Now(), limit)
 	if err != nil {
 		t.Fatalf("ListServable(%q): %v", category, err)
 	}

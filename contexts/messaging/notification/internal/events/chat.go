@@ -9,6 +9,8 @@ import (
 
 	"github.com/buidangphuc/agora/packages/go/pkg/consume"
 
+	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/store"
+
 	chatv1 "github.com/buidangphuc/agora/packages/go/gen/platform/chat/v1"
 	notificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/notification/v1"
 )
@@ -45,19 +47,29 @@ func NewChatHandler(pool TxBeginner, names SenderNames, logger *slog.Logger) con
 			if recipient == m.GetSenderId() {
 				return nil
 			}
+			n := &notificationv1.Notification{
+				UserId:  recipient,
+				Title:   store.NeutralChatTitle,
+				Body:    store.NeutralChatBody,
+				Type:    notificationv1.NotificationType_NOTIFICATION_TYPE_CHAT,
+				LinkUrl: "/chat/" + m.GetThreadId(),
+			}
+			erased, err := store.LockSenderAndCheckErased(ctx, tx, m.GetSenderId())
+			if err != nil {
+				return err
+			}
+			if erased {
+				return notifyRespectingPrefs(ctx, tx, logger, n)
+			}
 			label := neutralSenderLabel
 			if names != nil {
 				if name := strings.TrimSpace(names.ResolveSenderName(ctx, m.GetSenderId(), m.GetSellerId())); name != "" {
 					label = name
 				}
 			}
-			return notifyRespectingPrefs(ctx, tx, logger, &notificationv1.Notification{
-				UserId:  recipient,
-				Title:   "Tin nhắn mới từ " + label,
-				Body:    truncateRunes(m.GetContent(), chatBodyMaxRunes),
-				Type:    notificationv1.NotificationType_NOTIFICATION_TYPE_CHAT,
-				LinkUrl: "/chat/" + m.GetThreadId(),
-			})
+			n.Title = "Tin nhắn mới từ " + label
+			n.Body = truncateRunes(m.GetContent(), chatBodyMaxRunes)
+			return notifyFromRespectingPrefs(ctx, tx, logger, n, m.GetSenderId())
 		})
 	}
 }

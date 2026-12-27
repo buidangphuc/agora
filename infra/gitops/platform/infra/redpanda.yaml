@@ -21,7 +21,8 @@
 #                             CONSUME: allow groups <unit>.erasure of chat, engagement, eval, listing, notification,
 #                             order, payment, promotion, recsys, referral and search; ai.user-erasure,
 #                             analytics.user-erasure, analytics.ga4-relay-erasure, listing.identity,
-#                             notification.account-mail, promotion.identity, referral.identity,
+#                             notification.account-mail, promotion.account-status, promotion.identity,
+#                             referral.identity,
 #                             verification.identity; and gateway, which reads without a group.
 #   • engagement.events — PRODUCE: allow ONLY principal engagement.
 #                             CONSUME: allow groups order.dispute, search.indexer, analytics.engagement.
@@ -132,6 +133,7 @@ spec:
               for t in analytics.events.dlq listing.events.analytics.dlq identity.events.dlq \
                        identity.events.referral-signup.dlq order.events.referral.dlq \
                        identity.events.promotion.dlq referral.events.promotion.dlq \
+                       identity.events.promotion-status.dlq \
                        payment.events.promotion.dlq \
                        referral.events.notification.dlq \
                        identity.events.search.dlq \

@@ -175,7 +175,7 @@ func TestEraseUserCampaignsNotServed(t *testing.T) {
 		t.Fatalf("EraseUser: %v", err)
 	}
 
-	served, err := ads.ListServable(t.Context(), "cat-erase", 10)
+	served, err := ads.ListServable(t.Context(), "cat-erase", time.Now(), 10)
 	if err != nil {
 		t.Fatalf("ListServable: %v", err)
 	}

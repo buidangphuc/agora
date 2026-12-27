@@ -230,7 +230,7 @@ settings in both, a `ci.yaml` and a place in the forms. The skill `new-go-servic
 (unrelated scope, volatility, scaling, faults, security, growth) that outweighs the
 reasons to keep together (one transaction, one workflow, shared domain code, shared
 data); otherwise add a package to a service in the same context. A new table is not a
-reason. Scaling *load* = run more instances of a service behind the gateway. Record a
+reason. ADR-0026 adds responsibility as a reason: a named person, its own rate of change and an identifier of its own. Scaling *load* = run more instances of a service behind the gateway. Record a
 split or a merge in an ADR.
 
 ## 6b. Contract workflow

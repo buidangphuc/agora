@@ -21,6 +21,7 @@ import (
 	"google.golang.org/protobuf/reflect/protoregistry"
 
 	"github.com/buidangphuc/agora/edge/gateway/internal/edge"
+	"github.com/buidangphuc/agora/edge/gateway/internal/unitstest"
 	"github.com/buidangphuc/agora/edge/gateway/internal/upstream"
 )
 
@@ -202,10 +203,7 @@ func newDownUpstream(t *testing.T) (*downUpstream, *upstream.Clients) {
 	go func() { _ = srv.Serve(lis) }()
 	t.Cleanup(srv.Stop)
 	var addrs []upstream.Addr
-	for _, name := range []string{
-		"search", "listing", "identity", "engagement", "order", "payment", "chat", "ai", "recommendation",
-		"promotion", "notification", "analytics", "referral", "verification", "audit", "eval",
-	} {
+	for _, name := range unitstest.Upstreams(t, unitstest.Map(t)) {
 		addrs = append(addrs, upstream.Addr{Name: name, Address: lis.Addr().String()})
 	}
 	clients, err := upstream.Dial(time.Second, addrs)

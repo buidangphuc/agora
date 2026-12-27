@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"reflect"
+	"sync"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -172,11 +173,14 @@ func subscribe(t *testing.T, pool *pgxpool.Pool, user, listing string, at notifi
 }
 
 type fakeNames struct {
+	mu    sync.Mutex
 	name  string
 	calls [][2]string
 }
 
 func (f *fakeNames) ResolveSenderName(_ context.Context, senderID, sellerID string) string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	f.calls = append(f.calls, [2]string{senderID, sellerID})
 	return f.name
 }

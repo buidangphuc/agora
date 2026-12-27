@@ -11,21 +11,24 @@ import (
 	notificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/notification/v1"
 )
 
-const reasonSellerEnforcement = "seller_enforcement"
+const unknownReasonText = "Khác"
 
-var decisionReasons = map[string]string{
-	"prohibited_item": "Hàng cấm",
-	"counterfeit":     "Hàng giả",
-	"misleading":      "Thông tin gây hiểu lầm",
-	"inappropriate":   "Nội dung không phù hợp",
-	"duplicate":       "Tin trùng lặp",
-	"other":           "Khác",
+var decisionReasons = map[listingv1.ModerationReason]string{
+	listingv1.ModerationReason_MODERATION_REASON_UNSPECIFIED:        unknownReasonText,
+	listingv1.ModerationReason_MODERATION_REASON_PROHIBITED_ITEM:    "Hàng cấm",
+	listingv1.ModerationReason_MODERATION_REASON_COUNTERFEIT:        "Hàng giả",
+	listingv1.ModerationReason_MODERATION_REASON_SCAM:               "Lừa đảo",
+	listingv1.ModerationReason_MODERATION_REASON_MISLEADING:         "Thông tin gây hiểu lầm",
+	listingv1.ModerationReason_MODERATION_REASON_INAPPROPRIATE:      "Nội dung không phù hợp",
+	listingv1.ModerationReason_MODERATION_REASON_DUPLICATE:          "Tin đăng trùng lặp",
+	listingv1.ModerationReason_MODERATION_REASON_SELLER_ENFORCEMENT: "Tài khoản người bán bị hạn chế",
+	listingv1.ModerationReason_MODERATION_REASON_OTHER:              unknownReasonText,
 }
 
 func decisionNotice(l *listingv1.Listing) (title, body string, ok bool) {
-	reason := l.GetModeration().GetReasonCode()
-	if text, known := decisionReasons[reason]; known {
-		reason = text
+	reason, known := decisionReasons[l.GetModeration().GetReason()]
+	if !known {
+		reason = unknownReasonText
 	}
 	switch l.GetStatus() {
 	case listingv1.ListingStatus_LISTING_STATUS_PUBLISHED:
@@ -49,7 +52,7 @@ func notifyDecision(ctx context.Context, tx pgx.Tx, l *listingv1.Listing) error 
 	if err != nil {
 		return err
 	}
-	if !newer || l.GetModeration().GetReasonCode() == reasonSellerEnforcement {
+	if !newer || l.GetModeration().GetReason() == listingv1.ModerationReason_MODERATION_REASON_SELLER_ENFORCEMENT {
 		return nil
 	}
 	n := &notificationv1.Notification{
