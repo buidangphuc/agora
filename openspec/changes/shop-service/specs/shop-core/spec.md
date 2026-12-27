@@ -103,7 +103,7 @@ A shop SHALL store `closed_by_owner` and `suspended`. Its status SHALL be SUSPEN
 
 ### Requirement: Changes of a shop are announced without personal data
 
-Every change SHALL write one `ShopChanged` to the outbox in its transaction, on `shop.events` with the shop id as key and with status, province and version. No event SHALL hold the name, the ward or the reason.
+Every change SHALL write one `ShopChanged` to the outbox in its transaction, on `shop.events` with the shop id as key and with status, province and version. No event SHALL hold the name, the ward or the reason. An event SHALL leave the outbox 7 days after it was sent, because it holds the id of the owner.
 
 #### Scenario: Shop events: One per change
 - **WHEN** a shop is opened, changed, closed, suspended and erased
@@ -114,6 +114,11 @@ Every change SHALL write one `ShopChanged` to the outbox in its transaction, on 
 - **WHEN** the fields of both messages are listed
 - **THEN** none is a name, a ward or a reason, and an unknown field fails the test
 - **VERIFIED BY**: `contexts/shop/shop/internal/events/envelope_test.go` `TestShopEventsHoldNoPersonalData`
+
+#### Scenario: Shop events: Sent ones are not kept
+- **WHEN** the service runs with one event sent 8 days ago and one sent 6 days ago
+- **THEN** only the second is still in the outbox
+- **VERIFIED BY**: `contexts/shop/shop/internal/app/outbox_purge_test.go` `TestSentEventsLeaveTheOutbox`
 
 ### Requirement: An erasure removes the shop and its images
 

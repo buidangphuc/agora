@@ -63,6 +63,21 @@ features:
   - unit
   status: not-testable
   notes: VERIFIED BY `contexts/shop/shop/internal/events` `TestShopEventsHoldNoPersonalData`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.sent-events-are-not-kept
+  title: "Shop events: Sent ones are not kept"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Shop events: Sent ones are not kept"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/app` `TestSentEventsLeaveTheOutbox`. Not producible end to end through the gateway (unit or database level).
 - id: shop-core.create-at-the-same-moment
   title: "Shop erasure: Create at the same moment"
   persona: seller

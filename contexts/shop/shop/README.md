@@ -16,7 +16,7 @@ The group `shop.erasure` reads `identity.events` from the start. It retries a fa
 | `erased_owners` | SHA-256 of an erased owner id |
 | `image_deletions` | Shops whose images still have to be deleted |
 | `processed_events` | Events already applied |
-| `outbox_events` | `ShopChanged` and `ShopErased` for `shop.events`, key shop id |
+| `outbox_events` | `ShopChanged` and `ShopErased` for `shop.events`, key shop id; a sent one is deleted after 7 days |
 
 ## Settings
 
