@@ -33,8 +33,14 @@ const (
 	ActionReviewUnhide            = "review.unhide"
 	ActionShipmentAdminCreate     = "shipment.admin_create"
 	ActionStaffCreate             = "staff.create"
+	ActionStaffEnd                = "staff.end"
+	ActionStaffResetPassword      = "staff.reset_password"
+	ActionStaffRestore            = "staff.restore"
 	ActionStaffSetGroups          = "staff.set_groups"
+	ActionStaffSetOwner           = "staff.set_owner"
+	ActionStaffGroupArchive       = "staff_group.archive"
 	ActionStaffGroupCreate        = "staff_group.create"
+	ActionStaffGroupUpdate        = "staff_group.update"
 	ActionUserSetStatus           = "user.set_status"
 	ActionVoucherAdminCreate      = "voucher.admin_create"
 	ActionVoucherDeactivate       = "voucher.deactivate"
@@ -92,8 +98,14 @@ var actions = []string{
 	ActionReviewUnhide,
 	ActionShipmentAdminCreate,
 	ActionStaffCreate,
+	ActionStaffEnd,
+	ActionStaffResetPassword,
+	ActionStaffRestore,
 	ActionStaffSetGroups,
+	ActionStaffSetOwner,
+	ActionStaffGroupArchive,
 	ActionStaffGroupCreate,
+	ActionStaffGroupUpdate,
 	ActionUserSetStatus,
 	ActionVoucherAdminCreate,
 	ActionVoucherDeactivate,
