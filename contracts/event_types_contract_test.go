@@ -30,6 +30,7 @@ import (
 	_ "github.com/buidangphuc/agora/packages/go/gen/platform/referral/v1"
 	_ "github.com/buidangphuc/agora/packages/go/gen/platform/search/v1"
 	_ "github.com/buidangphuc/agora/packages/go/gen/platform/sharing/v1"
+	_ "github.com/buidangphuc/agora/packages/go/gen/platform/shop/v1"
 	_ "github.com/buidangphuc/agora/packages/go/gen/platform/verification/v1"
 )
 
