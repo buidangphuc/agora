@@ -34,7 +34,7 @@ browser ─▶ Next.js app (httpOnly session cookie)
 - **A client cannot set its own rights.** The gateway writes the `x-principal-*` metadata itself on every call
   (`edge/gateway/internal/edge/forward.go`, `outgoingMD`).
 - **An invalid token is an error.** A bearer token that does not verify gets Unauthenticated; it is not downgraded to an
-  anonymous caller. A request without a token is anonymous with the scopes of `PUBLIC_SCOPES` (`listing.read,search:read`).
+  anonymous caller. A request without a token is anonymous with the scopes of `PUBLIC_SCOPES` (`listing.read,search:read,shop.read`).
 - **One signature check per request.** The services do not verify the JWT again.
 - **Revocation.** `identity` publishes `SessionRevoked`; the gateway keeps the revoked session ids in memory and refuses
   their tokens. The gateway is not ready until it has read the topic.

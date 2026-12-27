@@ -233,7 +233,7 @@ is not covered by that gate.
 | `GRPC_REFLECTION_ENABLED` | `false` | gRPC reflection; accepted only when `ENV` is local or test |
 | `JWKS_URL` | none, **required** | `identity` `/.well-known/jwks.json` (`.env.example` uses `http://localhost:50063/...`) |
 | `JWKS_CACHE_TTL` | `300` | Seconds, must be > 0. Also refreshed on an unknown `kid` (at most once per 10 s). Refreshes are single-flight; a stale cache serves a cached `kid` at once and refreshes in the background; a failed fetch is not retried for 10 s. |
-| `PUBLIC_SCOPES` | `listing.read,search:read` | Scopes of anonymous callers (comma-separated) |
+| `PUBLIC_SCOPES` | `listing.read,search:read,shop.read` | Scopes of anonymous callers (comma-separated) |
 | `RATE_LIMIT_RPS` | `20` | Per principal or per IP |
 | `RATE_LIMIT_BURST` | `40` | |
 | `CALL_TIMEOUT_SECONDS` | `5` | Deadline per unary upstream call (not applied to `StreamChat`) |

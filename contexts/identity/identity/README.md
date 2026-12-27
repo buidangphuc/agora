@@ -68,13 +68,13 @@ Role to scopes (`internal/authz/scopes.go`):
 
 | Role | Scopes |
 |---|---|
-| `buyer` | `listing.read`, `search:read`, `search:write`, `engagement:read`, `engagement:write`, `recommendations:read`, `ai:use` |
-| `seller` | buyer scopes plus `listing.write` |
+| `buyer` | `listing.read`, `shop.read`, `search:read`, `search:write`, `engagement:read`, `engagement:write`, `recommendations:read`, `ai:use` |
+| `seller` | buyer scopes plus `listing.write`, `shop.write` |
 | `admin` | seller scopes plus `admin`, `order.admin`, `promotion.admin`, `eval.label`, `eval.admin` and the whole staff catalogue (`packages/go/pkg/staffperm`) |
-| `staff` | `listing.read`, `search:read`; plus the permissions of the groups of the person |
+| `staff` | `listing.read`, `search:read`, `shop.read`; plus the permissions of the groups of the person |
 | `labeler` | `eval.label` only |
 
-Account status narrows the role scopes (`ScopesForUser`): any status other than `active` loses `listing.write`, and a
+Account status narrows the role scopes (`ScopesForUser`): any status other than `active` loses `listing.write` and `shop.write`, and a
 `deleted` account gets no scopes. A status other than `active` also loses every permission of the staff catalogue.
 A group permission that the catalogue does not know, or that only the owner holds, is left out.
 

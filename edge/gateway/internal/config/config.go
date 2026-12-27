@@ -62,7 +62,7 @@ type Upstream struct {
 type Auth struct {
 	JWKSURL             string `env:"JWKS_URL" default:""`
 	JWKSCacheTTLSeconds int    `env:"JWKS_CACHE_TTL" default:"300"`
-	PublicScopes        string `env:"PUBLIC_SCOPES" default:"listing.read,search:read"` // comma-separated
+	PublicScopes        string `env:"PUBLIC_SCOPES" default:"listing.read,search:read,shop.read"` // comma-separated
 }
 
 // Edge holds the cross-cutting edge hardening knobs: rate limiting, upstream

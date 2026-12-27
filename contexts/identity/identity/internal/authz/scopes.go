@@ -19,13 +19,13 @@ const (
 
 // roleScopes is the role → scopes table. Scopes match what services enforce via
 // RequireScopes (listing.read/write, search:read/write, engagement:read/write,
-// recommendations:read, ai:use) plus the `admin` marker, `order.admin` (the order service admin overrides and
+// recommendations:read, ai:use, shop.read/write) plus the `admin` marker, `order.admin` (the order service admin overrides and
 // ForceFailSaga) and `promotion.admin` (the promotion service admin-only voucher and campaign RPCs and the admin
 // branch of its mixed RPCs; the gateway service edge policy), all granted to the admin role only.
 // recommendations:read and ai:use are the ai gates (gateway-and-ai-hardening D7,
 // order-domain-correctness); they are not in the gateway's public (anonymous) scope set.
 //
-// Eight SERVICE-ONLY scopes are deliberately granted to NO role; they live only on a
+// Nine SERVICE-ONLY scopes are deliberately granted to NO role; they live only on a
 // service principal and are declared in coverage_test.go (serviceOnlyScopes):
 //   - inventory.write   reserved for the listing service stock RPCs (not enforced yet: they gate on
 //     a SERVICE principal with listing.write; authz-hardening-wave2 moves them here)
@@ -39,14 +39,15 @@ const (
 //   - identity.mail     the identity service IssueAccountMail, held by the notification service
 //   - features.read     FeatureService online serving, held by service-ai
 //   - features.dataset  FeatureService BuildDataset/GetDatasetBuild, held by the recsys trainer
+//   - shop.import       the shop service ImportShop, held by service-listing
 //
 // See TestServiceOnlyScopesGrantedToNoRole.
 var roleScopes = map[string][]string{
-	RoleAdmin:   append([]string{"listing.read", "listing.write", "search:read", "search:write", "engagement:read", "engagement:write", "recommendations:read", "ai:use", "admin", "order.admin", "promotion.admin", "eval.label", "eval.admin"}, staffperm.All()...),
-	RoleStaff:   {"listing.read", "search:read"},
+	RoleAdmin:   append([]string{"listing.read", "listing.write", "search:read", "search:write", "engagement:read", "engagement:write", "recommendations:read", "ai:use", "admin", "order.admin", "promotion.admin", "eval.label", "eval.admin", "shop.read", "shop.write"}, staffperm.All()...),
+	RoleStaff:   {"listing.read", "search:read", "shop.read"},
 	RoleLabeler: {"eval.label"},
-	RoleSeller:  {"listing.read", "listing.write", "search:read", "search:write", "engagement:read", "engagement:write", "recommendations:read", "ai:use"},
-	RoleBuyer:   {"listing.read", "search:read", "search:write", "engagement:read", "engagement:write", "recommendations:read", "ai:use"},
+	RoleSeller:  {"listing.read", "listing.write", "shop.read", "shop.write", "search:read", "search:write", "engagement:read", "engagement:write", "recommendations:read", "ai:use"},
+	RoleBuyer:   {"listing.read", "shop.read", "search:read", "search:write", "engagement:read", "engagement:write", "recommendations:read", "ai:use"},
 }
 
 // ScopesForRoles returns the deduped union of scopes granted by the given roles.
@@ -98,8 +99,8 @@ const StatusActive = "active"
 
 // ScopesForUser returns the role scopes plus the permissions of the groups of the
 // person, narrowed by account status. Fail closed: any status other than exactly
-// "active" (restricted, unknown, empty) drops listing.write and every permission of
-// the staff catalogue. A group permission that the catalogue does not know, or that
+// "active" (restricted, unknown, empty) drops listing.write, shop.write and every
+// permission of the staff catalogue. A group permission that the catalogue does not know, or that
 // only the owner holds, is dropped. The shared role table is never mutated.
 func ScopesForUser(roles []string, status string, permissions []string) []string {
 	if status == "deleted" {
@@ -115,7 +116,7 @@ func ScopesForUser(roles []string, status string, permissions []string) []string
 		return scopes
 	}
 	return slices.DeleteFunc(scopes, func(s string) bool {
-		return s == "listing.write" || staffperm.Known(s)
+		return s == "listing.write" || s == "shop.write" || staffperm.Known(s)
 	})
 }
 
