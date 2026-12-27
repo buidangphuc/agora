@@ -7,8 +7,8 @@ import {
 } from "@/features/vouchers/VoucherForbidden";
 import { VoucherListView } from "@/features/vouchers/VoucherListView";
 import { XuLiabilityCard } from "@/features/vouchers/XuLiabilityCard";
-import { isPromotionAdmin } from "@/lib/gateway/scopes";
-import { getPrincipal, getToken } from "@/lib/gateway/session";
+import { requirePermission } from "@/lib/gateway/permission";
+import { getToken } from "@/lib/gateway/session";
 import { listPlatformVouchers } from "@/lib/gateway/vouchers";
 import { getXuLiability } from "@/lib/gateway/xu";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
@@ -37,20 +37,22 @@ export default async function VouchersPage({
   searchParams: Promise<SearchParams>;
 }) {
   const sp = await searchParams;
-  const principal = getPrincipal();
+  const { principal, allowed } = requirePermission("voucher.view");
   const token = getToken();
   if (!principal || !token) {
     redirectGuestToLogin("/admin/vouchers", sp);
     return null;
   }
-  if (!isPromotionAdmin(principal)) {
+  if (!allowed) {
     return <VoucherForbidden subTitle={NO_ADMIN_SCOPE} />;
   }
 
+  const canEdit = principal.scopes.includes("voucher.edit");
+  const seesXu = principal.scopes.includes("promotion.admin");
   const cursor = cursorFrom(sp);
   const [result, xu] = await Promise.all([
     listPlatformVouchers(cursor),
-    getXuLiability(),
+    seesXu ? getXuLiability() : null,
   ]);
   const now = new Date();
   if (result.status === "unauthenticated") {
@@ -63,6 +65,7 @@ export default async function VouchersPage({
   const list =
     result.status === "ok" ? (
       <VoucherListView
+        canEdit={canEdit}
         vouchers={result.vouchers}
         nextCursor={result.nextCursor}
         cursor={cursor}
@@ -70,6 +73,7 @@ export default async function VouchersPage({
       />
     ) : (
       <VoucherListView
+        canEdit={canEdit}
         vouchers={[]}
         nextCursor=""
         cursor={cursor}
@@ -80,7 +84,7 @@ export default async function VouchersPage({
   return (
     <div className="flex flex-col gap-6 md:gap-8">
       {list}
-      <XuLiabilityCard xu={xu} />
+      {seesXu ? <XuLiabilityCard xu={xu} /> : null}
     </div>
   );
 }

@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 
 import { Users } from "@/features/admin/Users";
 import { parseUserFilters } from "@/features/admin/domain/userFilters";
-import { getPrincipal, getToken } from "@/lib/gateway/session";
+import { requirePermission } from "@/lib/gateway/permission";
+import { getToken } from "@/lib/gateway/session";
 import { listUsers } from "@/lib/gateway/users";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { LinkButton } from "@fe-platform/ui/adapters/LinkButton";
@@ -37,14 +38,14 @@ export default async function UsersPage({
   searchParams: Promise<SearchParams>;
 }) {
   const sp = await searchParams;
-  const principal = getPrincipal();
+  const { principal, allowed } = requirePermission("admin");
   const token = getToken();
   if (!principal || !token) {
     redirectGuestToLogin("/admin/users", sp);
     return null;
   }
 
-  if (!principal.scopes.includes("admin")) {
+  if (!allowed) {
     return (
       <Forbidden subTitle="Tài khoản của bạn không có quyền admin để quản lý người dùng." />
     );

@@ -29,6 +29,9 @@
     "review.hide",
     "review.unhide",
     "shipment.admin_create",
+    "staff.create",
+    "staff.set_groups",
+    "staff_group.create",
     "user.set_status",
     "voucher.admin_create",
     "voucher.deactivate",
@@ -49,6 +52,7 @@
     "report",
     "return_request",
     "review",
+    "staff_group",
     "user",
     "voucher"
   ]

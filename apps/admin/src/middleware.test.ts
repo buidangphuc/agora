@@ -136,18 +136,20 @@ function sentToForbidden(res: Response): boolean {
 }
 
 describe("labeler enforcement in middleware", () => {
-  it.each([
-    "/admin/listings",
-    "/admin/users",
-    "/admin/eval/batches",
-    "/admin",
-    "/",
-  ])(
+  it.each(["/admin/listings", "/admin/users", "/admin/eval/batches"])(
     "does not let a labeler session through to %s (Labeling UI: A labeler opening an admin page is refused)",
     async (path) => {
       const res = await middleware(reqAt(path, ["eval.label"]));
       expect(passesThrough(res)).toBe(false);
       expect(sentToForbidden(res)).toBe(true);
+    },
+  );
+
+  it.each(["/", "/admin"])(
+    "sends a labeler from %s to the labelling screen",
+    async (path) => {
+      const res = await middleware(reqAt(path, ["eval.label"]));
+      expect(res.headers.get("location")).toBe("http://localhost/label");
     },
   );
 

@@ -13,6 +13,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 const maxReservationIDLen = 200
@@ -31,14 +32,14 @@ func NewFlashSaleHandler(svc *flashsale.Service, logger *slog.Logger) *FlashSale
 }
 
 func (h *FlashSaleHandler) CreateCampaign(ctx context.Context, req *promotionv1.CreateCampaignRequest) (*promotionv1.CreateCampaignResponse, error) {
-	principal, err := requireSeller(ctx)
+	principal, err := requireCampaignCreator(ctx)
 	if err != nil {
 		return nil, err
 	}
 	if req.GetListingId() == "" {
 		return nil, status.Error(codes.InvalidArgument, "listing_id is required")
 	}
-	isAdmin := isPromotionAdmin(principal)
+	isAdmin := isStaff(principal, staffperm.CampaignEdit)
 	if isAdmin && !idempotencyKeyPattern.MatchString(req.GetIdempotencyKey()) {
 		return nil, status.Error(codes.InvalidArgument, "idempotency_key must be 8-64 characters of letters, digits, '_' or '-'")
 	}
@@ -64,7 +65,7 @@ func (h *FlashSaleHandler) CreateCampaign(ctx context.Context, req *promotionv1.
 }
 
 func (h *FlashSaleHandler) ListCampaigns(ctx context.Context, req *promotionv1.ListCampaignsRequest) (*promotionv1.ListCampaignsResponse, error) {
-	if _, err := requireAdmin(ctx); err != nil {
+	if _, err := requireStaff(ctx, staffperm.CampaignView); err != nil {
 		return nil, err
 	}
 	statuses := make([]string, 0, len(req.GetStatuses()))
@@ -87,7 +88,7 @@ func (h *FlashSaleHandler) ListCampaigns(ctx context.Context, req *promotionv1.L
 }
 
 func (h *FlashSaleHandler) CancelCampaign(ctx context.Context, req *promotionv1.CancelCampaignRequest) (*promotionv1.CancelCampaignResponse, error) {
-	principal, err := requireAdmin(ctx)
+	principal, err := requireStaff(ctx, staffperm.CampaignEdit)
 	if err != nil {
 		return nil, err
 	}
@@ -154,7 +155,7 @@ func (h *FlashSaleHandler) CancelMyCampaign(ctx context.Context, req *promotionv
 }
 
 func (h *FlashSaleHandler) UpdateCampaign(ctx context.Context, req *promotionv1.UpdateCampaignRequest) (*promotionv1.UpdateCampaignResponse, error) {
-	principal, err := requireAdmin(ctx)
+	principal, err := requireStaff(ctx, staffperm.CampaignEdit)
 	if err != nil {
 		return nil, err
 	}

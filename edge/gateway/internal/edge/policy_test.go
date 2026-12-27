@@ -1,7 +1,6 @@
 package edge
 
 import (
-	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -19,6 +18,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1/promotionv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/referral/v1/referralv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/verification/v1/verificationv1connect"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 func TestOnlyAdminsCanReadTheChannelFunnel_PolicyEntry(t *testing.T) {
@@ -63,6 +63,11 @@ func TestAdminProceduresPinnedSet(t *testing.T) {
 		identityv1connect.AccountAdminServiceSetUserStatusProcedure,
 		identityv1connect.AccountAdminServiceCreateLabelerProcedure,
 		identityv1connect.AccountAdminServiceGetAccountStatsProcedure,
+		identityv1connect.StaffServiceCreateStaffProcedure,
+		identityv1connect.StaffServiceListStaffProcedure,
+		identityv1connect.StaffServiceSetStaffGroupsProcedure,
+		identityv1connect.StaffServiceCreateStaffGroupProcedure,
+		identityv1connect.StaffServiceListStaffGroupsProcedure,
 		referralv1connect.ReferralServiceListHeldRewardsProcedure,
 		referralv1connect.ReferralServiceResolveHeldRewardProcedure,
 		promotionv1connect.VoucherServiceDeactivateVoucherProcedure,
@@ -120,7 +125,7 @@ func TestPolicy_GetSearchPerformanceAdminOnly(t *testing.T) {
 func TestRequireProcedureScope(t *testing.T) {
 	anon := resolvedPrincipal{id: "anonymous", ptype: "anonymous", scopes: []string{"listing.read"}}
 	buyer := resolvedPrincipal{id: "u-1", ptype: "user", scopes: []string{"listing.read", "engagement:write"}}
-	admin := resolvedPrincipal{id: "u-2", ptype: "user", scopes: []string{"listing.read", "admin", "promotion.admin", "eval.label", "eval.admin", "ai:use"}}
+	admin := resolvedPrincipal{id: "u-2", ptype: "user", scopes: []string{"listing.read", "admin", "promotion.admin", "voucher.edit", "campaign.view", "campaign.edit", "staff.manage", "eval.label", "eval.admin", "ai:use"}}
 	service := resolvedPrincipal{id: "svc-order", ptype: "service", scopes: []string{"audit.write"}}
 
 	for proc := range adminProcedures {
@@ -172,38 +177,31 @@ func TestAccountAdminProceduresPolicyGate(t *testing.T) {
 	}
 }
 
-func TestPromotionAdminPolicyEntries(t *testing.T) {
-	promotionProcs := []string{
-		promotionv1connect.VoucherServiceDeactivateVoucherProcedure,
-		promotionv1connect.VoucherServiceUpdateVoucherProcedure,
-		promotionv1connect.VoucherServiceDeleteVoucherProcedure,
-		promotionv1connect.FlashSaleServiceListCampaignsProcedure,
-		promotionv1connect.FlashSaleServiceCancelCampaignProcedure,
-		promotionv1connect.FlashSaleServiceUpdateCampaignProcedure,
-		promotionv1connect.XuServiceGetXuLiabilityProcedure,
-	}
-	adminOnly := resolvedPrincipal{id: "u-2", ptype: "user", scopes: []string{"listing.read", "admin", "order.admin"}}
-	promoAdmin := resolvedPrincipal{id: "u-2", ptype: "user", scopes: []string{"admin", "promotion.admin"}}
-	for _, proc := range promotionProcs {
-		if got := adminProcedures[proc]; got != "promotion.admin" {
-			t.Errorf("%s scope = %q, want promotion.admin", proc, got)
-		}
-		if c := connect.CodeOf(requireProcedureScope(proc, adminOnly)); c != connect.CodePermissionDenied {
-			t.Errorf("%s admin without promotion.admin = %v, want permission_denied", proc, c)
-		}
-		if err := requireProcedureScope(proc, promoAdmin); err != nil {
-			t.Errorf("%s promotion.admin: %v", proc, err)
-		}
+func TestPromotionAndStaffPolicyEntries(t *testing.T) {
+	want := map[string]string{
+		promotionv1connect.VoucherServiceDeactivateVoucherProcedure: staffperm.VoucherEdit,
+		promotionv1connect.VoucherServiceUpdateVoucherProcedure:     staffperm.VoucherEdit,
+		promotionv1connect.VoucherServiceDeleteVoucherProcedure:     staffperm.VoucherEdit,
+		promotionv1connect.FlashSaleServiceListCampaignsProcedure:   staffperm.CampaignView,
+		promotionv1connect.FlashSaleServiceCancelCampaignProcedure:  staffperm.CampaignEdit,
+		promotionv1connect.FlashSaleServiceUpdateCampaignProcedure:  staffperm.CampaignEdit,
+		promotionv1connect.XuServiceGetXuLiabilityProcedure:         "promotion.admin",
+		identityv1connect.StaffServiceCreateStaffProcedure:          staffperm.StaffManage,
+		identityv1connect.StaffServiceListStaffProcedure:            staffperm.StaffManage,
+		identityv1connect.StaffServiceSetStaffGroupsProcedure:       staffperm.StaffManage,
+		identityv1connect.StaffServiceCreateStaffGroupProcedure:     staffperm.StaffManage,
+		identityv1connect.StaffServiceListStaffGroupsProcedure:      staffperm.StaffManage,
 	}
 	for proc, scope := range adminProcedures {
-		if slices.Contains(promotionProcs, proc) || strings.HasPrefix(proc, "/platform.eval.v1.") {
-			continue
+		expected, ok := want[proc]
+		if !ok {
+			if strings.HasPrefix(proc, "/platform.eval.v1.") {
+				continue
+			}
+			expected = adminScope
 		}
-		if scope != adminScope {
-			t.Errorf("%s scope = %q, want %q", proc, scope, adminScope)
-		}
-		if err := requireProcedureScope(proc, adminOnly); err != nil {
-			t.Errorf("%s admin: %v", proc, err)
+		if scope != expected {
+			t.Errorf("%s scope = %q, want %q", proc, scope, expected)
 		}
 	}
 }

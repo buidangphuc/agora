@@ -57,7 +57,13 @@ function editValues(c: CampaignView): CampaignEditValues {
   };
 }
 
-export function CampaignRow({ campaign: initial }: { campaign: CampaignView }) {
+export function CampaignRow({
+  campaign: initial,
+  canEdit,
+}: {
+  campaign: CampaignView;
+  canEdit: boolean;
+}) {
   const [campaign, setCampaign] = useState(initial);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -131,106 +137,108 @@ export function CampaignRow({ campaign: initial }: { campaign: CampaignView }) {
           </Badge>
         </span>
       </td>
-      <td>
-        <div className="flex gap-2">
-          {editable ? (
-            <Button
-              variant="secondary"
-              size="sm"
-              data-testid="campaign-edit"
-              onClick={() => setEditOpen(true)}
-            >
-              Sửa
-            </Button>
-          ) : null}
-          {cancellable ? (
-            <Button
-              variant="danger"
-              size="sm"
-              data-testid="campaign-cancel"
-              onClick={() => setCancelOpen(true)}
-            >
-              Huỷ
-            </Button>
-          ) : null}
-        </div>
-        <Modal
-          isOpen={cancelOpen}
-          onClose={closeCancel}
-          size="sm"
-          title="Huỷ flash sale"
-          description={`Chiến dịch ${campaign.id} sẽ dừng ngay và không hoàn tác được.`}
-          footer={
-            <>
+      {canEdit ? (
+        <td>
+          <div className="flex gap-2">
+            {editable ? (
               <Button
                 variant="secondary"
-                onClick={closeCancel}
-                disabled={pending}
+                size="sm"
+                data-testid="campaign-edit"
+                onClick={() => setEditOpen(true)}
               >
-                Quay lại
+                Sửa
               </Button>
+            ) : null}
+            {cancellable ? (
               <Button
                 variant="danger"
-                data-testid="campaign-cancel-confirm"
-                onClick={onCancel}
-                isLoading={pending}
-                disabled={pending}
+                size="sm"
+                data-testid="campaign-cancel"
+                onClick={() => setCancelOpen(true)}
               >
-                Xác nhận huỷ
+                Huỷ
               </Button>
-            </>
-          }
-        >
-          {error ? <Alert type="error" description={error} /> : null}
-        </Modal>
-        <Modal
-          isOpen={editOpen}
-          onClose={closeEdit}
-          size="sm"
-          title="Sửa flash sale"
-          footer={
-            <>
-              <Button
-                variant="secondary"
-                onClick={closeEdit}
-                disabled={pending}
-              >
-                Quay lại
-              </Button>
-              <Button
-                type="submit"
-                form={`campaign-edit-${campaign.id}`}
-                isLoading={pending}
-                disabled={pending}
-              >
-                Lưu thay đổi
-              </Button>
-            </>
-          }
-        >
-          <form
-            id={`campaign-edit-${campaign.id}`}
-            noValidate
-            onSubmit={onEdit}
-            className="flex flex-col gap-4"
+            ) : null}
+          </div>
+          <Modal
+            isOpen={cancelOpen}
+            onClose={closeCancel}
+            size="sm"
+            title="Huỷ flash sale"
+            description={`Chiến dịch ${campaign.id} sẽ dừng ngay và không hoàn tác được.`}
+            footer={
+              <>
+                <Button
+                  variant="secondary"
+                  onClick={closeCancel}
+                  disabled={pending}
+                >
+                  Quay lại
+                </Button>
+                <Button
+                  variant="danger"
+                  data-testid="campaign-cancel-confirm"
+                  onClick={onCancel}
+                  isLoading={pending}
+                  disabled={pending}
+                >
+                  Xác nhận huỷ
+                </Button>
+              </>
+            }
           >
-            {EDIT_FIELDS.map((f) => (
-              <Input
-                key={f.key}
-                name={f.key}
-                label={f.label}
-                type={f.type}
-                value={values[f.key]}
-                onChange={(e) =>
-                  setValues((v) => ({ ...v, [f.key]: e.target.value }))
-                }
-                error={fieldErrors[f.key]}
-              />
-            ))}
             {error ? <Alert type="error" description={error} /> : null}
-          </form>
-        </Modal>
-      </td>
+          </Modal>
+          <Modal
+            isOpen={editOpen}
+            onClose={closeEdit}
+            size="sm"
+            title="Sửa flash sale"
+            footer={
+              <>
+                <Button
+                  variant="secondary"
+                  onClick={closeEdit}
+                  disabled={pending}
+                >
+                  Quay lại
+                </Button>
+                <Button
+                  type="submit"
+                  form={`campaign-edit-${campaign.id}`}
+                  isLoading={pending}
+                  disabled={pending}
+                >
+                  Lưu thay đổi
+                </Button>
+              </>
+            }
+          >
+            <form
+              id={`campaign-edit-${campaign.id}`}
+              noValidate
+              onSubmit={onEdit}
+              className="flex flex-col gap-4"
+            >
+              {EDIT_FIELDS.map((f) => (
+                <Input
+                  key={f.key}
+                  name={f.key}
+                  label={f.label}
+                  type={f.type}
+                  value={values[f.key]}
+                  onChange={(e) =>
+                    setValues((v) => ({ ...v, [f.key]: e.target.value }))
+                  }
+                  error={fieldErrors[f.key]}
+                />
+              ))}
+              {error ? <Alert type="error" description={error} /> : null}
+            </form>
+          </Modal>
+        </td>
+      ) : null}
     </tr>
   );
 }

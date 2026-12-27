@@ -13,8 +13,7 @@ import {
   createCampaign,
   updateCampaign,
 } from "@/lib/gateway/campaigns";
-import { isPromotionAdmin } from "@/lib/gateway/scopes";
-import { getPrincipal } from "@/lib/gateway/session";
+import { requirePermission } from "@/lib/gateway/permission";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 import {
@@ -68,9 +67,9 @@ export async function createCampaignAction(
   draft: CampaignDraft,
   idempotencyKey: string,
 ): Promise<CreateCampaignActionResult> {
-  const principal = getPrincipal();
+  const { principal, allowed } = requirePermission("campaign.edit");
   if (!principal) return redirectGuestToLogin(FORM_PATH);
-  if (!isPromotionAdmin(principal)) {
+  if (!allowed) {
     return { ok: false, error: campaignErrorMessage("forbidden") };
   }
   const parsed = parseCampaignDraft(draft);
@@ -90,9 +89,9 @@ export async function createCampaignAction(
 export async function cancelCampaignAction(
   campaignId: string,
 ): Promise<CampaignActionResult> {
-  const principal = getPrincipal();
+  const { principal, allowed } = requirePermission("campaign.edit");
   if (!principal) return redirectGuestToLogin(LIST_PATH);
-  if (!isPromotionAdmin(principal)) {
+  if (!allowed) {
     return { ok: false, error: campaignErrorMessage("forbidden") };
   }
   return settle(await cancelCampaign(campaignId), LIST_PATH);
@@ -102,9 +101,9 @@ export async function updateCampaignAction(
   campaignId: string,
   values: CampaignEditValues,
 ): Promise<CampaignActionResult> {
-  const principal = getPrincipal();
+  const { principal, allowed } = requirePermission("campaign.edit");
   if (!principal) return redirectGuestToLogin(LIST_PATH);
-  if (!isPromotionAdmin(principal)) {
+  if (!allowed) {
     return { ok: false, error: campaignErrorMessage("forbidden") };
   }
   const parsed = parseCampaignEdit(values);

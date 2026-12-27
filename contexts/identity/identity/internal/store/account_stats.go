@@ -10,7 +10,7 @@ import (
 
 const (
 	week              = 7 * 24 * time.Hour
-	countedAccounts   = `NOT (u.roles && '{admin,labeler}'::text[])`
+	countedAccounts   = `NOT (u.roles && '{admin,labeler,staff}'::text[])`
 	personalisationID = "PERSONALIZATION"
 )
 

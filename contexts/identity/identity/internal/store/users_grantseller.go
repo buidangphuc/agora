@@ -41,7 +41,7 @@ func (r *PostgresUserRepository) GrantSeller(ctx context.Context, userID, versio
 	if u.Status != StatusActive {
 		return SellerGrantResult{}, ErrNotActive
 	}
-	if slices.Contains(u.Roles, authz.RoleLabeler) {
+	if slices.Contains(u.Roles, authz.RoleLabeler) || slices.Contains(u.Roles, authz.RoleStaff) {
 		return SellerGrantResult{}, ErrRoleNotEligible
 	}
 	if slices.Contains(u.Roles, roleSeller) {

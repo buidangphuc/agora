@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
 import { CreateCampaignForm } from "@/features/campaigns/CreateCampaignForm";
-import { isPromotionAdmin } from "@/lib/gateway/scopes";
-import { getPrincipal, getToken } from "@/lib/gateway/session";
+import { requirePermission } from "@/lib/gateway/permission";
+import { getToken } from "@/lib/gateway/session";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { LinkButton } from "@fe-platform/ui/adapters/LinkButton";
@@ -17,13 +17,13 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function NewCampaignPage() {
-  const principal = getPrincipal();
+  const { principal, allowed } = requirePermission("campaign.edit");
   const token = getToken();
   if (!principal || !token) {
     redirectGuestToLogin("/admin/campaigns/new");
     return null;
   }
-  if (!isPromotionAdmin(principal)) {
+  if (!allowed) {
     return (
       <Result
         status="403"

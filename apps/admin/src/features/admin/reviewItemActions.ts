@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { resolveReviewItem } from "@/lib/gateway/eval";
-import { getPrincipal } from "@/lib/gateway/session";
+import { requirePermission } from "@/lib/gateway/permission";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 export type ResolveReviewItemActionResult =
@@ -24,9 +24,9 @@ export async function resolveReviewItemAction(
   verdict: "pass" | "fail",
   reason: string,
 ): Promise<ResolveReviewItemActionResult> {
-  const principal = getPrincipal();
+  const { principal, allowed } = requirePermission("admin");
   if (!principal) redirectGuestToLogin(PATH);
-  if (!principal.scopes.includes("admin")) return fail(PERM);
+  if (!allowed) return fail(PERM);
   if (!itemId || (verdict !== "pass" && verdict !== "fail")) {
     return fail("Dữ liệu không hợp lệ; mục không thay đổi.");
   }

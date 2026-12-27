@@ -7,7 +7,7 @@ import {
   type ResolveCodFlagStatus,
   resolveCodFlag,
 } from "@/lib/gateway/codFlags";
-import { getPrincipal } from "@/lib/gateway/session";
+import { requirePermission } from "@/lib/gateway/permission";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 import { codFlagNoteError } from "./domain/codFlagParams";
@@ -42,9 +42,9 @@ export async function resolveCodFlagAction(
   outcome: CodFlagOutcomeName,
   note: string,
 ): Promise<ResolveCodFlagActionResult> {
-  const principal = getPrincipal();
+  const { principal, allowed } = requirePermission("admin");
   if (!principal) return redirectGuestToLogin(PATH, { tab: "cod" });
-  if (!principal.scopes.includes("admin")) return { ok: false, error: PERM };
+  if (!allowed) return { ok: false, error: PERM };
   if (
     typeof id !== "string" ||
     !id ||

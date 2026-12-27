@@ -1,10 +1,9 @@
 import type { ReactNode } from "react";
 
+import { menuFor } from "@/domain/areas";
 import { logoutAction } from "@/features/auth/actions";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Link } from "@fe-platform/ui/adapters/Link";
-
-import { visibleNav } from "./nav";
 
 export function AdminShell({
   userName,
@@ -12,7 +11,7 @@ export function AdminShell({
   children,
 }: {
   userName: string;
-  scopes?: readonly string[];
+  scopes: readonly string[];
   children: ReactNode;
 }) {
   return (
@@ -48,15 +47,19 @@ export function AdminShell({
         </div>
         <nav aria-label="Quản trị" className="border-t border-border-subtle">
           <div className="mx-auto w-full max-w-page">
-            <ul className="flex gap-1 overflow-x-auto px-4 py-2 md:px-6">
-              {visibleNav(scopes).map((item) => (
-                <li key={item.href} className="shrink-0 whitespace-nowrap">
-                  <Link href={item.href} variant="ghost" size="sm">
-                    {item.label}
-                  </Link>
-                </li>
+            <div className="flex gap-1 overflow-x-auto px-4 py-2 md:px-6">
+              {menuFor(scopes).map(({ area, pages }) => (
+                <ul key={area} aria-label={area} className="flex gap-1">
+                  {pages.map((item) => (
+                    <li key={item.path} className="shrink-0 whitespace-nowrap">
+                      <Link href={item.path} variant="ghost" size="sm">
+                        {item.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
               ))}
-            </ul>
+            </div>
           </div>
         </nav>
       </header>

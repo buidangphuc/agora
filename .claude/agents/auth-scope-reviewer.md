@@ -11,7 +11,8 @@ correctness — not general logic or style.
 
 ## The auth model you enforce
 
-- **identity** signs an **RS256** JWT (roles admin/seller/buyer → scopes) with
+- **identity** signs an **RS256** JWT (roles admin/staff/seller/buyer → scopes,
+  plus for staff the permissions of their groups) with
   a private key it alone holds (`JWT_PRIVATE_KEY` + `JWT_KID` from the Secret `identity-env`), and
   publishes public keys at `GET /.well-known/jwks.json`.
 - **`gateway` is the ONLY JWT verifier.** It fetches + caches identity's JWKS,
@@ -37,15 +38,17 @@ correctness — not general logic or style.
    verification that skips `kid`.
 5. **Scope-role drift.** Role→scope mappings changed in a way that grants a role
    more than intended, or a buyer-scope RPC reachable with public/anonymous scopes.
-6. **Unaudited admin mutation.** A mutation RPC reachable by a caller holding the
-   `admin` scope (order: `order.admin`; promotion: `promotion.admin`) that
-   does not write an `audit` event
-   (`AuditService.WriteAuditEvent`) first, or that proceeds when the audit write
-   fails (it must return `Unavailable` and make no change). Every admin-scope call
-   is audited, including an admin who owns the resource. Also flag an audit write
-   that forwards the caller's principal instead of the service's own service
-   principal holding `audit.write`. Do NOT flag an owner path for a caller lacking
-   the admin scope (e.g. a seller on their own order): those calls are never audited.
+6. **Unaudited admin mutation.** A mutation RPC allowed by a staff permission or
+   by the owner's right (promotion vouchers and campaigns: `voucher.edit`,
+   `campaign.edit`; `identity` staff: `staff.manage`), and in the other services by
+   the scope `admin` (order: `order.admin`; promotion ads: `promotion.admin`), that
+   does not write an `audit` event (`AuditService.WriteAuditEvent`) first, or that
+   proceeds when the audit write fails (it must return `Unavailable` and make no
+   change). Every such call is audited, including an admin who owns the resource.
+   Also flag an audit write that forwards the caller's principal instead of the
+   service's own service principal holding `audit.write`. Do NOT flag an owner path
+   for a caller without that right (e.g. a seller on their own order): those calls
+   are never audited.
 
 ## How to work
 

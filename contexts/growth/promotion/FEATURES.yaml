@@ -5572,7 +5572,133 @@ features:
     tests:
       contract:
         - "contexts/growth/promotion/internal/rpc/voucher_admin_test.go::TestDeactivateVoucherReturnsInactiveWithTimestamp_V1"
-        - "edge/gateway/internal/edge/promotion_admin_scope_test.go::TestPromotionAdminProceduresForwardPromotionAdmin"
+        - "edge/gateway/internal/edge/staff_policy_test.go::TestPromotionProceduresNeedTheirStaffPermission"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: promotion.staff-groups-staff-promotion-every-rpc-and-every-caller
+    title: "Staff promotion: Every RPC and every caller"
+    persona: admin
+    priority: P1
+    summary: "Staff promotion: Every RPC and every caller (change staff-groups-voucher-team)"
+    entry_route: /
+    services: [promotion]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a voucher team, a campaign team, the owner, a seller, a buyer, a token with `admin` and `promotion.admin` only, a service and a visitor call each voucher and campaign RPC"
+      - "Then each RPC serves exactly the callers of the table in `plans/core-entities/staff.md`, section 6, and the others get `permission_denied` or `unauthenticated`"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/staff_permission_test.go::TestEveryPromotionRPCByCaller"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: promotion.staff-groups-staff-promotion-every-staff-change-is-audited
+    title: "Staff promotion: Every staff change is audited"
+    persona: admin
+    priority: P1
+    summary: "Staff promotion: Every staff change is audited (change staff-groups-voucher-team)"
+    entry_route: /
+    services: [promotion]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the voucher team and the campaign team make each change they may make"
+      - "Then the audit writer was called once before each change with the id of the member"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/staff_permission_test.go::TestEveryStaffMutationIsAudited"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: promotion.staff-groups-staff-promotion-a-refused-call-leaves-no-trace
+    title: "Staff promotion: A refused call leaves no trace"
+    persona: admin
+    priority: P1
+    summary: "Staff promotion: A refused call leaves no trace (change staff-groups-voucher-team)"
+    entry_route: /
+    services: [promotion]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a campaign team calls `DeactivateVoucher` and a voucher team calls `CancelCampaign`"
+      - "Then both fail with `permission_denied`, voucher and campaign are unchanged and nothing is audited"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/staff_permission_test.go::TestARefusedStaffCallChangesAndAuditsNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: promotion.staff-groups-staff-promotion-a-voucher-member-has-no-shop
+    title: "Staff promotion: A voucher member has no shop"
+    persona: admin
+    priority: P1
+    summary: "Staff promotion: A voucher member has no shop (change staff-groups-voucher-team)"
+    entry_route: /
+    services: [promotion]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a voucher member without `listing.write` calls `CreateVoucher` with SHOP scope"
+      - "Then it fails with `permission_denied` and no voucher exists"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/staff_permission_test.go::TestAShopVoucherNeedsSellerRights"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: promotion.staff-groups-staff-promotion-a-voucher-member-runs-no-campaign
+    title: "Staff promotion: A voucher member runs no campaign"
+    persona: admin
+    priority: P1
+    summary: "Staff promotion: A voucher member runs no campaign (change staff-groups-voucher-team)"
+    entry_route: /
+    services: [promotion]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a voucher member calls `CreateCampaign`"
+      - "Then it fails with `permission_denied`"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/staff_permission_test.go::TestVoucherEditOpensNoCampaign"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: promotion.staff-groups-staff-promotion-old-scopes-take-the-seller-path
+    title: "Staff promotion: Old scopes take the seller path"
+    persona: admin
+    priority: P1
+    summary: "Staff promotion: Old scopes take the seller path (change staff-groups-voucher-team)"
+    entry_route: /
+    services: [promotion]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a token with `admin`, `promotion.admin` and `listing.write` but without `campaign.edit` calls `CreateCampaign` for the listing of another seller"
+      - "Then it fails with `permission_denied`"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/staff_permission_test.go::TestOldAdminScopesTakeTheSellerPathOfCampaigns"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: promotion.staff-groups-staff-promotion-ads-are-unchanged
+    title: "Staff promotion: Ads are unchanged"
+    persona: admin
+    priority: P1
+    summary: "Staff promotion: Ads are unchanged (change staff-groups-voucher-team)"
+    entry_route: /
+    services: [promotion]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a token with `promotion.admin` and one with only `voucher.edit` and `campaign.edit` call `CreateAdCampaign` for the listing of a seller"
+      - "Then the first succeeds with an audit event and the second fails with `permission_denied`"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/staff_permission_test.go::TestAdCampaignsKeepTheOldScope"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: promotion.pas-promotion-admin-without-admin-is-denied-by-the-service
     title: "Promotion admin scope: promotion.admin without admin is denied by the service"
@@ -5590,7 +5716,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/growth/promotion/internal/rpc/promotion_admin_scope_test.go::TestAdminOnlyRPCsNeedAdminAndPromotionAdmin"
+        - "contexts/growth/promotion/internal/rpc/staff_permission_test.go::TestEveryPromotionRPCByCaller"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: promotion.pas-admin-without-promotion-admin-cannot-create-a-platform-voucher
     title: "Promotion admin scope: admin without promotion.admin cannot create a platform voucher"
@@ -5608,7 +5734,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/growth/promotion/internal/rpc/promotion_admin_scope_test.go::TestAdminOnlyRPCsNeedAdminAndPromotionAdmin"
+        - "contexts/growth/promotion/internal/rpc/staff_permission_test.go::TestEveryPromotionRPCByCaller"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: promotion.pas-sellers-and-anonymous-callers-are-refused
     title: "Promotion admin scope: sellers and anonymous callers are refused"
@@ -5626,7 +5752,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/growth/promotion/internal/rpc/promotion_admin_scope_test.go::TestAdminOnlyRPCsNeedAdminAndPromotionAdmin"
+        - "contexts/growth/promotion/internal/rpc/staff_permission_test.go::TestEveryPromotionRPCByCaller"
         - "edge/gateway/internal/edge/promotion_admin_scope_test.go::TestPromotionAdminProceduresNeedPromotionAdmin"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: promotion.pas-admin-without-promotion-admin-creates-a-shop-voucher-as-a-seller

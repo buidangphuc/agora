@@ -25,7 +25,7 @@ vi.mock("@/lib/gateway/vouchers", () => ({ getVoucher: vi.fn() }));
 const admin = {
   id: "u-admin",
   name: "Admin",
-  scopes: ["admin", "promotion.admin"],
+  scopes: ["admin", "promotion.admin", "voucher.view", "voucher.edit"],
 };
 
 const voucher = {

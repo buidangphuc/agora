@@ -9,7 +9,7 @@ import {
   type ViewDispute,
   resolveDispute,
 } from "@/lib/gateway/disputes";
-import { getPrincipal } from "@/lib/gateway/session";
+import { requirePermission } from "@/lib/gateway/permission";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 const TRANSITION_ERROR = "Không thể chuyển khiếu nại sang trạng thái này.";
@@ -25,9 +25,9 @@ export async function resolveDisputeAction(input: {
   resolution: string;
   ruling?: Exclude<DisputeRulingName, "">;
 }): Promise<ActionResult<ViewDispute>> {
-  const principal = getPrincipal();
+  const { principal, allowed } = requirePermission("admin");
   if (!principal) return redirectGuestToLogin("/admin/cases");
-  if (!principal.scopes.includes("admin")) return fail(ADMIN_ONLY_ERROR);
+  if (!allowed) return fail(ADMIN_ONLY_ERROR);
 
   let res: Awaited<ReturnType<typeof resolveDispute>>;
   try {

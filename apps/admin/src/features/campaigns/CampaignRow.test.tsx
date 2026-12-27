@@ -36,7 +36,7 @@ function renderRow(campaign: CampaignView) {
   return render(
     <table>
       <tbody>
-        <CampaignRow campaign={campaign} />
+        <CampaignRow canEdit campaign={campaign} />
       </tbody>
     </table>,
   );

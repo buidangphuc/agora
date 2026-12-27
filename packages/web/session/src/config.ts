@@ -44,7 +44,7 @@ export const SESSION_PRESETS: Record<SessionApp, SessionConfig> = {
     sameSite: "strict",
     accessMaxAge: HOUR / 2,
     refreshMaxAge: 8 * HOUR,
-    requiredScopes: ["admin"],
+    requiredScopes: [],
     loginPath: "/login",
     forbiddenPath: "/forbidden",
   },

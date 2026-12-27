@@ -3,8 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { type AudienceName, createBatch } from "@/lib/gateway/eval";
-import { isAdmin } from "@/lib/gateway/scopes";
-import { getPrincipal } from "@/lib/gateway/session";
+import { requirePermission } from "@/lib/gateway/permission";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 export interface CreateBatchInput {
@@ -73,9 +72,9 @@ function validate(input: CreateBatchInput): Record<string, string> {
 export async function createBatchAction(
   input: CreateBatchInput,
 ): Promise<CreateBatchActionResult> {
-  const principal = getPrincipal();
+  const { principal, allowed } = requirePermission("admin");
   if (!principal) return redirectGuestToLogin(PATH);
-  if (!isAdmin(principal)) return { ok: false, error: "Không có quyền" };
+  if (!allowed) return { ok: false, error: "Không có quyền" };
 
   const errors = validate(input);
   if (Object.keys(errors).length > 0) return fieldFail(errors);

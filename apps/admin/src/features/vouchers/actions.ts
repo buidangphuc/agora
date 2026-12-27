@@ -2,8 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { isPromotionAdmin } from "@/lib/gateway/scopes";
-import { getPrincipal } from "@/lib/gateway/session";
+import { requirePermission } from "@/lib/gateway/permission";
 import {
   type VoucherView,
   createPlatformVoucher,
@@ -43,9 +42,9 @@ const fail = (
 export async function createPlatformVoucherAction(
   values: VoucherFormValues,
 ): Promise<CreateVoucherActionResult> {
-  const principal = getPrincipal();
+  const { principal, allowed } = requirePermission("voucher.edit");
   if (!principal) return redirectGuestToLogin(NEW_PATH);
-  if (!isPromotionAdmin(principal)) {
+  if (!allowed) {
     return fail(VOUCHER_MESSAGES.forbidden);
   }
 
@@ -104,9 +103,9 @@ function changeFailure(status: string): { ok: false; error: string } {
 export async function deactivateVoucherAction(
   voucherId: string,
 ): Promise<ChangeVoucherActionResult> {
-  const principal = getPrincipal();
+  const { principal, allowed } = requirePermission("voucher.edit");
   if (!principal) return redirectGuestToLogin(LIST_PATH);
-  if (!isPromotionAdmin(principal)) {
+  if (!allowed) {
     return { ok: false, error: VOUCHER_MESSAGES.forbidden };
   }
 
@@ -122,9 +121,9 @@ export async function deactivateVoucherAction(
 export async function deleteVoucherAction(
   voucherId: string,
 ): Promise<DeleteVoucherActionResult> {
-  const principal = getPrincipal();
+  const { principal, allowed } = requirePermission("voucher.edit");
   if (!principal) return redirectGuestToLogin(LIST_PATH);
-  if (!isPromotionAdmin(principal)) {
+  if (!allowed) {
     return { ok: false, error: VOUCHER_MESSAGES.forbidden };
   }
 
@@ -144,9 +143,9 @@ export async function updateVoucherAction(
   current: VoucherView,
   values: VoucherEditValues,
 ): Promise<ChangeVoucherActionResult> {
-  const principal = getPrincipal();
+  const { principal, allowed } = requirePermission("voucher.edit");
   if (!principal) return redirectGuestToLogin(LIST_PATH);
-  if (!isPromotionAdmin(principal)) {
+  if (!allowed) {
     return { ok: false, error: VOUCHER_MESSAGES.forbidden };
   }
 

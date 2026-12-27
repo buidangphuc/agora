@@ -4,7 +4,7 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { ADMIN_HOME } from "@/components/shell/nav";
+import { startPageFor } from "@/domain/areas";
 import { makeClients } from "@/lib/gateway/client";
 import { refreshSession } from "@/lib/gateway/refresh";
 import { scopesOfToken } from "@/lib/gateway/scopes";
@@ -124,5 +124,5 @@ export async function changePasswordAction(
   }
   jar.delete(deletedCookie(mustChangeCookieName(names), secure));
   const scopes = scopesOfToken(token) ?? [];
-  return redirect(scopes.includes("admin") ? ADMIN_HOME : "/label");
+  return redirect(startPageFor(scopes) ?? "/no-permission");
 }

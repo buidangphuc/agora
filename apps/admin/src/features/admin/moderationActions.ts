@@ -6,7 +6,7 @@ import {
   type ModerationDecisionName,
   moderateListing,
 } from "@/lib/gateway/moderation";
-import { getPrincipal } from "@/lib/gateway/session";
+import { requirePermission } from "@/lib/gateway/permission";
 import { ModerationReason } from "@fe-platform/contract/platform/listing/v1/listing_pb";
 import { DECISION_REASONS } from "@fe-platform/contract/views/moderation";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
@@ -37,9 +37,9 @@ export async function moderateListingAction(
   reason: ModerationReason,
   note: string,
 ): Promise<ModerateListingActionResult> {
-  const principal = getPrincipal();
+  const { principal, allowed } = requirePermission("admin");
   if (!principal) redirectGuestToLogin(PATH);
-  if (!principal.scopes.includes("admin")) return fail(PERM);
+  if (!allowed) return fail(PERM);
 
   const trimmedNote = note.trim();
   if (!listingId || !(decision in DONE)) {

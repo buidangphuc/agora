@@ -28,6 +28,9 @@ export const AUDIT_ACTIONS: ReadonlyMap<string, string> = new Map([
   ["review.hide", "Ẩn đánh giá"],
   ["review.unhide", "Hiện lại đánh giá"],
   ["shipment.admin_create", "Tạo vận đơn"],
+  ["staff.create", "Thêm nhân viên"],
+  ["staff.set_groups", "Đổi nhóm của nhân viên"],
+  ["staff_group.create", "Tạo nhóm quyền"],
   ["user.set_status", "Đổi trạng thái người dùng"],
   ["voucher.admin_create", "Tạo voucher của shop"],
   ["voucher.deactivate", "Tắt voucher"],
@@ -49,6 +52,7 @@ export const AUDIT_TARGET_TYPES: ReadonlyMap<string, string> = new Map([
   ["report", "Báo cáo"],
   ["return_request", "Yêu cầu trả hàng"],
   ["review", "Đánh giá"],
+  ["staff_group", "Nhóm quyền"],
   ["user", "Người dùng"],
   ["voucher", "Voucher"],
 ]);

@@ -1,0 +1,73 @@
+// Package staffperm is the catalogue of the permissions of staff, the same list as
+// contracts/testdata/staff-permissions.json.
+package staffperm
+
+import "slices"
+
+const (
+	CampaignEdit = "campaign.edit"
+	CampaignView = "campaign.view"
+	StaffManage  = "staff.manage"
+	VoucherEdit  = "voucher.edit"
+	VoucherView  = "voucher.view"
+)
+
+const (
+	AreaPromotion = "promotion"
+	AreaSystem    = "system"
+)
+
+// Permission is one entry of the catalogue.
+type Permission struct {
+	Name      string
+	Area      string
+	Sensitive bool
+	OwnerOnly bool
+	View      string
+}
+
+var catalogue = []Permission{
+	{Name: CampaignEdit, Area: AreaPromotion, View: CampaignView},
+	{Name: CampaignView, Area: AreaPromotion},
+	{Name: StaffManage, Area: AreaSystem, OwnerOnly: true},
+	{Name: VoucherEdit, Area: AreaPromotion, View: VoucherView},
+	{Name: VoucherView, Area: AreaPromotion},
+}
+
+// Permissions returns the catalogue, sorted by name.
+func Permissions() []Permission { return slices.Clone(catalogue) }
+
+// All returns the names of the catalogue, sorted.
+func All() []string {
+	names := make([]string, len(catalogue))
+	for i, p := range catalogue {
+		names[i] = p.Name
+	}
+	return names
+}
+
+func find(name string) (Permission, bool) {
+	i := slices.IndexFunc(catalogue, func(p Permission) bool { return p.Name == name })
+	if i < 0 {
+		return Permission{}, false
+	}
+	return catalogue[i], true
+}
+
+// Known reports whether name is in the catalogue.
+func Known(name string) bool {
+	_, ok := find(name)
+	return ok
+}
+
+// Grantable reports whether a group may hold name.
+func Grantable(name string) bool {
+	p, ok := find(name)
+	return ok && !p.OwnerOnly
+}
+
+// ViewOf returns the permission that name needs, or "".
+func ViewOf(name string) string {
+	p, _ := find(name)
+	return p.View
+}

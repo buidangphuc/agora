@@ -34,24 +34,24 @@ enum VoucherScope {
 // Owned by promotion (DB-per-service). Checkout redemption is synchronous
 // gRPC from the order saga — never fire-and-forget.
 service VoucherService {
-  // admin-only (scopes `admin` and `promotion.admin`): audited, audit action voucher.create.
+  // admin-only (staff permission `voucher.edit`): audited, audit action voucher.create.
   // Errors carry google.rpc.ErrorInfo (domain promotion.platform): ALREADY_EXISTS
   // when the code is taken; reasons AUDIT_UNAVAILABLE, PROMOTION_UNAVAILABLE.
   rpc CreateVoucher(CreateVoucherRequest) returns (CreateVoucherResponse);
   rpc GetVoucher(GetVoucherRequest) returns (GetVoucherResponse);
   rpc ListVouchers(ListVouchersRequest) returns (ListVouchersResponse);
-  // admin-only (scopes `admin` and `promotion.admin`): audited, audit action voucher.deactivate.
+  // admin-only (staff permission `voucher.edit`): audited, audit action voucher.deactivate.
   // Sets active=false and deactivated_at. Idempotent.
   // Errors carry google.rpc.ErrorInfo (domain promotion.platform): reasons
   // AUDIT_UNAVAILABLE, PROMOTION_UNAVAILABLE.
   rpc DeactivateVoucher(DeactivateVoucherRequest) returns (DeactivateVoucherResponse);
-  // admin-only (scopes `admin` and `promotion.admin`): audited first as
+  // admin-only (staff permission `voucher.edit`): audited first as
   // voucher.update, fail closed. ends_at, quota, per_user_limit and
   // new_user_only are mutable; owner_user_id and kind are server-owned.
   // Errors carry google.rpc.ErrorInfo (domain promotion.platform): reasons
   // AUDIT_UNAVAILABLE, PROMOTION_UNAVAILABLE.
   rpc UpdateVoucher(UpdateVoucherRequest) returns (UpdateVoucherResponse);
-  // admin-only (scopes `admin` and `promotion.admin`): audited first as
+  // admin-only (staff permission `voucher.edit`): audited first as
   // voucher.delete, fail closed. Only a voucher that is not of a shop, is not
   // bound to a buyer and is stopped or has ended; otherwise FAILED_PRECONDITION
   // with reason VOUCHER_NOT_DELETABLE. A voucher without a reservation is
@@ -111,7 +111,7 @@ service VoucherService {
 
 // Time-boxed sale price + capped stock for a listing/variant.
 service FlashSaleService {
-  // admin-only (scopes `admin` and `promotion.admin`): audited, audit action campaign.create.
+  // admin-only (staff permission `campaign.edit`): audited, audit action campaign.create.
   // idempotency_key is required on the admin path, 8..64 chars [A-Za-z0-9_-];
   // ALREADY_EXISTS on a payload mismatch for the same key.
   // Errors carry google.rpc.ErrorInfo (domain promotion.platform): reasons
@@ -122,16 +122,16 @@ service FlashSaleService {
   // caller falls back to the regular price.
   rpc GetActiveFlashSale(GetActiveFlashSaleRequest) returns (GetActiveFlashSaleResponse);
   rpc ListActiveCampaigns(ListActiveCampaignsRequest) returns (ListActiveCampaignsResponse);
-  // admin-only (scopes `admin` and `promotion.admin`): lists campaigns of any status, filtered by statuses.
+  // admin-only (staff permission `campaign.view`): lists campaigns of any status, filtered by statuses.
   // Errors carry google.rpc.ErrorInfo (domain promotion.platform): reason
   // PROMOTION_UNAVAILABLE.
   rpc ListCampaigns(ListCampaignsRequest) returns (ListCampaignsResponse);
-  // admin-only (scopes `admin` and `promotion.admin`): audited, audit action campaign.cancel.
+  // admin-only (staff permission `campaign.edit`): audited, audit action campaign.cancel.
   // Moves a campaign to CAMPAIGN_STATUS_CANCELLED.
   // Errors carry google.rpc.ErrorInfo (domain promotion.platform): reasons
   // AUDIT_UNAVAILABLE, PROMOTION_UNAVAILABLE.
   rpc CancelCampaign(CancelCampaignRequest) returns (CancelCampaignResponse);
-  // admin-only (scopes `admin` and `promotion.admin`): audited, audit action campaign.update.
+  // admin-only (staff permission `campaign.edit`): audited, audit action campaign.update.
   // Replaces sale_price, stock_cap, starts_at, ends_at and per_buyer_limit.
   // Errors carry google.rpc.ErrorInfo (domain promotion.platform): reasons
   // AUDIT_UNAVAILABLE, PROMOTION_UNAVAILABLE, LISTING_UNAVAILABLE.
@@ -413,7 +413,7 @@ message UpdateVoucherResponse {
   Voucher voucher = 1;
 }
 
-// Admin-only (`admin`/`promotion.admin`) like the existing fields. owner_user_id and kind are server-owned:
+// Admin-only (`voucher.edit`) like the existing fields. owner_user_id and kind are server-owned:
 // they are never settable through Create or Update.
 message CreateVoucherRequest {
   // Trimmed and stored in upper case; every lookup by code does the same.

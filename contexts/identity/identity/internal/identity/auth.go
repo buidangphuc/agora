@@ -10,6 +10,7 @@ import (
 	"errors"
 	"log/slog"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -416,11 +417,15 @@ func (s *AuthService) issue(ctx context.Context, u store.User) (AuthResult, erro
 	if err != nil {
 		return AuthResult{}, err
 	}
-	scopes := authz.ScopesForUser(u.Roles, sess.UserStatus)
+	rights := store.UserRights{Roles: u.Roles}
+	if sess.Rights != nil {
+		rights = *sess.Rights
+	}
+	scopes := authz.ScopesForUser(rights.Roles, sess.UserStatus, rights.Permissions)
 	if u.MustChangePassword {
 		scopes = nil
 	}
-	signed, err := s.signer.SignWithSession(u.ID, u.DisplayName, "user", scopes, sess.ID, sess.UserStatus, s.ttl)
+	signed, err := s.signer.SignWithSession(u.ID, u.DisplayName, "user", scopes, sess.ID, sess.UserStatus, s.tokenTTL(rights.Roles))
 	if err != nil {
 		return AuthResult{}, err
 	}
@@ -428,6 +433,16 @@ func (s *AuthService) issue(ctx context.Context, u store.User) (AuthResult, erro
 		Token: signed, UserID: u.ID, DisplayName: u.DisplayName, Type: "user", Scopes: scopes, MustChangePassword: u.MustChangePassword,
 		RefreshToken: refreshToken, RefreshExpiresAt: refreshExp,
 	}, nil
+}
+
+const staffTokenTTL = 15 * time.Minute
+
+// tokenTTL is the life of an access token; staff and the owner get at most 15 minutes.
+func (s *AuthService) tokenTTL(roles []string) time.Duration {
+	if slices.Contains(roles, authz.RoleStaff) || slices.Contains(roles, authz.RoleAdmin) {
+		return min(s.ttl, staffTokenTTL)
+	}
+	return s.ttl
 }
 
 // ChangePassword verifies old password and updates user's password with new hash.

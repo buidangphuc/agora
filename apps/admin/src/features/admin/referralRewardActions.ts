@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
+import { requirePermission } from "@/lib/gateway/permission";
 import {
   type RewardDecision,
   resolveHeldReward,
@@ -32,6 +33,9 @@ export async function resolveReferralRewardAction(
   decision: RewardDecision,
   note: string,
 ): Promise<ResolveRewardActionResult> {
+  const { principal, allowed } = requirePermission("admin");
+  if (!principal) redirectGuestToLogin(PATH);
+  if (!allowed) return fail("Bạn không có quyền thực hiện thao tác này.");
   if (!rewardId || !(decision in DONE) || typeof note !== "string") {
     return fail(INVALID);
   }

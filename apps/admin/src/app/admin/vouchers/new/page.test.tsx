@@ -25,7 +25,7 @@ describe("NewVoucherPage", () => {
     vi.mocked(getPrincipal).mockReturnValue({
       id: "a",
       name: "A",
-      scopes: ["admin", "promotion.admin"],
+      scopes: ["admin", "promotion.admin", "voucher.view", "voucher.edit"],
     });
     render(await NewVoucherPage());
     expect(

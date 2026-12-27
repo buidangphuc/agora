@@ -141,7 +141,7 @@ func (r *PostgresUserRepository) EraseOne(ctx context.Context, id string, now ti
 		return false, err
 	}
 
-	for _, tbl := range []string{"user_addresses", "sessions", "login_history", "handoff_codes", "password_reset_tokens", "account_mails"} {
+	for _, tbl := range []string{"user_addresses", "sessions", "login_history", "handoff_codes", "password_reset_tokens", "account_mails", "staff_group_members"} {
 		if _, err := tx.Exec(ctx, `DELETE FROM `+tbl+` WHERE user_id = $1`, id); err != nil {
 			return false, fmt.Errorf("erase %s: %w", tbl, err)
 		}

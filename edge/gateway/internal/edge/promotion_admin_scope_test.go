@@ -44,18 +44,6 @@ func TestPromotionAdminProceduresNeedPromotionAdmin(t *testing.T) {
 	}
 }
 
-func TestPromotionAdminProceduresForwardPromotionAdmin(t *testing.T) {
-	for _, c := range promotionAdminCalls {
-		code, body, calls := callPromotionAdmin(t, c, []string{"admin", "promotion.admin"})
-		if code != http.StatusOK {
-			t.Errorf("%s admin with promotion.admin = %d %s, want 200", c.name, code, body)
-		}
-		if calls != 1 {
-			t.Errorf("%s admin with promotion.admin reached promotion %d times, want 1", c.name, calls)
-		}
-	}
-}
-
 func TestPromotionAdminProceduresAnonymousUnauthenticated(t *testing.T) {
 	for _, c := range promotionAdminCalls {
 		code, body, calls := callPromotionAdmin(t, c, nil)

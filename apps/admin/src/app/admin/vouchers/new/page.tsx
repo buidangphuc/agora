@@ -5,8 +5,8 @@ import {
   NO_ADMIN_SCOPE,
   VoucherForbidden,
 } from "@/features/vouchers/VoucherForbidden";
-import { isPromotionAdmin } from "@/lib/gateway/scopes";
-import { getPrincipal, getToken } from "@/lib/gateway/session";
+import { requirePermission } from "@/lib/gateway/permission";
+import { getToken } from "@/lib/gateway/session";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Link } from "@fe-platform/ui/adapters/Link";
 
@@ -19,13 +19,13 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function NewVoucherPage() {
-  const principal = getPrincipal();
+  const { principal, allowed } = requirePermission("voucher.edit");
   const token = getToken();
   if (!principal || !token) {
     redirectGuestToLogin("/admin/vouchers/new");
     return null;
   }
-  if (!isPromotionAdmin(principal)) {
+  if (!allowed) {
     return <VoucherForbidden subTitle={NO_ADMIN_SCOPE} />;
   }
   return (

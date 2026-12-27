@@ -17,6 +17,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1/promotionv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/referral/v1/referralv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/verification/v1/verificationv1connect"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 const promotionAdminScope = "promotion.admin"
@@ -50,6 +51,11 @@ var adminProcedures = map[string]string{
 	identityv1connect.AccountAdminServiceSetUserStatusProcedure:                   adminScope,
 	identityv1connect.AccountAdminServiceCreateLabelerProcedure:                   adminScope,
 	identityv1connect.AccountAdminServiceGetAccountStatsProcedure:                 adminScope,
+	identityv1connect.StaffServiceCreateStaffProcedure:                            staffperm.StaffManage,
+	identityv1connect.StaffServiceListStaffProcedure:                              staffperm.StaffManage,
+	identityv1connect.StaffServiceSetStaffGroupsProcedure:                         staffperm.StaffManage,
+	identityv1connect.StaffServiceCreateStaffGroupProcedure:                       staffperm.StaffManage,
+	identityv1connect.StaffServiceListStaffGroupsProcedure:                        staffperm.StaffManage,
 	referralv1connect.ReferralServiceListHeldRewardsProcedure:                     adminScope,
 	referralv1connect.ReferralServiceResolveHeldRewardProcedure:                   adminScope,
 	analyticsv1connect.AnalyticsQueryServiceGetTrackingQualityReportProcedure:     adminScope,
@@ -59,12 +65,12 @@ var adminProcedures = map[string]string{
 	analyticsv1connect.AnalyticsQueryServiceGetRetentionCohortsProcedure:          adminScope,
 	analyticsv1connect.AnalyticsQueryServiceGetExperimentReadoutProcedure:         adminScope,
 	analyticsv1connect.AnalyticsQueryServiceGetAiSurfaceReportProcedure:           adminScope,
-	promotionv1connect.VoucherServiceDeactivateVoucherProcedure:                   promotionAdminScope,
-	promotionv1connect.VoucherServiceUpdateVoucherProcedure:                       promotionAdminScope,
-	promotionv1connect.VoucherServiceDeleteVoucherProcedure:                       promotionAdminScope,
-	promotionv1connect.FlashSaleServiceListCampaignsProcedure:                     promotionAdminScope,
-	promotionv1connect.FlashSaleServiceCancelCampaignProcedure:                    promotionAdminScope,
-	promotionv1connect.FlashSaleServiceUpdateCampaignProcedure:                    promotionAdminScope,
+	promotionv1connect.VoucherServiceDeactivateVoucherProcedure:                   staffperm.VoucherEdit,
+	promotionv1connect.VoucherServiceUpdateVoucherProcedure:                       staffperm.VoucherEdit,
+	promotionv1connect.VoucherServiceDeleteVoucherProcedure:                       staffperm.VoucherEdit,
+	promotionv1connect.FlashSaleServiceListCampaignsProcedure:                     staffperm.CampaignView,
+	promotionv1connect.FlashSaleServiceCancelCampaignProcedure:                    staffperm.CampaignEdit,
+	promotionv1connect.FlashSaleServiceUpdateCampaignProcedure:                    staffperm.CampaignEdit,
 	promotionv1connect.XuServiceGetXuLiabilityProcedure:                           promotionAdminScope,
 	evalv1connect.LabelingServiceNextTaskProcedure:                                evalLabelScope,
 	evalv1connect.LabelingServiceSubmitLabelProcedure:                             evalLabelScope,

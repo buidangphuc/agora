@@ -22,7 +22,7 @@ beforeEach(() => {
   vi.mocked(getPrincipal).mockReturnValue({
     id: "u-admin",
     name: "Admin",
-    scopes: ["admin", "promotion.admin"],
+    scopes: ["admin", "promotion.admin", "campaign.view", "campaign.edit"],
   });
   vi.mocked(getToken).mockReturnValue("tok");
 });

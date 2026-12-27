@@ -35,8 +35,15 @@ type Session struct {
 	RefreshExpiresAt time.Time
 	RotatedAt        time.Time
 
-	// UserStatus is the owning user's status read under lock by CreateSession; not persisted.
+	// UserStatus and Rights are the owning user's, read under lock by CreateSession; not persisted.
 	UserStatus string
+	Rights     *UserRights
+}
+
+// UserRights are the roles of a user and the permissions of their groups.
+type UserRights struct {
+	Roles       []string
+	Permissions []string
 }
 
 // RefreshTTL is the sliding lifetime of a refresh token, extended on each rotation.
@@ -200,6 +207,11 @@ func (r *PostgresSessionRepository) createSession(ctx context.Context, s Session
 	if checkedHash != nil && *checkedHash != passwordHash {
 		return Session{}, ErrPasswordChanged
 	}
+	var roles, permissions []string
+	const rights = `SELECT roles, ARRAY(` + staffPermissionsQuery + `) FROM users WHERE id = $1`
+	if err := tx.QueryRow(ctx, rights, s.UserID).Scan(&roles, &permissions); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return Session{}, fmt.Errorf("read rights for session: %w", err)
+	}
 	var out Session
 	if err := scanSession(tx.QueryRow(ctx, q, s.ID, s.UserID, s.Device, s.IP, s.CreatedAt, s.LastSeen, s.Revoked,
 		s.RefreshHash, nullTime(s.RefreshExpiresAt)), &out); err != nil {
@@ -208,7 +220,7 @@ func (r *PostgresSessionRepository) createSession(ctx context.Context, s Session
 	if err := tx.Commit(ctx); err != nil {
 		return Session{}, fmt.Errorf("commit tx: %w", err)
 	}
-	out.UserStatus = status
+	out.UserStatus, out.Rights = status, &UserRights{Roles: roles, Permissions: permissions}
 	return out, nil
 }
 

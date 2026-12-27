@@ -20,3 +20,7 @@ func UsersOnly() error {
 func NotConfigured() error {
 	return status.Error(codes.Unavailable, "handoff is not configured")
 }
+
+func StaffRefused() error {
+	return status.Error(codes.PermissionDenied, "a staff account cannot mint a handoff code")
+}

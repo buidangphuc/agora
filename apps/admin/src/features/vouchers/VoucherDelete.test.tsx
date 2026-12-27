@@ -52,6 +52,7 @@ describe("VoucherDelete", () => {
     const running = { ...voucher, active: true };
     render(
       <VoucherListView
+        canEdit
         vouchers={[
           { ...running, id: "1", code: "RUNNING" },
           {

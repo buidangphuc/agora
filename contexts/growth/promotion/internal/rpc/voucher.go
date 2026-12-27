@@ -13,6 +13,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/voucher"
 	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 const PreviewReservationPrefix = "preview:"
@@ -40,14 +41,14 @@ func (h *VoucherHandler) CreateVoucher(ctx context.Context, req *promotionv1.Cre
 	sellerID := ""
 	auditAdmin := false
 	if req.GetScope() == promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP {
-		principal, err = requireSeller(ctx)
+		principal, err = auth.RequireScopes(ctx, scopeListingWrite)
 		if err != nil {
 			return nil, err
 		}
 		sellerID = principal.ID
-		auditAdmin = isPromotionAdmin(principal)
+		auditAdmin = isStaff(principal, staffperm.VoucherEdit)
 	} else {
-		principal, err = requireAdmin(ctx)
+		principal, err = requireStaff(ctx, staffperm.VoucherEdit)
 		if err != nil {
 			return nil, err
 		}
@@ -75,7 +76,7 @@ func (h *VoucherHandler) CreateVoucher(ctx context.Context, req *promotionv1.Cre
 }
 
 func (h *VoucherHandler) DeactivateVoucher(ctx context.Context, req *promotionv1.DeactivateVoucherRequest) (*promotionv1.DeactivateVoucherResponse, error) {
-	principal, err := requireAdmin(ctx)
+	principal, err := requireStaff(ctx, staffperm.VoucherEdit)
 	if err != nil {
 		return nil, err
 	}
@@ -90,7 +91,7 @@ func (h *VoucherHandler) DeactivateVoucher(ctx context.Context, req *promotionv1
 }
 
 func (h *VoucherHandler) UpdateVoucher(ctx context.Context, req *promotionv1.UpdateVoucherRequest) (*promotionv1.UpdateVoucherResponse, error) {
-	principal, err := requireAdmin(ctx)
+	principal, err := requireStaff(ctx, staffperm.VoucherEdit)
 	if err != nil {
 		return nil, err
 	}
@@ -116,7 +117,7 @@ func (h *VoucherHandler) UpdateVoucher(ctx context.Context, req *promotionv1.Upd
 }
 
 func (h *VoucherHandler) DeleteVoucher(ctx context.Context, req *promotionv1.DeleteVoucherRequest) (*promotionv1.DeleteVoucherResponse, error) {
-	principal, err := requireAdmin(ctx)
+	principal, err := requireStaff(ctx, staffperm.VoucherEdit)
 	if err != nil {
 		return nil, err
 	}

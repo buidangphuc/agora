@@ -30,6 +30,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/events"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/identity"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/rpc"
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/staff"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/token"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/upstream"
@@ -175,6 +176,7 @@ func build(ctx context.Context, s config.Settings, pub outbox.Publisher) (b *bui
 		Session: rpc.NewSessionHandler(sessions, logger).WithTokenTTL(ttl),
 		Profile: rpc.NewProfileHandler(users, logger),
 		Admin:   rpc.NewAccountAdminHandler(svc, users, logger),
+		Staff:   rpc.NewStaffHandler(staff.NewService(users, gate, svc), logger),
 		Privacy: rpc.NewPrivacyHandler(users, s.LegalTerms, s.PrivacyPolicy, s.SellerTerms, logger).WithAccountDeletion(deletion).WithExport(store.NewPostgresExportRepository(pool)),
 		Consent: rpc.NewConsentLookupHandler(users, logger),
 		Mail:    rpc.NewAccountMailHandler(svc, logger),

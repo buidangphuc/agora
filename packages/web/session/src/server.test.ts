@@ -66,12 +66,8 @@ describe("(c) scope checks", () => {
     );
   });
 
-  it("admin needs the admin scope; a seller token is turned away", async () => {
-    jar.store.set("admin_session", ok(["listing.write", "listing.read"]));
-    await expect(admin.requireAccess("/")).rejects.toThrow(
-      "NEXT_REDIRECT:/forbidden",
-    );
-    jar.store.set("admin_session", ok(["admin", "order.admin"]));
+  it("admin asks for no scope of its own, so staff get in and each page checks", async () => {
+    jar.store.set("admin_session", ok(["listing.read", "voucher.view"]));
     await expect(admin.requireAccess("/")).resolves.toBeTruthy();
   });
 

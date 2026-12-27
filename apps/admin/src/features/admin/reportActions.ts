@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
+import { requirePermission } from "@/lib/gateway/permission";
 import { resolveReport } from "@/lib/gateway/reports";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
@@ -19,6 +20,9 @@ export async function closeReportAction(
   outcome: "actioned" | "dismissed",
   note: string,
 ): Promise<CloseReportActionResult> {
+  const { principal, allowed } = requirePermission("admin");
+  if (!principal) redirectGuestToLogin(PATH);
+  if (!allowed) return fail("Bạn không có quyền thực hiện thao tác này.");
   const trimmed = note.trim();
   if (!reportId || (outcome !== "actioned" && outcome !== "dismissed")) {
     return fail("Dữ liệu không hợp lệ; báo cáo không thay đổi.");

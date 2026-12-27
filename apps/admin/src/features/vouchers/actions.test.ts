@@ -35,7 +35,7 @@ vi.mock("@/lib/gateway/vouchers", () => ({
 const admin = {
   id: "u-admin",
   name: "Admin",
-  scopes: ["admin", "promotion.admin"],
+  scopes: ["admin", "promotion.admin", "voucher.view", "voucher.edit"],
 };
 
 const values = {
@@ -397,5 +397,52 @@ describe("deleteVoucherAction", () => {
       VOUCHER_MESSAGES.failedChange,
     ]);
     expect(revalidatePath).not.toHaveBeenCalled();
+  });
+});
+
+describe("a member of the voucher team", () => {
+  it("a viewer cannot change a voucher", async () => {
+    vi.mocked(getPrincipal).mockReturnValue({
+      id: "u-v",
+      name: "Viewer",
+      scopes: ["voucher.view"],
+    });
+    const answers = [
+      await createPlatformVoucherAction(values),
+      await updateVoucherAction(stored, {
+        quota: "200",
+        endsAt: "2099-03-01T00:00",
+      } as never),
+      await deactivateVoucherAction("v-1"),
+      await deleteVoucherAction("v-1"),
+    ];
+    for (const res of answers) {
+      expect(res).toEqual({ ok: false, error: VOUCHER_MESSAGES.forbidden });
+    }
+    expect(VOUCHER_MESSAGES.forbidden).toContain("không có quyền");
+    for (const call of [
+      createPlatformVoucher,
+      updateVoucher,
+      deactivateVoucher,
+      deleteVoucher,
+    ]) {
+      expect(call).not.toHaveBeenCalled();
+    }
+  });
+
+  it("a voucher member without the admin scope can change a voucher", async () => {
+    vi.mocked(getPrincipal).mockReturnValue({
+      id: "u-v",
+      name: "Editor",
+      scopes: ["voucher.view", "voucher.edit"],
+    });
+    vi.mocked(createPlatformVoucher).mockResolvedValue({
+      status: "ok",
+      voucher: stored,
+    });
+    expect(await createPlatformVoucherAction(values)).toEqual({
+      ok: true,
+      voucher: stored,
+    });
   });
 });

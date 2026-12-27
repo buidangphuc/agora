@@ -28,6 +28,11 @@ var enforcedScopes = []enforcedScope{
 	{"promotion.admin", "promotion (admin-only voucher and campaign RPCs with admin; admin branch of CreateVoucher, CreateCampaign and CreateAdCampaign), gateway edge policy"},
 	{"eval.label", "eval"},
 	{"eval.admin", "eval"},
+	{"voucher.view", "promotion, admin app"},
+	{"voucher.edit", "promotion, gateway edge policy"},
+	{"campaign.view", "promotion, gateway edge policy"},
+	{"campaign.edit", "promotion, gateway edge policy"},
+	{"staff.manage", "identity StaffService, gateway edge policy"},
 	{"admin", "gateway edge policy, engagement, verification, audit, promotion, payment, analytics, listing (admin-only RPCs and ownership overrides)"},
 }
 
@@ -98,7 +103,7 @@ func uncoveredScopes(declared []enforcedScope, roles []string) []string {
 }
 
 func TestEveryEnforcedScopeIsGrantedToSomeRole(t *testing.T) {
-	roles := []string{authz.RoleBuyer, authz.RoleSeller, authz.RoleAdmin, authz.RoleLabeler}
+	roles := []string{authz.RoleBuyer, authz.RoleSeller, authz.RoleAdmin, authz.RoleLabeler, authz.RoleStaff}
 	if missing := uncoveredScopes(enforcedScopes, roles); len(missing) > 0 {
 		t.Fatalf("scopes enforced by a service but granted to no role: %v", missing)
 	}
@@ -106,7 +111,7 @@ func TestEveryEnforcedScopeIsGrantedToSomeRole(t *testing.T) {
 
 func TestCoverageCheckNamesAnUngrantedScope(t *testing.T) {
 	declared := append(append([]enforcedScope{}, enforcedScopes...), enforcedScope{"ghost:write", "team-ghost"})
-	missing := uncoveredScopes(declared, []string{authz.RoleBuyer, authz.RoleSeller, authz.RoleAdmin, authz.RoleLabeler})
+	missing := uncoveredScopes(declared, []string{authz.RoleBuyer, authz.RoleSeller, authz.RoleAdmin, authz.RoleLabeler, authz.RoleStaff})
 	if len(missing) != 1 || missing[0] != "ghost:write (enforced by team-ghost)" {
 		t.Fatalf("expected the ungranted scope to be named, got %v", missing)
 	}
@@ -122,7 +127,7 @@ func TestServiceOnlyScopesGrantedToNoRole(t *testing.T) { // scenario: The servi
 			t.Fatalf("%s must be declared in serviceOnlyScopes", sc)
 		}
 	}
-	for _, role := range []string{authz.RoleBuyer, authz.RoleSeller, authz.RoleAdmin, authz.RoleLabeler} {
+	for _, role := range []string{authz.RoleBuyer, authz.RoleSeller, authz.RoleAdmin, authz.RoleLabeler, authz.RoleStaff} {
 		for _, s := range authz.ScopesForRoles([]string{role}) {
 			for _, so := range serviceOnlyScopes {
 				if s == so.scope {
@@ -131,7 +136,7 @@ func TestServiceOnlyScopesGrantedToNoRole(t *testing.T) { // scenario: The servi
 			}
 		}
 	}
-	all := authz.ScopesForRoles([]string{authz.RoleBuyer, authz.RoleSeller, authz.RoleAdmin, authz.RoleLabeler})
+	all := authz.ScopesForRoles([]string{authz.RoleBuyer, authz.RoleSeller, authz.RoleAdmin, authz.RoleLabeler, authz.RoleStaff})
 	for _, s := range all {
 		for _, so := range serviceOnlyScopes {
 			if s == so.scope {

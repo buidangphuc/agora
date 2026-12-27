@@ -61,8 +61,12 @@ func (s *AuthService) BecomeSeller(ctx context.Context, sid, termsVersion string
 		return AuthResult{}, err
 	}
 	u := res.User
-	scopes := authz.ScopesForUser(u.Roles, u.Status)
-	signed, err := s.signer.SignWithSession(u.ID, u.DisplayName, "user", scopes, sid, u.Status, s.ttl)
+	permissions, err := s.repo.StaffPermissions(ctx, u.ID)
+	if err != nil {
+		return AuthResult{}, err
+	}
+	scopes := authz.ScopesForUser(u.Roles, u.Status, permissions)
+	signed, err := s.signer.SignWithSession(u.ID, u.DisplayName, "user", scopes, sid, u.Status, s.tokenTTL(u.Roles))
 	if err != nil {
 		return AuthResult{}, err
 	}

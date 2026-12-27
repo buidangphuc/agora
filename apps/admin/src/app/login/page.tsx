@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-import { ADMIN_HOME, ADMIN_SCOPE } from "@/components/shell/nav";
+import { landingFor, startPageFor } from "@/domain/areas";
 import { LoginForm } from "@/features/auth/LoginForm";
 import { getPrincipal } from "@/lib/gateway/session";
 import { safeReturnUrl } from "@fe-platform/session/return-url";
@@ -26,15 +26,16 @@ export default async function LoginPage({
   const sp = await searchParams;
   const returnUrl =
     typeof sp.next === "string" ? safeParam(sp.next) : safeParam(sp.returnUrl);
-  if (getPrincipal()?.scopes.includes(ADMIN_SCOPE)) {
-    redirect(returnUrl ?? ADMIN_HOME);
+  const scopes = getPrincipal()?.scopes ?? [];
+  if (startPageFor(scopes) !== null) {
+    redirect(landingFor(scopes, returnUrl ?? "/"));
   }
   return (
     <main className="mx-auto w-full max-w-page space-y-6 px-4 py-10">
       <h1 className="text-center text-2xl font-bold text-text-primary">
         Đăng nhập
       </h1>
-      <LoginForm returnUrl={returnUrl ?? ADMIN_HOME} />
+      <LoginForm returnUrl={returnUrl ?? "/"} />
     </main>
   );
 }

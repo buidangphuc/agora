@@ -2,12 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 
+import { requirePermission } from "@/lib/gateway/permission";
 import {
   type RefundResolutionName,
   type ResolveRefundStatus,
   resolveProviderRefund,
 } from "@/lib/gateway/providerRefunds";
-import { getPrincipal } from "@/lib/gateway/session";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 import { refundNoteError } from "./domain/refundParams";
@@ -45,9 +45,9 @@ async function resolve(
   resolution: RefundResolutionName,
   note: string,
 ): Promise<ResolveRefundActionResult> {
-  const principal = getPrincipal();
+  const { principal, allowed } = requirePermission("admin");
   if (!principal) return redirectGuestToLogin(PATH);
-  if (!principal.scopes.includes("admin")) return { ok: false, error: PERM };
+  if (!allowed) return { ok: false, error: PERM };
   if (typeof id !== "string" || !id) return { ok: false, error: REFUSED };
   const status = await resolveProviderRefund(id, resolution, note);
   if (status === "unauthenticated") return redirectGuestToLogin(PATH);

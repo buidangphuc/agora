@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import { ModerationQueueView } from "@/features/admin/ModerationQueueView";
 import { listReviewItems } from "@/lib/gateway/eval";
 import { listModerationQueue } from "@/lib/gateway/moderation";
-import { getPrincipal, getToken } from "@/lib/gateway/session";
+import { requirePermission } from "@/lib/gateway/permission";
+import { getToken } from "@/lib/gateway/session";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { LinkButton } from "@fe-platform/ui/adapters/LinkButton";
@@ -48,13 +49,13 @@ export default async function ListingsPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const sp = await searchParams;
-  const principal = getPrincipal();
+  const { principal, allowed } = requirePermission("admin");
   const token = getToken();
   if (!principal || !token) {
     redirectGuestToLogin("/admin/listings");
     return null;
   }
-  if (!principal.scopes.includes("admin")) {
+  if (!allowed) {
     return (
       <Forbidden subTitle="Tài khoản của bạn không có quyền admin để kiểm duyệt tin đăng." />
     );

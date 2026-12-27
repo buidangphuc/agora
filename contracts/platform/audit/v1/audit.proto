@@ -30,19 +30,20 @@ message AuditEvent {
 }
 
 // Naming rule: action is "<entity>.<verb>" (lower snake_case parts), e.g.
-// "review.hide". Admin-path rule: every call by a caller holding the admin
-// scope (order: order.admin; promotion: admin and promotion.admin)
-// to one of the catalogued RPCs is audited, even when that admin also owns the
-// resource. A caller without that scope (for example a seller acting on their
+// "review.hide". Admin-path rule: every call allowed by a staff permission or by
+// the owner's right (promotion vouchers and campaigns: voucher.edit,
+// campaign.edit; identity staff: staff.manage), and elsewhere by the admin scope
+// (order: order.admin; promotion ads: promotion.admin), to one of the catalogued
+// RPCs is audited, even when that caller also owns the resource. A caller without that right (for example a seller acting on their
 // own order) is never audited, and a caller whose request is permission denied
 // writes no event.
 //
 // An unknown action or target type is refused with INVALID_ARGUMENT. Both lists are
 // contracts/testdata/audit-catalogue.json, the constants are packages/go/pkg/auditx.
 // Target types: ad_campaign, dispute, flash_sale, kyc_submission, listing, order, payment,
-// payout, referral_reward, report, return_request, review, user, voucher.
+// payout, referral_reward, report, return_request, review, staff_group, user, voucher.
 //
-// Action catalogue (35):
+// Action catalogue (38):
 //   review.hide, review.unhide, kyc.review, dispute.resolve, listing.admin_update,
 //   listing.admin_delete, order.force_fail, order.admin_status_update,
 //   return.admin_status_update, shipment.admin_create, payment.admin_refund,
@@ -51,7 +52,8 @@ message AuditEvent {
 //   voucher.deactivate, voucher.update, voucher.delete, campaign.cancel, campaign.update,
 //   auth.handoff_mint, auth.handoff_redeem, auth.become_seller, kyc.document_view, labeler.create,
 //   payment.resolve_payout, account.deletion_request, account.deletion_cancel,
-//   referral.reward_resolve, return.cod_flag_resolve, payment.refund_resolve
+//   referral.reward_resolve, return.cod_flag_resolve, payment.refund_resolve,
+//   staff.create, staff.set_groups, staff_group.create
 message WriteAuditEventRequest {
   string actor_id = 1;
   string action = 2;

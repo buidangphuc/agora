@@ -25,6 +25,7 @@ import {
   AccountAdminService,
   AddressService,
   AuthService,
+  StaffService,
 } from "@fe-platform/contract/platform/identity/v1/identity_connect";
 import { ListingService } from "@fe-platform/contract/platform/listing/v1/listing_connect";
 import {
@@ -49,6 +50,7 @@ const SERVICES = {
   auth: AuthService,
   address: AddressService,
   accountAdmin: AccountAdminService,
+  staff: StaffService,
   engagement: EngagementService,
   cart: CartService,
   order: OrderService,

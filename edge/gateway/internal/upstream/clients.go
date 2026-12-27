@@ -50,6 +50,7 @@ type Clients struct {
 	Session      identityv1.SessionServiceClient
 	AccountAdmin identityv1.AccountAdminServiceClient
 	Privacy      identityv1.PrivacyServiceClient
+	Staff        identityv1.StaffServiceClient
 	Engagement   engagementv1.EngagementServiceClient
 	Cart         orderv1.CartServiceClient
 	Order        orderv1.OrderServiceClient
@@ -185,6 +186,7 @@ func Dial(dialTimeout time.Duration, addrs []Addr) (*Clients, error) {
 	c.Session = identityv1.NewSessionServiceClient(identityConn)
 	c.AccountAdmin = identityv1.NewAccountAdminServiceClient(identityConn)
 	c.Privacy = identityv1.NewPrivacyServiceClient(identityConn)
+	c.Staff = identityv1.NewStaffServiceClient(identityConn)
 	c.Engagement = engagementv1.NewEngagementServiceClient(engagementConn)
 	c.Cart = orderv1.NewCartServiceClient(orderConn)
 	c.Order = orderv1.NewOrderServiceClient(orderConn)

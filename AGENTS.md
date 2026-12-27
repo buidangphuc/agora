@@ -101,20 +101,22 @@ Shared library (not a service): **`packages/python/modelregistry`** (package
    `<domain>.events` (key = aggregate id), wrapped in
    `platform.events.v1.EventEnvelope`. Scheduled work is a batch job
    or a ticker in the owning service, not a queue message.
-6. **Admin mutations audit first, fail closed.** Every call by a caller holding
-   the `admin` scope (order: `order.admin`; promotion:
-   `promotion.admin`) to a catalogued admin mutation
+6. **Admin mutations audit first, fail closed.** Every call allowed by a staff
+   permission or by the owner's right (promotion vouchers and campaigns:
+   `voucher.edit`, `campaign.edit`; `identity` staff: `staff.manage`), and in the
+   other services by the scope `admin` (order: `order.admin`; promotion ads:
+   `promotion.admin`), to a catalogued admin mutation
    RPC writes an `audit` event first (`AuditService.WriteAuditEvent`, action
    `<entity>.<verb>`, catalogue in `audit.proto`), including an admin who owns
    the resource. The write goes via the service's own service principal holding
    `audit.write` (never the caller's principal). If the audit write fails, the
-   RPC returns `Unavailable` and makes no change. A caller without the admin
-   scope (e.g. a seller acting on their own order) is never audited.
+   RPC returns `Unavailable` and makes no change. A caller without that right (e.g. a seller acting on their own order) is never audited.
 
 ## 4. How the pieces wire
 
 - **Auth (ADR-0003 + ADR-0006).** `identity` signs an **RS256** JWT (roles:
-  admin/labeler/seller/buyer → scopes) with a private key it alone holds, and publishes
+  admin/staff/labeler/seller/buyer → scopes, plus for staff the permissions of their
+  groups, ADR-0027) with a private key it alone holds, and publishes
   its public key(s) at `GET /.well-known/jwks.json` (:50063). `gateway` is
   the **only** JWT verifier: it fetches + caches identity's JWKS and verifies the
   bearer by `kid` (holding **no** signing secret), resolves a

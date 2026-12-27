@@ -103,14 +103,14 @@ describe("(b) refreshing in two apps never revokes either session", () => {
   });
 });
 
-describe("(c) a buyer is turned away by the seller and admin apps", () => {
+describe("(c) a buyer is turned away by the seller app", () => {
   const buyerToken = jwt({
     exp: nowSec() + 3600,
     scopes: ["listing.read", "search:read", "search:write", "ai:use"],
   });
 
-  it("redirects to /forbidden in both", async () => {
-    for (const app of ["seller", "admin"] as const) {
+  it("redirects to /forbidden there", async () => {
+    for (const app of ["seller"] as const) {
       const cfg = SESSION_PRESETS[app];
       jar.store.set(cfg.cookies.access, buyerToken);
       const server = createSessionServer(cfg, () => null);

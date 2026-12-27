@@ -14,13 +14,13 @@ domain logic** (AGENTS.md rules 1-3). Status: deployed service, part of the root
 
 ### Connect services (forwarded, one handler per service)
 
-The gateway serves 27 services; each forwarded RPC is a thin forward to the upstream below. Registered in
+The gateway serves 28 services; each forwarded RPC is a thin forward to the upstream below. Registered in
 `internal/edge/server.go`, dialed in `internal/upstream/clients.go`. Server reflection (v1 and
 v1alpha) is served only when `GRPC_REFLECTION_ENABLED=true` (default off; accepted only when `ENV` is local or test).
 
 | Contract service(s) | Upstream (env var) |
 |---|---|
-| identity `AuthService`, `AddressService`, `SessionService`, `AccountAdminService`, `PrivacyService` | `identity` (`UPSTREAM_IDENTITY_ADDR`) |
+| identity `AuthService`, `AddressService`, `SessionService`, `AccountAdminService`, `PrivacyService`, `StaffService` | `identity` (`UPSTREAM_IDENTITY_ADDR`) |
 | listing `ListingService` | `listing` (`UPSTREAM_LISTING_ADDR`) |
 | search `SearchService` | `search` (`UPSTREAM_SEARCH_ADDR`) |
 | engagement `EngagementService` | `engagement` (`UPSTREAM_ENGAGEMENT_ADDR`) |
@@ -41,6 +41,8 @@ v1alpha) is served only when `GRPC_REFLECTION_ENABLED=true` (default off; accept
 `XuService.CheckIn` (write), `GetMyXu` and `ListMyXuEntries` (reads) are forwarded to `promotion` for a signed-in caller; the edge rejects an anonymous one (`internal/edge/promotion_xu.go`). `GetXuLiability` needs `promotion.admin`.
 
 `SubscriptionService.GetMySubscription` (read) and `CancelSubscription` (write) are forwarded to `promotion` (`internal/edge/promotion_subscription.go:72`, `:91`); the edge rejects an anonymous or missing principal with `Unauthenticated` before calling upstream (`requireAuthenticated`, `internal/edge/promotion.go:30`).
+
+`StaffService` (`internal/edge/staff.go`) needs `staff.manage` on all five RPCs; `CreateStaff`, `SetStaffGroups` and `CreateStaffGroup` are sent once. `VoucherService` `DeactivateVoucher`, `UpdateVoucher` and `DeleteVoucher` need `voucher.edit`, `FlashSaleService/ListCampaigns` `campaign.view`, and `CancelCampaign` and `UpdateCampaign` `campaign.edit`.
 
 `PaymentService.ListPaymentMethods` is forwarded as a read for every caller, visitors included.
 
@@ -102,7 +104,7 @@ gateway forwards `x-principal-id`, `x-principal-type`, `x-principal-scopes`, `x-
 token's `sid`, when present, and only to `AuthService` `BecomeSeller`, `ChangePassword`, `CreateHandoffCode`, `PeekHandoffCode`, `RedeemHandoffCode`, `ChangePassword`, `SetMyEmail` and `ResendEmailVerification`, and to `PrivacyService` `RequestAccountDeletion`, via `outgoingWithSID` in `internal/edge/forward.go`) and `x-request-id`, built fresh from the verified token so a client cannot spoof them. It also forwards
 `x-client-ip` / `x-client-user-agent` (see `TRUSTED_PROXIES`): for audit, and a known address skips the login back-off of `identity`. Inbound `x-client-*` headers are
 never copied through. The edge-level RPC gates are the `adminProcedures` map (`policy.go`): each
-listed procedure needs an authenticated principal with its mapped scope (`admin`, `promotion.admin`, `eval.label`, `eval.admin` or `ai:use`; anonymous gets
+listed procedure needs an authenticated principal with its mapped scope (`admin`, `promotion.admin`, `eval.label`, `eval.admin`, `ai:use` or a staff permission of `packages/go/pkg/staffperm`; anonymous gets
 `UNAUTHENTICATED`, otherwise `PERMISSION_DENIED`). The owning services enforce the rule again.
 
 Logging: each `edge.request` line carries `principal_kind` (`user`, `service` or `anonymous`) and, for a

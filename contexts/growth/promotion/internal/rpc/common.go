@@ -23,6 +23,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	"github.com/buidangphuc/agora/packages/go/pkg/grpcx"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 const (
@@ -101,6 +102,32 @@ func orDefault(logger *slog.Logger) *slog.Logger {
 
 func requireAdmin(ctx context.Context) (auth.Principal, error) {
 	return auth.RequireScopes(ctx, scopeAdmin, scopePromoAdmin)
+}
+
+func isStaff(p auth.Principal, permission string) bool {
+	return p.Type == auth.TypeUser && p.HasScope(permission)
+}
+
+func requireStaff(ctx context.Context, permission string) (auth.Principal, error) {
+	p, err := auth.RequirePrincipal(ctx)
+	if err != nil {
+		return auth.Principal{}, err
+	}
+	if !isStaff(p, permission) {
+		return auth.Principal{}, status.Error(codes.PermissionDenied, "missing staff permission")
+	}
+	return p, nil
+}
+
+func requireCampaignCreator(ctx context.Context) (auth.Principal, error) {
+	p, err := auth.RequirePrincipal(ctx)
+	if err != nil {
+		return auth.Principal{}, err
+	}
+	if !isStaff(p, staffperm.CampaignEdit) && !p.HasScope(scopeListingWrite) {
+		return auth.Principal{}, status.Error(codes.PermissionDenied, "seller role or campaign permission required")
+	}
+	return p, nil
 }
 
 func isPromotionAdmin(p auth.Principal) bool {

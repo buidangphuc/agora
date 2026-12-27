@@ -106,5 +106,5 @@ listed in `TRUSTED_PROXIES`.
 
 - Built: refresh and revocation (addendum above), RS256 with JWKS (ADR-0006).
 - Planned: a growing wait after failed logins (package T3 in `plans/after-track-d/packages.md`).
-- Open and not planned: per-permission ACLs and social login.
+- Open and not planned: social login. Permissions of staff are built (ADR-0027); per-row ACLs are not planned.
 - Trust between services is decided in ADR-0010.

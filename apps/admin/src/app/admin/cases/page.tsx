@@ -22,9 +22,10 @@ import { listCodFlags } from "@/lib/gateway/codFlags";
 import { getDispute, listDisputes } from "@/lib/gateway/disputes";
 import { listKycSubmissions } from "@/lib/gateway/kyc";
 import { listModerationQueue } from "@/lib/gateway/moderation";
+import { requirePermission } from "@/lib/gateway/permission";
 import { listHeldRewards } from "@/lib/gateway/referralRewards";
 import { listReports } from "@/lib/gateway/reports";
-import { getPrincipal, getToken } from "@/lib/gateway/session";
+import { getToken } from "@/lib/gateway/session";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { LinkButton } from "@fe-platform/ui/adapters/LinkButton";
 import { Result } from "@fe-platform/ui/adapters/Result";
@@ -119,13 +120,13 @@ export default async function CasesPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const sp = await searchParams;
-  const principal = getPrincipal();
+  const { principal, allowed } = requirePermission("admin");
   const token = getToken();
   if (!principal || !token) {
     redirectGuestToLogin("/admin/cases", sp);
     return null;
   }
-  if (!principal.scopes.includes("admin")) {
+  if (!allowed) {
     return (
       <Forbidden subTitle="Tài khoản của bạn không có quyền admin để xử lý hồ sơ." />
     );

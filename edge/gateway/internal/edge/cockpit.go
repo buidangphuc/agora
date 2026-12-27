@@ -80,6 +80,7 @@ var cockpitRoster = []serviceRow{
 	{name: "identity", port: 50053, rpcServices: []string{
 		"platform.identity.v1.AuthService", "platform.identity.v1.AddressService", "platform.identity.v1.SessionService",
 		"platform.identity.v1.AccountAdminService", "platform.identity.v1.PrivacyService",
+		"platform.identity.v1.StaffService",
 	}},
 	{name: "engagement", port: 50054, rpcServices: []string{"platform.engagement.v1.EngagementService"}},
 	{name: "order", port: 50055, rpcServices: []string{"platform.order.v1.CartService", "platform.order.v1.OrderService"}},

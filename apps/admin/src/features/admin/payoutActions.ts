@@ -7,7 +7,7 @@ import {
   type ResolvePayoutStatus,
   resolvePayout,
 } from "@/lib/gateway/payouts";
-import { getPrincipal } from "@/lib/gateway/session";
+import { requirePermission } from "@/lib/gateway/permission";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 import { rejectReasonError } from "./domain/payoutParams";
@@ -46,9 +46,9 @@ async function resolve(
   outcome: PayoutOutcomeName,
   reason: string,
 ): Promise<ResolvePayoutActionResult> {
-  const principal = getPrincipal();
+  const { principal, allowed } = requirePermission("admin");
   if (!principal) return redirectGuestToLogin(PATH);
-  if (!principal.scopes.includes("admin")) return { ok: false, error: PERM };
+  if (!allowed) return { ok: false, error: PERM };
   if (typeof payoutId !== "string" || !payoutId) {
     return { ok: false, error: REFUSED };
   }
