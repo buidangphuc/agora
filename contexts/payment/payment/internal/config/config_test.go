@@ -233,7 +233,7 @@ func TestEnvExampleInSync(t *testing.T) {
 	if len(missing) > 0 {
 		t.Errorf(".env.example lacks declared keys: %v", missing)
 	}
-	for _, k := range []string{"DATABASE_ENABLED", "KAFKA_ENABLED", "PAYMENT_SETTLEMENT_CONSUMER_ENABLED", "MOCK_PAYMENTS", "SHUTDOWN_GRACE_SECONDS", "UPSTREAM_CALL_TIMEOUT_SECONDS"} {
+	for _, k := range []string{"DATABASE_ENABLED", "KAFKA_ENABLED", "PAYMENT_SETTLEMENT_CONSUMER_ENABLED", "MOCK_PAYMENTS", "SHUTDOWN_GRACE_SECONDS", "UPSTREAM_CALL_TIMEOUT_SECONDS", "PAYOUT_HOLD_DAYS", "PAYOUT_HOLD_WINDOW"} {
 		if _, ok := got[k]; ok {
 			t.Errorf(".env.example still lists removed key %s", k)
 		}
