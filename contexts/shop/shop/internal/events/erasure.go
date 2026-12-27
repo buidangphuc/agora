@@ -13,6 +13,7 @@ import (
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/consume"
+	"github.com/buidangphuc/agora/packages/go/pkg/logx"
 )
 
 const (
@@ -102,7 +103,7 @@ func (w *ImageWorker) RunOnce(ctx context.Context, now time.Time) error {
 
 func (w *ImageWorker) delete(ctx context.Context, d ImageDeletion, now time.Time) error {
 	if err := w.objects.DeletePrefix(ctx, d.ShopID+"/"); err != nil {
-		w.logger.WarnContext(ctx, "shop image deletion failed", "shop_id", d.ShopID, "attempts", d.Attempts+1)
+		w.logger.WarnContext(ctx, "shop image deletion failed", "key_fp", logx.PrincipalFP(d.ShopID), "attempts", d.Attempts+1)
 		return errors.Join(fmt.Errorf("delete shop images: %w", err),
 			w.store.RetryImageDeletion(ctx, d.ShopID, now.Add(backoff(d.Attempts))))
 	}

@@ -458,3 +458,63 @@ features:
   - unit
   status: not-testable
   notes: VERIFIED BY `contexts/shop/shop/internal/rpc` `TestOnlyListingImports`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.a-control-character-in-the-banner-key
+  title: "Change a shop: A control character in the banner key"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Change a shop: A control character in the banner key"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/rpc` `TestABannerKeyHasNoControlCharacter`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.a-nul-character
+  title: "Read a shop: A NUL character"
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Read a shop: A NUL character"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/rpc` `TestANulCharacterIsAnInvalidArgument`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.logs-hold-no-id-of-the-shop
+  title: "Shop erasure: Logs hold no id of the shop"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Shop erasure: Logs hold no id of the shop"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/events` `TestAFailedImageDeletionLogsNoShopID`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.storage-errors-name-no-object
+  title: "Shop erasure: Storage errors name no object"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Shop erasure: Storage errors name no object"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/objects` `TestAStorageErrorCarriesNoSignature`. Not producible end to end through the gateway (unit or database level).

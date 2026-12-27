@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgconn"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -34,6 +35,8 @@ const (
 	defaultPageSize = 20
 	maxPageSize     = 100
 	maxImageBytes   = 10 << 20
+
+	characterNotInRepertoire = "22021"
 )
 
 var imageExtensions = map[string]string{"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
@@ -68,6 +71,10 @@ func NewHandler(s *store.Postgres, o objects.Store, audit auditx.Writer, logger 
 func (h *Handler) fail(ctx context.Context, err error) error {
 	if errors.Is(err, shop.ErrInvalid) {
 		return status.Error(codes.InvalidArgument, err.Error())
+	}
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == characterNotInRepertoire {
+		return status.Error(codes.InvalidArgument, "a text must not contain the NUL character")
 	}
 	return grpcx.Status(ctx, h.logger, err, errTable)
 }

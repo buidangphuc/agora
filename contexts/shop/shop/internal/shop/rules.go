@@ -120,7 +120,7 @@ func CheckBannerKey(shopID, key string) error {
 		return nil
 	}
 	name, own := strings.CutPrefix(key, shopID+"/")
-	if !own || name == "" || strings.ContainsAny(name, "/?#") {
+	if !own || name == "" || strings.ContainsAny(name, "/?#") || strings.ContainsFunc(name, unicode.IsControl) {
 		return invalid("the banner is not an image of this shop")
 	}
 	return nil

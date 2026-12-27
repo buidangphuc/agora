@@ -31,7 +31,7 @@
 
 ### Requirement: The owner changes the shop with the version that was read
 
-`UpdateShop` SHALL change only the fields that are set and SHALL need `expected_version` equal to the stored version, else `ABORTED` with nothing changed. A change SHALL raise the version by 1 and write one `ShopChanged` in the same transaction; a call that changes nothing SHALL do neither. Every write of an owner SHALL pass one function `canManage(principal, shop)`; another user SHALL get `PERMISSION_DENIED`, an unknown shop `NOT_FOUND`. A `banner_key` SHALL start with the shop id and `/`.
+`UpdateShop` SHALL change only the fields that are set and SHALL need `expected_version` equal to the stored version, else `ABORTED` with nothing changed. A change SHALL raise the version by 1 and write one `ShopChanged` in the same transaction; a call that changes nothing SHALL do neither. Every write of an owner SHALL pass one function `canManage(principal, shop)`; another user SHALL get `PERMISSION_DENIED`, an unknown shop `NOT_FOUND`. A `banner_key` SHALL start with the shop id and `/` and SHALL NOT contain a control character.
 
 #### Scenario: Change a shop: One field
 - **WHEN** the owner sets the tagline with the present version
@@ -52,6 +52,11 @@
 - **WHEN** another seller updates, closes, reopens and asks for an upload link
 - **THEN** each call is `PERMISSION_DENIED`
 - **VERIFIED BY**: `contexts/shop/shop/internal/rpc/access_test.go` `TestOnlyTheOwnerManagesAShop`
+
+#### Scenario: Change a shop: A control character in the banner key
+- **WHEN** the key holds a NUL, a line break or a delete character after the shop id
+- **THEN** it fails with `INVALID_ARGUMENT`
+- **VERIFIED BY**: `contexts/shop/shop/internal/rpc/update_shop_test.go` `TestABannerKeyHasNoControlCharacter`
 
 ### Requirement: Closing and suspending are two facts
 
@@ -79,7 +84,7 @@ A shop SHALL store `closed_by_owner` and `suspended`. Its status SHALL be SUSPEN
 
 ### Requirement: Everybody reads a shop, and only some read where it sends from
 
-`GetShop` SHALL find a shop by id, slug or owner id and `BatchGetShops` SHALL return id, owner, name and slug for at most 100 ids in all, with one query, leaving out unknown ones. Both SHALL need `shop.read`. `ward_code` and `suspend_reason` SHALL be set only when the caller is the owner or a user with `shop.view`. `ListMyShops` SHALL return a list. `ListShopsForStaff` SHALL need a user with `shop.view` and filter by the start of the name, the slug, the owner and the status, newest first, using an index.
+`GetShop` SHALL find a shop by id, slug or owner id and `BatchGetShops` SHALL return id, owner, name and slug for at most 100 ids in all, with one query, leaving out unknown ones. Both SHALL need `shop.read`. `ward_code` and `suspend_reason` SHALL be set only when the caller is the owner or a user with `shop.view`. `ListMyShops` SHALL return a list. An id, slug or query with a NUL character SHALL be `INVALID_ARGUMENT`. `ListShopsForStaff` SHALL need a user with `shop.view` and filter by the start of the name, the slug, the owner and the status, newest first, using an index.
 
 #### Scenario: Read a shop: A visitor
 - **WHEN** a visitor reads a shop by id, by slug and by owner
@@ -100,6 +105,11 @@ A shop SHALL store `closed_by_owner` and `suspended`. Its status SHALL be SUSPEN
 - **WHEN** staff filter by name, by status and with a wrong cursor
 - **THEN** the first two give the matching shops through an index, the last is `INVALID_ARGUMENT`
 - **VERIFIED BY**: `contexts/shop/shop/internal/store/staff_list_pg_test.go` `TestTheStaffListUsesItsIndexes`; `contexts/shop/shop/internal/rpc/read_shop_test.go` `TestTheStaffListFilters`
+
+#### Scenario: Read a shop: A NUL character
+- **WHEN** a slug, a shop id of a batch or an owner id of a batch holds a NUL character
+- **THEN** it fails with `INVALID_ARGUMENT`
+- **VERIFIED BY**: `contexts/shop/shop/internal/rpc/read_shop_test.go` `TestANulCharacterIsAnInvalidArgument`
 
 ### Requirement: Changes of a shop are announced without personal data
 
@@ -122,7 +132,7 @@ Every change SHALL write one `ShopChanged` to the outbox in its transaction, on 
 
 ### Requirement: An erasure removes the shop and its images
 
-On `UserErased` THE SYSTEM SHALL in one transaction under the lock of the owner store a hash of the owner id, delete the shop, write `ShopErased` and store the shop id as an open image deletion. `CreateShop`, `ImportShop` and `GetShopImageUploadUrl` SHALL take the same lock and refuse an erased owner with `PERMISSION_DENIED`. A worker SHALL delete every object below `<shop_id>/` at once and again after the last signed upload link has expired, and SHALL repeat a failed deletion until it succeeds; only then SHALL the row go away. An event SHALL NOT be skipped while the database is down. Hashes SHALL be deleted after 14 days.
+On `UserErased` THE SYSTEM SHALL in one transaction under the lock of the owner store a hash of the owner id, delete the shop, write `ShopErased` and store the shop id as an open image deletion. `CreateShop`, `ImportShop` and `GetShopImageUploadUrl` SHALL take the same lock and refuse an erased owner with `PERMISSION_DENIED`. A worker SHALL delete every object below `<shop_id>/` at once and again after the last signed upload link has expired, and SHALL repeat a failed deletion until it succeeds; only then SHALL the row go away. An event SHALL NOT be skipped while the database is down. Hashes SHALL be deleted after 14 days. No log line and no storage error SHALL hold the id of a shop or the key of an object; a log line holds a fingerprint.
 
 #### Scenario: Shop erasure: Shop and banner are gone
 - **WHEN** the owner of a shop with a banner is erased
@@ -148,6 +158,16 @@ On `UserErased` THE SYSTEM SHALL in one transaction under the lock of the owner 
 - **WHEN** 20 creates and the erasure of the owner run at the same time
 - **THEN** no shop is left, and a later create is `PERMISSION_DENIED`
 - **VERIFIED BY**: `contexts/shop/shop/internal/store/erasure_pg_test.go` `TestACreateNeverOutlivesTheErasure`
+
+#### Scenario: Shop erasure: Logs hold no id of the shop
+- **WHEN** an image deletion fails
+- **THEN** the warning holds a fingerprint of the shop id and not the id
+- **VERIFIED BY**: `contexts/shop/shop/internal/events/erasure_test.go` `TestAFailedImageDeletionLogsNoShopID`
+
+#### Scenario: Shop erasure: Storage errors name no object
+- **WHEN** storage refuses or drops a listing or a deletion
+- **THEN** the error names the method or action, the bucket and the cause, and no key, prefix or signature
+- **VERIFIED BY**: `contexts/shop/shop/internal/objects/endpoint_test.go` `TestAStorageErrorCarriesNoSignature`
 
 ### Requirement: A banner is uploaded with a signed link
 

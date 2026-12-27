@@ -90,7 +90,7 @@ func (m *Minio) delete(ctx context.Context, key string) error {
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode/100 != 2 && resp.StatusCode != http.StatusNotFound {
-		return fmt.Errorf("delete %s: status %d", key, resp.StatusCode)
+		return fmt.Errorf("delete object in %s: status %d", m.cfg.Bucket, resp.StatusCode)
 	}
 	return nil
 }
@@ -118,11 +118,11 @@ func (m *Minio) DeletePrefix(ctx context.Context, prefix string) error {
 			return err
 		}
 		if resp.StatusCode/100 != 2 {
-			return fmt.Errorf("list %s: status %d", prefix, resp.StatusCode)
+			return fmt.Errorf("list %s: status %d", m.cfg.Bucket, resp.StatusCode)
 		}
 		var res listResult
 		if err := xml.Unmarshal(body, &res); err != nil {
-			return fmt.Errorf("list %s: %w", prefix, err)
+			return fmt.Errorf("list %s: %w", m.cfg.Bucket, err)
 		}
 		for _, k := range res.Keys {
 			if err := m.delete(ctx, k); err != nil {
@@ -139,21 +139,21 @@ func (m *Minio) DeletePrefix(ctx context.Context, prefix string) error {
 func (m *Minio) do(ctx context.Context, method, path string, q url.Values) (*http.Response, error) {
 	req, err := http.NewRequestWithContext(ctx, method, m.presign(m.scheme, m.host, method, path, q, nil, time.Minute), nil)
 	if err != nil {
-		return nil, unsigned(method, path, err)
+		return nil, unsigned(method, m.cfg.Bucket, err)
 	}
 	resp, err := m.http.Do(req)
 	if err != nil {
-		return nil, unsigned(method, path, err)
+		return nil, unsigned(method, m.cfg.Bucket, err)
 	}
 	return resp, nil
 }
 
-func unsigned(method, path string, err error) error {
+func unsigned(method, bucket string, err error) error {
 	var ue *url.Error
 	if errors.As(err, &ue) {
 		err = ue.Err
 	}
-	return fmt.Errorf("%s %s: %w", method, path, err)
+	return fmt.Errorf("%s %s: %w", method, bucket, err)
 }
 
 func (m *Minio) presign(scheme, host, method, path string, extra url.Values, headers map[string]string, ttl time.Duration) string {
