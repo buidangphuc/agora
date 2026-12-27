@@ -4,13 +4,13 @@
 
 ## 2. E2e first
 
-- [ ] 2.1 The payout helper ships and completes the order and waits for the release; scenarios of `payout_queue.feature` and the plan helpers follow
-- [ ] 2.2 `seller/payout_hold.feature`
+- [x] 2.1 The payout helper ships and completes the order and waits for the release; scenarios of `payout_queue.feature` and the plan helpers follow
+- [x] 2.2 `seller/payout_hold.feature`
 
 ## 3. order
 
-- [ ] 3.1 Red, then code: migration 0002, the sweep, the event
-- [ ] 3.2 Red, then code: the return request checks window and mark under the lock
+- [x] 3.1 Red, then code: migration 0002, the sweep, the event
+- [x] 3.2 Red, then code: the return request checks window and mark under the lock
 
 ## 4. payment
 
