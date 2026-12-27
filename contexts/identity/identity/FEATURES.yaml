@@ -8980,6 +8980,24 @@ features:
       unit:
         - "contexts/identity/identity/internal/rpc/staff_deletion_test.go::TestAnOwnerCancelsAnOldRequest"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-management-work-account-deletion-last-owner
+    title: "Work account deletion: Last owner"
+    persona: admin
+    priority: P1
+    summary: "Work account deletion: Cancel (change staff-management)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the request of the only owner falls due"
+      - "Then the account is not erased and the request stays pending"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/store/staff_owner_pg_test.go::TestTheLastOwnerIsNotErased"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: identity.staff-management-change-a-group-a-permission-is-taken-away
     title: "Change a group: A permission is taken away"
     persona: admin

@@ -58,7 +58,8 @@ function refused(path: string): { ok: false; error: string } | null {
 const NO_MEMBER = "Không tìm thấy tài khoản nhân viên.";
 const NO_GROUP = "Không tìm thấy nhóm quyền.";
 const WRONG_STATE = "Tài khoản đang ở trạng thái không cho phép thao tác này.";
-const LAST_OWNER = "Sàn phải luôn còn ít nhất một chủ sàn đang hoạt động.";
+const KEEPS_OWNER =
+  "Không thể thôi làm chủ sàn: sàn phải luôn còn ít nhất một chủ sàn đang hoạt động, và tài khoản có mua hoặc bán hàng không chuyển được thành nhân viên.";
 
 function failed(
   res: StaffFailure,
@@ -214,7 +215,7 @@ export async function setOwnerAction(input: {
   return changeStaff(
     input.userId,
     () => setOwner(input),
-    input.owner ? WRONG_STATE : LAST_OWNER,
+    input.owner ? WRONG_STATE : KEEPS_OWNER,
   );
 }
 
