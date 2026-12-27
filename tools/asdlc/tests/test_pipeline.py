@@ -1,3 +1,4 @@
+import dataclasses
 import shutil
 import subprocess
 import sys
@@ -360,6 +361,15 @@ def workflow(name):
     return data[True], data
 
 
+def expected_contexts(units, root):
+    named = {units.context(u) for u in units.units.values() if u.cluster == "chart" and units.context(u)}
+    return named | {path.parent.name for path in root.glob("contexts/*/ci.yaml")}
+
+
+def not_offered(expected, options):
+    return sorted(expected - set(options))
+
+
 def commands(job):
     return "\n".join(step["run"] for step in job["steps"])
 
@@ -386,6 +396,7 @@ def test_a_merge_starts_the_ci():
     assert (automatic["needs"], automatic["if"]) == ("build", "always()") and "pipeline.py auto dev" in commands(automatic)
     choice = on["workflow_dispatch"]["inputs"]["context"]
     built = {name for env in deploy.environments(ROOT) for name in pipeline.contexts(ROOT, env)}
+    assert not_offered(expected_contexts(pipeline.ae.unit_map(ROOT), ROOT), choice["options"]) == []
     assert choice["options"][0] == choice["default"] == pipeline.CHANGED and set(choice["options"][1:]) == built
 
 
@@ -404,6 +415,7 @@ def test_a_form_offers_exactly_the_contexts_of_the_environment(name):
     inputs = on["workflow_dispatch"]["inputs"]
     assert inputs["environment"]["options"] == deploy.environments(ROOT) == ["dev", "staging"]
     assert inputs["environment"]["default"] == "dev"
+    assert not_offered(expected_contexts(pipeline.ae.unit_map(ROOT), ROOT), inputs["context"]["options"]) == []
     assert sorted(inputs["context"]["options"]) == sorted({"platform", *(c for env in deploy.environments(ROOT) for c in pipeline.contexts(ROOT, env))})
     assert {name: i["type"] for name, i in inputs.items()} == {"context": "choice", "further": "string", "environment": "choice"}
     assert not inputs["further"]["required"]
@@ -411,6 +423,16 @@ def test_a_form_offers_exactly_the_contexts_of_the_environment(name):
     assert run["env"] == {"CONTEXT": "${{ inputs.context }}", "FURTHER": "${{ inputs.further }}", "ENVIRONMENT": "${{ inputs.environment }}"}
     assert "${{ inputs" not in commands(run)
     assert 'deploy.py "$ENVIRONMENT" "$CONTEXT" --further="$FURTHER"' in commands(run)
+
+
+@pytest.mark.parametrize("name", ["ci", "deploy", "rollback"])
+def test_a_context_that_a_form_does_not_offer_is_named(name, monkeypatch):
+    on, _ = workflow(name)
+    units = pipeline.ae.unit_map(ROOT)
+    made_up = dataclasses.replace(units.units["audit"], id="made-up", path="contexts/made-up/made-up")
+    monkeypatch.setitem(units.units, "made-up", made_up)
+    options = on["workflow_dispatch"]["inputs"]["context"]["options"]
+    assert not_offered(expected_contexts(units, ROOT), options) == ["made-up"]
 
 
 def test_the_switch_form_offers_every_environment():

@@ -1,9 +1,12 @@
 package app
 
 import (
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/buidangphuc/agora/edge/gateway/internal/config"
+	"github.com/buidangphuc/agora/edge/gateway/internal/unitstest"
 )
 
 func TestEveryConfiguredUpstreamIsDialled(t *testing.T) {
@@ -17,7 +20,32 @@ func TestEveryConfiguredUpstreamIsDialled(t *testing.T) {
 			t.Errorf("upstream %q dialled at %q, want %q", name, got[name], want)
 		}
 	}
-	if len(got) != 16 {
-		t.Errorf("dialled %d upstreams, want 16 (one per UPSTREAM_*_ADDR)", len(got))
+	if missing := undialled(unitstest.Upstreams(t, unitstest.Map(t)), got); len(missing) != 0 {
+		t.Errorf("units.yaml names upstreams that are not dialled: %v", missing)
 	}
+	if want := unitstest.Upstreams(t, unitstest.Map(t)); len(got) != len(want) {
+		t.Errorf("dialled %d upstreams, units.yaml names %d: %v", len(got), len(want), want)
+	}
+}
+
+func TestAnUpstreamThatIsNotDialledIsNamed(t *testing.T) {
+	grown := strings.Replace(string(unitstest.Map(t)), "[UPSTREAM_AUDIT_ADDR]\n      chat:",
+		"[UPSTREAM_AUDIT_ADDR]\n      made-up: [UPSTREAM_MADEUP_ADDR]\n      chat:", 1)
+	dialled := map[string]string{}
+	for _, a := range upstreamAddrs(config.Upstream{}) {
+		dialled[a.Name] = a.Address
+	}
+	if got := undialled(unitstest.Upstreams(t, []byte(grown)), dialled); !slices.Equal(got, []string{"madeup"}) {
+		t.Errorf("undialled = %v, want [madeup]", got)
+	}
+}
+
+func undialled(want []string, dialled map[string]string) []string {
+	var missing []string
+	for _, name := range want {
+		if _, ok := dialled[name]; !ok {
+			missing = append(missing, name)
+		}
+	}
+	return missing
 }

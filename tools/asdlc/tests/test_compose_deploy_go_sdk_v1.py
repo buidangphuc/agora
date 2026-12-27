@@ -8,36 +8,25 @@ environment; The new dead-letter topics are created locally; The compose file pa
 from __future__ import annotations
 
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "tools" / "asdlc"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import compose_units  # noqa: E402
+import units  # noqa: E402
+
 COMPOSE = ROOT / "infra/compose/services.yaml"
 BASE_COMPOSE = ROOT / "compose.yaml"
 TOPICS = ROOT / "infra/compose/topics.txt"
 
-DB_SERVICES = [
-    "chat",
-    "verification",
-    "search",
-    "audit",
-    "notification",
-    "promotion",
-    "payment",
-    "engagement",
-    "listing",
-    "order",
-    "identity",
-    "referral",
-]
-GO_BLOCKS = DB_SERVICES + [
-    "search-indexer",
-    "gateway",
-    "analytics",
-    "ga4-relay",
-]
+MAP = units.load(ROOT)
+DB_SERVICES = compose_units.db_services(MAP)
+GO_BLOCKS = compose_units.go_services(MAP)
 REMOVED_KEYS = [
     "KAFKA_ENABLED",
     "OUTBOX_ENABLED",
@@ -82,6 +71,7 @@ def _depends(svc: dict) -> dict:
 
 def test_go_services_depend_on_migrate_and_carry_no_removed_key():
     services = _services()
+    assert compose_units.absent(GO_BLOCKS, services) == []
     for s in DB_SERVICES:
         dep = _depends(services[s])
         assert dep.get(f"{s}-migrate") == "service_completed_successfully", s
