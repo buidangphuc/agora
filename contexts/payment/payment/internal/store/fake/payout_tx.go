@@ -31,6 +31,9 @@ func (r *InMemoryWalletRepository) RequestPayoutTx(_ context.Context, p store.Pa
 			return x, nil
 		}
 	}
+	if r.bannedLocked(p.SellerID) {
+		return store.PayoutRequest{}, store.ErrSellerBanned
+	}
 	if err := store.CheckWithdrawable(l.fundsLocked(p.SellerID, nil), p.Amount); err != nil {
 		return store.PayoutRequest{}, err
 	}
@@ -54,7 +57,7 @@ func (r *InMemoryWalletRepository) RequestPayoutTx(_ context.Context, p store.Pa
 	return p, nil
 }
 
-func (r *InMemoryWalletRepository) ResolvePayoutTx(_ context.Context, id string, outcome store.PayoutStatus, reason string, resolver string) (store.PayoutResolution, error) {
+func (r *InMemoryWalletRepository) ResolvePayoutTx(_ context.Context, id string, outcome store.PayoutStatus, reason string, resolver string, releaseBanned bool) (store.PayoutResolution, error) {
 	l := r.ledger
 	entryStatus := ""
 	switch outcome {
@@ -79,6 +82,9 @@ func (r *InMemoryWalletRepository) ResolvePayoutTx(_ context.Context, id string,
 	}
 	if cur.Status != store.PayoutStatusPending {
 		return store.PayoutResolution{}, store.ErrPayoutNotResolvable
+	}
+	if outcome == store.PayoutStatusCompleted && !releaseBanned && r.bannedLocked(cur.SellerID) {
+		return store.PayoutResolution{}, store.ErrSellerBanned
 	}
 	if outcome == store.PayoutStatusCompleted && l.fundsLocked(cur.SellerID, &cur.CreatedAt).Short() {
 		return store.PayoutResolution{}, store.ErrSellerBalanceShort

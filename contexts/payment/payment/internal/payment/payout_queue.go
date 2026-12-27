@@ -19,6 +19,7 @@ type QueuedPayout struct {
 	XuIncome      int64
 	XuShareBps    int32
 	NeedsReview   bool
+	SellerBanned  bool
 }
 
 const (
@@ -77,6 +78,10 @@ func (s *Service) ListPayouts(ctx context.Context, status store.PayoutStatus, cu
 	if err != nil {
 		return nil, "", 0, err
 	}
+	banned, err := s.walletRepo.BannedSellers(ctx, sellers)
+	if err != nil {
+		return nil, "", 0, err
+	}
 	rows := make([]QueuedPayout, 0, len(payouts))
 	for i, p := range payouts {
 		f, income := funds[i], incomes[p.SellerID]
@@ -88,6 +93,7 @@ func (s *Service) ListPayouts(ctx context.Context, status store.PayoutStatus, cu
 			XuIncome:      income.Xu,
 			XuShareBps:    share,
 			NeedsReview:   review,
+			SellerBanned:  banned[p.SellerID],
 		})
 	}
 	return rows, next, total, nil

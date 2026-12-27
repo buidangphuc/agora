@@ -58,6 +58,9 @@ func (r *PostgresWalletRepository) RequestPayoutTx(ctx context.Context, p Payout
 	case !errors.Is(err, ErrPayoutNotFound):
 		return PayoutRequest{}, err
 	}
+	if err := checkNotBanned(ctx, tx, p.SellerID); err != nil {
+		return PayoutRequest{}, err
+	}
 	funds, err := sellerFundsOf(ctx, tx, p.SellerID)
 	if err != nil {
 		return PayoutRequest{}, err
@@ -104,7 +107,7 @@ func payoutByKey(ctx context.Context, q DBTX, sellerID, key string) (PayoutReque
 	return p, nil
 }
 
-func (r *PostgresWalletRepository) ResolvePayoutTx(ctx context.Context, id string, outcome PayoutStatus, reason string, resolver string) (PayoutResolution, error) {
+func (r *PostgresWalletRepository) ResolvePayoutTx(ctx context.Context, id string, outcome PayoutStatus, reason string, resolver string, releaseBanned bool) (PayoutResolution, error) {
 	entryStatus := ""
 	switch outcome {
 	case PayoutStatusCompleted:
@@ -142,6 +145,11 @@ func (r *PostgresWalletRepository) ResolvePayoutTx(ctx context.Context, id strin
 	}
 	if cur.Status != PayoutStatusPending {
 		return PayoutResolution{}, ErrPayoutNotResolvable
+	}
+	if outcome == PayoutStatusCompleted && !releaseBanned {
+		if err := checkNotBanned(ctx, tx, cur.SellerID); err != nil {
+			return PayoutResolution{}, err
+		}
 	}
 	if outcome == PayoutStatusCompleted {
 		if err := checkPayoutCovered(ctx, tx, PayoutRef{SellerID: cur.SellerID, RequestedAt: cur.CreatedAt}); err != nil {

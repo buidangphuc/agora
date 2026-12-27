@@ -37,6 +37,13 @@ func (h *Handler) ResolvePayout(ctx context.Context, req *paymentv1.ResolvePayou
 	if outcome == store.PayoutStatusRejected && strings.TrimSpace(req.GetReason()) == "" {
 		return nil, status.Error(codes.InvalidArgument, "reason is required to reject a payout")
 	}
+	release := req.GetReleaseBanned()
+	if release && (principal.Type != auth.TypeUser || !principal.HasScope("admin")) {
+		return nil, status.Error(codes.PermissionDenied, "only an admin user can release the money of a banned seller")
+	}
+	if release && outcome != store.PayoutStatusCompleted {
+		return nil, status.Error(codes.InvalidArgument, "release_banned is only for COMPLETED")
+	}
 	var resolved store.PayoutResolution
 	ev := auditx.Event{
 		ActorID:    principal.ID,
@@ -45,9 +52,12 @@ func (h *Handler) ResolvePayout(ctx context.Context, req *paymentv1.ResolvePayou
 		TargetID:   req.GetPayoutId(),
 		Metadata:   map[string]string{"outcome": req.GetOutcome().String()},
 	}
+	if release {
+		ev.Metadata["release_banned"] = "true"
+	}
 	err = h.gate.Do(ctx, ev, func(ctx context.Context) error {
 		var rerr error
-		resolved, rerr = h.svc.ResolvePayout(ctx, req.GetPayoutId(), outcome, req.GetReason(), logx.PrincipalFP(principal.ID))
+		resolved, rerr = h.svc.ResolvePayout(ctx, req.GetPayoutId(), outcome, req.GetReason(), logx.PrincipalFP(principal.ID), release)
 		return rerr
 	})
 	if err != nil {

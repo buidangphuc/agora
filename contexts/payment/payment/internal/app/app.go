@@ -232,6 +232,17 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		return fmt.Errorf("consumer %s: %w", erasureGroup, err)
 	}
 
+	statusClient, err := events.NewAccountStatusClient(s.Kafka)
+	if err != nil {
+		return fmt.Errorf("kafka: %w", err)
+	}
+	stack.Push(kafkax.Closer(statusClient))
+	statusConsumer, err := consume.NewConsumer(statusClient, events.NewAccountStatusHandler(store.NewPostgresWalletRepository(pool), logger).Handle, producer,
+		consumerOptions(events.AccountStatusDLQ, logger, fp))
+	if err != nil {
+		return fmt.Errorf("consumer %s: %w", events.AccountStatusGroup, err)
+	}
+
 	return lifecycle.Run(ctx, lifecycle.Options{
 		ShutdownGrace: s.ShutdownGrace + 2*closeGrace,
 		CloseGrace:    closeGrace,
@@ -239,5 +250,5 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		OnShutdown:    []func(){health.Drain},
 		Closers:       []func(context.Context) error{stack.Close},
 		Logger:        logger,
-	}, health, lifecycle.StopAfter(grpcx.Serve(srv, s.GRPC), relayer, purge, sweep, refunds, nightly, consumer, erasureConsumer))
+	}, health, lifecycle.StopAfter(grpcx.Serve(srv, s.GRPC), relayer, purge, sweep, refunds, nightly, consumer, erasureConsumer, statusConsumer))
 }

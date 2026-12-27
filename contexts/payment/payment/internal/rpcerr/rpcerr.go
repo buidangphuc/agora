@@ -17,6 +17,7 @@ const (
 	ReasonRefundNotFailed      = "REFUND_NOT_FAILED"
 	ReasonRefundAlreadyPaid    = "REFUND_ALREADY_PAID"
 	ReasonPayoutNotPending     = "PAYOUT_NOT_PENDING"
+	ReasonSellerBanned         = "SELLER_BANNED"
 )
 
 func New(code codes.Code, msg, reason string) error {

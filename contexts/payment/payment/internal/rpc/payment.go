@@ -106,6 +106,9 @@ func (h *Handler) fail(ctx context.Context, err error) error {
 	if errors.Is(err, payment.ErrSellerBalanceShort) {
 		return rpcerr.New(codes.FailedPrecondition, "seller balance does not cover the payout", rpcerr.ReasonSellerBalanceShort)
 	}
+	if errors.Is(err, payment.ErrSellerBanned) {
+		return rpcerr.New(codes.FailedPrecondition, payment.ErrSellerBanned.Error(), rpcerr.ReasonSellerBanned)
+	}
 	if errors.Is(err, payment.ErrRefundNotFailed) {
 		return rpcerr.New(codes.FailedPrecondition, "refund has not failed", rpcerr.ReasonRefundNotFailed)
 	}

@@ -70,7 +70,8 @@ type WalletRepository interface {
 	ListPayoutRequestsBySellerID(ctx context.Context, sellerID string) ([]PayoutRequest, error)
 	RequestPayoutTx(ctx context.Context, p PayoutRequest) (PayoutRequest, error)
 	ListPayoutsByStatus(ctx context.Context, status PayoutStatus, after PayoutCursor, limit int) ([]PayoutRequest, int64, error)
-	ResolvePayoutTx(ctx context.Context, id string, outcome PayoutStatus, reason string, resolver string) (PayoutResolution, error)
+	ResolvePayoutTx(ctx context.Context, id string, outcome PayoutStatus, reason string, resolver string, releaseBanned bool) (PayoutResolution, error)
+	BannedSellers(ctx context.Context, sellerIDs []string) (map[string]bool, error)
 }
 
 // ── Postgres Implementation ──────────────────────────────────────────
