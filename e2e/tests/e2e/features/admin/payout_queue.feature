@@ -27,3 +27,15 @@ Feature: Admin payout queue in the browser (admin-payout-queue)
     And the answer says that the payout was already resolved
     And the seller has exactly 1 PAYOUT entry of -100000 with status COMPLETED
     And the seller's balance is 375000
+
+  @destructive
+  Scenario: Payout queue: The money of a banned seller
+    Given a seller with a listing "L" whose order pays 500000
+    And a buyer "b1"
+    And "b1" has paid an order of "L" whose money the seller can withdraw
+    And the seller is verified through the KYC RPCs
+    And the seller has requested a payout of 100000
+    When the admin bans the seller through SetUserStatus
+    And an admin completes the payout of the banned seller on the payout page with the release
+    Then the payout of the banned seller is completed
+    And audit holds the release of the payout of the banned seller

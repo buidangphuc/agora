@@ -21,6 +21,9 @@ REASON_FIELD = "Lý do từ chối"
 COMPLETED_TOAST = "Đã hoàn tất yêu cầu rút tiền."
 REJECTED_TOAST = "Đã từ chối yêu cầu rút tiền."
 MAX_PAGES = 50
+BANNED_BADGE = "Người bán bị khoá"
+BANNED_DIALOG_TEXT = "Tài khoản người bán đã bị khoá"
+CONFIRM_RELEASE = "Giải ngân cho người bị khoá"
 
 
 class AdminPayoutsPage(BasePage):
