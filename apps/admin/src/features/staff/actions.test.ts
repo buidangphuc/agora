@@ -2,15 +2,27 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getPrincipal } from "@/lib/gateway/session";
 import {
+  archiveStaffGroup,
   createStaff,
   createStaffGroup,
+  endStaff,
+  resetStaffPassword,
+  restoreStaff,
+  setOwner,
   setStaffGroups,
+  updateStaffGroup,
 } from "@/lib/gateway/staff";
 
 import {
+  archiveGroupAction,
   createGroupAction,
   createStaffAction,
+  endStaffAction,
+  resetStaffPasswordAction,
+  restoreStaffAction,
+  setOwnerAction,
   setStaffGroupsAction,
+  updateGroupAction,
 } from "./actions";
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -27,6 +39,12 @@ vi.mock("@/lib/gateway/staff", () => ({
   createStaff: vi.fn(),
   createStaffGroup: vi.fn(),
   setStaffGroups: vi.fn(),
+  updateStaffGroup: vi.fn(),
+  archiveStaffGroup: vi.fn(),
+  endStaff: vi.fn(),
+  restoreStaff: vi.fn(),
+  resetStaffPassword: vi.fn(),
+  setOwner: vi.fn(),
 }));
 
 const calls = () => [
@@ -41,6 +59,17 @@ const calls = () => [
     description: "",
     permissions: ["voucher.view"],
   }),
+  updateGroupAction({
+    groupId: "g-1",
+    name: "Đội voucher",
+    description: "",
+    permissions: ["voucher.view"],
+  }),
+  archiveGroupAction("g-1"),
+  endStaffAction("u-1"),
+  restoreStaffAction("u-1"),
+  resetStaffPasswordAction("u-1"),
+  setOwnerAction({ userId: "u-1", owner: true }),
 ];
 
 beforeEach(() => vi.clearAllMocks());
@@ -58,6 +87,29 @@ describe("staff actions", () => {
     expect(createStaff).not.toHaveBeenCalled();
     expect(createStaffGroup).not.toHaveBeenCalled();
     expect(setStaffGroups).not.toHaveBeenCalled();
+    for (const write of [
+      updateStaffGroup,
+      archiveStaffGroup,
+      endStaff,
+      restoreStaff,
+      resetStaffPassword,
+      setOwner,
+    ]) {
+      expect(write).not.toHaveBeenCalled();
+    }
+  });
+
+  it("says why the last owner stays", async () => {
+    vi.mocked(getPrincipal).mockReturnValue({
+      id: "o",
+      name: "o",
+      scopes: ["staff.manage"],
+    });
+    vi.mocked(setOwner).mockResolvedValue({ status: "failed_precondition" });
+    expect(await setOwnerAction({ userId: "o", owner: false })).toEqual({
+      ok: false,
+      error: "Sàn phải luôn còn ít nhất một chủ sàn đang hoạt động.",
+    });
   });
 
   it("sends a guest to the login page", async () => {
