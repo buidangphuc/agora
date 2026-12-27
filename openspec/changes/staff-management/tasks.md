@@ -15,11 +15,11 @@
 
 ## 4. gateway
 
-- [ ] 4.1 Routes and policy
+- [x] 4.1 Routes and policy
 
 ## 5. Admin app
 
-- [ ] 5.1 Page of a person, page of a group, users page
+- [x] 5.1 Page of a person, page of a group, users page
 
 ## 6. Common
 
