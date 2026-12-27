@@ -430,7 +430,6 @@ services:
       DATABASE_URL: postgres://payment_app:payment_app_pass@postgres:5432/payment_db?sslmode=disable
       UPSTREAM_ORDER_ADDR: order:50055
       UPSTREAM_VERIFICATION_ADDR: verification:50064
-      # The payout hold stays at its 7-day default; e2e/compose/standing.yaml shortens it.
       GRPC_PORT: "50056"
       # local/e2e only: enables ProcessMockPayment (refused at boot in staging/prod)
       MOCK_DATA: payment-provider

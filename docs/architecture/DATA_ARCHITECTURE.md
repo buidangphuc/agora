@@ -51,6 +51,9 @@ the cluster. The value of every record is an `EventEnvelope`.
 
 Event types per topic: the Events section of the producer's README and of CONTEXT_MAP.md.
 
+`payment` keeps the proceeds of an order held until it has read `OrderReturnsClosed` from `order.events`, and stores
+the released order ids in `released_orders`. An older `payment` drops that event, so `payment` is released before `order`.
+
 ---
 
 ## 2. Transactional outbox

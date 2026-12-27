@@ -3484,7 +3484,7 @@ features:
     tests:
       unit:
         - "contexts/growth/promotion/internal/subscription/billing_test.go::TestSubscribeInsufficientBalanceChangesNothing"
-        - "contexts/payment/payment/internal/rpc/seller_fee_test.go::TestChargeSellerFeeWithdrawable"
+        - "contexts/payment/payment/internal/rpc/seller_fee_test.go::TestChargeSellerFee"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.seller-plan-ui-paying-subscription-end-to-end

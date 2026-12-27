@@ -21,6 +21,10 @@ None.
 - `payment-service-runtime`
 - `payment-payout-obligations`
 - `order-receipt-completion`
+- `monetization-contract`
+- `promotion-plan-billing`
+- `seller-plan-ui`
+- `payout-kyc-gate`
 
 ## Impact
 

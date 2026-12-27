@@ -14,9 +14,9 @@
 
 ## 4. payment
 
-- [ ] 4.1 Red, then code: migration 0002, consumer, held amount by order
-- [ ] 4.2 Red, then code: fee from the whole balance, coverage of a payout after a fee
-- [ ] 4.3 `GetWalletBalance`, obligations; both settings removed everywhere
+- [x] 4.1 Red, then code: migration 0002, consumer, held amount by order
+- [x] 4.2 Red, then code: fee from the whole balance, coverage of a payout after a fee
+- [x] 4.3 `GetWalletBalance`, obligations; both settings removed everywhere
 
 ## 5. Seller app
 
