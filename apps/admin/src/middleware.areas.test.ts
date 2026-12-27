@@ -37,8 +37,8 @@ describe("admin middleware and the areas", () => {
     expect(await outcome("/admin/vouchers", ["eval.label"])).toBe("/forbidden");
     expect(await outcome("/admin/vouchers", voucher)).toBe("pass");
     expect(await outcome("/admin/vouchers/SALE11", voucher)).toBe("pass");
-    expect(await outcome("/", voucher)).toBe("pass");
-    expect(await outcome("/admin", voucher)).toBe("/");
+    expect(await outcome("/", voucher)).toBe("/admin/vouchers");
+    expect(await outcome("/admin", voucher)).toBe("/admin/vouchers");
   });
 
   it("an unlisted path is refused", async () => {

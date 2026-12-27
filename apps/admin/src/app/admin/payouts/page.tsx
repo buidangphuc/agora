@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import { PayoutsView } from "@/features/admin/PayoutsView";
 import { parsePayoutParams } from "@/features/admin/domain/payoutParams";
 import { listPayouts } from "@/lib/gateway/payouts";
-import { getPrincipal, getToken } from "@/lib/gateway/session";
+import { requirePermission } from "@/lib/gateway/permission";
+import { getToken } from "@/lib/gateway/session";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { LinkButton } from "@fe-platform/ui/adapters/LinkButton";
 import { Result } from "@fe-platform/ui/adapters/Result";
@@ -33,12 +34,12 @@ export default async function PayoutsPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const sp = await searchParams;
-  const principal = getPrincipal();
+  const { principal, allowed } = requirePermission("admin");
   if (!principal || !getToken()) {
     redirectGuestToLogin("/admin/payouts", sp);
     return null;
   }
-  if (!principal.scopes.includes("admin")) {
+  if (!allowed) {
     return (
       <Forbidden subTitle="Tài khoản của bạn không có quyền admin để xử lý yêu cầu rút tiền." />
     );

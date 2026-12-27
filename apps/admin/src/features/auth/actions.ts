@@ -5,7 +5,7 @@ import { isUsableToken } from "@fe-platform/session";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { ADMIN_HOME } from "@/components/shell/nav";
+import { landingFor } from "@/domain/areas";
 
 import { makeClients } from "@/lib/gateway/client";
 import { refreshSession } from "@/lib/gateway/refresh";
@@ -111,13 +111,7 @@ export async function loginAction(
   await setSession(token, refreshToken, mustChange);
   if (mustChange) redirect("/change-password");
   const returnUrl = safeReturnUrl(String(formData.get("returnUrl") ?? ""));
-  if (returnUrl === "/" || returnUrl === ADMIN_HOME) {
-    const scopes = scopesOfToken(token) ?? [];
-    if (scopes.includes("eval.label") && !scopes.includes("admin")) {
-      redirect("/label");
-    }
-  }
-  redirect(returnUrl);
+  redirect(landingFor(scopesOfToken(token) ?? [], returnUrl));
 }
 
 export async function logoutAction() {

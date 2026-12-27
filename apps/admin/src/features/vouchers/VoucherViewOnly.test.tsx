@@ -74,9 +74,7 @@ beforeEach(() => {
     nextCursor: "",
   });
   vi.mocked(getVoucher).mockResolvedValue({ status: "ok", voucher });
-  vi.mocked(getXuLiability).mockResolvedValue({
-    status: "unavailable",
-  } as never);
+  vi.mocked(getXuLiability).mockResolvedValue(null);
 });
 
 describe("voucher pages with voucher.view only", () => {

@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 
 import { PlansView } from "@/features/admin/PlansView";
 import { listPlans } from "@/lib/gateway/campaigns";
-import { getPrincipal, getToken } from "@/lib/gateway/session";
+import { requirePermission } from "@/lib/gateway/permission";
+import { getToken } from "@/lib/gateway/session";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { LinkButton } from "@fe-platform/ui/adapters/LinkButton";
 import { Result } from "@fe-platform/ui/adapters/Result";
@@ -16,13 +17,13 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function PlansPage() {
-  const principal = getPrincipal();
+  const { principal, allowed } = requirePermission("admin");
   const token = getToken();
   if (!principal || !token) {
     redirectGuestToLogin("/admin/plans");
     return null;
   }
-  if (!principal.scopes.includes("admin")) {
+  if (!allowed) {
     return (
       <Result
         status="403"

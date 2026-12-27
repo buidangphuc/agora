@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 
 import { ReviewsView } from "@/features/admin/ReviewsView";
 import { parseReviewParams } from "@/features/admin/domain/reviewParams";
+import { requirePermission } from "@/lib/gateway/permission";
 import { listHiddenReviews, listReviews } from "@/lib/gateway/reviews";
-import { getPrincipal, getToken } from "@/lib/gateway/session";
+import { getToken } from "@/lib/gateway/session";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { LinkButton } from "@fe-platform/ui/adapters/LinkButton";
 import { Result } from "@fe-platform/ui/adapters/Result";
@@ -33,12 +34,12 @@ export default async function ReviewsPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const sp = await searchParams;
-  const principal = getPrincipal();
+  const { principal, allowed } = requirePermission("admin");
   if (!principal || !getToken()) {
     redirectGuestToLogin("/admin/reviews", sp);
     return null;
   }
-  if (!principal.scopes.includes("admin")) {
+  if (!allowed) {
     return (
       <Forbidden subTitle="Tài khoản của bạn không có quyền admin để kiểm duyệt đánh giá." />
     );

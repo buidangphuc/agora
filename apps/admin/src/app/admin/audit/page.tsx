@@ -7,7 +7,8 @@ import {
   parseAuditFilters,
 } from "@/features/admin/domain/auditFilters";
 import { queryAuditLog } from "@/lib/gateway/audit";
-import { getPrincipal, getToken } from "@/lib/gateway/session";
+import { requirePermission } from "@/lib/gateway/permission";
+import { getToken } from "@/lib/gateway/session";
 import { LinkButton } from "@fe-platform/ui/adapters/LinkButton";
 import { Result } from "@fe-platform/ui/adapters/Result";
 
@@ -38,14 +39,14 @@ export default async function AuditPage({
 }: {
   searchParams: Promise<SearchParams>;
 }) {
-  const principal = getPrincipal();
+  const { principal, allowed } = requirePermission("admin");
   const token = getToken();
   if (!principal || !token) {
     redirectGuestToLogin("/admin/audit");
     return null;
   }
 
-  if (!principal.scopes.includes("admin")) {
+  if (!allowed) {
     return (
       <Forbidden subTitle="Tài khoản của bạn không có quyền admin để xem Nhật ký kiểm toán." />
     );

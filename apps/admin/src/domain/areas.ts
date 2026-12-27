@@ -1,0 +1,129 @@
+export interface AdminPage {
+  area: string;
+  path: string;
+  label: string;
+  menu: boolean;
+  scopes: readonly string[];
+}
+
+const ADMIN = ["admin"];
+const LABEL = ["eval.label", "admin"];
+const OWNER_STAFF = ["staff.manage"];
+
+const page = (
+  area: string,
+  path: string,
+  label: string,
+  scopes: readonly string[] = ADMIN,
+  menu = true,
+): AdminPage => ({ area, path, label, scopes, menu });
+
+export const PAGES: readonly AdminPage[] = [
+  page("Số liệu", "/admin/cockpit", "Tổng quan"),
+  page("Kiểm duyệt", "/admin/listings", "Kiểm duyệt tin đăng"),
+  page("Kiểm duyệt", "/admin/cases", "Hộp thư vụ việc"),
+  page("Kiểm duyệt", "/admin/reviews", "Đánh giá"),
+  page("Tài chính", "/admin/payouts", "Yêu cầu rút tiền"),
+  page("Tài chính", "/admin/payouts/refunds", "Hoàn tiền", ADMIN, false),
+  page("Người dùng", "/admin/users", "Người dùng"),
+  page("Hệ thống", "/admin/audit", "Nhật ký kiểm toán"),
+  page("Khuyến mãi", "/admin/vouchers", "Voucher sàn", ["voucher.view"]),
+  page(
+    "Khuyến mãi",
+    "/admin/vouchers/new",
+    "Tạo voucher sàn",
+    ["voucher.edit"],
+    false,
+  ),
+  page(
+    "Khuyến mãi",
+    "/admin/vouchers/[code]",
+    "Chi tiết voucher",
+    ["voucher.view"],
+    false,
+  ),
+  page("Khuyến mãi", "/admin/campaigns", "Chiến dịch", ["campaign.view"]),
+  page(
+    "Khuyến mãi",
+    "/admin/campaigns/new",
+    "Tạo flash sale",
+    ["campaign.edit"],
+    false,
+  ),
+  page("Gói và quảng cáo", "/admin/plans", "Gói đăng ký"),
+  page("Hệ thống", "/admin/staff", "Nhân viên", OWNER_STAFF),
+  page("Hệ thống", "/admin/staff/groups", "Nhóm quyền", OWNER_STAFF),
+  page("Chất lượng AI", "/admin/eval/batches", "Lô đánh giá", ADMIN, false),
+  page("Chất lượng AI", "/admin/eval/labelers", "Người gán nhãn", ADMIN, false),
+  page("Chất lượng AI", "/label", "Gán nhãn", LABEL),
+];
+
+const HOME = new Set(["/", "/admin"]);
+const OPEN = new Set([
+  "/login",
+  "/change-password",
+  "/forbidden",
+  "/no-permission",
+  "/favicon.ico",
+  "/robots.txt",
+]);
+
+const opens = (p: AdminPage, scopes: readonly string[]) =>
+  p.scopes.some((s) => scopes.includes(s));
+
+function matches(pattern: string, pathname: string): boolean {
+  const want = pattern.split("/");
+  const got = pathname.split("/");
+  return (
+    want.length === got.length &&
+    want.every((part, i) =>
+      part.startsWith("[") ? got[i] !== "" : part === got[i],
+    )
+  );
+}
+
+export function pageFor(pathname: string): AdminPage | undefined {
+  const path = pathname.replace(/(.)\/$/, "$1");
+  return (
+    PAGES.find((p) => p.path === path) ??
+    PAGES.find((p) => matches(p.path, path))
+  );
+}
+
+export function menuFor(
+  scopes: readonly string[],
+): { area: string; pages: AdminPage[] }[] {
+  const areas = new Map<string, AdminPage[]>();
+  for (const p of PAGES) {
+    if (!p.menu || !opens(p, scopes)) continue;
+    areas.set(p.area, [...(areas.get(p.area) ?? []), p]);
+  }
+  return [...areas].map(([area, pages]) => ({ area, pages }));
+}
+
+export function startPageFor(scopes: readonly string[]): string | null {
+  return PAGES.find((p) => p.menu && opens(p, scopes))?.path ?? null;
+}
+
+export function landingFor(
+  scopes: readonly string[],
+  returnUrl: string,
+): string {
+  const path = returnUrl.split(/[?#]/)[0] ?? "";
+  const target = pageFor(path);
+  if (!HOME.has(path) && (!target || opens(target, scopes))) return returnUrl;
+  return startPageFor(scopes) ?? returnUrl;
+}
+
+export type Access = "allow" | "home" | "deny" | "unassigned";
+
+export function guardPath(pathname: string, scopes: readonly string[]): Access {
+  if (OPEN.has(pathname) || pathname.startsWith("/_next/")) return "allow";
+  if (startPageFor(scopes) === null) return "unassigned";
+  if (HOME.has(pathname)) return "home";
+  if (pathname.startsWith("/api/admin/")) {
+    return scopes.includes("admin") ? "allow" : "deny";
+  }
+  const target = pageFor(pathname);
+  return target && opens(target, scopes) ? "allow" : "deny";
+}

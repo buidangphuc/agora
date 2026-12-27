@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { getKycDocumentUrl, reviewKyc } from "@/lib/gateway/kyc";
-import { getPrincipal } from "@/lib/gateway/session";
+import { requirePermission } from "@/lib/gateway/permission";
 import { KycRejectReason } from "@fe-platform/contract/platform/verification/v1/verification_pb";
 import { KYC_REJECT_REASONS } from "@fe-platform/contract/views/kyc";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
@@ -31,9 +31,9 @@ function field(fd: FormData, key: string): string {
 }
 
 function requireAdmin(): boolean {
-  const principal = getPrincipal();
+  const { principal, allowed } = requirePermission("admin");
   if (!principal) redirectGuestToLogin(PATH);
-  return principal.scopes.includes("admin");
+  return allowed;
 }
 
 export async function viewKycDocumentAction(

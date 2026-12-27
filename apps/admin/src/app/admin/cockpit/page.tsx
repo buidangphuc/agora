@@ -5,7 +5,8 @@ import { Cockpit } from "@/features/admin/Cockpit";
 import { InsightsSection } from "@/features/admin/insights/InsightsSection";
 import { fetchCockpit } from "@/lib/gateway/cockpit";
 import { fetchInsights, parseInsightParams } from "@/lib/gateway/insights";
-import { getPrincipal, getToken } from "@/lib/gateway/session";
+import { requirePermission } from "@/lib/gateway/permission";
+import { getToken } from "@/lib/gateway/session";
 import { LinkButton } from "@fe-platform/ui/adapters/LinkButton";
 import { Result } from "@fe-platform/ui/adapters/Result";
 
@@ -33,14 +34,14 @@ export default async function CockpitPage(props?: {
   searchParams?: SearchParams | Promise<SearchParams>;
 }): Promise<React.ReactNode> {
   const searchParams: SearchParams = (await props?.searchParams) ?? {};
-  const principal = getPrincipal();
+  const { principal, allowed } = requirePermission("admin");
   const token = getToken();
   if (!principal || !token) {
     redirectGuestToLogin("/admin/cockpit");
     return null;
   }
 
-  if (!principal.scopes.includes("admin")) {
+  if (!allowed) {
     return (
       <Result
         status="403"

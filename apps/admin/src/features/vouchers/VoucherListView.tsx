@@ -23,12 +23,14 @@ export function VoucherListView({
   cursor,
   now,
   error,
+  canEdit,
 }: {
   vouchers: VoucherView[];
   nextCursor: string;
   cursor: string;
   now: Date;
   error?: "unavailable";
+  canEdit: boolean;
 }) {
   return (
     <div className="flex flex-col gap-6 md:gap-8">
@@ -41,14 +43,16 @@ export function VoucherListView({
             Voucher áp dụng cho mọi người mua trên toàn sàn.
           </p>
         </div>
-        <Link
-          href="/admin/vouchers/new"
-          variant="primary"
-          size="md"
-          fullWidth="mobile"
-        >
-          Tạo voucher sàn
-        </Link>
+        {canEdit ? (
+          <Link
+            href="/admin/vouchers/new"
+            variant="primary"
+            size="md"
+            fullWidth="mobile"
+          >
+            Tạo voucher sàn
+          </Link>
+        ) : null}
       </header>
 
       {error ? (
@@ -99,16 +103,20 @@ export function VoucherListView({
                 title: "Trạng thái",
                 render: (v) => <VoucherStateBadge voucher={v} now={now} />,
               },
-              {
-                key: "actions",
-                title: "Thao tác",
-                render: (v) => (
-                  <div className="flex flex-wrap gap-2">
-                    <VoucherRowStop voucher={v} />
-                    <VoucherDelete voucher={v} now={now} />
-                  </div>
-                ),
-              },
+              ...(canEdit
+                ? [
+                    {
+                      key: "actions" as const,
+                      title: "Thao tác",
+                      render: (v: VoucherView) => (
+                        <div className="flex flex-wrap gap-2">
+                          <VoucherRowStop voucher={v} />
+                          <VoucherDelete voucher={v} now={now} />
+                        </div>
+                      ),
+                    },
+                  ]
+                : []),
             ]}
           />
         </Card>

@@ -8,8 +8,8 @@ import {
   type CampaignFilterStatus,
   listCampaigns,
 } from "@/lib/gateway/campaigns";
-import { isPromotionAdmin } from "@/lib/gateway/scopes";
-import { getPrincipal, getToken } from "@/lib/gateway/session";
+import { requirePermission } from "@/lib/gateway/permission";
+import { getToken } from "@/lib/gateway/session";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { LinkButton } from "@fe-platform/ui/adapters/LinkButton";
 import { Result } from "@fe-platform/ui/adapters/Result";
@@ -57,13 +57,13 @@ export default async function CampaignsPage({
   searchParams: Promise<SearchParams>;
 }) {
   const sp = await searchParams;
-  const principal = getPrincipal();
+  const { principal, allowed } = requirePermission("campaign.view");
   const token = getToken();
   if (!principal || !token) {
     redirectGuestToLogin(PATH, sp);
     return null;
   }
-  if (!isPromotionAdmin(principal)) {
+  if (!allowed) {
     return (
       <Forbidden subTitle="Tài khoản của bạn không có quyền admin để quản lý chiến dịch." />
     );
@@ -85,6 +85,7 @@ export default async function CampaignsPage({
   }
   return (
     <CampaignListView
+      canEdit={principal.scopes.includes("campaign.edit")}
       campaigns={list.status === "ok" ? list.campaigns : []}
       nextCursor={list.status === "ok" ? list.nextCursor : ""}
       cursor={cursor}

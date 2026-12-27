@@ -8,8 +8,8 @@ import {
   NO_ADMIN_SCOPE,
   VoucherForbidden,
 } from "@/features/vouchers/VoucherForbidden";
-import { isPromotionAdmin } from "@/lib/gateway/scopes";
-import { getPrincipal, getToken } from "@/lib/gateway/session";
+import { requirePermission } from "@/lib/gateway/permission";
+import { getToken } from "@/lib/gateway/session";
 import { getVoucher } from "@/lib/gateway/vouchers";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
@@ -57,13 +57,13 @@ export default async function VoucherDetailPage({
   const { code: raw } = await params;
   const code = decodeCode(raw);
   const path = `/admin/vouchers/${encodeURIComponent(code)}`;
-  const principal = getPrincipal();
+  const { principal, allowed } = requirePermission("voucher.view");
   const token = getToken();
   if (!principal || !token) {
     redirectGuestToLogin(path);
     return null;
   }
-  if (!isPromotionAdmin(principal)) {
+  if (!allowed) {
     return <VoucherForbidden subTitle={NO_ADMIN_SCOPE} />;
   }
   if (!code || code.length > MAX_CODE) return <NotFound />;
@@ -98,10 +98,14 @@ export default async function VoucherDetailPage({
           <Card padded>
             <VoucherDetails voucher={result.voucher} now={now} />
           </Card>
-          <VoucherActions voucher={result.voucher} />
-          <div>
-            <VoucherDelete voucher={result.voucher} now={now} toList />
-          </div>
+          {principal.scopes.includes("voucher.edit") ? (
+            <>
+              <VoucherActions voucher={result.voucher} />
+              <div>
+                <VoucherDelete voucher={result.voucher} now={now} toList />
+              </div>
+            </>
+          ) : null}
         </>
       ) : (
         <Alert

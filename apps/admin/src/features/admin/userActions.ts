@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { parseVnDateTimeLocal } from "@/domain/dateTime";
-import { getPrincipal } from "@/lib/gateway/session";
+import { requirePermission } from "@/lib/gateway/permission";
 import { type UserStatusName, setUserStatus } from "@/lib/gateway/users";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
@@ -30,9 +30,9 @@ function field(fd: FormData, key: string): string {
 export async function setUserStatusAction(
   formData: FormData,
 ): Promise<UserStatusActionResult> {
-  const principal = getPrincipal();
+  const { principal, allowed } = requirePermission("admin");
   if (!principal) redirectGuestToLogin(PATH);
-  if (!principal.scopes.includes("admin")) {
+  if (!allowed) {
     return fail("Bạn không có quyền thực hiện thao tác này.");
   }
 

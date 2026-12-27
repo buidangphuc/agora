@@ -33,6 +33,7 @@ export function CampaignListView({
   filter,
   flashSaleDisabled,
   error,
+  canEdit,
 }: {
   campaigns: CampaignView[];
   nextCursor: string;
@@ -40,6 +41,7 @@ export function CampaignListView({
   filter: CampaignFilter;
   flashSaleDisabled: boolean;
   error?: "unavailable";
+  canEdit: boolean;
 }) {
   return (
     <div className="flex flex-col gap-6 md:gap-8">
@@ -52,15 +54,17 @@ export function CampaignListView({
             Quản lý chiến dịch flash sale trên toàn sàn.
           </p>
         </div>
-        <Link
-          href="/admin/campaigns/new"
-          variant="primary"
-          size="md"
-          fullWidth="mobile"
-          data-testid="campaign-create-link"
-        >
-          Tạo flash sale
-        </Link>
+        {canEdit ? (
+          <Link
+            href="/admin/campaigns/new"
+            variant="primary"
+            size="md"
+            fullWidth="mobile"
+            data-testid="campaign-create-link"
+          >
+            Tạo flash sale
+          </Link>
+        ) : null}
       </header>
 
       {flashSaleDisabled ? (
@@ -112,12 +116,12 @@ export function CampaignListView({
                 <th scope="col">Đã bán / tối đa</th>
                 <th scope="col">Thời gian</th>
                 <th scope="col">Trạng thái</th>
-                <th scope="col">Thao tác</th>
+                {canEdit ? <th scope="col">Thao tác</th> : null}
               </tr>
             </thead>
             <tbody>
               {campaigns.map((c) => (
-                <CampaignRow key={c.id} campaign={c} />
+                <CampaignRow key={c.id} campaign={c} canEdit={canEdit} />
               ))}
             </tbody>
           </table>

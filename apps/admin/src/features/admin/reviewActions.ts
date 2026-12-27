@@ -2,8 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 
+import { requirePermission } from "@/lib/gateway/permission";
 import { hideReview, unhideReview } from "@/lib/gateway/reviews";
-import { getPrincipal } from "@/lib/gateway/session";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 import { hideReasonError, unhideReasonError } from "./domain/reviewParams";
@@ -26,9 +26,9 @@ async function moderate(
   done: string,
   failed: string,
 ): Promise<ReviewActionResult> {
-  const principal = getPrincipal();
+  const { principal, allowed } = requirePermission("admin");
   if (!principal) return redirectGuestToLogin(PATH);
-  if (!principal.scopes.includes("admin")) return fail(PERM);
+  if (!allowed) return fail(PERM);
   if (typeof reviewId !== "string" || !reviewId || typeof reason !== "string") {
     return fail(REFUSED);
   }
