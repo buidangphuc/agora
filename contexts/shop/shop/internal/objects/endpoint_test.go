@@ -2,6 +2,7 @@ package objects
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -59,5 +60,36 @@ func TestDeletePrefixUsesTheInternalEndpoint(t *testing.T) {
 	}
 	if err := m.DeletePrefix(context.Background(), "s-2/"); err == nil {
 		t.Error("a failed listing is reported")
+	}
+}
+
+func TestAStorageErrorCarriesNoSignature(t *testing.T) {
+	down := httptest.NewServer(http.NotFoundHandler())
+	down.Close()
+	half := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
+			_, _ = w.Write([]byte(`<ListBucketResult><Contents><Key>s-1/a.png</Key></Contents></ListBucketResult>`))
+			return
+		}
+		panic(http.ErrAbortHandler)
+	}))
+	t.Cleanup(half.Close)
+	for name, endpoint := range map[string]string{"listing": down.URL, "delete": half.URL} {
+		m, err := NewMinio(config.Storage{Endpoint: endpoint, Bucket: "shop-images", AccessKey: "key-id", SecretKey: "b"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		err = m.DeletePrefix(context.Background(), "s-1/")
+		if err == nil {
+			t.Fatalf("%s: a failed request is reported", name)
+		}
+		if msg := err.Error(); strings.Contains(msg, "X-Amz") || strings.Contains(msg, "key-id") || !strings.Contains(msg, "/shop-images") {
+			t.Errorf("%s: error = %s", name, msg)
+		}
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel()
+		if err := m.DeletePrefix(ctx, "s-1/"); !errors.Is(err, context.Canceled) {
+			t.Errorf("%s: cancelled = %v", name, err)
+		}
 	}
 }

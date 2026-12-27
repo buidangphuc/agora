@@ -61,7 +61,10 @@ func (p *proxy) set(down bool) {
 	}
 }
 
-const usualRetryTime = 25 * time.Second
+const (
+	usualRetryTime = 25 * time.Second
+	longestOutage  = 365 * 24 * time.Hour
+)
 
 func TestAnErasureWaitsForTheDatabase(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Minute)
@@ -100,6 +103,9 @@ func TestAnErasureWaitsForTheDatabase(t *testing.T) {
 			EventsTopic: "shop.events", IdentityTopic: "identity.events",
 			ErasureGroup: "shop.erasure", ErasureDLQTopic: "identity.events.shop.dlq",
 		},
+	}
+	if budget := app.ErasureOptions(settings.Shop, nil).RetryBudget; budget < longestOutage {
+		t.Fatalf("retry budget of an erasure = %v, want at least %v", budget, longestOutage)
 	}
 	runCtx, stop := context.WithCancel(ctx)
 	done := make(chan error, 1)
