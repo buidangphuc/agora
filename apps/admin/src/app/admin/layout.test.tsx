@@ -38,6 +38,20 @@ describe("admin layout gate", () => {
     expect(redirectGuest).not.toHaveBeenCalled();
   });
 
+  it("shows Không có quyền to a signed-in user without the admin scope", async () => {
+    getPrincipal.mockReturnValue({
+      id: "u1",
+      name: "l",
+      scopes: ["eval.label"],
+    });
+    render((await AdminLayout({ children: "secret" })) as ReactElement);
+    expect(
+      screen.getByRole("heading", { name: /Không có quyền/ }),
+    ).toBeVisible();
+    expect(screen.queryByText("secret")).toBeNull();
+    expect(redirectGuest).not.toHaveBeenCalled();
+  });
+
   it("renders the shell and the page for an admin", async () => {
     getPrincipal.mockReturnValue({ id: "u1", name: "root", scopes: ["admin"] });
     render((await AdminLayout({ children: "secret" })) as ReactElement);

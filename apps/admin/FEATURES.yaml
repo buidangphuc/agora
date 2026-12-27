@@ -6544,7 +6544,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/admin/src/app/admin/layout.test.tsx::tells a signed-in user without any permission"
+        - "apps/admin/src/app/admin/layout.test.tsx::shows Không có quyền to a signed-in user without the admin scope"
         - "apps/admin/src/app/admin/payouts/page.test.tsx::does not list payouts without the admin scope"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
