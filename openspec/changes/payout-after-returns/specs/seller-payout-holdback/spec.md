@@ -76,6 +76,11 @@ A PENDING payout SHALL be completed only while `balance + fees >= held`, where `
 - **THEN** held is 301000 and withdrawable is 0
 - **VERIFIED BY**: `contexts/payment/payment/internal/rpc/wallet_balance_test.go` `TestHeldMoneyIsAtMostTheBalance`
 
+#### Scenario: Wallet: More than is free
+- **WHEN** a seller types an amount above the withdrawable one and below the balance
+- **THEN** the form refuses it without a call
+- **VERIFIED BY**: `apps/seller/src/app/seller/wallet/PayoutButton.test.tsx` `refuses an amount above what can be paid out`
+
 ## MODIFIED Requirements
 
 ### Requirement: A refund consumes the held amount it was held for
