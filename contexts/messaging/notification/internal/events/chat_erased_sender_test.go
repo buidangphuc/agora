@@ -76,3 +76,18 @@ func TestMessagesDuringTheErasureOfTheirSenderAreNeutral(t *testing.T) {
 		}
 	}
 }
+
+func TestAMessageBeforeTheErasureOfItsSenderBecomesNeutral(t *testing.T) {
+	pool := newDB(t)
+	h := events.NewChatHandler(pool, &fakeNames{name: "Nhà Sách An Nhiên"}, nil)
+	mustDeliver(t, h, chatEnvelope(t, "evt-early", sellerReply()))
+
+	if _, err := store.NewEraser(pool).Erase(context.Background(), "seller-1"); err != nil {
+		t.Fatalf("erase: %v", err)
+	}
+
+	n := one(t, pool, "buyer-1")
+	if n.GetTitle() != "Tin nhắn mới" || n.GetBody() != "Nội dung đã bị xoá" {
+		t.Errorf("notice = %q / %q, want the neutral texts", n.GetTitle(), n.GetBody())
+	}
+}
