@@ -99,7 +99,7 @@ describe("staff actions", () => {
     }
   });
 
-  it("says why the last owner stays", async () => {
+  it("names both reasons an owner cannot step down", async () => {
     vi.mocked(getPrincipal).mockReturnValue({
       id: "o",
       name: "o",
@@ -108,7 +108,8 @@ describe("staff actions", () => {
     vi.mocked(setOwner).mockResolvedValue({ status: "failed_precondition" });
     expect(await setOwnerAction({ userId: "o", owner: false })).toEqual({
       ok: false,
-      error: "Sàn phải luôn còn ít nhất một chủ sàn đang hoạt động.",
+      error:
+        "Không thể thôi làm chủ sàn: sàn phải luôn còn ít nhất một chủ sàn đang hoạt động, và tài khoản có mua hoặc bán hàng không chuyển được thành nhân viên.",
     });
   });
 
