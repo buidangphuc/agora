@@ -32,6 +32,9 @@ const (
 	ActionReviewHide              = "review.hide"
 	ActionReviewUnhide            = "review.unhide"
 	ActionShipmentAdminCreate     = "shipment.admin_create"
+	ActionStaffCreate             = "staff.create"
+	ActionStaffSetGroups          = "staff.set_groups"
+	ActionStaffGroupCreate        = "staff_group.create"
 	ActionUserSetStatus           = "user.set_status"
 	ActionVoucherAdminCreate      = "voucher.admin_create"
 	ActionVoucherDeactivate       = "voucher.deactivate"
@@ -53,6 +56,7 @@ const (
 	TargetReport         = "report"
 	TargetReturnRequest  = "return_request"
 	TargetReview         = "review"
+	TargetStaffGroup     = "staff_group"
 	TargetUser           = "user"
 	TargetVoucher        = "voucher"
 )
@@ -87,6 +91,9 @@ var actions = []string{
 	ActionReviewHide,
 	ActionReviewUnhide,
 	ActionShipmentAdminCreate,
+	ActionStaffCreate,
+	ActionStaffSetGroups,
+	ActionStaffGroupCreate,
 	ActionUserSetStatus,
 	ActionVoucherAdminCreate,
 	ActionVoucherDeactivate,
@@ -108,6 +115,7 @@ var targetTypes = []string{
 	TargetReport,
 	TargetReturnRequest,
 	TargetReview,
+	TargetStaffGroup,
 	TargetUser,
 	TargetVoucher,
 }
