@@ -140,6 +140,23 @@ describe("closeReportAction", () => {
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 
+  it("refuses a voucher member without a call", async () => {
+    vi.mocked(getPrincipal).mockReturnValue({
+      id: "s-1",
+      name: "staff",
+      scopes: ["voucher.view", "voucher.edit"],
+    });
+    const res = await closeReportAction("r1", "actioned", "n");
+    expect(res).toEqual({ ok: false, error: PERM });
+    expect(resolveReport).not.toHaveBeenCalled();
+  });
+
+  it("maps a forbidden answer of the gateway for an admin", async () => {
+    vi.mocked(resolveReport).mockResolvedValue({ status: "forbidden" });
+    const res = await closeReportAction("r1", "actioned", "n");
+    expect(res).toEqual({ ok: false, error: PERM });
+  });
+
   // Scenario: Moderation UI: Expired session is sent to login
   it("redirects to login when the gateway says unauthenticated", async () => {
     vi.mocked(resolveReport).mockResolvedValue({ status: "unauthenticated" });
