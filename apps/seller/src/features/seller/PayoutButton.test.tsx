@@ -47,9 +47,7 @@ describe("PayoutButton", () => {
     const button = screen.getByRole("button", { name: "Rút tiền" });
     expect(button).toBeDisabled();
     expect(button).toHaveAttribute("aria-disabled", "true");
-    expect(
-      screen.getByText("Chưa có số tiền có thể rút."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Chưa có số tiền có thể rút.")).toBeInTheDocument();
   });
 
   it("asks for confirmation first, then pends and toasts", async () => {

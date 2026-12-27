@@ -58,7 +58,11 @@ describe("Wallet ledger type labels", () => {
       scopes: ["listing.write"],
     } as never);
     vi.mocked(hasScope).mockReturnValue(true);
-    vi.mocked(getWalletBalance).mockResolvedValue({ balance: 500000, withdrawable: 500000, held: 0 });
+    vi.mocked(getWalletBalance).mockResolvedValue({
+      balance: 500000,
+      withdrawable: 500000,
+      held: 0,
+    });
   });
 
   it("ledger rows show Vietnamese types and statuses", async () => {
