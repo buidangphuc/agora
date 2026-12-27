@@ -21,7 +21,7 @@ const shared: {
 );
 
 describe("the staff permissions of the admin app", () => {
-  it("names exactly the permissions of the contract", () => {
+  it("the labels cover the contract file", () => {
     expect(
       STAFF_PERMISSIONS.map(({ label, ...p }) => p).sort((a, b) =>
         a.name.localeCompare(b.name),
