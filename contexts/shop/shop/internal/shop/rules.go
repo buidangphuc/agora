@@ -125,3 +125,5 @@ func CheckBannerKey(shopID, key string) error {
 	}
 	return nil
 }
+
+const UploadLinkTTL = 15 * time.Minute
