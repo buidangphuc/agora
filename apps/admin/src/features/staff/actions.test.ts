@@ -7,6 +7,7 @@ import {
   createStaffGroup,
   endStaff,
   resetStaffPassword,
+  listStaffGroups,
   restoreStaff,
   setOwner,
   setStaffGroups,
@@ -45,6 +46,7 @@ vi.mock("@/lib/gateway/staff", () => ({
   restoreStaff: vi.fn(),
   resetStaffPassword: vi.fn(),
   setOwner: vi.fn(),
+  listStaffGroups: vi.fn(),
 }));
 
 const calls = () => [
@@ -64,6 +66,8 @@ const calls = () => [
     name: "Đội voucher",
     description: "",
     permissions: ["voucher.view"],
+    basePermissions: ["voucher.view"],
+    shownMemberCount: 0,
   }),
   archiveGroupAction("g-1"),
   endStaffAction("u-1"),
@@ -111,6 +115,57 @@ describe("staff actions", () => {
       error:
         "Không thể thôi làm chủ sàn: sàn phải luôn còn ít nhất một chủ sàn đang hoạt động, và tài khoản có mua hoặc bán hàng không chuyển được thành nhân viên.",
     });
+  });
+
+  it("changes nothing when the group is not the one the form showed", async () => {
+    vi.mocked(getPrincipal).mockReturnValue({
+      id: "o",
+      name: "o",
+      scopes: ["staff.manage"],
+    });
+    vi.mocked(updateStaffGroup).mockResolvedValue({ status: "ok" });
+    const shown = {
+      id: "g-1",
+      name: "Đội voucher",
+      description: "",
+      permissions: ["voucher.edit", "voucher.view"],
+      memberCount: 3,
+    };
+    const save = (permissions: string[]) =>
+      updateGroupAction({
+        groupId: "g-1",
+        name: "Đội voucher",
+        description: "",
+        permissions,
+        basePermissions: ["voucher.view", "voucher.edit"],
+        shownMemberCount: 3,
+      });
+    const stale = {
+      ok: false,
+      error: "Nhóm vừa được người khác sửa. Hãy tải lại trang rồi thử lại.",
+    };
+    for (const [groups, permissions] of [
+      [[{ ...shown, permissions: ["voucher.view"] }], ["voucher.view"]],
+      [[], ["voucher.view"]],
+      [[{ ...shown, memberCount: 4 }], ["voucher.view"]],
+    ] as const) {
+      vi.mocked(listStaffGroups).mockResolvedValue({
+        status: "ok",
+        groups: groups.map((g) => ({ ...g })),
+      });
+      expect(await save([...permissions])).toEqual(stale);
+    }
+    expect(updateStaffGroup).not.toHaveBeenCalled();
+
+    vi.mocked(listStaffGroups).mockResolvedValue({
+      status: "ok",
+      groups: [{ ...shown, memberCount: 4 }],
+    });
+    expect(await save(["voucher.edit", "voucher.view"])).toEqual({
+      ok: true,
+      data: null,
+    });
+    expect(updateStaffGroup).toHaveBeenCalledTimes(1);
   });
 
   it("sends a guest to the login page", async () => {

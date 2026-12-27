@@ -44,8 +44,31 @@ describe("EditGroupForm", () => {
       name: "Đội voucher",
       description: "",
       permissions: ["voucher.view"],
+      basePermissions: ["voucher.edit", "voucher.view"],
+      shownMemberCount: 3,
     });
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("shows that somebody else changed the group", async () => {
+    const changed =
+      "Nhóm vừa được người khác sửa. Hãy tải lại trang rồi thử lại.";
+    vi.mocked(updateGroupAction).mockResolvedValue({
+      ok: false,
+      error: changed,
+    });
+    const user = userEvent.setup();
+    render(<EditGroupForm group={group} />);
+    await user.click(box("Xem chiến dịch"));
+    await user.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
+    expect(screen.getByText(changed)).toBeInTheDocument();
+    expect(updateGroupAction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        basePermissions: ["voucher.edit", "voucher.view"],
+        shownMemberCount: 3,
+      }),
+    );
+    expect(screen.queryByText("Đã lưu nhóm.")).toBeNull();
   });
 
   it("saves at once when no right is taken away", async () => {

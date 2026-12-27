@@ -185,7 +185,6 @@ func TestStaffManagementEntriesHoldNoSecrets(t *testing.T) {
 	if _, err := e.c.SetOwner(ctx, &identityv1.SetOwnerRequest{UserId: id, Owner: true}); err != nil {
 		t.Fatal(err)
 	}
-	e.owner(t)
 	if _, err := e.c.SetOwner(ctx, &identityv1.SetOwnerRequest{UserId: id, Owner: false}); err != nil {
 		t.Fatal(err)
 	}
@@ -262,11 +261,6 @@ func (e staffRPC) account(t *testing.T, id string, roles ...string) string {
 		t.Fatal(err)
 	}
 	return id
-}
-
-func (e staffRPC) owner(t *testing.T) string {
-	t.Helper()
-	return e.account(t, "admin-1", "staff", "admin")
 }
 
 func (e staffRPC) login(t *testing.T, identifier, password string) identity.AuthResult {
@@ -382,7 +376,7 @@ func TestARestoredPersonStartsAgain(t *testing.T) {
 
 func TestEndAndRestoreAreRefusedOutOfOrder(t *testing.T) {
 	e := newStaffRPC(t)
-	owner := e.owner(t)
+	owner := "admin-1"
 	seeded := e.account(t, "seeded", "admin")
 	buyer := e.account(t, "buyer-1", "buyer")
 	active := e.member(t, storetest.Phone("active")).GetMember().GetUserId()
@@ -415,7 +409,6 @@ func TestEndAndRestoreAreRefusedOutOfOrder(t *testing.T) {
 
 func TestANewPasswordEndsTheOldOne(t *testing.T) {
 	e := newStaffRPC(t)
-	e.owner(t)
 	phone := storetest.Phone("forgetful")
 	created := e.member(t, phone)
 	id := created.GetMember().GetUserId()
@@ -450,7 +443,7 @@ func TestANewPasswordEndsTheOldOne(t *testing.T) {
 
 func TestAMemberBecomesAnOwner(t *testing.T) {
 	e := newStaffRPC(t)
-	first := e.owner(t)
+	first := "admin-1"
 	phone := storetest.Phone("promoted")
 	created := e.member(t, phone)
 	id := created.GetMember().GetUserId()
@@ -508,7 +501,7 @@ func TestAMemberBecomesAnOwner(t *testing.T) {
 
 func TestTheLastOwnerStays(t *testing.T) {
 	e := newStaffRPC(t)
-	id := e.owner(t)
+	id := "admin-1"
 	waiting := e.account(t, "waiting", "staff", "admin")
 	if _, err := e.pool.Exec(context.Background(), `UPDATE users SET deletion_requested_at = now(), erase_after = now() + interval '1 day' WHERE id = $1`, waiting); err != nil {
 		t.Fatal(err)
@@ -525,7 +518,6 @@ func TestTheLastOwnerStays(t *testing.T) {
 
 func TestOnlyActiveStaffBecomeOwners(t *testing.T) {
 	e := newStaffRPC(t)
-	e.owner(t)
 	buyer := e.account(t, "buyer-1", "buyer")
 	seller := e.account(t, "seller-1", "seller")
 	gone := e.member(t, storetest.Phone("gone")).GetMember().GetUserId()
@@ -549,7 +541,6 @@ func TestOnlyActiveStaffBecomeOwners(t *testing.T) {
 
 func TestAnOwnerWhoSellsCannotBecomeStaff(t *testing.T) {
 	e := newStaffRPC(t)
-	e.owner(t)
 	sells := e.account(t, "sells", "admin", "seller")
 	ctx, cancel := ownerCtx()
 	defer cancel()
