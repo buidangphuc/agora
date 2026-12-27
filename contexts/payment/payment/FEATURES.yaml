@@ -74,13 +74,31 @@ features:
     api:
       exercised: [payment.v1.RequestPayout, payment.v1.ListPayoutHistory]
     acceptance:
-      - Given a seller has a positive wallet balance whose newest credit has left the payout hold window
+      - Given a seller has a positive wallet balance from an order that can no longer be returned
       - When the seller requests a payout
       - Then the payout appears in payout history
     tags: [seller]
     status: automated
     covered_by: "admin/payout_queue.feature::Payout queue: An admin completes one payout and rejects the other"
-    notes: Fresh sale proceeds are held for the refund window (seller-payout-holdback), so the step waits the window out; needs compose/standing.yaml (20s) or it fails fast naming it.
+    notes: Sale proceeds are held until the order can no longer be returned (seller-payout-holdback), so the step ships and completes the order and waits; needs compose/standing.yaml (RETURN_WINDOW 20s) or it fails fast naming it.
+
+  - id: payment.payout-hold-from-sale-to-payout
+    title: "Payout hold: From the sale to the payout"
+    persona: seller
+    priority: P1
+    summary: "A sale is paid out only when its order can no longer be returned (change payout-after-returns)"
+    entry_route: /seller/wallet
+    services: [payment, order]
+    preconditions:
+      login: seller
+      data: Registers its own seller, buyer and listing through the gateway; needs compose/standing.yaml (RETURN_WINDOW 20s).
+    api:
+      exercised: [payment.v1.RequestPayout, payment.v1.ListPayoutHistory, payment.v1.GetWalletBalance, order.v1.UpdateOrderStatus]
+    acceptance:
+      - "Payout hold: From the sale to the payout"
+    tags: [seller, fintech]
+    status: automated
+    covered_by: "seller/payout_hold.feature::Payout hold: From the sale to the payout"
 
   - id: payment.typed-unknown-bank
     title: "Typed values: An unknown bank is refused before the debit"
