@@ -117,11 +117,15 @@ func (s *AuthService) RefreshSession(ctx context.Context, refreshToken string) (
 		}
 		return AuthResult{}, ErrAccountLocked
 	}
-	scopes := authz.ScopesForUser(u.Roles, u.Status)
+	permissions, err := s.repo.StaffPermissions(ctx, u.ID)
+	if err != nil {
+		return AuthResult{}, fmt.Errorf("%w: permission lookup", ErrRefreshUnavailable)
+	}
+	scopes := authz.ScopesForUser(u.Roles, u.Status, permissions)
 	if u.MustChangePassword {
 		scopes = nil
 	}
-	signed, err := s.signer.SignWithSession(u.ID, u.DisplayName, "user", scopes, res.Session.ID, u.Status, s.ttl)
+	signed, err := s.signer.SignWithSession(u.ID, u.DisplayName, "user", scopes, res.Session.ID, u.Status, s.tokenTTL(u.Roles))
 	if err != nil {
 		return AuthResult{}, ErrRefreshInternal
 	}

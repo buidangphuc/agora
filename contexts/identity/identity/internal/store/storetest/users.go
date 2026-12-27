@@ -20,6 +20,9 @@ type InMemoryUserRepository struct {
 
 	sessions *InMemorySessionRepository
 
+	// Permissions holds the group permissions of a user id.
+	Permissions map[string][]string
+
 	Stats      store.AccountStats
 	StatsFrom  time.Time
 	StatsWeeks int
@@ -177,6 +180,12 @@ func (r *InMemoryUserRepository) GetByID(_ context.Context, id string) (store.Us
 		return store.User{}, store.ErrNotFound
 	}
 	return u, nil
+}
+
+func (r *InMemoryUserRepository) StaffPermissions(_ context.Context, userID string) ([]string, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return r.Permissions[userID], nil
 }
 
 func (r *InMemoryUserRepository) GetByIDs(_ context.Context, ids []string) ([]store.User, error) {

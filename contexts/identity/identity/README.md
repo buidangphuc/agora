@@ -66,14 +66,16 @@ Role to scopes (`internal/authz/scopes.go`):
 |---|---|
 | `buyer` | `listing.read`, `search:read`, `search:write`, `engagement:read`, `engagement:write`, `recommendations:read`, `ai:use` |
 | `seller` | buyer scopes plus `listing.write` |
-| `admin` | seller scopes plus `admin`, `order.admin`, `promotion.admin`, `eval.label`, `eval.admin` |
+| `admin` | seller scopes plus `admin`, `order.admin`, `promotion.admin`, `eval.label`, `eval.admin` and the whole staff catalogue (`packages/go/pkg/staffperm`) |
+| `staff` | `listing.read`, `search:read`; plus the permissions of the groups of the person |
 | `labeler` | `eval.label` only |
 
 Account status narrows the role scopes (`ScopesForUser`): any status other than `active` loses `listing.write`, and a
-`deleted` account gets no scopes.
+`deleted` account gets no scopes. A status other than `active` also loses every permission of the staff catalogue.
+A group permission that the catalogue does not know, or that only the owner holds, is left out.
 
 Token claims (`internal/token/jwt.go`): RS256, header `kid`; `sub`, `name`, `typ` (`user`), `scopes`,
-`sid` (session id, omitted if no session), `status` (`restricted` only, omitted otherwise; the seller app reads it), `iat`, `exp` (`JWT_TTL_SECONDS`). `identity.read` is not in
+`sid` (session id, omitted if no session), `status` (`restricted` only, omitted otherwise; the seller app reads it), `iat`, `exp` (`JWT_TTL_SECONDS`; at most 15 minutes for the roles `staff` and `admin`). `identity.read` is not in
 any role, so no user token can carry it, and nothing in this service mints service tokens. The service-only
 scopes per service principal are pinned in `internal/authz/service_principals.go:5`: `service-notification` `identity.read` and `identity.mail`,
 `service-eval` `consent.read`, `service-ai` `features.read`, `eval.run`.
@@ -102,7 +104,7 @@ the gateway knows how long to deny that session's token.
 
 ## Data
 
-Database `identity_db`, role `identity_app`, which reads and writes rows only. The migration `0001_init` in `contexts/identity/migrations/identity` (golang-migrate) creates the schema:
+Database `identity_db`, role `identity_app`, which reads and writes rows only. The migrations `0001_init` and `0002_staff_groups` in `contexts/identity/migrations/identity` (golang-migrate) create the schema:
 
 | Table | Holds |
 |---|---|
@@ -116,6 +118,7 @@ Database `identity_db`, role `identity_app`, which reads and writes rows only. T
 | `login_history` | IP, user agent, success |
 | `handoff_codes` | PK = SHA-256 code hash, user id, source session id, target app, expiry, `redeemed_at` |
 | `consents` | user id, purpose, granted, version, source, `recorded_at`; append-only |
+| `staff_groups`, `staff_group_permissions`, `staff_group_members` | groups of staff, their permissions and member user ids; a name is unique without case among groups in use |
 | `identity_outbox_events` | outbox rows in the SDK shape (claimed with `FOR UPDATE SKIP LOCKED`) |
 
 Retention: `sessions` and `login_history` rows are purged by a background sweeper once older than

@@ -2,12 +2,19 @@
 // (basic RBAC); it is the seam to grow into a real permission model later.
 package authz
 
+import (
+	"slices"
+
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
+)
+
 // Known roles.
 const (
 	RoleAdmin   = "admin"
 	RoleSeller  = "seller"
 	RoleBuyer   = "buyer"
 	RoleLabeler = "labeler"
+	RoleStaff   = "staff"
 )
 
 // roleScopes is the role → scopes table. Scopes match what services enforce via
@@ -35,7 +42,8 @@ const (
 //
 // See TestServiceOnlyScopesGrantedToNoRole.
 var roleScopes = map[string][]string{
-	RoleAdmin:   {"listing.read", "listing.write", "search:read", "search:write", "engagement:read", "engagement:write", "recommendations:read", "ai:use", "admin", "order.admin", "promotion.admin", "eval.label", "eval.admin"},
+	RoleAdmin:   append([]string{"listing.read", "listing.write", "search:read", "search:write", "engagement:read", "engagement:write", "recommendations:read", "ai:use", "admin", "order.admin", "promotion.admin", "eval.label", "eval.admin"}, staffperm.All()...),
+	RoleStaff:   {"listing.read", "search:read"},
 	RoleLabeler: {"eval.label"},
 	RoleSeller:  {"listing.read", "listing.write", "search:read", "search:write", "engagement:read", "engagement:write", "recommendations:read", "ai:use"},
 	RoleBuyer:   {"listing.read", "search:read", "search:write", "engagement:read", "engagement:write", "recommendations:read", "ai:use"},
@@ -88,24 +96,27 @@ func IsPublicRPC(fullMethod string) bool {
 // StatusActive is the only account status that keeps the full role scopes.
 const StatusActive = "active"
 
-// ScopesForUser returns the role scopes narrowed by account status. Fail closed:
-// any status other than exactly "active" (restricted, unknown, empty) drops
-// listing.write. The shared role table is never mutated.
-func ScopesForUser(roles []string, status string) []string {
+// ScopesForUser returns the role scopes plus the permissions of the groups of the
+// person, narrowed by account status. Fail closed: any status other than exactly
+// "active" (restricted, unknown, empty) drops listing.write and every permission of
+// the staff catalogue. A group permission that the catalogue does not know, or that
+// only the owner holds, is dropped. The shared role table is never mutated.
+func ScopesForUser(roles []string, status string, permissions []string) []string {
 	if status == "deleted" {
 		return []string{}
 	}
 	scopes := ScopesForRoles(roles)
+	for _, p := range permissions {
+		if staffperm.Grantable(p) && !slices.Contains(scopes, p) {
+			scopes = append(scopes, p)
+		}
+	}
 	if status == StatusActive {
 		return scopes
 	}
-	out := make([]string, 0, len(scopes))
-	for _, s := range scopes {
-		if s != "listing.write" {
-			out = append(out, s)
-		}
-	}
-	return out
+	return slices.DeleteFunc(scopes, func(s string) bool {
+		return s == "listing.write" || staffperm.Known(s)
+	})
 }
 
 // IsUserOnlyRPC reports whether an identity RPC is principal-scoped: it needs a user principal and no

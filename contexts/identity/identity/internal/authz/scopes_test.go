@@ -110,7 +110,7 @@ func TestPromotionAdminIsAdminOnly(t *testing.T) {
 
 func TestAdminTokenScopesIncludeAllAdminMarkers(t *testing.T) {
 	got := map[string]bool{}
-	for _, s := range authz.ScopesForUser([]string{authz.RoleAdmin}, authz.StatusActive) {
+	for _, s := range authz.ScopesForUser([]string{authz.RoleAdmin}, authz.StatusActive, nil) {
 		got[s] = true
 	}
 	for _, want := range []string{"admin", "order.admin", "promotion.admin"} {

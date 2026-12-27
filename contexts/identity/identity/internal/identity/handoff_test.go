@@ -828,8 +828,8 @@ func TestRedeemRolesAtRedeemTime(t *testing.T) {
 		t.Fatalf("Redeem: %v", err)
 	}
 	_, scopes := jwtClaims(t, res.Token)
-	want := authz.ScopesForUser([]string{"buyer", "seller"}, store.StatusActive)
-	if len(want) <= len(authz.ScopesForUser([]string{"buyer"}, store.StatusActive)) {
+	want := authz.ScopesForUser([]string{"buyer", "seller"}, store.StatusActive, nil)
+	if len(want) <= len(authz.ScopesForUser([]string{"buyer"}, store.StatusActive, nil)) {
 		t.Fatalf("fixture: seller role adds no scope")
 	}
 	sort.Strings(scopes)

@@ -36,7 +36,7 @@ func has(s []string, v string) bool {
 // Scenario: Login enforcement: Restricted seller token lacks listing.write
 func TestScopesForUserRestricted(t *testing.T) {
 	roles := []string{authz.RoleSeller}
-	got := authz.ScopesForUser(roles, "restricted")
+	got := authz.ScopesForUser(roles, "restricted", nil)
 	if has(got, "listing.write") {
 		t.Fatalf("restricted seller must not hold listing.write: %v", got)
 	}
@@ -54,12 +54,12 @@ func TestScopesForUserRestricted(t *testing.T) {
 // Scenario: Login enforcement: Active user scopes unchanged
 func TestScopesForUserActiveUnchanged(t *testing.T) {
 	for _, roles := range [][]string{{authz.RoleSeller}, {authz.RoleAdmin}, {authz.RoleBuyer}, {authz.RoleSeller, authz.RoleBuyer}} {
-		got := authz.ScopesForUser(roles, "active")
+		got := authz.ScopesForUser(roles, "active", nil)
 		if !reflect.DeepEqual(got, authz.ScopesForRoles(roles)) {
 			t.Errorf("roles %v active: got %v, want %v", roles, got, authz.ScopesForRoles(roles))
 		}
 	}
-	if !has(authz.ScopesForUser([]string{authz.RoleAdmin}, "active"), "listing.write") {
+	if !has(authz.ScopesForUser([]string{authz.RoleAdmin}, "active", nil), "listing.write") {
 		t.Fatal("active admin must keep listing.write")
 	}
 }
@@ -68,7 +68,7 @@ func TestScopesForUserActiveUnchanged(t *testing.T) {
 func TestScopesForUserUnknownStatusFailsClosed(t *testing.T) {
 	roles := []string{authz.RoleSeller}
 	for _, st := range []string{"weird", "", "ACTIVE", "Active", " active"} {
-		got := authz.ScopesForUser(roles, st)
+		got := authz.ScopesForUser(roles, st, nil)
 		want := without(authz.ScopesForRoles(roles), "listing.write")
 		if !reflect.DeepEqual(sorted(got), sorted(want)) {
 			t.Errorf("status %q: got %v, want %v", st, got, want)
@@ -79,7 +79,7 @@ func TestScopesForUserUnknownStatusFailsClosed(t *testing.T) {
 // Scenario: Login enforcement: Restricted seller token lacks listing.write
 // (ScopesForUser must not mutate the shared role table.)
 func TestScopesForUserDoesNotMutateRoleTable(t *testing.T) {
-	_ = authz.ScopesForUser([]string{authz.RoleSeller}, "restricted")
+	_ = authz.ScopesForUser([]string{authz.RoleSeller}, "restricted", nil)
 	if !has(authz.ScopesForRoles([]string{authz.RoleSeller}), "listing.write") {
 		t.Fatal("restricted call corrupted the seller role table")
 	}
@@ -88,7 +88,7 @@ func TestScopesForUserDoesNotMutateRoleTable(t *testing.T) {
 // Scenario: Login enforcement: Restricted seller token lacks listing.write
 // (a restricted admin is never produced, but admin scopes besides listing.write stay.)
 func TestScopesForUserRestrictedKeepsAdminMarker(t *testing.T) {
-	got := authz.ScopesForUser([]string{authz.RoleAdmin}, "restricted")
+	got := authz.ScopesForUser([]string{authz.RoleAdmin}, "restricted", nil)
 	if !has(got, "admin") || has(got, "listing.write") {
 		t.Fatalf("unexpected restricted admin scopes: %v", got)
 	}
@@ -114,7 +114,7 @@ func TestAccountAdminRPCsAreNotPublicAndNeedAdminScope(t *testing.T) {
 // Scenario: identity.account-deletion-login-to-an-erased-account-fails (scopes for deleted are empty)
 func TestScopesForUserDeletedIsEmpty(t *testing.T) {
 	for _, roles := range [][]string{{authz.RoleSeller}, {authz.RoleBuyer}, {authz.RoleSeller, authz.RoleBuyer}, nil} {
-		if got := authz.ScopesForUser(roles, "deleted"); len(got) != 0 {
+		if got := authz.ScopesForUser(roles, "deleted", nil); len(got) != 0 {
 			t.Fatalf("scopes for deleted %v = %v, want none", roles, got)
 		}
 	}

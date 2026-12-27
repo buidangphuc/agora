@@ -17,7 +17,7 @@ func scopeSet(s []string) map[string]bool {
 }
 
 func TestLabelerTokenCarriesExactlyOneScope(t *testing.T) { // scenario: A labeler token carries exactly one scope
-	got := authz.ScopesForUser([]string{"labeler"}, authz.StatusActive)
+	got := authz.ScopesForUser([]string{"labeler"}, authz.StatusActive, nil)
 	if !reflect.DeepEqual(got, []string{"eval.label"}) {
 		t.Fatalf("labeler scopes = %v, want [eval.label]", got)
 	}
@@ -38,7 +38,7 @@ func TestNormalizeRoleFallsBackToBuyer(t *testing.T) { // scenario: Unknown and 
 }
 
 func TestAdminTokenCarriesEvalScopes(t *testing.T) { // scenario: An admin token carries the eval scopes
-	set := scopeSet(authz.ScopesForUser([]string{authz.RoleAdmin}, authz.StatusActive))
+	set := scopeSet(authz.ScopesForUser([]string{authz.RoleAdmin}, authz.StatusActive, nil))
 	for _, want := range []string{"eval.label", "eval.admin", "admin", "order.admin", "promotion.admin", "recommendations:read", "ai:use"} {
 		if !set[want] {
 			t.Errorf("admin token misses %q", want)
@@ -48,7 +48,7 @@ func TestAdminTokenCarriesEvalScopes(t *testing.T) { // scenario: An admin token
 
 func TestBuyerAndSellerCarryNoEvalScope(t *testing.T) { // scenario: Buyer and seller tokens carry no eval scope
 	for _, role := range []string{authz.RoleBuyer, authz.RoleSeller} {
-		set := scopeSet(authz.ScopesForUser([]string{role}, authz.StatusActive))
+		set := scopeSet(authz.ScopesForUser([]string{role}, authz.StatusActive, nil))
 		for _, banned := range []string{"eval.label", "eval.admin"} {
 			if set[banned] {
 				t.Errorf("%s token must not carry %q", role, banned)
@@ -58,7 +58,7 @@ func TestBuyerAndSellerCarryNoEvalScope(t *testing.T) { // scenario: Buyer and s
 }
 
 func TestDeletedAdminLosesEveryScope(t *testing.T) { // scenario: A deleted admin loses every scope including the eval scopes
-	got := authz.ScopesForUser([]string{authz.RoleAdmin}, store.StatusDeleted)
+	got := authz.ScopesForUser([]string{authz.RoleAdmin}, store.StatusDeleted, nil)
 	if len(got) != 0 {
 		t.Fatalf("deleted admin scopes = %v, want empty", got)
 	}
