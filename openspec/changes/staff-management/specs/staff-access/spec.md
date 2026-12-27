@@ -128,3 +128,13 @@ Every call that changes staff or groups SHALL read the caller inside its transac
 - **WHEN** two owners take the role from each other at the same moment, 10 times
 - **THEN** one call works, the other fails with `PERMISSION_DENIED`, and exactly one owner is left
 - **VERIFIED BY**: `contexts/identity/identity/internal/rpc/staff_owner_rights_test.go` `TestTwoOwnersWhoRemoveEachOtherLeaveOne`
+
+#### Scenario: Change a group: Two groups share members
+- **WHEN** two groups that share 20 members, added in opposite order, are changed at the same moment, 40 times
+- **THEN** every change succeeds without a deadlock
+- **VERIFIED BY**: `contexts/identity/identity/internal/store/staff_protect_pg_test.go` `TestTwoGroupsThatShareMembersChangeTogether`
+
+#### Scenario: Owner: An account that shops
+- **WHEN** an account with `staff` and `seller` or `buyer` is made an owner, and an owner with `buyer` steps down
+- **THEN** each fails with `FAILED_PRECONDITION` and the roles are unchanged
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/staff_roles_test.go` `TestAnAccountThatShopsKeepsItsOwnerRole`

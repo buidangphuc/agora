@@ -8961,6 +8961,7 @@ features:
     tests:
       unit:
         - "contexts/identity/identity/internal/rpc/staff_deletion_test.go::TestAWorkAccountCannotAskForItsDeletion"
+        - "contexts/identity/identity/internal/store/staff_protect_pg_test.go::TestAWorkAccountIsNotScheduledForDeletion"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: identity.staff-management-work-account-deletion-cancel
     title: "Work account deletion: Cancel"
@@ -11121,4 +11122,40 @@ features:
       integration:
         - "contexts/identity/identity/internal/rpc/staff_owner_rights_test.go::TestAStaffStatusTimeFollowsTheOrderOfTheChanges"
         - "contexts/identity/identity/internal/store/status_time_pg_test.go::TestAStatusTimeNeverGoesBack"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-management-change-a-group-two-groups-share-members
+    title: "Change a group: Two groups share members"
+    persona: admin
+    priority: P1
+    summary: "Change a group: Two groups share members (change staff-management)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When two groups that share 20 members, added in opposite order, are changed at the same moment, 40 times"
+      - "Then every change succeeds without a deadlock"
+    tags: [staff]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/staff_protect_pg_test.go::TestTwoGroupsThatShareMembersChangeTogether"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-management-owner-an-account-that-shops
+    title: "Owner: An account that shops"
+    persona: admin
+    priority: P1
+    summary: "Owner: An account that shops (change staff-management)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When an account with `staff` and `seller` or `buyer` is made an owner, and an owner with `buyer` steps down"
+      - "Then each fails with `FAILED_PRECONDITION` and the roles are unchanged"
+    tags: [staff]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/rpc/staff_roles_test.go::TestAnAccountThatShopsKeepsItsOwnerRole"
     notes: "VERIFIED BY the tests above; no e2e scenario."

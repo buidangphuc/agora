@@ -7,7 +7,7 @@
 #### Scenario: Work account deletion: Refused
 - **WHEN** a member without a group and the only owner ask with the right password
 - **THEN** both fail with `FAILED_PRECONDITION`, no deletion is pending and no session is revoked
-- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/staff_deletion_test.go` `TestAWorkAccountCannotAskForItsDeletion`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/staff_deletion_test.go` `TestAWorkAccountCannotAskForItsDeletion`; `contexts/identity/identity/internal/store/staff_protect_pg_test.go` `TestAWorkAccountIsNotScheduledForDeletion`
 
 #### Scenario: Work account deletion: Cancel
 - **WHEN** an owner with a pending request from before cancels it
