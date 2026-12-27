@@ -19,4 +19,4 @@
 ## 5. Common
 
 - [x] 5.1 READMEs, `FEATURES.yaml`, `DATA_ARCHITECTURE.md`
-- [ ] 5.2 e2e on a feature env or on staging
+- [x] 5.2 e2e on a feature env or on staging

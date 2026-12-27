@@ -25,4 +25,4 @@
 ## 6. Common
 
 - [x] 6.1 READMEs, ADR-0009, `FEATURES.yaml`, `DATA_ARCHITECTURE.md`
-- [ ] 6.2 e2e on a feature env or on staging
+- [x] 6.2 e2e on a feature env or on staging
