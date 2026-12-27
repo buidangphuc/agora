@@ -3,8 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { createLabeler } from "@/lib/gateway/eval";
-import { isAdmin } from "@/lib/gateway/scopes";
-import { getPrincipal } from "@/lib/gateway/session";
+import { requirePermission } from "@/lib/gateway/permission";
 import { validateIdentifier } from "@fe-platform/session/credentials";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
@@ -27,9 +26,9 @@ const fieldFail = (
 export async function createLabelerAction(input: {
   identifier: string;
 }): Promise<CreateLabelerActionResult> {
-  const principal = getPrincipal();
+  const { principal, allowed } = requirePermission("admin");
   if (!principal) return redirectGuestToLogin(PATH);
-  if (!isAdmin(principal)) return { ok: false, error: "Không có quyền" };
+  if (!allowed) return { ok: false, error: "Không có quyền" };
 
   const identifier = input?.identifier;
   if (typeof identifier !== "string" || validateIdentifier(identifier)) {

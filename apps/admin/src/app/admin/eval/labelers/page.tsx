@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 
 import { CreateLabelerForm } from "@/features/eval/CreateLabelerForm";
-import { isAdmin } from "@/lib/gateway/scopes";
-import { getPrincipal } from "@/lib/gateway/session";
+import { requirePermission } from "@/lib/gateway/permission";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { LinkButton } from "@fe-platform/ui/adapters/LinkButton";
 import { Result } from "@fe-platform/ui/adapters/Result";
@@ -16,12 +15,12 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function LabelersPage() {
-  const principal = getPrincipal();
+  const { principal, allowed } = requirePermission("admin");
   if (!principal) {
     redirectGuestToLogin("/admin/eval/labelers");
     return null;
   }
-  if (!isAdmin(principal)) {
+  if (!allowed) {
     return (
       <Result
         status="403"

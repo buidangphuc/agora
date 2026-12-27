@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 
 import { fetchCockpit } from "@/lib/gateway/cockpit";
-import { isAdmin } from "@/lib/gateway/scopes";
-import { getPrincipal, getToken } from "@/lib/gateway/session";
+import { requirePermission } from "@/lib/gateway/permission";
+import { getToken } from "@/lib/gateway/session";
 
 // Client refresh for /admin/cockpit. The session token is an httpOnly cookie, so
 // the browser cannot send a bearer itself; this handler forwards it to the
@@ -10,8 +10,8 @@ import { getPrincipal, getToken } from "@/lib/gateway/session";
 export const dynamic = "force-dynamic";
 
 export async function GET(): Promise<NextResponse> {
-  const principal = getPrincipal();
-  if (principal && !isAdmin(principal)) {
+  const { principal, allowed } = requirePermission("admin");
+  if (principal && !allowed) {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
   const token = getToken();
