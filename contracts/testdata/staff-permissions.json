@@ -1,0 +1,9 @@
+{
+  "permissions": [
+    {"name": "campaign.edit", "area": "promotion", "sensitive": false, "owner_only": false, "view": "campaign.view"},
+    {"name": "campaign.view", "area": "promotion", "sensitive": false, "owner_only": false, "view": ""},
+    {"name": "staff.manage", "area": "system", "sensitive": false, "owner_only": true, "view": ""},
+    {"name": "voucher.edit", "area": "promotion", "sensitive": false, "owner_only": false, "view": "voucher.view"},
+    {"name": "voucher.view", "area": "promotion", "sensitive": false, "owner_only": false, "view": ""}
+  ]
+}
