@@ -107,7 +107,7 @@ One at a time; a release takes everything merged so far, from every track. The o
 | Round | Contexts of the staff and money steps |
 |---|---|
 | 1 | P1: `audit`, `identity`, then `growth edge`, then `admin`. F and M1: `platform`, then `growth messaging buyer` |
-| 2 | P2: `audit`, `identity`, then `edge admin`. M2: `payment`, then `ordering`, then `edge seller`. M3: `platform`, `payment`, then `edge admin`. S1: `platform`, `audit`, `identity`, `shop`, then `edge admin` |
+| 2 | P2: `audit`, `identity`, then `edge admin`. M2 and M3, one release: `platform`; in `dev` `payment`, then `identity growth ordering community edge seller admin`; to `staging` `identity growth ordering payment community edge seller admin` in one call (order rule: `payout-after-returns`). S1: `platform`, then `audit identity shop edge admin` in one call, because the scenarios of `shop` need the new `edge` |
 | 3 | P3: `audit`, `identity`, then `ordering edge admin` |
 | 4 | P5: `identity`, then `edge admin` |
 | 5 | P6: `identity`, then `payment growth edge admin` |

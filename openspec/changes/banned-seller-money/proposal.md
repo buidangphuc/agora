@@ -20,7 +20,7 @@ None.
 
 ## Impact
 
-Contract: `release_banned`, `seller_banned`, refusal reason `SELLER_BANNED`. `payment`: migration 0003, one dead-letter topic. Release order: `platform`, `payment`, `edge`, `admin`: an older gateway drops the new fields.
+Contract: `release_banned`, `seller_banned`, refusal reason `SELLER_BANNED`. `payment`: migration 0003, one dead-letter topic. Release order: one release with `payout-after-returns`, in the calls named there, because both contract changes are one commit; `platform` goes first, and `edge` and `admin` move with `payment`, because an older gateway drops the new fields.
 
 ## Non-goals
 

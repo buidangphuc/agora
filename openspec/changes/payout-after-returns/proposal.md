@@ -28,7 +28,7 @@ None.
 
 ## Impact
 
-Contract: `OrderReturnsClosed`, two fields of `GetWalletBalanceResponse`. Migrations: `order` 0002, `payment` 0002. Release order: `payment` first, then `ordering`, then `edge` and `seller`: an older `payment` drops an event type it does not know, while `order` has marked it as sent.
+Contract: `OrderReturnsClosed`, two fields of `GetWalletBalanceResponse`. Migrations: `order` 0002, `payment` 0002. Release order, one release with `banned-seller-money`: `platform`; `dev`: `payment` first and healthy, then `identity growth ordering community edge seller admin`; `staging`: all of `identity growth ordering payment community edge seller admin` in one call (the contracts check names every caller of `order` and `payment`, and the e2e needs the new `order` and `payment` together). `payment` has to understand `OrderReturnsClosed` before `order` sends it: an older `payment` skips the type and commits, while `order` has marked it as sent, so that money stays held for good. `dev` keeps this by the two calls. One call to `staging` does not: ArgoCD updates the services of a call independently of each other. After the promotion, clear `returns_closed_at` of the orders that `order` marked before the last old `payment` pod was gone, so that the sweep sends the event again.
 
 ## Non-goals
 
