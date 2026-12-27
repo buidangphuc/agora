@@ -149,6 +149,9 @@ func TestAChangeAndNewMembersDoNotMix(t *testing.T) {
 		users = append(users, staffMember(t, repo, "member-"+uuid.NewString()))
 	}
 
+	slowAdderIsLockedOut(t, pool, repo, svc)
+	g = staffGroup(t, repo, "second", "voucher.view", "voucher.edit")
+
 	var (
 		wg       sync.WaitGroup
 		signedIn atomic.Int32
@@ -179,7 +182,7 @@ func TestAChangeAndNewMembersDoNotMix(t *testing.T) {
 	for signedIn.Load() < 10 && !t.Failed() {
 		time.Sleep(time.Millisecond)
 	}
-	if _, _, err := repo.UpdateStaffGroup(context.Background(), store.StaffGroup{ID: g.ID, Name: "vouchers", Permissions: []string{"voucher.view"}}, revokeRow, noGroupAudit); err != nil {
+	if _, _, err := repo.UpdateStaffGroup(context.Background(), store.StaffGroup{ID: g.ID, Name: "second", Permissions: []string{"voucher.view"}}, revokeRow, noGroupAudit); err != nil {
 		t.Errorf("update: %v", err)
 	}
 	wg.Wait()
@@ -197,5 +200,79 @@ func TestAChangeAndNewMembersDoNotMix(t *testing.T) {
 	}
 	if withRight == 0 {
 		t.Fatal("no sign-in happened before the change")
+	}
+}
+
+func slowAdderIsLockedOut(t *testing.T, pool *pgxpool.Pool, repo *store.PostgresUserRepository, svc *identity.AuthService) {
+	t.Helper()
+	ctx := context.Background()
+	g := staffGroup(t, repo, "first", "voucher.view", "voucher.edit")
+	held := staffMember(t, repo, "held-"+uuid.NewString(), g.ID)
+	late := staffMember(t, repo, "late-"+uuid.NewString())
+	blocker, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = blocker.Rollback(ctx) }()
+	if _, err := blocker.Exec(ctx, `SELECT 1 FROM users WHERE id = $1 FOR UPDATE`, held.ID); err != nil {
+		t.Fatal(err)
+	}
+	waiting := func() int {
+		return countWhere(t, pool, `SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`)
+	}
+	until := func(done func() bool) {
+		t.Helper()
+		for deadline := time.Now().Add(10 * time.Second); !done(); time.Sleep(5 * time.Millisecond) {
+			if time.Now().After(deadline) {
+				t.Fatal("the calls never met")
+			}
+		}
+	}
+
+	updated := make(chan error, 1)
+	go func() {
+		_, _, err := repo.UpdateStaffGroup(ctx, store.StaffGroup{ID: g.ID, Name: "first", Permissions: []string{"voucher.view"}}, revokeRow, noGroupAudit)
+		updated <- err
+	}()
+	until(func() bool { return waiting() == 1 })
+
+	var (
+		raw   string
+		added = make(chan struct{})
+	)
+	go func() {
+		defer close(added)
+		if _, _, err := repo.SetStaffGroups(ctx, late.ID, []string{g.ID}, "owner", time.Now(), revokeRow, noChangeAudit); err != nil {
+			t.Errorf("add: %v", err)
+			return
+		}
+		res, err := svc.Login(ctx, late.Phone, "staff-password-1")
+		if err != nil {
+			t.Errorf("login: %v", err)
+			return
+		}
+		raw = res.Token
+	}()
+	until(func() bool {
+		select {
+		case <-added:
+			return true
+		default:
+			return waiting() == 2
+		}
+	})
+	if err := blocker.Rollback(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-updated; err != nil {
+		t.Fatalf("update: %v", err)
+	}
+	<-added
+	if t.Failed() {
+		t.FailNow()
+	}
+	claims := scopesOfToken(t, raw)
+	if slices.Contains(claims[1:], "voucher.edit") && countWhere(t, pool, `SELECT count(*) FROM sessions WHERE id = $1 AND NOT revoked`, claims[0]) != 0 {
+		t.Fatalf("a member added during the change keeps voucher.edit")
 	}
 }

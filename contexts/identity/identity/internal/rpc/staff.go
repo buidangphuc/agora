@@ -42,6 +42,13 @@ func (h *StaffHandler) fail(ctx context.Context, err error) error {
 	return statusErr(ctx, h.logger, err)
 }
 
+func (h *StaffHandler) failGroup(ctx context.Context, err error) error {
+	if errors.Is(err, store.ErrNotFound) {
+		return status.Error(codes.NotFound, "unknown group")
+	}
+	return h.fail(ctx, err)
+}
+
 func (h *StaffHandler) CreateStaff(ctx context.Context, req *identityv1.CreateStaffRequest) (*identityv1.CreateStaffResponse, error) {
 	p, err := auth.RequireScopes(ctx, staffperm.StaffManage)
 	if err != nil {
@@ -106,6 +113,30 @@ func (h *StaffHandler) ListStaffGroups(ctx context.Context, _ *identityv1.ListSt
 		out = append(out, toStaffGroup(g))
 	}
 	return &identityv1.ListStaffGroupsResponse{Groups: out}, nil
+}
+
+func (h *StaffHandler) UpdateStaffGroup(ctx context.Context, req *identityv1.UpdateStaffGroupRequest) (*identityv1.UpdateStaffGroupResponse, error) {
+	p, err := auth.RequireScopes(ctx, staffperm.StaffManage)
+	if err != nil {
+		return nil, err
+	}
+	g, revoked, err := h.svc.UpdateGroup(ctx, p.ID, req.GetGroupId(), req.GetName(), req.GetDescription(), req.GetPermissions())
+	if err != nil {
+		return nil, h.failGroup(ctx, err)
+	}
+	return &identityv1.UpdateStaffGroupResponse{Group: toStaffGroup(g), SessionsRevoked: int32(min(revoked, math.MaxInt32))}, nil
+}
+
+func (h *StaffHandler) ArchiveStaffGroup(ctx context.Context, req *identityv1.ArchiveStaffGroupRequest) (*identityv1.ArchiveStaffGroupResponse, error) {
+	p, err := auth.RequireScopes(ctx, staffperm.StaffManage)
+	if err != nil {
+		return nil, err
+	}
+	revoked, err := h.svc.ArchiveGroup(ctx, p.ID, req.GetGroupId())
+	if err != nil {
+		return nil, h.failGroup(ctx, err)
+	}
+	return &identityv1.ArchiveStaffGroupResponse{SessionsRevoked: int32(min(revoked, math.MaxInt32))}, nil
 }
 
 func toStaffGroup(g store.StaffGroup) *identityv1.StaffGroup {

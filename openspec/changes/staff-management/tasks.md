@@ -1,15 +1,15 @@
 ## 1. Contract
 
 - [x] 1.1 7 RPCs, `is_owner`, `employment_ended`
-- [ ] 1.2 Six audit actions
+- [x] 1.2 Six audit actions
 
 ## 2. E2e first
 
-- [ ] 2.1 `admin/staff_management.feature`
+- [x] 2.1 `admin/staff_management.feature`
 
 ## 3. identity
 
-- [ ] 3.1 Red, then code: change and archive a group
+- [x] 3.1 Red, then code: change and archive a group
 - [ ] 3.2 Red, then code: end, restore, new password, owner
 - [ ] 3.3 Red, then code: `SetUserStatus`, deletion of an account
 

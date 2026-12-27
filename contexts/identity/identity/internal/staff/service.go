@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -36,6 +37,8 @@ type Store interface {
 		inTx func(ctx context.Context, added, removed []string) error) (store.StaffMember, int, error)
 	CreateStaffGroup(ctx context.Context, g store.StaffGroup, inTx func(context.Context) error) (store.StaffGroup, error)
 	ListStaffGroups(ctx context.Context) ([]store.StaffGroup, error)
+	UpdateStaffGroup(ctx context.Context, g store.StaffGroup, revoke store.EnqueueFn, inTx store.GroupAuditFn) (store.StaffGroup, int, error)
+	ArchiveStaffGroup(ctx context.Context, id string, now time.Time, revoke store.EnqueueFn, inTx store.GroupAuditFn) (int, error)
 }
 
 // Sessions builds the outbox rows of revoked sessions.
@@ -110,6 +113,40 @@ func (s *Service) SetStaffGroups(ctx context.Context, actorID, userID string, gr
 }
 
 func (s *Service) CreateGroup(ctx context.Context, actorID, name, description string, permissions []string) (store.StaffGroup, error) {
+	g, err := groupInput(name, description, permissions)
+	if err != nil {
+		return store.StaffGroup{}, err
+	}
+	g.ID, g.CreatedBy, g.CreatedAt = uuid.NewString(), actorID, time.Now()
+	return s.store.CreateStaffGroup(ctx, g, func(ctx context.Context) error {
+		return s.audit(ctx, actorID, auditx.ActionStaffGroupCreate, auditx.TargetStaffGroup, g.ID,
+			map[string]string{"permissions": strings.Join(g.Permissions, ",")})
+	})
+}
+
+func (s *Service) UpdateGroup(ctx context.Context, actorID, groupID, name, description string, permissions []string) (store.StaffGroup, int, error) {
+	g, err := groupInput(name, description, permissions)
+	if err != nil {
+		return store.StaffGroup{}, 0, err
+	}
+	g.ID = groupID
+	return s.store.UpdateStaffGroup(ctx, g, s.sessions.SessionRevokedEvent(ctx, time.Now()), s.groupAudit(actorID, auditx.ActionStaffGroupUpdate, groupID))
+}
+
+func (s *Service) ArchiveGroup(ctx context.Context, actorID, groupID string) (int, error) {
+	now := time.Now()
+	return s.store.ArchiveStaffGroup(ctx, groupID, now, s.sessions.SessionRevokedEvent(ctx, now), s.groupAudit(actorID, auditx.ActionStaffGroupArchive, groupID))
+}
+
+func (s *Service) groupAudit(actorID, action, groupID string) store.GroupAuditFn {
+	return func(ctx context.Context, added, removed []string, members int) error {
+		return s.audit(ctx, actorID, action, auditx.TargetStaffGroup, groupID, map[string]string{
+			"added": strings.Join(added, ","), "removed": strings.Join(removed, ","), "members": strconv.Itoa(members),
+		})
+	}
+}
+
+func groupInput(name, description string, permissions []string) (store.StaffGroup, error) {
 	name = strings.TrimSpace(name)
 	description = strings.TrimSpace(description)
 	wanted := unique(permissions)
@@ -123,11 +160,7 @@ func (s *Service) CreateGroup(ctx context.Context, actorID, name, description st
 			return store.StaffGroup{}, identity.ErrInvalidInput
 		}
 	}
-	g := store.StaffGroup{ID: uuid.NewString(), Name: name, Description: description, Permissions: wanted, CreatedBy: actorID, CreatedAt: time.Now()}
-	return s.store.CreateStaffGroup(ctx, g, func(ctx context.Context) error {
-		return s.audit(ctx, actorID, auditx.ActionStaffGroupCreate, auditx.TargetStaffGroup, g.ID,
-			map[string]string{"permissions": strings.Join(wanted, ",")})
-	})
+	return store.StaffGroup{Name: name, Description: description, Permissions: wanted}, nil
 }
 
 func (s *Service) ListGroups(ctx context.Context) ([]store.StaffGroup, error) {
