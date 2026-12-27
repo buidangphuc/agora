@@ -257,7 +257,7 @@ describe("updateCampaignAction", () => {
   });
 });
 
-describe("view only", () => {
+describe("a member of the campaign team", () => {
   it("a viewer cannot change a campaign", async () => {
     vi.mocked(getPrincipal).mockReturnValue({
       ...seller,
@@ -266,10 +266,21 @@ describe("view only", () => {
     for (const res of [
       await createCampaignAction(draft, KEY),
       await cancelCampaignAction("fs-1"),
+      await updateCampaignAction("fs-1", {} as never),
     ]) {
       expect(res).toMatchObject({ ok: false });
     }
     expect(createCampaign).not.toHaveBeenCalled();
     expect(cancelCampaign).not.toHaveBeenCalled();
+    expect(updateCampaign).not.toHaveBeenCalled();
+  });
+
+  it("a campaign member without the admin scope can change a campaign", async () => {
+    vi.mocked(getPrincipal).mockReturnValue({
+      ...seller,
+      scopes: ["campaign.view", "campaign.edit"],
+    });
+    expect(await createCampaignAction(draft, KEY)).toMatchObject({ ok: true });
+    expect(await cancelCampaignAction("fs-1")).toMatchObject({ ok: true });
   });
 });

@@ -400,7 +400,7 @@ describe("deleteVoucherAction", () => {
   });
 });
 
-describe("view only", () => {
+describe("a member of the voucher team", () => {
   it("a viewer cannot change a voucher", async () => {
     vi.mocked(getPrincipal).mockReturnValue({
       id: "u-v",
@@ -428,5 +428,21 @@ describe("view only", () => {
     ]) {
       expect(call).not.toHaveBeenCalled();
     }
+  });
+
+  it("a voucher member without the admin scope can change a voucher", async () => {
+    vi.mocked(getPrincipal).mockReturnValue({
+      id: "u-v",
+      name: "Editor",
+      scopes: ["voucher.view", "voucher.edit"],
+    });
+    vi.mocked(createPlatformVoucher).mockResolvedValue({
+      status: "ok",
+      voucher: stored,
+    });
+    expect(await createPlatformVoucherAction(values)).toEqual({
+      ok: true,
+      voucher: stored,
+    });
   });
 });
