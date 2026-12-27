@@ -8,11 +8,11 @@
 
 ## 3. identity
 
-- [ ] 3.1 Permission file and package `staffperm`, contract test
-- [ ] 3.2 Red, then code: scopes of a user, 15 minutes, three signing places
-- [ ] 3.3 Red, then code: migration 0002, package `staff`, store, races
-- [ ] 3.4 Red, then code: `StaffService`, audit, refusals of `BecomeSeller` and hand-off, account figures, erasure
-- [ ] 3.5 ADR-0027, ADR-0003, `AGENTS.md`
+- [x] 3.1 Permission file and package `staffperm`, contract test
+- [x] 3.2 Red, then code: scopes of a user, 15 minutes, three signing places
+- [x] 3.3 Red, then code: migration 0002, package `staff`, store, races
+- [x] 3.4 Red, then code: `StaffService`, audit, refusals of `BecomeSeller` and hand-off, account figures, erasure
+- [x] 3.5 ADR-0027, ADR-0003, `AGENTS.md`
 
 ## 4. promotion and gateway
 
