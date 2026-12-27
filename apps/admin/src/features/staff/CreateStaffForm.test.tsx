@@ -60,9 +60,7 @@ describe("CreateStaffForm", () => {
       "lan@example.com",
     );
     expect(screen.getByLabelText("Tên hiển thị")).toHaveValue("Lan");
-    expect(
-      screen.getByRole("checkbox", { name: "Đội voucher" }),
-    ).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Đội voucher" })).toBeChecked();
     expect(await violations(document.body)).toEqual([]);
   });
 });

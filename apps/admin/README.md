@@ -18,6 +18,8 @@ Status: compose service `admin`, port `:3002`. Stack: React 19, Tailwind 3, Conn
 | `/admin/payouts/refunds` | Tab "Hoàn tiền": money on its way back through the provider (`PaymentService.ListProviderRefunds`, `?filter=failed|unmatched|all`, oldest first, 20 rows, `?cursor=`). A failed row offers "Gửi lại" and "Đã trả thủ công" (a required note), both through `ResolveProviderRefund`; payment asks the provider before it records a payment by hand | same as above; payment audits the decision (fail-closed) |
 | `/admin/campaigns` | Every flash-sale campaign (`FlashSaleService.ListCampaigns`, `?status=scheduled|active|ended|cancelled`, paged by `?cursor=`), with cancel (scheduled or active) and edit (scheduled) per row (`CancelCampaign`, `UpdateCampaign`) and a notice when the kill-switch is off (`flash_sale_disabled`) | `campaign.view`; cancel and edit are drawn and run only with `campaign.edit`, and the promotion service audits them (fail-closed) |
 | `/admin/campaigns/new` | Create a flash sale (`FlashSaleService.CreateCampaign` with an `idempotency_key` generated per form, so a retry after a timeout cannot create a second campaign): form, review dialog with a summary, then the campaign the server returned | `campaign.edit`; the promotion service requires `campaign.edit` or `listing.write` and audits a staff create (fail-closed) "Giới hạn mỗi người mua" is optional here and in the edit form; empty means no limit. |
+| `/admin/staff` | "Nhân viên": staff accounts with groups, status and last sign-in (`StaffService.ListStaff`, paged by `?cursor=`); "Thêm nhân viên" (`CreateStaff`) shows the one-time password once; "Đổi nhóm" sets the groups of a member (`SetStaffGroups`) and says when the person must sign in again | scope `staff.manage` (owner); identity re-enforces and audits each change |
+| `/admin/staff/groups` | "Nhóm quyền": groups with permissions and member count, and creation from checkboxes by area (`ListStaffGroups`, `CreateStaffGroup`); an edit permission ticks its view, a sensitive one asks for a confirmation | scope `staff.manage` |
 | `/admin/plans` | Seller subscription plans, read only (`SubscriptionService.ListPlans`) | scope `admin`; the promotion service serves the catalogue to any caller |
 | `/label` | Blind labelling screen for an `eval.label` session (`EvalService.NextTask`, `SubmitLabel`): question, answer, listing cards and context as plain text, never the task id; verdict, critique required on a fail, 2000/8000 code-point limits, one submit per click, "Hết việc cần gán nhãn" when the queue is empty | scope `eval.label` or `admin`; otherwise "Không có quyền" |
 | `/admin/eval/labelers` | Create a labeler account (`CreateLabeler`; a phone number or an email address); the one-time password is shown once in the action result with a copy button and never stored in the browser | scope `admin` |
@@ -37,6 +39,8 @@ Isolation: `public/robots.txt` disallows everything; `next.config.mjs` sends `X-
 The screens keep the `/admin/*` paths on this host so `data-testid`s, roles, links between screens and the e2e page objects did not change.
 
 **Consumes**: only `gateway` (`GATEWAY_URL`), through the clients in `src/lib/gateway/*` (`server-only`), built per request with the caller's token.
+
+Staff (`src/lib/gateway/staff.ts`, `src/features/staff/`): `StaffService.CreateStaff`, `ListStaff`, `SetStaffGroups`, `CreateStaffGroup`, `ListStaffGroups`. The labels and areas of the permissions are in `src/domain/staffPermissions.ts`, compared with `contracts/testdata/staff-permissions.json` by its contract test.
 
 Evaluation (`src/lib/gateway/eval.ts`, `src/features/eval/`, contract in `contracts/platform/eval/v1/`): `NextTask`, `SubmitLabel`, `CreateBatch`, `ListReviewItems`, `ResolveReviewItem`, `CreateLabeler`. An `InvalidArgument` that names a field becomes that field's error, otherwise the general message; the screens never show words that reveal the evaluation setup (checked by `src/test/forbiddenWords.ts`, whole words, case-insensitive, visible text only).
 
@@ -83,7 +87,7 @@ Gate: `UNITS=admin tools/asdlc/ci_local.sh web` (`npm run proto`, `check`, `buil
 
 ## 4. Spec and verification
 
-- OpenSpec changes (in `openspec/changes/archive/`) `team-frontend-admin-app`, `team-frontend-admin-vouchers`, `team-frontend-admin-campaigns`, `team-frontend-layout-admin-ops`, `team-frontend-layout-admin-promo`, `admin-insights-panels`, `admin-kyc-queue`, `eval-admin-labeling-ui`, `admin-payout-queue`, `admin-review-moderation`.
+- OpenSpec changes (in `openspec/changes/archive/`) `team-frontend-admin-app`, `team-frontend-admin-vouchers`, `team-frontend-admin-campaigns`, `team-frontend-layout-admin-ops`, `team-frontend-layout-admin-promo`, `admin-insights-panels`, `admin-kyc-queue`, `eval-admin-labeling-ui`, `admin-payout-queue`, `admin-review-moderation`, `staff-groups-voucher-team`.
 - Feature manifest: `FEATURES.yaml` in this directory (378 entries, `grep -c '^  - id:' FEATURES.yaml`: those moved from `apps/buyer/FEATURES.yaml`, every entry routed under `/admin` or verified by a test in this app, plus the dispute-cases browser scenarios). Gate: `make -C e2e features-check`.
 - E2E: admin page objects set `base_url_setting = "admin_base_url"` (`ADMIN_BASE_URL`, default `http://localhost:3002`) and seed the `admin_session` cookie (`e2e/tests/e2e/flows/auth_flow.py`).
 

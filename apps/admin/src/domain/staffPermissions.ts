@@ -40,3 +40,26 @@ export const STAFF_PERMISSIONS: readonly StaffPermission[] = [
     true,
   ),
 ];
+
+export const AREA_LABELS: Record<string, string> = {
+  promotion: "Khuyến mãi",
+  system: "Hệ thống",
+};
+
+export function togglePermission(
+  selected: readonly string[],
+  name: string,
+  on: boolean,
+  permissions: readonly StaffPermission[],
+): string[] {
+  const next = new Set(selected);
+  if (on) {
+    next.add(name);
+    const view = permissions.find((p) => p.name === name)?.view;
+    if (view) next.add(view);
+  } else {
+    next.delete(name);
+    for (const p of permissions) if (p.view === name) next.delete(p.name);
+  }
+  return [...next].sort();
+}
