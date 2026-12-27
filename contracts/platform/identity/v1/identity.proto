@@ -562,7 +562,7 @@ service AccountAdminService {
   // principal, PERMISSION_DENIED otherwise). The user.set_status audit entry is
   // written first; if the audit store is down the call fails UNAVAILABLE with
   // no change. FAILED_PRECONDITION when the target is the caller's own id or an
-  // admin target, or an erased account (ErrorInfo reason USER_ERASED, domain
+  // admin or staff target (StaffService manages both), or an erased account (ErrorInfo reason USER_ERASED, domain
   // identity.platform). INVALID_ARGUMENT for status UNSPECIFIED, a reason_code that is
   // not lower_snake_case up to 64 characters, note over 500 characters, until
   // missing or not in the future for SUSPENDED, or until set for any other
@@ -641,12 +641,13 @@ service StaffService {
   // ALREADY_EXISTS when the identifier has an account; INVALID_ARGUMENT for a bad
   // identifier, an empty or too long name, or an unknown group.
   rpc CreateStaff(CreateStaffRequest) returns (CreateStaffResponse);
-  // ListStaff returns the staff accounts, newest first.
+  // ListStaff returns the staff accounts and the owners, newest first.
   rpc ListStaff(ListStaffRequest) returns (ListStaffResponse);
   // SetStaffGroups replaces the groups of a staff account. Taking a group away
   // revokes every session of the person; adding one revokes none, and the new right
   // works after the next token refresh. NOT_FOUND unless the account has the role
-  // staff; INVALID_ARGUMENT for an unknown or archived group or more than 20.
+  // staff; INVALID_ARGUMENT for an unknown or archived group or more than 20;
+  // FAILED_PRECONDITION after EndStaff.
   rpc SetStaffGroups(SetStaffGroupsRequest) returns (SetStaffGroupsResponse);
   // CreateStaffGroup creates a group. INVALID_ARGUMENT for an unknown permission, one
   // that only the owner holds, or a change permission without its view permission;
@@ -654,6 +655,101 @@ service StaffService {
   rpc CreateStaffGroup(CreateStaffGroupRequest) returns (CreateStaffGroupResponse);
   // ListStaffGroups returns the groups in use, by name.
   rpc ListStaffGroups(ListStaffGroupsRequest) returns (ListStaffGroupsResponse);
+  // GetStaff returns one staff account or owner. NOT_FOUND for any other account.
+  rpc GetStaff(GetStaffRequest) returns (GetStaffResponse);
+  // UpdateStaffGroup replaces name, description and permissions of a group in use, with
+  // the rules of CreateStaffGroup. Taking a permission away revokes every session of
+  // the members. NOT_FOUND for an unknown or archived group.
+  rpc UpdateStaffGroup(UpdateStaffGroupRequest) returns (UpdateStaffGroupResponse);
+  // ArchiveStaffGroup takes a group out of use: its members leave it, their sessions
+  // are revoked and its name is free again. NOT_FOUND for an unknown or archived group.
+  rpc ArchiveStaffGroup(ArchiveStaffGroupRequest) returns (ArchiveStaffGroupResponse);
+  // EndStaff ends the employment of a person: no groups, status BANNED with the reason
+  // employment_ended, sessions revoked. FAILED_PRECONDITION for an owner, who must
+  // first stop being one, and when it has already ended.
+  rpc EndStaff(EndStaffRequest) returns (EndStaffResponse);
+  // RestoreStaff takes back EndStaff. The person starts without groups and with a new
+  // one-time password, so the old password never works again. FAILED_PRECONDITION
+  // unless the employment has ended.
+  rpc RestoreStaff(RestoreStaffRequest) returns (RestoreStaffResponse);
+  // ResetStaffPassword gives a new one-time password and revokes every session.
+  // FAILED_PRECONDITION for the caller itself and after EndStaff.
+  rpc ResetStaffPassword(ResetStaffPasswordRequest) returns (ResetStaffPasswordResponse);
+  // SetOwner makes an active staff member an owner of the marketplace or takes that
+  // back; the person stays staff. Taking it back revokes every session.
+  // FAILED_PRECONDITION when no other active owner is left, for an account that is not
+  // active, that waits for its deletion, or that also sells.
+  rpc SetOwner(SetOwnerRequest) returns (SetOwnerResponse);
+}
+
+message GetStaffRequest {
+  string user_id = 1;
+}
+
+message GetStaffResponse {
+  StaffMember member = 1;
+}
+
+message UpdateStaffGroupRequest {
+  string group_id = 1;
+  // 1 to 60 characters.
+  string name = 2;
+  // At most 300 characters.
+  string description = 3;
+  // 1 to 50 names; replaces the present ones.
+  repeated string permissions = 4;
+}
+
+message UpdateStaffGroupResponse {
+  StaffGroup group = 1;
+  int32 sessions_revoked = 2;
+}
+
+message ArchiveStaffGroupRequest {
+  string group_id = 1;
+}
+
+message ArchiveStaffGroupResponse {
+  int32 sessions_revoked = 1;
+}
+
+message EndStaffRequest {
+  string user_id = 1;
+}
+
+message EndStaffResponse {
+  StaffMember member = 1;
+  int32 sessions_revoked = 2;
+}
+
+message RestoreStaffRequest {
+  string user_id = 1;
+}
+
+message RestoreStaffResponse {
+  StaffMember member = 1;
+  // One-time secret, shown once. Never log it.
+  string one_time_password = 2;
+}
+
+message ResetStaffPasswordRequest {
+  string user_id = 1;
+}
+
+message ResetStaffPasswordResponse {
+  // One-time secret, shown once. Never log it.
+  string one_time_password = 1;
+  int32 sessions_revoked = 2;
+}
+
+message SetOwnerRequest {
+  string user_id = 1;
+  bool owner = 2;
+}
+
+message SetOwnerResponse {
+  StaffMember member = 1;
+  int32 sessions_revoked = 2;
 }
 
 message StaffGroup {
@@ -681,6 +777,10 @@ message StaffMember {
   google.protobuf.Timestamp created_at = 6;
   // Unset when the person has never signed in.
   google.protobuf.Timestamp last_login_at = 7;
+  // The account has the role admin.
+  bool is_owner = 8;
+  // EndStaff was called and not taken back.
+  bool employment_ended = 9;
 }
 
 message CreateStaffRequest {
