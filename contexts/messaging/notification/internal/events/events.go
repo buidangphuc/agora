@@ -80,6 +80,10 @@ func apply(ctx context.Context, pool TxBeginner, name, eventID string, effect fu
 }
 
 func notifyRespectingPrefs(ctx context.Context, tx pgx.Tx, logger *slog.Logger, n *notificationv1.Notification) error {
+	return notifyFromRespectingPrefs(ctx, tx, logger, n, "")
+}
+
+func notifyFromRespectingPrefs(ctx context.Context, tx pgx.Tx, logger *slog.Logger, n *notificationv1.Notification, actorID string) error {
 	prefs, err := store.NewPrefs(tx).Get(ctx, n.GetUserId())
 	if err != nil && !errors.Is(err, store.ErrPrefsNotFound) {
 		return fmt.Errorf("read prefs: %w", err)
@@ -88,7 +92,7 @@ func notifyRespectingPrefs(ctx context.Context, tx pgx.Tx, logger *slog.Logger, 
 		logger.InfoContext(ctx, "notification skipped: type disabled by user", "type", n.GetType().String())
 		return nil
 	}
-	if _, err := store.NewNotifications(tx).CreateNotification(ctx, n); err != nil {
+	if _, err := store.NewNotifications(tx).CreateNotificationFrom(ctx, n, actorID); err != nil {
 		return fmt.Errorf("create notification: %w", err)
 	}
 	return nil
