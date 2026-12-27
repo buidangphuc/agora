@@ -426,6 +426,9 @@ services:
       mc alias set local http://minio:9000 minioadmin minioadmin;
       mc mb --ignore-existing local/listing-images;
       mc anonymous set download local/listing-images;
+      mc mb --ignore-existing local/shop-images;
+      printf '%s' '{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"AWS\":[\"*\"]},\"Action\":[\"s3:GetObject\"],\"Resource\":[\"arn:aws:s3:::shop-images/*\"]}]}' > /tmp/read-shop-images.json;
+      mc anonymous set-json /tmp/read-shop-images.json local/shop-images;
       mc mb --ignore-existing local/mlflow-artifacts;
       mc mb --ignore-existing local/langfuse-events;
       exit 0
