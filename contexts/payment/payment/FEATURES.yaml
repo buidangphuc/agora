@@ -713,7 +713,7 @@ features:
     api:
       exercised: [payment.v1.ProcessMockPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
     acceptance:
-      - "When a seller's 500000 credit has passed the hold window and been paid out in full, and the seller then refunds 200000 of that payment"
+      - "When a seller's 500000 credit has been released by the closed returns of its order and paid out in full, and the seller then refunds 200000 of that payment"
       - "Then the refund succeeds, the seller's ledger has one `REFUND_DEDUCTION` of -200000, and `GetWalletBalance` is -200000"
     tags: [fintech, destructive]
     status: not-testable
@@ -1913,7 +1913,7 @@ features:
     tags: [fintech, destructive]
     status: automated
     covered_by: "admin/payout_queue.feature::Payout queue: An admin completes one payout and rejects the other"
-    notes: "The scenario requests two payouts and reads their PAYOUT entries in the ledger. It waits the payout hold window out: e2e/compose/standing.yaml (PAYOUT_HOLD_WINDOW=20s), serial lane (@destructive)."
+    notes: "The scenario requests two payouts and reads their PAYOUT entries in the ledger. It waits for the returns of the order to close: RETURN_WINDOW=20s on order in e2e/compose/standing.yaml, serial lane (@destructive)."
 
   # ---- payment-admin-refund-audit (initiative q3-audit-log): written from the spec; e2e red until payment audits admin refunds.
   - id: payment.praa-admin-refund-writes-one-audit-event-and-refunds
@@ -4024,7 +4024,7 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "Given S has ledger credits of 100000 outside the hold window and T has ledger credits of 900000"
+      - "Given S has ledger released credits of 100000 and T has ledger credits of 900000"
       - "When the service calls `GetPayoutObligations` for S"
       - "Then `available_balance` is 100000 and `held_balance` is 0"
     tags: [payment, user-erasure, unit]
@@ -6396,7 +6396,7 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "Given seller S with a 200000 PENDING payout and a remaining available balance of 100000 outside the hold window"
+      - "Given seller S with a 200000 PENDING payout and a remaining available balance of 100000 whose returns are closed"
       - "When the payout is resolved REJECTED"
       - "Then `pending_payouts` is 0 and `available_balance` is 300000"
     tags: [fintech, unit]
