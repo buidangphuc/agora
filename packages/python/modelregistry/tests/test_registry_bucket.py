@@ -17,4 +17,10 @@ def test_minio_init_only_creates_the_registry_bucket() -> None:
         "mc mb --ignore-existing local/mlflow-artifacts"
     ]
     verbs = {tuple(s.split()[:2]) for s in statements}
-    assert verbs == {("mc", "alias"), ("mc", "mb"), ("mc", "anonymous"), ("exit", "0")}
+    assert verbs == {
+        ("mc", "alias"),
+        ("mc", "mb"),
+        ("mc", "anonymous"),
+        ("printf", "'%s'"),
+        ("exit", "0"),
+    }
