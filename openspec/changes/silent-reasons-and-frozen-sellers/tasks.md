@@ -1,9 +1,9 @@
 ## 1. Notification
 
-- [ ] 1.1 Red: each typed reason gives its Vietnamese label; `SELLER_ENFORCEMENT` sends nothing
-- [ ] 1.2 `listing_decision.go` reads the enum
-- [ ] 1.3 Red: erasure of a sender, late chat event, race, purge, old rows
-- [ ] 1.4 Migration 0002, `actor_id`, hash, neutral text, purge after 14 days
+- [x] 1.1 Red: each typed reason gives its Vietnamese label; `SELLER_ENFORCEMENT` sends nothing
+- [x] 1.2 `listing_decision.go` reads the enum
+- [x] 1.3 Red: erasure of a sender, late chat event, race, purge, old rows
+- [x] 1.4 Migration 0002, `actor_id`, hash, neutral text, purge after 14 days
 
 ## 2. Promotion
 
