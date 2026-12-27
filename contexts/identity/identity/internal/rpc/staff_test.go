@@ -107,7 +107,7 @@ func (e staffRPC) count(t *testing.T, table string) int {
 	return n
 }
 
-func wantCode(t *testing.T, err error, want codes.Code) {
+func wantStatus(t *testing.T, err error, want codes.Code) {
 	t.Helper()
 	if status.Code(err) != want {
 		t.Errorf("code = %v (%v), want %v", status.Code(err), err, want)

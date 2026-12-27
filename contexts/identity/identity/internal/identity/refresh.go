@@ -49,6 +49,11 @@ func (s *AuthService) successorToken(presented string) string {
 	return base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
 }
 
+// SessionRevokedEvent builds the outbox rows for sessions that another package revokes.
+func (s *AuthService) SessionRevokedEvent(ctx context.Context, now time.Time) store.EnqueueFn {
+	return s.revokedEvent(ctx, now)
+}
+
 // revokedEvent builds the SessionRevoked outbox row for a session revoked by refresh.
 func (s *AuthService) revokedEvent(ctx context.Context, now time.Time) store.EnqueueFn {
 	return sessionRevokedEnqueue(requestIDFromCtx(ctx), now, s.ttl)

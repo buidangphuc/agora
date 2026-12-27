@@ -2,13 +2,10 @@ package identity
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/base64"
 	"errors"
 	"time"
 
 	"github.com/google/uuid"
-	"golang.org/x/crypto/bcrypt"
 
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/authz"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
@@ -29,12 +26,7 @@ func (s *AuthService) CreateLabeler(ctx context.Context, actorID, identifier str
 	} else if !errors.Is(err, store.ErrNotFound) {
 		return "", "", err
 	}
-	raw := make([]byte, 16)
-	if _, err := rand.Read(raw); err != nil {
-		return "", "", err
-	}
-	otp := base64.RawURLEncoding.EncodeToString(raw)
-	hash, err := bcrypt.GenerateFromPassword([]byte(otp), bcrypt.DefaultCost)
+	otp, hash, err := NewOneTimePassword()
 	if err != nil {
 		return "", "", err
 	}
@@ -52,7 +44,7 @@ func (s *AuthService) CreateLabeler(ctx context.Context, actorID, identifier str
 			Phone:              login.Phone,
 			Email:              login.Email,
 			EmailVerifiedAt:    confirmedAt,
-			PasswordHash:       string(hash),
+			PasswordHash:       hash,
 			Roles:              []string{authz.RoleLabeler},
 			MustChangePassword: true,
 		})

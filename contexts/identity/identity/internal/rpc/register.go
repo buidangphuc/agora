@@ -17,6 +17,7 @@ type Handlers struct {
 	Privacy *PrivacyHandler
 	Consent *ConsentLookupHandler
 	Mail    *AccountMailHandler
+	Staff   *StaffHandler
 }
 
 func Register(srv *grpc.Server, h Handlers) {
@@ -35,6 +36,9 @@ func Register(srv *grpc.Server, h Handlers) {
 	}
 	if h.Admin != nil {
 		srv.RegisterService(g(&identityv1.AccountAdminService_ServiceDesc), h.Admin)
+	}
+	if h.Staff != nil {
+		srv.RegisterService(g(&identityv1.StaffService_ServiceDesc), h.Staff)
 	}
 	if h.Privacy != nil {
 		srv.RegisterService(g(&identityv1.PrivacyService_ServiceDesc), h.Privacy)

@@ -1,0 +1,146 @@
+// Package staff holds the rules of staff accounts and their groups.
+package staff
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"strings"
+	"time"
+	"unicode"
+	"unicode/utf8"
+
+	"github.com/google/uuid"
+
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/authz"
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/identity"
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
+	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
+)
+
+const (
+	maxGroupName       = 60
+	maxDescription     = 300
+	maxPermissions     = 50
+	maxGroupsPerMember = 20
+	maxDisplayName     = 100
+)
+
+// Store is the persistence of staff accounts and groups.
+type Store interface {
+	GetByLogin(ctx context.Context, login store.LoginID) (store.User, error)
+	CreateStaff(ctx context.Context, u store.User, groupIDs []string, actor string, now time.Time, inTx func(context.Context) error) (store.StaffMember, error)
+	ListStaff(ctx context.Context, cursor string, limit int) ([]store.StaffMember, string, error)
+	SetStaffGroups(ctx context.Context, userID string, groupIDs []string, actor string, now time.Time, revoke store.EnqueueFn,
+		inTx func(ctx context.Context, added, removed []string) error) (store.StaffMember, int, error)
+	CreateStaffGroup(ctx context.Context, g store.StaffGroup, inTx func(context.Context) error) (store.StaffGroup, error)
+	ListStaffGroups(ctx context.Context) ([]store.StaffGroup, error)
+}
+
+// Sessions builds the outbox rows of revoked sessions.
+type Sessions interface {
+	SessionRevokedEvent(ctx context.Context, now time.Time) store.EnqueueFn
+}
+
+type Service struct {
+	store    Store
+	gate     *auditx.Gate
+	sessions Sessions
+}
+
+func NewService(s Store, gate *auditx.Gate, sessions Sessions) *Service {
+	return &Service{store: s, gate: gate, sessions: sessions}
+}
+
+func (s *Service) audit(ctx context.Context, actorID, action, targetType, targetID string, metadata map[string]string) error {
+	ev := auditx.Event{ActorID: actorID, Action: action, TargetType: targetType, TargetID: targetID, Metadata: metadata}
+	return s.gate.Do(ctx, ev, func(context.Context) error { return nil })
+}
+
+func (s *Service) CreateStaff(ctx context.Context, actorID, identifier, displayName string, groupIDs []string) (store.StaffMember, string, error) {
+	login, _ := identity.ParseLoginID(identifier)
+	name := strings.TrimSpace(displayName)
+	groups := unique(groupIDs)
+	if login == (store.LoginID{}) || !validName(name, maxDisplayName) || len(groups) > maxGroupsPerMember {
+		return store.StaffMember{}, "", identity.ErrInvalidInput
+	}
+	if _, err := s.store.GetByLogin(ctx, login); err == nil {
+		return store.StaffMember{}, "", store.ErrConflict
+	} else if !errors.Is(err, store.ErrNotFound) {
+		return store.StaffMember{}, "", err
+	}
+	password, hash, err := identity.NewOneTimePassword()
+	if err != nil {
+		return store.StaffMember{}, "", err
+	}
+	now := time.Now()
+	u := store.User{
+		ID: uuid.NewString(), Phone: login.Phone, Email: login.Email, DisplayName: name,
+		PasswordHash: hash, Roles: []string{authz.RoleStaff}, MustChangePassword: true,
+	}
+	if login.Email != "" {
+		u.EmailVerifiedAt = now
+	}
+	member, err := s.store.CreateStaff(ctx, u, groups, actorID, now, func(ctx context.Context) error {
+		return s.audit(ctx, actorID, auditx.ActionStaffCreate, auditx.TargetUser, u.ID,
+			map[string]string{"role": authz.RoleStaff, "group_ids": strings.Join(groups, ",")})
+	})
+	if err != nil {
+		return store.StaffMember{}, "", err
+	}
+	return member, password, nil
+}
+
+func (s *Service) ListStaff(ctx context.Context, cursor string, limit int) ([]store.StaffMember, string, error) {
+	return s.store.ListStaff(ctx, cursor, limit)
+}
+
+func (s *Service) SetStaffGroups(ctx context.Context, actorID, userID string, groupIDs []string) (store.StaffMember, int, error) {
+	groups := unique(groupIDs)
+	if len(groups) > maxGroupsPerMember {
+		return store.StaffMember{}, 0, identity.ErrInvalidInput
+	}
+	now := time.Now()
+	return s.store.SetStaffGroups(ctx, userID, groups, actorID, now, s.sessions.SessionRevokedEvent(ctx, now),
+		func(ctx context.Context, added, removed []string) error {
+			return s.audit(ctx, actorID, auditx.ActionStaffSetGroups, auditx.TargetUser, userID,
+				map[string]string{"added": strings.Join(added, ","), "removed": strings.Join(removed, ",")})
+		})
+}
+
+func (s *Service) CreateGroup(ctx context.Context, actorID, name, description string, permissions []string) (store.StaffGroup, error) {
+	name = strings.TrimSpace(name)
+	description = strings.TrimSpace(description)
+	wanted := unique(permissions)
+	if !validName(name, maxGroupName) || !utf8.ValidString(description) || utf8.RuneCountInString(description) > maxDescription ||
+		len(wanted) == 0 || len(wanted) > maxPermissions {
+		return store.StaffGroup{}, identity.ErrInvalidInput
+	}
+	for _, p := range wanted {
+		view := staffperm.ViewOf(p)
+		if !staffperm.Grantable(p) || (view != "" && !slices.Contains(wanted, view)) {
+			return store.StaffGroup{}, identity.ErrInvalidInput
+		}
+	}
+	g := store.StaffGroup{ID: uuid.NewString(), Name: name, Description: description, Permissions: wanted, CreatedBy: actorID, CreatedAt: time.Now()}
+	return s.store.CreateStaffGroup(ctx, g, func(ctx context.Context) error {
+		return s.audit(ctx, actorID, auditx.ActionStaffGroupCreate, auditx.TargetStaffGroup, g.ID,
+			map[string]string{"permissions": strings.Join(wanted, ",")})
+	})
+}
+
+func (s *Service) ListGroups(ctx context.Context) ([]store.StaffGroup, error) {
+	return s.store.ListStaffGroups(ctx)
+}
+
+func unique(values []string) []string {
+	out := slices.Clone(values)
+	slices.Sort(out)
+	return slices.Compact(out)
+}
+
+func validName(name string, limit int) bool {
+	return name != "" && utf8.ValidString(name) && utf8.RuneCountInString(name) <= limit &&
+		!strings.ContainsFunc(name, func(r rune) bool { return unicode.IsControl(r) || unicode.Is(unicode.Bidi_Control, r) })
+}

@@ -6,8 +6,10 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"errors"
+	"slices"
 	"time"
 
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/authz"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/handoffstatus"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
@@ -81,6 +83,9 @@ func (s *AuthService) Mint(ctx context.Context, sourceSID string, target identit
 	}
 	if u.Status != store.StatusActive {
 		return MintResult{}, ErrAccountLocked
+	}
+	if slices.Contains(u.Roles, authz.RoleStaff) {
+		return MintResult{}, handoffstatus.StaffRefused()
 	}
 
 	raw := make([]byte, 32)
