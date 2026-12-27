@@ -56,7 +56,7 @@ func TestTheSweepClosesOnlyOrdersWithoutAnOpenReturn(t *testing.T) {
 	cash := func(id string, share int64, valued bool) string {
 		exec(`UPDATE orders SET paid_at = NULL, xu_amount = $2 WHERE id = $1`, id, share)
 		if valued {
-			exec(`UPDATE order_returns SET valued_at = now() WHERE order_id = $1`, id)
+			exec(`UPDATE order_returns SET valued_at = now(), cash_part = refund_amount WHERE order_id = $1`, id)
 		}
 		return id
 	}

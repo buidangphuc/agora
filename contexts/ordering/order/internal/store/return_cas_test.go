@@ -9,6 +9,8 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
@@ -49,7 +51,31 @@ func newReturnOrder(ctx context.Context, t *testing.T, f returnFixture, total in
 	if o, err = f.orders.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusPaid, fromPending, ""); err != nil {
 		t.Fatal(err)
 	}
+	return shipped(ctx, t, f.orders, o)
+}
+
+func shipped(ctx context.Context, t *testing.T, orders store.OrderRepository, o store.Order) store.Order {
+	t.Helper()
+	o, err := orders.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped, fromPendingPaid, "")
+	if err != nil {
+		t.Fatal(err)
+	}
 	return o
+}
+
+func requestOnShipped(ctx context.Context, pool *pgxpool.Pool, returns store.ReturnRepository, ret store.OrderReturn, total int64) (store.OrderReturn, error) {
+	var was int32
+	if err := pool.QueryRow(ctx, `SELECT status FROM orders WHERE id = $1`, ret.OrderID).Scan(&was); err != nil {
+		return store.OrderReturn{}, err
+	}
+	if _, err := pool.Exec(ctx, `UPDATE orders SET status = 3 WHERE id = $1`, ret.OrderID); err != nil {
+		return store.OrderReturn{}, err
+	}
+	created, err := returns.CreateReturnCapped(ctx, ret, total, time.Now())
+	if _, rerr := pool.Exec(ctx, `UPDATE orders SET status = $2 WHERE id = $1`, ret.OrderID, was); rerr != nil {
+		return store.OrderReturn{}, rerr
+	}
+	return created, err
 }
 
 func newReturn(ctx context.Context, t *testing.T, f returnFixture, o store.Order, amount int64) store.OrderReturn {
@@ -57,7 +83,7 @@ func newReturn(ctx context.Context, t *testing.T, f returnFixture, o store.Order
 	r, err := f.returns.CreateReturnCapped(ctx, store.OrderReturn{
 		OrderID: o.ID, BuyerID: o.BuyerID,
 		SellerID: o.SellerID, Reason: "broken", RefundAmount: amount,
-	}, o.TotalAmount)
+	}, o.TotalAmount, time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -167,7 +193,7 @@ func runReturnRepoContract(t *testing.T, f returnFixture) {
 				_, err := f.returns.CreateReturnCapped(ctx, store.OrderReturn{
 					OrderID: o.ID, BuyerID: o.BuyerID,
 					SellerID: o.SellerID, Reason: "r", RefundAmount: 100000,
-				}, o.TotalAmount)
+				}, o.TotalAmount, time.Now())
 				mu.Lock()
 				defer mu.Unlock()
 				switch {
@@ -203,7 +229,7 @@ func runReturnRepoContract(t *testing.T, f returnFixture) {
 		if _, err := f.returns.CreateReturnCapped(ctx, store.OrderReturn{
 			OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID,
 			Reason: "r", RefundAmount: 300000,
-		}, o.TotalAmount); !errors.Is(err, store.ErrReturnExceedsRemainder) {
+		}, o.TotalAmount, time.Now()); !errors.Is(err, store.ErrReturnExceedsRemainder) {
 			t.Fatalf("want ErrReturnExceedsRemainder, got %v", err)
 		}
 		// No amount defaults to the remainder.
@@ -214,13 +240,13 @@ func runReturnRepoContract(t *testing.T, f returnFixture) {
 		if _, err := f.returns.CreateReturnCapped(ctx, store.OrderReturn{
 			OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID,
 			Reason: "r",
-		}, o.TotalAmount); !errors.Is(err, store.ErrNoReturnableRemainder) {
+		}, o.TotalAmount, time.Now()); !errors.Is(err, store.ErrNoReturnableRemainder) {
 			t.Fatalf("want ErrNoReturnableRemainder, got %v", err)
 		}
 		if _, err := f.returns.CreateReturnCapped(ctx, store.OrderReturn{
 			OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID,
 			Reason: "r", RefundAmount: 1,
-		}, o.TotalAmount); !errors.Is(err, store.ErrReturnExceedsRemainder) {
+		}, o.TotalAmount, time.Now()); !errors.Is(err, store.ErrReturnExceedsRemainder) {
 			t.Fatalf("a positive amount with nothing left: want ErrReturnExceedsRemainder, got %v", err)
 		}
 		if _, err := f.returns.TransitionReturn(ctx, first.ID, P, J); err != nil {

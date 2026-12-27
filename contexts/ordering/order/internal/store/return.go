@@ -27,6 +27,8 @@ var (
 	// without an amount when the order's non-rejected returns already cover its total.
 	ErrNoReturnableRemainder  = errors.New("order has no returnable amount left")
 	ErrReturnEndingNotAllowed = errors.New("return ending does not match how the order was paid")
+	ErrOrderNotReturnable     = errors.New("order is not in a returnable status")
+	ErrReturnWindowClosed     = errors.New("return window closed")
 )
 
 type ReturnStatus int32
@@ -76,7 +78,9 @@ type ReturnRepository interface {
 	// FOR UPDATE in Postgres, the repository mutex in memory). It returns
 	// ErrReturnExceedsRemainder, ErrNoReturnableRemainder or ErrOrderNotFound.
 	// orderTotal is the order's value, money plus xu, which never changes after placement.
-	CreateReturnCapped(ctx context.Context, ret OrderReturn, orderTotal int64) (OrderReturn, error)
+	CreateReturnCapped(ctx context.Context, ret OrderReturn, orderTotal int64, now time.Time) (OrderReturn, error)
+	ListClosableOrders(ctx context.Context, now time.Time, limit int) ([]string, error)
+	CloseReturns(ctx context.Context, orderID string, now time.Time) (bool, error)
 	GetReturn(ctx context.Context, id string) (OrderReturn, error)
 	GetReturnByOrderID(ctx context.Context, orderID string) (OrderReturn, error)
 	ListReturnsByBuyer(ctx context.Context, buyerID string) ([]OrderReturn, error)
@@ -123,6 +127,7 @@ type ReturnOutboxBuilder func(ret OrderReturn, currency string) (outbox.Row, err
 type ReturnRepoOption func(*returnRepoConfig)
 
 type returnRepoConfig struct {
+	closedOutbox       ReturnsClosedOutboxBuilder
 	refundedOutbox     RefundOutboxBuilder
 	requestedOutbox    ReturnOutboxBuilder
 	settledOutbox      ReturnOutboxBuilder
@@ -170,6 +175,20 @@ func newReturnRepoConfig(opts []ReturnRepoOption) returnRepoConfig {
 		o(&c)
 	}
 	return c
+}
+
+func checkReturnable(status OrderStatus, windowEndsAt, closedAt *time.Time, now time.Time) error {
+	switch {
+	case closedAt != nil:
+		return ErrReturnWindowClosed
+	case status == OrderStatusShipped:
+		return nil
+	case status != OrderStatusCompleted:
+		return ErrOrderNotReturnable
+	case windowEndsAt != nil && !now.Before(*windowEndsAt):
+		return ErrReturnWindowClosed
+	}
+	return nil
 }
 
 // ReturnRemainder applies the cap rule to the sum of the order's non-rejected
@@ -242,7 +261,7 @@ func (r *PostgresReturnRepository) CreateReturn(ctx context.Context, ret OrderRe
 	return ret, nil
 }
 
-func (r *PostgresReturnRepository) CreateReturnCapped(ctx context.Context, ret OrderReturn, orderTotal int64) (OrderReturn, error) {
+func (r *PostgresReturnRepository) CreateReturnCapped(ctx context.Context, ret OrderReturn, orderTotal int64, now time.Time) (OrderReturn, error) {
 	PrepareReturn(&ret, r.autoApproveAfter)
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -252,12 +271,17 @@ func (r *PostgresReturnRepository) CreateReturnCapped(ctx context.Context, ret O
 
 	// The order row lock serialises every capped create of this order, so the sum
 	// below always sees the returns committed before it.
-	var locked, currency string
-	if err := tx.QueryRow(ctx, `SELECT id, currency FROM orders WHERE id = $1 FOR UPDATE`, ret.OrderID).Scan(&locked, &currency); err != nil {
+	var currency string
+	var status int32
+	var windowEndsAt, closedAt *time.Time
+	if err := tx.QueryRow(ctx, `SELECT currency, status, return_window_ends_at, returns_closed_at FROM orders WHERE id = $1 FOR UPDATE`, ret.OrderID).Scan(&currency, &status, &windowEndsAt, &closedAt); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return OrderReturn{}, ErrOrderNotFound
 		}
 		return OrderReturn{}, fmt.Errorf("lock order %q: %w", ret.OrderID, err)
+	}
+	if err := checkReturnable(OrderStatus(status), windowEndsAt, closedAt, now); err != nil {
+		return OrderReturn{}, err
 	}
 	taken, err := takenAmount(ctx, tx, ret.OrderID)
 	if err != nil {
