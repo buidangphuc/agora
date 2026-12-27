@@ -48,7 +48,7 @@ routing:                 # globs (fnmatch) on changed paths that tag a change NE
     - "{seller}/src/lib/gateway/client*"
     - "{admin}/src/lib/gateway/client*"
     - "{admin}/src/app/admin/layout*"
-    - "{admin}/src/components/shell/nav.ts"
+    - "{admin}/src/domain/areas.ts"
     - "{admin}/src/features/*actions*"
     - "go.mod"
     - "go.sum"

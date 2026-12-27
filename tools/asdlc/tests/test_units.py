@@ -237,7 +237,7 @@ def test_a_risk_tag_with_fewer_files_than_the_floor_fails():
     "{gateway}/internal/revocation/denylist.go",
     "{gateway}/internal/revocation/consumer.go",
     "{admin}/src/app/admin/layout.tsx",
-    "{admin}/src/components/shell/nav.ts",
+    "{admin}/src/domain/areas.ts",
     "{admin}/src/features/admin/kycActions.ts",
     "{admin}/src/features/dispute/actions.ts",
     "{go-sdk}/pkg/upstream/upstream.go",
