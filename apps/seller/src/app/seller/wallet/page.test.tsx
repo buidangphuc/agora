@@ -55,4 +55,16 @@ describe("/seller/wallet money", () => {
     ).toBeInTheDocument();
     expect(document.body.textContent).not.toContain("₫800.000");
   });
+
+  it("shows the debt of a negative balance", async () => {
+    vi.mocked(getWalletBalance).mockResolvedValue({
+      balance: -199000,
+      withdrawable: 0,
+      held: 0,
+    });
+    render(await SellerWalletPage({ searchParams: Promise.resolve({}) }));
+    expect(screen.getByText("Đang nợ").parentElement).toHaveTextContent(
+      "₫199.000",
+    );
+  });
 });
