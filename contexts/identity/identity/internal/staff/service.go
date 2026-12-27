@@ -4,6 +4,7 @@ package staff
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -32,6 +33,13 @@ const (
 type Store interface {
 	GetByLogin(ctx context.Context, login store.LoginID) (store.User, error)
 	CreateStaff(ctx context.Context, u store.User, groupIDs []string, actor string, now time.Time, inTx func(context.Context) error) (store.StaffMember, error)
+	GetStaff(ctx context.Context, userID string) (store.StaffMember, error)
+	EndStaff(ctx context.Context, userID string, now time.Time, revoke store.EnqueueFn, changed store.StatusEnqueueFn,
+		inTx func(ctx context.Context, removed []string) error) (store.StaffMember, int, error)
+	RestoreStaff(ctx context.Context, userID, passwordHash string, now time.Time, changed store.StatusEnqueueFn,
+		inTx func(context.Context) error) (store.StaffMember, error)
+	ResetStaffPassword(ctx context.Context, userID, passwordHash string, revoke store.EnqueueFn, inTx func(context.Context) error) (int, error)
+	SetOwner(ctx context.Context, userID string, owner bool, revoke store.EnqueueFn, inTx func(context.Context) error) (store.StaffMember, int, error)
 	ListStaff(ctx context.Context, cursor string, limit int) ([]store.StaffMember, string, error)
 	SetStaffGroups(ctx context.Context, userID string, groupIDs []string, actor string, now time.Time, revoke store.EnqueueFn,
 		inTx func(ctx context.Context, added, removed []string) error) (store.StaffMember, int, error)
@@ -41,9 +49,10 @@ type Store interface {
 	ArchiveStaffGroup(ctx context.Context, id string, now time.Time, revoke store.EnqueueFn, inTx store.GroupAuditFn) (int, error)
 }
 
-// Sessions builds the outbox rows of revoked sessions.
 type Sessions interface {
 	SessionRevokedEvent(ctx context.Context, now time.Time) store.EnqueueFn
+	StatusChangedEvent(ctx context.Context) store.StatusEnqueueFn
+	ClearLoginBackoff(ctx context.Context, userID string)
 }
 
 type Service struct {
@@ -97,6 +106,59 @@ func (s *Service) CreateStaff(ctx context.Context, actorID, identifier, displayN
 
 func (s *Service) ListStaff(ctx context.Context, cursor string, limit int) ([]store.StaffMember, string, error) {
 	return s.store.ListStaff(ctx, cursor, limit)
+}
+
+func (s *Service) GetStaff(ctx context.Context, userID string) (store.StaffMember, error) {
+	return s.store.GetStaff(ctx, userID)
+}
+
+func (s *Service) EndStaff(ctx context.Context, actorID, userID string) (store.StaffMember, int, error) {
+	now := time.Now()
+	return s.store.EndStaff(ctx, userID, now, s.sessions.SessionRevokedEvent(ctx, now), s.sessions.StatusChangedEvent(ctx),
+		func(ctx context.Context, removed []string) error {
+			return s.audit(ctx, actorID, auditx.ActionStaffEnd, auditx.TargetUser, userID,
+				map[string]string{"removed": strings.Join(removed, ",")})
+		})
+}
+
+func (s *Service) RestoreStaff(ctx context.Context, actorID, userID string) (store.StaffMember, string, error) {
+	password, hash, err := identity.NewOneTimePassword()
+	if err != nil {
+		return store.StaffMember{}, "", err
+	}
+	member, err := s.store.RestoreStaff(ctx, userID, hash, time.Now(), s.sessions.StatusChangedEvent(ctx), func(ctx context.Context) error {
+		return s.audit(ctx, actorID, auditx.ActionStaffRestore, auditx.TargetUser, userID, nil)
+	})
+	if err != nil {
+		return store.StaffMember{}, "", err
+	}
+	s.sessions.ClearLoginBackoff(ctx, userID)
+	return member, password, nil
+}
+
+func (s *Service) ResetPassword(ctx context.Context, actorID, userID string) (string, int, error) {
+	if actorID == userID {
+		return "", 0, fmt.Errorf("%w: change your own password instead", store.ErrStaffState)
+	}
+	password, hash, err := identity.NewOneTimePassword()
+	if err != nil {
+		return "", 0, err
+	}
+	revoked, err := s.store.ResetStaffPassword(ctx, userID, hash, s.sessions.SessionRevokedEvent(ctx, time.Now()), func(ctx context.Context) error {
+		return s.audit(ctx, actorID, auditx.ActionStaffResetPassword, auditx.TargetUser, userID, nil)
+	})
+	if err != nil {
+		return "", 0, err
+	}
+	s.sessions.ClearLoginBackoff(ctx, userID)
+	return password, revoked, nil
+}
+
+func (s *Service) SetOwner(ctx context.Context, actorID, userID string, owner bool) (store.StaffMember, int, error) {
+	return s.store.SetOwner(ctx, userID, owner, s.sessions.SessionRevokedEvent(ctx, time.Now()), func(ctx context.Context) error {
+		return s.audit(ctx, actorID, auditx.ActionStaffSetOwner, auditx.TargetUser, userID,
+			map[string]string{"owner": strconv.FormatBool(owner)})
+	})
 }
 
 func (s *Service) SetStaffGroups(ctx context.Context, actorID, userID string, groupIDs []string) (store.StaffMember, int, error) {

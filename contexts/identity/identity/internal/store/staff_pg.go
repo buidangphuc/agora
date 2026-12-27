@@ -194,6 +194,9 @@ func (r *PostgresUserRepository) setStaffGroupsOnce(ctx context.Context, userID 
 	if !slices.Contains(u.Roles, authz.RoleStaff) {
 		return StaffMember{}, 0, ErrNotFound
 	}
+	if u.EmploymentEnded() {
+		return StaffMember{}, 0, fmt.Errorf("%w: the employment has ended", ErrStaffState)
+	}
 	var current []string
 	if err := tx.QueryRow(ctx, membershipsOfUserID, userID).Scan(&current); err != nil {
 		return StaffMember{}, 0, fmt.Errorf("read memberships: %w", err)
@@ -246,8 +249,8 @@ func (r *PostgresUserRepository) ListStaff(ctx context.Context, cursor string, l
 		return nil, "", err
 	}
 	rows, err := r.pool.Query(ctx, `SELECT `+userColumns+` FROM users
-		WHERE $1 = ANY(roles) AND ($2::timestamptz IS NULL OR (created_at, id) < ($2::timestamptz, $3::text))
-		ORDER BY created_at DESC, id DESC LIMIT $4`, authz.RoleStaff, nullTime(createdAt), id, limit+1)
+		WHERE roles && $1::text[] AND ($2::timestamptz IS NULL OR (created_at, id) < ($2::timestamptz, $3::text))
+		ORDER BY created_at DESC, id DESC LIMIT $4`, []string{authz.RoleStaff, authz.RoleAdmin}, nullTime(createdAt), id, limit+1)
 	if err != nil {
 		return nil, "", fmt.Errorf("list staff: %w", err)
 	}

@@ -76,6 +76,14 @@ func (s *AuthService) statusEvent(ctx context.Context, reasonOverride string) st
 	}
 }
 
+func (s *AuthService) StatusChangedEvent(ctx context.Context) store.StatusEnqueueFn {
+	return s.statusEvent(ctx, "")
+}
+
+func (s *AuthService) ClearLoginBackoff(ctx context.Context, userID string) {
+	s.clearBackoffOf(ctx, userID)
+}
+
 // SetUserStatus: validate, load, preconditions, audit, transaction.
 func (s *AuthService) SetUserStatus(ctx context.Context, actorID, userID, status, reasonCode, note string, until *time.Time) (store.StatusResult, error) {
 	now := s.clock()
