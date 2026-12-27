@@ -3,8 +3,6 @@ package store_test
 import (
 	"context"
 	"errors"
-	"fmt"
-	"sync"
 	"testing"
 	"time"
 
@@ -89,24 +87,33 @@ func TestABanAndADecisionDoNotOverlap(t *testing.T) {
 		t.Fatalf("decision after the ban = %v, want ErrSellerBanned", err)
 	}
 
-	var wg sync.WaitGroup
-	for i := range 20 {
-		seller := fmt.Sprintf("s-%d", i)
-		id := payout(seller)
-		wg.Add(2)
-		go func() {
-			defer wg.Done()
-			if err := w.ApplyAccountStatus(ctx, seller, store.AccountStatusBanned, time.Now()); err != nil {
-				t.Error(err)
-			}
-		}()
-		go func() {
-			defer wg.Done()
-			_, err := w.ResolvePayoutTx(ctx, id, store.PayoutStatusCompleted, "", "fp", false)
-			if err != nil && !errors.Is(err, store.ErrSellerBanned) {
-				t.Error(err)
-			}
-		}()
+	other, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
 	}
-	wg.Wait()
+	defer func() { _ = other.Rollback(ctx) }()
+	if _, err := other.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('wallet_ledger:busy', 0))`); err != nil {
+		t.Fatal(err)
+	}
+	go func() {
+		done <- w.ApplyAccountStatus(ctx, "busy", store.AccountStatusBanned, time.Now())
+	}()
+	select {
+	case err := <-done:
+		t.Fatalf("the ban did not wait for the decision: %v", err)
+	case <-time.After(300 * time.Millisecond):
+	}
+	if err := other.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	banned, err := w.BannedSellers(ctx, []string{"busy"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !banned["busy"] {
+		t.Fatal("the ban was not stored after the decision ended")
+	}
 }
