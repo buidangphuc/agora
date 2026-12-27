@@ -26,6 +26,7 @@
 #                             verification.identity; and gateway, which reads without a group.
 #   • engagement.events — PRODUCE: allow ONLY principal engagement.
 #                             CONSUME: allow groups order.dispute, search.indexer, analytics.engagement.
+#   • shop.events — PRODUCE: allow ONLY principal shop. No consumer yet.
 #   • referral.events — PRODUCE: allow ONLY principal referral.
 #                             CONSUME: allow group promotion.referral.
 # Mirrors the network-layer default-deny in chart NetworkPolicy: only the
@@ -123,7 +124,7 @@ spec:
                        order.events order.events.dlq order.events.payment-settlement.dlq \
                        chat.events chat.events.dlq \
                        listing.events listing.events.dlq \
-                       identity.events analytics.events referral.events \
+                       identity.events analytics.events referral.events shop.events \
                        engagement.events engagement.events.analytics.dlq; do
                 rpk topic create "$t" -X brokers="$BROKERS" -p 1 -r 1 || true
               done
@@ -136,7 +137,7 @@ spec:
                        identity.events.promotion-status.dlq \
                        payment.events.promotion.dlq \
                        referral.events.notification.dlq \
-                       identity.events.search.dlq \
+                       identity.events.search.dlq identity.events.shop.dlq \
                        identity.events.analytics-relay.dlq identity.events.eval.dlq \
                        identity.events.analytics.dlq identity.events.recsys.dlq identity.events.ai.dlq \
                        identity.events.listing.dlq identity.events.verification.dlq \

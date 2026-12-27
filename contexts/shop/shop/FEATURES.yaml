@@ -1,0 +1,114 @@
+# Feature manifest for shop.
+# Schema: e2e/schemas/features.schema.json
+repo: shop
+owner: shop-team
+features:
+- id: shop-core.two-at-the-same-time
+  title: "Open a shop: Two at the same time"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Open a shop: Two at the same time"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/store` `TestParallelCreatesGiveOneShop`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.bad-values
+  title: "Open a shop: Bad values"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Open a shop: Bad values"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/shop` `TestTheRulesOfAShop`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.one-per-change
+  title: "Shop events: One per change"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Shop events: One per change"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/events` `TestEveryChangeIsAnnouncedOnce`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.no-personal-data
+  title: "Shop events: No personal data"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Shop events: No personal data"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/events` `TestShopEventsHoldNoPersonalData`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.create-at-the-same-moment
+  title: "Shop erasure: Create at the same moment"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Shop erasure: Create at the same moment"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/store` `TestACreateNeverOutlivesTheErasure`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.from-the-owner-to-the-staff
+  title: "Status: From the owner to the staff"
+  persona: seller
+  priority: P1
+  summary: E2e scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  - gateway
+  api:
+    exercised: [shop.v1.CreateShop, shop.v1.GetShop]
+  acceptance:
+  - "Status: From the owner to the staff"
+  tags:
+  - shop
+  status: automated
+  covered_by: "shop/shop_service.feature::Shop: From the owner to the staff"
+- id: shop-core.a-visitor
+  title: "Read a shop: A visitor"
+  persona: buyer
+  priority: P1
+  summary: E2e scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  - gateway
+  api:
+    exercised: [shop.v1.CreateShop, shop.v1.GetShop]
+  acceptance:
+  - "Read a shop: A visitor"
+  tags:
+  - shop
+  status: automated
+  covered_by: "shop/shop_service.feature::Shop: A visitor reads it without the ward"

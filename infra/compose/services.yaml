@@ -190,6 +190,18 @@ services:
     environment:
       DATABASE_URL: postgres://verification_migrator:verification_migrator_pass@postgres:5432/verification_db?sslmode=disable
 
+  shop-migrate:
+    <<: *migrate
+    build:
+      context: .
+      dockerfile: infra/docker/migrations.Dockerfile
+      args:
+        UNIT: contexts/shop/migrations
+    image: agora-shop-migrations:local
+    command: ["shop"]
+    environment:
+      DATABASE_URL: postgres://shop_migrator:shop_migrator_pass@postgres:5432/shop_db?sslmode=disable
+
   audit-migrate:
     <<: *migrate
     build:
@@ -621,6 +633,7 @@ services:
       - ENV=local
       - UPSTREAM_ANALYTICS_ADDR=analytics:50059
       - UPSTREAM_REFERRAL_ADDR=referral:50062
+      - UPSTREAM_SHOP_ADDR=shop:50068
       - UPSTREAM_VERIFICATION_ADDR=verification:50064
       - UPSTREAM_AUDIT_ADDR=audit:50066
       - UPSTREAM_EVAL_ADDR=eval:50067
@@ -987,6 +1000,31 @@ services:
       - GATEWAY_URL=http://gateway:8080
     ports:
       - "3002:3002"
+
+  shop:
+    build:
+      context: .
+      dockerfile: infra/docker/go.Dockerfile
+      args:
+        UNIT: contexts/shop/shop
+    image: agora-shop:local
+    restart: on-failure:5
+    depends_on:
+      shop-migrate:
+        condition: service_completed_successfully
+      minio-init:
+        condition: service_completed_successfully
+      redpanda-init:
+        condition: service_completed_successfully
+    environment:
+      <<: [*go-kafka-env, *otel-env]
+      UPSTREAM_AUDIT_ADDR: audit:50066
+      DATABASE_URL: postgres://shop_app:shop_app_pass@postgres:5432/shop_db?sslmode=disable
+      STORAGE_ENDPOINT: minio:9000
+      STORAGE_ACCESS_KEY: minioadmin
+      STORAGE_SECRET_KEY: minioadmin
+      STORAGE_PUBLIC_ENDPOINT: http://localhost:9000
+      GRPC_PORT: "50068"
 
 volumes:
   analytics_data:
