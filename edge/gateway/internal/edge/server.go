@@ -51,6 +51,9 @@ func NewMux(clients *upstream.Clients, e *Edge, analytics events.AnalyticsPublis
 	accountAdminPath, accountAdminHandler := identityv1connect.NewAccountAdminServiceHandler(NewAccountAdminForwarder(clients.AccountAdmin, e), opts)
 	mux.Handle(accountAdminPath, accountAdminHandler)
 
+	staffPath, staffHandler := identityv1connect.NewStaffServiceHandler(NewStaffForwarder(clients.Staff, e), opts)
+	mux.Handle(staffPath, staffHandler)
+
 	privacyPath, privacyHandler := identityv1connect.NewPrivacyServiceHandler(NewPrivacyForwarder(clients.Privacy, e), opts)
 	mux.Handle(privacyPath, privacyHandler)
 
@@ -138,6 +141,7 @@ func NewMux(clients *upstream.Clients, e *Edge, analytics events.AnalyticsPublis
 			identityv1connect.AddressServiceName,
 			identityv1connect.SessionServiceName,
 			identityv1connect.AccountAdminServiceName,
+			identityv1connect.StaffServiceName,
 			identityv1connect.PrivacyServiceName,
 			searchv1connect.SearchServiceName,
 			listingv1connect.ListingServiceName,

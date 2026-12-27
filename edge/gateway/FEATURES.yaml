@@ -3792,7 +3792,7 @@ features:
     tests:
       unit:
         - "edge/gateway/internal/edge/promotion_admin_scope_test.go::TestPromotionAdminProceduresNeedPromotionAdmin"
-        - "edge/gateway/internal/edge/promotion_admin_scope_test.go::TestPromotionAdminProceduresForwardPromotionAdmin"
+        - "edge/gateway/internal/edge/staff_policy_test.go::TestPromotionProceduresNeedTheirStaffPermission"
         - "edge/gateway/internal/edge/promotion_admin_scope_test.go::TestPromotionAdminProceduresAnonymousUnauthenticated"
         - "edge/gateway/internal/edge/policy_test.go::TestAdminProceduresPinnedSet"
     notes: "VERIFIED BY the tests above; no e2e scenario."
