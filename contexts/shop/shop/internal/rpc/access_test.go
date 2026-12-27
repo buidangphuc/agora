@@ -32,23 +32,25 @@ func callers() []context.Context {
 		as(auth.TypeService, "service-listing", "shop.read", "shop.import"),
 		as(auth.TypeService, "service-listing", "shop.read"),
 		as(auth.TypeService, "service-order", "shop.read", "shop.import"),
+		as(auth.TypeUser, "labeler-1", "eval.label"),
 	}
 }
 
 var callerNames = []string{"visitor", "buyer", "owner", "other seller", "restricted seller", "staff", "staff with view",
-	"staff with suspend", "admin", "listing with import", "listing without import", "another service"}
+	"staff with suspend", "admin", "listing with import", "listing without import", "another service",
+	"token without shop scopes"}
 
 func TestWhoMayCallWhat(t *testing.T) {
 	e := newEnv(t)
-	writes := []codes.Code{unau, deny, ok, deny, deny, deny, deny, deny, deny, deny, deny, deny}
-	reading := []codes.Code{unau, ok, ok, ok, ok, ok, ok, ok, ok, deny, deny, deny}
-	everybody := []codes.Code{ok, ok, ok, ok, ok, ok, ok, ok, ok, ok, ok, ok}
+	writes := []codes.Code{unau, deny, ok, deny, deny, deny, deny, deny, deny, deny, deny, deny, deny}
+	reading := []codes.Code{unau, ok, ok, ok, ok, ok, ok, ok, ok, deny, deny, deny, deny}
+	anyReader := []codes.Code{ok, ok, ok, ok, ok, ok, ok, ok, ok, ok, ok, ok, deny}
 	rpcs := []struct {
 		name string
 		want []codes.Code
 		call func(context.Context, string) error
 	}{
-		{"CreateShop", []codes.Code{unau, deny, ok, ok, deny, deny, deny, deny, ok, deny, deny, deny},
+		{"CreateShop", []codes.Code{unau, deny, ok, ok, deny, deny, deny, deny, ok, deny, deny, deny, deny},
 			func(ctx context.Context, _ string) error {
 				_, err := e.h.CreateShop(ctx, &shopv1.CreateShopRequest{Name: "Mới", Province: ha, WardCode: ward})
 				return err
@@ -69,11 +71,11 @@ func TestWhoMayCallWhat(t *testing.T) {
 			_, err := e.h.GetShopImageUploadUrl(ctx, &shopv1.GetShopImageUploadUrlRequest{ShopId: id, ContentType: "image/png", SizeBytes: 1})
 			return err
 		}},
-		{"GetShop", everybody, func(ctx context.Context, id string) error {
+		{"GetShop", anyReader, func(ctx context.Context, id string) error {
 			_, err := e.h.GetShop(ctx, &shopv1.GetShopRequest{By: &shopv1.GetShopRequest_ShopId{ShopId: id}})
 			return err
 		}},
-		{"BatchGetShops", everybody, func(ctx context.Context, id string) error {
+		{"BatchGetShops", anyReader, func(ctx context.Context, id string) error {
 			_, err := e.h.BatchGetShops(ctx, &shopv1.BatchGetShopsRequest{ShopIds: []string{id}})
 			return err
 		}},
@@ -81,17 +83,17 @@ func TestWhoMayCallWhat(t *testing.T) {
 			_, err := e.h.ListMyShops(ctx, &shopv1.ListMyShopsRequest{})
 			return err
 		}},
-		{"ListShopsForStaff", []codes.Code{unau, deny, deny, deny, deny, deny, ok, ok, deny, deny, deny, deny},
+		{"ListShopsForStaff", []codes.Code{unau, deny, deny, deny, deny, deny, ok, ok, deny, deny, deny, deny, deny},
 			func(ctx context.Context, _ string) error {
 				_, err := e.h.ListShopsForStaff(ctx, &shopv1.ListShopsForStaffRequest{})
 				return err
 			}},
-		{"SetShopSuspension", []codes.Code{unau, deny, deny, deny, deny, deny, deny, ok, deny, deny, deny, deny},
+		{"SetShopSuspension", []codes.Code{unau, deny, deny, deny, deny, deny, deny, ok, deny, deny, deny, deny, deny},
 			func(ctx context.Context, id string) error {
 				_, err := e.h.SetShopSuspension(ctx, &shopv1.SetShopSuspensionRequest{ShopId: id, Suspended: true, Reason: "r"})
 				return err
 			}},
-		{"ImportShop", []codes.Code{unau, deny, deny, deny, deny, deny, deny, deny, deny, ok, deny, deny},
+		{"ImportShop", []codes.Code{unau, deny, deny, deny, deny, deny, deny, deny, deny, ok, deny, deny, deny},
 			func(ctx context.Context, _ string) error {
 				_, err := e.h.ImportShop(ctx, imported("seller-9", ""))
 				return err
