@@ -62,7 +62,7 @@ export default async function StaffGroupPage({
         </Link>
       </div>
       <h1 className="text-2xl font-semibold">{group.name}</h1>
-      <EditGroupForm key={group.permissions.join()} group={group} />
+      <EditGroupForm group={group} />
     </section>
   );
 }
