@@ -11,6 +11,7 @@ import {
   createStaff,
   createStaffGroup,
   endStaff,
+  listStaffGroups,
   resetStaffPassword,
   restoreStaff,
   setOwner,
@@ -57,6 +58,8 @@ function refused(path: string): { ok: false; error: string } | null {
 
 const NO_MEMBER = "Không tìm thấy tài khoản nhân viên.";
 const NO_GROUP = "Không tìm thấy nhóm quyền.";
+const STALE_GROUP =
+  "Nhóm vừa được người khác sửa. Hãy tải lại trang rồi thử lại.";
 const WRONG_STATE = "Tài khoản đang ở trạng thái không cho phép thao tác này.";
 const KEEPS_OWNER =
   "Không thể thôi làm chủ sàn: sàn phải luôn còn ít nhất một chủ sàn đang hoạt động, và tài khoản có mua hoặc bán hàng không chuyển được thành nhân viên.";
@@ -147,6 +150,8 @@ export async function updateGroupAction(input: {
   name: string;
   description: string;
   permissions: string[];
+  basePermissions: string[];
+  shownMemberCount: number;
 }): Promise<StaffActionResult> {
   const path = `${GROUPS_PATH}/${encodeURIComponent(input.groupId)}`;
   const no = refused(path);
@@ -154,7 +159,27 @@ export async function updateGroupAction(input: {
   const name = input.name.trim();
   const invalid = groupError(name, input.description, input.permissions);
   if (invalid) return invalid;
-  const res = await updateStaffGroup({ ...input, name });
+  const current = await listStaffGroups();
+  if (current.status !== "ok") return failed(current, path, NO_GROUP);
+  const group = current.groups.find((g) => g.id === input.groupId);
+  const base = new Set(input.basePermissions);
+  const removes = input.basePermissions.some(
+    (p) => !input.permissions.includes(p),
+  );
+  if (
+    !group ||
+    group.permissions.length !== base.size ||
+    !group.permissions.every((p) => base.has(p)) ||
+    (removes && group.memberCount !== input.shownMemberCount)
+  ) {
+    return { ok: false, error: STALE_GROUP };
+  }
+  const res = await updateStaffGroup({
+    groupId: input.groupId,
+    name,
+    description: input.description,
+    permissions: input.permissions,
+  });
   if (res.status === "ok") {
     revalidatePath(GROUPS_PATH, "layout");
     return { ok: true, data: null };

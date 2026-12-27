@@ -397,7 +397,7 @@ func (r *PostgresUserRepository) SetStatus(ctx context.Context, userID, status, 
 	if err != nil {
 		return StatusResult{}, err
 	}
-	change := StatusChange{UserID: userID, PreviousStatus: prev, Status: status, Reason: reason, Until: until, ChangedAt: now}
+	change := StatusChange{UserID: userID, PreviousStatus: prev, Status: status, Reason: reason, Until: until, ChangedAt: u.StatusChangedAt}
 	if err := r.enqueueStatusChanged(ctx, tx, change, changed); err != nil {
 		return StatusResult{}, err
 	}
@@ -422,7 +422,8 @@ func lockUserStatus(ctx context.Context, tx pgx.Tx, userID string) (string, User
 }
 
 func updateUserStatus(ctx context.Context, tx pgx.Tx, userID, status, reason string, until, now time.Time) (User, error) {
-	const upd = `UPDATE users SET status = $2, status_reason = NULLIF($3, ''), status_until = $4, status_changed_at = $5
+	const upd = `UPDATE users SET status = $2, status_reason = NULLIF($3, ''), status_until = $4,
+		status_changed_at = GREATEST($5, status_changed_at + interval '1 microsecond')
 		WHERE id = $1 RETURNING ` + userColumns
 	var u User
 	if err := scanUser(tx.QueryRow(ctx, upd, userID, status, reason, nullTime(until), now), &u); err != nil {
@@ -440,24 +441,27 @@ func (r *PostgresUserRepository) enqueueStatusChanged(ctx context.Context, tx pg
 }
 
 // LiftExpiredSuspension atomically returns an expired suspension to active. The
-// conditional UPDATE serialises concurrent callers: only one sees the row.
+// conditional row lock serialises concurrent callers: only one sees the row.
 func (r *PostgresUserRepository) LiftExpiredSuspension(ctx context.Context, userID string, now time.Time, changed StatusEnqueueFn) (bool, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return false, fmt.Errorf("begin tx: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	const upd = `UPDATE users SET status = 'active', status_reason = NULL, status_until = NULL, status_changed_at = $2
-		WHERE id = $1 AND status = 'suspended' AND status_until IS NOT NULL AND status_until <= $2
-		RETURNING id`
+	const due = `SELECT id FROM users
+		WHERE id = $1 AND status = 'suspended' AND status_until IS NOT NULL AND status_until <= $2 FOR UPDATE`
 	var id string
-	if err := tx.QueryRow(ctx, upd, userID, now).Scan(&id); err != nil {
+	if err := tx.QueryRow(ctx, due, userID, now).Scan(&id); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return false, nil
 		}
 		return false, fmt.Errorf("lift suspension: %w", err)
 	}
-	row, err := changed(StatusChange{UserID: userID, PreviousStatus: StatusSuspended, Status: StatusActive, ChangedAt: now})
+	u, err := updateUserStatus(ctx, tx, userID, StatusActive, "", time.Time{}, now)
+	if err != nil {
+		return false, err
+	}
+	row, err := changed(StatusChange{UserID: userID, PreviousStatus: StatusSuspended, Status: StatusActive, ChangedAt: u.StatusChangedAt})
 	if err != nil {
 		return false, fmt.Errorf("build status event: %w", err)
 	}

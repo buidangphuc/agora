@@ -20,6 +20,8 @@ const (
 var (
 	ErrStaffState  = errors.New("staff account does not allow this")
 	ErrWorkAccount = errors.New("a staff or owner account")
+
+	ErrNotActiveOwner = errors.New("only an active owner can do this")
 )
 
 func (u User) IsOwner() bool { return slices.Contains(u.Roles, authz.RoleAdmin) }
@@ -43,6 +45,18 @@ func (r *PostgresUserRepository) GetStaff(ctx context.Context, userID string) (S
 		return StaffMember{}, err
 	}
 	return members[0], nil
+}
+
+func requireActiveOwner(ctx context.Context, tx pgx.Tx, actorID string) error {
+	var active bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM users WHERE id = $1 AND $2 = ANY(roles) AND status = $3)`,
+		actorID, authz.RoleAdmin, StatusActive).Scan(&active); err != nil {
+		return fmt.Errorf("read actor: %w", err)
+	}
+	if !active {
+		return ErrNotActiveOwner
+	}
+	return nil
 }
 
 func lockStaff(ctx context.Context, tx pgx.Tx, userID string) (User, error) {
@@ -94,7 +108,7 @@ func setOneTimePassword(ctx context.Context, tx pgx.Tx, userID, hash string) (Us
 	return u, voidAccountMails(ctx, tx, userID)
 }
 
-func (r *PostgresUserRepository) EndStaff(ctx context.Context, userID string, now time.Time, revoke EnqueueFn, changed StatusEnqueueFn,
+func (r *PostgresUserRepository) EndStaff(ctx context.Context, userID, actorID string, now time.Time, revoke EnqueueFn, changed StatusEnqueueFn,
 	inTx func(ctx context.Context, removed []string) error,
 ) (StaffMember, int, error) {
 	var (
@@ -103,7 +117,7 @@ func (r *PostgresUserRepository) EndStaff(ctx context.Context, userID string, no
 		err     error
 	)
 	for range setGroupsAttempts {
-		member, revoked, err = r.endStaffOnce(ctx, userID, now, revoke, changed, inTx)
+		member, revoked, err = r.endStaffOnce(ctx, userID, actorID, now, revoke, changed, inTx)
 		if !errors.Is(err, errGroupsMoved) {
 			break
 		}
@@ -111,7 +125,7 @@ func (r *PostgresUserRepository) EndStaff(ctx context.Context, userID string, no
 	return member, revoked, err
 }
 
-func (r *PostgresUserRepository) endStaffOnce(ctx context.Context, userID string, now time.Time, revoke EnqueueFn, changed StatusEnqueueFn,
+func (r *PostgresUserRepository) endStaffOnce(ctx context.Context, userID, actorID string, now time.Time, revoke EnqueueFn, changed StatusEnqueueFn,
 	inTx func(ctx context.Context, removed []string) error,
 ) (StaffMember, int, error) {
 	var before []string
@@ -156,7 +170,7 @@ func (r *PostgresUserRepository) endStaffOnce(ctx context.Context, userID string
 		if revoked, err = r.revokeSessions(ctx, tx, userID, "", revoke); err != nil {
 			return err
 		}
-		change := StatusChange{UserID: userID, PreviousStatus: u.Status, Status: StatusBanned, Reason: ReasonEmploymentEnded, ChangedAt: now}
+		change := StatusChange{UserID: userID, PreviousStatus: u.Status, Status: StatusBanned, Reason: ReasonEmploymentEnded, ChangedAt: after.StatusChangedAt}
 		if err := r.enqueueStatusChanged(ctx, tx, change, changed); err != nil {
 			return err
 		}
@@ -165,6 +179,9 @@ func (r *PostgresUserRepository) endStaffOnce(ctx context.Context, userID string
 			return err
 		}
 		member = members[0]
+		if err := requireActiveOwner(ctx, tx, actorID); err != nil {
+			return err
+		}
 		return inTx(ctx, current)
 	})
 	if err != nil {
@@ -173,7 +190,7 @@ func (r *PostgresUserRepository) endStaffOnce(ctx context.Context, userID string
 	return member, revoked, nil
 }
 
-func (r *PostgresUserRepository) RestoreStaff(ctx context.Context, userID, passwordHash string, now time.Time, changed StatusEnqueueFn,
+func (r *PostgresUserRepository) RestoreStaff(ctx context.Context, userID, actorID, passwordHash string, now time.Time, changed StatusEnqueueFn,
 	inTx func(context.Context) error,
 ) (StaffMember, error) {
 	var member StaffMember
@@ -185,14 +202,15 @@ func (r *PostgresUserRepository) RestoreStaff(ctx context.Context, userID, passw
 		if !u.EmploymentEnded() {
 			return fmt.Errorf("%w: the employment has not ended", ErrStaffState)
 		}
-		if _, err := updateUserStatus(ctx, tx, userID, StatusActive, ReasonEmploymentRestored, time.Time{}, now); err != nil {
+		restored, err := updateUserStatus(ctx, tx, userID, StatusActive, ReasonEmploymentRestored, time.Time{}, now)
+		if err != nil {
 			return err
 		}
 		after, err := setOneTimePassword(ctx, tx, userID, passwordHash)
 		if err != nil {
 			return err
 		}
-		change := StatusChange{UserID: userID, PreviousStatus: u.Status, Status: StatusActive, Reason: ReasonEmploymentRestored, ChangedAt: now}
+		change := StatusChange{UserID: userID, PreviousStatus: u.Status, Status: StatusActive, Reason: ReasonEmploymentRestored, ChangedAt: restored.StatusChangedAt}
 		if err := r.enqueueStatusChanged(ctx, tx, change, changed); err != nil {
 			return err
 		}
@@ -201,6 +219,9 @@ func (r *PostgresUserRepository) RestoreStaff(ctx context.Context, userID, passw
 			return err
 		}
 		member = members[0]
+		if err := requireActiveOwner(ctx, tx, actorID); err != nil {
+			return err
+		}
 		return inTx(ctx)
 	})
 	if err != nil {
@@ -209,7 +230,7 @@ func (r *PostgresUserRepository) RestoreStaff(ctx context.Context, userID, passw
 	return member, nil
 }
 
-func (r *PostgresUserRepository) ResetStaffPassword(ctx context.Context, userID, passwordHash string, revoke EnqueueFn,
+func (r *PostgresUserRepository) ResetStaffPassword(ctx context.Context, userID, actorID, passwordHash string, revoke EnqueueFn,
 	inTx func(context.Context) error,
 ) (int, error) {
 	revoked := 0
@@ -227,6 +248,9 @@ func (r *PostgresUserRepository) ResetStaffPassword(ctx context.Context, userID,
 		if revoked, err = r.revokeSessions(ctx, tx, userID, "", revoke); err != nil {
 			return err
 		}
+		if err := requireActiveOwner(ctx, tx, actorID); err != nil {
+			return err
+		}
 		return inTx(ctx)
 	})
 	if err != nil {
@@ -235,7 +259,7 @@ func (r *PostgresUserRepository) ResetStaffPassword(ctx context.Context, userID,
 	return revoked, nil
 }
 
-func (r *PostgresUserRepository) SetOwner(ctx context.Context, userID string, owner bool, revoke EnqueueFn,
+func (r *PostgresUserRepository) SetOwner(ctx context.Context, userID, actorID string, owner bool, revoke EnqueueFn,
 	inTx func(context.Context) error,
 ) (StaffMember, int, error) {
 	var (
@@ -243,7 +267,7 @@ func (r *PostgresUserRepository) SetOwner(ctx context.Context, userID string, ow
 		revoked int
 	)
 	err := r.inTx(ctx, func(tx pgx.Tx) error {
-		target, others, err := lockOwnersAnd(ctx, tx, userID)
+		target, others, err := lockOwnersAnd(ctx, tx, userID, actorID)
 		if err != nil {
 			return err
 		}
@@ -284,10 +308,10 @@ func (r *PostgresUserRepository) SetOwner(ctx context.Context, userID string, ow
 	return member, revoked, nil
 }
 
-func lockOwnersAnd(ctx context.Context, tx pgx.Tx, userID string) (User, int, error) {
+func lockOwnersAnd(ctx context.Context, tx pgx.Tx, userID, actorID string) (User, int, error) {
 	rows, err := tx.Query(ctx, `SELECT `+userColumns+` FROM users
-		WHERE id = $1 OR ($2 = ANY(roles) AND status = $3 AND erase_after IS NULL)
-		ORDER BY id FOR UPDATE`, userID, authz.RoleAdmin, StatusActive)
+		WHERE id = $1 OR id = $4 OR ($2 = ANY(roles) AND status = $3 AND erase_after IS NULL)
+		ORDER BY id FOR UPDATE`, userID, authz.RoleAdmin, StatusActive, actorID)
 	if err != nil {
 		return User{}, 0, fmt.Errorf("lock owners: %w", err)
 	}
@@ -299,11 +323,23 @@ func lockOwnersAnd(ctx context.Context, tx pgx.Tx, userID string) (User, int, er
 	if err != nil {
 		return User{}, 0, fmt.Errorf("lock owners: %w", err)
 	}
+	if err := requireActiveOwner(ctx, tx, actorID); err != nil {
+		return User{}, 0, err
+	}
 	i := slices.IndexFunc(locked, func(u User) bool { return u.ID == userID })
 	if i < 0 || !locked[i].IsWorkAccount() {
 		return User{}, 0, ErrNotFound
 	}
-	return locked[i], len(locked) - 1, nil
+	ids := make([]string, len(locked))
+	for j, u := range locked {
+		ids[j] = u.ID
+	}
+	var others int
+	if err := tx.QueryRow(ctx, `SELECT count(*) FROM users WHERE id = ANY($1) AND id <> $2 AND $3 = ANY(roles) AND status = $4 AND erase_after IS NULL`,
+		ids, userID, authz.RoleAdmin, StatusActive).Scan(&others); err != nil {
+		return User{}, 0, fmt.Errorf("count owners: %w", err)
+	}
+	return locked[i], others, nil
 }
 
 func mayBecomeOwner(ctx context.Context, tx pgx.Tx, u User) error {

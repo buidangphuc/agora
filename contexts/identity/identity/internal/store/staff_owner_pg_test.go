@@ -18,17 +18,18 @@ func TestTwoOwnersCannotBothStepDown(t *testing.T) {
 	ctx := context.Background()
 	a := staffMember(t, repo, "owner-a")
 	b := staffMember(t, repo, "owner-b")
+	execAll(t, pool, `UPDATE users SET roles = ARRAY['staff'] WHERE id = 'owner'`)
 	for range 20 {
 		if _, err := pool.Exec(ctx, `UPDATE users SET roles = ARRAY['staff', 'admin'] WHERE id IN ($1, $2)`, a.ID, b.ID); err != nil {
 			t.Fatal(err)
 		}
 		var wg sync.WaitGroup
 		errs := make(chan error, 2)
-		for _, id := range []string{b.ID, a.ID} {
+		for actor, id := range map[string]string{a.ID: b.ID, b.ID: a.ID} {
 			wg.Add(1)
 			go func() {
 				defer wg.Done()
-				_, _, err := repo.SetOwner(ctx, id, false, revokeRow, noAudit)
+				_, _, err := repo.SetOwner(ctx, id, actor, false, revokeRow, noAudit)
 				errs <- err
 			}()
 		}
@@ -53,7 +54,7 @@ func TestABanAndANewOwnerDoNotMix(t *testing.T) {
 	member := staffMember(t, repo, "member")
 
 	banned := make(chan error, 1)
-	_, _, err := repo.SetOwner(ctx, member.ID, true, revokeRow, func(context.Context) error {
+	_, _, err := repo.SetOwner(ctx, member.ID, "owner", true, revokeRow, func(context.Context) error {
 		go func() {
 			_, err := repo.SetStatus(ctx, member.ID, store.StatusBanned, "spam", time.Time{}, time.Now(), revokeRow, changedRow)
 			banned <- err

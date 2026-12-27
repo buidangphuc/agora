@@ -18,3 +18,12 @@
 - **WHEN** the users page has a buyer and a staff member
 - **THEN** only the buyer has the form, the other a link to the page of the person
 - **VERIFIED BY**: `apps/admin/src/features/admin/UsersView.test.tsx` `staff have a link and no form`
+
+### Requirement: The time of a status change follows the commit order
+
+The time of a status change SHALL be the later of the clock and one microsecond after the stored time of the last change, and `UserStatusChanged` SHALL carry the stored time.
+
+#### Scenario: Status time: Never goes back
+- **WHEN** the status of an account changes while the stored time of its last change is later than the clock
+- **THEN** the change is stored and announced with a time later than the stored one
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/staff_owner_rights_test.go` `TestAStaffStatusTimeFollowsTheOrderOfTheChanges`; `contexts/identity/identity/internal/store/status_time_pg_test.go` `TestAStatusTimeNeverGoesBack`

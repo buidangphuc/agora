@@ -6770,3 +6770,22 @@ features:
       unit:
         - "apps/admin/src/app/admin/payouts/page.test.tsx::marks a payout with a high income from xu"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: admin.staff-management-group-page-changed-by-somebody-else
+    title: "Group page: Changed by somebody else"
+    persona: admin
+    priority: P1
+    summary: "Group page: Changed by somebody else (change staff-management)"
+    entry_route: /admin/staff/groups
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the group is gone, has other permissions than the page showed, or has another member count when a right is taken away"
+      - "Then nothing is changed and the page says \"Nhóm vừa được người khác sửa. Hãy tải lại trang rồi thử lại.\""
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/staff/actions.test.ts::changes nothing when the group is not the one the form showed"
+        - "apps/admin/src/features/staff/EditGroupForm.test.tsx::shows that somebody else changed the group"
+    notes: "VERIFIED BY the tests above; no e2e scenario."

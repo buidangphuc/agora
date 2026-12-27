@@ -54,7 +54,7 @@ func (r *PostgresUserRepository) revokeMembers(ctx context.Context, tx pgx.Tx, m
 	return total, nil
 }
 
-func (r *PostgresUserRepository) UpdateStaffGroup(ctx context.Context, g StaffGroup, revoke EnqueueFn, inTx GroupAuditFn) (StaffGroup, int, error) {
+func (r *PostgresUserRepository) UpdateStaffGroup(ctx context.Context, g StaffGroup, actorID string, revoke EnqueueFn, inTx GroupAuditFn) (StaffGroup, int, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return StaffGroup{}, 0, fmt.Errorf("begin tx: %w", err)
@@ -85,6 +85,9 @@ func (r *PostgresUserRepository) UpdateStaffGroup(ctx context.Context, g StaffGr
 			return StaffGroup{}, 0, err
 		}
 	}
+	if err := requireActiveOwner(ctx, tx, actorID); err != nil {
+		return StaffGroup{}, 0, err
+	}
 	if err := inTx(ctx, added, removed, len(locked.members)); err != nil {
 		return StaffGroup{}, 0, err
 	}
@@ -97,7 +100,7 @@ func (r *PostgresUserRepository) UpdateStaffGroup(ctx context.Context, g StaffGr
 	return out, revoked, nil
 }
 
-func (r *PostgresUserRepository) ArchiveStaffGroup(ctx context.Context, id string, now time.Time, revoke EnqueueFn, inTx GroupAuditFn) (int, error) {
+func (r *PostgresUserRepository) ArchiveStaffGroup(ctx context.Context, id, actorID string, now time.Time, revoke EnqueueFn, inTx GroupAuditFn) (int, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return 0, fmt.Errorf("begin tx: %w", err)
@@ -116,6 +119,9 @@ func (r *PostgresUserRepository) ArchiveStaffGroup(ctx context.Context, id strin
 	}
 	revoked, err := r.revokeMembers(ctx, tx, locked.members, revoke)
 	if err != nil {
+		return 0, err
+	}
+	if err := requireActiveOwner(ctx, tx, actorID); err != nil {
 		return 0, err
 	}
 	if err := inTx(ctx, nil, locked.permissions, len(locked.members)); err != nil {

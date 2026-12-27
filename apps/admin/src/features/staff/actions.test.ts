@@ -6,8 +6,8 @@ import {
   createStaff,
   createStaffGroup,
   endStaff,
-  resetStaffPassword,
   listStaffGroups,
+  resetStaffPassword,
   restoreStaff,
   setOwner,
   setStaffGroups,
@@ -144,16 +144,16 @@ describe("staff actions", () => {
       ok: false,
       error: "Nhóm vừa được người khác sửa. Hãy tải lại trang rồi thử lại.",
     };
-    for (const [groups, permissions] of [
-      [[{ ...shown, permissions: ["voucher.view"] }], ["voucher.view"]],
-      [[], ["voucher.view"]],
-      [[{ ...shown, memberCount: 4 }], ["voucher.view"]],
-    ] as const) {
+    for (const groups of [
+      [{ ...shown, permissions: ["voucher.view"] }],
+      [],
+      [{ ...shown, memberCount: 4 }],
+    ]) {
       vi.mocked(listStaffGroups).mockResolvedValue({
         status: "ok",
-        groups: groups.map((g) => ({ ...g })),
+        groups,
       });
-      expect(await save([...permissions])).toEqual(stale);
+      expect(await save(["voucher.view"])).toEqual(stale);
     }
     expect(updateStaffGroup).not.toHaveBeenCalled();
 

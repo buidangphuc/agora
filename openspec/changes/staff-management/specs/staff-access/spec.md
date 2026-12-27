@@ -114,3 +114,17 @@
 - **WHEN** a voucher member and a token with `admin` without `staff.manage` call each of the seven RPCs
 - **THEN** all are refused at the edge and in `identity`
 - **VERIFIED BY**: `contexts/identity/identity/internal/rpc/staff_management_test.go` `TestStaffManagementIsForTheOwner`; `edge/gateway/internal/edge/staff_policy_test.go` `TestStaffProceduresNeedStaffManage`
+
+### Requirement: Only an active owner changes the staff
+
+Every call that changes staff or groups SHALL read the caller inside its transaction and SHALL refuse with `PERMISSION_DENIED` unless the caller has the role `admin` and the status `active`, whatever the token says. `SetOwner` SHALL lock the row of the caller together with the owners.
+
+#### Scenario: Active owner: Stepped down
+- **WHEN** an owner who stepped down calls each of the nine changes with the earlier token
+- **THEN** each fails with `PERMISSION_DENIED` "only an active owner can do this", and nothing is changed or audited
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/staff_owner_rights_test.go` `TestAnOwnerWhoSteppedDownCanChangeNothing`
+
+#### Scenario: Active owner: Two remove each other
+- **WHEN** two owners take the role from each other at the same moment, 10 times
+- **THEN** one call works, the other fails with `PERMISSION_DENIED`, and exactly one owner is left
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/staff_owner_rights_test.go` `TestTwoOwnersWhoRemoveEachOtherLeaveOne`

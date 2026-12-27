@@ -62,6 +62,9 @@ func (r *PostgresUserRepository) CreateStaffGroup(ctx context.Context, g StaffGr
 	if _, err := tx.Exec(ctx, `INSERT INTO staff_group_permissions (group_id, permission) SELECT $1, unnest($2::text[])`, g.ID, g.Permissions); err != nil {
 		return StaffGroup{}, fmt.Errorf("create group permissions: %w", err)
 	}
+	if err := requireActiveOwner(ctx, tx, g.CreatedBy); err != nil {
+		return StaffGroup{}, err
+	}
 	if err := inTx(ctx); err != nil {
 		return StaffGroup{}, err
 	}
@@ -138,6 +141,9 @@ func (r *PostgresUserRepository) CreateStaff(ctx context.Context, u User, groupI
 	}
 	members, err := staffDetails(ctx, tx, []User{out})
 	if err != nil {
+		return StaffMember{}, err
+	}
+	if err := requireActiveOwner(ctx, tx, actor); err != nil {
 		return StaffMember{}, err
 	}
 	if err := inTx(ctx); err != nil {
@@ -220,6 +226,9 @@ func (r *PostgresUserRepository) setStaffGroupsOnce(ctx context.Context, userID 
 	}
 	members, err := staffDetails(ctx, tx, []User{u})
 	if err != nil {
+		return StaffMember{}, 0, err
+	}
+	if err := requireActiveOwner(ctx, tx, actor); err != nil {
 		return StaffMember{}, 0, err
 	}
 	if err := inTx(ctx, added, removed); err != nil {

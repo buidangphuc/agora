@@ -38,6 +38,8 @@ func (h *StaffHandler) fail(ctx context.Context, err error) error {
 		return status.Error(codes.AlreadyExists, "group name already used")
 	case errors.Is(err, store.ErrStaffState):
 		return status.Error(codes.FailedPrecondition, err.Error())
+	case errors.Is(err, store.ErrNotActiveOwner):
+		return status.Error(codes.PermissionDenied, store.ErrNotActiveOwner.Error())
 	case errors.Is(err, store.ErrUnknownGroup):
 		return status.Error(codes.InvalidArgument, "unknown group")
 	}

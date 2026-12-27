@@ -40,6 +40,8 @@ export function EditGroupForm({ group }: { group: StaffGroupView }) {
         name,
         description,
         permissions: selected,
+        basePermissions: group.permissions,
+        shownMemberCount: group.memberCount,
       }),
     );
     if (!ran.ok) return;

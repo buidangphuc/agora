@@ -34,19 +34,19 @@ type Store interface {
 	GetByLogin(ctx context.Context, login store.LoginID) (store.User, error)
 	CreateStaff(ctx context.Context, u store.User, groupIDs []string, actor string, now time.Time, inTx func(context.Context) error) (store.StaffMember, error)
 	GetStaff(ctx context.Context, userID string) (store.StaffMember, error)
-	EndStaff(ctx context.Context, userID string, now time.Time, revoke store.EnqueueFn, changed store.StatusEnqueueFn,
+	EndStaff(ctx context.Context, userID, actorID string, now time.Time, revoke store.EnqueueFn, changed store.StatusEnqueueFn,
 		inTx func(ctx context.Context, removed []string) error) (store.StaffMember, int, error)
-	RestoreStaff(ctx context.Context, userID, passwordHash string, now time.Time, changed store.StatusEnqueueFn,
+	RestoreStaff(ctx context.Context, userID, actorID, passwordHash string, now time.Time, changed store.StatusEnqueueFn,
 		inTx func(context.Context) error) (store.StaffMember, error)
-	ResetStaffPassword(ctx context.Context, userID, passwordHash string, revoke store.EnqueueFn, inTx func(context.Context) error) (int, error)
-	SetOwner(ctx context.Context, userID string, owner bool, revoke store.EnqueueFn, inTx func(context.Context) error) (store.StaffMember, int, error)
+	ResetStaffPassword(ctx context.Context, userID, actorID, passwordHash string, revoke store.EnqueueFn, inTx func(context.Context) error) (int, error)
+	SetOwner(ctx context.Context, userID, actorID string, owner bool, revoke store.EnqueueFn, inTx func(context.Context) error) (store.StaffMember, int, error)
 	ListStaff(ctx context.Context, cursor string, limit int) ([]store.StaffMember, string, error)
 	SetStaffGroups(ctx context.Context, userID string, groupIDs []string, actor string, now time.Time, revoke store.EnqueueFn,
 		inTx func(ctx context.Context, added, removed []string) error) (store.StaffMember, int, error)
 	CreateStaffGroup(ctx context.Context, g store.StaffGroup, inTx func(context.Context) error) (store.StaffGroup, error)
 	ListStaffGroups(ctx context.Context) ([]store.StaffGroup, error)
-	UpdateStaffGroup(ctx context.Context, g store.StaffGroup, revoke store.EnqueueFn, inTx store.GroupAuditFn) (store.StaffGroup, int, error)
-	ArchiveStaffGroup(ctx context.Context, id string, now time.Time, revoke store.EnqueueFn, inTx store.GroupAuditFn) (int, error)
+	UpdateStaffGroup(ctx context.Context, g store.StaffGroup, actorID string, revoke store.EnqueueFn, inTx store.GroupAuditFn) (store.StaffGroup, int, error)
+	ArchiveStaffGroup(ctx context.Context, id, actorID string, now time.Time, revoke store.EnqueueFn, inTx store.GroupAuditFn) (int, error)
 }
 
 type Sessions interface {
@@ -114,7 +114,7 @@ func (s *Service) GetStaff(ctx context.Context, userID string) (store.StaffMembe
 
 func (s *Service) EndStaff(ctx context.Context, actorID, userID string) (store.StaffMember, int, error) {
 	now := time.Now()
-	return s.store.EndStaff(ctx, userID, now, s.sessions.SessionRevokedEvent(ctx, now), s.sessions.StatusChangedEvent(ctx),
+	return s.store.EndStaff(ctx, userID, actorID, now, s.sessions.SessionRevokedEvent(ctx, now), s.sessions.StatusChangedEvent(ctx),
 		func(ctx context.Context, removed []string) error {
 			return s.audit(ctx, actorID, auditx.ActionStaffEnd, auditx.TargetUser, userID,
 				map[string]string{"removed": strings.Join(removed, ",")})
@@ -126,7 +126,7 @@ func (s *Service) RestoreStaff(ctx context.Context, actorID, userID string) (sto
 	if err != nil {
 		return store.StaffMember{}, "", err
 	}
-	member, err := s.store.RestoreStaff(ctx, userID, hash, time.Now(), s.sessions.StatusChangedEvent(ctx), func(ctx context.Context) error {
+	member, err := s.store.RestoreStaff(ctx, userID, actorID, hash, time.Now(), s.sessions.StatusChangedEvent(ctx), func(ctx context.Context) error {
 		return s.audit(ctx, actorID, auditx.ActionStaffRestore, auditx.TargetUser, userID, nil)
 	})
 	if err != nil {
@@ -144,7 +144,7 @@ func (s *Service) ResetPassword(ctx context.Context, actorID, userID string) (st
 	if err != nil {
 		return "", 0, err
 	}
-	revoked, err := s.store.ResetStaffPassword(ctx, userID, hash, s.sessions.SessionRevokedEvent(ctx, time.Now()), func(ctx context.Context) error {
+	revoked, err := s.store.ResetStaffPassword(ctx, userID, actorID, hash, s.sessions.SessionRevokedEvent(ctx, time.Now()), func(ctx context.Context) error {
 		return s.audit(ctx, actorID, auditx.ActionStaffResetPassword, auditx.TargetUser, userID, nil)
 	})
 	if err != nil {
@@ -155,7 +155,7 @@ func (s *Service) ResetPassword(ctx context.Context, actorID, userID string) (st
 }
 
 func (s *Service) SetOwner(ctx context.Context, actorID, userID string, owner bool) (store.StaffMember, int, error) {
-	return s.store.SetOwner(ctx, userID, owner, s.sessions.SessionRevokedEvent(ctx, time.Now()), func(ctx context.Context) error {
+	return s.store.SetOwner(ctx, userID, actorID, owner, s.sessions.SessionRevokedEvent(ctx, time.Now()), func(ctx context.Context) error {
 		return s.audit(ctx, actorID, auditx.ActionStaffSetOwner, auditx.TargetUser, userID,
 			map[string]string{"owner": strconv.FormatBool(owner)})
 	})
@@ -192,12 +192,12 @@ func (s *Service) UpdateGroup(ctx context.Context, actorID, groupID, name, descr
 		return store.StaffGroup{}, 0, err
 	}
 	g.ID = groupID
-	return s.store.UpdateStaffGroup(ctx, g, s.sessions.SessionRevokedEvent(ctx, time.Now()), s.groupAudit(actorID, auditx.ActionStaffGroupUpdate, groupID))
+	return s.store.UpdateStaffGroup(ctx, g, actorID, s.sessions.SessionRevokedEvent(ctx, time.Now()), s.groupAudit(actorID, auditx.ActionStaffGroupUpdate, groupID))
 }
 
 func (s *Service) ArchiveGroup(ctx context.Context, actorID, groupID string) (int, error) {
 	now := time.Now()
-	return s.store.ArchiveStaffGroup(ctx, groupID, now, s.sessions.SessionRevokedEvent(ctx, now), s.groupAudit(actorID, auditx.ActionStaffGroupArchive, groupID))
+	return s.store.ArchiveStaffGroup(ctx, groupID, actorID, now, s.sessions.SessionRevokedEvent(ctx, now), s.groupAudit(actorID, auditx.ActionStaffGroupArchive, groupID))
 }
 
 func (s *Service) groupAudit(actorID, action, groupID string) store.GroupAuditFn {

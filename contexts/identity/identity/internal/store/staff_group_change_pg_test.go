@@ -47,7 +47,7 @@ func TestTakingAPermissionAwayRevokesTheMembers(t *testing.T) {
 
 	var added, removed []string
 	count := -1
-	got, revoked, err := repo.UpdateStaffGroup(ctx, store.StaffGroup{ID: g.ID, Name: "vouchers", Permissions: []string{"voucher.view"}}, revokeRow,
+	got, revoked, err := repo.UpdateStaffGroup(ctx, store.StaffGroup{ID: g.ID, Name: "vouchers", Permissions: []string{"voucher.view"}}, "owner", revokeRow,
 		func(_ context.Context, ad, rm []string, n int) error { added, removed, count = ad, rm, n; return nil })
 	if err != nil {
 		t.Fatal(err)
@@ -80,7 +80,7 @@ func TestAddingAPermissionRevokesNothing(t *testing.T) {
 	u := staffMember(t, repo, "member", g.ID)
 	openSession(t, pool, u.ID)
 
-	got, revoked, err := repo.UpdateStaffGroup(ctx, store.StaffGroup{ID: g.ID, Name: "renamed", Description: "d", Permissions: []string{"voucher.edit", "voucher.view"}}, revokeRow, noGroupAudit)
+	got, revoked, err := repo.UpdateStaffGroup(ctx, store.StaffGroup{ID: g.ID, Name: "renamed", Description: "d", Permissions: []string{"voucher.edit", "voucher.view"}}, "owner", revokeRow, noGroupAudit)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,7 +107,7 @@ func TestAnArchivedGroupFreesItsNameAndItsMembers(t *testing.T) {
 
 	var removed []string
 	count := -1
-	revoked, err := repo.ArchiveStaffGroup(ctx, g.ID, time.Now(), revokeRow,
+	revoked, err := repo.ArchiveStaffGroup(ctx, g.ID, "owner", time.Now(), revokeRow,
 		func(_ context.Context, _, rm []string, n int) error { removed, count = rm, n; return nil })
 	if err != nil {
 		t.Fatal(err)
@@ -122,7 +122,7 @@ func TestAnArchivedGroupFreesItsNameAndItsMembers(t *testing.T) {
 		}
 	}
 	staffGroup(t, repo, "vouchers", "voucher.view")
-	if _, err := repo.ArchiveStaffGroup(ctx, g.ID, time.Now(), revokeRow, noGroupAudit); !errors.Is(err, store.ErrNotFound) {
+	if _, err := repo.ArchiveStaffGroup(ctx, g.ID, "owner", time.Now(), revokeRow, noGroupAudit); !errors.Is(err, store.ErrNotFound) {
 		t.Errorf("second archive = %v, want ErrNotFound", err)
 	}
 }
@@ -182,7 +182,7 @@ func TestAChangeAndNewMembersDoNotMix(t *testing.T) {
 	for signedIn.Load() < 10 && !t.Failed() {
 		time.Sleep(time.Millisecond)
 	}
-	if _, _, err := repo.UpdateStaffGroup(context.Background(), store.StaffGroup{ID: g.ID, Name: "second", Permissions: []string{"voucher.view"}}, revokeRow, noGroupAudit); err != nil {
+	if _, _, err := repo.UpdateStaffGroup(context.Background(), store.StaffGroup{ID: g.ID, Name: "second", Permissions: []string{"voucher.view"}}, "owner", revokeRow, noGroupAudit); err != nil {
 		t.Errorf("update: %v", err)
 	}
 	wg.Wait()
@@ -231,7 +231,7 @@ func slowAdderIsLockedOut(t *testing.T, pool *pgxpool.Pool, repo *store.Postgres
 
 	updated := make(chan error, 1)
 	go func() {
-		_, _, err := repo.UpdateStaffGroup(ctx, store.StaffGroup{ID: g.ID, Name: "first", Permissions: []string{"voucher.view"}}, revokeRow, noGroupAudit)
+		_, _, err := repo.UpdateStaffGroup(ctx, store.StaffGroup{ID: g.ID, Name: "first", Permissions: []string{"voucher.view"}}, "owner", revokeRow, noGroupAudit)
 		updated <- err
 	}()
 	until(func() bool { return waiting() == 1 })
