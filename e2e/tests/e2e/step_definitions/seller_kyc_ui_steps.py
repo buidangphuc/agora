@@ -1,4 +1,4 @@
-"""Seller KYC UI (change seller-kyc-ui): /seller/verification, wallet payout notice.
+"""Seller KYC UI (change seller-kyc-ui): /seller/verification.
 
 KYC state is reached only through the real RPCs (`flows.kyc_flow`: SubmitKyc and an admin ReviewKyc);
 submissions are read back through ListKycSubmissions and GetVerificationStatus. Faults are real
@@ -7,17 +7,14 @@ container stops (verification, the document storage), restored by world cleanups
 
 from __future__ import annotations
 
-import time
-
 from playwright.sync_api import expect
 from pytest_bdd import given, parsers, then, when
 
 from src.api.services.verification_service import VerificationService
 from src.constants import PageName, timeouts
-from src.pages import SellerVerificationPage, SellerWalletPage
+from src.pages import SellerVerificationPage
 from tests.e2e.flows import kyc_flow as k
 from tests.e2e.support import kyc_documents_support as kyc
-from tests.e2e.support import plp_support as plp
 from tests.e2e.support import seller_kyc_ui_support as sup
 from tests.e2e.support.world import World
 
@@ -40,10 +37,6 @@ def _seller_id(world: World) -> str:
 
 def _page(world: World) -> SellerVerificationPage:
     return world.get_page(PageName.SELLER_VERIFICATION)  # type: ignore[return-value]
-
-
-def _wallet(world: World) -> SellerWalletPage:
-    return world.get_page(PageName.SELLER_WALLET)  # type: ignore[return-value]
 
 
 def _record_requests(world: World) -> None:
@@ -187,29 +180,3 @@ def holds_three_documents(world: World) -> None:
     )
     assert sub.get("documentCount") == 3, sub
     assert sub.get("documentType") == "KYC_DOCUMENT_TYPE_BUSINESS_LICENSE", sub
-
-
-# ── Wallet ───────────────────────────────────────────────────────────────
-
-
-def open_payout_dialog(world: World) -> None:
-    page = _wallet(world)
-    expect(page.payout_button).to_be_enabled(timeout=timeouts.NAVIGATION)
-    page.wait_until_interactive(page.payout_button)
-    page.payout_button.click()
-    expect(page.confirm_dialog).to_be_visible(timeout=timeouts.DEFAULT)
-
-
-def confirm_payout(world: World) -> None:
-    page = _wallet(world)
-    seller = world.state.seeded_seller
-    world.service_factory.set_token(seller.token)
-    _x(world)["balance_before"] = int(world.service_factory.payment.wallet_balance())
-    if not page.confirm_dialog.is_visible():
-        open_payout_dialog(world)
-    amount = page.confirm_dialog.get_by_label("Số tiền", exact=False)
-    if not amount.input_value().strip():
-        amount.fill(str(_x(world)["balance_before"]))
-    page.fill_bank_details()
-    time.sleep(plp.require_hold_wait() + 4)
-    page.confirm_payout.click()

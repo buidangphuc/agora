@@ -72,7 +72,6 @@ class Settings(BaseSettings):
 
     return_window_s: float = Field(default=360 * 3600.0)
     referral_sweep_s: float = Field(default=60.0)
-    payout_hold_s: float = Field(default=168 * 3600.0)
     account_deletion_window_s: float = Field(default=48 * 3600.0)
     account_erasure_sweep_s: float = Field(default=3600.0)
     max_wait_s: float = Field(default=180.0)
@@ -107,7 +106,6 @@ def get_settings() -> Settings:
         stack_network=os.getenv("STACK_NETWORK", "agora_default"),
         return_window_s=_go_duration_s("RETURN_WINDOW", "360h"),
         referral_sweep_s=_go_duration_s("REFERRAL_RELEASE_SWEEP_INTERVAL", "1m"),
-        payout_hold_s=_go_duration_s("PAYOUT_HOLD_WINDOW", "168h"),
         account_deletion_window_s=_go_duration_s("ACCOUNT_DELETION_CANCEL_WINDOW", "48h"),
         account_erasure_sweep_s=_go_duration_s("ACCOUNT_ERASURE_SWEEP_INTERVAL", "1h"),
         recommendations_trained=_as_optional_bool("RECOMMENDATIONS_TRAINED"),

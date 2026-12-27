@@ -15,7 +15,7 @@ workspace root so that relative build contexts resolve:
 |---|---|---|
 | `listing`, `order` | `RESERVATION_TTL=20s`, `RESERVATION_SWEEP_INTERVAL=2s` | expired holds are visible in seconds; placed orders are committed and never swept |
 | `order` | `PAYMENT_DEADLINE=45s`, `PAYMENT_REMINDER_BEFORE=30s`, `LIFECYCLE_SWEEP_INTERVAL=2s`, `AUTO_COMPLETE_AFTER=12s`, `RETURN_WINDOW=20s`, `RETURN_AUTO_APPROVE_AFTER=30s`, `RETURN_AUTO_REFUND_AFTER=90s`, `SHIP_BY_AFTER=60s` | order lifecycle; the auto-approval stays above the auto-complete time, so a return opened right after shipping is still PENDING then; the automatic refund leaves 90 s for a scenario to answer an approved return, so one that needs it APPROVED for longer uses a cash-on-delivery order |
-| `payment` | `PAYOUT_HOLD_WINDOW=20s` | a fresh sale can be paid out (default 7 days) |
+| `payment` | `PAYMENT_SWEEP_INTERVAL=2s` | the payment sweep runs every 2 seconds |
 | `identity` | `ACCOUNT_DELETION_CANCEL_WINDOW=60s`, `ACCOUNT_ERASURE_SWEEP_INTERVAL=10s` | a requested account deletion is carried out within about a minute (defaults 48h and 1h); long enough to read the pending deletion on the privacy page |
 | `analytics` | `PARQUET_EXPORT_INTERVAL_SECONDS=15` | the warehouse export runs every 15 seconds, not every 5 minutes; no scenario waits for it today |
 | search-indexer | `TOMBSTONE_TTL=30s`, `TOMBSTONE_PURGE_INTERVAL=2s` | the purge scenario; only deleted-listing tombstones are purged |
@@ -33,9 +33,8 @@ with the name of the variable.
 
 | Variable | Service | Default | Scenarios |
 |---|---|---|---|
-| `RETURN_WINDOW` | `order` | `360h` | the five xu scenarios (`checkout_xu`, `checkout_xu_ui`, `cod_platform_share`, `xu_refunds`, `xu_settlement`) |
+| `RETURN_WINDOW` | `order` | `360h` | the five xu scenarios (`checkout_xu`, `checkout_xu_ui`, `cod_platform_share`, `xu_refunds`, `xu_settlement`), `payout_hold`, `payout_queue` |
 | `REFERRAL_RELEASE_SWEEP_INTERVAL` | `referral` | `1m` | the same five |
-| `PAYOUT_HOLD_WINDOW` | `payment` | `168h` | `payout_queue`, `seller_plans`, `seller_shop_customisation_ui` |
 | `ACCOUNT_DELETION_CANCEL_WINDOW`, `ACCOUNT_ERASURE_SWEEP_INTERVAL` | `identity` | `48h`, `1h` | `seller_erasure`; `account_privacy_ui` PV16 compares the erase time with the first |
 | `RECOMMENDATIONS_TRAINED` | none | none, the scenario fails without it | `recommendations`: `true` where a trained model is served, `false` where none is, as on compose without a training run |
 
