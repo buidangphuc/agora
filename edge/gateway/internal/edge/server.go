@@ -25,6 +25,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/gen/platform/referral/v1/referralv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/search/v1/searchv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/sharing/v1/sharingv1connect"
+	"github.com/buidangphuc/agora/packages/go/gen/platform/shop/v1/shopv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/verification/v1/verificationv1connect"
 )
 
@@ -133,6 +134,9 @@ func NewMux(clients *upstream.Clients, e *Edge, analytics events.AnalyticsPublis
 	feedbackPath, feedbackHandler := evalv1connect.NewFeedbackServiceHandler(NewFeedbackForwarder(clients.Feedback, e), opts)
 	mux.Handle(feedbackPath, feedbackHandler)
 
+	shopPath, shopHandler := shopv1connect.NewShopServiceHandler(NewShopForwarder(clients.Shop, e), opts)
+	mux.Handle(shopPath, shopHandler)
+
 	// Reflection is a development aid: mounted only when the edge reflection setting is on
 	// (config refuses it in staging/production).
 	if e.reflection {
@@ -166,6 +170,7 @@ func NewMux(clients *upstream.Clients, e *Edge, analytics events.AnalyticsPublis
 			evalv1connect.LabelingServiceName,
 			evalv1connect.EvalAdminServiceName,
 			evalv1connect.FeedbackServiceName,
+			shopv1connect.ShopServiceName,
 		)
 		mux.Handle(grpcreflect.NewHandlerV1(reflector))
 		mux.Handle(grpcreflect.NewHandlerV1Alpha(reflector))

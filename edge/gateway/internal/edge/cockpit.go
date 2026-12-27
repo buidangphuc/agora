@@ -100,6 +100,7 @@ var cockpitRoster = []serviceRow{
 	{name: "eval", port: 50067, rpcServices: []string{
 		"platform.eval.v1.LabelingService", "platform.eval.v1.EvalAdminService", "platform.eval.v1.FeedbackService",
 	}},
+	{name: "shop", port: 50068, rpcServices: []string{"platform.shop.v1.ShopService"}},
 }
 
 // CockpitConfig carries the cockpit's fixed upstream endpoints. Each empty

@@ -16,6 +16,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1/paymentv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1/promotionv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/referral/v1/referralv1connect"
+	"github.com/buidangphuc/agora/packages/go/gen/platform/shop/v1/shopv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/verification/v1/verificationv1connect"
 	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
@@ -72,6 +73,8 @@ var adminProcedures = map[string]string{
 	promotionv1connect.FlashSaleServiceCancelCampaignProcedure:                    staffperm.CampaignEdit,
 	promotionv1connect.FlashSaleServiceUpdateCampaignProcedure:                    staffperm.CampaignEdit,
 	promotionv1connect.XuServiceGetXuLiabilityProcedure:                           promotionAdminScope,
+	shopv1connect.ShopServiceListShopsForStaffProcedure:                           staffperm.ShopView,
+	shopv1connect.ShopServiceSetShopSuspensionProcedure:                           staffperm.ShopSuspend,
 	evalv1connect.LabelingServiceNextTaskProcedure:                                evalLabelScope,
 	evalv1connect.LabelingServiceSubmitLabelProcedure:                             evalLabelScope,
 	evalv1connect.EvalAdminServiceCreateBatchProcedure:                            evalAdminScope,
