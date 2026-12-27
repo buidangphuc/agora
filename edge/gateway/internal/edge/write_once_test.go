@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -69,6 +70,8 @@ var repeatableReads = []string{
 	"platform.identity.v1.PrivacyService/ListMyConsents",
 	"platform.identity.v1.SessionService/ListLoginHistory",
 	"platform.identity.v1.SessionService/ListSessions",
+	"platform.identity.v1.StaffService/ListStaff",
+	"platform.identity.v1.StaffService/ListStaffGroups",
 	"platform.listing.v1.ListingService/BatchGetListings",
 	"platform.listing.v1.ListingService/BatchGetStorefronts",
 	"platform.listing.v1.ListingService/GetBundle",
@@ -268,7 +271,8 @@ func TestOnlyRepeatableReadsAreRetriedOnUnavailable(t *testing.T) {
 	const retryMax = 2
 	down, clients := newDownUpstream(t)
 	key, verifier := jwksVerifier(t)
-	bearer := "Bearer " + (&cockpitFixture{key: key}).token(t, "admin", "promotion.admin", "eval.label", "eval.admin", "ai:use")
+	bearer := "Bearer " + (&cockpitFixture{key: key}).token(t, "admin", "promotion.admin", "voucher.view", "voucher.edit", "campaign.view", "campaign.edit", "staff.manage",
+		"eval.label", "eval.admin", "ai:use")
 	e := edge.NewEdge(verifier, nil, 30*time.Second, retryMax, 100000, 100000)
 	srv := httptest.NewServer(edge.NewMux(clients, e, nil, edge.CockpitConfig{}, slog.New(slog.DiscardHandler)))
 	t.Cleanup(srv.Close)
@@ -313,5 +317,30 @@ func TestOnlyRepeatableReadsAreRetriedOnUnavailable(t *testing.T) {
 		if down.callsTo(method) == 0 {
 			t.Errorf("%s never reached the upstream: not in the contracts", method)
 		}
+	}
+}
+
+func TestStaffChangesAreSentOnce(t *testing.T) {
+	down, clients := newDownUpstream(t)
+	key, verifier := jwksVerifier(t)
+	bearer := "Bearer " + (&cockpitFixture{key: key}).token(t, "staff.manage")
+	e := edge.NewEdge(verifier, nil, 30*time.Second, 2, 100000, 100000)
+	srv := httptest.NewServer(edge.NewMux(clients, e, nil, edge.CockpitConfig{}, slog.New(slog.DiscardHandler)))
+	t.Cleanup(srv.Close)
+	changes := []string{"CreateStaff", "SetStaffGroups", "CreateStaffGroup"}
+	for _, md := range contractMethods() {
+		method := rpcPath(md)
+		name, ok := strings.CutPrefix(method, "platform.identity.v1.StaffService/")
+		if !ok || !slices.Contains(changes, name) {
+			continue
+		}
+		_, body := postEmptyRequest(t, srv, md, map[string]string{"Authorization": bearer})
+		if !strings.Contains(body, `"unavailable"`) || down.callsTo(method) != 1 {
+			t.Errorf("%s = %s after %d calls, want one unavailable call", name, body, down.callsTo(method))
+		}
+		changes = slices.DeleteFunc(changes, func(c string) bool { return c == name })
+	}
+	if len(changes) != 0 {
+		t.Errorf("not in the contracts: %v", changes)
 	}
 }
