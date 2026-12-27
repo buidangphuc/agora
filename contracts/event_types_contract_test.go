@@ -132,6 +132,9 @@ var consumedOverKafka = map[string][]string{
 		"platform.order.v1.OrderPaidEvent",
 		"platform.order.v1.ReturnRefunded",
 	},
+	"contexts/shop/shop": {
+		"platform.identity.v1.UserErased",
+	},
 	"edge/gateway": {
 		"platform.identity.v1.SessionRevoked",
 	},

@@ -220,7 +220,7 @@ func TestAnErasureRemovesTheShopAndItsImages(t *testing.T) {
 	if err := w.worker.RunOnce(t.Context(), time.Now()); err != nil {
 		t.Fatal(err)
 	}
-	if code := send(t, http.MethodGet, b.shown, "", nil); code != http.StatusNotFound && code != http.StatusForbidden {
+	if code := send(t, http.MethodGet, b.shown, "", nil); code != http.StatusNotFound {
 		t.Errorf("banner after the erasure = %d, want 404", code)
 	}
 	h := rpc.NewHandler(w.store, m, nil, slog.New(slog.DiscardHandler))

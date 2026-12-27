@@ -2,7 +2,11 @@
 
 The shop of a seller: name, slug, sending place, look and whether it is open (ADR-0026). A shop has its own id; one owner has one shop.
 
-Port 50068, database `shop_db`, contract `platform.shop.v1`. It calls only `audit`. `ShopService` answers `Unimplemented` until its handlers land.
+Port 50068, database `shop_db`, contract `platform.shop.v1`. It calls only `audit`. `ward_code` and the suspension reason go only to the owner and to staff with `shop.view`; a suspension needs `shop.suspend` and is audited first.
+
+## Erasure
+
+The group `shop.erasure` reads `identity.events` from the start. It retries a failed `UserErased` without an end, so a database outage neither skips nor dead-letters it; only an unreadable record goes to the dead letters. A worker (every 30 s) deletes `<shop_id>/` in the bucket at once and again 5 minutes after the last upload link has expired, with a backoff of up to 1 hour. Hashes and applied event ids are deleted after 14 days.
 
 ## Data
 

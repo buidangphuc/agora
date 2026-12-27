@@ -81,20 +81,13 @@ func (p *Postgres) Erase(ctx context.Context, eventID, ownerID string) error {
 	})
 }
 
-type ImageDeletion struct {
-	ShopID       string
-	CreatedAt    time.Time
-	SecondPassAt time.Time
-	Attempts     int
-}
-
-func (p *Postgres) DueImageDeletions(ctx context.Context, at time.Time, limit int) ([]ImageDeletion, error) {
+func (p *Postgres) DueImageDeletions(ctx context.Context, at time.Time, limit int) ([]events.ImageDeletion, error) {
 	rows, err := p.pool.Query(ctx, `SELECT shop_id, created_at, second_pass_at, attempts FROM image_deletions
 		WHERE next_attempt_at <= $1 ORDER BY next_attempt_at LIMIT $2`, at, limit)
 	if err != nil {
 		return nil, fmt.Errorf("list image deletions: %w", err)
 	}
-	return pgx.CollectRows(rows, pgx.RowToStructByPos[ImageDeletion])
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[events.ImageDeletion])
 }
 
 func (p *Postgres) RetryImageDeletion(ctx context.Context, shopID string, next time.Time) error {

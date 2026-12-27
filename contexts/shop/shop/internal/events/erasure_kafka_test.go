@@ -3,7 +3,6 @@ package events_test
 import (
 	"context"
 	"io"
-	"log/slog"
 	"net"
 	"net/url"
 	"strconv"
