@@ -16,8 +16,8 @@
 
 ## 4. promotion and gateway
 
-- [ ] 4.1 Red, then code: the table of callers and RPCs, audit
-- [ ] 4.2 Red, then code: routes and policy of `StaffService`, new names in the policy
+- [x] 4.1 Red, then code: the table of callers and RPCs, audit
+- [x] 4.2 Red, then code: routes and policy of `StaffService`, new names in the policy
 
 ## 5. Admin app
 

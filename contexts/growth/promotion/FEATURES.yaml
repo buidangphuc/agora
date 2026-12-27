@@ -5572,7 +5572,7 @@ features:
     tests:
       contract:
         - "contexts/growth/promotion/internal/rpc/voucher_admin_test.go::TestDeactivateVoucherReturnsInactiveWithTimestamp_V1"
-        - "edge/gateway/internal/edge/promotion_admin_scope_test.go::TestPromotionAdminProceduresForwardPromotionAdmin"
+        - "edge/gateway/internal/edge/staff_policy_test.go::TestPromotionProceduresNeedTheirStaffPermission"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: promotion.pas-promotion-admin-without-admin-is-denied-by-the-service
     title: "Promotion admin scope: promotion.admin without admin is denied by the service"
@@ -5590,7 +5590,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/growth/promotion/internal/rpc/promotion_admin_scope_test.go::TestAdminOnlyRPCsNeedAdminAndPromotionAdmin"
+        - "contexts/growth/promotion/internal/rpc/staff_permission_test.go::TestEveryPromotionRPCByCaller"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: promotion.pas-admin-without-promotion-admin-cannot-create-a-platform-voucher
     title: "Promotion admin scope: admin without promotion.admin cannot create a platform voucher"
@@ -5608,7 +5608,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/growth/promotion/internal/rpc/promotion_admin_scope_test.go::TestAdminOnlyRPCsNeedAdminAndPromotionAdmin"
+        - "contexts/growth/promotion/internal/rpc/staff_permission_test.go::TestEveryPromotionRPCByCaller"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: promotion.pas-sellers-and-anonymous-callers-are-refused
     title: "Promotion admin scope: sellers and anonymous callers are refused"
@@ -5626,7 +5626,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/growth/promotion/internal/rpc/promotion_admin_scope_test.go::TestAdminOnlyRPCsNeedAdminAndPromotionAdmin"
+        - "contexts/growth/promotion/internal/rpc/staff_permission_test.go::TestEveryPromotionRPCByCaller"
         - "edge/gateway/internal/edge/promotion_admin_scope_test.go::TestPromotionAdminProceduresNeedPromotionAdmin"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: promotion.pas-admin-without-promotion-admin-creates-a-shop-voucher-as-a-seller
