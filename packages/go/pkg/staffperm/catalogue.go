@@ -7,6 +7,8 @@ import "slices"
 const (
 	CampaignEdit = "campaign.edit"
 	CampaignView = "campaign.view"
+	ShopSuspend  = "shop.suspend"
+	ShopView     = "shop.view"
 	StaffManage  = "staff.manage"
 	VoucherEdit  = "voucher.edit"
 	VoucherView  = "voucher.view"
@@ -14,6 +16,7 @@ const (
 
 const (
 	AreaPromotion = "promotion"
+	AreaShop      = "shop"
 	AreaSystem    = "system"
 )
 
@@ -29,6 +32,8 @@ type Permission struct {
 var catalogue = []Permission{
 	{Name: CampaignEdit, Area: AreaPromotion, View: CampaignView},
 	{Name: CampaignView, Area: AreaPromotion},
+	{Name: ShopSuspend, Area: AreaShop, Sensitive: true, View: ShopView},
+	{Name: ShopView, Area: AreaShop},
 	{Name: StaffManage, Area: AreaSystem, OwnerOnly: true},
 	{Name: VoucherEdit, Area: AreaPromotion, View: VoucherView},
 	{Name: VoucherView, Area: AreaPromotion},

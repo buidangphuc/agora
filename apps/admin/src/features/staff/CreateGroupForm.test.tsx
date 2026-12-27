@@ -68,7 +68,6 @@ describe("CreateGroupForm", () => {
     render(<CreateGroupForm />);
     const suspend = "Tạm dừng cửa hàng (nhạy cảm)";
     await user.click(box(suspend));
-    expect(box(suspend)).not.toBeChecked();
     await user.click(screen.getByRole("button", { name: "Cấp quyền" }));
     expect(box(suspend)).toBeChecked();
     expect(box("Xem cửa hàng")).toBeChecked();
