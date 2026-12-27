@@ -13,6 +13,8 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools" / "asdlc"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import compose_units  # noqa: E402
 import units  # noqa: E402
 
 MAP = units.load(ROOT)
@@ -50,41 +52,8 @@ def test_sharing_runs_inside_referral():
     assert "identity.events.referral.dlq" in topics
 
 
-REQUIRED_UPSTREAMS = {
-    "listing": ["UPSTREAM_AUDIT_ADDR", "UPSTREAM_AI_ADDR"],
-    "engagement": ["UPSTREAM_ORDER_ADDR", "UPSTREAM_AUDIT_ADDR", "UPSTREAM_IDENTITY_ADDR"],
-    "chat": ["UPSTREAM_LISTING_ADDR", "UPSTREAM_IDENTITY_ADDR"],
-    "identity": ["UPSTREAM_AUDIT_ADDR"],
-    "notification": ["UPSTREAM_LISTING_ADDR", "UPSTREAM_IDENTITY_ADDR"],
-    "order": [
-        "UPSTREAM_LISTING_ADDR",
-        "UPSTREAM_IDENTITY_ADDR",
-        "UPSTREAM_PROMOTION_ADDR",
-        "UPSTREAM_AUDIT_ADDR",
-    ],
-    "payment": ["UPSTREAM_ORDER_ADDR", "UPSTREAM_AUDIT_ADDR"],
-    "promotion": ["UPSTREAM_LISTING_ADDR", "UPSTREAM_AUDIT_ADDR"],
-    "verification": ["UPSTREAM_AUDIT_ADDR"],
-    "search-indexer": ["UPSTREAM_AI_ADDR"],
-}
-GO_SERVICES = [
-    "chat",
-    "verification",
-    "search",
-    "search-indexer",
-    "audit",
-    "notification",
-    "promotion",
-    "payment",
-    "engagement",
-    "listing",
-    "order",
-    "identity",
-    "referral",
-    "gateway",
-    "analytics",
-    "ga4-relay",
-]
+REQUIRED_UPSTREAMS = compose_units.required_settings(MAP)
+GO_SERVICES = compose_units.go_services(MAP)
 
 
 def _all() -> dict:
@@ -99,17 +68,30 @@ def _env_of(svc: dict) -> dict:
 
 
 def test_a_go_service_waits_for_its_migration_and_no_removed_key_remains_required_upstreams_set():
-    services = _all()
-    for name, keys in REQUIRED_UPSTREAMS.items():
-        env = _env_of(services[name])
-        for key in keys:
-            assert env.get(key), (name, key)
+    assert compose_units.unset(REQUIRED_UPSTREAMS, _all()) == []
 
 
 def test_a_go_service_waits_for_its_migration_and_no_removed_key_remains_every_go_service_has_env():
     services = _all()
+    assert compose_units.absent(GO_SERVICES, services) == []
+    assert compose_units.go_run(MAP, services) == GO_SERVICES
     for name in GO_SERVICES:
         assert _env_of(services[name]).get("ENV") == "local", name
+
+
+def test_a_unit_that_compose_does_not_have_is_named(tmp_path):
+    data = yaml.safe_load((ROOT / units.MAP).read_text(encoding="utf-8"))
+    data["units"]["made-up"] = {
+        "path": "contexts/audit/made-up", "name": "made-up", "kind": "go", "subdomain": "generic", "db": "made_up_db",
+        "cluster": "chart", "calls": {"audit": ["UPSTREAM_AUDIT_ADDR"]},
+    }
+    data["units"]["gateway"]["calls"]["made-up"] = ["UPSTREAM_MADE_UP_ADDR"]
+    (tmp_path / units.MAP).write_text(yaml.safe_dump(data), encoding="utf-8")
+    grown, services = units.load(tmp_path), _all()
+    assert compose_units.absent(compose_units.go_services(grown), services) == ["made-up"]
+    assert compose_units.absent(compose_units.db_services(grown), services) == ["made-up"]
+    assert sorted(compose_units.unset(compose_units.required_settings(grown), services)) == [
+        ("gateway", "UPSTREAM_MADE_UP_ADDR"), ("made-up", "UPSTREAM_AUDIT_ADDR")]
 
 
 def test_a_go_service_waits_for_its_migration_and_no_removed_key_remains_enable_flags_absent_everywhere():

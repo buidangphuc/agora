@@ -2,39 +2,72 @@ package upstream
 
 import (
 	"context"
+	"fmt"
+	"maps"
 	"net"
+	"reflect"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
 	"google.golang.org/grpc"
 
+	"github.com/buidangphuc/agora/edge/gateway/internal/unitstest"
 	sharingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/sharing/v1"
 )
 
 // Task 1.6: Dial takes []Addr (name, address) and builds every service client.
 func TestDialBuildsEveryClientFromAddrs(t *testing.T) {
-	names := []string{"search", "listing", "identity", "engagement", "order", "payment", "chat", "ai", "recommendation", "promotion", "notification", "analytics", "referral", "verification", "audit"}
+	names := unitstest.Upstreams(t, unitstest.Map(t))
+	if unused := unusedUpstreams(t, names); len(unused) != 0 {
+		t.Errorf("no client dials the upstreams %v of units.yaml", unused)
+	}
+}
+
+func TestAnUpstreamWithoutAClientIsNamed(t *testing.T) {
+	names := append(unitstest.Upstreams(t, unitstest.Map(t)), "madeup")
+	if got := unusedUpstreams(t, names); !slices.Equal(got, []string{"madeup"}) {
+		t.Errorf("unused = %v, want [madeup]", got)
+	}
+}
+
+func unusedUpstreams(t *testing.T, names []string) []string {
+	t.Helper()
 	addrs := make([]Addr, 0, len(names))
-	for _, n := range names {
-		addrs = append(addrs, Addr{Name: n, Address: "127.0.0.1:1"})
+	unused := map[string]string{}
+	for i, name := range names {
+		address := fmt.Sprintf("127.0.0.1:%d", i+1)
+		addrs = append(addrs, Addr{Name: name, Address: address})
+		unused[address] = name
 	}
 	c, err := Dial(time.Second, addrs)
 	if err != nil {
 		t.Fatalf("Dial: %v", err)
 	}
 	defer c.Close()
-	for name, ok := range map[string]bool{
-		"Search": c.Search != nil, "Listing": c.Listing != nil, "Identity": c.Identity != nil,
-		"Engagement": c.Engagement != nil, "Order": c.Order != nil, "Payment": c.Payment != nil,
-		"Chat": c.Chat != nil, "AI": c.AI != nil, "Recommendation": c.Recommendation != nil,
-		"Voucher": c.Voucher != nil, "Notification": c.Notification != nil,
-		"AnalyticsQuery": c.AnalyticsQuery != nil, "Referral": c.Referral != nil,
-		"Verification": c.Verification != nil, "Sharing": c.Sharing != nil, "Audit": c.Audit != nil,
-	} {
-		if !ok {
-			t.Errorf("client %s not built", name)
-		}
+	targets := map[uintptr]string{}
+	for _, conn := range c.conns {
+		targets[reflect.ValueOf(conn).Pointer()] = conn.Target()
 	}
+	fields := reflect.ValueOf(*c)
+	for i := range fields.NumField() {
+		field := fields.Type().Field(i)
+		if !field.IsExported() {
+			continue
+		}
+		if fields.Field(i).IsNil() {
+			t.Errorf("client %s not built", field.Name)
+			continue
+		}
+		cc := fields.Field(i).Elem().Elem().FieldByName("cc")
+		target := targets[cc.Elem().Pointer()]
+		if strings.HasSuffix(target, ".unconfigured") {
+			t.Errorf("client %s dials %s, which units.yaml does not name", field.Name, target)
+		}
+		delete(unused, target)
+	}
+	return slices.Sorted(maps.Values(unused))
 }
 
 type shareLinkServer struct {

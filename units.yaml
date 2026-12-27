@@ -471,6 +471,7 @@ inputs:
   search:
     - "{modelserve}/tests/golden/"
   gateway:
+    - units.yaml
     - "{web}/analytics/testdata/"
     - "{chat}/internal/events/testdata/"
   admin:
