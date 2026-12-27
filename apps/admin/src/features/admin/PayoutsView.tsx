@@ -1,6 +1,7 @@
 import { formatPrice } from "@/components/ui/format";
 import { formatVnMinutes } from "@/domain/dateTime";
 import type { PayoutRow } from "@/lib/gateway/payouts";
+import { Badge } from "@fe-platform/ui/adapters/Badge";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
@@ -32,8 +33,13 @@ const columnsFor = (status: PayoutFilter): TableColumn<PayoutRow>[] => [
     key: "seller",
     title: "Người bán",
     render: (p) => (
-      <span className="whitespace-nowrap font-mono text-sm text-text-secondary">
-        {p.sellerId}
+      <span className="flex flex-col items-start gap-1">
+        <span className="whitespace-nowrap font-mono text-sm text-text-secondary">
+          {p.sellerId}
+        </span>
+        {p.sellerBanned ? (
+          <Badge variant="danger">Người bán bị khoá</Badge>
+        ) : null}
       </span>
     ),
   },

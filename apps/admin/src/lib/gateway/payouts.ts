@@ -31,6 +31,7 @@ export interface PayoutRow {
   xuIncome: number;
   xuSharePercent: number;
   needsReview: boolean;
+  sellerBanned?: boolean;
 }
 
 export type ListPayoutsResult =
@@ -41,6 +42,7 @@ export type ResolvePayoutStatus =
   | "ok"
   | "handled"
   | "balance_short"
+  | "seller_banned"
   | "refused"
   | "not_found"
   | "unauthenticated"
@@ -70,6 +72,7 @@ function resolveFailure(err: unknown): ResolvePayoutStatus {
       const reason = errorReason(err);
       if (reason === "PAYOUT_NOT_PENDING") return "handled";
       if (reason === "SELLER_BALANCE_SHORT") return "balance_short";
+      if (reason === "SELLER_BANNED") return "seller_banned";
       return "refused";
     }
     default:
@@ -105,6 +108,7 @@ export async function listPayouts(
                 xuIncome: Number(row.xuIncome) || 0,
                 xuSharePercent: (row.xuShareBps ?? 0) / 100,
                 needsReview: row.needsReview ?? false,
+                sellerBanned: row.sellerBanned,
               },
             ]
           : [],
@@ -125,10 +129,16 @@ export async function resolvePayout(
   payoutId: string,
   outcome: PayoutOutcomeName,
   reason: string,
+  releaseBanned = false,
 ): Promise<ResolvePayoutStatus> {
   try {
     const res = await makeClients(getToken()).payment.resolvePayout(
-      { payoutId, outcome: OUTCOMES[outcome], reason },
+      {
+        payoutId,
+        outcome: OUTCOMES[outcome],
+        reason,
+        ...(releaseBanned ? { releaseBanned } : {}),
+      },
       { timeoutMs: TIMEOUT_MS },
     );
     return res.alreadyResolved ? "handled" : "ok";

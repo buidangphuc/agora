@@ -65,6 +65,7 @@ const PAYOUT_REFUSALS = new Map([
     "Tiền của đơn hàng được giữ đến khi đơn hoàn tất và hết hạn trả hàng, chưa thể rút.",
   ],
   ["INSUFFICIENT_BALANCE", "Số dư không đủ để rút số tiền này."],
+  ["SELLER_BANNED", "Tài khoản đã bị khoá nên không thể rút tiền."],
 ]);
 const PAYOUT_FAILED = "Yêu cầu rút tiền thất bại.";
 const PAYOUT_VERIFY_RETRY =
