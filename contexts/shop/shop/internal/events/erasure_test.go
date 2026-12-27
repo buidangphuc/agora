@@ -28,6 +28,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
 	"github.com/buidangphuc/agora/packages/go/pkg/consume"
+	"github.com/buidangphuc/agora/packages/go/pkg/logx"
 	"github.com/buidangphuc/agora/packages/go/pkg/postgres"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
@@ -314,6 +315,27 @@ func TestAnImageDeletionIsRepeated(t *testing.T) {
 	}
 	if h, p := rows(t, w.pool, "erased_owners"), rows(t, w.pool, "processed_events"); h != 0 || p != 0 {
 		t.Errorf("after 14 days: hashes %d, events %d", h, p)
+	}
+}
+
+func TestAFailedImageDeletionLogsNoShopID(t *testing.T) {
+	// scenario: Shop erasure: Logs hold no id of the shop
+	w := newWorld(t, &flaky{})
+	id := uuid.NewString()
+	if _, _, err := w.store.Create(t.Context(), shop.Shop{ID: id, OwnerID: "seller-1", Name: "A", Slug: shop.DefaultSlug(id),
+		Province: identityv1.Province_PROVINCE_HA_NOI, WardCode: "00004", Theme: shop.ThemeDefault}); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.handle(t.Context(), consume.Record{Value: erasedRecord(t, "evt-1", "seller-1")}); err != nil {
+		t.Fatal(err)
+	}
+	var logged bytes.Buffer
+	worker := events.NewImageWorker(w.store, &flaky{failures: 1}, slog.New(slog.NewTextHandler(&logged, nil)))
+	if err := worker.RunOnce(t.Context(), time.Now()); err == nil {
+		t.Fatal("a failed deletion is reported")
+	}
+	if line := logged.String(); strings.Contains(line, id) || !strings.Contains(line, logx.PrincipalFP(id)) {
+		t.Errorf("log = %s", line)
 	}
 }
 

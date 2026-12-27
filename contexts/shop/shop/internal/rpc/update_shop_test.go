@@ -42,3 +42,15 @@ func TestABannerKeyBelongsToTheShop(t *testing.T) {
 		t.Errorf("banner_url = %s, want %s", res.GetShop().GetBannerUrl(), want)
 	}
 }
+
+func TestABannerKeyHasNoControlCharacter(t *testing.T) {
+	// scenario: Change a shop: A control character in the banner key
+	e := newEnv(t)
+	id := e.open("seller-1", "").GetShopId()
+	for name, key := range map[string]string{"nul": id + "/a\x00.png", "newline": id + "/a\n.png", "delete": id + "/a\x7f.png"} {
+		t.Run(name, func(t *testing.T) {
+			_, err := e.h.UpdateShop(seller("seller-1"), &shopv1.UpdateShopRequest{ShopId: id, ExpectedVersion: 1, BannerKey: &key})
+			wantCode(t, err, codes.InvalidArgument)
+		})
+	}
+}

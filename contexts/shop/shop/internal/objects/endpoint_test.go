@@ -64,6 +64,7 @@ func TestDeletePrefixUsesTheInternalEndpoint(t *testing.T) {
 }
 
 func TestAStorageErrorCarriesNoSignature(t *testing.T) {
+	// scenario: Shop erasure: Storage errors name no object
 	down := httptest.NewServer(http.NotFoundHandler())
 	down.Close()
 	half := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -74,7 +75,19 @@ func TestAStorageErrorCarriesNoSignature(t *testing.T) {
 		panic(http.ErrAbortHandler)
 	}))
 	t.Cleanup(half.Close)
-	for name, endpoint := range map[string]string{"listing": down.URL, "delete": half.URL} {
+	refusing := func(method string) string {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Method == method {
+				w.WriteHeader(http.StatusInternalServerError)
+				return
+			}
+			_, _ = w.Write([]byte(`<ListBucketResult><Contents><Key>s-1/a.png</Key></Contents></ListBucketResult>`))
+		}))
+		t.Cleanup(srv.Close)
+		return srv.URL
+	}
+	for name, endpoint := range map[string]string{"listing": down.URL, "delete": half.URL,
+		"listing refused": refusing(http.MethodGet), "delete refused": refusing(http.MethodDelete)} {
 		m, err := NewMinio(config.Storage{Endpoint: endpoint, Bucket: "shop-images", AccessKey: "key-id", SecretKey: "b"})
 		if err != nil {
 			t.Fatal(err)
@@ -83,7 +96,7 @@ func TestAStorageErrorCarriesNoSignature(t *testing.T) {
 		if err == nil {
 			t.Fatalf("%s: a failed request is reported", name)
 		}
-		if msg := err.Error(); strings.Contains(msg, "X-Amz") || strings.Contains(msg, "key-id") || !strings.Contains(msg, "/shop-images") {
+		if msg := err.Error(); strings.Contains(msg, "X-Amz") || strings.Contains(msg, "key-id") || !strings.Contains(msg, "shop-images") || strings.Contains(msg, "s-1") || strings.Contains(msg, "a.png") {
 			t.Errorf("%s: error = %s", name, msg)
 		}
 		ctx, cancel := context.WithCancel(context.Background())

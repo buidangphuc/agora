@@ -129,3 +129,19 @@ func TestTheStaffListFilters(t *testing.T) {
 	_, err = e.h.ListShopsForStaff(staff("shop.view"), &shopv1.ListShopsForStaffRequest{Page: &commonv1.PageRequest{Cursor: "wrong"}})
 	wantCode(t, err, codes.InvalidArgument)
 }
+
+func TestANulCharacterIsAnInvalidArgument(t *testing.T) {
+	// scenario: Read a shop: A NUL character
+	e := newEnv(t)
+	_, err := e.h.GetShop(visitor(), &shopv1.GetShopRequest{By: &shopv1.GetShopRequest_Slug{Slug: "an\x00nhien"}})
+	wantCode(t, err, codes.InvalidArgument)
+	for name, req := range map[string]*shopv1.BatchGetShopsRequest{
+		"shop id":  {ShopIds: []string{"a\x00b"}},
+		"owner id": {OwnerIds: []string{"a\x00b"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := e.h.BatchGetShops(visitor(), req)
+			wantCode(t, err, codes.InvalidArgument)
+		})
+	}
+}
