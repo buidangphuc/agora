@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/listing"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
@@ -113,7 +114,7 @@ func TestCreateAdCampaignValidation(t *testing.T) {
 	if len(slots.ListingIDs) != 0 {
 		t.Fatalf("rejected creates leaked campaigns: %v", slots)
 	}
-	if active, _ := repo.ListActive(ctx, 10); len(active) != 0 {
+	if active, _ := repo.ListActive(ctx, time.Now(), 10); len(active) != 0 {
 		t.Fatalf("repo has %d active campaigns after rejects, want 0", len(active))
 	}
 }
@@ -136,7 +137,7 @@ func TestCreateAdCampaignCaps(t *testing.T) {
 			t.Fatalf("%s: err = %v, want ErrInvalidAdCampaign", name, err)
 		}
 	}
-	if active, _ := repo.ListActive(ctx, 10); len(active) != 1 {
+	if active, _ := repo.ListActive(ctx, time.Now(), 10); len(active) != 1 {
 		t.Fatalf("repo has %d campaigns, want 1", len(active))
 	}
 
@@ -168,7 +169,7 @@ func TestCreateAdCampaignRequiresOwnership(t *testing.T) {
 			repo := storefake.NewInMemoryAdCampaignRepository()
 			svc := New(repo, tc.listings, auditx.NewGate(&recordingAuditWriter{}, nil), nil)
 			_, err := svc.CreateAdCampaign(t.Context(), CreateAdCampaignParams{SellerID: "s1", ListingID: tc.listing, Bid: 500, Budget: 5000})
-			stored, _ := repo.ListActive(t.Context(), 10)
+			stored, _ := repo.ListActive(t.Context(), time.Now(), 10)
 			if tc.want == nil {
 				if err != nil || len(stored) != 1 {
 					t.Fatalf("err = %v, stored = %d, want nil and 1", err, len(stored))
@@ -266,7 +267,7 @@ func TestCreateAdCampaignAuditFailureFailsClosed(t *testing.T) {
 					t.Fatal("campaign inserted despite audit failure")
 				}
 			}
-			if active, _ := mem.ListActive(t.Context(), 10); len(active) != 0 {
+			if active, _ := mem.ListActive(t.Context(), time.Now(), 10); len(active) != 0 {
 				t.Fatalf("repo holds %d campaigns, want 0", len(active))
 			}
 		})
@@ -288,7 +289,7 @@ func TestCreateAdCampaignBudgetBoundaryAudit(t *testing.T) {
 	if n := len(w.got()); n != 1 {
 		t.Fatalf("over max must not be audited: events = %d, want still 1", n)
 	}
-	if active, _ := mem.ListActive(t.Context(), 10); len(active) != 1 {
+	if active, _ := mem.ListActive(t.Context(), time.Now(), 10); len(active) != 1 {
 		t.Fatalf("repo holds %d campaigns, want 1", len(active))
 	}
 }

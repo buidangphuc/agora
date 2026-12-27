@@ -26,6 +26,7 @@ type SubscriptionTx interface {
 	Attempt(ctx context.Context) (ChargeAttempt, bool, error)
 	SetAttempt(ctx context.Context, a ChargeAttempt) error
 	ClearAttempt(ctx context.Context) error
+	AccountStatus(ctx context.Context) (AccountStatus, error)
 }
 
 type pgSubscriptionTx struct {

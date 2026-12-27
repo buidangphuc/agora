@@ -116,7 +116,7 @@ func TestInMemoryAdCampaignRepository(t *testing.T) {
 	}
 
 	// ListActive is bid-ordered and excludes the paused campaign.
-	active, err := repo.ListActive(ctx, 10)
+	active, err := repo.ListActive(ctx, time.Now(), 10)
 	if err != nil {
 		t.Fatalf("ListActive: %v", err)
 	}

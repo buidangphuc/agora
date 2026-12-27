@@ -77,7 +77,7 @@ func checkAdBudget(t *testing.T, repo store.AdCampaignRepository) {
 			}
 		}
 		serve := func(rt *rapid.T) {
-			rows, err := repo.ListServable(ctx, category, 10)
+			rows, err := repo.ListServable(ctx, category, time.Now(), 10)
 			if want := m.status == store.AdCampaignStatusActive; err != nil || (len(rows) == 1) != want {
 				rt.Fatalf("servable campaigns = %d, %v; want served %v", len(rows), err, want)
 			}
