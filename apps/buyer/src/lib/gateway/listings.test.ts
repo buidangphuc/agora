@@ -4,13 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ListingStatus } from "@fe-platform/contract/platform/listing/v1/listing_pb";
 
 import { makeClients } from "./client.js";
-import {
-  getListing,
-  getListings,
-  getStorefront,
-  listListings,
-  suggest,
-} from "./listings.js";
+import { getListing, getListings, listListings, suggest } from "./listings.js";
 
 vi.mock("./client.js", () => ({ makeClients: vi.fn() }));
 vi.mock("./session.js", () => ({
@@ -84,30 +78,6 @@ describe("listings gateway wrapper", () => {
     stub({ search: { suggest: suggestRpc } });
     await expect(suggest("   ")).resolves.toEqual([]);
     expect(suggestRpc).not.toHaveBeenCalled();
-  });
-});
-
-describe("storefront display name", () => {
-  const protoStorefront = {
-    sellerId: "s1",
-    slug: "shop-a",
-    bannerUrl: "",
-    tagline: "",
-    featuredListingIds: [],
-    theme: "default",
-    displayName: "Tiem Hoa Nho",
-  };
-
-  it("getStorefront maps displayName", async () => {
-    stub({
-      listing: {
-        getStorefront: vi
-          .fn()
-          .mockResolvedValue({ storefront: protoStorefront }),
-      },
-    });
-    const sf = await getStorefront("s1");
-    expect(sf?.displayName).toBe("Tiem Hoa Nho");
   });
 });
 

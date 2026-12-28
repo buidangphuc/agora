@@ -30,7 +30,7 @@ type CartRpcs = {
 
 function stubCart(
   rpcs: Partial<CartRpcs> = {},
-  batchGetStorefronts: ReturnType<typeof vi.fn> = vi
+  batchGetShops: ReturnType<typeof vi.fn> = vi
     .fn()
     .mockResolvedValue({ shops: [] }),
 ) {
@@ -45,9 +45,9 @@ function stubCart(
   };
   vi.mocked(makeClients).mockReturnValue({
     cart,
-    listing: { batchGetStorefronts },
+    shop: { batchGetShops },
   } as never);
-  return Object.assign(cart, { batchGetStorefronts });
+  return Object.assign(cart, { batchGetShops });
 }
 
 const sampleCart = {
@@ -111,8 +111,8 @@ describe("cart gateway wrapper", () => {
   it("two sellers -> exactly one batch call and each item gets its name", async () => {
     const batch = vi.fn().mockResolvedValue({
       shops: [
-        { sellerId: "s1", displayName: "Shop Alpha", slug: "a" },
-        { sellerId: "s2", displayName: "Shop Beta", slug: "b" },
+        { shopId: "sh-s1", ownerId: "s1", name: "Shop Alpha" },
+        { shopId: "sh-s2", ownerId: "s2", name: "Shop Beta" },
       ],
     });
     const twoSellers = {
@@ -129,7 +129,7 @@ describe("cart gateway wrapper", () => {
     );
     const view = await getCartWithShopNames();
     expect(batch).toHaveBeenCalledTimes(1);
-    expect(batch).toHaveBeenCalledWith({ sellerIds: ["s1", "s2"] });
+    expect(batch).toHaveBeenCalledWith({ ownerIds: ["s1", "s2"] });
     expect(view.items.map((i) => i.sellerDisplayName)).toEqual([
       "Shop Alpha",
       "Shop Beta",

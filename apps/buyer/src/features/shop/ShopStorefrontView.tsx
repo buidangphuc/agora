@@ -2,12 +2,14 @@ import { ChatWithSellerButton } from "@/features/chat/ChatWithSellerButton";
 import { FollowSellerButton } from "@/features/engagement/FollowSellerButton";
 import { ListingGrid } from "@/features/listing/ListingGrid";
 import type { StorefrontSort } from "@/features/listing/domain/pdp";
-import type { ViewListing, ViewStorefront } from "@/lib/gateway/listings";
+import type { ViewListing } from "@/lib/gateway/listings";
 import type { ViewShopRatingSummary } from "@/lib/gateway/reviews";
+import type { ViewShop } from "@/lib/gateway/shops";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { Tabs } from "@fe-platform/ui/adapters/Tabs";
 import { ShopHeaderCard } from "./ShopHeaderCard";
 import { resolveFeatured } from "./domain/featured";
+import { shopHref } from "./domain/shopLink";
 
 /** Listings in the order of the `?sort=` param (default: as returned). */
 export function sortListings(
@@ -21,10 +23,8 @@ export function sortListings(
   return listings;
 }
 
-function sortHref(sellerId: string, sort: string): string {
-  return sort === "all"
-    ? `/shop/${sellerId}`
-    : `/shop/${sellerId}?sort=${sort}`;
+function sortHref(base: string, sort: string): string {
+  return sort === "all" ? base : `${base}?sort=${sort}`;
 }
 
 /**
@@ -37,7 +37,9 @@ export function ShopStorefrontView({
   listings,
   loggedIn,
   initialFollowing = false,
-  storefront = null,
+  shop = null,
+  province,
+  featuredIds = [],
   summary,
   sort = "all",
   fetchedFeatured = [],
@@ -46,15 +48,22 @@ export function ShopStorefrontView({
   listings: ViewListing[];
   loggedIn: boolean;
   initialFollowing?: boolean;
-  storefront?: ViewStorefront | null;
+  shop?: ViewShop | null;
+  province?: string;
+  featuredIds?: string[];
   summary: ViewShopRatingSummary;
   sort?: StorefrontSort;
   fetchedFeatured?: (ViewListing | null)[];
 }) {
-  const featured = resolveFeatured(storefront, listings, fetchedFeatured);
-  const featuredIds = new Set(featured.map((l) => l.id));
+  const featured = resolveFeatured(
+    sellerId,
+    featuredIds,
+    listings,
+    fetchedFeatured,
+  );
+  const shownFirst = new Set(featured.map((l) => l.id));
   const sortedListings = sortListings(
-    listings.filter((l) => !featuredIds.has(l.id)),
+    listings.filter((l) => !shownFirst.has(l.id)),
     sort,
   );
 
@@ -63,7 +72,8 @@ export function ShopStorefrontView({
       <ShopHeaderCard
         variant="hero"
         sellerId={sellerId}
-        storefront={storefront}
+        shop={shop}
+        province={province}
         summary={summary}
         productCount={listings.length}
         actions={
@@ -86,7 +96,7 @@ export function ShopStorefrontView({
       <Tabs
         variant="pills"
         activeId={sort}
-        hrefFor={(id) => sortHref(sellerId, id)}
+        hrefFor={(id) => sortHref(shopHref(sellerId, shop?.shopId), id)}
         items={[
           { id: "all", label: `Tất cả sản phẩm (${listings.length})` },
           { id: "price_asc", label: "Giá: Thấp đến Cao" },

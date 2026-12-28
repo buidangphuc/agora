@@ -30,7 +30,7 @@ def shops(world: World, token: str | None = None) -> ShopService:
 @given("a seller opens a shop")
 def seller_opens_shop(world: World) -> None:
     b = bag(world)
-    _, b["seller"] = d2.register("seller", "shop_seller")
+    _, b["seller"] = d2.register("seller", "shop_seller", shop=False)
     b["shop"] = shops(world, b["seller"]).create_shop(f"Nhà Sách {uuid.uuid4().hex[:8]}")
     assert b["shop"]["status"] == "SHOP_STATUS_ACTIVE", b["shop"]
     assert b["shop"]["wardCode"], b["shop"]

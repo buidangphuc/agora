@@ -284,11 +284,14 @@ services:
         condition: service_completed_successfully
       promotion:
         condition: service_started
+      shop:
+        condition: service_started
     environment:
       <<: [*go-kafka-env, *otel-env]
       UPSTREAM_AUDIT_ADDR: audit:50066
       UPSTREAM_AI_ADDR: ai:50060
       UPSTREAM_PROMOTION_ADDR: promotion:50061
+      UPSTREAM_SHOP_ADDR: shop:50068
       DATABASE_URL: postgres://listing_app:listing_app_pass@postgres:5432/listing_db?sslmode=disable
       GRPC_PORT: "50051"
 
@@ -482,12 +485,14 @@ services:
         condition: service_completed_successfully
       redpanda-init:
         condition: service_completed_successfully
+      shop:
+        condition: service_started
     environment:
       <<: *go-kafka-env
       DATABASE_URL: postgres://notification_app:notification_app_pass@postgres:5432/notification_db?sslmode=disable
-      # Chat sender names: shop display name from the listing service, user display name from
-      # the identity service (service principal; any failure falls back to a neutral label).
-      UPSTREAM_LISTING_ADDR: listing:50051
+      # Chat sender names: shop name from the shop service, user display name from
+      # the identity service (service principal; any failure falls back to a label).
+      UPSTREAM_SHOP_ADDR: shop:50068
       UPSTREAM_IDENTITY_ADDR: identity:50053
       GRPC_PORT: "50058"
       MOCK_DATA: mail

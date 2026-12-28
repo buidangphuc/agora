@@ -16,7 +16,7 @@ export type ResolveCodFlagActionResult =
   | { ok: true; message: string }
   | { ok: false; error: string; handled?: true };
 
-const PATH = "/admin/cases";
+const PATH = "/admin/cod-flags";
 const PERM = "Bạn không có quyền thực hiện thao tác này.";
 const REFUSED = "Dữ liệu không hợp lệ; cảnh báo không thay đổi.";
 
@@ -42,8 +42,8 @@ export async function resolveCodFlagAction(
   outcome: CodFlagOutcomeName,
   note: string,
 ): Promise<ResolveCodFlagActionResult> {
-  const { principal, allowed } = requirePermission("admin");
-  if (!principal) return redirectGuestToLogin(PATH, { tab: "cod" });
+  const { principal, allowed } = requirePermission("cod_flag.decide");
+  if (!principal) return redirectGuestToLogin(PATH, {});
   if (!allowed) return { ok: false, error: PERM };
   if (
     typeof id !== "string" ||
@@ -57,8 +57,7 @@ export async function resolveCodFlagAction(
   if (invalid) return { ok: false, error: invalid };
 
   const status = await resolveCodFlag(id, outcome, note.trim());
-  if (status === "unauthenticated")
-    return redirectGuestToLogin(PATH, { tab: "cod" });
+  if (status === "unauthenticated") return redirectGuestToLogin(PATH, {});
   if (status === "ok" || status === "handled") revalidatePath(PATH);
   if (status === "ok") return { ok: true, message: DONE[outcome] };
   if (status === "handled")

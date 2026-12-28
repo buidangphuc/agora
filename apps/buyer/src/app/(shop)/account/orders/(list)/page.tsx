@@ -10,7 +10,7 @@ import {
 } from "@/features/order/domain/paginateOrders";
 import { listBuyerOrdersResult } from "@/lib/gateway/orders";
 import { getPrincipal } from "@/lib/gateway/session";
-import { batchGetShopNames } from "@/lib/gateway/shops";
+import { batchGetShops } from "@/lib/gateway/shops";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Pagination } from "@fe-platform/ui/adapters/Pagination";
 
@@ -29,7 +29,10 @@ export default async function AccountOrdersPage(props: {
     searchParams.status,
     searchParams.page,
   );
-  const shopNames = await batchGetShopNames(view.orders.map((o) => o.sellerId));
+  const shops = await batchGetShops(view.orders.map((o) => o.sellerId));
+  const shopNames = new Map(
+    [...shops].map(([ownerId, s]) => [ownerId, s.name]),
+  );
 
   return (
     <section className="mx-auto flex w-full max-w-4xl flex-col gap-6 py-4 md:gap-8 md:py-8">

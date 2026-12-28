@@ -101,7 +101,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	health.Register("postgres", postgres.Checker(pool))
 
 	n := s.Notification
-	resolver, err := names.New(n.DomainAddr, n.IdentityAddr, logger)
+	resolver, err := names.New(n.ShopAddr, n.IdentityAddr, logger)
 	if err != nil {
 		return fmt.Errorf("names: %w", err)
 	}

@@ -6,6 +6,7 @@ import type { ViewCheckoutGroup, ViewVoucherQuote } from "@/lib/gateway/orders";
 import type { ViewVoucher } from "@/lib/gateway/promotion";
 import { trackEcommerce } from "@fe-platform/analytics";
 import { CheckoutVoucherScope } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { shopLabel } from "@fe-platform/contract/views/shops";
 import { voucherRefusalText } from "@fe-platform/contract/views/voucher-refusals";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Card } from "@fe-platform/ui/adapters/Card";
@@ -105,6 +106,7 @@ export function VoucherModal({
   available = {},
   platformAvailable = [],
   myVouchers = [],
+  shopNames = {},
 }: {
   state: CheckoutState;
   groups: ViewCheckoutGroup[];
@@ -112,6 +114,7 @@ export function VoucherModal({
   available?: Record<string, ViewVoucher[]>;
   platformAvailable?: ViewVoucher[];
   myVouchers?: ViewVoucher[];
+  shopNames?: Record<string, string>;
 }) {
   const [offers] = useState(() => ({
     shop: Object.fromEntries(
@@ -183,7 +186,7 @@ export function VoucherModal({
             <div key={g.sellerId} className="space-y-1">
               <Slot
                 testId={`shop-voucher-${g.sellerId}`}
-                label={`Mã giảm giá của shop ${g.sellerId}`}
+                label={`Mã giảm giá của shop ${shopLabel(g.sellerId, shopNames[g.sellerId])}`}
                 appliedCode={code}
                 quote={shopQuote(g.sellerId, code)}
                 available={offers.shop[g.sellerId] ?? []}

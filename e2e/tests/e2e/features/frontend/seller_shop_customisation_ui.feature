@@ -11,5 +11,5 @@ Feature: Seller brands the shop from /seller/shop (seller-shop-customisation-ui)
     Then a success toast confirms the shop information
     When the seller reloads the shop form
     Then the shop form shows the same banner, tagline "Hoa tươi mỗi ngày", both listings in the chosen order and theme "dark"
-    And the storefront API returns the banner, tagline "Hoa tươi mỗi ngày", both listings in the chosen order and theme "dark"
+    And the shop and featured products APIs return the banner, tagline "Hoa tươi mỗi ngày", both listings in the chosen order and theme "dark"
     And the buyer app shop page shows the tagline "Hoa tươi mỗi ngày"

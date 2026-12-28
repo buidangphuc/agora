@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeOrder } from "@/features/order/domain/orderFixtures";
 import { listBuyerOrdersResult } from "@/lib/gateway/orders";
 import { getPrincipal } from "@/lib/gateway/session";
-import { batchGetShopNames } from "@/lib/gateway/shops";
+import { batchGetShops } from "@/lib/gateway/shops";
 import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 
 import AccountOrdersPage from "./page";
@@ -15,7 +15,7 @@ vi.mock("@/lib/gateway/orders", () => ({ listBuyerOrdersResult: vi.fn() }));
 vi.mock("@/lib/gateway/session", () => ({ getPrincipal: vi.fn() }));
 vi.mock("@/lib/gateway/shops", async (orig) => ({
   ...(await orig<typeof import("@/lib/gateway/shops")>()),
-  batchGetShopNames: vi.fn(),
+  batchGetShops: vi.fn(),
 }));
 const refresh = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({
@@ -55,7 +55,7 @@ beforeEach(() => {
   refresh.mockClear();
   vi.clearAllMocks();
   vi.mocked(getPrincipal).mockReturnValue({ userId: "b1" } as never);
-  vi.mocked(batchGetShopNames).mockResolvedValue(new Map());
+  vi.mocked(batchGetShops).mockResolvedValue(new Map());
   vi.mocked(listBuyerOrdersResult).mockResolvedValue({ ok: true, orders });
 });
 
@@ -130,7 +130,7 @@ describe("/account/orders page", () => {
 
   it("looks up shop names only for the visible orders", async () => {
     await renderPage({ page: "3" });
-    const ids = vi.mocked(batchGetShopNames).mock.calls[0][0] as string[];
+    const ids = vi.mocked(batchGetShops).mock.calls[0][0] as string[];
     expect([...ids]).toHaveLength(3);
   });
 

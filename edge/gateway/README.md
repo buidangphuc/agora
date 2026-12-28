@@ -41,13 +41,15 @@ v1alpha) is served only when `GRPC_REFLECTION_ENABLED=true` (default off; accept
 
 `XuService.CheckIn` (write), `GetMyXu` and `ListMyXuEntries` (reads) are forwarded to `promotion` for a signed-in caller; the edge rejects an anonymous one (`internal/edge/promotion_xu.go`). `GetXuLiability` needs `promotion.admin`.
 
+`ListingService.ListFeaturedListings` is a read that visitors may call; `SetFeaturedListings` is a change that is sent once; `listing` refuses a visitor on it.
+
 `SubscriptionService.GetMySubscription` (read) and `CancelSubscription` (write) are forwarded to `promotion` (`internal/edge/promotion_subscription.go:72`, `:91`); the edge rejects an anonymous or missing principal with `Unauthenticated` before calling upstream (`requireAuthenticated`, `internal/edge/promotion.go:30`).
 
 `StaffService` (`internal/edge/staff.go`) needs `staff.manage` on all twelve RPCs; every change (`CreateStaff`, `SetStaffGroups`, `CreateStaffGroup`, `UpdateStaffGroup`, `ArchiveStaffGroup`, `EndStaff`, `RestoreStaff`, `ResetStaffPassword`, `SetOwner`) is sent once. `VoucherService` `DeactivateVoucher`, `UpdateVoucher` and `DeleteVoucher` need `voucher.edit`, `FlashSaleService/ListCampaigns` `campaign.view`, and `CancelCampaign` and `UpdateCampaign` `campaign.edit`.
 
 `PaymentService.ListPaymentMethods` is forwarded as a read for every caller, visitors included.
 
-`PaymentService.ListPayouts` (read) and `ResolvePayout` (write, one attempt) are forwarded for scope `admin` only (`internal/edge/policy.go`); `payment` checks the scope again. `OrderService.ListSellerCodFlags` (read) and `ResolveSellerCodFlag` (write, one attempt) follow the same rule; `order` also needs `order.admin`.
+`PaymentService.ListPayouts` (read) and `ResolvePayout` (write, one attempt) are forwarded for scope `admin` only (`internal/edge/policy.go`); `payment` checks the scope again. The `OrderService` procedures of staff need a staff permission instead: `ListOrdersForStaff` `order.view` (read), `ListReturnsForStaff` `return.view` (read), `ForceFailSaga` `order.force_cancel`, `ListSellerCodFlags` `cod_flag.view` (read) and `ResolveSellerCodFlag` `cod_flag.decide`; changes are sent once, `admin` opens none of them and `order` checks again.
 
 `SharingService.ListMyShareLinks` (read) and `DeleteShareLink` (write, one attempt) are forwarded with the verified principal and no edge scope gate; `referral` checks the owner.
 
@@ -322,8 +324,8 @@ Go 1.26; the root `go.mod` is the source for dependency versions (ADR-0023). The
 - The `session` cookie is honored by `/api/track` and `/api/events/live` but not by Connect RPCs,
   `/api/session/principal` or `/api/admin/metrics`, which read only the `Authorization` header.
 - Revocation is fail-open and per replica. Edge-side admin gating is the `adminProcedures` map
-  in `policy.go` (49 procedures: `ReviewKyc`, `ListKycSubmissions`, `GetKycDocumentUrl`, `ResolveDispute`, `HideReview`, `UnhideReview`, `ListHiddenReviews`, `ListDisputes`, `ListReports`,
-  `ResolveReport`, `QueryAuditLog`, `ModerateListing`, `ListModerationQueue`, `ForceFailSaga`, `ListSellerCodFlags`, `ResolveSellerCodFlag`, `ListPayouts`, `ResolvePayout`,
+  in `policy.go` (65 procedures: `ReviewKyc`, `ListKycSubmissions`, `GetKycDocumentUrl`, `ResolveDispute`, `HideReview`, `UnhideReview`, `ListHiddenReviews`, `ListDisputes`, `ListReports`,
+  `ResolveReport`, `QueryAuditLog`, `ModerateListing`, `ListModerationQueue`, `ListOrdersForStaff`, `ListReturnsForStaff`, `ForceFailSaga`, `ListSellerCodFlags`, `ResolveSellerCodFlag` (these five by staff permission), `ListPayouts`, `ResolvePayout`,
   `AccountAdmin` `ListUsers` / `SetUserStatus` / `CreateLabeler` / `GetAccountStats`, referral
   `ListHeldRewards` / `ResolveHeldReward`, seven analytics reports, `GetXuLiability`, promotion
   `DeactivateVoucher`, `UpdateVoucher`, `DeleteVoucher`, `ListCampaigns`, `CancelCampaign`, `UpdateCampaign`, and the

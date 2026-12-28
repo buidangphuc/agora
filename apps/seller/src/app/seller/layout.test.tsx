@@ -6,7 +6,7 @@ import { SELLER_TERMS_VERSION } from "@/features/seller/domain/onboardingTerms";
 import { getAccountName } from "@/lib/gateway/account";
 import { listSellerOrders } from "@/lib/gateway/orders";
 import { getPrincipal } from "@/lib/gateway/session";
-import { batchGetShopNames } from "@/lib/gateway/shops";
+import { batchGetShops } from "@/lib/gateway/shops";
 import SellerLayout from "./layout";
 
 vi.mock("next/navigation", () => ({
@@ -38,7 +38,7 @@ vi.mock("@/lib/gateway/session", () => ({
 }));
 vi.mock("@/lib/gateway/shops", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/gateway/shops")>()),
-  batchGetShopNames: vi.fn(),
+  batchGetShops: vi.fn(),
 }));
 
 const seller = {
@@ -55,7 +55,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   headerValues.pathname = null;
   vi.mocked(getPrincipal).mockReturnValue(seller);
-  vi.mocked(batchGetShopNames).mockResolvedValue(new Map());
+  vi.mocked(batchGetShops).mockResolvedValue(new Map());
   vi.mocked(getAccountName).mockResolvedValue("");
 });
 
@@ -184,12 +184,12 @@ describe("SellerLayout", () => {
     });
     await renderLayout();
     expect(listSellerOrders).not.toHaveBeenCalled();
-    expect(batchGetShopNames).not.toHaveBeenCalled();
+    expect(batchGetShops).not.toHaveBeenCalled();
   });
 
   it("shows the real shop name on the shop card", async () => {
-    vi.mocked(batchGetShopNames).mockResolvedValue(
-      new Map([[seller.id, "Cửa hàng Hoa Mai"]]),
+    vi.mocked(batchGetShops).mockResolvedValue(
+      new Map([[seller.id, { shopId: "sh1", name: "Cửa hàng Hoa Mai" }]]),
     );
     await renderLayout();
     expect(screen.getByText("page body")).toBeInTheDocument();

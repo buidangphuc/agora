@@ -6,17 +6,28 @@ const getPublicBadges = vi.hoisted(() => vi.fn());
 const view = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/gateway/search", () => ({ searchListings }));
-const getStorefront = vi.hoisted(() => vi.fn());
+const getShop = vi.hoisted(() => vi.fn());
+const listFeaturedListings = vi.hoisted(() => vi.fn());
+const redirect = vi.hoisted(() =>
+  vi.fn((url: string) => {
+    throw new Error(`redirect:${url}`);
+  }),
+);
 const getListing = vi.hoisted(() => vi.fn());
 const getListings = vi.hoisted(() => vi.fn());
 const listBundlesBySeller = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/gateway/shops", async (orig) => ({
+  ...(await orig<typeof import("@/lib/gateway/shops")>()),
+  getShop,
+}));
 vi.mock("@/lib/gateway/listings", () => ({
-  getStorefront,
+  listFeaturedListings,
   getListing,
   getListings,
   listBundlesBySeller,
 }));
 vi.mock("next/navigation", () => ({
+  redirect,
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
 vi.mock("@/features/cart/actions", () => ({ addBundleToCartAction: vi.fn() }));
@@ -40,17 +51,32 @@ beforeEach(() => {
   getListings.mockResolvedValue(new Map());
   searchListings.mockResolvedValue({ items: [] });
   getPublicBadges.mockResolvedValue(new Map([["s1", false]]));
-  getStorefront.mockResolvedValue(null);
+  getShop.mockResolvedValue({ kind: "none" });
+  listFeaturedListings.mockResolvedValue([]);
   listBundlesBySeller.mockResolvedValue([]);
 });
 
-const sf = (ids: string[]) => ({
-  sellerId: "s1",
-  displayName: "",
+const shop = {
+  shopId: "sh1",
+  ownerId: "s1",
+  name: "Tiệm An",
+  slug: "tiem-an",
+  province: 1,
+  wardCode: "",
   tagline: "",
   bannerUrl: "",
-  featuredListingIds: ids,
-});
+  theme: "default",
+  version: 1,
+};
+
+function featuring(ids: string[]) {
+  getShop.mockImplementation(async (by: { shopId?: string }) =>
+    by.shopId
+      ? { kind: "found", shop: { ...shop, shopId: "s1" } }
+      : { kind: "none" },
+  );
+  listFeaturedListings.mockResolvedValue(ids);
+}
 
 async function renderPage() {
   render(
@@ -101,7 +127,7 @@ describe("ShopPage", () => {
 
   it("[Featured listings appear first in the chosen order] fetches only featured ids missing from the shop listing", async () => {
     searchListings.mockResolvedValue({ items: [{ id: "l1", sellerId: "s1" }] });
-    getStorefront.mockResolvedValue(sf(["l2", "l1", "l3"]));
+    featuring(["l2", "l1", "l3"]);
     getListings.mockResolvedValue(
       new Map([
         ["l3", { id: "l3", sellerId: "s1", status: "published" }],
@@ -120,7 +146,7 @@ describe("ShopPage", () => {
 
   it("[Featured listings appear first in the chosen order] does not fetch when every featured id is already listed", async () => {
     searchListings.mockResolvedValue({ items: [{ id: "l1", sellerId: "s1" }] });
-    getStorefront.mockResolvedValue(sf(["l1"]));
+    featuring(["l1"]);
     const props = await renderPage();
     expect(getListing).not.toHaveBeenCalled();
     expect(props.fetchedFeatured).toEqual([]);
@@ -128,7 +154,7 @@ describe("ShopPage", () => {
 
   it("[A listing unpublished after being featured is skipped] a listing missing from the answer is not handed to the view", async () => {
     searchListings.mockResolvedValue({ items: [] });
-    getStorefront.mockResolvedValue(sf(["gone"]));
+    featuring(["gone"]);
     getListings.mockResolvedValue(new Map());
     const props = await renderPage();
     expect(getListings).toHaveBeenCalledWith(["gone"]);
@@ -140,7 +166,7 @@ describe("ShopPage", () => {
 
   it("[A storefront outage does not break the page] renders when a featured fetch rejects", async () => {
     searchListings.mockResolvedValue({ items: [{ id: "l1", sellerId: "s1" }] });
-    getStorefront.mockResolvedValue(sf(["l9"]));
+    featuring(["l9"]);
     getListings.mockRejectedValue(new Error("down"));
     const props = await renderPage();
     expect(getListings).toHaveBeenCalledWith(["l9"]);
@@ -150,10 +176,10 @@ describe("ShopPage", () => {
     });
   });
 
-  it("[A storefront outage does not break the page] makes no featured fetch without a storefront", async () => {
+  it("[A storefront outage does not break the page] makes no featured fetch without a shop", async () => {
     searchListings.mockResolvedValue({ items: [] });
-    getStorefront.mockResolvedValue(null);
     await renderPage();
+    expect(listFeaturedListings).not.toHaveBeenCalled();
     expect(getListing).not.toHaveBeenCalled();
   });
 
@@ -236,5 +262,65 @@ describe("ShopPage verified badge", () => {
     await renderShop("s9");
     expect(getPublicBadges).toHaveBeenCalledTimes(1);
     expect(getPublicBadges).toHaveBeenCalledWith(["s9"]);
+  });
+});
+
+describe("ShopPage address", () => {
+  const open = (id: string, searchParams: Record<string, string> = {}) =>
+    ShopPage({
+      params: Promise.resolve({ id }),
+      searchParams: Promise.resolve(searchParams),
+    });
+
+  const foundBy = (key: string) =>
+    getShop.mockImplementation(async (by: Record<string, string>) =>
+      by[key] ? { kind: "found", shop } : { kind: "none" },
+    );
+
+  it("draws the shop id and keys the seller data by its owner", async () => {
+    foundBy("shopId");
+    render(await open("sh1"));
+    expect(redirect).not.toHaveBeenCalled();
+    expect(searchListings).toHaveBeenCalledWith("", { sellerId: "s1" });
+    expect(listBundlesBySeller).toHaveBeenCalledWith("s1");
+    expect(getPublicBadges).toHaveBeenCalledWith(["s1"]);
+    expect(listFeaturedListings).toHaveBeenCalledWith("sh1");
+    expect(view.mock.calls[0][0]).toMatchObject({
+      sellerId: "s1",
+      shop: { shopId: "sh1", name: "Tiệm An" },
+    });
+  });
+
+  it("leads an owner id to the shop id and keeps the query", async () => {
+    foundBy("ownerId");
+    await expect(open("s1", { sort: "price_asc" })).rejects.toThrow(
+      "redirect:/shop/sh1?sort=price_asc",
+    );
+  });
+
+  it("leads a slug to the shop id", async () => {
+    foundBy("slug");
+    await expect(open("tiem-an")).rejects.toThrow("redirect:/shop/sh1");
+  });
+
+  it("draws a seller without a shop as before", async () => {
+    render(await open("s1"));
+    expect(redirect).not.toHaveBeenCalled();
+    expect(searchListings).toHaveBeenCalledWith("", { sellerId: "s1" });
+    expect(view.mock.calls[0][0]).toMatchObject({
+      sellerId: "s1",
+      shop: null,
+    });
+  });
+
+  it("offers to try again when the shop cannot be read", async () => {
+    getShop.mockResolvedValue({ kind: "unavailable" });
+    render(await open("sh1", { sort: "price_asc" }));
+    expect(screen.getByRole("link", { name: "Thử lại" })).toHaveAttribute(
+      "href",
+      "/shop/sh1?sort=price_asc",
+    );
+    expect(searchListings).not.toHaveBeenCalled();
+    expect(view).not.toHaveBeenCalled();
   });
 });

@@ -22,6 +22,7 @@ from datetime import datetime, timedelta, timezone
 import httpx
 
 from config.settings import get_settings
+from src.api.services import new_shop_name, open_shop
 from src.constants import legal_versions as legal
 from src.utils import data as fake
 from tests.e2e.support import audit_support as aud
@@ -81,7 +82,7 @@ def user_id_of(token: str) -> str:
 
 
 # ── accounts ─────────────────────────────────────────────────────────────────
-def register_user(role: str = "buyer", prefix: str = "ue") -> dict:
+def register_user(role: str = "buyer", prefix: str = "ue", shop: bool = True) -> dict:
     """Register a fresh user and log in once. Returns username, password, id, token, refresh."""
     username = fake.unique_username(prefix)
     password = get_settings().seed_password
@@ -91,6 +92,8 @@ def register_user(role: str = "buyer", prefix: str = "ue") -> dict:
     assert resp.status_code == 200, f"Register({role}) failed: {resp.status_code} {resp.text}"
     user = {"username": username, "password": password, "role": role}
     user.update(login(user))
+    if shop and role == "seller":
+        open_shop(user["token"], new_shop_name())
     return user
 
 

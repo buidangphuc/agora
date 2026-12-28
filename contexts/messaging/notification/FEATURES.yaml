@@ -219,17 +219,17 @@ features:
     api:
       exercised: [chat.v1.SendMessage, listing.v1.BatchGetStorefronts, identity.v1.GetPublicProfiles, notification.v1.ListNotifications]
     acceptance:
-      - Given a seller whose shop display name is "Nhà Sách An Nhiên"
+      - Given a seller whose shop is named "Nhà Sách An Nhiên"
       - When the seller replies in a chat thread
       - Then the buyer's chat notification title contains the shop name
     tags: [buyer, seller]
     status: not-testable
     tests:
       unit:
-        - "contexts/messaging/notification/internal/names/fallback_test.go::TestAnUnusableShopNameFallsBackToTheSellersOwnProfile"
+        - "contexts/messaging/notification/internal/names/fallback_test.go::TestAnUnusableShopNameFallsBackToTheShopLabel"
       contract:
         - "contexts/messaging/notification/internal/names/names_test.go::TestResolve_SellerGetsShopName"
-        - "contexts/catalog/listing/internal/rpc/storefront_test.go::TestBatchGetStorefronts"
+        - "contexts/messaging/notification/internal/names/names_test.go::TestASellerIsNamedByTheShop"
         - "contexts/messaging/notification/internal/names/names_test.go::TestResolverSendsReadOnlyServicePrincipal"
       integration:
         - "contexts/messaging/notification/internal/events/chat_test.go::TestChat_TitleUsesResolvedName"
@@ -353,7 +353,7 @@ features:
       integration:
         - "contexts/messaging/notification/internal/events/chat_test.go::TestChat_LookupFailureStillNotifies"
       unit:
-        - "contexts/messaging/notification/internal/names/names_test.go::TestResolve_UnreachableUpstreamYieldsEmpty"
+        - "contexts/messaging/notification/internal/names/names_test.go::TestResolve_UnreachableUpstream"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.a-shipment-without-a-tracking-code-names-the-order-instead
@@ -1403,7 +1403,8 @@ features:
     entry_route: /
     services: [notification]
     acceptance:
-      - "Upstream addresses are required in every ENV"
+      - "When `Load` runs with `ENV=prod` and `UPSTREAM_SHOP_ADDR` unset, then with `UPSTREAM_IDENTITY_ADDR` unset, and with `ENV=local` and each unset in turn"
+      - "Then every call returns an error naming the missing key; no `localhost` default is applied"
     tags: [notification, unit]
     status: not-testable
     notes: "VERIFIED BY `contexts/messaging/notification/internal/config` `TestLoadRequiresUpstreamAddrsInEveryEnv`. Not producible end to end through the gateway (unit, database, log or boot level)."
@@ -2007,7 +2008,8 @@ features:
     entry_route: /
     services: [notification]
     acceptance:
-      - "The lookup carries the read-only service principal"
+      - "When the resolver calls an upstream test server"
+      - "Then the incoming metadata has `x-principal-id=service-notification`, `x-principal-type=service` and `x-principal-scopes=shop.read,identity.read`, whatever principal the consumer context had"
     tags: [notification, unit]
     status: not-testable
     notes: "VERIFIED BY `contexts/messaging/notification/internal/names` `TestResolverSendsReadOnlyServicePrincipal`. Not producible end to end through the gateway (unit, database, log or boot level)."
@@ -2019,7 +2021,8 @@ features:
     entry_route: /
     services: [notification]
     acceptance:
-      - "The resolver principal cannot use the per-user RPCs"
+      - "When a client calls `ListNotifications` and `MarkAsRead` with the exact metadata the resolver sends (`x-principal-type=service`, scopes `shop.read,identity.read`)"
+      - "Then both are denied with `PermissionDenied` and no row is read or changed"
     tags: [notification, unit]
     status: not-testable
     notes: "VERIFIED BY `contexts/messaging/notification/internal/rpc` `TestResolverPrincipalDeniedOnPerUserRPCs`. Not producible end to end through the gateway (unit, database, log or boot level)."
@@ -2031,7 +2034,8 @@ features:
     entry_route: /
     services: [notification]
     acceptance:
-      - "A slow upstream is cut at 2 seconds"
+      - "When `shop` does not answer for 10 s"
+      - "Then the resolver returns \"Shop #\" with the id within 2.5 s"
     tags: [notification, unit]
     status: not-testable
     notes: "VERIFIED BY `contexts/messaging/notification/internal/names` `TestResolverBoundedToTwoSeconds`. Not producible end to end through the gateway (unit, database, log or boot level)."
@@ -2952,3 +2956,69 @@ features:
       unit:
         - "contexts/messaging/notification/internal/events/referral_test.go::TestARewardRespectsThePreferences"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: messaging.a-seller-reply-names-the-shop
+    title: "A seller reply names the shop"
+    persona: buyer
+    priority: P2
+    summary: "Scenario of change shop-on-listings, capability buyer-notifications."
+    entry_route: /
+    services: [notification]
+    acceptance:
+      - "When a seller whose shop is named \"Nhà Sách An Nhiên\" replies in a thread"
+      - "Then the buyer's chat notification title contains \"Nhà Sách An Nhiên\""
+    tags: [shop-on-listings]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/names/names_test.go::TestResolve_SellerGetsShopName"
+        - "contexts/messaging/notification/internal/names/names_test.go::TestResolverSendsReadOnlyServicePrincipal"
+        - "contexts/messaging/notification/internal/events/chat_test.go::TestChat_TitleUsesResolvedName"
+        - "contexts/messaging/notification/internal/events/chat_test.go::TestChat_LookupFailureStillNotifies"
+    notes: "VERIFIED BY `contexts/messaging/notification/internal/names/names_test.go` `TestResolve_SellerGetsShopName`, `TestResolverSendsReadOnlyServicePrincipal`; `contexts/messaging/notification/internal/events/chat_test.go` `TestChat_TitleUsesResolvedName`, `TestChat_LookupFailureStillNotifies`"
+
+  - id: messaging.name-lookup-failure-still-notifies
+    title: "Name lookup failure still notifies"
+    persona: buyer
+    priority: P2
+    summary: "Scenario of change shop-on-listings, capability buyer-notifications."
+    entry_route: /
+    services: [notification]
+    acceptance:
+      - "When the name lookup fails"
+      - "Then the chat notification is created with \"Shop #\" and the id for a seller and with the neutral label for a buyer"
+    tags: [shop-on-listings]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/names/names_test.go::TestResolve_LookupFailureYieldsNoPersonalName"
+        - "contexts/messaging/notification/internal/events/chat_test.go::TestChat_LookupFailureStillNotifies"
+    notes: "VERIFIED BY `contexts/messaging/notification/internal/names/names_test.go` `TestResolve_LookupFailureYieldsNoPersonalName`; `contexts/messaging/notification/internal/events/chat_test.go` `TestChat_LookupFailureStillNotifies`"
+
+  - id: notification-runtime.a-seller-reply-names-the-shop
+    title: "A seller reply names the shop"
+    persona: buyer
+    priority: P2
+    summary: "Scenario of change shop-on-listings, capability notification-service-runtime."
+    entry_route: /
+    services: [notification]
+    acceptance:
+      - "When the sender is the thread's seller and `shop` returns the name \"Nhà Sách An Nhiên\""
+      - "Then the chat notification title contains \"Nhà Sách An Nhiên\""
+    tags: [shop-on-listings]
+    status: not-testable
+    notes: "VERIFIED BY `notification` `internal/names` `TestResolve_SellerGetsShopName`"
+
+  - id: notification-runtime.lookup-failure-still-notifies
+    title: "Lookup failure still notifies"
+    persona: buyer
+    priority: P2
+    summary: "Scenario of change shop-on-listings, capability notification-service-runtime."
+    entry_route: /
+    services: [notification]
+    acceptance:
+      - "When both upstream calls return an error"
+      - "Then the resolver returns \"Shop #\" with the id for the seller and an empty name for a buyer, and the chat notification of a buyer is created with the label `Người dùng`"
+    tags: [shop-on-listings]
+    status: not-testable
+    notes: "VERIFIED BY `notification` `internal/names` `TestResolve_LookupFailureYieldsNoPersonalName`; `notification` `internal/events` `TestChat_LookupFailureStillNotifies`"

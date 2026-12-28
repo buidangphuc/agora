@@ -26,7 +26,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock("@/lib/gateway/shops", () => ({
-  batchGetShopNames: async () => new Map<string, string>(),
+  batchGetShops: async () => new Map(),
   shopLabel: (id: string, name?: string) => name || `Shop #${id.slice(0, 6)}`,
 }));
 vi.mock("@/features/engagement/FavoriteButton", () => ({

@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import type { ViewListing, ViewStorefront } from "@/lib/gateway/listings";
+import type { ViewListing } from "@/lib/gateway/listings";
 import { ShopStorefrontView, sortListings } from "./ShopStorefrontView";
 
 vi.mock("@/features/listing/ListingGrid", () => ({
@@ -151,19 +151,6 @@ describe("ShopStorefrontView chat button", () => {
   });
 });
 
-function sf(over: Partial<ViewStorefront> = {}): ViewStorefront {
-  return {
-    sellerId: "s1",
-    slug: "s",
-    bannerUrl: "",
-    tagline: "",
-    featuredListingIds: [],
-    theme: "",
-    displayName: "Shop",
-    ...over,
-  };
-}
-
 const featuredTitles = () =>
   within(screen.getByTestId("featured-listings"))
     .getAllByRole("listitem")
@@ -177,7 +164,7 @@ describe("ShopStorefrontView featured block", () => {
         listings={listings}
         loggedIn
         summary={summary}
-        storefront={sf({ featuredListingIds: ["3", "1"] })}
+        featuredIds={["3", "1"]}
       />,
     );
     expect(featuredTitles()).toEqual(["L3", "L1"]);
@@ -194,7 +181,7 @@ describe("ShopStorefrontView featured block", () => {
         listings={listings}
         loggedIn
         summary={summary}
-        storefront={sf()}
+        featuredIds={[]}
       />,
     );
     expect(screen.queryByTestId("featured-listings")).toBeNull();
@@ -208,7 +195,7 @@ describe("ShopStorefrontView featured block", () => {
         listings={listings}
         loggedIn
         summary={summary}
-        storefront={sf({ featuredListingIds: ["gone", "nope"] })}
+        featuredIds={["gone", "nope"]}
       />,
     );
     expect(screen.queryByTestId("featured-listings")).toBeNull();
@@ -222,7 +209,7 @@ describe("ShopStorefrontView featured block", () => {
         listings={listings}
         loggedIn
         summary={summary}
-        storefront={null}
+        shop={null}
       />,
     );
     expect(screen.queryByTestId("featured-listings")).toBeNull();

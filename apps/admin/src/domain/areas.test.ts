@@ -19,6 +19,13 @@ const owner = [
   "campaign.view",
   "campaign.edit",
   "staff.manage",
+  "order.view",
+  "order.edit",
+  "order.force_cancel",
+  "return.view",
+  "return.decide",
+  "cod_flag.view",
+  "cod_flag.decide",
 ];
 
 const hrefs = (scopes: string[]) =>
@@ -38,6 +45,16 @@ describe("the areas of the admin app", () => {
     expect(menuFor(voucher)[0]?.pages[0]?.label).toBe("Voucher sàn");
   });
 
+  it("an order member sees the pages of the permissions held", () => {
+    const returns = [...VISITOR, "return.view"];
+    const orders = [...VISITOR, "order.view", "cod_flag.view"];
+    expect(hrefs(returns)).toEqual(["/admin/returns"]);
+    expect(startPageFor(returns)).toBe("/admin/returns");
+    expect(hrefs(orders)).toEqual(["/admin/orders", "/admin/cod-flags"]);
+    expect(startPageFor(orders)).toBe("/admin/orders");
+    expect(menuFor(orders).map((a) => a.area)).toEqual(["Đơn hàng"]);
+  });
+
   it("the owner sees every area", () => {
     expect([...hrefs(owner)].sort()).toEqual(
       [
@@ -45,6 +62,9 @@ describe("the areas of the admin app", () => {
         "/admin/listings",
         "/admin/cases",
         "/admin/reviews",
+        "/admin/orders",
+        "/admin/returns",
+        "/admin/cod-flags",
         "/admin/payouts",
         "/admin/users",
         "/admin/audit",

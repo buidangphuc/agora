@@ -7,7 +7,7 @@ import { SellerOnboarding } from "@/features/seller/SellerOnboarding";
 import { SellerSidebar } from "@/features/seller/SellerSidebar";
 import { getAccountName } from "@/lib/gateway/account";
 import { getPrincipal, hasSellerAccess } from "@/lib/gateway/session";
-import { batchGetShopNames, shopLabel } from "@/lib/gateway/shops";
+import { batchGetShops, shopLabel } from "@/lib/gateway/shops";
 import { redirectGuestToLoginFromHeader } from "@fe-platform/session/guest-guard";
 
 export default async function SellerLayout({
@@ -26,10 +26,11 @@ export default async function SellerLayout({
     return <SellerOnboarding suggestedName={name ? `Shop ${name}` : ""} />;
   }
 
-  const names = await batchGetShopNames([principal.id]);
+  const shops = await batchGetShops([principal.id]);
   const shop = {
     sellerId: principal.id,
-    name: shopLabel(principal.id, names.get(principal.id)),
+    shopId: shops.get(principal.id)?.shopId,
+    name: shopLabel(principal.id, shops.get(principal.id)?.name),
   };
 
   return (

@@ -57,6 +57,7 @@ units:
       ai: [UPSTREAM_AI_ADDR]
       audit: [UPSTREAM_AUDIT_ADDR]
       promotion: [UPSTREAM_PROMOTION_ADDR]
+      shop: [UPSTREAM_SHOP_ADDR]
     specs:
       - inventory-reservations
       - listing-read-visibility
@@ -199,7 +200,7 @@ units:
     cluster: chart
     risk: []
     calls:
-      listing: [UPSTREAM_LISTING_ADDR]
+      shop: [UPSTREAM_SHOP_ADDR]
       identity: [UPSTREAM_IDENTITY_ADDR]
     specs:
       - buyer-notifications

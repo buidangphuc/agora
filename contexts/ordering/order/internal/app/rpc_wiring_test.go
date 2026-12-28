@@ -68,7 +68,7 @@ func TestRunRaisesASellerFlagAtTheFifthCashSettlementAndAnAdminDismissesIt(t *te
 	r := start(t, s)
 	waitServing(t, r)
 	client := orderv1.NewOrderServiceClient(r.conn)
-	admin := callContext(t, "ops", "user", "admin,order.admin")
+	admin := callContext(t, "ops", "user", "cod_flag.view,cod_flag.decide")
 	openFlags := func() []*orderv1.SellerCodFlag {
 		t.Helper()
 		res, err := client.ListSellerCodFlags(admin,

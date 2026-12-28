@@ -7,9 +7,33 @@ import { SELLER_TERMS_VERSION } from "./domain/onboardingTerms";
 import { acceptSellerTerms } from "./onboarding";
 
 vi.mock("./onboarding", () => ({ acceptSellerTerms: vi.fn() }));
+vi.mock("@fe-platform/ui/adapters/AddressUnitFields", () => ({
+  AddressUnitFields: ({
+    onChange,
+    errors,
+  }: {
+    onChange: (v: { province: number; wardCode: string }) => void;
+    errors: { province?: string; wardCode?: string };
+  }) => (
+    <div>
+      <button
+        type="button"
+        onClick={() => onChange({ province: 79, wardCode: "26740" })}
+      >
+        chọn nơi gửi
+      </button>
+      <p>{errors.province}</p>
+      <p>{errors.wardCode}</p>
+    </div>
+  ),
+}));
 vi.mock("@/features/auth/actions", () => ({ logoutAction: vi.fn() }));
 
 const ACCEPT = "Đồng ý và trở thành Người Bán";
+
+const pickPlace = () =>
+  fireEvent.click(screen.getByRole("button", { name: "chọn nơi gửi" }));
+const shop = (name: string) => ({ name, province: 79, wardCode: "26740" });
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -33,6 +57,7 @@ describe("SellerOnboarding", () => {
         }),
     );
     render(<SellerOnboarding suggestedName="Shop An" />);
+    pickPlace();
     const button = screen.getByRole("button", { name: ACCEPT });
     fireEvent.click(button);
     expect(button).toBeDisabled();
@@ -40,7 +65,7 @@ describe("SellerOnboarding", () => {
     expect(acceptSellerTerms).toHaveBeenCalledTimes(1);
     expect(acceptSellerTerms).toHaveBeenCalledWith(
       SELLER_TERMS_VERSION,
-      "Shop An",
+      shop("Shop An"),
     );
     await act(async () => {
       release({ error: "Không thể hoàn tất, thử lại sau" });
@@ -53,6 +78,7 @@ describe("SellerOnboarding", () => {
       error: "Không thể xác nhận điều khoản",
     });
     render(<SellerOnboarding suggestedName="Shop An" />);
+    pickPlace();
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: ACCEPT }));
     });
@@ -65,6 +91,7 @@ describe("SellerOnboarding", () => {
   it("[Seller onboarding UI: a restricted account sees no onboarding button] denied result swaps to the denied notice without the button", async () => {
     vi.mocked(acceptSellerTerms).mockResolvedValue({ error: "denied" });
     render(<SellerOnboarding suggestedName="Shop An" />);
+    pickPlace();
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: ACCEPT }));
     });
@@ -100,18 +127,20 @@ describe("SellerOnboarding", () => {
     expect(field).toHaveValue("Shop An");
     expect(field).toBeRequired();
     fireEvent.change(field, { target: { value: "Gốm Bát Tràng" } });
+    pickPlace();
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: ACCEPT }));
     });
     expect(acceptSellerTerms).toHaveBeenCalledWith(
       SELLER_TERMS_VERSION,
-      "Gốm Bát Tràng",
+      shop("Gốm Bát Tràng"),
     );
   });
 
   it("an invalid shop name is shown at the field and sends nothing", async () => {
     render(<SellerOnboarding suggestedName="" />);
     expect(screen.getByLabelText(/Tên shop/)).toHaveValue("");
+    pickPlace();
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: ACCEPT }));
     });
@@ -128,5 +157,18 @@ describe("SellerOnboarding", () => {
     expect(link).not.toBeNull();
     expect(link).toHaveAttribute("target", "_blank");
     expect(link?.getAttribute("rel") ?? "").toContain("noopener");
+  });
+
+  it("asks for the place and says that the ward is not shown", async () => {
+    render(<SellerOnboarding suggestedName="Shop An" />);
+    expect(
+      screen.getByText("Phường / xã không hiển thị cho người mua."),
+    ).toBeInTheDocument();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: ACCEPT }));
+    });
+    expect(screen.getByText("Chọn tỉnh / thành phố.")).toBeInTheDocument();
+    expect(screen.getByText("Chọn phường / xã.")).toBeInTheDocument();
+    expect(acceptSellerTerms).not.toHaveBeenCalled();
   });
 });

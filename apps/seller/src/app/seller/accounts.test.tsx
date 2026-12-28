@@ -6,7 +6,7 @@ import { KycRejectReason } from "@fe-platform/contract/platform/verification/v1/
 import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getStorefront, listBundlesBySeller } from "@/lib/gateway/listings";
+import { listBundlesBySeller } from "@/lib/gateway/listings";
 import { getWalletBalance, listLedgerEntries } from "@/lib/gateway/payment";
 import {
   getEntitlements,
@@ -14,6 +14,7 @@ import {
   listPlans,
 } from "@/lib/gateway/promotion";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
+import { getOwnShop } from "@/lib/gateway/shop-owner";
 import { getVerificationStatus } from "@/lib/gateway/verification";
 import { VerificationStatus } from "@fe-platform/contract/platform/verification/v1/verification_pb";
 import SellerPlansPage from "./plans/page";
@@ -45,13 +46,15 @@ vi.mock("@/lib/gateway/promotion", () => ({
 }));
 vi.mock("@/lib/gateway/listings", () => ({
   getListings: vi.fn(async () => new Map()),
-  getStorefront: vi.fn(),
+  listFeaturedListings: vi.fn(async () => []),
   listBundlesBySeller: vi.fn(),
 }));
+vi.mock("@/lib/gateway/shop-owner", () => ({ getOwnShop: vi.fn() }));
 vi.mock("@/features/seller/actions", () => ({
   requestPayoutAction: vi.fn(),
   subscribeAction: vi.fn(),
-  upsertStorefrontAction: vi.fn(),
+  updateShopAction: vi.fn(),
+  openShopAction: vi.fn(),
 }));
 
 beforeEach(() => {
@@ -220,21 +223,32 @@ describe("/seller/plans", () => {
 
 describe("/seller/shop", () => {
   it("pre-fills the current display name", async () => {
-    vi.mocked(getStorefront).mockResolvedValue({
-      displayName: "Cửa hàng Hoa Mai",
+    vi.mocked(getOwnShop).mockResolvedValue({
+      kind: "found",
+      shop: {
+        shopId: "shop-7",
+        ownerId: "me",
+        name: "Cửa hàng Hoa Mai",
+        province: 1,
+        wardCode: "00008",
+        tagline: "",
+        bannerUrl: "",
+        theme: "default",
+        version: 1,
+      },
     } as never);
-    render(await SellerShopPage());
+    render(await SellerShopPage({}));
     expect(screen.getByLabelText(/Tên gian hàng/)).toHaveValue(
       "Cửa hàng Hoa Mai",
     );
     expect(
       screen.getByRole("link", { name: "Xem gian hàng công khai" }),
-    ).toHaveAttribute("href", "http://localhost:3000/shop/me");
+    ).toHaveAttribute("href", "http://localhost:3000/shop/shop-7");
   });
 
   it("starts empty when the seller has no storefront", async () => {
-    vi.mocked(getStorefront).mockResolvedValue(null);
-    render(await SellerShopPage());
+    vi.mocked(getOwnShop).mockResolvedValue({ kind: "none" });
+    render(await SellerShopPage({}));
     expect(screen.getByLabelText(/Tên gian hàng/)).toHaveValue("");
     expect(listBundlesBySeller).not.toHaveBeenCalled();
   });

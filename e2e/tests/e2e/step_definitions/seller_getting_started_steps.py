@@ -11,11 +11,12 @@ import tempfile
 from pathlib import Path
 
 from playwright.sync_api import expect
-from pytest_bdd import parsers, then, when
+from pytest_bdd import given, parsers, then, when
 
 from src.constants import timeouts
 from src.models import Listing
 from src.pages import SellerMarketingPage, SellerNewListingPage, SellerShopPage
+from src.pages.addresses_page import choose_unit
 from src.pages.seller_getting_started_card import (
     DONE_LABEL,
     STEP_ACTION,
@@ -24,6 +25,7 @@ from src.pages.seller_getting_started_card import (
     SellerGettingStartedPage,
 )
 from tests.e2e.support import admin_vouchers_support as av
+from tests.e2e.support import seller_marketing_hub_support as sh
 from tests.e2e.support.world import World
 
 _PNG = (
@@ -56,6 +58,12 @@ def _assert_state(world: World, index: int, done: bool) -> None:
         expect(item.get_by_role("link", name=STEP_ACTION)).to_be_visible()
 
 
+@given("a seller without a shop is signed in the seller app")
+def seller_without_shop_signed_in(world: World) -> None:
+    token, _ = sh.register(world, "seller", "gs", shop=False)
+    sh.sign_in(world, token)
+
+
 @when("the seller opens the seller centre")
 def open_centre(world: World) -> None:
     world.page.set_viewport_size(DESKTOP)
@@ -68,12 +76,17 @@ def save_shop(world: World, name: str) -> None:
     page = SellerShopPage(world.page)
     page.goto(page.url())
     expect(page.name_input).to_be_visible(timeout=timeouts.NAVIGATION)
+    page.wait_until_interactive(page.open_button)
+    page.name_input.fill(name)
+    choose_unit(world.page, "Tỉnh / Thành phố", "ha noi", "Hà Nội")
+    choose_unit(world.page, "Phường / Xã", "ba dinh", "Phường Ba Đình")
+    page.open_button.click()
+    expect(page.tagline_input).to_be_visible(timeout=timeouts.NAVIGATION)
     page.wait_until_interactive(page.save_button)
     banner = Path(tempfile.mkdtemp()) / "banner.png"
     banner.write_bytes(_PNG)
     page.banner_file_input.set_input_files(str(banner))
     expect(page.banner_preview).to_be_visible(timeout=timeouts.NAVIGATION)
-    page.name_input.fill(name)
     page.save_button.click()
     expect(page.saved_toast).to_be_visible(timeout=timeouts.NAVIGATION)
 

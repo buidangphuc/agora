@@ -6,6 +6,7 @@ import {
   listThreads,
 } from "@/lib/gateway/chat";
 import { getPrincipal } from "@/lib/gateway/session";
+import { batchGetShops } from "@/lib/gateway/shops";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +19,9 @@ export default async function ChatPage(props: {
   if (!me) redirectGuestToLogin("/chat", searchParams);
 
   const threads = await listThreads();
+  const shops = Object.fromEntries(
+    await batchGetShops(threads.map((t) => t.sellerId)),
+  );
   const targetId =
     searchParams?.thread || (threads.length > 0 ? threads[0].id : undefined);
 
@@ -43,6 +47,7 @@ export default async function ChatPage(props: {
         initialMessages={newest.messages}
         initialOlderCursor={newest.olderCursor}
         currentUserId={me.id}
+        shops={shops}
       />
     </section>
   );

@@ -76,9 +76,11 @@ func domainSettings(port int, url, brokers string) config.Settings {
 			ListingTopic:  listingTopic,
 			IdentityTopic: identityTopic,
 			IdentityGroup: "listing.identity",
+			ShopTopic:     shopTopic,
+			ShopGroup:     "listing.shop",
 		},
 		Reservation: config.Reservation{TTL: "15m", SweepInterval: "200ms"},
-		Upstream:    config.Upstream{AuditAddr: "127.0.0.1:1", AIAddr: "127.0.0.1:1", AITimeoutSeconds: 2},
+		Upstream:    config.Upstream{AuditAddr: "127.0.0.1:1", AIAddr: "127.0.0.1:1", ShopAddr: "127.0.0.1:1", AITimeoutSeconds: 2},
 	}
 }
 
@@ -268,7 +270,7 @@ func bootBinary(t *testing.T, bin string, env ...string) (*syncBuffer, int) {
 	cmd.Env = append(os.Environ(),
 		"ENV=local", "KAFKA_BROKERS="+deadBroker, "GRPC_HOST=127.0.0.1", "GRPC_PORT="+strconv.Itoa(port),
 		"LOG_LEVEL=info", "LOG_JSON=true", "OTEL_ENABLED=false", "LOG_KEY_FP_SECRET=test-log-key-fp-secret",
-		"UPSTREAM_AI_ADDR=127.0.0.1:1", "UPSTREAM_AUDIT_ADDR=127.0.0.1:1", "UPSTREAM_PROMOTION_ADDR=127.0.0.1:1",
+		"UPSTREAM_AI_ADDR=127.0.0.1:1", "UPSTREAM_AUDIT_ADDR=127.0.0.1:1", "UPSTREAM_PROMOTION_ADDR=127.0.0.1:1", "UPSTREAM_SHOP_ADDR=127.0.0.1:1",
 	)
 	cmd.Env = append(cmd.Env, env...)
 	out := &syncBuffer{}

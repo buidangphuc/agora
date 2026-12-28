@@ -2142,12 +2142,43 @@ features:
         - "edge/gateway/internal/edge/policy_test.go::TestAdminProceduresPinnedSet"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: gateway.order-edge-the-gate-of-each-procedure
+    title: "Order edge: The gate of each procedure"
+    persona: admin
+    priority: P1
+    summary: "Order edge: The gate of each procedure (change order-team-rights)"
+    entry_route: /admin/orders
+    services: [gateway]
+    acceptance:
+      - "Then only the holder of the permission reaches order, a visitor gets HTTP 401 and all others HTTP 403"
+    tags: [order-team-rights]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/order_staff_policy_test.go::TestOrderProceduresNeedTheirPermission"
+        - "edge/gateway/internal/edge/policy_test.go::TestAdminProceduresPinnedSet"
+
+  - id: gateway.order-edge-reads-are-repeated-changes-are-not
+    title: "Order edge: Reads are repeated, changes are not"
+    persona: admin
+    priority: P1
+    summary: "Order edge: Reads are repeated, changes are not (change order-team-rights)"
+    entry_route: /admin/orders
+    services: [gateway]
+    acceptance:
+      - "Then both lists are tried again and the two changes reach order once"
+    tags: [order-team-rights]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/write_once_test.go::TestOnlyRepeatableReadsAreRetriedOnUnavailable"
+
   - id: gateway.cod-claims-anonymous-and-seller-callers-are-refused-at-the-edge
     title: "COD claims: Anonymous and seller callers are refused at the edge"
     persona: admin
     priority: P2
     summary: "COD claims: Anonymous and seller callers are refused at the edge (change cod-refund-abuse)"
-    entry_route: /admin/cases
+    entry_route: /admin/cod-flags
     services: [gateway]
     acceptance:
       - "When a request without a token and a logged-in seller call both RPCs"
@@ -2164,11 +2195,11 @@ features:
     persona: admin
     priority: P2
     summary: "COD claims: The policy entries are pinned (change cod-refund-abuse)"
-    entry_route: /admin/cases
+    entry_route: /admin/cod-flags
     services: [gateway]
     acceptance:
       - "When the pinned-set test compares `adminProcedures` with the expected list"
-      - "Then the list contains both procedures with the scope `admin`"
+      - "Then the list contains both procedures, with `cod_flag.view` and `cod_flag.decide`"
     tags: [cod-refund-claims]
     status: not-testable
     tests:
@@ -2181,7 +2212,7 @@ features:
     persona: admin
     priority: P2
     summary: "COD claims: Only the list is retried (change cod-refund-abuse)"
-    entry_route: /admin/cases
+    entry_route: /admin/cod-flags
     services: [gateway]
     acceptance:
       - "When `order` answers `unavailable` to both RPCs"
@@ -5963,3 +5994,21 @@ features:
       unit:
         - "edge/gateway/internal/config/config_test.go::TestChatEventsTopic"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: edge-route-policy.visitor-and-seller
+    title: "Featured edge: Visitor and seller"
+    persona: seller
+    priority: P2
+    summary: "Scenario of change shop-on-listings, capability edge-route-policy."
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When a visitor calls both, and a seller sets the list while `listing` answers `unavailable`"
+      - "Then the visitor reads and gets HTTP 401 on the change, and the change of the seller reaches `listing` once"
+    tags: [shop-on-listings]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/featured_test.go::TestFeaturedProductsAtTheEdge"
+        - "edge/gateway/internal/edge/write_once_test.go::TestOnlyRepeatableReadsAreRetriedOnUnavailable"
+    notes: "VERIFIED BY `edge/gateway/internal/edge/featured_test.go` `TestFeaturedProductsAtTheEdge`; `edge/gateway/internal/edge/write_once_test.go` `TestOnlyRepeatableReadsAreRetriedOnUnavailable`"

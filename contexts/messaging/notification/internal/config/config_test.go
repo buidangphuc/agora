@@ -22,7 +22,7 @@ var managedKeys = []string{
 	"DATABASE_ENABLED", "KAFKA_ENABLED", "KAFKA_BROKER", "KAFKA_BROKERS", "LOG_KEY_FP_SECRET",
 	"SHUTDOWN_GRACE_SECONDS", "MOCK_DATA",
 	"OTEL_ENABLED", "OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_SERVICE_NAME",
-	"LOW_STOCK_THRESHOLD", "UPSTREAM_LISTING_ADDR", "UPSTREAM_IDENTITY_ADDR",
+	"LOW_STOCK_THRESHOLD", "UPSTREAM_SHOP_ADDR", "UPSTREAM_IDENTITY_ADDR",
 	"LISTING_EVENTS_TOPIC", "LISTING_EVENTS_DLQ_TOPIC", "NOTIFICATION_LISTING_CONSUMER_GROUP",
 	"CHAT_EVENTS_TOPIC", "CHAT_EVENTS_DLQ_TOPIC", "NOTIFICATION_CHAT_CONSUMER_GROUP",
 	"ORDER_EVENTS_TOPIC", "ORDER_EVENTS_DLQ_TOPIC", "NOTIFICATION_ORDER_CONSUMER_GROUP",
@@ -45,7 +45,7 @@ func localEnv(t *testing.T) {
 	t.Setenv("ENV", "local")
 	t.Setenv("GRPC_PORT", "50058")
 	t.Setenv("DATABASE_URL", "postgres://x/y")
-	t.Setenv("UPSTREAM_LISTING_ADDR", "listing:50051")
+	t.Setenv("UPSTREAM_SHOP_ADDR", "shop:50068")
 	t.Setenv("UPSTREAM_IDENTITY_ADDR", "identity:50053")
 }
 
@@ -144,7 +144,7 @@ func TestLoadRequiresKafkaBrokersAndKeyFPSecretInStrictEnv(t *testing.T) {
 func TestLoadRequiresUpstreamAddrsInEveryEnv(t *testing.T) {
 	// scenario: Upstream addresses are required in every ENV
 	for _, env := range []string{"prod", "local"} {
-		for _, key := range []string{"UPSTREAM_LISTING_ADDR", "UPSTREAM_IDENTITY_ADDR"} {
+		for _, key := range []string{"UPSTREAM_SHOP_ADDR", "UPSTREAM_IDENTITY_ADDR"} {
 			strictEnv(t)
 			t.Setenv("ENV", env)
 			if err := os.Unsetenv(key); err != nil {
@@ -161,8 +161,8 @@ func TestLoadRequiresUpstreamAddrsInEveryEnv(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	if got := envValue(t, s, "UPSTREAM_LISTING_ADDR"); got != "listing:50051" {
-		t.Errorf("UPSTREAM_LISTING_ADDR = %v", got)
+	if got := envValue(t, s, "UPSTREAM_SHOP_ADDR"); got != "shop:50068" {
+		t.Errorf("UPSTREAM_SHOP_ADDR = %v", got)
 	}
 	if got := envValue(t, s, "UPSTREAM_IDENTITY_ADDR"); got != "identity:50053" {
 		t.Errorf("UPSTREAM_IDENTITY_ADDR = %v", got)

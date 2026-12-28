@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"slices"
 	"time"
 
 	"google.golang.org/grpc"
@@ -20,6 +21,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	"github.com/buidangphuc/agora/packages/go/pkg/flags"
 	"github.com/buidangphuc/agora/packages/go/pkg/grpcx"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 type OrderHandler struct {
@@ -61,16 +63,13 @@ func (h *OrderHandler) fail(ctx context.Context, err error, first ...grpcx.Rule)
 	return fail(ctx, h.logger, err, first...)
 }
 
-// audited runs action behind the audit gate when admin is true.
-func (h *OrderHandler) audited(ctx context.Context, admin bool, ev auditx.Event, action func(context.Context) error) error {
-	if !admin {
+// audited runs action behind the audit gate when staff is true.
+func (h *OrderHandler) audited(ctx context.Context, staff bool, ev auditx.Event, action func(context.Context) error) error {
+	if !staff {
 		return action(ctx)
 	}
 	return h.gate.Do(ctx, ev, action)
 }
-
-// isAdminPath: the caller acts through the order.admin scope (owner or not).
-func isAdminPath(p auth.Principal) bool { return p.HasScope(scopeOrderAdmin) }
 
 func (h *OrderHandler) GetOrder(ctx context.Context, req *orderv1.GetOrderRequest) (*orderv1.GetOrderResponse, error) {
 	if req.GetId() == "" {
@@ -91,6 +90,12 @@ func (h *OrderHandler) GetOrder(ctx context.Context, req *orderv1.GetOrderReques
 	}
 	if !canViewOrder(principal, o) {
 		return nil, status.Error(codes.PermissionDenied, "cannot view another user's order")
+	}
+	opened := accessTo(principal, staffperm.OrderView, o.BuyerID, o.SellerID) == asStaff && !isOneOf(principal.ID, o.BuyerID, o.SellerID)
+	if err := h.audited(ctx, opened, auditx.Event{
+		ActorID: principal.ID, Action: auditx.ActionOrderStaffView, TargetType: auditx.TargetOrder, TargetID: o.ID,
+	}, func(context.Context) error { return nil }); err != nil {
+		return nil, h.fail(ctx, err)
 	}
 	return &orderv1.GetOrderResponse{Order: toWireOrder(o)}, nil
 }
@@ -171,15 +176,16 @@ func (h *OrderHandler) UpdateOrderStatus(ctx context.Context, req *orderv1.Updat
 		return nil, h.fail(ctx, err)
 	}
 
-	// Actor class (spec order-lifecycle-guards): the seller, or an admin acting as
+	// Actor class (spec order-lifecycle-guards): the seller, or staff acting as
 	// the seller. Anyone else -- the buyer included, who cancels through
 	// CancelOrder -- is refused before the order's status is revealed.
-	if !isAdminOrUser(principal, existing.SellerID) {
-		return nil, status.Error(codes.PermissionDenied, "only the seller or an admin can update order status")
+	access := accessTo(principal, staffperm.OrderEdit, existing.SellerID)
+	if access == refused {
+		return nil, status.Error(codes.PermissionDenied, "only the seller or staff with order.edit can update order status")
 	}
 
 	var updated store.Order
-	err = h.audited(ctx, isAdminPath(principal), auditx.Event{
+	err = h.audited(ctx, access == asStaff, auditx.Event{
 		ActorID: principal.ID, Action: auditx.ActionOrderAdminStatusUpdate, TargetType: auditx.TargetOrder, TargetID: existing.ID,
 		Metadata: map[string]string{"seller_id": existing.SellerID, "to_status": req.GetStatus().String()},
 	}, func(ctx context.Context) error {
@@ -337,32 +343,35 @@ func toWireOrder(o store.Order) *orderv1.Order {
 	}
 }
 
-// canViewOrder: the order's buyer or seller, an admin, or a SERVICE principal
-// holding order.read.
+// canViewOrder: the order's buyer or seller, staff with order.view, or a
+// SERVICE principal holding order.read.
 func canViewOrder(p auth.Principal, o store.Order) bool {
-	if isAdminOrUser(p, o.BuyerID, o.SellerID) {
-		return true
-	}
-	return isServiceWithScope(p, "order.read")
+	return accessTo(p, staffperm.OrderView, o.BuyerID, o.SellerID) != refused || isServiceWithScope(p, "order.read")
 }
 
 func isServiceWithScope(p auth.Principal, scope string) bool {
 	return p.Type == auth.TypeService && p.HasScope(scope)
 }
 
+type access int
+
 const (
-	scopeAdmin      = "admin"
-	scopeOrderAdmin = "order.admin"
+	refused access = iota
+	asOwner
+	asStaff
 )
 
-// isAdminOrUser reports whether the principal is one of allowedUserIDs or an
-// order admin. The admin override is the order.admin scope only: the generic
-// `admin` marker does not open orders (authz-residuals-2).
-func isAdminOrUser(principal auth.Principal, allowedUserIDs ...string) bool {
-	for _, id := range allowedUserIDs {
-		if id != "" && principal.ID == id {
-			return true
-		}
+// accessTo says how a principal reaches a row of ownerIDs with a call that asks
+// permission. A user who holds it acts as staff, on an own row too.
+func accessTo(p auth.Principal, permission string, ownerIDs ...string) access {
+	switch {
+	case p.Type == auth.TypeUser && p.HasScope(permission):
+		return asStaff
+	case isOneOf(p.ID, ownerIDs...):
+		return asOwner
+	default:
+		return refused
 	}
-	return principal.HasScope(scopeOrderAdmin)
 }
+
+func isOneOf(id string, ids ...string) bool { return id != "" && slices.Contains(ids, id) }

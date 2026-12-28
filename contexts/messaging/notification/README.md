@@ -33,15 +33,16 @@ anonymous principal or an empty id gives `Unauthenticated`; a non-user (service)
 The gRPC server registers the standard health service; reflection only when `GRPC_REFLECTION_ENABLED` is set in a local ENV.
 
 **Consumes (outbound gRPC)**, for chat sender names (`internal/names/names.go`). It calls as a
-service principal `service-notification` with scopes `listing.read,identity.read`:
+service principal `service-notification` with scopes `shop.read,identity.read`:
 
 | Upstream | RPC | Env |
 |---|---|---|
-| `listing` | `ListingService.BatchGetStorefronts` (shop display name, when the sender is the thread's seller) | `UPSTREAM_LISTING_ADDR` |
+| `shop` | `ShopService.BatchGetShops` by owner id (shop name, when the sender is the thread's seller) | `UPSTREAM_SHOP_ADDR` |
 | `identity` | `PublicProfileService.GetPublicProfiles` (user display name) | `UPSTREAM_IDENTITY_ADDR` |
 
-Each lookup has a 2 s timeout; any failure falls back to the label `Người dùng` and the notification is
-still created. Connections are lazy.
+Each lookup has a 2 s timeout. A seller without an answer from `shop` is named `Shop #` and the first six
+characters of the owner id, never by the profile. A buyer whose lookup fails gets the label `Người dùng`.
+The notification is still created. Connections are lazy.
 
 For account mails it calls `identity` `AccountMailService.IssueAccountMail` on a connection of its own with the scope
 `identity.mail` only and a 2 s timeout (`internal/mail/issuer.go`). `FAILED_PRECONDITION` means that the mail is not
@@ -119,7 +120,7 @@ is checked against `Settings` by a test.
 | `KAFKA_BROKERS` | `localhost:9092` in a local ENV | Required in staging and prod (comma-separated). |
 | `LOG_KEY_FP_SECRET` | local default in a local ENV | Required in staging and prod. |
 | `OTEL_ENABLED` / `OTEL_EXPORTER_OTLP_ENDPOINT` / `OTEL_SERVICE_NAME` | `false` / none / none | |
-| `UPSTREAM_LISTING_ADDR` | none | Required in every ENV. |
+| `UPSTREAM_SHOP_ADDR` | none | Required in every ENV. |
 | `UPSTREAM_IDENTITY_ADDR` | none | Required in every ENV. |
 | `LISTING_EVENTS_TOPIC` / `LISTING_EVENTS_DLQ_TOPIC` | `listing.events` / `listing.events.dlq` | |
 | `NOTIFICATION_LISTING_CONSUMER_GROUP` | `notification.listing` | |
@@ -143,16 +144,16 @@ docker compose up -d --build notification   # pulls in postgres, redpanda-init a
 ```
 
 The service container sets `KAFKA_BROKERS=redpanda:9092` (topic, group and DLQ names keep
-their defaults) and `UPSTREAM_LISTING_ADDR=listing:50051` / `UPSTREAM_IDENTITY_ADDR=identity:50053`. It
+their defaults) and `UPSTREAM_SHOP_ADDR=shop:50068` / `UPSTREAM_IDENTITY_ADDR=identity:50053`. It
 publishes no host port; the gateway reaches it at `notification:50058`. There is no `--profile jobs`
 component.
 
 Standalone, from the repository root (needs a reachable Postgres; `ENV`, `GRPC_PORT`, `DATABASE_URL`,
-`UPSTREAM_LISTING_ADDR` and `UPSTREAM_IDENTITY_ADDR` are required):
+`UPSTREAM_SHOP_ADDR` and `UPSTREAM_IDENTITY_ADDR` are required):
 
 ```bash
 make proto                                        # see Gotchas
-export ENV=local GRPC_PORT=50058 UPSTREAM_LISTING_ADDR=localhost:50051 UPSTREAM_IDENTITY_ADDR=localhost:50053
+export ENV=local GRPC_PORT=50058 UPSTREAM_SHOP_ADDR=localhost:50068 UPSTREAM_IDENTITY_ADDR=localhost:50053
 export DATABASE_URL='postgres://notification_app:notification_app_pass@localhost:5432/notification_db?sslmode=disable'
 DATABASE_URL='postgres://notification_migrator:notification_migrator_pass@localhost:5432/notification_db?sslmode=disable' make migrate UNIT=contexts/messaging/notification
 make run UNIT=contexts/messaging/notification     # go run ./cmd/server

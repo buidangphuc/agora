@@ -11,17 +11,17 @@ import { Select } from "@fe-platform/ui/adapters/Select";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { FeaturedListingsPicker } from "./FeaturedListingsPicker";
 import { ShopBannerField } from "./ShopBannerField";
-import { upsertStorefrontAction } from "./actions";
+import { ShopPlaceFields } from "./ShopPlaceFields";
+import { updateShopAction } from "./actions";
 import { THEMES, validateTagline } from "./domain/shopBranding";
 import { SHOP_NAME_MAX, validateShopName } from "./domain/shopName";
+import {
+  type ShopState,
+  type ShopTheme,
+  placeErrors,
+} from "./domain/shopProfile";
 
-export interface ShopProfileInitial {
-  displayName: string;
-  bannerUrl: string;
-  tagline: string;
-  featuredListingIds: string[];
-  theme: string;
-}
+export type ShopProfileInitial = ShopState & { bannerUrl: string };
 
 const THEME_LABELS: Record<string, string> = {
   default: "Mặc định",
@@ -29,12 +29,6 @@ const THEME_LABELS: Record<string, string> = {
   festive: "Lễ hội",
 };
 
-/**
- * Shop profile (Ant Basic Form): name, banner, tagline, featured listings and
- * theme, pre-filled from the storefront. Validates on blur and submit, sends
- * nothing when invalid, and saves the full storefront through
- * upsertStorefrontAction.
- */
 export function ShopProfileForm({
   initial,
   titles,
@@ -42,11 +36,20 @@ export function ShopProfileForm({
   initial: ShopProfileInitial;
   titles: Record<string, string>;
 }) {
-  const [name, setName] = useState(initial.displayName);
-  const [bannerUrl, setBannerUrl] = useState(initial.bannerUrl);
-  const [tagline, setTagline] = useState(initial.tagline);
-  const [featured, setFeatured] = useState(initial.featuredListingIds);
-  const [theme, setTheme] = useState(initial.theme || "default");
+  const { bannerUrl, ...state } = initial;
+  const [base, setBase] = useState<ShopState>(state);
+  const [name, setName] = useState(state.name);
+  const [place, setPlace] = useState({
+    province: state.province,
+    wardCode: state.wardCode,
+  });
+  const [banner, setBanner] = useState<{ key?: string; preview: string }>({
+    preview: bannerUrl,
+  });
+  const [savedBanner, setSavedBanner] = useState(bannerUrl);
+  const [tagline, setTagline] = useState(state.tagline);
+  const [featured, setFeatured] = useState(state.featured);
+  const [theme, setTheme] = useState<ShopTheme>(state.theme);
   const [touched, setTouched] = useState(false);
   const [serverError, setServerError] = useState("");
   const { isRunning: pending, run } = useAsyncAction();
@@ -56,25 +59,42 @@ export function ShopProfileForm({
   const shown = touched ? invalid : null;
   const taglineInvalid = validateTagline(tagline);
   const taglineShown = touched ? taglineInvalid : null;
+  const moved =
+    place.province !== base.province || place.wardCode !== base.wardCode;
+  const missing = moved ? placeErrors(place) : {};
+
+  function changeBanner(key: string, preview: string) {
+    setBanner(
+      key === "" && savedBanner === "" ? { preview: "" } : { key, preview },
+    );
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setTouched(true);
     setServerError("");
-    if (invalid || taglineInvalid) return;
+    if (invalid || taglineInvalid || Object.keys(missing).length > 0) return;
     const ran = await run(() =>
-      upsertStorefrontAction({
-        displayName: name,
-        bannerUrl,
+      updateShopAction(base, {
+        ...base,
+        ...place,
+        name,
         tagline,
-        featuredListingIds: featured,
         theme,
+        featured,
+        ...(banner.key !== undefined && { bannerKey: banner.key }),
       }),
     );
     if (!ran.ok) return;
     const res = ran.value;
+    if (res.saved.version !== base.version && banner.key !== undefined) {
+      setSavedBanner(banner.preview);
+      setBanner({ preview: banner.preview });
+    }
+    setBase(res.saved);
     if (res.ok) {
-      if (res.data) setName(res.data.displayName);
+      setName(res.saved.name);
+      setTagline(res.saved.tagline);
       toast.success("Đã lưu thông tin gian hàng");
     } else {
       setServerError(res.error);
@@ -96,14 +116,23 @@ export function ShopProfileForm({
                 : `Hiển thị trên trang gian hàng và trang sản phẩm. Tối đa ${SHOP_NAME_MAX} ký tự.`
             }
             id="shop-display-name"
-            name="displayName"
+            name="name"
             value={name}
             disabled={pending}
             onChange={(e) => setName(e.target.value)}
             onBlur={() => setTouched(true)}
             placeholder="VD: Nhà Sách An Nhiên"
           />
-          <ShopBannerField value={bannerUrl} onChange={setBannerUrl} />
+          <ShopPlaceFields
+            value={place}
+            onChange={setPlace}
+            errors={touched ? missing : {}}
+          />
+          <ShopBannerField
+            shopId={base.shopId}
+            value={banner.preview}
+            onChange={changeBanner}
+          />
           <Input
             label="Tagline"
             error={taglineShown ?? undefined}
@@ -129,7 +158,7 @@ export function ShopProfileForm({
               value: t,
               label: THEME_LABELS[t] ?? t,
             }))}
-            onChange={(e) => setTheme(e.target.value)}
+            onChange={(e) => setTheme(e.target.value as ShopTheme)}
           />
           {serverError && <Alert type="error" description={serverError} />}
           <Button type="submit" isLoading={pending}>

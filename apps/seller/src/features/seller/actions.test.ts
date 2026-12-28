@@ -5,9 +5,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   createBundle,
-  getStorefront,
   listMyListings,
-  upsertStorefront,
+  setFeaturedListings,
 } from "@/lib/gateway/listings";
 import { requestPayout } from "@/lib/gateway/payment";
 import {
@@ -22,6 +21,7 @@ import {
   subscribe,
 } from "@/lib/gateway/promotion";
 import { getPrincipal } from "@/lib/gateway/session";
+import { updateShop } from "@/lib/gateway/shop-owner";
 import { ListingStatus } from "@fe-platform/contract/platform/listing/v1/listing_pb";
 import {
   DiscountType,
@@ -40,15 +40,15 @@ import {
   resumeAdCampaignAction,
   searchMyListingsAction,
   subscribeAction,
-  upsertStorefrontAction,
+  updateShopAction,
 } from "./actions";
 
 vi.mock("@/lib/gateway/listings", () => ({
   createBundle: vi.fn(),
-  getStorefront: vi.fn(),
-  upsertStorefront: vi.fn(),
+  setFeaturedListings: vi.fn(),
   listMyListings: vi.fn(),
 }));
+vi.mock("@/lib/gateway/shop-owner", () => ({ updateShop: vi.fn() }));
 vi.mock("@/lib/gateway/payment", () => ({ requestPayout: vi.fn() }));
 vi.mock("@/lib/gateway/promotion", () => ({
   createAdCampaign: vi.fn(),
@@ -347,93 +347,52 @@ describe("resumeAdCampaignAction", () => {
   });
 });
 
-const current = {
-  sellerId: "Seller-ID-123",
-  slug: "tiem-hoa",
-  bannerUrl: "b.png",
+const base = {
+  shopId: "shop-9",
+  version: 2,
+  name: "Tiệm Hoa",
+  province: 1,
+  wardCode: "00008",
   tagline: "Hoa tươi",
-  featuredListingIds: ["a", "b", "c"],
-  theme: "festive",
-  displayName: "Tiệm Hoa",
+  theme: "festive" as const,
+  featured: ["a", "b", "c"],
 };
 
-const input = {
-  displayName: "Tiệm Hoa",
-  bannerUrl: "b.png",
-  tagline: "Hoa tươi",
-  featuredListingIds: ["a", "b", "c"],
-  theme: "festive",
-};
+const save = (over: Record<string, unknown> = {}) =>
+  updateShopAction(base, { ...base, ...over } as never);
 
-function savedEcho() {
-  vi.mocked(upsertStorefront).mockImplementation(
-    async (sf) => ({ ...current, ...sf }) as never,
-  );
-}
+const sent = () => vi.mocked(updateShop).mock.calls[0]?.[0];
 
-describe("upsertStorefrontAction", () => {
+describe("updateShopAction refusals and fields", () => {
   beforeEach(() => {
-    vi.mocked(getStorefront).mockResolvedValue(current);
-    savedEcho();
+    vi.mocked(updateShop).mockResolvedValue({ version: 3 } as never);
+    vi.mocked(setFeaturedListings).mockImplementation(async (_s, ids) => ids);
   });
 
   it("Seller shop UI: saving sends the full storefront once - upsertStorefrontAction keeps unchanged fields", async () => {
-    const res = await upsertStorefrontAction({ ...input, tagline: "Mới" });
+    const res = await save({ tagline: "Mới" });
     expect(res.ok).toBe(true);
-    expect(getStorefront).toHaveBeenCalledWith("Seller-ID-123", {
-      throwOnError: true,
-    });
-    expect(upsertStorefront).toHaveBeenCalledTimes(1);
-    expect(upsertStorefront).toHaveBeenCalledWith({
-      sellerId: "Seller-ID-123",
-      slug: "tiem-hoa",
-      bannerUrl: "b.png",
+    expect(updateShop).toHaveBeenCalledTimes(1);
+    expect(sent()).toStrictEqual({
+      shopId: "shop-9",
+      expectedVersion: 2n,
       tagline: "Mới",
-      featuredListingIds: ["a", "b", "c"],
-      theme: "festive",
-      displayName: "Tiệm Hoa",
     });
-    expect(revalidatePath).toHaveBeenCalledWith("/seller");
-    expect(revalidatePath).toHaveBeenCalledWith("/shop/Seller-ID-123");
-  });
-
-  it("Seller shop UI: saving sends the full storefront once - derives slug when no storefront exists", async () => {
-    vi.mocked(getStorefront).mockResolvedValue(null);
-    await upsertStorefrontAction(input);
-    expect(upsertStorefront).toHaveBeenCalledWith(
-      expect.objectContaining({
-        sellerId: "Seller-ID-123",
-        slug: "shop-sellerid123",
-        tagline: "Hoa tươi",
-        theme: "festive",
-      }),
-    );
+    expect(setFeaturedListings).not.toHaveBeenCalled();
+    expect(revalidatePath).toHaveBeenCalledWith("/seller", "layout");
   });
 
   it("Seller shop UI: a tampered seller id is ignored - seller id comes from the session", async () => {
-    await upsertStorefrontAction({
-      ...input,
-      sellerId: "Other-Seller",
-    } as never);
-    expect(upsertStorefront).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(upsertStorefront).mock.calls[0]?.[0].sellerId).toBe(
-      "Seller-ID-123",
-    );
-    expect(JSON.stringify(vi.mocked(getStorefront).mock.calls)).not.toContain(
-      "Other-Seller",
-    );
-    expect(
-      JSON.stringify(vi.mocked(upsertStorefront).mock.calls),
-    ).not.toContain("Other-Seller");
+    await save({ tagline: "Mới", sellerId: "Other-Seller" });
     expect(JSON.stringify(vi.mocked(revalidatePath).mock.calls)).not.toContain(
       "Other-Seller",
     );
+    expect(sent()).not.toHaveProperty("sellerId");
   });
 
   it("Seller shop UI: a principal without listing.write cannot save - storefront save refused without scope", async () => {
     vi.mocked(getPrincipal).mockReturnValue(null);
-    const anon = await upsertStorefrontAction(input);
-    expect(anon).toEqual({
+    expect(await save({ tagline: "x" })).toMatchObject({
       ok: false,
       error: "Bạn cần đăng nhập để cập nhật gian hàng.",
     });
@@ -442,137 +401,94 @@ describe("upsertStorefrontAction", () => {
       name: "S",
       scopes: ["orders.read"],
     });
-    const noScope = await upsertStorefrontAction(input);
-    expect(noScope.ok).toBe(false);
-    if (!noScope.ok) {
-      expect(noScope.error).not.toBe("");
-      expect(noScope.error).not.toBe(
-        "Bạn cần đăng nhập để cập nhật gian hàng.",
-      );
-    }
-    expect(getStorefront).not.toHaveBeenCalled();
-    expect(upsertStorefront).not.toHaveBeenCalled();
-  });
-
-  it("Seller shop UI: a failed read blocks the save - read failure blocks the save", async () => {
-    vi.mocked(getStorefront).mockRejectedValue(
-      new ConnectError("down", Code.Unavailable),
-    );
-    expect(await upsertStorefrontAction(input)).toEqual({
+    expect(await save({ tagline: "x" })).toMatchObject({
       ok: false,
-      error: "Không tải được hồ sơ gian hàng hiện tại. Vui lòng thử lại.",
+      error: "Bạn không có quyền cập nhật gian hàng.",
     });
-    expect(upsertStorefront).not.toHaveBeenCalled();
+    expect(updateShop).not.toHaveBeenCalled();
+    expect(setFeaturedListings).not.toHaveBeenCalled();
   });
 
   it("Seller shop UI: an empty tagline clears the tagline only - empty tagline keeps other fields", async () => {
-    await upsertStorefrontAction({ ...input, tagline: "" });
-    expect(upsertStorefront).toHaveBeenCalledWith({
-      sellerId: "Seller-ID-123",
-      slug: "tiem-hoa",
-      bannerUrl: "b.png",
+    await save({ tagline: "" });
+    expect(sent()).toStrictEqual({
+      shopId: "shop-9",
+      expectedVersion: 2n,
       tagline: "",
-      featuredListingIds: ["a", "b", "c"],
-      theme: "festive",
-      displayName: "Tiệm Hoa",
     });
   });
 
   it("Seller shop UI: removing the banner clears it - remove banner sends empty url", async () => {
-    await upsertStorefrontAction({ ...input, bannerUrl: "" });
-    expect(upsertStorefront).toHaveBeenCalledWith({
-      sellerId: "Seller-ID-123",
-      slug: "tiem-hoa",
-      bannerUrl: "",
-      tagline: "Hoa tươi",
-      featuredListingIds: ["a", "b", "c"],
-      theme: "festive",
-      displayName: "Tiệm Hoa",
+    await save({ bannerKey: "" });
+    expect(sent()).toStrictEqual({
+      shopId: "shop-9",
+      expectedVersion: 2n,
+      bannerKey: "",
     });
   });
 
   it("Seller shop UI: reordering changes the saved order - featured order is kept", async () => {
-    await upsertStorefrontAction({
-      ...input,
-      featuredListingIds: ["a", "c", "b"],
-    });
-    expect(
-      vi.mocked(upsertStorefront).mock.calls[0]?.[0].featuredListingIds,
-    ).toEqual(["a", "c", "b"]);
+    await save({ featured: ["a", "c", "b"] });
+    expect(setFeaturedListings).toHaveBeenCalledWith("shop-9", ["a", "c", "b"]);
   });
 
   it("Seller shop UI: a 120-character tagline is accepted and 121 is refused - action re-validates", async () => {
-    expect(
-      (await upsertStorefrontAction({ ...input, tagline: "a".repeat(120) })).ok,
-    ).toBe(true);
-    vi.mocked(upsertStorefront).mockClear();
-    expect(
-      await upsertStorefrontAction({ ...input, tagline: "a".repeat(121) }),
-    ).toEqual({ ok: false, error: "Tagline tối đa 120 ký tự." });
-    expect(await upsertStorefrontAction({ ...input, tagline: "a\nb" })).toEqual(
-      {
-        ok: false,
-        error: "Tagline không được chứa ký tự điều khiển.",
-      },
-    );
-    expect(upsertStorefront).not.toHaveBeenCalled();
+    expect((await save({ tagline: "a".repeat(120) })).ok).toBe(true);
+    vi.mocked(updateShop).mockClear();
+    expect(await save({ tagline: "a".repeat(121) })).toMatchObject({
+      ok: false,
+      error: "Tagline tối đa 120 ký tự.",
+    });
+    expect(await save({ tagline: "a\nb" })).toMatchObject({
+      ok: false,
+      error: "Tagline không được chứa ký tự điều khiển.",
+    });
+    expect(updateShop).not.toHaveBeenCalled();
   });
 
   it("Seller shop UI: The seventh featured listing is refused - action refuses more than six ids", async () => {
     const six = ["1", "2", "3", "4", "5", "6"];
-    expect(
-      (await upsertStorefrontAction({ ...input, featuredListingIds: six })).ok,
-    ).toBe(true);
-    vi.mocked(upsertStorefront).mockClear();
-    const res = await upsertStorefrontAction({
-      ...input,
-      featuredListingIds: [...six, "7"],
+    expect((await save({ featured: six })).ok).toBe(true);
+    vi.mocked(setFeaturedListings).mockClear();
+    expect(await save({ featured: [...six, "7"] })).toMatchObject({
+      ok: false,
+      error: "Tối đa 6 sản phẩm nổi bật.",
     });
-    expect(res).toEqual({ ok: false, error: "Tối đa 6 sản phẩm nổi bật." });
-    expect(upsertStorefront).not.toHaveBeenCalled();
+    expect(setFeaturedListings).not.toHaveBeenCalled();
   });
 
   it("Seller shop UI: a theme outside the set is refused", async () => {
-    const res = await upsertStorefrontAction({ ...input, theme: "warm" });
-    expect(res.ok).toBe(false);
-    expect(upsertStorefront).not.toHaveBeenCalled();
+    expect((await save({ theme: "warm" })).ok).toBe(false);
+    expect(updateShop).not.toHaveBeenCalled();
   });
 
   it("Seller shop UI: a featured listing of another seller is rejected by the server - error mapping", async () => {
-    vi.mocked(upsertStorefront).mockRejectedValue(
-      new ConnectError(
-        "featured listing does not belong to seller",
-        Code.InvalidArgument,
-      ),
+    vi.mocked(setFeaturedListings).mockRejectedValue(
+      new ConnectError("not yours", Code.InvalidArgument),
     );
-    const res = await upsertStorefrontAction({
-      ...input,
-      featuredListingIds: ["foreign"],
+    expect(await save({ featured: ["foreign"] })).toMatchObject({
+      ok: false,
+      error: `Chưa lưu được sản phẩm nổi bật: ${GENERIC}`,
     });
-    expect(res.ok).toBe(false);
-    if (!res.ok) {
-      expect(res.error).toBe(GENERIC);
-    }
-    expect(revalidatePath).not.toHaveBeenCalledWith("/shop/Seller-ID-123");
+    expect(revalidatePath).not.toHaveBeenCalled();
   });
 
   it("names the plan limit on featured listings", async () => {
-    const save = async (reason: string) => {
-      vi.mocked(upsertStorefront).mockRejectedValue(
-        new ConnectError(
-          "featured listings limit",
-          Code.ResourceExhausted,
-          undefined,
-          [new ErrorInfo({ reason, domain: "listing" })],
-        ),
+    const refuse = async (reason: string) => {
+      vi.mocked(setFeaturedListings).mockRejectedValue(
+        new ConnectError("limit", Code.ResourceExhausted, undefined, [
+          new ErrorInfo({ reason, domain: "listing" }),
+        ]),
       );
-      return upsertStorefrontAction(input);
+      return save({ featured: ["a"] });
     };
-    expect(await save("PLAN_FEATURED_LIMIT")).toEqual({
-      ok: false,
-      error: "Số sản phẩm nổi bật vượt quá giới hạn của gói hiện tại.",
+    expect(await refuse("PLAN_FEATURED_LIMIT")).toMatchObject({
+      error:
+        "Chưa lưu được sản phẩm nổi bật: Số sản phẩm nổi bật vượt quá giới hạn của gói hiện tại.",
     });
-    expect(await save("SOMETHING_NEW")).toEqual({ ok: false, error: GENERIC });
+    expect(await refuse("SOMETHING_NEW")).toMatchObject({
+      error: `Chưa lưu được sản phẩm nổi bật: ${GENERIC}`,
+    });
   });
 });
 

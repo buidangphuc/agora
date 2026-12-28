@@ -257,6 +257,40 @@ func (f *ListingForwarder) BatchGetStorefronts(
 	return connect.NewResponse(out), nil
 }
 
+// ── Featured products ──
+
+func (f *ListingForwarder) SetFeaturedListings(
+	ctx context.Context,
+	req *connect.Request[listingv1.SetFeaturedListingsRequest],
+) (*connect.Response[listingv1.SetFeaturedListingsResponse], error) {
+	var out *listingv1.SetFeaturedListingsResponse
+	err := f.edge.callWrite(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.SetFeaturedListings(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
+
+func (f *ListingForwarder) ListFeaturedListings(
+	ctx context.Context,
+	req *connect.Request[listingv1.ListFeaturedListingsRequest],
+) (*connect.Response[listingv1.ListFeaturedListingsResponse], error) {
+	var out *listingv1.ListFeaturedListingsResponse
+	err := f.edge.callRead(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.ListFeaturedListings(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
+
 // ── Bundles ──
 
 func (f *ListingForwarder) CreateBundle(

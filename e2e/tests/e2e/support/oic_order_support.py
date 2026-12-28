@@ -18,7 +18,7 @@ from typing import Any
 import httpx
 
 from config.settings import get_settings
-from src.api.services import address_units
+from src.api.services import address_units, new_shop_name, open_shop
 from src.constants import legal_versions as legal
 from src.utils import data as fake
 
@@ -103,7 +103,9 @@ def ok(resp: httpx.Response) -> dict:
 
 
 # ── actors / catalogue ───────────────────────────────────────────────────
-def register(w: OicWorld, name: str, role: str, referral_code: str = "") -> Actor:
+def register(
+    w: OicWorld, name: str, role: str, referral_code: str = "", shop: bool = True
+) -> Actor:
     username = fake.unique_username()
     body = {
         "phone": username,
@@ -116,6 +118,8 @@ def register(w: OicWorld, name: str, role: str, referral_code: str = "") -> Acto
     resp = post(w, None, AUTH, "Register", body)
     token = (ok(resp).get("result") or {}).get("token", "")
     assert token, f"register {role}: {resp.text[:300]}"
+    if shop and role == "seller":
+        open_shop(token, new_shop_name())
     actor = Actor(username, token, role, _sub(token))
     w.actors[name] = actor
     return actor

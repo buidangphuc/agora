@@ -24,6 +24,10 @@ class SellerShopPage(BasePage):
         return self.page.get_by_role("button", name="Lưu thay đổi")
 
     @property
+    def open_button(self) -> Locator:
+        return self.page.get_by_role("button", name=re.compile("Mở gian hàng"))
+
+    @property
     def saved_toast(self) -> Locator:
         return self.page.get_by_text("Đã lưu thông tin gian hàng", exact=True)
 

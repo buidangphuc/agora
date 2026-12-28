@@ -10,7 +10,6 @@ import {
   type ViewBundle,
   type ViewCategory,
   type ViewListing,
-  type ViewStorefront,
   mapBundle,
   mapListing,
 } from "@fe-platform/contract/views/listings";
@@ -20,7 +19,6 @@ export type {
   ViewCategory,
   ViewListing,
   ViewModeration,
-  ViewStorefront,
   ViewVariant,
 } from "@fe-platform/contract/views/listings";
 
@@ -140,38 +138,12 @@ export async function getCategory(id: string): Promise<ViewCategory | null> {
   }
 }
 
-// ── Storefront (seller shop banner / tagline / featured items) ──────────────
-
-/**
- * The seller's storefront, or null when there is none. Any failure also yields
- * null unless `throwOnError` is set (then only NotFound yields null), for
- * callers that must not mistake an outage for "no storefront".
- */
-export async function getStorefront(
-  sellerId: string,
-  opts: { throwOnError?: boolean } = {},
-): Promise<ViewStorefront | null> {
+export async function listFeaturedListings(shopId: string): Promise<string[]> {
   try {
-    const res = await publicGateway().listing.getStorefront({ sellerId });
-    const s = res.storefront;
-    if (!s) return null;
-    return {
-      sellerId: s.sellerId || sellerId,
-      slug: s.slug,
-      bannerUrl: s.bannerUrl,
-      tagline: s.tagline,
-      featuredListingIds: s.featuredListingIds ?? [],
-      theme: s.theme,
-      displayName: s.displayName,
-    };
-  } catch (err) {
-    if (
-      opts.throwOnError &&
-      !(err instanceof ConnectError && err.code === Code.NotFound)
-    ) {
-      throw err;
-    }
-    return null;
+    const res = await publicGateway().listing.listFeaturedListings({ shopId });
+    return res.listingIds;
+  } catch {
+    return [];
   }
 }
 

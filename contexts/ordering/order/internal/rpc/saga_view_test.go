@@ -19,6 +19,7 @@ import (
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 type sagaRig struct {
@@ -194,7 +195,7 @@ func TestForceFailSaga_ShippedOrderRefused(t *testing.T) {
 
 func TestSagaAccess_BuyerOrAdminOnly(t *testing.T) {
 	r := newSagaRig(t)
-	admin := withPrincipal(context.Background(), &commonv1.Principal{Id: "admin_1", Type: commonv1.PrincipalType_PRINCIPAL_TYPE_USER, Scopes: []string{"admin", "order.admin"}})
+	admin := withPrincipal(context.Background(), &commonv1.Principal{Id: "admin_1", Type: commonv1.PrincipalType_PRINCIPAL_TYPE_USER, Scopes: staffperm.All()})
 	if _, err := r.h.GetSagaState(admin, &orderv1.GetSagaStateRequest{OrderId: r.order.ID}); err != nil {
 		t.Fatalf("admin: %v", err)
 	}

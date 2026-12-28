@@ -7,7 +7,7 @@ import { FABRICATED_PDP_TEXT } from "@/features/listing/domain/fabricatedText";
 import { makeReviews } from "@/features/review/domain/reviewFixtures";
 import { listAddresses } from "@/lib/gateway/addresses";
 import { isFavorite } from "@/lib/gateway/engagement";
-import { getCategory, getListing, getStorefront } from "@/lib/gateway/listings";
+import { getCategory, getListing } from "@/lib/gateway/listings";
 import { calculateShippingFee } from "@/lib/gateway/orders";
 import { getActiveFlashSale } from "@/lib/gateway/promotion";
 import {
@@ -17,6 +17,7 @@ import {
   listReviewsPage,
 } from "@/lib/gateway/reviews";
 import { getPrincipal } from "@/lib/gateway/session";
+import { batchGetShops } from "@/lib/gateway/shops";
 import ProductDetailPage from "./page";
 import {
   makeListing,
@@ -35,10 +36,13 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/listing/L",
   useSearchParams: () => new URLSearchParams(),
 }));
+vi.mock("@/lib/gateway/shops", async (orig) => ({
+  ...(await orig<typeof import("@/lib/gateway/shops")>()),
+  batchGetShops: vi.fn(async () => new Map()),
+}));
 vi.mock("@/lib/gateway/listings", () => ({
   getListing: vi.fn(),
   getCategory: vi.fn(),
-  getStorefront: vi.fn(),
 }));
 vi.mock("@/lib/gateway/engagement", () => ({
   isFavorite: vi.fn().mockResolvedValue(false),
@@ -132,15 +136,11 @@ function setup(
     displayOrder: 0,
     iconUrl: "",
   });
-  vi.mocked(getStorefront).mockResolvedValue({
-    sellerId: "seller-abcdef123",
-    slug: "hoa-mai",
-    bannerUrl: "",
-    tagline: "",
-    featuredListingIds: [],
-    theme: "",
-    displayName: "Cửa hàng Hoa Mai",
-  });
+  vi.mocked(batchGetShops).mockResolvedValue(
+    new Map([
+      ["seller-abcdef123", { shopId: "sh1", name: "Cửa hàng Hoa Mai" }],
+    ]),
+  );
   vi.mocked(getListingRatingSummary).mockResolvedValue(over.rating ?? unrated);
   vi.mocked(getShopRatingSummary).mockResolvedValue(shopUnrated);
   vi.mocked(getActiveFlashSale).mockResolvedValue(
@@ -369,7 +369,7 @@ describe("ProductDetailPage: anatomy", () => {
     );
     expect(screen.getByRole("link", { name: "Xem Shop" })).toHaveAttribute(
       "href",
-      "/shop/seller-abcdef123",
+      "/shop/sh1",
     );
   });
 

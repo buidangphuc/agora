@@ -1,8 +1,8 @@
 import { createRouterTransport } from "@connectrpc/connect";
 import { expect, it, vi } from "vitest";
 
-import { ListingService } from "@fe-platform/contract/platform/listing/v1/listing_connect";
-import { BatchGetStorefrontsResponse } from "@fe-platform/contract/platform/listing/v1/listing_pb";
+import { ShopService } from "@fe-platform/contract/platform/shop/v1/shop_connect";
+import { BatchGetShopsResponse } from "@fe-platform/contract/platform/shop/v1/shop_pb";
 
 const wire = vi.hoisted(() => ({ transport: {} as unknown }));
 
@@ -11,29 +11,22 @@ vi.mock("@connectrpc/connect-node", () => ({
 }));
 vi.mock("./session.js", () => ({ getToken: () => "test-token" }));
 
-import { batchGetShopNames } from "./shops.js";
+import { batchGetShops } from "./shops.js";
 
-it("shop names read a generated BatchGetStorefrontsResponse", async () => {
+it("shop names read a generated BatchGetShopsResponse", async () => {
   const batches: string[][] = [];
   wire.transport = createRouterTransport(({ service }) => {
-    service(ListingService, {
-      batchGetStorefronts: (req) => {
-        batches.push(req.sellerIds);
-        return new BatchGetStorefrontsResponse({
-          shops: [
-            { sellerId: "s1", displayName: "Shop Alpha", slug: "alpha" },
-            { sellerId: "s2", displayName: "Shop Beta", slug: "beta" },
-            { sellerId: "s3", displayName: "", slug: "s3" },
-          ],
+    service(ShopService, {
+      batchGetShops: (req) => {
+        batches.push(req.ownerIds);
+        return new BatchGetShopsResponse({
+          shops: [{ shopId: "sh1", ownerId: "s1", name: "Shop Alpha" }],
         });
       },
     });
   });
 
-  const names = await batchGetShopNames(["s1", "s2", "s1", "s3"]);
-  expect([...names]).toEqual([
-    ["s1", "Shop Alpha"],
-    ["s2", "Shop Beta"],
-  ]);
-  expect(batches).toEqual([["s1", "s2", "s3"]]);
+  const shops = await batchGetShops(["s1", "s2", "s1"]);
+  expect([...shops]).toEqual([["s1", { shopId: "sh1", name: "Shop Alpha" }]]);
+  expect(batches).toEqual([["s1", "s2"]]);
 });

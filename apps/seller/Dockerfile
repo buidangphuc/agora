@@ -2,6 +2,7 @@ FROM node:22-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae14004
 WORKDIR /repo
 COPY package.json package-lock.json ./
 COPY packages/web ./packages/web
+COPY contracts/admin-units ./contracts/admin-units
 COPY contracts/variant-options ./contracts/variant-options
 COPY apps/seller/package.json ./apps/seller/
 RUN npm ci --ignore-scripts -w seller

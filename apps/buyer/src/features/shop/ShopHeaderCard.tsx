@@ -1,9 +1,8 @@
 import type { ReactNode } from "react";
 
 import { ShopRatingSummary } from "@/features/review/ShopRatingSummary";
-import type { ViewStorefront } from "@/lib/gateway/listings";
 import type { ViewShopRatingSummary } from "@/lib/gateway/reviews";
-import { shopLabel } from "@/lib/gateway/shops";
+import { type ViewShop, shopHref, shopLabel } from "@/lib/gateway/shops";
 import { Avatar } from "@fe-platform/ui/adapters/Avatar";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Image } from "@fe-platform/ui/adapters/Image";
@@ -20,21 +19,23 @@ import { resolveShopTheme } from "./domain/shopTheme";
  */
 export function ShopHeaderCard({
   sellerId,
-  storefront,
+  shop,
+  province,
   summary,
   productCount,
   actions,
   variant = "compact",
 }: {
   sellerId: string;
-  storefront: ViewStorefront | null;
+  shop: (Pick<ViewShop, "shopId" | "name"> & Partial<ViewShop>) | null;
+  province?: string;
   summary: ViewShopRatingSummary;
   /** Hero only: number of products shown on the storefront. */
   productCount?: number;
   actions?: ReactNode;
   variant?: "compact" | "hero";
 }) {
-  const name = shopLabel(sellerId, storefront?.displayName);
+  const name = shopLabel(sellerId, shop?.name);
 
   if (variant === "compact") {
     return (
@@ -54,7 +55,11 @@ export function ShopHeaderCard({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {actions}
-            <Link href={`/shop/${sellerId}`} variant="outline" size="xs">
+            <Link
+              href={shopHref(sellerId, shop?.shopId)}
+              variant="outline"
+              size="xs"
+            >
               Xem Shop
             </Link>
           </div>
@@ -64,12 +69,12 @@ export function ShopHeaderCard({
   }
 
   const rated = summary.reviewCount > 0;
-  const theme = resolveShopTheme(storefront?.theme);
+  const theme = resolveShopTheme(shop?.theme);
   return (
     <Card data-testid="shop-header-card" data-theme={theme.key}>
-      {storefront?.bannerUrl && (
+      {shop?.bannerUrl && (
         <Image
-          src={storefront.bannerUrl}
+          src={shop.bannerUrl}
           alt="Ảnh bìa gian hàng"
           aspect="2/1"
           loading="eager"
@@ -78,12 +83,10 @@ export function ShopHeaderCard({
       )}
       <div
         data-testid="shop-header-strip"
-        aria-hidden={storefront?.tagline ? undefined : true}
-        className={`border-b border-border-subtle ${theme.headerBg} ${theme.headerText} ${storefront?.tagline ? "px-5 py-3" : "h-2"}`}
+        aria-hidden={shop?.tagline ? undefined : true}
+        className={`border-b border-border-subtle ${theme.headerBg} ${theme.headerText} ${shop?.tagline ? "px-5 py-3" : "h-2"}`}
       >
-        {storefront?.tagline && (
-          <p className="text-sm font-medium">{storefront.tagline}</p>
-        )}
+        {shop?.tagline && <p className="text-sm font-medium">{shop.tagline}</p>}
       </div>
       <div className="grid grid-cols-1 gap-6 p-6 md:grid-cols-12 md:items-center">
         <div className="flex min-w-0 items-center gap-4 md:col-span-5">
@@ -95,6 +98,9 @@ export function ShopHeaderCard({
             >
               {name}
             </h1>
+            {province && (
+              <p className="text-sm text-text-secondary">Gửi từ {province}</p>
+            )}
             <div className="flex flex-wrap items-center gap-2">{actions}</div>
           </div>
         </div>

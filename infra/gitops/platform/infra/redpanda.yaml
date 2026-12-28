@@ -26,7 +26,7 @@
 #                             verification.identity; and gateway, which reads without a group.
 #   • engagement.events — PRODUCE: allow ONLY principal engagement.
 #                             CONSUME: allow groups order.dispute, search.indexer, analytics.engagement.
-#   • shop.events — PRODUCE: allow ONLY principal shop. No consumer yet; step S2 adds listing and promotion.
+#   • shop.events — PRODUCE: allow ONLY principal shop. CONSUME: allow group listing.shop; step S2 adds promotion.
 #   • shop.events.listing.dlq — PRODUCE/CONSUME: allow ONLY listing (step S2).
 #   • shop.events.promotion.dlq — PRODUCE/CONSUME: allow ONLY promotion (step S2).
 #   • referral.events — PRODUCE: allow ONLY principal referral.
@@ -101,7 +101,7 @@ spec:
 #   chat.events      produced by chat                  consumed by notification (+ .dlq), gateway (live rooms)
 #   listing.events   produced by listing (outbox)       consumed by search indexer, notification (+ .dlq)
 #   identity.events  produced by identity (outbox)     consumed by gateway (revocation denylist) and the erasure consumers
-#   shop.events      produced by shop (outbox)         consumed by listing and promotion from step S2 (+ .listing.dlq, .promotion.dlq)
+#   shop.events      produced by shop (outbox)         consumed by listing (+ .listing.dlq), promotion from step S2 (+ .promotion.dlq)
 #   analytics.events — producers/consumers per their services
 apiVersion: batch/v1
 kind: Job

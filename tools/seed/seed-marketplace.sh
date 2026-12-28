@@ -57,6 +57,13 @@ verify_seller() { # token -> KYC verified through the real RPC sequence, idempot
     -d "{\"id\":\"$sub\",\"decision\":\"approve\"}"
 }
 
+open_shop() { # token, name -> a shop with that name exists; the answer is printed when it does not
+  local answer
+  answer="$(curl -s "$GW/platform.shop.v1.ShopService/CreateShop" -H 'Content-Type: application/json' -H "Authorization: bearer $1" \
+    -d "{\"name\":\"$2\",\"province\":\"PROVINCE_HA_NOI\",\"wardCode\":\"00008\"}")" || true
+  [ -n "$(echo "$answer" | json_field shopId)" ] || { echo "! could not open a shop for $2: $answer" >&2; return 1; }
+}
+
 ADMIN_TOKEN="$(curl -s "$GW/platform.identity.v1.AuthService/Login" -H 'Content-Type: application/json' \
   -d "{\"identifier\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\"}" | json_field token)"
 
@@ -65,6 +72,7 @@ for entry in "${SHOPS[@]}"; do
   shop="${entry#*|}"
   token="$(login "${entry%%|*}" "$shop")"
   [ -z "$token" ] && { echo "! could not log in $shop"; continue; }
+  open_shop "$token" "$shop" || exit 1
   verify_seller "$token" || echo "! could not verify $shop"
   added=0
   for _ in $(seq 1 "$PER_SHOP"); do

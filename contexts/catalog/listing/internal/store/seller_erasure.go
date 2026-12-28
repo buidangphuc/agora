@@ -6,7 +6,7 @@ import (
 )
 
 // EraseSellerListings deletes every listing, the storefront, bundles and the
-// status-applied row of an erased seller in one transaction, enqueuing one
+// status-applied row and the shop copy of an erased seller in one transaction, enqueuing one
 // outbox row per deleted listing; it returns how many listings were deleted.
 // It marks the seller as erased, so a token that is still valid creates nothing.
 func (w *PgTxWriter) EraseSellerListings(ctx context.Context, userID, eventID string, enqueue EnqueueFn) (int, error) {
@@ -58,6 +58,8 @@ func (w *PgTxWriter) EraseSellerListings(ctx context.Context, userID, eventID st
 		`DELETE FROM bundles WHERE seller_id = $1`,
 		`DELETE FROM storefronts WHERE seller_id = $1`,
 		`DELETE FROM seller_status_applied WHERE user_id = $1`,
+		`DELETE FROM featured_listings WHERE shop_id IN (SELECT shop_id FROM shops_copy WHERE owner_id = $1)`,
+		`DELETE FROM shops_copy WHERE owner_id = $1`,
 	} {
 		if _, err := tx.Exec(ctx, q, userID); err != nil {
 			return 0, fmt.Errorf("delete seller shop data: %w", err)

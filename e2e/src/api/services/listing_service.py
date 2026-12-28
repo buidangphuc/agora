@@ -105,21 +105,8 @@ class ListingService(BaseService):
             json_body={"contentType": content_type, "sizeBytes": size_bytes},
         )
 
-    # ── Storefront / shop display name ───────────────────────────────────
-    def upsert_storefront(self, slug: str, display_name: str = "") -> dict[str, Any]:
-        """Create/replace the calling seller's storefront (seller bearer token).
-
-        The seller id is forced from the principal server-side.
-        """
-        data = self.post(
-            ep.LISTING_UPSERT_STOREFRONT,
-            {"storefront": {"slug": slug, "displayName": display_name}},
-        )
-        return data.get("storefront") or {}
-
-    def get_storefront(self, seller_id: str) -> dict[str, Any]:
-        data = self.post(ep.LISTING_GET_STOREFRONT, {"sellerId": seller_id})
-        return data.get("storefront") or {}
+    def featured_listing_ids(self, shop_id: str) -> list[str]:
+        return self.post(ep.LISTING_LIST_FEATURED, {"shopId": shop_id}).get("listingIds", [])
 
     def set_listing_status(self, listing_id: str, status: str) -> dict[str, Any]:
         return self.update_listing(listing_id, status=_STATUS_ENUM.get(status, status))

@@ -11,13 +11,28 @@ from src.constants import gateway_endpoints as ep
 from src.constants import legal_versions as legal
 
 from .base_service import BaseService, GatewayError
+from .shop_service import new_shop_name, open_shop
 
 
 class AuthService(BaseService):
     def register(
-        self, username: str, password: str, role: str = "buyer", display_name: str = ""
+        self,
+        username: str,
+        password: str,
+        role: str = "buyer",
+        display_name: str = "",
+        shop: bool = True,
     ) -> str:
-        """Register a user by phone number; returns the JWT. Ignores AlreadyExists by re-login."""
+        """Register a user by phone number; returns the JWT. Ignores AlreadyExists by re-login.
+
+        A seller gets a shop unless `shop` is False.
+        """
+        token = self._register_or_login(username, password, role, display_name)
+        if shop and role == "seller":
+            open_shop(token, new_shop_name())
+        return token
+
+    def _register_or_login(self, username: str, password: str, role: str, display_name: str) -> str:
         try:
             data = self.post(
                 ep.AUTH_REGISTER,

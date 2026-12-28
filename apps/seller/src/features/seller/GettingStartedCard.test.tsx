@@ -5,7 +5,7 @@ import { GettingStartedCard } from "./GettingStartedCard";
 import { GettingStartedSkeleton } from "./SellerSkeletons";
 import type { GettingStartedSources } from "./domain/gettingStarted";
 
-const FULL = { displayName: "Shop An", bannerUrl: "https://cdn/b.png" };
+const FULL = { bannerUrl: "https://cdn/b.png" };
 const ONE = { ok: true as const, items: [{ id: "x" }] };
 const NONE = { ok: true as const, items: [] };
 
@@ -13,7 +13,7 @@ function sources(
   over: Partial<GettingStartedSources> = {},
 ): GettingStartedSources {
   return {
-    storefront: async () => FULL,
+    shop: async () => FULL,
     listings: async () => ({ items: [{ id: "l1" }] }),
     vouchers: async () => ONE,
     campaigns: async () => NONE,
@@ -53,7 +53,7 @@ describe("GettingStartedCard", () => {
 
   it("one missing step keeps the card", async () => {
     await renderCard(
-      sources({ storefront: async () => ({ ...FULL, bannerUrl: "" }) }),
+      sources({ shop: async () => ({ ...FULL, bannerUrl: "" }) }),
     );
     expect(screen.getByText("Bắt đầu bán hàng")).toBeTruthy();
     const items = screen.getAllByRole("listitem");
@@ -80,7 +80,7 @@ describe("GettingStartedCard", () => {
 
   it("skeleton lays out the same rows as the card and hides them", async () => {
     const card = await renderCard(
-      sources({ storefront: async () => ({ ...FULL, bannerUrl: "" }) }),
+      sources({ shop: async () => ({ ...FULL, bannerUrl: "" }) }),
     );
     const rows = (root: HTMLElement) =>
       Array.from(root.querySelectorAll("li")).map((li) => [

@@ -4,6 +4,7 @@ export interface ShopGroup {
   sellerId: string;
   /** Resolved shop name; empty when unknown (render via shopLabel()). */
   sellerDisplayName: string;
+  sellerShopId?: string;
   items: ViewCartItem[];
   subtotal: number;
   combos: ComboGroup[];
@@ -30,6 +31,7 @@ export function groupByShop(items: readonly ViewCartItem[]): ShopGroup[] {
       group = {
         sellerId: item.sellerId,
         sellerDisplayName: item.sellerDisplayName,
+        sellerShopId: item.sellerShopId,
         items: [],
         subtotal: 0,
         combos: [],

@@ -2120,11 +2120,268 @@ features:
         - "contexts/ordering/order/internal/rpc/order_test.go::TestOrderHandler_CreateOrder_UserOnly"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: order.order-team-rights-from-an-unknown-order-to-a-decided-return
+    title: "Order team: From an unknown order to a decided return"
+    persona: admin
+    priority: P1
+    summary: "Order team: From an unknown order to a decided return (change order-team-rights)"
+    entry_route: /admin/orders
+    services: [order, gateway, admin, audit, identity]
+    preconditions:
+      login: admin
+      data: Registers its own seller, buyer, listing, orders, return, group and member through the gateway.
+    acceptance:
+      - "When a member of an order group filters the list by the seller, opens the order, ships it and approves a waiting return"
+      - "Then the order is shipped, the return is approved and the audit log names the member"
+    tags: [staff, order]
+    status: automated
+    covered_by: "admin/order_team.feature::Order team: From an unknown order to a decided return"
+
+  - id: order.order-team-rights-closed-doors
+    title: "Order team: Closed doors"
+    persona: admin
+    priority: P1
+    summary: "Order team: Closed doors (change order-team-rights)"
+    entry_route: /admin/orders
+    services: [gateway, admin, identity]
+    preconditions:
+      login: admin
+      data: Registers its own seller, buyer, listing, orders, return, group and member through the gateway.
+    acceptance:
+      - "When the member opens the vouchers and calls `DeactivateVoucher`, `ForceFailSaga` and `ResolveSellerCodFlag`"
+      - "Then the page says \"Không có quyền\" and the calls answer HTTP 403"
+    tags: [staff, order]
+    status: automated
+    covered_by: "admin/order_team.feature::Order team: Closed doors"
+
+  - id: order.order-team-rights-one-permission-opens-its-calls-only
+    title: "Order rights: One permission opens its calls only"
+    persona: admin
+    priority: P0
+    summary: "Order rights: One permission opens its calls only (change order-team-rights)"
+    entry_route: /admin/orders
+    services: [order]
+    acceptance:
+      - "When every order call is made on a foreign order by callers with one permission each, the old admin scopes and a service"
+      - "Then exactly the calls of the held permission succeed"
+    tags: [staff, order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/staff_access_test.go::TestEachPermissionOpensItsOwnCalls"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: order.order-team-rights-buyer-and-seller
+    title: "Order rights: Buyer and seller"
+    persona: admin
+    priority: P0
+    summary: "Order rights: Buyer and seller (change order-team-rights)"
+    entry_route: /admin/orders
+    services: [order]
+    acceptance:
+      - "When the buyer and the seller without any permission make their calls"
+      - "Then the answers are unchanged and nothing is audited"
+    tags: [staff, order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/staff_access_test.go::TestTheOwnersOfAnOrderNeedNoPermission"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: order.order-team-rights-the-owner-of-the-marketplace
+    title: "Order rights: The owner of the marketplace"
+    persona: admin
+    priority: P0
+    summary: "Order rights: The owner of the marketplace (change order-team-rights)"
+    entry_route: /admin/orders
+    services: [order]
+    acceptance:
+      - "When a token with the whole catalogue makes each call"
+      - "Then each succeeds"
+    tags: [staff, order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/staff_access_test.go::TestTheOwnerOfTheMarketplaceMayDoAll"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: order.order-team-rights-every-staff-change-writes-its-entry
+    title: "Order audit: Every staff change writes its entry"
+    persona: admin
+    priority: P0
+    summary: "Order audit: Every staff change writes its entry (change order-team-rights)"
+    entry_route: /admin/orders
+    services: [order]
+    acceptance:
+      - "When a member makes each change, then again while audit is down"
+      - "Then each writes one entry, then is UNAVAILABLE with nothing changed"
+    tags: [staff, order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/staff_access_test.go::TestEveryStaffChangeIsAuditedFirst"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: order.order-team-rights-an-opened-order
+    title: "Order audit: An opened order"
+    persona: admin
+    priority: P0
+    summary: "Order audit: An opened order (change order-team-rights)"
+    entry_route: /admin/orders
+    services: [order]
+    acceptance:
+      - "When a member with order.view, the buyer, the seller and a service open an order"
+      - "Then one order.staff_view entry names the member"
+    tags: [staff, order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/staff_access_test.go::TestAnOpenedOrderIsAudited"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: order.order-team-rights-an-order-is-not-opened-without-the-entry
+    title: "Order audit: An order is not opened without the entry"
+    persona: admin
+    priority: P0
+    summary: "Order audit: An order is not opened without the entry (change order-team-rights)"
+    entry_route: /admin/orders
+    services: [order]
+    acceptance:
+      - "When audit is down and a member and the buyer open the order"
+      - "Then the member gets UNAVAILABLE and the buyer the order"
+    tags: [staff, order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/staff_access_test.go::TestAnOrderIsNotOpenedWithoutAudit"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: order.order-team-rights-filters-and-pages
+    title: "Order list: Filters and pages"
+    persona: admin
+    priority: P1
+    summary: "Order list: Filters and pages (change order-team-rights)"
+    entry_route: /admin/orders
+    services: [order]
+    acceptance:
+      - "When 45 orders are read page by page with each filter"
+      - "Then every order appears once, newest first"
+    tags: [staff, order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/staff_lists_pg_test.go::TestStaffOrdersArePagedAndFiltered"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.order-team-rights-no-contact-data
+    title: "Order list: No contact data"
+    persona: admin
+    priority: P0
+    summary: "Order list: No contact data (change order-team-rights)"
+    entry_route: /admin/orders
+    services: [order]
+    acceptance:
+      - "When a member lists an order with an address"
+      - "Then no field holds the name, phone, address or a title"
+    tags: [staff, order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/staff_lists_test.go::TestTheOrderListHoldsNoContactData"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.order-team-rights-refused-input
+    title: "Order list: Refused input"
+    persona: admin
+    priority: P2
+    summary: "Order list: Refused input (change order-team-rights)"
+    entry_route: /admin/orders
+    services: [order]
+    acceptance:
+      - "When the list gets an unknown cursor, status and a reversed period"
+      - "Then each is INVALID_ARGUMENT"
+    tags: [staff, order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/staff_lists_test.go::TestTheStaffListsRefuseBadFilters"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.order-team-rights-the-plan-of-the-query
+    title: "Order list: The plan of the query"
+    persona: admin
+    priority: P1
+    summary: "Order list: The plan of the query (change order-team-rights)"
+    entry_route: /admin/orders
+    services: [order]
+    acceptance:
+      - "When both lists are explained on 20,000 rows"
+      - "Then no plan reads orders or returns sequentially"
+    tags: [staff, order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/staff_lists_pg_test.go::TestTheStaffListsUseAnIndex"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.order-team-rights-oldest-first-with-its-parts
+    title: "Return queue: Oldest first with its parts"
+    persona: admin
+    priority: P1
+    summary: "Return queue: Oldest first with its parts (change order-team-rights)"
+    entry_route: /admin/orders
+    services: [order]
+    acceptance:
+      - "When 25 returns are read page by page"
+      - "Then each appears once, oldest first, as ListOrderReturns gives it"
+    tags: [staff, order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/staff_lists_pg_test.go::TestStaffReturnsArePagedOldestFirst"
+        - "contexts/ordering/order/internal/rpc/staff_lists_test.go::TestAQueueRowEqualsTheReturnOfTheOrder"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.order-team-rights-a-fixed-number-of-queries
+    title: "Return queue: A fixed number of queries"
+    persona: admin
+    priority: P2
+    summary: "Return queue: A fixed number of queries (change order-team-rights)"
+    entry_route: /admin/orders
+    services: [order]
+    acceptance:
+      - "When a page of 1 and a page of 20 returns are read"
+      - "Then both make the same number of store calls"
+    tags: [staff, order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/staff_lists_test.go::TestAPageOfReturnsNeedsAFixedNumberOfReads"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.order-team-rights-refused
+    title: "Return queue: Refused"
+    persona: admin
+    priority: P0
+    summary: "Return queue: Refused (change order-team-rights)"
+    entry_route: /admin/orders
+    services: [order]
+    acceptance:
+      - "When a member with order.view reads the queue or sends a bad filter"
+      - "Then the call is refused"
+    tags: [staff, order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/staff_lists_test.go::TestTheStaffListsRefuseBadFilters"
+        - "contexts/ordering/order/internal/rpc/staff_access_test.go::TestEachPermissionOpensItsOwnCalls"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: order.ar2-admin-without-order-admin-cannot-force-fail
     title: "An admin token without order.admin cannot force-fail"
     persona: admin
     priority: P0
-    summary: "An admin token without order.admin cannot force-fail (authz-residuals-2)."
+    summary: "An admin token without order.admin cannot force-fail (authz-residuals-2, order-team-rights)."
     entry_route: /
     services: [gateway, order, listing]
     preconditions:
@@ -2133,7 +2390,7 @@ features:
     api:
       exercised: [order.v1.ForceFailSaga, order.v1.GetOrder]
     acceptance:
-      - "When a caller whose token carries the `admin` scope but not `order.admin` calls `ForceFailSaga` on a buyer's `Pending` order"
+      - "When a caller whose token carries `admin` and `order.admin` but not `order.force_cancel` calls `ForceFailSaga` on a buyer's `Pending` order"
       - "Then the call fails with `permission_denied` and the order is still `Pending` with its stock still held"
     tags: [security]
     status: not-testable
@@ -2146,7 +2403,7 @@ features:
     title: "An admin token without order.admin cannot read another user's saga"
     persona: admin
     priority: P0
-    summary: "An admin token without order.admin cannot read another user's saga (authz-residuals-2)."
+    summary: "An admin token without order.admin cannot read another user's saga (authz-residuals-2, order-team-rights)."
     entry_route: /
     services: [gateway, order]
     preconditions:
@@ -2155,7 +2412,7 @@ features:
     api:
       exercised: [order.v1.GetSagaState]
     acceptance:
-      - "When a caller whose token carries `admin` but not `order.admin` calls `GetSagaState` on a buyer's order"
+      - "When a caller whose token carries `admin` and `order.admin` but not `order.view` calls `GetSagaState` on a buyer's order"
       - "Then the call fails with `permission_denied`"
     tags: [security]
     status: not-testable
@@ -8137,6 +8394,70 @@ features:
         - "contexts/ordering/order/internal/store/q7_has_completed_order_test.go::TestQ7HasCompletedOrder_Postgres"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: order.has-completed-order-buyer-principal-refused
+    title: "Buyer principal refused"
+    persona: buyer
+    priority: P1
+    summary: "Buyer principal refused (change order-has-completed-order)."
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Buyer principal refused"
+    tags: [order, q7]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/q7_has_completed_order_test.go::TestQ7HasCompletedOrder_CallerAuthorization"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.has-completed-order-admin-refused
+    title: "Admin refused"
+    persona: buyer
+    priority: P1
+    summary: "Admin refused (change order-has-completed-order)."
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Admin refused"
+    tags: [order, q7]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/q7_has_completed_order_test.go::TestQ7HasCompletedOrder_CallerAuthorization"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.has-completed-order-service-without-the-scope-refused
+    title: "Service without the scope refused"
+    persona: buyer
+    priority: P1
+    summary: "Service without the scope refused (change order-has-completed-order)."
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Service without the scope refused"
+    tags: [order, q7]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/q7_has_completed_order_test.go::TestQ7HasCompletedOrder_CallerAuthorization"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.has-completed-order-unauthenticated-call-refused
+    title: "Unauthenticated call refused"
+    persona: buyer
+    priority: P1
+    summary: "Unauthenticated call refused (change order-has-completed-order)."
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Unauthenticated call refused"
+    tags: [order, q7]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/q7_has_completed_order_test.go::TestQ7HasCompletedOrder_CallerAuthorization"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: order.has-completed-order-buyer-with-a-completed-and-a-cancelled-order
     title: "Has completed order: Buyer with a completed and a cancelled order"
     persona: buyer
@@ -11369,7 +11690,7 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When a service principal with scope `order.read`, and an admin principal, call `GetShipmentTracking` by `shipment_id`"
+      - "When a service principal with scope `order.read`, and a member of staff with `order.view`, call `GetShipmentTracking` by `shipment_id`"
       - "Then both receive the shipment"
     tags: [buyer, order, unit]
     status: not-testable
@@ -12389,7 +12710,7 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When an admin with `order.admin` moves the `APPROVED` return of a cash-on-delivery order to `SETTLED_OUTSIDE`"
+      - "When an admin with `return.decide` moves the `APPROVED` return of a cash-on-delivery order to `SETTLED_OUTSIDE`"
       - "Then one `return.admin_status_update` audit event with `to_status` `RETURN_STATUS_SETTLED_OUTSIDE` is written before the change"
     tags: [order, unit]
     status: not-testable
@@ -12670,7 +12991,7 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When an anonymous caller, a seller and an admin without `order.admin` call both RPCs"
+      - "When an anonymous caller, a seller and a caller with `admin` only call both RPCs"
       - "Then the first gets `UNAUTHENTICATED`, the others `PERMISSION_DENIED`, and nothing is audited"
     tags: [cod-refund-claims]
     status: not-testable

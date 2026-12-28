@@ -10,6 +10,7 @@ import type {
   ViewChatMessage,
   ViewChatThread,
 } from "@/lib/gateway/chat";
+import type { ShopRef } from "@/lib/gateway/shops";
 import { MessageType } from "@fe-platform/contract/platform/chat/v1/chat_pb";
 import { ChatView } from "./ChatView";
 import {
@@ -41,12 +42,14 @@ export function Chat({
   initialMessages,
   initialOlderCursor = "",
   currentUserId,
+  shops,
 }: {
   threads: ViewChatThread[];
   activeThread?: ViewChatThread;
   initialMessages: ViewChatMessage[];
   initialOlderCursor?: string;
   currentUserId: string;
+  shops?: Record<string, ShopRef>;
 }) {
   const [threads, setThreads] = useState<ViewChatThread[]>(initialThreads);
   const [activeThread, setActiveThread] = useState<ViewChatThread | undefined>(
@@ -346,6 +349,7 @@ export function Chat({
       threads={threads}
       activeThread={activeThread}
       messages={messages}
+      shops={shops}
       hasOlder={olderCursor !== ""}
       loadingOlder={older.isRunning}
       olderFailed={olderFailed}

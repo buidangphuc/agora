@@ -16,6 +16,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/upstream/upstreamtest"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 type reasonRig struct {
@@ -182,7 +183,7 @@ func TestCancelOrderShippedWithReasonRefused(t *testing.T) {
 // Scenario "Order expiry: Admin force-fail records its own reason".
 func TestForceFailSagaStoresAdminReason(t *testing.T) {
 	r := newReasonRig(t.Context(), t)
-	if _, err := r.h.ForceFailSaga(scopedUser("admin_1", "admin", "order.admin"), &orderv1.ForceFailSagaRequest{OrderId: r.order.ID}); err != nil {
+	if _, err := r.h.ForceFailSaga(scopedUser("admin_1", staffperm.All()...), &orderv1.ForceFailSagaRequest{OrderId: r.order.ID}); err != nil {
 		t.Fatal(err)
 	}
 	if o := r.wireOrder(t.Context(), t); o.GetStatus() != orderv1.OrderStatus_ORDER_STATUS_CANCELLED || o.GetCancelReason() != orderv1.CancelReason_CANCEL_REASON_ADMIN_FORCE_FAIL {
@@ -198,7 +199,7 @@ func TestForceFailSagaStoresAdminReason(t *testing.T) {
 func TestUpdateOrderStatusCancelledDeniedOverWire(t *testing.T) {
 	for name, ctx := range map[string]context.Context{
 		"seller": incomingPrincipalCtx("seller_1", "seller"),
-		"admin":  scopedUser("admin_1", "admin", "order.admin"),
+		"admin":  scopedUser("admin_1", staffperm.All()...),
 	} {
 		t.Run(name, func(t *testing.T) {
 			r := newReasonRig(ctx, t)

@@ -20,6 +20,7 @@ const (
 	ActionListingModerate         = "listing.moderate"
 	ActionOrderAdminStatusUpdate  = "order.admin_status_update"
 	ActionOrderForceFail          = "order.force_fail"
+	ActionOrderStaffView          = "order.staff_view"
 	ActionPaymentAdminRefund      = "payment.admin_refund"
 	ActionPaymentRefundResolve    = "payment.refund_resolve"
 	ActionPaymentResolvePayout    = "payment.resolve_payout"
@@ -86,6 +87,7 @@ var actions = []string{
 	ActionListingModerate,
 	ActionOrderAdminStatusUpdate,
 	ActionOrderForceFail,
+	ActionOrderStaffView,
 	ActionPaymentAdminRefund,
 	ActionPaymentRefundResolve,
 	ActionPaymentResolvePayout,
