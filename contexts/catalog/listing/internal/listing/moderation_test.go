@@ -265,12 +265,15 @@ func TestModerateTransitionMatrix(t *testing.T) {
 		allowed  bool
 	}
 	var cases []tc
-	for _, from := range []string{"draft", "rejected", "banned", "held"} {
+	for _, from := range []string{"draft", "rejected", "banned"} {
 		for _, d := range []listing.ModerationDecision{listing.DecisionApprove, listing.DecisionReject, listing.DecisionBan} {
 			cases = append(cases, tc{from, d, false})
 		}
 	}
 	cases = append(cases,
+		tc{"held", listing.DecisionApprove, false},
+		tc{"held", listing.DecisionReject, true},
+		tc{"held", listing.DecisionBan, true},
 		tc{"published", listing.DecisionApprove, false},
 		tc{"published", listing.DecisionReject, true},
 		tc{"published", listing.DecisionBan, true},

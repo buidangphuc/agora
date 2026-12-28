@@ -45,6 +45,13 @@ func (r *PostgresBundleRepository) Create(ctx context.Context, b Bundle) (Bundle
 	if err := lockLiveSeller(ctx, tx, b.SellerID); err != nil {
 		return Bundle{}, err
 	}
+	found, err := hasShop(ctx, tx, b.SellerID)
+	if err != nil {
+		return Bundle{}, err
+	}
+	if !found {
+		return Bundle{}, ErrShopRequired
+	}
 	var out Bundle
 	row := tx.QueryRow(ctx, q, b.ID, b.SellerID, b.Title, listingIDs, b.BundlePrice)
 	if err := scanBundle(row, &out); err != nil {

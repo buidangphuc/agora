@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type Shop struct {
@@ -16,12 +17,13 @@ type Shop struct {
 	Version  int64
 }
 
-func (r *PostgresListingRepository) ApplyShop(ctx context.Context, s Shop) error {
-	return r.shopTx(ctx, s.OwnerID, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `INSERT INTO shops_copy (shop_id, owner_id, status, province, version) VALUES ($1, $2, $3, $4, $5)
+func (w *PgTxWriter) ApplyShop(ctx context.Context, s Shop, enqueue EnqueueFn) error {
+	return shopTx(ctx, w.pool, s.OwnerID, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, `INSERT INTO shops_copy (shop_id, owner_id, status, province, version) VALUES ($1, $2, $3, $4, $5)
 			ON CONFLICT (shop_id) DO UPDATE SET owner_id = EXCLUDED.owner_id, status = EXCLUDED.status,
 				province = EXCLUDED.province, version = EXCLUDED.version
-			WHERE shops_copy.version < EXCLUDED.version`, s.ShopID, s.OwnerID, s.Status, s.Province, s.Version); err != nil {
+			WHERE shops_copy.version < EXCLUDED.version`, s.ShopID, s.OwnerID, s.Status, s.Province, s.Version)
+		if err != nil {
 			return fmt.Errorf("copy shop: %w", err)
 		}
 		for _, table := range []string{"listings", "bundles"} {
@@ -30,7 +32,11 @@ func (r *PostgresListingRepository) ApplyShop(ctx context.Context, s Shop) error
 				return fmt.Errorf("link %s to shop: %w", table, err)
 			}
 		}
-		return nil
+		if tag.RowsAffected() == 0 {
+			return nil
+		}
+		_, err = w.settleSeller(ctx, tx, s.OwnerID, enqueue)
+		return err
 	})
 }
 
@@ -57,8 +63,8 @@ func (r *PostgresListingRepository) ShopErased(ctx context.Context, shopID, owne
 	return nil
 }
 
-func (r *PostgresListingRepository) shopTx(ctx context.Context, ownerID string, write func(pgx.Tx) error) error {
-	tx, err := r.pool.Begin(ctx)
+func shopTx(ctx context.Context, pool *pgxpool.Pool, ownerID string, write func(pgx.Tx) error) error {
+	tx, err := pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("begin tx: %w", err)
 	}
@@ -79,8 +85,12 @@ func (r *PostgresListingRepository) shopTx(ctx context.Context, ownerID string, 
 }
 
 func (r *PostgresListingRepository) HasShop(ctx context.Context, ownerID string) (bool, error) {
+	return hasShop(ctx, r.pool, ownerID)
+}
+
+func hasShop(ctx context.Context, q DBTX, ownerID string) (bool, error) {
 	var found bool
-	if err := r.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM shops_copy WHERE owner_id = $1)`, ownerID).Scan(&found); err != nil {
+	if err := q.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM shops_copy WHERE owner_id = $1)`, ownerID).Scan(&found); err != nil {
 		return false, fmt.Errorf("look up shop copy: %w", err)
 	}
 	return found, nil

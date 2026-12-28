@@ -147,7 +147,8 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	stack.Push(func(context.Context) error { return shopConn.Close() })
 
 	repo := store.NewPostgresListingRepository(pool).WithStockEvents(outStore, rpc.NewStockEventBuilder())
-	linker := listing.NewShopLinker(repo, shopv1.NewShopServiceClient(shopConn), fp, logger)
+	copies := store.NewShopCopies(repo, store.NewPgTxWriter(pool, outStore), events.EnqueueChanged())
+	linker := listing.NewShopLinker(copies, shopv1.NewShopServiceClient(shopConn), fp, logger)
 	featured := listing.NewFeaturedService(repo, repo, linker).WithEntitlements(entitlements)
 	svc := listing.NewListingServiceWithOutbox(repo, store.NewPgTxWriter(pool, outStore)).
 		WithAudit(gate).
@@ -213,7 +214,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		return err
 	}
 	stack.Push(kafkax.Closer(shopClient))
-	shops := events.NewShopConsumer(repo)
+	shops := events.NewShopConsumer(copies)
 	shopConsumer, err := consume.NewConsumer(shopClient, shops.Handle, wrapDLQ(pub), consumerOptions(s.Events.ShopTopic+".listing.dlq", fp, logger))
 	if err != nil {
 		return err

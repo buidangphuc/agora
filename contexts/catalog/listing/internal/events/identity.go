@@ -65,7 +65,7 @@ func (c *IdentityConsumer) Handle(ctx context.Context, rec consume.Record) error
 		return consume.Permanent(errors.New("missing changed_at"))
 	}
 	changedAt := ev.GetChangedAt().AsTime()
-	enqueue := enqueueChanged()
+	enqueue := EnqueueChanged()
 
 	switch ev.GetStatus() {
 	case identityv1.UserStatus_USER_STATUS_SUSPENDED, identityv1.UserStatus_USER_STATUS_BANNED:
@@ -79,9 +79,9 @@ func (c *IdentityConsumer) Handle(ctx context.Context, rec consume.Record) error
 	}
 }
 
-// enqueueChanged builds the ListingChanged(UPDATED) outbox row for a listing
+// EnqueueChanged builds the ListingChanged(UPDATED) outbox row for a listing
 // changed by the hold/restore, attributed to the listing service principal.
-func enqueueChanged() store.EnqueueFn {
+func EnqueueChanged() store.EnqueueFn {
 	principal := &commonv1.Principal{Id: servicePrincipalID, Type: commonv1.PrincipalType_PRINCIPAL_TYPE_SERVICE}
 	return func(l store.Listing) (store.OutboxRow, error) {
 		eventID := uuid.NewString()

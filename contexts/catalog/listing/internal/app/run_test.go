@@ -92,6 +92,7 @@ func TestRunRelaysOutbox(t *testing.T) {
 	r := start(t, s)
 	waitServing(t, r)
 
+	seedShop(t, url, "seller-relay")
 	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
 	defer cancel()
 	created, err := createDraft(ctx, r, "seller-relay")
@@ -227,6 +228,7 @@ func TestReadinessIgnoresKafkaOutage(t *testing.T) {
 	r := start(t, ks)
 	waitServing(t, r)
 
+	seedShop(t, url, "seller-outage")
 	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
 	defer cancel()
 	created, err := createDraft(ctx, r, "seller-outage")
@@ -343,6 +345,7 @@ func TestShutdownRelaysInFlightWrite(t *testing.T) {
 		err error
 	}
 	called := make(chan result, 1)
+	seedShop(t, url, "seller-inflight")
 	go func() {
 		ctx, cancel := context.WithTimeout(t.Context(), 60*time.Second)
 		defer cancel()

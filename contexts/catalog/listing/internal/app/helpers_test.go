@@ -50,6 +50,14 @@ func dial(t *testing.T, url string) *pgx.Conn {
 	return c
 }
 
+func seedShop(t *testing.T, url, owner string) {
+	t.Helper()
+	if _, err := openPool(t, url).Exec(t.Context(), `INSERT INTO shops_copy (shop_id, owner_id, status, province, version)
+		VALUES ('shop-' || $1, $1, 'active', 'ha_noi', 1)`, owner); err != nil {
+		t.Fatalf("seed shop of %s: %v", owner, err)
+	}
+}
+
 func openPool(t *testing.T, url string) *pgxpool.Pool {
 	t.Helper()
 	pool, err := pgxpool.New(t.Context(), url)

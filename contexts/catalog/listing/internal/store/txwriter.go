@@ -32,11 +32,21 @@ func NewPgTxWriter(pool *pgxpool.Pool, outbox *outbox.Store) *PgTxWriter {
 }
 
 func (w *PgTxWriter) CreateTx(ctx context.Context, l Listing, ev EnqueueFn) (Listing, error) {
-	return w.run(ctx, ev, func(tx pgx.Tx) (Listing, error) { return createListing(ctx, tx, l) })
+	return w.CreateCappedTx(ctx, l, -1, ev)
 }
 
 func (w *PgTxWriter) UpdateTx(ctx context.Context, l Listing, ev EnqueueFn) (Listing, error) {
-	return w.run(ctx, ev, func(tx pgx.Tx) (Listing, error) { return updateListing(ctx, tx, l) })
+	return w.run(ctx, ev, func(tx pgx.Tx) (Listing, error) {
+		if err := lockSeller(ctx, tx, l.SellerID); err != nil {
+			return Listing{}, err
+		}
+		if l.RequireSelling {
+			if err := requireSelling(ctx, tx, l.SellerID); err != nil {
+				return Listing{}, err
+			}
+		}
+		return updateListing(ctx, tx, l)
+	})
 }
 
 func (w *PgTxWriter) ModerateTx(ctx context.Context, id, fromStatus string, loadedUpdatedAt time.Time, d ModerationUpdate, ev EnqueueFn) (Listing, error) {

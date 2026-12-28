@@ -59,6 +59,7 @@ func TestAnErasedSellerStoresNoNewShopData(t *testing.T) {
 	pool := newPool(t.Context(), t)
 	var seen []store.Listing
 	erase(t, modWriter(t, pool), "S1", "ev1", &seen)
+	seedShopCopy(t, pool, "S2")
 
 	for name, write := range shopWrites(t, pool) {
 		t.Run(name, func(t *testing.T) {
@@ -87,6 +88,7 @@ func TestWritesDuringTheErasureLeaveNoShopData(t *testing.T) {
 
 	for round := range 25 {
 		seller := fmt.Sprintf("S%d", round)
+		seedShopCopy(t, pool, seller)
 		start := make(chan struct{})
 		var wg sync.WaitGroup
 		for name, write := range writes {

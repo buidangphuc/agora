@@ -13,20 +13,41 @@ import (
 
 // moderateListing applies an admin decision iff the row is still in fromStatus
 // with the updated_at the caller read; otherwise ErrStatusChanged.
-func moderateListing(ctx context.Context, q DBTX, id, fromStatus string, loadedUpdatedAt time.Time, d ModerationUpdate) (Listing, error) {
+func moderateListing(ctx context.Context, tx pgx.Tx, id, fromStatus string, loadedUpdatedAt time.Time, d ModerationUpdate) (Listing, error) {
 	const sql = `UPDATE listings
-		SET status = $4, moderation_reason_code = $5, moderation_note = $6, moderation_decided_at = $7, updated_at = now()
+		SET status = $4, moderation_reason_code = $5, moderation_note = $6, moderation_decided_at = $7, held_prior_status = $8, updated_at = now()
 		WHERE id = $1 AND status = $2 AND updated_at = $3
 		RETURNING ` + listingColumns
+	var sellerID string
+	if err := tx.QueryRow(ctx, `SELECT seller_id FROM listings WHERE id = $1`, id).Scan(&sellerID); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return Listing{}, ErrNotFound
+		}
+		return Listing{}, fmt.Errorf("read seller of listing %q: %w", id, err)
+	}
+	if err := lockSeller(ctx, tx, sellerID); err != nil {
+		return Listing{}, err
+	}
+	var prior *string
+	if d.ToStatus == "published" {
+		block, err := sellingBlock(ctx, tx, sellerID)
+		if err != nil {
+			return Listing{}, err
+		}
+		if block != "" {
+			published := d.ToStatus
+			prior, d.ToStatus, d.ReasonCode = &published, "held", block
+		}
+	}
 	var out Listing
-	row := q.QueryRow(ctx, sql, id, fromStatus, loadedUpdatedAt, d.ToStatus, d.ReasonCode, d.Note, d.DecidedAt)
+	row := tx.QueryRow(ctx, sql, id, fromStatus, loadedUpdatedAt, d.ToStatus, d.ReasonCode, d.Note, d.DecidedAt, prior)
 	if err := scanListing(row, &out); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return Listing{}, conditionalMiss(ctx, q, id)
+			return Listing{}, conditionalMiss(ctx, tx, id)
 		}
 		return Listing{}, fmt.Errorf("moderate listing %q: %w", id, err)
 	}
-	variants, err := loadVariants(ctx, q, id)
+	variants, err := loadVariants(ctx, tx, id)
 	if err != nil {
 		return Listing{}, err
 	}

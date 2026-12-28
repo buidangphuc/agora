@@ -85,7 +85,9 @@ func (s *BundleService) Create(ctx context.Context, b store.Bundle, ownerID stri
 	if b.ListingIDs == nil {
 		b.ListingIDs = []string{}
 	}
-	s.shops.Ensure(ctx, ownerID)
+	if err := s.shops.Ensure(ctx, ownerID); err != nil {
+		return store.Bundle{}, err
+	}
 	return s.repo.Create(ctx, b)
 }
 

@@ -28,7 +28,7 @@ func (w *PgTxWriter) UpdateOffers(ctx context.Context, sellerID, key, listingID 
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	status, rows, err := lockOffers(ctx, tx, sellerID, listingID)
+	status, reason, rows, err := lockOffers(ctx, tx, sellerID, listingID)
 	if errors.Is(err, ErrNotFound) {
 		return offerResults(items, nil, func(int) OfferStatus { return OfferNotFound }), nil
 	}
@@ -50,7 +50,7 @@ func (w *PgTxWriter) UpdateOffers(ctx context.Context, sellerID, key, listingID 
 		return offerResults(items, rows, func(int) OfferStatus { return OfferInvalid }), nil
 	}
 
-	results, err := w.writeOffers(ctx, tx, listingID, status, items, rows, ev)
+	results, err := w.writeOffers(ctx, tx, listingID, IsLockedStatus(status, reason), items, rows, ev)
 	if err != nil {
 		return nil, err
 	}
@@ -69,35 +69,35 @@ func (w *PgTxWriter) UpdateOffers(ctx context.Context, sellerID, key, listingID 
 }
 
 // lockOffers locks the listing before its variants, in the order of a reservation.
-func lockOffers(ctx context.Context, tx pgx.Tx, sellerID, listingID string) (string, map[string]offerRow, error) {
-	var status string
+func lockOffers(ctx context.Context, tx pgx.Tx, sellerID, listingID string) (string, string, map[string]offerRow, error) {
+	var status, reason string
 	var base offerRow
-	err := tx.QueryRow(ctx, `SELECT status, price, stock FROM listings WHERE id = $1 AND seller_id = $2 FOR UPDATE`, listingID, sellerID).
-		Scan(&status, &base.price, &base.stock)
+	err := tx.QueryRow(ctx, `SELECT status, moderation_reason_code, price, stock FROM listings WHERE id = $1 AND seller_id = $2 FOR UPDATE`, listingID, sellerID).
+		Scan(&status, &reason, &base.price, &base.stock)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return "", nil, ErrNotFound
+		return "", "", nil, ErrNotFound
 	}
 	if err != nil {
-		return "", nil, fmt.Errorf("lock listing %q: %w", listingID, err)
+		return "", "", nil, fmt.Errorf("lock listing %q: %w", listingID, err)
 	}
 	out := map[string]offerRow{"": base}
 	rows, err := tx.Query(ctx, `SELECT id, price, stock FROM listing_variants WHERE listing_id = $1 ORDER BY id FOR UPDATE`, listingID)
 	if err != nil {
-		return "", nil, fmt.Errorf("lock variants of %q: %w", listingID, err)
+		return "", "", nil, fmt.Errorf("lock variants of %q: %w", listingID, err)
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var id string
 		var v offerRow
 		if err := rows.Scan(&id, &v.price, &v.stock); err != nil {
-			return "", nil, fmt.Errorf("scan variant of %q: %w", listingID, err)
+			return "", "", nil, fmt.Errorf("scan variant of %q: %w", listingID, err)
 		}
 		out[id] = v
 	}
 	if err := rows.Err(); err != nil {
-		return "", nil, fmt.Errorf("lock variants of %q: %w", listingID, err)
+		return "", "", nil, fmt.Errorf("lock variants of %q: %w", listingID, err)
 	}
-	return status, out, nil
+	return status, reason, out, nil
 }
 
 func storedOfferResults(ctx context.Context, tx pgx.Tx, sellerID, key, listingID string) ([]OfferResult, []byte, error) {
@@ -117,10 +117,10 @@ func storedOfferResults(ctx context.Context, tx pgx.Tx, sellerID, key, listingID
 	return out, hash, nil
 }
 
-func (w *PgTxWriter) writeOffers(ctx context.Context, tx pgx.Tx, listingID, status string, items []OfferItem, rows map[string]offerRow, ev EnqueueFn) ([]OfferResult, error) {
+func (w *PgTxWriter) writeOffers(ctx context.Context, tx pgx.Tx, listingID string, locked bool, items []OfferItem, rows map[string]offerRow, ev EnqueueFn) ([]OfferResult, error) {
 	refused := make([]OfferStatus, len(items))
 	for i, item := range items {
-		refused[i] = refuseOffer(status, item, rows)
+		refused[i] = refuseOffer(locked, item, rows)
 	}
 	if !slices.ContainsFunc(refused, func(s OfferStatus) bool { return s != "" }) {
 		at, reason, err := applyOffers(ctx, tx, listingID, items)
@@ -140,10 +140,10 @@ func (w *PgTxWriter) writeOffers(ctx context.Context, tx pgx.Tx, listingID, stat
 	}), nil
 }
 
-func refuseOffer(status string, item OfferItem, rows map[string]offerRow) OfferStatus {
+func refuseOffer(locked bool, item OfferItem, rows map[string]offerRow) OfferStatus {
 	row, known := rows[item.VariantID]
 	switch {
-	case status == "banned" || status == "held":
+	case locked:
 		return OfferLocked
 	case !known:
 		return OfferNotFound

@@ -2,6 +2,7 @@ package rpc_test
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"testing"
 
@@ -17,6 +18,7 @@ import (
 	shopv1 "github.com/buidangphuc/agora/packages/go/gen/platform/shop/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	"github.com/buidangphuc/agora/packages/go/pkg/kafkax"
+	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
@@ -54,7 +56,14 @@ func featuredHandler(t *testing.T, plan int64) (*rpc.ListingHandler, *featuredSh
 			t.Fatal(err)
 		}
 	}
-	if err := repo.ApplyShop(t.Context(), store.Shop{ShopID: "shop-1", OwnerID: "s1", Status: "active", Province: "ha_noi", Version: 1}); err != nil {
+	outStore, err := outbox.NewStore(pool, "outbox_events")
+	if err != nil {
+		t.Fatal(err)
+	}
+	copies := store.NewShopCopies(repo, store.NewPgTxWriter(pool, outStore), func(store.Listing) (store.OutboxRow, error) {
+		return store.OutboxRow{}, errors.New("no listing is held here")
+	})
+	if err := copies.ApplyShop(t.Context(), store.Shop{ShopID: "shop-1", OwnerID: "s1", Status: "active", Province: "ha_noi", Version: 1}); err != nil {
 		t.Fatal(err)
 	}
 	fp, err := kafkax.NewFingerprinter("test-secret")
@@ -62,7 +71,7 @@ func featuredHandler(t *testing.T, plan int64) (*rpc.ListingHandler, *featuredSh
 		t.Fatal(err)
 	}
 	shops := &featuredShops{}
-	svc := listing.NewFeaturedService(repo, repo, listing.NewShopLinker(repo, shops, fp, nil)).
+	svc := listing.NewFeaturedService(repo, repo, listing.NewShopLinker(copies, shops, fp, nil)).
 		WithEntitlements(&sfCapEnt{ent: listing.Entitlements{FeaturedListings: plan}})
 	return rpc.NewListingHandler(listing.NewListingService(repo), nil, nil).WithFeatured(svc), shops
 }

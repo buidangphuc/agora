@@ -37,6 +37,14 @@ func seedOwned(t *testing.T, repo *store.PostgresListingRepository, pool *pgxpoo
 	}
 }
 
+func seedShopCopy(t *testing.T, pool *pgxpool.Pool, owner string) {
+	t.Helper()
+	if _, err := pool.Exec(t.Context(), `INSERT INTO shops_copy (shop_id, owner_id, status, province, version)
+		VALUES ('shop-' || $1, $1, 'active', 'ha_noi', 1) ON CONFLICT DO NOTHING`, owner); err != nil {
+		t.Fatalf("seed shop of %s: %v", owner, err)
+	}
+}
+
 // seedHeld creates a listing already held with the given prior status.
 func seedHeld(t *testing.T, repo *store.PostgresListingRepository, pool *pgxpool.Pool, id, seller, prior string) {
 	t.Helper()
@@ -228,6 +236,7 @@ func TestHoldSellerListingsOnlyTargetsUser(t *testing.T) {
 func TestRestoreSellerListingsReturnsPriorStatus(t *testing.T) {
 	repo, pool := newPGRepo(t.Context(), t)
 	w := modWriter(t, pool)
+	seedShopCopy(t, pool, "S1")
 	seedHeld(t, repo, pool, "H1", "S1", "published")
 	seedHeld(t, repo, pool, "H2", "S1", "pending_review")
 	var seen []store.Listing
@@ -251,6 +260,7 @@ func TestRestoreSellerListingsReturnsPriorStatus(t *testing.T) {
 func TestRestoreSellerListingsLeavesBannedListing(t *testing.T) {
 	repo, pool := newPGRepo(t.Context(), t)
 	w := modWriter(t, pool)
+	seedShopCopy(t, pool, "S1")
 	seedHeld(t, repo, pool, "H1", "S1", "published")
 	seedOwned(t, repo, pool, "BN", "S1", "banned")
 	var seen []store.Listing
@@ -266,6 +276,7 @@ func TestRestoreSellerListingsLeavesBannedListing(t *testing.T) {
 func TestRestoreSellerListingsNothingHeldNoop(t *testing.T) {
 	repo, pool := newPGRepo(t.Context(), t)
 	w := modWriter(t, pool)
+	seedShopCopy(t, pool, "S1")
 	seedOwned(t, repo, pool, "P1", "S1", "published")
 	var seen []store.Listing
 	if n := restore(t, w, "S1", "ev1", holdT0, &seen); n != 0 {
@@ -284,6 +295,8 @@ func TestRestoreSellerListingsNothingHeldNoop(t *testing.T) {
 func TestRestoreSellerListingsOnlyTargetsUser(t *testing.T) {
 	repo, pool := newPGRepo(t.Context(), t)
 	w := modWriter(t, pool)
+	seedShopCopy(t, pool, "SA")
+	seedShopCopy(t, pool, "SB")
 	seedHeld(t, repo, pool, "A1", "SA", "published")
 	seedHeld(t, repo, pool, "B1", "SB", "published")
 	var seen []store.Listing
@@ -299,6 +312,7 @@ func TestRestoreSellerListingsOnlyTargetsUser(t *testing.T) {
 func TestSellerStatusStaleEventSkipped(t *testing.T) {
 	repo, pool := newPGRepo(t.Context(), t)
 	w := modWriter(t, pool)
+	seedShopCopy(t, pool, "S1")
 	seedOwned(t, repo, pool, "P1", "S1", "published")
 	t1, t2 := holdT0, holdT0.Add(time.Hour)
 	var seen []store.Listing
@@ -320,6 +334,7 @@ func TestSellerStatusStaleEventSkipped(t *testing.T) {
 func TestSellerStatusEqualChangedAtSkipped(t *testing.T) {
 	repo, pool := newPGRepo(t.Context(), t)
 	w := modWriter(t, pool)
+	seedShopCopy(t, pool, "S1")
 	seedOwned(t, repo, pool, "P1", "S1", "published")
 	var seen []store.Listing
 	restore(t, w, "S1", "ev-active", holdT0, &seen)
