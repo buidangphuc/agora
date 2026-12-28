@@ -49,6 +49,7 @@ const base = {
   filters: { query: "", status: undefined, cursor: "" },
   selfId: "admin-1",
   canSetStatus: true,
+  canLinkStaff: true,
 };
 
 describe("UsersView", () => {

@@ -87,6 +87,28 @@ describe("UsersPage", () => {
     expect(screen.queryByTestId("users-status-form")).toBeNull();
   });
 
+  it("links a staff row only with staff.manage", async () => {
+    vi.mocked(listUsers).mockResolvedValue({
+      status: "ok",
+      users: [{ ...user, roles: ["staff"] }],
+      nextCursor: "",
+    } as never);
+    const { unmount } = render(
+      await UsersPage({ searchParams: Promise.resolve({}) }),
+    );
+    expect(screen.queryByRole("link", { name: "an01" })).toBeNull();
+    unmount();
+    vi.mocked(getPrincipal).mockReturnValue({
+      ...admin,
+      scopes: ["user.view", "staff.manage"],
+    });
+    render(await UsersPage({ searchParams: Promise.resolve({}) }));
+    expect(screen.getByRole("link", { name: "an01" })).toHaveAttribute(
+      "href",
+      "/admin/staff/u-1",
+    );
+  });
+
   it("renders 403 when the gateway denies (Users UI: Gateway refusal is shown as the same 403)", async () => {
     vi.mocked(listUsers).mockResolvedValue({ status: "forbidden" } as never);
     render(await UsersPage({ searchParams: Promise.resolve({}) }));
