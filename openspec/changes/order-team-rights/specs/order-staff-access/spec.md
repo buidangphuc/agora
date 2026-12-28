@@ -76,6 +76,11 @@ Each change that a caller makes while holding the permission of the call SHALL b
 - **THEN** both make the same number of store calls
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/staff_lists_test.go` `TestAPageOfReturnsNeedsAFixedNumberOfReads`
 
+#### Scenario: Return queue: Refused
+- **WHEN** a member with `order.view` alone reads the queue, and a member with `return.view` sends an unknown cursor and an unknown status
+- **THEN** the first call fails with `PERMISSION_DENIED` and the others with `INVALID_ARGUMENT`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/staff_lists_test.go` `TestTheStaffListsRefuseBadFilters`; `contexts/ordering/order/internal/rpc/staff_access_test.go` `TestEachPermissionOpensItsOwnCalls`
+
 ### Requirement: The order team works in the admin app
 
 The admin app SHALL offer `/admin/orders` with `order.view`, `/admin/orders/<id>` with `order.view`, `/admin/returns` with `return.view` and `/admin/cod-flags` with `cod_flag.view`. The page of an order SHALL show status, amounts, payment method and times, what was refunded directly, shipment, steps, address and, only with `return.view`, its returns. A button SHALL be drawn only with the permission of its call and only for a state in which the call can work. A forced cancel and every decision about a return SHALL ask for a confirmation. `/admin/cases?tab=cod` SHALL lead to `/admin/cod-flags`.
