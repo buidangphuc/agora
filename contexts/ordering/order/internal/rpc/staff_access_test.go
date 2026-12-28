@@ -128,6 +128,14 @@ var staffCalls = []staffCall{
 		_, err := r.h.ResolveSellerCodFlag(ctx, &orderv1.ResolveSellerCodFlagRequest{Id: r.flagID, Outcome: flagDismissed, Note: "n"})
 		return err
 	}},
+	{"ListOrdersForStaff", staffperm.OrderView, func(ctx context.Context, r staffRig) error {
+		_, err := r.h.ListOrdersForStaff(ctx, &orderv1.ListOrdersForStaffRequest{})
+		return err
+	}},
+	{"ListReturnsForStaff", staffperm.ReturnView, func(ctx context.Context, r staffRig) error {
+		_, err := r.h.ListReturnsForStaff(ctx, &orderv1.ListReturnsForStaffRequest{})
+		return err
+	}},
 }
 
 func serviceWith(scopes ...string) context.Context {
