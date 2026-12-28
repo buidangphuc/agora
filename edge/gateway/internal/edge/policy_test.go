@@ -51,6 +51,8 @@ func TestAdminProceduresPinnedSet(t *testing.T) {
 		orderv1connect.OrderServiceForceFailSagaProcedure,
 		orderv1connect.OrderServiceListSellerCodFlagsProcedure,
 		orderv1connect.OrderServiceResolveSellerCodFlagProcedure,
+		orderv1connect.OrderServiceListOrdersForStaffProcedure,  // order-team-rights
+		orderv1connect.OrderServiceListReturnsForStaffProcedure, // order-team-rights
 		paymentv1connect.PaymentServiceListPayoutsProcedure,
 		paymentv1connect.PaymentServiceResolvePayoutProcedure,
 		paymentv1connect.PaymentServiceListProviderRefundsProcedure,
@@ -135,7 +137,7 @@ func TestPolicy_GetSearchPerformanceAdminOnly(t *testing.T) {
 func TestRequireProcedureScope(t *testing.T) {
 	anon := resolvedPrincipal{id: "anonymous", ptype: "anonymous", scopes: []string{"listing.read"}}
 	buyer := resolvedPrincipal{id: "u-1", ptype: "user", scopes: []string{"listing.read", "engagement:write"}}
-	admin := resolvedPrincipal{id: "u-2", ptype: "user", scopes: []string{"listing.read", "admin", "promotion.admin", "voucher.edit", "campaign.view", "campaign.edit", "staff.manage", "shop.view", "shop.suspend", "eval.label", "eval.admin", "ai:use"}}
+	admin := resolvedPrincipal{id: "u-2", ptype: "user", scopes: []string{"listing.read", "admin", "promotion.admin", "voucher.edit", "campaign.view", "campaign.edit", "staff.manage", "shop.view", "shop.suspend", "eval.label", "eval.admin", "ai:use", "order.view", "return.view", "order.force_cancel", "cod_flag.view", "cod_flag.decide"}}
 	service := resolvedPrincipal{id: "svc-order", ptype: "service", scopes: []string{"audit.write"}}
 
 	for proc := range adminProcedures {
@@ -210,6 +212,11 @@ func TestPromotionAndStaffPolicyEntries(t *testing.T) {
 		identityv1connect.StaffServiceRestoreStaffProcedure:         staffperm.StaffManage,
 		identityv1connect.StaffServiceResetStaffPasswordProcedure:   staffperm.StaffManage,
 		identityv1connect.StaffServiceSetOwnerProcedure:             staffperm.StaffManage,
+		orderv1connect.OrderServiceListOrdersForStaffProcedure:      staffperm.OrderView,
+		orderv1connect.OrderServiceListReturnsForStaffProcedure:     staffperm.ReturnView,
+		orderv1connect.OrderServiceForceFailSagaProcedure:           staffperm.OrderForceCancel,
+		orderv1connect.OrderServiceListSellerCodFlagsProcedure:      staffperm.CodFlagView,
+		orderv1connect.OrderServiceResolveSellerCodFlagProcedure:    staffperm.CodFlagDecide,
 	}
 	for proc, scope := range adminProcedures {
 		expected, ok := want[proc]
