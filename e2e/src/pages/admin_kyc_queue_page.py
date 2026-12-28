@@ -1,4 +1,4 @@
-"""Admin KYC verification tab (`/admin/cases?tab=kyc`, change admin-kyc-queue).
+"""Admin KYC queue (`/admin/kyc`, changes admin-kyc-queue and kyc-user-rights).
 
 Locators come from the visible Vietnamese texts the spec fixes; no data-testid is assumed.
 Business assertions live in step definitions.
@@ -12,7 +12,6 @@ from playwright.sync_api import Locator
 
 from src.core.base_page import BasePage
 
-TAB_NAME = "Xác minh người bán"
 NEXT_LINK = "Trang sau"
 EMPTY_TEXT = "Không có hồ sơ nào đang chờ duyệt."
 OPEN_LINK = "Mở tài liệu"
@@ -21,7 +20,7 @@ REJECT = "Từ chối"
 
 
 class AdminKycQueuePage(BasePage):
-    path = "/admin/cases"
+    path = "/admin/kyc"
     name = "admin kyc queue"
     base_url_setting = "admin_base_url"
 
@@ -29,8 +28,8 @@ class AdminKycQueuePage(BasePage):
         return self.table.or_(self.page.get_by_text(EMPTY_TEXT)).first.is_visible()
 
     def kyc_url(self, **params: str) -> str:
-        query = urlencode({"tab": "kyc", **params})
-        return f"{self.app_base_url()}{self.path}?{query}"
+        query = urlencode(params)
+        return f"{self.app_base_url()}{self.path}" + (f"?{query}" if query else "")
 
     def open_kyc(self, **params: str) -> None:
         self.page.goto(self.kyc_url(**params), wait_until="domcontentloaded")
@@ -41,10 +40,6 @@ class AdminKycQueuePage(BasePage):
 
     def row(self, submission_id: str) -> Locator:
         return self.page.get_by_role("row").filter(has_text=submission_id)
-
-    @property
-    def tab_link(self) -> Locator:
-        return self.page.get_by_role("link", name=TAB_NAME)
 
     @property
     def next_link(self) -> Locator:
