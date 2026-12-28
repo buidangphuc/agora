@@ -13,6 +13,7 @@ import gitea
 
 MODES = ("auto", "manual")
 AUTOMATIC = ("dev",)
+FIRST = (deploy.PLATFORM, "audit", "identity", "payment", "shop")
 PLATFORM_MODE = "manual"
 CHANGED = "changed"
 CODE = ("*.go", "*.py", "*.ts", "*.tsx", "*.js", "*.mjs", "*.json", "*.toml")
@@ -162,7 +163,7 @@ def auto(env, root=ae.REPO):
     known = {deploy.PLATFORM: [], **services(root, env)}
     wanted = gitea.read(lambda tree: [n for n, names in known.items() if due(root, env, n, names, list(deploy.history(tree, env, n)))])
     failed, off, released = [], False, {}
-    for name in wanted:
+    for name in sorted(wanted, key=lambda n: FIRST.index(n) if n in FIRST else len(FIRST)):
         if mode(root, name, env) == "manual":
             print(f"pipeline: {name} waits for the form")
             continue

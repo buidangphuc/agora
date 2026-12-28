@@ -140,6 +140,11 @@ def test_an_automatic_run_has_one_e2e_for_the_contexts_it_released(repo, steps):
     assert (release(repo, "growth")["status"], tags(repo, "growth")["promotion"]) == ("healthy", "sha-promotion-2")
 
 
+def test_what_others_depend_on_is_released_first(repo, monkeypatch):
+    monkeypatch.setattr(pipeline, "FIRST", (deploy.PLATFORM, "growth", "audit"))
+    assert auto(repo) == ["platform", "growth", "audit", "edge"]
+
+
 def test_a_manual_context_waits_for_the_form(repo, monkeypatch, capsys):
     ci(repo, "growth", "environments: { dev: { deploy: manual } }\n")
     save(repo)

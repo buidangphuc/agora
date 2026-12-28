@@ -54,6 +54,7 @@ The run keeps no screenshots: its folder is deleted at the end. A feature env ke
 The tag is a content tag, `sha-<12 hex of the image id>`, and the name starts with the environment: `dev/agora-order`, `staging/agora-order`. A Go service has the same tag under both names, a web app has not. The release file in `ci/gitops` holds the tag of each service, the commit of the code and the commit of the settings.
 
 ## Before a release: order rules
+- An automatic release goes in the order `audit`, `identity`, `payment`, `shop`, the other contexts, `edge`, the apps. It never releases `platform`: when a database, a role or a topic is new, release `platform` by the form while the CI still builds, or the new service is refused.
 - A new required secret: it must be in the Secret `<service>-env` before the release. Name it in `secrets.keys`. `deploy.py` stops when a Go service requires a key that the environment does not give, and runs `infra/cluster/env-secrets.sh <env>`: it adds a missing Secret or key, stops at a key it cannot generate,
   and never changes a value that exists. A new kind of key needs a line in the script. A service with a database also needs `<service>-migrate`, the login of its migration Job; the same script creates it.
 - A setting that only `staging` uses: deploy the context to `dev` again, then promote it. The release in `dev` pins the settings of all environments.
