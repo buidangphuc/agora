@@ -105,7 +105,7 @@ seller on `/admin/users`, where the admin restricts, suspends or bans. An OPEN f
 #### Scenario: COD claims: A failed list shows a retry text
 - **WHEN** the gateway does not answer
 - **THEN** the tabs stay and the page shows "Không tải được danh sách cảnh báo hoàn tiền COD. Vui lòng thử lại sau."
-- **VERIFIED BY**: `apps/admin/src/app/admin/cases/codFlags.test.tsx` `keeps the tabs and shows the retry text when the list fails`
+- **VERIFIED BY**: `apps/admin/src/app/admin/cod-flags/page.test.tsx` `shows the retry text when the list fails`
 
 #### Scenario: COD claims: A disputed settlement reaches the admin end to end
 - **WHEN** a seller settles a cash return, the buyer reports that no money came, and the admin opens the case and suspends the seller

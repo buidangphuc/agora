@@ -4392,7 +4392,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/admin/src/app/admin/cases/codFlags.test.tsx::keeps the tabs and shows the retry text when the list fails"
+        - "apps/admin/src/app/admin/cod-flags/page.test.tsx::shows the retry text when the list fails"
     notes: "cod-refund-abuse (seller-cod-flags): VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.admin-isolation.buyer-app-has-no-admin-route
@@ -6838,3 +6838,129 @@ features:
         - "apps/admin/src/features/staff/actions.test.ts::changes nothing when the group is not the one the form showed"
         - "apps/admin/src/features/staff/EditGroupForm.test.tsx::shows that somebody else changed the group"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.order-area-menu-and-start
+    title: "Order area: Menu and start"
+    persona: admin
+    priority: P1
+    summary: "Order area: Menu and start (change order-team-rights)"
+    entry_route: /admin/orders
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "A member sees the pages of the permissions held and starts on the first of them"
+    tags: [order-team-rights]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/domain/areas.test.ts::an order member sees the pages of the permissions held"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: admin.order-area-a-refused-address
+    title: "Order area: A refused address"
+    persona: admin
+    priority: P1
+    summary: "Order area: A refused address (change order-team-rights)"
+    entry_route: /admin/orders
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "A member with return.view only is refused an order address without a gateway call"
+    tags: [order-team-rights]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/middleware.areas.test.ts::refuses an order page without order.view"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: admin.order-area-the-group-form
+    title: "Order area: The group form"
+    persona: admin
+    priority: P1
+    summary: "Order area: The group form (change order-team-rights)"
+    entry_route: /admin/staff/groups
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Ticking return.decide ticks return.view along and asks for a confirmation"
+    tags: [order-team-rights]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/staff/PermissionFields.test.tsx::ticks return.view along and asks before return.decide"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: admin.order-page-read-only
+    title: "Order page: Read only"
+    persona: admin
+    priority: P1
+    summary: "Order page: Read only (change order-team-rights)"
+    entry_route: /admin/orders
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "With order.view alone the page shows no button and does not ask for the returns"
+    tags: [order-team-rights]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/orders/[orderId]/page.test.tsx::shows no action and no returns with order.view alone"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: admin.order-page-cancelled-with-a-release-that-waits
+    title: "Order page: Cancelled with a release that waits"
+    persona: admin
+    priority: P1
+    summary: "Order page: Cancelled with a release that waits (change order-team-rights)"
+    entry_route: /admin/orders
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "The page says that the order is cancelled and the stock follows"
+    tags: [order-team-rights]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/orders/actions.test.ts::reports a cancelled order whose stock release waits"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: admin.return-queue-cash-or-online
+    title: "Return queue: Cash or online"
+    persona: admin
+    priority: P1
+    summary: "Return queue: Cash or online (change order-team-rights)"
+    entry_route: /admin/returns
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "A paid order offers the refund and a cash order the settlement outside the system"
+    tags: [order-team-rights]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/orders/ReturnQueueView.test.tsx::offers the ending that fits the payment"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: admin.cod-flags-the-old-address
+    title: "COD flags: The old address"
+    persona: admin
+    priority: P1
+    summary: "COD flags: The old address (change order-team-rights)"
+    entry_route: /admin/cod-flags
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "The old tab leads to the new page and the cases page has no such tab"
+    tags: [order-team-rights]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/cases/page.test.tsx::leads the old flags tab to its own page"
+    notes: "VERIFIED BY the test above; no e2e scenario."
