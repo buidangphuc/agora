@@ -10,12 +10,14 @@ SEED = Path(__file__).resolve().parents[1] / "seed-marketplace.sh"
 
 
 class Platform(ThreadingHTTPServer):
-    def __init__(self, limit=10):
+    def __init__(self, limit=10, refuse_shops=False):
         super().__init__(("127.0.0.1", 0), Handler)
         self.uploads = {}
         self.submissions = {}
         self.verified = set()
         self.listings = {}
+        self.shops = {}
+        self.refuse_shops = refuse_shops
         self.limit = limit
 
 
@@ -64,6 +66,11 @@ class Handler(BaseHTTPRequestHandler):
             if user != "admin" or request.get("decision") != "approve":
                 return self.reply({"code": "permission_denied"}, 403)
             self.server.verified.add(self.server.submissions[request["id"]])
+        if method == "CreateShop":
+            if self.server.refuse_shops:
+                return self.reply({"code": "unavailable", "message": "shop is down"}, 503)
+            self.server.shops[user] = request
+            return self.reply({"shop": {"shopId": str(uuid.uuid4())}, "created": True})
         if method == "CreateListing":
             if sum(item["seller"] == user for item in self.server.listings.values()) >= self.server.limit:
                 return self.reply({"code": "resource_exhausted", "message": "listing limit of the current plan reached"}, 429)
@@ -119,3 +126,23 @@ def test_marketplace_seed_counts_only_the_listings_that_exist():
     assert result.returncode == 0, result.stdout + result.stderr
     assert "done: 6 listings created" in result.stdout
     assert "listing limit of the current plan reached" in result.stdout
+
+
+def test_marketplace_seed_opens_a_shop_for_each_demo_seller():
+    platform = Platform()
+    result = seed(platform, 1)
+    assert result.returncode == 0, result.stdout + result.stderr
+    place = {"province": "PROVINCE_HA_NOI", "wardCode": "00008"}
+    assert platform.shops == {
+        "0900000131": {"name": "Shop Thanh Lý", **place},
+        "0900000132": {"name": "Shop Điện Máy", **place},
+        "0900000133": {"name": "Shop Thời Trang", **place},
+    }
+
+
+def test_marketplace_seed_stops_when_a_shop_cannot_be_opened():
+    platform = Platform(refuse_shops=True)
+    result = seed(platform, 1)
+    assert result.returncode != 0, result.stdout
+    assert "shop is down" in result.stdout + result.stderr
+    assert platform.listings == {}
