@@ -95,8 +95,14 @@ export function ChatView({
   const sellerName = (sellerId: string) =>
     shopLabel(sellerId, shops[sellerId]?.name);
   const senderName = (m: ViewChatMessage) => {
-    const sellerId = threads.find((t) => t.id === m.threadId)?.sellerId;
-    return sellerId === m.senderId ? sellerName(sellerId) : m.senderName;
+    const thread = threads.find((t) => t.id === m.threadId);
+    if (thread) {
+      return thread.sellerId === m.senderId
+        ? sellerName(thread.sellerId)
+        : m.senderName;
+    }
+    if (m.senderId === currentUserId) return m.senderName;
+    return shops[m.senderId]?.name || `Người dùng #${m.senderId.slice(0, 6)}`;
   };
 
   return (

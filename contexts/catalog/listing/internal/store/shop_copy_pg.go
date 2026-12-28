@@ -35,17 +35,26 @@ func (r *PostgresListingRepository) ApplyShop(ctx context.Context, s Shop) error
 }
 
 func (r *PostgresListingRepository) ShopErased(ctx context.Context, shopID, ownerID string) error {
-	return r.shopTx(ctx, ownerID, func(tx pgx.Tx) error {
-		for _, q := range []string{
-			`DELETE FROM featured_listings WHERE shop_id = $1`,
-			`DELETE FROM shops_copy WHERE shop_id = $1`,
-		} {
-			if _, err := tx.Exec(ctx, q, shopID); err != nil {
-				return fmt.Errorf("delete shop copy: %w", err)
-			}
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("begin tx: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if err := lockSeller(ctx, tx, ownerID); err != nil {
+		return err
+	}
+	for _, q := range []string{
+		`DELETE FROM featured_listings WHERE shop_id = $1`,
+		`DELETE FROM shops_copy WHERE shop_id = $1`,
+	} {
+		if _, err := tx.Exec(ctx, q, shopID); err != nil {
+			return fmt.Errorf("delete shop copy: %w", err)
 		}
-		return nil
-	})
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("commit tx: %w", err)
+	}
+	return nil
 }
 
 func (r *PostgresListingRepository) shopTx(ctx context.Context, ownerID string, write func(pgx.Tx) error) error {
