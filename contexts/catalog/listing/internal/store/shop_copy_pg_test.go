@@ -1,6 +1,7 @@
 package store_test
 
 import (
+	"sync"
 	"testing"
 	"time"
 
@@ -168,5 +169,31 @@ func TestAnErasedSellerHasNoCopy(t *testing.T) {
 		if n := countRows(t, pool, `SELECT (SELECT count(*) FROM shops_copy) + (SELECT count(*) FROM featured_listings)`); n != 0 {
 			t.Errorf("shopFirst=%v: copy and featured rows = %d, want 0", shopFirst, n)
 		}
+	}
+}
+
+func TestCreationAndFirstEventLeaveNoGap(t *testing.T) {
+	repo, pool := newPGRepo(t.Context(), t)
+	bundles := store.NewPostgresBundleRepository(pool)
+	var wg sync.WaitGroup
+	for i := range 20 {
+		wg.Go(func() {
+			if i%2 == 0 {
+				if _, err := repo.CreateCapped(t.Context(), store.Listing{ID: newID(), Title: "t", Currency: "VND", Status: "draft", SellerID: "owner-1"}, -1); err != nil {
+					t.Errorf("create: %v", err)
+				}
+				return
+			}
+			if _, err := bundles.Create(t.Context(), store.Bundle{ID: newID(), SellerID: "owner-1", Title: "b", BundlePrice: 1}); err != nil {
+				t.Errorf("bundle: %v", err)
+			}
+		})
+	}
+	wg.Go(func() { applyShop(t, repo, shopOf("shop-1", "owner-1", 1)) })
+	wg.Wait()
+
+	if n := countRows(t, pool, `SELECT (SELECT count(*) FROM listings WHERE shop_id IS DISTINCT FROM 'shop-1')
+		+ (SELECT count(*) FROM bundles WHERE shop_id IS DISTINCT FROM 'shop-1')`); n != 0 {
+		t.Errorf("%d products without the shop id", n)
 	}
 }
