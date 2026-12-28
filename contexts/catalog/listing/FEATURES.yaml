@@ -390,6 +390,23 @@ features:
         - "contexts/catalog/listing/internal/listing/selling_rule_test.go::TestABanStillLocksAHeldListing"
     notes: "VERIFIED BY `contexts/catalog/listing/internal/listing/selling_rule_test.go` `TestABanStillLocksAHeldListing`"
 
+  - id: shop-selling-rules.held-by-the-shop-delete-races-a-ban
+    title: "Held by the shop: Delete races a ban"
+    persona: seller
+    priority: P1
+    summary: "Scenario of change shop-rules, capability shop-selling-rules."
+    entry_route: "/seller/shop"
+    services: [listing]
+    acceptance:
+      - "When the owner deletes a listing held by the shop while a ban is applied to the seller"
+      - "Then the delete fails with `FAILED_PRECONDITION` and the listing stays `held`"
+    tags: [shop-rules]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/listing/selling_rule_test.go::TestADeleteThatRacesABanIsRefused"
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/listing/selling_rule_test.go` `TestADeleteThatRacesABanIsRefused`"
+
   - id: shop-selling-rules.held-and-moderated-it-never-returns
     title: "Held and moderated: It never returns"
     persona: seller

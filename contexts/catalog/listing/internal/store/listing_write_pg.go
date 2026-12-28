@@ -268,6 +268,20 @@ func deleteListing(ctx context.Context, q DBTX, id string) (Listing, error) {
 	return out, nil
 }
 
+func deleteUnlockedListing(ctx context.Context, q DBTX, id string) (Listing, error) {
+	const sql = `DELETE FROM listings WHERE id = $1
+		AND status <> 'banned' AND NOT (status = 'held' AND moderation_reason_code <> $2)
+		RETURNING ` + listingColumns
+	var out Listing
+	if err := scanListing(q.QueryRow(ctx, sql, id, ReasonShopNotActive), &out); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return Listing{}, conditionalMiss(ctx, q, id)
+		}
+		return Listing{}, fmt.Errorf("delete listing %q: %w", id, err)
+	}
+	return out, nil
+}
+
 // conditionalMiss tells a vanished row (ErrNotFound) from a changed one
 // (ErrStatusChanged) after a conditional write matched no row.
 func conditionalMiss(ctx context.Context, q DBTX, id string) error {

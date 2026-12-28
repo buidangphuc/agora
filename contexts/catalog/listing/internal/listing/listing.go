@@ -375,7 +375,10 @@ func (s *ListingService) DeleteWithEvent(ctx context.Context, id, ownerID string
 		return store.Listing{}, ErrStatusLocked
 	}
 	if !isAdmin {
-		return s.writeDelete(ctx, id, enqueue)
+		if s.tx == nil {
+			return s.repo.Delete(ctx, id)
+		}
+		return s.tx.DeleteUnlockedTx(ctx, id, enqueue)
 	}
 	var deleted store.Listing
 	ev := auditx.Event{
