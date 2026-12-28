@@ -200,6 +200,7 @@ func TestTrustContract_ModerationMessagesHaveFixedNumbers(t *testing.T) {
 		"MODERATION_REASON_UNSPECIFIED": 0, "MODERATION_REASON_PROHIBITED_ITEM": 1, "MODERATION_REASON_COUNTERFEIT": 2,
 		"MODERATION_REASON_SCAM": 3, "MODERATION_REASON_MISLEADING": 4, "MODERATION_REASON_INAPPROPRIATE": 5,
 		"MODERATION_REASON_DUPLICATE": 6, "MODERATION_REASON_SELLER_ENFORCEMENT": 7, "MODERATION_REASON_OTHER": 8,
+		"MODERATION_REASON_SHOP_NOT_ACTIVE": 9,
 	})
 	tcShape(t, fd, "ModerateListingResponse", map[string]string{"listing": "1 message:platform.listing.v1.Listing"})
 	tcShape(t, fd, "ListModerationQueueRequest", map[string]string{"page": "1 " + pageReq})
