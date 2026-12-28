@@ -2,15 +2,28 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getPrincipal } from "@/lib/gateway/session";
 import {
+  archiveStaffGroup,
   createStaff,
   createStaffGroup,
+  endStaff,
+  listStaffGroups,
+  resetStaffPassword,
+  restoreStaff,
+  setOwner,
   setStaffGroups,
+  updateStaffGroup,
 } from "@/lib/gateway/staff";
 
 import {
+  archiveGroupAction,
   createGroupAction,
   createStaffAction,
+  endStaffAction,
+  resetStaffPasswordAction,
+  restoreStaffAction,
+  setOwnerAction,
   setStaffGroupsAction,
+  updateGroupAction,
 } from "./actions";
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -27,6 +40,13 @@ vi.mock("@/lib/gateway/staff", () => ({
   createStaff: vi.fn(),
   createStaffGroup: vi.fn(),
   setStaffGroups: vi.fn(),
+  updateStaffGroup: vi.fn(),
+  archiveStaffGroup: vi.fn(),
+  endStaff: vi.fn(),
+  restoreStaff: vi.fn(),
+  resetStaffPassword: vi.fn(),
+  setOwner: vi.fn(),
+  listStaffGroups: vi.fn(),
 }));
 
 const calls = () => [
@@ -41,6 +61,19 @@ const calls = () => [
     description: "",
     permissions: ["voucher.view"],
   }),
+  updateGroupAction({
+    groupId: "g-1",
+    name: "Đội voucher",
+    description: "",
+    permissions: ["voucher.view"],
+    basePermissions: ["voucher.view"],
+    shownMemberCount: 0,
+  }),
+  archiveGroupAction("g-1"),
+  endStaffAction("u-1"),
+  restoreStaffAction("u-1"),
+  resetStaffPasswordAction("u-1"),
+  setOwnerAction({ userId: "u-1", owner: true }),
 ];
 
 beforeEach(() => vi.clearAllMocks());
@@ -58,6 +91,81 @@ describe("staff actions", () => {
     expect(createStaff).not.toHaveBeenCalled();
     expect(createStaffGroup).not.toHaveBeenCalled();
     expect(setStaffGroups).not.toHaveBeenCalled();
+    for (const write of [
+      updateStaffGroup,
+      archiveStaffGroup,
+      endStaff,
+      restoreStaff,
+      resetStaffPassword,
+      setOwner,
+    ]) {
+      expect(write).not.toHaveBeenCalled();
+    }
+  });
+
+  it("names both reasons an owner cannot step down", async () => {
+    vi.mocked(getPrincipal).mockReturnValue({
+      id: "o",
+      name: "o",
+      scopes: ["staff.manage"],
+    });
+    vi.mocked(setOwner).mockResolvedValue({ status: "failed_precondition" });
+    expect(await setOwnerAction({ userId: "o", owner: false })).toEqual({
+      ok: false,
+      error:
+        "Không thể thôi làm chủ sàn: sàn phải luôn còn ít nhất một chủ sàn đang hoạt động, và tài khoản có mua hoặc bán hàng không chuyển được thành nhân viên.",
+    });
+  });
+
+  it("changes nothing when the group is not the one the form showed", async () => {
+    vi.mocked(getPrincipal).mockReturnValue({
+      id: "o",
+      name: "o",
+      scopes: ["staff.manage"],
+    });
+    vi.mocked(updateStaffGroup).mockResolvedValue({ status: "ok" });
+    const shown = {
+      id: "g-1",
+      name: "Đội voucher",
+      description: "",
+      permissions: ["voucher.edit", "voucher.view"],
+      memberCount: 3,
+    };
+    const save = (permissions: string[]) =>
+      updateGroupAction({
+        groupId: "g-1",
+        name: "Đội voucher",
+        description: "",
+        permissions,
+        basePermissions: ["voucher.view", "voucher.edit"],
+        shownMemberCount: 3,
+      });
+    const stale = {
+      ok: false,
+      error: "Nhóm vừa được người khác sửa. Hãy tải lại trang rồi thử lại.",
+    };
+    for (const groups of [
+      [{ ...shown, permissions: ["voucher.view"] }],
+      [],
+      [{ ...shown, memberCount: 4 }],
+    ]) {
+      vi.mocked(listStaffGroups).mockResolvedValue({
+        status: "ok",
+        groups,
+      });
+      expect(await save(["voucher.view"])).toEqual(stale);
+    }
+    expect(updateStaffGroup).not.toHaveBeenCalled();
+
+    vi.mocked(listStaffGroups).mockResolvedValue({
+      status: "ok",
+      groups: [{ ...shown, memberCount: 4 }],
+    });
+    expect(await save(["voucher.edit", "voucher.view"])).toEqual({
+      ok: true,
+      data: null,
+    });
+    expect(updateStaffGroup).toHaveBeenCalledTimes(1);
   });
 
   it("sends a guest to the login page", async () => {

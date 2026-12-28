@@ -5,7 +5,6 @@ import (
 	"errors"
 	"log/slog"
 	"strings"
-	"time"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -170,25 +169,14 @@ func (h *PrivacyHandler) RequestAccountDeletion(ctx context.Context, req *identi
 	if req.GetPassword() == "" {
 		return nil, status.Error(codes.InvalidArgument, "password is required")
 	}
-	var erase time.Time
-	run := func(ctx context.Context) error {
-		var rerr error
-		erase, rerr = h.deletion.Request(ctx, p.ID, p.SessionID, req.GetPassword())
-		return rerr
-	}
-	if p.HasScope(scopeAdmin) {
-		err = h.deletion.Audited(ctx, p.ID, auditx.ActionAccountDeletionRequest, run)
-	} else {
-		err = run(ctx)
-	}
+	erase, err := h.deletion.Request(ctx, p.ID, p.SessionID, req.GetPassword())
 	if err != nil {
-		if status.Code(err) == codes.Unavailable {
-			return nil, err
-		}
 		var blocked *identity.DeletionBlockedError
 		switch {
 		case errors.Is(err, identity.ErrDeletionPasswordMismatch):
 			return nil, status.Error(codes.PermissionDenied, "password does not match")
+		case errors.Is(err, store.ErrWorkAccount):
+			return nil, status.Error(codes.FailedPrecondition, "a staff or owner account cannot be deleted")
 		case errors.As(err, &blocked):
 			return nil, h.blockedErr(ctx, blocked)
 		case errors.Is(err, identity.ErrObligationsUnavailable):
@@ -214,7 +202,11 @@ func (h *PrivacyHandler) CancelAccountDeletion(ctx context.Context, _ *identityv
 		return nil, err
 	}
 	run := func(ctx context.Context) error { return h.deletion.Cancel(ctx, p.ID) }
-	if p.HasScope(scopeAdmin) {
+	work, err := h.deletion.IsWorkAccount(ctx, p.ID)
+	if err != nil {
+		return nil, statusErr(ctx, h.logger, err)
+	}
+	if work {
 		err = h.deletion.Audited(ctx, p.ID, auditx.ActionAccountDeletionCancel, run)
 	} else {
 		err = run(ctx)

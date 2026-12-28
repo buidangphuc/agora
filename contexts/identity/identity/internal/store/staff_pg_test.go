@@ -32,8 +32,17 @@ func noAudit(context.Context) error { return nil }
 
 func noChangeAudit(context.Context, []string, []string) error { return nil }
 
+func seedOwner(t testing.TB, repo *store.PostgresUserRepository) {
+	t.Helper()
+	_, err := repo.Create(context.Background(), store.User{ID: "owner", Phone: storetest.Phone("owner"), PasswordHash: "x", Roles: []string{"admin"}})
+	if err != nil && !errors.Is(err, store.ErrConflict) {
+		t.Fatalf("seed owner: %v", err)
+	}
+}
+
 func staffGroup(t testing.TB, repo *store.PostgresUserRepository, name string, permissions ...string) store.StaffGroup {
 	t.Helper()
+	seedOwner(t, repo)
 	g, err := repo.CreateStaffGroup(context.Background(), store.StaffGroup{
 		ID: uuid.NewString(), Name: name, Permissions: permissions, CreatedBy: "owner", CreatedAt: time.Now(),
 	}, noAudit)
@@ -45,6 +54,7 @@ func staffGroup(t testing.TB, repo *store.PostgresUserRepository, name string, p
 
 func staffMember(t testing.TB, repo *store.PostgresUserRepository, name string, groups ...string) store.User {
 	t.Helper()
+	seedOwner(t, repo)
 	hash, err := bcrypt.GenerateFromPassword([]byte("staff-password-1"), bcrypt.MinCost)
 	if err != nil {
 		t.Fatal(err)
@@ -130,7 +140,7 @@ func TestGroupsAreListedWithPermissionsAndMembers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(members) != 2 || !members[0].LastLoginAt.Equal(at) {
+	if len(members) != 3 || !members[0].LastLoginAt.Equal(at) {
 		t.Errorf("last login = %v, want %v", members[0].LastLoginAt, at)
 	}
 }

@@ -3869,6 +3869,25 @@ features:
       unit:
         - "edge/gateway/internal/edge/write_once_test.go::TestStaffChangesAreSentOnce"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: edge.staff-management-staff-edge-gated-and-sent-once
+    title: "Staff edge: Gated and sent once"
+    persona: admin
+    priority: P1
+    summary: "Staff edge: Gated and sent once (change staff-management)"
+    entry_route: /
+    services: [gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When each procedure is called by a voucher member and by the owner while `identity` is down"
+      - "Then the first gets HTTP 403 with no upstream call, the second exactly one call for each change"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/staff_policy_test.go::TestStaffProceduresNeedStaffManage"
+        - "edge/gateway/internal/edge/write_once_test.go::TestStaffChangesAreSentOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: edge.xu-account.xu-5-a-visitor-cannot-check-in
     title: "XU-5 A visitor cannot check in"
     persona: buyer

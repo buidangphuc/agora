@@ -13,6 +13,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/identity"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/staff"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
@@ -54,6 +55,7 @@ type staffRPC struct {
 	c     identityv1.StaffServiceClient
 	pool  *pgxpool.Pool
 	users *store.PostgresUserRepository
+	svc   *identity.AuthService
 	audit *staffAudit
 }
 
@@ -71,7 +73,9 @@ func newStaffRPC(t *testing.T) staffRPC {
 	conn := startWire(t, rpc.Handlers{
 		Staff: rpc.NewStaffHandler(staff.NewService(users, auditx.NewGate(audit, logger), svc), logger),
 	}, logger)
-	return staffRPC{c: identityv1.NewStaffServiceClient(conn), pool: pool, users: users, audit: audit}
+	e := staffRPC{c: identityv1.NewStaffServiceClient(conn), pool: pool, users: users, svc: svc, audit: audit}
+	e.account(t, "admin-1", "staff", "admin")
+	return e
 }
 
 func ownerCtx() (context.Context, context.CancelFunc) { return mdCtx("admin,staff.manage") }
@@ -180,7 +184,7 @@ func TestTheOwnerCreatesAStaffAccount(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(list.GetMembers()) != 1 || list.GetMembers()[0].GetUserId() != m.GetUserId() || len(list.GetMembers()[0].GetGroups()) != 1 {
+	if len(list.GetMembers()) != 2 || list.GetMembers()[0].GetUserId() != m.GetUserId() || len(list.GetMembers()[0].GetGroups()) != 1 {
 		t.Errorf("members = %v", list.GetMembers())
 	}
 }
@@ -205,7 +209,7 @@ func TestAStaffAccountNeedsAFreeIdentifier(t *testing.T) {
 		wantCode(t, err, codes.InvalidArgument)
 	}
 	after, err := e.users.GetByID(context.Background(), buyer.ID)
-	if err != nil || !slices.Equal(after.Roles, []string{"buyer"}) || e.count(t, "users") != 1 || len(e.audit.recorded()) != 0 {
+	if err != nil || !slices.Equal(after.Roles, []string{"buyer"}) || e.count(t, "users") != 2 || len(e.audit.recorded()) != 0 {
 		t.Errorf("after = %+v, %v", after, err)
 	}
 }
@@ -261,7 +265,7 @@ func TestStaffServiceIsForTheOwnerOnly(t *testing.T) {
 		}
 		done()
 	}
-	if e.count(t, "users") != 0 || e.count(t, "staff_groups") != 0 || len(e.audit.recorded()) != 0 {
+	if e.count(t, "users") != 1 || e.count(t, "staff_groups") != 0 || len(e.audit.recorded()) != 0 {
 		t.Error("a refused call left a trace")
 	}
 }
@@ -286,7 +290,7 @@ func TestAStaffChangeWithoutAuditIsRefused(t *testing.T) {
 	if err := e.pool.QueryRow(context.Background(), `SELECT group_id FROM staff_group_members`).Scan(&kept); err != nil {
 		t.Fatal(err)
 	}
-	if e.count(t, "users") != 1 || e.count(t, "staff_groups") != 2 || e.count(t, "staff_group_members") != 1 || kept != g.GetId() {
+	if e.count(t, "users") != 2 || e.count(t, "staff_groups") != 2 || e.count(t, "staff_group_members") != 1 || kept != g.GetId() {
 		t.Errorf("users = %d groups = %d members = %d", e.count(t, "users"), e.count(t, "staff_groups"), e.count(t, "staff_group_members"))
 	}
 }

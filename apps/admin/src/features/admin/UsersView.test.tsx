@@ -1,0 +1,58 @@
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("./userActions", () => ({
+  setUserStatusAction: vi.fn(async () => ({ ok: true, message: "" })),
+}));
+
+import type { AdminUserView } from "@/lib/gateway/users";
+
+import { Users } from "./Users";
+
+afterEach(cleanup);
+
+const user = (
+  id: string,
+  displayName: string,
+  roles: string[],
+): AdminUserView => ({
+  id,
+  displayName,
+  loginHint: "",
+  roles,
+  status: "active",
+  statusReason: "",
+  statusUntil: "",
+});
+
+describe("UsersView staff rows", () => {
+  it("staff have a link and no form", () => {
+    render(
+      <Users
+        users={[
+          user("u-buyer", "An", ["buyer"]),
+          user("u-staff", "Lan", ["staff"]),
+          user("u-admin", "Chủ", ["admin"]),
+        ]}
+        nextCursor=""
+        filters={{ query: "", status: undefined, cursor: "" }}
+        selfId="admin-1"
+      />,
+    );
+    const rows = screen.getAllByTestId("users-row");
+    expect(
+      within(rows[0]).getByTestId("users-status-form"),
+    ).toBeInTheDocument();
+    expect(screen.getAllByTestId("users-status-form")).toHaveLength(1);
+    expect(screen.queryByRole("link", { name: "An" })).toBeNull();
+    for (const [name, id] of [
+      ["Lan", "u-staff"],
+      ["Chủ", "u-admin"],
+    ]) {
+      expect(screen.getByRole("link", { name })).toHaveAttribute(
+        "href",
+        `/admin/staff/${id}`,
+      );
+    }
+  });
+});

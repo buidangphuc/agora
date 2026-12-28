@@ -8899,6 +8899,449 @@ features:
     tags: [staff]
     status: automated
     covered_by: "admin/staff_groups.feature::Voucher team: The right is taken away"
+  - id: identity.staff-management-from-the-page-to-the-smaller-right
+    title: "Group page: From the page to the smaller right"
+    persona: admin
+    priority: P1
+    summary: "Group page: From the page to the smaller right (change staff-management)"
+    entry_route: /admin/staff
+    services: [identity, gateway, promotion, admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the owner takes the edit right from the group on its page"
+      - "Then the member signs in again and sees the vouchers without a control"
+    tags: [staff]
+    status: automated
+    covered_by: "admin/staff_management.feature::Group page: From the page to the smaller right"
+  - id: identity.staff-management-from-the-page-to-the-refused-call
+    title: "End employment: From the page to the refused call"
+    persona: admin
+    priority: P1
+    summary: "End employment: From the page to the refused call (change staff-management)"
+    entry_route: /admin/staff
+    services: [identity, gateway, admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the owner ends the employment on the page of the person"
+      - "Then the old token answers HTTP 401 within 10 seconds and the person cannot sign in"
+    tags: [staff]
+    status: automated
+    covered_by: "admin/staff_management.feature::End employment: From the page to the refused call"
+  - id: identity.staff-management-on-the-page
+    title: "New password: On the page"
+    persona: admin
+    priority: P1
+    summary: "New password: On the page (change staff-management)"
+    entry_route: /admin/staff
+    services: [identity, gateway, admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the owner gives a new one-time password on the page of the person"
+      - "Then the page shows it once and the member signs in with it"
+    tags: [staff]
+    status: automated
+    covered_by: "admin/staff_management.feature::New password: On the page"
+  - id: identity.staff-management-work-account-deletion-refused
+    title: "Work account deletion: Refused"
+    persona: admin
+    priority: P1
+    summary: "Work account deletion: Refused (change staff-management)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member without a group and the only owner ask with the right password"
+      - "Then both fail with `FAILED_PRECONDITION`, no deletion is pending and no session is revoked"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/staff_deletion_test.go::TestAWorkAccountCannotAskForItsDeletion"
+        - "contexts/identity/identity/internal/store/staff_protect_pg_test.go::TestAWorkAccountIsNotScheduledForDeletion"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-management-work-account-deletion-cancel
+    title: "Work account deletion: Cancel"
+    persona: admin
+    priority: P1
+    summary: "Work account deletion: Cancel (change staff-management)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When an owner with a pending request from before cancels it"
+      - "Then the deletion is off and the audit log has `account.deletion_cancel`"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/staff_deletion_test.go::TestAnOwnerCancelsAnOldRequest"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-management-work-account-deletion-last-owner
+    title: "Work account deletion: Last owner"
+    persona: admin
+    priority: P1
+    summary: "Work account deletion: Cancel (change staff-management)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the request of the only owner falls due"
+      - "Then the account is not erased and the request stays pending"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/store/staff_owner_pg_test.go::TestTheLastOwnerIsNotErased"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-management-change-a-group-a-permission-is-taken-away
+    title: "Change a group: A permission is taken away"
+    persona: admin
+    priority: P1
+    summary: "Change a group: A permission is taken away (change staff-management)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a group with 3 members loses `voucher.edit`, and a fourth person is in another group"
+      - "Then exactly the sessions of the 3 are revoked with one event each, and their next token lacks it"
+    tags: [staff]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/staff_group_change_pg_test.go::TestTakingAPermissionAwayRevokesTheMembers"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-management-change-a-group-other-changes
+    title: "Change a group: Other changes"
+    persona: admin
+    priority: P1
+    summary: "Change a group: Other changes (change staff-management)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the name changes and a permission is added"
+      - "Then no session is revoked, and a refresh has the new permission"
+    tags: [staff]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/staff_group_change_pg_test.go::TestAddingAPermissionRevokesNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-management-change-a-group-refused
+    title: "Change a group: Refused"
+    persona: admin
+    priority: P1
+    summary: "Change a group: Refused (change staff-management)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a group is changed to a taken name, to `staff.manage`, to an edit right without its view, or is archived already"
+      - "Then the calls fail with `ALREADY_EXISTS`, `INVALID_ARGUMENT` twice and `NOT_FOUND`, and nothing is audited"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/staff_management_test.go::TestAChangedGroupKeepsTheRules"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-management-change-a-group-archive
+    title: "Change a group: Archive"
+    persona: admin
+    priority: P1
+    summary: "Change a group: Archive (change staff-management)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a group with 2 members is archived and a new one takes its name"
+      - "Then both lose the rights and their sessions, and the new group exists"
+    tags: [staff]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/staff_group_change_pg_test.go::TestAnArchivedGroupFreesItsNameAndItsMembers"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-management-change-a-group-a-new-member-at-the-same-moment
+    title: "Change a group: A new member at the same moment"
+    persona: admin
+    priority: P1
+    summary: "Change a group: A new member at the same moment (change staff-management)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When 20 members are added while the group loses a permission"
+      - "Then no live session carries it afterwards, and no call deadlocks"
+    tags: [staff]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/staff_group_change_pg_test.go::TestAChangeAndNewMembersDoNotMix"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-management-end-employment-the-person-is-out
+    title: "End employment: The person is out"
+    persona: admin
+    priority: P1
+    summary: "End employment: The person is out (change staff-management)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member with 2 sessions and 2 groups is ended"
+      - "Then both sessions are revoked, no membership is left, and signing in is refused"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/staff_management_test.go::TestAPersonWhoLeftIsOut"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-management-end-employment-restore
+    title: "End employment: Restore"
+    persona: admin
+    priority: P1
+    summary: "End employment: Restore (change staff-management)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the person is restored"
+      - "Then the old password is refused, the new one works once and must be changed, and the person has no group"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/staff_management_test.go::TestARestoredPersonStartsAgain"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-management-end-employment-refused
+    title: "End employment: Refused"
+    persona: admin
+    priority: P1
+    summary: "End employment: Refused (change staff-management)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When an owner is ended, a person is ended twice, an active person is restored, a buyer is ended, and groups are set for an ended person"
+      - "Then the calls fail with `FAILED_PRECONDITION` three times, `NOT_FOUND` and `FAILED_PRECONDITION`"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/staff_management_test.go::TestEndAndRestoreAreRefusedOutOfOrder"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-management-new-password-the-old-one-ends
+    title: "New password: The old one ends"
+    persona: admin
+    priority: P1
+    summary: "New password: The old one ends (change staff-management)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the owner resets the password of a member with one session and an open reset mail"
+      - "Then the session is revoked, the old password and the mail are refused, and the new one asks for a change"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/staff_management_test.go::TestANewPasswordEndsTheOldOne"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-management-owner-a-second-one
+    title: "Owner: A second one"
+    persona: admin
+    priority: P1
+    summary: "Owner: A second one (change staff-management)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member becomes an owner and signs in again"
+      - "Then the token has the whole catalogue and `admin`, and the list shows both owners"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/staff_management_test.go::TestAMemberBecomesAnOwner"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-management-owner-the-last-one-stays
+    title: "Owner: The last one stays"
+    persona: admin
+    priority: P1
+    summary: "Owner: The last one stays (change staff-management)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the only owner steps down"
+      - "Then it fails with `FAILED_PRECONDITION` and nothing changes"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/staff_management_test.go::TestTheLastOwnerStays"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-management-owner-two-at-the-same-time
+    title: "Owner: Two at the same time"
+    persona: admin
+    priority: P1
+    summary: "Owner: Two at the same time (change staff-management)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When two owners take the role from each other at the same moment, 20 times"
+      - "Then exactly one owner is left each time"
+    tags: [staff]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/staff_owner_pg_test.go::TestTwoOwnersCannotBothStepDown"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-management-owner-who-cannot
+    title: "Owner: Who cannot"
+    persona: admin
+    priority: P1
+    summary: "Owner: Who cannot (change staff-management)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a buyer, a seller, an ended member and a member who waits for deletion are made owners"
+      - "Then the calls fail with `NOT_FOUND` for the first two and `FAILED_PRECONDITION` for the others"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/staff_management_test.go::TestOnlyActiveStaffBecomeOwners"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-management-owner-an-owner-who-also-sells
+    title: "Owner: An owner who also sells"
+    persona: admin
+    priority: P1
+    summary: "Owner: An owner who also sells (change staff-management)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When an owner with the role `seller` steps down while another owner is active"
+      - "Then it fails with `FAILED_PRECONDITION`, because the role `staff` is never combined with `seller`"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/staff_management_test.go::TestAnOwnerWhoSellsCannotBecomeStaff"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-management-staff-audit-down
+    title: "Staff audit: Down"
+    persona: admin
+    priority: P1
+    summary: "Staff audit: Down (change staff-management)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the audit write fails for each of the six"
+      - "Then each call is `UNAVAILABLE` and account, group, roles and sessions are unchanged"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/staff_management_test.go::TestAStaffChangeWithoutAuditChangesNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-management-staff-audit-what-it-holds
+    title: "Staff audit: What it holds"
+    persona: admin
+    priority: P1
+    summary: "Staff audit: What it holds (change staff-management)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When each of the six is called once"
+      - "Then each entry has its target and the listed values, and no secret or contact data"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/staff_management_test.go::TestStaffManagementEntriesHoldNoSecrets"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-management-staff-audit-who-may
+    title: "Staff audit: Who may"
+    persona: admin
+    priority: P1
+    summary: "Staff audit: Who may (change staff-management)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a voucher member and a token with `admin` without `staff.manage` call each of the seven RPCs"
+      - "Then all are refused at the edge and in `identity`"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/staff_management_test.go::TestStaffManagementIsForTheOwner"
+        - "edge/gateway/internal/edge/staff_policy_test.go::TestStaffProceduresNeedStaffManage"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-management-staff-status-refused
+    title: "Staff status: Refused"
+    persona: admin
+    priority: P1
+    summary: "Staff status: Refused (change staff-management)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When an owner bans a staff member and another owner through `SetUserStatus`"
+      - "Then both calls fail with `FAILED_PRECONDITION`, and status and sessions are unchanged"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/staff_status_test.go::TestSetUserStatusRefusesStaffAndOwners"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-management-staff-status-a-new-owner-at-the-same-moment
+    title: "Staff status: A new owner at the same moment"
+    persona: admin
+    priority: P1
+    summary: "Staff status: A new owner at the same moment (change staff-management)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member is made an owner while a ban of the member runs"
+      - "Then no banned owner exists"
+    tags: [staff]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/staff_owner_pg_test.go::TestABanAndANewOwnerDoNotMix"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: identity.labeler-role-a-labeler-token-carries-exactly-one-scope
     title: "A labeler token carries exactly one scope"
     persona: admin
@@ -10624,4 +11067,95 @@ features:
     tests:
       unit:
         - "contexts/identity/identity/internal/authz/service_principals_test.go::TestEvalRunHeldOnlyByServiceAI"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-management-active-owner-stepped-down
+    title: "Active owner: Stepped down"
+    persona: admin
+    priority: P1
+    summary: "Active owner: Stepped down (change staff-management)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When an owner who stepped down calls each of the nine changes with the earlier token"
+      - "Then each fails with `PERMISSION_DENIED` \"only an active owner can do this\", and nothing is changed or audited"
+    tags: [staff]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/rpc/staff_owner_rights_test.go::TestAnOwnerWhoSteppedDownCanChangeNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-management-active-owner-two-remove-each-other
+    title: "Active owner: Two remove each other"
+    persona: admin
+    priority: P1
+    summary: "Active owner: Two remove each other (change staff-management)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When two owners take the role from each other at the same moment, 10 times"
+      - "Then one call works, the other fails with `PERMISSION_DENIED`, and exactly one owner is left"
+    tags: [staff]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/rpc/staff_owner_rights_test.go::TestTwoOwnersWhoRemoveEachOtherLeaveOne"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-management-status-time-never-goes-back
+    title: "Status time: Never goes back"
+    persona: admin
+    priority: P1
+    summary: "Status time: Never goes back (change staff-management)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the status of an account changes while the stored time of its last change is later than the clock"
+      - "Then the change is stored and announced with a time later than the stored one"
+    tags: [staff]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/rpc/staff_owner_rights_test.go::TestAStaffStatusTimeFollowsTheOrderOfTheChanges"
+        - "contexts/identity/identity/internal/store/status_time_pg_test.go::TestAStatusTimeNeverGoesBack"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-management-change-a-group-two-groups-share-members
+    title: "Change a group: Two groups share members"
+    persona: admin
+    priority: P1
+    summary: "Change a group: Two groups share members (change staff-management)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When two groups that share 20 members, added in opposite order, are changed at the same moment, 40 times"
+      - "Then every change succeeds without a deadlock"
+    tags: [staff]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/store/staff_protect_pg_test.go::TestTwoGroupsThatShareMembersChangeTogether"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.staff-management-owner-an-account-that-shops
+    title: "Owner: An account that shops"
+    persona: admin
+    priority: P1
+    summary: "Owner: An account that shops (change staff-management)"
+    entry_route: /admin/staff
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When an account with `staff` and `seller` or `buyer` is made an owner, and an owner with `buyer` steps down"
+      - "Then each fails with `FAILED_PRECONDITION` and the roles are unchanged"
+    tags: [staff]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/identity/internal/rpc/staff_roles_test.go::TestAnAccountThatShopsKeepsItsOwnerRole"
     notes: "VERIFIED BY the tests above; no e2e scenario."
