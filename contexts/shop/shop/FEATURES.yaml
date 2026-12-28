@@ -128,6 +128,45 @@ features:
   - shop
   status: automated
   covered_by: "shop/shop_service.feature::Shop: A visitor reads it without the ward"
+- id: shop-screens.the-same-everywhere
+  title: "Shop name: The same everywhere"
+  persona: buyer
+  priority: P1
+  summary: E2e scenario of change shop-on-listings.
+  entry_route: /
+  services: [shop, buyer, notification, chat, gateway]
+  acceptance:
+  - "Shop name: The same everywhere"
+  tags:
+  - shop
+  status: automated
+  covered_by: "shop/shop_everywhere.feature::Shop name: The same everywhere"
+- id: shop-screens.an-old-share-link
+  title: "Shop address: An old share link"
+  persona: buyer
+  priority: P1
+  summary: E2e scenario of change shop-on-listings.
+  entry_route: /
+  services: [shop, buyer, gateway]
+  acceptance:
+  - "Shop address: An old share link"
+  tags:
+  - shop
+  status: automated
+  covered_by: "shop/shop_everywhere.feature::Shop address: An old share link"
+- id: shop-screens.in-onboarding
+  title: "Open a shop: In onboarding"
+  persona: buyer
+  priority: P1
+  summary: E2e scenario of change shop-on-listings.
+  entry_route: /
+  services: [shop, seller, buyer, gateway]
+  acceptance:
+  - "Open a shop: In onboarding"
+  tags:
+  - shop
+  status: automated
+  covered_by: "frontend/seller_onboarding_ui.feature::Open a shop: In onboarding"
 - id: shop-core.the-first-one
   title: "Open a shop: The first one"
   persona: seller
