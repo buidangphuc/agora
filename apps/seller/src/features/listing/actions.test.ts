@@ -1,5 +1,6 @@
 import { Message, proto3 } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
+import { ErrorInfo } from "@fe-platform/contract/errors";
 import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -476,5 +477,35 @@ describe("saveListingAction plan cap", () => {
     expect(
       (res as SellState & { upgradeUrl?: string }).upgradeUrl,
     ).toBeUndefined();
+  });
+});
+
+describe("saveListingAction and the shop", () => {
+  function refusal(reason: string) {
+    return new ConnectError("no", Code.FailedPrecondition, undefined, [
+      new ErrorInfo({ reason, domain: "listing" }),
+    ]);
+  }
+
+  it("names the shop as the reason of a refusal", async () => {
+    vi.mocked(createListing).mockRejectedValue(refusal("SHOP_REQUIRED"));
+    const none = await saveListingAction(initial, form(validListing));
+    expect(none).toMatchObject({
+      ok: false,
+      error: "Bạn cần mở gian hàng trước khi đăng sản phẩm.",
+      refusal: "shop_required",
+    });
+
+    vi.mocked(updateListing).mockRejectedValue(refusal("SHOP_NOT_SELLING"));
+    const closed = await saveListingAction(
+      initial,
+      form({ ...validListing, id: "l1", stockDelta: "2" }),
+    );
+    expect(closed).toMatchObject({
+      ok: false,
+      error:
+        "Cửa hàng đang không hoạt động nên chưa thể đăng bán. Bạn có thể lưu bản nháp.",
+      refusal: "not_selling",
+    });
   });
 });

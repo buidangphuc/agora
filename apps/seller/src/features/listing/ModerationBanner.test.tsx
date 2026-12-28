@@ -160,3 +160,29 @@ describe("seller edit page moderation banner", () => {
     expect(saveButton()).toBeTruthy();
   });
 });
+
+describe("seller edit page of a listing held by the shop", () => {
+  it("names the shop when only the shop holds the listing", async () => {
+    const shop = await open("held", {
+      reason: ModerationReason.SHOP_NOT_ACTIVE,
+      note: "",
+      decidedAt: "",
+    });
+    expect(shop.container.textContent).toContain("cửa hàng không hoạt động");
+    expect(shop.container.textContent).not.toContain("tài khoản của bạn");
+    expect(titleDisabled(shop.container)).toBe(false);
+    expect(saveButton()).toBeTruthy();
+    shop.unmount();
+
+    const account = await open("held", {
+      reason: ModerationReason.SELLER_ENFORCEMENT,
+      note: "",
+      decidedAt: "",
+    });
+    expect(account.container.textContent).toContain(
+      "tài khoản của bạn bị hạn chế",
+    );
+    expect(titleDisabled(account.container)).toBe(true);
+    expect(saveButton()).toBeNull();
+  });
+});
