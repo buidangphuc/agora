@@ -1,33 +1,19 @@
 """Shop display-name steps (OpenSpec change `shop-display-name`).
 
-Sellers are seeded through the gateway API (UpsertStorefront with a seller token);
-the shop id is the seller's principal id (JWT `sub`). The UI assertions read the
-shop-profile header; the cart scenario asserts the BatchGetStorefronts lookup the
-cart wrapper performs (the cart view has no per-shop group header yet; the
-header assertion is added with the ui-phase cart grouping).
+The name is the name of the seller's shop in the shop service; the seller renames it through the
+gateway. The UI assertions read the shop-profile header.
 """
 
 from __future__ import annotations
 
-import uuid
-
 from pytest_bdd import given, parsers
 
-from src.api.services import ListingService
+from src.api.services import rename_shop
 from tests.e2e.support.world import World
-
-
-def _seller_svc(world: World, token: str) -> ListingService:
-    return ListingService(token=token)
-
-
-def _slug() -> str:
-    return f"e2e-shop-{uuid.uuid4().hex[:10]}"
 
 
 @given(parsers.parse('the seller sets the shop display name to "{name}"'))
 def seller_sets_name(world: World, name: str) -> None:
     seller = world.state.seeded_seller
     assert seller and seller.token, "No seeded seller in state (needs @needsSeller)"
-    slug = world.state.extra.setdefault("slug", _slug())
-    _seller_svc(world, seller.token).upsert_storefront(slug, name)
+    rename_shop(seller.token, name)

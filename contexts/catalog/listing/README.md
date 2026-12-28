@@ -19,6 +19,8 @@ Served: `platform.listing.v1.ListingService` (`contracts/platform/listing/v1/lis
 | `GetImageUploadUrl` | `listing.write` | `Unavailable` if no object store. `content_type` must be `image/jpeg`, `image/png`, `image/webp` or `image/gif` (`InvalidArgument` otherwise, empty included); the object key extension comes from the content type (the filename is ignored). `size_bytes` must be 1 to 10485760 (10 MB, `InvalidArgument` otherwise). The presigned URL signs the `content-type` and `content-length` headers (`X-Amz-SignedHeaders=content-length;content-type;host`), so storage refuses a PUT with another content type or another length |
 | `UpsertStorefront` | `listing.write` | row keyed by the principal (body `seller_id` ignored); `AlreadyExists` on slug clash. `InvalidArgument` for: empty slug; display name over 80 runes or with a control character; tagline over 120 runes or with a control character; theme not `default`/`dark`/`festive` (empty = default); `banner_url` not under `STORAGE_PUBLIC_BASE_URL` or with `?`/`#` (a stored legacy banner resent unchanged is kept); duplicate/empty featured ids, or an id not owned by the caller (unknown and foreign ids give the same answer, checked with one batched read). Non-empty featured ids above the plan `featured_listings` are `ResourceExhausted` with reason `PLAN_FEATURED_LIMIT`; entitlements failure is `Unavailable`; no featured ids skips the plan lookup |
 | `GetStorefront`, `BatchGetStorefronts` | `listing.read` | batch max 100 ids, else `InvalidArgument` |
+| `SetFeaturedListings` | `listing.write`, and the caller owns the shop | replaces the featured products of a shop in the given order; empty clears. Ownership, duplicates and the plan limit follow the storefront rules (`InvalidArgument`; `ResourceExhausted` with `PLAN_FEATURED_LIMIT`). A shop missing from the copy is looked up in `shop`: `NotFound` when there is none, `Unavailable` when `shop` does not answer. Another caller is `PermissionDenied` |
+| `ListFeaturedListings` | `listing.read`, visitors included | ids in order: all for the owner of the shop, only published ones for others; an unknown shop has none |
 | `CreateBundle` | `listing.write` | owner-scoped; 2 to 10 distinct own non-variant listings, price above 0 and below their sum (foreign or unknown listing: PermissionDenied; other rule breaks: InvalidArgument) |
 | `GetBundle`, `ListBundlesBySeller` | `listing.read` | |
 | `ModerateListing`, `ListModerationQueue` | `admin` scope (`PermissionDenied` with `missing scope` otherwise). `ModerateListing` writes a `listing.moderate` audit entry first (`Unavailable` with no change and the message `audit trail unavailable` if `audit` is down). `reason` is a `ModerationReason`, required on REJECT and BAN; `SELLER_ENFORCEMENT` is refused, only the service sets it. Queue items carry `flags` (source, reason or keyword) |
@@ -33,7 +35,11 @@ Reservation lifecycle (spec `inventory-reservations`, ADR-0008): `active → com
 
 Also serves gRPC health, and reflection when `GRPC_REFLECTION_ENABLED=true` (refused unless `ENV` is `local` or `test`).
 
-Callers (root compose): `gateway` (`UPSTREAM_LISTING_ADDR`), `order`, `promotion`, `chat` and `notification` (`UPSTREAM_LISTING_ADDR`), and `ai` (`ASSISTANT_LISTING_ADDR`). Upstream calls: `audit` (`UPSTREAM_AUDIT_ADDR`), ai `ScreenListing` (`UPSTREAM_AI_ADDR`, fails safe to no verdict) and `promotion` `SubscriptionService/GetEntitlements` (`UPSTREAM_PROMOTION_ADDR`, service principal `service-listing`, scope `promotion.read`, fails closed).
+Callers (root compose): `gateway` (`UPSTREAM_LISTING_ADDR`), `order`, `promotion` and `chat` (`UPSTREAM_LISTING_ADDR`), and `ai` (`ASSISTANT_LISTING_ADDR`). Upstream calls: `audit` (`UPSTREAM_AUDIT_ADDR`), ai `ScreenListing` (`UPSTREAM_AI_ADDR`, fails safe to no verdict) and `promotion` `SubscriptionService/GetEntitlements` (`UPSTREAM_PROMOTION_ADDR`, service principal `service-listing`, scope `promotion.read`, fails closed) and `shop` `ShopService/GetShop` (`UPSTREAM_SHOP_ADDR`, scope `shop.read`, never refuses a creation).
+
+## Opening the shops of today
+
+`server open-shops` imports a shop into `shop` (`ImportShop`, scope `shop.import`, principal `service-listing`) for every seller found on a listing, a bundle or a storefront and not erased, from the storefront's name, slug, tagline and theme, with a sending ward in Hà Nội. It copies the storefront's featured products once per shop, can be repeated, and prints `sellers opened present failed listings_without_shop bundles_without_shop`. It ends with an error unless `failed` and both rests are 0. It takes the settings of the service.
 
 ## Events
 
@@ -42,7 +48,8 @@ Callers (root compose): `gateway` (`UPSTREAM_LISTING_ADDR`), `order`, `promotion
 | Produces | `listing.events` (`KAFKA_LISTING_TOPIC`) | `platform.listing.v1.ListingChanged` (`CHANGE_TYPE_CREATED/UPDATED/DELETED`) in a `platform.events.v1.EventEnvelope` | listing id |
 | Produces | `listing.events` | `platform.listing.v1.ListingStockChanged` in a `platform.events.v1.EventEnvelope` | listing id |
 | Consumes | `identity.events` (`KAFKA_IDENTITY_TOPIC`, group `KAFKA_IDENTITY_GROUP`, DLQ `identity.events.dlq`) | `platform.identity.v1.UserStatusChanged` (holds or restores the seller's listings) | user id |
-| Consumes | `identity.events` (own group `KAFKA_ERASURE_GROUP`, DLQ `identity.events.listing.dlq`) | `platform.identity.v1.UserErased` (erases the seller's listings, storefront and bundles, and marks the seller) | user id |
+| Consumes | `shop.events` (`KAFKA_SHOP_TOPIC`, group `KAFKA_SHOP_GROUP`, from the start, DLQ `shop.events.listing.dlq`) | `platform.shop.v1.ShopChanged` (copies the shop and gives the seller's unlinked listings and bundles its id) and `ShopErased` (deletes the copy and featured products) | shop id |
+| Consumes | `identity.events` (own group `KAFKA_ERASURE_GROUP`, DLQ `identity.events.listing.dlq`) | `platform.identity.v1.UserErased` (erases the seller's listings, storefront, bundles and shop copy, and marks the seller) | user id |
 
 `ListingChanged` is emitted on Create/Update/Delete, on `ModerateListing`, and for every listing that `UserStatusChanged` holds or restores (UPDATED) or `UserErased` deletes (DELETED); an update's stock delta is announced by its `ListingChanged`, which carries the stock as stored after the delta. `ListingStockChanged` is written to the outbox inside every reserve, release and TTL-sweep transaction that changes stock: one per affected listing, with the listing's stock after the change and only the variants that changed. The transaction holds the row lock of the listing (the sweep locks its listings in id order) until it commits, also when only a variant changes, so the event with the newest `occurred_at` carries the stored stock. Idempotent no-ops (repeat reserve, repeated or unknown release, commit) emit nothing.
 
@@ -61,6 +68,8 @@ Postgres `listing_db` (role `listing_app`, which reads and writes rows only). Th
 | `outbox_events` | SDK v1 outbox (status `pending/published/failed`, attempts, `available_at`, `locked_until`, `topic`, `traceparent`, `seq`) |
 | `reservations` | stock reservations (idempotency key, `expires_at` TTL, `active/committed/released`) |
 | `storefronts` | public shop page per seller |
+| `shops_copy` | from `shop.events`: shop id, owner id, status, province and version of each shop; listings and bundles take their `shop_id` from it |
+| `featured_listings` | the featured products of a shop, in order |
 | `bundles` | bundle deals |
 | `processed_events` | dedupe of `UserStatusChanged` and `UserErased`; rows are purged after 14 days |
 | `seller_status_applied` | stale-event guard |
@@ -97,6 +106,8 @@ Read in `internal/config/config.go` (struct tags are the source of truth). `make
 | `KAFKA_IDENTITY_TOPIC` | `identity.events` |
 | `KAFKA_IDENTITY_GROUP` | `listing.identity` |
 | `KAFKA_ERASURE_GROUP` | `listing.erasure` |
+| `KAFKA_SHOP_TOPIC` | `shop.events` |
+| `KAFKA_SHOP_GROUP` | `listing.shop` |
 | `OUTBOX_POLL_INTERVAL` | `1s` (Go duration) |
 | `OUTBOX_BATCH_SIZE` | `100` |
 | `OUTBOX_CLAIM_LOCK` | `60s` (Go duration) |
@@ -106,6 +117,7 @@ Read in `internal/config/config.go` (struct tags are the source of truth). `make
 | `UPSTREAM_AUDIT_ADDR` | required: `audit` gRPC address (2 s per call, single attempt). Admin listing update/delete are audited (`listing.admin_update` / `listing.admin_delete`) before applying and fail closed with `Unavailable` when audit is down; owner writes are never audited |
 | `UPSTREAM_AI_ADDR` | required: ai gRPC address for listing auto-screening (`ScreenListing`, service principal `service-listing`, scope `ai.classify`). A failed call fails safe: the listing goes to `pending_review` |
 | `UPSTREAM_PROMOTION_ADDR` | required: `promotion` gRPC address; `SubscriptionService.GetEntitlements` (service principal) supplies the seller plan limits `plan_limits.max_listings` / `featured_listings` (`unlimited` or a `count`). Missing or negative limits or a call over 2 s fail closed with `Unavailable` |
+| `UPSTREAM_SHOP_ADDR` | required: `shop` gRPC address; `ShopService.GetShop` by owner (service principal `service-listing`, scope `shop.read`, 2 s) when a product is created and the copy has no shop. A failure only logs a fingerprint; not a readiness check |
 | `UPSTREAM_AI_TIMEOUT_SECONDS` | `2`: per-call screen timeout, single attempt, capped by the inbound deadline |
 | `SCREEN_TERMS_FILE` | empty: embedded prohibited-terms list. When set, the file (one term per line, `#` comments) replaces it; a missing file stops start-up. A term matches as whole words; case, spaces and punctuation do not matter, and accents count unless the words or the term are typed without them |
 | `OTEL_ENABLED` | `false` |

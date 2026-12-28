@@ -1,7 +1,7 @@
 """Steps for frontend/seller_shop_customisation_ui.feature (seller-shop-customisation-ui, initiative seller-centre).
 
 The seller works in the browser on the seller app; listings are seeded through the gateway and the
-persisted storefront is read back through GetStorefront. The buyer page is read on the buyer app.
+saved shop is read back through GetShop and ListFeaturedListings. The buyer page is read on the buyer app.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from pathlib import Path
 from playwright.sync_api import expect
 from pytest_bdd import given, parsers, then, when
 
-from src.api.services import ListingService
+from src.api.services import ListingService, ShopService
 from src.constants import PageName, timeouts
 from src.models import Listing
 from src.pages import SellerShopPage
@@ -57,7 +57,14 @@ def _create(token: str, title: str) -> str:
 
 
 def _stored(world: World) -> dict:
-    return ListingService().get_storefront(_seller_id(world))
+    shops = ShopService()
+    world.add_cleanup(shops.close)
+    shop = shops.get_shop(ownerId=_seller_id(world))
+    return {
+        **shop,
+        "theme": shop.get("theme", "").removeprefix("SHOP_THEME_").lower(),
+        "featuredListingIds": ListingService().featured_listing_ids(shop["shopId"]),
+    }
 
 
 def _shop(world: World) -> SellerShopPage:
@@ -136,7 +143,7 @@ def form_shows(world: World, tagline: str, theme: str) -> None:
 
 @then(
     parsers.parse(
-        'the storefront API returns the banner, tagline "{tagline}", both listings in the chosen '
+        'the shop and featured products APIs return the banner, tagline "{tagline}", both listings in the chosen '
         'order and theme "{theme}"'
     )
 )

@@ -13,7 +13,14 @@ import uuid
 from typing import Any
 
 from config.settings import get_settings
-from src.api.services import AddressService, AuthService, CartService, ListingService, OrderService
+from src.api.services import (
+    AddressService,
+    AuthService,
+    CartService,
+    ListingService,
+    OrderService,
+    rename_shop,
+)
 from src.constants import gateway_endpoints as ep
 from src.models import Listing, User
 from src.utils import data as fake
@@ -31,10 +38,10 @@ def principal_id(token: str) -> str:
     return json.loads(base64.urlsafe_b64decode(payload)).get("sub", "")
 
 
-def register(role: str, prefix: str | None = None) -> tuple[str, str]:
+def register(role: str, prefix: str | None = None, shop: bool = True) -> tuple[str, str]:
     """Register a fresh account; returns (username, token)."""
     username = fake.unique_username(prefix or f"d2_{role}")
-    token = AuthService().register(username, SETTINGS.seed_password, role)
+    token = AuthService().register(username, SETTINGS.seed_password, role, shop=shop)
     return username, token
 
 
@@ -46,11 +53,11 @@ def seed_shop(
     title: str | None = None,
     image: bool = False,
 ) -> dict[str, Any]:
-    """A seller (optionally with a shop display name) with one published listing."""
+    """A seller with a shop (renamed when `name` is given) and one published listing."""
     username, token = register("seller")
     svc = ListingService(token=token)
     if name:
-        svc.upsert_storefront(f"d2-shop-{uuid.uuid4().hex[:10]}", name)
+        rename_shop(token, name)
     listing = Listing(
         title=title or f"[E2E][d2] {uuid.uuid4().hex[:8]}",
         category_id="cat-electronics",

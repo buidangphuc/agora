@@ -15,6 +15,7 @@ import (
 
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 	notificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/notification/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
 const (
@@ -201,6 +202,7 @@ func TestAFailedNoticeIsSentOnRedelivery(t *testing.T) {
 }
 
 func TestOnlyDecisionsOfTheSharedListingEventsSendANotice(t *testing.T) {
+	testkit.RequireDocker(t)
 	raw, err := os.ReadFile("../../../../../contracts/testdata/listing-events.json")
 	if err != nil {
 		t.Fatal(err)

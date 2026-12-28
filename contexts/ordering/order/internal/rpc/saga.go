@@ -13,6 +13,7 @@ import (
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 func (h *OrderHandler) GetSagaState(ctx context.Context, req *orderv1.GetSagaStateRequest) (*orderv1.GetSagaStateResponse, error) {
@@ -30,8 +31,8 @@ func (h *OrderHandler) GetSagaState(ctx context.Context, req *orderv1.GetSagaSta
 		}
 		return nil, h.fail(ctx, err)
 	}
-	// Owner-or-admin only: the saga view exposes another buyer's order state.
-	if !isAdminOrUser(principal, ord.BuyerID) {
+	// The buyer or staff only: the saga view exposes another buyer's order state.
+	if accessTo(principal, staffperm.OrderView, ord.BuyerID) == refused {
 		return nil, status.Error(codes.PermissionDenied, "cannot view another user's saga state")
 	}
 
@@ -71,10 +72,8 @@ func (h *OrderHandler) ForceFailSaga(ctx context.Context, req *orderv1.ForceFail
 	if err != nil {
 		return nil, err
 	}
-	// Admin-only: the order owner no longer qualifies. Both the generic admin
-	// marker and the order-domain scope are required (authz-residuals-2).
-	if !principal.HasScope(scopeAdmin) || !principal.HasScope(scopeOrderAdmin) {
-		return nil, status.Error(codes.PermissionDenied, "only an admin can force-fail the saga")
+	if accessTo(principal, staffperm.OrderForceCancel) == refused {
+		return nil, status.Error(codes.PermissionDenied, "only staff with order.force_cancel can force-fail the saga")
 	}
 	if req.GetOrderId() == "" {
 		return nil, status.Errorf(codes.InvalidArgument, "order_id is required")

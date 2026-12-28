@@ -18,6 +18,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store/fake"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 // order-admin-audit: every admin-path mutation writes one audit event before the
@@ -62,7 +63,7 @@ var errAuditDown = errors.New("audit unreachable")
 
 func opts(w *fakeAudit) []hopt { return []hopt{withAudit(w)} }
 
-func adminUser() context.Context  { return scopedUser("admin_1", "admin", "order.admin") }
+func adminUser() context.Context  { return scopedUser("admin_1", staffperm.All()...) }
 func sellerUser() context.Context { return scopedUser("sa", "order.write") }
 func buyerUser() context.Context  { return scopedUser("buyer_1") }
 
@@ -151,10 +152,10 @@ func TestForceFailSagaDeniedWritesNoAudit(t *testing.T) {
 		ctx  context.Context
 		want codes.Code
 	}{
-		"admin without order.admin": {scopedUser("admin_1", "admin"), codes.PermissionDenied},
-		"seller":                    {sellerUser(), codes.PermissionDenied},
-		"buyer on own order":        {buyerUser(), codes.PermissionDenied},
-		"unauthenticated":           {context.Background(), codes.Unauthenticated},
+		"the old admin scopes": {scopedUser("admin_1", "admin", "order.admin"), codes.PermissionDenied},
+		"seller":               {sellerUser(), codes.PermissionDenied},
+		"buyer on own order":   {buyerUser(), codes.PermissionDenied},
+		"unauthenticated":      {context.Background(), codes.Unauthenticated},
 	} {
 		t.Run(name, func(t *testing.T) {
 			w := &fakeAudit{}
@@ -287,7 +288,7 @@ func TestUpdateOrderStatusSellerNotAudited(t *testing.T) {
 func TestUpdateOrderStatusOrderAdminSellerIsAudited(t *testing.T) {
 	w := &fakeAudit{}
 	r := newOrderRig(t, w)
-	if _, err := r.h.UpdateOrderStatus(scopedUser("sa", "order.admin"), ship("ord_p")); err != nil {
+	if _, err := r.h.UpdateOrderStatus(scopedUser("sa", staffperm.OrderEdit), ship("ord_p")); err != nil {
 		t.Fatal(err)
 	}
 	if w.n() != 1 || w.calls[0].Action != "order.admin_status_update" || w.calls[0].Actor != "sa" {

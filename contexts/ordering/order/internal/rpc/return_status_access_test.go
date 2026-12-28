@@ -8,6 +8,7 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 func TestUpdateReturnStatusIsRefusedToEveryoneButTheSellerOfTheReturn(t *testing.T) {
@@ -41,10 +42,12 @@ func TestUpdateReturnStatusIsRefusedToEveryoneButTheSellerOfTheReturn(t *testing
 	rowsBefore := len(pg.EnqueuedRows(ctx))
 
 	callers := map[string]context.Context{
-		"another seller":      scopedUser("seller_2", "order.read", "order.write"),
-		"an unrelated buyer":  scopedUser("buyer_2", "order.read", "order.write"),
-		"the buyer":           scopedUser("buyer_1", "order.read", "order.write"),
-		"a bare admin marker": scopedUser("ops", "admin"),
+		"another seller":       scopedUser("seller_2", "order.read", "order.write"),
+		"an unrelated buyer":   scopedUser("buyer_2", "order.read", "order.write"),
+		"the buyer":            scopedUser("buyer_1", "order.read", "order.write"),
+		"a bare admin marker":  scopedUser("ops", "admin"),
+		"the old admin scopes": scopedUser("ops", "admin", "order.admin"),
+		"a member with view":   scopedUser("ops", staffperm.ReturnView, staffperm.OrderEdit),
 	}
 	targets := []orderv1.ReturnStatus{
 		orderv1.ReturnStatus_RETURN_STATUS_APPROVED, orderv1.ReturnStatus_RETURN_STATUS_REJECTED,

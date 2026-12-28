@@ -22,7 +22,7 @@ services:
   # Redpanda does not reliably auto-create a topic on first produce, so this one-shot job creates every topic of
   # infra/compose/topics.txt before a producer runs. `|| true` tolerates re-runs.
   redpanda-init:
-    image: redpandadata/redpanda:v24.3.1
+    image: redpandadata/redpanda:v24.3.1@sha256:f2f8bb89f1a0747cc6f86440cb3a0916e981e136e1d72392bab179f73492fb0f
     restart: on-failure
     tmpfs:
       - /var/lib/redpanda/data
@@ -42,7 +42,7 @@ services:
       MINIO_KMS_SECRET_KEY: "kyc-local-key:zaULdpMcZP89w0FUarNio8xrIvjkGPbt7I0hJzDILAY="
 
   kyc-minio-init:
-    image: bitnamilegacy/minio-client:2025.5.21-debian-12-r4
+    image: bitnamilegacy/minio-client:2025.5.21-debian-12-r4@sha256:00dcc4e58ada0df45bb7d9ee435af98295f96c27c3c68292ce78ec700a87b511
     restart: "no"
     environment:
       MC_CONFIG_DIR: /tmp/.mc
@@ -284,11 +284,14 @@ services:
         condition: service_completed_successfully
       promotion:
         condition: service_started
+      shop:
+        condition: service_started
     environment:
       <<: [*go-kafka-env, *otel-env]
       UPSTREAM_AUDIT_ADDR: audit:50066
       UPSTREAM_AI_ADDR: ai:50060
       UPSTREAM_PROMOTION_ADDR: promotion:50061
+      UPSTREAM_SHOP_ADDR: shop:50068
       DATABASE_URL: postgres://listing_app:listing_app_pass@postgres:5432/listing_db?sslmode=disable
       GRPC_PORT: "50051"
 
@@ -482,12 +485,14 @@ services:
         condition: service_completed_successfully
       redpanda-init:
         condition: service_completed_successfully
+      shop:
+        condition: service_started
     environment:
       <<: *go-kafka-env
       DATABASE_URL: postgres://notification_app:notification_app_pass@postgres:5432/notification_db?sslmode=disable
-      # Chat sender names: shop display name from the listing service, user display name from
-      # the identity service (service principal; any failure falls back to a neutral label).
-      UPSTREAM_LISTING_ADDR: listing:50051
+      # Chat sender names: shop name from the shop service, user display name from
+      # the identity service (service principal; any failure falls back to a label).
+      UPSTREAM_SHOP_ADDR: shop:50068
       UPSTREAM_IDENTITY_ADDR: identity:50053
       GRPC_PORT: "50058"
       MOCK_DATA: mail

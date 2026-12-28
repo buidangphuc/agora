@@ -65,7 +65,7 @@ function jwt(tag: string): string {
 const OLD = jwt("old");
 const NEW = jwt("new");
 const VERSION = "2026-11-02";
-const SHOP = "Shop An";
+const SHOP = { name: "Shop An", province: 79, wardCode: "26740" };
 
 async function setCookies() {
   const jar = await cookies();
@@ -174,8 +174,7 @@ describe("acceptSellerTerms", () => {
     expect(seen.calls.map((c) => c.method)).toEqual([
       "BecomeSeller",
       "RecordConsent",
-      "GetStorefront",
-      "UpsertStorefront",
+      "CreateShop",
     ]);
     expect(rpcs[0].message).toMatchObject({ termsVersion: VERSION });
     expect(rpcs[0].headers.get("authorization")).toBe(`Bearer ${OLD}`);
@@ -308,35 +307,30 @@ describe("acceptSellerTerms", () => {
   });
 });
 
-describe("acceptSellerTerms shop name", () => {
-  type Stored = Record<string, unknown>;
-  const saved = () =>
-    seen.calls.find((c) => c.method === "UpsertStorefront") as
-      | { headers: Headers; message: { storefront: Stored } }
+describe("acceptSellerTerms shop", () => {
+  const created = () =>
+    seen.calls.find((c) => c.method === "CreateShop") as
+      | { headers: Headers; message: Record<string, unknown> }
       | undefined;
 
   it("saves the shop name with the new token before the redirect", async () => {
-    seen.reply = (m) => {
-      if (m === "GetStorefront") throw new ConnectError("none", Code.NotFound);
-      return { result: { token: NEW } };
-    };
     vi.mocked(redirect).mockImplementationOnce(() => {
-      expect(saved()).toBeDefined();
+      expect(created()).toBeDefined();
       return undefined as never;
     });
-    await acceptSellerTerms(VERSION, "  Shop An ");
-    expect(saved()?.headers.get("authorization")).toBe(`Bearer ${NEW}`);
-    expect(saved()?.message.storefront).toMatchObject({
-      sellerId: "u1",
-      slug: "shop-u1",
-      displayName: "Shop An",
+    await acceptSellerTerms(VERSION, { ...SHOP, name: "  Shop An " });
+    expect(created()?.headers.get("authorization")).toBe(`Bearer ${NEW}`);
+    expect(created()?.message).toMatchObject({
+      name: "Shop An",
+      province: 79,
+      wardCode: "26740",
     });
     expect(redirect).toHaveBeenCalledWith("/seller/new");
   });
 
   it("an invalid shop name asks for no seller role", async () => {
     for (const name of ["", "   ", "a".repeat(81), "Shop\u0007An"]) {
-      const result = await acceptSellerTerms(VERSION, name);
+      const result = await acceptSellerTerms(VERSION, { ...SHOP, name });
       expect(result.error).toMatch(/gian hàng/);
     }
     expect(seen.calls).toHaveLength(0);
@@ -344,46 +338,25 @@ describe("acceptSellerTerms shop name", () => {
     expect(redirect).not.toHaveBeenCalled();
   });
 
-  it("a failed shop name still lets the seller in", async () => {
-    for (const down of ["GetStorefront", "UpsertStorefront"]) {
-      vi.mocked(redirect).mockClear();
-      await withSession(OLD);
-      seen.reply = (m) => {
-        if (m === down)
-          throw new ConnectError("listing down", Code.Unavailable);
-        return { result: { token: NEW } };
-      };
-      const result = await acceptSellerTerms(VERSION, SHOP);
-      expect((await setCookies())[0][1]).toBe(NEW);
-      expect(redirect).toHaveBeenCalledWith("/seller/new");
-      expect(JSON.stringify(result ?? null)).not.toContain("listing down");
+  it("a missing place asks for no seller role", async () => {
+    for (const place of [{ province: 0 }, { wardCode: "" }]) {
+      const result = await acceptSellerTerms(VERSION, { ...SHOP, ...place });
+      expect(result.error).not.toBe("");
     }
+    expect(seen.calls).toHaveLength(0);
   });
 
-  it("keeps the other fields of a stored shop", async () => {
-    seen.reply = (m) =>
-      m === "GetStorefront"
-        ? {
-            storefront: {
-              sellerId: "u1",
-              slug: "gom",
-              bannerUrl: "https://img/b.png",
-              tagline: "Gốm",
-              featuredListingIds: ["l1"],
-              theme: "teal",
-              displayName: "Old",
-            },
-          }
-        : { result: { token: NEW } };
-    await acceptSellerTerms(VERSION, SHOP);
-    expect(saved()?.message.storefront).toMatchObject({
-      sellerId: "u1",
-      slug: "gom",
-      bannerUrl: "https://img/b.png",
-      tagline: "Gốm",
-      featuredListingIds: ["l1"],
-      theme: "teal",
-      displayName: SHOP,
-    });
+  it("sends a seller without a shop to the shop page", async () => {
+    seen.reply = (m) => {
+      if (m === "CreateShop") {
+        throw new ConnectError("shop down", Code.Unavailable);
+      }
+      return { result: { token: NEW } };
+    };
+    const result = await acceptSellerTerms(VERSION, SHOP);
+    expect((await setCookies())[0][1]).toBe(NEW);
+    expect(redirect).toHaveBeenCalledTimes(1);
+    expect(redirect).toHaveBeenCalledWith("/seller/shop?open=failed");
+    expect(JSON.stringify(result ?? null)).not.toContain("shop down");
   });
 });

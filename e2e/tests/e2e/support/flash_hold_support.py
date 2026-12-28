@@ -6,7 +6,7 @@ container on the stack network against `promotion:50061`.
 Names come from the environment with the compose defaults:
 
     FLASH_HOLD_PROMOTION_ADDR       gRPC address on that network (default promotion:50061)
-    FLASH_HOLD_GRPCURL_IMAGE        default fullstorydev/grpcurl:latest
+    FLASH_HOLD_GRPCURL_IMAGE        default: the pinned grpcurl image
     FLASH_HOLD_PROTO_DIR            proto root holding platform/promotion/v1/promotion.proto
                                     (default contracts of this checkout)
 """
@@ -32,7 +32,7 @@ def promotion_addr() -> str:
 
 
 def grpcurl_image() -> str:
-    return os.getenv("FLASH_HOLD_GRPCURL_IMAGE", "fullstorydev/grpcurl:latest")
+    return os.getenv("FLASH_HOLD_GRPCURL_IMAGE", "fullstorydev/grpcurl:latest@sha256:085e183ca334eb4e81ca81ee12cbb2b2737505d1d77f5e33dabc5d066593d998")
 
 
 def proto_dir() -> Path:

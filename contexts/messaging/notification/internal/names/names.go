@@ -12,43 +12,44 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/upstream"
 
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
-	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
+	shopv1 "github.com/buidangphuc/agora/packages/go/gen/platform/shop/v1"
 )
 
 const (
 	principalID    = "service-notification"
 	lookupTimeout  = 2 * time.Second
 	lookupOverhead = 500 * time.Millisecond
+	fallbackIDLen  = 6
 )
 
-var principalScopes = []string{"listing.read", "identity.read"}
+var principalScopes = []string{"shop.read", "identity.read"}
 
 type Resolver struct {
-	conns       []*grpc.ClientConn
-	storefronts listingv1.ListingServiceClient
-	profiles    identityv1.PublicProfileServiceClient
-	logger      *slog.Logger
+	conns    []*grpc.ClientConn
+	shops    shopv1.ShopServiceClient
+	profiles identityv1.PublicProfileServiceClient
+	logger   *slog.Logger
 }
 
-func New(domainAddr, identityAddr string, logger *slog.Logger) (*Resolver, error) {
+func New(shopAddr, identityAddr string, logger *slog.Logger) (*Resolver, error) {
 	if logger == nil {
 		logger = slog.Default()
 	}
 	opts := []upstream.Option{upstream.AsService(principalID, principalScopes...), upstream.WithTimeout(lookupTimeout)}
-	domain, err := upstream.NewClient(domainAddr, opts...)
+	shop, err := upstream.NewClient(shopAddr, opts...)
 	if err != nil {
-		return nil, fmt.Errorf("dial domain: %w", err)
+		return nil, fmt.Errorf("dial shop: %w", err)
 	}
 	identity, err := upstream.NewClient(identityAddr, opts...)
 	if err != nil {
-		_ = domain.Close()
+		_ = shop.Close()
 		return nil, fmt.Errorf("dial identity: %w", err)
 	}
 	return &Resolver{
-		conns:       []*grpc.ClientConn{domain, identity},
-		storefronts: listingv1.NewListingServiceClient(domain),
-		profiles:    identityv1.NewPublicProfileServiceClient(identity),
-		logger:      logger,
+		conns:    []*grpc.ClientConn{shop, identity},
+		shops:    shopv1.NewShopServiceClient(shop),
+		profiles: identityv1.NewPublicProfileServiceClient(identity),
+		logger:   logger,
 	}, nil
 }
 
@@ -66,18 +67,7 @@ func (r *Resolver) ResolveSenderName(ctx context.Context, senderID, sellerID str
 	defer cancel()
 
 	if sellerID != "" && sellerID == senderID {
-		res, err := r.storefronts.BatchGetStorefronts(ctx, &listingv1.BatchGetStorefrontsRequest{SellerIds: []string{senderID}})
-		if err != nil {
-			r.logger.WarnContext(ctx, "shop name lookup failed", "err", err)
-		} else {
-			for _, shop := range res.GetShops() {
-				if shop.GetSellerId() == senderID {
-					if name := strings.TrimSpace(shop.GetDisplayName()); name != "" {
-						return name
-					}
-				}
-			}
-		}
+		return r.shopName(ctx, senderID)
 	}
 	res, err := r.profiles.GetPublicProfiles(ctx, &identityv1.GetPublicProfilesRequest{UserIds: []string{senderID}})
 	if err != nil {
@@ -90,4 +80,20 @@ func (r *Resolver) ResolveSenderName(ctx context.Context, senderID, sellerID str
 		}
 	}
 	return ""
+}
+
+func (r *Resolver) shopName(ctx context.Context, ownerID string) string {
+	res, err := r.shops.BatchGetShops(ctx, &shopv1.BatchGetShopsRequest{OwnerIds: []string{ownerID}})
+	if err != nil {
+		r.logger.WarnContext(ctx, "shop name lookup failed", "err", err)
+	}
+	for _, shop := range res.GetShops() {
+		if shop.GetOwnerId() == ownerID {
+			if name := strings.TrimSpace(shop.GetName()); name != "" {
+				return name
+			}
+		}
+	}
+	id := []rune(ownerID)
+	return "Shop #" + string(id[:min(fallbackIDLen, len(id))])
 }

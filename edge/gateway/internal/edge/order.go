@@ -200,6 +200,38 @@ func (f *OrderForwarder) ResolveSellerCodFlag(
 	return connect.NewResponse(out), nil
 }
 
+func (f *OrderForwarder) ListOrdersForStaff(
+	ctx context.Context,
+	req *connect.Request[orderv1.ListOrdersForStaffRequest],
+) (*connect.Response[orderv1.ListOrdersForStaffResponse], error) {
+	var out *orderv1.ListOrdersForStaffResponse
+	err := f.edge.callRead(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.ListOrdersForStaff(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
+
+func (f *OrderForwarder) ListReturnsForStaff(
+	ctx context.Context,
+	req *connect.Request[orderv1.ListReturnsForStaffRequest],
+) (*connect.Response[orderv1.ListReturnsForStaffResponse], error) {
+	var out *orderv1.ListReturnsForStaffResponse
+	err := f.edge.callRead(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.ListReturnsForStaff(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
+
 // ── RMA Returns ──
 
 func (f *OrderForwarder) CreateReturnRequest(

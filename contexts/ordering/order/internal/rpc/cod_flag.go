@@ -16,23 +16,24 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 	"github.com/buidangphuc/agora/packages/go/pkg/pagination"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 const maxCodFlagNoteChars = 500
 
-func requireOrderAdmin(ctx context.Context) (auth.Principal, error) {
+func requireStaff(ctx context.Context, permission string) (auth.Principal, error) {
 	p, err := auth.RequirePrincipal(ctx)
 	if err != nil {
 		return auth.Principal{}, err
 	}
-	if !p.HasScope(scopeAdmin) || !p.HasScope(scopeOrderAdmin) {
-		return auth.Principal{}, status.Error(codes.PermissionDenied, "only an order admin can work on seller flags")
+	if accessTo(p, permission) == refused {
+		return auth.Principal{}, status.Errorf(codes.PermissionDenied, "staff permission %s required", permission)
 	}
 	return p, nil
 }
 
 func (h *OrderHandler) ListSellerCodFlags(ctx context.Context, req *orderv1.ListSellerCodFlagsRequest) (*orderv1.ListSellerCodFlagsResponse, error) {
-	if _, err := requireOrderAdmin(ctx); err != nil {
+	if _, err := requireStaff(ctx, staffperm.CodFlagView); err != nil {
 		return nil, err
 	}
 	wanted := enumtext.Of(req.GetStatus())
@@ -52,7 +53,7 @@ func (h *OrderHandler) ListSellerCodFlags(ctx context.Context, req *orderv1.List
 }
 
 func (h *OrderHandler) ResolveSellerCodFlag(ctx context.Context, req *orderv1.ResolveSellerCodFlagRequest) (*orderv1.ResolveSellerCodFlagResponse, error) {
-	principal, err := requireOrderAdmin(ctx)
+	principal, err := requireStaff(ctx, staffperm.CodFlagDecide)
 	if err != nil {
 		return nil, err
 	}

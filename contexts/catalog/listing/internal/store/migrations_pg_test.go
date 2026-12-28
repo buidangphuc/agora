@@ -34,8 +34,8 @@ func TestMigrationsBuildV1Outbox(t *testing.T) {
 	ctx := t.Context()
 	pool := openPool(ctx, t, testkit.MigratedDB(t).Owner)
 
-	if v := readVersion(t, pool); v.version != 1 || v.dirty {
-		t.Errorf("schema_migrations = %+v, want version 1 and clean", v)
+	if v := readVersion(t, pool); v.version != 2 || v.dirty {
+		t.Errorf("schema_migrations = %+v, want version 2 and clean", v)
 	}
 
 	type column struct {
@@ -131,18 +131,13 @@ func TestDownMigrationsRemoveTheSchema(t *testing.T) {
 	for _, e := range entries {
 		names = append(names, e.Name())
 	}
-	if want := []string{"0001_init.down.sql", "0001_init.up.sql"}; !slices.Equal(names, want) {
+	if want := []string{"0001_init.down.sql", "0001_init.up.sql", "0002_shops.down.sql", "0002_shops.up.sql"}; !slices.Equal(names, want) {
 		t.Fatalf("migrations = %v, want %v", names, want)
 	}
 
 	pool := openPool(t.Context(), t, testkit.MigratedDB(t).Owner)
-	down, err := os.ReadFile(filepath.Join(testkit.UnitMigrations(t), "0001_init.down.sql"))
-	if err != nil {
-		t.Fatalf("read the down migration: %v", err)
-	}
-	if _, err := pool.Exec(t.Context(), string(down)); err != nil {
-		t.Fatalf("down migration: %v", err)
-	}
+	runMigrationFile(t, pool, "0002_shops.down.sql")
+	runMigrationFile(t, pool, "0001_init.down.sql")
 	var left int
 	if err := pool.QueryRow(t.Context(), `SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
 		WHERE n.nspname = current_schema() AND c.relname NOT LIKE 'schema_migrations%'`).Scan(&left); err != nil {
@@ -150,5 +145,64 @@ func TestDownMigrationsRemoveTheSchema(t *testing.T) {
 	}
 	if left != 0 {
 		t.Errorf("%d relations remain after the down migration, want 0", left)
+	}
+}
+
+func runMigrationFile(t *testing.T, pool *pgxpool.Pool, name string) {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join(testkit.UnitMigrations(t), name))
+	if err != nil {
+		t.Fatalf("read %s: %v", name, err)
+	}
+	if _, err := pool.Exec(t.Context(), string(raw)); err != nil {
+		t.Fatalf("run %s: %v", name, err)
+	}
+}
+
+func TestTheShopMigrationMarksHeldSellers(t *testing.T) {
+	db := testkit.MigratedDB(t)
+	pool := openPool(t.Context(), t, db.Owner)
+	runMigrationFile(t, pool, "0002_shops.down.sql")
+	for _, q := range []string{
+		`INSERT INTO listings (id, title, price, currency, status, seller_id, held_prior_status, moderation_reason_code)
+			VALUES ('l-held', 't', 1, 'VND', 'held', 'held-seller', 'published', 'seller_enforcement')`,
+		`INSERT INTO listings (id, title, price, currency, status, seller_id) VALUES ('l-active', 't', 1, 'VND', 'published', 'active-seller')`,
+		`INSERT INTO listings (id, title, price, currency, status, seller_id, moderation_reason_code)
+			VALUES ('l-rejected', 't', 1, 'VND', 'rejected', 'rejected-seller', 'prohibited_item')`,
+		`INSERT INTO seller_status_applied (user_id, changed_at) VALUES ('held-seller', now()), ('active-seller', now()), ('rejected-seller', now())`,
+	} {
+		if _, err := pool.Exec(t.Context(), q); err != nil {
+			t.Fatalf("%s: %v", q, err)
+		}
+	}
+	snapshot := func() string {
+		var s string
+		if err := pool.QueryRow(t.Context(), `SELECT string_agg(id || status || moderation_reason_code || updated_at::text, ',' ORDER BY id) FROM listings`).Scan(&s); err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	before := snapshot()
+
+	runMigrationFile(t, pool, "0002_shops.up.sql")
+
+	if after := snapshot(); after != before {
+		t.Errorf("listings changed: %s, was %s", after, before)
+	}
+	var marked string
+	if err := pool.QueryRow(t.Context(), `SELECT string_agg(user_id, ',') FROM seller_status_applied WHERE account_held`).Scan(&marked); err != nil {
+		t.Fatal(err)
+	}
+	if marked != "held-seller" {
+		t.Errorf("held sellers = %q, want held-seller", marked)
+	}
+	for _, q := range []string{
+		`INSERT INTO seller_status_applied (user_id, changed_at) VALUES ('new-seller', now())`,
+		`INSERT INTO listings (id, title, price, currency, status, seller_id) VALUES ('l-new', 't', 1, 'VND', 'draft', 'new-seller')`,
+		`INSERT INTO bundles (id, seller_id, title, listing_ids, bundle_price) VALUES ('b-new', 'new-seller', 't', '{}', 1)`,
+	} {
+		if _, err := pool.Exec(t.Context(), q); err != nil {
+			t.Errorf("%s: %v", q, err)
+		}
 	}
 }

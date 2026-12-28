@@ -15,6 +15,7 @@ import (
 	"github.com/testcontainers/testcontainers-go/wait"
 
 	"github.com/buidangphuc/agora/contexts/identity/verification/internal/objects"
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
 func startComposeStorage(t *testing.T) (*objects.Minio, string) {
@@ -29,6 +30,7 @@ func startComposeStorage(t *testing.T) (*objects.Minio, string) {
 		t.Fatal("no kyc-minio-init job in infra/compose/services.yaml")
 	}
 
+	testkit.RequireDocker(t)
 	run := func(req testcontainers.ContainerRequest) testcontainers.Container {
 		t.Helper()
 		ctr, err := testcontainers.GenericContainer(ctx, testcontainers.GenericContainerRequest{ContainerRequest: req, Started: true})

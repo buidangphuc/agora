@@ -2,7 +2,7 @@ import { act, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { addToCartAction } from "@/features/cart/actions";
-import { getCategory, getListing, getStorefront } from "@/lib/gateway/listings";
+import { getCategory, getListing } from "@/lib/gateway/listings";
 import { getActiveFlashSale } from "@/lib/gateway/promotion";
 import { getRecommendations } from "@/lib/gateway/recommendations";
 import {
@@ -29,10 +29,13 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/listing/L",
   useSearchParams: () => new URLSearchParams(),
 }));
+vi.mock("@/lib/gateway/shops", async (orig) => ({
+  ...(await orig<typeof import("@/lib/gateway/shops")>()),
+  batchGetShops: vi.fn(async () => new Map()),
+}));
 vi.mock("@/lib/gateway/listings", () => ({
   getListing: vi.fn(),
   getCategory: vi.fn(),
-  getStorefront: vi.fn(),
 }));
 vi.mock("@/lib/gateway/engagement", () => ({
   isFavorite: vi.fn().mockResolvedValue(false),
@@ -101,7 +104,6 @@ const withRecs = (items: ReturnType<typeof makeListing>[]) => ({
 function setupPage(listing = makeListing({ price: 100_000 })) {
   vi.mocked(getListing).mockResolvedValue(listing);
   vi.mocked(getCategory).mockResolvedValue(null);
-  vi.mocked(getStorefront).mockResolvedValue(null);
   vi.mocked(getListingRatingSummary).mockResolvedValue(unrated);
   vi.mocked(getShopRatingSummary).mockResolvedValue(shopUnrated);
   vi.mocked(getActiveFlashSale).mockResolvedValue({ active: false });

@@ -20,10 +20,13 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/listing/L",
   useSearchParams: () => new URLSearchParams(),
 }));
+vi.mock("@/lib/gateway/shops", async (orig) => ({
+  ...(await orig<typeof import("@/lib/gateway/shops")>()),
+  batchGetShops: vi.fn(async () => new Map()),
+}));
 vi.mock("@/lib/gateway/listings", () => ({
   getListing: vi.fn(),
   getCategory: async () => null,
-  getStorefront: async () => null,
 }));
 vi.mock("@/lib/gateway/engagement", () => ({
   isFavorite: async () => false,

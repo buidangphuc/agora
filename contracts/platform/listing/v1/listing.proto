@@ -104,6 +104,16 @@ service ListingService {
   // Unknown sellers are omitted from the response; duplicates are ignored.
   rpc BatchGetStorefronts(BatchGetStorefrontsRequest) returns (BatchGetStorefrontsResponse);
 
+  // ── Featured products of a shop ──
+  // SetFeaturedListings replaces the featured products of a shop in the given order. Requires
+  // listing.write and the owner of the shop. INVALID_ARGUMENT for a product of somebody else or the
+  // same one twice, RESOURCE_EXHAUSTED with reason PLAN_FEATURED_LIMIT for more than the plan allows,
+  // NOT_FOUND for an unknown shop, UNAVAILABLE when an unknown shop cannot be looked up.
+  rpc SetFeaturedListings(SetFeaturedListingsRequest) returns (SetFeaturedListingsResponse);
+  // ListFeaturedListings returns the ids in order: all for the owner of the shop, only published
+  // ones for everybody else. An unknown shop has none.
+  rpc ListFeaturedListings(ListFeaturedListingsRequest) returns (ListFeaturedListingsResponse);
+
   // ── Listing Bundles ──
   // A bundle groups several of a seller's listings for a single bundle price.
   rpc CreateBundle(CreateBundleRequest) returns (CreateBundleResponse);
@@ -362,6 +372,24 @@ message BatchGetStorefrontsRequest {
 
 message BatchGetStorefrontsResponse {
   repeated ShopSummary shops = 1;
+}
+
+message SetFeaturedListingsRequest {
+  string shop_id = 1;
+  // Empty clears the list.
+  repeated string listing_ids = 2;
+}
+
+message SetFeaturedListingsResponse {
+  repeated string listing_ids = 1;
+}
+
+message ListFeaturedListingsRequest {
+  string shop_id = 1;
+}
+
+message ListFeaturedListingsResponse {
+  repeated string listing_ids = 1;
 }
 
 enum VariantOptionGroup {

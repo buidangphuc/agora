@@ -1,2 +1,4 @@
+env:
+  REFERRAL_RELEASE_SWEEP_INTERVAL: 2s
 secrets:
   enabled: true

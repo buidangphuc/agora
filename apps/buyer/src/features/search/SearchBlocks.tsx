@@ -5,7 +5,7 @@ import { loadSponsored } from "@/features/ads/data";
 import { dedupe } from "@/features/ads/domain/dedupe";
 import { ListingGrid } from "@/features/listing/ListingGrid";
 import { EMPTY_FACETS } from "@/lib/gateway/search";
-import { batchGetShopNames, shopLabel } from "@/lib/gateway/shops";
+import { batchGetShops, shopLabel } from "@/lib/gateway/shops";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Empty } from "@fe-platform/ui/adapters/Empty";
@@ -43,9 +43,9 @@ export async function FilterPanel({ state }: { state: SearchState }) {
 
   const ids = facets.sellers.map((b) => b.key);
   if (state.seller && !ids.includes(state.seller)) ids.push(state.seller);
-  const names = await batchGetShopNames(ids);
+  const shops = await batchGetShops(ids);
   const sellerNames = Object.fromEntries(
-    ids.map((id) => [id, shopLabel(id, names.get(id))]),
+    ids.map((id) => [id, shopLabel(id, shops.get(id)?.name)]),
   );
 
   return (
@@ -79,7 +79,7 @@ export async function SearchResultsBlock({ state }: { state: SearchState }) {
   const sellerName = state.seller
     ? shopLabel(
         state.seller,
-        (await batchGetShopNames([state.seller])).get(state.seller),
+        (await batchGetShops([state.seller])).get(state.seller)?.name,
       )
     : undefined;
 

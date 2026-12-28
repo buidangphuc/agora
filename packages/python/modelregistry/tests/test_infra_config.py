@@ -47,7 +47,8 @@ def _mlflow_args() -> str:
 # Scenario: Backend store is not the shared postgres
 def test_backend_store_is_dedicated():
     pg = _svc("postgres-mlflow")
-    assert pg["image"].startswith("postgres:16"), pg["image"]
+    name, _, tag = pg["image"].partition(":")
+    assert (name, tag[:3]) == ("postgres", "16-"), pg["image"]
     assert _svc("postgres") is not pg
     assert pg.get("volumes"), "postgres-mlflow needs its own volume"
     assert "healthcheck" in pg
@@ -71,7 +72,7 @@ def test_backend_store_is_dedicated():
 # Scenario: Server is up with the pinned version
 def test_mlflow_pinned_v3_18_2_on_5050():
     ml = _svc("mlflow")
-    assert re.search(r"mlflow:v?3\.18\.2-full$", ml.get("image", "")), "mlflow must be pinned to 3.18.2-full (no latest)"
+    assert re.search(r"mlflow:v?3\.18\.2-full@sha256:[0-9a-f]{64}$", ml.get("image", "")), "mlflow must be pinned to 3.18.2-full (no latest)"
     assert "latest" not in ml.get("image", "")
     assert str(ml.get("user", "")).split(":")[0] not in ("", "0", "root")
     args = _mlflow_args()

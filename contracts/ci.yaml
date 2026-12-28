@@ -1,0 +1,7 @@
+checks:
+  go:
+    - buf lint
+    - buf breaking --against "../.git#ref=$(git merge-base "$BASE" HEAD),subdir=contracts"
+    - buf generate --template buf.gen.languages.yaml
+    - go vet ./...
+    - go test -race -timeout 10m ./...

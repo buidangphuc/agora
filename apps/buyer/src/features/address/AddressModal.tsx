@@ -4,13 +4,13 @@ import { useAsyncAction } from "@fe-platform/ui";
 import { type FormEvent, useId, useState } from "react";
 
 import type { ViewAddress } from "@/lib/gateway/addresses";
+import { AddressUnitFields } from "@fe-platform/ui/adapters/AddressUnitFields";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Checkbox } from "@fe-platform/ui/adapters/Checkbox";
 import { Input } from "@fe-platform/ui/adapters/Input";
 import { Modal } from "@fe-platform/ui/adapters/Modal";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
-import { AddressUnitFields } from "./AddressUnitFields";
 import { createAddressAction, updateAddressAction } from "./actions";
 import {
   type AddressErrors,

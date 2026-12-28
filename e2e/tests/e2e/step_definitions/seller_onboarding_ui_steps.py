@@ -12,7 +12,9 @@ import uuid
 from playwright.sync_api import expect
 from pytest_bdd import given, parsers, then, when
 
+from src.api.services import ShopService, address_units
 from src.constants import timeouts
+from src.pages.addresses_page import choose_unit
 from src.pages.login_page import LoginPage
 from tests.e2e.support import seller_onboarding_support as so
 from tests.e2e.support.world import World
@@ -20,6 +22,8 @@ from tests.e2e.support.world import World
 ACCEPT = "Đồng ý và trở thành Người Bán"
 SESSION_COOKIE = "seller_session"
 REFRESH_COOKIE = "seller_refresh"
+PROVINCE = "Hồ Chí Minh"
+WARD = "Phường Sài Gòn"
 
 
 def _x(world: World) -> dict:
@@ -78,6 +82,8 @@ def click_onboarding(world: World) -> None:
     LoginPage(world.page).wait_until_interactive(button)
     _x(world)["shop_name"] = f"Shop E2E {uuid.uuid4().hex[:8]}"
     world.page.get_by_label("Tên shop").fill(_x(world)["shop_name"])
+    choose_unit(world.page, "Tỉnh / Thành phố", "ho chi minh", PROVINCE)
+    choose_unit(world.page, "Phường / Xã", "sai gon", WARD)
     _x(world)["click_index"] = len(_x(world).get("visited", []))
     button.click()
 
@@ -135,3 +141,21 @@ def shop_page_name(world: World) -> None:
     expect(world.page.get_by_role("heading", name=_x(world)["shop_name"])).to_be_visible(
         timeout=timeouts.NAVIGATION
     )
+
+
+@then("the shop exists with the chosen name, province and ward")
+def shop_exists_with_place(world: World) -> None:
+    shops = ShopService(token=_cookie(world, SESSION_COOKIE))
+    world.add_cleanup(shops.close)
+    shop = shops.get_shop(ownerId=_x(world)["buyer"]["id"])
+    units = address_units(PROVINCE)
+    assert shop["name"] == _x(world)["shop_name"], shop
+    assert (shop["province"], shop.get("wardCode")) == (units["province"], units["wardCode"]), shop
+
+
+@then("the shop page of the buyer app shows the name and the province but no ward")
+def shop_page_name_and_province(world: World) -> None:
+    shop_page_name(world)
+    card = world.page.get_by_test_id("shop-header-card")
+    expect(card).to_contain_text(PROVINCE, timeout=timeouts.NAVIGATION)
+    expect(world.page.get_by_text(WARD)).to_have_count(0)

@@ -90,16 +90,16 @@ job_security() {
   local rc=0
   if have gitleaks; then gitleaks detect --source . --config .gitleaks.toml --no-banner || rc=1
   elif [ "$DOCKER_TOOLS" -eq 1 ] && have docker; then
-    docker run --rm -v "$ROOT:/repo" zricethezav/gitleaks:latest detect --source /repo --config /repo/.gitleaks.toml --no-banner || rc=1
+    docker run --rm -v "$ROOT:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f detect --source /repo --config /repo/.gitleaks.toml --no-banner || rc=1
   fi
   if have trivy; then trivy fs --severity HIGH,CRITICAL --ignore-unfixed --ignorefile .trivyignore.yaml --exit-code 1 . || rc=1
   elif [ "$DOCKER_TOOLS" -eq 1 ] && have docker; then
-    docker run --rm -v "$ROOT:/repo" aquasec/trivy:latest fs --severity HIGH,CRITICAL --ignore-unfixed --ignorefile /repo/.trivyignore.yaml --exit-code 1 /repo || rc=1
+    docker run --rm -v "$ROOT:/repo" aquasec/trivy:latest@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb fs --severity HIGH,CRITICAL --ignore-unfixed --ignorefile /repo/.trivyignore.yaml --exit-code 1 /repo || rc=1
   fi
   # semgrep is advisory: its rule pack has no clean baseline yet
   if have semgrep; then semgrep scan --config p/default --metrics=off || echo "semgrep: findings (advisory)"
   elif [ "$DOCKER_TOOLS" -eq 1 ] && have docker; then
-    docker run --rm -v "$ROOT:/src" semgrep/semgrep semgrep scan --config p/default --metrics=off || echo "semgrep: findings (advisory)"
+    docker run --rm -v "$ROOT:/src" semgrep/semgrep:latest@sha256:6e1b04340e60e910fbb4ddbf3c857ab0918f064417ad5ac530014ccb3cf8c8f1 semgrep scan --config p/default --metrics=off || echo "semgrep: findings (advisory)"
   fi
   return $rc
 }
@@ -224,7 +224,7 @@ py_env() { # py_env VERSION [ARGS...] : a throwaway venv first on PATH, filled f
 real_redis_tests() { # against REAL_REDIS_URL, else a throwaway container
   if [ -z "${REAL_REDIS_URL:-}" ]; then
     have docker || { echo "SKIP real Redis tests: REAL_REDIS_URL is not set and docker is missing"; return 0; }
-    REDIS_ID=$(docker run -d --rm -p 127.0.0.1::6379 redis:7.4.11-alpine)
+    REDIS_ID=$(docker run -d --rm -p 127.0.0.1::6379 redis:7.4.11-alpine@sha256:d9436322172a5b482c187bf1f363d3c4fea086fcca6b9c8a94de8f0f39ed3193)
     trap 'docker stop "$REDIS_ID" >/dev/null 2>&1 || true' EXIT
     local tries=0
     until docker exec "$REDIS_ID" redis-cli ping >/dev/null 2>&1; do
@@ -367,7 +367,6 @@ echo; echo "---- summary (base=$BASE) ----"
 rc=0
 for i in "${!names[@]}"; do
   printf '%-14s %s\n' "${names[$i]}" "${results[$i]}"
-  if [ "${UNITS:-changed}" = changed ] && [ "$BASE" = origin/main ]; then bash tools/asdlc/gate_stamp.sh write "${names[$i]}" "${results[$i]}"; fi
   [[ "${results[$i]}" == FAIL* ]] && rc=1
 done
 exit $rc

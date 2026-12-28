@@ -74,6 +74,26 @@ describe("sitemap", () => {
     expect(revalidate).toBe(3600);
   });
 
+  it("uses the shop id of a seller that has a shop", async () => {
+    vi.mocked(makeClients).mockReturnValue({
+      search: { searchListings: rpc },
+      shop: {
+        batchGetShops: vi.fn().mockResolvedValue({
+          shops: [{ ownerId: "s1", shopId: "sh1", name: "A" }],
+        }),
+      },
+    } as never);
+    serve([
+      { listingId: "l1", sellerId: "s1" },
+      { listingId: "l2", sellerId: "s2" },
+    ]);
+    const got = urls(await sitemap());
+    expect(got.filter((u) => u.includes("/shop/")).sort()).toEqual([
+      `${ORIGIN}/shop/s2`,
+      `${ORIGIN}/shop/sh1`,
+    ]);
+  });
+
   it("SEO-23 lists home, categories, listings newest first and each shop once, all absolute", async () => {
     serve([
       { listingId: "l1", sellerId: "s1" },

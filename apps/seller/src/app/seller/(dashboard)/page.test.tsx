@@ -8,10 +8,11 @@ import {
 } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getStorefront, listMyListings } from "@/lib/gateway/listings";
+import { listMyListings } from "@/lib/gateway/listings";
 import { listSellerOrdersPage } from "@/lib/gateway/orders";
 import { listMyCampaigns, listMyShopVouchers } from "@/lib/gateway/promotion";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
+import { getOwnShop } from "@/lib/gateway/shop-owner";
 import { ListingStatus } from "@fe-platform/contract/platform/listing/v1/listing_pb";
 import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
@@ -35,8 +36,8 @@ vi.mock("@/lib/gateway/session", () => ({
 }));
 vi.mock("@/lib/gateway/listings", () => ({
   listMyListings: vi.fn(),
-  getStorefront: vi.fn(),
 }));
+vi.mock("@/lib/gateway/shop-owner", () => ({ getOwnShop: vi.fn() }));
 vi.mock("@/lib/gateway/promotion", () => ({
   listMyShopVouchers: vi.fn(),
   listMyCampaigns: vi.fn(),
@@ -120,9 +121,9 @@ beforeEach(() => {
   vi.mocked(hasScope).mockReturnValue(true);
   givenOrders([]);
   givenListings([]);
-  vi.mocked(getStorefront).mockResolvedValue({
-    displayName: "Shop An",
-    bannerUrl: "https://cdn/b.png",
+  vi.mocked(getOwnShop).mockResolvedValue({
+    kind: "found",
+    shop: { bannerUrl: "https://cdn/b.png" },
   } as never);
   vi.mocked(listMyShopVouchers).mockResolvedValue({
     ok: true,
@@ -570,8 +571,8 @@ describe("/seller loading skeleton", () => {
 describe("/seller getting started card", () => {
   it("getting started uses the principal seller id", async () => {
     await renderPage({ sellerId: "s-other" });
-    await waitFor(() => expect(getStorefront).toHaveBeenCalled());
-    const ids = vi.mocked(getStorefront).mock.calls.map((c) => c[0]);
+    await waitFor(() => expect(getOwnShop).toHaveBeenCalled());
+    const ids = vi.mocked(getOwnShop).mock.calls.map((c) => c[0]);
     expect(ids).toContain("s");
     expect(ids).not.toContain("s-other");
   });
@@ -600,7 +601,7 @@ describe("/seller getting started card", () => {
     const ui = await SellerPage({ searchParams: Promise.resolve({}) });
     render(ui);
     expect(screen.queryByText("Bắt đầu bán hàng")).toBeNull();
-    expect(getStorefront).not.toHaveBeenCalled();
+    expect(getOwnShop).not.toHaveBeenCalled();
     expect(listMyListings).not.toHaveBeenCalled();
     expect(listSellerOrdersPage).not.toHaveBeenCalled();
     expect(listMyShopVouchers).not.toHaveBeenCalled();
@@ -637,7 +638,7 @@ describe("/seller getting started card", () => {
   });
 
   it("a hanging source does not block the dashboard and the card sits above the KPI row", async () => {
-    vi.mocked(getStorefront).mockReturnValue(new Promise(() => {}) as never);
+    vi.mocked(getOwnShop).mockReturnValue(new Promise(() => {}) as never);
     await renderPage();
     expect(screen.getByTestId("kpi-row")).toBeInTheDocument();
     expect(screen.getByTestId("getting-started-skeleton")).toBeInTheDocument();

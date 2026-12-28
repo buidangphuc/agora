@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Release contexts to an environment (plans/context-deploy): take the green build of the CI, write release files, wait for ArgoCD. Staging gets what is healthy in dev and counts it as healthy after its e2e. Or switch an environment on and off."""
+"""Release contexts to an environment (plans/context-deploy): take the green build of the CI, write release files, wait for ArgoCD. A release to dev is followed by its e2e. Staging gets what is healthy in dev and counts it as healthy after its e2e. Or switch an environment on and off."""
 import argparse
 import itertools
 import json
@@ -484,6 +484,13 @@ def red_e2e(root, env, docs):
         return f"it could not run: {error!r}"
 
 
+def red_after_release(root, env, docs):
+    tested = {name: doc for name, doc in docs.items() if name != PLATFORM}
+    if tested and (red := red_e2e(root, env, tested)):
+        return f"the e2e in {env} is red: {red}; the release of {', '.join(tested)} stays in {env}, fix it forward with a new release"
+    return ""
+
+
 def finish(root, env, docs, message, timeout, bases=None, e2e=False):
     write_docs(env, docs, message)
     if not (failed := settle(env, docs, timeout)):
@@ -597,7 +604,7 @@ def promote(env, names, root=ae.REPO, timeout=240):
     finish(root, env, docs, f"promote {' '.join(docs)}", timeout, bases, e2e=True)
 
 
-def deploy(env, names, root=ae.REPO, timeout=240, may_switch=True):
+def deploy(env, names, root=ae.REPO, timeout=240, may_switch=True, e2e=True):
     known_environment(root, env)
     known_contexts(root, names)
     if env in PROMOTED_FROM and names != [PLATFORM]:
@@ -633,6 +640,9 @@ def deploy(env, names, root=ae.REPO, timeout=240, may_switch=True):
 
     gitea.read(compose)
     finish(root, env, docs, f"release {' '.join(docs)}", timeout, bases)
+    if e2e and (red := red_after_release(root, env, docs)):
+        sys.exit(f"deploy: {red}")
+    return docs
 
 
 def rollback(env, names, root=ae.REPO, timeout=240):

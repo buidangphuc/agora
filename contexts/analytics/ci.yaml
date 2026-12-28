@@ -1,3 +1,9 @@
+checks:
+  go: default
+  python:
+    forecast:
+      - uv sync -q --frozen --extra dev --python 3.12
+      - uv run --no-sync python -m pytest tests -q
 environments:
-  dev: { deploy: manual }
+  dev: { deploy: auto }
   staging: { deploy: manual }

@@ -10,6 +10,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 func TestReorderIsRefusedToEveryoneButTheBuyerAndLeavesCartsUnchanged(t *testing.T) {
@@ -45,7 +46,7 @@ func TestReorderIsRefusedToEveryoneButTheBuyerAndLeavesCartsUnchanged(t *testing
 	}{
 		{"stranger", scopedUser("stranger", "order.read", "order.write"), o.ID, codes.PermissionDenied},
 		{"seller of the order", scopedUser("seller_1", "order.read", "order.write"), o.ID, codes.PermissionDenied},
-		{"order admin", scopedUser("admin_1", "admin", "order.admin"), o.ID, codes.PermissionDenied},
+		{"order team", scopedUser("admin_1", staffperm.All()...), o.ID, codes.PermissionDenied},
 		{"service", serviceCtx("order.read", "order.write"), o.ID, codes.PermissionDenied},
 		{"anonymous", ctx, o.ID, codes.Unauthenticated},
 		{"empty order id", scopedUser("buyer_1", "order.write"), "", codes.InvalidArgument},

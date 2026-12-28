@@ -1,5 +1,5 @@
 import { formatPrice } from "@/components/ui/format";
-import { shopLabel } from "@/lib/gateway/shops";
+import { shopHref, shopLabel } from "@/lib/gateway/shops";
 import { getImageUrl } from "@/lib/media";
 import { Card, CardHeader, CardTitle } from "@fe-platform/ui/adapters/Card";
 import { Image } from "@fe-platform/ui/adapters/Image";
@@ -28,7 +28,10 @@ export function CartGroups({ groups }: { groups: ShopGroup[] }) {
                   name={shopLabel(group.sellerId, group.sellerDisplayName)}
                 />
                 <span className="truncate">
-                  <Link href={`/shop/${group.sellerId}`} variant="subtle">
+                  <Link
+                    href={shopHref(group.sellerId, group.sellerShopId)}
+                    variant="subtle"
+                  >
                     {shopLabel(group.sellerId, group.sellerDisplayName)}
                   </Link>
                 </span>

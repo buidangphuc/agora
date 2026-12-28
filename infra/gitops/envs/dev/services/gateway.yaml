@@ -1,6 +1,10 @@
 env:
   TRUSTED_PROXIES: "buyer,seller,admin"
   CORS_ORIGINS: https://dev.localtest.me,https://seller.dev.localtest.me,https://admin.dev.localtest.me
+  RATE_LIMIT_RPS: "1000"
+  RATE_LIMIT_BURST: "2000"
+  TRACK_RATE_LIMIT_RPS: "1000"
+  TRACK_RATE_LIMIT_BURST: "2000"
 resources:
   limits: { cpu: "1", memory: 512Mi }
 ingress:

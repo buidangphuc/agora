@@ -87,7 +87,10 @@ def test_the_settings_come_from_the_environment_folder():
     assert given["GATEWAY_URL"] == "https://api.staging.localtest.me" and given["ADMIN_BASE_URL"] == "https://admin.staging.localtest.me"
     assert (given["ACCOUNT_DELETION_CANCEL_WINDOW"], given["ACCOUNT_ERASURE_SWEEP_INTERVAL"]) == ("60s", "10s")
     assert given["SSL_CERT_FILE"].endswith(".config/agora/tls/ca.crt")
-    assert "ACCOUNT_DELETION_CANCEL_WINDOW" not in release_e2e.settings(ROOT, "dev")
+    dev = release_e2e.settings(ROOT, "dev")
+    assert dev["GATEWAY_URL"] == "https://api.dev.localtest.me"
+    assert {name: dev[name] for names in release_e2e.e2e.WINDOWS.values() for name in names} == {
+        name: given[name] for names in release_e2e.e2e.WINDOWS.values() for name in names}
 
 
 def test_a_run_that_takes_too_long_ends_with_its_children(tmp_path):

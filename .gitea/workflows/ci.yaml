@@ -1,8 +1,8 @@
 name: ci
-run-name: "ci ${{ inputs.context || 'of a merge' }}"
+run-name: "ci ${{ inputs.context || gitea.ref_name }}"
 on:
   push:
-    branches: [main]
+    branches: ["**"]
   workflow_dispatch:
     inputs:
       context:
@@ -12,8 +12,87 @@ on:
         description: changed builds what has no green build yet, a name builds that context again
         options: [changed, audit, growth, identity, ai, analytics, catalog, community, messaging, ordering, payment, shop, edge, admin, buyer, seller]
 
+env:
+  FETCH: |
+    git config --global --add safe.directory '*'
+    git init -q .
+    git fetch -q "http://agora-gitea:3000/${{ gitea.repository }}" +refs/heads/main:refs/remotes/origin/main "${{ gitea.sha }}"
+    git checkout -q --detach "${{ gitea.sha }}"
+
 jobs:
+  plan:
+    if: gitea.event_name == 'push'
+    runs-on: clean
+    container:
+      image: agora-ci-go:local
+      volumes: ["agora-ci-cache:/cache"]
+    timeout-minutes: 5
+    outputs:
+      base: ${{ steps.plan.outputs.base }}
+      go: ${{ steps.plan.outputs.go }}
+      python: ${{ steps.plan.outputs.python }}
+      web: ${{ steps.plan.outputs.web }}
+      compile_go: ${{ steps.plan.outputs.compile_go }}
+      compile_web: ${{ steps.plan.outputs.compile_web }}
+    steps:
+      - name: check out
+        run: bash -euc "$FETCH"
+      - name: every image has one fixed version
+        run: python3 tools/ci/images.py check
+      - name: find the parts that changed
+        id: plan
+        run: |
+          python3 tools/ci/parts.py plan ${{ gitea.ref_name == 'main' && '--merged' || '' }} > /tmp/plan
+          cat /tmp/plan
+          cat /tmp/plan >> "$GITHUB_OUTPUT"
+      - name: no secret in what is new
+        run: gitleaks git --no-banner --redact --config .gitleaks.toml --log-opts="${{ steps.plan.outputs.base }}..HEAD" .
+
+  go:
+    needs: plan
+    if: needs.plan.outputs.go != '' || needs.plan.outputs.compile_go != ''
+    runs-on: clean
+    container:
+      image: agora-ci-go:local
+      volumes: ["agora-ci-cache:/cache"]
+    timeout-minutes: 30
+    steps:
+      - name: check out
+        run: bash -euc "$FETCH"
+      - name: check
+        run: python3 tools/ci/parts.py run --base ${{ needs.plan.outputs.base }} go ${{ needs.plan.outputs.go }} --compile "${{ needs.plan.outputs.compile_go }}"
+
+  python:
+    needs: plan
+    if: needs.plan.outputs.python != ''
+    runs-on: clean
+    container:
+      image: agora-ci-apps:local
+      volumes: ["agora-ci-cache:/cache"]
+    timeout-minutes: 30
+    steps:
+      - name: check out
+        run: bash -euc "$FETCH"
+      - name: check
+        run: python3 tools/ci/parts.py run --base ${{ needs.plan.outputs.base }} python ${{ needs.plan.outputs.python }}
+
+  web:
+    needs: plan
+    if: needs.plan.outputs.web != '' || needs.plan.outputs.compile_web != ''
+    runs-on: clean
+    container:
+      image: agora-ci-apps:local
+      volumes: ["agora-ci-cache:/cache"]
+    timeout-minutes: 30
+    steps:
+      - name: check out
+        run: bash -euc "$FETCH"
+      - name: check
+        run: python3 tools/ci/parts.py run --base ${{ needs.plan.outputs.base }} web ${{ needs.plan.outputs.web }} --compile "${{ needs.plan.outputs.compile_web }}"
+
   build:
+    needs: [plan, go, python, web]
+    if: ${{ !failure() && !cancelled() && gitea.ref_name == 'main' }}
     runs-on: mac
     timeout-minutes: 180
     env:
@@ -29,16 +108,16 @@ jobs:
           git fetch -q "${{ gitea.server_url }}/${{ gitea.repository }}" +refs/heads/main:refs/remotes/origin/main
           git checkout -qf --detach origin/main
           git clean -qfdx
-      - name: test and build
+      - name: build
         run: |
           cd ~/"$CHECKOUT"
           uv run --no-project --with pyyaml python tools/devenv/pipeline.py ci "${CONTEXT:-changed}"
 
   automatic:
     needs: build
-    if: always()
+    if: ${{ always() && gitea.ref_name == 'main' }}
     runs-on: mac-deploy
-    timeout-minutes: 60
+    timeout-minutes: 120
     env:
       CHECKOUT: .local/share/agora-ci/checkouts/${{ gitea.repository }}-deploy
     steps:

@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getPrincipal } from "@/lib/gateway/session";
-import { batchGetShopNames } from "@/lib/gateway/shops";
+import { batchGetShops } from "@/lib/gateway/shops";
 import SellerLayout from "./layout";
 
 vi.mock("next/navigation", () => ({
@@ -25,7 +25,7 @@ vi.mock("@/lib/gateway/session", () => ({
 }));
 vi.mock("@/lib/gateway/shops", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/gateway/shops")>()),
-  batchGetShopNames: vi.fn(),
+  batchGetShops: vi.fn(),
 }));
 
 beforeEach(() => {
@@ -35,7 +35,7 @@ beforeEach(() => {
     name: "Seller",
     scopes: ["listing.write"],
   } as never);
-  vi.mocked(batchGetShopNames).mockResolvedValue(new Map());
+  vi.mocked(batchGetShops).mockResolvedValue(new Map());
 });
 
 describe("seller layout buyer storefront link", () => {
@@ -43,6 +43,20 @@ describe("seller layout buyer storefront link", () => {
     render(await SellerLayout({ children: <p>page body</p> }));
     expect(screen.getAllByTestId("buyer-handoff-link").length).toBeGreaterThan(
       0,
+    );
+  });
+
+  it("links the shop card to the shop id", async () => {
+    vi.mocked(batchGetShops).mockResolvedValue(
+      new Map([["zxcvbn123456", { shopId: "shop-42", name: "Tiệm" }]]),
+    );
+    render(await SellerLayout({ children: null }));
+    const links = screen.getAllByRole("link", {
+      name: "Xem gian hàng công khai",
+    });
+    expect(links[0]).toHaveAttribute(
+      "href",
+      "http://localhost:3000/shop/shop-42",
     );
   });
 });

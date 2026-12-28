@@ -271,15 +271,75 @@ service OrderService {
   // routed at the gateway.
   rpc ListOrderMoney(ListOrderMoneyRequest) returns (ListOrderMoneyResponse);
   // ListSellerCodFlags lists the sellers with an unusual share of cash-on-delivery refunds
-  // settled outside the system, oldest flag first. Requires the scopes admin and order.admin.
+  // settled outside the system, oldest flag first. Requires the staff permission cod_flag.view.
   // INVALID_ARGUMENT for status UNSPECIFIED or an unknown cursor.
   rpc ListSellerCodFlags(ListSellerCodFlagsRequest) returns (ListSellerCodFlagsResponse);
   // ResolveSellerCodFlag closes an OPEN flag; it does not touch the account of the seller.
-  // Requires the scopes admin and order.admin. Writes the audit action return.cod_flag_resolve
+  // Requires the staff permission cod_flag.decide. Writes the audit action return.cod_flag_resolve
   // first (UNAVAILABLE and no change when the audit store is down). INVALID_ARGUMENT for an
   // outcome UNSPECIFIED or a note that is blank or over 500 characters, NOT_FOUND for an unknown
   // flag, FAILED_PRECONDITION with reason COD_FLAG_NOT_OPEN for a closed one.
   rpc ResolveSellerCodFlag(ResolveSellerCodFlagRequest) returns (ResolveSellerCodFlagResponse);
+  // ListOrdersForStaff finds orders, newest first. Requires the staff permission order.view. A row
+  // holds no name, phone, address or product title; GetOrder shows them and is audited for staff.
+  // INVALID_ARGUMENT for an unknown cursor or status and for created_to before created_from.
+  rpc ListOrdersForStaff(ListOrdersForStaffRequest) returns (ListOrdersForStaffResponse);
+  // ListReturnsForStaff is the queue of returns, oldest first. Requires the staff permission
+  // return.view. INVALID_ARGUMENT for an unknown cursor or status.
+  rpc ListReturnsForStaff(ListReturnsForStaffRequest) returns (ListReturnsForStaffResponse);
+}
+
+// Filters are combined with AND; an empty filter is not applied.
+message ListOrdersForStaffRequest {
+  string order_id = 1;
+  string buyer_id = 2;
+  string seller_id = 3;
+  repeated OrderStatus statuses = 4;
+  // Inclusive.
+  google.protobuf.Timestamp created_from = 5;
+  // Exclusive.
+  google.protobuf.Timestamp created_to = 6;
+  platform.common.v1.PageRequest page = 7;
+}
+
+message StaffOrderRow {
+  string id = 1;
+  string buyer_id = 2;
+  string seller_id = 3;
+  OrderStatus status = 4;
+  int64 total_amount = 5;
+  string currency = 6;
+  platform.payment.v1.PaymentMethod payment_method = 7;
+  int32 item_count = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp paid_at = 10;
+}
+
+message ListOrdersForStaffResponse {
+  repeated StaffOrderRow orders = 1;
+  // total is -1.
+  platform.common.v1.PageResponse page = 2;
+}
+
+// Filters are combined with AND; an empty filter is not applied.
+message ListReturnsForStaffRequest {
+  string order_id = 1;
+  string buyer_id = 2;
+  string seller_id = 3;
+  repeated ReturnStatus statuses = 4;
+  platform.common.v1.PageRequest page = 5;
+}
+
+message StaffReturnRow {
+  OrderReturn return_request = 1;
+  // Decides how an approved return ends: REFUNDED when true, SETTLED_OUTSIDE when false.
+  bool paid_online = 2;
+}
+
+message ListReturnsForStaffResponse {
+  repeated StaffReturnRow returns = 1;
+  // total is -1.
+  platform.common.v1.PageResponse page = 2;
 }
 
 enum SellerCodFlagStatus {

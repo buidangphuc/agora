@@ -20,3 +20,12 @@ Feature: Seller onboarding in the seller app (seller-onboarding-ui, initiative p
     Then the seller centre renders
     And the onboarding button is not shown
     And the shop page of the buyer app shows the chosen shop name
+
+  Scenario: Open a shop: In onboarding
+    Given a freshly registered buyer for the users page
+    And the buyer is signed in on the seller app
+    When the buyer opens "/sell" on the seller app
+    And the buyer names the shop and clicks the onboarding button
+    Then the browser ends on "/seller/new" with the new-listing form visible
+    And the shop exists with the chosen name, province and ward
+    And the shop page of the buyer app shows the name and the province but no ward

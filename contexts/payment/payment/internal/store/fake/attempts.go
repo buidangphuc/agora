@@ -172,6 +172,8 @@ func (s *InMemoryAttemptStore) RecordReceipt(_ context.Context, r store.Receipt,
 func (s *InMemoryAttemptStore) SettleReceipt(ctx context.Context, in store.ReceiptSettlement) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.payments.settling.Lock()
+	defer s.payments.settling.Unlock()
 	r, ok := s.receipts[receiptKey(in.Provider, in.ProviderTxnID)]
 	if !ok {
 		return errors.New("receipt not found")

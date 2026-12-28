@@ -114,7 +114,7 @@ export async function followSellerAction(
 ): Promise<{ ok: boolean; message?: string }> {
   try {
     await followSeller(sellerId);
-    revalidatePath(`/shop/${sellerId}`);
+    revalidatePath("/shop/[id]", "page");
     revalidatePath("/account/following");
     return { ok: true };
   } catch {
@@ -130,7 +130,7 @@ export async function unfollowSellerAction(
 ): Promise<{ ok: boolean; message?: string }> {
   try {
     await unfollowSeller(sellerId);
-    revalidatePath(`/shop/${sellerId}`);
+    revalidatePath("/shop/[id]", "page");
     revalidatePath("/account/following");
     return { ok: true };
   } catch {

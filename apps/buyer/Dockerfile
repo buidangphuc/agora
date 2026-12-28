@@ -1,5 +1,5 @@
 # Next.js 14 (output: standalone) — runs as a pod behind the ALB/ingress (SSR).
-FROM node:22-slim AS build
+FROM node:22-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS build
 WORKDIR /repo
 COPY package.json package-lock.json ./
 COPY packages/web ./packages/web
@@ -29,7 +29,7 @@ ARG NEXT_PUBLIC_PRIVACY_POLICY_VERSION=2026-11
 ENV NEXT_PUBLIC_PRIVACY_POLICY_VERSION=${NEXT_PUBLIC_PRIVACY_POLICY_VERSION}
 RUN npm run build -w buyer
 
-FROM node:22-slim AS run
+FROM node:22-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS run
 WORKDIR /app
 ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0 NEXT_TELEMETRY_DISABLED=1
 COPY --from=build --chown=node:node /repo/apps/buyer/.next/standalone ./

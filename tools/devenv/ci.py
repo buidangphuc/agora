@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The CI of one context (plans/context-deploy): test and build what changed, push the images of every environment, keep the green build in ci/builds. It deploys nothing."""
+"""The CI of one context (plans/context-deploy): build what changed, push the images of every environment, keep the green build in ci/builds. It deploys nothing."""
 import os
 import re
 import shlex
@@ -16,13 +16,6 @@ import units
 SAME_IMAGE = ("-q", "--provenance=false", "--build-arg", "SOURCE_DATE_EPOCH=0")
 ADDRESS = re.compile(r"(?m)^ARG (NEXT_PUBLIC_\w+)=(.*)$")
 OPTIONAL = {"NEXT_PUBLIC_GTM_ID"}
-
-
-def test_units(root, services):
-    kinds = {ae.unit_map(root).by_name(s).kind for s in services}
-    names = " ".join(services)
-    if subprocess.call(["tools/asdlc/ci_local.sh", *sorted(kinds)], cwd=root, env={**os.environ, "UNITS": names}) != 0:
-        sys.exit(f"ci: tests failed: {names}")
 
 
 def addresses_of(root, env, services):
@@ -94,7 +87,6 @@ def run(root, name, services, again=False):
     print(f"ci: {name}: {' '.join(changed)}", flush=True)
     targets = {service: deploy.environments_of(root, service) for service in changed}
     addresses = {env: addresses_of(root, env, [s for s in changed if env in targets[s]]) for env in deploy.environments(root)}
-    test_units(root, changed)
     built = {**{s["name"]: s["images"] for s in (old or {}).get("services", [])}, **build(root, targets, commit, addresses)}
     doc = {"context": name, "commit": commit, "services": [{"name": s, "images": built[s]} for s in services]}
     gitea.write(f"{name}: {commit[:12]}{' again' if again else ''}", lambda tree: (tree / f"{name}.yaml").write_text(yaml.safe_dump(doc, sort_keys=False, width=1000)), deploy.BUILDS)

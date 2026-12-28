@@ -19,6 +19,7 @@ var ErrTitleRequired = errors.New("title is required")
 type BundleService struct {
 	repo     store.BundleRepository
 	listings store.ListingRepository
+	shops    *ShopLinker
 }
 
 var (
@@ -31,6 +32,11 @@ var (
 
 func NewBundleService(repo store.BundleRepository, listings store.ListingRepository) *BundleService {
 	return &BundleService{repo: repo, listings: listings}
+}
+
+func (s *BundleService) WithShopLinker(l *ShopLinker) *BundleService {
+	s.shops = l
+	return s
 }
 
 // Create stores a new bundle for the calling seller. It is owner-scoped: the
@@ -79,6 +85,7 @@ func (s *BundleService) Create(ctx context.Context, b store.Bundle, ownerID stri
 	if b.ListingIDs == nil {
 		b.ListingIDs = []string{}
 	}
+	s.shops.Ensure(ctx, ownerID)
 	return s.repo.Create(ctx, b)
 }
 

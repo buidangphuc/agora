@@ -15,12 +15,14 @@ import (
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/rpc"
 	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
 	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
 func startRedis(t *testing.T) string {
 	t.Helper()
 	ctx := context.Background()
-	ctr, err := testcontainers.Run(ctx, "redis:7.4.11-alpine",
+	testkit.RequireDocker(t)
+	ctr, err := testcontainers.Run(ctx, "redis:7.4.11-alpine@sha256:d9436322172a5b482c187bf1f363d3c4fea086fcca6b9c8a94de8f0f39ed3193",
 		testcontainers.WithExposedPorts("6379/tcp"),
 		testcontainers.WithWaitStrategy(wait.ForLog("Ready to accept connections"), wait.ForListeningPort("6379/tcp")))
 	testcontainers.CleanupContainer(t, ctr)

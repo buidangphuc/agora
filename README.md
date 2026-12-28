@@ -12,7 +12,7 @@ is sent, so the whole system starts on one machine without any account or key.
 |---|---|
 | Buyers | search by words and by meaning, product pages, cart and checkout with several shops, vouchers and flash sales, order tracking, returns and disputes, reviews, chat, a shopping assistant, recommendations |
 | Sellers | shop and product management, orders and shipping, vouchers and flash sales, plans and ads, a wallet with payouts, identity checks (KYC), sales figures and a demand forecast |
-| Admins | listing moderation, reports and disputes, user enforcement, KYC review, platform vouchers and campaigns, staff accounts and staff groups, an audit log, a service cockpit, labelling of AI answers |
+| Admins | listing moderation, reports and disputes, user enforcement, KYC review, platform vouchers and campaigns, orders, returns and COD flags, staff accounts and staff groups, an audit log, a service cockpit, labelling of AI answers |
 
 ## Architecture
 
@@ -91,10 +91,10 @@ Ports, databases and settings of the stack: [`infra/compose/README.md`](infra/co
 | Check a Go service (vet, lint, tests, settings) | `make check UNIT=contexts/ordering/order` |
 | Test a web app | `cd apps/buyer && npx vitest run` |
 | Check a web app | `cd apps/buyer && npm run check` |
-| Everything the change touches, before a pull request | `tools/asdlc/ci_local.sh` |
+| The CI of what the branch changed, then the push to GitHub | `python3 tools/ci/push.py --github` |
 | End-to-end tests | see [`e2e/README.md`](e2e/README.md) |
 
-There is no hosted CI: `ci_local.sh` is the gate. Commands for the Python units are in
+The CI runs in the Gitea of this machine ([`docs/asdlc/ci.md`](docs/asdlc/ci.md)). Commands for the Python units are in
 [`docs/agents/project.md`](docs/agents/project.md).
 
 ## Where things are

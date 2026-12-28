@@ -22,7 +22,7 @@ STATE = Path.home() / ".local/share/agora-ci"
 AGENTS = Path.home() / "Library/LaunchAgents"
 SOURCE = os.environ.get("AGORA_SOURCE", "https://github.com/buidangphuc/agora.git")
 
-IMAGE = "gitea/gitea:1.27.3-rootless"
+IMAGE = "gitea/gitea:1.27.3-rootless@sha256:1c17ecaead42eb3b5391553d8708103a4beb0e86edf5b9ebc1eb269c318845f2"
 CONTAINER = "agora-gitea"
 ADDRESS = "127.0.0.1:3030"
 LOCAL_HOST = re.compile(r"(127\.0\.0\.1|localhost)(:\d+)?")
@@ -34,6 +34,10 @@ NOT_PUBLISHED = shutil.ignore_patterns(".DS_Store", "__pycache__", ".pytest_cach
 WRITE_TRIES = 5
 
 RUNNERS = {"local.agora.gitea-runner": ("mac", "runner"), "local.agora.gitea-runner-deploy": ("mac-deploy", "runner-deploy")}
+CLEAN_RUNNER = {"local.agora.gitea-runner-clean": ("clean", "runner-clean")}
+CLEAN_IMAGE = "agora-ci-go:local"
+CI_NETWORK = "agora-ci"
+CI_CACHE = "agora-ci-cache"
 MIRROR_AGENT = "local.agora.gitea-mirror"
 MIRROR_SECONDS = 60
 TOOLS = ("gitea-runner", "docker", "git", "go", "node", "uv", "buf", "helm", "yq", "kubectl")
@@ -188,8 +192,9 @@ def ensure_repos():
 
 
 def up():
-    state = container_state()
+    state, joined = container_state(), []
     if state and state[1] != IMAGE:
+        joined = networks()
         run(["docker", "rm", "-f", CONTAINER])
         state = None
     if not state:
@@ -211,13 +216,29 @@ def up():
     wait_ready()
     ensure_user()
     ensure_repos()
+    ensure_network()
+    for network in joined:
+        join(network)
     print("gitea: http://localhost:3030")
 
 
+def networks():
+    return list(json.loads(run(["docker", "inspect", "-f", "{{json .NetworkSettings.Networks}}", CONTAINER]).stdout))
+
+
+def join(network):
+    if network not in networks():
+        run(["docker", "network", "connect", network, CONTAINER])
+
+
+def ensure_network():
+    if run(["docker", "network", "inspect", CI_NETWORK], check=False).returncode != 0:
+        run(["docker", "network", "create", CI_NETWORK])
+    join(CI_NETWORK)
+
+
 def connect():
-    joined = run(["docker", "inspect", "-f", "{{json .NetworkSettings.Networks}}", CONTAINER]).stdout
-    if "kind" not in json.loads(joined):
-        run(["docker", "network", "connect", "kind", CONTAINER])
+    join("kind")
     run(["kubectl", "--context", "kind-marketplace", "apply", "-f", ROOT / "infra/cluster/gitea/gitea.yaml"])
 
 
@@ -235,20 +256,31 @@ def agent(name, args, path, **extra):
     run(["launchctl", "bootstrap", domain, target])
 
 
-def register(program, label, home):
+def register(program, label, home, settings):
     home.mkdir(parents=True, exist_ok=True)
     home.chmod(0o700)
     registration, config = home / "registration.json", home / "config.yaml"
-    config.write_text(json.dumps({
-        "runner": {"file": str(registration), "capacity": 1, "labels": [f"{label}:host"], "timeout": "3h"},
-        "cache": {"enabled": False},
-        "host": {"workdir_parent": str(home / "work")},
-    }, indent=2) + "\n")
+    runner = {"file": str(registration), "capacity": 1, "labels": [label], **settings.pop("runner")}
+    config.write_text(json.dumps({"runner": runner, "cache": {"enabled": False}, **settings}, indent=2) + "\n")
     if not registration.exists():
         token = run(["docker", "exec", CONTAINER, "gitea", "actions", "generate-runner-token", "--scope", f"{USER}/agora"]).stdout.strip()
         run([program, "-c", config, "register", "--no-interactive", "--instance", f"http://{ADDRESS}",
-             "--name", label, "--labels", f"{label}:host"], env={"GITEA_RUNNER_REGISTRATION_TOKEN": token}, cwd=home)
+             "--name", label.split(":")[0], "--labels", label], env={"GITEA_RUNNER_REGISTRATION_TOKEN": token}, cwd=home)
     return config
+
+
+def host_runner(program, label, home):
+    return register(program, f"{label}:host", home, {"runner": {"timeout": "3h"}, "host": {"workdir_parent": str(home / "work")}})
+
+
+def clean_runner(program, label, home):
+    return register(program, f"{label}:docker://{CLEAN_IMAGE}", home, {
+        "runner": {"timeout": "1h"},
+        "container": {
+            "network": CI_NETWORK, "docker_host": "-", "privileged": False, "options": "--cpus=6 --memory=5g",
+            "valid_volumes": [CI_CACHE], "force_pull": False,
+        },
+    })
 
 
 def runner_install():
@@ -257,7 +289,8 @@ def runner_install():
     if missing:
         sys.exit(f"gitea: missing programs: {', '.join(missing)} (brew install <name>)")
     path = ":".join(dict.fromkeys([*(str(Path(p).parent) for p in found.values()), "/usr/bin", "/bin", "/usr/sbin", "/sbin"]))
-    configs = {name: register(found["gitea-runner"], label, STATE / folder) for name, (label, folder) in RUNNERS.items()}
+    configs = {name: host_runner(found["gitea-runner"], label, STATE / folder) for name, (label, folder) in RUNNERS.items()}
+    configs |= {name: clean_runner(found["gitea-runner"], label, STATE / folder) for name, (label, folder) in CLEAN_RUNNER.items()}
     program = STATE / "gitea.py"
     shutil.copyfile(__file__, program)
     for name, config in configs.items():
@@ -267,7 +300,7 @@ def runner_install():
 
 
 def runner_uninstall():
-    for name in (*RUNNERS, MIRROR_AGENT):
+    for name in (*RUNNERS, *CLEAN_RUNNER, MIRROR_AGENT):
         run(["launchctl", "bootout", f"gui/{os.getuid()}/{name}"], check=False)
         (AGENTS / f"{name}.plist").unlink(missing_ok=True)
     print("gitea: runners and poller are removed")
@@ -281,7 +314,7 @@ def down():
 
 def status():
     print("container:", " ".join(container_state() or ["absent"]))
-    for name in (*RUNNERS, MIRROR_AGENT):
+    for name in (*RUNNERS, *CLEAN_RUNNER, MIRROR_AGENT):
         loaded = run(["launchctl", "print", f"gui/{os.getuid()}/{name}"], check=False).returncode == 0
         print(f"{name}:", "loaded" if loaded else "absent")
 

@@ -18,13 +18,14 @@ import (
 )
 
 const (
-	minioImage = "cgr.dev/chainguard/minio@sha256:cee9a8e35885e93f14b3cb32960e5017aff74e2adfb52ba87c65003b0163886b"
+	minioImage = "cgr.dev/chainguard/minio:latest@sha256:cee9a8e35885e93f14b3cb32960e5017aff74e2adfb52ba87c65003b0163886b"
 	minioUser  = "minioadmin"
 	bucket     = "listing-images"
 )
 
 func startStorage(t *testing.T) *objects.S3Storage {
 	t.Helper()
+	testkit.RequireDocker(t)
 	ctr, err := testcontainers.GenericContainer(t.Context(), testcontainers.GenericContainerRequest{
 		ContainerRequest: testcontainers.ContainerRequest{
 			Image:        minioImage,

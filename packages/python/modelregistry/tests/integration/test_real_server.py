@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 import shlex
+import shutil
 import subprocess
 import time
 import urllib.request
@@ -14,6 +15,8 @@ import yaml
 from mlflow import MlflowClient
 
 from modelregistry import seed, submit
+
+pytestmark = pytest.mark.skipif(shutil.which("docker") is None, reason="needs Docker")
 
 ROOT = Path(__file__).resolve().parents[5]
 BUCKET = "local/mlflow-artifacts"

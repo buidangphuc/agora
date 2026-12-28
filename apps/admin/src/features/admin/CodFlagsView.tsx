@@ -19,19 +19,23 @@ const OUTCOME_LABELS: Record<CodFlagRow["outcome"], string> = {
   ACTIONED: "Đã xử lý",
 };
 
-const COLUMNS: TableColumn<CodFlagRow>[] = [
-  {
-    key: "seller",
-    title: "Người bán",
-    render: (f) => (
+const sellerColumn = (link: boolean): TableColumn<CodFlagRow> => ({
+  key: "seller",
+  title: "Người bán",
+  render: (f) =>
+    link ? (
       <Link
         href={`/admin/users?query=${encodeURIComponent(f.sellerId)}`}
         variant="subtle"
       >
         {f.sellerId}
       </Link>
+    ) : (
+      <span className="font-mono">{f.sellerId}</span>
     ),
-  },
+});
+
+const COLUMNS: TableColumn<CodFlagRow>[] = [
   {
     key: "count",
     title: "Đơn hoàn ngoài hệ thống / đơn COD đã giao",
@@ -94,10 +98,14 @@ export function CodFlagsView({
   rows,
   nextCursor,
   status,
+  canDecide,
+  linkSeller,
 }: {
   rows: CodFlagRow[];
   nextCursor: string;
   status: CodFlagFilter;
+  canDecide: boolean;
+  linkSeller: boolean;
 }) {
   return (
     <div className="mx-auto max-w-6xl space-y-4 p-6">
@@ -120,7 +128,11 @@ export function CodFlagsView({
       <Card>
         <Table<CodFlagRow>
           caption="Người bán có tỷ lệ hoàn tiền COD ngoài hệ thống bất thường"
-          columns={[...COLUMNS, status === "OPEN" ? ACTIONS : DECISION]}
+          columns={[
+            sellerColumn(linkSeller),
+            ...COLUMNS,
+            ...(status !== "OPEN" ? [DECISION] : canDecide ? [ACTIONS] : []),
+          ]}
           dataSource={rows}
           rowKey="id"
           emptyText="Không có cảnh báo nào."

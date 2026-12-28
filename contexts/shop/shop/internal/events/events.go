@@ -36,7 +36,15 @@ func Status(s shop.Status) shopv1.ShopStatus {
 }
 
 func Changed(s shop.Shop) (outbox.Row, error) {
-	return row("ShopChanged", s.ID, strconv.FormatInt(s.Version, 10), s.UpdatedAt, &shopv1.ShopChanged{
+	return changed(s, strconv.FormatInt(s.Version, 10))
+}
+
+func Resent(s shop.Shop) (outbox.Row, error) {
+	return changed(s, strconv.FormatInt(s.Version, 10)+"\x00"+uuid.NewString())
+}
+
+func changed(s shop.Shop, discriminator string) (outbox.Row, error) {
+	return row("ShopChanged", s.ID, discriminator, s.UpdatedAt, &shopv1.ShopChanged{
 		ShopId:    s.ID,
 		OwnerId:   s.OwnerID,
 		Status:    Status(s.Status()),

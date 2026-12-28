@@ -17,7 +17,7 @@ Both follow the phases below, use the same gate and stop at the same human appro
 |---|---|---|---|
 | 1-3 | Initiative, Specify, Plan | `plans/<id>/plan.md` and `packages.md`: per package goal, steps, proof, dependencies, touched files, decisions. The OpenSpec change of a package is written first in its lane | the owner approves the plan |
 | 4 | Build | one agent per package, or per backend and web stage, writes the red test and then the code | red-first proof (job `tdd`) |
-| 5 | Verify | the jobs that the package selects in its lane; all jobs and the full e2e on the integrated tree | `ci_local.sh` and e2e green |
+| 5 | Verify | the CI of the changed parts, in the lane and on the integrated tree | the CI green; e2e on `dev` after the merge |
 | 6 | Review | another agent reviews each branch with a lens per package, at most 3 rounds | no open blocker or major finding |
 | 7 | Integrate | one integration branch, one draft PR per wave; changes archived on it before the PR | the owner merges |
 | 10 | Learn | `plans/<id>/run/wave-<N>.md` | every lesson has an outcome before the next wave starts |
@@ -37,7 +37,7 @@ The commands of phases 1 to 7 and 10 in this table are those of the initiative r
 | 2 | Specify | `openspec/changes/<slice>/` (proposal with `initiative: <id>`, NFR, Data classification, Threat model; EARS delta spec; tasks) | strict validate + lint + cross-check + Spec gate + **human lock** | `openspec validate <slice> --strict`; `$PY tools/asdlc/spec_lint.py <slice>`; `$PY tools/asdlc/cross_change_check.py --slices plans/<id>/slices.yaml`; `spec-quality-reviewer` |
 | 3 | Plan | tasks split into code track / e2e track | write-sets disjoint | `$PY tools/asdlc/validate_plan.py plans/<id>` |
 | 4 | Build | e2e red -> per task (unit red -> code -> green) -> e2e green | Task gate per task | skill `feature-run <change>`; `tools/asdlc/red_first.sh --base <ref>` |
-| 5 | Verify | gate green on this machine, before the PR | all default jobs of `ci_local.sh` | `tools/asdlc/ci_local.sh`; `make -C e2e features-check`, `make -C e2e spec-check CHANGE=<id>` |
+| 5 | Verify | CI green in the local Gitea, before the PR | the checks of the changed parts | `python3 tools/ci/push.py --github`; `make -C e2e features-check`, `make -C e2e spec-check CHANGE=<id>` |
 | 6 | Review | verdict table per FEATURES.yaml entry / scenario | Feature gate: every entry passes | `feature-reviewer` (+ `privacy-reviewer` if routing flags PII) |
 | 7 | Integrate | draft PR of `asdlc/<id>`; one fix = one commit | converge: features-check + e2e of the slices; the owner merges; full e2e on main | `openspec archive <change>` (human) |
 | 8 | Release | green build of the CI, then a release file per context in `dev` and in `staging`; image tag from the image id | `dev` healthy; e2e of the released services green in `staging`; rollback tried once | skill `release`; `tools/devenv/deploy.py dev <context>`, then `deploy.py staging <context>` ([release.md](release.md)) |
@@ -176,7 +176,7 @@ latency. It is never part of the gate of a PR.
 | Config (profile, routing) | `asdlc.config.yaml`, `tools/asdlc/asdlc_config.py` |
 | Reviewer checklists | `.claude/agents/{spec-quality,task,feature}-reviewer.md` |
 | Scripts and their tests | `tools/asdlc/`, `tools/asdlc/tests/`, `e2e/scripts/{features,spec_sync}.py` |
-| Gate | `tools/asdlc/ci_local.sh`; [ci.md](ci.md) |
+| CI | `tools/ci/`; [ci.md](ci.md) |
 | Agents / skills / hook | `.claude/agents/`, `.claude/skills/`, `.claude/hooks/guard-tests.sh` |
 | Spec template (NFR, Data classification, Threat model) | `openspec/schemas/spec-driven/templates/proposal.md`, `openspec/config.yaml` |
 | Plans and run state | `plans/<id>/`: `plan.md`, `packages.md`, `run/wave-<N>.md` (waves); `00-spec.md`, `slices.yaml`, `LOCK.md`, `run/` (initiatives) |

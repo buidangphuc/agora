@@ -1028,6 +1028,7 @@ var orderExisting = []string{
 	"CancelOrder", "ConfirmReceipt", "CalculateShippingFee", "PreviewCheckout", "GetSagaState", "ForceFailSaga",
 	"CreateReturnRequest", "GetReturnRequest", "UpdateReturnStatus", "ListOrderReturns", "CreateShipment",
 	"GetShipmentTracking", "GetUserObligations", "ListOrderMoney", "ListSellerCodFlags", "ResolveSellerCodFlag",
+	"ListOrdersForStaff", "ListReturnsForStaff",
 }
 
 // Scenario: Q7 referral welcome contract: HasCompletedOrder RPC exists

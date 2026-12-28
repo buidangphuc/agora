@@ -68,7 +68,7 @@ func notifSettings(port int, url, brokers string) config.Settings {
 		Postgres: sdkconfig.Postgres{URL: url},
 		Kafka:    sdkconfig.Kafka{Brokers: brokers},
 		Notification: config.Notification{
-			DomainAddr:           "127.0.0.1:1",
+			ShopAddr:             "127.0.0.1:1",
 			IdentityAddr:         "127.0.0.1:1",
 			LowStockThreshold:    5,
 			ListingTopic:         "listing.events",

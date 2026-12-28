@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import shutil
 import socket
 import subprocess
 import threading
@@ -17,6 +18,8 @@ from fakeredis import FakeAsyncRedis
 from app.modules.messaging.erasure.consumer import ErasureConsumer, build_topic_dlq
 from app.modules.messaging.kafka.consumer import build_aiokafka_consumer
 from tests.factories import build_test_settings
+
+pytestmark = pytest.mark.skipif(shutil.which("docker") is None, reason="needs Docker")
 
 INFRA = Path(__file__).resolve().parents[5] / "infra" / "compose" / "infra.yaml"
 IMAGE = yaml.safe_load(INFRA.read_text())["services"]["redpanda"]["image"]

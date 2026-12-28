@@ -17,6 +17,7 @@
     "listing.moderate",
     "order.admin_status_update",
     "order.force_fail",
+    "order.staff_view",
     "payment.admin_refund",
     "payment.refund_resolve",
     "payment.resolve_payout",

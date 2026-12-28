@@ -11,7 +11,7 @@ import (
 )
 
 type Notification struct {
-	DomainAddr   string `env:"UPSTREAM_LISTING_ADDR"`
+	ShopAddr     string `env:"UPSTREAM_SHOP_ADDR"`
 	IdentityAddr string `env:"UPSTREAM_IDENTITY_ADDR"`
 
 	LowStockThreshold int32 `env:"LOW_STOCK_THRESHOLD" default:"5"`
@@ -46,8 +46,8 @@ func (n Notification) ResolveFor(rt sdkconfig.Runtime) error {
 
 func (n Notification) Validate() error {
 	var errs []error
-	if n.DomainAddr == "" {
-		errs = append(errs, errors.New("UPSTREAM_LISTING_ADDR is required"))
+	if n.ShopAddr == "" {
+		errs = append(errs, errors.New("UPSTREAM_SHOP_ADDR is required"))
 	}
 	if n.IdentityAddr == "" {
 		errs = append(errs, errors.New("UPSTREAM_IDENTITY_ADDR is required"))

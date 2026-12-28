@@ -44,7 +44,7 @@ the cluster. The value of every record is an `EventEnvelope`.
 | `order.events` | `order` | `payment.settlement` (`order.events.payment-settlement.dlq`), `notification.order` (`order.events.dlq`), `referral.order` (`order.events.referral.dlq`), `search.indexer` (`search-indexer.order.events.dlq`), `analytics.tracking` (`analytics.events.dlq`), `analytics.ga4-relay` (`analytics.ga4-relay.dlq`) |
 | `payment.events` | `payment` | `order.payment` (`payment.events.dlq`), `promotion.payment` (`payment.events.promotion.dlq`) |
 | `engagement.events` | `engagement` | `order.dispute` (`engagement.events.order.dlq`), `search.indexer` (`search-indexer.engagement.events.dlq`), `analytics.engagement` (`engagement.events.analytics.dlq`) |
-| `shop.events` | `shop` | none yet |
+| `shop.events` | `shop` | `listing.shop` (`shop.events.listing.dlq`) |
 | `referral.events` | `referral` | `promotion.referral` (`referral.events.promotion.dlq`), `notification.referral` (`referral.events.notification.dlq`) |
 | `chat.events` | `chat` | `notification.chat` (`chat.events.dlq`) |
 | `identity.events` | `identity` | one erasure group per service that holds user data (`identity.events.<service>.dlq`), `listing.identity` (`identity.events.dlq`), `payment.account-status` (`identity.events.payment-status.dlq`), `promotion.identity` (`identity.events.promotion.dlq`), `promotion.account-status` (`identity.events.promotion-status.dlq`), `referral.identity` (`identity.events.referral-signup.dlq`), and the gateway, which reads the topic without a group to fill its list of revoked sessions |

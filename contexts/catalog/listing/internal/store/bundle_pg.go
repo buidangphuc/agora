@@ -30,8 +30,8 @@ func scanBundle(row pgx.Row, b *Bundle) error {
 
 // Create inserts a new bundle and returns the stored row, or ErrSellerErased.
 func (r *PostgresBundleRepository) Create(ctx context.Context, b Bundle) (Bundle, error) {
-	const q = `INSERT INTO bundles (id, seller_id, title, listing_ids, bundle_price)
-		VALUES ($1, $2, $3, $4, $5)
+	const q = `INSERT INTO bundles (id, seller_id, title, listing_ids, bundle_price, shop_id)
+		VALUES ($1, $2, $3, $4, $5, (SELECT shop_id FROM shops_copy WHERE owner_id = $2))
 		RETURNING ` + bundleColumns
 	listingIDs := b.ListingIDs
 	if listingIDs == nil {

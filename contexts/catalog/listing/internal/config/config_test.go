@@ -19,8 +19,8 @@ var managedKeys = []string{
 	"ENV", "LOG_LEVEL", "LOG_JSON", "GRPC_HOST", "GRPC_PORT", "SHUTDOWN_GRACE", "SHUTDOWN_DRAIN_DELAY",
 	"GRPC_REFLECTION_ENABLED", "DATABASE_URL", "DB_MAX_CONNS", "KAFKA_BROKERS", "LOG_KEY_FP_SECRET",
 	"OTEL_ENABLED", "OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_SERVICE_NAME", "OUTBOX_POLL_INTERVAL",
-	"OUTBOX_BATCH_SIZE", "OUTBOX_CLAIM_LOCK", "UPSTREAM_AUDIT_ADDR", "UPSTREAM_AI_ADDR", "UPSTREAM_PROMOTION_ADDR",
-	"UPSTREAM_AI_TIMEOUT_SECONDS", "KAFKA_LISTING_TOPIC", "KAFKA_IDENTITY_TOPIC", "KAFKA_IDENTITY_GROUP", "KAFKA_ERASURE_GROUP",
+	"OUTBOX_BATCH_SIZE", "OUTBOX_CLAIM_LOCK", "UPSTREAM_AUDIT_ADDR", "UPSTREAM_AI_ADDR", "UPSTREAM_PROMOTION_ADDR", "UPSTREAM_SHOP_ADDR",
+	"UPSTREAM_AI_TIMEOUT_SECONDS", "KAFKA_LISTING_TOPIC", "KAFKA_IDENTITY_TOPIC", "KAFKA_IDENTITY_GROUP", "KAFKA_ERASURE_GROUP", "KAFKA_SHOP_TOPIC", "KAFKA_SHOP_GROUP",
 	"STORAGE_ENDPOINT", "STORAGE_BUCKET", "STORAGE_ACCESS_KEY", "STORAGE_SECRET_KEY", "STORAGE_REGION",
 	"STORAGE_USE_SSL", "STORAGE_PUBLIC_BASE_URL", "RESERVATION_TTL", "RESERVATION_SWEEP_INTERVAL",
 	"SCREEN_TERMS_FILE", "DATABASE_ENABLED", "KAFKA_ENABLED", "OUTBOX_ENABLED", "IDENTITY_CONSUMER_ENABLED",
@@ -46,6 +46,7 @@ func localEnv(t *testing.T) {
 	t.Setenv("UPSTREAM_AUDIT_ADDR", "audit:50066")
 	t.Setenv("UPSTREAM_AI_ADDR", "ai:50051")
 	t.Setenv("UPSTREAM_PROMOTION_ADDR", "promotion:50061")
+	t.Setenv("UPSTREAM_SHOP_ADDR", "shop:50068")
 }
 
 func strictEnv(t *testing.T, env string) {
@@ -151,6 +152,12 @@ func TestLoadDefaultsFilledLocally(t *testing.T) {
 	if got := valueByEnv(t, s, "KAFKA_IDENTITY_GROUP"); got != "listing.identity" {
 		t.Errorf("KAFKA_IDENTITY_GROUP = %v", got)
 	}
+	if got := valueByEnv(t, s, "KAFKA_SHOP_TOPIC"); got != "shop.events" {
+		t.Errorf("KAFKA_SHOP_TOPIC = %v", got)
+	}
+	if got := valueByEnv(t, s, "KAFKA_SHOP_GROUP"); got != "listing.shop" {
+		t.Errorf("KAFKA_SHOP_GROUP = %v", got)
+	}
 	if got := valueByEnv(t, s, "UPSTREAM_AI_TIMEOUT_SECONDS"); got != float64(2) {
 		t.Errorf("UPSTREAM_AI_TIMEOUT_SECONDS = %v, want 2", got)
 	}
@@ -230,7 +237,7 @@ func TestStrictEnvReportsSDKRefusalsWithoutDatabaseURL(t *testing.T) {
 
 func TestUpstreamAddressesRequiredInEveryEnv(t *testing.T) {
 	for _, env := range []string{"local", "test"} {
-		for _, key := range []string{"UPSTREAM_AI_ADDR", "UPSTREAM_AUDIT_ADDR", "UPSTREAM_PROMOTION_ADDR"} {
+		for _, key := range []string{"UPSTREAM_AI_ADDR", "UPSTREAM_AUDIT_ADDR", "UPSTREAM_PROMOTION_ADDR", "UPSTREAM_SHOP_ADDR"} {
 			localEnv(t)
 			t.Setenv("ENV", env)
 			unset(t, key)

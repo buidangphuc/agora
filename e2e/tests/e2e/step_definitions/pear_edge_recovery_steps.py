@@ -72,7 +72,7 @@ def recreate_payment(world: World) -> None:
         text=True,
         timeout=180,
     )
-    probe_image = os.getenv("PROBE_IMAGE", "python:3.12-alpine")
+    probe_image = os.getenv("PROBE_IMAGE", "python:3.12-alpine@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc")
     subprocess.run(
         [
             "docker",

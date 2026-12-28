@@ -24,7 +24,7 @@ spec:
       securityContext: { fsGroup: 10001 }
       containers:
         - name: flipt
-          image: flipt/flipt:v1.54.0
+          image: flipt/flipt:v1.54.0@sha256:8c514f5d92a34b18385a9af9205db882ef648eaf8586b36e41840dcd63f35df0
           ports:
             - { name: http, containerPort: 8080 }
             - { name: grpc, containerPort: 9000 }

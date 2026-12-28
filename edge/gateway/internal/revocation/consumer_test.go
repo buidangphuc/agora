@@ -245,7 +245,8 @@ func TestCaughtUpWaitsForExistingRecords(t *testing.T) {
 
 func TestCaughtUpStaysAfterBrokerOutage(t *testing.T) {
 	ctx := context.Background()
-	ctr, err := tcredpanda.Run(ctx, "docker.redpanda.com/redpandadata/redpanda:v24.3.1", tcredpanda.WithAutoCreateTopics())
+	testkit.RequireDocker(t)
+	ctr, err := tcredpanda.Run(ctx, "redpandadata/redpanda:v24.3.1@sha256:f2f8bb89f1a0747cc6f86440cb3a0916e981e136e1d72392bab179f73492fb0f", tcredpanda.WithAutoCreateTopics())
 	if ctr != nil {
 		t.Cleanup(func() { _ = testcontainers.TerminateContainer(ctr) })
 	}

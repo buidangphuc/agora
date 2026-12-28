@@ -11,8 +11,9 @@ import (
 )
 
 type InMemoryPaymentRepository struct {
-	mu   sync.RWMutex
-	data map[string]store.PaymentTransaction
+	mu       sync.RWMutex
+	settling sync.Mutex
+	data     map[string]store.PaymentTransaction
 }
 
 func NewInMemoryPaymentRepository() *InMemoryPaymentRepository {
@@ -114,6 +115,8 @@ func (r *InMemoryPaymentRepository) updateStatusFromSettleable(id string, status
 
 // CancelUnpaid is the in-memory compare-and-set PENDING|FAILED -> CANCELLED.
 func (r *InMemoryPaymentRepository) CancelUnpaid(_ context.Context, orderID string) (store.CancelUnpaidOutcome, error) {
+	r.settling.Lock()
+	defer r.settling.Unlock()
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	outcome := store.CancelAbsent

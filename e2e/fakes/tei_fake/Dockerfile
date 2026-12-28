@@ -1,6 +1,6 @@
 # Deterministic, fault-injecting TEI-compatible fake (changes add-platform-modelserve and
 # add-hybrid-retrieval-platform e2e track). Build context: e2e/fakes/tei_fake
-FROM python:3.12-alpine
+FROM python:3.12-alpine@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 WORKDIR /app
 COPY server.py .

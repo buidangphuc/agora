@@ -3,7 +3,7 @@
 # with no cluster; it only needs a Java runtime on PATH. (The former bitnami/spark
 # base is no longer published on Docker Hub.) Spark 3.5 supports Java 17.
 # The container's entrypoint IS the job (a CronJob invokes it); there is no server.
-FROM python:3.11-slim-bookworm
+FROM python:3.11-slim-bookworm@sha256:239247b4474bd06f64928957080b8b3f0e6b889288c1d1c9cbe77ad489628254
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends openjdk-17-jre-headless procps \
@@ -23,7 +23,7 @@ WORKDIR /repo/contexts/ai/recsys
 # the image keeps the layout of the monorepo under /repo.
 COPY packages/python/modelregistry/ /repo/packages/python/modelregistry/
 COPY contexts/ai/recsys/pyproject.toml contexts/ai/recsys/uv.lock ./
-RUN --mount=from=ghcr.io/astral-sh/uv:0.5.4,source=/uv,target=/usr/local/bin/uv \
+RUN --mount=from=ghcr.io/astral-sh/uv:0.5.4@sha256:5436c72d52c9c0d011010ce68f4c399702b3b0764adcf282fe0e546f20ebaef6,source=/uv,target=/usr/local/bin/uv \
     uv sync --frozen --no-install-project
 
 COPY contexts/ai/recsys/recsys/ ./recsys/

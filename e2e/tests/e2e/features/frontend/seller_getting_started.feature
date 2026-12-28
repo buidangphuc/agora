@@ -6,7 +6,7 @@ Feature: Seller getting-started checklist on /seller (seller-getting-started, in
   scenario and data is seeded through the real gateway API.
 
   Scenario: Getting started: a new seller completes the steps in the browser
-    Given a seller is signed in the seller app
+    Given a seller without a shop is signed in the seller app
     When the seller opens the seller centre
     Then the getting-started card shows exactly four steps, all not done, with links "/seller/shop", "/seller/shop", "/seller/new", "/seller/marketing"
     And no getting-started step mentions KYC

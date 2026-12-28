@@ -13,6 +13,7 @@ import gitea
 
 MODES = ("auto", "manual")
 AUTOMATIC = ("dev",)
+FIRST = (deploy.PLATFORM, "audit", "identity", "payment", "shop")
 PLATFORM_MODE = "manual"
 CHANGED = "changed"
 CODE = ("*.go", "*.py", "*.ts", "*.tsx", "*.js", "*.mjs", "*.json", "*.toml")
@@ -56,7 +57,7 @@ def ci_errors(root, name, needed):
     data = yaml.safe_load((root / path).read_text())
     if not isinstance(data, dict) or not isinstance(data.get("environments"), dict):
         return [f"{path} is not a mapping with environments"]
-    found = [f"{path}: unknown key {key}" for key in data if key != "environments"]
+    found = [f"{path}: unknown key {key}" for key in data if key not in ("checks", "environments")]
     for env, entry in data["environments"].items():
         if env not in needed:
             found.append(f"{path}: {name} has no settings in environment {env}")
@@ -161,8 +162,8 @@ def auto(env, root=ae.REPO):
         return
     known = {deploy.PLATFORM: [], **services(root, env)}
     wanted = gitea.read(lambda tree: [n for n, names in known.items() if due(root, env, n, names, list(deploy.history(tree, env, n)))])
-    failed, off = [], False
-    for name in wanted:
+    failed, off, released = [], False, {}
+    for name in sorted(wanted, key=lambda n: FIRST.index(n) if n in FIRST else len(FIRST)):
         if mode(root, name, env) == "manual":
             print(f"pipeline: {name} waits for the form")
             continue
@@ -170,7 +171,7 @@ def auto(env, root=ae.REPO):
             break
         print(f"pipeline: releasing {name}", flush=True)
         try:
-            deploy.deploy(env, [name], root, may_switch=False)
+            released.update(deploy.deploy(env, [name], root, may_switch=False, e2e=False))
         except deploy.EnvironmentOff as e:
             print(e, flush=True)
             off = True
@@ -182,8 +183,11 @@ def auto(env, root=ae.REPO):
             failed.append(name)
             if name == deploy.PLATFORM:
                 break
-    if failed:
-        sys.exit(f"pipeline: not released: {' '.join(failed)}")
+    red = ""
+    if released and not off and not (off := not is_on(env)):
+        red = deploy.red_after_release(root, env, released)
+    if wrong := [*([f"not released: {' '.join(failed)}"] if failed else []), *([red] if red else [])]:
+        sys.exit(f"pipeline: {'; '.join(wrong)}")
     if off:
         print(f"pipeline: {env} is off; nothing more is released")
         return

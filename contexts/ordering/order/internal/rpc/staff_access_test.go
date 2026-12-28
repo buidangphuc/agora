@@ -1,0 +1,329 @@
+package rpc_test
+
+import (
+	"context"
+	"fmt"
+	"slices"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
+	"github.com/buidangphuc/agora/contexts/ordering/order/internal/order"
+	"github.com/buidangphuc/agora/contexts/ordering/order/internal/rpc"
+	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
+	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store/fake"
+	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
+)
+
+var orderPermissions = []string{
+	staffperm.OrderView, staffperm.OrderEdit, staffperm.OrderForceCancel,
+	staffperm.ReturnView, staffperm.ReturnDecide,
+	staffperm.CodFlagView, staffperm.CodFlagDecide,
+}
+
+var rigSeq atomic.Int64
+
+type staffRig struct {
+	h       *rpc.OrderHandler
+	audit   *fakeAudit
+	orders  *fake.InMemoryOrderRepository
+	ships   *fake.InMemoryShipmentRepository
+	returns *fake.InMemoryReturnRepository
+	flags   *store.PostgresCodFlagRepository
+	flagID  string
+}
+
+func newStaffRig(t *testing.T, outbox *pgOutbox) staffRig {
+	t.Helper()
+	ships := fake.NewInMemoryShipmentRepository()
+	orders := fake.NewInMemoryOrderRepositoryWith(ships)
+	returns := fake.NewInMemoryReturnRepository()
+	returns.SetOrderSource(orders)
+	paid := time.Now().Add(-time.Hour)
+	for id, st := range map[string]store.OrderStatus{
+		"ord_paid": store.OrderStatusPaid, "ord_done": store.OrderStatusShipped, "ord_open": store.OrderStatusPending,
+	} {
+		if _, err := orders.CreateOrder(t.Context(), store.Order{
+			ID: id, BuyerID: "buyer_1", SellerID: "seller_1", Status: st, TotalAmount: 500000, PaidAt: &paid,
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := ships.CreateShipment(t.Context(), store.Shipment{ID: "shp_1", OrderID: "ord_done", Carrier: "SPX", TrackingCode: "T1"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := returns.CreateReturn(t.Context(), store.OrderReturn{
+		ID: "ret_1", OrderID: "ord_done", BuyerID: "buyer_1", SellerID: "seller_1",
+		Reason: "r", RefundAmount: 1000, Status: store.ReturnStatusPending,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	flags := store.NewPostgresCodFlagRepository(outbox.pool)
+	flagID := fmt.Sprintf("flag_%d", rigSeq.Add(1))
+	if _, err := outbox.pool.Exec(t.Context(), `INSERT INTO seller_cod_flags
+		(id, seller_id, settled_count, delivered_count, window_start, created_at)
+		VALUES ($1, $1, 5, 6, now(), now())`, flagID); err != nil {
+		t.Fatal(err)
+	}
+	w := &fakeAudit{}
+	svc := newSvc(t, orders, nil, returns, ships, nil, nil, nil, order.WithCodFlags(flags))
+	return staffRig{
+		h: newHandler(t, svc, nil, nil, withAudit(w)), audit: w,
+		orders: orders, ships: ships, returns: returns, flags: flags, flagID: flagID,
+	}
+}
+
+type staffCall struct {
+	name, permission string
+	call             func(context.Context, staffRig) error
+}
+
+var staffCalls = []staffCall{
+	{"GetOrder", staffperm.OrderView, func(ctx context.Context, r staffRig) error {
+		_, err := r.h.GetOrder(ctx, &orderv1.GetOrderRequest{Id: "ord_paid"})
+		return err
+	}},
+	{"GetShipmentTracking", staffperm.OrderView, func(ctx context.Context, r staffRig) error {
+		_, err := r.h.GetShipmentTracking(ctx, &orderv1.GetShipmentTrackingRequest{OrderId: "ord_done"})
+		return err
+	}},
+	{"GetSagaState", staffperm.OrderView, func(ctx context.Context, r staffRig) error {
+		_, err := r.h.GetSagaState(ctx, &orderv1.GetSagaStateRequest{OrderId: "ord_paid"})
+		return err
+	}},
+	{"UpdateOrderStatus", staffperm.OrderEdit, func(ctx context.Context, r staffRig) error {
+		_, err := r.h.UpdateOrderStatus(ctx, ship("ord_paid"))
+		return err
+	}},
+	{"CreateShipment", staffperm.OrderEdit, func(ctx context.Context, r staffRig) error {
+		_, err := r.h.CreateShipment(ctx, shipReq("ord_paid", "SPX"))
+		return err
+	}},
+	{"ForceFailSaga", staffperm.OrderForceCancel, func(ctx context.Context, r staffRig) error {
+		_, err := r.h.ForceFailSaga(ctx, &orderv1.ForceFailSagaRequest{OrderId: "ord_open"})
+		return err
+	}},
+	{"GetReturnRequest", staffperm.ReturnView, func(ctx context.Context, r staffRig) error {
+		_, err := r.h.GetReturnRequest(ctx, &orderv1.GetReturnRequestRequest{Id: "ret_1"})
+		return err
+	}},
+	{"ListOrderReturns", staffperm.ReturnView, func(ctx context.Context, r staffRig) error {
+		_, err := r.h.ListOrderReturns(ctx, &orderv1.ListOrderReturnsRequest{OrderId: "ord_done"})
+		return err
+	}},
+	{"UpdateReturnStatus", staffperm.ReturnDecide, func(ctx context.Context, r staffRig) error {
+		_, err := r.h.UpdateReturnStatus(ctx, &orderv1.UpdateReturnStatusRequest{Id: "ret_1", Status: orderv1.ReturnStatus_RETURN_STATUS_APPROVED})
+		return err
+	}},
+	{"ListSellerCodFlags", staffperm.CodFlagView, func(ctx context.Context, r staffRig) error {
+		_, err := r.h.ListSellerCodFlags(ctx, &orderv1.ListSellerCodFlagsRequest{Status: flagOpen})
+		return err
+	}},
+	{"ResolveSellerCodFlag", staffperm.CodFlagDecide, func(ctx context.Context, r staffRig) error {
+		_, err := r.h.ResolveSellerCodFlag(ctx, &orderv1.ResolveSellerCodFlagRequest{Id: r.flagID, Outcome: flagDismissed, Note: "n"})
+		return err
+	}},
+	{"ListOrdersForStaff", staffperm.OrderView, func(ctx context.Context, r staffRig) error {
+		_, err := r.h.ListOrdersForStaff(ctx, &orderv1.ListOrdersForStaffRequest{})
+		return err
+	}},
+	{"ListReturnsForStaff", staffperm.ReturnView, func(ctx context.Context, r staffRig) error {
+		_, err := r.h.ListReturnsForStaff(ctx, &orderv1.ListReturnsForStaffRequest{})
+		return err
+	}},
+}
+
+func serviceWith(scopes ...string) context.Context {
+	return withPrincipal(context.Background(), &commonv1.Principal{
+		Id: "svc", Type: commonv1.PrincipalType_PRINCIPAL_TYPE_SERVICE, Scopes: scopes,
+	})
+}
+
+func TestEachPermissionOpensItsOwnCalls(t *testing.T) {
+	outbox := newPGOutbox(t.Context(), t)
+	type caller struct {
+		ctx        context.Context
+		permission string
+		refusal    codes.Code
+	}
+	callers := map[string]caller{
+		"visitor":            {context.Background(), "", codes.Unauthenticated},
+		"stranger":           {scopedUser("stranger"), "", codes.PermissionDenied},
+		"old admin scopes":   {scopedUser("ops", "admin", "order.admin"), "", codes.PermissionDenied},
+		"service with names": {serviceWith(orderPermissions...), "", codes.PermissionDenied},
+	}
+	for _, p := range orderPermissions {
+		callers["member with "+p] = caller{scopedUser("member_1", p), p, codes.PermissionDenied}
+	}
+	for name, c := range callers {
+		for _, rc := range staffCalls {
+			t.Run(name+"/"+rc.name, func(t *testing.T) {
+				want := c.refusal
+				if c.permission == rc.permission {
+					want = codes.OK
+				}
+				if got := status.Code(rc.call(c.ctx, newStaffRig(t, outbox))); got != want {
+					t.Fatalf("code = %v, want %v", got, want)
+				}
+			})
+		}
+	}
+}
+
+func TestTheOwnersOfAnOrderNeedNoPermission(t *testing.T) {
+	outbox := newPGOutbox(t.Context(), t)
+	allowed := map[string][]string{
+		"buyer_1":  {"GetOrder", "GetShipmentTracking", "GetSagaState", "GetReturnRequest", "ListOrderReturns"},
+		"seller_1": {"GetOrder", "GetShipmentTracking", "UpdateOrderStatus", "CreateShipment", "GetReturnRequest", "ListOrderReturns", "UpdateReturnStatus"},
+	}
+	for user, names := range allowed {
+		for _, rc := range staffCalls {
+			t.Run(user+"/"+rc.name, func(t *testing.T) {
+				r := newStaffRig(t, outbox)
+				want := codes.PermissionDenied
+				if slices.Contains(names, rc.name) {
+					want = codes.OK
+				}
+				if got := status.Code(rc.call(scopedUser(user), r)); got != want {
+					t.Fatalf("code = %v, want %v", got, want)
+				}
+				if r.audit.n() != 0 {
+					t.Fatalf("audit calls = %+v, want none", r.audit.calls)
+				}
+			})
+		}
+	}
+}
+
+func TestTheOwnerOfTheMarketplaceMayDoAll(t *testing.T) {
+	outbox := newPGOutbox(t.Context(), t)
+	owner := scopedUser("owner_1", append(staffperm.All(), "admin", "order.admin")...)
+	for _, rc := range staffCalls {
+		t.Run(rc.name, func(t *testing.T) {
+			if err := rc.call(owner, newStaffRig(t, outbox)); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
+func TestEveryStaffChangeIsAuditedFirst(t *testing.T) {
+	outbox := newPGOutbox(t.Context(), t)
+	orderStatus := func(r staffRig, id string) string {
+		o, err := r.orders.GetOrder(context.Background(), id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return fmt.Sprint(o.Status)
+	}
+	changes := map[string]struct {
+		state func(staffRig) string
+		want  func(staffRig) auditCall
+	}{
+		"UpdateOrderStatus": {
+			func(r staffRig) string { return orderStatus(r, "ord_paid") },
+			func(staffRig) auditCall {
+				return auditCall{"member_1", "order.admin_status_update", "order", "ord_paid", map[string]string{"seller_id": "seller_1", "to_status": "ORDER_STATUS_SHIPPED"}}
+			},
+		},
+		"CreateShipment": {
+			func(r staffRig) string { return orderStatus(r, "ord_paid") },
+			func(staffRig) auditCall {
+				return auditCall{"member_1", "shipment.admin_create", "order", "ord_paid", map[string]string{"carrier": "SPX"}}
+			},
+		},
+		"UpdateReturnStatus": {
+			func(r staffRig) string {
+				ret, err := r.returns.GetReturn(context.Background(), "ret_1")
+				if err != nil {
+					t.Fatal(err)
+				}
+				return fmt.Sprint(ret.Status)
+			},
+			func(staffRig) auditCall {
+				return auditCall{"member_1", "return.admin_status_update", "return_request", "ret_1", map[string]string{"order_id": "ord_done", "to_status": "RETURN_STATUS_APPROVED"}}
+			},
+		},
+		"ForceFailSaga": {
+			func(r staffRig) string { return orderStatus(r, "ord_open") },
+			func(staffRig) auditCall {
+				return auditCall{"member_1", "order.force_fail", "order", "ord_open", map[string]string{"fail_step": "unspecified"}}
+			},
+		},
+		"ResolveSellerCodFlag": {
+			func(r staffRig) string {
+				f, err := r.flags.GetCodFlag(context.Background(), r.flagID)
+				if err != nil {
+					t.Fatal(err)
+				}
+				return f.Status
+			},
+			func(r staffRig) auditCall {
+				return auditCall{"member_1", "return.cod_flag_resolve", "user", r.flagID, map[string]string{"flag_id": r.flagID, "outcome": "dismissed"}}
+			},
+		},
+	}
+	for _, rc := range staffCalls {
+		change, ok := changes[rc.name]
+		if !ok {
+			continue
+		}
+		t.Run(rc.name, func(t *testing.T) {
+			r := newStaffRig(t, outbox)
+			before := change.state(r)
+			if err := rc.call(scopedUser("member_1", rc.permission), r); err != nil {
+				t.Fatal(err)
+			}
+			wantAudit(t, r.audit, change.want(r))
+			if change.state(r) == before {
+				t.Fatal("nothing changed")
+			}
+
+			down := newStaffRig(t, outbox)
+			down.audit.err = errAuditDown
+			before = change.state(down)
+			wantCode(t, rc.call(scopedUser("member_1", rc.permission), down), codes.Unavailable)
+			if got := change.state(down); got != before {
+				t.Fatalf("state = %s, want %s", got, before)
+			}
+		})
+	}
+	t.Run("a seller who holds the permission", func(t *testing.T) {
+		r := newStaffRig(t, outbox)
+		if _, err := r.h.UpdateOrderStatus(scopedUser("seller_1", staffperm.OrderEdit), ship("ord_paid")); err != nil {
+			t.Fatal(err)
+		}
+		if r.audit.n() != 1 {
+			t.Fatalf("audit calls = %d, want 1", r.audit.n())
+		}
+	})
+}
+
+func TestAnOpenedOrderIsAudited(t *testing.T) {
+	r := newStaffRig(t, newPGOutbox(t.Context(), t))
+	member := scopedUser("member_1", staffperm.OrderView)
+	for _, ctx := range []context.Context{member, scopedUser("buyer_1"), scopedUser("seller_1"), serviceWith("order.read")} {
+		if _, err := r.h.GetOrder(ctx, &orderv1.GetOrderRequest{Id: "ord_paid"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	wantAudit(t, r.audit, auditCall{Actor: "member_1", Action: "order.staff_view", TargetType: "order", TargetID: "ord_paid"})
+}
+
+func TestAnOrderIsNotOpenedWithoutAudit(t *testing.T) {
+	r := newStaffRig(t, newPGOutbox(t.Context(), t))
+	r.audit.err = errAuditDown
+	resp, err := r.h.GetOrder(scopedUser("member_1", staffperm.OrderView), &orderv1.GetOrderRequest{Id: "ord_paid"})
+	wantCode(t, err, codes.Unavailable)
+	if resp != nil {
+		t.Fatalf("resp = %v, want none", resp)
+	}
+	if _, err := r.h.GetOrder(scopedUser("buyer_1"), &orderv1.GetOrderRequest{Id: "ord_paid"}); err != nil {
+		t.Fatal(err)
+	}
+}

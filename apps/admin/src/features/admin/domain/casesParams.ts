@@ -1,4 +1,4 @@
-const TABS = ["reports", "queue", "kyc", "referral", "cod"] as const;
+const TABS = ["reports", "queue", "kyc", "referral"] as const;
 
 export type CasesTab = (typeof TABS)[number];
 export type CasesStatus = "OPEN" | "ACTIONED" | "DISMISSED";

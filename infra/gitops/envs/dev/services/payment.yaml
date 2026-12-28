@@ -1,5 +1,6 @@
 env:
   MOCK_DATA: payment-provider
+  PAYMENT_SWEEP_INTERVAL: 2s
 secrets:
   enabled: true
   extraKeys: [MOCK_PROVIDER_SECRET]

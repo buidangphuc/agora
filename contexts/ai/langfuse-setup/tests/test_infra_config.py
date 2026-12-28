@@ -56,8 +56,8 @@ def test_langfuse_images_are_the_recorded_version():
     recorded = json.loads(fixture.read_text())["langfuse_version"]
     services = _services()
     assert recorded == "4.88.0"
-    assert services["langfuse-web"]["image"] == f"langfuse/langfuse:{recorded}"
-    assert services["langfuse-worker"]["image"] == f"langfuse/langfuse-worker:{recorded}"
+    assert services["langfuse-web"]["image"].partition("@")[0] == f"langfuse/langfuse:{recorded}"
+    assert services["langfuse-worker"]["image"].partition("@")[0] == f"langfuse/langfuse-worker:{recorded}"
 
 
 def test_minio_init_creates_langfuse_events_bucket():

@@ -25,7 +25,7 @@ func (w *PgTxWriter) HoldSellerListings(ctx context.Context, userID, eventID str
 			WHERE seller_id = $1 AND status IN ('published', 'pending_review')
 			ORDER BY id LIMIT $2 FOR UPDATE)
 		RETURNING ` + listingColumns
-	return w.applySellerStatus(ctx, userID, eventID, changedAt, enqueue, sql)
+	return w.applySellerStatus(ctx, userID, eventID, changedAt, true, enqueue, sql)
 }
 
 // RestoreSellerListings returns a seller's held listings to held_prior_status;
@@ -37,10 +37,10 @@ func (w *PgTxWriter) RestoreSellerListings(ctx context.Context, userID, eventID 
 			WHERE seller_id = $1 AND status = 'held' AND held_prior_status IS NOT NULL
 			ORDER BY id LIMIT $2 FOR UPDATE)
 		RETURNING ` + listingColumns
-	return w.applySellerStatus(ctx, userID, eventID, changedAt, enqueue, sql)
+	return w.applySellerStatus(ctx, userID, eventID, changedAt, false, enqueue, sql)
 }
 
-func (w *PgTxWriter) applySellerStatus(ctx context.Context, userID, eventID string, changedAt time.Time, enqueue EnqueueFn, batchSQL string) (int, error) {
+func (w *PgTxWriter) applySellerStatus(ctx context.Context, userID, eventID string, changedAt time.Time, held bool, enqueue EnqueueFn, batchSQL string) (int, error) {
 	tx, err := w.pool.Begin(ctx)
 	if err != nil {
 		return 0, fmt.Errorf("begin tx: %w", err)
@@ -59,9 +59,9 @@ func (w *PgTxWriter) applySellerStatus(ctx context.Context, userID, eventID stri
 	if tag.RowsAffected() == 0 || erased {
 		return 0, tx.Commit(ctx)
 	}
-	tag, err = tx.Exec(ctx, `INSERT INTO seller_status_applied (user_id, changed_at) VALUES ($1, $2)
-		ON CONFLICT (user_id) DO UPDATE SET changed_at = EXCLUDED.changed_at
-		WHERE seller_status_applied.changed_at < EXCLUDED.changed_at`, userID, changedAt)
+	tag, err = tx.Exec(ctx, `INSERT INTO seller_status_applied (user_id, changed_at, account_held) VALUES ($1, $2, $3)
+		ON CONFLICT (user_id) DO UPDATE SET changed_at = EXCLUDED.changed_at, account_held = EXCLUDED.account_held
+		WHERE seller_status_applied.changed_at < EXCLUDED.changed_at`, userID, changedAt, held)
 	if err != nil {
 		return 0, fmt.Errorf("record seller status: %w", err)
 	}

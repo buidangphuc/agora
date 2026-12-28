@@ -1,3 +1,27 @@
+checks:
+  go: default
+  python:
+    ai:
+      - uv sync -q --frozen --dev --all-extras --python 3.12
+      - uv run --all-extras python -m scripts.gen_proto
+      - uv run ruff format --check app tests scripts
+      - uv run ruff check app tests scripts
+      - uv run --all-extras pyright --project pyproject.toml
+      - uv run --all-extras python -m scripts.check_env_example
+      - uv run --all-extras pytest -q --cov=app --cov-report=term-missing:skip-covered --cov-fail-under=80
+      - make eval UV_RUN="uv run --env-file .env.example --all-extras"
+    recsys:
+      - uv sync -q --frozen --all-extras --python 3.11
+      - make compile lint check-env test-host eval
+    modelserve:
+      - uv sync -q --frozen --all-extras --python 3.12
+      - make lint test
+    featurestore:
+      - uv sync -q --frozen --all-extras --python 3.12
+      - uv run --frozen --all-extras pytest -q
+    langfuse-setup:
+      - uv sync -q --frozen --all-extras --python 3.12
+      - uv run --frozen --all-extras pytest -q
 environments:
-  dev: { deploy: manual }
+  dev: { deploy: auto }
   staging: { deploy: manual }

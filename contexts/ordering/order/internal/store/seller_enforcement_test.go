@@ -17,14 +17,14 @@ type sellerBanRepo interface {
 
 func eachBanRepo(t *testing.T, run func(t *testing.T, repo sellerBanRepo)) {
 	t.Helper()
-	for name, open := range map[string]func() sellerBanRepo{
-		"postgres": func() sellerBanRepo {
+	for name, open := range map[string]func(*testing.T) sellerBanRepo{
+		"postgres": func(t *testing.T) sellerBanRepo {
 			pool := pgPool(t)
 			return store.NewPostgresOrderRepository(pool, newOutbox(t, pool))
 		},
-		"fake": func() sellerBanRepo { return fake.NewInMemoryOrderRepository() },
+		"fake": func(*testing.T) sellerBanRepo { return fake.NewInMemoryOrderRepository() },
 	} {
-		t.Run(name, func(t *testing.T) { run(t, open()) })
+		t.Run(name, func(t *testing.T) { run(t, open(t)) })
 	}
 }
 

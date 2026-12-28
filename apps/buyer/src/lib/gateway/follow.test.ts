@@ -16,7 +16,7 @@ vi.mock("./session.js", () => ({
 
 function stubEngagement(
   rpcs: Record<string, ReturnType<typeof vi.fn>>,
-  batchGetStorefronts: ReturnType<typeof vi.fn> = vi
+  batchGetShops: ReturnType<typeof vi.fn> = vi
     .fn()
     .mockResolvedValue({ shops: [] }),
 ) {
@@ -29,9 +29,9 @@ function stubEngagement(
   };
   vi.mocked(makeClients).mockReturnValue({
     engagement,
-    listing: { batchGetStorefronts },
+    shop: { batchGetShops },
   } as never);
-  return Object.assign(engagement, { batchGetStorefronts });
+  return Object.assign(engagement, { batchGetShops });
 }
 
 beforeEach(() => vi.clearAllMocks());
@@ -70,18 +70,18 @@ describe("follow-seller gateway wrappers", () => {
       },
       vi.fn().mockResolvedValue({
         shops: [
-          { sellerId: "a", displayName: "Shop Alpha", slug: "a" },
-          { sellerId: "c", displayName: "Shop Gamma", slug: "c" },
+          { shopId: "sh-a", ownerId: "a", name: "Shop Alpha" },
+          { shopId: "sh-c", ownerId: "c", name: "Shop Gamma" },
         ],
       }),
     );
     await expect(listFollowedSellers()).resolves.toEqual([
-      { sellerId: "a", displayName: "Shop Alpha" },
+      { sellerId: "a", displayName: "Shop Alpha", shopId: "sh-a" },
       { sellerId: "b", displayName: "" },
-      { sellerId: "c", displayName: "Shop Gamma" },
+      { sellerId: "c", displayName: "Shop Gamma", shopId: "sh-c" },
     ]);
     expect(e.listFollowedSellers).toHaveBeenCalledTimes(1);
-    expect(e.batchGetStorefronts).toHaveBeenCalledTimes(1);
+    expect(e.batchGetShops).toHaveBeenCalledTimes(1);
   });
 
   it("listFollowedSellers survives a failed name lookup and normalizes errors to []", async () => {

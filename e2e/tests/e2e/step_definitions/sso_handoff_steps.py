@@ -13,10 +13,10 @@ from playwright.sync_api import expect
 from pytest_bdd import given, then, when
 
 from config.settings import get_settings
+from src.api.services import new_shop_name, open_shop
 from src.constants import legal_versions as legal
 from src.core.base_page import wait_streamed
 from tests.e2e.flows.auth_flow import SELLER_SESSION_COOKIE, host_cookie
-from tests.e2e.support import handoff_support as ho
 from tests.e2e.support import user_enforcement_support as ue
 from tests.e2e.support.world import World
 
@@ -32,9 +32,11 @@ def user(world: World) -> dict:
     return X(world)["u"]
 
 
-def _new_session_owner(world: World, role: str, username: str | None = None) -> dict:
+def _new_session_owner(
+    world: World, role: str, username: str | None = None, shop: bool = True
+) -> dict:
     if username is None:
-        owner = ho.new_user(role)
+        owner = ue.register_user(role, "ho", shop=shop)
     else:
         password = SETTINGS.seed_password
         resp = ue.call(
@@ -47,6 +49,8 @@ def _new_session_owner(world: World, role: str, username: str | None = None) -> 
                 ue.login_raw(username, password).status_code == 200
             ), f"cannot sign in {username[:20]}"
         owner.update(ue.login(owner))
+        if shop and role == "seller":
+            open_shop(owner["token"], new_shop_name())
     obs = ue.login(owner)
     x = X(world)
     x["u"] = owner

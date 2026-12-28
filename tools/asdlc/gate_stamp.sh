@@ -1,11 +1,9 @@
 #!/usr/bin/env bash
 # What the gate proved, per commit, in .git/agora-gate/<commit>.
-#   gate_stamp.sh write JOB RESULT    called by ci_local.sh; a tree with changes proves no commit
-#   gate_stamp.sh check               called by the pre-push hook with the refs on stdin
+#   gate_stamp.sh write JOB RESULT    called by tools/ci/push.py; a tree with changes proves no commit
+#   gate_stamp.sh check REMOTE URL    called by the pre-push hook with the refs on stdin; the Gitea of this machine asks for nothing
 set -euo pipefail
 FOLDER="$(git rev-parse --path-format=absolute --git-common-dir)/agora-gate"
-ALL="specs features repo proto tests-asdlc tdd security go python web"
-LIGHT="specs features repo"
 DOCS_RE='(^|/)(README|AGENTS|CLAUDE|CHANGELOG)\.md$|(^|/)docs/.*\.md$|^plans/.*\.md$|^openspec/.*\.md$|(^|/)FEATURES\.yaml$'
 
 write() {
@@ -20,22 +18,20 @@ last_result() {
 }
 
 missing_jobs() {
-  local commit="$1" base="$2" jobs="${ALL}" job result
-  if ! git diff --name-only "${base}" "${commit}" | grep -qvE "${DOCS_RE}"; then
-    jobs="${LIGHT}"
-  fi
-  for job in ${jobs}; do
-    result="$(last_result "${job}" "${commit}")"
-    case "${result}" in
-      PASS | "SKIP (no unit selected)") ;;
-      "") echo "${job} (not run)" ;;
-      *) echo "${job} (${result})" ;;
-    esac
-  done
+  local commit="$1" base="$2" files result
+  files="$(git diff --name-only "${base}" "${commit}")"
+  grep -qvE "${DOCS_RE}" <<<"${files}" || return 0
+  result="$(last_result ci "${commit}")"
+  case "${result}" in
+    PASS) ;;
+    "") echo "ci (not run)" ;;
+    *) echo "ci (${result})" ;;
+  esac
 }
 
 check() {
   local commit remote_ref base missing red=0
+  [[ ! "${2:-}" =~ ^http://(127\.0\.0\.1|localhost)(:[0-9]+)?/ci/agora\.git$ ]] || return 0
   while read -r _ commit remote_ref _; do
     [[ "${commit}" =~ ^0+$ ]] && continue
     [[ "${remote_ref}" == refs/heads/* ]] || continue
@@ -51,7 +47,7 @@ check() {
       red=1
       echo "pre-push: the gate did not pass on ${commit:0:9}:" >&2
       sed 's/^/  /' <<<"${missing}" >&2
-      echo "  run: tools/asdlc/ci_local.sh --docker-tools <job>...   (jobs may run at the same time; a green one counts for this commit)" >&2
+      echo "  run: python3 tools/ci/push.py --github" >&2
     fi
     if git diff --name-only "${base}" "${commit}" | grep -qE '^(contexts|edge|apps)/.*\.(go|py|tsx?|sql)$' &&
       ! git diff --name-only "${base}" "${commit}" | grep -q '^openspec/'; then
@@ -63,9 +59,9 @@ check() {
 
 case "${1:-}" in
   write) write "$2" "$3" ;;
-  check) check ;;
+  check) check "${@:2}" ;;
   *)
-    echo "usage: gate_stamp.sh write JOB RESULT | check" >&2
+    echo "usage: gate_stamp.sh write JOB RESULT | check [REMOTE URL]" >&2
     exit 2
     ;;
 esac

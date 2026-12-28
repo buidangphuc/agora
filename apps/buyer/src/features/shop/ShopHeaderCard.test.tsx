@@ -1,8 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import type { ViewStorefront } from "@/lib/gateway/listings";
 import type { ViewShopRatingSummary } from "@/lib/gateway/reviews";
+import type { ViewShop } from "@/lib/gateway/shops";
 import { ShopHeaderCard } from "./ShopHeaderCard";
 import { SHOP_THEMES } from "./domain/shopTheme";
 
@@ -18,15 +18,18 @@ const unrated: ViewShopRatingSummary = {
   reviewCount: 0,
 };
 
-function storefront(over: Partial<ViewStorefront> = {}): ViewStorefront {
+function shop(over: Partial<ViewShop> = {}): ViewShop {
   return {
-    sellerId: "seller-abcdef123",
+    shopId: "sh1",
+    ownerId: "seller-abcdef123",
+    name: "Cửa hàng Hoa Mai",
     slug: "hoa-mai",
-    bannerUrl: "",
+    province: 1,
+    wardCode: "",
     tagline: "",
-    featuredListingIds: [],
-    theme: "",
-    displayName: "Cửa hàng Hoa Mai",
+    bannerUrl: "",
+    theme: "default",
+    version: 1,
     ...over,
   };
 }
@@ -37,7 +40,7 @@ describe("ShopHeaderCard compact (PDP)", () => {
       <ShopHeaderCard
         variant="compact"
         sellerId="seller-abcdef123"
-        storefront={storefront()}
+        shop={shop()}
         summary={rated}
         actions={<button type="button">Chat Ngay</button>}
       />,
@@ -51,7 +54,7 @@ describe("ShopHeaderCard compact (PDP)", () => {
     expect(rating).toHaveTextContent("12 đánh giá");
     expect(screen.getByRole("link", { name: "Xem Shop" })).toHaveAttribute(
       "href",
-      "/shop/seller-abcdef123",
+      "/shop/sh1",
     );
     expect(
       screen.getByRole("button", { name: "Chat Ngay" }),
@@ -62,7 +65,7 @@ describe("ShopHeaderCard compact (PDP)", () => {
     const { rerender } = render(
       <ShopHeaderCard
         sellerId="seller-abcdef123"
-        storefront={storefront({ displayName: "   " })}
+        shop={shop({ name: "   " })}
         summary={rated}
       />,
     );
@@ -70,7 +73,7 @@ describe("ShopHeaderCard compact (PDP)", () => {
     rerender(
       <ShopHeaderCard
         sellerId="seller-abcdef123"
-        storefront={null}
+        shop={null}
         summary={rated}
       />,
     );
@@ -81,7 +84,7 @@ describe("ShopHeaderCard compact (PDP)", () => {
     render(
       <ShopHeaderCard
         sellerId="seller-abcdef123"
-        storefront={storefront()}
+        shop={shop()}
         summary={unrated}
       />,
     );
@@ -95,7 +98,7 @@ describe("ShopHeaderCard compact (PDP)", () => {
     const { container } = render(
       <ShopHeaderCard
         sellerId="seller-abcdef123"
-        storefront={storefront()}
+        shop={shop()}
         summary={rated}
       />,
     );
@@ -117,7 +120,7 @@ describe("ShopHeaderCard hero (storefront)", () => {
       <ShopHeaderCard
         variant="hero"
         sellerId="seller-abcdef123"
-        storefront={storefront({
+        shop={shop({
           bannerUrl: "http://x/banner.png",
           tagline: "Hoa tươi mỗi ngày",
         })}
@@ -149,7 +152,7 @@ describe("ShopHeaderCard hero (storefront)", () => {
       <ShopHeaderCard
         variant="hero"
         sellerId="seller-abcdef123"
-        storefront={null}
+        shop={null}
         summary={unrated}
         productCount={0}
       />,
@@ -170,7 +173,7 @@ describe("ShopHeaderCard hero theme", () => {
       <ShopHeaderCard
         variant="hero"
         sellerId="seller-abcdef123"
-        storefront={storefront({ theme: "festive" })}
+        shop={shop({ theme: "festive" })}
         summary={rated}
         productCount={1}
       />,
@@ -186,7 +189,7 @@ describe("ShopHeaderCard hero theme", () => {
       <ShopHeaderCard
         variant="hero"
         sellerId="seller-abcdef123"
-        storefront={storefront({ theme: "<script>" })}
+        shop={shop({ theme: "<script>" as never })}
         summary={rated}
       />,
     );
@@ -197,7 +200,7 @@ describe("ShopHeaderCard hero theme", () => {
       <ShopHeaderCard
         variant="hero"
         sellerId="seller-abcdef123"
-        storefront={null}
+        shop={null}
         summary={rated}
       />,
     );
@@ -205,12 +208,12 @@ describe("ShopHeaderCard hero theme", () => {
   });
 
   it("[A themed shop renders its theme] dark and festive differ in header classes from default", () => {
-    const cls = (theme: string) => {
+    const cls = (theme: ViewShop["theme"]) => {
       const { unmount, container } = render(
         <ShopHeaderCard
           variant="hero"
           sellerId="seller-abcdef123"
-          storefront={storefront({ theme, tagline: "x" })}
+          shop={shop({ theme, tagline: "x" })}
           summary={rated}
         />,
       );
@@ -223,12 +226,12 @@ describe("ShopHeaderCard hero theme", () => {
   });
 
   it("[A themed shop renders its theme] the header strip carries the theme colour without a tagline", () => {
-    const strip = (theme: string) => {
+    const strip = (theme: ViewShop["theme"]) => {
       const { unmount } = render(
         <ShopHeaderCard
           variant="hero"
           sellerId="seller-abcdef123"
-          storefront={storefront({ theme, tagline: "" })}
+          shop={shop({ theme, tagline: "" })}
           summary={rated}
         />,
       );

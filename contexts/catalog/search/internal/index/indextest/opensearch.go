@@ -12,7 +12,7 @@ import (
 	"github.com/testcontainers/testcontainers-go/wait"
 )
 
-const openSearchImage = "opensearchproject/opensearch:2.19.5"
+const openSearchImage = "opensearchproject/opensearch:2.19.5@sha256:4ee82ecb35d837a6186c81aaa64c8a5bce71aa956edbd87f1f684ab56af52c44"
 
 var shared = sync.OnceValues(func() (string, error) {
 	ctx := context.Background()

@@ -35,11 +35,7 @@ import {
   listCollections,
   recordView,
 } from "@/lib/gateway/engagement";
-import {
-  type ViewListing,
-  getCategory,
-  getStorefront,
-} from "@/lib/gateway/listings";
+import { type ViewListing, getCategory } from "@/lib/gateway/listings";
 import { AlertType, listAlertSubscriptions } from "@/lib/gateway/notification";
 import { getActiveFlashSale } from "@/lib/gateway/promotion";
 import {
@@ -49,6 +45,7 @@ import {
   listReviewsPage,
 } from "@/lib/gateway/reviews";
 import { getPrincipal } from "@/lib/gateway/session";
+import { batchGetShops } from "@/lib/gateway/shops";
 import { getImageUrl } from "@/lib/media";
 import { pageMetadata, productJsonLd } from "@/lib/seo";
 import { Breadcrumb } from "@fe-platform/ui/adapters/Breadcrumb";
@@ -107,12 +104,13 @@ export default async function ProductDetailPage(props: {
     page: query.rpage,
   });
 
+  const shopsPromise = batchGetShops([listing.sellerId]);
+
   // Critical set only: everything the header needs for its first paint.
   const [
     flashSale,
     ratingSummary,
     shopSummary,
-    storefront,
     category,
     collections,
     alertSubs,
@@ -121,7 +119,6 @@ export default async function ProductDetailPage(props: {
     getActiveFlashSale(params.id),
     getListingRatingSummary(params.id),
     getShopRatingSummary(listing.sellerId),
-    getStorefront(listing.sellerId),
     listing.categoryId
       ? getCategory(listing.categoryId)
       : Promise.resolve(null),
@@ -134,6 +131,7 @@ export default async function ProductDetailPage(props: {
     recordView(params.id),
   ]);
 
+  const shop = (await shopsPromise).get(listing.sellerId) ?? null;
   const flashSaleCampaign =
     flashSale.active && flashSale.campaign ? flashSale.campaign : null;
   const saleApplies =
@@ -318,7 +316,7 @@ export default async function ProductDetailPage(props: {
         <ShopHeaderCard
           variant="compact"
           sellerId={listing.sellerId}
-          storefront={storefront}
+          shop={shop}
           summary={shopSummary}
           actions={
             <ChatWithSellerButton

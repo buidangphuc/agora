@@ -83,7 +83,7 @@ class ChartRender(unittest.TestCase):
         for svc in DB_SERVICES:
             with self.subTest(svc=svc):
                 (wait,) = jobs(helm(svc))[0]["spec"]["template"]["spec"]["initContainers"]
-                self.assertEqual(wait["image"], "postgres:16-alpine")
+                self.assertEqual(wait["image"], "postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d")
                 self.assertEqual(wait["command"], ["sh", "-c", "until pg_isready -h postgres -p 5432; do sleep 2; done"])
                 self.assertFalse({"env", "envFrom", "volumeMounts"} & set(wait))
                 self.assertEqual(wait["securityContext"], {"runAsNonRoot": True, "runAsUser": 70, "allowPrivilegeEscalation": False})

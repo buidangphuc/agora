@@ -1,10 +1,12 @@
 import { buyerAppUrl } from "@/lib/apps";
+import { shopHref } from "@fe-platform/contract/views/shops";
 import { Avatar } from "@fe-platform/ui/adapters/Avatar";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { Tag } from "@fe-platform/ui/adapters/Tag";
 
 export interface SellerShopInfo {
   sellerId: string;
+  shopId?: string;
   /** Already resolved with shopLabel(): the real name, or "Shop #xxxxxx". */
   name: string;
 }
@@ -39,7 +41,7 @@ export function ShopCard({
       </div>
       {shop.sellerId && (
         <Link
-          href={buyerAppUrl(`/shop/${shop.sellerId}`)}
+          href={buyerAppUrl(shopHref(shop.sellerId, shop.shopId))}
           variant="outline"
           size="xs"
           fullWidth

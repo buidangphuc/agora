@@ -3,6 +3,7 @@
 import { Code, ConnectError } from "@connectrpc/connect";
 import { revalidatePath } from "next/cache";
 
+import { imageSizeError } from "@/features/listing/domain/image";
 import { sellerOrderError } from "@/features/order/refusals";
 import {
   type ActionResult,
@@ -14,9 +15,8 @@ import {
   type ListingPage,
   type ViewBundle,
   createBundle,
-  getStorefront,
   listMyListings,
-  upsertStorefront,
+  setFeaturedListings,
 } from "@/lib/gateway/listings";
 import { type ViewOrderReturn, updateReturnStatus } from "@/lib/gateway/orders";
 import { requestPayout } from "@/lib/gateway/payment";
@@ -40,9 +40,15 @@ import {
 } from "@/lib/gateway/promotion";
 import { getPrincipal } from "@/lib/gateway/session";
 import {
+  createShop,
+  getShopImageUploadUrl,
+  updateShop,
+} from "@/lib/gateway/shop-owner";
+import {
   DiscountType,
   VoucherScope,
 } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
+import { ShopTheme } from "@fe-platform/contract/platform/shop/v1/shop_pb";
 import {
   type PayoutDetails,
   type PayoutResult,
@@ -54,7 +60,12 @@ import {
   validateTheme,
 } from "./domain/shopBranding";
 import { validateShopName } from "./domain/shopName";
-import { defaultSlug } from "./domain/shopSlug";
+import {
+  type ShopDraft,
+  type ShopOpening,
+  type ShopState,
+  placeErrors,
+} from "./domain/shopProfile";
 
 // ── Wallet ──────────────────────────────────────────────────────────────────
 
@@ -276,84 +287,153 @@ export async function resumeAdCampaignAction(
 
 const FEATURED_OVER_PLAN =
   "Số sản phẩm nổi bật vượt quá giới hạn của gói hiện tại.";
+const SHOP_CHANGED_ELSEWHERE =
+  "Gian hàng vừa được thay đổi ở nơi khác. Hãy tải lại trang.";
+const SHOP_PART = "thông tin gian hàng";
+const FEATURED_PART = "sản phẩm nổi bật";
 
-export interface StorefrontInput {
-  displayName?: string;
-  bannerUrl?: string;
-  tagline?: string;
-  featuredListingIds?: string[];
-  theme?: string;
+const THEME_VALUES = {
+  default: ShopTheme.DEFAULT,
+  dark: ShopTheme.DARK,
+  festive: ShopTheme.FESTIVE,
+};
+
+export type SaveShopResult =
+  | { ok: true; saved: ShopState }
+  | { ok: false; error: string; saved: ShopState };
+
+function shopRefusal(): string | null {
+  const me = getPrincipal();
+  if (!me) return "Bạn cần đăng nhập để cập nhật gian hàng.";
+  if (!me.scopes.includes("listing.write")) {
+    return "Bạn không có quyền cập nhật gian hàng.";
+  }
+  return null;
 }
 
-/**
- * Save the storefront through UpsertStorefront. The upsert REPLACES the whole
- * storefront, so the current one is read first and only the given fields
- * change; the seller id always comes from the session, never from the client.
- */
-export async function upsertStorefrontAction(
-  raw: string | StorefrontInput,
-): Promise<ActionResult<{ displayName: string }>> {
-  const input: StorefrontInput =
-    typeof raw === "string" ? { displayName: raw } : raw;
-
-  let displayName: string | undefined;
-  if (input.displayName !== undefined) {
-    const invalid = validateShopName(input.displayName);
-    if (invalid) return fail(invalid);
-    displayName = input.displayName.trim();
-  }
-  let tagline: string | undefined;
-  if (input.tagline !== undefined) {
-    const invalid = validateTagline(input.tagline);
-    if (invalid) return fail(invalid);
-    tagline = input.tagline.trim();
-  }
-  if (input.theme !== undefined) {
-    const invalid = validateTheme(input.theme);
-    if (invalid) return fail(invalid);
-  }
-  if (
-    input.featuredListingIds !== undefined &&
-    input.featuredListingIds.length > FEATURED_MAX
-  ) {
-    return fail("Tối đa 6 sản phẩm nổi bật.");
-  }
-
-  const me = getPrincipal();
-  if (!me) return fail("Bạn cần đăng nhập để cập nhật gian hàng.");
-  if (!me.scopes.includes("listing.write")) {
-    return fail("Bạn không có quyền cập nhật gian hàng.");
-  }
-
-  let current: Awaited<ReturnType<typeof getStorefront>>;
+export async function openShopAction(
+  input: ShopOpening,
+): Promise<ActionResult> {
+  const invalid =
+    validateShopName(input.name) ?? Object.values(placeErrors(input))[0];
+  if (invalid) return fail(invalid);
+  const refused = shopRefusal();
+  if (refused) return fail(refused);
   try {
-    current = await getStorefront(me.id, { throwOnError: true });
-  } catch {
-    return fail("Không tải được hồ sơ gian hàng hiện tại. Vui lòng thử lại.");
-  }
-
-  try {
-    const saved = await upsertStorefront({
-      ...(current ?? {}),
-      sellerId: me.id,
-      slug: current?.slug || defaultSlug(me.id),
-      ...(displayName !== undefined && { displayName }),
-      ...(tagline !== undefined && { tagline }),
-      ...(input.bannerUrl !== undefined && { bannerUrl: input.bannerUrl }),
-      ...(input.featuredListingIds !== undefined && {
-        featuredListingIds: input.featuredListingIds,
-      }),
-      ...(input.theme !== undefined && { theme: input.theme }),
+    await createShop({
+      name: input.name.trim(),
+      province: input.province,
+      wardCode: input.wardCode,
     });
-    revalidatePath("/seller");
-    revalidatePath(`/shop/${me.id}`);
-    return ok({ displayName: saved.displayName });
-  } catch (err: unknown) {
-    return fail(
-      errorReason(err) === "PLAN_FEATURED_LIMIT"
-        ? FEATURED_OVER_PLAN
-        : GENERIC_ERROR_MESSAGE,
-    );
+  } catch {
+    return fail("Chưa mở được gian hàng. Vui lòng thử lại.");
+  }
+  revalidatePath("/seller", "layout");
+  return ok();
+}
+
+function invalidDraft(base: ShopState, next: ShopDraft): string | null {
+  if (next.name !== base.name) {
+    const invalid = validateShopName(next.name);
+    if (invalid) return invalid;
+  }
+  if (next.tagline !== base.tagline) {
+    const invalid = validateTagline(next.tagline);
+    if (invalid) return invalid;
+  }
+  if (next.theme !== base.theme) {
+    const invalid = validateTheme(next.theme);
+    if (invalid) return invalid;
+  }
+  if (next.featured.length > FEATURED_MAX) return "Tối đa 6 sản phẩm nổi bật.";
+  if (next.province !== base.province || next.wardCode !== base.wardCode) {
+    return Object.values(placeErrors(next))[0] ?? null;
+  }
+  return null;
+}
+
+export async function updateShopAction(
+  base: ShopState,
+  next: ShopDraft,
+): Promise<SaveShopResult> {
+  const refused = invalidDraft(base, next) ?? shopRefusal();
+  if (refused) return { ok: false, error: refused, saved: base };
+
+  const name = next.name.trim();
+  const tagline = next.tagline.trim();
+  const moved =
+    next.province !== base.province || next.wardCode !== base.wardCode;
+  const patch = {
+    ...(name !== base.name && { name }),
+    ...(tagline !== base.tagline && { tagline }),
+    ...(moved && { province: next.province, wardCode: next.wardCode }),
+    ...(next.theme !== base.theme && { theme: THEME_VALUES[next.theme] }),
+    ...(next.bannerKey !== undefined && { bannerKey: next.bannerKey }),
+  };
+  const patched = Object.keys(patch).length > 0;
+  const featuredChanged =
+    JSON.stringify(next.featured) !== JSON.stringify(base.featured);
+
+  let saved = base;
+  const failures: string[] = [];
+  if (patched) {
+    try {
+      const { version } = await updateShop({
+        shopId: base.shopId,
+        expectedVersion: BigInt(base.version),
+        ...patch,
+      });
+      saved = {
+        ...saved,
+        version,
+        name,
+        tagline,
+        province: next.province,
+        wardCode: next.wardCode,
+        theme: next.theme,
+      };
+    } catch (err: unknown) {
+      if (err instanceof ConnectError && err.code === Code.Aborted) {
+        return { ok: false, error: SHOP_CHANGED_ELSEWHERE, saved: base };
+      }
+      failures.push(`Chưa lưu được ${SHOP_PART}: ${GENERIC_ERROR_MESSAGE}`);
+    }
+  }
+  const shopSaved = patched && failures.length === 0;
+
+  let featuredSaved = false;
+  if (featuredChanged) {
+    try {
+      await setFeaturedListings(base.shopId, next.featured);
+      saved = { ...saved, featured: next.featured };
+      featuredSaved = true;
+    } catch (err: unknown) {
+      const why =
+        errorReason(err) === "PLAN_FEATURED_LIMIT"
+          ? FEATURED_OVER_PLAN
+          : GENERIC_ERROR_MESSAGE;
+      failures.push(`Chưa lưu được ${FEATURED_PART}: ${why}`);
+    }
+  }
+
+  if (shopSaved || featuredSaved) revalidatePath("/seller", "layout");
+  if (failures.length === 0) return { ok: true, saved };
+  if (shopSaved) failures.push("Thông tin gian hàng đã được lưu.");
+  if (featuredSaved) failures.push("Sản phẩm nổi bật đã được lưu.");
+  return { ok: false, error: failures.join(" "), saved };
+}
+
+export async function getShopBannerUploadAction(
+  shopId: string,
+  contentType: string,
+  sizeBytes: number,
+): Promise<ActionResult<{ uploadUrl: string; imageKey: string }>> {
+  const refused = imageSizeError(sizeBytes) ?? shopRefusal();
+  if (refused) return fail(refused);
+  try {
+    return ok(await getShopImageUploadUrl(shopId, contentType, sizeBytes));
+  } catch {
+    return fail("Không xin được URL upload.");
   }
 }
 
