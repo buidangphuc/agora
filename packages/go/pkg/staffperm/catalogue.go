@@ -9,6 +9,9 @@ const (
 	CampaignView     = "campaign.view"
 	CodFlagDecide    = "cod_flag.decide"
 	CodFlagView      = "cod_flag.view"
+	KycDecide        = "kyc.decide"
+	KycOpenDocument  = "kyc.open_document"
+	KycView          = "kyc.view"
 	OrderEdit        = "order.edit"
 	OrderForceCancel = "order.force_cancel"
 	OrderView        = "order.view"
@@ -17,15 +20,19 @@ const (
 	ShopSuspend      = "shop.suspend"
 	ShopView         = "shop.view"
 	StaffManage      = "staff.manage"
+	UserSetStatus    = "user.set_status"
+	UserView         = "user.view"
 	VoucherEdit      = "voucher.edit"
 	VoucherView      = "voucher.view"
 )
 
 const (
+	AreaKyc       = "kyc"
 	AreaOrder     = "order"
 	AreaPromotion = "promotion"
 	AreaShop      = "shop"
 	AreaSystem    = "system"
+	AreaUser      = "user"
 )
 
 // Permission is one entry of the catalogue.
@@ -42,6 +49,9 @@ var catalogue = []Permission{
 	{Name: CampaignView, Area: AreaPromotion},
 	{Name: CodFlagDecide, Area: AreaOrder, View: CodFlagView},
 	{Name: CodFlagView, Area: AreaOrder},
+	{Name: KycDecide, Area: AreaKyc, View: KycView},
+	{Name: KycOpenDocument, Area: AreaKyc, Sensitive: true, View: KycView},
+	{Name: KycView, Area: AreaKyc},
 	{Name: OrderEdit, Area: AreaOrder, View: OrderView},
 	{Name: OrderForceCancel, Area: AreaOrder, View: OrderView},
 	{Name: OrderView, Area: AreaOrder},
@@ -50,6 +60,8 @@ var catalogue = []Permission{
 	{Name: ShopSuspend, Area: AreaShop, Sensitive: true, View: ShopView},
 	{Name: ShopView, Area: AreaShop},
 	{Name: StaffManage, Area: AreaSystem, OwnerOnly: true},
+	{Name: UserSetStatus, Area: AreaUser, Sensitive: true, View: UserView},
+	{Name: UserView, Area: AreaUser},
 	{Name: VoucherEdit, Area: AreaPromotion, View: VoucherView},
 	{Name: VoucherView, Area: AreaPromotion},
 }

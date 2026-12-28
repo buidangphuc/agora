@@ -37,6 +37,11 @@ var enforcedScopes = []enforcedScope{
 	{"shop.view", "shop, gateway edge policy"},
 	{"shop.suspend", "shop, gateway edge policy"},
 	{"staff.manage", "identity StaffService, gateway edge policy"},
+	{"kyc.view", "verification, gateway edge policy"},
+	{"kyc.open_document", "verification, gateway edge policy"},
+	{"kyc.decide", "verification, gateway edge policy"},
+	{"user.view", "identity AccountAdminService, gateway edge policy"},
+	{"user.set_status", "identity AccountAdminService, gateway edge policy"},
 	{"admin", "gateway edge policy, engagement, verification, audit, promotion, payment, analytics, listing (admin-only RPCs and ownership overrides)"},
 }
 
