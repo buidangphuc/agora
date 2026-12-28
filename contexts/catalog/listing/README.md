@@ -68,6 +68,8 @@ Postgres `listing_db` (role `listing_app`, which reads and writes rows only). Th
 | `outbox_events` | SDK v1 outbox (status `pending/published/failed`, attempts, `available_at`, `locked_until`, `topic`, `traceparent`, `seq`) |
 | `reservations` | stock reservations (idempotency key, `expires_at` TTL, `active/committed/released`) |
 | `storefronts` | public shop page per seller |
+| `shops_copy` | from `shop.events`: shop id, owner id, status, province and version of each shop; listings and bundles take their `shop_id` from it |
+| `featured_listings` | the featured products of a shop, in order |
 | `bundles` | bundle deals |
 | `processed_events` | dedupe of `UserStatusChanged` and `UserErased`; rows are purged after 14 days |
 | `seller_status_applied` | stale-event guard |

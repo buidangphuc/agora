@@ -41,6 +41,8 @@ v1alpha) is served only when `GRPC_REFLECTION_ENABLED=true` (default off; accept
 
 `XuService.CheckIn` (write), `GetMyXu` and `ListMyXuEntries` (reads) are forwarded to `promotion` for a signed-in caller; the edge rejects an anonymous one (`internal/edge/promotion_xu.go`). `GetXuLiability` needs `promotion.admin`.
 
+`ListingService.ListFeaturedListings` is a read that visitors may call; `SetFeaturedListings` is a change that is sent once; `listing` refuses a visitor on it.
+
 `SubscriptionService.GetMySubscription` (read) and `CancelSubscription` (write) are forwarded to `promotion` (`internal/edge/promotion_subscription.go:72`, `:91`); the edge rejects an anonymous or missing principal with `Unauthenticated` before calling upstream (`requireAuthenticated`, `internal/edge/promotion.go:30`).
 
 `StaffService` (`internal/edge/staff.go`) needs `staff.manage` on all twelve RPCs; every change (`CreateStaff`, `SetStaffGroups`, `CreateStaffGroup`, `UpdateStaffGroup`, `ArchiveStaffGroup`, `EndStaff`, `RestoreStaff`, `ResetStaffPassword`, `SetOwner`) is sent once. `VoucherService` `DeactivateVoucher`, `UpdateVoucher` and `DeleteVoucher` need `voucher.edit`, `FlashSaleService/ListCampaigns` `campaign.view`, and `CancelCampaign` and `UpdateCampaign` `campaign.edit`.

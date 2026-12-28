@@ -224,9 +224,8 @@ features:
     api:
       exercised: [listing.v1.GetStorefront]
     acceptance:
-      - Given a listing whose seller has the display name "Tiem Hoa Nho"
-      - When a buyer opens the listing
-      - Then the shop header shows "Tiem Hoa Nho" and links to /shop/<sellerId>
+      - "When a buyer opens a listing whose seller has a shop named \"Tiem Hoa Nho\""
+      - "Then the shop header shows \"Tiem Hoa Nho\" and links to `/shop/<shop id>`"
     tags: [buyer, shop]
     status: not-testable
     tests:
@@ -246,9 +245,8 @@ features:
     api:
       exercised: [listing.v1.BatchGetStorefronts]
     acceptance:
-      - Given a cart with items from two sellers
-      - When BatchGetStorefronts fails
-      - Then the cart still renders every item and every group header uses the "Shop #<6 chars>" fallback
+      - "When `BatchGetShops` fails or returns `Unimplemented` while the cart loads"
+      - "Then the cart still renders every item and every group header uses the \"Shop #<6 chars>\" fallback"
     tags: [buyer, shop]
     status: not-testable
     tests:
@@ -1248,16 +1246,16 @@ features:
     preconditions:
       login: buyer
     acceptance:
-      - "When a buyer follows a shop whose display name is \"Cửa hàng Hoa Mai\""
+      - "When a buyer follows a shop named \"Cửa hàng Hoa Mai\""
       - "Then the shop card shows \"Cửa hàng Hoa Mai\" and not \"Shop #\""
     tags: [buyer]
     status: not-testable
     tests:
       unit:
         - "apps/buyer/src/app/(shop)/account/following/page.test.tsx::shop cards show the real shop name and link to the shop"
+        - "apps/buyer/src/lib/gateway/follow.test.ts::listFollowedSellers resolves names with one batch call"
       contract:
         - "apps/buyer/src/lib/gateway/follow.contract.test.ts::listFollowedSellers reads generated messages"
-        - "contexts/catalog/listing/internal/rpc/storefront_test.go::TestBatchGetStorefronts"
         - "contexts/community/engagement/internal/rpc/engagement_test.go::Follow Seller feed roundtrip"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
@@ -1271,7 +1269,7 @@ features:
     preconditions:
       login: buyer
     acceptance:
-      - "When a followed shop has an empty display name"
+      - "When a followed seller has no shop or its name is empty"
       - "Then its card shows \"Shop #\" followed by the first 6 characters of the shop id"
     tags: [buyer]
     status: not-testable
@@ -3632,7 +3630,7 @@ features:
     preconditions:
       login: buyer
     acceptance:
-      - "When the seller's shop display name is \"Cửa hàng Hoa Mai\""
+      - "When the name of the seller's shop is \"Cửa hàng Hoa Mai\""
       - "Then the PDP shop card and the storefront header show \"Cửa hàng Hoa Mai\" and not \"Shop #\""
     tags: [buyer]
     status: not-testable
@@ -3641,8 +3639,7 @@ features:
         - "apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx::renders the shop name from the shop-display-name contract in the shop card"
         - "apps/buyer/src/features/shop/ShopHeaderCard.test.tsx::renders the shop name as the h1, the banner and tagline, and real stats"
         - "apps/buyer/src/app/(shop)/shop/[id]/page.test.tsx::draws the shop id and keys the seller data by its owner"
-      contract:
-        - "contexts/catalog/listing/internal/rpc/storefront_test.go::TestBatchGetStorefronts"
+        - "apps/buyer/src/lib/gateway/shops.test.ts::makes one call for two sellers and maps names"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.an-empty-shop-name-falls-back
@@ -3655,7 +3652,7 @@ features:
     preconditions:
       login: buyer
     acceptance:
-      - "When the shop display name is empty"
+      - "When the seller has no shop or its name is empty"
       - "Then the shop card shows \"Shop #\" followed by the first 6 characters of the seller id"
     tags: [buyer]
     status: not-testable
@@ -3675,7 +3672,7 @@ features:
       login: buyer
     acceptance:
       - "When a buyer clicks `Xem Shop` in the PDP shop card"
-      - "Then the browser navigates to `/shop/<sellerId>` whose header is the same component in hero variant"
+      - "Then the browser navigates to `/shop/<shop id>` whose header is the same component in hero variant"
     tags: [buyer]
     status: not-testable
     tests:
@@ -4937,8 +4934,8 @@ features:
     preconditions:
       login: buyer
     acceptance:
-      - "When the cart has an item from a shop whose display name is \"Cửa hàng Hoa Mai\""
-      - "Then that shop's group header shows \"Cửa hàng Hoa Mai\" linking to `/shop/<sellerId>` and not \"Shop #\""
+      - "When the cart has an item from a shop named \"Cửa hàng Hoa Mai\""
+      - "Then that shop's group header shows \"Cửa hàng Hoa Mai\" linking to `/shop/<shop id>` and not \"Shop #\""
     tags: [buyer]
     status: not-testable
     tests:
@@ -4957,7 +4954,7 @@ features:
     preconditions:
       login: buyer
     acceptance:
-      - "When a shop's display name is empty"
+      - "When a seller has no shop or its name is empty"
       - "Then its group header shows \"Shop #\" followed by the first 6 characters of the `sellerId`"
     tags: [buyer]
     status: not-testable
@@ -6035,7 +6032,7 @@ features:
     preconditions:
       login: buyer
     acceptance:
-      - "When an order's seller has the display name \"Cửa hàng Hoa Mai\""
+      - "When the shop of an order's seller is named \"Cửa hàng Hoa Mai\""
       - "Then the order row shows \"Cửa hàng Hoa Mai\" and not \"Shop #\""
     tags: [buyer]
     status: not-testable
@@ -6044,7 +6041,6 @@ features:
         - "apps/buyer/src/features/order/OrderList.test.tsx::shows the real shop display name"
         - "apps/buyer/src/app/(shop)/account/orders/(list)/page.test.tsx::looks up shop names only for the visible orders"
         - "apps/buyer/src/lib/gateway/shops.test.ts::makes one call for two sellers and maps names"
-        - "contexts/catalog/listing/internal/rpc/storefront_test.go::TestBatchGetStorefronts"
       contract:
         - "apps/buyer/src/lib/gateway/shops.contract.test.ts::shop names read a generated BatchGetShopsResponse"
     notes: "VERIFIED BY the tests above; no e2e scenario."
@@ -6059,7 +6055,7 @@ features:
     preconditions:
       login: buyer
     acceptance:
-      - "When the seller's display name is empty"
+      - "When the seller has no shop or its name is empty"
       - "Then the order row shows \"Shop #\" followed by the first 6 characters of the seller id"
     tags: [buyer]
     status: not-testable
@@ -14900,8 +14896,8 @@ features:
     entry_route: /shop/{seller_id}
     services: [buyer, gateway, listing, search]
     acceptance:
-      - "When an anonymous crawler fetches `/shop/<sellerId>` for a seller with display name \"Cửa hàng Mai\" and a banner"
-      - "Then `<title>` is `Cửa hàng Mai | Agora`, `og:image` is the absolute banner URL, and the canonical is `<NEXT_PUBLIC_SITE_URL>/shop/<sellerId>`"
+      - "When an anonymous crawler fetches `/shop/<shop id>` of a shop named \"Cửa hàng Mai\" and a banner"
+      - "Then `<title>` is `Cửa hàng Mai | Agora`, `og:image` is the absolute banner URL, and the canonical is `<NEXT_PUBLIC_SITE_URL>/shop/<shop id>`"
     tags: [buyer, search]
     status: not-testable
     tests:
@@ -14917,11 +14913,11 @@ features:
     entry_route: /
     services: [buyer, gateway, listing, search]
     acceptance:
-      - "When the gateway answers an error to `getStorefront` for `/shop/<id>`"
+      - "When `shop` does not answer for `/shop/<id>`"
       - "Then `generateMetadata` resolves to the fallback shop name followed by ` | Agora` with no `og:image` and does not throw. The 200 status is asserted in e2e where practical."
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY `apps/buyer/src/app/(shop)/shop/[id]/metadata.test.ts` `storefront failure falls back`. Asserts internal calls or build-time scans that no HTTP response exposes."
+    notes: "VERIFIED BY `apps/buyer/src/app/(shop)/shop/[id]/metadata.test.ts` `SEO-10 a look-up without an answer`"
 
   - id: frontend-seo.seo-11-a-shop-metadata-build-makes-no-extra-gateway-call
     title: "SEO-11 A shop metadata build makes no extra gateway call"
@@ -14932,7 +14928,7 @@ features:
     services: [buyer, gateway, listing, search]
     acceptance:
       - "When `generateMetadata` and the shop page run for one request"
-      - "Then `getStorefront` is called exactly once"
+      - "Then `GetShop` is asked once for a shop id"
     tags: [unit]
     status: not-testable
     notes: "VERIFIED BY `apps/buyer/src/app/(shop)/shop/[id]/metadata.test.ts` `getStorefront is called once per request`. Asserts internal calls or build-time scans that no HTTP response exposes."
@@ -15262,11 +15258,11 @@ features:
     entry_route: /
     services: [buyer, gateway, listing, search]
     acceptance:
-      - "When a crawler fetches `/shop/unknown-seller` and `getStorefront` returns null"
+      - "When a crawler fetches `/shop/unknown-seller` and no shop has that shop id, owner id or slug"
       - "Then `generateMetadata` resolves to the fallback shop label followed by ` | Agora` with no `og:image` and does not throw. The 200 status is asserted in e2e where practical."
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY `apps/buyer/src/app/(shop)/shop/[id]/metadata.test.ts` `unknown shop id falls back`. Asserts internal calls or build-time scans that no HTTP response exposes."
+    notes: "VERIFIED BY `apps/buyer/src/app/(shop)/shop/[id]/metadata.test.ts` `SEO-32 an unknown value`"
 
   - id: frontend-seo.seo-33-a-whitespace-only-q-counts-as-empty
     title: "SEO-33 A whitespace-only q counts as empty"
@@ -15929,7 +15925,7 @@ features:
     preconditions:
       login: guest
     acceptance:
-      - "When a visitor opens `/shop/{id}` of a shop whose storefront features published listings B, A, C (in that order)"
+      - "When a visitor opens `/shop/{id}` of a shop that features published listings B, A, C (in that order)"
       - "Then the block `featured-listings` contains exactly the cards B, A, C in that order, and the main grid contains none of them"
     tags: [buyer, shop]
     status: not-testable
@@ -15937,11 +15933,9 @@ features:
       unit:
         - "apps/buyer/src/features/shop/ShopStorefrontView.test.tsx::[Featured listings appear first in the chosen order] block lists 3,1 in stored order and the grid excludes them"
         - "apps/buyer/src/app/(shop)/shop/[id]/page.test.tsx::[Featured listings appear first in the chosen order] fetches only featured ids missing from the shop listing"
-        - "contexts/catalog/listing/internal/listing/storefront_test.go::TestUpsertSixFeaturedSavedInOrder"
+        - "contexts/catalog/listing/internal/rpc/featured_test.go::TestFeaturedProductsAreSetAndRead"
       contract:
         - "apps/buyer/src/lib/gateway/listings.contract.test.ts::listFeaturedListings keeps the order of the ids"
-      integration:
-        - "contexts/catalog/listing/internal/store/storefront_content_pg_test.go::TestPostgresStorefrontKeepsBannerAndFeaturedOrder"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: shop-page-featured-theme.a-listing-unpublished-after-being-featured-is-skipped
@@ -15992,8 +15986,8 @@ features:
     preconditions:
       login: guest
     acceptance:
-      - "When a visitor opens `/shop/{id}` of a shop whose storefront theme is `festive`"
-      - "Then the `shop-header-card` has `data-theme='festive'` and its computed header background colour differs from the one of a `default` shop"
+      - "When a visitor opens `/shop/{id}` of a shop whose theme is `festive`"
+      - "Then the `shop-header-card` has `data-theme=\"festive\"` and its computed header background colour differs from the one of a `default` shop, while the product grid markup is unchanged"
     tags: [buyer, shop]
     status: not-testable
     tests:
@@ -16012,8 +16006,8 @@ features:
     preconditions:
       login: guest
     acceptance:
-      - "When the stored storefront lists a published listing owned by a different seller"
-      - "Then that listing is not rendered in the `featured-listings` block"
+      - "When the featured ids of the shop name a published listing owned by a different seller"
+      - "Then THE SYSTEM SHALL NOT render that listing in the `featured-listings` block of this shop"
     tags: [buyer, shop, unit]
     status: not-testable
     notes: "shop-page-featured-theme: VERIFIED BY apps/buyer/src/features/shop/domain/featured.test.ts `drops a listing owned by another seller`. Not producible end to end: the gateway rejects featuring a foreign listing at save time, so the stored state cannot be built."
@@ -16028,7 +16022,7 @@ features:
     preconditions:
       login: guest
     acceptance:
-      - "When the stored storefront holds 8 valid featured ids"
+      - "When the shop holds 8 valid featured ids"
       - "Then the `featured-listings` block shows exactly the first 6, and duplicated ids show once"
     tags: [buyer, shop, unit]
     status: not-testable
@@ -16044,11 +16038,11 @@ features:
     preconditions:
       login: guest
     acceptance:
-      - "When `GetStorefront` fails for the shop"
-      - "Then the page still renders with the product grid, no featured block and the default theme"
+      - "When the seller has no shop, or the featured products cannot be read"
+      - "Then THE SYSTEM SHALL still render the page with the product grid, no featured block and the default theme for a seller without a shop"
     tags: [buyer, shop, unit]
     status: not-testable
-    notes: "shop-page-featured-theme: VERIFIED BY apps/buyer/src/features/shop/ShopStorefrontView.test.tsx `renders without a storefront`. Failing the gateway call is not reproducible through the UI."
+    notes: "VERIFIED BY `apps/buyer/src/features/shop/ShopStorefrontView.test.tsx` `renders without a storefront`, `apps/buyer/src/app/(shop)/shop/[id]/page.test.tsx` `[A storefront outage does not break the page] makes no featured fetch without a shop`"
 
   - id: shop-page-featured-theme.an-unknown-theme-key-falls-back-to-default
     title: "An unknown theme key falls back to default"
@@ -16060,8 +16054,8 @@ features:
     preconditions:
       login: guest
     acceptance:
-      - "When the stored theme key is empty or not one of `default`, `dark`, `festive`"
-      - "Then `data-theme='default'` is rendered and the raw key is never placed in a class or style"
+      - "When the theme of the shop is unspecified, or the key is empty or not one of `default`, `dark`, `festive`"
+      - "Then THE SYSTEM SHALL render `data-theme=\"default\"` and never place the raw key in a class or style"
     tags: [buyer, shop, unit]
     status: not-testable
     notes: "shop-page-featured-theme: VERIFIED BY apps/buyer/src/features/shop/domain/shopTheme.test.ts `unknown key resolves to default`. Pure fallback rule on a stored key; asserted at unit level."
@@ -19404,3 +19398,72 @@ features:
     tags: [buyer]
     status: automated
     covered_by: "frontend/ui_payment_result.feature::Successful payment shows the success Result"
+
+  - id: shop.the-name-is-returned-for-a-storefront
+    title: "The name is returned for a storefront"
+    persona: buyer
+    priority: P2
+    summary: "Scenario of change shop-on-listings, capability shop-display-name."
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When seller S upserts a storefront with `display_name` \"  Tiem Hoa Nho  \" and a visitor calls `GetStorefront` for S"
+      - "Then the response storefront has `display_name` equal to \"Tiem Hoa Nho\""
+    tags: [shop-on-listings]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/storefront_test.go::TestDisplayNameValidation"
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/rpc/storefront_test.go` `TestDisplayNameValidation`"
+
+  - id: shop.a-cart-with-two-sellers-returns-both-names-in-one-batch
+    title: "A cart with two sellers returns both names in one batch"
+    persona: buyer
+    priority: P2
+    summary: "Scenario of change shop-on-listings, capability shop-display-name."
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When a buyer's cart holds items from sellers A (\"Shop Alpha\") and B (\"Shop Beta\") and the cart page loads"
+      - "Then exactly one `BatchGetShops` call is made with both owner ids, and each cart group header shows its own name"
+    tags: [shop-on-listings]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/lib/gateway/cart.test.ts::two sellers -> exactly one batch call and each item gets its name"
+        - "apps/buyer/src/lib/gateway/shops.test.ts::makes one call for two sellers and maps names"
+    notes: "VERIFIED BY `apps/buyer/src/lib/gateway/cart.test.ts` `two sellers -> exactly one batch call and each item gets its name`, `apps/buyer/src/lib/gateway/shops.test.ts` `makes one call for two sellers and maps names`"
+
+  - id: shop.following-list-resolves-names-in-one-batch
+    title: "Following list resolves names in one batch"
+    persona: buyer
+    priority: P2
+    summary: "Scenario of change shop-on-listings, capability shop-display-name."
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When a buyer follows three sellers and opens `/account/following`"
+      - "Then one `ListFollowedSellers` call and one `BatchGetShops` call are made, and each row shows the name of the shop"
+    tags: [shop-on-listings]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/lib/gateway/follow.test.ts::listFollowedSellers resolves names with one batch call"
+    notes: "VERIFIED BY `apps/buyer/src/lib/gateway/follow.test.ts` `listFollowedSellers resolves names with one batch call`"
+
+  - id: shop.fallback-when-the-seller-has-no-name
+    title: "Fallback when the seller has no name"
+    persona: buyer
+    priority: P2
+    summary: "Scenario of change shop-on-listings, capability shop-display-name."
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "When the cart contains an item whose `sellerId` is \"abc123xyz\" and no name is available for it"
+      - "Then the group header reads \"Shop #abc123\""
+    tags: [shop-on-listings]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/cart/CartGroups.test.tsx::falls back to Shop #<6 chars> only for an empty name"
+    notes: "VERIFIED BY `apps/buyer/src/features/cart/CartGroups.test.tsx` `falls back to Shop #<6 chars> only for an empty name`"

@@ -5963,3 +5963,21 @@ features:
       unit:
         - "edge/gateway/internal/config/config_test.go::TestChatEventsTopic"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: edge-route-policy.visitor-and-seller
+    title: "Featured edge: Visitor and seller"
+    persona: seller
+    priority: P2
+    summary: "Scenario of change shop-on-listings, capability edge-route-policy."
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When a visitor calls both, and a seller sets the list while `listing` answers `unavailable`"
+      - "Then the visitor reads and gets HTTP 401 on the change, and the change of the seller reaches `listing` once"
+    tags: [shop-on-listings]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/featured_test.go::TestFeaturedProductsAtTheEdge"
+        - "edge/gateway/internal/edge/write_once_test.go::TestOnlyRepeatableReadsAreRetriedOnUnavailable"
+    notes: "VERIFIED BY `edge/gateway/internal/edge/featured_test.go` `TestFeaturedProductsAtTheEdge`; `edge/gateway/internal/edge/write_once_test.go` `TestOnlyRepeatableReadsAreRetriedOnUnavailable`"

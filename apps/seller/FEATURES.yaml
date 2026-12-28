@@ -2823,7 +2823,7 @@ features:
     priority: P1
     summary: "Change seller-onboarding-ui (initiative p10-backend-gaps), capability seller-onboarding-ui."
     entry_route: /seller/new
-    services: [seller, gateway, identity]
+    services: [seller, gateway, identity, shop]
     acceptance:
       - "When a freshly registered buyer logs in on the seller app, opens `/sell` and clicks \"Đồng ý và trở thành Người Bán\""
       - "Then the browser ends on `/seller/new` with the new-listing form visible, the `seller_session` cookie carries `listing.write`, the `seller_refresh` cookie value is unchanged, and the page shows no \"Cần tài khoản Người Bán\""
@@ -2855,10 +2855,10 @@ features:
     priority: P1
     summary: "First shop name: The name is saved with the new token (change first-shop-name)"
     entry_route: /seller/new
-    services: [seller, gateway, identity, listing]
+    services: [seller, gateway, identity, shop]
     acceptance:
-      - "When the buyer accepts with the name \" Shop An \""
-      - "Then `UpsertStorefront` runs after `BecomeSeller` with the new token, the id of the caller and the name \"Shop An\", and then the action redirects to `/seller/new`"
+      - "When the buyer accepts with the name \" Shop An \", a province and a ward"
+      - "Then `CreateShop` runs after `BecomeSeller` with the new token, the name \"Shop An\" and the place, and then the action redirects to `/seller/new`"
     tags: [first-shop-name]
     status: not-testable
     tests:
@@ -2872,15 +2872,16 @@ features:
     priority: P1
     summary: "First shop name: An invalid name stops before the role (change first-shop-name)"
     entry_route: /seller/new
-    services: [seller, gateway, identity, listing]
+    services: [seller, gateway, identity, shop]
     acceptance:
-      - "When the buyer accepts with an empty name, a name of 81 characters or one with a control character"
-      - "Then the screen shows the text of the shop name rule, `BecomeSeller` is not called and no cookie changes"
+      - "When the buyer accepts with an empty name, a name of 81 characters, one with a control character, or without a province or ward"
+      - "Then the screen shows the text of the rule, `BecomeSeller` is not called and no cookie changes"
     tags: [first-shop-name]
     status: not-testable
     tests:
       unit:
         - "apps/seller/src/features/seller/onboarding.test.ts::an invalid shop name asks for no seller role"
+        - "apps/seller/src/features/seller/onboarding.test.ts::a missing place asks for no seller role"
         - "apps/seller/src/features/seller/SellerOnboarding.test.tsx::an invalid shop name is shown at the field and sends nothing"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
@@ -2890,32 +2891,15 @@ features:
     priority: P1
     summary: "First shop name: A failed save lets the seller in (change first-shop-name)"
     entry_route: /seller/new
-    services: [seller, gateway, identity, listing]
+    services: [seller, gateway, identity, shop]
     acceptance:
-      - "When `BecomeSeller` succeeds and `GetStorefront` or `UpsertStorefront` answers UNAVAILABLE"
-      - "Then the session cookie holds the new token and the action redirects to `/seller/new` without an error"
+      - "When `BecomeSeller` succeeds and `CreateShop` answers UNAVAILABLE"
+      - "Then the session cookie holds the new token and the action redirects to `/seller/shop?open=failed`"
     tags: [first-shop-name]
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/features/seller/onboarding.test.ts::a failed shop name still lets the seller in"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: seller-onboarding-ui.first-shop-name-a-stored-shop-keeps-its-other-fields
-    title: "First shop name: A stored shop keeps its other fields"
-    persona: buyer
-    priority: P1
-    summary: "First shop name: A stored shop keeps its other fields (change first-shop-name)"
-    entry_route: /seller/new
-    services: [seller, gateway, identity, listing]
-    acceptance:
-      - "When the account already has a shop with a banner and a tagline"
-      - "Then `UpsertStorefront` carries them with the new name"
-    tags: [first-shop-name]
-    status: not-testable
-    tests:
-      unit:
-        - "apps/seller/src/features/seller/onboarding.test.ts::keeps the other fields of a stored shop"
+        - "apps/seller/src/features/seller/onboarding.test.ts::sends a seller without a shop to the shop page"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-onboarding-ui.first-shop-name-the-shop-page-shows-the-chosen-name
@@ -4032,9 +4016,9 @@ features:
     priority: P2
     summary: "Change seller-shop-customisation-ui (initiative seller-centre)."
     entry_route: /seller/shop
-    services: [seller, gateway, listing]
+    services: [seller, gateway, listing, shop]
     acceptance:
-      - "When `/seller/shop` renders for a seller whose storefront has banner B, tagline \"Hoa tươi mỗi ngày\", featured ids [a, b] and theme `festive`"
+      - "When `/seller/shop` renders for a seller whose shop has banner B, tagline \"Hoa tươi mỗi ngày\", theme `festive` and featured ids [a, b]"
       - "Then the form shows B as the banner preview, \"Hoa tươi mỗi ngày\" in the tagline field, the titles of listings a and b in that order, and the theme `festive` selected"
     tags: [unit]
     status: not-testable
@@ -4046,10 +4030,10 @@ features:
     priority: P2
     summary: "Change seller-shop-customisation-ui (initiative seller-centre)."
     entry_route: /seller/shop
-    services: [seller, gateway, listing]
+    services: [seller, gateway, listing, shop]
     acceptance:
       - "When the seller changes only the tagline and clicks \"Lưu thay đổi\""
-      - "Then `UpsertStorefront` is called exactly once with the unchanged slug, display name, banner, featured ids and theme and the new tagline, and the seller id equals the session principal id"
+      - "Then `UpdateShop` is called exactly once with the shop id, the version and the new tagline, and `SetFeaturedListings` is not called"
     tags: [unit]
     status: not-testable
     notes: "VERIFIED BY `apps/seller/src/features/seller/actions.test.ts` `upsertStorefrontAction keeps unchanged fields`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
@@ -4060,10 +4044,10 @@ features:
     priority: P2
     summary: "Change seller-shop-customisation-ui (initiative seller-centre)."
     entry_route: /seller/shop
-    services: [seller, gateway, listing]
+    services: [seller, gateway, listing, shop]
     acceptance:
       - "When the action is invoked with a `sellerId` field of another seller in its input"
-      - "Then `UpsertStorefront` is called with the session principal id and the foreign id appears in no RPC"
+      - "Then `UpdateShop` carries no seller id and the foreign id appears in no RPC"
     tags: [unit]
     status: not-testable
     notes: "VERIFIED BY `apps/seller/src/features/seller/actions.test.ts` `seller id comes from the session`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
@@ -4074,10 +4058,10 @@ features:
     priority: P2
     summary: "Change seller-shop-customisation-ui (initiative seller-centre)."
     entry_route: /seller/shop
-    services: [seller, gateway, listing]
+    services: [seller, gateway, listing, shop]
     acceptance:
-      - "When `upsertStorefrontAction` runs with no session, and again with a session lacking `listing.write`"
-      - "Then both calls return the error \"Bạn cần đăng nhập để cập nhật gian hàng.\" or the access-denied error respectively and `UpsertStorefront` is called zero times"
+      - "When `updateShopAction` runs with no session, and again with a session lacking `listing.write`"
+      - "Then both calls return the error \"Bạn cần đăng nhập để cập nhật gian hàng.\" or the access-denied error respectively and `UpdateShop` and `SetFeaturedListings` are called zero times"
     tags: [unit]
     status: not-testable
     notes: "VERIFIED BY `apps/seller/src/features/seller/actions.test.ts` `storefront save refused without scope`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
@@ -4088,13 +4072,13 @@ features:
     priority: P2
     summary: "Change seller-shop-customisation-ui (initiative seller-centre)."
     entry_route: /seller/shop
-    services: [seller, gateway, listing]
+    services: [seller, gateway, listing, shop]
     acceptance:
-      - "When the current storefront cannot be read because `GetStorefront` answers UNAVAILABLE"
-      - "Then the action returns \"Không tải được hồ sơ gian hàng hiện tại. Vui lòng thử lại.\" and `UpsertStorefront` is called zero times"
+      - "When the shop or its featured products cannot be read"
+      - "Then the page shows \"Không tải được hồ sơ gian hàng hiện tại. Vui lòng thử lại.\" with a way to try again and no form"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY `apps/seller/src/features/seller/actions.test.ts` `read failure blocks the save`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
+    notes: "VERIFIED BY `apps/seller/src/app/seller/shop/page.test.tsx` `shows no form when the shop or its featured products cannot be read`"
 
   - id: seller-shop-customisation-ui.a-seller-brands-the-shop-in-the-browser-and-the-buyer-sees-it
     title: "Seller shop UI: a seller brands the shop in the browser and the buyer sees it"
@@ -4102,10 +4086,10 @@ features:
     priority: P2
     summary: "Change seller-shop-customisation-ui (initiative seller-centre)."
     entry_route: /seller/shop
-    services: [seller, gateway, listing, promotion, buyer]
+    services: [seller, gateway, listing, promotion, buyer, shop]
     acceptance:
       - "When a seller opens `/seller/shop`, uploads a banner, sets tagline \"Hoa tươi mỗi ngày\", picks two published listings and the theme `dark`, saves, and then reloads `/seller/shop`"
-      - "Then the reloaded form shows the same banner, tagline, the two listings in the chosen order and `dark`, and the buyer app `/shop/{sellerId}` shows the tagline \"Hoa tươi mỗi ngày\""
+      - "Then the reloaded form shows the same banner, tagline, the two listings in the chosen order and `dark`, and the buyer app shop page shows the tagline \"Hoa tươi mỗi ngày\""
     tags: [seller, shop]
     status: automated
     covered_by: "frontend/seller_shop_customisation_ui.feature::Seller shop UI: a seller brands the shop in the browser and the buyer sees it"
@@ -4144,10 +4128,10 @@ features:
     priority: P2
     summary: "Change seller-shop-customisation-ui (initiative seller-centre)."
     entry_route: /seller/shop
-    services: [seller, gateway, listing]
+    services: [seller, gateway, listing, shop]
     acceptance:
-      - "When the seller empties the tagline of a storefront with a banner and featured ids and saves"
-      - "Then `UpsertStorefront` is called with `tagline` empty and the banner, featured ids and theme unchanged"
+      - "When the seller empties the tagline of a shop with a banner and featured ids and saves"
+      - "Then `UpdateShop` is called with an empty `tagline` and no other field, and the featured products are not written"
     tags: [unit]
     status: not-testable
     notes: "VERIFIED BY `apps/seller/src/features/seller/actions.test.ts` `empty tagline keeps other fields`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
@@ -4158,10 +4142,10 @@ features:
     priority: P2
     summary: "Change seller-shop-customisation-ui (initiative seller-centre)."
     entry_route: /seller/shop
-    services: [seller, gateway, listing]
+    services: [seller, gateway, listing, shop]
     acceptance:
-      - "When the action receives `INVALID_ARGUMENT` from `UpsertStorefront`"
-      - "Then the form shows an error alert with the server message, the typed tagline and the chosen featured listings stay in the form, and no success toast appears"
+      - "When the save is refused"
+      - "Then the form shows an error alert with the generic Vietnamese message, the typed tagline and the chosen featured listings stay in the form, and no success toast appears"
     tags: [unit]
     status: not-testable
     notes: "VERIFIED BY `apps/seller/src/features/seller/ShopProfileForm.test.tsx` `server rejection keeps the input`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
@@ -4209,10 +4193,10 @@ features:
     priority: P2
     summary: "Change seller-shop-customisation-ui (initiative seller-centre)."
     entry_route: /seller/shop
-    services: [seller, gateway, listing]
+    services: [seller, gateway, listing, shop]
     acceptance:
       - "When the seller picks a 2 MB `image/png` file"
-      - "Then `getUploadUrlAction` is called once with `image/png`, the size and the name of the file, the file is PUT once to the returned `uploadUrl`, and the preview shows the returned `publicUrl`"
+      - "Then the upload link is asked once with `image/png` and the size of the file, the file is PUT once to the returned `uploadUrl`, and the preview shows the chosen file"
     tags: [unit]
     status: not-testable
     notes: "VERIFIED BY `apps/seller/src/features/seller/ShopBannerField.test.tsx` `uploads and previews`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
@@ -4223,10 +4207,10 @@ features:
     priority: P2
     summary: "Change seller-shop-customisation-ui (initiative seller-centre)."
     entry_route: /seller/shop
-    services: [seller, gateway, listing]
+    services: [seller, gateway, listing, shop]
     acceptance:
       - "When the seller picks an `application/pdf` file, then an `image/png` of 10 MB + 1 byte, then an empty `image/png`"
-      - "Then each shows an error line (\"Chỉ chấp nhận ảnh JPEG, PNG hoặc WebP.\", \"Kích thước file không vượt quá 10MB.\" and \"File ảnh không có dữ liệu.\" respectively) and `getUploadUrlAction` is called zero times"
+      - "Then each shows an error line (\"Chỉ chấp nhận ảnh JPEG, PNG hoặc WebP.\", \"Kích thước file không vượt quá 10MB.\" and \"File ảnh không có dữ liệu.\" respectively) and no upload link is asked"
     tags: [unit]
     status: not-testable
     notes: "VERIFIED BY `apps/seller/src/features/seller/ShopBannerField.test.tsx` `type and size refused`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
@@ -4237,10 +4221,10 @@ features:
     priority: P2
     summary: "Change seller-shop-customisation-ui (initiative seller-centre)."
     entry_route: /seller/shop
-    services: [seller, gateway, listing]
+    services: [seller, gateway, listing, shop]
     acceptance:
       - "When the seller picks an `image/webp` file of exactly 10 MB"
-      - "Then `getUploadUrlAction` is called once with the size 10485760"
+      - "Then one upload link is asked with the size 10485760"
     tags: [unit]
     status: not-testable
     notes: "VERIFIED BY `apps/seller/src/features/seller/ShopBannerField.test.tsx` `10 MB boundary accepted`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
@@ -4265,10 +4249,10 @@ features:
     priority: P2
     summary: "Change seller-shop-customisation-ui (initiative seller-centre)."
     entry_route: /seller/shop
-    services: [seller, gateway, listing]
+    services: [seller, gateway, listing, shop]
     acceptance:
       - "When the seller clicks \"Xóa banner\" and saves"
-      - "Then `UpsertStorefront` is called with an empty `bannerUrl` and the other fields unchanged"
+      - "Then `UpdateShop` is called with an empty banner key and no other field"
     tags: [unit]
     status: not-testable
     notes: "VERIFIED BY `apps/seller/src/features/seller/actions.test.ts` `remove banner sends empty url`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
@@ -4321,10 +4305,10 @@ features:
     priority: P2
     summary: "Change seller-shop-customisation-ui (initiative seller-centre)."
     entry_route: /seller/shop
-    services: [seller, gateway, listing]
+    services: [seller, gateway, listing, shop]
     acceptance:
       - "When the seller selects a, b, c and moves c up once, then saves"
-      - "Then `UpsertStorefront` receives `featuredListingIds` equal to [a, c, b]"
+      - "Then `SetFeaturedListings` receives [a, c, b]"
     tags: [unit]
     status: not-testable
     notes: "VERIFIED BY `apps/seller/src/features/seller/actions.test.ts` `featured order is kept`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
@@ -4363,10 +4347,10 @@ features:
     priority: P2
     summary: "Change seller-shop-customisation-ui (initiative seller-centre)."
     entry_route: /seller/shop
-    services: [seller, gateway, listing]
+    services: [seller, gateway, listing, shop]
     acceptance:
-      - "When the storefront holds featured id x whose listing is no longer found"
-      - "Then the picker shows \"Không còn khả dụng\" for x with a remove control, and after removing x and saving, `UpsertStorefront` receives the remaining ids without x"
+      - "When the shop holds featured id x whose listing is no longer found"
+      - "Then the picker shows \"Không còn khả dụng\" for x with a remove control, and after removing x and saving, `SetFeaturedListings` receives the remaining ids without x"
     tags: [unit]
     status: not-testable
     notes: "VERIFIED BY `apps/seller/src/features/seller/FeaturedListingsPicker.test.tsx` `unavailable featured can be removed`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
@@ -4377,15 +4361,15 @@ features:
     priority: P2
     summary: "Change seller-shop-customisation-ui (initiative seller-centre)."
     entry_route: /seller/shop
-    services: [seller, gateway, listing]
+    services: [seller, gateway, listing, shop]
     acceptance:
-      - "When the action sends a featured id that belongs to another seller and `UpsertStorefront` answers INVALID_ARGUMENT"
-      - "Then the form shows the error alert, the storefront returned by the next `GetStorefront` is unchanged, and the buyer shop page shows no listing of the other seller"
+      - "When the action sends a featured id that belongs to another seller and `SetFeaturedListings` answers INVALID_ARGUMENT"
+      - "Then the form shows the error alert, the featured products of the shop are unchanged, and the buyer shop page shows no listing of the other seller"
     tags: [seller, shop]
     status: not-testable
     tests:
       unit:
-        - "contexts/catalog/listing/internal/listing/storefront_test.go::TestUpsertFeaturedForeignListingRejected"
+        - "contexts/catalog/listing/internal/rpc/featured_test.go::TestFeaturedProductsAreRefused"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-shop-customisation-ui.too-many-featured-listings-for-the-plan-names-the-plan-limit
@@ -4394,10 +4378,10 @@ features:
     priority: P2
     summary: "Seller shop UI: too many featured listings for the plan names the plan limit (change seller-featured-limit-text)"
     entry_route: /seller/shop
-    services: [seller, gateway, listing]
+    services: [seller, gateway, listing, shop]
     acceptance:
-      - "When `UpsertStorefront` answers RESOURCE_EXHAUSTED with reason `PLAN_FEATURED_LIMIT`, then with a reason the app does not know"
-      - "Then the first save returns \"Số sản phẩm nổi bật vượt quá giới hạn của gói hiện tại.\" and the second returns the generic message"
+      - "When `SetFeaturedListings` answers RESOURCE_EXHAUSTED with reason `PLAN_FEATURED_LIMIT`, then with a reason the app does not know"
+      - "Then the first save names the plan limit, \"Số sản phẩm nổi bật vượt quá giới hạn của gói hiện tại.\", and the second the generic message, each after \"Chưa lưu được sản phẩm nổi bật:\""
     tags: [seller-shop-customisation-ui, unit]
     status: not-testable
     tests:
@@ -5102,9 +5086,9 @@ features:
     priority: P2
     summary: "Change seller-getting-started (initiative seller-centre)."
     entry_route: /seller
-    services: [seller, gateway, listing, promotion]
+    services: [seller, gateway, listing, promotion, shop]
     acceptance:
-      - "When a seller with no display name, no banner, no listing, no voucher and no campaign opens `/seller`"
+      - "When a seller with no shop, no listing, no voucher and no campaign opens `/seller`"
       - "Then the card \"Bắt đầu bán hàng\" shows exactly four steps, all not done, with links `/seller/shop`, `/seller/shop`, `/seller/new`, `/seller/marketing`, and no step mentions KYC"
     tags: [unit]
     status: not-testable
@@ -5116,9 +5100,9 @@ features:
     priority: P2
     summary: "Change seller-getting-started (initiative seller-centre)."
     entry_route: /seller
-    services: [seller, gateway, listing, promotion]
+    services: [seller, gateway, listing, promotion, shop]
     acceptance:
-      - "When the seller has display name \"Shop An\", an empty banner URL, one DRAFT listing, no voucher and one SCHEDULED campaign"
+      - "When the seller has a shop \"Shop An\" with an empty banner URL, one DRAFT listing, no voucher and one SCHEDULED campaign"
       - "Then steps 1, 3 and 4 are done, step 2 is not done, and the card is still shown"
     tags: [unit]
     status: not-testable
@@ -5144,9 +5128,9 @@ features:
     priority: P2
     summary: "Change seller-getting-started (initiative seller-centre)."
     entry_route: /seller
-    services: [seller, gateway, listing, promotion]
+    services: [seller, gateway, listing, promotion, shop]
     acceptance:
-      - "When `GetStorefront` answers NOT_FOUND for the seller"
+      - "When `GetShop` answers NOT_FOUND for the seller"
       - "Then steps 1 and 2 are not done (not \"chưa rõ\") and steps 3 and 4 are evaluated from their own sources"
     tags: [unit]
     status: not-testable
@@ -5158,10 +5142,10 @@ features:
     priority: P2
     summary: "Change seller-getting-started (initiative seller-centre)."
     entry_route: /seller
-    services: [seller, gateway, listing, promotion]
+    services: [seller, gateway, listing, promotion, shop]
     acceptance:
       - "When `/seller` is requested with the query string `?sellerId=s-other`"
-      - "Then `GetStorefront` is called with the principal's seller id and never with `s-other`"
+      - "Then `GetShop` is called with the principal's seller id and never with `s-other`"
     tags: [unit]
     status: not-testable
     notes: "VERIFIED BY `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `getting started uses the principal seller id`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
@@ -5186,9 +5170,9 @@ features:
     priority: P2
     summary: "Change seller-getting-started (initiative seller-centre)."
     entry_route: /seller
-    services: [seller, gateway, listing, promotion]
+    services: [seller, gateway, listing, promotion, shop]
     acceptance:
-      - "When the seller has a display name, a banner, one listing and one voucher"
+      - "When the seller has a shop with a banner, one listing and one voucher"
       - "Then the card \"Bắt đầu bán hàng\" is absent from `/seller` and the KPI row is present"
     tags: [unit]
     status: not-testable
@@ -5242,9 +5226,9 @@ features:
     priority: P2
     summary: "Change seller-getting-started (initiative seller-centre)."
     entry_route: /seller
-    services: [seller, gateway, listing, promotion]
+    services: [seller, gateway, listing, promotion, shop]
     acceptance:
-      - "When `GetStorefront` does not answer within 3 s"
+      - "When `GetShop` does not answer within 3 s"
       - "Then steps 1 and 2 show \"chưa rõ\" at 3 s and the page response is not delayed beyond the other sections"
     tags: [unit]
     status: not-testable
@@ -5270,9 +5254,9 @@ features:
     priority: P2
     summary: "Change seller-getting-started (initiative seller-centre)."
     entry_route: /seller
-    services: [seller, gateway, listing, promotion]
+    services: [seller, gateway, listing, promotion, shop]
     acceptance:
-      - "When a freshly granted seller opens `/seller`, saves a shop name and a banner on `/seller/shop`, creates a listing on `/seller/new`, creates a shop voucher on `/seller/marketing`, and returns to `/seller`"
+      - "When a freshly granted seller without a shop opens `/seller`, opens the shop with a name and adds a banner on `/seller/shop`, creates a listing on `/seller/new`, creates a shop voucher on `/seller/marketing`, and returns to `/seller`"
       - "Then the first visit shows four not-done steps, each completed step is done on the next visit, and after the last step the card \"Bắt đầu bán hàng\" is absent"
     tags: [seller]
     status: automated
@@ -5284,9 +5268,9 @@ features:
     priority: P2
     summary: "Change seller-getting-started (initiative seller-centre)."
     entry_route: /seller
-    services: [seller, gateway, listing, promotion]
+    services: [seller, gateway, listing, promotion, shop]
     acceptance:
-      - "When a seller whose only activity is one flash-sale campaign on their own listing opens `/seller`"
+      - "When a seller without a shop whose only activity is one flash-sale campaign on their own listing opens `/seller`"
       - "Then step 3 and step 4 are done, steps 1 and 2 are not done, and the card is shown"
     tags: [seller]
     status: not-testable
@@ -7696,3 +7680,21 @@ features:
       unit:
         - "apps/seller/src/features/seller/SellerReturns.test.tsx::names the cash the seller owes and the part that Agora returns"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uisl.saving-a-new-shop-name-is-reflected-on-the-storefront
+    title: "Saving a new shop name is reflected on the storefront"
+    persona: seller
+    priority: P2
+    summary: "Scenario of change shop-on-listings, capability ui-seller."
+    entry_route: /
+    services: [seller, shop]
+    acceptance:
+      - "When a seller enters \"Nhà Sách An Nhiên\" and submits the shop profile form"
+      - "Then the submit button shows pending, a success toast appears, and the shop page and the PDP shop header show \"Nhà Sách An Nhiên\""
+    tags: [shop-on-listings]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/ShopProfileForm.test.tsx::saves a new name: pending, then a success toast"
+        - "e2e/tests/e2e/features/shop/shop_everywhere.feature::Shop name: The same everywhere"
+    notes: "VERIFIED BY `apps/seller/src/features/seller/ShopProfileForm.test.tsx` `saves a new name: pending, then a success toast`, `e2e/tests/e2e/features/shop/shop_everywhere.feature` `Shop name: The same everywhere`"

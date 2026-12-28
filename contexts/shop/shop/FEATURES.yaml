@@ -602,3 +602,224 @@ features:
   - unit
   status: not-testable
   notes: VERIFIED BY `contexts/shop/shop/internal/events` `TestHashesAreKeptFor14Days`. Not producible end to end through the gateway (unit or database level).
+
+- id: shop-core.an-empty-copy-is-filled
+  title: "Resend: An empty copy is filled"
+  persona: seller
+  priority: P2
+  summary: "Scenario of change shop-on-listings, capability shop-core."
+  entry_route: /
+  services: [shop]
+  acceptance:
+    - "When 250 shops were announced before and the command runs twice"
+    - "Then each run writes 250 new outbox rows, and versions and times of change are unchanged"
+  tags: [shop-on-listings]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/shop/shop/internal/store/resend_pg_test.go::TestEveryShopIsAnnouncedAgain"
+  notes: "VERIFIED BY `contexts/shop/shop/internal/store/resend_pg_test.go` `TestEveryShopIsAnnouncedAgain`"
+
+- id: shop-core.a-shop-that-changes-meanwhile
+  title: "Resend: A shop that changes meanwhile"
+  persona: seller
+  priority: P2
+  summary: "Scenario of change shop-on-listings, capability shop-core."
+  entry_route: /
+  services: [shop]
+  acceptance:
+    - "When a shop is changed while the command runs"
+    - "Then the last event of the shop on the topic carries its newest version"
+  tags: [shop-on-listings]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/shop/shop/internal/store/resend_pg_test.go::TestAChangeDuringTheResendWins"
+  notes: "VERIFIED BY `contexts/shop/shop/internal/store/resend_pg_test.go` `TestAChangeDuringTheResendWins`"
+
+- id: shop-core.unknown-command
+  title: "Resend: Unknown command"
+  persona: seller
+  priority: P2
+  summary: "Scenario of change shop-on-listings, capability shop-core."
+  entry_route: /
+  services: [shop]
+  acceptance:
+    - "When the program is started with an unknown command"
+    - "Then it ends with an error and serves nothing"
+  tags: [shop-on-listings]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/shop/shop/internal/app/resend_test.go::TestAnUnknownCommandIsRefused"
+  notes: "VERIFIED BY `contexts/shop/shop/internal/app/resend_test.go` `TestAnUnknownCommandIsRefused`"
+
+- id: shop-screens.shop-name-no-answer
+  title: "Shop name: No answer"
+  persona: buyer
+  priority: P2
+  summary: "Scenario of change shop-on-listings, capability shop-screens."
+  entry_route: /
+  services: [buyer]
+  acceptance:
+    - "When `shop` does not answer while the cart, the checkout and the product page are drawn"
+    - "Then each is complete with the label from the owner id"
+  tags: [shop-on-listings]
+  status: not-testable
+  tests:
+    unit:
+      - "apps/buyer/src/lib/gateway/shops.test.ts::answers with labels when the look-up fails"
+  notes: "VERIFIED BY `apps/buyer/src/lib/gateway/shops.test.ts` `answers with labels when the look-up fails`"
+
+- id: shop-screens.a-notice-of-a-message
+  title: "Shop name: A notice of a message"
+  persona: buyer
+  priority: P2
+  summary: "Scenario of change shop-on-listings, capability shop-screens."
+  entry_route: /
+  services: [notification]
+  acceptance:
+    - "When a seller without a shop, a seller with a shop, and a buyer send a message, and `shop` is down for a fourth"
+    - "Then the notices name \"Shop #\" with the id, the shop, the public name of the buyer, and \"Shop #\" with the id"
+  tags: [shop-on-listings]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/messaging/notification/internal/names/names_test.go::TestASellerIsNamedByTheShop"
+  notes: "VERIFIED BY `contexts/messaging/notification/internal/names/names_test.go` `TestASellerIsNamedByTheShop`"
+
+- id: shop-screens.in-the-chat
+  title: "Shop name: In the chat"
+  persona: buyer
+  priority: P2
+  summary: "Scenario of change shop-on-listings, capability shop-screens."
+  entry_route: /
+  services: [buyer]
+  acceptance:
+    - "When a buyer opens a conversation, and the seller answers live"
+    - "Then list, header and messages of the seller show the shop, not the name in the message"
+  tags: [shop-on-listings]
+  status: not-testable
+  tests:
+    unit:
+      - "apps/buyer/src/features/chat/ChatView.test.tsx::names the seller by the shop"
+  notes: "VERIFIED BY `apps/buyer/src/features/chat/ChatView.test.tsx` `names the seller by the shop`"
+
+- id: shop-screens.shop-address-unknown-value
+  title: "Shop address: Unknown value"
+  persona: buyer
+  priority: P2
+  summary: "Scenario of change shop-on-listings, capability shop-screens."
+  entry_route: /
+  services: [buyer]
+  acceptance:
+    - "When the value belongs to a seller without a shop"
+    - "Then the page shows the label from the id and the products, without a redirect"
+  tags: [shop-on-listings]
+  status: not-testable
+  tests:
+    unit:
+      - "apps/buyer/src/app/(shop)/shop/[id]/page.test.tsx::draws a seller without a shop as before"
+  notes: "VERIFIED BY `apps/buyer/src/app/(shop)/shop/[id]/page.test.tsx` `draws a seller without a shop as before`"
+
+- id: shop-screens.shop-address-no-answer
+  title: "Shop address: No answer"
+  persona: buyer
+  priority: P2
+  summary: "Scenario of change shop-on-listings, capability shop-screens."
+  entry_route: /
+  services: [buyer]
+  acceptance:
+    - "When `shop` does not answer"
+    - "Then the page shows a message with a way to try again and does not search with a wrong id"
+  tags: [shop-on-listings]
+  status: not-testable
+  tests:
+    unit:
+      - "apps/buyer/src/app/(shop)/shop/[id]/page.test.tsx::offers to try again when the shop cannot be read"
+  notes: "VERIFIED BY `apps/buyer/src/app/(shop)/shop/[id]/page.test.tsx` `offers to try again when the shop cannot be read`"
+
+- id: shop-screens.it-fails-after-the-terms
+  title: "Open a shop: It fails after the terms"
+  persona: seller
+  priority: P2
+  summary: "Scenario of change shop-on-listings, capability shop-screens."
+  entry_route: /
+  services: [seller]
+  acceptance:
+    - "When `CreateShop` does not answer"
+    - "Then the session is a seller session, `/seller/shop` shows the message and the form, and a second try opens the shop"
+  tags: [shop-on-listings]
+  status: not-testable
+  tests:
+    unit:
+      - "apps/seller/src/features/seller/onboarding.test.ts::sends a seller without a shop to the shop page"
+  notes: "VERIFIED BY `apps/seller/src/features/seller/onboarding.test.ts` `sends a seller without a shop to the shop page`"
+
+- id: shop-screens.only-what-changed
+  title: "Edit a shop: Only what changed"
+  persona: seller
+  priority: P2
+  summary: "Scenario of change shop-on-listings, capability shop-screens."
+  entry_route: /
+  services: [seller]
+  acceptance:
+    - "When the seller changes the tagline and saves"
+    - "Then `UpdateShop` holds the tagline and the version, no banner, name or place, and the featured products are not written"
+  tags: [shop-on-listings]
+  status: not-testable
+  tests:
+    unit:
+      - "apps/seller/src/features/seller/actions.shop.test.ts::sends only the changed fields with the version"
+  notes: "VERIFIED BY `apps/seller/src/features/seller/actions.shop.test.ts` `sends only the changed fields with the version`"
+
+- id: shop-screens.changed-elsewhere
+  title: "Edit a shop: Changed elsewhere"
+  persona: seller
+  priority: P2
+  summary: "Scenario of change shop-on-listings, capability shop-screens."
+  entry_route: /
+  services: [seller]
+  acceptance:
+    - "When the version is out of date"
+    - "Then the form keeps the input and says \"Gian hàng vừa được thay đổi ở nơi khác. Hãy tải lại trang.\""
+  tags: [shop-on-listings]
+  status: not-testable
+  tests:
+    unit:
+      - "apps/seller/src/features/seller/actions.shop.test.ts::asks to load again when the version is old"
+  notes: "VERIFIED BY `apps/seller/src/features/seller/actions.shop.test.ts` `asks to load again when the version is old`"
+
+- id: shop-screens.one-part-fails
+  title: "Edit a shop: One part fails"
+  persona: seller
+  priority: P2
+  summary: "Scenario of change shop-on-listings, capability shop-screens."
+  entry_route: /
+  services: [seller]
+  acceptance:
+    - "When the shop is saved and the plan refuses the number of featured products"
+    - "Then the message says that the featured products were not saved and names the limit"
+  tags: [shop-on-listings]
+  status: not-testable
+  tests:
+    unit:
+      - "apps/seller/src/features/seller/actions.shop.test.ts::names the part that was not saved"
+  notes: "VERIFIED BY `apps/seller/src/features/seller/actions.shop.test.ts` `names the part that was not saved`"
+
+- id: shop-screens.one-way-to-open-a-shop
+  title: "Test data: One way to open a shop"
+  persona: buyer
+  priority: P2
+  summary: "Scenario of change shop-on-listings, capability shop-screens."
+  entry_route: /
+  services: [shop]
+  acceptance:
+    - "When the unit tests of the helpers register a seller through each present entry"
+    - "Then each calls `CreateShop` once with the token of the seller, a buyer none, and the entry for a seller without a shop none"
+  tags: [shop-on-listings]
+  status: not-testable
+  tests:
+    unit:
+      - "e2e/unit/test_seller_shops.py::test_every_registered_seller_gets_a_shop"
+  notes: "VERIFIED BY `e2e/unit/test_seller_shops.py` `test_every_registered_seller_gets_a_shop`"

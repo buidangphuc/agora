@@ -217,6 +217,10 @@ env/        .env.staging (committed), .env.local (gitignored)
 
 ## Gotchas
 
+- **Shops**: every helper that registers a seller opens a shop for it through `open_shop`
+  (`src/api/services/shop_service.py`); pass `shop=False` only for a scenario about a seller
+  without a shop.
+
 - **Hydration**: server-rendered controls are visible and enabled before React attaches
   handlers, and an early click is silently dropped. Use
   `BasePage.wait_until_interactive(locator)` (`src/core/base_page.py`): it re-resolves the

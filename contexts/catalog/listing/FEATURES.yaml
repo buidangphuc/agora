@@ -197,9 +197,8 @@ features:
     api:
       exercised: [listing.v1.UpsertStorefront, listing.v1.BatchGetStorefronts]
     acceptance:
-      - Given seller S upserted a storefront named "Tiem Hoa Nho"
-      - When S upserts it again with "Tiem Hoa Lon"
-      - Then the next GetStorefront, BatchGetStorefronts and the /shop/<S> page show "Tiem Hoa Lon"
+      - "When seller S upserts a storefront with `display_name` \"Tiem Hoa Nho\" and later upserts it again with \"Tiem Hoa Lon\""
+      - "Then the next `GetStorefront` and `BatchGetStorefronts` for S return \"Tiem Hoa Lon\""
     tags: [seller, shop]
     status: not-testable
     tests:
@@ -261,8 +260,8 @@ features:
     api:
       exercised: [listing.v1.BatchGetStorefronts]
     acceptance:
-      - When BatchGetStorefronts is called with seller ids A (has a name) and Z (no storefront row)
-      - Then the response contains an entry for A only and the call succeeds
+      - "When `BatchGetStorefronts` is called with seller ids A (has a name) and Z (no storefront row)"
+      - "Then the response contains an entry for A only and the call succeeds"
     tags: [shop, contract]
     status: not-testable
     tests:
@@ -6302,3 +6301,275 @@ features:
         - "contexts/catalog/listing/internal/rpc/screen_flags_test.go::TestTheQueueNamesTheSourceAndReasonOfEveryFlag"
         - "contexts/catalog/listing/internal/listing/listing_test.go::TestCreateWithEventKeepsThatTheAIAnswerWasUnreadable"
     notes: "typed-value-sets (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing-shop-link.applied-once-and-in-order
+    title: "Shop copy: Applied once and in order"
+    persona: seller
+    priority: P2
+    summary: "Scenario of change shop-on-listings, capability listing-shop-link."
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When versions 1, 3, 2 and 3 again arrive for one shop"
+      - "Then the copy holds version 3 and its values"
+    tags: [shop-on-listings]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/store/shop_copy_pg_test.go::TestAnOlderVersionChangesNothing"
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/store/shop_copy_pg_test.go` `TestAnOlderVersionChangesNothing`"
+
+  - id: listing-shop-link.present-products-get-their-shop
+    title: "Shop copy: Present products get their shop"
+    persona: seller
+    priority: P2
+    summary: "Scenario of change shop-on-listings, capability listing-shop-link."
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When the first event of a shop arrives for a seller with a published, a draft and a held listing and a bundle"
+      - "Then all four have the shop id, the held one is still held with its reason, and no outbox row is written"
+    tags: [shop-on-listings]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/store/shop_copy_pg_test.go::TestTheFirstEventLinksPresentProducts"
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/store/shop_copy_pg_test.go` `TestTheFirstEventLinksPresentProducts`"
+
+  - id: listing-shop-link.an-erased-seller
+    title: "Shop copy: An erased seller"
+    persona: seller
+    priority: P2
+    summary: "Scenario of change shop-on-listings, capability listing-shop-link."
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When `UserErased` was applied and a `ShopChanged` of the seller arrives, and in the other order"
+      - "Then no copy and no featured product of the seller is left either way, and the event is not repeated"
+    tags: [shop-on-listings]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/store/shop_copy_pg_test.go::TestAnErasedSellerHasNoCopy"
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/store/shop_copy_pg_test.go` `TestAnErasedSellerHasNoCopy`"
+
+  - id: listing-shop-link.from-the-start-of-the-topic
+    title: "Shop copy: From the start of the topic"
+    persona: seller
+    priority: P2
+    summary: "Scenario of change shop-on-listings, capability listing-shop-link."
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When a shop was announced before `listing` started for the first time, and one record cannot be read"
+      - "Then the shop is in the copy, and the record is in `shop.events.listing.dlq`"
+    tags: [shop-on-listings]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/app/shop_consumer_test.go::TestShopEventsAreReadFromTheStart"
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/app/shop_consumer_test.go` `TestShopEventsAreReadFromTheStart`"
+
+  - id: listing-shop-link.known-shop
+    title: "Product and shop: Known shop"
+    persona: seller
+    priority: P2
+    summary: "Scenario of change shop-on-listings, capability listing-shop-link."
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When a listing and a bundle are created while `shop` is down and the copy has the shop"
+      - "Then both have the shop id and `shop` was not called"
+    tags: [shop-on-listings]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/listing/shop_link_test.go::TestAKnownShopNeedsNoCall"
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/listing/shop_link_test.go` `TestAKnownShopNeedsNoCall`"
+
+  - id: listing-shop-link.the-event-has-not-arrived-yet
+    title: "Product and shop: The event has not arrived yet"
+    persona: seller
+    priority: P2
+    summary: "Scenario of change shop-on-listings, capability listing-shop-link."
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When the first listing is created right after the shop, before its event"
+      - "Then the listing has the shop id, and the event changes nothing later"
+    tags: [shop-on-listings]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/listing/shop_link_test.go::TestAnUnknownShopIsLookedUpOnce"
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/listing/shop_link_test.go` `TestAnUnknownShopIsLookedUpOnce`"
+
+  - id: listing-shop-link.nothing-is-refused
+    title: "Product and shop: Nothing is refused"
+    persona: seller
+    priority: P2
+    summary: "Scenario of change shop-on-listings, capability listing-shop-link."
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When the seller has no shop, and when `shop` does not answer"
+      - "Then the listing is created without a shop id within 3 seconds, and gets it with the first event"
+    tags: [shop-on-listings]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/listing/shop_link_test.go::TestAProductWithoutAShopIsStillCreated"
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/listing/shop_link_test.go` `TestAProductWithoutAShopIsStillCreated`"
+
+  - id: listing-shop-link.event-and-creation-at-once
+    title: "Product and shop: Event and creation at once"
+    persona: seller
+    priority: P2
+    summary: "Scenario of change shop-on-listings, capability listing-shop-link."
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When the first event of a shop and 20 creations run at the same moment"
+      - "Then no product is left without the shop id"
+    tags: [shop-on-listings]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/store/shop_copy_pg_test.go::TestCreationAndFirstEventLeaveNoGap"
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/store/shop_copy_pg_test.go` `TestCreationAndFirstEventLeaveNoGap`"
+
+  - id: listing-shop-link.stored
+    title: "Held account: Stored"
+    persona: seller
+    priority: P2
+    summary: "Scenario of change shop-on-listings, capability listing-shop-link."
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When a seller is banned, then restored, and an older event follows"
+      - "Then the mark is true, then false, and stays false"
+    tags: [shop-on-listings]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/store/seller_hold_pg_test.go::TestTheHeldMarkFollowsTheAccount"
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/store/seller_hold_pg_test.go` `TestTheHeldMarkFollowsTheAccount`"
+
+  - id: listing-shop-link.the-migration
+    title: "Held account: The migration"
+    persona: seller
+    priority: P2
+    summary: "Scenario of change shop-on-listings, capability listing-shop-link."
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When the migration runs on a database with a held seller, an active one, and a listing rejected by staff"
+      - "Then only the held seller is marked, no listing changes, and an insert with the columns of today works"
+    tags: [shop-on-listings]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/store/migrations_pg_test.go::TestTheShopMigrationMarksHeldSellers"
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/store/migrations_pg_test.go` `TestTheShopMigrationMarksHeldSellers`"
+
+  - id: listing-shop-link.set-and-read
+    title: "Featured: Set and read"
+    persona: seller
+    priority: P2
+    summary: "Scenario of change shop-on-listings, capability listing-shop-link."
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When the owner sets three products, one of them a draft, then sets two in another order"
+      - "Then the owner reads what was set each time, and a visitor reads the published ones in that order"
+    tags: [shop-on-listings]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/featured_test.go::TestFeaturedProductsAreSetAndRead"
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/rpc/featured_test.go` `TestFeaturedProductsAreSetAndRead`"
+
+  - id: listing-shop-link.refused
+    title: "Featured: Refused"
+    persona: seller
+    priority: P2
+    summary: "Scenario of change shop-on-listings, capability listing-shop-link."
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When another seller, a product of somebody else, the same product twice, more than the plan allows and an unknown shop are sent"
+      - "Then the calls fail with `PERMISSION_DENIED`, `INVALID_ARGUMENT` twice, `RESOURCE_EXHAUSTED` with the reason and `NOT_FOUND`, and the list is unchanged"
+    tags: [shop-on-listings]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/featured_test.go::TestFeaturedProductsAreRefused"
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/rpc/featured_test.go` `TestFeaturedProductsAreRefused`"
+
+  - id: listing-shop-link.a-deleted-product
+    title: "Featured: A deleted product"
+    persona: seller
+    priority: P2
+    summary: "Scenario of change shop-on-listings, capability listing-shop-link."
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When a featured listing is deleted"
+      - "Then it is gone from the list and the others keep their order"
+    tags: [shop-on-listings]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/store/featured_pg_test.go::TestADeletedProductLeavesTheList"
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/store/featured_pg_test.go` `TestADeletedProductLeavesTheList`"
+
+  - id: listing-shop-link.everybody-gets-one
+    title: "Open shops: Everybody gets one"
+    persona: seller
+    priority: P2
+    summary: "Scenario of change shop-on-listings, capability listing-shop-link."
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When the command runs for a seller with a storefront, one with listings only, one with a bundle, one with an empty name and an erased one"
+      - "Then four shops are imported, nothing is left without a shop, and the command ends well"
+    tags: [shop-on-listings]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/app/open_shops_test.go::TestEverySellerOfTodayGetsAShop"
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/app/open_shops_test.go` `TestEverySellerOfTodayGetsAShop`"
+
+  - id: listing-shop-link.a-second-run
+    title: "Open shops: A second run"
+    persona: seller
+    priority: P2
+    summary: "Scenario of change shop-on-listings, capability listing-shop-link."
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When the owner took a featured product away after the first run and the command runs again"
+      - "Then no row changes and the product stays away"
+    tags: [shop-on-listings]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/app/open_shops_test.go::TestASecondRunChangesNothing"
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/app/open_shops_test.go` `TestASecondRunChangesNothing`"
+
+  - id: listing-shop-link.one-failure
+    title: "Open shops: One failure"
+    persona: seller
+    priority: P2
+    summary: "Scenario of change shop-on-listings, capability listing-shop-link."
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When the import of one of three sellers fails, and then the command runs again without the failure"
+      - "Then the first run serves two and ends with an error, the second serves the third and ends well"
+    tags: [shop-on-listings]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/app/open_shops_test.go::TestOneFailureDoesNotStopTheOthers"
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/app/open_shops_test.go` `TestOneFailureDoesNotStopTheOthers`"

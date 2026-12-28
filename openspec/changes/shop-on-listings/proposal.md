@@ -20,7 +20,7 @@ The service `shop` exists and nobody reads it. Listings do not name the shop tha
 ### Modified Capabilities
 - `shop-core` (new in the open change `shop-service`; this change only adds)
 - `edge-route-policy`
-- `shop-display-name`, `buyer-notifications`, `notification-service-runtime`, `seo-metadata`, `ui-shop-storefront`, `ui-product-detail`, `seller-shop-customisation-ui`, `ui-seller`, `seller-getting-started`, `listing-plan-cap`, `domain-seller-erasure`
+- `shop-display-name`, `buyer-notifications`, `notification-service-runtime`, `seo-metadata`, `ui-shop-storefront`, `ui-product-detail`, `seller-shop-customisation-ui`, `ui-seller`, `seller-getting-started`, `listing-plan-cap`, `ui-cart-checkout`, `ui-orders`, `ui-account`, `deploy-runtime`
 - `seller-onboarding-ui` (the requirement comes from the open change `first-shop-name`)
 
 ## Impact
