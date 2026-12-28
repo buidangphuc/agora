@@ -8,6 +8,10 @@ Port 50068, database `shop_db`, contract `platform.shop.v1`. It calls only `audi
 
 The group `shop.erasure` reads `identity.events` from the start. It retries a failed `UserErased` without an end, so a database outage neither skips nor dead-letters it; only an unreadable record goes to the dead letters. A worker (every 30 s) deletes `<shop_id>/` in the bucket at once and again 5 minutes after the last upload link has expired, with a backoff of up to 1 hour. Hashes and applied event ids are deleted after 14 days.
 
+## Announcing all shops again
+
+`server resend` writes one `ShopChanged` with the present values and a new event id for every shop, in batches of 100 in shop id order, through the outbox; the running service sends the rows. It changes no shop and prints `shops=<n>`. Use it to fill an empty copy in a consumer. It takes the settings of the service.
+
 ## Data
 
 | Table | Holds |

@@ -37,6 +37,7 @@ type ListingHandler struct {
 	// storefronts backs the Seller Storefront RPCs (F5). Optional: nil until
 	// wired via WithStorefront, in which case those RPCs report Unavailable.
 	storefronts *listing.StorefrontService
+	featured    *listing.FeaturedService
 	// bundles backs the Listing Bundle RPCs (F5). Optional: nil until wired via
 	// WithBundles, in which case those RPCs report Unavailable.
 	bundles *listing.BundleService

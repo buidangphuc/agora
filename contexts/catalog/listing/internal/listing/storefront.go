@@ -112,10 +112,10 @@ func (s *StorefrontService) Upsert(ctx context.Context, sf store.Storefront, own
 	if !validTheme(sf.Theme) {
 		return store.Storefront{}, ErrThemeInvalid
 	}
-	if err := s.checkFeaturedPlan(ctx, len(sf.FeaturedListingIDs), ownerID); err != nil {
+	if err := checkFeaturedPlan(ctx, s.ent, len(sf.FeaturedListingIDs), ownerID); err != nil {
 		return store.Storefront{}, err
 	}
-	if err := s.validateFeatured(ctx, sf.FeaturedListingIDs, ownerID); err != nil {
+	if err := validateFeatured(ctx, s.ent, s.listings, sf.FeaturedListingIDs, ownerID); err != nil {
 		return store.Storefront{}, err
 	}
 	sf.SellerID = ownerID // owner is server-forced, never client-supplied
@@ -164,11 +164,11 @@ func (s *StorefrontService) WithListings(repo store.ListingRepository) *Storefro
 	return s
 }
 
-func (s *StorefrontService) validateFeatured(ctx context.Context, ids []string, ownerID string) error {
+func validateFeatured(ctx context.Context, ent EntitlementsPort, listings store.ListingRepository, ids []string, ownerID string) error {
 	if len(ids) == 0 {
 		return nil
 	}
-	if s.ent == nil && len(ids) > MaxFeatured {
+	if ent == nil && len(ids) > MaxFeatured {
 		return ErrTooManyFeatured
 	}
 	seen := make(map[string]struct{}, len(ids))
@@ -178,10 +178,10 @@ func (s *StorefrontService) validateFeatured(ctx context.Context, ids []string, 
 		}
 		seen[id] = struct{}{}
 	}
-	if s.listings == nil {
+	if listings == nil {
 		return nil
 	}
-	found, err := s.listings.GetByIDs(ctx, ids)
+	found, err := listings.GetByIDs(ctx, ids)
 	if err != nil {
 		return err
 	}
@@ -199,11 +199,11 @@ func (s *StorefrontService) validateFeatured(ctx context.Context, ids []string, 
 	return nil
 }
 
-func (s *StorefrontService) checkFeaturedPlan(ctx context.Context, n int, ownerID string) error {
-	if n == 0 || s.ent == nil {
+func checkFeaturedPlan(ctx context.Context, plans EntitlementsPort, n int, ownerID string) error {
+	if n == 0 || plans == nil {
 		return nil
 	}
-	ent, err := s.ent.Get(ctx, ownerID)
+	ent, err := plans.Get(ctx, ownerID)
 	if err != nil {
 		if errors.Is(err, ErrEntitlementsUnavailable) {
 			return err

@@ -4,6 +4,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/listing"
 	"github.com/buidangphuc/agora/packages/go/pkg/consume"
 	"github.com/buidangphuc/agora/packages/go/pkg/kafkax"
 )
@@ -26,4 +27,4 @@ func ConsumerOptions(dlqTopic string, fp *kafkax.Fingerprinter, logger *slog.Log
 	return consumerOptions(dlqTopic, fp, logger)
 }
 
-const ImportWard = importWard
+const ImportWard = listing.ImportWardCode

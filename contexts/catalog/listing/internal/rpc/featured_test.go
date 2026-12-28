@@ -15,6 +15,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 	shopv1 "github.com/buidangphuc/agora/packages/go/gen/platform/shop/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	"github.com/buidangphuc/agora/packages/go/pkg/kafkax"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
@@ -82,7 +83,8 @@ func featuredOf(t *testing.T, ctx context.Context, h *rpc.ListingHandler) []stri
 
 func TestFeaturedProductsAreSetAndRead(t *testing.T) {
 	h, _ := featuredHandler(t, 3)
-	owner, visitor := sellerCtx("s1"), context.Background()
+	owner := sellerCtx("s1")
+	visitor := auth.WithPrincipal(context.Background(), auth.Principal{ID: "anonymous", Type: auth.TypeAnonymous, Scopes: []string{"listing.read"}})
 	for _, set := range [][]string{{"p-1", "d-1", "p-2"}, {"p-2", "p-1"}} {
 		if err := setFeatured(owner, h, "shop-1", set...); err != nil {
 			t.Fatal(err)

@@ -38,6 +38,8 @@ func newErrorTable() grpcx.ErrorTable {
 		grpcx.Rule{Target: store.ErrCategoryNotFound, Code: codes.NotFound},
 		grpcx.Rule{Target: store.ErrBundleNotFound, Code: codes.NotFound, Message: msgNotFound},
 		grpcx.Rule{Target: store.ErrStorefrontNotFound, Code: codes.NotFound, Message: msgNotFound},
+		grpcx.Rule{Target: store.ErrShopNotFound, Code: codes.NotFound, Message: msgNotFound},
+		grpcx.Rule{Target: listing.ErrShopUnavailable, Code: codes.Unavailable, Message: "shop unavailable"},
 		grpcx.Rule{Target: store.ErrSlugTaken, Code: codes.AlreadyExists, Message: "slug already taken"},
 		grpcx.Rule{Target: listing.ErrStatusLocked, Code: codes.FailedPrecondition, Message: msgStatusChange},
 		grpcx.Rule{Target: store.ErrStatusChanged, Code: codes.FailedPrecondition, Message: msgStatusChange},

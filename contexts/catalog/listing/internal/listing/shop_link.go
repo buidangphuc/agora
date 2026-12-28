@@ -2,8 +2,12 @@ package listing
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"time"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
 	shopv1 "github.com/buidangphuc/agora/packages/go/gen/platform/shop/v1"
@@ -46,15 +50,35 @@ func (l *ShopLinker) ensure(ctx context.Context, ownerID string) error {
 	if err != nil || known {
 		return err
 	}
+	return l.fetch(ctx, &shopv1.GetShopRequest{By: &shopv1.GetShopRequest_OwnerId{OwnerId: ownerID}})
+}
+
+func (l *ShopLinker) LinkShop(ctx context.Context, shopID string) error {
+	err := l.fetch(ctx, &shopv1.GetShopRequest{By: &shopv1.GetShopRequest_ShopId{ShopId: shopID}})
+	switch status.Code(err) {
+	case codes.OK:
+		return nil
+	case codes.NotFound:
+		return store.ErrShopNotFound
+	case codes.Unknown:
+		return err
+	}
+	return fmt.Errorf("%w: %w", ErrShopUnavailable, err)
+}
+
+func (l *ShopLinker) fetch(ctx context.Context, req *shopv1.GetShopRequest) error {
 	lookup, cancel := context.WithTimeout(ctx, shopLookupTimeout)
 	defer cancel()
-	resp, err := l.shops.GetShop(lookup, &shopv1.GetShopRequest{By: &shopv1.GetShopRequest_OwnerId{OwnerId: ownerID}})
+	resp, err := l.shops.GetShop(lookup, req)
 	if err != nil {
 		return err
 	}
-	s := resp.GetShop()
-	return l.copies.ApplyShop(ctx, store.Shop{
+	return l.copies.ApplyShop(ctx, copyOfShop(resp.GetShop()))
+}
+
+func copyOfShop(s *shopv1.Shop) store.Shop {
+	return store.Shop{
 		ShopID: s.GetShopId(), OwnerID: s.GetOwnerId(), Status: enumtext.Of(s.GetStatus()),
 		Province: enumtext.Of(s.GetProvince()), Version: s.GetVersion(),
-	})
+	}
 }
