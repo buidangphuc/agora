@@ -141,7 +141,7 @@ func TestQ7HasCompletedOrder_CallerAuthorization(t *testing.T) {
 	}{
 		{"Buyer principal refused", user("buyer_A", "order.read", "order.write"), codes.PermissionDenied},
 		{"Seller principal refused", user("s1", "order.read"), codes.PermissionDenied},
-		{"Admin refused", user("admin_1", "admin", "order.admin", "order.read"), codes.PermissionDenied},
+		{"Admin refused", user("admin_1", "admin", "order.admin", "order.view", "order.read"), codes.PermissionDenied},
 		{"Service without the scope refused", q7Svc(), codes.PermissionDenied},
 		{"Service with an unrelated scope refused", q7Svc("order.write"), codes.PermissionDenied},
 		{"Service with order.admin only refused", q7Svc("order.admin"), codes.PermissionDenied},
