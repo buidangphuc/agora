@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getStorefront } from "@/lib/gateway/listings";
+import { getShop } from "@/lib/gateway/shops";
 
 vi.mock("@/lib/requestCache", () => ({
   requestCache: <A extends unknown[], R>(fn: (...a: A) => R) => {
@@ -23,8 +23,12 @@ vi.mock("@/lib/gateway/session", () => ({ getPrincipal: vi.fn(() => null) }));
 vi.mock("@/lib/gateway/search", () => ({
   searchListings: vi.fn().mockResolvedValue({ items: [] }),
 }));
+vi.mock("@/lib/gateway/shops", async (orig) => ({
+  ...(await orig<typeof import("@/lib/gateway/shops")>()),
+  getShop: vi.fn(),
+}));
 vi.mock("@/lib/gateway/listings", () => ({
-  getStorefront: vi.fn(),
+  listFeaturedListings: vi.fn().mockResolvedValue([]),
   listBundlesBySeller: vi.fn().mockResolvedValue([]),
 }));
 
@@ -60,15 +64,28 @@ beforeEach(() => {
   Reflect.deleteProperty(process.env, "NEXT_PUBLIC_SITE_URL");
 });
 
+const found = (id: string, over: Record<string, string> = {}) =>
+  ({
+    kind: "found",
+    shop: {
+      shopId: id,
+      ownerId: `owner-${id}`,
+      name: "Cửa hàng Mai",
+      tagline: "",
+      bannerUrl: "",
+      ...over,
+    },
+  }) as never;
+
 describe("shop generateMetadata", () => {
-  it("SEO-9 uses the display name, tagline, banner and canonical", async () => {
+  it("SEO-9 uses the shop name, tagline, banner and canonical", async () => {
     const id = nextId();
-    vi.mocked(getStorefront).mockResolvedValue({
-      sellerId: id,
-      displayName: "Cửa hàng Mai",
-      tagline: "Hàng handmade",
-      bannerUrl: "http://localhost:9000/listing-images/banner.jpg",
-    } as never);
+    vi.mocked(getShop).mockResolvedValue(
+      found(id, {
+        tagline: "Hàng handmade",
+        bannerUrl: "http://localhost:9000/shop-images/banner.jpg",
+      }),
+    );
     const md = await metaFor(id);
     expect(titleOf(md)).toMatch(/^Cửa hàng Mai( \| Agora)?$/);
     expect(md.description).toBe("Hàng handmade");
@@ -83,25 +100,23 @@ describe("shop generateMetadata", () => {
       imagesOf(md).map((i) =>
         typeof i === "string" ? i : String((i as { url: unknown }).url),
       ),
-    ).toEqual(["http://localhost:9000/listing-images/banner.jpg"]);
+    ).toEqual(["http://localhost:9000/shop-images/banner.jpg"]);
   });
 
   it("SEO-9 an unset tagline gives the Cửa hàng ... trên Agora description", async () => {
     const id = nextId();
-    vi.mocked(getStorefront).mockResolvedValue({
-      sellerId: id,
-      displayName: "Cửa hàng Mai",
-      tagline: "",
-      bannerUrl: "",
-    } as never);
+    vi.mocked(getShop).mockResolvedValue(found(id));
     const md = await metaFor(id);
     expect(md.description).toBe("Cửa hàng Cửa hàng Mai trên Agora");
     expect(imagesOf(md)).toEqual([]);
   });
 
-  it("SEO-10 storefront failure falls back", async () => {
+  it.each([
+    ["SEO-10 a look-up without an answer", "unavailable"],
+    ["SEO-32 an unknown value", "none"],
+  ])("%s falls back", async (_, kind) => {
     const id = nextId();
-    vi.mocked(getStorefront).mockRejectedValue(new Error("gateway down"));
+    vi.mocked(getShop).mockResolvedValue({ kind } as never);
     const md = await metaFor(id);
     expect(titleOf(md)).toMatch(
       new RegExp(`^Shop #${id.slice(0, 6)}( \\| Agora)?$`),
@@ -112,30 +127,14 @@ describe("shop generateMetadata", () => {
     );
   });
 
-  it("SEO-32 unknown shop id falls back", async () => {
+  it("SEO-11 the shop is read once per request", async () => {
     const id = nextId();
-    vi.mocked(getStorefront).mockResolvedValue(null);
-    const md = await metaFor(id);
-    expect(titleOf(md)).toMatch(
-      new RegExp(`^Shop #${id.slice(0, 6)}( \\| Agora)?$`),
-    );
-    expect(imagesOf(md)).toEqual([]);
-    expect(String(md.alternates?.canonical)).toBe(
-      `http://localhost:3000/shop/${id}`,
-    );
-  });
-
-  it("SEO-11 getStorefront is called once per request", async () => {
-    const id = nextId();
-    vi.mocked(getStorefront).mockResolvedValue({
-      sellerId: id,
-      displayName: "Cửa hàng Mai",
-    } as never);
+    vi.mocked(getShop).mockResolvedValue(found(id));
     await metaFor(id);
     await ShopPage({
       params: Promise.resolve({ id }),
       searchParams: Promise.resolve({}),
     });
-    expect(getStorefront).toHaveBeenCalledTimes(1);
+    expect(getShop).toHaveBeenCalledTimes(1);
   });
 });

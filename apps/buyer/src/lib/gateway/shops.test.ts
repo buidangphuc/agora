@@ -1,7 +1,10 @@
+import { Code, ConnectError } from "@connectrpc/connect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { Province } from "@fe-platform/contract/platform/identity/v1/province_pb";
+import { ShopTheme } from "@fe-platform/contract/platform/shop/v1/shop_pb";
 import { makeClients } from "./client.js";
-import { batchGetShopNames } from "./shops.js";
+import { batchGetShops, getShop, shopHref, shopLabel } from "./shops.js";
 
 vi.mock("./client.js", () => ({ makeClients: vi.fn() }));
 vi.mock("./session.js", () => ({
@@ -9,67 +12,113 @@ vi.mock("./session.js", () => ({
   SESSION_COOKIE: "session",
 }));
 
-function stubListing(batchGetStorefronts: ReturnType<typeof vi.fn>) {
-  vi.mocked(makeClients).mockReturnValue({
-    listing: { batchGetStorefronts },
-  } as never);
-  return batchGetStorefronts;
+function stubShop(rpcs: Record<string, ReturnType<typeof vi.fn>>) {
+  vi.mocked(makeClients).mockReturnValue({ shop: rpcs } as never);
 }
 
-beforeEach(() => vi.clearAllMocks());
+const summary = (ownerId: string, name: string) => ({
+  shopId: `shop-${ownerId}`,
+  ownerId,
+  name,
+  slug: ownerId,
+});
 
-describe("batchGetShopNames", () => {
-  it("makes one call for two sellers and maps names", async () => {
-    const rpc = stubListing(
-      vi.fn().mockResolvedValue({
-        shops: [
-          { sellerId: "a", displayName: "Shop Alpha", slug: "a" },
-          { sellerId: "b", displayName: "Shop Beta", slug: "b" },
-        ],
-      }),
-    );
-    const names = await batchGetShopNames(["a", "b"]);
-    expect(rpc).toHaveBeenCalledTimes(1);
-    expect(rpc).toHaveBeenCalledWith({ sellerIds: ["a", "b"] });
-    expect(names.get("a")).toBe("Shop Alpha");
-    expect(names.get("b")).toBe("Shop Beta");
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+});
+
+describe("batchGetShops", () => {
+  it("maps owner ids to shop id and name with one call", async () => {
+    const batchGetShopsRpc = vi.fn().mockResolvedValue({
+      shops: [summary("a", "Shop Alpha"), summary("b", "  ")],
+    });
+    stubShop({ batchGetShops: batchGetShopsRpc });
+    const shops = await batchGetShops(["a", "b", "a", ""]);
+    expect(batchGetShopsRpc).toHaveBeenCalledTimes(1);
+    expect(batchGetShopsRpc).toHaveBeenCalledWith({ ownerIds: ["a", "b"] });
+    expect([...shops]).toEqual([
+      ["a", { shopId: "shop-a", name: "Shop Alpha" }],
+      ["b", { shopId: "shop-b", name: "" }],
+    ]);
   });
 
-  it("dedupes ids and skips empty ones", async () => {
-    const rpc = stubListing(vi.fn().mockResolvedValue({ shops: [] }));
-    await batchGetShopNames(["a", "a", "", "b", "a"]);
-    expect(rpc).toHaveBeenCalledTimes(1);
-    expect(rpc).toHaveBeenCalledWith({ sellerIds: ["a", "b"] });
-  });
-
-  it("makes no call for no ids", async () => {
-    const rpc = stubListing(vi.fn());
-    expect((await batchGetShopNames([])).size).toBe(0);
+  it("sends at most 100 ids per call and none for no ids", async () => {
+    const rpc = vi.fn().mockResolvedValue({ shops: [] });
+    stubShop({ batchGetShops: rpc });
+    await batchGetShops([]);
     expect(rpc).not.toHaveBeenCalled();
+    await batchGetShops(Array.from({ length: 101 }, (_, i) => `s${i}`));
+    expect(rpc.mock.calls.map(([r]) => r.ownerIds.length)).toEqual([100, 1]);
   });
 
-  it("omits empty display names so callers fall back", async () => {
-    stubListing(
-      vi.fn().mockResolvedValue({
-        shops: [{ sellerId: "a", displayName: "  ", slug: "a" }],
-      }),
+  it("answers with labels when the look-up fails", async () => {
+    stubShop({
+      batchGetShops: vi.fn().mockRejectedValue(new Error("unavailable")),
+    });
+    const shops = await batchGetShops(["seller-abcdef"]);
+    expect(shops.size).toBe(0);
+    expect(shopLabel("seller-abcdef", shops.get("seller-abcdef")?.name)).toBe(
+      "Shop #seller",
     );
-    expect((await batchGetShopNames(["a"])).has("a")).toBe(false);
+  });
+});
+
+describe("getShop", () => {
+  it("maps the shop and its theme", async () => {
+    const rpc = vi.fn().mockResolvedValue({
+      shop: {
+        shopId: "sh1",
+        ownerId: "o1",
+        name: "Alpha",
+        slug: "alpha",
+        province: Province.PROVINCE_HA_NOI,
+        wardCode: "",
+        tagline: "t",
+        bannerUrl: "",
+        theme: ShopTheme.FESTIVE,
+        version: 3n,
+      },
+    });
+    stubShop({ getShop: rpc });
+    await expect(getShop({ slug: "alpha" })).resolves.toEqual({
+      kind: "found",
+      shop: {
+        shopId: "sh1",
+        ownerId: "o1",
+        name: "Alpha",
+        slug: "alpha",
+        province: 1,
+        wardCode: "",
+        tagline: "t",
+        bannerUrl: "",
+        theme: "festive",
+        version: 3,
+      },
+    });
+    expect(rpc).toHaveBeenCalledWith({ by: { case: "slug", value: "alpha" } });
   });
 
-  it("chunks at 100 ids, one call per chunk", async () => {
-    const rpc = stubListing(vi.fn().mockResolvedValue({ shops: [] }));
-    const ids = Array.from({ length: 101 }, (_, i) => `s${i}`);
-    await batchGetShopNames(ids);
-    expect(rpc).toHaveBeenCalledTimes(2);
-    expect(rpc.mock.calls[0]?.[0].sellerIds).toHaveLength(100);
-    expect(rpc.mock.calls[1]?.[0].sellerIds).toHaveLength(1);
+  it("tells no shop from no answer", async () => {
+    stubShop({
+      getShop: vi.fn().mockRejectedValue(new ConnectError("x", Code.NotFound)),
+    });
+    await expect(getShop({ ownerId: "o1" })).resolves.toEqual({ kind: "none" });
+    stubShop({
+      getShop: vi
+        .fn()
+        .mockRejectedValue(new ConnectError("x", Code.Unavailable)),
+    });
+    await expect(getShop({ shopId: "s1" })).resolves.toEqual({
+      kind: "unavailable",
+    });
   });
+});
 
-  it("swallows errors including Unimplemented and returns an empty map", async () => {
-    vi.spyOn(console, "warn").mockImplementation(() => {});
-    stubListing(vi.fn().mockRejectedValue(new Error("[unimplemented] nope")));
-    const names = await batchGetShopNames(["a"]);
-    expect(names.size).toBe(0);
+describe("shopHref", () => {
+  it("uses the shop id when known, else the owner id", () => {
+    expect(shopHref("owner", "sh1")).toBe("/shop/sh1");
+    expect(shopHref("owner")).toBe("/shop/owner");
+    expect(shopHref("owner", "")).toBe("/shop/owner");
   });
 });

@@ -5,7 +5,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { setupUser } from "@/test/user";
+import { setupUser } from "@fe-platform/config/test-user";
 import { AddressUnitFields, type AddressUnits } from "./AddressUnitFields";
 
 vi.mock("@fe-platform/contract/admin-units", { spy: true });
