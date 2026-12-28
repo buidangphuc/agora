@@ -46,3 +46,8 @@ The permission catalogue SHALL hold `kyc.view`, `kyc.open_document` and `kyc.dec
 - **WHEN** the catalogue file, the Go constants and the list of the admin app are compared
 - **THEN** they are equal, and a new token of the owner holds the five names
 - **VERIFIED BY**: `packages/go/pkg/staffperm/catalogue_test.go` `TestCatalogueEqualsTheContractFile`; `apps/admin/src/domain/staffPermissions.contract.test.ts` `the labels cover the contract file`; `contexts/identity/identity/internal/authz/staff_scopes_test.go` `TestTheOwnerHoldsTheWholeCatalogue`
+
+#### Scenario: Five permissions: No other scope has the name
+- **WHEN** the five names are compared with the scopes of the other roles and of the services
+- **THEN** a name that is not only in the catalogue is refused by the check
+- **VERIFIED BY**: `contexts/identity/identity/internal/authz/staff_scopes_test.go` `TestStaffPermissionsClashWithNoOtherScope`

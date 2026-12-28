@@ -2304,6 +2304,117 @@ features:
         - "contexts/identity/verification/internal/app/shutdown_test.go::TestShutdownLeavesTheWholeGraceToRunningCalls"
     notes: "verification-shutdown-grace: VERIFIED BY the test above; no user journey, no e2e scenario."
 
+  - id: verification.kyc-user-rights-one-permission-each
+    title: "KYC rights: One permission each"
+    persona: admin
+    priority: P0
+    summary: "KYC rights: One permission each (change kyc-user-rights)"
+    entry_route: /admin/kyc
+    services: [verification]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a visitor, a seller, a token with `admin` only, a service and members with one permission call the four RPCs"
+      - "Then only the holder of the permission of the RPC gets an answer"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/verification/internal/rpc/staff_access_test.go::TestEachKycCallNeedsItsPermission"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: verification.kyc-user-rights-audited
+    title: "KYC rights: Audited"
+    persona: admin
+    priority: P0
+    summary: "KYC rights: Audited (change kyc-user-rights)"
+    entry_route: /admin/kyc
+    services: [verification]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member opens a document and decides, then again while audit is down"
+      - "Then the first two write one entry each, and the others are UNAVAILABLE with nothing changed"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/verification/internal/rpc/staff_access_test.go::TestStaffKycCallsAreAuditedFirst"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: verification.kyc-user-rights-the-verification-team
+    title: "KYC rights: The verification team"
+    persona: admin
+    priority: P1
+    summary: "KYC rights: The verification team (change kyc-user-rights)"
+    entry_route: /admin/kyc
+    services: [verification, identity, gateway, admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member with kyc.view and kyc.decide approves the documents of a seller and asks for a file, and a voucher member opens the page"
+      - "Then the seller is verified, the file is refused with HTTP 403 without a link, and the voucher member sees \"Không có quyền\""
+    tags: [staff]
+    status: automated
+    covered_by: "admin/verification_team.feature::Verification team: Decides without opening a file"
+
+  - id: verification.kyc-user-rights-audited-approve
+    title: "Audited approve is visible end to end"
+    persona: admin
+    priority: P1
+    summary: "Audited approve is visible end to end (change kyc-user-rights)"
+    entry_route: /admin/kyc
+    services: [verification]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Then one kyc.review event names the reviewer"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/verification/internal/rpc/verification_audit_test.go::TestReviewKycWritesAuditEvent"
+        - "contexts/identity/verification/internal/upstream/audit_test.go::TestAuditClientUsesServicePrincipal"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: verification.kyc-user-rights-audited-reject
+    title: "Audited reject is visible end to end"
+    persona: admin
+    priority: P1
+    summary: "Audited reject is visible end to end (change kyc-user-rights)"
+    entry_route: /admin/kyc
+    services: [verification]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Then one kyc.review event holds the decision reject"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/verification/internal/rpc/verification_audit_test.go::TestReviewKycAuditDecisionNormalized"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: verification.kyc-user-rights-refused-approval
+    title: "Non-admin approval writes no event end to end"
+    persona: admin
+    priority: P1
+    summary: "Non-admin approval writes no event end to end (change kyc-user-rights)"
+    entry_route: /admin/kyc
+    services: [verification, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a buyer approves the own pending submission"
+      - "Then the call is refused and no event exists"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/verification/internal/rpc/verification_test.go::TestBuyerCannotReview"
+        - "contexts/identity/verification/internal/rpc/verification_audit_test.go::TestReviewKycNonAdminNoAudit"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: verification.typed-kyc-tables-are-closed
     title: "Typed values: KYC tables refuse unknown texts"
     persona: seller

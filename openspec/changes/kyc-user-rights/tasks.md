@@ -1,13 +1,13 @@
 ## 1. Contract and e2e first
 
-- [ ] 1.1 Five permissions in the catalogue, comments of the RPCs
-- [ ] 1.2 `admin/verification_team.feature`, `admin/user_team.feature`
+- [x] 1.1 Five permissions in the catalogue, comments of the RPCs
+- [x] 1.2 `admin/verification_team.feature`, `admin/user_team.feature`
 
 ## 2. Services and gateway
 
-- [ ] 2.1 Red, then code: `verification`
-- [ ] 2.2 Red, then code: `identity`
-- [ ] 2.3 Red, then code: gateway policy, `requireAdmin` goes
+- [x] 2.1 Red, then code: `verification`
+- [x] 2.2 Red, then code: `identity`
+- [x] 2.3 Red, then code: gateway policy, `requireAdmin` goes
 
 ## 3. Admin app
 
