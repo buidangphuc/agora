@@ -1,6 +1,6 @@
 # CI per context, e2e on dev
 
-Status: design agreed with the owner on 2026-12-28. **The build is not approved yet.** Nothing of it reaches `main` before the PR of round 3 (`int/round-3`) is merged. Goal: round 4 of `plans/core-entities` uses it.
+Status: approved by the owner on 2026-12-28, to be built in one go with parallel lanes. Nothing of it reaches `main` before the PR of round 3 (`int/round-3`) is merged. Goal: round 4 of `plans/core-entities` uses it.
 
 This replaces the first draft (one image with every tool, `ci_box.sh`, the ten jobs in one container, a choice of packages through `go list`, real databases in the gate).
 
@@ -34,6 +34,9 @@ staging       -> off; a clean copy for the day a deploy to production is prepare
 - **D6. Docker stays at 12 GB.** The kind node used 5.9 GB of it on 2026-12-28.
 - **D7. From round 4 only a result of this CI opens the push to GitHub.** `ci_local.sh` on the Mac stays for a quick look and writes no stamp.
 
+- **D8. The checks of the whole repository are off** (2026-12-28): `specs`, `features`, `repo`, `tests-asdlc`, `tdd` and the other jobs of `ci_local.sh` no longer guard a push. The scripts stay for use by hand. `buf lint` and `buf breaking` belong to the CI of `contracts`. Open: whether the search for secrets (gitleaks) goes too, because a push to GitHub publishes them.
+- **D9. Images are fixed** (2026-12-28): one version for each image, pinned by digest, and a check that refuses another one.
+
 ## 4. How it works
 
 ### CI of a branch
@@ -42,7 +45,7 @@ staging       -> off; a clean copy for the day a deploy to production is prepare
 - The runner starts the containers itself: `gitea-runner` has a Docker mode, with a network per job and limits through `container.options`. `container.docker_host: "-"` keeps the Docker socket out of the job. No script of our own is needed for this.
 - One small image per kind of job (Go, Python, web), from the base images that the repository already uses, plus the few tools a job needs, such as `buf`.
 - **Change of shared code** (`packages`, `contracts`, `go.mod`): the full CI of the shared part; the other parts only compile, their tests included. That finds a type or a function that no longer fits. It does not find changed behaviour: `dev` does.
-- **Checks of the whole repository:** `specs`, `features`, `repo` and `security` stay, as one light job per branch; `proto` runs when `contracts` changes. The manifest tests in `repo` run only when `infra` or `units.yaml` changes, `tests-asdlc` only when the files it tests change.
+- **Checks of the whole repository** do not run (D8). A change of only `tools`, `infra`, `e2e` or documents starts no job and may be pushed.
 - One heavy job at a time, also between a branch and a merge.
 
 ### Tests that need a store
@@ -87,7 +90,7 @@ staging       -> off; a clean copy for the day a deploy to production is prepare
 5. **Rules and docs.** An OpenSpec change for `local-ci-platform` and the specs of the release; `docs/asdlc/ci.md`, `release.md`, `README.md` section 2a, `infra/cluster/README.md`, the skills `wave-build` and `release`.
    → verify: `specs`, `features` and `repo` are green.
 
-Package 1 comes first and alone: its numbers decide whether the rest goes on as written. Packages 2 and 4 can then be built at the same time.
+The first trial answered package 1 for `shop` on 2026-12-28: `go vet` and the tests took 36 s with an empty build cache, with 6 CPUs, 2.4 GB at the peak, no network, no home folder and no Docker socket; 36 tests that need a store were skipped. So all packages are built at the same time.
 
 ## 7. Not checked yet
 
@@ -95,11 +98,19 @@ Package 1 comes first and alone: its numbers decide whether the rest goes on as 
 - How a job container reaches Gitea, which listens on 127.0.0.1 only.
 - Which Kafka tests pass with `kfake`.
 - Whether the e2e is stable on `dev` when its data stays from run to run.
-- `git` history in the job: `tdd`, `specs` and `repo` compare with the merge base.
 
 ## 8. Left to the builder, not discussed with the owner
 
-- **`tdd`** stays in CI. A new test that needs a store cannot run there: the job lists it as not proven and does not fail.
-- **Tests that need a store** are skipped through `go test -short`, which testkit asks before it starts a container.
+- **Tests that need a store** are skipped because the job has no Docker: testkit skips them unless `GO_SDK_REQUIRE_DOCKER` is set.
 - **Web:** CI runs lint, types and tests; the full `next build` runs with the image after the merge.
 - **A red e2e** does not stop the deploy of another context.
+
+## 9. Interfaces between the lanes
+
+- **`ci.yaml`** of a part: `checks: [go|python|web|proto]` next to `environments`. A part without an environment (`packages/go`, `packages/python/modelregistry`, `packages/web`, `contracts`) has only `checks`.
+- **`tools/ci/ci.py plan --base REF`** prints one line per kind for `$GITHUB_OUTPUT`: `go=<parts>`, `python=<parts>`, `web=<parts>`, `compile=<true or empty>`. On `main` it prints nothing to test when the second parent of the merge has the same tree and a green status in Gitea; when it cannot read the status, it tests.
+- **`tools/ci/ci.py run KIND PART...`** runs the checks in the job container; every part runs, and one red part makes the job red at the end.
+- **Workflow `ci.yaml`:** on every branch `plan`, then `go`, `python`, `web`; on `main` also `build` and `automatic`.
+- **Runner** `clean`: Docker mode, network `agora-ci`, no Docker socket, one job at a time. In that network Gitea is `http://agora-gitea:3000`. Cache volume: `agora-ci-cache`, mounted at `/cache`.
+- **Stamp:** `.git/agora-gate/<commit>` holds `ci PASS`. The hook asks for that one line. `tools/ci/push.py` writes it.
+- **`dev`:** `deploy.py` ends red and keeps the release when the e2e is red; `pipeline.py auto` runs one e2e for all contexts it released.
