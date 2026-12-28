@@ -28,9 +28,9 @@ const promotionAdminScope = "promotion.admin"
 // stays the authoritative check). Adding or removing an entry is a spec change
 // (openspec service-authz-hardening, edge-route-policy); a test pins the set.
 var adminProcedures = map[string]string{
-	verificationv1connect.VerificationServiceReviewKycProcedure:                   adminScope,
-	verificationv1connect.VerificationServiceListKycSubmissionsProcedure:          adminScope,
-	verificationv1connect.VerificationServiceGetKycDocumentUrlProcedure:           adminScope,
+	verificationv1connect.VerificationServiceReviewKycProcedure:                   staffperm.KycDecide,
+	verificationv1connect.VerificationServiceListKycSubmissionsProcedure:          staffperm.KycView,
+	verificationv1connect.VerificationServiceGetKycDocumentUrlProcedure:           staffperm.KycOpenDocument,
 	engagementv1connect.EngagementServiceResolveDisputeProcedure:                  adminScope,
 	engagementv1connect.EngagementServiceHideReviewProcedure:                      adminScope,
 	engagementv1connect.EngagementServiceUnhideReviewProcedure:                    adminScope,
@@ -50,8 +50,8 @@ var adminProcedures = map[string]string{
 	paymentv1connect.PaymentServiceListProviderRefundsProcedure:                   adminScope,
 	paymentv1connect.PaymentServiceResolveProviderRefundProcedure:                 adminScope,
 	paymentv1connect.PaymentServiceResolvePayoutProcedure:                         adminScope,
-	identityv1connect.AccountAdminServiceListUsersProcedure:                       adminScope,
-	identityv1connect.AccountAdminServiceSetUserStatusProcedure:                   adminScope,
+	identityv1connect.AccountAdminServiceListUsersProcedure:                       staffperm.UserView,
+	identityv1connect.AccountAdminServiceSetUserStatusProcedure:                   staffperm.UserSetStatus,
 	identityv1connect.AccountAdminServiceCreateLabelerProcedure:                   adminScope,
 	identityv1connect.AccountAdminServiceGetAccountStatsProcedure:                 adminScope,
 	identityv1connect.StaffServiceCreateStaffProcedure:                            staffperm.StaffManage,
