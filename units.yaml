@@ -200,7 +200,7 @@ units:
     cluster: chart
     risk: []
     calls:
-      listing: [UPSTREAM_LISTING_ADDR]
+      shop: [UPSTREAM_SHOP_ADDR]
       identity: [UPSTREAM_IDENTITY_ADDR]
     specs:
       - buyer-notifications

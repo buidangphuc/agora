@@ -50,13 +50,13 @@ shared `analytics_data` volume and builds the datasets `recsys` trains on.
 |---|---|
 | order | listing (listing, bundle, stock), identity (address), promotion (voucher, flash-sale and xu holds), audit |
 | promotion | listing (listing), order (completed order), payment (seller fee), audit |
-| listing | promotion (seller entitlements), ai (listing screening), audit |
+| listing | promotion (seller entitlements), ai (listing screening), shop (shop of the seller), audit |
 | referral | audit |
 | shop | audit |
 | payment | order (order), verification (KYC gate on payouts), audit |
 | identity | order and payment (open obligations before account deletion), audit |
 | engagement | order (order, return request), identity (display name of a reviewer), audit |
-| notification | listing (storefront names), identity (profile names, account mails) |
+| notification | shop (shop names), identity (profile names, account mails) |
 | chat | listing (listing owner), identity (display name of a sender) |
 | verification | audit |
 | search | ai (tag classification in the indexer), modelserve (embeddings, reranking) |
@@ -87,7 +87,7 @@ Two facts follow:
 | `payment.events` | payment | order (`PaymentSettled`; `PaymentRefunded` of a seller or an admin), promotion (`PaymentRefunded` with xu) |
 | `engagement.events` | engagement | order, search, analytics |
 | `referral.events` | referral | `ReferralAttributed`, `ReferralRejected`: promotion. `ReferralRewardReleased`: notification, promotion |
-| `shop.events` | shop | none yet |
+| `shop.events` | shop | listing |
 | `chat.events` | chat | notification, gateway (live rooms) |
 | `identity.events` | identity | `UserErased`: ai, analytics, chat, listing, engagement, eval, notification, order, payment, promotion, referral, search, shop, verification and recsys. `UserRegistered`: promotion, referral. `UserStatusChanged`: listing, order, payment, promotion. `SessionRevoked`: gateway. `AccountMailRequested`: notification |
 | `analytics.events` | gateway | analytics, recsys (nearline) |
@@ -106,6 +106,7 @@ Two facts follow:
 | Ordering, Community | Catalog & Discovery (search) | Conformist read model fed by events |
 | Catalog & Discovery, Ordering, Promotion & Growth | Messaging | Conformist consumer |
 | Ordering | Community | Customer/supplier; `DisputeResolved` flows back |
+| Shop | Catalog & Discovery, Messaging | Published language (`shop.events`) and open host service; both fall back when it is down |
 | AI | Catalog & Discovery | Customer/supplier for screening, tags and embeddings; the assistant reads the catalog back |
 | Audit | order, promotion, referral, listing, payment, identity, engagement, verification, shop | Open host service; the caller fails closed |
 | all | Analytics | Conformist consumer |

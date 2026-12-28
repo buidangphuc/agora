@@ -35,7 +35,7 @@ Reservation lifecycle (spec `inventory-reservations`, ADR-0008): `active → com
 
 Also serves gRPC health, and reflection when `GRPC_REFLECTION_ENABLED=true` (refused unless `ENV` is `local` or `test`).
 
-Callers (root compose): `gateway` (`UPSTREAM_LISTING_ADDR`), `order`, `promotion`, `chat` and `notification` (`UPSTREAM_LISTING_ADDR`), and `ai` (`ASSISTANT_LISTING_ADDR`). Upstream calls: `audit` (`UPSTREAM_AUDIT_ADDR`), ai `ScreenListing` (`UPSTREAM_AI_ADDR`, fails safe to no verdict) and `promotion` `SubscriptionService/GetEntitlements` (`UPSTREAM_PROMOTION_ADDR`, service principal `service-listing`, scope `promotion.read`, fails closed) and `shop` `ShopService/GetShop` (`UPSTREAM_SHOP_ADDR`, scope `shop.read`, never refuses a creation).
+Callers (root compose): `gateway` (`UPSTREAM_LISTING_ADDR`), `order`, `promotion` and `chat` (`UPSTREAM_LISTING_ADDR`), and `ai` (`ASSISTANT_LISTING_ADDR`). Upstream calls: `audit` (`UPSTREAM_AUDIT_ADDR`), ai `ScreenListing` (`UPSTREAM_AI_ADDR`, fails safe to no verdict) and `promotion` `SubscriptionService/GetEntitlements` (`UPSTREAM_PROMOTION_ADDR`, service principal `service-listing`, scope `promotion.read`, fails closed) and `shop` `ShopService/GetShop` (`UPSTREAM_SHOP_ADDR`, scope `shop.read`, never refuses a creation).
 
 ## Opening the shops of today
 
