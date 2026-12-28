@@ -325,7 +325,7 @@ Go 1.26; the root `go.mod` is the source for dependency versions (ADR-0023). The
   `/api/session/principal` or `/api/admin/metrics`, which read only the `Authorization` header.
 - Revocation is fail-open and per replica. Edge-side admin gating is the `adminProcedures` map
   in `policy.go` (65 procedures: `ReviewKyc`, `ListKycSubmissions`, `GetKycDocumentUrl`, `ResolveDispute`, `HideReview`, `UnhideReview`, `ListHiddenReviews`, `ListDisputes`, `ListReports`,
-  `ResolveReport`, `QueryAuditLog`, `ModerateListing`, `ListModerationQueue`, `ListOrdersForStaff`, `ListReturnsForStaff`, `ForceFailSaga`, `ListSellerCodFlags`, `ResolveSellerCodFlag` (these five by staff permission), `ListPayouts`, `ResolvePayout`,
+  `ResolveReport`, `QueryAuditLog`, `ModerateListing`, `ListModerationQueue`, `ListOrdersForStaff`, `ListReturnsForStaff`, `ForceFailSaga`, `ListSellerCodFlags`, `ResolveSellerCodFlag` (these five, the three verification procedures above and `AccountAdmin` `ListUsers` / `SetUserStatus` by staff permission), `ListPayouts`, `ResolvePayout`,
   `AccountAdmin` `ListUsers` / `SetUserStatus` / `CreateLabeler` / `GetAccountStats`, referral
   `ListHeldRewards` / `ResolveHeldReward`, seven analytics reports, `GetXuLiability`, promotion
   `DeactivateVoucher`, `UpdateVoucher`, `DeleteVoucher`, `ListCampaigns`, `CancelCampaign`, `UpdateCampaign`, and the

@@ -132,3 +132,22 @@
 - **WHEN** a seller or a caller with the scope `admin` alone, and in a second case an anonymous caller, calls ListUsers
 - **THEN** the first call returns `PermissionDenied` and the second returns `Unauthenticated`
 - **VERIFIED BY**: `identity` `internal/rpc` `TestListUsersRequiresAdminScope`
+
+### Requirement: The status of staff is set only by the staff service
+
+`SetUserStatus` SHALL refuse a target with the role `staff` or `admin` with `FAILED_PRECONDITION`, decided under the lock of the user row. The users page SHALL show such a row without the form, with a link to the page of the person for a viewer with `staff.manage` and with the plain name for every other viewer.
+
+#### Scenario: Staff status: Refused
+- **WHEN** an owner bans a staff member and another owner through `SetUserStatus`
+- **THEN** both calls fail with `FAILED_PRECONDITION`, and status and sessions are unchanged
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/staff_status_test.go` `TestSetUserStatusRefusesStaffAndOwners`
+
+#### Scenario: Staff status: A new owner at the same moment
+- **WHEN** a member is made an owner while a ban of the member runs
+- **THEN** no banned owner exists
+- **VERIFIED BY**: `contexts/identity/identity/internal/store/staff_owner_pg_test.go` `TestABanAndANewOwnerDoNotMix`
+
+#### Scenario: Staff status: The users page
+- **WHEN** the users page has a buyer and a staff member, for a viewer with `staff.manage` and for one without it
+- **THEN** only the buyer has the form, and the other has a link to the page of the person for the first viewer and the plain name for the second
+- **VERIFIED BY**: `apps/admin/src/features/admin/UsersView.test.tsx` `staff have a link and no form`; `apps/admin/src/features/admin/UsersView.test.tsx` `staff have no link without staff.manage`; `apps/admin/src/app/admin/users/page.test.tsx` `links a staff row only with staff.manage`

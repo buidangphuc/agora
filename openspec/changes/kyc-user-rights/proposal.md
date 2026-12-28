@@ -16,7 +16,7 @@ Checking seller documents and setting the status of an account both need the sco
 ### Modified Capabilities
 - `edge-route-policy`
 - `admin-area-navigation` (new in the open change `staff-groups-voucher-team`; this change only adds)
-- The present requirements that name `admin` for these calls: `user-enforcement`, `user-enforcement-edge`, `admin-user-enforcement-ui`, `admin-kyc-queue-ui`, `kyc-audit`, `kyc-documents`, `verification-runtime`, `trust-contract`, `trust-legal-contract`, as far as their text changes
+- The present requirements that name `admin` for these calls: `user-enforcement`, `user-enforcement-edge`, `admin-user-enforcement-ui`, `admin-kyc-queue-ui`, `kyc-audit`, `kyc-documents`, `verification-runtime`, `trust-contract`, `trust-legal-contract`, `identity-service-runtime`, `seller-cod-flags`, as far as their text changes
 
 ## Impact
 
