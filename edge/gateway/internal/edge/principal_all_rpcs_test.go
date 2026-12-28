@@ -20,7 +20,7 @@ func TestEveryRPCCarriesOnlyThePrincipalOfTheVerifiedToken(t *testing.T) {
 		"X-Principal-Sid":    "sid-forged",
 	}
 	key, verifier := jwksVerifier(t)
-	tokenOfA := (&cockpitFixture{key: key}).tokenFor(t, "user-a", "user", "admin", "promotion.admin", "voucher.view", "voucher.edit", "campaign.view", "campaign.edit", "staff.manage", "shop.view", "shop.suspend", "eval.label", "eval.admin", "ai:use", "order.view", "return.view", "order.force_cancel", "cod_flag.view", "cod_flag.decide")
+	tokenOfA := (&cockpitFixture{key: key}).tokenFor(t, "user-a", "user", "admin", "promotion.admin", "voucher.view", "voucher.edit", "campaign.view", "campaign.edit", "staff.manage", "shop.view", "shop.suspend", "eval.label", "eval.admin", "ai:use", "order.view", "return.view", "order.force_cancel", "cod_flag.view", "cod_flag.decide", "kyc.view", "kyc.open_document", "kyc.decide", "user.view", "user.set_status")
 	signedIn := maps.Clone(forged)
 	signedIn["Authorization"] = "Bearer " + tokenOfA
 
@@ -31,7 +31,7 @@ func TestEveryRPCCarriesOnlyThePrincipalOfTheVerifiedToken(t *testing.T) {
 		scopes        string
 		mayBeRejected bool
 	}{
-		{"signed in", signedIn, "user-a", "user", "admin,promotion.admin,voucher.view,voucher.edit,campaign.view,campaign.edit,staff.manage,shop.view,shop.suspend,eval.label,eval.admin,ai:use,order.view,return.view,order.force_cancel,cod_flag.view,cod_flag.decide", false},
+		{"signed in", signedIn, "user-a", "user", "admin,promotion.admin,voucher.view,voucher.edit,campaign.view,campaign.edit,staff.manage,shop.view,shop.suspend,eval.label,eval.admin,ai:use,order.view,return.view,order.force_cancel,cod_flag.view,cod_flag.decide,kyc.view,kyc.open_document,kyc.decide,user.view,user.set_status", false},
 		{"anonymous", forged, "anonymous", "anonymous", "listing.read,search:read", true},
 	} {
 		t.Run(caller.name, func(t *testing.T) {

@@ -54,6 +54,24 @@ describe("admin middleware and the areas", () => {
     expect(await outcome("/admin/orders/o-1", ["order.view"])).toBe("pass");
   });
 
+  it("leads the old document tab to its page", async () => {
+    const verifier = [...VISITOR, "kyc.view"];
+    const moved = async (path: string) => {
+      const res = await middleware(reqAt(path, verifier));
+      const to = new URL(res.headers.get("location") ?? "http://none");
+      return `${to.pathname}${to.search}`;
+    };
+    expect(await moved("/admin/cases?tab=kyc&status=REJECTED")).toBe(
+      "/admin/kyc?status=REJECTED",
+    );
+    expect(await moved("/admin/cases?tab=kyc&cursor=c7&dispute=d1")).toBe(
+      "/admin/kyc?cursor=c7",
+    );
+    expect(await moved("/admin/cases?tab=kyc")).toBe("/admin/kyc");
+    expect(await moved("/admin/cases?tab=reports")).toBe("/forbidden");
+    expect(await outcome("/admin/kyc", verifier)).toBe("pass");
+  });
+
   it("a member without a group is told so", async () => {
     expect(await outcome("/", VISITOR)).toBe("/no-permission");
     expect(await outcome("/admin/vouchers", VISITOR)).toBe("/no-permission");

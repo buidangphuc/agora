@@ -1,4 +1,4 @@
-"""Admin KYC queue (change admin-kyc-queue): /admin/cases?tab=kyc in the browser.
+"""Admin KYC queue (change admin-kyc-queue): /admin/kyc in the browser.
 
 Submissions are created through the real RPCs (support/kyc_documents_support); outcomes are read back
 through ListKycSubmissions, GetVerificationStatus and QueryAuditLog. Sellers are named per scenario.

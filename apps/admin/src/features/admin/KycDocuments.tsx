@@ -9,6 +9,39 @@ import { Button } from "@fe-platform/ui/adapters/Button";
 
 import { viewKycDocumentAction } from "./kycActions";
 
+function ChangedDocument({
+  item,
+  error,
+}: {
+  item: KycSubmissionView;
+  error?: string;
+}) {
+  return error ? (
+    <p role="alert" className="text-sm text-danger">
+      {item.status === "PENDING"
+        ? `${error} Chỉ có thể từ chối hồ sơ này.`
+        : error}
+    </p>
+  ) : null;
+}
+
+export function KycDocumentCount({
+  item,
+  changedError,
+}: {
+  item: KycSubmissionView;
+  changedError?: string;
+}) {
+  return (
+    <div className="space-y-1">
+      <span className="whitespace-nowrap text-sm text-text-secondary">
+        {`${item.documentCount} tài liệu`}
+      </span>
+      <ChangedDocument item={item} error={changedError} />
+    </div>
+  );
+}
+
 export function KycDocuments({
   item,
   changedError,
@@ -72,13 +105,7 @@ export function KycDocuments({
           </span>
         </p>
       ) : null}
-      {changedError ? (
-        <p role="alert" className="text-sm text-danger">
-          {item.status === "PENDING"
-            ? `${changedError} Chỉ có thể từ chối hồ sơ này.`
-            : changedError}
-        </p>
-      ) : null}
+      <ChangedDocument item={item} error={changedError} />
       {error ? (
         <p role="alert" className="text-sm text-danger">
           {error}

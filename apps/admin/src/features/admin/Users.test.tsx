@@ -48,9 +48,17 @@ const base = {
   nextCursor: "",
   filters: { query: "", status: undefined, cursor: "" },
   selfId: "admin-1",
+  canSetStatus: true,
+  canLinkStaff: true,
 };
 
 describe("UsersView", () => {
+  it("draws the actions only with user.set_status", () => {
+    render(<Users {...base} canSetStatus={false} />);
+    expect(screen.getAllByTestId("users-row")).toHaveLength(1);
+    expect(screen.queryByTestId("users-status-form")).toBeNull();
+  });
+
   it("renders one row with status and local until (Users UI: Rows show the user columns)", () => {
     render(<Users {...base} />);
     for (const h of [

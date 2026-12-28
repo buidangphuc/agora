@@ -32,7 +32,7 @@ func labelerCtxWith(principalType, scopes string) (context.Context, context.Canc
 
 func countUsers(t *testing.T, c identityv1.AccountAdminServiceClient, name string) int {
 	t.Helper()
-	ctx, cancel := mdCtx("admin")
+	ctx, cancel := mdCtx("user.view")
 	defer cancel()
 	resp, err := c.ListUsers(ctx, &identityv1.ListUsersRequest{Query: storetest.Phone(name)})
 	if err != nil {

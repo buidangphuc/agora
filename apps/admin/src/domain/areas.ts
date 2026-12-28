@@ -35,7 +35,8 @@ export const PAGES: readonly AdminPage[] = [
   page("Đơn hàng", "/admin/cod-flags", "Cờ COD", ["cod_flag.view"]),
   page("Tài chính", "/admin/payouts", "Yêu cầu rút tiền"),
   page("Tài chính", "/admin/payouts/refunds", "Hoàn tiền", ADMIN, false),
-  page("Người dùng", "/admin/users", "Người dùng"),
+  page("Xác minh người bán", "/admin/kyc", "Hồ sơ xác minh", ["kyc.view"]),
+  page("Người dùng", "/admin/users", "Người dùng", ["user.view"]),
   page("Cửa hàng", "/admin/shops", "Cửa hàng", ["shop.view"]),
   page("Hệ thống", "/admin/audit", "Nhật ký kiểm toán"),
   page("Khuyến mãi", "/admin/vouchers", "Voucher sàn", ["voucher.view"]),
@@ -107,6 +108,20 @@ export function pageFor(pathname: string): AdminPage | undefined {
     PAGES.find((p) => p.path === path) ??
     PAGES.find((p) => matches(p.path, path))
   );
+}
+
+export function movedPage(
+  pathname: string,
+  params: URLSearchParams,
+): string | null {
+  if (pathname !== "/admin/cases" || params.get("tab") !== "kyc") return null;
+  const kept = new URLSearchParams();
+  for (const key of ["status", "cursor"]) {
+    const value = params.get(key);
+    if (value) kept.set(key, value);
+  }
+  const query = kept.toString();
+  return query ? `/admin/kyc?${query}` : "/admin/kyc";
 }
 
 export function menuFor(

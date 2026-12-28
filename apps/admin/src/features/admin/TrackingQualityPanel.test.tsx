@@ -108,7 +108,7 @@ describe("TrackingQualityPanel", () => {
       recent_traces: [],
       tracking_quality: DEGRADED,
     };
-    render(<Cockpit initial={data} />);
+    render(<Cockpit linkUsers initial={data} />);
     expect(screen.getByTestId("tracking-quality-row-view")).toBeTruthy();
     vi.unstubAllGlobals();
   });

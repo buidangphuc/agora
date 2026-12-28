@@ -11,7 +11,7 @@ describe("scope-aware nav", () => {
   });
 
   it("Labeling UI: An admin can label too: admin nav also offers the labelling link", () => {
-    const all = hrefs(["admin", "eval.label"]);
+    const all = hrefs(["admin", "eval.label", "user.view"]);
     expect(all).toContain("/admin/users");
     expect(all).toContain("/label");
   });

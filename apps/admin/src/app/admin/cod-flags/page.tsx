@@ -56,7 +56,7 @@ export default async function CodFlagsPage({
       nextCursor={result.nextCursor}
       status={status}
       canDecide={principal.scopes.includes("cod_flag.decide")}
-      linkSeller={principal.scopes.includes("admin")}
+      linkSeller={principal.scopes.includes("user.view")}
     />
   );
 }

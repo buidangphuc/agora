@@ -52,6 +52,33 @@ describe("the page of the seller flags", () => {
     expect(listCodFlags).toHaveBeenCalledWith(status, cursor);
   });
 
+  it.each([
+    [["cod_flag.view", "admin"], false],
+    [["cod_flag.view", "user.view"], true],
+  ])("links the seller for %o: %s", async (scopes, linked) => {
+    as(...scopes);
+    vi.mocked(listCodFlags).mockResolvedValue({
+      status: "ok",
+      rows: [
+        {
+          id: "f-1",
+          sellerId: "seller-1",
+          settled: 5,
+          delivered: 24,
+          windowStart: "2026-11-25T00:00:00.000Z",
+          outcome: "",
+          note: "",
+          returns: [],
+        } as never,
+      ],
+      nextCursor: "",
+    });
+    await open({});
+    expect(screen.queryAllByRole("link", { name: "seller-1" })).toHaveLength(
+      linked ? 1 : 0,
+    );
+  });
+
   it("shows the retry text when the list fails", async () => {
     vi.mocked(listCodFlags).mockResolvedValue({ status: "unavailable" });
     await open({});

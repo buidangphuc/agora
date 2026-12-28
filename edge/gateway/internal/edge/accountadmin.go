@@ -25,9 +25,6 @@ func (f *AccountAdminForwarder) ListUsers(
 	ctx context.Context,
 	req *connect.Request[identityv1.ListUsersRequest],
 ) (*connect.Response[identityv1.ListUsersResponse], error) {
-	if err := requireAdmin(ctx); err != nil {
-		return nil, err
-	}
 	var out *identityv1.ListUsersResponse
 	err := f.edge.callRead(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
 		var e error
@@ -44,9 +41,6 @@ func (f *AccountAdminForwarder) SetUserStatus(
 	ctx context.Context,
 	req *connect.Request[identityv1.SetUserStatusRequest],
 ) (*connect.Response[identityv1.SetUserStatusResponse], error) {
-	if err := requireAdmin(ctx); err != nil {
-		return nil, err
-	}
 	var out *identityv1.SetUserStatusResponse
 	err := f.edge.callWrite(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
 		var e error
@@ -63,9 +57,6 @@ func (f *AccountAdminForwarder) CreateLabeler(
 	ctx context.Context,
 	req *connect.Request[identityv1.CreateLabelerRequest],
 ) (*connect.Response[identityv1.CreateLabelerResponse], error) {
-	if err := requireAdmin(ctx); err != nil {
-		return nil, err
-	}
 	var out *identityv1.CreateLabelerResponse
 	err := f.edge.callWrite(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
 		var e error
@@ -82,9 +73,6 @@ func (f *AccountAdminForwarder) GetAccountStats(
 	ctx context.Context,
 	req *connect.Request[identityv1.GetAccountStatsRequest],
 ) (*connect.Response[identityv1.GetAccountStatsResponse], error) {
-	if err := requireAdmin(ctx); err != nil {
-		return nil, err
-	}
 	var out *identityv1.GetAccountStatsResponse
 	err := f.edge.callRead(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
 		var e error

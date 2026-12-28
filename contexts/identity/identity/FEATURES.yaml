@@ -8936,6 +8936,98 @@ features:
     tags: [staff]
     status: automated
     covered_by: "admin/staff_groups.feature::Voucher team: The right is taken away"
+  - id: identity.kyc-user-rights-one-permission-each
+    title: "Account rights: One permission each"
+    persona: admin
+    priority: P0
+    summary: "Account rights: One permission each (change kyc-user-rights)"
+    entry_route: /admin/users
+    services: [identity]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a visitor, a seller, a token with `admin` only, a service and members with one permission call the four account RPCs"
+      - "Then each call opens only for its permission or scope"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/account_access_test.go::TestEachAccountCallNeedsItsPermission"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity.kyc-user-rights-staff-cannot-touch-staff
+    title: "Account rights: Staff cannot touch staff"
+    persona: admin
+    priority: P0
+    summary: "Account rights: Staff cannot touch staff (change kyc-user-rights)"
+    entry_route: /admin/users
+    services: [identity]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member with user.set_status sets the status of another member, of an owner and of the own account"
+      - "Then each is refused and nothing changes"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/enforcement_staff_test.go::TestAMemberCannotSetTheStatusOfStaff"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity.kyc-user-rights-the-user-team
+    title: "Account rights: The user team"
+    persona: admin
+    priority: P1
+    summary: "Account rights: The user team (change kyc-user-rights)"
+    entry_route: /admin/users
+    services: [identity, gateway, admin, audit]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member with user.view and user.set_status suspends a seller, and a member with user.view only opens the page"
+      - "Then the seller is suspended and audited, and the second member gets no form and HTTP 403"
+    tags: [staff]
+    status: automated
+    covered_by: "admin/user_team.feature::User team: Suspends a seller"
+
+  - id: identity.kyc-user-rights-three-places-agree
+    title: "Five permissions: Three places agree"
+    persona: admin
+    priority: P1
+    summary: "Five permissions: Three places agree (change kyc-user-rights)"
+    entry_route: /admin/staff/groups
+    services: [identity]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Then the contract file, the Go constants, the admin app list and a new owner token hold the same five names"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/staffperm/catalogue_test.go::TestCatalogueEqualsTheContractFile"
+        - "apps/admin/src/domain/staffPermissions.contract.test.ts::the labels cover the contract file"
+        - "contexts/identity/identity/internal/authz/staff_scopes_test.go::TestTheOwnerHoldsTheWholeCatalogue"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity.kyc-user-rights-no-other-scope
+    title: "Five permissions: No other scope has the name"
+    persona: admin
+    priority: P1
+    summary: "Five permissions: No other scope has the name (change kyc-user-rights)"
+    entry_route: /admin/staff/groups
+    services: [identity]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Then no scope of another role or of a service has one of the five names"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/authz/staff_scopes_test.go::TestStaffPermissionsClashWithNoOtherScope"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: identity.staff-management-from-the-page-to-the-smaller-right
     title: "Group page: From the page to the smaller right"
     persona: admin

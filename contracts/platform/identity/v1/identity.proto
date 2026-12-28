@@ -550,16 +550,17 @@ enum UserStatus {
   USER_STATUS_DELETED = 5;
 }
 
-// AccountAdminService is user administration for admins. A caller without scope
-// admin gets PERMISSION_DENIED and a caller without a principal gets
-// UNAUTHENTICATED; this holds for both RPCs.
+// AccountAdminService is user administration. ListUsers needs user.view,
+// SetUserStatus needs user.set_status, CreateLabeler and GetAccountStats need
+// the scope admin. A caller without the right of the RPC gets PERMISSION_DENIED
+// and a caller without a principal gets UNAUTHENTICATED.
 service AccountAdminService {
-  // ListUsers is admin-only. query matches an exact id, an
+  // ListUsers needs a user with the staff permission user.view. query matches an exact id, an
   // exact phone number, an exact confirmed email address or a display name prefix;
   // an UNSPECIFIED status means all. It is a read and not audited.
   rpc ListUsers(ListUsersRequest) returns (ListUsersResponse);
-  // SetUserStatus is admin-only (scope admin; UNAUTHENTICATED without a
-  // principal, PERMISSION_DENIED otherwise). The user.set_status audit entry is
+  // SetUserStatus needs a user with the staff permission user.set_status
+  // (UNAUTHENTICATED without a principal, PERMISSION_DENIED otherwise). The user.set_status audit entry is
   // written first; if the audit store is down the call fails UNAVAILABLE with
   // no change. FAILED_PRECONDITION when the target is the caller's own id or an
   // admin target or a staff target (StaffService manages both), or an erased account (ErrorInfo reason USER_ERASED, domain

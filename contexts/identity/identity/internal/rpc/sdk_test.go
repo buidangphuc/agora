@@ -44,7 +44,7 @@ func principalCases() []principalCase {
 		{"anonymous", auth.WithPrincipal(bg, auth.Principal{ID: "anonymous", Type: auth.TypeAnonymous})},
 		{"user without admin", auth.WithPrincipal(bg, auth.Principal{ID: "u-1", Type: auth.TypeUser})},
 		{"user", auth.WithPrincipal(bg, auth.Principal{ID: "u-1", Type: auth.TypeUser, Scopes: []string{"identity.read", "identity.write"}})},
-		{"admin user", auth.WithPrincipal(bg, auth.Principal{ID: "u-1", Type: auth.TypeUser, Scopes: []string{"admin"}})},
+		{"admin user", auth.WithPrincipal(bg, auth.Principal{ID: "u-1", Type: auth.TypeUser, Scopes: []string{"admin", "user.view", "user.set_status"}})},
 		{"service without scope", auth.WithPrincipal(bg, auth.Principal{ID: "svc-x", Type: auth.TypeService})},
 		{"service identity.read", auth.WithPrincipal(bg, auth.Principal{ID: "svc-x", Type: auth.TypeService, Scopes: []string{"identity.read"}})},
 	}

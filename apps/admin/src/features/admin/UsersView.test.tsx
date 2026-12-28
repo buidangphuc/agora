@@ -37,6 +37,8 @@ describe("UsersView staff rows", () => {
         nextCursor=""
         filters={{ query: "", status: undefined, cursor: "" }}
         selfId="admin-1"
+        canSetStatus
+        canLinkStaff
       />,
     );
     const rows = screen.getAllByTestId("users-row");
@@ -54,5 +56,25 @@ describe("UsersView staff rows", () => {
         `/admin/staff/${id}`,
       );
     }
+  });
+
+  it("staff have no link without staff.manage", () => {
+    render(
+      <Users
+        users={[
+          user("u-staff", "Lan", ["staff"]),
+          user("u-admin", "Chủ", ["admin"]),
+        ]}
+        nextCursor=""
+        filters={{ query: "", status: undefined, cursor: "" }}
+        selfId="member-1"
+        canSetStatus
+        canLinkStaff={false}
+      />,
+    );
+    expect(screen.getByText("Lan")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Lan" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Chủ" })).toBeNull();
+    expect(screen.queryByTestId("users-status-form")).toBeNull();
   });
 });

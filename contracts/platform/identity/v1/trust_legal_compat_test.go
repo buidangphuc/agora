@@ -458,10 +458,11 @@ func TestTrustLegal_KycAccessRulesAreDocumented(t *testing.T) {
 	fd, _ := tcFile(t, tlVerProto)
 	rc := func(r string) string { return tcRPCComment(t, fd, "VerificationService", r) }
 	tcCheck(t, "CreateKycUploadUrl", rc("CreateKycUploadUrl"), "USER principal", "INVALID_ARGUMENT", "5 MiB")
-	tcCheck(t, "ListKycSubmissions", rc("ListKycSubmissions"), "admin")
-	tcCheck(t, "GetKycDocumentUrl", rc("GetKycDocumentUrl"), "admin", "kyc.document_view", "fail closed", "UNAVAILABLE")
+	tcCheck(t, "ListKycSubmissions", rc("ListKycSubmissions"), "staff permission kyc.view")
+	tcCheck(t, "GetKycDocumentUrl", rc("GetKycDocumentUrl"), "staff permission kyc.open_document", "kyc.document_view", "fail closed", "UNAVAILABLE")
 	tcCheck(t, "GetPublicBadges", rc("GetPublicBadges"), "anonymous", "INVALID_ARGUMENT")
-	tcCheck(t, "GetVerificationStatus", rc("GetVerificationStatus"), "verification.read")
+	tcCheck(t, "GetVerificationStatus", rc("GetVerificationStatus"), "verification.read", "staff permission kyc.view")
+	tcCheck(t, "ReviewKyc", rc("ReviewKyc"), "staff permission kyc.decide", "own submission")
 }
 
 // Scenario: Trust legal contract: Missing audit-first note is caught

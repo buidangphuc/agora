@@ -58,10 +58,31 @@ const row = (over: Record<string, unknown> = {}) => ({
 
 const view = (items: ReturnType<typeof row>[], extra = {}) =>
   render(
-    <KycQueueView items={items} nextCursor="" status="PENDING" {...extra} />,
+    <KycQueueView
+      items={items}
+      nextCursor=""
+      status="PENDING"
+      canOpen
+      canDecide
+      {...extra}
+    />,
   );
 
 describe("KycQueueView", () => {
+  it("draws files and decisions only with their permission", () => {
+    const only = view([row()], { canOpen: false, canDecide: false });
+    expect(screen.queryByRole("button", { name: /Xem tài liệu/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Duyệt" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Từ chối" })).toBeNull();
+    expect(screen.queryByRole("columnheader", { name: "Thao tác" })).toBeNull();
+    expect(screen.getByText("2 tài liệu")).toBeInTheDocument();
+    only.unmount();
+
+    view([row()], { canOpen: false });
+    expect(screen.queryByRole("button", { name: /Xem tài liệu/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Duyệt" })).toBeInTheDocument();
+  });
+
   it("renders rows in the given order with user id, count and UTC+07:00 time (KYC queue: Pending submissions are listed oldest first)", () => {
     view([
       row({ id: "k-1", userId: "u-a", createdAt: "2026-10-05T17:00:00.000Z" }),
@@ -85,7 +106,7 @@ describe("KycQueueView", () => {
     const { unmount } = view(items, { nextCursor: "cur-20" });
     expect(screen.getAllByRole("row").slice(1)).toHaveLength(20);
     const next = screen.getByRole("link", { name: "Trang sau" });
-    expect(next.getAttribute("href")).toContain("tab=kyc");
+    expect(next.getAttribute("href")).toContain("/admin/kyc?");
     expect(next.getAttribute("href")).toContain("cursor=cur-20");
     unmount();
     view([row()], { nextCursor: "" });

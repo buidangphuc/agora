@@ -21,12 +21,10 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 	"github.com/buidangphuc/agora/packages/go/pkg/grpcx"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
-const (
-	adminScope = "admin"
-	readScope  = "verification.read"
-)
+const readScope = "verification.read"
 
 type Handler struct {
 	verificationv1.UnimplementedVerificationServiceServer
@@ -94,6 +92,13 @@ func caller(ctx context.Context) (auth.Principal, error) {
 	return p, nil
 }
 
+func requireStaff(ctx context.Context, permission string) (auth.Principal, error) {
+	if _, err := auth.RequireUser(ctx); err != nil {
+		return auth.Principal{}, err
+	}
+	return auth.RequireScopes(ctx, permission)
+}
+
 func (h *Handler) SubmitKyc(ctx context.Context, req *verificationv1.SubmitKycRequest) (*verificationv1.SubmitKycResponse, error) {
 	if _, err := caller(ctx); err != nil {
 		return nil, err
@@ -127,7 +132,7 @@ func (h *Handler) GetVerificationStatus(ctx context.Context, req *verificationv1
 			return nil, err
 		}
 		showReason = false
-	} else if _, err = auth.RequireScopes(ctx, adminScope); err != nil {
+	} else if _, err = requireStaff(ctx, staffperm.KycView); err != nil {
 		return nil, err
 	}
 	sub, err := h.svc.Latest(ctx, userID)
@@ -163,7 +168,7 @@ func (h *Handler) ListKycSubmissions(ctx context.Context, req *verificationv1.Li
 	if _, err := caller(ctx); err != nil {
 		return nil, err
 	}
-	if _, err := auth.RequireScopes(ctx, adminScope); err != nil {
+	if _, err := requireStaff(ctx, staffperm.KycView); err != nil {
 		return nil, err
 	}
 	var want store.Status
@@ -206,7 +211,7 @@ func (h *Handler) GetKycDocumentUrl(ctx context.Context, req *verificationv1.Get
 	if _, err := caller(ctx); err != nil {
 		return nil, err
 	}
-	p, err := auth.RequireScopes(ctx, adminScope)
+	p, err := requireStaff(ctx, staffperm.KycOpenDocument)
 	if err != nil {
 		return nil, err
 	}
@@ -250,7 +255,7 @@ func (h *Handler) ReviewKyc(ctx context.Context, req *verificationv1.ReviewKycRe
 	if _, err := caller(ctx); err != nil {
 		return nil, err
 	}
-	p, err := auth.RequireScopes(ctx, adminScope)
+	p, err := requireStaff(ctx, staffperm.KycDecide)
 	if err != nil {
 		return nil, err
 	}

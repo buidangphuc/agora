@@ -18,6 +18,7 @@ import (
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 const (
@@ -30,6 +31,13 @@ const (
 
 // reasonCodeRE is lower_snake_case: starts with a letter, no leading/trailing/double underscore.
 var reasonCodeRE = regexp.MustCompile(`^[a-z][a-z0-9]*(_[a-z0-9]+)*$`)
+
+func requireStaff(ctx context.Context, permission string) (auth.Principal, error) {
+	if _, err := auth.RequireUser(ctx); err != nil {
+		return auth.Principal{}, err
+	}
+	return auth.RequireScopes(ctx, permission)
+}
 
 // UserLister is the read surface for admin listing.
 type UserLister interface {
@@ -104,7 +112,7 @@ func protoUserStatus(s string) identityv1.UserStatus {
 }
 
 func (h *AccountAdminHandler) ListUsers(ctx context.Context, req *identityv1.ListUsersRequest) (*identityv1.ListUsersResponse, error) {
-	if _, err := auth.RequireScopes(ctx, scopeAdmin); err != nil {
+	if _, err := requireStaff(ctx, staffperm.UserView); err != nil {
 		return nil, err
 	}
 	if len(req.GetQuery()) > maxQueryBytes {
@@ -124,7 +132,7 @@ func (h *AccountAdminHandler) ListUsers(ctx context.Context, req *identityv1.Lis
 }
 
 func (h *AccountAdminHandler) SetUserStatus(ctx context.Context, req *identityv1.SetUserStatusRequest) (*identityv1.SetUserStatusResponse, error) {
-	p, err := auth.RequireScopes(ctx, scopeAdmin)
+	p, err := requireStaff(ctx, staffperm.UserSetStatus)
 	if err != nil {
 		return nil, err
 	}

@@ -9,7 +9,7 @@ import { setUserStatusAction } from "./userActions";
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/gateway/client", () => ({ makeClients: vi.fn() }));
 vi.mock("@/lib/gateway/session", () => ({
-  getPrincipal: () => ({ id: "a1", name: "root", scopes: ["admin"] }),
+  getPrincipal: () => ({ id: "a1", name: "root", scopes: ["user.set_status"] }),
   getToken: () => "test-token",
 }));
 

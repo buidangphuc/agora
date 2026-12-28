@@ -137,7 +137,7 @@ func TestPolicy_GetSearchPerformanceAdminOnly(t *testing.T) {
 func TestRequireProcedureScope(t *testing.T) {
 	anon := resolvedPrincipal{id: "anonymous", ptype: "anonymous", scopes: []string{"listing.read"}}
 	buyer := resolvedPrincipal{id: "u-1", ptype: "user", scopes: []string{"listing.read", "engagement:write"}}
-	admin := resolvedPrincipal{id: "u-2", ptype: "user", scopes: []string{"listing.read", "admin", "promotion.admin", "voucher.edit", "campaign.view", "campaign.edit", "staff.manage", "shop.view", "shop.suspend", "eval.label", "eval.admin", "ai:use", "order.view", "return.view", "order.force_cancel", "cod_flag.view", "cod_flag.decide"}}
+	admin := resolvedPrincipal{id: "u-2", ptype: "user", scopes: []string{"listing.read", "admin", "promotion.admin", "voucher.edit", "campaign.view", "campaign.edit", "staff.manage", "shop.view", "shop.suspend", "eval.label", "eval.admin", "ai:use", "order.view", "return.view", "order.force_cancel", "cod_flag.view", "cod_flag.decide", "kyc.view", "kyc.open_document", "kyc.decide", "user.view", "user.set_status"}}
 	service := resolvedPrincipal{id: "svc-order", ptype: "service", scopes: []string{"audit.write"}}
 
 	for proc := range adminProcedures {
@@ -172,7 +172,7 @@ func TestRequireProcedureScope(t *testing.T) {
 func TestAccountAdminProceduresPolicyGate(t *testing.T) {
 	anon := resolvedPrincipal{id: "anonymous", ptype: "anonymous"}
 	seller := resolvedPrincipal{id: "u-3", ptype: "user", scopes: []string{"listing.read", "listing.write"}}
-	admin := resolvedPrincipal{id: "u-2", ptype: "user", scopes: []string{"admin"}}
+	admin := resolvedPrincipal{id: "u-2", ptype: "user", scopes: []string{"admin", "user.view", "user.set_status"}}
 	for _, proc := range []string{
 		identityv1connect.AccountAdminServiceListUsersProcedure,
 		identityv1connect.AccountAdminServiceSetUserStatusProcedure,
@@ -191,32 +191,37 @@ func TestAccountAdminProceduresPolicyGate(t *testing.T) {
 
 func TestPromotionAndStaffPolicyEntries(t *testing.T) {
 	want := map[string]string{
-		promotionv1connect.VoucherServiceDeactivateVoucherProcedure: staffperm.VoucherEdit,
-		promotionv1connect.VoucherServiceUpdateVoucherProcedure:     staffperm.VoucherEdit,
-		promotionv1connect.VoucherServiceDeleteVoucherProcedure:     staffperm.VoucherEdit,
-		promotionv1connect.FlashSaleServiceListCampaignsProcedure:   staffperm.CampaignView,
-		promotionv1connect.FlashSaleServiceCancelCampaignProcedure:  staffperm.CampaignEdit,
-		promotionv1connect.FlashSaleServiceUpdateCampaignProcedure:  staffperm.CampaignEdit,
-		promotionv1connect.XuServiceGetXuLiabilityProcedure:         "promotion.admin",
-		identityv1connect.StaffServiceCreateStaffProcedure:          staffperm.StaffManage,
-		identityv1connect.StaffServiceListStaffProcedure:            staffperm.StaffManage,
-		identityv1connect.StaffServiceSetStaffGroupsProcedure:       staffperm.StaffManage,
-		identityv1connect.StaffServiceCreateStaffGroupProcedure:     staffperm.StaffManage,
-		identityv1connect.StaffServiceListStaffGroupsProcedure:      staffperm.StaffManage,
-		shopv1connect.ShopServiceListShopsForStaffProcedure:         staffperm.ShopView,
-		shopv1connect.ShopServiceSetShopSuspensionProcedure:         staffperm.ShopSuspend,
-		identityv1connect.StaffServiceGetStaffProcedure:             staffperm.StaffManage,
-		identityv1connect.StaffServiceUpdateStaffGroupProcedure:     staffperm.StaffManage,
-		identityv1connect.StaffServiceArchiveStaffGroupProcedure:    staffperm.StaffManage,
-		identityv1connect.StaffServiceEndStaffProcedure:             staffperm.StaffManage,
-		identityv1connect.StaffServiceRestoreStaffProcedure:         staffperm.StaffManage,
-		identityv1connect.StaffServiceResetStaffPasswordProcedure:   staffperm.StaffManage,
-		identityv1connect.StaffServiceSetOwnerProcedure:             staffperm.StaffManage,
-		orderv1connect.OrderServiceListOrdersForStaffProcedure:      staffperm.OrderView,
-		orderv1connect.OrderServiceListReturnsForStaffProcedure:     staffperm.ReturnView,
-		orderv1connect.OrderServiceForceFailSagaProcedure:           staffperm.OrderForceCancel,
-		orderv1connect.OrderServiceListSellerCodFlagsProcedure:      staffperm.CodFlagView,
-		orderv1connect.OrderServiceResolveSellerCodFlagProcedure:    staffperm.CodFlagDecide,
+		promotionv1connect.VoucherServiceDeactivateVoucherProcedure:          staffperm.VoucherEdit,
+		promotionv1connect.VoucherServiceUpdateVoucherProcedure:              staffperm.VoucherEdit,
+		promotionv1connect.VoucherServiceDeleteVoucherProcedure:              staffperm.VoucherEdit,
+		promotionv1connect.FlashSaleServiceListCampaignsProcedure:            staffperm.CampaignView,
+		promotionv1connect.FlashSaleServiceCancelCampaignProcedure:           staffperm.CampaignEdit,
+		promotionv1connect.FlashSaleServiceUpdateCampaignProcedure:           staffperm.CampaignEdit,
+		promotionv1connect.XuServiceGetXuLiabilityProcedure:                  "promotion.admin",
+		verificationv1connect.VerificationServiceReviewKycProcedure:          staffperm.KycDecide,
+		verificationv1connect.VerificationServiceListKycSubmissionsProcedure: staffperm.KycView,
+		verificationv1connect.VerificationServiceGetKycDocumentUrlProcedure:  staffperm.KycOpenDocument,
+		identityv1connect.AccountAdminServiceListUsersProcedure:              staffperm.UserView,
+		identityv1connect.AccountAdminServiceSetUserStatusProcedure:          staffperm.UserSetStatus,
+		identityv1connect.StaffServiceCreateStaffProcedure:                   staffperm.StaffManage,
+		identityv1connect.StaffServiceListStaffProcedure:                     staffperm.StaffManage,
+		identityv1connect.StaffServiceSetStaffGroupsProcedure:                staffperm.StaffManage,
+		identityv1connect.StaffServiceCreateStaffGroupProcedure:              staffperm.StaffManage,
+		identityv1connect.StaffServiceListStaffGroupsProcedure:               staffperm.StaffManage,
+		shopv1connect.ShopServiceListShopsForStaffProcedure:                  staffperm.ShopView,
+		shopv1connect.ShopServiceSetShopSuspensionProcedure:                  staffperm.ShopSuspend,
+		identityv1connect.StaffServiceGetStaffProcedure:                      staffperm.StaffManage,
+		identityv1connect.StaffServiceUpdateStaffGroupProcedure:              staffperm.StaffManage,
+		identityv1connect.StaffServiceArchiveStaffGroupProcedure:             staffperm.StaffManage,
+		identityv1connect.StaffServiceEndStaffProcedure:                      staffperm.StaffManage,
+		identityv1connect.StaffServiceRestoreStaffProcedure:                  staffperm.StaffManage,
+		identityv1connect.StaffServiceResetStaffPasswordProcedure:            staffperm.StaffManage,
+		identityv1connect.StaffServiceSetOwnerProcedure:                      staffperm.StaffManage,
+		orderv1connect.OrderServiceListOrdersForStaffProcedure:               staffperm.OrderView,
+		orderv1connect.OrderServiceListReturnsForStaffProcedure:              staffperm.ReturnView,
+		orderv1connect.OrderServiceForceFailSagaProcedure:                    staffperm.OrderForceCancel,
+		orderv1connect.OrderServiceListSellerCodFlagsProcedure:               staffperm.CodFlagView,
+		orderv1connect.OrderServiceResolveSellerCodFlagProcedure:             staffperm.CodFlagDecide,
 	}
 	for proc, scope := range adminProcedures {
 		expected, ok := want[proc]

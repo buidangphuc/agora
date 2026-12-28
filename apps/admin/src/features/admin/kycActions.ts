@@ -16,7 +16,7 @@ export type ReviewKycActionResult =
   | { ok: true; message: string }
   | { ok: false; error: string; documentChanged?: true };
 
-const PATH = "/admin/cases";
+const PATH = "/admin/kyc";
 const PERM = "Bạn không có quyền thực hiện thao tác này.";
 const DOCUMENT_CHANGED = {
   ok: false,
@@ -30,8 +30,8 @@ function field(fd: FormData, key: string): string {
   return typeof v === "string" ? v : "";
 }
 
-function requireAdmin(): boolean {
-  const { principal, allowed } = requirePermission("admin");
+function holds(permission: "kyc.open_document" | "kyc.decide"): boolean {
+  const { principal, allowed } = requirePermission(permission);
   if (!principal) redirectGuestToLogin(PATH);
   return allowed;
 }
@@ -39,7 +39,7 @@ function requireAdmin(): boolean {
 export async function viewKycDocumentAction(
   formData: FormData,
 ): Promise<ViewKycDocumentResult> {
-  if (!requireAdmin()) return { ok: false, error: PERM };
+  if (!holds("kyc.open_document")) return { ok: false, error: PERM };
 
   const id = field(formData, "submissionId").trim();
   const rawIndex = field(formData, "index");
@@ -77,7 +77,7 @@ export async function viewKycDocumentAction(
 export async function reviewKycAction(
   formData: FormData,
 ): Promise<ReviewKycActionResult> {
-  if (!requireAdmin()) return { ok: false, error: PERM };
+  if (!holds("kyc.decide")) return { ok: false, error: PERM };
 
   const id = field(formData, "submissionId").trim();
   const decision = field(formData, "decision");

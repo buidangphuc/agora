@@ -30,7 +30,7 @@ function field(fd: FormData, key: string): string {
 export async function setUserStatusAction(
   formData: FormData,
 ): Promise<UserStatusActionResult> {
-  const { principal, allowed } = requirePermission("admin");
+  const { principal, allowed } = requirePermission("user.set_status");
   if (!principal) redirectGuestToLogin(PATH);
   if (!allowed) {
     return fail("Bạn không có quyền thực hiện thao tác này.");

@@ -185,14 +185,14 @@ describe("labeler enforcement in middleware", () => {
 
   it("lets an admin session through to admin pages and admin api (Labeling UI: A labeler opening an admin page is refused)", async () => {
     for (const path of ["/admin/users", "/api/admin/metrics"]) {
-      const res = await middleware(reqAt(path, ["admin"]));
+      const res = await middleware(reqAt(path, ["admin", "user.view"]));
       expect(passesThrough(res)).toBe(true);
     }
   });
 
   it("treats a session holding both admin and eval.label as an admin (Labeling UI: A labeler opening an admin page is refused)", async () => {
     const res = await middleware(
-      reqAt("/admin/users", ["admin", "eval.label"]),
+      reqAt("/admin/users", ["admin", "eval.label", "user.view"]),
     );
     expect(passesThrough(res)).toBe(true);
   });
