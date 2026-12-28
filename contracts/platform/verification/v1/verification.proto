@@ -12,10 +12,12 @@ service VerificationService {
   rpc SubmitKyc(SubmitKycRequest) returns (SubmitKycResponse);
   // Fetch the current verification status (and badge eligibility) for a user.
   // A USER principal reads only its own status; another user's status needs
-  // the `verification.read` scope (service principal) or the admin scope.
+  // the `verification.read` scope (service principal) or, for a user, the
+  // staff permission kyc.view. The scope admin alone does not open it.
   // A user with no submission gets VERIFICATION_STATUS_NOT_SUBMITTED.
   rpc GetVerificationStatus(GetVerificationStatusRequest) returns (GetVerificationStatusResponse);
-  // Approve/reject a submitted KYC document (called by a reviewer/admin). A
+  // Approve/reject a submitted KYC document. Needs a user with the staff
+  // permission kyc.decide, never on the own submission. A
   // rejection needs a known reject_reason and an approval must have none;
   // otherwise INVALID_ARGUMENT.
   // An approval fails with FAILED_PRECONDITION and reason DOCUMENT_CHANGED when a
@@ -26,9 +28,11 @@ service VerificationService {
   // unsupported content type or a size above 5 MiB is rejected with
   // INVALID_ARGUMENT. The returned doc_ref is passed to SubmitKyc.
   rpc CreateKycUploadUrl(CreateKycUploadUrlRequest) returns (CreateKycUploadUrlResponse);
-  // List KYC submissions for review, optionally filtered by status. admin only.
+  // List KYC submissions for review, optionally filtered by status.
+  // Needs a user with the staff permission kyc.view.
   rpc ListKycSubmissions(ListKycSubmissionsRequest) returns (ListKycSubmissionsResponse);
-  // Mint a short-lived URL for one submitted document. admin only. The
+  // Mint a short-lived URL for one submitted document. Needs a user with the
+  // staff permission kyc.open_document. The
   // kyc.document_view audit event is written first and the call must fail closed:
   // when the audit store cannot be written it returns UNAVAILABLE and no URL.
   // A document that is missing or was replaced after the submission fails with

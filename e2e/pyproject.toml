@@ -63,7 +63,7 @@ markers = [
     "eval_dashboards: LLM eval Grafana folder and eval-db datasource (change eval-dashboards); needs the observability services and an eval that migrated eval_db",
     "langfuse: needs the langfuse compose profile and compose/langfuse-local.override.yaml (change add-langfuse-llm-observability); --with-overlays starts the profile for the run",
     "seller_kyc_ui: seller verification page, payout notice and public verified badge (change seller-kyc-ui)",
-    "kyc_queue: admin KYC verification tab at /admin/cases?tab=kyc (change admin-kyc-queue)",
+    "kyc_queue: admin KYC verification page at /admin/kyc (changes admin-kyc-queue, kyc-user-rights)",
     "lifecycle_ui: order lifecycle buyer and seller UI (change frontend-order-lifecycle)",
     "checkout_coherence: checkout groups, scoped vouchers, delivery dates, address integrity and per-order payment in the buyer UI (change frontend-checkout-coherence)",
     "cart_selection: cart line and shop ticking, selected-only checkout and Mua ngay of one line in the buyer UI (change frontend-cart-selection)",

@@ -14,6 +14,7 @@ const REASON_TEXTS: Record<ModerationReason, string> = {
   [ModerationReason.DUPLICATE]: "Tin đăng trùng lặp",
   [ModerationReason.SELLER_ENFORCEMENT]: "Tài khoản người bán bị hạn chế",
   [ModerationReason.OTHER]: "Khác",
+  [ModerationReason.SHOP_NOT_ACTIVE]: "Cửa hàng không hoạt động",
 };
 
 export const DECISION_REASONS: readonly ModerationReason[] = [

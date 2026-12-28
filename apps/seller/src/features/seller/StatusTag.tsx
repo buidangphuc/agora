@@ -1,14 +1,22 @@
 import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { Tag, type TagColor } from "@fe-platform/ui/adapters/Tag";
 
-import { listingStatusView } from "./domain/listingStatus";
+import type { ModerationReason } from "@fe-platform/contract/platform/listing/v1/listing_pb";
 
-export function ListingStatusTag({ status }: { status: string }) {
+import { isHeldByShop, listingStatusView } from "./domain/listingStatus";
+
+export function ListingStatusTag({
+  status,
+  moderation,
+}: { status: string; moderation?: { reason: ModerationReason } }) {
   const entry = listingStatusView(status) ?? {
     color: "neutral" as const,
     text: "Chưa xác định",
   };
-  return <Tag color={entry.color}>{entry.text}</Tag>;
+  const text = isHeldByShop({ status, moderation })
+    ? "Tạm ẩn do cửa hàng"
+    : entry.text;
+  return <Tag color={entry.color}>{text}</Tag>;
 }
 
 const ORDER: Partial<Record<OrderStatus, TagColor>> = {

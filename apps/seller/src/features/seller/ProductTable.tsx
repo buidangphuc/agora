@@ -58,7 +58,9 @@ export function ProductTable({ items }: { items: ViewListing[] }) {
     {
       key: "status",
       title: "Trạng thái",
-      render: (l) => <ListingStatusTag status={l.status} />,
+      render: (l) => (
+        <ListingStatusTag status={l.status} moderation={l.moderation} />
+      ),
     },
     {
       key: "actions",

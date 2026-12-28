@@ -187,7 +187,7 @@ func TestCreateReportOwnListingRefused(t *testing.T) { // LR Listing reports: Se
 
 func TestCreateReportUnknownReasonInvalidArgument(t *testing.T) { // LR Listing reports: Unknown reason code is rejected
 	f := newReportFixture(t)
-	for _, reason := range []listingv1.ModerationReason{0, 99, -1, listingv1.ModerationReason_MODERATION_REASON_DUPLICATE, listingv1.ModerationReason_MODERATION_REASON_SELLER_ENFORCEMENT} {
+	for _, reason := range []listingv1.ModerationReason{0, 99, -1, listingv1.ModerationReason_MODERATION_REASON_DUPLICATE, listingv1.ModerationReason_MODERATION_REASON_SELLER_ENFORCEMENT, listingv1.ModerationReason_MODERATION_REASON_SHOP_NOT_ACTIVE} {
 		if _, err := f.create(userCtx("buyer-1"), newListingID(), reason, ""); status.Code(err) != codes.InvalidArgument {
 			t.Errorf("%s: want InvalidArgument, got %v", reason, err)
 		}

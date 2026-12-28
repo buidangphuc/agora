@@ -1,8 +1,9 @@
 import type { ViewModeration } from "@/lib/gateway/listings";
 import { ModerationReason } from "@fe-platform/contract/platform/listing/v1/listing_pb";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { saveListingAction } from "@/features/listing/actions";
 import { getListing, listCategories } from "@/lib/gateway/listings";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
 
@@ -158,5 +159,41 @@ describe("seller edit page moderation banner", () => {
     expect(container.textContent).not.toContain("Tin đăng đang chờ");
     expect(container.textContent).not.toContain("Tin đăng bị từ chối");
     expect(saveButton()).toBeTruthy();
+  });
+});
+
+describe("seller edit page of a listing held by the shop", () => {
+  it("names the shop when only the shop holds the listing", async () => {
+    const shop = await open("held", {
+      reason: ModerationReason.SHOP_NOT_ACTIVE,
+      note: "",
+      decidedAt: "",
+    });
+    expect(shop.container.textContent).toContain("cửa hàng không hoạt động");
+    expect(shop.container.textContent).not.toContain("tài khoản của bạn");
+    expect(titleDisabled(shop.container)).toBe(false);
+    expect(saveButton()).toBeTruthy();
+    expect(
+      shop.container.querySelector<HTMLInputElement>(
+        'input[name="status"][value="published"]',
+      )?.checked,
+    ).toBe(true);
+    vi.mocked(saveListingAction).mockResolvedValue({ ok: true, message: "" });
+    fireEvent.click(saveButton() as HTMLElement);
+    await waitFor(() => expect(saveListingAction).toHaveBeenCalled());
+    const sent = vi.mocked(saveListingAction).mock.calls[0][1];
+    expect(sent.get("status")).toBe("published");
+    shop.unmount();
+
+    const account = await open("held", {
+      reason: ModerationReason.SELLER_ENFORCEMENT,
+      note: "",
+      decidedAt: "",
+    });
+    expect(account.container.textContent).toContain(
+      "tài khoản của bạn bị hạn chế",
+    );
+    expect(titleDisabled(account.container)).toBe(true);
+    expect(saveButton()).toBeNull();
   });
 });

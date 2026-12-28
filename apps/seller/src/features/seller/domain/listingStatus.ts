@@ -1,4 +1,7 @@
-import { ListingStatus } from "@fe-platform/contract/platform/listing/v1/listing_pb";
+import {
+  ListingStatus,
+  ModerationReason,
+} from "@fe-platform/contract/platform/listing/v1/listing_pb";
 import type { TagColor } from "@fe-platform/ui/adapters/Tag";
 
 type SellerListingStatus = Exclude<
@@ -49,4 +52,24 @@ export function listingStatusView(
   value: string,
 ): (ListingStatusView & { status: ListingStatus }) | undefined {
   return entries.find((entry) => entry.value === value);
+}
+
+export function isHeldByShop(listing: {
+  status: string;
+  moderation?: { reason: ModerationReason };
+}): boolean {
+  return (
+    listing.status === "held" &&
+    listing.moderation?.reason === ModerationReason.SHOP_NOT_ACTIVE
+  );
+}
+
+export function isListingLocked(listing: {
+  status: string;
+  moderation?: { reason: ModerationReason };
+}): boolean {
+  return (
+    listing.status === "banned" ||
+    (listing.status === "held" && !isHeldByShop(listing))
+  );
 }

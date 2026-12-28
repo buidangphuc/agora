@@ -74,6 +74,17 @@ func (w *InMemoryTxWriter) DeleteTx(ctx context.Context, id string, ev store.Enq
 	return w.enqueue(out, ev)
 }
 
+func (w *InMemoryTxWriter) DeleteUnlockedTx(ctx context.Context, id string, ev store.EnqueueFn) (store.Listing, error) {
+	current, err := w.repo.Get(ctx, id)
+	if err != nil {
+		return store.Listing{}, err
+	}
+	if store.IsLockedStatus(current.Status, current.ModerationReasonCode) {
+		return store.Listing{}, store.ErrStatusChanged
+	}
+	return w.DeleteTx(ctx, id, ev)
+}
+
 func (w *InMemoryTxWriter) enqueue(out store.Listing, ev store.EnqueueFn) (store.Listing, error) {
 	row, err := ev(out)
 	if err != nil {

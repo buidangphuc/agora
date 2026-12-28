@@ -62,7 +62,9 @@ func ctxAs(id, ptype, scopes string) context.Context {
 }
 
 func buyer(id string) context.Context { return ctxAs(id, "user", "listing.read,search:read") }
-func admin(id string) context.Context { return ctxAs(id, "user", "listing.read,admin") }
+func admin(id string) context.Context {
+	return ctxAs(id, "user", "listing.read,admin,kyc.view,kyc.open_document,kyc.decide")
+}
 
 func anonymous() context.Context { return ctxAs("anonymous", "anonymous", "listing.read") }
 

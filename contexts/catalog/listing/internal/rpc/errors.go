@@ -27,6 +27,10 @@ const (
 	reasonFeatured   = "PLAN_FEATURED_LIMIT"
 	errorDomain      = "listing"
 	msgSellerErased  = "account no longer exists"
+	msgShopRequired  = "open a shop before selling"
+	reasonNoShop     = "SHOP_REQUIRED"
+	msgNotSelling    = "the shop may not sell now"
+	reasonNotSelling = "SHOP_NOT_SELLING"
 	msgReusedID      = "reservation_id already used for a different listing, variant or quantity"
 )
 
@@ -91,6 +95,20 @@ func fail(ctx context.Context, err error) error {
 		slog.InfoContext(ctx, "listing create rejected at plan cap")
 		st := status.New(codes.ResourceExhausted, msgListingCap)
 		if withInfo, derr := st.WithDetails(&errdetails.ErrorInfo{Reason: reasonListingCap, Domain: errorDomain}); derr == nil {
+			st = withInfo
+		}
+		return st.Err()
+	}
+	if errors.Is(err, store.ErrShopRequired) {
+		st := status.New(codes.FailedPrecondition, msgShopRequired)
+		if withInfo, derr := st.WithDetails(&errdetails.ErrorInfo{Reason: reasonNoShop, Domain: errorDomain}); derr == nil {
+			st = withInfo
+		}
+		return st.Err()
+	}
+	if errors.Is(err, store.ErrShopNotSelling) {
+		st := status.New(codes.FailedPrecondition, msgNotSelling)
+		if withInfo, derr := st.WithDetails(&errdetails.ErrorInfo{Reason: reasonNotSelling, Domain: errorDomain}); derr == nil {
 			st = withInfo
 		}
 		return st.Err()

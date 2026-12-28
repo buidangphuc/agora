@@ -1200,6 +1200,23 @@ features:
       integration:
         - "contexts/messaging/notification/internal/events/listing_decision_test.go::TestAHoldAfterADecisionRepeatsNothing"
     notes: "VERIFIED BY the test above; no e2e scenario."
+  - id: notification.decision-notice.a-closed-shop-sends-no-notice
+    title: "Reason of a hold: No flood of notices"
+    kind: async_event
+    persona: seller
+    priority: P1
+    summary: "Reason of a hold: No flood of notices"
+    entry_route: /seller
+    services: [notification, listing]
+    acceptance:
+      - "When a listing that staff approved earlier is held and released with its shop"
+      - "Then no new notice is stored"
+    tags: [unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/listing_decision_shop_test.go::TestAClosedShopSendsNoListingNotice"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: notification.decision-notice.a-deleted-listing-drops-its-seen-decision
     title: "Decision notice: A deleted listing drops its seen decision"
     kind: async_event

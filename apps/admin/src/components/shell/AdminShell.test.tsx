@@ -5,7 +5,14 @@ vi.mock("@/features/auth/actions", () => ({ logoutAction: vi.fn() }));
 
 import { AdminShell } from "./AdminShell";
 
-const OWNER = ["admin", "eval.label", "voucher.view", "campaign.view"];
+const OWNER = [
+  "admin",
+  "eval.label",
+  "voucher.view",
+  "campaign.view",
+  "kyc.view",
+  "user.view",
+];
 
 describe("AdminShell", () => {
   it("links the ready admin screens", () => {
@@ -24,6 +31,7 @@ describe("AdminShell", () => {
       "/admin/cases",
       "/admin/reviews",
       "/admin/payouts",
+      "/admin/kyc",
       "/admin/users",
       "/admin/audit",
       "/admin/vouchers",

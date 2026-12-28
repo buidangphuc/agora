@@ -25,6 +25,8 @@ describe("Users with an erased account", () => {
         nextCursor=""
         filters={{ query: "", status: undefined, cursor: "" }}
         selfId="admin-1"
+        canSetStatus
+        canLinkStaff
       />,
     );
     const row = screen.getByTestId("users-row");
@@ -39,6 +41,8 @@ describe("Users with an erased account", () => {
         nextCursor=""
         filters={{ query: "", status: undefined, cursor: "" }}
         selfId="admin-1"
+        canSetStatus
+        canLinkStaff
       />,
     );
     const [erased, active] = screen.getAllByTestId("users-row");

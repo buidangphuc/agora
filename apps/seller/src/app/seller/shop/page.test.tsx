@@ -46,6 +46,8 @@ const SHOP = {
   bannerUrl: "",
   theme: "default" as const,
   version: 5,
+  status: "active" as const,
+  suspendReason: "",
 };
 
 const page = async (query: Record<string, string> = {}) =>

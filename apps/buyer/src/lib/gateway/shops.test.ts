@@ -94,6 +94,7 @@ describe("getShop", () => {
         bannerUrl: "",
         theme: "festive",
         version: 3,
+        status: "active",
       },
     });
     expect(rpc).toHaveBeenCalledWith({ by: { case: "slug", value: "alpha" } });

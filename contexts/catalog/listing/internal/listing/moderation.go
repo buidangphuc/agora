@@ -53,6 +53,13 @@ func moderationTarget(from string, d ModerationDecision) (string, bool) {
 		case DecisionBan:
 			return "banned", true
 		}
+	case "held":
+		switch d {
+		case DecisionReject:
+			return "rejected", true
+		case DecisionBan:
+			return "banned", true
+		}
 	case "published":
 		switch d {
 		case DecisionReject:
@@ -72,13 +79,23 @@ func (s *ListingService) ModerateListing(ctx context.Context, in ModerateInput, 
 	if err != nil {
 		return store.Listing{}, err
 	}
-	to, ok := moderationTarget(existing.Status, in.Decision)
+	target, ok := moderationTarget(existing.Status, in.Decision)
 	if !ok {
 		return store.Listing{}, ErrTransitionNotAllowed
 	}
 	mtx, ok := s.tx.(moderationTx)
 	if !ok {
 		return store.Listing{}, errors.New("moderation writer not configured")
+	}
+	to := target
+	if target == "published" {
+		block, err := s.shops.Block(ctx, existing.SellerID)
+		if err != nil {
+			return store.Listing{}, err
+		}
+		if block != "" {
+			to = "held"
+		}
 	}
 	ev := auditx.Event{
 		ActorID: actorID, Action: auditx.ActionListingModerate, TargetType: auditx.TargetListing, TargetID: existing.ID,
@@ -91,7 +108,7 @@ func (s *ListingService) ModerateListing(ctx context.Context, in ModerateInput, 
 	err = s.audit.Do(ctx, ev, func(ctx context.Context) error {
 		var werr error
 		moderated, werr = mtx.ModerateTx(ctx, existing.ID, existing.Status, existing.UpdatedAt, store.ModerationUpdate{
-			ToStatus:   to,
+			ToStatus:   target,
 			ReasonCode: in.ReasonCode,
 			Note:       in.Note,
 			DecidedAt:  time.Now(),

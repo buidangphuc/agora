@@ -18,7 +18,13 @@ import {
 const METRICS_URL = "/api/admin/metrics";
 const POLL_MS = 3000;
 
-export function Cockpit({ initial }: { initial: CockpitData | null }) {
+export function Cockpit({
+  initial,
+  linkUsers,
+}: {
+  initial: CockpitData | null;
+  linkUsers: boolean;
+}) {
   const [data, setData] = useState<CockpitData | null>(initial);
   const [status, setStatus] = useState<CockpitStatus>(
     initial !== null ? "ready" : "loading",
@@ -56,5 +62,12 @@ export function Cockpit({ initial }: { initial: CockpitData | null }) {
     };
   }, [initial]);
 
-  return <CockpitView data={data} status={status} pollMs={POLL_MS} />;
+  return (
+    <CockpitView
+      data={data}
+      status={status}
+      pollMs={POLL_MS}
+      linkUsers={linkUsers}
+    />
+  );
 }

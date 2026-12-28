@@ -61,7 +61,7 @@ RPCs of a served service that no forwarder implements answer `unimplemented` (HT
 
 Eval at the edge (`internal/edge/eval.go`): each forwarded RPC needs an authenticated principal with its scope before any upstream call (`requireScope`, `internal/edge/eval.go:19`; anonymous gets `UNAUTHENTICATED`, a missing scope `PERMISSION_DENIED`): `LabelingService` `NextTask` / `SubmitLabel` need `eval.label`, `EvalAdminService` `CreateBatch`, `GetBatchReport`, `ListLabelerStats`, `GetJudgeAgreement`, `ListReviewItems` and `ResolveReviewItem` need `eval.admin`, `FeedbackService.RecordAssistantFeedback` needs `ai:use`. `NextTask`, `SubmitLabel`, `CreateBatch`, `ResolveReviewItem` and `RecordAssistantFeedback` are writes (never retried); the other admin RPCs are reads. `EvalAdminService.RecordEvalRun` is not forwarded: `EvalAdminForwarder` does not implement it, so the edge returns `Unimplemented` (service-to-service only). The principal headers are rebuilt from the verified token, so a client cannot claim a `service-*` principal. When `UPSTREAM_EVAL_ADDR` names no reachable `eval`, eval calls fail `Unavailable` and other routes keep working.
 
-`AccountAdminService.CreateLabeler` needs the `admin` scope at the edge and is forwarded to `identity` as a write, never retried (`internal/edge/accountadmin.go:62`).
+`AccountAdminService` at the edge: `ListUsers` needs `user.view` (read), `SetUserStatus` `user.set_status`, `CreateLabeler` and `GetAccountStats` the `admin` scope; the two changes are sent to `identity` as writes, never retried. `identity` checks again.
 
 `SearchService.GetListingStock` is not forwarded: `SearchForwarder` does not implement it, so the edge returns `Unimplemented` (service-to-service only, ai calls `search` directly).
 
@@ -88,8 +88,8 @@ signed-in principal and carry `x-principal-sid`; `UpdateMyProfile` (write) needs
 Identity `PrivacyService` at the edge (`internal/edge/privacy.go`): every RPC (`RecordConsent`, `ListMyConsents`, `RequestAccountDeletion`, `CancelAccountDeletion`, `GetAccountDeletionStatus`, `ExportMyData`) needs a signed-in principal (`UNAUTHENTICATED` for anonymous) and is forwarded with the verified principal; only `RequestAccountDeletion` also carries `x-principal-sid` (`outgoingWithSID`, `internal/edge/privacy.go:76`) so identity keeps the calling session.
 
 Verification extras at the edge (`internal/edge/verification.go`): `CreateKycUploadUrl` needs an
-authenticated principal (`UNAUTHENTICATED` for anonymous); `ListKycSubmissions`,
-`GetKycDocumentUrl` and `ReviewKyc` need the `admin` scope; `GetPublicBadges` is open, anonymous included.
+authenticated principal (`UNAUTHENTICATED` for anonymous); `ListKycSubmissions` needs `kyc.view`,
+`GetKycDocumentUrl` `kyc.open_document` and `ReviewKyc` `kyc.decide`, from the `adminProcedures` map only; the `admin` scope opens none of them, and `verification` checks again. `GetVerificationStatus` has no edge gate. `GetPublicBadges` is open, anonymous included.
 
 ### Authorization at the edge
 
@@ -325,7 +325,7 @@ Go 1.26; the root `go.mod` is the source for dependency versions (ADR-0023). The
   `/api/session/principal` or `/api/admin/metrics`, which read only the `Authorization` header.
 - Revocation is fail-open and per replica. Edge-side admin gating is the `adminProcedures` map
   in `policy.go` (65 procedures: `ReviewKyc`, `ListKycSubmissions`, `GetKycDocumentUrl`, `ResolveDispute`, `HideReview`, `UnhideReview`, `ListHiddenReviews`, `ListDisputes`, `ListReports`,
-  `ResolveReport`, `QueryAuditLog`, `ModerateListing`, `ListModerationQueue`, `ListOrdersForStaff`, `ListReturnsForStaff`, `ForceFailSaga`, `ListSellerCodFlags`, `ResolveSellerCodFlag` (these five by staff permission), `ListPayouts`, `ResolvePayout`,
+  `ResolveReport`, `QueryAuditLog`, `ModerateListing`, `ListModerationQueue`, `ListOrdersForStaff`, `ListReturnsForStaff`, `ForceFailSaga`, `ListSellerCodFlags`, `ResolveSellerCodFlag` (these five, the three verification procedures above and `AccountAdmin` `ListUsers` / `SetUserStatus` by staff permission), `ListPayouts`, `ResolvePayout`,
   `AccountAdmin` `ListUsers` / `SetUserStatus` / `CreateLabeler` / `GetAccountStats`, referral
   `ListHeldRewards` / `ResolveHeldReward`, seven analytics reports, `GetXuLiability`, promotion
   `DeactivateVoucher`, `UpdateVoucher`, `DeleteVoucher`, `ListCampaigns`, `CancelCampaign`, `UpdateCampaign`, and the

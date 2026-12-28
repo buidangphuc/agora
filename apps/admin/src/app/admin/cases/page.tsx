@@ -7,18 +7,15 @@ import {
   DisputeCasesPanel,
   type DisputeFilter,
 } from "@/features/admin/DisputeCasesPanel";
-import { KycQueueView } from "@/features/admin/KycQueueView";
 import { ModerationQueueView } from "@/features/admin/ModerationQueueView";
 import { ReferralRewardsView } from "@/features/admin/ReferralRewardsView";
 import { ReportsView } from "@/features/admin/ReportsView";
 import {
   type CasesTab,
   parseCasesParams,
-  parseKycStatus,
 } from "@/features/admin/domain/casesParams";
 import { parseRewardStatus } from "@/features/admin/domain/referralRewardParams";
 import { getDispute, listDisputes } from "@/lib/gateway/disputes";
-import { listKycSubmissions } from "@/lib/gateway/kyc";
 import { listModerationQueue } from "@/lib/gateway/moderation";
 import { requirePermission } from "@/lib/gateway/permission";
 import { listHeldRewards } from "@/lib/gateway/referralRewards";
@@ -83,11 +80,6 @@ function DisputesTabs() {
     { label: "Báo cáo", href: "/admin/cases?tab=reports", active: false },
     { label: "Hàng chờ duyệt", href: "/admin/cases?tab=queue", active: false },
     { label: "Khiếu nại", href: "/admin/cases?tab=disputes", active: true },
-    {
-      label: "Xác minh người bán",
-      href: "/admin/cases?tab=kyc",
-      active: false,
-    },
     {
       label: "Thưởng giới thiệu",
       href: "/admin/cases?tab=referral",
@@ -191,34 +183,6 @@ export default async function CasesPage({
     );
   }
 
-  if (tab === "kyc") {
-    const kycStatus = parseKycStatus(sp.status);
-    const result = await listKycSubmissions(kycStatus, cursor);
-    if (result.status === "unauthenticated") {
-      redirectGuestToLogin("/admin/cases", sp);
-      return null;
-    }
-    if (result.status === "forbidden") return denied;
-    if (result.status !== "ok") {
-      return (
-        <Unavailable
-          tab="kyc"
-          message="Không tải được danh sách hồ sơ xác minh. Vui lòng thử lại sau."
-        />
-      );
-    }
-    return (
-      <>
-        <AdminCasesTabs active="kyc" />
-        <KycQueueView
-          items={result.items}
-          nextCursor={result.nextCursor}
-          status={kycStatus}
-        />
-      </>
-    );
-  }
-
   if (tab === "referral") {
     const rewardStatus = parseRewardStatus(sp.status);
     const result = await listHeldRewards(rewardStatus, cursor);
@@ -242,6 +206,7 @@ export default async function CasesPage({
           rows={result.rows}
           nextCursor={result.nextCursor}
           status={rewardStatus}
+          linkUsers={principal.scopes.includes("user.view")}
         />
       </>
     );

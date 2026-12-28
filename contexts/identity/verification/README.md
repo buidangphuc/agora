@@ -3,7 +3,7 @@
 Seller/user KYC verification service (Go, gRPC), built on `packages/go` in the root module (ADR-0016, ADR-0023). Bounded context: **verification**. It
 owns the `verification_db` database (database-per-service) and the
 `platform.verification.v1.VerificationService` gRPC API on port **50064**: users submit a
-document *reference*, an admin approves or rejects it, and anyone authorized can read the
+document *reference*, staff approve or reject it, and anyone authorized can read the
 resulting status and verified-badge flag.
 
 Status: deployed in the root compose stack. The database holds only object
@@ -22,12 +22,12 @@ Identity comes from gateway-forwarded metadata (`x-principal-id`, `x-principal-t
 | RPC | Request -> response | Authorization | Errors |
 |---|---|---|---|
 | `SubmitKyc` | `document_type` (`NATIONAL_ID`, `PASSPORT`, `BUSINESS_LICENSE`), `doc_ref`, `additional_doc_refs` (1..3 keys from `CreateKycUploadUrl`) -> `id`, `status` (`PENDING`) | USER principal. Owner is the principal id, never the body. Each key must be the caller's unused grant with an uploaded object matching its type and size; earlier submissions get `superseded_at`; submissions of one user commit one after another. | `Unauthenticated` (none/anonymous), `PermissionDenied` (service principal), `InvalidArgument` (unknown or missing `document_type`, blank `doc_ref`, more than 3 docs, unknown/foreign/used key), `FailedPrecondition` (expired grant, object missing or mismatching) |
-| `GetVerificationStatus` | `user_id` -> `status`, `badge`, `reject_reason` | Empty or own `user_id`: USER principal only. Any other `user_id`: `admin` scope, or a service principal with `verification.read` (no `reject_reason`). | `Unauthenticated`, `PermissionDenied` |
+| `GetVerificationStatus` | `user_id` -> `status`, `badge`, `reject_reason` | Empty or own `user_id`: USER principal only. Any other `user_id`: a user with the staff permission `kyc.view`, or a service principal with `verification.read` (no `reject_reason`). | `Unauthenticated`, `PermissionDenied` |
 | `CreateKycUploadUrl` | `content_type`, `size_bytes` -> presigned PUT `upload_url`, `doc_ref`, `expires_at` | USER principal; at most 10 open grants (`maxOpenGrants`) | `Unauthenticated`, `PermissionDenied`, `InvalidArgument`, `ResourceExhausted` |
-| `ListKycSubmissions` | `status`, cursor, page size -> submissions (oldest first) | `admin` scope | `Unauthenticated`, `PermissionDenied`, `InvalidArgument` |
-| `GetKycDocumentUrl` | `submission_id`, `index` -> presigned GET (5 min) | `admin` scope; audited before the URL is issued | `Unauthenticated`, `PermissionDenied`, `NotFound`, `InvalidArgument`, `Unavailable`, `FailedPrecondition` with reason `DOCUMENT_CHANGED` |
+| `ListKycSubmissions` | `status`, cursor, page size -> submissions (oldest first) | User with the staff permission `kyc.view` | `Unauthenticated`, `PermissionDenied`, `InvalidArgument` |
+| `GetKycDocumentUrl` | `submission_id`, `index` -> presigned GET (5 min) | User with the staff permission `kyc.open_document`; audited before the URL is issued | `Unauthenticated`, `PermissionDenied`, `NotFound`, `InvalidArgument`, `Unavailable`, `FailedPrecondition` with reason `DOCUMENT_CHANGED` |
 | `GetPublicBadges` | 1..50 `user_ids` -> badges | Any caller, including anonymous | `InvalidArgument` |
-| `ReviewKyc` | `id`, `decision`, `reject_reason` -> `status` | `admin` scope, and a reviewer cannot review their own submission. | `Unauthenticated`, `PermissionDenied` (missing scope / own submission), `InvalidArgument` (empty id, bad decision, `reject_reason` missing or unknown on reject, or set on approve), `NotFound`, `FailedPrecondition` (already reviewed; on approve also reason `DOCUMENT_CHANGED`) |
+| `ReviewKyc` | `id`, `decision`, `reject_reason` -> `status` | User with the staff permission `kyc.decide`, and a reviewer cannot review their own submission. | `Unauthenticated`, `PermissionDenied` (missing scope / own submission), `InvalidArgument` (empty id, bad decision, `reject_reason` missing or unknown on reject, or set on approve), `NotFound`, `FailedPrecondition` (already reviewed; on approve also reason `DOCUMENT_CHANGED`) |
 
 Behavior notes:
 

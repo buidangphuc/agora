@@ -92,10 +92,12 @@ export function CockpitView({
   data,
   status,
   pollMs,
+  linkUsers,
 }: {
   data: CockpitData | null;
   status: CockpitStatus;
   pollMs: number;
+  linkUsers: boolean;
 }) {
   const loaded = status !== "loading";
   const promUp = data?.prometheus_available !== false && data !== null;
@@ -136,9 +138,11 @@ export function CockpitView({
           <Link href="/admin/audit" variant="secondary" size="sm">
             Nhật ký kiểm toán
           </Link>
-          <Link href="/admin/users" variant="secondary" size="sm">
-            Quản lý người dùng
-          </Link>
+          {linkUsers ? (
+            <Link href="/admin/users" variant="secondary" size="sm">
+              Quản lý người dùng
+            </Link>
+          ) : null}
           <Link href="/admin/listings" variant="secondary" size="sm">
             Kiểm duyệt tin đăng
           </Link>

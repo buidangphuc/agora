@@ -6,11 +6,6 @@ export const CASES_TABS: { key: CasesTab; label: string; href: string }[] = [
   { key: "reports", label: "Báo cáo", href: "/admin/cases?tab=reports" },
   { key: "queue", label: "Hàng chờ duyệt", href: "/admin/cases?tab=queue" },
   {
-    key: "kyc",
-    label: "Xác minh người bán",
-    href: "/admin/cases?tab=kyc",
-  },
-  {
     key: "referral",
     label: "Thưởng giới thiệu",
     href: "/admin/cases?tab=referral",

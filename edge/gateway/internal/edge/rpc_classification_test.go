@@ -53,7 +53,7 @@ func TestEveryContractRPCIsEitherRoutedOrInternal(t *testing.T) {
 	srv := httptest.NewServer(edge.NewMux(clients, e, nil, edge.CockpitConfig{}, slog.New(slog.DiscardHandler)))
 	t.Cleanup(srv.Close)
 
-	admin := "Bearer " + f.token(t, "admin", "promotion.admin", "voucher.view", "voucher.edit", "campaign.view", "campaign.edit", "staff.manage", "shop.view", "shop.suspend", "eval.label", "eval.admin", "ai:use", "order.view", "return.view", "order.force_cancel", "cod_flag.view", "cod_flag.decide")
+	admin := "Bearer " + f.token(t, "admin", "promotion.admin", "voucher.view", "voucher.edit", "campaign.view", "campaign.edit", "staff.manage", "shop.view", "shop.suspend", "eval.label", "eval.admin", "ai:use", "order.view", "return.view", "order.force_cancel", "cod_flag.view", "cod_flag.decide", "kyc.view", "kyc.open_document", "kyc.decide", "user.view", "user.set_status")
 	callers := []struct {
 		name   string
 		header map[string]string

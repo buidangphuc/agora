@@ -19451,6 +19451,23 @@ features:
         - "apps/buyer/src/lib/gateway/follow.test.ts::listFollowedSellers resolves names with one batch call"
     notes: "VERIFIED BY `apps/buyer/src/lib/gateway/follow.test.ts` `listFollowedSellers resolves names with one batch call`"
 
+  - id: shop-status-screens.shop-page-not-active
+    title: "Shop page: Not active"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change shop-rules, capability shop-status-screens."
+    entry_route: "/shop/{id}"
+    services: [buyer]
+    acceptance:
+      - "When a visitor opens the page of a closed and of a suspended shop"
+      - "Then both show the same text and no reason, and the page has `noindex`, so it is not indexed"
+    tags: [shop-rules]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/shop/[id]/page.test.tsx::says that a shop is not active without a reason"
+    notes: "VERIFIED BY `apps/buyer/src/app/(shop)/shop/[id]/page.test.tsx` `says that a shop is not active without a reason`"
+
   - id: shop.fallback-when-the-seller-has-no-name
     title: "Fallback when the seller has no name"
     persona: buyer

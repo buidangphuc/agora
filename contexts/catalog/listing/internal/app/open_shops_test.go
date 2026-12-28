@@ -139,9 +139,8 @@ func TestEverySellerOfTodayGetsAShop(t *testing.T) {
 	r.listing(t, "a-2", "seller-front")
 	r.listing(t, "a-other", "seller-list-only")
 	r.listing(t, "a-3", "seller-empty-name")
-	if _, err := store.NewPostgresBundleRepository(r.pool).Create(t.Context(), store.Bundle{
-		ID: "b-1", SellerID: "seller-bundle", Title: "b", ListingIDs: []string{"a-1", "a-2"}, BundlePrice: 1,
-	}); err != nil {
+	if _, err := r.pool.Exec(t.Context(), `INSERT INTO bundles (id, seller_id, title, listing_ids, bundle_price)
+		VALUES ('b-1', 'seller-bundle', 'b', '{a-1,a-2}', 1)`); err != nil {
 		t.Fatal(err)
 	}
 	r.storefront(t, store.Storefront{SellerID: "seller-front", DisplayName: "Tiệm Sách", Tagline: "Hay", Theme: "festive",

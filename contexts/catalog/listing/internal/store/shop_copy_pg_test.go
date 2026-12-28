@@ -3,6 +3,7 @@ package store_test
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"sync"
 	"testing"
 	"time"
@@ -16,9 +17,15 @@ func shopOf(shopID, owner string, version int64) store.Shop {
 	return store.Shop{ShopID: shopID, OwnerID: owner, Status: "active", Province: "ha_noi", Version: version}
 }
 
+func copiesOf(t *testing.T, repo *store.PostgresListingRepository) *store.ShopCopies {
+	t.Helper()
+	pool := store.PoolOf(repo)
+	return store.NewShopCopies(repo, store.NewPgTxWriter(pool, newOutboxStore(t, pool)), anyRow)
+}
+
 func applyShop(t *testing.T, repo *store.PostgresListingRepository, s store.Shop) {
 	t.Helper()
-	if err := repo.ApplyShop(t.Context(), s); err != nil {
+	if err := copiesOf(t, repo).ApplyShop(t.Context(), s); err != nil {
 		t.Fatalf("apply shop %s v%d: %v", s.ShopID, s.Version, err)
 	}
 }
@@ -68,13 +75,15 @@ func TestAnOlderVersionChangesNothing(t *testing.T) {
 
 func TestTheFirstEventLinksPresentProducts(t *testing.T) {
 	repo, pool := newPGRepo(t.Context(), t)
-	seedOwned(t, repo, pool, "l-pub", "owner-1", "published")
+	seedOwned(t, repo, pool, "l-pub", "owner-1", "rejected")
 	seedOwned(t, repo, pool, "l-draft", "owner-1", "draft")
 	seedHeld(t, repo, pool, "l-held", "owner-1", "published")
 	seedOwned(t, repo, pool, "l-other", "owner-2", "published")
-	if _, err := store.NewPostgresBundleRepository(pool).Create(t.Context(), store.Bundle{
-		ID: "b-1", SellerID: "owner-1", Title: "b", ListingIDs: []string{"l-pub", "l-draft"}, BundlePrice: 1,
-	}); err != nil {
+	if _, err := pool.Exec(t.Context(), `INSERT INTO bundles (id, seller_id, title, listing_ids, bundle_price)
+		VALUES ('b-1', 'owner-1', 'b', '{l-pub,l-draft}', 1)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(t.Context(), `INSERT INTO seller_status_applied (user_id, changed_at, account_held) VALUES ('owner-1', now(), true)`); err != nil {
 		t.Fatal(err)
 	}
 	var before time.Time
@@ -199,12 +208,12 @@ func TestCreationAndFirstEventLeaveNoGap(t *testing.T) {
 	for i := range 20 {
 		wg.Go(func() {
 			if i%2 == 0 {
-				if _, err := repo.CreateCapped(t.Context(), store.Listing{ID: newID(), Title: "t", Currency: "VND", Status: "draft", SellerID: "owner-1"}, -1); err != nil {
+				if _, err := repo.CreateCapped(t.Context(), store.Listing{ID: newID(), Title: "t", Currency: "VND", Status: "draft", SellerID: "owner-1"}, -1); err != nil && !errors.Is(err, store.ErrShopRequired) {
 					t.Errorf("create: %v", err)
 				}
 				return
 			}
-			if _, err := bundles.Create(t.Context(), store.Bundle{ID: newID(), SellerID: "owner-1", Title: "b", BundlePrice: 1}); err != nil {
+			if _, err := bundles.Create(t.Context(), store.Bundle{ID: newID(), SellerID: "owner-1", Title: "b", BundlePrice: 1}); err != nil && !errors.Is(err, store.ErrShopRequired) {
 				t.Errorf("bundle: %v", err)
 			}
 		})

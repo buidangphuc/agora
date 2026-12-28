@@ -2,18 +2,25 @@ import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 import { ListingForm } from "@/features/listing/ListingForm";
 import { LinkButton } from "@/features/seller/LinkButton";
+import { OpenShopForm } from "@/features/seller/OpenShopForm";
 import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
 import { listCategories } from "@/lib/gateway/listings";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
+import { getOwnShop } from "@/lib/gateway/shop-owner";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = { title: "Đăng sản phẩm mới" };
 
 export default async function SellerNewPage() {
-  if (!getPrincipal()) redirectGuestToLogin("/seller/new");
+  const me = getPrincipal();
+  if (!me) redirectGuestToLogin("/seller/new");
   if (!hasScope("listing.write")) return null;
-  const categories = await listCategories();
+  const [categories, shop] = await Promise.all([
+    listCategories(),
+    getOwnShop(me.id),
+  ]);
 
   return (
     <>
@@ -22,7 +29,17 @@ export default async function SellerNewPage() {
         description="Điền đầy đủ thông tin để sản phẩm tiếp cận người mua."
         action={<LinkButton href="/seller">Quay lại danh sách</LinkButton>}
       />
-      <ListingForm categories={categories} submitLabel="Đăng bán ngay" />
+      {shop.kind === "none" ? (
+        <>
+          <Alert
+            type="info"
+            description="Bạn cần mở gian hàng trước khi đăng sản phẩm."
+          />
+          <OpenShopForm />
+        </>
+      ) : (
+        <ListingForm categories={categories} submitLabel="Đăng bán ngay" />
+      )}
     </>
   );
 }

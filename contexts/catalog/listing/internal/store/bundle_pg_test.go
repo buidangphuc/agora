@@ -10,7 +10,10 @@ import (
 
 func TestPostgresBundleReadsReturnLegacyRowsUnchanged(t *testing.T) {
 	ctx := t.Context()
-	repo := store.NewPostgresBundleRepository(newPool(ctx, t))
+	pool := newPool(ctx, t)
+	seedShopCopy(t, pool, "seller-a")
+	seedShopCopy(t, pool, "seller-b")
+	repo := store.NewPostgresBundleRepository(pool)
 	legacy, err := repo.Create(ctx, store.Bundle{ID: "legacy", SellerID: "seller-a", Title: "old", ListingIDs: []string{"p1", "p2"}, BundlePrice: 200000})
 	if err != nil {
 		t.Fatal(err)

@@ -18,7 +18,11 @@ import (
 const maxModerationNoteChars = 500
 
 func adminMayGive(reason listingv1.ModerationReason) bool {
-	return enumtext.Of(reason) != "" && reason != listingv1.ModerationReason_MODERATION_REASON_SELLER_ENFORCEMENT
+	switch reason {
+	case listingv1.ModerationReason_MODERATION_REASON_SELLER_ENFORCEMENT, listingv1.ModerationReason_MODERATION_REASON_SHOP_NOT_ACTIVE:
+		return false
+	}
+	return enumtext.Of(reason) != ""
 }
 
 func decisionFromWire(d listingv1.ModerationDecision) (listing.ModerationDecision, bool) {

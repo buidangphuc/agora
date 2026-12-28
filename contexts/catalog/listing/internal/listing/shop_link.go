@@ -2,6 +2,7 @@ package listing
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"time"
@@ -19,6 +20,7 @@ const shopLookupTimeout = 2 * time.Second
 
 type ShopCopy interface {
 	HasShop(ctx context.Context, ownerID string) (bool, error)
+	SellingBlock(ctx context.Context, sellerID string) (string, error)
 	ApplyShop(ctx context.Context, shop store.Shop) error
 }
 
@@ -36,21 +38,50 @@ func NewShopLinker(copies ShopCopy, shops shopv1.ShopServiceClient, fp *kafkax.F
 	return &ShopLinker{copies: copies, shops: shops, fp: fp, logger: logger}
 }
 
-func (l *ShopLinker) Ensure(ctx context.Context, ownerID string) {
+func (l *ShopLinker) Ensure(ctx context.Context, ownerID string) error {
 	if l == nil || ownerID == "" {
-		return
+		return nil
 	}
-	if err := l.ensure(ctx, ownerID); err != nil {
-		l.logger.WarnContext(ctx, "shop not linked", "owner_fp", l.fp.Of([]byte(ownerID)), "err", err)
-	}
-}
-
-func (l *ShopLinker) ensure(ctx context.Context, ownerID string) error {
 	known, err := l.copies.HasShop(ctx, ownerID)
 	if err != nil || known {
 		return err
 	}
-	return l.fetch(ctx, &shopv1.GetShopRequest{By: &shopv1.GetShopRequest_OwnerId{OwnerId: ownerID}})
+	err = l.fetch(ctx, &shopv1.GetShopRequest{By: &shopv1.GetShopRequest_OwnerId{OwnerId: ownerID}})
+	switch status.Code(err) {
+	case codes.OK, codes.Unknown:
+		return err
+	case codes.NotFound:
+		return store.ErrShopRequired
+	}
+	l.logger.WarnContext(ctx, "shop not linked", "owner_fp", l.fp.Of([]byte(ownerID)), "err", err)
+	return fmt.Errorf("%w: %w", ErrShopUnavailable, err)
+}
+
+func (l *ShopLinker) Block(ctx context.Context, sellerID string) (string, error) {
+	if l == nil {
+		return "", nil
+	}
+	if err := l.Ensure(ctx, sellerID); err != nil && !errors.Is(err, store.ErrShopRequired) {
+		return "", err
+	}
+	return l.copies.SellingBlock(ctx, sellerID)
+}
+
+func (l *ShopLinker) CheckSelling(ctx context.Context, sellerID string) error {
+	if l == nil {
+		return nil
+	}
+	if err := l.Ensure(ctx, sellerID); err != nil {
+		return err
+	}
+	block, err := l.copies.SellingBlock(ctx, sellerID)
+	if err != nil {
+		return err
+	}
+	if block != "" {
+		return store.ErrShopNotSelling
+	}
+	return nil
 }
 
 func (l *ShopLinker) LinkShop(ctx context.Context, shopID string) error {

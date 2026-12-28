@@ -2,6 +2,7 @@ package listing_test
 
 import (
 	"context"
+	"errors"
 	"net"
 	"strings"
 	"sync/atomic"
@@ -50,6 +51,8 @@ func (f *fakeShopServer) GetShop(ctx context.Context, req *shopv1.GetShopRequest
 type shopRig struct {
 	pool     *pgxpool.Pool
 	repo     *store.PostgresListingRepository
+	copies   *store.ShopCopies
+	writer   *store.PgTxWriter
 	server   *fakeShopServer
 	listings *listing.ListingService
 	bundles  *listing.BundleService
@@ -84,10 +87,12 @@ func newShopRig(t *testing.T, server *fakeShopServer) shopRig {
 		t.Fatal(err)
 	}
 	repo := store.NewPostgresListingRepository(pool)
-	linker := listing.NewShopLinker(repo, shopv1.NewShopServiceClient(conn), fp, nil)
+	writer := store.NewPgTxWriter(pool, outStore)
+	copies := store.NewShopCopies(repo, writer, anyEvent)
+	linker := listing.NewShopLinker(copies, shopv1.NewShopServiceClient(conn), fp, nil)
 	return shopRig{
-		pool: pool, repo: repo, server: server,
-		listings: listing.NewListingServiceWithOutbox(repo, store.NewPgTxWriter(pool, outStore)).WithShopLinker(linker),
+		pool: pool, repo: repo, copies: copies, writer: writer, server: server,
+		listings: listing.NewListingServiceWithOutbox(repo, writer).WithShopLinker(linker),
 		bundles:  listing.NewBundleService(store.NewPostgresBundleRepository(pool), repo).WithShopLinker(linker),
 	}
 }
@@ -99,12 +104,13 @@ func activeShop() *shopv1.Shop {
 	}
 }
 
+func anyEvent(l store.Listing) (store.OutboxRow, error) {
+	return store.OutboxRow{EventID: uuid.NewString(), AggregateType: "Listing", AggregateID: l.ID, EventType: "x", Payload: []byte{1}}, nil
+}
+
 func (r shopRig) create(t *testing.T) string {
 	t.Helper()
-	l, err := r.listings.CreateWithEvent(t.Context(), store.Listing{Title: "t", Price: 1000, Currency: "VND", Stock: 1}, "owner-1",
-		func(l store.Listing) (store.OutboxRow, error) {
-			return store.OutboxRow{EventID: uuid.NewString(), AggregateType: "Listing", AggregateID: l.ID, EventType: "x", Payload: []byte{1}}, nil
-		})
+	l, err := r.listings.CreateWithEvent(t.Context(), store.Listing{Title: "t", Price: 1000, Currency: "VND", Stock: 1}, "owner-1", anyEvent)
 	if err != nil {
 		t.Fatalf("create listing: %v", err)
 	}
@@ -131,7 +137,7 @@ func (r shopRig) shopID(t *testing.T, table, id string) string {
 
 func apply(t *testing.T, r shopRig) {
 	t.Helper()
-	if err := r.repo.ApplyShop(t.Context(), store.Shop{ShopID: "shop-1", OwnerID: "owner-1", Status: "active", Province: "ha_noi", Version: 1}); err != nil {
+	if err := r.copies.ApplyShop(t.Context(), store.Shop{ShopID: "shop-1", OwnerID: "owner-1", Status: "active", Province: "ha_noi", Version: 1}); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -171,21 +177,33 @@ func TestAnUnknownShopIsLookedUpOnce(t *testing.T) {
 	}
 }
 
-func TestAProductWithoutAShopIsStillCreated(t *testing.T) {
-	for name, server := range map[string]*fakeShopServer{"no shop": {}, "no answer": {silent: true}} {
+func TestAProductWithoutAShopIsRefused(t *testing.T) {
+	for name, want := range map[string]error{"no shop": store.ErrShopRequired, "no answer": listing.ErrShopUnavailable} {
 		t.Run(name, func(t *testing.T) {
-			r := newShopRig(t, server)
+			r := newShopRig(t, &fakeShopServer{silent: name == "no answer"})
 			start := time.Now()
-			id := r.create(t)
-			if took := time.Since(start); took > 3*time.Second {
-				t.Errorf("create took %v, want under 3 s", took)
+			_, err := r.listings.CreateWithEvent(t.Context(), store.Listing{Title: "t", Price: 1000, Currency: "VND", Stock: 1}, "owner-1", anyEvent)
+			if !errors.Is(err, want) {
+				t.Errorf("listing = %v, want %v", err, want)
 			}
-			if got := r.shopID(t, "listings", id); got != "" {
-				t.Errorf("shop_id = %q, want none", got)
+			ids := []string{uuid.NewString(), uuid.NewString()}
+			for _, id := range ids {
+				if _, err := r.repo.Create(t.Context(), store.Listing{ID: id, Title: id, Price: 1000, Currency: "VND", Status: "draft", SellerID: "owner-1"}); err != nil {
+					t.Fatal(err)
+				}
 			}
-			apply(t, r)
-			if got := r.shopID(t, "listings", id); got != "shop-1" {
-				t.Errorf("shop_id after the event = %q, want shop-1", got)
+			if _, err := r.bundles.Create(t.Context(), store.Bundle{Title: "b", ListingIDs: ids, BundlePrice: 1500}, "owner-1"); !errors.Is(err, want) {
+				t.Errorf("bundle = %v, want %v", err, want)
+			}
+			if took := time.Since(start); took > 6*time.Second {
+				t.Errorf("both calls took %v, want under 3 s each", took)
+			}
+			var n int
+			if err := r.pool.QueryRow(t.Context(), `SELECT (SELECT count(*) FROM listings) + (SELECT count(*) FROM bundles)`).Scan(&n); err != nil {
+				t.Fatal(err)
+			}
+			if n != len(ids) {
+				t.Errorf("stored products = %d, want only the %d seeded drafts", n, len(ids))
 			}
 		})
 	}

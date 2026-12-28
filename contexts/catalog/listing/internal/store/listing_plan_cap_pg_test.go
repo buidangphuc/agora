@@ -60,6 +60,9 @@ func TestCountSellerListingsAllStatuses(t *testing.T) {
 func TestCreateCappedBelowUnlimitedAndZero(t *testing.T) {
 	repo, pool := newPGRepo(t.Context(), t)
 	txw := store.NewPgTxWriter(pool, newOutboxStore(t, pool))
+	for _, seller := range []string{"z", "u", "b"} {
+		seedShopCopy(t, pool, seller)
+	}
 	mk := func(seller string) store.Listing {
 		return store.Listing{ID: newID(), Title: "x", Currency: "VND", Status: "draft", SellerID: seller}
 	}
@@ -82,6 +85,7 @@ func TestCreateCappedBelowUnlimitedAndZero(t *testing.T) {
 
 func TestConcurrentCreatesRespectPlanCap(t *testing.T) {
 	repo, pool := newPGRepo(t.Context(), t)
+	seedShopCopy(t, pool, "sA")
 	seedStatuses(t, repo, pool, "sA", map[string]int{"published": 8})
 	txw := store.NewPgTxWriter(pool, newOutboxStore(t, pool))
 

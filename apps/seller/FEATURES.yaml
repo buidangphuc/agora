@@ -7698,6 +7698,92 @@ features:
         - "apps/seller/src/features/seller/SellerReturns.test.tsx::names the cash the seller owes and the part that Agora returns"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: shop-status-screens.shop-status-close-and-reopen
+    title: "Shop status: Close and reopen"
+    persona: seller
+    priority: P1
+    summary: "Scenario of change shop-rules, capability shop-status-screens."
+    entry_route: "/seller/shop"
+    services: [seller]
+    acceptance:
+      - "When the owner closes the shop, cancels once and confirms once, and then reopens"
+      - "Then one call closes and one reopens, and a cancelled confirmation does not call; the page shows the new status each time"
+    tags: [shop-rules]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/ShopStatusCard.test.tsx::closes after a confirmation and reopens"
+    notes: "VERIFIED BY `apps/seller/src/features/seller/ShopStatusCard.test.tsx` `closes after a confirmation and reopens`"
+
+  - id: shop-status-screens.shop-status-suspended
+    title: "Shop status: Suspended"
+    persona: seller
+    priority: P1
+    summary: "Scenario of change shop-rules, capability shop-status-screens."
+    entry_route: "/seller/shop"
+    services: [seller]
+    acceptance:
+      - "When the owner of a suspended shop opens the page"
+      - "Then it shows the reason and no button that promises to sell again"
+    tags: [shop-rules]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/ShopStatusCard.test.tsx::shows a suspension with its reason"
+    notes: "VERIFIED BY `apps/seller/src/features/seller/ShopStatusCard.test.tsx` `shows a suspension with its reason`"
+
+  - id: shop-status-screens.shop-refusals-no-shop-yet
+    title: "Shop refusals: No shop yet"
+    persona: seller
+    priority: P1
+    summary: "Scenario of change shop-rules, capability shop-status-screens."
+    entry_route: "/seller/shop"
+    services: [seller]
+    acceptance:
+      - "When a seller without a shop opens the page for a new product and opens a shop there"
+      - "Then the form for the shop comes first and the form for the product after it"
+    tags: [shop-rules]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/new/page.test.tsx::asks for a shop before the first product"
+    notes: "VERIFIED BY `apps/seller/src/app/seller/new/page.test.tsx` `asks for a shop before the first product`"
+
+  - id: shop-status-screens.shop-refusals-texts
+    title: "Shop refusals: Texts"
+    persona: seller
+    priority: P1
+    summary: "Scenario of change shop-rules, capability shop-status-screens."
+    entry_route: "/seller/shop"
+    services: [seller]
+    acceptance:
+      - "When the gateway answers with each of the two reasons"
+      - "Then the form shows the text of that reason and keeps what was typed"
+    tags: [shop-rules]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/actions.test.ts::names the shop as the reason of a refusal"
+        - "apps/seller/src/features/listing/ListingForm.test.tsx::offers to save as a draft and keeps what was typed"
+    notes: "VERIFIED BY `apps/seller/src/features/listing/actions.test.ts` `names the shop as the reason of a refusal`"
+
+  - id: shop-status-screens.shop-refusals-a-held-listing
+    title: "Shop refusals: A held listing"
+    persona: seller
+    priority: P1
+    summary: "Scenario of change shop-rules, capability shop-status-screens."
+    entry_route: "/seller/shop"
+    services: [seller]
+    acceptance:
+      - "When the owner opens a listing held with `SHOP_NOT_ACTIVE` and one held with `SELLER_ENFORCEMENT`"
+      - "Then the first names the shop and can be edited, the second names the account and is locked"
+    tags: [shop-rules]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ModerationBanner.test.tsx::names the shop when only the shop holds the listing"
+    notes: "VERIFIED BY `apps/seller/src/features/listing/ModerationBanner.test.tsx` `names the shop when only the shop holds the listing`"
+
   - id: uisl.saving-a-new-shop-name-is-reflected-on-the-storefront
     title: "Saving a new shop name is reflected on the storefront"
     persona: seller

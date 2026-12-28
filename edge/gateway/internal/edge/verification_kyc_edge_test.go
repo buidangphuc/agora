@@ -105,10 +105,10 @@ func TestScenarioAdminOnlyRPCsRefuseNonAdminsAtTheEdge(t *testing.T) {
 
 func TestAdminReachesKycAdminRPCsThroughTheGateway(t *testing.T) {
 	up := &kycUpstream{}
-	if code, body := callKyc(t, up, "ListKycSubmissions", `{}`, "admin"); code != http.StatusOK {
+	if code, body := callKyc(t, up, "ListKycSubmissions", `{}`, "kyc.view"); code != http.StatusOK {
 		t.Fatalf("admin ListKycSubmissions = %d %s, want 200", code, body)
 	}
-	if code, body := callKyc(t, up, "GetKycDocumentUrl", `{"submission_id":"kyc-1"}`, "admin"); code != http.StatusOK {
+	if code, body := callKyc(t, up, "GetKycDocumentUrl", `{"submission_id":"kyc-1"}`, "kyc.open_document"); code != http.StatusOK {
 		t.Fatalf("admin GetKycDocumentUrl = %d %s, want 200", code, body)
 	}
 	if up.list.Load() != 1 || up.docURL.Load() != 1 {

@@ -28,7 +28,10 @@ const ACTIONS: TableColumn<PayoutRow> = {
   render: (p) => <PayoutRowControls payout={p} />,
 };
 
-const columnsFor = (status: PayoutFilter): TableColumn<PayoutRow>[] => [
+const columnsFor = (
+  status: PayoutFilter,
+  linkUsers: boolean,
+): TableColumn<PayoutRow>[] => [
   {
     key: "seller",
     title: "Người bán",
@@ -95,7 +98,8 @@ const columnsFor = (status: PayoutFilter): TableColumn<PayoutRow>[] => [
         <span>
           {formatPrice(p.xuIncome)} ({percent.format(p.xuSharePercent)}%)
         </span>
-        {p.needsReview ? (
+        {p.needsReview && !linkUsers ? <span>Cần kiểm tra</span> : null}
+        {p.needsReview && linkUsers ? (
           <Link
             href={`/admin/users?query=${encodeURIComponent(p.sellerId)}`}
             variant="secondary"
@@ -115,11 +119,13 @@ export function PayoutsView({
   nextCursor,
   status,
   error,
+  linkUsers,
 }: {
   rows: PayoutRow[];
   nextCursor: string;
   status: PayoutFilter;
   error?: string;
+  linkUsers: boolean;
 }) {
   return (
     <div className="mx-auto max-w-6xl space-y-4 p-6">
@@ -146,7 +152,7 @@ export function PayoutsView({
         <Card>
           <Table<PayoutRow>
             caption="Yêu cầu rút tiền"
-            columns={columnsFor(status)}
+            columns={columnsFor(status, linkUsers)}
             dataSource={rows}
             rowKey="id"
             emptyText="Không có yêu cầu rút tiền nào."

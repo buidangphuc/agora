@@ -22,6 +22,7 @@ var decisionReasons = map[listingv1.ModerationReason]string{
 	listingv1.ModerationReason_MODERATION_REASON_INAPPROPRIATE:      "Nội dung không phù hợp",
 	listingv1.ModerationReason_MODERATION_REASON_DUPLICATE:          "Tin đăng trùng lặp",
 	listingv1.ModerationReason_MODERATION_REASON_SELLER_ENFORCEMENT: "Tài khoản người bán bị hạn chế",
+	listingv1.ModerationReason_MODERATION_REASON_SHOP_NOT_ACTIVE:    "Cửa hàng không hoạt động",
 	listingv1.ModerationReason_MODERATION_REASON_OTHER:              unknownReasonText,
 }
 
@@ -42,17 +43,22 @@ func decisionNotice(l *listingv1.Listing) (title, body string, ok bool) {
 	}
 }
 
+func isHoldReason(r listingv1.ModerationReason) bool {
+	return r == listingv1.ModerationReason_MODERATION_REASON_SELLER_ENFORCEMENT ||
+		r == listingv1.ModerationReason_MODERATION_REASON_SHOP_NOT_ACTIVE
+}
+
 func notifyDecision(ctx context.Context, tx pgx.Tx, l *listingv1.Listing) error {
 	title, body, ok := decisionNotice(l)
 	decidedAt := l.GetModeration().GetDecidedAt()
-	if !ok || decidedAt == nil || l.GetSellerId() == "" {
+	if !ok || decidedAt == nil || l.GetSellerId() == "" || isHoldReason(l.GetModeration().GetReason()) {
 		return nil
 	}
 	newer, err := store.NewListingDecisions(tx).SeeNewer(ctx, l.GetId(), decidedAt.AsTime())
 	if err != nil {
 		return err
 	}
-	if !newer || l.GetModeration().GetReason() == listingv1.ModerationReason_MODERATION_REASON_SELLER_ENFORCEMENT {
+	if !newer {
 		return nil
 	}
 	n := &notificationv1.Notification{

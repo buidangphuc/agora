@@ -30,6 +30,8 @@ function shop(over: Partial<ViewShop> = {}): ViewShop {
     bannerUrl: "",
     theme: "default",
     version: 1,
+    status: "active",
+    suspendReason: "",
     ...over,
   };
 }

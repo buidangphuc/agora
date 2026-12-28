@@ -7776,6 +7776,57 @@ features:
         - "contexts/growth/promotion/internal/consumer/account_status_test.go::TestAMalformedStatusEventIsPermanent"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: promotion.ads-and-shop-the-next-bidder-gets-the-slot
+    title: "Ads and shop: The next bidder gets the slot"
+    persona: seller
+    priority: P1
+    summary: "Ads and shop: The next bidder gets the slot"
+    entry_route: /seller
+    services: [promotion]
+    acceptance:
+      - "When the shop of the highest bidder is closed and reopened"
+      - "Then the second bidder gets the slot in between and the highest one after it"
+    tags: [promotion, sponsored]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/shop_status_pg_test.go::TestAdsOfAClosedShopTakeNoSlot"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.ads-and-shop-order-and-erasure
+    title: "Ads and shop: Order and erasure"
+    persona: seller
+    priority: P1
+    summary: "Ads and shop: Order and erasure"
+    entry_route: /seller
+    services: [promotion]
+    acceptance:
+      - "When versions 1, 3 and 2 arrive, then ShopErased, then version 3 again after UserErased"
+      - "Then version 3 is stored, then nothing, and nothing afterwards"
+    tags: [promotion, sponsored]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/store/shop_status_pg_test.go::TestTheNewestShopStatusWins"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.ads-and-shop-from-the-start-of-the-topic
+    title: "Ads and shop: From the start of the topic"
+    persona: seller
+    priority: P1
+    summary: "Ads and shop: From the start of the topic"
+    entry_route: /seller
+    services: [promotion]
+    acceptance:
+      - "When a shop was closed before promotion started and one record cannot be read"
+      - "Then the status is stored and the record is in shop.events.promotion.dlq"
+    tags: [promotion, sponsored]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/app/shop_status_kafka_test.go::TestShopEventsAreReadFromTheStart"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: promotion.ppb-unit-blank-payment-address-is-rejected-at-startup
     title: "Blank payment address is rejected at startup"
     persona: seller

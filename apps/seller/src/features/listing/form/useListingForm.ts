@@ -139,6 +139,11 @@ export function useListingForm(
       return;
     }
     const formData = new FormData(e.currentTarget);
+    const submitter = (e.nativeEvent as SubmitEvent).submitter;
+    if (submitter?.getAttribute("value") === "save-draft") {
+      formData.set("status", "draft");
+      setStatus("draft");
+    }
     const ran = await run(() => saveListingAction(state, formData));
     if (!ran.ok) return;
     const next = ran.value;

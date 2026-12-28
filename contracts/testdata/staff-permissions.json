@@ -4,6 +4,9 @@
     {"name": "campaign.view", "area": "promotion", "sensitive": false, "owner_only": false, "view": ""},
     {"name": "cod_flag.decide", "area": "order", "sensitive": false, "owner_only": false, "view": "cod_flag.view"},
     {"name": "cod_flag.view", "area": "order", "sensitive": false, "owner_only": false, "view": ""},
+    {"name": "kyc.decide", "area": "kyc", "sensitive": false, "owner_only": false, "view": "kyc.view"},
+    {"name": "kyc.open_document", "area": "kyc", "sensitive": true, "owner_only": false, "view": "kyc.view"},
+    {"name": "kyc.view", "area": "kyc", "sensitive": false, "owner_only": false, "view": ""},
     {"name": "order.edit", "area": "order", "sensitive": false, "owner_only": false, "view": "order.view"},
     {"name": "order.force_cancel", "area": "order", "sensitive": false, "owner_only": false, "view": "order.view"},
     {"name": "order.view", "area": "order", "sensitive": false, "owner_only": false, "view": ""},
@@ -12,6 +15,8 @@
     {"name": "shop.suspend", "area": "shop", "sensitive": true, "owner_only": false, "view": "shop.view"},
     {"name": "shop.view", "area": "shop", "sensitive": false, "owner_only": false, "view": ""},
     {"name": "staff.manage", "area": "system", "sensitive": false, "owner_only": true, "view": ""},
+    {"name": "user.set_status", "area": "user", "sensitive": true, "owner_only": false, "view": "user.view"},
+    {"name": "user.view", "area": "user", "sensitive": false, "owner_only": false, "view": ""},
     {"name": "voucher.edit", "area": "promotion", "sensitive": false, "owner_only": false, "view": "voucher.view"},
     {"name": "voucher.view", "area": "promotion", "sensitive": false, "owner_only": false, "view": ""}
   ]

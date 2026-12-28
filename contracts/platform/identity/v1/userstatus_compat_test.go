@@ -114,7 +114,7 @@ func TestTrustContract_OldReadersToleratedUnknownUserStatus(t *testing.T) {
 func TestTrustContract_SetUserStatusAuthzAuditAndErrorsAreDocumented(t *testing.T) {
 	fd, _ := tcFile(t, idProto)
 	c := tcRPCComment(t, fd, "AccountAdminService", "SetUserStatus")
-	tcCheck(t, "SetUserStatus", c, "admin-only", "scope admin", "UNAUTHENTICATED", "PERMISSION_DENIED",
+	tcCheck(t, "SetUserStatus", c, "staff permission user.set_status", "UNAUTHENTICATED", "PERMISSION_DENIED",
 		"user.set_status", "first", "UNAVAILABLE", "no change",
 		"FAILED_PRECONDITION", "caller's own id", "admin target",
 		"INVALID_ARGUMENT", "status UNSPECIFIED", "lower_snake_case", "64", "note over 500",
@@ -127,7 +127,7 @@ func TestTrustContract_SetUserStatusAuthzAuditAndErrorsAreDocumented(t *testing.
 func TestTrustContract_ListUsersIsDocumentedAsARead(t *testing.T) {
 	fd, _ := tcFile(t, idProto)
 	c := tcRPCComment(t, fd, "AccountAdminService", "ListUsers")
-	tcCheck(t, "ListUsers", c, "admin-only", "exact id, an exact phone number, an exact confirmed email address or a display name prefix", "UNSPECIFIED status means all", "not audited")
+	tcCheck(t, "ListUsers", c, "staff permission user.view", "exact id, an exact phone number, an exact confirmed email address or a display name prefix", "UNSPECIFIED status means all", "not audited")
 }
 
 // Scenario: Trust contract: Event and login refusal are documented
@@ -149,8 +149,9 @@ func TestTrustContract_EventAndLoginRefusalAreDocumented(t *testing.T) {
 func TestTrustContract_NonAdminCallersAreDeniedUserAdministration(t *testing.T) {
 	fd, _ := tcFile(t, idProto)
 	c := tcComment(fd, fd.Services().ByName("AccountAdminService"))
-	tcCheck(t, "AccountAdminService", c, "without scope admin gets PERMISSION_DENIED",
-		"without a principal gets UNAUTHENTICATED", "both RPCs")
+	tcCheck(t, "AccountAdminService", c, "ListUsers needs user.view", "SetUserStatus needs user.set_status",
+		"CreateLabeler and GetAccountStats need the scope admin",
+		"without the right of the RPC gets PERMISSION_DENIED", "without a principal gets UNAUTHENTICATED")
 }
 
 // ---- shared helpers (prefix tc; descriptors come from `buf build`, no generated code) ----

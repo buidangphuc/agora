@@ -7,7 +7,11 @@ import type {
   CreateShopRequest,
   UpdateShopRequest,
 } from "@fe-platform/contract/platform/shop/v1/shop_pb";
-import { type ShopLookup, mapShop } from "@fe-platform/contract/views/shops";
+import {
+  type ShopLookup,
+  type ViewShop,
+  mapShop,
+} from "@fe-platform/contract/views/shops";
 
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";
@@ -43,6 +47,18 @@ export async function updateShop(
   const res = await gateway().updateShop(input);
   if (!res.shop) throw new Error("update shop failed");
   return { version: Number(res.shop.version) };
+}
+
+export async function closeShop(shopId: string): Promise<ViewShop> {
+  const res = await gateway().closeShop({ shopId });
+  if (!res.shop) throw new Error("close shop failed");
+  return mapShop(res.shop);
+}
+
+export async function reopenShop(shopId: string): Promise<ViewShop> {
+  const res = await gateway().reopenShop({ shopId });
+  if (!res.shop) throw new Error("reopen shop failed");
+  return mapShop(res.shop);
 }
 
 export async function getShopImageUploadUrl(

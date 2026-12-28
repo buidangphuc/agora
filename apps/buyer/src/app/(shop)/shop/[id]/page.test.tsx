@@ -44,7 +44,7 @@ vi.mock("@/features/shop/ShopStorefrontView", () => ({
   },
 }));
 
-import ShopPage from "./page";
+import ShopPage, { generateMetadata } from "./page";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -322,5 +322,30 @@ describe("ShopPage address", () => {
     );
     expect(searchListings).not.toHaveBeenCalled();
     expect(view).not.toHaveBeenCalled();
+  });
+});
+
+describe("a shop that is not active", () => {
+  it("says that a shop is not active without a reason", async () => {
+    for (const status of ["closed", "suspended"]) {
+      getShop.mockResolvedValue({
+        kind: "found",
+        shop: { ...shop, status, suspendReason: "Bán hàng cấm" },
+      });
+      const params = Promise.resolve({ id: "sh1" });
+      const ui = render(
+        await ShopPage({ params, searchParams: Promise.resolve({}) }),
+      );
+      expect(screen.getByText("Tiệm An")).toBeTruthy();
+      expect(screen.getByText("Cửa hàng hiện không hoạt động")).toBeTruthy();
+      expect(ui.container.textContent).not.toContain("Bán hàng cấm");
+      expect((await generateMetadata({ params })).robots).toMatchObject({
+        index: false,
+      });
+      ui.unmount();
+    }
+    expect(view).not.toHaveBeenCalled();
+    expect(searchListings).not.toHaveBeenCalled();
+    expect(listBundlesBySeller).not.toHaveBeenCalled();
   });
 });

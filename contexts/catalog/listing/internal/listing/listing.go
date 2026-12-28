@@ -231,8 +231,18 @@ func (s *ListingService) Create(ctx context.Context, l store.Listing, ownerID st
 	if err != nil {
 		return store.Listing{}, err
 	}
-	s.shops.Ensure(ctx, ownerID)
+	l.RequireSelling = l.Status == "published"
+	if err := s.ensureMaySell(ctx, ownerID, l.RequireSelling); err != nil {
+		return store.Listing{}, err
+	}
 	return s.repo.CreateCapped(ctx, l, limit)
+}
+
+func (s *ListingService) ensureMaySell(ctx context.Context, sellerID string, publishing bool) error {
+	if publishing {
+		return s.shops.CheckSelling(ctx, sellerID)
+	}
+	return s.shops.Ensure(ctx, sellerID)
 }
 
 // Update replaces an existing listing. Only the owner (or an admin) may update
@@ -278,14 +288,17 @@ func (s *ListingService) CreateWithEvent(ctx context.Context, l store.Listing, o
 	l.ID = uuid.NewString()
 	l.SellerID = ownerID
 	l.Status = createStatus(l.Status)
-	if l.Status == "published" {
+	l.RequireSelling = l.Status == "published"
+	if err := s.ensureMaySell(ctx, ownerID, l.RequireSelling); err != nil {
+		return store.Listing{}, err
+	}
+	if l.RequireSelling {
 		s.applyScreen(ctx, &l)
 	}
 	limit, err := s.createLimit(ctx, ownerID)
 	if err != nil {
 		return store.Listing{}, err
 	}
-	s.shops.Ensure(ctx, ownerID)
 	if s.tx == nil {
 		return s.repo.CreateCapped(ctx, l, limit)
 	}
@@ -309,7 +322,7 @@ func (s *ListingService) UpdateWithEvent(ctx context.Context, l store.Listing, o
 	if err != nil {
 		return store.Listing{}, err
 	}
-	if isAdmin && isLockedStatus(existing.Status) && (l.StockDelta != 0 || len(l.VariantStockDeltas) > 0) {
+	if isAdmin && isStaffLockedStatus(existing.Status) && (l.StockDelta != 0 || len(l.VariantStockDeltas) > 0) {
 		return store.Listing{}, ErrStatusLocked
 	}
 	if !isAdmin {
@@ -358,11 +371,14 @@ func (s *ListingService) DeleteWithEvent(ctx context.Context, id, ownerID string
 	if existing.SellerID != ownerID && !isAdmin {
 		return store.Listing{}, ErrForbidden
 	}
-	if !isAdmin && isLockedStatus(existing.Status) {
+	if !isAdmin && store.IsLockedStatus(existing.Status, existing.ModerationReasonCode) {
 		return store.Listing{}, ErrStatusLocked
 	}
 	if !isAdmin {
-		return s.writeDelete(ctx, id, enqueue)
+		if s.tx == nil {
+			return s.repo.Delete(ctx, id)
+		}
+		return s.tx.DeleteUnlockedTx(ctx, id, enqueue)
 	}
 	var deleted store.Listing
 	ev := auditx.Event{
@@ -442,7 +458,7 @@ func createStatus(requested string) string {
 	return "draft"
 }
 
-func isLockedStatus(st string) bool {
+func isStaffLockedStatus(st string) bool {
 	st = strings.ToLower(st)
 	return st == "banned" || st == "held"
 }
@@ -454,7 +470,7 @@ func isLockedStatus(st string) bool {
 // racing moderation decision is detected.
 func (s *ListingService) resolveSellerUpdate(ctx context.Context, existing store.Listing, l *store.Listing) error {
 	stored := strings.ToLower(existing.Status)
-	if isLockedStatus(stored) {
+	if store.IsLockedStatus(stored, existing.ModerationReasonCode) {
 		return ErrStatusLocked
 	}
 	requested := strings.ToLower(l.Status)
@@ -479,15 +495,41 @@ func (s *ListingService) resolveSellerUpdate(ctx context.Context, existing store
 			eff = requested
 		}
 		l.Status = eff
-		contentChanged := l.Title != existing.Title || l.Description != existing.Description || l.CategoryID != existing.CategoryID
-		if eff == "published" && (stored == "draft" || contentChanged) {
+		if eff == "published" && stored == "draft" {
+			if err := s.shops.CheckSelling(ctx, existing.SellerID); err != nil {
+				return err
+			}
+			l.RequireSelling = true
+		}
+		if eff == "published" && (stored == "draft" || contentChanged(existing, *l)) {
 			s.applyScreen(ctx, l)
 		}
+	case stored == "held":
+		s.resolveHeldUpdate(ctx, existing, requested, l)
 	default:
 		// pending_review and other server-only statuses are sticky.
 		l.Status = existing.Status
 	}
 	return nil
+}
+
+func contentChanged(existing, l store.Listing) bool {
+	return l.Title != existing.Title || l.Description != existing.Description || l.CategoryID != existing.CategoryID
+}
+
+func (s *ListingService) resolveHeldUpdate(ctx context.Context, existing store.Listing, requested string, l *store.Listing) {
+	l.Status = existing.Status
+	if requested == "draft" {
+		l.Status = requested
+		return
+	}
+	if !contentChanged(existing, *l) {
+		return
+	}
+	s.applyScreen(ctx, l)
+	if l.Status == "published" {
+		l.Status = existing.Status
+	}
 }
 
 // applyScreen screens l and sets Status (published or pending_review),

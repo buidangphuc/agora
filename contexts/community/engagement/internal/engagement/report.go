@@ -36,7 +36,7 @@ const (
 
 func reportable(reasonCode string) bool {
 	reason, known := enumtext.Parse[listingv1.ModerationReason](reasonCode)
-	return known && reason != listingv1.ModerationReason_MODERATION_REASON_DUPLICATE && reason != listingv1.ModerationReason_MODERATION_REASON_SELLER_ENFORCEMENT
+	return known && reason != listingv1.ModerationReason_MODERATION_REASON_DUPLICATE && reason != listingv1.ModerationReason_MODERATION_REASON_SELLER_ENFORCEMENT && reason != listingv1.ModerationReason_MODERATION_REASON_SHOP_NOT_ACTIVE
 }
 
 type ReportService struct {

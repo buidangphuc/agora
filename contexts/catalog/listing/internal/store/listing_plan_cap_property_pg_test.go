@@ -15,7 +15,12 @@ func TestProperty_CreateSucceedsExactlyWhileStoredListingsOfEveryStatusAreBelowT
 	repo, pool := newPGRepo(t.Context(), t)
 	writer := modWriter(t, pool)
 	sellers := []string{"seller-a", "seller-b"}
+	for _, seller := range sellers {
+		seedShopCopy(t, pool, seller)
+	}
 	changedAt := time.Now().UTC().Truncate(time.Second)
+
+	held := map[string]bool{}
 
 	rapid.Check(t, func(rt *rapid.T) {
 		ctx := t.Context()
@@ -40,6 +45,9 @@ func TestProperty_CreateSucceedsExactlyWhileStoredListingsOfEveryStatusAreBelowT
 					Status: rapid.SampledFrom([]string{"draft", "published", "pending_review"}).Draw(rt, "status"),
 				}
 				var want error
+				if l.Status == "published" && held[seller] {
+					want = store.ErrShopNotSelling
+				}
 				if limit != -1 && int64(len(owned[seller])) >= limit {
 					want = store.ErrListingCapReached
 				}
@@ -79,6 +87,7 @@ func TestProperty_CreateSucceedsExactlyWhileStoredListingsOfEveryStatusAreBelowT
 				if _, err := writer.HoldSellerListings(ctx, seller, newID(), changedAt, capEvent); err != nil {
 					rt.Fatalf("hold: %v", err)
 				}
+				held[seller] = true
 			},
 			"restore": func(rt *rapid.T) {
 				seller := rapid.SampledFrom(sellers).Draw(rt, "seller")
@@ -86,6 +95,7 @@ func TestProperty_CreateSucceedsExactlyWhileStoredListingsOfEveryStatusAreBelowT
 				if _, err := writer.RestoreSellerListings(ctx, seller, newID(), changedAt, capEvent); err != nil {
 					rt.Fatalf("restore: %v", err)
 				}
+				held[seller] = false
 			},
 			"": func(rt *rapid.T) {
 				for _, seller := range sellers {

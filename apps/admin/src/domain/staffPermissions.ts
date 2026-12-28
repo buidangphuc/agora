@@ -47,6 +47,25 @@ export const STAFF_PERMISSIONS: readonly StaffPermission[] = [
   ),
   permission("cod_flag.view", "Xem cờ COD", "order"),
   permission("cod_flag.decide", "Xử lý cờ COD", "order", "cod_flag.view"),
+  permission("kyc.view", "Xem hồ sơ xác minh", "kyc"),
+  permission(
+    "kyc.open_document",
+    "Mở tài liệu xác minh",
+    "kyc",
+    "kyc.view",
+    false,
+    true,
+  ),
+  permission("kyc.decide", "Duyệt hồ sơ xác minh", "kyc", "kyc.view"),
+  permission("user.view", "Xem người dùng", "user"),
+  permission(
+    "user.set_status",
+    "Đổi trạng thái tài khoản",
+    "user",
+    "user.view",
+    false,
+    true,
+  ),
   permission("shop.view", "Xem cửa hàng", "shop"),
   permission(
     "shop.suspend",
@@ -66,10 +85,12 @@ export const STAFF_PERMISSIONS: readonly StaffPermission[] = [
 ];
 
 export const AREA_LABELS: Record<string, string> = {
+  kyc: "Xác minh người bán",
   order: "Đơn hàng",
   promotion: "Khuyến mãi",
   shop: "Cửa hàng",
   system: "Hệ thống",
+  user: "Người dùng",
 };
 
 export function togglePermission(

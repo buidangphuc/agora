@@ -14,7 +14,7 @@ import {
 import { getShopRatingSummary } from "@/lib/gateway/reviews";
 import { searchListings } from "@/lib/gateway/search";
 import { getPrincipal } from "@/lib/gateway/session";
-import { shopHref, shopLabel } from "@/lib/gateway/shops";
+import { type ViewShop, shopHref, shopLabel } from "@/lib/gateway/shops";
 import { getPublicBadges } from "@/lib/gateway/verification";
 import { pageMetadata } from "@/lib/seo";
 import { loadAdminUnits } from "@fe-platform/contract/admin-units";
@@ -26,6 +26,10 @@ import { resolveShop } from "./data";
 
 export const dynamic = "force-dynamic";
 
+function isInactive(status: ViewShop["status"]): boolean {
+  return status === "closed" || status === "suspended";
+}
+
 export async function generateMetadata(props: {
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
@@ -33,12 +37,15 @@ export async function generateMetadata(props: {
   const found = await resolveShop(id);
   const shop = found.kind === "found" ? found.shop : null;
   const name = shopLabel(shop?.ownerId ?? id, shop?.name);
-  return pageMetadata({
+  const inactive = shop !== null && isInactive(shop.status);
+  const metadata = pageMetadata({
     title: name,
-    description: shop?.tagline?.trim() || `Cửa hàng ${name} trên Agora`,
+    description:
+      (!inactive && shop?.tagline?.trim()) || `Cửa hàng ${name} trên Agora`,
     path: shopHref(id, shop?.shopId),
-    image: shop?.bannerUrl || undefined,
+    image: (!inactive && shop?.bannerUrl) || undefined,
   });
+  return inactive ? { ...metadata, robots: { index: false } } : metadata;
 }
 
 function withQuery(
@@ -90,6 +97,16 @@ export default async function ShopPage(props: {
     redirect(withQuery(`/shop/${profile.shopId}`, searchParams));
   }
   const ownerId = profile?.ownerId ?? params.id;
+  if (profile && isInactive(profile.status)) {
+    return (
+      <section className="py-2">
+        <h1 className="mb-3 text-lg font-bold text-text-primary">
+          {shopLabel(ownerId, profile.name)}
+        </h1>
+        <Alert type="info" description="Cửa hàng hiện không hoạt động" />
+      </section>
+    );
+  }
   const me = getPrincipal();
   const [shop, following, featuredIds, bundles, summary, badges, province] =
     await Promise.all([

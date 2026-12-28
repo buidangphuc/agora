@@ -77,7 +77,10 @@ describe("choices", () => {
     const missing = named(proto3.getEnumType(ModerationReason)).filter(
       (no) => !DECISION_REASONS.includes(no),
     );
-    expect(missing).toEqual([ModerationReason.SELLER_ENFORCEMENT]);
+    expect(missing).toEqual([
+      ModerationReason.SELLER_ENFORCEMENT,
+      ModerationReason.SHOP_NOT_ACTIVE,
+    ]);
   });
 
   it("offers every KYC document type and reject reason", () => {

@@ -87,7 +87,7 @@ Two facts follow:
 | `payment.events` | payment | order (`PaymentSettled`; `PaymentRefunded` of a seller or an admin), promotion (`PaymentRefunded` with xu) |
 | `engagement.events` | engagement | order, search, analytics |
 | `referral.events` | referral | `ReferralAttributed`, `ReferralRejected`: promotion. `ReferralRewardReleased`: notification, promotion |
-| `shop.events` | shop | listing |
+| `shop.events` | shop | listing, promotion |
 | `chat.events` | chat | notification, gateway (live rooms) |
 | `identity.events` | identity | `UserErased`: ai, analytics, chat, listing, engagement, eval, notification, order, payment, promotion, referral, search, shop, verification and recsys. `UserRegistered`: promotion, referral. `UserStatusChanged`: listing, order, payment, promotion. `SessionRevoked`: gateway. `AccountMailRequested`: notification |
 | `analytics.events` | gateway | analytics, recsys (nearline) |
@@ -106,7 +106,7 @@ Two facts follow:
 | Ordering, Community | Catalog & Discovery (search) | Conformist read model fed by events |
 | Catalog & Discovery, Ordering, Promotion & Growth | Messaging | Conformist consumer |
 | Ordering | Community | Customer/supplier; `DisputeResolved` flows back |
-| Shop | Catalog & Discovery, Messaging | Published language (`shop.events`) and open host service; both fall back when it is down |
+| Shop | Catalog & Discovery, Messaging, Promotion & Growth | Published language (`shop.events`) and open host service; all fall back when it is down |
 | AI | Catalog & Discovery | Customer/supplier for screening, tags and embeddings; the assistant reads the catalog back |
 | Audit | order, promotion, referral, listing, payment, identity, engagement, verification, shop | Open host service; the caller fails closed |
 | all | Analytics | Conformist consumer |

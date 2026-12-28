@@ -216,6 +216,8 @@ enum ModerationReason {
   // Set by listing when the account of the seller is suspended or banned.
   MODERATION_REASON_SELLER_ENFORCEMENT = 7;
   MODERATION_REASON_OTHER = 8;
+  // Set by listing when the shop of the seller is closed or suspended.
+  MODERATION_REASON_SHOP_NOT_ACTIVE = 9;
 }
 
 enum ScreenFlagSource {

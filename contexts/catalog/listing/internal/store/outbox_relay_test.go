@@ -100,6 +100,7 @@ func newRelayEnv(t *testing.T) *relayEnv {
 	t.Helper()
 	pool := newPool(t.Context(), t)
 	ostore := newOutboxStore(t, pool)
+	seedShopCopy(t, pool, "")
 	pub := &scriptedPublisher{permanent: map[string]bool{}}
 	rl, err := outbox.NewRelayer(ostore, pub, outbox.RelayerOptions{
 		Topic:       listingTopic,

@@ -57,7 +57,7 @@ beforeEach(() => {
   vi.mocked(getPrincipal).mockReturnValue({
     id: "admin-1",
     name: "root",
-    scopes: ["admin"],
+    scopes: ["user.set_status"],
   });
 });
 afterEach(() => vi.useRealTimers());
@@ -207,6 +207,19 @@ describe("setUserStatusAction", () => {
     expect(redirectGuestToLogin).toHaveBeenCalledWith("/admin/users");
     expect(setUserStatus).not.toHaveBeenCalled();
     expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("asks for user.set_status", async () => {
+    vi.mocked(getPrincipal).mockReturnValue({
+      id: "m-1",
+      name: "reader",
+      scopes: ["admin", "user.view"],
+    });
+    expect(await setUserStatusAction(form({}))).toEqual({
+      ok: false,
+      error: "Bạn không có quyền thực hiện thao tác này.",
+    });
+    expect(setUserStatus).not.toHaveBeenCalled();
   });
 
   // Scenario: Users UI: Expired session during the action is sent to login

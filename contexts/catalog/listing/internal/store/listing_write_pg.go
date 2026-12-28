@@ -62,6 +62,8 @@ func updateListing(ctx context.Context, q DBTX, l Listing) (Listing, error) {
 	// read, so a racing moderation decision is never overwritten.
 	const sql = `UPDATE listings
 		SET title = $2, description = $3, price = $4, currency = $5, status = $6, seller_id = $7, image_keys = $8, category_id = $9,
+		    held_prior_status = CASE WHEN $6 = 'held' THEN held_prior_status END,
+		    moderation_reason_code = CASE WHEN status = 'held' AND $6 <> 'held' THEN '' ELSE moderation_reason_code END,
 		    screen_flags = COALESCE($10, screen_flags), submitted_at = COALESCE($11, submitted_at), updated_at = now()
 		WHERE id = $1 AND ($12::timestamptz IS NULL OR (status = $13 AND updated_at = $12))
 		RETURNING ` + listingColumns
@@ -266,6 +268,20 @@ func deleteListing(ctx context.Context, q DBTX, id string) (Listing, error) {
 	return out, nil
 }
 
+func deleteUnlockedListing(ctx context.Context, q DBTX, id string) (Listing, error) {
+	const sql = `DELETE FROM listings WHERE id = $1
+		AND status <> 'banned' AND NOT (status = 'held' AND moderation_reason_code <> $2)
+		RETURNING ` + listingColumns
+	var out Listing
+	if err := scanListing(q.QueryRow(ctx, sql, id, ReasonShopNotActive), &out); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return Listing{}, conditionalMiss(ctx, q, id)
+		}
+		return Listing{}, fmt.Errorf("delete listing %q: %w", id, err)
+	}
+	return out, nil
+}
+
 // conditionalMiss tells a vanished row (ErrNotFound) from a changed one
 // (ErrStatusChanged) after a conditional write matched no row.
 func conditionalMiss(ctx context.Context, q DBTX, id string) error {
@@ -304,7 +320,35 @@ func createListingCapped(ctx context.Context, tx pgx.Tx, l Listing, limit int64)
 			return Listing{}, ErrListingCapReached
 		}
 	}
+	if err := requireShop(ctx, tx, l); err != nil {
+		return Listing{}, err
+	}
 	return createListing(ctx, tx, l)
+}
+
+func requireShop(ctx context.Context, q DBTX, l Listing) error {
+	found, err := hasShop(ctx, q, l.SellerID)
+	if err != nil {
+		return err
+	}
+	if !found {
+		return ErrShopRequired
+	}
+	if l.RequireSelling || l.Status == "published" {
+		return requireSelling(ctx, q, l.SellerID)
+	}
+	return nil
+}
+
+func requireSelling(ctx context.Context, q DBTX, sellerID string) error {
+	block, err := sellingBlock(ctx, q, sellerID)
+	if err != nil {
+		return err
+	}
+	if block != "" {
+		return ErrShopNotSelling
+	}
+	return nil
 }
 
 func (r *PostgresListingRepository) CreateCapped(ctx context.Context, l Listing, limit int64) (Listing, error) {

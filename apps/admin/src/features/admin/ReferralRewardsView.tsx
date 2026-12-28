@@ -17,7 +17,8 @@ import {
 
 const xu = new Intl.NumberFormat("vi-VN");
 
-function UserLink({ id }: { id: string }) {
+function UserLink({ id, link }: { id: string; link: boolean }) {
+  if (!link) return <span className="font-mono text-sm">{id}</span>;
   return (
     <Link
       href={`/admin/users?query=${encodeURIComponent(id)}`}
@@ -42,17 +43,20 @@ function Decision({ reward }: { reward: HeldRewardRow }) {
   );
 }
 
-const COLUMNS: TableColumn<HeldRewardRow>[] = [
+const userColumns = (link: boolean): TableColumn<HeldRewardRow>[] => [
   {
     key: "referrer",
     title: "Người mời",
-    render: (r) => <UserLink id={r.referrerId} />,
+    render: (r) => <UserLink id={r.referrerId} link={link} />,
   },
   {
     key: "referee",
     title: "Người được mời",
-    render: (r) => <UserLink id={r.refereeId} />,
+    render: (r) => <UserLink id={r.refereeId} link={link} />,
   },
+];
+
+const COLUMNS: TableColumn<HeldRewardRow>[] = [
   { key: "order", title: "Đơn hàng", dataIndex: "orderId" },
   { key: "shop", title: "Shop", dataIndex: "sellerId" },
   {
@@ -97,7 +101,11 @@ const COLUMNS: TableColumn<HeldRewardRow>[] = [
   },
 ];
 
-const columnsFor = (status: HeldRewardStatus): TableColumn<HeldRewardRow>[] => [
+const columnsFor = (
+  status: HeldRewardStatus,
+  linkUsers: boolean,
+): TableColumn<HeldRewardRow>[] => [
+  ...userColumns(linkUsers),
   ...COLUMNS,
   status === "HELD"
     ? {
@@ -116,10 +124,12 @@ export function ReferralRewardsView({
   rows,
   nextCursor,
   status,
+  linkUsers,
 }: {
   rows: HeldRewardRow[];
   nextCursor: string;
   status: HeldRewardStatus;
+  linkUsers: boolean;
 }) {
   return (
     <div className="mx-auto max-w-6xl space-y-4 p-6">
@@ -139,7 +149,7 @@ export function ReferralRewardsView({
       <Card>
         <Table<HeldRewardRow>
           caption="Thưởng giới thiệu cần xem xét"
-          columns={columnsFor(status)}
+          columns={columnsFor(status, linkUsers)}
           dataSource={rows}
           rowKey="id"
           emptyText="Không có thưởng nào."

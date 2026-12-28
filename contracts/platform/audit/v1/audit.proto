@@ -33,7 +33,8 @@ message AuditEvent {
 // "review.hide". Admin-path rule: every call allowed by a staff permission or by
 // the owner's right (promotion vouchers and campaigns: voucher.edit,
 // campaign.edit; identity staff: staff.manage; order: order.edit,
-// order.force_cancel, return.decide, cod_flag.decide), and elsewhere by the admin
+// order.force_cancel, return.decide, cod_flag.decide; verification:
+// kyc.open_document, kyc.decide; identity accounts: user.set_status), and elsewhere by the admin
 // scope (promotion ads: promotion.admin), to one of the catalogued RPCs is audited,
 // even when that caller also owns the resource. Staff with order.view who open an
 // order that is not their own are audited as order.staff_view. A caller without that right (for example a seller acting on their

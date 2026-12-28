@@ -764,3 +764,23 @@ describe("ListingForm accessibility", () => {
     expect(await violations(document.body)).toEqual([]);
   });
 });
+
+describe("ListingForm and a shop that does not sell", () => {
+  it("offers to save as a draft and keeps what was typed", async () => {
+    vi.mocked(saveListingAction).mockResolvedValue({
+      ok: false,
+      message: "Cửa hàng đang không hoạt động",
+      error: "Cửa hàng đang không hoạt động",
+      refusal: "not_selling",
+    });
+    render(<ListingForm categories={categories} submitLabel="Đăng bán ngay" />);
+    fillValid();
+    submit();
+    const draft = await screen.findByRole("button", { name: "Lưu bản nháp" });
+    fireEvent.click(draft);
+    await waitFor(() => expect(saveListingAction).toHaveBeenCalledTimes(2));
+    const sent = vi.mocked(saveListingAction).mock.calls[1][1];
+    expect(sent.get("status")).toBe("draft");
+    expect(sent.get("title")).toBe("Phone");
+  });
+});

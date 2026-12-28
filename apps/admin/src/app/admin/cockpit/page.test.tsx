@@ -60,7 +60,11 @@ const DATA: CockpitData = {
   recent_traces: [],
 };
 
-const admin = { id: "u-admin", name: "Admin", scopes: ["admin"] };
+const admin = {
+  id: "u-admin",
+  name: "Admin",
+  scopes: ["admin", "user.view"],
+};
 
 beforeEach(() => {
   vi.clearAllMocks();

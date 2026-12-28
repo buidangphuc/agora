@@ -105,7 +105,8 @@ Shared library (not a service): **`packages/python/modelregistry`** (package
 6. **Admin mutations audit first, fail closed.** Every call allowed by a staff
    permission or by the owner's right (promotion vouchers and campaigns:
    `voucher.edit`, `campaign.edit`; `identity` staff: `staff.manage`; order:
-   `order.edit`, `order.force_cancel`, `return.decide`, `cod_flag.decide`), and in
+   `order.edit`, `order.force_cancel`, `return.decide`, `cod_flag.decide`; `verification`: `kyc.open_document`,
+   `kyc.decide`; `identity` accounts: `user.set_status`), and in
    the other services by the scope `admin` (promotion ads: `promotion.admin`), to a
    catalogued admin mutation RPC writes an `audit` event first (`AuditService.WriteAuditEvent`, action
    `<entity>.<verb>`, catalogue in `audit.proto`), including an admin who owns

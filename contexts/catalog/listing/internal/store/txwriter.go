@@ -20,6 +20,7 @@ type TxWriter interface {
 	UpdateTx(ctx context.Context, l Listing, ev EnqueueFn) (Listing, error)
 	CreateCappedTx(ctx context.Context, l Listing, limit int64, ev EnqueueFn) (Listing, error)
 	DeleteTx(ctx context.Context, id string, ev EnqueueFn) (Listing, error)
+	DeleteUnlockedTx(ctx context.Context, id string, ev EnqueueFn) (Listing, error)
 }
 
 type PgTxWriter struct {
@@ -32,11 +33,21 @@ func NewPgTxWriter(pool *pgxpool.Pool, outbox *outbox.Store) *PgTxWriter {
 }
 
 func (w *PgTxWriter) CreateTx(ctx context.Context, l Listing, ev EnqueueFn) (Listing, error) {
-	return w.run(ctx, ev, func(tx pgx.Tx) (Listing, error) { return createListing(ctx, tx, l) })
+	return w.CreateCappedTx(ctx, l, -1, ev)
 }
 
 func (w *PgTxWriter) UpdateTx(ctx context.Context, l Listing, ev EnqueueFn) (Listing, error) {
-	return w.run(ctx, ev, func(tx pgx.Tx) (Listing, error) { return updateListing(ctx, tx, l) })
+	return w.run(ctx, ev, func(tx pgx.Tx) (Listing, error) {
+		if err := lockSeller(ctx, tx, l.SellerID); err != nil {
+			return Listing{}, err
+		}
+		if l.RequireSelling {
+			if err := requireSelling(ctx, tx, l.SellerID); err != nil {
+				return Listing{}, err
+			}
+		}
+		return updateListing(ctx, tx, l)
+	})
 }
 
 func (w *PgTxWriter) ModerateTx(ctx context.Context, id, fromStatus string, loadedUpdatedAt time.Time, d ModerationUpdate, ev EnqueueFn) (Listing, error) {
@@ -47,6 +58,10 @@ func (w *PgTxWriter) ModerateTx(ctx context.Context, id, fromStatus string, load
 
 func (w *PgTxWriter) DeleteTx(ctx context.Context, id string, ev EnqueueFn) (Listing, error) {
 	return w.run(ctx, ev, func(tx pgx.Tx) (Listing, error) { return deleteListing(ctx, tx, id) })
+}
+
+func (w *PgTxWriter) DeleteUnlockedTx(ctx context.Context, id string, ev EnqueueFn) (Listing, error) {
+	return w.run(ctx, ev, func(tx pgx.Tx) (Listing, error) { return deleteUnlockedListing(ctx, tx, id) })
 }
 
 func (w *PgTxWriter) run(ctx context.Context, ev EnqueueFn, write func(pgx.Tx) (Listing, error)) (Listing, error) {

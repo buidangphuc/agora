@@ -94,6 +94,14 @@ export function ListingForm({
       {serverBanner && state.upgradeUrl && (
         <Link href={state.upgradeUrl}>Nâng cấp gói</Link>
       )}
+      {serverBanner && state.refusal === "shop_required" && (
+        <Link href="/seller/shop">Mở gian hàng</Link>
+      )}
+      {serverBanner && state.refusal === "not_selling" && (
+        <Button type="submit" variant="outline" value="save-draft">
+          Lưu bản nháp
+        </Button>
+      )}
       {state.ok && id && <Alert type="success" description={state.message} />}
 
       <MagicListingAssist

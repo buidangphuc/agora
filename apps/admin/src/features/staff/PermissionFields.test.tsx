@@ -23,6 +23,16 @@ function Form() {
 }
 
 describe("PermissionFields", () => {
+  it("ticks kyc.view along and asks before kyc.open_document", () => {
+    render(<Form />);
+    fireEvent.click(screen.getByLabelText("Mở tài liệu xác minh (nhạy cảm)"));
+    expect(screen.getByRole("status", { hidden: true })).toBeEmptyDOMElement();
+    fireEvent.click(screen.getByRole("button", { name: "Cấp quyền" }));
+    expect(screen.getByRole("status", { hidden: true })).toHaveTextContent(
+      "kyc.open_document kyc.view",
+    );
+  });
+
   it("ticks return.view along and asks before return.decide", () => {
     render(<Form />);
     fireEvent.click(screen.getByLabelText("Quyết định trả hàng (nhạy cảm)"));

@@ -26,9 +26,13 @@ vi.mock("@/features/admin/userActions", () => ({
 // server component, same gate order as admin/audit/page.tsx) calling
 // listUsers(filters, cursor) once for an admin; named export `metadata`.
 
-const admin = { id: "u-admin", name: "Admin", scopes: ["admin"] };
+const admin = {
+  id: "u-admin",
+  name: "Admin",
+  scopes: ["admin", "user.view", "user.set_status"],
+};
 const buyer = { id: "u-buyer", name: "Buyer", scopes: ["order.read"] };
-const FORBIDDEN_TITLE = "Cần tài khoản Quản trị";
+const FORBIDDEN_TITLE = "Không có quyền";
 const LOGIN_WITH_QUERY = `/login?returnUrl=${encodeURIComponent("/admin/users")}`;
 
 const user = {
@@ -73,12 +77,44 @@ describe("UsersPage", () => {
     expect(listUsers).not.toHaveBeenCalled();
   });
 
+  it("lists without a status form for user.view alone", async () => {
+    vi.mocked(getPrincipal).mockReturnValue({
+      ...admin,
+      scopes: ["user.view"],
+    });
+    render(await UsersPage({ searchParams: Promise.resolve({}) }));
+    expect(screen.getByText("an01")).toBeInTheDocument();
+    expect(screen.queryByTestId("users-status-form")).toBeNull();
+  });
+
+  it("links a staff row only with staff.manage", async () => {
+    vi.mocked(listUsers).mockResolvedValue({
+      status: "ok",
+      users: [{ ...user, roles: ["staff"] }],
+      nextCursor: "",
+    } as never);
+    const { unmount } = render(
+      await UsersPage({ searchParams: Promise.resolve({}) }),
+    );
+    expect(screen.queryByRole("link", { name: "an01" })).toBeNull();
+    unmount();
+    vi.mocked(getPrincipal).mockReturnValue({
+      ...admin,
+      scopes: ["user.view", "staff.manage"],
+    });
+    render(await UsersPage({ searchParams: Promise.resolve({}) }));
+    expect(screen.getByRole("link", { name: "an01" })).toHaveAttribute(
+      "href",
+      "/admin/staff/u-1",
+    );
+  });
+
   it("renders 403 when the gateway denies (Users UI: Gateway refusal is shown as the same 403)", async () => {
     vi.mocked(listUsers).mockResolvedValue({ status: "forbidden" } as never);
     render(await UsersPage({ searchParams: Promise.resolve({}) }));
     expect(screen.getByText(FORBIDDEN_TITLE)).toBeInTheDocument();
     expect(
-      screen.getByText("Gateway từ chối quyền admin cho phiên đăng nhập này."),
+      screen.getByText("Tài khoản của bạn không có quyền xem trang này."),
     ).toBeInTheDocument();
     expect(screen.queryByRole("table")).toBeNull();
   });
@@ -123,9 +159,7 @@ describe("UsersPage", () => {
     vi.mocked(getPrincipal).mockReturnValue(buyer);
     render(await UsersPage({ searchParams: Promise.resolve({}) }));
     expect(
-      screen.getByText(
-        "Tài khoản của bạn không có quyền admin để quản lý người dùng.",
-      ),
+      screen.getByText("Tài khoản của bạn không có quyền xem trang này."),
     ).toBeInTheDocument();
   });
 
