@@ -1219,8 +1219,20 @@ class MarketplaceSeeder:
             self.seller_tokens[s["username"]] = token
             self.seller_user_ids[s["username"]] = uid
 
+            self.open_shop(token, s["shop_name"])
             self.verify_seller(s["username"], token, s["kyc"]["doc_type"])
             print(f"  ✓ Seller: {s['shop_name']} ({s['phone']}) - KYC verified [{s['kyc']['doc_type']}]")
+
+    def open_shop(self, token: str, name: str):
+        code, res = self.client.post(
+            "/platform.shop.v1.ShopService/CreateShop",
+            {"name": name, "province": "PROVINCE_HA_NOI", "wardCode": "00008"},
+            token=token,
+        )
+        if self.client.dry_run:
+            return
+        if code != 200 or not isinstance(res, dict) or not res.get("shop", {}).get("shopId"):
+            raise SystemExit(f"could not open a shop for {name}: HTTP {code} {res}")
 
     def verify_seller(self, username: str, token: str, doc_type: str):
         svc = "/platform.verification.v1.VerificationService"
