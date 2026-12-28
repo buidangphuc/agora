@@ -436,7 +436,9 @@ func TestANewPasswordEndsTheOldOne(t *testing.T) {
 		t.Error("the new password need not be changed")
 	}
 	second := e.account(t, "owner-2", "staff", "admin")
-	if _, err := e.c.ResetStaffPassword(ctx, &identityv1.ResetStaffPasswordRequest{UserId: second}); err != nil {
+	last, cancelLast := ownerCtx()
+	defer cancelLast()
+	if _, err := e.c.ResetStaffPassword(last, &identityv1.ResetStaffPasswordRequest{UserId: second}); err != nil {
 		t.Errorf("reset of another owner: %v", err)
 	}
 }

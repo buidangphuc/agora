@@ -40,8 +40,9 @@ correctness — not general logic or style.
    more than intended, or a buyer-scope RPC reachable with public/anonymous scopes.
 6. **Unaudited admin mutation.** A mutation RPC allowed by a staff permission or
    by the owner's right (promotion vouchers and campaigns: `voucher.edit`,
-   `campaign.edit`; `identity` staff: `staff.manage`), and in the other services by
-   the scope `admin` (order: `order.admin`; promotion ads: `promotion.admin`), that
+   `campaign.edit`; `identity` staff: `staff.manage`; `order`: `order.edit`,
+   `order.force_cancel`, `return.decide`, `cod_flag.decide`), and in the other
+   services by the scope `admin` (promotion ads: `promotion.admin`), that
    does not write an `audit` event (`AuditService.WriteAuditEvent`) first, or that
    proceeds when the audit write fails (it must return `Unavailable` and make no
    change). Every such call is audited, including an admin who owns the resource.
