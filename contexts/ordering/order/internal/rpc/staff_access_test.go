@@ -256,7 +256,7 @@ func TestEveryStaffChangeIsAuditedFirst(t *testing.T) {
 				return f.Status
 			},
 			func(r staffRig) auditCall {
-				return auditCall{"member_1", "return.cod_flag_resolve", "user", r.flagID, map[string]string{"flag_id": r.flagID, "outcome": "DISMISSED"}}
+				return auditCall{"member_1", "return.cod_flag_resolve", "user", r.flagID, map[string]string{"flag_id": r.flagID, "outcome": "dismissed"}}
 			},
 		},
 	}

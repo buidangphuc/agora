@@ -12,6 +12,7 @@ import (
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 // ── Shipment & Logistics Tracking RPCs ──
@@ -33,8 +34,9 @@ func (h *OrderHandler) CreateShipment(ctx context.Context, req *orderv1.CreateSh
 		return nil, h.fail(ctx, err)
 	}
 
-	if !isAdminOrUser(principal, ord.SellerID) {
-		return nil, status.Error(codes.PermissionDenied, "only seller or admin can create shipment")
+	access := accessTo(principal, staffperm.OrderEdit, ord.SellerID)
+	if access == refused {
+		return nil, status.Error(codes.PermissionDenied, "only the seller or staff with order.edit can create shipment")
 	}
 
 	carrier := req.GetCarrier()
@@ -45,7 +47,7 @@ func (h *OrderHandler) CreateShipment(ctx context.Context, req *orderv1.CreateSh
 		carrier = string(r[:64])
 	}
 	var shipment store.Shipment
-	err = h.audited(ctx, isAdminPath(principal), auditx.Event{
+	err = h.audited(ctx, access == asStaff, auditx.Event{
 		ActorID: principal.ID, Action: auditx.ActionShipmentAdminCreate, TargetType: auditx.TargetOrder, TargetID: ord.ID,
 		Metadata: map[string]string{"carrier": carrier},
 	}, func(ctx context.Context) error {
