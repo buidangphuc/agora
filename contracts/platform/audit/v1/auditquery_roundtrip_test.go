@@ -326,7 +326,7 @@ func TestWriteAuditEventRequest_Comment_Scenarios_NamingRuleCatalogueAndAdminPat
 	}
 	// Uniform admin-path wording and non-admin exclusion.
 	hasAll(t, "WriteAuditEventRequest", c,
-		"staff permission", "the owner's right", "admin", "order.admin", "even when", "owns the resource", "never audited", "permission denied")
+		"staff permission", "the owner's right", "admin", "order.edit", "even when", "owns the resource", "never audited", "permission denied")
 }
 
 func TestWriteAuditEvent_WireUnchanged_Scenario_WriteWireIsUnchanged(t *testing.T) {
