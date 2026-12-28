@@ -36,6 +36,7 @@ export const PAGES: readonly AdminPage[] = [
   page("Tài chính", "/admin/payouts", "Yêu cầu rút tiền"),
   page("Tài chính", "/admin/payouts/refunds", "Hoàn tiền", ADMIN, false),
   page("Người dùng", "/admin/users", "Người dùng"),
+  page("Cửa hàng", "/admin/shops", "Cửa hàng", ["shop.view"]),
   page("Hệ thống", "/admin/audit", "Nhật ký kiểm toán"),
   page("Khuyến mãi", "/admin/vouchers", "Voucher sàn", ["voucher.view"]),
   page(

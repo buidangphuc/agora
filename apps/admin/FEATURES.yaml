@@ -6964,3 +6964,75 @@ features:
       unit:
         - "apps/admin/src/app/admin/cases/page.test.tsx::leads the old flags tab to its own page"
     notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: admin.shop-area-menu-and-start
+    title: "Shop area: Menu and start"
+    persona: admin
+    priority: P1
+    summary: "Shop area: Menu and start (change shop-rules)"
+    entry_route: /admin/shops
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "A member with shop.view starts on the shops and another is refused there"
+    tags: [shop-rules]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/domain/areas.test.ts::a shop member starts on the shops"
+    notes: "VERIFIED BY the test above."
+
+  - id: admin.shop-list-search-and-pages
+    title: "Shop list: Search and pages"
+    persona: admin
+    priority: P1
+    summary: "Shop list: Search and pages (change shop-rules)"
+    entry_route: /admin/shops
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Search, status and cursor are kept in the address and sent with the call"
+    tags: [shop-rules]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/shops/page.test.tsx::keeps search, status and cursor in the address"
+    notes: "VERIFIED BY the test above."
+
+  - id: admin.shop-list-suspend
+    title: "Shop list: Suspend"
+    persona: admin
+    priority: P1
+    summary: "Shop list: Suspend (change shop-rules)"
+    entry_route: /admin/shops
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "A suspension without a reason sends nothing; with one, and the lift, one call each"
+    tags: [shop-rules]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/shops/ShopsView.test.tsx::asks for a reason before it suspends"
+    notes: "VERIFIED BY the test above."
+
+  - id: admin.shop-list-view-only
+    title: "Shop list: View only"
+    persona: admin
+    priority: P1
+    summary: "Shop list: View only (change shop-rules)"
+    entry_route: /admin/shops
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Without shop.suspend the action is refused before a call"
+    tags: [shop-rules]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/shops/actions.test.ts::refuses a suspension without shop.suspend"
+    notes: "VERIFIED BY the test above."

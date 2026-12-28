@@ -42,11 +42,13 @@ import { XuService } from "@fe-platform/contract/platform/promotion/v1/xu_connec
 import { RecommendationService } from "@fe-platform/contract/platform/recommendation/v1/recommendation_connect";
 import { ReferralService } from "@fe-platform/contract/platform/referral/v1/referral_connect";
 import { SearchService } from "@fe-platform/contract/platform/search/v1/search_connect";
+import { ShopService } from "@fe-platform/contract/platform/shop/v1/shop_connect";
 import { VerificationService } from "@fe-platform/contract/platform/verification/v1/verification_connect";
 
 const SERVICES = {
   search: SearchService,
   listing: ListingService,
+  shop: ShopService,
   auth: AuthService,
   address: AddressService,
   accountAdmin: AccountAdminService,

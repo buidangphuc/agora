@@ -3,13 +3,7 @@ import { join, relative } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import {
-  PAGES,
-  guardPath,
-  landingFor,
-  menuFor,
-  startPageFor,
-} from "./areas";
+import { PAGES, guardPath, landingFor, menuFor, startPageFor } from "./areas";
 
 const APP = join(__dirname, "../app");
 const VISITOR = ["listing.read", "search:read"];
