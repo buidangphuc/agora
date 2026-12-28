@@ -30,6 +30,7 @@ import (
 	_ "github.com/buidangphuc/agora/packages/go/gen/platform/referral/v1"
 	_ "github.com/buidangphuc/agora/packages/go/gen/platform/search/v1"
 	_ "github.com/buidangphuc/agora/packages/go/gen/platform/sharing/v1"
+	_ "github.com/buidangphuc/agora/packages/go/gen/platform/shop/v1"
 	_ "github.com/buidangphuc/agora/packages/go/gen/platform/verification/v1"
 )
 
@@ -130,6 +131,9 @@ var consumedOverKafka = map[string][]string{
 		"platform.order.v1.OrderCompleted",
 		"platform.order.v1.OrderPaidEvent",
 		"platform.order.v1.ReturnRefunded",
+	},
+	"contexts/shop/shop": {
+		"platform.identity.v1.UserErased",
 	},
 	"edge/gateway": {
 		"platform.identity.v1.SessionRevoked",

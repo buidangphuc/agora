@@ -13,13 +13,14 @@ const permission = (
   area: string,
   view = "",
   ownerOnly = false,
+  sensitive = false,
 ): StaffPermission => ({
   name,
   label,
   area,
   view,
   ownerOnly,
-  sensitive: false,
+  sensitive,
 });
 
 export const STAFF_PERMISSIONS: readonly StaffPermission[] = [
@@ -32,6 +33,15 @@ export const STAFF_PERMISSIONS: readonly StaffPermission[] = [
     "promotion",
     "campaign.view",
   ),
+  permission("shop.view", "Xem cửa hàng", "shop"),
+  permission(
+    "shop.suspend",
+    "Tạm dừng cửa hàng",
+    "shop",
+    "shop.view",
+    false,
+    true,
+  ),
   permission(
     "staff.manage",
     "Quản lý nhân viên và nhóm quyền",
@@ -43,6 +53,7 @@ export const STAFF_PERMISSIONS: readonly StaffPermission[] = [
 
 export const AREA_LABELS: Record<string, string> = {
   promotion: "Khuyến mãi",
+  shop: "Cửa hàng",
   system: "Hệ thống",
 };
 

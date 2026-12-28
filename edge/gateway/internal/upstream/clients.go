@@ -29,6 +29,7 @@ import (
 	referralv1 "github.com/buidangphuc/agora/packages/go/gen/platform/referral/v1"
 	searchv1 "github.com/buidangphuc/agora/packages/go/gen/platform/search/v1"
 	sharingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/sharing/v1"
+	shopv1 "github.com/buidangphuc/agora/packages/go/gen/platform/shop/v1"
 	verificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/verification/v1"
 )
 
@@ -89,6 +90,7 @@ type Clients struct {
 	Labeling     evalv1.LabelingServiceClient
 	EvalAdmin    evalv1.EvalAdminServiceClient
 	Feedback     evalv1.FeedbackServiceClient
+	Shop         shopv1.ShopServiceClient
 }
 
 // connectParams bounds the reconnect backoff by the dial timeout. grpc-go's
@@ -174,6 +176,7 @@ func Dial(dialTimeout time.Duration, addrs []Addr) (*Clients, error) {
 	verificationConn := conn("verification")
 	auditConn := conn("audit")
 	evalConn := conn("eval")
+	shopConn := conn("shop")
 	if err != nil {
 		c.Close()
 		return nil, err
@@ -209,6 +212,7 @@ func Dial(dialTimeout time.Duration, addrs []Addr) (*Clients, error) {
 	c.Labeling = evalv1.NewLabelingServiceClient(evalConn)
 	c.EvalAdmin = evalv1.NewEvalAdminServiceClient(evalConn)
 	c.Feedback = evalv1.NewFeedbackServiceClient(evalConn)
+	c.Shop = shopv1.NewShopServiceClient(shopConn)
 	return c, nil
 }
 

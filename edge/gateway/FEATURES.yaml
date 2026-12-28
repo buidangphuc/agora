@@ -3851,6 +3851,38 @@ features:
       unit:
         - "edge/gateway/internal/edge/staff_policy_test.go::TestStaffProceduresNeedStaffManage"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: edge.shop-edge-gated
+    title: "Shop edge: Gated"
+    persona: buyer
+    priority: P1
+    summary: "Shop edge: Gated (change shop-service)"
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When a visitor and a voucher member call the two staff procedures"
+      - "Then they get HTTP 401 and 403 with no upstream call"
+    tags: [shop]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/shop_test.go::TestShopStaffProceduresAreGated"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: edge.shop-edge-a-visitor-reads
+    title: "Shop edge: A visitor reads"
+    persona: buyer
+    priority: P1
+    summary: "Shop edge: A visitor reads (change shop-service)"
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When a visitor calls `GetShop` and `BatchGetShops`"
+      - "Then both reach `shop` with `shop.read`, and `CreateShop` is refused by it"
+    tags: [shop]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/shop_test.go::TestAVisitorReadsShops"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: edge.staff-groups-staff-edge-a-change-is-not-sent-twice
     title: "Staff edge: A change is not sent twice"
     persona: admin

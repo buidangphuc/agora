@@ -7,6 +7,7 @@ contexts:
   payment: Payment
   growth: Promotion & Growth
   community: Community
+  shop: Shop
   messaging: Messaging
   ai: AI
   analytics: Analytics
@@ -147,6 +148,18 @@ units:
       audit: [UPSTREAM_AUDIT_ADDR]
     specs:
       - sharing-service
+  shop:
+    path: contexts/shop/shop
+    name: shop
+    kind: go
+    subdomain: core
+    port: 50068
+    db: shop_db
+    cluster: chart
+    risk: [pii]
+    calls:
+      audit: [UPSTREAM_AUDIT_ADDR]
+    specs: []
   engagement:
     path: contexts/community/engagement
     name: engagement
@@ -326,6 +339,7 @@ units:
       promotion: [UPSTREAM_PROMOTION_ADDR]
       referral: [UPSTREAM_REFERRAL_ADDR]
       search: [UPSTREAM_SEARCH_ADDR]
+      shop: [UPSTREAM_SHOP_ADDR]
       verification: [UPSTREAM_VERIFICATION_ADDR]
     specs:
       - edge-route-policy
@@ -488,6 +502,8 @@ inputs:
   promotion:
     - "{compose}/services.yaml"
   referral:
+    - "{compose}/services.yaml"
+  shop:
     - "{compose}/services.yaml"
   notification:
     - "{chat}/internal/events/testdata/"

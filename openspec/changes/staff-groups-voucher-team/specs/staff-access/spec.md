@@ -2,7 +2,7 @@
 
 ### Requirement: The catalogue of staff permissions is code
 
-The permissions of staff SHALL be listed in `contracts/testdata/staff-permissions.json` with `name`, `area`, `sensitive`, `owner_only` and, for a permission that changes something, `view`. `packages/go/pkg/staffperm` and `apps/admin` SHALL hold the same list, proven by a test on each side. The list SHALL hold `voucher.view`, `voucher.edit`, `campaign.view`, `campaign.edit` and `staff.manage` (owner only). No name SHALL equal a service-only scope or a scope of the roles buyer, seller and labeler.
+The permissions of staff SHALL be listed in `contracts/testdata/staff-permissions.json` with `name`, `area`, `sensitive`, `owner_only` and, for a permission that changes something, `view`. `packages/go/pkg/staffperm` and `apps/admin` SHALL hold the same list, proven by a test on each side. The list SHALL hold at least `voucher.view`, `voucher.edit`, `campaign.view`, `campaign.edit` and `staff.manage` (owner only). No name SHALL equal a service-only scope or a scope of the roles buyer, seller and labeler.
 
 #### Scenario: Staff catalogue: The code and the file agree
 - **WHEN** the names, areas and flags of `staffperm` are compared with the file
@@ -16,16 +16,16 @@ The permissions of staff SHALL be listed in `contracts/testdata/staff-permission
 
 ### Requirement: A token carries the permissions of the groups of a person
 
-At sign-in, refresh and `BecomeSeller` `identity` SHALL sign the scopes of the roles plus the union of the permissions of the groups of the person that are in use. The role `staff` SHALL carry exactly `listing.read` and `search:read`. The role `admin` SHALL carry its present scopes and the whole catalogue. WHEN the status of the account is not `active`, THE SYSTEM SHALL sign no permission of the catalogue. A permission that the catalogue does not know SHALL be left out. Sign-in SHALL read roles and permissions in the transaction that creates the session, after the lock on the user row. The access token of an account with the role `staff` or `admin` SHALL live at most 15 minutes.
+At sign-in, refresh and `BecomeSeller` `identity` SHALL sign the scopes of the roles plus the union of the permissions of the groups of the person that are in use. The role `staff` SHALL carry exactly what a visitor may read: `listing.read`, `search:read` and `shop.read`. The role `admin` SHALL carry its present scopes and the whole catalogue. WHEN the status of the account is not `active`, THE SYSTEM SHALL sign no permission of the catalogue. A permission that the catalogue does not know SHALL be left out. Sign-in SHALL read roles and permissions in the transaction that creates the session, after the lock on the user row. The access token of an account with the role `staff` or `admin` SHALL live at most 15 minutes.
 
 #### Scenario: Staff token: The union of two groups
 - **WHEN** a member of a group with `voucher.view` and `voucher.edit` and of a group with `campaign.view` signs in and later refreshes
-- **THEN** both tokens carry the three permissions, `listing.read` and `search:read`, and nothing else
+- **THEN** both tokens carry the three permissions and the scopes of a visitor, and nothing else
 - **VERIFIED BY**: `contexts/identity/identity/internal/identity/staff_token_test.go` `TestAStaffTokenCarriesTheUnionOfItsGroups`
 
 #### Scenario: Staff token: No group
 - **WHEN** a staff account without a group signs in
-- **THEN** the token carries only `listing.read` and `search:read`
+- **THEN** the token carries only the scopes of a visitor
 - **VERIFIED BY**: `contexts/identity/identity/internal/identity/staff_token_test.go` `TestAStaffMemberWithoutAGroupReadsLikeAVisitor`
 
 #### Scenario: Staff token: The owner holds the catalogue

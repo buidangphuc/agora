@@ -16,6 +16,7 @@ from .payment_service import PaymentService
 from .recommendation_service import RecommendationService
 from .search_service import SearchService
 from .session_service import SessionService
+from .shop_service import ShopService
 from .tracking_service import TrackingService
 
 __all__ = [
@@ -28,6 +29,7 @@ __all__ = [
     "ListingService",
     "SearchService",
     "SessionService",
+    "ShopService",
     "CartService",
     "ChatService",
     "NotificationService",

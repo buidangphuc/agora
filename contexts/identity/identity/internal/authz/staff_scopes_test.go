@@ -30,7 +30,7 @@ func TestStaffPermissionsClashWithNoOtherScope(t *testing.T) {
 }
 
 func TestTheOwnerHoldsTheWholeCatalogue(t *testing.T) {
-	before := []string{"listing.read", "listing.write", "search:read", "search:write", "engagement:read", "engagement:write", "recommendations:read", "ai:use", "admin", "order.admin", "promotion.admin", "eval.label", "eval.admin"}
+	before := []string{"listing.read", "listing.write", "search:read", "search:write", "engagement:read", "engagement:write", "recommendations:read", "ai:use", "admin", "order.admin", "promotion.admin", "eval.label", "eval.admin", "shop.read", "shop.write"}
 	got := authz.ScopesForUser([]string{authz.RoleAdmin}, "active", nil)
 	want := append(slices.Clone(before), staffperm.All()...)
 	if !slices.Equal(sortedScopes(got), sortedScopes(want)) {
@@ -40,7 +40,7 @@ func TestTheOwnerHoldsTheWholeCatalogue(t *testing.T) {
 
 func TestOnlyAnActiveAccountHasStaffPermissions(t *testing.T) {
 	groups := []string{staffperm.VoucherView, staffperm.VoucherEdit}
-	visitor := []string{"listing.read", "search:read"}
+	visitor := []string{"listing.read", "search:read", "shop.read"}
 	for _, status := range []string{"restricted", "suspended", "banned", "", "Active", "unknown"} {
 		if got := authz.ScopesForUser([]string{authz.RoleStaff}, status, groups); !slices.Equal(sortedScopes(got), visitor) {
 			t.Errorf("staff with status %q = %v, want %v", status, got, visitor)
@@ -59,7 +59,7 @@ func TestOnlyAnActiveAccountHasStaffPermissions(t *testing.T) {
 func TestAStaffScopeListIsTheVisitorPlusTheGroups(t *testing.T) {
 	got := authz.ScopesForUser([]string{authz.RoleStaff}, "active",
 		[]string{"voucher.view", "voucher.view", "voucher.fly", "admin", "audit.write", staffperm.StaffManage})
-	want := []string{"listing.read", "search:read", "voucher.view"}
+	want := []string{"listing.read", "search:read", "shop.read", "voucher.view"}
 	if !slices.Equal(sortedScopes(got), want) {
 		t.Errorf("scopes = %v, want %v", got, want)
 	}

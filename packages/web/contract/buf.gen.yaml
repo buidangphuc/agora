@@ -29,4 +29,5 @@ inputs:
       - ../../../contracts/platform/referral/v1
       - ../../../contracts/platform/search/v1
       - ../../../contracts/platform/sharing/v1
+      - ../../../contracts/platform/shop/v1
       - ../../../contracts/platform/verification/v1

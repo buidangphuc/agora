@@ -667,7 +667,10 @@ func TestLoginRestrictedSellerNoListingWrite(t *testing.T) { // Login enforcemen
 	if hasScope(res.Scopes, "listing.write") {
 		t.Fatalf("restricted scopes contain listing.write: %v", res.Scopes)
 	}
-	for _, s := range []string{"listing.read", "engagement:write", "search:write"} {
+	if hasScope(res.Scopes, "shop.write") {
+		t.Fatalf("restricted scopes contain shop.write: %v", res.Scopes)
+	}
+	for _, s := range []string{"listing.read", "shop.read", "engagement:write", "search:write"} {
 		if !hasScope(res.Scopes, s) {
 			t.Fatalf("missing scope %s in %v", s, res.Scopes)
 		}

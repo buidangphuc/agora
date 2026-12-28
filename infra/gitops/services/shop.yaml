@@ -1,0 +1,27 @@
+name: shop
+containerPort: 50068
+service:
+  port: 50068
+grpcPort: 50068          # native gRPC health probes (grpc.health.v1.Health)
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 250m
+    memory: 256Mi
+env:
+  GRPC_PORT: "50068"
+  # audit sink: a suspension fails closed (Unavailable) without it.
+  UPSTREAM_AUDIT_ADDR: "audit:50066"
+  STORAGE_ENDPOINT: "minio:9000"
+probes:
+  livenessService: liveness
+migrate:
+  enabled: true
+  image: agora-shop-migrations
+secrets:
+  enabled: true
+  keys: [DATABASE_URL, STORAGE_ACCESS_KEY, STORAGE_SECRET_KEY]
+networkPolicy:
+  allowFrom: [gateway]
