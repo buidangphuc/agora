@@ -2,7 +2,7 @@
 
 ### Requirement: listing keeps a copy of each shop
 
-`listing` SHALL read `shop.events` from the start of the topic in the group `listing.shop` with the dead letters `shop.events.listing.dlq`, and SHALL store shop id, owner id, status, province and version of each shop. `ShopChanged` SHALL be applied in one transaction under the lock of the seller: nothing for an erased seller, nothing when the stored version is the same or newer; otherwise the copy is written and every listing and bundle of the owner without a shop gets the shop id. Status, moderation reason and time of change of a listing SHALL stay as they are, and no `ListingChanged` SHALL be sent. `ShopErased` SHALL delete the copy and the featured products. The erasure of a seller SHALL delete both too.
+`listing` SHALL read `shop.events` from the start of the topic in the group `listing.shop` with the dead letters `shop.events.listing.dlq`, and SHALL store shop id, owner id, status, province and version of each shop. `ShopChanged` SHALL be applied in one transaction under the lock of the seller: nothing for an erased seller, nothing when the stored version is newer; the copy is written when the version is newer than the stored one, and every listing and bundle of the owner without a shop gets the shop id, also when the same version arrives again. Status, moderation reason and time of change of a listing SHALL stay as they are, and no `ListingChanged` SHALL be sent. `ShopErased` SHALL delete the copy and the featured products. The erasure of a seller SHALL delete both too.
 
 #### Scenario: Shop copy: Applied once and in order
 - **WHEN** versions 1, 3, 2 and 3 again arrive for one shop

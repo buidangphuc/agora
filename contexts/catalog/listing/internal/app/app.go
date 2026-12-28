@@ -32,6 +32,7 @@ import (
 	auditv1 "github.com/buidangphuc/agora/packages/go/gen/platform/audit/v1"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
+	shopv1 "github.com/buidangphuc/agora/packages/go/gen/platform/shop/v1"
 )
 
 const (
@@ -39,6 +40,7 @@ const (
 	servicePrincipal   = "service-listing"
 	auditScope         = "audit.write"
 	promotionScope     = "promotion.read"
+	shopScope          = "shop.read"
 	outboxTable        = "outbox_events"
 	publishedRetention = 7 * 24 * time.Hour
 	closeGrace         = 2 * time.Second
@@ -134,17 +136,29 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	stack.Push(func(context.Context) error { return promoConn.Close() })
 	entitlements := listing.NewGRPCEntitlements(promotionv1.NewSubscriptionServiceClient(promoConn))
 
+	fp, err := kafkax.NewFingerprinter(s.LogKeyFP.Secret)
+	if err != nil {
+		return fmt.Errorf("kafka: %w", err)
+	}
+	shopConn, err := upstream.NewClient(s.Upstream.ShopAddr, upstream.AsService(servicePrincipal, shopScope))
+	if err != nil {
+		return fmt.Errorf("dial shop at %s: %w", s.Upstream.ShopAddr, err)
+	}
+	stack.Push(func(context.Context) error { return shopConn.Close() })
+
 	repo := store.NewPostgresListingRepository(pool).WithStockEvents(outStore, rpc.NewStockEventBuilder())
+	linker := listing.NewShopLinker(repo, shopv1.NewShopServiceClient(shopConn), fp, logger)
 	svc := listing.NewListingServiceWithOutbox(repo, store.NewPgTxWriter(pool, outStore)).
 		WithAudit(gate).
 		WithEntitlements(entitlements).
 		WithScreener(kw, aiClient).
+		WithShopLinker(linker).
 		WithReservationTTL(s.ReservationTTL(logger))
 	sweeper := listing.NewReservationSweeper(svc, s.ReservationSweepInterval(logger), logger)
 
 	h := rpc.NewListingHandler(svc, store.NewPostgresCategoryRepository(pool), objects.NewS3Storage(s.Storage)).
 		WithStorefront(listing.NewStorefrontService(store.NewPostgresStorefrontRepository(pool), objects.PublicBase(s.Storage)).WithListings(repo).WithEntitlements(entitlements)).
-		WithBundles(listing.NewBundleService(store.NewPostgresBundleRepository(pool), repo))
+		WithBundles(listing.NewBundleService(store.NewPostgresBundleRepository(pool), repo).WithShopLinker(linker))
 
 	srv := grpcx.NewServer(grpcx.ServerOptions{Config: s.GRPC, Logger: logger, Health: health})
 	listingv1.RegisterListingServiceServer(srv, h)
@@ -166,10 +180,6 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		return err
 	}
 
-	fp, err := kafkax.NewFingerprinter(s.LogKeyFP.Secret)
-	if err != nil {
-		return fmt.Errorf("kafka: %w", err)
-	}
 	client, err := kafkax.NewConsumerClient(s.Kafka, s.Events.IdentityGroup, []string{s.Events.IdentityTopic}, kgo.AllowAutoTopicCreation())
 	if err != nil {
 		return err

@@ -18,6 +18,7 @@ env:
   # publish goes to pending_review.
   UPSTREAM_AI_ADDR: "ai:50060"
   UPSTREAM_PROMOTION_ADDR: "promotion:50061"
+  UPSTREAM_SHOP_ADDR: "shop:50068"
 probes:
   livenessService: liveness
 migrate:

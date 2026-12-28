@@ -119,7 +119,8 @@ type ListingService struct {
 	kw KeywordMatcher
 	ai Screener
 	// ent resolves the seller plan limits for the create cap.
-	ent EntitlementsPort
+	ent   EntitlementsPort
+	shops *ShopLinker
 }
 
 // WithScreener wires the keyword matcher and the AI screener (either may be nil;
@@ -127,6 +128,11 @@ type ListingService struct {
 func (s *ListingService) WithScreener(kw KeywordMatcher, ai Screener) *ListingService {
 	s.kw = kw
 	s.ai = ai
+	return s
+}
+
+func (s *ListingService) WithShopLinker(l *ShopLinker) *ListingService {
+	s.shops = l
 	return s
 }
 
@@ -225,6 +231,7 @@ func (s *ListingService) Create(ctx context.Context, l store.Listing, ownerID st
 	if err != nil {
 		return store.Listing{}, err
 	}
+	s.shops.Ensure(ctx, ownerID)
 	return s.repo.CreateCapped(ctx, l, limit)
 }
 
@@ -278,6 +285,7 @@ func (s *ListingService) CreateWithEvent(ctx context.Context, l store.Listing, o
 	if err != nil {
 		return store.Listing{}, err
 	}
+	s.shops.Ensure(ctx, ownerID)
 	if s.tx == nil {
 		return s.repo.CreateCapped(ctx, l, limit)
 	}

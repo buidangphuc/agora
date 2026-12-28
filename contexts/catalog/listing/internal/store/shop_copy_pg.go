@@ -68,3 +68,11 @@ func (r *PostgresListingRepository) shopTx(ctx context.Context, ownerID string, 
 	}
 	return nil
 }
+
+func (r *PostgresListingRepository) HasShop(ctx context.Context, ownerID string) (bool, error) {
+	var found bool
+	if err := r.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM shops_copy WHERE owner_id = $1)`, ownerID).Scan(&found); err != nil {
+		return false, fmt.Errorf("look up shop copy: %w", err)
+	}
+	return found, nil
+}

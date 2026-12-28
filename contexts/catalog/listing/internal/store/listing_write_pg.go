@@ -16,8 +16,8 @@ func (r *PostgresListingRepository) Create(ctx context.Context, l Listing) (List
 
 // createListing inserts a listing + variants over any DBTX (pool or tx).
 func createListing(ctx context.Context, q DBTX, l Listing) (Listing, error) {
-	const sql = `INSERT INTO listings (id, title, description, price, currency, status, seller_id, image_keys, category_id, stock, screen_flags, submitted_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+	const sql = `INSERT INTO listings (id, title, description, price, currency, status, seller_id, image_keys, category_id, stock, screen_flags, submitted_at, shop_id)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, (SELECT shop_id FROM shops_copy WHERE owner_id = $7))
 		RETURNING ` + listingColumns
 	var out Listing
 	imageKeys := l.ImageKeys

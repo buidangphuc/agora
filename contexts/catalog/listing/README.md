@@ -33,7 +33,7 @@ Reservation lifecycle (spec `inventory-reservations`, ADR-0008): `active → com
 
 Also serves gRPC health, and reflection when `GRPC_REFLECTION_ENABLED=true` (refused unless `ENV` is `local` or `test`).
 
-Callers (root compose): `gateway` (`UPSTREAM_LISTING_ADDR`), `order`, `promotion`, `chat` and `notification` (`UPSTREAM_LISTING_ADDR`), and `ai` (`ASSISTANT_LISTING_ADDR`). Upstream calls: `audit` (`UPSTREAM_AUDIT_ADDR`), ai `ScreenListing` (`UPSTREAM_AI_ADDR`, fails safe to no verdict) and `promotion` `SubscriptionService/GetEntitlements` (`UPSTREAM_PROMOTION_ADDR`, service principal `service-listing`, scope `promotion.read`, fails closed).
+Callers (root compose): `gateway` (`UPSTREAM_LISTING_ADDR`), `order`, `promotion`, `chat` and `notification` (`UPSTREAM_LISTING_ADDR`), and `ai` (`ASSISTANT_LISTING_ADDR`). Upstream calls: `audit` (`UPSTREAM_AUDIT_ADDR`), ai `ScreenListing` (`UPSTREAM_AI_ADDR`, fails safe to no verdict) and `promotion` `SubscriptionService/GetEntitlements` (`UPSTREAM_PROMOTION_ADDR`, service principal `service-listing`, scope `promotion.read`, fails closed) and `shop` `ShopService/GetShop` (`UPSTREAM_SHOP_ADDR`, scope `shop.read`, never refuses a creation).
 
 ## Events
 
@@ -109,6 +109,7 @@ Read in `internal/config/config.go` (struct tags are the source of truth). `make
 | `UPSTREAM_AUDIT_ADDR` | required: `audit` gRPC address (2 s per call, single attempt). Admin listing update/delete are audited (`listing.admin_update` / `listing.admin_delete`) before applying and fail closed with `Unavailable` when audit is down; owner writes are never audited |
 | `UPSTREAM_AI_ADDR` | required: ai gRPC address for listing auto-screening (`ScreenListing`, service principal `service-listing`, scope `ai.classify`). A failed call fails safe: the listing goes to `pending_review` |
 | `UPSTREAM_PROMOTION_ADDR` | required: `promotion` gRPC address; `SubscriptionService.GetEntitlements` (service principal) supplies the seller plan limits `plan_limits.max_listings` / `featured_listings` (`unlimited` or a `count`). Missing or negative limits or a call over 2 s fail closed with `Unavailable` |
+| `UPSTREAM_SHOP_ADDR` | required: `shop` gRPC address; `ShopService.GetShop` by owner (service principal `service-listing`, scope `shop.read`, 2 s) when a product is created and the copy has no shop. A failure only logs a fingerprint; not a readiness check |
 | `UPSTREAM_AI_TIMEOUT_SECONDS` | `2`: per-call screen timeout, single attempt, capped by the inbound deadline |
 | `SCREEN_TERMS_FILE` | empty: embedded prohibited-terms list. When set, the file (one term per line, `#` comments) replaces it; a missing file stops start-up. A term matches as whole words; case, spaces and punctuation do not matter, and accents count unless the words or the term are typed without them |
 | `OTEL_ENABLED` | `false` |

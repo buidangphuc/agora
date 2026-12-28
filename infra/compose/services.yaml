@@ -289,6 +289,7 @@ services:
       UPSTREAM_AUDIT_ADDR: audit:50066
       UPSTREAM_AI_ADDR: ai:50060
       UPSTREAM_PROMOTION_ADDR: promotion:50061
+      UPSTREAM_SHOP_ADDR: shop:50068
       DATABASE_URL: postgres://listing_app:listing_app_pass@postgres:5432/listing_db?sslmode=disable
       GRPC_PORT: "50051"
 
