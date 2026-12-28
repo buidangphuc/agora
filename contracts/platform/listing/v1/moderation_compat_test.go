@@ -169,6 +169,7 @@ var listingExisting = map[string][2]string{
 	"BatchUpdateOffers":    {"BatchUpdateOffersRequest", "BatchUpdateOffersResponse"},
 	"CreateBundle":         {"CreateBundleRequest", "CreateBundleResponse"}, "GetBundle": {"GetBundleRequest", "GetBundleResponse"},
 	"ListBundlesBySeller": {"ListBundlesBySellerRequest", "ListBundlesBySellerResponse"},
+	"SetFeaturedListings": {"SetFeaturedListingsRequest", "SetFeaturedListingsResponse"}, "ListFeaturedListings": {"ListFeaturedListingsRequest", "ListFeaturedListingsResponse"},
 }
 
 // Scenario: Trust contract: Moderation RPCs exist on ListingService
