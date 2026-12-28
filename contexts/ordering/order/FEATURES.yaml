@@ -2256,6 +2256,127 @@ features:
         - "contexts/ordering/order/internal/rpc/staff_access_test.go::TestAnOrderIsNotOpenedWithoutAudit"
     notes: "VERIFIED BY the test above; no e2e scenario."
 
+  - id: order.order-team-rights-filters-and-pages
+    title: "Order list: Filters and pages"
+    persona: admin
+    priority: P1
+    summary: "Order list: Filters and pages (change order-team-rights)"
+    entry_route: /admin/orders
+    services: [order]
+    acceptance:
+      - "When 45 orders are read page by page with each filter"
+      - "Then every order appears once, newest first"
+    tags: [staff, order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/staff_lists_pg_test.go::TestStaffOrdersArePagedAndFiltered"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.order-team-rights-no-contact-data
+    title: "Order list: No contact data"
+    persona: admin
+    priority: P0
+    summary: "Order list: No contact data (change order-team-rights)"
+    entry_route: /admin/orders
+    services: [order]
+    acceptance:
+      - "When a member lists an order with an address"
+      - "Then no field holds the name, phone, address or a title"
+    tags: [staff, order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/staff_lists_test.go::TestTheOrderListHoldsNoContactData"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.order-team-rights-refused-input
+    title: "Order list: Refused input"
+    persona: admin
+    priority: P2
+    summary: "Order list: Refused input (change order-team-rights)"
+    entry_route: /admin/orders
+    services: [order]
+    acceptance:
+      - "When the list gets an unknown cursor, status and a reversed period"
+      - "Then each is INVALID_ARGUMENT"
+    tags: [staff, order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/staff_lists_test.go::TestTheStaffListsRefuseBadFilters"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.order-team-rights-the-plan-of-the-query
+    title: "Order list: The plan of the query"
+    persona: admin
+    priority: P1
+    summary: "Order list: The plan of the query (change order-team-rights)"
+    entry_route: /admin/orders
+    services: [order]
+    acceptance:
+      - "When both lists are explained on 20,000 rows"
+      - "Then no plan reads orders or returns sequentially"
+    tags: [staff, order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/staff_lists_pg_test.go::TestTheStaffListsUseAnIndex"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.order-team-rights-oldest-first-with-its-parts
+    title: "Return queue: Oldest first with its parts"
+    persona: admin
+    priority: P1
+    summary: "Return queue: Oldest first with its parts (change order-team-rights)"
+    entry_route: /admin/orders
+    services: [order]
+    acceptance:
+      - "When 25 returns are read page by page"
+      - "Then each appears once, oldest first, as ListOrderReturns gives it"
+    tags: [staff, order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/staff_lists_pg_test.go::TestStaffReturnsArePagedOldestFirst"
+        - "contexts/ordering/order/internal/rpc/staff_lists_test.go::TestAQueueRowEqualsTheReturnOfTheOrder"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.order-team-rights-a-fixed-number-of-queries
+    title: "Return queue: A fixed number of queries"
+    persona: admin
+    priority: P2
+    summary: "Return queue: A fixed number of queries (change order-team-rights)"
+    entry_route: /admin/orders
+    services: [order]
+    acceptance:
+      - "When a page of 1 and a page of 20 returns are read"
+      - "Then both make the same number of store calls"
+    tags: [staff, order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/staff_lists_test.go::TestAPageOfReturnsNeedsAFixedNumberOfReads"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.order-team-rights-refused
+    title: "Return queue: Refused"
+    persona: admin
+    priority: P0
+    summary: "Return queue: Refused (change order-team-rights)"
+    entry_route: /admin/orders
+    services: [order]
+    acceptance:
+      - "When a member with order.view reads the queue or sends a bad filter"
+      - "Then the call is refused"
+    tags: [staff, order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/staff_lists_test.go::TestTheStaffListsRefuseBadFilters"
+        - "contexts/ordering/order/internal/rpc/staff_access_test.go::TestEachPermissionOpensItsOwnCalls"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: order.ar2-admin-without-order-admin-cannot-force-fail
     title: "An admin token without order.admin cannot force-fail"
     persona: admin
