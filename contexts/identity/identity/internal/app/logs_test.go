@@ -160,7 +160,7 @@ func TestSecretsNeverReachLogsOrSpans(t *testing.T) {
 		secrets[name+" hash"] = sha256Hex(secrets[name])
 	}
 
-	if _, err := identityv1.NewAccountAdminServiceClient(r.conn).SetUserStatus(asUser(ctx, "admin-1", "admin"), &identityv1.SetUserStatusRequest{
+	if _, err := identityv1.NewAccountAdminServiceClient(r.conn).SetUserStatus(asUser(ctx, "admin-1", "admin", "user.set_status"), &identityv1.SetUserStatusRequest{
 		UserId: userID, Status: identityv1.UserStatus_USER_STATUS_SUSPENDED, ReasonCode: "abuse", Note: noteMarker,
 		Until: timestamppb.New(time.Now().Add(time.Hour)),
 	}); err != nil {

@@ -41,7 +41,7 @@ func mdCtx(scopes string) (context.Context, context.CancelFunc) {
 // User enforcement: Listing never exposes credentials and is not audited (served over gRPC for an admin)
 func TestAccountAdminServiceRegistered_AdminCanList(t *testing.T) {
 	c := startAdminServer(t)
-	ctx, cancel := mdCtx("admin")
+	ctx, cancel := mdCtx("admin,user.view")
 	defer cancel()
 	if _, err := c.ListUsers(ctx, &identityv1.ListUsersRequest{}); err != nil {
 		t.Fatalf("ListUsers over the wire: %v", err)
