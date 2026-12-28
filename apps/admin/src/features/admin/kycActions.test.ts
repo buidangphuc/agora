@@ -28,8 +28,8 @@ vi.mock("@fe-platform/session/guest-guard", () => ({
 //     => { ok: true; url: string; expiresAt: string } | { ok: false; error: string }
 //   reviewKycAction(formData: FormData) with fields submissionId, decision ("approve"|"reject"), reason
 //     => { ok: true; message: string } | { ok: false; error: string }
-//   Both: no principal => redirectGuestToLogin("/admin/cases"); no "admin" scope => forbidden message.
-//   Success of review calls revalidatePath("/admin/cases"). Approve sends UNSPECIFIED.
+//   Both: no principal => redirectGuestToLogin("/admin/kyc"); without the permission of the call => forbidden message.
+//   Success of review calls revalidatePath("/admin/kyc"). Approve sends UNSPECIFIED.
 
 const NO_PERM = "Bạn không có quyền thực hiện thao tác này.";
 const BAD_INPUT = "Dữ liệu không hợp lệ; hồ sơ không thay đổi.";
@@ -57,7 +57,7 @@ beforeEach(() => {
   vi.mocked(getPrincipal).mockReturnValue({
     id: "admin-1",
     name: "root",
-    scopes: ["admin"],
+    scopes: ["kyc.view", "kyc.open_document", "kyc.decide"],
   });
   vi.mocked(getKycDocumentUrl).mockResolvedValue({
     status: "ok",
@@ -84,7 +84,7 @@ describe("viewKycDocumentAction", () => {
     await expect(viewKycDocumentAction(viewForm())).rejects.toThrow(
       "NEXT_REDIRECT",
     );
-    expect(redirectGuestToLogin).toHaveBeenCalledWith("/admin/cases");
+    expect(redirectGuestToLogin).toHaveBeenCalledWith("/admin/kyc");
     expect(getKycDocumentUrl).not.toHaveBeenCalled();
   });
 
@@ -211,7 +211,7 @@ describe("reviewKycAction", () => {
       KycRejectReason.UNSPECIFIED,
     );
     expect(revalidatePath).toHaveBeenCalledTimes(1);
-    expect(revalidatePath).toHaveBeenCalledWith("/admin/cases");
+    expect(revalidatePath).toHaveBeenCalledWith("/admin/kyc");
   });
 
   it("KYC queue: Reject with a reason code - reject sends the reason, toasts and revalidates", async () => {
@@ -227,7 +227,7 @@ describe("reviewKycAction", () => {
       "reject",
       KycRejectReason.DOCUMENT_UNREADABLE,
     );
-    expect(revalidatePath).toHaveBeenCalledWith("/admin/cases");
+    expect(revalidatePath).toHaveBeenCalledWith("/admin/kyc");
   });
 
   it("KYC queue: Reviewing your own submission is refused - forbidden from the service shows the self-review message and no refresh", async () => {
@@ -275,5 +275,33 @@ describe("a document that changed after the submission", () => {
     expect(await viewKycDocumentAction(viewForm())).toEqual(refused);
     expect(await reviewKycAction(reviewForm())).toEqual(refused);
     expect(revalidatePath).not.toHaveBeenCalled();
+  });
+});
+
+describe("the permissions of the document actions", () => {
+  it("asks for the permission of each action", async () => {
+    const as = (...scopes: string[]) =>
+      vi.mocked(getPrincipal).mockReturnValue({ id: "m", name: "M", scopes });
+    as("admin", "kyc.view");
+    expect(await viewKycDocumentAction(viewForm())).toEqual({
+      ok: false,
+      error: NO_PERM,
+    });
+    expect(await reviewKycAction(reviewForm())).toEqual({
+      ok: false,
+      error: NO_PERM,
+    });
+    expect(getKycDocumentUrl).not.toHaveBeenCalled();
+    expect(reviewKyc).not.toHaveBeenCalled();
+
+    as("kyc.open_document");
+    expect((await viewKycDocumentAction(viewForm())).ok).toBe(true);
+    expect((await reviewKycAction(reviewForm())).ok).toBe(false);
+    expect(reviewKyc).not.toHaveBeenCalled();
+
+    as("kyc.decide");
+    expect((await reviewKycAction(reviewForm())).ok).toBe(true);
+    expect((await viewKycDocumentAction(viewForm())).ok).toBe(false);
+    expect(getKycDocumentUrl).toHaveBeenCalledTimes(1);
   });
 });

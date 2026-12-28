@@ -3,7 +3,7 @@ import { join, relative } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { PAGES, landingFor, menuFor, startPageFor } from "./areas";
+import { PAGES, guardPath, landingFor, menuFor, startPageFor } from "./areas";
 
 const APP = join(__dirname, "../app");
 const VISITOR = ["listing.read", "search:read"];
@@ -26,6 +26,11 @@ const owner = [
   "return.decide",
   "cod_flag.view",
   "cod_flag.decide",
+  "kyc.view",
+  "kyc.open_document",
+  "kyc.decide",
+  "user.view",
+  "user.set_status",
 ];
 
 const hrefs = (scopes: string[]) =>
@@ -55,6 +60,21 @@ describe("the areas of the admin app", () => {
     expect(menuFor(orders).map((a) => a.area)).toEqual(["Đơn hàng"]);
   });
 
+  it("a verification member and a user member see their own page", () => {
+    const verifier = [...VISITOR, "kyc.view"];
+    const reader = [...VISITOR, "user.view"];
+    expect(hrefs(verifier)).toEqual(["/admin/kyc"]);
+    expect(startPageFor(verifier)).toBe("/admin/kyc");
+    expect(menuFor(verifier)[0]?.area).toBe("Xác minh người bán");
+    expect(menuFor(verifier)[0]?.pages[0]?.label).toBe("Hồ sơ xác minh");
+    expect(hrefs(reader)).toEqual(["/admin/users"]);
+    expect(startPageFor(reader)).toBe("/admin/users");
+    expect(guardPath("/admin/users", verifier)).toBe("deny");
+    expect(guardPath("/admin/kyc", reader)).toBe("deny");
+    expect(guardPath("/admin/kyc", ["admin"])).toBe("deny");
+    expect(guardPath("/admin/users", ["admin"])).toBe("deny");
+  });
+
   it("the owner sees every area", () => {
     expect([...hrefs(owner)].sort()).toEqual(
       [
@@ -66,6 +86,7 @@ describe("the areas of the admin app", () => {
         "/admin/returns",
         "/admin/cod-flags",
         "/admin/payouts",
+        "/admin/kyc",
         "/admin/users",
         "/admin/audit",
         "/admin/vouchers",

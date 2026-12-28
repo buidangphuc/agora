@@ -24,7 +24,7 @@ describe("Users with an erased account", () => {
         users={[user("u-9", "unknown")]}
         nextCursor=""
         filters={{ query: "", status: undefined, cursor: "" }}
-        selfId="admin-1"
+        selfId="admin-1" canSetStatus
       />,
     );
     const row = screen.getByTestId("users-row");
@@ -38,7 +38,7 @@ describe("Users with an erased account", () => {
         users={[user("u-1", "deleted"), user("u-2", "active")]}
         nextCursor=""
         filters={{ query: "", status: undefined, cursor: "" }}
-        selfId="admin-1"
+        selfId="admin-1" canSetStatus
       />,
     );
     const [erased, active] = screen.getAllByTestId("users-row");

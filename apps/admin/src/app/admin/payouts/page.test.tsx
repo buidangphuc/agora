@@ -24,7 +24,7 @@ beforeEach(() => {
   vi.mocked(getPrincipal).mockReturnValue({
     id: "a1",
     name: "root",
-    scopes: ["admin"],
+    scopes: ["admin", "user.view"],
   });
   vi.mocked(getToken).mockReturnValue("tok");
   vi.mocked(listPayouts).mockResolvedValue({
@@ -89,6 +89,39 @@ describe("PayoutsPage", () => {
     for (const button of screen.getAllByRole("button", { name: "Hoàn tất" })) {
       expect(button).toBeEnabled();
     }
+  });
+
+  it("marks a row to check without a link for a person without user.view", async () => {
+    vi.mocked(getPrincipal).mockReturnValue({
+      id: "u1",
+      name: "a",
+      scopes: ["admin"],
+    });
+    vi.mocked(listPayouts).mockResolvedValue({
+      status: "ok",
+      rows: [
+        {
+          id: "p-1",
+          sellerId: "seller-1",
+          amount: 1000,
+          bankCode: "VCB",
+          accountName: "A",
+          accountNumber: "0123456789",
+          status: "PENDING",
+          createdAt: "2026-10-05T17:00:00.000Z",
+          sellerBalance: 0,
+          canComplete: true,
+          sellerBanned: false,
+          xuIncome: 1500000,
+          xuSharePercent: 45.6,
+          needsReview: true,
+        } as never,
+      ],
+      nextCursor: "",
+    });
+    await open();
+    expect(screen.getByText("Cần kiểm tra")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Cần kiểm tra" })).toBeNull();
   });
 
   it("forwards the status and the cursor", async () => {
