@@ -23,5 +23,5 @@
 
 ## 6. Common
 
-- [x] 6.1 Present requirements that name `order.admin`, READMEs, `AGENTS.md`, `FEATURES.yaml`
+- [ ] 6.1 Present requirements that name `order.admin`, READMEs, `AGENTS.md`, `FEATURES.yaml`; open: item 6 of `.claude/agents/auth-scope-reviewer.md`, which needs the user
 - [ ] 6.2 e2e on a feature env or on staging
