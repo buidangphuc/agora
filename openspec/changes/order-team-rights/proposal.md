@@ -17,7 +17,7 @@ An order can be handled only by an owner with `admin` and `order.admin`, and onl
 ### Modified Capabilities
 - `edge-route-policy`
 - `admin-area-navigation` (new in the open change `staff-groups-voucher-team`; this change only adds)
-- `order-read-access`, `order-admin-audit`, `return-refund-settlement`, `audit-query-contract`
+- `order-read-access`, `order-admin-audit`, `return-refund-settlement`, `audit-query-contract`, `order-dispute-refund`, `order-service-runtime`, `order-completion-lookup`
 - `seller-cod-flags` (new in the open change `cod-refund-abuse`)
 
 ## Impact

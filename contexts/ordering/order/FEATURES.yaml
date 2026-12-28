@@ -2381,7 +2381,7 @@ features:
     title: "An admin token without order.admin cannot force-fail"
     persona: admin
     priority: P0
-    summary: "An admin token without order.admin cannot force-fail (authz-residuals-2)."
+    summary: "An admin token without order.admin cannot force-fail (authz-residuals-2, order-team-rights)."
     entry_route: /
     services: [gateway, order, listing]
     preconditions:
@@ -2390,7 +2390,7 @@ features:
     api:
       exercised: [order.v1.ForceFailSaga, order.v1.GetOrder]
     acceptance:
-      - "When a caller whose token carries the `admin` scope but not `order.admin` calls `ForceFailSaga` on a buyer's `Pending` order"
+      - "When a caller whose token carries `admin` and `order.admin` but not `order.force_cancel` calls `ForceFailSaga` on a buyer's `Pending` order"
       - "Then the call fails with `permission_denied` and the order is still `Pending` with its stock still held"
     tags: [security]
     status: not-testable
@@ -2403,7 +2403,7 @@ features:
     title: "An admin token without order.admin cannot read another user's saga"
     persona: admin
     priority: P0
-    summary: "An admin token without order.admin cannot read another user's saga (authz-residuals-2)."
+    summary: "An admin token without order.admin cannot read another user's saga (authz-residuals-2, order-team-rights)."
     entry_route: /
     services: [gateway, order]
     preconditions:
@@ -2412,7 +2412,7 @@ features:
     api:
       exercised: [order.v1.GetSagaState]
     acceptance:
-      - "When a caller whose token carries `admin` but not `order.admin` calls `GetSagaState` on a buyer's order"
+      - "When a caller whose token carries `admin` and `order.admin` but not `order.view` calls `GetSagaState` on a buyer's order"
       - "Then the call fails with `permission_denied`"
     tags: [security]
     status: not-testable
@@ -8394,6 +8394,70 @@ features:
         - "contexts/ordering/order/internal/store/q7_has_completed_order_test.go::TestQ7HasCompletedOrder_Postgres"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: order.has-completed-order-buyer-principal-refused
+    title: "Buyer principal refused"
+    persona: buyer
+    priority: P1
+    summary: "Buyer principal refused (change order-has-completed-order)."
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Buyer principal refused"
+    tags: [order, q7]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/q7_has_completed_order_test.go::TestQ7HasCompletedOrder_CallerAuthorization"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.has-completed-order-admin-refused
+    title: "Admin refused"
+    persona: buyer
+    priority: P1
+    summary: "Admin refused (change order-has-completed-order)."
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Admin refused"
+    tags: [order, q7]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/q7_has_completed_order_test.go::TestQ7HasCompletedOrder_CallerAuthorization"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.has-completed-order-service-without-the-scope-refused
+    title: "Service without the scope refused"
+    persona: buyer
+    priority: P1
+    summary: "Service without the scope refused (change order-has-completed-order)."
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Service without the scope refused"
+    tags: [order, q7]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/q7_has_completed_order_test.go::TestQ7HasCompletedOrder_CallerAuthorization"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.has-completed-order-unauthenticated-call-refused
+    title: "Unauthenticated call refused"
+    persona: buyer
+    priority: P1
+    summary: "Unauthenticated call refused (change order-has-completed-order)."
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Unauthenticated call refused"
+    tags: [order, q7]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/q7_has_completed_order_test.go::TestQ7HasCompletedOrder_CallerAuthorization"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: order.has-completed-order-buyer-with-a-completed-and-a-cancelled-order
     title: "Has completed order: Buyer with a completed and a cancelled order"
     persona: buyer
@@ -11626,7 +11690,7 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When a service principal with scope `order.read`, and an admin principal, call `GetShipmentTracking` by `shipment_id`"
+      - "When a service principal with scope `order.read`, and a member of staff with `order.view`, call `GetShipmentTracking` by `shipment_id`"
       - "Then both receive the shipment"
     tags: [buyer, order, unit]
     status: not-testable
@@ -12646,7 +12710,7 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When an admin with `order.admin` moves the `APPROVED` return of a cash-on-delivery order to `SETTLED_OUTSIDE`"
+      - "When an admin with `return.decide` moves the `APPROVED` return of a cash-on-delivery order to `SETTLED_OUTSIDE`"
       - "Then one `return.admin_status_update` audit event with `to_status` `RETURN_STATUS_SETTLED_OUTSIDE` is written before the change"
     tags: [order, unit]
     status: not-testable
@@ -12927,7 +12991,7 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When an anonymous caller, a seller and an admin without `order.admin` call both RPCs"
+      - "When an anonymous caller, a seller and a caller with `admin` only call both RPCs"
       - "Then the first gets `UNAUTHENTICATED`, the others `PERMISSION_DENIED`, and nothing is audited"
     tags: [cod-refund-claims]
     status: not-testable

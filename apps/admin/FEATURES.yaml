@@ -4349,10 +4349,10 @@ features:
     persona: admin
     priority: P2
     summary: "COD claims: The tab lists the open flags (change cod-refund-abuse)"
-    entry_route: /admin/cases
+    entry_route: /admin/cod-flags
     services: [admin]
     acceptance:
-      - "When an admin opens the tab"
+      - "When an admin opens the page"
       - "Then each row shows the seller, \"5 / 24\", \"21%\", the returns and the link to the user"
     tags: [cod-refund-claims]
     status: not-testable
@@ -4366,7 +4366,7 @@ features:
     persona: admin
     priority: P2
     summary: "COD claims: A note is required (change cod-refund-abuse)"
-    entry_route: /admin/cases
+    entry_route: /admin/cod-flags
     services: [admin]
     acceptance:
       - "When an admin confirms a decision without a note"
@@ -4383,11 +4383,11 @@ features:
     persona: admin
     priority: P2
     summary: "COD claims: A failed list shows a retry text (change cod-refund-abuse)"
-    entry_route: /admin/cases
+    entry_route: /admin/cod-flags
     services: [admin]
     acceptance:
       - "When the gateway does not answer"
-      - "Then the tabs stay and the page shows \"Không tải được danh sách cảnh báo hoàn tiền COD. Vui lòng thử lại sau.\""
+      - "Then the page shows \"Không tải được danh sách cảnh báo hoàn tiền COD. Vui lòng thử lại sau.\""
     tags: [cod-refund-claims]
     status: not-testable
     tests:

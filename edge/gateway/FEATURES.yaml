@@ -2178,7 +2178,7 @@ features:
     persona: admin
     priority: P2
     summary: "COD claims: Anonymous and seller callers are refused at the edge (change cod-refund-abuse)"
-    entry_route: /admin/cases
+    entry_route: /admin/cod-flags
     services: [gateway]
     acceptance:
       - "When a request without a token and a logged-in seller call both RPCs"
@@ -2195,11 +2195,11 @@ features:
     persona: admin
     priority: P2
     summary: "COD claims: The policy entries are pinned (change cod-refund-abuse)"
-    entry_route: /admin/cases
+    entry_route: /admin/cod-flags
     services: [gateway]
     acceptance:
       - "When the pinned-set test compares `adminProcedures` with the expected list"
-      - "Then the list contains both procedures with the scope `admin`"
+      - "Then the list contains both procedures, with `cod_flag.view` and `cod_flag.decide`"
     tags: [cod-refund-claims]
     status: not-testable
     tests:
@@ -2212,7 +2212,7 @@ features:
     persona: admin
     priority: P2
     summary: "COD claims: Only the list is retried (change cod-refund-abuse)"
-    entry_route: /admin/cases
+    entry_route: /admin/cod-flags
     services: [gateway]
     acceptance:
       - "When `order` answers `unavailable` to both RPCs"

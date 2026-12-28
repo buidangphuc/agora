@@ -55,6 +55,7 @@ their own copy with it.
 |---|---|
 | `refusal-reasons.json` | the Go services that send an `ErrorInfo` reason, the three apps |
 | `audit-catalogue.json` | `packages/go/pkg/auditx`, `audit`, every service that writes an audit event, the admin app |
+| `staff-permissions.json` | `packages/go/pkg/staffperm`, `identity`, the admin app |
 | `payout-banks.json` | `payment`, `packages/web/contract` |
 | `facet-groups.json` | the tag classifier of `ai`, the buyer app |
 | `listing-events.json` | the consumers of `listing.events` |
