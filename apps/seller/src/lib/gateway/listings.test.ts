@@ -12,10 +12,10 @@ import {
   createListing,
   getListing,
   getListings,
-  getStorefront,
+  listFeaturedListings,
+  setFeaturedListings,
   listMyListings,
   updateListing,
-  upsertStorefront,
 } from "./listings.js";
 
 vi.mock("./client.js", () => ({ makeClients: vi.fn() }));
@@ -95,41 +95,22 @@ describe("listings gateway wrapper", () => {
   });
 });
 
-describe("storefront display name", () => {
-  const protoStorefront = {
-    sellerId: "s1",
-    slug: "shop-a",
-    bannerUrl: "",
-    tagline: "",
-    featuredListingIds: [],
-    theme: "default",
-    displayName: "Tiem Hoa Nho",
-  };
-
-  it("getStorefront maps displayName", async () => {
-    stub({
-      listing: {
-        getStorefront: vi
-          .fn()
-          .mockResolvedValue({ storefront: protoStorefront }),
-      },
-    });
-    const sf = await getStorefront("s1");
-    expect(sf?.displayName).toBe("Tiem Hoa Nho");
+describe("featured products of a shop", () => {
+  it("listFeaturedListings keeps the order of the ids", async () => {
+    const rpc = vi.fn().mockResolvedValue({ listingIds: ["a", "c", "b"] });
+    stub({ listing: { listFeaturedListings: rpc } });
+    expect(await listFeaturedListings("shop-1")).toEqual(["a", "c", "b"]);
+    expect(rpc).toHaveBeenCalledWith({ shopId: "shop-1" });
   });
 
-  it("upsertStorefront passes displayName to the RPC", async () => {
-    const upsert = vi.fn().mockResolvedValue({ storefront: protoStorefront });
-    stub({ listing: { upsertStorefront: upsert } });
-    const sf = await upsertStorefront({
-      sellerId: "s1",
-      slug: "shop-a",
-      displayName: "Tiem Hoa Nho",
+  it("setFeaturedListings sends the ids in order", async () => {
+    const rpc = vi.fn().mockResolvedValue({ listingIds: ["b", "a"] });
+    stub({ listing: { setFeaturedListings: rpc } });
+    expect(await setFeaturedListings("shop-1", ["b", "a"])).toEqual(["b", "a"]);
+    expect(rpc).toHaveBeenCalledWith({
+      shopId: "shop-1",
+      listingIds: ["b", "a"],
     });
-    expect(upsert.mock.calls[0]?.[0].storefront.displayName).toBe(
-      "Tiem Hoa Nho",
-    );
-    expect(sf.displayName).toBe("Tiem Hoa Nho");
   });
 });
 
@@ -199,40 +180,6 @@ describe("Seller shop UI: listMyListings filters", () => {
       page: { cursor: "", pageSize: 20 },
       statuses: [],
       query: "",
-    });
-  });
-
-  it("Seller shop UI: saving sends the full storefront once - upsertStorefront maps every branding field", async () => {
-    const upsert = vi.fn().mockResolvedValue({
-      storefront: {
-        sellerId: "s1",
-        slug: "shop-a",
-        bannerUrl: "b.png",
-        tagline: "Hoa",
-        featuredListingIds: ["a", "c", "b"],
-        theme: "dark",
-        displayName: "Tiem",
-      },
-    });
-    stub({ listing: { upsertStorefront: upsert } });
-    await upsertStorefront({
-      sellerId: "s1",
-      slug: "shop-a",
-      bannerUrl: "b.png",
-      tagline: "Hoa",
-      featuredListingIds: ["a", "c", "b"],
-      theme: "dark",
-      displayName: "Tiem",
-    });
-    expect(upsert).toHaveBeenCalledTimes(1);
-    expect(upsert.mock.calls[0]?.[0].storefront).toEqual({
-      sellerId: "s1",
-      slug: "shop-a",
-      bannerUrl: "b.png",
-      tagline: "Hoa",
-      featuredListingIds: ["a", "c", "b"],
-      theme: "dark",
-      displayName: "Tiem",
     });
   });
 });

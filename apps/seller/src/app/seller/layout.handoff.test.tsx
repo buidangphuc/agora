@@ -45,4 +45,18 @@ describe("seller layout buyer storefront link", () => {
       0,
     );
   });
+
+  it("links the shop card to the shop id", async () => {
+    vi.mocked(batchGetShops).mockResolvedValue(
+      new Map([["zxcvbn123456", { shopId: "shop-42", name: "Tiệm" }]]),
+    );
+    render(await SellerLayout({ children: null }));
+    const links = screen.getAllByRole("link", {
+      name: "Xem gian hàng công khai",
+    });
+    expect(links[0]).toHaveAttribute(
+      "href",
+      "http://localhost:3000/shop/shop-42",
+    );
+  });
 });

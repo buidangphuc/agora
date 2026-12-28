@@ -8,10 +8,10 @@ import { saveListingAction } from "@/features/listing/actions";
 import { replyToReviewAction } from "@/features/reviews/actions";
 import {
   requestPayoutAction,
-  upsertStorefrontAction,
+  updateShopAction,
 } from "@/features/seller/actions";
 import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
-import { createListing, upsertStorefront } from "@/lib/gateway/listings";
+import { createListing, setFeaturedListings } from "@/lib/gateway/listings";
 import { requestPayout } from "@/lib/gateway/payment";
 import { replyToReview } from "@/lib/gateway/reviews";
 import { getPrincipal } from "@/lib/gateway/session";
@@ -22,9 +22,9 @@ import { sellerOrderError } from "./refusals";
 vi.mock("@/lib/gateway/ai", () => ({ magicListing: vi.fn() }));
 vi.mock("@/lib/gateway/listings", () => ({
   createListing: vi.fn(),
-  getStorefront: vi.fn(),
-  upsertStorefront: vi.fn(),
+  setFeaturedListings: vi.fn(),
 }));
+vi.mock("@/lib/gateway/shop-owner", () => ({ updateShop: vi.fn() }));
 vi.mock("@/lib/gateway/orders", () => ({ updateReturnStatus: vi.fn() }));
 vi.mock("@/lib/gateway/payment", () => ({ requestPayout: vi.fn() }));
 vi.mock("@/lib/gateway/promotion", () => ({ createCampaign: vi.fn() }));
@@ -89,8 +89,18 @@ async function storefrontText(err: ConnectError) {
     name: "S",
     scopes: ["listing.write"],
   });
-  vi.mocked(upsertStorefront).mockRejectedValue(err);
-  const res = await upsertStorefrontAction({ featuredListingIds: ["l1"] });
+  vi.mocked(setFeaturedListings).mockRejectedValue(err);
+  const shop = {
+    shopId: "s",
+    version: 1,
+    name: "S",
+    province: 1,
+    wardCode: "00008",
+    tagline: "",
+    theme: "default" as const,
+    featured: [],
+  };
+  const res = await updateShopAction(shop, { ...shop, featured: ["l1"] });
   return res.ok ? "" : res.error;
 }
 

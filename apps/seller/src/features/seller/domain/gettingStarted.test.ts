@@ -6,18 +6,14 @@ type Sources = Parameters<typeof deriveGettingStarted>[0];
 
 const NEVER = new Promise<never>(() => {});
 
-const FULL_STOREFRONT = {
-  displayName: "Shop An",
-  bannerUrl: "https://cdn/b.png",
-};
-const EMPTY_STOREFRONT = { displayName: "", bannerUrl: "" };
+const FULL_SHOP = { bannerUrl: "https://cdn/b.png" };
 const ONE = { ok: true as const, items: [{ id: "x" }], nextCursor: "" };
 const NONE = { ok: true as const, items: [], nextCursor: "" };
 const DOWN = { ok: false as const, code: "unavailable", message: "down" };
 
 function sources(over: Partial<Record<keyof Sources, unknown>> = {}): Sources {
   const base = {
-    storefront: async () => EMPTY_STOREFRONT,
+    shop: async () => null,
     listings: async () => ({ items: [], nextCursor: "", total: 0 }),
     vouchers: async () => NONE,
     campaigns: async () => NONE,
@@ -60,7 +56,7 @@ describe("deriveGettingStarted", () => {
   it("marks steps from storefront, listing and promotion data", async () => {
     const r = await deriveGettingStarted(
       sources({
-        storefront: async () => ({ displayName: "Shop An", bannerUrl: "" }),
+        shop: async () => ({ bannerUrl: "" }),
         listings: async () => ({
           items: [{ id: "l1" }],
           nextCursor: "",
@@ -76,7 +72,7 @@ describe("deriveGettingStarted", () => {
   it("allDone is true only when all four steps are done", async () => {
     const r = await deriveGettingStarted(
       sources({
-        storefront: async () => FULL_STOREFRONT,
+        shop: async () => FULL_SHOP,
         listings: async () => ({
           items: [{ id: "l1" }],
           nextCursor: "",
@@ -105,7 +101,7 @@ describe("deriveGettingStarted", () => {
   it("missing storefront is not done not unknown", async () => {
     const r = await deriveGettingStarted(
       sources({
-        storefront: async () => null,
+        shop: async () => null,
         listings: async () => ({
           items: [{ id: "l1" }],
           nextCursor: "",
@@ -145,7 +141,7 @@ describe("deriveGettingStarted", () => {
   it("a failing listings source makes only step 3 unknown", async () => {
     const r = await deriveGettingStarted(
       sources({
-        storefront: async () => FULL_STOREFRONT,
+        shop: async () => FULL_SHOP,
         listings: async () => {
           throw new Error("unavailable");
         },
@@ -159,7 +155,7 @@ describe("deriveGettingStarted", () => {
   it("a failing storefront source makes steps 1 and 2 unknown", async () => {
     const r = await deriveGettingStarted(
       sources({
-        storefront: async () => {
+        shop: async () => {
           throw new Error("unavailable");
         },
       }),
@@ -169,7 +165,7 @@ describe("deriveGettingStarted", () => {
 
   it("a source slower than 3s becomes unknown", async () => {
     let settled = false;
-    const p = deriveGettingStarted(sources({ storefront: () => NEVER })).then(
+    const p = deriveGettingStarted(sources({ shop: () => NEVER })).then(
       (r) => {
         settled = true;
         return r;
@@ -186,7 +182,7 @@ describe("deriveGettingStarted", () => {
   it("sources run in parallel each capped at 3s", async () => {
     const p = deriveGettingStarted(
       sources({
-        storefront: () => NEVER,
+        shop: () => NEVER,
         listings: () => NEVER,
         vouchers: () => NEVER,
       }),
