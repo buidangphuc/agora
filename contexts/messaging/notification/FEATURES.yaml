@@ -219,17 +219,17 @@ features:
     api:
       exercised: [chat.v1.SendMessage, listing.v1.BatchGetStorefronts, identity.v1.GetPublicProfiles, notification.v1.ListNotifications]
     acceptance:
-      - Given a seller whose shop display name is "Nhà Sách An Nhiên"
+      - Given a seller whose shop is named "Nhà Sách An Nhiên"
       - When the seller replies in a chat thread
       - Then the buyer's chat notification title contains the shop name
     tags: [buyer, seller]
     status: not-testable
     tests:
       unit:
-        - "contexts/messaging/notification/internal/names/fallback_test.go::TestAnUnusableShopNameFallsBackToTheSellersOwnProfile"
+        - "contexts/messaging/notification/internal/names/fallback_test.go::TestAnUnusableShopNameFallsBackToTheShopLabel"
       contract:
         - "contexts/messaging/notification/internal/names/names_test.go::TestResolve_SellerGetsShopName"
-        - "contexts/catalog/listing/internal/rpc/storefront_test.go::TestBatchGetStorefronts"
+        - "contexts/messaging/notification/internal/names/names_test.go::TestASellerIsNamedByTheShop"
         - "contexts/messaging/notification/internal/names/names_test.go::TestResolverSendsReadOnlyServicePrincipal"
       integration:
         - "contexts/messaging/notification/internal/events/chat_test.go::TestChat_TitleUsesResolvedName"
@@ -353,7 +353,7 @@ features:
       integration:
         - "contexts/messaging/notification/internal/events/chat_test.go::TestChat_LookupFailureStillNotifies"
       unit:
-        - "contexts/messaging/notification/internal/names/names_test.go::TestResolve_UnreachableUpstreamYieldsEmpty"
+        - "contexts/messaging/notification/internal/names/names_test.go::TestResolve_UnreachableUpstream"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.a-shipment-without-a-tracking-code-names-the-order-instead
