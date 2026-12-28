@@ -112,3 +112,8 @@ The onboarding screen SHALL have a required field "Tên shop" that says that buy
 - **WHEN** a freshly registered buyer accepts the terms in the browser with a shop name
 - **THEN** the shop page of the buyer app shows that name instead of "Shop #"
 - **VERIFIED BY**: `e2e/tests/e2e/features/frontend/seller_onboarding_ui.feature` `Seller onboarding UI: a buyer becomes a seller in the browser`
+
+#### Scenario: First shop name: A stored shop keeps its other fields
+- **WHEN** the account already has a shop and the buyer accepts the terms
+- **THEN** `CreateShop` answers with the stored shop with `created` false and changes nothing of it
+- **VERIFIED BY**: `contexts/shop/shop/internal/rpc/create_shop_test.go` `TestASellerOpensAShop`

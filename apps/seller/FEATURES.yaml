@@ -2902,6 +2902,23 @@ features:
         - "apps/seller/src/features/seller/onboarding.test.ts::sends a seller without a shop to the shop page"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: seller-onboarding-ui.first-shop-name-a-stored-shop-keeps-its-other-fields
+    title: "First shop name: A stored shop keeps its other fields"
+    persona: buyer
+    priority: P1
+    summary: "First shop name: A stored shop keeps its other fields (change first-shop-name)"
+    entry_route: /seller/new
+    services: [seller, gateway, identity, shop]
+    acceptance:
+      - "When the account already has a shop and the buyer accepts the terms"
+      - "Then `CreateShop` answers with the stored shop with `created` false and changes nothing of it"
+    tags: [first-shop-name]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/shop/shop/internal/rpc/create_shop_test.go::TestASellerOpensAShop"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: seller-onboarding-ui.first-shop-name-the-shop-page-shows-the-chosen-name
     title: "First shop name: The shop page shows the chosen name"
     persona: buyer
