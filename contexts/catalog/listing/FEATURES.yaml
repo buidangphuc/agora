@@ -203,6 +203,67 @@ features:
     status: automated
     covered_by: "ops/shop_down.feature::Shop is down: A buyer still orders"
 
+  - id: listing.selling-rule
+    title: One decision says whether a seller may sell
+    persona: seller
+    priority: P1
+    summary: >-
+      No way to published leaves a listing on sale when the account is held or the shop is not active.
+    entry_route: "/seller/shop"
+    services: [listing]
+    acceptance:
+      - "No way to published leaves a listing on sale when the account is held or the shop is not active."
+    tags: [seller, shop]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/selling_rule_pg_test.go::TestPublishAndCloseLeaveNothingOnSale"
+        - "contexts/catalog/listing/internal/store/selling_rule_pg_test.go::TestApproveAndCloseLeaveNothingOnSale"
+        - "contexts/catalog/listing/internal/listing/selling_rule_test.go::TestAClosedShopPublishesNothing"
+        - "contexts/catalog/listing/internal/store/selling_rule_pg_test.go::TestAnApprovalInAClosedShopWaits"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.shop-hold
+    title: A shop that is not active stops its products
+    persona: seller
+    priority: P1
+    summary: >-
+      Closing or suspending a shop holds the published listings and reopening returns them, apart from an account hold.
+    entry_route: "/seller/shop"
+    services: [listing]
+    acceptance:
+      - "Closing or suspending a shop holds the published listings and reopening returns them, apart from an account hold."
+    tags: [seller, shop]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/selling_rule_pg_test.go::TestClosingHoldsOnlyWhatIsOnSale"
+        - "contexts/catalog/listing/internal/store/selling_rule_pg_test.go::TestAnOldShopEventReleasesNothing"
+        - "contexts/catalog/listing/internal/store/selling_rule_pg_test.go::TestAShopLargerThanABatchIsHeld"
+        - "contexts/catalog/listing/internal/store/selling_rule_pg_test.go::TestTwoReasonsEndOneAtATime"
+        - "contexts/catalog/listing/internal/store/selling_rule_pg_test.go::TestReopeningDoesNotLiftABan"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.shop-held-writes
+    title: Work on a held listing
+    persona: seller
+    priority: P1
+    summary: >-
+      The owner edits a listing held only for its shop, a ban locks it, and staff reject or ban any held listing.
+    entry_route: "/seller/shop"
+    services: [listing]
+    acceptance:
+      - "The owner edits a listing held only for its shop, a ban locks it, and staff reject or ban any held listing."
+    tags: [seller, shop]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/listing/selling_rule_test.go::TestAListingHeldByTheShopCanBeEdited"
+        - "contexts/catalog/listing/internal/listing/selling_rule_test.go::TestABanStillLocksAHeldListing"
+        - "contexts/catalog/listing/internal/store/selling_rule_pg_test.go::TestABannedListingStaysBannedAfterReopening"
+        - "contexts/catalog/listing/internal/rpc/moderation_test.go::TestTheShopReasonIsReservedForTheServer"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: listing.shop-display-name
     title: Seller shop display name and batch lookup
     persona: seller
@@ -6452,22 +6513,22 @@ features:
         - "contexts/catalog/listing/internal/listing/shop_link_test.go::TestAnUnknownShopIsLookedUpOnce"
     notes: "VERIFIED BY `contexts/catalog/listing/internal/listing/shop_link_test.go` `TestAnUnknownShopIsLookedUpOnce`"
 
-  - id: listing-shop-link.nothing-is-refused
-    title: "Product and shop: Nothing is refused"
+  - id: listing-shop-link.no-shop-no-product
+    title: "Product and shop: No shop, no product"
     persona: seller
     priority: P2
-    summary: "Scenario of change shop-on-listings, capability listing-shop-link."
+    summary: "Scenario of change shop-rules, capability listing-shop-link."
     entry_route: /
     services: [listing]
     acceptance:
-      - "When the seller has no shop, and when `shop` does not answer"
-      - "Then the listing is created without a shop id within 3 seconds, and gets it with the first event"
-    tags: [shop-on-listings]
+      - "When a seller without a shop creates a listing or a bundle, and when `shop` does not answer"
+      - "Then the call fails with SHOP_REQUIRED, or with UNAVAILABLE within 3 seconds, and nothing is stored"
+    tags: [shop-rules]
     status: not-testable
     tests:
       unit:
-        - "contexts/catalog/listing/internal/listing/shop_link_test.go::TestAProductWithoutAShopIsStillCreated"
-    notes: "VERIFIED BY `contexts/catalog/listing/internal/listing/shop_link_test.go` `TestAProductWithoutAShopIsStillCreated`"
+        - "contexts/catalog/listing/internal/listing/shop_link_test.go::TestAProductWithoutAShopIsRefused"
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/listing/shop_link_test.go` `TestAProductWithoutAShopIsRefused`"
 
   - id: listing-shop-link.event-and-creation-at-once
     title: "Product and shop: Event and creation at once"

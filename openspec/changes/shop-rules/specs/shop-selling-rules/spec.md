@@ -6,7 +6,7 @@
 
 #### Scenario: Selling rule: Publish and close at the same moment
 - **WHEN** 20 drafts are published while the shop is being closed, repeated 10 times
-- **THEN** afterwards no listing of the seller is `published`
+- **THEN** afterwards no listing of the seller is `published`, and a publish that comes too late fails
 - **VERIFIED BY**: `contexts/catalog/listing/internal/store/selling_rule_pg_test.go` `TestPublishAndCloseLeaveNothingOnSale`
 
 #### Scenario: Selling rule: Approve and close at the same moment
@@ -44,7 +44,7 @@ A held listing SHALL keep one prior status and SHALL return only when neither th
 
 #### Scenario: Two reasons: Ban, close, lift the ban, reopen
 - **WHEN** a seller with a published and a waiting listing is banned, closes the shop, is restored, and reopens
-- **THEN** after the restore the first is `held` with `shop_not_active` and the second is `pending_review`, and after the reopening the first is `published`
+- **THEN** after the restore the first is not on sale: it is `held` with `shop_not_active` and the second is `pending_review`, and after the reopening the first is `published`
 - **VERIFIED BY**: `contexts/catalog/listing/internal/store/selling_rule_pg_test.go` `TestTwoReasonsEndOneAtATime`
 
 #### Scenario: Two reasons: Close, ban, reopen, lift the ban

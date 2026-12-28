@@ -6,7 +6,7 @@
 
 #### Scenario: Shop status: Close and reopen
 - **WHEN** the owner closes the shop, cancels once and confirms once, and then reopens
-- **THEN** one call closes and one reopens, and the page shows the new status each time
+- **THEN** one call closes and one reopens, and a cancelled confirmation does not call; the page shows the new status each time
 - **VERIFIED BY**: `apps/seller/src/features/seller/ShopStatusCard.test.tsx` `closes after a confirmation and reopens`
 
 #### Scenario: Shop status: Suspended
@@ -39,7 +39,7 @@ The page of a shop that is closed or suspended SHALL show its name and "C·ª≠a h√
 
 #### Scenario: Shop page: Not active
 - **WHEN** a visitor opens the page of a closed and of a suspended shop
-- **THEN** both show the same text and no reason, and the page has `noindex`
+- **THEN** both show the same text and no reason, and the page has `noindex`, so it is not indexed
 - **VERIFIED BY**: `apps/buyer/src/app/(shop)/shop/[id]/page.test.tsx` `says that a shop is not active without a reason`
 
 ### Requirement: Staff search and suspend shops
@@ -72,5 +72,5 @@ A checkout, from the product page to a paid order, SHALL pass while `shop` is st
 
 #### Scenario: Shop is down: Checkout
 - **WHEN** `shop` is stopped and a buyer opens a product and orders it
-- **THEN** the page shows the fallback name and the order is placed
+- **THEN** the checkout does not fail: the page shows the fallback name and the order is placed
 - **VERIFIED BY**: `e2e/tests/e2e/features/ops/shop_down.feature` `Shop is down: A buyer still orders`

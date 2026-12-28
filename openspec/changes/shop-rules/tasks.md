@@ -1,13 +1,13 @@
 ## 1. Contract and e2e first
 
-- [ ] 1.1 `MODERATION_REASON_SHOP_NOT_ACTIVE = 9`
-- [ ] 1.2 `shop/shop_rules.feature`, `ops/shop_down.feature`
+- [x] 1.1 `MODERATION_REASON_SHOP_NOT_ACTIVE = 9`
+- [x] 1.2 `shop/shop_rules.feature`, `ops/shop_down.feature`
 
 ## 2. listing
 
-- [ ] 2.1 Red, then code: the selling rule; hold and return for shop and account through one function
-- [ ] 2.2 Red, then code: refusals `SHOP_REQUIRED`, `SHOP_NOT_SELLING`; approval in a shop that is not active
-- [ ] 2.3 Red, then code: owner edits a listing held by the shop; staff reject and ban held listings
+- [x] 2.1 Red, then code: the selling rule; hold and return for shop and account through one function
+- [x] 2.2 Red, then code: refusals `SHOP_REQUIRED`, `SHOP_NOT_SELLING`; approval in a shop that is not active
+- [x] 2.3 Red, then code: owner edits a listing held by the shop; staff reject and ban held listings
 
 ## 3. promotion and notification
 
