@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
-from playwright.sync_api import Locator
+from playwright.sync_api import Locator, Page
 
 from src.constants import routes
 from src.core.base_page import BasePage
+
+
+def choose_unit(page: Page, field: str, typed: str, option: str) -> None:
+    page.get_by_role("combobox", name=field, exact=True).fill(typed)
+    page.get_by_role("option", name=option, exact=True).click()
 
 
 class AddressesPage(BasePage):
@@ -33,13 +38,9 @@ class AddressesPage(BasePage):
         self.page.fill('input[name="recipientName"]', recipient)
         self.page.fill('input[name="phone"]', phone)
         self.page.fill('input[name="street"]', "123 Đường Test")
-        self._choose_unit("Tỉnh / Thành phố", "ho chi minh", "Hồ Chí Minh")
-        self._choose_unit("Phường / Xã", "sai gon", "Phường Sài Gòn")
+        choose_unit(self.page, "Tỉnh / Thành phố", "ho chi minh", "Hồ Chí Minh")
+        choose_unit(self.page, "Phường / Xã", "sai gon", "Phường Sài Gòn")
         self.save_button.click()
-
-    def _choose_unit(self, field: str, typed: str, option: str) -> None:
-        self.page.get_by_role("combobox", name=field, exact=True).fill(typed)
-        self.page.get_by_role("option", name=option, exact=True).click()
 
     # ── Card list, delete confirmation (ui-phase-account) ────────────────
 

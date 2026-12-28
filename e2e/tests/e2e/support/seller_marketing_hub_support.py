@@ -24,11 +24,11 @@ def state(world: World) -> dict:
     return world.state.extra.setdefault("smh", {})
 
 
-def register(world: World, role: str, prefix: str) -> tuple[str, str]:
+def register(world: World, role: str, prefix: str, shop: bool = True) -> tuple[str, str]:
     from src.utils import data as fake
 
     token = world.service_factory.auth.register(
-        fake.unique_username(prefix), get_settings().seed_password, role
+        fake.unique_username(prefix), get_settings().seed_password, role, shop=shop
     )
     return token, vs.token_sub(token)
 

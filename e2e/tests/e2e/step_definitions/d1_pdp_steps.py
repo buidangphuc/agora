@@ -14,7 +14,7 @@ from playwright.sync_api import Locator, expect
 from pytest_bdd import given, parsers, then, when
 
 from config.settings import get_settings
-from src.api.services import AuthService, ListingService, variant_options
+from src.api.services import AuthService, ListingService, rename_shop, variant_options
 from src.constants import PageName, timeouts
 from src.core.base_page import goto_streamed
 from src.models import Listing, User
@@ -62,7 +62,7 @@ def _seed(
     token = AuthService().register(username, SETTINGS.seed_password, "seller")
     svc = ListingService(token=token)
     if shop_name:
-        svc.upsert_storefront(f"e2e-shop-{uuid.uuid4().hex[:8]}", shop_name)
+        rename_shop(token, shop_name)
     listing = Listing(
         title=title or f"[E2E][PDP] {fake.price_vnd():d}",
         category_id="cat-electronics",

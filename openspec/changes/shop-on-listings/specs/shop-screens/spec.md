@@ -79,4 +79,4 @@ The seed and every e2e helper that registers a seller SHALL open a shop for it t
 #### Scenario: Test data: One way to open a shop
 - **WHEN** the unit tests of the helpers register a seller through each present entry
 - **THEN** each calls `CreateShop` once with the token of the seller, a buyer none, and the entry for a seller without a shop none
-- **VERIFIED BY**: `e2e/tests/unit/test_seller_shops.py` `test_every_registered_seller_gets_a_shop`
+- **VERIFIED BY**: `e2e/unit/test_seller_shops.py` `test_every_registered_seller_gets_a_shop`
