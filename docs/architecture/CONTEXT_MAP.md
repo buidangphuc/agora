@@ -86,7 +86,7 @@ Two facts follow:
 | `engagement.events` | engagement | order, search, analytics |
 | `referral.events` | referral | `ReferralAttributed`, `ReferralRejected`: promotion. `ReferralRewardReleased`: notification, promotion |
 | `chat.events` | chat | notification, gateway (live rooms) |
-| `identity.events` | identity | `UserErased`: ai, analytics, chat, listing, engagement, eval, notification, order, payment, promotion, referral, search, verification and recsys. `UserRegistered`: promotion, referral. `UserStatusChanged`: listing, order. `SessionRevoked`: gateway. `AccountMailRequested`: notification |
+| `identity.events` | identity | `UserErased`: ai, analytics, chat, listing, engagement, eval, notification, order, payment, promotion, referral, search, verification and recsys. `UserRegistered`: promotion, referral. `UserStatusChanged`: listing, order, payment, promotion. `SessionRevoked`: gateway. `AccountMailRequested`: notification |
 | `analytics.events` | gateway | analytics, recsys (nearline) |
 
 ## Relationships

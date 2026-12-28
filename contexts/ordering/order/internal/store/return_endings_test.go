@@ -59,7 +59,13 @@ func (r *endingRig) order(paid bool) store.Order {
 
 func (r *endingRig) pending(o store.Order, amount int64) store.OrderReturn {
 	r.t.Helper()
-	return newReturn(r.t.Context(), r.t, returnFixture{returns: r.returns}, o, amount)
+	ret, err := requestOnShipped(r.t.Context(), r.pool, r.returns, store.OrderReturn{
+		OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID, Reason: "broken", RefundAmount: amount,
+	}, o.TotalAmount)
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	return ret
 }
 
 func (r *endingRig) move(id string, from, to store.ReturnStatus) store.OrderReturn {

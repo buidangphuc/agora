@@ -62,9 +62,10 @@ const PAYOUT_REFUSALS = new Map([
   ["SELLER_VERIFICATION_REQUIRED", "Cần xác minh danh tính để rút tiền"],
   [
     "FUNDS_ON_HOLD",
-    "Số tiền này còn trong thời gian giữ để hoàn tiền, chưa thể rút.",
+    "Tiền của đơn hàng được giữ đến khi đơn hoàn tất và hết hạn trả hàng, chưa thể rút.",
   ],
   ["INSUFFICIENT_BALANCE", "Số dư không đủ để rút số tiền này."],
+  ["SELLER_BANNED", "Tài khoản đã bị khoá nên không thể rút tiền."],
 ]);
 const PAYOUT_FAILED = "Yêu cầu rút tiền thất bại.";
 const PAYOUT_VERIFY_RETRY =
@@ -172,7 +173,7 @@ export async function subscribeAction(
     data = res.subscription;
   } catch (err: unknown) {
     if (err instanceof ConnectError && err.code === Code.FailedPrecondition) {
-      return fail("Số dư có thể rút không đủ để trả gói này.");
+      return fail("Số dư ví không đủ để trả gói này.");
     }
     return fail("Đăng ký gói thất bại.");
   }

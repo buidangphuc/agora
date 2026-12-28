@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 )
@@ -140,6 +141,17 @@ func (s *Service) VoidCancelledOrder(ctx context.Context, orderID string) error 
 		return nil
 	}
 	return s.RefundCancelledOrder(ctx, orderID)
+}
+
+func (s *Service) ReleaseOrder(ctx context.Context, orderID, sellerID string, at time.Time) error {
+	if s.settle == nil {
+		return ErrSettlementNotConfigured
+	}
+	if err := s.settle.ReleaseOrder(ctx, orderID, sellerID, at); err != nil {
+		return err
+	}
+	s.logger.InfoContext(ctx, "order released", "order_id", orderID)
+	return nil
 }
 
 func (s *Service) CreditCodShare(ctx context.Context, sale store.CodSale) error {

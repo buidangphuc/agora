@@ -18,7 +18,7 @@ from tests.e2e.step_definitions.plp_steps import _seller
 from tests.e2e.support.apps import app_url
 from tests.e2e.support.world import World
 
-INSUFFICIENT = "Số dư có thể rút không đủ để trả gói này."
+INSUFFICIENT = "Số dư ví không đủ để trả gói này."
 _DATE = re.compile(r"Hết hạn ngày (\d{2})/(\d{2})/(\d{4})")
 
 

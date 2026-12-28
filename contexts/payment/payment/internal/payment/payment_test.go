@@ -74,7 +74,7 @@ func setupWalletService() (*payment.Service, *fake.InMemoryWalletRepository, *fa
 
 func credit(ctx context.Context, t *testing.T, ledger *fake.InMemoryLedgerRepository, seller string, amount int64) {
 	t.Helper()
-	if _, err := ledger.AppendEntry(ctx, store.LedgerEntry{
+	if _, err := ledger.AppendReleased(ctx, store.LedgerEntry{
 		SellerID: seller, Type: store.LedgerTypeOrderSettlement, Amount: amount, Status: store.LedgerStatusCompleted,
 	}); err != nil {
 		t.Fatalf("credit: %v", err)

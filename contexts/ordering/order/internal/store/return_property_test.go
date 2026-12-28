@@ -89,7 +89,7 @@ func (s returnStep) onStore(ctx context.Context, returns *store.PostgresReturnRe
 	case "request":
 		_, err = returns.CreateReturnCapped(ctx, store.OrderReturn{
 			ID: s.id, OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID, Reason: "broken", RefundAmount: s.amount,
-		}, o.TotalAmount)
+		}, o.TotalAmount, time.Now())
 	case "reapprove":
 		_, err = returns.ReapproveReturn(ctx, s.id, o.TotalAmount)
 	default:

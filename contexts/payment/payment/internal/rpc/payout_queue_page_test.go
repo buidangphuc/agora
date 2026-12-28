@@ -10,7 +10,7 @@ import (
 func (f queueFixture) queue(t *testing.T, rows int) {
 	t.Helper()
 	if rows > 0 {
-		f.credit(t, "seller-1", int64(rows), settledLongAgo)
+		f.credit(t, "seller-1", int64(rows), true)
 	}
 	for range rows {
 		f.request(t, "seller-1", 1)

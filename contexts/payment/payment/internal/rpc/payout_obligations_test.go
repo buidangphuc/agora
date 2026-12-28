@@ -23,7 +23,6 @@ import (
 const (
 	internalScope = "payment.internal.read"
 	maskText      = "Đã xóa"
-	hold          = 7 * 24 * time.Hour
 )
 
 type obligationsRig struct {
@@ -47,7 +46,7 @@ func newObligationsRig(t *testing.T) *obligationsRig {
 		store.NewPostgresPaymentRepository(pool), store.NewPostgresWalletRepository(pool),
 		&mockOrderClient{}, discardLogger(), store.NewPgTxWriter(pool, ob), store.NewPgAttemptStore(pool, ob),
 		store.NewPostgresLedgerRepository(pool), store.NewPostgresSettlementLedger(pool),
-		payment.WithPayoutHold(hold), payment.WithProvider(fixtureProvider()))
+		payment.WithProvider(fixtureProvider()))
 	if err != nil {
 		t.Fatalf("NewService: %v", err)
 	}
@@ -75,8 +74,15 @@ func (r *obligationsRig) payout(id, seller string, amount int64, ledgerStatus st
 		VALUES ($1,$2,$3,'VCB','0123456789','NGUYEN VAN A',$4,$5)`, id, seller, amount, payoutStatus, "l-"+id)
 }
 
+func (r *obligationsRig) released(id, seller string, amount int64) {
+	r.t.Helper()
+	r.ledger(id, seller, store.LedgerTypeOrderSettlement, amount, store.LedgerStatusCompleted, "tx-"+id, 30*24*time.Hour)
+	r.exec(`INSERT INTO payment_transactions (id, order_id, buyer_id, amount) VALUES ($1, $2, 'buyer', $3)`, "tx-"+id, "o-"+id, amount)
+	r.exec(`INSERT INTO released_orders (order_id, seller_id, released_at) VALUES ($1, $2, now())`, "o-"+id, seller)
+}
+
 func (r *obligationsRig) seedPAY1() {
-	r.ledger("c-old", "S", store.LedgerTypeOrderSettlement, 300000, store.LedgerStatusCompleted, "pay-old", 30*24*time.Hour)
+	r.released("c-old", "S", 300000)
 	r.ledger("c-new", "S", store.LedgerTypeOrderSettlement, 200000, store.LedgerStatusCompleted, "pay-new", time.Hour)
 	r.payout("p-1", "S", 50000, store.LedgerStatusPending, 1)
 	r.payout("p-2", "S", 50000, store.LedgerStatusPending, 1)
@@ -118,7 +124,7 @@ func TestGetPayoutObligationsUnknownUserReadsZeros(t *testing.T) {
 func TestGetPayoutObligationsOtherSellerNotIncluded(t *testing.T) {
 	// PAY-5
 	r := newObligationsRig(t)
-	r.ledger("c-s", "S", store.LedgerTypeOrderSettlement, 100000, store.LedgerStatusCompleted, "pay-s", 30*24*time.Hour)
+	r.released("c-s", "S", 100000)
 	r.ledger("c-t", "T", store.LedgerTypeOrderSettlement, 900000, store.LedgerStatusCompleted, "pay-t", time.Hour)
 	res, err := r.call(serviceCtx(internalScope), "S")
 	if err != nil {

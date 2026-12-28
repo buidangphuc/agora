@@ -10,7 +10,6 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/buidangphuc/agora/contexts/payment/payment/internal/payment"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
@@ -27,15 +26,18 @@ type queueFixture struct {
 func newQueueFixture(t *testing.T) queueFixture {
 	t.Helper()
 	st, sink := newStores(), &auditSink{}
-	svc := st.service(t, nil, payment.WithPayoutHold(7*24*time.Hour))
+	svc := st.service(t, nil)
 	return queueFixture{h: newHandler(t, svc, sink), st: st, sink: sink}
 }
 
-func (f queueFixture) credit(t *testing.T, seller string, amount int64, age time.Duration) {
+func (f queueFixture) credit(t *testing.T, seller string, amount int64, released bool) {
 	t.Helper()
-	if _, err := f.st.ledger.AppendEntry(context.Background(), store.LedgerEntry{
-		SellerID: seller, Type: store.LedgerTypeOrderSettlement, Amount: amount,
-		Status: store.LedgerStatusCompleted, CreatedAt: time.Now().Add(-age),
+	book := f.st.ledger.AppendEntry
+	if released {
+		book = f.st.ledger.AppendReleased
+	}
+	if _, err := book(context.Background(), store.LedgerEntry{
+		SellerID: seller, Type: store.LedgerTypeOrderSettlement, Amount: amount, Status: store.LedgerStatusCompleted,
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -76,9 +78,8 @@ func (f queueFixture) list(t *testing.T, st paymentv1.PayoutStatus) []*paymentv1
 }
 
 const (
-	settledLongAgo = 30 * 24 * time.Hour
-	completed      = paymentv1.PayoutOutcome_PAYOUT_OUTCOME_COMPLETED
-	rejected       = paymentv1.PayoutOutcome_PAYOUT_OUTCOME_REJECTED
+	completed = paymentv1.PayoutOutcome_PAYOUT_OUTCOME_COMPLETED
+	rejected  = paymentv1.PayoutOutcome_PAYOUT_OUTCOME_REJECTED
 )
 
 func reasonOf(err error) string {
@@ -126,12 +127,12 @@ func TestListPayoutsRejectsAnInvalidRequest(t *testing.T) {
 
 func TestListPayoutsReturnsBalanceAndCanComplete(t *testing.T) {
 	f := newQueueFixture(t)
-	f.credit(t, "seller-a", 500, settledLongAgo)
-	f.credit(t, "seller-b", 100, settledLongAgo)
+	f.credit(t, "seller-a", 500, true)
+	f.credit(t, "seller-b", 100, true)
 	covered := f.request(t, "seller-a", 200)
 	short := f.request(t, "seller-b", 100)
 	f.deduct(t, "seller-b", 100)
-	f.credit(t, "seller-b", 200, time.Minute)
+	f.credit(t, "seller-b", 200, false)
 
 	rows := f.list(t, paymentv1.PayoutStatus_PAYOUT_STATUS_PENDING)
 	if len(rows) != 2 || rows[0].GetPayout().GetId() != covered || rows[1].GetPayout().GetId() != short {
@@ -147,7 +148,7 @@ func TestListPayoutsReturnsBalanceAndCanComplete(t *testing.T) {
 
 func TestListPayoutsPagesWithTheCursor(t *testing.T) {
 	f := newQueueFixture(t)
-	f.credit(t, "seller-a", 500, settledLongAgo)
+	f.credit(t, "seller-a", 500, true)
 	want := []string{f.request(t, "seller-a", 10), f.request(t, "seller-a", 20), f.request(t, "seller-a", 30)}
 	var got []string
 	cursor := ""
@@ -175,7 +176,7 @@ func TestListPayoutsPagesWithTheCursor(t *testing.T) {
 
 func TestListPayoutsMasksResolvedAccountNumbers(t *testing.T) {
 	f := newQueueFixture(t)
-	f.credit(t, "seller-a", 500, settledLongAgo)
+	f.credit(t, "seller-a", 500, true)
 	id := f.request(t, "seller-a", 100)
 	if got := f.list(t, paymentv1.PayoutStatus_PAYOUT_STATUS_PENDING)[0].GetPayout().GetAccountNumber(); got != "0123456789" {
 		t.Fatalf("PENDING account number = %q, want it complete", got)
@@ -197,7 +198,7 @@ func TestListPayoutsMasksResolvedAccountNumbers(t *testing.T) {
 
 func TestAResolvedPayoutShowsAtMostTheLastFourOfALongerAccountNumber(t *testing.T) {
 	f := newQueueFixture(t)
-	f.credit(t, "seller-a", 500, settledLongAgo)
+	f.credit(t, "seller-a", 500, true)
 	for number, want := range map[string]string{
 		"7":              "*",
 		"1234":           "****",
@@ -224,7 +225,7 @@ func TestAResolvedPayoutShowsAtMostTheLastFourOfALongerAccountNumber(t *testing.
 
 func TestResolvePayoutShortBalanceCarriesItsReason(t *testing.T) {
 	f := newQueueFixture(t)
-	f.credit(t, "seller-a", 100, settledLongAgo)
+	f.credit(t, "seller-a", 100, true)
 	id := f.request(t, "seller-a", 100)
 	f.deduct(t, "seller-a", 100)
 	_, err := f.resolve(id, completed, "")
@@ -238,7 +239,7 @@ func TestResolvePayoutShortBalanceCarriesItsReason(t *testing.T) {
 
 func TestResolvePayoutOtherOutcomeCarriesItsReason(t *testing.T) {
 	f := newQueueFixture(t)
-	f.credit(t, "seller-a", 100, settledLongAgo)
+	f.credit(t, "seller-a", 100, true)
 	id := f.request(t, "seller-a", 100)
 	if _, err := f.resolve(id, completed, ""); err != nil {
 		t.Fatal(err)
@@ -251,7 +252,7 @@ func TestResolvePayoutOtherOutcomeCarriesItsReason(t *testing.T) {
 
 func TestResolvePayoutRejectedNeedsAReason(t *testing.T) {
 	f := newQueueFixture(t)
-	f.credit(t, "seller-a", 100, settledLongAgo)
+	f.credit(t, "seller-a", 100, true)
 	id := f.request(t, "seller-a", 100)
 	for _, reason := range []string{"", "   "} {
 		if _, err := f.resolve(id, rejected, reason); status.Code(err) != codes.InvalidArgument {
@@ -268,7 +269,7 @@ func TestResolvePayoutRejectedNeedsAReason(t *testing.T) {
 
 func TestListPayoutHistoryShowsTheResolution(t *testing.T) {
 	f := newQueueFixture(t)
-	f.credit(t, "seller-a", 100, settledLongAgo)
+	f.credit(t, "seller-a", 100, true)
 	id := f.request(t, "seller-a", 60)
 	open := f.request(t, "seller-a", 40)
 	if _, err := f.resolve(id, rejected, "Sai số tài khoản"); err != nil {
@@ -294,7 +295,7 @@ func TestListPayoutHistoryShowsTheResolution(t *testing.T) {
 
 func TestRequestedPayoutIsQueuedWithItsLedgerEntry(t *testing.T) {
 	f := newQueueFixture(t)
-	f.credit(t, "seller-a", 100, settledLongAgo)
+	f.credit(t, "seller-a", 100, true)
 	id := f.request(t, "seller-a", 100)
 	if rows := f.list(t, paymentv1.PayoutStatus_PAYOUT_STATUS_PENDING); len(rows) != 1 || rows[0].GetPayout().GetId() != id {
 		t.Fatalf("queue = %v, want the payout %s", rows, id)

@@ -45,9 +45,15 @@ func (r *rig) factOf(eventID string, into proto.Message) {
 func (r *rig) approvedReturn(o store.Order, amount int64) string {
 	r.t.Helper()
 	ctx := context.Background()
+	var was int32
+	require.NoError(r.t, r.pool.QueryRow(ctx, `SELECT status FROM orders WHERE id = $1`, o.ID).Scan(&was))
+	_, err := r.pool.Exec(ctx, `UPDATE orders SET status = 3 WHERE id = $1`, o.ID)
+	require.NoError(r.t, err)
 	ret, err := r.returns.CreateReturnCapped(ctx, store.OrderReturn{
 		OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID, Reason: "damaged", RefundAmount: amount,
-	}, o.TotalAmount)
+	}, o.TotalAmount, time.Now())
+	require.NoError(r.t, err)
+	_, err = r.pool.Exec(ctx, `UPDATE orders SET status = $2 WHERE id = $1`, o.ID, was)
 	require.NoError(r.t, err)
 	_, err = r.returns.TransitionReturn(ctx, ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved)
 	require.NoError(r.t, err)

@@ -47,12 +47,9 @@ func bootEnv(t *testing.T, env string, change map[string]string) []string {
 func TestServerBinaryExitsNonZeroNamingTheBadSetting(t *testing.T) {
 	bin := buildServer(t)
 	for name, tc := range map[string]struct{ env, key, value string }{
-		"mock payments in production":     {"production", "MOCK_DATA", "payment-provider"},
-		"verification address unset":      {"local", "UPSTREAM_VERIFICATION_ADDR", "unset"},
-		"verification address blank":      {"local", "UPSTREAM_VERIFICATION_ADDR", "  "},
-		"negative payout hold days":       {"local", "PAYOUT_HOLD_DAYS", "-1"},
-		"payout hold days not a number":   {"local", "PAYOUT_HOLD_DAYS", "abc"},
-		"payout hold window not a period": {"local", "PAYOUT_HOLD_WINDOW", "soon"},
+		"mock payments in production": {"production", "MOCK_DATA", "payment-provider"},
+		"verification address unset":  {"local", "UPSTREAM_VERIFICATION_ADDR", "unset"},
+		"verification address blank":  {"local", "UPSTREAM_VERIFICATION_ADDR", "  "},
 	} {
 		t.Run(name, func(t *testing.T) {
 			code, out := exitOf(t, bin, bootEnv(t, tc.env, map[string]string{tc.key: tc.value}))

@@ -17,6 +17,7 @@ type payoutRig struct {
 	payments store.PaymentRepository
 	wallets  store.WalletRepository
 	ledger   store.LedgerRepository
+	settle   store.SettlementLedger
 }
 
 func newPayoutRig(t *testing.T) payoutRig {
@@ -26,13 +27,14 @@ func newPayoutRig(t *testing.T) payoutRig {
 		payments: store.NewPostgresPaymentRepository(pool),
 		wallets:  store.NewPostgresWalletRepository(pool),
 		ledger:   store.NewPostgresLedgerRepository(pool),
+		settle:   store.NewPostgresSettlementLedger(pool),
 	}
 	r.svc = newSvc(r.payments, r.wallets, nil, nil, withLedger(r.ledger),
-		withSettlement(store.NewPostgresSettlementLedger(pool)), withOptions(payment.WithPayoutHold(7*24*time.Hour)))
+		withSettlement(r.settle))
 	return r
 }
 
-func (r payoutRig) sale(t *testing.T, order string, amount int64, age time.Duration) {
+func (r payoutRig) sale(t *testing.T, order string, amount int64, released bool) {
 	t.Helper()
 	ctx := context.Background()
 	tx, err := r.payments.CreateTransaction(ctx, store.PaymentTransaction{ID: "tx-" + order, OrderID: order, BuyerID: "buyer", Amount: amount})
@@ -44,9 +46,15 @@ func (r payoutRig) sale(t *testing.T, order string, amount int64, age time.Durat
 	}
 	if _, _, err := r.ledger.AppendEntryOnce(ctx, store.LedgerEntry{
 		SellerID: payoutDebtor, Type: store.LedgerTypeOrderSettlement, Amount: amount,
-		Status: store.LedgerStatusCompleted, ReferenceID: tx.ID, CreatedAt: time.Now().Add(-age),
+		Status: store.LedgerStatusCompleted, ReferenceID: tx.ID,
 	}); err != nil {
 		t.Fatalf("credit: %v", err)
+	}
+	if !released {
+		return
+	}
+	if err := r.settle.ReleaseOrder(ctx, order, payoutDebtor, time.Now()); err != nil {
+		t.Fatalf("release: %v", err)
 	}
 }
 
@@ -67,7 +75,7 @@ func (r payoutRig) request(t *testing.T, key string, amount int64) string {
 }
 
 func (r payoutRig) resolve(id string, outcome store.PayoutStatus) (store.PayoutResolution, error) {
-	return r.svc.ResolvePayout(context.Background(), id, outcome, "reviewed", "fp")
+	return r.svc.ResolvePayout(context.Background(), id, outcome, "reviewed", "fp", false)
 }
 
 func (r payoutRig) mustResolve(t *testing.T, id string, outcome store.PayoutStatus) {
@@ -96,7 +104,7 @@ func (r payoutRig) wantBalance(t *testing.T, want int64) {
 	}
 }
 
-const released = 30 * 24 * time.Hour
+const released = true
 
 func TestResolvePayoutRefusesCompletedAfterTheMoneyWasRefunded(t *testing.T) {
 	r := newPayoutRig(t)
@@ -114,7 +122,7 @@ func TestResolvePayoutHeldSaleDoesNotCoverTheDebt(t *testing.T) {
 	r.sale(t, "o-1", 100, released)
 	id := r.request(t, "k-1", 100)
 	r.refund(t, "o-1", 100)
-	r.sale(t, "o-2", 200, time.Minute)
+	r.sale(t, "o-2", 200, false)
 	r.wantBalance(t, 100)
 	r.wantShort(t, id)
 }

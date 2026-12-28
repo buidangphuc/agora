@@ -3,7 +3,6 @@ package store_test
 import (
 	"context"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -29,7 +28,7 @@ func snapshotMoney(t *testing.T, pool *pgxpool.Pool) string {
 
 func seedSeller(t *testing.T, pool *pgxpool.Pool, seller string) {
 	t.Helper()
-	ledgerRow(t, pool, "c-"+seller, seller, store.LedgerTypeOrderSettlement, 500000, store.LedgerStatusCompleted, "pay-"+seller, 30*24*time.Hour)
+	releasedSale(t, pool, "c-"+seller, seller, 500000)
 	payoutRow(t, pool, "p-"+seller+"-1", seller, 50000, store.LedgerStatusPending, payoutPending)
 	payoutRow(t, pool, "p-"+seller+"-2", seller, 30000, store.LedgerStatusCompleted, payoutCompleted)
 	payoutRow(t, pool, "p-"+seller+"-3", seller, 20000, store.LedgerStatusRejected, payoutRejected)

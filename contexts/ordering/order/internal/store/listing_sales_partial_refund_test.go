@@ -23,7 +23,7 @@ func (r *salesRig) paidOrderOf(listing string, total, shipping int64) store.Orde
 
 func (r *salesRig) approvedReturn(o store.Order, amount int64) string {
 	r.t.Helper()
-	ret, err := r.returns.CreateReturnCapped(r.ctx, store.OrderReturn{
+	ret, err := requestOnShipped(r.ctx, r.pool, r.returns, store.OrderReturn{
 		OrderID: o.ID, BuyerID: "b", SellerID: "s", Reason: "damaged", RefundAmount: amount,
 	}, o.TotalAmount)
 	if err != nil {

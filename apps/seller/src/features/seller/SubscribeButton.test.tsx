@@ -92,7 +92,7 @@ describe("SubscribeButton", () => {
     openUpgrade();
     const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveTextContent("₫199.000");
-    expect(dialog).toHaveTextContent("số dư có thể rút");
+    expect(dialog).toHaveTextContent("số dư ví của bạn, gồm cả tiền đang giữ");
     expect(dialog).toHaveTextContent(
       "Nâng cấp có hiệu lực ngay, tính đủ giá gói mới, không hoàn tiền phần còn lại, chu kỳ 30 ngày mới.",
     );
@@ -199,7 +199,7 @@ describe("SubscribeButton", () => {
   });
 
   it("insufficient balance is explained with a wallet link and nothing changes", async () => {
-    const message = "Số dư có thể rút không đủ để trả gói này.";
+    const message = "Số dư ví không đủ để trả gói này.";
     vi.mocked(subscribeAction).mockResolvedValue({ ok: false, error: message });
     openUpgrade();
     fireEvent.click(confirm());

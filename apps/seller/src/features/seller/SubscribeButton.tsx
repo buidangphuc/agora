@@ -14,7 +14,7 @@ import { formatPeriodEnd } from "./domain/periodEnd";
 
 export type PlanDirection = "upgrade" | "downgrade" | "current";
 
-const INSUFFICIENT = "Số dư có thể rút không đủ để trả gói này.";
+const INSUFFICIENT = "Số dư ví không đủ để trả gói này.";
 
 export function SubscribeButton({
   planId,
@@ -103,7 +103,8 @@ export function SubscribeButton({
       >
         <div className="space-y-3">
           <p className="text-sm text-text-primary">
-            Giá gói: {formatPrice(price)}, trừ từ số dư có thể rút của bạn.
+            Giá gói: {formatPrice(price)}, trừ từ số dư ví của bạn, gồm cả tiền
+            đang giữ.
           </p>
           <p className="text-sm text-text-primary">
             {upgrade

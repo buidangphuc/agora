@@ -1014,6 +1014,15 @@ message CodPlatformShareReversed {
   google.protobuf.Timestamp reversed_at = 6;
 }
 
+// OrderReturnsClosed is emitted once per order (via the outbox, to order.events) by the
+// lifecycle sweep, when the order is completed, its return window has ended and no return
+// is open. payment holds the proceeds of the order until it arrives.
+message OrderReturnsClosed {
+  string order_id = 1;
+  string seller_id = 2;
+  google.protobuf.Timestamp closed_at = 3;
+}
+
 // ReturnRequested is emitted once per created return (via the outbox, to order.events);
 // the consumer dispatches on EventEnvelope.type.
 message ReturnRequested {

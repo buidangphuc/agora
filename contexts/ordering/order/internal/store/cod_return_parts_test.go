@@ -38,7 +38,7 @@ func (r *partsRig) codOrder(cash, xu, platform int64) store.Order {
 
 func (r *partsRig) approved(o store.Order, amount int64) string {
 	r.t.Helper()
-	ret, err := r.returns.CreateReturnCapped(r.t.Context(), store.OrderReturn{
+	ret, err := requestOnShipped(r.t.Context(), r.pool, r.returns, store.OrderReturn{
 		OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID, Reason: "damaged", RefundAmount: amount,
 	}, o.Value())
 	if err != nil {
@@ -165,7 +165,7 @@ func TestAReturnWithoutAShareIsNeverValued(t *testing.T) {
 	if _, err := r.orders.UpdateOrderStatusFrom(t.Context(), online.ID, store.OrderStatusPaid, fromPending, ""); err != nil {
 		t.Fatal(err)
 	}
-	pending := newReturn(t.Context(), t, returnFixture{returns: r.returns}, r.codOrder(60000, 40000, 0), 50000)
+	pending := r.pending(r.codOrder(60000, 40000, 0), 50000)
 	for name, id := range map[string]string{
 		"cash only":   r.approved(r.codOrder(100000, 0, 0), 50000),
 		"paid online": r.approved(online, 50000),

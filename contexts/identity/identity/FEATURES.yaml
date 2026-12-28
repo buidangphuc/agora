@@ -6979,7 +6979,7 @@ features:
     services: [identity, gateway, order, payment]
     preconditions:
       login: seller
-      data: Needs e2e/compose/standing.yaml (PAYOUT_HOLD_WINDOW=20s).
+      data: Needs e2e/compose/standing.yaml (RETURN_WINDOW=20s on order).
     api:
       exercised: [identity.v1.PrivacyService.RequestAccountDeletion, identity.v1.PrivacyService.GetAccountDeletionStatus, payment.v1.RequestPayout, payment.v1.ResolvePayout, payment.v1.RefundPayment]
     acceptance:
@@ -7088,7 +7088,7 @@ features:
       - "Pending payout blocks deletion (unit-verified)"
     tags: [auth, unit]
     status: not-testable
-    notes: "identity-account-deletion: VERIFIED BY identity `internal/rpc` TestRequestAccountDeletionPendingPayoutBlocks. Not producible end to end: needs a payout in flight with zero balances, which the payout hold window makes unproducible black box."
+    notes: "identity-account-deletion: VERIFIED BY identity `internal/rpc` TestRequestAccountDeletionPendingPayoutBlocks. Not producible end to end: needs a payout in flight with zero balances, which needs the returns of its order closed first; no scenario does this."
 
   - id: identity.account-deletion-obligations-are-checked-for-the-caller-only
     title: "Obligations are checked for the caller only"

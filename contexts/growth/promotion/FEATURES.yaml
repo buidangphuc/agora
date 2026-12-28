@@ -7848,7 +7848,7 @@ features:
       contract:
         - "contexts/growth/promotion/internal/rpc/subscription_billing_test.go::TestSubscribeMapsPaymentFailures"
       integration:
-        - "contexts/payment/payment/internal/rpc/seller_fee_test.go::TestChargeSellerFeeWithdrawable"
+        - "contexts/payment/payment/internal/rpc/seller_fee_test.go::TestChargeSellerFee"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.ppb-cancelled-plan-lapses-at-period-end

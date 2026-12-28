@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -52,6 +53,9 @@ type SettlementLedger interface {
 	ApplyRefund(ctx context.Context, req RefundRequest) (RefundResult, error)
 	// ListRefunds returns the payment's refunds, oldest first.
 	ListRefunds(ctx context.Context, paymentID string) ([]Refund, error)
+	// ReleaseOrder records, under the seller lock, that the order can no longer be
+	// returned. A repeat changes nothing.
+	ReleaseOrder(ctx context.Context, orderID, sellerID string, at time.Time) error
 	// CreditCodShare stores a completed order that was never paid online and appends one
 	// COD_PLATFORM_SHARE when it has xu or a platform voucher, with the reversals that came before
 	// it. A repeat changes nothing.
