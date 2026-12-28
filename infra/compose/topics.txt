@@ -18,6 +18,7 @@ identity.events.listing.dlq
 identity.events.notification-mail.dlq
 identity.events.notification.dlq
 identity.events.order.dlq
+identity.events.payment-status.dlq
 identity.events.payment.dlq
 identity.events.promotion-status.dlq
 identity.events.promotion.dlq

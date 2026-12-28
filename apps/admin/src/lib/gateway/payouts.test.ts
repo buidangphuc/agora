@@ -168,6 +168,7 @@ describe("resolvePayout", () => {
   it.each([
     [refusal(Code.FailedPrecondition, "PAYOUT_NOT_PENDING"), "handled"],
     [refusal(Code.FailedPrecondition, "SELLER_BALANCE_SHORT"), "balance_short"],
+    [refusal(Code.FailedPrecondition, "SELLER_BANNED"), "seller_banned"],
     [new ConnectError("x", Code.FailedPrecondition), "refused"],
     [new ConnectError("x", Code.InvalidArgument), "refused"],
     [new ConnectError("x", Code.NotFound), "not_found"],

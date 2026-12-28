@@ -38,7 +38,7 @@ E2E_IMAGES = {
 }
 
 WINDOWS = {
-    "order": ("RETURN_WINDOW",), "payment": ("PAYOUT_HOLD_WINDOW",), "referral": ("REFERRAL_RELEASE_SWEEP_INTERVAL",),
+    "order": ("RETURN_WINDOW",), "referral": ("REFERRAL_RELEASE_SWEEP_INTERVAL",),
     "identity": ("ACCOUNT_DELETION_CANCEL_WINDOW", "ACCOUNT_ERASURE_SWEEP_INTERVAL"),
 }
 

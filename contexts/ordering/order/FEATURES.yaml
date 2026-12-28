@@ -4444,6 +4444,70 @@ features:
     status: not-testable
     notes: "VERIFIED BY order `internal/order` `TestUpdateOrderStatusCancelledStillForbidden`. Not producible end to end through the gateway (unit level)."
 
+  - id: order.returns-closed-which-orders
+    title: "Returns closed: Which orders"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change payout-after-returns."
+    entry_route: /orders
+    services: [order]
+    acceptance:
+      - "Returns closed: Which orders"
+    tags: [order, lifecycle]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/returns_closed_test.go::TestTheSweepClosesOnlyOrdersWithoutAnOpenReturn"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: order.returns-closed-once
+    title: "Returns closed: Once"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change payout-after-returns."
+    entry_route: /orders
+    services: [order]
+    acceptance:
+      - "Returns closed: Once"
+    tags: [order, lifecycle]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/returns_closed_pg_test.go::TestAnOrderIsClosedOnce"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: order.returns-closed-same-moment
+    title: "Returns closed: A request at the same moment"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change payout-after-returns."
+    entry_route: /orders
+    services: [order]
+    acceptance:
+      - "Returns closed: A request at the same moment"
+    tags: [order, lifecycle]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/returns_closed_pg_test.go::TestAReturnAndTheSweepNeverBothWin"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: order.returns-closed-index
+    title: "Returns closed: An index serves the sweep"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change payout-after-returns."
+    entry_route: /orders
+    services: [order]
+    acceptance:
+      - "Returns closed: An index serves the sweep"
+    tags: [order, lifecycle]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/returns_closed_pg_test.go::TestTheSweepUsesItsIndex"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
   # ---- order-receipt-completion (initiative q10-order-lifecycle; written from the spec, planned until the code lands).
   - id: order.receipt-buyer-confirms-a-shipped-order
     title: "Order receipt: Buyer confirms a shipped order"

@@ -84,16 +84,24 @@ function entries(n: number) {
 
 describe("/seller/wallet", () => {
   it("shows the balance and enables payout when positive", async () => {
-    vi.mocked(getWalletBalance).mockResolvedValue(750000);
+    vi.mocked(getWalletBalance).mockResolvedValue({
+      balance: 750000,
+      withdrawable: 750000,
+      held: 0,
+    });
     vi.mocked(listLedgerEntries).mockResolvedValue(entries(2) as never);
     render(await SellerWalletPage({ searchParams: Promise.resolve({}) }));
-    expect(screen.getByText("Số dư khả dụng")).toBeInTheDocument();
+    expect(screen.getByText("Có thể rút")).toBeInTheDocument();
     expect(screen.getByText("₫750.000")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Rút tiền" })).toBeEnabled();
   });
 
   it("disables payout at zero balance", async () => {
-    vi.mocked(getWalletBalance).mockResolvedValue(0);
+    vi.mocked(getWalletBalance).mockResolvedValue({
+      balance: 0,
+      withdrawable: 0,
+      held: 0,
+    });
     vi.mocked(listLedgerEntries).mockResolvedValue([]);
     render(await SellerWalletPage({ searchParams: Promise.resolve({}) }));
     expect(screen.getByRole("button", { name: "Rút tiền" })).toHaveAttribute(
@@ -104,7 +112,11 @@ describe("/seller/wallet", () => {
   });
 
   it("slices the ledger by ?page= and links neighbours", async () => {
-    vi.mocked(getWalletBalance).mockResolvedValue(1);
+    vi.mocked(getWalletBalance).mockResolvedValue({
+      balance: 1,
+      withdrawable: 1,
+      held: 0,
+    });
     vi.mocked(listLedgerEntries).mockResolvedValue(entries(30) as never);
     render(
       await SellerWalletPage({ searchParams: Promise.resolve({ page: "2" }) }),
@@ -131,7 +143,11 @@ describe("/seller/wallet verification notice (seller-kyc-ui)", () => {
   const NOTICE = "Cần xác minh danh tính để rút tiền";
 
   async function open() {
-    vi.mocked(getWalletBalance).mockResolvedValue(750000);
+    vi.mocked(getWalletBalance).mockResolvedValue({
+      balance: 750000,
+      withdrawable: 750000,
+      held: 0,
+    });
     vi.mocked(listLedgerEntries).mockResolvedValue([]);
     render(await SellerWalletPage({ searchParams: Promise.resolve({}) }));
   }

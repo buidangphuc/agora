@@ -13,7 +13,7 @@ from config import settings as cfg
 from src.api.services.base_service import BaseService
 from tests.e2e.flows.auth_flow import host_cookie, session_cookies
 from tests.e2e.flows.recommendation_flow import model_is_served
-from tests.e2e.support.plp_support import require_hold_wait
+from tests.e2e.support.plp_support import require_return_wait
 from tests.e2e.support.xu_support import earn
 
 
@@ -89,11 +89,10 @@ def test_a_run_that_does_not_say_if_a_model_is_served_is_refused_by_name(monkeyp
 
 
 def test_a_long_window_is_refused_by_name(monkeypatch):
-    for name in ("RETURN_WINDOW", "PAYOUT_HOLD_WINDOW"):
-        monkeypatch.delenv(name, raising=False)
+    monkeypatch.delenv("RETURN_WINDOW", raising=False)
     cfg.get_settings.cache_clear()
-    with pytest.raises(AssertionError, match="PAYOUT_HOLD_WINDOW"):
-        require_hold_wait()
+    with pytest.raises(AssertionError, match="RETURN_WINDOW"):
+        require_return_wait()
     with pytest.raises(AssertionError, match="RETURN_WINDOW"):
         earn(None, None, 10_000)
     cfg.get_settings.cache_clear()

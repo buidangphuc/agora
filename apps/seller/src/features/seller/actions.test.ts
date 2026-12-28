@@ -168,7 +168,7 @@ describe("seller-kyc-ui: requestPayoutAction error mapping", () => {
     ["SELLER_VERIFICATION_REQUIRED", "Cần xác minh danh tính để rút tiền"],
     [
       "FUNDS_ON_HOLD",
-      "Số tiền này còn trong thời gian giữ để hoàn tiền, chưa thể rút.",
+      "Tiền của đơn hàng được giữ đến khi đơn hoàn tất và hết hạn trả hàng, chưa thể rút.",
     ],
     ["INSUFFICIENT_BALANCE", "Số dư không đủ để rút số tiền này."],
     ["SOMETHING_NEW", "Yêu cầu rút tiền thất bại."],
@@ -856,7 +856,7 @@ describe("subscribeAction gateway refusals", () => {
     );
     expect(await subscribeAction("p-pro")).toEqual({
       ok: false,
-      error: "Số dư có thể rút không đủ để trả gói này.",
+      error: "Số dư ví không đủ để trả gói này.",
     });
     expect(revalidatePath).not.toHaveBeenCalled();
   });

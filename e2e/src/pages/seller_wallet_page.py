@@ -19,7 +19,7 @@ class SellerWalletPage(BasePage):
 
     @property
     def zero_balance_hint(self) -> Locator:
-        return self.page.get_by_text("Số dư bằng 0, chưa thể rút tiền.", exact=True)
+        return self.page.get_by_text("Chưa có số tiền có thể rút.", exact=True)
 
     @property
     def confirm_dialog(self) -> Locator:

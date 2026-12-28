@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"testing"
-	"time"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
@@ -100,7 +99,7 @@ func TestARefundedXuSaleIsNotHeld(t *testing.T) {
 	r.pay("o")
 	r.handle(r.credit("o", s), returnRecord(t, "o", "r1", 50000))
 	held := func() int64 {
-		funds, err := r.ledger.SellerFunds(context.Background(), []string{"seller-o"}, store.Holdback{Window: time.Hour, Now: time.Now()})
+		funds, err := r.ledger.SellerFunds(context.Background(), []string{"seller-o"})
 		if err != nil {
 			t.Fatal(err)
 		}

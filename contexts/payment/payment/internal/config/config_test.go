@@ -10,7 +10,6 @@ import (
 	"sort"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/config"
 )
@@ -21,7 +20,7 @@ var managedKeys = []string{
 	"KAFKA_BROKERS", "PAYMENT_SETTLEMENT_CONSUMER_ENABLED", "MOCK_PAYMENTS", "MOCK_DATA",
 	"SHUTDOWN_GRACE_SECONDS", "UPSTREAM_CALL_TIMEOUT_SECONDS", "UPSTREAM_ORDER_ADDR", "UPSTREAM_AUDIT_ADDR", "UPSTREAM_VERIFICATION_ADDR",
 	"LOG_KEY_FP_SECRET", "OTEL_ENABLED", "OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_SERVICE_NAME",
-	"PAYOUT_HOLD_DAYS", "PAYOUT_HOLD_WINDOW", "PAYMENT_EVENTS_TOPIC", "ORDER_EVENTS_TOPIC",
+	"PAYMENT_EVENTS_TOPIC", "ORDER_EVENTS_TOPIC",
 	"PAYMENT_SETTLEMENT_CONSUMER_GROUP", "PAYMENT_SETTLEMENT_DLQ_TOPIC",
 	"PAYMENT_ERASURE_CONSUMER_GROUP", "PAYMENT_ERASURE_DLQ_TOPIC",
 	"OUTBOX_POLL_INTERVAL", "OUTBOX_BATCH_SIZE", "OUTBOX_CLAIM_LOCK", "COMMISSION_RATE_BPS",
@@ -108,12 +107,12 @@ func TestLoadRefusesEmptyDatabaseURL(t *testing.T) {
 func TestRemovedKeysAreNotDeclared(t *testing.T) {
 	// scenario: Removed keys are not declared
 	keys := declared()
-	for _, k := range []string{"DATABASE_ENABLED", "KAFKA_ENABLED", "PAYMENT_SETTLEMENT_CONSUMER_ENABLED", "MOCK_PAYMENTS", "SHUTDOWN_GRACE_SECONDS", "UPSTREAM_CALL_TIMEOUT_SECONDS"} {
+	for _, k := range []string{"DATABASE_ENABLED", "KAFKA_ENABLED", "PAYMENT_SETTLEMENT_CONSUMER_ENABLED", "MOCK_PAYMENTS", "SHUTDOWN_GRACE_SECONDS", "UPSTREAM_CALL_TIMEOUT_SECONDS", "PAYOUT_HOLD_DAYS", "PAYOUT_HOLD_WINDOW"} {
 		if _, ok := keys[k]; ok {
 			t.Errorf("Settings declares removed key %s", k)
 		}
 	}
-	for _, k := range []string{"OTEL_ENABLED", "GRPC_REFLECTION_ENABLED", "MOCK_DATA", "LOG_KEY_FP_SECRET", "KAFKA_BROKERS", "UPSTREAM_ORDER_ADDR", "UPSTREAM_AUDIT_ADDR", "SHUTDOWN_GRACE", "DATABASE_URL", "PAYOUT_HOLD_DAYS", "PAYOUT_HOLD_WINDOW"} {
+	for _, k := range []string{"OTEL_ENABLED", "GRPC_REFLECTION_ENABLED", "MOCK_DATA", "LOG_KEY_FP_SECRET", "KAFKA_BROKERS", "UPSTREAM_ORDER_ADDR", "UPSTREAM_AUDIT_ADDR", "SHUTDOWN_GRACE", "DATABASE_URL"} {
 		if _, ok := keys[k]; !ok {
 			t.Errorf("Settings does not declare %s", k)
 		}
@@ -204,51 +203,6 @@ func TestVerificationAddrRequiredInEveryEnv(t *testing.T) {
 	}
 }
 
-func TestPayoutHoldWindow(t *testing.T) {
-	// scenario: An invalid payout hold window still refuses to start and names its key
-	cases := []struct {
-		name, days, window string
-		want               time.Duration
-		errKey             string
-	}{
-		{name: "unset is 7 days", want: 7 * 24 * time.Hour},
-		{name: "days", days: "3", want: 3 * 24 * time.Hour},
-		{name: "0 disables", days: "0", want: 0},
-		{name: "max days", days: "3650", want: 3650 * 24 * time.Hour},
-		{name: "negative days", days: "-1", errKey: "PAYOUT_HOLD_DAYS"},
-		{name: "too many days", days: "3651", errKey: "PAYOUT_HOLD_DAYS"},
-		{name: "non-numeric days", days: "abc", errKey: "PAYOUT_HOLD_DAYS"},
-		{name: "window overrides days", days: "7", window: "20s", want: 20 * time.Second},
-		{name: "window 0 disables", window: "0s", want: 0},
-		{name: "unparsable window", window: "abc", errKey: "PAYOUT_HOLD_WINDOW"},
-		{name: "negative window", window: "-1s", errKey: "PAYOUT_HOLD_WINDOW"},
-		{name: "window above 3650 days", window: "87601h", errKey: "PAYOUT_HOLD_WINDOW"},
-		{name: "invalid days still refused under a valid window", days: "-1", window: "20s", errKey: "PAYOUT_HOLD_DAYS"},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			localEnv(t)
-			if tc.days != "" {
-				t.Setenv("PAYOUT_HOLD_DAYS", tc.days)
-			}
-			if tc.window != "" {
-				t.Setenv("PAYOUT_HOLD_WINDOW", tc.window)
-			}
-			s, err := config.Load()
-			if tc.errKey != "" {
-				mustErrNaming(t, err, tc.errKey)
-				return
-			}
-			if err != nil {
-				t.Fatalf("Load: %v", err)
-			}
-			if s.Payout.Window != tc.want {
-				t.Fatalf("window = %s, want %s", s.Payout.Window, tc.want)
-			}
-		})
-	}
-}
-
 var exampleKey = regexp.MustCompile(`^#?\s*([A-Z][A-Z0-9_]*)=`)
 
 func TestEnvExampleInSync(t *testing.T) {
@@ -279,7 +233,7 @@ func TestEnvExampleInSync(t *testing.T) {
 	if len(missing) > 0 {
 		t.Errorf(".env.example lacks declared keys: %v", missing)
 	}
-	for _, k := range []string{"DATABASE_ENABLED", "KAFKA_ENABLED", "PAYMENT_SETTLEMENT_CONSUMER_ENABLED", "MOCK_PAYMENTS", "SHUTDOWN_GRACE_SECONDS", "UPSTREAM_CALL_TIMEOUT_SECONDS"} {
+	for _, k := range []string{"DATABASE_ENABLED", "KAFKA_ENABLED", "PAYMENT_SETTLEMENT_CONSUMER_ENABLED", "MOCK_PAYMENTS", "SHUTDOWN_GRACE_SECONDS", "UPSTREAM_CALL_TIMEOUT_SECONDS", "PAYOUT_HOLD_DAYS", "PAYOUT_HOLD_WINDOW"} {
 		if _, ok := got[k]; ok {
 			t.Errorf(".env.example still lists removed key %s", k)
 		}

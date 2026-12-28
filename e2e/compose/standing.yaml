@@ -72,7 +72,6 @@ services:
 
   payment:
     environment:
-      PAYOUT_HOLD_WINDOW: 20s
       PAYMENT_SWEEP_INTERVAL: 2s
 
   analytics:

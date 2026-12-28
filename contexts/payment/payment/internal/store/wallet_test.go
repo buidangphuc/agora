@@ -14,8 +14,12 @@ func TestInMemoryWalletRepository_PayoutRequests(t *testing.T) {
 	ctx := context.Background()
 	ledger := fake.NewInMemoryLedgerRepository()
 	repo := fake.NewInMemoryWalletRepository(ledger)
+	settle := fake.NewInMemorySettlementLedger(fake.NewInMemoryPaymentRepository(), ledger)
 	for _, seller := range []string{"seller-1", "seller-2"} {
-		if _, err := ledger.AppendEntry(ctx, store.LedgerEntry{SellerID: seller, Type: store.LedgerTypeOrderSettlement, Amount: 1_000_000, Status: store.LedgerStatusCompleted}); err != nil {
+		if _, err := ledger.AppendEntry(ctx, store.LedgerEntry{SellerID: seller, Type: store.LedgerTypeCodPlatformShare, Amount: 1_000_000, Status: store.LedgerStatusCompleted, ReferenceID: "o-" + seller}); err != nil {
+			t.Fatal(err)
+		}
+		if err := settle.ReleaseOrder(ctx, "o-"+seller, seller, time.Now()); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -29,7 +33,7 @@ func TestInMemoryWalletRepository_PayoutRequests(t *testing.T) {
 		IdempotencyKey: "k-1",
 	}
 
-	created, err := repo.RequestPayoutTx(ctx, store.Holdback{}, req1)
+	created, err := repo.RequestPayoutTx(ctx, req1)
 	if err != nil {
 		t.Fatalf("RequestPayoutTx failed: %v", err)
 	}
@@ -65,7 +69,7 @@ func TestInMemoryWalletRepository_PayoutRequests(t *testing.T) {
 		AccountName:    "NGUYEN VAN A",
 		IdempotencyKey: "k-2",
 	}
-	_, err = repo.RequestPayoutTx(ctx, store.Holdback{}, req2)
+	_, err = repo.RequestPayoutTx(ctx, req2)
 	if err != nil {
 		t.Fatalf("RequestPayoutTx 2 failed: %v", err)
 	}
@@ -79,7 +83,7 @@ func TestInMemoryWalletRepository_PayoutRequests(t *testing.T) {
 		AccountName:    "TRAN VAN B",
 		IdempotencyKey: "k-3",
 	}
-	_, err = repo.RequestPayoutTx(ctx, store.Holdback{}, req3)
+	_, err = repo.RequestPayoutTx(ctx, req3)
 	if err != nil {
 		t.Fatalf("RequestPayoutTx 3 failed: %v", err)
 	}

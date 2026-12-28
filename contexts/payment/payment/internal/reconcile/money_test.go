@@ -124,14 +124,19 @@ func (r *moneyRig) refund(t store.PaymentTransaction, key, source string, mode s
 
 func (r *moneyRig) payout(key string, outcome store.PayoutStatus) string {
 	r.t.Helper()
-	p, err := r.wallets.RequestPayoutTx(r.t.Context(), store.Holdback{}, store.PayoutRequest{
+	for id := range r.book.byID {
+		if err := r.settle.ReleaseOrder(r.t.Context(), id, "s", time.Now()); err != nil {
+			r.t.Fatal(err)
+		}
+	}
+	p, err := r.wallets.RequestPayoutTx(r.t.Context(), store.PayoutRequest{
 		SellerID: "s", Amount: 10, BankCode: "VCB", AccountNumber: "1", AccountName: "A", IdempotencyKey: key,
 	})
 	if err != nil {
 		r.t.Fatal(err)
 	}
 	if outcome != store.PayoutStatusPending {
-		if _, err := r.wallets.ResolvePayoutTx(r.t.Context(), store.Holdback{}, p.ID, outcome, "", "admin"); err != nil {
+		if _, err := r.wallets.ResolvePayoutTx(r.t.Context(), p.ID, outcome, "", "admin", false); err != nil {
 			r.t.Fatal(err)
 		}
 	}

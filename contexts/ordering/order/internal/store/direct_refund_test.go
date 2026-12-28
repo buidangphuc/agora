@@ -68,7 +68,7 @@ func TestADirectRefundOfAnUnknownOrderIsRefused(t *testing.T) {
 func TestAReturnCanAskOnlyForWhatADirectRefundLeft(t *testing.T) {
 	r := newSalesRig(t)
 	ask := func(o store.Order, amount int64) (store.OrderReturn, error) {
-		return r.returns.CreateReturnCapped(r.ctx, store.OrderReturn{
+		return requestOnShipped(r.ctx, r.pool, r.returns, store.OrderReturn{
 			OrderID: o.ID, BuyerID: "b", SellerID: "s", Reason: "damaged", RefundAmount: amount,
 		}, o.TotalAmount)
 	}

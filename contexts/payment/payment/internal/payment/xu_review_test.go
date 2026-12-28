@@ -35,7 +35,7 @@ func TestAPayoutIsMarkedAtBothLimits(t *testing.T) {
 	wallet := fake.NewInMemoryWalletRepository(ledger.InMemoryLedgerRepository)
 	svc := newSvc(nil, wallet, nil, nil, withLedger(ledger), withOptions(payment.WithXuReview(30, 1000000)))
 	for seller := range ledger.income {
-		if _, err := ledger.AppendEntry(t.Context(), store.LedgerEntry{SellerID: seller, Type: store.LedgerTypeOrderSettlement, Amount: 100, Status: store.LedgerStatusCompleted}); err != nil {
+		if _, err := ledger.AppendReleased(t.Context(), store.LedgerEntry{SellerID: seller, Type: store.LedgerTypeOrderSettlement, Amount: 100, Status: store.LedgerStatusCompleted}); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := svc.RequestPayout(t.Context(), seller, 10, "VCB", "0123456789", "Name", "key-"+seller); err != nil {

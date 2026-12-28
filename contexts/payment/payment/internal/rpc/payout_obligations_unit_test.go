@@ -6,7 +6,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -19,37 +18,29 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 )
 
-type obligationsCall struct {
-	user string
-	hold store.Holdback
-}
-
 type scriptedObligations struct {
 	*fake.InMemoryLedgerRepository
 	out   store.PayoutObligations
 	err   error
-	calls []obligationsCall
+	calls []string
 }
 
-func (l *scriptedObligations) PayoutObligations(_ context.Context, userID string, hold store.Holdback) (store.PayoutObligations, error) {
-	l.calls = append(l.calls, obligationsCall{userID, hold})
+func (l *scriptedObligations) PayoutObligations(_ context.Context, userID string) (store.PayoutObligations, error) {
+	l.calls = append(l.calls, userID)
 	return l.out, l.err
 }
-
-var obligationsNow = time.Date(2026, 3, 4, 5, 6, 7, 0, time.UTC)
 
 func newObligationsHandler(t *testing.T, ledger store.LedgerRepository) *rpc.Handler {
 	t.Helper()
 	s := newStores()
-	svc, err := payment.NewService(s.payments, s.wallets, &mockOrderClient{}, discardLogger(), s.writer, s.attempts, ledger, s.settlement,
-		payment.WithPayoutHold(hold), payment.WithClock(func() time.Time { return obligationsNow }))
+	svc, err := payment.NewService(s.payments, s.wallets, &mockOrderClient{}, discardLogger(), s.writer, s.attempts, ledger, s.settlement)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return newHandler(t, svc, permissiveAudit)
 }
 
-func TestPayoutObligationsKeepTheirFieldsAndUseTheHoldPolicy(t *testing.T) {
+func TestPayoutObligationsKeepTheirFields(t *testing.T) {
 	ledger := &scriptedObligations{
 		InMemoryLedgerRepository: fake.NewInMemoryLedgerRepository(),
 		out:                      store.PayoutObligations{Available: 1, Held: 2, Pending: 3, Debt: 4},
@@ -61,7 +52,7 @@ func TestPayoutObligationsKeepTheirFieldsAndUseTheHoldPolicy(t *testing.T) {
 	if res.GetAvailableBalance() != 1 || res.GetHeldBalance() != 2 || res.GetPendingPayouts() != 3 || res.GetDebtBalance() != 4 {
 		t.Fatalf("got %v, want available 1, held 2, pending 3, debt 4", res)
 	}
-	want := []obligationsCall{{"S", store.Holdback{Window: 7 * 24 * time.Hour, Now: obligationsNow}}}
+	want := []string{"S"}
 	if !slices.Equal(ledger.calls, want) {
 		t.Fatalf("ledger read with %+v, want %+v", ledger.calls, want)
 	}

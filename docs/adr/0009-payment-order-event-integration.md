@@ -60,8 +60,8 @@ Status: accepted. Change: `openspec/changes/archive/2026-10-08-port-payment-ledg
   moves `PAID → REFUNDED` by compare-and-set and writes exactly one `REFUND_DEDUCTION`
   for a credited payment, whichever of the refund and the credit is applied first
   (both serialise on the payment row; the ledger's unique `(type, reference_id)` index
-  makes each write once). Payouts draw only on proceeds outside the refund hold window
-  (`PAYOUT_HOLD_DAYS`, default 7).
+  makes each write once). Payouts draw only on proceeds of orders that can no
+  longer be returned, which `order` says once with `OrderReturnsClosed`.
 - Delivery stays at-least-once: the consumer commits only after the ledger write or the
   DLQ produce, and redelivery is a no-op through the unique index (no dedupe table).
 - **`payment.events` stays single-type** (`PaymentSettled`, emitted only as `PAID`). The

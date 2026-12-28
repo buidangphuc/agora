@@ -74,13 +74,31 @@ features:
     api:
       exercised: [payment.v1.RequestPayout, payment.v1.ListPayoutHistory]
     acceptance:
-      - Given a seller has a positive wallet balance whose newest credit has left the payout hold window
+      - Given a seller has a positive wallet balance from an order that can no longer be returned
       - When the seller requests a payout
       - Then the payout appears in payout history
     tags: [seller]
     status: automated
     covered_by: "admin/payout_queue.feature::Payout queue: An admin completes one payout and rejects the other"
-    notes: Fresh sale proceeds are held for the refund window (seller-payout-holdback), so the step waits the window out; needs compose/standing.yaml (20s) or it fails fast naming it.
+    notes: Sale proceeds are held until the order can no longer be returned (seller-payout-holdback), so the step ships and completes the order and waits; needs compose/standing.yaml (RETURN_WINDOW 20s) or it fails fast naming it.
+
+  - id: payment.payout-hold-from-sale-to-payout
+    title: "Payout hold: From the sale to the payout"
+    persona: seller
+    priority: P1
+    summary: "A sale is paid out only when its order can no longer be returned (change payout-after-returns)"
+    entry_route: /seller/wallet
+    services: [payment, order]
+    preconditions:
+      login: seller
+      data: Registers its own seller, buyer and listing through the gateway; needs compose/standing.yaml (RETURN_WINDOW 20s).
+    api:
+      exercised: [payment.v1.RequestPayout, payment.v1.ListPayoutHistory, payment.v1.GetWalletBalance, order.v1.UpdateOrderStatus]
+    acceptance:
+      - "Payout hold: From the sale to the payout"
+    tags: [seller, fintech]
+    status: automated
+    covered_by: "seller/payout_hold.feature::Payout hold: From the sale to the payout"
 
   - id: payment.typed-unknown-bank
     title: "Typed values: An unknown bank is refused before the debit"
@@ -695,7 +713,7 @@ features:
     api:
       exercised: [payment.v1.ProcessMockPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
     acceptance:
-      - "When a seller's 500000 credit has passed the hold window and been paid out in full, and the seller then refunds 200000 of that payment"
+      - "When a seller's 500000 credit has been released by the closed returns of its order and paid out in full, and the seller then refunds 200000 of that payment"
       - "Then the refund succeeds, the seller's ledger has one `REFUND_DEDUCTION` of -200000, and `GetWalletBalance` is -200000"
     tags: [fintech, destructive]
     status: not-testable
@@ -840,104 +858,6 @@ features:
 
   # ---- port-payment-ledger-integrity / seller-payout-holdback (written from the spec; planned until the code lands).
 
-  - id: payment.plp-holdback-fresh-sale-proceeds-cannot-be-paid-out
-    title: "Fresh sale proceeds cannot be paid out"
-    persona: seller
-    priority: P1
-    summary: "Fresh sale proceeds cannot be paid out"
-    entry_route: /seller/analytics
-    services: [payment, order, gateway]
-    preconditions:
-      login: seller
-      data: Registers its own seller, buyer(s) and listing through the gateway.
-    api:
-      exercised: [payment.v1.ProcessMockPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
-    acceptance:
-      - "When a seller's only entry is a 500000 credit written moments ago and the seller requests a payout of 100000"
-      - "Then the call fails with `FAILED_PRECONDITION`, the ledger has no `PAYOUT` entry, and both `GetWalletBalance` and `GetSellerWallet` still return 500000"
-    tags: [fintech]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/payment/payment/internal/rpc/ledger_integrity_test.go::TestPayoutRefusalsHeldVsInsufficient"
-      integration:
-        - "contexts/payment/payment/internal/store/holdback_test.go::TestHold_FreshProceedsCannotBePaidOut"
-        - "contexts/payment/payment/internal/app/settlement_wiring_test.go::TestAConsumedOrderPaysTheConfiguredCommissionAndHoldsTheProceeds"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: payment.plp-holdback-proceeds-can-be-paid-out-once-the-hold-window-pa
-    title: "Proceeds can be paid out once the hold window passes"
-    persona: seller
-    priority: P1
-    summary: "Proceeds can be paid out once the hold window passes"
-    entry_route: /seller/analytics
-    services: [payment, order, gateway]
-    preconditions:
-      login: seller
-      data: Registers its own seller, buyer(s) and listing through the gateway.
-    api:
-      exercised: [payment.v1.ProcessMockPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
-    acceptance:
-      - "When the same seller waits until the credit is older than the hold window and requests a payout of 500000"
-      - "Then the payout is accepted with a `PENDING` `PAYOUT` entry of -500000 and the balance becomes 0"
-    tags: [fintech, destructive]
-    status: not-testable
-    tests:
-      integration:
-        - "contexts/payment/payment/internal/store/holdback_test.go::TestHold_ProceedsPastWindowCanBePaidOut"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: payment.plp-holdback-only-the-proceeds-inside-the-window-are-held
-    title: "Only the proceeds inside the window are held"
-    persona: seller
-    priority: P1
-    summary: "Only the proceeds inside the window are held"
-    entry_route: /seller/analytics
-    services: [payment, order, gateway]
-    preconditions:
-      login: seller
-      data: Registers its own seller, buyer(s) and listing through the gateway.
-    api:
-      exercised: [payment.v1.ProcessMockPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
-    acceptance:
-      - "When a seller has a 300000 credit older than the hold window and a 500000 credit written moments ago, and requests a payout of 300000 and then one of 1"
-      - "Then the first payout is accepted and the second fails with `FAILED_PRECONDITION` as held"
-    tags: [fintech, destructive]
-    status: not-testable
-    kind: invariant
-    tests:
-      unit:
-        - "contexts/payment/payment/internal/store/holdback_test.go::TestHold_OnlyInWindowProceedsAreHeld"
-      property:
-        - "contexts/payment/payment/internal/store/wallet_property_test.go::TestNoDebitExceedsTheWithdrawableMoney_Property"
-      integration:
-        - "contexts/payment/payment/internal/store/holdback_test.go::TestHold_OnlyInWindowProceedsAreHeld"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: payment.plp-holdback-a-bank-payout-of-held-proceeds-is-refused-and-re
-    title: "A bank payout of held proceeds is refused and records nothing"
-    persona: seller
-    priority: P1
-    summary: "A bank payout of held proceeds is refused and records nothing"
-    entry_route: /seller/analytics
-    services: [payment, order, gateway]
-    preconditions:
-      login: seller
-      data: Registers its own seller, buyer(s) and listing through the gateway.
-    api:
-      exercised: [payment.v1.ProcessMockPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
-    acceptance:
-      - "When a seller whose only proceeds are inside the hold window requests a bank payout through `RequestPayout`"
-      - "Then the call fails with `FAILED_PRECONDITION` as held, `ListPayoutHistory` has no new payout, and the ledger has no `PAYOUT` entry"
-    tags: [fintech]
-    status: not-testable
-    tests:
-      integration:
-        - "contexts/payment/payment/internal/store/holdback_test.go::TestHold_FreshProceedsCannotBePaidOut"
-      unit:
-        - "contexts/payment/payment/internal/rpc/ledger_integrity_test.go::TestPayoutRefusalsHeldVsInsufficient"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: payment.plp-holdback-concurrent-payouts-cannot-overdraw-the-withdrawa
     title: "Concurrent payouts cannot overdraw the withdrawable amount"
     persona: seller
@@ -973,7 +893,7 @@ features:
     api:
       exercised: [payment.v1.ProcessMockPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
     acceptance:
-      - "When a seller has a 300000 credit older than the hold window and a 500000 credit written moments ago, and the recent sale is refunded in full"
+      - "When a seller has a 300000 credit of a released order and a 500000 credit of an order that can still be returned, and the recent sale is refunded in full"
       - "Then a payout of 300000 is accepted"
     tags: [fintech, destructive]
     status: not-testable
@@ -995,7 +915,7 @@ features:
     api:
       exercised: [payment.v1.ProcessMockPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
     acceptance:
-      - "When a seller's only credit is a 500000 sale older than the hold window and 200000 of it is refunded"
+      - "When a seller's only credit is a 500000 sale of a released order and 200000 of it is refunded"
       - "Then a payout of 300001 fails with `FAILED_PRECONDITION` `insufficient wallet balance` and a payout of 300000 is accepted"
     tags: [fintech, destructive]
     status: not-testable
@@ -1017,7 +937,7 @@ features:
     api:
       exercised: [payment.v1.ProcessMockPayment, payment.v1.RefundPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
     acceptance:
-      - "When a seller has a 300000 credit older than the hold window and a 500000 credit written moments ago, the recent sale is refunded 200000 and then 100000 with two refund ids, and the seller requests a payout of 300000 and then one of 1"
+      - "When a seller has a 300000 credit of a released order and a 500000 credit of an order that can still be returned, the recent sale is refunded 200000 and then 100000 with two refund ids, and the seller requests a payout of 300000 and then one of 1"
       - "Then the first payout is accepted and the second fails with `FAILED_PRECONDITION` as held, because 200000 of the recent sale is still held"
     tags: [fintech, destructive]
     status: not-testable
@@ -1048,55 +968,231 @@ features:
         - "contexts/payment/payment/internal/rpc/ledger_integrity_test.go::TestPayoutRefusalsHeldVsInsufficient"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: payment.plp-holdback-a-held-payout-names-when-the-amount-is-released
-    title: "A held payout names when the amount is released"
+  - id: payment.payout-after-returns.payout-hold-on-its-way
+    title: "Payout hold: An order on its way or in its window adds nothing"
     persona: seller
     priority: P1
-    summary: "A held payout names when the amount is released"
-    entry_route: /seller/analytics
-    services: [payment, order, gateway]
-    preconditions:
-      login: seller
-      data: Registers its own seller, buyer(s) and listing through the gateway.
-    api:
-      exercised: [payment.v1.ProcessMockPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
+    entry_route: /seller/wallet
+    services: [payment]
     acceptance:
-      - "When a seller whose 500000 credit was written at time T, inside a hold window W, requests a payout of 100000"
-      - "Then the message starts with `amount is held until `, ends with ` (refund window)`, carries an RFC3339 timestamp within a few seconds of T + W, and contains neither 100000 nor 500000"
+      - "Payout hold: An order on its way or in its window adds nothing"
     tags: [fintech]
     status: not-testable
     tests:
-      integration:
-        - "contexts/payment/payment/internal/store/holdback_test.go::TestHold_MessageNamesReleaseInstantWithoutAmounts"
+      unit:
+        - "contexts/payment/payment/internal/store/holdback_test.go::TestProceedsAreHeldUntilTheReturnsAreClosed"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: payment.payout-after-returns.payout-hold-closed-order
+    title: "Payout hold: A closed order is payable"
+    persona: seller
+    priority: P1
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "Payout hold: A closed order is payable"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/holdback_test.go::TestOnlyTheClosedOrderIsPayable"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: payment.payout-after-returns.payout-hold-release-first
+    title: "Payout hold: The release comes before the credit"
+    persona: seller
+    priority: P1
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "Payout hold: The release comes before the credit"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/returns_closed_test.go::TestAReleaseBeforeTheCreditCounts"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: payment.payout-after-returns.payout-hold-twice
+    title: "Payout hold: The event comes twice"
+    persona: seller
+    priority: P1
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "Payout hold: The event comes twice"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/returns_closed_test.go::TestARepeatedReleaseChangesNothing"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: payment.payout-after-returns.payout-hold-net
+    title: "Payout hold: A held sale is held net"
+    persona: seller
+    priority: P1
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "Payout hold: A held sale is held net"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/holdback_test.go::TestAHeldSaleIsHeldNetOfItsDeductions"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: payment.payout-after-returns.payouts-at-once
+    title: "Payout hold: Payouts at the same time"
+    persona: seller
+    priority: P1
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "Payout hold: Payouts at the same time"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/holdback_test.go::TestHold_ConcurrentPayoutsCannotOverdraw"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: payment.payout-after-returns.refusal
+    title: "Payout refusal: Too much and held"
+    persona: seller
+    priority: P1
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "Payout refusal: Too much and held"
+    tags: [fintech]
+    status: not-testable
+    tests:
       unit:
         - "contexts/payment/payment/internal/rpc/ledger_integrity_test.go::TestPayoutRefusalsHeldVsInsufficient"
-      property:
-        - "contexts/payment/payment/internal/store/holdback_property_test.go::TestAHeldPayoutPassesAtTheNamedInstantAndNotBefore"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
+    notes: "VERIFIED BY the test above; no e2e scenario."
 
-  - id: payment.plp-holdback-an-invalid-hold-window-refuses-to-start
-    title: "An invalid hold window refuses to start"
+  - id: payment.payout-after-returns.payout-cover-fee
+    title: "Payout cover: A plan fee took held money"
     persona: seller
     priority: P1
-    summary: "An invalid hold window refuses to start"
-    entry_route: /seller/analytics
-    services: [payment, order, gateway]
-    preconditions:
-      login: seller
-      data: Registers its own seller, buyer(s) and listing through the gateway.
-    api:
-      exercised: [payment.v1.ProcessMockPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
+    entry_route: /seller/wallet
+    services: [payment]
     acceptance:
-      - "When the `payment` image is started with `PAYOUT_HOLD_DAYS=-1`, with `PAYOUT_HOLD_DAYS=abc`, or with `PAYOUT_HOLD_WINDOW=soon`"
-      - "Then each container exits non-zero and its log names the offending key"
+      - "Payout cover: A plan fee took held money"
     tags: [fintech]
     status: not-testable
     tests:
       unit:
-        - "contexts/payment/payment/internal/config/config_test.go::TestPayoutHoldWindow"
-      integration:
-        - "contexts/payment/payment/internal/app/boot_exit_test.go::TestServerBinaryExitsNonZeroNamingTheBadSetting"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
+        - "contexts/payment/payment/internal/store/payout_cover_test.go::TestAFeeAfterTheRequestDoesNotBlockThePayout"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: payment.payout-after-returns.payout-cover-refund
+    title: "Payout cover: A refund still blocks"
+    persona: seller
+    priority: P1
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "Payout cover: A refund still blocks"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/payout_cover_test.go::TestARefundAfterTheRequestBlocksThePayout"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: payment.payout-after-returns.wallet-split
+    title: "Wallet: Free and held money"
+    persona: seller
+    priority: P1
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "Wallet: Free and held money"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/wallet_balance_test.go::TestTheWalletSplitsFreeAndHeldMoney"
+        - "apps/seller/src/app/seller/wallet/page.test.tsx::shows what can be paid out and what is held"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: payment.payout-after-returns.wallet-held-used-by-fee
+    title: "Wallet: Held money that a fee has used"
+    persona: seller
+    priority: P1
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "Wallet: Held money that a fee has used"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/wallet_balance_test.go::TestHeldMoneyIsAtMostTheBalance"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: payment.payout-after-returns.fee-above-balance
+    title: "Fee balance: Above the balance"
+    persona: seller
+    priority: P1
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "Fee balance: Above the balance"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/seller_fee_test.go::TestChargeSellerFee"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: payment.payout-after-returns.fee-concurrent
+    title: "Fee balance: Fees and payouts at the same time"
+    persona: seller
+    priority: P1
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "Fee balance: Fees and payouts at the same time"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/seller_fee_test.go::TestChargeSellerFeeConcurrentWithPayout"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: payment.payout-after-returns.fee-held-money
+    title: "Fee balance: Held money pays a fee"
+    persona: seller
+    priority: P1
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "Fee balance: Held money pays a fee"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/seller_fee_test.go::TestChargeSellerFeeFromHeldMoney"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: payment.payout-after-returns.fee-requested-payout
+    title: "Fee balance: A requested payout is not used twice"
+    persona: seller
+    priority: P1
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "Fee balance: A requested payout is not used twice"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/seller_fee_test.go::TestAFeeLeavesARequestedPayoutAlone"
+    notes: "VERIFIED BY the test above; no e2e scenario."
 
   # ---- payment-refund-model / payment-cumulative-refunds (written from the spec; planned until the code lands).
 
@@ -1817,7 +1913,7 @@ features:
     tags: [fintech, destructive]
     status: automated
     covered_by: "admin/payout_queue.feature::Payout queue: An admin completes one payout and rejects the other"
-    notes: "The scenario requests two payouts and reads their PAYOUT entries in the ledger. It waits the payout hold window out: e2e/compose/standing.yaml (PAYOUT_HOLD_WINDOW=20s), serial lane (@destructive)."
+    notes: "The scenario requests two payouts and reads their PAYOUT entries in the ledger. It waits for the returns of the order to close: RETURN_WINDOW=20s on order in e2e/compose/standing.yaml, serial lane (@destructive)."
 
   # ---- payment-admin-refund-audit (initiative q3-audit-log): written from the spec; e2e red until payment audits admin refunds.
   - id: payment.praa-admin-refund-writes-one-audit-event-and-refunds
@@ -2917,26 +3013,6 @@ features:
         - "contexts/payment/payment/internal/config/config_boundary_test.go::TestABlankUpstreamAddressRefusesToStart"
     notes: "VERIFIED BY payment `internal/config` `TestUpstreamAddrsRequiredInEveryEnv`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
-  - id: payment-service-runtime.an-invalid-payout-hold-window-still-refuses-to-start-and-names-its-key
-    title: "An invalid payout hold window still refuses to start and names its key"
-    persona: buyer
-    priority: P2
-    summary: Unit-verified scenario of change payment-go-sdk-v1.
-    entry_route: /
-    services:
-    - payment
-    acceptance:
-    - "An invalid payout hold window still refuses to start and names its key"
-    tags:
-    - payment
-    - go-sdk
-    - unit
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/payment/payment/internal/config/config_boundary_test.go::TestTheHoldWindowBoundaryAndBlanks"
-    notes: "VERIFIED BY payment `internal/config` `TestPayoutHoldWindow`. Not producible end to end through the gateway (unit, database, log or boot level)."
-
   - id: payment-service-runtime.env-example-documents-every-key
     title: ".env.example documents every key"
     persona: buyer
@@ -3875,7 +3951,7 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "Given seller S has ledger credits of 500000, of which 200000 are inside the hold window, and 2 PENDING payout debits of 50000 each"
+      - "Given seller S has ledger credits of 500000, of which 200000 are of an order that can still be returned, and 2 PENDING payout debits of 50000 each"
       - "When a SERVICE principal with scope `payment.internal.read` calls `GetPayoutObligations` for S"
       - "Then the response is `available_balance` 200000, `held_balance` 200000 and `pending_payouts` 2"
     tags: [payment, user-erasure]
@@ -3885,7 +3961,7 @@ features:
       unit:
         - "contexts/payment/payment/internal/rpc/payout_obligations_test.go::TestGetPayoutObligationsReportsMoney"
         - "contexts/identity/identity/internal/upstream/obligations_test.go::TestObligationsClientMapsCountersAndUserID"
-        - "contexts/payment/payment/internal/rpc/payout_obligations_unit_test.go::TestPayoutObligationsKeepTheirFieldsAndUseTheHoldPolicy"
+        - "contexts/payment/payment/internal/rpc/payout_obligations_unit_test.go::TestPayoutObligationsKeepTheirFields"
       integration:
         - "contexts/payment/payment/internal/store/payout_obligations_test.go::TestPayoutObligationsBalances"
         - "contexts/payment/payment/internal/store/commission_holdback_test.go::TestHeldNet_HeldSaleIsHeldNetOfItsCommission"
@@ -3948,7 +4024,7 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "Given S has ledger credits of 100000 outside the hold window and T has ledger credits of 900000"
+      - "Given S has ledger released credits of 100000 and T has ledger credits of 900000"
       - "When the service calls `GetPayoutObligations` for S"
       - "Then `available_balance` is 100000 and `held_balance` is 0"
     tags: [payment, user-erasure, unit]
@@ -4050,7 +4126,7 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "When the service calls `GetPayoutObligations` for a seller whose positive ledger sum is all inside the hold window"
+      - "When the service calls `GetPayoutObligations` for a seller whose positive ledger sum is all of an order that can still be returned"
       - "Then `debt_balance` is 0"
     tags: [fintech]
     status: not-testable
@@ -4267,7 +4343,7 @@ features:
         - "contexts/payment/payment/internal/rpc/payout_kyc_gate_test.go::TestPayoutKycGate_VerifiedSellerRequestsABankPayout"
         - "contexts/payment/payment/internal/upstream/verification_test.go::TestPayoutGateVerifiedPasses"
       integration:
-        - "contexts/payment/payment/internal/store/holdback_test.go::TestHold_ProceedsPastWindowCanBePaidOut"
+        - "contexts/payment/payment/internal/store/holdback_test.go::TestOnlyTheClosedOrderIsPayable"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.payout-kyc.never-submitted
@@ -5918,6 +5994,126 @@ features:
     status: not-testable
     notes: "Change payment-money-integrity; admin or a service with payment:write; columns resolution_reason, resolved_at and resolved_by (resolver fingerprint); the resolve is audited; REJECTED without a PENDING entry is FAILED_PRECONDITION. VERIFIED BY payment tests `TestResolvePayoutCompletedMovesRowAndLedgerEntry`, `TestResolvePayoutRejectedReturnsAmountAtomically`, `TestResolvePayoutRolledBackWhenReversalFails`, `TestResolvePayoutSameOutcomeTwiceIsNoop`, `TestResolvePayoutOtherOutcomeIsRefused`, `TestResolvePayoutConcurrentOppositeOutcomes`, `TestResolvePayoutUnknownAndInvalid`, `TestResolvePayoutRefusesSellerAndUnscopedService`, `TestResolvePayoutAnonymousRefused`, `TestResolvePayoutProcessingIsRefused`, `TestPayoutObligationsStopCountingResolvedPayouts`, `TestPayoutObligationsBalances`, `TestResolvePayoutRejectedWithoutPendingEntryIsRefused`, `TestResolvePayoutIsAuditedWithResolver`. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
 
+  - id: payment.banned-money.a-request-before-the-ban
+    title: "Banned money: A request before the ban"
+    persona: admin
+    priority: P1
+    summary: "Banned money: A request before the ban (change banned-seller-money)"
+    entry_route: /admin/payouts
+    services: [payment]
+    acceptance:
+      - "When a seller asks for a payout, is banned, and an admin completes it without and then with the release"
+      - "Then the first call is refused with SELLER_BANNED, the second pays and its audit entry holds release_banned"
+    tags: [fintech, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/banned_seller_test.go::TestThePayoutOfABannedSellerNeedsARelease"
+    notes: "banned-seller-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.banned-money.rejecting-works
+    title: "Banned money: Rejecting works"
+    persona: admin
+    priority: P1
+    summary: "Banned money: Rejecting works (change banned-seller-money)"
+    entry_route: /admin/payouts
+    services: [payment]
+    acceptance:
+      - "When an admin rejects the payout of a banned seller"
+      - "Then the amount is back in the balance"
+    tags: [fintech, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/banned_seller_test.go::TestThePayoutOfABannedSellerCanBeRejected"
+    notes: "banned-seller-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.banned-money.a-new-request
+    title: "Banned money: A new request"
+    persona: seller
+    priority: P1
+    summary: "Banned money: A new request (change banned-seller-money)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When a banned seller asks for a payout, and repeats a key from before the ban"
+      - "Then the first is refused with SELLER_BANNED, the second returns the first payout"
+    tags: [fintech, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/banned_seller_test.go::TestABannedSellerCannotAskForAPayout"
+    notes: "banned-seller-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.banned-money.a-service-cannot-release
+    title: "Banned money: A service cannot release"
+    persona: admin
+    priority: P1
+    summary: "Banned money: A service cannot release (change banned-seller-money)"
+    entry_route: /admin/payouts
+    services: [payment]
+    acceptance:
+      - "When a service with payment:write completes with the release, and an admin rejects with it"
+      - "Then the first gets PERMISSION_DENIED, the second INVALID_ARGUMENT, and nothing is audited"
+    tags: [fintech, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/banned_seller_test.go::TestOnlyAPersonReleasesMoneyOfABannedSeller"
+    notes: "banned-seller-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.banned-money.old-and-late-events
+    title: "Banned money: Old and late events"
+    persona: admin
+    priority: P1
+    summary: "Banned money: Old and late events (change banned-seller-money)"
+    entry_route: /admin/payouts
+    services: [payment]
+    acceptance:
+      - "When a ban was sent before the first start of the group, an older active arrives later, and then the ban is lifted"
+      - "Then the seller is banned until the last event"
+    tags: [fintech, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/events/account_status_kafka_test.go::TestABanBeforeTheFirstStartIsApplied"
+        - "contexts/payment/payment/internal/store/account_status_pg_test.go::TestAnOlderStatusChangesNothing"
+    notes: "banned-seller-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.banned-money.a-ban-at-the-moment-of-the-decision
+    title: "Banned money: A ban at the moment of the decision"
+    persona: admin
+    priority: P1
+    summary: "Banned money: A ban at the moment of the decision (change banned-seller-money)"
+    entry_route: /admin/payouts
+    services: [payment]
+    acceptance:
+      - "When 20 decisions and bans run at the same time"
+      - "Then no payout is completed after the ban is stored"
+    tags: [fintech, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/account_status_pg_test.go::TestABanAndADecisionDoNotOverlap"
+    notes: "banned-seller-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.banned-money.erasure
+    title: "Banned money: Erasure"
+    persona: admin
+    priority: P1
+    summary: "Banned money: Erasure (change banned-seller-money)"
+    entry_route: /admin/payouts
+    services: [payment]
+    acceptance:
+      - "When the account of a banned seller is erased"
+      - "Then no status row is left"
+    tags: [fintech, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/events/account_status_test.go::TestTheErasureDeletesTheStatus"
+    notes: "banned-seller-money: VERIFIED BY the tests above; no e2e scenario."
+
   - id: payment.payout-queue.a-rejection-without-a-reason-is-refused
     title: "Payout queue: A rejection without a reason is refused"
     persona: admin
@@ -5978,14 +6174,14 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "When the seller in debt also has a new sale inside the hold window"
+      - "When the seller in debt also has a new sale of an order that can still be returned"
       - "Then COMPLETED still fails with SELLER_BALANCE_SHORT"
     tags: [payout-queue, unit]
     status: not-testable
     tests:
       unit:
         - "contexts/payment/payment/internal/payment/payout_balance_test.go::TestResolvePayoutHeldSaleDoesNotCoverTheDebt"
-        - "contexts/payment/payment/internal/payment/payout_resolve_hold_test.go::TestCompletingAPayoutCountsOnlyTheMoneyReleasedAtTheServiceClock"
+        - "contexts/payment/payment/internal/payment/payout_resolve_hold_test.go::TestCompletingAPayoutCountsOnlyTheReleasedMoney"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.payout-queue.rejecting-one-payout-makes-the-other-one-payable
@@ -6200,7 +6396,7 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "Given seller S with a 200000 PENDING payout and a remaining available balance of 100000 outside the hold window"
+      - "Given seller S with a 200000 PENDING payout and a remaining available balance of 100000 whose returns are closed"
       - "When the payout is resolved REJECTED"
       - "Then `pending_payouts` is 0 and `available_balance` is 300000"
     tags: [fintech, unit]
@@ -6258,7 +6454,7 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "When a seller has a 300000 credit older than the hold window and a recent 330000 credit (payment 320000, platform voucher 10000, no commission), the recent sale is refunded in full (deduction -320000, clawback -10000), and the seller requests a payout of 300000 and then one of 1"
+      - "When a seller has a 300000 credit of a released order and a recent 330000 credit (payment 320000, platform voucher 10000, no commission), the recent sale is refunded in full (deduction -320000, clawback -10000), and the seller requests a payout of 300000 and then one of 1"
       - "Then the first payout is accepted"
       - "And the second fails with `FAILED_PRECONDITION` `insufficient wallet balance` because nothing of the recent sale is held and the balance is 0"
     tags: [fintech, unit]
@@ -7940,7 +8136,7 @@ features:
     entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
     services: [payment]
     acceptance:
-      - "When a sale of 60000 dong and 40000 xu inside the hold window is refunded in full"
+      - "When a sale of 60000 dong and 40000 xu of an order that can still be returned is refunded in full"
       - "Then nothing of it is held"
     tags: [xu-refunds]
     status: not-testable
@@ -8050,13 +8246,13 @@ features:
     entry_route: "/seller/wallet"
     services: [payment]
     acceptance:
-      - "When a share of 50000 was credited inside the hold window and a return takes 20000 back"
+      - "When a share of 50000 was credited of an order that can still be returned and a return takes 20000 back"
       - "Then 30000 is held, and a payout of more than the rest is refused"
     tags: [cod-platform-share]
     status: not-testable
     tests:
       unit:
-        - "contexts/payment/payment/internal/settlement/cod_share_test.go::TestAPlatformShareIsHeldUntilTheWindowEnds"
+        - "contexts/payment/payment/internal/settlement/cod_share_test.go::TestAPlatformShareIsHeldUntilTheReturnsAreClosed"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.cod-platform-share.cps-5-every-cash-on-delivery-ending-gives-the-seller-the-right-share

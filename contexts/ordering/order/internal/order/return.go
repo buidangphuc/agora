@@ -49,13 +49,17 @@ func (s *OrderService) CreateReturnRequest(ctx context.Context, buyerID, orderID
 	// The cap (order value minus the order's non-rejected returns) is checked and
 	// the return inserted under one per-order lock, so concurrent requests never
 	// exceed the order value.
-	created, err := s.returnRepo.CreateReturnCapped(ctx, req, order.Value())
+	created, err := s.returnRepo.CreateReturnCapped(ctx, req, order.Value(), s.now())
 	if err != nil {
 		switch {
 		case errors.Is(err, store.ErrReturnExceedsRemainder):
 			return store.OrderReturn{}, fmt.Errorf("%w: %w", ErrInvalidRefundAmount, err)
 		case errors.Is(err, store.ErrNoReturnableRemainder):
 			return store.OrderReturn{}, ErrNothingToReturn
+		case errors.Is(err, store.ErrOrderNotReturnable):
+			return store.OrderReturn{}, ErrOrderCannotBeReturned
+		case errors.Is(err, store.ErrReturnWindowClosed):
+			return store.OrderReturn{}, ErrReturnWindowClosed
 		case errors.Is(err, store.ErrOrderNotFound):
 			return store.OrderReturn{}, err
 		}

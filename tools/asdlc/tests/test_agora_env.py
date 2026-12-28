@@ -505,7 +505,7 @@ def test_a_preview_gets_no_setting_that_needs_a_service_it_does_not_deploy(monke
     assert wrong == []
     assert env["ai"]["CHAT_BACKEND"] == "mock"
     assert env["order"]["PAYMENT_DEADLINE"] == "45s"
-    assert env["payment"]["PAYOUT_HOLD_WINDOW"] == "20s"
+    assert "PAYOUT_HOLD_WINDOW" not in env["payment"]
 
 
 def test_a_preview_migrates_with_its_own_image_and_credential(monkeypatch, tmp_path):
@@ -768,7 +768,7 @@ def test_the_tests_get_the_windows_of_the_services_and_a_stated_model(monkeypatc
     st = {"env": "q7", "project": "q7", "src": str(tmp_path), "ports": {}, "owners": []}
     e = e2e.e2e_exports(st)
     assert (e["RETURN_WINDOW"], e["ACCOUNT_DELETION_CANCEL_WINDOW"], e["ACCOUNT_ERASURE_SWEEP_INTERVAL"]) == ("20s", "60s", "10s")
-    assert "PAYOUT_HOLD_WINDOW" not in e and "REFERRAL_RELEASE_SWEEP_INTERVAL" not in e
+    assert "REFERRAL_RELEASE_SWEEP_INTERVAL" not in e
     assert e["RECOMMENDATIONS_TRAINED"] == "false"
     monkeypatch.setenv("RECOMMENDATIONS_TRAINED", "true")
     assert e2e.e2e_exports(st)["RECOMMENDATIONS_TRAINED"] == "true"

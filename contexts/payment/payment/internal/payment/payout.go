@@ -70,7 +70,7 @@ func (s *Service) RequestPayout(
 	if s.ledgerRepo == nil {
 		return store.PayoutRequest{}, ErrLedgerNotConfigured
 	}
-	return s.walletRepo.RequestPayoutTx(ctx, store.Holdback{Window: s.holdWindow, Now: s.now()}, store.PayoutRequest{
+	return s.walletRepo.RequestPayoutTx(ctx, store.PayoutRequest{
 		SellerID:       sellerID,
 		Amount:         amount,
 		BankCode:       bankCode,
@@ -80,7 +80,7 @@ func (s *Service) RequestPayout(
 	})
 }
 
-func (s *Service) ResolvePayout(ctx context.Context, payoutID string, outcome store.PayoutStatus, reason string, resolver string) (store.PayoutResolution, error) {
+func (s *Service) ResolvePayout(ctx context.Context, payoutID string, outcome store.PayoutStatus, reason string, resolver string, releaseBanned bool) (store.PayoutResolution, error) {
 	if payoutID == "" {
 		return store.PayoutResolution{}, ErrPayoutNotFound
 	}
@@ -96,7 +96,7 @@ func (s *Service) ResolvePayout(ctx context.Context, payoutID string, outcome st
 	if s.ledgerRepo == nil {
 		return store.PayoutResolution{}, ErrLedgerNotConfigured
 	}
-	return s.walletRepo.ResolvePayoutTx(ctx, store.Holdback{Window: s.holdWindow, Now: s.now()}, payoutID, outcome, reason, resolver)
+	return s.walletRepo.ResolvePayoutTx(ctx, payoutID, outcome, reason, resolver, releaseBanned)
 }
 
 func (s *Service) ListPayoutHistory(ctx context.Context, sellerID string) ([]store.PayoutRequest, error) {

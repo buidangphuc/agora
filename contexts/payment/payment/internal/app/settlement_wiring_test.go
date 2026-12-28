@@ -46,7 +46,6 @@ func TestAConsumedOrderPaysTheConfiguredCommissionAndHoldsTheProceeds(t *testing
 	}
 	s := paySettings(testkit.FreePort(t), url, brokers)
 	s.Commission.RateBps = 700
-	s.Payout.Window = time.Hour
 	r := start(t, s)
 	waitServing(t, r)
 

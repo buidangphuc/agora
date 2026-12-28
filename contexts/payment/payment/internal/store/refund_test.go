@@ -7,7 +7,6 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
-	"time"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 )
@@ -300,9 +299,8 @@ func TestApplyRefund_OnACancelledPaymentIsRefused(t *testing.T) {
 
 func TestApplyRefund_AfterThePayoutTakesTheBalanceNegative(t *testing.T) {
 	eachBackend(t, func(t *testing.T, s stores) {
-		now := time.Now()
-		tx := creditAt(t, s, "seller", "o-paidout", 500000, now.Add(-window-time.Hour))
-		if err := payout(s, "seller", 500000, now, window); err != nil {
+		tx := releasedCredit(t, s, "seller", "o-paidout", 500000)
+		if err := payout(s, "seller", 500000); err != nil {
 			t.Fatalf("payout: %v", err)
 		}
 		res, err := rpcRefund(context.Background(), s, tx.ID, "r1", 200000)
@@ -400,9 +398,8 @@ func TestCreditSettlement_SkipsAppliedZeroRefunds(t *testing.T) {
 func TestHold_TwoPartialRefundsOfAHeldSale(t *testing.T) {
 	eachBackend(t, func(t *testing.T, s stores) {
 		ctx := context.Background()
-		now := time.Now()
-		creditAt(t, s, "s", "o-old", 300000, now.Add(-window-time.Hour))
-		fresh := creditAt(t, s, "s", "o-new", 500000, now.Add(-time.Minute))
+		releasedCredit(t, s, "s", "o-old", 300000)
+		fresh := creditOf(t, s, "s", "o-new", 500000)
 		var wg sync.WaitGroup
 		for k, a := range map[string]int64{"h1": 200000, "h2": 100000} {
 			wg.Add(1)
@@ -415,10 +412,10 @@ func TestHold_TwoPartialRefundsOfAHeldSale(t *testing.T) {
 		}
 		wg.Wait()
 		// balance 500000, held 200000 (500000-300000): 300000 withdrawable, then nothing.
-		if err := payout(s, "s", 300000, now, window); err != nil {
+		if err := payout(s, "s", 300000); err != nil {
 			t.Fatalf("payout 300000: %v", err)
 		}
-		if err := payout(s, "s", 1, now, window); !errors.Is(err, store.ErrFundsOnHold) {
+		if err := payout(s, "s", 1); !errors.Is(err, store.ErrFundsOnHold) {
 			t.Fatalf("payout 1: want ErrFundsOnHold, got %v", err)
 		}
 	})

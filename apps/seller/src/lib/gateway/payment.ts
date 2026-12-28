@@ -73,17 +73,27 @@ function mapWalletEntry(e: WalletEntry): ViewWalletEntry {
   };
 }
 
-/** `throwOnError` surfaces a failed call instead of returning 0. */
+export interface ViewWalletBalance {
+  balance: number;
+  withdrawable: number;
+  held: number;
+}
+
+/** `throwOnError` surfaces a failed call instead of returning zeros. */
 export async function getWalletBalance(
   sellerId: string,
   opts: { throwOnError?: boolean } = {},
-): Promise<number> {
+): Promise<ViewWalletBalance> {
   try {
     const res = await gateway().payment.getWalletBalance({ sellerId });
-    return Number(res.balance);
+    return {
+      balance: Number(res.balance),
+      withdrawable: Number(res.withdrawable),
+      held: Number(res.held),
+    };
   } catch (err) {
     if (opts.throwOnError) throw err;
-    return 0;
+    return { balance: 0, withdrawable: 0, held: 0 };
   }
 }
 

@@ -99,7 +99,7 @@ export default async function SellerWalletPage(props: {
     <>
       <SellerPageHeader
         title="Ví người bán"
-        description="Số dư khả dụng và lịch sử giao dịch ví."
+        description="Số tiền có thể rút và lịch sử giao dịch ví."
       />
 
       {unverified && <WalletVerificationNotice />}
@@ -121,13 +121,32 @@ export default async function SellerWalletPage(props: {
               </div>
             ) : (
               <>
-                <div className="sm:w-72">
-                  <Statistic
-                    title="Số dư khả dụng"
-                    value={formatPrice(balanceValue)}
-                  />
+                <div className="space-y-2">
+                  <div className="flex flex-col gap-4 sm:flex-row sm:gap-10">
+                    <Statistic
+                      title="Có thể rút"
+                      value={formatPrice(balanceValue.withdrawable)}
+                    />
+                    <Statistic
+                      title="Đang giữ"
+                      value={formatPrice(balanceValue.held)}
+                    />
+                    {balanceValue.balance < 0 && (
+                      <Statistic
+                        title="Đang nợ"
+                        value={formatPrice(-balanceValue.balance)}
+                      />
+                    )}
+                  </div>
+                  <p className="text-xs text-text-secondary">
+                    Tiền của đơn hàng được giữ đến khi đơn hoàn tất và hết hạn
+                    trả hàng.
+                  </p>
                 </div>
-                <PayoutButton sellerId={me.id} balance={balanceValue} />
+                <PayoutButton
+                  sellerId={me.id}
+                  withdrawable={balanceValue.withdrawable}
+                />
               </>
             )}
           </div>

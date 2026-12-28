@@ -15,5 +15,5 @@ func (s *Service) GetPayoutObligations(ctx context.Context, userID string) (stor
 	if !ok {
 		return store.PayoutObligations{}, ErrLedgerNotConfigured
 	}
-	return reader.PayoutObligations(ctx, userID, store.Holdback{Window: s.holdWindow, Now: s.now()})
+	return reader.PayoutObligations(ctx, userID)
 }
