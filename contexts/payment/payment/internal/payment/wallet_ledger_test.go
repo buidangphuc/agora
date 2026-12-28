@@ -38,7 +38,7 @@ func TestWalletService_CreditThenBalance(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetWalletBalance failed: %v", err)
 	}
-	if balance != 800000 {
+	if balance.Balance != 800000 {
 		t.Errorf("want balance 800000, got %d", balance)
 	}
 
@@ -47,7 +47,7 @@ func TestWalletService_CreditThenBalance(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetWalletBalance empty failed: %v", err)
 	}
-	if empty != 0 {
+	if empty.Balance != 0 {
 		t.Errorf("want balance 0 for unknown seller, got %d", empty)
 	}
 }
@@ -149,7 +149,7 @@ func TestWalletService_ConcurrentPayoutsDoNotOverdraw(t *testing.T) {
 	logger := slog.New(slog.DiscardHandler)
 	ledger := slowBalanceLedger{fake.NewInMemoryLedgerRepository()}
 	svc := newSvc(nil, fake.NewInMemoryWalletRepository(ledger.InMemoryLedgerRepository), nil, logger, withLedger(ledger))
-	if _, err := svc.CreditWallet(ctx, "seller-1", 1000, store.LedgerTypeOrderSettlement); err != nil {
+	if _, err := ledger.AppendReleased(ctx, store.LedgerEntry{SellerID: "seller-1", Type: store.LedgerTypeOrderSettlement, Amount: 1000}); err != nil {
 		t.Fatalf("seed credit: %v", err)
 	}
 

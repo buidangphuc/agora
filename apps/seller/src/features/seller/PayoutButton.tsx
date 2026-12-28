@@ -27,23 +27,23 @@ const NO_ANSWER: PayoutResult = {
   unanswered: true,
 };
 
-/** Error text for a payout amount, or null when it is a valid whole amount <= balance. */
+/** Error text for a payout amount, or null when it is a valid whole amount <= withdrawable. */
 export function validatePayoutAmount(
   value: string,
-  balance: number,
+  withdrawable: number,
 ): string | null {
   const amount = Number(value);
   if (value.trim() === "" || !Number.isFinite(amount) || amount <= 0) {
     return "Nhập số tiền lớn hơn 0.";
   }
   if (!Number.isInteger(amount)) return "Số tiền phải là số nguyên.";
-  if (amount > balance) return "Số tiền vượt quá số dư khả dụng.";
+  if (amount > withdrawable) return "Số tiền vượt quá số tiền có thể rút.";
   return null;
 }
 
 /**
- * "Rút tiền": opens a confirm Modal (amount defaults to the whole balance) that
- * asks for the bank account. Disabled with an explanation while the balance is 0.
+ * "Rút tiền": opens a confirm Modal (amount defaults to all that can be paid out) that
+ * asks for the bank account. Disabled with an explanation while nothing can be paid out.
  * After an attempt without an answer the fields keep its values and stay locked
  * until a retry succeeds: the first attempt may be booked even if a retry is
  * refused, and the same key returns that payout with its first bank details.
@@ -51,10 +51,10 @@ export function validatePayoutAmount(
  */
 export function PayoutButton({
   sellerId,
-  balance,
-}: { sellerId: string; balance: number }) {
+  withdrawable,
+}: { sellerId: string; withdrawable: number }) {
   const [open, setOpen] = useState(false);
-  const [amount, setAmount] = useState(String(balance));
+  const [amount, setAmount] = useState(String(withdrawable));
   const [bankCode, setBankCode] = useState("");
   const [accountNumber, setAccountNumber] = useState("");
   const [accountName, setAccountName] = useState("");
@@ -63,8 +63,10 @@ export function PayoutButton({
   const submissionKey = useRef("");
   const { isRunning: pending, run } = useAsyncAction();
   const toast = useToast();
-  const empty = balance <= 0 && !unanswered;
-  const amountError = unanswered ? null : validatePayoutAmount(amount, balance);
+  const empty = withdrawable <= 0 && !unanswered;
+  const amountError = unanswered
+    ? null
+    : validatePayoutAmount(amount, withdrawable);
   const invalid =
     amountError !== null ||
     bankDetailsError({ bankCode, accountNumber, accountName }) !== null;
@@ -75,7 +77,7 @@ export function PayoutButton({
       setOpen(true);
       return;
     }
-    setAmount(String(balance));
+    setAmount(String(withdrawable));
     setError("");
     submissionKey.current = crypto.randomUUID();
     setOpen(true);
@@ -122,7 +124,7 @@ export function PayoutButton({
         </Button>
         {empty && (
           <p className="text-xs text-text-secondary">
-            Số dư bằng 0, chưa thể rút tiền.
+            Chưa có số tiền có thể rút.
           </p>
         )}
       </div>
@@ -131,7 +133,7 @@ export function PayoutButton({
         onClose={close}
         size="sm"
         title="Xác nhận rút tiền"
-        description={`Số dư khả dụng: ${formatPrice(balance)}`}
+        description={`Có thể rút: ${formatPrice(withdrawable)}`}
         footer={
           <>
             <Button variant="outline" onClick={close} disabled={pending}>
@@ -152,7 +154,7 @@ export function PayoutButton({
             label="Số tiền (₫)"
             type="number"
             min={1}
-            max={balance}
+            max={withdrawable}
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             error={amountError ?? undefined}

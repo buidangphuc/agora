@@ -104,16 +104,30 @@ export function PayoutRowControls({ payout }: { payout: PayoutRow }) {
           <>
             {cancel}
             <Button
-              onClick={() => submit(() => completePayoutAction(payout.id))}
+              onClick={() =>
+                submit(() =>
+                  payout.sellerBanned
+                    ? completePayoutAction(payout.id, true)
+                    : completePayoutAction(payout.id),
+                )
+              }
               isLoading={pending}
               disabled={pending}
             >
-              Xác nhận đã chuyển tiền
+              {payout.sellerBanned
+                ? "Giải ngân cho người bị khoá"
+                : "Xác nhận đã chuyển tiền"}
             </Button>
           </>
         }
       >
         <div className="space-y-3">
+          {payout.sellerBanned ? (
+            <Alert
+              type="warning"
+              description="Tài khoản người bán đã bị khoá. Chỉ giải ngân khi đã quyết định trả số tiền này."
+            />
+          ) : null}
           <Descriptions
             column={1}
             items={[

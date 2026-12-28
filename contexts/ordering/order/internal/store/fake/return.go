@@ -60,7 +60,15 @@ func (r *InMemoryReturnRepository) CreateReturn(_ context.Context, ret store.Ord
 	return ret, nil
 }
 
-func (r *InMemoryReturnRepository) CreateReturnCapped(_ context.Context, ret store.OrderReturn, orderTotal int64) (store.OrderReturn, error) {
+func (r *InMemoryReturnRepository) ListClosableOrders(context.Context, time.Time, int) ([]string, error) {
+	return nil, nil
+}
+
+func (r *InMemoryReturnRepository) CloseReturns(context.Context, string, time.Time) (bool, error) {
+	return false, nil
+}
+
+func (r *InMemoryReturnRepository) CreateReturnCapped(_ context.Context, ret store.OrderReturn, orderTotal int64, _ time.Time) (store.OrderReturn, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	var taken int64

@@ -25,7 +25,7 @@ func (unreadableLedger) ListEntries(context.Context, string, int, int) ([]store.
 	return nil, 0, errUnreadable
 }
 
-func (unreadableLedger) SellerFunds(context.Context, []string, store.Holdback) (map[string]store.Withdrawal, error) {
+func (unreadableLedger) SellerFunds(context.Context, []string) (map[string]store.Withdrawal, error) {
 	return nil, errUnreadable
 }
 
@@ -89,7 +89,7 @@ func TestAnUnreadableStoreIsAnErrorAndNeverAnEmptyAnswer(t *testing.T) {
 			st := newStores()
 			st.store(t, store.PaymentTransaction{OrderID: "order-1", BuyerID: "buyer-1", Amount: 1000, Status: store.PaymentStatusPaid})
 			credit := store.LedgerEntry{SellerID: "seller-1", Type: store.LedgerTypeOrderSettlement, Amount: 100, Status: store.LedgerStatusCompleted}
-			if _, err := st.ledger.AppendEntry(t.Context(), credit); err != nil {
+			if _, err := st.ledger.AppendReleased(t.Context(), credit); err != nil {
 				t.Fatal(err)
 			}
 			healthy := st.handlerWith(t, storeOverrides{})
@@ -109,4 +109,8 @@ func TestAnUnreadableStoreIsAnErrorAndNeverAnEmptyAnswer(t *testing.T) {
 			}
 		})
 	}
+}
+
+func (unreadableLedger) PayoutFunds(context.Context, []store.PayoutRef) ([]store.Withdrawal, error) {
+	return nil, errUnreadable
 }

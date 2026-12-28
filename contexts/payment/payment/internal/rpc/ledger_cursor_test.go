@@ -19,7 +19,7 @@ func seededLedger(t *testing.T, n int) (context.Context, func(*commonv1.PageRequ
 	st := newStores()
 	h := newHandler(t, st.service(t, nil), permissiveAudit)
 	for i := 1; i <= n; i++ {
-		if _, err := st.ledger.AppendEntry(context.Background(), store.LedgerEntry{
+		if _, err := st.ledger.AppendReleased(context.Background(), store.LedgerEntry{
 			SellerID: "seller-1", Type: store.LedgerTypeOrderSettlement,
 			Amount: int64(i), Status: store.LedgerStatusCompleted,
 		}); err != nil {

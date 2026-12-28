@@ -10,8 +10,6 @@ import (
 	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
 )
 
-const maxHoldDays = 3650
-
 type Upstream struct {
 	OrderAddr string `env:"UPSTREAM_ORDER_ADDR"`
 	AuditAddr string `env:"UPSTREAM_AUDIT_ADDR"`
@@ -40,32 +38,6 @@ type Events struct {
 	DLQTopic      string `env:"PAYMENT_SETTLEMENT_DLQ_TOPIC" default:"order.events.payment-settlement.dlq"`
 	ErasureGroup  string `env:"PAYMENT_ERASURE_CONSUMER_GROUP" default:"payment.erasure"`
 	ErasureDLQ    string `env:"PAYMENT_ERASURE_DLQ_TOPIC" default:"identity.events.payment.dlq"`
-}
-
-type Payout struct {
-	HoldDays   int    `env:"PAYOUT_HOLD_DAYS" default:"7"`
-	HoldWindow string `env:"PAYOUT_HOLD_WINDOW"`
-	Window     time.Duration
-}
-
-func (p *Payout) ResolveFor(sdkconfig.Runtime) error {
-	if p.HoldDays < 0 || p.HoldDays > maxHoldDays {
-		return fmt.Errorf("PAYOUT_HOLD_DAYS must be between 0 and %d, got %d", maxHoldDays, p.HoldDays)
-	}
-	raw := strings.TrimSpace(p.HoldWindow)
-	if raw == "" {
-		p.Window = time.Duration(p.HoldDays) * 24 * time.Hour
-		return nil
-	}
-	d, err := time.ParseDuration(raw)
-	if err != nil {
-		return fmt.Errorf("PAYOUT_HOLD_WINDOW is not a Go duration (e.g. 168h, 20s): %q", p.HoldWindow)
-	}
-	if d < 0 || d > maxHoldDays*24*time.Hour {
-		return fmt.Errorf("PAYOUT_HOLD_WINDOW must be between 0 and %d days, got %s", maxHoldDays, d)
-	}
-	p.Window = d
-	return nil
 }
 
 type XuReview struct {
@@ -127,7 +99,6 @@ type Settings struct {
 	MockData   sdkconfig.MockData
 	Events     Events
 	Upstream   Upstream
-	Payout     Payout
 	XuReview   XuReview
 	Commission Commission
 	Provider   Provider

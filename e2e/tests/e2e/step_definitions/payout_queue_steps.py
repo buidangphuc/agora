@@ -11,7 +11,7 @@ import time
 import uuid
 
 from playwright.sync_api import expect
-from pytest_bdd import parsers, then, when
+from pytest_bdd import given, parsers, then, when
 
 from src.constants import timeouts
 from src.pages import SellerWalletPage
@@ -21,6 +21,7 @@ from tests.e2e.flows.auth_flow import session_cookies, sign_in_admin_app
 from tests.e2e.step_definitions.payout_kyc_gate_steps import *  # noqa: F401,F403
 from tests.e2e.support import audit_support as aud
 from tests.e2e.support import plp_support as p
+from tests.e2e.support import user_enforcement_support as ue
 from tests.e2e.support.oic_order_support import Actor, ok, post
 from tests.e2e.support.world import World
 
@@ -185,3 +186,86 @@ def wallet_shows_reason(world: World, reason: str) -> None:
     row = page.page.get_by_role("row").filter(has_text=reason)
     expect(row).to_have_count(1, timeout=timeouts.NAVIGATION)
     expect(row.get_by_text("Bị từ chối")).to_be_visible()
+
+
+@given(parsers.parse("the seller has requested a payout of {amount:d}"))
+def requested_through_the_api(plp, amount: int) -> None:
+    name = f"E2E {uuid.uuid4().hex[:8].upper()} {amount}"
+    ok(
+        post(
+            plp,
+            _seller(plp),
+            p.PAYMENT,
+            "RequestPayout",
+            {
+                "idempotencyKey": uuid.uuid4().hex,
+                "amount": amount,
+                "bankCode": "VCB",
+                "accountNumber": ACCOUNT_NUMBERS[0],
+                "accountName": name,
+            },
+        )
+    )
+    plp.data["banned_payout"] = {"id": _wait_payout(plp, amount)["id"], "name": name}
+
+
+@when("the admin bans the seller through SetUserStatus")
+def admin_bans_the_seller(world: World, plp) -> None:
+    resp = ue.set_user_status(world, ue.user_id_of(_seller(plp).token), "banned")
+    assert resp.status_code == 200, f"SetUserStatus(banned): {resp.status_code} {resp.text}"
+
+
+def _queued_row(world: World, plp, status: str, payout_id: str) -> dict | None:
+    body = {"status": status, "page": {"pageSize": 100, "cursor": ""}}
+    for _ in range(ui.MAX_PAGES):
+        data = ok(post(plp, _admin(world, plp), p.PAYMENT, "ListPayouts", body))
+        for row in data.get("rows", []):
+            if row["payout"]["id"] == payout_id:
+                return row
+        cursor = (data.get("page") or {}).get("nextCursor", "")
+        if not cursor:
+            return None
+        body["page"]["cursor"] = cursor
+    raise AssertionError("ListPayouts paging did not terminate")
+
+
+@when("an admin completes the payout of the banned seller on the payout page with the release")
+def release_in_browser(world: World, plp) -> None:
+    payout = plp.data["banned_payout"]
+    assert ue.wait_until(
+        lambda: (_queued_row(world, plp, PENDING, payout["id"]) or {}).get("sellerBanned"),
+        p.SETTLE_WAIT_S,
+    ), "payment did not learn of the ban"
+    sign_in_admin_app(world, _admin(world, plp).token)
+    page = AdminPayoutsPage(world.page)
+    page.open()
+    row = page.find_row(payout["name"])
+    expect(row.get_by_text(ui.BANNED_BADGE)).to_be_visible(timeout=timeouts.DEFAULT)
+    page.press(row, ui.COMPLETE)
+    expect(page.dialog.get_by_text(ui.BANNED_DIALOG_TEXT)).to_be_visible(timeout=timeouts.DEFAULT)
+    page.press(page.dialog, ui.CONFIRM_RELEASE)
+    expect(page.page.get_by_text(ui.COMPLETED_TOAST).first).to_be_visible(
+        timeout=timeouts.NAVIGATION
+    )
+
+
+@then("the payout of the banned seller is completed")
+def banned_payout_completed(world: World, plp) -> None:
+    payout_id = plp.data["banned_payout"]["id"]
+    assert _queued_row(world, plp, "PAYOUT_STATUS_COMPLETED", payout_id), payout_id
+
+
+@then("audit holds the release of the payout of the banned seller")
+def audit_holds_the_release(world: World, plp) -> None:
+    payout_id = plp.data["banned_payout"]["id"]
+    assert ue.wait_until(
+        lambda: aud.events_for(world, "payout", payout_id, action=RESOLVE_ACTION), 20
+    ), "no audit event"
+    aud.assert_one_event(
+        world,
+        target_type="payout",
+        target_id=payout_id,
+        action=RESOLVE_ACTION,
+        actor_id=ue.user_id_of(_admin(world, plp).token),
+        metadata={"release_banned": "true"},
+    )

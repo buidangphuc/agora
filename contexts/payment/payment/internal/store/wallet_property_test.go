@@ -22,14 +22,13 @@ type walletStores struct {
 
 type agedSale struct {
 	sale
-	at time.Time
+	released bool
 }
 
 type walletRun struct {
 	walletStores
 	ctx     context.Context
 	seller  string
-	now     time.Time
 	balance int64
 	entries map[string]int64
 	sales   []*agedSale
@@ -43,12 +42,10 @@ func (r *walletRun) id(kind string) string {
 	return fmt.Sprintf("%s-%s%d", r.seller, kind, r.seq)
 }
 
-func (r *walletRun) hold() store.Holdback { return store.Holdback{Window: window, Now: r.now} }
-
 func (r *walletRun) held() int64 {
 	var sum int64
 	for _, x := range r.sales {
-		if r.now.Sub(x.at) < window && x.net() > 0 {
+		if !x.released && x.net() > 0 {
 			sum += x.net()
 		}
 	}
@@ -81,12 +78,19 @@ func (r *walletRun) amount(t *rapid.T) int64 {
 	).Draw(t, "amount"))
 }
 
-func (r *walletRun) tick(t *rapid.T) {
-	r.now = r.now.Add(time.Duration(rapid.IntRange(1, 5*24).Draw(t, "hours")) * time.Hour)
+func (r *walletRun) release(t *rapid.T) {
+	if len(r.sales) == 0 {
+		return
+	}
+	x := rapid.SampledFrom(r.sales).Draw(t, "released sale")
+	if err := r.settle.ReleaseOrder(r.ctx, x.order, r.seller, time.Now()); err != nil {
+		t.Fatalf("release %s: %v", x.order, err)
+	}
+	x.released = true
 }
 
 func (r *walletRun) credit(t *rapid.T) {
-	x := &agedSale{at: r.now}
+	x := &agedSale{}
 	x.seller, x.order, x.payment = r.seller, r.id("o"), r.id("p")
 	x.paid = rapid.Int64Range(1, 1_000_000).Draw(t, "paid")
 	x.share = rapid.Int64Range(0, x.paid).Draw(t, "share")
@@ -97,7 +101,7 @@ func (r *walletRun) credit(t *rapid.T) {
 			continue
 		}
 		if _, _, err := r.ledger.AppendEntryOnce(r.ctx, store.LedgerEntry{
-			SellerID: r.seller, Type: typ, Amount: amount, ReferenceID: x.payment, CreatedAt: r.now,
+			SellerID: r.seller, Type: typ, Amount: amount, ReferenceID: x.payment,
 		}); err != nil {
 			t.Fatal(err)
 		}
@@ -135,7 +139,7 @@ func (r *walletRun) requestPayout(t *rapid.T) {
 	p := payoutReq(r.seller, r.id("k"), r.amount(t))
 	p.ID = r.id("payout")
 	want := r.refusal(p.Amount)
-	got, err := r.wallets.RequestPayoutTx(r.ctx, r.hold(), p)
+	got, err := r.wallets.RequestPayoutTx(r.ctx, p)
 	if !errors.Is(err, want) {
 		t.Fatalf("payout of %d with balance %d, held %d: %v, want %v", p.Amount, r.balance, r.held(), err, want)
 	}
@@ -159,13 +163,23 @@ func (r *walletRun) repeatPayout(t *rapid.T) {
 		return
 	}
 	again := payoutReq(r.seller, p.IdempotencyKey, p.Amount)
-	if got, err := r.wallets.RequestPayoutTx(r.ctx, r.hold(), again); err != nil || got.ID != p.ID {
+	if got, err := r.wallets.RequestPayoutTx(r.ctx, again); err != nil || got.ID != p.ID {
 		t.Fatalf("repeated key returned payout %s, %v, want %s", got.ID, err, p.ID)
 	}
 	again.Amount++
-	if _, err := r.wallets.RequestPayoutTx(r.ctx, r.hold(), again); !errors.Is(err, store.ErrPayoutKeyConflict) {
+	if _, err := r.wallets.RequestPayoutTx(r.ctx, again); !errors.Is(err, store.ErrPayoutKeyConflict) {
 		t.Fatalf("repeated key with another amount: %v, want a conflict", err)
 	}
+}
+
+func (r *walletRun) feesAfter(p *store.PayoutRequest) int64 {
+	var sum int64
+	for _, fee := range r.fees {
+		if fee.CreatedAt.After(p.CreatedAt) {
+			sum -= fee.Amount
+		}
+	}
+	return sum
 }
 
 func (r *walletRun) resolvePayout(t *rapid.T) {
@@ -179,10 +193,10 @@ func (r *walletRun) resolvePayout(t *rapid.T) {
 	case p.Status == outcome:
 	case p.Status != store.PayoutStatusPending:
 		want = store.ErrPayoutNotResolvable
-	case outcome == store.PayoutStatusCompleted && r.balance < r.held():
+	case outcome == store.PayoutStatusCompleted && r.balance+r.feesAfter(p) < r.held():
 		want = store.ErrSellerBalanceShort
 	}
-	got, err := r.wallets.ResolvePayoutTx(r.ctx, r.hold(), p.ID, outcome, "reviewed", "resolver-fp")
+	got, err := r.wallets.ResolvePayoutTx(r.ctx, p.ID, outcome, "reviewed", "resolver-fp", false)
 	if !errors.Is(err, want) {
 		t.Fatalf("resolve %d payout as %d with balance %d, held %d: %v, want %v", p.Status, outcome, r.balance, r.held(), err, want)
 	}
@@ -200,8 +214,11 @@ func (r *walletRun) resolvePayout(t *rapid.T) {
 
 func (r *walletRun) chargeFee(t *rapid.T) {
 	fee := store.LedgerEntry{SellerID: r.seller, Type: store.LedgerTypeSubscriptionFee, Amount: -r.amount(t), ReferenceID: r.id("fee")}
-	want := r.refusal(-fee.Amount)
-	got, created, err := r.ledger.AppendDebitOnce(r.ctx, fee, r.hold())
+	var want error
+	if -fee.Amount > r.balance {
+		want = store.ErrInsufficientBalance
+	}
+	got, created, err := r.ledger.AppendDebitOnce(r.ctx, fee)
 	if !errors.Is(err, want) || created != (want == nil) {
 		t.Fatalf("fee of %d with balance %d, held %d: created=%v %v, want %v", -fee.Amount, r.balance, r.held(), created, err, want)
 	}
@@ -218,11 +235,11 @@ func (r *walletRun) repeatFee(t *rapid.T) {
 	}
 	fee := rapid.SampledFrom(r.fees).Draw(t, "fee")
 	again := store.LedgerEntry{SellerID: fee.SellerID, Type: fee.Type, Amount: fee.Amount, ReferenceID: fee.ReferenceID}
-	if got, created, err := r.ledger.AppendDebitOnce(r.ctx, again, r.hold()); err != nil || created || got.ID != fee.ID {
+	if got, created, err := r.ledger.AppendDebitOnce(r.ctx, again); err != nil || created || got.ID != fee.ID {
 		t.Fatalf("repeated fee: entry %s created=%v %v, want %s", got.ID, created, err, fee.ID)
 	}
 	again.Amount--
-	if _, _, err := r.ledger.AppendDebitOnce(r.ctx, again, r.hold()); !errors.Is(err, store.ErrFeeReferenceConflict) {
+	if _, _, err := r.ledger.AppendDebitOnce(r.ctx, again); !errors.Is(err, store.ErrFeeReferenceConflict) {
 		t.Fatalf("repeated fee with another amount: %v, want a conflict", err)
 	}
 }
@@ -231,7 +248,7 @@ func (r *walletRun) check(t *rapid.T) {
 	if got := bookedFor(r.ctx, t, r.stores, r.seller); !maps.Equal(got, r.entries) {
 		t.Fatalf("ledger\n got %v\nwant %v", got, r.entries)
 	}
-	funds, err := r.ledger.SellerFunds(r.ctx, []string{r.seller}, r.hold())
+	funds, err := r.ledger.SellerFunds(r.ctx, []string{r.seller})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -252,10 +269,10 @@ func checkWallet(t *testing.T, open func() walletStores) {
 		runs++
 		r := &walletRun{
 			walletStores: open(), ctx: context.Background(), seller: fmt.Sprintf("w%d", runs),
-			now: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC), entries: map[string]int64{},
+			entries: map[string]int64{},
 		}
 		t.Repeat(map[string]func(*rapid.T){
-			"tick": r.tick, "credit": r.credit, "refund": r.refund,
+			"release": r.release, "credit": r.credit, "refund": r.refund,
 			"payout": r.requestPayout, "repeat payout": r.repeatPayout, "resolve": r.resolvePayout,
 			"fee": r.chargeFee, "repeat fee": r.repeatFee, "": r.check,
 		})

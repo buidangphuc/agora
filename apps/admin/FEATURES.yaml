@@ -6429,6 +6429,37 @@ features:
     covered_by: "admin/payout_queue.feature::Payout queue: An admin completes one payout and rejects the other"
     notes: "@destructive: needs e2e/compose/standing.yaml."
 
+  - id: admin-payout-queue.the-money-of-a-banned-seller
+    title: "Payout queue: The money of a banned seller"
+    persona: admin
+    priority: P1
+    summary: "Payout queue: The money of a banned seller (change banned-seller-money)"
+    entry_route: /admin/payouts
+    services: [admin, gateway, payment]
+    acceptance:
+      - "When a seller with a payout request is banned, and the owner completes it on the page"
+      - "Then the row has the badge, the dialog asks for the release, and afterwards the payout is completed and the audit log has the release"
+    tags: [payout-queue, destructive]
+    status: automated
+    covered_by: "admin/payout_queue.feature::Payout queue: The money of a banned seller"
+
+  - id: admin-payout-queue.the-release-is-sent-only-from-its-dialog
+    title: "Payout queue: The release is sent only from its dialog"
+    persona: admin
+    priority: P1
+    summary: "Payout queue: The release is sent only from its dialog (change banned-seller-money)"
+    entry_route: /admin/payouts
+    services: [admin]
+    acceptance:
+      - "When a row without and a row with the ban are completed"
+      - "Then only the second call holds release_banned"
+    tags: [fintech, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/PayoutRowControls.test.tsx::sends the release only for a banned seller"
+    notes: "banned-seller-money: VERIFIED BY the tests above; no e2e scenario."
+
   - id: admin-payout-queue.complete-is-disabled-when-the-money-is-gone
     title: "Payout queue: Complete is disabled when the money is gone"
     persona: admin

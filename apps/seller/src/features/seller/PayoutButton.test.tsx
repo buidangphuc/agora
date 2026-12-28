@@ -43,13 +43,11 @@ function confirm() {
 
 describe("PayoutButton", () => {
   it("is disabled with an explanation when the balance is 0", () => {
-    render(<PayoutButton sellerId="s1" balance={0} />);
+    render(<PayoutButton sellerId="s1" withdrawable={0} />);
     const button = screen.getByRole("button", { name: "Rút tiền" });
     expect(button).toBeDisabled();
     expect(button).toHaveAttribute("aria-disabled", "true");
-    expect(
-      screen.getByText("Số dư bằng 0, chưa thể rút tiền."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Chưa có số tiền có thể rút.")).toBeInTheDocument();
   });
 
   it("asks for confirmation first, then pends and toasts", async () => {
@@ -59,7 +57,7 @@ describe("PayoutButton", () => {
         resolve = r;
       }) as never,
     );
-    render(<PayoutButton sellerId="s1" balance={500000} />);
+    render(<PayoutButton sellerId="s1" withdrawable={500000} />);
     fireEvent.click(screen.getByRole("button", { name: "Rút tiền" }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(requestPayoutAction).not.toHaveBeenCalled();
@@ -87,18 +85,19 @@ describe("PayoutButton", () => {
     expect(toastSuccess).toHaveBeenCalledWith("Đã tạo lệnh rút tiền");
   });
 
-  it("blocks an amount above the balance", () => {
-    render(<PayoutButton sellerId="s1" balance={1000} />);
+  it("refuses an amount above what can be paid out", () => {
+    render(<PayoutButton sellerId="s1" withdrawable={1000} />);
     fireEvent.click(screen.getByRole("button", { name: "Rút tiền" }));
     fireEvent.change(screen.getByLabelText(/Số tiền/), {
       target: { value: "2000" },
     });
     expect(
-      screen.getByText("Số tiền vượt quá số dư khả dụng."),
+      screen.getByText("Số tiền vượt quá số tiền có thể rút."),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Xác nhận rút tiền" }),
     ).toBeDisabled();
+    expect(requestPayoutAction).not.toHaveBeenCalled();
   });
 
   it("keeps the Modal open with an Alert on failure", async () => {
@@ -106,7 +105,7 @@ describe("PayoutButton", () => {
       ok: false,
       error: "Từ chối",
     });
-    render(<PayoutButton sellerId="s1" balance={1000} />);
+    render(<PayoutButton sellerId="s1" withdrawable={1000} />);
     openAndFill();
     confirm();
     await waitFor(() =>
@@ -119,7 +118,7 @@ describe("PayoutButton", () => {
 
 describe("payout bank details", () => {
   it("cannot be confirmed without valid bank details", () => {
-    render(<PayoutButton sellerId="s1" balance={1000} />);
+    render(<PayoutButton sellerId="s1" withdrawable={1000} />);
     fireEvent.click(screen.getByRole("button", { name: "Rút tiền" }));
     const button = screen.getByRole("button", { name: "Xác nhận rút tiền" });
     expect(button).toBeDisabled();
@@ -143,7 +142,7 @@ describe("payout bank details", () => {
       ok: false,
       error: "Từ chối",
     });
-    render(<PayoutButton sellerId="s1" balance={1000} />);
+    render(<PayoutButton sellerId="s1" withdrawable={1000} />);
     openAndFill();
     confirm();
     await waitFor(() =>
@@ -170,7 +169,7 @@ describe("payout bank details", () => {
     async (_name, attempt) => {
       vi.mocked(requestPayoutAction).mockImplementationOnce(attempt as never);
       const { rerender } = render(
-        <PayoutButton sellerId="s1" balance={1000} />,
+        <PayoutButton sellerId="s1" withdrawable={1000} />,
       );
       openAndFill();
       confirm();
@@ -180,7 +179,7 @@ describe("payout bank details", () => {
       fireEvent.click(screen.getByRole("button", { name: "Huỷ" }));
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
-      rerender(<PayoutButton sellerId="s1" balance={0} />);
+      rerender(<PayoutButton sellerId="s1" withdrawable={0} />);
       fireEvent.click(screen.getByRole("button", { name: "Rút tiền" }));
       expect(screen.getByLabelText(/Số tiền/)).toHaveValue(1000);
       expect(screen.getByLabelText(/Số tài khoản/)).toHaveValue("0123456789");
@@ -207,7 +206,7 @@ describe("payout bank details", () => {
       .mockResolvedValueOnce({ ok: false, error: "Chưa rõ", unanswered: true })
       .mockResolvedValueOnce({ ok: false, error: "Từ chối" })
       .mockResolvedValueOnce({ ok: true });
-    render(<PayoutButton sellerId="s1" balance={1000} />);
+    render(<PayoutButton sellerId="s1" withdrawable={1000} />);
     openAndFill();
     confirm();
     await waitFor(() => expect(toastError).toHaveBeenCalledWith("Chưa rõ"));
@@ -248,7 +247,7 @@ describe("seller-kyc-ui: payout verification messages", () => {
       ok: false,
       error: VERIFY,
     });
-    render(<PayoutButton sellerId="s1" balance={1000} />);
+    render(<PayoutButton sellerId="s1" withdrawable={1000} />);
     openAndFill();
     confirm();
     const dialog = await screen.findByRole("dialog");
@@ -263,7 +262,7 @@ describe("seller-kyc-ui: payout verification messages", () => {
       ok: false,
       error: RETRY,
     });
-    render(<PayoutButton sellerId="s1" balance={1000} />);
+    render(<PayoutButton sellerId="s1" withdrawable={1000} />);
     openAndFill();
     confirm();
     await waitFor(() =>
@@ -277,7 +276,7 @@ describe("seller-kyc-ui: payout verification messages", () => {
 
   it("A verified seller sees no notice and can pay out", async () => {
     vi.mocked(requestPayoutAction).mockResolvedValue({ ok: true });
-    render(<PayoutButton sellerId="s1" balance={1000} />);
+    render(<PayoutButton sellerId="s1" withdrawable={1000} />);
     openAndFill();
     confirm();
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -295,14 +294,14 @@ describe("wallet payout idempotency key", () => {
   }
 
   it("sends a key matching [A-Za-z0-9._:-]{1,64}", async () => {
-    render(<PayoutButton sellerId="s1" balance={1000} />);
+    render(<PayoutButton sellerId="s1" withdrawable={1000} />);
     await submitOnce();
     const key = vi.mocked(requestPayoutAction).mock.calls[0]?.[2];
     expect(key).toMatch(/^[A-Za-z0-9._:-]{1,64}$/);
   });
 
   it("sends a different key for two submissions", async () => {
-    render(<PayoutButton sellerId="s1" balance={1000} />);
+    render(<PayoutButton sellerId="s1" withdrawable={1000} />);
     await submitOnce();
     await submitOnce();
     const keys = vi
@@ -317,7 +316,7 @@ describe("wallet payout idempotency key", () => {
       ok: false,
       error: "Từ chối",
     });
-    render(<PayoutButton sellerId="s1" balance={1000} />);
+    render(<PayoutButton sellerId="s1" withdrawable={1000} />);
     openAndFill();
     confirm();
     await waitFor(() => expect(screen.getByRole("alert")).toBeInTheDocument());
@@ -345,7 +344,7 @@ describe("PayoutButton accessibility", () => {
       ok: false,
       error: "Từ chối",
     });
-    render(<PayoutButton sellerId="s1" balance={1000} />);
+    render(<PayoutButton sellerId="s1" withdrawable={1000} />);
     openAndFill();
     confirm();
     expect(await screen.findByRole("alert")).toHaveTextContent("Từ chối");

@@ -19,7 +19,7 @@ func TestWalletRPCAccess(t *testing.T) {
 	st := newStores()
 	ledger := st.ledger
 	h := newHandler(t, st.service(t, nil), permissiveAudit)
-	if _, err := ledger.AppendEntry(context.Background(), store.LedgerEntry{
+	if _, err := ledger.AppendReleased(context.Background(), store.LedgerEntry{
 		SellerID: "seller-1", Type: store.LedgerTypeOrderSettlement,
 		Amount: 1_000_000, Status: store.LedgerStatusCompleted,
 	}); err != nil {
@@ -90,7 +90,7 @@ func TestPayoutRequiresListingWrite(t *testing.T) {
 	st := newStores()
 	ledger := st.ledger
 	h := newHandler(t, st.service(t, nil), permissiveAudit)
-	if _, err := ledger.AppendEntry(context.Background(), store.LedgerEntry{
+	if _, err := ledger.AppendReleased(context.Background(), store.LedgerEntry{
 		SellerID: "buyer-1", Type: store.LedgerTypeOrderSettlement, Amount: 1_000_000, Status: store.LedgerStatusCompleted,
 	}); err != nil {
 		t.Fatal(err)

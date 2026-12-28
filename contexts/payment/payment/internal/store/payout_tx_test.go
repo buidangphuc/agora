@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -18,7 +17,7 @@ const payoutSeller = "S"
 func payoutPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	pool := migratedPool(t)
-	ledgerRow(t, pool, "credit-"+payoutSeller, payoutSeller, store.LedgerTypeOrderSettlement, 1_000_000_000, store.LedgerStatusCompleted, "pay-seed", 30*24*time.Hour)
+	releasedSale(t, pool, "credit-"+payoutSeller, payoutSeller, 1_000_000_000)
 	return pool
 }
 
@@ -30,11 +29,11 @@ func payoutReq(seller, key string, amount int64) store.PayoutRequest {
 }
 
 func requestPayout(pool *pgxpool.Pool, p store.PayoutRequest) (store.PayoutRequest, error) {
-	return store.NewPostgresWalletRepository(pool).RequestPayoutTx(context.Background(), store.Holdback{}, p)
+	return store.NewPostgresWalletRepository(pool).RequestPayoutTx(context.Background(), p)
 }
 
 func resolvePayout(pool *pgxpool.Pool, id string, outcome store.PayoutStatus) (store.PayoutResolution, error) {
-	return store.NewPostgresWalletRepository(pool).ResolvePayoutTx(context.Background(), store.Holdback{}, id, outcome, "reviewed", "resolver-fp")
+	return store.NewPostgresWalletRepository(pool).ResolvePayoutTx(context.Background(), id, outcome, "reviewed", "resolver-fp", false)
 }
 
 func mustRequestPayout(t *testing.T, pool *pgxpool.Pool, key string, amount int64) store.PayoutRequest {
@@ -119,7 +118,7 @@ func TestRequestPayoutTxRollsBackDebitWhenInsertFails(t *testing.T) {
 
 func TestRequestPayoutTxConcurrentRequestsCannotOverdraw(t *testing.T) {
 	pool := migratedPool(t)
-	ledgerRow(t, pool, "credit-small", payoutSeller, store.LedgerTypeOrderSettlement, 100000, store.LedgerStatusCompleted, "pay-small", 30*24*time.Hour)
+	releasedSale(t, pool, "credit-small", payoutSeller, 100000)
 	const workers = 8
 	errs := make([]error, workers)
 	var wg sync.WaitGroup

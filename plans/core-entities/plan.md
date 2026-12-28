@@ -46,8 +46,7 @@ somebody by accident; staff of a shop or several shops later need a new design.
 | Payout (M2) | Money is held until the return window has ended and no return is open |
 | Money of a banned seller (M3) | Frozen; staff release or reject it |
 
-**Open, needed before M2 only.** Plan fees are paid from the same wallet, and today they cannot use held money either. After M2 a new seller has no free money until the first order has been shipped,
-completed and 15 days have passed. May a plan fee use held money? Recommended: yes. The money stays inside the marketplace, and a later refund can at worst leave a small debt in the wallet.
+**Plan fees and held money (decided 2026-12-27).** A plan fee may use held money. The money stays inside the marketplace, and a later refund can at worst leave a small debt in the wallet.
 
 ## 3. Rules where the two halves meet
 
@@ -108,7 +107,7 @@ One at a time; a release takes everything merged so far, from every track. The o
 | Round | Contexts of the staff and money steps |
 |---|---|
 | 1 | P1: `audit`, `identity`, then `growth edge`, then `admin`. F and M1: `platform`, then `growth messaging buyer` |
-| 2 | P2: `audit`, `identity`, then `edge admin`. M2: `payment`, then `ordering`. M3: `platform`, `payment`, `admin` |
+| 2 | P2: `audit`, `identity`, then `edge admin`. M2 and M3, one release: `platform`; in `dev` `payment`, then `identity growth ordering community edge seller admin`; to `staging` `identity growth ordering payment community edge seller admin` in one call (order rule: `payout-after-returns`). S1: `platform`, then `audit identity shop edge admin` in one call, because the scenarios of `shop` need the new `edge` |
 | 3 | P3: `audit`, `identity`, then `ordering edge admin` |
 | 4 | P5: `identity`, then `edge admin` |
 | 5 | P6: `identity`, then `payment growth edge admin` |

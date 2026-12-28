@@ -5,7 +5,7 @@ Black box through the gateway with real, distinct users (one seller and its buye
 The ledger is read through `ListLedgerEntries` / `GetWalletBalance`. "Absence" assertions never sleep blindly:
 they follow a sentinel order of the same seller, whose credit proves the single ordered consumer
 has applied (or parked) everything produced before it. Scenarios that stop payment, replay
-Kafka records or wait out the hold window (overlay
+Kafka records or wait out the return window (overlay
 `e2e/compose/standing.yaml`) are tagged @destructive in the features.
 """
 
@@ -111,12 +111,12 @@ def has_paid_credited(plp, b, listing):
 
 @any_step(
     parsers.parse(
-        '"{b}" has paid an order of "{listing}" whose credit has aged past the hold window'
+        '"{b}" has paid an order of "{listing}" whose money the seller can withdraw'
     )
 )
-def has_paid_aged(plp, b, listing):
+def has_paid_released(plp, b, listing):
     price = _price(plp, listing)
-    order_id = p.credit_and_age(plp, _seller(plp), _actor(plp, b), listing, price)
+    order_id = p.credit_and_release(plp, _seller(plp), _actor(plp, b), listing, price)
     _record_paid(plp, listing, price, order_id, plp.data["tx"][order_id])
     plp.data["credited"].append(price)
 

@@ -14,7 +14,7 @@ import (
 
 type entrylessWallets struct{ store.WalletRepository }
 
-func (entrylessWallets) ResolvePayoutTx(context.Context, store.Holdback, string, store.PayoutStatus, string, string) (store.PayoutResolution, error) {
+func (entrylessWallets) ResolvePayoutTx(context.Context, string, store.PayoutStatus, string, string, bool) (store.PayoutResolution, error) {
 	return store.PayoutResolution{}, store.ErrPayoutEntryMissing
 }
 
@@ -27,7 +27,7 @@ func wantStatus(t *testing.T, err error, code codes.Code, message string) {
 
 func TestAPayoutKeyReusedWithAnotherAmountIsAConflict(t *testing.T) {
 	f := newQueueFixture(t)
-	f.credit(t, "seller-1", 500, settledLongAgo)
+	f.credit(t, "seller-1", 500, true)
 	first := bankReq("seller-1", 100)
 	first.IdempotencyKey = "k-1"
 	if _, err := f.h.RequestPayout(sellerCtx("seller-1"), first); err != nil {

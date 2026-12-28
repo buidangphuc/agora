@@ -30,7 +30,7 @@ func TestPaymentHandler_WalletLedger(t *testing.T) {
 	ctx := authCtx("seller-1")
 
 	// Seed a credit directly via the repo, then defaulting seller_id to the principal.
-	if _, err := ledger.AppendEntry(ctx, store.LedgerEntry{
+	if _, err := ledger.AppendReleased(ctx, store.LedgerEntry{
 		SellerID: "seller-1", Type: store.LedgerTypeOrderSettlement,
 		Amount: 1000000, Status: store.LedgerStatusCompleted,
 	}); err != nil {
@@ -93,8 +93,8 @@ func TestPaymentHandler_WalletLedger_CrossSellerIsolation(t *testing.T) {
 	h, ledger := setupLedgerHandler(t)
 	ctx := authCtx("seller-1")
 
-	_, _ = ledger.AppendEntry(ctx, store.LedgerEntry{SellerID: "seller-1", Type: store.LedgerTypeOrderSettlement, Amount: 100, Status: store.LedgerStatusCompleted})
-	_, _ = ledger.AppendEntry(ctx, store.LedgerEntry{SellerID: "seller-2", Type: store.LedgerTypeOrderSettlement, Amount: 999, Status: store.LedgerStatusCompleted})
+	_, _ = ledger.AppendReleased(ctx, store.LedgerEntry{SellerID: "seller-1", Type: store.LedgerTypeOrderSettlement, Amount: 100, Status: store.LedgerStatusCompleted})
+	_, _ = ledger.AppendReleased(ctx, store.LedgerEntry{SellerID: "seller-2", Type: store.LedgerTypeOrderSettlement, Amount: 999, Status: store.LedgerStatusCompleted})
 
 	// Explicit seller_id scopes the query; seller-1 never sees seller-2's entries.
 	resp, err := h.ListLedgerEntries(ctx, &paymentv1.ListLedgerEntriesRequest{

@@ -61,20 +61,21 @@ type LedgerRepository interface {
 	// entry with that key exists nothing is written and created is false (the existing
 	// entry is returned). ReferenceID must be set.
 	AppendEntryOnce(ctx context.Context, e LedgerEntry) (entry LedgerEntry, created bool, err error)
-	// AppendDebit atomically checks the seller's balance and withdrawable amount under
-	// hold and appends the debit entry (e.Amount < 0) in one step: it returns
-	// ErrInsufficientBalance when -e.Amount exceeds the balance, a *FundsOnHoldError
-	// (errors.Is ErrFundsOnHold) when it exceeds the withdrawable amount, appending
-	// nothing either way. Concurrent debits for the same seller are serialized so neither
-	// the balance nor the hold can be overdrawn. A zero hold disables the hold.
-	AppendDebit(ctx context.Context, e LedgerEntry, hold Holdback) (LedgerEntry, error)
-	// AppendDebitOnce is AppendDebit made idempotent on (Type, ReferenceID): an existing
-	// entry for the reference is returned with created=false before any balance check, or
-	// ErrFeeReferenceConflict when its amount differs from e.Amount.
-	AppendDebitOnce(ctx context.Context, e LedgerEntry, hold Holdback) (entry LedgerEntry, created bool, err error)
+	// AppendDebit atomically checks the seller's balance and withdrawable amount and
+	// appends the debit entry (e.Amount < 0) in one step: it returns
+	// ErrInsufficientBalance when -e.Amount exceeds the balance, ErrFundsOnHold when it
+	// exceeds the withdrawable amount, appending nothing either way. Concurrent debits
+	// for the same seller are serialized.
+	AppendDebit(ctx context.Context, e LedgerEntry) (LedgerEntry, error)
+	// AppendDebitOnce is a debit of the whole balance, held money included, idempotent on
+	// (Type, ReferenceID): an existing entry for the reference is returned with
+	// created=false before any balance check, or ErrFeeReferenceConflict when its amount
+	// differs from e.Amount.
+	AppendDebitOnce(ctx context.Context, e LedgerEntry) (entry LedgerEntry, created bool, err error)
 	// Balance returns SUM(amount) over the seller's entries (0 when none).
 	Balance(ctx context.Context, sellerID string) (int64, error)
-	SellerFunds(ctx context.Context, sellerIDs []string, hold Holdback) (map[string]Withdrawal, error)
+	SellerFunds(ctx context.Context, sellerIDs []string) (map[string]Withdrawal, error)
+	PayoutFunds(ctx context.Context, payouts []PayoutRef) ([]Withdrawal, error)
 	XuIncome(ctx context.Context, sellerIDs []string, since time.Time) (map[string]XuIncome, error)
 	// ListEntries returns a page of the seller's entries, newest first, plus the
 	// total count for the seller. offset/limit are already clamped by the caller.
@@ -200,7 +201,7 @@ func (r *PostgresLedgerRepository) AppendEntryOnce(ctx context.Context, e Ledger
 // locking: a ledger has no single row to lock for a seller with no entries) makes
 // concurrent payouts for one seller run one after another; other sellers are
 // unaffected.
-func (r *PostgresLedgerRepository) AppendDebit(ctx context.Context, e LedgerEntry, hold Holdback) (LedgerEntry, error) {
+func (r *PostgresLedgerRepository) AppendDebit(ctx context.Context, e LedgerEntry) (LedgerEntry, error) {
 	if e.Amount >= 0 {
 		return LedgerEntry{}, ErrInvalidAmount
 	}
@@ -215,15 +216,11 @@ func (r *PostgresLedgerRepository) AppendDebit(ctx context.Context, e LedgerEntr
 	if err := lockSeller(ctx, tx, e.SellerID); err != nil {
 		return LedgerEntry{}, err
 	}
-	var balance int64
-	if err := tx.QueryRow(ctx, `SELECT COALESCE(SUM(amount), 0) FROM wallet_ledger WHERE seller_id = $1`, e.SellerID).Scan(&balance); err != nil {
-		return LedgerEntry{}, fmt.Errorf("sum ledger balance: %w", err)
-	}
-	credits, err := loadHeldCredits(ctx, tx, e.SellerID, hold)
+	funds, err := sellerFundsOf(ctx, tx, e.SellerID)
 	if err != nil {
 		return LedgerEntry{}, err
 	}
-	if err := CheckWithdrawable(balance, -e.Amount, credits, hold); err != nil {
+	if err := CheckWithdrawable(funds, -e.Amount); err != nil {
 		return LedgerEntry{}, err
 	}
 	if err := insertLedger(ctx, tx, e); err != nil {
@@ -237,14 +234,13 @@ func (r *PostgresLedgerRepository) AppendDebit(ctx context.Context, e LedgerEntr
 
 // AppendDebitOnce takes the seller lock, returns the existing entry for the reference
 // first (a replay must succeed whatever the balance now is), then checks and inserts.
-func (r *PostgresLedgerRepository) AppendDebitOnce(ctx context.Context, e LedgerEntry, hold Holdback) (LedgerEntry, bool, error) {
+func (r *PostgresLedgerRepository) AppendDebitOnce(ctx context.Context, e LedgerEntry) (LedgerEntry, bool, error) {
 	if e.Amount >= 0 {
 		return LedgerEntry{}, false, ErrInvalidAmount
 	}
 	if e.ReferenceID == "" {
 		return LedgerEntry{}, false, ErrReferenceRequired
 	}
-	e = NormalizeEntry(e)
 
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -255,6 +251,7 @@ func (r *PostgresLedgerRepository) AppendDebitOnce(ctx context.Context, e Ledger
 	if err := lockSeller(ctx, tx, e.SellerID); err != nil {
 		return LedgerEntry{}, false, err
 	}
+	e = NormalizeEntry(e)
 	existing, err := entryByReference(ctx, tx, e.Type, e.ReferenceID)
 	switch {
 	case err == nil:
@@ -269,12 +266,8 @@ func (r *PostgresLedgerRepository) AppendDebitOnce(ctx context.Context, e Ledger
 	if err := tx.QueryRow(ctx, `SELECT COALESCE(SUM(amount), 0) FROM wallet_ledger WHERE seller_id = $1`, e.SellerID).Scan(&balance); err != nil {
 		return LedgerEntry{}, false, fmt.Errorf("sum ledger balance: %w", err)
 	}
-	credits, err := loadHeldCredits(ctx, tx, e.SellerID, hold)
-	if err != nil {
-		return LedgerEntry{}, false, err
-	}
-	if err := CheckWithdrawable(balance, -e.Amount, credits, hold); err != nil {
-		return LedgerEntry{}, false, err
+	if balance < -e.Amount {
+		return LedgerEntry{}, false, ErrInsufficientBalance
 	}
 	if err := insertLedger(ctx, tx, e); err != nil {
 		return LedgerEntry{}, false, fmt.Errorf("insert ledger entry: %w", err)
@@ -285,47 +278,25 @@ func (r *PostgresLedgerRepository) AppendDebitOnce(ctx context.Context, e Ledger
 	return e, true, nil
 }
 
-// heldCreditsSQL lists the sellers' in-window COMPLETED credits, each net of the refund
-// deductions of every refund of the credited payment: a deduction references its refund,
-// and the refund names the payment (payment-refund-model design D3). A COD_PLATFORM_SHARE is
-// net of the reversals of the returns of its order. Served by
-// idx_wallet_ledger_seller_created.
-const heldCreditsSQL = `SELECT c.seller_id, c.created_at,
+// heldCreditsSQL lists the sellers' COMPLETED credits of orders without a released_orders
+// row, each net of what its order took back.
+const heldCreditsSQL = `SELECT c.seller_id,
 		(c.amount + COALESCE((SELECT SUM(d.amount) FROM wallet_ledger d
 			JOIN payment_refunds r ON r.id = d.reference_id
 			WHERE d.type IN ('REFUND_DEDUCTION', 'COMMISSION_REVERSAL', 'PLATFORM_VOUCHER_CLAWBACK', 'XU_CLAWBACK') AND r.payment_id = c.reference_id), 0)
 		+ COALESCE((SELECT SUM(m.amount) FROM wallet_ledger m
 			WHERE m.type = 'COMMISSION' AND m.reference_id = c.reference_id), 0))::BIGINT AS net
 	FROM wallet_ledger c
-	WHERE c.seller_id = ANY($1) AND c.type = 'ORDER_SETTLEMENT' AND c.status = 'COMPLETED' AND c.created_at > $2
+	WHERE c.seller_id = ANY($1) AND c.type = 'ORDER_SETTLEMENT' AND c.status = 'COMPLETED'
+		AND NOT EXISTS (SELECT 1 FROM payment_transactions t JOIN released_orders o ON o.order_id = t.order_id WHERE t.id = c.reference_id)
 	UNION ALL
-	SELECT c.seller_id, c.created_at,
+	SELECT c.seller_id,
 		(c.amount + COALESCE((SELECT SUM(d.amount) FROM wallet_ledger d
 			JOIN cod_share_reversals r ON r.return_id = d.reference_id
 			WHERE d.type = 'COD_SHARE_REVERSAL' AND r.order_id = c.reference_id), 0))::BIGINT
 	FROM wallet_ledger c
-	WHERE c.seller_id = ANY($1) AND c.type = 'COD_PLATFORM_SHARE' AND c.created_at > $2`
-
-func loadHeldCredits(ctx context.Context, q DBTX, sellerID string, h Holdback) ([]HeldCredit, error) {
-	if !h.Enabled() {
-		return nil, nil // a window of 0 skips the query
-	}
-	rows, err := q.Query(ctx, heldCreditsSQL, []string{sellerID}, h.Cutoff())
-	if err != nil {
-		return nil, fmt.Errorf("load held credits: %w", err)
-	}
-	defer rows.Close()
-	var out []HeldCredit
-	for rows.Next() {
-		var c HeldCredit
-		var seller string
-		if err := rows.Scan(&seller, &c.CreatedAt, &c.Net); err != nil {
-			return nil, fmt.Errorf("scan held credit: %w", err)
-		}
-		out = append(out, c)
-	}
-	return out, rows.Err()
-}
+	WHERE c.seller_id = ANY($1) AND c.type = 'COD_PLATFORM_SHARE'
+		AND NOT EXISTS (SELECT 1 FROM released_orders o WHERE o.order_id = c.reference_id)`
 
 // lockSeller takes the per-seller transaction-scoped advisory lock that serialises every
 // write which reads or changes a seller's balance (payouts, credits, deductions).
@@ -346,27 +317,65 @@ func (r *PostgresLedgerRepository) Balance(ctx context.Context, sellerID string)
 }
 
 const sellerFundsSQL = `WITH credits AS (` + heldCreditsSQL + `)
-	SELECT s.id,
+	SELECT
 		COALESCE((SELECT SUM(l.amount) FROM wallet_ledger l WHERE l.seller_id = s.id), 0)::BIGINT,
-		COALESCE((SELECT SUM(GREATEST(c.net, 0)) FROM credits c WHERE $3 AND c.seller_id = s.id), 0)::BIGINT
-	FROM unnest($1::text[]) AS s(id)`
+		COALESCE((SELECT SUM(GREATEST(c.net, 0)) FROM credits c WHERE c.seller_id = s.id), 0)::BIGINT,
+		COALESCE((SELECT -SUM(f.amount) FROM wallet_ledger f
+			WHERE f.seller_id = s.id AND f.type = 'SUBSCRIPTION_FEE' AND f.created_at > s.since), 0)::BIGINT
+	FROM unnest($1::text[], $2::timestamptz[]) WITH ORDINALITY AS s(id, since, n)
+	ORDER BY s.n`
 
-func (r *PostgresLedgerRepository) SellerFunds(ctx context.Context, sellerIDs []string, hold Holdback) (map[string]Withdrawal, error) {
-	rows, err := r.pool.Query(ctx, sellerFundsSQL, sellerIDs, hold.Cutoff(), hold.Enabled())
+func queryFunds(ctx context.Context, q DBTX, sellerIDs []string, since []*time.Time) ([]Withdrawal, error) {
+	rows, err := q.Query(ctx, sellerFundsSQL, sellerIDs, since)
 	if err != nil {
 		return nil, fmt.Errorf("load seller funds: %w", err)
 	}
 	defer rows.Close()
-	out := make(map[string]Withdrawal, len(sellerIDs))
+	out := make([]Withdrawal, 0, len(sellerIDs))
 	for rows.Next() {
-		var id string
-		var balance, held int64
-		if err := rows.Scan(&id, &balance, &held); err != nil {
+		var w Withdrawal
+		if err := rows.Scan(&w.Balance, &w.Held, &w.Fees); err != nil {
 			return nil, fmt.Errorf("scan seller funds: %w", err)
 		}
-		out[id] = Withdrawal{Balance: balance, Held: held, Withdrawable: max(0, balance-held)}
+		w.Withdrawable = max(0, w.Balance-w.Held)
+		out = append(out, w)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("load seller funds: %w", err)
+	}
+	if len(out) != len(sellerIDs) {
+		return nil, fmt.Errorf("load seller funds: %d rows for %d sellers", len(out), len(sellerIDs))
+	}
+	return out, nil
+}
+
+func sellerFundsOf(ctx context.Context, q DBTX, sellerID string) (Withdrawal, error) {
+	out, err := queryFunds(ctx, q, []string{sellerID}, []*time.Time{nil})
+	if err != nil {
+		return Withdrawal{}, err
+	}
+	return out[0], nil
+}
+
+func (r *PostgresLedgerRepository) SellerFunds(ctx context.Context, sellerIDs []string) (map[string]Withdrawal, error) {
+	funds, err := queryFunds(ctx, r.pool, sellerIDs, make([]*time.Time, len(sellerIDs)))
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]Withdrawal, len(sellerIDs))
+	for i, id := range sellerIDs {
+		out[id] = funds[i]
+	}
+	return out, nil
+}
+
+func (r *PostgresLedgerRepository) PayoutFunds(ctx context.Context, payouts []PayoutRef) ([]Withdrawal, error) {
+	ids := make([]string, len(payouts))
+	since := make([]*time.Time, len(payouts))
+	for i := range payouts {
+		ids[i], since[i] = payouts[i].SellerID, &payouts[i].RequestedAt
+	}
+	return queryFunds(ctx, r.pool, ids, since)
 }
 
 func (r *PostgresLedgerRepository) ListEntries(ctx context.Context, sellerID string, offset, limit int) ([]LedgerEntry, int64, error) {

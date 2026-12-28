@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import time
 import uuid
-from datetime import datetime, timezone
 from typing import Any
 
 import httpx
@@ -204,39 +203,48 @@ def payout_history(w: OicWorld, seller: Actor) -> list[dict]:
     return ok(post(w, seller, PAYMENT, "ListPayoutHistory", {})).get("payouts", [])
 
 
-def parse_ts(text: str) -> datetime:
-    return datetime.fromisoformat(text.replace("Z", "+00:00")).astimezone(timezone.utc)
+def held(w: OicWorld, seller: Actor) -> int:
+    return int(ok(post(w, seller, PAYMENT, "GetWalletBalance", {})).get("held", 0))
 
 
-def require_hold_wait(margin_s: float = 4.0) -> float:
-    """The payout hold window in seconds; fails at once when it is too long to wait out."""
+def require_return_wait(margin_s: float = 10.0) -> float:
+    """The return window in seconds; fails at once when it is too long to wait out."""
     settings = get_settings()
-    window = settings.payout_hold_s
+    window = settings.return_window_s
     assert window + margin_s <= settings.max_wait_s, (
-        f"PAYOUT_HOLD_WINDOW is {window:.0f}s, longer than PLP_MAX_WAIT_S={settings.max_wait_s:.0f}s: "
-        "this scenario needs an environment with a short window"
+        f"RETURN_WINDOW is {window:.0f}s, longer than PLP_MAX_WAIT_S={settings.max_wait_s:.0f}s: "
+        "money is released only after it, so this scenario needs an environment with a short window"
     )
     return window
 
 
-def wait_past_window(created_at: str, margin_s: float = 4.0) -> None:
-    """Block until the credit written at `created_at` is older than the hold window.
-
-    Deadline loop on the wall clock (host and containers share it), never a fixed sleep; fails
-    fast, naming the overlay, when the window is too long to wait out.
-    """
-    window = require_hold_wait(margin_s)
-    deadline = parse_ts(created_at).timestamp() + window + margin_s
-    while time.time() < deadline:
-        time.sleep(min(1.0, max(0.1, deadline - time.time())))
+def ship_and_complete(w: OicWorld, seller: Actor, order_id: str) -> None:
+    for status in (o.SHIPPED, o.COMPLETED):
+        ok(post(w, seller, o.ORDER, "UpdateOrderStatus", {"id": order_id, "status": status}))
 
 
-def credit_and_age(w: OicWorld, seller: Actor, b: Actor, listing: str, price: int) -> str:
-    """One paid order of `listing`, its credit observed and older than the hold window."""
-    require_hold_wait()  # fail fast before paying anything
+def wait_released(w: OicWorld, seller: Actor, held_before: int, timeout: float) -> None:
+    """Poll until the seller's held amount drops below `held_before`."""
+    deadline = time.monotonic() + timeout
+    got = held(w, seller)
+    while got >= held_before and time.monotonic() < deadline:
+        time.sleep(1)
+        got = held(w, seller)
+    assert got < held_before, (
+        f"held is {got} after {timeout:.0f}s, was {held_before}: {ledger(w, seller)}"
+    )
+
+
+def credit_and_release(w: OicWorld, seller: Actor, b: Actor, listing: str, price: int) -> str:
+    """One order of `listing`, paid, completed and past its return window, so it can be paid out."""
+    window = require_return_wait()
+    seen = len(rows(w, seller, SETTLEMENT, price))
     order_id, tx_id = place_and_pay(w, b, listing)
-    entry = wait_rows(w, seller, SETTLEMENT, price, 1)[-1]
-    wait_past_window(entry["createdAt"])
+    wait_rows(w, seller, SETTLEMENT, price, seen + 1)
+    before = held(w, seller)
+    assert before > 0, f"the fresh sale is not held: {ledger(w, seller)}"
+    ship_and_complete(w, seller, order_id)
+    wait_released(w, seller, before, window + SETTLE_WAIT_S)
     w.data.setdefault("tx", {})[order_id] = tx_id
     return order_id
 

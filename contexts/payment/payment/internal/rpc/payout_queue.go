@@ -37,6 +37,7 @@ func (h *Handler) ListPayouts(ctx context.Context, req *paymentv1.ListPayoutsReq
 			XuIncome:      r.XuIncome,
 			XuShareBps:    r.XuShareBps,
 			NeedsReview:   r.NeedsReview,
+			SellerBanned:  r.SellerBanned,
 		})
 	}
 	return &paymentv1.ListPayoutsResponse{Rows: wire, Page: &commonv1.PageResponse{NextCursor: next, Total: total}}, nil

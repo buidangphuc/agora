@@ -58,19 +58,17 @@ func TestListPayoutsByStatusPagesOldestFirst(t *testing.T) {
 func TestSellerFundsMatchesTheResolveRule(t *testing.T) {
 	eachBackend(t, func(t *testing.T, s stores) {
 		ctx := context.Background()
-		now := time.Now()
-		hold := store.Holdback{Window: window, Now: now}
-		creditAt(t, s, "covered", "o-1", 500, now.Add(-30*24*time.Hour))
-		refunded := creditAt(t, s, "held", "o-2", 100, now.Add(-30*24*time.Hour))
-		if err := payout(s, "held", 100, now, window); err != nil {
+		releasedCredit(t, s, "covered", "o-1", 500)
+		refunded := releasedCredit(t, s, "held", "o-2", 100)
+		if err := payout(s, "held", 100); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := rpcRefund(ctx, s, refunded.ID, "r-1", 100); err != nil {
 			t.Fatal(err)
 		}
-		creditAt(t, s, "held", "o-3", 200, now.Add(-time.Minute))
+		creditOf(t, s, "held", "o-3", 200)
 
-		funds, err := s.ledger.SellerFunds(ctx, []string{"covered", "held", "unknown"}, hold)
+		funds, err := s.ledger.SellerFunds(ctx, []string{"covered", "held", "unknown"})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -83,10 +81,6 @@ func TestSellerFundsMatchesTheResolveRule(t *testing.T) {
 			if got := fmt.Sprintf("balance %d held %d short %t", f.Balance, f.Held, f.Short()); got != want {
 				t.Errorf("%s = %s, want %s", seller, got, want)
 			}
-		}
-		off, err := s.ledger.SellerFunds(ctx, []string{"held"}, store.Holdback{Now: now})
-		if err != nil || off["held"].Held != 0 {
-			t.Errorf("held without a hold window = %+v err=%v, want 0", off["held"], err)
 		}
 	})
 }

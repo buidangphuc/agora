@@ -116,7 +116,7 @@ func newAuditFixture(t *testing.T, writer func(*fakeAudit)) auditFixture {
 	if writer != nil {
 		writer(fa)
 	}
-	f := newLedgerFixtureWith(t, st, 0)
+	f := newLedgerFixtureWith(t, st, true)
 	f.h = newHandler(t, f.svc, fa)
 	tx := f.payAndCredit(t)
 	log.events = nil // payment setup is not part of the refund call order

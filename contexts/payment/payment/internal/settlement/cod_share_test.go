@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"testing"
-	"time"
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 
@@ -76,29 +75,29 @@ func TestCompletionAndReversalsCommute(t *testing.T) {
 	}
 }
 
-func TestAPlatformShareIsHeldUntilTheWindowEnds(t *testing.T) {
+func TestAPlatformShareIsHeldUntilTheReturnsAreClosed(t *testing.T) {
 	r := newXuRig(t)
 	r.handle(completedRecord(t, "cod", false, 50000, 40000, 10000), reversedRecord(t, "cod", "r1", 16000, 4000))
-	funds := func(hold store.Holdback) store.Withdrawal {
-		got, err := r.ledger.SellerFunds(context.Background(), []string{"seller-cod"}, hold)
+	funds := func() store.Withdrawal {
+		got, err := r.ledger.SellerFunds(context.Background(), []string{"seller-cod"})
 		if err != nil {
 			t.Fatal(err)
 		}
 		return got["seller-cod"]
 	}
-	hold := store.Holdback{Window: time.Hour, Now: time.Now()}
-	if got := funds(hold); got.Balance != 30000 || got.Held != 30000 || got.Withdrawable != 0 {
-		t.Errorf("inside the window: %+v, want 30000 held", got)
+	if got := funds(); got.Balance != 30000 || got.Held != 30000 || got.Withdrawable != 0 {
+		t.Errorf("before the release: %+v, want 30000 held", got)
 	}
 	debit := store.LedgerEntry{SellerID: "seller-cod", Type: store.LedgerTypePayout, Amount: -1, Status: store.LedgerStatusPending}
-	if _, err := r.ledger.AppendDebit(context.Background(), debit, hold); !errors.Is(err, store.ErrFundsOnHold) {
+	if _, err := r.ledger.AppendDebit(context.Background(), debit); !errors.Is(err, store.ErrFundsOnHold) {
 		t.Errorf("a payout of held money: %v, want ErrFundsOnHold", err)
 	}
-	if got := funds(store.Holdback{Window: time.Hour, Now: time.Now().Add(2 * time.Hour)}); got.Held != 0 || got.Withdrawable != 30000 {
-		t.Errorf("after the window: %+v, want 30000 to withdraw", got)
+	r.handle(returnsClosedRecord(t, "cod", "seller-cod"))
+	if got := funds(); got.Held != 0 || got.Withdrawable != 30000 {
+		t.Errorf("after the release: %+v, want 30000 to withdraw", got)
 	}
 	r.handle(reversedRecord(t, "cod", "r2", 24000, 6000))
-	if got := funds(hold); got.Balance != 0 || got.Held != 0 {
+	if got := funds(); got.Balance != 0 || got.Held != 0 {
 		t.Errorf("after the whole return: %+v, want nothing", got)
 	}
 }

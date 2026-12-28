@@ -47,10 +47,16 @@ the cluster. The value of every record is an `EventEnvelope`.
 | `shop.events` | `shop` | none yet |
 | `referral.events` | `referral` | `promotion.referral` (`referral.events.promotion.dlq`), `notification.referral` (`referral.events.notification.dlq`) |
 | `chat.events` | `chat` | `notification.chat` (`chat.events.dlq`) |
-| `identity.events` | `identity` | one erasure group per service that holds user data (`identity.events.<service>.dlq`), `listing.identity` (`identity.events.dlq`), `promotion.identity` (`identity.events.promotion.dlq`), `promotion.account-status` (`identity.events.promotion-status.dlq`), `referral.identity` (`identity.events.referral-signup.dlq`), and the gateway, which reads the topic without a group to fill its list of revoked sessions |
+| `identity.events` | `identity` | one erasure group per service that holds user data (`identity.events.<service>.dlq`), `listing.identity` (`identity.events.dlq`), `payment.account-status` (`identity.events.payment-status.dlq`), `promotion.identity` (`identity.events.promotion.dlq`), `promotion.account-status` (`identity.events.promotion-status.dlq`), `referral.identity` (`identity.events.referral-signup.dlq`), and the gateway, which reads the topic without a group to fill its list of revoked sessions |
 | `analytics.events` | `gateway` | `analytics.tracking` (`analytics.events.dlq`), `analytics.ga4-relay` (`analytics.ga4-relay.dlq`), `recsys.nearline` |
 
 Event types per topic: the Events section of the producer's README and of CONTEXT_MAP.md.
+
+`payment` keeps the proceeds of an order held until it has read `OrderReturnsClosed` from `order.events`, and stores
+the released order ids in `released_orders`. An older `payment` drops that event, so `payment` is released before `order`.
+
+`payment` keeps the account status of each user in `payment_account_status`, from `UserStatusChanged` and `UserErased`,
+in a group that reads `identity.events` from the beginning. It refuses a payout of a banned seller until staff release it.
 
 ---
 

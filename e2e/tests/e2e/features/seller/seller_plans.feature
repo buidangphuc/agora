@@ -7,7 +7,7 @@ Feature: The seller pays for, cancels and reads a plan on the plans page
   Scenario: Paying subscription end to end
     Given a seller with a listing "L" whose order pays 500000
     And a buyer "b1"
-    And "b1" has paid an order of "L" whose credit has aged past the hold window
+    And "b1" has paid an order of "L" and the seller is credited
     And the plan-ui browser is logged in as the seller
     When the plan-ui seller opens the plans page
     And the plan-ui seller upgrades to PRO and confirms

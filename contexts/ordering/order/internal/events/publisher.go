@@ -26,6 +26,8 @@ const OrderShipReminderEventType = "platform.order.v1.OrderShipReminder"
 // OrderCompletedEventType is the fully-qualified proto type for OrderCompleted.
 const OrderCompletedEventType = "platform.order.v1.OrderCompleted"
 
+const OrderReturnsClosedEventType = "platform.order.v1.OrderReturnsClosed"
+
 // OrderEventsTopic is the Kafka topic for order lifecycle events.
 const OrderEventsTopic = "order.events"
 

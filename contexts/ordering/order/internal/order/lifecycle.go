@@ -42,6 +42,9 @@ func (s *OrderService) SweepLifecycle(ctx context.Context, now time.Time) {
 	if _, err := s.ValueCodReturns(ctx, now); err != nil {
 		s.logger.ErrorContext(ctx, "value returns of cash-on-delivery orders", "error", err)
 	}
+	if _, err := s.CloseReturnWindows(ctx, now); err != nil {
+		s.logger.ErrorContext(ctx, "close the returns of completed orders", "error", err)
+	}
 	if _, err := s.CancelBannedSellerOrders(ctx); err != nil {
 		s.logger.ErrorContext(ctx, "cancel orders of banned sellers", "error", err)
 	}
@@ -91,6 +94,25 @@ func (s *OrderService) AutoRefundReturns(ctx context.Context, now time.Time) (in
 		return 0, err
 	}
 	return s.moveDueReturns(ctx, due, store.ReturnStatusApproved, store.ReturnStatusRefunded, "auto-refund return"), nil
+}
+
+func (s *OrderService) CloseReturnWindows(ctx context.Context, now time.Time) (int, error) {
+	due, err := s.returnRepo.ListClosableOrders(ctx, now, lifecycleBatch)
+	if err != nil {
+		return 0, err
+	}
+	done := 0
+	for _, id := range due {
+		closed, err := s.returnRepo.CloseReturns(ctx, id, now)
+		if err != nil {
+			s.logger.ErrorContext(ctx, "close the returns of an order", "order_id", id, "error", err)
+			continue
+		}
+		if closed {
+			done++
+		}
+	}
+	return done, nil
 }
 
 func (s *OrderService) moveDueReturns(ctx context.Context, due []store.OrderReturn, from, to store.ReturnStatus, what string) int {

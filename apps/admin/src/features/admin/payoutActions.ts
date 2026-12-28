@@ -32,6 +32,8 @@ const FAILED: Record<
   handled: "Yêu cầu rút tiền này đã được xử lý.",
   balance_short:
     "Số dư của người bán không đủ cho yêu cầu này, chỉ có thể từ chối.",
+  seller_banned:
+    "Người bán vừa bị khoá. Danh sách đã được tải lại, hãy kiểm tra trước khi giải ngân.",
   refused: REFUSED,
   not_found: "Không tìm thấy yêu cầu rút tiền này.",
   forbidden: PERM,
@@ -45,6 +47,7 @@ async function resolve(
   payoutId: string,
   outcome: PayoutOutcomeName,
   reason: string,
+  releaseBanned = false,
 ): Promise<ResolvePayoutActionResult> {
   const { principal, allowed } = requirePermission("admin");
   if (!principal) return redirectGuestToLogin(PATH);
@@ -57,21 +60,24 @@ async function resolve(
       typeof reason === "string" ? rejectReasonError(reason) : REFUSED;
     if (invalid) return { ok: false, error: invalid };
   }
-  const status = await resolvePayout(payoutId, outcome, reason.trim());
+  const status = releaseBanned
+    ? await resolvePayout(payoutId, outcome, reason.trim(), true)
+    : await resolvePayout(payoutId, outcome, reason.trim());
   if (status === "unauthenticated") return redirectGuestToLogin(PATH);
-  if (status === "ok" || status === "handled" || status === "balance_short") {
+  if (["ok", "handled", "balance_short", "seller_banned"].includes(status)) {
     revalidatePath(PATH);
   }
   if (status === "ok") return { ok: true, message: DONE[outcome] };
-  return status === "handled"
-    ? { ok: false, handled: true, error: FAILED.handled }
+  return status === "handled" || status === "seller_banned"
+    ? { ok: false, handled: true, error: FAILED[status] }
     : { ok: false, error: FAILED[status] };
 }
 
 export async function completePayoutAction(
   payoutId: string,
+  releaseBanned = false,
 ): Promise<ResolvePayoutActionResult> {
-  return resolve(payoutId, "COMPLETED", "");
+  return resolve(payoutId, "COMPLETED", "", releaseBanned === true);
 }
 
 export async function rejectPayoutAction(

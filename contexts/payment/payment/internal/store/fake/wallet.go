@@ -10,13 +10,14 @@ import (
 )
 
 type InMemoryWalletRepository struct {
-	mu      sync.RWMutex
-	payouts map[string]store.PayoutRequest // keyed by id
-	ledger  *InMemoryLedgerRepository
+	mu       sync.RWMutex
+	payouts  map[string]store.PayoutRequest // keyed by id
+	ledger   *InMemoryLedgerRepository
+	statuses map[string]accountStatus
 }
 
 func NewInMemoryWalletRepository(ledger *InMemoryLedgerRepository) *InMemoryWalletRepository {
-	return &InMemoryWalletRepository{payouts: make(map[string]store.PayoutRequest), ledger: ledger}
+	return &InMemoryWalletRepository{payouts: make(map[string]store.PayoutRequest), ledger: ledger, statuses: make(map[string]accountStatus)}
 }
 
 func (r *InMemoryWalletRepository) GetPayoutRequest(_ context.Context, id string) (store.PayoutRequest, error) {
