@@ -23,8 +23,8 @@ import (
 const requireDockerEnv = "GO_SDK_REQUIRE_DOCKER"
 
 const (
-	postgresImage = "postgres:16-alpine"
-	redpandaImage = "docker.redpanda.com/redpandadata/redpanda:v24.3.1"
+	postgresImage = "postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d"
+	redpandaImage = "redpandadata/redpanda:v24.3.1@sha256:f2f8bb89f1a0747cc6f86440cb3a0916e981e136e1d72392bab179f73492fb0f"
 	kafkaPort     = "9092/tcp"
 )
 
