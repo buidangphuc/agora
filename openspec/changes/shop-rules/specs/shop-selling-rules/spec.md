@@ -54,7 +54,7 @@ A held listing SHALL keep one prior status and SHALL return only when neither th
 
 ### Requirement: Publishing in a shop that does not sell is refused
 
-A create with the status `published` and an update from `draft` to `published` SHALL fail with `FAILED_PRECONDITION` and the reason `SHOP_NOT_SELLING` when the seller may not sell, before the content is screened and again in the transaction; a draft SHALL stay as it was. A create as a draft SHALL be allowed in a closed or suspended shop. An approval by staff SHALL store `held` with the prior status `published` and the reason that blocks; the audit entry SHALL name the status that was stored, or the decision `approve` when the state changes between the entry and the write.
+A create with the status `published` and an update from `draft` to `published` SHALL fail with `FAILED_PRECONDITION` and the reason `SHOP_NOT_SELLING` when the seller may not sell, before the content is screened and again in the transaction; a draft SHALL stay as it was. A seller with no shop at all SHALL get `SHOP_REQUIRED` instead. A create as a draft SHALL be allowed in a closed or suspended shop. An approval by staff SHALL store `held` with the prior status `published` and the reason that blocks; the audit entry SHALL name the status that was stored, or the decision `approve` when the state changes between the entry and the write.
 
 #### Scenario: Not selling: Drafts stay drafts
 - **WHEN** the owner of a closed shop publishes a draft, creates a published listing and creates a draft
@@ -68,7 +68,7 @@ A create with the status `published` and an update from `draft` to `published` S
 
 ### Requirement: The owner still works on a listing that only the shop holds
 
-A listing held with the reason `shop_not_active` SHALL accept an update, a delete and a change of price or stock by its owner. An update SHALL be screened as for a published listing when the content changes: a clean one stays `held`, one that needs review becomes `pending_review` without a prior status, and a request for `draft` makes it a draft without a prior status. A listing held for the account and a banned one SHALL stay locked.
+A listing held with the reason `shop_not_active` SHALL accept an update, a delete and a change of price or stock by its owner. An update SHALL be screened as for a published listing when the content changes: a clean one stays `held`, one that needs review becomes `pending_review` without a prior status, and a request for `draft` makes it a draft without a prior status. A listing held for the account and a banned one SHALL stay locked, and a delete by the owner SHALL be refused also when the ban is applied after the listing was read.
 
 #### Scenario: Held by the shop: Edited while closed
 - **WHEN** the owner of a closed shop changes the price, the stock and then the title with a clean and with a forbidden word
@@ -79,6 +79,11 @@ A listing held with the reason `shop_not_active` SHALL accept an update, a delet
 - **WHEN** the seller is banned and the shop is closed, and the owner edits, deletes and changes the stock
 - **THEN** each call is refused as for a ban today
 - **VERIFIED BY**: `contexts/catalog/listing/internal/listing/selling_rule_test.go` `TestABanStillLocksAHeldListing`
+
+#### Scenario: Held by the shop: Delete races a ban
+- **WHEN** the owner deletes a listing held by the shop while a ban is applied to the seller
+- **THEN** the delete fails with `FAILED_PRECONDITION` and the listing stays `held`
+- **VERIFIED BY**: `contexts/catalog/listing/internal/listing/selling_rule_test.go` `TestADeleteThatRacesABanIsRefused`
 
 ### Requirement: Staff can take down a held listing
 
@@ -91,7 +96,7 @@ A listing held with the reason `shop_not_active` SHALL accept an update, a delet
 
 ### Requirement: The seller is told why, but not once per product
 
-`ModerationReason` SHALL have the value `SHOP_NOT_ACTIVE`, which only the server sets; a decision of staff with it SHALL be `INVALID_ARGUMENT`. `notification` SHALL have a label for it and SHALL create no notice for a listing held or released for it.
+`ModerationReason` SHALL have the value `SHOP_NOT_ACTIVE`, which only the server sets; a decision of staff and a report of a user with it SHALL be `INVALID_ARGUMENT`. `notification` SHALL have a label for it and SHALL create no notice for a listing held or released for it.
 
 #### Scenario: Reason of a hold: Reserved
 - **WHEN** staff reject a listing with the reason `SHOP_NOT_ACTIVE`

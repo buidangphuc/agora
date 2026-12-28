@@ -3,9 +3,9 @@ import { ModerationReason } from "@fe-platform/contract/platform/listing/v1/list
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { saveListingAction } from "@/features/listing/actions";
 import { getListing, listCategories } from "@/lib/gateway/listings";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
-import { saveListingAction } from "@/features/listing/actions";
 
 import SellerEditPage from "@/app/seller/[id]/edit/page";
 
