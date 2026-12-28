@@ -4,10 +4,12 @@ import NextLink from "next/link";
 import type { FormEvent, ReactNode, RefObject } from "react";
 
 import type { ViewChatMessage, ViewChatThread } from "@/lib/gateway/chat";
+import type { ShopRef } from "@/lib/gateway/shops";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Image } from "@fe-platform/ui/adapters/Image";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { isListingCardMessage } from "./domain/messages";
+import { shopHref, shopLabel } from "./domain/shop";
 
 function ThreadPicture({
   thread,
@@ -34,6 +36,7 @@ export function ChatView({
   threads,
   activeThread,
   messages,
+  shops = {},
   hasOlder,
   loadingOlder,
   olderFailed,
@@ -62,6 +65,7 @@ export function ChatView({
   threads: ViewChatThread[];
   activeThread?: ViewChatThread;
   messages: ViewChatMessage[];
+  shops?: Record<string, ShopRef>;
   hasOlder: boolean;
   loadingOlder: boolean;
   olderFailed: boolean;
@@ -88,6 +92,12 @@ export function ChatView({
   onSend: (e: FormEvent) => void;
 }) {
   const isSearching = searchFilter.trim().length > 0;
+  const sellerName = (sellerId: string) =>
+    shopLabel(sellerId, shops[sellerId]?.name);
+  const senderName = (m: ViewChatMessage) => {
+    const sellerId = threads.find((t) => t.id === m.threadId)?.sellerId;
+    return sellerId === m.senderId ? sellerName(sellerId) : m.senderName;
+  };
 
   return (
     <div className="flex h-chat min-h-chat max-h-chat overflow-hidden rounded-2xl border border-border-subtle bg-surface-card shadow-sm">
@@ -143,7 +153,7 @@ export function ChatView({
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between mb-0.5">
                       <p className="truncate text-xs font-bold text-text-primary">
-                        {m.senderName}
+                        {senderName(m)}
                       </p>
                       {m.createdAt && (
                         <span className="text-xs text-text-disabled font-normal">
@@ -170,8 +180,9 @@ export function ChatView({
               const unreadCount = isBuyer
                 ? t.unreadCountBuyer
                 : t.unreadCountSeller;
-              const partnerRole = isBuyer ? "Người bán" : "Người mua";
-              const partnerId = isBuyer ? t.sellerId : t.buyerId;
+              const partner = isBuyer
+                ? sellerName(t.sellerId)
+                : `Người mua #${t.buyerId.slice(0, 6)}`;
 
               return (
                 <button
@@ -195,7 +206,7 @@ export function ChatView({
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between mb-0.5">
                       <p className="truncate text-xs font-bold text-text-primary">
-                        {partnerRole} #{partnerId.slice(0, 6)}
+                        {partner}
                       </p>
                       {t.lastMessageAt && (
                         <span className="text-xs text-text-disabled font-normal">
@@ -255,13 +266,8 @@ export function ChatView({
                   <div className="flex items-center gap-2">
                     <span className="font-bold text-sm text-text-primary">
                       {activeThread.buyerId === currentUserId
-                        ? "Người bán"
-                        : "Người mua"}{" "}
-                      (
-                      {activeThread.buyerId === currentUserId
-                        ? `#${activeThread.sellerId.slice(0, 6)}`
-                        : `#${activeThread.buyerId.slice(0, 6)}`}
-                      )
+                        ? sellerName(activeThread.sellerId)
+                        : `Người mua (#${activeThread.buyerId.slice(0, 6)})`}
                     </span>
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-success px-2 py-0.5 text-xs font-semibold text-text-success border border-border-success-subtle">
                       <span className="h-1.5 w-1.5 rounded-full bg-success" />
@@ -289,7 +295,10 @@ export function ChatView({
               {activeThread.buyerId === currentUserId && (
                 <span className="hidden md:inline-flex">
                   <Link
-                    href={`/shop/${activeThread.sellerId}`}
+                    href={shopHref(
+                      activeThread.sellerId,
+                      shops[activeThread.sellerId]?.shopId,
+                    )}
                     variant="outline"
                     size="xs"
                   >
@@ -345,6 +354,11 @@ export function ChatView({
                         isMe ? "items-end" : "items-start"
                       }`}
                     >
+                      {!isMe && m.senderId === activeThread.sellerId && (
+                        <span className="mb-1 px-1 text-xs font-semibold text-text-secondary">
+                          {sellerName(m.senderId)}
+                        </span>
+                      )}
                       {isListingCard ? (
                         <NextLink
                           href={`/listing/${m.listingId}`}

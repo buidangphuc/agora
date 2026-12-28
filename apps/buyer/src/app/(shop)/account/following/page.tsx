@@ -10,7 +10,7 @@ import {
 import { LinkButton } from "@/features/account/LinkButton";
 import { listFollowedSellers } from "@/lib/gateway/engagement";
 import { getPrincipal } from "@/lib/gateway/session";
-import { shopLabel } from "@/lib/gateway/shops";
+import { shopHref, shopLabel } from "@/lib/gateway/shops";
 import { Avatar } from "@fe-platform/ui/adapters/Avatar";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Empty } from "@fe-platform/ui/adapters/Empty";
@@ -67,12 +67,12 @@ export default async function FollowingPage(props: {
           </Card>
         ) : (
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {followed.map(({ sellerId, displayName }) => {
+            {followed.map(({ sellerId, displayName, shopId }) => {
               const label = shopLabel(sellerId, displayName);
               return (
                 <li key={sellerId}>
                   <Link
-                    href={`/shop/${sellerId}`}
+                    href={shopHref(sellerId, shopId)}
                     className={`block rounded-xl ${focusRing}`}
                   >
                     <Card hoverable padded>

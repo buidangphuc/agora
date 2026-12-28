@@ -131,6 +131,7 @@ export function PaymentStep({
   enabledMethods,
   available,
   myVouchers,
+  shopNames,
   xu,
   total,
 }: {
@@ -143,6 +144,7 @@ export function PaymentStep({
   myVouchers?: ViewVoucher[];
   xu: ViewCheckoutXu;
   total: number;
+  shopNames?: Record<string, string>;
 }) {
   return (
     <div className="space-y-4">
@@ -177,6 +179,7 @@ export function PaymentStep({
         quotes={quotes}
         available={available}
         myVouchers={myVouchers}
+        shopNames={shopNames}
       />
       <Card>
         <CardHeader>

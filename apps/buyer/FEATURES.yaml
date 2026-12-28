@@ -186,7 +186,7 @@ features:
         - "apps/buyer/src/lib/gateway/cart.test.ts::two sellers -> exactly one batch call and each item gets its name"
         - "apps/buyer/src/features/cart/CartGroups.test.tsx::puts only the shop name in each shop header"
       contract:
-        - "apps/buyer/src/lib/gateway/shops.contract.test.ts::shop names read a generated BatchGetStorefrontsResponse"
+        - "apps/buyer/src/lib/gateway/shops.contract.test.ts::shop names read a generated BatchGetShopsResponse"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: following.shop-names
@@ -678,7 +678,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/features/address/AddressUnitFields.test.tsx::finds province and ward without accents"
+        - "packages/web/ui/src/adapters/AddressUnitFields.test.tsx::finds province and ward without accents"
     notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
 
   - id: account.units-another-province-clears-the-ward
@@ -695,7 +695,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/features/address/AddressUnitFields.test.tsx::clears the ward when the province changes"
+        - "packages/web/ui/src/adapters/AddressUnitFields.test.tsx::clears the ward when the province changes"
     notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
 
   - id: account.units-a-typed-name-that-is-not-chosen-is-not-taken
@@ -712,7 +712,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/features/address/AddressUnitFields.test.tsx::does not take a typed name that is not chosen"
+        - "packages/web/ui/src/adapters/AddressUnitFields.test.tsx::does not take a typed name that is not chosen"
     notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
 
   - id: account.units-the-lists-work-with-the-keyboard
@@ -729,7 +729,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/features/address/AddressUnitFields.test.tsx::works with the keyboard and Escape closes only the list"
+        - "packages/web/ui/src/adapters/AddressUnitFields.test.tsx::works with the keyboard and Escape closes only the list"
     notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
 
   - id: account.units-lists-that-cannot-be-loaded-can-be-tried-again
@@ -746,7 +746,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/features/address/AddressUnitFields.test.tsx::offers a retry when the units cannot be loaded"
+        - "packages/web/ui/src/adapters/AddressUnitFields.test.tsx::offers a retry when the units cannot be loaded"
     notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
 
   - id: account.units-the-form-refuses-an-address-without-a-ward
@@ -780,7 +780,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/features/address/AddressUnitFields.test.tsx::fills in the only successor of an old ward"
+        - "packages/web/ui/src/adapters/AddressUnitFields.test.tsx::fills in the only successor of an old ward"
     notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
 
   - id: account.units-several-successors-are-offered
@@ -797,7 +797,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/features/address/AddressUnitFields.test.tsx::asks when an old ward has several successors"
+        - "packages/web/ui/src/adapters/AddressUnitFields.test.tsx::asks when an old ward has several successors"
     notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
 
   - id: account.units-another-old-unit-clears-the-result
@@ -814,7 +814,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/features/address/AddressUnitFields.test.tsx::clears the result when an old unit changes"
+        - "packages/web/ui/src/adapters/AddressUnitFields.test.tsx::clears the result when an old unit changes"
     notes: "address-administrative-units (address-administrative-units): VERIFIED BY the tests above; no e2e scenario."
 
   - id: account.units-an-address-reads-street-ward-province
@@ -3640,7 +3640,7 @@ features:
       unit:
         - "apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx::renders the shop name from the shop-display-name contract in the shop card"
         - "apps/buyer/src/features/shop/ShopHeaderCard.test.tsx::renders the shop name as the h1, the banner and tagline, and real stats"
-        - "apps/buyer/src/app/(shop)/shop/[id]/shopName.test.tsx::renders the saved name"
+        - "apps/buyer/src/app/(shop)/shop/[id]/page.test.tsx::draws the shop id and keys the seller data by its owner"
       contract:
         - "contexts/catalog/listing/internal/rpc/storefront_test.go::TestBatchGetStorefronts"
     notes: "VERIFIED BY the tests above; no e2e scenario."
@@ -6046,7 +6046,7 @@ features:
         - "apps/buyer/src/lib/gateway/shops.test.ts::makes one call for two sellers and maps names"
         - "contexts/catalog/listing/internal/rpc/storefront_test.go::TestBatchGetStorefronts"
       contract:
-        - "apps/buyer/src/lib/gateway/shops.contract.test.ts::shop names read a generated BatchGetStorefrontsResponse"
+        - "apps/buyer/src/lib/gateway/shops.contract.test.ts::shop names read a generated BatchGetShopsResponse"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uior.empty-shop-name-falls-back
@@ -15939,7 +15939,7 @@ features:
         - "apps/buyer/src/app/(shop)/shop/[id]/page.test.tsx::[Featured listings appear first in the chosen order] fetches only featured ids missing from the shop listing"
         - "contexts/catalog/listing/internal/listing/storefront_test.go::TestUpsertSixFeaturedSavedInOrder"
       contract:
-        - "apps/buyer/src/lib/gateway/listings.contract.test.ts::getStorefront maps featured ids in order"
+        - "apps/buyer/src/lib/gateway/listings.contract.test.ts::listFeaturedListings keeps the order of the ids"
       integration:
         - "contexts/catalog/listing/internal/store/storefront_content_pg_test.go::TestPostgresStorefrontKeepsBannerAndFeaturedOrder"
     notes: "VERIFIED BY the tests above; no e2e scenario."

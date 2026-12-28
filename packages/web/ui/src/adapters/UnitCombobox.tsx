@@ -1,8 +1,8 @@
 "use client";
 
 import { plainText } from "@fe-platform/contract/admin-units";
-import { Input } from "@fe-platform/ui/adapters/Input";
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import { Input } from "./Input";
 
 const LISTBOX = { role: "listbox", tabIndex: -1 } as const;
 const OPTION = { role: "option", tabIndex: -1 } as const;

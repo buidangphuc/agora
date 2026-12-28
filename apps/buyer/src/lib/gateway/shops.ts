@@ -1,39 +1,67 @@
-/**
- * Shop display names. listing owns the name (Storefront.display_name); this
- * module resolves many names with ONE BatchGetStorefronts call per 100 ids and
- * builds the single deterministic label every page uses. A name lookup never
- * fails a page: any error (including Unimplemented on an older gateway) yields
- * an empty map and callers fall back to shopLabel().
- */
 import "server-only";
 
-export { shopLabel } from "@fe-platform/contract/views/shops";
+import { Code, ConnectError } from "@connectrpc/connect";
+
+import {
+  type ShopLookup,
+  type ShopRef,
+  mapShop,
+} from "@fe-platform/contract/views/shops";
+export {
+  type ShopLookup,
+  type ShopRef,
+  type ViewShop,
+  shopHref,
+  shopLabel,
+} from "@fe-platform/contract/views/shops";
 
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";
 
 const BATCH_LIMIT = 100;
 
-/** Resolve sellerId -> trimmed display name for the sellers that have one. */
-export async function batchGetShopNames(
-  sellerIds: Iterable<string>,
-): Promise<Map<string, string>> {
-  const names = new Map<string, string>();
-  const unique = [...new Set([...sellerIds].filter((id) => id !== ""))];
-  if (unique.length === 0) return names;
+function gateway() {
+  return makeClients(getToken(), { anonymousFallback: true }).shop;
+}
 
-  const client = makeClients(getToken(), { anonymousFallback: true }).listing;
+export async function batchGetShops(
+  ownerIds: Iterable<string>,
+): Promise<Map<string, ShopRef>> {
+  const shops = new Map<string, ShopRef>();
+  const unique = [...new Set([...ownerIds].filter((id) => id !== ""))];
   for (let i = 0; i < unique.length; i += BATCH_LIMIT) {
-    const chunk = unique.slice(i, i + BATCH_LIMIT);
     try {
-      const res = await client.batchGetStorefronts({ sellerIds: chunk });
-      for (const shop of res.shops) {
-        const name = shop.displayName.trim();
-        if (name !== "") names.set(shop.sellerId, name);
+      const res = await gateway().batchGetShops({
+        ownerIds: unique.slice(i, i + BATCH_LIMIT),
+      });
+      for (const s of res.shops) {
+        shops.set(s.ownerId, { shopId: s.shopId, name: s.name.trim() });
       }
     } catch (err) {
-      console.warn("batchGetShopNames failed; using fallback labels", err);
+      console.warn("batchGetShops failed; using fallback labels", err);
     }
   }
-  return names;
+  return shops;
+}
+
+export async function getShop(
+  by: { shopId: string } | { ownerId: string } | { slug: string },
+): Promise<ShopLookup> {
+  const [key, value] = Object.entries(by)[0] as [
+    "shopId" | "ownerId" | "slug",
+    string,
+  ];
+  try {
+    const res = await gateway().getShop({ by: { case: key, value } });
+    return res.shop
+      ? { kind: "found", shop: mapShop(res.shop) }
+      : { kind: "none" };
+  } catch (err) {
+    const { code } = ConnectError.from(err);
+    if (code === Code.NotFound || code === Code.InvalidArgument) {
+      return { kind: "none" };
+    }
+    console.warn("getShop failed", err);
+    return { kind: "unavailable" };
+  }
 }

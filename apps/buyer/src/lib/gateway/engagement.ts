@@ -13,7 +13,7 @@ import type {
 } from "@fe-platform/contract/platform/engagement/v1/engagement_pb";
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";
-import { batchGetShopNames } from "./shops.js";
+import { batchGetShops } from "./shops.js";
 
 function gateway() {
   return makeClients(getToken());
@@ -244,6 +244,7 @@ export interface FollowedSeller {
   sellerId: string;
   /** Empty when the seller has no name; render via shopLabel(). */
   displayName: string;
+  shopId?: string;
 }
 
 export async function listFollowedSellers(): Promise<FollowedSeller[]> {
@@ -251,10 +252,11 @@ export async function listFollowedSellers(): Promise<FollowedSeller[]> {
     const res = await gateway().engagement.listFollowedSellers({
       page: { cursor: "", pageSize: 48 },
     });
-    const names = await batchGetShopNames(res.sellerIds);
+    const shops = await batchGetShops(res.sellerIds);
     return res.sellerIds.map((sellerId) => ({
       sellerId,
-      displayName: names.get(sellerId) ?? "",
+      displayName: shops.get(sellerId)?.name ?? "",
+      shopId: shops.get(sellerId)?.shopId,
     }));
   } catch {
     return [];

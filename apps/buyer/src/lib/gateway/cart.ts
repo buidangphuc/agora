@@ -8,7 +8,7 @@ import type {
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";
-import { batchGetShopNames } from "./shops.js";
+import { batchGetShops } from "./shops.js";
 
 function gateway() {
   return makeClients(getToken());
@@ -26,6 +26,7 @@ export interface ViewCartItem {
   sellerId: string;
   /** Resolved shop name; empty when unknown (render via shopLabel()). */
   sellerDisplayName: string;
+  sellerShopId?: string;
   bundleId: string;
   bundleDiscount: number;
 }
@@ -80,12 +81,13 @@ function mapCart(c?: Cart): ViewCart {
 // throws: a failed lookup leaves names empty and the cart still renders.
 async function withShopNames(cart: ViewCart): Promise<ViewCart> {
   if (cart.items.length === 0) return cart;
-  const names = await batchGetShopNames(cart.items.map((it) => it.sellerId));
+  const shops = await batchGetShops(cart.items.map((it) => it.sellerId));
   return {
     ...cart,
     items: cart.items.map((it) => ({
       ...it,
-      sellerDisplayName: names.get(it.sellerId) ?? "",
+      sellerDisplayName: shops.get(it.sellerId)?.name ?? "",
+      sellerShopId: shops.get(it.sellerId)?.shopId,
     })),
   };
 }

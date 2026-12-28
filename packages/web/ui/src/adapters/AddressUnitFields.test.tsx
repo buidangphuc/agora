@@ -1,9 +1,9 @@
 import * as units from "@fe-platform/contract/admin-units";
-import { Modal } from "@fe-platform/ui/adapters/Modal";
-import { violations } from "@fe-platform/ui/testing/axe";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { violations } from "../testing/axe";
+import { Modal } from "./Modal";
 
 import { setupUser } from "@fe-platform/config/test-user";
 import { AddressUnitFields, type AddressUnits } from "./AddressUnitFields";

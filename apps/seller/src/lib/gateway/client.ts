@@ -30,8 +30,11 @@ import { PaymentService } from "@fe-platform/contract/platform/payment/v1/paymen
 import { RecommendationService } from "@fe-platform/contract/platform/recommendation/v1/recommendation_connect";
 import { SearchService } from "@fe-platform/contract/platform/search/v1/search_connect";
 
+import { ShopService } from "@fe-platform/contract/platform/shop/v1/shop_connect";
+
 const SERVICES = {
   search: SearchService,
+  shop: ShopService,
   listing: ListingService,
   auth: AuthService,
   address: AddressService,

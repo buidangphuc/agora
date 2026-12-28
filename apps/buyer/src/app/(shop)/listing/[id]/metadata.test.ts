@@ -21,10 +21,13 @@ vi.mock("@/lib/requestCache", () => ({
     };
   },
 }));
+vi.mock("@/lib/gateway/shops", async (orig) => ({
+  ...(await orig<typeof import("@/lib/gateway/shops")>()),
+  batchGetShops: vi.fn(async () => new Map()),
+}));
 vi.mock("@/lib/gateway/listings", () => ({
   getListing: vi.fn(),
   getCategory: vi.fn(),
-  getStorefront: vi.fn(),
 }));
 vi.mock("@/lib/gateway/engagement", () => ({
   isFavorite: vi.fn(),

@@ -8,11 +8,11 @@ import {
   loadLegacyUnits,
   unitName,
 } from "@fe-platform/contract/admin-units";
-import { Alert } from "@fe-platform/ui/adapters/Alert";
-import { Button } from "@fe-platform/ui/adapters/Button";
-import { RadioGroup } from "@fe-platform/ui/adapters/Radio";
-import { Tabs } from "@fe-platform/ui/adapters/Tabs";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { Alert } from "./Alert";
+import { Button } from "./Button";
+import { RadioGroup } from "./Radio";
+import { Tabs } from "./Tabs";
 
 import { UnitCombobox, type UnitOption } from "./UnitCombobox";
 

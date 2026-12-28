@@ -78,7 +78,7 @@ const found = (id: string, over: Record<string, string> = {}) =>
   }) as never;
 
 describe("shop generateMetadata", () => {
-  it("SEO-9 uses the shop name, tagline, banner and canonical", async () => {
+  it("SEO-9 uses the display name, tagline, banner and canonical", async () => {
     const id = nextId();
     vi.mocked(getShop).mockResolvedValue(
       found(id, {
@@ -127,7 +127,7 @@ describe("shop generateMetadata", () => {
     );
   });
 
-  it("SEO-11 the shop is read once per request", async () => {
+  it("SEO-11 getStorefront is called once per request", async () => {
     const id = nextId();
     vi.mocked(getShop).mockResolvedValue(found(id));
     await metaFor(id);

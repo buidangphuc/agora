@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getPrincipal } from "@/lib/gateway/session";
-import { batchGetShopNames } from "@/lib/gateway/shops";
+import { batchGetShops } from "@/lib/gateway/shops";
 import SellerLayout from "./layout";
 
 vi.mock("next/navigation", () => ({
@@ -25,7 +25,7 @@ vi.mock("@/lib/gateway/session", () => ({
 }));
 vi.mock("@/lib/gateway/shops", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/gateway/shops")>()),
-  batchGetShopNames: vi.fn(),
+  batchGetShops: vi.fn(),
 }));
 
 beforeEach(() => {
@@ -35,7 +35,7 @@ beforeEach(() => {
     name: "Seller",
     scopes: ["listing.write"],
   } as never);
-  vi.mocked(batchGetShopNames).mockResolvedValue(new Map());
+  vi.mocked(batchGetShops).mockResolvedValue(new Map());
 });
 
 describe("seller layout buyer storefront link", () => {

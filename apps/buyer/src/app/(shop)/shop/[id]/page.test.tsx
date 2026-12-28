@@ -71,7 +71,9 @@ const shop = {
 
 function featuring(ids: string[]) {
   getShop.mockImplementation(async (by: { shopId?: string }) =>
-    by.shopId ? { kind: "found", shop } : { kind: "none" },
+    by.shopId
+      ? { kind: "found", shop: { ...shop, shopId: "s1" } }
+      : { kind: "none" },
   );
   listFeaturedListings.mockResolvedValue(ids);
 }

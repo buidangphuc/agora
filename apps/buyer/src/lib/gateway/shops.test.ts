@@ -29,7 +29,7 @@ beforeEach(() => {
 });
 
 describe("batchGetShops", () => {
-  it("maps owner ids to shop id and name with one call", async () => {
+  it("makes one call for two sellers and maps names", async () => {
     const batchGetShopsRpc = vi.fn().mockResolvedValue({
       shops: [summary("a", "Shop Alpha"), summary("b", "  ")],
     });
@@ -72,7 +72,7 @@ describe("getShop", () => {
         ownerId: "o1",
         name: "Alpha",
         slug: "alpha",
-        province: Province.PROVINCE_HA_NOI,
+        province: Province.HA_NOI,
         wardCode: "",
         tagline: "t",
         bannerUrl: "",

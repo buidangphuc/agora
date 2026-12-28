@@ -29,6 +29,7 @@ import {
   listVouchers,
 } from "@/lib/gateway/promotion";
 import { getPrincipal } from "@/lib/gateway/session";
+import { batchGetShops } from "@/lib/gateway/shops";
 import { orderErrorReason } from "@fe-platform/contract/order-errors";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Button } from "@fe-platform/ui/adapters/Button";
@@ -81,10 +82,18 @@ export default async function CheckoutPage(props: {
   if (resolved.needsRedirect) redirect(checkoutHref(resolved));
 
   const address = addresses.find((a) => a.id === resolved.addr);
+  const shops = await batchGetShops(cart.items.map((it) => it.sellerId));
+  const shopNames = Object.fromEntries(
+    [...shops].map(([ownerId, s]) => [ownerId, s.name]),
+  );
+  const named = cart.items.map((it) => ({
+    ...it,
+    sellerDisplayName: shopNames[it.sellerId] ?? "",
+  }));
   const items =
     resolved.items.length > 0
-      ? cart.items.filter((it) => resolved.items.includes(it.id))
-      : cart.items;
+      ? named.filter((it) => resolved.items.includes(it.id))
+      : named;
   if (items.length === 0) redirect("/cart");
   const state = {
     ...resolved,
@@ -199,6 +208,7 @@ export default async function CheckoutPage(props: {
         enabledMethods={enabledMethods}
         available={available}
         myVouchers={myVouchers}
+        shopNames={shopNames}
         xu={quote.xu}
         total={total}
       />
