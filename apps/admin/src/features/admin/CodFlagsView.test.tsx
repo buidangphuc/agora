@@ -44,7 +44,16 @@ const row = (over: Partial<CodFlagRow> = {}): CodFlagRow => ({
 });
 
 const show = (rows: CodFlagRow[], extra = {}) =>
-  render(<CodFlagsView rows={rows} nextCursor="" status="OPEN" {...extra} />);
+  render(
+    <CodFlagsView
+      rows={rows}
+      nextCursor=""
+      status="OPEN"
+      canDecide
+      linkSeller
+      {...extra}
+    />,
+  );
 
 const press = (name: string) =>
   fireEvent.click(screen.getByRole("button", { name }));
@@ -69,13 +78,13 @@ describe("CodFlagsView", () => {
     });
     const links = within(filter).getAllByRole("link");
     expect(links.map((a) => a.getAttribute("href"))).toEqual([
-      "/admin/cases?tab=cod&status=open",
-      "/admin/cases?tab=cod&status=resolved",
+      "/admin/cod-flags?status=open",
+      "/admin/cod-flags?status=resolved",
     ]);
     expect(links[0]).toHaveAttribute("aria-current", "true");
     expect(screen.getByRole("link", { name: "Trang sau" })).toHaveAttribute(
       "href",
-      "/admin/cases?tab=cod&status=open&cursor=c+1",
+      "/admin/cod-flags?status=open&cursor=c+1",
     );
   });
 
@@ -87,6 +96,12 @@ describe("CodFlagsView", () => {
     expect(first).toHaveTextContent("Đã xử lý");
     expect(first).toHaveTextContent("Đã khóa shop");
     expect(screen.queryAllByRole("button")).toEqual([]);
+  });
+
+  it("offers no decision and no user link without the permissions", () => {
+    show([row()], { canDecide: false, linkSeller: false });
+    expect(screen.queryAllByRole("button")).toEqual([]);
+    expect(screen.queryByRole("link", { name: "seller-1" })).toBeNull();
   });
 
   it("says that there is no flag", () => {

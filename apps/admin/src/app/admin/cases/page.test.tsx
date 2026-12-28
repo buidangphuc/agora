@@ -132,6 +132,13 @@ beforeEach(() => {
 });
 
 describe("CasesPage", () => {
+  it("leads the old flags tab to its own page", async () => {
+    render(await Page({ searchParams: Promise.resolve({ tab: "reports" }) }));
+    expect(screen.queryByRole("link", { name: "Hoàn tiền COD" })).toBeNull();
+    await Page({ searchParams: Promise.resolve({ tab: "cod" }) });
+    expect(redirect).toHaveBeenCalledWith("/admin/cod-flags");
+  });
+
   it("redirects an anonymous visitor keeping the tab (Moderation UI: Anonymous visitor is redirected to login)", async () => {
     vi.mocked(getPrincipal).mockReturnValue(null);
     vi.mocked(getToken).mockReturnValue(undefined);

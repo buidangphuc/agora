@@ -19,7 +19,7 @@ beforeEach(() => {
   vi.mocked(getPrincipal).mockReturnValue({
     id: "a1",
     name: "root",
-    scopes: ["admin"],
+    scopes: ["cod_flag.decide"],
   });
   vi.mocked(resolveCodFlag).mockResolvedValue("ok");
 });
@@ -36,7 +36,7 @@ describe("resolveCodFlagAction", () => {
         message,
       });
       expect(resolveCodFlag).toHaveBeenCalledWith("f1", o, "ghi chú");
-      expect(revalidatePath).toHaveBeenCalledWith("/admin/cases");
+      expect(revalidatePath).toHaveBeenCalledWith("/admin/cod-flags");
     },
   );
 
@@ -52,8 +52,12 @@ describe("resolveCodFlagAction", () => {
     expect(resolveCodFlag).not.toHaveBeenCalled();
   });
 
-  it("refuses a caller without the admin scope and sends a guest to the login", async () => {
-    vi.mocked(getPrincipal).mockReturnValue({ id: "u", name: "b", scopes: [] });
+  it("refuses a caller without cod_flag.decide and sends a guest to the login", async () => {
+    vi.mocked(getPrincipal).mockReturnValue({
+      id: "u",
+      name: "b",
+      scopes: ["admin"],
+    });
     expect(await resolveCodFlagAction("f1", "DISMISSED", "x")).toEqual({
       ok: false,
       error: "Bạn không có quyền thực hiện thao tác này.",
@@ -72,7 +76,7 @@ describe("resolveCodFlagAction", () => {
       handled: true,
       error: "Cảnh báo này đã được xử lý.",
     });
-    expect(revalidatePath).toHaveBeenCalledWith("/admin/cases");
+    expect(revalidatePath).toHaveBeenCalledWith("/admin/cod-flags");
   });
 
   it("keeps the flag when the audit log is down", async () => {

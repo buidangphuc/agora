@@ -46,6 +46,14 @@ describe("admin middleware and the areas", () => {
     expect(await outcome("/label/nothing", ["admin"])).toBe("/forbidden");
   });
 
+  it("refuses an order page without order.view", async () => {
+    const returns = [...VISITOR, "return.view"];
+    expect(await outcome("/admin/orders/o-1", returns)).toBe("/forbidden");
+    expect(await outcome("/admin/orders", returns)).toBe("/forbidden");
+    expect(await outcome("/admin/returns", returns)).toBe("pass");
+    expect(await outcome("/admin/orders/o-1", ["order.view"])).toBe("pass");
+  });
+
   it("a member without a group is told so", async () => {
     expect(await outcome("/", VISITOR)).toBe("/no-permission");
     expect(await outcome("/admin/vouchers", VISITOR)).toBe("/no-permission");
