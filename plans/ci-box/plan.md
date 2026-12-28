@@ -47,7 +47,7 @@ Not checked yet: `web`, `python`, `tdd`, `tests-asdlc` and `repo` on Linux, the 
   - **`repo`, `tests-asdlc`, `proto`, `security`, `tdd` by input:** each job lists the paths it reads; no change there gives `SKIP (no input changed)`, which the hook accepts.
   - **After a merge:** no test runs again when the tree of the merge already passed the gate; anything else goes through the same step.
 - **D3. The push:** from round 4 only a result from the container opens it. `ci_local.sh` on the Mac stays for a quick look and writes no stamp. The branches of round 3 keep their stamps from the Mac.
-- **D4. Real databases stay in the gate, but shared** (proposal, answers "a normal CI has no Kafka"). One Postgres serves the whole job and each test gets its own database, like `services:` of GitHub Actions. Redpanda starts only for the selected packages that need it. Reason to keep them: they found the events that were read twice or lost, which a fake does not show.
+- **D4. Real databases stay in the gate, but shared** (proposal, answers "a normal CI has no Kafka"). One Postgres serves the whole job and each test gets its own database, like `services:` of GitHub Actions. Redpanda starts only for the selected packages that need it. Reason to keep them: SQL, migrations, locks and the order of events are the behaviour under test, and a fake does not have them.
 
 The Docker socket gives a job control over Docker. So this fixes the environment and hides the home folder; it is no protection against hostile code. Only this repository runs here.
 
