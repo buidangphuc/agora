@@ -18,6 +18,8 @@ type enforcedScope struct {
 var enforcedScopes = []enforcedScope{
 	{"listing.read", "listing"},
 	{"listing.write", "listing, payment (seller-bound wallet/payout/refund), analytics, promotion (ad campaigns)"},
+	{"shop.read", "shop"},
+	{"shop.write", "shop"},
 	{"search:read", "search"},
 	{"search:write", "search"},
 	{"engagement:read", "engagement"},
@@ -32,6 +34,8 @@ var enforcedScopes = []enforcedScope{
 	{"voucher.edit", "promotion, gateway edge policy"},
 	{"campaign.view", "promotion, gateway edge policy"},
 	{"campaign.edit", "promotion, gateway edge policy"},
+	{"shop.view", "shop, gateway edge policy"},
+	{"shop.suspend", "shop, gateway edge policy"},
 	{"staff.manage", "identity StaffService, gateway edge policy"},
 	{"admin", "gateway edge policy, engagement, verification, audit, promotion, payment, analytics, listing (admin-only RPCs and ownership overrides)"},
 }
@@ -49,6 +53,7 @@ var serviceOnlyScopes = []enforcedScope{
 	{"features.dataset", "analytics FeatureService BuildDataset/GetDatasetBuild (held by service-recsys, the recsys trainer)"},
 	{"consent.read", "identity ConsentLookupService GetUserConsent (held by service-eval)"},
 	{"eval.run", "eval run RPCs (held by service-ai)"},
+	{"shop.import", "shop ImportShop (held by service-listing)"},
 }
 
 // serviceOnlyHeld returns every (role, scope) pair in the given role table that grants a
@@ -75,7 +80,7 @@ func TestServiceOnlyGuardCatchesFeatureScopes(t *testing.T) {
 			t.Fatalf("guard missed %s granted to a role: %v", sc, got)
 		}
 	}
-	for _, sc := range []string{"consent.read", "eval.run"} {
+	for _, sc := range []string{"consent.read", "eval.run", "shop.import"} {
 		got := serviceOnlyHeld(map[string][]string{"labeler": {"eval.label", sc}})
 		if len(got) != 1 || got[0] != "labeler:"+sc {
 			t.Fatalf("guard missed %s granted to labeler: %v", sc, got)

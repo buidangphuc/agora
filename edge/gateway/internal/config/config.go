@@ -52,6 +52,7 @@ type Upstream struct {
 	VerificationAddr string  `env:"UPSTREAM_VERIFICATION_ADDR" default:"verification:50064" keepempty:"true"`
 	AuditAddr        string  `env:"UPSTREAM_AUDIT_ADDR" default:"audit:50066" keepempty:"true"`
 	EvalAddr         string  `env:"UPSTREAM_EVAL_ADDR" keepempty:"true"`
+	ShopAddr         string  `env:"UPSTREAM_SHOP_ADDR" default:"shop:50068" keepempty:"true"`
 	DialTimeout      float64 `env:"DIAL_TIMEOUT_SECONDS" default:"2"`
 }
 
@@ -62,7 +63,7 @@ type Upstream struct {
 type Auth struct {
 	JWKSURL             string `env:"JWKS_URL" default:""`
 	JWKSCacheTTLSeconds int    `env:"JWKS_CACHE_TTL" default:"300"`
-	PublicScopes        string `env:"PUBLIC_SCOPES" default:"listing.read,search:read"` // comma-separated
+	PublicScopes        string `env:"PUBLIC_SCOPES" default:"listing.read,search:read,shop.read"` // comma-separated
 }
 
 // Edge holds the cross-cutting edge hardening knobs: rate limiting, upstream
@@ -192,6 +193,7 @@ func (u Upstream) Validate() error {
 		"UPSTREAM_REFERRAL_ADDR": u.ReferralAddr, "UPSTREAM_VERIFICATION_ADDR": u.VerificationAddr,
 		"UPSTREAM_AUDIT_ADDR": u.AuditAddr,
 		"UPSTREAM_EVAL_ADDR":  u.EvalAddr,
+		"UPSTREAM_SHOP_ADDR":  u.ShopAddr,
 	} {
 		if strings.TrimSpace(addr) == "" {
 			errs = append(errs, fmt.Errorf("%s is required", key))

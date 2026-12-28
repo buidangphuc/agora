@@ -135,6 +135,10 @@ var repeatableReads = []string{
 	"platform.search.v1.SearchService/Suggest",
 	"platform.sharing.v1.SharingService/ListMyShareLinks",
 	"platform.sharing.v1.SharingService/ResolveShareLink",
+	"platform.shop.v1.ShopService/BatchGetShops",
+	"platform.shop.v1.ShopService/GetShop",
+	"platform.shop.v1.ShopService/ListMyShops",
+	"platform.shop.v1.ShopService/ListShopsForStaff",
 	"platform.verification.v1.VerificationService/GetPublicBadges",
 	"platform.payment.v1.PaymentService/ListPaymentMethods",
 	"platform.verification.v1.VerificationService/GetVerificationStatus",
@@ -270,7 +274,7 @@ func TestOnlyRepeatableReadsAreRetriedOnUnavailable(t *testing.T) {
 	const retryMax = 2
 	down, clients := newDownUpstream(t)
 	key, verifier := jwksVerifier(t)
-	bearer := "Bearer " + (&cockpitFixture{key: key}).token(t, "admin", "promotion.admin", "voucher.view", "voucher.edit", "campaign.view", "campaign.edit", "staff.manage",
+	bearer := "Bearer " + (&cockpitFixture{key: key}).token(t, "admin", "promotion.admin", "voucher.view", "voucher.edit", "campaign.view", "campaign.edit", "staff.manage", "shop.view", "shop.suspend",
 		"eval.label", "eval.admin", "ai:use")
 	e := edge.NewEdge(verifier, nil, 30*time.Second, retryMax, 100000, 100000)
 	srv := httptest.NewServer(edge.NewMux(clients, e, nil, edge.CockpitConfig{}, slog.New(slog.DiscardHandler)))

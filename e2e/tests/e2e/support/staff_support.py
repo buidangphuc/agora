@@ -44,11 +44,11 @@ def ok(resp: httpx.Response) -> dict[str, Any]:
     return ue.body_of(resp)
 
 
-def create_member_through_gateway(owner: str) -> dict[str, str]:
+def create_member_through_gateway(
+    owner: str, permissions: list[str] = VOUCHER_PERMISSIONS
+) -> dict[str, str]:
     name = unique_group_name()
-    group = ok(post("CreateStaffGroup", {"name": name, "permissions": VOUCHER_PERMISSIONS}, owner))[
-        "group"
-    ]
+    group = ok(post("CreateStaffGroup", {"name": name, "permissions": permissions}, owner))["group"]
     identifier = unique_email()
     created = ok(
         post(

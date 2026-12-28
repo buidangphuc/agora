@@ -9,7 +9,7 @@ One shared Postgres for the services:
 one instance (`postgres:16-alpine`, host port 5432, superuser `postgres`/`postgres`).
 `infra/compose/postgres-init/10-create-service-databases.sh` runs once on first init of the
 `pg_data` volume. For each of `identity listing search engagement order payment chat notification promotion audit referral
-verification eval` it creates the database `<svc>_db` and three roles. The local passwords are fixed: `<role>_pass`.
+verification eval shop` it creates the database `<svc>_db` and three roles. The local passwords are fixed: `<role>_pass`.
 
 | Role | Used by | Rights |
 |---|---|---|

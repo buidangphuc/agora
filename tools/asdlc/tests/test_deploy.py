@@ -195,7 +195,7 @@ def test_contexts_released_together_are_one_commit(world, steps):
 
 
 @pytest.mark.parametrize("env,name,message", [
-    ("dev", "shop", "unknown context shop"),
+    ("dev", "storefront", "unknown context storefront"),
     ("dev", "messaging", "messaging has no settings in envs/dev/services"),
     ("dev", "ai", "ai has no settings in envs/dev/services"),
     ("prod", "audit", "unknown environment prod"),
@@ -1170,7 +1170,7 @@ def test_only_a_release_that_got_healthy_in_dev_is_promoted(world, steps, promot
     gitea.write("later", lambda tree: (tree / "envs/dev/releases/growth.yaml").write_text(yaml.safe_dump({**good, "commit": "later", "status": "pending"})))
     deploy.deploy("staging", ["growth"], root=world)
     assert release(world, "growth", "staging") == good
-    refused(world, "unknown context shop", deploy.deploy, "staging", ["growth", "shop"])
+    refused(world, "unknown context storefront", deploy.deploy, "staging", ["growth", "storefront"])
 
 
 def test_a_version_that_dev_rolled_away_from_is_not_promoted(world, steps, promoted):

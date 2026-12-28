@@ -1,0 +1,245 @@
+syntax = "proto3";
+
+// The shop of a seller: its name, address on the site, look, sending place and
+// whether it is open. A shop has an id of its own, which is never the user id of
+// its owner. One owner has one shop today; no caller may rely on that.
+package platform.shop.v1;
+
+import "google/protobuf/timestamp.proto";
+import "platform/common/v1/common.proto";
+import "platform/identity/v1/province.proto";
+
+// ShopService. Reads need the scope shop.read, which visitors hold too. Writes of the
+// owner need shop.write and the owner of the shop: UNAUTHENTICATED without a principal,
+// PERMISSION_DENIED otherwise. Staff RPCs need their own staff permission.
+service ShopService {
+  // CreateShop opens the shop of the caller. A repeat by the same owner returns the
+  // shop that exists, unchanged, with created false. An empty slug is made from the
+  // shop id. INVALID_ARGUMENT for a bad name, slug, province or ward, ALREADY_EXISTS
+  // for a taken slug, PERMISSION_DENIED for an erased account.
+  rpc CreateShop(CreateShopRequest) returns (CreateShopResponse);
+  // UpdateShop changes the fields that are set. ABORTED when expected_version is not
+  // the version of the shop; nothing is changed then.
+  rpc UpdateShop(UpdateShopRequest) returns (UpdateShopResponse);
+  // CloseShop stops the shop for its owner. Closing a closed shop changes nothing.
+  rpc CloseShop(CloseShopRequest) returns (CloseShopResponse);
+  // ReopenShop takes back CloseShop. It never lifts a suspension: a suspended shop
+  // stays SUSPENDED.
+  rpc ReopenShop(ReopenShopRequest) returns (ReopenShopResponse);
+  // GetShopImageUploadUrl signs one upload of a banner for 15 minutes. The key starts
+  // with the shop id. INVALID_ARGUMENT for a type other than JPEG, PNG or WebP or a size
+  // outside 1 byte to 10 MiB.
+  rpc GetShopImageUploadUrl(GetShopImageUploadUrlRequest) returns (GetShopImageUploadUrlResponse);
+  // GetShop finds a shop by its id, slug or owner. NOT_FOUND when there is none. The
+  // ward and the suspension reason are set only for the owner and for staff with
+  // shop.view.
+  rpc GetShop(GetShopRequest) returns (GetShopResponse);
+  // ListMyShops returns the shops of the caller, today none or one.
+  rpc ListMyShops(ListMyShopsRequest) returns (ListMyShopsResponse);
+  // BatchGetShops returns names for at most 100 ids in all; unknown ids are left out.
+  rpc BatchGetShops(BatchGetShopsRequest) returns (BatchGetShopsResponse);
+  // ListShopsForStaff needs the staff permission shop.view. Newest first.
+  rpc ListShopsForStaff(ListShopsForStaffRequest) returns (ListShopsForStaffResponse);
+  // SetShopSuspension needs the staff permission shop.suspend. The audit entry
+  // shop.set_suspension is written first; if the audit store is down the call fails
+  // UNAVAILABLE and changes nothing. A reason is required to suspend.
+  rpc SetShopSuspension(SetShopSuspensionRequest) returns (SetShopSuspensionResponse);
+  // ImportShop is for the service principal service-listing with the scope shop.import,
+  // which no role holds, and is not routed at the gateway. It creates the shop of an
+  // owner that has none and returns the existing one otherwise.
+  rpc ImportShop(ImportShopRequest) returns (ImportShopResponse);
+}
+
+enum ShopStatus {
+  SHOP_STATUS_UNSPECIFIED = 0;
+  SHOP_STATUS_ACTIVE = 1;
+  // Closed by its owner.
+  SHOP_STATUS_CLOSED = 2;
+  // Suspended by staff. It wins over CLOSED.
+  SHOP_STATUS_SUSPENDED = 3;
+}
+
+enum ShopTheme {
+  SHOP_THEME_UNSPECIFIED = 0;
+  SHOP_THEME_DEFAULT = 1;
+  SHOP_THEME_DARK = 2;
+  SHOP_THEME_FESTIVE = 3;
+}
+
+message Shop {
+  string shop_id = 1;
+  string owner_id = 2;
+  string name = 3;
+  string slug = 4;
+  ShopStatus status = 5;
+  // Where the shop sends from.
+  platform.identity.v1.Province province = 6;
+  // Five digits. Empty unless the caller is the owner or holds shop.view.
+  string ward_code = 7;
+  string tagline = 8;
+  // Public address of the banner; empty without one.
+  string banner_url = 9;
+  ShopTheme theme = 10;
+  // Starts at 1 and grows by 1 with every change.
+  int64 version = 11;
+  // True when the owner closed the shop, also while it is suspended.
+  bool closed_by_owner = 12;
+  // Empty unless the shop is suspended and the caller is the owner or holds shop.view.
+  string suspend_reason = 13;
+  google.protobuf.Timestamp created_at = 14;
+}
+
+message ShopSummary {
+  string shop_id = 1;
+  string owner_id = 2;
+  string name = 3;
+  string slug = 4;
+}
+
+message CreateShopRequest {
+  // 1 to 80 characters.
+  string name = 1;
+  // 3 to 40 characters of a-z, 0-9 and single hyphens inside; not a UUID and not a
+  // reserved word. Empty: made by the service.
+  string slug = 2;
+  platform.identity.v1.Province province = 3;
+  string ward_code = 4;
+}
+
+message CreateShopResponse {
+  Shop shop = 1;
+  bool created = 2;
+}
+
+message UpdateShopRequest {
+  string shop_id = 1;
+  int64 expected_version = 2;
+  optional string name = 3;
+  optional string slug = 4;
+  // Province and ward are set together.
+  optional platform.identity.v1.Province province = 5;
+  optional string ward_code = 6;
+  // At most 120 characters.
+  optional string tagline = 7;
+  // A key from GetShopImageUploadUrl of this shop; empty removes the banner.
+  optional string banner_key = 8;
+  optional ShopTheme theme = 9;
+}
+
+message UpdateShopResponse {
+  Shop shop = 1;
+}
+
+message CloseShopRequest {
+  string shop_id = 1;
+}
+
+message CloseShopResponse {
+  Shop shop = 1;
+}
+
+message ReopenShopRequest {
+  string shop_id = 1;
+}
+
+message ReopenShopResponse {
+  Shop shop = 1;
+}
+
+message GetShopImageUploadUrlRequest {
+  string shop_id = 1;
+  string content_type = 2;
+  int64 size_bytes = 3;
+}
+
+message GetShopImageUploadUrlResponse {
+  string upload_url = 1;
+  string image_key = 2;
+  google.protobuf.Timestamp expires_at = 3;
+}
+
+message GetShopRequest {
+  oneof by {
+    string shop_id = 1;
+    string slug = 2;
+    string owner_id = 3;
+  }
+}
+
+message GetShopResponse {
+  Shop shop = 1;
+}
+
+message ListMyShopsRequest {}
+
+message ListMyShopsResponse {
+  repeated Shop shops = 1;
+}
+
+message BatchGetShopsRequest {
+  repeated string shop_ids = 1;
+  repeated string owner_ids = 2;
+}
+
+message BatchGetShopsResponse {
+  repeated ShopSummary shops = 1;
+}
+
+message ListShopsForStaffRequest {
+  // Start of a name or a whole slug, ignoring case.
+  string query = 1;
+  string owner_id = 2;
+  // UNSPECIFIED means all.
+  ShopStatus status = 3;
+  platform.common.v1.PageRequest page = 4;
+}
+
+message ListShopsForStaffResponse {
+  repeated Shop shops = 1;
+  platform.common.v1.PageResponse page = 2;
+}
+
+message SetShopSuspensionRequest {
+  string shop_id = 1;
+  bool suspended = 2;
+  // 1 to 500 characters when suspended is true; ignored otherwise.
+  string reason = 3;
+}
+
+message SetShopSuspensionResponse {
+  Shop shop = 1;
+}
+
+message ImportShopRequest {
+  string owner_id = 1;
+  string name = 2;
+  string slug = 3;
+  platform.identity.v1.Province province = 4;
+  string ward_code = 5;
+  string tagline = 6;
+  ShopTheme theme = 7;
+}
+
+message ImportShopResponse {
+  Shop shop = 1;
+  bool created = 2;
+}
+
+// ShopChanged is emitted (via the outbox, to shop.events, key shop_id) in the same
+// transaction as every change of a shop. A consumer ignores a version it already has.
+message ShopChanged {
+  string shop_id = 1;
+  string owner_id = 2;
+  ShopStatus status = 3;
+  platform.identity.v1.Province province = 4;
+  int64 version = 5;
+  google.protobuf.Timestamp changed_at = 6;
+}
+
+// ShopErased is emitted (via the outbox, to shop.events, key shop_id) when the account
+// of the owner was erased and the shop is gone.
+message ShopErased {
+  string shop_id = 1;
+  string owner_id = 2;
+  google.protobuf.Timestamp erased_at = 3;
+}

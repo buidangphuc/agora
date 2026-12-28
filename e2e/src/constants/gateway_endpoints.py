@@ -40,6 +40,13 @@ LISTING_IMAGE_UPLOAD_URL = "/platform.listing.v1.ListingService/GetImageUploadUr
 LISTING_UPSERT_STOREFRONT = "/platform.listing.v1.ListingService/UpsertStorefront"
 LISTING_GET_STOREFRONT = "/platform.listing.v1.ListingService/GetStorefront"
 
+# platform.shop.v1
+SHOP_CREATE = "/platform.shop.v1.ShopService/CreateShop"
+SHOP_GET = "/platform.shop.v1.ShopService/GetShop"
+SHOP_CLOSE = "/platform.shop.v1.ShopService/CloseShop"
+SHOP_REOPEN = "/platform.shop.v1.ShopService/ReopenShop"
+SHOP_SET_SUSPENSION = "/platform.shop.v1.ShopService/SetShopSuspension"
+
 # platform.search.v1
 SEARCH_LISTINGS = "/platform.search.v1.SearchService/SearchListings"
 SEARCH_SUGGEST = "/platform.search.v1.SearchService/Suggest"

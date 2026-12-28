@@ -35,6 +35,7 @@ v1alpha) is served only when `GRPC_REFLECTION_ENABLED=true` (default off; accept
 | referral `ReferralService`, sharing `SharingService` | `referral` (`UPSTREAM_REFERRAL_ADDR`) |
 | verification / audit | `verification` / `audit` (`UPSTREAM_*_ADDR`) |
 | eval `LabelingService`, `EvalAdminService`, `FeedbackService` | `eval` (`UPSTREAM_EVAL_ADDR`) |
+| shop `ShopService` (every RPC but `ImportShop`, which answers `Unimplemented`; `ListShopsForStaff` needs `shop.view` and `SetShopSuspension` `shop.suspend`; `GetShop`, `ListMyShops`, `BatchGetShops` and `ListShopsForStaff` are reads, changes are sent once) | `shop` (`UPSTREAM_SHOP_ADDR`) |
 
 `PaymentService.GetOrderSettlement` (`internal/edge/payment.go:203`) and `SponsoredService.ListMyAdCampaigns`, `PauseAdCampaign` and `ResumeAdCampaign` reject an anonymous caller with `Unauthenticated` at the edge before forwarding (`internal/edge/promotion_sponsored.go:72`); upstream codes pass through. `SponsoredService.RecordAdClick` is forwarded without a session check (`internal/edge/promotion_sponsored.go:56`).
 
@@ -223,6 +224,7 @@ is not covered by that gate.
 | `UPSTREAM_REFERRAL_ADDR` | `referral:50062` | |
 | `UPSTREAM_VERIFICATION_ADDR` | `verification:50064` | |
 | `UPSTREAM_AUDIT_ADDR` | `audit:50066` | |
+| `UPSTREAM_SHOP_ADDR` | `shop:50068` | |
 | `UPSTREAM_EVAL_ADDR` | none, **required** | `eval`; empty fails startup (`.env.example` uses `eval:50067`, the root compose file `eval:50067`) |
 | `DIAL_TIMEOUT_SECONDS` | `2` | Cap of the upstream reconnect backoff and min connect timeout |
 | `TRACK_RATE_LIMIT_RPS` / `TRACK_RATE_LIMIT_BURST` | `5` / `20` | `/api/track` bucket per user or IP |
@@ -233,7 +235,7 @@ is not covered by that gate.
 | `GRPC_REFLECTION_ENABLED` | `false` | gRPC reflection; accepted only when `ENV` is local or test |
 | `JWKS_URL` | none, **required** | `identity` `/.well-known/jwks.json` (`.env.example` uses `http://localhost:50063/...`) |
 | `JWKS_CACHE_TTL` | `300` | Seconds, must be > 0. Also refreshed on an unknown `kid` (at most once per 10 s). Refreshes are single-flight; a stale cache serves a cached `kid` at once and refreshes in the background; a failed fetch is not retried for 10 s. |
-| `PUBLIC_SCOPES` | `listing.read,search:read` | Scopes of anonymous callers (comma-separated) |
+| `PUBLIC_SCOPES` | `listing.read,search:read,shop.read` | Scopes of anonymous callers (comma-separated) |
 | `RATE_LIMIT_RPS` | `20` | Per principal or per IP |
 | `RATE_LIMIT_BURST` | `40` | |
 | `CALL_TIMEOUT_SECONDS` | `5` | Deadline per unary upstream call (not applied to `StreamChat`) |

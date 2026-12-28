@@ -1,6 +1,6 @@
 # Context map
 
-The marketplace has ten bounded contexts. A context is one language and one data boundary; it can hold more than one
+The marketplace has eleven bounded contexts. A context is one language and one data boundary; it can hold more than one
 deployable unit. Decision and the rule for creating or merging a service: [ADR-0020](../adr/0020-bounded-contexts-and-service-boundaries.md).
 [ADR-0026](../adr/0026-split-by-responsibility.md) amends it: a service may also be split by responsibility.
 
@@ -30,6 +30,7 @@ seen.
 | Ordering | `order` (core) | `order_db`: carts, orders, sagas, shipments, returns, listing sales |
 | Payment | `payment` (supporting; money, so held to the core standard) | `payment_db`: transactions, refunds, seller wallets, wallet ledger, payout requests |
 | Promotion & Growth | `promotion`, `referral` (core) | `promotion_db`: vouchers, flash sales, ad campaigns, seller subscriptions, xu accounts with check-ins. `referral_db`: codes, referrals, rewards, share links |
+| Shop | `shop` (core) | `shop_db`: shops, erased owners, open image deletions |
 | Community | `engagement` (supporting) | `engagement_db`: reviews, Q&A, favorites, follows, collections, view history, disputes, reports |
 | Messaging | `chat`, `notification` (supporting) | `chat_db`: threads, messages. `notification_db`: notifications, preferences, alert subscriptions |
 | AI | `ai`, `eval`, `modelserve`, `langfuse-setup`, `finetune`, `recsys`, `featurestore` (core) | `eval_db`: labels, judge scores, trace snapshots. Qdrant collections, Redis features |
@@ -51,6 +52,7 @@ shared `analytics_data` volume and builds the datasets `recsys` trains on.
 | promotion | listing (listing), order (completed order), payment (seller fee), audit |
 | listing | promotion (seller entitlements), ai (listing screening), audit |
 | referral | audit |
+| shop | audit |
 | payment | order (order), verification (KYC gate on payouts), audit |
 | identity | order and payment (open obligations before account deletion), audit |
 | engagement | order (order, return request), identity (display name of a reviewer), audit |
@@ -85,8 +87,9 @@ Two facts follow:
 | `payment.events` | payment | order (`PaymentSettled`; `PaymentRefunded` of a seller or an admin), promotion (`PaymentRefunded` with xu) |
 | `engagement.events` | engagement | order, search, analytics |
 | `referral.events` | referral | `ReferralAttributed`, `ReferralRejected`: promotion. `ReferralRewardReleased`: notification, promotion |
+| `shop.events` | shop | none yet |
 | `chat.events` | chat | notification, gateway (live rooms) |
-| `identity.events` | identity | `UserErased`: ai, analytics, chat, listing, engagement, eval, notification, order, payment, promotion, referral, search, verification and recsys. `UserRegistered`: promotion, referral. `UserStatusChanged`: listing, order, payment, promotion. `SessionRevoked`: gateway. `AccountMailRequested`: notification |
+| `identity.events` | identity | `UserErased`: ai, analytics, chat, listing, engagement, eval, notification, order, payment, promotion, referral, search, shop, verification and recsys. `UserRegistered`: promotion, referral. `UserStatusChanged`: listing, order, payment, promotion. `SessionRevoked`: gateway. `AccountMailRequested`: notification |
 | `analytics.events` | gateway | analytics, recsys (nearline) |
 
 ## Relationships
@@ -104,7 +107,7 @@ Two facts follow:
 | Catalog & Discovery, Ordering, Promotion & Growth | Messaging | Conformist consumer |
 | Ordering | Community | Customer/supplier; `DisputeResolved` flows back |
 | AI | Catalog & Discovery | Customer/supplier for screening, tags and embeddings; the assistant reads the catalog back |
-| Audit | order, promotion, referral, listing, payment, identity, engagement, verification | Open host service; the caller fails closed |
+| Audit | order, promotion, referral, listing, payment, identity, engagement, verification, shop | Open host service; the caller fails closed |
 | all | Analytics | Conformist consumer |
 | Analytics | AI | Customer/supplier through the Parquet export that `featurestore` reads |
 

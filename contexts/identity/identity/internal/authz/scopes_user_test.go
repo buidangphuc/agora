@@ -37,17 +37,17 @@ func has(s []string, v string) bool {
 func TestScopesForUserRestricted(t *testing.T) {
 	roles := []string{authz.RoleSeller}
 	got := authz.ScopesForUser(roles, "restricted", nil)
-	if has(got, "listing.write") {
-		t.Fatalf("restricted seller must not hold listing.write: %v", got)
+	if has(got, "listing.write") || has(got, "shop.write") {
+		t.Fatalf("restricted seller must not hold listing.write or shop.write: %v", got)
 	}
 	for _, s := range []string{"listing.read", "engagement:write", "search:write"} {
 		if !has(got, s) {
 			t.Errorf("restricted seller must keep %s: %v", s, got)
 		}
 	}
-	want := without(authz.ScopesForRoles(roles), "listing.write")
+	want := without(without(authz.ScopesForRoles(roles), "listing.write"), "shop.write")
 	if !reflect.DeepEqual(sorted(got), sorted(want)) {
-		t.Fatalf("scopes = %v, want seller scopes minus listing.write = %v", got, want)
+		t.Fatalf("scopes = %v, want seller scopes minus the rights to sell = %v", got, want)
 	}
 }
 
@@ -69,7 +69,7 @@ func TestScopesForUserUnknownStatusFailsClosed(t *testing.T) {
 	roles := []string{authz.RoleSeller}
 	for _, st := range []string{"weird", "", "ACTIVE", "Active", " active"} {
 		got := authz.ScopesForUser(roles, st, nil)
-		want := without(authz.ScopesForRoles(roles), "listing.write")
+		want := without(without(authz.ScopesForRoles(roles), "listing.write"), "shop.write")
 		if !reflect.DeepEqual(sorted(got), sorted(want)) {
 			t.Errorf("status %q: got %v, want %v", st, got, want)
 		}

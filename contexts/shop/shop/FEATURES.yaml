@@ -1,0 +1,565 @@
+# Feature manifest for shop.
+# Schema: e2e/schemas/features.schema.json
+repo: shop
+owner: shop-team
+features:
+- id: shop-core.two-at-the-same-time
+  title: "Open a shop: Two at the same time"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Open a shop: Two at the same time"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/store` `TestParallelCreatesGiveOneShop`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.bad-values
+  title: "Open a shop: Bad values"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Open a shop: Bad values"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/shop` `TestTheRulesOfAShop`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.one-per-change
+  title: "Shop events: One per change"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Shop events: One per change"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/events` `TestEveryChangeIsAnnouncedOnce`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.no-personal-data
+  title: "Shop events: No personal data"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Shop events: No personal data"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/events` `TestShopEventsHoldNoPersonalData`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.sent-events-are-not-kept
+  title: "Shop events: Sent ones are not kept"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Shop events: Sent ones are not kept"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/app` `TestSentEventsLeaveTheOutbox`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.create-at-the-same-moment
+  title: "Shop erasure: Create at the same moment"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Shop erasure: Create at the same moment"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/store` `TestACreateNeverOutlivesTheErasure`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.from-the-owner-to-the-staff
+  title: "Status: From the owner to the staff"
+  persona: seller
+  priority: P1
+  summary: E2e scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  - gateway
+  - audit
+  api:
+    exercised: [shop.v1.CreateShop, shop.v1.GetShop, shop.v1.SetShopSuspension, shop.v1.CloseShop, shop.v1.ReopenShop]
+  acceptance:
+  - "Status: From the owner to the staff"
+  tags:
+  - shop
+  status: automated
+  covered_by: "shop/shop_service.feature::Shop: From the owner to the staff"
+- id: shop-core.a-visitor
+  title: "Read a shop: A visitor"
+  persona: buyer
+  priority: P1
+  summary: E2e scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  - gateway
+  api:
+    exercised: [shop.v1.CreateShop, shop.v1.GetShop]
+  acceptance:
+  - "Read a shop: A visitor"
+  tags:
+  - shop
+  status: automated
+  covered_by: "shop/shop_service.feature::Shop: A visitor reads it without the ward"
+- id: shop-core.the-first-one
+  title: "Open a shop: The first one"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Open a shop: The first one"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/rpc` `TestASellerOpensAShop`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.a-taken-slug
+  title: "Open a shop: A taken slug"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Open a shop: A taken slug"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/rpc` `TestASlugIsTakenOnce`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.who-may-not-open
+  title: "Open a shop: Who may not"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Open a shop: Who may not"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/rpc` `TestWhoMayCallWhat`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.one-field
+  title: "Change a shop: One field"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Change a shop: One field"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/rpc` `TestAnUpdateChangesOnlyWhatIsSet`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.an-old-version
+  title: "Change a shop: An old version"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Change a shop: An old version"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/store` `TestTwoUpdatesOfOneVersion`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.a-banner-of-another-shop
+  title: "Change a shop: A banner of another shop"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Change a shop: A banner of another shop"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/rpc` `TestABannerKeyBelongsToTheShop`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.another-seller
+  title: "Change a shop: Another seller"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Change a shop: Another seller"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/rpc` `TestOnlyTheOwnerManagesAShop`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.suspend-close-reopen
+  title: "Status: Suspend, close, reopen"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Status: Suspend, close, reopen"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/rpc` `TestReopeningDoesNotLiftASuspension`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.audit-is-down
+  title: "Status: Audit is down"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Status: Audit is down"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/rpc` `TestASuspensionWithoutAuditIsRefused`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.who-may-suspend
+  title: "Status: Who may suspend"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Status: Who may suspend"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/rpc` `TestOnlyStaffWithThePermissionSuspend`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.the-owner-and-staff
+  title: "Read a shop: The owner and staff"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Read a shop: The owner and staff"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/rpc` `TestTheOwnerAndStaffSeeTheWard`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.too-many-ids
+  title: "Read a shop: Too many ids"
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Read a shop: Too many ids"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/rpc` `TestABatchHasALimit`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.the-staff-list
+  title: "Read a shop: The staff list"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Read a shop: The staff list"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/rpc` `TestTheStaffListFilters`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.shop-and-banner-are-gone
+  title: "Shop erasure: Shop and banner are gone"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Shop erasure: Shop and banner are gone"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/events` `TestAnErasureRemovesTheShopAndItsImages`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.an-upload-after-the-erasure
+  title: "Shop erasure: An upload after the erasure"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Shop erasure: An upload after the erasure"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/events` `TestALateUploadIsDeletedToo`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.storage-is-down
+  title: "Shop erasure: Storage is down"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Shop erasure: Storage is down"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/events` `TestAnImageDeletionIsRepeated`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.the-database-is-down
+  title: "Shop erasure: The database is down"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Shop erasure: The database is down"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/events` `TestAnErasureWaitsForTheDatabase`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.upload-and-show
+  title: "Banner: Upload and show"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Banner: Upload and show"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/events` `TestAnErasureRemovesTheShopAndItsImages`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.wrong-type-or-size
+  title: "Banner: Wrong type or size"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Banner: Wrong type or size"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/rpc` `TestTheUploadLinkHasLimits`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.import-twice
+  title: "Import a shop: Twice"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Import a shop: Twice"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/rpc` `TestAnImportCanBeRepeated`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.import-a-bad-slug
+  title: "Import a shop: A bad slug"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Import a shop: A bad slug"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/rpc` `TestAnImportRepairsTheSlug`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.who-may-not-import
+  title: "Import a shop: Who may not"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Import a shop: Who may not"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/rpc` `TestOnlyListingImports`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.a-control-character-in-the-banner-key
+  title: "Change a shop: A control character in the banner key"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Change a shop: A control character in the banner key"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/rpc` `TestABannerKeyHasNoControlCharacter`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.a-nul-character
+  title: "Read a shop: A NUL character"
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Read a shop: A NUL character"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/rpc` `TestANulCharacterIsAnInvalidArgument`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.logs-hold-no-id-of-the-shop
+  title: "Shop erasure: Logs hold no id of the shop"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Shop erasure: Logs hold no id of the shop"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/events` `TestAFailedImageDeletionLogsNoShopID`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.storage-errors-name-no-object
+  title: "Shop erasure: Storage errors name no object"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Shop erasure: Storage errors name no object"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/objects` `TestAStorageErrorCarriesNoSignature`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.a-second-row-is-refused
+  title: "Open a shop: A second row is refused"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Open a shop: A second row is refused"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/store` `TestASecondRowOfAnOwnerIsRefused`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.an-upload-link-while-the-erasure-runs
+  title: "Shop erasure: An upload link while the erasure runs"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Shop erasure: An upload link while the erasure runs"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/rpc` `TestAnErasedOwnerGetsNoUploadLink`. Not producible end to end through the gateway (unit or database level).
+- id: shop-core.hashes-are-kept-for-14-days
+  title: "Shop erasure: Hashes are kept for 14 days"
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change shop-service.
+  entry_route: /
+  services:
+  - shop
+  acceptance:
+  - "Shop erasure: Hashes are kept for 14 days"
+  tags:
+  - shop-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/shop/shop/internal/events` `TestHashesAreKeptFor14Days`. Not producible end to end through the gateway (unit or database level).

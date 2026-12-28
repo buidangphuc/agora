@@ -2134,7 +2134,7 @@ features:
       login: admin
     acceptance:
       - "When a restricted seller logs in"
-      - "Then the access token scopes equal the seller scopes without `listing.write` and still contain `listing.read`, `engagement:write` and `search:write`"
+      - "Then the access token scopes equal the seller scopes without `listing.write` and `shop.write` and still contain `listing.read`, `engagement:write` and `search:write`"
     tags: [admin, audit, auth]
     status: not-testable
     tests:
@@ -8435,6 +8435,43 @@ features:
       unit:
         - "packages/go/pkg/staffperm/catalogue_test.go::TestCatalogueEqualsTheContractFile"
         - "apps/admin/src/domain/staffPermissions.contract.test.ts::the labels cover the contract file"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.shop-rights-roles
+    title: "Shop rights: Roles"
+    persona: admin
+    priority: P1
+    summary: "Shop rights: Roles (change shop-service)"
+    entry_route: /
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the scopes of each role and of a visitor are listed"
+      - "Then `shop.read` and `shop.write` are on the roles as specified, `shop.import` is on none, and the labeler gets no second scope"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/authz/shop_scopes_test.go::TestTheScopesOfAShop"
+        - "edge/gateway/internal/config/config_test.go::TestVisitorsReadShops"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: identity.shop-rights-a-restricted-seller
+    title: "Shop rights: A restricted seller"
+    persona: admin
+    priority: P1
+    summary: "Shop rights: A restricted seller (change shop-service)"
+    entry_route: /
+    services: [identity]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a seller is restricted, suspended or has an unknown status"
+      - "Then the token has no `shop.write` and no `listing.write`, and still has `shop.read`"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/authz/shop_scopes_test.go::TestARestrictedSellerCannotManageTheShop"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: identity.staff-groups-staff-catalogue-no-clash-with-other-scopes
     title: "Staff catalogue: No clash with other scopes"

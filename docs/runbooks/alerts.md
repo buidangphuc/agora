@@ -19,7 +19,7 @@ Pipeline: Prometheus rules (`infra/gitops/platform/monitoring/alerts.yaml`) -> A
 
 The gateway RED series only exist while the gateway exports OTLP to `otel-collector` (`OTEL_ENABLED=true`, which no environment sets today).
 
-The outbox series exist only for services that run with `OTEL_ENABLED=true`: in compose `identity`, `payment`, `listing`, `referral`, `order`, `engagement` and `chat`, off by default.
+The outbox series exist only for services that run with `OTEL_ENABLED=true`: in compose `identity`, `payment`, `listing`, `referral`, `order`, `engagement`, `chat` and `shop`, off by default.
 
 ## OutboxRowsParked
 Kafka refused an event of the service for good, for example because it is too large. The row stays `failed`, and every later event of the same item waits behind it. It never resolves by itself.
@@ -33,6 +33,7 @@ Kafka refused an event of the service for good, for example because it is too la
 | `order` | `order_outbox_events` |
 | `engagement` | `engagement_outbox_events` |
 | `chat` | `chat_outbox_events` |
+| `shop` | `outbox_events` |
 
 1. Set `DATABASE_URL` to the database of the service, with its login `<service>_app`. On a cluster, open a port-forward to Postgres first.
 2. List the parked rows and read `error`: `go run ./packages/go/cmd/outbox-requeue -table <table> -all`. Nothing changes without `-apply`.

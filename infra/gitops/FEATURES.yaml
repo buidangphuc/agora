@@ -6457,6 +6457,23 @@ features:
         - "infra/gitops/tests/test_stores_chart.py::test_minio_has_the_buckets_of_compose"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: gitops.shop-banner-the-bucket
+    title: "Banner: The bucket"
+    persona: admin
+    priority: P1
+    summary: "Banner: The bucket (change shop-service)"
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the policies of compose and of the cluster are read"
+      - "Then both allow only `s3:GetObject` on `shop-images`"
+    tags: [shop]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_stores_chart.py::test_the_image_buckets_allow_only_reads"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.full-no-fixed-minio-login
     title: "No fixed MinIO login"
     persona: admin

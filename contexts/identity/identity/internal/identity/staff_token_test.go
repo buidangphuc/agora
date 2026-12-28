@@ -105,7 +105,7 @@ func TestAStaffTokenCarriesTheUnionOfItsGroups(t *testing.T) {
 	u := e.account(t, "union", "staff", false)
 	e.group(t, u.ID, staffperm.VoucherView, staffperm.VoucherEdit)
 	e.group(t, u.ID, staffperm.CampaignView, staffperm.VoucherView)
-	want := []string{"listing.read", "search:read", staffperm.VoucherView, staffperm.VoucherEdit, staffperm.CampaignView}
+	want := []string{"listing.read", "search:read", "shop.read", staffperm.VoucherView, staffperm.VoucherEdit, staffperm.CampaignView}
 
 	signedIn := e.login(t, u)
 	wantScopes(t, signedIn, want...)
@@ -114,7 +114,7 @@ func TestAStaffTokenCarriesTheUnionOfItsGroups(t *testing.T) {
 
 func TestAStaffMemberWithoutAGroupReadsLikeAVisitor(t *testing.T) {
 	e := newStaffEnv(t)
-	wantScopes(t, e.login(t, e.account(t, "nogroup", "staff", false)), "listing.read", "search:read")
+	wantScopes(t, e.login(t, e.account(t, "nogroup", "staff", false)), "listing.read", "search:read", "shop.read")
 }
 
 func TestAStaffMemberChangesTheOneTimePasswordFirst(t *testing.T) {
@@ -132,7 +132,7 @@ func TestAStaffMemberChangesTheOneTimePasswordFirst(t *testing.T) {
 	if err != nil {
 		t.Fatalf("login: %v", err)
 	}
-	wantScopes(t, after, "listing.read", "search:read", staffperm.VoucherView)
+	wantScopes(t, after, "listing.read", "search:read", "shop.read", staffperm.VoucherView)
 }
 
 func TestTokensOfStaffAndOwnerLive15Minutes(t *testing.T) {
