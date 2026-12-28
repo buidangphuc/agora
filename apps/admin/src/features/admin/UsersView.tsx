@@ -148,6 +148,7 @@ export interface UsersViewProps {
   filters: UserFilters;
   selfId: string;
   canSetStatus: boolean;
+  canLinkStaff: boolean;
   error?: "unavailable";
   flash: UserFlash | null;
   onSetStatus: (fd: FormData) => Promise<void>;
@@ -159,6 +160,7 @@ export function UsersView({
   filters,
   selfId,
   canSetStatus,
+  canLinkStaff,
   error,
   flash,
   onSetStatus,
@@ -258,7 +260,7 @@ export function UsersView({
             {users.map((u) => (
               <tr key={u.id} data-testid="users-row" className="align-top">
                 <td className="p-2">
-                  {isWorkAccount(u) ? (
+                  {canLinkStaff && isWorkAccount(u) ? (
                     <Link href={`/admin/staff/${encodeURIComponent(u.id)}`}>
                       {u.displayName}
                     </Link>

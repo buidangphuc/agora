@@ -41,6 +41,7 @@ export default async function UsersPage({
   }
   if (result.status === "forbidden") return <OrderForbidden />;
   const canSetStatus = principal.scopes.includes("user.set_status");
+  const canLinkStaff = principal.scopes.includes("staff.manage");
   if (result.status === "ok") {
     return (
       <Users
@@ -49,6 +50,7 @@ export default async function UsersPage({
         filters={filters}
         selfId={principal.id}
         canSetStatus={canSetStatus}
+        canLinkStaff={canLinkStaff}
       />
     );
   }
@@ -59,6 +61,7 @@ export default async function UsersPage({
       filters={filters}
       selfId={principal.id}
       canSetStatus={canSetStatus}
+      canLinkStaff={canLinkStaff}
       error="unavailable"
     />
   );
