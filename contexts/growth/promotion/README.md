@@ -143,13 +143,14 @@ ADR-0016 layout under `internal/`:
 
 ## Events
 
-Produces no domain event. Consumes `identity.events` for `UserErased`; the erasure is event-driven only
+Produces no domain event. Consumes `identity.events` for `UserErased` and `shop.events` for the status of shops; the erasure is event-driven only
 and the voucher API has no erasure RPC.
 
 | Consumed topic | Type (`EventEnvelope.type`) | Group / DLQ | Effect |
 |---|---|---|---|
 | `identity.events` | `platform.identity.v1.UserStatusChanged` | `promotion.account-status` / `identity.events.promotion-status.dlq` | Read from the beginning of the topic. Stores status, end and `changed_at` per user in `promotion_account_status` under the seller lock of the renewal; an event that is not newer changes nothing, an erased user stores nothing, and an event without a user id or `changed_at` goes to the DLQ. A banned or suspended (end not reached) seller gets no renewal charge and no ad slot. |
-| `identity.events` | `platform.identity.v1.UserErased` | `promotion.erasure` / `identity.events.promotion.dlq` | In one transaction: sets `active = false` and `deactivated_at` (first value kept) on every voucher whose `owner_user_id` or `seller_id` is the user, sets `cancelled_at` on every flash sale of the user that has not ended, deletes the user's `promotion_account_status` row, `new_user_voucher_state` row and `voucher_saves`, ends the user's seller subscription (plan FREE, status `cancelled`, `auto_renew` false, no pending plan; no refund, so the renewal sweep never charges it again) and sets every ACTIVE, PAUSED or PAUSED_BUDGET ad campaign of the user to ENDED (counters kept, unspent budget dropped). Reservations, flash sale holds and other users' rows are untouched; redelivery and a user without data are no-ops; a malformed event (undecodable, bad payload, empty `user_id`) goes to the DLQ. |
+| `shop.events` | `platform.shop.v1.ShopChanged`, `platform.shop.v1.ShopErased` | `promotion.shop` / `shop.events.promotion.dlq` | Read from the beginning of the topic. Stores shop id, owner id, status and version in `promotion_shop_status` under the user lock of the owner; a version that is not newer changes nothing, an erased owner stores nothing, `ShopErased` deletes the row, and an incomplete event goes to the DLQ. A seller with a closed or suspended shop gets no ad slot; the campaign does not change. |
+| `identity.events` | `platform.identity.v1.UserErased` | `promotion.erasure` / `identity.events.promotion.dlq` | In one transaction: sets `active = false` and `deactivated_at` (first value kept) on every voucher whose `owner_user_id` or `seller_id` is the user, sets `cancelled_at` on every flash sale of the user that has not ended, deletes the user's `promotion_account_status` and `promotion_shop_status` rows, `new_user_voucher_state` row and `voucher_saves`, ends the user's seller subscription (plan FREE, status `cancelled`, `auto_renew` false, no pending plan; no refund, so the renewal sweep never charges it again) and sets every ACTIVE, PAUSED or PAUSED_BUDGET ad campaign of the user to ENDED (counters kept, unspent budget dropped). Reservations, flash sale holds and other users' rows are untouched; redelivery and a user without data are no-ops; a malformed event (undecodable, bad payload, empty `user_id`) goes to the DLQ. |
 
 The erasure also remembers the user in `promotion_erased_users`, in the same transaction and under a lock per user that
 `UserRegistered`, the referral verdicts and the xu bookings share. It deletes the xu account with its lots and entries. A `UserRegistered`, `ReferralAttributed` or `ReferralRejected` of a remembered user stores nothing
@@ -178,6 +179,7 @@ Own database `promotion_db` (role `promotion_app`, which reads and writes rows o
 | `ad_click_days` | who already cost a bid: PK `campaign_id`, `day` (Vietnam), `clicker_key` (SHA-256 of campaign id and user id, personal data); the verdict sweeper purges rows more than 2 days old |
 | `promotion_processed_events` | consumer dedupe ledger |
 | `promotion_account_status` | PK `user_id`; `status`, `until`, `changed_at` of the account (personal data); deleted when the user is erased |
+| `promotion_shop_status` | migration `0003_shop_status`; PK `shop_id`; `owner_id`, `status`, `version` of a shop (tied to a person through the owner id); deleted by `ShopErased` and when the owner is erased |
 | `promotion_erased_users` | erased users: `user_hmac` (primary key, hex HMAC-SHA256 of the user id keyed by `ERASURE_TOMBSTONE_SECRET`; no clear id), `erased_at`; never purged |
 | `xu_accounts` | PK `user_id`; `streak`, `last_checkin` (Vietnam day); the lock row of every xu write |
 | `xu_lots` | `kind` (`CHECK_IN`, `REFERRAL`, `RETURN`) and `source_id` unique together; `amount`, `remaining` (0..`amount`), `earned_at`, `expires_at`; deleted with the account |

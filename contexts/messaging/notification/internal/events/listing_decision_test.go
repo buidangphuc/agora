@@ -71,7 +71,7 @@ func TestEachDecisionSendsTheSellerOneNotice(t *testing.T) {
 	}
 	reasons := []listingv1.ModerationReason{unknown}
 	for number := range listingv1.ModerationReason_name {
-		if reason := listingv1.ModerationReason(number); reason != enforcement {
+		if reason := listingv1.ModerationReason(number); reason != enforcement && reason != shopNotActive {
 			reasons = append(reasons, reason)
 		}
 	}

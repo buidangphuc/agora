@@ -220,7 +220,8 @@ func (r *PostgresAdCampaignRepository) ListActive(ctx context.Context, now time.
 		limit = 50
 	}
 	q := `SELECT ` + adCampaignColumns + ` FROM ad_campaigns WHERE status = $1
-		AND NOT ` + blockedSellerSQL("ad_campaigns.seller_id", "$2") + ` ORDER BY bid DESC, created_at DESC LIMIT $3`
+		AND NOT ` + blockedSellerSQL("ad_campaigns.seller_id", "$2") + `
+		AND NOT ` + closedShopSellerSQL("ad_campaigns.seller_id") + ` ORDER BY bid DESC, created_at DESC LIMIT $3`
 	rows, err := r.pool.Query(ctx, q, AdCampaignStatusActive, now, limit)
 	if err != nil {
 		return nil, fmt.Errorf("list active ad campaigns: %w", err)
@@ -248,6 +249,7 @@ func (r *PostgresAdCampaignRepository) ListServable(ctx context.Context, categor
 	q := `SELECT ` + adCampaignColumns + ` FROM ad_campaigns
 		WHERE status = $1 AND budget - spent >= bid AND ($2 = '' OR category_id = $2)
 		AND NOT ` + blockedSellerSQL("ad_campaigns.seller_id", "$3") + `
+		AND NOT ` + closedShopSellerSQL("ad_campaigns.seller_id") + `
 		ORDER BY bid DESC, created_at ASC, id ASC LIMIT $4`
 	rows, err := r.pool.Query(ctx, q, AdCampaignStatusActive, category, now, limit)
 	if err != nil {
