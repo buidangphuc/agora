@@ -340,7 +340,8 @@ func TestModerateListingUnknownReasonCode(t *testing.T) {
 	for i := range values.Len() {
 		reason := listingv1.ModerationReason(values.Get(i).Number())
 		want := codes.OK
-		if reason == listingv1.ModerationReason_MODERATION_REASON_UNSPECIFIED || reason == listingv1.ModerationReason_MODERATION_REASON_SELLER_ENFORCEMENT {
+		if reason == listingv1.ModerationReason_MODERATION_REASON_UNSPECIFIED || reason == listingv1.ModerationReason_MODERATION_REASON_SELLER_ENFORCEMENT ||
+			reason == listingv1.ModerationReason_MODERATION_REASON_SHOP_NOT_ACTIVE {
 			want = codes.InvalidArgument
 		}
 		g := newMHFixture()
@@ -350,6 +351,14 @@ func TestModerateListingUnknownReasonCode(t *testing.T) {
 		if want != codes.OK && len(g.audit.calls) != 0 {
 			t.Errorf("%s: a refused reason was audited", reason)
 		}
+	}
+}
+
+func TestTheShopReasonIsReservedForTheServer(t *testing.T) {
+	f := newMHFixture()
+	_, err := f.h.ModerateListing(adminCtx(), modReq("L-1", decReject, listingv1.ModerationReason_MODERATION_REASON_SHOP_NOT_ACTIVE, ""))
+	if status.Code(err) != codes.InvalidArgument || len(f.audit.calls) != 0 {
+		t.Fatalf("err = %v, audit calls = %d, want InvalidArgument and none", err, len(f.audit.calls))
 	}
 }
 

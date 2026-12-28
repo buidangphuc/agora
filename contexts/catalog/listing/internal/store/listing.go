@@ -113,6 +113,7 @@ type Listing struct {
 	// when LoadedUpdatedAt is non-zero the write is conditional on both.
 	UpdatedAt       time.Time
 	LoadedStatus    string
+	RequireSelling  bool
 	LoadedUpdatedAt time.Time
 }
 
