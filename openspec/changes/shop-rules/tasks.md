@@ -11,14 +11,14 @@
 
 ## 3. promotion and notification
 
-- [ ] 3.1 Red, then code: migration `0003_shop_status`, consumer, ads, erasure
-- [ ] 3.2 Red, then code: label, no notice
+- [x] 3.1 Red, then code: migration `0003_shop_status`, consumer, ads, erasure
+- [x] 3.2 Red, then code: label, no notice
 
 ## 4. Apps
 
 - [ ] 4.1 Seller: status card, shop before the first product, texts, held listings
 - [ ] 4.2 Buyer: page of a shop that is not active
-- [ ] 4.3 Admin: area and page "Cửa hàng"
+- [x] 4.3 Admin: area and page "Cửa hàng"
 
 ## 5. Common
 
