@@ -73,6 +73,7 @@ var repeatableReads = []string{
 	"platform.identity.v1.SessionService/ListSessions",
 	"platform.identity.v1.StaffService/ListStaff",
 	"platform.identity.v1.StaffService/ListStaffGroups",
+	"platform.identity.v1.StaffService/GetStaff",
 	"platform.listing.v1.ListingService/BatchGetListings",
 	"platform.listing.v1.ListingService/BatchGetStorefronts",
 	"platform.listing.v1.ListingService/GetBundle",
@@ -329,7 +330,7 @@ func TestStaffChangesAreSentOnce(t *testing.T) {
 	e := edge.NewEdge(verifier, nil, 30*time.Second, 2, 100000, 100000)
 	srv := httptest.NewServer(edge.NewMux(clients, e, nil, edge.CockpitConfig{}, slog.New(slog.DiscardHandler)))
 	t.Cleanup(srv.Close)
-	changes := []string{"CreateStaff", "SetStaffGroups", "CreateStaffGroup"}
+	changes := []string{"CreateStaff", "SetStaffGroups", "CreateStaffGroup", "UpdateStaffGroup", "ArchiveStaffGroup", "EndStaff", "RestoreStaff", "ResetStaffPassword", "SetOwner"}
 	for _, md := range contractMethods() {
 		method := rpcPath(md)
 		name, ok := strings.CutPrefix(method, "platform.identity.v1.StaffService/")

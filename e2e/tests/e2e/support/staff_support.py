@@ -66,4 +66,7 @@ def create_member_through_gateway(
         "user_id": created["member"]["userId"],
         "group_id": group["id"],
         "token": ui.login_result(identifier, password)["token"],
+        "identifier": identifier,
+        "password": password,
+        "group_name": name,
     }

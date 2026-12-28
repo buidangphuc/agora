@@ -1,5 +1,6 @@
 import { STAFF_PERMISSIONS } from "@/domain/staffPermissions";
 import type { StaffGroupView } from "@/lib/gateway/staff";
+import { Link } from "@fe-platform/ui/adapters/Link";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 
 const labelOf = (name: string) =>
@@ -8,7 +9,15 @@ const labelOf = (name: string) =>
 
 export function GroupListView({ groups }: { groups: StaffGroupView[] }) {
   const columns: TableColumn<StaffGroupView>[] = [
-    { key: "name", title: "Nhóm", dataIndex: "name" },
+    {
+      key: "name",
+      title: "Nhóm",
+      render: (g) => (
+        <Link href={`/admin/staff/groups/${encodeURIComponent(g.id)}`}>
+          {g.name}
+        </Link>
+      ),
+    },
     { key: "description", title: "Mô tả", dataIndex: "description" },
     {
       key: "permissions",

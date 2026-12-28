@@ -1,18 +1,11 @@
 import { formatVnMinutes } from "@/domain/dateTime";
 import type { StaffGroupView, StaffMemberView } from "@/lib/gateway/staff";
+import { Link } from "@fe-platform/ui/adapters/Link";
 import { LinkButton } from "@fe-platform/ui/adapters/LinkButton";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 
 import { StaffGroupsForm } from "./StaffGroupsForm";
-
-const STATUS_LABELS: Record<StaffMemberView["status"], string> = {
-  active: "Hoạt động",
-  restricted: "Hạn chế",
-  suspended: "Tạm khóa",
-  banned: "Cấm",
-  deleted: "Đã xóa",
-  unknown: "Không rõ",
-};
+import { statusLabel } from "./domain/statusLabel";
 
 export function StaffListView({
   members,
@@ -27,7 +20,11 @@ export function StaffListView({
     {
       key: "name",
       title: "Nhân viên",
-      render: (m) => `${m.displayName} (${m.loginHint})`,
+      render: (m) => (
+        <Link href={`/admin/staff/${encodeURIComponent(m.userId)}`}>
+          {`${m.displayName} (${m.loginHint})`}
+        </Link>
+      ),
     },
     {
       key: "groups",
@@ -37,7 +34,7 @@ export function StaffListView({
     {
       key: "status",
       title: "Trạng thái",
-      render: (m) => STATUS_LABELS[m.status],
+      render: (m) => statusLabel(m),
     },
     {
       key: "lastLogin",
@@ -48,14 +45,15 @@ export function StaffListView({
     {
       key: "actions",
       title: "Thao tác",
-      render: (m) => (
-        <StaffGroupsForm
-          userId={m.userId}
-          memberName={m.displayName}
-          current={m.groups}
-          groups={groups}
-        />
-      ),
+      render: (m) =>
+        m.isOwner || m.employmentEnded ? null : (
+          <StaffGroupsForm
+            userId={m.userId}
+            memberName={m.displayName}
+            current={m.groups}
+            groups={groups}
+          />
+        ),
     },
   ];
   return (

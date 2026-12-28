@@ -18,6 +18,13 @@ var staffProcedures = []string{
 	"platform.identity.v1.StaffService/SetStaffGroups",
 	"platform.identity.v1.StaffService/CreateStaffGroup",
 	"platform.identity.v1.StaffService/ListStaffGroups",
+	"platform.identity.v1.StaffService/GetStaff",
+	"platform.identity.v1.StaffService/UpdateStaffGroup",
+	"platform.identity.v1.StaffService/ArchiveStaffGroup",
+	"platform.identity.v1.StaffService/EndStaff",
+	"platform.identity.v1.StaffService/RestoreStaff",
+	"platform.identity.v1.StaffService/ResetStaffPassword",
+	"platform.identity.v1.StaffService/SetOwner",
 }
 
 var staffPromotionProcedures = map[string]string{

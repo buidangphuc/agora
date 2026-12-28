@@ -784,6 +784,60 @@ features:
       unit:
         - "apps/admin/src/features/staff/actions.test.ts::only the owner may call the actions"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: admin.staff-management-person-page-what-is-offered
+    title: "Person page: What is offered"
+    persona: admin
+    priority: P1
+    summary: "Person page: What is offered (change staff-management)"
+    entry_route: /admin/staff
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the page of an active member, an ended member, another owner and the signed-in owner is shown"
+      - "Then the first offers all, the second only restoring, the third unmaking the owner and a new password, the last only stepping down"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/staff/StaffDetailView.test.tsx::offers only what the server accepts"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: admin.staff-management-group-page-say-who-must-sign-in-again
+    title: "Group page: Say who must sign in again"
+    persona: admin
+    priority: P1
+    summary: "Group page: Say who must sign in again (change staff-management)"
+    entry_route: /admin/staff/groups
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a permission of a group with 3 members is unticked"
+      - "Then the page says that 3 people must sign in again before it saves"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/staff/EditGroupForm.test.tsx::says how many people must sign in again"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: admin.staff-management-staff-status-the-users-page
+    title: "Staff status: The users page"
+    persona: admin
+    priority: P1
+    summary: "Staff status: The users page (change staff-management)"
+    entry_route: /admin/users
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the users page has a buyer and a staff member"
+      - "Then only the buyer has the form, the other a link to the page of the person"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/UsersView.test.tsx::staff have a link and no form"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: frontend-audit-viewer.rows-show-the-five-columns
     title: "Rows show the five columns"
     persona: admin
@@ -6764,4 +6818,23 @@ features:
     tests:
       unit:
         - "apps/admin/src/app/admin/payouts/page.test.tsx::marks a payout with a high income from xu"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: admin.staff-management-group-page-changed-by-somebody-else
+    title: "Group page: Changed by somebody else"
+    persona: admin
+    priority: P1
+    summary: "Group page: Changed by somebody else (change staff-management)"
+    entry_route: /admin/staff/groups
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the group is gone, has other permissions than the page showed, or has another member count when a right is taken away"
+      - "Then the group is not saved and the page says \"Nhóm vừa được người khác sửa. Hãy tải lại trang rồi thử lại.\""
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/staff/actions.test.ts::changes nothing when the group is not the one the form showed"
+        - "apps/admin/src/features/staff/EditGroupForm.test.tsx::shows that somebody else changed the group"
     notes: "VERIFIED BY the tests above; no e2e scenario."

@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/authz"
 )
 
 const StatusDeleted = "deleted"
@@ -56,6 +58,9 @@ func (r *PostgresUserRepository) ScheduleDeletion(ctx context.Context, userID, c
 	defer func() { _ = tx.Rollback(ctx) }()
 
 	if err := lockUserWithPassword(ctx, tx, userID, checkedHash); err != nil {
+		return DeletionSchedule{}, err
+	}
+	if err := refuseWorkAccount(ctx, tx, userID); err != nil {
 		return DeletionSchedule{}, err
 	}
 	var requested, erase *time.Time
@@ -127,9 +132,11 @@ func (r *PostgresUserRepository) EraseOne(ctx context.Context, id string, now ti
 	defer func() { _ = tx.Rollback(ctx) }()
 
 	var roles []string
-	err = tx.QueryRow(ctx, `SELECT roles FROM users
+	err = tx.QueryRow(ctx, `SELECT roles FROM users u
 		WHERE id = $1 AND erase_after IS NOT NULL AND erase_after <= $2 AND status <> 'deleted'
-		FOR UPDATE SKIP LOCKED`, id, now).Scan(&roles)
+		  AND (NOT ($3 = ANY(u.roles)) OR EXISTS (SELECT 1 FROM users o
+		    WHERE o.id <> u.id AND $3 = ANY(o.roles) AND o.status = $4 AND o.erase_after IS NULL))
+		FOR UPDATE SKIP LOCKED`, id, now, authz.RoleAdmin, StatusActive).Scan(&roles)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return false, nil

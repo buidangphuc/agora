@@ -62,6 +62,9 @@ func (r *PostgresUserRepository) CreateStaffGroup(ctx context.Context, g StaffGr
 	if _, err := tx.Exec(ctx, `INSERT INTO staff_group_permissions (group_id, permission) SELECT $1, unnest($2::text[])`, g.ID, g.Permissions); err != nil {
 		return StaffGroup{}, fmt.Errorf("create group permissions: %w", err)
 	}
+	if err := requireActiveOwner(ctx, tx, g.CreatedBy); err != nil {
+		return StaffGroup{}, err
+	}
 	if err := inTx(ctx); err != nil {
 		return StaffGroup{}, err
 	}
@@ -140,6 +143,9 @@ func (r *PostgresUserRepository) CreateStaff(ctx context.Context, u User, groupI
 	if err != nil {
 		return StaffMember{}, err
 	}
+	if err := requireActiveOwner(ctx, tx, actor); err != nil {
+		return StaffMember{}, err
+	}
 	if err := inTx(ctx); err != nil {
 		return StaffMember{}, err
 	}
@@ -194,6 +200,9 @@ func (r *PostgresUserRepository) setStaffGroupsOnce(ctx context.Context, userID 
 	if !slices.Contains(u.Roles, authz.RoleStaff) {
 		return StaffMember{}, 0, ErrNotFound
 	}
+	if u.EmploymentEnded() {
+		return StaffMember{}, 0, fmt.Errorf("%w: the employment has ended", ErrStaffState)
+	}
 	var current []string
 	if err := tx.QueryRow(ctx, membershipsOfUserID, userID).Scan(&current); err != nil {
 		return StaffMember{}, 0, fmt.Errorf("read memberships: %w", err)
@@ -217,6 +226,9 @@ func (r *PostgresUserRepository) setStaffGroupsOnce(ctx context.Context, userID 
 	}
 	members, err := staffDetails(ctx, tx, []User{u})
 	if err != nil {
+		return StaffMember{}, 0, err
+	}
+	if err := requireActiveOwner(ctx, tx, actor); err != nil {
 		return StaffMember{}, 0, err
 	}
 	if err := inTx(ctx, added, removed); err != nil {
@@ -246,8 +258,8 @@ func (r *PostgresUserRepository) ListStaff(ctx context.Context, cursor string, l
 		return nil, "", err
 	}
 	rows, err := r.pool.Query(ctx, `SELECT `+userColumns+` FROM users
-		WHERE $1 = ANY(roles) AND ($2::timestamptz IS NULL OR (created_at, id) < ($2::timestamptz, $3::text))
-		ORDER BY created_at DESC, id DESC LIMIT $4`, authz.RoleStaff, nullTime(createdAt), id, limit+1)
+		WHERE roles && $1::text[] AND ($2::timestamptz IS NULL OR (created_at, id) < ($2::timestamptz, $3::text))
+		ORDER BY created_at DESC, id DESC LIMIT $4`, []string{authz.RoleStaff, authz.RoleAdmin}, nullTime(createdAt), id, limit+1)
 	if err != nil {
 		return nil, "", fmt.Errorf("list staff: %w", err)
 	}

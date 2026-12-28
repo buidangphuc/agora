@@ -69,6 +69,13 @@ func TestAdminProceduresPinnedSet(t *testing.T) {
 		identityv1connect.StaffServiceSetStaffGroupsProcedure,
 		identityv1connect.StaffServiceCreateStaffGroupProcedure,
 		identityv1connect.StaffServiceListStaffGroupsProcedure,
+		identityv1connect.StaffServiceGetStaffProcedure,
+		identityv1connect.StaffServiceUpdateStaffGroupProcedure,
+		identityv1connect.StaffServiceArchiveStaffGroupProcedure,
+		identityv1connect.StaffServiceEndStaffProcedure,
+		identityv1connect.StaffServiceRestoreStaffProcedure,
+		identityv1connect.StaffServiceResetStaffPasswordProcedure,
+		identityv1connect.StaffServiceSetOwnerProcedure,
 		referralv1connect.ReferralServiceListHeldRewardsProcedure,
 		referralv1connect.ReferralServiceResolveHeldRewardProcedure,
 		promotionv1connect.VoucherServiceDeactivateVoucherProcedure,
@@ -196,6 +203,13 @@ func TestPromotionAndStaffPolicyEntries(t *testing.T) {
 		identityv1connect.StaffServiceListStaffGroupsProcedure:      staffperm.StaffManage,
 		shopv1connect.ShopServiceListShopsForStaffProcedure:         staffperm.ShopView,
 		shopv1connect.ShopServiceSetShopSuspensionProcedure:         staffperm.ShopSuspend,
+		identityv1connect.StaffServiceGetStaffProcedure:             staffperm.StaffManage,
+		identityv1connect.StaffServiceUpdateStaffGroupProcedure:     staffperm.StaffManage,
+		identityv1connect.StaffServiceArchiveStaffGroupProcedure:    staffperm.StaffManage,
+		identityv1connect.StaffServiceEndStaffProcedure:             staffperm.StaffManage,
+		identityv1connect.StaffServiceRestoreStaffProcedure:         staffperm.StaffManage,
+		identityv1connect.StaffServiceResetStaffPasswordProcedure:   staffperm.StaffManage,
+		identityv1connect.StaffServiceSetOwnerProcedure:             staffperm.StaffManage,
 	}
 	for proc, scope := range adminProcedures {
 		expected, ok := want[proc]

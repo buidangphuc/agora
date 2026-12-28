@@ -89,6 +89,9 @@ func (s *AccountDeletionService) Request(ctx context.Context, userID, sessionID,
 	if bcrypt.CompareHashAndPassword([]byte(u.PasswordHash), []byte(password)) != nil {
 		return time.Time{}, ErrDeletionPasswordMismatch
 	}
+	if u.IsWorkAccount() {
+		return time.Time{}, store.ErrWorkAccount
+	}
 	blockers, err := deletionBlockers(ctx, s.obligations, userID)
 	if err != nil {
 		return time.Time{}, err
@@ -137,6 +140,14 @@ func deletionBlockers(ctx context.Context, src ObligationSource, userID string) 
 
 func (s *AccountDeletionService) Cancel(ctx context.Context, userID string) error {
 	return s.users.CancelDeletion(ctx, userID)
+}
+
+func (s *AccountDeletionService) IsWorkAccount(ctx context.Context, userID string) (bool, error) {
+	u, err := s.users.GetByID(ctx, userID)
+	if err != nil {
+		return false, err
+	}
+	return u.IsWorkAccount(), nil
 }
 
 func (s *AccountDeletionService) Status(ctx context.Context, userID string) (time.Time, error) {

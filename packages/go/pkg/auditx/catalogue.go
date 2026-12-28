@@ -4,7 +4,6 @@ import "slices"
 
 const (
 	ActionAccountDeletionCancel   = "account.deletion_cancel"
-	ActionAccountDeletionRequest  = "account.deletion_request"
 	ActionAdCampaignAdminCreate   = "ad_campaign.admin_create"
 	ActionAuthBecomeSeller        = "auth.become_seller"
 	ActionAuthHandoffMint         = "auth.handoff_mint"
@@ -34,8 +33,14 @@ const (
 	ActionShipmentAdminCreate     = "shipment.admin_create"
 	ActionShopSetSuspension       = "shop.set_suspension"
 	ActionStaffCreate             = "staff.create"
+	ActionStaffEnd                = "staff.end"
+	ActionStaffResetPassword      = "staff.reset_password"
+	ActionStaffRestore            = "staff.restore"
 	ActionStaffSetGroups          = "staff.set_groups"
+	ActionStaffSetOwner           = "staff.set_owner"
+	ActionStaffGroupArchive       = "staff_group.archive"
 	ActionStaffGroupCreate        = "staff_group.create"
+	ActionStaffGroupUpdate        = "staff_group.update"
 	ActionUserSetStatus           = "user.set_status"
 	ActionVoucherAdminCreate      = "voucher.admin_create"
 	ActionVoucherDeactivate       = "voucher.deactivate"
@@ -65,7 +70,6 @@ const (
 
 var actions = []string{
 	ActionAccountDeletionCancel,
-	ActionAccountDeletionRequest,
 	ActionAdCampaignAdminCreate,
 	ActionAuthBecomeSeller,
 	ActionAuthHandoffMint,
@@ -95,8 +99,14 @@ var actions = []string{
 	ActionShipmentAdminCreate,
 	ActionShopSetSuspension,
 	ActionStaffCreate,
+	ActionStaffEnd,
+	ActionStaffResetPassword,
+	ActionStaffRestore,
 	ActionStaffSetGroups,
+	ActionStaffSetOwner,
+	ActionStaffGroupArchive,
 	ActionStaffGroupCreate,
+	ActionStaffGroupUpdate,
 	ActionUserSetStatus,
 	ActionVoucherAdminCreate,
 	ActionVoucherDeactivate,
