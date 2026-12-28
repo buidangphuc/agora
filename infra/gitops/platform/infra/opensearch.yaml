@@ -22,12 +22,12 @@ spec:
       securityContext: { fsGroup: 1000 }
       initContainers:
         - name: sysctl
-          image: busybox:1.36
+          image: busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
           command: ["sh", "-c", "sysctl -w vm.max_map_count=262144 || true"]
           securityContext: { privileged: true }
       containers:
         - name: opensearch
-          image: opensearchproject/opensearch:2.19.5
+          image: opensearchproject/opensearch:2.19.5@sha256:4ee82ecb35d837a6186c81aaa64c8a5bce71aa956edbd87f1f684ab56af52c44
           env:
             - { name: discovery.type, value: single-node }
             - { name: DISABLE_SECURITY_PLUGIN, value: "true" }

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import shutil
 import socket
 import subprocess
 import threading
@@ -19,6 +20,8 @@ from app.bootstrap.addons.erasure import ErasureAddon
 from app.bootstrap.resources import ApplicationResources
 from tests.factories import build_test_settings
 from tests.unit.modules.erasure.test_erasure_consumer import user_erased
+
+pytestmark = pytest.mark.skipif(shutil.which("docker") is None, reason="needs Docker")
 
 INFRA = Path(__file__).resolve().parents[5] / "infra" / "compose" / "infra.yaml"
 IMAGE = yaml.safe_load(INFRA.read_text())["services"]["redpanda"]["image"]

@@ -81,7 +81,7 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: postgres
-          image: postgres:16-alpine
+          image: postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
           env:
             - { name: POSTGRES_USER, value: postgres }
             - { name: POSTGRES_PASSWORD_FILE, value: /passwords/postgres }
@@ -131,7 +131,7 @@ spec:
       securityContext: { runAsNonRoot: true, runAsUser: 70, runAsGroup: 70 }
       containers:
         - name: seed-users
-          image: postgres:16-alpine
+          image: postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
           securityContext: { allowPrivilegeEscalation: false }
           env:
             - { name: PGHOST, value: postgres }

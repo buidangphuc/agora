@@ -10,7 +10,7 @@
 # still builds but has no registry library, and `python main.py run` fails closed on import.
 FROM scratch AS modelregistry
 
-FROM python:3.11-slim-bookworm
+FROM python:3.11-slim-bookworm@sha256:239247b4474bd06f64928957080b8b3f0e6b889288c1d1c9cbe77ad489628254
 ENV PYTHONUNBUFFERED=1 \
     MLFLOW_TRACKING_URI=http://mlflow:5050 \
     UV_PROJECT_ENVIRONMENT=/opt/venv \
@@ -28,13 +28,13 @@ WORKDIR /repo/contexts/ai/finetune
 # ../../../packages/python/modelregistry, so the image keeps the layout of the monorepo.
 COPY --from=modelregistry / /repo/packages/python/modelregistry/
 COPY pyproject.toml uv.lock README.md main.py ./
-RUN --mount=from=ghcr.io/astral-sh/uv:0.5.4,source=/uv,target=/usr/local/bin/uv \
+RUN --mount=from=ghcr.io/astral-sh/uv:0.5.4@sha256:5436c72d52c9c0d011010ce68f4c399702b3b0764adcf282fe0e546f20ebaef6,source=/uv,target=/usr/local/bin/uv \
     uv sync --frozen --extra train --extra cpu --no-install-project --no-install-package modelregistry
 
 COPY src/ ./src/
 COPY config/ ./config/
 # Editable: artifact paths resolve relative to the project directory.
-RUN --mount=from=ghcr.io/astral-sh/uv:0.5.4,source=/uv,target=/usr/local/bin/uv \
+RUN --mount=from=ghcr.io/astral-sh/uv:0.5.4@sha256:5436c72d52c9c0d011010ce68f4c399702b3b0764adcf282fe0e546f20ebaef6,source=/uv,target=/usr/local/bin/uv \
     skip="--no-install-package modelregistry"; \
     if [ -f /repo/packages/python/modelregistry/pyproject.toml ]; then skip=; fi; \
     uv sync --frozen --extra train --extra cpu $skip

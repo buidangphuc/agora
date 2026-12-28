@@ -45,7 +45,10 @@ async def _assign(name: str):
 
 def test_the_recording_is_of_the_flipt_that_the_stack_runs():
     services = yaml.safe_load((ROOT / "infra/compose/infra.yaml").read_text())
-    assert services["services"]["flipt"]["image"] == FIXTURE["flipt_image"]
+    assert (
+        services["services"]["flipt"]["image"].partition("@")[0]
+        == FIXTURE["flipt_image"]
+    )
 
 
 async def test_recorded_flipt_evaluation_response_is_parsed():

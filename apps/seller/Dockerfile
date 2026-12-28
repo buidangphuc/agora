@@ -1,4 +1,4 @@
-FROM node:22-slim AS build
+FROM node:22-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS build
 WORKDIR /repo
 COPY package.json package-lock.json ./
 COPY packages/web ./packages/web
@@ -15,7 +15,7 @@ ARG NEXT_PUBLIC_BUYER_APP_URL=""
 ENV NEXT_PUBLIC_BUYER_APP_URL=${NEXT_PUBLIC_BUYER_APP_URL}
 RUN npm run build -w seller
 
-FROM node:22-slim AS run
+FROM node:22-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS run
 WORKDIR /app
 ENV NODE_ENV=production PORT=3001 HOSTNAME=0.0.0.0 NEXT_TELEMETRY_DISABLED=1
 COPY --from=build --chown=node:node /repo/apps/seller/.next/standalone ./

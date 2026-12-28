@@ -17,9 +17,9 @@ REPO = Path(__file__).resolve().parents[3]
 MIGRATIONS = REPO / "contexts/ai/migrations/eval"
 BOOTSTRAP = REPO / "infra/compose/postgres-init"
 DATASOURCES = DASH_DIR.parents[1] / "datasources"
-POSTGRES_IMAGE = "postgres:16-alpine"
-PROMETHEUS_IMAGE = "prom/prometheus:v2.55.1"
-GRAFANA_IMAGE = "grafana/grafana:11.0.0"
+POSTGRES_IMAGE = "postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d"
+PROMETHEUS_IMAGE = "prom/prometheus:v2.55.1@sha256:2659f4c2ebb718e7695cb9b25ffa7d6be64db013daba13e05c875451cf51b0d3"
+GRAFANA_IMAGE = "grafana/grafana:11.0.0@sha256:0dc5a246ab16bb2c38a349fb588174e832b4c6c2db0981d0c3e6cd774ba66a54"
 EVAL_RO_PASSWORD = "eval_ro_local"
 BUSINESS_AND_GUARDRAIL = ("Card click rate", "Add-to-cart rate", "Error rate", "P95 latency", "Token cost")
 

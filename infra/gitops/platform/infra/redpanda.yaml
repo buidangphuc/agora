@@ -59,7 +59,7 @@ spec:
         - { name: data, persistentVolumeClaim: { claimName: redpanda-data } }
       containers:
         - name: redpanda
-          image: redpandadata/redpanda:v24.3.1
+          image: redpandadata/redpanda:v24.3.1@sha256:f2f8bb89f1a0747cc6f86440cb3a0916e981e136e1d72392bab179f73492fb0f
           args:
             - redpanda
             - start
@@ -117,7 +117,7 @@ spec:
       restartPolicy: OnFailure
       containers:
         - name: rpk
-          image: redpandadata/redpanda:v24.3.1
+          image: redpandadata/redpanda:v24.3.1@sha256:f2f8bb89f1a0747cc6f86440cb3a0916e981e136e1d72392bab179f73492fb0f
           command: ["/bin/sh", "-c"]
           args:
             - |

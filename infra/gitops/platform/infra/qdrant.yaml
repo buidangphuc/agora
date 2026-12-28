@@ -25,7 +25,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: qdrant
-          image: qdrant/qdrant:v1.19.0-unprivileged
+          image: qdrant/qdrant:v1.19.0-unprivileged@sha256:a0e04fe623cb064502cd869cefc1dc7ce359d8edd481063b5bd351c0a0a2c91e
           imagePullPolicy: IfNotPresent
           ports:
             - { name: http, containerPort: 6333 }

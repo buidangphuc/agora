@@ -36,7 +36,7 @@ wait_for_node() {
 
 log "1/4 local registry (ECR stand-in) on localhost:${REG_PORT}"
 if [ "$(docker inspect -f '{{.State.Running}}' ${REG_NAME} 2>/dev/null || true)" != "true" ]; then
-  docker run -d --restart=always -e REGISTRY_STORAGE_DELETE_ENABLED=true -v kind-registry-data:/var/lib/registry -p "127.0.0.1:${REG_PORT}:5000" --network bridge --name "${REG_NAME}" registry:2
+  docker run -d --restart=always -e REGISTRY_STORAGE_DELETE_ENABLED=true -v kind-registry-data:/var/lib/registry -p "127.0.0.1:${REG_PORT}:5000" --network bridge --name "${REG_NAME}" registry:2@sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace528858a7b332415373
 fi
 
 log "2/4 kind cluster (EKS stand-in): ${CLUSTER}"

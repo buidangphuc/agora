@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import contextlib
+import shutil
 import socket
 import subprocess
 import threading
@@ -22,6 +23,8 @@ from recsys.nearline.signals import NearlineSignalAggregator, NearlineSignalStor
 from tests import test_erasure as erasure
 from tests.test_nearline_consent import consent, event
 from tests.test_nearline_faults import FailingRedis
+
+pytestmark = pytest.mark.skipif(shutil.which("docker") is None, reason="needs Docker")
 
 INFRA = Path(__file__).resolve().parents[4] / "infra" / "compose" / "infra.yaml"
 IMAGE = yaml.safe_load(INFRA.read_text())["services"]["redpanda"]["image"]

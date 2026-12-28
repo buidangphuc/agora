@@ -1,7 +1,7 @@
-# syntax=docker/dockerfile:1.7
+# syntax=docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e
 
 # Build stage: resolve deps into an isolated virtualenv
-FROM python:3.12-alpine AS builder
+FROM python:3.12-alpine@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc AS builder
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -13,7 +13,7 @@ WORKDIR /app
 
 RUN apk add --no-cache build-base zlib-dev
 
-COPY --from=ghcr.io/astral-sh/uv:0.5.4 /uv /usr/local/bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.5.4@sha256:5436c72d52c9c0d011010ce68f4c399702b3b0764adcf282fe0e546f20ebaef6 /uv /usr/local/bin/uv
 COPY pyproject.toml uv.lock ./
 # Opt-in optional extras (e.g. --build-arg UV_EXTRAS="ai kafka").
 # Defaults to empty so the minimal-core image stays small.
@@ -29,13 +29,13 @@ FROM scratch AS contract
 # pinned in uv.lock; kept out of the app venv. The contract lives outside this build
 # context, in contracts (ADR-0021): compose and `make docker-build`
 # pass it as the named build context `contract`. A build without it fails here.
-FROM python:3.12-alpine AS protogen
+FROM python:3.12-alpine@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc AS protogen
 ENV UV_CACHE_DIR=/tmp/uv-cache \
     UV_LINK_MODE=copy \
     UV_PROJECT_ENVIRONMENT=/opt/venv \
     PATH="/opt/venv/bin:${PATH}"
 WORKDIR /repo/contexts/ai/ai
-COPY --from=ghcr.io/astral-sh/uv:0.5.4 /uv /usr/local/bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.5.4@sha256:5436c72d52c9c0d011010ce68f4c399702b3b0764adcf282fe0e546f20ebaef6 /uv /usr/local/bin/uv
 COPY pyproject.toml uv.lock ./
 RUN --mount=type=cache,target=/tmp/uv-cache \
     uv sync --frozen --only-group proto
@@ -44,7 +44,7 @@ COPY scripts/gen_proto.py ./scripts/gen_proto.py
 RUN python -m scripts.gen_proto
 
 # Runtime stage: minimal image, non-root, healthcheck
-FROM python:3.12-alpine AS runtime
+FROM python:3.12-alpine@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc AS runtime
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \

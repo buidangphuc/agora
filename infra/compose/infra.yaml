@@ -50,7 +50,7 @@ x-langfuse-depends: &langfuse-depends
 services:
   # ── SHARED INFRA — every service may connect ──────────────────────────
   redis:
-    image: redis:7.4.11-alpine
+    image: redis:7.4.11-alpine@sha256:d9436322172a5b482c187bf1f363d3c4fea086fcca6b9c8a94de8f0f39ed3193
     ports: ["6379:6379"]
     volumes:
       - redis_data:/data
@@ -63,7 +63,7 @@ services:
   qdrant:
     # Matches qdrant-client 1.19 (ai recommendations, recsys); the client
     # rejects a server more than one minor version apart.
-    image: qdrant/qdrant:v1.19.0-unprivileged
+    image: qdrant/qdrant:v1.19.0-unprivileged@sha256:a0e04fe623cb064502cd869cefc1dc7ce359d8edd481063b5bd351c0a0a2c91e
     ports: ["6333:6333", "6334:6334"] # 6333 http, 6334 grpc
     volumes:
       - qdrant_data:/qdrant/storage
@@ -81,7 +81,7 @@ services:
   # stays in-network only). SQLite flag store persisted on flipt_data so toggles
   # survive restarts. No SDK is wired yet (see wire-openfeature).
   flipt:
-    image: flipt/flipt:v1.54.0
+    image: flipt/flipt:v1.54.0@sha256:8c514f5d92a34b18385a9af9205db882ef648eaf8586b36e41840dcd63f35df0
     ports:
       - "8083:8080" # HTTP + UI (gRPC :9000 stays in-network only)
     volumes:
@@ -99,7 +99,7 @@ services:
   # promotion/audit/referral/verification/eval/shop). Add a service = append it to
   # postgres-init/10-create-service-databases.sh (no new container).
   postgres:
-    image: postgres:16-alpine
+    image: postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
     ports: ["5432:5432"]
     environment:
       POSTGRES_USER: postgres
@@ -118,7 +118,7 @@ services:
   # Dedicated Postgres for MLflow's backend store (the one exception to the
   # shared postgres above; MLflow manages its own schema).
   postgres-mlflow:
-    image: postgres:16-alpine
+    image: postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
     environment:
       POSTGRES_USER: mlflow
       POSTGRES_PASSWORD: mlflow
@@ -134,7 +134,7 @@ services:
   # MLflow model registry (pinned 3.18.2, the official -full image: psycopg2 and boto3 included).
   # Artifacts proxied to MinIO bucket mlflow-artifacts (private; created by minio-init).
   mlflow:
-    image: ghcr.io/mlflow/mlflow:v3.18.2-full
+    image: ghcr.io/mlflow/mlflow:v3.18.2-full@sha256:8a1fa99ceb6270c6b967073de710ca2c6fa8a91849cd5053cfabd149071e4cd7
     user: "1001:1001"
     entrypoint: ["/bin/sh", "-c"]
     command:
@@ -164,7 +164,7 @@ services:
 
   postgres-langfuse:
     profiles: ["langfuse"]
-    image: postgres:16-alpine
+    image: postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
     environment:
       POSTGRES_USER: langfuse
       POSTGRES_PASSWORD: langfuse
@@ -179,7 +179,7 @@ services:
 
   clickhouse:
     profiles: ["langfuse"]
-    image: clickhouse/clickhouse-server:26.10.15-alpine
+    image: clickhouse/clickhouse-server:26.10.15-alpine@sha256:e642fdff14b078620acc544a14b21cb5da1e3d24d6c50d267d870ff6443b2c0d
     user: "101:101"
     environment:
       CLICKHOUSE_DB: default
@@ -196,7 +196,7 @@ services:
 
   redis-langfuse:
     profiles: ["langfuse"]
-    image: redis:7.4.11-alpine
+    image: redis:7.4.11-alpine@sha256:d9436322172a5b482c187bf1f363d3c4fea086fcca6b9c8a94de8f0f39ed3193
     command: ["redis-server", "--requirepass", "langfuse-redis-local", "--maxmemory-policy", "noeviction"]
     environment:
       REDISCLI_AUTH: langfuse-redis-local
@@ -210,7 +210,7 @@ services:
 
   langfuse-worker:
     profiles: ["langfuse"]
-    image: langfuse/langfuse-worker:4.88.0
+    image: langfuse/langfuse-worker:4.88.0@sha256:952869378c3fbb322be31d3aeec85034125ff02e3ab26fbb30b3c38d4b25a944
     environment: *langfuse-env
     depends_on: *langfuse-depends
     healthcheck:
@@ -221,7 +221,7 @@ services:
 
   langfuse-web:
     profiles: ["langfuse"]
-    image: langfuse/langfuse:4.88.0
+    image: langfuse/langfuse:4.88.0@sha256:272161cfd9e46934c693fbcd9ef160b1b7499a38bc4f836fac78cfa77eb46ccc
     ports:
       - "127.0.0.1:3030:3000"
     environment:
@@ -247,7 +247,7 @@ services:
   # Redpanda: Kafka-API compatible, no JVM/ZooKeeper. Code uses a normal Kafka
   # client; swappable for Apache Kafka in prod (same API).
   redpanda:
-    image: redpandadata/redpanda:v24.3.1
+    image: redpandadata/redpanda:v24.3.1@sha256:f2f8bb89f1a0747cc6f86440cb3a0916e981e136e1d72392bab179f73492fb0f
     command:
       - redpanda
       - start
@@ -272,7 +272,7 @@ services:
   # OpenSearch: the search read-model store (ADR-0005). search consumes
   # listing events and indexes here; security disabled for local dev only.
   opensearch:
-    image: opensearchproject/opensearch:2.19.5
+    image: opensearchproject/opensearch:2.19.5@sha256:4ee82ecb35d837a6186c81aaa64c8a5bce71aa956edbd87f1f684ab56af52c44
     environment:
       discovery.type: single-node
       DISABLE_SECURITY_PLUGIN: "true"
@@ -298,7 +298,7 @@ services:
 
   kafka-ui:
     profiles: ["observability"]
-    image: provectuslabs/kafka-ui:v0.7.2
+    image: provectuslabs/kafka-ui:v0.7.2@sha256:8f2ff02d64b0a7a2b71b6b3b3148b85f66d00ec20ad40c30bdcd415d46d31818
     ports: ["8088:8080"]
     environment:
       KAFKA_CLUSTERS_0_NAME: shopee-local
@@ -310,7 +310,7 @@ services:
 
   jaeger:
     profiles: ["observability"]
-    image: jaegertracing/all-in-one:1.57
+    image: jaegertracing/all-in-one:1.57@sha256:8f165334f418ca53691ce358c19b4244226ed35c5d18408c5acf305af2065fb9
     ports:
       - "16686:16686" # Web UI
     environment:
@@ -329,7 +329,7 @@ services:
 
   prometheus:
     profiles: ["observability"]
-    image: prom/prometheus:v2.55.1
+    image: prom/prometheus:v2.55.1@sha256:2659f4c2ebb718e7695cb9b25ffa7d6be64db013daba13e05c875451cf51b0d3
     ports: ["9090:9090"]
     volumes:
       - ../observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
@@ -343,7 +343,7 @@ services:
 
   grafana:
     profiles: ["observability"]
-    image: grafana/grafana:11.0.0
+    image: grafana/grafana:11.0.0@sha256:0dc5a246ab16bb2c38a349fb588174e832b4c6c2db0981d0c3e6cd774ba66a54
     ports: ["3003:3000"]
     environment:
       - GF_SECURITY_ADMIN_USER=admin
@@ -360,7 +360,7 @@ services:
 
   otel-collector:
     profiles: ["observability"]
-    image: otel/opentelemetry-collector-contrib:0.104.0
+    image: otel/opentelemetry-collector-contrib:0.104.0@sha256:e07e325e303e86f4a87a617491e921b579a92da6d404007394757ac910bf9587
     command: ["--config=/etc/otelcol/config.yaml"]
     volumes:
       - ../observability/otel-collector.yaml:/etc/otelcol/config.yaml:ro
@@ -374,7 +374,7 @@ services:
 
   loki:
     profiles: ["observability"]
-    image: grafana/loki:3.7.0
+    image: grafana/loki:3.7.0@sha256:c316b7c7589a5eeca843b6926c7446149d18300b79ac8538dc4ae063bc478da2
     command: ["-config.file=/etc/loki/loki.yaml"]
     volumes:
       - ../observability/loki/loki.yaml:/etc/loki/loki.yaml:ro
@@ -382,7 +382,7 @@ services:
 
   alloy:
     profiles: ["observability"]
-    image: grafana/alloy:v1.12.0
+    image: grafana/alloy:v1.12.0@sha256:85e4a706181741dd735d9a69bea81f9e03e16d5349bff46dd9640379f143c007
     command: ["run", "--disable-reporting", "--storage.path=/tmp/alloy", "/etc/alloy/config.alloy"]
     # The group must own the Docker socket: 0 on Docker Desktop and OrbStack, the docker group on Linux.
     user: "473:${DOCKER_GID:-0}"
@@ -396,7 +396,7 @@ services:
 
   # ── OBJECT STORE — S3-compatible local MinIO (Phase 3) ────────────────
   minio:
-    image: cgr.dev/chainguard/minio@sha256:cee9a8e35885e93f14b3cb32960e5017aff74e2adfb52ba87c65003b0163886b
+    image: cgr.dev/chainguard/minio:latest@sha256:cee9a8e35885e93f14b3cb32960e5017aff74e2adfb52ba87c65003b0163886b
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: minioadmin
@@ -415,7 +415,7 @@ services:
   # MinIO bucket init: creates listing-images bucket with public read policy
   minio-init:
     # mc is pinned: minio/mc:latest is no longer published. Runs as uid 1001 with HOME=/, so the config dir moves.
-    image: bitnamilegacy/minio-client:2025.5.21-debian-12-r4
+    image: bitnamilegacy/minio-client:2025.5.21-debian-12-r4@sha256:00dcc4e58ada0df45bb7d9ee435af98295f96c27c3c68292ce78ec700a87b511
     environment:
       MC_CONFIG_DIR: /tmp/.mc
     depends_on:
