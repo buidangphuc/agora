@@ -22,6 +22,7 @@ const row = (orderId: string, paidOnline: boolean): StaffReturnRow => ({
   status: ReturnStatus.APPROVED,
   createdAt: "2026-12-25T00:00:00.000Z",
   paidOnline,
+  valued: false,
 });
 
 const buttons = (orderId: string) =>
@@ -43,5 +44,18 @@ describe("ReturnQueueView", () => {
     expect(buttons("online")).toEqual(["Từ chối", "Đã hoàn tiền"]);
     expect(buttons("cash")).toEqual(["Từ chối", "Đã hoàn ngoài hệ thống"]);
     expect(screen.queryByRole("link", { name: "online" })).toBeNull();
+  });
+
+  it("does not offer to reject a valued return", () => {
+    render(
+      <ReturnQueueView
+        rows={[{ ...row("valued", false), valued: true }]}
+        nextCursor=""
+        filters={parseReturnFilters({ status: "approved" })}
+        canDecide
+        linkOrder={false}
+      />,
+    );
+    expect(buttons("valued")).toEqual(["Đã hoàn ngoài hệ thống"]);
   });
 });
