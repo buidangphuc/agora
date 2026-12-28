@@ -82,6 +82,7 @@ var repeatableReads = []string{
 	"platform.listing.v1.ListingService/GetStorefront",
 	"platform.listing.v1.ListingService/ListBundlesBySeller",
 	"platform.listing.v1.ListingService/ListCategories",
+	"platform.listing.v1.ListingService/ListFeaturedListings",
 	"platform.listing.v1.ListingService/ListListings",
 	"platform.listing.v1.ListingService/ListModerationQueue",
 	"platform.listing.v1.ListingService/ListMyListings",
