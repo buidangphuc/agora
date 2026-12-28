@@ -25,3 +25,5 @@ const ConsumerRetryBudget = consumerRetryBudget
 func ConsumerOptions(dlqTopic string, fp *kafkax.Fingerprinter, logger *slog.Logger) consume.Options {
 	return consumerOptions(dlqTopic, fp, logger)
 }
+
+const ImportWard = importWard
