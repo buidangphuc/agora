@@ -12,6 +12,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 type rmaEnv struct {
@@ -81,7 +82,7 @@ func wantCode(t *testing.T, err error, code codes.Code) {
 }
 
 func adminCtx() context.Context {
-	return withPrincipal(context.Background(), &commonv1.Principal{Id: "ops", Type: commonv1.PrincipalType_PRINCIPAL_TYPE_USER, Scopes: []string{"admin", "order.admin"}})
+	return withPrincipal(context.Background(), &commonv1.Principal{Id: "ops", Type: commonv1.PrincipalType_PRINCIPAL_TYPE_USER, Scopes: staffperm.All()})
 }
 
 func TestReturnRefund_Handler(t *testing.T) {

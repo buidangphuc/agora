@@ -11,9 +11,10 @@ import (
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
-// authz-residuals-2: admin order operations need the order.admin scope.
+// order-team-rights: staff order operations need the permission of the call.
 
 func scopedUser(id string, scopes ...string) context.Context {
 	return withPrincipal(context.Background(), &commonv1.Principal{
@@ -34,9 +35,9 @@ func TestForceFailSaga_NeedsAdminAndOrderAdmin(t *testing.T) {
 		ctx  context.Context
 		want codes.Code
 	}{
-		{"admin and order.admin", scopedUser("admin_1", "admin", "order.admin"), codes.OK},
-		{"admin without order.admin", scopedUser("admin_1", "admin"), codes.PermissionDenied},
-		{"order.admin without admin", scopedUser("ops_1", "order.admin"), codes.PermissionDenied},
+		{"order.force_cancel", scopedUser("admin_1", staffperm.OrderForceCancel), codes.OK},
+		{"order.edit", scopedUser("admin_1", staffperm.OrderEdit), codes.PermissionDenied},
+		{"admin and order.admin", scopedUser("admin_1", "admin", "order.admin"), codes.PermissionDenied},
 		{"owner", scopedUser("buyer_1", "order.read", "order.write"), codes.PermissionDenied},
 		{"other buyer", scopedUser("buyer_2"), codes.PermissionDenied},
 	}
@@ -55,8 +56,8 @@ func TestForceFailSaga_NeedsAdminAndOrderAdmin(t *testing.T) {
 }
 
 func TestBareAdminDoesNotOpenOrders(t *testing.T) {
-	bare := scopedUser("admin_1", "admin")
-	full := scopedUser("admin_1", "admin", "order.admin")
+	bare := scopedUser("admin_1", "admin", "order.admin")
+	full := scopedUser("admin_1", staffperm.OrderView)
 
 	t.Run("GetSagaState bare admin denied", func(t *testing.T) {
 		h, _ := newAdminScopeHandler(t)
@@ -64,7 +65,7 @@ func TestBareAdminDoesNotOpenOrders(t *testing.T) {
 			t.Fatalf("want PermissionDenied, got %v", err)
 		}
 	})
-	t.Run("GetSagaState order.admin allowed", func(t *testing.T) {
+	t.Run("GetSagaState order.view allowed", func(t *testing.T) {
 		h, _ := newAdminScopeHandler(t)
 		if _, err := h.GetSagaState(full, &orderv1.GetSagaStateRequest{OrderId: "ord_1"}); err != nil {
 			t.Fatalf("unexpected: %v", err)
