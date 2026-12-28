@@ -12,7 +12,7 @@ is sent, so the whole system starts on one machine without any account or key.
 |---|---|
 | Buyers | search by words and by meaning, product pages, cart and checkout with several shops, vouchers and flash sales, order tracking, returns and disputes, reviews, chat, a shopping assistant, recommendations |
 | Sellers | shop and product management, orders and shipping, vouchers and flash sales, plans and ads, a wallet with payouts, identity checks (KYC), sales figures and a demand forecast |
-| Admins | listing moderation, reports and disputes, user enforcement, KYC review, platform vouchers and campaigns, staff accounts and staff groups, an audit log, a service cockpit, labelling of AI answers |
+| Admins | listing moderation, reports and disputes, user enforcement, KYC review, platform vouchers and campaigns, orders, returns and COD flags, staff accounts and staff groups, an audit log, a service cockpit, labelling of AI answers |
 
 ## Architecture
 

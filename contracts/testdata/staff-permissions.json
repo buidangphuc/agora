@@ -2,6 +2,13 @@
   "permissions": [
     {"name": "campaign.edit", "area": "promotion", "sensitive": false, "owner_only": false, "view": "campaign.view"},
     {"name": "campaign.view", "area": "promotion", "sensitive": false, "owner_only": false, "view": ""},
+    {"name": "cod_flag.decide", "area": "order", "sensitive": false, "owner_only": false, "view": "cod_flag.view"},
+    {"name": "cod_flag.view", "area": "order", "sensitive": false, "owner_only": false, "view": ""},
+    {"name": "order.edit", "area": "order", "sensitive": false, "owner_only": false, "view": "order.view"},
+    {"name": "order.force_cancel", "area": "order", "sensitive": false, "owner_only": false, "view": "order.view"},
+    {"name": "order.view", "area": "order", "sensitive": false, "owner_only": false, "view": ""},
+    {"name": "return.decide", "area": "order", "sensitive": true, "owner_only": false, "view": "return.view"},
+    {"name": "return.view", "area": "order", "sensitive": false, "owner_only": false, "view": ""},
     {"name": "shop.suspend", "area": "shop", "sensitive": true, "owner_only": false, "view": "shop.view"},
     {"name": "shop.view", "area": "shop", "sensitive": false, "owner_only": false, "view": ""},
     {"name": "staff.manage", "area": "system", "sensitive": false, "owner_only": true, "view": ""},

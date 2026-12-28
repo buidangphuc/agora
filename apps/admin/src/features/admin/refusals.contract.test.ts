@@ -15,7 +15,11 @@ import { retryRefundAction } from "./refundActions";
 
 vi.mock("@/lib/gateway/client", () => ({ makeClients: vi.fn() }));
 vi.mock("@/lib/gateway/session", () => ({
-  getPrincipal: () => ({ id: "a1", name: "root", scopes: ["admin"] }),
+  getPrincipal: () => ({
+    id: "a1",
+    name: "root",
+    scopes: ["admin", "cod_flag.decide"],
+  }),
   getToken: () => "test-token",
 }));
 

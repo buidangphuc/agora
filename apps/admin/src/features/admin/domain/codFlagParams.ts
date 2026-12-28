@@ -15,9 +15,9 @@ export function parseCodFlagStatus(
 }
 
 export function codFlagsHref(status: CodFlagFilter, cursor = ""): string {
-  const q = new URLSearchParams({ tab: "cod", status: status.toLowerCase() });
+  const q = new URLSearchParams({ status: status.toLowerCase() });
   if (cursor) q.set("cursor", cursor);
-  return `/admin/cases?${q.toString()}`;
+  return `/admin/cod-flags?${q.toString()}`;
 }
 
 export function codFlagShare(settled: number, delivered: number): string {

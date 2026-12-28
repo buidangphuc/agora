@@ -45,8 +45,12 @@ func TestSellerFlagsNeedTheAdminScope(t *testing.T) {
 		if n := down.callsTo(method); n != 0 {
 			t.Errorf("%s reached order %d times without the admin scope", method, n)
 		}
-		if call(method, f.token(t, "admin")); down.callsTo(method) != 1 {
-			t.Errorf("%s of an admin reached order %d times, want 1", method, down.callsTo(method))
+		permission := "cod_flag.view"
+		if strings.HasSuffix(method, "ResolveSellerCodFlag") {
+			permission = "cod_flag.decide"
+		}
+		if call(method, f.token(t, permission)); down.callsTo(method) != 1 {
+			t.Errorf("%s with %s reached order %d times, want 1", method, permission, down.callsTo(method))
 		}
 	}
 }

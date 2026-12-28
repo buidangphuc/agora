@@ -98,6 +98,8 @@ var repeatableReads = []string{
 	"platform.order.v1.OrderService/GetShipmentTracking",
 	"platform.order.v1.OrderService/ListBuyerOrders",
 	"platform.order.v1.OrderService/ListOrderReturns",
+	"platform.order.v1.OrderService/ListOrdersForStaff",
+	"platform.order.v1.OrderService/ListReturnsForStaff",
 	"platform.order.v1.OrderService/ListSellerCodFlags",
 	"platform.order.v1.OrderService/ListSellerOrders",
 	"platform.order.v1.OrderService/PreviewCheckout",
@@ -276,7 +278,8 @@ func TestOnlyRepeatableReadsAreRetriedOnUnavailable(t *testing.T) {
 	down, clients := newDownUpstream(t)
 	key, verifier := jwksVerifier(t)
 	bearer := "Bearer " + (&cockpitFixture{key: key}).token(t, "admin", "promotion.admin", "voucher.view", "voucher.edit", "campaign.view", "campaign.edit", "staff.manage", "shop.view", "shop.suspend",
-		"eval.label", "eval.admin", "ai:use")
+		"eval.label", "eval.admin", "ai:use",
+		"order.view", "return.view", "order.force_cancel", "cod_flag.view", "cod_flag.decide")
 	e := edge.NewEdge(verifier, nil, 30*time.Second, retryMax, 100000, 100000)
 	srv := httptest.NewServer(edge.NewMux(clients, e, nil, edge.CockpitConfig{}, slog.New(slog.DiscardHandler)))
 	t.Cleanup(srv.Close)

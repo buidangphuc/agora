@@ -18,6 +18,7 @@ import (
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/flags"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 type mockOrderServiceRepo struct {
@@ -379,7 +380,7 @@ func TestOrderHandler_UpdateOrderStatus_Authz(t *testing.T) {
 		return &orderv1.UpdateOrderStatusRequest{Id: "ord_1", Status: to}
 	}
 	adminCtx := withPrincipal(context.Background(), &commonv1.Principal{
-		Id: "admin_1", Type: commonv1.PrincipalType_PRINCIPAL_TYPE_USER, Scopes: []string{"admin", "order.admin"},
+		Id: "admin_1", Type: commonv1.PrincipalType_PRINCIPAL_TYPE_USER, Scopes: []string{staffperm.OrderEdit},
 	})
 	anonCtx := withPrincipal(context.Background(), &commonv1.Principal{
 		Id: "anonymous", Type: commonv1.PrincipalType_PRINCIPAL_TYPE_ANONYMOUS,
@@ -487,7 +488,7 @@ func TestOrderHandler_GetOrder_Authz(t *testing.T) {
 		{"buyer", principal("buyer_1", user), codes.OK},
 		{"seller", principal("seller_1", user), codes.OK},
 		{"other user", principal("user_9", user, "order.read"), codes.PermissionDenied},
-		{"admin", principal("admin_1", user, "admin", "order.admin"), codes.OK},
+		{"admin", principal("admin_1", user, staffperm.OrderView), codes.OK},
 		{"service with order.read", principal("service-payment", svc, "order.read"), codes.OK},
 		{"service without order.read", principal("service-x", svc, "listing.read"), codes.PermissionDenied},
 		{"user claiming order.read is not a service", principal("user_9", user, "order.read"), codes.PermissionDenied},

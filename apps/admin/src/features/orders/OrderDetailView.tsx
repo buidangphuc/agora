@@ -1,0 +1,183 @@
+import type {
+  ViewOrder,
+  ViewOrderReturn,
+  ViewShipment,
+} from "@fe-platform/contract/views/orders";
+import { Card } from "@fe-platform/ui/adapters/Card";
+import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
+import { Link } from "@fe-platform/ui/adapters/Link";
+
+import { formatPrice } from "@/components/ui/format";
+import type { OrderSagaStep } from "@/lib/gateway/orders";
+
+import { OrderControls } from "./OrderControls";
+import {
+  SAGA_STEP_STATES,
+  SAGA_STEP_TITLES,
+  orderStatusLabel,
+} from "./domain/orderLabels";
+import { orderMoves } from "./domain/orderRules";
+
+export type Section<T> = T | "unavailable";
+
+function Heading({ children }: { children: string }) {
+  return (
+    <h2 className="text-lg font-semibold text-text-primary">{children}</h2>
+  );
+}
+
+const Failed = () => (
+  <p role="alert" className="text-sm text-text-secondary">
+    Không tải được phần này. Vui lòng thử lại sau.
+  </p>
+);
+
+export function OrderDetailView({
+  order,
+  shipment,
+  steps,
+  returns,
+  canEdit,
+  canForceCancel,
+}: {
+  order: ViewOrder;
+  shipment: Section<ViewShipment | null>;
+  steps: Section<OrderSagaStep[]>;
+  returns: Section<ViewOrderReturn[]> | null;
+  canEdit: boolean;
+  canForceCancel: boolean;
+}) {
+  const { status } = order;
+  const moves = orderMoves(status, order.paymentMethod);
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-6 p-6">
+      <Link href="/admin/orders" variant="subtle">
+        Về danh sách đơn
+      </Link>
+      <h1 className="text-2xl font-bold text-text-primary">Đơn {order.id}</h1>
+      {canEdit || canForceCancel ? (
+        <OrderControls
+          orderId={order.id}
+          canShip={canEdit && moves.ship}
+          canComplete={canEdit && moves.complete}
+          canCancel={canForceCancel && moves.cancel}
+        />
+      ) : null}
+      <Card>
+        <Descriptions
+          items={[
+            {
+              key: "status",
+              label: "Trạng thái",
+              children: orderStatusLabel(status),
+            },
+            { key: "buyer", label: "Người mua", children: order.buyerId },
+            { key: "seller", label: "Người bán", children: order.sellerId },
+            { key: "created", label: "Đặt lúc", children: order.createdAt },
+            {
+              key: "subtotal",
+              label: "Tiền hàng",
+              children: formatPrice(order.itemsSubtotal),
+            },
+            {
+              key: "shipping",
+              label: "Phí vận chuyển",
+              children: formatPrice(order.shippingFee),
+            },
+            {
+              key: "discount",
+              label: "Giảm giá của shop",
+              children: formatPrice(order.discountAmount),
+            },
+            {
+              key: "platform",
+              label: "Giảm giá của sàn",
+              children: formatPrice(order.platformDiscountAmount),
+            },
+            { key: "xu", label: "Xu", children: formatPrice(order.xuAmount) },
+            {
+              key: "total",
+              label: "Người mua trả",
+              children: formatPrice(order.totalAmount),
+            },
+            {
+              key: "method",
+              label: "Phương thức thanh toán",
+              children: order.paymentMethodText,
+            },
+            {
+              key: "paid",
+              label: "Thanh toán lúc",
+              children: order.paidAt || "Chưa thanh toán trực tuyến",
+            },
+            {
+              key: "refunded",
+              label: "Đã hoàn trực tiếp",
+              children: formatPrice(order.directRefundedAmount ?? 0),
+            },
+            {
+              key: "address",
+              label: "Địa chỉ nhận",
+              children: [order.recipientName, order.phone, order.addressFull]
+                .filter(Boolean)
+                .join(" · "),
+            },
+          ]}
+        />
+      </Card>
+      <Heading>Sản phẩm</Heading>
+      <ul className="space-y-1 text-sm">
+        {order.items.map((i) => (
+          <li key={i.id}>
+            {i.title} × {i.quantity} · {formatPrice(i.unitPrice)}
+          </li>
+        ))}
+      </ul>
+      <Heading>Vận chuyển</Heading>
+      {shipment === "unavailable" ? (
+        <Failed />
+      ) : shipment ? (
+        <p className="text-sm">
+          {shipment.carrier} · {shipment.trackingCode} · {shipment.statusText}
+        </p>
+      ) : (
+        <p className="text-sm text-text-secondary">Chưa có vận đơn.</p>
+      )}
+      <Heading>Các bước xử lý</Heading>
+      {steps === "unavailable" ? (
+        <Failed />
+      ) : (
+        <ol className="space-y-1 text-sm">
+          {steps.map((s) => (
+            <li key={`${s.kind}-${s.at}`}>
+              {SAGA_STEP_TITLES[s.kind]} · {SAGA_STEP_STATES[s.status]}
+              {s.at ? ` · ${s.at}` : ""}
+              {s.detail ? ` · ${s.detail}` : ""}
+            </li>
+          ))}
+        </ol>
+      )}
+      {returns === null ? null : (
+        <>
+          <Heading>Trả hàng</Heading>
+          {returns === "unavailable" ? (
+            <Failed />
+          ) : returns.length === 0 ? (
+            <p className="text-sm text-text-secondary">
+              Không có yêu cầu trả hàng.
+            </p>
+          ) : (
+            <ul className="space-y-1 text-sm">
+              {returns.map((r) => (
+                <li key={r.id}>
+                  {r.statusText} · {formatPrice(r.refundAmount)} · {r.reason}
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

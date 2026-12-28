@@ -13,6 +13,7 @@ import (
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 // ── RMA (Return & Refund Management) RPCs ──
@@ -65,7 +66,7 @@ func (h *OrderHandler) GetReturnRequest(ctx context.Context, req *orderv1.GetRet
 		return nil, h.fail(ctx, err)
 	}
 
-	if !isAdminOrUser(principal, ret.BuyerID, ret.SellerID) && !isServiceWithScope(principal, "order.read") {
+	if accessTo(principal, staffperm.ReturnView, ret.BuyerID, ret.SellerID) == refused && !isServiceWithScope(principal, "order.read") {
 		return nil, status.Error(codes.PermissionDenied, "cannot view another user's return request")
 	}
 
@@ -94,13 +95,14 @@ func (h *OrderHandler) UpdateReturnStatus(ctx context.Context, req *orderv1.Upda
 		return nil, h.fail(ctx, err)
 	}
 
-	// Only seller or admin can approve, reject, refund or settle a return request
-	if !isAdminOrUser(principal, existing.SellerID) {
-		return nil, status.Error(codes.PermissionDenied, "only seller or admin can update return request status")
+	// Only the seller or staff can approve, reject, refund or settle a return request
+	access := accessTo(principal, staffperm.ReturnDecide, existing.SellerID)
+	if access == refused {
+		return nil, status.Error(codes.PermissionDenied, "only the seller or staff with return.decide can update return request status")
 	}
 
 	var updated store.OrderReturn
-	err = h.audited(ctx, isAdminPath(principal), auditx.Event{
+	err = h.audited(ctx, access == asStaff, auditx.Event{
 		ActorID: principal.ID, Action: auditx.ActionReturnAdminStatusUpdate, TargetType: auditx.TargetReturnRequest, TargetID: existing.ID,
 		Metadata: map[string]string{"order_id": existing.OrderID, "to_status": req.GetStatus().String()},
 	}, func(ctx context.Context) error {
@@ -118,7 +120,7 @@ func (h *OrderHandler) UpdateReturnStatus(ctx context.Context, req *orderv1.Upda
 }
 
 // ListOrderReturns lists an order's returns, newest first, to the order's buyer,
-// its seller or an admin; everyone else gets PERMISSION_DENIED.
+// its seller or staff with return.view; everyone else gets PERMISSION_DENIED.
 func (h *OrderHandler) ListOrderReturns(ctx context.Context, req *orderv1.ListOrderReturnsRequest) (*orderv1.ListOrderReturnsResponse, error) {
 	principal, err := auth.RequirePrincipal(ctx)
 	if err != nil {
@@ -134,7 +136,7 @@ func (h *OrderHandler) ListOrderReturns(ctx context.Context, req *orderv1.ListOr
 		}
 		return nil, h.fail(ctx, err)
 	}
-	if !isAdminOrUser(principal, o.BuyerID, o.SellerID) {
+	if accessTo(principal, staffperm.ReturnView, o.BuyerID, o.SellerID) == refused {
 		return nil, status.Error(codes.PermissionDenied, "cannot list the returns of another user's order")
 	}
 	returns, err := h.svc.ListOrderReturns(ctx, o.ID)
