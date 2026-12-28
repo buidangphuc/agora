@@ -155,6 +155,54 @@ features:
         - "packages/go/pkg/outbox/outbox_test.go::TestEnqueueRollsBackWithTx"
         - "packages/go/pkg/outbox/outbox_test.go::TestConcurrentRelayersPublishOnce"
 
+  - id: listing.shop-closed-off-sale
+    title: A closed shop sells nothing
+    persona: seller
+    priority: P1
+    summary: >-
+      Closing a shop holds its published listings and takes them out of the search; reopening publishes them again, and the owner can still buy.
+    entry_route: "/seller/shop"
+    services: [listing, shop, search, order]
+    acceptance:
+      - "When a seller closes the shop"
+      - "Then the product is held for the shop and leaves the search, and no product can be put on sale"
+      - "When the seller reopens the shop"
+      - "Then the product is found again"
+    tags: [seller, shop]
+    status: automated
+    covered_by: "shop/shop_rules.feature::Shop rules: Close, buy and reopen"
+
+  - id: listing.shop-suspended-off-sale
+    title: The shop team suspends a shop
+    persona: admin
+    priority: P1
+    summary: >-
+      A member with the shop permissions suspends a shop on the staff screen and its products leave the search until the suspension is lifted.
+    entry_route: "/admin/shops"
+    services: [listing, shop, search, admin, identity]
+    acceptance:
+      - "When a member who may suspend shops suspends the shop"
+      - "Then its product leaves the search and returns after the suspension is lifted"
+      - "Then a member without the permission is refused"
+    tags: [admin, shop]
+    status: automated
+    covered_by: "shop/shop_rules.feature::Shop rules: The shop team suspends a shop"
+
+  - id: listing.checkout-without-shop
+    title: A checkout does not need the shop service
+    persona: buyer
+    priority: P1
+    summary: >-
+      With shop stopped a buyer still opens a product and places an order.
+    entry_route: "/listing/{listing_id}"
+    services: [listing, order, buyer]
+    acceptance:
+      - "When the shop service is stopped"
+      - "Then the product page shows a fallback shop name and the order is placed"
+    tags: [buyer, shop]
+    status: automated
+    covered_by: "ops/shop_down.feature::Shop is down: A buyer still orders"
+
   - id: listing.shop-display-name
     title: Seller shop display name and batch lookup
     persona: seller
