@@ -35,7 +35,10 @@ const message: ViewChatMessage = {
 
 const noop = vi.fn();
 
-function view(shops: Record<string, { shopId: string; name: string }>) {
+function view(
+  shops: Record<string, { shopId: string; name: string }>,
+  search: ViewChatMessage[] = [],
+) {
   return render(
     <ChatView
       threads={[thread]}
@@ -49,8 +52,8 @@ function view(shops: Record<string, { shopId: string; name: string }>) {
       isSeller={false}
       text=""
       sending={false}
-      searchFilter=""
-      searchResults={[]}
+      searchFilter={search.length > 0 ? "còn" : ""}
+      searchResults={search}
       searching={false}
       copilotReplies={[]}
       copilotLoading={false}
@@ -87,5 +90,19 @@ describe("ChatView shop names", () => {
     expect(
       screen.getByRole("link", { name: "🏪 Xem gian hàng" }),
     ).toHaveAttribute("href", "/shop/seller-abcdef");
+  });
+
+  it("does not show the profile name on a search hit of an unlisted thread", () => {
+    view({}, [{ ...message, threadId: "t-older", senderId: "other-123456" }]);
+    expect(screen.getByText("Người dùng #other-")).toBeInTheDocument();
+    expect(screen.queryByText("Nguyễn Văn An")).toBeNull();
+  });
+
+  it("names a known shop on a search hit of an unlisted thread", () => {
+    view({ "seller-abcdef": { shopId: "sh1", name: "Tiệm An Nhiên" } }, [
+      { ...message, threadId: "t-older" },
+    ]);
+    expect(screen.queryByText("Nguyễn Văn An")).toBeNull();
+    expect(screen.getAllByText("Tiệm An Nhiên")).toHaveLength(3);
   });
 });

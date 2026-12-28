@@ -1,6 +1,8 @@
 package store_test
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"sync"
 	"testing"
 	"time"
@@ -138,6 +140,24 @@ func TestAnErasedShopHasNoCopy(t *testing.T) {
 	seedOwned(t, repo, pool, "l-1", "owner-1", "published")
 	applyShop(t, repo, shopOf("shop-1", "owner-1", 1))
 	featureListing(t, pool, "shop-1", "l-1")
+
+	if err := repo.ShopErased(t.Context(), "shop-1", "owner-1"); err != nil {
+		t.Fatalf("shop erased: %v", err)
+	}
+	if n := countRows(t, pool, `SELECT (SELECT count(*) FROM shops_copy) + (SELECT count(*) FROM featured_listings)`); n != 0 {
+		t.Errorf("copy and featured rows = %d, want 0", n)
+	}
+}
+
+func TestShopErasedDeletesTheCopyOfAnAlreadyErasedSeller(t *testing.T) {
+	repo, pool := newPGRepo(t.Context(), t)
+	seedOwned(t, repo, pool, "l-1", "owner-1", "published")
+	applyShop(t, repo, shopOf("shop-1", "owner-1", 1))
+	featureListing(t, pool, "shop-1", "l-1")
+	hash := sha256.Sum256([]byte("owner-1"))
+	if _, err := pool.Exec(t.Context(), `INSERT INTO erased_sellers (user_hash) VALUES ($1)`, hex.EncodeToString(hash[:])); err != nil {
+		t.Fatalf("mark erased: %v", err)
+	}
 
 	if err := repo.ShopErased(t.Context(), "shop-1", "owner-1"); err != nil {
 		t.Fatalf("shop erased: %v", err)
