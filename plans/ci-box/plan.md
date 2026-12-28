@@ -28,7 +28,7 @@ git push to GitHub <-- hook pre-push reads .git/agora-gate/<commit> <-----------
 
 **Done when** a branch is pushed with one command, all ten jobs run in the container, the hook lets that commit through to GitHub, the same commit gives the same result twice, and the Mac stays usable meanwhile.
 
-**Not in scope:** another machine or a VPS (the image makes it possible later), fewer checks for the code that did change, deploys.
+**Not in scope:** separate git repositories (shared code would need published versions, and one change over several folders several PRs), another machine or a VPS (the image makes it possible later), fewer checks for the code that did change, deploys.
 
 ## 3. Facts checked
 
@@ -41,13 +41,14 @@ Not checked yet: `web`, `python`, `tdd`, `tests-asdlc` and `repo` on Linux, the 
 ## 4. Decisions of the owner (2026-12-28)
 
 - **D1. Memory:** Docker stays at 12 GB. `staging` is off while it is not needed and is switched on for a promotion (the form `switch`). The container gets 6 CPUs and 6 GB.
-- **D2. The CI file finds what has to run.** Both workflows, `gate` and `ci`, start with a step `plan` that prints which job runs on what and why:
-  - **Go by package:** the changed packages and every package that imports them, tests included (`go list`). A changed proto file counts as the generated package it produces. A change of `go.mod`, of the toolchain or of a file that the step cannot place selects everything.
-  - **Python and web by unit**, as today, with the shared packages they use.
-  - **`repo`, `tests-asdlc`, `proto`, `security`, `tdd` by input:** each job lists the paths it reads; no change there gives `SKIP (no input changed)`, which the hook accepts.
-  - **After a merge:** no test runs again when the tree of the merge already passed the gate; anything else goes through the same step.
+- **D2. Each folder is treated as its own repository.** The repository only stores the code. The 15 folders that already have a `ci.yaml` (11 contexts, `edge/gateway`, three apps) own their CI, and `packages/go`, `packages/web` and `contracts` get one too.
+  - `ci.yaml` gains `test`: the jobs of the folder (`go`, `python`, `web`) and the stores they need (`services: [postgres, kafka]`), next to `environments`. The workflow file is one and generic: it reads these files and starts one job per folder that changed.
+  - **A change inside one folder runs only that folder.** `pipeline.py check` already refuses code of one context that uses another one, so this is safe.
+  - **A change of shared code** (`packages`, `contracts`, `go.mod`) runs its own folder, and of the other folders only the Go packages that import what changed (`go list`). This is the usual case today: of the last 20 merges with code, 12 touched shared code and 17 more than one folder.
+  - **What belongs to the whole repository** (`specs`, `features`, `repo`, `tdd`, `security`) is one light job per branch. `tests-asdlc` runs only when the tools change. A job without a changed input is `SKIP (no input changed)`, which the hook accepts.
+  - **After a merge:** a folder whose content already passed the gate is not tested again, only built.
 - **D3. The push:** from round 4 only a result from the container opens it. `ci_local.sh` on the Mac stays for a quick look and writes no stamp. The branches of round 3 keep their stamps from the Mac.
-- **D4. Real databases stay in the gate, but shared** (proposal, answers "a normal CI has no Kafka"). One Postgres serves the whole job and each test gets its own database, like `services:` of GitHub Actions. Redpanda starts only for the selected packages that need it. Reason to keep them: SQL, migrations, locks and the order of events are the behaviour under test, and a fake does not have them.
+- **D4. Real databases stay in the gate, but shared** (proposal, answers "a normal CI has no Kafka"). The job of a folder starts one Postgres and each test gets its own database, like `services:` of GitHub Actions. Redpanda starts only in a folder that names it. Reason to keep them: SQL, migrations, locks and the order of events are the behaviour under test, and a fake does not have them.
 
 The Docker socket gives a job control over Docker. So this fixes the environment and hides the home folder; it is no protection against hostile code. Only this repository runs here.
 
@@ -55,7 +56,7 @@ The Docker socket gives a job control over Docker. So this fixes the environment
 
 1. **Image and script.** `infra/docker/ci.Dockerfile` (Go, Node 22, uv with Python 3.10 to 3.12, Java 17, buf and its plugins, helm, yq, kubectl, OpenSSL 3, promtool, Chromium, openspec, gitleaks, trivy, semgrep), versions pinned. `ci_box.sh`: its own checkout of the commit, mounted at the same path, caches in named volumes, limits, the shared build lock taken outside.
    → verify: all ten jobs give the same result in the container as on the Mac for one commit of `main`; a test that fails on Linux is fixed, not skipped.
-2. **What has to run.** The step `plan` (D2) in one script with tests, used by `ci_local.sh`; the shared Postgres (D4) in `packages/go/pkg/testkit`.
+2. **CI per folder.** `test` in each `ci.yaml` with its check in `pipeline.py`, the choice of folders and packages (D2) in one script with tests, used by `ci_local.sh`; the shared Postgres (D4) in `packages/go/pkg/testkit`.
    → verify: on the last 20 merges, every test that fails with the change removed is in the selection; an edit of one leaf package runs only that package and its importers.
 3. **Gate through Gitea.** Workflow `.gitea/workflows/gate.yaml` on `gate/**` and by form; a command that pushes the commit, waits, prints the results and writes the stamps with their origin; old `gate/*` branches are removed.
    → verify: a red test on a branch stops the push to GitHub, and its fix opens it.
