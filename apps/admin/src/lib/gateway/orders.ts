@@ -59,6 +59,7 @@ export interface StaffReturnRow {
   status: ReturnStatus;
   createdAt: string;
   paidOnline: boolean;
+  valued: boolean;
 }
 
 export interface OrderSagaStep {
@@ -175,6 +176,7 @@ export function listStaffReturns(filters: ReturnListFilters, cursor: string) {
                 status: r.status,
                 createdAt: isoTs(r.createdAt),
                 paidOnline,
+                valued: r.valuedAt !== undefined,
               } satisfies StaffReturnRow,
             ]
           : [],

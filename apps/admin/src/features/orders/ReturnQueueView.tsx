@@ -108,7 +108,11 @@ export function ReturnQueueView({
                       render: (r: StaffReturnRow) => (
                         <ReturnControls
                           returnId={r.id}
-                          decisions={returnDecisions(r.status, r.paidOnline)}
+                          decisions={returnDecisions(
+                            r.status,
+                            r.paidOnline,
+                            r.valued,
+                          )}
                         />
                       ),
                     },

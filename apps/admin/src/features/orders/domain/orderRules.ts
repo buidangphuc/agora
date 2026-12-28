@@ -21,12 +21,15 @@ export function orderMoves(status: OrderStatus, method: PaymentMethod) {
 export function returnDecisions(
   status: ReturnStatus,
   paidOnline: boolean,
+  valued: boolean,
 ): ReturnDecision[] {
   switch (status) {
     case ReturnStatus.PENDING:
       return ["approve", "reject"];
-    case ReturnStatus.APPROVED:
-      return ["reject", paidOnline ? "refunded" : "settled"];
+    case ReturnStatus.APPROVED: {
+      const ending = paidOnline ? "refunded" : "settled";
+      return valued ? [ending] : ["reject", ending];
+    }
     default:
       return [];
   }
