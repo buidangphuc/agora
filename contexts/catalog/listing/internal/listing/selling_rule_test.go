@@ -1,6 +1,7 @@
 package listing_test
 
 import (
+	"context"
 	"errors"
 	"testing"
 
@@ -154,5 +155,30 @@ func TestABanStillLocksAHeldListing(t *testing.T) {
 	}
 	if got := r.offer(t, id, 2000); got != store.OfferLocked {
 		t.Errorf("offer = %v, want LOCKED", got)
+	}
+}
+
+type staleRead struct {
+	store.ListingRepository
+	seen store.Listing
+}
+
+func (s staleRead) Get(context.Context, string) (store.Listing, error) { return s.seen, nil }
+
+func TestADeleteThatRacesABanIsRefused(t *testing.T) {
+	r := newSellingRig(t)
+	id := r.make(t, "published")
+	r.shopStatus(t, "closed", 2)
+	seen := r.stored(t, id)
+	if _, err := r.writer.HoldSellerListings(t.Context(), "owner-1", uuid.NewString(), modT0, anyEvent); err != nil {
+		t.Fatal(err)
+	}
+
+	late := listing.NewListingServiceWithOutbox(staleRead{r.repo, seen}, r.writer)
+	if _, err := late.DeleteWithEvent(t.Context(), id, "owner-1", false, anyEvent); !errors.Is(err, store.ErrStatusChanged) {
+		t.Errorf("delete = %v, want ErrStatusChanged", err)
+	}
+	if got := r.stored(t, id).Status; got != "held" {
+		t.Errorf("status = %q, want held", got)
 	}
 }
