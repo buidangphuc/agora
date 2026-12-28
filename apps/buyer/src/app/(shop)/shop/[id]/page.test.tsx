@@ -337,9 +337,7 @@ describe("a shop that is not active", () => {
         await ShopPage({ params, searchParams: Promise.resolve({}) }),
       );
       expect(screen.getByText("Tiệm An")).toBeTruthy();
-      expect(
-        screen.getByText("Cửa hàng hiện không hoạt động"),
-      ).toBeTruthy();
+      expect(screen.getByText("Cửa hàng hiện không hoạt động")).toBeTruthy();
       expect(ui.container.textContent).not.toContain("Bán hàng cấm");
       expect((await generateMetadata({ params })).robots).toMatchObject({
         index: false,

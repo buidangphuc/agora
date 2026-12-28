@@ -4,6 +4,11 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { revalidatePath } from "next/cache";
 
 import {
+  SHOP_REFUSAL_TEXT,
+  type ShopRefusal,
+  shopRefusalOf,
+} from "@/features/seller/domain/shopRefusal";
+import {
   type ActionResult,
   GENERIC_ERROR_MESSAGE,
   fail,
@@ -32,6 +37,7 @@ export interface SellState {
   id?: string;
   variants?: ViewVariant[];
   upgradeUrl?: string;
+  refusal?: ShopRefusal;
 }
 
 const STOCK_CONFLICT_MESSAGE =
@@ -181,6 +187,10 @@ export async function saveListingAction(
         ...failState("Bạn đã đạt giới hạn số tin đăng của gói hiện tại."),
         upgradeUrl: "/seller/plans",
       };
+    }
+    const refusal = shopRefusalOf(err);
+    if (refusal) {
+      return { ...failState(SHOP_REFUSAL_TEXT[refusal]), refusal };
     }
     if (err instanceof ConnectError && err.code === Code.FailedPrecondition) {
       if (input.stockDelta !== 0 || input.variantStockDeltas.length > 0) {

@@ -23,6 +23,7 @@ import { requestPayout } from "@/lib/gateway/payment";
 import { errorReason } from "@fe-platform/contract/errors";
 import { ListingStatus } from "@fe-platform/contract/platform/listing/v1/listing_pb";
 import { ReturnStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
+import type { ViewShop } from "@fe-platform/contract/views/shops";
 
 import {
   type CreateCampaignInput,
@@ -40,8 +41,10 @@ import {
 } from "@/lib/gateway/promotion";
 import { getPrincipal } from "@/lib/gateway/session";
 import {
+  closeShop,
   createShop,
   getShopImageUploadUrl,
+  reopenShop,
   updateShop,
 } from "@/lib/gateway/shop-owner";
 import {
@@ -66,6 +69,7 @@ import {
   type ShopState,
   placeErrors,
 } from "./domain/shopProfile";
+import { shopRefusalText } from "./domain/shopRefusal";
 
 // ── Wallet ──────────────────────────────────────────────────────────────────
 
@@ -219,8 +223,8 @@ export async function createBundleAction(
     const bundle = await createBundle(title, listingIds, bundlePrice);
     revalidatePath("/seller/bundles");
     return ok({ bundle });
-  } catch {
-    return fail(GENERIC_ERROR_MESSAGE);
+  } catch (err) {
+    return fail(shopRefusalText(err) ?? GENERIC_ERROR_MESSAGE);
   }
 }
 
@@ -330,6 +334,38 @@ export async function openShopAction(
   }
   revalidatePath("/seller", "layout");
   return ok();
+}
+
+async function changeShopStatus(
+  shopId: string,
+  change: (id: string) => Promise<ViewShop>,
+  failure: string,
+): Promise<ActionResult<Pick<ViewShop, "status" | "suspendReason">>> {
+  const refused = shopRefusal();
+  if (refused) return fail(refused);
+  try {
+    const { status, suspendReason } = await change(shopId);
+    revalidatePath("/seller", "layout");
+    return ok({ status, suspendReason });
+  } catch {
+    return fail(failure);
+  }
+}
+
+export async function closeShopAction(shopId: string) {
+  return changeShopStatus(
+    shopId,
+    closeShop,
+    "Chưa tạm đóng được cửa hàng. Vui lòng thử lại.",
+  );
+}
+
+export async function reopenShopAction(shopId: string) {
+  return changeShopStatus(
+    shopId,
+    reopenShop,
+    "Chưa mở lại được cửa hàng. Vui lòng thử lại.",
+  );
 }
 
 function invalidDraft(base: ShopState, next: ShopDraft): string | null {

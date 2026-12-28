@@ -118,6 +118,8 @@ const shownBy: Record<string, Show> = {
   payment: payoutText,
   "listing/PLAN_FEATURED_LIMIT": storefrontText,
   "listing/PLAN_LISTING_LIMIT": newListingText,
+  "listing/SHOP_REQUIRED": newListingText,
+  "listing/SHOP_NOT_SELLING": newListingText,
 };
 
 beforeEach(() => vi.clearAllMocks());

@@ -9,6 +9,7 @@ import type {
   OfferChange,
   OfferResultView,
 } from "@/lib/gateway/listings-offers";
+import { isListingLocked } from "./listingStatus";
 
 /** The most updates `BatchUpdateOffers` takes. */
 export const MAX_OFFER_CHANGES = 50;
@@ -37,7 +38,7 @@ export const offerKey = (listingId: string, variantId: string) =>
 
 export function offerRows(items: ViewListing[]): OfferRow[] {
   return items.flatMap((listing) => {
-    const locked = listing.status === "banned" || listing.status === "held";
+    const locked = isListingLocked(listing);
     const row = (
       variantId: string,
       name: string,

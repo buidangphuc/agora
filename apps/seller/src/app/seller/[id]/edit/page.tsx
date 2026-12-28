@@ -5,6 +5,7 @@ import { ListingForm } from "@/features/listing/ListingForm";
 import { ModerationBanner } from "@/features/listing/ModerationBanner";
 import { LinkButton } from "@/features/seller/LinkButton";
 import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
+import { isListingLocked } from "@/features/seller/domain/listingStatus";
 import { listCategories } from "@/lib/gateway/listings";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
 import { Result } from "@fe-platform/ui/adapters/Result";
@@ -58,7 +59,7 @@ export default async function SellerEditPage(props: {
         moderation={listing.moderation}
       />
       <ListingForm
-        readOnly={listing.status === "banned" || listing.status === "held"}
+        readOnly={isListingLocked(listing)}
         listingId={listing.id}
         categories={categories}
         submitLabel="Lưu thay đổi"

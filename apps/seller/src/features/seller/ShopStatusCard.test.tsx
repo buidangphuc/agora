@@ -19,8 +19,14 @@ const press = (name: string) =>
 
 beforeEach(() => {
   vi.clearAllMocks();
-  close.mockResolvedValue({ ok: true, status: "closed", suspendReason: "" });
-  reopen.mockResolvedValue({ ok: true, status: "active", suspendReason: "" });
+  close.mockResolvedValue({
+    ok: true,
+    data: { status: "closed", suspendReason: "" },
+  });
+  reopen.mockResolvedValue({
+    ok: true,
+    data: { status: "active", suspendReason: "" },
+  });
 });
 
 describe("ShopStatusCard", () => {

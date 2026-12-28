@@ -1,9 +1,15 @@
-import { type Shop, ShopTheme } from "../generated/platform/shop/v1/shop_pb";
+import {
+  type Shop,
+  ShopStatus,
+  ShopTheme,
+} from "../generated/platform/shop/v1/shop_pb";
 
 export interface ShopRef {
   shopId: string;
   name: string;
 }
+
+export type ShopSaleStatus = "active" | "closed" | "suspended";
 
 export interface ViewShop {
   shopId: string;
@@ -16,6 +22,8 @@ export interface ViewShop {
   bannerUrl: string;
   theme: "default" | "dark" | "festive";
   version: number;
+  status: ShopSaleStatus;
+  suspendReason: string;
 }
 
 export type ShopLookup =
@@ -26,6 +34,11 @@ export type ShopLookup =
 const THEME_KEYS: Partial<Record<ShopTheme, ViewShop["theme"]>> = {
   [ShopTheme.DARK]: "dark",
   [ShopTheme.FESTIVE]: "festive",
+};
+
+const STATUS_KEYS: Partial<Record<ShopStatus, ShopSaleStatus>> = {
+  [ShopStatus.CLOSED]: "closed",
+  [ShopStatus.SUSPENDED]: "suspended",
 };
 
 export function mapShop(s: Shop): ViewShop {
@@ -40,6 +53,8 @@ export function mapShop(s: Shop): ViewShop {
     bannerUrl: s.bannerUrl,
     theme: THEME_KEYS[s.theme] ?? "default",
     version: Number(s.version),
+    status: STATUS_KEYS[s.status] ?? "active",
+    suspendReason: s.suspendReason,
   };
 }
 

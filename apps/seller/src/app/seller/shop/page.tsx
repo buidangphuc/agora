@@ -6,6 +6,7 @@ import { LinkButton } from "@/features/seller/LinkButton";
 import { OpenShopForm } from "@/features/seller/OpenShopForm";
 import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
 import { ShopProfileForm } from "@/features/seller/ShopProfileForm";
+import { ShopStatusCard } from "@/features/seller/ShopStatusCard";
 import { buyerAppUrl } from "@/lib/apps";
 import { getListings, listFeaturedListings } from "@/lib/gateway/listings";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
@@ -72,8 +73,17 @@ export default async function SellerShopPage(props: {
           }
         />
       )}
+      {shop && (
+        <ShopStatusCard
+          key={shop.status}
+          shopId={shop.shopId}
+          status={shop.status}
+          suspendReason={shop.suspendReason}
+        />
+      )}
       {shop && featured && (
         <ShopProfileForm
+          key={shop.status}
           initial={{
             shopId: shop.shopId,
             version: shop.version,
