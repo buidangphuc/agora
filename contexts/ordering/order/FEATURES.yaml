@@ -2120,6 +2120,142 @@ features:
         - "contexts/ordering/order/internal/rpc/order_test.go::TestOrderHandler_CreateOrder_UserOnly"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: order.order-team-rights-from-an-unknown-order-to-a-decided-return
+    title: "Order team: From an unknown order to a decided return"
+    persona: admin
+    priority: P1
+    summary: "Order team: From an unknown order to a decided return (change order-team-rights)"
+    entry_route: /admin/orders
+    services: [order, gateway, admin, audit, identity]
+    preconditions:
+      login: admin
+      data: Registers its own seller, buyer, listing, orders, return, group and member through the gateway.
+    acceptance:
+      - "When a member of an order group filters the list by the seller, opens the order, ships it and approves a waiting return"
+      - "Then the order is shipped, the return is approved and the audit log names the member"
+    tags: [staff, order]
+    status: automated
+    covered_by: "admin/order_team.feature::Order team: From an unknown order to a decided return"
+
+  - id: order.order-team-rights-closed-doors
+    title: "Order team: Closed doors"
+    persona: admin
+    priority: P1
+    summary: "Order team: Closed doors (change order-team-rights)"
+    entry_route: /admin/orders
+    services: [gateway, admin, identity]
+    preconditions:
+      login: admin
+      data: Registers its own seller, buyer, listing, orders, return, group and member through the gateway.
+    acceptance:
+      - "When the member opens the vouchers and calls `DeactivateVoucher`, `ForceFailSaga` and `ResolveSellerCodFlag`"
+      - "Then the page says \"Không có quyền\" and the calls answer HTTP 403"
+    tags: [staff, order]
+    status: automated
+    covered_by: "admin/order_team.feature::Order team: Closed doors"
+
+  - id: order.order-team-rights-one-permission-opens-its-calls-only
+    title: "Order rights: One permission opens its calls only"
+    persona: admin
+    priority: P0
+    summary: "Order rights: One permission opens its calls only (change order-team-rights)"
+    entry_route: /admin/orders
+    services: [order]
+    acceptance:
+      - "When every order call is made on a foreign order by callers with one permission each, the old admin scopes and a service"
+      - "Then exactly the calls of the held permission succeed"
+    tags: [staff, order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/staff_access_test.go::TestEachPermissionOpensItsOwnCalls"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: order.order-team-rights-buyer-and-seller
+    title: "Order rights: Buyer and seller"
+    persona: admin
+    priority: P0
+    summary: "Order rights: Buyer and seller (change order-team-rights)"
+    entry_route: /admin/orders
+    services: [order]
+    acceptance:
+      - "When the buyer and the seller without any permission make their calls"
+      - "Then the answers are unchanged and nothing is audited"
+    tags: [staff, order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/staff_access_test.go::TestTheOwnersOfAnOrderNeedNoPermission"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: order.order-team-rights-the-owner-of-the-marketplace
+    title: "Order rights: The owner of the marketplace"
+    persona: admin
+    priority: P0
+    summary: "Order rights: The owner of the marketplace (change order-team-rights)"
+    entry_route: /admin/orders
+    services: [order]
+    acceptance:
+      - "When a token with the whole catalogue makes each call"
+      - "Then each succeeds"
+    tags: [staff, order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/staff_access_test.go::TestTheOwnerOfTheMarketplaceMayDoAll"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: order.order-team-rights-every-staff-change-writes-its-entry
+    title: "Order audit: Every staff change writes its entry"
+    persona: admin
+    priority: P0
+    summary: "Order audit: Every staff change writes its entry (change order-team-rights)"
+    entry_route: /admin/orders
+    services: [order]
+    acceptance:
+      - "When a member makes each change, then again while audit is down"
+      - "Then each writes one entry, then is UNAVAILABLE with nothing changed"
+    tags: [staff, order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/staff_access_test.go::TestEveryStaffChangeIsAuditedFirst"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: order.order-team-rights-an-opened-order
+    title: "Order audit: An opened order"
+    persona: admin
+    priority: P0
+    summary: "Order audit: An opened order (change order-team-rights)"
+    entry_route: /admin/orders
+    services: [order]
+    acceptance:
+      - "When a member with order.view, the buyer, the seller and a service open an order"
+      - "Then one order.staff_view entry names the member"
+    tags: [staff, order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/staff_access_test.go::TestAnOpenedOrderIsAudited"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: order.order-team-rights-an-order-is-not-opened-without-the-entry
+    title: "Order audit: An order is not opened without the entry"
+    persona: admin
+    priority: P0
+    summary: "Order audit: An order is not opened without the entry (change order-team-rights)"
+    entry_route: /admin/orders
+    services: [order]
+    acceptance:
+      - "When audit is down and a member and the buyer open the order"
+      - "Then the member gets UNAVAILABLE and the buyer the order"
+    tags: [staff, order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/staff_access_test.go::TestAnOrderIsNotOpenedWithoutAudit"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
   - id: order.ar2-admin-without-order-admin-cannot-force-fail
     title: "An admin token without order.admin cannot force-fail"
     persona: admin
