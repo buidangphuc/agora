@@ -18,7 +18,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
-const jaegerImage = "jaegertracing/all-in-one:1.57"
+const jaegerImage = "jaegertracing/all-in-one:1.57@sha256:8f165334f418ca53691ce358c19b4244226ed35c5d18408c5acf305af2065fb9"
 
 func getJSON(ctx context.Context, url, bearer string, out any) (int, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
@@ -39,6 +39,7 @@ func getJSON(ctx context.Context, url, bearer string, out any) (int, error) {
 func TestServedRequestAppearsInRecentTraces(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Minute)
 	defer cancel()
+	testkit.RequireDocker(t)
 	jaeger, err := testcontainers.GenericContainer(ctx, testcontainers.GenericContainerRequest{
 		ContainerRequest: testcontainers.ContainerRequest{
 			Image: jaegerImage, Env: map[string]string{"COLLECTOR_OTLP_ENABLED": "true"},

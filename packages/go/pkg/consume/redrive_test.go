@@ -70,7 +70,7 @@ func readTopic(t *testing.T, brokers, topic string, n int) []*kgo.Record {
 }
 
 func TestRedriveReturnsRecordsToSourceTopic(t *testing.T) {
-	brokers := testkit.Redpanda(t)
+	brokers := testkit.RealRedpanda(t)
 	produceDead(t, brokers, "rd1.dlq", "k1", "v1", "rd1")
 	produceDead(t, brokers, "rd1.dlq", "k2", "v2", "rd1")
 	p := realProducer(t, brokers)
@@ -113,7 +113,7 @@ func TestRedriveReturnsRecordsToSourceTopic(t *testing.T) {
 }
 
 func TestRedriveDryRunCommitsNothing(t *testing.T) {
-	brokers := testkit.Redpanda(t)
+	brokers := testkit.RealRedpanda(t)
 	produceDead(t, brokers, "rd2.dlq", "k1", "v1", "rd2")
 	produceDead(t, brokers, "rd2.dlq", "k2", "v2", "rd2")
 	fake := newFakeDLQ()
@@ -139,7 +139,7 @@ func TestRedriveDryRunCommitsNothing(t *testing.T) {
 }
 
 func TestRedriveDoesNotCommitFailedPublish(t *testing.T) {
-	brokers := testkit.Redpanda(t)
+	brokers := testkit.RealRedpanda(t)
 	produceDead(t, brokers, "rd3.dlq", "k1", "v1", "rd3")
 	failing := newFakeDLQ()
 	failing.err = errors.New("broker down")
@@ -162,7 +162,7 @@ func TestRedriveDoesNotCommitFailedPublish(t *testing.T) {
 }
 
 func TestRedriveSkipsRecordWithoutSource(t *testing.T) {
-	brokers := testkit.Redpanda(t)
+	brokers := testkit.RealRedpanda(t)
 	produceDead(t, brokers, "rd4.dlq", "k1", "v1", "")
 	fake := newFakeDLQ()
 
@@ -184,7 +184,7 @@ func TestRedriveSkipsRecordWithoutSource(t *testing.T) {
 }
 
 func TestRedriveTargetTopicAndMax(t *testing.T) {
-	brokers := testkit.Redpanda(t)
+	brokers := testkit.RealRedpanda(t)
 	produceDead(t, brokers, "rd5.dlq", "k1", "v1", "")
 	produceDead(t, brokers, "rd5.dlq", "k2", "v2", "")
 	fake := newFakeDLQ()

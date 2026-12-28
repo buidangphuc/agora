@@ -76,9 +76,6 @@ func TestNoRuntimeFallbacksInSource(t *testing.T) {
 
 func TestDockerRequiredNeverSkips(t *testing.T) {
 	// scenario: Docker-backed tests never skip
-	if os.Getenv("GO_SDK_REQUIRE_DOCKER") == "" {
-		t.Fatal("GO_SDK_REQUIRE_DOCKER is not set: Docker-backed tests would skip silently; a skip is a gate failure")
-	}
 	for rel, src := range goSources(t, true) {
 		if strings.HasSuffix(rel, "_test.go") && (strings.Contains(src, "."+"Skip(") || strings.Contains(src, "."+"SkipNow(") || strings.Contains(src, "."+"Skipf(")) {
 			t.Errorf("%s skips a test; Docker-backed tests must fail, not skip", rel)

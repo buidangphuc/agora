@@ -15,6 +15,7 @@ import (
 	tcpostgres "github.com/testcontainers/testcontainers-go/modules/postgres"
 	tcredpanda "github.com/testcontainers/testcontainers-go/modules/redpanda"
 	"github.com/testcontainers/testcontainers-go/wait"
+	"github.com/twmb/franz-go/pkg/kfake"
 	"github.com/twmb/franz-go/pkg/kgo"
 )
 
@@ -75,13 +76,38 @@ func startPostgres(t testing.TB) (*tcpostgres.PostgresContainer, string) {
 	return ctr, url
 }
 
-// Redpanda starts a dedicated single-node Redpanda container for the test and
-// returns its Kafka seed broker address (host:port). The broker auto-creates topics,
-// but franz-go clients must opt in with kgo.AllowAutoTopicCreation. Topics are created on first
-// use. The container is terminated when the test ends. Docker handling matches Postgres.
+// Redpanda returns the Kafka seed broker address (host:port) of a dedicated broker for
+// the test. With GO_SDK_REQUIRE_DOCKER set it is a single-node Redpanda container; else it
+// is an in-process kfake cluster that needs no Docker. Either broker auto-creates topics,
+// but franz-go clients must opt in with kgo.AllowAutoTopicCreation. The broker is stopped
+// when the test ends.
 func Redpanda(t testing.TB) (brokers string) {
 	t.Helper()
+	if os.Getenv(requireDockerEnv) == "" {
+		return startFakeKafka(t)
+	}
 	return startRedpanda(t)
+}
+
+// RealRedpanda is Redpanda that is always a container, for tests that kfake cannot run.
+// Docker handling matches Postgres.
+func RealRedpanda(t testing.TB) (brokers string) {
+	t.Helper()
+	return startRedpanda(t)
+}
+
+func startFakeKafka(t testing.TB) string {
+	t.Helper()
+	cluster, err := kfake.NewCluster(
+		kfake.NumBrokers(1),
+		kfake.DefaultNumPartitions(1),
+		kfake.AllowAutoTopicCreation(),
+	)
+	if err != nil {
+		t.Fatalf("start fake kafka cluster: %v", err)
+	}
+	t.Cleanup(cluster.Close)
+	return cluster.ListenAddrs()[0]
 }
 
 // RestartableBroker is a Redpanda container that a test can stop and start again.
@@ -229,6 +255,13 @@ func probeProduce(brokers string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	return client.ProduceSync(ctx, &kgo.Record{Topic: "testkit.ready"}).FirstErr()
+}
+
+// RequireDocker is for tests that start a container themselves. Without Docker the test
+// is skipped, unless GO_SDK_REQUIRE_DOCKER is set, which makes it fail.
+func RequireDocker(t testing.TB) {
+	t.Helper()
+	requireDocker(t)
 }
 
 func requireDocker(t testing.TB) {

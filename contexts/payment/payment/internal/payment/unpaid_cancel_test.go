@@ -315,7 +315,8 @@ func settleAndCancelRace(t *testing.T, svc *payment.Service, repo store.PaymentR
 		if cancelErr != nil {
 			t.Fatalf("run %d: cancel: %v", i, cancelErr)
 		}
-		if settleErr != nil && !errors.Is(settleErr, payment.ErrPaymentCancelled) {
+		refunded := errors.Is(settleErr, payment.ErrPaymentRefunded)
+		if settleErr != nil && !refunded && !errors.Is(settleErr, payment.ErrPaymentCancelled) {
 			t.Fatalf("run %d: settle: %v", i, settleErr)
 		}
 		// Redelivery of the cancel after the dust settles must not change the end state.
@@ -325,6 +326,9 @@ func settleAndCancelRace(t *testing.T, svc *payment.Service, repo store.PaymentR
 		p, err := svc.GetPayment(ctx, "", orderID)
 		if err != nil {
 			t.Fatal(err)
+		}
+		if refunded && p.Status != store.PaymentStatusRefunded {
+			t.Fatalf("run %d: settle said refunded, ended %v", i, p.Status)
 		}
 		switch p.Status {
 		case store.PaymentStatusCancelled:

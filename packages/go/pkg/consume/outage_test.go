@@ -66,6 +66,9 @@ func committedOffset(t *testing.T, brokers, group, topic string) int64 {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	offsets, err := kadm.NewClient(client).FetchOffsets(ctx, group)
+	if errors.Is(err, kerr.GroupIDNotFound) {
+		return -1
+	}
 	if err != nil {
 		t.Fatalf("fetch committed offsets: %v", err)
 	}

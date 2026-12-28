@@ -41,7 +41,7 @@ import (
 )
 
 const (
-	minioImage = "cgr.dev/chainguard/minio@sha256:cee9a8e35885e93f14b3cb32960e5017aff74e2adfb52ba87c65003b0163886b"
+	minioImage = "cgr.dev/chainguard/minio:latest@sha256:cee9a8e35885e93f14b3cb32960e5017aff74e2adfb52ba87c65003b0163886b"
 	bucket     = "shop-images"
 	png        = "\x89PNG banner"
 )
@@ -57,6 +57,7 @@ func startStorage(t *testing.T) *objects.Minio {
 	if client == nil {
 		t.Fatal("no storage client image in infra/compose/services.yaml")
 	}
+	testkit.RequireDocker(t)
 	run := func(req testcontainers.ContainerRequest) testcontainers.Container {
 		t.Helper()
 		ctr, err := testcontainers.GenericContainer(ctx, testcontainers.GenericContainerRequest{ContainerRequest: req, Started: true})

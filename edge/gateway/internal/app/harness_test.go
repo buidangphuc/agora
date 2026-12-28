@@ -11,7 +11,6 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strconv"
 	"strings"
 	"sync"
@@ -40,7 +39,7 @@ import (
 )
 
 const (
-	redpandaImage     = "docker.redpanda.com/redpandadata/redpanda:v24.3.1"
+	redpandaImage     = "redpandadata/redpanda:v24.3.1@sha256:f2f8bb89f1a0747cc6f86440cb3a0916e981e136e1d72392bab179f73492fb0f"
 	sessionRevokedTyp = "platform.identity.v1.SessionRevoked"
 	serving           = grpc_health_v1.HealthCheckResponse_SERVING
 	notServing        = grpc_health_v1.HealthCheckResponse_NOT_SERVING
@@ -48,18 +47,12 @@ const (
 
 var shared struct {
 	once    sync.Once
-	ctr     *tcredpanda.Container
 	brokers string
-	err     error
 }
 
-func TestMain(m *testing.M) {
-	code := m.Run()
-	if shared.ctr != nil {
-		_ = testcontainers.TerminateContainer(shared.ctr)
-	}
-	os.Exit(code)
-}
+type keepTB struct{ testing.TB }
+
+func (keepTB) Cleanup(func()) {}
 
 func startRedpanda(ctx context.Context) (*tcredpanda.Container, string, error) {
 	ctr, err := tcredpanda.Run(ctx, redpandaImage, tcredpanda.WithAutoCreateTopics())
@@ -86,11 +79,9 @@ func waitBroker(t *testing.T, brokers string) {
 
 func sharedBroker(t *testing.T) string {
 	t.Helper()
-	shared.once.Do(func() {
-		shared.ctr, shared.brokers, shared.err = startRedpanda(context.Background())
-	})
-	if shared.err != nil {
-		t.Fatalf("start redpanda: %v", shared.err)
+	shared.once.Do(func() { shared.brokers = testkit.Redpanda(keepTB{t}) })
+	if shared.brokers == "" {
+		t.Fatal("redpanda is not available")
 	}
 	waitBroker(t, shared.brokers)
 	return shared.brokers
@@ -98,6 +89,7 @@ func sharedBroker(t *testing.T) string {
 
 func ownBroker(t *testing.T) (*tcredpanda.Container, string) {
 	t.Helper()
+	testkit.RequireDocker(t)
 	ctr, brokers, err := startRedpanda(context.Background())
 	if ctr != nil {
 		t.Cleanup(func() { _ = testcontainers.TerminateContainer(ctr) })

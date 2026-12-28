@@ -25,7 +25,7 @@ var (
 )
 
 const (
-	minioImage = "cgr.dev/chainguard/minio@sha256:cee9a8e35885e93f14b3cb32960e5017aff74e2adfb52ba87c65003b0163886b"
+	minioImage = "cgr.dev/chainguard/minio:latest@sha256:cee9a8e35885e93f14b3cb32960e5017aff74e2adfb52ba87c65003b0163886b"
 	bucket     = "kyc-documents"
 	rootUser   = "minioadmin"
 	rootPass   = "minioadmin"
