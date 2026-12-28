@@ -25,7 +25,9 @@ async function show(name: keyof typeof golden) {
   answer(golden[name]);
   const result = await fetchCockpit("session-token");
   if (result.status !== "ok") throw new Error(`status ${result.status}`);
-  render(<CockpitView data={result.data} status="ready" pollMs={5000} />);
+  render(
+    <CockpitView data={result.data} status="ready" pollMs={5000} linkUsers />,
+  );
   return result.data;
 }
 

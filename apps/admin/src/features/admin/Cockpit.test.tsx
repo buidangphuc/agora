@@ -178,7 +178,8 @@ describe("CockpitView with real data", () => {
   it("shows no request rate for a service reporting NO_DATA", () => {
     mockFetch(() => new Promise(() => {}));
     render(
-      <Cockpit linkUsers
+      <Cockpit
+        linkUsers
         initial={{
           ...REAL,
           services: [
@@ -228,7 +229,8 @@ describe("CockpitView with real data", () => {
   it("renders a legitimate zero as 0, not as missing", () => {
     mockFetch(() => new Promise(() => {}));
     render(
-      <Cockpit linkUsers
+      <Cockpit
+        linkUsers
         initial={{ ...REAL, total_orders_24h: 0, total_revenue_24h: 0 }}
       />,
     );

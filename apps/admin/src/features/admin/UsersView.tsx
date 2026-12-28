@@ -147,6 +147,7 @@ export interface UsersViewProps {
   nextCursor: string;
   filters: UserFilters;
   selfId: string;
+  canSetStatus: boolean;
   error?: "unavailable";
   flash: UserFlash | null;
   onSetStatus: (fd: FormData) => Promise<void>;
@@ -157,6 +158,7 @@ export function UsersView({
   nextCursor,
   filters,
   selfId,
+  canSetStatus,
   error,
   flash,
   onSetStatus,
@@ -271,7 +273,8 @@ export function UsersView({
                 <td className="p-2">{u.statusReason}</td>
                 <td className="p-2">{formatVnMinutes(u.statusUntil)}</td>
                 <td className="p-2">
-                  {u.id === selfId ||
+                  {!canSetStatus ||
+                  u.id === selfId ||
                   isWorkAccount(u) ||
                   u.status === "deleted" ||
                   u.status === "unknown" ? null : (

@@ -8,10 +8,10 @@ import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 
-import { KycDocuments } from "./KycDocuments";
+import { KycDocumentCount, KycDocuments } from "./KycDocuments";
 import { KycDocumentTypeText, KycStatusText } from "./KycLabels";
 import { KycRowControls } from "./KycRowControls";
-import type { KycStatus } from "./domain/casesParams";
+import { type KycStatus, kycHref } from "./domain/kycParams";
 
 const FILTERS: { status: KycStatus; label: string }[] = [
   { status: "PENDING", label: "Đang chờ" },
@@ -19,11 +19,8 @@ const FILTERS: { status: KycStatus; label: string }[] = [
   { status: "REJECTED", label: "Bị loại" },
 ];
 
-function href(params: Record<string, string>) {
-  return `/admin/cases?${new URLSearchParams(params).toString()}`;
-}
-
 const columns = (
+  { canOpen, canDecide }: { canOpen: boolean; canDecide: boolean },
   changed: Record<string, string>,
   onChanged: (id: string, error: string) => void,
 ): TableColumn<KycSubmissionView>[] => [
@@ -63,36 +60,48 @@ const columns = (
   {
     key: "docs",
     title: "Tài liệu",
-    render: (it) => (
-      <KycDocuments
-        item={it}
-        changedError={changed[it.id]}
-        onChanged={(error) => onChanged(it.id, error)}
-      />
-    ),
-  },
-  {
-    key: "actions",
-    title: "Thao tác",
     render: (it) =>
-      it.status === "PENDING" ? (
-        <KycRowControls
+      canOpen ? (
+        <KycDocuments
           item={it}
-          documentChanged={it.id in changed}
+          changedError={changed[it.id]}
           onChanged={(error) => onChanged(it.id, error)}
         />
-      ) : null,
+      ) : (
+        <KycDocumentCount item={it} changedError={changed[it.id]} />
+      ),
   },
+  ...(canDecide ? [actions(changed, onChanged)] : []),
 ];
+
+const actions = (
+  changed: Record<string, string>,
+  onChanged: (id: string, error: string) => void,
+): TableColumn<KycSubmissionView> => ({
+  key: "actions",
+  title: "Thao tác",
+  render: (it) =>
+    it.status === "PENDING" ? (
+      <KycRowControls
+        item={it}
+        documentChanged={it.id in changed}
+        onChanged={(error) => onChanged(it.id, error)}
+      />
+    ) : null,
+});
 
 export function KycQueueView({
   items,
   nextCursor,
   status,
+  canOpen,
+  canDecide,
 }: {
   items: KycSubmissionView[];
   nextCursor: string;
   status: KycStatus;
+  canOpen: boolean;
+  canDecide: boolean;
 }) {
   const [changed, setChanged] = useState<Record<string, string>>({});
   return (
@@ -101,7 +110,7 @@ export function KycQueueView({
         {FILTERS.map((f) => (
           <Link
             key={f.status}
-            href={href({ tab: "kyc", status: f.status.toLowerCase() })}
+            href={kycHref(f.status)}
             variant="secondary"
             size="sm"
             aria-current={f.status === status ? "true" : undefined}
@@ -118,7 +127,7 @@ export function KycQueueView({
         ) : (
           <Table<KycSubmissionView>
             caption="Hồ sơ xác minh người bán"
-            columns={columns(changed, (id, error) =>
+            columns={columns({ canOpen, canDecide }, changed, (id, error) =>
               setChanged((c) => ({ ...c, [id]: error })),
             )}
             dataSource={items}
@@ -129,11 +138,7 @@ export function KycQueueView({
       {nextCursor ? (
         <div className="flex justify-end">
           <Link
-            href={href({
-              tab: "kyc",
-              status: status.toLowerCase(),
-              cursor: nextCursor,
-            })}
+            href={kycHref(status, nextCursor)}
             variant="secondary"
             size="sm"
             fullWidth="mobile"

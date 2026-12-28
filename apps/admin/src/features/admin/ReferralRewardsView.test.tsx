@@ -39,7 +39,12 @@ afterEach(cleanup);
 describe("ReferralRewardsView", () => {
   it("lists a held reward with its signals in words and links to both users", () => {
     render(
-      <ReferralRewardsView linkUsers rows={[row()]} nextCursor="20" status="HELD" />,
+      <ReferralRewardsView
+        linkUsers
+        rows={[row()]}
+        nextCursor="20"
+        status="HELD"
+      />,
     );
     const line = screen.getByText("ord-1").closest("tr") as HTMLElement;
     expect(
@@ -83,7 +88,9 @@ describe("ReferralRewardsView", () => {
   });
 
   it("shows an empty queue", () => {
-    render(<ReferralRewardsView linkUsers rows={[]} nextCursor="" status="HELD" />);
+    render(
+      <ReferralRewardsView linkUsers rows={[]} nextCursor="" status="HELD" />,
+    );
     expect(screen.getByText("Không có thưởng nào.")).toBeVisible();
     expect(screen.queryByRole("link", { name: "Trang sau" })).toBeNull();
   });
@@ -94,7 +101,14 @@ describe("ReferralRewardsView", () => {
       ok: true,
       message: "Đã hủy thưởng.",
     });
-    render(<ReferralRewardsView linkUsers rows={[row()]} nextCursor="" status="HELD" />);
+    render(
+      <ReferralRewardsView
+        linkUsers
+        rows={[row()]}
+        nextCursor=""
+        status="HELD"
+      />,
+    );
     await user.click(screen.getByRole("button", { name: "Hủy thưởng" }));
     const dialog = screen.getByRole("dialog");
     const confirm = within(dialog).getByRole("button", {
@@ -121,7 +135,14 @@ describe("ReferralRewardsView", () => {
       ok: false,
       error: "Thưởng này đã được xử lý.",
     });
-    render(<ReferralRewardsView linkUsers rows={[row()]} nextCursor="" status="HELD" />);
+    render(
+      <ReferralRewardsView
+        linkUsers
+        rows={[row()]}
+        nextCursor=""
+        status="HELD"
+      />,
+    );
     await user.click(screen.getByRole("button", { name: "Trả thưởng" }));
     const dialog = screen.getByRole("dialog");
     await user.type(within(dialog).getByLabelText(/Ghi chú/), "ok");

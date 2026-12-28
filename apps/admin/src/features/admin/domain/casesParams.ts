@@ -1,4 +1,4 @@
-const TABS = ["reports", "queue", "kyc", "referral"] as const;
+const TABS = ["reports", "queue", "referral"] as const;
 
 export type CasesTab = (typeof TABS)[number];
 export type CasesStatus = "OPEN" | "ACTIONED" | "DISMISSED";
@@ -27,11 +27,4 @@ export function parseCasesParams(sp: Raw): CasesParams {
     status: status === "ACTIONED" || status === "DISMISSED" ? status : "OPEN",
     cursor: first(sp.cursor).slice(0, MAX_CURSOR),
   };
-}
-
-export type KycStatus = "PENDING" | "VERIFIED" | "REJECTED";
-
-export function parseKycStatus(raw: string | string[] | undefined): KycStatus {
-  const s = first(raw).toUpperCase();
-  return s === "VERIFIED" || s === "REJECTED" ? s : "PENDING";
 }

@@ -2,7 +2,7 @@ import { createSessionMiddleware, newRequestId } from "@fe-platform/session";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-import { guardPath, startPageFor } from "@/domain/areas";
+import { guardPath, movedPage, startPageFor } from "@/domain/areas";
 
 import { logAccess } from "@/lib/access-log";
 import { refreshSession } from "@/lib/gateway/refresh";
@@ -43,6 +43,15 @@ export async function middleware(req: NextRequest) {
   const requestId = newRequestId();
   logAccess(req, requestId);
   const res = await session(req, requestId);
+  const redirectTo = (target: string) => {
+    const redirected = NextResponse.redirect(new URL(target, req.url));
+    for (const cookie of res.cookies.getAll()) {
+      redirected.cookies.set(cookie);
+    }
+    return redirected;
+  };
+  const moved = movedPage(req.nextUrl.pathname, req.nextUrl.searchParams);
+  if (moved) return redirectTo(moved);
   const name = sessionCookieNames(req.headers).access;
   const token = res.cookies.get(name)?.value || req.cookies.get(name)?.value;
   const scopes = scopesOf(token);
@@ -57,9 +66,8 @@ export async function middleware(req: NextRequest) {
     deny: "/forbidden",
     unassigned: "/no-permission",
   }[access];
-  const denied = api
-    ? NextResponse.json({ error: "forbidden" }, { status: 403 })
-    : NextResponse.redirect(new URL(target, req.url));
+  if (!api) return redirectTo(target);
+  const denied = NextResponse.json({ error: "forbidden" }, { status: 403 });
   for (const cookie of res.cookies.getAll()) {
     denied.cookies.set(cookie);
   }

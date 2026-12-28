@@ -137,9 +137,7 @@ describe("UsersPage", () => {
     vi.mocked(getPrincipal).mockReturnValue(buyer);
     render(await UsersPage({ searchParams: Promise.resolve({}) }));
     expect(
-      screen.getByText(
-        "Tài khoản của bạn không có quyền xem trang này.",
-      ),
+      screen.getByText("Tài khoản của bạn không có quyền xem trang này."),
     ).toBeInTheDocument();
   });
 

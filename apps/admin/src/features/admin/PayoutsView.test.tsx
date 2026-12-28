@@ -43,13 +43,15 @@ const row = (over: Partial<PayoutRow> = {}): PayoutRow => ({
 });
 
 const show = (rows: PayoutRow[], extra = {}) =>
-  render(<PayoutsView
+  render(
+    <PayoutsView
       rows={rows}
       nextCursor=""
       status="PENDING"
       linkUsers
       {...extra}
-    />);
+    />,
+  );
 
 const button = (name: string) => screen.getByRole("button", { name });
 const press = (name: string) => fireEvent.click(button(name));

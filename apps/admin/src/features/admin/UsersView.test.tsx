@@ -37,6 +37,7 @@ describe("UsersView staff rows", () => {
         nextCursor=""
         filters={{ query: "", status: undefined, cursor: "" }}
         selfId="admin-1"
+        canSetStatus
       />,
     );
     const rows = screen.getAllByTestId("users-row");

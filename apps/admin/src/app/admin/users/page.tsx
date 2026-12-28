@@ -2,12 +2,11 @@ import type { Metadata } from "next";
 
 import { Users } from "@/features/admin/Users";
 import { parseUserFilters } from "@/features/admin/domain/userFilters";
+import { OrderForbidden } from "@/features/orders/OrderRefusal";
 import { requirePermission } from "@/lib/gateway/permission";
 import { getToken } from "@/lib/gateway/session";
 import { listUsers } from "@/lib/gateway/users";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
-import { LinkButton } from "@fe-platform/ui/adapters/LinkButton";
-import { Result } from "@fe-platform/ui/adapters/Result";
 
 export const metadata: Metadata = {
   title: "Quản lý người dùng",
@@ -19,37 +18,20 @@ export const dynamic = "force-dynamic";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
-function Forbidden({ subTitle }: { subTitle: string }) {
-  return (
-    <Result
-      status="403"
-      title="Cần tài khoản Quản trị"
-      subTitle={subTitle}
-      extra={<LinkButton href="/">Quay lại trang chủ</LinkButton>}
-    />
-  );
-}
-
-// Same gate order as the audit page. The scope decode only gates rendering;
-// the gateway enforces `admin` on the data itself.
 export default async function UsersPage({
   searchParams,
 }: {
   searchParams: Promise<SearchParams>;
 }) {
   const sp = await searchParams;
-  const { principal, allowed } = requirePermission("admin");
+  const { principal, allowed } = requirePermission("user.view");
   const token = getToken();
   if (!principal || !token) {
     redirectGuestToLogin("/admin/users", sp);
     return null;
   }
 
-  if (!allowed) {
-    return (
-      <Forbidden subTitle="Tài khoản của bạn không có quyền admin để quản lý người dùng." />
-    );
-  }
+  if (!allowed) return <OrderForbidden />;
 
   const filters = parseUserFilters(sp);
   const result = await listUsers(filters, filters.cursor);
@@ -57,11 +39,8 @@ export default async function UsersPage({
     redirectGuestToLogin("/admin/users", sp);
     return null;
   }
-  if (result.status === "forbidden") {
-    return (
-      <Forbidden subTitle="Gateway từ chối quyền admin cho phiên đăng nhập này." />
-    );
-  }
+  if (result.status === "forbidden") return <OrderForbidden />;
+  const canSetStatus = principal.scopes.includes("user.set_status");
   if (result.status === "ok") {
     return (
       <Users
@@ -69,6 +48,7 @@ export default async function UsersPage({
         nextCursor={result.nextCursor}
         filters={filters}
         selfId={principal.id}
+        canSetStatus={canSetStatus}
       />
     );
   }
@@ -78,6 +58,7 @@ export default async function UsersPage({
       nextCursor=""
       filters={filters}
       selfId={principal.id}
+      canSetStatus={canSetStatus}
       error="unavailable"
     />
   );

@@ -8,7 +8,7 @@ import {
   kycRejectReasonText,
 } from "@fe-platform/contract/views/kyc";
 
-import type { KycStatus } from "./domain/casesParams";
+import type { KycStatus } from "./domain/kycParams";
 
 const STATUS_LABELS: Record<KycStatus, string> = {
   PENDING: "Chờ duyệt",

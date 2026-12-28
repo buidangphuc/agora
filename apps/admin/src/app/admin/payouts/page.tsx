@@ -45,6 +45,7 @@ export default async function PayoutsPage({
     );
   }
 
+  const linkUsers = principal.scopes.includes("user.view");
   const { status, cursor } = parsePayoutParams(sp);
   const result = await listPayouts(status, cursor);
   if (result.status === "unauthenticated") {
@@ -62,6 +63,7 @@ export default async function PayoutsPage({
         rows={[]}
         nextCursor=""
         status={status}
+        linkUsers={linkUsers}
         error="Không tải được danh sách yêu cầu rút tiền. Vui lòng thử lại sau."
       />
     );
@@ -71,6 +73,7 @@ export default async function PayoutsPage({
       rows={result.rows}
       nextCursor={result.nextCursor}
       status={status}
+      linkUsers={linkUsers}
     />
   );
 }

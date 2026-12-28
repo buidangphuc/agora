@@ -95,7 +95,10 @@ export default async function CockpitPage(props?: {
   const flagText = (Array.isArray(rawFlag) ? rawFlag[0] : rawFlag) ?? "";
   return (
     <>
-      <Cockpit initial={result.status === "ok" ? result.data : null} />
+      <Cockpit
+        initial={result.status === "ok" ? result.data : null}
+        linkUsers={principal.scopes.includes("user.view")}
+      />
       <InsightsSection
         insights={insights}
         params={params}
