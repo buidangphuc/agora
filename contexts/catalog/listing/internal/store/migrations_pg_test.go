@@ -164,11 +164,11 @@ func TestTheShopMigrationMarksHeldSellers(t *testing.T) {
 	pool := openPool(t.Context(), t, db.Owner)
 	runMigrationFile(t, pool, "0002_shops.down.sql")
 	for _, q := range []string{
-		`INSERT INTO listings (id, title, currency, status, seller_id, held_prior_status, moderation_reason_code)
-			VALUES ('l-held', 't', 'VND', 'held', 'held-seller', 'published', 'seller_enforcement')`,
-		`INSERT INTO listings (id, title, currency, status, seller_id) VALUES ('l-active', 't', 'VND', 'published', 'active-seller')`,
-		`INSERT INTO listings (id, title, currency, status, seller_id, moderation_reason_code)
-			VALUES ('l-rejected', 't', 'VND', 'rejected', 'rejected-seller', 'prohibited_item')`,
+		`INSERT INTO listings (id, title, price, currency, status, seller_id, held_prior_status, moderation_reason_code)
+			VALUES ('l-held', 't', 1, 'VND', 'held', 'held-seller', 'published', 'seller_enforcement')`,
+		`INSERT INTO listings (id, title, price, currency, status, seller_id) VALUES ('l-active', 't', 1, 'VND', 'published', 'active-seller')`,
+		`INSERT INTO listings (id, title, price, currency, status, seller_id, moderation_reason_code)
+			VALUES ('l-rejected', 't', 1, 'VND', 'rejected', 'rejected-seller', 'prohibited_item')`,
 		`INSERT INTO seller_status_applied (user_id, changed_at) VALUES ('held-seller', now()), ('active-seller', now()), ('rejected-seller', now())`,
 	} {
 		if _, err := pool.Exec(t.Context(), q); err != nil {
@@ -198,7 +198,7 @@ func TestTheShopMigrationMarksHeldSellers(t *testing.T) {
 	}
 	for _, q := range []string{
 		`INSERT INTO seller_status_applied (user_id, changed_at) VALUES ('new-seller', now())`,
-		`INSERT INTO listings (id, title, currency, status, seller_id) VALUES ('l-new', 't', 'VND', 'draft', 'new-seller')`,
+		`INSERT INTO listings (id, title, price, currency, status, seller_id) VALUES ('l-new', 't', 1, 'VND', 'draft', 'new-seller')`,
 		`INSERT INTO bundles (id, seller_id, title, listing_ids, bundle_price) VALUES ('b-new', 'new-seller', 't', '{}', 1)`,
 	} {
 		if _, err := pool.Exec(t.Context(), q); err != nil {

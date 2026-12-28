@@ -42,7 +42,8 @@ Callers (root compose): `gateway` (`UPSTREAM_LISTING_ADDR`), `order`, `promotion
 | Produces | `listing.events` (`KAFKA_LISTING_TOPIC`) | `platform.listing.v1.ListingChanged` (`CHANGE_TYPE_CREATED/UPDATED/DELETED`) in a `platform.events.v1.EventEnvelope` | listing id |
 | Produces | `listing.events` | `platform.listing.v1.ListingStockChanged` in a `platform.events.v1.EventEnvelope` | listing id |
 | Consumes | `identity.events` (`KAFKA_IDENTITY_TOPIC`, group `KAFKA_IDENTITY_GROUP`, DLQ `identity.events.dlq`) | `platform.identity.v1.UserStatusChanged` (holds or restores the seller's listings) | user id |
-| Consumes | `identity.events` (own group `KAFKA_ERASURE_GROUP`, DLQ `identity.events.listing.dlq`) | `platform.identity.v1.UserErased` (erases the seller's listings, storefront and bundles, and marks the seller) | user id |
+| Consumes | `shop.events` (`KAFKA_SHOP_TOPIC`, group `KAFKA_SHOP_GROUP`, from the start, DLQ `shop.events.listing.dlq`) | `platform.shop.v1.ShopChanged` (copies the shop and gives the seller's unlinked listings and bundles its id) and `ShopErased` (deletes the copy and featured products) | shop id |
+| Consumes | `identity.events` (own group `KAFKA_ERASURE_GROUP`, DLQ `identity.events.listing.dlq`) | `platform.identity.v1.UserErased` (erases the seller's listings, storefront, bundles and shop copy, and marks the seller) | user id |
 
 `ListingChanged` is emitted on Create/Update/Delete, on `ModerateListing`, and for every listing that `UserStatusChanged` holds or restores (UPDATED) or `UserErased` deletes (DELETED); an update's stock delta is announced by its `ListingChanged`, which carries the stock as stored after the delta. `ListingStockChanged` is written to the outbox inside every reserve, release and TTL-sweep transaction that changes stock: one per affected listing, with the listing's stock after the change and only the variants that changed. The transaction holds the row lock of the listing (the sweep locks its listings in id order) until it commits, also when only a variant changes, so the event with the newest `occurred_at` carries the stored stock. Idempotent no-ops (repeat reserve, repeated or unknown release, commit) emit nothing.
 
@@ -97,6 +98,8 @@ Read in `internal/config/config.go` (struct tags are the source of truth). `make
 | `KAFKA_IDENTITY_TOPIC` | `identity.events` |
 | `KAFKA_IDENTITY_GROUP` | `listing.identity` |
 | `KAFKA_ERASURE_GROUP` | `listing.erasure` |
+| `KAFKA_SHOP_TOPIC` | `shop.events` |
+| `KAFKA_SHOP_GROUP` | `listing.shop` |
 | `OUTBOX_POLL_INTERVAL` | `1s` (Go duration) |
 | `OUTBOX_BATCH_SIZE` | `100` |
 | `OUTBOX_CLAIM_LOCK` | `60s` (Go duration) |

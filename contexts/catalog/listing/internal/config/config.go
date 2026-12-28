@@ -40,6 +40,8 @@ type Events struct {
 	IdentityTopic string `env:"KAFKA_IDENTITY_TOPIC" default:"identity.events"`
 	IdentityGroup string `env:"KAFKA_IDENTITY_GROUP" default:"listing.identity"`
 	ErasureGroup  string `env:"KAFKA_ERASURE_GROUP" default:"listing.erasure"`
+	ShopTopic     string `env:"KAFKA_SHOP_TOPIC" default:"shop.events"`
+	ShopGroup     string `env:"KAFKA_SHOP_GROUP" default:"listing.shop"`
 }
 
 type Reservation struct {

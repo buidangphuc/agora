@@ -196,6 +196,17 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		return err
 	}
 
+	shopClient, err := kafkax.NewConsumerClient(s.Kafka, s.Events.ShopGroup, []string{s.Events.ShopTopic}, kgo.AllowAutoTopicCreation())
+	if err != nil {
+		return err
+	}
+	stack.Push(kafkax.Closer(shopClient))
+	shops := events.NewShopConsumer(repo)
+	shopConsumer, err := consume.NewConsumer(shopClient, shops.Handle, wrapDLQ(pub), consumerOptions(s.Events.ShopTopic+".listing.dlq", fp, logger))
+	if err != nil {
+		return err
+	}
+
 	relay := lifecycle.Func(func(ctx context.Context) error {
 		err := relayer.Run(ctx)
 		drainCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), closeGrace)
@@ -221,5 +232,5 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		OnShutdown:    []func(){health.Drain},
 		Closers:       []func(context.Context) error{stack.Close},
 		Logger:        logger,
-	}, health, lifecycle.StopAfter(grpcx.Serve(srv, s.GRPC), relay, sweep, purge, consumer, erasureConsumer))
+	}, health, lifecycle.StopAfter(grpcx.Serve(srv, s.GRPC), relay, sweep, purge, consumer, erasureConsumer, shopConsumer))
 }

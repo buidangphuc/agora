@@ -76,6 +76,8 @@ func domainSettings(port int, url, brokers string) config.Settings {
 			ListingTopic:  listingTopic,
 			IdentityTopic: identityTopic,
 			IdentityGroup: "listing.identity",
+			ShopTopic:     shopTopic,
+			ShopGroup:     "listing.shop",
 		},
 		Reservation: config.Reservation{TTL: "15m", SweepInterval: "200ms"},
 		Upstream:    config.Upstream{AuditAddr: "127.0.0.1:1", AIAddr: "127.0.0.1:1", AITimeoutSeconds: 2},
