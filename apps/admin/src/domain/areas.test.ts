@@ -3,7 +3,13 @@ import { join, relative } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { PAGES, landingFor, menuFor, startPageFor } from "./areas";
+import {
+  PAGES,
+  guardPath,
+  landingFor,
+  menuFor,
+  startPageFor,
+} from "./areas";
 
 const APP = join(__dirname, "../app");
 const VISITOR = ["listing.read", "search:read"];
@@ -53,6 +59,14 @@ describe("the areas of the admin app", () => {
     expect(hrefs(orders)).toEqual(["/admin/orders", "/admin/cod-flags"]);
     expect(startPageFor(orders)).toBe("/admin/orders");
     expect(menuFor(orders).map((a) => a.area)).toEqual(["Đơn hàng"]);
+  });
+
+  it("a shop member starts on the shops", () => {
+    const shop = [...VISITOR, "shop.view"];
+    expect(hrefs(shop)).toEqual(["/admin/shops"]);
+    expect(startPageFor(shop)).toBe("/admin/shops");
+    expect(menuFor(shop).map((a) => a.area)).toEqual(["Cửa hàng"]);
+    expect(guardPath("/admin/shops", voucher)).toBe("deny");
   });
 
   it("the owner sees every area", () => {
