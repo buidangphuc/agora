@@ -15,7 +15,7 @@ State on 2026-12-26:
 | Scenarios with a machine-readable contract (`FEATURES.yaml`) | **9,344**: 271 `automated` end to end, 9,073 `not-testable` end to end (proven by unit or integration tests) |
 | End-to-end suite | **176** scenarios in **146** `.feature` files, 7 of them in the operations suite; run in a parallel and a serial part |
 | Environments | `dev` and `staging` on a local kind cluster, each with all **18** services of the chart; there is no prod |
-| Gates | **10** default gate jobs and two on request; reviewer checklists for the spec, task and feature gates, based on published standards |
+| Gates | CI per part before a push; **10** jobs of `ci_local.sh` and two more by hand; reviewer checklists for the spec, task and feature gates, based on published standards |
 
 Process source of truth: [`ASDLC-v2.md`](ASDLC-v2.md); where this page differs, that file wins. One-page start:
 [`docs/ONBOARDING.md`](../ONBOARDING.md).
@@ -30,14 +30,14 @@ predictable ways:
 
 | Failure mode | What it looks like | Where ASDLC v2 stops it |
 |---|---|---|
-| Layer drift | A service exists but is missing from compose, the port map or the context map; a call between units is not declared; a second copy of a `.proto` file | `repo_doctor` (gate job `repo`) + the `drift-check` hook |
+| Layer drift | A service exists but is missing from compose, the port map or the context map; a call between units is not declared; a second copy of a `.proto` file | `repo_doctor` (job `repo`, by hand) + the `drift-check` hook |
 | Boundary violations | The frontend calls a service directly; a service reads another service's DB | `AGENTS.md` rules + `contract-boundary-reviewer`, routed by path glob |
-| Contract forks | Generated code edited by hand to "make it compile" | `guard-generated` hook; `buf lint`/`breaking` (gate job `proto`) |
+| Contract forks | Generated code edited by hand to "make it compile" | `guard-generated` hook; `buf lint`/`breaking` (CI of `contracts`) |
 | Vague requirements | Specs that cannot be tested or contradict another team's change | EARS lint, Spec gate (ISO 29148), `cross_change_check`, **human lock** before build |
-| Tests written to match the code | Green suites that were never red | Test author ≠ implementer (`guard-tests` hook) + **red-first proof** (gate job `tdd`) |
+| Tests written to match the code | Green suites that were never red | Test author ≠ implementer (`guard-tests` hook) + **red-first proof** (job `tdd`, by hand) |
 | Tests that test mocks | Green suites that never touch the system | `no_self_mock.py`; black-box e2e on the real stack |
 | Reviewer fatigue | One LLM pass over a whole diff misses things | Per-question checklist gates, script first, LLM only for what is uncertain |
-| Unproven releases | Pods run, but the shop does not work | A promotion to `staging` is healthy only after the e2e of its services; an unhealthy or red release is replaced by the last healthy one |
+| Unproven releases | Pods run, but the shop does not work | A release to `dev` is followed by the e2e of its services, and a red one is fixed forward; a promotion to `staging` is healthy only after it. An unhealthy release is replaced by the last healthy one |
 
 ## 2. The lifecycle (10 phases)
 
@@ -55,8 +55,8 @@ flowchart LR
   B --> V["5 · Verify<br/>gate"]
   V --> R{"6 · Review<br/>Feature gate"}
   R --> M["7 · Integrate<br/>draft PR · archive ·<br/>the owner merges"]
-  M --> CI["8 · Release<br/>CI: test, build,<br/>keep the green build"]
-  CI -- "form or deploy.py" --> DEV["dev<br/>healthy in ArgoCD"]
+  M --> CI["8 · Release<br/>CI: build,<br/>keep the green build"]
+  CI -- "by itself" --> DEV["dev<br/>healthy, then e2e"]
   DEV -- "form or deploy.py" --> ST["staging: pending<br/>same commit and settings"]
   ST --> E{"e2e of the released services<br/>over the public hosts"}
   E -- "red twice" --> BACK["last healthy<br/>releases come back"]
@@ -72,14 +72,14 @@ flowchart LR
 | 2 | Specify | `openspec/changes/<slice>/` with NFR, Data classification, Threat model, EARS delta spec | strict validate, `spec_lint`, `cross_change_check`, Spec gate, **human signs `LOCK.md`** | `team-spec-author` ×N, `spec-quality-reviewer`, `spec-clarify` |
 | 3 | Plan | code track per unit + e2e track | write-sets disjoint; a proto change lands first, alone | `validate_plan.py` |
 | 4 | Build | e2e red → per task: unit red → code → green → e2e green | Task gate per task | skill `feature-run` (`e2e-author` → `test-author` → `implementer` → `task-reviewer`) |
-| 5 | Verify | summary of the gate, run on this machine before the PR | every default job green, no unexpected SKIP | `tools/asdlc/ci_local.sh` ([jobs](ci.md)) |
+| 5 | Verify | the result `ci` of the pushed commit | every job of the changed parts green | `python3 tools/ci/push.py --github` ([ci.md](ci.md)) |
 | 6 | Review | verdict table per `FEATURES.yaml` entry | Feature gate: every entry passes | `feature-reviewer` (+ `privacy-reviewer` when routing flags PII) |
-| 7 | Integrate | draft PR with the results of the gate and the e2e; change archived; one fix = one commit | full e2e green; the owner merges | the owner: merge; `openspec archive` |
-| 8 | Release | green build in `ci/builds`, then a release file per context in `dev` and in `staging` | the readiness questions (SRE PRR) in the skill; `dev` healthy; in `staging` the e2e of the released services green; rollback tried once | the CI builds after the merge; skill `release`, the form `deploy` or `tools/devenv/deploy.py <env> <context>` ([release.md](release.md)) |
+| 7 | Integrate | draft PR with the results of the CI and the e2e; change archived; one fix = one commit | full e2e green; the owner merges | the owner: merge; `openspec archive` |
+| 8 | Release | green build in `ci/builds`, then a release file per context in `dev` and in `staging` | the readiness questions (SRE PRR) in the skill; `dev` healthy and its e2e green; in `staging` the e2e of the released services green; rollback tried once | the CI builds and releases `dev` after the merge; skill `release`, the form `deploy` or `tools/devenv/deploy.py <env> <context>` ([release.md](release.md)) |
 | 9 | Operate | health, logs, runbooks | the release stays Healthy; no release is `pending` | `make -C infra/cluster status`, `incident-triager` (read-only), [`docs/runbooks/`](../runbooks) |
 | 10 | Learn | proposed `AGENTS.md` / ADR diffs from incidents and metrics | human approves | `tools/asdlc/metrics.py` vs `metrics/baseline.json` |
 
-**Red-first proof** (`tools/asdlc/red_first.sh`, gate job `tdd`): new unit/integration tests are
+**Red-first proof** (`tools/asdlc/red_first.sh`, job `tdd`, by hand): new unit/integration tests are
 copied onto the merge-base and must **fail** there, then **pass** at HEAD. For e2e the proof is
 commit order: the `.feature`/steps commit must precede the first implementation commit.
 
@@ -87,8 +87,8 @@ commit order: the `.feature`/steps commit must precede the first implementation 
 
 Every rule of the lifecycle, what enforces it and what happens when it is broken. "Nothing: discipline" means that no script, test or hook
 notices: the person or agent must know the rule. "Reviewer" is a reviewer agent; its verdict counts only when somebody starts it. A job name is a
-job of `tools/asdlc/ci_local.sh`; a red job makes the gate red. Tests without a folder are in `tools/asdlc/tests`, those marked (g) in
-`infra/gitops/tests`; both run in the gate (`tests-asdlc`, `repo`). Change a rule and its row here in the same PR.
+job of `tools/asdlc/ci_local.sh`, which runs only by hand: nothing stops a push when somebody does not run it. Tests without a folder are in `tools/asdlc/tests`, those marked (g) in
+`infra/gitops/tests`; no CI runs them (jobs `tests-asdlc`, `repo`). Change a rule and its row here in the same PR.
 The git hooks are on after `tools/githooks/install.sh`; a Claude Code session runs it at its start. "Agents only" means that a person in a terminal is not stopped.
 
 ### Phase 1: Initiative
@@ -96,7 +96,7 @@ The git hooks are on after `tools/githooks/install.sh`; a Claude Code session ru
 | Rule | Enforced by | When broken |
 |---|---|---|
 | Work starts from a plan that the owner approved | start conditions of the skill `wave-build`; `initiative-build` needs a signed `LOCK.md` | the skill stops |
-| A slice has an owner, an acyclic `depends_on`, and `uses` that another slice or the contract provides | `cross_change_check.py` (`specs`) | red job |
+| A slice has an owner, an acyclic `depends_on`, and `uses` that another slice or the contract provides | `cross_change_check.py` (`specs`, by hand) | red job, when run |
 | `00-spec.md` has a `## Locked` line and no `[UNRESOLVED]` | `validate_plan.py` (`repo`, only for plans with `slices.yaml`) | red job |
 | A package of a wave names goal, steps, proof, dependencies and touched files | nothing: discipline | lanes collide, or nobody can say when it is done |
 | At most 3 open changes (`solo`), 5 (`team`) | nothing: discipline; `asdlc_config.py` checks only that the number is valid | open changes pile up and age |
@@ -108,19 +108,19 @@ The git hooks are on after `tools/githooks/install.sh`; a Claude Code session ru
 | Rule | Enforced by | When broken |
 |---|---|---|
 | Changed behaviour starts with an OpenSpec change | the hook `pre-push` prints a note when code of a unit changed without one; it blocks nothing | the specs describe another system |
-| A change is valid, and its proposal has NFR, Data classification and Threat model | `openspec validate --strict`, `spec_lint.py` (`specs`) | red job |
-| A requirement says SHALL or MUST and has a scenario with WHEN and THEN; an added one has an error scenario | `spec_lint.py` (`specs`) | red job |
+| A change is valid, and its proposal has NFR, Data classification and Threat model | `openspec validate --strict`, `spec_lint.py` (`specs`, by hand) | red job, when run |
+| A requirement says SHALL or MUST and has a scenario with WHEN and THEN; an added one has an error scenario | `spec_lint.py` (`specs`, by hand) | red job, when run |
 | A scenario is testable in one way only | `spec-quality-reviewer`, skill `spec-clarify` | back to the author; after 3 rounds a human decides |
-| No two slices change one requirement | `cross_change_check.py` (`specs`) | red job |
+| No two slices change one requirement | `cross_change_check.py` (`specs`, by hand) | red job, when run |
 | A scenario has the lowest test level that can prove it | nothing: discipline (levels: `openspec/config.yaml`) | slow e2e that proves what a unit test can |
-| Every scenario has a `FEATURES.yaml` entry with an e2e or a named lower test | `spec_sync.py --strict` (`specs`), when all tasks are ticked or the change is archived | red job |
+| Every scenario has a `FEATURES.yaml` entry with an e2e or a named lower test | `spec_sync.py --strict` (`specs`, by hand), when all tasks are ticked or the change is archived | red job, when run |
 | Initiative route: the spec does not change after the lock | digest in `LOCK.md`, checked by the skill `initiative-build` | the build does not start; the owner signs again |
 
 ### Phase 3: Plan
 
 | Rule | Enforced by | When broken |
 |---|---|---|
-| Packets or lanes of one wave write different files | `validate_plan.py` (`repo`) for initiatives; the integrator for waves | red job; in a wave, merge conflicts |
+| Packets or lanes of one wave write different files | `validate_plan.py` (`repo`, by hand) for initiatives; the integrator for waves | red job, when run; in a wave, merge conflicts |
 | A contract change lands first and alone | order of `initiative-build`; else nothing: discipline | consumers build against a contract that still moves |
 | Every task names the tests that prove it | `validate_plan.py` wants a `## Verify` section in a packet; else nothing: discipline | red job; else a task without proof |
 
@@ -128,32 +128,32 @@ The git hooks are on after `tools/githooks/install.sh`; a Claude Code session ru
 
 | Rule | Enforced by | When broken |
 |---|---|---|
-| A new test fails at the base and passes at the head; changed code has a test | `red_first.sh` (`tdd`) | red job |
-| The e2e files are committed before the first code commit | `red_first.sh` (`tdd`) | red job; only a rewrite of the branch repairs it |
-| A test that only follows a dependency or a move has the trailer `Red-First-Exempt: <glob> -- <reason>` | `red_first.sh` (`tdd`) | red job, "green at base" |
+| A new test fails at the base and passes at the head; changed code has a test | `red_first.sh` (`tdd`, by hand) | red job, when run |
+| The e2e files are committed before the first code commit | `red_first.sh` (`tdd`, by hand) | red job, when run; only a rewrite of the branch repairs it |
+| A test that only follows a dependency or a move has the trailer `Red-First-Exempt: <glob> -- <reason>` | `red_first.sh` (`tdd`, by hand) | red job, when run, "green at base" |
 | Initiative route: the implementer changes no test | hook `.claude/hooks/guard-tests.sh` | the call is blocked; a script that writes a test is not noticed |
 | Wave route: every changed assertion is listed in the report | the reviewer of the lane | a weaker test hides a defect |
-| No test mocks a service of our own | `no_self_mock.py` (`tdd`) | red job |
-| Every e2e scenario outside `@ops` has an `automated` entry with `covered_by` | `e2e/scripts/features.py --strict` (`features`) | red job |
-| An app entry with `covered_by` names a backend unit besides `gateway`, or sets `no_backend: true` | `features.py --strict` (`features`) | red job |
-| `services` names the units whose behaviour the scenario checks, not those that only prepare it ([rule](../../e2e/docs/FEATURE_MANIFEST.md)) | `feature-reviewer` | a promotion skips the scenario, and a broken release counts as healthy |
-| A line of `e2e/not-on-the-cluster.yaml` names a real scenario and a reason | `features.py --strict` (`features`) | red job |
-| That reason is proven by a run in `staging` or by the code | `feature-reviewer` | the scenario never runs in `staging`, and nobody misses it |
-| A scenario creates its data through the API and uses only public hosts: no docker, SQL or Kafka | nothing: discipline (`e2e/AGENTS.md`) | green on compose, red at the promotion |
-| A scenario that stops or reconfigures a service is in `features/ops` with `@ops` | `e2e/scripts/tests/test_ops_suite.py`: folder and marker agree; that it belongs there: discipline | red job; else it breaks `staging` for the others |
-| Generated code is not edited | hook `guard-generated.sh`, agents only; the gate generates it again | the call is blocked; a manual edit is lost |
-| `.proto` files are only in `contracts` | `repo_doctor.py` (`repo`) | red job |
-| A contract change is additive | `buf breaking` (`proto`) | red job |
-| A call between units is declared in `units.yaml` | `repo_doctor.py` (`repo`), `test_config_agreement.py` (g) | red job |
-| A service uses only its own database | `repo_doctor.py` compares the database names; code: `contract-boundary-reviewer` | red job; else hidden coupling |
-| A context uses no code of another context | `tools/devenv/pipeline.py check` (`repo`) | red job |
+| No test mocks a service of our own | `no_self_mock.py` (`tdd`, by hand) | red job, when run |
+| Every e2e scenario outside `@ops` has an `automated` entry with `covered_by` | `e2e/scripts/features.py --strict` (`features`, by hand) | red job, when run |
+| An app entry with `covered_by` names a backend unit besides `gateway`, or sets `no_backend: true` | `features.py --strict` (`features`, by hand) | red job, when run |
+| `services` names the units whose behaviour the scenario checks, not those that only prepare it ([rule](../../e2e/docs/FEATURE_MANIFEST.md)) | `feature-reviewer` | a release skips the scenario, and a broken release is not noticed |
+| A line of `e2e/not-on-the-cluster.yaml` names a real scenario and a reason | `features.py --strict` (`features`, by hand) | red job, when run |
+| That reason is proven by a run on the cluster or by the code | `feature-reviewer` | the scenario never runs on the cluster, and nobody misses it |
+| A scenario creates its data through the API and uses only public hosts: no docker, SQL or Kafka | nothing: discipline (`e2e/AGENTS.md`) | green on compose, red on `dev` |
+| A scenario that stops or reconfigures a service is in `features/ops` with `@ops` | `e2e/scripts/tests/test_ops_suite.py`: folder and marker agree; that it belongs there: discipline; by hand | red job, when run; else it breaks `dev` for the others |
+| Generated code is not edited | hook `guard-generated.sh`, agents only; the CI generates the stubs again | the call is blocked; a manual edit is lost |
+| `.proto` files are only in `contracts` | `repo_doctor.py` (`repo`, by hand) | red job, when run |
+| A contract change is additive | `buf lint`, `buf breaking` in the CI of `contracts` | red job |
+| A call between units is declared in `units.yaml` | `repo_doctor.py` (`repo`, by hand), `test_config_agreement.py` (g) | red job, when run |
+| A service uses only its own database | `repo_doctor.py` compares the database names; code: `contract-boundary-reviewer` | red job, when run; else hidden coupling |
+| A context uses no code of another context | `tools/devenv/pipeline.py check` (`repo`, by hand) | red job, when run |
 | The apps call only the gateway, and the gateway holds no business logic | `contract-boundary-reviewer` | blocking finding |
 | An RPC with protected data has a scope gate | `auth-scope-reviewer` | blocking finding; without the review, open data |
 | An admin mutation writes its audit event first and fails closed | nothing across services: tests of each unit, reviewer | an admin action without a trace |
-| A merged migration never changes; a new one has the next number and only safe SQL | `sql_check.py` (`repo`) | red job |
+| A merged migration never changes; a new one has the next number and only safe SQL | `sql_check.py` (`repo`, by hand) | red job, when run |
 | The previous image still runs after a migration | nothing: discipline; question a of the skill `release` | a rollback or a red promotion starts old code on a schema that it cannot use |
-| A new setting is in config, compose and chart | `test_config_agreement.py` (g) | red job |
-| Mock data only for `payment`, and no real money | `test_no_deployed_manifest_sets_reflection_or_mock_data` (g); the strict mode of the Go SDK | red job; the service does not start |
+| A new setting is in config, compose and chart | `test_config_agreement.py` (g), by hand | red job, when run |
+| Mock data only for `payment`, and no real money | `test_no_deployed_manifest_sets_reflection_or_mock_data` (g); the strict mode of the Go SDK, by hand | red job, when run; the service does not start |
 | A new service is complete | table in the skill [`new-go-service`](../../.claude/skills/new-go-service/SKILL.md), step 9 | see there |
 | READMEs and docs say what the code does | `repo_doctor.py` only for env tables and the port table; else the skill `docs-sync`: discipline | the next agent follows a wrong text |
 
@@ -161,13 +161,15 @@ The git hooks are on after `tools/githooks/install.sh`; a Claude Code session ru
 
 | Rule | Enforced by | When broken |
 |---|---|---|
-| The gate is green on the commit that is pushed: all default jobs, or `specs`, `features` and `repo` for documents | git hook `tools/githooks/pre-push`, `gate_stamp.sh`; `ci_local.sh` notes each result for the commit of a clean tree | the push is refused and names the jobs. A commit whose subject starts with `wip` is a backup and passes |
+| The CI is green on the commit that is pushed to GitHub; documents need nothing | git hook `tools/githooks/pre-push`, `gate_stamp.sh`; `tools/ci/push.py` writes the result | the push is refused. A commit whose subject starts with `wip` is a backup and passes |
 | The hooks stay on | hook `.claude/hooks/guard-flow.py`, agents only | the call is blocked; only the owner can skip them |
-| A SKIP is no proof: `buf`, `gitleaks` or `trivy` was missing | `pre-push` accepts only `SKIP (no unit selected)` | the push is refused |
-| A unit named in `UNITS` is tested | `ci_local.sh` | FAIL for that name |
-| The counts of units, scenarios and routed files do not fall | `tools/asdlc/floor.yaml`, read by `units.py`, `features.py` and `asdlc_config.py` | red job; lower the floor only in the commit that deletes |
-| A renamed, moved or deleted test changes its `VERIFIED BY` line in the same PR | `spec_proofs.py` (`repo`) | red job |
-| No secret in git, no fixable HIGH or CRITICAL finding | gitleaks, trivy (`security`); `test_no_literal_secret_in_committed_values` (g) | red job |
+| The checks of each changed part are green: format, lint, types, tests without a store; shared code compiles the rest | `ci.yaml` of each part, `tools/ci/parts.py` | red job |
+| Tests that need Postgres or Kafka run when SQL, locks, migrations or money change | nothing: by hand ([ci.md](ci.md#tests-that-need-a-store)) | the fault reaches `dev`; e2e may miss it |
+| Every third-party image has a digest and one version | `tools/ci/images.py check`, the first job of the CI | red run |
+| The counts of units, scenarios and routed files do not fall | `tools/asdlc/floor.yaml`, read by `units.py`, `features.py` and `asdlc_config.py`; nothing: by hand | red job, when run; lower the floor only in the commit that deletes |
+| A renamed, moved or deleted test changes its `VERIFIED BY` line in the same PR | `spec_proofs.py` (`repo`, by hand) | red job, when run |
+| No secret in git | gitleaks on each checked part (`parts.py`); outside the parts: nothing, by hand (`security`); `test_no_literal_secret_in_committed_values` (g), by hand | red job; a secret outside every part reaches GitHub |
+| No fixable HIGH or CRITICAL finding | nothing: by hand (trivy in `security`) | a vulnerable dependency ships |
 | Heavy commands run through `tools/asdlc/wave/buildlock.sh` | the CI does it for its images; else nothing: discipline | the machine is overloaded and tests time out |
 
 ### Phase 6: Review
@@ -184,10 +186,10 @@ The git hooks are on after `tools/githooks/install.sh`; a Claude Code session ru
 | Rule | Enforced by | When broken |
 |---|---|---|
 | A PR is a draft | `guard-flow.py`, agents only | the call is blocked |
-| The PR names the results of the gate and the e2e | nothing: discipline | the owner decides without proof |
+| The PR names the results of the CI and the e2e | nothing: discipline | the owner decides without proof |
 | Only the owner merges | `guard-flow.py` asks the owner before `gh pr merge`, agents only | unreviewed code on `main`; no environment changes yet |
 | The full e2e is green on the integrated tree: before the PR in a wave, after the merge in an initiative | nothing: discipline (skills `wave-build`, `initiative-build`) | a promotion finds the fault later, and only in the scenarios of its services |
-| A change is archived when every scenario is proven | `spec_sync.py --strict` (`specs`) | red job |
+| A change is archived when every scenario is proven | `spec_sync.py --strict` (`specs`, by hand) | red job, when run |
 | Nothing is pushed, merged or archived without the owner | nothing: discipline | the owner reverts it |
 
 ### Phase 8: Release
@@ -196,16 +198,17 @@ Commands and how to read a red promotion: [release.md](release.md).
 
 | Rule | Enforced by | When broken |
 |---|---|---|
-| **CI.** A merge tests and builds the changed services and deploys nothing | `.gitea/workflows/ci.yaml`, `pipeline.py ci`; `test_pipeline.py` | red test |
+| **CI.** A merge builds the changed services and runs their checks only when the tree was not green on the branch | `.gitea/workflows/ci.yaml`, `parts.py`, `pipeline.py ci`; `test_pipeline.py`, `test_ci_parts.py`, by hand | red run |
 | A red context keeps its last green build and stops no other one | `pipeline.py` | the run is red, and a deploy of that context is refused |
-| Every context is `manual`; `staging` never accepts `auto` | the `ci.yaml` files; `pipeline.py check` refuses `auto` for `staging` only | with `auto`, a merge reaches `dev` by itself |
+| A merge releases `dev` by itself; `platform` and `staging` are `manual` | the `ci.yaml` files, `pipeline.py auto`; `pipeline.py check` refuses `auto` for `staging` | the run is red |
 | **Dev.** A deploy takes only a green build of the commit | `deploy.py` | refused, nothing is written |
 | The settings of Go services and the named Secrets are complete, no database is dirty, the stores are healthy | `deploy.py`, `required_settings.py`, `env-secrets.sh` | refused, nothing is written; a missing plain setting of `ai` shows only when its pod does not start |
 | A changed setting needs a new release, also one that only `staging` uses: deploy `dev`, then promote | release files pin the settings (`configRevision`) | the old value stays, without a warning |
 | A release is healthy when ArgoCD runs exactly this version | `deploy.py` | the last healthy release comes back and the run is red; a first release that is alone in its call stays `pending` |
-| `dev` gets no e2e: check `/healthz` and the changed flow by hand | nothing: discipline | the promotion is the first test |
+| A release to `dev` is followed by the e2e of its services; a red one keeps the release | `deploy.py`, `release_e2e.py`; a rollback and `platform` run none | the run is red and names the scenarios; fix forward |
 | The cluster changes only through `infra/gitops` and `deploy.py` | `guard-flow.py` blocks a changing `kubectl` in `agora-<env>`, agents only; ArgoCD reverts changes to its objects | the call is blocked; by hand, the change is gone or stays unknown |
-| **Staging.** Only what is healthy in `dev` is promoted, with the same commit and settings | `deploy.py` | refused |
+| **Staging.** Off, except to prepare a deploy to production | nothing: discipline | the machine runs a second environment |
+| Only what is healthy in `dev` is promoted, with the same commit and settings | `deploy.py` | refused |
 | The contracts of direct calls fit between what moves and what stays | `compat.py` | refused; the message names the call to run |
 | No other context there is `pending` | `deploy.py` | refused; name that context in the same call |
 | The stores (`platform`) of `staging` are released alone | `deploy.py` | refused |
@@ -214,7 +217,7 @@ Commands and how to read a red promotion: [release.md](release.md).
 | An unchanged release that is red stays `pending`; a first one is removed | `deploy.py` | other promotions wait until the `pending` one is green |
 | A scenario that needed its second run gets its cause found | nothing: the log names it | flaky tests hide the next defect |
 | Backend and app of one change are promoted in one call | nothing: discipline, unless a contract differs | new UI scenarios are red against the old app |
-| `payment` alone runs with `ENV: test` and the mock provider in `staging` | `test_staging_is_strict_and_has_no_mock_data` (g) | red job |
+| `payment` alone runs with `ENV: test` and the mock provider in `staging` | `test_staging_is_strict_and_has_no_mock_data` (g), by hand | red job, when run |
 | **Rollback.** It goes to the healthy release before the current one, keeps the newest migrations and runs no e2e | `deploy.py --rollback` | refused when only the SQL differs, or when the contracts do not fit |
 | The rollback was tried once, and the drill is in the log | nothing: discipline ([rollback.md](../runbooks/rollback.md)) | the release gate is not met |
 | The readiness questions are answered with file and line | nothing: discipline (skill `release`, step 1) | a new failure without alert, limit or runbook |
@@ -269,8 +272,7 @@ Each gate runs **script → reviewer → human**, and the reviewer's table goes 
   OWASP ASVS 4.0.3, Decree 13/2023 (privacy). Its verdict decides, and a blocking finding goes back to the author.
 - **Risk goes to a human.** Script routing adds `NEEDS_HUMAN` for auth, payment, PII and prod release; a pass never clears it.
 
-**The gate** (`tools/asdlc/ci_local.sh`, run on the developer's machine before a PR; [job table](ci.md)). The CI after a merge runs
-only the jobs `go`, `python` and `web` for the services it builds:
+**Before a push** the CI checks the changed parts ([ci.md](ci.md)). The jobs below are those of `tools/asdlc/ci_local.sh`. They run by hand and guard nothing:
 
 | Job | Checks | Fails the gate |
 |---|---|---|
@@ -296,7 +298,7 @@ Parallel agents are only useful if they do not collide:
    rest build in waves with disjoint write-sets.
 3. **Workspace isolation.** Each feature runs in its own git worktree and branch (`asdlc/<change>`).
 4. **Track isolation.** Inside a change the e2e track and the code track are written by
-   different agents from the same spec; the gate is the sync point.
+   different agents from the same spec; the merged tree is the sync point.
 5. **Runtime isolation.** One initiative at a time gets its own compose project
    (`tools/devenv/agora_env.py up <id>`): own infra, containers named `<id>-<unit>-1`, its own
    block of 100 host ports from 20000 up (10 envs at most), images `agora-<unit>:<id>` for the services it changes and the web apps. Main runs as project `agora`
@@ -326,12 +328,12 @@ A change is done when **all** of these hold.
       `xfail(strict=True)` with a reason; every flake is root-caused.
 
 **Gates**
-- [ ] Task gate per task, Feature gate per change, `ci_local.sh` green, every SKIP explained.
+- [ ] Task gate per task, Feature gate per change, the CI green, the `ci_local.sh` jobs that the change can break run, every SKIP explained.
 - [ ] `NEEDS_HUMAN` items signed off by a human.
 
 **Release** (when shipped)
-- [ ] The CI has a green build of the merge, and `dev` is healthy with it.
-- [ ] Promoted to `staging` and `healthy` there, so the e2e of its services is green; each scenario that needed a second run has a known cause.
+- [ ] The CI has a green build of the merge, `dev` is healthy with it and its e2e is green.
+- [ ] Each scenario that needed a second run has a known cause. Before a deploy to production: promoted to `staging` and `healthy` there.
 - [ ] The readiness questions are answered, and the rollback was drilled once.
 
 ## 7. Human in the loop
@@ -341,7 +343,7 @@ A change is done when **all** of these hold.
 | Lock the spec; answers to `spec-clarify` | Human (the build refuses without `LOCK.md`) |
 | Scope trade-offs, product behaviour | Human (the agent proposes options with a recommendation) |
 | Merge, push, `openspec archive`, branch protection | Human, per action |
-| Deploy to `dev`, promotion to `staging`, rollback, switching an environment on or off | Human: presses the form or asks for the command |
+| Promotion to `staging`, rollback, switching an environment on or off | Human: presses the form or asks for the command. `dev` follows a merge by itself |
 | Prod release | Human; there is no prod yet |
 | Destructive operations (volumes, clusters, force pushes) | Human; reversible alternatives offered first |
 | Rule changes from Learn (`AGENTS.md`, ADRs, reviewer checklists) | Human |
@@ -376,7 +378,8 @@ $PY tools/asdlc/cross_change_check.py --slices plans/<id>/slices.yaml
 # 4-6  Build after plans/<id>/LOCK.md is approved; one feature at a time: /feature-run <change>
 /initiative-build <id>
 tools/asdlc/red_first.sh --base origin/main
-tools/asdlc/ci_local.sh                           # the gate (--docker-tools for gitleaks/trivy)
+python3 tools/ci/push.py --github                 # CI of the changed parts, then the push
+tools/asdlc/ci_local.sh specs features repo       # by hand (ci.md)
 make -C e2e spec-check CHANGE=<change>
 
 # Run the system the tests run against: the initiative's env, then the pre-merge preview
@@ -391,10 +394,10 @@ $PY tools/devenv/agora_env.py e2e main --all
 $PY tools/devenv/agora_env.py down <id>; $PY tools/devenv/agora_env.py preview down <id>
 openspec archive <change>
 
-# 8    After the merge: the CI builds; dev, then staging with its e2e (forms: http://localhost:3030/ci/agora/actions)
+# 8    After the merge: the CI builds, releases dev and runs its e2e; staging only before production (forms: http://localhost:3030/ci/agora/actions)
 make -C infra/cluster cluster-up
 $PY tools/devenv/pipeline.py ci                   # by hand only when the workflow ci did not run
-$PY tools/devenv/deploy.py dev <context>...
+$PY tools/devenv/deploy.py dev <context>...       # by hand only for a manual context
 $PY tools/devenv/deploy.py staging <context>...
 $PY tools/devenv/deploy.py <env> <context> --rollback
 
@@ -405,10 +408,10 @@ make -C infra/cluster cluster-down
 
 ## 10. Known gaps
 
-- **E2E is not a job of the gate.** It needs the full stack: `agora_env.py e2e`. A promotion runs only the scenarios of its services; a release of
-  `edge` runs all that can run there.
-- **Nothing forces the gate.** No hook starts it and GitHub requires no check. The CI repeats only `go`, `python` and `web`.
-- **Ten scenarios do not run in `staging`:** eight in `e2e/not-on-the-cluster.yaml`, one that needs `eval` and one that needs `modelserve`. They run
+- **E2E does not guard a push.** It runs on `dev` after the merge, with the scenarios of the released services; a release of `edge` runs all that can run there. The full suite is `agora_env.py e2e`.
+- **CI is light.** It starts no store, runs no tests of other parts after a change of shared code, and none of the checks of the whole repository. `main` can be broken until the next PR.
+- **No checks** for `contexts/ai/finetune`.
+- **Ten scenarios do not run on the cluster:** eight in `e2e/not-on-the-cluster.yaml`, one that needs `eval` and one that needs `modelserve`. They run
   only on compose.
 - **No alert fires in the cluster**, because nothing deploys Prometheus there.
 - **The rollback drill log is empty**, so the release gate is not met.

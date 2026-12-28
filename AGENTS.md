@@ -248,7 +248,7 @@ make contract-check   # the merge gate: lint, breaking check, dashboards
 - Do not change the contract to suit one service. A contract change is its own PR, versioned, and affects everyone. If you
   needed one you could not make, say so in the PR.
 - Before a PR: `make contract-check` for the contract, `make check UNIT=<unit directory>` for a Go unit, and
-  `tools/asdlc/ci_local.sh` for all. No hook runs them for you.
+  `python3 tools/ci/push.py --github` for the push: it runs the CI of the changed parts in Gitea ([ci.md](docs/asdlc/ci.md)).
 
 ## 7. Conventions
 

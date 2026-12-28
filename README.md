@@ -91,10 +91,10 @@ Ports, databases and settings of the stack: [`infra/compose/README.md`](infra/co
 | Check a Go service (vet, lint, tests, settings) | `make check UNIT=contexts/ordering/order` |
 | Test a web app | `cd apps/buyer && npx vitest run` |
 | Check a web app | `cd apps/buyer && npm run check` |
-| Everything the change touches, before a pull request | `tools/asdlc/ci_local.sh` |
+| The CI of what the branch changed, then the push to GitHub | `python3 tools/ci/push.py --github` |
 | End-to-end tests | see [`e2e/README.md`](e2e/README.md) |
 
-There is no hosted CI: `ci_local.sh` is the gate. Commands for the Python units are in
+The CI runs in the Gitea of this machine ([`docs/asdlc/ci.md`](docs/asdlc/ci.md)). Commands for the Python units are in
 [`docs/agents/project.md`](docs/agents/project.md).
 
 ## Where things are

@@ -1,47 +1,92 @@
-# The gate (ASDLC v2)
+# CI per part
 
-`tools/asdlc/ci_local.sh [job...]` runs every check on this machine. There is no hosted CI: run it before a PR and paste its
-summary there. Nothing else forces it. It prints one PASS, FAIL or SKIP line per job and fails when a job fails; a SKIP does not fail, so read the reason.
+Each part of the repository (a context, `edge/gateway`, an app, `contracts`, the shared packages) says what it checks. A branch runs only the checks of the parts that it changed, in clean containers of the local Gitea. GitHub only stores the code.
 The rules of every phase and what enforces them: [README.md, section 2a](README.md#2a-rules-by-phase).
 
-```bash
-BASE=origin/main tools/asdlc/ci_local.sh                     # all default jobs, against the PR base
-tools/asdlc/ci_local.sh repo tests-asdlc                      # some jobs
-UNITS="order search" tools/asdlc/ci_local.sh go               # some units (map key, final id or shared id); UNITS=all for every one
-tools/asdlc/ci_local.sh --docker-tools security web           # gitleaks, trivy, semgrep from images; also build the web and finetune images
+```
+commit -> tools/ci/push.py -> Gitea: plan -> go, python, web (clean containers) -> green: the commit is stamped, the push to GitHub opens
+merge on GitHub -> Gitea (within a minute): checks, only when the tree was not green on the branch -> build images -> release dev -> e2e on dev
+red e2e: the release stays in dev; fix it with the next PR
 ```
 
-`BASE` defaults to `origin/main`; an unknown ref exits with 2. `ALLOW_DIRTY=1` lets `tdd` ignore uncommitted changes.
+## Your day
 
-## Jobs
+1. Commit. The tree must be clean, and the branch is not `main`.
+2. `python3 tools/ci/push.py --github`. It pushes to Gitea, waits for the run of `ci` (at most an hour, `--timeout`), prints its address and each job, writes `ci PASS` for the commit and pushes to GitHub. Without `--github` GitHub is left alone.
+3. Red job? Open the printed address (`http://localhost:3030/ci/agora/actions`, user `ci`, password in `~/.config/agora/gitea-password`). Each part has its own `=== <folder>` block, and the last line names the red ones. Fix, commit, run step 2 again.
+4. After a rebase or an amend, run step 2 again: the branch in Gitea is only a copy for the CI, and the push replaces it.
 
-| Job | What it runs | Fails the gate |
-|---|---|---|
-| specs | `spec_job.sh`: `openspec validate --strict`, `spec_lint.py`, `spec_sync.py` per changed `openspec/changes/<id>` (`--strict` only when every task is checked or the change moved to `archive/`; a spec-only change gets a report); names not matching `^[a-z0-9][a-z0-9-]*$` are skipped with a warning; `cross_change_check.py` per changed `plans/*/slices.yaml` | yes |
-| features | `make -C e2e features-check` (`features.py --strict`): valid manifests, every `covered_by` and named test exists, a test module runs every scenario, every scenario outside `@ops` has an `automated` entry, every app entry with `covered_by` names a backend besides `gateway` or sets `no_backend`, every line of `e2e/not-on-the-cluster.yaml` names a real scenario and a reason. It prints the number of scenarios per release | yes |
-| repo | `units.py --check` (`units.yaml` against the tree, and the counts of units, manifests, features, compose services and codegen files against `tools/asdlc/floor.yaml`); `repo_doctor.py` (calls and deployment facts of `units.yaml`, ADR-0020); `spec_proofs.py` (every main spec of `openspec/specs` has a Purpose, and every test, scenario and file of a VERIFIED BY line exists at the place given, see below); `sql_check.py` (the SQL of new migrations, see below); `validate_plan.py` per changed `plans/*/` with slices (packets are required once `LOCK.md` is `status: approved`; packets of one wave may share the e2e `pyproject.toml` with a warning, and `--audit` then accepts only pytest marker additions there); `asdlc_config.py --check` (also fails when a routing glob matches no tracked file or a risk tag routes fewer files than the floor); `tools/devenv/pipeline.py check` (every context that runs in an environment has a valid `ci.yaml`, and no context uses code of another one); the manifest tests of `infra/gitops/tests` (need `yq`, `helm`, `kubectl`) | yes |
-| proto | `buf lint`; `buf breaking` against the base | yes |
-| tests-asdlc | pytest for `tools/asdlc/tests` (also `deploy.py`, the CI, the e2e of a promotion and the forms in `.gitea/workflows`), `tools/seed/tests`, the e2e scripts and `infra/observability/tests` (Docker; `promtool`; the Playwright Chromium build, `make -C e2e install`); the guard-hook test; the red_first test | yes |
-| tdd | `red_first.sh` and `no_self_mock.py` against the base, see below | yes |
-| security | gitleaks (`.gitleaksignore` fingerprints), trivy fs (HIGH and CRITICAL, unfixed ignored, reviewed false positives in `.trivyignore.yaml`), semgrep | gitleaks and trivy yes; semgrep is advisory until its rule pack has a clean baseline |
-| go | per changed Go unit: stubs, `gofmt -l`, `go vet`, `go test -race` (a data race that a test runs into fails the job) with real containers and 20 minutes per package; also the shared Go packages, and the tests of `contracts` when it changes (they generate the other languages with the remote BSR plugins, so they need network). A changed `.go` or `.py` file under `contexts` or `edge`, tests excepted, runs only the root package of the `contracts` tests, which scans that code for refusal reasons and event types. `OPENSEARCH_TEST_URL` enables the search index tests | yes |
-| python | per changed Python unit, in throwaway `uv` environments from its `uv.lock`: lint, types, tests, eval gates, and for `ai` the Redis tests against a throwaway container (or `REAL_REDIS_URL`) and a start on the core dependencies only. recsys `test-host` and `eval` need Java 17, and the erasure tests of `ai` and recsys start throwaway containers; `--docker-tools` also builds the finetune image | yes |
-| web | `npm ci` once, then proto, check and build per changed app and for `packages/web`; `--docker-tools` also builds the app images | yes |
-| mutation | not a default job. mutmut (ai), gremlins (Go), Stryker (buyer) on the changed files; read the scores | never |
-| security-review | not a default job. `claude -p "/security-review"` | never |
+The hook `pre-push` (`tools/githooks/install.sh`) refuses a push to any remote but the Gitea of this machine while the commit has no `ci PASS`. A branch that changes only documents needs nothing: `README.md`, `AGENTS.md`, `CLAUDE.md`, `CHANGELOG.md`,
+`.md` files under `docs/`, `plans/` and `openspec/`, and `FEATURES.yaml`. A change of only `tools`, `infra` or `e2e` starts no check job but still needs the run. A commit whose subject starts with `wip` is a backup and passes.
 
-A change to docs only selects no unit for `go`, `python` and `web`: `README.md`, `AGENTS.md`, `CLAUDE.md`, `CHANGELOG.md` and the `.md` files
-under a `docs/` directory. `FEATURES.yaml` counts as docs too: the job `features` checks it. Any other `.md` counts as code, because some are read at run time (`apps/buyer/content/legal`,
-`contexts/ai/langfuse-setup/evaluators`). The unit tests that check a README, and the seller test that looks for a removed text in every
-`.yaml` of the app (`removedText.test.ts`), then run with the next code change of the unit, or with `UNITS="<unit>"`. `deploy.py` uses the same rule: such a change releases nothing.
+To run one part by hand, with the script of the job (it needs the tools of that job on this machine: `gitleaks`, and `buf` with the `protoc-gen-*` plugins for Go):
 
-A job that selects no unit is a SKIP; a unit named in `UNITS` that no selected job tests is a FAIL; a missing `buf`, `claude`, or both `gitleaks` and `trivy`
-(without `--docker-tools`) is a SKIP with a message; without `uv` the python job is a FAIL.
+```bash
+python3 tools/ci/parts.py plan                          # which parts this branch changed
+python3 tools/ci/parts.py run go contexts/shop          # or: run python contexts/ai/ai, run web apps/buyer
+```
 
-## The CI after a merge
+## `ci.yaml`
 
-The workflow `ci` in the local Gitea runs on `main`, not on a PR. For each context with changed code it runs this script with the jobs `go`, `python` and `web` for the changed services,
-builds their images and keeps the green build. It does not run `specs`, `features`, `repo`, `proto`, `tests-asdlc`, `tdd` or `security`: what they check is checked only here, before the merge. It deploys nothing. Details: `infra/cluster/README.md` "Builds"; the way to `dev` and `staging`: [release.md](release.md).
+It sits beside the code of a part. `checks` names a kind and what it runs; `environments` is only for contexts and apps ([release.md](release.md)).
+
+```yaml
+checks:
+  go: default                  # gofmt, go vet, go test -race
+  python:                      # commands for each unit folder below this file
+    forecast:
+      - uv sync -q --frozen --extra dev --python 3.12
+      - uv run --no-sync python -m pytest tests -q
+environments:
+  dev: { deploy: auto }
+  staging: { deploy: manual }
+```
+
+`web: default` is `npm run check`; the `next build` runs with the image after the merge. A list of commands replaces `default`.
+
+- A file of a part starts that part. Documents start nothing.
+- A change of `packages/go`, `contracts`, `go.mod` or `go.sum` also compiles all Go code with its tests (`go vet ./...`). A change of `packages/web`, `contracts`, `package.json` or `package-lock.json` also type checks every app.
+  The tests of the other parts do not run: a changed behaviour shows on `dev`.
+- Each checked part is searched for secrets (gitleaks on the commits of the branch), and the first job searches all of them, also outside the parts.
+- The first job of every run refuses an image that is not fixed: `python3 tools/ci/images.py check` (a digest on each, one version of each program).
+- `contexts/ai/finetune` has no checks yet.
+
+The clean runner runs one job at a time, with 6 CPUs, 5 GB, no Docker socket and no folder of the Mac. Its images are `agora-ci-go:local` and `agora-ci-apps:local` (`infra/docker/ci`), its cache the volume `agora-ci-cache`. Setup: [infra/cluster/README.md](../../infra/cluster/README.md#ci).
+
+## Tests that need a store
+
+A job starts no Postgres and no Kafka. `testkit.Redpanda` is there a Kafka in memory (`kfake`); tests of Postgres and of a real broker are skipped. When SQL, locks, migrations or money change, run the tests of what you changed, with Docker:
+
+```bash
+GO_SDK_REQUIRE_DOCKER=1 make test UNIT=contexts/ordering/order
+GO_SDK_REQUIRE_DOCKER=1 go test ./packages/go/pkg/consume/...      # a package that is no unit
+```
+
+Nothing checks that you did. The stubs must be there (`make proto`).
+
+## What nothing checks by itself
+
+`specs`, `features`, `repo`, `tests-asdlc`, `tdd`, trivy and semgrep run in no CI and guard no push. The scripts stay. Run the ones that your change can break:
+
+```bash
+tools/asdlc/ci_local.sh specs features repo                  # BASE defaults to origin/main; an unknown ref exits with 2
+UNITS="order search" tools/asdlc/ci_local.sh go              # also: proto tests-asdlc tdd security python web
+tools/asdlc/ci_local.sh --docker-tools security              # gitleaks, trivy, semgrep from images
+```
+
+It prints PASS, FAIL or SKIP for each job and writes no stamp. Read the reason of a SKIP.
+
+| Job | What it runs |
+|---|---|
+| specs | `openspec validate --strict`, `spec_lint.py`, `spec_sync.py` per changed change; `cross_change_check.py` per changed `plans/*/slices.yaml` |
+| features | `make -C e2e features-check` |
+| repo | `units.py --check`, `repo_doctor.py`, `spec_proofs.py`, `sql_check.py`, `validate_plan.py`, `asdlc_config.py --check`, `pipeline.py check`, the tests of `infra/gitops/tests` |
+| proto | `buf lint`, `buf breaking` (the CI of `contracts` runs both too) |
+| tests-asdlc | tests of `tools/asdlc`, `tools/seed`, the e2e scripts and `infra/observability`, the guard hook, `red_first` |
+| tdd | `red_first.sh`, `no_self_mock.py` |
+| security | gitleaks, trivy fs (HIGH and CRITICAL), semgrep (advisory) |
+| go, python, web | the changed units on this machine, with real containers |
+| mutation, security-review | on request only; they never fail |
 
 ## Spec proofs
 
@@ -84,5 +129,4 @@ replaces it.
 
 ## Human approval points
 
-Merging a PR is the human approval; the gate only informs it. After it, a deploy to `dev` and a promotion to `staging` are two more, each a press of a form.
-Full-stack e2e (`agora_env.py e2e`), the e2e of a promotion (`release_e2e.py`), live-cluster checks and anything that needs real secrets are not part of the gate.
+Merging a PR is the human approval. After it `dev` is released by itself. A promotion to `staging` is a press of a form, only to prepare a deploy to production.

@@ -17,7 +17,8 @@
 
 ## Checks
 <!-- read by: pre-commit-ci. -->
-- Source: `tools/asdlc/ci_local.sh`, job table in `docs/asdlc/ci.md`. There is no hosted CI: this script is the gate, run before every PR.
+- Gate: the CI per part in the local Gitea (`docs/asdlc/ci.md`). Commit, then `python3 tools/ci/push.py --github`; the hook asks for that result. It checks only the changed parts and starts no store: run tests of SQL, locks, migrations or money by hand (`GO_SDK_REQUIRE_DOCKER=1 make test UNIT=<unit>`).
+- By hand, guarding nothing: `tools/asdlc/ci_local.sh`, the jobs below.
 - `tools/asdlc/ci_local.sh [specs features repo proto tests-asdlc tdd security go python web]` — runs every job; `BASE=<ref>` (default `origin/main`; an unknown ref exits 2), `ALLOW_DIRTY=1` for tdd with an untracked worktree, `--docker-tools` for gitleaks/trivy/semgrep.
   - specs: `tools/asdlc/spec_job.sh <merge-base>` (openspec validate --strict, spec_lint, spec_sync, cross_change_check) — lint
   - features: `make -C e2e features-check` (every `FEATURES.yaml` of `units.yaml`; fails under the counts of `tools/asdlc/floor.yaml`, on a scenario without an `automated` entry, on an app entry without a backend unit, and on a wrong line of `e2e/not-on-the-cluster.yaml`) — lint
@@ -30,11 +31,11 @@
 - Unit map: `units.yaml` is the only list of units (path, runtime name, port, database, cluster kind, risk, calls, specs); read it with `tools/asdlc/units.py` (Python) or `tools/asdlc/unit_path.sh <id>` (shell), never by globbing directories or matching name prefixes. After adding units, features or routed files, raise the floor with `tools/asdlc/units.py --update-floor`; lower it only for a deliberate deletion, in the same commit.
 - mutation and security-review are advisory and not default jobs.
 - Every Python project declares dependencies only in `pyproject.toml` and pins them in `uv.lock`; after a change run `uv lock` in the project. Images, the gate and Make targets install with `uv sync --frozen`.
-- Outside the gate: full-stack e2e, the e2e of a promotion, live-cluster checks, anything needing real secrets.
+- Outside the gate: full-stack e2e, the e2e of a release, live-cluster checks, anything needing real secrets.
 - Every rule per phase, with what enforces it: `docs/asdlc/README.md`, section 2a.
 
-- Local CI platform (`make -C infra/cluster ci-up`): Gitea on `http://localhost:3030`, two runners for `ci/agora` (`mac` builds, `mac-deploy` deploys) and a poller of GitHub `main`; `tools/devenv/gitea.py` is the only writer of `ci/gitops` (`infra/cluster/README.md` "CI").
-- Environments (GitOps, a folder in `infra/gitops/envs`, one release file per context): `make -C infra/cluster cluster-up`, then `e2e/.venv/bin/python tools/devenv/pipeline.py ci` (tests, builds and keeps the green build; a merge starts it) and `e2e/.venv/bin/python tools/devenv/deploy.py dev <context>...` (releases that build); `staging` is the second one, off at first, and gets only what is healthy in `dev` (`deploy.py staging <context>...`), with the e2e of the released services over `https://*.staging.localtest.me` before the release is healthy (`docs/asdlc/release.md`); both run every service of the chart; `deploy.py <env> --running on|off` switches (`infra/cluster/README.md` "Releases per context"). A full e2e on compose needs the cluster down, a promotion does not. `cluster-down` stops the cluster and keeps its data; `cluster-delete` loses it, ask first. While the cluster is stopped, never run `docker system prune` or `docker container prune`: they remove its node, and the data with it.
+- Local CI platform (`make -C infra/cluster ci-up`): Gitea on `http://localhost:3030`, three runners for `ci/agora` (`clean` checks in containers, `mac` builds, `mac-deploy` deploys) and a poller of GitHub `main`; `tools/devenv/gitea.py` is the only writer of `ci/gitops` (`infra/cluster/README.md` "CI").
+- Environments (GitOps, a folder in `infra/gitops/envs`, one release file per context): `make -C infra/cluster cluster-up`, then a merge builds (`tools/devenv/pipeline.py ci`, no tests), releases `dev` by itself and runs its e2e (by hand: `tools/devenv/deploy.py dev <context>...`); `staging` is the second one, off except to prepare a production deploy, and gets only what is healthy in `dev` (`deploy.py staging <context>...`), with the e2e of the released services over `https://*.staging.localtest.me` before the release is healthy (`docs/asdlc/release.md`); both run every service of the chart; `deploy.py <env> --running on|off` switches (`infra/cluster/README.md` "Releases per context"). A full e2e on compose needs the cluster down, a promotion does not. `cluster-down` stops the cluster and keeps its data; `cluster-delete` loses it, ask first. While the cluster is stopped, never run `docker system prune` or `docker container prune`: they remove its node, and the data with it.
 
 ## Tracker
 <!-- read by: to-tickets -->

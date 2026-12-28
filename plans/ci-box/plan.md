@@ -34,7 +34,7 @@ staging       -> off; a clean copy for the day a deploy to production is prepare
 - **D6. Docker stays at 12 GB.** The kind node used 5.9 GB of it on 2026-12-28.
 - **D7. From round 4 only a result of this CI opens the push to GitHub.** `ci_local.sh` on the Mac stays for a quick look and writes no stamp.
 
-- **D8. The checks of the whole repository are off** (2026-12-28): `specs`, `features`, `repo`, `tests-asdlc`, `tdd` and the other jobs of `ci_local.sh` no longer guard a push. The scripts stay for use by hand. `buf lint` and `buf breaking` belong to the CI of `contracts`. Open: whether the search for secrets (gitleaks) goes too, because a push to GitHub publishes them.
+- **D8. The checks of the whole repository are off** (2026-12-28): `specs`, `features`, `repo`, `tests-asdlc`, `tdd` and the other jobs of `ci_local.sh` no longer guard a push. The scripts stay for use by hand. `buf lint` and `buf breaking` belong to the CI of `contracts`. The search for secrets (gitleaks) moves into the CI of each part.
 - **D9. Images are fixed** (2026-12-28): one version for each image, pinned by digest, and a check that refuses another one.
 
 ## 4. How it works
@@ -92,24 +92,36 @@ staging       -> off; a clean copy for the day a deploy to production is prepare
 
 The first trial answered package 1 for `shop` on 2026-12-28: `go vet` and the tests took 36 s with an empty build cache, with 6 CPUs, 2.4 GB at the peak, no network, no home folder and no Docker socket; 36 tests that need a store were skipped. So all packages are built at the same time.
 
-## 7. Not checked yet
+## 7. Measured on 2026-12-28
 
-- Whether the CI of agora is green on Linux, how long it takes, and how large the images are. The Mac had 32 GB of free disk.
-- How a job container reaches Gitea, which listens on 127.0.0.1 only.
-- Which Kafka tests pass with `kfake`.
+The first run in Gitea with every part and an empty cache was green in 21 minutes, on a machine that did other work too: `plan` 6 s, `go` 13.5 min (217 packages), `python` 5 min, `web` 2.5 min.
+Go per part: `shop` 4 s, `audit` 7 s, `payment` 14 s, `ordering` 19 s, `community` 25 s, `catalog` 30 s, `growth` 34 s, `messaging` 39 s, `contracts` 53 s, `packages/go` 62 s, `ai` 71 s, `edge/gateway` 92 s, `analytics` 143 s, `identity` 207 s (bcrypt at the full cost under the race detector).
+Images: Go 1.4 GB, web and Python 1.2 GB.
+
+Not checked yet:
+
+- The steps after a merge (`build`, `automatic`) and the e2e on `dev`: they run only on `main`, so the first merge is their first run. It releases to `dev` everything that changed since the last release there.
 - Whether the e2e is stable on `dev` when its data stays from run to run.
+
+Known limits:
+
+- `contexts/ai/finetune` has no CI: its libraries take about 4 GB.
+- A change of `contracts` compiles Go and web, not Python.
+- The build of images after a merge runs on the host runner, so it can run beside the job of a branch.
 
 ## 8. Left to the builder, not discussed with the owner
 
 - **Tests that need a store** are skipped because the job has no Docker: testkit skips them unless `GO_SDK_REQUIRE_DOCKER` is set.
 - **Web:** CI runs lint, types and tests; the full `next build` runs with the image after the merge.
 - **A red e2e** does not stop the deploy of another context.
+- **`main` is compared with its last green commit,** not with the merge before it, so a red merge is tested again with the next one.
+- **Secrets:** each part searches its own commits, as the owner asked, and the first job searches all new commits, because `tools`, `infra` and `e2e` have no part.
 
 ## 9. Interfaces between the lanes
 
-- **`ci.yaml`** of a part: `checks: [go|python|web|proto]` next to `environments`. A part without an environment (`packages/go`, `packages/python/modelregistry`, `packages/web`, `contracts`) has only `checks`.
-- **`tools/ci/ci.py plan --base REF`** prints one line per kind for `$GITHUB_OUTPUT`: `go=<parts>`, `python=<parts>`, `web=<parts>`, `compile=<true or empty>`. On `main` it prints nothing to test when the second parent of the merge has the same tree and a green status in Gitea; when it cannot read the status, it tests.
-- **`tools/ci/ci.py run KIND PART...`** runs the checks in the job container; every part runs, and one red part makes the job red at the end.
+- **`ci.yaml`** of a part: `checks: {go: default, python: {<unit>: [commands]}, web: default}` next to `environments`. A part without an environment (`packages/go`, `packages/python/modelregistry`, `packages/web`, `contracts`) has only `checks`.
+- **`tools/ci/parts.py plan`** prints for `$GITHUB_OUTPUT`: `base`, `go`, `python`, `web`, `compile_go`, `compile_web`. On `main` it prints nothing to test when the second parent of the merge has the same tree and green checks in Gitea; when it cannot read the status, it tests.
+- **`tools/ci/parts.py run KIND PART...`** runs the checks in the job container; every part runs, and one red part makes the job red at the end.
 - **Workflow `ci.yaml`:** on every branch `plan`, then `go`, `python`, `web`; on `main` also `build` and `automatic`.
 - **Runner** `clean`: Docker mode, network `agora-ci`, no Docker socket, one job at a time. In that network Gitea is `http://agora-gitea:3000`. Cache volume: `agora-ci-cache`, mounted at `/cache`.
 - **Stamp:** `.git/agora-gate/<commit>` holds `ci PASS`. The hook asks for that one line. `tools/ci/push.py` writes it.

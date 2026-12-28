@@ -12,7 +12,7 @@ the cluster. The CI pushes the images, and `tools/devenv/deploy.py` writes the r
 | Edge / LB | ALB | **ingress-nginx** (host `*.localtest.me`) |
 | CD engine | ArgoCD | **ArgoCD** (ns `argocd`) |
 | Git host (desired state) | GitHub / CodeCommit | **Gitea** (`http://localhost:3030`, repo `ci/gitops`), a container beside the registry |
-| CI | GitHub Actions | **Gitea Actions**, two runners on this machine for `ci/agora`: one builds, one deploys |
+| CI | GitHub Actions | **Gitea Actions**, three runners on this machine for `ci/agora`: one checks in containers, one builds, one deploys |
 | Data infra | RDS / MSK / OpenSearch / S3 / ElastiCache | Postgres / Redpanda / OpenSearch / MinIO / Valkey, and Flipt for flags (in-cluster) |
 
 ## Bring it up
@@ -64,14 +64,23 @@ starts it and is the only program that writes to it (`write` retries when anothe
 - `ci/gitops` is the desired state that ArgoCD reads. `gitops-push` replaces it with `infra/gitops`, except the preview files
   (`envs/e2e/initiatives/<id>/`) and the release files (`envs/<env>/releases/`), which exist only in Gitea, and the state of an environment (`envs/<env>/state.yaml`).
 - `ci/builds` holds the green builds: one file per context with the commit and the image tags of every environment. Only the CI writes it, and a release reads it.
-- `ci/agora` is a copy of `main` of GitHub. A poller copies it every minute, only forward. Workflows are in `.gitea/workflows`.
-- `ci-up` needs `gitea-runner` (`brew install gitea-runner`) and the toolchains of the gate on `PATH`. It installs three launchd agents,
-  `local.agora.gitea-runner` (label `mac`, the CI), `local.agora.gitea-runner-deploy` (label `mac-deploy`, everything that writes to an environment) and `local.agora.gitea-mirror`; run it again after a toolchain moved to another directory. State and logs: `~/.local/share/agora-ci`.
-- Jobs run on this machine without isolation, one at a time on each runner. So Gitea listens on 127.0.0.1 only, and its password is generated
+- `ci/agora` holds a copy of `main` of GitHub, which a poller copies every minute, only forward, and the branches that `tools/ci/push.py` pushes. Workflows are in `.gitea/workflows`.
+- `ci-up` needs `gitea-runner` (`brew install gitea-runner`) and the toolchains on `PATH`. It starts Gitea, builds the two job images and installs four launchd agents: the runners `clean`, `mac` and `mac-deploy` and the poller. By hand:
+
+  ```bash
+  e2e/.venv/bin/python tools/devenv/gitea.py up               # also creates the network agora-ci
+  docker build -t agora-ci-go:local - < infra/docker/ci/go.Dockerfile
+  docker build -t agora-ci-apps:local - < infra/docker/ci/apps.Dockerfile
+  e2e/.venv/bin/python tools/devenv/gitea.py runner-install
+  ```
+
+  Build an image again after its Dockerfile changed. Run `runner-install` again after a toolchain moved to another directory. State and logs: `~/.local/share/agora-ci`.
+- The checks of a branch run on `clean`: each job in a container of its own, removed at the end, without the Docker socket or a folder of the Mac, one at a time, with 6 CPUs and 5 GB. Jobs reach Gitea as `http://agora-gitea:3000` and keep downloads in the volume `agora-ci-cache`. What they run: [`docs/asdlc/ci.md`](../../docs/asdlc/ci.md). There are no checks for `contexts/ai/finetune` yet.
+- `mac` and `mac-deploy` run on this machine without isolation, one job each. So Gitea listens on 127.0.0.1 only, and its password is generated
   (user `ci`, `~/.config/agora/gitea-password`) and never enters the cluster.
 
 ### Builds
-A merge starts the workflow `ci`. It tests and builds the services whose code changed since the last green build of their context, pushes the images and writes the build to `ci/builds`. **It deploys nothing**, and it works while the cluster is off.
+A merge starts the workflow `ci`. It checks the changed parts, unless the merged tree was green on its branch, and then builds the services whose code changed since the last green build of their context, pushes the images and writes the build to `ci/builds`. The build runs no test and works while the cluster is off.
 By hand: the form `ci`, or
 
 ```bash
@@ -82,10 +91,8 @@ e2e/.venv/bin/python tools/devenv/pipeline.py ci growth     # all services of gr
 - Every environment has image names of its own: `localhost:5001/dev/agora-order`, `localhost:5001/staging/agora-order`. A Go service, a Python service and a migration image are built once and have the same tag under each name: equal tags mean the same code as
   in the environment before it. A web app is built once per environment, because its `NEXT_PUBLIC_*` addresses are part of the build. The CI takes them from `build` in the settings, stops when one has no value, and builds the app again when one of these files changed.
 - A Go service is built with `infra/docker/go.Dockerfile`, or with the Dockerfile in its own folder (`analytics`). A Python service is built with the context, Dockerfile and build args that compose names for it.
-- A context whose tests fail keeps its last green build and does not stop another one. The run is red, and the next run tests it again.
-- Docker needs more than 5 GB of free disk. Below that the Redpanda of the tests refuses writes, and the run fails with `produce to ...: context deadline exceeded`.
+- A context whose build fails keeps its last green build and does not stop another one. The run is red, and the next run builds it again.
 - A build counts only when its commit is in the history of the checkout. So a build from a branch changes nothing for `main` until the branch is merged.
-- The CI runs the tests of the changed services. The tests of `packages/go` and `contracts` themselves run in the gate before the merge, not here.
 - `ci/builds` and the registry belong together. Is an image gone from the registry? Build its context again with the form `ci`.
 
 ## Releases per context
@@ -102,7 +109,7 @@ curl --cacert ~/.config/agora/tls/ca.crt https://api.dev.localtest.me/healthz
 
 `deploy.py` works from a commit: it adds the generated Secrets that are missing and stops when a key cannot be generated, takes the images of the green build, publishes
 `infra/gitops`, writes the release files as one commit and waits until ArgoCD runs exactly that version. If a service does not get healthy it writes the
-last healthy release back and fails. It tests and builds nothing: when code of the context has no green build, for example because the CI still runs or is red, the call is refused and names the context. While `main` is red for a context, only a rollback is possible there. A migration Job that still runs is waited for, up to its own limit of 600 seconds. A published setting changes nothing in `dev` until its context is released. `platform` is the release of the stores.
+last healthy release back and fails. In `dev` the e2e of the released services follows; a red one fails the run and keeps the release. It builds nothing: when code of the context has no green build, for example because the CI still runs or is red, the call is refused and names the context. While `main` is red for a context, only a rollback is possible there. A migration Job that still runs is waited for, up to its own limit of 600 seconds. A published setting changes nothing in `dev` until its context is released. `platform` is the release of the stores.
 
 ```bash
 e2e/.venv/bin/python tools/devenv/deploy.py dev growth --rollback
@@ -119,7 +126,7 @@ differs from the release before, the command stops and changes nothing: release 
 | `values.yaml` | `ENV`, and `registry` with the name of the environment at its end. What all environments share is in `envs/common.yaml` |
 | `services/<svc>.yaml` | One file per service that runs there: host, Secret, addresses of a web app (`build`) |
 
-To add one: copy the folder of `staging`, change `ENV`, `registry`, the hosts and the addresses, remove the raised `*RATE_LIMIT*` keys of `gateway` and the short windows of `identity`, `listing`, `order`, `payment`, `referral` and `search` unless e2e runs there, add the environment to the `ci.yaml` of its contexts (`manual`) and to the forms `deploy`, `rollback` and `switch`, then `make -C infra/cluster cluster-up`
+To add one: copy the folder of `staging`, change `ENV`, `registry`, the hosts and the addresses, keep the raised `*RATE_LIMIT*` keys of `gateway` and the short windows of `identity`, `listing`, `order`, `payment`, `referral` and `search` only when e2e runs there, add the environment to the `ci.yaml` of its contexts (`manual`) and to the forms `deploy`, `rollback` and `switch`, then `make -C infra/cluster cluster-up`
 or a deploy. The CI has to build every context once more first, because the new environment has no images yet. No ApplicationSet and no script changes.
 
 Every host is https only. `cluster-up` calls `ingress-cert.sh`, which makes a certificate authority of this machine once and a certificate for `<env>.localtest.me` and `*.<env>.localtest.me` of every environment, in `~/.config/agora/tls`. ingress-nginx serves it.
@@ -160,18 +167,18 @@ services are Healthy, `off` until no pod runs. Claims, Secrets and release files
 - An automatic run does nothing while `dev` is off, and it stops without an error when `dev` is switched off between its releases. It never switches `dev` on.
 
 ### Staging
-`staging` runs the stores and services of `dev`, with `ENV=staging`: the services refuse development fallbacks. It has its own hosts, generated Secrets, signing key and first admin, and no mock data. Only `payment` runs with `ENV=test` and the
-mock provider, because the strict mode refuses it and no real provider exists. For e2e, `staging` has the raised limits and the short time windows of compose, for example an account is erased about a minute after its deletion is asked for; `dev` keeps the defaults of the code. It gets only what is healthy in `dev`. The first release, in this order:
+`staging` stays off. Switch it on only to prepare a deploy to production. It runs the stores and services of `dev`, with `ENV=staging`: the services refuse development fallbacks. It has its own hosts, generated Secrets, signing key and first admin, and no mock data. Only `payment` runs with `ENV=test` and the
+mock provider, because the strict mode refuses it and no real provider exists. For e2e, `dev` and `staging` have the raised limits and the short time windows of compose, for example an account is erased about a minute after its deletion is asked for. `staging` gets only what is healthy in `dev`. The first release, in this order:
 
 ```bash
 e2e/.venv/bin/python tools/devenv/deploy.py staging platform
 e2e/.venv/bin/python tools/devenv/deploy.py staging audit identity shop growth catalog ordering payment community messaging ai analytics edge buyer seller admin
 ```
 
-- **A deploy of contexts to `staging` is a promotion.** It writes the newest healthy release of `dev`, with the same commit and `configRevision`, and the images that the CI built for `staging` in the same build. It tests and builds nothing. The image is there before the context ran in `dev`, but it cannot be released before that. `PROMOTED_FROM` in `deploy.py` says which environment gets
+- **A deploy of contexts to `staging` is a promotion.** It writes the newest healthy release of `dev`, with the same commit and `configRevision`, and the images that the CI built for `staging` in the same build. It builds nothing. The image is there before the context ran in `dev`, but it cannot be released before that. `PROMOTED_FROM` in `deploy.py` says which environment gets
   its releases from which one. When a service does not get healthy, or the e2e is red, the last healthy releases of all contexts of the call come back.
   A context that was never healthy there is removed in the same commit: ArgoCD deletes its pods, its database stays. `dev` does the same for contexts that are released together.
-- **A promotion is healthy only after its e2e.** When ArgoCD runs the new version, `release_e2e.py` runs the scenarios of the released services over the public hosts, for at most 20 minutes. Red ones run once more. The selection, the messages and what to do: `docs/asdlc/release.md` "E2e of a promotion".
+- **A promotion is healthy only after its e2e.** When ArgoCD runs the new version, `release_e2e.py` runs the scenarios of the released services over the public hosts, for at most 20 minutes. Red ones run once more. The selection, the messages and what to do: `docs/asdlc/release.md` "E2e of a release".
   The run needs `uv` and the Chromium of Playwright (`make -C e2e install`). Its Python environment is `~/.local/share/agora-ci/e2e-venv`; it reads the password of the first admin from the Secret and never prints it.
 - The settings of `staging` are those of the promoted commit, because the release in `dev` pinned the settings of all environments. A setting that you change on `main` reaches `staging` after a new release of the context in `dev`, also when only `staging` uses it. A refusal for a missing setting names both steps.
 - `platform` is released from `main`, in a call of its own.
@@ -209,11 +216,11 @@ name them in one call: deploy.py staging edge growth
 In `http://localhost:3030/ci/agora/actions` as user `ci`: `ci` with a context to build again, `deploy` and `rollback`, each with a context, an environment and a text `further` for more contexts of the same call, and `switch` with an environment and `on` or `off`.
 `deploy`, `rollback` and `switch` work on `main`, run in the order they were started, and do not wait for a build, because they have a runner of their own.
 
-- `ci.yaml` beside the code of a context (`contexts/<context>/ci.yaml`, `edge/gateway/ci.yaml`, `apps/admin/ci.yaml`) says `auto` or `manual`. All of them say `manual`, so nothing reaches an environment by itself; `platform` is `manual` too, in `pipeline.py`.
-- With `auto` for `dev`, the second job of the workflow `ci` (`pipeline.py auto dev`) releases the context after its green build, when its code or settings changed since the newest commit that was tried. If the cluster is off it does nothing. For `manual` contexts it only prints which ones wait.
+- `ci.yaml` beside the code of a context (`contexts/<context>/ci.yaml`, `edge/gateway/ci.yaml`, `apps/admin/ci.yaml`) says `auto` or `manual`. Each says `auto` for `dev` and `manual` for `staging`; `platform` is `manual`, in `pipeline.py`.
+- After the build, the job `automatic` of the workflow `ci` (`pipeline.py auto dev`) releases each `auto` context whose code or settings changed since the newest commit that was tried, and then runs one e2e for all of them. If the cluster or `dev` is off it does nothing. For `manual` contexts it only prints which ones wait.
 - An `auto` context that failed to get healthy stays as it is until a commit changes it; after a rollback, until a commit that is merged later changes it. The form `deploy` releases it at once.
 - A form that is cancelled leaves the release it was writing `pending`: start it again. An automatic run does that by itself for an `auto` context, but it does not repeat a rollback or a restore.
-- `pipeline.py check`, part of the `repo` job of the gate, refuses a wrong `ci.yaml` and a context that uses code of another one.
+- `pipeline.py check`, part of the `repo` job of `ci_local.sh` (run by hand), refuses a wrong `ci.yaml` and a context that uses code of another one.
 
 ### Limits
 - `eval`, machine learning, monitoring, Langfuse and Qdrant do not run in an environment. Search is lexical only, and the assistant runs without a model server.
@@ -256,9 +263,9 @@ Then release `platform` and the contexts in `dev` as shown under "Releases per c
 `cluster-delete` removes the databases, topics and generated Secrets of every environment and preview for good. For `staging`, continue with the first release under "Staging". Tried on 2026-12-26, without a preview.
 
 ## Smoke
-`agora_env.py preview e2e <id>` runs the `@smoke` scenarios of `e2e` against a preview on the cluster (`infra/gitops/README.md` "E2E preview"), and every promotion to `staging` runs them with its e2e. No smoke run
-covers `dev`; check it with `curl --cacert ~/.config/agora/tls/ca.crt https://api.dev.localtest.me/healthz`. The gateway answers `ok`. An empty answer with status 200 comes from ingress-nginx, which answers `/healthz` for every host, also without a gateway.
+`agora_env.py preview e2e <id>` runs the `@smoke` scenarios of `e2e` against a preview on the cluster (`infra/gitops/README.md` "E2E preview"), and every release to `dev` and promotion to `staging` runs them with its e2e. To look only:
+`curl --cacert ~/.config/agora/tls/ca.crt https://api.dev.localtest.me/healthz`. The gateway answers `ok`. An empty answer with status 200 comes from ingress-nginx, which answers `/healthz` for every host, also without a gateway.
 
 ## GitOps flow
-merge → `ci` (test, build, push to the local registry, keep the green build) and, by hand, `deploy.py` (publish `infra/gitops`, write the release file) → local Gitea → ArgoCD → cluster, and for `staging` → e2e → `healthy`.
-Never `kubectl apply`/`helm upgrade` by hand — change `infra/gitops` instead.
+merge -> `ci` (checks when needed, build, push to the local registry, keep the green build) -> `deploy.py` for `dev` (publish `infra/gitops`, write the release file) -> local Gitea -> ArgoCD -> cluster -> e2e; for `staging` by hand, `healthy` after its e2e.
+Never `kubectl apply`/`helm upgrade` by hand: change `infra/gitops` instead.

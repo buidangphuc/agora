@@ -53,7 +53,8 @@ All three hold, else stop and say which one does not:
    tools/asdlc/wave/gate.sh <int worktree> go python web tests-asdlc tdd
    ```
    Add the secret scan of the new commits (`docs/asdlc/README.md`, section 10, says why `security --docker-tools` proves nothing in a worktree).
-   Done when all jobs pass on the commit that will be pushed. A later code change repeats the jobs that it affects.
+   Then `python3 tools/ci/push.py` in the integration worktree: only its result opens the push to GitHub.
+   Done when all jobs pass on the commit that will be pushed and the CI is green on it. A later code change repeats both.
 6. **Full e2e** on a feature env built from the integration worktree: `agora_env.py up <env> --src <int worktree> --services <every unit>`,
    then `tools/asdlc/wave/e2e.sh <int worktree> <env>`. Give the owner an estimated time first. It needs about 20 GB of free disk; the Go build cache is the first thing to clean
    (`go clean -cache`, when no session builds). Rerun a red scenario alone, then compare it with `main`,
@@ -66,7 +67,7 @@ All three hold, else stop and say which one does not:
 8. **Record.** Copy `RECORD.md` to `plans/<id>/run/wave-<N>.md` and fill it in.
    Done when every section has content or `none`, and every lesson has an outcome.
 9. **PR.** Push and open one draft PR with the gate and e2e results. Then **stop**: the owner merges, or says so for this wave.
-10. **After the merge.** The CI builds and deploys nothing; `dev` and `staging` get the wave with the skill `release`, when the owner asks. Take the env down (`agora_env.py down <env>`), run `dev-cleanup`, and update the status in the plan. After the
+10. **After the merge.** The CI builds the merge and releases `dev` with its e2e; a red e2e is fixed with a new PR. `staging` gets the wave with the skill `release`, only when the owner asks. Take the env down (`agora_env.py down <env>`), run `dev-cleanup`, and update the status in the plan. After the
     last wave, move live points to `BACKLOG.md` and delete `plans/<id>/`.
 
 ## Learning
