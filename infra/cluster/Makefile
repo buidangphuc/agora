@@ -5,6 +5,7 @@ GITEA := $(CURDIR)/../../tools/devenv/gitea.py
 
 ci-up:                 ## Gitea outside the cluster, its runners and the poller of GitHub main
 	python3 $(GITEA) up
+	for image in go apps; do docker build -t agora-ci-$$image:local - < ../docker/ci/$$image.Dockerfile || exit 1; done
 	python3 $(GITEA) runner-install
 
 ci-down:               ## stop Gitea, the runners and the poller; the data is kept

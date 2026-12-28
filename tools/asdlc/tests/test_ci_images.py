@@ -47,19 +47,6 @@ def test_a_go_service_with_a_dockerfile_of_its_own_uses_it(monkeypatch):
     assert "dev/agora-analytics-migrations" not in pushed and "dev/agora-audit-migrations" in pushed
 
 
-@pytest.mark.parametrize("code", [0, 1])
-def test_the_gate_tests_a_python_service(monkeypatch, tmp_path, code):
-    units, seen = ae.unit_map(ROOT), []
-    monkeypatch.setattr(ae, "unit_map", lambda src=None: units)
-    monkeypatch.setattr(subprocess, "call", lambda cmd, cwd=None, env=None: seen.append((cmd, env["UNITS"])) or code)
-    if code:
-        with pytest.raises(SystemExit, match="tests failed: ai analytics"):
-            ci.test_units(tmp_path, ["ai", "analytics"])
-    else:
-        ci.test_units(tmp_path, ["ai", "analytics"])
-    assert seen == [(["tools/asdlc/ci_local.sh", "go", "python"], "ai analytics")]
-
-
 @pytest.mark.parametrize("file,services", [
     ("contexts/ai/ai/uv.lock", {"ai"}),
     ("contexts/ai/ai/Dockerfile", {"ai"}),

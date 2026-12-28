@@ -921,14 +921,12 @@ features:
       data: "None: scratch git repositories, manifests and faked host commands."
     acceptance:
       - "When the runners are installed"
-      - "Then each registration token is scoped to `ci/agora`, each has a folder of its own, the capacity 1 and one label that runs on the host"
+      - "Then each registration token is scoped to `ci/agora`, `mac` and `mac-deploy` run on the host with a folder of their own and the capacity 1, and `clean` runs its jobs in the Go image"
     tags: [ops]
     status: not-testable
     tests:
       unit:
         - "tools/asdlc/tests/test_gitea.py::test_the_runner_is_limited_to_one_repository_and_one_job"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.lcp-runner-path
     title: "The background programs find the toolchains"
     persona: admin
@@ -947,8 +945,6 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_gitea.py::test_the_background_programs_find_the_toolchains"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.lcp-runner-missing-program
     title: "A missing runner program is named"
     persona: admin
@@ -967,8 +963,6 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_gitea.py::test_a_missing_program_is_named"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.lcw-gitops-push-keeps-gitea-files
     title: "Publishing keeps the files that exist only in Gitea"
     persona: admin
@@ -1269,26 +1263,6 @@ features:
         - "tools/asdlc/tests/test_deploy.py::test_a_release_that_does_not_get_healthy_is_stopped_and_is_an_error"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: gitops.crel-changed-only
-    title: "Only changed services are tested and built"
-    persona: admin
-    priority: P1
-    summary: "Only changed services are tested and built"
-    entry_route: /
-    services: [gitops]
-    preconditions:
-      login: admin
-      data: "None: scratch git repositories and faked host commands."
-    acceptance:
-      - "When one of two services of a context changed, the other got a new README, and another context changed too"
-      - "Then only the changed service is tested and built, and the other keeps its image"
-    tags: [ops]
-    status: not-testable
-    tests:
-      unit:
-        - "tools/asdlc/tests/test_deploy.py::test_only_changed_services_are_tested_and_built"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.crel-dirty
     title: "Uncommitted code is refused"
     persona: admin
@@ -1307,48 +1281,6 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_uncommitted_code_is_refused"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: gitops.crel-red-tests
-    title: "A failing test stops the release"
-    persona: admin
-    priority: P1
-    summary: "A failing test stops the release"
-    entry_route: /
-    services: [gitops]
-    preconditions:
-      login: admin
-      data: "None: scratch git repositories and faked host commands."
-    acceptance:
-      - "When a test of a changed service fails"
-      - "Then nothing is built, no build is kept, and no release file is written"
-    tags: [ops]
-    status: not-testable
-    tests:
-      unit:
-        - "tools/asdlc/tests/test_deploy.py::test_a_failing_test_stops_the_release"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: gitops.crel-gate
-    title: "The gate tests the named services"
-    persona: admin
-    priority: P1
-    summary: "The gate tests the named services"
-    entry_route: /
-    services: [gitops]
-    preconditions:
-      login: admin
-      data: "None: scratch git repositories and faked host commands."
-    acceptance:
-      - "When services are tested"
-      - "Then the gate runs its `go` job for exactly these services, and its failure is the failure of the run"
-    tags: [ops]
-    status: not-testable
-    tests:
-      unit:
-        - "tools/asdlc/tests/test_deploy.py::test_the_gate_tests_the_named_services"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.crel-retry
     title: "After a failed release the same build is released again"
     persona: admin
@@ -1547,8 +1479,6 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_only_changed_contexts_are_released"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.ctxci-manual-context-waits-form
     title: "A manual context waits for the form"
     persona: admin
@@ -1567,8 +1497,6 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_a_manual_context_waits_for_the_form"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.ctxci-rolled-back-context-waits-newer-change
     title: "A rolled back context waits for a newer change"
     persona: admin
@@ -1587,8 +1515,6 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_a_rolled_back_or_failed_context_waits_for_a_newer_change"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.ctxci-an-interrupted-release-started-again
     title: "An interrupted release is started again"
     persona: admin
@@ -1607,8 +1533,6 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_an_interrupted_release_is_started_again"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.ctxci-one-failing-context-does-not-stop-others
     title: "One failing context does not stop the others"
     persona: admin
@@ -1627,8 +1551,6 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_one_failing_context_does_not_stop_the_others"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.ctxci-without-environment-nothing-released
     title: "Without the environment nothing is released"
     persona: admin
@@ -1647,8 +1569,6 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_without_the_environment_nothing_is_released"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.ctxci-merge-starts-one-automatic-run
     title: "A merge starts the CI"
     persona: admin
@@ -1720,15 +1640,13 @@ features:
       login: admin
       data: "None: scratch git repositories and the files of the repository."
     acceptance:
-      - "When the environment runs a version of a commit that is not on main, and an automatic run starts"
-      - "Then the context is released from main"
+      - "When the environment runs a version of a commit that is not on `main`, and an automatic run starts"
+      - "Then the context is released from `main`"
     tags: [ops]
     status: not-testable
     tests:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_a_version_that_is_not_from_main_is_replaced"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.ctxci-rollback-holds-change
     title: "A rollback also holds a change that was not released yet"
     persona: admin
@@ -1747,8 +1665,6 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_a_rollback_also_holds_a_change_that_was_not_released_yet"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.ctxci-same-folder
     title: "CI and deploy never share a runner or a folder"
     persona: admin
@@ -4134,8 +4050,6 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_a_web_app_is_built_with_the_addresses_of_its_environment"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.a6-a-web-app-without-an-address-is-refused
     title: "A web app without an address is refused"
     persona: admin
@@ -4148,14 +4062,12 @@ features:
       data: "None: static check of the repository, no cluster."
     acceptance:
       - "When the Dockerfile takes an address that the settings of one environment do not hold"
-      - "Then the run names it, and nothing is tested, built or kept"
+      - "Then the run names it, and nothing is built or kept"
     tags: [ops, unit]
     status: not-testable
     tests:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_a_web_app_without_an_address_is_refused"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.a6-a-changed-address-builds-only-the-web-app-again
     title: "A changed address builds only the web app again"
     persona: admin
@@ -4174,8 +4086,6 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_a_changed_address_builds_only_the_web_app_again"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.a6-postgres-data-is-not-lost-with-its-pod
     title: "Postgres data is not lost with its pod"
     persona: admin
@@ -4774,8 +4684,6 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_staging_is_never_released_automatically"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.a7-every-environment-has-the-settings-its-services-require
     title: "Every environment has the settings its services require"
     persona: admin
@@ -6024,22 +5932,6 @@ features:
         - "tools/asdlc/tests/test_deploy.py::test_a_release_from_before_the_builds_is_not_promoted"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: gitops.cbld-nothing-is-released-by-itself
-    title: "Nothing is released by itself"
-    persona: admin
-    priority: P1
-    entry_route: /
-    services: [gitops]
-    acceptance:
-      - "When the `ci.yaml` files of the repository are read"
-      - "Then every context and `platform` are `manual` in every environment"
-    tags: [ops]
-    status: not-testable
-    tests:
-      unit:
-        - "tools/asdlc/tests/test_pipeline.py::test_nothing_is_released_by_itself"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.cbld-staging-is-strict
     title: "Staging is strict"
     persona: admin
@@ -6048,14 +5940,12 @@ features:
     services: [gitops]
     acceptance:
       - "When the services of `staging` are rendered"
-      - "Then they are those of `dev`, every container and Job has `ENV` `staging`, none but `payment` has mock data, and none has reflection or a value of the seed, and the first state is off"
+      - "Then they are those of `dev`, every container and Job except those of `payment` has `ENV` `staging` and no mock data, none has reflection or a value of the seed, and the first state is off"
     tags: [ops]
     status: not-testable
     tests:
       unit:
         - "infra/gitops/tests/test_environments.py::test_staging_is_strict_and_has_no_mock_data"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.cbld-the-stores-of-an-environment-keep-their-data-on-claims
     title: "The stores of an environment keep their data on claims"
     persona: admin
@@ -6070,8 +5960,6 @@ features:
     tests:
       unit:
         - "infra/gitops/tests/test_environments.py::test_the_stores_of_an_environment_keep_their_data_on_claims"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.cbld-a-pod-uses-only-secrets-of-its-own-environment
     title: "A pod uses only Secrets of its own environment"
     persona: admin
@@ -6086,8 +5974,6 @@ features:
     tests:
       unit:
         - "infra/gitops/tests/test_environments.py::test_a_pod_uses_only_secrets_of_its_own_environment"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.cbld-staging-shares-no-secret-with-dev
     title: "Staging shares no secret with dev"
     persona: admin
@@ -6102,8 +5988,6 @@ features:
     tests:
       unit:
         - "infra/gitops/tests/test_environments.py::test_staging_shares_no_secret_with_dev"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.cbld-every-environment-has-the-settings-its-services-require
     title: "Every environment has the settings its services require"
     persona: admin
@@ -6176,14 +6060,12 @@ features:
     services: [gitops]
     acceptance:
       - "When a merge changes one service, the documents of a second and the settings of a third"
-      - "Then only the first is tested and built, a second run finds nothing new, a named context is built again, and no environment changes"
+      - "Then only the first is built, a second run finds nothing new, a named context is built again, and no environment changes"
     tags: [ops]
     status: not-testable
     tests:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_the_ci_builds_what_a_merge_changed_and_deploys_nothing"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.cbld-the-ci-keeps-a-build-and-releases-nothing
     title: "The CI keeps a build and releases nothing"
     persona: admin
@@ -6198,8 +6080,6 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_the_ci_keeps_a_build_and_releases_nothing"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.cbld-a-red-context-keeps-its-last-build-and-stops-no-other
     title: "A red context keeps its last build and stops no other"
     persona: admin
@@ -6207,15 +6087,13 @@ features:
     entry_route: /
     services: [gitops]
     acceptance:
-      - "When the tests of one of two changed contexts fail"
-      - "Then the other one gets a new build, the run fails and names the first, whose last build stays, and the next run tests it again"
+      - "When the build of one of two changed contexts fails"
+      - "Then the other one gets a new build, the run fails and names the first, whose last build stays, and the next run builds it again"
     tags: [ops]
     status: not-testable
     tests:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_a_red_context_keeps_its_last_build_and_stops_no_other"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.cbld-every-environment-has-an-image-name-of-its-own
     title: "Every environment has an image name of its own"
     persona: admin
@@ -6230,8 +6108,6 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_every_environment_has_an_image_name_of_its_own"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.cbld-the-images-of-a-run-wait-for-the-build-lock-once
     title: "The images of a run wait for the build lock once"
     persona: admin
@@ -6246,8 +6122,6 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_the_images_of_a_run_wait_for_the_build_lock_once"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.a10-the-certificate-names-the-hosts-of-every-environment
     title: "The certificate names the hosts of every environment"
     persona: admin
@@ -6358,22 +6232,6 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_cluster.py::test_the_ingress_serves_the_certificate_of_this_machine"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: gitops.a10-staging-has-the-limits-and-windows-of-the-e2e
-    title: "Staging has the limits and windows of the e2e"
-    persona: admin
-    priority: P1
-    entry_route: /
-    services: [gitops]
-    acceptance:
-      - "When `gateway` and `identity` of `staging` and of `dev` are rendered"
-      - "Then in `staging` the rate limits equal those of compose and the deletion windows those of `e2e/compose/standing.yaml`, and `dev` keeps the defaults of the code"
-    tags: [ops]
-    status: not-testable
-    tests:
-      unit:
-        - "infra/gitops/tests/test_environments.py::test_staging_has_the_limits_and_windows_of_the_e2e"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: gitops.a10-half-an-authority-is-never-replaced
@@ -6632,8 +6490,6 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_ci_images.py::test_a_python_service_is_built_as_compose_builds_it"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.full-a-go-service-with-a-dockerfile-of-its-own-uses-it
     title: "A Go service with a Dockerfile of its own uses it"
     persona: admin
@@ -6648,24 +6504,6 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_ci_images.py::test_a_go_service_with_a_dockerfile_of_its_own_uses_it"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: gitops.full-the-gate-tests-a-python-service
-    title: "The gate tests a Python service"
-    persona: admin
-    priority: P1
-    entry_route: /
-    services: [gitops]
-    acceptance:
-      - "When the CI tests ai and analytics"
-      - "Then ci_local.sh runs the go and python jobs for these units, and a failure stops the CI"
-    tags: [ops]
-    status: not-testable
-    tests:
-      unit:
-        - "tools/asdlc/tests/test_ci_images.py::test_the_gate_tests_a_python_service"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.full-an-input-of-an-image-builds-it-again
     title: "An input of an image builds it again"
     persona: admin
@@ -6680,8 +6518,6 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_ci_images.py::test_an_input_of_an_image_builds_it_again"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.full-a-web-app-needs-its-addresses-and-nothing-else
     title: "A web app needs its addresses and nothing else"
     persona: admin
@@ -6696,8 +6532,6 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_ci_images.py::test_a_web_app_needs_its_addresses_and_nothing_else"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.full-a-missing-address-is-named
     title: "A missing address is named"
     persona: admin
@@ -6712,8 +6546,6 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_ci_images.py::test_a_missing_address_is_named"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.full-an-optional-value-is-used-when-it-is-given
     title: "An optional value is used when it is given"
     persona: admin
@@ -6728,8 +6560,6 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_ci_images.py::test_an_optional_value_is_used_when_it_is_given"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.full-an-image-does-not-run-as-root
     title: "An image does not run as root"
     persona: admin
@@ -6744,8 +6574,6 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_ci_images.py::test_an_image_does_not_run_as_root"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.full-the-image-of-analytics-depends-only-on-its-code
     title: "The image of analytics depends only on its code"
     persona: admin
@@ -6760,8 +6588,6 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_ci_images.py::test_the_image_of_analytics_depends_only_on_its_code"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.full-what-a-test-run-leaves-behind-is-not-in-the-image-of-ai
     title: "What a test run leaves behind is not in the image of ai"
     persona: admin
@@ -6776,8 +6602,6 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_ci_images.py::test_what_a_test_run_leaves_behind_is_not_in_the_image_of_ai"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.full-a-promotion-is-healthy-after-its-e2e
     title: "A promotion is healthy after its e2e"
     persona: admin
@@ -6792,8 +6616,6 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_a_promotion_is_healthy_after_its_e2e"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.full-a-red-e2e-brings-the-last-healthy-release-back
     title: "A red e2e brings the last healthy release back"
     persona: admin
@@ -6808,8 +6630,6 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_a_red_e2e_brings_the_last_healthy_release_back"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.full-a-red-e2e-of-an-unchanged-release-is-not-healthy
     title: "A red e2e of an unchanged release is not healthy"
     persona: admin
@@ -6824,8 +6644,6 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_a_red_e2e_of_an_unchanged_release_is_not_healthy"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.full-a-red-e2e-of-a-first-release-removes-it
     title: "A red e2e of a first release removes it"
     persona: admin
@@ -6840,8 +6658,6 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_a_red_e2e_of_a_first_release_removes_it"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.full-the-e2e-asks-for-the-scenarios-of-the-release
     title: "The e2e asks for the scenarios of the release"
     persona: admin
@@ -6856,8 +6672,6 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_release_e2e.py::test_the_e2e_asks_for_the_scenarios_of_the_release"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.full-a-red-scenario-is-run-once-more
     title: "A red scenario is run once more"
     persona: admin
@@ -6872,8 +6686,6 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_release_e2e.py::test_a_red_scenario_is_run_once_more"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.full-a-red-result-is-named
     title: "A red result is named"
     persona: admin
@@ -6888,8 +6700,6 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_release_e2e.py::test_a_red_result_is_named"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.full-an-environment-that-does-not-answer-is-red
     title: "An environment that does not answer is red"
     persona: admin
@@ -6904,8 +6714,6 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_release_e2e.py::test_an_environment_that_does_not_answer_is_red"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.full-the-settings-come-from-the-environment-folder
     title: "The settings come from the environment folder"
     persona: admin
@@ -6920,8 +6728,6 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_release_e2e.py::test_the_settings_come_from_the_environment_folder"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.full-a-run-that-takes-too-long-ends-with-its-children
     title: "A run that takes too long ends with its children"
     persona: admin
@@ -6936,8 +6742,6 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_release_e2e.py::test_a_run_that_takes_too_long_ends_with_its_children"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.full-the-newest-commit-of-a-group-is-tested
     title: "The newest commit of a group is tested"
     persona: admin
@@ -6952,8 +6756,6 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_release_e2e.py::test_the_newest_commit_of_a_group_is_tested"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.full-a-scenario-belongs-to-the-units-that-own-it-or-that-it-names
     title: "A scenario belongs to the units that own it or that it names"
     persona: admin
@@ -7274,54 +7076,6 @@ features:
         - "infra/gitops/tests/test_config_agreement.py::test_the_scan_knows_what_only_the_strict_mode_refuses"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: gitops.guard-a-push-needs-the-gate-on-that-commit
-    title: "A push needs the gate on that commit"
-    persona: admin
-    priority: P1
-    entry_route: /
-    services: [gitops]
-    acceptance:
-      - "When a commit is pushed before the default jobs of the gate passed on it, and again after they did"
-      - "Then the first push is refused and names the missing jobs, the second one passes, and a new commit needs the gate again"
-    tags: [ops]
-    status: not-testable
-    tests:
-      unit:
-        - "tools/asdlc/tests/test_gate_stamp.py::test_a_push_needs_the_gate_on_that_commit"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: gitops.guard-the-last-result-of-a-job-counts
-    title: "The last result of a job counts"
-    persona: admin
-    priority: P1
-    entry_route: /
-    services: [gitops]
-    acceptance:
-      - "When a job is green, then red, then green on one commit"
-      - "Then the push is refused while the last result is red"
-    tags: [ops]
-    status: not-testable
-    tests:
-      unit:
-        - "tools/asdlc/tests/test_gate_stamp.py::test_the_last_result_of_a_job_counts"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: gitops.guard-a-job-that-was-skipped-for-a-missing-tool-proves-nothing
-    title: "A job that was skipped for a missing tool proves nothing"
-    persona: admin
-    priority: P1
-    entry_route: /
-    services: [gitops]
-    acceptance:
-      - "When a job was skipped because its tool is not installed"
-      - "Then the push is refused and shows the reason of the skip"
-    tags: [ops]
-    status: not-testable
-    tests:
-      unit:
-        - "tools/asdlc/tests/test_gate_stamp.py::test_a_job_that_was_skipped_for_a_missing_tool_proves_nothing"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.guard-a-tree-with-changes-proves-no-commit
     title: "A tree with changes proves no commit"
     persona: admin
@@ -7329,47 +7083,13 @@ features:
     entry_route: /
     services: [gitops]
     acceptance:
-      - "When the gate runs while files are not committed"
-      - "Then its results count for no commit"
+      - "When a result is written while files are not committed"
+      - "Then it counts for no commit"
     tags: [ops]
     status: not-testable
     tests:
       unit:
         - "tools/asdlc/tests/test_gate_stamp.py::test_a_tree_with_changes_proves_no_commit"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: gitops.guard-the-gate-notes-its-results
-    title: "The gate notes its results"
-    persona: admin
-    priority: P1
-    entry_route: /
-    services: [gitops]
-    acceptance:
-      - "When a job of the gate ends"
-      - "Then its result is noted for the commit"
-    tags: [ops]
-    status: not-testable
-    tests:
-      unit:
-        - "tools/asdlc/tests/test_gate_stamp.py::test_the_gate_notes_its_results"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: gitops.guard-documents-need-the-light-gate
-    title: "Documents need the light gate"
-    persona: admin
-    priority: P1
-    entry_route: /
-    services: [gitops]
-    acceptance:
-      - "When a branch changes only documents"
-      - "Then the jobs specs, features and repo are enough"
-    tags: [ops]
-    status: not-testable
-    tests:
-      unit:
-        - "tools/asdlc/tests/test_gate_stamp.py::test_documents_need_the_light_gate"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.guard-a-wip-commit-is-a-backup
     title: "A wip commit is a backup"
     persona: admin
@@ -7384,8 +7104,6 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_gate_stamp.py::test_a_wip_commit_is_a_backup"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.guard-code-without-a-change-gets-a-note
     title: "Code without a change gets a note"
     persona: admin
@@ -7400,8 +7118,6 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_gate_stamp.py::test_code_without_a_change_gets_a_note"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.guard-the-install-keeps-a-path-that-somebody-set
     title: "The install keeps a path that somebody set"
     persona: admin
@@ -7416,8 +7132,6 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_gate_stamp.py::test_the_install_keeps_a_path_that_somebody_set"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.guard-a-command-against-the-flow-is-stopped
     title: "A command against the flow is stopped"
     persona: admin
@@ -7512,8 +7226,6 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_an_e2e_that_could_not_run_is_red"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.full-a-release-that-changed-during-the-e2e-is-left-alone
     title: "A release that changed during the e2e is left alone"
     persona: admin
@@ -7528,8 +7240,6 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_a_release_that_changed_during_the_e2e_is_left_alone"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.full-what-a-killed-run-left-behind-ends
     title: "What a killed run left behind ends"
     persona: admin
@@ -7544,8 +7254,6 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_release_e2e.py::test_what_a_killed_run_left_behind_ends"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.same-origin-the-buyer-host-leads-the-calls-of-the-browser-to-the-gateway
     title: "The buyer host leads the calls of the browser to the gateway"
     persona: buyer
@@ -7576,4 +7284,692 @@ features:
     tests:
       unit:
         - "infra/gitops/tests/test_frontend_cookie_secure_manifests.py::test_every_address_is_the_https_host_of_its_environment"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cipp-only-the-changed-part-is-checked
+    title: "Only the changed part is checked"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When files of one part, of two parts, of documents or of `tools`, `infra` and `e2e` change"
+      - "Then exactly the parts that hold changed code are chosen, and documents and files of no part start nothing"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ci_parts.py::test_a_change_starts_only_the_checks_of_its_part"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cipp-every-unit-with-code-has-checks
+    title: "Every unit with code has checks"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When `units.yaml` and the `ci.yaml` files are read"
+      - "Then only `contexts/ai/finetune` is without checks"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ci_parts.py::test_every_part_with_code_has_checks"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cipp-a-red-part-does-not-hide-the-others
+    title: "A red part does not hide the others"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the check of the first of two parts fails"
+      - "Then the second one still runs, and the job fails and names the first"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ci_parts.py::test_a_red_part_does_not_hide_the_others"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cipp-a-shared-change-asks-for-the-compile
+    title: "A shared change asks for the compile"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When a shared package, a contract or a root lock file changes"
+      - "Then the plan holds its own part and the compile of the kinds that use it, and the tests of other parts are not planned"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ci_parts.py::test_a_change_starts_only_the_checks_of_its_part"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cipp-a-test-that-needs-a-store-is-skipped-without-docker
+    title: "A test that needs a store is skipped without Docker"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When a store cannot start and `GO_SDK_REQUIRE_DOCKER` is not set"
+      - "Then the test is skipped and does not fail"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/testkit/shared_internal_test.go::TestSharedPostgresSkipsLaterCallersWithoutRequirement"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cipp-a-job-cannot-start-a-container
+    title: "A job cannot start a container"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the clean runner is installed"
+      - "Then its jobs have no Docker socket"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_gitea.py::test_jobs_of_the_clean_runner_get_a_container_without_the_docker_socket"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cipp-the-search-runs-for-a-part-even-when-another-one-failed
+    title: "The search runs for a part even when another one failed"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When two parts are checked and the first one fails"
+      - "Then gitleaks runs for the folder of the part, and the job fails"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ci_parts.py::test_a_red_part_does_not_hide_the_others"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cipp-an-image-without-a-digest-is-refused
+    title: "An image without a digest is refused"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When a Dockerfile, a compose file, a test or a script names an image without a digest"
+      - "Then the check names it"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ci_images_pinned.py::test_an_image_without_a_digest_is_reported"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cipp-two-versions-are-refused
+    title: "Two versions are refused"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When two files name two versions of one program"
+      - "Then the check names both"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ci_images_pinned.py::test_two_versions_of_a_program_are_reported"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cipp-one-tag-with-two-digests-is-refused
+    title: "One tag with two digests is refused"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When one tag has two digests"
+      - "Then the check names it"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ci_images_pinned.py::test_one_tag_with_two_digests_is_reported"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cipp-two-names-of-one-program-are-refused
+    title: "Two names of one program are refused"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When one program is named in two ways"
+      - "Then the check names both"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ci_images_pinned.py::test_two_names_of_a_program_are_reported"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cipp-an-allowed-variant-passes
+    title: "An allowed variant passes"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When two files name two variants that a rule allows"
+      - "Then nothing is reported"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ci_images_pinned.py::test_an_allowed_variant_is_not_reported"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cipp-what-names-no-third-party-image-passes
+    title: "What names no third-party image passes"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When a file holds a module name, an address, an own image or a document"
+      - "Then nothing is reported"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ci_images_pinned.py::test_what_names_no_third_party_image_is_left_alone"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cipp-only-changed-services-are-built
+    title: "Only changed services are built"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When one of two services of a context changed, the other got a new README, and another context changed too"
+      - "Then only the changed service is built, and the other keeps its image"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_only_changed_services_are_built"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cipp-a-failing-build-stops-the-release
+    title: "A failing build stops the release"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the build of a changed service fails"
+      - "Then no build is kept and no release file is written"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_failing_build_stops_the_release"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cipp-a-merge-of-a-green-tree-is-not-tested-again
+    title: "A merge of a green tree is not tested again"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When a merge has the tree of its branch"
+      - "Then it counts as tested exactly when the branch commit has a green status"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ci_parts.py::test_a_merge_of_a_green_tree_is_not_tested_again"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cipp-a-merge-with-another-tree-is-tested
+    title: "A merge with another tree is tested"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When `main` moved before the merge, so that its tree differs from the branch"
+      - "Then it does not count as tested"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ci_parts.py::test_a_merge_with_another_tree_is_tested"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cipp-a-merge-after-a-red-one-tests-both
+    title: "A merge after a red one tests both"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the merge before was red"
+      - "Then the parts that both merges changed are tested"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ci_parts.py::test_a_merge_after_a_red_one_tests_both"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cipp-only-the-checks-decide-whether-a-commit-is-green
+    title: "Only the checks decide whether a commit is green"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the release or the build of a commit is red and its checks are green"
+      - "Then the commit counts as green"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ci_parts.py::test_only_the_checks_decide_whether_a_commit_is_green"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cipp-an-unknown-status-is-not-green
+    title: "An unknown status is not green"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When Gitea does not answer for the status of a commit"
+      - "Then the commit does not count as green"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ci_parts.py::test_an_unknown_status_is_not_green"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cipp-the-build-waits-for-green-checks-on-main
+    title: "The build waits for green checks on main"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the workflow `ci` is read"
+      - "Then it starts on every branch, the build and the automatic release run on `main` only, and the build does not run after a failed check"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_pipeline.py::test_a_merge_starts_the_ci"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cipp-only-dev-is-released-by-itself-and-never-its-stores
+    title: "Only dev is released by itself and never its stores"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the `ci.yaml` files of the repository are read"
+      - "Then every context is `auto` for `dev` and `manual` for `staging`, and `platform` is `manual` in both"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_pipeline.py::test_only_dev_is_released_by_itself_and_never_its_stores"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cipp-an-automatic-run-has-one-e2e-for-what-it-released
+    title: "An automatic run has one e2e for what it released"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When an automatic run releases several contexts, and in a later one a context fails and the e2e is red"
+      - "Then each run has one e2e of the contexts it released, the run fails and names both faults, and the healthy release stays"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_pipeline.py::test_an_automatic_run_has_one_e2e_for_the_contexts_it_released"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cipp-dev-and-staging-have-the-limits-and-windows-of-the-e2e
+    title: "Dev and staging have the limits and windows of the e2e"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the services of `staging` and of `dev` are rendered"
+      - "Then in both the rate limits equal those of compose and the windows of identity, listing, order, payment and the search indexer those of `e2e/compose/standing.yaml`"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_environments.py::test_dev_and_staging_have_the_limits_and_windows_of_the_e2e"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cipp-a-push-needs-the-ci-of-that-commit
+    title: "A push needs the CI of that commit"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When a commit is pushed before it has the result `ci`, and again after it has"
+      - "Then the first push is refused and names `tools/ci/push.py`, the second one passes, and a new commit needs the result again"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_gate_stamp.py::test_a_push_needs_the_ci_of_that_commit"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cipp-the-last-result-counts
+    title: "The last result counts"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the result of a commit is green, then red, then green"
+      - "Then the push is refused while the last result is red"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_gate_stamp.py::test_the_last_result_counts"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cipp-the-run-on-the-mac-writes-no-result
+    title: "The run on the Mac writes no result"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When `ci_local.sh` runs"
+      - "Then no result is written"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_gate_stamp.py::test_the_mac_run_writes_no_stamp"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cipp-documents-need-nothing
+    title: "Documents need nothing"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When a branch changes only documents"
+      - "Then the push passes without a result"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_gate_stamp.py::test_documents_need_nothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cipp-only-the-gitea-of-this-machine-takes-an-untested-commit
+    title: "Only the Gitea of this machine takes an untested commit"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When an untested commit is pushed to `ci/agora` on a loopback address, to GitHub, and to a host that only starts like a loopback address"
+      - "Then only the first push passes"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_gate_stamp.py::test_only_the_gitea_of_this_machine_takes_an_untested_commit"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cipp-a-branch-can-be-deleted
+    title: "A branch can be deleted"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When a branch is deleted on the remote"
+      - "Then the push passes"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_gate_stamp.py::test_a_branch_can_be_deleted"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cipp-a-green-run-stamps-the-commit-and-opens-github
+    title: "A green run stamps the commit and opens GitHub"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When `push.py --github` sees a green run"
+      - "Then the commit gets `ci PASS`, is pushed to GitHub, and the address of the run is printed"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ci_push.py::test_a_green_run_stamps_and_opens_github"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cipp-without-the-flag-github-is-left-alone
+    title: "Without the flag GitHub is left alone"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When `push.py` runs without `--github` and the run is green"
+      - "Then nothing is pushed to GitHub"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ci_push.py::test_without_the_flag_github_is_left_alone"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cipp-a-red-run-names-the-red-jobs
+    title: "A red run names the red jobs"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When a job of the run is red"
+      - "Then the command fails and names it, the commit gets no result and GitHub gets nothing"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ci_push.py::test_a_red_run_writes_no_stamp_and_names_the_red_jobs"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cipp-no-run-or-no-result-is-an-error
+    title: "No run or no result is an error"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When Gitea starts no run of `ci`, or the run does not end in time"
+      - "Then the command fails and the commit gets no result"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ci_push.py::test_no_run_or_no_result_is_an_error"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cipp-a-commit-made-during-the-run-is-not-stamped
+    title: "A commit made during the run is not stamped"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the checkout gets a new commit while the run goes"
+      - "Then the command fails and writes no result"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ci_push.py::test_a_commit_made_during_the_run_is_not_stamped"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cipp-main-and-a-changed-tree-are-refused
+    title: "main and a changed tree are refused"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the tree has changes, or the branch is `main`"
+      - "Then the command fails and pushes nothing"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ci_push.py::test_main_and_a_dirty_tree_are_refused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cipp-a-rewritten-branch-replaces-the-copy-in-gitea
+    title: "A rewritten branch replaces the copy in Gitea"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the branch was amended or rebased after its last run"
+      - "Then the command replaces the branch in Gitea and waits for the new run"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ci_push.py::test_a_rewritten_branch_replaces_the_copy_in_gitea"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cipp-the-login-is-never-shown
+    title: "The login is never shown"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When `push.py` runs"
+      - "Then no argument and no output holds the password or the login header"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ci_push.py::test_the_login_is_never_in_the_arguments_or_the_output"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cipp-a-job-has-no-docker-socket
+    title: "A job has no Docker socket"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the runners are installed"
+      - "Then the clean runner has the capacity 1, its jobs run without the Docker socket and without privileged mode, with fixed limits and the cache volume as the only volume"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_gitea.py::test_jobs_of_the_clean_runner_get_a_container_without_the_docker_socket"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cipp-gitea-joins-the-network-of-the-jobs-once
+    title: "Gitea joins the network of the jobs once"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When `gitea.py up` runs with and without the network"
+      - "Then it creates the network and connects Gitea only when they are missing"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_gitea.py::test_gitea_joins_the_network_of_the_jobs_once"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cipp-a-release-to-dev-has-one-e2e-of-its-contexts
+    title: "A release to dev has one e2e of its contexts"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the stores and two contexts are released, then the stores alone, then one context, then it is rolled back"
+      - "Then each release of contexts has one e2e after it is healthy, and the stores and the rollback have none"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_release_to_dev_is_followed_by_one_e2e_of_its_contexts"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cipp-a-red-e2e-keeps-the-release
+    title: "A red e2e keeps the release"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the e2e of a release in `dev` is red"
+      - "Then the run fails with the scenarios, and the new release stays in `dev` as `healthy`"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_red_e2e_in_dev_keeps_the_release"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cipp-no-e2e-after-dev-is-switched-off
+    title: "No e2e after dev is switched off"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When `dev` is switched off between two releases of an automatic run"
+      - "Then the run ends without an e2e"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_pipeline.py::test_an_automatic_run_ends_when_the_environment_goes_off_between_two_contexts"
     notes: "VERIFIED BY the tests above; no e2e scenario."

@@ -1,4 +1,4 @@
-"""The e2e of a promotion (plans/context-deploy/full-cluster-e2e.md): the scenarios of the released services, over the public hosts, once more for the red ones."""
+"""The e2e of a release to dev and of a promotion (plans/context-deploy/full-cluster-e2e.md): the scenarios of the released services, over the public hosts, once more for the red ones."""
 import base64
 import contextlib
 import json

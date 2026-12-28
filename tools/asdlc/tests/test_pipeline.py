@@ -20,7 +20,7 @@ WORKFLOWS = ROOT / ".gitea/workflows"
 INPUTS = {entry for entry in pipeline.BORROWED if entry.startswith("units.yaml: ")}
 
 
-def ci(root, name, text="environments: { dev: { deploy: auto } }\n"):
+def ci(root, name, text="checks: { go: default }\nenvironments: { dev: { deploy: auto } }\n"):
     (root / CI[name]).write_text(text)
 
 
@@ -78,12 +78,15 @@ def test_a_red_context_keeps_its_last_build_and_stops_no_other(repo, steps, monk
     edit(repo, "audit", "2")
     edit(repo, "promotion", "2")
 
-    def tests(root, services):
-        if "audit" in services:
-            raise SystemExit("ci: tests failed: audit")
+    whole = ci_run.build
+
+    def build(root, targets, *rest):
+        if "audit" in targets:
+            raise SystemExit("ci: build failed: audit")
+        return whole(root, targets, *rest)
 
     with monkeypatch.context() as patch:
-        patch.setattr(ci_run, "test_units", tests)
+        patch.setattr(ci_run, "build", build)
         with pytest.raises(SystemExit, match="no green build: audit$"):
             pipeline.build(root=repo)
     assert build_of(repo, "audit") == kept
@@ -93,9 +96,10 @@ def test_a_red_context_keeps_its_last_build_and_stops_no_other(repo, steps, monk
     assert auto(repo) == ["audit"]
 
 
-def test_nothing_is_released_by_itself():
-    wanted = {(name, env) for env in deploy.environments(ROOT) for name in (deploy.PLATFORM, *pipeline.contexts(ROOT, env))}
-    assert {pipeline.mode(ROOT, name, env) for name, env in wanted} == {"manual"}
+def test_only_dev_is_released_by_itself_and_never_its_stores():
+    for env, wanted in (("dev", "auto"), ("staging", "manual")):
+        assert {pipeline.mode(ROOT, name, env) for name in pipeline.contexts(ROOT, env)} == {wanted}
+        assert pipeline.mode(ROOT, deploy.PLATFORM, env) == "manual"
 
 
 def test_only_changed_contexts_are_released(repo):
@@ -119,6 +123,21 @@ def test_only_changed_contexts_are_released(repo):
     (repo / "infra/gitops/envs/common.yaml").write_text("a: 2\n")
     save(repo)
     assert auto(repo) == ["audit", "growth", "edge"]
+
+
+def test_an_automatic_run_has_one_e2e_for_the_contexts_it_released(repo, steps):  # noqa: F811
+    auto(repo)
+    assert [(env, docs) for env, docs, _, _ in steps["e2e"]] == [("dev", ["audit", "edge", "growth"])]
+    edit(repo, "audit", "2")
+    edit(repo, "promotion", "2")
+    green(repo, "audit", "growth")
+    steps["e2e"].clear()
+    steps["fail"] = {steps["waited"] + 1: {"audit": "health Degraded"}}
+    steps["red"] = ["test_a"]
+    with pytest.raises(SystemExit, match="not released: audit; the e2e in dev is red: test_a; the release of growth stays in dev"):
+        pipeline.auto("dev", repo)
+    assert [docs for _, docs, _, _ in steps["e2e"]] == [["growth"]]
+    assert (release(repo, "growth")["status"], tags(repo, "growth")["promotion"]) == ("healthy", "sha-promotion-2")
 
 
 def test_a_manual_context_waits_for_the_form(repo, monkeypatch, capsys):
@@ -240,13 +259,14 @@ def test_an_automatic_run_ends_when_the_environment_goes_off_between_two_context
     release_one = deploy.deploy
 
     def then_off(*args, **kw):
-        release_one(*args, **kw)
+        docs = release_one(*args, **kw)
         turn("false")
+        return docs
 
     monkeypatch.setattr(deploy, "deploy", then_off)
-    waited = steps["waited"]
+    waited, tested = steps["waited"], len(steps["e2e"])
     assert auto(repo) == ["audit"]
-    assert (state(repo), steps["waited"]) == ({"running": False}, waited + 1)
+    assert (state(repo), steps["waited"], len(steps["e2e"])) == ({"running": False}, waited + 1, tested)
 
 
 def test_a_failure_before_the_environment_goes_off_is_still_an_error(repo, monkeypatch):
@@ -301,7 +321,7 @@ def test_without_the_environment_nothing_is_released(repo, steps, monkeypatch, c
     for args in (["dev", "audit"], ["dev", "audit", "--rollback"]):
         with pytest.raises(SystemExit, match="dev does not run"):
             deploy.main(args)
-    assert (commits(repo), steps["tested"], steps["built"]) == (before, [], [])
+    assert (commits(repo), steps["runs"], steps["built"]) == (before, [], [])
 
 
 @pytest.mark.parametrize("text,message", [
@@ -379,6 +399,8 @@ def test_ci_and_deploy_never_share_a_runner_or_a_folder():
     for name in ("ci", "deploy", "rollback", "switch"):
         _, data = workflow(name)
         for job in data["jobs"].values():
+            if job["runs-on"] == "clean":
+                continue
             used.setdefault(job["runs-on"], set()).add(job.get("env", {}).get("CHECKOUT") or data["env"]["CHECKOUT"])
             assert ("deploy.py" in commands(job) or "pipeline.py auto" in commands(job)) == (job["runs-on"] == "mac-deploy")
             for step in job["steps"]:
@@ -389,11 +411,12 @@ def test_ci_and_deploy_never_share_a_runner_or_a_folder():
 
 def test_a_merge_starts_the_ci():
     on, data = workflow("ci")
-    assert on["push"] == {"branches": ["main"]}
-    build, automatic = data["jobs"].values()
+    assert on["push"] == {"branches": ["**"]}
+    build, automatic = data["jobs"]["build"], data["jobs"]["automatic"]
+    assert all("ref_name == 'main'" in job["if"] for job in (build, automatic)) and "!failure()" in build["if"]
     assert not [part for part in (data, build, automatic) if "concurrency" in part]
     assert build["env"]["CONTEXT"] == "${{ inputs.context }}" and 'pipeline.py ci "${CONTEXT:-changed}"' in commands(build)
-    assert (automatic["needs"], automatic["if"]) == ("build", "always()") and "pipeline.py auto dev" in commands(automatic)
+    assert automatic["needs"] == "build" and "always()" in automatic["if"] and "pipeline.py auto dev" in commands(automatic)
     choice = on["workflow_dispatch"]["inputs"]["context"]
     built = {name for env in deploy.environments(ROOT) for name in pipeline.contexts(ROOT, env)}
     assert not_offered(expected_contexts(pipeline.ae.unit_map(ROOT), ROOT), choice["options"]) == []

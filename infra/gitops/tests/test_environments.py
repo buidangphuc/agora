@@ -216,7 +216,7 @@ class Isolation(unittest.TestCase):
 
 
 class Staging(unittest.TestCase):
-    def test_staging_has_the_limits_and_windows_of_the_e2e(self):
+    def test_dev_and_staging_have_the_limits_and_windows_of_the_e2e(self):
         standing = yq_json((WORKSPACE / "e2e/compose/standing.yaml").read_text())["services"]
         edge = yq_json((WORKSPACE / "infra/compose/services.yaml").read_text())["services"]["gateway"]["environment"]
         limits = dict(item.split("=", 1) for item in edge if "RATE_LIMIT" in item)
@@ -230,7 +230,7 @@ class Staging(unittest.TestCase):
             for name, values in wanted.items():
                 with self.subTest(env=env, service=name):
                     self.assertIn(name, given)
-                    self.assertEqual({k: v for k, v in given[name].items() if k in values}, values if env == "staging" else {})
+                    self.assertEqual({k: v for k, v in given[name].items() if k in values}, values)
 
     def test_staging_is_strict_and_has_no_mock_data(self):
         self.assertEqual(set(services_of("staging")), set(services_of("dev")))

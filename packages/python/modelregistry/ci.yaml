@@ -1,0 +1,7 @@
+checks:
+  python:
+    .:
+      - uv sync -q --frozen --all-extras --python 3.10
+      - uv run --no-sync ruff check .
+      - uv run --no-sync mypy src
+      - uv run --no-sync pytest -q

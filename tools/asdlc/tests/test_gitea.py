@@ -61,6 +61,8 @@ def calls(monkeypatch):
     def fake(cmd, **kw):
         seen.append(([str(c) for c in cmd], kw))
         text = "token-1\n" if "generate-runner-token" in cmd else ""
+        if "{{json .NetworkSettings.Networks}}" in cmd:
+            text = "{}"
         return subprocess.CompletedProcess(cmd, 0, text, "")
 
     monkeypatch.setattr(gitea, "run", fake)
@@ -81,7 +83,7 @@ def test_gitea_is_private_to_the_machine_and_keeps_its_data(calls):
     assert ports == ["127.0.0.1:3030:3000"]
     mounts = {cmd[i + 1] for i, a in enumerate(cmd) if a == "-v"}
     assert mounts == {"agora-gitea-data:/var/lib/gitea", "agora-gitea-config:/etc/gitea"}
-    major, minor, _ = re.fullmatch(r"(?:docker\.io/)?gitea/gitea:(\d+)\.(\d+)\.(\d+)-rootless", cmd[-1]).groups()
+    major, minor, _ = re.fullmatch(r"(?:docker\.io/)?gitea/gitea:(\d+)\.(\d+)\.(\d+)-rootless@sha256:[0-9a-f]{64}", cmd[-1]).groups()
     assert (int(major), int(minor)) >= (1, 26)
     assert "GITEA__service__DISABLE_REGISTRATION=true" in cmd
     assert not {"--user", "-u", "--privileged"} & set(cmd)
@@ -222,7 +224,7 @@ def test_the_runner_is_limited_to_one_repository_and_one_job(calls, tools):
     gitea.runner_install()
     token = command(calls, "generate-runner-token")
     assert token[token.index("--scope") + 1] == "ci/agora"
-    assert [c[c.index("--labels") + 1] for c, _ in calls if "register" in c] == ["mac:host", "mac-deploy:host"]
+    assert [c[c.index("--labels") + 1] for c, _ in calls if "register" in c] == ["mac:host", "mac-deploy:host", "clean:docker://agora-ci-go:local"]
     for folder, label in (("runner", "mac:host"), ("runner-deploy", "mac-deploy:host")):
         config = yaml.safe_load((gitea.STATE / folder / "config.yaml").read_text())
         assert (config["runner"]["capacity"], config["runner"]["labels"]) == (1, [label])
@@ -230,10 +232,35 @@ def test_the_runner_is_limited_to_one_repository_and_one_job(calls, tools):
     assert not any("token-1" in " ".join(c) for c, _ in calls)
 
 
+def test_jobs_of_the_clean_runner_get_a_container_without_the_docker_socket(calls, tools):
+    gitea.runner_install()
+    config = yaml.safe_load((gitea.STATE / "runner-clean/config.yaml").read_text())
+    assert (config["runner"]["capacity"], config["runner"]["timeout"]) == (1, "1h")
+    assert config["cache"] == {"enabled": False}
+    assert config["container"] == {
+        "network": "agora-ci", "docker_host": "-", "privileged": False, "options": "--cpus=6 --memory=5g",
+        "valid_volumes": ["agora-ci-cache"], "force_pull": False,
+    }
+
+
+@pytest.mark.parametrize("there", [False, True])
+def test_gitea_joins_the_network_of_the_jobs_once(monkeypatch, calls, there):
+    def fake(cmd, **kw):
+        calls.append(([str(c) for c in cmd], kw))
+        text = '{"agora-ci": {}}' if there else "{}"
+        return subprocess.CompletedProcess(cmd, 1 if "network" in cmd and "inspect" in cmd and not there else 0, text, "")
+
+    monkeypatch.setattr(gitea, "run", fake)
+    gitea.up()
+    changes = [c[2:] for c, _ in calls if c[:2] == ["docker", "network"] and c[2] != "inspect"]
+    assert changes == ([] if there else [["create", "agora-ci"], ["connect", "agora-ci", "agora-gitea"]])
+
+
 def test_the_background_programs_find_the_toolchains(calls, tools):
     gitea.runner_install()
     plists = {p.name: plistlib.loads(p.read_bytes()) for p in gitea.AGENTS.glob("*.plist")}
-    assert set(plists) == {"local.agora.gitea-runner.plist", "local.agora.gitea-runner-deploy.plist", "local.agora.gitea-mirror.plist"}
+    assert set(plists) == {"local.agora.gitea-runner.plist", "local.agora.gitea-runner-deploy.plist",
+                           "local.agora.gitea-runner-clean.plist", "local.agora.gitea-mirror.plist"}
     secret = gitea.password()
     for name, doc in plists.items():
         assert doc["RunAtLoad"] is True
@@ -271,3 +298,20 @@ def test_publishing_keeps_the_state_of_an_environment(hosted):
     assert git(bare, "show", "main:envs/dev/state.yaml") == "running: false"
     assert git(bare, "show", "main:envs/dev/values.yaml") == "a: 2"
     assert files(bare) == {"envs/dev/state.yaml", "envs/dev/values.yaml", "envs/staging/state.yaml"}
+
+
+def test_a_new_container_keeps_the_networks_of_the_old_one(monkeypatch):
+    seen, joined = [], ["{\"bridge\": {}, \"kind\": {}}"]
+
+    def fake(cmd, **kw):
+        seen.append([str(c) for c in cmd])
+        if cmd[:3] == ["docker", "run", "-d"]:
+            joined[0] = "{\"bridge\": {}}"
+        return subprocess.CompletedProcess(cmd, 0, joined[0] if "{{json .NetworkSettings.Networks}}" in cmd else "", "")
+
+    monkeypatch.setattr(gitea, "run", fake)
+    monkeypatch.setattr(gitea, "container_state", lambda: ("running", "an-older-image"))
+    for step in ("wait_ready", "ensure_user", "ensure_repos"):
+        monkeypatch.setattr(gitea, step, lambda: None)
+    gitea.up()
+    assert [c[3] for c in seen if c[:3] == ["docker", "network", "connect"]] == ["agora-ci", "kind"]
