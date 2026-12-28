@@ -32,9 +32,11 @@ message AuditEvent {
 // Naming rule: action is "<entity>.<verb>" (lower snake_case parts), e.g.
 // "review.hide". Admin-path rule: every call allowed by a staff permission or by
 // the owner's right (promotion vouchers and campaigns: voucher.edit,
-// campaign.edit; identity staff: staff.manage), and elsewhere by the admin scope
-// (order: order.admin; promotion ads: promotion.admin), to one of the catalogued
-// RPCs is audited, even when that caller also owns the resource. A caller without that right (for example a seller acting on their
+// campaign.edit; identity staff: staff.manage; order: order.edit,
+// order.force_cancel, return.decide, cod_flag.decide), and elsewhere by the admin
+// scope (promotion ads: promotion.admin), to one of the catalogued RPCs is audited,
+// even when that caller also owns the resource. Staff with order.view who open an
+// order that is not their own are audited as order.staff_view. A caller without that right (for example a seller acting on their
 // own order) is never audited, and a caller whose request is permission denied
 // writes no event.
 //
@@ -43,7 +45,7 @@ message AuditEvent {
 // Target types: ad_campaign, dispute, flash_sale, kyc_submission, listing, order, payment,
 // payout, referral_reward, report, return_request, review, shop, staff_group, user, voucher.
 //
-// Action catalogue (44):
+// Action catalogue (45):
 //   review.hide, review.unhide, kyc.review, dispute.resolve, listing.admin_update,
 //   listing.admin_delete, order.force_fail, order.admin_status_update,
 //   return.admin_status_update, shipment.admin_create, payment.admin_refund,
@@ -55,7 +57,7 @@ message AuditEvent {
 //   referral.reward_resolve, return.cod_flag_resolve, payment.refund_resolve,
 //   staff.create, staff.set_groups, staff_group.create, staff.end, staff.restore,
 //   staff.reset_password, staff.set_owner, staff_group.archive, staff_group.update,
-//   shop.set_suspension
+//   shop.set_suspension, order.staff_view
 message WriteAuditEventRequest {
   string actor_id = 1;
   string action = 2;

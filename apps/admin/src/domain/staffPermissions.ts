@@ -33,6 +33,20 @@ export const STAFF_PERMISSIONS: readonly StaffPermission[] = [
     "promotion",
     "campaign.view",
   ),
+  permission("order.view", "Xem đơn hàng", "order"),
+  permission("order.edit", "Xử lý đơn hàng", "order", "order.view"),
+  permission("order.force_cancel", "Buộc hủy đơn", "order", "order.view"),
+  permission("return.view", "Xem trả hàng", "order"),
+  permission(
+    "return.decide",
+    "Quyết định trả hàng",
+    "order",
+    "return.view",
+    false,
+    true,
+  ),
+  permission("cod_flag.view", "Xem cờ COD", "order"),
+  permission("cod_flag.decide", "Xử lý cờ COD", "order", "cod_flag.view"),
   permission("shop.view", "Xem cửa hàng", "shop"),
   permission(
     "shop.suspend",
@@ -52,6 +66,7 @@ export const STAFF_PERMISSIONS: readonly StaffPermission[] = [
 ];
 
 export const AREA_LABELS: Record<string, string> = {
+  order: "Đơn hàng",
   promotion: "Khuyến mãi",
   shop: "Cửa hàng",
   system: "Hệ thống",

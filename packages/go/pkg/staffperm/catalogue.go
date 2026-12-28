@@ -5,16 +5,24 @@ package staffperm
 import "slices"
 
 const (
-	CampaignEdit = "campaign.edit"
-	CampaignView = "campaign.view"
-	ShopSuspend  = "shop.suspend"
-	ShopView     = "shop.view"
-	StaffManage  = "staff.manage"
-	VoucherEdit  = "voucher.edit"
-	VoucherView  = "voucher.view"
+	CampaignEdit     = "campaign.edit"
+	CampaignView     = "campaign.view"
+	CodFlagDecide    = "cod_flag.decide"
+	CodFlagView      = "cod_flag.view"
+	OrderEdit        = "order.edit"
+	OrderForceCancel = "order.force_cancel"
+	OrderView        = "order.view"
+	ReturnDecide     = "return.decide"
+	ReturnView       = "return.view"
+	ShopSuspend      = "shop.suspend"
+	ShopView         = "shop.view"
+	StaffManage      = "staff.manage"
+	VoucherEdit      = "voucher.edit"
+	VoucherView      = "voucher.view"
 )
 
 const (
+	AreaOrder     = "order"
 	AreaPromotion = "promotion"
 	AreaShop      = "shop"
 	AreaSystem    = "system"
@@ -32,6 +40,13 @@ type Permission struct {
 var catalogue = []Permission{
 	{Name: CampaignEdit, Area: AreaPromotion, View: CampaignView},
 	{Name: CampaignView, Area: AreaPromotion},
+	{Name: CodFlagDecide, Area: AreaOrder, View: CodFlagView},
+	{Name: CodFlagView, Area: AreaOrder},
+	{Name: OrderEdit, Area: AreaOrder, View: OrderView},
+	{Name: OrderForceCancel, Area: AreaOrder, View: OrderView},
+	{Name: OrderView, Area: AreaOrder},
+	{Name: ReturnDecide, Area: AreaOrder, Sensitive: true, View: ReturnView},
+	{Name: ReturnView, Area: AreaOrder},
 	{Name: ShopSuspend, Area: AreaShop, Sensitive: true, View: ShopView},
 	{Name: ShopView, Area: AreaShop},
 	{Name: StaffManage, Area: AreaSystem, OwnerOnly: true},
