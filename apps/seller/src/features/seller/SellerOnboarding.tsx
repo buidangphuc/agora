@@ -11,13 +11,17 @@ import { Result } from "@fe-platform/ui/adapters/Result";
 
 import { SellerAccessDenied } from "./SellerAccessDenied";
 import { SellerLogoutButton } from "./SellerLogoutButton";
+import { ShopPlaceFields } from "./ShopPlaceFields";
 import { SELLER_TERMS_VERSION } from "./domain/onboardingTerms";
 import { SHOP_NAME_MAX, validateShopName } from "./domain/shopName";
+import { placeErrors } from "./domain/shopProfile";
 import { acceptSellerTerms } from "./onboarding";
 
 export function SellerOnboarding({ suggestedName }: { suggestedName: string }) {
   const [shopName, setShopName] = useState(suggestedName);
   const [nameError, setNameError] = useState("");
+  const [place, setPlace] = useState({ province: 0, wardCode: "" });
+  const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
   const [denied, setDenied] = useState(false);
   const { isRunning: pending, run } = useAsyncAction();
@@ -28,9 +32,10 @@ export function SellerOnboarding({ suggestedName }: { suggestedName: string }) {
     setError("");
     const invalid = validateShopName(shopName);
     setNameError(invalid ?? "");
-    if (invalid) return;
+    setSubmitted(true);
+    if (invalid || Object.keys(placeErrors(place)).length > 0) return;
     const ran = await run(() =>
-      acceptSellerTerms(SELLER_TERMS_VERSION, shopName),
+      acceptSellerTerms(SELLER_TERMS_VERSION, { name: shopName, ...place }),
     );
     if (!ran.ok) return;
     const res = ran.value;
@@ -76,6 +81,13 @@ export function SellerOnboarding({ suggestedName }: { suggestedName: string }) {
                   if (nameError) setNameError("");
                 }}
               />
+              <div className="mt-3">
+                <ShopPlaceFields
+                  value={place}
+                  onChange={setPlace}
+                  errors={submitted ? placeErrors(place) : {}}
+                />
+              </div>
             </div>
             {error && <Alert type="error" description={error} />}
             <Button onClick={accept} disabled={pending} isLoading={pending}>

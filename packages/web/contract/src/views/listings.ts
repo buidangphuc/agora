@@ -151,17 +151,6 @@ export function mapListing(
   };
 }
 
-export interface ViewStorefront {
-  sellerId: string;
-  slug: string;
-  bannerUrl: string;
-  tagline: string;
-  featuredListingIds: string[];
-  theme: string;
-  /** Seller-chosen shop name; empty = unset (UI falls back via shopLabel). */
-  displayName: string;
-}
-
 export interface ViewBundle {
   id: string;
   sellerId: string;

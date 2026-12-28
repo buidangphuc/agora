@@ -165,12 +165,10 @@ describe("deriveGettingStarted", () => {
 
   it("a source slower than 3s becomes unknown", async () => {
     let settled = false;
-    const p = deriveGettingStarted(sources({ shop: () => NEVER })).then(
-      (r) => {
-        settled = true;
-        return r;
-      },
-    );
+    const p = deriveGettingStarted(sources({ shop: () => NEVER })).then((r) => {
+      settled = true;
+      return r;
+    });
     await vi.advanceTimersByTimeAsync(2999);
     expect(settled).toBe(false);
     await vi.advanceTimersByTimeAsync(1);

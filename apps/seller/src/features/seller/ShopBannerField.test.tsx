@@ -91,7 +91,9 @@ describe("ShopBannerField", () => {
   it("Seller shop UI: a file of exactly 10 MB is accepted — 10 MB boundary accepted", async () => {
     render(<Harness />);
     pick(fileOf(10 * MB, "image/webp", "ok.webp"));
-    await waitFor(() => expect(getShopBannerUploadAction).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(getShopBannerUploadAction).toHaveBeenCalledTimes(1),
+    );
     expect(getShopBannerUploadAction).toHaveBeenCalledWith(
       "shop-1",
       "image/webp",

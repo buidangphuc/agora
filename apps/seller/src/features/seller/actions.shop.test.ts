@@ -42,17 +42,12 @@ beforeEach(() => {
 });
 
 function planRefusal() {
-  return new ConnectError(
-    "no",
-    Code.ResourceExhausted,
-    undefined,
-    [
-      new ErrorInfo({
-        reason: "PLAN_FEATURED_LIMIT",
-        domain: "listing",
-      }),
-    ],
-  );
+  return new ConnectError("no", Code.ResourceExhausted, undefined, [
+    new ErrorInfo({
+      reason: "PLAN_FEATURED_LIMIT",
+      domain: "listing",
+    }),
+  ]);
 }
 
 describe("updateShopAction", () => {
@@ -103,8 +98,7 @@ describe("updateShopAction", () => {
     });
     expect(res).toEqual({
       ok: false,
-      error:
-        "Gian hàng vừa được thay đổi ở nơi khác. Hãy tải lại trang.",
+      error: "Gian hàng vừa được thay đổi ở nơi khác. Hãy tải lại trang.",
       saved: BASE,
     });
     expect(setFeaturedListings).not.toHaveBeenCalled();

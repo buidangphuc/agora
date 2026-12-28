@@ -21,7 +21,7 @@ export const GETTING_STARTED_STEPS = [
 type Page = { ok: boolean; items?: readonly unknown[] };
 
 export interface GettingStartedSources {
-  storefront: () => Promise<{ displayName: string; bannerUrl: string } | null>;
+  shop: () => Promise<{ bannerUrl: string } | null>;
   listings: () => Promise<{ items: readonly unknown[] }>;
   vouchers: () => Promise<Page>;
   campaigns: () => Promise<Page>;
@@ -66,18 +66,16 @@ function promoState(a: Settled<Page>, b: Settled<Page>): StepState {
 export async function deriveGettingStarted(
   src: GettingStartedSources,
 ): Promise<GettingStarted> {
-  const [sf, ls, vs, cs] = await Promise.all([
-    settle(src.storefront),
+  const [shop, ls, vs, cs] = await Promise.all([
+    settle(src.shop),
     settle(src.listings),
     settle(src.vouchers),
     settle(src.campaigns),
   ]);
 
-  const field = (
-    pick: (s: { displayName: string; bannerUrl: string }) => string,
-  ): StepState => {
-    if (!sf.ok) return "unknown";
-    return sf.value && pick(sf.value).trim() !== "" ? "done" : "todo";
+  const shopState = (done: (s: { bannerUrl: string }) => boolean) => {
+    if (!shop.ok) return "unknown";
+    return shop.value && done(shop.value) ? "done" : "todo";
   };
   const listingState: StepState = !ls.ok
     ? "unknown"
@@ -86,8 +84,8 @@ export async function deriveGettingStarted(
       : "todo";
 
   const states: StepState[] = [
-    field((s) => s.displayName),
-    field((s) => s.bannerUrl),
+    shopState(() => true),
+    shopState((s) => s.bannerUrl !== ""),
     listingState,
     promoState(vs, cs),
   ];

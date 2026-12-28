@@ -2,6 +2,7 @@ FROM node:22-slim AS build
 WORKDIR /repo
 COPY package.json package-lock.json ./
 COPY packages/web ./packages/web
+COPY contracts/admin-units ./contracts/admin-units
 COPY contracts/variant-options ./contracts/variant-options
 COPY apps/seller/package.json ./apps/seller/
 RUN npm ci --ignore-scripts -w seller

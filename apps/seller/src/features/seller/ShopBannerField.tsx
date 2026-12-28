@@ -3,17 +3,20 @@
 import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
-import { getUploadUrlAction } from "@/features/listing/actions";
 import { imageSizeError } from "@/features/listing/domain/image";
+
+import { getShopBannerUploadAction } from "./actions";
 
 const TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 export function ShopBannerField({
+  shopId,
   value,
   onChange,
 }: {
+  shopId: string;
   value: string;
-  onChange: (url: string) => void;
+  onChange: (key: string, preview: string) => void;
 }) {
   const [error, setError] = useState("");
   const { isRunning: uploading, run } = useAsyncAction();
@@ -34,17 +37,21 @@ export function ShopBannerField({
     }
     await run(async () => {
       try {
-        const res = await getUploadUrlAction(file.type, file.size, file.name);
-        if (!res.ok || !res.uploadUrl || !res.publicUrl) {
-          throw new Error(res.message || "Không xin được URL upload.");
+        const res = await getShopBannerUploadAction(
+          shopId,
+          file.type,
+          file.size,
+        );
+        if (!res.ok || !res.data) {
+          throw new Error(res.ok ? "Không xin được URL upload." : res.error);
         }
-        const up = await fetch(res.uploadUrl, {
+        const up = await fetch(res.data.uploadUrl, {
           method: "PUT",
           headers: { "Content-Type": file.type },
           body: file,
         });
         if (!up.ok) throw new Error(`Upload thất bại: HTTP ${up.status}`);
-        onChange(res.publicUrl);
+        onChange(res.data.imageKey, URL.createObjectURL(file));
       } catch (err: unknown) {
         setError(
           err instanceof Error ? err.message : "Upload thất bại. Thử lại sau.",
@@ -79,7 +86,7 @@ export function ShopBannerField({
       {value && (
         <button
           type="button"
-          onClick={() => onChange("")}
+          onClick={() => onChange("", "")}
           className="text-sm text-action-danger underline"
         >
           Xóa banner

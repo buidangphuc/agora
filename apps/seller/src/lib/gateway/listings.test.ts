@@ -13,8 +13,8 @@ import {
   getListing,
   getListings,
   listFeaturedListings,
-  setFeaturedListings,
   listMyListings,
+  setFeaturedListings,
   updateListing,
 } from "./listings.js";
 

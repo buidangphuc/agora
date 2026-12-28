@@ -89,9 +89,7 @@ describe("ShopProfileForm", () => {
   });
 
   it("rejects a blank name inline and sends nothing", () => {
-    render(
-      <ShopProfileForm initial={initial({ name: "Cũ" })} titles={{}} />,
-    );
+    render(<ShopProfileForm initial={initial({ name: "Cũ" })} titles={{}} />);
     fireEvent.change(field(), { target: { value: "   " } });
     save();
     expect(field()).toHaveAttribute("aria-invalid", "true");
@@ -126,9 +124,7 @@ describe("ShopProfileForm", () => {
       error: "slug taken",
       saved: saved({ name: "A" }),
     });
-    render(
-      <ShopProfileForm initial={initial({ name: "A" })} titles={{}} />,
-    );
+    render(<ShopProfileForm initial={initial({ name: "A" })} titles={{}} />);
     save();
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent("slug taken"),
@@ -159,9 +155,7 @@ describe("ShopProfileForm", () => {
     render(<ShopProfileForm initial={FULL} titles={TITLES} />);
     fireEvent.change(tagline(), { target: { value: "Mới" } });
     save();
-    await waitFor(() =>
-      expect(updateShopAction).toHaveBeenCalledTimes(1),
-    );
+    await waitFor(() => expect(updateShopAction).toHaveBeenCalledTimes(1));
     const { bannerUrl: _, ...base } = FULL;
     expect(updateShopAction).toHaveBeenCalledWith(base, {
       ...base,

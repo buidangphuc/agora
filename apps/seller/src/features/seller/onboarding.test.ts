@@ -322,7 +322,6 @@ describe("acceptSellerTerms shop", () => {
     expect(created()?.headers.get("authorization")).toBe(`Bearer ${NEW}`);
     expect(created()?.message).toMatchObject({
       name: "Shop An",
-      slug: "",
       province: 79,
       wardCode: "26740",
     });

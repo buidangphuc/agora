@@ -40,10 +40,9 @@ export {
   listBundlesBySeller,
 } from "./listings-bundles.js";
 export {
-  type ViewStorefront,
-  getStorefront,
-  upsertStorefront,
-} from "./listings-storefront.js";
+  listFeaturedListings,
+  setFeaturedListings,
+} from "./listings-featured.js";
 
 export interface CreateListingInput {
   title: string;

@@ -18,10 +18,11 @@ import {
 } from "@/features/seller/domain/listingStatus";
 import { isOverdue } from "@/features/seller/domain/shipBy";
 import { LISTINGS_PAGE_SIZE } from "@/features/seller/listingsPage";
-import { getStorefront, listMyListings } from "@/lib/gateway/listings";
+import { listMyListings } from "@/lib/gateway/listings";
 import { type ViewOrder, listSellerOrdersPage } from "@/lib/gateway/orders";
 import { listMyCampaigns, listMyShopVouchers } from "@/lib/gateway/promotion";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
+import { getOwnShop } from "@/lib/gateway/shop-owner";
 import { ListingStatus } from "@fe-platform/contract/platform/listing/v1/listing_pb";
 import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
@@ -31,6 +32,12 @@ import { Suspense } from "react";
 export const dynamic = "force-dynamic";
 
 const TO_SHIP_ROWS = 100;
+
+async function ownShop(sellerId: string) {
+  const lookup = await getOwnShop(sellerId);
+  if (lookup.kind === "unavailable") throw new Error("shop unavailable");
+  return lookup.kind === "found" ? lookup.shop : null;
+}
 
 function settled<T>(r: PromiseSettledResult<T>): T | null {
   return r.status === "fulfilled" ? r.value : null;
@@ -102,7 +109,7 @@ export default async function SellerPage(props: {
       <Suspense fallback={<GettingStartedSkeleton />}>
         <GettingStartedCard
           sources={{
-            storefront: () => getStorefront(sellerId, { throwOnError: true }),
+            shop: () => ownShop(sellerId),
             listings: () => listMyListings({ pageSize: 1 }),
             vouchers: () => listMyShopVouchers({ pageSize: 1 }),
             campaigns: () => listMyCampaigns({ pageSize: 1 }),

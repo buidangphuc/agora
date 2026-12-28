@@ -29,6 +29,7 @@ export default async function SellerLayout({
   const shops = await batchGetShops([principal.id]);
   const shop = {
     sellerId: principal.id,
+    shopId: shops.get(principal.id)?.shopId,
     name: shopLabel(principal.id, shops.get(principal.id)?.name),
   };
 
