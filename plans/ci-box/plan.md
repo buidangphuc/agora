@@ -1,79 +1,105 @@
-# The gate in a container, started by Gitea
+# CI per context, e2e on dev
 
-Status: waits for the approval of the owner (2026-12-28). Goal: round 4 of `plans/core-entities` uses it.
+Status: design agreed with the owner on 2026-12-28. **The build is not approved yet.** Nothing of it reaches `main` before the PR of round 3 (`int/round-3`) is merged. Goal: round 4 of `plans/core-entities` uses it.
+
+This replaces the first draft (one image with every tool, `ci_box.sh`, the ten jobs in one container, a choice of packages through `go list`, real databases in the gate).
 
 ## 1. Why
 
 Seen on 2026-12-28, while round 3 was in the gate:
 
-- **The environment is not fixed.** `repo` and `tests-asdlc` were green, then red half an hour later on a small change: the shell found the LibreSSL of macOS before OpenSSL 3.
-- **Two gates share the machine without knowing it.** The merge of PR 200 started the workflow `ci` on the Mac. It ran `go`, `python` and `web` for over an hour next to the gate of round 3. Load average reached 49, and tests with a time limit went red.
-- **Work is done twice.** The tree of that merge was the tree that had just passed all ten jobs.
-- **Too much runs.** Round 3 changed one proto file, and the job `go` ran 217 packages, because a change under `contracts` or `packages/go` selects every Go unit. `repo` (up to 7 minutes) and `tests-asdlc` (up to 12) run for every change.
-- **Containers cost the most.** 82 of those 217 packages start their own Postgres or Redpanda. They took 85% of the summed test time (5,327 of 6,238 seconds, on a busy machine).
-- A job sees the whole home folder of the owner, with its credentials.
+- **CI takes too long for what it finds.** One changed proto file made the job `go` run 217 packages. 82 of them start their own Postgres or Redpanda and took 85% of the summed test time (5,327 of 6,238 seconds, on a busy machine).
+- **Work is done twice.** The CI after a merge tests again. In 16 of the last 20 merges the merged tree was the tree of the branch.
+- **Two runs share the machine without knowing it.** The CI after PR 200 ran for over an hour next to the gate of the next branch: load average 49, tests with a time limit went red.
+- **The environment is not fixed.** Jobs use the tools of the Mac; `repo` and `tests-asdlc` went red when the shell found LibreSSL before OpenSSL 3. A job also sees the home folder of the owner.
 
 ## 2. Target
 
+It works like a company setup, with containers on the Mac in place of virtual machines. GitHub only stores the code.
+
 ```
-branch --push--> Gitea ci/agora gate/<branch> --workflow gate--> queue (one at a time) --> container agora-ci --> result per job
-                                                                                                                      |
-git push to GitHub <-- hook pre-push reads .git/agora-gate/<commit> <-------------------------------------------------+
+push to Gitea -> light CI of what changed, each job in a clean container -> green: the push to GitHub opens
+merge         -> build images -> automatic deploy to dev
+dev           -> e2e of the changed contexts, on the Postgres and Kafka that always run there -> red: fix with the next PR
+staging       -> off; a clean copy for the day a deploy to production is prepared
 ```
 
-- One Linux image holds every tool of the gate with a fixed version.
-- One script, `tools/asdlc/ci_box.sh <job>...`, runs `ci_local.sh` in that image. The gate of a branch, the CI after a merge and a run by hand all use it. It also works when Gitea is off.
-- One queue: the gate of a branch and the CI after a merge never run at the same time.
-- The list of runs, the log of each job and the button to run again are in the Gitea UI, in the way of GitHub Actions.
+## 3. Decisions of the owner
 
-**Done when** a branch is pushed with one command, all ten jobs run in the container, the hook lets that commit through to GitHub, the same commit gives the same result twice, and the Mac stays usable meanwhile.
+- **D1. The repository is a container for its parts.** Each context, `edge/gateway`, each app, `packages` and `contracts` owns its CI in its own `ci.yaml`. A change inside one part runs only the CI of that part.
+- **D2. Jobs are independent of the Mac.** Each job runs in its own container, which is removed at the end. It sees no home folder, no tools and no logins of the Mac.
+- **D3. CI is light.** Format, lint, types, compile, tests of logic. It starts no Postgres and no Kafka.
+- **D4. Real Postgres and Kafka are tested on the environment, by e2e.** They run there all the time and keep their data. A fault found there is fixed at once with a new PR; it does not block a push.
+- **D5. `dev` is enough for tests** while there is no production. `staging` gets no routine e2e and stays off.
+- **D6. Docker stays at 12 GB.** The kind node used 5.9 GB of it on 2026-12-28.
+- **D7. From round 4 only a result of this CI opens the push to GitHub.** `ci_local.sh` on the Mac stays for a quick look and writes no stamp.
 
-**Not in scope:** separate git repositories (shared code would need published versions, and one change over several folders several PRs), another machine or a VPS (the image makes it possible later), fewer checks for the code that did change, deploys.
+## 4. How it works
 
-## 3. Facts checked
+### CI of a branch
 
-- Tests that start real Postgres and Redpanda pass inside a container with `--network host` and the Docker socket: `shop/internal/app` 25.9 s, `shop/internal/store` 7.0 s, `packages/go/pkg/testkit` 30.4 s, with 4 CPUs and 3 GB. `plans/context-deploy` had refused a job container because it cannot reach 127.0.0.1; the host network solves that.
-- Docker has 11.7 GB. The kind node with `dev` and `staging` uses 5.9 GB of it. Today the compilers run outside Docker; in the container they need memory inside it.
-- The runner of Gitea has capacity 1 and runs on the host. It stays so: the workflow step starts the container.
+- One generic workflow in `.gitea/workflows`, because Gitea reads workflows only there. It finds the parts that changed and starts their jobs. What a part runs is in its `ci.yaml`, next to `environments`.
+- The runner starts the containers itself: `gitea-runner` has a Docker mode, with a network per job and limits through `container.options`. `container.docker_host: "-"` keeps the Docker socket out of the job. No script of our own is needed for this.
+- One small image per kind of job (Go, Python, web), from the base images that the repository already uses, plus the few tools a job needs, such as `buf`.
+- **Change of shared code** (`packages`, `contracts`, `go.mod`): the full CI of the shared part; the other parts only compile, their tests included. That finds a type or a function that no longer fits. It does not find changed behaviour: `dev` does.
+- **Checks of the whole repository:** `specs`, `features`, `repo` and `security` stay, as one light job per branch; `proto` runs when `contracts` changes. The manifest tests in `repo` run only when `infra` or `units.yaml` changes, `tests-asdlc` only when the files it tests change.
+- One heavy job at a time, also between a branch and a merge.
 
-Not checked yet: `web`, `python`, `tdd`, `tests-asdlc` and `repo` on Linux, the speed of a checkout on a Mac folder, and the size of the image. Package 1 answers these before anything depends on them.
+### Tests that need a store
 
-## 4. Decisions of the owner (2026-12-28)
+- **Kafka:** `kfake` of franz-go, a Kafka in the memory of the test, replaces Redpanda where the test passes with it. This adds a dependency. About 70 test files start Redpanda today.
+- **Postgres, and Kafka tests that `kfake` cannot run** (such as the 7 files that stop and start the broker, without those of testkit): the tests stay in the repository and are skipped in CI. The log names how many were skipped.
+- They run by hand, only for the package that changed, when SQL, locks, migrations or money change: `GO_SDK_REQUIRE_DOCKER=1 make test UNIT=<path of the unit>`, or `go test` on the package. This is discipline: CI does not check it.
 
-- **D1. Memory:** Docker stays at 12 GB. `staging` is off while it is not needed and is switched on for a promotion (the form `switch`). The container gets 6 CPUs and 6 GB.
-- **D2. Each folder is treated as its own repository.** The repository only stores the code. The 15 folders that already have a `ci.yaml` (11 contexts, `edge/gateway`, three apps) own their CI, and `packages/go`, `packages/web` and `contracts` get one too.
-  - `ci.yaml` gains `test`: the jobs of the folder (`go`, `python`, `web`) and the stores they need (`services: [postgres, kafka]`), next to `environments`. The workflow file is one and generic: it reads these files and starts one job per folder that changed.
-  - **A change inside one folder runs only that folder.** `pipeline.py check` already refuses code of one context that uses another one, so this is safe.
-  - **A change of shared code** (`packages`, `contracts`, `go.mod`) runs its own folder, and of the other folders only the Go packages that import what changed (`go list`). This is the usual case today: of the last 20 merges with code, 12 touched shared code and 17 more than one folder.
-  - **What belongs to the whole repository** (`specs`, `features`, `repo`, `tdd`, `security`) is one light job per branch. `tests-asdlc` runs only when the tools change. A job without a changed input is `SKIP (no input changed)`, which the hook accepts.
-  - **After a merge:** a folder whose content already passed the gate is not tested again, only built.
-- **D3. The push:** from round 4 only a result from the container opens it. `ci_local.sh` on the Mac stays for a quick look and writes no stamp. The branches of round 3 keep their stamps from the Mac.
-- **D4. Real databases stay in the gate, but shared** (proposal, answers "a normal CI has no Kafka"). The job of a folder starts one Postgres and each test gets its own database, like `services:` of GitHub Actions. Redpanda starts only in a folder that names it. Reason to keep them: SQL, migrations, locks and the order of events are the behaviour under test, and a fake does not have them.
+### After a merge
 
-The Docker socket gives a job control over Docker. So this fixes the environment and hides the home folder; it is no protection against hostile code. Only this repository runs here.
+- Build the images of what changed. Tests run first only when the merged tree is not the tree that passed on the branch.
+- Building needs Docker, so it stays on the host runner, apart from the jobs of D2.
+- Then the contexts that are set to `auto` go to `dev`. `pipeline.py auto dev` does this already; every `ci.yaml` says `manual` today.
 
-## 5. Packages
+### E2e on dev
 
-1. **Image and script.** `infra/docker/ci.Dockerfile` (Go, Node 22, uv with Python 3.10 to 3.12, Java 17, buf and its plugins, helm, yq, kubectl, OpenSSL 3, promtool, Chromium, openspec, gitleaks, trivy, semgrep), versions pinned. `ci_box.sh`: its own checkout of the commit, mounted at the same path, caches in named volumes, limits, the shared build lock taken outside.
-   → verify: all ten jobs give the same result in the container as on the Mac for one commit of `main`; a test that fails on Linux is fixed, not skipped.
-2. **CI per folder.** `test` in each `ci.yaml` with its check in `pipeline.py`, the choice of folders and packages (D2) in one script with tests, used by `ci_local.sh`; the shared Postgres (D4) in `packages/go/pkg/testkit`.
-   → verify: on the last 20 merges, every test that fails with the change removed is in the selection; an edit of one leaf package runs only that package and its importers.
-3. **Gate through Gitea.** Workflow `.gitea/workflows/gate.yaml` on `gate/**` and by form; a command that pushes the commit, waits, prints the results and writes the stamps with their origin; old `gate/*` branches are removed.
-   → verify: a red test on a branch stops the push to GitHub, and its fix opens it.
-4. **CI after a merge.** `tools/devenv/ci.py` tests in the container and follows D2.
-   → verify: a merge with a green tree builds its images without running tests; a merge with another tree tests first.
-5. **Rules and docs.** Hook, `docs/asdlc/ci.md`, `docs/asdlc/README.md` section 2a, `infra/cluster/README.md`, the skill `wave-build` with its `gate.sh`.
-   → verify: the hook refuses a commit with stamps from the Mac only.
+- After the deploy, `release_e2e.py` runs the scenarios of the released services and the `@smoke` ones against `dev`. It already picks scenarios by service; today only a promotion calls it.
+- Red scenarios run once more. Still red: the run is red and names them. **The release stays in `dev`** and is fixed forward. The automatic return to the last healthy release stays for pods that do not get healthy.
+- `dev` needs settings that only `staging` has today: higher rate limits (`gateway`) and short time windows (`identity`, `listing`, `order`, `payment`, `referral`, `search`).
+- The promotion to `staging` keeps its e2e. It is used only when a deploy to production is prepared.
 
-Packages 1 and 2 can be built at the same time; 3 to 5 follow. One PR.
+## 5. What this gives up
 
-## 6. Risks
-
-| Risk | Answer |
+| Given up | Consequence |
 |---|---|
-| The selection misses a test | It errs to more: an unknown file selects everything, and `UNITS=all` runs all by form. A full run once before each promotion to `staging` |
-| Disk: image and caches may take 10 to 20 GB (estimate); 32 GB are free on the Mac | Measured in package 1; caches get a size limit, old images of the gate are removed |
-| Slower than today | Measured in package 1. The gate ran up to four things at once and went red; one at a time with few reds is the aim, not a record |
-| A checkout on a Mac folder is slow for `node_modules` | Dependencies go to a volume of Docker |
-| Gitea or the runner is off | `ci_box.sh` runs by hand and writes the same stamp |
-| The change breaks the gate in the middle of round 3 | Nothing on `main` changes before both PRs of round 3 are merged |
+| Postgres tests in CI | Two people changing one order, a double charge, data left after an erasure: e2e rarely finds these. If nobody runs the tests of the package by hand, the fault stays |
+| Behaviour of other contexts after a change of shared code | Found on `dev`, after the merge |
+| A `main` that passed everything | `main` can be broken until the next PR. Accepted: there is no production and no real data |
+| A clean environment for e2e | On 2026-12-26 the owner had put e2e on `staging`, because local work leaves bad data in `dev`; D5 replaces that. A scenario creates its own accounts and listings; one that is red because of old data is a fault of the scenario |
+| Long time windows in `dev` | With the values of `staging`, an unpaid order ends after 45 s and a delivered one completes after 12 s, also for a person who tries the app by hand |
+
+## 6. Packages
+
+1. **Trial with `shop`.** A runner in Docker mode with the Go image, and the light CI of `shop`.
+   → verify: green for one commit of `main`; a broken test makes it red; the job sees neither the home folder nor the Docker socket; time, memory and image size are written here.
+2. **Every part.** `ci.yaml` of each part with its check in `pipeline.py`, the generic workflow, the Python and web images, `kfake` in `packages/go/pkg/testkit`, the skip of tests that need a store.
+   → verify: a change in one context starts only its jobs; a changed function in `packages/go` that breaks a context makes the compile red; no job starts Postgres or Kafka.
+3. **Push and merge.** A command that pushes to Gitea, waits and writes the stamps; the hook asks only for the jobs that the change needs; no second test after a merge of the same tree.
+   → verify: a red job stops the push to GitHub and its fix opens it; a merge with a tested tree only builds.
+4. **`dev`.** `auto` in the `ci.yaml` files, the settings for e2e, the e2e after a deploy.
+   → verify: a merge reaches `dev` without a press of a form; a broken flow makes the run red and names the scenario.
+5. **Rules and docs.** An OpenSpec change for `local-ci-platform` and the specs of the release; `docs/asdlc/ci.md`, `release.md`, `README.md` section 2a, `infra/cluster/README.md`, the skills `wave-build` and `release`.
+   → verify: `specs`, `features` and `repo` are green.
+
+Package 1 comes first and alone: its numbers decide whether the rest goes on as written. Packages 2 and 4 can then be built at the same time.
+
+## 7. Not checked yet
+
+- Whether the CI of agora is green on Linux, how long it takes, and how large the images are. The Mac had 32 GB of free disk.
+- How a job container reaches Gitea, which listens on 127.0.0.1 only.
+- Which Kafka tests pass with `kfake`.
+- Whether the e2e is stable on `dev` when its data stays from run to run.
+- `git` history in the job: `tdd`, `specs` and `repo` compare with the merge base.
+
+## 8. Left to the builder, not discussed with the owner
+
+- **`tdd`** stays in CI. A new test that needs a store cannot run there: the job lists it as not proven and does not fail.
+- **Tests that need a store** are skipped through `go test -short`, which testkit asks before it starts a container.
+- **Web:** CI runs lint, types and tests; the full `next build` runs with the image after the merge.
+- **A red e2e** does not stop the deploy of another context.
