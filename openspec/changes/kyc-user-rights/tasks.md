@@ -11,10 +11,10 @@
 
 ## 3. Admin app
 
-- [ ] 3.1 Red, then code: areas, `/admin/kyc`, redirect of the old tab
-- [ ] 3.2 Red, then code: users, links, group form
+- [x] 3.1 Red, then code: areas, `/admin/kyc`, redirect of the old tab
+- [x] 3.2 Red, then code: users, links, group form
 
 ## 4. Common
 
-- [ ] 4.1 Present requirements that name `admin`, READMEs, `FEATURES.yaml`, item 6 of `.claude/agents/auth-scope-reviewer.md`
+- [x] 4.1 Present requirements that name `admin`, READMEs, `FEATURES.yaml`, item 6 of `.claude/agents/auth-scope-reviewer.md`
 - [ ] 4.2 e2e on dev

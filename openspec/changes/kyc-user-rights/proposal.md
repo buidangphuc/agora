@@ -20,7 +20,7 @@ Checking seller documents and setting the status of an account both need the sco
 
 ## Impact
 
-Contract: comments of the RPCs and the permission catalogue; no message changes. No migration. Release order: `identity`, then `edge admin`; the owner signs in again after `identity`. Archive `staff-groups-voucher-team`, `staff-management` and `order-team-rights` before this change.
+Contract: comments of the RPCs and the permission catalogue; no message changes. No migration. Release order: `identity`, then `edge admin`; the owner signs in again after `identity`. Archive `staff-groups-voucher-team`, `staff-management`, `order-team-rights`, `typed-value-sets` and `phone-email-login` before this change.
 
 ## Non-goals
 
