@@ -16,11 +16,11 @@
 
 ## 4. Apps
 
-- [ ] 4.1 Seller: status card, shop before the first product, texts, held listings
-- [ ] 4.2 Buyer: page of a shop that is not active
+- [x] 4.1 Seller: status card, shop before the first product, texts, held listings
+- [x] 4.2 Buyer: page of a shop that is not active
 - [x] 4.3 Admin: area and page "Cửa hàng"
 
 ## 5. Common
 
-- [ ] 5.1 Present requirements that name the hold, READMEs, context map, `FEATURES.yaml`
+- [x] 5.1 Present requirements that name the hold, READMEs, context map, `FEATURES.yaml`
 - [ ] 5.2 e2e on dev

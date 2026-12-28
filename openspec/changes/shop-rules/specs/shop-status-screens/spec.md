@@ -35,7 +35,7 @@ A seller without a shop who opens the page for a new product SHALL be led to ope
 
 ### Requirement: A visitor sees that a shop is not active
 
-The page of a shop that is closed or suspended SHALL show its name and "Cửa hàng hiện không hoạt động", without the reason and without saying which of the two it is, SHALL show no product and SHALL NOT be indexed by search engines. The site map SHALL leave the shop out when it knows the status.
+The page of a shop that is closed or suspended SHALL show its name and "Cửa hàng hiện không hoạt động", without the reason and without saying which of the two it is, SHALL show no product and SHALL NOT be indexed by search engines. The site map lists a shop only through the sellers of its published listings, which a closed or suspended shop does not have.
 
 #### Scenario: Shop page: Not active
 - **WHEN** a visitor opens the page of a closed and of a suspended shop
