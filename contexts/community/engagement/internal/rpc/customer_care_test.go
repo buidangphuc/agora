@@ -158,8 +158,8 @@ func TestListDisputesOfOneUser(t *testing.T) {
 		}
 		return ids, res.GetPage().GetNextCursor()
 	}
-	if ids, _ := list(&engagementv1.ListDisputesRequest{UserId: "u-1"}); !slices.Equal(ids, []string{first, second}) {
-		t.Errorf("of u-1 = %v, want %v", ids, []string{first, second})
+	if ids, _ := list(&engagementv1.ListDisputesRequest{UserId: "u-1"}); !slices.Equal(ids, []string{second, first}) {
+		t.Errorf("of u-1 = %v, want %v", ids, []string{second, first})
 	}
 	if ids, _ := list(&engagementv1.ListDisputesRequest{UserId: "u-1", Status: stResolved}); !slices.Equal(ids, []string{second}) {
 		t.Errorf("resolved of u-1 = %v, want %v", ids, []string{second})
@@ -169,7 +169,7 @@ func TestListDisputesOfOneUser(t *testing.T) {
 	}
 	ids, cursor := list(&engagementv1.ListDisputesRequest{UserId: "u-1", Page: &commonv1.PageRequest{PageSize: 1}})
 	rest, end := list(&engagementv1.ListDisputesRequest{UserId: "u-1", Page: &commonv1.PageRequest{PageSize: 1, Cursor: cursor}})
-	if !slices.Equal(append(ids, rest...), []string{first, second}) || end != "" {
+	if !slices.Equal(append(ids, rest...), []string{second, first}) || end != "" {
 		t.Errorf("pages = %v then %v, cursor %q", ids, rest, end)
 	}
 }

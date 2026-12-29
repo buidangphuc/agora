@@ -11,7 +11,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
 )
 
-func TestListDisputesByUserPagesOldestFirst(t *testing.T) {
+func TestListDisputesByUserPagesNewestFirst(t *testing.T) {
 	pool := testPool(t)
 	repo := store.NewPostgresDisputeRepository(pool, testOutbox(t, pool))
 	ctx := callerCtx()
@@ -50,10 +50,10 @@ func TestListDisputesByUserPagesOldestFirst(t *testing.T) {
 			cursor = next
 		}
 	}
-	if got := walk(""); !slices.Equal(got, []string{"d-1", "d-2", "d-3", "d-4"}) {
+	if got := walk(""); !slices.Equal(got, []string{"d-4", "d-3", "d-2", "d-1"}) {
 		t.Errorf("every status = %v", got)
 	}
-	if got := walk(store.DisputeStatusOpen); !slices.Equal(got, []string{"d-1", "d-2"}) {
+	if got := walk(store.DisputeStatusOpen); !slices.Equal(got, []string{"d-2", "d-1"}) {
 		t.Errorf("open = %v", got)
 	}
 }
@@ -71,11 +71,11 @@ func TestListDisputesByUserUsesThePartyIndexes(t *testing.T) {
 	if _, err := owner.Exec(ctx, `ANALYZE disputes`); err != nil {
 		t.Fatal(err)
 	}
-	oldest := time.Now().Add(-24 * time.Hour)
+	newest := time.Now().Add(time.Hour)
 	for _, c := range []struct {
 		status store.DisputeStatus
 		after  *time.Time
-	}{{"", nil}, {store.DisputeStatusOpen, nil}, {"", &oldest}, {store.DisputeStatusOpen, &oldest}} {
+	}{{"", nil}, {store.DisputeStatusOpen, nil}, {"", &newest}, {store.DisputeStatusOpen, &newest}} {
 		query, args := store.UserDisputesQuery("b7", c.status, c.after, "d9", 21)
 		rows, err := owner.Query(ctx, "EXPLAIN "+query, args...)
 		if err != nil {
