@@ -1,11 +1,9 @@
-const TABS = ["reports", "queue", "referral"] as const;
+const TABS = ["disputes", "referral"] as const;
 
 export type CasesTab = (typeof TABS)[number];
-export type CasesStatus = "OPEN" | "ACTIONED" | "DISMISSED";
 
 export interface CasesParams {
   tab: CasesTab;
-  status: CasesStatus;
   cursor: string;
 }
 
@@ -18,13 +16,11 @@ function first(v: string | string[] | undefined): string {
   return typeof s === "string" ? s.trim() : "";
 }
 
-// Never throws: unknown tab or status fall back to reports / OPEN.
+// Never throws: an unknown tab falls back to disputes.
 export function parseCasesParams(sp: Raw): CasesParams {
   const tab = first(sp.tab);
-  const status = first(sp.status);
   return {
-    tab: TABS.find((t) => t === tab) ?? "reports",
-    status: status === "ACTIONED" || status === "DISMISSED" ? status : "OPEN",
+    tab: TABS.find((t) => t === tab) ?? "disputes",
     cursor: first(sp.cursor).slice(0, MAX_CURSOR),
   };
 }

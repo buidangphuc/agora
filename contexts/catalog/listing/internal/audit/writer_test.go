@@ -70,9 +70,9 @@ func startAudit(t *testing.T, svc *recordingAudit) *audit.Writer {
 	return audit.NewWriter(auditv1.NewAuditServiceClient(conn))
 }
 
-func updateEvent() auditx.Event {
+func moderateEvent() auditx.Event {
 	return auditx.Event{
-		ActorID: "adm-1", Action: "listing.admin_update", TargetType: "listing", TargetID: "L-1",
+		ActorID: "adm-1", Action: "listing.moderate", TargetType: "listing", TargetID: "L-1",
 		Metadata: map[string]string{"seller_id": "s-1", "status": "rejected"},
 	}
 }
@@ -90,8 +90,7 @@ func TestAuditWriterUsesServicePrincipal(t *testing.T) {
 	w := startAudit(t, rec)
 
 	events := []auditx.Event{
-		updateEvent(),
-		{ActorID: "adm-1", Action: "listing.admin_delete", TargetType: "listing", TargetID: "L-1", Metadata: map[string]string{"seller_id": "s-1"}},
+		moderateEvent(),
 		{ActorID: "adm-1", Action: "listing.moderate", TargetType: "listing", TargetID: "L-1", Metadata: map[string]string{
 			"seller_id": "s-1", "decision": "reject", "reason_code": "counterfeit", "note": "Fake logo",
 			"from_status": "pending_review", "to_status": "rejected",
@@ -147,7 +146,7 @@ func TestAuditGateTimeoutSingleAttempt(t *testing.T) {
 			gate := auditx.NewGate(startAudit(t, tc.rec), nil)
 			ran := false
 			start := time.Now()
-			err := gate.Do(t.Context(), updateEvent(), func(context.Context) error { ran = true; return nil })
+			err := gate.Do(t.Context(), moderateEvent(), func(context.Context) error { ran = true; return nil })
 			if status.Code(err) != codes.Unavailable || status.Convert(err).Message() != auditx.Message {
 				t.Fatalf("err = %v, want Unavailable %q", err, auditx.Message)
 			}
@@ -168,7 +167,7 @@ func TestAuditGateTimeoutSingleAttempt(t *testing.T) {
 func TestAuditWriterNeverForwardsCallerPrincipal(t *testing.T) {
 	rec := &recordingAudit{}
 	w := startAudit(t, rec)
-	ev := auditx.Event{ActorID: "adm-1", Action: "listing.admin_delete", TargetType: "listing", TargetID: "L-1", Metadata: map[string]string{"seller_id": "s-1"}}
+	ev := auditx.Event{ActorID: "adm-1", Action: "listing.moderate", TargetType: "listing", TargetID: "L-1", Metadata: map[string]string{"seller_id": "s-1"}}
 	if err := w.WriteAuditEvent(callerCtx(t), ev); err != nil {
 		t.Fatalf("WriteAuditEvent: %v", err)
 	}

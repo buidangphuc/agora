@@ -39,7 +39,7 @@ beforeEach(() => {
   vi.mocked(getPrincipal).mockReturnValue({
     id: "admin-1",
     name: "root",
-    scopes: ["admin"],
+    scopes: ["moderation.decide"],
   });
   vi.mocked(moderateListing).mockResolvedValue({ status: "ok" });
 });
@@ -63,7 +63,7 @@ describe("moderateListingAction", () => {
       "",
     );
     expect(revalidatePath).toHaveBeenCalledWith("/admin/listings");
-    expect(revalidatePath).toHaveBeenCalledWith("/admin/cases");
+    expect(revalidatePath).toHaveBeenCalledWith("/admin/reports");
   });
 
   // Scenario: Moderation UI: Reject sends reason and note
@@ -269,5 +269,22 @@ describe("moderateListingAction", () => {
     for (const s of spies) {
       expect(JSON.stringify(s.mock.calls)).not.toContain("BÍ-MẬT-NOTE");
     }
+  });
+});
+
+describe("the permission of a listing decision", () => {
+  it("asks for moderation.decide", async () => {
+    for (const scopes of [["admin"], ["moderation.view"]]) {
+      vi.mocked(getPrincipal).mockReturnValue({ id: "s", name: "s", scopes });
+      expect(
+        await moderateListingAction(
+          "l1",
+          "approve",
+          ModerationReason.UNSPECIFIED,
+          "",
+        ),
+      ).toEqual({ ok: false, error: PERM });
+    }
+    expect(moderateListing).not.toHaveBeenCalled();
   });
 });

@@ -12,6 +12,8 @@ const (
 	KycDecide        = "kyc.decide"
 	KycOpenDocument  = "kyc.open_document"
 	KycView          = "kyc.view"
+	ModerationDecide = "moderation.decide"
+	ModerationView   = "moderation.view"
 	OrderEdit        = "order.edit"
 	OrderForceCancel = "order.force_cancel"
 	OrderView        = "order.view"
@@ -21,8 +23,12 @@ const (
 	PayoutView       = "payout.view"
 	RefundDecide     = "refund.decide"
 	RefundView       = "refund.view"
+	ReportDecide     = "report.decide"
+	ReportView       = "report.view"
 	ReturnDecide     = "return.decide"
 	ReturnView       = "return.view"
+	ReviewHide       = "review.hide"
+	ReviewView       = "review.view"
 	ShopSuspend      = "shop.suspend"
 	ShopView         = "shop.view"
 	StaffManage      = "staff.manage"
@@ -35,13 +41,14 @@ const (
 )
 
 const (
-	AreaFinance   = "finance"
-	AreaKyc       = "kyc"
-	AreaOrder     = "order"
-	AreaPromotion = "promotion"
-	AreaShop      = "shop"
-	AreaSystem    = "system"
-	AreaUser      = "user"
+	AreaFinance    = "finance"
+	AreaKyc        = "kyc"
+	AreaModeration = "moderation"
+	AreaOrder      = "order"
+	AreaPromotion  = "promotion"
+	AreaShop       = "shop"
+	AreaSystem     = "system"
+	AreaUser       = "user"
 )
 
 // Permission is one entry of the catalogue.
@@ -61,6 +68,8 @@ var catalogue = []Permission{
 	{Name: KycDecide, Area: AreaKyc, View: KycView},
 	{Name: KycOpenDocument, Area: AreaKyc, Sensitive: true, View: KycView},
 	{Name: KycView, Area: AreaKyc},
+	{Name: ModerationDecide, Area: AreaModeration, View: ModerationView},
+	{Name: ModerationView, Area: AreaModeration},
 	{Name: OrderEdit, Area: AreaOrder, View: OrderView},
 	{Name: OrderForceCancel, Area: AreaOrder, View: OrderView},
 	{Name: OrderView, Area: AreaOrder},
@@ -70,8 +79,12 @@ var catalogue = []Permission{
 	{Name: PayoutView, Area: AreaFinance},
 	{Name: RefundDecide, Area: AreaFinance, Sensitive: true, View: RefundView},
 	{Name: RefundView, Area: AreaFinance},
+	{Name: ReportDecide, Area: AreaModeration, View: ReportView},
+	{Name: ReportView, Area: AreaModeration},
 	{Name: ReturnDecide, Area: AreaOrder, Sensitive: true, View: ReturnView},
 	{Name: ReturnView, Area: AreaOrder},
+	{Name: ReviewHide, Area: AreaModeration, View: ReviewView},
+	{Name: ReviewView, Area: AreaModeration},
 	{Name: ShopSuspend, Area: AreaShop, Sensitive: true, View: ShopView},
 	{Name: ShopView, Area: AreaShop},
 	{Name: StaffManage, Area: AreaSystem, OwnerOnly: true},

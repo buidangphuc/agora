@@ -27,7 +27,7 @@ func (h *ListingHandler) BatchUpdateOffers(
 	if _, err := auth.RequireScopes(ctx, "listing.write"); err != nil {
 		return nil, err
 	}
-	ownerID, _ := principalOwner(ctx)
+	ownerID := principalOwner(ctx)
 	updates := make([]listing.OfferUpdate, 0, len(req.GetUpdates()))
 	for _, u := range req.GetUpdates() {
 		update := listing.OfferUpdate{ListingID: u.GetListingId(), OfferItem: store.OfferItem{VariantID: u.GetVariantId()}}

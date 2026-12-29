@@ -125,6 +125,7 @@ export function ReviewsView({
   rating,
   page,
   hidden = false,
+  canHide,
   total,
   rows,
   error,
@@ -133,10 +134,13 @@ export function ReviewsView({
   rating: number;
   page: number;
   hidden?: boolean;
+  canHide: boolean;
   total: number;
   rows: ReviewRow[];
   error?: string;
 }) {
+  const all = hidden ? HIDDEN_COLUMNS : COLUMNS;
+  const columns = canHide ? all : all.filter((c) => c.key !== "actions");
   return (
     <div className="mx-auto max-w-6xl space-y-4 p-6">
       <h1 className="text-2xl font-bold text-text-primary">
@@ -207,7 +211,7 @@ export function ReviewsView({
           <Card>
             <Table<ReviewRow>
               caption="Đánh giá sản phẩm"
-              columns={hidden ? HIDDEN_COLUMNS : COLUMNS}
+              columns={columns}
               dataSource={rows}
               rowKey="id"
               emptyText="Không có đánh giá nào."

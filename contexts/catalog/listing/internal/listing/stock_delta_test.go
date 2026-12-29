@@ -38,7 +38,7 @@ func TestUpdateWithEventAppliesStockDelta(t *testing.T) {
 	edit := stockEdit()
 	edit.StockDelta = 5
 	var seen store.Listing
-	out, err := svc.UpdateWithEvent(context.Background(), edit, "seller-a", false, func(l store.Listing) (store.OutboxRow, error) {
+	out, err := svc.UpdateWithEvent(context.Background(), edit, "seller-a", func(l store.Listing) (store.OutboxRow, error) {
 		seen = l
 		return noEvent(l)
 	})
@@ -59,7 +59,7 @@ func TestUpdateWithEventAppliesVariantStockDelta(t *testing.T) {
 	svc, repo, _ := stockFixture("published")
 	edit := stockEdit()
 	edit.VariantStockDeltas = []store.VariantStockDelta{{VariantID: "V1", Delta: 4}}
-	if _, err := svc.UpdateWithEvent(context.Background(), edit, "seller-a", false, noEvent); err != nil {
+	if _, err := svc.UpdateWithEvent(context.Background(), edit, "seller-a", noEvent); err != nil {
 		t.Fatalf("UpdateWithEvent: %v", err)
 	}
 	got, _ := repo.Get(context.Background(), "L-1")
@@ -87,7 +87,7 @@ func TestUpdateWithEventRejectsUnknownOrDuplicateVariantIds(t *testing.T) {
 			edit := stockEdit()
 			edit.Title = "changed"
 			mutate(&edit)
-			_, err := svc.UpdateWithEvent(context.Background(), edit, "seller-a", false, noEvent)
+			_, err := svc.UpdateWithEvent(context.Background(), edit, "seller-a", noEvent)
 			if !errors.Is(err, store.ErrVariantInvalid) {
 				t.Fatalf("err = %v, want ErrVariantInvalid", err)
 			}
@@ -102,21 +102,15 @@ func TestUpdateWithEventRejectsUnknownOrDuplicateVariantIds(t *testing.T) {
 // Scenario: A held or banned listing refuses a stock delta
 func TestUpdateWithEventHeldRefusesStockDelta(t *testing.T) {
 	for _, st := range []string{"held", "banned"} {
-		for _, admin := range []bool{false, true} {
-			svc, repo, _ := stockFixture(st)
-			edit := stockEdit()
-			edit.StockDelta = 5
-			caller := "seller-a"
-			if admin {
-				caller = "admin-1"
-			}
-			_, err := svc.UpdateWithEvent(context.Background(), edit, caller, admin, noEvent)
-			if !errors.Is(err, listing.ErrStatusLocked) {
-				t.Fatalf("%s admin=%v: err = %v, want ErrStatusLocked", st, admin, err)
-			}
-			if got, _ := repo.Get(context.Background(), "L-1"); got.Stock != 7 {
-				t.Fatalf("%s admin=%v: stock = %d, want 7", st, admin, got.Stock)
-			}
+		svc, repo, _ := stockFixture(st)
+		edit := stockEdit()
+		edit.StockDelta = 5
+		_, err := svc.UpdateWithEvent(context.Background(), edit, "seller-a", noEvent)
+		if !errors.Is(err, listing.ErrStatusLocked) {
+			t.Fatalf("%s: err = %v, want ErrStatusLocked", st, err)
+		}
+		if got, _ := repo.Get(context.Background(), "L-1"); got.Stock != 7 {
+			t.Fatalf("%s: stock = %d, want 7", st, got.Stock)
 		}
 	}
 }

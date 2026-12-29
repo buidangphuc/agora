@@ -874,6 +874,101 @@ features:
       unit:
         - "apps/admin/src/middleware.areas.test.ts::leads the old document tab to its page"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: admin.moderation-rights-pages-menu-and-start
+    title: "Moderation pages: Menu and start"
+    persona: admin
+    priority: P1
+    summary: "Moderation pages: Menu and start (change moderation-rights)"
+    entry_route: /admin/listings
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When three members hold one view permission each"
+      - "Then each sees one item, starts on it, and is refused on the other two and on `/admin/cases`"
+    tags: [staff, moderation]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/domain/areas.test.ts::each moderation member sees one page"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: admin.moderation-rights-pages-the-old-tabs
+    title: "Moderation pages: The old tabs"
+    persona: admin
+    priority: P1
+    summary: "Moderation pages: The old tabs (change moderation-rights)"
+    entry_route: /admin/reports
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When `/admin/cases?tab=queue&cursor=c1` and `/admin/cases?tab=reports&status=ACTIONED&cursor=c2` are opened"
+      - "Then they land on `/admin/listings?cursor=c1` and `/admin/reports?status=ACTIONED&cursor=c2`"
+    tags: [staff, moderation]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/middleware.areas.test.ts::leads the old moderation tabs to their pages"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: admin.moderation-rights-pages-view-only
+    title: "Moderation pages: View only"
+    persona: admin
+    priority: P1
+    summary: "Moderation pages: View only (change moderation-rights)"
+    entry_route: /admin/reports
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When members with only the view permissions open their pages and call the actions"
+      - "Then no decision is drawn and each action is refused before a call"
+    tags: [staff, moderation]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/ModerationQueueView.test.tsx::draws no decision without moderation.decide"
+        - "apps/admin/src/features/admin/ReportsView.test.tsx::draws each control only with its permission"
+        - "apps/admin/src/features/admin/ReviewsView.test.tsx::draws no hide or show without review.hide"
+        - "apps/admin/src/features/admin/moderationActions.test.ts::asks for moderation.decide"
+        - "apps/admin/src/features/admin/reportActions.test.ts::asks for report.decide"
+        - "apps/admin/src/features/admin/reviewActions.test.ts::asks for review.hide"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: admin.moderation-rights-pages-no-answers-of-the-assistant
+    title: "Moderation pages: No answers of the assistant for a moderator"
+    persona: admin
+    priority: P1
+    summary: "Moderation pages: No answers of the assistant for a moderator (change moderation-rights)"
+    entry_route: /admin/listings
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member with `moderation.view` and without `eval.admin` opens `/admin/listings`"
+      - "Then `ListReviewItems` is not called and the queue shows the listings"
+    tags: [staff, moderation]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/listings/page.test.tsx::loads the answers of the assistant only with eval.admin"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: admin.moderation-rights-pages-the-group-form
+    title: "Moderation pages: The group form"
+    persona: admin
+    priority: P1
+    summary: "Moderation pages: The group form (change moderation-rights)"
+    entry_route: /admin/staff/groups
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the owner ticks `review.hide`"
+      - "Then `review.view` is ticked along"
+    tags: [staff, moderation]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/staff/PermissionFields.test.tsx::ticks review.view along with review.hide"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: admin.kyc-user-rights-pages-view-only
     title: "Document and account pages: View only"
     persona: admin
@@ -2640,7 +2735,7 @@ features:
     - moderation
     - unit
     status: not-testable
-    notes: VERIFIED BY `apps/admin/src/app/admin/cases/page.test.tsx` `defaults to the reports tab with OPEN`. Unit level; not producible end to end.
+    notes: VERIFIED BY `apps/admin/src/app/admin/reports/page.test.tsx` `defaults to the reports tab with OPEN`. Unit level; not producible end to end.
 
   - id: frontend.listing-moderation-unknown-tab-or-status-falls-back
     title: 'Moderation UI: Unknown tab or status falls back'
@@ -2657,7 +2752,7 @@ features:
     - moderation
     - unit
     status: not-testable
-    notes: VERIFIED BY `apps/admin/src/app/admin/cases/page.test.tsx` `falls back on unknown tab and status`. Unit level; not producible end to end.
+    notes: VERIFIED BY `apps/admin/src/app/admin/reports/page.test.tsx` `falls back on unknown tab and status`. Unit level; not producible end to end.
 
   - id: frontend.listing-moderation-status-filter-reloads-the-list
     title: 'Moderation UI: Status filter reloads the list'
@@ -2742,7 +2837,7 @@ features:
     - moderation
     - unit
     status: not-testable
-    notes: VERIFIED BY `apps/admin/src/app/admin/cases/page.test.tsx` `shows the reports unavailable state`. Unit level; not producible end to end.
+    notes: VERIFIED BY `apps/admin/src/app/admin/reports/page.test.tsx` `shows the reports unavailable state`. Unit level; not producible end to end.
 
   - id: frontend.listing-moderation-removed-listing-is-labelled
     title: 'Moderation UI: Removed listing is labelled'
@@ -3530,13 +3625,13 @@ features:
     preconditions:
       login: admin
     acceptance:
-      - "When a signed-in user without the scope `admin` opens the page"
+      - "When a signed-in user without `review.view` opens the page"
       - "Then the 403 result is shown and `ListReviews` is not called"
     tags: [review-moderation]
     status: not-testable
     tests:
       unit:
-        - "apps/admin/src/app/admin/reviews/page.test.tsx::reads no review without the admin scope"
+        - "apps/admin/src/app/admin/reviews/page.test.tsx::reads no review without review.view"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin-review-moderation.the-reviewer-id-stays-out-of-the-page
@@ -3755,7 +3850,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/admin/src/features/admin/reviewActions.test.ts::refuses a caller without the admin scope"
+        - "apps/admin/src/features/admin/reviewActions.test.ts::refuses a caller without review.hide"
         - "apps/admin/src/features/admin/reviewActions.test.ts::sends a guest and an expired session to the login"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 

@@ -15,8 +15,6 @@ const (
 	ActionKycDocumentView         = "kyc.document_view"
 	ActionKycReview               = "kyc.review"
 	ActionLabelerCreate           = "labeler.create"
-	ActionListingAdminDelete      = "listing.admin_delete"
-	ActionListingAdminUpdate      = "listing.admin_update"
 	ActionListingModerate         = "listing.moderate"
 	ActionOrderAdminStatusUpdate  = "order.admin_status_update"
 	ActionOrderForceFail          = "order.force_fail"
@@ -82,8 +80,6 @@ var actions = []string{
 	ActionKycDocumentView,
 	ActionKycReview,
 	ActionLabelerCreate,
-	ActionListingAdminDelete,
-	ActionListingAdminUpdate,
 	ActionListingModerate,
 	ActionOrderAdminStatusUpdate,
 	ActionOrderForceFail,

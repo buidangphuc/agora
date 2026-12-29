@@ -277,7 +277,7 @@ func TestOnlyRepeatableReadsAreRetriedOnUnavailable(t *testing.T) {
 	key, verifier := jwksVerifier(t)
 	bearer := "Bearer " + (&cockpitFixture{key: key}).token(t, "admin", "promotion.admin", "voucher.view", "voucher.edit", "campaign.view", "campaign.edit", "staff.manage", "shop.view", "shop.suspend",
 		"eval.label", "eval.admin", "ai:use",
-		"order.view", "return.view", "order.force_cancel", "cod_flag.view", "cod_flag.decide", "kyc.view", "kyc.open_document", "kyc.decide", "user.view", "user.set_status", "payout.view", "payout.decide", "refund.view", "refund.decide", "xu.view")
+		"order.view", "return.view", "order.force_cancel", "cod_flag.view", "cod_flag.decide", "kyc.view", "kyc.open_document", "kyc.decide", "user.view", "user.set_status", "payout.view", "payout.decide", "refund.view", "refund.decide", "xu.view", "moderation.view", "moderation.decide", "report.view", "report.decide", "review.view", "review.hide")
 	e := edge.NewEdge(verifier, nil, 30*time.Second, retryMax, 100000, 100000)
 	srv := httptest.NewServer(edge.NewMux(clients, e, nil, edge.CockpitConfig{}, slog.New(slog.DiscardHandler)))
 	t.Cleanup(srv.Close)

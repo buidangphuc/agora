@@ -10,7 +10,7 @@ export type CloseReportActionResult =
   | { ok: true; message: string }
   | { ok: false; error: string };
 
-const PATH = "/admin/cases";
+const PATH = "/admin/reports";
 const MAX_NOTE = 500;
 
 const fail = (error: string): CloseReportActionResult => ({ ok: false, error });
@@ -20,7 +20,7 @@ export async function closeReportAction(
   outcome: "actioned" | "dismissed",
   note: string,
 ): Promise<CloseReportActionResult> {
-  const { principal, allowed } = requirePermission("admin");
+  const { principal, allowed } = requirePermission("report.decide");
   if (!principal) redirectGuestToLogin(PATH);
   if (!allowed) return fail("Bạn không có quyền thực hiện thao tác này.");
   const trimmed = note.trim();

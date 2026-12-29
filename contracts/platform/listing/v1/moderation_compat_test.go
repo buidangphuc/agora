@@ -121,7 +121,7 @@ func TestTrustContract_StatusIsDocumentedAsServerOwned(t *testing.T) {
 	}
 	tcCheck(t, "Listing.status/moderation/ModerationInfo", pool,
 		"server-owned", "ignored on writes", "DRAFT or publish", "keeps the stored status",
-		"admin only", "reason and note", "ListingChanged", "no note", "no flags",
+		"moderation.view", "reason and note", "ListingChanged", "no note", "no flags",
 		"500 characters")
 	tcCheck(t, "Listing.status", tcComment(fd, tcFld(t, listing, "status")), "server-owned")
 }
@@ -151,7 +151,7 @@ func TestTrustContract_SellerCannotSetServerOwnedFields(t *testing.T) {
 	tcCheck(t, "UpdateListing", update, "FAILED_PRECONDITION", "BANNED or HELD")
 	pool := create + " " + update + " " + del
 	tcCheck(t, "write RPCs", pool, "cannot publish past the screen", "undo a rejection",
-		"admin writing their own listing follows the seller path", "still audited", "PERMISSION_DENIED")
+		"an admin follows the seller rules", "Only the owner", "not audited", "PERMISSION_DENIED")
 }
 
 var listingExisting = map[string][2]string{
@@ -228,8 +228,10 @@ func TestTrustContract_ModerationAuthzAndAuditAreDocumented(t *testing.T) {
 	mod := tcRPCComment(t, fd, "ListingService", "ModerateListing")
 	q := tcRPCComment(t, fd, "ListingService", "ListModerationQueue")
 	for name, c := range map[string]string{"ModerateListing": mod, "ListModerationQueue": q} {
-		tcCheck(t, name, c, "admin-only", "scope admin", "UNAUTHENTICATED", "PERMISSION_DENIED")
+		tcCheck(t, name, c, "UNAUTHENTICATED", "PERMISSION_DENIED", "scope admin alone")
 	}
+	tcCheck(t, "ModerateListing", mod, "moderation.decide")
+	tcCheck(t, "ListModerationQueue", q, "moderation.view")
 	tcCheck(t, "ModerateListing", mod, "listing.moderate", "first", "UNAVAILABLE", "no change")
 	tcCheck(t, "ListModerationQueue", q, "oldest", "not audited")
 }

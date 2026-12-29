@@ -13,7 +13,7 @@ Feature: Reporting a listing from its page (frontend-listing-moderation)
     Then the toast "Đã gửi báo cáo. Cảm ơn bạn." is shown
     And the gateway lists one open scam report on the listing by the buyer
     When an admin is signed in the browser
-    And the admin opens the cases inbox
+    And the admin opens the report page
     Then the open reports show a row for the listing with "Lừa đảo" and the buyer as reporter
     Given the moderation seller is signed in the browser
     When the seller opens the seller center

@@ -27,14 +27,8 @@ type Row =
   | { kind: "listing"; id: string; item: QueueItem }
   | { kind: "review"; id: string; item: ReviewItemView };
 
-function nextHref(
-  basePath: string,
-  tab: string | undefined,
-  cursor: string,
-  reviewToken: string,
-) {
+function nextHref(basePath: string, cursor: string, reviewToken: string) {
   const q = new URLSearchParams();
-  if (tab) q.set("tab", tab);
   if (cursor) q.set("cursor", cursor);
   if (reviewToken) q.set("rt", reviewToken);
   return `${basePath}?${q.toString()}`;
@@ -117,14 +111,14 @@ export function ModerationQueueView({
   items,
   nextCursor,
   basePath,
-  tab,
+  canDecide,
   reviewItems = [],
   reviewNextToken = "",
 }: {
   items: QueueItem[];
   nextCursor: string;
   basePath: string;
-  tab?: string;
+  canDecide: boolean;
   reviewItems?: ReviewItemView[];
   reviewNextToken?: string;
 }) {
@@ -141,22 +135,21 @@ export function ModerationQueueView({
         }),
       ),
   ];
-  const columns: TableColumn<Row>[] = [
-    ...COLUMNS,
-    {
-      key: "actions",
-      title: "Thao tác",
-      render: (r) =>
-        r.kind === "listing" ? (
-          <ModerationRowControls item={r.item} />
-        ) : (
-          <ReviewItemControls
-            item={r.item}
-            onResolved={(id) => setResolved((prev) => [...prev, id])}
-          />
-        ),
-    },
-  ];
+  const actions: TableColumn<Row> = {
+    key: "actions",
+    title: "Thao tác",
+    render: (r) =>
+      r.kind === "review" ? (
+        <ReviewItemControls
+          item={r.item}
+          onResolved={(id) => setResolved((prev) => [...prev, id])}
+        />
+      ) : canDecide ? (
+        <ModerationRowControls item={r.item} />
+      ) : null,
+  };
+  const columns =
+    canDecide || reviewItems.length > 0 ? [...COLUMNS, actions] : COLUMNS;
   return (
     <div className="mt-6 space-y-4">
       <Card>
@@ -174,7 +167,7 @@ export function ModerationQueueView({
       {nextCursor || reviewNextToken ? (
         <div className="flex justify-end">
           <Link
-            href={nextHref(basePath, tab, nextCursor, reviewNextToken)}
+            href={nextHref(basePath, nextCursor, reviewNextToken)}
             variant="secondary"
             size="sm"
             fullWidth="mobile"

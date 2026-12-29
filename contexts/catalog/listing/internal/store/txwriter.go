@@ -19,7 +19,6 @@ type TxWriter interface {
 	CreateTx(ctx context.Context, l Listing, ev EnqueueFn) (Listing, error)
 	UpdateTx(ctx context.Context, l Listing, ev EnqueueFn) (Listing, error)
 	CreateCappedTx(ctx context.Context, l Listing, limit int64, ev EnqueueFn) (Listing, error)
-	DeleteTx(ctx context.Context, id string, ev EnqueueFn) (Listing, error)
 	DeleteUnlockedTx(ctx context.Context, id string, ev EnqueueFn) (Listing, error)
 }
 
@@ -54,10 +53,6 @@ func (w *PgTxWriter) ModerateTx(ctx context.Context, id, fromStatus string, load
 	return w.run(ctx, ev, func(tx pgx.Tx) (Listing, error) {
 		return moderateListing(ctx, tx, id, fromStatus, loadedUpdatedAt, d)
 	})
-}
-
-func (w *PgTxWriter) DeleteTx(ctx context.Context, id string, ev EnqueueFn) (Listing, error) {
-	return w.run(ctx, ev, func(tx pgx.Tx) (Listing, error) { return deleteListing(ctx, tx, id) })
 }
 
 func (w *PgTxWriter) DeleteUnlockedTx(ctx context.Context, id string, ev EnqueueFn) (Listing, error) {

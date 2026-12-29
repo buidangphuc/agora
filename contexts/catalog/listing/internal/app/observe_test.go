@@ -173,13 +173,14 @@ func TestRequestIDAndTraceparentContinuity(t *testing.T) {
 
 	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
 	defer cancel()
-	ctx = principal(ctx, "admin-1", "user", "listing.write", "admin")
+	ctx = principal(ctx, "admin-1", "user", "moderation.decide")
 	ctx = metadata.AppendToOutgoingContext(ctx, "x-request-id", "req-42", "traceparent", inboundParent)
-	_, err := listingv1.NewListingServiceClient(r.conn).UpdateListing(ctx, &listingv1.UpdateListingRequest{Listing: &listingv1.Listing{
-		Id: "L-trace", Title: "new", Currency: "VND", Price: 100, Status: listingv1.ListingStatus_LISTING_STATUS_PUBLISHED, Stock: 1,
-	}}, grpc.WaitForReady(true))
+	_, err := listingv1.NewListingServiceClient(r.conn).ModerateListing(ctx, &listingv1.ModerateListingRequest{
+		ListingId: "L-trace", Decision: listingv1.ModerationDecision_MODERATION_DECISION_REJECT,
+		Reason: listingv1.ModerationReason_MODERATION_REASON_MISLEADING,
+	}, grpc.WaitForReady(true))
 	if err != nil {
-		t.Fatalf("admin UpdateListing: %v", err)
+		t.Fatalf("ModerateListing: %v", err)
 	}
 
 	calls := audit.calls()

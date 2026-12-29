@@ -26,7 +26,7 @@ async function moderate(
   done: string,
   failed: string,
 ): Promise<ReviewActionResult> {
-  const { principal, allowed } = requirePermission("admin");
+  const { principal, allowed } = requirePermission("review.hide");
   if (!principal) return redirectGuestToLogin(PATH);
   if (!allowed) return fail(PERM);
   if (typeof reviewId !== "string" || !reviewId || typeof reason !== "string") {

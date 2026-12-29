@@ -42,6 +42,7 @@ func TestTheStorefrontTableIsDropped(t *testing.T) {
 		down = "0004_drop_storefronts.down.sql"
 	)
 	pool := openPool(t.Context(), t, testkit.MigratedDB(t).Owner)
+	runMigrationFile(t, pool, "0005_drop_featured_set.down.sql")
 	runMigrationFile(t, pool, down)
 	for _, q := range []string{
 		`INSERT INTO shops_copy (shop_id, owner_id, status, province, version, featured_set) VALUES ('shop-1', 's-1', 'active', 'ha_noi', 1, true)`,

@@ -274,6 +274,25 @@ features:
         - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::offers clearing the filter when a search matches no product"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: uisl.delete-requires-confirmation
+    title: "Delete requires confirmation"
+    persona: seller
+    priority: P2
+    summary: "Delete requires confirmation"
+    entry_route: /seller
+    services: [seller, gateway, listing]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the seller activates \"Xoá\" on a row"
+      - "Then a Modal opens focused on the cancel button and the listing is not deleted until the seller confirms"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/DeleteListingModal.test.tsx::asks for confirmation, focused on Cancel, and deletes nothing yet"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: uisl.confirm-shows-pending-then-success
     title: "Confirm shows pending then success"
     persona: seller
@@ -310,7 +329,6 @@ features:
     tests:
       unit:
         - "apps/seller/src/features/listing/DeleteListingModal.test.tsx::keeps the Modal open with an Alert and error toast on failure"
-        - "contexts/catalog/listing/internal/listing/listing_test.go::TestDeleteWithEventNotFoundNoAudit"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.required-field-error-is-announced

@@ -30,7 +30,7 @@ func (h *ListingHandler) SetFeaturedListings(
 	if req.GetShopId() == "" {
 		return nil, status.Error(codes.InvalidArgument, "shop_id is required")
 	}
-	callerID, _ := principalOwner(ctx)
+	callerID := principalOwner(ctx)
 	ids, err := h.featured.Set(ctx, req.GetShopId(), callerID, req.GetListingIds())
 	if err != nil {
 		return nil, fail(ctx, err)
@@ -51,7 +51,7 @@ func (h *ListingHandler) ListFeaturedListings(
 	if req.GetShopId() == "" {
 		return nil, status.Error(codes.InvalidArgument, "shop_id is required")
 	}
-	callerID, _ := principalOwner(ctx)
+	callerID := principalOwner(ctx)
 	ids, err := h.featured.List(ctx, req.GetShopId(), callerID)
 	if err != nil {
 		return nil, fail(ctx, err)

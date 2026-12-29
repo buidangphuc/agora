@@ -13,6 +13,7 @@ import (
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/pagination"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 func (h *Handler) CreateReview(
@@ -196,7 +197,7 @@ func (h *Handler) GetShopRatingSummary(
 func (h *Handler) HideReview(
 	ctx context.Context, req *engagementv1.HideReviewRequest,
 ) (*engagementv1.HideReviewResponse, error) {
-	if err := requireScopes(ctx, "admin"); err != nil {
+	if err := requireStaff(ctx, staffperm.ReviewHide); err != nil {
 		return nil, err
 	}
 	err := h.reviewSvc.HideReview(ctx, userID(ctx), req.GetReviewId(), req.GetReason())
@@ -209,7 +210,7 @@ func (h *Handler) HideReview(
 func (h *Handler) UnhideReview(
 	ctx context.Context, req *engagementv1.UnhideReviewRequest,
 ) (*engagementv1.UnhideReviewResponse, error) {
-	if err := requireScopes(ctx, "admin"); err != nil {
+	if err := requireStaff(ctx, staffperm.ReviewHide); err != nil {
 		return nil, err
 	}
 	if err := h.reviewSvc.UnhideReview(ctx, userID(ctx), req.GetReviewId(), req.GetReason()); err != nil {
@@ -221,7 +222,7 @@ func (h *Handler) UnhideReview(
 func (h *Handler) ListHiddenReviews(
 	ctx context.Context, req *engagementv1.ListHiddenReviewsRequest,
 ) (*engagementv1.ListHiddenReviewsResponse, error) {
-	if err := requireScopes(ctx, "admin"); err != nil {
+	if err := requireStaff(ctx, staffperm.ReviewView); err != nil {
 		return nil, err
 	}
 	if req.GetListingId() == "" {

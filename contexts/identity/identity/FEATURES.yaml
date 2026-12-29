@@ -9010,6 +9010,26 @@ features:
         - "contexts/identity/identity/internal/authz/staff_scopes_test.go::TestTheOwnerHoldsTheWholeCatalogue"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: identity.moderation-rights-three-places-agree
+    title: "Six permissions: Three places agree"
+    persona: admin
+    priority: P1
+    summary: "Six permissions: Three places agree (change moderation-rights)"
+    entry_route: /admin/staff/groups
+    services: [identity]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Then the contract file, the Go constants, the admin app list and a new owner token hold the same six names"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/staffperm/catalogue_test.go::TestCatalogueEqualsTheContractFile"
+        - "apps/admin/src/domain/staffPermissions.contract.test.ts::the labels cover the contract file"
+        - "contexts/identity/identity/internal/authz/staff_scopes_test.go::TestTheOwnerHoldsTheWholeCatalogue"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: identity.kyc-user-rights-no-other-scope
     title: "Five permissions: No other scope has the name"
     persona: admin

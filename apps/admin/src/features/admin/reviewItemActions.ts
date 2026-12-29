@@ -24,7 +24,7 @@ export async function resolveReviewItemAction(
   verdict: "pass" | "fail",
   reason: string,
 ): Promise<ResolveReviewItemActionResult> {
-  const { principal, allowed } = requirePermission("admin");
+  const { principal, allowed } = requirePermission("eval.admin");
   if (!principal) redirectGuestToLogin(PATH);
   if (!allowed) return fail(PERM);
   if (!itemId || (verdict !== "pass" && verdict !== "fail")) {

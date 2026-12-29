@@ -79,7 +79,7 @@ describe("/admin/cases?tab=referral", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Không tải được danh sách thưởng giới thiệu. Vui lòng thử lại sau.",
     );
-    expect(screen.getByRole("link", { name: "Báo cáo" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Khiếu nại" })).toBeVisible();
   });
 
   it("sends an expired session to the login page", async () => {

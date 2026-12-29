@@ -130,12 +130,12 @@ func wireStatus(s string) listingv1.ListingStatus {
 }
 
 // toWireFor maps a listing for a specific reader: the owner sees reason, note
-// and decision time; admin and internal services also see screen flags;
+// and decision time; moderators and internal services also see screen flags;
 // everyone else gets no moderation info.
 func toWireFor(ctx context.Context, l store.Listing) *listingv1.Listing {
 	w := toWire(l)
-	id, admin := principalOwner(ctx)
-	staff := admin || isService(ctx)
+	id := principalOwner(ctx)
+	staff := seesModeration(ctx)
 	owner := id != "" && id == l.SellerID
 	if owner || staff {
 		w.Moderation = moderationWire(l, true, staff)

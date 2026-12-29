@@ -63,7 +63,7 @@ func (w *InMemoryTxWriter) UpdateTx(ctx context.Context, l store.Listing, ev sto
 	return w.enqueue(out, ev)
 }
 
-func (w *InMemoryTxWriter) DeleteTx(ctx context.Context, id string, ev store.EnqueueFn) (store.Listing, error) {
+func (w *InMemoryTxWriter) delete(ctx context.Context, id string, ev store.EnqueueFn) (store.Listing, error) {
 	if w.FailWrite {
 		return store.Listing{}, errors.New("simulated write failure")
 	}
@@ -82,7 +82,7 @@ func (w *InMemoryTxWriter) DeleteUnlockedTx(ctx context.Context, id string, ev s
 	if store.IsLockedStatus(current.Status, current.ModerationReasonCode) {
 		return store.Listing{}, store.ErrStatusChanged
 	}
-	return w.DeleteTx(ctx, id, ev)
+	return w.delete(ctx, id, ev)
 }
 
 func (w *InMemoryTxWriter) enqueue(out store.Listing, ev store.EnqueueFn) (store.Listing, error) {

@@ -68,7 +68,7 @@ const EMPTY: CockpitData = {
 describe("CockpitView without data", () => {
   it("renders no hard-coded numbers before the first response", () => {
     mockFetch(() => new Promise(() => {}));
-    render(<Cockpit linkUsers initial={null} />);
+    render(<Cockpit linkListings linkReports linkUsers initial={null} />);
     expectNoFabricated();
     const cards = screen.getByTestId("cockpit_metrics");
     expect(within(cards).getAllByText("—").length).toBeGreaterThanOrEqual(4);
@@ -76,7 +76,7 @@ describe("CockpitView without data", () => {
 
   it("shows an unavailable state when the gateway is unreachable", async () => {
     mockFetch(() => Promise.reject(new Error("network")));
-    render(<Cockpit linkUsers initial={null} />);
+    render(<Cockpit linkListings linkReports linkUsers initial={null} />);
     await screen.findByText(/Không kết nối được gateway/);
     expectNoFabricated();
     expect(screen.getByText("Chưa có dữ liệu service.")).toBeTruthy();
@@ -84,7 +84,7 @@ describe("CockpitView without data", () => {
 
   it("shows no numbers when every source is down (server-fetched payload)", () => {
     mockFetch(() => new Promise(() => {}));
-    render(<Cockpit linkUsers initial={EMPTY} />);
+    render(<Cockpit linkListings linkReports linkUsers initial={EMPTY} />);
     expectNoFabricated();
     const cards = screen.getByTestId("cockpit_metrics");
     expect(cards.textContent).not.toMatch(/\d+\.\d/);
@@ -102,7 +102,7 @@ describe("CockpitView without data", () => {
 
   it("does not open the unused ops:orders SSE stream", () => {
     mockFetch(() => new Promise(() => {}));
-    render(<Cockpit linkUsers initial={EMPTY} />);
+    render(<Cockpit linkListings linkReports linkUsers initial={EMPTY} />);
     expect(eventSource).not.toHaveBeenCalled();
     expect(screen.queryByText(/ops:orders/)).toBeNull();
     expect(screen.queryByText(/SSE/)).toBeNull();
@@ -110,7 +110,7 @@ describe("CockpitView without data", () => {
 
   it("says so when the session is rejected on refresh", async () => {
     mockFetch(() => Promise.resolve({ ok: false, status: 403 }));
-    render(<Cockpit linkUsers initial={null} />);
+    render(<Cockpit linkListings linkReports linkUsers initial={null} />);
     await screen.findByText(/không có quyền admin/);
     expectNoFabricated();
   });
@@ -166,7 +166,7 @@ describe("CockpitView with real data", () => {
 
   it("renders Prometheus values and honest per-row nulls", () => {
     mockFetch(() => new Promise(() => {}));
-    render(<Cockpit linkUsers initial={REAL} />);
+    render(<Cockpit linkListings linkReports linkUsers initial={REAL} />);
     const cards = screen.getByTestId("cockpit_metrics");
     expect(cards.textContent).toContain("3.5");
     expect(cards.textContent).toContain("12.3");
@@ -179,6 +179,8 @@ describe("CockpitView with real data", () => {
     mockFetch(() => new Promise(() => {}));
     render(
       <Cockpit
+        linkListings
+        linkReports
         linkUsers
         initial={{
           ...REAL,
@@ -205,7 +207,7 @@ describe("CockpitView with real data", () => {
 
   it("renders the order count, GMV, recent orders and traces from the payload", () => {
     mockFetch(() => new Promise(() => {}));
-    render(<Cockpit linkUsers initial={REAL} />);
+    render(<Cockpit linkListings linkReports linkUsers initial={REAL} />);
     const cards = screen.getByTestId("cockpit_metrics");
     expect(cards.textContent).toContain("7");
     expect(cards.textContent).toContain("2,100,000");
@@ -230,6 +232,8 @@ describe("CockpitView with real data", () => {
     mockFetch(() => new Promise(() => {}));
     render(
       <Cockpit
+        linkListings
+        linkReports
         linkUsers
         initial={{ ...REAL, total_orders_24h: 0, total_revenue_24h: 0 }}
       />,
@@ -242,7 +246,7 @@ describe("CockpitView with real data", () => {
   it("refreshes through the same-origin route handler, not the gateway", async () => {
     const fetchMock = vi.fn(() => new Promise(() => {}));
     vi.stubGlobal("fetch", fetchMock);
-    render(<Cockpit linkUsers initial={null} />);
+    render(<Cockpit linkListings linkReports linkUsers initial={null} />);
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/admin/metrics",
       expect.anything(),
@@ -251,7 +255,7 @@ describe("CockpitView with real data", () => {
 
   it("points external links at the real agora ports", () => {
     mockFetch(() => new Promise(() => {}));
-    render(<Cockpit linkUsers initial={EMPTY} />);
+    render(<Cockpit linkListings linkReports linkUsers initial={EMPTY} />);
     const hrefs = screen
       .getAllByRole("link")
       .map((a) => a.getAttribute("href"));
@@ -265,7 +269,7 @@ describe("CockpitView with real data", () => {
 describe("CockpitView audit link", () => {
   it("links to the audit log (Cockpit shows the audit link)", () => {
     mockFetch(() => new Promise(() => {}));
-    render(<Cockpit linkUsers initial={EMPTY} />);
+    render(<Cockpit linkListings linkReports linkUsers initial={EMPTY} />);
     const link = screen.getByRole("link", { name: "Nhật ký kiểm toán" });
     expect(link.getAttribute("href")).toBe("/admin/audit");
   });
@@ -274,7 +278,7 @@ describe("CockpitView audit link", () => {
 describe("CockpitView users link", () => {
   it("shows the users link (Users UI: Cockpit shows the users link)", () => {
     mockFetch(() => new Promise(() => {}));
-    render(<Cockpit linkUsers initial={EMPTY} />);
+    render(<Cockpit linkListings linkReports linkUsers initial={EMPTY} />);
     const links = screen.getAllByRole("link", { name: "Quản lý người dùng" });
     expect(links).toHaveLength(1);
     expect(links[0].getAttribute("href")).toBe("/admin/users");
@@ -282,7 +286,9 @@ describe("CockpitView users link", () => {
 
   it("draws no users link without user.view (Users UI: Cockpit without user.view draws no users link)", () => {
     mockFetch(() => new Promise(() => {}));
-    render(<Cockpit linkUsers={false} initial={EMPTY} />);
+    render(
+      <Cockpit linkListings linkReports linkUsers={false} initial={EMPTY} />,
+    );
     expect(
       screen.queryByRole("link", { name: "Quản lý người dùng" }),
     ).toBeNull();
@@ -292,7 +298,7 @@ describe("CockpitView users link", () => {
 describe("CockpitView moderation links", () => {
   it("shows the moderation links (Moderation UI: Cockpit shows both links)", () => {
     mockFetch(() => new Promise(() => {}));
-    render(<Cockpit linkUsers initial={EMPTY} />);
+    render(<Cockpit linkListings linkReports linkUsers initial={EMPTY} />);
     const listings = screen.getAllByRole("link", {
       name: "Kiểm duyệt tin đăng",
     });
@@ -301,5 +307,27 @@ describe("CockpitView moderation links", () => {
     const cases = screen.getAllByRole("link", { name: "Hộp thư vụ việc" });
     expect(cases).toHaveLength(1);
     expect(cases[0].getAttribute("href")).toBe("/admin/cases");
+  });
+
+  it("links a moderation page only with its permission", () => {
+    mockFetch(() => new Promise(() => {}));
+    const { rerender } = render(
+      <Cockpit
+        linkListings={false}
+        linkReports={false}
+        linkUsers
+        initial={EMPTY}
+      />,
+    );
+    const listings = () =>
+      screen.queryByRole("link", { name: "Kiểm duyệt tin đăng" });
+    const reports = () =>
+      screen.queryByRole("link", { name: "Báo cáo vi phạm" });
+    expect([listings(), reports()]).toEqual([null, null]);
+    rerender(
+      <Cockpit linkListings={false} linkReports linkUsers initial={EMPTY} />,
+    );
+    expect(listings()).toBeNull();
+    expect(reports()).toHaveAttribute("href", "/admin/reports");
   });
 });

@@ -8,7 +8,7 @@ Bounded context: favorites, listing view/favorite stats and recently-viewed hist
 
 ## 1. Contract
 
-Defined in `contracts/platform/engagement/v1/engagement.proto`. Authorization is checked in `internal/rpc` with the SDK `auth` package on the principal that the gateway forwards in `x-principal-id` / `x-principal-type` / `x-principal-scopes` metadata (ADR-0003; no token or secret in this service). A call with no principal is `Unauthenticated`; a missing scope is `PermissionDenied`. "Self" means the handler reads the user id from the principal, never from the request.
+Defined in `contracts/platform/engagement/v1/engagement.proto`. Authorization is checked in `internal/rpc` with the SDK `auth` package on the principal that the gateway forwards in `x-principal-id` / `x-principal-type` / `x-principal-scopes` metadata (ADR-0003; no token or secret in this service). A call with no principal is `Unauthenticated`; a missing scope is `PermissionDenied`. The report and review moderation calls (`ListReports`, `ResolveReport`, `HideReview`, `UnhideReview`, `ListHiddenReviews`) ask a principal of type `user` for the staff permission of the table: a service and the scope `admin` alone open none of them. Disputes keep `admin`. "Self" means the handler reads the user id from the principal, never from the request.
 
 | RPC | Authorization | Notes |
 |---|---|---|
@@ -31,11 +31,11 @@ Defined in `contracts/platform/engagement/v1/engagement.proto`. Authorization is
 | `ResolveDispute` | `admin` | Sets status plus a resolution text and an optional `ruling` (`BUYER_FAVOUR` or `SELLER_FAVOUR`). Transitions: `OPEN` to `INVESTIGATING` or `REJECTED`; `INVESTIGATING` to `INVESTIGATING` (note update), `RESOLVED` or `REJECTED`; every other move, including `OPEN` to `RESOLVED`, is `FailedPrecondition`. `ruling` is required for `RESOLVED` on a return-linked dispute and is `InvalidArgument` with any other status. The `dispute.resolve` audit entry is written first; a move to `RESOLVED` or `REJECTED` emits one `DisputeResolved`. Every status change, including the `INVESTIGATING` update, is a compare-and-set on the status the service read: a stale write changes nothing and is `FailedPrecondition` (`ErrDisputeNotInState`), so a dispute another admin just resolved is never reopened. |
 | `ListOrderDisputes` | `engagement:read` | The order's disputes, newest first. Callable by the order's buyer, the order's seller or an admin (others `PermissionDenied`); empty `order_id` is `InvalidArgument`. |
 | `ListDisputes` | `admin` | Oldest first, optional status filter (unspecified means all). A read, not audited. |
-| `HideReview` | `admin` | Hides a review (audited first; idempotent). Hidden reviews drop out of listings and ratings. |
-| `UnhideReview` | `admin` | Shows a hidden review again, with a reason (audited first as `review.unhide`; idempotent). |
-| `ListHiddenReviews` | `admin` | Hidden reviews of one listing, latest hide first, with time and reason; not who hid them. |
+| `HideReview` | `review.hide` | Hides a review (audited first; idempotent). Hidden reviews drop out of listings and ratings. |
+| `UnhideReview` | `review.hide` | Shows a hidden review again, with a reason (audited first as `review.unhide`; idempotent). |
+| `ListHiddenReviews` | `review.view` | Hidden reviews of one listing, latest hide first, with time and reason; not who hid them. |
 | `CreateReport` | authenticated, `engagement:write` | Reports a listing with a `listing.v1.ModerationReason` (not `DUPLICATE`, `SELLER_ENFORCEMENT` or `SHOP_NOT_ACTIVE`); idempotent per (reporter, target) while `OPEN`; 20 `OPEN` reports per reporter cap. |
-| `ListReports`, `ResolveReport` | `admin` | `ResolveReport` writes a `report.resolve` audit entry first and moves the report to `ACTIONED` or `DISMISSED`. |
+| `ListReports`, `ResolveReport` | `report.view`, `report.decide` | `ResolveReport` writes a `report.resolve` audit entry first and moves the report to `ACTIONED` or `DISMISSED`. |
 | `FollowSeller`, `UnfollowSeller` | `engagement:write` | Cannot follow yourself. |
 | `ListFollowedSellers`, `IsFollowing`, `ListFollowedListings` | `engagement:read` | The feed is newest first (`created_at` then listing id, descending) with an opaque keyset cursor; a malformed cursor is `InvalidArgument`. Needs the listing consumer (see Events). |
 

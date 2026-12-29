@@ -31,9 +31,13 @@ vi.mock("@/lib/gateway/moderation", () => ({
 
 // Contract: default export `ListingsPage({ searchParams: Promise<...> })`
 // (async server component, Next 15), calling listModerationQueue(cursor) once
-// for an admin.
+// for a member with moderation.view.
 
-const admin = { id: "u-admin", name: "Admin", scopes: ["admin"] };
+const admin = {
+  id: "u-admin",
+  name: "Admin",
+  scopes: ["moderation.view", "moderation.decide", "eval.admin"],
+};
 const buyer = { id: "u-buyer", name: "Buyer", scopes: ["order.read"] };
 const UNAVAILABLE = "Không tải được hàng chờ kiểm duyệt. Vui lòng thử lại sau.";
 
@@ -151,6 +155,19 @@ describe("ListingsPage review items", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("loads the answers of the assistant only with eval.admin", async () => {
+    vi.mocked(getPrincipal).mockReturnValue({
+      id: "u-mod",
+      name: "Mod",
+      scopes: ["admin", "moderation.view"],
+    });
+    render(await ListingsPage({ searchParams: Promise.resolve({ rt: "R2" }) }));
+    expect(listReviewItems).not.toHaveBeenCalled();
+    expect(listModerationQueue).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Tin chờ duyệt")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Duyệt" })).toBeNull();
+  });
+
   it("does not call review items for a non-admin (Moderation UI: A labeler or non-admin never sees review items)", async () => {
     vi.mocked(getPrincipal).mockReturnValue({
       id: "u-lab",
@@ -158,7 +175,7 @@ describe("ListingsPage review items", () => {
       scopes: ["eval.label"],
     });
     render(await ListingsPage({ searchParams: Promise.resolve({}) }));
-    expect(screen.getByText("Cần tài khoản Quản trị")).toBeInTheDocument();
+    expect(screen.getByText("Không có quyền")).toBeInTheDocument();
     expect(listReviewItems).not.toHaveBeenCalled();
   });
 });
@@ -190,7 +207,7 @@ describe("ListingsPage", () => {
   it("renders 403 for a non-admin without calling the gateway (Moderation UI: Non-admin sees the 403 result)", async () => {
     vi.mocked(getPrincipal).mockReturnValue(buyer);
     render(await ListingsPage({ searchParams: Promise.resolve({}) }));
-    expect(screen.getByText("Cần tài khoản Quản trị")).toBeInTheDocument();
+    expect(screen.getByText("Không có quyền")).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Quay lại trang chủ" }),
     ).toBeTruthy();
@@ -203,9 +220,9 @@ describe("ListingsPage", () => {
       status: "forbidden",
     } as never);
     render(await ListingsPage({ searchParams: Promise.resolve({}) }));
-    expect(screen.getByText("Cần tài khoản Quản trị")).toBeInTheDocument();
+    expect(screen.getByText("Không có quyền")).toBeInTheDocument();
     expect(
-      screen.getByText("Gateway từ chối quyền admin cho phiên đăng nhập này."),
+      screen.getByText("Tài khoản của bạn không có quyền xem trang này."),
     ).toBeInTheDocument();
     expect(screen.queryByRole("table")).toBeNull();
   });

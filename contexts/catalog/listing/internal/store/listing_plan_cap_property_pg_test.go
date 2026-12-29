@@ -61,7 +61,7 @@ func TestProperty_CreateSucceedsExactlyWhileStoredListingsOfEveryStatusAreBelowT
 			"delete": func(rt *rapid.T) {
 				seller, i := pick(rt)
 				id := owned[seller][i]
-				if _, err := writer.DeleteTx(ctx, id, modEv(id)); err != nil {
+				if _, err := repo.Delete(ctx, id); err != nil {
 					rt.Fatalf("delete: %v", err)
 				}
 				owned[seller] = append(owned[seller][:i:i], owned[seller][i+1:]...)

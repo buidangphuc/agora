@@ -16,6 +16,7 @@ import (
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	"github.com/buidangphuc/agora/packages/go/pkg/reqctx"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 
@@ -85,7 +86,7 @@ func (h *ListingHandler) GetListing(
 	}
 
 	// Non-published (draft, rejected) listings are visible only to the owner,
-	// admin or an internal service; everyone else gets the same NOT_FOUND as an
+	// a moderator or an internal service; everyone else gets the same NOT_FOUND as an
 	// unknown id so the response is not an existence oracle.
 	if !canSee(ctx, l) {
 		return nil, status.Error(codes.NotFound, "not_found")
@@ -136,17 +137,14 @@ func (h *ListingHandler) ListListings(
 	}
 
 	// An empty status means published. Any other status (draft, rejected) is a
-	// moderation view: admin or internal service only. A seller's own drafts
+	// moderation view: moderator or internal service only. A seller's own drafts
 	// live on ListMyListings.
 	st := req.GetStatus()
 	if st == "" {
 		st = statusPublished
 	}
-	if st != statusPublished {
-		_, admin := principalOwner(ctx)
-		if !admin && !isService(ctx) {
-			return nil, status.Error(codes.PermissionDenied, "permission denied")
-		}
+	if st != statusPublished && !seesModeration(ctx) {
+		return nil, status.Error(codes.PermissionDenied, "permission denied")
 	}
 
 	page, err := h.svc.List(ctx, cursor, pageSize, st)
@@ -169,7 +167,7 @@ func (h *ListingHandler) ListMyListings(
 	if _, err := auth.RequireScopes(ctx, "listing.write"); err != nil {
 		return nil, err
 	}
-	ownerID, _ := principalOwner(ctx)
+	ownerID := principalOwner(ctx)
 
 	query := strings.TrimSpace(req.GetQuery())
 	if utf8.RuneCountInString(query) > maxMyListingsQueryRunes {
@@ -224,7 +222,7 @@ func (h *ListingHandler) CreateListing(
 	if req.GetListing() == nil {
 		return nil, status.Error(codes.InvalidArgument, "listing is required")
 	}
-	ownerID, _ := principalOwner(ctx)
+	ownerID := principalOwner(ctx)
 	created, err := h.svc.CreateWithEvent(ctx, fromWire(req.GetListing()), ownerID,
 		h.enqueueListingChanged(ctx, listingv1.ChangeType_CHANGE_TYPE_CREATED))
 	if err != nil {
@@ -244,13 +242,13 @@ func (h *ListingHandler) UpdateListing(
 	if req.GetListing() == nil || req.GetListing().GetId() == "" {
 		return nil, status.Error(codes.InvalidArgument, "listing.id is required")
 	}
-	ownerID, isAdmin := principalOwner(ctx)
+	ownerID := principalOwner(ctx)
 	l := fromWire(req.GetListing())
 	l.StockDelta = req.GetStockDelta()
 	for _, d := range req.GetVariantStockDeltas() {
 		l.VariantStockDeltas = append(l.VariantStockDeltas, store.VariantStockDelta{VariantID: d.GetVariantId(), Delta: d.GetDelta()})
 	}
-	updated, err := h.svc.UpdateWithEvent(ctx, l, ownerID, isAdmin,
+	updated, err := h.svc.UpdateWithEvent(ctx, l, ownerID,
 		h.enqueueListingChanged(ctx, listingv1.ChangeType_CHANGE_TYPE_UPDATED))
 	if err != nil {
 		return nil, fail(ctx, err)
@@ -269,8 +267,8 @@ func (h *ListingHandler) DeleteListing(
 	if req.GetId() == "" {
 		return nil, status.Error(codes.InvalidArgument, "id is required")
 	}
-	ownerID, isAdmin := principalOwner(ctx)
-	_, err := h.svc.DeleteWithEvent(ctx, req.GetId(), ownerID, isAdmin,
+	ownerID := principalOwner(ctx)
+	_, err := h.svc.DeleteWithEvent(ctx, req.GetId(), ownerID,
 		h.enqueueListingChanged(ctx, listingv1.ChangeType_CHANGE_TYPE_DELETED))
 	if err != nil {
 		return nil, fail(ctx, err)
@@ -427,18 +425,26 @@ func canSee(ctx context.Context, l store.Listing) bool {
 
 // canSeeNonPublished is the read rule for draft/rejected listings.
 func canSeeNonPublished(ctx context.Context, sellerID string) bool {
-	id, admin := principalOwner(ctx)
-	if admin || isService(ctx) {
+	if seesModeration(ctx) {
 		return true
 	}
+	id := principalOwner(ctx)
 	return id != "" && id == sellerID
 }
 
-// principalOwner extracts the owner id + admin flag from the context Principal.
-func principalOwner(ctx context.Context) (id string, isAdmin bool) {
+// seesModeration reports whether the caller is a user holding moderation.view or
+// an internal service.
+func seesModeration(ctx context.Context) bool {
+	p, ok := auth.FromContext(ctx)
+	moderator := ok && p.Type == auth.TypeUser && p.HasScope(staffperm.ModerationView)
+	return moderator || isService(ctx)
+}
+
+// principalOwner is the id of the context Principal.
+func principalOwner(ctx context.Context) string {
 	p, ok := auth.FromContext(ctx)
 	if !ok {
-		return "", false
+		return ""
 	}
-	return p.ID, p.HasScope("admin")
+	return p.ID
 }

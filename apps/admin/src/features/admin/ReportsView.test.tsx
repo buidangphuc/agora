@@ -17,10 +17,10 @@ import { moderateListingAction } from "./moderationActions";
 //   reports: { id, listingId, reason, note, reporterId,
 //              status: "open"|"actioned"|"dismissed", createdAt /*ISO*/,
 //              resolutionNote }[]
-//   status: "OPEN" | "ACTIONED" | "DISMISSED" (current filter, from parseCasesParams)
+//   status: "OPEN" | "ACTIONED" | "DISMISSED" (current filter, from parseReportParams)
 //   Filter links: "Đang mở" / "Đã xử lý" / "Đã bác bỏ" ->
-//     /admin/cases?tab=reports&status=OPEN|ACTIONED|DISMISSED
-//   Next link: /admin/cases?tab=reports&status=<status>&cursor=<c>
+//     /admin/reports?status=OPEN|ACTIONED|DISMISSED
+//   Next link: /admin/reports?status=<status>&cursor=<c>
 //   Row buttons: "Xử lý tin đăng" (ModerateDialog with no fixed decision) and
 //   "Đóng báo cáo" (CloseReportDialog). When moderateListingAction answers
 //   { ok:false, error:"Tin đăng không còn tồn tại." } the row shows
@@ -47,7 +47,14 @@ const report = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-const base = { reports: [report()], nextCursor: "", status: "OPEN" as const };
+const base = {
+  reports: [report()],
+  nextCursor: "",
+  status: "OPEN" as const,
+  canDecideListing: true,
+  canClose: true,
+  canViewReviews: true,
+};
 
 describe("ReportsView", () => {
   it("renders one report row (Moderation UI: Report row shows reporter to the admin)", () => {
@@ -93,15 +100,15 @@ describe("ReportsView", () => {
     render(<ReportsView {...base} />);
     expect(screen.getByRole("link", { name: "Đang mở" })).toHaveAttribute(
       "href",
-      "/admin/cases?tab=reports&status=OPEN",
+      "/admin/reports?status=OPEN",
     );
     expect(screen.getByRole("link", { name: "Đã xử lý" })).toHaveAttribute(
       "href",
-      "/admin/cases?tab=reports&status=ACTIONED",
+      "/admin/reports?status=ACTIONED",
     );
     expect(screen.getByRole("link", { name: "Đã bác bỏ" })).toHaveAttribute(
       "href",
-      "/admin/cases?tab=reports&status=DISMISSED",
+      "/admin/reports?status=DISMISSED",
     );
   });
 
@@ -111,7 +118,7 @@ describe("ReportsView", () => {
     );
     expect(screen.getByRole("link", { name: "Trang sau" })).toHaveAttribute(
       "href",
-      "/admin/cases?tab=reports&status=ACTIONED&cursor=20",
+      "/admin/reports?status=ACTIONED&cursor=20",
     );
     rerender(<ReportsView {...base} status="ACTIONED" nextCursor="" />);
     expect(screen.queryByRole("link", { name: "Trang sau" })).toBeNull();
@@ -158,6 +165,29 @@ describe("ReportsView", () => {
       "",
     );
     expect(screen.getByRole("button", { name: "Đóng báo cáo" })).toBeEnabled();
+  });
+
+  it("draws each control only with its permission", () => {
+    const none = {
+      canDecideListing: false,
+      canClose: false,
+      canViewReviews: false,
+    };
+    const decide = () =>
+      screen.queryByRole("button", { name: "Xử lý tin đăng" });
+    const close = () => screen.queryByRole("button", { name: "Đóng báo cáo" });
+    const reviews = () => screen.queryByRole("link", { name: "Xem đánh giá" });
+    const { rerender } = render(<ReportsView {...base} {...none} />);
+    expect([decide(), close(), reviews()]).toEqual([null, null, null]);
+    rerender(<ReportsView {...base} {...none} canDecideListing />);
+    expect(decide()).not.toBeNull();
+    expect([close(), reviews()]).toEqual([null, null]);
+    rerender(<ReportsView {...base} {...none} canClose />);
+    expect(close()).not.toBeNull();
+    expect([decide(), reviews()]).toEqual([null, null]);
+    rerender(<ReportsView {...base} {...none} canViewReviews />);
+    expect(reviews()).not.toBeNull();
+    expect([decide(), close()]).toEqual([null, null]);
   });
 
   it("links the reviews of the reported listing", () => {

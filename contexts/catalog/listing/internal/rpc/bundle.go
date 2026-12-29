@@ -30,7 +30,7 @@ func (h *ListingHandler) CreateBundle(
 	if h.bundles == nil {
 		return nil, status.Error(codes.Unavailable, "bundle service unavailable")
 	}
-	ownerID, _ := principalOwner(ctx)
+	ownerID := principalOwner(ctx)
 
 	created, err := h.bundles.Create(ctx, store.Bundle{
 		Title:       req.GetTitle(),

@@ -43,6 +43,14 @@ describe("PermissionFields", () => {
     );
   });
 
+  it("ticks review.view along with review.hide", () => {
+    render(<Form />);
+    fireEvent.click(screen.getByLabelText("Ẩn và hiện đánh giá"));
+    expect(screen.getByRole("status", { hidden: true })).toHaveTextContent(
+      "review.hide review.view",
+    );
+  });
+
   it("ticks return.view along and asks before return.decide", () => {
     render(<Form />);
     fireEvent.click(screen.getByLabelText("Quyết định trả hàng (nhạy cảm)"));

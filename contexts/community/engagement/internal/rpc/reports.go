@@ -14,6 +14,7 @@ import (
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 	"github.com/buidangphuc/agora/packages/go/pkg/pagination"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 const (
@@ -40,7 +41,7 @@ func (h *Handler) CreateReport(
 func (h *Handler) ListReports(
 	ctx context.Context, req *engagementv1.ListReportsRequest,
 ) (*engagementv1.ListReportsResponse, error) {
-	if err := requireScopes(ctx, "admin"); err != nil {
+	if err := requireStaff(ctx, staffperm.ReportView); err != nil {
 		return nil, err
 	}
 	var st store.ReportStatus
@@ -78,7 +79,7 @@ func (h *Handler) ListReports(
 func (h *Handler) ResolveReport(
 	ctx context.Context, req *engagementv1.ResolveReportRequest,
 ) (*engagementv1.ResolveReportResponse, error) {
-	if err := requireScopes(ctx, "admin"); err != nil {
+	if err := requireStaff(ctx, staffperm.ReportDecide); err != nil {
 		return nil, err
 	}
 	rep, err := h.reportSvc.ResolveReport(ctx, userID(ctx), req.GetReportId(),

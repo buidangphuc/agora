@@ -11,8 +11,6 @@ export const AUDIT_ACTIONS: ReadonlyMap<string, string> = new Map([
   ["kyc.document_view", "Xem giấy tờ KYC"],
   ["kyc.review", "Duyệt hồ sơ KYC"],
   ["labeler.create", "Tạo tài khoản gán nhãn"],
-  ["listing.admin_delete", "Xóa tin đăng"],
-  ["listing.admin_update", "Sửa tin đăng"],
   ["listing.moderate", "Kiểm duyệt tin đăng"],
   ["order.admin_status_update", "Đổi trạng thái đơn hàng"],
   ["order.force_fail", "Buộc hủy đơn hàng"],

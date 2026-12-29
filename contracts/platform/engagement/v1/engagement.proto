@@ -34,8 +34,9 @@ service EngagementService {
   // domain engagement). NotFound for an unknown or hidden review. AlreadyExists for a second reply.
   rpc ReplyToReview(ReplyToReviewRequest) returns (ReplyToReviewResponse);
   // HideReview hides a review so it no longer appears in listings or ratings.
-  // admin-only: Unauthenticated for anonymous callers, PermissionDenied for
-  // authenticated non-admin callers. The actor is taken from the auth context,
+  // Needs a user with the staff permission review.hide: Unauthenticated for
+  // anonymous callers, PermissionDenied for every other caller, the admin scope
+  // alone included. The actor is taken from the auth context,
   // never from the request. NotFound for an unknown review. InvalidArgument for
   // an empty review_id, or a reason that is empty or longer than 500 chars after
   // trim (the 1-500 char limit is enforced by the server, not by the wire).
@@ -48,7 +49,8 @@ service EngagementService {
   // returns OK and is not audited. Unavailable leaves the review hidden.
   rpc UnhideReview(UnhideReviewRequest) returns (UnhideReviewResponse);
   // ListHiddenReviews lists the hidden reviews of one listing, latest hide first.
-  // admin-only, like HideReview. It does not say who hid a review.
+  // Needs a user with the staff permission review.view. It does not say who hid
+  // a review.
   rpc ListHiddenReviews(ListHiddenReviewsRequest) returns (ListHiddenReviewsResponse);
 
   // ── Wishlist Collections (named lists on top of favorites) ──
@@ -100,10 +102,12 @@ service EngagementService {
   // beyond 20 OPEN reports per reporter. The call is idempotent per (reporter, target) while OPEN:
   // a repeat returns the existing report. The target is not checked for existence.
   rpc CreateReport(CreateReportRequest) returns (CreateReportResponse);
-  // ListReports is admin-only, oldest first. An UNSPECIFIED status means all.
+  // ListReports needs a user with the staff permission report.view. It lists
+  // oldest first. An UNSPECIFIED status means all.
   // It is a read and not audited.
   rpc ListReports(ListReportsRequest) returns (ListReportsResponse);
-  // ResolveReport is admin-only. The report.resolve audit entry is written
+  // ResolveReport needs a user with the staff permission report.decide. The
+  // report.resolve audit entry is written
   // first; if the audit store is down the call fails UNAVAILABLE with no change.
   // status must be ACTIONED or DISMISSED, otherwise INVALID_ARGUMENT; so is a
   // resolution_note not 1 to 500 characters after trim. NOT_FOUND for an unknown
@@ -480,7 +484,7 @@ message Report {
   // Never set: use reason.
   string reason_code = 4 [deprecated = true];
   string note = 5;
-  // Reporter identity is returned to the reporter and to admin only, never to the reported seller.
+  // Reporter identity is returned to the reporter and to staff with report.view only, never to the reported seller.
   string reporter_id = 6;
   ReportStatus status = 7;
   google.protobuf.Timestamp created_at = 8;

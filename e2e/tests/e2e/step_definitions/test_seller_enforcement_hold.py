@@ -68,7 +68,7 @@ def _make_seller(world: World, key: str) -> None:
 
     def cleanup() -> None:
         try:
-            s.post(LISTING + "DeleteListing", {"id": listing_id}, ue.admin_token(world))
+            s.post(LISTING + "DeleteListing", {"id": listing_id}, user["token"])
         except Exception:  # best effort: a held listing refuses owner deletes
             pass
 

@@ -175,7 +175,7 @@ func TestOverCapSellerKeepsListings(t *testing.T) {
 	}
 	edit.Title = "edited"
 	edit.Price = 100
-	if _, err := env.svc.UpdateWithEvent(ctx, edit, "s1", false, capEnqueue); err != nil {
+	if _, err := env.svc.UpdateWithEvent(ctx, edit, "s1", capEnqueue); err != nil {
 		t.Fatalf("update while over cap: %v", err)
 	}
 	if got, _ := env.svc.Get(ctx, "s1-0"); got.Title != "edited" {
@@ -197,7 +197,7 @@ func TestDeleteBelowCapReenablesCreate(t *testing.T) {
 	env := newCapEnv("s1", repeatStatus("published", 11), 10)
 	ctx := context.Background()
 	for _, id := range []string{"s1-0", "s1-1"} {
-		if _, err := env.svc.DeleteWithEvent(ctx, id, "s1", false, capEnqueue); err != nil {
+		if _, err := env.svc.DeleteWithEvent(ctx, id, "s1", capEnqueue); err != nil {
 			t.Fatalf("delete %s: %v", id, err)
 		}
 	}

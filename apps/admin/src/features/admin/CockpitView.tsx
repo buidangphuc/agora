@@ -92,11 +92,15 @@ export function CockpitView({
   data,
   status,
   pollMs,
+  linkListings,
+  linkReports,
   linkUsers,
 }: {
   data: CockpitData | null;
   status: CockpitStatus;
   pollMs: number;
+  linkListings: boolean;
+  linkReports: boolean;
   linkUsers: boolean;
 }) {
   const loaded = status !== "loading";
@@ -143,9 +147,16 @@ export function CockpitView({
               Quản lý người dùng
             </Link>
           ) : null}
-          <Link href="/admin/listings" variant="secondary" size="sm">
-            Kiểm duyệt tin đăng
-          </Link>
+          {linkListings ? (
+            <Link href="/admin/listings" variant="secondary" size="sm">
+              Kiểm duyệt tin đăng
+            </Link>
+          ) : null}
+          {linkReports ? (
+            <Link href="/admin/reports" variant="secondary" size="sm">
+              Báo cáo vi phạm
+            </Link>
+          ) : null}
           <Link href="/admin/cases" variant="secondary" size="sm">
             Hộp thư vụ việc
           </Link>

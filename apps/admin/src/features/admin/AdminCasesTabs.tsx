@@ -3,8 +3,7 @@ import Link from "next/link";
 import type { CasesTab } from "./domain/casesParams";
 
 export const CASES_TABS: { key: CasesTab; label: string; href: string }[] = [
-  { key: "reports", label: "Báo cáo", href: "/admin/cases?tab=reports" },
-  { key: "queue", label: "Hàng chờ duyệt", href: "/admin/cases?tab=queue" },
+  { key: "disputes", label: "Khiếu nại", href: "/admin/cases?tab=disputes" },
   {
     key: "referral",
     label: "Thưởng giới thiệu",

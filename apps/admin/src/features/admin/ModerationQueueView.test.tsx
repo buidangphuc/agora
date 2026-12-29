@@ -22,7 +22,7 @@ import { resolveReviewItemAction } from "./reviewItemActions";
 // Contract under test (implementer creates src/features/admin/ModerationQueueView.tsx):
 //   <ModerationQueueView items nextCursor basePath tab? />
 //   items: { id, title, sellerId, price, submittedAt /*ISO*/, screenFlags: string[] }[]
-//   nextCursor: "" = last page. basePath: "/admin/cases" | "/admin/listings".
+//   nextCursor: "" = last page. basePath: "/admin/listings".
 //   tab?: when set, kept in the "Trang sau" href (?tab=<tab>&cursor=<c>).
 //   Each row has buttons "Duyệt" (calls moderateListingAction(id,"approve",UNSPECIFIED,"")),
 //   "Từ chối" and "Khóa" (open ModerateDialog). Everything is rendered as text.
@@ -49,8 +49,8 @@ const item = (over: Record<string, unknown> = {}) => ({
 const base = {
   items: [item()],
   nextCursor: "",
-  basePath: "/admin/cases",
-  tab: "queue",
+  basePath: "/admin/listings",
+  canDecide: true,
 };
 
 describe("ModerationQueueView", () => {
@@ -96,30 +96,39 @@ describe("ModerationQueueView", () => {
     ]);
   });
 
-  it("next link keeps the tab and hides on the last page (Moderation UI: Next link carries the cursor)", () => {
+  it("next link hides on the last page (Moderation UI: Next link carries the cursor)", () => {
     const { rerender } = render(
       <ModerationQueueView {...base} nextCursor="20" />,
     );
     expect(screen.getByRole("link", { name: "Trang sau" })).toHaveAttribute(
       "href",
-      "/admin/cases?tab=queue&cursor=20",
+      "/admin/listings?cursor=20",
     );
     rerender(<ModerationQueueView {...base} nextCursor="" />);
     expect(screen.queryByRole("link", { name: "Trang sau" })).toBeNull();
   });
 
-  it("next link without a tab uses the listings path (Moderation UI: Next link carries the cursor)", () => {
+  it("next link uses the listings path (Moderation UI: Next link carries the cursor)", () => {
     render(
       <ModerationQueueView
         items={[item()]}
         nextCursor="20"
         basePath="/admin/listings"
+        canDecide
       />,
     );
     expect(screen.getByRole("link", { name: "Trang sau" })).toHaveAttribute(
       "href",
       "/admin/listings?cursor=20",
     );
+  });
+
+  it("draws no decision without moderation.decide", () => {
+    render(<ModerationQueueView {...base} canDecide={false} />);
+    expect(screen.getByText("Thuốc lá lậu")).toBeInTheDocument();
+    for (const name of ["Duyệt", "Từ chối", "Khóa"])
+      expect(screen.queryByRole("button", { name })).toBeNull();
+    expect(screen.queryByRole("columnheader", { name: "Thao tác" })).toBeNull();
   });
 
   it("shows the empty state (Moderation UI: Empty queue)", () => {
@@ -218,7 +227,6 @@ describe("ModerationQueueView review items", () => {
         {...base}
         items={[item({ title: "Nhà phố Quận 1", screenFlags: [] })]}
         basePath="/admin/listings"
-        tab={undefined}
         reviewItems={[review()] as never}
       />,
     );

@@ -30,7 +30,7 @@ beforeEach(() => {
   vi.mocked(getPrincipal).mockReturnValue({
     id: "a1",
     name: "root",
-    scopes: ["admin"],
+    scopes: ["review.view", "review.hide"],
   });
   vi.mocked(getToken).mockReturnValue("tok");
   vi.mocked(listReviews).mockResolvedValue({
@@ -107,15 +107,42 @@ describe("ReviewsPage", () => {
     expect(screen.getByText(EMPTY)).toBeInTheDocument();
   });
 
-  it("reads no review without the admin scope", async () => {
+  it("reads no review without review.view", async () => {
     vi.mocked(getPrincipal).mockReturnValue({
       id: "u1",
       name: "b",
       scopes: ["listing.write"],
     });
     await open({ listing: "l-1" });
-    expect(screen.getByText("Cần tài khoản Quản trị")).toBeInTheDocument();
+    expect(screen.getByText("Không có quyền")).toBeInTheDocument();
     expect(listReviews).not.toHaveBeenCalled();
+  });
+
+  it("draws no hide for a member who only reads", async () => {
+    vi.mocked(getPrincipal).mockReturnValue({
+      id: "u1",
+      name: "b",
+      scopes: ["review.view"],
+    });
+    vi.mocked(listReviews).mockResolvedValue({
+      status: "ok",
+      items: [
+        {
+          id: "r1",
+          author: "Lan",
+          rating: 2,
+          comment: "Hàng kém",
+          photos: [],
+          verified: true,
+          createdAt: "2026-12-01T17:30:00.000Z",
+        },
+      ],
+      total: 1,
+      page: 1,
+    });
+    await open({ listing: "l-1" });
+    expect(screen.getByText("Hàng kém")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Ẩn" })).toBeNull();
   });
 
   it("sends a guest and an expired session to the login", async () => {
@@ -133,7 +160,7 @@ describe("ReviewsPage", () => {
   it("shows the refusal of the gateway", async () => {
     vi.mocked(listReviews).mockResolvedValue({ status: "forbidden" });
     await open({ listing: "l-1" });
-    expect(screen.getByText("Cần tài khoản Quản trị")).toBeInTheDocument();
+    expect(screen.getByText("Không có quyền")).toBeInTheDocument();
   });
 
   it("shows an error instead of an empty list when the list fails", async () => {

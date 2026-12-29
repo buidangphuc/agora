@@ -6,7 +6,7 @@ import NextLink from "next/link";
 import { Link } from "@fe-platform/ui/adapters/Link";
 
 import { ReportRow } from "./ReportRow";
-import type { CasesStatus } from "./domain/casesParams";
+import type { ReportFilter } from "./domain/reportParams";
 
 export interface ReportItem {
   id: string;
@@ -19,7 +19,7 @@ export interface ReportItem {
   resolutionNote: string;
 }
 
-const FILTERS: [CasesStatus, string][] = [
+const FILTERS: [ReportFilter, string][] = [
   ["OPEN", "Đang mở"],
   ["ACTIONED", "Đã xử lý"],
   ["DISMISSED", "Đã bác bỏ"],
@@ -38,18 +38,25 @@ export function ReportsView({
   reports,
   nextCursor,
   status,
+  canDecideListing,
+  canClose,
+  canViewReviews,
 }: {
   reports: ReportItem[];
   nextCursor: string;
-  status: CasesStatus;
+  status: ReportFilter;
+  canDecideListing: boolean;
+  canClose: boolean;
+  canViewReviews: boolean;
 }) {
   return (
     <div className="mx-auto max-w-6xl p-6">
-      <div className="flex gap-3 text-sm">
+      <h1 className="text-2xl font-bold text-text-primary">Báo cáo vi phạm</h1>
+      <div className="mt-4 flex gap-3 text-sm">
         {FILTERS.map(([s, label]) => (
           <NextLink
             key={s}
-            href={`/admin/cases?tab=reports&status=${s}`}
+            href={`/admin/reports?status=${s}`}
             aria-current={s === status ? "true" : undefined}
             className={s === status ? "font-semibold" : "text-text-secondary"}
           >
@@ -72,7 +79,13 @@ export function ReportsView({
           </thead>
           <tbody>
             {reports.map((r) => (
-              <ReportRow key={r.id} report={r} />
+              <ReportRow
+                key={r.id}
+                report={r}
+                canDecideListing={canDecideListing}
+                canClose={canClose}
+                canViewReviews={canViewReviews}
+              />
             ))}
           </tbody>
         </table>
@@ -80,7 +93,7 @@ export function ReportsView({
       {nextCursor ? (
         <span className="mt-4 inline-block text-sm text-text-secondary">
           <Link
-            href={`/admin/cases?tab=reports&status=${status}&cursor=${encodeURIComponent(nextCursor)}`}
+            href={`/admin/reports?status=${status}&cursor=${encodeURIComponent(nextCursor)}`}
             variant="subtle"
           >
             Trang sau

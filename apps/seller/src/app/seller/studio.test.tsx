@@ -79,7 +79,7 @@ describe("/seller/[id]/edit", () => {
     expect(screen.queryByRole("button", { name: "Lưu thay đổi" })).toBeNull();
   });
 
-  it("an admin may edit any listing", async () => {
+  it("an admin may not edit the listing of somebody else", async () => {
     vi.mocked(getListing).mockResolvedValue({
       ...listing,
       sellerId: "other",
@@ -92,9 +92,8 @@ describe("/seller/[id]/edit", () => {
     render(
       await SellerEditPage({ params: Promise.resolve({ id: listing.id }) }),
     );
-    expect(
-      screen.getByRole("button", { name: "Lưu thay đổi" }),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Không có quyền chỉnh sửa")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Lưu thay đổi" })).toBeNull();
   });
 
   it("hands an unknown id to not-found", async () => {

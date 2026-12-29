@@ -59,14 +59,14 @@ func callEngagement(t *testing.T, up engagementv1.EngagementServiceClient, metho
 
 func TestUnhideAndListHiddenAreForwarded(t *testing.T) {
 	up := &unhideUpstream{}
-	if code, body := callEngagement(t, up, "UnhideReview", "admin"); code != http.StatusOK || up.unhides.Load() != 1 {
+	if code, body := callEngagement(t, up, "UnhideReview", "review.hide"); code != http.StatusOK || up.unhides.Load() != 1 {
 		t.Fatalf("UnhideReview = %d %s, %d calls", code, body, up.unhides.Load())
 	}
-	if code, body := callEngagement(t, up, "ListHiddenReviews", "admin"); code != http.StatusOK || !strings.Contains(body, "spam link") {
+	if code, body := callEngagement(t, up, "ListHiddenReviews", "review.view"); code != http.StatusOK || !strings.Contains(body, "spam link") {
 		t.Fatalf("ListHiddenReviews = %d %s", code, body)
 	}
 	down := &unhideUpstream{err: status.Error(codes.Unavailable, "down")}
-	if code, body := callEngagement(t, down, "UnhideReview", "admin"); code != http.StatusServiceUnavailable || down.unhides.Load() != 1 {
+	if code, body := callEngagement(t, down, "UnhideReview", "review.hide"); code != http.StatusServiceUnavailable || down.unhides.Load() != 1 {
 		t.Fatalf("UnhideReview while down = %d %s, %d calls; want 503 after 1", code, body, down.unhides.Load())
 	}
 }

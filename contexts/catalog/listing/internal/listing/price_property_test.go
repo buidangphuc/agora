@@ -80,7 +80,7 @@ func TestProperty_ListingIsStoredExactlyWhenItsPricesAndStocksAreInRange(t *test
 			l, pricesValid, stocksValid := drawPriced(rt, append([]string{"V-1"}, make([]string, rapid.IntRange(0, 2).Draw(rt, "new variants"))...))
 			l.ID, l.Stock = "L-1", drawStock(rt, "ignored stock")
 			valid = pricesValid && stocksValid
-			_, err = svc.UpdateWithEvent(ctx, l, "seller-1", false, enqueue)
+			_, err = svc.UpdateWithEvent(ctx, l, "seller-1", enqueue)
 		}
 		requireVerdict(rt, map[bool]string{true: "create", false: "update"}[create], err, valid)
 

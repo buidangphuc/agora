@@ -107,15 +107,17 @@ describe("Order lifecycle: only the buyer view offers the receipt button", () =>
     ).toBeNull();
   });
 
-  it("seller view has no receipt button for an admin reading it", async () => {
+  it("an admin does not find the order of another seller", async () => {
     vi.mocked(getPrincipal).mockReturnValue({
       id: "admin-1",
       scopes: ["order.admin"],
     } as never);
     vi.mocked(loadSellerOrder).mockResolvedValue(shippedOrder() as never);
-    await renderPage();
-    expect(screen.getAllByText(/Đơn hàng #o1234567/).length).toBeGreaterThan(0);
-    expect(screen.queryByText(/Đã nhận được hàng/)).toBeNull();
+    await SellerOrderDetailPage({
+      params: Promise.resolve({ id: "o1234567-aaaa" }),
+    });
+    expect(notFound).toHaveBeenCalled();
+    expect(getShipmentTracking).not.toHaveBeenCalled();
   });
 });
 

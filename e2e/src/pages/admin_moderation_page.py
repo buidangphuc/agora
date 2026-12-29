@@ -1,4 +1,4 @@
-"""Admin moderation pages (`/admin/listings`, `/admin/cases`, change frontend-listing-moderation).
+"""Admin moderation pages (`/admin/listings`, `/admin/reports`, change frontend-listing-moderation).
 
 Locators come from the visible Vietnamese texts the spec fixes (button names, dialog texts,
 tab names); no data-testid is assumed. Business assertions live in step definitions.
