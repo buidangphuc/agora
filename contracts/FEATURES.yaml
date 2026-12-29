@@ -11123,23 +11123,6 @@ features:
         - "contracts/platform/listing/v1/storefront_removed_test.go::TestImportShopIsGoneFromTheContract"
     notes: "VERIFIED BY `contracts/platform/listing/v1/storefront_removed_test.go` `TestImportShopIsGoneFromTheContract`"
 
-  - id: storefront-table-drop.breaking-exceptions-are-closed
-    title: "Breaking rules: The exceptions are closed"
-    persona: seller
-    priority: P1
-    summary: "Neither exception is in the breaking configuration."
-    entry_route: /
-    services: [contracts]
-    acceptance:
-      - "When the breaking configuration is read"
-      - "Then neither exception is in it, so the check fails on a deleted RPC of these files"
-    tags: [storefront-table-drop]
-    status: not-testable
-    tests:
-      contract:
-        - "contracts/platform/listing/v1/storefront_removed_test.go::TestTheBreakingExceptionsAreClosed"
-    notes: "VERIFIED BY `contracts/platform/listing/v1/storefront_removed_test.go` `TestTheBreakingExceptionsAreClosed`"
-
   - id: sellercentre.contract-change-is-backward-compatible
     title: "Seller centre contract: Change is backward compatible"
     persona: guest
