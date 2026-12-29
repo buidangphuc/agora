@@ -4141,6 +4141,25 @@ features:
         - "apps/admin/src/app/admin/customers/[userId]/page.test.tsx::calls nothing without a permission"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: admin.customer-care-customer-page-access-log
+    title: "Customer page: Access log"
+    persona: admin
+    priority: P1
+    summary: "Customer page: Access log (change customer-care-rights)"
+    entry_route: /admin/customers/[userId]
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a request for the page of a customer is logged"
+      - "Then the line names the route and not the user id"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/lib/access-log.test.ts::keeps the customer id out of the log"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: admin.customer-care-team-decides-a-dispute
     title: "Customer care team: Decides a dispute"
     persona: admin

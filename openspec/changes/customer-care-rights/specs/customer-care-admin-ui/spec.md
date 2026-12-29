@@ -28,6 +28,15 @@
 - **THEN** the visitor is sent to the login, the buyer does not see the user and gets 403 "Không có quyền", and nothing is called
 - **VERIFIED BY**: `apps/admin/src/app/admin/customers/[userId]/page.test.tsx` `calls nothing without a permission`
 
+### Requirement: The access log keeps the customer id out
+
+The admin app SHALL log `/admin/customers/[userId]` in place of the path of a customer page.
+
+#### Scenario: Customer page: Access log
+- **WHEN** a request for the page of a customer is logged
+- **THEN** the line names the route and not the user id
+- **VERIFIED BY**: `apps/admin/src/lib/access-log.test.ts` `keeps the customer id out of the log`
+
 ### Requirement: The customer care team works end to end
 
 A group with `dispute.view`, `dispute.decide`, `user.view` and `order.view` SHALL be enough to open the customer page and to decide a dispute, and SHALL open nothing else.
