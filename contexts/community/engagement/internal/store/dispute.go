@@ -262,8 +262,8 @@ func UserDisputesQuery(userID string, status DisputeStatus, curAt *time.Time, cu
 	const query = `SELECT ` + disputeColumns + ` FROM disputes
 		WHERE (claimant_id = $1 OR defendant_id = $1)
 		  AND ($2 = '' OR status = $2)
-		  AND ($3::timestamptz IS NULL OR (created_at, id) > ($3, $4))
-		ORDER BY created_at, id LIMIT $5`
+		  AND ($3::timestamptz IS NULL OR (created_at, id) < ($3, $4))
+		ORDER BY created_at DESC, id DESC LIMIT $5`
 	return query, []any{userID, string(status), curAt, curID, limit}
 }
 

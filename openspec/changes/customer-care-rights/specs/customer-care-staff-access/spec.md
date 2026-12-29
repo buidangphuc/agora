@@ -30,11 +30,11 @@
 
 ### Requirement: Disputes are listed by user
 
-`ListDisputes` with a `user_id` SHALL return only the disputes whose claimant or defendant is that user, filtered by `status` when it is specified and of every status when it is not, oldest first with the cursor and the page limits of the unfiltered list. An empty `user_id` SHALL mean everybody.
+`ListDisputes` with a `user_id` SHALL return only the disputes whose claimant or defendant is that user, filtered by `status` when it is specified and of every status when it is not, newest first with a cursor and the page limits of the unfiltered list. An empty `user_id` SHALL mean everybody.
 
 #### Scenario: Dispute user filter: Both sides of a dispute
 - **WHEN** a member lists with the id of a user who is claimant of one dispute and defendant of another
-- **THEN** both are returned, oldest first, and no dispute of others
+- **THEN** both are returned, newest first, and no dispute of others
 - **VERIFIED BY**: `contexts/community/engagement/internal/rpc/customer_care_test.go` `TestListDisputesOfOneUser`
 
 #### Scenario: Dispute user filter: Status and pages

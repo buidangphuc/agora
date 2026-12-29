@@ -96,7 +96,8 @@ service EngagementService {
   // ListDisputes needs a user with the staff permission dispute.view, oldest
   // first; a caller without dispute.view gets PERMISSION_DENIED. An UNSPECIFIED
   // status means all. A user_id keeps only the disputes where that user is the
-  // claimant or the defendant; empty means everybody. It is a read and not audited.
+  // claimant or the defendant, newest first; empty means everybody. It is a read
+  // and not audited.
   rpc ListDisputes(ListDisputesRequest) returns (ListDisputesResponse);
 
   // ── Reports ──
