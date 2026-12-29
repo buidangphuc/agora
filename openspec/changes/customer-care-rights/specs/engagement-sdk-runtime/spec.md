@@ -6,22 +6,20 @@ The server SHALL resolve the caller from the gateway-forwarded `x-principal-*` m
 
 | Gate | RPCs |
 |---|---|
-| `admin` (authenticated caller holding the `admin` scope; anonymous gets `Unauthenticated`, a caller without the scope `PermissionDenied`, both before request validation and before any upstream call) |  |
-| a staff permission (a principal of type user holding it, refused in the same way; the scope `admin` alone and a service open none) | `HideReview` and `UnhideReview` (`review.hide`), `ListHiddenReviews` (`review.view`), `ListReports` (`report.view`), `ResolveReport` (`report.decide`) |
-| a user with a staff permission | `ResolveDispute` (`dispute.decide`), `ListDisputes` (`dispute.view`) |
+| a staff permission (a principal of type user holding it, refused in the same way; the scope `admin` alone and a service open none) | `ResolveDispute` (`dispute.decide`), `ListDisputes` (`dispute.view`), `HideReview` and `UnhideReview` (`review.hide`), `ListHiddenReviews` (`review.view`), `ListReports` (`report.view`), `ResolveReport` (`report.decide`) |
 | `engagement:write` (no principal gets `Unauthenticated`, a principal without the scope `PermissionDenied`, both before any store call) | `AddFavorite`, `RemoveFavorite`, `FollowSeller`, `UnfollowSeller`, `CreateReview`, `ReplyToReview`, `MarkReviewHelpful`, `AskQuestion`, `AnswerQuestion`, `CreateDispute`, `CreateReport`, `CreateCollection`, `AddToCollection`, `RemoveFromCollection` |
 | `engagement:read` (same answers as above) | `IsFavorite`, `ListFavorites`, `IsFollowing`, `ListFollowedSellers`, `ListFollowedListings`, `GetDispute`, `ListOrderDisputes`, `ListCollections`, `ListCollectionItems` |
 | none (public: no principal and no scope required, an anonymous caller is served) | `RecordView`, `GetRecentlyViewed`, `GetListingStats`, `ListReviews`, `GetListingRatingSummary`, `GetShopRatingSummary`, `ListQuestionsByListing` |
 
-The 2 + 5 + 14 + 9 + 7 rows cover all 37 RPCs. Behaviour of the public RPCs for an anonymous caller stays as today: `RecordView` counts the view with an empty user id, `GetRecentlyViewed` returns an empty list with no error, the others do not look at the caller. The gates are enforced with `auth.RequireScopes` and `auth.RequireAdmin`-equivalent helpers over `sdk/auth`; the client-visible text of an auth refusal MAY differ from today's text (`no principal on context`, `insufficient_scope: missing ...`), the codes SHALL NOT. Dispute reads and creation SHALL stay limited to the parties of the order and to `admin`; a stranger SHALL get the `NotFound` or `PermissionDenied` answers listed in the error table requirement, never a dispute row. `is_shop_reply` SHALL be honoured only for the listing owner; any other caller gets an ordinary answer (no denial), and an unknown question stays `NotFound`.
+The 7 + 14 + 9 + 7 rows cover all 37 RPCs. Behaviour of the public RPCs for an anonymous caller stays as today: `RecordView` counts the view with an empty user id, `GetRecentlyViewed` returns an empty list with no error, the others do not look at the caller. The gates are enforced with `auth.RequireScopes` and `auth.RequireAdmin`-equivalent helpers over `sdk/auth`; the client-visible text of an auth refusal MAY differ from today's text (`no principal on context`, `insufficient_scope: missing ...`), the codes SHALL NOT. Dispute reads and creation SHALL stay limited to the parties of the order and to `admin`; a stranger SHALL get the `NotFound` or `PermissionDenied` answers listed in the error table requirement, never a dispute row. `is_shop_reply` SHALL be honoured only for the listing owner; any other caller gets an ordinary answer (no denial), and an unknown question stays `NotFound`.
 
 #### Scenario: Engagement SDK: Anonymous caller is unauthenticated on admin RPCs
-- **WHEN** a call without principal metadata reaches each of the seven `admin` and staff RPCs
+- **WHEN** a call without principal metadata reaches each of the seven staff RPCs
 - **THEN** each returns `Unauthenticated` and no audit event is written
 - **VERIFIED BY**: `engagement` `internal/rpc` `TestAdminRpcsRejectAnonymous`
 
 #### Scenario: Engagement SDK: Non-admin is denied on admin RPCs
-- **WHEN** a user principal with scope `user` calls each of the seven `admin` and staff RPCs with an invalid request body
+- **WHEN** a user principal with scope `user` calls each of the seven staff RPCs with an invalid request body
 - **THEN** each returns `PermissionDenied` (not `InvalidArgument`) and no upstream is called
 - **VERIFIED BY**: `engagement` `internal/rpc` `TestAdminRpcsDenyNonAdminBeforeValidation`
 
@@ -42,7 +40,7 @@ The 2 + 5 + 14 + 9 + 7 rows cover all 37 RPCs. Behaviour of the public RPCs for 
 
 #### Scenario: Engagement SDK: Every RPC has a classified gate
 - **WHEN** the methods of the generated `EngagementService` descriptor are compared with the gate table of this requirement
-- **THEN** the descriptor has 37 methods, each appears in exactly one row (2 `admin`, 5 staff, 14 write, 9 read, 7 public), and an unclassified method fails the test
+- **THEN** the descriptor has 37 methods, each appears in exactly one row (7 staff, 14 write, 9 read, 7 public), and an unclassified method fails the test
 - **VERIFIED BY**: `engagement` `internal/rpc` `TestEveryRpcHasItsGate`
 
 #### Scenario: Engagement SDK: A stranger cannot open or read a dispute
