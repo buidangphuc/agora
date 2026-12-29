@@ -16,9 +16,9 @@ export function XuLiabilityCard({ xu: view }: { xu: XuLiabilityView | null }) {
   return (
     <Card data-testid="xu-liability">
       <CardHeader>
-        <h2 className="text-base font-semibold text-text-primary">
+        <h1 className="text-base font-semibold text-text-primary">
           Xu của người mua
-        </h2>
+        </h1>
       </CardHeader>
       <CardContent>
         {view ? (

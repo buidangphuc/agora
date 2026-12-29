@@ -1,5 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { redirect } from "next/navigation";
+import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getPrincipal, getToken } from "@/lib/gateway/session";
@@ -14,7 +15,7 @@ vi.mock("@/lib/gateway/session", () => ({
 }));
 vi.mock("@/lib/gateway/xu", () => ({ getXuLiability: vi.fn() }));
 
-const open = async () => render(<>{await XuPage()}</>);
+const open = async () => render((await XuPage()) as ReactElement);
 
 beforeEach(() => {
   vi.clearAllMocks();

@@ -49,7 +49,7 @@ async function resolve(
   reason: string,
   releaseBanned = false,
 ): Promise<ResolvePayoutActionResult> {
-  const { principal, allowed } = requirePermission("admin");
+  const { principal, allowed } = requirePermission("payout.decide");
   if (!principal) return redirectGuestToLogin(PATH);
   if (!allowed) return { ok: false, error: PERM };
   if (typeof payoutId !== "string" || !payoutId) {

@@ -31,6 +31,8 @@ const ACTIONS: TableColumn<PayoutRow> = {
 const columnsFor = (
   status: PayoutFilter,
   linkUsers: boolean,
+  linkWallets: boolean,
+  canDecide: boolean,
 ): TableColumn<PayoutRow>[] => [
   {
     key: "seller",
@@ -38,7 +40,17 @@ const columnsFor = (
     render: (p) => (
       <span className="flex flex-col items-start gap-1">
         <span className="whitespace-nowrap font-mono text-sm text-text-secondary">
-          {p.sellerId}
+          {linkWallets ? (
+            <Link
+              href={`/admin/wallets?seller=${encodeURIComponent(p.sellerId)}`}
+              variant="secondary"
+              size="xs"
+            >
+              {p.sellerId}
+            </Link>
+          ) : (
+            p.sellerId
+          )}
         </span>
         {p.sellerBanned ? (
           <Badge variant="danger">Người bán bị khoá</Badge>
@@ -111,7 +123,7 @@ const columnsFor = (
       </span>
     ),
   },
-  ...(status === "PENDING" ? [ACTIONS] : []),
+  ...(status === "PENDING" && canDecide ? [ACTIONS] : []),
 ];
 
 export function PayoutsView({
@@ -120,17 +132,26 @@ export function PayoutsView({
   status,
   error,
   linkUsers,
+  linkWallets,
+  canDecide,
+  canRefunds,
 }: {
   rows: PayoutRow[];
   nextCursor: string;
   status: PayoutFilter;
   error?: string;
   linkUsers: boolean;
+  linkWallets: boolean;
+  canDecide: boolean;
+  canRefunds: boolean;
 }) {
   return (
     <div className="mx-auto max-w-6xl space-y-4 p-6">
       <h1 className="text-2xl font-bold text-text-primary">Yêu cầu rút tiền</h1>
-      <PayoutTabs current="payouts" />
+      <PayoutTabs
+        current="payouts"
+        open={{ payouts: true, refunds: canRefunds }}
+      />
       <nav aria-label="Lọc yêu cầu rút tiền" className="flex gap-3 text-sm">
         {PAYOUT_FILTERS.map((f) => (
           <Link
@@ -152,7 +173,7 @@ export function PayoutsView({
         <Card>
           <Table<PayoutRow>
             caption="Yêu cầu rút tiền"
-            columns={columnsFor(status, linkUsers)}
+            columns={columnsFor(status, linkUsers, linkWallets, canDecide)}
             dataSource={rows}
             rowKey="id"
             emptyText="Không có yêu cầu rút tiền nào."

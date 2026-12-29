@@ -24,7 +24,7 @@ beforeEach(() => {
   vi.mocked(getPrincipal).mockReturnValue({
     id: "a1",
     name: "root",
-    scopes: ["payout.view", "user.view"],
+    scopes: ["payout.view", "payout.decide", "user.view"],
   });
   vi.mocked(getToken).mockReturnValue("tok");
   vi.mocked(listPayouts).mockResolvedValue({

@@ -63,9 +63,7 @@ describe("PayoutsView permissions", () => {
   it("draws no decision without payout.decide", () => {
     show([row()], { canDecide: false });
     expect(screen.queryAllByRole("button")).toEqual([]);
-    expect(
-      screen.queryByRole("columnheader", { name: "Thao tác" }),
-    ).toBeNull();
+    expect(screen.queryByRole("columnheader", { name: "Thao tác" })).toBeNull();
   });
 
   it("links the seller to the wallet only with wallet.view", () => {

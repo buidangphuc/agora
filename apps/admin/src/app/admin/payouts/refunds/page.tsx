@@ -2,12 +2,11 @@ import type { Metadata } from "next";
 
 import { RefundsView } from "@/features/admin/RefundsView";
 import { parseRefundParams } from "@/features/admin/domain/refundParams";
+import { OrderForbidden } from "@/features/orders/OrderRefusal";
 import { requirePermission } from "@/lib/gateway/permission";
 import { listProviderRefunds } from "@/lib/gateway/providerRefunds";
 import { getToken } from "@/lib/gateway/session";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
-import { LinkButton } from "@fe-platform/ui/adapters/LinkButton";
-import { Result } from "@fe-platform/ui/adapters/Result";
 
 export const metadata: Metadata = {
   title: "Hoàn tiền",
@@ -17,51 +16,37 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-function Forbidden({ subTitle }: { subTitle: string }) {
-  return (
-    <Result
-      status="403"
-      title="Cần tài khoản Quản trị"
-      subTitle={subTitle}
-      extra={<LinkButton href="/">Quay lại trang chủ</LinkButton>}
-    />
-  );
-}
-
 export default async function RefundsPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const sp = await searchParams;
-  const { principal, allowed } = requirePermission("admin");
+  const { principal, allowed } = requirePermission("refund.view");
   if (!principal || !getToken()) {
     redirectGuestToLogin("/admin/payouts/refunds", sp);
     return null;
   }
-  if (!allowed) {
-    return (
-      <Forbidden subTitle="Tài khoản của bạn không có quyền admin để xử lý hoàn tiền." />
-    );
-  }
+  if (!allowed) return <OrderForbidden />;
 
+  const can = {
+    canDecide: principal.scopes.includes("refund.decide"),
+    canPayouts: principal.scopes.includes("payout.view"),
+  };
   const { filter, cursor } = parseRefundParams(sp);
   const result = await listProviderRefunds(filter, cursor);
   if (result.status === "unauthenticated") {
     redirectGuestToLogin("/admin/payouts/refunds", sp);
     return null;
   }
-  if (result.status === "forbidden") {
-    return (
-      <Forbidden subTitle="Gateway từ chối quyền admin cho phiên đăng nhập này." />
-    );
-  }
+  if (result.status === "forbidden") return <OrderForbidden />;
   if (result.status !== "ok") {
     return (
       <RefundsView
         rows={[]}
         nextCursor=""
         filter={filter}
+        {...can}
         error="Không tải được danh sách hoàn tiền. Vui lòng thử lại sau."
       />
     );
@@ -71,6 +56,7 @@ export default async function RefundsPage({
       rows={result.rows}
       nextCursor={result.nextCursor}
       filter={filter}
+      {...can}
     />
   );
 }
