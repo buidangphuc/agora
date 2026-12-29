@@ -1,12 +1,12 @@
 ## 1. Contract and e2e first
 
-- [ ] 1.1 Six permissions in the catalogue, comments of the RPCs
-- [ ] 1.2 `admin/moderation_team.feature`; `seller/listing_admin_audit.feature` follows the new rule
+- [x] 1.1 Six permissions in the catalogue, comments of the RPCs
+- [x] 1.2 `admin/moderation_team.feature`; `seller/listing_admin_audit.feature` follows the new rule
 
 ## 2. Services and gateway
 
-- [ ] 2.1 Red, then code: `listing` asks for `moderation.view` and `moderation.decide`
-- [ ] 2.2 Red, then code: `listing` without the admin edit and delete
+- [x] 2.1 Red, then code: `listing` asks for `moderation.view` and `moderation.decide`
+- [x] 2.2 Red, then code: `listing` without the admin edit and delete
 - [ ] 2.3 Red, then code: `engagement`
 - [ ] 2.4 Red, then code: gateway policy
 

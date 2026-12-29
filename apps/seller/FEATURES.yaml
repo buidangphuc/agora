@@ -310,7 +310,6 @@ features:
     tests:
       unit:
         - "apps/seller/src/features/listing/DeleteListingModal.test.tsx::keeps the Modal open with an Alert and error toast on failure"
-        - "contexts/catalog/listing/internal/listing/listing_test.go::TestDeleteWithEventNotFoundNoAudit"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.required-field-error-is-announced

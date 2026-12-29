@@ -1000,92 +1000,172 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.admin-edit-racing-a-ban-or-a-hold-keeps-the-locked-status
-    title: "Moderation: An admin edit that races a ban or a hold keeps the locked status"
-    persona: admin
+    title: "Moderation: An owner edit that races a ban or a hold keeps the locked status"
+    persona: seller
     priority: P1
     kind: invariant
     summary: "Change listing-concurrent-writes, capability listing-moderation."
     entry_route: /
     services: [listing]
     preconditions:
-      login: admin
+      login: seller
     api:
       exercised: [listing.v1.UpdateListing]
     acceptance:
-      - "Given an admin edit has loaded a published listing and is writing its audit event"
+      - "Given an owner edit has loaded a published listing and is screening it"
       - "When the listing is banned, and in a second case held with all listings of its seller, before the edit is stored"
       - "Then the edit is rejected with FailedPrecondition, the stored status stays banned or held, and no ListingChanged with status published is written for the edit"
-    tags: [admin]
+    tags: [seller]
     status: not-testable
     tests:
       integration:
-        - "contexts/catalog/listing/internal/store/listing_moderation_pg_test.go::TestAdminUpdateRacingABanOrASellerHoldKeepsTheLockedStatus_Postgres"
+        - "contexts/catalog/listing/internal/store/listing_moderation_pg_test.go::TestOwnerUpdateRacingABanOrASellerHoldKeepsTheLockedStatus_Postgres"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: listing.admin-audit-admin-update-writes-one-audit-event
-    title: "Listing audit: Admin update writes one audit event"
+  - id: listing.moderation-rights-team-works-a-report
+    title: "Moderation team: Works a report"
     persona: admin
-    priority: P2
-    summary: Unit-verified scenario of change domain-admin-listing-audit.
-    entry_route: /
-    services: [listing]
+    priority: P1
+    summary: "Moderation team: Works a report (change moderation-rights)"
+    entry_route: /admin/reports
+    services: [listing, engagement, identity, gateway, admin]
+    preconditions:
+      login: admin
     acceptance:
-      - "Listing audit: Admin update writes one audit event"
-    tags: [admin, audit, unit]
-    status: not-testable
-    notes: "VERIFIED BY listing internal/rpc TestUpdateListingAdminWritesAuditBeforeChange. Not producible end to end through the gateway (unit level)."
+      - "When a member of a moderation group approves a flagged listing in the queue, bans a reported listing from the report page and closes the report"
+      - "Then the first listing is on sale, the second is gone for visitors, the report is closed and the audit log names the member for each decision"
+    tags: [staff]
+    status: automated
+    covered_by: "admin/moderation_team.feature::Moderation team: Works a report"
 
-  - id: listing.admin-audit-update-without-a-status-records-the-stored-status
-    title: "Listing audit: Update without a status records the stored status"
+  - id: listing.moderation-rights-another-team-is-refused
+    title: "Moderation team: Another team is refused"
     persona: admin
-    priority: P2
-    summary: Unit-verified scenario of change domain-admin-listing-audit.
-    entry_route: /
-    services: [listing]
+    priority: P1
+    summary: "Moderation team: Another team is refused (change moderation-rights)"
+    entry_route: /admin/listings
+    services: [listing, engagement, gateway, admin]
+    preconditions:
+      login: admin
     acceptance:
-      - "Listing audit: Update without a status records the stored status"
-    tags: [admin, audit, unit]
-    status: not-testable
-    notes: "VERIFIED BY listing internal/rpc TestUpdateListingAdminAuditStatusFallsBackToStored. Not producible end to end through the gateway (unit level)."
+      - "When a member of a voucher group opens the three pages and calls ListModerationQueue, ListReports and HideReview"
+      - "Then each page refuses the member and each call answers HTTP 403"
+    tags: [staff]
+    status: automated
+    covered_by: "admin/moderation_team.feature::Moderation team: Another team is refused"
 
-  - id: listing.admin-audit-audit-is-written-before-the-change
-    title: "Listing audit: Audit is written before the change"
+  - id: listing.moderation-rights-one-permission-each
+    title: "Moderation rights: One permission each"
     persona: admin
-    priority: P2
-    summary: Unit-verified scenario of change domain-admin-listing-audit.
-    entry_route: /
+    priority: P0
+    summary: "Moderation rights: One permission each (change moderation-rights)"
+    entry_route: /admin/listings
     services: [listing]
+    preconditions:
+      login: admin
     acceptance:
-      - "Listing audit: Audit is written before the change"
-    tags: [admin, audit, unit]
+      - "When a visitor, a seller, a token with admin only, a service with both names and members with one permission call ModerateListing and ListModerationQueue"
+      - "Then only the holder of the permission of the call gets an answer"
+    tags: [staff]
     status: not-testable
-    notes: "VERIFIED BY listing internal/listing TestUpdateWithEventAuditPrecedesUpdate. Not producible end to end through the gateway (unit level)."
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/staff_access_test.go::TestEachModerationCallNeedsItsPermission"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: listing.admin-audit-audit-down-refuses-the-admin-update
-    title: "Listing audit: Audit down refuses the admin update"
+  - id: listing.moderation-rights-who-reads-a-listing-that-is-not-on-sale
+    title: "Moderation rights: Who reads a listing that is not on sale"
     persona: admin
-    priority: P2
-    summary: Unit-verified scenario of change domain-admin-listing-audit.
-    entry_route: /
+    priority: P0
+    summary: "Moderation rights: Who reads a listing that is not on sale (change moderation-rights)"
+    entry_route: /admin/listings
     services: [listing]
+    preconditions:
+      login: admin
     acceptance:
-      - "Listing audit: Audit down refuses the admin update"
-    tags: [admin, audit, unit]
+      - "When a draft, a held and a banned listing are read by a stranger, a token with admin only, members with report.view and moderation.view, the owner and a service"
+      - "Then only the member with moderation.view and the service see it with the flags, the owner sees it without them and the others do not see it"
+    tags: [staff]
     status: not-testable
-    notes: "VERIFIED BY listing internal/rpc TestUpdateListingAdminAuditDownUnavailableNoChange. Not producible end to end through the gateway (unit level)."
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/staff_access_test.go::TestOnlyModeratorsReadAListingThatIsNotOnSale"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: listing.admin-audit-update-failure-after-audit-keeps-the-audit-row
-    title: "Listing audit: Update failure after audit keeps the audit row"
+  - id: listing.moderation-rights-audited
+    title: "Moderation rights: Audited"
     persona: admin
-    priority: P2
-    summary: Unit-verified scenario of change domain-admin-listing-audit.
+    priority: P0
+    summary: "Moderation rights: Audited (change moderation-rights)"
+    entry_route: /admin/listings
+    services: [listing]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member with moderation.decide approves, rejects and bans, and again while audit is down"
+      - "Then the first three write one listing.moderate entry each before the change, and the others are UNAVAILABLE and change nothing"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/staff_access_test.go::TestStaffModerationIsAuditedFirst"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.owner-only-an-admin-is-a-stranger
+    title: "Owner only: An admin is a stranger"
+    persona: admin
+    priority: P0
+    summary: "Owner only: An admin is a stranger (change moderation-rights)"
     entry_route: /
     services: [listing]
+    preconditions:
+      login: admin
     acceptance:
-      - "Listing audit: Update failure after audit keeps the audit row"
-    tags: [admin, audit, unit]
+      - "When a token with admin, listing.write and every staff permission updates, moves stock of and deletes the listing of a seller"
+      - "Then each fails with PERMISSION_DENIED, the listing is unchanged and no audit entry and no event is written"
+    tags: [staff]
     status: not-testable
-    notes: "VERIFIED BY listing internal/listing TestUpdateWithEventRepoFailureAfterAudit. Not producible end to end through the gateway (unit level)."
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/owner_only_test.go::TestAnAdminCannotEditOrDeleteTheListingOfASeller"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.owner-only-the-own-listing-of-an-admin
+    title: "Owner only: The own listing of an admin"
+    persona: admin
+    priority: P1
+    summary: "Owner only: The own listing of an admin (change moderation-rights)"
+    entry_route: /
+    services: [listing]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When an account with admin edits its own published listing with a prohibited word, and edits its own banned listing"
+      - "Then the first waits for review and the second is refused, as for a seller"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/owner_only_test.go::TestAnAdminFollowsTheSellerRulesOnTheOwnListing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.owner-only-end-to-end
+    title: "Owner only: An admin cannot edit or delete the listing of a seller"
+    persona: admin
+    priority: P1
+    summary: "Owner only: End to end (change moderation-rights)"
+    entry_route: /
+    services: [listing, gateway]
+    preconditions:
+      login: admin
+    api:
+      exercised: [listing.v1.UpdateListing, listing.v1.DeleteListing]
+    acceptance:
+      - "When the owner of the marketplace sends an update and a delete for the listing of a seller through the gateway"
+      - "Then both answer HTTP 403, the listing is unchanged and the audit log holds no entry for it"
+    tags: [admin, audit]
+    status: automated
+    covered_by: "seller/listing_admin_audit.feature::Owner only: An admin cannot edit or delete the listing of a seller"
 
   - id: listing.admin-audit-no-audit-upstream-configured
     title: "Listing audit: No audit upstream configured"
@@ -1099,19 +1179,6 @@ features:
     tags: [admin, audit, unit]
     status: not-testable
     notes: "VERIFIED BY listing internal/config TestUpstreamAddressesRequiredInEveryEnv. Not producible end to end through the gateway (unit level)."
-
-  - id: listing.admin-audit-unknown-listing-writes-no-audit-event
-    title: "Listing audit: Unknown listing writes no audit event"
-    persona: admin
-    priority: P2
-    summary: Unit-verified scenario of change domain-admin-listing-audit.
-    entry_route: /
-    services: [listing]
-    acceptance:
-      - "Listing audit: Unknown listing writes no audit event"
-    tags: [admin, audit, unit]
-    status: not-testable
-    notes: "VERIFIED BY listing internal/listing TestUpdateWithEventNotFoundNoAudit. Not producible end to end through the gateway (unit level)."
 
   - id: listing.admin-audit-empty-listing-id-writes-no-audit-event
     title: "Listing audit: Empty listing id writes no audit event"
@@ -1151,58 +1218,6 @@ features:
     tags: [admin, audit, unit]
     status: not-testable
     notes: "VERIFIED BY listing internal/rpc TestUpdateListingMissingScopeNoAudit. Not producible end to end through the gateway (unit level)."
-
-  - id: listing.admin-audit-admin-delete-writes-one-audit-event
-    title: "Listing audit: Admin delete writes one audit event"
-    persona: admin
-    priority: P2
-    summary: Unit-verified scenario of change domain-admin-listing-audit.
-    entry_route: /
-    services: [listing]
-    acceptance:
-      - "Listing audit: Admin delete writes one audit event"
-    tags: [admin, audit, unit]
-    status: not-testable
-    notes: "VERIFIED BY listing internal/rpc TestDeleteListingAdminWritesAuditBeforeChange. Not producible end to end through the gateway (unit level)."
-
-  - id: listing.admin-audit-audit-down-refuses-the-admin-delete
-    title: "Listing audit: Audit down refuses the admin delete"
-    persona: admin
-    priority: P2
-    summary: Unit-verified scenario of change domain-admin-listing-audit.
-    entry_route: /
-    services: [listing]
-    acceptance:
-      - "Listing audit: Audit down refuses the admin delete"
-    tags: [admin, audit, unit]
-    status: not-testable
-    notes: "VERIFIED BY listing internal/rpc TestAdminDeleteAuditDownUnavailableNoChange. Not producible end to end through the gateway (unit level)."
-
-  - id: listing.admin-audit-delete-failure-after-audit-keeps-the-audit-row
-    title: "Listing audit: Delete failure after audit keeps the audit row"
-    persona: admin
-    priority: P2
-    summary: Unit-verified scenario of change domain-admin-listing-audit.
-    entry_route: /
-    services: [listing]
-    acceptance:
-      - "Listing audit: Delete failure after audit keeps the audit row"
-    tags: [admin, audit, unit]
-    status: not-testable
-    notes: "VERIFIED BY listing internal/listing TestDeleteWithEventRepoFailureAfterAudit. Not producible end to end through the gateway (unit level)."
-
-  - id: listing.admin-audit-unknown-listing-on-delete-writes-no-audit-event
-    title: "Listing audit: Unknown listing on delete writes no audit event"
-    persona: admin
-    priority: P2
-    summary: Unit-verified scenario of change domain-admin-listing-audit.
-    entry_route: /
-    services: [listing]
-    acceptance:
-      - "Listing audit: Unknown listing on delete writes no audit event"
-    tags: [admin, audit, unit]
-    status: not-testable
-    notes: "VERIFIED BY listing internal/listing TestDeleteWithEventNotFoundNoAudit. Not producible end to end through the gateway (unit level)."
 
   - id: listing.admin-audit-empty-id-on-delete-writes-no-audit-event
     title: "Listing audit: Empty id on delete writes no audit event"
@@ -1255,32 +1270,6 @@ features:
     tags: [admin, audit, unit]
     status: not-testable
     notes: "VERIFIED BY listing internal/rpc TestOwnerUpdateIndependentOfAudit. Not producible end to end through the gateway (unit level)."
-
-  - id: listing.admin-audit-admin-who-owns-the-listing-is-audited
-    title: "Listing audit: Admin who owns the listing is audited"
-    persona: admin
-    priority: P2
-    summary: Unit-verified scenario of change domain-admin-listing-audit.
-    entry_route: /
-    services: [listing]
-    acceptance:
-      - "Listing audit: Admin who owns the listing is audited"
-    tags: [admin, audit, unit]
-    status: not-testable
-    notes: "VERIFIED BY listing internal/listing TestUpdateWithEventAdminOwnerIsAudited. Not producible end to end through the gateway (unit level)."
-
-  - id: listing.admin-audit-admin-who-owns-the-listing-is-refused-while-audit-is-down
-    title: "Listing audit: Admin who owns the listing is refused while audit is down"
-    persona: admin
-    priority: P2
-    summary: Unit-verified scenario of change domain-admin-listing-audit.
-    entry_route: /
-    services: [listing]
-    acceptance:
-      - "Listing audit: Admin who owns the listing is refused while audit is down"
-    tags: [admin, audit, unit]
-    status: not-testable
-    notes: "VERIFIED BY listing internal/listing TestDeleteWithEventAdminOwnerAuditDownUnavailable. Not producible end to end through the gateway (unit level)."
 
   - id: listing.admin-audit-non-owner-without-admin-is-refused-and-unaudited-while-audit-is-down
     title: "Listing audit: Non-owner without admin is refused and unaudited while audit is down"
@@ -1359,60 +1348,6 @@ features:
     tags: [admin, audit, unit]
     status: not-testable
     notes: "VERIFIED BY listing internal/config TestUpstreamAuditConfig. Not producible end to end through the gateway (unit level)."
-
-  - id: listing.admin-audit-admin-update-and-delete-are-audited-end-to-end
-    title: "Listing audit: Admin update and delete are audited end to end"
-    persona: admin
-    priority: P1
-    summary: Admin listing audit through the gateway (change domain-admin-listing-audit).
-    entry_route: /
-    services: [listing, audit, gateway]
-    preconditions:
-      login: admin
-    api:
-      exercised: [listing.v1.UpdateListing, listing.v1.DeleteListing, audit.v1.QueryAuditLog]
-    acceptance:
-      - "Listing audit: Admin update and delete are audited end to end"
-    tags: [admin, audit]
-    status: automated
-    covered_by: "seller/listing_admin_audit.feature::Listing audit: Admin update and delete are audited end to end"
-
-  - id: listing.admin-audit-owner-update-is-not-audited-end-to-end
-    title: "Listing audit: Owner update is not audited end to end"
-    persona: admin
-    priority: P1
-    summary: Admin listing audit through the gateway (change domain-admin-listing-audit).
-    entry_route: /
-    services: [listing, audit, gateway]
-    preconditions:
-      login: admin
-    api:
-      exercised: [listing.v1.UpdateListing, listing.v1.DeleteListing, audit.v1.QueryAuditLog]
-    acceptance:
-      - "Listing audit: Owner update is not audited end to end"
-    tags: [admin, audit]
-    status: automated
-    covered_by: "seller/listing_admin_audit.feature::Listing audit: Admin update and delete are audited end to end"
-
-  - id: listing.admin-audit-admin-edit-is-refused-while-audit-is-down-end-to-end
-    title: "Listing audit: Admin edit is refused while audit is down end to end"
-    persona: admin
-    priority: P1
-    summary: Admin listing audit through the gateway (change domain-admin-listing-audit).
-    entry_route: /
-    services: [listing, audit, gateway]
-    preconditions:
-      login: admin
-    api:
-      exercised: [listing.v1.UpdateListing, listing.v1.DeleteListing, audit.v1.QueryAuditLog]
-    acceptance:
-      - "Listing audit: Admin edit is refused while audit is down end to end"
-    tags: [admin, audit]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/catalog/listing/internal/rpc/listing_audit_test.go::TestUpdateListingAdminAuditDownUnavailableNoChange"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.admin-audit-seller-cannot-edit-another-seller-s-listing-end-to-end
     title: "Listing audit: Seller cannot edit another seller's listing end to end"
@@ -2009,32 +1944,6 @@ features:
     tags: [admin, moderation, unit]
     status: not-testable
     notes: "VERIFIED BY listing `internal/rpc` `TestUpdateListingNonOwnerNonAdminDeniedNoAudit`. Not producible end to end through the gateway (unit level)."
-
-  - id: listing.moderation-status-ownership-admin-updatelisting-cannot-set-status
-    title: "Status ownership: Admin UpdateListing cannot set status"
-    persona: admin
-    priority: P2
-    summary: Unit-verified scenario of change domain-listing-moderation.
-    entry_route: /
-    services: [listing]
-    acceptance:
-      - "Status ownership: Admin UpdateListing cannot set status"
-    tags: [admin, moderation, unit]
-    status: not-testable
-    notes: "VERIFIED BY listing `internal/rpc` `TestUpdateListingAdminCannotSetStatus`. Not producible end to end through the gateway (unit level)."
-
-  - id: listing.moderation-status-ownership-admin-content-edit-does-not-re-screen
-    title: "Status ownership: Admin content edit does not re-screen"
-    persona: admin
-    priority: P2
-    summary: Unit-verified scenario of change domain-listing-moderation.
-    entry_route: /
-    services: [listing]
-    acceptance:
-      - "Status ownership: Admin content edit does not re-screen"
-    tags: [admin, moderation, unit]
-    status: not-testable
-    notes: "VERIFIED BY listing `internal/listing` `TestUpdateWithEventAdminEditNoScreen`. Not producible end to end through the gateway (unit level)."
 
   - id: listing.moderation-status-ownership-admin-s-own-listing-goes-through-the-screen
     title: "Status ownership: Admin's own listing goes through the screen"
@@ -3492,19 +3401,6 @@ features:
     tags: [go-sdk, unit]
     status: not-testable
     notes: "VERIFIED BY listing `internal/screen` `TestScreenListingTimeoutBounded`. Not producible end to end through the gateway (unit level)."
-
-  - id: domain-go-sdk.an-admin-delete-is-refused-when-audit-is-down
-    title: "Domain SDK: An admin delete is refused when audit is down"
-    persona: admin
-    priority: P2
-    summary: Unit-verified scenario of change domain-go-sdk-v1.
-    entry_route: /
-    services: [listing]
-    acceptance:
-      - "Domain SDK: An admin delete is refused when audit is down"
-    tags: [go-sdk, unit]
-    status: not-testable
-    notes: "VERIFIED BY listing `internal/rpc` `TestAdminDeleteAuditDownUnavailableNoChange`. Not producible end to end through the gateway (unit level)."
 
   - id: domain-go-sdk.the-audit-failure-message-hides-the-cause
     title: "Domain SDK: The audit failure message hides the cause"
@@ -5599,20 +5495,6 @@ features:
     tags: [seller, listing, unit]
     status: not-testable
     notes: "listing-stock-and-tracking-integrity (listing-stock-edits): VERIFIED BY listing `internal/listing` `TestUpdateWithEventHeldRefusesStockDelta`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
-
-  - id: listing.stock-edits.an-admin-stock-edit-is-audited-with-the-delta
-    title: "An admin stock edit is audited with the delta"
-    persona: seller
-    priority: P1
-    summary: "An admin stock edit is audited with the delta (change listing-stock-and-tracking-integrity)"
-    entry_route: /
-    services: [listing]
-    acceptance:
-      - "When an admin calls `UpdateListing` with `stock_delta` -2 on another seller's listing"
-      - "Then the audit event `listing.admin_update` is written first with metadata `stock_delta` `-2`, and when the audit store is down the call fails `UNAVAILABLE` and the stock is unchanged"
-    tags: [seller, listing, unit]
-    status: not-testable
-    notes: "listing-stock-and-tracking-integrity (listing-stock-edits): VERIFIED BY listing `internal/rpc` `TestAdminUpdateListingAuditCarriesStockDelta`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
 
   - id: listing.stock-edits.a-seller-edit-reaches-search-through-the-delta
     title: "A seller edit reaches search through the delta"
