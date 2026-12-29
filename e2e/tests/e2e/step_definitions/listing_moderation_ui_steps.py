@@ -38,7 +38,7 @@ from tests.e2e.support.world import World
 
 LISTING = "/platform.listing.v1.ListingService/"
 FLAGGED_MARKERS = "Replica screen-review-marker"
-ADMIN_ROUTE = "/admin/cases"
+REPORTS_ROUTE = "/admin/reports"
 
 
 def _x(world: World) -> dict:
@@ -269,9 +269,9 @@ def open_queue(world: World) -> None:
     world.page.goto(f"{_admin_base(world)}/admin/listings", wait_until="domcontentloaded")
 
 
-@when("the admin opens the cases inbox")
-def open_cases(world: World) -> None:
-    world.page.goto(f"{_admin_base(world)}{ADMIN_ROUTE}", wait_until="domcontentloaded")
+@when("the admin opens the report page")
+def open_reports(world: World) -> None:
+    world.page.goto(f"{_admin_base(world)}{REPORTS_ROUTE}", wait_until="domcontentloaded")
 
 
 @when(parsers.parse('the admin presses "{name}" on the flagged listing'))
@@ -428,11 +428,11 @@ def report_moved(world: World, filt: str) -> None:
     x = _x(world)
     status = {"Đã xử lý": "ACTIONED", "Đã bác bỏ": "DISMISSED"}[filt]
     page = _admin_page(world)
-    base = f"{_admin_base(world)}{ADMIN_ROUTE}?tab=reports"
-    world.page.goto(f"{base}&status={status}", wait_until="domcontentloaded")
+    base = f"{_admin_base(world)}{REPORTS_ROUTE}"
+    world.page.goto(f"{base}?status={status}", wait_until="domcontentloaded")
     row = page.find_row(x["listing_id"])
     assert row is not None, f"report is not listed under {filt}"
-    world.page.goto(f"{base}&status=OPEN", wait_until="domcontentloaded")
+    world.page.goto(f"{base}?status=OPEN", wait_until="domcontentloaded")
     expect(page.content_or_empty).to_be_visible(timeout=timeouts.NAVIGATION)
     assert page.find_row(x["listing_id"]) is None, "report is still under Đang mở"
     stored = rs.reports_of(_admin_actor(world), x["listing_id"])

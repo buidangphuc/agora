@@ -69,7 +69,7 @@ def admin_signed_in(world: World) -> None:
 
 @when(parsers.parse('the admin follows "{link}" from the report of that listing'))
 def follow_report_link(world: World, link: str) -> None:
-    world.page.goto(admin_url(world, "/admin/cases?tab=reports"), wait_until="domcontentloaded")
+    world.page.goto(admin_url(world, "/admin/reports"), wait_until="domcontentloaded")
     row = AdminModerationPage(world.page).find_row(_listing_id(world))
     assert row is not None, "the report of the listing is not in the open reports"
     row.get_by_role("link", name=link, exact=True).click()
