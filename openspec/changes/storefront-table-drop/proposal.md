@@ -6,7 +6,7 @@ Since the change `storefront-removal` nothing reads or writes the table `storefr
 
 - Migration `0004` of `listing` drops the table `storefronts`. The down migration makes it again, empty.
 - `SetFeaturedListings` no longer writes `shops_copy.featured_set`, which nothing reads since the import command is gone. The column stays for one release: the release before still writes it, so it goes with the next migration of `listing` (change `moderation-rights`).
-- `buf breaking` is closed again for the RPCs and messages of `listing.proto` and `shop.proto` that `storefront-removal` opened.
+- `buf breaking` is closed again for the RPCs of `listing.proto` and the RPCs and messages of `shop.proto` that `storefront-removal` opened.
 
 ## Capabilities
 
