@@ -82,6 +82,22 @@ features:
     covered_by: "admin/payout_queue.feature::Payout queue: An admin completes one payout and rejects the other"
     notes: Sale proceeds are held until the order can no longer be returned (seller-payout-holdback), so the step ships and completes the order and waits; needs compose/standing.yaml (RETURN_WINDOW 20s) or it fails fast naming it.
 
+  - id: payment.finance-rights-team-rejects-a-payout
+    title: "Finance rights: The team works, another team cannot"
+    persona: admin
+    priority: P1
+    summary: "Finance rights: The team works, another team cannot (change finance-rights)"
+    entry_route: /admin/payouts
+    services: [payment, identity, gateway, admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member with payout.view and payout.decide rejects a pending payout, and a voucher member opens the page and calls the API"
+      - "Then the payout is rejected, and the voucher member is refused on the page and with HTTP 403"
+    tags: [staff, destructive]
+    status: automated
+    covered_by: "admin/finance_team.feature::Finance team: Rejects a payout"
+
   - id: payment.payout-hold-from-sale-to-payout
     title: "Payout hold: From the sale to the payout"
     persona: seller
@@ -136,6 +152,22 @@ features:
         - "contexts/payment/payment/internal/rpc/wallet_ledger_test.go::TestAnUnknownLedgerTextIsAnErrorNotAnEntry"
         - "contexts/payment/payment/internal/store/schema_pg_test.go::TestTheLedgerKeepsOnlyKnownStatuses"
     notes: "typed-value-sets (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.finance-rights-team-refunds-a-part
+    title: "Payment lookup: Refund in the browser"
+    persona: admin
+    priority: P1
+    summary: "Payment lookup: Refund in the browser (change finance-rights)"
+    entry_route: /admin/payments
+    services: [payment, identity, gateway, admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member with payment.view and payment.refund looks up the paid order of a buyer and refunds a part of it"
+      - "Then the page lists the refund and the payment is partially refunded"
+    tags: [staff]
+    status: automated
+    covered_by: "admin/finance_team.feature::Finance team: Refunds a part of a payment"
 
   - id: payment.refund
     title: Refund on approved return
