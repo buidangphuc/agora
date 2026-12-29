@@ -128,18 +128,23 @@ func TestXuHistoryIsPagedPerUser(t *testing.T) {
 	}
 }
 
-func TestXuLiabilityNeedsPromotionAdmin(t *testing.T) {
+func TestXuLiabilityNeedsXuView(t *testing.T) {
 	now := sept(4, 3, 0)
 	c := startXu(t, &now)
 	if _, err := c.CheckIn(buyerCtx(t), &promotionv1.CheckInRequest{}); err != nil {
 		t.Fatal(err)
 	}
-	for name, ctx := range map[string]context.Context{"buyer": buyerCtx(t), "admin without promotion.admin": authCtx(t, "admin-2", "admin")} {
+	for name, ctx := range map[string]context.Context{
+		"buyer":                     buyerCtx(t),
+		"admin and promotion.admin": authCtx(t, "admin-2", "admin", "promotion.admin"),
+		"service with xu.view":      principalCtx(t, "svc-ops", "service", "xu.view"),
+		"member with voucher.view":  authCtx(t, "staff-2", "voucher.view"),
+	} {
 		if _, err := c.GetXuLiability(ctx, &promotionv1.GetXuLiabilityRequest{}); code(err) != codes.PermissionDenied {
 			t.Errorf("%s = %v, want PermissionDenied", name, code(err))
 		}
 	}
-	got, err := c.GetXuLiability(adminCtx(t), &promotionv1.GetXuLiabilityRequest{})
+	got, err := c.GetXuLiability(authCtx(t, "staff-1", "xu.view"), &promotionv1.GetXuLiabilityRequest{})
 	if err != nil {
 		t.Fatal(err)
 	}

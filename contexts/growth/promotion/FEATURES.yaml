@@ -9512,7 +9512,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/growth/promotion/internal/rpc/xu_test.go::TestXuLiabilityNeedsPromotionAdmin"
+        - "contexts/growth/promotion/internal/rpc/xu_test.go::TestXuLiabilityNeedsXuView"
       integration:
         - "contexts/growth/promotion/internal/store/xu_pg_test.go::TestXuLiabilitySumsLiveLotsAndRecentEarnings"
     notes: "VERIFIED BY the tests above; no e2e scenario."
