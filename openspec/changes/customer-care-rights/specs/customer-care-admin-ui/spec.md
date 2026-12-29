@@ -16,7 +16,7 @@
 
 ### Requirement: A customer page shows one person by permission
 
-`/admin/customers/[userId]` SHALL show the account with `user.view`, the orders as buyer with `order.view` and the disputes with `dispute.view`. A part without its permission SHALL be left out and its RPC SHALL NOT be called. A user with none of the three SHALL get "Không có quyền". One failing part SHALL show its own error and leave the others. The user list and the buyer of an order SHALL link to this page.
+`/admin/customers/[userId]` SHALL show the account with `user.view`, the orders as buyer with `order.view` and the disputes with `dispute.view`. A part without its permission SHALL be left out and its RPC SHALL NOT be called. A user with none of the three SHALL get "Không có quyền". One failing part SHALL show its own error and leave the others. The user list and the buyer of an order SHALL link to this page. The access log SHALL name the route `/admin/customers/[userId]` and not the user id.
 
 #### Scenario: Customer page: Parts
 - **WHEN** members with one, two and three of the permissions open the page of a user
@@ -27,10 +27,6 @@
 - **WHEN** a visitor and a signed-in buyer without any of the three permissions open the page
 - **THEN** the visitor is sent to the login, the buyer does not see the user and gets 403 "Không có quyền", and nothing is called
 - **VERIFIED BY**: `apps/admin/src/app/admin/customers/[userId]/page.test.tsx` `calls nothing without a permission`
-
-### Requirement: The access log keeps the customer id out
-
-The admin app SHALL log `/admin/customers/[userId]` in place of the path of a customer page.
 
 #### Scenario: Customer page: Access log
 - **WHEN** a request for the page of a customer is logged
