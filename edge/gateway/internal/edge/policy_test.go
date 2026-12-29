@@ -226,6 +226,13 @@ func TestPromotionAndStaffPolicyEntries(t *testing.T) {
 		orderv1connect.OrderServiceForceFailSagaProcedure:                    staffperm.OrderForceCancel,
 		orderv1connect.OrderServiceListSellerCodFlagsProcedure:               staffperm.CodFlagView,
 		orderv1connect.OrderServiceResolveSellerCodFlagProcedure:             staffperm.CodFlagDecide,
+		listingv1connect.ListingServiceListModerationQueueProcedure:          staffperm.ModerationView,
+		listingv1connect.ListingServiceModerateListingProcedure:              staffperm.ModerationDecide,
+		engagementv1connect.EngagementServiceListReportsProcedure:            staffperm.ReportView,
+		engagementv1connect.EngagementServiceResolveReportProcedure:          staffperm.ReportDecide,
+		engagementv1connect.EngagementServiceListHiddenReviewsProcedure:      staffperm.ReviewView,
+		engagementv1connect.EngagementServiceHideReviewProcedure:             staffperm.ReviewHide,
+		engagementv1connect.EngagementServiceUnhideReviewProcedure:           staffperm.ReviewHide,
 	}
 	for proc, scope := range adminProcedures {
 		expected, ok := want[proc]
