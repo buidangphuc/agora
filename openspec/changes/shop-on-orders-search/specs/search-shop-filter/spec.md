@@ -2,7 +2,7 @@
 
 ### Requirement: A search can be narrowed to one shop
 
-`search` SHALL index the `shop_id` of a `ListingChanged` and SHALL return only the published listings of that shop when a search names it.
+`search` SHALL index the `shop_id` of a `ListingChanged` and SHALL return only the published listings of that shop when a search names it, and not those of another shop.
 
 #### Scenario: Search shop: Filter by shop
 - **WHEN** two shops have published products with the same words and a search names one shop

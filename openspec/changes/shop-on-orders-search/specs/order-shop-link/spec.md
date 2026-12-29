@@ -2,7 +2,7 @@
 
 ### Requirement: A cart line names the shop of its listing
 
-`order` SHALL store on a cart line the `shop_id` of the listing it reads when the line is added, also through a bundle, SHALL refresh it on a repeated add and SHALL return it as `CartItem.shop_id`.
+`order` SHALL store on a cart line the `shop_id` of the listing it reads when the line is added, also through a bundle, SHALL not keep an older value and SHALL refresh it on a repeated add and SHALL return it as `CartItem.shop_id`.
 
 #### Scenario: Order shop: The cart names the shop
 - **WHEN** a buyer adds a product and a bundle
