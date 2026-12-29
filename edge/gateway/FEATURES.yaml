@@ -2088,7 +2088,7 @@ features:
     persona: admin
     priority: P0
     summary: "Dispute edge: The gate of each procedure (change customer-care-rights)"
-    entry_route: /admin/cases
+    entry_route: /admin/disputes
     services: [gateway]
     preconditions:
       login: admin

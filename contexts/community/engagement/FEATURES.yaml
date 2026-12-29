@@ -195,7 +195,7 @@ features:
     persona: admin
     priority: P0
     summary: "Report and review rights: Disputes stay with the owner (change moderation-rights)"
-    entry_route: /admin/cases
+    entry_route: /admin/disputes
     services: [engagement]
     preconditions:
       login: admin
@@ -214,7 +214,7 @@ features:
     persona: admin
     priority: P0
     summary: "Dispute rights: One permission each (change customer-care-rights)"
-    entry_route: /admin/cases
+    entry_route: /admin/disputes
     services: [engagement]
     preconditions:
       login: admin
@@ -233,7 +233,7 @@ features:
     persona: admin
     priority: P0
     summary: "Dispute rights: Audited (change customer-care-rights)"
-    entry_route: /admin/cases
+    entry_route: /admin/disputes
     services: [engagement]
     preconditions:
       login: admin
@@ -252,7 +252,7 @@ features:
     persona: admin
     priority: P0
     summary: "Dispute reads: Staff without the engagement scope (change customer-care-rights)"
-    entry_route: /admin/cases
+    entry_route: /admin/disputes
     services: [engagement]
     preconditions:
       login: admin
@@ -271,7 +271,7 @@ features:
     persona: admin
     priority: P0
     summary: "Dispute reads: The scope admin opens nothing (change customer-care-rights)"
-    entry_route: /admin/cases
+    entry_route: /admin/disputes
     services: [engagement]
     preconditions:
       login: admin
@@ -290,7 +290,7 @@ features:
     persona: admin
     priority: P0
     summary: "Dispute user filter: Both sides of a dispute (change customer-care-rights)"
-    entry_route: /admin/cases
+    entry_route: /admin/disputes
     services: [engagement]
     preconditions:
       login: admin
@@ -309,7 +309,7 @@ features:
     persona: admin
     priority: P0
     summary: "Dispute user filter: Status and pages (change customer-care-rights)"
-    entry_route: /admin/cases
+    entry_route: /admin/disputes
     services: [engagement]
     preconditions:
       login: admin
