@@ -42,7 +42,7 @@ func TestProviderRefundsNeedTheAdminScope(t *testing.T) {
 	if n := up.lists.Load() + up.resolve.Load(); n != 0 {
 		t.Fatalf("payment received %d calls, want 0", n)
 	}
-	admin := f.token(t, "admin")
+	admin := f.token(t, "refund.view", "refund.decide")
 	if code, body := call(listRefundsPath, `{}`, admin); code != http.StatusOK || !strings.Contains(body, `"r-1"`) {
 		t.Fatalf("admin list = %d %s", code, body)
 	}
@@ -54,7 +54,7 @@ func TestProviderRefundsNeedTheAdminScope(t *testing.T) {
 func TestARefundDecisionIsNotRetried(t *testing.T) {
 	up := &payoutUpstream{err: unavailable()}
 	call, f := payoutEdge(t, up, 2)
-	if code, body := call(resolveRefundPath, `{"id":"r-1"}`, f.token(t, "admin")); code != http.StatusServiceUnavailable {
+	if code, body := call(resolveRefundPath, `{"id":"r-1"}`, f.token(t, "refund.decide")); code != http.StatusServiceUnavailable {
 		t.Fatalf("got %d %s, want 503", code, body)
 	}
 	if n := up.resolve.Load(); n != 1 {

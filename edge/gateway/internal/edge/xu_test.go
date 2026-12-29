@@ -50,10 +50,10 @@ func TestXuCallsNeedNoScopeExceptTheReport(t *testing.T) {
 			t.Errorf("%s of a signed-in user reached promotion %d times, want 1", method, calls)
 		}
 	}
-	if code, calls := callXu(t, "GetXuLiability", true, "admin"); code != http.StatusForbidden || calls != 0 {
-		t.Errorf("GetXuLiability without promotion.admin = %d with %d upstream calls, want 403 with none", code, calls)
+	if code, calls := callXu(t, "GetXuLiability", true, "admin", "promotion.admin"); code != http.StatusForbidden || calls != 0 {
+		t.Errorf("GetXuLiability without xu.view = %d with %d upstream calls, want 403 with none", code, calls)
 	}
-	if _, calls := callXu(t, "GetXuLiability", true, "admin", "promotion.admin"); calls != 1 {
-		t.Errorf("GetXuLiability with promotion.admin reached promotion %d times, want 1", calls)
+	if _, calls := callXu(t, "GetXuLiability", true, "xu.view"); calls != 1 {
+		t.Errorf("GetXuLiability with xu.view reached promotion %d times, want 1", calls)
 	}
 }
