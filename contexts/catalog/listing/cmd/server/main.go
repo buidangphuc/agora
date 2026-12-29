@@ -20,6 +20,13 @@ func main() {
 		stop()
 		log.Fatal(err)
 	}
+	if len(os.Args) > 1 {
+		if err := app.Command(ctx, s, os.Args[1:], os.Stdout); err != nil {
+			stop()
+			log.Fatal(err)
+		}
+		return
+	}
 	if err := app.Run(ctx, s); err != nil {
 		stop()
 		log.Fatal(err)
