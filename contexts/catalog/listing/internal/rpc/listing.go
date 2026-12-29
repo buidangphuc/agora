@@ -34,10 +34,7 @@ type ListingHandler struct {
 	svc        *listing.ListingService
 	categories store.CategoryRepository
 	storage    objects.StorageClient
-	// storefronts backs the Seller Storefront RPCs (F5). Optional: nil until
-	// wired via WithStorefront, in which case those RPCs report Unavailable.
-	storefronts *listing.StorefrontService
-	featured    *listing.FeaturedService
+	featured   *listing.FeaturedService
 	// bundles backs the Listing Bundle RPCs (F5). Optional: nil until wired via
 	// WithBundles, in which case those RPCs report Unavailable.
 	bundles *listing.BundleService
@@ -48,14 +45,6 @@ type ListingHandler struct {
 // construction path (and its callers/tests) stay untouched.
 func (h *ListingHandler) WithBundles(b *listing.BundleService) *ListingHandler {
 	h.bundles = b
-	return h
-}
-
-// WithStorefront attaches the storefront service (F5) and returns the handler
-// for chaining. Kept separate from NewListingHandler so the existing listing
-// construction path (and its callers/tests) stay untouched.
-func (h *ListingHandler) WithStorefront(sf *listing.StorefrontService) *ListingHandler {
-	h.storefronts = sf
 	return h
 }
 

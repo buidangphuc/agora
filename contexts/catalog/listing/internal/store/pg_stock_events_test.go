@@ -11,6 +11,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
+	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store/storetest"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 )
@@ -79,6 +80,7 @@ const stockType = "platform.listing.v1.ListingStockChanged"
 func stockEventRepo(t *testing.T) (*store.PostgresListingRepository, *pgxpool.Pool) {
 	t.Helper()
 	repo, pool := newPGRepo(t.Context(), t)
+	storetest.SeedShops(t, pool, "")
 	repo.WithStockEvents(newOutboxStore(t, pool), stockBuilder)
 	return repo, pool
 }

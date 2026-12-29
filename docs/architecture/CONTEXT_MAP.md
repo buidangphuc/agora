@@ -26,7 +26,7 @@ seen.
 | Context | Units (subdomain kind) | Data owned |
 |---|---|---|
 | Identity & Trust | `identity` (generic), `verification` (supporting) | `identity_db`: users, sessions, consents, addresses, login history, handoff codes. `verification_db`: KYC submissions, documents and upload grants, plus the encrypted KYC bucket |
-| Catalog & Discovery | `listing`, `search` (core) | `listing_db`: listings, variants, categories, storefronts, bundles, stock reservations. `search_db`: saved searches, plus the OpenSearch read model |
+| Catalog & Discovery | `listing`, `search` (core) | `listing_db`: listings, variants, categories, featured products, bundles, stock reservations. `search_db`: saved searches, plus the OpenSearch read model |
 | Ordering | `order` (core) | `order_db`: carts, orders, sagas, shipments, returns, listing sales |
 | Payment | `payment` (supporting; money, so held to the core standard) | `payment_db`: transactions, refunds, seller wallets, wallet ledger, payout requests |
 | Promotion & Growth | `promotion`, `referral` (core) | `promotion_db`: vouchers, flash sales, ad campaigns, seller subscriptions, xu accounts with check-ins. `referral_db`: codes, referrals, rewards, share links |

@@ -6,7 +6,6 @@ import (
 	"errors"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -73,70 +72,6 @@ func TestAnOlderVersionChangesNothing(t *testing.T) {
 	}
 }
 
-func TestTheFirstEventLinksPresentProducts(t *testing.T) {
-	repo, pool := newPGRepo(t.Context(), t)
-	seedOwned(t, repo, pool, "l-pub", "owner-1", "rejected")
-	seedOwned(t, repo, pool, "l-draft", "owner-1", "draft")
-	seedHeld(t, repo, pool, "l-held", "owner-1", "published")
-	seedOwned(t, repo, pool, "l-other", "owner-2", "published")
-	if _, err := pool.Exec(t.Context(), `INSERT INTO bundles (id, seller_id, title, listing_ids, bundle_price)
-		VALUES ('b-1', 'owner-1', 'b', '{l-pub,l-draft}', 1)`); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := pool.Exec(t.Context(), `INSERT INTO seller_status_applied (user_id, changed_at, account_held) VALUES ('owner-1', now(), true)`); err != nil {
-		t.Fatal(err)
-	}
-	var before time.Time
-	if err := pool.QueryRow(t.Context(), `SELECT updated_at FROM listings WHERE id = 'l-held'`).Scan(&before); err != nil {
-		t.Fatal(err)
-	}
-
-	applyShop(t, repo, shopOf("shop-1", "owner-1", 1))
-
-	for _, id := range []string{"l-pub", "l-draft", "l-held"} {
-		if got := shopIDOf(t, pool, "listings", id); got != "shop-1" {
-			t.Errorf("shop_id of %s = %q, want shop-1", id, got)
-		}
-	}
-	if got := shopIDOf(t, pool, "bundles", "b-1"); got != "shop-1" {
-		t.Errorf("shop_id of the bundle = %q, want shop-1", got)
-	}
-	if got := shopIDOf(t, pool, "listings", "l-other"); got != "" {
-		t.Errorf("shop_id of another seller = %q, want none", got)
-	}
-	if r := holdState(t, pool, "l-held"); r.status != "held" || r.reason != "seller_enforcement" {
-		t.Errorf("held listing = %+v, want unchanged", r)
-	}
-	var after time.Time
-	if err := pool.QueryRow(t.Context(), `SELECT updated_at FROM listings WHERE id = 'l-held'`).Scan(&after); err != nil {
-		t.Fatal(err)
-	}
-	if !after.Equal(before) {
-		t.Errorf("updated_at moved from %v to %v", before, after)
-	}
-	if n := countRows(t, pool, `SELECT count(*) FROM outbox_events`); n != 0 {
-		t.Errorf("outbox rows = %d, want 0", n)
-	}
-}
-
-func TestTheSameVersionLinksProductsLeftWithoutAShop(t *testing.T) {
-	repo, pool := newPGRepo(t.Context(), t)
-	applyShop(t, repo, shopOf("shop-1", "owner-1", 2))
-	seedOwned(t, repo, pool, "l-old", "owner-1", "published")
-	if _, err := pool.Exec(t.Context(), `UPDATE listings SET shop_id = NULL`); err != nil {
-		t.Fatal(err)
-	}
-
-	applyShop(t, repo, shopOf("shop-1", "owner-1", 1))
-	if got := shopIDOf(t, pool, "listings", "l-old"); got != "" {
-		t.Fatalf("an older version linked the listing to %q", got)
-	}
-	applyShop(t, repo, shopOf("shop-1", "owner-1", 2))
-	if got := shopIDOf(t, pool, "listings", "l-old"); got != "shop-1" {
-		t.Errorf("shop_id = %q, want shop-1", got)
-	}
-}
-
 func featureListing(t *testing.T, pool *pgxpool.Pool, shopID, listingID string) {
 	t.Helper()
 	if _, err := pool.Exec(t.Context(), `INSERT INTO featured_listings (shop_id, listing_id, position) VALUES ($1, $2, 0)`, shopID, listingID); err != nil {
@@ -146,8 +81,8 @@ func featureListing(t *testing.T, pool *pgxpool.Pool, shopID, listingID string) 
 
 func TestAnErasedShopHasNoCopy(t *testing.T) {
 	repo, pool := newPGRepo(t.Context(), t)
-	seedOwned(t, repo, pool, "l-1", "owner-1", "published")
 	applyShop(t, repo, shopOf("shop-1", "owner-1", 1))
+	seedOwned(t, repo, pool, "l-1", "owner-1", "published")
 	featureListing(t, pool, "shop-1", "l-1")
 
 	if err := repo.ShopErased(t.Context(), "shop-1", "owner-1"); err != nil {
@@ -160,8 +95,8 @@ func TestAnErasedShopHasNoCopy(t *testing.T) {
 
 func TestShopErasedDeletesTheCopyOfAnAlreadyErasedSeller(t *testing.T) {
 	repo, pool := newPGRepo(t.Context(), t)
-	seedOwned(t, repo, pool, "l-1", "owner-1", "published")
 	applyShop(t, repo, shopOf("shop-1", "owner-1", 1))
+	seedOwned(t, repo, pool, "l-1", "owner-1", "published")
 	featureListing(t, pool, "shop-1", "l-1")
 	hash := sha256.Sum256([]byte("owner-1"))
 	if _, err := pool.Exec(t.Context(), `INSERT INTO erased_sellers (user_hash) VALUES ($1)`, hex.EncodeToString(hash[:])); err != nil {
@@ -180,6 +115,9 @@ func TestAnErasedSellerHasNoCopy(t *testing.T) {
 	for _, shopFirst := range []bool{true, false} {
 		repo, pool := newPGRepo(t.Context(), t)
 		w := store.NewPgTxWriter(pool, newOutboxStore(t, pool))
+		if shopFirst {
+			applyShop(t, repo, shopOf("shop-1", "owner-1", 1))
+		}
 		seedOwned(t, repo, pool, "l-1", "owner-1", "published")
 		var seen []store.Listing
 		erase := func() {
@@ -188,7 +126,6 @@ func TestAnErasedSellerHasNoCopy(t *testing.T) {
 			}
 		}
 		if shopFirst {
-			applyShop(t, repo, shopOf("shop-1", "owner-1", 1))
 			featureListing(t, pool, "shop-1", "l-1")
 			erase()
 		} else {

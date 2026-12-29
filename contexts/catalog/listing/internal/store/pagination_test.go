@@ -7,10 +7,12 @@ import (
 	"time"
 
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
+	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store/storetest"
 )
 
 func TestPageSizeClamp(t *testing.T) {
 	repo, pool := newPGRepo(t.Context(), t)
+	storetest.SeedShops(t, store.PoolOf(repo), "S1")
 	ctx := t.Context()
 	for i := 0; i < 150; i++ {
 		id := fmt.Sprintf("L-%04d", i)
@@ -79,6 +81,7 @@ func equalStrings(a, b []string) bool {
 
 func TestListByStatusExcludesOtherStatuses(t *testing.T) {
 	repo, _ := newPGRepo(t.Context(), t)
+	storetest.SeedShops(t, store.PoolOf(repo), "S1")
 	ctx := t.Context()
 	for id, st := range map[string]string{"L-draft": "draft", "L-pub": "published", "L-rejected": "rejected"} {
 		if _, err := repo.Create(ctx, store.Listing{ID: id, Title: id, Currency: "VND", Status: st, SellerID: "S1"}); err != nil {
@@ -96,6 +99,7 @@ func TestListByStatusExcludesOtherStatuses(t *testing.T) {
 
 func TestExistingCursorFormatsAccepted(t *testing.T) {
 	repo, pool := newPGRepo(t.Context(), t)
+	storetest.SeedShops(t, store.PoolOf(repo), "S1")
 	ctx := t.Context()
 
 	for i := 1; i <= 5; i++ {
