@@ -71,9 +71,12 @@ func TestListDisputesByUserUsesThePartyIndexes(t *testing.T) {
 	if _, err := owner.Exec(ctx, `ANALYZE disputes`); err != nil {
 		t.Fatal(err)
 	}
-	at := time.Now()
-	for _, status := range []store.DisputeStatus{"", store.DisputeStatusOpen} {
-		query, args := store.UserDisputesQuery("b7", status, &at, "d9", 21)
+	oldest := time.Now().Add(-24 * time.Hour)
+	for _, c := range []struct {
+		status store.DisputeStatus
+		after  *time.Time
+	}{{"", nil}, {store.DisputeStatusOpen, nil}, {"", &oldest}, {store.DisputeStatusOpen, &oldest}} {
+		query, args := store.UserDisputesQuery("b7", c.status, c.after, "d9", 21)
 		rows, err := owner.Query(ctx, "EXPLAIN "+query, args...)
 		if err != nil {
 			t.Fatal(err)
@@ -91,7 +94,7 @@ func TestListDisputesByUserUsesThePartyIndexes(t *testing.T) {
 		}
 		got := plan.String()
 		if !strings.Contains(got, "idx_disputes_claimant_id") || !strings.Contains(got, "idx_disputes_defendant_id") || strings.Contains(got, "Seq Scan") {
-			t.Errorf("status %q:\n%s", status, got)
+			t.Errorf("status %q after %v:\n%s", c.status, c.after, got)
 		}
 	}
 }

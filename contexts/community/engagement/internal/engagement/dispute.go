@@ -110,10 +110,14 @@ func (s *DisputeService) ListOrderDisputes(ctx context.Context, orderID string) 
 
 func (s *DisputeService) ListDisputes(
 	ctx context.Context,
+	userID string,
 	status store.DisputeStatus,
 	pageSize int,
 	cursor string,
 ) ([]store.Dispute, string, error) {
+	if userID != "" {
+		return s.repo.ListByUser(ctx, userID, status, pageSize, cursor)
+	}
 	return s.repo.ListByStatus(ctx, status, pageSize, cursor)
 }
 

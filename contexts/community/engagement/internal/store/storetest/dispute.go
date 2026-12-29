@@ -130,6 +130,14 @@ func (r *FakeDisputeRepository) ListByOrder(_ context.Context, orderID string) (
 }
 
 func (r *FakeDisputeRepository) ListByStatus(_ context.Context, status store.DisputeStatus, pageSize int, cursor string) ([]store.Dispute, string, error) {
+	return r.list("", status, pageSize, cursor)
+}
+
+func (r *FakeDisputeRepository) ListByUser(_ context.Context, userID string, status store.DisputeStatus, pageSize int, cursor string) ([]store.Dispute, string, error) {
+	return r.list(userID, status, pageSize, cursor)
+}
+
+func (r *FakeDisputeRepository) list(userID string, status store.DisputeStatus, pageSize int, cursor string) ([]store.Dispute, string, error) {
 	size := pagination.Clamp(pageSize, store.DefaultDisputePageSize, store.MaxDisputePageSize)
 	var curAt time.Time
 	curID := ""
@@ -144,7 +152,7 @@ func (r *FakeDisputeRepository) ListByStatus(_ context.Context, status store.Dis
 	r.mu.RLock()
 	all := make([]store.Dispute, 0, len(r.data))
 	for _, d := range r.data {
-		if status == "" || d.Status == status {
+		if (status == "" || d.Status == status) && (userID == "" || d.ClaimantID == userID || d.DefendantID == userID) {
 			all = append(all, d)
 		}
 	}
