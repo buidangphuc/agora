@@ -93,8 +93,6 @@ func staff(scopes ...string) context.Context {
 	return as(auth.TypeUser, "staff-1", append([]string{"shop.read"}, scopes...)...)
 }
 
-func listing() context.Context { return as(auth.TypeService, "service-listing", "shop.import") }
-
 func wantCode(t *testing.T, err error, code codes.Code) {
 	t.Helper()
 	if got := status.Code(err); got != code {

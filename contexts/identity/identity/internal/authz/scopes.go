@@ -39,7 +39,6 @@ const (
 //   - identity.mail     the identity service IssueAccountMail, held by the notification service
 //   - features.read     FeatureService online serving, held by service-ai
 //   - features.dataset  FeatureService BuildDataset/GetDatasetBuild, held by the recsys trainer
-//   - shop.import       the shop service ImportShop, held by service-listing
 //
 // See TestServiceOnlyScopesGrantedToNoRole.
 var roleScopes = map[string][]string{
