@@ -39,7 +39,7 @@ FE-0006 packed five packages into tarballs committed in three apps, because each
 - `packages/web/scripts/app-css.test.mjs`: every class of the shared packages reaches each app's CSS.
 - `packages/web/scripts/patch-next.test.mjs`: patched, idempotent, and red when nothing matches.
 - `tools/asdlc/tests/test_compose_lint.py`: build context and ignore lists.
-- `tools/asdlc/tests/test_agora_env.py` and `test_red_first.sh` case (s): the tools use the root `node_modules`, and red-first runs base code against the base packages.
+- `tools/asdlc/tests/test_agora_env.py`: the tools use the root `node_modules`.
 
 ## Consequences
 

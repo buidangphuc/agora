@@ -3,7 +3,7 @@
 For every service of the chart (`infra/gitops/services/*.yaml`). Set the service first; the names of all of them are the ids in `units.yaml`:
 
 ```bash
-SVC=identity; NS=agora-dev      # NS=agora-staging, or NS=e2e-<id> for a preview
+SVC=identity; NS=agora-dev      # NS=agora-staging
 ```
 
 | | |

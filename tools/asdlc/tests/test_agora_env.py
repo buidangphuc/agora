@@ -10,7 +10,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "devenv"))
 import agora_env as ae  # noqa: E402
-from envlib import builds, compose, core, e2e, ports, preview, seed, state  # noqa: E402
+from envlib import builds, compose, core, e2e, ports, seed, state  # noqa: E402
 
 LOAD_MAP = core.unit_map
 SAMPLE_MAP = core.units.UnitMap(
@@ -163,17 +163,6 @@ def test_rewrite_local_only_touches_published_ports():
     assert ports.rewrite_local("http://localhost:8080,http://localhost:1234", {8080: 38080}) == "http://localhost:38080,http://localhost:1234"
 
 
-def test_owners_from_slices_skips_contract_owner(tmp_path):
-    p = tmp_path / "slices.yaml"
-    p.write_text("slices:\n  - {id: a, owner: contracts}\n  - {id: b, owner: order}\n  - {id: c, owner: order}\n")
-    assert builds.owners_from_slices(p) == ["order"]
-
-
-def test_k8s_value_maps_redis_and_public_urls():
-    v = preview.k8s_value("http://identity:50063/x,redis:6379,redpanda.marketplace.svc:9092,http://localhost:3000", "fe.local", "api.local")
-    assert v == "http://identity:50063/x,valkey:6379,redpanda:9092,http://fe.local"
-
-
 def test_main_build_passes_frontend_build_args(monkeypatch):
     calls = []
     monkeypatch.setattr(builds, "image_id", lambda ref: None)
@@ -240,19 +229,6 @@ def test_main_env_exports_the_redis_port_for_fsm(monkeypatch, tmp_path):
     assert e["ADMIN_BASE_URL"] == "http://localhost:3002"
 
 
-def test_promote_builds_job_only_images_that_exist_locally():
-    services = {
-        "referral": SERVICES["referral"],
-        "featurestore": {"image": "agora-featurestore:local", "build": {"context": "/r/contexts/ai/featurestore"}},
-        "featurestore-dataset": {"image": "agora-featurestore:local"},
-        "admin": {"image": "agora-admin:local", "build": {"context": "/r/apps/admin"}},
-    }
-    owners = ["referral", "featurestore", "admin"]
-    have = {"agora-featurestore"}
-    got = builds.deployed_owners(services, owners, existing={"referral"}, has_image=lambda img: img in have)
-    assert got == ["featurestore", "referral"]
-
-
 def test_down_removes_leftover_job_containers_and_volumes(monkeypatch, tmp_path):
     calls = []
     monkeypatch.setattr(state, "STATE_ROOT", tmp_path)
@@ -273,86 +249,6 @@ def test_down_removes_leftover_job_containers_and_volumes(monkeypatch, tmp_path)
     assert ["docker", "ps", "-aq", "--filter", label] in calls
     assert ["docker", "rm", "-f", "c1", "c2"] in calls
     assert ["docker", "volume", "rm", "recs_data"] in calls
-
-
-def _promote_env(monkeypatch, tmp_path, running, migrate_rc=0, build_fails=False):
-    monkeypatch.setattr(state, "STATE_ROOT", tmp_path)
-    (tmp_path / "main").mkdir()
-    (tmp_path / "main" / "state.json").write_text(json.dumps({"env": "main", "deployed": "a" * 40}))
-    src = tmp_path / "src"
-    (src / "contexts/identity/identity").mkdir(parents=True)
-    services = {
-        "postgres": SERVICES["postgres"],
-        "redpanda": SERVICES["redpanda"],
-        "redis": {"image": "redis:7"},
-        "identity-migrate": {"image": "agora-identity:local"},
-        "identity": {"image": "agora-identity:local", "build": {"context": str(src / "contexts/identity/identity")}},
-    }
-    existing = {"postgres", "redpanda", "redis", "identity-migrate", "identity"}
-    calls = []
-
-    def fake_out(cmd, cwd=None):
-        if cmd[:3] == ["git", "rev-parse", "origin/main"]:
-            return "b" * 40 + "\n"
-        if cmd[:3] == ["docker", "ps", "-a"]:
-            return "\n".join(existing)
-        if cmd[:2] == ["docker", "ps"]:
-            return "\n".join(running)
-        return ""
-
-    def fake_run(cmd, cwd=None, check=True, capture=False, env=None):
-        calls.append(cmd)
-        rc = migrate_rc if "identity-migrate" in cmd else 0
-        if check and rc:
-            raise SystemExit(1)
-        return types.SimpleNamespace(returncode=rc, stdout="", stderr="")
-
-    def fake_build(st, svcs, owners):
-        if build_fails:
-            raise SystemExit("agora-env: failed: docker compose build")
-        return []
-
-    monkeypatch.setattr(core, "out", fake_out)
-    monkeypatch.setattr(core, "run", fake_run)
-    monkeypatch.setattr(builds, "export_main", lambda sha: src)
-    monkeypatch.setattr(compose, "config", lambda s, o: services)
-    monkeypatch.setattr(builds, "changed_files", lambda old, new: ["contexts/identity/identity/main.go"])
-    monkeypatch.setattr(builds, "image_id", lambda ref: "sha256:x")
-    monkeypatch.setattr(builds, "build", fake_build)
-    monkeypatch.setattr(builds, "drop_unused", lambda ids: None)
-    args = types.SimpleNamespace(ref="origin/main", since=None, overlay=None, services=None, dry_run=False)
-    return args, calls, tmp_path / "main" / "state.json"
-
-
-def test_promote_keeps_deployed_when_build_fails(monkeypatch, tmp_path):
-    args, _, state = _promote_env(monkeypatch, tmp_path, running={"postgres", "redpanda", "redis"}, build_fails=True)
-    with pytest.raises(SystemExit):
-        ae.cmd_promote(args)
-    assert json.loads(state.read_text())["deployed"] == "a" * 40
-
-
-def test_promote_fails_and_keeps_deployed_when_a_migrate_fails(monkeypatch, tmp_path):
-    args, _, state = _promote_env(monkeypatch, tmp_path, running={"postgres", "redpanda", "redis"}, migrate_rc=1)
-    with pytest.raises(SystemExit) as e:
-        ae.cmd_promote(args)
-    assert "identity-migrate" in str(e.value)
-    assert json.loads(state.read_text())["deployed"] == "a" * 40
-
-
-def test_promote_refuses_when_infra_is_down(monkeypatch, tmp_path):
-    args, calls, state = _promote_env(monkeypatch, tmp_path, running=set())
-    with pytest.raises(SystemExit) as e:
-        ae.cmd_promote(args)
-    msg = str(e.value)
-    assert "postgres" in msg and "redis" in msg and "redpanda" in msg and "start" in msg
-    assert not any("identity-migrate" in c for c in calls)
-    assert json.loads(state.read_text())["deployed"] == "a" * 40
-
-
-def test_promote_records_deployed_on_success(monkeypatch, tmp_path):
-    args, _, state = _promote_env(monkeypatch, tmp_path, running={"postgres", "redpanda", "redis", "identity"})
-    ae.cmd_promote(args)
-    assert json.loads(state.read_text())["deployed"] == "b" * 40
 
 
 def test_merge_overlays_keeps_recorded_and_appends_new():
@@ -434,17 +330,6 @@ def test_gen_stubs_installs_the_workspace_once_at_the_root(monkeypatch, tmp_path
     assert calls[-1][2].split(":")[0] == str(tmp_path / "node_modules" / ".bin")
 
 
-def test_preview_frontend_builds_from_the_repository_root(monkeypatch, tmp_path):
-    calls = []
-    monkeypatch.setattr(builds, "gen_stubs", lambda src, name: None)
-    monkeypatch.setattr(builds, "image_id", lambda ref: None)
-    monkeypatch.setattr(core, "run", lambda cmd, **kw: calls.append(cmd))
-    assert preview.preview_frontend(tmp_path, "x1", "fe.local", "api.local") == "agora-buyer:x1-preview"
-    cmd = calls[0]
-    assert cmd[-1] == str(tmp_path)
-    assert cmd[cmd.index("-f") + 1] == str(tmp_path / "apps/buyer" / "Dockerfile")
-
-
 def test_one_per_image_prefers_the_service_named_like_its_dir():
     services = {
         "order": {"image": "agora-order:local", "build": {"context": "/r/contexts/ordering/order"}},
@@ -455,11 +340,11 @@ def test_one_per_image_prefers_the_service_named_like_its_dir():
 
 
 def _plan_args(**kw):
-    base = {"src": "/r", "services": None, "slices": None, "with_": None, "with_optional": False}
+    base = {"src": "/r", "services": None, "with_": None, "with_optional": False}
     return types.SimpleNamespace(**{**base, **kw})
 
 
-def test_plan_builds_branch_changes_without_slices(monkeypatch):
+def test_plan_builds_the_changes_of_the_branch(monkeypatch):
     monkeypatch.setattr(compose, "config", lambda src, overlays: SERVICES)
     monkeypatch.setattr(builds, "branch_changed_files", lambda src: ["contexts/growth/referral/main.go"])
     _, _, owners, run_set = ae.cmd_plan(_plan_args())
@@ -479,68 +364,6 @@ def test_plan_without_changes_or_names_exits(monkeypatch):
     monkeypatch.setattr(builds, "branch_changed_files", lambda src: [])
     with pytest.raises(SystemExit):
         ae.cmd_plan(_plan_args())
-
-
-def test_a_preview_gets_no_setting_that_needs_a_service_it_does_not_deploy(monkeypatch, tmp_path):
-    monkeypatch.setattr(core, "unit_map", LOAD_MAP)
-    monkeypatch.setattr(state, "STATE_ROOT", tmp_path)
-    monkeypatch.setattr(preview, "ensure_cluster", lambda: None)
-    monkeypatch.setattr(builds, "branch_changed_files", lambda src: [])
-    monkeypatch.setattr(builds, "image_id", lambda ref: None)
-    monkeypatch.setattr(preview, "push_image", lambda ref, repo: "sha-1")
-    monkeypatch.setattr(preview, "wait_apps", lambda *a: True)
-    monkeypatch.setattr(preview, "preview_secrets", lambda env, services: None)
-    written = {}
-    monkeypatch.setattr(preview, "gitea_write", lambda env, files: written.update(files))
-    base = compose.config(core.REPO, [])
-    chart = {p.stem: yaml.safe_load(p.read_text()).get("env") or {} for p in (core.REPO / core.unit_map().path("gitops") / "services").glob("*.yaml")}
-    backends = sorted(n for n in set(chart) & set(base) if not core.is_frontend(n))
-    ae.cmd_preview_up(_plan_args(env="x1", src=str(core.REPO), services=backends, ui=False, timeout=1))
-    env = {n: written[f"{n}.yaml"]["env"] for n in backends}
-    absent = set(compose.config(core.REPO, compose.default_overlays())) - set(chart) - set(preview.INFRA_FILES)
-    own = {n: {**chart[n], **(base[n].get("environment") or {})} for n in backends}
-    wrong = [f"{n}.{k}={v}" for n in backends for k, v in env[n].items()
-             if v != preview.k8s_value(own[n].get(k), "", "")
-             and any(re.search(rf"(?<![\w.-]){re.escape(h)}(?=[:/,]|$)", v) for h in absent)]
-    assert wrong == []
-    assert env["ai"]["CHAT_BACKEND"] == "mock"
-    assert env["order"]["PAYMENT_DEADLINE"] == "45s"
-    assert "PAYOUT_HOLD_WINDOW" not in env["payment"]
-
-
-def test_a_preview_migrates_with_its_own_image_and_credential(monkeypatch, tmp_path):
-    steps, pushed, written = [], [], {}
-    monkeypatch.setattr(core, "unit_map", LOAD_MAP)
-    monkeypatch.setattr(state, "STATE_ROOT", tmp_path)
-    monkeypatch.setattr(preview, "ensure_cluster", lambda: steps.append("cluster"))
-    monkeypatch.setattr(builds, "branch_changed_files", lambda src: [])
-    monkeypatch.setattr(builds, "image_id", lambda ref: None)
-    monkeypatch.setattr(preview, "push_image", lambda ref, repo: pushed.append((ref, repo)) or f"sha-{repo}")
-    monkeypatch.setattr(preview, "wait_apps", lambda *a: True)
-    monkeypatch.setattr(preview, "gitea_write", lambda env, files: steps.append("gitea") or written.update(files))
-    real = core.run
-
-    def fake_run(cmd, **kw):
-        if cmd[0] == "bash":
-            assert cmd[1] == str(core.REPO / "infra/cluster/db-secrets.sh")
-            return steps.append(cmd[2:])
-        return real(cmd, **kw)
-
-    monkeypatch.setattr(core, "run", fake_run)
-    ae.cmd_preview_up(_plan_args(env="x1", src=str(core.REPO), services=["promotion", "referral"], ui=False, timeout=1))
-    with_db = sorted(s["name"] for s in written["env.yaml"]["services"] if core.unit_map().by_name(s["name"]).db)
-    assert {"promotion", "referral"} <= set(with_db)
-    assert steps == ["cluster", ["e2e-x1", *with_db], "gitea"]
-    assert "DATABASE_URL" not in json.dumps(written)
-    assert "postgres://" not in json.dumps(written)
-    for name in ("promotion", "referral"):
-        doc = written[f"{name}.yaml"]
-        assert doc["migrate"] == {"tag": "sha-agora-growth-migrations"}
-        assert doc["secrets"] == {"enabled": True}
-        assert doc["env"]["ERASURE_TOMBSTONE_SECRET"]
-    assert written["gateway.yaml"]["secrets"] == {"enabled": False}
-    assert "migrate" not in written["gateway.yaml"]
-    assert pushed.count(("agora-growth-migrations:local", "agora-growth-migrations")) == 1
 
 
 def _up_env(monkeypatch, tmp_path, prev, services=SERVICES, seed_ok=True):
@@ -571,7 +394,7 @@ def _up_env(monkeypatch, tmp_path, prev, services=SERVICES, seed_ok=True):
 
 
 def _up_args(**kw):
-    base = {"env": "feat", "src": "/r", "services": None, "slices": None, "with_": None, "with_optional": False,
+    base = {"env": "feat", "src": "/r", "services": None, "with_": None, "with_optional": False,
             "branch": None, "overlay": None, "no_build": False, "seed_wait": 0, "force": False}
     return types.SimpleNamespace(**{**base, **kw})
 
@@ -846,67 +669,9 @@ def test_resolve_builders_reads_build_dirs_from_the_src_tree():
         builds.resolve_builders(services, ["forecast"], "/elsewhere")
 
 
-def test_plan_resolves_slice_owners_against_src(monkeypatch, tmp_path):
-    services = {**SERVICES, "forecast": {"image": "agora-forecast:local", "build": {"context": "/w/contexts/analytics/forecast"}}}
-    monkeypatch.setattr(compose, "config", lambda src, overlays: services)
-    monkeypatch.setattr(builds, "branch_changed_files", lambda src: [])
-    _, _, owners, _ = ae.cmd_plan(_plan_args(src="/w", services=["forecast"]))
-    assert owners == ["forecast"]
-
-
 def test_e2e_paths_accept_repo_relative_test_paths():
     got = e2e.e2e_paths(["e2e/tests/e2e/x.py::t", "tests/e2e/y.py", "-k", "z"])
     assert got == ["tests/e2e/x.py::t", "tests/e2e/y.py", "-k", "z"]
-
-
-def _slices(tmp_path, slices, docs=None):
-    p = tmp_path / "slices.yaml"
-    p.write_text(yaml.dump({"slices": slices}))
-    for cid, text in (docs or {}).items():
-        d = tmp_path / "openspec" / "changes" / cid / "specs" / "x"
-        d.mkdir(parents=True)
-        (d / "spec.md").write_text(text)
-    return p
-
-
-def test_slice_extras_add_recsys_for_a_recsys_owned_slice(tmp_path):
-    p = _slices(tmp_path, [{"id": "a", "owner": "recsys"}])
-    assert builds.slice_extras(p, tmp_path) == {"recsys", "mlflow"}
-
-
-def test_slice_extras_add_recsys_when_a_slice_e2e_touches_rgp(tmp_path):
-    doc = "- **VERIFIED BY**: `e2e/tests/e2e/step_definitions/test_rgp_generation_publish.py`\n"
-    p = _slices(tmp_path, [{"id": "b", "owner": "ai"}], {"b": doc})
-    assert builds.slice_extras(p, tmp_path) == {"recsys", "mlflow"}
-
-
-def test_slice_extras_add_recsys_for_a_recsys_slice_id(tmp_path):
-    p = _slices(tmp_path, [{"id": "recsys-cart-cross-sell", "owner": "ai"}])
-    assert builds.slice_extras(p, tmp_path) == {"recsys", "mlflow"}
-
-
-def test_slice_extras_add_nothing_for_unrelated_slices(tmp_path):
-    doc = "- **VERIFIED BY**: `e2e/tests/e2e/features/order/checkout.feature`\n"
-    p = _slices(tmp_path, [{"id": "c", "owner": "order"}], {"c": doc})
-    assert builds.slice_extras(p, tmp_path) == set()
-
-
-def test_plan_runs_recsys_services_for_recsys_e2e_slices_and_keeps_with(monkeypatch, tmp_path):
-    services = {
-        **SERVICES,
-        "minio": {"image": "minio/minio"},
-        "minio-init": {"image": "minio/mc", "depends_on": {"minio": {}}},
-        "mlflow": {"image": "mlflow", "depends_on": {"minio": {}}},
-        "recsys": {"image": "agora-recsys:local", "build": {"context": f"{tmp_path}/contexts/ai/recsys"},
-                            "environment": {"MLFLOW_TRACKING_URI": "http://mlflow:5050"}},
-    }
-    monkeypatch.setattr(compose, "config", lambda src, overlays: services)
-    monkeypatch.setattr(builds, "branch_changed_files", lambda src: [])
-    doc = "`e2e/tests/e2e/step_definitions/test_rgp_generation_publish.py`\n"
-    p = _slices(tmp_path, [{"id": "b", "owner": "referral"}], {"b": doc})
-    _, _, owners, run_set = ae.cmd_plan(_plan_args(src=str(tmp_path), slices=str(p), with_=["order"]))
-    assert "recsys" not in owners
-    assert {"recsys", "mlflow", "minio", "minio-init", "order"} <= set(run_set)
 
 
 def test_compose_up_retries_once_after_a_failed_first_up(monkeypatch):
@@ -1392,16 +1157,16 @@ def test_e2e_refuses_an_env_with_the_ports_of_an_older_tool(monkeypatch, tmp_pat
         ae.cmd_e2e(_e2e_args())
 
 
-def test_promote_waits_for_nobody_and_refuses_while_main_is_tested(monkeypatch, tmp_path):
-    args, calls, _ = _promote_env(monkeypatch, tmp_path, running=set())
-    monkeypatch.setattr(builds, "export_main", lambda sha: pytest.fail("the source of the running tests was replaced"))
-    with state.env_lock(core.MAIN, "e2e", shared=True), pytest.raises(SystemExit, match="in use"):
-        ae.cmd_promote(args)
-    assert calls == []
-
-
 def test_wait_seed_keeps_the_env_from_being_removed(monkeypatch, tmp_path):
     _saved(monkeypatch, tmp_path)
     monkeypatch.setattr(ae, "wait_seed", lambda a: ae.cmd_down(types.SimpleNamespace(env="feat", force=False)))
     with pytest.raises(SystemExit, match="in use"):
         ae.cmd_wait_seed(types.SimpleNamespace(env="feat", timeout=0))
+
+
+def test_main_is_the_stack_of_docker_compose(monkeypatch, tmp_path):
+    monkeypatch.setattr(state, "STATE_ROOT", tmp_path)
+    st = state.load_state("main")
+    assert (st["project"], st["src"], st["ports"]) == ("agora", str(core.REPO), {})
+    with pytest.raises(SystemExit, match="no env 'feat'"):
+        state.load_state("feat")

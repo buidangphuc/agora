@@ -3,7 +3,7 @@
 Discovers the FEATURES.yaml of every unit of `units.yaml`, validates each against
 `schemas/features.schema.json`, cross-checks `covered_by` pointers against the
 scenarios e2e actually contains, and prints a coverage report. A manifest outside the map, a unit
-without its directory, or a count under `tools/asdlc/floor.yaml` is an error. So is what would hide a
+without its directory is an error. So is what would hide a
 scenario from the release that has to run it (`tools/devenv/release_scenarios.py`): a scenario without
 an entry, or an entry of an app that names no backend unit.
 

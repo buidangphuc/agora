@@ -40,7 +40,7 @@ fails collection). Select with `pytest -m <marker>`.
 | Full, serial | `make test` | Everything except the operations suite, one worker, with report |
 | Parallel lane | `pytest -n 4 -m "not destructive"` | No Make target; pytest-xdist |
 | Destructive lane | `pytest -m destructive` | No Make target; serial, run after the parallel lane |
-| Operations suite | `tools/asdlc/wave/e2e.sh <worktree> <env> ops` | Serial, alone on a compose environment; needs the services listed under "Operations suite" |
+| Operations suite | `e2e/.venv/bin/python tools/devenv/agora_env.py e2e --with-overlays <env> tests/e2e/step_definitions -m ops` | Serial, alone on a compose environment; needs the services listed under "Operations suite" |
 
 `destructive` scenarios need an idle stack and must never run in parallel (1 file today, `admin/payout_queue.feature`).
 The commands of this table need `AGORA_ENV` (see below), apart from `make collect`. Headed mode: `AGORA_ENV=main HEADLESS=false make smoke`.
@@ -106,7 +106,7 @@ The stack must be up for anything but `make collect`. Select an environment with
 
 ### Operations suite
 
-    tools/asdlc/wave/e2e.sh <worktree> <env> ops
+    e2e/.venv/bin/python tools/devenv/agora_env.py e2e --with-overlays <env> tests/e2e/step_definitions -m ops
 
 It runs `agora_env.py e2e --with-overlays <env> tests/e2e/step_definitions -m ops`: one scenario at a time. Langfuse and the overlays
 (`compose/README.md`) come up for the run and go away afterwards. It needs the docker CLI on the host, nobody else on the environment, and `prometheus`, `otel-collector`
@@ -153,11 +153,7 @@ the gateway exports nothing.
 
 | Command | Does |
 |---|---|
-| `make check` | `ruff check .` + `black --check .`, the pre-PR gate |
 | `make format` | `black .` |
-| `make collect` | feature-to-step wiring |
-| `make features-check` | `scripts/features.py --strict`, the coverage gate |
-| `make test-levels` | reports the minimum test evidence per feature kind; not a gate |
 | `make clean` | removes `test-results`, caches |
 
 Ruff and black use line length 100, Python 3.10+. The gate is
@@ -208,8 +204,8 @@ src/utils/  TestDataManager, faker(vi_VN), logger
 tests/      conftest (fixtures/hooks/seeding), e2e/{features,step_definitions,flows,support}
 unit/       tests of the fakes and helpers, no stack needed
 fakes/      llm_fake, tei_fake (compose/README.md)
-compose/    standing.yaml, preview.yaml and the scenario overlays
-scripts/    features.py + spec_sync.py (coverage gates); generate_report.py
+compose/    standing.yaml and the scenario overlays
+scripts/    features.py + spec_sync.py (coverage gates)
 schemas/    features.schema.json
 test-data/  account and listing fixtures
 env/        .env.staging (committed), .env.local (gitignored)

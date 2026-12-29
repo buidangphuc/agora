@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The CI: `plan` names the parts that a branch changed, `run` checks them and `repo` checks the whole repository, in a job container."""
+"""The CI: `plan` names the parts that a branch changed, `run` checks them `repo` checks the whole repository and `tools` tests its tools, in a job container."""
 import argparse
 import json
 import os
@@ -15,9 +15,10 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 GITEA = "http://agora-gitea:3000/api/v1/repos/ci/agora"
 KINDS = ("go", "python", "web")
-CHECK = re.compile(r"^ci / (plan|repo|go|python|web) \(push\)$")
+CHECK = re.compile(r"^ci / (plan|repo|tools|go|python|web) \(push\)$")
 LOOK_BACK = 20
 DOCS = re.compile(r"(^|/)(README|AGENTS|CLAUDE|CHANGELOG)\.md$|(^|/)docs/.*\.md$|(^|/)FEATURES\.yaml$")
+TOOLED = re.compile(r"^(tools|infra|e2e|\.gitea|\.claude)/|^(units|compose|asdlc\.config)\.yaml$|^Makefile$|(^|/)(ci\.yaml|[\w.]*Dockerfile[\w.]*|package-lock\.json|uv\.lock|go\.sum)$")
 SHARED_FILES = {"go.mod": "packages/go", "go.sum": "packages/go", "package.json": "packages/web", "package-lock.json": "packages/web"}
 COMPILE = {"go": ("packages/go", "contracts"), "web": ("packages/web", "contracts")}
 PLUGINS = {"protocolbuffers/go": "protoc-gen-go", "grpc/go": "protoc-gen-go-grpc", "connectrpc/go": "protoc-gen-connect-go"}
@@ -84,8 +85,9 @@ def plan(base, merged, root=ROOT):
         base, tested = base_of_main(root)
         print(f"ci: compared with {base[:12]}{'; this tree was green on its branch, nothing is tested again' if tested else ''}", file=sys.stderr)
     files = [] if tested else git("diff", "--name-only", "--no-renames", f"{base}...HEAD", root=root).splitlines()
-    whole = [] if tested else ["true"]
-    for key, value in {**selected(files, checks(root)), "repo": whole, "base": [base]}.items():
+    whole = {"repo": not tested, "tools": any(TOOLED.search(f) and not DOCS.search(f) for f in files)}
+    chosen = {**selected(files, checks(root)), **{name: ["true"] * on for name, on in whole.items()}, "base": [base]}
+    for key, value in chosen.items():
         print(f"{key}={' '.join(value)}")
 
 
@@ -143,14 +145,30 @@ def repo_checks(base):
     }
 
 
-def repo(base):
+NOT_IN_A_JOB = ("e2e/scripts/tests/test_failure_screenshot.py", "tools/asdlc/tests/test_finetune_import_secrets.py")
+
+
+def tools_checks(base):
+    pytest = "e2e/.venv/bin/python -m pytest -q -p no:cacheprovider -n 6 --ignore-glob='*/fixtures/*'"
+    return {
+        "python of the tools": "uv sync -q --frozen --all-extras --python 3.12 --project e2e",
+        "tests of the tools": f"{pytest} tools/asdlc/tests tools/seed/tests e2e/scripts/tests " + " ".join(f"--ignore={f}" for f in NOT_IN_A_JOB),
+        "tests of the manifests": f"{pytest} infra/gitops/tests",
+        "vulnerable dependencies, a warning": "trivy fs -q --cache-dir /cache/trivy --severity HIGH,CRITICAL --ignore-unfixed --ignorefile .trivyignore.yaml --skip-dirs e2e/.venv --exit-code 1 . || echo 'trivy: findings, advisory'",
+    }
+
+
+def whole(kind, base):
     base, red = git("merge-base", base, "HEAD"), []
-    for name, command in repo_checks(base).items():
+    for name, command in WHOLE[kind](base).items():
         print(f"\n=== {name}", flush=True)
         if not shell(command, "."):
             red.append(name)
-    print(f"\nrepo: {'red: ' + ', '.join(red) if red else 'green'}", flush=True)
+    print(f"\n{kind}: {'red: ' + ', '.join(red) if red else 'green'}", flush=True)
     return 1 if red else 0
+
+
+WHOLE = {"repo": repo_checks, "tools": tools_checks}
 
 
 def run(kind, folders, base, compile_all):
@@ -184,10 +202,10 @@ if __name__ == "__main__":
     two.add_argument("kind", choices=KINDS)
     two.add_argument("folders", nargs="*")
     two.add_argument("--compile", default="")
-    three = commands.add_parser("repo")
-    for command in (one, two, three):
+    wholes = [commands.add_parser(name) for name in WHOLE]
+    for command in (one, two, *wholes):
         command.add_argument("--base", default=os.environ.get("BASE", "origin/main"))
     args = parser.parse_args()
     if args.command == "plan":
         sys.exit(plan(args.base, args.merged))
-    sys.exit(repo(args.base) if args.command == "repo" else run(args.kind, args.folders, args.base, bool(args.compile)))
+    sys.exit(whole(args.command, args.base) if args.command in WHOLE else run(args.kind, args.folders, args.base, bool(args.compile)))

@@ -141,33 +141,14 @@ def probes(root: Path, path: str, name: str) -> dict:
     test.write_text("package internal\n\nfunc TestProbe(t *testing.T) {}\n")
     git(root, "add", "-A", "-f")
     git(root, "commit", "-q", "--no-verify", "-m", "probe")
-    red = subprocess.run(["bash", "tools/asdlc/red_first.sh", "--base", "HEAD~1", "--dry-run"], cwd=root, capture_output=True, text=True)
-    assert red.returncode == 0 and not red.stderr, red.stderr
-    jobs = subprocess.run(
-        ["bash", "tools/asdlc/ci_local.sh", "go"], cwd=root, capture_output=True, text=True,
-        env={**os.environ, "PATH": f"{fake_go(root)}:{os.environ['PATH']}", "HOME": str(root), "BASE": "HEAD~1", "DOCKER_HOST": "none"},
-    )
-    assert jobs.returncode == 0, f"{jobs.stdout}\n{jobs.stderr}"
-    slices = run(root, "tools/asdlc/cross_change_check.py", "--slices", SLICES)
+    parts = run(root, "tools/ci/parts.py", "plan", "--base", "HEAD~1")
+    assert parts.returncode == 0, parts.stderr
     builders = run(root, "-c", BUILDERS, f"{path}/main.go")
     assert builders.returncode == 0, builders.stderr
     return {
-        "red_first": [line.replace(path, "UNIT") for line in red.stdout.splitlines() if line.startswith("WOULD RUN")],
-        "ci_local": [line.replace(path, "UNIT").replace(f"--- {name}", "--- ID") for line in jobs.stdout.splitlines() if line.startswith("--- ")],
-        "cross_change": (slices.returncode, slices.stdout.replace(OLD.id, "UNIT").replace(f"`{NEW}`", "`UNIT`")),
+        "parts": [line for line in parts.stdout.splitlines() if line.startswith("go=")],
         "changed_builders": [re.sub(rf"^{re.escape(name)}(?=$|-)", "UNIT", b) for b in json.loads(builders.stdout)],
     }
-
-
-def fake_go(root: Path) -> Path:
-    tools = root.parent / "bin"
-    tools.mkdir(exist_ok=True)
-    for tool in ("go", "gofmt", "buf"):
-        (tools / tool).write_text("#!/bin/sh\n")
-        (tools / tool).chmod(0o755)
-    (tools / "python3").write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n')
-    (tools / "python3").chmod(0o755)
-    return tools
 
 
 CHECKS = {
@@ -233,9 +214,7 @@ def test_tools_that_read_changed_files_pick_a_moved_and_renamed_unit(tmp_path):
     git(root, "add", "-A", "-f")
     git(root, "commit", "-q", "--no-verify", "-m", "base")
     old = probes(root, OLD.path, OLD.name)
-    assert old["red_first"] and old["changed_builders"]
-    assert old["cross_change"] == (0, f"build order: {OPEN_CHANGE}\ncross_change_check: OK\n")
-    assert old["ci_local"] == ["--- ID (UNIT)", "--- ID: PASS"]
+    assert old["parts"] == ["go=contexts/payment"] and old["changed_builders"]
     git(root, "rm", "-q", "-f", f"{OLD.path}/internal/probe_test.go")
     move_directory(root)
     rewrite_references(root)

@@ -24,7 +24,7 @@ Biome 1.9.4, TypeScript ^5.6, Next ^15.5, React ^19.3, Vitest ^5.0, Tailwind ^3.
 
 ## CI
 
-The gate is `UNITS=web tools/asdlc/ci_local.sh web` at the agora root: `npm ci` when `node_modules` is missing, `npm run proto`, `npm run check` and the template build. A change to a shared input selects the apps too (`inputs:` in `units.yaml`).
+The CI runs `npm run check` here, and type checks every app after a change of a shared input ([ci.md](../../asdlc/ci.md)).
 
 ## Layout
 
@@ -54,4 +54,4 @@ The three apps and these packages are one npm workspace (FE-0009). The apps depe
 
 `@fe-platform/analytics` holds the browser analytics of the buyer and seller apps: event names and mapping, the consent-gated `dataLayer` and beacon queue, `trackEcommerce`, and the consent cookie (`./consent`). `createAiTracker` of `./ai` builds each app's `trackAiInteraction`; `attachTo` says whether the AI provenance goes on the event (buyer) or on its item (seller). GTM loading stays in the buyer app (`apps/buyer/src/lib/analytics/destinations`).
 
-`tools/asdlc/ci_local.sh web` runs `proto`, `check` and `build` for every changed app, and with `--docker-tools` a `docker build` from the root. A change to the shared packages or the root lockfile selects all apps. Making its jobs required checks is a repository setting a human applies.
+The CI runs `npm run check` for every changed app; the image is built after the merge.

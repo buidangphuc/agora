@@ -9,7 +9,7 @@ import images  # noqa: E402
 
 A, B = "@sha256:" + "a" * 64, "@sha256:" + "b" * 64
 OUTSIDE_THE_LANE = (".gitea/", "packages/go/pkg/testkit/", "tools/devenv/gitea.py", "tools/devenv/deploy.py",
-                    "tools/devenv/pipeline.py", "tools/asdlc/ci_local.sh", "infra/gitops/envs/dev/", "infra/docker/ci/")
+                    "tools/devenv/pipeline.py", "infra/gitops/envs/dev/", "infra/docker/ci/")
 
 
 @pytest.mark.parametrize("path,line", [

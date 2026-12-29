@@ -78,11 +78,6 @@ Requires `buf` (`brew install bufbuild/buf/buf`) and `docker`. The targets are i
 
 | Command | What it does |
 |---|---|
-| `make contract-lint` | `buf lint` in `contracts` |
-| `make contract-breaking` | `buf breaking` against `HEAD` of the **monorepo git root**, `subdir=contracts` |
-| `make contract-check` | `contract-lint` + `contract-breaking` + `dashboards-check`. This is the merge gate |
-| `make dashboards-check` | the Grafana gate, see `infra/compose/README.md` |
-| `make contract-proto` | lint, breaking, then `buf generate`: Go into `packages/go/gen`, Python, JVM and TypeScript into `contracts/gen` (both gitignored) |
 | `make proto` | only the Go code, `packages/go/gen`, which every Go unit imports |
 
 `buf generate` uses **remote BSR plugins** (`buf.build/...` in `contracts/buf.gen.yaml` and `buf.gen.languages.yaml`), so it
@@ -91,6 +86,6 @@ The shared Go packages are `packages/go` in the root Go module (ADR-0023).
 
 ## Change it
 
-Edit `contracts` additively, run `make contract-check`, then regenerate in every consumer (skill `proto-change`).
+Edit `contracts` additively, then run `make proto` (skill `proto-change`). The CI of `contracts` runs `buf lint`, `buf breaking` against the merge-base and the generation of the other languages (`buf generate --template buf.gen.languages.yaml`).
 `contracts/wire_gates_test.sh` checks lint, breaking changes and renumbering; `contracts/consumer_codegen_test.sh`
 generates and builds every consumer (run `npm ci` once at the repository root first).

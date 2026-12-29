@@ -39,114 +39,100 @@ A hook SHALL look at every shell command of an agent before it runs. It SHALL as
 - **THEN** the guard runs before every shell command of an agent, and a session switches the git hooks on
 - **VERIFIED BY**: `tools/asdlc/tests/test_guard_flow.py` `test_the_hooks_are_wired`
 
-### Requirement: A push needs a green CI
+### Requirement: git push waits for the CI
 
-The git hook `pre-push` SHALL refuse a branch whose commit has no green result `ci`. `tools/ci/push.py` SHALL push the branch to the Gitea of this machine, wait for its run of the workflow `ci` and write `ci PASS` for the commit only when the run is green and the checkout did not move. A branch that changes only documents SHALL need nothing. The Gitea of this machine SHALL take an untested commit, because it runs the checks; every other remote SHALL ask for the result. `tools/asdlc/ci_local.sh` SHALL write no result. A commit whose subject starts with `wip` SHALL pass as a backup. The hook SHALL be installed without replacing a hooks path that somebody set.
+The git hook `pre-push` SHALL look up the run of the workflow `ci` for each pushed commit in the Gitea of this machine. Without a run it SHALL push the commit there and wait. It SHALL refuse the push when the run is red, when there is none in time and when the branch is `main`. A branch that changes only documents, a commit whose subject starts with `wip`, a deleted branch and a push to the Gitea of this machine SHALL need no run. Files that are not committed SHALL NOT matter. The hook SHALL be installed without replacing a hooks path that somebody set.
 
-#### Scenario: A push needs the CI of that commit
+#### Scenario: A push waits for the CI of its commit
 
-- **WHEN** a commit is pushed before it has the result `ci`, and again after it has
-- **THEN** the first push is refused and names `tools/ci/push.py`, the second one passes, and a new commit needs the result again
-- **VERIFIED BY**: `tools/asdlc/tests/test_gate_stamp.py` `test_a_push_needs_the_ci_of_that_commit`
+- **WHEN** a commit without a run is pushed to GitHub
+- **THEN** the hook pushes it to Gitea, prints the address of the run, waits, and lets the push go when it is green
+- **VERIFIED BY**: `tools/asdlc/tests/test_push.py` `test_a_push_waits_for_the_ci_of_its_commit`, `test_git_push_asks_the_hook`
 
-#### Scenario: The last result counts
+#### Scenario: A commit with a result is not run again
 
-- **WHEN** the result of a commit is green, then red, then green
-- **THEN** the push is refused while the last result is red
-- **VERIFIED BY**: `tools/asdlc/tests/test_gate_stamp.py` `test_the_last_result_counts`
+- **WHEN** a commit that has a run is pushed
+- **THEN** the hook uses that result
+- **VERIFIED BY**: `tools/asdlc/tests/test_push.py` `test_a_commit_with_a_result_is_not_run_again`
 
-#### Scenario: A tree with changes proves no commit
+#### Scenario: A red run names the red jobs
 
-- **WHEN** a result is written while files are not committed
-- **THEN** it counts for no commit
-- **VERIFIED BY**: `tools/asdlc/tests/test_gate_stamp.py` `test_a_tree_with_changes_proves_no_commit`
+- **WHEN** a job of the run is red
+- **THEN** the push is refused and the hook names the job
+- **VERIFIED BY**: `tools/asdlc/tests/test_push.py` `test_a_red_run_refuses_the_push_and_names_the_red_jobs`
 
-#### Scenario: The run on the Mac writes no result
+#### Scenario: No run or no result is an error
 
-- **WHEN** `ci_local.sh` runs
-- **THEN** no result is written
-- **VERIFIED BY**: `tools/asdlc/tests/test_gate_stamp.py` `test_the_mac_run_writes_no_stamp`
+- **WHEN** Gitea starts no run of `ci`, or the run does not end in time
+- **THEN** the push is refused
+- **VERIFIED BY**: `tools/asdlc/tests/test_push.py` `test_no_run_or_no_result_is_an_error`
 
-#### Scenario: Documents need nothing
+#### Scenario: Changes that are not committed do not matter
 
-- **WHEN** a branch changes only documents
-- **THEN** the push passes without a result
-- **VERIFIED BY**: `tools/asdlc/tests/test_gate_stamp.py` `test_documents_need_nothing`
+- **WHEN** the tree has changes that are not committed
+- **THEN** the pushed commit is checked
+- **VERIFIED BY**: `tools/asdlc/tests/test_push.py` `test_changes_that_are_not_committed_do_not_matter`
 
-#### Scenario: A wip commit is a backup
+#### Scenario: main is refused
 
-- **WHEN** the subject of the pushed commit starts with wip
-- **THEN** the push passes without the gate and says so
-- **VERIFIED BY**: `tools/asdlc/tests/test_gate_stamp.py` `test_a_wip_commit_is_a_backup`
+- **WHEN** somebody pushes to `main`
+- **THEN** the push is refused, because `main` changes only through a pull request
+- **VERIFIED BY**: `tools/asdlc/tests/test_push.py` `test_main_is_refused`
+
+#### Scenario: Documents and backups need no run
+
+- **WHEN** a branch changes only documents, or the subject of its commit starts with wip
+- **THEN** the push passes and Gitea is not asked
+- **VERIFIED BY**: `tools/asdlc/tests/test_push.py` `test_documents_and_backups_need_no_run`
+
+#### Scenario: A push says what nothing checks
+
+- **WHEN** code of a unit changed without an OpenSpec change, or SQL or money changed
+- **THEN** the push goes on and prints a note, for the second one with the command that runs the tests with real stores
+- **VERIFIED BY**: `tools/asdlc/tests/test_push.py` `test_a_push_says_what_nothing_checks`
 
 #### Scenario: Only the Gitea of this machine takes an untested commit
 
 - **WHEN** an untested commit is pushed to `ci/agora` on a loopback address, to GitHub, and to a host that only starts like a loopback address
 - **THEN** only the first push passes
-- **VERIFIED BY**: `tools/asdlc/tests/test_gate_stamp.py` `test_only_the_gitea_of_this_machine_takes_an_untested_commit`
+- **VERIFIED BY**: `tools/asdlc/tests/test_push.py` `test_only_the_gitea_of_this_machine_takes_an_untested_commit`
 
-#### Scenario: Code without a change gets a note
+#### Scenario: A rewritten branch replaces the copy in Gitea
 
-- **WHEN** code of a unit changed and no OpenSpec change is in the branch
-- **THEN** the push passes and prints a note
-- **VERIFIED BY**: `tools/asdlc/tests/test_gate_stamp.py` `test_code_without_a_change_gets_a_note`
+- **WHEN** the branch was amended or rebased after its last run
+- **THEN** the hook replaces the branch in Gitea and waits for the new run
+- **VERIFIED BY**: `tools/asdlc/tests/test_push.py` `test_a_rewritten_branch_replaces_the_copy_in_gitea`
 
-#### Scenario: A branch can be deleted
+#### Scenario: The login is never shown
 
-- **WHEN** a branch is deleted on the remote
-- **THEN** the push passes
-- **VERIFIED BY**: `tools/asdlc/tests/test_gate_stamp.py` `test_a_branch_can_be_deleted`
+- **WHEN** the hook runs
+- **THEN** no argument and no output holds the password or the login header
+- **VERIFIED BY**: `tools/asdlc/tests/test_push.py` `test_the_login_is_never_in_the_arguments_or_the_output`
 
 #### Scenario: The install keeps a path that somebody set
 
 - **WHEN** the hooks are installed twice, and once while another hooks path is set
 - **THEN** the second run says nothing, and the other path stays with a warning
-- **VERIFIED BY**: `tools/asdlc/tests/test_gate_stamp.py` `test_the_install_keeps_a_path_that_somebody_set`
+- **VERIFIED BY**: `tools/asdlc/tests/test_push.py` `test_the_install_keeps_a_path_that_somebody_set`
 
-#### Scenario: A green run stamps the commit and opens GitHub
+### Requirement: A new worktree gets its dependencies
 
-- **WHEN** `push.py --github` sees a green run
-- **THEN** the commit gets `ci PASS`, is pushed to GitHub, and the address of the run is printed
-- **VERIFIED BY**: `tools/asdlc/tests/test_ci_push.py` `test_a_green_run_stamps_and_opens_github`
+The git hook `post-checkout` SHALL run `tools/devenv/worktree.sh` when `git worktree add` creates a worktree beside the main checkout. The script SHALL give it the node modules, the generated code and the Python environment of the e2e, and SHALL copy node modules only from a checkout with the same lock file and Go code only from one with the same contract. A worktree elsewhere, a clone and a change of branch SHALL start nothing. A failure SHALL leave the worktree and name the command.
 
-#### Scenario: Without the flag GitHub is left alone
+#### Scenario: Only a worktree beside the checkout is prepared
 
-- **WHEN** `push.py` runs without `--github` and the run is green
-- **THEN** nothing is pushed to GitHub
-- **VERIFIED BY**: `tools/asdlc/tests/test_ci_push.py` `test_without_the_flag_github_is_left_alone`
+- **WHEN** a worktree is added beside the main checkout, another one elsewhere, and a branch is changed
+- **THEN** only the first one is prepared
+- **VERIFIED BY**: `tools/asdlc/tests/test_worktree.py` `test_only_a_new_worktree_beside_the_checkout_is_prepared`
 
-#### Scenario: A red run names the red jobs
+#### Scenario: Generated code comes only from the same contract
 
-- **WHEN** a job of the run is red
-- **THEN** the command fails and names it, the commit gets no result and GitHub gets nothing
-- **VERIFIED BY**: `tools/asdlc/tests/test_ci_push.py` `test_a_red_run_writes_no_stamp_and_names_the_red_jobs`
+- **WHEN** another checkout holds Go code of the same contract, of another one, or of an unknown one
+- **THEN** it is copied in the first case and generated in the others
+- **VERIFIED BY**: `tools/asdlc/tests/test_worktree.py` `test_a_worktree_never_gets_the_go_stubs_of_another_contract`
 
-#### Scenario: No run or no result is an error
+#### Scenario: A failed preparation keeps the worktree
 
-- **WHEN** Gitea starts no run of `ci`, or the run does not end in time
-- **THEN** the command fails and the commit gets no result
-- **VERIFIED BY**: `tools/asdlc/tests/test_ci_push.py` `test_no_run_or_no_result_is_an_error`
-
-#### Scenario: A commit made during the run is not stamped
-
-- **WHEN** the checkout gets a new commit while the run goes
-- **THEN** the command fails and writes no result
-- **VERIFIED BY**: `tools/asdlc/tests/test_ci_push.py` `test_a_commit_made_during_the_run_is_not_stamped`
-
-#### Scenario: main and a changed tree are refused
-
-- **WHEN** the tree has changes, or the branch is `main`
-- **THEN** the command fails and pushes nothing
-- **VERIFIED BY**: `tools/asdlc/tests/test_ci_push.py` `test_main_and_a_dirty_tree_are_refused`
-
-#### Scenario: A rewritten branch replaces the copy in Gitea
-
-- **WHEN** the branch was amended or rebased after its last run
-- **THEN** the command replaces the branch in Gitea and waits for the new run
-- **VERIFIED BY**: `tools/asdlc/tests/test_ci_push.py` `test_a_rewritten_branch_replaces_the_copy_in_gitea`
-
-#### Scenario: The login is never shown
-
-- **WHEN** `push.py` runs
-- **THEN** no argument and no output holds the password or the login header
-- **VERIFIED BY**: `tools/asdlc/tests/test_ci_push.py` `test_the_login_is_never_in_the_arguments_or_the_output`
+- **WHEN** the script fails
+- **THEN** the worktree exists and the message names the command to run again
+- **VERIFIED BY**: `tools/asdlc/tests/test_worktree.py` `test_a_failed_preparation_keeps_the_worktree`

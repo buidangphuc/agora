@@ -18,7 +18,7 @@ Details of the plane: `infra/cluster/README.md` "Releases per context".
 | Promote to `staging` | `e2e/.venv/bin/python tools/devenv/deploy.py staging <context>...` writes what is healthy in `dev`, with the images built for `staging`, and runs the e2e of these services before it says `healthy` |
 | Switch an environment on or off | `e2e/.venv/bin/python tools/devenv/deploy.py <env> --running on\|off`, or the form `switch` |
 | Status | `make -C infra/cluster status` |
-| Smoke | `curl --cacert ~/.config/agora/tls/ca.crt https://api.dev.localtest.me/healthz` prints `ok`; the `@smoke` scenarios run with every release to `dev`, every promotion and on a preview (`agora_env.py preview e2e <id>`) |
+| Smoke | `curl --cacert ~/.config/agora/tls/ca.crt https://api.dev.localtest.me/healthz` prints `ok`; the `@smoke` scenarios run with every release to `dev` and every promotion |
 | Rollback | `e2e/.venv/bin/python tools/devenv/deploy.py <env> <context> --rollback`; it runs no e2e |
 
 `dev` runs with `ENV=local`, `staging` with `ENV=staging`, except `payment`, which runs there with `ENV=test` and the mock provider. Both run all services of the chart. `staging` is off at first; a deploy switches it on.
@@ -54,7 +54,7 @@ The run keeps no screenshots: its folder is deleted at the end. A feature env ke
 The tag is a content tag, `sha-<12 hex of the image id>`, and the name starts with the environment: `dev/agora-order`, `staging/agora-order`. A Go service has the same tag under both names, a web app has not. The release file in `ci/gitops` holds the tag of each service, the commit of the code and the commit of the settings.
 
 ## Before a release: order rules
-- An automatic release goes in the order `audit`, `identity`, `payment`, `shop`, the other contexts, `edge`, the apps. It never releases `platform`: when a database, a role or a topic is new, release `platform` by the form while the CI still builds, or the new service is refused.
+- An automatic release goes in the order `platform`, `audit`, `identity`, `payment`, `shop`, the other contexts, `edge`, the apps. `platform` is released only when its stores changed, for example with a new database, role or topic; when it fails, nothing after it is released.
 - A new required secret: it must be in the Secret `<service>-env` before the release. Name it in `secrets.keys`. `deploy.py` stops when a Go service requires a key that the environment does not give, and runs `infra/cluster/env-secrets.sh <env>`: it adds a missing Secret or key, stops at a key it cannot generate,
   and never changes a value that exists. A new kind of key needs a line in the script. A service with a database also needs `<service>-migrate`, the login of its migration Job; the same script creates it.
 - A setting that only `staging` uses: deploy the context to `dev` again, then promote it. The release in `dev` pins the settings of all environments.

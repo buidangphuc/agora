@@ -100,4 +100,4 @@ The network is `agora_default`.
 
 ## Dashboards
 
-`make dashboards-check` runs `infra/observability/check_dashboards.py`: Grafana dashboard and datasource rules (known datasource uids, `eval_dash` views only with `$__timeFilter`, no identity columns, ranges, refresh, `eval-db` limits and password reference); `PYTHON=` overrides `python3`. Unit tests: `cd infra/observability && python3 -m pytest tests -q`.
+The CI runs `infra/observability/check_dashboards.py`: Grafana dashboard and datasource rules (known datasource uids, `eval_dash` views only with `$__timeFilter`, no identity columns, ranges, refresh, `eval-db` limits and password reference). Unit tests: `cd infra/observability && python3 -m pytest tests -q`.

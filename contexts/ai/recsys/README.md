@@ -279,7 +279,7 @@ exits 2 as written.
 | `make test` | full pytest; Spark-gated tests skip without PySpark and run in the image |
 | `make eval` | `python -m recsys.evals` offline evaluation CLI on built-in sample interactions |
 
-The gate (`UNITS=recsys tools/asdlc/ci_local.sh python`, Python 3.10): `uv sync --frozen --all-extras`,
+The CI (`checks` in `contexts/ai/ci.yaml`, Python 3.11): `uv sync --frozen --all-extras`,
 then `make compile`, `make lint`, `make check-env`, `make test-host`, `make eval`. Run those five
 locally before pushing.
 

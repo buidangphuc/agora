@@ -26,26 +26,16 @@ code and never fork/duplicate a message into a service to "fix it locally".
    field numbers** (never reuse/renumber). Keep it additive when you can.
    → verify: the edit is under `contracts`, nowhere else.
 
-2. **Lint + breaking-check + generate.**
+2. **Generate.** Every consumer reads `contracts` in place (ADR-0021); there are no copies to update.
    ```bash
-   make contract-proto   # buf lint + breaking check + buf generate (Go into packages/go/gen; python, ts, jvm into contracts/gen)
-   make contract-lint    # lint only
-   make contract-check   # lint, breaking check and dashboards
-   ```
-   → verify: lint passes; if `buf breaking` flags something, either make it additive
-   or confirm the coordinated breaking rollout with the user.
-
-3. **Regenerate in each consuming unit.** Every consumer reads `contracts` in place (ADR-0021);
-   there are no copies to update. For every consumer found in step 0:
-   ```bash
-   make proto                          # at the root: the one shared Go package, packages/go/gen, for every Go unit
-   (cd apps/buyer && npm run proto) # any one app, for all three (shared package packages/web/contract)
-   make -C contexts/ai/ai proto
+   make proto          # Go for every unit, TypeScript for the three apps; ai generates its own before its tests
    ```
    The Go template covers every package. An app that starts to use a package needs it, and the packages it imports,
    under `paths` in `packages/web/contract/buf.gen.yaml`; `ai` needs it in `PACKAGES` of `scripts/gen_proto.py`.
-   → verify: `e2e/.venv/bin/python tools/asdlc/repo_doctor.py` reports no second `.proto` copy;
-   `contracts/consumer_codegen_test.sh` builds every consumer.
+   → verify: `contracts/consumer_codegen_test.sh` builds every consumer.
+
+3. **Lint and breaking check** run in the CI of `contracts`; to look before: `(cd contracts && buf lint)`.
+   → if `buf breaking` flags something, either make it additive or confirm the coordinated breaking rollout with the user.
 
 4. **Update call sites.** Adjust handlers/clients that use the new/changed field or
    RPC. New RPCs that expose or mutate protected data need a `RequireScopes` gate in

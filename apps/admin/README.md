@@ -91,7 +91,7 @@ Local stack (from the repo root; the gateway has no `depends_on` link, so start 
 docker compose up --build admin gateway   # plus the services the screen needs
 ```
 
-Gate: `UNITS=admin tools/asdlc/ci_local.sh web` (`npm run proto`, `check`, `build`; with `--docker-tools` also a `docker build` from the repository root).
+Checks: `npm run check`, which the CI runs; `npm run build` runs with the image after the merge.
 
 ## 4. Spec and verification
 

@@ -72,7 +72,7 @@ class SyncGrpcPeers(unittest.TestCase):
                 self.assertEqual(len(found), 1)
                 peers = [p["podSelector"]["matchLabels"]["app"] for r in found[0]["spec"]["ingress"] for p in r["from"]]
                 self.assertEqual(peers, allowed)
-                self.assertEqual(render_policies(svc, "-f", str(ROOT / "envs/e2e.yaml")), [])
+                self.assertEqual(render_policies(svc, "-f", str(ROOT / "envs/common.yaml"), "--set", "secrets.enabled=true"), [])
 
     def test_ai_renders_exactly_its_ingress_allow_list(self):
         found = render_policies("ai")

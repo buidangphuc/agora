@@ -80,7 +80,7 @@ npm run dev          # http://localhost:3001
 
 The tests need Node >= 22.12 (vitest 5, jsdom 26, the versions `packages/web` uses).
 
-Gate: `UNITS=seller tools/asdlc/ci_local.sh web` (`npm run proto`, `check`, `build`; with `--docker-tools` also a `docker build` from the repository root).
+Checks: `npm run check`, which the CI runs; `npm run build` runs with the image after the merge.
 
 ## 7. Spec and verification
 

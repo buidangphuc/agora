@@ -116,7 +116,7 @@ def test_the_cluster_address_of_gitea_stays():
     sources = []
     for path in [*(CLUSTER / "argocd").glob("*.yaml"), *(ROOT / "infra/gitops").glob("*/appset-*.yaml")]:
         sources += re.findall(r"repoURL: (http://\S+gitops\.git)", path.read_text())
-    assert len(sources) > 5 and set(sources) == {"http://gitea-http.gitea.svc.cluster.local:3000/ci/gitops.git"}
+    assert sources and set(sources) == {"http://gitea-http.gitea.svc.cluster.local:3000/ci/gitops.git"}
 
 
 def test_the_password_is_generated_once_and_never_shown(hosted, monkeypatch, capfd):

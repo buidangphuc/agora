@@ -36,7 +36,6 @@ def repo(world, steps, monkeypatch):  # noqa: F811
     gitea.publish(world)
     monkeypatch.setattr(deploy, "running", lambda: True)
     monkeypatch.setattr(pipeline, "BORROWED", INPUTS)
-    monkeypatch.setattr(pipeline, "PLATFORM_MODE", "auto")
     return world
 
 
@@ -96,10 +95,9 @@ def test_a_red_context_keeps_its_last_build_and_stops_no_other(repo, steps, monk
     assert auto(repo) == ["audit"]
 
 
-def test_only_dev_is_released_by_itself_and_never_its_stores():
+def test_only_dev_is_released_by_itself():
     for env, wanted in (("dev", "auto"), ("staging", "manual")):
         assert {pipeline.mode(ROOT, name, env) for name in pipeline.contexts(ROOT, env)} == {wanted}
-        assert pipeline.mode(ROOT, deploy.PLATFORM, env) == "manual"
 
 
 def test_only_changed_contexts_are_released(repo):
@@ -151,11 +149,6 @@ def test_a_manual_context_waits_for_the_form(repo, monkeypatch, capsys):
     assert auto(repo) == ["platform", "audit", "edge"]
     assert "growth waits for the form" in capsys.readouterr().out
     assert released(repo, lambda: deploy.deploy("dev", ["growth"], root=repo)) == ["growth"]
-    monkeypatch.setattr(pipeline, "PLATFORM_MODE", "manual")
-    (repo / "infra/gitops/platform/pg.yaml").write_text("a: 2\n")
-    save(repo)
-    assert auto(repo) == []
-    assert "platform waits for the form" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("how", ["rollback", "failure"])
@@ -376,7 +369,6 @@ def test_a_context_that_uses_another_context_is_refused(repo, monkeypatch):
 
 
 def test_the_repository_passes_its_own_check():
-    assert "tools/devenv/pipeline.py check" in (ROOT / "tools/asdlc/ci_local.sh").read_text()
     done = subprocess.run([sys.executable, "tools/devenv/pipeline.py", "check"], cwd=ROOT, capture_output=True, text=True)
     assert done.returncode == 0, done.stdout + done.stderr
 

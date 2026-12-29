@@ -138,32 +138,6 @@ with a message when something is missing, the database is unreachable or dirty, 
 - **THEN** it returns an error
 - **VERIFIED BY**: `packages/go/cmd/migrate` `TestAStoppedRunIsNotASuccess`
 
-### Requirement: One image recipe builds the migrations of a context
-
-`infra/docker/migrations.Dockerfile` SHALL build `agora-<context>-migrations` from the runner and the folder named by the build argument `UNIT`
-(`contexts/<context>/migrations`), without its `*.down.sql` files, which are for tests only. The image SHALL run as a non-root user, hold nothing else and take the name of the unit as its argument. A change of the
-recipe or of the database bootstrap SHALL select every Go unit, and a change of the bootstrap SHALL also run the tests of `packages/go`, which prove its roles.
-
-#### Scenario: The migration image holds the runner and the SQL of one context
-- **WHEN** the recipe and its allow-list are read
-- **THEN** the final image runs as non-root, starts `/migrate`, and copies only the runner and the folder in `UNIT`; without `UNIT` the build fails
-- **VERIFIED BY**: `tools/asdlc/tests/test_root_go_module.py` `test_a_migration_image_holds_the_runner_and_the_sql_of_one_context`
-
-#### Scenario: The migration image holds no down file
-- **WHEN** the allow-list of the recipe is read
-- **THEN** it leaves every `*.down.sql` out of the build
-- **VERIFIED BY**: `tools/asdlc/tests/test_root_go_module.py` `test_a_migration_image_leaves_the_down_files_out`
-
-#### Scenario: A changed recipe selects every Go unit
-- **WHEN** the recipe, its allow-list or the bootstrap script changes
-- **THEN** every Go unit is selected
-- **VERIFIED BY**: `tools/asdlc/tests/test_units.py` `test_the_recipe_and_the_roles_of_migrations_select_every_go_unit`
-
-#### Scenario: A changed bootstrap runs the tests of its roles
-- **WHEN** the bootstrap script of compose changes and the `go` job picks what to test
-- **THEN** the tests of `packages/go` run
-- **VERIFIED BY**: `tools/asdlc/tests/test_ci_local_units.py` `test_the_shared_go_packages_are_tested_when_the_root_module_changes`
-
 ### Requirement: Each service database has three roles
 
 The database bootstrap SHALL create `<unit>_owner` without login, `<unit>_migrator` and `<unit>_app` for each database. `<unit>_migrator` SHALL act as
@@ -210,3 +184,24 @@ and a new one with a lower number than an existing one.
 - **WHEN** a merged migration is edited, renamed or deleted, or a new one has a lower number
 - **THEN** the check fails and names the file
 - **VERIFIED BY**: `tools/asdlc/tests/test_sql_check.py` `test_an_edited_or_out_of_order_file_is_refused`
+
+### Requirement: One recipe builds the migration image of a context
+
+`infra/docker/migrations.Dockerfile` SHALL build `agora-<context>-migrations` from the runner and the folder named by the build argument `UNIT`
+(`contexts/<context>/migrations`), without its `*.down.sql` files, which are for tests only. The image SHALL run as a non-root user, hold nothing else and take the name of the unit as its argument. A change of the
+recipe or of the database bootstrap SHALL select every Go unit, and a change of the bootstrap SHALL also run the tests of `packages/go`, which prove its roles.
+
+#### Scenario: The migration image holds the runner and the SQL of one context
+- **WHEN** the recipe and its allow-list are read
+- **THEN** the final image runs as non-root, starts `/migrate`, and copies only the runner and the folder in `UNIT`; without `UNIT` the build fails
+- **VERIFIED BY**: `tools/asdlc/tests/test_root_go_module.py` `test_a_migration_image_holds_the_runner_and_the_sql_of_one_context`
+
+#### Scenario: The migration image holds no down file
+- **WHEN** the allow-list of the recipe is read
+- **THEN** it leaves every `*.down.sql` out of the build
+- **VERIFIED BY**: `tools/asdlc/tests/test_root_go_module.py` `test_a_migration_image_leaves_the_down_files_out`
+
+#### Scenario: A changed recipe selects every Go unit
+- **WHEN** the recipe, its allow-list or the bootstrap script changes
+- **THEN** every Go unit is selected
+- **VERIFIED BY**: `tools/asdlc/tests/test_units.py` `test_the_recipe_and_the_roles_of_migrations_select_every_go_unit`

@@ -145,8 +145,8 @@ def test_documents_and_backups_need_no_run(clone, message, file, monkeypatch):
 
 @pytest.mark.parametrize("file, note", [
     ("contexts/shop/a.go", "without an OpenSpec change"),
-    ("contexts/shop/migrations/shop/2_a.up.sql", "make test UNIT"),
-    ("contexts/payment/payment/a.go", "make test UNIT"),
+    ("contexts/shop/migrations/shop/2_a.up.sql", "make check UNIT"),
+    ("contexts/payment/payment/a.go", "make check UNIT"),
 ])
 def test_a_push_says_what_nothing_checks(clone, api, capsys, file, note):
     clone.commit("fix: x", file)

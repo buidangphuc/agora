@@ -8,7 +8,7 @@ description: Detect when the layers of this repository have drifted out of sync 
 This repository has many layers that must agree: **service dirs ↔ docker-compose ↔
 AGENTS.md port table ↔ `units.yaml` ↔ gitops**, **proto contract ↔ generated code ↔ each
 consumer**, **OpenSpec scenarios ↔ FEATURES.yaml ↔ e2e**, **plan write-sets ↔
-LOCK.md**. Each has its own tool; nothing checks them *together*. This skill runs
+plan**. Each has its own tool; nothing checks them *together*. This skill runs
 one coherence sweep and reports every drift with a fix pointer. It does not fix —
 it reports; you (or the right skill) fix.
 
@@ -23,7 +23,7 @@ it reports; you (or the right skill) fix.
 
 1. **Static structural drift (always; no toolchain needed).**
    ```bash
-   e2e/.venv/bin/python tools/asdlc/units.py --check          # map against the tree, counts against tools/asdlc/floor.yaml
+   e2e/.venv/bin/python tools/asdlc/units.py --check          # map against the tree
    e2e/.venv/bin/python tools/asdlc/repo_doctor.py --root .   # or any python3 with PyYAML
    e2e/.venv/bin/python tools/devenv/pipeline.py check        # ci.yaml of every context, no code of another context
    e2e/.venv/bin/python -m pytest -q infra/gitops/tests/test_environments.py   # both environments run every service, with all settings
@@ -63,12 +63,6 @@ it reports; you (or the right skill) fix.
    - `auth-scope-reviewer` — every new/changed RPC has a `RequireScopes` gate; no
      verifier outside the gateway; principal not spoofable.
    → any BLOCKING finding = a boundary drifted from AGENTS.md §3/§4.
-
-5. **Plan drift (when a `plans/<id>/` exists).**
-   ```bash
-   e2e/.venv/bin/python tools/asdlc/validate_plan.py plans/<id>
-   ```
-   → write-set overlap, unlocked spec, or `[UNRESOLVED]` left behind.
 
 ## Output — one report
 Summarize as a table: **Layer | Status (✅/⚠️/❌) | Drift | Fix**. Lead with any ❌

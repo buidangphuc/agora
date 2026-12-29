@@ -182,7 +182,7 @@ differs from the release before the current one, because a rollback does not und
 
 ### Requirement: Each context says how it is released
 
-A context with settings in an environment SHALL have a `ci.yaml` beside its code with `auto` or `manual` for that environment. `staging` SHALL accept only `manual`. `platform` has no such file and SHALL be `manual`. The gate SHALL refuse a missing
+A context with settings in an environment SHALL have a `ci.yaml` beside its code with `auto` or `manual` for that environment. `staging` SHALL accept only `manual`. `platform` has no such file and SHALL be `auto` for `dev`. The CI SHALL refuse a missing
 file, an unknown key, environment or value, and code of a context that uses a path of another context. Files that already do so are listed, and the list SHALL
 only shrink.
 
@@ -200,7 +200,7 @@ only shrink.
 
 #### Scenario: The repository passes its own check
 
-- **WHEN** the gate runs its `repo` job
+- **WHEN** the CI runs its job `repo`
 - **THEN** the check runs on the `ci.yaml` files of the repository and finds nothing
 - **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_the_repository_passes_its_own_check`
 
@@ -942,83 +942,6 @@ before it creates a key of a service. The Secret of `identity` SHALL hold the se
 - **THEN** only `identity` names the keys of the seed, in each environment, and no shared service file names them
 - **VERIFIED BY**: `infra/gitops/tests/test_environments.py` `test_the_admin_seed_is_named_by_the_environments_only`
 
-### Requirement: An environment runs every service of the shop
-
-Each environment SHALL run every chart service of `units.yaml` with OpenSearch, MinIO, Valkey and Flipt beside Postgres and Redpanda. Machine learning, evaluation and monitoring stay out. Every store SHALL keep its data on a claim, have one writer and a memory limit. Credentials of a store SHALL be generated once and shared only with the services that read it.
-All public addresses, build addresses, CORS origins and links SHALL name the https hosts of the same environment; uploads go to `storage.<env>.localtest.me`.
-
-#### Scenario: Public storage host
-
-- **WHEN** the stores of an environment include MinIO
-- **THEN** one https Ingress `storage.<env>.localtest.me` with a 12m body size points to minio:9000, and it writes no access log, because its addresses hold signatures
-- **VERIFIED BY**: `infra/gitops/tests/test_stores_chart.py` `test_only_minio_has_a_public_host_and_it_is_the_one_of_the_namespace`
-
-#### Scenario: Stores are safe on a claim and bounded
-
-- **WHEN** opensearch, minio, valkey or flipt is rendered
-- **THEN** each has one claim, strategy Recreate, a ready probe and a memory limit
-- **VERIFIED BY**: `infra/gitops/tests/test_stores_chart.py` `test_every_store_has_one_writer_a_ready_probe_and_a_memory_limit`
-
-#### Scenario: MinIO buckets
-
-- **WHEN** the init Job runs
-- **THEN** an object of listing-images can be read without a login but the bucket cannot be listed, and kyc-documents is private and encrypted
-- **VERIFIED BY**: `infra/gitops/tests/test_stores_chart.py` `test_minio_has_the_buckets_of_compose`
-
-#### Scenario: No fixed MinIO login
-
-- **WHEN** MinIO and its init Job start
-- **THEN** both read Secret minio-credentials and the manifest holds no minioadmin
-- **VERIFIED BY**: `infra/gitops/tests/test_stores_chart.py` `test_minio_takes_its_credentials_from_the_secret`
-
-#### Scenario: Shared storage credentials
-
-- **WHEN** env-secrets.sh runs twice for an environment with MinIO
-- **THEN** STORAGE_ACCESS_KEY and STORAGE_SECRET_KEY equal the MinIO login, the other new keys are generated, nothing is printed and the second run changes nothing
-- **VERIFIED BY**: `infra/gitops/tests/test_environments.py` `test_the_services_and_minio_share_the_generated_credentials`
-
-#### Scenario: Environment without MinIO
-
-- **WHEN** stores.yaml does not list MinIO
-- **THEN** no minio-credentials Secret is made, and a service that asks for STORAGE_* is refused by name
-- **VERIFIED BY**: `infra/gitops/tests/test_environments.py` `test_an_environment_without_minio_gets_no_credentials_for_it`
-
-#### Scenario: Preview MinIO
-
-- **WHEN** db-secrets.sh runs for an e2e-* namespace
-- **THEN** minio-credentials holds the login of compose and a generated KMS key; an agora-* namespace gets none from this script
-- **VERIFIED BY**: `infra/gitops/tests/test_dev_environment.py` `test_the_minio_of_a_preview_has_the_credentials_of_compose`
-
-#### Scenario: Ingress snippets are installed
-
-- **WHEN** bootstrap.sh runs twice
-- **THEN** both runs apply the same manifest, with the snippet ConfigMap and the --default-ssl-certificate argument
-- **VERIFIED BY**: `infra/gitops/tests/test_handoff_log_redaction_manifests.py` `test_the_controller_gets_the_snippets_in_the_same_apply`
-
-#### Scenario: Search without the model server
-
-- **WHEN** search is rendered for dev
-- **THEN** hybrid search is off and the reranker is not turned on
-- **VERIFIED BY**: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_search_runs_without_the_model_server`
-
-#### Scenario: Mock data only for payment
-
-- **WHEN** the committed settings are read
-- **THEN** only the payment files of dev and staging name MOCK_DATA, with the value payment-provider
-- **VERIFIED BY**: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_no_deployed_manifest_sets_reflection_or_mock_data`
-
-#### Scenario: Public https hosts agree
-
-- **WHEN** apps, gateway, notification, listing and verification are rendered for dev and staging
-- **THEN** build addresses, CORS origins, cookie setting, mail link and storage addresses all name the https hosts of the same environment
-- **VERIFIED BY**: `infra/gitops/tests/test_frontend_cookie_secure_manifests.py` `test_every_address_is_the_https_host_of_its_environment`
-
-#### Scenario: Hand-over between apps
-
-- **WHEN** buyer and seller are rendered for dev and staging
-- **THEN** each pod knows its own https origin, which the hand-over compares with the Origin header
-- **VERIFIED BY**: `infra/gitops/tests/test_frontend_cookie_secure_manifests.py` `test_the_hand_over_accepts_the_origin_of_its_own_host`
-
 ### Requirement: The browser of a buyer calls the gateway on the host of the buyer app
 
 The session and the consent of a buyer are cookies of the host of the buyer app and SHALL NOT be sent to another host. So the ingress of `buyer` SHALL lead exactly `/api/track` and `/api/events/live` to `gateway`, and the buyer app of an environment SHALL be built with its own host as the
@@ -1036,12 +959,54 @@ address that its browser code calls. Every other path of that host SHALL stay wi
 - **THEN** the browser code of `buyer` calls the host of `buyer`, and that of `seller` and `admin` the host of `gateway`
 - **VERIFIED BY**: `infra/gitops/tests/test_frontend_cookie_secure_manifests.py` `test_every_address_is_the_https_host_of_its_environment`
 
-### Requirement: A merge releases its changed contexts
+### Requirement: Staging is the environment before production
+
+`staging` SHALL run the stores and the services of `dev`, in the namespace `agora-staging`, with `ENV` `staging`, its own hosts under `staging.localtest.me` and its own generated Secrets.
+It SHALL have no mock data, except `payment`, which runs with `ENV` `test` and the mock payment provider, because the strict mode refuses it and no real provider exists. Its first state SHALL be off. It SHALL have the gateway limits and the short time windows of the e2e stack on compose, and `dev` SHALL have the same ones, so that e2e can run in both. It SHALL stay off except while a deploy to production is prepared. The stores of every environment SHALL keep their data on claims.
+No pod of an environment SHALL be able to use a Secret of another one.
+
+#### Scenario: Staging is strict
+
+- **WHEN** the services of `staging` are rendered
+- **THEN** they are those of `dev`, every container and Job except those of `payment` has `ENV` `staging` and no mock data, none has reflection or a value of the seed, and the first state is off
+- **VERIFIED BY**: `infra/gitops/tests/test_environments.py` `test_staging_is_strict_and_has_no_mock_data`
+
+#### Scenario: The stores of an environment keep their data on claims
+
+- **WHEN** the stores of each environment are rendered
+- **THEN** each one mounts a claim of its own manifest, and none keeps data in a volume of the pod
+- **VERIFIED BY**: `infra/gitops/tests/test_environments.py` `test_the_stores_of_an_environment_keep_their_data_on_claims`
+
+#### Scenario: A pod uses only Secrets of its own environment
+
+- **WHEN** the services and stores of every environment are rendered, and the Secrets of every environment are generated
+- **THEN** every Secret that a pod names is one of its own namespace, no object is in another namespace, and no object grants rights on the cluster
+- **VERIFIED BY**: `infra/gitops/tests/test_environments.py` `test_a_pod_uses_only_secrets_of_its_own_environment`
+
+#### Scenario: Staging shares no secret with dev
+
+- **WHEN** the secrets script runs for `dev` and for `staging`
+- **THEN** no value of `staging` equals a value of `dev` except the switch `SEED_ADMIN_ENABLED`, so the admin of `staging` has a password of its own
+- **VERIFIED BY**: `infra/gitops/tests/test_environments.py` `test_staging_shares_no_secret_with_dev`
+
+#### Scenario: Staging is never released automatically
+
+- **WHEN** a `ci.yaml` says `auto` for `staging`, or an automatic run is started for it
+- **THEN** both are refused, and nothing is released
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_staging_is_never_released_automatically`
+
+#### Scenario: Dev and staging have the limits and windows of the e2e
+
+- **WHEN** the services of `staging` and of `dev` are rendered
+- **THEN** in both the rate limits equal those of compose and the windows of identity, listing, order, payment and the search indexer those of `e2e/compose/standing.yaml`
+- **VERIFIED BY**: `infra/gitops/tests/test_environments.py` `test_dev_and_staging_have_the_limits_and_windows_of_the_e2e`
+
+### Requirement: A merge releases the stores and contexts that it changed
 
 After the CI of a merge, `pipeline.py auto <env>` SHALL release every `auto` context whose code or settings changed after the newest commit that was tried in that environment, one after
 another. A context without a green build SHALL be named and left as it is, which is no error of this run, because the CI is red for it. A context that failed SHALL wait for a newer change, and one that was rolled back for a
 change that is merged after the rollback. A release that was interrupted SHALL be started again. One context that fails
-SHALL NOT keep another from its release, and SHALL make the run fail. `auto` SHALL be allowed for `dev` only; `platform` SHALL stay `manual`. One run SHALL be followed by one e2e of all contexts that it released ("A release to dev is followed by its e2e" of `release-e2e`).
+SHALL NOT keep another from its release, and SHALL make the run fail. `auto` SHALL be allowed for `dev` only. `platform` SHALL be released first when its stores changed, and nothing after it when it fails. One run SHALL be followed by one e2e of all contexts that it released ("A release to dev is followed by its e2e" of `release-e2e`).
 
 #### Scenario: Only changed contexts are released
 
@@ -1091,11 +1056,11 @@ SHALL NOT keep another from its release, and SHALL make the run fail. `auto` SHA
 - **THEN** an automatic run says so and ends without an error, a deploy or rollback fails, and nothing is written
 - **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_without_the_environment_nothing_is_released`
 
-#### Scenario: Only dev is released by itself and never its stores
+#### Scenario: Only dev is released by itself
 
 - **WHEN** the `ci.yaml` files of the repository are read
-- **THEN** every context is `auto` for `dev` and `manual` for `staging`, and `platform` is `manual` in both
-- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_only_dev_is_released_by_itself_and_never_its_stores`
+- **THEN** every context is `auto` for `dev` and `manual` for `staging`
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_only_dev_is_released_by_itself`
 
 #### Scenario: An automatic run has one e2e for what it released
 
@@ -1103,44 +1068,73 @@ SHALL NOT keep another from its release, and SHALL make the run fail. `auto` SHA
 - **THEN** each run has one e2e of the contexts it released, the run fails and names both faults, and the healthy release stays
 - **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_an_automatic_run_has_one_e2e_for_the_contexts_it_released`
 
-### Requirement: Staging is the environment before production
+### Requirement: Each environment runs every service of the shop
 
-`staging` SHALL run the stores and the services of `dev`, in the namespace `agora-staging`, with `ENV` `staging`, its own hosts under `staging.localtest.me` and its own generated Secrets.
-It SHALL have no mock data, except `payment`, which runs with `ENV` `test` and the mock payment provider, because the strict mode refuses it and no real provider exists. Its first state SHALL be off. It SHALL have the gateway limits and the short time windows of the e2e stack on compose, and `dev` SHALL have the same ones, so that e2e can run in both. It SHALL stay off except while a deploy to production is prepared. The stores of every environment SHALL keep their data on claims.
-No pod of an environment SHALL be able to use a Secret of another one.
+Each environment SHALL run every chart service of `units.yaml` with OpenSearch, MinIO, Valkey and Flipt beside Postgres and Redpanda. Machine learning, evaluation and monitoring stay out. Every store SHALL keep its data on a claim, have one writer and a memory limit. Credentials of a store SHALL be generated once and shared only with the services that read it.
+All public addresses, build addresses, CORS origins and links SHALL name the https hosts of the same environment; uploads go to `storage.<env>.localtest.me`.
 
-#### Scenario: Staging is strict
+#### Scenario: Public storage host
 
-- **WHEN** the services of `staging` are rendered
-- **THEN** they are those of `dev`, every container and Job except those of `payment` has `ENV` `staging` and no mock data, none has reflection or a value of the seed, and the first state is off
-- **VERIFIED BY**: `infra/gitops/tests/test_environments.py` `test_staging_is_strict_and_has_no_mock_data`
+- **WHEN** the stores of an environment include MinIO
+- **THEN** one https Ingress `storage.<env>.localtest.me` with a 12m body size points to minio:9000, and it writes no access log, because its addresses hold signatures
+- **VERIFIED BY**: `infra/gitops/tests/test_stores_chart.py` `test_only_minio_has_a_public_host_and_it_is_the_one_of_the_namespace`
 
-#### Scenario: The stores of an environment keep their data on claims
+#### Scenario: Stores are safe on a claim and bounded
 
-- **WHEN** the stores of each environment are rendered
-- **THEN** each one mounts a claim of its own manifest, and none keeps data in a volume of the pod
-- **VERIFIED BY**: `infra/gitops/tests/test_environments.py` `test_the_stores_of_an_environment_keep_their_data_on_claims`
+- **WHEN** opensearch, minio, valkey or flipt is rendered
+- **THEN** each has one claim, strategy Recreate, a ready probe and a memory limit
+- **VERIFIED BY**: `infra/gitops/tests/test_stores_chart.py` `test_every_store_has_one_writer_a_ready_probe_and_a_memory_limit`
 
-#### Scenario: A pod uses only Secrets of its own environment
+#### Scenario: MinIO buckets
 
-- **WHEN** the services and stores of every environment are rendered, and the Secrets of every environment are generated
-- **THEN** every Secret that a pod names is one of its own namespace, no object is in another namespace, and no object grants rights on the cluster
-- **VERIFIED BY**: `infra/gitops/tests/test_environments.py` `test_a_pod_uses_only_secrets_of_its_own_environment`
+- **WHEN** the init Job runs
+- **THEN** an object of listing-images can be read without a login but the bucket cannot be listed, and kyc-documents is private and encrypted
+- **VERIFIED BY**: `infra/gitops/tests/test_stores_chart.py` `test_minio_has_the_buckets_of_compose`
 
-#### Scenario: Staging shares no secret with dev
+#### Scenario: No fixed MinIO login
 
-- **WHEN** the secrets script runs for `dev` and for `staging`
-- **THEN** no value of `staging` equals a value of `dev` except the switch `SEED_ADMIN_ENABLED`, so the admin of `staging` has a password of its own
-- **VERIFIED BY**: `infra/gitops/tests/test_environments.py` `test_staging_shares_no_secret_with_dev`
+- **WHEN** MinIO and its init Job start
+- **THEN** both read Secret minio-credentials and the manifest holds no minioadmin
+- **VERIFIED BY**: `infra/gitops/tests/test_stores_chart.py` `test_minio_takes_its_credentials_from_the_secret`
 
-#### Scenario: Staging is never released automatically
+#### Scenario: Shared storage credentials
 
-- **WHEN** a `ci.yaml` says `auto` for `staging`, or an automatic run is started for it
-- **THEN** both are refused, and nothing is released
-- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_staging_is_never_released_automatically`
+- **WHEN** env-secrets.sh runs twice for an environment with MinIO
+- **THEN** STORAGE_ACCESS_KEY and STORAGE_SECRET_KEY equal the MinIO login, the other new keys are generated, nothing is printed and the second run changes nothing
+- **VERIFIED BY**: `infra/gitops/tests/test_environments.py` `test_the_services_and_minio_share_the_generated_credentials`
 
-#### Scenario: Dev and staging have the limits and windows of the e2e
+#### Scenario: Environment without MinIO
 
-- **WHEN** the services of `staging` and of `dev` are rendered
-- **THEN** in both the rate limits equal those of compose and the windows of identity, listing, order, payment and the search indexer those of `e2e/compose/standing.yaml`
-- **VERIFIED BY**: `infra/gitops/tests/test_environments.py` `test_dev_and_staging_have_the_limits_and_windows_of_the_e2e`
+- **WHEN** stores.yaml does not list MinIO
+- **THEN** no minio-credentials Secret is made, and a service that asks for STORAGE_* is refused by name
+- **VERIFIED BY**: `infra/gitops/tests/test_environments.py` `test_an_environment_without_minio_gets_no_credentials_for_it`
+
+#### Scenario: Ingress snippets are installed
+
+- **WHEN** bootstrap.sh runs twice
+- **THEN** both runs apply the same manifest, with the snippet ConfigMap and the --default-ssl-certificate argument
+- **VERIFIED BY**: `infra/gitops/tests/test_handoff_log_redaction_manifests.py` `test_the_controller_gets_the_snippets_in_the_same_apply`
+
+#### Scenario: Search without the model server
+
+- **WHEN** search is rendered for dev
+- **THEN** hybrid search is off and the reranker is not turned on
+- **VERIFIED BY**: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_search_runs_without_the_model_server`
+
+#### Scenario: Mock data only for payment
+
+- **WHEN** the committed settings are read
+- **THEN** only the payment files of dev and staging name MOCK_DATA, with the value payment-provider
+- **VERIFIED BY**: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_no_deployed_manifest_sets_reflection_or_mock_data`
+
+#### Scenario: Public https hosts agree
+
+- **WHEN** apps, gateway, notification, listing and verification are rendered for dev and staging
+- **THEN** build addresses, CORS origins, cookie setting, mail link and storage addresses all name the https hosts of the same environment
+- **VERIFIED BY**: `infra/gitops/tests/test_frontend_cookie_secure_manifests.py` `test_every_address_is_the_https_host_of_its_environment`
+
+#### Scenario: Hand-over between apps
+
+- **WHEN** buyer and seller are rendered for dev and staging
+- **THEN** each pod knows its own https origin, which the hand-over compares with the Origin header
+- **VERIFIED BY**: `infra/gitops/tests/test_frontend_cookie_secure_manifests.py` `test_the_hand_over_accepts_the_origin_of_its_own_host`

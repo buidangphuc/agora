@@ -69,7 +69,7 @@ make check UNIT=contexts/audit/audit      # go vet, golangci-lint, tests, .env.e
 make tidy       # go mod tidy
 ```
 
-`make check` is the gate of this unit; `tools/asdlc/ci_local.sh go` runs the suites of the changed Go units. Store and app tests run against a Postgres testcontainer; `make check` sets `GO_SDK_REQUIRE_DOCKER=1`, so they fail instead of skipping when Docker is missing.
+`make check` runs the checks of this unit with real stores; the CI runs them without. Store and app tests run against a Postgres testcontainer; `make check` sets `GO_SDK_REQUIRE_DOCKER=1`, so they fail instead of skipping when Docker is missing.
 
 ## Spec and verification
 

@@ -80,7 +80,6 @@ profiles:
       high: 1
     reviewers:                   # who must review at each gate
       spec: [spec-quality-reviewer]
-      task: [task-reviewer]
       feature: [feature-reviewer]
       release: [feature-reviewer, human]
   team:
@@ -91,6 +90,5 @@ profiles:
       high: 2
     reviewers:
       spec: [spec-quality-reviewer, human]
-      task: [task-reviewer]
       feature: [feature-reviewer, human]
       release: [feature-reviewer, human]

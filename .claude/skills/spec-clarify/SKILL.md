@@ -1,6 +1,6 @@
 ---
 name: spec-clarify
-description: Before an OpenSpec change is locked, find the ambiguities that would make its e2e tests guessable (missing trigger or actor, unmeasurable outcome, missing error or permission case, unclear data classification), ask the human at most 8 numbered questions with a suggested default each, and record the answers in the change's design.md "Clarifications" section. Use after team-spec-author / spec-quality-reviewer and before the human lock (initiative-plan step 4d), or whenever a change "looks done" but its scenarios could be tested two ways.
+description: Before an OpenSpec change is built, find the ambiguities that would make its e2e tests guessable (missing trigger or actor, unmeasurable outcome, missing error or permission case, unclear data classification), ask the human at most 8 numbered questions with a suggested default each, and record the answers in the change's design.md "Clarifications" section. Use after spec-quality-reviewer and before the build, or whenever a change "looks done" but its scenarios could be tested two ways.
 allowed-tools: Bash, Read, Edit, Write, Glob, Grep
 license: MIT
 metadata:
@@ -53,7 +53,7 @@ answers them. This skill never edits `specs/**` or `proposal.md` without an answ
        Suggested default: <concrete answer + one-line rationale from repo evidence>
    ```
    More than 8 real questions means the change is under-specified: say so, ask the 8 that
-   unblock the most scenarios, and recommend sending the change back to team-spec-author.
+   unblock the most scenarios, and recommend sending the change back to its author.
 5. **STOP — human answers.** Present the list and wait. Accept "default" per question. A
    question left unanswered stays open; never treat silence as the default.
 6. **Record answers** in `openspec/changes/<change>/design.md` (create with a `# Design` heading
@@ -64,8 +64,7 @@ answers them. This skill never edits `specs/**` or `proposal.md` without an answ
    - Q1 [permission] <scenario>: <question> → **<answer>** (default accepted | human)
    ```
 7. **Apply only answered items.** Either update the scenario/proposal text yourself to match
-   the answer (minimal edit, cite `Clarifications Q<n>`), or — inside initiative-plan — hand the
-   answers to team-spec-author as review feedback. Then re-run step 1; both commands must pass.
+   the answer (minimal edit, cite `Clarifications Q<n>`), or hand them to the author of the change as review feedback. Then re-run step 1; both commands must pass.
 
 ## Stop points (human)
 - Step 5: always. This skill cannot finish without human answers.

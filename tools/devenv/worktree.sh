@@ -4,6 +4,7 @@ cd "${1:-.}"
 WT="$(git rev-parse --show-toplevel)"
 cd "${WT}"
 
+clone() { cp -cR "$1" "$2" 2>/dev/null || cp -R "$1" "$2"; }
 checkouts() { git worktree list --porcelain | sed -n 's/^worktree //p' | grep -vxF "${WT}" || true; }
 
 stubs_from() {
@@ -31,7 +32,7 @@ if [ ! -d node_modules ]; then
   source="$(modules_from)"
   if [ -n "${source}" ]; then
     (cd "${source}" && find . -maxdepth 5 -name node_modules -type d -prune) | while read -r dir; do
-      if [ -d "$(dirname "${dir}")" ] && [ ! -e "${dir}" ]; then cp -cR "${source}/${dir}" "${dir}"; fi
+      if [ -d "$(dirname "${dir}")" ] && [ ! -e "${dir}" ]; then clone "${source}/${dir}" "${dir}"; fi
     done
   else
     npm ci --ignore-scripts --no-audit --no-fund --prefer-offline
@@ -42,7 +43,7 @@ if [ ! -d packages/go/gen ]; then
   source="$(stubs_from)"
   if [ -n "${source}" ]; then
     mkdir -p packages/go/gen
-    cp -cR "${source}/packages/go/gen/." packages/go/gen/
+    clone "${source}/packages/go/gen/." packages/go/gen/
     make -s proto-web
   else
     make -s proto

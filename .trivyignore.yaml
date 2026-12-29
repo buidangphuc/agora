@@ -1,4 +1,4 @@
-# Trivy ignore list (passed explicitly by ci_local.sh).
+# Trivy ignore list (passed explicitly by tools/ci/parts.py).
 # Every entry needs a statement saying why it is not a real finding.
 secrets:
   - id: private-key

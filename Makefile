@@ -70,3 +70,15 @@ tidy: ## Run go mod tidy in the root module
 .PHONY: docker
 docker: go-unit ## Build the image agora-<unit>:dev, from the Dockerfile of UNIT or else the shared one
 	docker build -t agora-$(notdir $(UNIT)):dev -f $(or $(wildcard $(UNIT)/Dockerfile),infra/docker/go.Dockerfile --build-arg UNIT=$(UNIT)) .
+
+.PHONY: contract-lint
+contract-lint: ## Lint the proto contract, as its CI does
+	cd $(PROTO_DIR) && buf lint
+
+.PHONY: contract-breaking
+contract-breaking: ## Fail on a breaking contract change against HEAD; the CI compares with the base
+	cd $(PROTO_DIR) && buf breaking --against "$$(git rev-parse --show-toplevel)/.git#ref=HEAD,subdir=$(PROTO_DIR)"
+
+.PHONY: contract-proto
+contract-proto: proto-go ## Generate the contract also for Python, TypeScript and the JVM into contracts/gen, for the tests of contracts
+	cd $(PROTO_DIR) && buf generate --template buf.gen.languages.yaml

@@ -65,7 +65,7 @@ entry lists `order` and `payment`, not `identity` and `listing`.
 | `status` | `planned` (no test yet) · `automated` · `manual` · `not-testable` (no e2e; name the proving test under `tests`). |
 | `covered_by` | Set to `<path under tests/e2e/features>::<Scenario>` once automated → closes the loop. |
 | `tests` | Lower-level evidence: repo-root-relative test paths under `unit`, `contract`, `property`, `integration` or `leakage`. |
-| `kind` | Scenario kind (default `user_behaviour`); sets the evidence that `make test-levels` expects. |
+| `kind` | Scenario kind (default `user_behaviour`); sets the evidence that `features.py --test-levels` expects. |
 
 ## Authoring gotcha
 

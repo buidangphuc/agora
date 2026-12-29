@@ -30,7 +30,7 @@ import units  # noqa: E402
 CONFIG = "asdlc.config.yaml"
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_PATH = ROOT / CONFIG
-GATES = ("spec", "task", "feature", "release")
+GATES = ("spec", "feature", "release")
 TIERS = ("low", "medium", "high")
 RISK_TAGS = units.RISK_TAGS
 PROFILE_NAMES = ("solo", "team")

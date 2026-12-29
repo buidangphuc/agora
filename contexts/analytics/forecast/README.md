@@ -67,7 +67,7 @@ make test        # uv run --frozen --extra dev pytest
 docker build --target test .
 ```
 
-Gate: `UNITS=forecast tools/asdlc/ci_local.sh python`. No lint tooling is configured.
+The CI runs the tests (`checks` in `contexts/analytics/ci.yaml`). No lint tooling is configured.
 
 ## 7. Spec and verification
 

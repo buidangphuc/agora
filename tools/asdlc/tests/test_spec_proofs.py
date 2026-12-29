@@ -1,5 +1,4 @@
 """Main spec proofs and Purposes: small trees that break one thing each, and the repo job that calls the check."""
-import re
 import subprocess
 import sys
 from pathlib import Path
@@ -180,12 +179,6 @@ def test_the_report_says_how_to_fix_each_kind(tree: Path, capsys: pytest.Capture
     assert "missing: openspec/specs/cancel/spec.md:15: TestGone" in out
     assert "in the same PR" in out
     assert "HOW TO FIX purpose" in out
-
-
-def test_the_repo_job_runs_the_check() -> None:
-    text = (ROOT / "tools/asdlc/ci_local.sh").read_text()
-    job = re.search(r"^job_repo\(\) \{\n(.*?)^\}", text, re.M | re.S)
-    assert job and "tools/asdlc/spec_proofs.py" in job[1]
 
 
 def test_the_real_specs_pass() -> None:

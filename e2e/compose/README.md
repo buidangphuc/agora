@@ -2,7 +2,7 @@
 
 `standing.yaml` holds the settings the whole suite runs with. `tools/devenv/agora_env.py` applies it to
 every environment and writes the environment's compose wrapper to `~/.cache/agora-env/<env>/dc.sh`
-(`DC_WRAPPER` for the scenarios). `preview.yaml` is for the Kubernetes preview only. Every other file here belongs to one scenario group, or conflicts with a
+(`DC_WRAPPER` for the scenarios). Every other file here belongs to one scenario group, or conflicts with a
 standing value; add it with an extra `-f` (or `agora_env.py up --overlay <file>`). All of them name services
 only (no `container_name`), so they work under any compose project. Without `agora_env.py`, run from the
 workspace root so that relative build contexts resolve:
@@ -40,13 +40,6 @@ with the name of the variable.
 
 On https the tests trust the CA in `SSL_CERT_FILE`. The certificate has to name the host that is called: with the
 certificate of another name every call fails, also when it is trusted.
-
-## `preview.yaml`
-
-`agora_env.py preview up` renders this file on the base, without `standing.yaml`. It takes the short timers of
-`listing`, `order` and `payment` from `standing.yaml` (`extends`). It
-leaves out the LLM fake, the embedding fake and every value tuned for them, because the preview chart does not
-deploy them: chat answers from the mock backend and `search` keeps the settings of its chart values.
 
 ## Scenario overlays
 
@@ -147,7 +140,7 @@ app on :3000 and the seller/admin apps on :3001/:3002) with `standing.yaml`. `DC
 so scenarios that recreate a service keep it. After recreating a service, `docker restart
 <gateway container>` and wait ~10 s. Restore each recreated service without the overlay afterwards
 (`DC up -d --no-build --no-deps --force-recreate <svc>`). Run each file one at a time:
-`python tools/asdlc/gate_digest.py run --cwd . -- "<e2e env> python -m pytest -q e2e/tests/e2e/step_definitions/<file>"`,
+`<e2e env> python -m pytest -q e2e/tests/e2e/step_definitions/<file>`,
 where `<e2e env>` sets `AGORA_ENV` and names the project's containers (`POSTGRES_CONTAINER`, `PLP_*` names, `STACK_NETWORK`,
 `KAFKA_BROKERS=localhost:19092`, `DC_WRAPPER`).
 

@@ -152,7 +152,7 @@ The trainer SHALL create the MLflow run and pass its `run_id` to `submit`, and t
 #### Scenario: The image builds without a GPU
 - **WHEN** `docker build contexts/ai/finetune` runs on a host with no GPU
 - **THEN** the build exits 0 and the image entrypoint runs `python main.py run`
-- **VERIFIED BY**: `tools/asdlc/tests/test_ci_local_finetune_image.py` `test_docker_tools_build_the_finetune_image_after_its_tests`; `contexts/ai/finetune/tests/test_import_history.py` `test_image_starts_the_pipeline`
+- **VERIFIED BY**: `contexts/ai/finetune/tests/test_import_history.py` `test_image_starts_the_pipeline`
 
 ### Requirement: The weekly CronJob trains unattended on the GPU pool
 
@@ -183,25 +183,6 @@ The trainer SHALL create the MLflow run and pass its `run_id` to `submit`, and t
 - **THEN** the exit codes are 0 and 1 respectively, and the champion alias is unchanged in both
 - **VERIFIED BY**: `contexts/ai/finetune/tests/test_cli_exit_codes.py::test_rejected_exits_0_outage_exits_1`
 
-### Requirement: CI runs the offline tests without a GPU or dataset
-
-`tools/asdlc/ci_local.sh` SHALL have a check of the unit `finetune` in its default job `python` that installs the CPU dev extras from `uv.lock` and runs `pytest tests` in `contexts/ai/finetune`. The tests SHALL pass with no GPU, no dataset download and no running MLflow server (a local file store is used).
-
-#### Scenario: The CI job exists and is bounded
-- **WHEN** the `finetune` check of `ci_local.sh` is read
-- **THEN** it installs the locked `dev` and `cpu` extras on Python 3.11, runs `pytest` on `tests`, and does nothing else
-- **VERIFIED BY**: `tools/asdlc/tests/test_finetune_job.py` `test_the_finetune_check_installs_the_lock_and_swallows_no_failure`
-
-#### Scenario: The suite passes with the network blocked
-- **WHEN** `pytest tests/` runs in `contexts/ai/finetune` with network access disabled and no `artifacts/` dataset
-- **THEN** all tests pass
-- **VERIFIED BY**: `contexts/ai/finetune/tests` full run via `make -C contexts/ai/finetune test`
-
-#### Scenario: A missing dependency fails the job
-- **WHEN** a test imports a module that the CPU dev extras do not install
-- **THEN** the job fails with a non-zero status instead of skipping the test
-- **VERIFIED BY**: `tools/asdlc/tests/test_finetune_job.py` `test_the_finetune_check_installs_the_lock_and_swallows_no_failure`
-
 ### Requirement: The finetune pipeline is imported with history and without its serving half
 
 The workspace SHALL contain `contexts/ai/finetune/`, created with `git subtree add --prefix=platform-finetune` from the MLOps repo branch `main`, so that its commit history is kept and `artifacts/` is not tracked. The import SHALL NOT contain `ops/docker-compose.yml`. The unported serving half SHALL be absent: no serving, packaging, ONNX export or serving analysis module, no `config/serving.yaml`, no serving image, and no command for them; no compose service and no gitops manifest SHALL reference them. The imported tree and history SHALL contain no secrets.
@@ -230,3 +211,13 @@ The workspace SHALL contain `contexts/ai/finetune/`, created with `git subtree a
 - **WHEN** detect-secrets scans `finetune` (tree and subtree history)
 - **THEN** it reports zero findings
 - **VERIFIED BY**: `tools/asdlc/tests/test_finetune_import_secrets.py` `test_detect_secrets_zero_findings`; `tools/asdlc/tests/test_finetune_import_secrets.py` `test_detect_secrets_zero_findings_in_the_imported_history`
+
+### Requirement: The tests run offline
+
+`make -C contexts/ai/finetune test` SHALL pass with no GPU, no dataset download and no running MLflow server (a local file store is used). No CI job runs it; it is run by hand after a change of the unit.
+
+#### Scenario: The suite passes with the network blocked
+
+- **WHEN** `pytest tests/` runs in `contexts/ai/finetune` with network access disabled and no `artifacts/` dataset
+- **THEN** all tests pass
+- **VERIFIED BY**: `contexts/ai/finetune/tests` full run via `make -C contexts/ai/finetune test`

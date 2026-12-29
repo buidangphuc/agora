@@ -334,22 +334,6 @@ A Go service in `infra/compose/services.yaml` SHALL NOT set a key to its code de
 - **THEN** no key outside the exemptions equals its default
 - **VERIFIED BY**: `infra/gitops/tests/test_config_agreement.py` `test_no_compose_value_of_a_go_service_repeats_a_code_default`
 
-### Requirement: The e2e stack runs one standing overlay
-
-`e2e/compose/standing.yaml` SHALL hold the settings the whole e2e suite needs, and `agora_env.py` SHALL apply it to every compose environment. A Kubernetes preview SHALL use `e2e/compose/preview.yaml` instead, which SHALL NOT set a value that names a service the preview does not deploy. An overlay of one scenario group SHALL NOT repeat a standing value.
-
-#### Scenario: Every environment uses the standing overlay
-
-- **WHEN** `agora_env.py` picks the overlays of a new environment
-- **THEN** it picks `standing.yaml`, and the test fails when another overlay repeats a value of that file
-- **VERIFIED BY**: `tools/asdlc/tests/test_agora_env.py` `test_every_env_runs_the_standing_overlay`; `tools/asdlc/tests/test_compose_lint.py` `test_no_scenario_overlay_repeats_the_standing_settings`
-
-#### Scenario: A preview does not depend on the fakes
-
-- **WHEN** `agora_env.py preview up` writes the chart values
-- **THEN** ai keeps the mock chat backend, the short timers are set, and the test fails when an overlay value names a service that is not deployed
-- **VERIFIED BY**: `tools/asdlc/tests/test_agora_env.py` `test_a_preview_gets_no_setting_that_needs_a_service_it_does_not_deploy`
-
 ### Requirement: A service reads one Secret of its namespace
 
 With `secrets.enabled: true` the chart SHALL make the container read the Secret `<name>-env` and the migrate Job read the Secret `<name>-migrate` of their own namespace through `envFrom`. It SHALL render no Secret, no resource of a secret operator, and no ServiceAccount except `<name>-migrate`, the one of the Job. The environment creates the Secrets. `secrets.keys` in `services/<svc>.yaml` SHALL name the keys that `<name>-env` holds. No values file and no raw manifest SHALL contain a value of `LOG_KEY_FP_SECRET`, `GA4_API_SECRET`, `DATABASE_URL`, `REFRESH_TOKEN_HMAC_SECRET`, `STORAGE_ACCESS_KEY` or `STORAGE_SECRET_KEY`. The manifests of `analytics`, which nothing deploys, still name an ExternalSecret.
@@ -703,3 +687,13 @@ The chart SHALL render one more Deployment for each entry of `workers`, from the
 - **WHEN** listing, notification or analytics is checked for a strict and for a local environment
 - **THEN** the storage keys, BUYER_APP_URL and the GA4 keys are required only in the strict one
 - **VERIFIED BY**: `infra/gitops/tests/test_config_agreement.py` `test_the_scan_knows_what_only_the_strict_mode_refuses`
+
+### Requirement: Every compose environment runs one standing overlay
+
+`e2e/compose/standing.yaml` SHALL hold the settings the whole e2e suite needs, and `agora_env.py` SHALL apply it to every compose environment. An overlay of one scenario group SHALL NOT repeat a standing value.
+
+#### Scenario: Every environment uses the standing overlay
+
+- **WHEN** `agora_env.py` picks the overlays of a new environment
+- **THEN** it picks `standing.yaml`, and the test fails when another overlay repeats a value of that file
+- **VERIFIED BY**: `tools/asdlc/tests/test_agora_env.py` `test_every_env_runs_the_standing_overlay`; `tools/asdlc/tests/test_compose_lint.py` `test_no_scenario_overlay_repeats_the_standing_settings`

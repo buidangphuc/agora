@@ -373,7 +373,7 @@ def fallen(counts: dict, before: dict, prefix: str = "") -> list[str]:
 
 
 def count_errors(root: Path, base: str) -> list[str]:
-    if git(root, "log", f"--format=%(trailers:key={FALL},valueonly)", f"{base}..HEAD").strip():
+    if re.search(rf"(?m)^{FALL}: \S", git(root, "log", "--format=%B", f"{base}..HEAD")):
         return []
     return fallen(all_counts(root), counts_at(root, git(root, "merge-base", base, "HEAD").strip()))
 

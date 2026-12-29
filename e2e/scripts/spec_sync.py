@@ -90,7 +90,17 @@ def change_scenarios(change_id: str) -> list[tuple[str, str, bool]]:
             body = text[m.end() : m.end() + nxt.start()] if nxt else text[m.end() : end]
             title = _current_names(change_id, m.group(1))
             out.append((capability, title, "**VERIFIED BY**:" in body))
+    if change_id.startswith("archive/"):
+        left = {capability: _titles_of(capability) for capability, _, _ in out}
+        return [row for row in out if _norm(row[1]) in left[row[0]]]
     return out
+
+
+def _titles_of(capability: str) -> set[str]:
+    """The scenarios that a capability has now: a later change may have replaced those of an archived one."""
+    path = OPENSPEC / "specs" / capability / "spec.md"
+    text = path.read_text("utf-8") if path.is_file() else ""
+    return {_norm(t) for t in re.findall(r"^####\s+Scenario:\s*(.+?)\s*$", text, re.M)}
 
 
 def not_testable_titles() -> set[str]:

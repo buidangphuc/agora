@@ -110,7 +110,7 @@ Three runners SHALL execute jobs: `mac` builds the images on the host, `mac-depl
 
 ### Requirement: Stopping the cluster keeps its data
 
-`make -C infra/cluster cluster-down` SHALL stop the container of the kind node and SHALL NOT remove it, so that claims, Secrets, releases and databases stay. `cluster-up` and `preview-cluster-up` SHALL start a stopped cluster again and SHALL NOT
+`make -C infra/cluster cluster-down` SHALL stop the container of the kind node and SHALL NOT remove it, so that claims, Secrets, releases and databases stay. `cluster-up` SHALL start a stopped cluster again and SHALL NOT
 create a second one. They SHALL go on only after the node reported ready since the start of its container, and SHALL fail with the name of the log to read when it does not. Every `kubectl` call of the start SHALL name the local cluster.
 `cluster-down` SHALL say that a prune of Docker removes the stopped node. When the list of clusters cannot be read, `cluster-down` and the start SHALL fail and SHALL NOT take the cluster for a missing one.
 Only `cluster-delete` SHALL delete the cluster. Without `CONFIRM=marketplace` it SHALL refuse and say what is lost.

@@ -23,7 +23,6 @@ from test_deploy_go_sdk_v1_manifests import (
 )
 
 sys.path.insert(0, str(WORKSPACE / "tools/devenv"))
-from envlib import preview  # noqa: E402
 
 NOT_DEPLOYED = {"analytics", "featurestore", "finetune", "forecast", "mlflow", "modelserve", "monitoring", "recsys", "search-indexer"}
 
@@ -39,7 +38,7 @@ class OneFilePerService(unittest.TestCase):
                     self.assertEqual(workload(helm(svc, env))["metadata"]["name"], svc)
 
     def test_no_applicationset_carries_inline_values_or_a_missing_file(self):
-        parameters = {"dev": ["images.agora-{{.name}}", "migrate.tag", "running"], "e2e": []}
+        parameters = {"dev": ["images.agora-{{.name}}", "migrate.tag", "running"]}
         for env, path in APPSETS.items():
             with self.subTest(env=env):
                 source = next(s for s in appset(path)["spec"]["template"]["spec"]["sources"] if "helm" in s)
@@ -75,9 +74,7 @@ class OneFilePerService(unittest.TestCase):
 class KeptManifests(unittest.TestCase):
     def test_nothing_deploys_the_ml_data_and_monitoring_folders(self):
         stores = yq_json((ROOT / "envs/dev/stores.yaml").read_text())["stores"].strip("{}").split(",")
-        stores += preview.INFRA_FILES.values()
         deployed = {store.split("/")[0] for store in stores}
-        self.assertIn("infra/qdrant.yaml", stores)
         folders = {p.name for p in (ROOT / "platform").iterdir() if p.is_dir() and p.name != "templates"}
         self.assertEqual(folders - deployed, NOT_DEPLOYED | {"ingress-nginx"})
         paths = set()
