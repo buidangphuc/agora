@@ -121,7 +121,7 @@ request ─▶ gateway ─▶ [ deadline 5 s per attempt ] ─▶ service ─▶
 
 | Item | State |
 |---|---|
-| PostgreSQL backup | none. The databases of `dev` and of the previews can be reset, and there is no production |
+| PostgreSQL backup | none. The databases of `dev` can be reset, and there is no production |
 | Point-in-time recovery | not built: no WAL archiving and no streaming replica |
 | Restore | not automated and no runbook describes it |
 | Kafka | one broker, 1 replica per topic: losing its volume loses the events that were not consumed |

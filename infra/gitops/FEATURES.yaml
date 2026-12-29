@@ -609,18 +609,18 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: gitops.roc-argocd-registered
-    title: "Nothing deploys recsys, and a preview can ask for Qdrant"
+    title: "Nothing deploys recsys and Qdrant"
     persona: admin
     priority: P1
-    summary: "Nothing deploys recsys, and a preview can ask for Qdrant"
+    summary: "Nothing deploys recsys and Qdrant"
     entry_route: /
     services: [gitops]
     preconditions:
       login: admin
       data: "None: static parse of gitops raw manifests and helm template of chart."
     acceptance:
-      - "When the stores a preview can ask for and the paths of the ApplicationSets are read"
-      - "Then Qdrant is one of the stores, and no folder of machine learning is"
+      - "When the stores of the environments and the paths of the ApplicationSets are read"
+      - "Then neither Qdrant nor a folder of machine learning is one of the stores"
     tags: [ops]
     status: not-testable
     tests:
@@ -933,8 +933,8 @@ features:
       login: admin
       data: "None: scratch git repositories, manifests and faked host commands."
     acceptance:
-      - "When Gitea has a preview file and a release file, and `infra/gitops` is published"
-      - "Then both files are still there"
+      - "When Gitea has a release file, and `infra/gitops` is published"
+      - "Then the file is still there"
     tags: [ops]
     status: not-testable
     tests:
@@ -2618,7 +2618,7 @@ features:
       data: "None: static check of the repository, no stack."
     acceptance:
       - "When the files of `services/` and `envs/dev/services/` are read, and each service is rendered with the value files of its ApplicationSets"
-      - "Then every file holds the name of its service and renders one `Deployment` for a preview, and every service of `dev` has a file in `services/`"
+      - "Then every file holds the name of its service and renders one `Deployment`, and every service of `dev` has a file in `services/`"
     tags: [ops, unit]
     status: not-testable
     tests:
@@ -2637,8 +2637,8 @@ features:
       login: admin
       data: "None: static check of the repository, no stack."
     acceptance:
-      - "When the Helm sources of the `dev` and preview ApplicationSets are read"
-      - "Then none has `values` or `valuesObject`, the only parameters are the image tag, `migrate.tag` and `running` in an environment, and every listed file that is not written per preview exists"
+      - "When the Helm sources of the ApplicationSets of the environments are read"
+      - "Then none has `values` or `valuesObject`, the only parameters are the image tag, `migrate.tag` and `running` in an environment, and every listed file exists"
     tags: [ops, unit]
     status: not-testable
     tests:
@@ -2677,7 +2677,7 @@ features:
       login: admin
       data: "None: static check of the repository, no stack."
     acceptance:
-      - "When `chart` is rendered for every service of `dev` and of the previews with the value files of its ApplicationSet and an image tag"
+      - "When `chart` is rendered for every service of `dev` with the value files of its ApplicationSet and an image tag"
       - "Then the image of the container and of the migrate Job has the registry of the environment file and that tag, and both have every key of its `global.env`"
     tags: [ops, unit]
     status: not-testable
@@ -2717,7 +2717,7 @@ features:
       login: admin
       data: "None: static check of the repository, no stack."
     acceptance:
-      - "When `chart` is rendered for each Go service with the value files of the previews and, where it is deployed there, of `dev`"
+      - "When `chart` is rendered for each Go service with the value files of `dev`, where it is deployed there"
       - "Then the container and the migrate Job have the `ENV` of the environment file"
     tags: [ops, unit]
     status: not-testable
@@ -2898,7 +2898,7 @@ features:
       login: admin
       data: "None: static check of the repository, no stack."
     acceptance:
-      - "When each service is rendered with `networkPolicy.enabled=true` and again with `envs/e2e.yaml`"
+      - "When each service is rendered with `networkPolicy.enabled=true` and again with `envs/common.yaml`"
       - "Then the first render has one policy that admits exactly `allowFrom`, and the second has none"
     tags: [ops, unit]
     status: not-testable
@@ -3338,7 +3338,7 @@ features:
       login: admin
       data: "None: static check of the repository, no cluster."
     acceptance:
-      - "When the stores of `dev` and of the previews, the paths of the ApplicationSets and the README are read"
+      - "When the stores of `dev`, the paths of the ApplicationSets and the README are read"
       - "Then none of the nine machine learning, data and monitoring folders is deployed, and the README names all nine"
     tags: [ops, unit]
     status: not-testable
@@ -3347,7 +3347,7 @@ features:
         - "infra/gitops/tests/test_service_layout.py::test_nothing_deploys_the_ml_data_and_monitoring_folders"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: gitops.flipt-in-a-preview
+  - id: gitops.flipt-in-an-environment
     title: "ArgoCD reconciles Flipt as shared infra"
     persona: admin
     priority: P1
@@ -3510,18 +3510,18 @@ features:
         - "infra/gitops/tests/test_dev_environment.py::test_a_wrong_call_changes_nothing"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: gitops.a3-previews-read-generated-secrets
-    title: "Previews read the generated Secrets"
+  - id: gitops.a3-services-read-generated-secrets
+    title: "Services read the generated Secrets"
     persona: admin
     priority: P1
-    summary: "Previews read the generated Secrets"
+    summary: "Services read the generated Secrets"
     entry_route: /
     services: [gitops]
     preconditions:
       login: admin
       data: "None: static check of the repository, no cluster."
     acceptance:
-      - "When every service is rendered as a preview"
+      - "When every service is rendered with only the shared files"
       - "Then the pod and the Job of a database service each read their Secret, no other service reads one, and no database address is rendered"
     tags: [ops, unit]
     status: not-testable
@@ -3741,7 +3741,7 @@ features:
       login: admin
       data: "None: static check of the repository, no cluster."
     acceptance:
-      - "When the secrets script runs without an environment, for the folder of the previews, or for a folder that does not exist"
+      - "When the secrets script runs without an environment, or for a folder that does not exist"
       - "Then it fails and creates nothing"
     tags: [ops, unit]
     status: not-testable
@@ -3822,7 +3822,7 @@ features:
       data: "None: static check of the repository, no cluster."
     acceptance:
       - "When the stores are rendered with `running` true"
-      - "Then the objects equal the raw files, which the previews read directly"
+      - "Then the objects equal the raw files"
     tags: [ops, unit]
     status: not-testable
     tests:

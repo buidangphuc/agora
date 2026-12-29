@@ -209,7 +209,7 @@ only shrink.
 An environment SHALL be the folder `infra/gitops/envs/<env>/` with `stores.yaml`, `state.yaml`, `values.yaml` and one `services/<svc>.yaml` for each service that runs there. The same two
 ApplicationSets SHALL serve every folder: the Applications are named `<env>-<service>` and run in the namespace `agora-<env>`. Settings that all environments share SHALL be in `envs/common.yaml`.
 No object of an environment SHALL name a namespace or a host of another one.
-The shared files of `buyer` and `notification` hold the host `marketplace.localtest.me`, which the previews use; an environment that runs one of them SHALL set its own host. A service with an ingress SHALL be served over https only.
+The shared files of `buyer` and `notification` hold the host `marketplace.localtest.me`; an environment that runs one of them SHALL set its own host. A service with an ingress SHALL be served over https only.
 
 #### Scenario: Every environment folder is complete
 
@@ -237,7 +237,7 @@ The shared files of `buyer` and `notification` hold the host `marketplace.localt
 
 #### Scenario: An unknown environment gets no secrets
 
-- **WHEN** the secrets script runs without an environment, for the folder of the previews, or for a folder that does not exist
+- **WHEN** the secrets script runs without an environment, or for a folder that does not exist
 - **THEN** it fails and creates nothing
 - **VERIFIED BY**: `infra/gitops/tests/test_environments.py` `test_an_unknown_environment_gets_no_secrets`
 
@@ -267,7 +267,7 @@ the services SHALL render 0 replicas, no autoscaler and no migration Job, and th
 #### Scenario: Running stores are the raw manifests
 
 - **WHEN** the stores are rendered with `running` true
-- **THEN** the objects equal the raw files, which the previews read directly
+- **THEN** the objects equal the raw files
 - **VERIFIED BY**: `infra/gitops/tests/test_stores_chart.py` `test_running_stores_are_the_raw_manifests`
 
 #### Scenario: An unknown store is refused

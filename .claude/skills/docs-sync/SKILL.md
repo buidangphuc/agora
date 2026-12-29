@@ -1,6 +1,6 @@
 ---
 name: docs-sync
-description: Keep READMEs and docs in step with the code after any change — map every changed proto RPC, migration, env var, Kafka topic/event, port, route, Make target, compose override, ADR, skill or Go version to the doc section that lists it, update that section with path:line evidence, and move fixed or newly found mismatches in and out of README "Known gaps". Use before every commit/PR that touches code or config, in feature-run step 4 and initiative-build step 4 (converge), and when asked to "cập nhật docs", "sửa readme", "docs sync". Not for writing specs (OpenSpec) or new design docs.
+description: Keep READMEs and docs in step with the code after any change — map every changed proto RPC, migration, env var, Kafka topic/event, port, route, Make target, compose override, ADR, skill or Go version to the doc section that lists it, update that section with path:line evidence, and move fixed or newly found mismatches in and out of README "Known gaps". Use before every commit/PR that touches code or config, in the last step of wave-build, and when asked to "cập nhật docs", "sửa readme", "docs sync". Not for writing specs (OpenSpec) or new design docs.
 allowed-tools: Bash, Read, Edit, Grep, Glob
 license: MIT
 metadata:

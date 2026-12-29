@@ -108,8 +108,8 @@ GitOps settings file; run `proto-change` /
    `internal/rpc` with one per RPC of the new contract.
    → verify: `make check UNIT=contexts/<context>/<name>` green.
 
-8. **Deploy it (GitOps).** One settings file; there is no new chart, because the ApplicationSets of the previews and of
-   `dev` render `infra/gitops/chart` with it. Read
+8. **Deploy it (GitOps).** One settings file; there is no new chart, because the ApplicationSets of the
+   environments render `infra/gitops/chart` with it. Read
    `infra/gitops/services/search.yaml` and `infra/gitops/chart/values.yaml` (every knob) first, then write
    `infra/gitops/services/<name>.yaml`:
 
@@ -138,7 +138,7 @@ GitOps settings file; run `proto-change` /
      `infra/gitops/platform/postgres/postgres.yaml`.
    - Every caller is in `calls` of `units.yaml` and in `allowFrom`; a route of the gateway needs `UPSTREAM_<NAME>_ADDR` in
      `infra/gitops/services/gateway.yaml`. Set `cluster: chart` for the unit in `units.yaml`.
-   → verify: `helm template <name> infra/gitops/chart -f infra/gitops/services/<name>.yaml -f infra/gitops/envs/e2e.yaml` renders;
+   → verify: `helm template <name> infra/gitops/chart -f infra/gitops/services/<name>.yaml -f infra/gitops/envs/common.yaml --set secrets.enabled=true` renders;
      `e2e/.venv/bin/python -m pytest infra/gitops/tests -q` is green.
 
 9. **Run it in `dev` and `staging`.** Both run every service of the chart, so a service in only one place is a red gate.

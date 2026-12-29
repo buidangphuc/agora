@@ -125,18 +125,18 @@ In this first rollout the old pods are already at 0 when the Job runs, so a fail
 
 ### Requirement: One settings file per service
 
-The settings of a service deployed by `infra/gitops/chart` SHALL live in `infra/gitops/services/<svc>.yaml`, and what one environment changes SHALL live in the files of that environment. The ApplicationSets of the environments and of the previews SHALL read both. No ApplicationSet SHALL carry inline chart values; the ApplicationSet of the environments passes the image tags of the release and `running` as parameters. Units with raw manifests have no settings file.
+The settings of a service deployed by `infra/gitops/chart` SHALL live in `infra/gitops/services/<svc>.yaml`, and what one environment changes SHALL live in the files of that environment. The ApplicationSets of the environments SHALL read both. No ApplicationSet SHALL carry inline chart values; the ApplicationSet of the environments passes the image tags of the release and `running` as parameters. Units with raw manifests have no settings file.
 
 #### Scenario: The ApplicationSet serves every service file
 
 - **WHEN** the files of `services/` and of `envs/dev/services/` are read, and each service is rendered with the value files of its ApplicationSets
-- **THEN** every file holds the name of its service and renders one `Deployment` for a preview, and every service of `dev` has a file in `services/`
+- **THEN** every file holds the name of its service and renders one `Deployment`, and every service of `dev` has a file in `services/`
 - **VERIFIED BY**: `infra/gitops/tests/test_service_layout.py` `test_the_applicationset_serves_every_service_file`
 
 #### Scenario: No ApplicationSet carries inline values
 
-- **WHEN** the Helm sources of the environment and preview ApplicationSets are read
-- **THEN** none has `values` or `valuesObject`, the only parameters are the image tag, `migrate.tag` and `running` in an environment, each lists `services/<svc>.yaml`, and every listed file that is not written per preview exists
+- **WHEN** the Helm sources of the ApplicationSets of the environments are read
+- **THEN** none has `values` or `valuesObject`, the only parameters are the image tag, `migrate.tag` and `running` in an environment, each lists `services/<svc>.yaml`, and every listed file exists
 - **VERIFIED BY**: `infra/gitops/tests/test_service_layout.py` `test_no_applicationset_carries_inline_values_or_a_missing_file`
 
 #### Scenario: Every Go unit is deployed or named as left out
@@ -147,11 +147,11 @@ The settings of a service deployed by `infra/gitops/chart` SHALL live in `infra/
 
 ### Requirement: The environment file carries what differs per environment
 
-`envs/common.yaml` SHALL carry what all environments share: the registry, the policy switches and `KAFKA_BROKERS`. `envs/<env>/values.yaml` SHALL set `ENV`. `envs/e2e.yaml` SHALL carry all of these for the previews. The image tags SHALL come from the release file in an environment and from the file of the preview. The chart SHALL render `global.env` in the container and in the migrate Job, SHALL let `env` of the service override it, and SHALL compose the image as `<global.registry>/agora-<name>:<images.agora-<name>>` unless the service sets `image.repo`. No file of `services/` SHALL set `ENV` or `KAFKA_BROKERS`.
+`envs/common.yaml` SHALL carry what all environments share: the registry, the policy switches and `KAFKA_BROKERS`. `envs/<env>/values.yaml` SHALL set `ENV`. The image tags SHALL come from the release file of the environment. The chart SHALL render `global.env` in the container and in the migrate Job, SHALL let `env` of the service override it, and SHALL compose the image as `<global.registry>/agora-<name>:<images.agora-<name>>` unless the service sets `image.repo`. No file of `services/` SHALL set `ENV` or `KAFKA_BROKERS`.
 
 #### Scenario: Registry, tag and environment come from the environment file
 
-- **WHEN** `infra/gitops/chart` is rendered for every service of `dev` and of the previews with the value files of its ApplicationSet and an image tag
+- **WHEN** `infra/gitops/chart` is rendered for every service of `dev` with the value files of its ApplicationSet and an image tag
 - **THEN** the image of the container and of the migrate Job has the registry of the environment file and that tag, and both have every key of its `global.env`
 - **VERIFIED BY**: `infra/gitops/tests/test_service_layout.py` `test_registry_tag_and_env_come_from_the_environment_file`
 
@@ -163,8 +163,8 @@ The settings of a service deployed by `infra/gitops/chart` SHALL live in `infra/
 
 #### Scenario: Every Go service renders its environment
 
-- **WHEN** `infra/gitops/chart` is rendered for each Go service with the value files of the previews and, where it is deployed there, of `dev`
-- **THEN** the container and the migrate Job have the `ENV` of the environment file, which is "local" in both
+- **WHEN** `infra/gitops/chart` is rendered for each Go service with the value files of `dev`, where it is deployed there
+- **THEN** the container and the migrate Job have the `ENV` of the environment file, which is "local"
 - **VERIFIED BY**: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_every_go_service_renders_the_env_of_its_environment`
 
 #### Scenario: ENV is set by the environment file only
@@ -215,7 +215,7 @@ Every setting that the code of a chart service requires, and every key its compo
 
 ### Requirement: Network policies admit every declared caller
 
-The `networkPolicy.allowFrom` of each service SHALL contain every caller that `calls` in `units.yaml` declares for it, by pod label; a caller in another namespace cannot be admitted by a pod label and is left out. A called service without a policy SHALL be one with a public ingress. `networkPolicy.enabled` in the environment file SHALL switch the policies on or off; it is off in `dev` and in previews (ADR-0010).
+The `networkPolicy.allowFrom` of each service SHALL contain every caller that `calls` in `units.yaml` declares for it, by pod label; a caller in another namespace cannot be admitted by a pod label and is left out. A called service without a policy SHALL be one with a public ingress. `networkPolicy.enabled` in the environment file SHALL switch the policies on or off; it is off in `dev` (ADR-0010).
 
 #### Scenario: A declared caller that a policy misses is flagged
 
@@ -225,7 +225,7 @@ The `networkPolicy.allowFrom` of each service SHALL contain every caller that `c
 
 #### Scenario: The environment switches the policies
 
-- **WHEN** each service is rendered with `networkPolicy.enabled=true` and again with `envs/e2e.yaml`
+- **WHEN** each service is rendered with `networkPolicy.enabled=true` and again with `envs/common.yaml`
 - **THEN** the first render has one policy that admits exactly `allowFrom`, and the second has none
 - **VERIFIED BY**: `infra/gitops/tests/test_audit_wiring_manifests.py` `test_the_environment_switch_turns_the_policies_on_and_off`
 
@@ -362,7 +362,7 @@ The folders `analytics`, `featurestore`, `finetune`, `forecast`, `mlflow`, `mode
 
 #### Scenario: Nothing deploys the kept folders
 
-- **WHEN** the stores of `dev`, the stores a preview can ask for, the paths of the ApplicationSets and the README are read
+- **WHEN** the stores of `dev`, the paths of the ApplicationSets and the README are read
 - **THEN** none of the nine folders is deployed, every other folder with stores is, and the README names all nine; the check fails for a new folder that is neither deployed nor on the list
 - **VERIFIED BY**: `infra/gitops/tests/test_service_layout.py` `test_nothing_deploys_the_ml_data_and_monitoring_folders`
 
