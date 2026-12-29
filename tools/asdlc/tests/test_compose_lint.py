@@ -93,9 +93,10 @@ def test_images_that_read_the_variant_options_get_the_list():
 
 def test_images_that_read_the_admin_units_get_the_files():
     folder = "contracts/admin-units"
-    assert f"!{folder}" in (ROOT / "apps/buyer/Dockerfile.dockerignore").read_text().split()
-    build = (ROOT / "apps/buyer/Dockerfile").read_text().split("npm run build")[0]
-    assert f"COPY {folder} ./{folder}\n" in build
+    for app in ("buyer", "seller", "admin"):
+        assert f"!{folder}" in (ROOT / f"apps/{app}/Dockerfile.dockerignore").read_text().split()
+        build = (ROOT / f"apps/{app}/Dockerfile").read_text().split("npm run build")[0]
+        assert f"COPY {folder} ./{folder}\n" in build
     assert f"!{folder}" in (ROOT / "infra/docker/go.Dockerfile.dockerignore").read_text().split()
 
 
