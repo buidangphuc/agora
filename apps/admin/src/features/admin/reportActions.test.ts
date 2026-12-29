@@ -37,7 +37,7 @@ beforeEach(() => {
   vi.mocked(getPrincipal).mockReturnValue({
     id: "admin-1",
     name: "root",
-    scopes: ["admin"],
+    scopes: ["report.decide"],
   });
   vi.mocked(resolveReport).mockResolvedValue({ status: "ok" });
 });
@@ -54,7 +54,7 @@ describe("closeReportAction", () => {
       "actioned",
       "Đã khóa tin đăng",
     );
-    expect(revalidatePath).toHaveBeenCalledWith("/admin/cases");
+    expect(revalidatePath).toHaveBeenCalledWith("/admin/reports");
   });
 
   // Scenario: Moderation UI: Dismiss a report
@@ -124,7 +124,7 @@ describe("closeReportAction", () => {
     });
     const res = await closeReportAction("r1", "actioned", "n");
     expect(res).toEqual({ ok: false, error: "Báo cáo này đã được xử lý." });
-    expect(revalidatePath).toHaveBeenCalledWith("/admin/cases");
+    expect(revalidatePath).toHaveBeenCalledWith("/admin/reports");
   });
 
   // Scenario: Moderation UI: A forged close by a non-admin is refused
@@ -163,7 +163,7 @@ describe("closeReportAction", () => {
     await expect(closeReportAction("r1", "actioned", "n")).rejects.toThrow(
       "NEXT_REDIRECT",
     );
-    expect(redirectGuestToLogin).toHaveBeenCalledWith("/admin/cases");
+    expect(redirectGuestToLogin).toHaveBeenCalledWith("/admin/reports");
   });
 
   // Scenario: Moderation UI: Close fails closed when audit is down
@@ -181,5 +181,18 @@ describe("closeReportAction", () => {
     for (const s of spies) {
       expect(JSON.stringify(s.mock.calls)).not.toContain("BÍ-MẬT-NOTE");
     }
+  });
+});
+
+describe("the permission of closing a report", () => {
+  it("asks for report.decide", async () => {
+    for (const scopes of [["admin"], ["report.view"]]) {
+      vi.mocked(getPrincipal).mockReturnValue({ id: "s", name: "s", scopes });
+      expect(await closeReportAction("r1", "actioned", "x")).toEqual({
+        ok: false,
+        error: "Bạn không có quyền thực hiện thao tác này.",
+      });
+    }
+    expect(resolveReport).not.toHaveBeenCalled();
   });
 });

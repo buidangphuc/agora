@@ -35,7 +35,7 @@ beforeEach(() => {
   vi.mocked(getPrincipal).mockReturnValue({
     id: "admin-1",
     name: "root",
-    scopes: ["admin"],
+    scopes: ["eval.admin"],
   });
   vi.mocked(resolveReviewItem).mockResolvedValue({ status: "ok" });
 });
@@ -121,6 +121,18 @@ describe("resolveReviewItemAction", () => {
     });
     const res = await resolveReviewItemAction("r-1", "pass", "");
     expect(res.ok).toBe(false);
+    expect(resolveReviewItem).not.toHaveBeenCalled();
+  });
+});
+
+describe("the permission of an assistant answer", () => {
+  it("asks for eval.admin", async () => {
+    vi.mocked(getPrincipal).mockReturnValue({
+      id: "s",
+      name: "s",
+      scopes: ["admin", "moderation.decide"],
+    });
+    expect((await resolveReviewItemAction("r-1", "pass", "")).ok).toBe(false);
     expect(resolveReviewItem).not.toHaveBeenCalled();
   });
 });

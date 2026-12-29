@@ -23,7 +23,7 @@ beforeEach(() => {
   vi.mocked(getPrincipal).mockReturnValue({
     id: "a1",
     name: "root",
-    scopes: ["admin"],
+    scopes: ["review.hide"],
   });
   vi.mocked(hideReview).mockResolvedValue("ok");
   vi.mocked(unhideReview).mockResolvedValue("ok");
@@ -66,7 +66,7 @@ describe("hideReviewAction", () => {
     expect(hideReview).not.toHaveBeenCalled();
   });
 
-  it("refuses a caller without the admin scope", async () => {
+  it("refuses a caller without review.hide", async () => {
     vi.mocked(getPrincipal).mockReturnValue({
       id: "u1",
       name: "b",
@@ -157,5 +157,21 @@ describe("unhideReviewAction", () => {
     });
     expect(JSON.stringify(log.mock.calls)).not.toContain("BÍ-MẬT-LÝ-DO");
     log.mockRestore();
+  });
+});
+
+describe("the permission of hiding and showing", () => {
+  it("asks for review.hide", async () => {
+    for (const scopes of [["admin"], ["review.view"]]) {
+      vi.mocked(getPrincipal).mockReturnValue({ id: "s", name: "s", scopes });
+      const refused = {
+        ok: false,
+        error: "Bạn không có quyền thực hiện thao tác này.",
+      };
+      expect(await hideReviewAction("r1", "x")).toEqual(refused);
+      expect(await unhideReviewAction("r1", "x")).toEqual(refused);
+    }
+    expect(hideReview).not.toHaveBeenCalled();
+    expect(unhideReview).not.toHaveBeenCalled();
   });
 });

@@ -68,8 +68,33 @@ describe("admin middleware and the areas", () => {
       "/admin/kyc?cursor=c7",
     );
     expect(await moved("/admin/cases?tab=kyc")).toBe("/admin/kyc");
-    expect(await moved("/admin/cases?tab=reports")).toBe("/forbidden");
+    expect(await outcome("/admin/reports", verifier)).toBe("/forbidden");
     expect(await outcome("/admin/kyc", verifier)).toBe("pass");
+  });
+
+  it("leads the old moderation tabs to their pages", async () => {
+    const moved = async (path: string, permission: string) => {
+      const scopes = [...VISITOR, permission];
+      const res = await middleware(reqAt(path, scopes));
+      const to = new URL(res.headers.get("location") ?? "http://none");
+      expect(await outcome(to.pathname, scopes)).toBe("pass");
+      return `${to.pathname}${to.search}`;
+    };
+    expect(
+      await moved("/admin/cases?tab=queue&cursor=c1", "moderation.view"),
+    ).toBe("/admin/listings?cursor=c1");
+    expect(
+      await moved(
+        "/admin/cases?tab=reports&status=ACTIONED&cursor=c2",
+        "report.view",
+      ),
+    ).toBe("/admin/reports?status=ACTIONED&cursor=c2");
+    expect(
+      await moved("/admin/cases?tab=queue&status=OPEN", "moderation.view"),
+    ).toBe("/admin/listings");
+    expect(await moved("/admin/cases?tab=reports", "report.view")).toBe(
+      "/admin/reports",
+    );
   });
 
   it("a member without a group is told so", async () => {

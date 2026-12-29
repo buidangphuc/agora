@@ -42,6 +42,7 @@ const show = (rows: ReviewRow[], extra = {}) =>
       listing="l-1"
       rating={0}
       page={1}
+      canHide
       total={rows.length}
       rows={rows}
       {...extra}
@@ -111,6 +112,21 @@ describe("ReviewsView list", () => {
       "page",
     );
     expect(screen.queryByRole("link", { name: "Trang 4" })).toBeNull();
+  });
+});
+
+describe("ReviewsView without review.hide", () => {
+  it("draws no hide or show without review.hide", () => {
+    for (const hidden of [false, true]) {
+      show([row()], { canHide: false, hidden });
+      expect(screen.getByText("Hàng kém")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Ẩn" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Hiện lại" })).toBeNull();
+      expect(
+        screen.queryByRole("columnheader", { name: "Thao tác" }),
+      ).toBeNull();
+      cleanup();
+    }
   });
 });
 

@@ -39,6 +39,12 @@ const owner = [
   "payment.refund",
   "wallet.view",
   "xu.view",
+  "moderation.view",
+  "moderation.decide",
+  "report.view",
+  "report.decide",
+  "review.view",
+  "review.hide",
 ];
 
 const hrefs = (scopes: string[]) =>
@@ -112,13 +118,39 @@ describe("the areas of the admin app", () => {
     }
   });
 
+  it("each moderation member sees one page", () => {
+    const pages = [
+      ["moderation.view", "/admin/listings", "Kiểm duyệt tin đăng"],
+      ["report.view", "/admin/reports", "Báo cáo vi phạm"],
+      ["review.view", "/admin/reviews", "Đánh giá"],
+    ] as const;
+    for (const [permission, path, label] of pages) {
+      const member = [...VISITOR, permission];
+      expect(hrefs(member)).toEqual([path]);
+      expect(startPageFor(member)).toBe(path);
+      expect(menuFor(member)[0]?.area).toBe("Kiểm duyệt");
+      expect(menuFor(member)[0]?.pages[0]?.label).toBe(label);
+      expect(guardPath(path, member)).toBe("allow");
+      expect(guardPath("/admin/cases", member)).toBe("deny");
+      for (const [, other] of pages) {
+        if (other !== path) expect(guardPath(other, member)).toBe("deny");
+      }
+    }
+    expect(menuFor(["admin"]).map((a) => a.area)).toContain(
+      "Chăm sóc khách hàng",
+    );
+    for (const [, path] of pages)
+      expect(guardPath(path, ["admin"])).toBe("deny");
+  });
+
   it("the owner sees every area", () => {
     expect([...hrefs(owner)].sort()).toEqual(
       [
         "/admin/cockpit",
         "/admin/listings",
-        "/admin/cases",
+        "/admin/reports",
         "/admin/reviews",
+        "/admin/cases",
         "/admin/orders",
         "/admin/returns",
         "/admin/cod-flags",

@@ -17,6 +17,12 @@ const OWNER = [
   "payment.view",
   "wallet.view",
   "xu.view",
+  "moderation.view",
+  "moderation.decide",
+  "report.view",
+  "report.decide",
+  "review.view",
+  "review.hide",
 ];
 
 describe("AdminShell", () => {
@@ -33,8 +39,9 @@ describe("AdminShell", () => {
     expect(hrefs).toEqual([
       "/admin/cockpit",
       "/admin/listings",
-      "/admin/cases",
+      "/admin/reports",
       "/admin/reviews",
+      "/admin/cases",
       "/admin/payouts",
       "/admin/payouts/refunds",
       "/admin/payments",
