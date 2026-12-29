@@ -32,7 +32,7 @@ func TestADeletedProductLeavesTheList(t *testing.T) {
 	}
 }
 
-func TestSetFeaturedLeavesTheMark(t *testing.T) {
+func TestSetFeaturedNeedsTheOwnShop(t *testing.T) {
 	repo, pool := newPGRepo(t.Context(), t)
 	applyShop(t, repo, shopOf("shop-1", "owner-1", 1))
 	seedOwned(t, repo, pool, "f-1", "owner-1", "published")
@@ -53,9 +53,6 @@ func TestSetFeaturedLeavesTheMark(t *testing.T) {
 	}
 	if want := []string{"f-2", "f-1"}; !slices.Equal(got, want) {
 		t.Errorf("featured = %v, want %v", got, want)
-	}
-	if n := countRows(t, pool, `SELECT count(*) FROM shops_copy WHERE featured_set`); n != 0 {
-		t.Errorf("featured_set written on %d shops", n)
 	}
 }
 

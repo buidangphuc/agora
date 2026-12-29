@@ -29,11 +29,11 @@ func applyShop(t *testing.T, repo *store.PostgresListingRepository, s store.Shop
 	}
 }
 
-func shopCopyRow(t *testing.T, pool *pgxpool.Pool, owner string) (status string, version int64, featuredSet, found bool) {
+func shopCopyRow(t *testing.T, pool *pgxpool.Pool, owner string) (status string, version int64, found bool) {
 	t.Helper()
-	err := pool.QueryRow(t.Context(), `SELECT status, version, featured_set FROM shops_copy WHERE owner_id = $1`, owner).
-		Scan(&status, &version, &featuredSet)
-	return status, version, featuredSet, err == nil
+	err := pool.QueryRow(t.Context(), `SELECT status, version FROM shops_copy WHERE owner_id = $1`, owner).
+		Scan(&status, &version)
+	return status, version, err == nil
 }
 
 func countRows(t *testing.T, pool *pgxpool.Pool, sql string, args ...any) int {
@@ -57,18 +57,15 @@ func shopIDOf(t *testing.T, pool *pgxpool.Pool, table, id string) string {
 func TestAnOlderVersionChangesNothing(t *testing.T) {
 	repo, pool := newPGRepo(t.Context(), t)
 	applyShop(t, repo, shopOf("shop-1", "owner-1", 1))
-	if _, err := pool.Exec(t.Context(), `UPDATE shops_copy SET featured_set = true`); err != nil {
-		t.Fatal(err)
-	}
 	v3 := shopOf("shop-1", "owner-1", 3)
 	v3.Status = "closed"
 	applyShop(t, repo, v3)
 	applyShop(t, repo, shopOf("shop-1", "owner-1", 2))
 	applyShop(t, repo, shopOf("shop-1", "owner-1", 3))
 
-	status, version, featuredSet, found := shopCopyRow(t, pool, "owner-1")
-	if !found || status != "closed" || version != 3 || !featuredSet {
-		t.Fatalf("copy = %q v%d featured_set=%v found=%v, want closed v3 with featured_set kept", status, version, featuredSet, found)
+	status, version, found := shopCopyRow(t, pool, "owner-1")
+	if !found || status != "closed" || version != 3 {
+		t.Fatalf("copy = %q v%d found=%v, want closed v3", status, version, found)
 	}
 }
 

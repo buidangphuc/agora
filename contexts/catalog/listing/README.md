@@ -55,7 +55,7 @@ Outbox: the listing write and its outbox row commit in one DB transaction. The r
 
 ## Data
 
-Postgres `listing_db` (role `listing_app`, which reads and writes rows only). The migration `0001_init` in `contexts/catalog/migrations/listing` (golang-migrate, with a `.down.sql`) creates the schema, and `0003` makes `shop_id` of `listings` and `bundles` `NOT NULL` (it fails and changes nothing while a row lacks a shop), and `0004` drops the unused table `storefronts` (its down migration recreates it empty):
+Postgres `listing_db` (role `listing_app`, which reads and writes rows only). The migration `0001_init` in `contexts/catalog/migrations/listing` (golang-migrate, with a `.down.sql`) creates the schema, and `0003` makes `shop_id` of `listings` and `bundles` `NOT NULL` (it fails and changes nothing while a row lacks a shop), `0004` drops the unused table `storefronts` (its down migration recreates it empty), and `0005` drops the unused column `shops_copy.featured_set`:
 
 | Table | Holds |
 |---|---|

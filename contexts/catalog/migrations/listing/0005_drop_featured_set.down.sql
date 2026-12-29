@@ -1,0 +1,1 @@
+ALTER TABLE shops_copy ADD COLUMN featured_set BOOLEAN NOT NULL DEFAULT false;

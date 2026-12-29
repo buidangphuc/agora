@@ -41,14 +41,14 @@ const (
 )
 
 const (
-	AreaFinance   = "finance"
+	AreaFinance    = "finance"
 	AreaKyc        = "kyc"
 	AreaModeration = "moderation"
-	AreaOrder     = "order"
-	AreaPromotion = "promotion"
-	AreaShop      = "shop"
-	AreaSystem    = "system"
-	AreaUser      = "user"
+	AreaOrder      = "order"
+	AreaPromotion  = "promotion"
+	AreaShop       = "shop"
+	AreaSystem     = "system"
+	AreaUser       = "user"
 )
 
 // Permission is one entry of the catalogue.

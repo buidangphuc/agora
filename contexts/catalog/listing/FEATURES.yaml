@@ -6442,7 +6442,7 @@ features:
     entry_route: /
     services: [listing]
     acceptance:
-      - "When the statements of the release before run on schema 0004"
+      - "When the statements of the release before run on schema 0005"
       - "Then they succeed"
     tags: [storefront-removal]
     status: not-testable
@@ -6510,7 +6510,7 @@ features:
     entry_route: /
     services: [listing]
     acceptance:
-      - "When the schema is at 0004 and the statements of the release before write a listing, a bundle, a shop copy and the mark featured_set"
+      - "When the schema is at 0005 and the statements of the release before write a listing, a bundle and a shop copy and lock the shop row"
       - "Then they succeed"
     tags: [storefront-table-drop]
     status: not-testable
@@ -6523,18 +6523,18 @@ features:
     title: "Old table: Featured products without the mark"
     persona: seller
     priority: P1
-    summary: "The list is stored and the mark stays."
+    summary: "The list is stored for the owner of the shop only."
     entry_route: /
     services: [listing]
     acceptance:
       - "When the owner sets the featured products of a shop, and a stranger and an unknown shop are sent"
-      - "Then the list is stored and featured_set keeps its value, and the others get NOT_FOUND and change nothing"
+      - "Then the list is stored, and the others get NOT_FOUND and change nothing"
     tags: [storefront-table-drop]
     status: not-testable
     tests:
       integration:
-        - "contexts/catalog/listing/internal/store/featured_pg_test.go::TestSetFeaturedLeavesTheMark"
-    notes: "VERIFIED BY `contexts/catalog/listing/internal/store/featured_pg_test.go` `TestSetFeaturedLeavesTheMark`"
+        - "contexts/catalog/listing/internal/store/featured_pg_test.go::TestSetFeaturedNeedsTheOwnShop"
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/store/featured_pg_test.go` `TestSetFeaturedNeedsTheOwnShop`"
 
   - id: listing-shop-link.two-changes-at-once
     title: "Old table: Two changes at once"
@@ -6552,3 +6552,20 @@ features:
       integration:
         - "contexts/catalog/listing/internal/store/featured_pg_test.go::TestParallelSetFeaturedKeepsOneList"
     notes: "VERIFIED BY `contexts/catalog/listing/internal/store/featured_pg_test.go` `TestParallelSetFeaturedKeepsOneList`"
+
+  - id: listing-shop-link.featured-mark-dropped
+    title: "Old mark: Dropped"
+    persona: seller
+    priority: P1
+    summary: "The unused column goes and featured products still work."
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When a database at 0004 holds shop copies and featured products and migration 0005 runs"
+      - "Then the column is gone, the rows are the same, and featured products are set as before"
+    tags: [moderation-rights]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/featured_mark_dropped_pg_test.go::TestTheFeaturedMarkIsDropped"
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/store/featured_mark_dropped_pg_test.go` `TestTheFeaturedMarkIsDropped`"

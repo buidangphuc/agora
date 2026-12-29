@@ -17,7 +17,7 @@ Migration `0004` of `listing` SHALL drop the table `storefronts` and SHALL chang
 #### Scenario: Old table: Featured products without the mark
 - **WHEN** the owner sets the featured products of a shop, and a stranger and an unknown shop are sent
 - **THEN** the list is stored and `featured_set` keeps its value, and the others get `NOT_FOUND` and change nothing
-- **VERIFIED BY**: `contexts/catalog/listing/internal/store/featured_pg_test.go` `TestSetFeaturedLeavesTheMark`
+- **VERIFIED BY**: `contexts/catalog/listing/internal/store/featured_pg_test.go` `TestSetFeaturedNeedsTheOwnShop`
 
 #### Scenario: Old table: Two changes at once
 - **WHEN** two changes of the featured products of one shop run in parallel

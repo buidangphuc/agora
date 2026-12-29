@@ -18,6 +18,6 @@
 
 ## 4. Common
 
-- [ ] 4.1 Migration `0005` drops `shops_copy.featured_set`
+- [x] 4.1 Migration `0005` drops `shops_copy.featured_set`
 - [x] 4.2 Present requirements that name `admin`, READMEs, `FEATURES.yaml`, `.claude/agents/auth-scope-reviewer.md`
 - [ ] 4.3 e2e on dev

@@ -99,7 +99,7 @@ func TestTheReleaseBeforeRunsOnTheNewSchema(t *testing.T) {
 		`INSERT INTO shops_copy (shop_id, owner_id, status, province, version) VALUES ('shop-1', 's-1', 'active', 'ha_noi', 1)`,
 		`INSERT INTO listings (id, title, price, currency, status, seller_id, shop_id) VALUES ('l-1', 't', 1, 'VND', 'draft', 's-1', (SELECT shop_id FROM shops_copy WHERE owner_id = 's-1'))`,
 		`INSERT INTO bundles (id, seller_id, title, listing_ids, bundle_price, shop_id) VALUES ('b-1', 's-1', 't', '{}', 1, 'shop-1')`,
-		`UPDATE shops_copy SET featured_set = true WHERE shop_id = 'shop-1' AND owner_id = 's-1'`,
+		`SELECT 1 FROM shops_copy WHERE shop_id = 'shop-1' AND owner_id = 's-1' FOR UPDATE`,
 	} {
 		if _, err := pool.Exec(t.Context(), q); err != nil {
 			t.Errorf("%s: %v", q, err)
