@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+[[ "$1" =~ ^0+$ ]] || exit 0
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX
+root="$(git rev-parse --show-toplevel)"
+main="$(git worktree list --porcelain | sed -n '1s/^worktree //p')"
+[[ "${root}" == "${main}"-* ]] || exit 0
+bash "${root}/tools/devenv/worktree.sh" "${root}" >&2 || echo "the worktree is there, but its dependencies are not complete; run again: tools/devenv/worktree.sh" >&2

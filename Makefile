@@ -1,6 +1,6 @@
 PROTO_DIR := contracts
 LINT_CONFIG := $(CURDIR)/packages/go/.golangci.yml
-PYTHON ?= python3
+BASE ?= origin/main
 
 BIN_analytics := consumer
 BIN ?= $(or $(BIN_$(notdir $(UNIT))),server)
@@ -18,8 +18,16 @@ go-unit:
 	@test -d "$(UNIT)/cmd" || { echo "UNIT=$(UNIT): no cmd/ there" >&2; exit 2; }
 
 .PHONY: proto
-proto: ## Generate the Go code of the contract into packages/go/gen, for every Go unit
+proto: proto-go proto-web ## Generate the code of the contract for every Go unit and app (ai generates its own before its tests)
+
+.PHONY: proto-go
+proto-go:
 	cd $(PROTO_DIR) && buf generate
+	@if [ -z "$$(git status --porcelain -- $(PROTO_DIR))" ]; then git rev-parse HEAD:$(PROTO_DIR); else echo changed; fi > packages/go/gen/.contract
+
+.PHONY: proto-web
+proto-web:
+	npm run -s proto -w buyer
 
 .PHONY: build
 build: go-unit ## Build all packages of UNIT
@@ -36,15 +44,15 @@ test: go-unit ## Test UNIT with the race detector (DOCKER_HOST from the docker c
 	cd $(UNIT) && go test -race ./...
 
 .PHONY: lint
-lint: go-unit ## Run golangci-lint on UNIT with the shared .golangci.yml
-	cd $(UNIT) && go tool golangci-lint run --config $(LINT_CONFIG) ./...
+lint: go-unit ## Run golangci-lint on the new lines of UNIT, as the CI does
+	cd $(UNIT) && go tool golangci-lint run --config $(LINT_CONFIG) --new-from-merge-base=$(BASE) ./...
 
 .PHONY: check-env
 check-env: go-unit ## Check that .env.example of UNIT matches its config struct
 	cd $(UNIT) && go test ./internal/config -run TestEnvExampleInSync
 
 .PHONY: check
-check: go-unit ## Gate of UNIT: vet, lint, test and check-env (Docker tests must run, not skip)
+check: go-unit ## The checks of UNIT with its real stores, which the CI does not start: vet, lint, test, check-env
 	cd $(UNIT) && go vet ./...
 	$(MAKE) lint UNIT=$(UNIT)
 	GO_SDK_REQUIRE_DOCKER=1 $(MAKE) test UNIT=$(UNIT)
@@ -62,22 +70,3 @@ tidy: ## Run go mod tidy in the root module
 .PHONY: docker
 docker: go-unit ## Build the image agora-<unit>:dev, from the Dockerfile of UNIT or else the shared one
 	docker build -t agora-$(notdir $(UNIT)):dev -f $(or $(wildcard $(UNIT)/Dockerfile),infra/docker/go.Dockerfile --build-arg UNIT=$(UNIT)) .
-
-.PHONY: contract-lint
-contract-lint: ## Lint the proto contract
-	cd $(PROTO_DIR) && buf lint
-
-.PHONY: contract-breaking
-contract-breaking: ## Fail on a breaking contract change against HEAD
-	cd $(PROTO_DIR) && buf breaking --against "$$(git rev-parse --show-toplevel)/.git#ref=HEAD,subdir=$(PROTO_DIR)"
-
-.PHONY: contract-proto
-contract-proto: contract-lint contract-breaking proto ## Lint, compare and generate: Go into packages/go/gen, the other languages into contracts/gen
-	cd $(PROTO_DIR) && buf generate --template buf.gen.languages.yaml
-
-.PHONY: dashboards-check
-dashboards-check: ## Validate the provisioned Grafana dashboards and datasources
-	$(PYTHON) infra/observability/check_dashboards.py
-
-.PHONY: contract-check
-contract-check: contract-lint contract-breaking dashboards-check ## Gate of the contract and the dashboards

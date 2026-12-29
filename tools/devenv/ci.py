@@ -69,7 +69,7 @@ def build(root, targets, commit, addresses):
                 use(migrations[service], env, recipe("infra/docker/migrations.Dockerfile", {"UNIT": os.path.dirname(unit.migrations)}))
     print(f"ci: building {' '.join(recipes)} (waits for the shared build lock)", flush=True)
     script = " && ".join(shlex.join(["docker", "build", *SAME_IMAGE, "-t", ref, *how]) for ref, how in recipes.items())
-    ae.run([root / "tools/asdlc/wave/buildlock.sh", "sh", "-c", script], cwd=root, capture=True)
+    ae.run([root / "tools/devenv/buildlock.sh", "sh", "-c", script], cwd=root, capture=True)
     tags = {(env, image): ae.push_image(ref, f"{env}/{image}") for (env, image), ref in refs.items()}
     ae.run(["docker", "rmi", *recipes], check=False, capture=True)
     return {service: {env: {"tag": tags[env, f"agora-{service}"], "migrateTag": tags[env, migrations.get(service, f"agora-{service}")]} for env in envs}

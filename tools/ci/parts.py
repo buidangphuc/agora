@@ -138,6 +138,7 @@ def repo_checks(base):
         "routing": "python3 tools/asdlc/asdlc_config.py --check",
         "feature manifests": "python3 e2e/scripts/features.py --strict",
         "own services are not mocked": f"python3 tools/asdlc/no_self_mock.py --base {base}",
+        "dashboards": "python3 infra/observability/check_dashboards.py",
         "changed specs": f"bash tools/asdlc/spec_job.sh {base}",
     }
 

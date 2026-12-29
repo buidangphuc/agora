@@ -103,7 +103,7 @@ def allowed(root, commit, branch, timeout):
     if any(map(CODE.search, files)) and not any(f.startswith("openspec/") for f in files):
         say("note: code of a unit changed without an OpenSpec change; right only when no behaviour changes (phase 2)")
     if any(f.endswith(".sql") for f in files) or any(f.startswith(("contexts/payment/", "contexts/ordering/")) and CODE.search(f) for f in files):
-        say("note: SQL or money changed; the CI starts no store, so run GO_SDK_REQUIRE_DOCKER=1 make test UNIT=<unit> yourself (phase 5)")
+        say("note: SQL or money changed; the CI starts no store, so run make check UNIT=<unit> yourself (phase 5)")
     return all(map(DOCS.search, files)) or proven(root, branch, commit, timeout)
 
 
