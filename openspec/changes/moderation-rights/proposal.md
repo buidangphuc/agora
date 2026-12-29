@@ -24,7 +24,7 @@ Deciding on listings, reports and reviews needs the scope `admin`, so a moderati
 
 Contract: comments of the RPCs and the permission catalogue; no message changes. The audit actions `listing.admin_update` and `listing.admin_delete` stay in the catalogue, because stored entries carry them, but nothing writes them any more.
 Release: only after `storefront-table-drop` was released alone and is healthy. Then `identity`, then `catalog community edge admin seller`; the owner signs in again after `identity`.
-Archive `storefront-table-drop`, `finance-rights`, `kyc-user-rights`, `shop-rules`, `review-unhide`, `review-seller-reply` and `typed-value-sets` before this change.
+Archive `storefront-removal`, `storefront-table-drop`, `finance-rights`, `kyc-user-rights`, `shop-rules`, `review-unhide`, `review-seller-reply` and `typed-value-sets` before this change.
 
 ## Non-goals
 

@@ -68,3 +68,53 @@
 ### Requirement: UpdateListing writes stock only through an explicit signed delta
 **Reason**: No admin edits the listing of another seller.
 **Migration**: See "Stock is written only through an explicit signed delta".
+
+## MODIFIED Requirements
+
+### Requirement: A variant has the limits of its listing
+
+`CreateListing` and `UpdateListing` SHALL reject with `INVALID_ARGUMENT`, before any write, a variant price above 1,000,000,000,000, the maximum of the listing price, for a new variant and for an existing one. The stock of a variant SHALL be at most 2147483647, the maximum of the base stock: a variant delta whose result is higher SHALL fail the whole update with `INVALID_ARGUMENT`. The same rules SHALL apply to every caller.
+
+#### Scenario: A variant price above the maximum is refused
+- **WHEN** a seller creates a listing, or the owner updates one, with a variant of price 1000000000001, and then with price 1000000000000
+- **THEN** the first call fails `INVALID_ARGUMENT` and writes nothing, and the second stores the price
+- **VERIFIED BY**: `contexts/catalog/listing/internal/rpc/variant_limits_test.go` `TestCreateListingVariantPriceMaximum`, `contexts/catalog/listing/internal/rpc/variant_limits_test.go` `TestUpdateListingVariantPriceMaximum`, `contexts/catalog/listing/internal/listing/price_property_test.go` `TestProperty_ListingIsStoredExactlyWhenItsPricesAndStocksAreInRange`
+
+#### Scenario: A variant stock stops at the maximum
+- **WHEN** the owner sends a variant delta that would make the stock 2147483648, and then one that makes it 2147483647
+- **THEN** the first call fails `INVALID_ARGUMENT` and changes nothing, and the second stores 2147483647
+- **VERIFIED BY**: `contexts/catalog/listing/internal/rpc/variant_stock_limit_test.go` `TestUpdateListingVariantStockMaximum`, `contexts/catalog/listing/internal/store/variant_stock_limit_pg_test.go` `TestVariantStockMaximum_Postgres`
+
+### Requirement: CreateListing assigns the id and validates the fields
+
+`CreateListing` SHALL ignore a client-supplied `listing.id` and store a new uuid. `CreateListing` and `UpdateListing` SHALL reject with `INVALID_ARGUMENT`, before any write: a title that is empty after trimming or longer than 200 characters; a price below 1 or above 1,000,000,000,000; a negative stock or variant stock (on create); a negative variant price (0 means "use the listing price" and SHALL stay valid). The same rules SHALL apply to every caller.
+
+#### Scenario: A client-chosen id is ignored
+- **WHEN** a seller calls `CreateListing` twice with `listing.id` "mine" and two different titles
+- **THEN** both succeed with two different server-generated uuid ids and no listing has the id "mine"
+- **VERIFIED BY**: `listing` `internal/listing` `TestCreateWithEventIgnoresClientId`
+
+#### Scenario: An empty or overlong title is refused
+- **WHEN** a seller calls `CreateListing` with title "   ", and then with a 201-character title
+- **THEN** both calls fail `INVALID_ARGUMENT` and no row is written; a 200-character title succeeds
+- **VERIFIED BY**: `listing` `internal/rpc` `TestCreateListingTitleBounds`
+
+#### Scenario: A price of zero or below is refused
+- **WHEN** a seller calls `CreateListing` with price 0, with price -1, and with price 1000000000001
+- **THEN** each call fails `INVALID_ARGUMENT`; price 1 and price 1000000000000 succeed
+- **VERIFIED BY**: `listing` `internal/rpc` `TestCreateListingPriceBounds`
+
+#### Scenario: Negative stock and negative variant price are refused, a zero variant price is kept
+- **WHEN** a seller calls `CreateListing` with stock -1, and with a variant of price -1, and with a variant of price 0
+- **THEN** the first two fail `INVALID_ARGUMENT`; the third succeeds and the variant keeps price 0
+- **VERIFIED BY**: `listing` `internal/rpc` `TestCreateListingStockAndVariantPriceBounds`
+
+#### Scenario: An update is validated like a create
+- **WHEN** the owner calls `UpdateListing` with price 0, and then with an empty title
+- **THEN** both fail `INVALID_ARGUMENT` and the stored listing is unchanged
+- **VERIFIED BY**: `listing` `internal/rpc` `TestUpdateListingFieldBounds`
+
+#### Scenario: A caller without the write scope is denied before validation
+- **WHEN** a user without `listing.write` calls `CreateListing` with price 0
+- **THEN** the call fails `PERMISSION_DENIED`
+- **VERIFIED BY**: `listing` `internal/rpc` `TestCreateListingRequiresWriteScopeBeforeValidation`
