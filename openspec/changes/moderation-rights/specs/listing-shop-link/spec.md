@@ -6,5 +6,5 @@ Migration `0005` of `listing` SHALL drop the column `shops_copy.featured_set` an
 
 #### Scenario: Old mark: Dropped
 - **WHEN** a database at `0004` holds shop copies and featured products and migration `0005` runs
-- **THEN** the column is gone, the rows are the same, and featured products are set and read as before
+- **THEN** the column is gone, no row is missing or changed, and featured products are set and read as before
 - **VERIFIED BY**: `contexts/catalog/listing/internal/store/featured_mark_dropped_pg_test.go` `TestTheFeaturedMarkIsDropped`

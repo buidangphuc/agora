@@ -77,5 +77,5 @@ The permission catalogue SHALL hold the six names in the area `moderation`, each
 
 #### Scenario: Six permissions: Three places agree
 - **WHEN** the catalogue file, the Go constants and the list of the admin app are compared
-- **THEN** they are equal, and a new token of the owner holds the six names
+- **THEN** they are equal, none is missing or extra, and a new token of the owner holds the six names
 - **VERIFIED BY**: `packages/go/pkg/staffperm/catalogue_test.go` `TestCatalogueEqualsTheContractFile`; `apps/admin/src/domain/staffPermissions.contract.test.ts` `the labels cover the contract file`; `contexts/identity/identity/internal/authz/staff_scopes_test.go` `TestTheOwnerHoldsTheWholeCatalogue`

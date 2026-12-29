@@ -1272,14 +1272,14 @@ features:
     notes: "VERIFIED BY listing internal/rpc TestOwnerUpdateIndependentOfAudit. Not producible end to end through the gateway (unit level)."
 
   - id: listing.admin-audit-non-owner-without-admin-is-refused-and-unaudited-while-audit-is-down
-    title: "Listing audit: Non-owner without admin is refused and unaudited while audit is down"
+    title: "Listing audit: Non-owner is refused and unaudited while audit is down"
     persona: admin
     priority: P2
     summary: Unit-verified scenario of change domain-admin-listing-audit.
     entry_route: /
     services: [listing]
     acceptance:
-      - "Listing audit: Non-owner without admin is refused and unaudited while audit is down"
+      - "Listing audit: Non-owner is refused and unaudited while audit is down"
     tags: [admin, audit, unit]
     status: not-testable
     notes: "VERIFIED BY listing internal/rpc TestNonOwnerNonAdminDeniedNotUnavailable. Not producible end to end through the gateway (unit level)."
@@ -3402,6 +3402,22 @@ features:
     status: not-testable
     notes: "VERIFIED BY listing `internal/screen` `TestScreenListingTimeoutBounded`. Not producible end to end through the gateway (unit level)."
 
+  - id: domain-go-sdk.a-moderation-decision-is-refused-when-audit-is-down
+    title: "Domain SDK: A moderation decision is refused when audit is down"
+    persona: admin
+    priority: P2
+    summary: "Domain SDK: A moderation decision is refused when audit is down (change moderation-rights)"
+    entry_route: /admin/listings
+    services: [listing]
+    acceptance:
+      - "Domain SDK: A moderation decision is refused when audit is down"
+    tags: [go-sdk, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/staff_access_test.go::TestStaffModerationIsAuditedFirst"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: domain-go-sdk.the-audit-failure-message-hides-the-cause
     title: "Domain SDK: The audit failure message hides the cause"
     persona: admin
@@ -3416,14 +3432,14 @@ features:
     notes: "VERIFIED BY listing `internal/rpc` `TestAuditFailureHidesCause`. Not producible end to end through the gateway (unit level)."
 
   - id: domain-go-sdk.a-non-admin-owner-write-does-not-touch-audit
-    title: "Domain SDK: A non-admin owner write does not touch audit"
+    title: "Domain SDK: An owner write does not touch audit"
     persona: admin
     priority: P2
     summary: Unit-verified scenario of change domain-go-sdk-v1.
     entry_route: /
     services: [listing]
     acceptance:
-      - "Domain SDK: A non-admin owner write does not touch audit"
+      - "Domain SDK: An owner write does not touch audit"
     tags: [go-sdk, unit]
     status: not-testable
     notes: "VERIFIED BY listing `internal/rpc` `TestOwnerUpdateIndependentOfAudit`. Not producible end to end through the gateway (unit level)."
