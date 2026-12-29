@@ -40,6 +40,7 @@ const indexMapping = `{
       "price":          { "type": "long" },
       "category_id":    { "type": "keyword" },
       "seller_id":      { "type": "keyword" },
+      "shop_id":        { "type": "keyword" },
       "rating":         { "type": "float" },
       "version":        { "type": "long" },
       "stock":          { "type": "integer" },
@@ -90,6 +91,7 @@ const indexMapping = `{
 // type makes the put fail, so a boot never runs on a mapping it cannot use.
 const additiveMapping = `{
   "properties": {
+    "shop_id":       { "type": "keyword" },
     "stock":         { "type": "integer" },
     "stock_version": { "type": "long" },
     "created_at":    { "type": "date", "format": "epoch_millis" },
@@ -168,7 +170,7 @@ func (o *OpenSearchIndex) ensureAdditiveMapping(ctx context.Context) error {
 	}
 	defer res.Body.Close()
 	if res.IsError() {
-		return fmt.Errorf("put mapping on %q (stock, stock_version, created_at, tombstoned_at, sold_count, sales_version, rating_avg, review_count, rating_version, pending_at, facet_tags, tag_labels, sku_labels, tags_pending, skus): %s", o.name, res.String())
+		return fmt.Errorf("put mapping on %q (shop_id, stock, stock_version, created_at, tombstoned_at, sold_count, sales_version, rating_avg, review_count, rating_version, pending_at, facet_tags, tag_labels, sku_labels, tags_pending, skus): %s", o.name, res.String())
 	}
 	return nil
 }
