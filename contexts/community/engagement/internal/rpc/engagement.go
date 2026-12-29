@@ -156,6 +156,13 @@ func requireScopes(ctx context.Context, scopes ...string) error {
 	return err
 }
 
+func requireStaff(ctx context.Context, permission string) error {
+	if _, err := auth.RequireUser(ctx); err != nil {
+		return err
+	}
+	return requireScopes(ctx, permission)
+}
+
 func isAdmin(ctx context.Context) bool {
 	p, err := auth.RequireScopes(ctx, "admin")
 	return err == nil && p.ID != ""
