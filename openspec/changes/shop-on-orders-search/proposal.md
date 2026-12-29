@@ -20,7 +20,7 @@ A listing has had a shop since step S2a, but nothing outside `listing` can see i
 
 ## Impact
 
-Contract: additive fields on `Listing`, `CartItem`, `Order`, and the search document and filter. `order`: migration `0004`. `search`: a new field in the index. Release: one call with `catalog edge ordering growth messaging ai buyer seller admin`, then the command of `listing` in dev and staging. Archive `shop-on-listings` and `shop-rules` before this change.
+Contract: additive fields on `Listing`, `CartItem`, `Order`, and the search document and filter. `order`: migration `0004`. `search`: a new field in the index. Release: one call with `catalog edge ordering growth messaging ai buyer seller admin`, then the command of `listing` in dev and staging. Run the command again after any rollback of `listing` or `search`, once the new version is back: an event handled by the version before drops `shop_id` from the search document. Archive `shop-on-listings` and `shop-rules` before this change.
 
 ## Non-goals
 

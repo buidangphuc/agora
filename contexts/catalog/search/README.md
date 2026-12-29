@@ -281,7 +281,7 @@ Go 1.26. Dependency versions are those of the root `go.mod` (ADR-0023), shared b
 - Retention trade-off: an event older than a tombstone that is delivered after the tombstone was
   purged (`TOMBSTONE_TTL`, default 14 days) can resurrect the listing. A replay from the start
   processes events in order, so the delete is re-applied and re-arms the tombstone.
-- `shop_id` comes from `ListingChanged`: a document written before has none and no search by shop returns it. After the release, run `server resend` of `listing` once.
+- `shop_id` comes from `ListingChanged`: a document written before has none and no search by shop returns it. After the release, run `server resend` of `listing` once, and again after any rollback of `listing` or `search`, once the new version is back.
 
 ## Runbook: recreate the index
 
