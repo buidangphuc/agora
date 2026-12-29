@@ -10,7 +10,7 @@
 
 ## 3. order
 
-- [ ] 3.1 Red, then code: migration `0004_shop_id`, cart lines and orders
+- [x] 3.1 Red, then code: migration `0004_shop_id`, cart lines and orders
 
 ## 4. search and gateway
 

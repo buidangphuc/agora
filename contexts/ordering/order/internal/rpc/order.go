@@ -310,6 +310,7 @@ func toWireOrder(o store.Order) *orderv1.Order {
 		Id:                 o.ID,
 		BuyerId:            o.BuyerID,
 		SellerId:           o.SellerID,
+		ShopId:             o.ShopID,
 		Status:             orderv1.OrderStatus(o.Status),
 		CancelReason:       orderv1.CancelReason(o.CancelReason),
 		TotalAmount:        o.TotalAmount,

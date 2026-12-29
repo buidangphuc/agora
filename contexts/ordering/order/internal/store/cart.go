@@ -23,6 +23,7 @@ type CartItem struct {
 	VariantName    string
 	ImageURL       string
 	SellerID       string
+	ShopID         string
 	BundleID       string
 	BundleDiscount int64
 }
@@ -46,7 +47,7 @@ func NewPostgresCartRepository(pool *pgxpool.Pool) *PostgresCartRepository {
 	return &PostgresCartRepository{pool: pool}
 }
 
-const cartColumns = `id, user_id, listing_id, variant_id, quantity, unit_price, title, variant_name, image_url, seller_id, bundle_id, bundle_discount`
+const cartColumns = `id, user_id, listing_id, variant_id, quantity, unit_price, title, variant_name, image_url, seller_id, bundle_id, bundle_discount, shop_id`
 
 func scanCartItem(row pgx.Row, item *CartItem) error {
 	return row.Scan(
@@ -62,6 +63,7 @@ func scanCartItem(row pgx.Row, item *CartItem) error {
 		&item.SellerID,
 		&item.BundleID,
 		&item.BundleDiscount,
+		&item.ShopID,
 	)
 }
 
@@ -92,12 +94,12 @@ func (r *PostgresCartRepository) AddItem(ctx context.Context, item CartItem) ([]
 		item.Quantity = 1
 	}
 
-	const q = `INSERT INTO cart_items (id, user_id, listing_id, variant_id, quantity, unit_price, title, variant_name, image_url, seller_id)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+	const q = `INSERT INTO cart_items (id, user_id, listing_id, variant_id, quantity, unit_price, title, variant_name, image_url, seller_id, shop_id)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 		ON CONFLICT (user_id, listing_id, variant_id, bundle_id)
-		DO UPDATE SET quantity = cart_items.quantity + EXCLUDED.quantity, unit_price = EXCLUDED.unit_price, title = EXCLUDED.title, variant_name = EXCLUDED.variant_name, image_url = EXCLUDED.image_url, seller_id = EXCLUDED.seller_id, updated_at = now()`
+		DO UPDATE SET quantity = cart_items.quantity + EXCLUDED.quantity, unit_price = EXCLUDED.unit_price, title = EXCLUDED.title, variant_name = EXCLUDED.variant_name, image_url = EXCLUDED.image_url, seller_id = EXCLUDED.seller_id, shop_id = EXCLUDED.shop_id, updated_at = now()`
 
-	if _, err := r.pool.Exec(ctx, q, item.ID, item.UserID, item.ListingID, item.VariantID, item.Quantity, item.UnitPrice, item.Title, item.VariantName, item.ImageURL, item.SellerID); err != nil {
+	if _, err := r.pool.Exec(ctx, q, item.ID, item.UserID, item.ListingID, item.VariantID, item.Quantity, item.UnitPrice, item.Title, item.VariantName, item.ImageURL, item.SellerID, item.ShopID); err != nil {
 		return nil, fmt.Errorf("add cart item: %w", err)
 	}
 
@@ -165,10 +167,10 @@ func (r *PostgresCartRepository) AddBundleLines(ctx context.Context, userID stri
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	const q = `INSERT INTO cart_items (id, user_id, listing_id, variant_id, quantity, unit_price, title, variant_name, image_url, seller_id, bundle_id, bundle_discount)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+	const q = `INSERT INTO cart_items (id, user_id, listing_id, variant_id, quantity, unit_price, title, variant_name, image_url, seller_id, bundle_id, bundle_discount, shop_id)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
 		ON CONFLICT (user_id, listing_id, variant_id, bundle_id)
-		DO UPDATE SET quantity = cart_items.quantity + EXCLUDED.quantity, unit_price = EXCLUDED.unit_price, title = EXCLUDED.title, variant_name = EXCLUDED.variant_name, image_url = EXCLUDED.image_url, seller_id = EXCLUDED.seller_id, updated_at = now()
+		DO UPDATE SET quantity = cart_items.quantity + EXCLUDED.quantity, unit_price = EXCLUDED.unit_price, title = EXCLUDED.title, variant_name = EXCLUDED.variant_name, image_url = EXCLUDED.image_url, seller_id = EXCLUDED.seller_id, shop_id = EXCLUDED.shop_id, updated_at = now()
 		RETURNING id, quantity`
 	ids := make([]string, len(lines))
 	quantities := make([]int32, len(lines))
@@ -176,7 +178,7 @@ func (r *PostgresCartRepository) AddBundleLines(ctx context.Context, userID stri
 		if l.Quantity <= 0 {
 			l.Quantity = 1
 		}
-		if err := tx.QueryRow(ctx, q, uuid.NewString(), userID, l.ListingID, l.VariantID, l.Quantity, l.UnitPrice, l.Title, l.VariantName, l.ImageURL, l.SellerID, l.BundleID, 0).Scan(&ids[i], &quantities[i]); err != nil {
+		if err := tx.QueryRow(ctx, q, uuid.NewString(), userID, l.ListingID, l.VariantID, l.Quantity, l.UnitPrice, l.Title, l.VariantName, l.ImageURL, l.SellerID, l.BundleID, 0, l.ShopID).Scan(&ids[i], &quantities[i]); err != nil {
 			return nil, fmt.Errorf("add bundle line: %w", err)
 		}
 	}

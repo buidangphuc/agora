@@ -143,6 +143,7 @@ func (s *CartService) AddToCart(ctx context.Context, userID, listingID, variantI
 		VariantName: variantName,
 		ImageURL:    imageURL,
 		SellerID:    sellerID,
+		ShopID:      listing.GetShopId(),
 	}
 
 	if _, err := s.repo.AddItem(ctx, item); err != nil {
