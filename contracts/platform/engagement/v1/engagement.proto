@@ -75,8 +75,11 @@ service EngagementService {
   // accepted only while can_escalate is true. UNAVAILABLE when order cannot
   // be reached.
   rpc CreateDispute(CreateDisputeRequest) returns (CreateDisputeResponse);
+  // GetDispute answers the claimant or the defendant with engagement:read, and a
+  // user with the staff permission dispute.view with or without it; anyone else
+  // gets NOT_FOUND.
   rpc GetDispute(GetDisputeRequest) returns (GetDisputeResponse);
-  // ResolveDispute is admin-only. Transitions: OPEN to INVESTIGATING or REJECTED;
+  // ResolveDispute needs a user with the staff permission dispute.decide. Transitions: OPEN to INVESTIGATING or REJECTED;
   // INVESTIGATING to INVESTIGATING (note update), RESOLVED or REJECTED; OPEN to
   // RESOLVED is also allowed. Any move out of RESOLVED or REJECTED fails with
   // FAILED_PRECONDITION. The ruling is required for RESOLVED on a return-linked
@@ -85,12 +88,15 @@ service EngagementService {
   // first. A move to RESOLVED or REJECTED emits exactly one DisputeResolved.
   rpc ResolveDispute(ResolveDisputeRequest) returns (ResolveDisputeResponse);
   // ListOrderDisputes lists the disputes of one order, newest first. Callable by
-  // the order's buyer, the order's seller or an admin; a caller who is neither
-  // the order's buyer, the order's seller nor an admin gets PERMISSION_DENIED.
-  // INVALID_ARGUMENT for an empty order_id.
+  // the order's buyer or the order's seller with engagement:read, and by a user
+  // with the staff permission dispute.view with or without it; a caller who is
+  // neither the order's buyer, the order's seller nor a holder of dispute.view
+  // gets PERMISSION_DENIED. INVALID_ARGUMENT for an empty order_id.
   rpc ListOrderDisputes(ListOrderDisputesRequest) returns (ListOrderDisputesResponse);
-  // ListDisputes is admin-only, oldest first; any non-admin gets
-  // PERMISSION_DENIED. An UNSPECIFIED status means all. It is a read and not audited.
+  // ListDisputes needs a user with the staff permission dispute.view, oldest
+  // first; a caller without dispute.view gets PERMISSION_DENIED. An UNSPECIFIED
+  // status means all. A user_id keeps only the disputes where that user is the
+  // claimant or the defendant; empty means everybody. It is a read and not audited.
   rpc ListDisputes(ListDisputesRequest) returns (ListDisputesResponse);
 
   // ── Reports ──
@@ -458,6 +464,8 @@ message ListOrderDisputesResponse {
 message ListDisputesRequest {
   DisputeStatus status = 1;
   platform.common.v1.PageRequest page = 2;
+  // Claimant or defendant; empty means everybody.
+  string user_id = 3;
 }
 
 message ListDisputesResponse {
