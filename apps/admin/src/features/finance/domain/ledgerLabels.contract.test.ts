@@ -3,11 +3,8 @@ import {
   WalletEntryStatus,
   WalletTransactionType,
 } from "@fe-platform/contract/platform/payment/v1/payment_pb";
-import {
-  ledgerStatusLabel,
-  ledgerTypeLabel,
-} from "@fe-platform/contract/views/ledger-labels";
 import { describe, expect, it } from "vitest";
+import { ledgerStatusLabel, ledgerTypeLabel } from "./ledgerLabels";
 
 const sets: [EnumType, (value: number) => string][] = [
   [proto3.getEnumType(WalletTransactionType), ledgerTypeLabel],

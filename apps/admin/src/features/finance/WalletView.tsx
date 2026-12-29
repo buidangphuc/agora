@@ -1,11 +1,8 @@
-import {
-  ledgerStatusLabel,
-  ledgerTypeLabel,
-} from "@fe-platform/contract/views/ledger-labels";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { Statistic } from "@fe-platform/ui/adapters/Statistic";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
+import { ledgerStatusLabel, ledgerTypeLabel } from "./domain/ledgerLabels";
 
 import { formatPrice } from "@/components/ui/format";
 import { formatVnMinutes } from "@/domain/dateTime";
