@@ -202,6 +202,7 @@ func TestProperty_StockIsSupplyMinusHeldReservations_Postgres(t *testing.T) {
 	limitRapid(t, 100, 30)
 	repo, pool := newPGRepo(t.Context(), t)
 	pgWriter := modWriter(t, pool)
+	storetest.SeedShops(t, pool, "seller-1")
 
 	listings := []string{"L1", "L2"}
 	variants := []string{"", "L1-a", "L1-b", "L2-a", "L2-b"}

@@ -212,12 +212,12 @@ features:
     summary: A seller's reply notifies the buyer with the shop display name in the title; when the lookup fails the notification still arrives with a neutral label.
     entry_route: /notifications
     related_routes: ["/chat/{thread_id}"]
-    services: [notification, chat, listing, identity]
+    services: [notification, chat, shop, identity]
     preconditions:
       login: buyer
       seed_tag: needsOrder
     api:
-      exercised: [chat.v1.SendMessage, listing.v1.BatchGetStorefronts, identity.v1.GetPublicProfiles, notification.v1.ListNotifications]
+      exercised: [chat.v1.SendMessage, shop.v1.BatchGetShops, identity.v1.GetPublicProfiles, notification.v1.ListNotifications]
     acceptance:
       - Given a seller whose shop is named "Nhà Sách An Nhiên"
       - When the seller replies in a chat thread

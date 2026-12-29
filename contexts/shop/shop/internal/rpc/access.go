@@ -13,10 +13,8 @@ import (
 )
 
 const (
-	scopeRead   = "shop.read"
-	scopeWrite  = "shop.write"
-	scopeImport = "shop.import"
-	importer    = "service-listing"
+	scopeRead  = "shop.read"
+	scopeWrite = "shop.write"
 )
 
 var errNotAllowed = status.Error(codes.PermissionDenied, "not allowed")

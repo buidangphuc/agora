@@ -7,10 +7,10 @@ import (
 
 func TestADeletedProductLeavesTheList(t *testing.T) {
 	repo, pool := newPGRepo(t.Context(), t)
+	applyShop(t, repo, shopOf("shop-1", "owner-1", 1))
 	for _, id := range []string{"f-1", "f-2", "f-3"} {
 		seedOwned(t, repo, pool, id, "owner-1", "published")
 	}
-	applyShop(t, repo, shopOf("shop-1", "owner-1", 1))
 	if err := repo.SetFeatured(t.Context(), "shop-1", "owner-1", []string{"f-3", "f-2", "f-1"}); err != nil {
 		t.Fatal(err)
 	}

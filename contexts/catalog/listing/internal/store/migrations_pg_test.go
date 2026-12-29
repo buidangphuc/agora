@@ -34,8 +34,8 @@ func TestMigrationsBuildV1Outbox(t *testing.T) {
 	ctx := t.Context()
 	pool := openPool(ctx, t, testkit.MigratedDB(t).Owner)
 
-	if v := readVersion(t, pool); v.version != 2 || v.dirty {
-		t.Errorf("schema_migrations = %+v, want version 2 and clean", v)
+	if v := readVersion(t, pool); v.version != 3 || v.dirty {
+		t.Errorf("schema_migrations = %+v, want version 3 and clean", v)
 	}
 
 	type column struct {
@@ -131,11 +131,12 @@ func TestDownMigrationsRemoveTheSchema(t *testing.T) {
 	for _, e := range entries {
 		names = append(names, e.Name())
 	}
-	if want := []string{"0001_init.down.sql", "0001_init.up.sql", "0002_shops.down.sql", "0002_shops.up.sql"}; !slices.Equal(names, want) {
+	if want := []string{"0001_init.down.sql", "0001_init.up.sql", "0002_shops.down.sql", "0002_shops.up.sql", "0003_shop_id_required.down.sql", "0003_shop_id_required.up.sql"}; !slices.Equal(names, want) {
 		t.Fatalf("migrations = %v, want %v", names, want)
 	}
 
 	pool := openPool(t.Context(), t, testkit.MigratedDB(t).Owner)
+	runMigrationFile(t, pool, "0003_shop_id_required.down.sql")
 	runMigrationFile(t, pool, "0002_shops.down.sql")
 	runMigrationFile(t, pool, "0001_init.down.sql")
 	var left int

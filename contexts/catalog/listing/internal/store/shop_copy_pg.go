@@ -26,12 +26,6 @@ func (w *PgTxWriter) ApplyShop(ctx context.Context, s Shop, enqueue EnqueueFn) e
 		if err != nil {
 			return fmt.Errorf("copy shop: %w", err)
 		}
-		for _, table := range []string{"listings", "bundles"} {
-			if _, err := tx.Exec(ctx, `UPDATE `+table+` t SET shop_id = c.shop_id FROM shops_copy c
-				WHERE c.shop_id = $1 AND c.version <= $2 AND t.seller_id = c.owner_id AND t.shop_id IS NULL`, s.ShopID, s.Version); err != nil {
-				return fmt.Errorf("link %s to shop: %w", table, err)
-			}
-		}
 		if tag.RowsAffected() == 0 {
 			return nil
 		}

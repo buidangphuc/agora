@@ -93,11 +93,6 @@ func TestWhoMayCallWhat(t *testing.T) {
 				_, err := e.h.SetShopSuspension(ctx, &shopv1.SetShopSuspensionRequest{ShopId: id, Suspended: true, Reason: "r"})
 				return err
 			}},
-		{"ImportShop", []codes.Code{unau, deny, deny, deny, deny, deny, deny, deny, deny, ok, deny, deny, deny},
-			func(ctx context.Context, _ string) error {
-				_, err := e.h.ImportShop(ctx, imported("seller-9", ""))
-				return err
-			}},
 	}
 	if n := len(shopv1.ShopService_ServiceDesc.Methods); n != len(rpcs) {
 		t.Fatalf("the table has %d RPCs, the service %d", len(rpcs), n)
@@ -147,19 +142,5 @@ func TestOnlyStaffWithThePermissionSuspend(t *testing.T) {
 	}
 	if n := e.count("shops WHERE suspended"); n != 0 || len(e.audit.events) != 0 {
 		t.Errorf("suspended = %d, audit = %d", n, len(e.audit.events))
-	}
-}
-
-func TestOnlyListingImports(t *testing.T) {
-	e := newEnv(t)
-	for _, ctx := range []context.Context{
-		as(auth.TypeUser, "admin-1", "admin", "shop.read", "shop.write", "shop.import"),
-		as(auth.TypeService, "service-order", "shop.import"),
-	} {
-		_, err := e.h.ImportShop(ctx, imported("seller-1", ""))
-		wantCode(t, err, deny)
-	}
-	if _, err := e.h.ImportShop(listing(), imported("seller-1", "")); err != nil {
-		t.Fatal(err)
 	}
 }

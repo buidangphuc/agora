@@ -1903,10 +1903,10 @@ features:
     priority: P1
     summary: >-
       /seller/shop is a Basic Form with the shop display name; it validates 1-80 characters inline and saves
-      through UpsertStorefront, so the name shows on /shop/<id>.
+      through UpdateShop, so the name shows on /shop/<id>.
     entry_route: /seller/shop
     related_routes: ["/shop/{id}"]
-    services: [seller, listing]
+    services: [seller, shop]
     preconditions:
       login: seller
     ui:
@@ -1922,8 +1922,6 @@ features:
       unit:
         - "apps/seller/src/features/seller/ShopProfileForm.test.tsx::saves a new name: pending, then a success toast"
         - "apps/buyer/src/app/(shop)/shop/[id]/page.test.tsx::draws the shop id and keys the seller data by its owner"
-      integration:
-        - "contexts/catalog/listing/internal/store/storefront_pg_test.go::TestPostgresStorefrontUpsertReplacesDisplayName"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.srru-the-seller-approves-a-return-from-the-order-page
@@ -4053,7 +4051,7 @@ features:
       - "Then `UpdateShop` is called exactly once with the shop id, the version and the new tagline, and `SetFeaturedListings` is not called"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY `apps/seller/src/features/seller/actions.test.ts` `upsertStorefrontAction keeps unchanged fields`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
+    notes: "VERIFIED BY `apps/seller/src/features/seller/actions.test.ts` `updateShopAction keeps unchanged fields`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
 
   - id: seller-shop-customisation-ui.a-tampered-seller-id-is-ignored
     title: "Seller shop UI: a tampered seller id is ignored"

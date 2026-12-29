@@ -205,58 +205,6 @@ func (f *ListingForwarder) GetCategory(
 // principal, never by a browser. The embedded UnimplementedListingServiceHandler
 // answers `unimplemented` (HTTP 501) for every caller at the edge.
 
-// ── Storefront ──
-
-func (f *ListingForwarder) UpsertStorefront(
-	ctx context.Context,
-	req *connect.Request[listingv1.UpsertStorefrontRequest],
-) (*connect.Response[listingv1.UpsertStorefrontResponse], error) {
-	var out *listingv1.UpsertStorefrontResponse
-	err := f.edge.callWrite(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
-		var e error
-		out, e = f.client.UpsertStorefront(c, req.Msg)
-		return e
-	})
-	if err != nil {
-		return nil, toConnectErr(err)
-	}
-	return connect.NewResponse(out), nil
-}
-
-func (f *ListingForwarder) GetStorefront(
-	ctx context.Context,
-	req *connect.Request[listingv1.GetStorefrontRequest],
-) (*connect.Response[listingv1.GetStorefrontResponse], error) {
-	var out *listingv1.GetStorefrontResponse
-	err := f.edge.callRead(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
-		var e error
-		out, e = f.client.GetStorefront(c, req.Msg)
-		return e
-	})
-	if err != nil {
-		return nil, toConnectErr(err)
-	}
-	return connect.NewResponse(out), nil
-}
-
-// BatchGetStorefronts forwards the shop-name batch read unchanged (public read,
-// same posture as GetStorefront; the listing service enforces the scope and the 100-id cap).
-func (f *ListingForwarder) BatchGetStorefronts(
-	ctx context.Context,
-	req *connect.Request[listingv1.BatchGetStorefrontsRequest],
-) (*connect.Response[listingv1.BatchGetStorefrontsResponse], error) {
-	var out *listingv1.BatchGetStorefrontsResponse
-	err := f.edge.callRead(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
-		var e error
-		out, e = f.client.BatchGetStorefronts(c, req.Msg)
-		return e
-	})
-	if err != nil {
-		return nil, toConnectErr(err)
-	}
-	return connect.NewResponse(out), nil
-}
-
 // ── Featured products ──
 
 func (f *ListingForwarder) SetFeaturedListings(

@@ -48,20 +48,6 @@ func (r *PostgresListingRepository) SetFeatured(ctx context.Context, shopID, own
 	})
 }
 
-func (r *PostgresListingRepository) CopyFeatured(ctx context.Context, shopID, ownerID string, ids []string) error {
-	return r.featuredTx(ctx, ownerID, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, `UPDATE shops_copy SET featured_set = true WHERE shop_id = $1 AND owner_id = $2 AND NOT featured_set`, shopID, ownerID)
-		if err != nil {
-			return fmt.Errorf("mark featured set: %w", err)
-		}
-		if tag.RowsAffected() == 0 {
-			return nil
-		}
-		_, err = insertFeatured(ctx, tx, shopID, ownerID, ids)
-		return err
-	})
-}
-
 func (r *PostgresListingRepository) FeaturedIDs(ctx context.Context, shopID string, publishedOnly bool) ([]string, error) {
 	rows, err := r.pool.Query(ctx, `SELECT f.listing_id FROM featured_listings f JOIN listings l ON l.id = f.listing_id
 		WHERE f.shop_id = $1 AND (NOT $2 OR l.status = 'published') ORDER BY f.position`, shopID, publishedOnly)

@@ -83,35 +83,3 @@ func TestSellerCentre_FilteredRequestRoundTrips(t *testing.T) {
 		t.Errorf("decoded = %v", got)
 	}
 }
-
-// Scenario: Seller centre contract: Storefront fields are unchanged
-func TestSellerCentre_StorefrontFieldsAreUnchanged(t *testing.T) {
-	fd, _ := tcFile(t, listingProto)
-	tcShape(t, fd, "Storefront", map[string]string{
-		"seller_id": "1 string", "slug": "2 string", "banner_url": "3 string", "tagline": "4 string",
-		"featured_listing_ids": "5 repeated string", "theme": "6 string", "display_name": "7 string",
-	})
-	md := tcMsg(t, fd, "Storefront")
-	for i := 0; i < md.Fields().Len(); i++ {
-		if n := md.Fields().Get(i).Number(); n >= 8 {
-			t.Errorf("Storefront has field number %d", n)
-		}
-	}
-	tcShape(t, fd, "UpsertStorefrontRequest", map[string]string{"storefront": "1 message:platform.listing.v1.Storefront"})
-}
-
-// Scenario: Seller centre contract: Storefront rules are documented
-func TestSellerCentre_StorefrontRulesAreDocumented(t *testing.T) {
-	fd, _ := tcFile(t, listingProto)
-	sm, um := tcMsg(t, fd, "Storefront"), tcMsg(t, fd, "UpsertStorefrontRequest")
-	var parts []string
-	for _, md := range []protoreflect.MessageDescriptor{sm, um} {
-		parts = append(parts, tcComment(fd, md))
-		for i := 0; i < md.Fields().Len(); i++ {
-			parts = append(parts, tcComment(fd, md.Fields().Get(i)))
-		}
-	}
-	tcCheck(t, "Storefront/UpsertStorefrontRequest comments", strings.Join(parts, " "),
-		"120", "control", "listing-images", "GetImageUploadUrl", "6", "unique", "owned by the caller",
-		"INVALID_ARGUMENT", "nothing is saved", "default", "dark", "festive", "full storefront")
-}

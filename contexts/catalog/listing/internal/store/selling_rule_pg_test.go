@@ -173,8 +173,8 @@ func TestAnOldShopEventReleasesNothing(t *testing.T) {
 func TestAShopLargerThanABatchIsHeld(t *testing.T) {
 	r := newRuleRig(t)
 	r.shop(t, "owner-1", "active", 1)
-	if _, err := r.pool.Exec(t.Context(), `INSERT INTO listings (id, title, description, price, currency, status, seller_id, image_keys, category_id, stock)
-		SELECT 'big-' || n, 't', '', 1, 'VND', 'published', 'owner-1', '{}', '', 1 FROM generate_series(1, 1200) n`); err != nil {
+	if _, err := r.pool.Exec(t.Context(), `INSERT INTO listings (id, title, description, price, currency, status, seller_id, image_keys, category_id, stock, shop_id)
+		SELECT 'big-' || n, 't', '', 1, 'VND', 'published', 'owner-1', '{}', '', 1, 'shop-1' FROM generate_series(1, 1200) n`); err != nil {
 		t.Fatal(err)
 	}
 	r.shop(t, "owner-1", "closed", 2)

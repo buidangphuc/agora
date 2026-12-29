@@ -110,12 +110,12 @@ features:
     summary: When a seller has no display name, or the name lookup fails, the UI shows "Shop #<first 6 chars of sellerId>".
     entry_route: "/shop/{id}"
     related_routes: [/cart, /account/following]
-    services: [buyer, gateway, listing]
+    services: [buyer, gateway, shop]
     preconditions:
       login: guest
-      data: A seeded seller that has not created a storefront.
+      data: A seeded seller that has no shop.
     api:
-      exercised: [listing.v1.GetStorefront, listing.v1.BatchGetStorefronts]
+      exercised: [shop.v1.GetShop, shop.v1.BatchGetShops]
     ui:
       key_elements:
         shop_name: "h1"
@@ -123,7 +123,7 @@ features:
       - Given a seller with no display name
       - When a visitor opens the seller's shop page
       - Then the shop header reads "Shop #" followed by the first 6 characters of the seller id
-      - And when BatchGetStorefronts fails or is Unimplemented the cart still renders every item with the fallback label
+      - And when BatchGetShops fails or is Unimplemented the cart still renders every item with the fallback label
     tags: [buyer, shop]
     status: not-testable
     tests:
@@ -165,19 +165,19 @@ features:
     title: Cart resolves shop names in one batch
     persona: buyer
     priority: P2
-    summary: A cart with items from two sellers resolves both shop names with a single BatchGetStorefronts call.
+    summary: A cart with items from two sellers resolves both shop names with a single BatchGetShops call.
     entry_route: /cart
-    services: [buyer, gateway, order, listing]
+    services: [buyer, gateway, order, shop]
     preconditions:
       login: buyer
       data: Two sellers with display names, one published listing each, both in the buyer's cart.
     api:
-      seed: [listing.v1.UpsertStorefront, order.v1.AddToCart]
-      exercised: [order.v1.GetCart, listing.v1.BatchGetStorefronts]
+      seed: [shop.v1.CreateShop, order.v1.AddToCart]
+      exercised: [order.v1.GetCart, shop.v1.BatchGetShops]
     acceptance:
       - Given a buyer's cart holds items from sellers "Shop Alpha" and "Shop Beta"
       - When the cart page loads
-      - Then exactly one BatchGetStorefronts call is made with both seller ids
+      - Then exactly one BatchGetShops call is made with both owner ids
       - And each cart item carries its own shop name (sellerDisplayName)
     tags: [buyer, cart, shop]
     status: not-testable
@@ -195,16 +195,16 @@ features:
     priority: P2
     summary: /account/following resolves the followed sellers' names with one batch call.
     entry_route: /account/following
-    services: [buyer, gateway, engagement, listing]
+    services: [buyer, gateway, engagement, shop]
     preconditions:
       login: buyer
       data: Buyer follows three sellers, some with display names.
     api:
-      exercised: [engagement.v1.ListFollowedSellers, listing.v1.BatchGetStorefronts]
+      exercised: [engagement.v1.ListFollowedSellers, shop.v1.BatchGetShops]
     acceptance:
       - Given a buyer follows three sellers
       - When the buyer opens /account/following
-      - Then one ListFollowedSellers call and one BatchGetStorefronts call are made
+      - Then one ListFollowedSellers call and one BatchGetShops call are made
       - And each row shows the seller's display name, or "Shop #<6 chars>" when it has none
     tags: [buyer, shop]
     status: not-testable
@@ -220,9 +220,9 @@ features:
     summary: >-
       The product page's shop header shows the seller's display name and links to /shop/<sellerId>.
     entry_route: "/listing/{id}"
-    services: [buyer, listing, gateway]
+    services: [buyer, shop, gateway]
     api:
-      exercised: [listing.v1.GetStorefront]
+      exercised: [shop.v1.BatchGetShops]
     acceptance:
       - "When a buyer opens a listing whose seller has a shop named \"Tiem Hoa Nho\""
       - "Then the shop header shows \"Tiem Hoa Nho\" and links to `/shop/<shop id>`"
@@ -239,11 +239,11 @@ features:
     persona: buyer
     priority: P1
     summary: >-
-      With listing stopped (BatchGetStorefronts fails) the cart still renders every item, each group headed by the Shop #<6 chars> fallback.
+      With shop stopped (BatchGetShops fails) the cart still renders every item, each group headed by the Shop #<6 chars> fallback.
     entry_route: /cart
-    services: [buyer, gateway, listing, order]
+    services: [buyer, gateway, shop, order]
     api:
-      exercised: [listing.v1.BatchGetStorefronts]
+      exercised: [shop.v1.BatchGetShops]
     acceptance:
       - "When `BatchGetShops` fails or returns `Unimplemented` while the cart loads"
       - "Then the cart still renders every item and every group header uses the \"Shop #<6 chars>\" fallback"
@@ -4647,14 +4647,14 @@ features:
     summary: /cart renders one card per seller whose header shows the shop display name (id fallback only when the name is empty).
     entry_route: /cart
     related_routes: ["/shop/{id}"]
-    services: [buyer, gateway, order, listing]
+    services: [buyer, gateway, order, shop]
     preconditions:
       login: buyer
       seed_tag: needsSeller
       data: Two sellers with display names, one published listing each, both in the buyer's cart.
     api:
-      seed: [listing.v1.UpsertStorefront, order.v1.AddToCart]
-      exercised: [order.v1.GetCart, listing.v1.BatchGetStorefronts]
+      seed: [shop.v1.CreateShop, order.v1.AddToCart]
+      exercised: [order.v1.GetCart, shop.v1.BatchGetShops]
     ui:
       key_elements:
         shop_group: "testid:cart-shop-group"
@@ -7020,13 +7020,13 @@ features:
       /account/following has a summary Statistic and link Tabs on ?tab=shops|items; shop cards show the real shop display name (Shop # plus 6 id characters only when the name is empty) and the product feed loads behind Suspense with a Skeleton.
     entry_route: /account/following
     related_routes: ["/shop/{id}", "/listing/{id}"]
-    services: [buyer, engagement, listing]
+    services: [buyer, engagement, listing, shop]
     preconditions:
       login: buyer
     api:
       exercised:
         - engagement.v1.ListFollowedSellers
-        - listing.v1.BatchGetStorefronts
+        - shop.v1.BatchGetShops
     ui:
       key_elements:
         tabs: "role:navigation=Tabs"
@@ -14931,7 +14931,7 @@ features:
       - "Then `GetShop` is asked once for a shop id"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY `apps/buyer/src/app/(shop)/shop/[id]/metadata.test.ts` `getStorefront is called once per request`. Asserts internal calls or build-time scans that no HTTP response exposes."
+    notes: "VERIFIED BY `apps/buyer/src/app/(shop)/shop/[id]/metadata.test.ts` `GetShop is asked once per request`. Asserts internal calls or build-time scans that no HTTP response exposes."
 
   - id: frontend-seo.seo-12-a-category-page-is-indexable-with-a-clean-canonical
     title: "SEO-12 A category page is indexable with a clean canonical"
@@ -19399,23 +19399,6 @@ features:
     status: automated
     covered_by: "frontend/ui_payment_result.feature::Successful payment shows the success Result"
 
-  - id: shop.the-name-is-returned-for-a-storefront
-    title: "The name is returned for a storefront"
-    persona: buyer
-    priority: P2
-    summary: "Scenario of change shop-on-listings, capability shop-display-name."
-    entry_route: /
-    services: [buyer]
-    acceptance:
-      - "When seller S upserts a storefront with `display_name` \"  Tiem Hoa Nho  \" and a visitor calls `GetStorefront` for S"
-      - "Then the response storefront has `display_name` equal to \"Tiem Hoa Nho\""
-    tags: [shop-on-listings]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/catalog/listing/internal/rpc/storefront_test.go::TestDisplayNameValidation"
-    notes: "VERIFIED BY `contexts/catalog/listing/internal/rpc/storefront_test.go` `TestDisplayNameValidation`"
-
   - id: shop.a-cart-with-two-sellers-returns-both-names-in-one-batch
     title: "A cart with two sellers returns both names in one batch"
     persona: buyer
@@ -19433,6 +19416,23 @@ features:
         - "apps/buyer/src/lib/gateway/cart.test.ts::two sellers -> exactly one batch call and each item gets its name"
         - "apps/buyer/src/lib/gateway/shops.test.ts::makes one call for two sellers and maps names"
     notes: "VERIFIED BY `apps/buyer/src/lib/gateway/cart.test.ts` `two sellers -> exactly one batch call and each item gets its name`, `apps/buyer/src/lib/gateway/shops.test.ts` `makes one call for two sellers and maps names`"
+
+  - id: shop.a-failed-batch-lookup-keeps-the-cart
+    title: "A failed batch lookup keeps the cart"
+    persona: buyer
+    priority: P2
+    summary: "Every item is still returned, without a shop name."
+    entry_route: /cart
+    services: [buyer]
+    acceptance:
+      - "When `BatchGetShops` fails while the cart loads"
+      - "Then every item is still returned, without a shop name"
+    tags: [storefront-removal]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/lib/gateway/cart.test.ts::batch failure -> items still returned with empty names"
+    notes: "VERIFIED BY `apps/buyer/src/lib/gateway/cart.test.ts` `batch failure -> items still returned with empty names`"
 
   - id: shop.following-list-resolves-names-in-one-batch
     title: "Following list resolves names in one batch"

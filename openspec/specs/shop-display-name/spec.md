@@ -1,7 +1,7 @@
 # shop-display-name Specification
 
 ## Purpose
-Defines the seller's shop display name: how a seller sets it, how it is validated, and how the storefront shows it, falling back to "Shop #" when the name is missing or the lookup fails.
+Defines how screens read the name of a shop, falling back to "Shop #" when the name is missing or the lookup fails.
 
 ## Requirements
 

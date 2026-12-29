@@ -14,6 +14,8 @@ import (
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/listing"
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
+	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store/storetest"
+	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 	shopv1 "github.com/buidangphuc/agora/packages/go/gen/platform/shop/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
@@ -21,6 +23,25 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
+
+type sfCapEnt struct {
+	ent   listing.Entitlements
+	err   error
+	calls int
+}
+
+func (f *sfCapEnt) Get(context.Context, string) (listing.Entitlements, error) {
+	f.calls++
+	return f.ent, f.err
+}
+
+func sellerCtx(id string) context.Context {
+	return contextWithPrincipal(context.Background(), &commonv1.Principal{
+		Id:     id,
+		Type:   commonv1.PrincipalType_PRINCIPAL_TYPE_USER,
+		Scopes: []string{"listing.write", "listing.read"},
+	})
+}
 
 type featuredShops struct {
 	shopv1.ShopServiceClient
@@ -42,6 +63,17 @@ func featuredHandler(t *testing.T, plan int64) (*rpc.ListingHandler, *featuredSh
 	}
 	t.Cleanup(pool.Close)
 	repo := store.NewPostgresListingRepository(pool)
+	outStore, err := outbox.NewStore(pool, "outbox_events")
+	if err != nil {
+		t.Fatal(err)
+	}
+	copies := store.NewShopCopies(repo, store.NewPgTxWriter(pool, outStore), func(store.Listing) (store.OutboxRow, error) {
+		return store.OutboxRow{}, errors.New("no listing is held here")
+	})
+	if err := copies.ApplyShop(t.Context(), store.Shop{ShopID: "shop-1", OwnerID: "s1", Status: "active", Province: "ha_noi", Version: 1}); err != nil {
+		t.Fatal(err)
+	}
+	storetest.SeedShops(t, pool, "s2")
 	for id, l := range map[string]store.Listing{
 		"p-1": {SellerID: "s1", Status: "published"},
 		"p-2": {SellerID: "s1", Status: "published"},
@@ -55,16 +87,6 @@ func featuredHandler(t *testing.T, plan int64) (*rpc.ListingHandler, *featuredSh
 		if _, err := pool.Exec(t.Context(), `UPDATE listings SET status = $2 WHERE id = $1`, id, l.Status); err != nil {
 			t.Fatal(err)
 		}
-	}
-	outStore, err := outbox.NewStore(pool, "outbox_events")
-	if err != nil {
-		t.Fatal(err)
-	}
-	copies := store.NewShopCopies(repo, store.NewPgTxWriter(pool, outStore), func(store.Listing) (store.OutboxRow, error) {
-		return store.OutboxRow{}, errors.New("no listing is held here")
-	})
-	if err := copies.ApplyShop(t.Context(), store.Shop{ShopID: "shop-1", OwnerID: "s1", Status: "active", Province: "ha_noi", Version: 1}); err != nil {
-		t.Fatal(err)
 	}
 	fp, err := kafkax.NewFingerprinter("test-secret")
 	if err != nil {

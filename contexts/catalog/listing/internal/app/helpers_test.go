@@ -22,6 +22,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/app"
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/config"
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
+	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store/storetest"
 	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
 	"github.com/buidangphuc/agora/packages/go/pkg/healthx"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
@@ -52,10 +53,7 @@ func dial(t *testing.T, url string) *pgx.Conn {
 
 func seedShop(t *testing.T, url, owner string) {
 	t.Helper()
-	if _, err := openPool(t, url).Exec(t.Context(), `INSERT INTO shops_copy (shop_id, owner_id, status, province, version)
-		VALUES ('shop-' || $1, $1, 'active', 'ha_noi', 1)`, owner); err != nil {
-		t.Fatalf("seed shop of %s: %v", owner, err)
-	}
+	storetest.SeedShops(t, openPool(t, url), owner)
 }
 
 func openPool(t *testing.T, url string) *pgxpool.Pool {
@@ -207,6 +205,7 @@ func setDatabaseAvailable(t *testing.T, url string, available bool) {
 
 func seedListing(t *testing.T, pool *pgxpool.Pool, l store.Listing) {
 	t.Helper()
+	storetest.SeedShops(t, pool, l.SellerID)
 	if _, err := store.NewPostgresListingRepository(pool).Create(t.Context(), l); err != nil {
 		t.Fatalf("seed listing %s: %v", l.ID, err)
 	}

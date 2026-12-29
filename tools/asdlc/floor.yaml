@@ -1,15 +1,15 @@
 units: 30
 manifests: 28
 features:
-  automated: 291
-  automated_or_planned: 291
+  automated: 293
+  automated_or_planned: 293
   manual: 0
-  not-testable: 9400
+  not-testable: 9395
 compose_services: 49
 codegen_files: 3
 routed_files:
-  auth: 644
-  payment: 223
-  pii: 337
-  proto: 122
+  auth: 646
+  payment: 224
+  pii: 336
+  proto: 123
   release: 48

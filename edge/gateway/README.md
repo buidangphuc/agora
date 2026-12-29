@@ -35,7 +35,7 @@ v1alpha) is served only when `GRPC_REFLECTION_ENABLED=true` (default off; accept
 | referral `ReferralService`, sharing `SharingService` | `referral` (`UPSTREAM_REFERRAL_ADDR`) |
 | verification / audit | `verification` / `audit` (`UPSTREAM_*_ADDR`) |
 | eval `LabelingService`, `EvalAdminService`, `FeedbackService` | `eval` (`UPSTREAM_EVAL_ADDR`) |
-| shop `ShopService` (every RPC but `ImportShop`, which answers `Unimplemented`; `ListShopsForStaff` needs `shop.view` and `SetShopSuspension` `shop.suspend`; `GetShop`, `ListMyShops`, `BatchGetShops` and `ListShopsForStaff` are reads, changes are sent once) | `shop` (`UPSTREAM_SHOP_ADDR`) |
+| shop `ShopService` (every RPC; `ListShopsForStaff` needs `shop.view` and `SetShopSuspension` `shop.suspend`; `GetShop`, `ListMyShops`, `BatchGetShops` and `ListShopsForStaff` are reads, changes are sent once) | `shop` (`UPSTREAM_SHOP_ADDR`) |
 
 `PaymentService.GetOrderSettlement` (`internal/edge/payment.go:203`) and `SponsoredService.ListMyAdCampaigns`, `PauseAdCampaign` and `ResumeAdCampaign` reject an anonymous caller with `Unauthenticated` at the edge before forwarding (`internal/edge/promotion_sponsored.go:72`); upstream codes pass through. `SponsoredService.RecordAdClick` is forwarded without a session check (`internal/edge/promotion_sponsored.go:56`).
 

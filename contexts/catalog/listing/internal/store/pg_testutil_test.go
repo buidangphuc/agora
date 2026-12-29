@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
+	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store/storetest"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
@@ -44,6 +45,7 @@ func newPGRepo(ctx context.Context, t *testing.T) (*store.PostgresListingReposit
 
 func seedPGListing(ctx context.Context, t *testing.T, repo *store.PostgresListingRepository, id string, stock int32) {
 	t.Helper()
+	storetest.SeedShops(t, store.PoolOf(repo), "")
 	if _, err := repo.Create(ctx, store.Listing{
 		ID: id, Title: id, Currency: "VND", Status: "published", Stock: stock,
 	}); err != nil {

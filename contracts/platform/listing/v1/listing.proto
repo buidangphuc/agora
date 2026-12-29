@@ -95,15 +95,6 @@ service ListingService {
   // INVALID_ARGUMENT for no id or more than 200.
   rpc BatchGetReservations(BatchGetReservationsRequest) returns (BatchGetReservationsResponse);
 
-  // ── Seller Storefront ──
-  // UpsertStorefront creates or replaces the calling seller's storefront page.
-  rpc UpsertStorefront(UpsertStorefrontRequest) returns (UpsertStorefrontResponse);
-  // GetStorefront fetches a storefront by seller_id or slug.
-  rpc GetStorefront(GetStorefrontRequest) returns (GetStorefrontResponse);
-  // BatchGetStorefronts resolves shop display names for up to 100 seller ids in one call.
-  // Unknown sellers are omitted from the response; duplicates are ignored.
-  rpc BatchGetStorefronts(BatchGetStorefrontsRequest) returns (BatchGetStorefrontsResponse);
-
   // ── Featured products of a shop ──
   // SetFeaturedListings replaces the featured products of a shop in the given order. Requires
   // listing.write and the owner of the shop. INVALID_ARGUMENT for a product of somebody else or the
@@ -318,62 +309,6 @@ message ListBundlesBySellerRequest {
 message ListBundlesBySellerResponse {
   repeated Bundle bundles = 1;
   platform.common.v1.PageResponse page = 2;
-}
-
-// A seller's public storefront/shop page. Validation rules (enforced on
-// UpsertStorefront; a violation is INVALID_ARGUMENT and nothing is saved):
-// tagline is at most 120 characters with no control characters; banner_url
-// must be an https URL under the listing-images bucket, as returned by
-// GetImageUploadUrl; featured_listing_ids holds at most 6 ids, unique and
-// each owned by the caller; theme is one of default, dark, festive.
-message Storefront {
-  string seller_id = 1;
-  string slug = 2;
-  string banner_url = 3;
-  string tagline = 4;
-  // Listing ids the seller pins/features on the storefront.
-  repeated string featured_listing_ids = 5;
-  // Visual theme key (e.g. "default", "dark", "festive").
-  string theme = 6;
-  // Seller-chosen public shop name. Trimmed; 1-80 characters when set; empty = unset.
-  string display_name = 7;
-}
-
-// UpsertStorefrontRequest replaces the caller's storefront. It is a full
-// storefront replace, not a patch: unset fields are cleared. The rules on
-// Storefront apply; any violation is INVALID_ARGUMENT and nothing is saved.
-message UpsertStorefrontRequest {
-  Storefront storefront = 1;
-}
-
-message UpsertStorefrontResponse {
-  Storefront storefront = 1;
-}
-
-message GetStorefrontRequest {
-  // Look up by seller_id; if empty, slug is used.
-  string seller_id = 1;
-  string slug = 2;
-}
-
-message GetStorefrontResponse {
-  Storefront storefront = 1;
-}
-
-// Compact public view of a shop, used for name lookups.
-message ShopSummary {
-  string seller_id = 1;
-  string display_name = 2;
-  string slug = 3;
-}
-
-message BatchGetStorefrontsRequest {
-  // Max 100 ids; more fails with INVALID_ARGUMENT.
-  repeated string seller_ids = 1;
-}
-
-message BatchGetStorefrontsResponse {
-  repeated ShopSummary shops = 1;
 }
 
 message SetFeaturedListingsRequest {

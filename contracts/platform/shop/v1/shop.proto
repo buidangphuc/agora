@@ -44,10 +44,6 @@ service ShopService {
   // shop.set_suspension is written first; if the audit store is down the call fails
   // UNAVAILABLE and changes nothing. A reason is required to suspend.
   rpc SetShopSuspension(SetShopSuspensionRequest) returns (SetShopSuspensionResponse);
-  // ImportShop is for the service principal service-listing with the scope shop.import,
-  // which no role holds, and is not routed at the gateway. It creates the shop of an
-  // owner that has none and returns the existing one otherwise.
-  rpc ImportShop(ImportShopRequest) returns (ImportShopResponse);
 }
 
 enum ShopStatus {
@@ -208,21 +204,6 @@ message SetShopSuspensionRequest {
 
 message SetShopSuspensionResponse {
   Shop shop = 1;
-}
-
-message ImportShopRequest {
-  string owner_id = 1;
-  string name = 2;
-  string slug = 3;
-  platform.identity.v1.Province province = 4;
-  string ward_code = 5;
-  string tagline = 6;
-  ShopTheme theme = 7;
-}
-
-message ImportShopResponse {
-  Shop shop = 1;
-  bool created = 2;
 }
 
 // ShopChanged is emitted (via the outbox, to shop.events, key shop_id) in the same

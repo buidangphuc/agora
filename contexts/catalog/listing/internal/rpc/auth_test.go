@@ -65,10 +65,6 @@ func TestRPCsWithoutPrincipalAreUnauthenticated(t *testing.T) {
 			_, err := mh.ListModerationQueue(ctx, &listingv1.ListModerationQueueRequest{})
 			return err
 		},
-		"UpsertStorefront": func(ctx context.Context) error {
-			_, err := newStorefrontHandler().UpsertStorefront(ctx, &listingv1.UpsertStorefrontRequest{Storefront: &listingv1.Storefront{Slug: "s"}})
-			return err
-		},
 		"CreateBundle": func(ctx context.Context) error {
 			_, err := newBundleHandler().CreateBundle(ctx, &listingv1.CreateBundleRequest{Title: "x"})
 			return err

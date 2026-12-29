@@ -1,6 +1,6 @@
 # listing
 
-Go gRPC service that owns the marketplace **listing write-model**: listings and variants, categories, seller storefronts (shop display name, tagline, banner, theme, featured listings), bundles, and stock reservations. It is the bounded context behind `platform.listing.v1.ListingService` (CQRS write side, ADR-0005). Every listing write also records a `ListingChanged` event in a transactional outbox (ADR-0002) that a background relayer publishes to Kafka for read models such as `search`.
+Go gRPC service that owns the marketplace **listing write-model**: listings and variants, categories, featured products of shops, bundles, and stock reservations. It is the bounded context behind `platform.listing.v1.ListingService` (CQRS write side, ADR-0005). Every listing write also records a `ListingChanged` event in a transactional outbox (ADR-0002) that a background relayer publishes to Kafka for read models such as `search`.
 
 Status: deployed service (root `infra/compose/services.yaml`, `listing:50051`). Only this service connects to its Postgres `listing_db`.
 
@@ -17,9 +17,7 @@ Served: `platform.listing.v1.ListingService` (`contracts/platform/listing/v1/lis
 | `UpdateListing`, `DeleteListing` | `listing.write`, plus owner or `admin` scope | `PermissionDenied` "not the listing owner"; delete is a hard `DELETE`. Update validates title, price, variant price and variant options like create. Stock is written only by the signed deltas `stock_delta` (base) and `variant_stock_deltas` (per existing variant, one entry per id): `Listing.stock` and `Variant.stock` of an existing row are ignored, so a stale form never restores sold units. Each delta is one conditional statement in the update's transaction; a result below zero (which includes units held by active reservations, because reserve already subtracts them) is `FailedPrecondition`, above 2147483647 less the units of reservations that are not released (active or committed) `InvalidArgument`, so units that come back always fit, and either rolls back the whole update. Variants are upserted by id (options, name, sku, price, image; stock untouched); a variant without an id is inserted with its `stock` as initial stock; a variant id of another listing, an unknown id or a repeated delta id is `InvalidArgument`; a stored variant missing from the request is removed unless it has an active reservation (`FailedPrecondition`). A write, by the seller or by an admin, applies only if the listing's status and `updated_at` are unchanged since the service read it (`FailedPrecondition` otherwise, reload and retry), so it never lifts a ban or a hold that came in between. Banned and held listings refuse a stock delta on the admin path and, unless the listing is held only for its shop, on the seller path. Publishing a draft while the seller may not sell is `SHOP_NOT_SELLING`; the admin audit event `listing.admin_update` carries `stock_delta` |
 | `BatchUpdateOffers` | `listing.write` | price and stock of 1 to 50 own listings or variants, nothing else; an admin follows the owner rule. One transaction and one `ListingChanged` per listing, so its updates are applied together and listings do not affect each other. One result per update with the stored values: `CONFLICT` (the stored price is not `expected_price`), `STOCK_BELOW_ZERO`, `LOCKED` (banned, or held for the account), `NOT_FOUND` (also a foreign listing), `INVALID`, `NOT_APPLIED` (another update of the listing was refused). `idempotency_key` names one save: its results are stored per listing in the same transaction for a day, and a repeat returns them. No review starts |
 | `GetImageUploadUrl` | `listing.write` | `Unavailable` if no object store. `content_type` must be `image/jpeg`, `image/png`, `image/webp` or `image/gif` (`InvalidArgument` otherwise, empty included); the object key extension comes from the content type (the filename is ignored). `size_bytes` must be 1 to 10485760 (10 MB, `InvalidArgument` otherwise). The presigned URL signs the `content-type` and `content-length` headers (`X-Amz-SignedHeaders=content-length;content-type;host`), so storage refuses a PUT with another content type or another length |
-| `UpsertStorefront` | `listing.write` | row keyed by the principal (body `seller_id` ignored); `AlreadyExists` on slug clash. `InvalidArgument` for: empty slug; display name over 80 runes or with a control character; tagline over 120 runes or with a control character; theme not `default`/`dark`/`festive` (empty = default); `banner_url` not under `STORAGE_PUBLIC_BASE_URL` or with `?`/`#` (a stored legacy banner resent unchanged is kept); duplicate/empty featured ids, or an id not owned by the caller (unknown and foreign ids give the same answer, checked with one batched read). Non-empty featured ids above the plan `featured_listings` are `ResourceExhausted` with reason `PLAN_FEATURED_LIMIT`; entitlements failure is `Unavailable`; no featured ids skips the plan lookup |
-| `GetStorefront`, `BatchGetStorefronts` | `listing.read` | batch max 100 ids, else `InvalidArgument` |
-| `SetFeaturedListings` | `listing.write`, and the caller owns the shop | replaces the featured products of a shop in the given order; empty clears. Ownership, duplicates and the plan limit follow the storefront rules (`InvalidArgument`; `ResourceExhausted` with `PLAN_FEATURED_LIMIT`). A shop missing from the copy is looked up in `shop`: `NotFound` when there is none, `Unavailable` when `shop` does not answer. Another caller is `PermissionDenied` |
+| `SetFeaturedListings` | `listing.write`, and the caller owns the shop | replaces the featured products of a shop in the given order; empty clears. An id that is not the owner's, an empty or a repeated id is `InvalidArgument`; more ids than the plan `featured_listings` are `ResourceExhausted` with `PLAN_FEATURED_LIMIT`, and a failed plan lookup is `Unavailable`. A shop missing from the copy is looked up in `shop`: `NotFound` when there is none, `Unavailable` when `shop` does not answer. Another caller is `PermissionDenied` |
 | `ListFeaturedListings` | `listing.read`, visitors included | ids in order: all for the owner of the shop, only published ones for others; an unknown shop has none |
 | `CreateBundle` | `listing.write` | owner-scoped; 2 to 10 distinct own non-variant listings, price above 0 and below their sum (foreign or unknown listing: PermissionDenied; other rule breaks: InvalidArgument) |
 | `GetBundle`, `ListBundlesBySeller` | `listing.read` | |
@@ -41,10 +39,6 @@ Callers (root compose): `gateway` (`UPSTREAM_LISTING_ADDR`), `order`, `promotion
 
 One function decides it under the lock of the seller: the account must not be held and the copy of the shop must exist and be active. A blocked account holds `published` and `pending_review` listings (`seller_enforcement`), a blocked shop only `published` ones (`shop_not_active`); a listing returns when neither blocks it.
 
-## Opening the shops of today
-
-`server open-shops` imports a shop into `shop` (`ImportShop`, scope `shop.import`, principal `service-listing`) for every seller found on a listing, a bundle or a storefront and not erased, from the storefront's name, slug, tagline and theme, with a sending ward in Hà Nội. It copies the storefront's featured products once per shop, can be repeated, and prints `sellers opened present failed listings_without_shop bundles_without_shop`. It ends with an error unless `failed` and both rests are 0. It takes the settings of the service.
-
 ## Events
 
 | Direction | Topic | Type | Key |
@@ -52,8 +46,8 @@ One function decides it under the lock of the seller: the account must not be he
 | Produces | `listing.events` (`KAFKA_LISTING_TOPIC`) | `platform.listing.v1.ListingChanged` (`CHANGE_TYPE_CREATED/UPDATED/DELETED`) in a `platform.events.v1.EventEnvelope` | listing id |
 | Produces | `listing.events` | `platform.listing.v1.ListingStockChanged` in a `platform.events.v1.EventEnvelope` | listing id |
 | Consumes | `identity.events` (`KAFKA_IDENTITY_TOPIC`, group `KAFKA_IDENTITY_GROUP`, DLQ `identity.events.dlq`) | `platform.identity.v1.UserStatusChanged` (holds or restores the seller's listings; a listing whose shop is not active stays held) | user id |
-| Consumes | `shop.events` (`KAFKA_SHOP_TOPIC`, group `KAFKA_SHOP_GROUP`, from the start, DLQ `shop.events.listing.dlq`) | `platform.shop.v1.ShopChanged` (copies the shop, gives the seller's unlinked listings and bundles its id, and holds or releases listings by the selling rule) and `ShopErased` (deletes the copy and featured products) | shop id |
-| Consumes | `identity.events` (own group `KAFKA_ERASURE_GROUP`, DLQ `identity.events.listing.dlq`) | `platform.identity.v1.UserErased` (erases the seller's listings, storefront, bundles and shop copy, and marks the seller) | user id |
+| Consumes | `shop.events` (`KAFKA_SHOP_TOPIC`, group `KAFKA_SHOP_GROUP`, from the start, DLQ `shop.events.listing.dlq`) | `platform.shop.v1.ShopChanged` (copies the shop, and holds or releases listings by the selling rule) and `ShopErased` (deletes the copy and featured products) | shop id |
+| Consumes | `identity.events` (own group `KAFKA_ERASURE_GROUP`, DLQ `identity.events.listing.dlq`) | `platform.identity.v1.UserErased` (erases the seller's listings, bundles, featured products and shop copy, and marks the seller) | user id |
 
 `ListingChanged` is emitted on Create/Update/Delete, on `ModerateListing`, and for every listing that `UserStatusChanged` or `ShopChanged` holds, releases or gives another reason (UPDATED) or `UserErased` deletes (DELETED); an update's stock delta is announced by its `ListingChanged`, which carries the stock as stored after the delta. `ListingStockChanged` is written to the outbox inside every reserve, release and TTL-sweep transaction that changes stock: one per affected listing, with the listing's stock after the change and only the variants that changed. The transaction holds the row lock of the listing (the sweep locks its listings in id order) until it commits, also when only a variant changes, so the event with the newest `occurred_at` carries the stored stock. Idempotent no-ops (repeat reserve, repeated or unknown release, commit) emit nothing.
 
@@ -61,7 +55,7 @@ Outbox: the listing write and its outbox row commit in one DB transaction. The r
 
 ## Data
 
-Postgres `listing_db` (role `listing_app`, which reads and writes rows only). The migration `0001_init` in `contexts/catalog/migrations/listing` (golang-migrate, with a `.down.sql`) creates the schema:
+Postgres `listing_db` (role `listing_app`, which reads and writes rows only). The migration `0001_init` in `contexts/catalog/migrations/listing` (golang-migrate, with a `.down.sql`) creates the schema, and `0003` makes `shop_id` of `listings` and `bundles` `NOT NULL` (it fails and changes nothing while a row lacks a shop):
 
 | Table | Holds |
 |---|---|
@@ -71,7 +65,7 @@ Postgres `listing_db` (role `listing_app`, which reads and writes rows only). Th
 | `offer_update_results` | results of `BatchUpdateOffers` per seller, idempotency key and listing; deleted after a day by the reservation sweeper and with the listing |
 | `outbox_events` | SDK v1 outbox (status `pending/published/failed`, attempts, `available_at`, `locked_until`, `topic`, `traceparent`, `seq`) |
 | `reservations` | stock reservations (idempotency key, `expires_at` TTL, `active/committed/released`) |
-| `storefronts` | public shop page per seller |
+| `storefronts` | not used any more; a later release drops it |
 | `shops_copy` | from `shop.events`: shop id, owner id, status, province and version of each shop; listings and bundles take their `shop_id` from it |
 | `featured_listings` | the featured products of a shop, in order |
 | `bundles` | bundle deals |
@@ -104,7 +98,7 @@ Read in `internal/config/config.go` (struct tags are the source of truth). `make
 | `STORAGE_ACCESS_KEY` / `STORAGE_SECRET_KEY` | `minioadmin` / `minioadmin`; the defaults are refused in staging and prod |
 | `STORAGE_REGION` | `us-east-1` |
 | `STORAGE_USE_SSL` | `false` |
-| `STORAGE_PUBLIC_BASE_URL` | `http://localhost:9000/listing-images` (also the only accepted prefix for storefront `banner_url`; empty falls back to `<scheme>://STORAGE_ENDPOINT/STORAGE_BUCKET`) |
+| `STORAGE_PUBLIC_BASE_URL` | `http://localhost:9000/listing-images` (empty falls back to `<scheme>://STORAGE_ENDPOINT/STORAGE_BUCKET`) |
 | `KAFKA_BROKERS` | `localhost:9092`, comma-separated; required in staging and prod |
 | `KAFKA_LISTING_TOPIC` | `listing.events` |
 | `KAFKA_IDENTITY_TOPIC` | `identity.events` |
@@ -166,7 +160,7 @@ Standalone, point `KAFKA_BROKERS` at a reachable broker (the local Redpanda expo
 
 ## Spec and verification
 
-- `FEATURES.yaml` (this directory): 426 features, 14 `automated`, 412 `not-testable` (`grep -c '^  - id:'` and `grep -c 'status: <s>'` on `FEATURES.yaml`). For example `listing.create` is `automated`; `listing.edit`, `listing.delete`, `listing.stock-reservation` and `listing.event-durability` are `not-testable` (no e2e).
+- `FEATURES.yaml` (this directory): 418 features, 14 `automated`, 404 `not-testable` (`grep -c '^  - id:'` and `grep -c 'status: <s>'` on `FEATURES.yaml`). For example `listing.create` is `automated`; `listing.edit`, `listing.delete`, `listing.stock-reservation` and `listing.event-durability` are `not-testable` (no e2e).
 - E2E coverage lives in `e2e`: `make -C e2e features-check` and `make -C e2e spec-check CHANGE=<id>`.
 - Behaviour changes go through OpenSpec (`openspec/changes/<id>` at the repo root), per the root README's ASDLC.
 

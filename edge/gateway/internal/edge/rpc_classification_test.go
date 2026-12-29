@@ -42,7 +42,6 @@ var internalRPCs = []string{
 	"platform.promotion.v1.XuService/ReleaseXu",
 	"platform.promotion.v1.XuService/ReturnXu",
 	"platform.search.v1.SearchService/GetListingStock",
-	"platform.shop.v1.ShopService/ImportShop",
 }
 
 func TestEveryContractRPCIsEitherRoutedOrInternal(t *testing.T) {

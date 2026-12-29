@@ -21,7 +21,7 @@ import (
 
 const (
 	createVoucherPath = "/platform.promotion.v1.VoucherService/CreateVoucher"
-	batchStorefronts  = "/platform.listing.v1.ListingService/BatchGetStorefronts"
+	getListingPath    = "/platform.listing.v1.ListingService/GetListing"
 	rawUpstreamText   = "audit store connection refused at 10.0.0.7:5432"
 )
 
@@ -48,7 +48,7 @@ type listingDownUpstream struct {
 	err error
 }
 
-func (l *listingDownUpstream) BatchGetStorefronts(context.Context, *listingv1.BatchGetStorefrontsRequest, ...grpc.CallOption) (*listingv1.BatchGetStorefrontsResponse, error) {
+func (l *listingDownUpstream) GetListing(context.Context, *listingv1.GetListingRequest, ...grpc.CallOption) (*listingv1.GetListingResponse, error) {
 	return nil, l.err
 }
 
@@ -146,7 +146,7 @@ func TestV24_PromotionUnreachableReportsPromotionUnavailable(t *testing.T) {
 // Scenario V25: Unavailable without ErrorInfo from a non-promotion upstream stays generic.
 func TestV25_NonPromotionUnavailableHasNoReason(t *testing.T) {
 	up := &listingDownUpstream{err: status.Error(codes.Unavailable, "dial tcp 10.0.0.3: refused")}
-	code, body := callWith(t, &upstream.Clients{Listing: up}, batchStorefronts, `{"seller_ids":["a"]}`, nil)
+	code, body := callWith(t, &upstream.Clients{Listing: up}, getListingPath, `{"id":"a"}`, nil)
 	if code != http.StatusServiceUnavailable || !strings.Contains(body, "unavailable") {
 		t.Fatalf("listing down = %d %s, want 503 unavailable", code, body)
 	}
