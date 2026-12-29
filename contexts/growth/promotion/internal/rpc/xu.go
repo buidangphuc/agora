@@ -15,6 +15,7 @@ import (
 	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	"github.com/buidangphuc/agora/packages/go/pkg/pagination"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 const (
@@ -119,7 +120,7 @@ func (h *XuHandler) ListMyXuEntries(ctx context.Context, req *promotionv1.ListMy
 }
 
 func (h *XuHandler) GetXuLiability(ctx context.Context, _ *promotionv1.GetXuLiabilityRequest) (*promotionv1.GetXuLiabilityResponse, error) {
-	if _, err := requireAdmin(ctx); err != nil {
+	if _, err := requireStaff(ctx, staffperm.XuView); err != nil {
 		return nil, err
 	}
 	l, err := h.store.Liability(ctx, h.now())

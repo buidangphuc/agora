@@ -106,8 +106,3 @@ func TestAVisitorReadsShops(t *testing.T) {
 		shops.mu.Unlock()
 	}
 }
-
-func TestImportShopIsNotRouted(t *testing.T) {
-	call := edgeWithCountingUpstream(t)
-	requireRefused(t, call, "platform.shop.v1.ShopService/ImportShop", "every scope", []string{"admin", "shop.write", "shop.import", "shop.view", "shop.suspend"}, http.StatusNotImplemented)
-}

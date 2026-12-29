@@ -1,0 +1,67 @@
+import type { Metadata } from "next";
+
+import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { Input } from "@fe-platform/ui/adapters/Input";
+
+import { WalletView } from "@/features/finance/WalletView";
+import {
+  WALLETS_PATH,
+  parseWalletParams,
+} from "@/features/finance/domain/financeParams";
+import { OrderForbidden } from "@/features/orders/OrderRefusal";
+import { requirePermission } from "@/lib/gateway/permission";
+import { getToken } from "@/lib/gateway/session";
+import { getSellerBalance, listSellerLedger } from "@/lib/gateway/wallets";
+
+export const metadata: Metadata = {
+  title: "Ví người bán",
+  referrer: "no-referrer",
+};
+
+export const dynamic = "force-dynamic";
+
+export default async function WalletsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const sp = await searchParams;
+  const { principal, allowed } = requirePermission("wallet.view");
+  if (!principal || !getToken()) {
+    redirectGuestToLogin(WALLETS_PATH, sp);
+    return null;
+  }
+  if (!allowed) return <OrderForbidden />;
+
+  const { seller, cursor } = parseWalletParams(sp);
+  const found = seller
+    ? await Promise.all([
+        getSellerBalance(seller),
+        listSellerLedger(seller, cursor),
+      ])
+    : null;
+  if (found?.some((r) => r.status === "unauthenticated")) {
+    redirectGuestToLogin(WALLETS_PATH, sp);
+    return null;
+  }
+  if (found?.some((r) => r.status === "forbidden")) return <OrderForbidden />;
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-4 p-6">
+      <h1 className="text-2xl font-bold text-text-primary">Ví người bán</h1>
+      <form
+        key={seller}
+        method="get"
+        action={WALLETS_PATH}
+        className="flex flex-col items-start gap-3"
+      >
+        <Input label="Mã người bán" name="seller" defaultValue={seller} />
+        <Button type="submit">Xem ví</Button>
+      </form>
+      {found ? (
+        <WalletView seller={seller} balance={found[0]} ledger={found[1]} />
+      ) : null}
+    </div>
+  );
+}

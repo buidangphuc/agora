@@ -6,11 +6,9 @@ import {
   VoucherForbidden,
 } from "@/features/vouchers/VoucherForbidden";
 import { VoucherListView } from "@/features/vouchers/VoucherListView";
-import { XuLiabilityCard } from "@/features/vouchers/XuLiabilityCard";
 import { requirePermission } from "@/lib/gateway/permission";
 import { getToken } from "@/lib/gateway/session";
 import { listPlatformVouchers } from "@/lib/gateway/vouchers";
-import { getXuLiability } from "@/lib/gateway/xu";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 export const metadata: Metadata = {
@@ -48,12 +46,8 @@ export default async function VouchersPage({
   }
 
   const canEdit = principal.scopes.includes("voucher.edit");
-  const seesXu = principal.scopes.includes("promotion.admin");
   const cursor = cursorFrom(sp);
-  const [result, xu] = await Promise.all([
-    listPlatformVouchers(cursor),
-    seesXu ? getXuLiability() : null,
-  ]);
+  const result = await listPlatformVouchers(cursor);
   const now = new Date();
   if (result.status === "unauthenticated") {
     redirectGuestToLogin("/admin/vouchers", sp);
@@ -62,29 +56,22 @@ export default async function VouchersPage({
   if (result.status === "forbidden") {
     return <VoucherForbidden subTitle={GATEWAY_DENIED} />;
   }
-  const list =
-    result.status === "ok" ? (
-      <VoucherListView
-        canEdit={canEdit}
-        vouchers={result.vouchers}
-        nextCursor={result.nextCursor}
-        cursor={cursor}
-        now={now}
-      />
-    ) : (
-      <VoucherListView
-        canEdit={canEdit}
-        vouchers={[]}
-        nextCursor=""
-        cursor={cursor}
-        now={now}
-        error="unavailable"
-      />
-    );
-  return (
-    <div className="flex flex-col gap-6 md:gap-8">
-      {list}
-      {seesXu ? <XuLiabilityCard xu={xu} /> : null}
-    </div>
+  return result.status === "ok" ? (
+    <VoucherListView
+      canEdit={canEdit}
+      vouchers={result.vouchers}
+      nextCursor={result.nextCursor}
+      cursor={cursor}
+      now={now}
+    />
+  ) : (
+    <VoucherListView
+      canEdit={canEdit}
+      vouchers={[]}
+      nextCursor=""
+      cursor={cursor}
+      now={now}
+      error="unavailable"
+    />
   );
 }

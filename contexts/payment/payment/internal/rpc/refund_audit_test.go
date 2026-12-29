@@ -18,6 +18,7 @@ import (
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 // ---- fakes -------------------------------------------------------------------------
@@ -126,7 +127,7 @@ func newAuditFixture(t *testing.T, writer func(*fakeAudit)) auditFixture {
 func withErr(err error) func(*fakeAudit) { return func(f *fakeAudit) { f.err = err } }
 
 func admin(id string, extra ...string) context.Context {
-	return principalCtx(id, auth.TypeUser, append([]string{"admin"}, extra...)...)
+	return principalCtx(id, auth.TypeUser, append([]string{staffperm.PaymentRefund, staffperm.PaymentView}, extra...)...)
 }
 
 func (f auditFixture) read(t *testing.T) *paymentv1.PaymentTransaction {

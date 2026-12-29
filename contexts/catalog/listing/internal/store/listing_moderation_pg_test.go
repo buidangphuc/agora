@@ -342,8 +342,8 @@ func TestListModerationQueueIndexAndLatency(t *testing.T) {
 	pool := openPool(ctx, t, db.App)
 	repo := store.NewPostgresListingRepository(pool)
 	if _, err := pool.Exec(ctx, `
-		INSERT INTO listings (id, title, price, currency, status, stock)
-		SELECT 'bulk-' || lpad(g::text, 6, '0'), 't', 0, 'VND', 'pending_review', 1 FROM generate_series(1, 10000) g`); err != nil {
+		INSERT INTO listings (id, title, price, currency, status, stock, shop_id)
+		SELECT 'bulk-' || lpad(g::text, 6, '0'), 't', 0, 'VND', 'pending_review', 1, 'shop-bulk' FROM generate_series(1, 10000) g`); err != nil {
 		t.Fatalf("bulk insert: %v", err)
 	}
 	if _, err := pool.Exec(ctx, `

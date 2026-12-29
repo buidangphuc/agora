@@ -10,6 +10,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 // TestWalletRPCAccess: no wallet RPC trusts the request seller_id. Only the owner
@@ -65,7 +66,8 @@ func TestWalletRPCAccess(t *testing.T) {
 		{"owner implicit", principalCtx("seller-1", user, "seller", "listing.write"), "", codes.OK, codes.OK},
 		{"owner without listing.write", principalCtx("seller-1", user, "buyer"), "seller-1", codes.OK, codes.PermissionDenied},
 		{"other user", principalCtx("buyer-9", user, "buyer"), "seller-1", codes.PermissionDenied, codes.PermissionDenied},
-		{"admin", principalCtx("admin-1", user, "admin"), "seller-1", codes.OK, codes.PermissionDenied},
+		{"admin", principalCtx("admin-1", user, "admin"), "seller-1", codes.PermissionDenied, codes.PermissionDenied},
+		{"staff", principalCtx("staff-1", user, staffperm.WalletView, staffperm.PayoutView), "seller-1", codes.OK, codes.PermissionDenied},
 		{"service", principalCtx("svc-x", auth.TypeService, "payment:write"), "seller-1", codes.PermissionDenied, codes.PermissionDenied},
 		{"service id equal to seller", principalCtx("seller-1", auth.TypeService), "seller-1", codes.PermissionDenied, codes.PermissionDenied},
 		{"anonymous", principalCtx("anonymous", auth.TypeAnonymous), "seller-1", codes.Unauthenticated, codes.Unauthenticated},

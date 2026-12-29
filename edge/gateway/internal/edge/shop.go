@@ -9,8 +9,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/gen/platform/shop/v1/shopv1connect"
 )
 
-// ShopForwarder forwards the shop RPCs to the shop service. ImportShop is not
-// implemented here, so the edge answers it 501.
+// ShopForwarder forwards the shop RPCs to the shop service.
 type ShopForwarder struct {
 	shopv1connect.UnimplementedShopServiceHandler
 	client shopv1.ShopServiceClient

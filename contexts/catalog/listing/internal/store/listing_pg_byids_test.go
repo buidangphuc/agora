@@ -24,6 +24,9 @@ func byIDsRepos(t *testing.T) map[string]byIDsReader {
 
 func seedByIDsListing(t *testing.T, r byIDsReader, id, seller string, price int64, variants ...store.Variant) {
 	t.Helper()
+	if pg, ok := r.(*store.PostgresListingRepository); ok {
+		storetest.SeedShops(t, store.PoolOf(pg), seller)
+	}
 	if _, err := r.Create(t.Context(), store.Listing{
 		ID: id, Title: id, Currency: "VND", Status: "published",
 		SellerID: seller, Price: price, Stock: 5, Variants: variants,

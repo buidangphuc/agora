@@ -160,7 +160,6 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 
 	h := rpc.NewListingHandler(svc, store.NewPostgresCategoryRepository(pool), objects.NewS3Storage(s.Storage)).
 		WithFeatured(featured).
-		WithStorefront(listing.NewStorefrontService(store.NewPostgresStorefrontRepository(pool), objects.PublicBase(s.Storage)).WithListings(repo).WithEntitlements(entitlements)).
 		WithBundles(listing.NewBundleService(store.NewPostgresBundleRepository(pool), repo).WithShopLinker(linker))
 
 	srv := grpcx.NewServer(grpcx.ServerOptions{Config: s.GRPC, Logger: logger, Health: health})

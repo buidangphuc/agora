@@ -14,7 +14,7 @@ import (
 var ErrTitleRequired = errors.New("title is required")
 
 // BundleService holds the bundle business logic (F5), independent of gRPC and of
-// storage. It mirrors ListingService/StorefrontService: depend on a repository
+// storage. It mirrors ListingService: depend on a repository
 // port, return domain values, let the handler adapt to protobuf.
 type BundleService struct {
 	repo     store.BundleRepository

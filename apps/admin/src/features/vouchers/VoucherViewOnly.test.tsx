@@ -17,11 +17,11 @@ vi.mock("@/lib/gateway/session", () => ({
   getPrincipal: vi.fn(),
   getToken: vi.fn(),
 }));
+vi.mock("@/lib/gateway/xu", () => ({ getXuLiability: vi.fn() }));
 vi.mock("@/lib/gateway/vouchers", () => ({
   getVoucher: vi.fn(),
   listPlatformVouchers: vi.fn(),
 }));
-vi.mock("@/lib/gateway/xu", () => ({ getXuLiability: vi.fn() }));
 vi.mock("./actions", () => ({
   createPlatformVoucherAction: vi.fn(),
   deactivateVoucherAction: vi.fn(),
@@ -74,10 +74,16 @@ beforeEach(() => {
     nextCursor: "",
   });
   vi.mocked(getVoucher).mockResolvedValue({ status: "ok", voucher });
-  vi.mocked(getXuLiability).mockResolvedValue(null);
 });
 
 describe("voucher pages with voucher.view only", () => {
+  it("the voucher page draws and requests no xu", async () => {
+    as("voucher.view", "voucher.edit", "xu.view");
+    await list();
+    expect(getXuLiability).not.toHaveBeenCalled();
+    expect(screen.queryByText(/xu/i)).toBeNull();
+  });
+
   it("a viewer sees no control", async () => {
     as("voucher.view");
     const first = await list();
@@ -88,17 +94,5 @@ describe("voucher pages with voucher.view only", () => {
     await detail();
     expect(screen.getByTestId("voucher-details")).toBeVisible();
     expect(screen.queryByRole("button")).toBeNull();
-  });
-
-  it("the xu card is for the owner", async () => {
-    as("voucher.view", "voucher.edit");
-    const first = await list();
-    expect(getXuLiability).not.toHaveBeenCalled();
-    expect(screen.queryByText(/xu/i)).toBeNull();
-    expect(screen.getByRole("link", { name: "Tạo voucher sàn" })).toBeVisible();
-    first.unmount();
-    as("voucher.view", "voucher.edit", "admin", "promotion.admin");
-    await list();
-    expect(getXuLiability).toHaveBeenCalledTimes(1);
   });
 });

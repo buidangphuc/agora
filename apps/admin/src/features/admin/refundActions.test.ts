@@ -21,12 +21,22 @@ beforeEach(() => {
   vi.mocked(getPrincipal).mockReturnValue({
     id: "a1",
     name: "root",
-    scopes: ["admin"],
+    scopes: ["refund.decide"],
   });
   vi.mocked(resolveProviderRefund).mockResolvedValue("ok");
 });
 
 describe("refund actions", () => {
+  it("asks for refund.decide", async () => {
+    vi.mocked(getPrincipal).mockReturnValue({
+      id: "u1",
+      name: "b",
+      scopes: ["refund.view", "admin"],
+    });
+    expect((await retryRefundAction("r1")).ok).toBe(false);
+    expect(resolveProviderRefund).not.toHaveBeenCalled();
+  });
+
   it("sends the decision and reloads the list", async () => {
     expect((await retryRefundAction("r1")).ok).toBe(true);
     expect(resolveProviderRefund).toHaveBeenCalledWith("r1", "RETRY", "");
@@ -47,7 +57,7 @@ describe("refund actions", () => {
     },
   );
 
-  it("refuses a caller without the admin scope and sends a guest to login", async () => {
+  it("refuses a caller without the permission and sends a guest to login", async () => {
     vi.mocked(getPrincipal).mockReturnValueOnce({
       id: "u1",
       name: "b",

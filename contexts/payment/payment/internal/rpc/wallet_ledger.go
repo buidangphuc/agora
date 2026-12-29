@@ -17,9 +17,10 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 	"github.com/buidangphuc/agora/packages/go/pkg/pagination"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
-func sellerAccess(ctx context.Context, requested string, adminRead bool) (string, error) {
+func sellerAccess(ctx context.Context, requested, staffRead string) (string, error) {
 	p, err := auth.RequirePrincipal(ctx)
 	if err != nil {
 		return "", err
@@ -33,7 +34,7 @@ func sellerAccess(ctx context.Context, requested string, adminRead bool) (string
 			return "", status.Error(codes.InvalidArgument, "seller_id is required")
 		}
 	}
-	if adminRead && requested != "" && p.HasScope("admin") {
+	if staffRead != "" && requested != "" && isStaff(p, staffRead) {
 		return requested, nil
 	}
 	return "", status.Error(codes.PermissionDenied, "not allowed to access this seller's wallet")
@@ -50,7 +51,7 @@ func requirePayoutScope(ctx context.Context) error {
 }
 
 func (h *Handler) GetWalletBalance(ctx context.Context, req *paymentv1.GetWalletBalanceRequest) (*paymentv1.GetWalletBalanceResponse, error) {
-	sellerID, err := sellerAccess(ctx, req.GetSellerId(), true)
+	sellerID, err := sellerAccess(ctx, req.GetSellerId(), staffperm.WalletView)
 	if err != nil {
 		return nil, err
 	}
@@ -62,7 +63,7 @@ func (h *Handler) GetWalletBalance(ctx context.Context, req *paymentv1.GetWallet
 }
 
 func (h *Handler) ListLedgerEntries(ctx context.Context, req *paymentv1.ListLedgerEntriesRequest) (*paymentv1.ListLedgerEntriesResponse, error) {
-	sellerID, err := sellerAccess(ctx, req.GetSellerId(), true)
+	sellerID, err := sellerAccess(ctx, req.GetSellerId(), staffperm.WalletView)
 	if err != nil {
 		return nil, err
 	}
@@ -122,7 +123,7 @@ func (h *Handler) GetOrderSettlement(ctx context.Context, req *paymentv1.GetOrde
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
-	if !p.HasScope("admin") && (p.Type != auth.TypeUser || p.ID == "" || p.ID != v.SellerID) {
+	if !isStaff(p, staffperm.WalletView) && (p.Type != auth.TypeUser || p.ID == "" || p.ID != v.SellerID) {
 		return nil, notFound
 	}
 	return &paymentv1.GetOrderSettlementResponse{

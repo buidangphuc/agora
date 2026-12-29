@@ -12,6 +12,11 @@ const OWNER = [
   "campaign.view",
   "kyc.view",
   "user.view",
+  "payout.view",
+  "refund.view",
+  "payment.view",
+  "wallet.view",
+  "xu.view",
 ];
 
 describe("AdminShell", () => {
@@ -31,6 +36,10 @@ describe("AdminShell", () => {
       "/admin/cases",
       "/admin/reviews",
       "/admin/payouts",
+      "/admin/payouts/refunds",
+      "/admin/payments",
+      "/admin/wallets",
+      "/admin/xu",
       "/admin/kyc",
       "/admin/users",
       "/admin/audit",

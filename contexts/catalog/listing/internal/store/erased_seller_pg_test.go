@@ -23,7 +23,6 @@ func shopWrites(t *testing.T, pool *pgxpool.Pool) map[string]shopWrite {
 	repo := store.NewPostgresListingRepository(pool)
 	txw := modWriter(t, pool)
 	bundles := store.NewPostgresBundleRepository(pool)
-	shops := store.NewPostgresStorefrontRepository(pool)
 	draft := func(seller string) store.Listing {
 		return store.Listing{ID: newID(), Title: "x", Currency: "VND", Status: "draft", SellerID: seller}
 	}
@@ -40,18 +39,13 @@ func shopWrites(t *testing.T, pool *pgxpool.Pool) map[string]shopWrite {
 			_, err := bundles.Create(ctx, store.Bundle{ID: newID(), SellerID: seller, Title: "b", BundlePrice: 1})
 			return err
 		},
-		"shop page": func(ctx context.Context, seller string) error {
-			_, err := shops.Upsert(ctx, store.Storefront{SellerID: seller, Slug: "shop-" + seller, DisplayName: "Tiem Hoa"})
-			return err
-		},
 	}
 }
 
 func shopRows(t *testing.T, pool *pgxpool.Pool, seller string) int {
 	t.Helper()
 	return countWhere(t, pool, `SELECT (SELECT count(*) FROM listings WHERE seller_id = $1)
-		+ (SELECT count(*) FROM bundles WHERE seller_id = $1)
-		+ (SELECT count(*) FROM storefronts WHERE seller_id = $1)`, seller)
+		+ (SELECT count(*) FROM bundles WHERE seller_id = $1)`, seller)
 }
 
 // Scenario: A token that outlives the account creates nothing

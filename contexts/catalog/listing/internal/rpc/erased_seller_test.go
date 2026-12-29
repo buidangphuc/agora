@@ -39,10 +39,8 @@ func TestWritesOfAnErasedSellerArePermissionDenied(t *testing.T) {
 		store.Listing{ID: "l1", SellerID: "seller_a", Price: 1000},
 		store.Listing{ID: "l2", SellerID: "seller_a", Price: 1000},
 	)}
-	shops := failingStorefrontRepo{InMemoryStorefrontRepository: storetest.NewInMemoryStorefrontRepository(), err: errErased}
 	h := rpc.NewListingHandler(listing.NewListingService(listings), nil, nil).
-		WithBundles(listing.NewBundleService(erasedBundleRepo{storetest.NewInMemoryBundleRepository()}, listings)).
-		WithStorefront(listing.NewStorefrontService(shops, "http://localhost:9000/listing-images"))
+		WithBundles(listing.NewBundleService(erasedBundleRepo{storetest.NewInMemoryBundleRepository()}, listings))
 	ctx := typedCtx("seller_a", "user", "listing.read", "listing.write")
 
 	calls := map[string]func() error{
@@ -55,12 +53,6 @@ func TestWritesOfAnErasedSellerArePermissionDenied(t *testing.T) {
 		"CreateBundle": func() error {
 			_, err := h.CreateBundle(ctx, &listingv1.CreateBundleRequest{
 				Title: "b", ListingIds: []string{"l1", "l2"}, BundlePrice: 1500,
-			})
-			return err
-		},
-		"UpsertStorefront": func() error {
-			_, err := h.UpsertStorefront(ctx, &listingv1.UpsertStorefrontRequest{
-				Storefront: &listingv1.Storefront{Slug: "shop-a"},
 			})
 			return err
 		},

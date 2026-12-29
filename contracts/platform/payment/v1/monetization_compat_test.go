@@ -291,7 +291,7 @@ func TestMonetization_SettlementSemanticsDocumented(t *testing.T) {
 	rpc := monComment(fd, monMethod(t, fd, "GetOrderSettlement"))
 	net := monFieldComment(t, fd, "GetOrderSettlementResponse", "net")
 	formula := "credited - commission + commission_reversed - refund_deducted"
-	monHas(t, "GetOrderSettlement rpc", rpc, formula, "seller", "admin", "NOT_FOUND", "positive integer VND")
+	monHas(t, "GetOrderSettlement rpc", rpc, formula, "seller", "wallet.view", "NOT_FOUND", "positive integer VND")
 	monHas(t, "net", net, formula)
 }
 

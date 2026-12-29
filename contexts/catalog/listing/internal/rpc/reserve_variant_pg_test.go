@@ -8,6 +8,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
+	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store/storetest"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
@@ -19,6 +20,7 @@ func TestReserveStock_VariantOfAnotherListingIsNotFound_Postgres(t *testing.T) {
 	}
 	t.Cleanup(pool.Close)
 	repo := store.NewPostgresListingRepository(pool)
+	storetest.SeedShops(t, pool, "seller-a", "seller-b")
 	for _, l := range []store.Listing{
 		{ID: "L1", Title: "cheap", Currency: "VND", Price: 1, Status: "published", SellerID: "seller-a", Stock: 5, Variants: []store.Variant{{ID: "V1", Name: "one", Stock: 5}}},
 		{ID: "L2", Title: "dear", Currency: "VND", Price: 900, Status: "published", SellerID: "seller-b", Stock: 5, Variants: []store.Variant{{ID: "V2", Name: "two", Stock: 5}}},

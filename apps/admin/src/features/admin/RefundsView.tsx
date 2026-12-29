@@ -16,6 +16,13 @@ import {
   refundsHref,
 } from "./domain/refundParams";
 
+const ACTIONS: TableColumn<ProviderRefundRow> = {
+  key: "actions",
+  title: "Thao tác",
+  render: (r) =>
+    refundNeedsDecision(r.status) ? <RefundRowControls refund={r} /> : null,
+};
+
 const columns: TableColumn<ProviderRefundRow>[] = [
   {
     key: "amount",
@@ -76,12 +83,6 @@ const columns: TableColumn<ProviderRefundRow>[] = [
       </span>
     ),
   },
-  {
-    key: "actions",
-    title: "Thao tác",
-    render: (r) =>
-      refundNeedsDecision(r.status) ? <RefundRowControls refund={r} /> : null,
-  },
 ];
 
 export function RefundsView({
@@ -89,16 +90,23 @@ export function RefundsView({
   nextCursor,
   filter,
   error,
+  canDecide,
+  canPayouts,
 }: {
   rows: ProviderRefundRow[];
   nextCursor: string;
   filter: RefundFilter;
   error?: string;
+  canDecide: boolean;
+  canPayouts: boolean;
 }) {
   return (
     <div className="mx-auto max-w-6xl space-y-4 p-6">
       <h1 className="text-2xl font-bold text-text-primary">Hoàn tiền</h1>
-      <PayoutTabs current="refunds" />
+      <PayoutTabs
+        current="refunds"
+        open={{ payouts: canPayouts, refunds: true }}
+      />
       <nav aria-label="Lọc khoản hoàn tiền" className="flex gap-3 text-sm">
         {REFUND_FILTERS.map((f) => (
           <Link
@@ -120,7 +128,7 @@ export function RefundsView({
         <Card>
           <Table<ProviderRefundRow>
             caption="Khoản hoàn tiền"
-            columns={columns}
+            columns={canDecide ? [...columns, ACTIONS] : columns}
             dataSource={rows}
             rowKey="id"
             emptyText="Không có khoản hoàn tiền nào."

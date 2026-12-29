@@ -11,6 +11,7 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/events"
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
+	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store/storetest"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
@@ -66,13 +67,10 @@ func seedSixStatuses(t *testing.T, repo *store.PostgresListingRepository, pool *
 
 func seedShop(t *testing.T, pool *pgxpool.Pool, seller string, bundles int) {
 	t.Helper()
-	if _, err := pool.Exec(t.Context(),
-		`INSERT INTO storefronts (seller_id, slug) VALUES ($1, $2)`, seller, "slug-"+seller); err != nil {
-		t.Fatalf("seed storefront: %v", err)
-	}
+	storetest.SeedShops(t, pool, seller)
 	for i := 0; i < bundles; i++ {
 		if _, err := pool.Exec(t.Context(),
-			`INSERT INTO bundles (id, seller_id, title) VALUES ($1, $2, 'b')`,
+			`INSERT INTO bundles (id, seller_id, title, shop_id) VALUES ($1, $2, 'b', 'shop-' || $2)`,
 			fmt.Sprintf("bun-%s-%d", seller, i), seller); err != nil {
 			t.Fatalf("seed bundle: %v", err)
 		}
@@ -176,8 +174,8 @@ func TestEraseSellerListingsBatchBoundary501(t *testing.T) {
 	_, pool := newPGRepo(t.Context(), t)
 	w := modWriter(t, pool)
 	if _, err := pool.Exec(t.Context(),
-		`INSERT INTO listings (id, title, price, currency, status, stock, seller_id)
-		 SELECT 'B' || g, 'b', 1, 'VND', 'published', 1, 'SB' FROM generate_series(1, 501) g`); err != nil {
+		`INSERT INTO listings (id, title, price, currency, status, stock, seller_id, shop_id)
+		 SELECT 'B' || g, 'b', 1, 'VND', 'published', 1, 'SB', 'shop-SB' FROM generate_series(1, 501) g`); err != nil {
 		t.Fatalf("bulk seed: %v", err)
 	}
 	var seen []store.Listing
@@ -205,10 +203,11 @@ func TestEraseSellerListingsDeletesStorefrontBundlesAndStatusRow(t *testing.T) {
 		`INSERT INTO seller_status_applied (user_id, changed_at) VALUES ('S1', now())`); err != nil {
 		t.Fatalf("seed status row: %v", err)
 	}
+	featureListing(t, pool, "shop-S1", "P1")
 	var seen []store.Listing
 	erase(t, w, "S1", "ev1", &seen)
-	if got := countWhere(t, pool, `SELECT count(*) FROM storefronts WHERE seller_id = 'S1'`); got != 0 {
-		t.Errorf("storefronts left = %d, want 0", got)
+	if got := countWhere(t, pool, `SELECT (SELECT count(*) FROM shops_copy) + (SELECT count(*) FROM featured_listings)`); got != 0 {
+		t.Errorf("shop copy and featured rows left = %d, want 0", got)
 	}
 	if got := countWhere(t, pool, `SELECT count(*) FROM bundles WHERE seller_id = 'S1'`); got != 0 {
 		t.Errorf("bundles left = %d, want 0", got)
@@ -225,8 +224,8 @@ func TestEraseSellerListingsDeletesShopDataWithoutListings(t *testing.T) {
 	seedShop(t, pool, "S1", 1)
 	var seen []store.Listing
 	erase(t, w, "S1", "ev1", &seen)
-	if got := countWhere(t, pool, `SELECT count(*) FROM storefronts WHERE seller_id = 'S1'`); got != 0 {
-		t.Errorf("storefronts left = %d, want 0", got)
+	if got := countWhere(t, pool, `SELECT count(*) FROM shops_copy WHERE owner_id = 'S1'`); got != 0 {
+		t.Errorf("shop copies left = %d, want 0", got)
 	}
 	if got := countWhere(t, pool, `SELECT count(*) FROM bundles WHERE seller_id = 'S1'`); got != 0 {
 		t.Errorf("bundles left = %d, want 0", got)
@@ -246,8 +245,8 @@ func TestEraseSellerListingsOtherSellersShopDataSurvives(t *testing.T) {
 	}
 	var seen []store.Listing
 	erase(t, w, "SA", "ev1", &seen)
-	if got := countWhere(t, pool, `SELECT count(*) FROM storefronts WHERE seller_id = 'SB'`); got != 1 {
-		t.Errorf("SB storefronts = %d, want 1", got)
+	if got := countWhere(t, pool, `SELECT count(*) FROM shops_copy WHERE owner_id = 'SB'`); got != 1 {
+		t.Errorf("SB shop copies = %d, want 1", got)
 	}
 	if got := countWhere(t, pool, `SELECT count(*) FROM bundles WHERE seller_id = 'SB'`); got != 3 {
 		t.Errorf("SB bundles = %d, want 3", got)
@@ -280,8 +279,8 @@ func TestEraseSellerListingsShopDataFailureRollsBackListings(t *testing.T) {
 	if got := listingsOf(t, pool, "S1"); got != 6 {
 		t.Errorf("listings after rollback = %d, want 6", got)
 	}
-	if got := countWhere(t, pool, `SELECT count(*) FROM storefronts WHERE seller_id = 'S1'`); got != 1 {
-		t.Errorf("storefront after rollback = %d, want 1", got)
+	if got := countWhere(t, pool, `SELECT count(*) FROM shops_copy WHERE owner_id = 'S1'`); got != 1 {
+		t.Errorf("shop copy after rollback = %d, want 1", got)
 	}
 	if got := totalOutbox(t, pool); got != 0 {
 		t.Errorf("outbox rows after rollback = %d, want 0", got)

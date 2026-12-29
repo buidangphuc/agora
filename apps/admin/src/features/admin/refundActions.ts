@@ -45,7 +45,7 @@ async function resolve(
   resolution: RefundResolutionName,
   note: string,
 ): Promise<ResolveRefundActionResult> {
-  const { principal, allowed } = requirePermission("admin");
+  const { principal, allowed } = requirePermission("refund.decide");
   if (!principal) return redirectGuestToLogin(PATH);
   if (!allowed) return { ok: false, error: PERM };
   if (typeof id !== "string" || !id) return { ok: false, error: REFUSED };

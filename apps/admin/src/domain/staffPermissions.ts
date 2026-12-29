@@ -75,6 +75,35 @@ export const STAFF_PERMISSIONS: readonly StaffPermission[] = [
     false,
     true,
   ),
+  permission("payout.view", "Xem yêu cầu rút tiền", "finance"),
+  permission(
+    "payout.decide",
+    "Quyết định rút tiền",
+    "finance",
+    "payout.view",
+    false,
+    true,
+  ),
+  permission("refund.view", "Xem hoàn tiền", "finance"),
+  permission(
+    "refund.decide",
+    "Quyết định hoàn tiền",
+    "finance",
+    "refund.view",
+    false,
+    true,
+  ),
+  permission("payment.view", "Tra cứu thanh toán", "finance"),
+  permission(
+    "payment.refund",
+    "Hoàn tiền thanh toán",
+    "finance",
+    "payment.view",
+    false,
+    true,
+  ),
+  permission("wallet.view", "Xem ví người bán", "finance"),
+  permission("xu.view", "Xem xu của người mua", "finance"),
   permission(
     "staff.manage",
     "Quản lý nhân viên và nhóm quyền",
@@ -85,6 +114,7 @@ export const STAFF_PERMISSIONS: readonly StaffPermission[] = [
 ];
 
 export const AREA_LABELS: Record<string, string> = {
+  finance: "Tài chính",
   kyc: "Xác minh người bán",
   order: "Đơn hàng",
   promotion: "Khuyến mãi",

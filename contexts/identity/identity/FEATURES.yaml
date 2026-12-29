@@ -8447,7 +8447,7 @@ features:
       login: admin
     acceptance:
       - "When the scopes of each role and of a visitor are listed"
-      - "Then `shop.read` and `shop.write` are on the roles as specified, `shop.import` is on none, and the labeler gets no second scope"
+      - "Then `shop.read` and `shop.write` are on the roles as specified, and the labeler gets no second scope"
     tags: [staff]
     status: not-testable
     tests:

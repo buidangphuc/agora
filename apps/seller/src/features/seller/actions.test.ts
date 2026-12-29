@@ -369,7 +369,7 @@ describe("updateShopAction refusals and fields", () => {
     vi.mocked(setFeaturedListings).mockImplementation(async (_s, ids) => ids);
   });
 
-  it("Seller shop UI: saving sends the full storefront once - upsertStorefrontAction keeps unchanged fields", async () => {
+  it("Seller shop UI: saving sends the full storefront once - updateShopAction keeps unchanged fields", async () => {
     const res = await save({ tagline: "Mới" });
     expect(res.ok).toBe(true);
     expect(updateShop).toHaveBeenCalledTimes(1);

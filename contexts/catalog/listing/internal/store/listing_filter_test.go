@@ -30,6 +30,9 @@ func forEachRepo(t *testing.T, fn func(t *testing.T, repo ownerRepo)) {
 
 func seedFilterListing(t *testing.T, repo ownerRepo, owner, id, title, status string) {
 	t.Helper()
+	if pg, ok := repo.(*store.PostgresListingRepository); ok {
+		storetest.SeedShops(t, store.PoolOf(pg), owner)
+	}
 	if _, err := repo.Create(t.Context(), store.Listing{
 		ID: id, Title: title, Currency: "VND", Status: status, Stock: 1, SellerID: owner,
 	}); err != nil {
@@ -243,10 +246,10 @@ func TestListByOwnerUnknownCursorIsInvalid(t *testing.T) {
 
 func TestListByOwnerFilterLatencyAt2000Listings(t *testing.T) {
 	repo, pool := newPGRepo(t.Context(), t)
-	if _, err := pool.Exec(t.Context(), `INSERT INTO listings (id, title, price, currency, status, stock, seller_id)
+	if _, err := pool.Exec(t.Context(), `INSERT INTO listings (id, title, price, currency, status, stock, seller_id, shop_id)
 		SELECT 'lat-' || lpad(g::text, 5, '0'),
 			CASE WHEN g % 2 = 0 THEN 'Áo mẫu ' || g ELSE 'Quần mẫu ' || g END,
-			0, 'VND', CASE WHEN g % 3 = 0 THEN 'draft' ELSE 'published' END, 1, 'S1'
+			0, 'VND', CASE WHEN g % 3 = 0 THEN 'draft' ELSE 'published' END, 1, 'S1', 'shop-S1'
 		FROM generate_series(1, 2000) g`); err != nil {
 		t.Fatalf("bulk seed: %v", err)
 	}

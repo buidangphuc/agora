@@ -691,7 +691,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/admin/src/features/vouchers/VoucherViewOnly.test.tsx::the xu card is for the owner"
+        - "apps/admin/src/features/vouchers/VoucherViewOnly.test.tsx::the voucher page draws and requests no xu"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: admin.staff-groups-staff-pages-a-group-from-checkboxes
     title: "Staff pages: A group from checkboxes"
@@ -6809,7 +6809,7 @@ features:
     tests:
       unit:
         - "apps/admin/src/app/admin/layout.test.tsx::shows Không có quyền to a signed-in user without the admin scope"
-        - "apps/admin/src/app/admin/payouts/page.test.tsx::does not list payouts without the admin scope"
+        - "apps/admin/src/app/admin/payouts/page.test.tsx::does not list payouts without payout.view"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin-refund-tab.failed-and-unmatched-money-is-listed
@@ -6863,6 +6863,239 @@ features:
         - "apps/admin/src/features/admin/refundActions.test.ts::claims nothing when the answer is"
     notes: "Change provider-refunds. VERIFIED BY the tests above; no e2e scenario."
 
+  - id: admin.finance-rights-payment-lookup-by-order-and-by-payment
+    title: "Payment lookup: By order and by payment"
+    persona: admin
+    priority: P1
+    summary: "Payment lookup: By order and by payment (change finance-rights)"
+    entry_route: /admin/payments
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member opens the page without an id, with an order id, with a payment id and with an unknown id"
+      - "Then no call is made, then one call with the matching field each, and the last shows \"Không tìm thấy thanh toán.\" with the form"
+    tags: [finance]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/payments/page.test.tsx::looks up by order or payment id"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.finance-rights-payment-lookup-who-may-open-it
+    title: "Payment lookup: Who may open it"
+    persona: admin
+    priority: P1
+    summary: "Payment lookup: Who may open it (change finance-rights)"
+    entry_route: /admin/payments
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a guest, a person without `payment.view`, and a member without `wallet.view` open it"
+      - "Then the first goes to the login, the second sees the 403 result with no call, and the third sees the payment without the settlement and without a call for it"
+    tags: [finance]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/payments/page.test.tsx::needs payment.view and shows the settlement only with wallet.view"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.finance-rights-payment-lookup-a-repeat-is-the-same-refund
+    title: "Payment lookup: A repeat is the same refund"
+    persona: admin
+    priority: P1
+    summary: "Payment lookup: A repeat is the same refund (change finance-rights)"
+    entry_route: /admin/payments
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a refund ends in a timeout and the member confirms again, and after a success opens the form once more"
+      - "Then the first two calls carry the same refund id and the third another one"
+    tags: [finance]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/finance/RefundPaymentForm.test.tsx::keeps the refund id until it succeeded"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.finance-rights-payment-lookup-wrong-amounts
+    title: "Payment lookup: Wrong amounts"
+    persona: admin
+    priority: P1
+    summary: "Payment lookup: Wrong amounts (change finance-rights)"
+    entry_route: /admin/payments
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the amount is 0, negative, a fraction, not a number or above the remainder, or the reason is empty"
+      - "Then the form says so and no call is made; a forged action call with such values is refused before a call, except the remainder, which `payment` refuses and the page explains"
+    tags: [finance]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/finance/RefundPaymentForm.test.tsx::refuses a wrong amount or an empty reason"
+        - "apps/admin/src/features/finance/paymentActions.test.ts::checks the values before a call"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.finance-rights-wallet-lookup-balance-and-ledger
+    title: "Wallet lookup: Balance and ledger"
+    persona: admin
+    priority: P1
+    summary: "Wallet lookup: Balance and ledger (change finance-rights)"
+    entry_route: /admin/wallets
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member opens the page without an id, then with the id of a seller with 21 entries, and follows \"Trang sau\""
+      - "Then no call is made, then the three amounts and 20 rows are shown, then the last row"
+    tags: [finance]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/wallets/page.test.tsx::shows balance and ledger of one seller"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.finance-rights-wallet-lookup-one-part-fails
+    title: "Wallet lookup: One part fails"
+    persona: admin
+    priority: P1
+    summary: "Wallet lookup: One part fails (change finance-rights)"
+    entry_route: /admin/wallets
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the ledger call fails and the balance call succeeds"
+      - "Then the balance is shown and the ledger says that it could not be loaded, and no zero is shown for a failed balance in the opposite case"
+    tags: [finance]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/wallets/page.test.tsx::keeps the part that loaded"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.finance-rights-wallet-lookup-every-type-has-a-name
+    title: "Wallet lookup: Every type has a name"
+    persona: admin
+    priority: P1
+    summary: "Wallet lookup: Every type has a name (change finance-rights)"
+    entry_route: /admin/wallets
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When each value of the types and statuses of the contract is shown"
+      - "Then each has a Vietnamese name"
+    tags: [finance]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/finance/domain/ledgerLabels.contract.test.ts::names every type and status"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.finance-rights-xu-page-numbers-and-failure
+    title: "Xu page: Numbers and failure"
+    persona: admin
+    priority: P1
+    summary: "Xu page: Numbers and failure (change finance-rights)"
+    entry_route: /admin/xu
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member with `xu.view` opens the page and the call succeeds, and again when it fails"
+      - "Then the page shows the numbers, and then a message without a zero"
+    tags: [finance]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/xu/page.test.tsx::shows the numbers or a message"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.finance-rights-finance-pages-menu-and-start
+    title: "Finance pages: Menu and start"
+    persona: admin
+    priority: P1
+    summary: "Finance pages: Menu and start (change finance-rights)"
+    entry_route: /admin/payouts
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When five members hold one view permission each"
+      - "Then each sees one item, starts on it, and is refused on the other four"
+    tags: [finance]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/domain/areas.test.ts::each finance member sees one page"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.finance-rights-finance-pages-view-only
+    title: "Finance pages: View only"
+    persona: admin
+    priority: P1
+    summary: "Finance pages: View only (change finance-rights)"
+    entry_route: /admin/payouts
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When members with only `payout.view`, `refund.view` and `payment.view` open their pages and call the actions"
+      - "Then no decision is drawn and each action is refused before a call"
+    tags: [finance]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/PayoutsView.test.tsx::draws no decision without payout.decide"
+        - "apps/admin/src/features/admin/RefundsView.test.tsx::draws no decision without refund.decide"
+        - "apps/admin/src/features/admin/payoutActions.test.ts::asks for payout.decide"
+        - "apps/admin/src/features/admin/refundActions.test.ts::asks for refund.decide"
+        - "apps/admin/src/features/finance/paymentActions.test.ts::asks for payment.refund"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.finance-rights-finance-pages-the-voucher-page-has-no-xu
+    title: "Finance pages: The voucher page has no xu"
+    persona: admin
+    priority: P1
+    summary: "Finance pages: The voucher page has no xu (change finance-rights)"
+    entry_route: /admin/payouts
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the owner opens `/admin/vouchers`"
+      - "Then no xu is shown and `GetXuLiability` is not called"
+    tags: [finance]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/vouchers/page.test.tsx::loads no xu"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.finance-rights-finance-pages-the-group-form
+    title: "Finance pages: The group form"
+    persona: admin
+    priority: P1
+    summary: "Finance pages: The group form (change finance-rights)"
+    entry_route: /admin/payouts
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the owner ticks `payment.refund`"
+      - "Then `payment.view` is ticked along and the form asks for a confirmation"
+    tags: [finance]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/staff/PermissionFields.test.tsx::ticks payment.view along and asks before payment.refund"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: admin-refund-tab.a-caller-without-the-admin-scope-sees-nothing
     title: "Refund tab: a caller without the admin scope sees nothing"
     persona: admin
@@ -6870,13 +7103,13 @@ features:
     entry_route: "/admin/payouts/refunds"
     services: [admin, gateway, payment]
     acceptance:
-      - "When a signed-in user without the scope `admin`, or a guest, opens the tab"
-      - "Then the page shows that an admin is needed, or goes to the login, and no refund is read"
+      - "When a signed-in user without `refund.view`, or a guest, opens the tab"
+      - "Then the page shows \"Không có quyền\", or goes to the login, and no refund is read"
     tags: [provider-refunds]
     status: not-testable
     tests:
       unit:
-        - "apps/admin/src/app/admin/payouts/refunds/page.test.tsx::lists nothing without the admin scope or a session"
+        - "apps/admin/src/app/admin/payouts/refunds/page.test.tsx::lists nothing without refund.view or a session"
     notes: "Change provider-refunds. VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin-referral-review.the-tab-lists-held-rewards-with-signals-in-words

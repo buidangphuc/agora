@@ -15,6 +15,12 @@ const (
 	OrderEdit        = "order.edit"
 	OrderForceCancel = "order.force_cancel"
 	OrderView        = "order.view"
+	PaymentRefund    = "payment.refund"
+	PaymentView      = "payment.view"
+	PayoutDecide     = "payout.decide"
+	PayoutView       = "payout.view"
+	RefundDecide     = "refund.decide"
+	RefundView       = "refund.view"
 	ReturnDecide     = "return.decide"
 	ReturnView       = "return.view"
 	ShopSuspend      = "shop.suspend"
@@ -24,9 +30,12 @@ const (
 	UserView         = "user.view"
 	VoucherEdit      = "voucher.edit"
 	VoucherView      = "voucher.view"
+	WalletView       = "wallet.view"
+	XuView           = "xu.view"
 )
 
 const (
+	AreaFinance   = "finance"
 	AreaKyc       = "kyc"
 	AreaOrder     = "order"
 	AreaPromotion = "promotion"
@@ -55,6 +64,12 @@ var catalogue = []Permission{
 	{Name: OrderEdit, Area: AreaOrder, View: OrderView},
 	{Name: OrderForceCancel, Area: AreaOrder, View: OrderView},
 	{Name: OrderView, Area: AreaOrder},
+	{Name: PaymentRefund, Area: AreaFinance, Sensitive: true, View: PaymentView},
+	{Name: PaymentView, Area: AreaFinance},
+	{Name: PayoutDecide, Area: AreaFinance, Sensitive: true, View: PayoutView},
+	{Name: PayoutView, Area: AreaFinance},
+	{Name: RefundDecide, Area: AreaFinance, Sensitive: true, View: RefundView},
+	{Name: RefundView, Area: AreaFinance},
 	{Name: ReturnDecide, Area: AreaOrder, Sensitive: true, View: ReturnView},
 	{Name: ReturnView, Area: AreaOrder},
 	{Name: ShopSuspend, Area: AreaShop, Sensitive: true, View: ShopView},
@@ -64,6 +79,8 @@ var catalogue = []Permission{
 	{Name: UserView, Area: AreaUser},
 	{Name: VoucherEdit, Area: AreaPromotion, View: VoucherView},
 	{Name: VoucherView, Area: AreaPromotion},
+	{Name: WalletView, Area: AreaFinance},
+	{Name: XuView, Area: AreaFinance},
 }
 
 // Permissions returns the catalogue, sorted by name.

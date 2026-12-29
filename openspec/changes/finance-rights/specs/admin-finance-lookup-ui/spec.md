@@ -1,0 +1,60 @@
+## ADDED Requirements
+
+### Requirement: Staff look up one payment and refund it
+
+`/admin/payments` SHALL have a form with the choice "Mã đơn hàng" or "Mã thanh toán" and an id, kept in the address as `order` or `payment`, and SHALL call `GetPayment` only when an id is given. It SHALL show order, buyer id, method, status, amount, xu, refunded amount and each refund with source, amount, reason, time and provider status; with `wallet.view` also the settlement of the order. An id that finds nothing SHALL show "Không tìm thấy thanh toán." and keep the form. Without a session the page SHALL go to the login, and without `payment.view` show the 403 result with no call. The page SHALL send no referrer.
+
+With `payment.refund`, and only while money is left to refund on a paid payment, the page SHALL offer "Hoàn tiền" with an amount of whole đồng from 1 to the remainder and a required reason, and SHALL ask for a confirmation that names the amount. The form SHALL take one refund id when it is opened and send the same id on every repeat until the refund succeeded or the form is closed and opened again. The action SHALL check id, amount and reason before a call. After a success the page SHALL read the payment again. It SHALL also read it again after a refusal, a conflict, an unavailable answer or no answer, and after an unavailable answer or no answer it SHALL say to repeat in the open form, or to reload and check the refunds before a new refund.
+
+#### Scenario: Payment lookup: By order and by payment
+- **WHEN** a member opens the page without an id, with an order id, with a payment id and with an unknown id
+- **THEN** no call is made, then one call with the matching field each, and the last shows "Không tìm thấy thanh toán." with the form
+- **VERIFIED BY**: `apps/admin/src/app/admin/payments/page.test.tsx` `looks up by order or payment id`
+
+#### Scenario: Payment lookup: Who may open it
+- **WHEN** a guest, a person without `payment.view`, and a member without `wallet.view` open it
+- **THEN** the first goes to the login, the second sees the 403 result with no call, and the third sees the payment without the settlement and without a call for it
+- **VERIFIED BY**: `apps/admin/src/app/admin/payments/page.test.tsx` `needs payment.view and shows the settlement only with wallet.view`
+
+#### Scenario: Payment lookup: A repeat is the same refund
+- **WHEN** a refund ends in a timeout and the member confirms again, and after a success opens the form once more
+- **THEN** the first two calls carry the same refund id and the third another one
+- **VERIFIED BY**: `apps/admin/src/features/finance/RefundPaymentForm.test.tsx` `keeps the refund id until it succeeded`
+
+#### Scenario: Payment lookup: Wrong amounts
+- **WHEN** the amount is 0, negative, a fraction, not a number or above the remainder, or the reason is empty
+- **THEN** the form says so and no call is made; a forged action call with such values is refused before a call, except the remainder, which `payment` refuses and the page explains
+- **VERIFIED BY**: `apps/admin/src/features/finance/RefundPaymentForm.test.tsx` `refuses a wrong amount or an empty reason`; `apps/admin/src/features/finance/paymentActions.test.ts` `checks the values before a call`
+
+#### Scenario: Payment lookup: Refund in the browser
+- **WHEN** a member with `payment.view` and `payment.refund` looks up the paid order of a buyer and refunds a part of it
+- **THEN** the page lists the refund and the payment is partially refunded
+- **VERIFIED BY**: `e2e/tests/e2e/features/admin/finance_team.feature` `Finance team: Refunds a part of a payment`
+
+### Requirement: Staff look up the wallet of one seller
+
+`/admin/wallets` SHALL have a form for the id of a seller, kept in the address as `seller`, and SHALL call `GetWalletBalance` and `ListLedgerEntries` only when an id is given. It SHALL show balance, money that can be paid out, held money, and the ledger, newest first as the service sends it, 20 rows to a page, with the Vietnamese name of each type and status. A failure of one of the two calls SHALL show a message in its place and keep the other part. Session, 403 and referrer SHALL be as on the payment page, for `wallet.view`. The seller id of a payout row SHALL link here.
+
+#### Scenario: Wallet lookup: Balance and ledger
+- **WHEN** a member opens the page without an id, then with the id of a seller with 21 entries, and follows "Trang sau"
+- **THEN** no call is made, then the three amounts and 20 rows are shown, then the last row
+- **VERIFIED BY**: `apps/admin/src/app/admin/wallets/page.test.tsx` `shows balance and ledger of one seller`
+
+#### Scenario: Wallet lookup: One part fails
+- **WHEN** the ledger call fails and the balance call succeeds
+- **THEN** the balance is shown and the ledger says that it could not be loaded, and no zero is shown for a failed balance in the opposite case
+- **VERIFIED BY**: `apps/admin/src/app/admin/wallets/page.test.tsx` `keeps the part that loaded`
+
+#### Scenario: Wallet lookup: Every type has a name
+- **WHEN** each value of the types and statuses of the contract is shown
+- **THEN** each has a Vietnamese name
+- **VERIFIED BY**: `apps/admin/src/features/finance/domain/ledgerLabels.contract.test.ts` `names every type and status`
+
+### Requirement: The open xu have a page
+
+`/admin/xu` SHALL show what the card on the voucher page showed, for `xu.view`, and say so when the numbers could not be loaded.
+
+#### Scenario: Xu page: Numbers and failure
+- **WHEN** a member with `xu.view` opens the page and the call succeeds, and again when it fails
+- **THEN** the page shows the numbers, and then a message without a zero
+- **VERIFIED BY**: `apps/admin/src/app/admin/xu/page.test.tsx` `shows the numbers or a message`
