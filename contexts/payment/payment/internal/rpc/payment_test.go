@@ -15,6 +15,7 @@ import (
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 type mockOrderClient struct {
@@ -154,7 +155,8 @@ func TestPaymentHandler_TransactionAccess(t *testing.T) {
 		{"order's seller", principalCtx("seller-1", user), codes.PermissionDenied},
 		{"service principal", principalCtx("buyer-1", svc), codes.PermissionDenied},
 		{"owner", principalCtx("buyer-1", user), codes.OK},
-		{"admin", principalCtx("admin-1", user, "admin"), codes.OK},
+		{"admin", principalCtx("admin-1", user, "admin"), codes.PermissionDenied},
+		{"payment.view", principalCtx("staff-1", user, staffperm.PaymentView), codes.OK},
 	}
 	for _, tc := range tests {
 		t.Run("GetPayment/"+tc.name, func(t *testing.T) {
@@ -170,6 +172,9 @@ func TestPaymentHandler_TransactionAccess(t *testing.T) {
 			}
 		})
 		t.Run("ProcessMockPayment/"+tc.name, func(t *testing.T) {
+			if tc.name == "payment.view" {
+				tc.want = codes.PermissionDenied
+			}
 			h, repo, _, _ := setupHandlerTest(t)
 			seeded := seedTx(t, repo)
 			_, err := h.ProcessMockPayment(tc.ctx, &paymentv1.ProcessMockPaymentRequest{
@@ -219,7 +224,8 @@ func TestPaymentHandler_RefundAccess(t *testing.T) {
 		{"other user", principalCtx("seller-2", user), codes.PermissionDenied},
 		{"service principal", principalCtx("seller-1", svc), codes.PermissionDenied},
 		{"order's seller", principalCtx("seller-1", user), codes.OK},
-		{"admin", principalCtx("admin-1", user, "admin"), codes.OK},
+		{"admin", principalCtx("admin-1", user, "admin"), codes.PermissionDenied},
+		{"payment.refund", principalCtx("staff-1", user, staffperm.PaymentRefund), codes.OK},
 	}
 	for _, tc := range tests {
 		for _, byOrderID := range []bool{false, true} {
@@ -329,7 +335,7 @@ func TestPaymentHandler_SellerWalletAndPayout(t *testing.T) {
 func TestPaymentHandler_RefundPayment(t *testing.T) {
 	h, paymentRepo, _, _ := setupHandlerTest(t)
 
-	ctx := auth.WithPrincipal(context.Background(), auth.Principal{ID: "admin-1", Type: auth.TypeUser, Scopes: []string{"admin"}})
+	ctx := auth.WithPrincipal(context.Background(), auth.Principal{ID: "admin-1", Type: auth.TypeUser, Scopes: []string{staffperm.PaymentRefund}})
 
 	// Create a PAID transaction
 	tx, _ := paymentRepo.CreateTransaction(ctx, store.PaymentTransaction{

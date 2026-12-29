@@ -18,6 +18,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	"github.com/buidangphuc/agora/packages/go/pkg/grpcx"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 type PayoutGate interface {
@@ -141,10 +142,22 @@ func (h *Handler) CreatePayment(ctx context.Context, req *paymentv1.CreatePaymen
 	return &paymentv1.CreatePaymentResponse{Transaction: toWireTransaction(tx), PaymentUrl: url}, nil
 }
 
-func requireBuyerOrAdmin(p auth.Principal, buyerID string) error {
-	if p.HasScope("admin") {
-		return nil
+func isStaff(p auth.Principal, permission string) bool {
+	return p.Type == auth.TypeUser && p.HasScope(permission)
+}
+
+func requireStaff(ctx context.Context, permission string) (auth.Principal, error) {
+	p, err := auth.RequirePrincipal(ctx)
+	if err != nil {
+		return auth.Principal{}, err
 	}
+	if !isStaff(p, permission) {
+		return auth.Principal{}, status.Error(codes.PermissionDenied, "missing staff permission")
+	}
+	return p, nil
+}
+
+func requireBuyer(p auth.Principal, buyerID string) error {
 	if p.Type == auth.TypeUser && buyerID != "" && p.ID == buyerID {
 		return nil
 	}
@@ -152,7 +165,7 @@ func requireBuyerOrAdmin(p auth.Principal, buyerID string) error {
 }
 
 func (h *Handler) requirePaymentReader(ctx context.Context, p auth.Principal, tx store.PaymentTransaction) error {
-	if requireBuyerOrAdmin(p, tx.BuyerID) == nil {
+	if isStaff(p, staffperm.PaymentView) || requireBuyer(p, tx.BuyerID) == nil {
 		return nil
 	}
 	if p.Type != auth.TypeUser || p.ID == "" {
@@ -201,7 +214,7 @@ func (h *Handler) ProcessMockPayment(ctx context.Context, req *paymentv1.Process
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
-	if err := requireBuyerOrAdmin(principal, existing.BuyerID); err != nil {
+	if err := requireBuyer(principal, existing.BuyerID); err != nil {
 		return nil, err
 	}
 	tx, success, msg, err := h.svc.ProcessMockPayment(ctx, req.GetTransactionId(), req.GetSimulateSuccess())
@@ -241,7 +254,7 @@ func (h *Handler) RefundPayment(ctx context.Context, req *paymentv1.RefundPaymen
 		tx, success, msg, err = h.svc.RefundPayment(ctx, target.ID, req.GetRefundId(), req.GetAmount(), req.GetReason())
 		return err
 	}
-	if principal.HasScope("admin") {
+	if isStaff(principal, staffperm.PaymentRefund) {
 		ev := auditx.Event{
 			ActorID:    principal.ID,
 			Action:     auditx.ActionPaymentAdminRefund,
@@ -260,7 +273,7 @@ func (h *Handler) RefundPayment(ctx context.Context, req *paymentv1.RefundPaymen
 			return nil, h.fail(ctx, serr)
 		}
 		if principal.Type != auth.TypeUser || sellerID == "" || principal.ID != sellerID {
-			return nil, status.Error(codes.PermissionDenied, "only the order's seller or an admin can refund a payment")
+			return nil, status.Error(codes.PermissionDenied, "only the order's seller or staff with payment.refund can refund a payment")
 		}
 		err = run(ctx)
 	}
@@ -271,7 +284,7 @@ func (h *Handler) RefundPayment(ctx context.Context, req *paymentv1.RefundPaymen
 }
 
 func (h *Handler) GetSellerWallet(ctx context.Context, req *paymentv1.GetSellerWalletRequest) (*paymentv1.GetSellerWalletResponse, error) {
-	sellerID, err := sellerAccess(ctx, req.GetSellerId(), true)
+	sellerID, err := sellerAccess(ctx, req.GetSellerId(), staffperm.WalletView)
 	if err != nil {
 		return nil, err
 	}
@@ -283,7 +296,7 @@ func (h *Handler) GetSellerWallet(ctx context.Context, req *paymentv1.GetSellerW
 }
 
 func (h *Handler) RequestPayout(ctx context.Context, req *paymentv1.RequestPayoutRequest) (*paymentv1.RequestPayoutResponse, error) {
-	sellerID, err := sellerAccess(ctx, req.GetSellerId(), false)
+	sellerID, err := sellerAccess(ctx, req.GetSellerId(), "")
 	if err != nil {
 		return nil, err
 	}
@@ -313,9 +326,17 @@ func (h *Handler) RequestPayout(ctx context.Context, req *paymentv1.RequestPayou
 }
 
 func (h *Handler) ListPayoutHistory(ctx context.Context, req *paymentv1.ListPayoutHistoryRequest) (*paymentv1.ListPayoutHistoryResponse, error) {
-	sellerID, err := sellerAccess(ctx, req.GetSellerId(), true)
+	sellerID, err := sellerAccess(ctx, req.GetSellerId(), staffperm.PayoutView)
 	if err != nil {
 		return nil, err
+	}
+	principal, err := auth.RequirePrincipal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	toWire := toWirePayout
+	if principal.ID != sellerID {
+		toWire = toAdminPayout
 	}
 	payouts, err := h.svc.ListPayoutHistory(ctx, sellerID)
 	if err != nil {
@@ -323,7 +344,7 @@ func (h *Handler) ListPayoutHistory(ctx context.Context, req *paymentv1.ListPayo
 	}
 	wire := make([]*paymentv1.PayoutRequest, 0, len(payouts))
 	for _, p := range payouts {
-		wire = append(wire, toWirePayout(p))
+		wire = append(wire, toWire(p))
 	}
 	return &paymentv1.ListPayoutHistoryResponse{Payouts: wire}, nil
 }

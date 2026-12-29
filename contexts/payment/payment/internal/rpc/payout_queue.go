@@ -10,14 +10,14 @@ import (
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
-	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	"github.com/buidangphuc/agora/packages/go/pkg/pagination"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 const visibleAccountDigits = 4
 
 func (h *Handler) ListPayouts(ctx context.Context, req *paymentv1.ListPayoutsRequest) (*paymentv1.ListPayoutsResponse, error) {
-	if _, err := auth.RequireScopes(ctx, "admin"); err != nil {
+	if _, err := requireStaff(ctx, staffperm.PayoutView); err != nil {
 		return nil, err
 	}
 	if _, known := paymentv1.PayoutStatus_name[int32(req.GetStatus())]; !known || req.GetStatus() == paymentv1.PayoutStatus_PAYOUT_STATUS_UNSPECIFIED {

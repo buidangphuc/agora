@@ -15,6 +15,7 @@ import (
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 type queueFixture struct {
@@ -315,7 +316,7 @@ func TestResolvePayoutRepeatSaysAlreadyResolved(t *testing.T) {
 	for outcome, reason := range map[paymentv1.PayoutOutcome]string{completed: "", rejected: "Sai số tài khoản"} {
 		id := pendingPayout(t, f, "seller-1")
 		for i, admin := range []string{"admin-1", "admin-2"} {
-			res, err := f.h.ResolvePayout(principalCtx(admin, auth.TypeUser, "admin"), &paymentv1.ResolvePayoutRequest{PayoutId: id, Outcome: outcome, Reason: reason})
+			res, err := f.h.ResolvePayout(principalCtx(admin, auth.TypeUser, staffperm.PayoutDecide), &paymentv1.ResolvePayoutRequest{PayoutId: id, Outcome: outcome, Reason: reason})
 			if err != nil {
 				t.Fatalf("%s by %s: %v", outcome, admin, err)
 			}

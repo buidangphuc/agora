@@ -17,6 +17,7 @@ import (
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 const (
@@ -55,7 +56,7 @@ func TestOnlyAnAdminSeesAndDecidesProviderRefunds(t *testing.T) {
 		_, err = h.ResolveProviderRefund(c.ctx, &paymentv1.ResolveProviderRefundRequest{Id: longRefundID, Resolution: retryRefund})
 		wantCode(t, what+" decides", err, c.want)
 	}
-	admin := principalCtx("root", auth.TypeUser, "admin")
+	admin := principalCtx("root", auth.TypeUser, staffperm.RefundView, staffperm.RefundDecide)
 	res, err := h.ListProviderRefunds(admin, &paymentv1.ListProviderRefundsRequest{Status: paymentv1.ProviderRefundStatus_PROVIDER_REFUND_STATUS_FAILED})
 	if err != nil || len(res.GetRefunds()) != 1 || res.GetRefunds()[0].GetOrderId() != "o1" || res.GetRefunds()[0].GetTries() != 10 || res.GetPage().GetTotal() != 1 {
 		t.Fatalf("%v, %v, want the failed refund", res, err)
@@ -69,7 +70,7 @@ func TestOnlyAnAdminSeesAndDecidesProviderRefunds(t *testing.T) {
 }
 
 func TestARefundDecisionIsAuditedFirst(t *testing.T) {
-	admin := principalCtx("root", auth.TypeUser, "admin")
+	admin := principalCtx("root", auth.TypeUser, staffperm.RefundView, staffperm.RefundDecide)
 	var events []auditx.Event
 	down := false
 	h, st := refundHandler(t, writerFunc(func(_ context.Context, ev auditx.Event) error {
@@ -103,7 +104,7 @@ func TestAMalformedRefundDecisionChangesNothing(t *testing.T) {
 		t.Error("audited a refused request")
 		return nil
 	}))
-	admin := principalCtx("root", auth.TypeUser, "admin")
+	admin := principalCtx("root", auth.TypeUser, staffperm.RefundView, staffperm.RefundDecide)
 	for what, c := range map[string]struct {
 		req  *paymentv1.ResolveProviderRefundRequest
 		want codes.Code
@@ -128,7 +129,7 @@ func TestTheAuditTargetOfLooseMoneyFitsTheAuditLog(t *testing.T) {
 		ID: "unmatched:" + strings.Repeat("u", 200), Provider: "mock", ProviderTxnID: strings.Repeat("t", 128), Amount: 5000,
 		Status: store.ProviderRefundFailed, UnmatchedReason: store.UnmatchedWrongAmount,
 	})
-	res, err := h.ResolveProviderRefund(principalCtx("root", auth.TypeUser, "admin"), &paymentv1.ResolveProviderRefundRequest{
+	res, err := h.ResolveProviderRefund(principalCtx("root", auth.TypeUser, staffperm.RefundView, staffperm.RefundDecide), &paymentv1.ResolveProviderRefundRequest{
 		Id: "unmatched:" + strings.Repeat("u", 200), Resolution: retryRefund,
 	})
 	if err != nil || target != strings.Repeat("t", 64) {

@@ -13,6 +13,7 @@ import (
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 func attemptHandler(t *testing.T, opts ...payment.Option) *rpc.Handler {
@@ -81,7 +82,8 @@ func TestAnAttemptIsReadByItsBuyerOrAnAdmin(t *testing.T) {
 		want codes.Code
 	}{
 		"buyer":         {principalCtx("buyer-1", auth.TypeUser), id, codes.OK},
-		"admin":         {principalCtx("root", auth.TypeUser, "admin"), id, codes.OK},
+		"payment.view":  {principalCtx("root", auth.TypeUser, staffperm.PaymentView), id, codes.OK},
+		"admin":         {principalCtx("root", auth.TypeUser, "admin"), id, codes.PermissionDenied},
 		"visitor":       {context.Background(), id, codes.Unauthenticated},
 		"another buyer": {principalCtx("buyer-2", auth.TypeUser), id, codes.PermissionDenied},
 		"unknown":       {principalCtx("buyer-1", auth.TypeUser), "nope", codes.NotFound},
