@@ -156,6 +156,6 @@ def shop_exists_with_place(world: World) -> None:
 @then("the shop page of the buyer app shows the name and the province but no ward")
 def shop_page_name_and_province(world: World) -> None:
     shop_page_name(world)
-    card = world.page.get_by_test_id("shop-header-card")
+    card = world.page.get_by_role("main").get_by_test_id("shop-header-card")
     expect(card).to_contain_text(PROVINCE, timeout=timeouts.NAVIGATION)
     expect(world.page.get_by_text(WARD)).to_have_count(0)
