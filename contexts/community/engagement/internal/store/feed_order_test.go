@@ -137,3 +137,14 @@ CREATE TRIGGER fail_feed BEFORE INSERT ON seller_listings FOR EACH ROW EXECUTE F
 	must(t, r.UpsertSellerListing(ctx, "s", "l", feedT1))
 	requireFeed(t, r, "l")
 }
+
+func TestAResentListingDoesNotMoveUpTheFeed(t *testing.T) {
+	onEachFeedRepo(t, func(t *testing.T, r feedRepo) {
+		ctx := context.Background()
+		follow(t, r)
+		must(t, r.UpsertSellerListing(ctx, "s", "old", feedT1))
+		must(t, r.UpsertSellerListing(ctx, "s", "new", feedT1.Add(time.Hour)))
+		must(t, r.UpsertSellerListing(ctx, "s", "old", feedT1.Add(48*time.Hour)))
+		requireFeed(t, r, "new", "old")
+	})
+}
