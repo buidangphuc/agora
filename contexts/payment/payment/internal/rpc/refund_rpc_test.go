@@ -17,7 +17,7 @@ import (
 )
 
 func adminCtx() context.Context {
-	return principalCtx("admin-1", auth.TypeUser, "admin")
+	return principalCtx("admin-1", auth.TypeUser, financePermissions...)
 }
 
 func refundReq(paymentID, refundID string, amount int64) *paymentv1.RefundPaymentRequest {

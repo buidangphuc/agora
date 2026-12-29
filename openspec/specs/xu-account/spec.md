@@ -87,7 +87,7 @@ Every hour, and at start, `promotion` SHALL set the remaining xu of each lot who
 #### Scenario: XU-12 The report has sums only
 - **WHEN** an admin with `promotion.admin` calls `GetXuLiability`, and an admin without that scope calls it
 - **THEN** the first gets the sums of live lots and of the last 30 days, and the second gets `PERMISSION_DENIED`
-- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/xu_test.go` `TestXuLiabilityNeedsPromotionAdmin`, `contexts/growth/promotion/internal/store/xu_pg_test.go` `TestXuLiabilitySumsLiveLotsAndRecentEarnings`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/xu_test.go` `TestXuLiabilityNeedsXuView`, `contexts/growth/promotion/internal/store/xu_pg_test.go` `TestXuLiabilitySumsLiveLotsAndRecentEarnings`
 
 ### Requirement: The buyer app shows xu and never a false zero
 

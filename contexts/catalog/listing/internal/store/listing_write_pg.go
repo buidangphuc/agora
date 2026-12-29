@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // Create inserts a new listing and its variants, returning the stored row.
@@ -26,6 +27,9 @@ func createListing(ctx context.Context, q DBTX, l Listing) (Listing, error) {
 	}
 	row := q.QueryRow(ctx, sql, l.ID, l.Title, l.Description, l.Price, l.Currency, l.Status, l.SellerID, imageKeys, l.CategoryID, l.Stock, screenFlagTexts(l.ScreenFlags), nullTime(l.SubmittedAt))
 	if err := scanListing(row, &out); err != nil {
+		if lacksShop(err) {
+			return Listing{}, ErrShopRequired
+		}
 		return Listing{}, fmt.Errorf("create listing %q: %w", l.ID, err)
 	}
 
@@ -49,6 +53,11 @@ func createListing(ctx context.Context, q DBTX, l Listing) (Listing, error) {
 	}
 	out.Variants = variants
 	return out, nil
+}
+
+func lacksShop(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23502" && pgErr.ColumnName == "shop_id"
 }
 
 // Update replaces an existing listing and its variants.

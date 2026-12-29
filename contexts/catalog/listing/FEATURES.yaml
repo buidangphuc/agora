@@ -502,142 +502,6 @@ features:
         - "contexts/catalog/listing/internal/rpc/moderation_test.go::TestTheShopReasonIsReservedForTheServer"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: listing.shop-display-name
-    title: Seller shop display name and batch lookup
-    persona: seller
-    priority: P1
-    summary: >
-      A seller sets a public shop display name on their storefront; visitors read it
-      via GetStorefront and resolve many names at once with BatchGetStorefronts.
-    entry_route: "/shop/{id}"
-    related_routes: [/cart, /account/following]
-    services: [listing, gateway, buyer]
-    preconditions:
-      login: seller
-    api:
-      seed: [listing.v1.UpsertStorefront]
-      exercised: [listing.v1.UpsertStorefront, listing.v1.GetStorefront, listing.v1.BatchGetStorefronts]
-    acceptance:
-      - The name is returned for a storefront (trimmed) via GetStorefront
-      - A name change is reflected by the next GetStorefront and BatchGetStorefronts
-      - Invalid names are rejected (over 80 characters or a control character) with InvalidArgument
-      - A seller cannot set another seller's name (seller id forced from the principal)
-      - An unknown or deleted seller gives an empty name (omitted from the batch response)
-      - Duplicates are collapsed and more than 100 ids fails with InvalidArgument
-    tags: [seller, shop, contract]
-    status: not-testable
-    tests:
-      contract:
-        - "contexts/catalog/listing/internal/rpc/storefront_test.go::TestBatchGetStorefronts"
-        - "contexts/catalog/listing/internal/rpc/storefront_test.go::TestDisplayNameValidation"
-        - "edge/gateway/internal/edge/listing_test.go::TestBatchGetStorefrontsForwardsUnchanged"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: listing.shop-display-name-change
-    title: A name change is reflected
-    persona: seller
-    priority: P1
-    summary: >-
-      Renaming a storefront is visible on the next GetStorefront, BatchGetStorefronts and /shop/<id> load, with no cache purge.
-    entry_route: "/shop/{id}"
-    services: [listing, gateway]
-    api:
-      exercised: [listing.v1.UpsertStorefront, listing.v1.BatchGetStorefronts]
-    acceptance:
-      - "When seller S upserts a storefront with `display_name` \"Tiem Hoa Nho\" and later upserts it again with \"Tiem Hoa Lon\""
-      - "Then the next `GetStorefront` and `BatchGetStorefronts` for S return \"Tiem Hoa Lon\""
-    tags: [seller, shop]
-    status: not-testable
-    tests:
-      integration:
-        - "contexts/catalog/listing/internal/store/storefront_pg_test.go::TestPostgresStorefrontUpsertReplacesDisplayName"
-      unit:
-        - "contexts/catalog/listing/internal/rpc/storefront_test.go::TestDisplayNameValidation"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: listing.shop-display-name-invalid
-    title: Invalid names are rejected
-    persona: seller
-    priority: P1
-    summary: >-
-      An 81-character name or one with a control character is refused with invalid_argument and the stored name stays.
-    entry_route: "/shop/{id}"
-    services: [listing, gateway]
-    api:
-      exercised: [listing.v1.UpsertStorefront]
-    acceptance:
-      - When a seller upserts a storefront with a display_name over 80 characters or containing a control character
-      - Then the call fails with InvalidArgument and the stored name is unchanged
-    tags: [seller, shop, security]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/catalog/listing/internal/rpc/storefront_test.go::TestDisplayNameValidation"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: listing.shop-display-name-no-spoof
-    title: A seller cannot set another seller's name
-    persona: seller
-    priority: P1
-    summary: >-
-      The seller id is forced from the principal: a body naming another seller stores the name on the caller's own storefront.
-    entry_route: "/shop/{id}"
-    services: [listing, gateway]
-    api:
-      exercised: [listing.v1.UpsertStorefront, listing.v1.GetStorefront]
-    acceptance:
-      - When seller A sends an UpsertStorefront naming seller B's seller_id with a display_name
-      - Then the name is stored on A's storefront and B's name is unchanged
-    tags: [seller, shop, security]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/catalog/listing/internal/rpc/storefront_test.go::TestUpsertStorefrontIgnoresBodySellerID"
-        - "contexts/catalog/listing/internal/rpc/storefront_test.go::TestDisplayNameValidation"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: listing.batch-storefronts-unknown
-    title: An unknown or deleted seller gives an empty name
-    persona: buyer
-    priority: P1
-    summary: >-
-      BatchGetStorefronts omits sellers with no storefront and still succeeds.
-    entry_route: "/shop/{id}"
-    services: [listing, gateway]
-    api:
-      exercised: [listing.v1.BatchGetStorefronts]
-    acceptance:
-      - "When `BatchGetStorefronts` is called with seller ids A (has a name) and Z (no storefront row)"
-      - "Then the response contains an entry for A only and the call succeeds"
-    tags: [shop, contract]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/catalog/listing/internal/rpc/storefront_test.go::TestBatchGetStorefronts"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: listing.batch-storefronts-limits
-    title: Duplicates and oversize requests
-    persona: buyer
-    priority: P1
-    summary: >-
-      Duplicate ids collapse to one entry and more than 100 ids fails with invalid_argument.
-    entry_route: "/shop/{id}"
-    services: [listing, gateway]
-    api:
-      exercised: [listing.v1.BatchGetStorefronts]
-    acceptance:
-      - When BatchGetStorefronts is called with the same seller id three times
-      - Then it returns a single entry for that seller
-      - When it is called with 101 distinct ids
-      - Then it fails with InvalidArgument
-    tags: [shop, contract]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/catalog/listing/internal/rpc/storefront_test.go::TestBatchGetStorefronts"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: listing.visibility-stranger-draft
     title: A stranger cannot read a draft
     persona: buyer
@@ -3434,19 +3298,6 @@ features:
     status: not-testable
     notes: "VERIFIED BY listing `internal/rpc` `TestUniqueViolationMapsAlreadyExists`. Not producible end to end through the gateway (unit level)."
 
-  - id: domain-go-sdk.a-duplicate-storefront-slug-is-still-alreadyexists
-    title: "Domain SDK: A duplicate storefront slug is still AlreadyExists"
-    persona: admin
-    priority: P2
-    summary: Unit-verified scenario of change domain-go-sdk-v1.
-    entry_route: /
-    services: [listing]
-    acceptance:
-      - "Domain SDK: A duplicate storefront slug is still AlreadyExists"
-    tags: [go-sdk, unit]
-    status: not-testable
-    notes: "VERIFIED BY listing `internal/rpc` `TestUpsertStorefrontSlugTakenAlreadyExists`. Not producible end to end through the gateway (unit level)."
-
   - id: domain-go-sdk.cancelled-and-expired-calls-keep-their-codes
     title: "Domain SDK: Cancelled and expired calls keep their codes"
     persona: admin
@@ -4101,92 +3952,120 @@ features:
     title: "Featured ids above the plan cap are rejected"
     persona: seller
     priority: P2
-    summary: Unit-verified scenario of change listing-plan-cap.
+    summary: "The call is refused with the plan limit and nothing is stored."
     entry_route: /
     services: [listing]
     acceptance:
-      - "Featured ids above the plan cap are rejected"
-    tags: [plan_cap, unit]
+      - "Given a seller whose plan allows 5 featured listings, when the seller sets 6 featured products"
+      - "Then the call is refused with the plan limit and nothing is stored"
+    tags: [seller, shop, unit]
     status: not-testable
-    notes: "VERIFIED BY listing `internal/listing` `TestStorefrontFeaturedAbovePlanCapRejected`. Not producible end to end through the gateway (unit level)."
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/listing/featured_test.go::TestFeaturedPlanCap"
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/listing/featured_test.go` `TestFeaturedPlanCap`"
 
   - id: listing-plan-cap.unit.featured-ids-equal-to-the-cap-are-accepted
     title: "Featured ids equal to the cap are accepted"
     persona: seller
     priority: P2
-    summary: Unit-verified scenario of change listing-plan-cap.
+    summary: "5 ids are stored."
     entry_route: /
     services: [listing]
     acceptance:
-      - "Featured ids equal to the cap are accepted"
-    tags: [plan_cap, unit]
+      - "Given a seller whose plan allows 5 featured listings, when the seller sets 5 featured products"
+      - "Then 5 ids are stored"
+    tags: [seller, shop, unit]
     status: not-testable
-    notes: "VERIFIED BY listing `internal/listing` `TestStorefrontFeaturedAtPlanCapAccepted`. Not producible end to end through the gateway (unit level)."
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/listing/featured_test.go::TestFeaturedPlanCap"
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/listing/featured_test.go` `TestFeaturedPlanCap`"
 
   - id: listing-plan-cap.unit.plan-cap-overrides-the-fixed-limit-of-6
     title: "Plan cap overrides the fixed limit of 6"
     persona: seller
     priority: P2
-    summary: Unit-verified scenario of change listing-plan-cap.
+    summary: "9 ids are stored."
     entry_route: /
     services: [listing]
     acceptance:
-      - "Plan cap overrides the fixed limit of 6"
-    tags: [plan_cap, unit]
+      - "Given a seller whose plan allows 50 featured listings, when the seller sets 9 featured products"
+      - "Then 9 ids are stored"
+    tags: [seller, shop, unit]
     status: not-testable
-    notes: "VERIFIED BY listing `internal/listing` `TestStorefrontFeaturedPlanCapOverridesFixedLimit`. Not producible end to end through the gateway (unit level)."
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/listing/featured_test.go::TestFeaturedPlanCap"
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/listing/featured_test.go` `TestFeaturedPlanCap`"
 
   - id: listing-plan-cap.unit.free-seller-cannot-feature-listings
     title: "FREE seller cannot feature listings"
     persona: seller
     priority: P2
-    summary: Unit-verified scenario of change listing-plan-cap.
+    summary: "The call is refused with the plan limit and nothing is stored."
     entry_route: /
     services: [listing]
     acceptance:
-      - "FREE seller cannot feature listings"
-    tags: [plan_cap, unit]
+      - "Given a seller whose plan allows 0 featured listings, when the seller sets 1 featured product"
+      - "Then the call is refused with the plan limit and nothing is stored"
+    tags: [seller, shop, unit]
     status: not-testable
-    notes: "VERIFIED BY listing `internal/listing` `TestStorefrontFreeSellerCannotFeature`. Not producible end to end through the gateway (unit level)."
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/listing/featured_test.go::TestFeaturedPlanCap"
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/listing/featured_test.go` `TestFeaturedPlanCap`"
 
-  - id: listing-plan-cap.unit.another-seller-s-storefront-cannot-be-written-through-the-cap-path
-    title: "Another seller's storefront cannot be written through the cap path"
+  - id: listing-plan-cap.unit.another-seller-cannot-use-the-cap-path
+    title: "Another seller cannot use the cap path"
     persona: seller
     priority: P2
-    summary: Unit-verified scenario of change listing-plan-cap.
+    summary: "The call is refused, no plan is read and nothing is stored."
     entry_route: /
     services: [listing]
     acceptance:
-      - "Another seller's storefront cannot be written through the cap path"
-    tags: [plan_cap, unit]
+      - "Given a shop of seller A, when seller B sets featured products of that shop"
+      - "Then the call is refused, no plan is read and nothing is stored"
+    tags: [seller, shop, unit]
     status: not-testable
-    notes: "VERIFIED BY listing `internal/listing` `TestStorefrontCapUsesPrincipalNotBodySeller`. Not producible end to end through the gateway (unit level)."
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/listing/featured_test.go::TestFeaturedPlanIsTheOwners"
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/listing/featured_test.go` `TestFeaturedPlanIsTheOwners`"
 
-  - id: listing-plan-cap.unit.storefront-write-fails-closed
-    title: "Storefront write fails closed"
+  - id: listing-plan-cap.unit.featured-write-fails-closed
+    title: "Featured write fails closed"
     persona: seller
     priority: P2
-    summary: Unit-verified scenario of change listing-plan-cap.
+    summary: "The call is unavailable and nothing is stored."
     entry_route: /
     services: [listing]
     acceptance:
-      - "Storefront write fails closed"
-    tags: [plan_cap, unit]
+      - "Given an unreachable entitlement upstream, when the owner sets 1 featured product"
+      - "Then the call is unavailable and nothing is stored"
+    tags: [seller, shop, unit]
     status: not-testable
-    notes: "VERIFIED BY listing `internal/listing` `TestStorefrontFeaturedFailsClosed`. Not producible end to end through the gateway (unit level)."
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/listing/featured_test.go::TestFeaturedFailsClosed"
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/listing/featured_test.go` `TestFeaturedFailsClosed`"
 
-  - id: listing-plan-cap.unit.storefront-without-featured-ids-does-not-need-the-plan
-    title: "Storefront without featured ids does not need the plan"
+  - id: listing-plan-cap.unit.clearing-does-not-need-the-plan
+    title: "Clearing the featured products does not need the plan"
     persona: seller
     priority: P2
-    summary: Unit-verified scenario of change listing-plan-cap.
+    summary: "The call succeeds without reading the plan."
     entry_route: /
     services: [listing]
     acceptance:
-      - "Storefront without featured ids does not need the plan"
-    tags: [plan_cap, unit]
+      - "Given an unreachable entitlement upstream, when the owner sets an empty list"
+      - "Then the call succeeds without reading the plan"
+    tags: [seller, shop, unit]
     status: not-testable
-    notes: "VERIFIED BY listing `internal/listing` `TestStorefrontWithoutFeaturedIgnoresEntitlements`. Not producible end to end through the gateway (unit level)."
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/listing/featured_test.go::TestFeaturedFailsClosed"
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/listing/featured_test.go` `TestFeaturedFailsClosed`"
 
   - id: listing-plan-cap.unit.missing-address-fails-startup
     title: "Missing address fails startup"
@@ -4794,355 +4673,124 @@ features:
         - "contexts/catalog/listing/internal/store/listing_filter_test.go::TestListByOwnerFilterForeignCursorYieldsOnlyOwnRowsAfterIt"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: listing.storefront-banner-upload
-    title: "Banner from the upload bucket is saved"
-    persona: seller
-    priority: P1
-    summary: >-
-      A banner uploaded via GetImageUploadUrl is accepted and returned by GetStorefront.
-    entry_route: "/shop/{id}"
-    services: [listing, gateway]
-    preconditions:
-      login: seller
-    api:
-      exercised: [listing.v1.UpsertStorefront, listing.v1.GetStorefront]
-    acceptance:
-      - When a seller obtains an upload URL with GetImageUploadUrl, uploads the file, and upserts a storefront with the returned public_url as banner_url
-      - Then the call succeeds and GetStorefront returns the same banner_url
-    tags: [seller, shop]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/catalog/listing/internal/listing/storefront_test.go::TestUpsertBannerFromBucketAccepted"
-        - "contexts/catalog/listing/internal/objects/storage_test.go::TestPublicBaseMatchesPresignedPublicURL"
-      integration:
-        - "contexts/catalog/listing/internal/objects/storage_integration_test.go::TestUploadedImageIsPubliclyReadable"
-        - "contexts/catalog/listing/internal/store/storefront_content_pg_test.go::TestPostgresStorefrontKeepsBannerAndFeaturedOrder"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: listing.storefront-featured-order
+  - id: listing.featured-order
     title: "Six owned listings are saved in the given order"
     persona: seller
     priority: P1
-    summary: >-
-      Six owned listings are stored and returned in the given order.
-    entry_route: "/shop/{id}"
-    services: [listing, gateway]
-    preconditions:
-      login: seller
-    api:
-      exercised: [listing.v1.UpsertStorefront, listing.v1.GetStorefront]
+    summary: "The ids are stored in that order."
+    entry_route: /
+    services: [listing]
     acceptance:
-      - When a seller owning listings A..F upserts featured_listing_ids [C, A, F, B, E, D]
-      - Then the call succeeds and GetStorefront returns the ids in order [C, A, F, B, E, D]
+      - "When a seller owning listings A..F sets [C, A, F, B, E, D]"
+      - "Then the ids are stored in that order"
     tags: [seller, shop]
     status: not-testable
     tests:
       unit:
-        - "contexts/catalog/listing/internal/listing/storefront_test.go::TestUpsertSixFeaturedSavedInOrder"
-      integration:
-        - "contexts/catalog/listing/internal/store/storefront_content_pg_test.go::TestPostgresStorefrontKeepsBannerAndFeaturedOrder"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
+        - "contexts/catalog/listing/internal/listing/featured_test.go::TestSetSixFeaturedSavedInOrder"
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/listing/featured_test.go` `TestSetSixFeaturedSavedInOrder`"
 
-  - id: listing.storefront-featured-foreign
-    title: A listing owned by another seller is rejected
+  - id: listing.featured-foreign
+    title: "A listing owned by another seller is rejected"
     persona: seller
     priority: P1
-    summary: >-
-      Featuring another seller's listing fails with INVALID_ARGUMENT without naming the owner.
-    entry_route: "/shop/{id}"
-    services: [listing, gateway]
-    preconditions:
-      login: seller
-    api:
-      exercised: [listing.v1.UpsertStorefront, listing.v1.GetStorefront]
+    summary: "The call returns INVALID_ARGUMENT and nothing is stored."
+    entry_route: /
+    services: [listing]
     acceptance:
-      - When seller S1 upserts featured_listing_ids containing a listing owned by seller S2
-      - Then the call returns INVALID_ARGUMENT, the message does not name the owner, and S1's stored featured ids are unchanged
+      - "When a seller sets a list that holds a listing of another seller"
+      - "Then the call returns INVALID_ARGUMENT and nothing is stored"
     tags: [seller, shop]
     status: not-testable
     tests:
       unit:
-        - "contexts/catalog/listing/internal/listing/storefront_test.go::TestUpsertFeaturedForeignListingRejected"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
+        - "contexts/catalog/listing/internal/listing/featured_test.go::TestSetFeaturedForeignAndUnknownSameError"
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/listing/featured_test.go` `TestSetFeaturedForeignAndUnknownSameError`"
 
-  - id: listing.storefront-featured-unpublished-read
-    title: A featured listing unpublished later is not re-validated on read
-    persona: seller
-    priority: P1
-    summary: >-
-      GetStorefront still returns stored featured ids after a featured listing is moved to draft.
-    entry_route: "/shop/{id}"
-    services: [listing, gateway]
-    preconditions:
-      login: seller
-    api:
-      exercised: [listing.v1.UpsertStorefront, listing.v1.GetStorefront]
-    acceptance:
-      - When a featured listing is moved to draft after the storefront was saved and a buyer calls GetStorefront
-      - Then the response still contains the stored featured ids and the call succeeds
-    tags: [seller, shop]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/catalog/listing/internal/listing/storefront_test.go::TestGetKeepsFeaturedListingUnpublishedLater"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: listing.storefront-resend-keeps-fields
-    title: Resending current values keeps all fields
-    persona: seller
-    priority: P1
-    summary: >-
-      Changing only the tagline keeps banner, featured ids and theme.
-    entry_route: "/shop/{id}"
-    services: [listing, gateway]
-    preconditions:
-      login: seller
-    api:
-      exercised: [listing.v1.UpsertStorefront, listing.v1.GetStorefront]
-    acceptance:
-      - When a seller with a stored banner, tagline, featured ids and theme upserts the same storefront with only the tagline changed
-      - Then GetStorefront returns the new tagline and the unchanged banner_url, featured ids and theme
-    tags: [seller, shop]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/catalog/listing/internal/rpc/storefront_test.go::TestUpsertStorefrontResendKeepsFields"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: listing.storefront-customisation-valid-tagline-and-theme-are-saved
-    title: "Valid tagline and theme are saved"
-    persona: seller
-    priority: P2
-    summary: Unit-verified scenario of change domain-storefront-customisation.
-    entry_route: /
-    services: [listing]
-    acceptance:
-      - "Valid tagline and theme are saved"
-    tags: [seller, shop, unit]
-    status: not-testable
-    notes: "VERIFIED BY `contexts/catalog/listing/internal/listing/storefront_test.go` `TestUpsertStoresTrimmedTaglineAndTheme`. Not producible end to end through the gateway (unit level)."
-
-  - id: listing.storefront-customisation-tagline-of-exactly-120-runes-is-accepted-boundary
-    title: "Tagline of exactly 120 runes is accepted (boundary)"
-    persona: seller
-    priority: P2
-    summary: Unit-verified scenario of change domain-storefront-customisation.
-    entry_route: /
-    services: [listing]
-    acceptance:
-      - "Tagline of exactly 120 runes is accepted (boundary)"
-    tags: [seller, shop, unit]
-    status: not-testable
-    notes: "VERIFIED BY `contexts/catalog/listing/internal/listing/storefront_test.go` `TestUpsertTagline120RunesAccepted`. Not producible end to end through the gateway (unit level)."
-
-  - id: listing.storefront-customisation-tagline-over-120-runes-is-rejected
-    title: "Tagline over 120 runes is rejected"
-    persona: seller
-    priority: P2
-    summary: Unit-verified scenario of change domain-storefront-customisation.
-    entry_route: /
-    services: [listing]
-    acceptance:
-      - "Tagline over 120 runes is rejected"
-    tags: [seller, shop, unit]
-    status: not-testable
-    notes: "VERIFIED BY `contexts/catalog/listing/internal/listing/storefront_test.go` `TestUpsertTagline121RunesRejected`. Not producible end to end through the gateway (unit level)."
-
-  - id: listing.storefront-customisation-tagline-with-a-control-character-is-rejected
-    title: "Tagline with a control character is rejected"
-    persona: seller
-    priority: P2
-    summary: Unit-verified scenario of change domain-storefront-customisation.
-    entry_route: /
-    services: [listing]
-    acceptance:
-      - "Tagline with a control character is rejected"
-    tags: [seller, shop, unit]
-    status: not-testable
-    notes: "VERIFIED BY `contexts/catalog/listing/internal/listing/storefront_test.go` `TestUpsertTaglineControlCharRejected`. Not producible end to end through the gateway (unit level)."
-
-  - id: listing.storefront-customisation-unknown-theme-is-rejected
-    title: "Unknown theme is rejected"
-    persona: seller
-    priority: P2
-    summary: Unit-verified scenario of change domain-storefront-customisation.
-    entry_route: /
-    services: [listing]
-    acceptance:
-      - "Unknown theme is rejected"
-    tags: [seller, shop, unit]
-    status: not-testable
-    notes: "VERIFIED BY `contexts/catalog/listing/internal/listing/storefront_test.go` `TestUpsertUnknownThemeRejected`. Not producible end to end through the gateway (unit level)."
-
-  - id: listing.storefront-customisation-empty-theme-is-accepted-as-default
-    title: "Empty theme is accepted as default"
-    persona: seller
-    priority: P2
-    summary: Unit-verified scenario of change domain-storefront-customisation.
-    entry_route: /
-    services: [listing]
-    acceptance:
-      - "Empty theme is accepted as default"
-    tags: [seller, shop, unit]
-    status: not-testable
-    notes: "VERIFIED BY `contexts/catalog/listing/internal/listing/storefront_test.go` `TestUpsertEmptyThemeAccepted`. Not producible end to end through the gateway (unit level)."
-
-  - id: listing.storefront-customisation-external-banner-url-is-rejected
-    title: "External banner URL is rejected"
-    persona: seller
-    priority: P2
-    summary: Unit-verified scenario of change domain-storefront-customisation.
-    entry_route: /
-    services: [listing]
-    acceptance:
-      - "External banner URL is rejected"
-    tags: [seller, shop, unit]
-    status: not-testable
-    notes: "VERIFIED BY `contexts/catalog/listing/internal/listing/storefront_test.go` `TestUpsertExternalBannerRejected`. Not producible end to end through the gateway (unit level)."
-
-  - id: listing.storefront-customisation-non-http-scheme-query-string-or-fragment-in-banner-is-rejected
-    title: "Non-http scheme, query string or fragment in banner is rejected"
-    persona: seller
-    priority: P2
-    summary: Unit-verified scenario of change domain-storefront-customisation.
-    entry_route: /
-    services: [listing]
-    acceptance:
-      - "Non-http scheme, query string or fragment in banner is rejected"
-    tags: [seller, shop, unit]
-    status: not-testable
-    notes: "VERIFIED BY `contexts/catalog/listing/internal/listing/storefront_test.go` `TestUpsertBannerSchemeQueryFragmentRejected`. Not producible end to end through the gateway (unit level)."
-
-  - id: listing.storefront-customisation-banner-can-be-cleared
-    title: "Banner can be cleared"
-    persona: seller
-    priority: P2
-    summary: Unit-verified scenario of change domain-storefront-customisation.
-    entry_route: /
-    services: [listing]
-    acceptance:
-      - "Banner can be cleared"
-    tags: [seller, shop, unit]
-    status: not-testable
-    notes: "VERIFIED BY `contexts/catalog/listing/internal/listing/storefront_test.go` `TestUpsertEmptyBannerClears`. Not producible end to end through the gateway (unit level)."
-
-  - id: listing.storefront-customisation-a-legacy-banner-already-stored-does-not-block-saving-other-fields
-    title: "A legacy banner already stored does not block saving other fields"
-    persona: seller
-    priority: P2
-    summary: Unit-verified scenario of change domain-storefront-customisation.
-    entry_route: /
-    services: [listing]
-    acceptance:
-      - "A legacy banner already stored does not block saving other fields"
-    tags: [seller, shop, unit]
-    status: not-testable
-    notes: "VERIFIED BY `contexts/catalog/listing/internal/listing/storefront_test.go` `TestUpsertUnchangedLegacyBannerAccepted`. Not producible end to end through the gateway (unit level)."
-
-  - id: listing.storefront-customisation-a-seventh-featured-listing-is-rejected
+  - id: listing.featured-a-seventh-featured-listing-is-rejected
     title: "A seventh featured listing is rejected"
     persona: seller
     priority: P2
-    summary: Unit-verified scenario of change domain-storefront-customisation.
+    summary: "The call is refused and nothing is stored."
     entry_route: /
     services: [listing]
     acceptance:
-      - "A seventh featured listing is rejected"
-    tags: [seller, shop, unit]
+      - "When no plan source is configured and a seller sets 7 owned listings"
+      - "Then the call is refused and nothing is stored"
+    tags: [seller, shop]
     status: not-testable
-    notes: "VERIFIED BY `contexts/catalog/listing/internal/listing/storefront_test.go` `TestUpsertSevenFeaturedRejected`. Not producible end to end through the gateway (unit level)."
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/listing/featured_test.go::TestSetSevenFeaturedRejected"
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/listing/featured_test.go` `TestSetSevenFeaturedRejected`"
 
-  - id: listing.storefront-customisation-unknown-and-foreign-listing-ids-give-the-same-answer
+  - id: listing.featured-unknown-and-foreign-listing-ids-give-the-same-answer
     title: "Unknown and foreign listing ids give the same answer"
     persona: seller
     priority: P2
-    summary: Unit-verified scenario of change domain-storefront-customisation.
+    summary: "Both calls fail with the same error and message."
     entry_route: /
     services: [listing]
     acceptance:
-      - "Unknown and foreign listing ids give the same answer"
-    tags: [seller, shop, unit]
+      - "When a seller sets an id that does not exist, then an id of another seller"
+      - "Then both calls fail with the same error and message"
+    tags: [seller, shop]
     status: not-testable
-    notes: "VERIFIED BY `contexts/catalog/listing/internal/listing/storefront_test.go` `TestUpsertFeaturedForeignAndUnknownSameError`. Not producible end to end through the gateway (unit level)."
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/listing/featured_test.go::TestSetFeaturedForeignAndUnknownSameError"
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/listing/featured_test.go` `TestSetFeaturedForeignAndUnknownSameError`"
 
-  - id: listing.storefront-customisation-duplicate-or-empty-featured-ids-are-rejected
+  - id: listing.featured-duplicate-or-empty-featured-ids-are-rejected
     title: "Duplicate or empty featured ids are rejected"
     persona: seller
     priority: P2
-    summary: Unit-verified scenario of change domain-storefront-customisation.
+    summary: "Each call is refused and nothing is stored."
     entry_route: /
     services: [listing]
     acceptance:
-      - "Duplicate or empty featured ids are rejected"
-    tags: [seller, shop, unit]
+      - "When a seller sets [A, A], then [A, \"\"]"
+      - "Then each call is refused and nothing is stored"
+    tags: [seller, shop]
     status: not-testable
-    notes: "VERIFIED BY `contexts/catalog/listing/internal/listing/storefront_test.go` `TestUpsertFeaturedDuplicateOrEmptyRejected`. Not producible end to end through the gateway (unit level)."
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/listing/featured_test.go::TestSetFeaturedDuplicateOrEmptyRejected"
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/listing/featured_test.go` `TestSetFeaturedDuplicateOrEmptyRejected`"
 
-  - id: listing.storefront-customisation-featured-lookup-uses-one-batched-read
+  - id: listing.featured-featured-lookup-uses-one-batched-read
     title: "Featured lookup uses one batched read"
     persona: seller
     priority: P2
-    summary: Unit-verified scenario of change domain-storefront-customisation.
+    summary: "Exactly 1 listing read is made."
     entry_route: /
     services: [listing]
     acceptance:
-      - "Featured lookup uses one batched read"
-    tags: [seller, shop, unit]
+      - "When a seller sets 6 featured listings"
+      - "Then exactly 1 listing read is made"
+    tags: [seller, shop]
     status: not-testable
-    notes: "VERIFIED BY `contexts/catalog/listing/internal/listing/storefront_test.go` `TestUpsertFeaturedSingleBatchedLookup`. Not producible end to end through the gateway (unit level)."
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/listing/featured_test.go::TestSetFeaturedSingleBatchedLookup"
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/listing/featured_test.go` `TestSetFeaturedSingleBatchedLookup`"
 
-  - id: listing.storefront-customisation-lookup-failure-stores-nothing
+  - id: listing.featured-lookup-failure-stores-nothing
     title: "Lookup failure stores nothing"
     persona: seller
     priority: P2
-    summary: Unit-verified scenario of change domain-storefront-customisation.
+    summary: "The call fails with an error that is not INVALID_ARGUMENT and nothing is stored."
     entry_route: /
     services: [listing]
     acceptance:
-      - "Lookup failure stores nothing"
-    tags: [seller, shop, unit]
+      - "When the listing read fails with a database error"
+      - "Then the call fails with an error that is not INVALID_ARGUMENT and nothing is stored"
+    tags: [seller, shop]
     status: not-testable
-    notes: "VERIFIED BY `contexts/catalog/listing/internal/listing/storefront_test.go` `TestUpsertFeaturedLookupErrorStoresNothing`. Not producible end to end through the gateway (unit level)."
-
-  - id: listing.storefront-customisation-principal-without-listing-write-is-denied
-    title: "Principal without listing.write is denied"
-    persona: seller
-    priority: P2
-    summary: Unit-verified scenario of change domain-storefront-customisation.
-    entry_route: /
-    services: [listing]
-    acceptance:
-      - "Principal without listing.write is denied"
-    tags: [seller, shop, unit]
-    status: not-testable
-    notes: "VERIFIED BY `contexts/catalog/listing/internal/rpc/storefront_test.go` `TestUpsertStorefrontRequiresWriteScope`. Not producible end to end through the gateway (unit level)."
-
-  - id: listing.storefront-customisation-body-seller-id-of-another-seller-is-ignored
-    title: "Body seller_id of another seller is ignored"
-    persona: seller
-    priority: P2
-    summary: Unit-verified scenario of change domain-storefront-customisation.
-    entry_route: /
-    services: [listing]
-    acceptance:
-      - "Body seller_id of another seller is ignored"
-    tags: [seller, shop, unit]
-    status: not-testable
-    notes: "VERIFIED BY `contexts/catalog/listing/internal/rpc/storefront_test.go` `TestUpsertStorefrontIgnoresBodySellerID`. Not producible end to end through the gateway (unit level)."
-
-  - id: listing.storefront-customisation-existing-display-name-and-slug-rules-still-apply
-    title: "Existing display name and slug rules still apply"
-    persona: seller
-    priority: P2
-    summary: Unit-verified scenario of change domain-storefront-customisation.
-    entry_route: /
-    services: [listing]
-    acceptance:
-      - "Existing display name and slug rules still apply"
-    tags: [seller, shop, unit]
-    status: not-testable
-    notes: "VERIFIED BY `contexts/catalog/listing/internal/rpc/storefront_test.go` `TestUpsertStorefrontRulesUnchangedOnSharedHandler`. Not producible end to end through the gateway (unit level)."
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/listing/featured_test.go::TestSetFeaturedLookupErrorStoresNothing"
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/listing/featured_test.go` `TestSetFeaturedLookupErrorStoresNothing`"
 
   - id: listing.seller_erasure
     title: Seller erasure deletes listings and shop data
@@ -5270,21 +4918,22 @@ features:
         - "contexts/catalog/listing/internal/store/seller_erasure_test.go::TestEraseSellerListingsBatchBoundary501"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: domain.dse-storefront-and-bundles-are-deleted
-    title: "Storefront and bundles are deleted"
+  - id: domain.dse-shop-data-and-bundles-are-deleted
+    title: "Shop data and bundles are deleted"
     persona: seller
-    priority: P1
-    summary: "Scenario of change domain-seller-erasure: Storefront and bundles are deleted"
+    priority: P2
+    summary: "None of them is left."
     entry_route: /
     services: [listing]
     acceptance:
-      - "Storefront and bundles are deleted"
+      - "When an erased seller has a shop copy, featured products, 2 bundles and a status row and is erased"
+      - "Then none of them is left"
     tags: [user-erasure, seller]
     status: not-testable
     tests:
       integration:
         - "contexts/catalog/listing/internal/store/seller_erasure_test.go::TestEraseSellerListingsDeletesStorefrontBundlesAndStatusRow"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/store/seller_erasure_test.go` `TestEraseSellerListingsDeletesStorefrontBundlesAndStatusRow`"
 
   - id: domain.dse-failed-shop-data-delete-rolls-back-the-listings-too
     title: "Failed shop-data delete rolls back the listings too"
@@ -5299,22 +4948,22 @@ features:
     status: not-testable
     notes: "VERIFIED BY listing `internal/store` `TestEraseSellerListingsShopDataFailureRollsBackListings`. Needs an injected store failure; not producible end to end (unit level)."
 
-  - id: domain.dse-another-seller-s-storefront-and-bundles-survive
-    title: "Another seller's storefront and bundles survive"
+  - id: domain.dse-another-seller-s-shop-data-and-bundles-survive
+    title: "Another seller's shop data and bundles survive"
     persona: seller
-    priority: P1
-    summary: "Scenario of change domain-seller-erasure: Another seller's storefront and bundles survive"
+    priority: P2
+    summary: "Seller B's shop copy and 3 bundles are unchanged."
     entry_route: /
     services: [listing]
     acceptance:
-      - "Another seller's storefront and bundles survive"
+      - "When seller A is erased while seller B has a shop copy and 3 bundles"
+      - "Then seller B's shop copy and 3 bundles are unchanged"
     tags: [user-erasure, seller]
     status: not-testable
     tests:
       integration:
         - "contexts/catalog/listing/internal/store/seller_erasure_test.go::TestEraseSellerListingsOtherSellersShopDataSurvives"
-        - "contexts/catalog/listing/internal/store/seller_erasure_test.go::TestEraseSellerListingsDeletesStorefrontBundlesAndStatusRow"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/store/seller_erasure_test.go` `TestEraseSellerListingsOtherSellersShopDataSurvives`"
 
   - id: domain.dse-redelivered-event-is-a-no-op
     title: "Redelivered event is a no-op"
@@ -5402,7 +5051,7 @@ features:
     entry_route: /
     services: [listing]
     acceptance:
-      - "When an erased seller calls CreateListing, CreateBundle or UpsertStorefront"
+      - "When an erased seller calls CreateListing or CreateBundle"
       - "Then the call returns PERMISSION_DENIED with a fixed text"
     tags: [user-erasure, seller]
     status: not-testable
@@ -6666,23 +6315,6 @@ features:
         - "contexts/catalog/listing/internal/store/shop_copy_pg_test.go::TestAnOlderVersionChangesNothing"
     notes: "VERIFIED BY `contexts/catalog/listing/internal/store/shop_copy_pg_test.go` `TestAnOlderVersionChangesNothing`"
 
-  - id: listing-shop-link.present-products-get-their-shop
-    title: "Shop copy: Present products get their shop"
-    persona: seller
-    priority: P2
-    summary: "Scenario of change shop-on-listings, capability listing-shop-link."
-    entry_route: /
-    services: [listing]
-    acceptance:
-      - "When the first event of a shop arrives for a seller with a published, a draft and a held listing and a bundle"
-      - "Then all four have the shop id, the held one is still held with its reason, and no outbox row is written"
-    tags: [shop-on-listings]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/catalog/listing/internal/store/shop_copy_pg_test.go::TestTheFirstEventLinksPresentProducts"
-    notes: "VERIFIED BY `contexts/catalog/listing/internal/store/shop_copy_pg_test.go` `TestTheFirstEventLinksPresentProducts`"
-
   - id: listing-shop-link.an-erased-seller
     title: "Shop copy: An erased seller"
     persona: seller
@@ -6870,53 +6502,87 @@ features:
         - "contexts/catalog/listing/internal/store/featured_pg_test.go::TestADeletedProductLeavesTheList"
     notes: "VERIFIED BY `contexts/catalog/listing/internal/store/featured_pg_test.go` `TestADeletedProductLeavesTheList`"
 
-  - id: listing-shop-link.everybody-gets-one
-    title: "Open shops: Everybody gets one"
+  - id: listing-shop-link.migration-refuses-a-product-without-a-shop
+    title: "Product without a shop: The migration refuses it"
     persona: seller
-    priority: P2
-    summary: "Scenario of change shop-on-listings, capability listing-shop-link."
+    priority: P1
+    summary: "The first run fails and the second makes both columns NOT NULL."
     entry_route: /
     services: [listing]
     acceptance:
-      - "When the command runs for a seller with a storefront, one with listings only, one with a bundle, one with an empty name and an erased one"
-      - "Then four shops are imported, nothing is left without a shop, and the command ends well"
-    tags: [shop-on-listings]
+      - "When migration 0003 runs while a listing or a bundle has no shop, and again after the row got one"
+      - "Then the first run fails and the second makes both columns NOT NULL"
+    tags: [storefront-removal]
     status: not-testable
     tests:
-      unit:
-        - "contexts/catalog/listing/internal/app/open_shops_test.go::TestEverySellerOfTodayGetsAShop"
-    notes: "VERIFIED BY `contexts/catalog/listing/internal/app/open_shops_test.go` `TestEverySellerOfTodayGetsAShop`"
+      integration:
+        - "contexts/catalog/listing/internal/store/shop_not_null_pg_test.go::TestMigrationRefusesAProductWithoutAShop"
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/store/shop_not_null_pg_test.go` `TestMigrationRefusesAProductWithoutAShop`"
 
-  - id: listing-shop-link.a-second-run
-    title: "Open shops: A second run"
+  - id: listing-shop-link.a-write-without-a-shop-copy
+    title: "Product without a shop: A write without a shop copy"
     persona: seller
-    priority: P2
-    summary: "Scenario of change shop-on-listings, capability listing-shop-link."
+    priority: P1
+    summary: "Both are refused with SHOP_REQUIRED and no row is written."
     entry_route: /
     services: [listing]
     acceptance:
-      - "When the owner took a featured product away after the first run and the command runs again"
-      - "Then no row changes and the product stays away"
-    tags: [shop-on-listings]
+      - "When a listing and a bundle are created for a seller without a shop copy"
+      - "Then both are refused with SHOP_REQUIRED and no row is written"
+    tags: [storefront-removal]
     status: not-testable
     tests:
-      unit:
-        - "contexts/catalog/listing/internal/app/open_shops_test.go::TestASecondRunChangesNothing"
-    notes: "VERIFIED BY `contexts/catalog/listing/internal/app/open_shops_test.go` `TestASecondRunChangesNothing`"
+      integration:
+        - "contexts/catalog/listing/internal/store/shop_not_null_pg_test.go::TestAProductWithoutAShopIsRefused"
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/store/shop_not_null_pg_test.go` `TestAProductWithoutAShopIsRefused`"
 
-  - id: listing-shop-link.one-failure
-    title: "Open shops: One failure"
+  - id: listing-shop-link.the-release-before-still-runs
+    title: "Product without a shop: The release before still runs"
     persona: seller
-    priority: P2
-    summary: "Scenario of change shop-on-listings, capability listing-shop-link."
+    priority: P1
+    summary: "They succeed."
     entry_route: /
     services: [listing]
     acceptance:
-      - "When the import of one of three sellers fails, and then the command runs again without the failure"
-      - "Then the first run serves two and ends with an error, the second serves the third and ends well"
-    tags: [shop-on-listings]
+      - "When the statements of the release before run on schema 0003"
+      - "Then they succeed"
+    tags: [storefront-removal]
     status: not-testable
     tests:
-      unit:
-        - "contexts/catalog/listing/internal/app/open_shops_test.go::TestOneFailureDoesNotStopTheOthers"
-    notes: "VERIFIED BY `contexts/catalog/listing/internal/app/open_shops_test.go` `TestOneFailureDoesNotStopTheOthers`"
+      integration:
+        - "contexts/catalog/listing/internal/store/shop_not_null_pg_test.go::TestTheReleaseBeforeRunsOnTheNewSchema"
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/store/shop_not_null_pg_test.go` `TestTheReleaseBeforeRunsOnTheNewSchema`"
+
+  - id: listing-shop-link.nobody-names-the-old-table
+    title: "Product without a shop: Nobody names the old table"
+    persona: seller
+    priority: P1
+    summary: "None names the old table."
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When the Go files of listing are searched"
+      - "Then none names the old table"
+    tags: [storefront-removal]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/shop_not_null_pg_test.go::TestNoCodeUsesTheStorefrontTable"
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/store/shop_not_null_pg_test.go` `TestNoCodeUsesTheStorefrontTable`"
+
+  - id: listing-shop-link.erasure-without-the-storefront
+    title: "Product without a shop: The erasure"
+    persona: seller
+    priority: P1
+    summary: "All of them are gone."
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When a seller with listings, bundles, featured products and a shop copy is erased"
+      - "Then all of them are gone"
+    tags: [storefront-removal]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/seller_erasure_test.go::TestEraseSellerListingsDeletesStorefrontBundlesAndStatusRow"
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/store/seller_erasure_test.go` `TestEraseSellerListingsDeletesStorefrontBundlesAndStatusRow`"

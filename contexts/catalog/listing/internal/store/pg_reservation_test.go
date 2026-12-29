@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
+	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store/storetest"
 )
 
 var farFuture = time.Now().Add(time.Hour)
@@ -152,6 +153,7 @@ func TestPG_ReleaseReservation(t *testing.T) {
 
 	t.Run("stored quantity is restored, variant too", func(t *testing.T) {
 		repo, pool := newPGRepo(ctx, t)
+		storetest.SeedShops(t, pool, "")
 		if _, err := repo.Create(ctx, store.Listing{
 			ID: "L1", Title: "L1", Currency: "VND", Status: "published", Stock: 0,
 			Variants: []store.Variant{{ID: "V1", Name: "red", SKU: "r", Stock: 6}},

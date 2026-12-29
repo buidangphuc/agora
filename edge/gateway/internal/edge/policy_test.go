@@ -137,7 +137,7 @@ func TestPolicy_GetSearchPerformanceAdminOnly(t *testing.T) {
 func TestRequireProcedureScope(t *testing.T) {
 	anon := resolvedPrincipal{id: "anonymous", ptype: "anonymous", scopes: []string{"listing.read"}}
 	buyer := resolvedPrincipal{id: "u-1", ptype: "user", scopes: []string{"listing.read", "engagement:write"}}
-	admin := resolvedPrincipal{id: "u-2", ptype: "user", scopes: []string{"listing.read", "admin", "promotion.admin", "voucher.edit", "campaign.view", "campaign.edit", "staff.manage", "shop.view", "shop.suspend", "eval.label", "eval.admin", "ai:use", "order.view", "return.view", "order.force_cancel", "cod_flag.view", "cod_flag.decide", "kyc.view", "kyc.open_document", "kyc.decide", "user.view", "user.set_status"}}
+	admin := resolvedPrincipal{id: "u-2", ptype: "user", scopes: []string{"listing.read", "admin", "promotion.admin", "voucher.edit", "campaign.view", "campaign.edit", "staff.manage", "shop.view", "shop.suspend", "eval.label", "eval.admin", "ai:use", "order.view", "return.view", "order.force_cancel", "cod_flag.view", "cod_flag.decide", "kyc.view", "kyc.open_document", "kyc.decide", "user.view", "user.set_status", "payout.view", "payout.decide", "refund.view", "refund.decide", "xu.view"}}
 	service := resolvedPrincipal{id: "svc-order", ptype: "service", scopes: []string{"audit.write"}}
 
 	for proc := range adminProcedures {
@@ -197,7 +197,11 @@ func TestPromotionAndStaffPolicyEntries(t *testing.T) {
 		promotionv1connect.FlashSaleServiceListCampaignsProcedure:            staffperm.CampaignView,
 		promotionv1connect.FlashSaleServiceCancelCampaignProcedure:           staffperm.CampaignEdit,
 		promotionv1connect.FlashSaleServiceUpdateCampaignProcedure:           staffperm.CampaignEdit,
-		promotionv1connect.XuServiceGetXuLiabilityProcedure:                  "promotion.admin",
+		promotionv1connect.XuServiceGetXuLiabilityProcedure:                  staffperm.XuView,
+		paymentv1connect.PaymentServiceListPayoutsProcedure:                  staffperm.PayoutView,
+		paymentv1connect.PaymentServiceResolvePayoutProcedure:                staffperm.PayoutDecide,
+		paymentv1connect.PaymentServiceListProviderRefundsProcedure:          staffperm.RefundView,
+		paymentv1connect.PaymentServiceResolveProviderRefundProcedure:        staffperm.RefundDecide,
 		verificationv1connect.VerificationServiceReviewKycProcedure:          staffperm.KycDecide,
 		verificationv1connect.VerificationServiceListKycSubmissionsProcedure: staffperm.KycView,
 		verificationv1connect.VerificationServiceGetKycDocumentUrlProcedure:  staffperm.KycOpenDocument,

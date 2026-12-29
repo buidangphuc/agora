@@ -27,15 +27,6 @@ func (r failingListingRepo) Get(context.Context, string) (store.Listing, error) 
 	return store.Listing{}, r.err
 }
 
-type failingStorefrontRepo struct {
-	*storetest.InMemoryStorefrontRepository
-	err error
-}
-
-func (r failingStorefrontRepo) Upsert(context.Context, store.Storefront) (store.Storefront, error) {
-	return store.Storefront{}, r.err
-}
-
 type badCursorRepo struct {
 	*storetest.InMemoryListingRepository
 }
@@ -52,50 +43,18 @@ func getListingErr(t *testing.T, repoErr error) error {
 	return err
 }
 
-func upsertStorefrontErr(t *testing.T, repoErr error) error {
-	t.Helper()
-	repo := failingStorefrontRepo{InMemoryStorefrontRepository: storetest.NewInMemoryStorefrontRepository(), err: repoErr}
-	h := rpc.NewListingHandler(listing.NewListingService(storetest.NewInMemoryListingRepository()), nil, nil).
-		WithStorefront(listing.NewStorefrontService(repo, "http://localhost:9000/listing-images"))
-	_, err := h.UpsertStorefront(typedCtx("seller-a", "user", "listing.read", "listing.write"), &listingv1.UpsertStorefrontRequest{
-		Storefront: &listingv1.Storefront{Slug: "shop-a"},
-	})
-	return err
-}
-
 // Scenario: Domain SDK: A unique violation is AlreadyExists.
 func TestUniqueViolationMapsAlreadyExists(t *testing.T) {
 	driver := fmt.Errorf("insert storefront: %w", &pgconn.PgError{
 		Code: "23505", ConstraintName: "storefronts_seller_id_key", Message: "duplicate key value violates unique constraint",
 	})
-	err := upsertStorefrontErr(t, driver)
+	err := getListingErr(t, driver)
 	st := status.Convert(err)
 	if st.Code() != codes.AlreadyExists {
 		t.Fatalf("code = %v (%q), want AlreadyExists", st.Code(), st.Message())
 	}
 	if strings.Contains(st.Message(), "duplicate key") || strings.Contains(st.Message(), "storefronts_seller_id_key") {
 		t.Errorf("message leaks driver text: %q", st.Message())
-	}
-}
-
-// Scenario: Domain SDK: A duplicate storefront slug is still AlreadyExists.
-func TestUpsertStorefrontSlugTakenAlreadyExists(t *testing.T) {
-	repo := storetest.NewInMemoryStorefrontRepository()
-	h := rpc.NewListingHandler(listing.NewListingService(storetest.NewInMemoryListingRepository()), nil, nil).
-		WithStorefront(listing.NewStorefrontService(repo, "http://localhost:9000/listing-images"))
-	req := &listingv1.UpsertStorefrontRequest{Storefront: &listingv1.Storefront{Slug: "shop-a"}}
-	if _, err := h.UpsertStorefront(typedCtx("seller-a", "user", "listing.read", "listing.write"), req); err != nil {
-		t.Fatalf("first upsert: %v", err)
-	}
-	_, err := h.UpsertStorefront(typedCtx("seller-b", "user", "listing.read", "listing.write"), req)
-	st := status.Convert(err)
-	if st.Code() != codes.AlreadyExists || st.Message() != "slug already taken" {
-		t.Fatalf("got %v %q, want AlreadyExists %q", st.Code(), st.Message(), "slug already taken")
-	}
-
-	wrapped := status.Convert(upsertStorefrontErr(t, fmt.Errorf("upsert: %w", store.ErrSlugTaken)))
-	if wrapped.Code() != codes.AlreadyExists || wrapped.Message() != "slug already taken" {
-		t.Fatalf("wrapped sentinel got %v %q, want AlreadyExists %q", wrapped.Code(), wrapped.Message(), "slug already taken")
 	}
 }
 
@@ -145,8 +104,6 @@ func TestDomainSentinelsKeepCodes(t *testing.T) {
 		{"reservation not found", store.ErrReservationNotFound, codes.NotFound, ""},
 		{"category not found", store.ErrCategoryNotFound, codes.NotFound, ""},
 		{"bundle not found", store.ErrBundleNotFound, codes.NotFound, ""},
-		{"storefront not found", store.ErrStorefrontNotFound, codes.NotFound, ""},
-		{"slug taken", store.ErrSlugTaken, codes.AlreadyExists, "slug already taken"},
 		{"status locked", listing.ErrStatusLocked, codes.FailedPrecondition, "listing status does not allow this change"},
 		{"status changed", store.ErrStatusChanged, codes.FailedPrecondition, "listing status does not allow this change"},
 		{"reservation released", store.ErrReservationReleased, codes.FailedPrecondition, ""},
@@ -191,34 +148,17 @@ func TestListModerationQueueInvalidCursor(t *testing.T) {
 	}
 }
 
-// Scenario: Tagline over 120 runes is rejected (maps to INVALID_ARGUMENT)
-func TestStorefrontCustomisationSentinelsMapInvalidArgument(t *testing.T) {
-	sentinels := map[string]error{
-		"tagline":  listing.ErrTaglineInvalid,
-		"banner":   listing.ErrBannerInvalid,
-		"theme":    listing.ErrThemeInvalid,
+func TestFeaturedSentinelsMapInvalidArgument(t *testing.T) {
+	for name, sentinel := range map[string]error{
 		"featured": listing.ErrFeaturedInvalid,
 		"toomany":  listing.ErrTooManyFeatured,
-	}
-	for name, sentinel := range sentinels {
-		st := status.Convert(upsertStorefrontErr(t, fmt.Errorf("validate: %w", sentinel)))
+	} {
+		st := status.Convert(getListingErr(t, fmt.Errorf("validate: %w", sentinel)))
 		if st.Code() != codes.InvalidArgument {
 			t.Errorf("%s: code = %v (%q), want InvalidArgument", name, st.Code(), st.Message())
 		}
 		if st.Message() == "" || len(st.Message()) > 80 || strings.Contains(st.Message(), "validate") {
 			t.Errorf("%s: message %q must be fixed and short", name, st.Message())
 		}
-	}
-}
-
-// Scenario: Unknown theme is rejected (end to end through the handler)
-func TestUpsertStorefrontUnknownThemeInvalidArgument(t *testing.T) {
-	h := rpc.NewListingHandler(listing.NewListingService(storetest.NewInMemoryListingRepository()), nil, nil).
-		WithStorefront(listing.NewStorefrontService(storetest.NewInMemoryStorefrontRepository(), "http://localhost:9000/listing-images"))
-	_, err := h.UpsertStorefront(typedCtx("seller-a", "user", "listing.read", "listing.write"), &listingv1.UpsertStorefrontRequest{
-		Storefront: &listingv1.Storefront{Slug: "shop-a", Theme: "neon"},
-	})
-	if status.Convert(err).Code() != codes.InvalidArgument {
-		t.Fatalf("code = %v, want InvalidArgument", status.Convert(err).Code())
 	}
 }

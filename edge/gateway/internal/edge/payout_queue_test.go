@@ -113,7 +113,7 @@ func TestPayoutQueueNeedsTheAdminScope(t *testing.T) {
 func TestPayoutQueueForwardsTheAdminPrincipal(t *testing.T) {
 	up := &payoutUpstream{}
 	call, f := payoutEdge(t, up, 0)
-	admin := f.token(t, "admin")
+	admin := f.token(t, "payout.view", "payout.decide")
 
 	code, body := call(listPayoutsPath, listPayoutsBody, admin)
 	if code != http.StatusOK || !strings.Contains(body, `"sellerBalance":"-5"`) {
@@ -135,7 +135,7 @@ func TestPayoutQueueForwardsTheAdminPrincipal(t *testing.T) {
 func TestResolvePayoutIsNotRetried(t *testing.T) {
 	up := &payoutUpstream{err: unavailable()}
 	call, f := payoutEdge(t, up, 2)
-	admin := f.token(t, "admin")
+	admin := f.token(t, "payout.view", "payout.decide")
 	if code, body := call(resolvePayoutPath, resolvePayoutBody, admin); code != http.StatusServiceUnavailable {
 		t.Fatalf("ResolvePayout = %d %s, want 503", code, body)
 	}

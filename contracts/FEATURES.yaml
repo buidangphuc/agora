@@ -11089,35 +11089,39 @@ features:
     status: not-testable
     notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `contracts/platform/listing/v1/sellercentre_compat_test.go` `TestSellerCentre_EmptyFilterRequestKeepsTheOldWireForm`."
 
-  - id: sellercentre.contract-storefront-fields-are-unchanged
-    title: "Seller centre contract: Storefront fields are unchanged"
-    persona: guest
-    priority: P2
-    summary: "Seller centre contract: Storefront fields are unchanged"
+  - id: storefront-removal.no-storefront-rpc
+    title: "Shop name: No storefront RPC"
+    persona: seller
+    priority: P1
+    summary: "ListingService has no storefront RPC."
     entry_route: /
     services: [contracts]
-    preconditions:
-      login: guest
     acceptance:
-      - "Seller centre contract: Storefront fields are unchanged (unit-verified)"
-    tags: [seller-centre-contract, unit]
+      - "When the descriptor of ListingService is read"
+      - "Then it has no storefront RPC and no storefront message"
+    tags: [storefront-removal]
     status: not-testable
-    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `contracts/platform/listing/v1/sellercentre_compat_test.go` `TestSellerCentre_StorefrontFieldsAreUnchanged`."
+    tests:
+      contract:
+        - "contracts/platform/listing/v1/storefront_removed_test.go::TestTheStorefrontContractIsGone"
+    notes: "VERIFIED BY `contracts/platform/listing/v1/storefront_removed_test.go` `TestTheStorefrontContractIsGone`"
 
-  - id: sellercentre.contract-storefront-rules-are-documented
-    title: "Seller centre contract: Storefront rules are documented"
-    persona: guest
-    priority: P2
-    summary: "Seller centre contract: Storefront rules are documented"
+  - id: storefront-removal.no-import-shop
+    title: "Shop edge: No import"
+    persona: seller
+    priority: P1
+    summary: "ShopService has no import RPC."
     entry_route: /
     services: [contracts]
-    preconditions:
-      login: guest
     acceptance:
-      - "Seller centre contract: Storefront rules are documented (unit-verified)"
-    tags: [seller-centre-contract, unit]
+      - "When the descriptor of ShopService is read"
+      - "Then it has no import RPC and no import message"
+    tags: [storefront-removal]
     status: not-testable
-    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `contracts/platform/listing/v1/sellercentre_compat_test.go` `TestSellerCentre_StorefrontRulesAreDocumented`."
+    tests:
+      contract:
+        - "contracts/platform/listing/v1/storefront_removed_test.go::TestImportShopIsGoneFromTheContract"
+    notes: "VERIFIED BY `contracts/platform/listing/v1/storefront_removed_test.go` `TestImportShopIsGoneFromTheContract`"
 
   - id: sellercentre.contract-change-is-backward-compatible
     title: "Seller centre contract: Change is backward compatible"

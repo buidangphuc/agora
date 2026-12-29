@@ -10,10 +10,12 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
+	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store/storetest"
 )
 
 func seedStocked(t *testing.T, repo *store.PostgresListingRepository, id string, stock int32, variants ...store.Variant) store.Listing {
 	t.Helper()
+	storetest.SeedShops(t, store.PoolOf(repo), "seller-1")
 	out, err := repo.Create(t.Context(), store.Listing{
 		ID: id, Title: "A", Currency: "VND", Price: 100, Status: "published", SellerID: "seller-1", Stock: stock, Variants: variants,
 	})

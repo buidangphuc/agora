@@ -12,6 +12,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 const callbackScope = "payment.callback"
@@ -35,7 +36,7 @@ func (h *Handler) StartPayment(ctx context.Context, req *paymentv1.StartPaymentR
 	return res, nil
 }
 
-func (h *Handler) readableAttempt(ctx context.Context, attemptID string, allowAdmin bool) (store.Attempt, error) {
+func (h *Handler) readableAttempt(ctx context.Context, attemptID string, allowStaff bool) (store.Attempt, error) {
 	principal, err := auth.RequirePrincipal(ctx)
 	if err != nil {
 		return store.Attempt{}, err
@@ -48,7 +49,7 @@ func (h *Handler) readableAttempt(ctx context.Context, attemptID string, allowAd
 		return store.Attempt{}, h.fail(ctx, err)
 	}
 	owner := principal.Type == auth.TypeUser && a.BuyerID != "" && principal.ID == a.BuyerID
-	if !owner && (!allowAdmin || !principal.HasScope("admin")) {
+	if !owner && (!allowStaff || !isStaff(principal, staffperm.PaymentView)) {
 		return store.Attempt{}, status.Error(codes.PermissionDenied, "not allowed to access this payment")
 	}
 	return a, nil

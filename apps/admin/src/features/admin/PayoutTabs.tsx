@@ -7,12 +7,14 @@ const TABS = [
 
 export function PayoutTabs({
   current,
+  open,
 }: {
   current: (typeof TABS)[number]["key"];
+  open: Record<(typeof TABS)[number]["key"], boolean>;
 }) {
   return (
     <nav aria-label="Tiền ra" className="flex gap-3 text-sm">
-      {TABS.map((tab) => (
+      {TABS.filter((tab) => open[tab.key]).map((tab) => (
         <Link
           key={tab.key}
           href={tab.href}

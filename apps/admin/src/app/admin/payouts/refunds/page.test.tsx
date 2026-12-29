@@ -26,7 +26,7 @@ beforeEach(() => {
   vi.mocked(getPrincipal).mockReturnValue({
     id: "a1",
     name: "root",
-    scopes: ["admin"],
+    scopes: ["refund.view"],
   });
   vi.mocked(listProviderRefunds).mockResolvedValue({
     status: "ok",
@@ -46,14 +46,14 @@ describe("RefundsPage", () => {
     expect(listProviderRefunds).toHaveBeenLastCalledWith("unmatched", "c1");
   });
 
-  it("lists nothing without the admin scope or a session", async () => {
+  it("lists nothing without refund.view or a session", async () => {
     vi.mocked(getPrincipal).mockReturnValue({
       id: "u1",
       name: "b",
-      scopes: ["listing.write"],
+      scopes: ["admin"],
     });
     await open();
-    expect(screen.getByText("Cần tài khoản Quản trị")).toBeInTheDocument();
+    expect(screen.getByText("Không có quyền")).toBeInTheDocument();
     vi.mocked(getPrincipal).mockReturnValue(null);
     await open();
     expect(redirect).toHaveBeenCalledWith(

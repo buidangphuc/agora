@@ -13,8 +13,7 @@ The contract is `contracts/platform/promotion/v1/promotion.proto` and `xu.proto`
 Callers pass identity as gRPC metadata `x-principal-id`, `x-principal-type` (`user`, `service`,
 `anonymous`) and `x-principal-scopes` (comma-separated). The SDK auth interceptor (chained by `grpcx.NewServer`) only parses
 these into a principal; each RPC handler in `internal/rpc` enforces its own rule. `RequirePrincipal` rejects a missing,
-`anonymous` or ANONYMOUS-type principal. A staff permission (`packages/go/pkg/staffperm`) counts only for a principal of type user (`requireStaff`). `requireAdmin` (xu report)
-needs both scopes `admin` and `promotion.admin`; `requireSeller` (ad campaign management) needs `listing.write` or `promotion.admin`.
+`anonymous` or ANONYMOUS-type principal. A staff permission (`packages/go/pkg/staffperm`) counts only for a principal of type user (`requireStaff`). The xu report needs `xu.view`; `requireSeller` (ad campaign management) needs `listing.write` or `promotion.admin`.
 
 Erasure is not an RPC: a user is erased only by the `UserErased` event on `identity.events` (see Events).
 
@@ -51,7 +50,7 @@ Erasure is not an RPC: a user is erased only by the `UserErased` event on `ident
 | `SponsoredService/RecordAdClick` | None (public). Empty `impression_token` is `InvalidArgument`, unknown `NotFound`. Consumes the token in one transaction and charges the bid only for the first click of a signed-in user per campaign and Vietnam day; an anonymous or repeated click adds 1 to `unbilled_clicks` and is answered with `charged=false`; an expired or already clicked token, a click by the campaign's own seller, a non-active campaign or budget left below the bid is answered with `charged=false`; a charge that leaves less than one bid sets `PAUSED_BUDGET` (`internal/store/sponsored.go:270`). Store errors are `Unavailable`. |
 | `XuService/CheckIn`, `GetMyXu`, `ListMyXuEntries` | A signed-in `user` principal, no scope; `Unauthenticated` for anonymous, `PermissionDenied` for a service. The user is the caller. See [Xu](#xu). |
 | `XuService/GetXuBalance`, `HoldXu`, `BindXu`, `ReleaseXu`, `ReturnXu` | SERVICE principal holding `promotion.reserve` only; not routed at the gateway. See [Xu of a checkout](#xu-of-a-checkout). |
-| `XuService/GetXuLiability` | Admin (scopes `admin` and `promotion.admin`). Sums over all users: live xu, live xu that expire within 30 days, xu held by open checkouts, and of the last 30 days the xu earned by source, spent, returned and expired. Not audited. |
+| `XuService/GetXuLiability` | A user with `xu.view`. Sums over all users: live xu, live xu that expire within 30 days, xu held by open checkouts, and of the last 30 days the xu earned by source, spent, returned and expired. Not audited. |
 
 Also served: `grpc.health.v1.Health` (service `""` follows the `postgres` check, service `liveness` does not) and gRPC reflection (`GRPC_REFLECTION_ENABLED`, default false, only allowed when `ENV` is `local` or `test`).
 
@@ -282,8 +281,8 @@ Database tests run against Docker Postgres and never skip; a skip is a gate fail
 
 ## Spec and verification
 
-- `FEATURES.yaml` declares 641 features: 15 `automated` (each with a `covered_by` scenario, for example in
-  `e2e/tests/e2e/features/promo/` and `security/promotion_access.feature`) and 626 `not-testable` (`grep -c '^  - id:'` and `grep -c 'status: <s>'` on `FEATURES.yaml`).
+- `FEATURES.yaml` declares 661 features: 15 `automated` (each with a `covered_by` scenario, for example in
+  `e2e/tests/e2e/features/promo/` and `security/promotion_access.feature`) and 646 `not-testable` (`grep -c '^  - id:'` and `grep -c 'status: <s>'` on `FEATURES.yaml`).
 - Verify coverage with `make -C e2e features-check` and, per change,
   `make -C e2e spec-check CHANGE=<id>`.
 - Behaviour changes go through OpenSpec (`openspec/changes/<id>`) per the root README's ASDLC.

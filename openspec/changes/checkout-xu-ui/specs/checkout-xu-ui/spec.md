@@ -99,7 +99,7 @@ The order list and the order page SHALL name the xu used. The cancel dialog and 
 #### Scenario: CXU-14 The report matches the entries
 - **WHEN** xu are earned, spent on a placed order, held by an open checkout, returned and expired, and one spend is older than 30 days
 - **THEN** each sum equals the entries of its kind in the window, and the open checkout is held
-- **VERIFIED BY**: `contexts/growth/promotion/internal/store/xu_report_test.go` `TestTheXuReportMatchesTheEntries`, `apps/admin/src/app/admin/vouchers/page.test.tsx` `shows the xu held, spent, returned and expired`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/store/xu_report_test.go` `TestTheXuReportMatchesTheEntries`, `apps/admin/src/app/admin/xu/page.test.tsx` `shows the numbers or a message`
 
 #### Scenario: CXU-15 Xu that wait too long raise an alert
 - **WHEN** a cancelled order and a return owe xu for two hours, and another return for ten minutes

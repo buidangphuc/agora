@@ -12,6 +12,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	"github.com/buidangphuc/agora/packages/go/pkg/logx"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 var payoutOutcomeFromWire = map[paymentv1.PayoutOutcome]store.PayoutStatus{
@@ -24,8 +25,8 @@ func (h *Handler) ResolvePayout(ctx context.Context, req *paymentv1.ResolvePayou
 	if err != nil {
 		return nil, err
 	}
-	if !principal.HasScope("admin") && (principal.Type != auth.TypeService || !principal.HasScope("payment:write")) {
-		return nil, status.Error(codes.PermissionDenied, "admin or a service with payment:write is required to resolve a payout")
+	if !isStaff(principal, staffperm.PayoutDecide) && (principal.Type != auth.TypeService || !principal.HasScope("payment:write")) {
+		return nil, status.Error(codes.PermissionDenied, "payout.decide or a service with payment:write is required to resolve a payout")
 	}
 	if req.GetPayoutId() == "" {
 		return nil, status.Error(codes.InvalidArgument, "payout_id is required")
@@ -38,8 +39,8 @@ func (h *Handler) ResolvePayout(ctx context.Context, req *paymentv1.ResolvePayou
 		return nil, status.Error(codes.InvalidArgument, "reason is required to reject a payout")
 	}
 	release := req.GetReleaseBanned()
-	if release && (principal.Type != auth.TypeUser || !principal.HasScope("admin")) {
-		return nil, status.Error(codes.PermissionDenied, "only an admin user can release the money of a banned seller")
+	if release && !isStaff(principal, staffperm.PayoutDecide) {
+		return nil, status.Error(codes.PermissionDenied, "only staff with payout.decide can release the money of a banned seller")
 	}
 	if release && outcome != store.PayoutStatusCompleted {
 		return nil, status.Error(codes.InvalidArgument, "release_banned is only for COMPLETED")

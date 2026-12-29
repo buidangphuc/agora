@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
+	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store/storetest"
 )
 
 var holdT0 = time.Date(2026, 10, 1, 12, 0, 0, 0, time.UTC)
@@ -27,6 +28,7 @@ func holdEnqueue(seen *[]store.Listing) store.EnqueueFn {
 
 func seedOwned(t *testing.T, repo *store.PostgresListingRepository, pool *pgxpool.Pool, id, seller, status string) {
 	t.Helper()
+	storetest.SeedShops(t, pool, seller)
 	if _, err := repo.Create(t.Context(), store.Listing{
 		ID: id, Title: id, Currency: "VND", Status: "published", Stock: 1, SellerID: seller,
 	}); err != nil {
@@ -39,10 +41,7 @@ func seedOwned(t *testing.T, repo *store.PostgresListingRepository, pool *pgxpoo
 
 func seedShopCopy(t *testing.T, pool *pgxpool.Pool, owner string) {
 	t.Helper()
-	if _, err := pool.Exec(t.Context(), `INSERT INTO shops_copy (shop_id, owner_id, status, province, version)
-		VALUES ('shop-' || $1, $1, 'active', 'ha_noi', 1) ON CONFLICT DO NOTHING`, owner); err != nil {
-		t.Fatalf("seed shop of %s: %v", owner, err)
-	}
+	storetest.SeedShops(t, pool, owner)
 }
 
 // seedHeld creates a listing already held with the given prior status.
@@ -166,8 +165,8 @@ func TestHoldSellerListingsBeyondOneBatch(t *testing.T) {
 	w := modWriter(t, pool)
 	seedOwned(t, repo, pool, "seed", "SB", "draft")
 	if _, err := pool.Exec(t.Context(),
-		`INSERT INTO listings (id, title, price, currency, status, stock, seller_id)
-		 SELECT 'B' || g, 'b', 1, 'VND', 'published', 1, 'SB' FROM generate_series(1, 1200) g`); err != nil {
+		`INSERT INTO listings (id, title, price, currency, status, stock, seller_id, shop_id)
+		 SELECT 'B' || g, 'b', 1, 'VND', 'published', 1, 'SB', 'shop-SB' FROM generate_series(1, 1200) g`); err != nil {
 		t.Fatalf("bulk seed: %v", err)
 	}
 	var seen []store.Listing

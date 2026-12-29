@@ -33,6 +33,16 @@ describe("PermissionFields", () => {
     );
   });
 
+  it("ticks payment.view along and asks before payment.refund", () => {
+    render(<Form />);
+    fireEvent.click(screen.getByLabelText("Hoàn tiền thanh toán (nhạy cảm)"));
+    expect(screen.getByRole("status", { hidden: true })).toBeEmptyDOMElement();
+    fireEvent.click(screen.getByRole("button", { name: "Cấp quyền" }));
+    expect(screen.getByRole("status", { hidden: true })).toHaveTextContent(
+      "payment.refund payment.view",
+    );
+  });
+
   it("ticks return.view along and asks before return.decide", () => {
     render(<Form />);
     fireEvent.click(screen.getByLabelText("Quyết định trả hàng (nhạy cảm)"));

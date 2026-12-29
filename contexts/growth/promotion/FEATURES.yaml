@@ -9512,7 +9512,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/growth/promotion/internal/rpc/xu_test.go::TestXuLiabilityNeedsPromotionAdmin"
+        - "contexts/growth/promotion/internal/rpc/xu_test.go::TestXuLiabilityNeedsXuView"
       integration:
         - "contexts/growth/promotion/internal/store/xu_pg_test.go::TestXuLiabilitySumsLiveLotsAndRecentEarnings"
     notes: "VERIFIED BY the tests above; no e2e scenario."
@@ -11216,7 +11216,7 @@ features:
     tests:
       unit:
         - "contexts/growth/promotion/internal/store/xu_report_test.go::TestTheXuReportMatchesTheEntries"
-        - "apps/admin/src/app/admin/vouchers/page.test.tsx::shows the xu held, spent, returned and expired"
+        - "apps/admin/src/app/admin/xu/page.test.tsx::shows the numbers or a message"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.checkout-xu-ui.cxu-16-booked-xu-are-counted-without-an-id

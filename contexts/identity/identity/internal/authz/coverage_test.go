@@ -58,7 +58,6 @@ var serviceOnlyScopes = []enforcedScope{
 	{"features.dataset", "analytics FeatureService BuildDataset/GetDatasetBuild (held by service-recsys, the recsys trainer)"},
 	{"consent.read", "identity ConsentLookupService GetUserConsent (held by service-eval)"},
 	{"eval.run", "eval run RPCs (held by service-ai)"},
-	{"shop.import", "shop ImportShop (held by service-listing)"},
 }
 
 // serviceOnlyHeld returns every (role, scope) pair in the given role table that grants a
@@ -85,7 +84,7 @@ func TestServiceOnlyGuardCatchesFeatureScopes(t *testing.T) {
 			t.Fatalf("guard missed %s granted to a role: %v", sc, got)
 		}
 	}
-	for _, sc := range []string{"consent.read", "eval.run", "shop.import"} {
+	for _, sc := range []string{"consent.read", "eval.run"} {
 		got := serviceOnlyHeld(map[string][]string{"labeler": {"eval.label", sc}})
 		if len(got) != 1 || got[0] != "labeler:"+sc {
 			t.Fatalf("guard missed %s granted to labeler: %v", sc, got)

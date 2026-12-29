@@ -22,7 +22,10 @@ breaking:
       - platform/identity/v1/identity.proto
       - platform/listing/v1/listing.proto
       - platform/promotion/v1/promotion.proto
+      - platform/shop/v1/shop.proto
     ENUM_NO_DELETE:
       - platform/notification/v1/notification.proto
     RPC_NO_DELETE:
       - platform/engagement/v1/engagement.proto
+      - platform/listing/v1/listing.proto
+      - platform/shop/v1/shop.proto

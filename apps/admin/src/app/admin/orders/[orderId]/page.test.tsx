@@ -63,6 +63,21 @@ describe("the page of one order", () => {
     expect(listReturnsOfOrder).not.toHaveBeenCalled();
   });
 
+  it("links the payment only with payment.view", async () => {
+    await open();
+    expect(screen.queryByRole("link", { name: "Xem thanh toán" })).toBeNull();
+    cleanup();
+    vi.mocked(getPrincipal).mockReturnValue({
+      id: "m",
+      name: "m",
+      scopes: ["order.view", "payment.view"],
+    });
+    await open();
+    expect(
+      screen.getByRole("link", { name: "Xem thanh toán" }),
+    ).toHaveAttribute("href", "/admin/payments?order=o-1");
+  });
+
   it("calls nothing else when the order is refused", async () => {
     vi.mocked(getStaffOrder).mockResolvedValue({ status: "unavailable" });
     await open();

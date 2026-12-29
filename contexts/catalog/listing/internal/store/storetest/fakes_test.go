@@ -9,22 +9,6 @@ import (
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store/storetest"
 )
 
-func TestInMemoryStorefrontRoundTripAndBatch(t *testing.T) {
-	r := storetest.NewInMemoryStorefrontRepository()
-	ctx := t.Context()
-	if _, err := r.Upsert(ctx, store.Storefront{SellerID: "a", Slug: "a", DisplayName: "Alpha"}); err != nil {
-		t.Fatal(err)
-	}
-	got, _ := r.GetBySeller(ctx, "a")
-	if got.DisplayName != "Alpha" {
-		t.Errorf("name lost: %+v", got)
-	}
-	many, _ := r.GetBySellers(ctx, []string{"a", "zzz"})
-	if len(many) != 1 || many[0].DisplayName != "Alpha" {
-		t.Errorf("batch mismatch: %+v", many)
-	}
-}
-
 func enqueue(id string) store.EnqueueFn {
 	return func(l store.Listing) (store.OutboxRow, error) {
 		return store.OutboxRow{

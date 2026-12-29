@@ -13,9 +13,9 @@ import (
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
-	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	"github.com/buidangphuc/agora/packages/go/pkg/logx"
 	"github.com/buidangphuc/agora/packages/go/pkg/pagination"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 var providerStatusToWire = map[store.ProviderRefundStatus]paymentv1.ProviderRefundStatus{
@@ -35,7 +35,7 @@ var unmatchedReasonToWire = map[store.UnmatchedReason]paymentv1.UnmatchedMoneyRe
 }
 
 func (h *Handler) ListProviderRefunds(ctx context.Context, req *paymentv1.ListProviderRefundsRequest) (*paymentv1.ListProviderRefundsResponse, error) {
-	if _, err := auth.RequireScopes(ctx, "admin"); err != nil {
+	if _, err := requireStaff(ctx, staffperm.RefundView); err != nil {
 		return nil, err
 	}
 	var wanted store.ProviderRefundStatus
@@ -62,7 +62,7 @@ func (h *Handler) ListProviderRefunds(ctx context.Context, req *paymentv1.ListPr
 }
 
 func (h *Handler) ResolveProviderRefund(ctx context.Context, req *paymentv1.ResolveProviderRefundRequest) (*paymentv1.ResolveProviderRefundResponse, error) {
-	principal, err := auth.RequireScopes(ctx, "admin")
+	principal, err := requireStaff(ctx, staffperm.RefundDecide)
 	if err != nil {
 		return nil, err
 	}

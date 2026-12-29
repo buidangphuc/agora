@@ -321,6 +321,8 @@ service PaymentService {
   // with FAILED_PRECONDITION, ErrorInfo reason PAYMENT_METHOD_DISABLED. A repeated call returns the
   // open transaction of the order, whatever its method.
   rpc CreatePayment(CreatePaymentRequest) returns (CreatePaymentResponse);
+  // GetPayment reads one payment by its id or order id. For its buyer, the seller of the order and a
+  // user with the permission `payment.view`.
   rpc GetPayment(GetPaymentRequest) returns (GetPaymentResponse);
   // StartPayment opens one attempt for 1 to 20 PENDING orders of the caller and returns the page of the
   // provider. The orders have the same online method, read from the orders, and the same checkout_id; one
@@ -331,7 +333,7 @@ service PaymentService {
   // payment deadline are FAILED_PRECONDITION; a method that is not served carries the ErrorInfo reason
   // PAYMENT_METHOD_DISABLED.
   rpc StartPayment(StartPaymentRequest) returns (StartPaymentResponse);
-  // GetPaymentAttempt reads an attempt for its buyer or an admin. It is the only proof of a payment that a
+  // GetPaymentAttempt reads an attempt for its buyer or a user with the permission `payment.view`. It is the only proof of a payment that a
   // page may show: the parameters of a return URL prove nothing.
   rpc GetPaymentAttempt(GetPaymentAttemptRequest) returns (GetPaymentAttemptResponse);
   // HandleProviderCallback takes the raw request of a payment provider and returns the answer the provider
@@ -345,7 +347,10 @@ service PaymentService {
   // can repeat or change it.
   rpc CompleteMockPayment(CompleteMockPaymentRequest) returns (CompleteMockPaymentResponse);
   // ProcessMockPayment pays one transaction through the mock provider: one attempt and one signed callback.
+  // For the buyer of the transaction only.
   rpc ProcessMockPayment(ProcessMockPaymentRequest) returns (ProcessMockPaymentResponse);
+  // GetSellerWallet reads the wallet of the caller. Another seller's wallet needs the permission
+  // `wallet.view`.
   rpc GetSellerWallet(GetSellerWalletRequest) returns (GetSellerWalletResponse);
   // Gate: seller verification required. The call succeeds only when the seller's
   // verification status is VERIFIED; otherwise FAILED_PRECONDITION. When the
@@ -354,8 +359,9 @@ service PaymentService {
   // Requires RequestPayoutRequest.idempotency_key. A repeated key returns the first payout and
   // debits the seller once.
   rpc RequestPayout(RequestPayoutRequest) returns (RequestPayoutResponse);
-  // ResolvePayout moves a PENDING payout to COMPLETED or REJECTED. Admin principal, or a service
-  // principal holding scope `payment:write`; any other principal gets PERMISSION_DENIED. REJECTED
+  // ResolvePayout moves a PENDING payout to COMPLETED or REJECTED. A user with the permission
+  // `payout.decide`, or a service principal holding scope `payment:write`; any other principal gets
+  // PERMISSION_DENIED. release_banned needs a user with `payout.decide`. REJECTED
   // returns the amount to the seller balance in the same transaction and needs a reason, which the
   // seller reads. COMPLETED fails with FAILED_PRECONDITION, ErrorInfo reason SELLER_BALANCE_SHORT,
   // while the seller balance, plus the plan fees taken since the request, minus the money on hold is
@@ -366,18 +372,22 @@ service PaymentService {
   // payout is NOT_FOUND; an unspecified outcome and REJECTED without a reason are INVALID_ARGUMENT.
   // The account number in the response is masked.
   rpc ResolvePayout(ResolvePayoutRequest) returns (ResolvePayoutResponse);
-  // ListPayouts returns the payouts of one status for an admin, oldest first. Requires scope
-  // `admin`; any other principal gets PERMISSION_DENIED. The account number is complete only for a
+  // ListPayouts returns the payouts of one status, oldest first. Requires a user with the permission
+  // `payout.view`; any other principal gets PERMISSION_DENIED. The account number is complete only for a
   // PENDING payout; it is masked for every other status. A missing status and a malformed cursor
   // are INVALID_ARGUMENT.
   rpc ListPayouts(ListPayoutsRequest) returns (ListPayoutsResponse);
+  // ListPayoutHistory returns the payouts of the caller. Another seller's history needs the permission
+  // `payout.view`, and the account number of a decided payout is then masked, as in ListPayouts.
   rpc ListPayoutHistory(ListPayoutHistoryRequest) returns (ListPayoutHistoryResponse);
+  // RefundPayment refunds a part of a payment. For the seller of the order, or a user with the permission
+  // `payment.refund`, whose refund is audited first as payment.admin_refund.
   rpc RefundPayment(RefundPaymentRequest) returns (RefundPaymentResponse);
 
-  // ListProviderRefunds returns the money that goes back through the provider, oldest first. Requires scope
-  // `admin`. A malformed cursor is INVALID_ARGUMENT.
+  // ListProviderRefunds returns the money that goes back through the provider, oldest first. Requires a user
+  // with the permission `refund.view`. A malformed cursor is INVALID_ARGUMENT.
   rpc ListProviderRefunds(ListProviderRefundsRequest) returns (ListProviderRefundsResponse);
-  // ResolveProviderRefund decides a FAILED refund. Requires scope `admin`; audited first as
+  // ResolveProviderRefund decides a FAILED refund. Requires a user with `refund.decide`; audited first as
   // payment.refund_resolve. RETRY asks the provider about the refund and sends it again under the same id when
   // the provider does not have it. PAID_BY_HAND needs a note and asks the provider first: it fails with
   // FAILED_PRECONDITION, ErrorInfo reason REFUND_ALREADY_PAID, when the provider paid or is still paying, and
@@ -386,6 +396,7 @@ service PaymentService {
   rpc ResolveProviderRefund(ResolveProviderRefundRequest) returns (ResolveProviderRefundResponse);
 
   // ── Seller Wallet Ledger ──
+  // GetWalletBalance and ListLedgerEntries read the own wallet; another seller's needs `wallet.view`.
   rpc GetWalletBalance(GetWalletBalanceRequest) returns (GetWalletBalanceResponse);
   rpc ListLedgerEntries(ListLedgerEntriesRequest) returns (ListLedgerEntriesResponse);
   // GetPayoutObligations reports the money a user still has in flight
@@ -398,7 +409,7 @@ service PaymentService {
   rpc GetPayoutObligations(GetPayoutObligationsRequest) returns (GetPayoutObligationsResponse);
   // GetOrderSettlement returns the settlement of one order: net = credited - commission +
   // commission_reversed - refund_deducted. Every amount is a positive integer VND or 0.
-  // Callable by the seller who owns the order and by an admin. It returns NOT_FOUND for an
+  // Callable by the seller who owns the order and by a user with the permission `wallet.view`. It returns NOT_FOUND for an
   // order of another seller and for an unsettled order, and does not reveal which case applies.
   rpc GetOrderSettlement(GetOrderSettlementRequest) returns (GetOrderSettlementResponse);
   // ChargeSellerFee books a fee against the seller's wallet. It is service-to-service only,

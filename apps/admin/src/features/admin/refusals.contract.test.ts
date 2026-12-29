@@ -18,7 +18,7 @@ vi.mock("@/lib/gateway/session", () => ({
   getPrincipal: () => ({
     id: "a1",
     name: "root",
-    scopes: ["admin", "cod_flag.decide"],
+    scopes: ["payout.decide", "refund.decide", "cod_flag.decide"],
   }),
   getToken: () => "test-token",
 }));

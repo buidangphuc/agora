@@ -21,8 +21,6 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
-const promotionAdminScope = "promotion.admin"
-
 // adminProcedures is the edge procedure policy: exactly these RPCs need their
 // mapped scope before they are forwarded (defence in depth; the owning service
 // stays the authoritative check). Adding or removing an entry is a spec change
@@ -46,10 +44,10 @@ var adminProcedures = map[string]string{
 	orderv1connect.OrderServiceResolveSellerCodFlagProcedure:                      staffperm.CodFlagDecide,
 	orderv1connect.OrderServiceListOrdersForStaffProcedure:                        staffperm.OrderView,
 	orderv1connect.OrderServiceListReturnsForStaffProcedure:                       staffperm.ReturnView,
-	paymentv1connect.PaymentServiceListPayoutsProcedure:                           adminScope,
-	paymentv1connect.PaymentServiceListProviderRefundsProcedure:                   adminScope,
-	paymentv1connect.PaymentServiceResolveProviderRefundProcedure:                 adminScope,
-	paymentv1connect.PaymentServiceResolvePayoutProcedure:                         adminScope,
+	paymentv1connect.PaymentServiceListPayoutsProcedure:                           staffperm.PayoutView,
+	paymentv1connect.PaymentServiceListProviderRefundsProcedure:                   staffperm.RefundView,
+	paymentv1connect.PaymentServiceResolveProviderRefundProcedure:                 staffperm.RefundDecide,
+	paymentv1connect.PaymentServiceResolvePayoutProcedure:                         staffperm.PayoutDecide,
 	identityv1connect.AccountAdminServiceListUsersProcedure:                       staffperm.UserView,
 	identityv1connect.AccountAdminServiceSetUserStatusProcedure:                   staffperm.UserSetStatus,
 	identityv1connect.AccountAdminServiceCreateLabelerProcedure:                   adminScope,
@@ -81,7 +79,7 @@ var adminProcedures = map[string]string{
 	promotionv1connect.FlashSaleServiceListCampaignsProcedure:                     staffperm.CampaignView,
 	promotionv1connect.FlashSaleServiceCancelCampaignProcedure:                    staffperm.CampaignEdit,
 	promotionv1connect.FlashSaleServiceUpdateCampaignProcedure:                    staffperm.CampaignEdit,
-	promotionv1connect.XuServiceGetXuLiabilityProcedure:                           promotionAdminScope,
+	promotionv1connect.XuServiceGetXuLiabilityProcedure:                           staffperm.XuView,
 	shopv1connect.ShopServiceListShopsForStaffProcedure:                           staffperm.ShopView,
 	shopv1connect.ShopServiceSetShopSuspensionProcedure:                           staffperm.ShopSuspend,
 	evalv1connect.LabelingServiceNextTaskProcedure:                                evalLabelScope,

@@ -18,6 +18,7 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/listing"
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
+	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store/storetest"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	shopv1 "github.com/buidangphuc/agora/packages/go/gen/platform/shop/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/kafkax"
@@ -187,10 +188,14 @@ func TestAProductWithoutAShopIsRefused(t *testing.T) {
 				t.Errorf("listing = %v, want %v", err, want)
 			}
 			ids := []string{uuid.NewString(), uuid.NewString()}
+			storetest.SeedShops(t, r.pool, "owner-1")
 			for _, id := range ids {
 				if _, err := r.repo.Create(t.Context(), store.Listing{ID: id, Title: id, Price: 1000, Currency: "VND", Status: "draft", SellerID: "owner-1"}); err != nil {
 					t.Fatal(err)
 				}
+			}
+			if _, err := r.pool.Exec(t.Context(), `DELETE FROM shops_copy`); err != nil {
+				t.Fatal(err)
 			}
 			if _, err := r.bundles.Create(t.Context(), store.Bundle{Title: "b", ListingIDs: ids, BundlePrice: 1500}, "owner-1"); !errors.Is(err, want) {
 				t.Errorf("bundle = %v, want %v", err, want)

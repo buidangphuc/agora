@@ -51,7 +51,7 @@ The middleware SHALL refuse a path below `/admin` or `/label` that the list does
 #### Scenario: Admin guard: The xu report
 - **WHEN** a voucher member opens the voucher list
 - **THEN** the card of the xu liability is neither drawn nor requested
-- **VERIFIED BY**: `apps/admin/src/features/vouchers/VoucherViewOnly.test.tsx` `the xu card is for the owner`
+- **VERIFIED BY**: `apps/admin/src/features/vouchers/VoucherViewOnly.test.tsx` `the voucher page draws and requests no xu`
 
 ### Requirement: The owner manages staff and groups on two pages
 

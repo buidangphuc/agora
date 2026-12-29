@@ -32,7 +32,7 @@ describe("Tailwind content", () => {
       .filter((glob) => /^!.*\/adapters\//.test(glob))
       .map((glob) => basename(glob).split(".")[0]);
     const used = adaptersInUse();
-    expect(left).toContain("Radio");
+    expect(left).toContain("Spin");
     expect(used).toContain("Button");
     expect(left.filter((name) => used.has(name))).toEqual([]);
   });

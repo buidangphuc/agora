@@ -2,12 +2,11 @@ import type { Metadata } from "next";
 
 import { PayoutsView } from "@/features/admin/PayoutsView";
 import { parsePayoutParams } from "@/features/admin/domain/payoutParams";
+import { OrderForbidden } from "@/features/orders/OrderRefusal";
 import { listPayouts } from "@/lib/gateway/payouts";
 import { requirePermission } from "@/lib/gateway/permission";
 import { getToken } from "@/lib/gateway/session";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
-import { LinkButton } from "@fe-platform/ui/adapters/LinkButton";
-import { Result } from "@fe-platform/ui/adapters/Result";
 
 export const metadata: Metadata = {
   title: "Yêu cầu rút tiền",
@@ -17,53 +16,39 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-function Forbidden({ subTitle }: { subTitle: string }) {
-  return (
-    <Result
-      status="403"
-      title="Cần tài khoản Quản trị"
-      subTitle={subTitle}
-      extra={<LinkButton href="/">Quay lại trang chủ</LinkButton>}
-    />
-  );
-}
-
 export default async function PayoutsPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const sp = await searchParams;
-  const { principal, allowed } = requirePermission("admin");
+  const { principal, allowed } = requirePermission("payout.view");
   if (!principal || !getToken()) {
     redirectGuestToLogin("/admin/payouts", sp);
     return null;
   }
-  if (!allowed) {
-    return (
-      <Forbidden subTitle="Tài khoản của bạn không có quyền admin để xử lý yêu cầu rút tiền." />
-    );
-  }
+  if (!allowed) return <OrderForbidden />;
 
-  const linkUsers = principal.scopes.includes("user.view");
+  const can = {
+    linkUsers: principal.scopes.includes("user.view"),
+    linkWallets: principal.scopes.includes("wallet.view"),
+    canDecide: principal.scopes.includes("payout.decide"),
+    canRefunds: principal.scopes.includes("refund.view"),
+  };
   const { status, cursor } = parsePayoutParams(sp);
   const result = await listPayouts(status, cursor);
   if (result.status === "unauthenticated") {
     redirectGuestToLogin("/admin/payouts", sp);
     return null;
   }
-  if (result.status === "forbidden") {
-    return (
-      <Forbidden subTitle="Gateway từ chối quyền admin cho phiên đăng nhập này." />
-    );
-  }
+  if (result.status === "forbidden") return <OrderForbidden />;
   if (result.status !== "ok") {
     return (
       <PayoutsView
         rows={[]}
         nextCursor=""
         status={status}
-        linkUsers={linkUsers}
+        {...can}
         error="Không tải được danh sách yêu cầu rút tiền. Vui lòng thử lại sau."
       />
     );
@@ -73,7 +58,7 @@ export default async function PayoutsPage({
       rows={result.rows}
       nextCursor={result.nextCursor}
       status={status}
-      linkUsers={linkUsers}
+      {...can}
     />
   );
 }

@@ -24,7 +24,7 @@ beforeEach(() => {
   vi.mocked(getPrincipal).mockReturnValue({
     id: "a1",
     name: "root",
-    scopes: ["admin", "user.view"],
+    scopes: ["payout.view", "payout.decide", "user.view"],
   });
   vi.mocked(getToken).mockReturnValue("tok");
   vi.mocked(listPayouts).mockResolvedValue({
@@ -95,7 +95,7 @@ describe("PayoutsPage", () => {
     vi.mocked(getPrincipal).mockReturnValue({
       id: "u1",
       name: "a",
-      scopes: ["admin"],
+      scopes: ["payout.view"],
     });
     vi.mocked(listPayouts).mockResolvedValue({
       status: "ok",
@@ -129,14 +129,14 @@ describe("PayoutsPage", () => {
     expect(listPayouts).toHaveBeenCalledWith("REJECTED", "c1");
   });
 
-  it("does not list payouts without the admin scope", async () => {
+  it("does not list payouts without payout.view", async () => {
     vi.mocked(getPrincipal).mockReturnValue({
       id: "u1",
       name: "b",
-      scopes: ["listing.write"],
+      scopes: ["admin"],
     });
     await open();
-    expect(screen.getByText("Cần tài khoản Quản trị")).toBeInTheDocument();
+    expect(screen.getByText("Không có quyền")).toBeInTheDocument();
     expect(listPayouts).not.toHaveBeenCalled();
   });
 
@@ -155,7 +155,7 @@ describe("PayoutsPage", () => {
   it("shows the refusal of the gateway", async () => {
     vi.mocked(listPayouts).mockResolvedValue({ status: "forbidden" });
     await open();
-    expect(screen.getByText("Cần tài khoản Quản trị")).toBeInTheDocument();
+    expect(screen.getByText("Không có quyền")).toBeInTheDocument();
   });
 
   it("shows an error instead of an empty list when the list fails", async () => {
