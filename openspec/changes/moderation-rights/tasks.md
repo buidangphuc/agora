@@ -7,8 +7,8 @@
 
 - [x] 2.1 Red, then code: `listing` asks for `moderation.view` and `moderation.decide`
 - [x] 2.2 Red, then code: `listing` without the admin edit and delete
-- [ ] 2.3 Red, then code: `engagement`
-- [ ] 2.4 Red, then code: gateway policy
+- [x] 2.3 Red, then code: `engagement`
+- [x] 2.4 Red, then code: gateway policy
 
 ## 3. Apps
 

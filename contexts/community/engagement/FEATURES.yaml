@@ -152,6 +152,63 @@ features:
         - "contexts/community/engagement/internal/store/wishlist_test.go::TestPostgresCollectionAddViewRemove"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: engagement.moderation-rights-one-permission-each
+    title: "Report and review rights: One permission each"
+    persona: admin
+    priority: P0
+    summary: "Report and review rights: One permission each (change moderation-rights)"
+    entry_route: /admin/reports
+    services: [engagement]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a visitor, a buyer, a token with admin only, a service with all four names and members with one permission call the five report and review RPCs"
+      - "Then only the holder of the permission of the call gets an answer"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/staff_access_test.go::TestEachReportAndReviewCallNeedsItsPermission"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: engagement.moderation-rights-audited
+    title: "Report and review rights: Audited"
+    persona: admin
+    priority: P0
+    summary: "Report and review rights: Audited (change moderation-rights)"
+    entry_route: /admin/reports
+    services: [engagement]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member closes a report, hides a review and shows it again, and again while audit is down"
+      - "Then the first three write one entry each with the id of the member, and the others are refused and change nothing"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/staff_access_test.go::TestStaffReportAndReviewCallsAreAuditedFirst"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: engagement.moderation-rights-disputes-stay-with-the-owner
+    title: "Report and review rights: Disputes stay with the owner"
+    persona: admin
+    priority: P0
+    summary: "Report and review rights: Disputes stay with the owner (change moderation-rights)"
+    entry_route: /admin/cases
+    services: [engagement]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member with all six moderation permissions calls ListDisputes, ResolveDispute and GetDispute of others"
+      - "Then each is refused as for a buyer"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/staff_access_test.go::TestModeratorsDoNotOpenDisputes"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: engagement.reviews-media
     title: Review with photos
     persona: buyer

@@ -49,6 +49,8 @@ v1alpha) is served only when `GRPC_REFLECTION_ENABLED=true` (default off; accept
 
 `PaymentService.ListPaymentMethods` is forwarded as a read for every caller, visitors included.
 
+The moderation procedures need a staff permission too, and `admin` opens none of them: `ListingService.ListModerationQueue` (read, `moderation.view`) and `ModerateListing` (`moderation.decide`), `EngagementService.ListReports` (read, `report.view`), `ResolveReport` (`report.decide`), `ListHiddenReviews` (read, `review.view`) and `HideReview` / `UnhideReview` (`review.hide`); changes are sent once and `listing` and `engagement` check again. `ResolveDispute` and `ListDisputes` keep `admin`.
+
 `PaymentService.ListPayouts` (read, `payout.view`), `ResolvePayout` (write, one attempt, `payout.decide`), `ListProviderRefunds` (read, `refund.view`) and `ResolveProviderRefund` (write, one attempt, `refund.decide`) need a staff permission (`internal/edge/policy.go`); `payment` checks it again. The `OrderService` procedures of staff need a staff permission instead: `ListOrdersForStaff` `order.view` (read), `ListReturnsForStaff` `return.view` (read), `ForceFailSaga` `order.force_cancel`, `ListSellerCodFlags` `cod_flag.view` (read) and `ResolveSellerCodFlag` `cod_flag.decide`; changes are sent once, `admin` opens none of them and `order` checks again.
 
 `SharingService.ListMyShareLinks` (read) and `DeleteShareLink` (write, one attempt) are forwarded with the verified principal and no edge scope gate; `referral` checks the owner.
