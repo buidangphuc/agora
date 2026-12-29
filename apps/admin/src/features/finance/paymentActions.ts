@@ -18,7 +18,8 @@ import {
 } from "./domain/financeParams";
 
 export type RefundPaymentActionResult =
-  { ok: true; message: string } | { ok: false; error: string; stale?: true };
+  | { ok: true; message: string }
+  | { ok: false; error: string; stale?: true };
 
 const PERM = "Bạn không có quyền thực hiện thao tác này.";
 const INVALID = "Dữ liệu không hợp lệ; chưa hoàn tiền.";
