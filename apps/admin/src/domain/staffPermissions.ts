@@ -57,6 +57,22 @@ export const STAFF_PERMISSIONS: readonly StaffPermission[] = [
     true,
   ),
   permission("kyc.decide", "Duyệt hồ sơ xác minh", "kyc", "kyc.view"),
+  permission("moderation.view", "Xem tin chờ duyệt", "moderation"),
+  permission(
+    "moderation.decide",
+    "Duyệt và khóa tin đăng",
+    "moderation",
+    "moderation.view",
+  ),
+  permission("report.view", "Xem báo cáo vi phạm", "moderation"),
+  permission(
+    "report.decide",
+    "Xử lý báo cáo vi phạm",
+    "moderation",
+    "report.view",
+  ),
+  permission("review.view", "Xem đánh giá đã ẩn", "moderation"),
+  permission("review.hide", "Ẩn và hiện đánh giá", "moderation", "review.view"),
   permission("user.view", "Xem người dùng", "user"),
   permission(
     "user.set_status",
@@ -116,6 +132,7 @@ export const STAFF_PERMISSIONS: readonly StaffPermission[] = [
 export const AREA_LABELS: Record<string, string> = {
   finance: "Tài chính",
   kyc: "Xác minh người bán",
+  moderation: "Kiểm duyệt",
   order: "Đơn hàng",
   promotion: "Khuyến mãi",
   shop: "Cửa hàng",

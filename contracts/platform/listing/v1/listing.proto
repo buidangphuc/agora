@@ -28,17 +28,16 @@ service ListingService {
   // CreateListing stores a new listing. status and moderation are server-owned:
   // any seller-supplied value is dropped with no error, and the stored status is
   // set by the server (DRAFT, or PENDING_REVIEW after the screen). A seller
-  // cannot publish past the screen. An admin writing their own listing follows
-  // the seller path. Writes are still audited. Callers without listing.write
-  // get PERMISSION_DENIED.
+  // cannot publish past the screen. An admin follows the seller rules. Owner
+  // writes are not audited. Callers without listing.write get PERMISSION_DENIED.
   rpc CreateListing(CreateListingRequest) returns (CreateListingResponse);
   // UpdateListing replaces the seller's own listing. status and moderation are
   // server-owned: any supplied value is dropped with no error. A REJECTED
   // listing edited by its seller returns to PENDING_REVIEW (re-screened), never
   // to PUBLISHED; a seller cannot undo a rejection by writing status. A listing
-  // that is BANNED or HELD fails with FAILED_PRECONDITION. An admin writing
-  // their own listing follows the seller path. Writes are still audited;
-  // PERMISSION_DENIED for non-owners. Stock changes only through the explicit
+  // that is BANNED or HELD fails with FAILED_PRECONDITION. Only the owner of the
+  // listing writes it, also for staff: an admin follows the seller rules, and
+  // PERMISSION_DENIED for everybody else. The write is not audited. Stock changes only through the explicit
   // signed deltas stock_delta and variant_stock_deltas; Listing.stock and
   // Variant.stock on an existing row are ignored. Variants are matched by id
   // (options, sku, price and image updated, stock untouched); a variant without an
@@ -57,10 +56,11 @@ service ListingService {
   // more than 50, a repeated listing and variant pair, a missing listing_id, or a
   // key that is blank or longer than 64 characters.
   rpc BatchUpdateOffers(BatchUpdateOffersRequest) returns (BatchUpdateOffersResponse);
-  // DeleteListing removes the caller's own listing (or any, for admin) and emits
-  // ListingChanged(DELETED) so read-models drop it. A listing that is BANNED or
-  // HELD fails with FAILED_PRECONDITION (an admin writing their own listing
-  // follows the seller path); deletes are still audited.
+  // DeleteListing removes the caller's own listing and emits
+  // ListingChanged(DELETED) so read-models drop it. Only the owner of the listing
+  // deletes it (PERMISSION_DENIED for everybody else, staff too: an admin follows
+  // the seller rules). A listing that is BANNED or HELD fails with
+  // FAILED_PRECONDITION. The delete is not audited.
   rpc DeleteListing(DeleteListingRequest) returns (DeleteListingResponse);
   // GetImageUploadUrl generates a presigned URL to upload a product image. The
   // content type must be image/jpeg, image/png, image/webp or image/gif
@@ -112,8 +112,9 @@ service ListingService {
   rpc ListBundlesBySeller(ListBundlesBySellerRequest) returns (ListBundlesBySellerResponse);
 
   // ── Moderation ──
-  // ModerateListing is admin-only (scope admin; UNAUTHENTICATED without a
-  // session, PERMISSION_DENIED for non-admin callers). The listing.moderate
+  // ModerateListing needs a user with the staff permission moderation.decide
+  // (UNAUTHENTICATED without a session, PERMISSION_DENIED for every other
+  // caller, the scope admin alone included). The listing.moderate
   // audit entry is written first; if the audit store is down the call fails
   // UNAVAILABLE with no change. INVALID_ARGUMENT for an empty listing_id, an
   // UNSPECIFIED decision, a missing reason on REJECT or BAN, a reason that is
@@ -123,8 +124,9 @@ service ListingService {
   // PENDING_REVIEW or PUBLISHED; nothing from DRAFT, HELD, REJECTED or BANNED.
   // Emits ListingChanged(UPDATED) without the note or screen flags.
   rpc ModerateListing(ModerateListingRequest) returns (ModerateListingResponse);
-  // ListModerationQueue is admin-only (scope admin; UNAUTHENTICATED without a
-  // session, PERMISSION_DENIED for non-admin callers). Lists PENDING_REVIEW
+  // ListModerationQueue needs a user with the staff permission moderation.view
+  // (UNAUTHENTICATED without a session, PERMISSION_DENIED for every other
+  // caller, the scope admin alone included). Lists PENDING_REVIEW
   // listings, oldest first. It is a read and not audited.
   rpc ListModerationQueue(ListModerationQueueRequest) returns (ListModerationQueueResponse);
 }
@@ -256,9 +258,10 @@ message ListModerationQueueResponse {
   platform.common.v1.PageResponse page = 2;
 }
 
-// ModerationInfo is the admin/seller-visible moderation outcome of a listing.
+// ModerationInfo is the staff/seller-visible moderation outcome of a listing.
 // It is server-owned: ignored on writes.
-// The note is for the owner and admin only and flags are for admin only; the
+// The note is for the owner, users with moderation.view and services; flags are
+// for users with moderation.view and services, not for the owner; the
 // ListingChanged event carries ModerationInfo with no note and no flags.
 // A decision takes reason and note from the moderation RPC; note is at
 // most 500 characters.

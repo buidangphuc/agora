@@ -151,7 +151,7 @@ func TestTrustContract_SellerCannotSetServerOwnedFields(t *testing.T) {
 	tcCheck(t, "UpdateListing", update, "FAILED_PRECONDITION", "BANNED or HELD")
 	pool := create + " " + update + " " + del
 	tcCheck(t, "write RPCs", pool, "cannot publish past the screen", "undo a rejection",
-		"an admin follows the seller rules", "only the owner", "not audited", "PERMISSION_DENIED")
+		"an admin follows the seller rules", "Only the owner", "not audited", "PERMISSION_DENIED")
 }
 
 var listingExisting = map[string][2]string{
