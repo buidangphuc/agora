@@ -257,6 +257,22 @@ features:
       unit:
         - "contexts/catalog/listing/internal/rpc/listing_shop_pg_test.go::TestEveryListingChangedNamesTheShop"
     notes: "VERIFIED BY the tests above; the e2e of step S4 covers the flow."
+  - id: listing.shop-id-resend
+    title: "Search shop: Every listing is sent again"
+    persona: seller
+    priority: P1
+    summary: "Scenario of change shop-on-orders-search."
+    entry_route: "/sell"
+    services: [listing]
+    acceptance:
+      - "Search shop: Every listing is sent again"
+    tags: [shop]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/store/resend_listings_pg_test.go::TestResendSendsEveryListing"
+        - "contexts/catalog/listing/internal/store/resend_listings_pg_test.go::TestAChangeDuringTheResendWinsOverTheSnapshot"
+    notes: "VERIFIED BY the tests above: an operator command with no route."
   - id: shop-selling-rules.selling-rule-publish-and-close-at-the-same-moment
     title: "Selling rule: Publish and close at the same moment"
     persona: seller

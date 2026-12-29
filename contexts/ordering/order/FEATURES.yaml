@@ -6126,18 +6126,18 @@ features:
     priority: P1
     summary: "Scenario of change shop-on-orders-search."
     entry_route: /checkout
-    services: [order]
+    services: [order, listing, gateway]
     preconditions:
       login: buyer
       data: Creates its own shops, listings and cart lines.
     acceptance:
       - "Order shop: Two sellers give two orders"
     tags: [shop]
-    status: not-testable
+    status: automated
+    covered_by: "shop/shop_on_orders_search.feature::Order shop: Two sellers give two orders"
     tests:
       unit:
         - "contexts/ordering/order/internal/rpc/shop_id_test.go::TestOrdersOfTwoSellersNameTheirShops"
-    notes: "VERIFIED BY the tests above; the e2e of step S4 covers the flow."
   - id: order.shop-on-old-cart-line
     title: "Order shop: A line stored before the change"
     persona: buyer

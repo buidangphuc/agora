@@ -4,6 +4,22 @@ repo: engagement
 owner: engagement-team
 
 features:
+  - id: engagement.resent-listing-keeps-feed-order
+    title: "Search shop: A resent listing changes nothing else"
+    persona: buyer
+    priority: P2
+    summary: "Scenario of change shop-on-orders-search."
+    entry_route: /search
+    services: [engagement]
+    acceptance:
+      - "Search shop: A resent listing changes nothing else"
+    tags: [shop]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/store/feed_order_test.go::TestAResentListingDoesNotMoveUpTheFeed"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
   - id: engagement.favorites
     title: Favorite / unfavorite a listing
     persona: buyer
