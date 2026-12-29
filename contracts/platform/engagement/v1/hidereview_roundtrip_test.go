@@ -195,15 +195,15 @@ func TestHideReview_DocComment_Scenarios_ErrorContractAndDistinctAuthzCodes(t *t
 	}
 	lc := strings.ToLower(c)
 	for _, w := range []string{
-		"admin-only", "Unauthenticated", "PermissionDenied", "NotFound", "InvalidArgument",
-		"idempotent", "Unavailable", "Internal", "anonymous", "non-admin", "review_id", "500",
+		"review.hide", "Unauthenticated", "PermissionDenied", "NotFound", "InvalidArgument",
+		"idempotent", "Unavailable", "Internal", "anonymous", "admin scope alone", "review_id", "500",
 		"audit", "visible",
 	} {
 		if !strings.Contains(lc, strings.ToLower(w)) {
 			t.Errorf("HideReview comment missing %q; got %q", w, c)
 		}
 	}
-	// Distinct codes: Unauthenticated must be tied to anonymous, PermissionDenied to non-admin.
+	// Distinct codes: Unauthenticated must be tied to anonymous, PermissionDenied to a caller without review.hide.
 	if i, j := strings.Index(c, "Unauthenticated"), strings.Index(c, "PermissionDenied"); i < 0 || j < 0 || i == j {
 		t.Error("Unauthenticated and PermissionDenied must both appear, distinctly")
 	}

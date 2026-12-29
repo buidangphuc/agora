@@ -139,8 +139,8 @@ func TestTrustContract_ReportAdminRPCsAreDocumented(t *testing.T) {
 	fd, _ := tcFile(t, engProto)
 	list := tcRPCComment(t, fd, "EngagementService", "ListReports")
 	res := tcRPCComment(t, fd, "EngagementService", "ResolveReport")
-	tcCheck(t, "ListReports", list, "admin-only", "oldest first", "not audited", "UNSPECIFIED status means all")
-	tcCheck(t, "ResolveReport", res, "admin-only", "report.resolve", "first", "UNAVAILABLE", "no change",
+	tcCheck(t, "ListReports", list, "report.view", "oldest first", "not audited", "UNSPECIFIED status means all")
+	tcCheck(t, "ResolveReport", res, "report.decide", "report.resolve", "first", "UNAVAILABLE", "no change",
 		"ACTIONED or DISMISSED", "INVALID_ARGUMENT", "resolution_note", "1 to 500 characters after trim",
 		"NOT_FOUND", "FAILED_PRECONDITION", "already closed")
 }
@@ -149,7 +149,7 @@ func TestTrustContract_ReportAdminRPCsAreDocumented(t *testing.T) {
 func TestTrustContract_ReporterIdentityIsDocumentedAsAdminOnly(t *testing.T) {
 	fd, _ := tcFile(t, engProto)
 	tcCheck(t, "Report.reporter_id", tcFieldComment(t, fd, "Report", "reporter_id"),
-		"returned to the reporter and to admin only", "never to the reported seller")
+		"returned to the reporter and to staff with report.view only", "never to the reported seller")
 }
 
 // Scenario: Trust contract: Missing audit-first note is caught
