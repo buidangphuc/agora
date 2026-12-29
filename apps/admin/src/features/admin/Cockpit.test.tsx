@@ -298,13 +298,15 @@ describe("CockpitView users link", () => {
 describe("CockpitView moderation links", () => {
   it("shows the moderation links (Moderation UI: Cockpit shows both links)", () => {
     mockFetch(() => new Promise(() => {}));
-    render(<Cockpit
+    render(
+      <Cockpit
         linkListings
         linkReports
         linkUsers
         linkDisputes
         initial={EMPTY}
-      />);
+      />,
+    );
     const listings = screen.getAllByRole("link", {
       name: "Kiểm duyệt tin đăng",
     });

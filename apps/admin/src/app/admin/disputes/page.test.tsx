@@ -31,7 +31,6 @@ vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => ({ success: vi.fn(), error: vi.fn() }),
 }));
 
-
 const admin = {
   id: "u-care",
   name: "Care",
@@ -154,9 +153,7 @@ describe("/admin/disputes", () => {
 
   it("maps gateway PermissionDenied and Unauthenticated on the dispute page (Admin disputes: Gateway refusal and expired session)", async () => {
     vi.mocked(listDisputes).mockResolvedValueOnce({ status: "forbidden" });
-    render(
-      await DisputesPage({ searchParams: Promise.resolve({}) }),
-    );
+    render(await DisputesPage({ searchParams: Promise.resolve({}) }));
     expect(screen.getByText("Không có quyền")).toBeInTheDocument();
     expect(screen.queryByText("Người bán từ chối vô lý")).toBeNull();
     expect(redirect).not.toHaveBeenCalled();
@@ -172,9 +169,7 @@ describe("/admin/disputes", () => {
   });
 
   it("lists OPEN disputes by default (Admin disputes: Default list is OPEN, 20 per page)", async () => {
-    render(
-      await DisputesPage({ searchParams: Promise.resolve({}) }),
-    );
+    render(await DisputesPage({ searchParams: Promise.resolve({}) }));
     expect(listDisputes).toHaveBeenCalledTimes(1);
     expect(vi.mocked(listDisputes).mock.calls[0][0]).toBe("OPEN");
     expect(vi.mocked(listDisputes).mock.calls[0][1] ?? "").toBe("");
@@ -185,7 +180,6 @@ describe("/admin/disputes", () => {
     render(
       await DisputesPage({
         searchParams: Promise.resolve({
-          
           status: "investigating",
           cursor: "c9",
         }),

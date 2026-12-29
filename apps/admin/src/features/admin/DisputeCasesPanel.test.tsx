@@ -91,7 +91,8 @@ describe("DisputeCasesPanel", () => {
       statusText: "Đang điều tra",
     }));
     const { container } = render(
-      <DisputeCasesPanel canDecide
+      <DisputeCasesPanel
+        canDecide
         disputes={rows}
         nextCursor=""
         status="investigating"
@@ -126,7 +127,9 @@ describe("DisputeCasesPanel", () => {
       "href",
       "/admin/disputes?status=open&cursor=c2",
     );
-    rerender(<DisputeCasesPanel canDecide {...base} status="open" nextCursor="" />);
+    rerender(
+      <DisputeCasesPanel canDecide {...base} status="open" nextCursor="" />,
+    );
     expect(screen.queryByRole("link", { name: "Trang sau" })).toBeNull();
   });
 
@@ -137,7 +140,8 @@ describe("DisputeCasesPanel", () => {
 
   it("links only http and https evidence (Admin disputes: Row detail and unsafe evidence URL)", () => {
     const { container } = render(
-      <DisputeCasesPanel canDecide
+      <DisputeCasesPanel
+        canDecide
         {...base}
         disputes={[
           dispute({
@@ -160,7 +164,8 @@ describe("DisputeCasesPanel", () => {
 
   it("renders dispute text as text, not markup (Admin disputes: Row detail and unsafe evidence URL)", () => {
     const { container } = render(
-      <DisputeCasesPanel canDecide
+      <DisputeCasesPanel
+        canDecide
         {...base}
         disputes={[dispute({ reason: "<img src=x onerror=alert(1)>" })]}
       />,
@@ -186,9 +191,7 @@ describe("DisputeCasesPanel", () => {
     render(<DisputeCasesPanel canDecide {...base} />);
     fireEvent.click(screen.getByRole("button", { name: "Bắt đầu điều tra" }));
     await waitFor(() =>
-      expect(nav.push).toHaveBeenCalledWith(
-        "/admin/disputes?dispute=d-1",
-      ),
+      expect(nav.push).toHaveBeenCalledWith("/admin/disputes?dispute=d-1"),
     );
     expect(resolveDisputeAction).toHaveBeenCalledTimes(1);
     expect(resolveDisputeAction).toHaveBeenCalledWith(
@@ -198,7 +201,8 @@ describe("DisputeCasesPanel", () => {
 
   it("offers note, resolve and reject on an investigating dispute (Admin disputes: Start investigating)", () => {
     render(
-      <DisputeCasesPanel canDecide
+      <DisputeCasesPanel
+        canDecide
         {...base}
         disputes={[]}
         detail={investigating()}
@@ -220,7 +224,8 @@ describe("DisputeCasesPanel", () => {
 
   it("offers no action on a closed dispute (Admin disputes: Start investigating)", () => {
     render(
-      <DisputeCasesPanel canDecide
+      <DisputeCasesPanel
+        canDecide
         {...base}
         disputes={[
           dispute({
@@ -245,7 +250,8 @@ describe("DisputeCasesPanel", () => {
 
   it("requires a ruling for a return-linked dispute (Admin disputes: Ruling is required for a return-linked dispute)", () => {
     render(
-      <DisputeCasesPanel canDecide
+      <DisputeCasesPanel
+        canDecide
         {...base}
         disputes={[investigating()]}
         status="investigating"
@@ -268,7 +274,8 @@ describe("DisputeCasesPanel", () => {
       }),
     });
     render(
-      <DisputeCasesPanel canDecide
+      <DisputeCasesPanel
+        canDecide
         {...base}
         disputes={[investigating()]}
         status="investigating"
@@ -296,9 +303,7 @@ describe("DisputeCasesPanel", () => {
       ruling: "BUYER_FAVOUR",
     });
     await waitFor(() =>
-      expect(nav.push).toHaveBeenCalledWith(
-        "/admin/disputes?dispute=d-1",
-      ),
+      expect(nav.push).toHaveBeenCalledWith("/admin/disputes?dispute=d-1"),
     );
   });
 
@@ -308,7 +313,8 @@ describe("DisputeCasesPanel", () => {
       data: dispute({ status: "RESOLVED", statusText: "Đã giải quyết" }),
     });
     render(
-      <DisputeCasesPanel canDecide
+      <DisputeCasesPanel
+        canDecide
         {...base}
         disputes={[investigating({ returnId: "" })]}
         status="investigating"
@@ -356,7 +362,8 @@ describe("DisputeCasesPanel", () => {
       }),
     );
     render(
-      <DisputeCasesPanel canDecide
+      <DisputeCasesPanel
+        canDecide
         {...base}
         disputes={[investigating()]}
         status="investigating"
@@ -377,7 +384,8 @@ describe("DisputeCasesPanel", () => {
 describe("DisputeCasesPanel accessibility", () => {
   it("open disputes and the confirmation of a ruling have no axe violations", async () => {
     render(
-      <DisputeCasesPanel canDecide
+      <DisputeCasesPanel
+        canDecide
         disputes={[investigating(), investigating({ id: "d-2" })]}
         nextCursor="c1"
         status="investigating"

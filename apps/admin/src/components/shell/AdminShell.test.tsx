@@ -14,6 +14,7 @@ const OWNER = [
   "user.view",
   "payout.view",
   "refund.view",
+  "dispute.view",
   "payment.view",
   "wallet.view",
   "xu.view",

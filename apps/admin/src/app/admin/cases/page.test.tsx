@@ -51,9 +51,7 @@ beforeEach(() => {
 
 describe("CasesPage", () => {
   it("leads the old flags tab to its own page", async () => {
-    render(
-      await CasesPage({ searchParams: Promise.resolve({}) }),
-    );
+    render(await CasesPage({ searchParams: Promise.resolve({}) }));
     expect(screen.queryByRole("link", { name: "Hoàn tiền COD" })).toBeNull();
     await CasesPage({ searchParams: Promise.resolve({ tab: "cod" }) });
     expect(redirect).toHaveBeenCalledWith("/admin/cod-flags");
@@ -82,7 +80,9 @@ describe("CasesPage", () => {
   it("opens the held rewards without a tab and draws no tab strip", async () => {
     render(await CasesPage({ searchParams: Promise.resolve({}) }));
     expect(listHeldRewards).toHaveBeenCalledWith("HELD", "");
-    expect(screen.queryByRole("navigation")).toBeNull();
+    expect(
+      screen.queryByRole("navigation", { name: "Hồ sơ cần xử lý" }),
+    ).toBeNull();
     expect(screen.queryByRole("link", { name: "Khiếu nại" })).toBeNull();
     expect(
       screen.queryByRole("link", { name: "Xác minh người bán" }),

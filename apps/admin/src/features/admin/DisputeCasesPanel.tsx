@@ -5,6 +5,7 @@ import NextLink from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { customerHref } from "@/domain/customer";
 import { formatVnSeconds } from "@/domain/dateTime";
 import { resolveDisputeAction } from "@/features/dispute/actions";
 import {
@@ -51,12 +52,18 @@ function isSafeUrl(u: string): boolean {
   }
 }
 
+function Party({ id, linked }: { id: string; linked: boolean }) {
+  return linked ? <Link href={customerHref(id)}>{id}</Link> : <>{id}</>;
+}
+
 function DisputeCard({
   dispute,
   detail,
+  canDecide,
 }: {
   dispute: ViewDispute;
   detail: boolean;
+  canDecide: boolean;
 }) {
   const router = useRouter();
   const [note, setNote] = useState(dispute.resolution);
@@ -64,7 +71,7 @@ function DisputeCard({
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState("");
   const { isRunning: pending, run } = useAsyncAction();
-  const actions = allowedDisputeActions(dispute);
+  const actions = canDecide ? allowedDisputeActions(dispute) : [];
   const withRuling = needsRuling(dispute);
   const noteId = `note-${dispute.id}${detail ? "-detail" : ""}`;
   const rulingId = `ruling-${dispute.id}${detail ? "-detail" : ""}`;
@@ -87,7 +94,7 @@ function DisputeCard({
     if (!result.ok) return;
     const res = result.value;
     if (res.ok) {
-      router.push(`/admin/cases?tab=disputes&dispute=${dispute.id}`);
+      router.push(`/admin/disputes?dispute=${dispute.id}`);
     } else {
       setError(res.error);
       setConfirming(false);
@@ -113,8 +120,12 @@ function DisputeCard({
     <li className="rounded border p-3 text-sm">
       <div className="flex flex-wrap gap-x-4 gap-y-1">
         <span>Đơn: {dispute.orderId}</span>
-        <span>Người khiếu nại: {dispute.claimantId}</span>
-        <span>Bên bị khiếu nại: {dispute.defendantId}</span>
+        <span>
+          Người khiếu nại: <Party id={dispute.claimantId} linked={detail} />
+        </span>
+        <span>
+          Bên bị khiếu nại: <Party id={dispute.defendantId} linked={detail} />
+        </span>
         <span>{formatVnSeconds(dispute.createdAt)}</span>
         {detail ? (
           <span>{`Trạng thái: ${dispute.statusText}`}</span>
@@ -230,11 +241,13 @@ export function DisputeCasesPanel({
   nextCursor,
   status,
   detail,
+  canDecide,
 }: {
   disputes: ViewDispute[];
   nextCursor: string;
   status: DisputeFilter;
   detail?: ViewDispute;
+  canDecide: boolean;
 }) {
   return (
     <div className="mx-auto max-w-6xl p-6">
@@ -244,7 +257,7 @@ export function DisputeCasesPanel({
         {FILTERS.map(([s, label]) => (
           <NextLink
             key={s}
-            href={`/admin/cases?tab=disputes&status=${s}`}
+            href={`/admin/disputes?status=${s}`}
             aria-current={s === status ? "true" : undefined}
             className={s === status ? "font-semibold" : "text-text-secondary"}
           >
@@ -258,6 +271,7 @@ export function DisputeCasesPanel({
             key={`detail-${detail.id}-${detail.status}`}
             dispute={detail}
             detail
+            canDecide={canDecide}
           />
         </ul>
       ) : null}
@@ -274,6 +288,7 @@ export function DisputeCasesPanel({
               key={`${d.id}-${d.status}`}
               dispute={d}
               detail={false}
+              canDecide={canDecide}
             />
           ))}
         </ul>
@@ -281,7 +296,7 @@ export function DisputeCasesPanel({
       {nextCursor ? (
         <span className="mt-4 inline-block text-sm text-text-secondary">
           <Link
-            href={`/admin/cases?tab=disputes&status=${status}&cursor=${encodeURIComponent(nextCursor)}`}
+            href={`/admin/disputes?status=${status}&cursor=${encodeURIComponent(nextCursor)}`}
             variant="subtle"
           >
             Trang sau

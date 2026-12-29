@@ -100,6 +100,7 @@ export default async function CockpitPage(props?: {
         linkListings={principal.scopes.includes("moderation.view")}
         linkReports={principal.scopes.includes("report.view")}
         linkUsers={principal.scopes.includes("user.view")}
+        linkDisputes={principal.scopes.includes("dispute.view")}
       />
       <InsightsSection
         insights={insights}

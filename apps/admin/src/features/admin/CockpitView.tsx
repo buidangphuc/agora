@@ -95,6 +95,7 @@ export function CockpitView({
   linkListings,
   linkReports,
   linkUsers,
+  linkDisputes,
 }: {
   data: CockpitData | null;
   status: CockpitStatus;
@@ -102,6 +103,7 @@ export function CockpitView({
   linkListings: boolean;
   linkReports: boolean;
   linkUsers: boolean;
+  linkDisputes?: boolean;
 }) {
   const loaded = status !== "loading";
   const promUp = data?.prometheus_available !== false && data !== null;
@@ -157,8 +159,13 @@ export function CockpitView({
               Báo cáo vi phạm
             </Link>
           ) : null}
+          {linkDisputes ? (
+            <Link href="/admin/disputes" variant="secondary" size="sm">
+              Khiếu nại
+            </Link>
+          ) : null}
           <Link href="/admin/cases" variant="secondary" size="sm">
-            Hộp thư vụ việc
+            Thưởng giới thiệu
           </Link>
           <Link
             href={JAEGER_URL}
