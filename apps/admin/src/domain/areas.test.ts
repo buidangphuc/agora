@@ -31,6 +31,14 @@ const owner = [
   "kyc.decide",
   "user.view",
   "user.set_status",
+  "payout.view",
+  "payout.decide",
+  "refund.view",
+  "refund.decide",
+  "payment.view",
+  "payment.refund",
+  "wallet.view",
+  "xu.view",
 ];
 
 const hrefs = (scopes: string[]) =>
@@ -83,6 +91,27 @@ describe("the areas of the admin app", () => {
     expect(guardPath("/admin/users", ["admin"])).toBe("deny");
   });
 
+  it("each finance member sees one page", () => {
+    const pages = [
+      ["payout.view", "/admin/payouts", "Yêu cầu rút tiền"],
+      ["refund.view", "/admin/payouts/refunds", "Hoàn tiền"],
+      ["payment.view", "/admin/payments", "Tra cứu thanh toán"],
+      ["wallet.view", "/admin/wallets", "Ví người bán"],
+      ["xu.view", "/admin/xu", "Xu của người mua"],
+    ] as const;
+    for (const [permission, path, label] of pages) {
+      const member = [...VISITOR, permission];
+      expect(hrefs(member)).toEqual([path]);
+      expect(startPageFor(member)).toBe(path);
+      expect(menuFor(member)[0]?.area).toBe("Tài chính");
+      expect(menuFor(member)[0]?.pages[0]?.label).toBe(label);
+      expect(guardPath(path, member)).toBe("allow");
+      for (const [, other] of pages) {
+        if (other !== path) expect(guardPath(other, member)).toBe("deny");
+      }
+    }
+  });
+
   it("the owner sees every area", () => {
     expect([...hrefs(owner)].sort()).toEqual(
       [
@@ -94,6 +123,10 @@ describe("the areas of the admin app", () => {
         "/admin/returns",
         "/admin/cod-flags",
         "/admin/payouts",
+        "/admin/payouts/refunds",
+        "/admin/payments",
+        "/admin/wallets",
+        "/admin/xu",
         "/admin/kyc",
         "/admin/users",
         "/admin/audit",

@@ -54,21 +54,20 @@ beforeEach(() => {
     vouchers: [voucher],
     nextCursor: "c2",
   });
-  vi.mocked(getXuLiability).mockResolvedValue({
-    open: 1204520,
-    expiring: 300,
-    earned: [
-      { source: "CHECK_IN", amount: 200 },
-      { source: "REFERRAL", amount: 40000 },
-    ],
-    held: 1500,
-    spent: 98000,
-    returned: 7600,
-    expired: 540,
-  });
 });
 
 describe("VouchersPage", () => {
+  it("loads no xu", async () => {
+    vi.mocked(getPrincipal).mockReturnValue({
+      ...admin,
+      scopes: [...admin.scopes, "xu.view"],
+    });
+    render(await page());
+    expect(getXuLiability).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("xu-liability")).toBeNull();
+    expect(screen.queryByText("Xu của người mua")).toBeNull();
+  });
+
   it("lists platform vouchers with their real state and links", async () => {
     render(await page({ cursor: "c1" }));
     expect(listPlatformVouchers).toHaveBeenCalledWith("c1");
@@ -162,43 +161,5 @@ describe("VouchersPage", () => {
     expect(
       screen.getByText("Gateway từ chối quyền admin cho phiên đăng nhập này."),
     ).toBeInTheDocument();
-  });
-});
-
-describe("VouchersPage xu card", () => {
-  it("shows open xu, xu that expire soon and xu earned by source", async () => {
-    render(await page());
-    const card = screen.getByTestId("xu-liability");
-    for (const text of [
-      "1.204.520 xu",
-      "300 xu",
-      "Điểm danh",
-      "200 xu",
-      "Giới thiệu bạn bè",
-      "40.000 xu",
-    ]) {
-      expect(card).toHaveTextContent(text);
-    }
-  });
-
-  it("shows the xu held, spent, returned and expired", async () => {
-    render(await page());
-    const card = screen.getByTestId("xu-liability");
-    for (const text of [
-      "Đang giữ cho đơn chưa đặt xong1.500 xu",
-      "Đã dùng trong 30 ngày qua98.000 xu",
-      "Đã hoàn trong 30 ngày qua7.600 xu",
-      "Đã hết hạn trong 30 ngày qua540 xu",
-    ]) {
-      expect(card).toHaveTextContent(text);
-    }
-  });
-
-  it("says that the xu could not be read and shows no zero", async () => {
-    vi.mocked(getXuLiability).mockResolvedValue(null);
-    render(await page());
-    const card = screen.getByTestId("xu-liability");
-    expect(card).toHaveTextContent("Chưa tải được số xu");
-    expect(card).not.toHaveTextContent("0 xu");
   });
 });

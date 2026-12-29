@@ -35,7 +35,16 @@ const row = (over: Partial<ProviderRefundRow> = {}): ProviderRefundRow => ({
   ...over,
 });
 const show = (rows: ProviderRefundRow[], extra = {}) =>
-  render(<RefundsView rows={rows} nextCursor="" filter="failed" {...extra} />);
+  render(
+    <RefundsView
+      rows={rows}
+      nextCursor=""
+      filter="failed"
+      canDecide
+      canPayouts
+      {...extra}
+    />,
+  );
 const press = (name: string) =>
   act(async () => {
     fireEvent.click(screen.getByRole("button", { name }));
@@ -44,6 +53,12 @@ const press = (name: string) =>
 beforeEach(() => vi.clearAllMocks());
 
 describe("RefundsView", () => {
+  it("draws no decision without refund.decide", () => {
+    show([row()], { canDecide: false, canPayouts: false });
+    expect(screen.queryAllByRole("button")).toEqual([]);
+    expect(screen.queryByRole("link", { name: "Rút tiền" })).toBeNull();
+  });
+
   it("lists failed and unmatched money and offers a decision only on a failed one", async () => {
     const { container } = show([
       row(),

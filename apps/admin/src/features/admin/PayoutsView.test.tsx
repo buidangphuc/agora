@@ -49,12 +49,42 @@ const show = (rows: PayoutRow[], extra = {}) =>
       nextCursor=""
       status="PENDING"
       linkUsers
+      linkWallets
+      canDecide
+      canRefunds
       {...extra}
     />,
   );
 
 const button = (name: string) => screen.getByRole("button", { name });
 const press = (name: string) => fireEvent.click(button(name));
+
+describe("PayoutsView permissions", () => {
+  it("draws no decision without payout.decide", () => {
+    show([row()], { canDecide: false });
+    expect(screen.queryAllByRole("button")).toEqual([]);
+    expect(
+      screen.queryByRole("columnheader", { name: "Thao tác" }),
+    ).toBeNull();
+  });
+
+  it("links the seller to the wallet only with wallet.view", () => {
+    show([row()]);
+    expect(screen.getByRole("link", { name: "seller-1" })).toHaveAttribute(
+      "href",
+      "/admin/wallets?seller=seller-1",
+    );
+    cleanup();
+    show([row()], { linkWallets: false });
+    expect(screen.queryByRole("link", { name: "seller-1" })).toBeNull();
+  });
+
+  it("shows the refunds tab only with refund.view", () => {
+    show([row()], { canRefunds: false });
+    expect(screen.getByRole("link", { name: "Rút tiền" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Hoàn tiền" })).toBeNull();
+  });
+});
 
 describe("PayoutsView list", () => {
   it("lists the payouts in the given order with a masked account number", () => {

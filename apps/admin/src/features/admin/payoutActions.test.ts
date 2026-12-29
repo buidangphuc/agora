@@ -20,12 +20,22 @@ beforeEach(() => {
   vi.mocked(getPrincipal).mockReturnValue({
     id: "a1",
     name: "root",
-    scopes: ["admin"],
+    scopes: ["payout.decide"],
   });
   vi.mocked(resolvePayout).mockResolvedValue("ok");
 });
 
 describe("payout actions", () => {
+  it("asks for payout.decide", async () => {
+    vi.mocked(getPrincipal).mockReturnValue({
+      id: "u1",
+      name: "b",
+      scopes: ["payout.view", "admin"],
+    });
+    expect((await completePayoutAction("p1")).ok).toBe(false);
+    expect(resolvePayout).not.toHaveBeenCalled();
+  });
+
   it("completes a payout and reloads the list", async () => {
     expect(await completePayoutAction("p1")).toEqual({
       ok: true,
@@ -63,7 +73,7 @@ describe("payout actions", () => {
     expect(resolvePayout).not.toHaveBeenCalled();
   });
 
-  it("refuses a caller without the admin scope", async () => {
+  it("refuses a caller without the permission", async () => {
     vi.mocked(getPrincipal).mockReturnValue({
       id: "u1",
       name: "b",
