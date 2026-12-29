@@ -148,7 +148,8 @@ func (f *reviewFixture) stillVisible(ctx context.Context, t *testing.T, id strin
 }
 
 func adminCtxAs(id string) context.Context {
-	return principalCtx(id, auth.TypeUser, append(append([]string{}, userScopes...), "admin")...)
+	scopes := append(append([]string{}, userScopes...), "admin")
+	return principalCtx(id, auth.TypeUser, append(scopes, reportAndReviewNames...)...)
 }
 
 // ── HideReview ──

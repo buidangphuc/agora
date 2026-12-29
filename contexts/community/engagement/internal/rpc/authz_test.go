@@ -24,7 +24,7 @@ func userCtx(id string) context.Context {
 }
 
 func adminCtx() context.Context {
-	return principalCtx("admin-1", auth.TypeUser, append(append([]string{}, userScopes...), "admin")...)
+	return adminCtxAs("admin-1")
 }
 
 func anonCtx() context.Context {
