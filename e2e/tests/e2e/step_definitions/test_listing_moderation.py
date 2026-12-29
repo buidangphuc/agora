@@ -83,7 +83,7 @@ def _search_hits(query: str) -> list[str]:
 def _cleanup(world: World, listing_id: str) -> None:
     def run() -> None:
         try:
-            s.post(LISTING + "DeleteListing", {"id": listing_id}, _x(world)["mod_admin"])
+            s.post(LISTING + "DeleteListing", {"id": listing_id}, _x(world)["mod_seller"])
         except Exception:  # best effort: a banned listing may refuse deletes
             pass
 

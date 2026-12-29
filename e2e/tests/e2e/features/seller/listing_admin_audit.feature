@@ -1,15 +1,11 @@
 @seller
-Feature: Admin listing edits are audited
-  An admin who edits or deletes a seller's listing leaves one audit event per action.
+Feature: Only the owner edits or deletes a listing
+  Staff take a listing down through moderation; no account edits or deletes the listing of a seller
+  (change moderation-rights).
 
-  Scenario: Listing audit: Admin update and delete are audited end to end
-    Given a seller owns a listing for the admin audit check
-    When the owner renames the listing to "Owner renamed"
-    Then the update succeeded and the listing has title "Owner renamed"
+  Scenario: Owner only: An admin cannot edit or delete the listing of a seller
+    Given a seller owns a listing that the admin does not
+    When the marketplace owner sends an update and a delete for that listing through the gateway
+    Then both calls answer HTTP 403
+    And the listing is unchanged
     And the audit log holds no event for the listing
-    When the seeded admin sends status rejected through UpdateListing
-    Then the update succeeded and the listing keeps its stored status
-    And the audit log holds exactly one "listing.admin_update" event for the listing by the admin with the seller id and the stored status
-    When the seeded admin deletes the listing through the gateway
-    Then the delete succeeded and the listing is gone
-    And the audit log holds exactly one "listing.admin_delete" event for the listing by the admin with the seller id

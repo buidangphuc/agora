@@ -125,7 +125,7 @@ def _create(world: World, token: str, title: str) -> str:
 
     def cleanup() -> None:
         try:
-            s.post(LISTING + "DeleteListing", {"id": listing_id}, _x(world)["admin_token"])
+            s.post(LISTING + "DeleteListing", {"id": listing_id}, token)
         except Exception:  # best effort: a banned listing may refuse deletes
             pass
 
