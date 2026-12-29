@@ -23,7 +23,7 @@ Payouts, refunds, wallets and payments all need the scope `admin`, so nobody can
 ## Impact
 
 Contract: comments of the RPCs and the permission catalogue; no message changes. No migration. Release order: `identity`, then `payment growth edge admin`; the owner signs in again after `identity`.
-Archive `staff-groups-voucher-team`, `staff-management`, `order-team-rights`, `kyc-user-rights`, `provider-refunds` and `banned-seller-money` before this change.
+Archive `staff-groups-voucher-team`, `staff-management`, `order-team-rights`, `kyc-user-rights`, `provider-refunds`, `banned-seller-money`, `payment-provider-flow` and `checkout-xu-ui` before this change.
 
 ## Non-goals
 

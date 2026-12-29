@@ -22,4 +22,4 @@
 #### Scenario: Refund tab: a caller without the admin scope sees nothing
 - **WHEN** a signed-in user without the scope `admin`, or a guest, opens the tab
 - **THEN** the page shows that an admin is needed, or goes to the login, and no refund is read
-- **VERIFIED BY**: `apps/admin/src/app/admin/payouts/refunds/page.test.tsx` `lists nothing without the admin scope or a session`
+- **VERIFIED BY**: `apps/admin/src/app/admin/payouts/refunds/page.test.tsx` `lists nothing without refund.view or a session`

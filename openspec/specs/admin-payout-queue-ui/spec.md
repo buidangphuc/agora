@@ -47,4 +47,4 @@ The admin app SHALL have the page `/admin/payouts` and the menu item "Yêu cầu
 #### Scenario: Payout queue: A caller without the admin scope sees no payout
 - **WHEN** a signed-in user without the scope `admin` opens `/admin/payouts`
 - **THEN** the page shows "Không có quyền" and `ListPayouts` is not called
-- **VERIFIED BY**: `apps/admin/src/app/admin/layout.test.tsx` `shows Không có quyền to a signed-in user without the admin scope`, `apps/admin/src/app/admin/payouts/page.test.tsx` `does not list payouts without the admin scope`
+- **VERIFIED BY**: `apps/admin/src/app/admin/layout.test.tsx` `shows Không có quyền to a signed-in user without the admin scope`, `apps/admin/src/app/admin/payouts/page.test.tsx` `does not list payouts without payout.view`

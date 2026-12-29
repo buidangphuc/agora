@@ -6,6 +6,7 @@ import VoucherDetailPage from "@/app/admin/vouchers/[code]/page";
 import VouchersPage from "@/app/admin/vouchers/page";
 import { getPrincipal, getToken } from "@/lib/gateway/session";
 import { getVoucher, listPlatformVouchers } from "@/lib/gateway/vouchers";
+import { getXuLiability } from "@/lib/gateway/xu";
 
 vi.mock("next/navigation", () => ({
   redirect: vi.fn(),
@@ -16,6 +17,7 @@ vi.mock("@/lib/gateway/session", () => ({
   getPrincipal: vi.fn(),
   getToken: vi.fn(),
 }));
+vi.mock("@/lib/gateway/xu", () => ({ getXuLiability: vi.fn() }));
 vi.mock("@/lib/gateway/vouchers", () => ({
   getVoucher: vi.fn(),
   listPlatformVouchers: vi.fn(),
@@ -75,6 +77,13 @@ beforeEach(() => {
 });
 
 describe("voucher pages with voucher.view only", () => {
+  it("the voucher page draws and requests no xu", async () => {
+    as("voucher.view", "voucher.edit", "xu.view");
+    await list();
+    expect(getXuLiability).not.toHaveBeenCalled();
+    expect(screen.queryByText(/xu/i)).toBeNull();
+  });
+
   it("a viewer sees no control", async () => {
     as("voucher.view");
     const first = await list();

@@ -2310,6 +2310,25 @@ features:
         - "contexts/payment/payment/internal/rpc/refund_audit_test.go::TestSellerRefundWritesNoAudit"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: payment.finance-rights-refund-audit-id-seller-refund-writes-no-audit-event
+    title: "Refund audit id: Seller refund writes no audit event"
+    persona: seller
+    priority: P1
+    summary: "Refund audit id: Seller refund writes no audit event (change finance-rights)"
+    entry_route: /seller/analytics
+    services: [payment]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the order's seller (without `payment.refund`) refunds with refund_id \"rf-1\""
+      - "Then the refund succeeds and zero audit events are written"
+    tags: [fintech, security]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/refund_audit_test.go::TestSellerRefundWritesNoAuditEvent"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: payment.praa-seller-refund-succeeds-while-audit-is-down
     title: "Seller refund succeeds while audit is down"
     persona: admin
