@@ -6,7 +6,7 @@
 
 #### Scenario: Order shop: The cart names the shop
 - **WHEN** a buyer adds a product and a bundle
-- **THEN** every cart line carries the shop of its listing
+- **THEN** every cart line carries the shop of its listing, not the shop of an earlier add
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/shop_id_test.go` `TestCartLinesNameTheShop`
 
 ### Requirement: An order names the shop that sells

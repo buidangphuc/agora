@@ -11,7 +11,7 @@
 
 #### Scenario: Listing shop: A sent shop is ignored
 - **WHEN** a seller creates and updates a listing with the shop id of somebody else
-- **THEN** the listing keeps the shop of the seller
+- **THEN** the sent id is not stored and the listing keeps the shop of the seller
 - **VERIFIED BY**: `contexts/catalog/listing/internal/rpc/listing_shop_pg_test.go` `TestASentShopIsIgnored`
 
 #### Scenario: Listing shop: Every change event names the shop

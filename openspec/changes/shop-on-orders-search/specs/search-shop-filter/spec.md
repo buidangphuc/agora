@@ -6,7 +6,7 @@
 
 #### Scenario: Search shop: Filter by shop
 - **WHEN** two shops have published products with the same words and a search names one shop
-- **THEN** only the products of that shop are returned
+- **THEN** only the products of that shop are returned, not those of the other shop
 - **VERIFIED BY**: `contexts/catalog/search/internal/index/shop_filter_test.go` `TestSearchFiltersByShop`
 
 #### Scenario: Search shop: Every listing is sent again
