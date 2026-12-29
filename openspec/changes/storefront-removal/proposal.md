@@ -22,7 +22,7 @@ The shop has been the only source of name, slug, look and featured products sinc
 
 `contracts`, `listing`, `shop`, `identity` (comment and tests of the scope), `gateway`, generated clients. The screens already read `shop` and `ListFeaturedListings`.
 Release: `catalog edge shop` with every context whose contract check needs it, in one call. In `dev` no listing and no bundle lacks a shop (523 and 4 rows, counted on 2026-12-29). `staging` still holds listings without a shop from an older release: its data is reset before it gets this release.
-Archive `shop-service`, `shop-on-listings` and `shop-rules` before this change.
+Archive `shop-service`, `erased-seller-create-guard`, `first-shop-name`, `shop-on-listings` and `shop-rules`, in this order, before this change.
 
 ## Non-goals
 
