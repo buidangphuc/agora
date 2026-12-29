@@ -97,6 +97,28 @@ describe("admin middleware and the areas", () => {
     );
   });
 
+  it("leads the old dispute tab to its page", async () => {
+    const scopes = [...VISITOR, "dispute.view"];
+    const moved = async (path: string) => {
+      const res = await middleware(reqAt(path, scopes));
+      const to = new URL(res.headers.get("location") ?? "http://none");
+      expect(await outcome(to.pathname, scopes)).toBe("pass");
+      return `${to.pathname}${to.search}`;
+    };
+    expect(
+      await moved("/admin/cases?tab=disputes&status=resolved&cursor=c3"),
+    ).toBe("/admin/disputes?status=resolved&cursor=c3");
+    expect(await moved("/admin/cases?tab=disputes&dispute=d1&x=1")).toBe(
+      "/admin/disputes?dispute=d1",
+    );
+    expect(await moved("/admin/cases?dispute=d1")).toBe(
+      "/admin/disputes?dispute=d1",
+    );
+    const owner = [...VISITOR, "admin"];
+    const stay = await middleware(reqAt("/admin/cases", owner));
+    expect(stay.headers.get("location")).toBeNull();
+  });
+
   it("a member without a group is told so", async () => {
     expect(await outcome("/", VISITOR)).toBe("/no-permission");
     expect(await outcome("/admin/vouchers", VISITOR)).toBe("/no-permission");

@@ -41,6 +41,7 @@ describe("AdminShell", () => {
       "/admin/listings",
       "/admin/reports",
       "/admin/reviews",
+      "/admin/disputes",
       "/admin/cases",
       "/admin/payouts",
       "/admin/payouts/refunds",
