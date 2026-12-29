@@ -1,7 +1,7 @@
 # storefront-customisation Specification
 
 ## Purpose
-Defines how `listing` validates the storefront fields written by `ListingService.UpsertStorefront` (banner, tagline, featured listings, theme) so only safe, owner-scoped values reach the public shop page.
+Defines which listings a shop can feature: how many, whose, and in which order.
 
 ## Requirements
 
