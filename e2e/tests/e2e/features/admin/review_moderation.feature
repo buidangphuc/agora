@@ -1,6 +1,6 @@
 @admin
 Feature: Review moderation in the admin app (admin-review-moderation)
-  An admin reaches the reviews of a reported listing from the cases inbox and hides one with a reason.
+  An admin reaches the reviews of a reported listing from the report page and hides one with a reason.
   The buyer sees the outcome on the product page. Reviews come from completed orders and the report
   from a buyer, all through the gateway.
 
