@@ -29,6 +29,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       base: ${{ steps.plan.outputs.base }}
+      repo: ${{ steps.plan.outputs.repo }}
       go: ${{ steps.plan.outputs.go }}
       python: ${{ steps.plan.outputs.python }}
       web: ${{ steps.plan.outputs.web }}
@@ -47,6 +48,20 @@ jobs:
           cat /tmp/plan >> "$GITHUB_OUTPUT"
       - name: no secret in what is new
         run: gitleaks git --no-banner --redact --config .gitleaks.toml --log-opts="${{ steps.plan.outputs.base }}..HEAD" .
+
+  repo:
+    needs: plan
+    if: needs.plan.outputs.repo != ''
+    runs-on: clean
+    container:
+      image: agora-ci-apps:local
+      volumes: ["agora-ci-cache:/cache"]
+    timeout-minutes: 10
+    steps:
+      - name: check out
+        run: bash -euc "$FETCH"
+      - name: check
+        run: python3 tools/ci/parts.py repo --base ${{ needs.plan.outputs.base }}
 
   go:
     needs: plan
@@ -91,7 +106,7 @@ jobs:
         run: python3 tools/ci/parts.py run --base ${{ needs.plan.outputs.base }} web ${{ needs.plan.outputs.web }} --compile "${{ needs.plan.outputs.compile_web }}"
 
   build:
-    needs: [plan, go, python, web]
+    needs: [plan, repo, go, python, web]
     if: ${{ !failure() && !cancelled() && gitea.ref_name == 'main' }}
     runs-on: mac
     timeout-minutes: 180

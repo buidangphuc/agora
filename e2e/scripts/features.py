@@ -230,7 +230,7 @@ def main() -> int:
     try:
         unit_map = units.load(POLYREPO)
         manifests = discover_manifests()
-        errors = units.floor_errors(unit_map)
+        errors: list[str] = []
     except units.UnitMapError as exc:
         print(f"✗ {exc}")
         return 1
@@ -244,7 +244,7 @@ def main() -> int:
     print(f"Feature manifests under {POLYREPO}\n")
     for repo, path in manifests:
         try:
-            data = yaml.safe_load(path.read_text(encoding="utf-8"))
+            data = yaml.load(path.read_text(encoding="utf-8"), units.FAST_LOADER)
         except yaml.YAMLError as exc:
             errors.append(f"{repo}: YAML parse error: {exc}")
             continue

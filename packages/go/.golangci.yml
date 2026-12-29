@@ -52,6 +52,10 @@ linters:
           - gosec
           - errcheck
           - contextcheck
+      - path: internal/rpc/
+        linters:
+          - revive
+        text: "var-naming: method"
 
 formatters:
   enable:

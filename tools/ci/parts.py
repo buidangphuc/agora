@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The CI of each part (plans/ci-box): `plan` names the parts that a branch changed, `run` checks them in the job container."""
+"""The CI: `plan` names the parts that a branch changed, `run` checks them and `repo` checks the whole repository, in a job container."""
 import argparse
 import json
 import os
@@ -15,12 +15,13 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 GITEA = "http://agora-gitea:3000/api/v1/repos/ci/agora"
 KINDS = ("go", "python", "web")
-CHECK = re.compile(r"^ci / (plan|go|python|web) \(push\)$")
+CHECK = re.compile(r"^ci / (plan|repo|go|python|web) \(push\)$")
 LOOK_BACK = 20
 DOCS = re.compile(r"(^|/)(README|AGENTS|CLAUDE|CHANGELOG)\.md$|(^|/)docs/.*\.md$|(^|/)FEATURES\.yaml$")
 SHARED_FILES = {"go.mod": "packages/go", "go.sum": "packages/go", "package.json": "packages/web", "package-lock.json": "packages/web"}
 COMPILE = {"go": ("packages/go", "contracts"), "web": ("packages/web", "contracts")}
 PLUGINS = {"protocolbuffers/go": "protoc-gen-go", "grpc/go": "protoc-gen-go-grpc", "connectrpc/go": "protoc-gen-connect-go"}
+LINT = f'go tool golangci-lint run --config {ROOT}/packages/go/.golangci.yml --new-from-merge-base="$BASE" ./...'
 UNFORMATTED = """files=$(git ls-files -z -- '*.go' | xargs -0 -r gofmt -l); [ -z "$files" ] || { echo "gofmt: $files"; exit 1; }"""
 
 
@@ -83,7 +84,8 @@ def plan(base, merged, root=ROOT):
         base, tested = base_of_main(root)
         print(f"ci: compared with {base[:12]}{'; this tree was green on its branch, nothing is tested again' if tested else ''}", file=sys.stderr)
     files = [] if tested else git("diff", "--name-only", "--no-renames", f"{base}...HEAD", root=root).splitlines()
-    for key, value in {**selected(files, checks(root)), "base": [base]}.items():
+    whole = [] if tested else ["true"]
+    for key, value in {**selected(files, checks(root)), "repo": whole, "base": [base]}.items():
         print(f"{key}={' '.join(value)}")
 
 
@@ -107,7 +109,7 @@ def commands_of(kind, folder, given):
     if given != "default":
         return given
     if kind == "go":
-        return [UNFORMATTED, "go vet ./...", "go test -race -timeout 10m ./..."]
+        return [UNFORMATTED, "go vet ./...", LINT, "go test -race -timeout 10m ./..."]
     return ["npm run check"]
 
 
@@ -121,14 +123,38 @@ def compiles(kind, known):
     return [(folder, ["npm run typecheck"]) for folder in known["web"] if folder.startswith("apps/")]
 
 
-def shell(command, folder):
+def shell(command, folder, **env):
     print(f"$ {command if len(command) < 200 else command[:197] + '...'}", flush=True)
-    return subprocess.call(["bash", "-euo", "pipefail", "-c", command], cwd=ROOT / folder) == 0
+    return subprocess.call(["bash", "-euo", "pipefail", "-c", command], cwd=ROOT / folder, env={**os.environ, **env}) == 0
+
+
+def repo_checks(base):
+    return {
+        "unit map and counts": f"python3 tools/asdlc/units.py --check --base {base}",
+        "drift": "python3 tools/asdlc/repo_doctor.py",
+        "ci.yaml and contexts": "python3 tools/devenv/pipeline.py check",
+        "proof lines": "python3 tools/asdlc/spec_proofs.py",
+        "new migrations": f"python3 tools/asdlc/sql_check.py --base {base}",
+        "routing": "python3 tools/asdlc/asdlc_config.py --check",
+        "feature manifests": "python3 e2e/scripts/features.py --strict",
+        "own services are not mocked": f"python3 tools/asdlc/no_self_mock.py --base {base}",
+        "changed specs": f"bash tools/asdlc/spec_job.sh {base}",
+    }
+
+
+def repo(base):
+    base, red = git("merge-base", base, "HEAD"), []
+    for name, command in repo_checks(base).items():
+        print(f"\n=== {name}", flush=True)
+        if not shell(command, "."):
+            red.append(name)
+    print(f"\nrepo: {'red: ' + ', '.join(red) if red else 'green'}", flush=True)
+    return 1 if red else 0
 
 
 def run(kind, folders, base, compile_all):
     known, red = checks(), []
-    os.environ["BASE"] = base
+    base = git("merge-base", base, "HEAD")
     if missing := [f for f in folders if f not in known[kind]]:
         sys.exit(f"ci: no {kind} checks for {', '.join(missing)}")
     if not all(shell(command, ".") for command in prepare(kind)):
@@ -136,7 +162,7 @@ def run(kind, folders, base, compile_all):
     work = [(f, commands_of(kind, f, known[kind][f])) for f in folders]
     for folder, commands in work:
         print(f"\n=== {folder}", flush=True)
-        if not (shell(secrets(base, folder), ".") and all(shell(c, folder) for c in commands)):
+        if not (shell(secrets(base, folder), ".") and all(shell(c, folder, BASE=base) for c in commands)):
             red.append(folder)
     for folder, commands in compiles(kind, known) if compile_all else []:
         if folder in folders:
@@ -157,7 +183,10 @@ if __name__ == "__main__":
     two.add_argument("kind", choices=KINDS)
     two.add_argument("folders", nargs="*")
     two.add_argument("--compile", default="")
-    for command in (one, two):
+    three = commands.add_parser("repo")
+    for command in (one, two, three):
         command.add_argument("--base", default=os.environ.get("BASE", "origin/main"))
     args = parser.parse_args()
-    sys.exit(plan(args.base, args.merged) if args.command == "plan" else run(args.kind, args.folders, args.base, bool(args.compile)))
+    if args.command == "plan":
+        sys.exit(plan(args.base, args.merged))
+    sys.exit(repo(args.base) if args.command == "repo" else run(args.kind, args.folders, args.base, bool(args.compile)))

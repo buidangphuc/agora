@@ -31,6 +31,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import functools
 import re
 import sys
 from pathlib import Path
@@ -55,6 +56,11 @@ _FORMER_RE = re.compile(
 
 def manifests() -> list[tuple[str, Path]]:
     return [(unit.id, path) for unit, path in units.load(POLYREPO).manifests()]
+
+
+@functools.cache
+def read(path: Path) -> dict:
+    return yaml.load(path.read_text("utf-8"), units.FAST_LOADER) or {}
 
 
 def _norm(s: str) -> str:
@@ -91,7 +97,7 @@ def not_testable_titles() -> set[str]:
     """Normalised titles of FEATURES.yaml entries marked not-testable."""
     titles: set[str] = set()
     for _, manifest in manifests():
-        data = yaml.safe_load(manifest.read_text("utf-8")) or {}
+        data = read(manifest)
         for feat in data.get("features", []):
             if feat.get("status") == "not-testable" and feat.get("title"):
                 titles.add(_norm(feat["title"]))
@@ -103,7 +109,7 @@ def automated_scenarios() -> list[str]:
     names: list[str] = []
     defined = feature_scenarios()
     for _, manifest in manifests():
-        data = yaml.safe_load(manifest.read_text("utf-8")) or {}
+        data = read(manifest)
         for feat in data.get("features", []):
             if feat.get("status") == "automated" and feat.get("covered_by"):
                 names.append(feat["covered_by"].split("::", 1)[-1])
@@ -184,7 +190,7 @@ def cross_check(
     # 2. FEATURES.yaml entries tied to this change
     norms = [n for _, n in titles]
     for repo, manifest in manifests():
-        data = yaml.safe_load(manifest.read_text("utf-8")) or {}
+        data = read(manifest)
         for feat in data.get("features", []):
             cov = feat.get("covered_by") or ""
             keys = [_norm(feat.get("title", "")), _norm(cov.split("::", 1)[-1]) if cov else ""]
@@ -216,7 +222,7 @@ def cross_check(
                     tied = any(
                         _norm(f.get("title", "")) == n
                         for _, m in manifests()
-                        for f in (yaml.safe_load(m.read_text("utf-8")) or {}).get("features", [])
+                        for f in read(m).get("features", [])
                     )
                     (issues if tied else warnings).append(msg)
     return sorted(set(issues)), sorted(set(warnings))

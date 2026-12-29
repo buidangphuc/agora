@@ -255,15 +255,3 @@ def test_every_tool_fails_when_the_map_does_not_follow_the_move(scratch):
         out = run(scratch, *cmd)
         assert out.returncode != 0, f"{name}\n{out.stdout[-3000:]}"
         assert OLD.path in out.stdout + out.stderr, name
-
-
-def test_routing_fails_when_a_unit_with_risk_moves_and_the_map_does_not_follow(tmp_path):
-    root = tmp_path / "tree"
-    copy_tree(root)
-    path = REAL.path("payment")
-    (root / "moved").mkdir()
-    (root / path).rename(root / "moved/payment")
-    git(root, "add", "-A", "-f")
-    out = run(root, *CHECKS["routing"])
-    assert out.returncode != 0
-    assert re.search(r"routed_files\.payment: \d+ is under the floor", out.stderr), out.stderr

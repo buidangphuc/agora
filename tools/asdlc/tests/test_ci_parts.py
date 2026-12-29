@@ -111,7 +111,30 @@ def test_a_red_part_does_not_hide_the_others(monkeypatch, capsys):
     ran = []
     monkeypatch.setattr(parts, "checks", lambda: {"go": {"a": ["one"], "b": ["two"]}, "web": {}, "python": {}})
     monkeypatch.setattr(parts, "prepare", lambda kind: [])
-    monkeypatch.setattr(parts, "shell", lambda command, folder: ran.append((folder, command)) or command != "one")
+    monkeypatch.setattr(parts, "shell", lambda command, folder, **env: ran.append((folder, command)) or command != "one")
+    monkeypatch.setattr(parts, "git", lambda *args: "base")
     assert parts.run("go", ["a", "b"], "base", False) == 1
     assert ("b", "two") in ran and [c for f, c in ran if f == "." and "gitleaks" in c and "-- a" in c]
     assert capsys.readouterr().out.endswith("go: red: a\n")
+    assert "BASE" not in parts.os.environ
+
+
+def test_every_check_of_the_repository_runs_and_the_red_ones_are_named(monkeypatch, capsys):
+    ran = []
+    monkeypatch.setattr(parts, "git", lambda *args: "base")
+    monkeypatch.setattr(parts, "repo_checks", lambda base: {"a": "one", "b": "two"})
+    monkeypatch.setattr(parts, "shell", lambda command, folder: ran.append(command) or command != "one")
+    assert parts.repo("main") == 1
+    assert ran == ["one", "two"] and capsys.readouterr().out.endswith("repo: red: a\n")
+
+
+@pytest.mark.parametrize("tested, wanted", [(False, "repo=true\n"), (True, "repo=\n")])
+def test_the_checks_of_the_repository_run_unless_the_tree_was_green(monkeypatch, capsys, tested, wanted):
+    monkeypatch.setattr(parts, "base_of_main", lambda root: ("HEAD", tested))
+    parts.plan("HEAD", True)
+    assert wanted in capsys.readouterr().out
+
+
+def test_the_checks_of_the_repository_exist():
+    for command in parts.repo_checks("base").values():
+        assert (ROOT / command.split()[1]).is_file(), command
