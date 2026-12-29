@@ -29,9 +29,9 @@ func TestPayoutQueueMessages(t *testing.T) {
 func TestPayoutQueueRulesAreDocumented(t *testing.T) {
 	fd, _ := monFile(t)
 	list := monComment(fd, monMethod(t, fd, "ListPayouts"))
-	monHas(t, "ListPayouts", list, "admin", "PERMISSION_DENIED", "oldest first", "PENDING", "masked", "INVALID_ARGUMENT")
+	monHas(t, "ListPayouts", list, "payout.view", "PERMISSION_DENIED", "oldest first", "PENDING", "masked", "INVALID_ARGUMENT")
 	resolve := monComment(fd, monMethod(t, fd, "ResolvePayout"))
-	monHas(t, "ResolvePayout", resolve, "admin", "SELLER_BALANCE_SHORT", "SELLER_BANNED", "release_banned", "PAYOUT_NOT_PENDING", "FAILED_PRECONDITION", "INVALID_ARGUMENT", "already_resolved")
+	monHas(t, "ResolvePayout", resolve, "payout.decide", "payment:write", "SELLER_BALANCE_SHORT", "SELLER_BANNED", "release_banned", "PAYOUT_NOT_PENDING", "FAILED_PRECONDITION", "INVALID_ARGUMENT", "already_resolved")
 	if strings.Contains(resolve, "NOT routed") {
 		t.Error("ResolvePayout comment still says that it is not routed at the gateway")
 	}
