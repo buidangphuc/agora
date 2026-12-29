@@ -153,6 +153,9 @@ def archived_change(tmp_path, monkeypatch, title, features_yaml):
     spec = tmp_path / "poly/openspec/changes/archive/2026-01-01-old/specs/pay"
     spec.mkdir(parents=True)
     (spec / "spec.md").write_text(f"#### Scenario: {title}\n- **VERIFIED BY**: `t`\n")
+    current = tmp_path / "poly/openspec/specs/pay/spec.md"
+    current.parent.mkdir(parents=True, exist_ok=True)
+    current.write_text(f"#### Scenario: {spec_sync._current_names('archive/x', title)}\n")
     monkeypatch.setattr(sys, "argv", ["spec_sync.py", "archive/2026-01-01-old", "--strict"])
     return spec_sync.main()
 
@@ -175,3 +178,13 @@ def test_an_archived_scenario_with_a_former_unit_name_finds_the_renamed_entry(
 def test_an_archived_scenario_without_an_entry_still_fails(tmp_path, monkeypatch):
     entry = RENAMED % "search refuses mock data"
     assert archived_change(tmp_path, monkeypatch, "team-order refuses mock data", entry) == 1
+
+
+def test_an_archived_change_answers_only_for_the_scenarios_that_are_left(monkeypatch, tmp_path):
+    monkeypatch.setattr(spec_sync, "OPENSPEC", tmp_path)
+    delta = tmp_path / "changes/archive/2026-01-01-x/specs/cart/spec.md"
+    delta.parent.mkdir(parents=True)
+    delta.write_text("#### Scenario: Kept\n- **VERIFIED BY**: a\n\n#### Scenario: Replaced later\n")
+    (tmp_path / "specs/cart").mkdir(parents=True)
+    (tmp_path / "specs/cart/spec.md").write_text("#### Scenario: Kept\n")
+    assert spec_sync.change_scenarios("archive/2026-01-01-x") == [("cart", "Kept", True)]

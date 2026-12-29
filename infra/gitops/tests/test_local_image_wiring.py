@@ -154,9 +154,9 @@ class Publishing(unittest.TestCase):
         self.assertEqual(self.names(), {"kept.yaml"})
         self.assertEqual(self.published("kept.yaml"), "new")
 
-    def test_publishing_keeps_preview_and_release_files(self):
+    def test_publishing_keeps_the_release_files(self):
         gitea.publish(self.checkout)
-        only_in_gitea = ("envs/e2e/initiatives/x/env.yaml", "envs/dev/releases/ordering.yaml")
+        only_in_gitea = ("envs/dev/releases/ordering.yaml", "envs/staging/releases/ordering.yaml")
 
         def add(tree):
             for name in only_in_gitea:

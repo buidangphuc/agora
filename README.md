@@ -58,9 +58,8 @@ containers and uses about 6 GB of memory after the start; give Docker at least 1
 for some minutes. Put `COMPOSE_PARALLEL_LIMIT=4` in front of the command to keep the machine usable.
 
 ```bash
-make proto                        # Go code of the gRPC contract (not in git)
 npm ci --ignore-scripts           # the web workspace
-npm run proto -w buyer            # TypeScript code of the contract, for all three apps
+make proto                        # code of the gRPC contract for services and apps (not in git)
 docker compose up -d --build      # databases, Kafka, search, every service and app
 tools/seed/seed-marketplace.sh    # 3 demo shops with 10 products each
 ```
@@ -91,7 +90,7 @@ Ports, databases and settings of the stack: [`infra/compose/README.md`](infra/co
 | Check a Go service (vet, lint, tests, settings) | `make check UNIT=contexts/ordering/order` |
 | Test a web app | `cd apps/buyer && npx vitest run` |
 | Check a web app | `cd apps/buyer && npm run check` |
-| The CI of what the branch changed, then the push to GitHub | `python3 tools/ci/push.py --github` |
+| The CI of the branch, then the push to GitHub | `git push` |
 | End-to-end tests | see [`e2e/README.md`](e2e/README.md) |
 
 The CI runs in the Gitea of this machine ([`docs/asdlc/ci.md`](docs/asdlc/ci.md)). Commands for the Python units are in

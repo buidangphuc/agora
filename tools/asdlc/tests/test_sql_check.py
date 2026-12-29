@@ -1,5 +1,4 @@
 """The SQL of new migrations: one statement per rule, files that were merged, and the repo job that calls the check."""
-import re
 import subprocess
 import sys
 from pathlib import Path
@@ -195,9 +194,3 @@ def test_the_command_fails_and_shows_no_password(repo):
     assert bad.returncode == 1 and "0003_new.up.sql" in bad.stderr
     assert "hunter2" not in bad.stdout + bad.stderr
     assert subprocess.run([*tool, "no-such-ref"], cwd=repo, capture_output=True).returncode != 0
-
-
-def test_the_repo_job_runs_the_check_against_the_base():
-    text = (ROOT / "tools/asdlc/ci_local.sh").read_text()
-    job = re.search(r"^job_repo\(\) \{\n(.*?)^\}", text, re.M | re.S)
-    assert job and '$PY tools/asdlc/sql_check.py --base "$BASE_SHA"\n' in job.group(1)

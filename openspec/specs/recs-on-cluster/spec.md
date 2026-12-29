@@ -79,11 +79,10 @@ _Migration note (recsys-auto-train): the recsys egress gains the model registry 
 
 ### Requirement: The recommendation workloads are kept but not deployed
 
-The manifests of `recsys` and nearline SHALL stay in `infra/gitops/platform/recsys`, and no environment deploys them. Qdrant SHALL stay in `infra/gitops/platform/infra`, where a preview
-can ask for it.
+The manifests of `recsys` and nearline SHALL stay in `infra/gitops/platform/recsys`, and no environment deploys them. Qdrant SHALL stay in `infra/gitops/platform/infra`, and no environment runs it.
 
-#### Scenario: Nothing deploys recsys, and a preview can ask for Qdrant
+#### Scenario: Nothing deploys recsys and Qdrant
 
-- **WHEN** the stores a preview can ask for and the paths of the ApplicationSets are read
-- **THEN** Qdrant is one of the stores, and the check fails when a folder of machine learning is one too
+- **WHEN** the stores of the environments and the paths of the ApplicationSets are read
+- **THEN** Qdrant is none of the stores, and the check fails when a folder of machine learning is one
 - **VERIFIED BY**: `infra/gitops/tests/test_service_layout.py` `test_nothing_deploys_the_ml_data_and_monitoring_folders`

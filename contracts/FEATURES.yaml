@@ -302,7 +302,7 @@ features:
       - "Field numbers do not collide (unit-verified)"
     tags: [tracking-consent, unit]
     status: not-testable
-    notes: "ga4-consent-contract: unit-verified: verified by `tools/asdlc/ci_local.sh proto` (`buf lint` and `buf breaking` against the base). Not producible end to end."
+    notes: "ga4-consent-contract: unit-verified: verified by the CI of `contracts` (`buf lint` and `buf breaking` against the base). Not producible end to end."
 
   - id: tracking-consent.unit-field-25-and-26-are-frozen
     title: "Field 25 and 26 are frozen"
@@ -317,7 +317,7 @@ features:
       - "Field 25 and 26 are frozen (unit-verified)"
     tags: [tracking-consent, unit]
     status: not-testable
-    notes: "ga4-consent-contract: unit-verified: verified by `tools/asdlc/ci_local.sh proto` (`buf lint` and `buf breaking` against the base). Not producible end to end."
+    notes: "ga4-consent-contract: unit-verified: verified by the CI of `contracts` (`buf lint` and `buf breaking` against the base). Not producible end to end."
 
   - id: tracking-consent.unit-buf-checks-pass-with-new-rpc
     title: "Buf checks pass with new RPC"
@@ -332,7 +332,7 @@ features:
       - "Buf checks pass with new RPC (unit-verified)"
     tags: [tracking-consent, unit]
     status: not-testable
-    notes: "ga4-consent-contract: unit-verified: verified by `tools/asdlc/ci_local.sh proto` (`buf lint` and `buf breaking` against the base). Not producible end to end."
+    notes: "ga4-consent-contract: unit-verified: verified by the CI of `contracts` (`buf lint` and `buf breaking` against the base). Not producible end to end."
 
   # Go platform SDK (change add-go-platform-sdk-core): library behaviour with no UI journey;
   # every entry is not-testable and names its unit test.
@@ -1052,13 +1052,13 @@ features:
     - contracts
     acceptance:
     - When a change touches a file under `packages/python/modelregistry/**`
-    - Then the `python` job of `ci_local.sh` selects the `modelregistry` check
+    - Then the job `python` of the CI runs its checks
     tags:
     - model-registry
     - registry
     - unit
     status: not-testable
-    notes: 'add-model-registry: verified by packages/python/modelregistry/tests/test_ci_gate.py::test_a_library_change_selects_the_library_check.
+    notes: 'add-model-registry: verified by tools/asdlc/tests/test_ci_parts.py::test_a_change_starts_only_the_checks_of_its_part.
       Platform library / infra / docs behaviour with no user journey; not producible end to end.'
 
   - id: model-registry.unit-a-failing-test-fails-the-job
@@ -1070,13 +1070,13 @@ features:
     - contracts
     acceptance:
     - When one library test fails
-    - Then the job is FAIL in the summary and `ci_local.sh` exits non-zero
+    - Then the job is red and names the library
     tags:
     - model-registry
     - registry
     - unit
     status: not-testable
-    notes: 'add-model-registry: verified by packages/python/modelregistry/tests/test_ci_gate.py::test_the_check_runs_lint_types_and_tests_and_swallows_no_failure.
+    notes: 'add-model-registry: verified by tools/asdlc/tests/test_ci_parts.py::test_a_red_part_does_not_hide_the_others.
       Platform library / infra / docs behaviour with no user journey; not producible end to end.'
 
   - id: model-registry.unit-single-writer-assumption-is-written-down
@@ -2208,7 +2208,7 @@ features:
     - identity-auth-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `contracts` descriptor check run by `make contract-check`/`buf build` plus a generated-code field-number assertion in the generated-code task (tasks 2.1)"
+    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `contracts` descriptor check run by the CI of `contracts`/`buf build` plus a generated-code field-number assertion in the generated-code task (tasks 2.1)"
 
   - id: identity-auth-contract.change-is-backward-compatible
     title: "Change is backward compatible"
@@ -7147,7 +7147,7 @@ features:
     - contracts
     acceptance:
     - "When the files `platform-core/tools/sync-go-sdk.sh`, `sync-go-sdk_test.sh`, `check-go-sdk-vendor.sh` and `check-go-sdk-vendor_test.sh` are looked up"
-    - "Then none exists and no workflow or `ci_local.sh` references them"
+    - "Then none exists and no workflow references them"
     tags:
     - go-sdk
     - unit
@@ -14179,54 +14179,6 @@ features:
     status: not-testable
     notes: "one-proto-source: VERIFIED BY contexts/ai/ai/tests/unit/test_gen_proto.py test_codegen_without_the_contract_fails. Repository rule, not producible end to end."
 
-  - id: repo-coherence.local-gate-unknown-base
-    title: "An unknown base stops the local gate"
-    persona: guest
-    priority: P2
-    entry_route: /
-    services: [contracts]
-    acceptance:
-      - "When the gate runs with `BASE=no-such-ref`"
-      - "Then it exits 2, names the ref on stderr and runs no job"
-    tags: [repo-coherence, unit]
-    status: not-testable
-    tests:
-      unit:
-        - "tools/asdlc/tests/test_ci_local.py::test_an_unknown_base_fails_before_any_job"
-    notes: "delete-unused-platform-parts: repository gate with no user journey; verified by the named test."
-
-  - id: repo-coherence.local-gate-default-base
-    title: "The local gate defaults to origin/main"
-    persona: guest
-    priority: P2
-    entry_route: /
-    services: [contracts]
-    acceptance:
-      - "When the gate runs without `BASE`, first in a clone without `origin/main` and then in one with it"
-      - "Then the first run exits 2 and names `origin/main`, and the second reports `base=origin/main`"
-    tags: [repo-coherence, unit]
-    status: not-testable
-    tests:
-      unit:
-        - "tools/asdlc/tests/test_ci_local.py::test_the_default_base_is_origin_main"
-    notes: "delete-unused-platform-parts: repository gate with no user journey; verified by the named test."
-
-  - id: repo-coherence.local-gate-proto-base
-    title: "The proto job finds a breaking change against origin/main"
-    persona: guest
-    priority: P2
-    entry_route: /
-    services: [contracts]
-    acceptance:
-      - "When a field of a message is deleted after the commit that `origin/main` names, and the `proto` job runs"
-      - "Then the job fails and names the deleted field"
-    tags: [repo-coherence, unit]
-    status: not-testable
-    tests:
-      unit:
-        - "tools/asdlc/tests/test_ci_local.py::test_the_proto_job_compares_with_a_remote_tracking_base"
-    notes: "delete-unused-platform-parts: repository gate with no user journey; verified by the named test."
-
   - id: go-sdk.unit-target-needs-a-go-unit
     title: "A unit target without a Go unit is refused"
     persona: guest
@@ -14244,7 +14196,7 @@ features:
     notes: "delete-unused-platform-parts: repository gate with no user journey; verified by the named tests."
 
   - id: go-sdk.every-go-unit-has-the-full-gate
-    title: "Every Go unit has the full gate and no build file of its own"
+    title: "Every Go unit has its checks with real stores and no build file of its own"
     persona: guest
     priority: P2
     entry_route: /
@@ -14256,24 +14208,8 @@ features:
     status: not-testable
     tests:
       unit:
-        - "tools/asdlc/tests/test_root_makefile.py::test_every_go_unit_runs_the_full_gate_from_the_root"
+        - "tools/asdlc/tests/test_root_makefile.py::test_every_go_unit_has_its_checks_with_real_stores"
         - "tools/asdlc/tests/test_root_makefile.py::test_no_go_unit_holds_its_own_make_or_lint_file"
-    notes: "delete-unused-platform-parts: repository gate with no user journey; verified by the named tests."
-
-  - id: go-sdk.contract-gate-runs-from-the-root
-    title: "The contract gate runs from the root"
-    persona: guest
-    priority: P2
-    entry_route: /
-    services: [contracts]
-    acceptance:
-      - "When `make -n contract-check` runs at the repository root"
-      - "Then the plan has `buf lint`, `buf breaking` and the dashboard checker"
-    tags: [go-sdk, unit]
-    status: not-testable
-    tests:
-      unit:
-        - "tools/asdlc/tests/test_root_makefile.py::test_the_contract_gate_lints_compares_and_checks_dashboards"
     notes: "delete-unused-platform-parts: repository gate with no user journey; verified by the named tests."
 
   - id: go-sdk.the-broker-stops-between-handling-and-commit
@@ -14847,22 +14783,6 @@ features:
         - "tools/asdlc/tests/test_root_makefile.py::test_the_go_code_of_every_unit_comes_from_the_one_template"
     notes: "one-go-module: repository structure with no user journey; verified by the named tests."
 
-  - id: protosource.the-base-holds-the-contract-in-another-directory
-    title: "The base holds the contract in another directory"
-    persona: guest
-    priority: P2
-    entry_route: /
-    services: [contracts]
-    acceptance:
-      - "When the `proto` job runs with a base commit that holds the contract in another directory, first unchanged and then without one field"
-      - "Then the first run passes, and the second fails and names the field"
-    tags: [go-module, unit]
-    status: not-testable
-    tests:
-      unit:
-        - "tools/asdlc/tests/test_ci_local.py::test_the_proto_job_finds_the_contract_of_a_base_that_holds_it_elsewhere"
-    notes: "one-go-module: repository structure with no user journey; verified by the named tests."
-
   - id: go-sdk.readiness-waits-for-the-first-probe
     title: "Readiness waits for the first probe"
     persona: admin
@@ -15189,22 +15109,6 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_units.py::test_the_recipe_and_the_roles_of_migrations_select_every_go_unit"
-    notes: "migrations-leave-the-service: no user journey; verified by the named tests."
-
-  - id: go-module.a-changed-bootstrap-runs-the-tests-of-its-roles
-    title: "A changed bootstrap runs the tests of its roles"
-    persona: guest
-    priority: P2
-    entry_route: /
-    services: [contracts]
-    acceptance:
-      - "When the bootstrap script of compose changes and the go job picks what to test"
-      - "Then the tests of packages/go run"
-    tags: [go-module, unit]
-    status: not-testable
-    tests:
-      unit:
-        - "tools/asdlc/tests/test_ci_local_units.py::test_the_shared_go_packages_are_tested_when_the_root_module_changes"
     notes: "migrations-leave-the-service: no user journey; verified by the named tests."
 
   - id: go-module.migrations-run-as-the-owner-role

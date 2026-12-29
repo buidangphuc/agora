@@ -111,7 +111,56 @@ def test_a_red_part_does_not_hide_the_others(monkeypatch, capsys):
     ran = []
     monkeypatch.setattr(parts, "checks", lambda: {"go": {"a": ["one"], "b": ["two"]}, "web": {}, "python": {}})
     monkeypatch.setattr(parts, "prepare", lambda kind: [])
-    monkeypatch.setattr(parts, "shell", lambda command, folder: ran.append((folder, command)) or command != "one")
+    monkeypatch.setattr(parts, "shell", lambda command, folder, **env: ran.append((folder, command)) or command != "one")
+    monkeypatch.setattr(parts, "git", lambda *args: "base")
     assert parts.run("go", ["a", "b"], "base", False) == 1
     assert ("b", "two") in ran and [c for f, c in ran if f == "." and "gitleaks" in c and "-- a" in c]
     assert capsys.readouterr().out.endswith("go: red: a\n")
+    assert "BASE" not in parts.os.environ
+
+
+def test_every_check_of_the_repository_runs_and_the_red_ones_are_named(monkeypatch, capsys):
+    ran = []
+    monkeypatch.setattr(parts, "git", lambda *args: "base")
+    monkeypatch.setitem(parts.WHOLE, "repo", lambda base: {"a": "one", "b": "two"})
+    monkeypatch.setattr(parts, "shell", lambda command, folder: ran.append(command) or command != "one")
+    assert parts.whole("repo", "main") == 1
+    assert ran == ["one", "two"] and capsys.readouterr().out.endswith("repo: red: a\n")
+
+
+@pytest.mark.parametrize("tested, wanted", [(False, "repo=true\n"), (True, "repo=\n")])
+def test_the_checks_of_the_repository_run_unless_the_tree_was_green(monkeypatch, capsys, tested, wanted):
+    monkeypatch.setattr(parts, "base_of_main", lambda root: ("HEAD", tested))
+    parts.plan("HEAD", True)
+    assert wanted in capsys.readouterr().out
+
+
+def test_the_checks_of_the_repository_exist():
+    for command in parts.repo_checks("base").values():
+        assert (ROOT / command.split()[1]).is_file(), command
+
+
+@pytest.mark.parametrize("files, wanted", [
+    (["tools/ci/parts.py"], True), (["infra/gitops/chart/a.yaml"], True), (["units.yaml"], True), (["apps/buyer/Dockerfile"], True), (["contexts/shop/ci.yaml"], True),
+    (["contexts/shop/shop/internal/a.go", "infra/cluster/README.md", "infra/gitops/FEATURES.yaml"], False),
+])
+def test_the_tools_are_tested_when_they_changed(monkeypatch, capsys, files, wanted):
+    monkeypatch.setattr(parts, "git", lambda *args, root=None: "\n".join(files))
+    parts.plan("base", False)
+    assert ("tools=true\n" in capsys.readouterr().out) == wanted
+
+
+def test_an_unknown_base_is_an_error():
+    with pytest.raises(subprocess.CalledProcessError):
+        parts.whole("repo", "no-such-ref")
+
+
+def test_new_go_code_is_linted():
+    lint = next(c for c in parts.commands_of("go", "contexts/shop", "default") if "golangci-lint" in c)
+    assert "packages/go/.golangci.yml" in lint and '--new-from-merge-base="$BASE"' in lint
+
+
+def test_the_contract_is_compared_with_the_base():
+    commands = KNOWN["go"]["contracts"]
+    assert "buf lint" in commands
+    assert any(c.startswith("buf breaking") and 'git merge-base "$BASE" HEAD' in c for c in commands)

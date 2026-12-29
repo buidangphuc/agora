@@ -1,51 +1,16 @@
-import fnmatch
 import os
 import re
-import shutil
 import sys
-import tarfile
 import tempfile
 import time
 from pathlib import Path
 
-import yaml
-
-from envlib import compose, core, state
-
-RECSYS_E2E = ("*rgp*", "*recsys*", "*recommend*")
-
-
-def recsys_services():
-    return [core.runtime("recsys"), "mlflow"]
+from envlib import compose, core
 
 
 def image_re():
     images = "|".join(re.escape(i) for u in core.unit_map().units.values() for i in u.images)
     return re.compile(rf"^(?:agora-[a-z0-9-]+|(?:{images})(?:-[a-z0-9-]+)?)$")
-
-
-def owners_from_slices(path):
-    doc = yaml.safe_load(Path(path).read_text())
-    contracts = core.unit_map().unit("contracts")
-    return sorted({s["owner"] for s in doc.get("slices", []) if s.get("owner") and core.unit_map().find(s["owner"]) is not contracts})
-
-
-def slice_e2e_refs(src, sid):
-    if not sid:
-        return set()
-    dirs = [Path(src) / "openspec" / "changes" / sid, *(Path(src) / "openspec" / "changes" / "archive").glob(f"*-{sid}")]
-    ref = re.compile(re.escape(core.unit_map(src).path("e2e")) + r"/tests/e2e/[\w./-]+")
-    return {m for d in dirs for f in d.rglob("*.md") for m in ref.findall(f.read_text())}
-
-
-def slice_extras(path, src):
-    extra = set()
-    for s in yaml.safe_load(Path(path).read_text()).get("slices", []):
-        keys = {s.get("id", ""), *s.get("e2e", []), *slice_e2e_refs(src, s.get("id", ""))}
-        owned = core.unit_map().find(s.get("owner") or "") is core.unit_map().unit("recsys")
-        if owned or any(fnmatch.fnmatch(k, pat) for k in keys for pat in RECSYS_E2E):
-            extra.update(recsys_services())
-    return extra
 
 
 def named_contexts(src, svc):
@@ -90,7 +55,7 @@ def one_per_image(services, names, src):
 def branch_changed_files(src, ref=core.BASE_REF):
     mb = core.run(["git", "merge-base", ref, "HEAD"], cwd=src, check=False, capture=True)
     if mb.returncode != 0:
-        print(f"agora-env: no merge-base with {ref} in {src}; building only --slices/--services", file=sys.stderr)
+        print(f"agora-env: no merge-base with {ref} in {src}; building only --services", file=sys.stderr)
         return []
     tracked = core.out(["git", "diff", "--name-only", mb.stdout.strip()], cwd=src).split()
     untracked = core.out(["git", "ls-files", "--others", "--exclude-standard"], cwd=src).split()
@@ -188,7 +153,7 @@ def check_images(services, run_set, owners, env):
         if ":" in img and image_id(img) is None and services[n].get("build"):
             missing.append(img)
     if missing:
-        sys.exit(f"agora-env: main images missing for env {env}: {', '.join(sorted(set(missing)))} (run `promote` or add them as owners)")
+        sys.exit(f"agora-env: main images missing for env {env}: {', '.join(sorted(set(missing)))} (docker compose build <service> in a checkout of main, or name them in --services)")
 
 
 def wanted_builders(services, src, files, changed, start, with_optional):
@@ -218,30 +183,3 @@ def env_images(env):
     names = image_re()
     res = core.out(["docker", "images", "--format", "{{.Repository}}:{{.Tag}}"])
     return sorted(r for r in res.split() if r.endswith(f":{env}") and names.match(r.rsplit(":", 1)[0]))
-
-
-def export_main(sha):
-    src = state.STATE_ROOT / "main-src"
-    if src.exists():
-        shutil.rmtree(src)
-    src.mkdir(parents=True)
-    with tempfile.NamedTemporaryFile(suffix=".tar", delete=False) as f:
-        core.run(["git", "archive", "--format=tar", "-o", f.name, sha], cwd=core.REPO)
-    with tarfile.open(f.name) as t:
-        t.extractall(src, filter="tar")
-    os.unlink(f.name)
-    return src
-
-
-def changed_files(old, new):
-    return core.out(["git", "diff", "--name-only", f"{old}..{new}"], cwd=core.REPO).split()
-
-
-def deployed_owners(services, owners, existing, has_image, src=None):
-    by_image = {}
-    key = (lambda n: (not is_main_service(src, services, n), n)) if src else (lambda n: n)
-    for o in sorted(owners, key=key):
-        img = compose.base_image(services[o])
-        if set(compose.image_users(services, o)) & existing or has_image(img):
-            by_image.setdefault(img, o)
-    return sorted(by_image.values())

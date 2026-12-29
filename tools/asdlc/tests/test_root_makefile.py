@@ -14,7 +14,7 @@ UNIT_TARGETS = ("build", "run", "test", "lint", "check-env", "check", "migrate",
 
 
 def make(*args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(["make", "-C", str(ROOT), *args], capture_output=True, text=True, timeout=60)
+    return subprocess.run(["make", "--no-print-directory", "-C", str(ROOT), *args], capture_output=True, text=True, timeout=60)
 
 
 def go_units() -> list[str]:
@@ -31,7 +31,7 @@ def test_a_unit_target_refuses_a_missing_or_unknown_unit(target: str) -> None:
     assert "no-such-unit" in unknown.stderr
 
 
-def test_every_go_unit_runs_the_full_gate_from_the_root() -> None:
+def test_every_go_unit_has_its_checks_with_real_stores() -> None:
     paths = go_units()
     assert len(paths) > 10
     for unit in paths:
@@ -73,14 +73,7 @@ def test_no_go_unit_holds_its_own_make_or_lint_file() -> None:
     assert copies == []
 
 
-def test_the_contract_gate_lints_compares_and_checks_dashboards() -> None:
-    plan = make("-n", "contract-check")
-    assert plan.returncode == 0, plan.stderr
-    for step in ("buf lint", "buf breaking", "check_dashboards.py"):
-        assert step in plan.stdout
-
-
 def test_the_go_code_of_every_unit_comes_from_the_one_template() -> None:
     plan = make("-n", "proto")
     assert plan.returncode == 0, plan.stderr
-    assert plan.stdout.splitlines() == ["cd contracts && buf generate"]
+    assert [line for line in plan.stdout.splitlines() if "generate" in line or "npm" in line] == ["cd contracts && buf generate", "npm run -s proto -w buyer"]

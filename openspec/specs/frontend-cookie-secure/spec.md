@@ -83,9 +83,9 @@ The middleware that rotates `session` and `agora_refresh` SHALL use `isSecureReq
 
 ### Requirement: Local environments leave it unset
 
-Local compose and the previews, which are served over plain http, SHALL NOT define `COOKIE_SECURE`.
+Local compose, which is served over plain http, and the shared files of the chart SHALL NOT define `COOKIE_SECURE`.
 
 #### Scenario: Cookie secure: local compose leaves it unset (boundary)
-- **WHEN** `infra/compose/services.yaml`, `e2e/compose/standing.yaml` and the preview render of each frontend are read
+- **WHEN** `infra/compose/services.yaml`, `e2e/compose/standing.yaml` and the render of each frontend with only the shared files are read
 - **THEN** none SHALL define `COOKIE_SECURE`, the check fails for one that does, and `apps/buyer/.env.example` SHALL document it commented out or set to `false`
 - **VERIFIED BY**: `infra/gitops/tests/test_frontend_cookie_secure_manifests.py` (manifest test)

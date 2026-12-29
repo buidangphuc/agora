@@ -65,7 +65,7 @@ def baseline(svc):
 
 def appset(path):
     return next(d for d in yq_docs((ROOT / path).read_text()) if d["kind"] == "ApplicationSet"
-                and d["metadata"]["name"] in ("environment-services", "e2e-services"))
+                and d["metadata"]["name"] == "environment-services")
 
 
 UNITS = {unit.get("name", key): unit for key, unit in yq_json(UNIT_MAP.read_text())["units"].items()}
@@ -85,12 +85,12 @@ DATABASES = [s for s in go_units() if UNITS[s].get("db")]
 DB_SERVICES = [s for s in DATABASES if s in SERVICES]
 WORKERS = {w["name"]: s for s in SERVICES for w in baseline(s).get("workers") or []}
 DEV_SERVICES = sorted(p.stem for p in (ROOT / "envs/dev/services").glob("*.yaml"))
-APPSETS = {"dev": "environments/appsets.yaml", "e2e": "preview/appset-e2e.yaml"}
-SHARED = {"dev": ("envs/common.yaml", "envs/dev/values.yaml"), "e2e": ("envs/e2e.yaml",)}
+APPSETS = {"dev": "environments/appsets.yaml"}
+SHARED = {"dev": ("envs/common.yaml", "envs/dev/values.yaml")}
 
 
 def rendered_envs(svc):
-    return ["e2e", "dev"] if svc in DEV_SERVICES else ["e2e"]
+    return ["dev"] if svc in DEV_SERVICES else []
 
 
 def merged(old, new):
@@ -115,7 +115,7 @@ def migration_image(svc):
     return f"agora-{UNITS[svc]['path'].split('/')[1]}-migrations"
 
 
-def helm_run(svc, env="e2e", sets=()):
+def helm_run(svc, env="dev", sets=()):
     cmd = ["helm", "template", svc, str(ROOT / "chart"), "--namespace", "agora-dev"]
     for f in layers(svc, env):
         cmd += ["-f", str(f)]
@@ -124,7 +124,7 @@ def helm_run(svc, env="e2e", sets=()):
     return subprocess.run(cmd, capture_output=True, text=True)
 
 
-def helm(svc, env="e2e", sets=()):
+def helm(svc, env="dev", sets=()):
     res = helm_run(svc, env, sets)
     assert res.returncode == 0, f"helm template {svc} {env} failed: {res.stderr[-400:]}"
     return yq_docs(res.stdout)
@@ -283,7 +283,7 @@ class MigrateJob(unittest.TestCase):
         c = container(job)
         self.assertEqual(c["args"], ["order"])
         self.assertNotIn("command", c)
-        self.assertEqual(c["image"], "localhost:5001/agora-ordering-migrations:local")
+        self.assertEqual(c["image"], "localhost:5001/dev/agora-ordering-migrations:local")
         self.assertEqual(env_of(c).get("ENV"), "staging")
         self.assertEqual(c["envFrom"], [{"secretRef": {"name": "order-migrate"}}])
 
@@ -294,7 +294,7 @@ class MigrateJob(unittest.TestCase):
                 for sets, tag in (([], "local"), ([f"images.{image}=sha-1"], "sha-1"),
                                   ([f"images.{image}=sha-1", "migrate.tag=sha-2"], "sha-2")):
                     c = container(jobs(helm(svc, sets=sets))[0])
-                    self.assertEqual((c["image"], c["args"]), (f"localhost:5001/{image}:{tag}", [svc]))
+                    self.assertEqual((c["image"], c["args"]), (f"localhost:5001/dev/{image}:{tag}", [svc]))
 
     def test_migrate_job_absent_when_disabled(self):
         self.assertEqual(len(jobs(helm("verification", sets=["migrate.enabled=true"]))), 1)
@@ -384,7 +384,7 @@ class MigrateJob(unittest.TestCase):
                 for c in pod["containers"]:
                     self.assertNotIn("migrat", " ".join([c["image"], *c.get("args", []), *c.get("command", [])]))
                 self.assertEqual([container(j)["image"].rsplit(":", 1)[0] for j in jobs(docs)],
-                                 [f"localhost:5001/{migration_image(svc)}"])
+                                 [f"localhost:5001/dev/{migration_image(svc)}"])
 
 
 class GatewayAndPorts(unittest.TestCase):
@@ -491,7 +491,7 @@ class RawManifests(unittest.TestCase):
         idx = container(workload(kustomize(RAW["search-indexer"])), "indexer")
         self.assertEqual(env_of(idx).get("ENV"), "local")
         self.assertEqual(env_of(idx).get("GRPC_PORT"), "50052")
-        self.assertEqual(env_of(idx).get("KAFKA_BROKERS"), shared_values("e2e")["global"]["env"]["KAFKA_BROKERS"])
+        self.assertEqual(env_of(idx).get("KAFKA_BROKERS"), shared_values("dev")["global"]["env"]["KAFKA_BROKERS"])
         self.assertEqual(env_of(idx).get("OPENSEARCH_URL"), baseline("search")["env"]["OPENSEARCH_URL"])
 
     def test_the_indexer_is_probed_over_grpc(self):

@@ -1,6 +1,6 @@
 ---
 name: spec-quality-reviewer
-description: Reviews ONE OpenSpec change for requirement quality before the spec is locked (Spec gate, phase 2-3). Use once per change after team-spec-author reports done; read-only, never sees code.
+description: Reviews ONE OpenSpec change for requirement quality before it is built (phase 2-3). Use once per change; read-only, never sees code.
 tools: Read, Grep, Glob, Bash
 model: sonnet
 ---

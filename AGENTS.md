@@ -213,7 +213,7 @@ a verify-only party that holds no signing material; it fetches identity's JWKS.)
 **a) New field / RPC on an existing domain**
 1. Edit the `.proto` in `contracts`. Keep it **non-breaking**
    (add fields/RPCs; never renumber/remove). `buf lint` + `buf breaking` must pass.
-2. Regenerate (`make proto` at the root for all Go units; `npm run proto` in any one app for all three; `make proto` in `ai`).
+2. Regenerate (`make proto` at the root for all Go units and apps; `ai` generates its own before its tests).
 3. Implement handler/service/repository in that one repo. Add a DB migration in
    `contexts/<context>/migrations/<unit>` if a new column/table is needed.
 4. Route it in `gateway` (add a forwarder method) + surface it in the app that owns the
@@ -241,16 +241,15 @@ split or a merge in an ADR.
 Needs `buf` (`brew install bufbuild/buf/buf`) and Docker. From the repository root:
 
 ```bash
-make contract-proto   # buf lint, breaking check, generate (output is gitignored)
-make contract-check   # the merge gate: lint, breaking check, dashboards
+make proto   # generate for every Go unit and app (output is gitignored)
 ```
 
 - Never copy a `.proto` file into a unit, and never edit generated code: list the packages you use, and the ones they
   import, in the `buf.gen.yaml` that serves the unit, then regenerate (ADR-0021).
 - Do not change the contract to suit one service. A contract change is its own PR, versioned, and affects everyone. If you
   needed one you could not make, say so in the PR.
-- Before a PR: `make contract-check` for the contract, `make check UNIT=<unit directory>` for a Go unit, and
-  `python3 tools/ci/push.py --github` for the push: it runs the CI of the changed parts in Gitea ([ci.md](docs/asdlc/ci.md)).
+- Before a PR: `git push`. It waits for the CI and refuses a red commit ([ci.md](docs/asdlc/ci.md)). The CI starts no store, so after a change of
+  SQL, locks, migrations or money also run `make check UNIT=<unit directory>`.
 
 ## 7. Conventions
 
@@ -305,20 +304,19 @@ so many changes/agents run in parallel (each change is an isolated
 - Build in parallel with the **`spec-dispatch`** skill: code track (per repo, obey rules §3) ∥ e2e track (**`spec-to-e2e`** skill → updates the owning repo's `FEATURES.yaml`, plus a `.feature` in `e2e` for the scenarios only a running stack can prove).
 - Before any commit/PR that touches code or config, run the **`docs-sync`** skill: every changed RPC, migration, env var, topic, port, route or target is reflected in the owner README (or listed under its Known gaps).
 - Every `#### Scenario:` is proven at the lowest level that can prove it: e2e only for a capability's main journey, effects across services and real browser behaviour; everything else in a unit, component or integration test (levels in `openspec/config.yaml`). Gate before archive: `make -C e2e spec-check CHANGE=<id>` (manifests valid + every change scenario has a green e2e, or names its lower test in a `**VERIFIED BY**:` line and its FEATURES entry is `not-testable` with that test under `tests:`) + `pytest` green + lint.
-- An e2e scenario needs an `automated` entry whose `services` name the units whose behaviour it checks, not those that only prepare it: they choose the scenarios of a promotion to `staging` (`e2e/docs/FEATURE_MANIFEST.md`).
+- An e2e scenario needs an `automated` entry whose `services` name the units whose behaviour it checks, not those that only prepare it: they choose the scenarios of a release (`e2e/docs/FEATURE_MANIFEST.md`).
 - Which test types belong to which phase, and which are not in place yet: `docs/asdlc/ASDLC-v2.md` section 7a.
 - Archive: `openspec archive <id>` folds the delta into `openspec/specs/`.
 - Conventions for OpenSpec live in `openspec/config.yaml`; e2e conventions in `e2e/AGENTS.md` + `e2e/docs/FEATURE_MANIFEST.md`.
 
 ## 9c. ASDLC v2 (agentic SDLC)
 
-- Process source of truth: [`docs/asdlc/ASDLC-v2.md`](docs/asdlc/ASDLC-v2.md) (10 phases, roles, gates, initiative workflow, test guard, human approval points). One-page start: [`docs/ONBOARDING.md`](docs/ONBOARDING.md).
+- Process source of truth: [`docs/asdlc/ASDLC-v2.md`](docs/asdlc/ASDLC-v2.md) (10 phases, roles, gates, waves, human approval points). One-page start: [`docs/ONBOARDING.md`](docs/ONBOARDING.md).
 - **Rules by phase:** [`docs/asdlc/README.md`](docs/asdlc/README.md#2a-rules-by-phase), section 2a, lists every rule, what enforces it and what happens when it is broken. Read the table of your phase first.
-- **After a merge:** the CI tests and builds and deploys nothing. `dev` and then `staging` are released by hand, `staging` with e2e before it counts as healthy: [`docs/asdlc/release.md`](docs/asdlc/release.md), skill `release`.
+- **After a merge:** the CI builds, releases `dev` and runs its e2e. `staging` is off and is used only to prepare a deploy to production: [`docs/asdlc/release.md`](docs/asdlc/release.md), skill `release`.
 - Config and profile (`solo` / `team`): `asdlc.config.yaml`; scripts: `tools/asdlc/`; agents/skills: `.claude/`.
-- **Default route:** an approved plan in `plans/<id>/` is built wave by wave with the skill `wave-build`; its agents follow `.claude/skills/wave-build/RULES.md`.
-- Other skills: with a signed spec lock, `initiative-plan` -> human lock -> `initiative-build` -> `feature-run`; `spec-clarify` before the lock; `release` for phase 8. By task: `proto-change` (contract), `new-go-service`, `web` (`packages/web`), `spec-to-e2e`, `spec-dispatch`, `docs-sync`, `repo-doctor`, `gate-digest`.
-- Initiative route only: the `implementer` subagent cannot edit test files (`.claude/hooks/guard-tests.sh`); only `test-author` / `e2e-author` do.
+- An approved plan in `plans/<id>/` is built wave by wave with the skill `wave-build`; its agents follow `.claude/skills/wave-build/RULES.md`.
+- Other skills: `spec-clarify` before a change is built, `release` for phase 8. By task: `proto-change` (contract), `new-go-service`, `web` (`packages/web`), `spec-to-e2e`, `spec-dispatch`, `docs-sync`, `repo-doctor`.
 - **Superpowers scope:** the Superpowers plugin is enabled at project scope (`.claude/settings.json` `enabledPlugins`). Workers may use only `superpowers:test-driven-development`, `superpowers:systematic-debugging`, `superpowers:using-git-worktrees` and `superpowers:verification-before-completion`. Its `brainstorming`, `writing-plans`, `executing-plans`, `subagent-driven-development` and `finishing-a-development-branch` skills must not be used (even if its SessionStart hook suggests them): plans in `plans/<id>/` and OpenSpec own planning, so there is exactly one planning process.
 
 ## 10. Deeper docs

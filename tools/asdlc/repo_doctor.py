@@ -38,6 +38,7 @@ except ImportError:
 COMPOSE = "infra/compose/services.yaml"
 AGENTS = "AGENTS.md"
 CONTEXTS = "units.yaml"
+OUTSIDE_IMPORT = re.compile(r"""["'](?:\.\./)+(contracts/[\w-]+)/""")
 
 errors: list[str] = []
 warns: list[str] = []
@@ -128,6 +129,38 @@ CODE_DEFAULT = re.compile(
 BIND_ADDRESS = re.compile(r":\d+")
 DATABASE = re.compile(r"/([a-z0-9_]+_db)(?=[?]|$)")
 HOST = re.compile(r"(?<![A-Za-z0-9.-])([a-z0-9][a-z0-9-]*)(?=:\d)|//([a-z0-9][a-z0-9-]*)")
+
+
+def web_sources(folder: Path) -> dict[Path, str]:
+    """The code of a web folder that ends up in an image, without tests and generated code."""
+    skipped = {"node_modules", ".next", "generated", "tests", "stories"}
+    return {
+        f: f.read_text(encoding="utf-8")
+        for f in sorted(folder.rglob("*.ts*"))
+        if f.suffix in (".ts", ".tsx") and not skipped & set(f.relative_to(folder).parts) and not re.search(r"\.(test|stories)\.", f.name)
+    }
+
+
+def check_images_get_contract_files(m: "units.UnitMap") -> None:
+    """An app image is built from an allow-list, so a contracts folder that its code imports must be copied."""
+    packages = m.root / m.path("web")
+    for unit in m.units.values():
+        app = m.root / unit.path
+        if unit.kind != "web" or not (app / "Dockerfile").exists():
+            continue
+        shared = shared_packages(app, packages)
+        texts = [*web_sources(app).values(), *(t for folder in shared for t in web_sources(folder).values())]
+        wanted = {d for f in web_sources(app).values() for d in OUTSIDE_IMPORT.findall(f)}
+        for folder in shared:
+            name = json.loads((folder / "package.json").read_text(encoding="utf-8"))["name"]
+            for file, text in web_sources(folder).items():
+                if any(re.search(rf"[\"']{re.escape(name)}/{re.escape(file.stem)}[\"']", t) for t in texts):
+                    wanted.update(OUTSIDE_IMPORT.findall(text))
+        build = (app / "Dockerfile").read_text(encoding="utf-8").split("npm run build")[0]
+        allowed = load(app, "Dockerfile.dockerignore").split()
+        for folder in sorted(wanted):
+            if f"COPY {folder} " not in build or f"!{folder}" not in allowed:
+                err(f"{unit.path}: the code imports {folder}, but its Dockerfile or Dockerfile.dockerignore does not take it")
 
 
 def code_text(sd: Path) -> str:
@@ -433,6 +466,7 @@ def main() -> int:
         for unit in m.units.values():
             check_documented_env(root / unit.path, unit.id, packages)
         check_one_proto_source(m)
+        check_images_get_contract_files(m)
         check_calls(services, m)
 
     _report()

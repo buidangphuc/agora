@@ -82,7 +82,6 @@ GitOps settings file; run `proto-change` /
    to the `SERVICES` line of `postgres-init`; update the tables in `CONTEXT_MAP.md` to match.
    A new context also gets an entry under `contexts` of `units.yaml`, and a row and the context count in the root
    `README.md`, `CONTEXT_MAP.md` and `AGENTS.md`. Add the proto package to `contracts/README.md`.
-   Raise the floor: `e2e/.venv/bin/python tools/asdlc/units.py --update-floor`.
    An existing compose volume does not run `postgres-init` again (it runs on an empty data folder only), so run
    `infra/compose/postgres-init/10-create-service-databases.sh` by hand in the running `postgres` container.
    **Object storage (if any).** A new bucket goes into `minio-init` of `infra/compose/infra.yaml` and into
@@ -109,8 +108,8 @@ GitOps settings file; run `proto-change` /
    `internal/rpc` with one per RPC of the new contract.
    → verify: `make check UNIT=contexts/<context>/<name>` green.
 
-8. **Deploy it (GitOps).** One settings file; there is no new chart, because the ApplicationSets of the previews and of
-   `dev` render `infra/gitops/chart` with it. Read
+8. **Deploy it (GitOps).** One settings file; there is no new chart, because the ApplicationSets of the
+   environments render `infra/gitops/chart` with it. Read
    `infra/gitops/services/search.yaml` and `infra/gitops/chart/values.yaml` (every knob) first, then write
    `infra/gitops/services/<name>.yaml`:
 
@@ -139,11 +138,11 @@ GitOps settings file; run `proto-change` /
      `infra/gitops/platform/postgres/postgres.yaml`.
    - Every caller is in `calls` of `units.yaml` and in `allowFrom`; a route of the gateway needs `UPSTREAM_<NAME>_ADDR` in
      `infra/gitops/services/gateway.yaml`. Set `cluster: chart` for the unit in `units.yaml`.
-   → verify: `helm template <name> infra/gitops/chart -f infra/gitops/services/<name>.yaml -f infra/gitops/envs/e2e.yaml` renders;
+   → verify: `helm template <name> infra/gitops/chart -f infra/gitops/services/<name>.yaml -f infra/gitops/envs/common.yaml --set secrets.enabled=true` renders;
      `e2e/.venv/bin/python -m pytest infra/gitops/tests -q` is green.
 
 9. **Run it in `dev` and `staging`.** Both run every service of the chart, so a service in only one place is a red gate.
-   (g) = `infra/gitops/tests`, job `repo`; the others are in `tools/asdlc/tests`, job `tests-asdlc`.
+   (g) = `infra/gitops/tests`; the others are in `tools/asdlc/tests`. The job `tools` of the CI runs both.
 
    | Needed | Enforced by |
    |---|---|
@@ -163,7 +162,7 @@ GitOps settings file; run `proto-change` /
 
    Some tests of `tools/asdlc/tests` name units (`CALLERS` of `test_unit_names.py`, the unknown context of `test_deploy.py`).
 
-   → verify: `tools/asdlc/ci_local.sh features repo tests-asdlc` is green. The first release is `platform`, then in one call `audit`,
+   → verify: `git push` is green: its jobs `repo` and `tools` check the table. The first release is `platform`, then in one call `audit`,
      `identity`, the new service, `edge` and the contexts it changes (`deploy.py staging audit identity shop edge admin`). A new service and `edge`
      always go to `staging` in one call: the e2e scenarios of the service run through the gateway. After the merge the workflow `ci` builds the service; release it with the skill
      `release`: first `dev`, then `staging`. Its first promotion that is red is removed, because there is nothing to go back to.

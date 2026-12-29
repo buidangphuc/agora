@@ -227,7 +227,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "Makefile::contract-check"
+        - "tools/asdlc/tests/test_ci_parts.py::test_the_contract_is_compared_with_the_base"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recommendations.contract-request

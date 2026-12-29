@@ -45,17 +45,17 @@ The infra compose stack SHALL run an MLflow server of version 3.18.2 reachable a
 
 ### Requirement: CI runs the library checks
 
-`tools/asdlc/ci_local.sh` SHALL have a check of the unit `modelregistry` in its default job `python` that runs lint, type check and the offline pytest suite of `packages/python/modelregistry` on Python 3.10, and SHALL select it on changes under that path.
+`packages/python/modelregistry/ci.yaml` SHALL run lint, type check and the offline pytest suite of `packages/python/modelregistry` on Python 3.10, and a change under that path SHALL start it.
 
 #### Scenario: Job triggers on library changes
 - **WHEN** a change touches a file under `packages/python/modelregistry/**`
-- **THEN** the `python` job of `ci_local.sh` selects the `modelregistry` check
-- **VERIFIED BY**: `packages/python/modelregistry/tests/test_ci_gate.py::test_a_library_change_selects_the_library_check`
+- **THEN** the job `python` of the CI runs its checks
+- **VERIFIED BY**: `tools/asdlc/tests/test_ci_parts.py` `test_a_change_starts_only_the_checks_of_its_part`
 
 #### Scenario: A failing test fails the job
 - **WHEN** one library test fails
-- **THEN** the job is FAIL in the summary and `ci_local.sh` exits non-zero
-- **VERIFIED BY**: `packages/python/modelregistry/tests/test_ci_gate.py::test_the_check_runs_lint_types_and_tests_and_swallows_no_failure`
+- **THEN** the job is red and names the library
+- **VERIFIED BY**: `tools/asdlc/tests/test_ci_parts.py` `test_a_red_part_does_not_hide_the_others`
 
 ### Requirement: ADR-0017 records the concurrency and state model
 

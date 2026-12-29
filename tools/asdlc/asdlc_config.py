@@ -30,7 +30,7 @@ import units  # noqa: E402
 CONFIG = "asdlc.config.yaml"
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_PATH = ROOT / CONFIG
-GATES = ("spec", "task", "feature", "release")
+GATES = ("spec", "feature", "release")
 TIERS = ("low", "medium", "high")
 RISK_TAGS = units.RISK_TAGS
 PROFILE_NAMES = ("solo", "team")
@@ -167,30 +167,26 @@ def tracked_files(root):
     return [f for f in out.stdout.split("\0") if f]
 
 
-def routed_files(root=ROOT, config=None):
+def routed_files(root=ROOT, config=None, files=None):
     """{risk tag: tracked files routed to it}."""
     cfg = config or load(root=root)
     routed = {tag: [] for tag in RISK_TAGS}
-    for f in tracked_files(root):
+    for f in tracked_files(root) if files is None else files:
         for tag in route([f], cfg):
             routed[tag].append(f)
     return routed
 
 
 def tree_errors(root=ROOT, config=None):
-    """Globs that match no tracked file, and risk tags with fewer routed files than the floor."""
+    """Globs that match no tracked file."""
     cfg = config or load(root=root)
     files = [f.lower() for f in tracked_files(root)]
-    errs = [
+    return [
         f"routing.{tag}: {glob} matches no tracked file"
         for tag, globs in cfg["routing"].items()
         for glob in globs
         if not any(fnmatchcase(f, glob.lower()) for f in files)
     ]
-    counts = {tag: len(found) for tag, found in routed_files(root, cfg).items()}
-    floor = units.read_floor(root).get(units.ROUTED) or {}
-    errs += [f"{units.FLOOR} has no floor for {units.ROUTED}.{tag}" for tag in RISK_TAGS if tag not in floor]
-    return errs + units.under_floor(counts, floor, f"{units.ROUTED}.")
 
 
 def main():

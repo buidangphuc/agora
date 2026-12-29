@@ -46,7 +46,7 @@ class FrontendCookieSecureManifest(unittest.TestCase):
     def test_scenario_cookie_secure_local_compose_leaves_it_unset_boundary(self):
         for app in APPS:
             with self.subTest(app=app):
-                self.assertNotIn("COOKIE_SECURE", rendered_env(app, f"services/{app}.yaml", "envs/e2e.yaml"))
+                self.assertNotIn("COOKIE_SECURE", rendered_env(app, f"services/{app}.yaml", "envs/common.yaml"))
         for name in ("infra/compose/services.yaml", "e2e/compose/standing.yaml"):
             self.assertNotIn("COOKIE_SECURE", (REPO / name).read_text(), name)
 

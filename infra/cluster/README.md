@@ -18,12 +18,11 @@ the cluster. The CI pushes the images, and `tools/devenv/deploy.py` writes the r
 ## Bring it up
 ```bash
 make -C infra/cluster ci-up          # Gitea, its runners and the poller of GitHub main (see CI)
-make -C infra/cluster preview-cluster-up   # same plane, but only the e2e preview ApplicationSets (tools/devenv/agora_env.py preview up)
 make -C infra/cluster cluster-up         # same plane, with every environment of infra/gitops/envs (see Releases per context)
 make -C infra/cluster gitops-push    # publish infra/gitops to LOCAL Gitea via scratch clone (never commits/pushes the agora repo); ArgoCD auto-syncs
-make -C infra/cluster status         # argocd apps + pods of the environments and previews
+make -C infra/cluster status         # argocd apps + pods of the environments
 make -C infra/cluster argocd-ui      # ArgoCD UI (admin / printed password)
-make -C infra/cluster cluster-down   # stops the cluster and keeps its data; cluster-up or preview-cluster-up starts it again
+make -C infra/cluster cluster-down   # stops the cluster and keeps its data; cluster-up starts it again
 make -C infra/cluster cluster-delete CONFIRM=marketplace   # deletes the cluster with all its data
 make -C infra/cluster ci-down        # stops Gitea, the runners and the poller; the data stays
 ```
@@ -31,13 +30,12 @@ make -C infra/cluster ci-down        # stops Gitea, the runners and the poller; 
 Gitea and the registry keep running after `cluster-down` and `cluster-delete`.
 
 ### Stop, start, delete
-- `cluster-down` stops the container of the kind node, `marketplace-control-plane`. Databases, topics, Secrets and Applications stay on its Docker volume, and its memory is free. It stops the previews too.
+- `cluster-down` stops the container of the kind node, `marketplace-control-plane`. Databases, topics, Secrets and Applications stay on its Docker volume, and its memory is free.
 - **While the cluster is stopped, never run `docker system prune` or `docker container prune`.** They remove stopped containers, and this one holds the way to all the data. Its volume is then unused, and the next `docker volume prune` deletes it.
   `cluster-up` would make a new, empty cluster with new passwords and no warning. To free disk space, start the cluster first.
 - `cluster-up` starts that container again, waits until the node reports ready, and then does the same as for a new cluster. It changes no password that exists. It can run at any time.
-- While the cluster is stopped, `deploy.py` ends with `does not run on this machine`, and an automatic run does nothing. `agora_env.py preview up` does not start it and fails: run `preview-cluster-up` first.
-- Run `agora_env.py preview down <id>` before `cluster-down`, or start the cluster for it. With a stopped cluster it reports `removed`, but the namespace `e2e-<id>` stays on the node. Left over? After the start: `kubectl --context kind-marketplace delete namespace e2e-<id>`.
-- `cluster-delete` removes the databases, topics and generated Secrets of every environment and preview for good. It refuses without `CONFIRM=marketplace`. After it, `cluster-up` makes a new cluster: ArgoCD runs the releases again from their files in Gitea,
+- While the cluster is stopped, `deploy.py` ends with `does not run on this machine`, and an automatic run does nothing.
+- `cluster-delete` removes the databases, topics and generated Secrets of every environment for good. It refuses without `CONFIRM=marketplace`. After it, `cluster-up` makes a new cluster: ArgoCD runs the releases again from their files in Gitea,
   with empty databases and new passwords.
 - Tried on kind on 2026-12-26 with `dev` and `staging` on: `cluster-down` took 60 s, because the node does not end within the limit and Docker kills it; both Postgres had shut down cleanly in the first second. `cluster-up` took 51 s, and within 3 minutes more all Applications were Healthy
   with the same images, Secrets, topics and users. The Go services restart a few times until Postgres answers.
@@ -46,31 +44,31 @@ Gitea and the registry keep running after `cluster-down` and `cluster-delete`.
 ```
 kind/          kind cluster + registry + ingress + argocd bootstrap
 gitea/         the Service that leads the cluster to Gitea, and the script that applies a root Application
-argocd/        root Applications: the environments and the e2e previews
+argocd/        root Application of the environments
 db-secrets.sh  the generated database passwords and addresses of one namespace
 env-secrets.sh the generated Secrets of one environment, also the login of MinIO; calls db-secrets.sh
 ingress-cert.sh the certificate authority of this machine and the certificate of the ingress
 secrets.sh     functions of the three scripts
-../gitops/     desired state (chart/, services/, environments/, envs/, platform/, preview/)
+../gitops/     desired state (chart/, services/, environments/, envs/, platform/)
 ```
 
-One kind cluster, still named `marketplace`, holds the environments and the previews. `cluster-up` and `preview-cluster-up` can both run on it. There is no Vault: Secrets are
+One kind cluster, still named `marketplace`, holds the environments. There is no Vault: Secrets are
 generated in the namespace that uses them. To add a service, see `infra/gitops/README.md`.
 
 ## CI
 Gitea runs outside the cluster, so its history survives `cluster-down` and `cluster-delete`, and it works while the cluster is off. `tools/devenv/gitea.py`
 starts it and is the only program that writes to it (`write` retries when another write was faster).
 
-- `ci/gitops` is the desired state that ArgoCD reads. `gitops-push` replaces it with `infra/gitops`, except the preview files
-  (`envs/e2e/initiatives/<id>/`) and the release files (`envs/<env>/releases/`), which exist only in Gitea, and the state of an environment (`envs/<env>/state.yaml`).
+- `ci/gitops` is the desired state that ArgoCD reads. `gitops-push` replaces it with `infra/gitops`, except the release files (`envs/<env>/releases/`), which exist only in Gitea, and the state of an environment (`envs/<env>/state.yaml`).
 - `ci/builds` holds the green builds: one file per context with the commit and the image tags of every environment. Only the CI writes it, and a release reads it.
-- `ci/agora` holds a copy of `main` of GitHub, which a poller copies every minute, only forward, and the branches that `tools/ci/push.py` pushes. Workflows are in `.gitea/workflows`.
-- `ci-up` needs `gitea-runner` (`brew install gitea-runner`) and the toolchains on `PATH`. It starts Gitea, builds the two job images and installs four launchd agents: the runners `clean`, `mac` and `mac-deploy` and the poller. By hand:
+- `ci/agora` holds a copy of `main` of GitHub, which a poller copies every minute, only forward, and the branches that the hook `pre-push` pushes. Workflows are in `.gitea/workflows`.
+- `ci-up` needs `gitea-runner` (`brew install gitea-runner`) and the toolchains on `PATH`. It starts Gitea, builds the three job images and installs four launchd agents: the runners `clean`, `mac` and `mac-deploy` and the poller. By hand:
 
   ```bash
   e2e/.venv/bin/python tools/devenv/gitea.py up               # also creates the network agora-ci
   docker build -t agora-ci-go:local - < infra/docker/ci/go.Dockerfile
   docker build -t agora-ci-apps:local - < infra/docker/ci/apps.Dockerfile
+  docker build -t agora-ci-tools:local - < infra/docker/ci/tools.Dockerfile
   e2e/.venv/bin/python tools/devenv/gitea.py runner-install
   ```
 
@@ -220,7 +218,7 @@ In `http://localhost:3030/ci/agora/actions` as user `ci`: `ci` with a context to
 - After the build, the job `automatic` of the workflow `ci` (`pipeline.py auto dev`) releases each `auto` context whose code or settings changed since the newest commit that was tried, and then runs one e2e for all of them. If the cluster or `dev` is off it does nothing. For `manual` contexts it only prints which ones wait.
 - An `auto` context that failed to get healthy stays as it is until a commit changes it; after a rollback, until a commit that is merged later changes it. The form `deploy` releases it at once.
 - A form that is cancelled leaves the release it was writing `pending`: start it again. An automatic run does that by itself for an `auto` context, but it does not repeat a rollback or a restore.
-- `pipeline.py check`, part of the `repo` job of `ci_local.sh` (run by hand), refuses a wrong `ci.yaml` and a context that uses code of another one.
+- `pipeline.py check`, part of the job `repo` of the CI, refuses a wrong `ci.yaml` and a context that uses code of another one.
 
 ### Limits
 - `eval`, machine learning, monitoring, Langfuse and Qdrant do not run in an environment. Search is lexical only, and the assistant runs without a model server.
@@ -249,7 +247,7 @@ ApplicationSets would own the same Applications.
 ### Databases from before the single initial migrations
 The migrations of each database were joined into one initial file. The Job of a new release fails on a database that ran the older files (`no migration found for version`), and a database that stopped at version 1 of a
 longer chain stays without the missing tables and columns. No database holds real data, so create the cluster again. The release files in Gitea outlive it and name the old migration images, so remove them before `cluster-up`;
-otherwise ArgoCD builds the old databases again. First end every preview with `agora_env.py preview down <id>`. Then, from the repository root, with Gitea running:
+otherwise ArgoCD builds the old databases again. From the repository root, with Gitea running:
 
 ```bash
 make -C infra/cluster cluster-delete CONFIRM=marketplace
@@ -260,10 +258,10 @@ e2e/.venv/bin/python tools/devenv/pipeline.py ci
 
 Then release `platform` and the contexts in `dev` as shown under "Releases per context".
 
-`cluster-delete` removes the databases, topics and generated Secrets of every environment and preview for good. For `staging`, continue with the first release under "Staging". Tried on 2026-12-26, without a preview.
+`cluster-delete` removes the databases, topics and generated Secrets of every environment for good. For `staging`, continue with the first release under "Staging". Tried on 2026-12-26.
 
 ## Smoke
-`agora_env.py preview e2e <id>` runs the `@smoke` scenarios of `e2e` against a preview on the cluster (`infra/gitops/README.md` "E2E preview"), and every release to `dev` and promotion to `staging` runs them with its e2e. To look only:
+Every release to `dev` and promotion to `staging` runs the `@smoke` scenarios of `e2e` with its e2e. To look only:
 `curl --cacert ~/.config/agora/tls/ca.crt https://api.dev.localtest.me/healthz`. The gateway answers `ok`. An empty answer with status 200 comes from ingress-nginx, which answers `/healthz` for every host, also without a gateway.
 
 ## GitOps flow

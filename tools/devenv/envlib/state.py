@@ -7,6 +7,8 @@ import sys
 import time
 from pathlib import Path
 
+from envlib import core
+
 STATE_ROOT = Path(os.environ.get("AGORA_ENV_HOME", Path.home() / ".cache" / "agora-env"))
 
 
@@ -16,6 +18,8 @@ def state_dir(env):
 
 def load_state(env):
     p = state_dir(env) / "state.json"
+    if not p.exists() and env == core.MAIN:
+        return {"env": env, "project": core.MAIN_PROJECT, "src": str(core.REPO), "branch": "main", "slot": None, "overlays": [], "ports": {}, "owners": []}
     if not p.exists():
         sys.exit(f"agora-env: no env {env!r} (run `up` first)")
     return json.loads(p.read_text())

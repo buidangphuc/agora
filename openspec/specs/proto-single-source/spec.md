@@ -59,12 +59,12 @@ context `contract`. A change of the contract SHALL make the feature environment 
 - **THEN** `contracts/buf.gen.yaml` is the only template with a Go plugin, it writes only `packages/go/gen`, the import prefix is `github.com/buidangphuc/agora/packages/go/gen`, and no generated file is tracked
 - **VERIFIED BY**: `tools/asdlc/tests/test_root_go_module.py` `test_one_template_generates_the_shared_stubs_from_the_contract_source`
 
-### Requirement: Compatibility is checked against the contract of the base
+### Requirement: The contract is compared with that of the base
 
-The compatibility check SHALL compare `contracts` with the directory that holds `buf.yaml` in the base commit, wherever that is, so
-a move of the contract does not switch the check off. A breaking change SHALL fail it.
+The compatibility check SHALL compare `contracts` with the same folder of the merge-base. A breaking change SHALL make the CI of `contracts` red.
 
-#### Scenario: The base holds the contract in another directory
-- **WHEN** the `proto` job runs with a base commit that holds the contract in another directory, first unchanged and then without one field
-- **THEN** the first run passes, and the second fails and names the field
-- **VERIFIED BY**: `tools/asdlc/tests/test_ci_local.py` `test_the_proto_job_finds_the_contract_of_a_base_that_holds_it_elsewhere`
+#### Scenario: The CI of the contract compares with the base
+
+- **WHEN** the checks of `contracts` are read
+- **THEN** they lint the contract and compare it with the merge-base, so a message without a field that the base has makes the CI fail
+- **VERIFIED BY**: `tools/asdlc/tests/test_ci_parts.py` `test_the_contract_is_compared_with_the_base`

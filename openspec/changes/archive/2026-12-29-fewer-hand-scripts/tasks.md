@@ -1,0 +1,6 @@
+- [x] 1 The CI runs the checks of the repository; counts against the base; contract files in the app images; lint of new Go lines
+- [x] 2 `git push` waits for the CI
+- [x] 3 The wave route asks for the CI only
+- [x] 4 Worktree hook, one `make proto`, `platform` reaches `dev` by itself
+- [x] 5 The CI tests the tools and manifests; `ci_local.sh` is gone
+- [x] 6 `promote`, the previews and the initiative route are gone

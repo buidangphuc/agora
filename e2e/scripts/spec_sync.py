@@ -31,6 +31,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import functools
 import re
 import sys
 from pathlib import Path
@@ -55,6 +56,11 @@ _FORMER_RE = re.compile(
 
 def manifests() -> list[tuple[str, Path]]:
     return [(unit.id, path) for unit, path in units.load(POLYREPO).manifests()]
+
+
+@functools.cache
+def read(path: Path) -> dict:
+    return yaml.load(path.read_text("utf-8"), units.FAST_LOADER) or {}
 
 
 def _norm(s: str) -> str:
@@ -84,14 +90,24 @@ def change_scenarios(change_id: str) -> list[tuple[str, str, bool]]:
             body = text[m.end() : m.end() + nxt.start()] if nxt else text[m.end() : end]
             title = _current_names(change_id, m.group(1))
             out.append((capability, title, "**VERIFIED BY**:" in body))
+    if change_id.startswith("archive/"):
+        left = {capability: _titles_of(capability) for capability, _, _ in out}
+        return [row for row in out if _norm(row[1]) in left[row[0]]]
     return out
+
+
+def _titles_of(capability: str) -> set[str]:
+    """The scenarios that a capability has now: a later change may have replaced those of an archived one."""
+    path = OPENSPEC / "specs" / capability / "spec.md"
+    text = path.read_text("utf-8") if path.is_file() else ""
+    return {_norm(t) for t in re.findall(r"^####\s+Scenario:\s*(.+?)\s*$", text, re.M)}
 
 
 def not_testable_titles() -> set[str]:
     """Normalised titles of FEATURES.yaml entries marked not-testable."""
     titles: set[str] = set()
     for _, manifest in manifests():
-        data = yaml.safe_load(manifest.read_text("utf-8")) or {}
+        data = read(manifest)
         for feat in data.get("features", []):
             if feat.get("status") == "not-testable" and feat.get("title"):
                 titles.add(_norm(feat["title"]))
@@ -103,7 +119,7 @@ def automated_scenarios() -> list[str]:
     names: list[str] = []
     defined = feature_scenarios()
     for _, manifest in manifests():
-        data = yaml.safe_load(manifest.read_text("utf-8")) or {}
+        data = read(manifest)
         for feat in data.get("features", []):
             if feat.get("status") == "automated" and feat.get("covered_by"):
                 names.append(feat["covered_by"].split("::", 1)[-1])
@@ -184,7 +200,7 @@ def cross_check(
     # 2. FEATURES.yaml entries tied to this change
     norms = [n for _, n in titles]
     for repo, manifest in manifests():
-        data = yaml.safe_load(manifest.read_text("utf-8")) or {}
+        data = read(manifest)
         for feat in data.get("features", []):
             cov = feat.get("covered_by") or ""
             keys = [_norm(feat.get("title", "")), _norm(cov.split("::", 1)[-1]) if cov else ""]
@@ -216,7 +232,7 @@ def cross_check(
                     tied = any(
                         _norm(f.get("title", "")) == n
                         for _, m in manifests()
-                        for f in (yaml.safe_load(m.read_text("utf-8")) or {}).get("features", [])
+                        for f in read(m).get("features", [])
                     )
                     (issues if tied else warnings).append(msg)
     return sorted(set(issues)), sorted(set(warnings))

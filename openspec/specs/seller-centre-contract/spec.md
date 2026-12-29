@@ -132,7 +132,7 @@ The comments of `Storefront` and `UpsertStorefrontRequest` in `platform/listing/
 
 ### Requirement: The change is backward compatible and generated
 
-The proto change SHALL be additive: `make contract-lint contract-breaking` SHALL pass against the base commit and a wire-breaking edit SHALL fail it. `make contract-proto` SHALL produce Go, Python, JVM and TS outputs that expose every new RPC and message.
+The proto change SHALL be additive: `buf lint` and `buf breaking` SHALL pass against the base commit and a wire-breaking edit SHALL fail it. `make contract-proto` SHALL produce Go, Python, JVM and TS outputs that expose every new RPC and message.
 
 #### Scenario: Seller centre contract: Change is backward compatible
 - **WHEN** `make contract-lint contract-breaking` runs on the change before the slice commit

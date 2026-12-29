@@ -10,7 +10,6 @@ import yaml
 from envlib import core, ports, state
 
 OVERLAYS = ["standing.yaml"]
-PREVIEW_OVERLAYS = ["preview.yaml"]
 NOT_DEPS = {"TRUSTED_PROXIES", "CORS_ORIGINS", "JAEGER_UI_URL", "BUYER_APP_URL"}
 OPTIONAL_HOSTS = {"otel-collector", "jaeger", "prometheus", "grafana", "kafka-ui"}
 GATEWAY_FANOUT = re.compile(r"^UPSTREAM_")
@@ -38,10 +37,6 @@ def overlay_paths(names):
 
 def default_overlays():
     return overlay_paths(OVERLAYS)
-
-
-def preview_overlays():
-    return overlay_paths(PREVIEW_OVERLAYS)
 
 
 class Tagged:

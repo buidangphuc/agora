@@ -378,3 +378,26 @@ def test_container_only_and_udp_ports_do_not_collide(workspace):
     add_compose_file(workspace, INFRA_COMPOSE, {"grafana": {"ports": ["3001", "3001:3001/udp"]}})
     run = doctor(workspace)
     assert run.returncode == 0, run.stdout
+
+
+@pytest.mark.parametrize("imported", ["in the app", "in a shared package"])
+@pytest.mark.parametrize("missing", ["Dockerfile", "Dockerfile.dockerignore", None])
+def test_an_app_image_gets_the_contract_files_that_its_code_imports(workspace, imported, missing):
+    app = workspace / read_map(workspace)["units"]["admin"]["path"]
+    package = workspace / read_map(workspace)["units"]["web"]["path"] / "contract"
+    (package / "src").mkdir(parents=True)
+    (app / "src").mkdir()
+    (package / "package.json").write_text('{"name": "@x/contract"}')
+    (app / "package.json").write_text('{"dependencies": {"@x/contract": "*"}}')
+    if imported == "in the app":
+        (app / "src/a.ts").write_text('import a from "../../../contracts/units/a.json";')
+    else:
+        (package / "src/units.ts").write_text('import a from "../../../../contracts/units/a.json";')
+        (package / "src/unused.ts").write_text('import a from "../../../../contracts/unused/a.json";')
+        (app / "src/a.ts").write_text('import { a } from "@x/contract/units";')
+    (app / "Dockerfile").write_text("" if missing == "Dockerfile" else "COPY contracts/units ./contracts/units\nRUN npm run build\n")
+    (app / "Dockerfile.dockerignore").write_text("*\n" if missing == "Dockerfile.dockerignore" else "*\n!contracts/units\n")
+    run = doctor(workspace)
+    assert (run.returncode != 0) == bool(missing), run.stdout
+    assert bool(lines_with(run, "❌", "contracts/units", "Dockerfile")) == bool(missing), run.stdout
+    assert "contracts/unused" not in run.stdout

@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
-# The `specs` job of tools/asdlc/ci_local.sh.
-#   spec_job.sh <base-ref-or-sha>        env: INCLUDE_UNTRACKED=1 (local: also scan untracked files)
+# The check `changed specs` of tools/ci/parts.py repo.
+#   spec_job.sh <base-ref-or-sha>        env: INCLUDE_UNTRACKED=1 (also scan untracked files)
 # For every OpenSpec change touched vs base: openspec validate, spec_lint, spec_sync. spec_sync runs
 # with --strict only when the change is finished: every task in tasks.md is checked, or the change dir
 # is being moved into openspec/changes/archive/ in this diff. Spec-only PRs (tasks still open) get a
-# non-strict report. Archived changes added by the diff are checked --strict. Then cross_change_check
-# for each touched plans/<id>/slices.yaml.
+# non-strict report. Archived changes added by the diff are checked --strict. 
 # Names come from PR-controlled paths: anything not matching ^[a-z0-9][a-z0-9-]*$ is skipped with a warning.
 set -uo pipefail
 BASE="${1:?usage: spec_job.sh <base-ref-or-sha>}"
@@ -26,8 +25,7 @@ all_checked() { # tasks.md exists, has tasks, none open
 
 changes=$(printf '%s\n' "$files" | sed -n 's#^openspec/changes/\([^/]*\)/.*#\1#p' | { grep -vx archive || true; } | sort -u)
 archived=$(printf '%s\n' "$files" | sed -n 's#^openspec/changes/archive/\([^/]*\)/.*#\1#p' | sort -u)
-slices=$(printf '%s\n' "$files" | grep -E '^plans/[^_/][^/]*/slices\.yaml$' | sort -u || true)
-[ -z "$changes$slices" ] && echo "no changed changes/slices vs $BASE"
+[ -z "$changes$archived" ] && echo "no changed spec changes vs $BASE"
 rc=0
 
 while IFS= read -r c; do
@@ -57,10 +55,4 @@ while IFS= read -r a; do
   echo "::endgroup::"
 done <<< "$archived"
 
-while IFS= read -r s; do
-  [ -f "$s" ] || continue
-  d=${s#plans/}; d=${d%%/*}
-  safe "$d" || continue
-  "$PY" tools/asdlc/cross_change_check.py --slices "$s" || rc=1
-done <<< "$slices"
 exit $rc

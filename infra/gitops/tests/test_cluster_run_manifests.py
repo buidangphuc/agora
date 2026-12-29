@@ -26,12 +26,12 @@ def claims_of(pod):
 class ClusterRun(unittest.TestCase):
     def test_an_application_source_has_no_empty_option(self):
         sources = {}
-        for path in [*(WORKSPACE / "infra/cluster/argocd").glob("*.yaml"), *(ROOT / "environments").glob("*.yaml"), *(ROOT / "preview").glob("*.yaml")]:
+        for path in [*(WORKSPACE / "infra/cluster/argocd").glob("*.yaml"), *(ROOT / "environments").glob("*.yaml")]:
             for d in docs_of(path):
                 spec = d["spec"]["template"]["spec"] if d["kind"] == "ApplicationSet" else d["spec"]
                 for n, source in enumerate(spec.get("sources") or [spec["source"]]):
                     sources[f"{d['metadata']['name']}/{n}"] = source
-        self.assertGreater(len(sources), 5)
+        self.assertGreater(len(sources), 3)
         self.assertEqual({name: s for name, s in sources.items() if any(v == {} for v in s.values())}, {})
 
     def test_the_buyer_probe_does_not_need_the_gateway(self):

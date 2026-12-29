@@ -22,8 +22,7 @@ How the gRPC contract changes without breaking a client. Every package is `v1` t
    }
    ```
 2. **`buf breaking` checks this.** The rule set is `FILE` (`contracts/buf.yaml`).
-   - `make contract-breaking` compares the working tree with `HEAD`.
-   - The `proto` job of the gate (`tools/asdlc/ci_local.sh`) compares it with the merge base of the branch and `origin/main`.
+   - The CI of `contracts` compares it with the merge base of the branch and `origin/main`.
      A breaking change fails the gate. There is no hosted CI that would block the merge.
 3. `contracts/wire_gates_test.sh` proves that lint, breaking changes and renumbering are really caught.
 
@@ -90,7 +89,7 @@ listingv2.RegisterListingServiceServer(srv, v2Handler)
 
 Do not copy a `.proto` file into a unit (ADR-0021).
 
-1. `make contract-check`: `buf lint`, `buf breaking` and the dashboard check.
+1. The CI of `contracts`: `buf lint`, `buf breaking` and the generation for every language.
 2. Generate the code: `make proto` for all Go units, `npm run proto` in any one app for the three web apps,
    `make -C contexts/ai/ai proto` for `ai`.
 3. `contracts/consumer_codegen_test.sh` generates and builds every consumer.

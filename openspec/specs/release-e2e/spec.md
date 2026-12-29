@@ -9,7 +9,7 @@ How the e2e of a promotion decides whether a release in `staging` counts as heal
 
 A promotion to `staging` SHALL run e2e after ArgoCD runs exactly the released version and before the release counts as `healthy`. The scenarios SHALL come from the newest promoted commit and SHALL reach the environment through its public https hosts, with the certificate authority of this machine.
 A red scenario SHALL be run once more, alone; when it stays red, the last healthy releases SHALL come back as one commit and the run SHALL fail with the names of the scenarios. The restored version SHALL NOT be tested again. A run without an answer of the environment, without a scenario, or longer than 20 minutes SHALL count as red, and its processes SHALL end.
-A deploy to `dev`, a rollback and a release of `platform` SHALL run no e2e. The password of the seeded admin SHALL reach the tests through the environment only.
+A rollback and a release of `platform` SHALL run no e2e. The password of the seeded admin SHALL reach the tests through the environment only.
 
 #### Scenario: A promotion is healthy after its e2e
 
@@ -181,3 +181,25 @@ The check of the feature manifests SHALL fail for a scenario outside `@ops` with
 - **WHEN** features.py runs
 - **THEN** every context and app has a count above 0, and edge has the highest
 - **VERIFIED BY**: `e2e/scripts/tests/test_features_owners.py` `test_the_counts_name_every_context_and_app`
+
+### Requirement: A release to dev is followed by its e2e
+
+After the released contexts are healthy in `dev`, `deploy.py` SHALL run the same e2e against `dev`: the scenarios of the released services, chosen and repeated as for a promotion. A red e2e, or one that could not run, SHALL make the run fail with the names of the scenarios. The release SHALL stay in `dev` and stay `healthy`; it is fixed with a new release. `dev` SHALL have the raised rate limits and the short time windows that the scenarios need. A rollback, a release of `platform` and a run during which `dev` was switched off SHALL run no e2e.
+
+#### Scenario: A release to dev has one e2e of its contexts
+
+- **WHEN** the stores and two contexts are released, then the stores alone, then one context, then it is rolled back
+- **THEN** each release of contexts has one e2e after it is healthy, and the stores and the rollback have none
+- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_release_to_dev_is_followed_by_one_e2e_of_its_contexts`
+
+#### Scenario: A red e2e keeps the release
+
+- **WHEN** the e2e of a release in `dev` is red
+- **THEN** the run fails with the scenarios, and the new release stays in `dev` as `healthy`
+- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_red_e2e_in_dev_keeps_the_release`
+
+#### Scenario: No e2e after dev is switched off
+
+- **WHEN** `dev` is switched off between two releases of an automatic run
+- **THEN** the run ends without an e2e
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_an_automatic_run_ends_when_the_environment_goes_off_between_two_contexts`

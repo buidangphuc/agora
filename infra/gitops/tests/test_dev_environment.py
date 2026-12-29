@@ -140,14 +140,6 @@ class DatabaseSecrets(unittest.TestCase):
         self.assertEqual({k: second[k] for k in kept}, kept)
         self.assertEqual(self.run_script("agora-dev", "audit", "referral"), second)
 
-    def test_the_minio_of_a_preview_has_the_credentials_of_compose(self):
-        first = self.run_script("e2e-one", "audit")
-        minio = {k.removeprefix("minio-credentials/"): v for k, v in first.items() if k.startswith("minio-credentials/")}
-        self.assertRegex(minio.pop("MINIO_KMS_SECRET_KEY"), KMS_KEY)
-        self.assertEqual(minio, {"MINIO_ROOT_USER": "minioadmin", "MINIO_ROOT_PASSWORD": "minioadmin"})
-        self.assertEqual(self.run_script("e2e-one", "audit"), first)
-        self.assertFalse([k for k in self.run_script("agora-dev", "audit") if k.startswith("minio-credentials/")])
-
     def test_a_wrong_call_changes_nothing(self):
         for args in ((), ("e2e-x", "adit"), ("e2e-x", "audit", "adit")):
             with self.subTest(args=args):

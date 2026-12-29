@@ -83,19 +83,6 @@ func TestVendoringToolingIsRemoved(t *testing.T) {
 			t.Errorf("platform-core/tools/%s still exists", f)
 		}
 	}
-	root := repoPath(t)
-	for _, f := range []string{filepath.Join("tools", "asdlc", "ci_local.sh")} {
-		p := filepath.Join(root, f)
-		if !exists(p) {
-			continue
-		}
-		body := readFile(t, p)
-		for _, n := range []string{"sync-go-sdk", "check-go-sdk-vendor"} {
-			if strings.Contains(body, n) {
-				t.Errorf("%s still references %s", f, n)
-			}
-		}
-	}
 }
 
 func TestSharedLintConfigIsServiceNeutral(t *testing.T) {

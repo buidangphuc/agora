@@ -1221,40 +1221,6 @@ A panic in the function given to `lifecycle.Every` SHALL be recovered, logged at
 - **THEN** the first 10 failures are logged at WARN and the last 2 at ERROR
 - **VERIFIED BY**: `packages/go/pkg/consume` `TestLastingWriteFailureIsLoggedAtError`
 
-### Requirement: The make rules and the lint configuration have one copy
-
-The root `Makefile` and `packages/go/.golangci.yml` SHALL be the only copies of the make rules and the lint configuration of the Go units. `make proto` SHALL generate the Go code of the whole contract. A target that works on one unit SHALL take it as `UNIT=<directory>` and SHALL fail when `UNIT` is missing or names no Go unit. A Go unit SHALL NOT hold a `Makefile`, a `go-service.mk` or a `.golangci.yml`. The root `Makefile` SHALL also hold the gate of the proto contract and of the provisioned dashboards. The shared `.golangci.yml` SHALL NOT contain a `service-local` block; a service-specific exclusion SHALL be a rule scoped by the directory of the service. The goimports `local-prefixes` SHALL be `github.com/buidangphuc`.
-
-#### Scenario: Shared lint file has no service-local block and one prefix
-- **WHEN** `.golangci.yml` is parsed
-- **THEN** it has no `BEGIN service-local` marker, and `local-prefixes` equals `github.com/buidangphuc`
-- **VERIFIED BY**: `packages/go` `TestSharedLintConfigIsServiceNeutral`
-
-#### Scenario: Service exclusions are path-scoped
-- **WHEN** every exclusion rule of `.golangci.yml` that names a service is read
-- **THEN** each carries a `path` that starts with the directory of a service, and a rule without a `path` does not name a service
-- **VERIFIED BY**: `packages/go` `TestServiceExclusionsArePathScoped`
-
-#### Scenario: A unit target without a Go unit is refused
-- **WHEN** a unit target such as `check` runs without `UNIT`, and then with `UNIT=no-such-unit`
-- **THEN** each run exits non-zero, the first names `UNIT=` and the second names the unknown directory
-- **VERIFIED BY**: `tools/asdlc/tests/test_root_makefile.py` `test_a_unit_target_refuses_a_missing_or_unknown_unit`
-
-#### Scenario: Every Go unit has the full gate and no build file of its own
-- **WHEN** `make -n check UNIT=<unit>` runs for every Go unit of `units.yaml`, and the files of these units are listed
-- **THEN** each plan has vet, lint with the shared configuration, race tests with Docker required and the environment example check, and no unit holds a `Makefile`, `make/`, `go-service.mk` or `.golangci.yml`
-- **VERIFIED BY**: `tools/asdlc/tests/test_root_makefile.py` `test_every_go_unit_runs_the_full_gate_from_the_root`, `test_no_go_unit_holds_its_own_make_or_lint_file`
-
-#### Scenario: The contract gate runs from the root
-- **WHEN** `make -n contract-check` runs at the repository root
-- **THEN** the plan has `buf lint`, `buf breaking` and the dashboard checker
-- **VERIFIED BY**: `tools/asdlc/tests/test_root_makefile.py` `test_the_contract_gate_lints_compares_and_checks_dashboards`
-
-#### Scenario: The Go code of every unit comes from one template
-- **WHEN** `make -n proto` runs at the repository root
-- **THEN** the plan is one `buf generate` in `contracts`
-- **VERIFIED BY**: `tools/asdlc/tests/test_root_makefile.py` `test_the_go_code_of_every_unit_comes_from_the_one_template`
-
 ### Requirement: The shared Go packages are source of the root module
 
 The shared Go packages SHALL be source of the root module under `packages/go`, and no release tag SHALL be made after `v1.2.0`. Every service SHALL import them from source and SHALL NOT use a released copy, a `replace` directive or a `third_party/go-sdk` directory. `packages/go/README.md` and `packages/go/CHANGELOG.md` SHALL name the same last release. The repository SHALL NOT contain `platform-core/tools/sync-go-sdk.sh`, `platform-core/tools/check-go-sdk-vendor.sh` or their tests.
@@ -1271,7 +1237,7 @@ The shared Go packages SHALL be source of the root module under `packages/go`, a
 
 #### Scenario: Vendoring tooling is gone
 - **WHEN** the files `platform-core/tools/sync-go-sdk.sh`, `sync-go-sdk_test.sh`, `check-go-sdk-vendor.sh` and `check-go-sdk-vendor_test.sh` are looked up
-- **THEN** none exists and no workflow or `ci_local.sh` references them, otherwise the test fails
+- **THEN** none exists and no workflow references them, otherwise the test fails
 - **VERIFIED BY**: `packages/go` `TestVendoringToolingIsRemoved`
 
 ### Requirement: Outbox rows publish in aggregate order with headers
@@ -1380,3 +1346,32 @@ The `infra/gitops/chart` value `probes.livenessService` SHALL default to the emp
 - **WHEN** a test inside a unit asks for an empty database
 - **THEN** it gets one with the roles of that unit and an empty version table
 - **VERIFIED BY**: `packages/go/pkg/testkit` `TestTheUnitIsFoundFromTheWorkingDirectory`
+
+### Requirement: The make rules and the lint configuration are in one place
+
+The root `Makefile` and `packages/go/.golangci.yml` SHALL be the only copies of the make rules and the lint configuration of the Go units. `make proto` SHALL generate the code of the whole contract for every Go unit and app. A target that works on one unit SHALL take it as `UNIT=<directory>` and SHALL fail when `UNIT` is missing or names no Go unit. A Go unit SHALL NOT hold a `Makefile`, a `go-service.mk` or a `.golangci.yml`. `make check` SHALL run the checks of one unit with its real stores, which the CI does not start. The shared `.golangci.yml` SHALL NOT contain a `service-local` block; a service-specific exclusion SHALL be a rule scoped by the directory of the service. The goimports `local-prefixes` SHALL be `github.com/buidangphuc`.
+
+#### Scenario: Shared lint file has no service-local block and one prefix
+- **WHEN** `.golangci.yml` is parsed
+- **THEN** it has no `BEGIN service-local` marker, and `local-prefixes` equals `github.com/buidangphuc`
+- **VERIFIED BY**: `packages/go` `TestSharedLintConfigIsServiceNeutral`
+
+#### Scenario: Service exclusions are path-scoped
+- **WHEN** every exclusion rule of `.golangci.yml` that names a service is read
+- **THEN** each carries a `path` that starts with the directory of a service, and a rule without a `path` does not name a service
+- **VERIFIED BY**: `packages/go` `TestServiceExclusionsArePathScoped`
+
+#### Scenario: A unit target without a Go unit is refused
+- **WHEN** a unit target such as `check` runs without `UNIT`, and then with `UNIT=no-such-unit`
+- **THEN** each run exits non-zero, the first names `UNIT=` and the second names the unknown directory
+- **VERIFIED BY**: `tools/asdlc/tests/test_root_makefile.py` `test_a_unit_target_refuses_a_missing_or_unknown_unit`
+
+#### Scenario: Every Go unit has its checks with real stores and no build file of its own
+- **WHEN** `make -n check UNIT=<unit>` runs for every Go unit of `units.yaml`, and the files of these units are listed
+- **THEN** each plan has vet, lint with the shared configuration, race tests with Docker required and the environment example check, and no unit holds a `Makefile`, `make/`, `go-service.mk` or `.golangci.yml`
+- **VERIFIED BY**: `tools/asdlc/tests/test_root_makefile.py` `test_every_go_unit_has_its_checks_with_real_stores`, `test_no_go_unit_holds_its_own_make_or_lint_file`
+
+#### Scenario: The Go code of every unit comes from one template
+- **WHEN** `make -n proto` runs at the repository root
+- **THEN** the plan is one `buf generate` in `contracts` for Go and one for the apps
+- **VERIFIED BY**: `tools/asdlc/tests/test_root_makefile.py` `test_the_go_code_of_every_unit_comes_from_the_one_template`

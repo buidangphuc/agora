@@ -14,7 +14,6 @@ import gitea
 MODES = ("auto", "manual")
 AUTOMATIC = ("dev",)
 FIRST = (deploy.PLATFORM, "audit", "identity", "payment", "shop")
-PLATFORM_MODE = "manual"
 CHANGED = "changed"
 CODE = ("*.go", "*.py", "*.ts", "*.tsx", "*.js", "*.mjs", "*.json", "*.toml")
 QUOTED = re.compile(r"""["'][^"'\s]*\bcontexts/([a-z]+)/""")
@@ -99,7 +98,7 @@ def errors(root):
 
 
 def mode(root, name, env):
-    return PLATFORM_MODE if name == deploy.PLATFORM else yaml.safe_load((root / ci_file(root, name)).read_text())["environments"][env]["deploy"]
+    return "auto" if name == deploy.PLATFORM else yaml.safe_load((root / ci_file(root, name)).read_text())["environments"][env]["deploy"]
 
 
 def settings_of(root, env, name, names):

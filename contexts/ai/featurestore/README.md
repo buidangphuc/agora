@@ -133,7 +133,7 @@ In the root compose (`infra/compose/services.yaml`, profile `featurestore`) `doc
 ## Build, test and lint
 
 `make test` runs pytest over pyarrow fixture Parquet files with fakeredis; `make lint` runs `ruff check .`
-(`make install` first: `uv sync --frozen --all-extras`). There is no hosted CI; the gate, `UNITS=featurestore tools/asdlc/ci_local.sh python`
+(`make install` first: `uv sync --frozen --all-extras`). The CI, `checks` in `contexts/ai/ci.yaml`
 from the repo root, runs pytest only.
 
 ## Gotchas

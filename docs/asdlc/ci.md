@@ -1,29 +1,37 @@
-# CI per part
+# CI
 
 Each part of the repository (a context, `edge/gateway`, an app, `contracts`, the shared packages) says what it checks. A branch runs only the checks of the parts that it changed, in clean containers of the local Gitea. GitHub only stores the code.
 The rules of every phase and what enforces them: [README.md, section 2a](README.md#2a-rules-by-phase).
 
 ```
-commit -> tools/ci/push.py -> Gitea: plan -> go, python, web (clean containers) -> green: the commit is stamped, the push to GitHub opens
+git push -> hook -> Gitea: plan -> repo, tools, go, python, web (clean containers) -> green: the push to GitHub goes on
 merge on GitHub -> Gitea (within a minute): checks, only when the tree was not green on the branch -> build images -> release dev -> e2e on dev
 red e2e: the release stays in dev; fix it with the next PR
 ```
 
 ## Your day
 
-1. Commit. The tree must be clean, and the branch is not `main`.
-2. `python3 tools/ci/push.py --github`. It pushes to Gitea, waits for the run of `ci` (at most an hour, `--timeout`), prints its address and each job, writes `ci PASS` for the commit and pushes to GitHub. Without `--github` GitHub is left alone.
-3. Red job? Open the printed address (`http://localhost:3030/ci/agora/actions`, user `ci`, password in `~/.config/agora/gitea-password`). Each part has its own `=== <folder>` block, and the last line names the red ones. Fix, commit, run step 2 again.
-4. After a rebase or an amend, run step 2 again: the branch in Gitea is only a copy for the CI, and the push replaces it.
+1. Commit, then `git push`. The hook `pre-push` (`tools/githooks/install.sh` turns it on) pushes the commit to Gitea, prints the address of the run, waits (at most an hour) and names each job. Green: the push goes on. An agent starts it in the background.
+2. Red? Open the printed address (user `ci`, password in `~/.config/agora/gitea-password`). Each check has its own `=== <name>` block, and the last line names the red ones. Fix, commit, push again.
+   A job that is red without a fault of the branch is started again there; the next `git push` takes its new result.
+3. A commit that has a result is not run again. After a rebase or an amend the next push starts a new run.
 
-The hook `pre-push` (`tools/githooks/install.sh`) refuses a push to any remote but the Gitea of this machine while the commit has no `ci PASS`. A branch that changes only documents needs nothing: `README.md`, `AGENTS.md`, `CLAUDE.md`, `CHANGELOG.md`,
-`.md` files under `docs/`, `plans/` and `openspec/`, and `FEATURES.yaml`. A change of only `tools`, `infra` or `e2e` starts no check job but still needs the run. A commit whose subject starts with `wip` is a backup and passes.
+Nothing runs for a branch that changes only documents (`README.md`, `AGENTS.md`, `CLAUDE.md`, `CHANGELOG.md`, `.md` files under `docs/`, `plans/` and `openspec/`, and `FEATURES.yaml`; the merge checks them),
+and for a commit whose subject starts with `wip`, which is a backup. A push to `main` is refused.
 
-To run one part by hand, with the script of the job (it needs the tools of that job on this machine: `gitleaks`, and `buf` with the `protoc-gen-*` plugins for Go):
+| Job | When | What |
+|---|---|---|
+| `plan` | always | every image has a digest and one version; gitleaks on the new commits; which parts changed |
+| `repo` | always | the checks of the whole repository, about 15 s: unit map and counts, drift, borders of the contexts, proof lines, new migrations, risk routing, feature manifests, mocks of our own services, dashboards, changed specs |
+| `tools` | `tools`, `infra`, `e2e`, `.gitea`, `.claude`, a Dockerfile, a `ci.yaml` or a map of the root changed | the tests of the tools, the seed, the e2e scripts and the manifests, about 90 s; trivy, which only warns |
+| `go`, `python`, `web` | a part of that kind changed | the `checks` of its `ci.yaml` |
+
+By hand, with the script of the job (it needs the tools of that job on this machine):
 
 ```bash
 python3 tools/ci/parts.py plan                          # which parts this branch changed
-python3 tools/ci/parts.py run go contexts/shop          # or: run python contexts/ai/ai, run web apps/buyer
+e2e/.venv/bin/python tools/ci/parts.py repo             # with e2e/.venv/bin first on PATH
+python3 tools/ci/parts.py run python contexts/ai/ai     # or: run go contexts/shop, run web apps/buyer
 ```
 
 ## `ci.yaml`
@@ -32,7 +40,7 @@ It sits beside the code of a part. `checks` names a kind and what it runs; `envi
 
 ```yaml
 checks:
-  go: default                  # gofmt, go vet, go test -race
+  go: default                  # gofmt, go vet, golangci-lint on the new lines, go test -race
   python:                      # commands for each unit folder below this file
     forecast:
       - uv sync -q --frozen --extra dev --python 3.12
@@ -47,46 +55,31 @@ environments:
 - A file of a part starts that part. Documents start nothing.
 - A change of `packages/go`, `contracts`, `go.mod` or `go.sum` also compiles all Go code with its tests (`go vet ./...`). A change of `packages/web`, `contracts`, `package.json` or `package-lock.json` also type checks every app.
   The tests of the other parts do not run: a changed behaviour shows on `dev`.
-- Each checked part is searched for secrets (gitleaks on the commits of the branch), and the first job searches all of them, also outside the parts.
-- The first job of every run refuses an image that is not fixed: `python3 tools/ci/images.py check` (a digest on each, one version of each program).
 - `contexts/ai/finetune` has no checks yet.
 
-The clean runner runs one job at a time, with 6 CPUs, 5 GB, no Docker socket and no folder of the Mac. Its images are `agora-ci-go:local` and `agora-ci-apps:local` (`infra/docker/ci`), its cache the volume `agora-ci-cache`. Setup: [infra/cluster/README.md](../../infra/cluster/README.md#ci).
+The clean runner runs one job at a time, with 6 CPUs, 5 GB, no Docker socket and no folder of the Mac. Its images are `agora-ci-go:local`, `agora-ci-apps:local` and `agora-ci-tools:local` (`infra/docker/ci`; `make -C infra/cluster ci-up` builds them, also after a change), its cache the volume `agora-ci-cache`. Setup: [infra/cluster/README.md](../../infra/cluster/README.md#ci).
 
 ## Tests that need a store
 
 A job starts no Postgres and no Kafka. `testkit.Redpanda` is there a Kafka in memory (`kfake`); tests of Postgres and of a real broker are skipped. When SQL, locks, migrations or money change, run the tests of what you changed, with Docker:
 
 ```bash
-GO_SDK_REQUIRE_DOCKER=1 make test UNIT=contexts/ordering/order
+make check UNIT=contexts/ordering/order
 GO_SDK_REQUIRE_DOCKER=1 go test ./packages/go/pkg/consume/...      # a package that is no unit
 ```
 
-Nothing checks that you did. The stubs must be there (`make proto`).
+Nothing checks that you did; the hook only reminds you when SQL, `payment` or `ordering` changed.
 
-## What nothing checks by itself
+## What no job checks
 
-`specs`, `features`, `repo`, `tests-asdlc`, `tdd`, trivy and semgrep run in no CI and guard no push. The scripts stay. Run the ones that your change can break:
+- Tests that need Postgres, a real broker or another container: above. So do the tests of `infra/observability`.
+- `e2e/scripts/tests/test_failure_screenshot.py` needs a browser and `test_finetune_import_secrets.py` downloads a scanner; `tools/ci/parts.py` names them.
+- `contexts/ai/finetune`: `make -C contexts/ai/finetune test`.
+- An image: it is built after the merge. `repo_doctor.py` finds only a contract folder that an app image misses.
 
-```bash
-tools/asdlc/ci_local.sh specs features repo                  # BASE defaults to origin/main; an unknown ref exits with 2
-UNITS="order search" tools/asdlc/ci_local.sh go              # also: proto tests-asdlc tdd security python web
-tools/asdlc/ci_local.sh --docker-tools security              # gitleaks, trivy, semgrep from images
-```
+## Counts
 
-It prints PASS, FAIL or SKIP for each job and writes no stamp. Read the reason of a SKIP.
-
-| Job | What it runs |
-|---|---|
-| specs | `openspec validate --strict`, `spec_lint.py`, `spec_sync.py` per changed change; `cross_change_check.py` per changed `plans/*/slices.yaml` |
-| features | `make -C e2e features-check` |
-| repo | `units.py --check`, `repo_doctor.py`, `spec_proofs.py`, `sql_check.py`, `validate_plan.py`, `asdlc_config.py --check`, `pipeline.py check`, the tests of `infra/gitops/tests` |
-| proto | `buf lint`, `buf breaking` (the CI of `contracts` runs both too) |
-| tests-asdlc | tests of `tools/asdlc`, `tools/seed`, the e2e scripts and `infra/observability`, the guard hook, `red_first` |
-| tdd | `red_first.sh`, `no_self_mock.py` |
-| security | gitleaks, trivy fs (HIGH and CRITICAL), semgrep (advisory) |
-| go, python, web | the changed units on this machine, with real containers |
-| mutation, security-review | on request only; they never fail |
+`units.py --check --base <commit>` compares the units, manifests, features per status, compose services, codegen files and routed files of each risk tag with the base. A wanted fall needs a commit with the trailer `Counts-Fall: <reason>`.
 
 ## Spec proofs
 
@@ -113,19 +106,6 @@ replaces it.
 - A file that the base holds must not be edited, renamed or deleted: add a new migration. Its SQL is not checked again. This holds for the initial file of a database too: the next change of a schema is `0002_<name>`.
 - A new file is named `<number>_<name>.up.sql` or `.down.sql`, with a higher number than every file of its folder in the base.
 - A file that moves in from another folder counts as new, so it is checked in full, and the two rules above start with its new path.
-
-## tdd
-
-`red_first.sh` runs the new tests at the base, where they must fail, and at the head, where they must pass, in two temporary worktrees.
-
-- It regenerates gitignored proto code in both, from a copy of `buf.gen.yaml` with the remote plugins rewritten to local ones
-  (`protoc-gen-go`, `protoc-gen-go-grpc`, `protoc-gen-connect-go`, `protoc-gen-es`, `protoc-gen-connect-es`). A failure there is `FAIL: buf generate failed in <module>`, never "red at head".
-- Python tests run with the `.venv/bin/python` of the module or a directory above it, else `REDFIRST_PYTHON`, else `python3`.
-- A test changed only to follow a dependency or a move is declared with the commit trailer `Red-First-Exempt: <glob> -- <reason>`:
-  it skips the base run, must pass at the head, and is reported EXEMPT.
-- It fails on uncommitted test or code changes (`--allow-dirty`) and on code changes without tests (`--allow-empty`).
-- The worktrees have no compose stack: a test that needs a running Postgres, Redis or Kafka shows as "red at head". Run it
-  against a dev environment (`agora_env.py`) and record the result.
 
 ## Human approval points
 

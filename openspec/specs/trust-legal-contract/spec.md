@@ -210,14 +210,14 @@ The `WriteAuditEventRequest` comment in `platform/audit/v1/audit.proto` SHALL ca
 Every edit SHALL be additive so that `buf breaking` against the base from main passes and `buf lint` passes. Generated code SHALL contain the new symbols in every language `make proto` targets.
 
 #### Scenario: Trust legal contract: Change is backward compatible
-- **WHEN** `make contract-breaking` runs against the base
+- **WHEN** `buf breaking` runs against the base
 - **THEN** it exits 0
-- **VERIFIED BY**: `make contract-lint contract-breaking` (tasks 1.6)
+- **VERIFIED BY**: `buf lint` and `buf breaking` (tasks 1.6)
 
 #### Scenario: Trust legal contract: Wire-breaking edit is rejected
-- **WHEN** a scratch copy renumbers one new field and retypes one existing field and `make contract-breaking` runs
+- **WHEN** a scratch copy renumbers one new field and retypes one existing field and `buf breaking` runs
 - **THEN** it exits non-zero
-- **VERIFIED BY**: `make contract-breaking` on a mutated scratch copy (tasks 1.6)
+- **VERIFIED BY**: `buf breaking` on a mutated scratch copy (tasks 1.6)
 
 #### Scenario: Trust legal contract: Lint passes
 - **WHEN** `buf lint` runs over the proto tree

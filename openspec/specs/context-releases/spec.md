@@ -182,7 +182,7 @@ differs from the release before the current one, because a rollback does not und
 
 ### Requirement: Each context says how it is released
 
-A context with settings in an environment SHALL have a `ci.yaml` beside its code with `auto` or `manual` for that environment. `staging` SHALL accept only `manual`. `platform` has no such file and SHALL be `manual`. The gate SHALL refuse a missing
+A context with settings in an environment SHALL have a `ci.yaml` beside its code with `auto` or `manual` for that environment. `staging` SHALL accept only `manual`. `platform` has no such file and SHALL be `auto` for `dev`. The CI SHALL refuse a missing
 file, an unknown key, environment or value, and code of a context that uses a path of another context. Files that already do so are listed, and the list SHALL
 only shrink.
 
@@ -200,77 +200,16 @@ only shrink.
 
 #### Scenario: The repository passes its own check
 
-- **WHEN** the gate runs its `repo` job
+- **WHEN** the CI runs its job `repo`
 - **THEN** the check runs on the `ci.yaml` files of the repository and finds nothing
 - **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_the_repository_passes_its_own_check`
-
-### Requirement: A merge releases the contexts it changed
-
-After the CI of a merge, `pipeline.py auto <env>` SHALL release every `auto` context whose code or settings changed after the newest commit that was tried in that environment, one after
-another. A context without a green build SHALL be named and left as it is, which is no error of this run, because the CI is red for it. A context that failed SHALL wait for a newer change, and one that was rolled back for a
-change that is merged after the rollback. A release that was interrupted SHALL be started again. One context that fails
-SHALL NOT keep another from its release, and SHALL make the run fail.
-
-#### Scenario: Only changed contexts are released
-
-- **WHEN** a merge changes one context, the settings of a second one, and only `ci.yaml` or documents of a third one
-- **THEN** the first two are released and the third one is not
-- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_only_changed_contexts_are_released`
-
-#### Scenario: A manual context waits for the form
-
-- **WHEN** a merge changes a context that is `manual`
-- **THEN** the run names it and does not release it
-- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_a_manual_context_waits_for_the_form`
-
-#### Scenario: A rolled back context waits for a newer change
-
-- **WHEN** a context was rolled back, or its release failed, and an automatic run starts
-- **THEN** it is not released until a newer commit changes it
-- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_a_rolled_back_or_failed_context_waits_for_a_newer_change`
-
-#### Scenario: A rollback also holds a change that was not released yet
-
-- **WHEN** a context is rolled back while a merged change of it waits for its release
-- **THEN** automatic runs leave the context as it is until another commit changes it
-- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_a_rollback_also_holds_a_change_that_was_not_released_yet`
-
-#### Scenario: An interrupted release is started again
-
-- **WHEN** a run was stopped while a release was `pending`
-- **THEN** the next automatic run releases it, but an interrupted rollback is not undone
-- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_an_interrupted_release_is_started_again`
-
-#### Scenario: A version that is not from main is replaced
-
-- **WHEN** the environment runs a version of a commit that is not on `main`, and an automatic run starts
-- **THEN** the context is released from `main`
-- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_a_version_that_is_not_from_main_is_replaced`
-
-#### Scenario: One failing context does not stop the others
-
-- **WHEN** one of two changed contexts does not get healthy
-- **THEN** the other one is released, and the run fails and names the first one
-- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_one_failing_context_does_not_stop_the_others`
-
-#### Scenario: Without the environment nothing is released
-
-- **WHEN** the cluster is off or does not run the environment
-- **THEN** an automatic run says so and ends without an error, a deploy or rollback fails, and nothing is written
-- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_without_the_environment_nothing_is_released`
-
-#### Scenario: Nothing is released by itself
-
-- **WHEN** the `ci.yaml` files of the repository are read
-- **THEN** every context and `platform` are `manual` in every environment
-- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_nothing_is_released_by_itself`
 
 ### Requirement: An environment is a folder
 
 An environment SHALL be the folder `infra/gitops/envs/<env>/` with `stores.yaml`, `state.yaml`, `values.yaml` and one `services/<svc>.yaml` for each service that runs there. The same two
 ApplicationSets SHALL serve every folder: the Applications are named `<env>-<service>` and run in the namespace `agora-<env>`. Settings that all environments share SHALL be in `envs/common.yaml`.
 No object of an environment SHALL name a namespace or a host of another one.
-The shared files of `buyer` and `notification` hold the host `marketplace.localtest.me`, which the previews use; an environment that runs one of them SHALL set its own host. A service with an ingress SHALL be served over https only.
+The shared files of `buyer` and `notification` hold the host `marketplace.localtest.me`; an environment that runs one of them SHALL set its own host. A service with an ingress SHALL be served over https only.
 
 #### Scenario: Every environment folder is complete
 
@@ -298,7 +237,7 @@ The shared files of `buyer` and `notification` hold the host `marketplace.localt
 
 #### Scenario: An unknown environment gets no secrets
 
-- **WHEN** the secrets script runs without an environment, for the folder of the previews, or for a folder that does not exist
+- **WHEN** the secrets script runs without an environment, or for a folder that does not exist
 - **THEN** it fails and creates nothing
 - **VERIFIED BY**: `infra/gitops/tests/test_environments.py` `test_an_unknown_environment_gets_no_secrets`
 
@@ -328,7 +267,7 @@ the services SHALL render 0 replicas, no autoscaler and no migration Job, and th
 #### Scenario: Running stores are the raw manifests
 
 - **WHEN** the stores are rendered with `running` true
-- **THEN** the objects equal the raw files, which the previews read directly
+- **THEN** the objects equal the raw files
 - **VERIFIED BY**: `infra/gitops/tests/test_stores_chart.py` `test_running_stores_are_the_raw_manifests`
 
 #### Scenario: An unknown store is refused
@@ -519,48 +458,6 @@ SHALL never switch one on, also when somebody switched it off during the run.
 - **WHEN** somebody switches the environment off while an automatic run prepares a release
 - **THEN** the environment stays off, neither this context nor a later one is released, and the run ends without an error
 - **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_an_automatic_run_does_not_switch_an_environment_on_again`
-
-### Requirement: Staging is the second environment
-
-`staging` SHALL run the stores and the services of `dev`, in the namespace `agora-staging`, with `ENV` `staging`, its own hosts under `staging.localtest.me` and its own generated Secrets.
-It SHALL have no mock data, except `payment`, which runs with `ENV` `test` and the mock payment provider, because the strict mode refuses it and no real provider exists. Its first state SHALL be off. It SHALL have the gateway limits and the short time windows of the e2e stack on compose, so that e2e can run there; `dev` keeps the defaults. The stores of every environment SHALL keep their data on claims.
-No pod of an environment SHALL be able to use a Secret of another one.
-
-#### Scenario: Staging is strict
-
-- **WHEN** the services of `staging` are rendered
-- **THEN** they are those of `dev`, every container and Job except those of `payment` has `ENV` `staging` and no mock data, none has reflection or a value of the seed, and the first state is off
-- **VERIFIED BY**: `infra/gitops/tests/test_environments.py` `test_staging_is_strict_and_has_no_mock_data`
-
-#### Scenario: The stores of an environment keep their data on claims
-
-- **WHEN** the stores of each environment are rendered
-- **THEN** each one mounts a claim of its own manifest, and none keeps data in a volume of the pod
-- **VERIFIED BY**: `infra/gitops/tests/test_environments.py` `test_the_stores_of_an_environment_keep_their_data_on_claims`
-
-#### Scenario: A pod uses only Secrets of its own environment
-
-- **WHEN** the services and stores of every environment are rendered, and the Secrets of every environment are generated
-- **THEN** every Secret that a pod names is one of its own namespace, no object is in another namespace, and no object grants rights on the cluster
-- **VERIFIED BY**: `infra/gitops/tests/test_environments.py` `test_a_pod_uses_only_secrets_of_its_own_environment`
-
-#### Scenario: Staging shares no secret with dev
-
-- **WHEN** the secrets script runs for `dev` and for `staging`
-- **THEN** no value of `staging` equals a value of `dev` except the switch `SEED_ADMIN_ENABLED`, so the admin of `staging` has a password of its own
-- **VERIFIED BY**: `infra/gitops/tests/test_environments.py` `test_staging_shares_no_secret_with_dev`
-
-#### Scenario: Staging is never released automatically
-
-- **WHEN** a `ci.yaml` says `auto` for `staging`, or an automatic run is started for it
-- **THEN** both are refused, and nothing is released
-- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_staging_is_never_released_automatically`
-
-#### Scenario: Staging has the limits and windows of the e2e
-
-- **WHEN** the services of `staging` and of `dev` are rendered
-- **THEN** in `staging` the rate limits equal those of compose and the windows of identity, listing, order, payment and the search indexer those of `e2e/compose/standing.yaml`, and `dev` keeps the defaults of the code
-- **VERIFIED BY**: `infra/gitops/tests/test_environments.py` `test_staging_has_the_limits_and_windows_of_the_e2e`
 
 ### Requirement: The settings that a version requires are checked first
 
@@ -1045,7 +942,133 @@ before it creates a key of a service. The Secret of `identity` SHALL hold the se
 - **THEN** only `identity` names the keys of the seed, in each environment, and no shared service file names them
 - **VERIFIED BY**: `infra/gitops/tests/test_environments.py` `test_the_admin_seed_is_named_by_the_environments_only`
 
-### Requirement: An environment runs every service of the shop
+### Requirement: The browser of a buyer calls the gateway on the host of the buyer app
+
+The session and the consent of a buyer are cookies of the host of the buyer app and SHALL NOT be sent to another host. So the ingress of `buyer` SHALL lead exactly `/api/track` and `/api/events/live` to `gateway`, and the buyer app of an environment SHALL be built with its own host as the
+address that its browser code calls. Every other path of that host SHALL stay with the buyer app, and no other app SHALL get such a route.
+
+#### Scenario: The buyer host leads the calls of the browser to the gateway
+
+- **WHEN** the ingresses of an environment are rendered
+- **THEN** the host of the buyer app leads the two paths to `gateway` and the rest to `buyer`, and the hosts of the other services lead only to themselves
+- **VERIFIED BY**: `infra/gitops/tests/test_frontend_cookie_secure_manifests.py` `test_the_buyer_host_leads_the_calls_of_the_browser_to_the_gateway`
+
+#### Scenario: Every address is the https host of its environment
+
+- **WHEN** the build addresses of the three apps are read
+- **THEN** the browser code of `buyer` calls the host of `buyer`, and that of `seller` and `admin` the host of `gateway`
+- **VERIFIED BY**: `infra/gitops/tests/test_frontend_cookie_secure_manifests.py` `test_every_address_is_the_https_host_of_its_environment`
+
+### Requirement: Staging is the environment before production
+
+`staging` SHALL run the stores and the services of `dev`, in the namespace `agora-staging`, with `ENV` `staging`, its own hosts under `staging.localtest.me` and its own generated Secrets.
+It SHALL have no mock data, except `payment`, which runs with `ENV` `test` and the mock payment provider, because the strict mode refuses it and no real provider exists. Its first state SHALL be off. It SHALL have the gateway limits and the short time windows of the e2e stack on compose, and `dev` SHALL have the same ones, so that e2e can run in both. It SHALL stay off except while a deploy to production is prepared. The stores of every environment SHALL keep their data on claims.
+No pod of an environment SHALL be able to use a Secret of another one.
+
+#### Scenario: Staging is strict
+
+- **WHEN** the services of `staging` are rendered
+- **THEN** they are those of `dev`, every container and Job except those of `payment` has `ENV` `staging` and no mock data, none has reflection or a value of the seed, and the first state is off
+- **VERIFIED BY**: `infra/gitops/tests/test_environments.py` `test_staging_is_strict_and_has_no_mock_data`
+
+#### Scenario: The stores of an environment keep their data on claims
+
+- **WHEN** the stores of each environment are rendered
+- **THEN** each one mounts a claim of its own manifest, and none keeps data in a volume of the pod
+- **VERIFIED BY**: `infra/gitops/tests/test_environments.py` `test_the_stores_of_an_environment_keep_their_data_on_claims`
+
+#### Scenario: A pod uses only Secrets of its own environment
+
+- **WHEN** the services and stores of every environment are rendered, and the Secrets of every environment are generated
+- **THEN** every Secret that a pod names is one of its own namespace, no object is in another namespace, and no object grants rights on the cluster
+- **VERIFIED BY**: `infra/gitops/tests/test_environments.py` `test_a_pod_uses_only_secrets_of_its_own_environment`
+
+#### Scenario: Staging shares no secret with dev
+
+- **WHEN** the secrets script runs for `dev` and for `staging`
+- **THEN** no value of `staging` equals a value of `dev` except the switch `SEED_ADMIN_ENABLED`, so the admin of `staging` has a password of its own
+- **VERIFIED BY**: `infra/gitops/tests/test_environments.py` `test_staging_shares_no_secret_with_dev`
+
+#### Scenario: Staging is never released automatically
+
+- **WHEN** a `ci.yaml` says `auto` for `staging`, or an automatic run is started for it
+- **THEN** both are refused, and nothing is released
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_staging_is_never_released_automatically`
+
+#### Scenario: Dev and staging have the limits and windows of the e2e
+
+- **WHEN** the services of `staging` and of `dev` are rendered
+- **THEN** in both the rate limits equal those of compose and the windows of identity, listing, order, payment and the search indexer those of `e2e/compose/standing.yaml`
+- **VERIFIED BY**: `infra/gitops/tests/test_environments.py` `test_dev_and_staging_have_the_limits_and_windows_of_the_e2e`
+
+### Requirement: A merge releases the stores and contexts that it changed
+
+After the CI of a merge, `pipeline.py auto <env>` SHALL release every `auto` context whose code or settings changed after the newest commit that was tried in that environment, one after
+another. A context without a green build SHALL be named and left as it is, which is no error of this run, because the CI is red for it. A context that failed SHALL wait for a newer change, and one that was rolled back for a
+change that is merged after the rollback. A release that was interrupted SHALL be started again. One context that fails
+SHALL NOT keep another from its release, and SHALL make the run fail. `auto` SHALL be allowed for `dev` only. `platform` SHALL be released first when its stores changed, and nothing after it when it fails. One run SHALL be followed by one e2e of all contexts that it released ("A release to dev is followed by its e2e" of `release-e2e`).
+
+#### Scenario: Only changed contexts are released
+
+- **WHEN** a merge changes one context, the settings of a second one, and only `ci.yaml` or documents of a third one
+- **THEN** the first two are released and the third one is not
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_only_changed_contexts_are_released`
+
+#### Scenario: A manual context waits for the form
+
+- **WHEN** a merge changes a context that is `manual`
+- **THEN** the run names it and does not release it
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_a_manual_context_waits_for_the_form`
+
+#### Scenario: A rolled back context waits for a newer change
+
+- **WHEN** a context was rolled back, or its release failed, and an automatic run starts
+- **THEN** it is not released until a newer commit changes it
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_a_rolled_back_or_failed_context_waits_for_a_newer_change`
+
+#### Scenario: A rollback also holds a change that was not released yet
+
+- **WHEN** a context is rolled back while a merged change of it waits for its release
+- **THEN** automatic runs leave the context as it is until another commit changes it
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_a_rollback_also_holds_a_change_that_was_not_released_yet`
+
+#### Scenario: An interrupted release is started again
+
+- **WHEN** a run was stopped while a release was `pending`
+- **THEN** the next automatic run releases it, but an interrupted rollback is not undone
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_an_interrupted_release_is_started_again`
+
+#### Scenario: A version that is not from main is replaced
+
+- **WHEN** the environment runs a version of a commit that is not on `main`, and an automatic run starts
+- **THEN** the context is released from `main`
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_a_version_that_is_not_from_main_is_replaced`
+
+#### Scenario: One failing context does not stop the others
+
+- **WHEN** one of two changed contexts does not get healthy
+- **THEN** the other one is released, and the run fails and names the first one
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_one_failing_context_does_not_stop_the_others`
+
+#### Scenario: Without the environment nothing is released
+
+- **WHEN** the cluster is off or does not run the environment
+- **THEN** an automatic run says so and ends without an error, a deploy or rollback fails, and nothing is written
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_without_the_environment_nothing_is_released`
+
+#### Scenario: Only dev is released by itself
+
+- **WHEN** the `ci.yaml` files of the repository are read
+- **THEN** every context is `auto` for `dev` and `manual` for `staging`
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_only_dev_is_released_by_itself`
+
+#### Scenario: An automatic run has one e2e for what it released
+
+- **WHEN** an automatic run releases several contexts, and in a later one a context fails and the e2e is red
+- **THEN** each run has one e2e of the contexts it released, the run fails and names both faults, and the healthy release stays
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_an_automatic_run_has_one_e2e_for_the_contexts_it_released`
+
+### Requirement: Each environment runs every service of the shop
 
 Each environment SHALL run every chart service of `units.yaml` with OpenSearch, MinIO, Valkey and Flipt beside Postgres and Redpanda. Machine learning, evaluation and monitoring stay out. Every store SHALL keep its data on a claim, have one writer and a memory limit. Credentials of a store SHALL be generated once and shared only with the services that read it.
 All public addresses, build addresses, CORS origins and links SHALL name the https hosts of the same environment; uploads go to `storage.<env>.localtest.me`.
@@ -1086,12 +1109,6 @@ All public addresses, build addresses, CORS origins and links SHALL name the htt
 - **THEN** no minio-credentials Secret is made, and a service that asks for STORAGE_* is refused by name
 - **VERIFIED BY**: `infra/gitops/tests/test_environments.py` `test_an_environment_without_minio_gets_no_credentials_for_it`
 
-#### Scenario: Preview MinIO
-
-- **WHEN** db-secrets.sh runs for an e2e-* namespace
-- **THEN** minio-credentials holds the login of compose and a generated KMS key; an agora-* namespace gets none from this script
-- **VERIFIED BY**: `infra/gitops/tests/test_dev_environment.py` `test_the_minio_of_a_preview_has_the_credentials_of_compose`
-
 #### Scenario: Ingress snippets are installed
 
 - **WHEN** bootstrap.sh runs twice
@@ -1121,20 +1138,3 @@ All public addresses, build addresses, CORS origins and links SHALL name the htt
 - **WHEN** buyer and seller are rendered for dev and staging
 - **THEN** each pod knows its own https origin, which the hand-over compares with the Origin header
 - **VERIFIED BY**: `infra/gitops/tests/test_frontend_cookie_secure_manifests.py` `test_the_hand_over_accepts_the_origin_of_its_own_host`
-
-### Requirement: The browser of a buyer calls the gateway on the host of the buyer app
-
-The session and the consent of a buyer are cookies of the host of the buyer app and SHALL NOT be sent to another host. So the ingress of `buyer` SHALL lead exactly `/api/track` and `/api/events/live` to `gateway`, and the buyer app of an environment SHALL be built with its own host as the
-address that its browser code calls. Every other path of that host SHALL stay with the buyer app, and no other app SHALL get such a route.
-
-#### Scenario: The buyer host leads the calls of the browser to the gateway
-
-- **WHEN** the ingresses of an environment are rendered
-- **THEN** the host of the buyer app leads the two paths to `gateway` and the rest to `buyer`, and the hosts of the other services lead only to themselves
-- **VERIFIED BY**: `infra/gitops/tests/test_frontend_cookie_secure_manifests.py` `test_the_buyer_host_leads_the_calls_of_the_browser_to_the_gateway`
-
-#### Scenario: Every address is the https host of its environment
-
-- **WHEN** the build addresses of the three apps are read
-- **THEN** the browser code of `buyer` calls the host of `buyer`, and that of `seller` and `admin` the host of `gateway`
-- **VERIFIED BY**: `infra/gitops/tests/test_frontend_cookie_secure_manifests.py` `test_every_address_is_the_https_host_of_its_environment`

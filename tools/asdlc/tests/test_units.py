@@ -1,4 +1,4 @@
-"""units.yaml, its two readers (units.py, unit_path.sh), the floor file and the risk routing on the real tree."""
+"""units.yaml, its two readers (units.py, unit_path.sh), the counts and the risk routing on the real tree."""
 import subprocess
 import sys
 from pathlib import Path
@@ -34,16 +34,34 @@ def small_tree(root: Path) -> units.UnitMap:
     return units.load(root)
 
 
-def write_floor(root: Path, counts: dict) -> None:
-    (root / units.FLOOR).parent.mkdir(parents=True, exist_ok=True)
-    (root / units.FLOOR).write_text(yaml.safe_dump(counts))
+def commit(root: Path, message: str) -> str:
+    git = ["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@local"]
+    if not (root / ".git").exists():
+        subprocess.run([*git, "init", "-q", "-b", "main"], check=True)
+    subprocess.run([*git, "add", "-A"], check=True)
+    subprocess.run([*git, "commit", "-q", "--allow-empty", "-m", message], check=True)
+    return subprocess.run([*git, "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
 
 
-def test_real_map_matches_the_tree_and_the_floor():
+@pytest.fixture
+def counted(tmp_path, monkeypatch):
+    small_tree(tmp_path)
+    path = tmp_path / "units.yaml"
+    path.write_text(path.read_text().replace("other: [docs, tools]", "other: [docs, tools, infra]"))
+    monkeypatch.setattr(asdlc_config, "routed_files", lambda root, files=None: {"auth": []})
+    (tmp_path / "contexts/ordering/order/buf.gen.yaml").write_text("a: 1\n")
+    (tmp_path / units.COMPOSE).parent.mkdir(parents=True)
+    (tmp_path / units.COMPOSE).write_text("services: {order: {}}\n")
+    (tmp_path / "contracts/a.proto").write_text("")
+    (tmp_path / "docs/a.md").write_text("")
+    return tmp_path, commit(tmp_path, "base")
+
+
+def test_real_map_matches_the_tree():
     assert units.check(ROOT) == []
 
 
-def test_real_routing_matches_the_tree_and_the_floor():
+def test_real_routing_matches_the_tree():
     assert asdlc_config.tree_errors() == []
 
 
@@ -75,35 +93,49 @@ def test_a_renamed_unit_gets_the_agora_image(tmp_path):
 
 def test_a_small_tree_is_clean(tmp_path):
     m = small_tree(tmp_path)
-    write_floor(tmp_path, m.counts())
     assert units.check(tmp_path) == []
 
 
-@pytest.mark.parametrize("key", ["units", "manifests", "compose_services", "codegen_files"])
-def test_a_count_under_the_floor_fails(tmp_path, key):
-    counts = small_tree(tmp_path).counts()
-    write_floor(tmp_path, {**counts, key: counts[key] + 1})
-    assert [e for e in units.check(tmp_path) if e.startswith(f"{key}: ")]
+def lose(root, key):
+    if key == "codegen_files":
+        (root / "contexts/ordering/order/buf.gen.yaml").unlink()
+    elif key == "manifests":
+        (root / "contexts/ordering/order/FEATURES.yaml").unlink()
+    elif key == "compose_services":
+        (root / units.COMPOSE).write_text("services: {}\n")
+    else:
+        (root / "contexts/ordering/order/FEATURES.yaml").write_text("features: [{status: planned}, {status: not-testable}]\n")
 
 
-def test_a_feature_count_under_the_floor_fails(tmp_path):
-    counts = small_tree(tmp_path).counts()
-    write_floor(tmp_path, {**counts, "features": {**counts["features"], "automated": 2}})
-    assert units.check(tmp_path) == [f"features.automated: 1 is under the floor of 2 in {units.FLOOR}."]
+@pytest.mark.parametrize("key", ["manifests", "compose_services", "codegen_files", "features.automated"])
+def test_a_count_under_the_base_fails(counted, key):
+    root, base = counted
+    lose(root, key)
+    commit(root, "less")
+    errs = units.check(root, base)
+    assert [e for e in errs if e.startswith(f"{key}: ") and "Counts-Fall" in e], errs
 
 
-def test_a_missing_floor_file_or_floor_fails(tmp_path):
-    m = small_tree(tmp_path)
-    with pytest.raises(units.UnitMapError, match="floor"):
-        units.check(tmp_path)
-    counts = m.counts()
-    counts.pop("manifests")
-    write_floor(tmp_path, counts)
-    assert units.check(tmp_path) == [f"{units.FLOOR} has no floor for manifests."]
+def test_a_fall_with_a_reason_passes(counted):
+    root, base = counted
+    lose(root, "manifests")
+    commit(root, "less\n\nCounts-Fall: the unit has no scenario any more")
+    assert units.check(root, base) == []
+
+
+def test_more_than_the_base_passes_without_a_number_to_raise(counted):
+    root, base = counted
+    (root / units.COMPOSE).write_text("services: {order: {}, shop: {}}\n")
+    commit(root, "more")
+    assert units.check(root, base) == []
+
+
+def test_routed_files_are_counted():
+    assert units.fallen({units.ROUTED: {"payment": 6}}, {units.ROUTED: {"payment": 7}})[0].startswith("routed_files.payment: 6, the base has 7")
 
 
 def test_a_directory_outside_the_map_fails(tmp_path):
-    write_floor(tmp_path, small_tree(tmp_path).counts())
+    small_tree(tmp_path)
     (tmp_path / "contexts/ordering/ghost").mkdir()
     (tmp_path / "ghost").mkdir()
     errs = units.check(tmp_path)
@@ -118,7 +150,6 @@ def test_the_migrations_of_a_unit_with_a_database_belong_to_it(tmp_path):
     assert units.load(tmp_path).risk_paths()["payment"] == ["contexts/ordering/order"]
     (tmp_path / folder).mkdir(parents=True)
     m = units.load(tmp_path)
-    write_floor(tmp_path, m.counts())
     assert units.check(tmp_path) == []
     assert [u.id for u in m.affected([f"{folder}/0001_init.up.sql"])] == ["order"]
     assert m.risk_paths()["payment"] == ["contexts/ordering/order", folder]
@@ -213,12 +244,6 @@ def test_a_glob_that_matches_no_tracked_file_fails():
     cfg = asdlc_config.load()
     cfg["routing"] = {**cfg["routing"], "pii": [*cfg["routing"]["pii"], "team-ghost/**"]}
     assert asdlc_config.tree_errors(config=cfg) == ["routing.pii: team-ghost/** matches no tracked file"]
-
-
-def test_a_risk_tag_with_fewer_files_than_the_floor_fails():
-    cfg = asdlc_config.load()
-    cfg["risk_paths"] = {**cfg["risk_paths"], "payment": []}
-    assert [e for e in asdlc_config.tree_errors(config=cfg) if e.startswith("routed_files.payment: 6 is under")]
 
 
 @pytest.mark.parametrize("path", [

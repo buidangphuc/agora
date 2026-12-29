@@ -9,7 +9,7 @@ How a merge becomes images: what the CI tests and builds for a context, the gree
 
 An image SHALL be pushed as `<env>/agora-<service>` for each environment in which the service has settings, and the chart of an environment SHALL read only the images under its name. A Go service and a migration image SHALL be
 built once and get the same tag under each name, so that equal tags prove that an environment runs what was tried before it. A web app SHALL be built once for each environment with the addresses in `build` of
-`envs/<env>/services/<app>.yaml`, and built again when one of these files changed. An address that its Dockerfile takes and that has no value SHALL stop the run before the tests.
+`envs/<env>/services/<app>.yaml`, and built again when one of these files changed. An address that its Dockerfile takes and that has no value SHALL stop the run before anything is built.
 
 #### Scenario: Every environment has an image name of its own
 
@@ -32,7 +32,7 @@ built once and get the same tag under each name, so that equal tags prove that a
 #### Scenario: A web app without an address is refused
 
 - **WHEN** the Dockerfile takes an address that the settings of one environment do not hold
-- **THEN** the run names it, and nothing is tested, built or kept
+- **THEN** the run names it, and nothing is built or kept
 - **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_web_app_without_an_address_is_refused`
 
 #### Scenario: A changed address builds only the web app again
@@ -41,7 +41,47 @@ built once and get the same tag under each name, so that equal tags prove that a
 - **THEN** the web app is built again and the Go service keeps its image
 - **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_changed_address_builds_only_the_web_app_again`
 
-### Requirement: The CI builds every kind of service
+### Requirement: A changed service is built
+
+`pipeline.py ci` SHALL look at every context with settings in an environment, one after another. It SHALL compare the code with the commit of the last green build of the context, build the images of the changed services from the committed code and push them, and SHALL run no test. It SHALL then write `<context>.yaml` in `ci/builds` with the commit and, for each service and environment, the tag of its image and of its migration image. A service without a change SHALL keep its images. Documents SHALL NOT count as a change. It SHALL write nothing to `ci/gitops` and SHALL need no cluster. Uncommitted changes, a failing build and a kind that cannot be built SHALL stop the context before a build is kept. A red context SHALL keep its last green build, SHALL NOT stop another one, and SHALL make the run fail. `pipeline.py ci <context>` SHALL build all services of that context again.
+
+#### Scenario: The CI builds what a merge changed and deploys nothing
+
+- **WHEN** a merge changes one service, the documents of a second and the settings of a third
+- **THEN** only the first is built, a second run finds nothing new, a named context is built again, and no environment changes
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_the_ci_builds_what_a_merge_changed_and_deploys_nothing`
+
+#### Scenario: The CI keeps a build and releases nothing
+
+- **WHEN** the CI of a context is green
+- **THEN** its file holds the commit and the images of every service, unchanged services keep theirs, and `ci/gitops` gets no commit
+- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_the_ci_keeps_a_build_and_releases_nothing`
+
+#### Scenario: A red context keeps its last build and stops no other
+
+- **WHEN** the build of one of two changed contexts fails
+- **THEN** the other one gets a new build, the run fails and names the first, whose last build stays, and the next run builds it again
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_a_red_context_keeps_its_last_build_and_stops_no_other`
+
+#### Scenario: Only changed services are built
+
+- **WHEN** one of two services of a context changed, the other got a new README, and another context changed too
+- **THEN** only the changed service is built, and the other keeps its image
+- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_only_changed_services_are_built`
+
+#### Scenario: Uncommitted code is refused
+
+- **WHEN** the checkout has uncommitted changes
+- **THEN** the CI and a release fail, and nothing is built or written
+- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_uncommitted_code_is_refused`
+
+#### Scenario: A failing build stops the release
+
+- **WHEN** the build of a changed service fails
+- **THEN** no build is kept and no release file is written
+- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_failing_build_stops_the_release`
+
+### Requirement: The CI builds services of every kind
 
 The CI SHALL build Go services, Python services and web apps. A Python service SHALL be built with the Dockerfile, contexts and arguments of compose, and a Go service with a Dockerfile of its own SHALL use it. One image per code SHALL serve every environment, except for web apps, whose addresses are part of the build. No image SHALL run as root.
 
@@ -56,12 +96,6 @@ The CI SHALL build Go services, Python services and web apps. A Python service S
 - **WHEN** the CI builds analytics and audit
 - **THEN** analytics uses its own Dockerfile and gets no migrations image, audit uses the shared Go recipe and gets one
 - **VERIFIED BY**: `tools/asdlc/tests/test_ci_images.py` `test_a_go_service_with_a_dockerfile_of_its_own_uses_it`
-
-#### Scenario: The gate tests a Python service
-
-- **WHEN** the CI tests ai and analytics
-- **THEN** ci_local.sh runs the go and python jobs for these units, and a failure stops the CI
-- **VERIFIED BY**: `tools/asdlc/tests/test_ci_images.py` `test_the_gate_tests_a_python_service`
 
 #### Scenario: An input of an image builds it again
 
@@ -105,52 +139,42 @@ The CI SHALL build Go services, Python services and web apps. A Python service S
 - **THEN** Python caches and generated stubs are ignored by the build
 - **VERIFIED BY**: `tools/asdlc/tests/test_ci_images.py` `test_what_a_test_run_leaves_behind_is_not_in_the_image_of_ai`
 
-### Requirement: A changed service is tested and built
+### Requirement: A merge is tested only when its tree was not green
 
-`pipeline.py ci` SHALL look at every context with settings in an environment, one after another. It SHALL compare the code with the commit of the last green build of the context, test the changed services with the gate
-(`UNITS=... ci_local.sh go python web`, only the jobs that are needed), build their images from the committed code and push them. It SHALL then write `<context>.yaml` in `ci/builds` with the commit and, for each service and environment, the tag of its image
-and of its migration image. A service without a change SHALL keep its images. Documents SHALL NOT count as a change. It SHALL write nothing to `ci/gitops` and SHALL need no cluster. Uncommitted changes, a failing test and a kind
-that cannot be built SHALL stop the context before a build is kept. A red context SHALL keep its last green build, SHALL NOT stop another one, and SHALL make the run fail. `pipeline.py ci <context>` SHALL test and build all
-services of that context again.
+The workflow `ci` SHALL run on every branch. On `main` it SHALL run the checks of the parts that changed since the newest older commit of `main` whose checks were not red. It SHALL test nothing again when that commit is the first parent, the tree of the merge is the tree of the branch, and the checks of the branch commit were green. Only the jobs `plan`, `go`, `python` and `web` decide this, not the build or the release; a status that cannot be read SHALL count as red. The build and the automatic release SHALL run on `main` only, and a red check SHALL stop the build.
 
-#### Scenario: The CI builds what a merge changed and deploys nothing
+#### Scenario: A merge of a green tree is not tested again
 
-- **WHEN** a merge changes one service, the documents of a second and the settings of a third
-- **THEN** only the first is tested and built, a second run finds nothing new, a named context is built again, and no environment changes
-- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_the_ci_builds_what_a_merge_changed_and_deploys_nothing`
+- **WHEN** a merge has the tree of its branch
+- **THEN** it counts as tested exactly when the branch commit has a green status
+- **VERIFIED BY**: `tools/asdlc/tests/test_ci_parts.py` `test_a_merge_of_a_green_tree_is_not_tested_again`
 
-#### Scenario: The CI keeps a build and releases nothing
+#### Scenario: A merge with another tree is tested
 
-- **WHEN** the CI of a context is green
-- **THEN** its file holds the commit and the images of every service, unchanged services keep theirs, and `ci/gitops` gets no commit
-- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_the_ci_keeps_a_build_and_releases_nothing`
+- **WHEN** `main` moved before the merge, so that its tree differs from the branch
+- **THEN** it does not count as tested
+- **VERIFIED BY**: `tools/asdlc/tests/test_ci_parts.py` `test_a_merge_with_another_tree_is_tested`
 
-#### Scenario: A red context keeps its last build and stops no other
+#### Scenario: A merge after a red one tests both
 
-- **WHEN** the tests of one of two changed contexts fail
-- **THEN** the other one gets a new build, the run fails and names the first, whose last build stays, and the next run tests it again
-- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_a_red_context_keeps_its_last_build_and_stops_no_other`
+- **WHEN** the merge before was red
+- **THEN** the parts that both merges changed are tested
+- **VERIFIED BY**: `tools/asdlc/tests/test_ci_parts.py` `test_a_merge_after_a_red_one_tests_both`
 
-#### Scenario: Only changed services are tested and built
+#### Scenario: Only the checks decide whether a commit is green
 
-- **WHEN** one of two services of a context changed, the other got a new README, and another context changed too
-- **THEN** only the changed service is tested and built, and the other keeps its image
-- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_only_changed_services_are_tested_and_built`
+- **WHEN** the release or the build of a commit is red and its checks are green
+- **THEN** the commit counts as green
+- **VERIFIED BY**: `tools/asdlc/tests/test_ci_parts.py` `test_only_the_checks_decide_whether_a_commit_is_green`
 
-#### Scenario: Uncommitted code is refused
+#### Scenario: An unknown status is not green
 
-- **WHEN** the checkout has uncommitted changes
-- **THEN** the CI and a release fail, and nothing is built or written
-- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_uncommitted_code_is_refused`
+- **WHEN** Gitea does not answer for the status of a commit
+- **THEN** the commit does not count as green
+- **VERIFIED BY**: `tools/asdlc/tests/test_ci_parts.py` `test_an_unknown_status_is_not_green`
 
-#### Scenario: A failing test stops the release
+#### Scenario: The build waits for green checks on main
 
-- **WHEN** a test of a changed service fails
-- **THEN** nothing is built, no build is kept, and no release file is written
-- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_failing_test_stops_the_release`
-
-#### Scenario: The gate tests the named services
-
-- **WHEN** services are tested
-- **THEN** the gate runs the job of their kind for exactly these services, and its failure is the failure of the run
-- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_the_gate_tests_the_named_services`
+- **WHEN** the workflow `ci` is read
+- **THEN** it starts on every branch, the build and the automatic release run on `main` only, and the build does not run after a failed check
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_a_merge_starts_the_ci`

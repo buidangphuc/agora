@@ -207,47 +207,6 @@ features:
         - "tools/asdlc/tests/test_repo_doctor.py::test_map_that_disagrees_with_the_deployment_fails_the_doctor"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: gitops.floor-count
-    title: "A count under the floor fails the check"
-    persona: admin
-    priority: P1
-    summary: "A count under the floor fails the check"
-    entry_route: /
-    services: [gitops]
-    preconditions:
-      login: admin
-      data: "None: runs tools/asdlc/units.py --check on a temp workspace or the real one (repo-coherence)."
-    acceptance:
-      - "When `tools/asdlc/floor.yaml` holds a higher number of units, manifests, compose services, codegen files or automated features than the workspace has"
-      - "Then the check reports the count, its floor and the floor file"
-    tags: [ops]
-    status: not-testable
-    tests:
-      unit:
-        - "tools/asdlc/tests/test_units.py::test_a_count_under_the_floor_fails"
-        - "tools/asdlc/tests/test_units.py::test_a_feature_count_under_the_floor_fails"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: gitops.floor-missing
-    title: "A missing floor fails the check"
-    persona: admin
-    priority: P1
-    summary: "A missing floor fails the check"
-    entry_route: /
-    services: [gitops]
-    preconditions:
-      login: admin
-      data: "None: runs tools/asdlc/units.py --check on a temp workspace or the real one (repo-coherence)."
-    acceptance:
-      - "When `tools/asdlc/floor.yaml` does not exist, or has no number for the manifests"
-      - "Then the check fails and names what is missing"
-    tags: [ops]
-    status: not-testable
-    tests:
-      unit:
-        - "tools/asdlc/tests/test_units.py::test_a_missing_floor_file_or_floor_fails"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.ctx-call
     title: "An undeclared upstream in compose fails the doctor"
     persona: admin
@@ -650,18 +609,18 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: gitops.roc-argocd-registered
-    title: "Nothing deploys recsys, and a preview can ask for Qdrant"
+    title: "Nothing deploys recsys and Qdrant"
     persona: admin
     priority: P1
-    summary: "Nothing deploys recsys, and a preview can ask for Qdrant"
+    summary: "Nothing deploys recsys and Qdrant"
     entry_route: /
     services: [gitops]
     preconditions:
       login: admin
       data: "None: static parse of gitops raw manifests and helm template of chart."
     acceptance:
-      - "When the stores a preview can ask for and the paths of the ApplicationSets are read"
-      - "Then Qdrant is one of the stores, and no folder of machine learning is"
+      - "When the stores of the environments and the paths of the ApplicationSets are read"
+      - "Then neither Qdrant nor a folder of machine learning is one of the stores"
     tags: [ops]
     status: not-testable
     tests:
@@ -974,13 +933,13 @@ features:
       login: admin
       data: "None: scratch git repositories, manifests and faked host commands."
     acceptance:
-      - "When Gitea has a preview file and a release file, and `infra/gitops` is published"
-      - "Then both files are still there"
+      - "When Gitea has a release file, and `infra/gitops` is published"
+      - "Then the file is still there"
     tags: [ops]
     status: not-testable
     tests:
       unit:
-        - "infra/gitops/tests/test_local_image_wiring.py::test_publishing_keeps_preview_and_release_files"
+        - "infra/gitops/tests/test_local_image_wiring.py::test_publishing_keeps_the_release_files"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: gitops.crel-release-content
@@ -2659,7 +2618,7 @@ features:
       data: "None: static check of the repository, no stack."
     acceptance:
       - "When the files of `services/` and `envs/dev/services/` are read, and each service is rendered with the value files of its ApplicationSets"
-      - "Then every file holds the name of its service and renders one `Deployment` for a preview, and every service of `dev` has a file in `services/`"
+      - "Then every file holds the name of its service and renders one `Deployment`, and every service of `dev` has a file in `services/`"
     tags: [ops, unit]
     status: not-testable
     tests:
@@ -2678,8 +2637,8 @@ features:
       login: admin
       data: "None: static check of the repository, no stack."
     acceptance:
-      - "When the Helm sources of the `dev` and preview ApplicationSets are read"
-      - "Then none has `values` or `valuesObject`, the only parameters are the image tag, `migrate.tag` and `running` in an environment, and every listed file that is not written per preview exists"
+      - "When the Helm sources of the ApplicationSets of the environments are read"
+      - "Then none has `values` or `valuesObject`, the only parameters are the image tag, `migrate.tag` and `running` in an environment, and every listed file exists"
     tags: [ops, unit]
     status: not-testable
     tests:
@@ -2718,7 +2677,7 @@ features:
       login: admin
       data: "None: static check of the repository, no stack."
     acceptance:
-      - "When `chart` is rendered for every service of `dev` and of the previews with the value files of its ApplicationSet and an image tag"
+      - "When `chart` is rendered for every service of `dev` with the value files of its ApplicationSet and an image tag"
       - "Then the image of the container and of the migrate Job has the registry of the environment file and that tag, and both have every key of its `global.env`"
     tags: [ops, unit]
     status: not-testable
@@ -2758,7 +2717,7 @@ features:
       login: admin
       data: "None: static check of the repository, no stack."
     acceptance:
-      - "When `chart` is rendered for each Go service with the value files of the previews and, where it is deployed there, of `dev`"
+      - "When `chart` is rendered for each Go service with the value files of `dev`, where it is deployed there"
       - "Then the container and the migrate Job have the `ENV` of the environment file"
     tags: [ops, unit]
     status: not-testable
@@ -2939,7 +2898,7 @@ features:
       login: admin
       data: "None: static check of the repository, no stack."
     acceptance:
-      - "When each service is rendered with `networkPolicy.enabled=true` and again with `envs/e2e.yaml`"
+      - "When each service is rendered with `networkPolicy.enabled=true` and again with `envs/common.yaml`"
       - "Then the first render has one policy that admits exactly `allowFrom`, and the second has none"
     tags: [ops, unit]
     status: not-testable
@@ -3150,26 +3109,6 @@ features:
       unit:
         - "tools/asdlc/tests/test_agora_env.py::test_every_env_runs_the_standing_overlay"
         - "tools/asdlc/tests/test_compose_lint.py::test_no_scenario_overlay_repeats_the_standing_settings"
-    notes: "VERIFIED BY the tests above (deploy-runtime, one-local-compose-config); no e2e scenario."
-
-  - id: gitops.olc-a-preview-does-not-depend-on-the-fakes
-    title: "A preview does not depend on the fakes"
-    persona: admin
-    priority: P1
-    summary: "A preview does not depend on the fakes"
-    entry_route: /
-    services: [gitops]
-    preconditions:
-      login: admin
-      data: "None: static check of the repository, no stack."
-    acceptance:
-      - "When `agora_env.py preview up` writes the chart values"
-      - "Then ai keeps the mock chat backend, the short timers are set, and the test fails when an overlay value names a service that is not deployed"
-    tags: [ops, unit]
-    status: not-testable
-    tests:
-      unit:
-        - "tools/asdlc/tests/test_agora_env.py::test_a_preview_gets_no_setting_that_needs_a_service_it_does_not_deploy"
     notes: "VERIFIED BY the tests above (deploy-runtime, one-local-compose-config); no e2e scenario."
 
   - id: gitops.the-indexer-is-probed-over-grpc
@@ -3399,7 +3338,7 @@ features:
       login: admin
       data: "None: static check of the repository, no cluster."
     acceptance:
-      - "When the stores of `dev` and of the previews, the paths of the ApplicationSets and the README are read"
+      - "When the stores of `dev`, the paths of the ApplicationSets and the README are read"
       - "Then none of the nine machine learning, data and monitoring folders is deployed, and the README names all nine"
     tags: [ops, unit]
     status: not-testable
@@ -3408,7 +3347,7 @@ features:
         - "infra/gitops/tests/test_service_layout.py::test_nothing_deploys_the_ml_data_and_monitoring_folders"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: gitops.flipt-in-a-preview
+  - id: gitops.flipt-in-an-environment
     title: "ArgoCD reconciles Flipt as shared infra"
     persona: admin
     priority: P1
@@ -3571,25 +3510,24 @@ features:
         - "infra/gitops/tests/test_dev_environment.py::test_a_wrong_call_changes_nothing"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: gitops.a3-previews-read-generated-secrets
-    title: "Previews read the generated Secrets"
+  - id: gitops.a3-services-read-generated-secrets
+    title: "Services read the generated Secrets"
     persona: admin
     priority: P1
-    summary: "Previews read the generated Secrets"
+    summary: "Services read the generated Secrets"
     entry_route: /
     services: [gitops]
     preconditions:
       login: admin
       data: "None: static check of the repository, no cluster."
     acceptance:
-      - "When every service is rendered as a preview"
+      - "When every service is rendered with only the shared files"
       - "Then the pod and the Job of a database service each read their Secret, no other service reads one, and no database address is rendered"
     tags: [ops, unit]
     status: not-testable
     tests:
       unit:
         - "infra/gitops/tests/test_e2e_preview_manifests.py::test_only_database_services_read_a_secret"
-        - "infra/gitops/tests/test_e2e_preview_manifests.py::test_the_file_of_the_preview_sets_the_images_and_no_policy_is_rendered"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: gitops.a3-compose-runs-the-migration-image
@@ -3803,7 +3741,7 @@ features:
       login: admin
       data: "None: static check of the repository, no cluster."
     acceptance:
-      - "When the secrets script runs without an environment, for the folder of the previews, or for a folder that does not exist"
+      - "When the secrets script runs without an environment, or for a folder that does not exist"
       - "Then it fails and creates nothing"
     tags: [ops, unit]
     status: not-testable
@@ -3884,7 +3822,7 @@ features:
       data: "None: static check of the repository, no cluster."
     acceptance:
       - "When the stores are rendered with `running` true"
-      - "Then the objects equal the raw files, which the previews read directly"
+      - "Then the objects equal the raw files"
     tags: [ops, unit]
     status: not-testable
     tests:
@@ -6380,22 +6318,6 @@ features:
         - "infra/gitops/tests/test_environments.py::test_an_environment_without_minio_gets_no_credentials_for_it"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: gitops.full-preview-minio
-    title: "Preview MinIO"
-    persona: admin
-    priority: P1
-    entry_route: /
-    services: [gitops]
-    acceptance:
-      - "When db-secrets.sh runs for an e2e-* namespace"
-      - "Then minio-credentials holds the login of compose and a generated KMS key; an agora-* namespace gets none from this script"
-    tags: [ops]
-    status: not-testable
-    tests:
-      unit:
-        - "infra/gitops/tests/test_dev_environment.py::test_the_minio_of_a_preview_has_the_credentials_of_compose"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: gitops.full-ingress-snippets-are-installed
     title: "Ingress snippets are installed"
     persona: admin
@@ -7076,62 +6998,6 @@ features:
         - "infra/gitops/tests/test_config_agreement.py::test_the_scan_knows_what_only_the_strict_mode_refuses"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: gitops.guard-a-tree-with-changes-proves-no-commit
-    title: "A tree with changes proves no commit"
-    persona: admin
-    priority: P1
-    entry_route: /
-    services: [gitops]
-    acceptance:
-      - "When a result is written while files are not committed"
-      - "Then it counts for no commit"
-    tags: [ops]
-    status: not-testable
-    tests:
-      unit:
-        - "tools/asdlc/tests/test_gate_stamp.py::test_a_tree_with_changes_proves_no_commit"
-  - id: gitops.guard-a-wip-commit-is-a-backup
-    title: "A wip commit is a backup"
-    persona: admin
-    priority: P1
-    entry_route: /
-    services: [gitops]
-    acceptance:
-      - "When the subject of the pushed commit starts with wip"
-      - "Then the push passes without the gate and says so"
-    tags: [ops]
-    status: not-testable
-    tests:
-      unit:
-        - "tools/asdlc/tests/test_gate_stamp.py::test_a_wip_commit_is_a_backup"
-  - id: gitops.guard-code-without-a-change-gets-a-note
-    title: "Code without a change gets a note"
-    persona: admin
-    priority: P1
-    entry_route: /
-    services: [gitops]
-    acceptance:
-      - "When code of a unit changed and no OpenSpec change is in the branch"
-      - "Then the push passes and prints a note"
-    tags: [ops]
-    status: not-testable
-    tests:
-      unit:
-        - "tools/asdlc/tests/test_gate_stamp.py::test_code_without_a_change_gets_a_note"
-  - id: gitops.guard-the-install-keeps-a-path-that-somebody-set
-    title: "The install keeps a path that somebody set"
-    persona: admin
-    priority: P1
-    entry_route: /
-    services: [gitops]
-    acceptance:
-      - "When the hooks are installed twice, and once while another hooks path is set"
-      - "Then the second run says nothing, and the other path stays with a warning"
-    tags: [ops]
-    status: not-testable
-    tests:
-      unit:
-        - "tools/asdlc/tests/test_gate_stamp.py::test_the_install_keeps_a_path_that_somebody_set"
   - id: gitops.guard-a-command-against-the-flow-is-stopped
     title: "A command against the flow is stopped"
     persona: admin
@@ -7622,20 +7488,20 @@ features:
         - "tools/asdlc/tests/test_pipeline.py::test_a_merge_starts_the_ci"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: gitops.cipp-only-dev-is-released-by-itself-and-never-its-stores
-    title: "Only dev is released by itself and never its stores"
+  - id: gitops.cipp-only-dev-is-released-by-itself
+    title: "Only dev is released by itself"
     persona: admin
     priority: P1
     entry_route: /
     services: [gitops]
     acceptance:
       - "When the `ci.yaml` files of the repository are read"
-      - "Then every context is `auto` for `dev` and `manual` for `staging`, and `platform` is `manual` in both"
+      - "Then every context is `auto` for `dev` and `manual` for `staging`"
     tags: [ops]
     status: not-testable
     tests:
       unit:
-        - "tools/asdlc/tests/test_pipeline.py::test_only_dev_is_released_by_itself_and_never_its_stores"
+        - "tools/asdlc/tests/test_pipeline.py::test_only_dev_is_released_by_itself"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: gitops.cipp-an-automatic-run-has-one-e2e-for-what-it-released
@@ -7668,230 +7534,6 @@ features:
     tests:
       unit:
         - "infra/gitops/tests/test_environments.py::test_dev_and_staging_have_the_limits_and_windows_of_the_e2e"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: gitops.cipp-a-push-needs-the-ci-of-that-commit
-    title: "A push needs the CI of that commit"
-    persona: admin
-    priority: P1
-    entry_route: /
-    services: [gitops]
-    acceptance:
-      - "When a commit is pushed before it has the result `ci`, and again after it has"
-      - "Then the first push is refused and names `tools/ci/push.py`, the second one passes, and a new commit needs the result again"
-    tags: [ops]
-    status: not-testable
-    tests:
-      unit:
-        - "tools/asdlc/tests/test_gate_stamp.py::test_a_push_needs_the_ci_of_that_commit"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: gitops.cipp-the-last-result-counts
-    title: "The last result counts"
-    persona: admin
-    priority: P1
-    entry_route: /
-    services: [gitops]
-    acceptance:
-      - "When the result of a commit is green, then red, then green"
-      - "Then the push is refused while the last result is red"
-    tags: [ops]
-    status: not-testable
-    tests:
-      unit:
-        - "tools/asdlc/tests/test_gate_stamp.py::test_the_last_result_counts"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: gitops.cipp-the-run-on-the-mac-writes-no-result
-    title: "The run on the Mac writes no result"
-    persona: admin
-    priority: P1
-    entry_route: /
-    services: [gitops]
-    acceptance:
-      - "When `ci_local.sh` runs"
-      - "Then no result is written"
-    tags: [ops]
-    status: not-testable
-    tests:
-      unit:
-        - "tools/asdlc/tests/test_gate_stamp.py::test_the_mac_run_writes_no_stamp"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: gitops.cipp-documents-need-nothing
-    title: "Documents need nothing"
-    persona: admin
-    priority: P1
-    entry_route: /
-    services: [gitops]
-    acceptance:
-      - "When a branch changes only documents"
-      - "Then the push passes without a result"
-    tags: [ops]
-    status: not-testable
-    tests:
-      unit:
-        - "tools/asdlc/tests/test_gate_stamp.py::test_documents_need_nothing"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: gitops.cipp-only-the-gitea-of-this-machine-takes-an-untested-commit
-    title: "Only the Gitea of this machine takes an untested commit"
-    persona: admin
-    priority: P1
-    entry_route: /
-    services: [gitops]
-    acceptance:
-      - "When an untested commit is pushed to `ci/agora` on a loopback address, to GitHub, and to a host that only starts like a loopback address"
-      - "Then only the first push passes"
-    tags: [ops]
-    status: not-testable
-    tests:
-      unit:
-        - "tools/asdlc/tests/test_gate_stamp.py::test_only_the_gitea_of_this_machine_takes_an_untested_commit"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: gitops.cipp-a-branch-can-be-deleted
-    title: "A branch can be deleted"
-    persona: admin
-    priority: P1
-    entry_route: /
-    services: [gitops]
-    acceptance:
-      - "When a branch is deleted on the remote"
-      - "Then the push passes"
-    tags: [ops]
-    status: not-testable
-    tests:
-      unit:
-        - "tools/asdlc/tests/test_gate_stamp.py::test_a_branch_can_be_deleted"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: gitops.cipp-a-green-run-stamps-the-commit-and-opens-github
-    title: "A green run stamps the commit and opens GitHub"
-    persona: admin
-    priority: P1
-    entry_route: /
-    services: [gitops]
-    acceptance:
-      - "When `push.py --github` sees a green run"
-      - "Then the commit gets `ci PASS`, is pushed to GitHub, and the address of the run is printed"
-    tags: [ops]
-    status: not-testable
-    tests:
-      unit:
-        - "tools/asdlc/tests/test_ci_push.py::test_a_green_run_stamps_and_opens_github"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: gitops.cipp-without-the-flag-github-is-left-alone
-    title: "Without the flag GitHub is left alone"
-    persona: admin
-    priority: P1
-    entry_route: /
-    services: [gitops]
-    acceptance:
-      - "When `push.py` runs without `--github` and the run is green"
-      - "Then nothing is pushed to GitHub"
-    tags: [ops]
-    status: not-testable
-    tests:
-      unit:
-        - "tools/asdlc/tests/test_ci_push.py::test_without_the_flag_github_is_left_alone"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: gitops.cipp-a-red-run-names-the-red-jobs
-    title: "A red run names the red jobs"
-    persona: admin
-    priority: P1
-    entry_route: /
-    services: [gitops]
-    acceptance:
-      - "When a job of the run is red"
-      - "Then the command fails and names it, the commit gets no result and GitHub gets nothing"
-    tags: [ops]
-    status: not-testable
-    tests:
-      unit:
-        - "tools/asdlc/tests/test_ci_push.py::test_a_red_run_writes_no_stamp_and_names_the_red_jobs"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: gitops.cipp-no-run-or-no-result-is-an-error
-    title: "No run or no result is an error"
-    persona: admin
-    priority: P1
-    entry_route: /
-    services: [gitops]
-    acceptance:
-      - "When Gitea starts no run of `ci`, or the run does not end in time"
-      - "Then the command fails and the commit gets no result"
-    tags: [ops]
-    status: not-testable
-    tests:
-      unit:
-        - "tools/asdlc/tests/test_ci_push.py::test_no_run_or_no_result_is_an_error"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: gitops.cipp-a-commit-made-during-the-run-is-not-stamped
-    title: "A commit made during the run is not stamped"
-    persona: admin
-    priority: P1
-    entry_route: /
-    services: [gitops]
-    acceptance:
-      - "When the checkout gets a new commit while the run goes"
-      - "Then the command fails and writes no result"
-    tags: [ops]
-    status: not-testable
-    tests:
-      unit:
-        - "tools/asdlc/tests/test_ci_push.py::test_a_commit_made_during_the_run_is_not_stamped"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: gitops.cipp-main-and-a-changed-tree-are-refused
-    title: "main and a changed tree are refused"
-    persona: admin
-    priority: P1
-    entry_route: /
-    services: [gitops]
-    acceptance:
-      - "When the tree has changes, or the branch is `main`"
-      - "Then the command fails and pushes nothing"
-    tags: [ops]
-    status: not-testable
-    tests:
-      unit:
-        - "tools/asdlc/tests/test_ci_push.py::test_main_and_a_dirty_tree_are_refused"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: gitops.cipp-a-rewritten-branch-replaces-the-copy-in-gitea
-    title: "A rewritten branch replaces the copy in Gitea"
-    persona: admin
-    priority: P1
-    entry_route: /
-    services: [gitops]
-    acceptance:
-      - "When the branch was amended or rebased after its last run"
-      - "Then the command replaces the branch in Gitea and waits for the new run"
-    tags: [ops]
-    status: not-testable
-    tests:
-      unit:
-        - "tools/asdlc/tests/test_ci_push.py::test_a_rewritten_branch_replaces_the_copy_in_gitea"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: gitops.cipp-the-login-is-never-shown
-    title: "The login is never shown"
-    persona: admin
-    priority: P1
-    entry_route: /
-    services: [gitops]
-    acceptance:
-      - "When `push.py` runs"
-      - "Then no argument and no output holds the password or the login header"
-    tags: [ops]
-    status: not-testable
-    tests:
-      unit:
-        - "tools/asdlc/tests/test_ci_push.py::test_the_login_is_never_in_the_arguments_or_the_output"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: gitops.cipp-a-job-has-no-docker-socket
@@ -7972,4 +7614,407 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_an_automatic_run_ends_when_the_environment_goes_off_between_two_contexts"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.fhs-every-check-of-the-repository-runs
+    title: "Every check of the repository runs"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When one of the checks fails"
+      - "Then the others still run, and the job fails and names it"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ci_parts.py::test_every_check_of_the_repository_runs_and_the_red_ones_are_named"
+        - "tools/asdlc/tests/test_ci_parts.py::test_the_checks_of_the_repository_exist"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.fhs-a-green-tree-is-not-checked-again
+    title: "A green tree is not checked again"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When a merge has the tree that was green on its branch"
+      - "Then the job is not planned; for every other commit it is"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ci_parts.py::test_the_checks_of_the_repository_run_unless_the_tree_was_green"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.fhs-an-unknown-base-is-an-error
+    title: "An unknown base is an error"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the base names no commit"
+      - "Then the job fails before any check"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ci_parts.py::test_an_unknown_base_is_an_error"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.fhs-a-change-of-the-tools-starts-their-tests
+    title: "A change of the tools starts their tests"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When a tool, a manifest, a Dockerfile or a `ci.yaml` changes, and in another branch only code and documents"
+      - "Then the job is planned in the first case and is missing in the second"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ci_parts.py::test_the_tools_are_tested_when_they_changed"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.fhs-only-new-lines-are-linted
+    title: "Only new lines are linted"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the default checks of a Go part are read"
+      - "Then they run the linter with the shared configuration, and a line without a change since the base does not fail"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ci_parts.py::test_new_go_code_is_linted"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.fhs-a-push-waits-for-the-ci-of-its-commit
+    title: "A push waits for the CI of its commit"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When a commit without a run is pushed to GitHub"
+      - "Then the hook pushes it to Gitea, prints the address of the run, waits, and lets the push go when it is green"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_push.py::test_a_push_waits_for_the_ci_of_its_commit"
+        - "tools/asdlc/tests/test_push.py::test_git_push_asks_the_hook"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.fhs-a-commit-with-a-result-is-not-run-again
+    title: "A commit with a result is not run again"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When a commit that has a run is pushed"
+      - "Then the hook uses that result"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_push.py::test_a_commit_with_a_result_is_not_run_again"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.fhs-a-red-run-names-the-red-jobs
+    title: "A red run names the red jobs"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When a job of the run is red"
+      - "Then the push is refused and the hook names the job"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_push.py::test_a_red_run_refuses_the_push_and_names_the_red_jobs"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.fhs-no-run-or-no-result-is-an-error
+    title: "No run or no result is an error"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When Gitea starts no run of `ci`, or the run does not end in time"
+      - "Then the push is refused"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_push.py::test_no_run_or_no_result_is_an_error"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.fhs-changes-that-are-not-committed-do-not-matter
+    title: "Changes that are not committed do not matter"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the tree has changes that are not committed"
+      - "Then the pushed commit is checked"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_push.py::test_changes_that_are_not_committed_do_not_matter"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.fhs-main-is-refused
+    title: "main is refused"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When somebody pushes to `main`"
+      - "Then the push is refused, because `main` changes only through a pull request"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_push.py::test_main_is_refused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.fhs-documents-and-backups-need-no-run
+    title: "Documents and backups need no run"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When a branch changes only documents, or the subject of its commit starts with wip"
+      - "Then the push passes and Gitea is not asked"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_push.py::test_documents_and_backups_need_no_run"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.fhs-a-push-says-what-nothing-checks
+    title: "A push says what nothing checks"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When code of a unit changed without an OpenSpec change, or SQL or money changed"
+      - "Then the push goes on and prints a note, for the second one with the command that runs the tests with real stores"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_push.py::test_a_push_says_what_nothing_checks"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.fhs-only-the-gitea-of-this-machine-takes-an-untested-commit
+    title: "Only the Gitea of this machine takes an untested commit"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When an untested commit is pushed to `ci/agora` on a loopback address, to GitHub, and to a host that only starts like a loopback address"
+      - "Then only the first push passes"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_push.py::test_only_the_gitea_of_this_machine_takes_an_untested_commit"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.fhs-a-rewritten-branch-replaces-the-copy-in-gitea
+    title: "A rewritten branch replaces the copy in Gitea"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the branch was amended or rebased after its last run"
+      - "Then the hook replaces the branch in Gitea and waits for the new run"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_push.py::test_a_rewritten_branch_replaces_the_copy_in_gitea"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.fhs-the-login-is-never-shown
+    title: "The login is never shown"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the hook runs"
+      - "Then no argument and no output holds the password or the login header"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_push.py::test_the_login_is_never_in_the_arguments_or_the_output"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.fhs-the-install-keeps-a-path-that-somebody-set
+    title: "The install keeps a path that somebody set"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the hooks are installed twice, and once while another hooks path is set"
+      - "Then the second run says nothing, and the other path stays with a warning"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_push.py::test_the_install_keeps_a_path_that_somebody_set"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.fhs-only-a-worktree-beside-the-checkout-is-prepared
+    title: "Only a worktree beside the checkout is prepared"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When a worktree is added beside the main checkout, another one elsewhere, and a branch is changed"
+      - "Then only the first one is prepared"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_worktree.py::test_only_a_new_worktree_beside_the_checkout_is_prepared"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.fhs-generated-code-comes-only-from-the-same-contract
+    title: "Generated code comes only from the same contract"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When another checkout holds Go code of the same contract, of another one, or of an unknown one"
+      - "Then it is copied in the first case and generated in the others"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_worktree.py::test_a_worktree_never_gets_the_go_stubs_of_another_contract"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.fhs-a-failed-preparation-keeps-the-worktree
+    title: "A failed preparation keeps the worktree"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the script fails"
+      - "Then the worktree exists and the message names the command to run again"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_worktree.py::test_a_failed_preparation_keeps_the_worktree"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.fhs-the-ci-of-the-contract-compares-with-the-base
+    title: "The CI of the contract compares with the base"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the checks of `contracts` are read"
+      - "Then they lint the contract and compare it with the merge-base, so a message without a field that the base has makes the CI fail"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ci_parts.py::test_the_contract_is_compared_with_the_base"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.fhs-a-count-under-the-base-fails-the-check
+    title: "A count under the base fails the check"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When a branch has fewer manifests, compose services, codegen files, automated features or routed files than its base"
+      - "Then the check names the count, both numbers and the trailer"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_units.py::test_a_count_under_the_base_fails"
+        - "tools/asdlc/tests/test_units.py::test_routed_files_are_counted"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.fhs-a-fall-with-a-reason-passes
+    title: "A fall with a reason passes"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When a commit of the branch has the trailer `Counts-Fall`"
+      - "Then the check passes"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_units.py::test_a_fall_with_a_reason_passes"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.fhs-more-than-the-base-needs-no-change-of-a-number
+    title: "More than the base needs no change of a number"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When a branch adds a service"
+      - "Then the check passes"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_units.py::test_more_than_the_base_passes_without_a_number_to_raise"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.fhs-a-contract-folder-that-the-image-misses-fails-the-doctor
+    title: "A contract folder that the image misses fails the doctor"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [gitops]
+    acceptance:
+      - "When the app or a shared module that it uses imports a folder of `contracts`, and the Dockerfile or the allow-list does not name it"
+      - "Then the doctor names the app and the folder"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_repo_doctor.py::test_an_app_image_gets_the_contract_files_that_its_code_imports"
     notes: "VERIFIED BY the tests above; no e2e scenario."

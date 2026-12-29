@@ -5,9 +5,8 @@ Tools ask for a unit by its map key or by its final id (`target_id` until the un
 so moving or renaming a unit changes units.yaml and no tool.
 
 Usage:
-  python tools/asdlc/units.py --check            # map against the tree, counts against the floor; exit 1 on errors
+  python tools/asdlc/units.py --check [--base R] # map against the tree, counts against those of commit R; exit 1 on errors
   python tools/asdlc/units.py --counts           # print the counts as YAML
-  python tools/asdlc/units.py --update-floor     # rewrite the floor file from the current counts
   python tools/asdlc/units.py --path ID          # directory of a unit or a shared path
   python tools/asdlc/units.py --list [--kind K]  # `<final id> <path>` per line
   python tools/asdlc/units.py --affected [--kind K] < changed-files
@@ -18,7 +17,9 @@ import argparse
 import fnmatch
 import os
 import re
+import subprocess
 import sys
+import tempfile
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -26,7 +27,7 @@ from pathlib import Path
 import yaml
 
 MAP = "units.yaml"
-FLOOR = "tools/asdlc/floor.yaml"
+FALL = "Counts-Fall"
 ROUTED = "routed_files"
 COMPOSE = "infra/compose/services.yaml"
 KINDS = ("go", "python", "web", "web-packages", "contract", "gitops", "e2e")
@@ -339,36 +340,49 @@ def load(root: Path | str) -> UnitMap:
         raise UnitMapError(f"{MAP} is malformed: {type(e).__name__}: {e}") from e
 
 
-def read_floor(root: Path | str) -> dict:
-    path = Path(root) / FLOOR
-    if not path.is_file():
-        raise UnitMapError(f"{FLOOR} not found: the expected counts are not checked.")
-    return yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+def git(root: Path, *args: str) -> str:
+    return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, check=True).stdout
 
 
-def under_floor(counts: dict, floor: dict, prefix: str = "") -> list[str]:
+def all_counts(root: Path, files: list[str] | None = None) -> dict:
+    import asdlc_config
+
+    routed = asdlc_config.routed_files(root, files=files)
+    return {**load(root).counts(), ROUTED: {tag: len(found) for tag, found in routed.items()}}
+
+
+def counts_at(root: Path, commit: str) -> dict:
+    with tempfile.TemporaryDirectory() as folder:
+        archive = Path(folder) / "tree.tar"
+        git(root, "archive", "-o", str(archive), commit)
+        tree = Path(folder) / "tree"
+        tree.mkdir()
+        subprocess.run(["tar", "-xf", str(archive), "-C", str(tree)], check=True)
+        return all_counts(tree, git(root, "ls-tree", "-r", "-z", "--name-only", commit).split("\0")[:-1])
+
+
+def fallen(counts: dict, before: dict, prefix: str = "") -> list[str]:
     errs = []
-    for key, least in floor.items():
+    for key, had in before.items():
         have = counts.get(key)
-        if isinstance(least, dict):
-            errs += under_floor(have or {}, least, f"{prefix}{key}.")
-        elif (have or 0) < least:
-            errs.append(f"{prefix}{key}: {have or 0} is under the floor of {least} in {FLOOR}.")
+        if isinstance(had, dict):
+            errs += fallen(have or {}, had, f"{prefix}{key}.")
+        elif (have or 0) < had:
+            errs.append(f"{prefix}{key}: {have or 0}, the base has {had}; right only with a commit trailer `{FALL}: <reason>`.")
     return errs
 
 
-def floor_errors(m: UnitMap, counts: dict | None = None) -> list[str]:
-    floor = {k: v for k, v in read_floor(m.root).items() if k != ROUTED}
-    counts = counts or m.counts()
-    missing = sorted(set(counts) - set(floor))
-    return [f"{FLOOR} has no floor for {k}." for k in missing] + under_floor(counts, floor)
+def count_errors(root: Path, base: str) -> list[str]:
+    if re.search(rf"(?m)^{FALL}: \S", git(root, "log", "--format=%B", f"{base}..HEAD")):
+        return []
+    return fallen(all_counts(root), counts_at(root, git(root, "merge-base", base, "HEAD").strip()))
 
 
-def check(root: Path) -> list[str]:
+def check(root: Path, base: str | None = None) -> list[str]:
     m = load(root)
     errs = m.structure_errors() + m.path_errors()
     errs += [f"{d}/ is not in {MAP} (ADR-0020)." for d in m.stray_dirs()]
-    return errs or m.input_errors() + floor_errors(m)
+    return errs or m.input_errors() + (count_errors(root, base) if base else [])
 
 
 def main() -> int:
@@ -377,16 +391,16 @@ def main() -> int:
     mode = ap.add_mutually_exclusive_group(required=True)
     mode.add_argument("--check", action="store_true")
     mode.add_argument("--counts", action="store_true")
-    mode.add_argument("--update-floor", action="store_true")
     mode.add_argument("--path", metavar="ID")
     mode.add_argument("--list", action="store_true")
     mode.add_argument("--affected", action="store_true")
+    ap.add_argument("--base", metavar="REF")
     ap.add_argument("--kind", action="append", default=[], choices=KINDS)
     a = ap.parse_args()
     root = a.root.resolve()
     try:
         if a.check:
-            errs = check(root)
+            errs = check(root, a.base)
             for e in errs:
                 print(f"ERROR: {e}", file=sys.stderr)
             if not errs:
@@ -397,11 +411,6 @@ def main() -> int:
             print(m.path(a.path))
         elif a.counts:
             print(yaml.safe_dump(m.counts(), sort_keys=False), end="")
-        elif a.update_floor:
-            import asdlc_config
-
-            routed = {tag: len(files) for tag, files in asdlc_config.routed_files(root).items()}
-            (root / FLOOR).write_text(yaml.safe_dump({**m.counts(), ROUTED: routed}, sort_keys=False), encoding="utf-8")
         else:
             found = m.affected(sys.stdin.read().splitlines(), *a.kind) if a.affected else m.units.values()
             for u in found:
