@@ -1150,7 +1150,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.owner-only-end-to-end
-    title: "Owner only: An admin cannot edit or delete the listing of a seller"
+    title: "Owner only: End to end"
     persona: admin
     priority: P1
     summary: "Owner only: End to end (change moderation-rights)"
