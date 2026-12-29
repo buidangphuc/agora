@@ -13,6 +13,7 @@ NOT be used.
 
 - **WHEN** the seller activates "Xoá" on a row
 - **THEN** a Modal opens focused on the cancel button and the listing is not deleted until the seller confirms
+- **VERIFIED BY**: `apps/seller/src/features/listing/DeleteListingModal.test.tsx` `asks for confirmation, focused on Cancel, and deletes nothing yet`
 
 #### Scenario: Confirm shows pending then success
 

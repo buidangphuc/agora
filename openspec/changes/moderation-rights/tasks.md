@@ -12,9 +12,9 @@
 
 ## 3. Apps
 
-- [ ] 3.1 Red, then code: areas, `/admin/listings`, `/admin/reports`, `/admin/reviews`, redirects of the old tabs
-- [ ] 3.2 Red, then code: labels and group form
-- [ ] 3.3 Red, then code: seller app without the admin branches
+- [x] 3.1 Red, then code: areas, `/admin/listings`, `/admin/reports`, `/admin/reviews`, redirects of the old tabs
+- [x] 3.2 Red, then code: labels and group form
+- [x] 3.3 Red, then code: seller app without the admin branches
 
 ## 4. Common
 
