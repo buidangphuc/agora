@@ -4,9 +4,9 @@
 
 ## 2. Services and gateway
 
-- [ ] 2.1 Red, then code: `engagement` asks for the permissions and filters by user
-- [ ] 2.2 Red, then code: gateway policy
-- [ ] 2.3 READMEs, `FEATURES.yaml`, documents that list permissions
+- [x] 2.1 Red, then code: `engagement` asks for the permissions and filters by user
+- [x] 2.2 Red, then code: gateway policy
+- [x] 2.3 READMEs, `FEATURES.yaml`, documents that list permissions
 
 ## 3. Admin app
 

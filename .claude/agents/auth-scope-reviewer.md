@@ -44,7 +44,7 @@ correctness — not general logic or style.
    `order.force_cancel`, `return.decide`, `cod_flag.decide`; `verification`: `kyc.open_document`,
    `kyc.decide`; `identity` accounts: `user.set_status`; `payment`: `payout.decide`,
    `refund.decide`, `payment.refund`, where a service with `payment:write` also resolves a payout; `listing`:
-   `moderation.decide`; `engagement`: `report.decide`, `review.hide`), and in the other
+   `moderation.decide`; `engagement`: `report.decide`, `review.hide`, `dispute.decide`), and in the other
    services by the scope `admin` (promotion ads: `promotion.admin`), that
    does not write an `audit` event (`AuditService.WriteAuditEvent`) first, or that
    proceeds when the audit write fails (it must return `Unavailable` and make no

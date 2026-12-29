@@ -209,6 +209,121 @@ features:
         - "contexts/community/engagement/internal/rpc/staff_access_test.go::TestModeratorsDoNotOpenDisputes"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: engagement.customer-care-rights-one-permission-each
+    title: "Dispute rights: One permission each"
+    persona: admin
+    priority: P0
+    summary: "Dispute rights: One permission each (change customer-care-rights)"
+    entry_route: /admin/cases
+    services: [engagement]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a visitor, a buyer, a token with admin only, a service and members with one permission call ListDisputes and ResolveDispute"
+      - "Then only the holder of the permission of the call gets an answer"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/customer_care_test.go::TestEachDisputeStaffCallNeedsItsPermission"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: engagement.customer-care-rights-audited
+    title: "Dispute rights: Audited"
+    persona: admin
+    priority: P0
+    summary: "Dispute rights: Audited (change customer-care-rights)"
+    entry_route: /admin/cases
+    services: [engagement]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member investigates, resolves and rejects a dispute, also while audit is down"
+      - "Then each decision is audited first with the id of the member, and nothing changes while audit is down"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/customer_care_test.go::TestStaffDisputeDecisionsAreAuditedFirst"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: engagement.customer-care-rights-staff-without-engagement-scope
+    title: "Dispute reads: Staff without the engagement scope"
+    persona: admin
+    priority: P0
+    summary: "Dispute reads: Staff without the engagement scope (change customer-care-rights)"
+    entry_route: /admin/cases
+    services: [engagement]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member who holds only dispute.view reads a dispute of others while order is down"
+      - "Then both reads return it and order gets no call"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/customer_care_test.go::TestStaffReadDisputesWithTheViewPermissionAlone"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: engagement.customer-care-rights-admin-scope-opens-nothing
+    title: "Dispute reads: The scope admin opens nothing"
+    persona: admin
+    priority: P0
+    summary: "Dispute reads: The scope admin opens nothing (change customer-care-rights)"
+    entry_route: /admin/cases
+    services: [engagement]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a token with admin, a member with dispute.decide only and a service read a dispute of others"
+      - "Then each gets the answer of a stranger"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/customer_care_test.go::TestOthersReadNoDisputeOfOthers"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: engagement.customer-care-rights-both-sides-of-a-dispute
+    title: "Dispute user filter: Both sides of a dispute"
+    persona: admin
+    priority: P0
+    summary: "Dispute user filter: Both sides of a dispute (change customer-care-rights)"
+    entry_route: /admin/cases
+    services: [engagement]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member lists the disputes of one user"
+      - "Then those where the user is claimant or defendant are returned, oldest first"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/customer_care_test.go::TestListDisputesOfOneUser"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: engagement.customer-care-rights-status-and-pages
+    title: "Dispute user filter: Status and pages"
+    persona: admin
+    priority: P0
+    summary: "Dispute user filter: Status and pages (change customer-care-rights)"
+    entry_route: /admin/cases
+    services: [engagement]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the list of one user is read page by page, with and without a status"
+      - "Then every matching dispute appears once and the query uses the party indexes"
+    tags: [staff]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/store/pgtest_dispute_user_test.go::TestListDisputesByUserPagesOldestFirst"
+        - "contexts/community/engagement/internal/store/pgtest_dispute_user_test.go::TestListDisputesByUserUsesThePartyIndexes"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: engagement.reviews-media
     title: Review with photos
     persona: buyer

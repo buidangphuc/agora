@@ -20,12 +20,12 @@ The gateway SHALL forward `ListDisputes` only with `dispute.view` and `ResolveDi
 
 #### Scenario: Anonymous call to an admin-only RPC
 
-- **WHEN** an anonymous client calls `QueryAuditLog`, `ReviewKyc` or `ForceFailSaga` through the gateway
+- **WHEN** an anonymous client calls `QueryAuditLog`, `ReviewKyc` or `ResolveDispute` through the gateway
 - **THEN** the gateway answers HTTP 401
 
 #### Scenario: Buyer call to an admin-only RPC
 
-- **WHEN** a logged-in buyer calls `QueryAuditLog`, `ReviewKyc` or `ForceFailSaga` through the gateway
+- **WHEN** a logged-in buyer calls `QueryAuditLog`, `ReviewKyc` or `ResolveDispute` through the gateway
 - **THEN** the gateway answers HTTP 403
 
 #### Scenario: Admin may query the audit log
