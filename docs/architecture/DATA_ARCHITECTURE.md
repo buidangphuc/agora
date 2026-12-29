@@ -20,6 +20,7 @@ seller ─▶ listing ──one transaction──▶ PostgreSQL (listing_db)
 ```
 
 `listing` sends two event types on `listing.events`: `ListingChanged` (create, update, delete) and `ListingStockChanged`.
+`server resend` of `listing` sends one `ListingChanged` (UPDATED) for every listing again, to fill a new field in the read models.
 
 The `search` indexer (group `search.indexer`) also consumes `order.events` (`platform.order.v1.ListingSalesChanged`, key `listing_id`, from `order`) and `engagement.events` (`platform.engagement.v1.ListingRatingChanged`, key `listing_id`, from `engagement`) to project `sold_count`, `rating_avg` and `review_count` into OpenSearch.
 

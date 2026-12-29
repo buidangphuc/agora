@@ -13,3 +13,13 @@
 - **WHEN** the command of `listing` runs twice
 - **THEN** each run sends one `ListingChanged` with its shop for every listing, and no listing changes
 - **VERIFIED BY**: `contexts/catalog/listing/internal/store/resend_listings_pg_test.go` `TestResendSendsEveryListing`
+
+#### Scenario: Search shop: The filter opens no draft
+- **WHEN** a seller asks for drafts and names the shop of another seller
+- **THEN** the call fails `PERMISSION_DENIED`
+- **VERIFIED BY**: `contexts/catalog/search/internal/rpc/shop_filter_test.go` `TestTheShopFilterIsAllowedAndOpensNoDrafts`
+
+#### Scenario: Search shop: A resent listing changes nothing else
+- **WHEN** a follower of the seller and a subscriber of the product get a `ListingChanged` with unchanged values
+- **THEN** the follow feed keeps its order and no second notice is sent
+- **VERIFIED BY**: `contexts/community/engagement/internal/store/feed_order_test.go` `TestAResentListingDoesNotMoveUpTheFeed`
