@@ -78,8 +78,8 @@ describe("payment actions", () => {
     ["invalid", false],
     ["not_found", false],
     ["forbidden", false],
-    ["unavailable", false],
-    ["unknown", false],
+    ["unavailable", true],
+    ["unknown", true],
   ] as const)("explains the answer %s", async (status, reloads) => {
     vi.mocked(refundPayment).mockResolvedValue(status);
     const res = await refundPaymentAction("p1", "id-1", 1000, "x");

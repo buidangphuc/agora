@@ -55,7 +55,7 @@ describe("RefundPaymentForm", () => {
     );
     await press("Xác nhận hoàn tiền");
     expect(screen.getByRole("dialog")).toHaveTextContent(
-      "Chưa nhận được kết quả.",
+      "Chưa nhận được kết quả. Vui lòng thử lại ngay trên biểu mẫu này để không hoàn tiền hai lần. Nếu đã đóng, hãy tải lại trang và kiểm tra các lần hoàn tiền trước.",
     );
     await press("Xác nhận hoàn tiền");
     expect(toast.success).toHaveBeenCalledWith("Đã hoàn tiền.");
