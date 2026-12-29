@@ -36,10 +36,7 @@ export default async function SellerEditPage(props: {
     return null;
   }
 
-  const me = getPrincipal();
-  const isOwner = me?.id === listing.sellerId;
-
-  if (!isOwner && !me?.scopes.includes("admin")) {
+  if (getPrincipal()?.id !== listing.sellerId) {
     return (
       <Result
         status="error"

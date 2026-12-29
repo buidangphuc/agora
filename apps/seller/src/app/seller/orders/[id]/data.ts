@@ -25,8 +25,5 @@ export function isOwnedBy(
   order: ViewOrder,
   me: SessionPrincipal | null,
 ): boolean {
-  return (
-    me !== null &&
-    (order.sellerId === me.id || me.scopes.includes("order.admin"))
-  );
+  return me !== null && order.sellerId === me.id;
 }
