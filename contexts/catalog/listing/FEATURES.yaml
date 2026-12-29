@@ -6442,7 +6442,7 @@ features:
     entry_route: /
     services: [listing]
     acceptance:
-      - "When the statements of the release before run on schema 0003"
+      - "When the statements of the release before run on schema 0004"
       - "Then they succeed"
     tags: [storefront-removal]
     status: not-testable
@@ -6484,3 +6484,71 @@ features:
       integration:
         - "contexts/catalog/listing/internal/store/seller_erasure_test.go::TestEraseSellerListingsDeletesStorefrontBundlesAndStatusRow"
     notes: "VERIFIED BY `contexts/catalog/listing/internal/store/seller_erasure_test.go` `TestEraseSellerListingsDeletesStorefrontBundlesAndStatusRow`"
+
+  - id: listing-shop-link.dropped-without-touching-products
+    title: "Old table: Dropped without touching products"
+    persona: seller
+    priority: P1
+    summary: "The table goes and the other rows stay."
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When migration 0004 runs on a database with data at 0003, then down, then up"
+      - "Then the table is gone, back and empty, and gone, and the rows of the other tables are the same each time"
+    tags: [storefront-table-drop]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/storefronts_dropped_pg_test.go::TestTheStorefrontTableIsDropped"
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/store/storefronts_dropped_pg_test.go` `TestTheStorefrontTableIsDropped`"
+
+  - id: listing-shop-link.release-before-on-the-dropped-schema
+    title: "Old table: The release before still runs"
+    persona: seller
+    priority: P1
+    summary: "They succeed."
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When the schema is at 0004 and the statements of the release before write a listing, a bundle, a shop copy and the mark featured_set"
+      - "Then they succeed"
+    tags: [storefront-table-drop]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/shop_not_null_pg_test.go::TestTheReleaseBeforeRunsOnTheNewSchema"
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/store/shop_not_null_pg_test.go` `TestTheReleaseBeforeRunsOnTheNewSchema`"
+
+  - id: listing-shop-link.featured-without-the-mark
+    title: "Old table: Featured products without the mark"
+    persona: seller
+    priority: P1
+    summary: "The list is stored and the mark stays."
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When the owner sets the featured products of a shop, and a stranger and an unknown shop are sent"
+      - "Then the list is stored and featured_set keeps its value, and the others get NOT_FOUND and change nothing"
+    tags: [storefront-table-drop]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/featured_pg_test.go::TestSetFeaturedLeavesTheMark"
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/store/featured_pg_test.go` `TestSetFeaturedLeavesTheMark`"
+
+  - id: listing-shop-link.two-changes-at-once
+    title: "Old table: Two changes at once"
+    persona: seller
+    priority: P1
+    summary: "One of the two lists is stored."
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When two changes of the featured products of one shop run in parallel"
+      - "Then the stored list is one of the two, complete and in order"
+    tags: [storefront-table-drop]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/featured_pg_test.go::TestParallelSetFeaturedKeepsOneList"
+    notes: "VERIFIED BY `contexts/catalog/listing/internal/store/featured_pg_test.go` `TestParallelSetFeaturedKeepsOneList`"

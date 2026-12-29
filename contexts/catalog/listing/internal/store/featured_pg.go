@@ -27,9 +27,9 @@ func (r *PostgresListingRepository) ShopOwner(ctx context.Context, shopID string
 
 func (r *PostgresListingRepository) SetFeatured(ctx context.Context, shopID, ownerID string, ids []string) error {
 	return r.featuredTx(ctx, ownerID, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, `UPDATE shops_copy SET featured_set = true WHERE shop_id = $1 AND owner_id = $2`, shopID, ownerID)
+		tag, err := tx.Exec(ctx, `SELECT 1 FROM shops_copy WHERE shop_id = $1 AND owner_id = $2 FOR UPDATE`, shopID, ownerID)
 		if err != nil {
-			return fmt.Errorf("mark featured set: %w", err)
+			return fmt.Errorf("lock the shop: %w", err)
 		}
 		if tag.RowsAffected() == 0 {
 			return ErrShopNotFound
