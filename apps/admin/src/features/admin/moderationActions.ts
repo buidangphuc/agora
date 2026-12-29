@@ -37,7 +37,7 @@ export async function moderateListingAction(
   reason: ModerationReason,
   note: string,
 ): Promise<ModerateListingActionResult> {
-  const { principal, allowed } = requirePermission("admin");
+  const { principal, allowed } = requirePermission("moderation.decide");
   if (!principal) redirectGuestToLogin(PATH);
   if (!allowed) return fail(PERM);
 
@@ -59,7 +59,7 @@ export async function moderateListingAction(
   switch (res.status) {
     case "ok":
       revalidatePath(PATH);
-      revalidatePath("/admin/cases");
+      revalidatePath("/admin/reports");
       return { ok: true, message: DONE[decision] };
     case "unauthenticated":
       return redirectGuestToLogin(PATH);

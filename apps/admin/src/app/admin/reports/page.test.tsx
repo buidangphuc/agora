@@ -99,11 +99,11 @@ describe("ReportsPage", () => {
     ).toBeInTheDocument();
   });
 
-  it("sends a guest to the login with the filter", async () => {
+  it("sends a guest to the login", async () => {
     vi.mocked(getPrincipal).mockReturnValue(null);
     await open({ status: "DISMISSED" });
     expect(redirect).toHaveBeenCalledWith(
-      "/login?returnUrl=%2Fadmin%2Freports%3Fstatus%3DDISMISSED",
+      "/login?returnUrl=%2Fadmin%2Freports",
     );
     expect(listReports).not.toHaveBeenCalled();
   });
@@ -131,7 +131,7 @@ describe("ReportsPage", () => {
     );
   });
 
-  it("shows the reports unavailable state and keeps the tabs (Moderation UI: Reports backend unavailable)", async () => {
+  it("shows the reports unavailable state (Moderation UI: Reports backend unavailable)", async () => {
     vi.mocked(listReports).mockResolvedValue({
       status: "unavailable",
     } as never);

@@ -97,6 +97,8 @@ export default async function CockpitPage(props?: {
     <>
       <Cockpit
         initial={result.status === "ok" ? result.data : null}
+        linkListings={principal.scopes.includes("moderation.view")}
+        linkReports={principal.scopes.includes("report.view")}
         linkUsers={principal.scopes.includes("user.view")}
       />
       <InsightsSection

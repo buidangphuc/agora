@@ -20,9 +20,13 @@ const POLL_MS = 3000;
 
 export function Cockpit({
   initial,
+  linkListings,
+  linkReports,
   linkUsers,
 }: {
   initial: CockpitData | null;
+  linkListings: boolean;
+  linkReports: boolean;
   linkUsers: boolean;
 }) {
   const [data, setData] = useState<CockpitData | null>(initial);
@@ -67,6 +71,8 @@ export function Cockpit({
       data={data}
       status={status}
       pollMs={POLL_MS}
+      linkListings={linkListings}
+      linkReports={linkReports}
       linkUsers={linkUsers}
     />
   );

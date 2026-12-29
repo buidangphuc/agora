@@ -227,7 +227,6 @@ describe("ModerationQueueView review items", () => {
         {...base}
         items={[item({ title: "Nhà phố Quận 1", screenFlags: [] })]}
         basePath="/admin/listings"
-        tab={undefined}
         reviewItems={[review()] as never}
       />,
     );

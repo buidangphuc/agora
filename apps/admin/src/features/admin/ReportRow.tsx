@@ -19,7 +19,17 @@ const STATUS_LABEL: Record<ReportItem["status"], string> = {
   unknown: "Không xác định",
 };
 
-export function ReportRow({ report }: { report: ReportItem }) {
+export function ReportRow({
+  report,
+  canDecideListing,
+  canClose,
+  canViewReviews,
+}: {
+  report: ReportItem;
+  canDecideListing: boolean;
+  canClose: boolean;
+  canViewReviews: boolean;
+}) {
   const [moderate, setModerate] = useState(false);
   const [close, setClose] = useState(false);
   const [removed, setRemoved] = useState(false);
@@ -38,36 +48,42 @@ export function ReportRow({ report }: { report: ReportItem }) {
             <span className="text-sm text-text-secondary">
               Tin đăng đã bị gỡ
             </span>
-          ) : known ? (
+          ) : known && canDecideListing ? (
             <Button size="xs" onClick={() => setModerate(true)}>
               Xử lý tin đăng
             </Button>
           ) : null}
-          <LinkButton href={reviewsHref(report.listingId)} size="sm">
-            Xem đánh giá
-          </LinkButton>
-          {known ? (
+          {canViewReviews ? (
+            <LinkButton href={reviewsHref(report.listingId)} size="sm">
+              Xem đánh giá
+            </LinkButton>
+          ) : null}
+          {known && canClose ? (
             <Button size="xs" variant="outline" onClick={() => setClose(true)}>
               Đóng báo cáo
             </Button>
           ) : null}
         </div>
-        <ModerateDialog
-          listingId={report.listingId}
-          isOpen={moderate}
-          onClose={() => setModerate(false)}
-          onResult={(res) => {
-            if (!res.ok && res.code === "not_found") {
-              setRemoved(true);
-              setModerate(false);
-            }
-          }}
-        />
-        <CloseReportDialog
-          reportId={report.id}
-          isOpen={close}
-          onClose={() => setClose(false)}
-        />
+        {canDecideListing ? (
+          <ModerateDialog
+            listingId={report.listingId}
+            isOpen={moderate}
+            onClose={() => setModerate(false)}
+            onResult={(res) => {
+              if (!res.ok && res.code === "not_found") {
+                setRemoved(true);
+                setModerate(false);
+              }
+            }}
+          />
+        ) : null}
+        {canClose ? (
+          <CloseReportDialog
+            reportId={report.id}
+            isOpen={close}
+            onClose={() => setClose(false)}
+          />
+        ) : null}
       </td>
     </tr>
   );
