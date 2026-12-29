@@ -55,7 +55,7 @@ Outbox: the listing write and its outbox row commit in one DB transaction. The r
 
 ## Data
 
-Postgres `listing_db` (role `listing_app`, which reads and writes rows only). The migration `0001_init` in `contexts/catalog/migrations/listing` (golang-migrate, with a `.down.sql`) creates the schema, and `0003` makes `shop_id` of `listings` and `bundles` `NOT NULL` (it fails and changes nothing while a row lacks a shop):
+Postgres `listing_db` (role `listing_app`, which reads and writes rows only). The migration `0001_init` in `contexts/catalog/migrations/listing` (golang-migrate, with a `.down.sql`) creates the schema, and `0003` makes `shop_id` of `listings` and `bundles` `NOT NULL` (it fails and changes nothing while a row lacks a shop), and `0004` drops the unused table `storefronts` (its down migration recreates it empty):
 
 | Table | Holds |
 |---|---|
@@ -65,7 +65,6 @@ Postgres `listing_db` (role `listing_app`, which reads and writes rows only). Th
 | `offer_update_results` | results of `BatchUpdateOffers` per seller, idempotency key and listing; deleted after a day by the reservation sweeper and with the listing |
 | `outbox_events` | SDK v1 outbox (status `pending/published/failed`, attempts, `available_at`, `locked_until`, `topic`, `traceparent`, `seq`) |
 | `reservations` | stock reservations (idempotency key, `expires_at` TTL, `active/committed/released`) |
-| `storefronts` | not used any more; a later release drops it |
 | `shops_copy` | from `shop.events`: shop id, owner id, status, province and version of each shop; listings and bundles take their `shop_id` from it |
 | `featured_listings` | the featured products of a shop, in order |
 | `bundles` | bundle deals |
