@@ -24,15 +24,6 @@ Migration `0004` of `listing` SHALL drop the table `storefronts` and SHALL chang
 - **THEN** the stored list is one of the two, complete and in order
 - **VERIFIED BY**: `contexts/catalog/listing/internal/store/featured_pg_test.go` `TestParallelSetFeaturedKeepsOneList`
 
-### Requirement: Deleted RPCs of listing and shop are breaking again
-
-`contracts/buf.yaml` SHALL NOT except `platform/shop/v1/shop.proto` from any breaking rule, and SHALL NOT except `platform/listing/v1/listing.proto` from `RPC_NO_DELETE`.
-
-#### Scenario: Breaking rules: The exceptions are closed
-- **WHEN** the breaking configuration is read
-- **THEN** neither exception is in it, so the check fails on a deleted RPC of these files
-- **VERIFIED BY**: `contracts/platform/listing/v1/storefront_removed_test.go` `TestTheBreakingExceptionsAreClosed`
-
 ## MODIFIED Requirements
 
 ### Requirement: Every product row names its shop

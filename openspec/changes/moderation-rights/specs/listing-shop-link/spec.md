@@ -9,6 +9,15 @@ Migration `0005` of `listing` SHALL drop the column `shops_copy.featured_set` an
 - **THEN** the column is gone, no row is missing or changed, and featured products are set and read as before
 - **VERIFIED BY**: `contexts/catalog/listing/internal/store/featured_mark_dropped_pg_test.go` `TestTheFeaturedMarkIsDropped`
 
+### Requirement: Deleted RPCs of listing and shop are breaking again
+
+`contracts/buf.yaml` SHALL NOT except `platform/shop/v1/shop.proto` from any breaking rule, and SHALL NOT except `platform/listing/v1/listing.proto` from `RPC_NO_DELETE`.
+
+#### Scenario: Breaking rules: The exceptions are closed
+- **WHEN** the breaking configuration is read
+- **THEN** neither exception is in it, so the check fails on a deleted RPC of these files
+- **VERIFIED BY**: `contracts/platform/listing/v1/storefront_removed_test.go` `TestTheBreakingExceptionsAreClosed`
+
 ## MODIFIED Requirements
 
 ### Requirement: The table of the old storefront is gone

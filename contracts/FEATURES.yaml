@@ -11123,7 +11123,7 @@ features:
         - "contracts/platform/listing/v1/storefront_removed_test.go::TestImportShopIsGoneFromTheContract"
     notes: "VERIFIED BY `contracts/platform/listing/v1/storefront_removed_test.go` `TestImportShopIsGoneFromTheContract`"
 
-  - id: storefront-table-drop.breaking-exceptions-are-closed
+  - id: listing-shop-link.breaking-exceptions-are-closed
     title: "Breaking rules: The exceptions are closed"
     persona: seller
     priority: P1
@@ -11133,7 +11133,7 @@ features:
     acceptance:
       - "When the breaking configuration is read"
       - "Then neither exception is in it, so the check fails on a deleted RPC of these files"
-    tags: [storefront-table-drop]
+    tags: [moderation-rights]
     status: not-testable
     tests:
       contract:

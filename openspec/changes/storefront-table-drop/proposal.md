@@ -6,7 +6,6 @@ Since the change `storefront-removal` nothing reads or writes the table `storefr
 
 - Migration `0004` of `listing` drops the table `storefronts`. The down migration makes it again, empty.
 - `SetFeaturedListings` no longer writes `shops_copy.featured_set`, which nothing reads since the import command is gone. The column stays for one release: the release before still writes it, so it goes with the next migration of `listing` (change `moderation-rights`).
-- `buf breaking` is closed again for the RPCs of `listing.proto` and the RPCs and messages of `shop.proto` that `storefront-removal` opened.
 
 ## Capabilities
 
@@ -17,10 +16,11 @@ Since the change `storefront-removal` nothing reads or writes the table `storefr
 
 ## Impact
 
-`listing`, its migrations, `contracts/buf.yaml`. No API change. Release: `catalog` alone. Archive `storefront-removal` before this change.
+`listing` and its migrations. No API change. Release: `catalog` alone. Archive `storefront-removal` before this change.
 
 ## Non-goals
 
+- Closing the exceptions of `buf breaking` that `storefront-removal` opened: a change below `contracts` releases every context, so it goes with `moderation-rights`, which changes `listing.proto` anyway.
 - Dropping `shops_copy.featured_set`: the release after this one.
 - `shop_id` on orders and in the search document: step S4.
 
@@ -39,4 +39,3 @@ No new data. The table held public shop texts and is empty in `dev` (0 rows on 2
 |---|---|---|
 | Products | Tampering: the migration removes more than the unused table | A store test compares the rows of the other tables before and after |
 | Service | Denial of service: a rollback runs on a schema it does not know | A store test runs the statements of the release before on the new schema |
-| Contracts | Tampering: a later change deletes an RPC unnoticed | The exceptions are closed, a contract test pins it |

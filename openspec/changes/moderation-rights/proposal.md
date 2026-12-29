@@ -10,6 +10,7 @@ Deciding on listings, reports and reviews needs the scope `admin`, so a moderati
 - Admin app: one listing queue at `/admin/listings`, reports at the new page `/admin/reports`. `/admin/cases` keeps disputes and referral rewards for the owner; the old tabs redirect.
 - Seller app: the edit page and the order page know only the owner of the listing and the seller of the order.
 - Migration `0005` of `listing` drops `shops_copy.featured_set`, which nobody writes since `storefront-table-drop`.
+- `buf breaking` is closed again for the RPCs of `listing.proto` and the RPCs and messages of `shop.proto` that `storefront-removal` opened.
 
 ## Capabilities
 
