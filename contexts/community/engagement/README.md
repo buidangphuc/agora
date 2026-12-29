@@ -152,7 +152,7 @@ The gate is `make check UNIT=contexts/community/engagement`. Go 1.26 (root `go.m
 
 ## 7. Spec and verification
 
-- `FEATURES.yaml` in this directory lists 423 features (9 `automated`, 414 `not-testable`). The automated ones have a `covered_by` pointer into `e2e/tests/e2e/features/` (`engagement/` and `security/dispute_access.feature`).
+- `FEATURES.yaml` in this directory lists 426 features (9 `automated`, 417 `not-testable`). The automated ones have a `covered_by` pointer into `e2e/tests/e2e/features/` (`engagement/` and `security/dispute_access.feature`).
 - Verify coverage from the repo root: `make -C e2e features-check`, and for a change `make -C e2e spec-check CHANGE=<id>`.
 - Changes go through OpenSpec (`openspec/changes/<id>`) per the root README's ASDLC.
 - Follows and recently-viewed are covered by the unit and Postgres tests in `internal/rpc` and `internal/store`; the follow feed also has an e2e scenario (`engagement/follow_feed.feature`).

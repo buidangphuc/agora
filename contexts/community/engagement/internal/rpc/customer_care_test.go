@@ -102,7 +102,7 @@ func TestStaffDisputeDecisionsAreAuditedFirst(t *testing.T) {
 	}
 }
 
-func readBoth(f *escFixture, ctx context.Context, id string) (error, error) {
+func readBoth(ctx context.Context, f *escFixture, id string) (error, error) {
 	_, getErr := f.h.GetDispute(ctx, &engagementv1.GetDisputeRequest{DisputeId: id})
 	_, listErr := f.h.ListOrderDisputes(ctx, &engagementv1.ListOrderDisputesRequest{OrderId: "o-1"})
 	return getErr, listErr
@@ -112,7 +112,7 @@ func TestStaffReadDisputesWithTheViewPermissionAlone(t *testing.T) {
 	f := newEscFixture(t)
 	id := f.seed(t, store.Dispute{})
 	f.orders.err = errors.New("order down")
-	getErr, listErr := readBoth(f, careMember(staffperm.DisputeView), id)
+	getErr, listErr := readBoth(careMember(staffperm.DisputeView), f, id)
 	if getErr != nil || listErr != nil {
 		t.Fatalf("GetDispute = %v, ListOrderDisputes = %v", getErr, listErr)
 	}
@@ -130,7 +130,7 @@ func TestOthersReadNoDisputeOfOthers(t *testing.T) {
 		t.Run(who, func(t *testing.T) {
 			f := newEscFixture(t)
 			id := f.seed(t, store.Dispute{})
-			getErr, listErr := readBoth(f, ctx, id)
+			getErr, listErr := readBoth(ctx, f, id)
 			if status.Code(getErr) != codes.NotFound || status.Code(listErr) != codes.PermissionDenied {
 				t.Fatalf("GetDispute = %v, ListOrderDisputes = %v", getErr, listErr)
 			}
