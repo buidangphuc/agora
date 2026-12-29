@@ -125,7 +125,7 @@ func TestListDisputesNonAdminPermissionDenied(t *testing.T) {
 func TestListDisputesForwardedOnceNoRetry(t *testing.T) {
 	up := &disputeUpstream{err: status.Error(codes.Unavailable, "down")}
 	code, body := callDisputeRPC(t, up, listDisputesPath, `{}`, func(f *cockpitFixture) string {
-		return "Bearer " + f.token(t, "admin")
+		return "Bearer " + f.token(t, "dispute.view")
 	})
 	if code != http.StatusServiceUnavailable || !strings.Contains(body, "unavailable") {
 		t.Fatalf("admin ListDisputes = %d %s, want 503 unavailable", code, body)
@@ -179,7 +179,7 @@ func TestDisputeFieldsPassThrough(t *testing.T) {
 		t.Fatalf("CreateDispute = %d %s", code, body)
 	}
 	code, body = callDisputeRPC(t, up, resolveDisputePath, `{"dispute_id":"d-1","status":"DISPUTE_STATUS_RESOLVED","resolution":"ok","ruling":"DISPUTE_RULING_BUYER_FAVOUR"}`, func(f *cockpitFixture) string {
-		return "Bearer " + f.token(t, "admin")
+		return "Bearer " + f.token(t, "dispute.decide")
 	})
 	if code != http.StatusOK {
 		t.Fatalf("ResolveDispute = %d %s", code, body)
