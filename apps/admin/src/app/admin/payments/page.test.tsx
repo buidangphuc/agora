@@ -133,7 +133,7 @@ describe("PaymentsPage", () => {
     vi.mocked(getPrincipal).mockReturnValue(null);
     await open({ order: "o-1" });
     expect(redirect).toHaveBeenCalledWith(
-      `/login?returnUrl=${encodeURIComponent("/admin/payments?order=o-1")}`,
+      `/login?returnUrl=${encodeURIComponent("/admin/payments")}`,
     );
 
     member("wallet.view", "admin");

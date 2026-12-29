@@ -1,0 +1,181 @@
+import { Card } from "@fe-platform/ui/adapters/Card";
+import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
+import { Link } from "@fe-platform/ui/adapters/Link";
+import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
+
+import { formatPrice } from "@/components/ui/format";
+import { formatVnMinutes } from "@/domain/dateTime";
+import type {
+  GetSettlementResult,
+  PaymentDetail,
+  PaymentRefundRow,
+} from "@/lib/gateway/payments";
+
+import { RefundPaymentForm } from "./RefundPaymentForm";
+
+const columns: TableColumn<PaymentRefundRow>[] = [
+  { key: "source", title: "Nguồn", render: (r) => r.sourceText },
+  {
+    key: "amount",
+    title: "Số tiền",
+    align: "right",
+    render: (r) => (
+      <span className="whitespace-nowrap tabular-nums">
+        {formatPrice(r.amount)}
+      </span>
+    ),
+  },
+  {
+    key: "xu",
+    title: "Xu",
+    align: "right",
+    render: (r) => (
+      <span className="whitespace-nowrap tabular-nums">
+        {formatPrice(r.xuAmount)}
+      </span>
+    ),
+  },
+  { key: "reason", title: "Lý do", render: (r) => r.reason },
+  {
+    key: "created",
+    title: "Thời gian",
+    render: (r) => (
+      <span className="whitespace-nowrap text-sm text-text-secondary">
+        {formatVnMinutes(r.createdAt)}
+      </span>
+    ),
+  },
+  {
+    key: "provider",
+    title: "Đơn vị thanh toán",
+    render: (r) => r.providerText,
+  },
+];
+
+function Settlement({ result }: { result: GetSettlementResult }) {
+  if (result.status !== "ok") {
+    return (
+      <p className="text-sm text-text-secondary">
+        {result.status === "not_settled"
+          ? "Đơn chưa được quyết toán."
+          : "Không tải được quyết toán. Vui lòng thử lại sau."}
+      </p>
+    );
+  }
+  const s = result.settlement;
+  const rows: [string, string, number][] = [
+    ["credited", "Tiền ghi cho người bán", s.credited],
+    ["xu", "Trong đó trả bằng xu", s.xuCredited],
+    ["commission", `Phí hoa hồng (${s.commissionRatePercent}%)`, s.commission],
+    ["reversed", "Hoàn phí hoa hồng", s.commissionReversed],
+    ["refunded", "Trừ do hoàn tiền", s.refundDeducted],
+    ["voucher", "Thu hồi hỗ trợ mã giảm giá sàn", s.platformVoucherClawback],
+    ["xuBack", "Thu hồi phần trả bằng xu", s.xuClawback],
+    ["net", "Người bán thực nhận", s.net],
+  ];
+  return (
+    <Card>
+      <Descriptions
+        items={rows.map(([key, label, amount]) => ({
+          key,
+          label,
+          children: formatPrice(amount),
+        }))}
+      />
+    </Card>
+  );
+}
+
+export function PaymentView({
+  payment,
+  settlement,
+  linkBuyer,
+  canRefund,
+}: {
+  payment: PaymentDetail;
+  settlement: GetSettlementResult | null;
+  linkBuyer: boolean;
+  canRefund: boolean;
+}) {
+  return (
+    <div className="space-y-4">
+      {canRefund && payment.refundable && payment.remainder > 0 ? (
+        <RefundPaymentForm
+          key={payment.id}
+          paymentId={payment.id}
+          remainder={payment.remainder}
+        />
+      ) : null}
+      <Card>
+        <Descriptions
+          items={[
+            { key: "id", label: "Thanh toán", children: payment.id },
+            { key: "order", label: "Đơn hàng", children: payment.orderId },
+            {
+              key: "buyer",
+              label: "Người mua",
+              children: linkBuyer ? (
+                <Link
+                  href={`/admin/users?query=${encodeURIComponent(payment.buyerId)}`}
+                  variant="secondary"
+                  size="xs"
+                >
+                  {payment.buyerId}
+                </Link>
+              ) : (
+                payment.buyerId
+              ),
+            },
+            {
+              key: "method",
+              label: "Phương thức",
+              children: payment.methodText,
+            },
+            {
+              key: "status",
+              label: "Trạng thái",
+              children: payment.statusText,
+            },
+            {
+              key: "amount",
+              label: "Số tiền",
+              children: formatPrice(payment.amount),
+            },
+            {
+              key: "xu",
+              label: "Xu",
+              children: formatPrice(payment.xuAmount),
+            },
+            {
+              key: "refunded",
+              label: "Đã hoàn",
+              children: formatPrice(payment.refundedAmount),
+            },
+            {
+              key: "refundedXu",
+              label: "Đã hoàn bằng xu",
+              children: formatPrice(payment.refundedXu),
+            },
+          ]}
+        />
+      </Card>
+      <Card>
+        <Table<PaymentRefundRow>
+          caption="Các lần hoàn tiền"
+          columns={columns}
+          dataSource={payment.refunds}
+          rowKey="id"
+          emptyText="Chưa hoàn tiền lần nào."
+        />
+      </Card>
+      {settlement ? (
+        <>
+          <h2 className="text-lg font-semibold text-text-primary">
+            Quyết toán đơn hàng
+          </h2>
+          <Settlement result={settlement} />
+        </>
+      ) : null}
+    </div>
+  );
+}

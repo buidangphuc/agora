@@ -1,6 +1,6 @@
 import { withoutAdapters } from "@fe-platform/config/tailwind";
 
 export default {
-  ...withoutAdapters(["FormItem", "Radio", "Spin", "focus"]),
+  ...withoutAdapters(["FormItem", "Spin"]),
   safelist: ["ring"],
 };

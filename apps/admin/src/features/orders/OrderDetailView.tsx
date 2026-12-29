@@ -8,6 +8,7 @@ import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
 import { Link } from "@fe-platform/ui/adapters/Link";
 
 import { formatPrice } from "@/components/ui/format";
+import { paymentsHref } from "@/features/finance/domain/financeParams";
 import type { OrderSagaStep } from "@/lib/gateway/orders";
 
 import { OrderControls } from "./OrderControls";
@@ -39,6 +40,7 @@ export function OrderDetailView({
   returns,
   canEdit,
   canForceCancel,
+  linkPayment,
 }: {
   order: ViewOrder;
   shipment: Section<ViewShipment | null>;
@@ -46,6 +48,7 @@ export function OrderDetailView({
   returns: Section<ViewOrderReturn[]> | null;
   canEdit: boolean;
   canForceCancel: boolean;
+  linkPayment: boolean;
 }) {
   const { status } = order;
   const moves = orderMoves(status, order.paymentMethod);
@@ -63,6 +66,15 @@ export function OrderDetailView({
           canComplete={canEdit && moves.complete}
           canCancel={canForceCancel && moves.cancel}
         />
+      ) : null}
+      {linkPayment ? (
+        <Link
+          href={paymentsHref("order", order.id)}
+          variant="secondary"
+          size="sm"
+        >
+          Xem thanh toán
+        </Link>
       ) : null}
       <Card>
         <Descriptions

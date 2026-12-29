@@ -125,7 +125,7 @@ describe("WalletsPage", () => {
     vi.mocked(getPrincipal).mockReturnValue(null);
     await open({ seller: "s-1" });
     expect(redirect).toHaveBeenCalledWith(
-      `/login?returnUrl=${encodeURIComponent("/admin/wallets?seller=s-1")}`,
+      `/login?returnUrl=${encodeURIComponent("/admin/wallets")}`,
     );
     expect(getSellerBalance).not.toHaveBeenCalled();
     expect(listSellerLedger).not.toHaveBeenCalled();
