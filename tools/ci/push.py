@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Push the branch to Gitea, wait for its CI, stamp a green commit (plans/ci-box)."""
-import argparse
+"""The hook pre-push: a push to GitHub waits for the CI of the commit in the Gitea of this machine and is refused when it is red."""
 import json
-import subprocess
+import re
 import sys
 import time
 import urllib.parse
@@ -15,12 +14,21 @@ import gitea  # noqa: E402
 REPO = "agora"
 WORKFLOW = "ci.yaml"
 APPEAR_SECONDS = 120
+WAIT_SECONDS = 3600
 POLL_SECONDS = 5
 GREEN = ("success", "skipped")
+GONE = re.compile(r"0+")
+HERE = re.compile(rf"http://{gitea.LOCAL_HOST.pattern}/{gitea.USER}/{REPO}\.git")
+DOCS = re.compile(r"(^|/)(README|AGENTS|CLAUDE|CHANGELOG)\.md$|(^|/)docs/.*\.md$|^plans/.*\.md$|^openspec/.*\.md$|(^|/)FEATURES\.yaml$")
+CODE = re.compile(r"^(contexts|edge|apps)/.*\.(go|py|tsx?|sql)$")
 
 
-def git(root, *args):
-    return gitea.run(["git", *args], cwd=root).stdout.strip()
+def say(text):
+    print(f"push: {text}", file=sys.stderr, flush=True)
+
+
+def git(root, *args, check=True):
+    return gitea.run(["git", *args], cwd=root, check=check).stdout.strip()
 
 
 def api(path):
@@ -30,35 +38,25 @@ def api(path):
         return json.load(res)
 
 
-def current(root):
-    if git(root, "status", "--porcelain"):
-        sys.exit("push: the tree has changes, commit them first")
-    branch = git(root, "rev-parse", "--abbrev-ref", "HEAD")
-    if branch in ("main", "HEAD"):
-        sys.exit("push: switch to a branch, main and a detached HEAD are not pushed")
-    return branch, git(root, "rev-parse", "HEAD")
-
-
 def push_to_gitea(root, branch, commit):
     res = gitea.run(["git", "push", "-q", gitea.remote(REPO), f"+{commit}:refs/heads/{branch}"], check=False, env=gitea.git_env(), cwd=root)
     if res.returncode != 0:
-        sys.exit(f"push: the push to Gitea failed: {res.stderr.strip()}")
+        sys.exit(f"push: the push to Gitea failed (make -C infra/cluster ci-up starts it): {res.stderr.strip()}")
 
 
-def find_run(branch, commit):
+def find_run(commit):
     query = urllib.parse.urlencode({"head_sha": commit, "event": "push"})
-    runs = [
-        r for r in api(f"actions/runs?{query}").get("workflow_runs") or []
-        if Path(r["path"].split("@")[0]).name == WORKFLOW and r.get("head_branch") == branch
-    ]
+    runs = [r for r in api(f"actions/runs?{query}").get("workflow_runs") or [] if Path(r["path"].split("@")[0]).name == WORKFLOW]
     return max(runs, key=lambda r: r["id"], default=None)
 
 
-def wait(branch, commit, timeout):
-    start, found, error = time.monotonic(), None, ""
+def wait(commit, timeout):
+    start, found, shown, error = time.monotonic(), None, False, ""
     while True:
         try:
-            found = find_run(branch, commit) or found
+            found = find_run(commit) or found
+            if found and not shown:
+                shown = say(found["html_url"]) is None
             if found and found["status"] == "completed":
                 return found, api(f"actions/runs/{found['id']}/jobs?limit=50").get("jobs") or []
         except (OSError, ValueError) as e:
@@ -71,30 +69,54 @@ def wait(branch, commit, timeout):
         time.sleep(POLL_SECONDS)
 
 
-def main(argv=None, root=gitea.ROOT):
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--github", action="store_true")
-    parser.add_argument("--timeout", type=int, default=3600)
-    args = parser.parse_args(argv)
-    branch, commit = current(root)
-    push_to_gitea(root, branch, commit)
-    print(f"push: {branch} at {commit[:12]} is in Gitea, waiting for {WORKFLOW}", flush=True)
-    found, jobs = wait(branch, commit, args.timeout)
-    print(found["html_url"])
+def known(commit):
+    try:
+        return find_run(commit)
+    except (OSError, ValueError):
+        return None
+
+
+def proven(root, branch, commit, timeout):
+    if not known(commit):
+        push_to_gitea(root, branch, commit)
+        say(f"{branch} at {commit[:12]} is in Gitea, waiting for {WORKFLOW}")
+    found, jobs = wait(commit, timeout)
     for job in jobs:
-        print(f"  {job['name']}: {job['conclusion']}")
+        say(f"  {job['name']}: {job['conclusion']}")
     red = [job["name"] for job in jobs if job["conclusion"] not in GREEN]
     if red or found["conclusion"] != "success":
-        print(f"push: red: {', '.join(red) or found['conclusion']}", file=sys.stderr)
-        return 1
-    if current(root) != (branch, commit):
-        sys.exit(f"push: the checkout moved during the run, {commit[:12]} is not stamped")
-    gitea.run(["bash", "tools/asdlc/gate_stamp.sh", "write", "ci", "PASS"], cwd=root)
-    print(f"push: ci PASS for {commit[:12]}")
-    if args.github and subprocess.call(["git", "push", "origin", branch], cwd=root) != 0:
-        return 1
-    return 0
+        say(f"red: {', '.join(red) or found['conclusion']}; nothing goes to GitHub")
+        return False
+    say(f"{commit[:12]} is green")
+    return True
+
+
+def allowed(root, commit, branch, timeout):
+    if branch == "main":
+        say("main changes only through a pull request")
+        return False
+    if git(root, "log", "-1", "--format=%s", commit).startswith("wip"):
+        say("a wip commit is a backup, no CI runs; it is no PR")
+        return True
+    base = git(root, "merge-base", "origin/main", commit, check=False) or git(root, "hash-object", "-t", "tree", "/dev/null")
+    files = [] if base == commit else git(root, "diff", "--name-only", base, commit).splitlines()
+    if any(map(CODE.search, files)) and not any(f.startswith("openspec/") for f in files):
+        say("note: code of a unit changed without an OpenSpec change; right only when no behaviour changes (phase 2)")
+    if any(f.endswith(".sql") for f in files) or any(f.startswith(("contexts/payment/", "contexts/ordering/")) and CODE.search(f) for f in files):
+        say("note: SQL or money changed; the CI starts no store, so run GO_SDK_REQUIRE_DOCKER=1 make test UNIT=<unit> yourself (phase 5)")
+    return all(map(DOCS.search, files)) or proven(root, branch, commit, timeout)
+
+
+def main(url, refs, root=gitea.ROOT, timeout=WAIT_SECONDS):
+    if HERE.fullmatch(url):
+        return 0
+    green = True
+    for line in refs:
+        _, commit, ref, _ = line.split()
+        if ref.startswith("refs/heads/") and not GONE.fullmatch(commit):
+            green = allowed(root, commit, ref.removeprefix("refs/heads/"), timeout) and green
+    return 0 if green else 1
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[2] if len(sys.argv) > 2 else "", sys.stdin.read().splitlines()))
