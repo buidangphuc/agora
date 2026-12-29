@@ -60,11 +60,11 @@ func callModeration(t *testing.T, up *moderationUpstream, path func(f *cockpitFi
 // Scenario: Edge: Admin token reaches listing.
 func TestListingForwarderModerationForwards(t *testing.T) {
 	up := &moderationUpstream{}
-	admin := func(f *cockpitFixture) string { return "Bearer " + f.token(t, "admin") }
-	if code, body := callModeration(t, up, func(*cockpitFixture) string { return listModerationQueuePath }, admin); code != http.StatusOK {
+	staff := func(f *cockpitFixture) string { return "Bearer " + f.token(t, "moderation.view", "moderation.decide") }
+	if code, body := callModeration(t, up, func(*cockpitFixture) string { return listModerationQueuePath }, staff); code != http.StatusOK {
 		t.Fatalf("admin ListModerationQueue = %d %s, want 200", code, body)
 	}
-	if code, body := callModeration(t, up, func(*cockpitFixture) string { return moderateListingPath }, admin); code != http.StatusOK {
+	if code, body := callModeration(t, up, func(*cockpitFixture) string { return moderateListingPath }, staff); code != http.StatusOK {
 		t.Fatalf("admin ModerateListing = %d %s, want 200", code, body)
 	}
 	if up.queue.Load() != 1 || up.moderate.Load() != 1 {

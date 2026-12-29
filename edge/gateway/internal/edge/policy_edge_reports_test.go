@@ -123,7 +123,7 @@ func TestReportAdminProceduresNonAdminPermissionDenied(t *testing.T) {
 func TestResolveReportForwardedOnceNoRetry(t *testing.T) {
 	up := &reportUpstream{err: status.Error(codes.Unavailable, "down")}
 	code, body := callReportRPC(t, up, resolveReportPath, `{"report_id":"r-1","status":"REPORT_STATUS_ACTIONED","resolution_note":"ok"}`, func(f *cockpitFixture) string {
-		return "Bearer " + f.token(t, "admin")
+		return "Bearer " + f.token(t, "report.decide")
 	})
 	if code != http.StatusServiceUnavailable || !strings.Contains(body, "unavailable") {
 		t.Fatalf("admin ResolveReport = %d %s, want 503 unavailable", code, body)
@@ -172,7 +172,7 @@ func TestCreateReportAnonymousAnsweredByService(t *testing.T) {
 
 // Scenario "Listing reports: Report RPCs are not left unrouted".
 func TestUnroutedGuardCoversReportRPCs(t *testing.T) {
-	admin := func(f *cockpitFixture) string { return "Bearer " + f.token(t, "admin") }
+	staff := func(f *cockpitFixture) string { return "Bearer " + f.token(t, "report.view", "report.decide") }
 	for _, c := range []struct {
 		name, path, body string
 		calls            func(*reportUpstream) int64
@@ -182,7 +182,7 @@ func TestUnroutedGuardCoversReportRPCs(t *testing.T) {
 		{"ResolveReport", resolveReportPath, `{"report_id":"r-1","status":"REPORT_STATUS_DISMISSED","resolution_note":"ok"}`, func(u *reportUpstream) int64 { return u.resolveCalls.Load() }},
 	} {
 		up := &reportUpstream{}
-		code, body := callReportRPC(t, up, c.path, c.body, admin)
+		code, body := callReportRPC(t, up, c.path, c.body, staff)
 		if code != http.StatusOK {
 			t.Fatalf("admin %s = %d %s, want forwarded 200 (not 501)", c.name, code, body)
 		}

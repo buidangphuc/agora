@@ -43,7 +43,7 @@ func TestAdminProceduresPinnedSet(t *testing.T) {
 		auditv1connect.AuditServiceQueryAuditLogProcedure,
 		engagementv1connect.EngagementServiceResolveDisputeProcedure,
 		engagementv1connect.EngagementServiceListDisputesProcedure, // engagement-dispute-escalation
-		engagementv1connect.EngagementServiceHideReviewProcedure,   // HideReview is admin-gated
+		engagementv1connect.EngagementServiceHideReviewProcedure,
 		engagementv1connect.EngagementServiceUnhideReviewProcedure,
 		engagementv1connect.EngagementServiceListHiddenReviewsProcedure,
 		engagementv1connect.EngagementServiceListReportsProcedure,   // listing reports
@@ -60,8 +60,8 @@ func TestAdminProceduresPinnedSet(t *testing.T) {
 		verificationv1connect.VerificationServiceReviewKycProcedure,
 		verificationv1connect.VerificationServiceListKycSubmissionsProcedure, // verification-kyc-documents
 		verificationv1connect.VerificationServiceGetKycDocumentUrlProcedure,  // verification-kyc-documents
-		listingv1connect.ListingServiceModerateListingProcedure,              // domain-listing-moderation: admin-gated
-		listingv1connect.ListingServiceListModerationQueueProcedure,          // domain-listing-moderation: admin-gated
+		listingv1connect.ListingServiceModerateListingProcedure,
+		listingv1connect.ListingServiceListModerationQueueProcedure,
 		identityv1connect.AccountAdminServiceListUsersProcedure,
 		identityv1connect.AccountAdminServiceSetUserStatusProcedure,
 		identityv1connect.AccountAdminServiceCreateLabelerProcedure,
@@ -137,7 +137,7 @@ func TestPolicy_GetSearchPerformanceAdminOnly(t *testing.T) {
 func TestRequireProcedureScope(t *testing.T) {
 	anon := resolvedPrincipal{id: "anonymous", ptype: "anonymous", scopes: []string{"listing.read"}}
 	buyer := resolvedPrincipal{id: "u-1", ptype: "user", scopes: []string{"listing.read", "engagement:write"}}
-	admin := resolvedPrincipal{id: "u-2", ptype: "user", scopes: []string{"listing.read", "admin", "promotion.admin", "voucher.edit", "campaign.view", "campaign.edit", "staff.manage", "shop.view", "shop.suspend", "eval.label", "eval.admin", "ai:use", "order.view", "return.view", "order.force_cancel", "cod_flag.view", "cod_flag.decide", "kyc.view", "kyc.open_document", "kyc.decide", "user.view", "user.set_status", "payout.view", "payout.decide", "refund.view", "refund.decide", "xu.view"}}
+	admin := resolvedPrincipal{id: "u-2", ptype: "user", scopes: []string{"listing.read", "admin", "promotion.admin", "voucher.edit", "campaign.view", "campaign.edit", "staff.manage", "shop.view", "shop.suspend", "eval.label", "eval.admin", "ai:use", "order.view", "return.view", "order.force_cancel", "cod_flag.view", "cod_flag.decide", "kyc.view", "kyc.open_document", "kyc.decide", "user.view", "user.set_status", "payout.view", "payout.decide", "refund.view", "refund.decide", "xu.view", "moderation.view", "moderation.decide", "report.view", "report.decide", "review.view", "review.hide"}}
 	service := resolvedPrincipal{id: "svc-order", ptype: "service", scopes: []string{"audit.write"}}
 
 	for proc := range adminProcedures {

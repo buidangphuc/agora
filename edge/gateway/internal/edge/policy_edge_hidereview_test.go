@@ -84,7 +84,7 @@ func TestHideReviewNonAdminPermissionDenied(t *testing.T) {
 func TestHideReviewForwardedOnceNoRetry(t *testing.T) {
 	up := &hideReviewUpstream{err: status.Error(codes.Unavailable, "down")}
 	code, body := callHideReview(t, up, func(f *cockpitFixture) string {
-		return "Bearer " + f.token(t, "admin")
+		return "Bearer " + f.token(t, "review.hide")
 	})
 	if code != http.StatusServiceUnavailable || !strings.Contains(body, "unavailable") {
 		t.Fatalf("admin HideReview = %d %s, want 503 unavailable", code, body)
@@ -99,7 +99,7 @@ func TestHideReviewForwardedOnceNoRetry(t *testing.T) {
 func TestUnroutedGuardCoversHideReview(t *testing.T) {
 	up := &hideReviewUpstream{}
 	code, body := callHideReview(t, up, func(f *cockpitFixture) string {
-		return "Bearer " + f.token(t, "admin")
+		return "Bearer " + f.token(t, "review.hide")
 	})
 	if code != http.StatusOK {
 		t.Fatalf("admin HideReview = %d %s, want forwarded 200 (not 501)", code, body)
