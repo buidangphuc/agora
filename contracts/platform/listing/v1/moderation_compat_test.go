@@ -52,6 +52,7 @@ func TestTrustContract_ModerationInfoFieldsAreFixed(t *testing.T) {
 		"seller_id": "7 string", "image_keys": "8 repeated string", "category_id": "9 string",
 		"stock": "10 int32", "variants": "11 repeated message:platform.listing.v1.Variant",
 		"moderation": "12 message:platform.listing.v1.ModerationInfo",
+		"shop_id":    "13 string",
 	})
 }
 
