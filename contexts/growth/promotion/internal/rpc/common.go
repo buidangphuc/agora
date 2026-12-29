@@ -27,7 +27,6 @@ import (
 )
 
 const (
-	scopeAdmin        = "admin"
 	scopePromoAdmin   = "promotion.admin"
 	scopeListingWrite = "listing.write"
 	scopePromoReserve = "promotion.reserve"
@@ -98,10 +97,6 @@ func orDefault(logger *slog.Logger) *slog.Logger {
 		return slog.Default()
 	}
 	return logger
-}
-
-func requireAdmin(ctx context.Context) (auth.Principal, error) {
-	return auth.RequireScopes(ctx, scopeAdmin, scopePromoAdmin)
 }
 
 func isStaff(p auth.Principal, permission string) bool {
