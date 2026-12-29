@@ -39,7 +39,7 @@ v1alpha) is served only when `GRPC_REFLECTION_ENABLED=true` (default off; accept
 
 `PaymentService.GetOrderSettlement` (`internal/edge/payment.go:203`) and `SponsoredService.ListMyAdCampaigns`, `PauseAdCampaign` and `ResumeAdCampaign` reject an anonymous caller with `Unauthenticated` at the edge before forwarding (`internal/edge/promotion_sponsored.go:72`); upstream codes pass through. `SponsoredService.RecordAdClick` is forwarded without a session check (`internal/edge/promotion_sponsored.go:56`).
 
-`XuService.CheckIn` (write), `GetMyXu` and `ListMyXuEntries` (reads) are forwarded to `promotion` for a signed-in caller; the edge rejects an anonymous one (`internal/edge/promotion_xu.go`). `GetXuLiability` needs `promotion.admin`.
+`XuService.CheckIn` (write), `GetMyXu` and `ListMyXuEntries` (reads) are forwarded to `promotion` for a signed-in caller; the edge rejects an anonymous one (`internal/edge/promotion_xu.go`). `GetXuLiability` needs `xu.view`.
 
 `ListingService.ListFeaturedListings` is a read that visitors may call; `SetFeaturedListings` is a change that is sent once; `listing` refuses a visitor on it.
 
@@ -49,7 +49,7 @@ v1alpha) is served only when `GRPC_REFLECTION_ENABLED=true` (default off; accept
 
 `PaymentService.ListPaymentMethods` is forwarded as a read for every caller, visitors included.
 
-`PaymentService.ListPayouts` (read) and `ResolvePayout` (write, one attempt) are forwarded for scope `admin` only (`internal/edge/policy.go`); `payment` checks the scope again. The `OrderService` procedures of staff need a staff permission instead: `ListOrdersForStaff` `order.view` (read), `ListReturnsForStaff` `return.view` (read), `ForceFailSaga` `order.force_cancel`, `ListSellerCodFlags` `cod_flag.view` (read) and `ResolveSellerCodFlag` `cod_flag.decide`; changes are sent once, `admin` opens none of them and `order` checks again.
+`PaymentService.ListPayouts` (read, `payout.view`), `ResolvePayout` (write, one attempt, `payout.decide`), `ListProviderRefunds` (read, `refund.view`) and `ResolveProviderRefund` (write, one attempt, `refund.decide`) need a staff permission (`internal/edge/policy.go`); `payment` checks it again. The `OrderService` procedures of staff need a staff permission instead: `ListOrdersForStaff` `order.view` (read), `ListReturnsForStaff` `return.view` (read), `ForceFailSaga` `order.force_cancel`, `ListSellerCodFlags` `cod_flag.view` (read) and `ResolveSellerCodFlag` `cod_flag.decide`; changes are sent once, `admin` opens none of them and `order` checks again.
 
 `SharingService.ListMyShareLinks` (read) and `DeleteShareLink` (write, one attempt) are forwarded with the verified principal and no edge scope gate; `referral` checks the owner.
 
@@ -291,7 +291,7 @@ Go 1.26; the root `go.mod` is the source for dependency versions (ADR-0023). The
 
 ## Spec and verification
 
-- Feature manifest: `FEATURES.yaml` (316 features: 3 `automated`, 313 `not-testable`). Session
+- Feature manifest: `FEATURES.yaml` (364 features: 3 `automated`, 361 `not-testable`). Session
   revocation and client-IP behaviour are also covered by `e2e/tests/e2e/features/auth/session_revocation.feature`.
 - E2E coverage is verified in `e2e`: `make -C e2e features-check` and
   `make -C e2e spec-check CHANGE=<id>`.
@@ -325,9 +325,9 @@ Go 1.26; the root `go.mod` is the source for dependency versions (ADR-0023). The
   `/api/session/principal` or `/api/admin/metrics`, which read only the `Authorization` header.
 - Revocation is fail-open and per replica. Edge-side admin gating is the `adminProcedures` map
   in `policy.go` (65 procedures: `ReviewKyc`, `ListKycSubmissions`, `GetKycDocumentUrl`, `ResolveDispute`, `HideReview`, `UnhideReview`, `ListHiddenReviews`, `ListDisputes`, `ListReports`,
-  `ResolveReport`, `QueryAuditLog`, `ModerateListing`, `ListModerationQueue`, `ListOrdersForStaff`, `ListReturnsForStaff`, `ForceFailSaga`, `ListSellerCodFlags`, `ResolveSellerCodFlag` (these five, the three verification procedures above and `AccountAdmin` `ListUsers` / `SetUserStatus` by staff permission), `ListPayouts`, `ResolvePayout`,
+  `ResolveReport`, `QueryAuditLog`, `ModerateListing`, `ListModerationQueue`, `ListOrdersForStaff`, `ListReturnsForStaff`, `ForceFailSaga`, `ListSellerCodFlags`, `ResolveSellerCodFlag` (these five, the three verification procedures above and `AccountAdmin` `ListUsers` / `SetUserStatus` by staff permission), `ListPayouts`, `ResolvePayout`, `ListProviderRefunds`, `ResolveProviderRefund` and `GetXuLiability` (these five by the finance permissions),
   `AccountAdmin` `ListUsers` / `SetUserStatus` / `CreateLabeler` / `GetAccountStats`, referral
-  `ListHeldRewards` / `ResolveHeldReward`, seven analytics reports, `GetXuLiability`, promotion
+  `ListHeldRewards` / `ResolveHeldReward`, seven analytics reports, promotion
   `DeactivateVoucher`, `UpdateVoucher`, `DeleteVoucher`, `ListCampaigns`, `CancelCampaign`, `UpdateCampaign`, and the
   nine eval RPCs with their `eval.label`, `eval.admin` or `ai:use` scope).
 - Upstream connections use insecure transport credentials (ADR-0010 zero-trust is not applied at
