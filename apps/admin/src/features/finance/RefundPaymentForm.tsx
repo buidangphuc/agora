@@ -21,7 +21,7 @@ const fieldClass =
   "w-full rounded-md border border-border-strong bg-surface-card px-3 py-1.5 text-sm text-text-primary";
 
 const NO_ANSWER =
-  "Chưa nhận được kết quả. Vui lòng thử lại; gửi lại không hoàn tiền hai lần.";
+  "Chưa nhận được kết quả. Vui lòng thử lại ngay trên biểu mẫu này để không hoàn tiền hai lần. Nếu đã đóng, hãy tải lại trang và kiểm tra các lần hoàn tiền trước.";
 
 export function RefundPaymentForm({
   paymentId,

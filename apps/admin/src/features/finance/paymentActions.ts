@@ -18,8 +18,7 @@ import {
 } from "./domain/financeParams";
 
 export type RefundPaymentActionResult =
-  | { ok: true; message: string }
-  | { ok: false; error: string; stale?: true };
+  { ok: true; message: string } | { ok: false; error: string; stale?: true };
 
 const PERM = "Bạn không có quyền thực hiện thao tác này.";
 const INVALID = "Dữ liệu không hợp lệ; chưa hoàn tiền.";
@@ -36,9 +35,9 @@ const FAILED: Record<
   not_found: "Không tìm thấy thanh toán này.",
   forbidden: PERM,
   unavailable:
-    "Hệ thống thanh toán hoặc nhật ký kiểm toán đang gián đoạn. Vui lòng thử lại; gửi lại không hoàn tiền hai lần.",
+    "Hệ thống thanh toán hoặc nhật ký kiểm toán đang gián đoạn. Vui lòng thử lại ngay trên biểu mẫu này để không hoàn tiền hai lần. Nếu đã đóng, hãy tải lại trang và kiểm tra các lần hoàn tiền trước.",
   unknown:
-    "Chưa nhận được kết quả. Vui lòng thử lại; gửi lại không hoàn tiền hai lần.",
+    "Chưa nhận được kết quả. Vui lòng thử lại ngay trên biểu mẫu này để không hoàn tiền hai lần. Nếu đã đóng, hãy tải lại trang và kiểm tra các lần hoàn tiền trước.",
 };
 
 export async function refundPaymentAction(
@@ -77,6 +76,9 @@ export async function refundPaymentAction(
   if (status === "refused" || status === "conflict") {
     revalidatePath(PAYMENTS_PATH);
     return { ok: false, stale: true, error: FAILED[status] };
+  }
+  if (status === "unavailable" || status === "unknown") {
+    revalidatePath(PAYMENTS_PATH);
   }
   return { ok: false, error: FAILED[status] };
 }
