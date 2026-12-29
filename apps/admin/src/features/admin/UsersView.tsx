@@ -1,23 +1,13 @@
 import { useState } from "react";
 
+import { customerHref } from "@/domain/customer";
 import { formatVnMinutes } from "@/domain/dateTime";
-import type {
-  AccountStatusName,
-  AdminUserView,
-  UserStatusName,
-} from "@/lib/gateway/users";
+import type { AdminUserView, UserStatusName } from "@/lib/gateway/users";
 import { Link } from "@fe-platform/ui/adapters/Link";
 
 import type { UserFilters } from "./domain/userFilters";
+import { STATUS_LABEL } from "./domain/userStatusLabel";
 
-const STATUS_LABEL: Record<AccountStatusName, string> = {
-  active: "Hoạt động",
-  restricted: "Hạn chế",
-  suspended: "Tạm khóa",
-  banned: "Cấm",
-  deleted: "Đã xóa",
-  unknown: "Không xác định",
-};
 const STATUS_ORDER: UserStatusName[] = [
   "active",
   "restricted",
@@ -269,7 +259,9 @@ export function UsersView({
                   )}
                 </td>
                 <td className="p-2">{u.loginHint}</td>
-                <td className="p-2">{u.id}</td>
+                <td className="p-2">
+                  <Link href={customerHref(u.id)}>{u.id}</Link>
+                </td>
                 <td className="p-2">{u.roles.join(", ")}</td>
                 <td className="p-2">{STATUS_LABEL[u.status]}</td>
                 <td className="p-2">{u.statusReason}</td>

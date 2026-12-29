@@ -43,6 +43,17 @@ describe("PermissionFields", () => {
     );
   });
 
+  it("marks dispute.decide as sensitive under customer care", () => {
+    render(<Form />);
+    expect(screen.getByText("Chăm sóc khách hàng")).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText("Phán quyết khiếu nại (nhạy cảm)"));
+    fireEvent.click(screen.getByRole("button", { name: "Cấp quyền" }));
+    expect(screen.getByRole("status", { hidden: true })).toHaveTextContent(
+      "dispute.decide dispute.view",
+    );
+    expect(screen.getByLabelText("Xem khiếu nại")).toBeInTheDocument();
+  });
+
   it("ticks review.view along with review.hide", () => {
     render(<Form />);
     fireEvent.click(screen.getByLabelText("Ẩn và hiện đánh giá"));

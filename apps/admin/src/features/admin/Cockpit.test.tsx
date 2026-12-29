@@ -298,15 +298,32 @@ describe("CockpitView users link", () => {
 describe("CockpitView moderation links", () => {
   it("shows the moderation links (Moderation UI: Cockpit shows both links)", () => {
     mockFetch(() => new Promise(() => {}));
-    render(<Cockpit linkListings linkReports linkUsers initial={EMPTY} />);
+    render(
+      <Cockpit
+        linkListings
+        linkReports
+        linkUsers
+        linkDisputes
+        initial={EMPTY}
+      />,
+    );
     const listings = screen.getAllByRole("link", {
       name: "Kiểm duyệt tin đăng",
     });
     expect(listings).toHaveLength(1);
     expect(listings[0].getAttribute("href")).toBe("/admin/listings");
-    const cases = screen.getAllByRole("link", { name: "Hộp thư vụ việc" });
-    expect(cases).toHaveLength(1);
-    expect(cases[0].getAttribute("href")).toBe("/admin/cases");
+    const disputes = screen.getAllByRole("link", { name: "Khiếu nại" });
+    expect(disputes).toHaveLength(1);
+    expect(disputes[0].getAttribute("href")).toBe("/admin/disputes");
+    const rewards = screen.getAllByRole("link", { name: "Thưởng giới thiệu" });
+    expect(rewards).toHaveLength(1);
+    expect(rewards[0].getAttribute("href")).toBe("/admin/cases");
+  });
+
+  it("links the disputes only with dispute.view", () => {
+    mockFetch(() => new Promise(() => {}));
+    render(<Cockpit linkListings linkReports linkUsers initial={EMPTY} />);
+    expect(screen.queryByRole("link", { name: "Khiếu nại" })).toBeNull();
   });
 
   it("links a moderation page only with its permission", () => {

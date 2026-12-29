@@ -45,6 +45,8 @@ const owner = [
   "report.decide",
   "review.view",
   "review.hide",
+  "dispute.view",
+  "dispute.decide",
 ];
 
 const hrefs = (scopes: string[]) =>
@@ -150,6 +152,7 @@ describe("the areas of the admin app", () => {
         "/admin/listings",
         "/admin/reports",
         "/admin/reviews",
+        "/admin/disputes",
         "/admin/cases",
         "/admin/orders",
         "/admin/returns",
@@ -170,6 +173,28 @@ describe("the areas of the admin app", () => {
         "/label",
       ].sort(),
     );
+  });
+
+  it("a customer care member gets the dispute page", () => {
+    const member = [...VISITOR, "dispute.view"];
+    expect(hrefs(member)).toEqual(["/admin/disputes"]);
+    expect(menuFor(member)[0]?.area).toBe("Chăm sóc khách hàng");
+    expect(menuFor(member)[0]?.pages[0]?.label).toBe("Khiếu nại");
+    expect(startPageFor(member)).toBe("/admin/disputes");
+    expect(guardPath("/admin/disputes", member)).toBe("allow");
+    expect(guardPath("/admin/cases", member)).toBe("deny");
+    expect(guardPath("/admin/disputes", ["admin"])).toBe("deny");
+  });
+
+  it("opens a customer page with any of three permissions", () => {
+    const path = "/admin/customers/u-1";
+    for (const permission of ["user.view", "order.view", "dispute.view"]) {
+      const member = [...VISITOR, permission];
+      expect(guardPath(path, member)).toBe("allow");
+      expect(hrefs(member)).not.toContain("/admin/customers/[userId]");
+    }
+    expect(guardPath(path, voucher)).toBe("deny");
+    expect(guardPath(path, ["admin"])).toBe("deny");
   });
 
   it("each person starts on the first page they may open", () => {

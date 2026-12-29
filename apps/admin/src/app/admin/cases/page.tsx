@@ -1,18 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-import { AdminCasesTabs } from "@/features/admin/AdminCasesTabs";
-import {
-  DisputeCasesPanel,
-  type DisputeFilter,
-} from "@/features/admin/DisputeCasesPanel";
 import { ReferralRewardsView } from "@/features/admin/ReferralRewardsView";
-import {
-  type CasesTab,
-  parseCasesParams,
-} from "@/features/admin/domain/casesParams";
 import { parseRewardStatus } from "@/features/admin/domain/referralRewardParams";
-import { getDispute, listDisputes } from "@/lib/gateway/disputes";
 import { requirePermission } from "@/lib/gateway/permission";
 import { listHeldRewards } from "@/lib/gateway/referralRewards";
 import { getToken } from "@/lib/gateway/session";
@@ -21,12 +11,14 @@ import { LinkButton } from "@fe-platform/ui/adapters/LinkButton";
 import { Result } from "@fe-platform/ui/adapters/Result";
 
 export const metadata: Metadata = {
-  title: "Hồ sơ cần xử lý",
-  description: "Khiếu nại và thưởng giới thiệu đang chờ xử lý.",
+  title: "Thưởng giới thiệu",
+  description: "Thưởng giới thiệu đang chờ xử lý.",
   referrer: "no-referrer",
 };
 
 export const dynamic = "force-dynamic";
+
+const MAX_CURSOR = 256;
 
 function Forbidden({ subTitle }: { subTitle: string }) {
   return (
@@ -38,32 +30,6 @@ function Forbidden({ subTitle }: { subTitle: string }) {
     />
   );
 }
-
-function Unavailable({
-  tab,
-  message,
-}: {
-  tab: CasesTab;
-  message: string;
-}) {
-  return (
-    <>
-      <AdminCasesTabs active={tab} />
-      <div className="mx-auto max-w-6xl p-6">
-        <p role="alert" className="text-sm text-text-secondary">
-          {message}
-        </p>
-      </div>
-    </>
-  );
-}
-
-const DISPUTE_FILTERS: DisputeFilter[] = [
-  "open",
-  "investigating",
-  "resolved",
-  "rejected",
-];
 
 function first(v: string | string[] | undefined): string {
   const s = Array.isArray(v) ? v[0] : v;
@@ -88,93 +54,42 @@ export default async function CasesPage({
   }
   if (!allowed) {
     return (
-      <Forbidden subTitle="Tài khoản của bạn không có quyền admin để xử lý hồ sơ." />
+      <Forbidden subTitle="Tài khoản của bạn không có quyền admin để xử lý thưởng giới thiệu." />
     );
   }
 
-  const { tab, cursor } = parseCasesParams(sp);
-  const denied = (
-    <Forbidden subTitle="Gateway từ chối quyền admin cho phiên đăng nhập này." />
+  const status = parseRewardStatus(sp.status);
+  const result = await listHeldRewards(
+    status,
+    first(sp.cursor).slice(0, MAX_CURSOR),
   );
-
-  if (tab === "referral") {
-    const rewardStatus = parseRewardStatus(sp.status);
-    const result = await listHeldRewards(rewardStatus, cursor);
-    if (result.status === "unauthenticated") {
-      redirectGuestToLogin("/admin/cases", sp);
-      return null;
-    }
-    if (result.status === "forbidden") return denied;
-    if (result.status !== "ok") {
-      return (
-        <Unavailable
-          tab="referral"
-          message="Không tải được danh sách thưởng giới thiệu. Vui lòng thử lại sau."
-        />
-      );
-    }
-    return (
-      <>
-        <AdminCasesTabs active="referral" />
-        <ReferralRewardsView
-          rows={result.rows}
-          nextCursor={result.nextCursor}
-          status={rewardStatus}
-          linkUsers={principal.scopes.includes("user.view")}
-        />
-      </>
-    );
-  }
-
-  const rawStatus = first(sp.status).toLowerCase() as DisputeFilter;
-  const filter = DISPUTE_FILTERS.includes(rawStatus) ? rawStatus : "open";
-  const disputeId = first(sp.dispute);
-  const list = await listDisputes(filter.toUpperCase(), cursor);
-  if (list.status === "unauthenticated") {
+  if (result.status === "unauthenticated") {
     redirectGuestToLogin("/admin/cases", sp);
     return null;
   }
-  if (list.status === "forbidden") return denied;
-  if (list.status !== "ok") {
+  if (result.status === "forbidden") {
     return (
-      <>
-        <AdminCasesTabs active="disputes" />
-        <div className="mx-auto max-w-6xl p-6">
-          <p role="alert" className="text-sm text-text-secondary">
-            Không tải được danh sách khiếu nại. Vui lòng thử lại sau.
-          </p>
-        </div>
-      </>
+      <Forbidden subTitle="Gateway từ chối quyền admin cho phiên đăng nhập này." />
     );
   }
-  let detail: Awaited<ReturnType<typeof getDispute>> | undefined;
-  if (disputeId) {
-    detail = await getDispute(disputeId);
-    if (detail.status === "unauthenticated") {
-      redirectGuestToLogin("/admin/cases", sp);
-      return null;
-    }
-    if (detail.status === "forbidden") return denied;
+  if (result.status !== "ok") {
+    return (
+      <div className="mx-auto max-w-6xl space-y-4 p-6">
+        <h1 className="text-2xl font-bold text-text-primary">
+          Thưởng giới thiệu
+        </h1>
+        <p role="alert" className="text-sm text-text-secondary">
+          Không tải được danh sách thưởng giới thiệu. Vui lòng thử lại sau.
+        </p>
+      </div>
+    );
   }
   return (
-    <>
-      <AdminCasesTabs active="disputes" />
-      {detail && detail.status === "not_found" ? (
-        <p role="alert" className="mx-auto max-w-6xl p-6 pb-0 text-sm">
-          Không tìm thấy khiếu nại này.
-        </p>
-      ) : null}
-      {detail && detail.status === "unavailable" ? (
-        <p role="alert" className="mx-auto max-w-6xl p-6 pb-0 text-sm">
-          Không tải được khiếu nại này. Vui lòng thử lại sau.
-        </p>
-      ) : null}
-      <DisputeCasesPanel
-        disputes={list.disputes}
-        nextCursor={list.nextCursor}
-        status={filter}
-        detail={detail && detail.status === "ok" ? detail.dispute : undefined}
-      />
-    </>
+    <ReferralRewardsView
+      rows={result.rows}
+      nextCursor={result.nextCursor}
+      status={status}
+      linkUsers={principal.scopes.includes("user.view")}
+    />
   );
 }

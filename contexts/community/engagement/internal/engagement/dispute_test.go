@@ -574,7 +574,7 @@ func TestListDisputesOldestFirstAndWritesNoAudit(t *testing.T) {
 		ids = append(ids, d.ID)
 		time.Sleep(2 * time.Millisecond)
 	}
-	got, _, err := f.svc.ListDisputes(ctx, store.DisputeStatusOpen, 10, "")
+	got, _, err := f.svc.ListDisputes(ctx, "", store.DisputeStatusOpen, 10, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -596,11 +596,11 @@ func TestListDisputesPaginationService(t *testing.T) {
 		}
 		time.Sleep(2 * time.Millisecond)
 	}
-	p1, next, err := f.svc.ListDisputes(ctx, store.DisputeStatusOpen, 2, "")
+	p1, next, err := f.svc.ListDisputes(ctx, "", store.DisputeStatusOpen, 2, "")
 	if err != nil || len(p1) != 2 || next == "" {
 		t.Fatalf("page1 = %d next=%q err=%v", len(p1), next, err)
 	}
-	p2, next2, err := f.svc.ListDisputes(ctx, store.DisputeStatusOpen, 2, next)
+	p2, next2, err := f.svc.ListDisputes(ctx, "", store.DisputeStatusOpen, 2, next)
 	if err != nil || len(p2) != 1 || next2 != "" {
 		t.Fatalf("page2 = %d next=%q err=%v", len(p2), next2, err)
 	}

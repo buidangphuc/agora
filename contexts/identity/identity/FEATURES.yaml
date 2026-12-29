@@ -9030,6 +9030,25 @@ features:
         - "contexts/identity/identity/internal/authz/staff_scopes_test.go::TestTheOwnerHoldsTheWholeCatalogue"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: identity.customer-care-rights-contract-and-constants-agree
+    title: "Dispute permissions: Contract and constants agree"
+    persona: admin
+    priority: P0
+    summary: "Dispute permissions: Contract and constants agree (change customer-care-rights)"
+    entry_route: /admin/staff
+    services: [identity]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the catalogue file and the Go constants are compared"
+      - "Then they are equal and none is missing or extra"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/staffperm/catalogue_test.go::TestCatalogueEqualsTheContractFile"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: identity.kyc-user-rights-no-other-scope
     title: "Five permissions: No other scope has the name"
     persona: admin

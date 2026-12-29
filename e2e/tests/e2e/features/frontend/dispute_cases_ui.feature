@@ -1,6 +1,6 @@
 @admin @engagement @order
-Feature: The admin Khiếu nại tab in the browser (frontend-dispute-cases)
-  An admin investigates an escalated return and rules from /admin/cases?tab=disputes. Orders, returns
+Feature: The admin Khiếu nại page in the browser (frontend-dispute-cases)
+  An admin investigates an escalated return and rules from /admin/disputes. Orders, returns
   and disputes are seeded through the gateway by real, distinct users; every outcome is read off the
   rendered page.
 
@@ -10,7 +10,7 @@ Feature: The admin Khiếu nại tab in the browser (frontend-dispute-cases)
     When the admin opens the dispute detail by deep link
     Then the dispute detail shows "Đang chờ xử lý"
     When the admin clicks "Bắt đầu điều tra" on the dispute detail
-    Then the browser is on the dispute detail at "tab=disputes&dispute=<id>"
+    Then the browser is on the dispute detail at "dispute=<id>"
     And the dispute detail shows "Đang điều tra"
     And the dispute detail offers "Giải quyết"
     When the admin picks the ruling "Người mua thắng"

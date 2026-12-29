@@ -4,6 +4,8 @@
     {"name": "campaign.view", "area": "promotion", "sensitive": false, "owner_only": false, "view": ""},
     {"name": "cod_flag.decide", "area": "order", "sensitive": false, "owner_only": false, "view": "cod_flag.view"},
     {"name": "cod_flag.view", "area": "order", "sensitive": false, "owner_only": false, "view": ""},
+    {"name": "dispute.decide", "area": "support", "sensitive": true, "owner_only": false, "view": "dispute.view"},
+    {"name": "dispute.view", "area": "support", "sensitive": false, "owner_only": false, "view": ""},
     {"name": "kyc.decide", "area": "kyc", "sensitive": false, "owner_only": false, "view": "kyc.view"},
     {"name": "kyc.open_document", "area": "kyc", "sensitive": true, "owner_only": false, "view": "kyc.view"},
     {"name": "kyc.view", "area": "kyc", "sensitive": false, "owner_only": false, "view": ""},

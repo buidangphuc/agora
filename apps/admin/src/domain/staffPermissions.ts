@@ -47,6 +47,15 @@ export const STAFF_PERMISSIONS: readonly StaffPermission[] = [
   ),
   permission("cod_flag.view", "Xem cờ COD", "order"),
   permission("cod_flag.decide", "Xử lý cờ COD", "order", "cod_flag.view"),
+  permission("dispute.view", "Xem khiếu nại", "support"),
+  permission(
+    "dispute.decide",
+    "Phán quyết khiếu nại",
+    "support",
+    "dispute.view",
+    false,
+    true,
+  ),
   permission("kyc.view", "Xem hồ sơ xác minh", "kyc"),
   permission(
     "kyc.open_document",
@@ -136,6 +145,7 @@ export const AREA_LABELS: Record<string, string> = {
   order: "Đơn hàng",
   promotion: "Khuyến mãi",
   shop: "Cửa hàng",
+  support: "Chăm sóc khách hàng",
   system: "Hệ thống",
   user: "Người dùng",
 };

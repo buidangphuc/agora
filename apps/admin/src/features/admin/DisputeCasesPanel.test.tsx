@@ -27,20 +27,20 @@ vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
 
 // Contract under test (implementer creates src/features/admin/DisputeCasesPanel.tsx,
 // a client component):
-//   <DisputeCasesPanel disputes nextCursor status detail? />
+//   <DisputeCasesPanel disputes nextCursor status detail? canDecide />
 //   disputes: ViewDispute[] rendered in the given order (server order, oldest first)
 //   status: "open" | "investigating" | "resolved" | "rejected" (current URL filter)
 //   detail?: ViewDispute (deep link, rendered with its own actions)
 //   Filter links "Chờ xử lý" / "Đang điều tra" / "Đã giải quyết" / "Đã từ chối" ->
-//     /admin/cases?tab=disputes&status=open|investigating|resolved|rejected
-//   Next link "Trang sau": /admin/cases?tab=disputes&status=<status>&cursor=<c>
+//     /admin/disputes?status=open|investigating|resolved|rejected
+//   Next link "Trang sau": /admin/disputes?status=<status>&cursor=<c>
 //   Action buttons per dispute: "Bắt đầu điều tra", "Cập nhật ghi chú", "Giải quyết", "Từ chối".
 //   Note field: textarea labelled "Ghi chú xử lý" (sent as `resolution`).
 //   Ruling field (only when the dispute has a returnId): <select> labelled "Phán quyết"
 //     with values "" | "BUYER_FAVOUR" ("Người mua thắng") | "SELLER_FAVOUR" ("Người bán thắng").
 //   Buyer-favour shows a confirmation with buttons "Xác nhận" and "Hủy".
 //   Actions call resolveDisputeAction({ disputeId, status, resolution, ruling? }) and on
-//   { ok: true } navigate with router.push(`/admin/cases?tab=disputes&dispute=<id>`);
+//   { ok: true } navigate with router.push(`/admin/disputes?dispute=<id>`);
 //   on { ok: false, error } the error is shown as text and nothing navigates.
 
 const dispute = (over: Partial<ViewDispute> = {}): ViewDispute => ({
@@ -92,6 +92,7 @@ describe("DisputeCasesPanel", () => {
     }));
     const { container } = render(
       <DisputeCasesPanel
+        canDecide
         disputes={rows}
         nextCursor=""
         status="investigating"
@@ -113,31 +114,34 @@ describe("DisputeCasesPanel", () => {
     for (const [name, s] of hrefs) {
       expect(screen.getByRole("link", { name })).toHaveAttribute(
         "href",
-        `/admin/cases?tab=disputes&status=${s}`,
+        `/admin/disputes?status=${s}`,
       );
     }
   });
 
   it("builds the next link from the filter and cursor (Admin disputes: Next page link carries the cursor)", () => {
     const { rerender } = render(
-      <DisputeCasesPanel {...base} status="open" nextCursor="c2" />,
+      <DisputeCasesPanel canDecide {...base} status="open" nextCursor="c2" />,
     );
     expect(screen.getByRole("link", { name: "Trang sau" })).toHaveAttribute(
       "href",
-      "/admin/cases?tab=disputes&status=open&cursor=c2",
+      "/admin/disputes?status=open&cursor=c2",
     );
-    rerender(<DisputeCasesPanel {...base} status="open" nextCursor="" />);
+    rerender(
+      <DisputeCasesPanel canDecide {...base} status="open" nextCursor="" />,
+    );
     expect(screen.queryByRole("link", { name: "Trang sau" })).toBeNull();
   });
 
   it("shows the empty state (Admin disputes: Admin tab has no disputes)", () => {
-    render(<DisputeCasesPanel {...base} disputes={[]} />);
+    render(<DisputeCasesPanel canDecide {...base} disputes={[]} />);
     expect(screen.getByText("Không có khiếu nại nào")).toBeInTheDocument();
   });
 
   it("links only http and https evidence (Admin disputes: Row detail and unsafe evidence URL)", () => {
     const { container } = render(
       <DisputeCasesPanel
+        canDecide
         {...base}
         disputes={[
           dispute({
@@ -161,6 +165,7 @@ describe("DisputeCasesPanel", () => {
   it("renders dispute text as text, not markup (Admin disputes: Row detail and unsafe evidence URL)", () => {
     const { container } = render(
       <DisputeCasesPanel
+        canDecide
         {...base}
         disputes={[dispute({ reason: "<img src=x onerror=alert(1)>" })]}
       />,
@@ -170,7 +175,7 @@ describe("DisputeCasesPanel", () => {
   });
 
   it("offers only OPEN transitions on an open dispute (Admin disputes: Start investigating)", () => {
-    render(<DisputeCasesPanel {...base} />);
+    render(<DisputeCasesPanel canDecide {...base} />);
     expect(
       screen.getByRole("button", { name: "Bắt đầu điều tra" }),
     ).toBeInTheDocument();
@@ -183,12 +188,10 @@ describe("DisputeCasesPanel", () => {
       ok: true,
       data: investigating(),
     });
-    render(<DisputeCasesPanel {...base} />);
+    render(<DisputeCasesPanel canDecide {...base} />);
     fireEvent.click(screen.getByRole("button", { name: "Bắt đầu điều tra" }));
     await waitFor(() =>
-      expect(nav.push).toHaveBeenCalledWith(
-        "/admin/cases?tab=disputes&dispute=d-1",
-      ),
+      expect(nav.push).toHaveBeenCalledWith("/admin/disputes?dispute=d-1"),
     );
     expect(resolveDisputeAction).toHaveBeenCalledTimes(1);
     expect(resolveDisputeAction).toHaveBeenCalledWith(
@@ -199,6 +202,7 @@ describe("DisputeCasesPanel", () => {
   it("offers note, resolve and reject on an investigating dispute (Admin disputes: Start investigating)", () => {
     render(
       <DisputeCasesPanel
+        canDecide
         {...base}
         disputes={[]}
         detail={investigating()}
@@ -221,6 +225,7 @@ describe("DisputeCasesPanel", () => {
   it("offers no action on a closed dispute (Admin disputes: Start investigating)", () => {
     render(
       <DisputeCasesPanel
+        canDecide
         {...base}
         disputes={[
           dispute({
@@ -246,6 +251,7 @@ describe("DisputeCasesPanel", () => {
   it("requires a ruling for a return-linked dispute (Admin disputes: Ruling is required for a return-linked dispute)", () => {
     render(
       <DisputeCasesPanel
+        canDecide
         {...base}
         disputes={[investigating()]}
         status="investigating"
@@ -269,6 +275,7 @@ describe("DisputeCasesPanel", () => {
     });
     render(
       <DisputeCasesPanel
+        canDecide
         {...base}
         disputes={[investigating()]}
         status="investigating"
@@ -296,9 +303,7 @@ describe("DisputeCasesPanel", () => {
       ruling: "BUYER_FAVOUR",
     });
     await waitFor(() =>
-      expect(nav.push).toHaveBeenCalledWith(
-        "/admin/cases?tab=disputes&dispute=d-1",
-      ),
+      expect(nav.push).toHaveBeenCalledWith("/admin/disputes?dispute=d-1"),
     );
   });
 
@@ -309,6 +314,7 @@ describe("DisputeCasesPanel", () => {
     });
     render(
       <DisputeCasesPanel
+        canDecide
         {...base}
         disputes={[investigating({ returnId: "" })]}
         status="investigating"
@@ -325,7 +331,7 @@ describe("DisputeCasesPanel", () => {
   });
 
   it("shows an action error and keeps the status (Admin disputes: Server refuses the transition; Audit service is down)", async () => {
-    render(<DisputeCasesPanel {...base} />);
+    render(<DisputeCasesPanel canDecide {...base} />);
     for (const error of [
       "Không thể chuyển khiếu nại sang trạng thái này.",
       "Hệ thống kiểm toán tạm thời không khả dụng. Chưa có thay đổi nào được lưu.",
@@ -357,6 +363,7 @@ describe("DisputeCasesPanel", () => {
     );
     render(
       <DisputeCasesPanel
+        canDecide
         {...base}
         disputes={[investigating()]}
         status="investigating"
@@ -378,6 +385,7 @@ describe("DisputeCasesPanel accessibility", () => {
   it("open disputes and the confirmation of a ruling have no axe violations", async () => {
     render(
       <DisputeCasesPanel
+        canDecide
         disputes={[investigating(), investigating({ id: "d-2" })]}
         nextCursor="c1"
         status="investigating"

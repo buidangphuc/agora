@@ -133,6 +133,9 @@ export function ReferralRewardsView({
 }) {
   return (
     <div className="mx-auto max-w-6xl space-y-4 p-6">
+      <h1 className="text-2xl font-bold text-text-primary">
+        Thưởng giới thiệu
+      </h1>
       <nav aria-label="Lọc thưởng giới thiệu" className="flex gap-3 text-sm">
         {REWARD_FILTERS.map((f) => (
           <Link

@@ -58,6 +58,23 @@ describe("UsersView staff rows", () => {
     }
   });
 
+  it("links each account to its customer page", () => {
+    render(
+      <Users
+        users={[user("u-buyer", "An", ["buyer"])]}
+        nextCursor=""
+        filters={{ query: "", status: undefined, cursor: "" }}
+        selfId="member-1"
+        canSetStatus={false}
+        canLinkStaff={false}
+      />,
+    );
+    expect(screen.getByRole("link", { name: "u-buyer" })).toHaveAttribute(
+      "href",
+      "/admin/customers/u-buyer",
+    );
+  });
+
   it("staff have no link without staff.manage", () => {
     render(
       <Users

@@ -163,11 +163,6 @@ func requireStaff(ctx context.Context, permission string) error {
 	return requireScopes(ctx, permission)
 }
 
-func isAdmin(ctx context.Context) bool {
-	p, err := auth.RequireScopes(ctx, "admin")
-	return err == nil && p.ID != ""
-}
-
 func userID(ctx context.Context) string {
 	if p, ok := auth.FromContext(ctx); ok {
 		return p.ID
