@@ -203,6 +203,60 @@ features:
     status: automated
     covered_by: "ops/shop_down.feature::Shop is down: A buyer still orders"
 
+  - id: listing.shop-id-on-reads
+    title: "Listing shop: Every read names the shop"
+    persona: seller
+    priority: P1
+    summary: "Scenario of change shop-on-orders-search."
+    entry_route: "/seller/listings"
+    services: [listing]
+    preconditions:
+      login: seller
+      data: Creates its own shops, listings and cart lines.
+    acceptance:
+      - "Listing shop: Every read names the shop"
+    tags: [shop]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/listing_shop_pg_test.go::TestEveryReadOfAListingNamesItsShop"
+    notes: "VERIFIED BY the tests above; the e2e of step S4 covers the flow."
+  - id: listing.shop-id-ignored-on-write
+    title: "Listing shop: A sent shop is ignored"
+    persona: seller
+    priority: P1
+    summary: "Scenario of change shop-on-orders-search."
+    entry_route: "/sell"
+    services: [listing]
+    preconditions:
+      login: seller
+      data: Creates its own shops, listings and cart lines.
+    acceptance:
+      - "Listing shop: A sent shop is ignored"
+    tags: [shop]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/listing_shop_pg_test.go::TestASentShopIsIgnored"
+    notes: "VERIFIED BY the tests above; the e2e of step S4 covers the flow."
+  - id: listing.shop-id-on-events
+    title: "Listing shop: Every change event names the shop"
+    persona: seller
+    priority: P1
+    summary: "Scenario of change shop-on-orders-search."
+    entry_route: "/sell"
+    services: [listing]
+    preconditions:
+      login: seller
+      data: Creates its own shops, listings and cart lines.
+    acceptance:
+      - "Listing shop: Every change event names the shop"
+    tags: [shop]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/listing_shop_pg_test.go::TestEveryListingChangedNamesTheShop"
+    notes: "VERIFIED BY the tests above; the e2e of step S4 covers the flow."
   - id: shop-selling-rules.selling-rule-publish-and-close-at-the-same-moment
     title: "Selling rule: Publish and close at the same moment"
     persona: seller

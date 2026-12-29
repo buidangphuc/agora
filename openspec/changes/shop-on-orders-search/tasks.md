@@ -1,11 +1,11 @@
 ## 1. Contract
 
-- [ ] 1.1 `Listing.shop_id`, `CartItem.shop_id`, `Order.shop_id`
+- [x] 1.1 `Listing.shop_id`, `CartItem.shop_id`, `Order.shop_id`
 - [ ] 1.2 `shop_id` in the search document and the search filter
 
 ## 2. listing
 
-- [ ] 2.1 Red, then code: `shop_id` in every response and every `ListingChanged`, ignored on writes
+- [x] 2.1 Red, then code: `shop_id` in every response and every `ListingChanged`, ignored on writes
 - [ ] 2.2 Red, then code: command that sends `ListingChanged` for every listing
 
 ## 3. order

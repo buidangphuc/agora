@@ -94,6 +94,7 @@ func toWire(l store.Listing) *listingv1.Listing {
 		Currency:    l.Currency,
 		Status:      wireStatus(l.Status),
 		SellerId:    l.SellerID,
+		ShopId:      l.ShopID,
 		ImageKeys:   l.ImageKeys,
 		CategoryId:  l.CategoryID,
 		Stock:       l.Stock,

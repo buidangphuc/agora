@@ -44,7 +44,9 @@ func newShopFixture(t *testing.T) shopFixture {
 
 const sellerShop = "shop-seller-a"
 
-func readerCtx() context.Context { return typedCtx("seller-a", "user", "listing.write", "listing.read") }
+func readerCtx() context.Context {
+	return typedCtx("seller-a", "user", "listing.write", "listing.read")
+}
 
 func (f shopFixture) create(t *testing.T, sentShop string) *listingv1.Listing {
 	t.Helper()
