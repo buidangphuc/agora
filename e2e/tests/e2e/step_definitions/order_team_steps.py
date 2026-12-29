@@ -88,7 +88,9 @@ def new_states(world: World) -> None:
     b = st.bag(world)
     w, buyer = b["w"], b["buyer"]
     o.wait_status(w, buyer, b["paid_order"], o.SHIPPED)
-    assert rma.return_status(w, buyer, b["return_id"]) == rma.APPROVED
+    assert ue.wait_until(
+        lambda: rma.return_status(w, buyer, b["return_id"]) == rma.APPROVED, rma.SETTLE_WAIT_S
+    ), rma.return_status(w, buyer, b["return_id"])
 
 
 @then("the audit log names the member for the opened order, the shipment and the return")
