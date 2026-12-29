@@ -47,9 +47,9 @@ message AuditEvent {
 // Target types: ad_campaign, dispute, flash_sale, kyc_submission, listing, order, payment,
 // payout, referral_reward, report, return_request, review, shop, staff_group, user, voucher.
 //
-// Action catalogue (45):
-//   review.hide, review.unhide, kyc.review, dispute.resolve, listing.admin_update,
-//   listing.admin_delete, order.force_fail, order.admin_status_update,
+// Action catalogue (43):
+//   review.hide, review.unhide, kyc.review, dispute.resolve,
+//   order.force_fail, order.admin_status_update,
 //   return.admin_status_update, shipment.admin_create, payment.admin_refund,
 //   voucher.platform_create, flash_sale.admin_create, ad_campaign.admin_create,
 //   listing.moderate, user.set_status, report.resolve, return.dispute_refund, voucher.admin_create,

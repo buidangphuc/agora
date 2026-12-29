@@ -39,12 +39,7 @@ func (a *handlerAudit) snap(ctx context.Context, id string) (string, bool) {
 
 func (a *handlerAudit) WriteAuditEvent(ctx context.Context, ev auditx.Event) error {
 	title, ok := a.snap(ctx, ev.TargetID)
-	switch ev.Action {
-	case "listing.admin_update":
-		a.calls = append(a.calls, handlerAuditCall{"update", ev.ActorID, ev.TargetID, ev.Metadata["seller_id"], ev.Metadata["status"], title, ok})
-	case "listing.admin_delete":
-		a.calls = append(a.calls, handlerAuditCall{"delete", ev.ActorID, ev.TargetID, ev.Metadata["seller_id"], "", title, ok})
-	}
+	a.calls = append(a.calls, handlerAuditCall{ev.Action, ev.ActorID, ev.TargetID, ev.Metadata["seller_id"], ev.Metadata["status"], title, ok})
 	return a.err
 }
 

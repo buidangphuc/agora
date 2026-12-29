@@ -136,7 +136,7 @@ func TestWriteQueryRoundtrip(t *testing.T) {
 	svc, _ := newService()
 	ctx := context.Background()
 
-	ev, err := svc.Write(ctx, "seller_1", "listing.admin_update", "listing", "lst_9", map[string]string{"price": "100"})
+	ev, err := svc.Write(ctx, "seller_1", "listing.moderate", "listing", "lst_9", map[string]string{"price": "100"})
 	if err != nil {
 		t.Fatalf("write: %v", err)
 	}
@@ -152,7 +152,7 @@ func TestWriteQueryRoundtrip(t *testing.T) {
 		t.Fatalf("expected 1 event, got total=%d len=%d", total, len(events))
 	}
 	got := events[0]
-	if got.ActorID != "seller_1" || got.Action != "listing.admin_update" || got.TargetType != "listing" || got.TargetID != "lst_9" {
+	if got.ActorID != "seller_1" || got.Action != "listing.moderate" || got.TargetType != "listing" || got.TargetID != "lst_9" {
 		t.Fatalf("roundtrip field mismatch: %+v", got)
 	}
 	if got.Metadata["price"] != "100" {
@@ -163,7 +163,7 @@ func TestWriteQueryRoundtrip(t *testing.T) {
 func TestQueryFilterByActorAndTarget(t *testing.T) {
 	svc, _ := newService()
 	ctx := context.Background()
-	mustWrite(t, svc, "seller_1", "listing.admin_update", "listing", "lst_1")
+	mustWrite(t, svc, "seller_1", "listing.moderate", "listing", "lst_1")
 	mustWrite(t, svc, "seller_2", "payment.resolve_payout", "payout", "po_1")
 	mustWrite(t, svc, "seller_1", "order.force_fail", "order", "ord_1")
 
@@ -193,8 +193,8 @@ func TestQueryPaginationNewestFirst(t *testing.T) {
 	svc, _ := newService()
 	ctx := context.Background()
 	mustWrite(t, svc, "seller_1", "listing.moderate", "listing", "lst_1")
-	mustWrite(t, svc, "seller_1", "listing.admin_update", "listing", "lst_2")
-	mustWrite(t, svc, "seller_1", "listing.admin_delete", "listing", "lst_3")
+	mustWrite(t, svc, "seller_1", "listing.moderate", "listing", "lst_2")
+	mustWrite(t, svc, "seller_1", "shop.set_suspension", "listing", "lst_3")
 
 	page1, total, err := svc.Query(ctx, audit.Filter{ActorID: "seller_1", Limit: 2})
 	if err != nil {
@@ -203,7 +203,7 @@ func TestQueryPaginationNewestFirst(t *testing.T) {
 	if total != 3 {
 		t.Fatalf("expected total 3, got %d", total)
 	}
-	if !eqStr(actions(page1), []string{"listing.admin_delete", "listing.admin_update"}) {
+	if !eqStr(actions(page1), []string{"shop.set_suspension", "listing.moderate"}) {
 		t.Fatalf("expected newest-first [a3 a2], got %v", actions(page1))
 	}
 

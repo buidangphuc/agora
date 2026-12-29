@@ -12,8 +12,6 @@
     "kyc.document_view",
     "kyc.review",
     "labeler.create",
-    "listing.admin_delete",
-    "listing.admin_update",
     "listing.moderate",
     "order.admin_status_update",
     "order.force_fail",

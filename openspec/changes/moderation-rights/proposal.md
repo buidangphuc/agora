@@ -19,12 +19,13 @@ Deciding on listings, reports and reviews needs the scope `admin`, so a moderati
 
 ### Modified Capabilities
 - `listing-admin-audit`: the audited edit and delete of an admin go
+- `audit-query-contract`: the two actions of that edit and delete leave the catalogue
 - `listing-status-ownership`, `listing-stock-edits`, `listing-moderation`, `listing-reports`, `report-resolution`, `review-moderation`, `admin-moderation-ui`, `admin-area-navigation`, `edge-route-policy`, `edge-report-routes`, `trust-contract`, `listing-shop-link` and each other present requirement that names `admin` for these calls, as far as its text changes
 
 ## Impact
 
-Contract: comments of the RPCs and the permission catalogue; no message changes. The audit actions `listing.admin_update` and `listing.admin_delete` stay in the catalogue, because stored entries carry them, but nothing writes them any more.
-Release: only after `storefront-table-drop` was released alone and is healthy. Then `identity`, then `catalog community edge admin seller`; the owner signs in again after `identity`.
+Contract: comments of the RPCs and the permission catalogue; no message changes. The audit actions `listing.admin_update` and `listing.admin_delete` leave the audit catalogue, because no service writes them any more; an old entry shows its raw name.
+Release: only after `storefront-table-drop` was released alone and is healthy. Then `audit` and `identity`, then `catalog community edge admin seller`; the owner signs in again after `identity`.
 Archive `storefront-removal`, `storefront-table-drop`, `finance-rights`, `kyc-user-rights`, `shop-rules`, `review-unhide`, `review-seller-reply` and `typed-value-sets` before this change.
 
 ## Non-goals

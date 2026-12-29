@@ -167,14 +167,7 @@ type fakeAudit struct {
 }
 
 func (f *fakeAudit) WriteAuditEvent(_ context.Context, ev auditx.Event) error {
-	switch ev.Action {
-	case "listing.admin_update":
-		f.calls = append(f.calls, auditCall{"update", ev.ActorID, ev.TargetID, ev.Metadata["seller_id"], ev.Metadata["status"]})
-	case "listing.admin_delete":
-		f.calls = append(f.calls, auditCall{"delete", ev.ActorID, ev.TargetID, ev.Metadata["seller_id"], ""})
-	default:
-		return f.err
-	}
+	f.calls = append(f.calls, auditCall{ev.Action, ev.ActorID, ev.TargetID, ev.Metadata["seller_id"], ev.Metadata["status"]})
 	*f.log = append(*f.log, "audit")
 	return f.err
 }
