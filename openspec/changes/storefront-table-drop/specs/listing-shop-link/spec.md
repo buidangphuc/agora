@@ -30,5 +30,5 @@ Migration `0004` of `listing` SHALL drop the table `storefronts` and SHALL chang
 
 #### Scenario: Breaking rules: The exceptions are closed
 - **WHEN** the breaking configuration is read
-- **THEN** neither exception is in it
+- **THEN** neither exception is in it, so the check fails on a deleted RPC of these files
 - **VERIFIED BY**: `contracts/platform/listing/v1/storefront_removed_test.go` `TestTheBreakingExceptionsAreClosed`
