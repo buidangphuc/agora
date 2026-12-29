@@ -336,7 +336,7 @@ features:
     status: not-testable
     tests:
       integration:
-        - "contexts/community/engagement/internal/store/pgtest_dispute_user_test.go::TestListDisputesByUserPagesOldestFirst"
+        - "contexts/community/engagement/internal/store/pgtest_dispute_user_test.go::TestListDisputesByUserPagesNewestFirst"
         - "contexts/community/engagement/internal/store/pgtest_dispute_user_test.go::TestListDisputesByUserUsesThePartyIndexes"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 

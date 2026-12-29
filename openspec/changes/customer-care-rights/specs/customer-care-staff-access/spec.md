@@ -40,7 +40,7 @@
 #### Scenario: Dispute user filter: Status and pages
 - **WHEN** the list of one user is read with and without a status, page by page
 - **THEN** every matching dispute appears once in creation order, and the query uses the indexes of claimant and defendant
-- **VERIFIED BY**: `contexts/community/engagement/internal/store/pgtest_dispute_user_test.go` `TestListDisputesByUserPagesOldestFirst`; `contexts/community/engagement/internal/store/pgtest_dispute_user_test.go` `TestListDisputesByUserUsesThePartyIndexes`
+- **VERIFIED BY**: `contexts/community/engagement/internal/store/pgtest_dispute_user_test.go` `TestListDisputesByUserPagesNewestFirst`; `contexts/community/engagement/internal/store/pgtest_dispute_user_test.go` `TestListDisputesByUserUsesThePartyIndexes`
 
 ### Requirement: The catalogue holds the two dispute permissions
 
