@@ -74,6 +74,21 @@ beforeEach(() => {
 });
 
 describe("resolveDisputeAction", () => {
+  it("refuses the action without dispute.decide", async () => {
+    vi.mocked(getPrincipal).mockReturnValue({
+      id: "admin-1",
+      name: "root",
+      scopes: ["admin", "dispute.view"],
+    });
+    const res = await resolveDisputeAction({
+      disputeId: "d1",
+      status: "INVESTIGATING",
+      resolution: "",
+    });
+    expect(res.ok).toBe(false);
+    expect(resolveDispute).not.toHaveBeenCalled();
+  });
+
   // Scenario: Start investigating
   it("resolveDisputeAction moves OPEN to INVESTIGATING", async () => {
     const res = await resolveDisputeAction({

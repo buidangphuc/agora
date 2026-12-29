@@ -10,11 +10,11 @@
 
 ## 3. Admin app
 
-- [ ] 3.1 Red, then code: labels, area label, group form
-- [ ] 3.2 Red, then code: `/admin/disputes`, menu, redirect of the old tab
-- [ ] 3.3 Red, then code: customer page `/admin/users/[id]`
+- [x] 3.1 Red, then code: labels, area label, group form
+- [x] 3.2 Red, then code: `/admin/disputes`, menu, redirect of the old tab
+- [x] 3.3 Red, then code: customer page `/admin/customers/[userId]`
 
 ## 4. Common
 
-- [ ] 4.1 `customer_care_team.feature`, dispute scenarios follow the new page
+- [x] 4.1 `customer_care_team.feature`, dispute scenarios follow the new page
 - [ ] 4.2 e2e on dev

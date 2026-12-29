@@ -66,7 +66,7 @@ def admin_finds_dispute(world: World) -> None:
     found = ok(post(w, buyer, d.ENGAGEMENT, "ListOrderDisputes", body)).get("disputes", [])
     assert len(found) == 1 and found[0]["returnId"] == w.data["return_id"], found
     sign_in(world, d.admin(w).token)
-    goto(world, f"/admin/cases?tab=disputes&dispute={found[0]['id']}")
+    goto(world, f"/admin/disputes?dispute={found[0]['id']}")
     expect(world.page.get_by_text(w.orders["order"]).first).to_be_visible(timeout=timeouts.DEFAULT)
 
 
