@@ -2043,6 +2043,26 @@ features:
         - "edge/gateway/internal/edge/policy_test.go::TestAdminProceduresPinnedSet"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: gateway.finance-rights-pinned-set
+    title: "Finance edge: The pinned set"
+    persona: admin
+    priority: P0
+    summary: "Finance edge: The pinned set (change finance-rights)"
+    entry_route: /
+    services: [gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the policy is read, and a principal with only admin and promotion.admin calls each of the five"
+      - "Then the set is exactly as listed and each call is refused without a call to the service"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/policy_test.go::TestAdminProceduresPinnedSet"
+        - "edge/gateway/internal/edge/finance_policy_test.go::TestFinanceCallsNeedTheirPermission"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gateway.kyc-user-rights-anonymous-call
     title: "Anonymous call to an admin-only RPC"
     persona: admin

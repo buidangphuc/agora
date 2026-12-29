@@ -98,6 +98,121 @@ features:
     status: automated
     covered_by: "admin/finance_team.feature::Finance team: Rejects a payout"
 
+  - id: payment.finance-rights-each-permission
+    title: "Finance rights: Each permission opens its own calls"
+    persona: admin
+    priority: P0
+    summary: "Finance rights: Each permission opens its own calls (change finance-rights)"
+    entry_route: /admin/payouts
+    services: [payment]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member holding exactly one of the eight permissions, a principal with only admin and promotion.admin, and a service with all eight names call each of the calls"
+      - "Then the member gets the calls of that permission and is refused on all others, and the other two are refused on all"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/finance_rights_test.go::TestEachFinancePermissionOpensItsOwnCalls"
+        - "contexts/growth/promotion/internal/rpc/xu_test.go::TestXuLiabilityNeedsXuView"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.finance-rights-view-does-not-decide
+    title: "Finance rights: A view does not decide"
+    persona: admin
+    priority: P0
+    summary: "Finance rights: A view does not decide (change finance-rights)"
+    entry_route: /admin/payouts
+    services: [payment]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member with payout.view only resolves a payout, and one with refund.view only resolves a refund"
+      - "Then both are refused, nothing changes and no audit entry is written"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/finance_rights_test.go::TestAViewPermissionDecidesNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.finance-rights-decision-audited
+    title: "Finance rights: Every decision is audited"
+    persona: admin
+    priority: P0
+    summary: "Finance rights: Every decision is audited (change finance-rights)"
+    entry_route: /admin/payouts
+    services: [payment]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member resolves a payout, resolves a provider refund and refunds a payment, first with the audit store down and then up"
+      - "Then each call is UNAVAILABLE and changes nothing, and then writes exactly one audit entry before the change"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/finance_rights_test.go::TestEveryFinanceDecisionIsAuditedFirst"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.finance-rights-member-who-sells
+    title: "Finance rights: A member who also sells the order"
+    persona: admin
+    priority: P0
+    summary: "Finance rights: A member who also sells the order (change finance-rights)"
+    entry_route: /admin/payments
+    services: [payment]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a person with payment.refund who is the seller of the order refunds it, and a seller without the permission refunds an own order"
+      - "Then the first refund is audited and the second is not"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/finance_rights_test.go::TestARefundOfAMemberWhoSellsIsAudited"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.finance-rights-service-path
+    title: "Finance rights: The service path"
+    persona: admin
+    priority: P0
+    summary: "Finance rights: The service path (change finance-rights)"
+    entry_route: /admin/payouts
+    services: [payment]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a service with payment:write resolves a payout, and resolves one of a banned seller with release_banned"
+      - "Then the first succeeds and the second is refused"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/finance_rights_test.go::TestTheServiceStillResolvesAPayout"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.finance-rights-history-masked
+    title: "Finance rights: The history hides the account"
+    persona: admin
+    priority: P0
+    summary: "Finance rights: The history hides the account (change finance-rights)"
+    entry_route: /admin/payouts
+    services: [payment]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member with payout.view and the seller read the payout history that holds a pending and a completed payout"
+      - "Then the member sees the full account number only on the pending one, and the seller on both"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/finance_rights_test.go::TestThePayoutHistoryIsMaskedForStaff"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: payment.payout-hold-from-sale-to-payout
     title: "Payout hold: From the sale to the payout"
     persona: seller
