@@ -15,6 +15,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store/storetest"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 type handlerAuditCall struct {
@@ -72,7 +73,9 @@ func updReq(status listingv1.ListingStatus) *listingv1.UpdateListingRequest {
 	}}
 }
 
-func adminCtx() context.Context { return typedCtx("admin-1", "user", "listing.write", "admin") }
+func adminCtx() context.Context {
+	return typedCtx("admin-1", "user", "listing.write", "admin", staffperm.ModerationView, staffperm.ModerationDecide)
+}
 func ownerCtx() context.Context { return typedCtx("seller-a", "user", "listing.write") }
 func otherCtx() context.Context { return typedCtx("seller-b", "user", "listing.write") }
 
@@ -84,60 +87,6 @@ func assertUnchanged(ctx context.Context, t *testing.T, f *auditHandlerFixture) 
 	}
 	if n := len(f.txw.Rows()); n != 0 {
 		t.Fatalf("no ListingChanged outbox row may be written, got %d", n)
-	}
-}
-
-// Scenario: Listing audit: Admin update writes one audit event.
-func TestUpdateListingAdminWritesAuditBeforeChange(t *testing.T) {
-	f := newAuditHandlerFixture(t)
-	if _, err := f.h.UpdateListing(adminCtx(), updReq(listingv1.ListingStatus_LISTING_STATUS_REJECTED)); err != nil {
-		t.Fatalf("UpdateListing: %v", err)
-	}
-	l, _ := f.repo.Get(t.Context(), "L-1")
-	if l.Status != "published" {
-		t.Fatalf("stored status = %q, want published (admin cannot set status)", l.Status)
-	}
-	if len(f.audit.calls) != 1 {
-		t.Fatalf("audit calls = %d, want 1", len(f.audit.calls))
-	}
-	c := f.audit.calls[0]
-	if c.kind != "update" || c.actor != "admin-1" || c.listing != "L-1" || c.seller != "seller-a" || c.status != "published" {
-		t.Errorf("audit call = %+v", c)
-	}
-	if c.storedTitle != "orig" {
-		t.Errorf("audit must be written before the change; title at audit time = %q", c.storedTitle)
-	}
-}
-
-// Scenario: Listing audit: Update without a status records the stored status.
-func TestUpdateListingAdminAuditStatusFallsBackToStored(t *testing.T) {
-	f := newAuditHandlerFixture(t)
-	if _, err := f.h.UpdateListing(adminCtx(), updReq(listingv1.ListingStatus_LISTING_STATUS_UNSPECIFIED)); err != nil {
-		t.Fatalf("UpdateListing: %v", err)
-	}
-	if len(f.audit.calls) != 1 || f.audit.calls[0].status != "published" {
-		t.Fatalf("audit calls = %+v, want 1 with status published", f.audit.calls)
-	}
-}
-
-// Scenario: Listing audit: Audit down refuses the admin update.
-func TestUpdateListingAdminAuditDownUnavailableNoChange(t *testing.T) {
-	for name, aerr := range map[string]error{
-		"error":    errors.New("secret upstream detail"),
-		"deadline": context.DeadlineExceeded,
-	} {
-		t.Run(name, func(t *testing.T) {
-			f := newAuditHandlerFixture(t)
-			f.audit.err = aerr
-			_, err := f.h.UpdateListing(adminCtx(), updReq(listingv1.ListingStatus_LISTING_STATUS_REJECTED))
-			if status.Code(err) != codes.Unavailable {
-				t.Fatalf("code = %v, want Unavailable (%v)", status.Code(err), err)
-			}
-			if got := status.Convert(err).Message(); got != auditx.Message {
-				t.Errorf("message = %q, want %q", got, auditx.Message)
-			}
-			assertUnchanged(t.Context(), t, f)
-		})
 	}
 }
 
@@ -175,48 +124,6 @@ func TestUpdateListingMissingScopeNoAudit(t *testing.T) {
 	}
 	if len(f.audit.calls) != 0 {
 		t.Fatalf("audit calls = %+v, want none", f.audit.calls)
-	}
-}
-
-// Scenario: Listing audit: Admin delete writes one audit event.
-func TestDeleteListingAdminWritesAuditBeforeChange(t *testing.T) {
-	f := newAuditHandlerFixture(t)
-	if _, err := f.h.DeleteListing(adminCtx(), &listingv1.DeleteListingRequest{Id: "L-1"}); err != nil {
-		t.Fatalf("DeleteListing: %v", err)
-	}
-	if _, err := f.repo.Get(t.Context(), "L-1"); !errors.Is(err, store.ErrNotFound) {
-		t.Fatalf("listing must be deleted, got %v", err)
-	}
-	if len(f.audit.calls) != 1 {
-		t.Fatalf("audit calls = %d, want 1", len(f.audit.calls))
-	}
-	c := f.audit.calls[0]
-	if c.kind != "delete" || c.actor != "admin-1" || c.listing != "L-1" || c.seller != "seller-a" {
-		t.Errorf("audit call = %+v", c)
-	}
-	if !c.existed {
-		t.Error("audit must be written before the listing is deleted")
-	}
-}
-
-// Scenario: Domain SDK: An admin delete is refused when audit is down.
-func TestAdminDeleteAuditDownUnavailableNoChange(t *testing.T) {
-	for name, aerr := range map[string]error{
-		"error":    errors.New("secret upstream detail"),
-		"deadline": context.DeadlineExceeded,
-	} {
-		t.Run(name, func(t *testing.T) {
-			f := newAuditHandlerFixture(t)
-			f.audit.err = aerr
-			_, err := f.h.DeleteListing(adminCtx(), &listingv1.DeleteListingRequest{Id: "L-1"})
-			if status.Code(err) != codes.Unavailable {
-				t.Fatalf("code = %v, want Unavailable (%v)", status.Code(err), err)
-			}
-			if got := status.Convert(err).Message(); got != auditx.Message {
-				t.Errorf("message = %q, want %q", got, auditx.Message)
-			}
-			assertUnchanged(t.Context(), t, f)
-		})
 	}
 }
 
@@ -273,32 +180,17 @@ func TestOwnerUpdateIndependentOfAudit(t *testing.T) {
 
 // Scenario: Domain SDK: The audit failure message hides the cause.
 func TestAuditFailureHidesCause(t *testing.T) {
-	cause := errors.New("dial tcp 10.0.0.7:50051: connect: connection refused")
-	calls := map[string]func(f *auditHandlerFixture) error{
-		"admin update": func(f *auditHandlerFixture) error {
-			_, err := f.h.UpdateListing(adminCtx(), updReq(listingv1.ListingStatus_LISTING_STATUS_REJECTED))
-			return err
-		},
-		"admin delete": func(f *auditHandlerFixture) error {
-			_, err := f.h.DeleteListing(adminCtx(), &listingv1.DeleteListingRequest{Id: "L-1"})
-			return err
-		},
+	f := newMHFixture()
+	f.audit.err = errors.New("dial tcp 10.0.0.7:50051: connect: connection refused")
+	_, err := f.h.ModerateListing(adminCtx(), modReq("L-1", decApprove, 0, ""))
+	st := status.Convert(err)
+	if st.Code() != codes.Unavailable || st.Message() != "audit trail unavailable" {
+		t.Fatalf("got %v %q, want Unavailable %q", st.Code(), st.Message(), "audit trail unavailable")
 	}
-	for name, call := range calls {
-		t.Run(name, func(t *testing.T) {
-			f := newAuditHandlerFixture(t)
-			f.audit.err = cause
-			err := call(f)
-			st := status.Convert(err)
-			if st.Code() != codes.Unavailable || st.Message() != "audit trail unavailable" {
-				t.Fatalf("got %v %q, want Unavailable %q", st.Code(), st.Message(), "audit trail unavailable")
-			}
-			if strings.Contains(err.Error(), "10.0.0.7") || strings.Contains(err.Error(), "refused") {
-				t.Errorf("error text leaks the cause: %q", err.Error())
-			}
-			assertUnchanged(t.Context(), t, f)
-		})
+	if strings.Contains(err.Error(), "10.0.0.7") || strings.Contains(err.Error(), "refused") {
+		t.Errorf("error text leaks the cause: %q", err.Error())
 	}
+	f.assertUnchanged(t.Context(), t, "L-1", "pending_review")
 }
 
 // Scenario: Listing audit: Non-owner without admin is refused and unaudited while audit is down.

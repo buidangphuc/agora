@@ -51,7 +51,7 @@ func TestCreateListingVariantPriceMaximum(t *testing.T) {
 }
 
 func TestUpdateListingVariantPriceMaximum(t *testing.T) {
-	for name, ctx := range map[string]context.Context{"owner": ownerCtx(), "admin": adminCtx()} {
+	for name, ctx := range map[string]context.Context{"owner": ownerCtx()} {
 		t.Run(name, func(t *testing.T) {
 			h, repo := variantHandler(5)
 			for _, over := range []*listingv1.UpdateListingRequest{

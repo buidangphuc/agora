@@ -117,7 +117,7 @@ func TestVariantOptionsRefused(t *testing.T) {
 			if n := countBySeller(t, repo); n != 0 {
 				t.Errorf("rows written = %d, want 0", n)
 			}
-			for caller, ctx := range map[string]context.Context{"owner": ownerCtx(), "admin": adminCtx()} {
+			for caller, ctx := range map[string]context.Context{"owner": ownerCtx()} {
 				h, repo := variantHandler(5)
 				edit := proto.Clone(l).(*listingv1.Listing)
 				edit.Id, edit.Title, edit.Variants[0].Id = "L-1", "changed", "V1"

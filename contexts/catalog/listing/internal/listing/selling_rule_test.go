@@ -53,7 +53,7 @@ func (r sellingRig) edit(t *testing.T, id string, change func(*store.Listing)) e
 	t.Helper()
 	l := r.stored(t, id)
 	change(&l)
-	_, err := r.listings.UpdateWithEvent(t.Context(), l, "owner-1", false, anyEvent)
+	_, err := r.listings.UpdateWithEvent(t.Context(), l, "owner-1", anyEvent)
 	return err
 }
 
@@ -150,7 +150,7 @@ func TestABanStillLocksAHeldListing(t *testing.T) {
 	if err := r.edit(t, id, func(l *store.Listing) { l.Title = "clean again" }); !errors.Is(err, listing.ErrStatusLocked) {
 		t.Errorf("edit = %v, want ErrStatusLocked", err)
 	}
-	if _, err := r.listings.DeleteWithEvent(t.Context(), id, "owner-1", false, anyEvent); !errors.Is(err, listing.ErrStatusLocked) {
+	if _, err := r.listings.DeleteWithEvent(t.Context(), id, "owner-1", anyEvent); !errors.Is(err, listing.ErrStatusLocked) {
 		t.Errorf("delete = %v, want ErrStatusLocked", err)
 	}
 	if got := r.offer(t, id, 2000); got != store.OfferLocked {
@@ -175,7 +175,7 @@ func TestADeleteThatRacesABanIsRefused(t *testing.T) {
 	}
 
 	late := listing.NewListingServiceWithOutbox(staleRead{r.repo, seen}, r.writer)
-	if _, err := late.DeleteWithEvent(t.Context(), id, "owner-1", false, anyEvent); !errors.Is(err, store.ErrStatusChanged) {
+	if _, err := late.DeleteWithEvent(t.Context(), id, "owner-1", anyEvent); !errors.Is(err, store.ErrStatusChanged) {
 		t.Errorf("delete = %v, want ErrStatusChanged", err)
 	}
 	if got := r.stored(t, id).Status; got != "held" {

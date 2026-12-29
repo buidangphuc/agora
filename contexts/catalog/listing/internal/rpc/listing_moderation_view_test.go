@@ -91,7 +91,7 @@ func TestGetListingOwnerSeesServerOnlyStatuses(t *testing.T) {
 func TestGetListingAdminSeesFlags(t *testing.T) {
 	f := newModFixture(modListing("L-pend", "pending_review"))
 	for name, ctx := range map[string]context.Context{
-		"admin":   typedCtx("admin-1", "user", "listing.read", "admin"),
+		"admin":   typedCtx("admin-1", "user", "listing.read", "admin", "moderation.view"),
 		"service": typedCtx("service-promotion", "service", "listing.read"),
 	} {
 		l := f.get(ctx, t, "L-pend")

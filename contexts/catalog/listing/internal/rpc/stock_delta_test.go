@@ -2,7 +2,6 @@ package rpc_test
 
 import (
 	"context"
-	"errors"
 	"strings"
 	"testing"
 
@@ -108,30 +107,6 @@ func TestUpdateListingRemovingReservedVariantIsFailedPrecondition(t *testing.T) 
 	}
 	if got, _ := repo.Get(t.Context(), "L-1"); len(got.Variants) != 2 {
 		t.Fatalf("variants = %+v, want both kept", got.Variants)
-	}
-}
-
-// Scenario: An admin stock edit is audited with the delta
-func TestAdminUpdateListingAuditCarriesStockDelta(t *testing.T) {
-	a := &metaAudit{}
-	h, repo := stockHandler(t, a)
-	if _, err := h.UpdateListing(adminCtx(), deltaReq(-2)); err != nil {
-		t.Fatalf("UpdateListing: %v", err)
-	}
-	if len(a.events) != 1 || a.events[0].Action != "listing.admin_update" || a.events[0].Metadata["stock_delta"] != "-2" {
-		t.Fatalf("audit events = %+v, want one listing.admin_update with stock_delta -2", a.events)
-	}
-	if got, _ := repo.Get(t.Context(), "L-1"); got.Stock != 5 {
-		t.Fatalf("stock = %d, want 5", got.Stock)
-	}
-
-	a.err = errors.New("audit down")
-	_, err := h.UpdateListing(adminCtx(), deltaReq(-2))
-	if status.Code(err) != codes.Unavailable {
-		t.Fatalf("audit down: code = %v, want Unavailable", status.Code(err))
-	}
-	if got, _ := repo.Get(t.Context(), "L-1"); got.Stock != 5 {
-		t.Fatalf("stock after refused admin edit = %d, want 5", got.Stock)
 	}
 }
 
@@ -242,11 +217,6 @@ func TestUpdateListingFieldBounds(t *testing.T) {
 	badTitle.Listing.Title = " "
 	if _, err := h.UpdateListing(ownerCtx(), badTitle); status.Code(err) != codes.InvalidArgument {
 		t.Fatalf("empty title: code = %v (%v), want InvalidArgument", status.Code(err), err)
-	}
-	adminBad := deltaReq(0)
-	adminBad.Listing.Price = -5
-	if _, err := h.UpdateListing(adminCtx(), adminBad); status.Code(err) != codes.InvalidArgument {
-		t.Fatalf("admin price -5: code = %v (%v), want InvalidArgument", status.Code(err), err)
 	}
 	got, _ := repo.Get(t.Context(), "L-1")
 	if got.Title != "orig" || got.Price != 100 {

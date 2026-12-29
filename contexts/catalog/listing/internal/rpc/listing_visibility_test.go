@@ -40,7 +40,7 @@ func TestGetListingVisibility(t *testing.T) {
 	anon := typedCtx("anonymous", "anonymous", "listing.read")
 	otherSeller := typedCtx("seller-b", "user", "listing.read", "listing.write")
 	owner := typedCtx("seller-a", "user", "listing.read", "listing.write")
-	admin := typedCtx("admin-1", "user", "listing.read", "admin")
+	admin := typedCtx("admin-1", "user", "listing.read", "admin", "moderation.view")
 	svc := typedCtx("service-promotion", "service", "listing.read")
 
 	get := func(ctx context.Context, id string) error {
@@ -78,7 +78,7 @@ func TestListListingsVisibility(t *testing.T) {
 	h, _, _, _ := visFixture(t)
 	anon := typedCtx("anonymous", "anonymous", "listing.read")
 	buyer := typedCtx("buyer-1", "user", "listing.read")
-	admin := typedCtx("admin-1", "user", "listing.read", "admin")
+	admin := typedCtx("admin-1", "user", "listing.read", "admin", "moderation.view")
 	svc := typedCtx("service-promotion", "service", "listing.read")
 
 	list := func(ctx context.Context, st string) (*listingv1.ListListingsResponse, error) {

@@ -8,7 +8,6 @@ import (
 	"errors"
 	"log/slog"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -245,28 +244,28 @@ func (s *ListingService) ensureMaySell(ctx context.Context, sellerID string, pub
 	return s.shops.Ensure(ctx, sellerID)
 }
 
-// Update replaces an existing listing. Only the owner (or an admin) may update
-// it; the stored owner is preserved. The handler emits ChangeType_UPDATED.
-func (s *ListingService) Update(ctx context.Context, l store.Listing, ownerID string, isAdmin bool) (store.Listing, error) {
+// Update replaces an existing listing. Only the owner may update it; the stored
+// owner is preserved. The handler emits ChangeType_UPDATED.
+func (s *ListingService) Update(ctx context.Context, l store.Listing, ownerID string) (store.Listing, error) {
 	existing, err := s.repo.Get(ctx, l.ID)
 	if err != nil {
 		return store.Listing{}, err
 	}
-	if existing.SellerID != ownerID && !isAdmin {
+	if existing.SellerID != ownerID {
 		return store.Listing{}, ErrForbidden
 	}
 	l.SellerID = existing.SellerID // owner is immutable
 	return s.repo.Update(ctx, l)
 }
 
-// Delete removes a listing the caller owns (or any, for admin). The handler
-// emits ChangeType_DELETED with the removed listing.
-func (s *ListingService) Delete(ctx context.Context, id, ownerID string, isAdmin bool) (store.Listing, error) {
+// Delete removes a listing the caller owns. The handler emits
+// ChangeType_DELETED with the removed listing.
+func (s *ListingService) Delete(ctx context.Context, id, ownerID string) (store.Listing, error) {
 	existing, err := s.repo.Get(ctx, id)
 	if err != nil {
 		return store.Listing{}, err
 	}
-	if existing.SellerID != ownerID && !isAdmin {
+	if existing.SellerID != ownerID {
 		return store.Listing{}, ErrForbidden
 	}
 	return s.repo.Delete(ctx, id)
@@ -305,14 +304,14 @@ func (s *ListingService) CreateWithEvent(ctx context.Context, l store.Listing, o
 	return s.tx.CreateCappedTx(ctx, l, limit, enqueue)
 }
 
-// UpdateWithEvent replaces an existing listing (owner or admin only) and records
-// its domain event in the same transaction. The stored owner is preserved.
-func (s *ListingService) UpdateWithEvent(ctx context.Context, l store.Listing, ownerID string, isAdmin bool, enqueue store.EnqueueFn) (store.Listing, error) {
+// UpdateWithEvent replaces an existing listing of the caller and records its
+// domain event in the same transaction. The stored owner is preserved.
+func (s *ListingService) UpdateWithEvent(ctx context.Context, l store.Listing, ownerID string, enqueue store.EnqueueFn) (store.Listing, error) {
 	existing, err := s.repo.Get(ctx, l.ID)
 	if err != nil {
 		return store.Listing{}, err
 	}
-	if existing.SellerID != ownerID && !isAdmin {
+	if existing.SellerID != ownerID {
 		return store.Listing{}, ErrForbidden
 	}
 	if err := validateUpdate(l); err != nil {
@@ -322,36 +321,11 @@ func (s *ListingService) UpdateWithEvent(ctx context.Context, l store.Listing, o
 	if err != nil {
 		return store.Listing{}, err
 	}
-	if isAdmin && isStaffLockedStatus(existing.Status) && (l.StockDelta != 0 || len(l.VariantStockDeltas) > 0) {
-		return store.Listing{}, ErrStatusLocked
-	}
-	if !isAdmin {
-		if err := s.resolveSellerUpdate(ctx, existing, &l); err != nil {
-			return store.Listing{}, err
-		}
+	if err := s.resolveSellerUpdate(ctx, existing, &l); err != nil {
+		return store.Listing{}, err
 	}
 	l.SellerID = existing.SellerID // owner is immutable
-	if !isAdmin {
-		return s.writeUpdate(ctx, l, enqueue)
-	}
-	// Admin cannot set status here: the stored status is kept and audited.
-	l.Status = existing.Status
-	l.LoadedStatus = existing.Status
-	l.LoadedUpdatedAt = existing.UpdatedAt
-	var updated store.Listing
-	ev := auditx.Event{
-		ActorID: ownerID, Action: auditx.ActionListingAdminUpdate, TargetType: auditx.TargetListing, TargetID: existing.ID,
-		Metadata: map[string]string{
-			"seller_id": existing.SellerID, "status": strings.ToLower(l.Status),
-			"stock_delta": strconv.FormatInt(int64(l.StockDelta), 10),
-		},
-	}
-	err = s.audit.Do(ctx, ev, func(ctx context.Context) error {
-		var werr error
-		updated, werr = s.writeUpdate(ctx, l, enqueue)
-		return werr
-	})
-	return updated, err
+	return s.writeUpdate(ctx, l, enqueue)
 }
 
 func (s *ListingService) writeUpdate(ctx context.Context, l store.Listing, enqueue store.EnqueueFn) (store.Listing, error) {
@@ -361,43 +335,23 @@ func (s *ListingService) writeUpdate(ctx context.Context, l store.Listing, enque
 	return s.tx.UpdateTx(ctx, l, enqueue)
 }
 
-// DeleteWithEvent removes a listing the caller owns (or any, for admin) and
-// records its domain event in the same transaction.
-func (s *ListingService) DeleteWithEvent(ctx context.Context, id, ownerID string, isAdmin bool, enqueue store.EnqueueFn) (store.Listing, error) {
+// DeleteWithEvent removes a listing the caller owns and records its domain event
+// in the same transaction.
+func (s *ListingService) DeleteWithEvent(ctx context.Context, id, ownerID string, enqueue store.EnqueueFn) (store.Listing, error) {
 	existing, err := s.repo.Get(ctx, id)
 	if err != nil {
 		return store.Listing{}, err
 	}
-	if existing.SellerID != ownerID && !isAdmin {
+	if existing.SellerID != ownerID {
 		return store.Listing{}, ErrForbidden
 	}
-	if !isAdmin && store.IsLockedStatus(existing.Status, existing.ModerationReasonCode) {
+	if store.IsLockedStatus(existing.Status, existing.ModerationReasonCode) {
 		return store.Listing{}, ErrStatusLocked
 	}
-	if !isAdmin {
-		if s.tx == nil {
-			return s.repo.Delete(ctx, id)
-		}
-		return s.tx.DeleteUnlockedTx(ctx, id, enqueue)
-	}
-	var deleted store.Listing
-	ev := auditx.Event{
-		ActorID: ownerID, Action: auditx.ActionListingAdminDelete, TargetType: auditx.TargetListing, TargetID: existing.ID,
-		Metadata: map[string]string{"seller_id": existing.SellerID},
-	}
-	err = s.audit.Do(ctx, ev, func(ctx context.Context) error {
-		var werr error
-		deleted, werr = s.writeDelete(ctx, id, enqueue)
-		return werr
-	})
-	return deleted, err
-}
-
-func (s *ListingService) writeDelete(ctx context.Context, id string, enqueue store.EnqueueFn) (store.Listing, error) {
 	if s.tx == nil {
 		return s.repo.Delete(ctx, id)
 	}
-	return s.tx.DeleteTx(ctx, id, enqueue)
+	return s.tx.DeleteUnlockedTx(ctx, id, enqueue)
 }
 
 // ReleaseStock releases the reservation reservationID: the quantity STORED on it
@@ -456,11 +410,6 @@ func createStatus(requested string) string {
 		return r
 	}
 	return "draft"
-}
-
-func isStaffLockedStatus(st string) bool {
-	st = strings.ToLower(st)
-	return st == "banned" || st == "held"
 }
 
 // resolveSellerUpdate decides the status of a seller write (the server owns

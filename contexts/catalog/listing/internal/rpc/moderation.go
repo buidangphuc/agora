@@ -13,6 +13,7 @@ import (
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 const maxModerationNoteChars = 500
@@ -37,9 +38,17 @@ func decisionFromWire(d listingv1.ModerationDecision) (listing.ModerationDecisio
 	return "", false
 }
 
-// ModerateListing applies an admin decision (admin only, audited first).
+func requireStaff(ctx context.Context, permission string) error {
+	if _, err := auth.RequireUser(ctx); err != nil {
+		return err
+	}
+	_, err := auth.RequireScopes(ctx, permission)
+	return err
+}
+
+// ModerateListing applies a moderation decision (moderation.decide, audited first).
 func (h *ListingHandler) ModerateListing(ctx context.Context, req *listingv1.ModerateListingRequest) (*listingv1.ModerateListingResponse, error) {
-	if _, err := auth.RequireScopes(ctx, "admin"); err != nil {
+	if err := requireStaff(ctx, staffperm.ModerationDecide); err != nil {
 		return nil, err
 	}
 	dec, ok := decisionFromWire(req.GetDecision())
@@ -55,7 +64,7 @@ func (h *ListingHandler) ModerateListing(ctx context.Context, req *listingv1.Mod
 	case utf8.RuneCountInString(req.GetNote()) > maxModerationNoteChars:
 		return nil, status.Error(codes.InvalidArgument, "note exceeds 500 characters")
 	}
-	actor, _ := principalOwner(ctx)
+	actor := principalOwner(ctx)
 	l, err := h.svc.ModerateListing(ctx, listing.ModerateInput{
 		ListingID: req.GetListingId(), Decision: dec, ReasonCode: enumtext.Of(req.GetReason()), Note: req.GetNote(),
 	}, actor, h.enqueueListingChanged(ctx, listingv1.ChangeType_CHANGE_TYPE_UPDATED))
@@ -65,9 +74,9 @@ func (h *ListingHandler) ModerateListing(ctx context.Context, req *listingv1.Mod
 	return &listingv1.ModerateListingResponse{Listing: toWireFor(ctx, l)}, nil
 }
 
-// ListModerationQueue lists pending_review listings, oldest first (admin only, not audited).
+// ListModerationQueue lists pending_review listings, oldest first (moderation.view, not audited).
 func (h *ListingHandler) ListModerationQueue(ctx context.Context, req *listingv1.ListModerationQueueRequest) (*listingv1.ListModerationQueueResponse, error) {
-	if _, err := auth.RequireScopes(ctx, "admin"); err != nil {
+	if err := requireStaff(ctx, staffperm.ModerationView); err != nil {
 		return nil, err
 	}
 	var cursor string

@@ -406,7 +406,14 @@ type auditDuring func(context.Context) error
 
 func (f auditDuring) WriteAuditEvent(ctx context.Context, _ auditx.Event) error { return f(ctx) }
 
-func TestAdminUpdateRacingABanOrASellerHoldKeepsTheLockedStatus_Postgres(t *testing.T) {
+type matchDuring func()
+
+func (f matchDuring) Match(string) []string {
+	f()
+	return nil
+}
+
+func TestOwnerUpdateRacingABanOrASellerHoldKeepsTheLockedStatus_Postgres(t *testing.T) {
 	for want, lock := range map[string]func(context.Context, *store.PgTxWriter, store.Listing) error{
 		"banned": func(ctx context.Context, w *store.PgTxWriter, l store.Listing) error {
 			_, err := w.ModerateTx(ctx, l.ID, l.Status, l.UpdatedAt, store.ModerationUpdate{
@@ -429,16 +436,20 @@ func TestAdminUpdateRacingABanOrASellerHoldKeepsTheLockedStatus_Postgres(t *test
 				t.Fatal(err)
 			}
 			svc := listing.NewListingServiceWithOutbox(repo, w).
-				WithAudit(auditx.NewGate(auditDuring(func(ctx context.Context) error { return lock(ctx, w, loaded) }), nil))
+				WithScreener(matchDuring(func() {
+					if err := lock(ctx, w, loaded); err != nil {
+						t.Errorf("lock: %v", err)
+					}
+				}), nil)
 
 			var announced []string
-			edit := store.Listing{ID: "L1", Title: "admin edit", Currency: "VND", Price: 100}
-			_, err = svc.UpdateWithEvent(ctx, edit, "admin-1", true, func(l store.Listing) (store.OutboxRow, error) {
+			edit := store.Listing{ID: "L1", Title: "owner edit", Currency: "VND", Price: 100}
+			_, err = svc.UpdateWithEvent(ctx, edit, "seller-a", func(l store.Listing) (store.OutboxRow, error) {
 				announced = append(announced, l.Status)
 				return modEv(l.ID)(l)
 			})
 			if !errors.Is(err, store.ErrStatusChanged) {
-				t.Errorf("admin update = %v, want ErrStatusChanged", err)
+				t.Errorf("owner update = %v, want ErrStatusChanged", err)
 			}
 			got, err := repo.Get(ctx, "L1")
 			if err != nil {

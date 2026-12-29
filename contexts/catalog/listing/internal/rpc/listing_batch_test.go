@@ -91,7 +91,7 @@ func TestBatchGetListingsOwnerAndStaff(t *testing.T) {
 		t.Errorf("owner moderation = %v, want reason and note without screen flags", m)
 	}
 	for name, ctx := range map[string]context.Context{
-		"admin":   typedCtx("admin-1", "user", "listing.read", "admin"),
+		"admin":   typedCtx("admin-1", "user", "listing.read", "admin", "moderation.view"),
 		"service": typedCtx("service-ai", "service", "listing.read"),
 	} {
 		res, err := h.BatchGetListings(ctx, req)

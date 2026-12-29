@@ -57,7 +57,7 @@ func TestListingService(t *testing.T) {
 
 		// Update as owner
 		got.Title = "iPhone 15 Pro Max"
-		updated, err := svc.Update(ctx, got, "seller_1", false)
+		updated, err := svc.Update(ctx, got, "seller_1")
 		if err != nil {
 			t.Fatalf("unexpected error updating listing: %v", err)
 		}
@@ -65,30 +65,20 @@ func TestListingService(t *testing.T) {
 			t.Errorf("expected iPhone 15 Pro Max, got %s", updated.Title)
 		}
 
-		// Update as non-owner without admin fails
-		_, err = svc.Update(ctx, got, "another_seller", false)
+		// Update as non-owner fails
+		_, err = svc.Update(ctx, got, "another_seller")
 		if !errors.Is(err, listing.ErrForbidden) {
 			t.Errorf("expected ErrForbidden when non-owner updates, got %v", err)
 		}
 
-		// Update as admin succeeds
-		got.Title = "iPhone 15 Pro Max (Admin Edited)"
-		adminUpdated, err := svc.Update(ctx, got, "another_seller", true)
-		if err != nil {
-			t.Fatalf("unexpected error admin updating: %v", err)
-		}
-		if adminUpdated.Title != "iPhone 15 Pro Max (Admin Edited)" {
-			t.Errorf("expected admin edited title")
-		}
-
 		// Delete non-owner fails
-		_, err = svc.Delete(ctx, created.ID, "another_seller", false)
+		_, err = svc.Delete(ctx, created.ID, "another_seller")
 		if !errors.Is(err, listing.ErrForbidden) {
 			t.Errorf("expected ErrForbidden when non-owner deletes")
 		}
 
 		// Delete as owner succeeds
-		deleted, err := svc.Delete(ctx, created.ID, "seller_1", false)
+		deleted, err := svc.Delete(ctx, created.ID, "seller_1")
 		if err != nil {
 			t.Fatalf("unexpected error deleting: %v", err)
 		}
@@ -213,9 +203,9 @@ func (o orderTx) UpdateTx(ctx context.Context, l store.Listing, ev store.Enqueue
 	return o.InMemoryTxWriter.UpdateTx(ctx, l, ev)
 }
 
-func (o orderTx) DeleteTx(ctx context.Context, id string, ev store.EnqueueFn) (store.Listing, error) {
+func (o orderTx) DeleteUnlockedTx(ctx context.Context, id string, ev store.EnqueueFn) (store.Listing, error) {
 	*o.log = append(*o.log, "change")
-	return o.InMemoryTxWriter.DeleteTx(ctx, id, ev)
+	return o.InMemoryTxWriter.DeleteUnlockedTx(ctx, id, ev)
 }
 
 type auditFixture struct {
@@ -242,149 +232,20 @@ func enq(l store.Listing) (store.OutboxRow, error) {
 	return store.OutboxRow{EventID: "e-" + l.ID, AggregateID: l.ID, EventType: "test"}, nil
 }
 
-// Scenario: Listing audit: Audit is written before the change.
-func TestUpdateWithEventAuditPrecedesUpdate(t *testing.T) {
-	f := newAuditFixture(t)
-	// The request tries to claim another owner; the event must carry the stored one.
-	_, err := f.svc.UpdateWithEvent(context.Background(),
-		store.Listing{ID: "L-1", Title: "new", Status: "rejected", SellerID: "forged", Price: 100}, "admin-1", true, enq)
-	if err != nil {
-		t.Fatalf("UpdateWithEvent: %v", err)
-	}
-	if got := *f.log; len(got) != 2 || got[0] != "audit" || got[1] != "change" {
-		t.Fatalf("order = %v, want [audit change]", got)
-	}
-	want := auditCall{"update", "admin-1", "L-1", "seller-1", "published"}
-	if len(f.audit.calls) != 1 || f.audit.calls[0] != want {
-		t.Fatalf("audit calls = %+v, want [%+v]", f.audit.calls, want)
-	}
-}
-
-// Scenario: Listing audit: Admin who owns the listing is audited.
-func TestUpdateWithEventAdminOwnerIsAudited(t *testing.T) {
-	f := newAuditFixture(t)
-	if _, err := f.svc.UpdateWithEvent(context.Background(),
-		store.Listing{ID: "L-1", Title: "mine", Status: "published", Price: 100}, "seller-1", true, enq); err != nil {
-		t.Fatalf("UpdateWithEvent: %v", err)
-	}
-	if len(f.audit.calls) != 1 || f.audit.calls[0].kind != "update" || f.audit.calls[0].seller != "seller-1" || f.audit.calls[0].actor != "seller-1" {
-		t.Fatalf("audit calls = %+v, want 1 update with seller_id seller-1", f.audit.calls)
-	}
-}
-
-// Scenario: Listing audit: Admin who owns the listing is refused while audit is down.
-func TestDeleteWithEventAdminOwnerAuditDownUnavailable(t *testing.T) {
-	f := newAuditFixture(t)
-	f.audit.err = errors.New("audit down")
-	_, err := f.svc.DeleteWithEvent(context.Background(), "L-1", "seller-1", true, enq)
-	requireAuditUnavailable(t, err)
-	if _, err := f.repo.Get(context.Background(), "L-1"); err != nil {
-		t.Fatalf("listing must still exist: %v", err)
-	}
-	if len(f.txw.Rows()) != 0 {
-		t.Fatal("no outbox row may be written")
-	}
-}
-
-// Scenario: Listing audit: Audit down refuses the admin update (service half, error and deadline).
-func TestUpdateWithEventAuditErrorLeavesListingUnchanged(t *testing.T) {
-	for name, aerr := range map[string]error{"error": errors.New("audit down"), "deadline": context.DeadlineExceeded} {
-		t.Run(name, func(t *testing.T) {
-			f := newAuditFixture(t)
-			f.audit.err = aerr
-			_, err := f.svc.UpdateWithEvent(context.Background(),
-				store.Listing{ID: "L-1", Title: "new", Status: "rejected", Price: 100}, "admin-1", true, enq)
-			requireAuditUnavailable(t, err)
-			got, _ := f.repo.Get(context.Background(), "L-1")
-			if got.Title != "orig" || got.Status != "published" {
-				t.Fatalf("listing changed: %+v", got)
-			}
-			if len(f.txw.Rows()) != 0 {
-				t.Fatal("no outbox row may be written")
-			}
-		})
-	}
-}
-
-// Scenario: Listing audit: Unknown listing writes no audit event.
-func TestUpdateWithEventNotFoundNoAudit(t *testing.T) {
-	f := newAuditFixture(t)
-	_, err := f.svc.UpdateWithEvent(context.Background(), store.Listing{ID: "nope"}, "admin-1", true, enq)
-	if !errors.Is(err, store.ErrNotFound) {
-		t.Fatalf("err = %v, want ErrNotFound", err)
-	}
-	if len(f.audit.calls) != 0 {
-		t.Fatalf("audit calls = %+v, want none", f.audit.calls)
-	}
-}
-
-// Scenario: Listing audit: Unknown listing on delete writes no audit event.
-func TestDeleteWithEventNotFoundNoAudit(t *testing.T) {
-	f := newAuditFixture(t)
-	_, err := f.svc.DeleteWithEvent(context.Background(), "nope", "admin-1", true, enq)
-	if !errors.Is(err, store.ErrNotFound) {
-		t.Fatalf("err = %v, want ErrNotFound", err)
-	}
-	if len(f.audit.calls) != 0 {
-		t.Fatalf("audit calls = %+v, want none", f.audit.calls)
-	}
-}
-
-// Scenario: Listing audit: Update failure after audit keeps the audit row.
-func TestUpdateWithEventRepoFailureAfterAudit(t *testing.T) {
-	f := newAuditFixture(t)
-	f.txw.FailWrite = true
-	_, err := f.svc.UpdateWithEvent(context.Background(), store.Listing{ID: "L-1", Title: "new", Price: 100}, "admin-1", true, enq)
-	if err == nil || isAuditUnavailable(err) {
-		t.Fatalf("err = %v, want the repository failure (not the audit trail refusal)", err)
-	}
-	if len(f.audit.calls) != 1 {
-		t.Fatalf("audit calls = %d, want 1 (already written, not retracted)", len(f.audit.calls))
-	}
-}
-
-// Scenario: Listing audit: Delete failure after audit keeps the audit row.
-func TestDeleteWithEventRepoFailureAfterAudit(t *testing.T) {
-	f := newAuditFixture(t)
-	f.txw.FailWrite = true
-	_, err := f.svc.DeleteWithEvent(context.Background(), "L-1", "admin-1", true, enq)
-	if err == nil || isAuditUnavailable(err) {
-		t.Fatalf("err = %v, want the repository failure (not the audit trail refusal)", err)
-	}
-	if len(f.audit.calls) != 1 || f.audit.calls[0].kind != "delete" || f.audit.calls[0].seller != "seller-1" {
-		t.Fatalf("audit calls = %+v, want 1 delete with seller_id seller-1", f.audit.calls)
-	}
-}
-
-// Scenario: Listing audit: Admin delete writes one audit event (service half: order + payload).
-func TestDeleteWithEventAdminAuditPrecedesDelete(t *testing.T) {
-	f := newAuditFixture(t)
-	if _, err := f.svc.DeleteWithEvent(context.Background(), "L-1", "admin-1", true, enq); err != nil {
-		t.Fatalf("DeleteWithEvent: %v", err)
-	}
-	if got := *f.log; len(got) != 2 || got[0] != "audit" || got[1] != "change" {
-		t.Fatalf("order = %v, want [audit change]", got)
-	}
-	want := auditCall{"delete", "admin-1", "L-1", "seller-1", ""}
-	if len(f.audit.calls) != 1 || f.audit.calls[0] != want {
-		t.Fatalf("audit calls = %+v, want [%+v]", f.audit.calls, want)
-	}
-}
-
 // Scenario: Listing audit: Owner update writes no audit event (service half; also non-owner non-admin).
 func TestWithEventNonAdminPathsMakeNoAuditCall(t *testing.T) {
 	f := newAuditFixture(t)
 	ctx := context.Background()
-	if _, err := f.svc.UpdateWithEvent(ctx, store.Listing{ID: "L-1", Title: "own", Price: 100}, "seller-1", false, enq); err != nil {
+	if _, err := f.svc.UpdateWithEvent(ctx, store.Listing{ID: "L-1", Title: "own", Price: 100}, "seller-1", enq); err != nil {
 		t.Fatalf("owner update: %v", err)
 	}
-	if _, err := f.svc.UpdateWithEvent(ctx, store.Listing{ID: "L-1", Title: "x", Price: 100}, "seller-2", false, enq); !errors.Is(err, listing.ErrForbidden) {
+	if _, err := f.svc.UpdateWithEvent(ctx, store.Listing{ID: "L-1", Title: "x", Price: 100}, "seller-2", enq); !errors.Is(err, listing.ErrForbidden) {
 		t.Fatalf("non-owner update err = %v, want ErrForbidden", err)
 	}
-	if _, err := f.svc.DeleteWithEvent(ctx, "L-1", "seller-2", false, enq); !errors.Is(err, listing.ErrForbidden) {
+	if _, err := f.svc.DeleteWithEvent(ctx, "L-1", "seller-2", enq); !errors.Is(err, listing.ErrForbidden) {
 		t.Fatalf("non-owner delete err = %v, want ErrForbidden", err)
 	}
-	if _, err := f.svc.DeleteWithEvent(ctx, "L-1", "seller-1", false, enq); err != nil {
+	if _, err := f.svc.DeleteWithEvent(ctx, "L-1", "seller-1", enq); err != nil {
 		t.Fatalf("owner delete: %v", err)
 	}
 	if len(f.audit.calls) != 0 {
@@ -408,7 +269,7 @@ func TestUpdateWithEventRejectedStaysUnpublished(t *testing.T) {
 	svc, repo := ownershipSvc("rejected")
 	_, _ = svc.UpdateWithEvent(context.Background(),
 		store.Listing{ID: "L-1", Title: "orig", Currency: "VND", Price: 100, Stock: 1, Status: "published"},
-		"seller-a", false, noEvent)
+		"seller-a", noEvent)
 	got, _ := repo.Get(context.Background(), "L-1")
 	if got.Status == "published" {
 		t.Fatalf("stored status = %q, a seller must not un-reject by sending published", got.Status)
@@ -422,7 +283,7 @@ func TestUpdateWithEventClientBannedIgnored(t *testing.T) {
 			svc, repo := ownershipSvc("published")
 			_, err := svc.UpdateWithEvent(context.Background(),
 				store.Listing{ID: "L-1", Title: "orig", Currency: "VND", Price: 100, Stock: 1, Status: st},
-				"seller-a", false, noEvent)
+				"seller-a", noEvent)
 			if err != nil {
 				t.Fatalf("UpdateWithEvent: %v", err)
 			}
@@ -441,7 +302,7 @@ func TestUpdateWithEventOmittedStatusKeepsStored(t *testing.T) {
 			svc, repo := ownershipSvc(stored)
 			_, err := svc.UpdateWithEvent(context.Background(),
 				store.Listing{ID: "L-1", Title: "orig", Currency: "VND", Price: 999, Stock: 1, Status: ""},
-				"seller-a", false, noEvent)
+				"seller-a", noEvent)
 			if err != nil {
 				t.Fatalf("UpdateWithEvent: %v", err)
 			}
@@ -475,7 +336,7 @@ func TestUpdateWithEventNonOwnerForbidden(t *testing.T) {
 	svc, repo := ownershipSvc("pending_review")
 	_, err := svc.UpdateWithEvent(context.Background(),
 		store.Listing{ID: "L-1", Title: "x", Currency: "VND", Stock: 1, Status: "published", Price: 100},
-		"seller-b", false, noEvent)
+		"seller-b", noEvent)
 	if !errors.Is(err, listing.ErrForbidden) {
 		t.Fatalf("err = %v, want ErrForbidden", err)
 	}
@@ -683,7 +544,7 @@ func fullUpdate(title, desc string, price int64, status string) store.Listing {
 // Scenario: Auto-screen: Price and stock edits do not re-screen.
 func TestUpdateWithEventNonContentEditNoScreen(t *testing.T) {
 	f := newScreenFixture(t, "published", allowAI())
-	_, err := f.svc.UpdateWithEvent(context.Background(), fullUpdate("orig", "desc", 555, "published"), "seller-a", false, noEvent)
+	_, err := f.svc.UpdateWithEvent(context.Background(), fullUpdate("orig", "desc", 555, "published"), "seller-a", noEvent)
 	if err != nil {
 		t.Fatalf("UpdateWithEvent: %v", err)
 	}
@@ -697,7 +558,7 @@ func TestUpdateWithEventNonContentEditNoScreen(t *testing.T) {
 func TestUpdateWithEventContentEditRescreens(t *testing.T) {
 	f := newScreenFixture(t, "published", allowAI())
 	var c capture
-	_, err := f.svc.UpdateWithEvent(context.Background(), fullUpdate("replica bag", "desc", 100, ""), "seller-a", false, c.enqueue)
+	_, err := f.svc.UpdateWithEvent(context.Background(), fullUpdate("replica bag", "desc", 100, ""), "seller-a", c.enqueue)
 	if err != nil {
 		t.Fatalf("UpdateWithEvent: %v", err)
 	}
@@ -713,7 +574,7 @@ func TestUpdateWithEventContentEditRescreens(t *testing.T) {
 func TestUpdateWithEventServerOnlyStatusContentEditRescreens(t *testing.T) {
 	t.Run("keyword", func(t *testing.T) {
 		f := newScreenFixture(t, "published", allowAI())
-		if _, err := f.svc.UpdateWithEvent(context.Background(), fullUpdate("orig", "a replica item", 100, "banned"), "seller-a", false, noEvent); err != nil {
+		if _, err := f.svc.UpdateWithEvent(context.Background(), fullUpdate("orig", "a replica item", 100, "banned"), "seller-a", noEvent); err != nil {
 			t.Fatalf("UpdateWithEvent: %v", err)
 		}
 		if got := f.stored(t); got.Status != "pending_review" {
@@ -722,7 +583,7 @@ func TestUpdateWithEventServerOnlyStatusContentEditRescreens(t *testing.T) {
 	})
 	t.Run("ai runs once", func(t *testing.T) {
 		f := newScreenFixture(t, "published", &fakeAI{verdict: aiv1.ScreenVerdict_SCREEN_VERDICT_REVIEW, reasons: []listingv1.ModerationReason{listingv1.ModerationReason_MODERATION_REASON_PROHIBITED_ITEM}})
-		if _, err := f.svc.UpdateWithEvent(context.Background(), fullUpdate("orig", "new text", 100, "banned"), "seller-a", false, noEvent); err != nil {
+		if _, err := f.svc.UpdateWithEvent(context.Background(), fullUpdate("orig", "new text", 100, "banned"), "seller-a", noEvent); err != nil {
 			t.Fatalf("UpdateWithEvent: %v", err)
 		}
 		if got := f.stored(t); got.Status != "pending_review" || f.ai.calls != 1 {
@@ -734,7 +595,7 @@ func TestUpdateWithEventServerOnlyStatusContentEditRescreens(t *testing.T) {
 // Scenario: Auto-screen: Draft published later is screened at that moment.
 func TestUpdateWithEventDraftToPublishScreens(t *testing.T) {
 	f := newScreenFixture(t, "draft", allowAI())
-	if _, err := f.svc.UpdateWithEvent(context.Background(), fullUpdate("replica", "desc", 100, "published"), "seller-a", false, noEvent); err != nil {
+	if _, err := f.svc.UpdateWithEvent(context.Background(), fullUpdate("replica", "desc", 100, "published"), "seller-a", noEvent); err != nil {
 		t.Fatalf("UpdateWithEvent: %v", err)
 	}
 	if got := f.stored(t); got.Status != "pending_review" {
@@ -747,7 +608,7 @@ func TestUpdateWithEventRejectedGoesToPendingReview(t *testing.T) {
 	for _, sent := range []string{"published", "draft", ""} {
 		t.Run("sent="+sent, func(t *testing.T) {
 			f := newScreenFixture(t, "rejected", allowAI())
-			if _, err := f.svc.UpdateWithEvent(context.Background(), fullUpdate("orig", "desc", 100, sent), "seller-a", false, noEvent); err != nil {
+			if _, err := f.svc.UpdateWithEvent(context.Background(), fullUpdate("orig", "desc", 100, sent), "seller-a", noEvent); err != nil {
 				t.Fatalf("UpdateWithEvent: %v", err)
 			}
 			got := f.stored(t)
@@ -765,7 +626,7 @@ func TestUpdateWithEventRejectedGoesToPendingReview(t *testing.T) {
 func TestUpdateWithEventPublishedToDraft(t *testing.T) {
 	f := newScreenFixture(t, "published", allowAI())
 	var c capture
-	if _, err := f.svc.UpdateWithEvent(context.Background(), fullUpdate("orig", "desc", 100, "draft"), "seller-a", false, c.enqueue); err != nil {
+	if _, err := f.svc.UpdateWithEvent(context.Background(), fullUpdate("orig", "desc", 100, "draft"), "seller-a", c.enqueue); err != nil {
 		t.Fatalf("UpdateWithEvent: %v", err)
 	}
 	if got := f.stored(t); got.Status != "draft" {
@@ -781,7 +642,7 @@ func TestUpdateWithEventLockedStatusRefused(t *testing.T) {
 	for _, st := range []string{"banned", "held"} {
 		t.Run(st, func(t *testing.T) {
 			f := newScreenFixture(t, st, allowAI())
-			_, err := f.svc.UpdateWithEvent(context.Background(), fullUpdate("changed", "desc", 999, "published"), "seller-a", false, noEvent)
+			_, err := f.svc.UpdateWithEvent(context.Background(), fullUpdate("changed", "desc", 999, "published"), "seller-a", noEvent)
 			if !errors.Is(err, listing.ErrStatusLocked) {
 				t.Fatalf("err = %v, want ErrStatusLocked", err)
 			}
@@ -798,7 +659,7 @@ func TestDeleteWithEventLockedStatusRefused(t *testing.T) {
 	for _, st := range []string{"banned", "held"} {
 		t.Run(st, func(t *testing.T) {
 			f := newScreenFixture(t, st, allowAI())
-			_, err := f.svc.DeleteWithEvent(context.Background(), "L-1", "seller-a", false, noEvent)
+			_, err := f.svc.DeleteWithEvent(context.Background(), "L-1", "seller-a", noEvent)
 			if !errors.Is(err, listing.ErrStatusLocked) {
 				t.Fatalf("err = %v, want ErrStatusLocked", err)
 			}
@@ -824,52 +685,11 @@ func TestAdminOwnListingFollowsSellerPath(t *testing.T) {
 	}
 	upd := created
 	upd.Description = "other description"
-	if _, err := f.svc.UpdateWithEvent(context.Background(), upd, "admin-1", true, noEvent); err != nil {
+	if _, err := f.svc.UpdateWithEvent(context.Background(), upd, "admin-1", noEvent); err != nil {
 		t.Fatalf("UpdateWithEvent: %v", err)
 	}
-	if len(fa.calls) != 1 || fa.calls[0].kind != "update" {
-		t.Fatalf("audit calls = %+v, want exactly 1 update", fa.calls)
-	}
-}
-
-// Scenario: Status ownership: Admin content edit does not re-screen.
-func TestUpdateWithEventAdminEditNoScreen(t *testing.T) {
-	for _, title := range []string{"better title", "replica title"} {
-		t.Run(title, func(t *testing.T) {
-			f := newScreenFixture(t, "published", allowAI())
-			f.svc = f.svc.WithAudit(gateOf(&fakeAudit{log: new([]string)}))
-			if _, err := f.svc.UpdateWithEvent(context.Background(), fullUpdate(title, "desc", 100, ""), "admin-1", true, noEvent); err != nil {
-				t.Fatalf("UpdateWithEvent: %v", err)
-			}
-			got := f.stored(t)
-			if got.Title != title || got.Status != "published" || f.ai.calls != 0 {
-				t.Fatalf("title=%q status=%q ai=%d, want %q published 0", got.Title, got.Status, f.ai.calls, title)
-			}
-		})
-	}
-}
-
-// Scenario: Status ownership: Admin UpdateListing cannot set status (service side).
-func TestUpdateWithEventAdminCannotSetStatus(t *testing.T) {
-	for _, sent := range []string{"published", "draft", "banned", "pending_review"} {
-		t.Run("sent="+sent, func(t *testing.T) {
-			f := newScreenFixture(t, "rejected", allowAI())
-			fa := &fakeAudit{log: new([]string)}
-			f.svc = f.svc.WithAudit(gateOf(fa))
-			var c capture
-			if _, err := f.svc.UpdateWithEvent(context.Background(), fullUpdate("orig", "desc", 100, sent), "admin-1", true, c.enqueue); err != nil {
-				t.Fatalf("UpdateWithEvent: %v", err)
-			}
-			if len(fa.calls) != 1 || fa.calls[0].status != "rejected" {
-				t.Fatalf("audit calls = %+v, want 1 with status rejected", fa.calls)
-			}
-			if got := f.stored(t); got.Status != "rejected" {
-				t.Fatalf("status = %q, want rejected", got.Status)
-			}
-			if len(c.statuses) != 1 || c.statuses[0] != "rejected" {
-				t.Fatalf("event statuses = %v, want [rejected]", c.statuses)
-			}
-		})
+	if len(fa.calls) != 0 {
+		t.Fatalf("audit calls = %+v, want none", fa.calls)
 	}
 }
 

@@ -343,7 +343,7 @@ func TestProperty_StockIsSupplyMinusHeldReservations_Postgres(t *testing.T) {
 					rt.Skip("no listing deletion")
 				}
 				each("delete listing", model.removeListing(id), func(sys stockSystem) error {
-					_, err := sys.writer.DeleteTx(ctx, id, modEv(id))
+					_, err := sys.writer.DeleteUnlockedTx(ctx, id, modEv(id))
 					return err
 				})
 			},
