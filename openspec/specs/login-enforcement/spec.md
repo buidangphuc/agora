@@ -46,7 +46,7 @@
 
 ### Requirement: An expired suspension is lifted at login
 
-When a user whose status is `suspended` and whose `status_until` is at or before now logs in with the correct password, `Login` SHALL, in one transaction, set status `active` and clear reason and until with a conditional update (`status = 'suspended' AND status_until <= now`), enqueue exactly one `UserStatusChanged` with status `active`, previous status `suspended` and reason code `suspension_expired`, and then issue the session normally. When the conditional update changes 0 rows, `Login` SHALL NOT treat the suspension as lifted: it SHALL re-read the user and run the status gate again on the fresh status (proceed for `active` or `restricted`, refuse for `suspended` or `banned`). The lift SHALL NOT write an `audit` event. A suspension SHALL be lifted only at login.
+When a user whose status is `suspended` and whose `status_until` is at or before now logs in with the correct password, `Login` SHALL, in one transaction, set status `active` and clear reason and until with a conditional update (`status = 'suspended' AND status_until <= now`), enqueue exactly one `UserStatusChanged` with status `active`, previous status `suspended` and reason code `suspension_expired`, and then issue the session normally. When the conditional update changes 0 rows, `Login` SHALL NOT treat the suspension as lifted: it SHALL re-read the user and run the status gate again on the fresh status (proceed for `active` or `restricted`, refuse for `suspended` or `banned`). The lift SHALL NOT write an `audit` event. The session sweeper SHALL lift every expired suspension in the same way, without an audit event, once per sweep interval (1 hour); one user that fails SHALL NOT stop the others. `RefreshSession` SHALL NOT lift one.
 
 #### Scenario: Login enforcement: Expired suspension is lifted
 - **WHEN** a user suspended until 1 second ago logs in with the correct password
@@ -83,6 +83,21 @@ When a user whose status is `suspended` and whose `status_until` is at or before
 - **THEN** the call returns `PermissionDenied` and the status is still `banned`
 - **VERIFIED BY**: `identity` `internal/identity` `TestLoginBannedNeverLifted`
 
+#### Scenario: Login enforcement: The sweep lifts an expired suspension without a login
+- **WHEN** the sweeper runs for a user suspended until one second ago, a user suspended until later, and a user who was banned after the list was read, while the first user logs in at the same time
+- **THEN** the first user is active with exactly one `UserStatusChanged` with the reason `suspension_expired`, and the other two are unchanged
+- **VERIFIED BY**: `contexts/identity/identity/internal/store/suspension_sweep_pg_test.go` `TestLiftExpiredSuspensionsSweep`
+
+#### Scenario: Login enforcement: A user that fails does not stop the sweep
+- **WHEN** the lift of one of three due users fails
+- **THEN** the other two are lifted and the next sweep tries the failed one again
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/suspension_sweep_test.go` `TestLiftExpiredSuspensionsGoesOnAfterAFailure`
+
+#### Scenario: Login enforcement: A suspended seller is back after the sweep without a login
+- **WHEN** a seller is suspended for a few seconds and does not log in
+- **THEN** after the next sweep the listings of the seller are public again
+- **VERIFIED BY**: `contexts/catalog/listing/internal/events/identity_test.go` `TestUserStatusChangedActiveRestores`; `contexts/identity/identity/internal/app/run_test.go` `TestSuspensionSweepRunsAtStartAndAnnouncesTheActiveUser`; `contexts/catalog/listing/internal/store/seller_hold_test.go` `TestRestoreSellerListingsReturnsPriorStatus`
+
 ### Requirement: RefreshSession refuses suspended and banned users
 
 `AuthService.RefreshSession` SHALL, after the token resolves to a session and the owning user loads, return `PermissionDenied` with the message `tài khoản bị khóa` when the user's stored status is `suspended` or `banned`, SHALL revoke that session with a `SessionRevoked` outbox row in the same transaction, and SHALL NOT lift a suspension. An unknown, expired or reused token SHALL still return the generic `Unauthenticated` before any status check.
@@ -107,13 +122,13 @@ When a user whose status is `suspended` and whose `status_until` is at or before
 - **THEN** the call succeeds and the new access token's scopes contain no `listing.write`
 - **VERIFIED BY**: `identity` `internal/identity` `TestRefreshRestrictedDropsListingWrite`
 
-### Requirement: Restricted users lose listing.write only
+### Requirement: Restricted users lose the rights to sell
 
-Access tokens issued by `Login` or `RefreshSession` for a user with status `restricted` SHALL carry the scopes of the user's roles minus `listing.write`. Every other scope of the roles SHALL be kept. Tokens for `active` users SHALL be unchanged. An `admin` user is never restricted.
+Access tokens issued by `Login` or `RefreshSession` for a user with status `restricted` SHALL carry the scopes of the user's roles minus `listing.write` and `shop.write`. Every other scope of the roles SHALL be kept. Tokens for `active` users SHALL be unchanged. An `admin` user is never restricted.
 
 #### Scenario: Login enforcement: Restricted seller token lacks listing.write
 - **WHEN** a restricted seller logs in
-- **THEN** the access token scopes equal the seller scopes without `listing.write` and still contain `listing.read`, `engagement:write` and `search:write`
+- **THEN** the access token scopes equal the seller scopes without `listing.write` and `shop.write` and still contain `listing.read`, `engagement:write` and `search:write`
 - **VERIFIED BY**: `identity` `internal/authz` `TestScopesForUserRestricted` and `identity` `internal/identity` `TestLoginRestrictedSellerNoListingWrite`
 
 #### Scenario: Login enforcement: Active user scopes unchanged

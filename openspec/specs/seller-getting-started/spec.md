@@ -7,15 +7,15 @@ Defines the "Bắt đầu bán hàng" checklist card on the seller dashboard tha
 
 ### Requirement: The seller dashboard shows a first-steps checklist
 
-`/seller` SHALL render a card titled "Bắt đầu bán hàng" for a principal with `listing.write`, listing four steps in this order: "Đặt tên gian hàng", "Thêm ảnh bìa gian hàng", "Đăng sản phẩm đầu tiên", "Tạo voucher hoặc flash sale đầu tiên". Each step SHALL show one state (done, not done, or "chưa rõ") and a link to its page: `/seller/shop`, `/seller/shop`, `/seller/new`, `/seller/marketing`. Step state SHALL be derived on every render from the seller's own data: display name non-empty (`GetStorefront`), banner URL non-empty (`GetStorefront`), at least one listing of any status (`ListMyListings`, page size 1), at least one shop voucher or flash-sale campaign of any state (`ListMyShopVouchers`, `ListMyCampaigns`, page size 1). The card SHALL contain no KYC step. The seller id SHALL come only from the session principal.
+`/seller` SHALL render a card titled "Bắt đầu bán hàng" for a principal with `listing.write`, listing four steps in this order: "Đặt tên gian hàng", "Thêm ảnh bìa gian hàng", "Đăng sản phẩm đầu tiên", "Tạo voucher hoặc flash sale đầu tiên". Each step SHALL show one state (done, not done, or "chưa rõ") and a link to its page: `/seller/shop`, `/seller/shop`, `/seller/new`, `/seller/marketing`. Step state SHALL be derived on every render from the seller's own data: the seller has a shop (`GetShop` by owner id), its banner URL is non-empty (`GetShop`), at least one listing of any status (`ListMyListings`, page size 1), at least one shop voucher or flash-sale campaign of any state (`ListMyShopVouchers`, `ListMyCampaigns`, page size 1). The card SHALL contain no KYC step. The seller id SHALL come only from the session principal.
 
 #### Scenario: Getting started: a new seller sees all four steps not done
-- **WHEN** a seller with no display name, no banner, no listing, no voucher and no campaign opens `/seller`
+- **WHEN** a seller with no shop, no listing, no voucher and no campaign opens `/seller`
 - **THEN** the card "Bắt đầu bán hàng" shows exactly four steps, all not done, with links `/seller/shop`, `/seller/shop`, `/seller/new`, `/seller/marketing`, and no step mentions KYC
 - **VERIFIED BY**: `apps/seller/src/features/seller/domain/gettingStarted.test.ts` `all steps not done for an empty shop`
 
 #### Scenario: Getting started: done steps are marked from the shop data
-- **WHEN** the seller has display name "Shop An", an empty banner URL, one DRAFT listing, no voucher and one SCHEDULED campaign
+- **WHEN** the seller has a shop "Shop An" with an empty banner URL, one DRAFT listing, no voucher and one SCHEDULED campaign
 - **THEN** steps 1, 3 and 4 are done, step 2 is not done, and the card is still shown
 - **VERIFIED BY**: `apps/seller/src/features/seller/domain/gettingStarted.test.ts` `marks steps from storefront, listing and promotion data`
 
@@ -25,13 +25,13 @@ Defines the "Bắt đầu bán hàng" checklist card on the seller dashboard tha
 - **VERIFIED BY**: `apps/seller/src/features/seller/domain/gettingStarted.test.ts` `a voucher of any state completes step 4`
 
 #### Scenario: Getting started: a seller without a storefront row sees steps 1 and 2 not done
-- **WHEN** `GetStorefront` answers NOT_FOUND for the seller
+- **WHEN** `GetShop` answers NOT_FOUND for the seller
 - **THEN** steps 1 and 2 are not done (not "chưa rõ") and steps 3 and 4 are evaluated from their own sources
 - **VERIFIED BY**: `apps/seller/src/features/seller/domain/gettingStarted.test.ts` `missing storefront is not done not unknown`
 
 #### Scenario: Getting started: the seller id comes from the session, not the request
 - **WHEN** `/seller` is requested with the query string `?sellerId=s-other`
-- **THEN** `GetStorefront` is called with the principal's seller id and never with `s-other`
+- **THEN** `GetShop` is called with the principal's seller id and never with `s-other`
 - **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `getting started uses the principal seller id`
 
 #### Scenario: Getting started: a visitor without listing.write never reaches the card
@@ -44,7 +44,7 @@ Defines the "Bắt đầu bán hàng" checklist card on the seller dashboard tha
 The card SHALL not render when all four steps are done. A step whose data source fails or exceeds 3 s SHALL show "chưa rõ" with its link, and SHALL count as not done for hiding. Step 4 SHALL be "chưa rõ" only when no source returned a row and at least one source failed. The card SHALL render in its own `Suspense` boundary so the KPI row, recent orders and product list render without waiting for it, and a failure of any source SHALL NOT change the dashboard HTTP status or hide other sections.
 
 #### Scenario: Getting started: the card hides once all steps are done
-- **WHEN** the seller has a display name, a banner, one listing and one voucher
+- **WHEN** the seller has a shop with a banner, one listing and one voucher
 - **THEN** the card "Bắt đầu bán hàng" is absent from `/seller` and the KPI row is present
 - **VERIFIED BY**: `apps/seller/src/features/seller/GettingStartedCard.test.tsx` `renders nothing when all steps are done`
 
@@ -64,7 +64,7 @@ The card SHALL not render when all four steps are done. A step whose data source
 - **VERIFIED BY**: `apps/seller/src/features/seller/domain/gettingStarted.test.ts` `step 4 done when one source has a row though the other fails`
 
 #### Scenario: Getting started: a source slower than 3 s times out
-- **WHEN** `GetStorefront` does not answer within 3 s
+- **WHEN** `GetShop` does not answer within 3 s
 - **THEN** steps 1 and 2 show "chưa rõ" at 3 s and the page response is not delayed beyond the other sections
 - **VERIFIED BY**: `apps/seller/src/features/seller/domain/gettingStarted.test.ts` `a source slower than 3s becomes unknown`
 
@@ -78,12 +78,12 @@ The card SHALL not render when all four steps are done. A step whose data source
 The checklist SHALL reflect real shop state: completing a step through its linked page SHALL turn it done on the next visit to `/seller`, with the card hidden once all four are done.
 
 #### Scenario: Getting started: a new seller completes the steps in the browser
-- **WHEN** a freshly granted seller opens `/seller`, saves a shop name and a banner on `/seller/shop`, creates a listing on `/seller/new`, creates a shop voucher on `/seller/marketing`, and returns to `/seller`
+- **WHEN** a freshly granted seller without a shop opens `/seller`, opens the shop with a name and adds a banner on `/seller/shop`, creates a listing on `/seller/new`, creates a shop voucher on `/seller/marketing`, and returns to `/seller`
 - **THEN** the first visit shows four not-done steps, each completed step is done on the next visit, and after the last step the card "Bắt đầu bán hàng" is absent
 - **VERIFIED BY**: `e2e/tests/e2e/features/frontend/seller_getting_started.feature` `Getting started: a new seller completes the steps in the browser`
 
 #### Scenario: Getting started: a seller with a flash sale only sees the marketing step done
-- **WHEN** a seller whose only activity is one flash-sale campaign on their own listing opens `/seller`
+- **WHEN** a seller without a shop whose only activity is one flash-sale campaign on their own listing opens `/seller`
 - **THEN** step 3 and step 4 are done, steps 1 and 2 are not done, and the card is shown
 - **VERIFIED BY**: `apps/seller/src/features/seller/domain/gettingStarted.test.ts` `marks steps from storefront, listing and promotion data`, `apps/seller/src/features/seller/domain/gettingStarted.test.ts` `missing storefront is not done not unknown`
 

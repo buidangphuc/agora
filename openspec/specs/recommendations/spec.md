@@ -580,7 +580,7 @@ two-tower model and load its item vectors into a dedicated vector-store collecti
 be written before the serving pointer moves, so a generation is complete or not visible. The run summary SHALL report the
 number of items indexed.
 
-The stage SHALL read only governed inputs: the catalogue and item features from the latest `item_popularity@v2`
+The stage SHALL read only governed inputs: the catalogue and item features from the latest `item_popularity@v3`
 featurestore snapshot, user features from the latest `user_activity@v3` snapshot, and the training pairs from the run's own
 `als_interactions` dataset. With no snapshot the run SHALL exit 2 before Spark starts and register nothing. Item category and
 price are not in those views yet; the towers read them as 0 and nothing substitutes a constant.
@@ -974,7 +974,7 @@ featurestore registry holds, and every per-user one SHALL apply this rule. Per-l
 #### Scenario: A buyer who refused personalisation has no user features
 
 - **WHEN** a buyer who refused personalisation views and favourites a listing and pays one order, the export cycle completes, and the materialisation and dataset jobs run
-- **THEN** that buyer has no online `user_activity@v3` or `user_preferences@v2` row and no `als_interactions@v3` row
+- **THEN** that buyer has no online `user_activity@v3` or `user_preferences@v2` row and no `als_interactions@v4` row
 - **VERIFIED BY**: `contexts/ai/featurestore/tests/test_consent_filter.py` `test_denied_buyer_has_no_user_feature_row`; `contexts/ai/featurestore/tests/test_consent_filter.py` `test_withdrawn_buyer_has_no_user_feature_row`; `contexts/ai/featurestore/tests/test_consent_filter.py` `test_denied_buyer_has_no_interaction_rows`; `edge/gateway/internal/edge/consent_cookie_test.go` `TestConsentStamp_RejectedBuyerIsFlaggedPersonalizationDenied`; `contexts/analytics/analytics/internal/export/export_test.go` `TestExport_ExportedFileHasConsentAndContextColumns`; `contexts/analytics/analytics/internal/events/tracking_test.go` `TestConsentAndClientIdArePersisted`
 
 #### Scenario: A buyer who agreed again has features from later activity only

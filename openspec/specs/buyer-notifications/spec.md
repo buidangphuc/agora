@@ -46,21 +46,22 @@ price drop or a restock.
 
 ### Requirement: Chat notifications name the sender
 
-A chat notification SHALL name the sender: the shop display name when the sender is the
-thread's seller (from `listing` storefronts), otherwise the user's display name from
-`identity`. When the lookup fails or returns nothing, the title SHALL fall back to a
-neutral label and the notification SHALL still be created.
+A chat notification SHALL name the sender: the name of the shop from `shop` when the sender is the
+thread's seller, otherwise the user's display name from `identity`. WHEN there is no shop or no
+answer for the seller, the title SHALL name "Shop #" with the first six characters of the seller id
+and SHALL NOT name the person. WHEN the lookup of a buyer fails or returns nothing, the title SHALL
+fall back to a neutral label. The notification SHALL still be created in every case.
 
 #### Scenario: A seller reply names the shop
-
-- **WHEN** a seller whose shop display name is "Nhà Sách An Nhiên" replies in a thread
+- **WHEN** a seller whose shop is named "Nhà Sách An Nhiên" replies in a thread
 - **THEN** the buyer's chat notification title contains "Nhà Sách An Nhiên"
-- **VERIFIED BY**: `contexts/messaging/notification/internal/names/names_test.go` `TestResolve_SellerGetsShopName`, `TestResolverSendsReadOnlyServicePrincipal`; `contexts/catalog/listing/internal/rpc/storefront_test.go` `TestBatchGetStorefronts`; `contexts/messaging/notification/internal/events/chat_test.go` `TestChat_TitleUsesResolvedName`, `TestChat_LookupFailureStillNotifies`
+- **VERIFIED BY**: `contexts/messaging/notification/internal/names/names_test.go` `TestResolve_SellerGetsShopName`, `TestResolverSendsReadOnlyServicePrincipal`; `contexts/messaging/notification/internal/events/chat_test.go` `TestChat_TitleUsesResolvedName`, `TestChat_LookupFailureStillNotifies`
 
 #### Scenario: Name lookup failure still notifies
 
 - **WHEN** the name lookup fails
-- **THEN** the chat notification is created with the fallback label
+- **THEN** the chat notification is created with "Shop #" and the id for a seller and with the neutral label for a buyer
+- **VERIFIED BY**: `contexts/messaging/notification/internal/names/names_test.go` `TestResolve_LookupFailureYieldsNoPersonalName`; `contexts/messaging/notification/internal/events/chat_test.go` `TestChat_LookupFailureStillNotifies`
 
 ### Requirement: A chat message notifies the other participant
 
@@ -120,3 +121,27 @@ SHALL be skipped when the buyer has disabled `NOTIFICATION_TYPE_ORDER`. Existing
 - **WHEN** an `OrderShipped` event is published to `order.events`
 - **THEN** `analytics`' order-facts consumer skips it and its offset advances
 - **VERIFIED BY**: `contexts/analytics/analytics/internal/events/order_test.go` `TestOrderFactsSkipsOrderShipped`
+
+### Requirement: A released referral reward notifies the inviter
+
+`notification` SHALL consume `referral.events` with its own group `notification.referral` and the dead-letter topic `referral.events.notification.dlq`. For `ReferralRewardReleased` it SHALL store one notification of the type PROMOTION for the inviter, in the transaction that records the event, with the amount in xu and the link `/account/referral`, unless the inviter switched that type off. It SHALL ignore `ReferralAttributed`, `ReferralRejected` and every other type. The text SHALL NOT name the invited account. A held reward SHALL send nothing, because it publishes no event.
+
+#### Scenario: Referral reward: The inviter hears about a reward once
+- **WHEN** a `ReferralRewardReleased` of 10000 xu is delivered twice
+- **THEN** the inviter has one unread notification that names `10.000 xu`, links to `/account/referral` and does not name the invited account
+- **VERIFIED BY**: `contexts/messaging/notification/internal/events/referral_test.go` `TestAReleasedRewardNotifiesTheInviterOnce`
+
+#### Scenario: Referral reward: Verdicts are ignored
+- **WHEN** `ReferralAttributed` and `ReferralRejected` arrive
+- **THEN** the handler succeeds and no notification is stored
+- **VERIFIED BY**: `contexts/messaging/notification/internal/events/referral_test.go` `TestVerdictsOfReferralsAreIgnored`
+
+#### Scenario: Referral reward: A malformed event is refused for good
+- **WHEN** a `ReferralRewardReleased` has an undecodable payload, no event id, no inviter or no amount
+- **THEN** the handler returns a permanent error and stores nothing
+- **VERIFIED BY**: `contexts/messaging/notification/internal/events/referral_test.go` `TestAMalformedRewardEventIsPermanent`
+
+#### Scenario: Referral reward: The type can be switched off
+- **WHEN** the inviter switched promotion notifications off and a reward is released
+- **THEN** no notification is stored
+- **VERIFIED BY**: `contexts/messaging/notification/internal/events/referral_test.go` `TestARewardRespectsThePreferences`

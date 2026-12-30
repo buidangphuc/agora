@@ -109,20 +109,20 @@ review text, and the envelope SHALL carry no principal. Writers on one listing S
 #### Scenario: Hiding a review lowers the published values
 
 - **GIVEN** listing L has verified reviews with ratings 5 and 1
-- **WHEN** an admin hides the rating-1 review
+- **WHEN** a moderator hides the rating-1 review
 - **THEN** a `ListingRatingChanged` envelope for L with `review_count` 1 and `average_rating` 5.0 appears on `engagement.events`, after the `ReviewHidden` of the same key
 - **VERIFIED BY**: `engagement` `internal/store` `TestHideReviewWritesListingRatingChanged`
 
 #### Scenario: Hiding the last review publishes zero
 
 - **GIVEN** listing L has exactly one visible verified review
-- **WHEN** an admin hides it
+- **WHEN** a moderator hides it
 - **THEN** a `ListingRatingChanged` envelope for L with `review_count` 0 and `average_rating` 0 appears on `engagement.events`
 - **VERIFIED BY**: `engagement` `internal/store` `TestHideLastReviewPublishesZero`
 
 #### Scenario: A call that changes nothing publishes no rating event
 
-- **WHEN** a buyer submits a second review for the same order and listing (rejected as duplicate), and an admin hides an already hidden review
+- **WHEN** a buyer submits a second review for the same order and listing (rejected as duplicate), and a moderator hides an already hidden review
 - **THEN** no new `ListingRatingChanged` row exists in the outbox for that listing after either call
 - **VERIFIED BY**: `engagement` `internal/store` `TestNoOpWritesPublishNoRatingEvent`
 
@@ -136,7 +136,7 @@ review text, and the envelope SHALL carry no principal. Writers on one listing S
 #### Scenario: An unauthorised hide publishes no rating event
 
 - **GIVEN** listing L has one visible verified review
-- **WHEN** a caller who is not an admin calls `HideReview` for it
+- **WHEN** a caller without `review.hide` calls `HideReview` for it
 - **THEN** the call is rejected with its existing error, the review stays visible, and no `ListingRatingChanged` row is written
 - **VERIFIED BY**: `engagement` `internal/rpc` `TestUnauthorisedHideReviewWritesNoRatingEvent`
 
@@ -149,21 +149,21 @@ review text, and the envelope SHALL carry no principal. Writers on one listing S
 #### Scenario: Concurrent hides converge on the final summary
 
 - **GIVEN** listing L has visible verified reviews with ratings 5, 3 and 1
-- **WHEN** an admin hides the rating-3 and rating-1 reviews at the same time
+- **WHEN** a moderator hides the rating-3 and rating-1 reviews at the same time
 - **THEN** the last `ListingRatingChanged` by `seq` for L has `review_count` 1 and `average_rating` 5.0
 - **VERIFIED BY**: `engagement` `internal/store` `TestConcurrentHidesConvergeOnFinalRating`
 
 #### Scenario: A concurrent create and hide converge on the final summary
 
 - **GIVEN** listing L has visible verified reviews with ratings 5 and 1
-- **WHEN** a buyer creates a review with rating 3 while an admin hides the rating-1 review
+- **WHEN** a buyer creates a review with rating 3 while a moderator hides the rating-1 review
 - **THEN** the last `ListingRatingChanged` by `seq` for L has `review_count` 2 and `average_rating` 4.0
 - **VERIFIED BY**: `engagement` `internal/store` `TestConcurrentCreateAndHideConvergeOnFinalRating`
 
 #### Scenario: The rating event carries no personal data
 
-- **WHEN** a buyer reviews a listing with the text "rất tốt" and an admin then hides that review with a reason
-- **THEN** no `ListingRatingChanged` envelope carries a principal, and neither its payload nor any other envelope field contains the reviewer id, the admin id, the review id, the seller id, the text "rất tốt" or the reason
+- **WHEN** a buyer reviews a listing with the text "rất tốt" and a moderator then hides that review with a reason
+- **THEN** no `ListingRatingChanged` envelope carries a principal, and neither its payload nor any other envelope field contains the reviewer id, the moderator id, the review id, the seller id, the text "rất tốt" or the reason
 - **VERIFIED BY**: `engagement` `internal/store` `TestListingRatingChangedEnvelopeCarriesNoPersonalData`
 
 #### Scenario: A rating event written while Kafka is down is published later

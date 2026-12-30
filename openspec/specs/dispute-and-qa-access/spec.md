@@ -9,8 +9,8 @@ Defines who may open, read and resolve disputes, and when an answer is marked as
 
 `CreateDispute` SHALL look up the order. It SHALL answer `not_found` when the order does not exist or the caller is
 not its buyer. It SHALL answer `permission_denied` when the named defendant is not the order's seller.
-`GetDispute` SHALL return the dispute only to its claimant, its defendant or an admin, and answer `not_found` to
-anyone else. `ResolveDispute` SHALL require an admin.
+`GetDispute` SHALL return the dispute only to its claimant, its defendant or a user with `dispute.view`, and answer
+`not_found` to anyone else. `ResolveDispute` SHALL require `dispute.decide`.
 
 #### Scenario: The buyer opens a dispute against the order's seller
 
@@ -30,7 +30,7 @@ anyone else. `ResolveDispute` SHALL require an admin.
 
 #### Scenario: A stranger cannot read a dispute
 
-- **WHEN** a logged-in user who is neither party nor admin calls `GetDispute` for an existing dispute
+- **WHEN** a logged-in user who is neither party nor staff with `dispute.view` calls `GetDispute` for an existing dispute
 - **THEN** the gateway answers HTTP 404
 - **VERIFIED BY**: `contexts/community/engagement/internal/rpc/authz_test.go` `TestGetDisputeOnlyForPartiesAndAdmin`
 

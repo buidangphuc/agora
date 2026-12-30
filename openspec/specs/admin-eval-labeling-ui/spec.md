@@ -108,12 +108,12 @@ call `SubmitLabel` once with the task id of the displayed task and then show the
 
 ### Requirement: A labeler reaches only the labelling screen
 
-An account with scope `eval.label` and without scope `admin` SHALL see `/label` and nothing else. Any `/admin/**` page,
+An account with scope `eval.label` and no other permission SHALL see `/label` and nothing else. Any `/admin/**` page,
 server action, `/api/admin/**` route or other app route SHALL refuse it, except the exempt routes `/login`, `/change-password`,
 logout and static assets (`/_next/**`, favicon), which stay reachable. Refusal is the "Không có quyền" forbidden view or
 a 403 JSON error, and SHALL call no gateway RPC. After login such an account SHALL be sent to `/label`, and the shell
 for it SHALL contain no navigation link other than the labelling screen and logout. A request with no session SHALL be
-redirected to login, and an account with neither `eval.label` nor `admin` SHALL see the forbidden view on `/label`.
+redirected to login, and an account without `eval.label` SHALL see the forbidden view on `/label`.
 
 #### Scenario: Labeling UI: A labeler opening an admin page is refused
 - **WHEN** a signed-in labeler opens `/admin/listings`, `/admin/users` or `/admin/eval/batches`
@@ -146,12 +146,12 @@ redirected to login, and an account with neither `eval.label` nor `admin` SHALL 
 - **VERIFIED BY**: `apps/admin/src/app/label/page.test.tsx` `redirects an anonymous visitor to login`
 
 #### Scenario: Labeling UI: A buyer account is refused on the labelling screen
-- **WHEN** a signed-in account with neither `eval.label` nor `admin` opens `/label`
+- **WHEN** a signed-in account without `eval.label` opens `/label`
 - **THEN** the forbidden view is rendered and `NextTask` is called zero times
 - **VERIFIED BY**: `apps/admin/src/app/label/page.test.tsx` `refuses an account without eval.label`
 
 #### Scenario: Labeling UI: An admin can label too
-- **WHEN** an account with scopes `admin` and `eval.label` opens `/label`
+- **WHEN** an account with every permission of the catalogue opens `/label`
 - **THEN** the same blind task view is rendered and the admin navigation also offers a link to the labelling screen
 - **VERIFIED BY**: `apps/admin/src/app/label/page.test.tsx` `renders for an admin`
 
@@ -203,17 +203,17 @@ SHALL show the general message "Không tạo được lô" and keep the entered 
 
 ### Requirement: Admins create labeler accounts
 
-`/admin/eval/labelers` SHALL be admin-only and SHALL offer a form with a single field, the username, for
-`AccountAdminService.CreateLabeler`. The username SHALL be 3 to 64 Unicode code points of `[a-z0-9._-]`; other values are
+`/admin/eval/labelers` SHALL be admin-only and SHALL offer a form with a single field, the phone number or email address, for
+`AccountAdminService.CreateLabeler`. A value that is neither is
 refused before calling with a field error. An `InvalidArgument` from the gateway shows the same field error, `AlreadyExists`
-shows "Tài khoản đã tồn tại", and `Unavailable` (audit down) shows a retry message and no password. On success it SHALL show the username and the returned one-time password exactly once,
+shows "Tài khoản đã tồn tại", and `Unavailable` (audit down) shows a retry message and no password. On success it SHALL show the identifier and the returned one-time password exactly once,
 in the action result only, with a copy button and a notice that it will not be shown again. The password SHALL NOT appear
 in a URL, cookie, localStorage, sessionStorage, log line or cached page, and a reload or navigation SHALL NOT show it
-again. A duplicate username SHALL show "Tài khoản đã tồn tại". The form SHALL have no terms or consent step.
+again. A duplicate identifier SHALL show "Tài khoản đã tồn tại". The form SHALL have no terms or consent step.
 
 #### Scenario: Eval admin UI: A labeler account is created
-- **WHEN** an admin submits a valid username
-- **THEN** `CreateLabeler` is called once with only that username and the page shows the username, the one-time password and a copy button
+- **WHEN** an admin submits a valid email address
+- **THEN** `CreateLabeler` is called once with only that address and the page shows the address, the one-time password and a copy button
 - **VERIFIED BY**: `apps/admin/src/features/eval/labelerActions.test.ts` `creates a labeler`
 
 #### Scenario: Eval admin UI: The one-time password is shown once
@@ -224,21 +224,21 @@ again. A duplicate username SHALL show "Tài khoản đã tồn tại". The form
 #### Scenario: Eval admin UI: A duplicate username is rejected
 - **WHEN** `CreateLabeler` answers `AlreadyExists`
 - **THEN** the form shows "Tài khoản đã tồn tại" and no password
-- **VERIFIED BY**: `apps/admin/src/features/eval/labelerActions.test.ts` `rejects a duplicate username`
+- **VERIFIED BY**: `apps/admin/src/features/eval/labelerActions.test.ts` `rejects a duplicate identifier`
 
 #### Scenario: Eval admin UI: An invalid username is refused
-- **WHEN** the admin submits an empty or whitespace-only username, "ab" (2), 65 characters, or "Bad Name!"
+- **WHEN** the admin submits an empty or whitespace-only value, "ab", "labeler.one" or "Bad Name!"
 - **THEN** the form shows a field error for each and `CreateLabeler` is called zero times
-- **VERIFIED BY**: `apps/admin/src/features/eval/labelerActions.test.ts` `refuses an invalid username`
+- **VERIFIED BY**: `apps/admin/src/features/eval/labelerActions.test.ts` `refuses an invalid identifier`
 
 #### Scenario: Eval admin UI: Username length boundaries are accepted
-- **WHEN** the admin submits a 3-character and a 64-character username of `[a-z0-9._-]`
-- **THEN** `CreateLabeler` is called once for each with exactly that username
-- **VERIFIED BY**: `apps/admin/src/features/eval/labelerActions.test.ts` `accepts usernames of 3 and 64`
+- **WHEN** the admin submits a phone number and an email address
+- **THEN** `CreateLabeler` is called once for each with exactly that value
+- **VERIFIED BY**: `apps/admin/src/features/eval/labelerActions.test.ts` `accepts a phone number and an email address`
 
 #### Scenario: Eval admin UI: A gateway field error or outage is shown without a password
-- **WHEN** `CreateLabeler` answers `InvalidArgument` naming `username`, or `Unavailable`
-- **THEN** the first shows a field error on the username and the second shows a retry message; neither shows a password
+- **WHEN** `CreateLabeler` answers `InvalidArgument` naming `identifier`, or `Unavailable`
+- **THEN** the first shows a field error on the identifier and the second shows a retry message; neither shows a password
 - **VERIFIED BY**: `apps/admin/src/features/eval/labelerActions.test.ts` `maps invalid argument and unavailable`
 
 #### Scenario: Eval admin UI: A labeler cannot create labelers

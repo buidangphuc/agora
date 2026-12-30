@@ -135,25 +135,6 @@ The system SHALL support an optional re-ranking stage on top fused candidates wh
 - **THEN** results are returned in their original RRF fused order
 - **VERIFIED BY**: `contexts/catalog/search/internal/retrieval/engine_test.go` `TestEngine_RerankFailureKeepsRRFOrder`
 
-### Requirement: Index-time Vector Embedding with Fail-Open
-
-The system SHALL vectorize listings upon ingestion and fail open without blocking catalog writes or sending to DLQ.
-
-#### Scenario: Published listing receives embedding at index time
-- **WHEN** a `ListingChanged` event is ingested
-- **THEN** its text is vectorized and indexed into the OpenSearch `embedding` field
-- **VERIFIED BY**: `contexts/catalog/search/internal/events/listing_test.go` `TestListingEventHandler_VectorizesPublishedListing`; `contexts/catalog/search/internal/retrieval/embed_client_test.go` `TestHTTPEmbedClient_EmbedSuccess`
-
-#### Scenario: Embedding failure marks vector_pending without DLQ
-- **WHEN** model server vectorization fails during indexing
-- **THEN** the listing document is indexed with `vector_pending = true` and no error is raised to DLQ
-- **VERIFIED BY**: `contexts/catalog/search/internal/events/listing_test.go` `TestListingEventHandler_EmbeddingFailureMarksVectorPending`
-
-#### Scenario: Fine-grained price or status update preserves existing embedding
-- **WHEN** a `ListingPricingChanged` event occurs
-- **THEN** the document price is partially updated without overwriting or clearing the existing embedding
-- **VERIFIED BY**: `contexts/catalog/search/internal/events/listing_test.go` `TestListingEventHandler_PricingChangePreservesEmbedding`, `contexts/catalog/search/internal/index/opensearch_test.go` `TestPartialUpdate_NoUpsertUsesVersionGuardScript`
-
 ### Requirement: Rebuild Read-Model by Kafka Event Replay
 
 The system SHALL support full index rebuilds including vector embeddings by replaying Kafka `listing.events` onto a new index.
@@ -252,3 +233,17 @@ without listing text or user ids.
 - **WHEN** the indexer starts
 - **THEN** it sweeps every interval, 1 minute by default, and refuses an invalid value with an error that names the key
 - **VERIFIED BY**: `contexts/catalog/search/internal/app/indexer_test.go` `TestRunIndexerSweepsPendingVectorsOnItsInterval`, `contexts/catalog/search/internal/config/config_test.go` `TestVectorSweepIntervalDefaultsAndRefusesInvalid`
+
+### Requirement: Listings are embedded at index time and fail open
+
+The system SHALL vectorize listings upon ingestion and fail open without blocking catalog writes or sending to DLQ.
+
+#### Scenario: Published listing receives embedding at index time
+- **WHEN** a `ListingChanged` event is ingested
+- **THEN** its text is vectorized and indexed into the OpenSearch `embedding` field
+- **VERIFIED BY**: `contexts/catalog/search/internal/events/listing_test.go` `TestListingEventHandler_VectorizesPublishedListing`; `contexts/catalog/search/internal/retrieval/embed_client_test.go` `TestHTTPEmbedClient_EmbedSuccess`
+
+#### Scenario: Embedding failure marks vector_pending without DLQ
+- **WHEN** model server vectorization fails during indexing
+- **THEN** the listing document is indexed with `vector_pending = true` and no error is raised to DLQ
+- **VERIFIED BY**: `contexts/catalog/search/internal/events/listing_test.go` `TestListingEventHandler_EmbeddingFailureMarksVectorPending`

@@ -15,17 +15,17 @@ The system SHALL let an admin deactivate a voucher so that no new reservation is
 
 #### Scenario: V1a next reservation is refused
 - **WHEN** `ValidateAndReserve` is called for SALE10 after the stop
-- **THEN** the system SHALL return `valid=false, reason=inactive`
+- **THEN** the system SHALL return `valid=false, refusal=VOUCHER_REFUSAL_INACTIVE`
 - **VERIFIED BY**: `contexts/growth/promotion/internal/voucher/voucher_inactive_test.go` `TestValidateAndReserve_V1a_inactiveRefusedWithReason`, `TestValidateAndReserve_V1b_inactiveCreatesNoHold`; `edge/gateway/internal/edge/promotion_admin_test.go` `TestV6_AdminDeactivateVoucherForwarded`; `contexts/growth/promotion/internal/rpc/voucher_admin_test.go` `TestDeactivateVoucherReturnsInactiveWithTimestamp_V1`
 
 #### Scenario: V1b no hold is created
-- **WHEN** `ValidateAndReserve` is refused with `inactive`
+- **WHEN** `ValidateAndReserve` is refused with `VOUCHER_REFUSAL_INACTIVE`
 - **THEN** the system SHALL create no reservation row for that reservation id
 - **VERIFIED BY**: `contexts/growth/promotion/internal/voucher/voucher_inactive_test.go` `TestValidateAndReserve_V1b_inactiveCreatesNoHold`
 
 #### Scenario: V1c inactive wins over expired
 - **WHEN** `ValidateAndReserve` is called for an inactive voucher whose `ends_at` is also in the past
-- **THEN** the system SHALL return `reason=inactive`, not the expired reason
+- **THEN** the system SHALL return `refusal=VOUCHER_REFUSAL_INACTIVE`, not `VOUCHER_REFUSAL_EXPIRED`
 - **VERIFIED BY**: `contexts/growth/promotion/internal/voucher/voucher_inactive_test.go` `TestValidateAndReserve_V1c_inactiveWinsOverExpiredAndOtherRules`
 
 #### Scenario: V2 existing hold still commits
@@ -340,60 +340,6 @@ The system SHALL fail closed on every admin voucher write and SHALL tell the bro
 - **THEN** the system SHALL return `PERMISSION_DENIED` without writing an audit entry
 - **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/voucher_admin_test.go` `TestUpdateVoucherNonAdminDeniedWithoutAudit_V17_V27a`, `contexts/growth/promotion/internal/rpc/audit_test.go` `TestCreateVoucherPlatformDeniedWritesNoAudit`
 
-### Requirement: Admin app screens for stop and edit
-The admin app SHALL let an admin stop a voucher and edit its end date and quota from `/admin/vouchers`, and the buyer app SHALL tell the buyer a stopped voucher no longer applies. Only sessions holding both `admin` and `promotion.admin` SHALL reach the voucher screens and run their server actions.
-
-#### Scenario: V28 stop from the list
-- **WHEN** an admin confirms "Stop" on an active voucher in the admin app
-- **THEN** the voucher row SHALL show status "stopped" after refresh
-
-#### Scenario: V28a buyer sees a stopped voucher as not applicable
-- **WHEN** a buyer applies the stopped code in checkout in the buyer app
-- **THEN** both VoucherModal components (`apps/buyer/src/features/order` and `src/features/voucher`) SHALL show "Mã giảm giá đã ngừng áp dụng." and no raw reason string
-
-#### Scenario: V28b other reasons keep their text
-- **WHEN** the buyer applies a code refused with a reason other than `inactive`
-- **THEN** the modal SHALL show the same text as before this change
-- **VERIFIED BY**: `apps/buyer/src/features/voucher/VoucherModal.test.tsx` `V28b: a reason other than inactive keeps its text`
-
-#### Scenario: V29 edit end date and quota
-- **WHEN** an admin saves a new end date and a higher quota on the voucher detail screen
-- **THEN** the detail screen SHALL show the new end date and quota
-
-#### Scenario: V29a money fields read-only
-- **WHEN** an admin opens the edit screen
-- **THEN** discount, min spend, max discount and scope SHALL be read-only
-- **VERIFIED BY**: `apps/admin/src/features/vouchers/VoucherActions.test.tsx` `V29a offers no input for discount, min spend, max discount or scope`
-
-#### Scenario: V30 edit validation shown on the field
-- **WHEN** an admin enters a quota below the used count or below the current quota, or an end date not after the start date
-- **THEN** the form SHALL show an error on that field and send no request
-- **VERIFIED BY**: `apps/admin/src/features/vouchers/VoucherActions.test.tsx` `V30 shows the quota error for a quota below the current one`
-
-#### Scenario: V30a quota field hidden for unlimited vouchers
-- **WHEN** an admin opens the edit form of a voucher whose quota is 0 (unlimited)
-- **THEN** the form SHALL not render the quota field
-- **VERIFIED BY**: `apps/admin/src/features/vouchers/VoucherActions.test.tsx` `V30a does not render the quota field for an unlimited voucher`
-
-#### Scenario: V31 stopped voucher has no edit
-- **WHEN** an admin opens a stopped voucher
-- **THEN** the Stop and Edit controls SHALL be absent
-- **VERIFIED BY**: `apps/admin/src/app/admin/vouchers/[code]/page.test.tsx` `V31 a stopped voucher shows state Đã ngừng and no Stop or Edit control`
-
-#### Scenario: V32 non-admin sees no controls
-- **WHEN** a signed-in user without scope admin opens `/admin/vouchers`
-- **THEN** the app SHALL show the forbidden screen with no Stop or Edit control
-
-#### Scenario: V32a admin token without promotion.admin is refused
-- **WHEN** a session holding `admin` but not `promotion.admin` opens `/admin/vouchers`, `/admin/vouchers/new` or a voucher detail, or runs the create, stop or edit action
-- **THEN** the app SHALL show the forbidden screen or return the forbidden result, and SHALL send no request to the gateway
-- **VERIFIED BY**: apps/admin `src/app/admin/vouchers/**/page.test.tsx` and `src/features/vouchers/actions.test.ts` "(admin token without promotion.admin)"
-
-#### Scenario: V33 create dialog no longer claims immutability
-- **WHEN** an admin opens the create confirmation dialog
-- **THEN** the dialog text SHALL NOT state that a voucher cannot be changed after creation
-- **VERIFIED BY**: `apps/admin/src/features/vouchers/CreateVoucherForm.test.tsx` `V33 the confirmation dialog does not claim the voucher is immutable`
-
 ### Requirement: Gap rows closed
 The documentation SHALL no longer list gaps G9, G10 and G11.
 
@@ -464,3 +410,121 @@ The documentation SHALL no longer list gaps G9, G10 and G11.
 - **WHEN** the store receives a valid quota with a per-user change for a VOUCHER_KIND_NEW_USER voucher
 - **THEN** it refuses the write and neither field changes
 - **VERIFIED BY**: `promotion` `internal/store` `TestPostgresVoucherUpdateRefusedByKindChangesNothing`
+
+### Requirement: Admin app screens for stop and edit, and the buyer text of a refusal
+The admin app SHALL let an admin stop a voucher and edit its end date and quota from `/admin/vouchers`, and the buyer app SHALL tell the buyer a stopped voucher no longer applies. Only sessions holding `voucher.view` SHALL reach the voucher screens, and only those holding `voucher.edit` SHALL run their server actions.
+
+#### Scenario: V28 stop from the list
+- **WHEN** an admin confirms "Stop" on an active voucher in the admin app
+- **THEN** the voucher row SHALL show status "stopped" after refresh
+
+#### Scenario: V28a buyer sees a stopped voucher as not applicable
+- **WHEN** a buyer applies the stopped code in checkout in the buyer app
+- **THEN** both VoucherModal components (`apps/buyer/src/features/order` and `src/features/voucher`) SHALL show "Mã giảm giá đã ngừng áp dụng." and no raw reason string
+- **VERIFIED BY**: `apps/buyer/src/features/voucher/VoucherModal.test.tsx` `V28a: a code refused with reason inactive shows the Vietnamese text in the modal and the toast, never the raw reason`, `apps/buyer/src/features/order/VoucherModal.test.tsx` `V28a: a platform quote refused with reason inactive shows the Vietnamese text and no raw reason`
+
+#### Scenario: V28b other refusals have their own Vietnamese text
+- **WHEN** the buyer applies a code refused with a refusal other than `VOUCHER_REFUSAL_INACTIVE`, for example `VOUCHER_REFUSAL_EXPIRED`
+- **THEN** the modal SHALL show the Vietnamese text of that refusal, here "Mã giảm giá đã hết hạn."
+- **VERIFIED BY**: `apps/buyer/src/features/voucher/VoucherModal.test.tsx` `V28b: a refusal other than inactive has its own Vietnamese text`, `apps/buyer/src/features/order/VoucherModal.test.tsx` `V28b: a refusal other than inactive has its own Vietnamese text`
+
+#### Scenario: V29 edit end date and quota
+- **WHEN** an admin saves a new end date and a higher quota on the voucher detail screen
+- **THEN** the detail screen SHALL show the new end date and quota
+
+#### Scenario: V29a money fields read-only
+- **WHEN** an admin opens the edit screen
+- **THEN** discount, min spend, max discount and scope SHALL be read-only
+- **VERIFIED BY**: `apps/admin/src/features/vouchers/VoucherActions.test.tsx` `V29a offers no input for discount, min spend, max discount or scope`
+
+#### Scenario: V30 edit validation shown on the field
+- **WHEN** an admin enters a quota below the used count or below the current quota, or an end date not after the start date
+- **THEN** the form SHALL show an error on that field and send no request
+- **VERIFIED BY**: `apps/admin/src/features/vouchers/VoucherActions.test.tsx` `V30 shows the quota error for a quota below the current one`
+
+#### Scenario: V30a quota field hidden for unlimited vouchers
+- **WHEN** an admin opens the edit form of a voucher whose quota is 0 (unlimited)
+- **THEN** the form SHALL not render the quota field
+- **VERIFIED BY**: `apps/admin/src/features/vouchers/VoucherActions.test.tsx` `V30a does not render the quota field for an unlimited voucher`
+
+#### Scenario: V31 stopped voucher has no edit
+- **WHEN** an admin opens a stopped voucher
+- **THEN** the Stop and Edit controls SHALL be absent
+- **VERIFIED BY**: `apps/admin/src/app/admin/vouchers/[code]/page.test.tsx` `V31 a stopped voucher shows state Đã ngừng and no Stop or Edit control`
+
+#### Scenario: V32 non-admin sees no controls
+- **WHEN** a signed-in user without scope admin opens `/admin/vouchers`
+- **THEN** the app SHALL show the forbidden screen with no Stop or Edit control
+- **VERIFIED BY**: `apps/admin/src/app/admin/vouchers/page.test.tsx` `V32 a non-admin sees the forbidden screen with no Stop or Edit control`
+
+#### Scenario: V32a admin token without promotion.admin is refused
+- **WHEN** a session holding `admin` and `promotion.admin` but no voucher permission opens `/admin/vouchers`, `/admin/vouchers/new` or a voucher detail, or runs the create, stop or edit action
+- **THEN** the app SHALL show the forbidden screen or return the forbidden result, and SHALL send no request to the gateway
+- **VERIFIED BY**: apps/admin `src/app/admin/vouchers/**/page.test.tsx` and `src/features/vouchers/actions.test.ts` "(admin token without promotion.admin)"
+
+#### Scenario: V33 create dialog no longer claims immutability
+- **WHEN** an admin opens the create confirmation dialog
+- **THEN** the dialog text SHALL NOT state that a voucher cannot be changed after creation
+- **VERIFIED BY**: `apps/admin/src/features/vouchers/CreateVoucherForm.test.tsx` `V33 the confirmation dialog does not claim the voucher is immutable`
+
+### Requirement: Admin can delete a finished platform voucher
+
+`VoucherService.DeleteVoucher(voucher_id)` SHALL require a user with `voucher.edit` and write the audit event `voucher.delete` first; when audit is down it SHALL answer `UNAVAILABLE` with `AUDIT_UNAVAILABLE` and change nothing. It SHALL accept only a voucher that is not of a shop, has no `owner_user_id`, and is stopped or has ended; otherwise it SHALL answer `FAILED_PRECONDITION` with the reason `VOUCHER_NOT_DELETABLE` and write no audit event. An unknown or archived voucher SHALL get `NOT_FOUND`.
+
+A voucher without a reservation SHALL be removed and its code SHALL be free again. A voucher with one SHALL be archived: `archived_at` is set, `active` is false, `ListVouchers` and the saves of buyers no longer hold it, `GetVoucher` answers `NOT_FOUND`, and its code stays taken. The response SHALL tell with `archived` which of the two happened.
+
+The event SHALL hold `used`, which is `true` exactly when the voucher is archived: any reservation counts, also one whose order is placed but not yet counted in `Voucher.used`. The decision and the event SHALL be taken while the voucher row is locked, so a reservation that arrives during the deletion is either in both or refused.
+
+#### Scenario: Voucher delete: An unused voucher is removed and its code is free
+- **WHEN** an admin deletes a stopped platform voucher that nobody used, and creates a voucher with the same code
+- **THEN** the response has `archived` false, one `voucher.delete` event names the code, the list no longer has the old voucher, and the new one is created
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/voucher_delete_test.go` `TestDeletingAnUnusedVoucherFreesItsCode`
+
+#### Scenario: Voucher delete: A used voucher is archived
+- **WHEN** an admin deletes a voucher that ended after one redemption, and the same reservation is replayed, a new one is tried, and the code is created again
+- **THEN** the response has `archived` true, the replay gets the stored discount, the new reservation is refused as inactive, the lists and `GetVoucher` no longer show the voucher, and the code is `ALREADY_EXISTS`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/voucher_delete_test.go` `TestDeletingAUsedVoucherArchivesIt`
+
+#### Scenario: Voucher delete: The audit event agrees with the decision
+- **WHEN** an admin deletes a voucher without a reservation, one with a reservation that is not committed yet, and one that gets its first reservation just before the row is locked
+- **THEN** the event of the first has `used` false and the response `archived` false, and the other two have `used` true and `archived` true
+- **VERIFIED BY**: `contexts/growth/promotion/internal/voucher/voucher_delete_test.go` `TestTheDeletionAuditFollowsTheReservations`, `contexts/growth/promotion/internal/store/voucher_delete_pg_test.go` `TestAReservationAndADeletionNeverMissEachOther`
+
+#### Scenario: Voucher delete: Only a finished platform voucher can be deleted
+- **WHEN** an admin tries to delete a running voucher, one that has not started, a stopped shop voucher, a stopped voucher of a buyer, an unknown id and an archived voucher
+- **THEN** the first four get `FAILED_PRECONDITION` with `VOUCHER_NOT_DELETABLE`, the others `NOT_FOUND`, no audit event is written and nothing changes
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/voucher_delete_test.go` `TestOnlyAFinishedPlatformVoucherCanBeDeleted`
+
+#### Scenario: Voucher delete: Only voucher.edit may delete
+- **WHEN** a visitor, a seller and a member without `voucher.edit` delete a stopped voucher
+- **THEN** the visitor gets `UNAUTHENTICATED`, the others `PERMISSION_DENIED`, and no audit event is written
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/voucher_delete_test.go` `TestOnlyAPromotionAdminDeletesAVoucher`
+
+#### Scenario: Voucher delete: Audit down changes nothing
+- **WHEN** an admin deletes a stopped voucher while audit is down
+- **THEN** the call answers `UNAVAILABLE` with `AUDIT_UNAVAILABLE` and the voucher is still listed
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/voucher_delete_test.go` `TestNoVoucherIsDeletedWhileAuditIsDown`, `contexts/growth/promotion/internal/store/voucher_delete_pg_test.go` `TestAnUnconfirmedDeletionChangesNothing`
+
+### Requirement: Admin app screens for the deletion
+
+`/admin/vouchers` and the voucher page SHALL show "Xoá voucher" on a stopped or ended voucher and on no other. It SHALL open a dialog that names the code and says that the voucher leaves the lists, that placed orders keep their discount and that this cannot be undone. A refusal SHALL be shown in the dialog in Vietnamese. After a deletion from the voucher page the admin SHALL be on the list.
+
+#### Scenario: Voucher delete: The control shows on finished vouchers only
+- **WHEN** the list has a running, an upcoming, a used-up, a stopped and an ended voucher
+- **THEN** only the last two rows have "Xoá voucher"
+- **VERIFIED BY**: `apps/admin/src/features/vouchers/VoucherDelete.test.tsx` `shows on stopped and ended vouchers only`
+
+#### Scenario: Voucher delete: The admin confirms the deletion
+- **WHEN** the admin presses "Xoá voucher", reads the dialog and confirms
+- **THEN** `DeleteVoucher` runs once with the voucher id, the dialog closes, and the voucher page leads to the list
+- **VERIFIED BY**: `apps/admin/src/features/vouchers/VoucherDelete.test.tsx` `deletes once after the confirmation`, `returns to the list from the voucher page`
+
+#### Scenario: Voucher delete: A refusal stays in the dialog
+- **WHEN** the call fails because audit is down, because the voucher runs again or because it is gone
+- **THEN** the dialog stays open with a Vietnamese text for that case
+- **VERIFIED BY**: `apps/admin/src/features/vouchers/VoucherDelete.test.tsx` `keeps the dialog open with the reason of a refusal`, `apps/admin/src/features/vouchers/actions.test.ts` `a refused deletion has a text for each reason`
+
+#### Scenario: Voucher delete: A deleted voucher leaves the lists in the browser
+- **WHEN** an admin stops and deletes a voucher that a buyer saved and used
+- **THEN** it is neither in the admin list nor on `/vouchers` of the buyer, and the old order still shows its discount
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/saved_vouchers.feature` `A buyer saves a voucher, uses it, and an admin deletes it`

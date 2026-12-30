@@ -381,7 +381,8 @@ In every `ENV`, including `local`, every Go service that uses Postgres SHALL ref
 |---|---|
 | `UPSTREAM_AUDIT_ADDR` | `verification`, `promotion`, `payment`, `engagement`, `listing`, `order`, `identity` |
 | `UPSTREAM_ORDER_ADDR` | `payment`, `engagement` |
-| `UPSTREAM_LISTING_ADDR` | `order`, `promotion`, `notification` |
+| `UPSTREAM_LISTING_ADDR` | `order`, `promotion` |
+| `UPSTREAM_SHOP_ADDR` | `listing`, `notification` |
 | `UPSTREAM_PROMOTION_ADDR` | `order` |
 | `UPSTREAM_IDENTITY_ADDR` | `order`, `notification` |
 | `UPSTREAM_AI_ADDR` | `listing`, `search` indexer |

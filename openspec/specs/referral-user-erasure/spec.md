@@ -9,7 +9,7 @@ Deletes the referral identity of an erased user from `referral`.
 
 On `identity.events/UserErased` `referral` SHALL, in one transaction and keyed only by the event's `user_id`,
 delete the user's rows in `referral_codes`, `referral_accounts` and `referral_buyer_orders`. It SHALL keep
-`referrals` rows (referrer id, referee id, code, status) and the `referral_rewards` ledger with ids and amounts, except that, in the same transaction and before the code row is deleted, it SHALL set every `PENDING` reward of the user as referrer to `VOID` (the existing terminal status; the reward's referral keeps its status), so no `PENDING` reward ever exists without its referrer's code row. `RELEASED` and `VOID` rewards are unchanged. It
+`referrals` rows (referrer id, referee id, code, status) and the `referral_rewards` ledger with ids and amounts, except that, in the same transaction and before the code row is deleted, it SHALL set every `PENDING` or `HELD` reward of the user as referrer to `VOID` (the existing terminal status; the reward's referral keeps its status), so no `PENDING` or `HELD` reward ever exists without its referrer's code row. `RELEASED` and `VOID` rewards keep their status and amount. The same transaction SHALL clear `seller_id` of the rewards for orders in the user's shop and `resolved_by` of the rewards that the user decided as an admin, and an `OrderCompleted` of a remembered seller SHALL store the reward without the seller. It
 SHALL consume with its own consumer group (separate from the existing identity and order consumers) and DLQ
 `identity.events.referral.dlq`, SHALL be idempotent by user id, and SHALL ignore every other event type.
 
@@ -76,6 +76,17 @@ SHALL consume with its own consumer group (separate from the existing identity a
 - **THEN** W's reward is still `PENDING`
 - **VERIFIED BY**: contexts/growth/referral/internal/store TestEraseUserLeavesOtherPendingRewards
 
+#### Scenario: REF-21 A held reward of an erased inviter ends
+- **GIVEN** U has a `HELD` reward and user W has another one
+- **WHEN** a `UserErased` event for U is consumed
+- **THEN** the reward of U is `VOID` and the reward of W is still `HELD`
+- **VERIFIED BY**: `contexts/growth/referral/internal/store/held_rewards_test.go` `TestErasureEndsTheHeldRewardsOfTheInviter`
+
+#### Scenario: REF-22 An erased seller or admin leaves no id in the rewards of others
+- **WHEN** the seller of a rewarded order and the admin who decided on the reward are erased, and an order of that seller completes afterwards
+- **THEN** no reward holds the id of the seller or of the admin, and every reward keeps its status and amount
+- **VERIFIED BY**: `contexts/growth/referral/internal/store/held_rewards_pg_test.go` `TestErasureClearsTheSellerAndTheAdminOfAReward`
+
 ### Requirement: referral remembers erased users and skips their late events
 
 The erasure SHALL store the lowercase hex HMAC-SHA256 of the user id in `referral_erased_users`, in the erasure transaction and without expiry, and SHALL NOT store or log the raw id for it. The key SHALL come from `ERASURE_TOMBSTONE_SECRET`, which SHALL NOT be empty and SHALL be required when `ENV` is staging or prod. A `UserRegistered` or `OrderCompleted` whose user is remembered SHALL store and publish nothing, so no reward for its referrer either, SHALL be logged without the user and SHALL count as handled. A `ReturnRequested` SHALL still void the reward of the referrer. The look-up and the writes of an event SHALL run in one transaction under a lock per user that excludes the erasure of the same user.
@@ -128,3 +139,13 @@ The erasure SHALL store the lowercase hex HMAC-SHA256 of the user id in `referra
 - **WHEN** a caller without a principal creates a share link after a user was erased
 - **THEN** the link is stored without a creator
 - **VERIFIED BY**: `contexts/growth/referral/internal/store/erased_calls_pg_test.go` `TestAnAnonymousShareLinkNeedsNoUser`
+
+### Requirement: The erasure removes the share links to the shop of the user
+
+The erasure SHALL delete, in its transaction, every `share_links` row of the kind `shop` or `seller` whose target is the erased user, whoever made it. Links to other targets SHALL stay.
+
+#### Scenario: REF-23 A link of another person to the shop of an erased seller ends
+- **GIVEN** user W and a visitor each shared the shop of seller U, and W also shared the shop of another seller and a listing
+- **WHEN** the `UserErased` of U is applied
+- **THEN** the links to the shop of U are not found any more, no share link holds the id of U, and the other two links still resolve
+- **VERIFIED BY**: `contexts/growth/referral/internal/store/sharelink_erasure_pg_test.go` `TestErasureDeletesTheLinksToTheShopOfTheUser`

@@ -27,12 +27,12 @@ with a text label for each of `NOT_SUBMITTED`, `PENDING`, `VERIFIED` and `REJECT
 - **VERIFIED BY**: `apps/seller/src/features/seller/verification/VerificationPanel.test.tsx` `A verified seller sees the verified state`
 
 #### Scenario: A rejected submission shows the reason and allows resubmission
-- **WHEN** a seller whose latest submission is `REJECTED` with `reject_reason_code` `document_unreadable` opens the page
+- **WHEN** a seller whose latest submission is `REJECTED` with `reject_reason` `DOCUMENT_UNREADABLE` opens the page
 - **THEN** the page shows "Bị từ chối" with the Vietnamese text for that code and renders the upload form again
 - **VERIFIED BY**: `apps/seller/src/features/seller/verification/VerificationPanel.test.tsx` `A rejected submission shows the reason and allows resubmission`, `apps/seller/src/features/seller/verification/VerificationPanel.test.tsx` `A rejected submission shows the reason and allows resubmission`
 
 #### Scenario: An unknown reject reason code falls back to a generic text
-- **WHEN** the status response carries a `reject_reason_code` the UI has no text for
+- **WHEN** the status response carries a `reject_reason` that this build does not know
 - **THEN** the page shows the generic text "Hồ sơ chưa đạt yêu cầu, vui lòng gửi lại" and never renders the raw code
 - **VERIFIED BY**: `apps/seller/src/features/seller/domain/verificationStatus.test.ts` `falls back to the generic text for an unknown reject reason code`
 
@@ -52,18 +52,18 @@ with a text label for each of `NOT_SUBMITTED`, `PENDING`, `VERIFIED` and `REJECT
 - **VERIFIED BY**: `apps/seller/src/app/seller/layout.test.tsx` `[Users UI: Seller layout shows the seller-account notice to a buyer] shows onboarding in place for a buyer`
 
 #### Scenario: A wrong document type is named and suspected fraud is not
-- **WHEN** the latest submission is `REJECTED` with `document_type_invalid`, then with `suspected_fraud`, then with `other`
+- **WHEN** the latest submission is `REJECTED` with `DOCUMENT_TYPE_INVALID`, then with `SUSPECTED_FRAUD`, then with `OTHER`
 - **THEN** the first shows "Loại giấy tờ không hợp lệ, vui lòng gửi đúng loại giấy tờ được yêu cầu" and the other two show "Hồ sơ chưa đạt yêu cầu, vui lòng gửi lại"
 - **VERIFIED BY**: `apps/seller/src/features/seller/domain/verificationStatus.test.ts` `names a wrong document type and keeps suspected fraud generic`
 
 ### Requirement: Seller uploads ID documents through presigned URLs
 
-The upload form SHALL accept 1 to 3 files of type image/jpeg, image/png or application/pdf, each 1 byte to 5 MiB, SHALL require the
-explicit consent checkbox, and SHALL upload each file by `CreateKycUploadUrl` followed by a browser `PUT` to the returned URL, then call
-`SubmitKyc` with the first `doc_ref` and the rest as `additional_doc_refs`.
+The upload form SHALL accept 1 to 3 files of type image/jpeg, image/png or application/pdf, each 1 byte to 5 MiB, SHALL require a
+document type (Căn cước công dân, Hộ chiếu or Giấy phép kinh doanh, none chosen at first) and the explicit consent checkbox, and SHALL upload each file by `CreateKycUploadUrl` followed by a browser `PUT` to the returned URL, then call
+`SubmitKyc` with that `document_type`, the first `doc_ref` and the rest as `additional_doc_refs`.
 
 #### Scenario: Three valid files are uploaded and submitted
-- **WHEN** a seller selects 3 valid files, ticks the consent checkbox and presses "Gửi hồ sơ xác minh"
+- **WHEN** a seller selects 3 valid files, chooses a document type, ticks the consent checkbox and presses "Gửi hồ sơ xác minh"
 - **THEN** 3 `CreateKycUploadUrl` calls, 3 `PUT` requests with matching `Content-Type` and `Content-Length`, and exactly 1 `SubmitKyc` call with 1 `doc_ref` and 2 `additional_doc_refs` occur, and the page then shows "Đang chờ duyệt"
 - **VERIFIED BY**: e2e/tests/e2e/features/seller/kyc_upload.feature::Three valid files are uploaded and submitted
 
@@ -79,7 +79,7 @@ explicit consent checkbox, and SHALL upload each file by `CreateKycUploadUrl` fo
 
 #### Scenario: A file of exactly 5 MiB is accepted
 - **WHEN** a seller selects a PNG of exactly 5 MiB (5242880 bytes)
-- **THEN** the form shows no size error and submit is enabled once consent is ticked
+- **THEN** the form shows no size error and submit is enabled once a document type is chosen and consent is ticked
 - **VERIFIED BY**: `apps/seller/src/features/seller/verification/KycUploadForm.test.tsx` `A file of exactly 5 MiB is accepted`
 
 #### Scenario: A wrong file type or an empty file is rejected

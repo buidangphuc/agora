@@ -125,3 +125,12 @@ The secret SHALL be declared where the gateway env is declared, mirroring `ident
 - **WHEN** a lint reads `infra/gitops/services/gateway.yaml`
 - **THEN** the gateway SHALL have `secrets.enabled: true` and `LOG_KEY_FP_SECRET` in `secrets.keys`, and the file SHALL hold no value for it
 - **VERIFIED BY**: `tools/asdlc/tests/test_gateway_log_key_fp_secret_declared.py` `test_GW_FP_12c_gitops_names_the_key_of_the_gateway_secret`
+
+### Requirement: A provider callback is logged without its content
+
+The `edge.request` line of `/api/payments/callback/{provider}` SHALL name the route pattern, the status and the request id, and SHALL NOT contain the query, a header value or the body.
+
+#### Scenario: Provider callback log: no query, header or body
+- **WHEN** a callback with secrets in the query, a header and the body is refused with 400
+- **THEN** the log names `/api/payments/callback/{provider}` and does not contain any of the three values
+- **VERIFIED BY**: `edge/gateway/internal/edge/payment_callback_test.go` `TestAProviderCallbackReachesPaymentAsItCame`

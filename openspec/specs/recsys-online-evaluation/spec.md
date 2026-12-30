@@ -39,7 +39,7 @@ Each row has:
 Rows served by the fallback SHALL be reported like any other. The response SHALL also give, per placement, the share of
 impressions served by the fallback: those whose `model_version` (`<generation>/<tier>/<ranker>/<arm>`) has the tier `popular` or
 `serving-fallback`. A window outside 1–168 hours SHALL fail with
-`INVALID_ARGUMENT`. The RPC SHALL require the `admin` scope, and the gateway SHALL gate it at the edge.
+`INVALID_ARGUMENT`. The RPC SHALL require the permission `insight.view`, and the gateway SHALL gate it at the edge.
 
 #### Scenario: Impressions and clicks are counted per placement and model
 

@@ -8,8 +8,7 @@ partial update or stock event can undo, that no read path returns, and that is p
 
 ### Requirement: A deleted listing cannot be resurrected by an older event
 
-When `search` applies a delete (`ListingChanged` with change type DELETED, `ListingBaseInfoChanged` with change
-type DELETED, or `ListingStatusChanged` with status REJECTED), it SHALL keep a tombstone for that listing that records
+When `search` applies a delete (`ListingChanged` with change type DELETED), it SHALL keep a tombstone for that listing that records
 the delete event's `occurred_at`. A `ListingChanged` whose `occurred_at` is at or before the tombstone's, or that has no
 `occurred_at`, SHALL be ignored while the tombstone exists. A `ListingChanged` newer than the tombstone (which only the
 domain can produce, for example a re-approved listing) SHALL replace it.
@@ -28,24 +27,12 @@ domain can produce, for example a re-approved listing) SHALL replace it.
 - **THEN** after the search indexer has consumed past the copy, `SearchListings` for its title does not return it
 - **VERIFIED BY**: `contexts/catalog/search/internal/index/tombstone_integration_test.go` `TestIT_Tombstone_StaleEqualOrUnversionedUpsertIsNoop`
 
-### Requirement: Partial and stock updates never revive a deleted listing
+#### Scenario: An event of an unknown type deletes nothing
 
-While a tombstone exists, `ListingBaseInfoChanged`, `ListingPricingChanged`, `ListingStatusChanged` and
-`ListingStockChanged` for that listing SHALL leave it deleted, whatever their `occurred_at`.
-
-#### Scenario: A newer status event does not revive a deleted listing
-
-- **GIVEN** a listing deleted through the gateway
-- **WHEN** a `ListingStatusChanged` with status PUBLISHED and an `occurred_at` after the delete is published to `listing.events`
-- **THEN** after the search indexer has consumed past that event, `SearchListings` for its title does not return it
-- **VERIFIED BY**: `contexts/catalog/search/internal/index/tombstone_integration_test.go` `TestIT_Tombstone_PartialUpdateIsNoopAtAnyVersion`
-
-#### Scenario: A stock event for a deleted listing is ignored
-
-- **GIVEN** a listing deleted through the gateway
-- **WHEN** a valid `ListingStockChanged` with stock 5 and an `occurred_at` after the delete is published to `listing.events`
-- **THEN** after the search indexer has consumed past that event, `SearchListings` for its title with `filters["in_stock"]="true"` does not return it and the record is not on `listing.events.dlq`
-- **VERIFIED BY**: `contexts/catalog/search/internal/index/stock_integration_test.go` `TestIT_Stock_EventOnTombstoneIsNoop`
+- **GIVEN** a published listing in the read-model
+- **WHEN** an event of a type that `listing` does not send, for example `platform.listing.v1.ListingStatusChanged`, names that listing
+- **THEN** the event is acknowledged and the document does not change
+- **VERIFIED BY**: `contexts/catalog/search/internal/events/listing_tape_test.go` `TestListingEventTape`
 
 ### Requirement: Deleted listings are invisible to every read path
 
@@ -127,3 +114,14 @@ indexer sweep SHALL remove pending documents older than `TOMBSTONE_TTL`, measure
 - **WHEN** the TTL plus one purge interval has passed and then a `ListingChanged` CREATED for L is published
 - **THEN** the hit of L carries `sold_count` 0, because the pending values were purged with the tombstone
 - **VERIFIED BY**: `contexts/catalog/search/internal/index/projection_integration_test.go` `TestIT_Purge_PendingValuesOnAnExpiredTombstoneGoWithIt`
+
+### Requirement: Stock updates never revive a deleted listing
+
+While a tombstone exists, a `ListingStockChanged` for that listing SHALL leave it deleted, whatever its `occurred_at`.
+
+#### Scenario: A stock event for a deleted listing is ignored
+
+- **GIVEN** a listing deleted through the gateway
+- **WHEN** a valid `ListingStockChanged` with stock 5 and an `occurred_at` after the delete is published to `listing.events`
+- **THEN** after the search indexer has consumed past that event, `SearchListings` for its title with `filters["in_stock"]="true"` does not return it and the record is not on `listing.events.dlq`
+- **VERIFIED BY**: `contexts/catalog/search/internal/index/stock_integration_test.go` `TestIT_Stock_EventOnTombstoneIsNoop`

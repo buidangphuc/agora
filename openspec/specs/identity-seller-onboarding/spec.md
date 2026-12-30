@@ -17,7 +17,7 @@ Lets a signed-in buyer accept the seller terms and become a seller at once, with
 #### Scenario: Seller onboarding: acceptance is recorded
 - **WHEN** an ACTIVE buyer calls `BecomeSeller` with version `V` at time `T`
 - **THEN** the user row holds `seller_terms_version = V` and `seller_terms_accepted_at = T` (within 1 s)
-- **VERIFIED BY**: `contexts/identity/identity/internal/store/users_grantseller_pg_test.go` `TestGrantSellerFirstGrantEmitsOneEvent`
+- **VERIFIED BY**: `contexts/identity/identity/internal/store/users_grantseller_pg_test.go` `TestGrantSellerFirstGrantIsStoredOnce`
 
 #### Scenario: Seller onboarding: the refresh token is unchanged
 - **WHEN** an ACTIVE buyer calls `BecomeSeller` and then `RefreshSession` with the refresh token issued at login
@@ -59,55 +59,6 @@ Lets a signed-in buyer accept the seller terms and become a seller at once, with
 - **THEN** the call fails `UNAUTHENTICATED`, no role is added and no outbox row is written
 - **VERIFIED BY**: `contexts/identity/identity/internal/identity` `TestBecomeSellerRevokedSession`
 
-### Requirement: BecomeSeller publishes UserRoleGranted once
-
-A first grant SHALL enqueue exactly one `UserRoleGranted{user_id, role="seller", granted_at}` on `identity.events` through the outbox in the same transaction as the role write. A call by a user who already holds `seller` SHALL return a fresh token, SHALL NOT change the stored terms version or acceptance time and SHALL NOT enqueue an event and SHALL NOT write an audit entry. A first grant SHALL write exactly one audit entry with action `auth.become_seller` (actor: the calling user; metadata: the accepted `terms_version` and `result=granted`; never a token, a refresh token or a session id) before the role grant commits, fail-closed like admin mutations: when the audit write fails, `BecomeSeller` SHALL answer `UNAVAILABLE` with `google.rpc.ErrorInfo{domain:"identity.platform", reason:"AUDIT_UNAVAILABLE"}` and SHALL write no role, no terms fields and no `UserRoleGranted` event.
-
-#### Scenario: Seller onboarding: the first grant emits one event
-- **WHEN** an ACTIVE buyer calls `BecomeSeller` once
-- **THEN** exactly one outbox row of type `UserRoleGranted` with that user id and role `seller` exists and is delivered to `identity.events` within 10 s
-- **VERIFIED BY**: `contexts/identity/identity/internal/app` `TestBecomeSellerEnqueuesUserRoleGranted`
-
-#### Scenario: Seller onboarding: a failed transaction leaves no event
-- **WHEN** the role write fails inside `BecomeSeller` (injected store error)
-- **THEN** the call fails with an internal error and zero outbox rows exist for the user
-- **VERIFIED BY**: `contexts/identity/identity/internal/store` `TestGrantSellerRollsBackOutbox`
-
-#### Scenario: Seller onboarding: a second call is idempotent
-- **WHEN** an ACTIVE user who is already a seller calls `BecomeSeller` again with the current terms version
-- **THEN** the call succeeds with a new token on the same `sid`, the stored `seller_terms_version` and `seller_terms_accepted_at` equal the first call's values, and the outbox still holds exactly one `UserRoleGranted` row for the user
-- **VERIFIED BY**: `contexts/identity/identity/internal/identity` `TestBecomeSellerIdempotentForSeller`
-
-#### Scenario: Seller onboarding: concurrent calls emit one event
-- **WHEN** one ACTIVE buyer sends two `BecomeSeller` calls concurrently
-- **THEN** both succeed and exactly one `UserRoleGranted` row exists
-- **VERIFIED BY**: `contexts/identity/identity/internal/store` `TestGrantSellerConcurrentOneEvent`
-
-#### Scenario: Seller onboarding: a first grant writes one audit entry
-- **WHEN** an ACTIVE buyer calls `BecomeSeller` once with the current terms version
-- **THEN** `audit` holds exactly one entry with action `auth.become_seller`, actor equal to the user id, metadata containing the terms version and `result=granted` and containing no token, refresh token or session id
-- **VERIFIED BY**: `contexts/identity/identity/internal/identity` `TestBecomeSellerWritesAuditEntry`
-
-#### Scenario: Seller onboarding: audit unavailable refuses the grant
-- **WHEN** an ACTIVE buyer calls `BecomeSeller` while `audit` is unavailable
-- **THEN** the call fails `UNAVAILABLE` with `ErrorInfo` reason `AUDIT_UNAVAILABLE`, the user keeps its roles, `seller_terms_version` and `seller_terms_accepted_at` stay empty and zero `UserRoleGranted` outbox rows exist for the user
-- **VERIFIED BY**: `contexts/identity/identity/internal/identity` `TestBecomeSellerAuditDownRefusesGrant`
-
-#### Scenario: Seller onboarding: an audit failure after the role write rolls it back
-- **WHEN** the audit write succeeds but the transaction commit fails, or the audit write fails after the role row update inside the transaction (injected errors)
-- **THEN** the user is still a buyer with empty terms fields and no outbox row exists
-- **VERIFIED BY**: `contexts/identity/identity/internal/store` `TestGrantSellerAuditFailureRollsBack`
-
-#### Scenario: Seller onboarding: a repeat call by a seller does not audit again
-- **WHEN** an ACTIVE user who is already a seller calls `BecomeSeller` again, with `audit` available or unavailable
-- **THEN** the call succeeds with a new token and `audit` holds still exactly one `auth.become_seller` entry for the user
-- **VERIFIED BY**: `contexts/identity/identity/internal/identity` `TestBecomeSellerRepeatDoesNotAudit`
-
-#### Scenario: Seller onboarding: audit unavailable is refused through the gateway
-- **WHEN** `audit` is stopped and a signed-in buyer calls `POST :8080/platform.identity.v1.AuthService/BecomeSeller` with the current terms version
-- **THEN** the response is Connect `unavailable` with `ErrorInfo` reason `AUDIT_UNAVAILABLE` and a follow-up token refresh still shows no `listing.write`
-- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/become_seller_test.go` `TestBecomeSellerRPCAuditUnavailableErrorInfo`; `edge/gateway/internal/edge/auth_become_seller_test.go` `TestBecomeSellerAuditUnavailablePassesErrorInfo`; `contexts/identity/identity/internal/store/users_grantseller_pg_test.go` `TestGrantSellerAuditFailureRollsBack`; `contexts/identity/identity/internal/identity/auth_refresh_test.go` `TestRefreshRederivesScopes`
-
 ### Requirement: BecomeSeller meets its latency budget
 
 `BecomeSeller` SHALL answer with p95 below 200 ms against the local stack.
@@ -140,3 +91,47 @@ A first grant SHALL enqueue exactly one `UserRoleGranted{user_id, role="seller",
 - **WHEN** a request without a token calls `BecomeSeller` on the gateway
 - **THEN** the response is 401
 - **VERIFIED BY**: `edge/gateway/internal/edge/auth_become_seller_test.go` `TestBecomeSellerRequiresUserPrincipalAnonymous`
+
+### Requirement: A seller grant is stored and audited once
+
+A first grant SHALL add the role `seller` exactly once and SHALL NOT write an outbox row. A call by a user who already holds `seller` SHALL return a fresh token, SHALL NOT change the stored terms version or acceptance time and SHALL NOT write an audit entry. A first grant SHALL write exactly one audit entry with action `auth.become_seller` (actor: the calling user; metadata: the accepted `terms_version` and `result=granted`; never a token, a refresh token or a session id) before the role grant commits, fail-closed like admin mutations: when the audit write fails, `BecomeSeller` SHALL answer `UNAVAILABLE` with `google.rpc.ErrorInfo{domain:"identity.platform", reason:"AUDIT_UNAVAILABLE"}` and SHALL write no role and no terms fields.
+
+#### Scenario: Seller onboarding: the first grant is stored once
+- **WHEN** an ACTIVE buyer calls `BecomeSeller` twice
+- **THEN** the user holds the role `seller` once, `audit` holds one `auth.become_seller` entry, and `identity_outbox_events` holds no row of the grant
+- **VERIFIED BY**: `contexts/identity/identity/internal/app/become_seller_test.go` `TestBecomeSellerIsStoredAndAuditedOnce`, `contexts/identity/identity/internal/store/users_grantseller_pg_test.go` `TestGrantSellerFirstGrantIsStoredOnce`
+
+#### Scenario: Seller onboarding: concurrent calls grant once
+- **WHEN** one ACTIVE buyer sends two `BecomeSeller` calls concurrently
+- **THEN** both succeed, the user holds the role `seller` once and the audit write ran once
+- **VERIFIED BY**: `contexts/identity/identity/internal/store/users_grantseller_pg_test.go` `TestGrantSellerConcurrentGrantsOnce`
+
+#### Scenario: Seller onboarding: a second call is idempotent
+- **WHEN** an ACTIVE user who is already a seller calls `BecomeSeller` again with the current terms version
+- **THEN** the call succeeds with a new token on the same `sid`, the stored `seller_terms_version` and `seller_terms_accepted_at` equal the first call's values, and the user holds the role `seller` once
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity` `TestBecomeSellerIdempotentForSeller`
+
+#### Scenario: Seller onboarding: a first grant writes one audit entry
+- **WHEN** an ACTIVE buyer calls `BecomeSeller` once with the current terms version
+- **THEN** `audit` holds exactly one entry with action `auth.become_seller`, actor equal to the user id, metadata containing the terms version and `result=granted` and containing no token, refresh token or session id
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity` `TestBecomeSellerWritesAuditEntry`
+
+#### Scenario: Seller onboarding: audit unavailable refuses the grant
+- **WHEN** an ACTIVE buyer calls `BecomeSeller` while `audit` is unavailable
+- **THEN** the call fails `UNAVAILABLE` with `ErrorInfo` reason `AUDIT_UNAVAILABLE`, the user keeps its roles, `seller_terms_version` and `seller_terms_accepted_at` stay empty
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity` `TestBecomeSellerAuditDownRefusesGrant`
+
+#### Scenario: Seller onboarding: an audit failure after the role write rolls it back
+- **WHEN** the audit write succeeds but the transaction commit fails, or the audit write fails after the role row update inside the transaction (injected errors)
+- **THEN** the user is still a buyer with empty terms fields
+- **VERIFIED BY**: `contexts/identity/identity/internal/store` `TestGrantSellerAuditFailureRollsBack`
+
+#### Scenario: Seller onboarding: a repeat call by a seller does not audit again
+- **WHEN** an ACTIVE user who is already a seller calls `BecomeSeller` again, with `audit` available or unavailable
+- **THEN** the call succeeds with a new token and `audit` holds still exactly one `auth.become_seller` entry for the user
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity` `TestBecomeSellerRepeatDoesNotAudit`
+
+#### Scenario: Seller onboarding: audit unavailable is refused through the gateway
+- **WHEN** `audit` is stopped and a signed-in buyer calls `POST :8080/platform.identity.v1.AuthService/BecomeSeller` with the current terms version
+- **THEN** the response is Connect `unavailable` with `ErrorInfo` reason `AUDIT_UNAVAILABLE` and a follow-up token refresh still shows no `listing.write`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/become_seller_test.go` `TestBecomeSellerRPCAuditUnavailableErrorInfo`; `edge/gateway/internal/edge/auth_become_seller_test.go` `TestBecomeSellerAuditUnavailablePassesErrorInfo`; `contexts/identity/identity/internal/store/users_grantseller_pg_test.go` `TestGrantSellerAuditFailureRollsBack`; `contexts/identity/identity/internal/identity/auth_refresh_test.go` `TestRefreshRederivesScopes`

@@ -253,7 +253,7 @@ only orders settled afterwards.
 `PaymentService.GetOrderSettlement` SHALL return, for an order whose `ORDER_SETTLEMENT` credit exists: `credited`,
 `commission` (positive VND, 0 when none), `commission_reversed`, `refund_deducted` (positive VND), `net = credited -
 commission + commission_reversed - refund_deducted - platform_voucher_clawed_back`, where the clawback is the sum of the payment's `PLATFORM_VOUCHER_CLAWBACK` entries (see `seller-refund-deduction`) and is returned as `platform_voucher_clawback` (positive VND, 0 when none), and `commission_rate_bps` (the rate recorded on the commission
-entry, 0 when none). It SHALL be callable by the seller the credit belongs to and by an admin. It SHALL return
+entry, 0 when none). It SHALL be callable by the seller the credit belongs to and by a user with `wallet.view`. It SHALL return
 `NOT_FOUND` for any other caller, for an unknown order, and for an order that is not settled (unpaid, cancelled before
 payment, or paid but not yet credited). An empty `order_id` SHALL return `INVALID_ARGUMENT`. `gateway` SHALL
 forward it with the caller's credentials and reject an unauthenticated call with `UNAUTHENTICATED`. The call SHALL
@@ -293,7 +293,7 @@ write nothing.
 
 #### Scenario: An admin can read any settlement
 
-- **WHEN** an admin calls it for that order
+- **WHEN** a member with `wallet.view` calls it for that order
 - **THEN** the response equals the seller's
 - **VERIFIED BY**: `contexts/payment/payment/internal/rpc/get_order_settlement_test.go` `TestGetOrderSettlement_AdminCanReadAnySettlement`
 

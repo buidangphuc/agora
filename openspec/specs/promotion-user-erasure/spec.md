@@ -8,9 +8,9 @@ Releases the vouchers of an erased user and removes their state from `promotion`
 ### Requirement: promotion releases a user's vouchers and state on UserErased
 
 On `identity.events/UserErased` `promotion` SHALL, in one transaction and keyed only by the event's `user_id`,
-deactivate every voucher whose `owner_user_id` is the user (setting `active` false and `deactivated_at`) and delete
-the user's `new_user_voucher_state` row. It SHALL keep voucher reservations and redemptions with buyer id and
-discount amount, and all vouchers not owned by the user. It SHALL consume with its own consumer group, SHALL write
+deactivate every voucher whose `owner_user_id` or `seller_id` is the user (setting `active` false and `deactivated_at`), cancel
+every flash sale of the user that has not ended (setting `cancelled_at`) and delete the user's `new_user_voucher_state` row. It SHALL keep voucher reservations and redemptions with buyer id and
+discount amount, and the vouchers and flash sales of other users. It SHALL consume with its own consumer group, SHALL write
 malformed records to `identity.events.promotion.dlq`, SHALL be idempotent by user id, and SHALL ignore every other
 event type.
 
@@ -21,9 +21,9 @@ event type.
 - **VERIFIED BY**: `contexts/growth/promotion/internal/consumer/user_erased_contract_test.go` `TestTheErasureThatIdentityProducesEndsTheWelcomeVoucher`; `contexts/growth/promotion/internal/store/erasure_test.go` `TestEraseUser`
 
 #### Scenario: PRO-2 Other users' vouchers and state are untouched
-- **GIVEN** user W owns an active voucher and has a state row, and a shop voucher with `seller_id` U's id and no `owner_user_id` exists
+- **GIVEN** user W owns an active voucher and has a state row, and W's shop has a voucher
 - **WHEN** a `UserErased` event for U is consumed
-- **THEN** W's voucher and state row are unchanged and the shop voucher is unchanged
+- **THEN** W's voucher, state row and shop voucher are unchanged
 - **VERIFIED BY**: contexts/growth/promotion/internal/store TestEraseUser
 
 #### Scenario: PRO-3 A redelivered event changes nothing
@@ -63,6 +63,12 @@ event type.
 - **WHEN** a signed-in USER principal calls any `VoucherService` RPC naming another user's id, or a `UserErased` envelope is produced to another topic
 - **THEN** the voucher API denies the call with `PERMISSION_DENIED` where it is routed, nothing is erased, and only records read from `identity.events` ever drive erasure
 - **VERIFIED BY**: contexts/growth/promotion/internal/consumer TestErasureOnlyFromIdentityEvents
+
+#### Scenario: PRO-25 The shop vouchers and flash sales of an erased seller end
+- **GIVEN** seller U has a shop voucher that buyer B saved, a running, a planned, an ended and a cancelled flash sale, and seller W has a saved shop voucher and a running flash sale
+- **WHEN** the `UserErased` of U is applied twice
+- **THEN** the voucher of U is not active and B no longer sees it, the running and the planned flash sale of U are cancelled at the time of the first erasure, and all other rows are unchanged
+- **VERIFIED BY**: `contexts/growth/promotion/internal/store/erasure_shop_test.go` `TestEraseUserEndsTheShopVouchersAndFlashSales`
 
 ### Requirement: promotion remembers erased users and skips their late events
 
@@ -144,3 +150,49 @@ On `UserErased` `promotion` SHALL empty `user_id` in the xu holds of the user an
 - **WHEN** a user with a bound hold is erased and the hold is released afterwards
 - **THEN** the release answers success with 0 xu, the hold is closed without a user id, and no account, lot or entry exists
 - **VERIFIED BY**: `contexts/growth/promotion/internal/store/xu_hold_pg_test.go` `TestAReleaseAfterTheErasureBooksNothing`
+
+### Requirement: The flash holds of an erased user lose the buyer
+
+On `UserErased` `promotion` SHALL empty `buyer_id` in the flash holds of the user in the erasure transaction and keep the holds, because they carry the sold stock. A later reserve for that user SHALL be refused and store nothing.
+
+#### Scenario: PRO-24 Flash holds lose the erased buyer
+- **WHEN** a user with a committed and a live flash hold is erased
+- **THEN** both holds have an empty `buyer_id` and the same units and status, and the holds of another user are unchanged
+- **VERIFIED BY**: `contexts/growth/promotion/internal/store/flash_buyer_limit_test.go` `TestErasureEmptiesTheBuyerOfFlashHolds`
+
+#### Scenario: PRO-25 A late reserve for an erased user stores nothing
+- **WHEN** a reserve for an erased user arrives after the erasure
+- **THEN** it is refused as an erased user and no hold exists
+- **VERIFIED BY**: `contexts/growth/promotion/internal/store/flash_buyer_limit_test.go` `TestALateReserveForAnErasedUserStoresNothing`
+
+### Requirement: An error of promotion names no user
+
+The error of a failed look-up of a seller's subscription or of a voucher by its code SHALL NOT hold the seller id or the code, because the error text is logged and an erasure does not reach the log.
+
+#### Scenario: PRO-24 A failed look-up names no user and no voucher code
+- **WHEN** the look-up of a subscription by seller id or of a voucher by code fails because the request was cancelled
+- **THEN** the error text contains neither the seller id nor the code
+- **VERIFIED BY**: `contexts/growth/promotion/internal/store/error_text_test.go` `TestAFailedLookUpNamesNoUserAndNoVoucherCode`
+
+### Requirement: The erasure deletes the saved vouchers
+
+On `UserErased` `promotion` SHALL delete the voucher saves of the user in the erasure transaction. A save with a token that is still valid SHALL get `NOT_FOUND` with `user not found` and store nothing. The saved vouchers themselves and the saves of other users SHALL stay.
+
+#### Scenario: PRO-23 The saves of an erased user are gone
+- **WHEN** two users save the same voucher, one of them is erased, and that user saves the voucher again
+- **THEN** the late save is refused, only the save of the other user exists, and the voucher is unchanged
+- **VERIFIED BY**: `contexts/growth/promotion/internal/store/voucher_save_pg_test.go` `TestTheErasureDeletesTheSaves`
+
+### Requirement: The account status of an erased user is deleted
+
+On `UserErased` `promotion` SHALL delete the row of the user in `promotion_account_status` in the erasure transaction. WHEN a `UserStatusChanged` of an erased user is consumed later, THE SYSTEM SHALL store nothing.
+
+#### Scenario: Account status: Nothing is left after the erasure
+- **WHEN** a banned user is erased and another status event of the user arrives afterwards
+- **THEN** `promotion_account_status` has no row of the user and the row of another user is unchanged
+- **VERIFIED BY**: `contexts/growth/promotion/internal/store/account_status_pg_test.go` `TestTheAccountStatusOfAnErasedUserIsGone`
+
+#### Scenario: Account status: A failed erasure keeps the row
+- **WHEN** the erasure of a banned user fails after the row was deleted
+- **THEN** the row is still there and the ads of the user are still not served
+- **VERIFIED BY**: `contexts/growth/promotion/internal/store/account_status_pg_test.go` `TestAFailedErasureKeepsTheAccountStatus`

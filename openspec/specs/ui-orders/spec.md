@@ -85,22 +85,22 @@ local copy of the orders array.
 
 ### Requirement: Order screens show only real data
 
-Order rows SHALL show the real shop display name for the order's seller (from the `shop-display-name`
-contract), falling back to "Shop #" followed by the first 6 characters of the seller id only when the name is
+Order rows SHALL show the name of the shop of the order's seller (read from `shop` with `BatchGetShops`), falling back to "Shop #" followed by the first 6 characters of the seller id only when the name is
 empty. Order screens SHALL NOT render invented values (delivery estimates, carrier names, shop stats, ratings
 or badges not present in the order, shipment or saga responses); a block with no data SHALL be hidden or show
 `Empty`.
 
 #### Scenario: Order row shows the real shop name
 
-- **WHEN** an order's seller has the display name "Cửa hàng Hoa Mai"
+- **WHEN** the shop of an order's seller is named "Cửa hàng Hoa Mai"
 - **THEN** the order row shows "Cửa hàng Hoa Mai" and not "Shop #"
-- **VERIFIED BY**: `apps/buyer/src/features/order/OrderList.test.tsx` `shows the real shop display name`, `apps/buyer/src/app/(shop)/account/orders/(list)/page.test.tsx` `looks up shop names only for the visible orders`, `apps/buyer/src/lib/gateway/shops.test.ts` `makes one call for two sellers and maps names`, `contexts/catalog/listing/internal/rpc/storefront_test.go` `TestBatchGetStorefronts`, `apps/buyer/src/lib/gateway/shops.contract.test.ts` `shop names read a generated BatchGetStorefrontsResponse`
+- **VERIFIED BY**: `apps/buyer/src/features/order/OrderList.test.tsx` `shows the real shop display name`, `apps/buyer/src/app/(shop)/account/orders/(list)/page.test.tsx` `looks up shop names only for the visible orders`, `apps/buyer/src/lib/gateway/shops.test.ts` `makes one call for two sellers and maps names`, `apps/buyer/src/lib/gateway/shops.contract.test.ts` `shop names read a generated BatchGetShopsResponse`
 
 #### Scenario: Empty shop name falls back
 
-- **WHEN** the seller's display name is empty
+- **WHEN** the seller has no shop or its name is empty
 - **THEN** the order row shows "Shop #" followed by the first 6 characters of the seller id
+- **VERIFIED BY**: `apps/buyer/src/features/order/OrderList.test.tsx` `falls back to Shop #<6 chars> for an empty name`
 
 ### Requirement: OrderStatusBadge is the single status presentation
 
@@ -208,8 +208,8 @@ state and reload). When the order is CANCELLED the `Stepper` SHALL be replaced b
 `OrderTimeline` SHALL be built on `Timeline` (vertical). Source precedence is: shipment checkpoints (newest
 first, the first marked current), else saga steps, else `Empty` ("Chưa có thông tin vận chuyển cho đơn hàng
 này."). A shipment header SHALL show carrier, tracking code and shipment status. In the saga view a step with
-status SUCCESS SHALL render as success, PENDING as pending, and FAILED or COMPENSATED as the **failure
-checkpoint**: an error item showing the step name, detail and timestamp with `data-testid="timeline-failure"`,
+status SUCCESS SHALL render as success, PENDING as pending, SKIPPED or an unknown status as neutral, and COMPENSATED as the **failure
+checkpoint**: an error item showing the Vietnamese title of the step kind, detail and timestamp with `data-testid="timeline-failure"`,
 plus an `Alert type="error"` above the timeline with the recovery action "Mua lại". The existing testids
 `order-timeline`, `timeline-checkpoint`, `timeline-saga`, `timeline-saga-step`, `timeline-empty` SHALL be
 kept. The component SHALL be server-compatible (no `"use client"`) and be wrapped in `Suspense` with a
@@ -224,10 +224,11 @@ kept. The component SHALL be server-compatible (no `"use client"`) and be wrappe
 
 #### Scenario: A failed saga step is surfaced as the failure checkpoint
 
-- **WHEN** an order has no shipment and its saga steps are order SUCCESS, stock SUCCESS, payment FAILED,
-  stock-release COMPENSATED
-- **THEN** the failed and compensated steps render as error items, at least one has
+- **WHEN** an order has no shipment and its saga steps are order SUCCESS, stock SUCCESS, payment SKIPPED,
+  compensation COMPENSATED
+- **THEN** the compensated step renders as an error item with
   `data-testid="timeline-failure"` showing its detail, and an error `Alert` with a "Mua lại" action is shown
+- **VERIFIED BY**: `apps/buyer/src/features/order/OrderTimeline.test.tsx` `surfaces a failed saga as the failure checkpoint with a recovery action`
 
 #### Scenario: A pending saga step is distinguished from failure
 
@@ -429,3 +430,17 @@ An order row SHALL show the label "Đặt cùng lúc với đơn khác" when ano
 - **WHEN** the list shows two orders of one checkout, one order of another checkout and two orders without a checkout id
 - **THEN** the two orders of the shared checkout show the label and the other three do not
 - **VERIFIED BY**: `apps/buyer/src/features/order/OrderList.test.tsx` `labels the orders that share a checkout and no other order`
+
+### Requirement: The order detail shows the money that goes back
+
+The buyer's order detail SHALL list each refund of an online payment that goes back through the provider, with its amount and "Đang chuyển tiền về" or, once the provider confirmed it, "Đã chuyển tiền về". A transfer that failed SHALL read "Đang chuyển tiền về", because an administrator completes it. A refund without a provider or with an applied amount of 0 SHALL NOT be listed.
+
+#### Scenario: Provider refund: the order shows whether the money was sent
+- **WHEN** an order has one refund that the provider confirmed and one that is under way
+- **THEN** the detail shows "Đã chuyển tiền về" and "Đang chuyển tiền về" with their amounts
+- **VERIFIED BY**: `apps/buyer/src/features/payment/OrderRefunds.test.tsx` `says whether the money is on its way or was sent`
+
+#### Scenario: Provider refund: a failed transfer is not shown as an error
+- **WHEN** a transfer has failed 10 times
+- **THEN** the buyer reads "Đang chuyển tiền về" and no error
+- **VERIFIED BY**: `apps/buyer/src/features/payment/OrderRefunds.test.tsx` `does not tell the buyer about a try that failed`

@@ -41,7 +41,7 @@ The checkout page SHALL obtain every figure from `OrderService.PreviewCheckout` 
 
 ### Requirement: Vouchers are entered per scope and only valid ones are placed
 
-The checkout payment step SHALL offer one shop-voucher field per group and one platform-voucher field, URL state `sv=<sellerId>:<CODE>` (at most one per seller) and `pv=<CODE>`. The preview request SHALL carry them as `shop_vouchers` and `platform_voucher_code`; for each `VoucherQuote` with `valid = false` the page SHALL show its `reason` next to its field. The confirm step and `CreateOrder` SHALL carry only codes whose quote is valid, and the frontend SHALL NOT send the legacy `voucher_code`. A shop code placed in the wrong group or the platform slot (or the reverse) is judged by the server and shown with its reason.
+The checkout payment step SHALL offer one shop-voucher field per group and one platform-voucher field, URL state `sv=<sellerId>:<CODE>` (at most one per seller) and `pv=<CODE>`. The preview request SHALL carry them as `shop_vouchers` and `platform_voucher_code`; for each `VoucherQuote` with `valid = false` the page SHALL show the Vietnamese text of its `refusal` next to its field. The confirm step and `CreateOrder` SHALL carry only codes whose quote is valid, and the frontend SHALL NOT send the legacy `voucher_code`. A shop code placed in the wrong group or the platform slot (or the reverse) is judged by the server and shown with the text of its refusal.
 
 #### Scenario: Checkout coherence: shop and platform vouchers go to their own slots
 - **WHEN** the URL has `sv=<shopA>:SHOPA10` and `pv=PLAT5`
@@ -49,9 +49,14 @@ The checkout payment step SHALL offer one shop-voucher field per group and one p
 - **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx` `vouchers are sent in their own slots`
 
 #### Scenario: Checkout coherence: an invalid voucher shows its reason and no discount
-- **WHEN** the preview answers `valid = false`, `reason = "voucher belongs to another shop"` for `sv=<shopB>:SHOPA10`
-- **THEN** the reason text appears next to group B's field, group B's discount shows "-" and its total equals subtotal plus shipping
+- **WHEN** the preview answers `valid = false`, `refusal = VOUCHER_REFUSAL_WRONG_SELLER` for `sv=<shopB>:SHOPA10`
+- **THEN** "Mã giảm giá không áp dụng cho shop này." appears next to group B's field, group B's discount shows "-" and its total equals subtotal plus shipping
 - **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx` `invalid voucher shows its reason`
+
+#### Scenario: A refused voucher shows its Vietnamese text at checkout
+- **WHEN** a buyer applies an expired platform voucher, and one below its minimum spend, on the payment step
+- **THEN** the platform voucher field shows "Mã giảm giá đã hết hạn." and "Đơn hàng chưa đạt giá trị tối thiểu của mã giảm giá.", and the total has no discount
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/ui_checkout_flow.feature` `A refused voucher shows its Vietnamese text at checkout`
 
 #### Scenario: Checkout coherence: only valid vouchers are placed
 - **WHEN** the buyer confirms with one valid shop voucher and one invalid platform voucher
@@ -60,7 +65,7 @@ The checkout payment step SHALL offer one shop-voucher field per group and one p
 
 #### Scenario: Checkout coherence: another shop's voucher is refused for a group
 - **WHEN** a buyer who is not the owner of shop A's voucher scope applies shop A's voucher code to shop B's group at checkout (forbidden scope)
-- **THEN** group B shows the server's refusal reason, its discount stays "-", and the summary total equals the sum of the group totals without that voucher
+- **THEN** group B shows the text of the server's refusal, its discount stays "-", and the summary total equals the sum of the group totals without that voucher
 - **VERIFIED BY**: `contexts/ordering/order/internal/order/preview_test.go` `TestPreviewCheckoutRefusedVoucherGivesNoDiscount_MultishopCheckout`
 
 #### Scenario: Checkout coherence: two shop vouchers and a platform voucher place discounted orders
@@ -139,47 +144,52 @@ The confirm step SHALL display `PreviewCheckout.shipping_address` and `PlaceOrde
 
 ### Requirement: Every online-pay order of a checkout can be paid
 
-After placing with an online method the frontend SHALL send the buyer to `/checkout/pay/<first order id>` without creating a payment itself. The pay page SHALL call `CreatePayment(order.id, order.payment_method)` when no transaction exists and the order is PENDING with an online method; a COD, non-PENDING or not-owned order without a transaction SHALL still answer 404. After a successful payment the page SHALL offer the next unpaid order of the same `checkout_id` (PENDING, online method, lowest `seller_id`) until none is left. A COD checkout SHALL create no transaction.
+After placing with an online method the frontend SHALL send the buyer to `/checkout/pay/<first order id>` without starting a payment itself. For a PENDING online order the pay page SHALL show the sum and the codes of every unpaid order of the same `checkout_id` with the same method whose deadline has not passed, and one button "Thanh toán". The button SHALL call `StartPayment` with these orders and SHALL follow the returned address only when it is a path of the shop or an https address. When the other orders cannot be read, the page SHALL pay the opened order alone. A COD, non-PENDING or not-owned order SHALL offer no payment. A COD checkout SHALL start no payment.
 
 #### Scenario: Checkout coherence: placing an online order goes to the first pay page
 - **WHEN** `CreateOrder` returns two orders for method MOCK_MOMO
-- **THEN** `checkoutAction` returns `paymentUrl = /checkout/pay/<orders[0].id>`, calls `createPayment` zero times, and COD returns `/account/orders?success=1`
+- **THEN** `checkoutAction` returns `paymentUrl = /checkout/pay/<orders[0].id>`, starts no payment, and COD returns `/account/orders?success=1`
 - **VERIFIED BY**: `apps/buyer/src/features/order/actions.test.ts` `online checkout returns the first pay page without creating a payment`
 
 #### Scenario: Checkout coherence: the pay page creates a missing transaction
-- **WHEN** a buyer opens `/checkout/pay/<id>` for their PENDING MOCK_BANK order and `getPayment` finds no transaction
-- **THEN** `createPayment(id, MOCK_BANK)` is called once and the page renders the amount and method with status 200
-- **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx` `creates a missing transaction for a pending online order`
+- **WHEN** a buyer opens `/checkout/pay/<id>` for their PENDING online order without a transaction and presses "Thanh toán"
+- **THEN** opening the page starts nothing, and the press starts one payment, which creates the transaction
+- **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx` `an order without a transaction can be paid`
 
 #### Scenario: Checkout coherence: the pay page does not create a payment where none is due
-- **WHEN** the order is COD, or CANCELLED, or PAID, and has no transaction
-- **THEN** `createPayment` is not called and the page answers 404 (not-found)
+- **WHEN** the order is COD, or CANCELLED, or PAID
+- **THEN** the page shows the state of the order and no payment button, and no payment is started
 - **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx` `no transaction is created for COD or closed orders`
 
 #### Scenario: Checkout coherence: another buyer's order is never paid
 - **WHEN** `GetOrder` answers PermissionDenied or NotFound for the order id
-- **THEN** the pay page answers 404 and neither `getPayment` nor `createPayment` is called
+- **THEN** the pay page answers 404, no payment is read and none is started
 - **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx` `an order of another buyer is not found and not paid`
 
 #### Scenario: Checkout coherence: the next unpaid order of the checkout is offered
-- **WHEN** the buyer pays the first of three orders of one `checkout_id` (the second PENDING online, the third already PAID, one other order of another checkout PENDING)
-- **THEN** the success state shows a link "Thanh toán đơn tiếp theo" to the second order's pay page and no link to the third or to the other checkout's order; on the last unpaid order no such link shows
-- **VERIFIED BY**: `apps/buyer/src/features/payment/PaymentSimulator.test.tsx` `offers the next unpaid order of the checkout`
+- **WHEN** a buyer opens the pay page of an order of 330000 VND whose checkout has another unpaid order of 120000 VND, a paid one, a COD one and an expired one
+- **THEN** the page shows 450.000 and the codes of the two unpaid orders, and "Thanh toán" starts one payment for exactly these two
+- **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx` `one payment covers every unpaid order of the checkout`
+
+#### Scenario: Checkout coherence: the buyer goes to the page that payment names
+- **WHEN** `StartPayment` returns a path of the shop, an https address, or `//evil.example`
+- **THEN** the browser follows the first two, and for the third stays on the page with an error
+- **VERIFIED BY**: `apps/buyer/src/features/payment/PayButton.test.tsx` `starts one payment for every order and follows a page of the shop`; `apps/buyer/src/features/payment/PayButton.test.tsx` `leaves the shop for a page of the provider`; `apps/buyer/src/features/payment/actions.test.ts` `does not follow an unsafe address`
 
 #### Scenario: Checkout coherence: a failed lookup of the next order does not break the pay page
 - **WHEN** `ListBuyerOrders` fails while rendering the pay page of an order that has a `checkout_id`
-- **THEN** the page renders with status 200 and no next-order link
-- **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx` `next order lookup failure degrades to no link`
+- **THEN** the page renders and "Thanh toán" starts a payment for this order alone
+- **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx` `a failed lookup of the other orders still pays this one`
 
 #### Scenario: Checkout coherence: both orders of a two-shop checkout are payable
-- **WHEN** a buyer places a two-shop MOCK_MOMO checkout, pays the first order on its pay page and follows "Thanh toán đơn tiếp theo"
-- **THEN** both orders reach status PAID, each has exactly one payment transaction, and a COD two-shop checkout creates no transaction
+- **WHEN** a buyer places a two-shop MOCK_MOMO checkout, presses "Thanh toán" on the pay page and pays once at the mock provider
+- **THEN** both orders reach status PAID, each has exactly one payment transaction, and a COD two-shop checkout starts no payment
 - **VERIFIED BY**: `e2e/tests/e2e/features/frontend/checkout_coherence_ui.feature` `Checkout coherence: both orders of a two-shop checkout are payable`; `contexts/payment/payment/internal/store/schema_pg_test.go` `TestStoreRefusesSecondOpenTransactionForOneOrder`; `apps/buyer/src/features/order/actions.test.ts` `Checkout coherence: placing an online order goes to the first pay page - COD returns no pay page and no payment is created`; `apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx` `cod order offers no online payment`
 
 #### Scenario: Checkout coherence: pay now works for an order without a transaction
 - **WHEN** a buyer clicks "Thanh toán ngay" on `/account/orders` for a PENDING online order that has no transaction
-- **THEN** the pay page shows the amount and the payment simulator (status 200, not a 404)
-- **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx` `creates a transaction when none exists`
+- **THEN** the pay page shows the amount and the button "Thanh toán" (status 200, not a 404)
+- **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx` `an order without a transaction can be paid`
 
 ### Requirement: The items selection is carried through checkout
 
@@ -213,3 +223,17 @@ The checkout path SHALL NOT call `calculateShippingFee` or `previewVoucher` and 
 - **WHEN** the URL has `voucher=OLD` and no `sv`/`pv`
 - **THEN** the preview request has no voucher and the page shows no voucher error
 - **VERIFIED BY**: `apps/buyer/src/features/order/domain/checkoutParams.test.ts` `legacy voucher param is ignored`
+
+### Requirement: The pay page shows a refused payment method
+
+When the start of a payment fails with the reason `PAYMENT_METHOD_DISABLED`, the pay page SHALL show "Phương thức thanh toán của đơn hàng hiện không khả dụng." with a link to the order, and SHALL show no payment button. Every other failure SHALL show an error without the cause and refresh the page.
+
+#### Scenario: Checkout coherence: a refused method is shown on the pay page
+- **WHEN** a buyer pays their PENDING online order and the start fails with the reason `PAYMENT_METHOD_DISABLED`
+- **THEN** the page SHALL show the text above, a "Xem đơn hàng" link to `/account/orders/<id>` and no payment button
+- **VERIFIED BY**: `apps/buyer/src/features/payment/PayButton.test.tsx` `shows a refused payment method with a link to the order`
+
+#### Scenario: Checkout coherence: another payment failure hides its cause
+- **WHEN** the start of a payment fails with `unavailable`
+- **THEN** the page shows a general error and is refreshed, and the button stays
+- **VERIFIED BY**: `apps/buyer/src/features/payment/actions.test.ts` `names a refused method and hides every other cause`; `apps/buyer/src/features/payment/PayButton.test.tsx` `refreshes the page after any other failure, so that an expired order shows`

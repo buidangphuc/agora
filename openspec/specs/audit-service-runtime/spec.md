@@ -84,7 +84,7 @@ The server SHALL register a `postgres` health check. The overall status (`""`) S
 
 ### Requirement: WriteAuditEvent is service-only and QueryAuditLog is admin-only through the SDK auth package
 
-`WriteAuditEvent` SHALL call `auth.RequireService(ctx, "audit.write")` as its first statement: no or anonymous principal gets `Unauthenticated`; a user principal (an admin, or a user claiming the scope) and a service principal without `audit.write` get `PermissionDenied`; no event is stored for a refused call. `QueryAuditLog` SHALL call `auth.RequireScopes(ctx, "admin")` as its first statement: no or anonymous principal gets `Unauthenticated`, a principal without the exact scope `admin` gets `PermissionDenied`, and the repository is not called. Authorization SHALL precede request validation. The stored `actor_id` SHALL be the request `actor_id` when set, otherwise the calling service id.
+`WriteAuditEvent` SHALL call `auth.RequireService(ctx, "audit.write")` as its first statement: no or anonymous principal gets `Unauthenticated`; a user principal (an admin, or a user claiming the scope) and a service principal without `audit.write` get `PermissionDenied`; no event is stored for a refused call. `QueryAuditLog` SHALL call `auth.RequireScopes(ctx, "admin")` as its first statement: no or anonymous principal gets `Unauthenticated`, a principal without the exact permission `audit.view` gets `PermissionDenied`, and the repository is not called. Authorization SHALL precede request validation. The stored `actor_id` SHALL be the request `actor_id` when set, otherwise the calling service id.
 
 #### Scenario: A service with audit.write writes on behalf of a user
 - **WHEN** a service principal holding `audit.write` writes an event with `actor_id` `u-1`
@@ -97,12 +97,12 @@ The server SHALL register a `postgres` health check. The overall status (`""`) S
 - **VERIFIED BY**: `audit` `internal/rpc` `TestWriteAuditEventRequiresAuthentication`
 
 #### Scenario: A user, an admin or a scopeless service cannot write
-- **WHEN** a user, a user holding `admin` and `audit.write`, and a service without `audit.write` each call `WriteAuditEvent`
+- **WHEN** a user, a user holding `audit.view` and `audit.write`, and a service without `audit.write` each call `WriteAuditEvent`
 - **THEN** each call fails with `PermissionDenied` and nothing is stored
 - **VERIFIED BY**: `audit` `internal/rpc` `TestWriteAuditEventRejectsNonServiceCallers`
 
 #### Scenario: A non-admin cannot query
-- **WHEN** a user principal without the scope `admin` calls `QueryAuditLog` with any filter
+- **WHEN** a user principal without the permission `audit.view` calls `QueryAuditLog` with any filter
 - **THEN** the call fails with `PermissionDenied` and the repository is not called
 - **VERIFIED BY**: `audit` `internal/rpc` `TestQueryAuditLogAdminOnly`
 
@@ -117,7 +117,7 @@ The server SHALL register a `postgres` health check. The overall status (`""`) S
 - **VERIFIED BY**: `audit` `internal/rpc` `TestQueryAuditLogAuthBeforeValidation`
 
 #### Scenario: The forwarded principal metadata is honoured over the wire
-- **WHEN** over a real gRPC connection a bare call, a service call with `audit.write` and an admin call with `admin` are made
+- **WHEN** over a real gRPC connection a bare call, a service call with `audit.write` and an admin call with `audit.view` are made
 - **THEN** the bare calls fail with `Unauthenticated`, the service write succeeds and the admin query returns that one event
 - **VERIFIED BY**: `audit` `internal/rpc` `TestWireAuthorization`
 
@@ -203,7 +203,7 @@ The service SHALL log through `logx` (JSON, `service=audit`, principal and trace
 - **VERIFIED BY**: `audit` `internal/rpc` `TestQueryFiltersAreNotLogged`
 
 #### Scenario: A refused query logs no filter values
-- **WHEN** a user without the scope `admin` queries with action `secret-action`
+- **WHEN** a user without the permission `audit.view` queries with action `secret-action`
 - **THEN** the call fails with `PermissionDenied` and the captured log output contains no `secret-action`
 - **VERIFIED BY**: `audit` `internal/rpc` `TestRefusedQueryLogsNoFilterValues`
 

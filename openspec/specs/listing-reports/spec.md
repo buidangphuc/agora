@@ -7,7 +7,7 @@ Signed-in users report a listing to `engagement` without the reporter's identity
 
 ### Requirement: A signed-in user reports a listing
 
-`EngagementService.CreateReport` SHALL require an authenticated caller holding `engagement:write`, accept `target_type = LISTING` only, validate `target_id` as a UUID (no existence check), accept a `reason_code` of `prohibited_item`, `counterfeit`, `scam`, `misleading`, `inappropriate` or `other`, and a `note` of at most 500 characters (runes, after trimming). It SHALL store a `Report` with status `OPEN`, `reporter_id` taken from the verified principal (never from the request) and return it. For the same (reporter, listing) while a report is `OPEN` it SHALL return the existing report and create no row.
+`EngagementService.CreateReport` SHALL require an authenticated caller holding `engagement:write`, accept `target_type = LISTING` only, validate `target_id` as a UUID (no existence check), accept a `reason` of `ModerationReason` that is `PROHIBITED_ITEM`, `COUNTERFEIT`, `SCAM`, `MISLEADING`, `INAPPROPRIATE` or `OTHER`, and a `note` of at most 500 characters (runes, after trimming). It SHALL store a `Report` with status `OPEN`, `reporter_id` taken from the verified principal (never from the request) and return it. For the same (reporter, listing) while a report is `OPEN` it SHALL return the existing report and create no row.
 
 #### Scenario: Listing reports: Buyer reports a listing
 - **WHEN** a signed-in buyer calls CreateReport with a listing UUID, reason `counterfeit` and note "hàng nhái"
@@ -101,10 +101,10 @@ Signed-in users report a listing to `engagement` without the reporter's identity
 
 ### Requirement: Reporter identity is never exposed to the reported seller
 
-No RPC reachable by a non-admin SHALL return another user's `Report`. `ListReports` and `ResolveReport` SHALL be admin-only, and the seller, who has no admin scope, SHALL have no read path to `reporter_id`, `note` or the report status.
+No RPC reachable without `report.view` or `report.decide` SHALL return another user's `Report`. `ListReports` SHALL need `report.view` and `ResolveReport` `report.decide`, and the seller, who has neither, SHALL have no read path to `reporter_id`, `note` or the report status.
 
 #### Scenario: Listing reports: Seller cannot list reports
-- **WHEN** the seller of a reported listing, who has no `admin` scope, calls ListReports with that listing id
+- **WHEN** the seller of a reported listing, who has no `report.view`, calls ListReports with that listing id
 - **THEN** the call returns `PermissionDenied` (403 at the edge) and the response carries no report
 - **VERIFIED BY**: `engagement` `internal/rpc` `TestListReportsSellerDenied`
 

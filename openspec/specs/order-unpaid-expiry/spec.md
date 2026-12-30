@@ -50,7 +50,7 @@ For every order it places, `order` SHALL set `payment_due_at = created_at + PAYM
 
 ### Requirement: An unpaid online-pay order is reminded once before its deadline
 
-On each lifecycle sweep tick, `order` SHALL, for every order with status Pending, a payment method other than COD, no `payment_reminder_sent_at`, and `payment_due_at - PAYMENT_REMINDER_BEFORE <= now < payment_due_at`, stamp `payment_reminder_sent_at` and write one `OrderPaymentReminder` outbox row (order_id, buyer_id, total_amount, currency, payment_due_at, as in the `OrderPaymentReminder` contract) in the same transaction, with a compare-and-set on the unstamped Pending row. It SHALL write no reminder for an order that is Paid, Cancelled, COD, already reminded, already past its deadline, or an order of a banned seller. A pass SHALL handle at most 100 orders per tick.
+On each lifecycle sweep tick, `order` SHALL, for every order with status Pending, a payment method other than COD, a `total_amount` above 0, no `payment_reminder_sent_at`, and `payment_due_at - PAYMENT_REMINDER_BEFORE <= now < payment_due_at`, stamp `payment_reminder_sent_at` and write one `OrderPaymentReminder` outbox row (order_id, buyer_id, total_amount, currency, payment_due_at, as in the `OrderPaymentReminder` contract) in the same transaction, with a compare-and-set on the unstamped Pending row. It SHALL write no reminder for an order that is Paid, Cancelled, COD, already reminded, already past its deadline, or an order of a banned seller. A pass SHALL handle at most 100 orders per tick.
 
 #### Scenario: Order expiry: Reminder is emitted two hours before the deadline
 - **WHEN** a Pending MOCK_MOMO order reaches `payment_due_at - PAYMENT_REMINDER_BEFORE` (2h by default; 30s under the e2e overlay) and the next sweep tick runs
@@ -91,6 +91,11 @@ On each lifecycle sweep tick, `order` SHALL, for every order with status Pending
 - **WHEN** an unpaid online order of a banned seller is inside its reminder window
 - **THEN** it is not selected for a reminder, and it is selected again after the ban is lifted
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/seller_enforcement_test.go` `TestNoPaymentReminderForAnOrderOfABannedSeller`
+
+#### Scenario: Order expiry: An order of 0 dong is never reminded
+- **WHEN** a Pending order with a total of 0 is inside the reminder window
+- **THEN** no `OrderPaymentReminder` outbox row exists for it, and it expires at its deadline like any other order
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/payment_reminder_test.go` `TestReminderContract_Postgres`
 
 ### Requirement: An unpaid online-pay order expires through the cancel path
 

@@ -31,7 +31,7 @@ Defines how `identity` starts, loads its settings, refuses unsafe ones, applies 
 
 ### Requirement: Authorization and errors go through the SDK
 
-Every handler SHALL read the caller with the SDK `auth` package, and SHALL authorize before it validates input. `Login`, `Register` and `RefreshSession` SHALL need no principal. `SessionService`, `AddressService` and the self-service `AuthService` RPCs SHALL need an authenticated user principal. `AccountAdminService` SHALL need scope `admin`. `GetPublicProfiles` SHALL need a service principal holding `identity.read`. A missing or anonymous principal SHALL return `Unauthenticated`; a wrong principal type or a missing scope SHALL return `PermissionDenied`. Errors SHALL leave through one `grpcx.ErrorTable`: a cancelled request SHALL return `Canceled`, a timed-out request `DeadlineExceeded`, an unmapped unique violation (`23505`) `AlreadyExists`, and any other unmapped error `Internal` with the message `internal error` and no driver text. The explicit messages `tài khoản bị khóa`, `username already exists`, `invalid credentials` and the generic refresh message SHALL be unchanged.
+Every handler SHALL read the caller with the SDK `auth` package, and SHALL authorize before it validates input. `Login`, `Register` and `RefreshSession` SHALL need no principal. `SessionService`, `AddressService` and the self-service `AuthService` RPCs SHALL need an authenticated user principal. `AccountAdminService` SHALL need, per RPC, a user principal with the staff permission `user.view` (`ListUsers`) or `user.set_status` (`SetUserStatus`), `staff.manage` (`CreateLabeler`) or `insight.view` (`GetAccountStats`). `GetPublicProfiles` SHALL need a service principal holding `identity.read`. A missing or anonymous principal SHALL return `Unauthenticated`; a wrong principal type or a missing scope SHALL return `PermissionDenied`. Errors SHALL leave through one `grpcx.ErrorTable`: a cancelled request SHALL return `Canceled`, a timed-out request `DeadlineExceeded`, an unmapped unique violation (`23505`) `AlreadyExists`, and any other unmapped error `Internal` with the message `internal error` and no driver text. The explicit messages `tài khoản bị khóa`, `phone number already registered`, `invalid credentials` and the generic refresh message SHALL be unchanged.
 
 #### Scenario: Public RPCs need no principal
 - **WHEN** `Register`, `Login` and `RefreshSession` are called over the wire with no principal metadata
@@ -39,7 +39,7 @@ Every handler SHALL read the caller with the SDK `auth` package, and SHALL autho
 - **VERIFIED BY**: `identity` `internal/rpc` `TestRefreshSessionIsPublic`
 
 #### Scenario: A protected RPC refuses an anonymous or wrong caller
-- **WHEN** each protected RPC is called with no principal, with the gateway's anonymous principal, with a user lacking `admin` (admin RPCs) and with a user principal (profile RPC)
+- **WHEN** each protected RPC is called with no principal, with the gateway's anonymous principal, with a user lacking the right of the RPC (admin RPCs) and with a user principal (profile RPC)
 - **THEN** the no-principal and anonymous calls return `Unauthenticated` and the others return `PermissionDenied`
 - **VERIFIED BY**: `identity` `internal/rpc` `TestAuthorizationBoundary`
 
@@ -59,8 +59,8 @@ Every handler SHALL read the caller with the SDK `auth` package, and SHALL autho
 - **VERIFIED BY**: `identity` `internal/rpc` `TestDeadlineExceededMapsToDeadlineExceeded`
 
 #### Scenario: A duplicate username returns the explicit message
-- **WHEN** a user registers with a username that exists
-- **THEN** the call returns `AlreadyExists` with the message `username already exists`
+- **WHEN** a user registers with a phone number that exists
+- **THEN** the call returns `AlreadyExists` with the message `phone number already registered` and the reason `PHONE_TAKEN`
 - **VERIFIED BY**: `identity` `internal/rpc` `TestRegisterDuplicateUsernameMessage`
 
 #### Scenario: An unmapped unique violation returns AlreadyExists
@@ -123,7 +123,7 @@ Every write that today enqueues an event (`RevokeSession`, logout, absolute-life
 - **VERIFIED BY**: `identity` `internal/events` `TestUserStatusChangedPayloadMinimal`
 
 #### Scenario: A refused caller leaves no outbox row
-- **WHEN** a caller without the admin scope calls `SetUserStatus` on a user with active sessions
+- **WHEN** a caller without `user.set_status` calls `SetUserStatus` on a user with active sessions
 - **THEN** the call returns `PermissionDenied`, the user and sessions are unchanged and the outbox holds 0 new rows
 - **VERIFIED BY**: `identity` `internal/rpc` `TestSetUserStatusRequiresAdminScope`
 
@@ -148,7 +148,7 @@ The service SHALL run `outbox.Store.Purge` as a `lifecycle.Every` component with
 
 ### Requirement: Privileged status changes are audit-first through the SDK gate
 
-`SetUserStatus` SHALL run its change only through `auditx.Gate.Do`, so the audit write precedes the change, and a write error or a write timeout SHALL return `Unavailable` with the message `audit trail unavailable` without calling the change. The audit client SHALL send principal id `service-identity`, type `service` and scope `audit.write`. The gate logs SHALL contain no `target_id` and no error text.
+`SetUserStatus` SHALL ask for the staff permission `user.set_status` before an audit write, and SHALL run its change only through `auditx.Gate.Do`, so the audit write precedes the change, and a write error or a write timeout SHALL return `Unavailable` with the message `audit trail unavailable` without calling the change. The audit client SHALL send principal id `service-identity`, type `service` and scope `audit.write`. The gate logs SHALL contain no `target_id` and no error text.
 
 #### Scenario: An audit failure refuses the change with the SDK message
 - **WHEN** the audit writer returns an error during `SetUserStatus`
@@ -161,7 +161,7 @@ The service SHALL run `outbox.Store.Purge` as a `lifecycle.Every` component with
 - **VERIFIED BY**: `identity` `internal/identity` `TestAuditGateLogsNoTargetID`
 
 #### Scenario: A caller without the admin scope triggers no audit write
-- **WHEN** a seller principal, and in a second case no principal, calls `SetUserStatus`
+- **WHEN** a principal without `user.set_status`, and in a second case no principal, calls `SetUserStatus`
 - **THEN** the first call returns `PermissionDenied`, the second returns `Unauthenticated`, and the fake audit writer receives 0 calls
 - **VERIFIED BY**: `identity` `internal/rpc` `TestSetUserStatusRequiresAdminScope`
 
@@ -243,7 +243,7 @@ When `SEED_ADMIN_ENABLED=true`, `app.Run` SHALL ensure the admin account on the 
 
 #### Scenario: Enabled seeding creates the admin once
 - **WHEN** `app.Run` starts twice with `SEED_ADMIN_ENABLED=true` and a 12-character password
-- **THEN** exactly one admin user exists and `Login` with those credentials returns an `admin` scope
+- **THEN** exactly one admin user exists and `Login` with those credentials returns every permission of the staff catalogue
 - **VERIFIED BY**: `identity` `internal/app` `TestRunSeedsAdminOnce`
 
 ### Requirement: identity is a unit of the root module with the ADR-0016 layout

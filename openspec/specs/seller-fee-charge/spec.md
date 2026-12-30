@@ -5,83 +5,6 @@ Defines how `payment` debits a seller fee once per reference from the seller's w
 
 ## Requirements
 
-### Requirement: A seller fee is debited once per reference from the withdrawable balance
-
-`PaymentService.ChargeSellerFee` SHALL append exactly one `SUBSCRIPTION_FEE` ledger entry with status `COMPLETED` and
-amount `-amount` for `seller_id`, referencing `reference_id`, and return its `entry_id` with `created=true`. A second
-call with the same `reference_id`, sequential or concurrent, SHALL book nothing and return the original `entry_id` with
-`created=false`. The new entry SHALL appear in the seller's `ListLedgerEntries` as type `SUBSCRIPTION_FEE` with a
-negative amount and SHALL lower `GetWalletBalance` by `amount`.
-
-#### Scenario: A fee is debited from the wallet
-
-- **WHEN** a service principal calls `ChargeSellerFee` for a seller with withdrawable balance 500000, kind
-  `SUBSCRIPTION`, amount 199000 and a new `reference_id`
-- **THEN** the response has `created=true`, the seller's `ListLedgerEntries` shows one new `SUBSCRIPTION_FEE` entry of
-  -199000 with status `COMPLETED`, and `GetWalletBalance` is 301000
-- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/seller_fee_test.go` `TestChargeSellerFee` subtest "A fee is debited from the wallet"
-
-#### Scenario: Replaying a reference books nothing
-
-- **WHEN** the same call is repeated with the same `reference_id`
-- **THEN** the response has `created=false` with the first call's `entry_id`, and the seller still has exactly one
-  `SUBSCRIPTION_FEE` entry for it and the same balance
-- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/seller_fee_test.go` `TestChargeSellerFee` subtest "Replaying a reference books nothing"
-
-#### Scenario: Concurrent charges of one reference book once
-
-- **WHEN** eight concurrent `ChargeSellerFee` calls with one `reference_id` arrive for a seller who could pay it
-- **THEN** exactly one response has `created=true`, the other seven have `created=false`, and the seller has exactly
-  one `SUBSCRIPTION_FEE` entry of -amount
-- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/seller_fee_test.go` `TestChargeSellerFee` subtest "Concurrent charges of one reference book once"
-
-#### Scenario: A replay still succeeds after the balance dropped
-
-- **WHEN** the fee was booked, a payout then took the remaining withdrawable balance to 0, and the same call is repeated
-- **THEN** the response has `created=false` with the original `entry_id` and no error
-- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/seller_fee_test.go` `TestChargeSellerFee` subtest "A replay still succeeds after the balance dropped"
-
-#### Scenario: Reusing a reference with a different amount is rejected
-
-- **WHEN** a call reuses a booked `reference_id` with a different `amount`
-- **THEN** the call fails with `ALREADY_EXISTS` and the ledger and balance are unchanged
-- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/seller_fee_test.go` `TestChargeSellerFee` subtest "Reusing a reference with a different amount is rejected"
-
-### Requirement: A fee draws only on the withdrawable balance
-
-`ChargeSellerFee` SHALL book a fee only when `amount` is within the seller's withdrawable balance (balance minus the
-proceeds still inside the payout hold window), checked under the per-seller ledger lock together with the insert.
-Otherwise it SHALL return `FAILED_PRECONDITION` and write nothing. A fee SHALL NOT make the balance negative, also under
-concurrent fee charges and payouts for the same seller.
-
-#### Scenario: A fee above the balance is refused
-
-- **WHEN** a service principal charges 199000 to a seller whose wallet balance is 100000
-- **THEN** the call fails with `FAILED_PRECONDITION`, no `SUBSCRIPTION_FEE` entry exists for the reference and the
-  balance is still 100000
-- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/seller_fee_test.go` `TestChargeSellerFee` subtest "A fee above the balance is refused"
-
-#### Scenario: A fee against funds still on hold is refused
-
-- **WHEN** a service principal charges 199000 to a seller whose balance is 300000 of which 250000 is a sale settled
-  inside the hold window (withdrawable 50000)
-- **THEN** the call fails with `FAILED_PRECONDITION`, nothing is booked, and the balance is still 300000
-- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/seller_fee_test.go` `TestChargeSellerFeeWithdrawable` subtest "A fee against funds still on hold is refused"
-
-#### Scenario: A fee equal to the withdrawable balance is accepted
-
-- **WHEN** a service principal charges 50000 to a seller whose withdrawable balance is exactly 50000
-- **THEN** the response has `created=true` and the seller's balance falls by 50000 and never below the held amount
-- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/seller_fee_test.go` `TestChargeSellerFeeWithdrawable` subtest "A fee equal to the withdrawable balance is accepted"
-
-#### Scenario: Concurrent fees and payouts cannot overdraw
-
-- **WHEN** four `ChargeSellerFee` calls of 100000 with distinct references and four payouts of 100000 run concurrently
-  for a seller whose withdrawable balance is 300000
-- **THEN** at most three of the eight succeed, the others fail with `FAILED_PRECONDITION`, and the ledger sum equals
-  the balance and is not below 0
-- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/seller_fee_test.go` `TestChargeSellerFeeConcurrentWithPayout`
-
 ### Requirement: Invalid fee requests are rejected before any write
 
 `ChargeSellerFee` SHALL return `INVALID_ARGUMENT` and write nothing when `seller_id` is empty, `amount` is not greater
@@ -180,3 +103,60 @@ reference rules of every other ledger type. The reserved `AD_SPEND` type SHALL N
 - **WHEN** a service principal charges the largest 64-bit amount on a free `reference_id`, then books 199000 on it, then repeats the first call
 - **THEN** the first call is rejected with `FAILED_PRECONDITION`, the last with `ALREADY_EXISTS`, and the seller has exactly one `SUBSCRIPTION_FEE` entry of -199000
 - **VERIFIED BY**: `payment` `internal/rpc` `TestChargeSellerFeeUnpayableAmountTellsWhetherBooked`
+
+### Requirement: A fee draws on the whole balance
+
+`ChargeSellerFee` SHALL book a fee when `amount` is within the ledger balance, held money included, checked under the seller lock together with the insert. Otherwise it SHALL return `FAILED_PRECONDITION` and write nothing. A requested payout has left the balance already. A fee SHALL NOT make the balance negative, also with fees and payouts at the same time.
+
+#### Scenario: Fee balance: Above the balance
+- **WHEN** 199000 is charged to a seller with 100000
+- **THEN** it fails with `FAILED_PRECONDITION` and nothing is booked
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/seller_fee_test.go` `TestChargeSellerFee` subtest "A fee above the balance is refused"
+
+#### Scenario: Fee balance: Held money pays a fee
+- **WHEN** 199000 is charged to a seller with 300000 of which 250000 is held
+- **THEN** it is booked and the balance is 101000
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/seller_fee_test.go` `TestChargeSellerFeeFromHeldMoney`
+
+#### Scenario: Fee balance: A requested payout is not used twice
+- **WHEN** a seller with 300000 has requested a payout of 200000 and 199000 is charged
+- **THEN** it fails with `FAILED_PRECONDITION`
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/seller_fee_test.go` `TestAFeeLeavesARequestedPayoutAlone`
+
+#### Scenario: Fee balance: Fees and payouts at the same time
+- **WHEN** 4 fees and 4 payouts of 100000 run at the same time with 300000 released
+- **THEN** at most 3 succeed and the balance is not below 0
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/seller_fee_test.go` `TestChargeSellerFeeConcurrentWithPayout`
+
+### Requirement: A seller fee is debited once per reference
+
+`PaymentService.ChargeSellerFee` SHALL append exactly one `SUBSCRIPTION_FEE` ledger entry with status `COMPLETED` and
+amount `-amount` for `seller_id`, referencing `reference_id`, and return its `entry_id` with `created=true`. A second
+call with the same `reference_id`, sequential or concurrent, SHALL book nothing and return the original `entry_id` with
+`created=false`. The new entry SHALL appear in the seller's `ListLedgerEntries` as type `SUBSCRIPTION_FEE` with a
+negative amount and SHALL lower `GetWalletBalance` by `amount`.
+
+#### Scenario: A fee is debited from the wallet
+- **WHEN** a service principal calls `ChargeSellerFee` for a seller with a balance of 500000, kind `SUBSCRIPTION`, amount 199000 and a new `reference_id`
+- **THEN** the response has `created=true`, the ledger shows one new `SUBSCRIPTION_FEE` entry of -199000 with status `COMPLETED`, and `GetWalletBalance` is 301000
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/seller_fee_test.go` `TestChargeSellerFee` subtest "A fee is debited from the wallet"
+
+#### Scenario: Replaying a reference books nothing
+- **WHEN** the same call is repeated with the same `reference_id`
+- **THEN** the response has `created=false` with the first call's `entry_id`, and there is still one `SUBSCRIPTION_FEE` entry for it and the same balance
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/seller_fee_test.go` `TestChargeSellerFee` subtest "Replaying a reference books nothing"
+
+#### Scenario: Concurrent charges of one reference book once
+- **WHEN** eight concurrent `ChargeSellerFee` calls with one `reference_id` arrive for a seller who could pay it
+- **THEN** exactly one response has `created=true`, seven have `created=false`, and the seller has one `SUBSCRIPTION_FEE` entry
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/seller_fee_test.go` `TestChargeSellerFee` subtest "Concurrent charges of one reference book once"
+
+#### Scenario: A replay still succeeds after the balance dropped
+- **WHEN** the fee was booked, a payout then took the balance to 0, and the same call is repeated
+- **THEN** the response has `created=false` with the original `entry_id` and no error
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/seller_fee_test.go` `TestChargeSellerFee` subtest "A replay still succeeds after the balance dropped"
+
+#### Scenario: Reusing a reference with a different amount is rejected
+- **WHEN** a call reuses a booked `reference_id` with a different `amount`
+- **THEN** the call fails with `ALREADY_EXISTS` and the ledger and balance are unchanged
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/seller_fee_test.go` `TestChargeSellerFee` subtest "Reusing a reference with a different amount is rejected"

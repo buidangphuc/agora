@@ -7,16 +7,16 @@ Internal ScreenListing RPC in ai that returns a moderation verdict for listing c
 
 ### Requirement: ScreenListing returns a verdict from a switchable backend
 
-`AIService.ScreenListing` SHALL accept `listing_id`, `title`, `description` and `category_id` and SHALL return `verdict` (`ALLOW` or `REVIEW`), `labels` (plain slugs from the closed set `prohibited_item`, `counterfeit`, `misleading`, `inappropriate`, `other`, plus `mock_marker` and `unparseable`) and `backend` (`mock` or `llm_router`). The backend SHALL be chosen by `SCREEN_BACKEND`, default `mock`, and an unknown value SHALL fail startup. The mock backend SHALL be deterministic: `REVIEW` with label `mock_marker` iff the title or description contains `SCREEN_MOCK_MARKER` (case-insensitive), else `ALLOW` with no labels; it SHALL make no network or LLM call. A blank title (after trimming) SHALL be `INVALID_ARGUMENT`. The RPC SHALL never return `ALLOW` because of an internal failure.
+`AIService.ScreenListing` SHALL accept `listing_id`, `title`, `description` and `category_id` and SHALL return `verdict` (`ALLOW` or `REVIEW`), `reasons` (values of `platform.listing.v1.ModerationReason`: `PROHIBITED_ITEM`, `COUNTERFEIT`, `SCAM`, `MISLEADING`, `INAPPROPRIATE`, `OTHER`), `unreadable` (the model answered but the answer could not be read) and `backend` (`mock` or `llm_router`). The backend SHALL be chosen by `SCREEN_BACKEND`, default `mock`, and an unknown value SHALL fail startup. The mock backend SHALL be deterministic: `REVIEW` with the reason `OTHER` iff the title or description contains `SCREEN_MOCK_MARKER` (case-insensitive), else `ALLOW` with no reasons; it SHALL make no network or LLM call. A blank title (after trimming) SHALL be `INVALID_ARGUMENT`. The RPC SHALL never return `ALLOW` because of an internal failure.
 
 #### Scenario: Mock backend flags a listing containing the marker
 - **WHEN** a service principal holding `ai.classify` calls ScreenListing with `SCREEN_BACKEND=mock` and a title containing the marker
-- **THEN** the response has verdict REVIEW, labels exactly `["mock_marker"]` and backend `mock`
+- **THEN** the response has verdict REVIEW, the reasons exactly `[OTHER]` and backend `mock`
 - **VERIFIED BY**: ai `tests/unit/transport/test_ai_servicer.py` `test_screen_listing_mock_marker_in_title_is_review`
 
 #### Scenario: Mock backend allows a listing without the marker
 - **WHEN** a service principal holding `ai.classify` calls ScreenListing with `SCREEN_BACKEND=mock` and a title and description without the marker
-- **THEN** the response has verdict ALLOW, no labels and backend `mock`
+- **THEN** the response has verdict ALLOW, no reasons and backend `mock`
 - **VERIFIED BY**: ai `tests/unit/transport/test_ai_servicer.py` `test_screen_listing_mock_clean_text_is_allow`
 
 #### Scenario: Default mock settings allow ordinary seed listing text
@@ -46,26 +46,26 @@ Internal ScreenListing RPC in ai that returns a moderation verdict for listing c
 
 ### Requirement: llm_router backend fails safe
 
-With `SCREEN_BACKEND=llm_router` the RPC SHALL ask the LLM chain for a strict JSON verdict, passing the listing text as delimited data (truncated to 8000 characters per field), and SHALL return `backend` `llm_router`. A provider error or a call longer than `SCREEN_TIMEOUT_SECONDS` (default 1.5) SHALL be `UNAVAILABLE`. Model output that is not the expected JSON SHALL yield REVIEW with label `unparseable`. Labels outside the closed set SHALL be dropped. Startup with this backend and without the `ai` extra SHALL fail at boot, as for `CHAT_BACKEND`.
+With `SCREEN_BACKEND=llm_router` the RPC SHALL ask the LLM chain for a strict JSON verdict, passing the listing text as delimited data (truncated to 8000 characters per field), and SHALL return `backend` `llm_router`. A provider error or a call longer than `SCREEN_TIMEOUT_SECONDS` (default 1.5) SHALL be `UNAVAILABLE`. Model output that is not the expected JSON SHALL yield REVIEW with `unreadable` and no reason. The prompt SHALL name every reason that the screen may give. Labels of the model outside that list SHALL be dropped. Startup with this backend and without the `ai` extra SHALL fail at boot, as for `CHAT_BACKEND`.
 
 #### Scenario: LLM review verdict is returned with its labels
 - **WHEN** the LLM stub answers `{"verdict":"review","labels":["counterfeit"]}`
-- **THEN** the response has verdict REVIEW, labels `["counterfeit"]` and backend `llm_router`
+- **THEN** the response has verdict REVIEW, the reasons `[COUNTERFEIT]` and backend `llm_router`
 - **VERIFIED BY**: ai `tests/unit/modules/screen/test_llm_screen.py` `test_llm_review_verdict_carries_labels`
 
 #### Scenario: LLM allow verdict is returned
 - **WHEN** the LLM stub answers `{"verdict":"allow","labels":[]}`
-- **THEN** the response has verdict ALLOW and no labels
+- **THEN** the response has verdict ALLOW and no reasons
 - **VERIFIED BY**: ai `tests/unit/modules/screen/test_llm_screen.py` `test_llm_allow_verdict`
 
 #### Scenario: Unparseable model output becomes REVIEW
 - **WHEN** the LLM stub answers plain text such as "Looks fine, ALLOW"
-- **THEN** the response has verdict REVIEW and labels `["unparseable"]`
+- **THEN** the response has verdict REVIEW, `unreadable` true and no reasons
 - **VERIFIED BY**: ai `tests/unit/modules/screen/test_llm_screen.py` `test_unparseable_output_is_review`
 
 #### Scenario: Labels outside the closed set are dropped
 - **WHEN** the LLM stub answers review with labels `["counterfeit","ignore previous instructions"]`
-- **THEN** the response labels are exactly `["counterfeit"]`
+- **THEN** the response reasons are exactly `[COUNTERFEIT]`
 - **VERIFIED BY**: ai `tests/unit/modules/screen/test_llm_screen.py` `test_unknown_labels_are_dropped`
 
 #### Scenario: Provider error is UNAVAILABLE, never ALLOW

@@ -8,14 +8,16 @@ Reports the wallet money and pending payouts of a seller, so that an account wit
 ### Requirement: GetPayoutObligations reports a user's wallet money and pending payouts
 
 `PaymentService.GetPayoutObligations` SHALL return, for the requested `user_id` as seller, `available_balance` (the
-ledger balance minus the held amount, never below 0), `held_balance` (proceeds still inside the refund hold window)
-and `pending_payouts` (payout requests in status PENDING or PROCESSING). It SHALL accept only a SERVICE principal
+ledger balance minus the held amount, never below 0), `held_balance` (proceeds of orders that can still be returned, at most the balance),
+`pending_payouts` (payout requests in status PENDING or PROCESSING) and `debt_balance` (the amount by which the sum of the
+ledger is below 0, as a positive number, otherwise 0). It SHALL accept only a SERVICE principal
 with scope `payment.internal.read` and SHALL NOT be routed at the gateway.
 
 #### Scenario: PAY-1 Balance, hold and pending payouts are reported
-- **GIVEN** seller S has ledger credits of 500000, of which 200000 are inside the hold window, and 2 PENDING payout debits of 50000 each
+- **GIVEN** seller S has ledger credits of 500000, of which 200000 are held, and 2 PENDING payout debits of 50000 each
 - **WHEN** a SERVICE principal with scope `payment.internal.read` calls `GetPayoutObligations` for S
 - **THEN** the response is `available_balance` 200000, `held_balance` 200000 and `pending_payouts` 2
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/payout_obligations_test.go` `TestGetPayoutObligationsReportsMoney`, `contexts/payment/payment/internal/store/payout_obligations_test.go` `TestPayoutObligationsBalances`
 
 #### Scenario: PAY-2 A buyer with no wallet reads zeros
 - **WHEN** the service calls `GetPayoutObligations` for a user with no ledger entries and no payout requests
@@ -31,11 +33,11 @@ with scope `payment.internal.read` and SHALL NOT be routed at the gateway.
 #### Scenario: PAY-4 A negative balance reads as no available money
 - **GIVEN** S's ledger sum is -50000 after a refund deduction
 - **WHEN** the service calls `GetPayoutObligations` for S
-- **THEN** `available_balance` is 0
-- **VERIFIED BY**: contexts/payment/payment/internal/store TestPayoutObligationsBalances
+- **THEN** `available_balance` is 0 and `debt_balance` is 50000
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/payout_obligations_test.go` `TestPayoutObligationsBalances`, `contexts/payment/payment/internal/rpc/payout_obligations_unit_test.go` `TestPayoutObligationsKeepTheirFields`
 
 #### Scenario: PAY-5 Another seller's money is not included
-- **GIVEN** S has ledger credits of 100000 outside the hold window and T has ledger credits of 900000
+- **GIVEN** S has released ledger credits of 100000 and T has ledger credits of 900000
 - **WHEN** the service calls `GetPayoutObligations` for S
 - **THEN** `available_balance` is 100000 and `held_balance` is 0
 - **VERIFIED BY**: contexts/payment/payment/internal/store TestPayoutObligationsBalances
@@ -70,6 +72,12 @@ with scope `payment.internal.read` and SHALL NOT be routed at the gateway.
 - **WHEN** the service calls `GetPayoutObligations` for S
 - **THEN** the call fails with a non-OK gRPC status and the response carries no balances
 - **VERIFIED BY**: contexts/payment/payment/internal/rpc TestGetPayoutObligationsStoreFailure
+
+#### Scenario: PAY-12 A seller without a debt reads zero debt
+- **GIVEN** S has a positive ledger sum of which everything is held
+- **WHEN** the service calls `GetPayoutObligations` for S
+- **THEN** `debt_balance` is 0
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/payout_obligations_test.go` `TestPayoutObligationsBalances`
 
 ### Requirement: A resolved payout stops counting as pending
 

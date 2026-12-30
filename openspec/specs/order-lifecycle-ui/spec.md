@@ -46,7 +46,7 @@ The buyer order detail SHALL offer "Hủy đơn" only for PENDING and PAID order
 
 ### Requirement: Payment deadline and retry
 
-An online-pay PENDING order with `payment_due_at` SHALL show "Hạn thanh toán: <date time>" and, while `now < payment_due_at`, a "Thanh toán lại" link to `/checkout/pay/{id}` on the order list and the order detail. At or after `payment_due_at` the link SHALL be replaced by "Đã hết hạn thanh toán". A COD order SHALL show neither. The pay page SHALL open a transaction when none exists (`CreatePayment`), reuse the existing FAILED transaction, show "Đơn hàng đã hết hạn thanh toán" with no pay action for an expired order, render a non-PENDING order's state (paid or cancelled) without any payment call, never make a call for an order the buyer cannot read, and never state that a failed payment cancelled the order.
+An online-pay PENDING order with `payment_due_at` SHALL show "Hạn thanh toán: <date time>" and, while `now < payment_due_at`, a "Thanh toán lại" link to `/checkout/pay/{id}` on the order list and the order detail. At or after `payment_due_at` the link SHALL be replaced by "Đã hết hạn thanh toán". A COD order SHALL show neither. The pay page SHALL offer "Thanh toán" for a PENDING online order, whether its last payment failed or none was started, show "Đơn hàng đã hết hạn thanh toán" with no pay action for an expired order, render a non-PENDING order's state (paid or cancelled) without any payment call, never make a call for an order the buyer cannot read, and never state that a failed payment cancelled the order.
 
 #### Scenario: Order lifecycle: an unpaid online order shows its deadline and the retry link
 - **WHEN** the order list and the order detail are rendered for a PENDING MOCK_MOMO order with `payment_due_at` one hour after now
@@ -70,38 +70,38 @@ An online-pay PENDING order with `payment_due_at` SHALL show "Hạn thanh toán:
 
 #### Scenario: Order lifecycle: the pay page opens a transaction when none exists
 - **WHEN** the buyer opens `/checkout/pay/{id}` of a PENDING MOCK_MOMO order before its deadline and `GetPayment` finds no transaction
-- **THEN** `createPayment` is called once with the order id and `MOCK_MOMO` and the page shows the payment simulator for the created transaction instead of a 404
-- **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx` `creates a transaction when none exists`
+- **THEN** the page shows the amount and "Thanh toán", and starts a payment only when the button is pressed
+- **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx` `an order without a transaction can be paid`
 
 #### Scenario: Order lifecycle: the pay page reuses a failed transaction
 - **WHEN** the buyer opens the pay page of a PENDING order whose transaction is FAILED and the deadline is in the future
-- **THEN** `createPayment` is not called, the failed phase shows "Đơn hàng vẫn được giữ đến" with the deadline, and the retry button is present
-- **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx` `failed transaction is reused and the order is kept`
+- **THEN** the page shows "Đơn hàng vẫn được giữ đến" with the deadline, and "Thanh toán"
+- **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx` `a failed payment keeps the order and can be tried again`
 
 #### Scenario: Order lifecycle: an expired order shows the expiry message and no pay action
 - **WHEN** the buyer opens the pay page of an order that is CANCELLED with `PAYMENT_EXPIRED`, and again of a PENDING order whose `payment_due_at` is in the past
-- **THEN** both show "Đơn hàng đã hết hạn thanh toán", neither shows "Thanh toán thành công" or "Thanh toán thất bại" buttons, and `createPayment` and `getPayment` are not called
+- **THEN** both show "Đơn hàng đã hết hạn thanh toán", neither shows a payment button, and no payment is read or started
 - **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx` `expired order shows the expiry message`
 
 #### Scenario: Order lifecycle: a COD order on the pay page offers no payment
 - **WHEN** the buyer opens the pay page of a PENDING COD order
-- **THEN** the page shows "Đơn hàng thanh toán khi nhận hàng" and no payment buttons, and `createPayment` is not called
+- **THEN** the page shows "Đơn hàng thanh toán khi nhận hàng" and no payment button, and no payment is started
 - **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx` `cod order offers no online payment`
 
 #### Scenario: Order lifecycle: the pay page makes no call for another buyer's order
 - **WHEN** the buyer opens the pay page and `GetOrder` refuses the order with 403 or 404 because the order is not the buyer's
-- **THEN** the pay page renders not-found and `getPayment` and `createPayment` are never called
+- **THEN** the pay page renders not-found and no payment is read or started
 - **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx` `unreadable order makes no payment call`
 
 #### Scenario: Order lifecycle: the pay page of a non-pending order makes no payment call
 - **WHEN** the buyer opens the pay page of a PAID, a SHIPPED and a COMPLETED order, and of an order CANCELLED with `CANCEL_REASON_CHANGED_MIND` that never had a transaction
-- **THEN** the first three show "Đơn hàng đã được thanh toán" with a "Xem đơn hàng" link to `/account/orders/{id}`; the cancelled one shows "Đơn hàng đã bị hủy" and "Đơn hàng đã bị hủy và tồn kho đã được giải phóng." instead of a 404; none shows payment buttons; the card shows the order's total and payment method; `getPayment` and `createPayment` are never called
+- **THEN** the first three show "Đơn hàng đã được thanh toán" with a "Xem đơn hàng" link to `/account/orders/{id}`; the cancelled one shows "Đơn hàng đã bị hủy" and "Đơn hàng đã bị hủy và tồn kho đã được giải phóng." instead of a 404; none shows a payment button; the card shows the order's total and payment method; no payment is read or started
 - **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx` `non-pending order renders its state without payment calls`
 
 #### Scenario: Order lifecycle: a payment refused after expiry refreshes the page
-- **WHEN** the buyer presses "Thanh toán thành công" and `processMockPaymentAction` fails because the order expired meanwhile
+- **WHEN** the buyer presses "Thanh toán" and `StartPayment` fails because the order expired meanwhile
 - **THEN** an error toast shows and `router.refresh()` is called once so the server renders the expiry state
-- **VERIFIED BY**: `apps/buyer/src/features/payment/PaymentSimulator.test.tsx` `a failed payment refreshes the page`
+- **VERIFIED BY**: `apps/buyer/src/features/payment/PayButton.test.tsx` `refreshes the page after any other failure, so that an expired order shows`
 
 #### Scenario: Order lifecycle: a failed payment does not claim the order was cancelled
 - **WHEN** the pay page is rendered for a PENDING online order with a FAILED transaction before its deadline
@@ -115,13 +115,13 @@ An online-pay PENDING order with `payment_due_at` SHALL show "Hạn thanh toán:
 
 #### Scenario: Order lifecycle: a failed payment can be retried from the order list
 - **WHEN** a buyer places a MOCK_MOMO order, fails the payment, opens the order list, presses "Thanh toán lại" and pays successfully
-- **THEN** the pay page opens with the simulator, and after success the order shows "Đã thanh toán" and `GetOrder` returns status PAID
+- **THEN** the pay page offers "Thanh toán", and after a successful payment at the mock provider the order shows "Đã thanh toán" and `GetOrder` returns status PAID
 - **VERIFIED BY**: `e2e/tests/e2e/features/frontend/order_lifecycle_ui.feature` `Order lifecycle: a failed payment can be retried from the order list`
 
 #### Scenario: Order lifecycle: the pay page opens for an order that has no transaction
-- **WHEN** a buyer's online order exists with no payment transaction (created through `CreateOrder` without `CreatePayment`) and the buyer opens its pay page
-- **THEN** the page returns 200 with the payment simulator and `GetPayment` by order id now returns a PENDING transaction
-- **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx` `creates a transaction when none exists`
+- **WHEN** a buyer's online order exists with no payment transaction and the buyer opens its pay page
+- **THEN** the page returns 200 with the amount and "Thanh toán"
+- **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx` `an order without a transaction can be paid`
 
 #### Scenario: Order lifecycle: an unpaid order expires and the pay page says so
 - **WHEN** the stack runs with the short payment deadline of the lifecycle overlay and a buyer's online order stays unpaid past its deadline

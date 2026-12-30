@@ -84,7 +84,7 @@ same database transaction as the user insert, keyed by the new user id, with env
 
 #### Scenario: A duplicate username writes no event
 
-- **WHEN** a visitor registers a username that already exists
+- **WHEN** a visitor registers a phone number that already exists
 - **THEN** Register returns the existing conflict error and no `UserRegistered` row is added for that attempt
 - **VERIFIED BY**: `contexts/identity/identity/internal/store/users_registered_pg_test.go` `TestCreateRegisteredDuplicateUsernameWritesNoEvent`
 

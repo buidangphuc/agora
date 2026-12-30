@@ -339,29 +339,29 @@ placement attribution as before.
 
 ### Requirement: ShopHeaderCard is shared by the PDP and the storefront
 
-`ShopHeaderCard` SHALL render an `Avatar`, the real shop display name (from the `shop-display-name` contract; "Shop #" followed by the first 6 characters of the seller id only when the name is empty), a `Statistic` row with the shop rating from the shop
+`ShopHeaderCard` SHALL render an `Avatar`, the name of the shop from `shop` (read by owner id; "Shop #" followed by the first 6 characters of the seller id only when the name is empty), a `Statistic` row with the shop rating from the shop
 rating summary (keeping `data-testid="shop-rating-summary"`), and actions (`ChatWithSellerButton`, `Xem Shop` on
 the PDP; `FollowSellerButton`, `ChatWithSellerButton` on the storefront). The PDP SHALL use `variant="compact"`;
-`/shop/[id]` SHALL use `variant="hero"` with the storefront banner and tagline when present. The storefront price
+`/shop/[id]` SHALL use `variant="hero"` with the banner and tagline of the shop when present. A link to the shop page SHALL use the shop id, and the owner id when there is no shop. The storefront price
 sort tabs SHALL be driven by `?sort=price_asc|price_desc` (default: all). No fabricated rating, response-rate or
 tenure value SHALL be rendered in either place.
 
 #### Scenario: The shop card shows the real shop name
 
-- **WHEN** the seller's shop display name is "Cửa hàng Hoa Mai"
+- **WHEN** the name of the seller's shop is "Cửa hàng Hoa Mai"
 - **THEN** the PDP shop card and the storefront header show "Cửa hàng Hoa Mai" and not "Shop #"
-- **VERIFIED BY**: `apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx` `renders the shop name from the shop-display-name contract in the shop card`; `apps/buyer/src/features/shop/ShopHeaderCard.test.tsx` `renders the shop name as the h1, the banner and tagline, and real stats`; `apps/buyer/src/app/(shop)/shop/[id]/shopName.test.tsx` `renders the saved name`; `contexts/catalog/listing/internal/rpc/storefront_test.go` `TestBatchGetStorefronts`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx` `renders the shop name from the shop-display-name contract in the shop card`; `apps/buyer/src/features/shop/ShopHeaderCard.test.tsx` `renders the shop name as the h1, the banner and tagline, and real stats`; `apps/buyer/src/app/(shop)/shop/[id]/page.test.tsx` `draws the shop id and keys the seller data by its owner`; `apps/buyer/src/lib/gateway/shops.test.ts` `makes one call for two sellers and maps names`
 
 #### Scenario: An empty shop name falls back
 
-- **WHEN** the shop display name is empty
+- **WHEN** the seller has no shop or its name is empty
 - **THEN** the shop card shows "Shop #" followed by the first 6 characters of the seller id
 - **VERIFIED BY**: `apps/buyer/src/features/shop/ShopHeaderCard.test.tsx` `falls back to Shop # plus 6 characters for an empty or missing name`
 
 #### Scenario: The PDP shop card links to the storefront
 
 - **WHEN** a buyer clicks `Xem Shop` in the PDP shop card
-- **THEN** the browser navigates to `/shop/<sellerId>` whose header is the same component in hero variant
+- **THEN** the browser navigates to `/shop/<shop id>` whose header is the same component in hero variant
 - **VERIFIED BY**: `apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx` `renders the shop name from the shop-display-name contract in the shop card`; `apps/buyer/src/features/shop/ShopHeaderCard.test.tsx` `renders the shop name as the h1, the banner and tagline, and real stats`
 
 #### Scenario: Storefront sort is in the URL
@@ -498,3 +498,26 @@ show no label for an unspecified sentiment or a value that the app does not know
 - **WHEN** the summary has no sentiment, or one that this build does not know
 - **THEN** the card shows no sentiment label
 - **VERIFIED BY**: `apps/buyer/src/features/review/AiReviewSummary.test.tsx` `shows no label without a sentiment or for a value it does not know`
+
+### Requirement: The product page names the limit per buyer
+
+The flash-sale banner SHALL show "Tối đa N sản phẩm mỗi người" for a campaign with a limit, and no such text for one without.
+
+#### Scenario: Flash buyer limit: The banner shows the limit
+- **WHEN** a visitor opens a listing on a sale with limit 2, and one on a sale without a limit
+- **THEN** only the first page shows "Tối đa 2 sản phẩm mỗi người"
+- **VERIFIED BY**: `apps/buyer/src/features/listing/LiveFlashSaleStock.limit.test.tsx` `names the limit per buyer only when the campaign has one`
+
+### Requirement: The product page states the real return window
+
+The product page SHALL state "15 ngày trả hàng", the return window that `order` applies by default (`RETURN_WINDOW` 360h), and SHALL NOT state another number of days. A test SHALL fail when the text and the default of `order` differ.
+
+#### Scenario: Return window: The page and the system agree
+- **WHEN** the product page is rendered and the default of `RETURN_WINDOW` is read from the source of `order`
+- **THEN** both are 15 days
+- **VERIFIED BY**: `apps/buyer/src/domain/returnWindow.contract.test.ts` `the page states the return window of order`
+
+#### Scenario: Return window: An unreadable default is an error
+- **WHEN** the default of `RETURN_WINDOW` cannot be found in the source of `order`
+- **THEN** the test fails instead of passing without a comparison
+- **VERIFIED BY**: `apps/buyer/src/domain/returnWindow.contract.test.ts` `a missing default fails`

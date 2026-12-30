@@ -78,7 +78,7 @@ the `ref` form field then the `agora_ref` cookie, each only when it matches `^[A
 Registration SHALL never fail because of the referral code, and `returnUrl` SHALL still be honoured.
 
 #### Scenario: S10 Register with ?ref
-- **WHEN** a visitor on `/register?ref=ABC123` submits a valid username and password
+- **WHEN** a visitor on `/register?ref=ABC123` submits a valid phone number, address and password
 - **THEN** the system SHALL call `Register` with `referral_code="ABC123"` and redirect to the safe `returnUrl` or `/`
 
 #### Scenario: S11 Register with only the cookie, then cookie cleared
@@ -99,8 +99,8 @@ Registration SHALL never fail because of the referral code, and `returnUrl` SHAL
 
 #### Scenario: S14 Failed register keeps the cookie (error)
 - **WHEN** `Register` fails with AlreadyExists
-- **THEN** the system SHALL return "Tên đăng nhập đã tồn tại." and SHALL NOT delete `agora_ref`
-- **VERIFIED BY**: `apps/buyer/src/features/auth/actions.test.ts` `S14 a failed register returns the taken-username error and keeps the cookie`
+- **THEN** the system SHALL return "Số điện thoại đã được đăng ký." and SHALL NOT delete `agora_ref`
+- **VERIFIED BY**: `apps/buyer/src/features/auth/actions.test.ts` `S14 a failed register returns the taken-phone error and keeps the cookie`
 
 #### Scenario: S15 No code, no field
 - **WHEN** a visitor with neither `ref` nor cookie registers
@@ -115,7 +115,7 @@ Registration SHALL never fail because of the referral code, and `returnUrl` SHAL
 ### Requirement: Rewards are shown in xu with their status
 
 `/account/referral` SHALL format reward amounts with `formatXu` (integer, vi-VN grouping, suffix " xu") and never with `formatPrice`.
-It SHALL show `pending_xu` as "Xu đang chờ", `released_xu` as "Xu đã nhận", and list each reward with its status.
+It SHALL show `pending_xu` as "Xu đang chờ", `released_xu` as "Xu đã nhận", and list each reward with its status. A held reward SHALL read "Đang xem xét" without a reason and without an expected date.
 
 #### Scenario: S17 Totals in xu
 - **WHEN** `GetMyReferral` returns `pending_xu=10000` and `released_xu=20000`
@@ -143,6 +143,11 @@ It SHALL show `pending_xu` as "Xu đang chờ", `released_xu` as "Xu đã nhận
 - **THEN** the system SHALL show only the totals and rewards returned for A's own session and call no RPC with another user id
 - **VERIFIED BY**: `contexts/growth/referral/internal/rpc/summary_test.go` `TestSummaryScopedToPrincipal`, `contexts/growth/referral/internal/store/store_test.go` `TestMigrationsApplyAndPostgresRoundtrip`
 
+#### Scenario: S26 A held reward is under review
+- **WHEN** `ListReferralRewards` returns a reward with the status HELD and a past release date
+- **THEN** the system SHALL show "Đang xem xét" on its row, with no expected date and no reason
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/account/referral/page.test.tsx` `S26 shows a held reward as under review without a reason or a date`, `apps/buyer/src/lib/gateway/referral.test.ts` `S26 maps a held reward`
+
 ### Requirement: The manual redeem form explains the 7-day rule
 
 The redeem form on `/account/referral` SHALL state the rule and SHALL surface a `FAILED_PRECONDITION` refusal in Vietnamese.
@@ -167,3 +172,27 @@ The redeem form on `/account/referral` SHALL state the rule and SHALL surface a 
 - **WHEN** a guest session submits `redeemReferralAction`
 - **THEN** the system SHALL show the error text of the action, the generic Vietnamese message, as an error toast and keep the field value
 - **VERIFIED BY**: `apps/buyer/src/features/account/referral/RedeemReferralForm.test.tsx` `S25 a guest refusal toasts the gateway message and keeps the field value`
+
+### Requirement: The referral page lists the shared links and deletes them
+
+`/account/referral` SHALL have a section "Link đã chia sẻ" with the caller's share links: the kind of target in Vietnamese with a link to it, the short address, the clicks and the date, and a link to the next page. A link that is no invite SHALL offer "Xóa link", which asks in a dialog before the call. An invite SHALL offer no delete. A failed read SHALL show an error text in this section only.
+
+#### Scenario: S27 The links are listed with their clicks
+- **WHEN** the caller has a listing link with 4 clicks and an invite link
+- **THEN** the system SHALL show both with target, short address and clicks, and "Xóa link" only on the first
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/account/referral/page.test.tsx` `S27 lists the shared links and offers no delete for an invite`
+
+#### Scenario: S28 A delete is confirmed first
+- **WHEN** the caller opens "Xóa link", closes the dialog, opens it again and confirms
+- **THEN** the system SHALL call the delete once, with that short code, and show "Đã xóa link."
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/account/referral/page.test.tsx` `S28 deletes a link only after the dialog is confirmed`
+
+#### Scenario: S29 A refused delete reads in Vietnamese
+- **WHEN** the delete is refused as unknown, as an invite, or fails
+- **THEN** the system SHALL show a Vietnamese text for each and never a backend text
+- **VERIFIED BY**: `apps/buyer/src/features/account/referral/actions.test.ts` `S29 turns a refused delete into a Vietnamese text`
+
+#### Scenario: S30 The links cannot be read
+- **WHEN** `ListMyShareLinks` fails, or the caller has no link
+- **THEN** the system SHALL show an error text or "Bạn chưa chia sẻ link nào." in the section, and the rest of the page
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/account/referral/page.test.tsx` `S30 shows the rest of the page when the links cannot be read`

@@ -7,7 +7,7 @@ KYC review decisions in `verification` are audited before they are applied and f
 
 ### Requirement: KYC reviews are audited before they are applied
 
-`VerificationService.ReviewKyc` SHALL, after the authentication check, the `admin` scope check, loading the submission, the self-review check, decision validation and the PENDING check, write exactly one `audit` event and only then apply the review. The step order is: authenticate, `admin` scope, empty-id check, load submission, self-review check, decision validation, PENDING check, audit write, apply. The event SHALL have `action=kyc.review`, `target_type=kyc_submission`, `target_id` equal to the submission id, `actor_id` equal to the admin's user id from the verified Principal (never from the request), and `metadata` keys `decision` (normalized to `approve` or `reject`) and `user_id` (the submission's owner). No other metadata key SHALL be written. A call refused before the audit write SHALL write no event.
+`VerificationService.ReviewKyc` SHALL, after the authentication check, the check of the staff permission `kyc.decide`, loading the submission, the self-review check, decision validation and the PENDING check, write exactly one `audit` event and only then apply the review. The step order is: authenticate, `kyc.decide`, empty-id check, load submission, self-review check, decision validation, PENDING check, audit write, apply. The event SHALL have `action=kyc.review`, `target_type=kyc_submission`, `target_id` equal to the submission id, `actor_id` equal to the reviewer's user id from the verified Principal (never from the request), and `metadata` keys `decision` (normalized to `approve` or `reject`) and `user_id` (the submission's owner). No other metadata key SHALL be written. A call refused before the audit write SHALL write no event.
 
 #### Scenario: Admin approval writes one audit event
 - **WHEN** admin "adm-1" approves PENDING submission "kyc_1" owned by "u-1"
@@ -30,7 +30,7 @@ KYC review decisions in `verification` are audited before they are applied and f
 - **VERIFIED BY**: `verification` `internal/rpc` `TestReviewKycAuditActorAndNoDocumentData`
 
 #### Scenario: Non-admin caller is denied without an audit write
-- **WHEN** a caller without the `admin` scope (403 at the edge, PermissionDenied at the service) calls ReviewKyc
+- **WHEN** a caller without `kyc.decide` (403 at the edge, PermissionDenied at the service) calls ReviewKyc
 - **THEN** the call is refused, zero audit calls are made and the submission is unchanged
 - **VERIFIED BY**: `verification` `internal/rpc` `TestReviewKycNonAdminNoAudit`
 
@@ -90,10 +90,10 @@ If the audit write returns an error, or takes longer than the fixed 2 s bound of
 
 ### Requirement: Refused reviews write no audit event
 
-ReviewKyc SHALL write no audit event when the call is refused before the audit step: unauthenticated or anonymous caller (Unauthenticated), caller without the `admin` scope (PermissionDenied), unknown or empty submission id (NotFound / InvalidArgument), reviewer is the submission's owner (PermissionDenied), unrecognised decision (InvalidArgument), or a submission that is no longer PENDING (FailedPrecondition). Authorization SHALL be checked before the submission is loaded.
+ReviewKyc SHALL write no audit event when the call is refused before the audit step: unauthenticated or anonymous caller (Unauthenticated), caller without the staff permission `kyc.decide` (PermissionDenied), unknown or empty submission id (NotFound / InvalidArgument), reviewer is the submission's owner (PermissionDenied), unrecognised decision (InvalidArgument), or a submission that is no longer PENDING (FailedPrecondition). Authorization SHALL be checked before the submission is loaded.
 
 #### Scenario: Non-admin is denied and nothing is written
-- **WHEN** a buyer without the `admin` scope calls ReviewKyc on a pending submission
+- **WHEN** a buyer without `kyc.decide` calls ReviewKyc on a pending submission
 - **THEN** the call returns `PermissionDenied`, zero audit calls are made and the submission stays PENDING
 - **VERIFIED BY**: `verification` `internal/rpc` `TestReviewKycNonAdminNoAudit`
 

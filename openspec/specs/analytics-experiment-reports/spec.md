@@ -64,7 +64,7 @@ WHEN an admin calls `AnalyticsQueryService.GetExperimentReadout` with a `flag`, 
 - **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/reports_test.go` "TestExperiment_WindowBoundaryAccepted"
 
 #### Scenario: Non-admin cannot read a readout
-- **WHEN** a caller without scope `admin` calls `GetExperimentReadout`
+- **WHEN** a caller without permission `insight.view` calls `GetExperimentReadout`
 - **THEN** the call fails with `PermissionDenied`
 - **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/reports_test.go` "TestReports_NonAdminDenied"
 
@@ -107,7 +107,7 @@ WHEN an admin calls `AnalyticsQueryService.GetAiSurfaceReport`, THE SYSTEM SHALL
 - **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/reports_test.go` "TestAiSurface_WindowValidation"
 
 #### Scenario: Non-admin cannot read the AI report
-- **WHEN** a caller without scope `admin` calls `GetAiSurfaceReport`
+- **WHEN** a caller without permission `insight.view` calls `GetAiSurfaceReport`
 - **THEN** the call fails with `PermissionDenied`
 - **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/reports_test.go` "TestReports_NonAdminDenied"
 
@@ -125,7 +125,7 @@ THE SYSTEM SHALL return only counts, shares and interval bounds from the three r
 - **VERIFIED BY**: no automated test (performance figure or environment check)
 
 ### Requirement: Gateway serves the reports to admins only
-WHEN a request for `GetRetentionCohorts`, `GetExperimentReadout` or `GetAiSurfaceReport` reaches `gateway`, THE SYSTEM SHALL forward it to `analytics` only for a verified principal holding scope `admin`, answering an anonymous caller 401 and a caller without the scope 403.
+WHEN a request for `GetRetentionCohorts`, `GetExperimentReadout` or `GetAiSurfaceReport` reaches `gateway`, THE SYSTEM SHALL forward it to `analytics` only for a verified principal holding permission `insight.view`, answering an anonymous caller 401 and a caller without the scope 403.
 
 #### Scenario: Admin reads each report through the gateway
 - **WHEN** the seeded admin calls the three procedures through the gateway
@@ -239,7 +239,7 @@ WHEN an admin calls `AnalyticsQueryService.GetRetentionCohorts`, THE SYSTEM SHAL
 - **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/reports_test.go` "TestRetention_WeeksAboveMaxRejected"
 
 #### Scenario: Non-admin cannot read retention
-- **WHEN** a caller with a seller principal and without scope `admin` calls `GetRetentionCohorts`
+- **WHEN** a caller with a seller principal and without permission `insight.view` calls `GetRetentionCohorts`
 - **THEN** the call fails with `PermissionDenied` and no query runs
 - **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/reports_test.go` "TestReports_NonAdminDenied"
 

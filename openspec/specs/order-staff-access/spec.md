@@ -1,0 +1,121 @@
+# order-staff-access Specification
+
+## Purpose
+Who of the staff reads and changes the orders, returns and cash-on-delivery flags of others, and the lists they work with.
+
+## Requirements
+
+### Requirement: Each order RPC asks for its own staff permission
+
+A principal of type user SHALL reach an order that is not its own only with the permission of the call: `GetOrder`, `GetShipmentTracking` and `GetSagaState` with `order.view`; `UpdateOrderStatus` and `CreateShipment` with `order.edit`; `ForceFailSaga` with `order.force_cancel`; `GetReturnRequest` and `ListOrderReturns` with `return.view`; `UpdateReturnStatus` with `return.decide`; `ListSellerCodFlags` with `cod_flag.view`; `ResolveSellerCodFlag` with `cod_flag.decide`. The scopes `admin` and `order.admin` SHALL open none of them. A permission in the token of a service SHALL count for nothing. The access of the buyer, the seller and a service with `order.read` SHALL stay as it is.
+
+#### Scenario: Order rights: One permission opens its calls only
+- **WHEN** every RPC above is called on a foreign order by a visitor, a stranger, a caller with `admin` and `order.admin`, a service with all seven names, and by seven members with one permission each
+- **THEN** exactly the calls of the held permission succeed, the visitor gets `UNAUTHENTICATED` and all others `PERMISSION_DENIED`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/staff_access_test.go` `TestEachPermissionOpensItsOwnCalls`
+
+#### Scenario: Order rights: Buyer and seller
+- **WHEN** the buyer and the seller of an order without any permission make the calls they may make today
+- **THEN** the answers are unchanged and nothing is audited
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/staff_access_test.go` `TestTheOwnersOfAnOrderNeedNoPermission`
+
+#### Scenario: Order rights: The owner of the marketplace
+- **WHEN** a token with the whole catalogue makes each call
+- **THEN** each succeeds
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/staff_access_test.go` `TestTheOwnerOfTheMarketplaceMayDoAll`
+
+### Requirement: Staff changes and opened orders are audited first
+
+Each change that a caller makes while holding the permission of the call SHALL be audited as today, also when the caller is the seller. `GetOrder` SHALL write `order.staff_view` on the order, without metadata, before it answers a user who is neither its buyer nor its seller. IF the audit write fails, THEN the call SHALL be `UNAVAILABLE`, answer no data and change nothing. Reads by the buyer, the seller and a service SHALL never call `audit`.
+
+#### Scenario: Order audit: Every staff change writes its entry
+- **WHEN** a member with the permission of the call makes each of the five changes, and then again while `audit` is down
+- **THEN** the first round writes one entry per call with its action and target, and the second is `UNAVAILABLE` with nothing changed
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/staff_access_test.go` `TestEveryStaffChangeIsAuditedFirst`
+
+#### Scenario: Order audit: An opened order
+- **WHEN** a member with `order.view` opens an order, then its buyer, its seller and a service with `order.read`
+- **THEN** one entry `order.staff_view` names the member and the order, without contact data
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/staff_access_test.go` `TestAnOpenedOrderIsAudited`
+
+#### Scenario: Order audit: An order is not opened without the entry
+- **WHEN** `audit` is down and a member and the buyer open the order
+- **THEN** the member gets `UNAVAILABLE` and the buyer the order
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/staff_access_test.go` `TestAnOrderIsNotOpenedWithoutAudit`
+
+### Requirement: Staff find orders without knowing them
+
+`ListOrdersForStaff` SHALL need `order.view` and return orders newest first, 20 by default and 100 at most, with the filters order id, buyer id, seller id, statuses and time of creation from (inclusive) and to (exclusive), all combined with AND. A row SHALL hold ids, status, amounts, payment method, times and the number of items, and SHALL NOT hold a name, phone, address or product title. The total SHALL be -1. An unknown cursor, an unknown status and a period that ends before it starts SHALL be `INVALID_ARGUMENT`.
+
+#### Scenario: Order list: Filters and pages
+- **WHEN** 45 orders of three sellers with equal times of creation are read page by page, and then with each filter and with two together
+- **THEN** every order appears once, newest first, and each filter returns exactly its orders
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/staff_lists_pg_test.go` `TestStaffOrdersArePagedAndFiltered`
+
+#### Scenario: Order list: No contact data
+- **WHEN** a member lists an order with an address
+- **THEN** no field of the answer holds the name, the phone, the address or a title
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/staff_lists_test.go` `TestTheOrderListHoldsNoContactData`
+
+#### Scenario: Order list: Refused input
+- **WHEN** the list gets an unknown cursor, an unknown status and a reversed period
+- **THEN** each is `INVALID_ARGUMENT`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/staff_lists_test.go` `TestTheStaffListsRefuseBadFilters`
+
+#### Scenario: Order list: The plan of the query
+- **WHEN** both lists are explained on 20,000 rows without a filter, by status, by buyer and by seller
+- **THEN** no plan holds a sequential scan of `orders` or `order_returns`, and none sorts more than one buyer's or seller's rows
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/staff_lists_pg_test.go` `TestTheStaffListsUseAnIndex`
+
+### Requirement: Staff work through a queue of returns
+
+`ListReturnsForStaff` SHALL need `return.view` and return returns oldest first with the filters order id, buyer id, seller id and statuses, paged like the orders. A row SHALL hold the return as `ListOrderReturns` gives it, with its parts, and whether the order was paid online, because that decides between a refund and a settlement outside the system. The rows of one page SHALL be completed with a fixed number of queries.
+
+#### Scenario: Return queue: Oldest first with its parts
+- **WHEN** 25 returns of paid and of cash orders are read page by page with the status requested
+- **THEN** every one appears once, oldest first, with the same parts and `can_escalate` as `ListOrderReturns`, and with `paid_online`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/staff_lists_pg_test.go` `TestStaffReturnsArePagedOldestFirst`; `contexts/ordering/order/internal/rpc/staff_lists_test.go` `TestAQueueRowEqualsTheReturnOfTheOrder`
+
+#### Scenario: Return queue: A fixed number of queries
+- **WHEN** a page of 1 and a page of 20 returns are read
+- **THEN** both make the same number of store calls
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/staff_lists_test.go` `TestAPageOfReturnsNeedsAFixedNumberOfReads`
+
+#### Scenario: Return queue: Refused
+- **WHEN** a member with `order.view` alone reads the queue, and a member with `return.view` sends an unknown cursor and an unknown status
+- **THEN** the first call fails with `PERMISSION_DENIED` and the others with `INVALID_ARGUMENT`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/staff_lists_test.go` `TestTheStaffListsRefuseBadFilters`; `contexts/ordering/order/internal/rpc/staff_access_test.go` `TestEachPermissionOpensItsOwnCalls`
+
+### Requirement: The order team works in the admin app
+
+The admin app SHALL offer `/admin/orders` with `order.view`, `/admin/orders/<id>` with `order.view`, `/admin/returns` with `return.view` and `/admin/cod-flags` with `cod_flag.view`. The page of an order SHALL show status, amounts, payment method and times, what was refunded directly, shipment, steps, address and, only with `return.view`, its returns. A button SHALL be drawn only with the permission of its call and only for a state in which the call can work. A forced cancel and every decision about a return SHALL ask for a confirmation. `/admin/cases?tab=cod` SHALL lead to `/admin/cod-flags`.
+
+#### Scenario: Order team: From an unknown order to a decided return
+- **WHEN** the owner creates a group with `order.view`, `order.edit`, `return.view` and `return.decide` and a member of it, and the member filters the list by the seller, opens the order, ships it, and approves a waiting return in the queue
+- **THEN** the pages show the new states, and the audit log names the member for the opened order, the shipment and the return
+- **VERIFIED BY**: `e2e/tests/e2e/features/admin/order_team.feature` `Order team: From an unknown order to a decided return`
+
+#### Scenario: Order team: Closed doors
+- **WHEN** the same member opens the vouchers, and calls `DeactivateVoucher`, `ForceFailSaga` and `ResolveSellerCodFlag` with the token
+- **THEN** the page shows "Không có quyền", and the three calls answer HTTP 403
+- **VERIFIED BY**: `e2e/tests/e2e/features/admin/order_team.feature` `Order team: Closed doors`
+
+#### Scenario: Order page: Read only
+- **WHEN** a member with `order.view` alone opens an order that can be shipped
+- **THEN** the page shows no button and does not ask for the returns
+- **VERIFIED BY**: `apps/admin/src/app/admin/orders/[orderId]/page.test.tsx` `shows no action and no returns with order.view alone`
+
+#### Scenario: Order page: Cancelled with a release that waits
+- **WHEN** a forced cancel answers without success because the stock is released later
+- **THEN** the page says that the order is cancelled and the stock follows
+- **VERIFIED BY**: `apps/admin/src/features/orders/actions.test.ts` `reports a cancelled order whose stock release waits`
+
+#### Scenario: Return queue: Cash or online
+- **WHEN** the queue shows an approved return of a paid order and one of a cash order
+- **THEN** the first offers the refund and the second the settlement outside the system, not the other way round
+- **VERIFIED BY**: `apps/admin/src/features/orders/ReturnQueueView.test.tsx` `offers the ending that fits the payment`
+
+#### Scenario: COD flags: The old address
+- **WHEN** `/admin/cases?tab=cod` is opened
+- **THEN** the browser lands on `/admin/cod-flags`
+- **VERIFIED BY**: `apps/admin/src/domain/areas.test.ts` `leads every old cases link to its page`

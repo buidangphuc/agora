@@ -44,12 +44,12 @@ The cockpit at `/admin/cockpit` SHALL show a placements panel built from `GetRec
 - **VERIFIED BY**: `apps/admin/src/features/admin/insights/PlacementsPanel.test.tsx` "unavailable shows a message without numbers"
 
 #### Scenario: Placement report denied without admin scope
-- **WHEN** the gateway answers `GetRecommendationPerformance` with `PERMISSION_DENIED` because the session lacks the `admin` scope
+- **WHEN** the gateway answers `GetRecommendationPerformance` with `PERMISSION_DENIED` because the session lacks the permission `insight.view`
 - **THEN** the page shows the 403 result and renders no placement numbers
 - **VERIFIED BY**: `apps/admin/src/lib/gateway/insights.test.ts` "maps PermissionDenied to forbidden"
 
 ### Requirement: Retention cohort panel
-The cockpit SHALL show a retention panel from `GetRetentionCohorts` with one row per weekly cohort (cohort week, size, D1, D7, D30, 30-day repeat-purchase rate and the weekly-active series), for a selected span of 4, 12 or 26 weeks (default 12). The `weeks` value sent SHALL always be within 1..26.
+The cockpit SHALL show a retention panel from `GetRetentionCohorts` with one row per weekly cohort (cohort week, size, D1, D7, D30, 30-day repeat-purchase rate and the weekly-active series), for a selected span of 4, 12 or 26 weeks (default 12). The `weeks` value sent SHALL always be within 1..26. Each row SHALL also show "Tài khoản mới", the accounts created in that week from `GetAccountStats`, and the cohort size as a share of it; without accounts in the week, or when `GetAccountStats` fails, both SHALL show "—" and the cohorts SHALL stay.
 
 #### Scenario: Cohort rows
 - **WHEN** an admin opens `/admin/cockpit` and `GetRetentionCohorts` returns a cohort for week 2026-11-02 with size 40, d1 0.5, d7 0.25, d30 0.1 and repeat_purchase_30d 0.05
@@ -80,6 +80,11 @@ The cockpit SHALL show a retention panel from `GetRetentionCohorts` with one row
 - **WHEN** `GetRetentionCohorts` returns `UNAVAILABLE`
 - **THEN** the panel shows "Tạm thời không có số liệu" with no numbers while the other three panels still render
 - **VERIFIED BY**: `apps/admin/src/features/admin/insights/InsightsSection.test.tsx` "one failing panel does not blank the others"
+
+#### Scenario: Account numbers: The cohort stands next to the real sign-ups
+- **WHEN** a cohort of 40 stands in a week with 50 new accounts, another in a week with 0, and `GetAccountStats` fails in a second case
+- **THEN** the first row shows 50 and "80.0%", the second 0 and "—", and in the second case both columns show "—" while the cohorts stay
+- **VERIFIED BY**: `apps/admin/src/features/admin/insights/RetentionPanel.test.tsx` `shows new accounts and the share that analytics sees`
 
 ### Requirement: Experiment readout panel
 The cockpit SHALL show an experiments panel from `GetExperimentReadout` for the flag key the admin enters and a range of 7, 14 or 30 days (default 7), with one row per variant (exposed, converted, rate, 95% interval) and the conversion window in days. The panel SHALL render the interval as received and SHALL NOT compute rates or intervals itself. The flag key SHALL match `^[a-z0-9][a-z0-9_.-]{0,63}$` before any call is made.
@@ -125,7 +130,7 @@ The cockpit SHALL show an experiments panel from `GetExperimentReadout` for the 
 - **VERIFIED BY**: `apps/admin/src/lib/gateway/insights.test.ts` "maps InvalidArgument to invalid without a message"
 
 #### Scenario: Experiment readout denied without admin scope
-- **WHEN** the gateway answers `GetExperimentReadout` with `PERMISSION_DENIED` because the session lacks the `admin` scope
+- **WHEN** the gateway answers `GetExperimentReadout` with `PERMISSION_DENIED` because the session lacks the permission `insight.view`
 - **THEN** the page shows the 403 result and renders no variant rows
 - **VERIFIED BY**: `apps/admin/src/lib/gateway/insights.test.ts` "maps PermissionDenied to forbidden"
 
@@ -163,7 +168,7 @@ The cockpit SHALL show an AI-surfaces panel from `GetAiSurfaceReport` for a rang
 - **VERIFIED BY**: `apps/admin/src/features/admin/insights/AiSurfacesPanel.test.tsx` "unavailable shows a message without numbers"
 
 ### Requirement: Admin-only server-side access to the insight reports
-The five report calls SHALL run only in server code with the per-request session bearer, only for a principal whose scopes include `admin`, and SHALL NOT send the bearer, an upstream error message or a personal identifier to the browser. The panels SHALL display aggregates only.
+The six report calls SHALL run only in server code with the per-request session bearer, only for a principal whose scopes include `insight.view`, and SHALL NOT send the bearer, an upstream error message or a personal identifier to the browser. The panels SHALL display aggregates only.
 
 #### Scenario: Admin sees all four panels
 - **WHEN** a logged-in admin opens `/admin/cockpit`
@@ -171,7 +176,7 @@ The five report calls SHALL run only in server code with the per-request session
 - **VERIFIED BY**: `apps/admin/src/features/admin/insights/RetentionPanel.test.tsx` `renders cohort week, size and rates`; `contexts/analytics/analytics/internal/query/reports_test.go` `TestRetention_AnchorIsFirstSignUpWeek`; `apps/admin/src/features/admin/insights/insights.contract.test.tsx` `the four panels render generated responses`
 
 #### Scenario: Non-admin gets no report calls
-- **WHEN** a logged-in user without the `admin` scope opens `/admin/cockpit`
+- **WHEN** a logged-in user without the permission `insight.view` opens `/admin/cockpit`
 - **THEN** the existing 403 result is shown, none of the four panels is rendered and no report RPC is called
 - **VERIFIED BY**: `apps/admin/src/app/admin/cockpit/page.test.tsx` "non-admin renders 403 and calls no report RPC"
 
@@ -194,3 +199,16 @@ The five report calls SHALL run only in server code with the per-request session
 - **WHEN** the cockpit page HTML is rendered while a report RPC fails with a message containing an internal address
 - **THEN** the HTML contains neither the bearer token nor that message
 - **VERIFIED BY**: `apps/admin/src/features/admin/insights/InsightsSection.test.tsx` "serialized output has no token or upstream text"
+
+### Requirement: Account panel
+The cockpit SHALL show a panel with the number of new accounts in the chosen span and the three personalisation counts of `GetAccountStats`: accepted, refused and without an answer. It SHALL show the rate accepted / (accepted + refused) from 20 answers on and no rate below. It SHALL say that visitors without an account are not counted and that an answer given before the sign-in is not on the account.
+
+#### Scenario: Account numbers: The rate needs 20 answers
+- **WHEN** 15 users accepted and 4 refused, and then 15 accepted and 5 refused
+- **THEN** the panel shows the counts without a rate first, and then "75.0%"
+- **VERIFIED BY**: `apps/admin/src/features/admin/insights/AccountsPanel.test.tsx` `shows the rate from 20 answers on`
+
+#### Scenario: Account numbers: The panel without numbers
+- **WHEN** `GetAccountStats` fails
+- **THEN** the panel shows "Tạm thời không có số liệu" and no number, and the other panels stay
+- **VERIFIED BY**: `apps/admin/src/features/admin/insights/AccountsPanel.test.tsx` `an outage shows a message without numbers`

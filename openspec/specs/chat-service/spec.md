@@ -133,13 +133,13 @@ The port SHALL keep today's thread, message and quick-reply behaviour. `ListQuic
 - **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestUnknownThreadIsNotFoundForSendAndMarkRead`
 
 #### Scenario: The sender name is derived from the id
-- **WHEN** the user with id `abcdef123456` sends a message
-- **THEN** the stored message has `sender_name` `User abcdef`
+- **WHEN** the user with id `abcdef123456` and no display name sends a message
+- **THEN** the stored message has `sender_name` `Người dùng` and no part of the id
 - **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestSendMessageStoresTheDisplayName`
 
 #### Scenario: A short id gets the fallback sender name
-- **WHEN** a user with id `abcdef` (6 characters) sends a message, and a user with id `abcdefg` (7 characters) sends another
-- **THEN** the first stored message has `sender_name` `Người dùng` and the second `User abcdef`
+- **WHEN** a user with a short id and no display name sends a message, and a user with the display name `An` sends another
+- **THEN** the first stored message has `sender_name` `Người dùng` and the second `An`
 - **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestSendMessageStoresTheDisplayName`
 
 #### Scenario: A non-participant cannot change another pair's unread count
@@ -243,7 +243,7 @@ This requirement refines `buyer-notifications` "Chat message events are written 
 
 ### Requirement: Configuration uses the SDK variables and refuses unsafe values
 
-`chat` settings SHALL load with `sdkconfig.Load` into the groups `Runtime`, `GRPC`, `Postgres`, `OTel`, `Kafka` and `Outbox` plus `KAFKA_CHAT_TOPIC` (default `chat.events`). `OTEL_SERVICE_NAME` and `OTEL_EXPORTER_OTLP_ENDPOINT` SHALL stay the OTel group variables, and `Load` SHALL set the service name to `chat` when `OTEL_SERVICE_NAME` is empty (the SDK group has no default). In a local ENV with `KAFKA_BROKERS` unset, `Load` SHALL use the SDK default `localhost:9092`; no setting boots the service without a Kafka client. `UPSTREAM_LISTING_ADDR` (the `listing` gRPC address, no default) is read into a `Domain` group. `ENV`, `GRPC_PORT`, `DATABASE_URL` and `UPSTREAM_LISTING_ADDR` SHALL be required. In a strict `ENV` (staging, prod and their spellings) `Load` SHALL refuse `GRPC_REFLECTION_ENABLED=true` before any group validation and SHALL require `KAFKA_BROKERS`. gRPC reflection SHALL be off unless `GRPC_REFLECTION_ENABLED=true`. `.env.example` SHALL list exactly the `env` tags of `Settings`.
+`chat` settings SHALL load with `sdkconfig.Load` into the groups `Runtime`, `GRPC`, `Postgres`, `OTel`, `Kafka` and `Outbox` plus `KAFKA_CHAT_TOPIC` (default `chat.events`). `OTEL_SERVICE_NAME` and `OTEL_EXPORTER_OTLP_ENDPOINT` SHALL stay the OTel group variables, and `Load` SHALL set the service name to `chat` when `OTEL_SERVICE_NAME` is empty (the SDK group has no default). In a local ENV with `KAFKA_BROKERS` unset, `Load` SHALL use the SDK default `localhost:9092`; no setting boots the service without a Kafka client. `UPSTREAM_LISTING_ADDR` (the `listing` gRPC address, no default) is read into a `Domain` group and `UPSTREAM_IDENTITY_ADDR` (the `identity` gRPC address, no default) into an `Identity` group. `ENV`, `GRPC_PORT`, `DATABASE_URL`, `UPSTREAM_LISTING_ADDR` and `UPSTREAM_IDENTITY_ADDR` SHALL be required. In a strict `ENV` (staging, prod and their spellings) `Load` SHALL refuse `GRPC_REFLECTION_ENABLED=true` before any group validation and SHALL require `KAFKA_BROKERS`. gRPC reflection SHALL be off unless `GRPC_REFLECTION_ENABLED=true`. `.env.example` SHALL list exactly the `env` tags of `Settings`.
 
 #### Scenario: Required variables are enforced
 - **WHEN** settings load with `ENV=local` and no `GRPC_PORT`, and again with no `ENV`
@@ -256,7 +256,7 @@ This requirement refines `buyer-notifications` "Chat message events are written 
 - **VERIFIED BY**: `contexts/messaging/chat/internal/config` `TestRequiresUpstreamDomainAddr`
 
 #### Scenario: Defaults match the documented values
-- **WHEN** settings load with only `ENV=local`, `GRPC_PORT=50057`, `DATABASE_URL` and `UPSTREAM_LISTING_ADDR` set
+- **WHEN** settings load with only `ENV=local`, `GRPC_PORT=50057`, `DATABASE_URL`, `UPSTREAM_LISTING_ADDR` and `UPSTREAM_IDENTITY_ADDR` set
 - **THEN** the chat topic is `chat.events`, outbox poll interval 1s, batch size 100, claim lock 60s, reflection is false, `DB_MAX_CONNS` is 10, shutdown grace is 10s, `LOG_JSON` is true and OTel is disabled even when `OTEL_EXPORTER_OTLP_ENDPOINT` is set
 - **VERIFIED BY**: `contexts/messaging/chat/internal/config` `TestDefaults`
 
@@ -271,7 +271,7 @@ This requirement refines `buyer-notifications` "Chat message events are written 
 - **VERIFIED BY**: `contexts/messaging/chat/internal/config` `TestStrictEnvRequiresKafkaBrokers`
 
 #### Scenario: A local ENV without brokers uses the SDK default broker
-- **WHEN** settings load with `ENV=local`, `GRPC_PORT`, `DATABASE_URL` and `UPSTREAM_LISTING_ADDR` set and `KAFKA_BROKERS` unset
+- **WHEN** settings load with `ENV=local`, `GRPC_PORT`, `DATABASE_URL`, `UPSTREAM_LISTING_ADDR` and `UPSTREAM_IDENTITY_ADDR` set and `KAFKA_BROKERS` unset
 - **THEN** `Load` succeeds with `KAFKA_BROKERS` resolved to `localhost:9092` by the SDK, and there is no switch that boots without a Kafka client
 - **VERIFIED BY**: `contexts/messaging/chat/internal/config` `TestLocalEnvDefaultsKafkaBrokers`
 

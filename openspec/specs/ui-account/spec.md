@@ -50,16 +50,16 @@ rendering account data.
 ### Requirement: Login and register use validated FormItems with an inline error Alert
 
 `/login` and `/register` SHALL render a centred `Card` containing one `FormItem` per field (label bound to
-the control, `required` mark, `help` text), preserving the control `name`s `username`, `password` and (register)
-`role`. The submit `Button` SHALL show `isLoading` and be disabled while the action is pending. Failures SHALL
+the control, `required` mark, `help` text), preserving the control `name`s `identifier`, `password` and (register)
+`phone`, `displayName`, `email` and `role`. The login SHALL ask for a phone number or an email address, and no screen SHALL ask for or show a username. The submit `Button` SHALL show `isLoading` and be disabled while the action is pending. Failures SHALL
 render an `Alert type="error"` with `role="alert"` above the submit button; success redirects as today.
 
 #### Scenario: Required fields are validated before submit
 
-- **WHEN** a visitor submits `/login` with an empty username
-- **THEN** no request is sent, the username `FormItem` shows help text and `aria-invalid="true"`, and focus
-  moves to the username input
-- **VERIFIED BY**: `apps/buyer/src/features/auth/forms.test.tsx` `blocks an empty username, shows help, marks it invalid and focuses it`
+- **WHEN** a visitor submits `/login` with an empty identifier
+- **THEN** no request is sent, the identifier `FormItem` shows help text and `aria-invalid="true"`, and focus
+  moves to the identifier input
+- **VERIFIED BY**: `apps/buyer/src/features/auth/forms.test.tsx` `blocks an empty identifier, shows help, marks it invalid and focuses it`
 
 #### Scenario: Pending submit is visible and inert
 
@@ -71,20 +71,20 @@ render an `Alert type="error"` with `role="alert"` above the submit button; succ
 #### Scenario: Wrong credentials show an inline error
 
 - **WHEN** the gateway rejects the credentials
-- **THEN** an error `Alert` with `role="alert"` reading "Tên đăng nhập hoặc mật khẩu không chính xác." is
-  shown, the typed username is kept, the password is cleared, and the user remains on `/login`
+- **THEN** an error `Alert` with `role="alert"` reading "Số điện thoại, email hoặc mật khẩu không chính xác." is
+  shown, the typed identifier is kept, the password is cleared, and the user remains on `/login`
 
 #### Scenario: Register enforces the minimum lengths
 
-- **WHEN** a visitor enters a 2-character username or a 3-character password on `/register`
-- **THEN** the matching `FormItem` shows its minimum-length help text and the form is not submitted
+- **WHEN** a visitor enters an invalid phone number, a 3-character password or a password over 72 bytes on `/register`
+- **THEN** the matching `FormItem` shows its own help text and the form is not submitted
 - **VERIFIED BY**: `apps/buyer/src/features/auth/forms.test.tsx` `enforces the minimum lengths before submit`
 
 ### Requirement: Address book supports add, edit, delete and set-default with feedback
 
 `/account/addresses` SHALL list addresses as cards (recipient, phone, full address, a "Mặc định" `Tag` on the
 default) with a primary "Thêm địa chỉ mới" `Button`. Create and edit SHALL open a `Modal` form built from
-`FormItem`/`Input`; delete SHALL open a confirm `Modal` (no `window.confirm`). Every action SHALL be a Server
+`Input` and the unit lists of `address-administrative-units`; delete SHALL open a confirm `Modal` (no `window.confirm`). Every action SHALL be a Server
 Action returning `{ ok, error?, data? }`, call `revalidatePath("/account/addresses")`, show a pending state on
 its button, and finish with a success or error toast.
 
@@ -100,6 +100,7 @@ its button, and finish with a success or error toast.
 - **WHEN** a buyer clicks "Xóa" on a non-default address
 - **THEN** a confirm `Modal` names the recipient, and the address is deleted only after the confirm button is
   pressed; cancelling or pressing Escape leaves the list unchanged and returns focus to "Xóa"
+- **VERIFIED BY**: `apps/buyer/src/features/address/address.test.tsx` `delete asks for confirmation naming the recipient`, `apps/buyer/src/features/address/address.test.tsx` `cancelling with Escape leaves the list unchanged and refocuses Xóa`, `apps/buyer/src/features/address/address.test.tsx` `deletes only after the confirm button is pressed`
 
 #### Scenario: A failed mutation reports an error and keeps state
 
@@ -145,8 +146,8 @@ with a toast. Rows beyond 20 SHALL be paginated with `Pagination` via `?page=`.
 ### Requirement: Following page is URL-tabbed and skeleton-backed
 
 `/account/following` SHALL render a summary `Card` and `Tabs` for "Gian hàng" and "Sản phẩm" selected by
-`?tab=shops|items` (default `shops`). Shop cards use `Avatar`, show the real shop display name (fallback "Shop #" followed by the first 6
-characters of the id only when the name is empty), and link to `/shop/{id}`; products link to
+`?tab=shops|items` (default `shops`). Shop cards use `Avatar`, show the name of the shop from `shop` (fallback "Shop #" followed by the first 6
+characters of the id only when the name is empty), and link to `/shop/{shop id}`, or with the owner id when there is no shop; products link to
 `/listing/{id}`. The product feed SHALL load behind Suspense with a `Skeleton` of the final list height.
 
 #### Scenario: Tab is held in the URL
@@ -157,14 +158,15 @@ characters of the id only when the name is empty), and link to `/shop/{id}`; pro
 
 #### Scenario: Shop cards show the real shop name
 
-- **WHEN** a buyer follows a shop whose display name is "Cửa hàng Hoa Mai"
+- **WHEN** a buyer follows a shop named "Cửa hàng Hoa Mai"
 - **THEN** the shop card shows "Cửa hàng Hoa Mai" and not "Shop #"
-- **VERIFIED BY**: `apps/buyer/src/app/(shop)/account/following/page.test.tsx` `shop cards show the real shop name and link to the shop`; `apps/buyer/src/lib/gateway/follow.contract.test.ts` `listFollowedSellers reads generated messages`; `contexts/catalog/listing/internal/rpc/storefront_test.go` `TestBatchGetStorefronts`; `contexts/community/engagement/internal/rpc/engagement_test.go` `Follow Seller feed roundtrip`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/account/following/page.test.tsx` `shop cards show the real shop name and link to the shop`; `apps/buyer/src/lib/gateway/follow.contract.test.ts` `listFollowedSellers reads generated messages`; `apps/buyer/src/lib/gateway/follow.test.ts` `listFollowedSellers resolves names with one batch call`; `contexts/community/engagement/internal/rpc/engagement_test.go` `Follow Seller feed roundtrip`
 
 #### Scenario: Empty shop name falls back
 
-- **WHEN** a followed shop has an empty display name
+- **WHEN** a followed seller has no shop or its name is empty
 - **THEN** its card shows "Shop #" followed by the first 6 characters of the shop id
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/account/following/page.test.tsx` `an empty shop name falls back to Shop # and the first 6 characters`
 
 #### Scenario: Empty follow list
 
@@ -428,7 +430,7 @@ The sign-up form SHALL require an email address and show an address error at the
 
 ### Requirement: Buyers replace a forgotten password through a mailed link
 
-The login pages of the buyer and the seller app SHALL link to `/forgot-password` of the buyer app, which asks for the username and shows the same confirmation for every username. A call that is refused or fails SHALL show one error that does not depend on the account. The mailed link SHALL open `/reset-password`, which SHALL read the token from the URL fragment, remove the fragment before anything else runs, and post it with the new password. A password under 4 characters or over 72 bytes SHALL show a message at the field and send nothing. A successful reset SHALL lead to the login page without signing in.
+The login pages of the buyer and the seller app SHALL link to `/forgot-password` of the buyer app, which asks for the phone number or email address and shows the same confirmation for every account. A call that is refused or fails SHALL show one error that does not depend on the account. The mailed link SHALL open `/reset-password`, which SHALL read the token from the URL fragment, remove the fragment before anything else runs, and post it with the new password. A password under 4 characters or over 72 bytes SHALL show a message at the field and send nothing. A successful reset SHALL lead to the login page without signing in.
 
 #### Scenario: Password reset: A buyer sets a new password from the mailed link
 - **WHEN** a buyer with a confirmed address, two sessions and an unused hand-off code asks for a link in the browser, opens it and sets a new password
@@ -436,8 +438,8 @@ The login pages of the buyer and the seller app SHALL link to `/forgot-password`
 - **VERIFIED BY**: `e2e/tests/e2e/features/frontend/password_reset_ui.feature` `Password reset: A buyer sets a new password from the mailed link`, `apps/buyer/src/app/(shop)/reset-password/ResetPasswordForm.test.tsx` `removes the token from the address and goes to the login page after the reset`, `apps/buyer/src/features/auth/forms.test.tsx` `links to the page that asks for a reset link`
 
 #### Scenario: Password reset: The request screen shows one confirmation
-- **WHEN** a visitor sends a username on `/forgot-password`
-- **THEN** an accepted request shows one confirmation that does not depend on the account, names the 15 minutes, says to ask again when no mail arrives and to contact support without a confirmed address; a refused or failed request shows one error and keeps the username
+- **WHEN** a visitor sends a phone number or an address on `/forgot-password`
+- **THEN** an accepted request shows one confirmation that does not depend on the account, names the 15 minutes, says to ask again when no mail arrives and to contact support without a confirmed address; a refused or failed request shows one error and keeps what was typed
 - **VERIFIED BY**: `apps/buyer/src/app/(shop)/forgot-password/ForgotPasswordForm.test.tsx` `shows the confirmation with the way out for an account without an address`, `apps/buyer/src/app/(shop)/forgot-password/ForgotPasswordForm.test.tsx` `a failed request keeps the name for another try`, `apps/buyer/src/app/(shop)/forgot-password/actions.test.ts` `reports every refusal and outage alike`
 
 #### Scenario: Password reset: A dead link shows one message
@@ -485,3 +487,16 @@ first read. Redeem SHALL be a Server Action with pending state and toasts and SH
 - **WHEN** the rewards list is empty
 - **THEN** the `Timeline` area renders `Empty` "Chưa có phần thưởng nào."
 - **VERIFIED BY**: `apps/buyer/src/app/(shop)/account/referral/page.test.tsx` `S19 shows Empty when there are no rewards`
+
+### Requirement: Buyers see their phone number and edit their display name
+`/register` SHALL offer an optional display name. `/account/security` SHALL show the phone number of the account and a form with the display name, saved through a Server Action that calls `UpdateMyProfile`. The page SHALL say that other people see the name on reviews and in chat.
+
+#### Scenario: Display name: The buyer edits the name on the account page
+- **WHEN** a buyer opens `/account/security`, saves a name, and then one that is refused
+- **THEN** the form shows the stored name and the phone number, reports the success, and shows the refusal at the field with the typed value kept
+- **VERIFIED BY**: `apps/buyer/src/features/account/ProfileBlock.test.tsx` `saves the display name and reports a refusal at the field`
+
+#### Scenario: Display name: Sign-up works with and without a name
+- **WHEN** a visitor signs up with a display name and another one without
+- **THEN** `Register` receives the trimmed name in the first case and an empty one in the second
+- **VERIFIED BY**: `apps/buyer/src/features/auth/actions.test.ts` `register sends the phone number and the optional display name`

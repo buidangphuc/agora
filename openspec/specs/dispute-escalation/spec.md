@@ -135,7 +135,7 @@ The `disputes` table SHALL carry `return_id` and `ruling`, a dispute opened with
 
 ### Requirement: Parties and admins list the disputes of an order
 
-`EngagementService.ListOrderDisputes` SHALL require scope `engagement:read`, SHALL return the disputes of `order_id` newest first to the order's buyer, the order's seller or an admin, and SHALL return `PERMISSION_DENIED` to any other caller, also when the order does not exist. A non-admin check SHALL use the order's parties from `order` and SHALL fail closed.
+`EngagementService.ListOrderDisputes` SHALL require scope `engagement:read` of a party, SHALL return the disputes of `order_id` newest first to the order's buyer, the order's seller or a user with `dispute.view`, who needs no `engagement:read`, and SHALL return `PERMISSION_DENIED` to any other caller, also when the order does not exist. A non-admin check SHALL use the order's parties from `order` and SHALL fail closed.
 
 #### Scenario: Dispute escalation: Buyer and seller list the order's disputes newest first
 - **WHEN** the buyer, then the seller, of an order with 2 disputes call ListOrderDisputes
@@ -143,7 +143,7 @@ The `disputes` table SHALL carry `return_id` and `ruling`, a dispute opened with
 - **VERIFIED BY**: `engagement` `internal/rpc` `TestListOrderDisputesPartiesNewestFirst`; `contexts/community/engagement/internal/store/pgtest_dispute_test.go` `TestListDisputesByOrderNewestFirst`, `contexts/community/engagement/internal/rpc/disputes_escalation_test.go` `TestListOrderDisputesPartiesNewestFirst`
 
 #### Scenario: Dispute escalation: Admin lists any order's disputes
-- **WHEN** an admin calls ListOrderDisputes for an order they are not a party of while `order` is down
+- **WHEN** a member with `dispute.view` calls ListOrderDisputes for an order they are not a party of while `order` is down
 - **THEN** the response holds the order's disputes and `order` receives 0 calls
 - **VERIFIED BY**: `engagement` `internal/rpc` `TestListOrderDisputesAdminNoUpstream`
 
@@ -179,20 +179,20 @@ The `disputes` table SHALL carry `return_id` and `ruling`, a dispute opened with
 
 ### Requirement: Admins list disputes by status
 
-`EngagementService.ListDisputes` SHALL require the `admin` scope, SHALL filter by `status` (unspecified = every status), SHALL return disputes oldest first by creation time with a cursor page, SHALL default the page size to 20 and clamp it to 100, and SHALL write no audit event.
+`EngagementService.ListDisputes` SHALL require a user with `dispute.view`, SHALL filter by `status` (unspecified = every status), SHALL return disputes oldest first by creation time with a cursor page, SHALL default the page size to 20 and clamp it to 100, and SHALL write no audit event.
 
 #### Scenario: Dispute escalation: Admin lists open disputes oldest first
-- **WHEN** an admin calls ListDisputes with status OPEN while 3 OPEN and 2 RESOLVED disputes exist
+- **WHEN** a member with `dispute.view` calls ListDisputes with status OPEN while 3 OPEN and 2 RESOLVED disputes exist
 - **THEN** the response holds the 3 OPEN disputes ordered by created_at ascending
 - **VERIFIED BY**: `engagement` `internal/store` `TestListDisputesByStatusOldestFirst`; `contexts/community/engagement/internal/store/pgtest_dispute_test.go` `TestListDisputesByStatusOldestFirst`, `contexts/community/engagement/internal/rpc/disputes_escalation_test.go` `TestListDisputesAdminFiltersAndOrders`
 
 #### Scenario: Dispute escalation: Pagination boundary
-- **WHEN** an admin calls ListDisputes with page_size 2 over 3 disputes, then with the returned cursor
+- **WHEN** a member with `dispute.view` calls ListDisputes with page_size 2 over 3 disputes, then with the returned cursor
 - **THEN** the first page holds 2 disputes with a next cursor and the second holds 1 dispute with no next cursor; page_size 500 returns at most 100
 - **VERIFIED BY**: `engagement` `internal/store` `TestListDisputesPagination`
 
 #### Scenario: Dispute escalation: Listing writes no audit event
-- **WHEN** an admin calls ListDisputes
+- **WHEN** a member with `dispute.view` calls ListDisputes
 - **THEN** 0 audit events are written
 - **VERIFIED BY**: `engagement` `internal/rpc` `TestListDisputesNotAudited`
 

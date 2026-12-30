@@ -21,14 +21,14 @@ SHALL be replaced atomically, so a reader never sees a partial file.
 ### Requirement: Features are materialised from a versioned registry, as of a point in time
 
 `python -m featurestore materialize` SHALL compute every feature view declared in the registry as of `AS_OF` (default:
-now). The registry SHALL declare `user_activity@v3` and `item_popularity@v2`.
+now). The registry SHALL declare `user_activity@v3` and `item_popularity@v3`.
 - `user_activity@v3`, per `user_key`, from consented activity only (capability `recommendations`):
   - views, clicks and add-to-carts in the 7 days before `AS_OF`;
   - current favourites;
   - current follows;
   - `paid_orders_30d`: the number of distinct paid orders whose `buyer_id` is the user, with `occurred_at` in the 30 days
     before `AS_OF` (after `AS_OF` minus 30 days, up to and including `AS_OF`), 0 when there are none. An order line without a `buyer_id` SHALL count for no user.
-- `item_popularity@v2`, per listing:
+- `item_popularity@v3`, per listing:
   - views, clicks and add-to-carts in the 7 days before `AS_OF`;
   - current favourite count;
   - count of the reviews that are not hidden;
@@ -45,7 +45,7 @@ facts: `occurred_at` at or before `AS_OF`). The buyers in the scenarios agreed t
 - **WHEN** a new buyer views a listing three times and favourites it, the export cycle completes, and the
   materialisation job runs
 - **THEN** the online features of that buyer under `user_activity@v3` have 3 views in the last 7 days and 1 current
-  favourite, and the listing's `item_popularity@v2` features have at least 3 views and at least 1 current favourite
+  favourite, and the listing's `item_popularity@v3` features have at least 3 views and at least 1 current favourite
 - **VERIFIED BY**: `contexts/ai/featurestore/tests/test_materialize.py` `test_user_activity_features_and_windows`; `contexts/ai/featurestore/tests/test_materialize.py` `test_item_popularity_features`; `contexts/ai/featurestore/tests/test_materialize.py` `test_snapshot_manifest_and_online`; `contexts/analytics/analytics/internal/export/schema_contract_test.go` `TestExportSchemasMatchTheGolden`; `contexts/ai/featurestore/tests/test_export_contract.py` `test_fixture_schemas_equal_the_analytics_golden`
 
 #### Scenario: Events after AS_OF are not used

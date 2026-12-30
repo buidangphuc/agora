@@ -7,20 +7,27 @@ Defines how listings are enriched with classified tags: ai's internal tag classi
 
 ### Requirement: Online SPU and Granular SKU Tag Classification
 
-The system SHALL provide high-performance online inference endpoints (`POST /api/v1/ai/tags/classify` and `POST /api/v1/ai/tags/classify-sku-hierarchy`) that normalize text, resolve synonyms, and extract canonical filter facets for both parent listings and child SKU variants.
+The system SHALL provide high-performance online inference endpoints (`POST /api/v1/ai/tags/classify` and `POST /api/v1/ai/tags/classify-sku-hierarchy`) that normalize text, resolve synonyms, and extract canonical filter facets for both parent listings and child SKU variants. The taxonomy SHALL have no facet group for colour or size: those come from the options of a variant (capability `variant-options`).
 
 #### Scenario: SPU Level Tag Classification
 
 - **GIVEN** a seller provides a product title and description (e.g., "Tai nghe Bluetooth 5.3 chống ồn ANC sạc nhanh 65W GaN")
 - **WHEN** the seller requests tag classification via `/api/v1/ai/tags/classify`
 - **THEN** the system returns matching canonical tags (`bluetooth-5-3`, `chong-on-chu-dong-anc`, `sac-nhanh-65w-gan`) mapped to their respective facet groups (`connectivity`, `feature`, `power`) in under 10ms.
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/tag_classifier/test_golden.py` `test_replay_matches_ai`
 
 #### Scenario: Granular SKU Level Hierarchical Classification
 
 - **GIVEN** a parent listing with multiple child SKU variants (e.g. "Titan Tự Nhiên / 256GB" and "Xanh Navy / 512GB")
 - **WHEN** hierarchical classification is invoked via `/api/v1/ai/tags/classify-sku-hierarchy`
-- **THEN** each SKU inherits common parent SPU tags while resolving its specific variant dimensions (`color`, `capacity`, `size`, `material`), and outputs an OpenSearch 2.11 nested document structure.
+- **THEN** each SKU inherits common parent SPU tags while resolving its specific variant dimensions (`capacity`, `ram`, `power`, `material`, `edition`), and outputs an OpenSearch 2.11 nested document structure.
 - **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/tag_classifier/test_golden.py` `test_replay_matches_ai`
+
+#### Scenario: A colour or size tag cannot be promoted
+
+- **WHEN** an admin calls `POST /api/v1/ai/tags/promote` with the target facet group `color` or `size`
+- **THEN** the call answers 422 and the taxonomy is unchanged
+- **VERIFIED BY**: `contexts/ai/ai/tests/integration/test_tag_routes.py` `test_a_colour_or_size_tag_cannot_be_promoted`
 
 ### Requirement: Offline Candidate Exploration and Mining
 
@@ -44,7 +51,7 @@ The system SHALL provide a promotion gating engine (`POST /api/v1/ai/tags/promot
 
 ### Requirement: Search Read-Model Carries Classified SPU Tags and Nested SKU Attributes
 
-The search indexer SHALL classify every created or updated listing through ai's tag classifier (gRPC `AIService.ClassifyTags`, called as a service principal) and store, on the listing's OpenSearch document, its canonical SPU tags as `group:slug` keywords (`facet_tags`) and one object per variant in a `nested` field (`skus`) with that variant's own attributes (`attrs`), price, stock and `is_in_stock`. A listing whose variant carries `is_in_stock = true` only when that variant's stock is above zero. A classifier failure SHALL NOT fail or delay indexing: the document is written with `tags_pending` and keeps the tags it already had.
+The search indexer SHALL classify every created or updated listing through ai's tag classifier (gRPC `AIService.ClassifyTags`, called as a service principal) and store, on the listing's OpenSearch document, its canonical SPU tags as `group:slug` keywords (`facet_tags`) and one object per variant in a `nested` field (`skus`) with that variant's own attributes (`attrs`: colour and size from its options, the other groups from the classifier), price, stock and `is_in_stock`. A listing whose variant carries `is_in_stock = true` only when that variant's stock is above zero. A classifier failure SHALL NOT fail or delay indexing: the document is written with `tags_pending`, with the variants, colours and sizes of the event, and keeps the tags it already had in the other groups.
 
 #### Scenario: Listing Events Index SPU Tags
 
@@ -57,12 +64,12 @@ The search indexer SHALL classify every created or updated listing through ai's 
 
 - **GIVEN** ai's tag classifier is unreachable or answers an error
 - **WHEN** a listing event is indexed
-- **THEN** the listing is searchable by its title, its document carries `tags_pending`, and the tags it had before stay stored.
+- **THEN** the listing is searchable by its title, its document carries `tags_pending`, and the tags it had before in the groups of the classifier stay stored.
 - **VERIFIED BY**: Go test `contexts/catalog/search/internal/events/listing_test.go` › `TestListingEventHandler_ClassifierOutageDoesNotFailIngestion` and `contexts/catalog/search/internal/index/attributes_integration_test.go` › `TestIT_Attr_TagsPendingKeepsStoredTags`. Not verifiable end to end: it needs ai stopped, which no scenario may do to the shared stack.
 
 ### Requirement: SKU Filters Match One In-Stock Variant
 
-A request filter `sku.<group>` (comma-separated slugs: OR inside a group, AND across groups) SHALL match a listing only when a SINGLE variant that is in stock carries every requested attribute. Filters `tag.<group>` SHALL match the listing's SPU tags. A malformed group (not `[a-z][a-z0-9_]{0,31}`) or slug (not `[a-z0-9][a-z0-9-]{0,63}`) SHALL be rejected with `invalid_argument` by `SearchListings`, `SaveSearch` and `RunSavedSearch`.
+A request filter `sku.<group>` (comma-separated slugs: OR inside a group, AND across groups) SHALL match a listing only when a SINGLE variant that is in stock carries every requested attribute. Filters `tag.<group>` SHALL match the listing's SPU tags. A value of `sku.color` or `sku.size` that is not in the list of variant options, a malformed group (not `[a-z][a-z0-9_]{0,31}`) or slug (not `[a-z0-9][a-z0-9-]{0,63}`) SHALL be rejected with `invalid_argument` by `SearchListings`, `SaveSearch` and `RunSavedSearch`.
 
 #### Scenario: SKU Filters Match One Variant, Not Across Variants
 
@@ -83,6 +90,12 @@ A request filter `sku.<group>` (comma-separated slugs: OR inside a group, AND ac
 - **WHEN** a buyer calls `SearchListings` with the filter `sku.Colour Name` = `x` or `tag.color` = `den:other`
 - **THEN** the call fails with `invalid_argument` and no search is run.
 - **VERIFIED BY**: `contexts/catalog/search/internal/rpc/visibility_test.go` `TestEffectiveFilters`, `contexts/catalog/search/internal/rpc/visibility_handler_test.go` `TestSearchListings_VisibilityPolicy`
+
+#### Scenario: Unknown Colour Or Size Is Refused
+
+- **WHEN** a buyer calls `SearchListings` with the filter `sku.color` = `do,mau-la` or `sku.size` = `size-l`
+- **THEN** the call fails with `invalid_argument` and no search is run
+- **VERIFIED BY**: `contexts/catalog/search/internal/rpc/visibility_test.go` `TestEffectiveFilters`
 
 ### Requirement: Search Responses Carry Dynamic Facets
 
@@ -214,3 +227,55 @@ SHALL name no category.
 - **WHEN** a caller classifies a title without a category id
 - **THEN** `category_id` of the response is empty
 - **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/tag_classifier/test_golden.py` `test_replay_matches_ai`
+
+### Requirement: Pending tags are healed by a periodic sweep
+
+The search indexer SHALL periodically classify every live document with `tags_pending = true` from its stored title,
+description, category and variants, in pages of at most 100, and SHALL write only the tags, their names, the attributes of
+the stored variants and `tags_pending = false`. Attributes that come from the variant options SHALL stay as they are; every
+other attribute SHALL come from the new classification. The write SHALL apply only when the document has not changed since
+it was read. A sweep SHALL stop after 5 failures in a row, and the next one SHALL continue after the last document it tried.
+A failure SHALL NOT stop the indexer or write to a dead-letter topic, and a sweep SHALL log at most one line, without
+listing text or user ids.
+
+#### Scenario: A listing indexed during an AI outage gets its tags without a new event
+- **GIVEN** a published listing with two variants was indexed with `tags_pending = true` because the tag classifier failed
+- **WHEN** the classifier answers again and the next sweep runs
+- **THEN** a tag filter and a classified variant filter find it, `tags_pending` is false, its colours and sizes are kept, and its version, `created_at`, stock, text and variant prices are unchanged
+- **VERIFIED BY**: `contexts/catalog/search/internal/index/tag_sweep_integration_test.go` `TestIT_TagSweep_ListingIndexedDuringAnOutageGetsItsTags`
+
+#### Scenario: A listing event that lands between the read and the write of a tag sweep wins
+- **GIVEN** a tag sweep has read a listing with pending tags
+- **WHEN** an event changes its title before the sweep writes the tags
+- **THEN** the sweep writes nothing, the listing stays pending with the new title, and the next sweep stores the tags of the new text
+- **VERIFIED BY**: `contexts/catalog/search/internal/index/tag_sweep_integration_test.go` `TestIT_TagSweep_EventBetweenReadAndWriteWins`
+
+#### Scenario: A stock change survives a tag sweep
+- **GIVEN** a listing with pending tags
+- **WHEN** a variant sells out between the read and the write of a tag sweep, and an older stock event arrives after the next one
+- **THEN** the variant gets its tags and stays sold out
+- **VERIFIED BY**: `contexts/catalog/search/internal/index/tag_sweep_integration_test.go` `TestIT_TagSweep_StockChangeWins`
+
+#### Scenario: A tag sweep never touches a deleted listing
+- **GIVEN** a tag sweep has read a listing with pending tags
+- **WHEN** the listing is deleted, or its document is removed, before the sweep writes the tags
+- **THEN** the tombstone keeps its version and gets no tags, and no removed document is created again
+- **VERIFIED BY**: `contexts/catalog/search/internal/index/tag_sweep_integration_test.go` `TestIT_TagSweep_TombstoneStaysATombstone`
+
+#### Scenario: A tag sweep during an outage writes nothing and logs one line
+- **GIVEN** 50 listings have pending tags and the classifier is down
+- **WHEN** three tag sweeps run
+- **THEN** each stops after 5 failures in a row, writes no document and logs one line without listing text, and one sweep after the recovery heals all 50
+- **VERIFIED BY**: `contexts/catalog/search/internal/tagsweep/sweep_test.go` `TestSweep_ClassifierDownStopsEarlyWithOneLine`
+
+#### Scenario: Listings that cannot be classified do not block the others
+- **GIVEN** more listings with pending tags than one batch, of which more than 5 in a row always fail
+- **WHEN** the tag sweep runs three times
+- **THEN** every other listing is healed
+- **VERIFIED BY**: `contexts/catalog/search/internal/tagsweep/sweep_test.go` `TestSweep_FailingDocumentsDoNotBlockTheOthers`
+
+#### Scenario: A tag sweep ends when the index still shows healed listings as pending
+- **GIVEN** the index keeps returning listings that the tag sweep has already written
+- **WHEN** one tag sweep runs
+- **THEN** it classifies each listing once and returns
+- **VERIFIED BY**: `contexts/catalog/search/internal/tagsweep/sweep_test.go` `TestSweep_StaleReadsDoNotLoop`

@@ -75,7 +75,7 @@ The product page SHALL show a "Báo cáo tin đăng" control to a signed-in prin
 - **VERIFIED BY**: `apps/buyer/src/features/listing/reportActions.test.ts` `maps unavailable and unknown errors`
 
 #### Scenario: Moderation UI: A buyer's report reaches the admin inbox
-- **WHEN** a buyer reports a published listing with reason `scam` and a note in the browser, and an admin opens `/admin/cases`
+- **WHEN** a buyer reports a published listing with reason `scam` and a note in the browser, and a member with `report.view` opens `/admin/reports`
 - **THEN** the report is listed under "Đang mở" for that listing with the buyer as reporter
 - **VERIFIED BY**: `e2e/tests/e2e/features/frontend/listing_report_ui.feature` `Moderation UI: A buyer's report reaches the admin inbox`
 

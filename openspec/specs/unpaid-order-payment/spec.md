@@ -46,7 +46,7 @@ When `payment` consumes `OrderCancelled` with `previous_status` PENDING, the sys
 
 ### Requirement: A cancelled payment cannot be settled
 
-`ProcessMockPayment` SHALL refuse a CANCELLED transaction, for both success and failure simulation, with `FAILED_PRECONDITION`, leaving the status CANCELLED, and SHALL keep checking buyer-or-admin first. Before a success settle it SHALL re-read the order from `order` (`GetOrder`): a CANCELLED order refuses the settle with `FAILED_PRECONDITION` "payment cancelled" and voids the PENDING or FAILED transaction to CANCELLED, and an unreachable `order` refuses with `UNAVAILABLE` without settling. The settle SHALL proceed only when the re-read order is PENDING; any other status (PAID, SHIPPED, COMPLETED, RETURNED, or any status other than PENDING and CANCELLED) refuses with `FAILED_PRECONDITION` `order is not awaiting payment`, writes no `PaymentSettled` outbox row and leaves the transaction exactly as it was (the stray transaction is not voided). This precondition applies to every settle path that reaches the settle step (mock and any real-provider path), not only `ProcessMockPayment`.
+`ProcessMockPayment` SHALL refuse a CANCELLED transaction, for both success and failure simulation, with `FAILED_PRECONDITION`, leaving the status CANCELLED, and SHALL keep checking first that the caller is the buyer. Before a success settle it SHALL re-read the order from `order` (`GetOrder`): a CANCELLED order refuses the settle with `FAILED_PRECONDITION` "payment cancelled" and voids the PENDING or FAILED transaction to CANCELLED, and an unreachable `order` refuses with `UNAVAILABLE` without settling. The settle SHALL proceed only when the re-read order is PENDING; any other status (PAID, SHIPPED, COMPLETED, RETURNED, or any status other than PENDING and CANCELLED) refuses with `FAILED_PRECONDITION` `order is not awaiting payment`, writes no `PaymentSettled` outbox row and leaves the transaction exactly as it was (the stray transaction is not voided). This precondition applies to every settle path that reaches the settle step (mock and any real-provider path), not only `ProcessMockPayment`.
 
 #### Scenario: Paying a cancelled transaction is refused
 - **WHEN** the buyer calls ProcessMockPayment with simulate_success=true on a CANCELLED transaction
@@ -59,7 +59,7 @@ When `payment` consumes `OrderCancelled` with `previous_status` PENDING, the sys
 - **VERIFIED BY**: `payment` `internal/rpc` `TestProcessMockPaymentCancelledFailureRefused`
 
 #### Scenario: Non-owner is denied before the cancelled check
-- **WHEN** a user who is neither the buyer nor an admin calls ProcessMockPayment on a CANCELLED transaction
+- **WHEN** a user who is who is not the buyer, staff included, calls ProcessMockPayment on a CANCELLED transaction
 - **THEN** the call returns `PERMISSION_DENIED`, not `FAILED_PRECONDITION`
 - **VERIFIED BY**: `payment` `internal/rpc` `TestProcessMockPaymentCancelledNonOwnerDenied`
 
@@ -138,7 +138,7 @@ If the order's transaction is PAID when an `OrderCancelled` with `previous_statu
 - **VERIFIED BY**: `payment` `internal/settlement` `TestCancelledPendingPartiallyRefundedRefundsRemainderOnce`
 
 #### Scenario: Buyer cannot trigger the late-payment refund by RPC
-- **WHEN** a buyer who is not the order's seller and holds no admin scope calls RefundPayment on the late-settled payment of a cancelled order
+- **WHEN** a buyer who is not the order's seller and holds no `payment.refund` calls RefundPayment on the late-settled payment of a cancelled order
 - **THEN** the call returns `PERMISSION_DENIED` and the refunded amount is unchanged
 - **VERIFIED BY**: `payment` `internal/rpc` `TestRefundPaymentBuyerDeniedOnCancelledOrderPayment`
 

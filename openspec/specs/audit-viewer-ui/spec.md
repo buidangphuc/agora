@@ -7,7 +7,7 @@ Admin-only frontend audit log viewer with URL-backed filters, newest-first pagin
 
 ### Requirement: The audit page is admin-only
 
-`/admin/audit` SHALL redirect to `/login` when there is no session principal or token, SHALL render the same `Result status="403"` titled "Cần tài khoản Quản trị" as `/admin/cockpit` when the principal lacks the `admin` scope, and SHALL NOT call the gateway in either case. When the gateway answers `PermissionDenied` the page SHALL render the same 403 result, and when it answers `Unauthenticated` the page SHALL redirect to `/login`.
+`/admin/audit` SHALL redirect to `/login` when there is no session principal or token, SHALL render the same `Result status="403"` titled "Không có quyền" as `/admin/cockpit` when the principal lacks the permission `audit.view`, and SHALL NOT call the gateway in either case. When the gateway answers `PermissionDenied` the page SHALL render the same 403 result, and when it answers `Unauthenticated` the page SHALL redirect to `/login`.
 
 #### Scenario: Anonymous visitor is redirected to login
 - **WHEN** a request with no session cookie opens `/admin/audit`
@@ -20,13 +20,13 @@ Admin-only frontend audit log viewer with URL-backed filters, newest-first pagin
 - **VERIFIED BY**: `apps/admin/src/app/admin/audit/page.test.tsx` `redirects an anonymous visitor to login`
 
 #### Scenario: Non-admin sees the 403 result
-- **WHEN** a signed-in buyer without the `admin` scope opens `/admin/audit`
-- **THEN** the page renders status 403 with the title "Cần tài khoản Quản trị" and a "Quay lại trang chủ" link, and `QueryAuditLog` is called zero times
+- **WHEN** a signed-in buyer without the permission `audit.view` opens `/admin/audit`
+- **THEN** the page renders status 403 with the title "Không có quyền" and a "Quay lại trang chủ" link, and `QueryAuditLog` is called zero times
 - **VERIFIED BY**: `apps/admin/src/app/admin/audit/page.test.tsx` `renders 403 for a non-admin`
 
 #### Scenario: Gateway refusal is shown as the same 403
-- **WHEN** the principal carries the `admin` scope but the gateway answers `PermissionDenied`
-- **THEN** the page renders the 403 result with the sub-text "Gateway từ chối quyền admin cho phiên đăng nhập này." and no table
+- **WHEN** the principal carries the permission `audit.view` but the gateway answers `PermissionDenied`
+- **THEN** the page renders the 403 result with the sub-text "Gateway từ chối quyền này cho phiên đăng nhập hiện tại." and no table
 - **VERIFIED BY**: `apps/admin/src/app/admin/audit/page.test.tsx` `renders 403 when the gateway denies`
 
 #### Scenario: Expired session is sent to login
@@ -36,7 +36,7 @@ Admin-only frontend audit log viewer with URL-backed filters, newest-first pagin
 
 #### Scenario: A buyer opening the page in the browser is refused
 - **WHEN** a signed-in buyer opens `/admin/audit` in the browser
-- **THEN** the page shows "Cần tài khoản Quản trị" and no audit table
+- **THEN** the page shows "Không có quyền" and no audit table
 - **VERIFIED BY**: `apps/admin/src/app/admin/audit/page.test.tsx` `renders 403 for a non-admin`
 
 ### Requirement: Events are listed newest first, 20 per page
@@ -188,10 +188,10 @@ The page SHALL render "Không có sự kiện nào" when the response has zero e
 
 ### Requirement: The cockpit links to the audit page
 
-The cockpit page SHALL show a link "Nhật ký kiểm toán" to `/admin/audit` for admins.
+The cockpit page SHALL show a link "Nhật ký kiểm toán" to `/admin/audit` only for a holder of `audit.view`.
 
 #### Scenario: Cockpit shows the audit link
-- **WHEN** an admin opens `/admin/cockpit`
+- **WHEN** a member with `insight.view` and `audit.view` opens `/admin/cockpit`
 - **THEN** the page contains a link named "Nhật ký kiểm toán" whose href is `/admin/audit`
 - **VERIFIED BY**: `apps/admin/src/features/admin/Cockpit.test.tsx` `links to the audit log`
 
@@ -201,6 +201,6 @@ The cockpit page SHALL show a link "Nhật ký kiểm toán" to `/admin/audit` f
 - **VERIFIED BY**: `apps/admin/src/features/admin/Cockpit.test.tsx` `links to the audit log`; `apps/admin/src/app/admin/audit/page.test.tsx` `queries once with parsed filters and cursor and renders rows`
 
 #### Scenario: Non-admin cockpit visitor sees no audit link
-- **WHEN** a signed-in buyer without the `admin` scope opens `/admin/cockpit`
+- **WHEN** a signed-in buyer without the permission `insight.view` opens `/admin/cockpit`
 - **THEN** the page renders the 403 result and contains no link to `/admin/audit`
 - **VERIFIED BY**: `apps/admin/src/app/admin/cockpit/page.test.tsx` `403 has no audit link`

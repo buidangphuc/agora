@@ -62,13 +62,13 @@ and write the audit entry `auth.handoff_mint` inside the same transaction as the
 
 ### Requirement: Peeking at a hand-off code
 
-`identity` SHALL, on public `AuthService.PeekHandoffCode`, return the username of the code's user and `expires_at`
-for a valid code of the given `target_app` whose user is ACTIVE, WITHOUT consuming it, writing audit entries or changing any row. The length check SHALL run before any lookup. Every
+`identity` SHALL, on public `AuthService.PeekHandoffCode`, return `account_label` and `expires_at`
+for a valid code of the given `target_app` whose user is ACTIVE, WITHOUT consuming it, writing audit entries or changing any row. The label SHALL be the display name of the user, or the masked login when there is none. The length check SHALL run before any lookup. Every
 invalid code (including a non-ACTIVE account) SHALL return the same fixed `UNAUTHENTICATED` message as redeem.
 
 #### Scenario: Peek returns the username and does not consume
 - **WHEN** a fresh seller-target code is peeked 3 times and then redeemed
-- **THEN** each peek returns the minting user's username and `expires_at`, and the redeem still succeeds
+- **THEN** each peek returns the label of the minting user and `expires_at`, and the redeem still succeeds
 - **VERIFIED BY**: `contexts/identity/identity/internal/store/handoff_pg_test.go` `TestHandoffPeekDoesNotConsume`
 
 #### Scenario: Peek writes nothing
@@ -224,7 +224,7 @@ under any other `ENV`. When the override is set (non-zero, non-negative, `ENV=te
 
 #### Scenario: Peek needs no token at the gateway
 - **WHEN** a request without an Authorization header calls `PeekHandoffCode` through the gateway with a valid code
-- **THEN** the gateway forwards it and returns the username
+- **THEN** the gateway forwards it and returns the account label
 - **VERIFIED BY**: `edge/gateway/internal/edge/auth_handoff_test.go` `TestAuthForwarderPeekPublicHandoff`, `edge/gateway/internal/edge/bearer_test.go` `TestBearerResolution`
 
 #### Scenario: Mint without a token is refused
