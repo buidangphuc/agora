@@ -1,6 +1,7 @@
 import React from "react";
 
 import { formatPrice } from "@/components/ui/format";
+import { formatNumericDate } from "@/domain/dateTime";
 import { getImageUrl } from "@/domain/media";
 import type {
   ViewOrder,
@@ -263,6 +264,24 @@ export function OrderDetailView({
                   label: "Địa chỉ giao hàng",
                   children: order.addressFull || "—",
                 },
+                ...(order.shipFromName
+                  ? [
+                      {
+                        key: "shipFrom",
+                        label: "Gửi từ",
+                        children: order.shipFromName,
+                      },
+                    ]
+                  : []),
+                ...(order.estimatedDeliveryAt && !cancelled
+                  ? [
+                      {
+                        key: "eta",
+                        label: "Dự kiến giao",
+                        children: formatNumericDate(order.estimatedDeliveryAt),
+                      },
+                    ]
+                  : []),
               ]}
             />
           </CardContent>

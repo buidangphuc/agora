@@ -50,6 +50,8 @@ export interface ViewOrder {
   recipientName: string;
   phone: string;
   addressFull: string;
+  shipFromName: string;
+  estimatedDeliveryAt: string;
   trackingNumber: string;
   items: ViewOrderItem[];
   createdAt: string;
@@ -143,6 +145,8 @@ export function mapOrder(o: Order): ViewOrder {
     recipientName: addr?.recipientName ?? "",
     phone: addr?.phone ?? "",
     addressFull,
+    shipFromName: o.shipFromName,
+    estimatedDeliveryAt: isoTs(o.estimatedDeliveryAt),
     trackingNumber: o.trackingNumber,
     items: o.items.map(mapOrderItem),
     createdAt,

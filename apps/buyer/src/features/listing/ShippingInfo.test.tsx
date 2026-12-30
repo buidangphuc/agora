@@ -4,8 +4,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ViewAddress } from "@/lib/gateway/addresses";
 import { listAddresses } from "@/lib/gateway/addresses";
 import { calculateShippingFee } from "@/lib/gateway/orders";
+import { provinceName } from "@/lib/provinceName";
 
-import { ShippingInfo } from "./ShippingInfo";
+import { ShippingInfo, ShippingInfoFallback } from "./ShippingInfo";
 
 vi.mock("@/lib/gateway/addresses", () => ({ listAddresses: vi.fn() }));
 vi.mock("@/lib/gateway/orders", () => ({ calculateShippingFee: vi.fn() }));
@@ -29,8 +30,11 @@ function addr(
   };
 }
 
-async function row(signedIn: boolean) {
-  const { container } = render(await ShippingInfo({ signedIn }));
+async function row(signedIn: boolean, shipFromProvince = 0) {
+  const shipFromName = await provinceName(shipFromProvince);
+  const { container } = render(
+    await ShippingInfo({ signedIn, shipFromProvince, shipFromName }),
+  );
   return container;
 }
 
@@ -52,14 +56,43 @@ describe("ShippingInfo (PDP shipping row)", () => {
       message: "",
       estimatedDeliveryAt: null,
     });
-    const c = await row(true);
-    expect(calculateShippingFee).toHaveBeenCalledWith(1, 0);
+    const c = await row(true, 1);
+    expect(calculateShippingFee).toHaveBeenCalledWith(1, 1, 0);
     expect(c).toHaveTextContent("Vận chuyển");
     expect(c).toHaveTextContent("500.000");
     expect(c).toHaveTextContent("Hà Nội");
     expect(c).toHaveTextContent("20.000");
     expect(c).not.toHaveTextContent("35.000");
     expect(c).not.toHaveTextContent("Đà Nẵng");
+  });
+
+  it("names the sending province for every visitor", async () => {
+    const anon = await row(false, 48);
+    expect(anon).toHaveTextContent("Gửi từ Đà Nẵng.");
+    expect(anon).toHaveTextContent("20.000");
+    expect(anon).toHaveTextContent("35.000");
+
+    vi.mocked(listAddresses).mockResolvedValue([addr("a2", "Hà Nội", true)]);
+    vi.mocked(calculateShippingFee).mockResolvedValue({
+      shippingFee: 35000,
+      isFreeShipping: false,
+      message: "",
+      estimatedDeliveryAt: null,
+    });
+    const signedIn = await row(true, 48);
+    expect(signedIn).toHaveTextContent("Gửi từ Đà Nẵng.");
+    expect(calculateShippingFee).toHaveBeenCalledWith(48, 1, 0);
+
+    const fallback = render(
+      <ShippingInfoFallback shipFromName="Đà Nẵng" />,
+    ).container;
+    expect(fallback).toHaveTextContent("Gửi từ Đà Nẵng.");
+
+    for (const code of [0, 999]) {
+      const unknown = await row(false, code);
+      expect(unknown).toHaveTextContent("35.000");
+      expect(unknown).not.toHaveTextContent("Gửi từ");
+    }
   });
 
   it("anonymous gets the range without a server call", async () => {

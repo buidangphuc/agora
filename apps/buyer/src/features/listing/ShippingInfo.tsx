@@ -30,16 +30,35 @@ const rangeText = (
   </>
 );
 
+const sentFrom = (name?: string) => (name ? `Gửi từ ${name}. ` : null);
+
 /** Suspense fallback while the fee of the buyer's province loads: the same range copy. */
-export function ShippingInfoFallback() {
-  return <ShippingRow>{rangeText}</ShippingRow>;
+export function ShippingInfoFallback({
+  shipFromName,
+}: {
+  shipFromName?: string;
+}) {
+  return (
+    <ShippingRow>
+      {sentFrom(shipFromName)}
+      {rangeText}
+    </ShippingRow>
+  );
 }
 
 /**
  * PDP shipping row. Signed in with a default address: the fee of its
  * province from order. Anonymous, no default address or a failed quote: the range.
  */
-export async function ShippingInfo({ signedIn }: { signedIn: boolean }) {
+export async function ShippingInfo({
+  signedIn,
+  shipFromProvince,
+  shipFromName,
+}: {
+  signedIn: boolean;
+  shipFromProvince: number;
+  shipFromName?: string;
+}) {
   let province: string | null = null;
   let fee: number | null = null;
   let date: string | null = null;
@@ -47,7 +66,11 @@ export async function ShippingInfo({ signedIn }: { signedIn: boolean }) {
     const addresses = await listAddresses();
     const def = addresses.find((a) => a.isDefault);
     if (def) {
-      const quote = await calculateShippingFee(def.province, 0);
+      const quote = await calculateShippingFee(
+        shipFromProvince,
+        def.province,
+        0,
+      );
       if (quote) {
         province = def.provinceName;
         fee = quote.shippingFee;
@@ -55,9 +78,12 @@ export async function ShippingInfo({ signedIn }: { signedIn: boolean }) {
       }
     }
   }
-  if (fee === null) return <ShippingInfoFallback />;
+  if (fee === null) {
+    return <ShippingInfoFallback shipFromName={shipFromName} />;
+  }
   return (
     <ShippingRow>
+      {sentFrom(shipFromName)}
       Phí vận chuyển đến {province}: {formatPrice(fee)}. Miễn phí cho đơn từ{" "}
       {formatPrice(FREE_SHIPPING_THRESHOLD)}.
       {date ? ` Nhận hàng dự kiến ${date}.` : null}

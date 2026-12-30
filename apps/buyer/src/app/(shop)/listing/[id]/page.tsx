@@ -47,6 +47,7 @@ import {
 import { getPrincipal } from "@/lib/gateway/session";
 import { batchGetShops } from "@/lib/gateway/shops";
 import { getImageUrl } from "@/lib/media";
+import { provinceName } from "@/lib/provinceName";
 import { pageMetadata, productJsonLd } from "@/lib/seo";
 import { Breadcrumb } from "@fe-platform/ui/adapters/Breadcrumb";
 import { Card } from "@fe-platform/ui/adapters/Card";
@@ -115,6 +116,8 @@ export default async function ProductDetailPage(props: {
     collections,
     alertSubs,
     favorited,
+    ,
+    shipFromName,
   ] = await Promise.all([
     getActiveFlashSale(params.id),
     getListingRatingSummary(params.id),
@@ -129,6 +132,7 @@ export default async function ProductDetailPage(props: {
     // Best-effort: record this view so it shows up in "Vừa xem" (recently
     // viewed). Never throws; its result is ignored.
     recordView(params.id),
+    provinceName(listing.shipFromProvince),
   ]);
 
   const shop = (await shopsPromise).get(listing.sellerId) ?? null;
@@ -262,11 +266,19 @@ export default async function ProductDetailPage(props: {
                 />
 
                 {me ? (
-                  <Suspense fallback={<ShippingInfoFallback />}>
-                    <ShippingInfo signedIn />
+                  <Suspense
+                    fallback={
+                      <ShippingInfoFallback shipFromName={shipFromName} />
+                    }
+                  >
+                    <ShippingInfo
+                      signedIn
+                      shipFromProvince={listing.shipFromProvince}
+                      shipFromName={shipFromName}
+                    />
                   </Suspense>
                 ) : (
-                  <ShippingInfoFallback />
+                  <ShippingInfoFallback shipFromName={shipFromName} />
                 )}
 
                 <VariantSelector />

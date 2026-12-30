@@ -7668,3 +7668,37 @@ features:
       unit:
         - "apps/admin/src/features/shops/actions.test.ts::refuses a suspension without shop.suspend"
     notes: "VERIFIED BY the test above."
+
+  - id: admin.order-names-the-sending-province-and-the-promised-day
+    title: "Shipping origin: the order page shows the sending province and the promised day"
+    persona: admin
+    priority: P1
+    summary: "Scenario of change shipping-from-shop, capability shipping-origin."
+    entry_route: "/admin/orders/{orderId}"
+    services: [admin]
+    acceptance:
+      - "When an order sent from Hà Nội and promised for 19/10/2026 is opened"
+      - "Then the page shows both"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/orders/OrderDetailView.shipFrom.test.tsx::shows the sending province and the promised day"
+    notes: "VERIFIED BY `apps/admin/src/features/orders/OrderDetailView.shipFrom.test.tsx` `shows the sending province and the promised day`"
+
+  - id: admin.order-leaves-out-the-shipping-lines
+    title: "Shipping origin: an older or cancelled order leaves lines out"
+    persona: admin
+    priority: P2
+    summary: "Scenario of change shipping-from-shop, capability shipping-origin."
+    entry_route: "/admin/orders/{orderId}"
+    services: [admin]
+    acceptance:
+      - "When an order without a sending province and a promised day is opened, and then a cancelled order that has both"
+      - "Then the first page has neither line, and the second has the sending province and no promised day"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/orders/OrderDetailView.shipFrom.test.tsx::leaves out what is missing or no longer promised"
+    notes: "VERIFIED BY `apps/admin/src/features/orders/OrderDetailView.shipFrom.test.tsx` `leaves out what is missing or no longer promised`"

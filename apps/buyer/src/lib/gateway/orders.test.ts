@@ -251,10 +251,10 @@ describe("orders gateway wrapper", () => {
     const order = stubOrder({
       calculateShippingFee: vi.fn().mockRejectedValue(new Error("down")),
     });
-    await expect(calculateShippingFee(79, 100000)).resolves.toBeNull();
+    await expect(calculateShippingFee(1, 79, 100000)).resolves.toBeNull();
     // bounded by the 2000 ms call timeout
     expect(order.calculateShippingFee).toHaveBeenCalledWith(
-      { province: 79, itemsSubtotal: 100000n },
+      { shipFromProvince: 1, province: 79, itemsSubtotal: 100000n },
       { timeoutMs: 2000 },
     );
   });
@@ -267,7 +267,7 @@ describe("orders gateway wrapper", () => {
         message: "",
       }),
     });
-    await expect(calculateShippingFee(1, 350000)).resolves.toMatchObject({
+    await expect(calculateShippingFee(48, 1, 350000)).resolves.toMatchObject({
       shippingFee: 20000,
       isFreeShipping: false,
     });
@@ -591,10 +591,10 @@ describe("orders gateway wrapper", () => {
           message: "",
         }),
     });
-    await expect(calculateShippingFee(79, 1)).resolves.toMatchObject({
+    await expect(calculateShippingFee(1, 79, 1)).resolves.toMatchObject({
       estimatedDeliveryAt: "2023-11-14T22:13:20.000Z",
     });
-    await expect(calculateShippingFee(79, 1)).resolves.toMatchObject({
+    await expect(calculateShippingFee(1, 79, 1)).resolves.toMatchObject({
       estimatedDeliveryAt: null,
     });
   });

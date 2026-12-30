@@ -37,6 +37,7 @@ function listing(
     categoryId: "cat-fashion",
     stock: 10,
     variants: [],
+    shipFromProvince: 0,
     ...over,
   };
 }
