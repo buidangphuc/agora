@@ -7,6 +7,7 @@ package platform.listing.v1;
 
 import "google/protobuf/timestamp.proto";
 import "platform/common/v1/common.proto";
+import "platform/identity/v1/province.proto";
 
 // Owned by listing. DB-per-service: only this service touches listing_db.
 // Reads (GetListing/BatchGetListings/ListListings) + writes (CreateListing/UpdateListing); every
@@ -469,6 +470,8 @@ message Listing {
   ModerationInfo moderation = 12;
   // Shop that sells the listing. server-owned: ignored on writes.
   string shop_id = 13;
+  // Province the shop sends from. server-owned: ignored on writes, unset in events.
+  platform.identity.v1.Province ship_from_province = 14;
 }
 
 enum ListingStatus {

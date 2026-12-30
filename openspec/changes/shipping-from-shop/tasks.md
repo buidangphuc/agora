@@ -1,7 +1,7 @@
 ## 1. Contract and data
 
-- [ ] 1.1 Red, then data: `region` of each province in `units.json`, written by `tools/admin_units/build.py`; `RegionOf` in the Go package, `region` in the TypeScript one
-- [ ] 1.2 Red, then fields: `Listing.ship_from_province`, `Order.ship_from_province`, `Order.ship_from_name`, `Order.estimated_delivery_at`, `CalculateShippingFeeRequest.ship_from_province`
+- [x] 1.1 Red, then data: `region` of each province in `units.json`, written by `tools/admin_units/build.py`; `RegionOf` in the Go package, `region` in the TypeScript one
+- [x] 1.2 Red, then fields: `Listing.ship_from_province`, `Order.ship_from_province`, `Order.ship_from_name`, `Order.estimated_delivery_at`, `CalculateShippingFeeRequest.ship_from_province`
 
 ## 2. listing
 

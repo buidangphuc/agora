@@ -33,6 +33,13 @@ describe("administrative units", () => {
     expect(codes).toEqual(known);
   });
 
+  it("have a region for every province", async () => {
+    const regions = (await loadAdminUnits()).map((p) => p.region);
+    const count = (region: string) =>
+      regions.filter((r) => r === region).length;
+    expect(["north", "central", "south"].map(count)).toEqual([15, 11, 8]);
+  });
+
   it("finds a ward with its province", async () => {
     const units = await loadAdminUnits();
     const found = findWard(units, "00004");

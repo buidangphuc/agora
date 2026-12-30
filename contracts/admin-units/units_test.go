@@ -1,6 +1,7 @@
 package adminunits_test
 
 import (
+	"reflect"
 	"strings"
 	"testing"
 
@@ -83,7 +84,7 @@ func TestEveryWardHasExactlyOneProvince(t *testing.T) {
 }
 
 func TestParseRefusesBrokenUnits(t *testing.T) {
-	const ok = `{"provinces":[{"code":"01","name":"Hà Nội","type":"Thành phố","wards":[{"code":"00004","name":"Ba Đình","type":"Phường"}]},{"code":"48","name":"Đà Nẵng","type":"Thành phố","wards":[{"code":"20333","name":"Hoàng Sa","type":"Đặc khu"}]}]}`
+	const ok = `{"provinces":[{"code":"01","name":"Hà Nội","type":"Thành phố","region":"north","wards":[{"code":"00004","name":"Ba Đình","type":"Phường"}]},{"code":"48","name":"Đà Nẵng","type":"Thành phố","region":"central","wards":[{"code":"20333","name":"Hoàng Sa","type":"Đặc khu"}]}]}`
 	if err := adminunits.Check([]byte(ok)); err != nil {
 		t.Fatalf("valid units: %v", err)
 	}
@@ -101,6 +102,42 @@ func TestParseRefusesBrokenUnits(t *testing.T) {
 		err := adminunits.Check([]byte(strings.Replace(ok, change[0], change[1], 1)))
 		if err == nil || !strings.Contains(err.Error(), change[2]) {
 			t.Errorf("%s: err = %v, want one that names %q", name, err, change[2])
+		}
+	}
+}
+
+func TestRegionOfEveryProvince(t *testing.T) {
+	want := map[adminunits.Region][]string{
+		adminunits.RegionNorth:   {"01", "04", "08", "11", "12", "14", "15", "19", "20", "22", "24", "25", "31", "33", "37"},
+		adminunits.RegionCentral: {"38", "40", "42", "44", "46", "48", "51", "52", "56", "66", "68"},
+		adminunits.RegionSouth:   {"75", "79", "80", "82", "86", "91", "92", "96"},
+	}
+	got := map[adminunits.Region][]string{}
+	for _, p := range adminunits.Provinces() {
+		if r := adminunits.RegionOf(p.Province); r != p.Region {
+			t.Errorf("RegionOf(%s) = %q, want %q", p.Province, r, p.Region)
+		}
+		got[p.Region] = append(got[p.Region], p.Code)
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("regions = %v, want %v", got, want)
+	}
+	for _, p := range []identityv1.Province{0, 2, -1, 99} {
+		if r := adminunits.RegionOf(p); r != "" {
+			t.Errorf("RegionOf(%d) = %q, want none", p, r)
+		}
+	}
+}
+
+func TestDataWithoutAKnownRegionIsRefused(t *testing.T) {
+	const ok = `{"provinces":[{"code":"48","name":"Đà Nẵng","type":"Thành phố","region":"central","wards":[]}]}`
+	if err := adminunits.Check([]byte(ok)); err != nil {
+		t.Fatalf("valid units: %v", err)
+	}
+	for name, region := range map[string]string{"no region": "", "unknown region": `"region":"west",`} {
+		err := adminunits.Check([]byte(strings.Replace(ok, `"region":"central",`, region, 1)))
+		if err == nil || !strings.Contains(err.Error(), `"48"`) {
+			t.Errorf("%s: err = %v, want one that names 48", name, err)
 		}
 	}
 }

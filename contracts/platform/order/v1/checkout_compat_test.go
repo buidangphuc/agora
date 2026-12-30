@@ -467,7 +467,7 @@ func TestCheckoutContract_ShippingResponseFieldsAreFixed(t *testing.T) {
 func TestShippingFeeRequestNamesAProvince(t *testing.T) {
 	f := loadCheckoutSet(t).file(t, orderFile)
 	m, _ := f.message(t, "CalculateShippingFeeRequest")
-	requireFields(t, m, []wf{i64("items_subtotal", 2), enm("province", 3, ".platform.identity.v1.Province")}, 0)
+	requireFields(t, m, []wf{i64("items_subtotal", 2), enm("province", 3, ".platform.identity.v1.Province"), enm("ship_from_province", 4, ".platform.identity.v1.Province")}, 0)
 	if !reflect.DeepEqual(m.ReservedName, []string{"city"}) {
 		t.Errorf("reserved names %v, want city", m.ReservedName)
 	}
@@ -478,7 +478,8 @@ func TestCheckoutContract_OrderFieldsAreFixedAnd18To24StayFree(t *testing.T) {
 	f := loadCheckoutSet(t).file(t, orderFile)
 	m, _ := f.message(t, "Order")
 	want := append(append(append([]wf{}, orderExisting...), orderLifecycle...), orderQ11F...)
-	want = append(want, i64("direct_refunded_amount", 29), str("shop_id", 30))
+	want = append(want, i64("direct_refunded_amount", 29), str("shop_id", 30),
+		enm("ship_from_province", 31, ".platform.identity.v1.Province"), str("ship_from_name", 32), ts("estimated_delivery_at", 33))
 	requireFields(t, m, want, 0)
 	var nums []int
 	for _, fd := range m.Field {
@@ -568,7 +569,7 @@ func TestCheckoutContract_ExistingOrderMessagesAreUntouched(t *testing.T) {
 		{"GetOrderRequest", []wf{str("id", 1)}},
 		{"ListBuyerOrdersRequest", []wf{enm("status_filter", 1, orderPkg+"OrderStatus")}},
 		{"CancelOrderRequest", []wf{str("id", 1), str("reason", 2), enm("reason_code", 3, cancelReasonT)}},
-		{"CalculateShippingFeeRequest", []wf{i64("items_subtotal", 2), enm("province", 3, ".platform.identity.v1.Province")}},
+		{"CalculateShippingFeeRequest", []wf{i64("items_subtotal", 2), enm("province", 3, ".platform.identity.v1.Province"), enm("ship_from_province", 4, ".platform.identity.v1.Province")}},
 		{"OrderPaidEvent", []wf{
 			str("order_id", 1), str("buyer_id", 2),
 			{"items", 3, "TYPE_MESSAGE", orderPkg + "OrderLineItemFact"},

@@ -4,7 +4,10 @@ export interface AdminUnit {
   type: string;
 }
 
+export type Region = "north" | "central" | "south";
+
 export interface AdminProvince extends AdminUnit {
+  region: Region;
   wards: AdminUnit[];
 }
 
@@ -25,7 +28,7 @@ export interface LegacyProvince {
 
 export async function loadAdminUnits(): Promise<AdminProvince[]> {
   const data = await import("../../../../contracts/admin-units/units.json");
-  return data.default.provinces;
+  return data.default.provinces as AdminProvince[];
 }
 
 export async function loadLegacyUnits(): Promise<LegacyProvince[]> {
