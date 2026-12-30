@@ -58,7 +58,7 @@ features:
     persona: buyer
     priority: P2
     summary: >-
-      GetChannelFunnel is admin-only; a seller or buyer gets PERMISSION_DENIED and no rows.
+      GetChannelFunnel needs insight.view; a seller or buyer gets PERMISSION_DENIED and no rows.
     entry_route: /
     services: [analytics, gateway]
     api:
@@ -15287,3 +15287,22 @@ features:
       unit:
         - "tools/asdlc/tests/test_sql_check.py::test_an_edited_or_out_of_order_file_is_refused"
     notes: "migrations-leave-the-service: no user journey; verified by the named tests."
+
+  - id: contracts.remaining-rights-contract-and-constants-agree
+    title: "Remaining rights: Contract and constants agree"
+    persona: admin
+    priority: P1
+    summary: "Remaining rights: Contract and constants agree (change admin-scope-removal)"
+    entry_route: /
+    services: [contracts]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the catalogue file and the Go constants are compared"
+      - "Then they are equal and none is missing or extra"
+    tags: [admin-scope-removal, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/staffperm/catalogue_test.go::TestCatalogueEqualsTheContractFile"
+    notes: "admin-scope-removal: no user journey; verified by the named test."

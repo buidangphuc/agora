@@ -298,7 +298,7 @@ func TestAiData_ExistingQuerySurfaceUntouched(t *testing.T) { // scenario: Exist
 func TestAiData_ReportRpcsDocumentedAdminOnly(t *testing.T) { // scenario: Admin-only and aggregate-only are documented
 	fd, _ := dsFile(t, dsAnalyticsProto)
 	for name := range aiNewRpcs {
-		dsCheck(t, "rpc "+name, dsComment(fd, dsMethod(t, fd, name)), `scope "admin"`, "no ids")
+		dsCheck(t, "rpc "+name, dsComment(fd, dsMethod(t, fd, name)), "permission `insight.view`", "no ids")
 	}
 }
 

@@ -70,7 +70,7 @@ func TestConsentComments_ScopeDocumented(t *testing.T) {
 		for mi, mm := range s.Method {
 			if mm.Name == "GetChannelFunnel" {
 				c, ok := f.comment(6, si, 2, mi)
-				requireComment(t, c, ok, `Admin-only (scope "admin")`)
+				requireComment(t, c, ok, "Admin-only (permission `insight.view`)")
 				return
 			}
 		}

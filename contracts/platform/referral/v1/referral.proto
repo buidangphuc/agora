@@ -24,11 +24,11 @@ service ReferralService {
   // The caller's own rewards that are not void. A held reward has the status HELD
   // and no reason.
   rpc ListReferralRewards(ListReferralRewardsRequest) returns (ListReferralRewardsResponse);
-  // Rewards that a sweep held for review, newest first. Needs the scope admin:
-  // UNAUTHENTICATED without a principal, else PERMISSION_DENIED.
+  // Rewards that a sweep held for review, newest first. Needs a user with the staff
+  // permission referral.view: UNAUTHENTICATED without a principal, else PERMISSION_DENIED.
   rpc ListHeldRewards(ListHeldRewardsRequest) returns (ListHeldRewardsResponse);
-  // Decide on a held reward. Needs the scope admin and writes the audit event
-  // referral.reward_resolve first: UNAVAILABLE and no change when audit is down.
+  // Decide on a held reward. Needs a user with the staff permission
+  // referral.decide and writes the audit event referral.reward_resolve first: UNAVAILABLE and no change when audit is down.
   // FAILED_PRECONDITION when the reward is not HELD, NOT_FOUND when it is unknown.
   rpc ResolveHeldReward(ResolveHeldRewardRequest) returns (ResolveHeldRewardResponse);
 }

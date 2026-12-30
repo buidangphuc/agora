@@ -606,7 +606,7 @@ message ResolvePayoutRequest {
   string payout_id = 1;
   PayoutOutcome outcome = 2;
   string reason = 3;
-  // Pay out although the seller is banned. Only a user with the scope admin may set it
+  // Pay out although the seller is banned. Only a user with the staff permission payout.decide may set it
   // (PERMISSION_DENIED for a service), only with COMPLETED, and it is audited. Without
   // it COMPLETED fails for a banned seller with FAILED_PRECONDITION, reason
   // SELLER_BANNED.

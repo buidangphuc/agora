@@ -24,39 +24,41 @@ service AnalyticsQueryService {
   rpc GetDemandForecast(GetDemandForecastRequest) returns (GetDemandForecastResponse);
   // Platform-wide paid-order count and GMV over a trailing window, from order_facts,
   // net of cancelled and refunded sales.
-  // Admin-only (scope "admin"): it spans every seller, unlike the seller-scoped RPCs above.
+  // Admin-only (permission `insight.view`): it spans every seller, unlike the
+  // seller-scoped RPCs above.
   rpc GetPlatformOrderSummary(GetPlatformOrderSummaryRequest) returns (GetPlatformOrderSummaryResponse);
   // Latest paid orders across the platform, newest first, from order_facts,
-  // net of cancelled and refunded sales. Admin-only (scope "admin"); carries no buyer PII.
+  // net of cancelled and refunded sales. Admin-only (permission `insight.view`);
+  // carries no buyer PII.
   rpc ListRecentOrders(ListRecentOrdersRequest) returns (ListRecentOrdersResponse);
   // Tracking-pipeline health over a trailing window: per-event-type volume and
   // missing-listing ratio, ingest lag, last ingest time, decode failures and
-  // skipped duplicates, folded into a status. Admin-only (scope "admin"); carries
-  // no per-user data.
+  // skipped duplicates, folded into a status. Admin-only (permission `insight.view`);
+  // carries no per-user data.
   rpc GetTrackingQualityReport(GetTrackingQualityReportRequest) returns (GetTrackingQualityReportResponse);
   // Online recommendation performance over a trailing window, per (placement,
   // model_version): impressions, clicks, and add-to-carts / purchases attributed to
   // a click from that impression within the attribution window, plus the share of
-  // impressions served by the fallback ranking per placement. Admin-only
-  // (scope "admin"); carries no per-user data.
+  // impressions served by the fallback ranking per placement.
+  // Admin-only (permission `insight.view`); carries no per-user data.
   rpc GetRecommendationPerformance(GetRecommendationPerformanceRequest) returns (GetRecommendationPerformanceResponse);
   // Funnel counts (impressions, views, adds, begin_checkouts, purchases) per
   // (source, medium, campaign) over [from, to]. Empty seller_id aggregates every
-  // seller. Admin-only (scope "admin"): enforced by the serving service, even
+  // seller. Admin-only (permission `insight.view`): enforced by the serving service, even
   // when seller_id is set.
   rpc GetChannelFunnel(GetChannelFunnelRequest) returns (GetChannelFunnelResponse);
   // Online search performance over a trailing window, per (placement, model_version), with
   // placement_id = search_results: impressions, clicks, and add-to-carts / purchases attributed
-  // to a click within the attribution window. Admin-only (scope "admin"); carries no per-user data.
+  // to a click within the attribution window. Admin-only (permission `insight.view`); carries no per-user data.
   rpc GetSearchPerformance(GetSearchPerformanceRequest) returns (GetSearchPerformanceResponse);
   // Weekly signup-cohort retention (d1, d7, d30, weekly active, 30-day repeat purchase) from
-  // [from] over a number of weeks. Admin-only (scope "admin"); aggregate-only, no ids.
+  // [from] over a number of weeks. Admin-only (permission `insight.view`); aggregate-only, no ids.
   rpc GetRetentionCohorts(GetRetentionCohortsRequest) returns (GetRetentionCohortsResponse);
-  // Per-variant exposure and conversion for one feature flag over [from, to]. Admin-only
-  // (scope "admin"); aggregate-only, no ids.
+  // Per-variant exposure and conversion for one feature flag over [from, to].
+  // Admin-only (permission `insight.view`); aggregate-only, no ids.
   rpc GetExperimentReadout(GetExperimentReadoutRequest) returns (GetExperimentReadoutResponse);
   // Per-surface and model_version counts of AI suggestions shown, accepted, edited and
-  // dismissed over [from, to]. Admin-only (scope "admin"); aggregate-only, no ids.
+  // dismissed over [from, to]. Admin-only (permission `insight.view`); aggregate-only, no ids.
   rpc GetAiSurfaceReport(GetAiSurfaceReportRequest) returns (GetAiSurfaceReportResponse);
 }
 

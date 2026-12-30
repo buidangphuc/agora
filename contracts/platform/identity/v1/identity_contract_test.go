@@ -66,7 +66,7 @@ func TestCreateLabelerDocumented(t *testing.T) {
 
 // Scenario: CreateLabeler documents admin-only scope
 func TestCreateLabelerScopeDocumented(t *testing.T) {
-	tcCheck(t, "CreateLabeler", icCreateLabelerComment(t), "scope admin", "PERMISSION_DENIED")
+	tcCheck(t, "CreateLabeler", icCreateLabelerComment(t), "staff permission staff.manage", "PERMISSION_DENIED")
 }
 
 // Scenario: CreateLabelerRequest has no password field
