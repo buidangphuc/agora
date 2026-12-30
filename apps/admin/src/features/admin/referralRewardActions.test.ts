@@ -25,7 +25,7 @@ beforeEach(() => {
   vi.mocked(getPrincipal).mockReturnValue({
     id: "admin-1",
     name: "root",
-    scopes: ["admin"],
+    scopes: ["referral.decide"],
   });
   vi.mocked(resolveHeldReward).mockResolvedValue("ok");
 });
@@ -36,7 +36,7 @@ describe("resolveReferralRewardAction", () => {
     expect(res).toEqual({ ok: true, message: "Đã hủy thưởng." });
     expect(resolveHeldReward).toHaveBeenCalledTimes(1);
     expect(resolveHeldReward).toHaveBeenCalledWith("r1", "VOID", "Tự mua");
-    expect(revalidatePath).toHaveBeenCalledWith("/admin/cases");
+    expect(revalidatePath).toHaveBeenCalledWith("/admin/referrals");
   });
 
   it("says that a released reward still waits for the daily cap", async () => {
@@ -104,6 +104,6 @@ describe("resolveReferralRewardAction", () => {
     await expect(
       resolveReferralRewardAction("r1", "VOID", "ok"),
     ).rejects.toThrow("NEXT_REDIRECT");
-    expect(redirectGuestToLogin).toHaveBeenCalledWith("/admin/cases");
+    expect(redirectGuestToLogin).toHaveBeenCalledWith("/admin/referrals");
   });
 });

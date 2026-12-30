@@ -28,9 +28,9 @@ export function parseRewardStatus(
 }
 
 export function rewardsHref(status: HeldRewardStatus, cursor = ""): string {
-  const query = new URLSearchParams({ tab: "referral", status });
+  const query = new URLSearchParams({ status });
   if (cursor) query.set("cursor", cursor);
-  return `/admin/cases?${query}`;
+  return `/admin/referrals?${query}`;
 }
 
 export function rewardNoteError(note: string): string | undefined {

@@ -35,7 +35,7 @@ vi.mock("@fe-platform/session/guest-guard", () => ({
 const admin = {
   id: "u-admin",
   name: "Admin",
-  scopes: ["admin", "promotion.admin", "campaign.view", "campaign.edit"],
+  scopes: ["campaign.view", "campaign.edit"],
 };
 const seller = { id: "u-2", name: "Seller", scopes: ["listing.write"] };
 const KEY = "retry-key-0001";

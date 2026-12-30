@@ -6,27 +6,24 @@ export interface AdminPage {
   scopes: readonly string[];
 }
 
-const ADMIN = ["admin"];
-const LABEL = ["eval.label", "admin"];
 const OWNER_STAFF = ["staff.manage"];
 
 const page = (
   area: string,
   path: string,
   label: string,
-  scopes: readonly string[] = ADMIN,
+  scopes: readonly string[],
   menu = true,
 ): AdminPage => ({ area, path, label, scopes, menu });
 
 export const PAGES: readonly AdminPage[] = [
-  page("Số liệu", "/admin/cockpit", "Tổng quan"),
+  page("Số liệu", "/admin/cockpit", "Tổng quan", ["insight.view"]),
   page("Kiểm duyệt", "/admin/listings", "Kiểm duyệt tin đăng", [
     "moderation.view",
   ]),
   page("Kiểm duyệt", "/admin/reports", "Báo cáo vi phạm", ["report.view"]),
   page("Kiểm duyệt", "/admin/reviews", "Đánh giá", ["review.view"]),
   page("Chăm sóc khách hàng", "/admin/disputes", "Khiếu nại", ["dispute.view"]),
-  page("Chăm sóc khách hàng", "/admin/cases", "Thưởng giới thiệu"),
   page(
     "Chăm sóc khách hàng",
     "/admin/customers/[userId]",
@@ -52,7 +49,7 @@ export const PAGES: readonly AdminPage[] = [
   page("Xác minh người bán", "/admin/kyc", "Hồ sơ xác minh", ["kyc.view"]),
   page("Người dùng", "/admin/users", "Người dùng", ["user.view"]),
   page("Cửa hàng", "/admin/shops", "Cửa hàng", ["shop.view"]),
-  page("Hệ thống", "/admin/audit", "Nhật ký kiểm toán"),
+  page("Hệ thống", "/admin/audit", "Nhật ký kiểm toán", ["audit.view"]),
   page("Khuyến mãi", "/admin/vouchers", "Voucher sàn", ["voucher.view"]),
   page(
     "Khuyến mãi",
@@ -76,7 +73,10 @@ export const PAGES: readonly AdminPage[] = [
     ["campaign.edit"],
     false,
   ),
-  page("Gói và quảng cáo", "/admin/plans", "Gói đăng ký"),
+  page("Khuyến mãi", "/admin/referrals", "Thưởng giới thiệu", [
+    "referral.view",
+  ]),
+  page("Gói và quảng cáo", "/admin/plans", "Gói đăng ký", ["plan.view"]),
   page("Hệ thống", "/admin/staff", "Nhân viên", OWNER_STAFF),
   page("Hệ thống", "/admin/staff/groups", "Nhóm quyền", OWNER_STAFF),
   page("Hệ thống", "/admin/staff/[userId]", "Nhân viên", OWNER_STAFF, false),
@@ -87,9 +87,15 @@ export const PAGES: readonly AdminPage[] = [
     OWNER_STAFF,
     false,
   ),
-  page("Chất lượng AI", "/admin/eval/batches", "Lô đánh giá", ADMIN, false),
-  page("Chất lượng AI", "/admin/eval/labelers", "Người gán nhãn", ADMIN, false),
-  page("Chất lượng AI", "/label", "Gán nhãn", LABEL),
+  page("Chất lượng AI", "/admin/eval/batches", "Lô đánh giá", ["eval.admin"]),
+  page(
+    "Chất lượng AI",
+    "/admin/eval/labelers",
+    "Người gán nhãn",
+    OWNER_STAFF,
+    false,
+  ),
+  page("Chất lượng AI", "/label", "Gán nhãn", ["eval.label"]),
 ];
 
 const HOME = new Set(["/", "/admin"]);
@@ -129,16 +135,18 @@ const MOVED_TABS: Record<string, { path: string; keep: readonly string[] }> = {
   kyc: { path: "/admin/kyc", keep: ["status", "cursor"] },
   queue: { path: "/admin/listings", keep: ["cursor"] },
   reports: { path: "/admin/reports", keep: ["status", "cursor"] },
+  cod: { path: "/admin/cod-flags", keep: [] },
 };
+
+const REFERRALS = { path: "/admin/referrals", keep: ["status", "cursor"] };
 
 export function movedPage(
   pathname: string,
   params: URLSearchParams,
 ): string | null {
+  if (pathname !== "/admin/cases") return null;
   const tab = params.get("tab") || (params.get("dispute") ? "disputes" : "");
-  if (pathname !== "/admin/cases" || !Object.hasOwn(MOVED_TABS, tab))
-    return null;
-  const moved = MOVED_TABS[tab];
+  const moved = Object.hasOwn(MOVED_TABS, tab) ? MOVED_TABS[tab] : REFERRALS;
   const kept = new URLSearchParams();
   for (const key of moved.keep) {
     const value = params.get(key);
@@ -180,7 +188,7 @@ export function guardPath(pathname: string, scopes: readonly string[]): Access {
   if (startPageFor(scopes) === null) return "unassigned";
   if (HOME.has(pathname)) return "home";
   if (pathname.startsWith("/api/admin/")) {
-    return scopes.includes("admin") ? "allow" : "deny";
+    return scopes.includes("insight.view") ? "allow" : "deny";
   }
   const target = pageFor(pathname);
   return target && opens(target, scopes) ? "allow" : "deny";

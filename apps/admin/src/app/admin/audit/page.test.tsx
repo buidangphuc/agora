@@ -20,7 +20,7 @@ vi.mock("@/lib/gateway/audit", () => ({ queryAuditLog: vi.fn() }));
 // component, Next 15: searchParams is a Promise), calling
 // queryAuditLog(filters, cursor) once for an admin.
 
-const admin = { id: "u-admin", name: "Admin", scopes: ["admin"] };
+const admin = { id: "u-admin", name: "Admin", scopes: ["audit.view"] };
 const buyer = { id: "u-buyer", name: "Buyer", scopes: ["order.read"] };
 const INVALID_RANGE =
   "Khoảng thời gian không hợp lệ: ngày kết thúc phải sau hoặc trùng ngày bắt đầu.";
@@ -59,11 +59,9 @@ describe("AuditPage", () => {
   it("renders 403 for a non-admin (Non-admin sees the 403 result)", async () => {
     vi.mocked(getPrincipal).mockReturnValue(buyer);
     render(await AuditPage({ searchParams: Promise.resolve({}) }));
-    expect(screen.getByText("Cần tài khoản Quản trị")).toBeInTheDocument();
+    expect(screen.getByText("Không có quyền")).toBeInTheDocument();
     expect(
-      screen.getByText(
-        "Tài khoản của bạn không có quyền admin để xem Nhật ký kiểm toán.",
-      ),
+      screen.getByText("Tài khoản của bạn không có quyền xem trang này."),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Quay lại trang chủ" }),
@@ -76,7 +74,7 @@ describe("AuditPage", () => {
     render(
       await AuditPage({ searchParams: Promise.resolve({ actor_id: "a-1" }) }),
     );
-    expect(screen.getByText("Cần tài khoản Quản trị")).toBeInTheDocument();
+    expect(screen.getByText("Không có quyền")).toBeInTheDocument();
     expect(queryAuditLog).not.toHaveBeenCalled();
   });
 
@@ -85,9 +83,9 @@ describe("AuditPage", () => {
       status: "forbidden",
     } as never);
     render(await AuditPage({ searchParams: Promise.resolve({}) }));
-    expect(screen.getByText("Cần tài khoản Quản trị")).toBeInTheDocument();
+    expect(screen.getByText("Không có quyền")).toBeInTheDocument();
     expect(
-      screen.getByText("Gateway từ chối quyền admin cho phiên đăng nhập này."),
+      screen.getByText("Tài khoản của bạn không có quyền xem trang này."),
     ).toBeInTheDocument();
     expect(screen.queryByRole("table")).toBeNull();
   });

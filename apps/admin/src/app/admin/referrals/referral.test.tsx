@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { listHeldRewards } from "@/lib/gateway/referralRewards";
 import { getPrincipal, getToken } from "@/lib/gateway/session";
-import CasesPage from "./page";
+import ReferralsPage from "./page";
 
 vi.mock("next/navigation", () => ({
   redirect: vi.fn((url: string) => {
@@ -26,8 +26,8 @@ vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
 
 const open = async (sp: Record<string, string>) =>
   render(
-    await CasesPage({
-      searchParams: Promise.resolve({ tab: "referral", ...sp }),
+    await ReferralsPage({
+      searchParams: Promise.resolve(sp),
     }),
   );
 
@@ -37,7 +37,7 @@ beforeEach(() => {
   vi.mocked(getPrincipal).mockReturnValue({
     id: "admin-1",
     name: "root",
-    scopes: ["admin"],
+    scopes: ["referral.view"],
   });
   vi.mocked(listHeldRewards).mockResolvedValue({
     status: "ok",
@@ -46,7 +46,7 @@ beforeEach(() => {
   });
 });
 
-describe("/admin/cases?tab=referral", () => {
+describe("/admin/referrals", () => {
   it("opens the waiting rewards by default", async () => {
     await open({});
     expect(listHeldRewards).toHaveBeenCalledWith("HELD", "");
@@ -62,14 +62,14 @@ describe("/admin/cases?tab=referral", () => {
     expect(listHeldRewards).toHaveBeenLastCalledWith("HELD", "");
   });
 
-  it("refuses a user without the admin scope", async () => {
+  it("refuses a user without referral.view", async () => {
     vi.mocked(getPrincipal).mockReturnValue({
       id: "u",
       name: "b",
       scopes: [],
     });
     await open({});
-    expect(screen.getByText("Cần tài khoản Quản trị")).toBeVisible();
+    expect(screen.getByText("Không có quyền")).toBeVisible();
     expect(listHeldRewards).not.toHaveBeenCalled();
   });
 

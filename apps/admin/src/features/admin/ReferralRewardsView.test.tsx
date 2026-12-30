@@ -41,6 +41,7 @@ describe("ReferralRewardsView", () => {
     render(
       <ReferralRewardsView
         linkUsers
+        canDecide
         rows={[row()]}
         nextCursor="20"
         status="HELD"
@@ -64,11 +65,11 @@ describe("ReferralRewardsView", () => {
     }
     expect(screen.getByRole("link", { name: "Trang sau" })).toHaveAttribute(
       "href",
-      "/admin/cases?tab=referral&status=HELD&cursor=20",
+      "/admin/referrals?status=HELD&cursor=20",
     );
     expect(screen.getByRole("link", { name: "Đã hủy" })).toHaveAttribute(
       "href",
-      "/admin/cases?tab=referral&status=VOID",
+      "/admin/referrals?status=VOID",
     );
   });
 
@@ -76,6 +77,7 @@ describe("ReferralRewardsView", () => {
     render(
       <ReferralRewardsView
         linkUsers={false}
+        canDecide
         rows={[row()]}
         nextCursor=""
         status="HELD"
@@ -89,7 +91,13 @@ describe("ReferralRewardsView", () => {
 
   it("shows an empty queue", () => {
     render(
-      <ReferralRewardsView linkUsers rows={[]} nextCursor="" status="HELD" />,
+      <ReferralRewardsView
+        linkUsers
+        canDecide
+        rows={[]}
+        nextCursor=""
+        status="HELD"
+      />,
     );
     expect(screen.getByText("Không có thưởng nào.")).toBeVisible();
     expect(screen.queryByRole("link", { name: "Trang sau" })).toBeNull();
@@ -104,6 +112,7 @@ describe("ReferralRewardsView", () => {
     render(
       <ReferralRewardsView
         linkUsers
+        canDecide
         rows={[row()]}
         nextCursor=""
         status="HELD"
@@ -138,6 +147,7 @@ describe("ReferralRewardsView", () => {
     render(
       <ReferralRewardsView
         linkUsers
+        canDecide
         rows={[row()]}
         nextCursor=""
         status="HELD"
@@ -159,6 +169,7 @@ describe("ReferralRewardsView", () => {
     render(
       <ReferralRewardsView
         linkUsers
+        canDecide
         rows={[
           row({
             status: "VOID",

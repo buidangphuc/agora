@@ -129,6 +129,20 @@ export const STAFF_PERMISSIONS: readonly StaffPermission[] = [
   ),
   permission("wallet.view", "Xem ví người bán", "finance"),
   permission("xu.view", "Xem xu của người mua", "finance"),
+  permission("insight.view", "Xem số liệu và vận hành", "insight"),
+  permission("audit.view", "Xem nhật ký kiểm toán", "system", "", false, true),
+  permission("referral.view", "Xem thưởng giới thiệu bị giữ", "promotion"),
+  permission(
+    "referral.decide",
+    "Duyệt hoặc hủy thưởng giới thiệu",
+    "promotion",
+    "referral.view",
+    false,
+    true,
+  ),
+  permission("plan.view", "Xem gói đăng ký", "plan"),
+  permission("eval.admin", "Quản lý lô đánh giá AI", "ai"),
+  permission("eval.label", "Gán nhãn đánh giá AI", "ai"),
   permission(
     "staff.manage",
     "Quản lý nhân viên và nhóm quyền",
@@ -139,6 +153,9 @@ export const STAFF_PERMISSIONS: readonly StaffPermission[] = [
 ];
 
 export const AREA_LABELS: Record<string, string> = {
+  ai: "Chất lượng AI",
+  insight: "Số liệu",
+  plan: "Gói và quảng cáo",
   finance: "Tài chính",
   kyc: "Xác minh người bán",
   moderation: "Kiểm duyệt",

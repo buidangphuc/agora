@@ -27,8 +27,8 @@ export default async function NewCampaignPage() {
     return (
       <Result
         status="403"
-        title="Cần tài khoản Quản trị"
-        subTitle="Tài khoản của bạn không có quyền admin để tạo chiến dịch."
+        title="Không có quyền"
+        subTitle="Tài khoản của bạn không có quyền tạo chiến dịch."
         extra={<LinkButton href="/">Quay lại trang chủ</LinkButton>}
       />
     );

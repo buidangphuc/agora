@@ -42,7 +42,11 @@ describe("admin login page", () => {
 });
 
 describe("admin login page next param", () => {
-  const admin = { id: "a1", name: "root", scopes: ["admin", "user.view"] };
+  const admin = {
+    id: "a1",
+    name: "root",
+    scopes: ["insight.view", "user.view"],
+  };
 
   it("keeps a safe next and prefers it over returnUrl", async () => {
     const { container } = render(

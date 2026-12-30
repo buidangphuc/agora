@@ -2,7 +2,7 @@
  * Admin cockpit data over the Gateway's GET /api/admin/metrics (the frontend's
  * only outbound path, Rule 1). server-only: the session bearer is attached here
  * and never reaches the browser. The Gateway is the enforcement point (401 with
- * no token, 403 without the `admin` scope); the page's own scope check only
+ * no token, 403 without `insight.view`); the page's own scope check only
  * decides what to render.
  */
 import "server-only";

@@ -26,10 +26,10 @@ vi.mock("@/features/eval/batchActions", () => ({
   createBatchAction: vi.fn(),
 }));
 
-const admin = { id: "u-a", name: "Admin", scopes: ["admin"] };
+const admin = { id: "u-a", name: "Admin", scopes: ["eval.admin"] };
 const labeler = { id: "u-l", name: "Labeler", scopes: ["eval.label"] };
 const buyer = { id: "u-b", name: "Buyer", scopes: ["order.read"] };
-const FORBIDDEN_TITLE = "Cần tài khoản Quản trị";
+const FORBIDDEN_TITLE = "Không có quyền";
 
 beforeEach(() => {
   vi.clearAllMocks();

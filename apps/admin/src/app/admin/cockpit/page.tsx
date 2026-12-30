@@ -3,12 +3,11 @@ import type { Metadata } from "next";
 
 import { Cockpit } from "@/features/admin/Cockpit";
 import { InsightsSection } from "@/features/admin/insights/InsightsSection";
+import { OrderForbidden } from "@/features/orders/OrderRefusal";
 import { fetchCockpit } from "@/lib/gateway/cockpit";
 import { fetchInsights, parseInsightParams } from "@/lib/gateway/insights";
 import { requirePermission } from "@/lib/gateway/permission";
 import { getToken } from "@/lib/gateway/session";
-import { LinkButton } from "@fe-platform/ui/adapters/LinkButton";
-import { Result } from "@fe-platform/ui/adapters/Result";
 
 export const metadata: Metadata = {
   title: "Admin Operations Cockpit",
@@ -20,7 +19,7 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 // Session check and first fetch both happen server-side. The scope decode is for
-// gating the render only; the gateway enforces `admin` on the data itself.
+// gating the render only; the gateway enforces `insight.view` on the data itself.
 type SearchParams = Record<string, string | string[] | undefined>;
 
 export default function CockpitPage(): Promise<React.ReactNode>;
@@ -34,23 +33,14 @@ export default async function CockpitPage(props?: {
   searchParams?: SearchParams | Promise<SearchParams>;
 }): Promise<React.ReactNode> {
   const searchParams: SearchParams = (await props?.searchParams) ?? {};
-  const { principal, allowed } = requirePermission("admin");
+  const { principal, allowed } = requirePermission("insight.view");
   const token = getToken();
   if (!principal || !token) {
     redirectGuestToLogin("/admin/cockpit");
     return null;
   }
 
-  if (!allowed) {
-    return (
-      <Result
-        status="403"
-        title="Cần tài khoản Quản trị"
-        subTitle="Tài khoản của bạn không có quyền admin để xem Operations Cockpit."
-        extra={<LinkButton href="/">Quay lại trang chủ</LinkButton>}
-      />
-    );
-  }
+  if (!allowed) return <OrderForbidden />;
 
   const result = await fetchCockpit(token);
   if (result.status === "unauthenticated") {
@@ -58,14 +48,7 @@ export default async function CockpitPage(props?: {
     return null;
   }
   if (result.status === "forbidden") {
-    return (
-      <Result
-        status="403"
-        title="Cần tài khoản Quản trị"
-        subTitle="Gateway từ chối quyền admin cho phiên đăng nhập này."
-        extra={<LinkButton href="/">Quay lại trang chủ</LinkButton>}
-      />
-    );
+    return <OrderForbidden />;
   }
   const params = parseInsightParams(searchParams);
   const insights = await fetchInsights(params);
@@ -82,14 +65,7 @@ export default async function CockpitPage(props?: {
     return null;
   }
   if (reports.some((r) => r.status === "forbidden")) {
-    return (
-      <Result
-        status="403"
-        title="Cần tài khoản Quản trị"
-        subTitle="Gateway từ chối quyền admin cho phiên đăng nhập này."
-        extra={<LinkButton href="/">Quay lại trang chủ</LinkButton>}
-      />
-    );
+    return <OrderForbidden />;
   }
   const rawFlag = searchParams.flag;
   const flagText = (Array.isArray(rawFlag) ? rawFlag[0] : rawFlag) ?? "";
@@ -101,6 +77,8 @@ export default async function CockpitPage(props?: {
         linkReports={principal.scopes.includes("report.view")}
         linkUsers={principal.scopes.includes("user.view")}
         linkDisputes={principal.scopes.includes("dispute.view")}
+        linkAudit={principal.scopes.includes("audit.view")}
+        linkReferrals={principal.scopes.includes("referral.view")}
       />
       <InsightsSection
         insights={insights}

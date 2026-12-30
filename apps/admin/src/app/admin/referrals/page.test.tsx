@@ -1,11 +1,11 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { redirect } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { listDisputes } from "@/lib/gateway/disputes";
 import { listHeldRewards } from "@/lib/gateway/referralRewards";
 import { getPrincipal, getToken } from "@/lib/gateway/session";
-import CasesPage from "./page";
+import ReferralsPage from "./page";
 
 vi.mock("next/navigation", () => ({
   redirect: vi.fn(),
@@ -38,39 +38,84 @@ vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => ({ success: vi.fn(), error: vi.fn() }),
 }));
 
-// Contract: default export `CasesPage({ searchParams: Promise<...> })` (async
-// server component, Next 15) with the held referral rewards only.
-
-const admin = { id: "u-admin", name: "Admin", scopes: ["admin"] };
+const viewer = { id: "u-view", name: "Viewer", scopes: ["referral.view"] };
+const decider = {
+  id: "u-both",
+  name: "Both",
+  scopes: ["referral.view", "referral.decide"],
+};
 const buyer = { id: "u-buyer", name: "Buyer", scopes: ["order.read"] };
+const held = {
+  id: "r-1",
+  referrerId: "u-inviter",
+  refereeId: "u-invited",
+  orderId: "o-1",
+  sellerId: "u-shop",
+  orderTotal: 9000,
+  amountXu: 10000,
+  signals: ["SMALL_ORDER" as const],
+  createdAt: "2026-10-05T00:00:00Z",
+  note: "",
+  resolvedBy: "",
+  resolvedAt: "",
+  resolution: "",
+};
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(getPrincipal).mockReturnValue(admin);
+  vi.mocked(getPrincipal).mockReturnValue(viewer);
   vi.mocked(getToken).mockReturnValue("tok");
 });
 
-describe("CasesPage", () => {
-  it("leads the old flags tab to its own page", async () => {
-    render(await CasesPage({ searchParams: Promise.resolve({}) }));
-    expect(screen.queryByRole("link", { name: "Hoàn tiền COD" })).toBeNull();
-    await CasesPage({ searchParams: Promise.resolve({ tab: "cod" }) });
-    expect(redirect).toHaveBeenCalledWith("/admin/cod-flags");
+describe("ReferralsPage", () => {
+  it("shows each part by its permission", async () => {
+    vi.mocked(listHeldRewards).mockResolvedValue({
+      status: "ok",
+      rows: [held as never],
+      nextCursor: "",
+    });
+    render(await ReferralsPage({ searchParams: Promise.resolve({}) }));
+    expect(screen.getByText("u-shop")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).toBeNull();
+    cleanup();
+
+    vi.mocked(getPrincipal).mockReturnValue(decider);
+    render(await ReferralsPage({ searchParams: Promise.resolve({}) }));
+    expect(
+      screen.getByRole("button", { name: "Trả thưởng" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Hủy thưởng" }),
+    ).toBeInTheDocument();
+    cleanup();
+
+    vi.clearAllMocks();
+    vi.mocked(getToken).mockReturnValue("tok");
+    vi.mocked(getPrincipal).mockReturnValue({
+      id: "u",
+      name: "n",
+      scopes: ["admin"],
+    });
+    render(await ReferralsPage({ searchParams: Promise.resolve({}) }));
+    expect(screen.getByText("Không có quyền")).toBeInTheDocument();
+    expect(listHeldRewards).not.toHaveBeenCalled();
   });
 
   it("redirects an anonymous visitor keeping the tab (Moderation UI: Anonymous visitor is redirected to login)", async () => {
     vi.mocked(getPrincipal).mockReturnValue(null);
     vi.mocked(getToken).mockReturnValue(undefined);
     expect(
-      await CasesPage({ searchParams: Promise.resolve({ tab: "referral" }) }),
+      await ReferralsPage({ searchParams: Promise.resolve({}) }),
     ).toBeNull();
-    expect(redirect).toHaveBeenCalledWith("/login?returnUrl=%2Fadmin%2Fcases");
+    expect(redirect).toHaveBeenCalledWith(
+      "/login?returnUrl=%2Fadmin%2Freferrals",
+    );
     expect(listDisputes).not.toHaveBeenCalled();
   });
 
   it("renders 403 for a non-admin and calls no RPC (Moderation UI: Non-admin sees the 403 result)", async () => {
     vi.mocked(getPrincipal).mockReturnValue(buyer);
-    render(await CasesPage({ searchParams: Promise.resolve({}) }));
-    expect(screen.getByText("Cần tài khoản Quản trị")).toBeInTheDocument();
+    render(await ReferralsPage({ searchParams: Promise.resolve({}) }));
+    expect(screen.getByText("Không có quyền")).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Quay lại trang chủ" }),
     ).toBeTruthy();
@@ -78,7 +123,7 @@ describe("CasesPage", () => {
   });
 
   it("opens the held rewards without a tab and draws no tab strip", async () => {
-    render(await CasesPage({ searchParams: Promise.resolve({}) }));
+    render(await ReferralsPage({ searchParams: Promise.resolve({}) }));
     expect(listHeldRewards).toHaveBeenCalledWith("HELD", "");
     expect(
       screen.queryByRole("navigation", { name: "Hồ sơ cần xử lý" }),
@@ -92,7 +137,7 @@ describe("CasesPage", () => {
 
   it("caps the cursor at 256 characters", async () => {
     render(
-      await CasesPage({
+      await ReferralsPage({
         searchParams: Promise.resolve({ cursor: "x".repeat(300) }),
       }),
     );

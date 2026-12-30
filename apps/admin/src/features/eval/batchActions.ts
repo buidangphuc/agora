@@ -72,7 +72,7 @@ function validate(input: CreateBatchInput): Record<string, string> {
 export async function createBatchAction(
   input: CreateBatchInput,
 ): Promise<CreateBatchActionResult> {
-  const { principal, allowed } = requirePermission("admin");
+  const { principal, allowed } = requirePermission("eval.admin");
   if (!principal) return redirectGuestToLogin(PATH);
   if (!allowed) return { ok: false, error: "Không có quyền" };
 

@@ -13,7 +13,7 @@ export function ForbiddenView({
       <Result
         status="403"
         title={FORBIDDEN_TITLE}
-        subTitle="Tài khoản này chưa được cấp vai trò quản trị sàn. Hãy đăng nhập bằng tài khoản quản trị khác."
+        subTitle="Tài khoản của bạn không có quyền xem trang này."
         extra={
           <form action={onLogout}>
             <Button type="submit">Đăng xuất</Button>

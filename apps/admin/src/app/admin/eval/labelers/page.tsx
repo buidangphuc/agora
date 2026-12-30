@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 
 import { CreateLabelerForm } from "@/features/eval/CreateLabelerForm";
+import { OrderForbidden } from "@/features/orders/OrderRefusal";
 import { requirePermission } from "@/lib/gateway/permission";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
-import { LinkButton } from "@fe-platform/ui/adapters/LinkButton";
-import { Result } from "@fe-platform/ui/adapters/Result";
 
 export const metadata: Metadata = {
   title: "Tài khoản gán nhãn",
@@ -15,21 +14,12 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function LabelersPage() {
-  const { principal, allowed } = requirePermission("admin");
+  const { principal, allowed } = requirePermission("staff.manage");
   if (!principal) {
     redirectGuestToLogin("/admin/eval/labelers");
     return null;
   }
-  if (!allowed) {
-    return (
-      <Result
-        status="403"
-        title="Cần tài khoản Quản trị"
-        subTitle="Chỉ quản trị viên được tạo tài khoản gán nhãn."
-        extra={<LinkButton href="/">Quay lại trang chủ</LinkButton>}
-      />
-    );
-  }
+  if (!allowed) return <OrderForbidden />;
   return (
     <section className="flex flex-col gap-4">
       <h1 className="text-2xl font-semibold">Tài khoản gán nhãn</h1>

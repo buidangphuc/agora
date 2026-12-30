@@ -6,11 +6,10 @@ import {
   type SearchParams,
   parseAuditFilters,
 } from "@/features/admin/domain/auditFilters";
+import { OrderForbidden } from "@/features/orders/OrderRefusal";
 import { queryAuditLog } from "@/lib/gateway/audit";
 import { requirePermission } from "@/lib/gateway/permission";
 import { getToken } from "@/lib/gateway/session";
-import { LinkButton } from "@fe-platform/ui/adapters/LinkButton";
-import { Result } from "@fe-platform/ui/adapters/Result";
 
 export const metadata: Metadata = {
   title: "Nhật ký kiểm toán",
@@ -21,36 +20,21 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-function Forbidden({ subTitle }: { subTitle: string }) {
-  return (
-    <Result
-      status="403"
-      title="Cần tài khoản Quản trị"
-      subTitle={subTitle}
-      extra={<LinkButton href="/">Quay lại trang chủ</LinkButton>}
-    />
-  );
-}
-
 // Same gate order as the cockpit page. The scope decode only gates rendering;
-// the gateway enforces `admin` on the data itself.
+// the gateway enforces `audit.view` on the data itself.
 export default async function AuditPage({
   searchParams,
 }: {
   searchParams: Promise<SearchParams>;
 }) {
-  const { principal, allowed } = requirePermission("admin");
+  const { principal, allowed } = requirePermission("audit.view");
   const token = getToken();
   if (!principal || !token) {
     redirectGuestToLogin("/admin/audit");
     return null;
   }
 
-  if (!allowed) {
-    return (
-      <Forbidden subTitle="Tài khoản của bạn không có quyền admin để xem Nhật ký kiểm toán." />
-    );
-  }
+  if (!allowed) return <OrderForbidden />;
 
   const { filters, cursor, params, error } = parseAuditFilters(
     await searchParams,
@@ -66,11 +50,7 @@ export default async function AuditPage({
     redirectGuestToLogin("/admin/audit");
     return null;
   }
-  if (result.status === "forbidden") {
-    return (
-      <Forbidden subTitle="Gateway từ chối quyền admin cho phiên đăng nhập này." />
-    );
-  }
+  if (result.status === "forbidden") return <OrderForbidden />;
   if (result.status === "ok") {
     return (
       <AuditLogView

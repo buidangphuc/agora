@@ -42,8 +42,12 @@ describe("admin middleware and the areas", () => {
   });
 
   it("an unlisted path is refused", async () => {
-    expect(await outcome("/admin/nothing", ["admin"])).toBe("/forbidden");
-    expect(await outcome("/label/nothing", ["admin"])).toBe("/forbidden");
+    expect(await outcome("/admin/nothing", ["insight.view"])).toBe(
+      "/forbidden",
+    );
+    expect(await outcome("/label/nothing", ["insight.view"])).toBe(
+      "/forbidden",
+    );
   });
 
   it("refuses an order page without order.view", async () => {
@@ -114,9 +118,30 @@ describe("admin middleware and the areas", () => {
     expect(await moved("/admin/cases?dispute=d1")).toBe(
       "/admin/disputes?dispute=d1",
     );
-    const owner = [...VISITOR, "admin"];
-    const stay = await middleware(reqAt("/admin/cases", owner));
-    expect(stay.headers.get("location")).toBeNull();
+  });
+
+  it("leads an old cases link to the held rewards", async () => {
+    const follow = async (path: string, permission: string) => {
+      const scopes = [...VISITOR, permission];
+      const res = await middleware(reqAt(path, scopes));
+      const to = new URL(res.headers.get("location") ?? "http://none");
+      return [`${to.pathname}${to.search}`, await outcome(to.pathname, scopes)];
+    };
+    expect(await follow("/admin/cases", "referral.view")).toEqual([
+      "/admin/referrals",
+      "pass",
+    ]);
+    expect(
+      await follow("/admin/cases?status=VOID&cursor=c1", "referral.view"),
+    ).toEqual(["/admin/referrals?status=VOID&cursor=c1", "pass"]);
+    expect(await follow("/admin/cases?tab=cod", "cod_flag.view")).toEqual([
+      "/admin/cod-flags",
+      "pass",
+    ]);
+    expect(await follow("/admin/cases", "insight.view")).toEqual([
+      "/admin/referrals",
+      "/forbidden",
+    ]);
   });
 
   it("a member without a group is told so", async () => {

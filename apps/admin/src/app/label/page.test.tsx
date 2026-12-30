@@ -2,6 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { redirect } from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { STAFF_PERMISSIONS } from "@/domain/staffPermissions";
 import { nextTask } from "@/lib/gateway/eval";
 import { getPrincipal, getToken } from "@/lib/gateway/session";
 import { forbiddenMatches } from "@/test/forbiddenWords";
@@ -35,7 +36,11 @@ vi.mock("next/headers", () => ({
 }));
 
 const labeler = { id: "u-l", name: "Labeler", scopes: ["eval.label"] };
-const admin = { id: "u-a", name: "Admin", scopes: ["admin", "eval.label"] };
+const admin = {
+  id: "u-a",
+  name: "Admin",
+  scopes: STAFF_PERMISSIONS.map((p) => p.name),
+};
 const buyer = { id: "u-b", name: "Buyer", scopes: ["order.read"] };
 
 const task = {

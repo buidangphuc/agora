@@ -6,7 +6,11 @@ vi.mock("@/features/auth/actions", () => ({ logoutAction: vi.fn() }));
 import { AdminShell } from "./AdminShell";
 
 const OWNER = [
-  "admin",
+  "insight.view",
+  "audit.view",
+  "referral.view",
+  "plan.view",
+  "eval.admin",
   "eval.label",
   "voucher.view",
   "campaign.view",
@@ -43,7 +47,6 @@ describe("AdminShell", () => {
       "/admin/reports",
       "/admin/reviews",
       "/admin/disputes",
-      "/admin/cases",
       "/admin/payouts",
       "/admin/payouts/refunds",
       "/admin/payments",
@@ -54,7 +57,9 @@ describe("AdminShell", () => {
       "/admin/audit",
       "/admin/vouchers",
       "/admin/campaigns",
+      "/admin/referrals",
       "/admin/plans",
+      "/admin/eval/batches",
       "/label",
     ]);
   });

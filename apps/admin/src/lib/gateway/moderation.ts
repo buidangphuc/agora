@@ -1,7 +1,7 @@
 /**
  * Admin listing-moderation calls over the Gateway's ListingService.
  * server-only; never throws and never returns an error message (it could carry
- * upstream addresses). The gateway enforces the `admin` scope.
+ * upstream addresses). The gateway enforces the moderation permissions.
  */
 import "server-only";
 
