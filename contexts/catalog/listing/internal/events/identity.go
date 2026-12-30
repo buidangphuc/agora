@@ -110,7 +110,7 @@ func listingWire(l store.Listing) *listingv1.Listing {
 	w := &listingv1.Listing{
 		Id: l.ID, Title: l.Title, Description: l.Description, Price: l.Price,
 		Currency: l.Currency, Status: statusWire(l.Status), SellerId: l.SellerID,
-		ImageKeys: l.ImageKeys, CategoryId: l.CategoryID, Stock: l.Stock, Variants: variants,
+		ImageKeys: l.ImageKeys, CategoryId: l.CategoryID, Stock: l.Stock, Variants: variants, ShopId: l.ShopID,
 	}
 	if l.ModerationReasonCode != "" || !l.ModerationDecidedAt.IsZero() {
 		reason, _ := enumtext.Parse[listingv1.ModerationReason](l.ModerationReasonCode)

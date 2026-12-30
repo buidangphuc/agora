@@ -978,3 +978,11 @@ func TestEnsureSchema_AddsListingStatusColumnIdempotently(t *testing.T) {
 		}
 	}
 }
+
+func TestUpsertListingSellers_AResentListingKeepsOneRow(t *testing.T) {
+	w := openMem(t)
+	at := time.Date(2026, 10, 1, 9, 0, 0, 0, time.UTC)
+	upsertOne(t, w, "L1", "LISTING_STATUS_PUBLISHED", at)
+	upsertOne(t, w, "L1", "LISTING_STATUS_PUBLISHED", at.Add(time.Hour))
+	wantStatus(t, w, "L1", "LISTING_STATUS_PUBLISHED")
+}

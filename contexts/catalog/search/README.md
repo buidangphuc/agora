@@ -25,7 +25,7 @@ missing scope gives `PermissionDenied`.
 
 | RPC | Required scope | Notes |
 |---|---|---|
-| `SearchListings` | `search:read` | `search_mode` HYBRID / LEXICAL / SEMANTIC; filters (`category_id`, `seller_id`, `currency`, `status`, `in_stock="true"`, `tag.<group>`, `sku.<group>`; any other key is `InvalidArgument`), category, price range, sort; `min_rating` 0..5 keeps listings with `rating_avg >= min_rating` (outside 0..5 is `InvalidArgument`); returns hits (with `stock`, `sold_count`, `rating_avg`, `review_count`, `seller_id`) and facets |
+| `SearchListings` | `search:read` | `search_mode` HYBRID / LEXICAL / SEMANTIC; filters (`category_id`, `seller_id`, `shop_id`, `currency`, `status`, `in_stock="true"`, `tag.<group>`, `sku.<group>`; any other key is `InvalidArgument`), category, price range, sort; `min_rating` 0..5 keeps listings with `rating_avg >= min_rating` (outside 0..5 is `InvalidArgument`); returns hits (with `stock`, `sold_count`, `rating_avg`, `review_count`, `seller_id`) and facets |
 | `Suggest` | `search:read` | Prefix completion over titles; default limit 5, max 20 |
 | `SaveSearch` | `search:write` | User principals only, like the three saved-search RPCs below (a service principal is `PermissionDenied`). Needs a non-empty `query` or at least one filter; `filters_json` must be a JSON object of string values with the filter keys of `SearchListings` plus `min_price`, `max_price` and `min_rating` |
 | `ListSavedSearches` | `search:read` | Caller's own searches, newest first |
@@ -261,7 +261,7 @@ Go 1.26. Dependency versions are those of the root `go.mod` (ADR-0023), shared b
 
 ## Spec and verification
 
-- Feature manifest: `FEATURES.yaml` in this directory (246 features: 12 `automated`, 234 `not-testable`), with
+- Feature manifest: `FEATURES.yaml` in this directory (250 features: 15 `automated`, 235 `not-testable`), with
   `automated` entries mapped to feature files in `e2e/tests/e2e/features/` (for example
   `search/search_stock_read_model.feature`, `search/hybrid_retrieval.feature`).
 - Verify coverage: `make -C e2e features-check`; for an OpenSpec change,
@@ -281,6 +281,7 @@ Go 1.26. Dependency versions are those of the root `go.mod` (ADR-0023), shared b
 - Retention trade-off: an event older than a tombstone that is delivered after the tombstone was
   purged (`TOMBSTONE_TTL`, default 14 days) can resurrect the listing. A replay from the start
   processes events in order, so the delete is re-applied and re-arms the tombstone.
+- `shop_id` comes from `ListingChanged`: a document written before has none and no search by shop returns it. After the release, run `server resend` of `listing` once, and again after any rollback of `listing` or `search`, once the new version is back.
 
 ## Runbook: recreate the index
 

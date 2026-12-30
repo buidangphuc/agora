@@ -13,12 +13,13 @@ import (
 const (
 	filterStatus    = "status"
 	filterSellerID  = "seller_id"
+	filterShopID    = "shop_id"
 	filterInStock   = "in_stock"
 	statusPublished = "published"
 	statusDraft     = "draft"
 )
 
-var filterKeys = []string{"category_id", "currency", filterInStock, filterSellerID, filterStatus}
+var filterKeys = []string{"category_id", "currency", filterInStock, filterSellerID, filterShopID, filterStatus}
 
 func effectiveFilters(p auth.Principal, filters map[string]string) (map[string]string, error) {
 	out := make(map[string]string, len(filters))

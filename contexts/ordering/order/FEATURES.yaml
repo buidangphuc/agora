@@ -6102,6 +6102,78 @@ features:
         - "contexts/ordering/order/internal/order/checkoutquote_test.go::TestQuoteCheckoutTableTotalsInvariant"
         - "contexts/ordering/order/internal/order/order_test.go::TestShippingFeeAmountsUnchanged"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.shop-on-cart-lines
+    title: "Order shop: The cart names the shop"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change shop-on-orders-search."
+    entry_route: /cart
+    services: [order]
+    preconditions:
+      login: buyer
+      data: Creates its own shops, listings and cart lines.
+    acceptance:
+      - "Order shop: The cart names the shop"
+    tags: [shop]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/shop_id_test.go::TestCartLinesNameTheShop"
+    notes: "VERIFIED BY the tests above; the e2e of step S4 covers the flow."
+  - id: order.shop-on-orders
+    title: "Order shop: Two sellers give two orders"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change shop-on-orders-search."
+    entry_route: /checkout
+    services: [order, listing, gateway]
+    preconditions:
+      login: buyer
+      data: Creates its own shops, listings and cart lines.
+    acceptance:
+      - "Order shop: Two sellers give two orders"
+    tags: [shop]
+    status: automated
+    covered_by: "shop/shop_on_orders_search.feature::Order shop: Two sellers give two orders"
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/shop_id_test.go::TestOrdersOfTwoSellersNameTheirShops"
+  - id: order.shop-on-old-cart-line
+    title: "Order shop: A line stored before the change"
+    persona: buyer
+    priority: P2
+    summary: "Scenario of change shop-on-orders-search."
+    entry_route: /checkout
+    services: [order]
+    preconditions:
+      login: buyer
+      data: Creates its own shops, listings and cart lines.
+    acceptance:
+      - "Order shop: A line stored before the change"
+    tags: [shop]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/shop_id_test.go::TestAnOldCartLineGetsTheShopAtCheckout"
+    notes: "VERIFIED BY the tests above; the e2e of step S4 covers the flow."
+  - id: order.shop-stored
+    title: "Order shop: The store keeps the shop"
+    persona: buyer
+    priority: P2
+    summary: "Scenario of change shop-on-orders-search."
+    entry_route: /checkout
+    services: [order]
+    preconditions:
+      login: buyer
+      data: Creates its own shops, listings and cart lines.
+    acceptance:
+      - "Order shop: The store keeps the shop"
+    tags: [shop]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/shop_id_pg_test.go::TestShopIDOfCartLinesAndOrders"
+    notes: "VERIFIED BY the tests above; the e2e of step S4 covers the flow."
   - id: order.omc-free-shipping-is-decided-per-group
     title: "Multishop checkout: Free shipping is decided per group"
     persona: buyer

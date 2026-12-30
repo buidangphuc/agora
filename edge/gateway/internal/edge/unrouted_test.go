@@ -261,7 +261,7 @@ func TestUnroutedGuardAccountAdmin(t *testing.T) {
 
 // Scenario: Dispute edge: The new RPCs are not left unrouted.
 func TestUnroutedGuardCoversDisputeLists(t *testing.T) {
-	admin := func(f *cockpitFixture) string { return "Bearer " + f.token(t, "admin") }
+	admin := func(f *cockpitFixture) string { return "Bearer " + f.token(t, "dispute.view") }
 	for _, c := range []struct {
 		name, path, body string
 		calls            func(*disputeUpstream) int64

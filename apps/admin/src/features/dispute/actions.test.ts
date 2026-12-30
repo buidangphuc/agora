@@ -27,7 +27,7 @@ vi.mock("@fe-platform/session/guest-guard", () => ({
 //   createDisputeAction({ orderId, defendantId, returnId, reason })
 //     => ActionResult<ViewDispute>  (ok: true carries data = the dispute)
 //   resolveDisputeAction({ disputeId, status, resolution, ruling? })
-//     => ActionResult<ViewDispute>; admin scope re-checked via getPrincipal().
+//     => ActionResult<ViewDispute>; dispute.decide re-checked via getPrincipal().
 // Error text is the proposal copy table; err.message is never forwarded.
 
 const dispute: ViewDispute = {
@@ -65,7 +65,7 @@ beforeEach(() => {
   vi.mocked(getPrincipal).mockReturnValue({
     id: "admin-1",
     name: "root",
-    scopes: ["admin"],
+    scopes: ["dispute.view", "dispute.decide"],
   });
   vi.mocked(resolveDispute).mockResolvedValue({
     status: "ok",
@@ -74,6 +74,21 @@ beforeEach(() => {
 });
 
 describe("resolveDisputeAction", () => {
+  it("refuses the action without dispute.decide", async () => {
+    vi.mocked(getPrincipal).mockReturnValue({
+      id: "admin-1",
+      name: "root",
+      scopes: ["admin", "dispute.view"],
+    });
+    const res = await resolveDisputeAction({
+      disputeId: "d1",
+      status: "INVESTIGATING",
+      resolution: "",
+    });
+    expect(res.ok).toBe(false);
+    expect(resolveDispute).not.toHaveBeenCalled();
+  });
+
   // Scenario: Start investigating
   it("resolveDisputeAction moves OPEN to INVESTIGATING", async () => {
     const res = await resolveDisputeAction({
@@ -90,7 +105,7 @@ describe("resolveDisputeAction", () => {
     expect(arg.disputeId).toBe("d1");
     expect(arg.status).toBe("INVESTIGATING");
     expect(arg.ruling ?? "").toBe("");
-    expect(vi.mocked(revalidatePath)).toHaveBeenCalledWith("/admin/cases");
+    expect(vi.mocked(revalidatePath)).toHaveBeenCalledWith("/admin/disputes");
   });
 
   // Scenario: Seller-favour and reject send the right payload
@@ -159,7 +174,7 @@ describe("resolveDisputeAction", () => {
     });
     expect(res).toEqual({ ok: false, error: MSG.timeout });
     expect(res).not.toEqual({ ok: false, error: MSG.audit });
-    expect(vi.mocked(revalidatePath)).toHaveBeenCalledWith("/admin/cases");
+    expect(vi.mocked(revalidatePath)).toHaveBeenCalledWith("/admin/disputes");
   });
 
   // Scenario: Non-admin cannot call the action

@@ -4065,6 +4065,149 @@ features:
         - "apps/admin/src/features/admin/DisputeCasesPanel.test.tsx::offers only OPEN transitions on an open dispute (Admin disputes: Start investigating)"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: admin.customer-care-dispute-page-by-permission
+    title: "Dispute page: By permission"
+    persona: admin
+    priority: P1
+    summary: "Dispute page: By permission (change customer-care-rights)"
+    entry_route: /admin/disputes
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When members with `dispute.view`, with both permissions and with neither open the page"
+      - "Then the first sees no action, the second sees the actions, the third sees \"Không có quyền\" and nothing is called"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/disputes/page.test.tsx::shows each part by its permission"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.customer-care-dispute-page-refused
+    title: "Dispute page: Refused"
+    persona: admin
+    priority: P1
+    summary: "Dispute page: Refused (change customer-care-rights)"
+    entry_route: /admin/disputes
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a token with `admin` only calls the resolve action"
+      - "Then the action is refused and `ResolveDispute` is not called"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/dispute/actions.test.ts::refuses the action without dispute.decide"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.customer-care-customer-page-parts
+    title: "Customer page: Parts"
+    persona: admin
+    priority: P1
+    summary: "Customer page: Parts (change customer-care-rights)"
+    entry_route: /admin/customers/[userId]
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When members with one, two and three of the permissions open the page of a user"
+      - "Then each sees only the parts of their permissions and only those RPCs are called"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/customers/[userId]/page.test.tsx::reads each part only with its permission"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.customer-care-customer-page-refused
+    title: "Customer page: Refused"
+    persona: admin
+    priority: P1
+    summary: "Customer page: Refused (change customer-care-rights)"
+    entry_route: /admin/customers/[userId]
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a visitor and a user without any of the three permissions open the page"
+      - "Then the visitor is sent to the login, the user gets \"Không có quyền\", and nothing is called"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/customers/[userId]/page.test.tsx::calls nothing without a permission"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.customer-care-customer-page-access-log
+    title: "Customer page: Access log"
+    persona: admin
+    priority: P1
+    summary: "Customer page: Access log (change customer-care-rights)"
+    entry_route: /admin/customers/[userId]
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a request for the page of a customer is logged"
+      - "Then the line names the route and not the user id"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/lib/access-log.test.ts::keeps the customer id out of the log"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.customer-care-team-decides-a-dispute
+    title: "Customer care team: Decides a dispute"
+    persona: admin
+    priority: P1
+    summary: "Customer care team: Decides a dispute (change customer-care-rights)"
+    entry_route: /admin/disputes
+    services: [admin, engagement, identity, gateway, order, audit]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of a customer care group opens the customer page of a buyer with a dispute and decides it"
+      - "Then the dispute is decided and the audit log names the member"
+    tags: [staff]
+    status: automated
+    covered_by: "admin/customer_care_team.feature::Customer care team: Decides a dispute"
+
+  - id: admin.customer-care-team-another-team-is-refused
+    title: "Customer care team: Another team is refused"
+    persona: admin
+    priority: P1
+    summary: "Customer care team: Another team is refused (change customer-care-rights)"
+    entry_route: /admin/disputes
+    services: [admin, engagement, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of a voucher group opens the dispute page and calls `ListDisputes`"
+      - "Then the page says \"Không có quyền\" and the call answers HTTP 403"
+    tags: [staff]
+    status: automated
+    covered_by: "admin/customer_care_team.feature::Customer care team: Another team is refused"
+
+  - id: admin.customer-care-team-page-without-the-order-part
+    title: "Customer care team: A customer page without the order part"
+    persona: admin
+    priority: P1
+    summary: "Customer care team: A customer page without the order part (change customer-care-rights)"
+    entry_route: /admin/customers/[userId]
+    services: [admin, identity, engagement, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member with `user.view` and `dispute.view` opens the customer page of a buyer with an order and a dispute"
+      - "Then the page shows the account and the dispute and has no order part"
+    tags: [staff]
+    status: automated
+    covered_by: "admin/customer_care_team.feature::Customer care team: A customer page without the order part"
+
   - id: frontend.dce-a-buyer-opening-the-tab-in-the-browser-is-refused
     title: "A buyer opening the tab in the browser is refused"
     persona: buyer
@@ -4078,7 +4221,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/admin/src/app/admin/cases/page.test.tsx::renders 403 on the disputes tab for a non-admin (Admin disputes: Non-admin sees the 403 result on the dispute tab)"
+        - "apps/admin/src/app/admin/disputes/page.test.tsx::renders 403 without dispute.view (Admin disputes: Non-admin sees the 403 result on the dispute tab)"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.dce-unit-button-is-shown-on-an-escalable-return
@@ -4326,7 +4469,7 @@ features:
       - "Anonymous visitor on the dispute tab is redirected to login"
     tags: [unit-verified]
     status: not-testable
-    notes: "Verified by Vitest: apps/admin/src/app/admin/cases/page.test.tsx > redirects an anonymous visitor on the disputes tab"
+    notes: "Verified by Vitest: apps/admin/src/app/admin/disputes/page.test.tsx > redirects an anonymous visitor on the dispute page"
 
   - id: frontend.dce-unit-non-admin-sees-the-403-result-on-the-dispute-tab
     title: "Non-admin sees the 403 result on the dispute tab"
@@ -4339,7 +4482,7 @@ features:
       - "Non-admin sees the 403 result on the dispute tab"
     tags: [unit-verified]
     status: not-testable
-    notes: "Verified by Vitest: apps/admin/src/app/admin/cases/page.test.tsx > renders 403 on the disputes tab for a non-admin"
+    notes: "Verified by Vitest: apps/admin/src/app/admin/disputes/page.test.tsx > renders 403 without dispute.view"
 
   - id: frontend.dce-unit-gateway-refusal-and-expired-session
     title: "Gateway refusal and expired session"
@@ -4352,7 +4495,7 @@ features:
       - "Gateway refusal and expired session"
     tags: [unit-verified]
     status: not-testable
-    notes: "Verified by Vitest: apps/admin/src/app/admin/cases/page.test.tsx > maps gateway PermissionDenied and Unauthenticated on the disputes tab"
+    notes: "Verified by Vitest: apps/admin/src/app/admin/disputes/page.test.tsx > maps gateway PermissionDenied and Unauthenticated on the dispute page"
 
   - id: frontend.dce-unit-default-list-is-open-20-per-page
     title: "Default list is OPEN, 20 per page"
@@ -4456,7 +4599,7 @@ features:
       - "Deep link opens one dispute"
     tags: [unit-verified]
     status: not-testable
-    notes: "Verified by Vitest: apps/admin/src/app/admin/cases/page.test.tsx > deep link renders the dispute detail; apps/admin/src/lib/gateway/disputes.test.ts > getDispute maps NOT_FOUND to not_found"
+    notes: "Verified by Vitest: apps/admin/src/app/admin/disputes/page.test.tsx > deep link renders the dispute detail; apps/admin/src/lib/gateway/disputes.test.ts > getDispute maps NOT_FOUND to not_found"
 
   - id: frontend.dce-unit-row-detail-and-unsafe-evidence-url
     title: "Row detail and unsafe evidence URL"
@@ -4835,13 +4978,13 @@ features:
     api:
       exercised: [verification.v1.ListKycSubmissions, verification.v1.GetKycDocumentUrl, verification.v1.ReviewKyc]
     acceptance:
-      - "When an admin opens the reports or the disputes tab of `/admin/cases`"
+      - "When an admin opens `/admin/cases`"
       - "Then no tab \"Xác minh người bán\" is drawn"
     tags: [admin, kyc_queue]
     status: not-testable
     tests:
       unit:
-        - "apps/admin/src/app/admin/cases/page.test.tsx::draws no document tab on any tab strip (KYC queue: The page stands alone)"
+        - "apps/admin/src/app/admin/cases/page.test.tsx::opens the held rewards without a tab and draws no tab strip"
   - id: admin.kyc-queue-oldest-first
     title: "KYC queue: Pending submissions are listed oldest first"
     persona: admin
@@ -7284,13 +7427,13 @@ features:
     services: [admin]
     acceptance:
       - "When a signed-in user without `admin` opens the tab, and an admin opens it while the read fails"
-      - "Then the first gets the 403 screen without a call, and the second the tabs with an error text"
+      - "Then the first gets the 403 screen without a call, and the second the heading with an error text"
     tags: [referral-review]
     status: not-testable
     tests:
       unit:
         - "apps/admin/src/app/admin/cases/referral.test.tsx::refuses a user without the admin scope"
-        - "apps/admin/src/app/admin/cases/referral.test.tsx::keeps the tabs when the read fails"
+        - "apps/admin/src/app/admin/cases/referral.test.tsx::keeps the heading when the read fails"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin.checkout-xu-ui.cxu-12-the-admin-sees-the-mark

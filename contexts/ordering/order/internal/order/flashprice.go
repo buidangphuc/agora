@@ -159,6 +159,12 @@ func (s *OrderService) precheckPrices(ctx context.Context, buyerID string, items
 		}
 	}
 
+	for i := range items {
+		if shopID := listings[items[i].ListingID].GetShopId(); shopID != "" {
+			items[i].ShopID = shopID
+		}
+	}
+
 	flash := map[string]flashLine{}
 	fixes := map[string]int64{} // cart item id -> corrected price
 	unavailable := false

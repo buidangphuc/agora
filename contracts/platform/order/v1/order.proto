@@ -65,6 +65,7 @@ message CartItem {
   // VND share of the bundle discount allocated to this line. Computed by the server
   // (server-owned, pro-rata across the bundle lines) and never trusted from a request.
   int64 bundle_discount = 11;
+  string shop_id = 12;
 }
 
 // Every amount is an integer VND.
@@ -723,6 +724,7 @@ message Order {
   int64 xu_amount = 28;
   // Order value (money plus xu) refunded by the seller or an admin outside a return or a cancel.
   int64 direct_refunded_amount = 29;
+  string shop_id = 30;
 }
 
 message ListOrderReturnsRequest {

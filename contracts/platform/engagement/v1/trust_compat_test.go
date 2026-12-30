@@ -192,7 +192,7 @@ func TestTrustContract_DisputeFieldsHaveFixedNumbers(t *testing.T) {
 	})
 	tcShape(t, fd, "ListOrderDisputesRequest", map[string]string{"order_id": "1 string"})
 	tcShape(t, fd, "ListOrderDisputesResponse", map[string]string{"disputes": "1 repeated message:platform.engagement.v1.Dispute"})
-	tcShape(t, fd, "ListDisputesRequest", map[string]string{"status": "1 " + dspStatus, "page": "2 " + engPageReq})
+	tcShape(t, fd, "ListDisputesRequest", map[string]string{"status": "1 " + dspStatus, "page": "2 " + engPageReq, "user_id": "3 string"})
 	tcShape(t, fd, "ListDisputesResponse", map[string]string{
 		"disputes": "1 repeated message:platform.engagement.v1.Dispute", "page": "2 " + engPageResp,
 	})
@@ -271,7 +271,7 @@ func TestTrustContract_DisputeStateMachineIsDocumented(t *testing.T) {
 		"OPEN to RESOLVED", "FAILED_PRECONDITION", "out of RESOLVED or REJECTED",
 		"ruling is required for RESOLVED on a return-linked dispute", "INVALID_ARGUMENT",
 		"ruling sent with any status other than RESOLVED", "dispute.resolve", "first",
-		"exactly one DisputeResolved", "RESOLVED or REJECTED")
+		"exactly one DisputeResolved", "RESOLVED or REJECTED", "staff permission dispute.decide")
 }
 
 // Scenario: Trust contract: Dispute listing authz is documented
@@ -279,9 +279,9 @@ func TestTrustContract_DisputeListingAuthzIsDocumented(t *testing.T) {
 	fd, _ := tcFile(t, engProto)
 	one := tcRPCComment(t, fd, "EngagementService", "ListOrderDisputes")
 	all := tcRPCComment(t, fd, "EngagementService", "ListDisputes")
-	tcCheck(t, "ListOrderDisputes", one, "order's buyer", "order's seller", "admin", "PERMISSION_DENIED",
+	tcCheck(t, "ListOrderDisputes", one, "order's buyer", "order's seller", "dispute.view", "PERMISSION_DENIED",
 		"INVALID_ARGUMENT", "empty order_id", "newest first")
-	tcCheck(t, "ListDisputes", all, "admin-only", "oldest first", "UNSPECIFIED status means all", "not audited")
+	tcCheck(t, "ListDisputes", all, "dispute.view", "oldest first", "UNSPECIFIED status means all", "not audited", "user_id", "claimant or the defendant")
 }
 
 // Scenario: Trust contract: Non-party callers are denied dispute reads
@@ -289,8 +289,8 @@ func TestTrustContract_NonPartyCallersAreDeniedDisputeReads(t *testing.T) {
 	fd, _ := tcFile(t, engProto)
 	one := tcRPCComment(t, fd, "EngagementService", "ListOrderDisputes")
 	all := tcRPCComment(t, fd, "EngagementService", "ListDisputes")
-	tcCheck(t, "ListOrderDisputes", one, "neither the order's buyer, the order's seller nor an admin gets PERMISSION_DENIED")
-	tcCheck(t, "ListDisputes", all, "any non-admin gets PERMISSION_DENIED")
+	tcCheck(t, "ListOrderDisputes", one, "neither the order's buyer, the order's seller nor a holder of dispute.view gets PERMISSION_DENIED")
+	tcCheck(t, "ListDisputes", all, "a caller without dispute.view gets PERMISSION_DENIED")
 }
 
 // Scenario: Trust contract: DisputeResolved delivery is documented

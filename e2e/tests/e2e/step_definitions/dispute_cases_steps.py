@@ -45,7 +45,7 @@ def goto(world: World, path: str) -> None:
 
 
 def dispute_path(w: OicWorld) -> str:
-    return f"/admin/cases?tab=disputes&dispute={w.data['dispute_id']}"
+    return f"/admin/disputes?dispute={w.data['dispute_id']}"
 
 
 def open_returns_tab(page: Page) -> None:
@@ -112,7 +112,7 @@ def detail_offers(world: World, name: str) -> None:
 def on_detail(world: World, query: str) -> None:
     w = world_of(world)
     expect(world.page).to_have_url(
-        f"{admin_base(world)}/admin/cases?{query.replace('<id>', w.data['dispute_id'])}",
+        f"{admin_base(world)}/admin/disputes?{query.replace('<id>', w.data['dispute_id'])}",
         timeout=timeouts.DEFAULT,
     )
 

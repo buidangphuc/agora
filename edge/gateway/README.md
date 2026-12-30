@@ -49,7 +49,7 @@ v1alpha) is served only when `GRPC_REFLECTION_ENABLED=true` (default off; accept
 
 `PaymentService.ListPaymentMethods` is forwarded as a read for every caller, visitors included.
 
-The moderation procedures need a staff permission too, and `admin` opens none of them: `ListingService.ListModerationQueue` (read, `moderation.view`) and `ModerateListing` (`moderation.decide`), `EngagementService.ListReports` (read, `report.view`), `ResolveReport` (`report.decide`), `ListHiddenReviews` (read, `review.view`) and `HideReview` / `UnhideReview` (`review.hide`); changes are sent once and `listing` and `engagement` check again. `ResolveDispute` and `ListDisputes` keep `admin`.
+The moderation procedures need a staff permission too, and `admin` opens none of them: `ListingService.ListModerationQueue` (read, `moderation.view`) and `ModerateListing` (`moderation.decide`), `EngagementService.ListReports` (read, `report.view`), `ResolveReport` (`report.decide`), `ListHiddenReviews` (read, `review.view`) and `HideReview` / `UnhideReview` (`review.hide`); changes are sent once and `listing` and `engagement` check again. `EngagementService.ListDisputes` (read, `dispute.view`) and `ResolveDispute` (`dispute.decide`) follow the same rule.
 
 `PaymentService.ListPayouts` (read, `payout.view`), `ResolvePayout` (write, one attempt, `payout.decide`), `ListProviderRefunds` (read, `refund.view`) and `ResolveProviderRefund` (write, one attempt, `refund.decide`) need a staff permission (`internal/edge/policy.go`); `payment` checks it again. The `OrderService` procedures of staff need a staff permission instead: `ListOrdersForStaff` `order.view` (read), `ListReturnsForStaff` `return.view` (read), `ForceFailSaga` `order.force_cancel`, `ListSellerCodFlags` `cod_flag.view` (read) and `ResolveSellerCodFlag` `cod_flag.decide`; changes are sent once, `admin` opens none of them and `order` checks again.
 
@@ -293,7 +293,7 @@ Go 1.26; the root `go.mod` is the source for dependency versions (ADR-0023). The
 
 ## Spec and verification
 
-- Feature manifest: `FEATURES.yaml` (364 features: 3 `automated`, 361 `not-testable`). Session
+- Feature manifest: `FEATURES.yaml` (366 features: 3 `automated`, 363 `not-testable`). Session
   revocation and client-IP behaviour are also covered by `e2e/tests/e2e/features/auth/session_revocation.feature`.
 - E2E coverage is verified in `e2e`: `make -C e2e features-check` and
   `make -C e2e spec-check CHANGE=<id>`.

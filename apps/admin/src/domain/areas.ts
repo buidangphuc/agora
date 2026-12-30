@@ -25,7 +25,15 @@ export const PAGES: readonly AdminPage[] = [
   ]),
   page("Kiểm duyệt", "/admin/reports", "Báo cáo vi phạm", ["report.view"]),
   page("Kiểm duyệt", "/admin/reviews", "Đánh giá", ["review.view"]),
-  page("Chăm sóc khách hàng", "/admin/cases", "Hộp thư vụ việc"),
+  page("Chăm sóc khách hàng", "/admin/disputes", "Khiếu nại", ["dispute.view"]),
+  page("Chăm sóc khách hàng", "/admin/cases", "Thưởng giới thiệu"),
+  page(
+    "Chăm sóc khách hàng",
+    "/admin/customers/[userId]",
+    "Khách hàng",
+    ["user.view", "order.view", "dispute.view"],
+    false,
+  ),
   page("Đơn hàng", "/admin/orders", "Đơn hàng", ["order.view"]),
   page(
     "Đơn hàng",
@@ -117,6 +125,7 @@ export function pageFor(pathname: string): AdminPage | undefined {
 }
 
 const MOVED_TABS: Record<string, { path: string; keep: readonly string[] }> = {
+  disputes: { path: "/admin/disputes", keep: ["status", "cursor", "dispute"] },
   kyc: { path: "/admin/kyc", keep: ["status", "cursor"] },
   queue: { path: "/admin/listings", keep: ["cursor"] },
   reports: { path: "/admin/reports", keep: ["status", "cursor"] },
@@ -126,7 +135,7 @@ export function movedPage(
   pathname: string,
   params: URLSearchParams,
 ): string | null {
-  const tab = params.get("tab") ?? "";
+  const tab = params.get("tab") || (params.get("dispute") ? "disputes" : "");
   if (pathname !== "/admin/cases" || !Object.hasOwn(MOVED_TABS, tab))
     return null;
   const moved = MOVED_TABS[tab];

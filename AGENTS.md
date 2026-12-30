@@ -107,7 +107,7 @@ Shared library (not a service): **`packages/python/modelregistry`** (package
    `voucher.edit`, `campaign.edit`; `identity` staff: `staff.manage`; order:
    `order.edit`, `order.force_cancel`, `return.decide`, `cod_flag.decide`; `verification`: `kyc.open_document`,
    `kyc.decide`; `identity` accounts: `user.set_status`; `listing`:
-   `moderation.decide`; `engagement`: `report.decide`, `review.hide`), and in
+   `moderation.decide`; `engagement`: `report.decide`, `review.hide`, `dispute.decide`), and in
    the other services by the scope `admin` (promotion ads: `promotion.admin`), to a
    catalogued admin mutation RPC writes an `audit` event first (`AuditService.WriteAuditEvent`, action
    `<entity>.<verb>`, catalogue in `audit.proto`), including an admin who owns

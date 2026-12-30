@@ -78,6 +78,20 @@ describe("the page of one order", () => {
     ).toHaveAttribute("href", "/admin/payments?order=o-1");
   });
 
+  it("links the buyer to the customer page", async () => {
+    vi.mocked(getStaffOrder).mockResolvedValue({
+      status: "ok",
+      order: mapOrder(
+        new Order({ id: "o-1", buyerId: "u-1", status: OrderStatus.PAID }),
+      ),
+    });
+    await open();
+    expect(screen.getByRole("link", { name: "u-1" })).toHaveAttribute(
+      "href",
+      "/admin/customers/u-1",
+    );
+  });
+
   it("calls nothing else when the order is refused", async () => {
     vi.mocked(getStaffOrder).mockResolvedValue({ status: "unavailable" });
     await open();

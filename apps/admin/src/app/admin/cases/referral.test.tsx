@@ -47,12 +47,12 @@ beforeEach(() => {
 });
 
 describe("/admin/cases?tab=referral", () => {
-  it("opens the waiting rewards by default and marks the tab", async () => {
+  it("opens the waiting rewards by default", async () => {
     await open({});
     expect(listHeldRewards).toHaveBeenCalledWith("HELD", "");
     expect(
-      screen.getByRole("link", { name: "Thưởng giới thiệu" }),
-    ).toHaveAttribute("aria-current", "page");
+      screen.getByRole("heading", { name: /giới thiệu/ }),
+    ).toBeInTheDocument();
   });
 
   it("passes a known status and cursor and replaces an unknown status", async () => {
@@ -73,13 +73,15 @@ describe("/admin/cases?tab=referral", () => {
     expect(listHeldRewards).not.toHaveBeenCalled();
   });
 
-  it("keeps the tabs when the read fails", async () => {
+  it("keeps the heading when the read fails", async () => {
     vi.mocked(listHeldRewards).mockResolvedValue({ status: "unavailable" });
     await open({});
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Không tải được danh sách thưởng giới thiệu. Vui lòng thử lại sau.",
     );
-    expect(screen.getByRole("link", { name: "Khiếu nại" })).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Thưởng giới thiệu" }),
+    ).toBeVisible();
   });
 
   it("sends an expired session to the login page", async () => {

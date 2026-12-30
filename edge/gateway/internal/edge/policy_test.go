@@ -137,7 +137,7 @@ func TestPolicy_GetSearchPerformanceAdminOnly(t *testing.T) {
 func TestRequireProcedureScope(t *testing.T) {
 	anon := resolvedPrincipal{id: "anonymous", ptype: "anonymous", scopes: []string{"listing.read"}}
 	buyer := resolvedPrincipal{id: "u-1", ptype: "user", scopes: []string{"listing.read", "engagement:write"}}
-	admin := resolvedPrincipal{id: "u-2", ptype: "user", scopes: []string{"listing.read", "admin", "promotion.admin", "voucher.edit", "campaign.view", "campaign.edit", "staff.manage", "shop.view", "shop.suspend", "eval.label", "eval.admin", "ai:use", "order.view", "return.view", "order.force_cancel", "cod_flag.view", "cod_flag.decide", "kyc.view", "kyc.open_document", "kyc.decide", "user.view", "user.set_status", "payout.view", "payout.decide", "refund.view", "refund.decide", "xu.view", "moderation.view", "moderation.decide", "report.view", "report.decide", "review.view", "review.hide"}}
+	admin := resolvedPrincipal{id: "u-2", ptype: "user", scopes: []string{"listing.read", "admin", "promotion.admin", "voucher.edit", "campaign.view", "campaign.edit", "staff.manage", "shop.view", "shop.suspend", "eval.label", "eval.admin", "ai:use", "order.view", "return.view", "order.force_cancel", "cod_flag.view", "cod_flag.decide", "kyc.view", "kyc.open_document", "kyc.decide", "user.view", "user.set_status", "payout.view", "payout.decide", "refund.view", "refund.decide", "xu.view", "moderation.view", "moderation.decide", "report.view", "report.decide", "review.view", "review.hide", "dispute.view", "dispute.decide"}}
 	service := resolvedPrincipal{id: "svc-order", ptype: "service", scopes: []string{"audit.write"}}
 
 	for proc := range adminProcedures {
@@ -228,6 +228,8 @@ func TestPromotionAndStaffPolicyEntries(t *testing.T) {
 		orderv1connect.OrderServiceResolveSellerCodFlagProcedure:             staffperm.CodFlagDecide,
 		listingv1connect.ListingServiceListModerationQueueProcedure:          staffperm.ModerationView,
 		listingv1connect.ListingServiceModerateListingProcedure:              staffperm.ModerationDecide,
+		engagementv1connect.EngagementServiceListDisputesProcedure:           staffperm.DisputeView,
+		engagementv1connect.EngagementServiceResolveDisputeProcedure:         staffperm.DisputeDecide,
 		engagementv1connect.EngagementServiceListReportsProcedure:            staffperm.ReportView,
 		engagementv1connect.EngagementServiceResolveReportProcedure:          staffperm.ReportDecide,
 		engagementv1connect.EngagementServiceListHiddenReviewsProcedure:      staffperm.ReviewView,

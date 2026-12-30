@@ -8,7 +8,12 @@ import {
 } from "@fe-platform/contract/platform/engagement/v1/engagement_pb";
 
 import { makeClients } from "./client.js";
-import { getDispute, listDisputes, resolveDispute } from "./disputes.js";
+import {
+  getDispute,
+  listDisputes,
+  listDisputesOfUser,
+  resolveDispute,
+} from "./disputes.js";
 
 vi.mock("./client.js", () => ({ makeClients: vi.fn() }));
 vi.mock("./session.js", () => ({
@@ -65,6 +70,19 @@ const reject = (code: Code) =>
   vi.fn().mockRejectedValue(new ConnectError(SECRET, code));
 
 beforeEach(() => vi.clearAllMocks());
+
+describe("listDisputesOfUser", () => {
+  it("asks for every status of one user", async () => {
+    const m = stub({
+      listDisputes: vi.fn().mockResolvedValue({ disputes: [], page: {} }),
+    });
+    await listDisputesOfUser("u-1");
+    const [req] = m.listDisputes.mock.calls[0];
+    expect(req.userId).toBe("u-1");
+    expect(req.status).toBe(DisputeStatus.UNSPECIFIED);
+    expect(req.page).toMatchObject({ cursor: "", pageSize: 20 });
+  });
+});
 
 describe("listDisputes", () => {
   it("listDisputes defaults to OPEN and page size 20 (Default list is OPEN, 20 per page)", async () => {

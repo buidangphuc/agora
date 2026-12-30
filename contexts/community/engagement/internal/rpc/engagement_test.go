@@ -13,6 +13,7 @@ import (
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 func TestEngagementHandler(t *testing.T) {
@@ -330,7 +331,7 @@ func TestEngagementHandler(t *testing.T) {
 		}
 
 		// Resolve dispute
-		adminCtx := principalCtxFrom(ctx, "admin_1", auth.TypeUser, "engagement:write", "admin")
+		adminCtx := principalCtxFrom(ctx, "admin_1", auth.TypeUser, "engagement:write", staffperm.DisputeDecide)
 
 		// Non-admin (buyer with engagement:write only) and anonymous cannot resolve
 		if _, err = h.ResolveDispute(ctx, &engagementv1.ResolveDisputeRequest{

@@ -31,6 +31,7 @@ type ListingDoc struct {
 	Price       int64  `json:"price"`
 	CategoryID  string `json:"category_id"`
 	SellerID    string `json:"seller_id"`
+	ShopID      string `json:"shop_id,omitempty"`
 	Version     int64  `json:"version"`
 	// Stock is Listing.stock from the event; nil when the doc holds none. It is
 	// written under its own stock_version guard (D2), never with the base fields.

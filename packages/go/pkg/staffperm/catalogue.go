@@ -9,6 +9,8 @@ const (
 	CampaignView     = "campaign.view"
 	CodFlagDecide    = "cod_flag.decide"
 	CodFlagView      = "cod_flag.view"
+	DisputeDecide    = "dispute.decide"
+	DisputeView      = "dispute.view"
 	KycDecide        = "kyc.decide"
 	KycOpenDocument  = "kyc.open_document"
 	KycView          = "kyc.view"
@@ -47,6 +49,7 @@ const (
 	AreaOrder      = "order"
 	AreaPromotion  = "promotion"
 	AreaShop       = "shop"
+	AreaSupport    = "support"
 	AreaSystem     = "system"
 	AreaUser       = "user"
 )
@@ -65,6 +68,8 @@ var catalogue = []Permission{
 	{Name: CampaignView, Area: AreaPromotion},
 	{Name: CodFlagDecide, Area: AreaOrder, View: CodFlagView},
 	{Name: CodFlagView, Area: AreaOrder},
+	{Name: DisputeDecide, Area: AreaSupport, Sensitive: true, View: DisputeView},
+	{Name: DisputeView, Area: AreaSupport},
 	{Name: KycDecide, Area: AreaKyc, View: KycView},
 	{Name: KycOpenDocument, Area: AreaKyc, Sensitive: true, View: KycView},
 	{Name: KycView, Area: AreaKyc},

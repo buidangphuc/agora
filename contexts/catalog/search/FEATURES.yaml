@@ -127,6 +127,42 @@ features:
         - "contexts/catalog/search/internal/index/facets_integration_test.go::TestIT_PriceFacetCountsFollowTheFilteredSet"
     notes: "The bucket counts are in the tests above; the e2e selects a bucket and checks the results, the URL and a second tab."
 
+  - id: search.shop-filter
+    title: "Search shop: Filter by shop"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change shop-on-orders-search."
+    entry_route: /search
+    services: [search, listing, gateway]
+    preconditions:
+      login: guest
+      data: Creates its own shops and listings through the gateway.
+    acceptance:
+      - "Search shop: Filter by shop"
+    tags: [shop, search]
+    status: automated
+    covered_by: "shop/shop_on_orders_search.feature::Search shop: Filter by shop"
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/index/shop_filter_test.go::TestSearchFiltersByShop"
+        - "contexts/catalog/search/internal/rpc/shop_filter_test.go::TestTheShopFilterIsAllowedAndOpensNoDrafts"
+
+  - id: search.shop-filter-no-drafts
+    title: "Search shop: The filter opens no draft"
+    persona: buyer
+    priority: P2
+    summary: "Scenario of change shop-on-orders-search."
+    entry_route: /search
+    services: [search]
+    acceptance:
+      - "Search shop: The filter opens no draft"
+    tags: [shop]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/rpc/shop_filter_test.go::TestTheShopFilterIsAllowedAndOpensNoDrafts"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
   - id: search.typed-unknown-filter-key
     title: "Typed values: An unknown filter key is refused"
     persona: buyer

@@ -206,6 +206,7 @@ func toDoc(l *listingv1.Listing, version int64) index.ListingDoc {
 		Price:       l.GetPrice(),
 		CategoryID:  l.GetCategoryId(),
 		SellerID:    l.GetSellerId(),
+		ShopID:      l.GetShopId(),
 		Version:     version,
 	}
 }

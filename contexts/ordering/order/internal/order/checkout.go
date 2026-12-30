@@ -167,6 +167,15 @@ type sellerGroup struct {
 	itemsSubtotal int64
 }
 
+func (g *sellerGroup) shopID() string {
+	for _, it := range g.items {
+		if it.ShopID != "" {
+			return it.ShopID
+		}
+	}
+	return ""
+}
+
 // groupBySeller splits items by seller (multi-vendor), sorted by seller id so a
 // checkout is deterministic, with one pre-generated order id per group.
 func groupBySeller(items []store.CartItem) []*sellerGroup {
@@ -434,6 +443,7 @@ func (s *OrderService) ordersToPlace(c *checkoutState) []store.PlacedOrder {
 				ID:              g.orderID,
 				BuyerID:         c.buyerID,
 				SellerID:        g.sellerID,
+				ShopID:          g.shopID(),
 				Status:          store.OrderStatusPending,
 				TotalAmount:     qg.totalAmount,
 				ItemsSubtotal:   g.itemsSubtotal,

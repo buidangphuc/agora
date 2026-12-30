@@ -27,4 +27,4 @@
 #### Scenario: Admin referral review: The page needs the admin scope and survives a failed read
 - **WHEN** a signed-in user without `admin` opens the tab, and an admin opens it while the read fails
 - **THEN** the first gets the 403 screen without a call, and the second the tabs with an error text
-- **VERIFIED BY**: `apps/admin/src/app/admin/cases/referral.test.tsx` `refuses a user without the admin scope`, `apps/admin/src/app/admin/cases/referral.test.tsx` `keeps the tabs when the read fails`
+- **VERIFIED BY**: `apps/admin/src/app/admin/cases/referral.test.tsx` `refuses a user without the admin scope`, `apps/admin/src/app/admin/cases/referral.test.tsx` `keeps the heading when the read fails`

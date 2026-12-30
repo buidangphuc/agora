@@ -467,6 +467,8 @@ message Listing {
   // Moderation outcome; server-owned and ignored on writes. Unset until a
   // decision, screen or hold exists.
   ModerationInfo moderation = 12;
+  // Shop that sells the listing. server-owned: ignored on writes.
+  string shop_id = 13;
 }
 
 enum ListingStatus {

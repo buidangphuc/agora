@@ -8,6 +8,7 @@ import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
 import { Link } from "@fe-platform/ui/adapters/Link";
 
 import { formatPrice } from "@/components/ui/format";
+import { customerHref } from "@/domain/customer";
 import { paymentsHref } from "@/features/finance/domain/financeParams";
 import type { OrderSagaStep } from "@/lib/gateway/orders";
 
@@ -84,7 +85,13 @@ export function OrderDetailView({
               label: "Trạng thái",
               children: orderStatusLabel(status),
             },
-            { key: "buyer", label: "Người mua", children: order.buyerId },
+            {
+              key: "buyer",
+              label: "Người mua",
+              children: (
+                <Link href={customerHref(order.buyerId)}>{order.buyerId}</Link>
+              ),
+            },
             { key: "seller", label: "Người bán", children: order.sellerId },
             { key: "created", label: "Đặt lúc", children: order.createdAt },
             {

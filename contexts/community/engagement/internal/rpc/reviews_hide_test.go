@@ -22,6 +22,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
@@ -149,6 +150,7 @@ func (f *reviewFixture) stillVisible(ctx context.Context, t *testing.T, id strin
 
 func adminCtxAs(id string) context.Context {
 	scopes := append(append([]string{}, userScopes...), "admin")
+	scopes = append(scopes, staffperm.DisputeView, staffperm.DisputeDecide)
 	return principalCtx(id, auth.TypeUser, append(scopes, reportAndReviewNames...)...)
 }
 

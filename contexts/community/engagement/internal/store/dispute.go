@@ -62,6 +62,7 @@ type DisputeRepository interface {
 	ResolveWithEvent(ctx context.Context, d Dispute, prev DisputeStatus, fact proto.Message) (Dispute, error)
 	ListByOrder(ctx context.Context, orderID string) ([]Dispute, error)
 	ListByStatus(ctx context.Context, status DisputeStatus, pageSize int, cursor string) ([]Dispute, string, error)
+	ListByUser(ctx context.Context, userID string, status DisputeStatus, pageSize int, cursor string) ([]Dispute, string, error)
 }
 
 func EncodeDisputeCursor(d Dispute) string {
@@ -236,21 +237,50 @@ func (r *PostgresDisputeRepository) ListByOrder(ctx context.Context, orderID str
 }
 
 func (r *PostgresDisputeRepository) ListByStatus(ctx context.Context, status DisputeStatus, pageSize int, cursor string) ([]Dispute, string, error) {
-	size := pagination.Clamp(pageSize, DefaultDisputePageSize, MaxDisputePageSize)
-	var curAt *time.Time
-	curID := ""
-	if cursor != "" {
-		at, id, err := DecodeDisputeCursor(cursor)
-		if err != nil {
-			return nil, "", err
-		}
-		curAt, curID = &at, id
+	size, curAt, curID, err := disputePage(pageSize, cursor)
+	if err != nil {
+		return nil, "", err
 	}
 	const query = `SELECT ` + disputeColumns + ` FROM disputes
 		WHERE ($1 = '' OR status = $1)
 		  AND ($2::timestamptz IS NULL OR (created_at, id) > ($2, $3))
 		ORDER BY created_at, id LIMIT $4`
-	rows, err := r.pool.Query(ctx, query, string(status), curAt, curID, size+1)
+	return r.disputes(ctx, size, query, string(status), curAt, curID, size+1)
+}
+
+func (r *PostgresDisputeRepository) ListByUser(ctx context.Context, userID string, status DisputeStatus, pageSize int, cursor string) ([]Dispute, string, error) {
+	size, curAt, curID, err := disputePage(pageSize, cursor)
+	if err != nil {
+		return nil, "", err
+	}
+	query, args := UserDisputesQuery(userID, status, curAt, curID, size+1)
+	return r.disputes(ctx, size, query, args...)
+}
+
+// UserDisputesQuery is the query of ListByUser, exported for the test of its plan.
+func UserDisputesQuery(userID string, status DisputeStatus, curAt *time.Time, curID string, limit int) (string, []any) {
+	const query = `SELECT ` + disputeColumns + ` FROM disputes
+		WHERE (claimant_id = $1 OR defendant_id = $1)
+		  AND ($2 = '' OR status = $2)
+		  AND ($3::timestamptz IS NULL OR (created_at, id) < ($3, $4))
+		ORDER BY created_at DESC, id DESC LIMIT $5`
+	return query, []any{userID, string(status), curAt, curID, limit}
+}
+
+func disputePage(pageSize int, cursor string) (int, *time.Time, string, error) {
+	size := pagination.Clamp(pageSize, DefaultDisputePageSize, MaxDisputePageSize)
+	if cursor == "" {
+		return size, nil, "", nil
+	}
+	at, id, err := DecodeDisputeCursor(cursor)
+	if err != nil {
+		return 0, nil, "", err
+	}
+	return size, &at, id, nil
+}
+
+func (r *PostgresDisputeRepository) disputes(ctx context.Context, size int, query string, args ...any) ([]Dispute, string, error) {
+	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
 		return nil, "", fmt.Errorf("list disputes: %w", err)
 	}

@@ -1,7 +1,9 @@
 package storetest
 
 import (
+	"cmp"
 	"context"
+	"slices"
 	"sort"
 	"sync"
 	"time"
@@ -130,6 +132,14 @@ func (r *FakeDisputeRepository) ListByOrder(_ context.Context, orderID string) (
 }
 
 func (r *FakeDisputeRepository) ListByStatus(_ context.Context, status store.DisputeStatus, pageSize int, cursor string) ([]store.Dispute, string, error) {
+	return r.list("", status, pageSize, cursor)
+}
+
+func (r *FakeDisputeRepository) ListByUser(_ context.Context, userID string, status store.DisputeStatus, pageSize int, cursor string) ([]store.Dispute, string, error) {
+	return r.list(userID, status, pageSize, cursor)
+}
+
+func (r *FakeDisputeRepository) list(userID string, status store.DisputeStatus, pageSize int, cursor string) ([]store.Dispute, string, error) {
 	size := pagination.Clamp(pageSize, store.DefaultDisputePageSize, store.MaxDisputePageSize)
 	var curAt time.Time
 	curID := ""
@@ -144,25 +154,25 @@ func (r *FakeDisputeRepository) ListByStatus(_ context.Context, status store.Dis
 	r.mu.RLock()
 	all := make([]store.Dispute, 0, len(r.data))
 	for _, d := range r.data {
-		if status == "" || d.Status == status {
+		if (status == "" || d.Status == status) && (userID == "" || d.ClaimantID == userID || d.DefendantID == userID) {
 			all = append(all, d)
 		}
 	}
 	r.mu.RUnlock()
-	sort.Slice(all, func(i, j int) bool {
-		if !all[i].CreatedAt.Equal(all[j].CreatedAt) {
-			return all[i].CreatedAt.Before(all[j].CreatedAt)
+	compare := func(a, b store.Dispute) int {
+		c := cmp.Or(a.CreatedAt.Truncate(time.Microsecond).Compare(b.CreatedAt.Truncate(time.Microsecond)), cmp.Compare(a.ID, b.ID))
+		if userID != "" {
+			return -c
 		}
-		return all[i].ID < all[j].ID
-	})
+		return c
+	}
+	slices.SortFunc(all, compare)
+	last := store.Dispute{ID: curID, CreatedAt: curAt}
 
 	out := make([]store.Dispute, 0, size+1)
 	for _, d := range all {
-		if cursor != "" {
-			at := d.CreatedAt.Truncate(time.Microsecond)
-			if at.Before(curAt) || (at.Equal(curAt) && d.ID <= curID) {
-				continue
-			}
+		if cursor != "" && compare(d, last) <= 0 {
+			continue
 		}
 		out = append(out, d)
 		if len(out) > size {

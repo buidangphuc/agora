@@ -174,6 +174,7 @@ func (s *CartService) AddBundleToCart(ctx context.Context, userID, bundleID stri
 			Title:     l.GetTitle(),
 			ImageURL:  imageURL,
 			SellerID:  l.GetSellerId(),
+			ShopID:    l.GetShopId(),
 			BundleID:  bundleID,
 		}
 	}

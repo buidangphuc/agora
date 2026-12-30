@@ -155,6 +155,7 @@ func toWireCart(userID string, items []store.CartItem, subtotal int64) *orderv1.
 			VariantName: it.VariantName,
 			ImageUrl:    it.ImageURL,
 			SellerId:    it.SellerID,
+			ShopId:      it.ShopID,
 
 			BundleId:       it.BundleID,
 			BundleDiscount: it.BundleDiscount,

@@ -13,6 +13,7 @@ import (
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 func (h *Handler) CreateDispute(
@@ -83,8 +84,11 @@ func (h *Handler) GetDispute(
 	if err != nil {
 		return nil, err
 	}
-	if err := requireScopes(ctx, "engagement:read"); err != nil {
-		return nil, err
+	staff := requireStaff(ctx, staffperm.DisputeView) == nil
+	if !staff {
+		if err := requireScopes(ctx, "engagement:read"); err != nil {
+			return nil, err
+		}
 	}
 	if req.GetDisputeId() == "" {
 		return nil, status.Error(codes.InvalidArgument, "dispute_id is required")
@@ -94,7 +98,7 @@ func (h *Handler) GetDispute(
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
-	if caller.ID != disp.ClaimantID && caller.ID != disp.DefendantID && !isAdmin(ctx) {
+	if caller.ID != disp.ClaimantID && caller.ID != disp.DefendantID && !staff {
 		return nil, status.Error(codes.NotFound, "dispute not found")
 	}
 
@@ -106,7 +110,7 @@ func (h *Handler) GetDispute(
 func (h *Handler) ResolveDispute(
 	ctx context.Context, req *engagementv1.ResolveDisputeRequest,
 ) (*engagementv1.ResolveDisputeResponse, error) {
-	if err := requireScopes(ctx, "admin"); err != nil {
+	if err := requireStaff(ctx, staffperm.DisputeDecide); err != nil {
 		return nil, err
 	}
 	if req.GetDisputeId() == "" {
@@ -135,13 +139,16 @@ func (h *Handler) ListOrderDisputes(
 	if err != nil {
 		return nil, err
 	}
-	if err := requireScopes(ctx, "engagement:read"); err != nil {
-		return nil, err
+	staff := requireStaff(ctx, staffperm.DisputeView) == nil
+	if !staff {
+		if err := requireScopes(ctx, "engagement:read"); err != nil {
+			return nil, err
+		}
 	}
 	if req.GetOrderId() == "" {
 		return nil, status.Error(codes.InvalidArgument, "order_id is required")
 	}
-	if !isAdmin(ctx) {
+	if !staff {
 		buyerID, sellerID, oerr := h.orders.GetOrderParties(ctx, req.GetOrderId())
 		if oerr != nil && !errors.Is(oerr, upstream.ErrOrderNotFound) {
 			return nil, status.Error(codes.Unavailable, "order verification unavailable")
@@ -164,10 +171,10 @@ func (h *Handler) ListOrderDisputes(
 func (h *Handler) ListDisputes(
 	ctx context.Context, req *engagementv1.ListDisputesRequest,
 ) (*engagementv1.ListDisputesResponse, error) {
-	if err := requireScopes(ctx, "admin"); err != nil {
+	if err := requireStaff(ctx, staffperm.DisputeView); err != nil {
 		return nil, err
 	}
-	ds, next, err := h.disputeSvc.ListDisputes(ctx, toDomainDisputeStatus(req.GetStatus()), int(req.GetPage().GetPageSize()), req.GetPage().GetCursor())
+	ds, next, err := h.disputeSvc.ListDisputes(ctx, req.GetUserId(), toDomainDisputeStatus(req.GetStatus()), int(req.GetPage().GetPageSize()), req.GetPage().GetCursor())
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}

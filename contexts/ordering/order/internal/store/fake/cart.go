@@ -47,6 +47,7 @@ func (r *InMemoryCartRepository) AddItem(ctx context.Context, item store.CartIte
 			existing.VariantName = item.VariantName
 			existing.ImageURL = item.ImageURL
 			existing.SellerID = item.SellerID
+			existing.ShopID = item.ShopID
 			r.items[id] = existing
 			found = true
 			break

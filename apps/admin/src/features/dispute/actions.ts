@@ -17,7 +17,7 @@ const AUDIT_ERROR =
   "Hệ thống kiểm toán tạm thời không khả dụng. Chưa có thay đổi nào được lưu.";
 const TIMEOUT_ERROR =
   "Chưa rõ thao tác đã được lưu hay chưa. Vui lòng tải lại trang để xem trạng thái hiện tại.";
-const ADMIN_ONLY_ERROR = "Bạn không có quyền thực hiện thao tác này.";
+const NO_PERMISSION_ERROR = "Bạn không có quyền thực hiện thao tác này.";
 
 export async function resolveDisputeAction(input: {
   disputeId: string;
@@ -25,9 +25,9 @@ export async function resolveDisputeAction(input: {
   resolution: string;
   ruling?: Exclude<DisputeRulingName, "">;
 }): Promise<ActionResult<ViewDispute>> {
-  const { principal, allowed } = requirePermission("admin");
-  if (!principal) return redirectGuestToLogin("/admin/cases");
-  if (!allowed) return fail(ADMIN_ONLY_ERROR);
+  const { principal, allowed } = requirePermission("dispute.decide");
+  if (!principal) return redirectGuestToLogin("/admin/disputes");
+  if (!allowed) return fail(NO_PERMISSION_ERROR);
 
   let res: Awaited<ReturnType<typeof resolveDispute>>;
   try {
@@ -37,15 +37,15 @@ export async function resolveDisputeAction(input: {
   }
   switch (res.status) {
     case "ok":
-      revalidatePath("/admin/cases");
+      revalidatePath("/admin/disputes");
       return ok(res.dispute);
     case "timeout":
-      revalidatePath("/admin/cases");
+      revalidatePath("/admin/disputes");
       return fail(TIMEOUT_ERROR);
     case "unavailable":
       return fail(AUDIT_ERROR);
     case "unauthenticated":
-      return redirectGuestToLogin("/admin/cases");
+      return redirectGuestToLogin("/admin/disputes");
     default:
       return fail(TRANSITION_ERROR);
   }

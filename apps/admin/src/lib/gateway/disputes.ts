@@ -41,7 +41,7 @@ export type ListDisputesResult =
   | { status: "ok"; disputes: ViewDispute[]; nextCursor: string }
   | { status: "unauthenticated" | "forbidden" | "unavailable" };
 
-export async function listDisputes(
+export function listDisputes(
   status: string | undefined,
   cursor: string,
 ): Promise<ListDisputesResult> {
@@ -49,10 +49,25 @@ export async function listDisputes(
     status !== undefined && Object.hasOwn(STATUS_BY_NAME, status)
       ? STATUS_BY_NAME[status as DisputeStatusName]
       : DisputeStatus.OPEN;
+  return fetchDisputes(wanted, cursor, "");
+}
+
+export function listDisputesOfUser(
+  userId: string,
+): Promise<ListDisputesResult> {
+  return fetchDisputes(DisputeStatus.UNSPECIFIED, "", userId);
+}
+
+async function fetchDisputes(
+  status: DisputeStatus,
+  cursor: string,
+  userId: string,
+): Promise<ListDisputesResult> {
   try {
     const res = await makeClients(getToken()).engagement.listDisputes(
       new ListDisputesRequest({
-        status: wanted,
+        status,
+        userId,
         page: new PageRequest({ cursor, pageSize: PAGE_SIZE }),
       }),
       { timeoutMs: TIMEOUT_MS },
