@@ -462,7 +462,10 @@ func TestAMemberBecomesAnOwner(t *testing.T) {
 		t.Errorf("response = %v", resp)
 	}
 	scopes := tokenScopes(t, e.login(t, phone, created.GetOneTimePassword()).Token)
-	for _, want := range append(staffperm.All(), "admin") {
+	if slices.Contains(scopes, "admin") {
+		t.Errorf("token has the old scope admin")
+	}
+	for _, want := range staffperm.All() {
 		if !slices.Contains(scopes, want) {
 			t.Errorf("token lacks %s", want)
 		}

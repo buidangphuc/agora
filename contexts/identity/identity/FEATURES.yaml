@@ -998,48 +998,6 @@ features:
         - "contexts/identity/identity/cmd/server/dev_signing_key_test.go::TestServerExitsNonZeroOnDevSigningKey"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: auth.ar2-admin-token-carries-order-admin
-    title: "An admin token carries order.admin"
-    persona: admin
-    priority: P0
-    summary: "An admin token carries order.admin (authz-residuals-2)."
-    entry_route: /
-    services: [gateway, identity]
-    preconditions:
-      login: admin
-    api:
-      exercised: [identity.v1.AuthService.Login]
-    acceptance:
-      - "When the seeded admin logs in through the gateway"
-      - "Then the token's scopes include `admin` and `order.admin`"
-    tags: [security]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/identity/identity/internal/authz/scopes_test.go::TestAdminTokenScopesIncludeAllAdminMarkers"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: auth.ar2-buyer-seller-no-order-admin
-    title: "Buyer and seller tokens carry no order.admin"
-    persona: buyer
-    priority: P0
-    summary: "Buyer and seller tokens carry no order.admin (authz-residuals-2)."
-    entry_route: /
-    services: [gateway, identity]
-    preconditions:
-      login: buyer
-    api:
-      exercised: [identity.v1.AuthService.Register]
-    acceptance:
-      - "When a buyer and a seller each log in through the gateway"
-      - "Then neither token's scopes include `order.admin` or `admin`"
-    tags: [security]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/identity/identity/internal/authz/scopes_test.go::TestOrderAdminIsAdminOnly"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   # identity-session-refresh
   - id: auth.session-refresh-login-returns-a-refresh-token
     title: "Login returns a refresh token"
@@ -2882,7 +2840,7 @@ features:
     entry_route: /admin/cockpit
     services: [identity]
     acceptance:
-      - "When an admin asks for 0, 1, 26, 27 and -1 weeks"
+      - "When a member with `insight.view` asks for 0, 1, 26, 27 and -1 weeks"
       - "Then the first three return 12, 1 and 26 weeks and the last two fail `INVALID_ARGUMENT`"
     tags: [account-numbers, admin]
     status: not-testable
@@ -5862,42 +5820,6 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   # promotion-admin-scope
-  - id: auth.pas-an-admin-token-carries-promotion-admin
-    title: "An admin token carries promotion.admin"
-    persona: admin
-    priority: P0
-    summary: "An admin token carries promotion.admin (promotion-admin-scope)."
-    entry_route: /
-    services: [gateway, identity]
-    api:
-      exercised: [identity.v1.AuthService.Login]
-    acceptance:
-      - "When the seeded admin logs in through the gateway"
-      - "Then the token's scopes include `admin` and `promotion.admin`"
-    tags: [security, auth]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/identity/identity/internal/authz/scopes_test.go::TestAdminTokenScopesIncludeAllAdminMarkers"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-  - id: auth.pas-buyer-and-seller-tokens-never-carry-promotion-admin
-    title: "Buyer and seller tokens never carry promotion.admin"
-    persona: buyer
-    priority: P0
-    summary: "Buyer and seller tokens never carry promotion.admin (promotion-admin-scope)."
-    entry_route: /
-    services: [gateway, identity]
-    api:
-      exercised: [identity.v1.AuthService.Login]
-    acceptance:
-      - "When a buyer and a seller each log in through the gateway"
-      - "Then neither token carries the `promotion.admin` scope or the `admin` scope"
-    tags: [security, auth]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/identity/identity/internal/authz/scopes_test.go::TestPromotionAdminIsAdminOnly"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   # identity-user-registered (planned until the implementation is merged and the stack run is green)
   - id: auth.q7-register-well-formed-code
@@ -9340,7 +9262,7 @@ features:
       login: admin
     acceptance:
       - "When a member becomes an owner and signs in again"
-      - "Then the token has the whole catalogue and `admin`, and the list shows both owners"
+      - "Then the token has the whole catalogue, and the list shows both owners"
     tags: [staff]
     status: not-testable
     tests:
@@ -11327,3 +11249,79 @@ features:
       integration:
         - "contexts/identity/identity/internal/rpc/staff_roles_test.go::TestAnAccountThatShopsKeepsItsOwnerRole"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity.admin-scope-removal-old-scopes-the-owners-token
+    title: "Old scopes: The owner's token"
+    persona: admin
+    priority: P0
+    summary: "Old scopes: The owner's token (change admin-scope-removal)"
+    entry_route: /admin/staff
+    services: [identity]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the owner signs in"
+      - "Then the token has every permission of the catalogue and none of `admin`, `order.admin` and `promotion.admin`"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/authz/old_scopes_test.go::TestNoRoleHoldsAnOldScope"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity.admin-scope-removal-a-decision-needs-its-view
+    title: "Remaining rights: A decision needs its view"
+    persona: admin
+    priority: P1
+    summary: "Remaining rights: A decision needs its view (change admin-scope-removal)"
+    entry_route: /admin/staff/groups
+    services: [identity]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the owner saves a group with `referral.decide` and without `referral.view`"
+      - "Then the call is refused and no group is stored"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/staff_remaining_rights_test.go::TestReferralDecideNeedsItsView"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity.admin-scope-removal-create-labeler-needs-staff-manage
+    title: "AI quality rights: A labeler account needs staff.manage"
+    persona: admin
+    priority: P0
+    summary: "AI quality rights: A labeler account needs staff.manage (change admin-scope-removal)"
+    entry_route: /admin/eval/labelers
+    services: [identity]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member with `eval.admin` and `eval.label` calls `CreateLabeler`"
+      - "Then the call is refused with `PERMISSION_DENIED` and no account is created"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/staff_remaining_rights_test.go::TestCreateLabelerNeedsStaffManage"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity.old-scopes-no-gate-names-them-again
+    title: "Old scopes: No gate names them again"
+    persona: admin
+    priority: P1
+    summary: "Old scopes: No gate names them again (change admin-scope-removal)"
+    entry_route: /login
+    services: [identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the source of the services, the gateway and the apps is searched for a gate on an old scope"
+      - "Then only the REST routes of `ai` are found, and a new gate fails the repository checks with its file and line"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_old_scopes.py::test_no_gate_names_an_old_scope"
+    notes: "VERIFIED BY the test above; no e2e scenario."

@@ -20,6 +20,9 @@ func TestStaffPermissionsClashWithNoOtherScope(t *testing.T) {
 		others = append(others, so.scope)
 	}
 	for _, name := range staffperm.All() {
+		if name == staffperm.EvalLabel {
+			continue
+		}
 		if slices.Contains(others, name) {
 			t.Errorf("%s is in the catalogue and is another scope", name)
 		}
@@ -30,7 +33,7 @@ func TestStaffPermissionsClashWithNoOtherScope(t *testing.T) {
 }
 
 func TestTheOwnerHoldsTheWholeCatalogue(t *testing.T) {
-	before := []string{"listing.read", "listing.write", "search:read", "search:write", "engagement:read", "engagement:write", "recommendations:read", "ai:use", "admin", "order.admin", "promotion.admin", "eval.label", "eval.admin", "shop.read", "shop.write"}
+	before := []string{"listing.read", "listing.write", "search:read", "search:write", "engagement:read", "engagement:write", "recommendations:read", "ai:use", "shop.read", "shop.write"}
 	got := authz.ScopesForUser([]string{authz.RoleAdmin}, "active", nil)
 	want := append(slices.Clone(before), staffperm.All()...)
 	if !slices.Equal(sortedScopes(got), sortedScopes(want)) {

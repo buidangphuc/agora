@@ -347,10 +347,10 @@ func TestRunSeedsAdminOnce(t *testing.T) {
 	}
 	var admin bool
 	for _, sc := range res.GetResult().GetPrincipal().GetScopes() {
-		admin = admin || sc == "admin"
+		admin = admin || sc == "staff.manage"
 	}
 	if !admin {
-		t.Errorf("scopes = %v, want admin", res.GetResult().GetPrincipal().GetScopes())
+		t.Errorf("scopes = %v, want the owner's", res.GetResult().GetPrincipal().GetScopes())
 	}
 }
 

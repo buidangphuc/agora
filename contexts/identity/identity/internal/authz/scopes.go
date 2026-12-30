@@ -19,9 +19,8 @@ const (
 
 // roleScopes is the role → scopes table. Scopes match what services enforce via
 // RequireScopes (listing.read/write, search:read/write, engagement:read/write,
-// recommendations:read, ai:use, shop.read/write) plus the `admin` marker, `order.admin` (the order service admin overrides and
-// ForceFailSaga) and `promotion.admin` (the promotion service admin-only voucher and campaign RPCs and the admin
-// branch of its mixed RPCs; the gateway service edge policy), all granted to the admin role only.
+// recommendations:read, ai:use, shop.read/write). The admin role also holds the whole staff catalogue
+// (packages/go/pkg/staffperm); the labeler role holds eval.label of it.
 // recommendations:read and ai:use are the ai gates (gateway-and-ai-hardening D7,
 // order-domain-correctness); they are not in the gateway's public (anonymous) scope set.
 //
@@ -42,7 +41,7 @@ const (
 //
 // See TestServiceOnlyScopesGrantedToNoRole.
 var roleScopes = map[string][]string{
-	RoleAdmin:   append([]string{"listing.read", "listing.write", "search:read", "search:write", "engagement:read", "engagement:write", "recommendations:read", "ai:use", "admin", "order.admin", "promotion.admin", "eval.label", "eval.admin", "shop.read", "shop.write"}, staffperm.All()...),
+	RoleAdmin:   append([]string{"listing.read", "listing.write", "search:read", "search:write", "engagement:read", "engagement:write", "recommendations:read", "ai:use", "shop.read", "shop.write"}, staffperm.All()...),
 	RoleStaff:   {"listing.read", "search:read", "shop.read"},
 	RoleLabeler: {"eval.label"},
 	RoleSeller:  {"listing.read", "listing.write", "shop.read", "shop.write", "search:read", "search:write", "engagement:read", "engagement:write", "recommendations:read", "ai:use"},
