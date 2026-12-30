@@ -15,7 +15,7 @@ beforeEach(() => {
   vi.mocked(getPrincipal).mockReturnValue({
     id: "u1",
     name: "root",
-    scopes: ["admin"],
+    scopes: ["insight.view"],
   } as never);
 });
 

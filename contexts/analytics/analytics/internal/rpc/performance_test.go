@@ -190,7 +190,7 @@ func (s *stubPerf) RecommendationPerformance(_ context.Context, since, until tim
 
 func TestGetRecommendationPerformance(t *testing.T) {
 	now := time.Date(2026, 9, 1, 12, 0, 0, 0, time.UTC)
-	admin := asPrincipal("admin-1", "user", "admin")
+	admin := asPrincipal("admin-1", "user", "insight.view")
 	stub := &stubPerf{rows: []query.PerformanceRow{
 		{PlacementID: "cart", ModelVersion: "M", Impressions: 3, ItemImpressions: 10, Clicks: 4, AddToCarts: 1, Purchases: 3, MatureClicks: 2, MaturePurchases: 1},
 		{PlacementID: "cart", ModelVersion: "serving-fallback/serving-fallback/similarity/none", Impressions: 1, ItemImpressions: 4},
@@ -218,7 +218,7 @@ func TestGetRecommendationPerformance(t *testing.T) {
 }
 
 func TestGetRecommendationPerformance_Bounds(t *testing.T) {
-	admin := asPrincipal("admin-1", "user", "admin")
+	admin := asPrincipal("admin-1", "user", "insight.view")
 	svc := mustHandler(&stubPerf{})
 	for hours, want := range map[uint32]codes.Code{0: codes.OK, 1: codes.OK, 168: codes.OK, 169: codes.InvalidArgument, 100000: codes.InvalidArgument} {
 		_, err := svc.GetRecommendationPerformance(admin, &analyticsv1.GetRecommendationPerformanceRequest{WindowHours: hours})
@@ -239,13 +239,13 @@ func TestGetRecommendationPerformance_AccessAndErrors(t *testing.T) {
 		"anonymous":             {asPrincipal("anonymous", "anonymous", "catalog.read"), codes.Unauthenticated},
 		"buyer":                 {asPrincipal("b-1", "user", "buyer"), codes.PermissionDenied},
 		"service without admin": {asPrincipal("svc-x", "service", "order.read"), codes.PermissionDenied},
-		"admin":                 {asPrincipal("admin-1", "user", "admin"), codes.OK},
+		"admin":                 {asPrincipal("admin-1", "user", "insight.view"), codes.OK},
 	} {
 		if _, err := svc.GetRecommendationPerformance(c.ctx, req); status.Code(err) != c.want {
 			t.Errorf("%s: code = %v, want %v", name, status.Code(err), c.want)
 		}
 	}
-	admin := asPrincipal("admin-1", "user", "admin")
+	admin := asPrincipal("admin-1", "user", "insight.view")
 	if _, err := mustHandler(&stubPerf{err: errors.New("boom")}).GetRecommendationPerformance(admin, req); status.Code(err) != codes.Internal {
 		t.Errorf("repo error: code = %v, want Internal", status.Code(err))
 	}

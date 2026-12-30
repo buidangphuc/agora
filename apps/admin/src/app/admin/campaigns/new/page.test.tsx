@@ -22,7 +22,7 @@ beforeEach(() => {
   vi.mocked(getPrincipal).mockReturnValue({
     id: "u-admin",
     name: "Admin",
-    scopes: ["admin", "promotion.admin", "campaign.view", "campaign.edit"],
+    scopes: ["campaign.view", "campaign.edit"],
   });
   vi.mocked(getToken).mockReturnValue("tok");
 });
@@ -48,7 +48,7 @@ describe("NewCampaignPage", () => {
       scopes: ["order.read"],
     });
     render(await NewCampaignPage());
-    expect(screen.getByText("Cần tài khoản Quản trị")).toBeInTheDocument();
+    expect(screen.getByText("Không có quyền")).toBeInTheDocument();
     expect(screen.queryByTestId("campaign-form")).toBeNull();
   });
 
@@ -59,7 +59,7 @@ describe("NewCampaignPage", () => {
       scopes: ["admin"],
     });
     render(await NewCampaignPage());
-    expect(screen.getByText("Cần tài khoản Quản trị")).toBeInTheDocument();
+    expect(screen.getByText("Không có quyền")).toBeInTheDocument();
     expect(screen.queryByTestId("campaign-form")).toBeNull();
   });
 

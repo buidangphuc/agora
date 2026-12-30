@@ -24,12 +24,16 @@ export function Cockpit({
   linkReports,
   linkUsers,
   linkDisputes,
+  linkAudit,
+  linkReferrals,
 }: {
   initial: CockpitData | null;
   linkListings: boolean;
   linkReports: boolean;
   linkUsers: boolean;
   linkDisputes?: boolean;
+  linkAudit?: boolean;
+  linkReferrals?: boolean;
 }) {
   const [data, setData] = useState<CockpitData | null>(initial);
   const [status, setStatus] = useState<CockpitStatus>(
@@ -77,6 +81,8 @@ export function Cockpit({
       linkReports={linkReports}
       linkUsers={linkUsers}
       linkDisputes={linkDisputes}
+      linkAudit={linkAudit}
+      linkReferrals={linkReferrals}
     />
   );
 }

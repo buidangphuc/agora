@@ -49,7 +49,7 @@ func (a *auditLog) WriteAuditEvent(_ context.Context, ev auditx.Event) error {
 }
 
 func adminCtx() context.Context {
-	return auth.WithPrincipal(context.Background(), auth.Principal{ID: "admin-1", Type: auth.TypeUser, Scopes: []string{"admin"}})
+	return auth.WithPrincipal(context.Background(), auth.Principal{ID: "admin-1", Type: auth.TypeUser, Scopes: []string{"referral.view", "referral.decide"}})
 }
 
 func reviewHandler(t *testing.T, log *auditLog, held int) (*rpc.Handler, *fake.InMemoryReferralRepo) {

@@ -113,7 +113,7 @@ func TestReferralReviewNeedsTheAdminScope(t *testing.T) {
 func TestReferralReviewForwardsTheAdminPrincipalOnce(t *testing.T) {
 	up := &reviewUpstream{}
 	call, f := reviewEdge(t, up)
-	admin := f.token(t, "admin")
+	admin := f.token(t, "referral.view", "referral.decide")
 	if code, body := call(listHeldPath, listHeldBody, admin); code != http.StatusOK || !strings.Contains(body, "rwd-1") {
 		t.Fatalf("ListHeldRewards = %d %s, want 200 with the reward", code, body)
 	}

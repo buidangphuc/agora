@@ -15,7 +15,7 @@ func fallbackShare(t *testing.T, modelVersions ...string) float64 {
 	for _, v := range modelVersions {
 		stub.rows = append(stub.rows, query.PerformanceRow{PlacementID: "home_feed", ModelVersion: v, Impressions: 1})
 	}
-	resp, err := mustHandler(stub).GetRecommendationPerformance(asPrincipal("admin-1", "user", "admin"), &analyticsv1.GetRecommendationPerformanceRequest{})
+	resp, err := mustHandler(stub).GetRecommendationPerformance(asPrincipal("admin-1", "user", "insight.view"), &analyticsv1.GetRecommendationPerformanceRequest{})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -70,7 +70,7 @@ func TestCockpitAnswerIsTheOneTheAdminAppReads(t *testing.T) {
 		"degraded": f.handler(edge.CockpitConfig{}, nil),
 	} {
 		t.Run(name, func(t *testing.T) {
-			w := f.get(h, "Bearer "+f.token(t, "admin"))
+			w := f.get(h, "Bearer "+f.token(t, "insight.view"))
 			var got map[string]any
 			if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil {
 				t.Fatal(err)

@@ -104,32 +104,37 @@ const COLUMNS: TableColumn<HeldRewardRow>[] = [
 const columnsFor = (
   status: HeldRewardStatus,
   linkUsers: boolean,
-): TableColumn<HeldRewardRow>[] => [
-  ...userColumns(linkUsers),
-  ...COLUMNS,
-  status === "HELD"
-    ? {
-        key: "actions",
-        title: "Thao tác",
-        render: (r) => <ReferralRewardControls rewardId={r.id} />,
-      }
-    : {
-        key: "decision",
-        title: "Quyết định",
-        render: (r) => <Decision reward={r} />,
-      },
-];
+  canDecide: boolean,
+): TableColumn<HeldRewardRow>[] => {
+  const columns = [...userColumns(linkUsers), ...COLUMNS];
+  if (status !== "HELD") {
+    columns.push({
+      key: "decision",
+      title: "Quyết định",
+      render: (r) => <Decision reward={r} />,
+    });
+  } else if (canDecide) {
+    columns.push({
+      key: "actions",
+      title: "Thao tác",
+      render: (r) => <ReferralRewardControls rewardId={r.id} />,
+    });
+  }
+  return columns;
+};
 
 export function ReferralRewardsView({
   rows,
   nextCursor,
   status,
   linkUsers,
+  canDecide,
 }: {
   rows: HeldRewardRow[];
   nextCursor: string;
   status: HeldRewardStatus;
   linkUsers: boolean;
+  canDecide: boolean;
 }) {
   return (
     <div className="mx-auto max-w-6xl space-y-4 p-6">
@@ -152,7 +157,7 @@ export function ReferralRewardsView({
       <Card>
         <Table<HeldRewardRow>
           caption="Thưởng giới thiệu cần xem xét"
-          columns={columnsFor(status, linkUsers)}
+          columns={columnsFor(status, linkUsers, canDecide)}
           dataSource={rows}
           rowKey="id"
           emptyText="Không có thưởng nào."

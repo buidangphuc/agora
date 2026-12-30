@@ -551,8 +551,8 @@ enum UserStatus {
 }
 
 // AccountAdminService is user administration. ListUsers needs user.view,
-// SetUserStatus needs user.set_status, CreateLabeler and GetAccountStats need
-// the scope admin. A caller without the right of the RPC gets PERMISSION_DENIED
+// SetUserStatus needs user.set_status, CreateLabeler needs staff.manage,
+// GetAccountStats needs insight.view. A caller without the right of the RPC gets PERMISSION_DENIED
 // and a caller without a principal gets UNAUTHENTICATED.
 service AccountAdminService {
   // ListUsers needs a user with the staff permission user.view. query matches an exact id, an
@@ -572,8 +572,8 @@ service AccountAdminService {
   // SUSPENDED or BANNED revokes every session of the user (one SessionRevoked
   // per session); ACTIVE revokes none.
   rpc SetUserStatus(SetUserStatusRequest) returns (SetUserStatusResponse);
-  // CreateLabeler is admin only (scope admin; PERMISSION_DENIED otherwise,
-  // UNAUTHENTICATED without a principal). It creates a labeler account and
+  // CreateLabeler is admin only: it needs a user with the staff permission staff.manage
+  // (UNAUTHENTICATED without a principal, PERMISSION_DENIED otherwise). It creates a labeler account and
   // returns a one-time password of 22 base64url characters (at least 128 bits),
   // shown once and never stored in clear text or logged; the labeler must set a
   // new password at first login. No consent rows are written and UserRegistered
@@ -583,8 +583,8 @@ service AccountAdminService {
   // identifier is a phone number or an email address, which is stored as
   // confirmed; ALREADY_EXISTS when it has an account.
   rpc CreateLabeler(CreateLabelerRequest) returns (CreateLabelerResponse);
-  // GetAccountStats is admin-only (scope admin; PERMISSION_DENIED otherwise,
-  // UNAUTHENTICATED without a principal). It counts accounts and returns no
+  // GetAccountStats needs a user with the staff permission insight.view
+  // (UNAUTHENTICATED without a principal, PERMISSION_DENIED otherwise). It counts accounts and returns no
   // personal data. Accounts with the role admin or labeler never count.
   // INVALID_ARGUMENT for weeks below 0 or above 26. It is a read and not audited.
   rpc GetAccountStats(GetAccountStatsRequest) returns (GetAccountStatsResponse);

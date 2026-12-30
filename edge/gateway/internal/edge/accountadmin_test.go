@@ -65,7 +65,7 @@ func callAccountAdmin(t *testing.T, up *accountAdminUpstream, path, body string)
 	t.Cleanup(srv.Close)
 	req, _ := http.NewRequest(http.MethodPost, srv.URL+path, strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer "+f.token(t, "admin", "user.view", "user.set_status"))
+	req.Header.Set("Authorization", "Bearer "+f.token(t, "insight.view", "user.view", "user.set_status"))
 	res, err := srv.Client().Do(req)
 	if err != nil {
 		t.Fatal(err)

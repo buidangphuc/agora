@@ -168,7 +168,7 @@ func TestGetTrackingQualityReport_Status(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			resp, err := serviceAt(now, &stubQuality{data: c.data}).GetTrackingQualityReport(
-				asPrincipal("admin-1", "user", "admin"), &analyticsv1.GetTrackingQualityReportRequest{})
+				asPrincipal("admin-1", "user", "insight.view"), &analyticsv1.GetTrackingQualityReportRequest{})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -203,7 +203,7 @@ func TestGetTrackingQualityReport_Status(t *testing.T) {
 
 func TestGetTrackingQualityReport_Window(t *testing.T) {
 	now := time.Date(2026, 9, 1, 12, 0, 0, 0, time.UTC)
-	admin := asPrincipal("admin-1", "user", "admin")
+	admin := asPrincipal("admin-1", "user", "insight.view")
 	cases := []struct {
 		hours     uint32
 		wantCode  codes.Code
@@ -242,7 +242,7 @@ func TestGetTrackingQualityReport_Access(t *testing.T) {
 		{"anonymous principal (no admin scope)", asPrincipal("anonymous", "anonymous", "catalog.read"), codes.Unauthenticated},
 		{"buyer", asPrincipal("buyer-1", "user", "catalog.read"), codes.PermissionDenied},
 		{"service without admin", asPrincipal("svc-x", "service", "order.read"), codes.PermissionDenied},
-		{"admin", asPrincipal("admin-1", "user", "admin"), codes.OK},
+		{"admin", asPrincipal("admin-1", "user", "insight.view"), codes.OK},
 	}
 	for _, c := range cases {
 		if _, err := svc.GetTrackingQualityReport(c.ctx, req); status.Code(err) != c.want {
@@ -252,7 +252,7 @@ func TestGetTrackingQualityReport_Access(t *testing.T) {
 }
 
 func TestGetTrackingQualityReport_Errors(t *testing.T) {
-	admin := asPrincipal("admin-1", "user", "admin")
+	admin := asPrincipal("admin-1", "user", "insight.view")
 	req := &analyticsv1.GetTrackingQualityReportRequest{}
 	if _, err := serviceAt(time.Now(), &stubQuality{err: errors.New("boom")}).GetTrackingQualityReport(admin, req); status.Code(err) != codes.Internal {
 		t.Errorf("repo error: code = %v, want Internal", status.Code(err))

@@ -22,7 +22,7 @@ vi.mock("@/features/campaigns/actions", () => ({
 const admin = {
   id: "u-admin",
   name: "Admin",
-  scopes: ["admin", "promotion.admin", "campaign.view", "campaign.edit"],
+  scopes: ["campaign.view", "campaign.edit"],
 };
 
 const campaign: CampaignView = {
@@ -66,7 +66,7 @@ describe("CampaignsPage", () => {
       scopes: ["listing.write"],
     });
     render(await page());
-    expect(screen.getByText("Cần tài khoản Quản trị")).toBeInTheDocument();
+    expect(screen.getByText("Không có quyền")).toBeInTheDocument();
     expect(screen.queryAllByTestId("campaign-row")).toHaveLength(0);
     expect(listCampaigns).not.toHaveBeenCalled();
   });
@@ -78,7 +78,7 @@ describe("CampaignsPage", () => {
       scopes: ["admin"],
     });
     render(await page());
-    expect(screen.getByText("Cần tài khoản Quản trị")).toBeInTheDocument();
+    expect(screen.getByText("Không có quyền")).toBeInTheDocument();
     expect(screen.queryAllByTestId("campaign-row")).toHaveLength(0);
     expect(listCampaigns).not.toHaveBeenCalled();
   });
@@ -141,7 +141,7 @@ describe("CampaignsPage", () => {
   it("shows 403 when the gateway refuses the admin scope", async () => {
     vi.mocked(listCampaigns).mockResolvedValue({ status: "forbidden" });
     render(await page());
-    expect(screen.getByText("Cần tài khoản Quản trị")).toBeInTheDocument();
+    expect(screen.getByText("Không có quyền")).toBeInTheDocument();
     expect(screen.queryAllByTestId("campaign-row")).toHaveLength(0);
   });
 

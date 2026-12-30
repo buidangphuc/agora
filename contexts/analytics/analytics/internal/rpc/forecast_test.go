@@ -137,7 +137,7 @@ func TestGetDemandForecastRejectsBadIDs(t *testing.T) {
 	f := startFakeRedis(t)
 	f.set(fcKey, fcPayload("seasonal_naive_v1", false, fcPoints(14, 1, 3, 5)))
 	h := mustHandler(&spyRepo{}, rpc.WithForecastStore(f.store(t)))
-	admin := asPrincipal("a1", "user", "admin")
+	admin := asPrincipal("a1", "user", "insight.view")
 	cases := map[string]*analyticsv1.GetDemandForecastRequest{
 		"wildcard listing": {SellerId: "s1", ListingId: "x:*"},
 		"empty seller":     {SellerId: "", ListingId: "l1"},
@@ -170,7 +170,7 @@ func TestGetDemandForecastDeniedWithoutRedisRead(t *testing.T) {
 	if calls := f.getCalls(); len(calls) != 0 {
 		t.Errorf("redis reads on deny = %v, want none", calls)
 	}
-	resp, err := h.GetDemandForecast(asPrincipal("a1", "user", "admin"), req)
+	resp, err := h.GetDemandForecast(asPrincipal("a1", "user", "insight.view"), req)
 	if err != nil || len(resp.GetDailyForecasts()) != 14 {
 		t.Errorf("admin: err=%v points=%d, want 14", err, len(resp.GetDailyForecasts()))
 	}

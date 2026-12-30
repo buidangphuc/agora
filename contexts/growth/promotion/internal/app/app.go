@@ -141,7 +141,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		RetryWindow: s.Subscription.RenewalRetryWindow,
 		Logger:      logger,
 	})
-	adSvc := sponsored.New(store.NewPostgresAdCampaignRepository(pool).WithTombstoneSecret(s.Erasure.TombstoneSecret), listings, gate, logger).WithLimits(s.Ads.MaxBid, s.Ads.MaxBudget).WithMinBid(s.Ads.MinBid)
+	adSvc := sponsored.New(store.NewPostgresAdCampaignRepository(pool).WithTombstoneSecret(s.Erasure.TombstoneSecret), listings, logger).WithLimits(s.Ads.MaxBid, s.Ads.MaxBudget).WithMinBid(s.Ads.MinBid)
 
 	xu := store.NewPostgresXuRepository(pool).WithTombstoneSecret(s.Erasure.TombstoneSecret)
 	xuGauges, err := store.RegisterXuMetrics(otel.Meter("promotion/xu"), pool)

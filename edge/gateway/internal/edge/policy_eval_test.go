@@ -48,7 +48,7 @@ func TestAdminProceduresSetPinned(t *testing.T) {
 // Scenario: edge-route-policy: The policy entry is pinned
 func TestAdminProceduresCreateLabelerPinned(t *testing.T) {
 	const proc = "/platform.identity.v1.AccountAdminService/CreateLabeler"
-	if got := adminProcedures[proc]; got != "admin" {
-		t.Fatalf("adminProcedures[%s] = %q, want admin", proc, got)
+	if got := adminProcedures[proc]; got != "staff.manage" {
+		t.Fatalf("adminProcedures[%s] = %q, want staff.manage", proc, got)
 	}
 }

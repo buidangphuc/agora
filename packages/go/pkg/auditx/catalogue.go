@@ -4,7 +4,6 @@ import "slices"
 
 const (
 	ActionAccountDeletionCancel   = "account.deletion_cancel"
-	ActionAdCampaignAdminCreate   = "ad_campaign.admin_create"
 	ActionAuthBecomeSeller        = "auth.become_seller"
 	ActionAuthHandoffMint         = "auth.handoff_mint"
 	ActionAuthHandoffRedeem       = "auth.handoff_redeem"
@@ -49,7 +48,6 @@ const (
 )
 
 const (
-	TargetAdCampaign     = "ad_campaign"
 	TargetDispute        = "dispute"
 	TargetFlashSale      = "flash_sale"
 	TargetKycSubmission  = "kyc_submission"
@@ -69,7 +67,6 @@ const (
 
 var actions = []string{
 	ActionAccountDeletionCancel,
-	ActionAdCampaignAdminCreate,
 	ActionAuthBecomeSeller,
 	ActionAuthHandoffMint,
 	ActionAuthHandoffRedeem,
@@ -114,7 +111,6 @@ var actions = []string{
 }
 
 var targetTypes = []string{
-	TargetAdCampaign,
 	TargetDispute,
 	TargetFlashSale,
 	TargetKycSubmission,

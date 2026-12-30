@@ -45,7 +45,7 @@ func TestChannelFunnel_OnlyAdminsCanReadTheChannelFunnel_Wire(t *testing.T) {
 		t.Errorf("rows leaked to non-admin: %v", resp.GetRows())
 	}
 	// Scenario: A window with no events returns no rows (admin reaches the handler)
-	resp, err = wireFunnelCall(t, "admin", wireFunnelWindow())
+	resp, err = wireFunnelCall(t, "insight.view", wireFunnelWindow())
 	if err != nil || len(resp.GetRows()) != 0 {
 		t.Errorf("admin on empty warehouse: rows=%v err=%v, want success with no rows", resp.GetRows(), err)
 	}
@@ -54,7 +54,7 @@ func TestChannelFunnel_OnlyAdminsCanReadTheChannelFunnel_Wire(t *testing.T) {
 // Scenario: An invalid window is rejected (over the wire)
 func TestChannelFunnel_AnInvalidWindowIsRejected_Wire(t *testing.T) {
 	now := time.Now().UTC()
-	_, err := wireFunnelCall(t, "admin", &analyticsv1.GetChannelFunnelRequest{From: timestamppb.New(now), To: timestamppb.New(now.Add(-time.Hour))})
+	_, err := wireFunnelCall(t, "insight.view", &analyticsv1.GetChannelFunnelRequest{From: timestamppb.New(now), To: timestamppb.New(now.Add(-time.Hour))})
 	if status.Code(err) != codes.InvalidArgument {
 		t.Errorf("code = %v, want InvalidArgument", status.Code(err))
 	}

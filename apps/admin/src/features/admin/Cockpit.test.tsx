@@ -111,7 +111,7 @@ describe("CockpitView without data", () => {
   it("says so when the session is rejected on refresh", async () => {
     mockFetch(() => Promise.resolve({ ok: false, status: 403 }));
     render(<Cockpit linkListings linkReports linkUsers initial={null} />);
-    await screen.findByText(/không có quyền admin/);
+    await screen.findByText(/tài khoản không có quyền\./);
     expectNoFabricated();
   });
 });
@@ -269,7 +269,9 @@ describe("CockpitView with real data", () => {
 describe("CockpitView audit link", () => {
   it("links to the audit log (Cockpit shows the audit link)", () => {
     mockFetch(() => new Promise(() => {}));
-    render(<Cockpit linkListings linkReports linkUsers initial={EMPTY} />);
+    render(
+      <Cockpit linkAudit linkListings linkReports linkUsers initial={EMPTY} />,
+    );
     const link = screen.getByRole("link", { name: "Nhật ký kiểm toán" });
     expect(link.getAttribute("href")).toBe("/admin/audit");
   });
@@ -304,6 +306,8 @@ describe("CockpitView moderation links", () => {
         linkReports
         linkUsers
         linkDisputes
+        linkAudit
+        linkReferrals
         initial={EMPTY}
       />,
     );
@@ -317,7 +321,7 @@ describe("CockpitView moderation links", () => {
     expect(disputes[0].getAttribute("href")).toBe("/admin/disputes");
     const rewards = screen.getAllByRole("link", { name: "Thưởng giới thiệu" });
     expect(rewards).toHaveLength(1);
-    expect(rewards[0].getAttribute("href")).toBe("/admin/cases");
+    expect(rewards[0].getAttribute("href")).toBe("/admin/referrals");
   });
 
   it("links the disputes only with dispute.view", () => {

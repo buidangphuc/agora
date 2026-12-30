@@ -19,7 +19,7 @@ vi.mock("@/lib/gateway/eval", () => ({
   createLabeler: vi.fn(),
 }));
 
-const admin = { id: "u-a", name: "Admin", scopes: ["admin"] };
+const admin = { id: "u-a", name: "Admin", scopes: ["staff.manage"] };
 const labeler = { id: "u-l", name: "Labeler", scopes: ["eval.label"] };
 const SECRET = "Zx9-one-time-secret";
 

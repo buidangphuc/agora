@@ -44,15 +44,18 @@ correctness — not general logic or style.
    `order.force_cancel`, `return.decide`, `cod_flag.decide`; `verification`: `kyc.open_document`,
    `kyc.decide`; `identity` accounts: `user.set_status`; `payment`: `payout.decide`,
    `refund.decide`, `payment.refund`, where a service with `payment:write` also resolves a payout; `listing`:
-   `moderation.decide`; `engagement`: `report.decide`, `review.hide`, `dispute.decide`), and in the other
-   services by the scope `admin` (promotion ads: `promotion.admin`), that
+   `moderation.decide`; `engagement`: `report.decide`, `review.hide`, `dispute.decide`; `referral`:
+   `referral.decide`), that
    does not write an `audit` event (`AuditService.WriteAuditEvent`) first, or that
    proceeds when the audit write fails (it must return `Unavailable` and make no
-   change). Every such call is audited, including an admin who owns the resource.
+   change). Every such call is audited, including a holder of the right who owns the resource.
    Also flag an audit write that forwards the caller's principal instead of the
    service's own service principal holding `audit.write`. Do NOT flag an owner path
    for a caller without that right (e.g. a seller on their own order): those calls
    are never audited.
+7. **Gate on an old scope.** No gate for a user token names `admin`, `order.admin` or `promotion.admin`: they are
+   given to nobody. Staff permissions count only for a principal of type user. The scope `admin` of an API key on the
+   REST routes of `ai` is not a user token.
 
 ## How to work
 

@@ -150,7 +150,7 @@ func TestTrustContract_NonAdminCallersAreDeniedUserAdministration(t *testing.T) 
 	fd, _ := tcFile(t, idProto)
 	c := tcComment(fd, fd.Services().ByName("AccountAdminService"))
 	tcCheck(t, "AccountAdminService", c, "ListUsers needs user.view", "SetUserStatus needs user.set_status",
-		"CreateLabeler and GetAccountStats need the scope admin",
+		"CreateLabeler needs staff.manage", "GetAccountStats needs insight.view",
 		"without the right of the RPC gets PERMISSION_DENIED", "without a principal gets UNAUTHENTICATED")
 }
 

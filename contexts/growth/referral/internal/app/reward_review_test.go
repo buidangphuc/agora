@@ -86,7 +86,7 @@ func TestAppAuditsTheVoidOfAHeldReward(t *testing.T) {
 
 	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
 	defer cancel()
-	admin := metadata.AppendToOutgoingContext(principal(ctx, "admin-1"), "x-principal-scopes", "admin")
+	admin := metadata.AppendToOutgoingContext(principal(ctx, "admin-1"), "x-principal-scopes", "referral.view,referral.decide")
 	res, err := referralv1.NewReferralServiceClient(r.conn).ResolveHeldReward(admin, &referralv1.ResolveHeldRewardRequest{
 		RewardId: rewardID, Resolution: referralv1.ReferralRewardResolution_REFERRAL_REWARD_RESOLUTION_VOID, Note: "own shop",
 	})

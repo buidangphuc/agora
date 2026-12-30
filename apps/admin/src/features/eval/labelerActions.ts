@@ -26,7 +26,7 @@ const fieldFail = (
 export async function createLabelerAction(input: {
   identifier: string;
 }): Promise<CreateLabelerActionResult> {
-  const { principal, allowed } = requirePermission("admin");
+  const { principal, allowed } = requirePermission("staff.manage");
   if (!principal) return redirectGuestToLogin(PATH);
   if (!allowed) return { ok: false, error: "Không có quyền" };
 

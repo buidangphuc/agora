@@ -3,15 +3,26 @@ import { join, relative } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { PAGES, guardPath, landingFor, menuFor, startPageFor } from "./areas";
+import {
+  PAGES,
+  guardPath,
+  landingFor,
+  menuFor,
+  movedPage,
+  startPageFor,
+} from "./areas";
+import { STAFF_PERMISSIONS } from "./staffPermissions";
 
 const APP = join(__dirname, "../app");
 const VISITOR = ["listing.read", "search:read"];
 const voucher = [...VISITOR, "voucher.view", "voucher.edit"];
 const campaign = [...VISITOR, "campaign.view", "campaign.edit"];
 const owner = [
-  "admin",
-  "promotion.admin",
+  "insight.view",
+  "audit.view",
+  "referral.view",
+  "referral.decide",
+  "plan.view",
   "eval.label",
   "eval.admin",
   "voucher.view",
@@ -95,8 +106,8 @@ describe("the areas of the admin app", () => {
     expect(startPageFor(reader)).toBe("/admin/users");
     expect(guardPath("/admin/users", verifier)).toBe("deny");
     expect(guardPath("/admin/kyc", reader)).toBe("deny");
-    expect(guardPath("/admin/kyc", ["admin"])).toBe("deny");
-    expect(guardPath("/admin/users", ["admin"])).toBe("deny");
+    expect(guardPath("/admin/kyc", ["admin"])).toBe("unassigned");
+    expect(guardPath("/admin/users", ["admin"])).toBe("unassigned");
   });
 
   it("each finance member sees one page", () => {
@@ -133,16 +144,14 @@ describe("the areas of the admin app", () => {
       expect(menuFor(member)[0]?.area).toBe("Kiểm duyệt");
       expect(menuFor(member)[0]?.pages[0]?.label).toBe(label);
       expect(guardPath(path, member)).toBe("allow");
-      expect(guardPath("/admin/cases", member)).toBe("deny");
+      expect(guardPath("/admin/referrals", member)).toBe("deny");
       for (const [, other] of pages) {
         if (other !== path) expect(guardPath(other, member)).toBe("deny");
       }
     }
-    expect(menuFor(["admin"]).map((a) => a.area)).toContain(
-      "Chăm sóc khách hàng",
-    );
+    expect(menuFor(["admin"])).toEqual([]);
     for (const [, path] of pages)
-      expect(guardPath(path, ["admin"])).toBe("deny");
+      expect(guardPath(path, ["admin"])).toBe("unassigned");
   });
 
   it("the owner sees every area", () => {
@@ -153,7 +162,8 @@ describe("the areas of the admin app", () => {
         "/admin/reports",
         "/admin/reviews",
         "/admin/disputes",
-        "/admin/cases",
+        "/admin/referrals",
+        "/admin/eval/batches",
         "/admin/orders",
         "/admin/returns",
         "/admin/cod-flags",
@@ -182,8 +192,8 @@ describe("the areas of the admin app", () => {
     expect(menuFor(member)[0]?.pages[0]?.label).toBe("Khiếu nại");
     expect(startPageFor(member)).toBe("/admin/disputes");
     expect(guardPath("/admin/disputes", member)).toBe("allow");
-    expect(guardPath("/admin/cases", member)).toBe("deny");
-    expect(guardPath("/admin/disputes", ["admin"])).toBe("deny");
+    expect(guardPath("/admin/referrals", member)).toBe("deny");
+    expect(guardPath("/admin/disputes", ["admin"])).toBe("unassigned");
   });
 
   it("opens a customer page with any of three permissions", () => {
@@ -194,7 +204,7 @@ describe("the areas of the admin app", () => {
       expect(hrefs(member)).not.toContain("/admin/customers/[userId]");
     }
     expect(guardPath(path, voucher)).toBe("deny");
-    expect(guardPath(path, ["admin"])).toBe("deny");
+    expect(guardPath(path, ["admin"])).toBe("unassigned");
   });
 
   it("each person starts on the first page they may open", () => {
@@ -208,6 +218,64 @@ describe("the areas of the admin app", () => {
     expect(landingFor(voucher, "/admin/vouchers/new")).toBe(
       "/admin/vouchers/new",
     );
+  });
+
+  it("opens the AI quality pages by permission", () => {
+    const member = [...VISITOR, "eval.admin", "eval.label"];
+    expect(startPageFor(member)).toBe("/admin/eval/batches");
+    expect(hrefs(member)).toEqual(["/admin/eval/batches", "/label"]);
+    expect(guardPath("/admin/eval/batches", member)).toBe("allow");
+    expect(guardPath("/label", member)).toBe("allow");
+    expect(guardPath("/admin/eval/labelers", member)).toBe("deny");
+    expect(
+      guardPath("/admin/eval/labelers", [...VISITOR, "staff.manage"]),
+    ).toBe("allow");
+    expect(startPageFor([...VISITOR, "eval.admin"])).toBe(
+      "/admin/eval/batches",
+    );
+  });
+
+  it("opens the moved pages by their own permission", () => {
+    const pages = [
+      ["insight.view", "/admin/cockpit"],
+      ["audit.view", "/admin/audit"],
+      ["plan.view", "/admin/plans"],
+      ["referral.view", "/admin/referrals"],
+    ] as const;
+    for (const [permission, path] of pages) {
+      const member = [...VISITOR, permission];
+      expect(hrefs(member)).toEqual([path]);
+      expect(startPageFor(member)).toBe(path);
+      expect(guardPath(path, ["admin"])).toBe("unassigned");
+    }
+    expect(menuFor(["referral.view"])[0]?.area).toBe("Khuyến mãi");
+    expect(guardPath("/api/admin/metrics", ["insight.view"])).toBe("allow");
+    expect(guardPath("/api/admin/metrics", ["audit.view"])).toBe("deny");
+  });
+
+  it("leaves nobody unassigned who may open a page", () => {
+    for (const { name, view } of STAFF_PERMISSIONS) {
+      const scopes = view ? [name, view] : [name];
+      if (PAGES.some((p) => p.scopes.some((s) => scopes.includes(s))))
+        expect(startPageFor(scopes), name).not.toBeNull();
+    }
+    for (const p of PAGES) expect(p.scopes, p.path).not.toContain("admin");
+  });
+
+  it("leads every old cases link to its page", () => {
+    const moved = (query: string) =>
+      movedPage("/admin/cases", new URLSearchParams(query));
+    expect(moved("")).toBe("/admin/referrals");
+    expect(moved("status=RELEASED&cursor=c1")).toBe(
+      "/admin/referrals?status=RELEASED&cursor=c1",
+    );
+    expect(moved("tab=referral&status=VOID&x=1")).toBe(
+      "/admin/referrals?status=VOID",
+    );
+    expect(moved("tab=cod")).toBe("/admin/cod-flags");
+    expect(moved("tab=reports")).toBe("/admin/reports");
+    expect(moved("tab=nope")).toBe("/admin/referrals");
+    expect(movedPage("/admin/referrals", new URLSearchParams())).toBeNull();
   });
 
   it("every page file is in the list", () => {

@@ -22,7 +22,7 @@ from app.transport.grpc._pb.platform.recommendation.v1 import (
 )
 from app.transport.grpc.context import ensure_scopes
 from app.transport.grpc.registry import GrpcServiceRegistration
-from app.transport.grpc.scopes import ADMIN_SCOPE, LISTING_READ_SCOPE
+from app.transport.grpc.scopes import LISTING_READ_SCOPE
 
 _SERVICE_NAME = "platform.recommendation.v1.RecommendationService"
 
@@ -39,9 +39,9 @@ _PLACEMENT_BY_CONTEXT = {
 def _bound_identity(
     principal: Principal, user_id: str, anonymous_id: str
 ) -> tuple[str, str]:
-    """Bind the subject to the caller: admin and service pass the request through, a user is
+    """Bind the subject to the caller: a service passes the request through, a user is
     served as itself, an anonymous caller keeps only its device id."""
-    if ADMIN_SCOPE in principal.scopes or principal.type == "service":
+    if principal.type == "service":
         return user_id, anonymous_id
     if principal.type == "user":
         return principal.id, ""

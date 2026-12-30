@@ -70,7 +70,7 @@ func TestAnonymousCallerIsUnauthenticated(t *testing.T) {
 // Scenario: An admin reads any seller
 func TestAdminReadsAnySeller(t *testing.T) {
 	repo := &spyRepo{funnel: query.Funnel{Views: 4}}
-	resp, err := mustHandler(repo).GetSellerFunnel(asPrincipal("a1", "user", "admin"), &analyticsv1.GetSellerFunnelRequest{SellerId: "s9"})
+	resp, err := mustHandler(repo).GetSellerFunnel(asPrincipal("a1", "user", "insight.view"), &analyticsv1.GetSellerFunnelRequest{SellerId: "s9"})
 	if err != nil {
 		t.Fatalf("GetSellerFunnel: %v", err)
 	}
@@ -98,7 +98,7 @@ func TestServicePrincipalWithoutAdminIsDenied(t *testing.T) {
 func TestAdminRPCsRequireExactAdminScope(t *testing.T) {
 	repo := &capRepo{}
 	h := mustHandler(repo)
-	ctx := asPrincipal("u-1", "user", "admin:read")
+	ctx := asPrincipal("u-1", "user", "insight.view:read")
 	calls := map[string]func() error{
 		"GetPlatformOrderSummary": func() error {
 			_, err := h.GetPlatformOrderSummary(ctx, &analyticsv1.GetPlatformOrderSummaryRequest{})
@@ -133,7 +133,7 @@ func TestAdminRPCsRequireExactAdminScope(t *testing.T) {
 
 // Scenario: A repository error does not leak driver text
 func TestRepositoryErrorDoesNotLeak(t *testing.T) {
-	admin := asPrincipal("a1", "user", "admin")
+	admin := asPrincipal("a1", "user", "insight.view")
 	for name, call := range map[string]func(h *rpc.Handler) error{
 		"GetSellerFunnel": func(h *rpc.Handler) error {
 			_, err := h.GetSellerFunnel(admin, &analyticsv1.GetSellerFunnelRequest{SellerId: "s1"})
@@ -185,7 +185,7 @@ func TestCancelledContextMapsToCanceled(t *testing.T) {
 
 // Scenario: An unsupported capability is unavailable
 func TestUnsupportedCapabilityIsUnavailable(t *testing.T) {
-	admin := asPrincipal("a1", "user", "admin")
+	admin := asPrincipal("a1", "user", "insight.view")
 	now := time.Now().UTC()
 	req := &analyticsv1.GetChannelFunnelRequest{From: ts(now.Add(-time.Hour)), To: ts(now)}
 	for name, repoErr := range map[string]error{
@@ -206,7 +206,7 @@ func TestUnsupportedCapabilityIsUnavailable(t *testing.T) {
 
 // Scenario: An invalid window is rejected before the repository
 func TestInvalidWindowIsRejectedBeforeRepository(t *testing.T) {
-	admin := asPrincipal("a1", "user", "admin")
+	admin := asPrincipal("a1", "user", "insight.view")
 	repo := &capRepo{}
 	h := mustHandler(repo)
 	if _, err := h.GetTrackingQualityReport(admin, &analyticsv1.GetTrackingQualityReportRequest{WindowHours: 169}); status.Code(err) != codes.InvalidArgument {

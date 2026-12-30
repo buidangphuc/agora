@@ -85,7 +85,7 @@ func TestServedRequestAppearsInRecentTraces(t *testing.T) {
 		code, err := getJSON(ctx, query+"/api/traces?service=gateway&lookback=1h", "", &exported)
 		return err == nil && code == http.StatusOK && len(exported.Data) > 0
 	})
-	claims := &token.Claims{Type: "user", Scopes: []string{"admin"}, RegisteredClaims: jwt.RegisteredClaims{
+	claims := &token.Claims{Type: "user", Scopes: []string{"insight.view"}, RegisteredClaims: jwt.RegisteredClaims{
 		Subject: "admin-1", ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour)),
 	}}
 	unsigned := jwt.NewWithClaims(jwt.SigningMethodRS256, claims)

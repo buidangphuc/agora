@@ -26,8 +26,6 @@ var enforcedScopes = []enforcedScope{
 	{"engagement:write", "engagement"},
 	{"recommendations:read", "ai"},
 	{"ai:use", "ai"},
-	{"order.admin", "order (ForceFailSaga with admin; admin override on GetOrder, GetSagaState, UpdateOrderStatus, shipment and return RPCs)"},
-	{"promotion.admin", "promotion (admin-only voucher and campaign RPCs with admin; admin branch of CreateVoucher, CreateCampaign and CreateAdCampaign), gateway edge policy"},
 	{"eval.label", "eval"},
 	{"eval.admin", "eval"},
 	{"voucher.view", "promotion, admin app"},
@@ -42,7 +40,11 @@ var enforcedScopes = []enforcedScope{
 	{"kyc.decide", "verification, gateway edge policy"},
 	{"user.view", "identity AccountAdminService, gateway edge policy"},
 	{"user.set_status", "identity AccountAdminService, gateway edge policy"},
-	{"admin", "gateway edge policy, engagement, verification, audit, promotion, payment, analytics, listing (admin-only RPCs and ownership overrides)"},
+	{"insight.view", "analytics, identity, gateway edge policy and cockpit"},
+	{"audit.view", "audit, gateway edge policy"},
+	{"referral.view", "referral, gateway edge policy"},
+	{"referral.decide", "referral, gateway edge policy"},
+	{"plan.view", "admin app"},
 }
 
 // serviceOnlyScopes are enforced by a service but deliberately granted to no user role;

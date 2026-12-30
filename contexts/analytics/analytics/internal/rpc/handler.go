@@ -17,11 +17,10 @@ import (
 	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	"github.com/buidangphuc/agora/packages/go/pkg/grpcx"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 const (
-	// scopeAdmin gates the platform-wide order RPCs; it spans every seller.
-	scopeAdmin = "admin"
 	// defaultOrderWindow is the summary window when the caller sends none.
 	defaultOrderWindow = 24 * time.Hour
 	// defaultRecentOrders / maxRecentOrders bound ListRecentOrders.
@@ -95,12 +94,22 @@ func Register(srv grpc.ServiceRegistrar, h *Handler) {
 
 // requireSellerAccess gates the per-seller RPCs. It runs before any other work so
 // an unauthorised caller learns nothing (not even whether the repo is wired).
-// Anonymous or absent principal -> Unauthenticated; the admin scope -> allowed;
-// a user principal whose id equals sellerID -> allowed; anything else (another
-// user, a service principal without admin) -> PermissionDenied.
+// Anonymous or absent principal -> Unauthenticated; a user with insight.view ->
+// allowed; a user principal whose id equals sellerID -> allowed; anything else
+// (another user, a service principal) -> PermissionDenied.
 func requireAdmin(ctx context.Context) error {
-	_, err := auth.RequireScopes(ctx, scopeAdmin)
-	return err
+	p, err := auth.RequirePrincipal(ctx)
+	if err != nil {
+		return err
+	}
+	if !readsInsights(p) {
+		return status.Error(codes.PermissionDenied, "missing staff permission")
+	}
+	return nil
+}
+
+func readsInsights(p auth.Principal) bool {
+	return p.Type == auth.TypeUser && p.HasScope(staffperm.InsightView)
 }
 
 func requireSellerAccess(ctx context.Context, sellerID string) error {
@@ -108,7 +117,7 @@ func requireSellerAccess(ctx context.Context, sellerID string) error {
 	if err != nil {
 		return err
 	}
-	if p.HasScope(scopeAdmin) {
+	if readsInsights(p) {
 		return nil
 	}
 	sellerID = strings.TrimSpace(sellerID)

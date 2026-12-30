@@ -94,7 +94,7 @@ func (f *cockpitFixture) get(h http.Handler, auth string) *httptest.ResponseReco
 // asserting the content type and status the frontend contract depends on.
 func decodeCockpit(t *testing.T, f *cockpitFixture, h http.Handler) edge.CockpitMetricsResponse {
 	t.Helper()
-	w := f.get(h, "Bearer "+f.token(t, "admin"))
+	w := f.get(h, "Bearer "+f.token(t, "insight.view"))
 
 	resp := w.Result()
 	if resp.StatusCode != http.StatusOK {
@@ -203,7 +203,7 @@ func TestCockpitNeverFabricatesBusinessNumbersOrTraces(t *testing.T) {
 		"degraded": f.handler(edge.CockpitConfig{}, nil),
 		"prom":     f.handler(edge.CockpitConfig{PrometheusURL: prom.URL}, nil),
 	} {
-		w := f.get(h, "Bearer "+f.token(t, "admin"))
+		w := f.get(h, "Bearer "+f.token(t, "insight.view"))
 		var raw map[string]json.RawMessage
 		if err := json.Unmarshal(w.Body.Bytes(), &raw); err != nil {
 			t.Fatalf("%s: decode: %v", name, err)
@@ -324,7 +324,8 @@ func TestCockpitAdminGate(t *testing.T) {
 		{"garbage token", "Bearer not-a-jwt", http.StatusUnauthorized, false},
 		{"empty bearer", "Bearer ", http.StatusUnauthorized, false},
 		{"buyer", "Bearer " + f.token(t, "order.read", "search:read"), http.StatusForbidden, false},
-		{"admin", "Bearer " + f.token(t, "admin"), http.StatusOK, true},
+		{"old admin scope", "Bearer " + f.token(t, "admin"), http.StatusForbidden, false},
+		{"insight member", "Bearer " + f.token(t, "insight.view"), http.StatusOK, true},
 	}
 	for _, c := range cases {
 		promHits.Store(0)
@@ -374,8 +375,8 @@ func TestCockpitOrdersFromAnalytics(t *testing.T) {
 	if fa.window != 24*time.Hour || fa.limit != 5 {
 		t.Errorf("fixed query = window %v limit %d, want 24h / 5", fa.window, fa.limit)
 	}
-	if got := fa.md.Get("x-principal-scopes"); len(got) != 1 || got[0] != "admin" {
-		t.Errorf("forwarded principal scopes = %v, want [admin]", got)
+	if got := fa.md.Get("x-principal-scopes"); len(got) != 1 || got[0] != "insight.view" {
+		t.Errorf("forwarded principal scopes = %v, want [insight.view]", got)
 	}
 }
 
@@ -385,7 +386,7 @@ func TestCockpitOrdersFromAnalytics(t *testing.T) {
 func TestCockpitAnalyticsUnavailable(t *testing.T) {
 	f := newCockpitFixture(t)
 	fa := &fakeAnalytics{err: status.Error(codes.Unavailable, "down")}
-	w := f.get(f.handler(edge.CockpitConfig{}, fa), "Bearer "+f.token(t, "admin"))
+	w := f.get(f.handler(edge.CockpitConfig{}, fa), "Bearer "+f.token(t, "insight.view"))
 	if w.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200", w.Code)
 	}
@@ -472,7 +473,7 @@ func TestCockpitJaegerUnavailable(t *testing.T) {
 	defer notFound.Close()
 
 	for name, url := range map[string]string{"unset": "", "down": downURL, "garbage": bad.URL, "404": notFound.URL} {
-		w := f.get(f.handler(edge.CockpitConfig{JaegerQueryURL: url}, nil), "Bearer "+f.token(t, "admin"))
+		w := f.get(f.handler(edge.CockpitConfig{JaegerQueryURL: url}, nil), "Bearer "+f.token(t, "insight.view"))
 		var raw map[string]json.RawMessage
 		if err := json.Unmarshal(w.Body.Bytes(), &raw); err != nil {
 			t.Fatalf("%s: %v", name, err)
@@ -504,7 +505,7 @@ func TestCockpitTrackingQuality(t *testing.T) {
 			},
 		},
 	}
-	w := f.get(f.handler(edge.CockpitConfig{}, fa), "Bearer "+f.token(t, "admin"))
+	w := f.get(f.handler(edge.CockpitConfig{}, fa), "Bearer "+f.token(t, "insight.view"))
 	var raw map[string]json.RawMessage
 	if err := json.Unmarshal(w.Body.Bytes(), &raw); err != nil {
 		t.Fatal(err)
@@ -540,7 +541,7 @@ func TestCockpitTrackingQuality(t *testing.T) {
 func TestCockpitTrackingQualityNull(t *testing.T) {
 	f := newCockpitFixture(t)
 	fa := &fakeAnalytics{err: status.Error(codes.Unavailable, "down")}
-	w := f.get(f.handler(edge.CockpitConfig{}, fa), "Bearer "+f.token(t, "admin"))
+	w := f.get(f.handler(edge.CockpitConfig{}, fa), "Bearer "+f.token(t, "insight.view"))
 	var raw map[string]json.RawMessage
 	if err := json.Unmarshal(w.Body.Bytes(), &raw); err != nil {
 		t.Fatal(err)
@@ -574,7 +575,7 @@ func TestCockpitExposesNoRawPrometheusQuery(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		req.Header.Set("Authorization", "Bearer "+f.token(t, "admin"))
+		req.Header.Set("Authorization", "Bearer "+f.token(t, "insight.view"))
 		res, err := srv.Client().Do(req)
 		if err != nil {
 			t.Fatal(err)

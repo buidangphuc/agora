@@ -64,7 +64,7 @@ func rpHandler(repo query.Repository) *rpc.Handler {
 	return mustHandler(repo, rpc.WithClock(func() time.Time { return rpNow }))
 }
 
-var rpAdmin = func() context.Context { return asPrincipal("admin-1", "user", "admin") }
+var rpAdmin = func() context.Context { return asPrincipal("admin-1", "user", "insight.view") }
 
 func wantCode(t *testing.T, err error, want codes.Code) {
 	t.Helper()

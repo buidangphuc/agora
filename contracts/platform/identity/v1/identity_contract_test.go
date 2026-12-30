@@ -66,7 +66,7 @@ func TestCreateLabelerDocumented(t *testing.T) {
 
 // Scenario: CreateLabeler documents admin-only scope
 func TestCreateLabelerScopeDocumented(t *testing.T) {
-	tcCheck(t, "CreateLabeler", icCreateLabelerComment(t), "scope admin", "PERMISSION_DENIED")
+	tcCheck(t, "CreateLabeler", icCreateLabelerComment(t), "staff permission staff.manage", "PERMISSION_DENIED")
 }
 
 // Scenario: CreateLabelerRequest has no password field
@@ -155,8 +155,8 @@ func TestAuditCatalogueHasLabelerCreate(t *testing.T) {
 		t.Fatalf("harness: read audit.proto: %v", err)
 	}
 	s := string(b)
-	if !strings.Contains(s, "Action catalogue (43)") {
-		t.Errorf("audit.proto lacks heading 'Action catalogue (43)'")
+	if !strings.Contains(s, "Action catalogue (42)") {
+		t.Errorf("audit.proto lacks heading 'Action catalogue (42)'")
 	}
 	if strings.Contains(s, "Action catalogue (28)") {
 		t.Errorf("audit.proto still has heading 'Action catalogue (28)'")

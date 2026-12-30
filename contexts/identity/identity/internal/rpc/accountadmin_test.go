@@ -96,7 +96,7 @@ func (e *accEnv) seller(name string) string {
 
 func adminCtx(id string) context.Context {
 	return withPrincipal(context.Background(), &commonv1.Principal{
-		Id: id, Type: commonv1.PrincipalType_PRINCIPAL_TYPE_USER, Scopes: []string{"admin", "listing.read", "user.view", "user.set_status"},
+		Id: id, Type: commonv1.PrincipalType_PRINCIPAL_TYPE_USER, Scopes: []string{"listing.read", "user.view", "user.set_status", "insight.view", "staff.manage"},
 	})
 }
 

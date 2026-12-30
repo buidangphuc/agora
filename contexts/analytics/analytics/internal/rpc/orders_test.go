@@ -16,7 +16,9 @@ import (
 	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
 )
 
-func adminCtx(_ *testing.T) context.Context { return asPrincipal("u-1", "user", "admin,listing.read") }
+func adminCtx(_ *testing.T) context.Context {
+	return asPrincipal("u-1", "user", "insight.view,listing.read")
+}
 
 func ordersRepo(now time.Time) *querytest.MemoryRepository {
 	return querytest.NewMemoryRepository(

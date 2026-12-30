@@ -86,15 +86,15 @@ func TestScopesForUserDoesNotMutateRoleTable(t *testing.T) {
 }
 
 // Scenario: Login enforcement: Restricted seller token lacks listing.write
-// (a restricted admin is never produced, but admin scopes besides listing.write stay.)
-func TestScopesForUserRestrictedKeepsAdminMarker(t *testing.T) {
+// (a restricted admin is never produced, but its scopes outside the catalogue and the rights to sell stay.)
+func TestScopesForUserRestrictedOwnerKeepsReadScopes(t *testing.T) {
 	got := authz.ScopesForUser([]string{authz.RoleAdmin}, "restricted", nil)
-	if !has(got, "admin") || has(got, "listing.write") {
+	if !has(got, "listing.read") || has(got, "listing.write") {
 		t.Fatalf("unexpected restricted admin scopes: %v", got)
 	}
 }
 
-// Task 5: AccountAdminService RPCs are admin-scope, never public.
+// Task 5: AccountAdminService RPCs need a staff permission, never public.
 func TestAccountAdminRPCsAreNotPublicAndNeedAdminScope(t *testing.T) {
 	for _, m := range []string{"ListUsers", "SetUserStatus"} {
 		if authz.IsPublicRPC("/platform.identity.v1.AccountAdminService/" + m) {
@@ -102,12 +102,12 @@ func TestAccountAdminRPCsAreNotPublicAndNeedAdminScope(t *testing.T) {
 		}
 	}
 	for _, role := range []string{authz.RoleBuyer, authz.RoleSeller} {
-		if has(authz.ScopesForRoles([]string{role}), "admin") {
-			t.Errorf("role %s must not hold the admin scope", role)
+		if has(authz.ScopesForRoles([]string{role}), "user.view") {
+			t.Errorf("role %s must not hold user.view", role)
 		}
 	}
-	if !has(authz.ScopesForRoles([]string{authz.RoleAdmin}), "admin") {
-		t.Error("admin role must hold the admin scope")
+	if !has(authz.ScopesForRoles([]string{authz.RoleAdmin}), "user.view") {
+		t.Error("admin role must hold user.view")
 	}
 }
 

@@ -108,7 +108,7 @@ func readAll(t *testing.T, resp *http.Response, limit time.Duration) (string, ti
 
 func TestSSEEndsWithUnauthenticatedWhenTokenExpires(t *testing.T) {
 	f := newSSELife(t)
-	tok := mintSID(t, f.key, "kid-1", time.Now().Add(time.Second), "sid-1")
+	tok := mintSID(t, f.key, "kid-1", time.Now().Add(2*time.Second), "sid-1")
 	resp := f.connect(context.Background(), t, "user:user-1", tok)
 	body, took := readAll(t, resp, 4*time.Second)
 	if !strings.Contains(body, "event: connected") {
@@ -118,7 +118,7 @@ func TestSSEEndsWithUnauthenticatedWhenTokenExpires(t *testing.T) {
 		t.Fatalf("body must end with the unauthenticated event, got %q", body)
 	}
 	if took > 3*time.Second {
-		t.Fatalf("closed after %v, want near the 1s expiry", took)
+		t.Fatalf("closed after %v, want near the expiry in 1 to 2s", took)
 	}
 }
 

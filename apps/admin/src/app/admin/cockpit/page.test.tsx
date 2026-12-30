@@ -63,7 +63,7 @@ const DATA: CockpitData = {
 const admin = {
   id: "u-admin",
   name: "Admin",
-  scopes: ["admin", "user.view"],
+  scopes: ["insight.view", "user.view"],
 };
 
 beforeEach(() => {
@@ -107,7 +107,7 @@ describe("CockpitPage", () => {
       scopes: ["order.read"],
     });
     render(await CockpitPage());
-    expect(screen.getByText("Cần tài khoản Quản trị")).toBeInTheDocument();
+    expect(screen.getByText("Không có quyền")).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Quay lại trang chủ" }),
     ).toBeTruthy();
@@ -134,7 +134,7 @@ describe("CockpitPage", () => {
   it("shows a 403 result when the gateway itself refuses the scope", async () => {
     vi.mocked(fetchCockpit).mockResolvedValue({ status: "forbidden" });
     render(await CockpitPage());
-    expect(screen.getByText("Cần tài khoản Quản trị")).toBeInTheDocument();
+    expect(screen.getByText("Không có quyền")).toBeInTheDocument();
   });
 
   it("403 has no audit link (Non-admin cockpit visitor sees no audit link)", async () => {
@@ -144,7 +144,7 @@ describe("CockpitPage", () => {
       scopes: ["order.read"],
     });
     const { container } = render(await CockpitPage());
-    expect(screen.getByText("Cần tài khoản Quản trị")).toBeInTheDocument();
+    expect(screen.getByText("Không có quyền")).toBeInTheDocument();
     expect(container.querySelector('a[href="/admin/audit"]')).toBeNull();
     expect(
       screen.queryByRole("link", { name: "Nhật ký kiểm toán" }),
@@ -158,7 +158,7 @@ describe("CockpitPage", () => {
       scopes: ["order.read"],
     });
     const { container } = render(await CockpitPage());
-    expect(screen.getByText("Cần tài khoản Quản trị")).toBeInTheDocument();
+    expect(screen.getByText("Không có quyền")).toBeInTheDocument();
     expect(container.querySelector('a[href="/admin/users"]')).toBeNull();
     expect(
       screen.queryByRole("link", { name: "Quản lý người dùng" }),
@@ -185,7 +185,7 @@ describe("CockpitPage", () => {
       scopes: ["order.read"],
     });
     render(await CockpitPage({ searchParams: {} }));
-    expect(screen.getByText("Cần tài khoản Quản trị")).toBeInTheDocument();
+    expect(screen.getByText("Không có quyền")).toBeInTheDocument();
     for (const id of PANEL_IDS) expect(screen.queryByTestId(id)).toBeNull();
     expect(fetchInsights).not.toHaveBeenCalled();
   });
@@ -196,7 +196,7 @@ describe("CockpitPage", () => {
     );
     render(await CockpitPage({ searchParams: {} }));
     expect(fetchInsights).toHaveBeenCalled();
-    expect(screen.getByText("Cần tài khoản Quản trị")).toBeInTheDocument();
+    expect(screen.getByText("Không có quyền")).toBeInTheDocument();
     for (const id of PANEL_IDS) expect(screen.queryByTestId(id)).toBeNull();
   });
 
@@ -222,5 +222,33 @@ describe("CockpitPage", () => {
     expect(redirect).toHaveBeenCalledWith(
       "/login?returnUrl=%2Fadmin%2Fcockpit",
     );
+  });
+
+  it("serves a member with insight.view alone", async () => {
+    vi.mocked(getPrincipal).mockReturnValue({
+      id: "u-i",
+      name: "Insight",
+      scopes: ["insight.view"],
+    });
+    const { container } = render(await CockpitPage({ searchParams: {} }));
+    for (const id of PANEL_IDS) expect(screen.getByTestId(id)).toBeTruthy();
+    expect(screen.getByTestId("cockpit_metrics")).toBeTruthy();
+    expect(fetchCockpit).toHaveBeenCalledWith("tok");
+    expect(fetchInsights).toHaveBeenCalledWith(PARAMS);
+    expect(container.querySelectorAll('a[href^="/admin"]')).toHaveLength(0);
+  });
+
+  it("links the audit log and the rewards only with their permission", async () => {
+    vi.mocked(getPrincipal).mockReturnValue({
+      id: "u-i",
+      name: "Insight",
+      scopes: ["insight.view", "audit.view", "referral.view"],
+    });
+    const { container } = render(await CockpitPage({ searchParams: {} }));
+    expect(
+      [...container.querySelectorAll('a[href^="/admin"]')].map((a) =>
+        a.getAttribute("href"),
+      ),
+    ).toEqual(["/admin/audit", "/admin/referrals"]);
   });
 });

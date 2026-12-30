@@ -96,6 +96,8 @@ export function CockpitView({
   linkReports,
   linkUsers,
   linkDisputes,
+  linkAudit,
+  linkReferrals,
 }: {
   data: CockpitData | null;
   status: CockpitStatus;
@@ -104,6 +106,8 @@ export function CockpitView({
   linkReports: boolean;
   linkUsers: boolean;
   linkDisputes?: boolean;
+  linkAudit?: boolean;
+  linkReferrals?: boolean;
 }) {
   const loaded = status !== "loading";
   const promUp = data?.prometheus_available !== false && data !== null;
@@ -113,7 +117,7 @@ export function CockpitView({
 
   const banner =
     status === "denied"
-      ? "Phiên đăng nhập hết hạn hoặc tài khoản không có quyền admin."
+      ? "Phiên đăng nhập hết hạn hoặc tài khoản không có quyền."
       : status === "failed"
         ? "Không kết nối được gateway — chưa có số liệu."
         : loaded && data && data.prometheus_available === false
@@ -141,9 +145,11 @@ export function CockpitView({
         </div>
 
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap lg:max-w-xl lg:justify-end">
-          <Link href="/admin/audit" variant="secondary" size="sm">
-            Nhật ký kiểm toán
-          </Link>
+          {linkAudit ? (
+            <Link href="/admin/audit" variant="secondary" size="sm">
+              Nhật ký kiểm toán
+            </Link>
+          ) : null}
           {linkUsers ? (
             <Link href="/admin/users" variant="secondary" size="sm">
               Quản lý người dùng
@@ -164,9 +170,11 @@ export function CockpitView({
               Khiếu nại
             </Link>
           ) : null}
-          <Link href="/admin/cases" variant="secondary" size="sm">
-            Thưởng giới thiệu
-          </Link>
+          {linkReferrals ? (
+            <Link href="/admin/referrals" variant="secondary" size="sm">
+              Thưởng giới thiệu
+            </Link>
+          ) : null}
           <Link
             href={JAEGER_URL}
             target="_blank"

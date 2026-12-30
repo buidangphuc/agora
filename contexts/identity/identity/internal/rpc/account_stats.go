@@ -7,7 +7,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
-	"github.com/buidangphuc/agora/packages/go/pkg/auth"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 const (
@@ -16,7 +16,7 @@ const (
 )
 
 func (h *AccountAdminHandler) GetAccountStats(ctx context.Context, req *identityv1.GetAccountStatsRequest) (*identityv1.GetAccountStatsResponse, error) {
-	if _, err := auth.RequireScopes(ctx, scopeAdmin); err != nil {
+	if _, err := requireStaff(ctx, staffperm.InsightView); err != nil {
 		return nil, err
 	}
 	weeks := int(req.GetWeeks())

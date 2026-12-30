@@ -35,7 +35,7 @@ vi.mock("@/lib/gateway/vouchers", () => ({
 const admin = {
   id: "u-admin",
   name: "Admin",
-  scopes: ["admin", "promotion.admin", "voucher.view", "voucher.edit"],
+  scopes: ["voucher.view", "voucher.edit"],
 };
 
 const values = {

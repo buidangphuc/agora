@@ -15,7 +15,6 @@ import (
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/listing"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store/storefake"
-	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 )
 
 var epoch = time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
@@ -59,7 +58,7 @@ func newServingSvc(t *testing.T) (*Service, *spyRepo, *storefake.InMemoryAdCampa
 	t.Helper()
 	mem := storefake.NewInMemoryAdCampaignRepository()
 	spy := &spyRepo{AdCampaignRepository: mem}
-	svc := New(spy, nil, auditx.NewGate(&recordingAuditWriter{}, nil), nil)
+	svc := New(spy, nil, nil)
 	return svc, spy, mem
 }
 
@@ -122,7 +121,7 @@ func listSlots(t *testing.T, svc *Service, p SlotsParams) []Slot {
 func TestCreateAdCampaignMinBidAccepted(t *testing.T) {
 	repo := storefake.NewInMemoryAdCampaignRepository()
 	lg := &fakeListings{owners: map[string]string{"l1": "s1"}, categories: map[string]string{"l1": "cat-c"}}
-	svc := New(repo, lg, auditx.NewGate(&recordingAuditWriter{}, nil), nil).WithMinBid(500)
+	svc := New(repo, lg, nil).WithMinBid(500)
 	c, err := svc.CreateAdCampaign(t.Context(), CreateAdCampaignParams{SellerID: "s1", ListingID: "l1", Bid: 500, Budget: 5000})
 	if err != nil {
 		t.Fatalf("CreateAdCampaign: %v", err)
@@ -139,7 +138,7 @@ func TestCreateAdCampaignMinBidAccepted(t *testing.T) {
 func TestCreateAdCampaignBelowMinBidRejected(t *testing.T) {
 	repo := storefake.NewInMemoryAdCampaignRepository()
 	lg := &fakeListings{owners: map[string]string{"l1": "s1"}}
-	svc := New(repo, lg, auditx.NewGate(&recordingAuditWriter{}, nil), nil).WithMinBid(500)
+	svc := New(repo, lg, nil).WithMinBid(500)
 	_, err := svc.CreateAdCampaign(t.Context(), CreateAdCampaignParams{SellerID: "s1", ListingID: "l1", Bid: 499, Budget: 5000})
 	if !errors.Is(err, ErrInvalidAdCampaign) {
 		t.Fatalf("err = %v, want ErrInvalidAdCampaign", err)
@@ -152,7 +151,7 @@ func TestCreateAdCampaignBelowMinBidRejected(t *testing.T) {
 func TestCreateAdCampaignDefaultMinBidIs500(t *testing.T) {
 	repo := storefake.NewInMemoryAdCampaignRepository()
 	lg := &fakeListings{owners: map[string]string{"l1": "s1"}}
-	svc := New(repo, lg, auditx.NewGate(&recordingAuditWriter{}, nil), nil)
+	svc := New(repo, lg, nil)
 	if _, err := svc.CreateAdCampaign(t.Context(), CreateAdCampaignParams{SellerID: "s1", ListingID: "l1", Bid: 499, Budget: 5000}); !errors.Is(err, ErrInvalidAdCampaign) {
 		t.Fatalf("bid 499 with default minimum: err = %v, want ErrInvalidAdCampaign", err)
 	}
@@ -164,7 +163,7 @@ func TestCreateAdCampaignDefaultMinBidIs500(t *testing.T) {
 func TestCreateAdCampaignBudgetBelowBidRejected(t *testing.T) {
 	repo := storefake.NewInMemoryAdCampaignRepository()
 	lg := &fakeListings{owners: map[string]string{"l1": "s1"}}
-	svc := New(repo, lg, auditx.NewGate(&recordingAuditWriter{}, nil), nil).WithMinBid(500)
+	svc := New(repo, lg, nil).WithMinBid(500)
 	_, err := svc.CreateAdCampaign(t.Context(), CreateAdCampaignParams{SellerID: "s1", ListingID: "l1", Bid: 1000, Budget: 999})
 	if !errors.Is(err, ErrInvalidAdCampaign) {
 		t.Fatalf("err = %v, want ErrInvalidAdCampaign", err)
@@ -180,7 +179,7 @@ func TestCreateAdCampaignBudgetBelowBidRejected(t *testing.T) {
 func TestCreateAdCampaignForeignListingDenied(t *testing.T) {
 	repo := storefake.NewInMemoryAdCampaignRepository()
 	lg := &fakeListings{owners: map[string]string{"l1": "other-seller"}}
-	svc := New(repo, lg, auditx.NewGate(&recordingAuditWriter{}, nil), nil).WithMinBid(500)
+	svc := New(repo, lg, nil).WithMinBid(500)
 	_, err := svc.CreateAdCampaign(t.Context(), CreateAdCampaignParams{SellerID: "s1", ListingID: "l1", Bid: 500, Budget: 5000})
 	if !errors.Is(err, listing.ErrNotOwner) {
 		t.Fatalf("err = %v, want listing.ErrNotOwner", err)

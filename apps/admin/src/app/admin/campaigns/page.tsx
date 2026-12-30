@@ -37,7 +37,7 @@ function Forbidden({ subTitle }: { subTitle: string }) {
   return (
     <Result
       status="403"
-      title="Cần tài khoản Quản trị"
+      title="Không có quyền"
       subTitle={subTitle}
       extra={<LinkButton href="/">Quay lại trang chủ</LinkButton>}
     />
@@ -65,7 +65,7 @@ export default async function CampaignsPage({
   }
   if (!allowed) {
     return (
-      <Forbidden subTitle="Tài khoản của bạn không có quyền admin để quản lý chiến dịch." />
+      <Forbidden subTitle="Tài khoản của bạn không có quyền quản lý chiến dịch." />
     );
   }
 
@@ -80,7 +80,7 @@ export default async function CampaignsPage({
   }
   if (list.status === "forbidden") {
     return (
-      <Forbidden subTitle="Gateway từ chối quyền admin cho phiên đăng nhập này." />
+      <Forbidden subTitle="Gateway từ chối quyền cho phiên đăng nhập này." />
     );
   }
   return (

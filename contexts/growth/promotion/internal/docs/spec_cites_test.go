@@ -28,6 +28,12 @@ var (
 		"TestMigrateUpTwiceIsNoop":                      true,
 		"TestMigrateUpFailsOnDirtyState":                true,
 		"TestLoadMigrateNeedsOnlyEnvAndDatabaseURL":     true,
+		"TestCreateAdCampaignAdminAudited":              true,
+		"TestCreateAdCampaignAuditDownUnavailable":      true,
+		"TestCreateAdCampaignAuditBeforeInsertSameID":   true,
+		"TestCreateAdCampaignAuditFailureFailsClosed":   true,
+		"TestCreateAdCampaignBudgetBoundaryAudit":       true,
+		"TestAdCampaignsKeepTheOldScope":                true,
 	}
 
 	removedPackages = []string{"service", "handler", "repository", "producer", "interceptor", "grpcserver", "bootstrap", "featureflags"}
@@ -223,7 +229,7 @@ func TestCitationMapCoversEveryCitation_EveryCitedTestNameExists(t *testing.T) {
 		}
 		oldPkg := strings.TrimPrefix(f[0], "internal/")
 		newPkg := strings.TrimPrefix(f[2], "internal/")
-		if !defs[f[1]][newPkg] {
+		if !isReplaced(f[1]) && !defs[f[1]][newPkg] {
 			t.Errorf("line %d: %s is not defined in internal/%s", i+1, f[1], newPkg)
 		}
 		mapped[oldPkg+" "+f[1]] = true

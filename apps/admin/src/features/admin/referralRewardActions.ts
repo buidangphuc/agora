@@ -15,7 +15,7 @@ export type ResolveRewardActionResult =
   | { ok: true; message: string }
   | { ok: false; error: string };
 
-const PATH = "/admin/cases";
+const PATH = "/admin/referrals";
 const INVALID = "Dữ liệu không hợp lệ; thưởng không thay đổi.";
 
 const DONE: Record<RewardDecision, string> = {
@@ -33,7 +33,7 @@ export async function resolveReferralRewardAction(
   decision: RewardDecision,
   note: string,
 ): Promise<ResolveRewardActionResult> {
-  const { principal, allowed } = requirePermission("admin");
+  const { principal, allowed } = requirePermission("referral.decide");
   if (!principal) redirectGuestToLogin(PATH);
   if (!allowed) return fail("Bạn không có quyền thực hiện thao tác này.");
   if (!rewardId || !(decision in DONE) || typeof note !== "string") {

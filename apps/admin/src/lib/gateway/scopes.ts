@@ -2,16 +2,8 @@ import type { SessionPrincipal } from "./session";
 
 export const EVAL_LABEL_SCOPE = "eval.label";
 
-export function isAdmin(principal: SessionPrincipal): boolean {
-  return principal.scopes.includes("admin");
-}
-
 export function canLabel(principal: SessionPrincipal): boolean {
-  return isAdmin(principal) || principal.scopes.includes(EVAL_LABEL_SCOPE);
-}
-
-export function isLabelerOnly(principal: SessionPrincipal): boolean {
-  return canLabel(principal) && !isAdmin(principal);
+  return principal.scopes.includes(EVAL_LABEL_SCOPE);
 }
 
 export function scopesOfToken(token: string): string[] | null {

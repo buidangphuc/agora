@@ -23,8 +23,8 @@ import (
 )
 
 func TestOnlyAdminsCanReadTheChannelFunnel_PolicyEntry(t *testing.T) {
-	if got := adminProcedures[analyticsv1connect.AnalyticsQueryServiceGetChannelFunnelProcedure]; got != adminScope {
-		t.Fatalf("GetChannelFunnel scope = %q, want %q", got, adminScope)
+	if got := adminProcedures[analyticsv1connect.AnalyticsQueryServiceGetChannelFunnelProcedure]; got != staffperm.InsightView {
+		t.Fatalf("GetChannelFunnel scope = %q, want %q", got, staffperm.InsightView)
 	}
 }
 
@@ -117,12 +117,12 @@ func TestAdminProceduresPinnedSet(t *testing.T) {
 
 func TestPolicy_GetSearchPerformanceAdminOnly(t *testing.T) {
 	proc := analyticsv1connect.AnalyticsQueryServiceGetSearchPerformanceProcedure
-	if got := adminProcedures[proc]; got != adminScope {
-		t.Fatalf("GetSearchPerformance scope = %q, want %q", got, adminScope)
+	if got := adminProcedures[proc]; got != staffperm.InsightView {
+		t.Fatalf("GetSearchPerformance scope = %q, want %q", got, staffperm.InsightView)
 	}
 	anon := resolvedPrincipal{id: "anonymous", ptype: "anonymous"}
 	buyer := resolvedPrincipal{id: "u-1", ptype: "user", scopes: []string{"listing.read"}}
-	admin := resolvedPrincipal{id: "u-2", ptype: "user", scopes: []string{"admin"}}
+	admin := resolvedPrincipal{id: "u-2", ptype: "user", scopes: []string{"insight.view"}}
 	if c := connect.CodeOf(requireProcedureScope(proc, anon)); c != connect.CodeUnauthenticated {
 		t.Errorf("anonymous = %v, want unauthenticated", c)
 	}
@@ -137,7 +137,7 @@ func TestPolicy_GetSearchPerformanceAdminOnly(t *testing.T) {
 func TestRequireProcedureScope(t *testing.T) {
 	anon := resolvedPrincipal{id: "anonymous", ptype: "anonymous", scopes: []string{"listing.read"}}
 	buyer := resolvedPrincipal{id: "u-1", ptype: "user", scopes: []string{"listing.read", "engagement:write"}}
-	admin := resolvedPrincipal{id: "u-2", ptype: "user", scopes: []string{"listing.read", "admin", "promotion.admin", "voucher.edit", "campaign.view", "campaign.edit", "staff.manage", "shop.view", "shop.suspend", "eval.label", "eval.admin", "ai:use", "order.view", "return.view", "order.force_cancel", "cod_flag.view", "cod_flag.decide", "kyc.view", "kyc.open_document", "kyc.decide", "user.view", "user.set_status", "payout.view", "payout.decide", "refund.view", "refund.decide", "xu.view", "moderation.view", "moderation.decide", "report.view", "report.decide", "review.view", "review.hide", "dispute.view", "dispute.decide"}}
+	admin := resolvedPrincipal{id: "u-2", ptype: "user", scopes: []string{"listing.read", "referral.view", "referral.decide", "audit.view", "insight.view", "voucher.edit", "campaign.view", "campaign.edit", "staff.manage", "shop.view", "shop.suspend", "eval.label", "eval.admin", "ai:use", "order.view", "return.view", "order.force_cancel", "cod_flag.view", "cod_flag.decide", "kyc.view", "kyc.open_document", "kyc.decide", "user.view", "user.set_status", "payout.view", "payout.decide", "refund.view", "refund.decide", "xu.view", "moderation.view", "moderation.decide", "report.view", "report.decide", "review.view", "review.hide", "dispute.view", "dispute.decide"}}
 	service := resolvedPrincipal{id: "svc-order", ptype: "service", scopes: []string{"audit.write"}}
 
 	for proc := range adminProcedures {
@@ -191,50 +191,62 @@ func TestAccountAdminProceduresPolicyGate(t *testing.T) {
 
 func TestPromotionAndStaffPolicyEntries(t *testing.T) {
 	want := map[string]string{
-		promotionv1connect.VoucherServiceDeactivateVoucherProcedure:          staffperm.VoucherEdit,
-		promotionv1connect.VoucherServiceUpdateVoucherProcedure:              staffperm.VoucherEdit,
-		promotionv1connect.VoucherServiceDeleteVoucherProcedure:              staffperm.VoucherEdit,
-		promotionv1connect.FlashSaleServiceListCampaignsProcedure:            staffperm.CampaignView,
-		promotionv1connect.FlashSaleServiceCancelCampaignProcedure:           staffperm.CampaignEdit,
-		promotionv1connect.FlashSaleServiceUpdateCampaignProcedure:           staffperm.CampaignEdit,
-		promotionv1connect.XuServiceGetXuLiabilityProcedure:                  staffperm.XuView,
-		paymentv1connect.PaymentServiceListPayoutsProcedure:                  staffperm.PayoutView,
-		paymentv1connect.PaymentServiceResolvePayoutProcedure:                staffperm.PayoutDecide,
-		paymentv1connect.PaymentServiceListProviderRefundsProcedure:          staffperm.RefundView,
-		paymentv1connect.PaymentServiceResolveProviderRefundProcedure:        staffperm.RefundDecide,
-		verificationv1connect.VerificationServiceReviewKycProcedure:          staffperm.KycDecide,
-		verificationv1connect.VerificationServiceListKycSubmissionsProcedure: staffperm.KycView,
-		verificationv1connect.VerificationServiceGetKycDocumentUrlProcedure:  staffperm.KycOpenDocument,
-		identityv1connect.AccountAdminServiceListUsersProcedure:              staffperm.UserView,
-		identityv1connect.AccountAdminServiceSetUserStatusProcedure:          staffperm.UserSetStatus,
-		identityv1connect.StaffServiceCreateStaffProcedure:                   staffperm.StaffManage,
-		identityv1connect.StaffServiceListStaffProcedure:                     staffperm.StaffManage,
-		identityv1connect.StaffServiceSetStaffGroupsProcedure:                staffperm.StaffManage,
-		identityv1connect.StaffServiceCreateStaffGroupProcedure:              staffperm.StaffManage,
-		identityv1connect.StaffServiceListStaffGroupsProcedure:               staffperm.StaffManage,
-		shopv1connect.ShopServiceListShopsForStaffProcedure:                  staffperm.ShopView,
-		shopv1connect.ShopServiceSetShopSuspensionProcedure:                  staffperm.ShopSuspend,
-		identityv1connect.StaffServiceGetStaffProcedure:                      staffperm.StaffManage,
-		identityv1connect.StaffServiceUpdateStaffGroupProcedure:              staffperm.StaffManage,
-		identityv1connect.StaffServiceArchiveStaffGroupProcedure:             staffperm.StaffManage,
-		identityv1connect.StaffServiceEndStaffProcedure:                      staffperm.StaffManage,
-		identityv1connect.StaffServiceRestoreStaffProcedure:                  staffperm.StaffManage,
-		identityv1connect.StaffServiceResetStaffPasswordProcedure:            staffperm.StaffManage,
-		identityv1connect.StaffServiceSetOwnerProcedure:                      staffperm.StaffManage,
-		orderv1connect.OrderServiceListOrdersForStaffProcedure:               staffperm.OrderView,
-		orderv1connect.OrderServiceListReturnsForStaffProcedure:              staffperm.ReturnView,
-		orderv1connect.OrderServiceForceFailSagaProcedure:                    staffperm.OrderForceCancel,
-		orderv1connect.OrderServiceListSellerCodFlagsProcedure:               staffperm.CodFlagView,
-		orderv1connect.OrderServiceResolveSellerCodFlagProcedure:             staffperm.CodFlagDecide,
-		listingv1connect.ListingServiceListModerationQueueProcedure:          staffperm.ModerationView,
-		listingv1connect.ListingServiceModerateListingProcedure:              staffperm.ModerationDecide,
-		engagementv1connect.EngagementServiceListDisputesProcedure:           staffperm.DisputeView,
-		engagementv1connect.EngagementServiceResolveDisputeProcedure:         staffperm.DisputeDecide,
-		engagementv1connect.EngagementServiceListReportsProcedure:            staffperm.ReportView,
-		engagementv1connect.EngagementServiceResolveReportProcedure:          staffperm.ReportDecide,
-		engagementv1connect.EngagementServiceListHiddenReviewsProcedure:      staffperm.ReviewView,
-		engagementv1connect.EngagementServiceHideReviewProcedure:             staffperm.ReviewHide,
-		engagementv1connect.EngagementServiceUnhideReviewProcedure:           staffperm.ReviewHide,
+		promotionv1connect.VoucherServiceDeactivateVoucherProcedure:                   staffperm.VoucherEdit,
+		promotionv1connect.VoucherServiceUpdateVoucherProcedure:                       staffperm.VoucherEdit,
+		promotionv1connect.VoucherServiceDeleteVoucherProcedure:                       staffperm.VoucherEdit,
+		promotionv1connect.FlashSaleServiceListCampaignsProcedure:                     staffperm.CampaignView,
+		promotionv1connect.FlashSaleServiceCancelCampaignProcedure:                    staffperm.CampaignEdit,
+		promotionv1connect.FlashSaleServiceUpdateCampaignProcedure:                    staffperm.CampaignEdit,
+		promotionv1connect.XuServiceGetXuLiabilityProcedure:                           staffperm.XuView,
+		paymentv1connect.PaymentServiceListPayoutsProcedure:                           staffperm.PayoutView,
+		paymentv1connect.PaymentServiceResolvePayoutProcedure:                         staffperm.PayoutDecide,
+		paymentv1connect.PaymentServiceListProviderRefundsProcedure:                   staffperm.RefundView,
+		paymentv1connect.PaymentServiceResolveProviderRefundProcedure:                 staffperm.RefundDecide,
+		verificationv1connect.VerificationServiceReviewKycProcedure:                   staffperm.KycDecide,
+		verificationv1connect.VerificationServiceListKycSubmissionsProcedure:          staffperm.KycView,
+		verificationv1connect.VerificationServiceGetKycDocumentUrlProcedure:           staffperm.KycOpenDocument,
+		identityv1connect.AccountAdminServiceListUsersProcedure:                       staffperm.UserView,
+		identityv1connect.AccountAdminServiceSetUserStatusProcedure:                   staffperm.UserSetStatus,
+		auditv1connect.AuditServiceQueryAuditLogProcedure:                             staffperm.AuditView,
+		identityv1connect.AccountAdminServiceCreateLabelerProcedure:                   staffperm.StaffManage,
+		identityv1connect.AccountAdminServiceGetAccountStatsProcedure:                 staffperm.InsightView,
+		referralv1connect.ReferralServiceListHeldRewardsProcedure:                     staffperm.ReferralView,
+		referralv1connect.ReferralServiceResolveHeldRewardProcedure:                   staffperm.ReferralDecide,
+		analyticsv1connect.AnalyticsQueryServiceGetTrackingQualityReportProcedure:     staffperm.InsightView,
+		analyticsv1connect.AnalyticsQueryServiceGetRecommendationPerformanceProcedure: staffperm.InsightView,
+		analyticsv1connect.AnalyticsQueryServiceGetSearchPerformanceProcedure:         staffperm.InsightView,
+		analyticsv1connect.AnalyticsQueryServiceGetChannelFunnelProcedure:             staffperm.InsightView,
+		analyticsv1connect.AnalyticsQueryServiceGetRetentionCohortsProcedure:          staffperm.InsightView,
+		analyticsv1connect.AnalyticsQueryServiceGetExperimentReadoutProcedure:         staffperm.InsightView,
+		analyticsv1connect.AnalyticsQueryServiceGetAiSurfaceReportProcedure:           staffperm.InsightView,
+		identityv1connect.StaffServiceCreateStaffProcedure:                            staffperm.StaffManage,
+		identityv1connect.StaffServiceListStaffProcedure:                              staffperm.StaffManage,
+		identityv1connect.StaffServiceSetStaffGroupsProcedure:                         staffperm.StaffManage,
+		identityv1connect.StaffServiceCreateStaffGroupProcedure:                       staffperm.StaffManage,
+		identityv1connect.StaffServiceListStaffGroupsProcedure:                        staffperm.StaffManage,
+		shopv1connect.ShopServiceListShopsForStaffProcedure:                           staffperm.ShopView,
+		shopv1connect.ShopServiceSetShopSuspensionProcedure:                           staffperm.ShopSuspend,
+		identityv1connect.StaffServiceGetStaffProcedure:                               staffperm.StaffManage,
+		identityv1connect.StaffServiceUpdateStaffGroupProcedure:                       staffperm.StaffManage,
+		identityv1connect.StaffServiceArchiveStaffGroupProcedure:                      staffperm.StaffManage,
+		identityv1connect.StaffServiceEndStaffProcedure:                               staffperm.StaffManage,
+		identityv1connect.StaffServiceRestoreStaffProcedure:                           staffperm.StaffManage,
+		identityv1connect.StaffServiceResetStaffPasswordProcedure:                     staffperm.StaffManage,
+		identityv1connect.StaffServiceSetOwnerProcedure:                               staffperm.StaffManage,
+		orderv1connect.OrderServiceListOrdersForStaffProcedure:                        staffperm.OrderView,
+		orderv1connect.OrderServiceListReturnsForStaffProcedure:                       staffperm.ReturnView,
+		orderv1connect.OrderServiceForceFailSagaProcedure:                             staffperm.OrderForceCancel,
+		orderv1connect.OrderServiceListSellerCodFlagsProcedure:                        staffperm.CodFlagView,
+		orderv1connect.OrderServiceResolveSellerCodFlagProcedure:                      staffperm.CodFlagDecide,
+		listingv1connect.ListingServiceListModerationQueueProcedure:                   staffperm.ModerationView,
+		listingv1connect.ListingServiceModerateListingProcedure:                       staffperm.ModerationDecide,
+		engagementv1connect.EngagementServiceListDisputesProcedure:                    staffperm.DisputeView,
+		engagementv1connect.EngagementServiceResolveDisputeProcedure:                  staffperm.DisputeDecide,
+		engagementv1connect.EngagementServiceListReportsProcedure:                     staffperm.ReportView,
+		engagementv1connect.EngagementServiceResolveReportProcedure:                   staffperm.ReportDecide,
+		engagementv1connect.EngagementServiceListHiddenReviewsProcedure:               staffperm.ReviewView,
+		engagementv1connect.EngagementServiceHideReviewProcedure:                      staffperm.ReviewHide,
+		engagementv1connect.EngagementServiceUnhideReviewProcedure:                    staffperm.ReviewHide,
 	}
 	for proc, scope := range adminProcedures {
 		expected, ok := want[proc]
@@ -242,7 +254,8 @@ func TestPromotionAndStaffPolicyEntries(t *testing.T) {
 			if strings.HasPrefix(proc, "/platform.eval.v1.") {
 				continue
 			}
-			expected = adminScope
+			t.Errorf("%s has no expected permission", proc)
+			continue
 		}
 		if scope != expected {
 			t.Errorf("%s scope = %q, want %q", proc, scope, expected)
@@ -259,8 +272,8 @@ var reportProcedures = []string{
 // Scenario: Procedures are registered as admin-gated.
 func TestPolicy_ReportProceduresAreAdminGated(t *testing.T) {
 	for _, proc := range reportProcedures {
-		if got := adminProcedures[proc]; got != adminScope {
-			t.Errorf("%s scope = %q, want %q", proc, got, adminScope)
+		if got := adminProcedures[proc]; got != staffperm.InsightView {
+			t.Errorf("%s scope = %q, want %q", proc, got, staffperm.InsightView)
 		}
 	}
 }
@@ -270,7 +283,7 @@ func TestPolicy_ReportProceduresRequireAuthentication(t *testing.T) {
 	anon := resolvedPrincipal{id: "anonymous", ptype: "anonymous"}
 	buyer := resolvedPrincipal{id: "u-1", ptype: "user", scopes: []string{"listing.read"}}
 	seller := resolvedPrincipal{id: "u-3", ptype: "user", scopes: []string{"listing.read", "seller"}}
-	admin := resolvedPrincipal{id: "u-2", ptype: "user", scopes: []string{"admin"}}
+	admin := resolvedPrincipal{id: "u-2", ptype: "user", scopes: []string{"insight.view"}}
 	for _, proc := range reportProcedures {
 		if c := connect.CodeOf(requireProcedureScope(proc, anon)); c != connect.CodeUnauthenticated {
 			t.Errorf("%s anonymous = %v, want unauthenticated", proc, c)

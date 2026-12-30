@@ -3,7 +3,7 @@ Feature: Admin cockpit shows live per-service metrics from Prometheus
   As an admin, the /admin/cockpit HUD reflects real per-service RED metrics
   sourced from Prometheus through the gateway's shaped, read-only proxy —
   never the old math/rand stub and never raw Prometheus in the browser. The
-  cockpit is admin-only, so every scenario signs in as the seeded admin.
+  cockpit needs insight.view, which the seeded admin holds as the owner.
 
   Scenario: Cockpit reflects real request activity
     Given an admin is logged in

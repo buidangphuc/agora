@@ -56,7 +56,7 @@ func postFunnel(t *testing.T, f *cockpitFixture, spy *funnelSpy, hdr map[string]
 func TestOnlyAdminsCanReadTheChannelFunnel_AdminForwarded(t *testing.T) {
 	f := newCockpitFixture(t)
 	spy := &funnelSpy{}
-	res, body := postFunnel(t, f, spy, map[string]string{"Authorization": "Bearer " + f.token(t, "admin")})
+	res, body := postFunnel(t, f, spy, map[string]string{"Authorization": "Bearer " + f.token(t, "insight.view")})
 	if res.StatusCode != http.StatusOK {
 		t.Fatalf("admin GetChannelFunnel = %d %s, want 200", res.StatusCode, body)
 	}
@@ -74,7 +74,7 @@ func TestOnlyAdminsCanReadTheChannelFunnel_SpoofedPrincipalHeadersRebuilt(t *tes
 	f := newCockpitFixture(t)
 	spy := &funnelSpy{}
 	res, body := postFunnel(t, f, spy, map[string]string{
-		"Authorization":      "Bearer " + f.token(t, "admin"),
+		"Authorization":      "Bearer " + f.token(t, "insight.view"),
 		"X-Principal-Id":     "attacker",
 		"X-Principal-Scopes": "admin,superuser",
 		"X-Principal-Type":   "service",
@@ -82,7 +82,7 @@ func TestOnlyAdminsCanReadTheChannelFunnel_SpoofedPrincipalHeadersRebuilt(t *tes
 	if res.StatusCode != http.StatusOK {
 		t.Fatalf("status = %d %s, want 200", res.StatusCode, body)
 	}
-	for k, want := range map[string]string{"x-principal-id": "user-1", "x-principal-scopes": "admin", "x-principal-type": "user"} {
+	for k, want := range map[string]string{"x-principal-id": "user-1", "x-principal-scopes": "insight.view", "x-principal-type": "user"} {
 		if got := spy.md.Get(k); len(got) != 1 || got[0] != want {
 			t.Errorf("%s = %v, want [%s]", k, got, want)
 		}
@@ -149,7 +149,7 @@ func TestExperimentReportForwarder_AdminReadsEachReport(t *testing.T) {
 	}
 	for _, rpc := range reportRPCs {
 		spy := &reportSpy{}
-		res, body := postReport(t, f, spy, rpc, "Bearer "+f.token(t, "admin"))
+		res, body := postReport(t, f, spy, rpc, "Bearer "+f.token(t, "insight.view"))
 		if res.StatusCode != http.StatusOK {
 			t.Fatalf("admin %s = %d %s, want 200", rpc, res.StatusCode, body)
 		}
@@ -192,7 +192,7 @@ func TestExperimentReportForwarder_UnavailablePassesThrough(t *testing.T) {
 	f := newCockpitFixture(t)
 	for _, rpc := range reportRPCs {
 		spy := &reportSpy{err: status.Error(codes.Unavailable, "warehouse down")}
-		res, body := postReport(t, f, spy, rpc, "Bearer "+f.token(t, "admin"))
+		res, body := postReport(t, f, spy, rpc, "Bearer "+f.token(t, "insight.view"))
 		if res.StatusCode != http.StatusServiceUnavailable {
 			t.Errorf("%s = %d %s, want 503", rpc, res.StatusCode, body)
 		}

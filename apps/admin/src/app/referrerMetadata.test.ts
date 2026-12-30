@@ -43,7 +43,7 @@ describe("referrer metadata", () => {
     const expected = [
       LOGIN,
       FORBIDDEN,
-      ...["cockpit", "users", "audit", "listings", "cases"].map((p) =>
+      ...["cockpit", "users", "audit", "listings", "referrals"].map((p) =>
         join(ADMIN, p, "page.tsx"),
       ),
     ];

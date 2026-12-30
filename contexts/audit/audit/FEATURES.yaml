@@ -1319,3 +1319,22 @@ features:
     tags: [go-module, unit]
     status: not-testable
     notes: "Obsolete: requirement removed by migrations-leave-the-service; superseded by go-module.the-runner-names-what-is-missing."
+
+  - id: audit.admin-scope-removal-audit-right-by-caller
+    title: "Audit right: By caller"
+    persona: admin
+    priority: P0
+    summary: "Audit right: By caller (change admin-scope-removal)"
+    entry_route: /admin/audit
+    services: [audit]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a visitor, a seller, a member with every other permission, a service that carries the name and a member with only audit.view query the log"
+      - "Then the visitor gets UNAUTHENTICATED, the last member the entries and all others PERMISSION_DENIED"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/audit/audit/internal/rpc/audit_view_test.go::TestTheLogNeedsAuditView"
+    notes: "VERIFIED BY the test above; no e2e scenario."

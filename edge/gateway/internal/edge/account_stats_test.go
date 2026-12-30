@@ -31,7 +31,7 @@ func TestGetAccountStatsIsAdminOnlyAtTheEdge(t *testing.T) {
 	if n := up.listCalls.Load(); n != 0 {
 		t.Fatalf("identity got %d refused calls", n)
 	}
-	code, out := e.post(t, accountStatsPath, `{"weeks":4}`, "Bearer "+fix.token(t, "admin"), nil)
+	code, out := e.post(t, accountStatsPath, `{"weeks":4}`, "Bearer "+fix.token(t, "insight.view"), nil)
 	if code != http.StatusOK || !strings.Contains(out, `"newAccounts":"7"`) {
 		t.Fatalf("admin = %d %s", code, out)
 	}

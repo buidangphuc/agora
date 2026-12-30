@@ -58,7 +58,7 @@ features:
     persona: buyer
     priority: P2
     summary: >-
-      GetChannelFunnel is admin-only; a seller or buyer gets PERMISSION_DENIED and no rows.
+      GetChannelFunnel needs insight.view; a seller or buyer gets PERMISSION_DENIED and no rows.
     entry_route: /
     services: [analytics, gateway]
     api:
@@ -11687,7 +11687,7 @@ features:
     services: [contracts]
     acceptance:
       - "When the catalogue tests compare the comment, the shared list and the constants"
-      - "Then the header reads \"Action catalogue (43)\" and all of them hold `voucher.delete`, and a comment without one of the actions is rejected"
+      - "Then the header reads \"Action catalogue (42)\" and all of them hold `voucher.delete`, and a comment without one of the actions is rejected"
     tags: [platform-voucher-delete]
     status: not-testable
     tests:
@@ -15287,6 +15287,25 @@ features:
       unit:
         - "tools/asdlc/tests/test_sql_check.py::test_an_edited_or_out_of_order_file_is_refused"
     notes: "migrations-leave-the-service: no user journey; verified by the named tests."
+
+  - id: contracts.remaining-rights-contract-and-constants-agree
+    title: "Remaining rights: Contract and constants agree"
+    persona: admin
+    priority: P1
+    summary: "Remaining rights: Contract and constants agree (change admin-scope-removal)"
+    entry_route: /
+    services: [contracts]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the catalogue file and the Go constants are compared"
+      - "Then they are equal and none is missing or extra"
+    tags: [admin-scope-removal, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/staffperm/catalogue_test.go::TestCatalogueEqualsTheContractFile"
+    notes: "admin-scope-removal: no user journey; verified by the named test."
 
   - id: contracts.shipping-origin-the-34-provinces-are-split-15-11-and-8
     title: "Shipping origin: the 34 provinces are split 15, 11 and 8"

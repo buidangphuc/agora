@@ -44,7 +44,7 @@ func principalCases() []principalCase {
 		{"anonymous", auth.WithPrincipal(bg, auth.Principal{ID: "anonymous", Type: auth.TypeAnonymous})},
 		{"user without admin", auth.WithPrincipal(bg, auth.Principal{ID: "u-1", Type: auth.TypeUser})},
 		{"user", auth.WithPrincipal(bg, auth.Principal{ID: "u-1", Type: auth.TypeUser, Scopes: []string{"identity.read", "identity.write"}})},
-		{"admin user", auth.WithPrincipal(bg, auth.Principal{ID: "u-1", Type: auth.TypeUser, Scopes: []string{"admin", "user.view", "user.set_status"}})},
+		{"admin user", auth.WithPrincipal(bg, auth.Principal{ID: "u-1", Type: auth.TypeUser, Scopes: []string{"user.view", "user.set_status", "staff.manage", "insight.view"}})},
 		{"service without scope", auth.WithPrincipal(bg, auth.Principal{ID: "svc-x", Type: auth.TypeService})},
 		{"service identity.read", auth.WithPrincipal(bg, auth.Principal{ID: "svc-x", Type: auth.TypeService, Scopes: []string{"identity.read"}})},
 	}
@@ -113,6 +113,14 @@ func newBoundaryRPCs(t *testing.T) boundaryRPCs {
 			}),
 			"SetUserStatus": wrap(func(ctx context.Context) error {
 				_, err := adm.SetUserStatus(ctx, &identityv1.SetUserStatusRequest{UserId: "nope", Status: identityv1.UserStatus_USER_STATUS_BANNED, ReasonCode: "scam"})
+				return err
+			}),
+			"GetAccountStats": wrap(func(ctx context.Context) error {
+				_, err := adm.GetAccountStats(ctx, &identityv1.GetAccountStatsRequest{})
+				return err
+			}),
+			"CreateLabeler": wrap(func(ctx context.Context) error {
+				_, err := adm.CreateLabeler(ctx, &identityv1.CreateLabelerRequest{Identifier: storetest.Phone(fmt.Sprintf("lab_%d", n.Add(1)))})
 				return err
 			}),
 		},

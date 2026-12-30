@@ -5,12 +5,16 @@ package staffperm
 import "slices"
 
 const (
+	AuditView        = "audit.view"
 	CampaignEdit     = "campaign.edit"
 	CampaignView     = "campaign.view"
 	CodFlagDecide    = "cod_flag.decide"
 	CodFlagView      = "cod_flag.view"
 	DisputeDecide    = "dispute.decide"
 	DisputeView      = "dispute.view"
+	EvalAdmin        = "eval.admin"
+	EvalLabel        = "eval.label"
+	InsightView      = "insight.view"
 	KycDecide        = "kyc.decide"
 	KycOpenDocument  = "kyc.open_document"
 	KycView          = "kyc.view"
@@ -23,6 +27,9 @@ const (
 	PaymentView      = "payment.view"
 	PayoutDecide     = "payout.decide"
 	PayoutView       = "payout.view"
+	PlanView         = "plan.view"
+	ReferralDecide   = "referral.decide"
+	ReferralView     = "referral.view"
 	RefundDecide     = "refund.decide"
 	RefundView       = "refund.view"
 	ReportDecide     = "report.decide"
@@ -43,10 +50,13 @@ const (
 )
 
 const (
+	AreaAI         = "ai"
 	AreaFinance    = "finance"
+	AreaInsight    = "insight"
 	AreaKyc        = "kyc"
 	AreaModeration = "moderation"
 	AreaOrder      = "order"
+	AreaPlan       = "plan"
 	AreaPromotion  = "promotion"
 	AreaShop       = "shop"
 	AreaSupport    = "support"
@@ -64,12 +74,16 @@ type Permission struct {
 }
 
 var catalogue = []Permission{
+	{Name: AuditView, Area: AreaSystem, Sensitive: true},
 	{Name: CampaignEdit, Area: AreaPromotion, View: CampaignView},
 	{Name: CampaignView, Area: AreaPromotion},
 	{Name: CodFlagDecide, Area: AreaOrder, View: CodFlagView},
 	{Name: CodFlagView, Area: AreaOrder},
 	{Name: DisputeDecide, Area: AreaSupport, Sensitive: true, View: DisputeView},
 	{Name: DisputeView, Area: AreaSupport},
+	{Name: EvalAdmin, Area: AreaAI},
+	{Name: EvalLabel, Area: AreaAI},
+	{Name: InsightView, Area: AreaInsight},
 	{Name: KycDecide, Area: AreaKyc, View: KycView},
 	{Name: KycOpenDocument, Area: AreaKyc, Sensitive: true, View: KycView},
 	{Name: KycView, Area: AreaKyc},
@@ -82,6 +96,9 @@ var catalogue = []Permission{
 	{Name: PaymentView, Area: AreaFinance},
 	{Name: PayoutDecide, Area: AreaFinance, Sensitive: true, View: PayoutView},
 	{Name: PayoutView, Area: AreaFinance},
+	{Name: PlanView, Area: AreaPlan},
+	{Name: ReferralDecide, Area: AreaPromotion, Sensitive: true, View: ReferralView},
+	{Name: ReferralView, Area: AreaPromotion},
 	{Name: RefundDecide, Area: AreaFinance, Sensitive: true, View: RefundView},
 	{Name: RefundView, Area: AreaFinance},
 	{Name: ReportDecide, Area: AreaModeration, View: ReportView},

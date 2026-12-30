@@ -91,7 +91,7 @@ func (b *RealtimeBroker) Broadcast(room string, eventName string, data interface
 //   - "global", "listing:*"  public (no credential needed);
 //   - "user:{id}"            the verified principal's id must equal {id};
 //   - "chat:{thread}"        a participant of the thread, as the chat service answers;
-//   - "ops:*"                the admin scope;
+//   - "ops:*"                a user with insight.view;
 //   - anything else          rejected.
 //
 // A browser EventSource cannot set an Authorization header, so the `session`
@@ -138,8 +138,8 @@ func (h *SSEHandler) authorizeRoom(r *http.Request, room string) (int, string, *
 			return http.StatusForbidden, "forbidden room", nil
 		}
 	case "ops":
-		if !hasScope(p.scopes, adminScope) {
-			return http.StatusForbidden, "insufficient_scope: admin required", nil
+		if !readsInsights(p) {
+			return http.StatusForbidden, "insufficient_scope: insight.view required", nil
 		}
 	case "chat":
 		if code, msg := h.authorizeThread(r, p, rest); code != 0 {

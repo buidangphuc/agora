@@ -3,19 +3,31 @@ package rpc
 import (
 	"context"
 
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/store"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	referralv1 "github.com/buidangphuc/agora/packages/go/gen/platform/referral/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
-
-const adminScope = "admin"
 
 var resolutionProto = map[string]referralv1.ReferralRewardResolution{
 	store.ResolutionRelease: referralv1.ReferralRewardResolution_REFERRAL_REWARD_RESOLUTION_RELEASE,
 	store.ResolutionVoid:    referralv1.ReferralRewardResolution_REFERRAL_REWARD_RESOLUTION_VOID,
+}
+
+func requireStaff(ctx context.Context, permission string) (auth.Principal, error) {
+	p, err := auth.RequirePrincipal(ctx)
+	if err != nil {
+		return auth.Principal{}, err
+	}
+	if p.Type != auth.TypeUser || !p.HasScope(permission) {
+		return auth.Principal{}, status.Error(codes.PermissionDenied, "missing staff permission")
+	}
+	return p, nil
 }
 
 func heldRewardProto(h store.HeldReward) *referralv1.HeldReward {
@@ -41,7 +53,7 @@ func heldRewardProto(h store.HeldReward) *referralv1.HeldReward {
 }
 
 func (h *Handler) ListHeldRewards(ctx context.Context, req *referralv1.ListHeldRewardsRequest) (*referralv1.ListHeldRewardsResponse, error) {
-	if _, err := auth.RequireScopes(ctx, adminScope); err != nil {
+	if _, err := requireStaff(ctx, staffperm.ReferralView); err != nil {
 		return nil, err
 	}
 	rows, next, total, err := h.svc.ListHeldRewards(ctx, req.GetStatus(), req.GetPage())
@@ -56,7 +68,7 @@ func (h *Handler) ListHeldRewards(ctx context.Context, req *referralv1.ListHeldR
 }
 
 func (h *Handler) ResolveHeldReward(ctx context.Context, req *referralv1.ResolveHeldRewardRequest) (*referralv1.ResolveHeldRewardResponse, error) {
-	p, err := auth.RequireScopes(ctx, adminScope)
+	p, err := requireStaff(ctx, staffperm.ReferralDecide)
 	if err != nil {
 		return nil, err
 	}

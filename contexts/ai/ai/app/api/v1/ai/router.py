@@ -26,7 +26,9 @@ from app.modules.business.tag_classifier.schemas import (
 )
 from app.modules.platform.identity.auth import require_principal, require_scopes
 from app.modules.platform.identity.schemas import Principal
-from app.transport.grpc.scopes import ADMIN_SCOPE, LISTING_WRITE_SCOPE
+from app.transport.grpc.scopes import LISTING_WRITE_SCOPE
+
+_API_KEY_ADMIN_SCOPE = "admin"
 
 router = APIRouter(tags=["ai"])
 
@@ -65,7 +67,7 @@ async def chat_copilot(
     if (
         payload.seller_id
         and payload.seller_id != principal.id
-        and ADMIN_SCOPE not in principal.scopes
+        and _API_KEY_ADMIN_SCOPE not in principal.scopes
     ):
         raise ForbiddenError(
             "seller_id does not match the caller", code="insufficient_scope"

@@ -178,28 +178,6 @@ func TestCreateCampaignDeniedWritesNoAudit(t *testing.T) {
 	rec.requireNone(t, "refused callers")
 }
 
-// Scenario: Admin creates an ad campaign with an audit event (handler half).
-func TestCreateAdCampaignAdminAudited(t *testing.T) {
-	rec := &recordingAudit{}
-	ads := startRig(t, rigOpts{audit: rec}).ads
-	resp, err := ads.CreateAdCampaign(adminCtx(t), &promotionv1.CreateAdCampaignRequest{ListingId: "l2", Bid: 100, Budget: 5000})
-	if err != nil {
-		t.Fatalf("CreateAdCampaign: %v", err)
-	}
-	evs := rec.got()
-	if len(evs) != 1 {
-		t.Fatalf("want 1 audit event, got %d", len(evs))
-	}
-	ev, c := evs[0], resp.GetCampaign()
-	if ev.Action != "ad_campaign.admin_create" || ev.TargetType != "ad_campaign" || ev.ActorID != "admin-1" ||
-		ev.TargetID != c.GetId() || ev.TargetID == "" {
-		t.Errorf("event = %+v, response id = %q", ev, c.GetId())
-	}
-	if ev.Metadata["seller_id"] != c.GetSellerId() || ev.Metadata["listing_id"] != "l2" || ev.Metadata["budget"] != "5000" {
-		t.Errorf("metadata = %v, campaign seller = %q", ev.Metadata, c.GetSellerId())
-	}
-}
-
 // Scenario: Seller creates an ad campaign on their own listing (not audited).
 func TestCreateAdCampaignSellerNotAudited(t *testing.T) {
 	rec := &recordingAudit{err: errors.New("audit down")}
@@ -210,21 +188,6 @@ func TestCreateAdCampaignSellerNotAudited(t *testing.T) {
 	rec.requireNone(t, "seller ad campaign")
 }
 
-// Scenario: Audit down blocks an admin ad campaign.
-func TestCreateAdCampaignAuditDownUnavailable(t *testing.T) {
-	for name, audit := range map[string]auditx.Writer{"failing": &recordingAudit{err: errors.New("down")}} {
-		t.Run(name, func(t *testing.T) {
-			ads := startRig(t, rigOpts{audit: audit}).ads
-			_, err := ads.CreateAdCampaign(adminCtx(t), &promotionv1.CreateAdCampaignRequest{ListingId: "l1", Bid: 10, Budget: 100})
-			requireAuditUnavailable(t, err)
-			slots, err := ads.ListSponsoredSlots(anonCtx(t), &promotionv1.ListSponsoredSlotsRequest{})
-			if err != nil || len(slots.GetListingIds()) != 0 {
-				t.Fatalf("no campaign may exist: slots=%v err=%v", slots.GetListingIds(), err)
-			}
-		})
-	}
-}
-
 // Scenario: Invalid campaign writes no event (ad campaign budget above the cap).
 func TestCreateAdCampaignInvalidWritesNoAudit(t *testing.T) {
 	rec := &recordingAudit{}
@@ -233,7 +196,7 @@ func TestCreateAdCampaignInvalidWritesNoAudit(t *testing.T) {
 		"empty listing":    {ListingId: "", Bid: 10, Budget: 100},
 		"budget above cap": {ListingId: "l1", Bid: 10, Budget: 5001},
 	} {
-		if _, err := ads.CreateAdCampaign(adminCtx(t), req); code(err) != codes.InvalidArgument {
+		if _, err := ads.CreateAdCampaign(sellerCtx(t), req); code(err) != codes.InvalidArgument {
 			t.Errorf("%s: got %v, want InvalidArgument", name, code(err))
 		}
 	}

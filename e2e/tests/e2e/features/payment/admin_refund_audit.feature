@@ -1,6 +1,6 @@
 @fintech
 Feature: An admin refund is audited before money moves
-  A refund made by a principal holding the admin scope writes one audit event
+  A refund made by a principal holding payment.refund writes one audit event
   (payment.admin_refund, target payment/<payment id>) and only then refunds; if the audit cannot be
   written the refund is refused with unavailable and nothing changes. A refund by the order's seller
   is neither audited nor dependent on audit. Refunds go through the gateway.

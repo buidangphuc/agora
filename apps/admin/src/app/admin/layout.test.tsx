@@ -53,7 +53,11 @@ describe("admin layout gate", () => {
   });
 
   it("renders the shell and the page for an admin", async () => {
-    getPrincipal.mockReturnValue({ id: "u1", name: "root", scopes: ["admin"] });
+    getPrincipal.mockReturnValue({
+      id: "u1",
+      name: "root",
+      scopes: ["insight.view"],
+    });
     render((await AdminLayout({ children: "secret" })) as ReactElement);
     expect(redirectGuest).not.toHaveBeenCalled();
     expect(screen.getByText("secret")).toBeVisible();
@@ -64,7 +68,7 @@ describe("admin layout gate", () => {
     getPrincipal.mockReturnValue({
       id: "u1",
       name: "root",
-      scopes: ["admin", "eval.label"],
+      scopes: ["insight.view", "eval.label"],
     });
     render((await AdminLayout({ children: "secret" })) as ReactElement);
     const nav = screen.getByRole("navigation", { name: "Quản trị" });

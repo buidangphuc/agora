@@ -2440,7 +2440,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/identity/identity/internal/authz/scopes_test.go::TestAdminTokenScopesIncludeAllAdminMarkers"
+        - "contexts/identity/identity/internal/authz/old_scopes_test.go::TestNoRoleHoldsAnOldScope"
       contract:
         - "contexts/ordering/order/internal/rpc/order_admin_scope_test.go::TestBareAdminDoesNotOpenOrders"
     notes: "VERIFIED BY the tests above; no e2e scenario."

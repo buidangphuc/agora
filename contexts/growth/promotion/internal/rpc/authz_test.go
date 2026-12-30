@@ -151,7 +151,7 @@ func TestCreateAdCampaignAuthzAndCaps(t *testing.T) {
 		{"seller own listing", seller, mk("l1", 10, 100), codes.OK},
 		{"seller foreign listing", seller, mk("l2", 10, 100), codes.PermissionDenied},
 		{"seller unknown listing", seller, mk("nope", 10, 100), codes.InvalidArgument},
-		{"admin foreign listing", authCtx(t, "admin-1", "listing.write", "admin", "promotion.admin"), mk("l2", 10, 100), codes.OK},
+		{"old scopes foreign listing", authCtx(t, "admin-1", "listing.write", "admin", "promotion.admin"), mk("l2", 10, 100), codes.PermissionDenied},
 		{"bid at cap", seller, mk("l1", 1000, 1000), codes.OK},
 		{"bid above cap", seller, mk("l1", 1001, 2000), codes.InvalidArgument},
 		{"budget above cap", seller, mk("l1", 10, 5001), codes.InvalidArgument},

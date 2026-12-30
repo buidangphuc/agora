@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { redirect } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -19,7 +19,7 @@ beforeEach(() => {
   vi.mocked(getPrincipal).mockReturnValue({
     id: "u-admin",
     name: "Admin",
-    scopes: ["admin"],
+    scopes: ["plan.view"],
   });
   vi.mocked(getToken).mockReturnValue("tok");
   vi.mocked(listPlans).mockResolvedValue({
@@ -50,7 +50,23 @@ describe("PlansPage", () => {
       scopes: ["order.read"],
     });
     render(await PlansPage());
-    expect(screen.getByText("Cần tài khoản Quản trị")).toBeInTheDocument();
+    expect(screen.getByText("Không có quyền")).toBeInTheDocument();
+    expect(listPlans).not.toHaveBeenCalled();
+  });
+
+  it("opens with plan.view only", async () => {
+    render(await PlansPage());
+    expect(screen.getAllByTestId("plans-row")).toHaveLength(1);
+    cleanup();
+
+    vi.mocked(listPlans).mockClear();
+    vi.mocked(getPrincipal).mockReturnValue({
+      id: "u-2",
+      name: "Admin",
+      scopes: ["admin"],
+    });
+    render(await PlansPage());
+    expect(screen.getByText("Không có quyền")).toBeInTheDocument();
     expect(listPlans).not.toHaveBeenCalled();
   });
 

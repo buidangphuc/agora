@@ -243,7 +243,7 @@ func TestQueryAuditLog_DocComments_Scenarios_FilterSemanticsAndNonAdminAccessDoc
 	c := comment(fd, m)
 	hasAll(t, "QueryAuditLog RPC", c,
 		"admin-only", "AND", "InvalidArgument", "created_before", "created_after",
-		"newest first", "PermissionDenied", "Unauthenticated", "non-admin", "anonymous")
+		"newest first", "PermissionDenied", "Unauthenticated", "non-admin", "anonymous", "audit.view")
 
 	req := msg(t, fd, "QueryAuditLogRequest")
 	for name, words := range map[protoreflect.Name][]string{

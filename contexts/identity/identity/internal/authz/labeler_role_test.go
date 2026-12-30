@@ -39,7 +39,7 @@ func TestNormalizeRoleFallsBackToBuyer(t *testing.T) { // scenario: Unknown and 
 
 func TestAdminTokenCarriesEvalScopes(t *testing.T) { // scenario: An admin token carries the eval scopes
 	set := scopeSet(authz.ScopesForUser([]string{authz.RoleAdmin}, authz.StatusActive, nil))
-	for _, want := range []string{"eval.label", "eval.admin", "admin", "order.admin", "promotion.admin", "recommendations:read", "ai:use"} {
+	for _, want := range []string{"eval.label", "eval.admin", "recommendations:read", "ai:use"} {
 		if !set[want] {
 			t.Errorf("admin token misses %q", want)
 		}

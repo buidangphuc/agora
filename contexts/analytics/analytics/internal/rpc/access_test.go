@@ -39,7 +39,7 @@ func TestSellerRPCAccess(t *testing.T) {
 		{"other seller", asPrincipal("seller-2", "user", "seller"), codes.PermissionDenied},
 		{"no principal", context.Background(), codes.Unauthenticated},
 		{"anonymous principal", asPrincipal("anonymous", "anonymous", "catalog.read"), codes.Unauthenticated},
-		{"admin", asPrincipal("admin-1", "user", "admin,seller"), codes.OK},
+		{"admin", asPrincipal("admin-1", "user", "insight.view,seller"), codes.OK},
 		{"service without admin", asPrincipal("svc-x", "service", "order.read"), codes.PermissionDenied},
 		{"service id equal to seller is not ownership", asPrincipal("seller-1", "service", ""), codes.PermissionDenied},
 	}

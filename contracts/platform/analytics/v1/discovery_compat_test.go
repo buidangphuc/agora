@@ -69,7 +69,7 @@ func TestDiscovery_GetSearchPerformanceDocumented(t *testing.T) {
 	fd, _ := dsFile(t, dsAnalyticsProto)
 	rpc := dsComment(fd, dsMethod(t, fd, "GetSearchPerformance"))
 	win := dsFieldComment(t, fd, "GetSearchPerformanceRequest", "window_hours")
-	dsCheck(t, "GetSearchPerformance rpc", rpc, `Admin-only (scope "admin")`, "search_results")
+	dsCheck(t, "GetSearchPerformance rpc", rpc, "Admin-only (permission `insight.view`)", "search_results")
 	dsCheck(t, "GetSearchPerformanceRequest.window_hours", win, "0 = 24", "1..168", "values above 168 are rejected with INVALID_ARGUMENT")
 }
 

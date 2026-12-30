@@ -22,10 +22,11 @@ vi.mock("@/features/eval/labelerActions", () => ({
   createLabelerAction: vi.fn(),
 }));
 
-const admin = { id: "u-a", name: "Admin", scopes: ["admin"] };
+const admin = { id: "u-a", name: "Admin", scopes: ["staff.manage"] };
 const labeler = { id: "u-l", name: "Labeler", scopes: ["eval.label"] };
 const buyer = { id: "u-b", name: "Buyer", scopes: ["order.read"] };
-const FORBIDDEN_TITLE = "Cần tài khoản Quản trị";
+const member = { id: "u-m", name: "AI", scopes: ["eval.admin", "admin"] };
+const FORBIDDEN_TITLE = "Không có quyền";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -35,7 +36,7 @@ beforeEach(() => {
 
 describe("LabelersPage", () => {
   it("refuses non-admin accounts (Eval admin UI: A labeler cannot create labelers)", async () => {
-    for (const principal of [labeler, buyer]) {
+    for (const principal of [labeler, buyer, member]) {
       vi.mocked(getPrincipal).mockReturnValue(principal);
       const { unmount } = render(await LabelersPage());
       expect(screen.getByText(FORBIDDEN_TITLE)).toBeInTheDocument();

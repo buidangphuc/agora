@@ -22,7 +22,6 @@ import (
 )
 
 const (
-	scopeAdmin     = "admin"
 	maxQueryBytes  = 64
 	maxReasonBytes = 64
 	maxNoteChars   = 500
@@ -158,7 +157,7 @@ func (h *AccountAdminHandler) SetUserStatus(ctx context.Context, req *identityv1
 }
 
 func (h *AccountAdminHandler) CreateLabeler(ctx context.Context, req *identityv1.CreateLabelerRequest) (*identityv1.CreateLabelerResponse, error) {
-	p, err := auth.RequireScopes(ctx, scopeAdmin)
+	p, err := requireStaff(ctx, staffperm.StaffManage)
 	if err != nil {
 		return nil, err
 	}

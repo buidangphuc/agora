@@ -58,7 +58,7 @@ func rcService(stub *stubReconcile, g rpc.RatioGauge, maxRatio float64) *rpc.Han
 
 func rcReport(t *testing.T, stub *stubReconcile, g rpc.RatioGauge, maxRatio float64) *analyticsv1.GetTrackingQualityReportResponse {
 	t.Helper()
-	resp, err := rcService(stub, g, maxRatio).GetTrackingQualityReport(asPrincipal("admin-1", "user", "admin"), &analyticsv1.GetTrackingQualityReportRequest{})
+	resp, err := rcService(stub, g, maxRatio).GetTrackingQualityReport(asPrincipal("admin-1", "user", "insight.view"), &analyticsv1.GetTrackingQualityReportRequest{})
 	if err != nil {
 		t.Fatalf("GetTrackingQualityReport: %v", err)
 	}

@@ -35,11 +35,11 @@ func TestEachAccountCallNeedsItsPermission(t *testing.T) {
 			_, err := e.h.SetUserStatus(ctx, &identityv1.SetUserStatusRequest{UserId: target, Status: identityv1.UserStatus_USER_STATUS_RESTRICTED, ReasonCode: "scam"})
 			return err
 		}},
-		{"GetAccountStats", "admin", func(e *accEnv, ctx context.Context, _ string) error {
+		{"GetAccountStats", staffperm.InsightView, func(e *accEnv, ctx context.Context, _ string) error {
 			_, err := e.h.GetAccountStats(ctx, &identityv1.GetAccountStatsRequest{})
 			return err
 		}},
-		{"CreateLabeler", "admin", func(e *accEnv, ctx context.Context, _ string) error {
+		{"CreateLabeler", staffperm.StaffManage, func(e *accEnv, ctx context.Context, _ string) error {
 			_, err := e.h.CreateLabeler(ctx, &identityv1.CreateLabelerRequest{Identifier: storetest.Phone("labeler")})
 			return err
 		}},
@@ -50,9 +50,9 @@ func TestEachAccountCallNeedsItsPermission(t *testing.T) {
 		refused := map[string]context.Context{
 			"visitor": accountCaller("anonymous", commonv1.PrincipalType_PRINCIPAL_TYPE_ANONYMOUS),
 			"seller":  sellerCtx(),
-			"service": accountCaller("svc", commonv1.PrincipalType_PRINCIPAL_TYPE_SERVICE, staffperm.UserView, staffperm.UserSetStatus),
+			"service": accountCaller("svc", commonv1.PrincipalType_PRINCIPAL_TYPE_SERVICE, staffperm.UserView, staffperm.UserSetStatus, staffperm.InsightView, staffperm.StaffManage),
 		}
-		for _, held := range []string{"admin", staffperm.UserView, staffperm.UserSetStatus} {
+		for _, held := range []string{"admin", staffperm.UserView, staffperm.UserSetStatus, staffperm.InsightView, staffperm.StaffManage} {
 			if held != c.right {
 				refused[held+" only"] = accountUser("m-1", held)
 			}

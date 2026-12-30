@@ -25,7 +25,7 @@ describe("NewVoucherPage", () => {
     vi.mocked(getPrincipal).mockReturnValue({
       id: "a",
       name: "A",
-      scopes: ["admin", "promotion.admin", "voucher.view", "voucher.edit"],
+      scopes: ["voucher.view", "voucher.edit"],
     });
     render(await NewVoucherPage());
     expect(
@@ -37,7 +37,7 @@ describe("NewVoucherPage", () => {
   it("shows 403 without the admin scope", async () => {
     vi.mocked(getPrincipal).mockReturnValue({ id: "b", name: "B", scopes: [] });
     render(await NewVoucherPage());
-    expect(screen.getByText("Cần tài khoản Quản trị")).toBeInTheDocument();
+    expect(screen.getByText("Không có quyền")).toBeInTheDocument();
     expect(screen.queryByTestId("voucher-create-form")).toBeNull();
   });
 
@@ -48,7 +48,7 @@ describe("NewVoucherPage", () => {
       scopes: ["admin"],
     });
     render(await NewVoucherPage());
-    expect(screen.getByText("Cần tài khoản Quản trị")).toBeInTheDocument();
+    expect(screen.getByText("Không có quyền")).toBeInTheDocument();
     expect(screen.queryByTestId("voucher-create-form")).toBeNull();
   });
 

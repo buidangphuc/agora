@@ -1243,7 +1243,7 @@ features:
     persona: admin
     priority: P2
     summary: "Typed values: A screen compares the code of a result (change typed-app-values)"
-    entry_route: /admin/cases
+    entry_route: /admin/reports
     services: [admin]
     acceptance:
       - "When the listing of a report is gone, or a labelling task is closed, and the message has other words"
@@ -1261,7 +1261,7 @@ features:
     persona: admin
     priority: P2
     summary: "Typed values: A moderator can give the reason of a report (change typed-value-sets)"
-    entry_route: /admin/cases
+    entry_route: /admin/reports
     services: [admin]
     acceptance:
       - "When the shared lists of report reasons and decision reasons are compared"
@@ -1279,7 +1279,7 @@ features:
     persona: admin
     priority: P2
     summary: "Typed values: Every value has its own label (change typed-value-sets)"
-    entry_route: /admin/cases
+    entry_route: /admin/reports
     services: [admin]
     acceptance:
       - "When the shared label functions receive every named value of their enum"
@@ -1296,7 +1296,7 @@ features:
     persona: admin
     priority: P2
     summary: "Typed values: An unknown value shows no code (change typed-value-sets)"
-    entry_route: /admin/cases
+    entry_route: /admin/reports
     services: [admin]
     acceptance:
       - "When a label function receives a number that this build does not know"
@@ -2292,7 +2292,7 @@ features:
     - moderation
     - unit
     status: not-testable
-    notes: VERIFIED BY `apps/admin/src/app/admin/cases/page.test.tsx` `renders 403 for a non-admin`. Unit level; not producible end to end.
+    notes: VERIFIED BY `apps/admin/src/app/admin/referrals/page.test.tsx` `renders 403 for a non-admin`. Unit level; not producible end to end.
 
   - id: frontend.listing-moderation-a-buyer-opening-the-pages-in-the-browser-is-refused
     title: 'Moderation UI: A buyer opening the pages in the browser is refused'
@@ -3106,7 +3106,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/admin/src/app/admin/cases/page.test.tsx::renders 403 for a non-admin and calls no RPC (Moderation UI: Non-admin sees the 403 result)"
+        - "apps/admin/src/app/admin/referrals/page.test.tsx::renders 403 for a non-admin and calls no RPC (Moderation UI: Non-admin sees the 403 result)"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.listing-moderation-signed-in-buyer-sees-the-report-control
@@ -3658,7 +3658,7 @@ features:
     persona: admin
     priority: P1
     summary: "Review moderation: A report leads to the reviews of its listing (change admin-review-moderation)"
-    entry_route: /admin/cases
+    entry_route: /admin/reports
     services: [admin, gateway, engagement]
     preconditions:
       login: admin
@@ -3898,7 +3898,7 @@ features:
     entry_route: /admin/audit
     services: [admin]
     acceptance:
-      - "When the metadata export of `/login` and of `admin/cockpit`, `admin/users`, `admin/audit`, `admin/listings`, `admin/cases` is read"
+      - "When the metadata export of `/login` and of `admin/cockpit`, `admin/users`, `admin/audit`, `admin/listings`, `admin/referrals` is read"
       - "Then each has `referrer` equal to `no-referrer`"
     tags: [auth, referrer-hygiene, privacy]
     status: not-testable
@@ -4834,7 +4834,7 @@ features:
     entry_route: /admin/audit
     services: [admin, gateway, identity]
     acceptance:
-      - "When an admin with scope `admin` fetches `/admin/audit` on `admin`"
+      - "When a member with `audit.view` fetches `/admin/audit` on `admin`"
       - "Then `<title>` is `Nhật ký kiểm toán | Agora` (source title `Nhật ký kiểm toán`, `apps/admin/src/app/admin/audit/page.tsx:15`), the robots meta is `noindex, nofollow`, and the referrer meta is `no-referrer`"
     tags: [buyer, search]
     status: not-testable
@@ -4978,13 +4978,13 @@ features:
     api:
       exercised: [verification.v1.ListKycSubmissions, verification.v1.GetKycDocumentUrl, verification.v1.ReviewKyc]
     acceptance:
-      - "When an admin opens `/admin/cases`"
+      - "When a member with `referral.view` opens `/admin/referrals`"
       - "Then no tab \"Xác minh người bán\" is drawn"
     tags: [admin, kyc_queue]
     status: not-testable
     tests:
       unit:
-        - "apps/admin/src/app/admin/cases/page.test.tsx::opens the held rewards without a tab and draws no tab strip"
+        - "apps/admin/src/app/admin/referrals/page.test.tsx::opens the held rewards without a tab and draws no tab strip"
   - id: admin.kyc-queue-oldest-first
     title: "KYC queue: Pending submissions are listed oldest first"
     persona: admin
@@ -5241,7 +5241,7 @@ features:
     persona: admin
     priority: P1
     summary: "KYC queue: A replaced document leaves only the rejection (unit-verified)"
-    entry_route: /admin/cases
+    entry_route: /admin/kyc
     services: [verification, gateway]
     acceptance:
       - "When the gateway refuses the document link or the approval of a pending row with reason DOCUMENT_CHANGED"
@@ -5514,7 +5514,7 @@ features:
     entry_route: /admin/cockpit
     services: [admin, gateway, analytics]
     acceptance:
-      - "When the gateway answers `GetRecommendationPerformance` with `PERMISSION_DENIED` because the session lacks the `admin` scope"
+      - "When the gateway answers `GetRecommendationPerformance` with `PERMISSION_DENIED` because the session lacks `insight.view`"
       - "Then the page shows the 403 result and renders no placement numbers"
     tags: [admin, analytics, unit]
     status: not-testable
@@ -5740,7 +5740,7 @@ features:
     entry_route: /admin/cockpit
     services: [admin, gateway, analytics]
     acceptance:
-      - "When the gateway answers `GetExperimentReadout` with `PERMISSION_DENIED` because the session lacks the `admin` scope"
+      - "When the gateway answers `GetExperimentReadout` with `PERMISSION_DENIED` because the session lacks `insight.view`"
       - "Then the page shows the 403 result and renders no variant rows"
     tags: [admin, analytics, unit]
     status: not-testable
@@ -5865,7 +5865,7 @@ features:
     entry_route: /admin/cockpit
     services: [admin, gateway, analytics]
     acceptance:
-      - "When a logged-in user without the `admin` scope opens `/admin/cockpit`"
+      - "When a logged-in user without `insight.view` opens `/admin/cockpit`"
       - "Then the existing 403 result is shown, none of the four panels is rendered and no report RPC is called"
     tags: [admin, analytics, unit]
     status: not-testable
@@ -7355,10 +7355,10 @@ features:
     persona: admin
     priority: P1
     summary: "Admin referral review: The tab lists held rewards with signals in words (change referral-review)"
-    entry_route: /admin/cases
+    entry_route: /admin/referrals
     services: [admin]
     acceptance:
-      - "When an admin opens the tab with one waiting reward that has two signals"
+      - "When a member with `referral.view` opens `/admin/referrals` with one waiting reward that has two signals"
       - "Then the row shows both signals in Vietnamese, the ids, the amounts, and links to both users"
     tags: [referral-review]
     status: not-testable
@@ -7372,7 +7372,7 @@ features:
     persona: admin
     priority: P1
     summary: "Admin referral review: A decision needs a note (change referral-review)"
-    entry_route: /admin/cases
+    entry_route: /admin/referrals
     services: [admin]
     acceptance:
       - "When an admin opens \"Hủy thưởng\" and confirms without a note, and then with one"
@@ -7389,7 +7389,7 @@ features:
     persona: admin
     priority: P1
     summary: "Admin referral review: Decided rewards have no buttons (change referral-review)"
-    entry_route: /admin/cases
+    entry_route: /admin/referrals
     services: [admin]
     acceptance:
       - "When an admin opens the filter of voided rewards"
@@ -7406,7 +7406,7 @@ features:
     persona: admin
     priority: P1
     summary: "Admin referral review: Refusals read in Vietnamese (change referral-review)"
-    entry_route: /admin/cases
+    entry_route: /admin/referrals
     services: [admin]
     acceptance:
       - "When the resolve is refused as already decided, or audit is unavailable"
@@ -7423,17 +7423,17 @@ features:
     persona: admin
     priority: P1
     summary: "Admin referral review: The page needs the admin scope and survives a failed read (change referral-review)"
-    entry_route: /admin/cases
+    entry_route: /admin/referrals
     services: [admin]
     acceptance:
-      - "When a signed-in user without `admin` opens the tab, and an admin opens it while the read fails"
+      - "When a signed-in user without `referral.view` opens the page, and a holder opens it while the read fails"
       - "Then the first gets the 403 screen without a call, and the second the heading with an error text"
     tags: [referral-review]
     status: not-testable
     tests:
       unit:
-        - "apps/admin/src/app/admin/cases/referral.test.tsx::refuses a user without the admin scope"
-        - "apps/admin/src/app/admin/cases/referral.test.tsx::keeps the heading when the read fails"
+        - "apps/admin/src/app/admin/referrals/referral.test.tsx::refuses a user without referral.view"
+        - "apps/admin/src/app/admin/referrals/referral.test.tsx::keeps the heading when the read fails"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin.checkout-xu-ui.cxu-12-the-admin-sees-the-mark
@@ -7594,7 +7594,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/admin/src/app/admin/cases/page.test.tsx::leads the old flags tab to its own page"
+        - "apps/admin/src/domain/areas.test.ts::leads every old cases link to its page"
     notes: "VERIFIED BY the test above; no e2e scenario."
 
   - id: admin.shop-area-menu-and-start
@@ -7668,6 +7668,134 @@ features:
       unit:
         - "apps/admin/src/features/shops/actions.test.ts::refuses a suspension without shop.suspend"
     notes: "VERIFIED BY the test above."
+
+  - id: admin.remaining-rights-insight-cockpit-page
+    title: "Insight rights: The cockpit page"
+    persona: admin
+    priority: P1
+    summary: "Insight rights: The cockpit page (change admin-scope-removal)"
+    entry_route: /admin/cockpit
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member with only `insight.view` opens the admin app"
+      - "Then the app starts at `/admin/cockpit`, all panels are read and no link leads to a page the member cannot open"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/cockpit/page.test.tsx::serves a member with insight.view alone"
+    notes: "VERIFIED BY the tests above; the team journeys are in e2e."
+
+  - id: admin.remaining-rights-referral-page-by-permission
+    title: "Referral rights: The page by permission"
+    persona: admin
+    priority: P1
+    summary: "Referral rights: The page by permission (change admin-scope-removal)"
+    entry_route: /admin/referrals
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When members with `referral.view`, with both permissions and with neither open `/admin/referrals`"
+      - "Then the first sees no action, the second sees the actions, the third sees \"Không có quyền\" and nothing is called"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/referrals/page.test.tsx::shows each part by its permission"
+    notes: "VERIFIED BY the tests above; the team journeys are in e2e."
+
+  - id: admin.remaining-rights-referral-old-links
+    title: "Referral rights: Old links"
+    persona: admin
+    priority: P1
+    summary: "Referral rights: Old links (change admin-scope-removal)"
+    entry_route: /admin/referrals
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When `/admin/cases`, `/admin/cases?status=RELEASED&cursor=c1`, `/admin/cases?tab=cod` and `/admin/cases?tab=reports` are opened"
+      - "Then they lead to `/admin/referrals`, the same with its status and cursor, `/admin/cod-flags` and `/admin/reports`"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/domain/areas.test.ts::leads every old cases link to its page"
+        - "apps/admin/src/middleware.areas.test.ts::leads an old cases link to the held rewards"
+    notes: "VERIFIED BY the tests above; the team journeys are in e2e."
+
+  - id: admin.remaining-rights-ai-quality-team
+    title: "AI quality rights: A team member"
+    persona: admin
+    priority: P1
+    summary: "AI quality rights: A team member (change admin-scope-removal)"
+    entry_route: /admin/eval/batches
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member with `eval.admin` and `eval.label` opens the batches, `/label` and `/admin/eval/labelers`"
+      - "Then the app starts at `/admin/eval/batches`, the first two open and the third says \"Không có quyền\""
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/domain/areas.test.ts::opens the AI quality pages by permission"
+    notes: "VERIFIED BY the tests above; the team journeys are in e2e."
+
+  - id: admin.remaining-rights-plans-page
+    title: "AI quality rights: Plans"
+    persona: admin
+    priority: P1
+    summary: "AI quality rights: Plans (change admin-scope-removal)"
+    entry_route: /admin/plans
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member with `plan.view` and one without it open `/admin/plans`"
+      - "Then the first sees the plans, the second \"Không có quyền\" and nothing is called"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/plans/page.test.tsx::opens with plan.view only"
+    notes: "VERIFIED BY the tests above; the team journeys are in e2e."
+
+  - id: admin.remaining-teams-the-insight-team
+    title: "Remaining teams: The insight team reads the cockpit"
+    persona: admin
+    priority: P1
+    summary: "Remaining teams: The insight team reads the cockpit (change admin-scope-removal)"
+    entry_route: /admin/cockpit
+    services: [admin, identity, gateway, analytics, audit, referral]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member with `insight.view` signs in"
+      - "Then the cockpit opens with its reports, `/admin/audit` and `/admin/referrals` say \"Không có quyền\", and `QueryAuditLog` and `ListHeldRewards` answer HTTP 403"
+    tags: [staff]
+    status: automated
+    covered_by: "admin/insight_and_referral_teams.feature::Remaining teams: The insight team reads the cockpit"
+
+  - id: admin.remaining-teams-the-referral-team
+    title: "Remaining teams: The referral team opens its page from an old link"
+    persona: admin
+    priority: P1
+    summary: "Remaining teams: The referral team opens its page from an old link (change admin-scope-removal)"
+    entry_route: /admin/referrals
+    services: [admin, identity, gateway, referral]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member with both referral permissions opens `/admin/cases` and then `/admin/cockpit`"
+      - "Then the first leads to `/admin/referrals` with the list, the second says \"Không có quyền\""
+    tags: [staff]
+    status: automated
+    covered_by: "admin/insight_and_referral_teams.feature::Remaining teams: The referral team opens its page from an old link"
 
   - id: admin.order-names-the-sending-province-and-the-promised-day
     title: "Shipping origin: the order page shows the sending province and the promised day"

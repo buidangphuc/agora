@@ -181,7 +181,7 @@ func TestSSEOtherRoomsNeverAskChat(t *testing.T) {
 	chat := &roomChat{}
 	h := chatRoomMux(f, chat)
 	user := bearer(f.tokenFor(t, "u1", "user", "listing.read"))
-	admin := bearer(f.tokenFor(t, "a1", "user", "admin"))
+	admin := bearer(f.tokenFor(t, "a1", "user", "insight.view"))
 	for _, tc := range []struct {
 		room string
 		mod  func(*http.Request)

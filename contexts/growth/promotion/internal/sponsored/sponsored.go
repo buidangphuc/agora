@@ -16,7 +16,6 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/listing"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
-	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 )
 
 const defaultPageSize = 50
@@ -26,7 +25,6 @@ var ErrInvalidAdCampaign = errors.New("invalid ad campaign")
 type Service struct {
 	repo      store.AdCampaignRepository
 	listings  listing.Getter
-	audit     *auditx.Gate
 	logger    *slog.Logger
 	maxBid    int64
 	minBid    int64
@@ -41,11 +39,11 @@ const (
 	DefaultMaxAdBudget int64 = 1_000_000_000
 )
 
-func New(repo store.AdCampaignRepository, listings listing.Getter, audit *auditx.Gate, logger *slog.Logger) *Service {
+func New(repo store.AdCampaignRepository, listings listing.Getter, logger *slog.Logger) *Service {
 	if logger == nil {
 		logger = slog.Default()
 	}
-	return &Service{repo: repo, listings: listings, audit: audit, logger: logger, maxBid: DefaultMaxAdBid, maxBudget: DefaultMaxAdBudget, minBid: DefaultMinAdBid, now: time.Now}
+	return &Service{repo: repo, listings: listings, logger: logger, maxBid: DefaultMaxAdBid, maxBudget: DefaultMaxAdBudget, minBid: DefaultMinAdBid, now: time.Now}
 }
 
 // WithLimits sets the bid and budget ceilings. A non-positive value keeps the
@@ -68,14 +66,11 @@ type CreateAdCampaignParams struct {
 	ListingID string
 	Budget    int64
 	Bid       int64
-
-	// IsAdmin skips the listing-ownership check.
-	IsAdmin bool
 }
 
 // CreateAdCampaign records a sponsored campaign for a seller (MOCK — no charge).
 // It validates the listing id and non-negative budget/bid within the configured
-// maxima, requires non-admin callers to own the listing, then persists an active
+// maxima, requires the caller to own the listing, then persists an active
 // campaign. Ownership errors are gRPC status errors (PermissionDenied, Unavailable).
 func (s *Service) CreateAdCampaign(ctx context.Context, p CreateAdCampaignParams) (store.AdCampaign, error) {
 	if strings.TrimSpace(p.SellerID) == "" {
@@ -89,49 +84,21 @@ func (s *Service) CreateAdCampaign(ctx context.Context, p CreateAdCampaignParams
 	}
 	listingID := strings.TrimSpace(p.ListingID)
 	sellerID := strings.TrimSpace(p.SellerID)
-	c := store.AdCampaign{
-		SellerID:  sellerID,
-		ListingID: listingID,
-		Budget:    p.Budget,
-		Bid:       p.Bid,
-		Status:    store.AdCampaignStatusActive,
-	}
-	var created store.AdCampaign
-	insert := func(ctx context.Context) error {
-		var err error
-		created, err = s.repo.Create(ctx, c)
-		return err
-	}
-	if !p.IsAdmin {
-		l, err := listing.Get(ctx, s.listings, s.logger, listingID)
-		if err != nil {
-			return store.AdCampaign{}, err
-		}
-		if err := listing.CheckOwner(l, p.SellerID); err != nil {
-			return store.AdCampaign{}, err
-		}
-		c.CategoryID = l.GetCategoryId()
-		if err := insert(ctx); err != nil {
-			return store.AdCampaign{}, err
-		}
-		return created, nil
-	}
-	c.ID = store.NewID()
-	ev := auditx.Event{
-		ActorID:    p.SellerID,
-		Action:     auditx.ActionAdCampaignAdminCreate,
-		TargetType: auditx.TargetAdCampaign,
-		TargetID:   c.ID,
-		Metadata: map[string]string{
-			"seller_id":  sellerID,
-			"listing_id": listingID,
-			"budget":     strconv.FormatInt(p.Budget, 10),
-		},
-	}
-	if err := s.audit.Do(ctx, ev, insert); err != nil {
+	l, err := listing.Get(ctx, s.listings, s.logger, listingID)
+	if err != nil {
 		return store.AdCampaign{}, err
 	}
-	return created, nil
+	if err := listing.CheckOwner(l, p.SellerID); err != nil {
+		return store.AdCampaign{}, err
+	}
+	return s.repo.Create(ctx, store.AdCampaign{
+		SellerID:   sellerID,
+		ListingID:  listingID,
+		Budget:     p.Budget,
+		Bid:        p.Bid,
+		Status:     store.AdCampaignStatusActive,
+		CategoryID: l.GetCategoryId(),
+	})
 }
 
 const DefaultMinAdBid int64 = 500

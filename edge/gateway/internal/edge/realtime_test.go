@@ -62,7 +62,7 @@ func TestSSERoomAuthorization(t *testing.T) {
 
 	owner := f.tokenFor(t, "u1", "user", "listing.read")
 	other := f.tokenFor(t, "u2", "user", "listing.read")
-	admin := f.tokenFor(t, "a1", "user", "admin")
+	admin := f.tokenFor(t, "a1", "user", "insight.view")
 	buyer := f.tokenFor(t, "b1", "user", "listing.read")
 	seller := f.tokenFor(t, "s1", "user", "listing.read")
 

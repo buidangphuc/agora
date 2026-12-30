@@ -598,30 +598,6 @@ features:
     status: not-testable
     notes: "VERIFIED BY promotion `internal/rpc` `TestCreateCampaignDeniedWritesNoAudit`. Not producible end to end through the gateway (unit level)."
 
-  - id: promotion.admin-audit-admin-creates-an-ad-campaign-with-an-audit-event
-    title: "Admin creates an ad campaign with an audit event"
-    persona: admin
-    priority: P1
-    summary: "Admin promotion audit (change promotion-admin-audit): Admin creates an ad campaign with an audit event"
-    entry_route: /
-    services: [promotion, audit, gateway]
-    preconditions:
-      login: admin
-    api:
-      exercised: [promotion.v1.CreateVoucher, promotion.v1.CreateCampaign, promotion.v1.CreateAdCampaign, audit.v1.QueryAuditLog]
-    acceptance:
-      - "Given the seeded admin for the promotion audit check"
-      - "And a promotion seller with a published listing"
-      - "When the admin creates an ad campaign with budget 50000 and bid 1000 on that listing"
-      - "Then the promotion call succeeds"
-      - "And the audit log holds exactly one \"ad_campaign.admin_create\" event for the returned campaign by the admin with the listing id, the stored seller id and budget \"50000\""
-    tags: [promotion, audit]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/growth/promotion/internal/rpc/audit_test.go::TestCreateAdCampaignAdminAudited"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: promotion.admin-audit-seller-creates-an-ad-campaign-on-their-own-listing
     title: "Seller creates an ad campaign on their own listing"
     persona: admin
@@ -645,70 +621,6 @@ features:
       unit:
         - "contexts/growth/promotion/internal/rpc/audit_test.go::TestCreateAdCampaignSellerNotAudited"
     notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: promotion.admin-audit-audit-down-blocks-an-admin-ad-campaign
-    title: "Audit down blocks an admin ad campaign"
-    persona: admin
-    priority: P1
-    summary: "Admin promotion audit (change promotion-admin-audit): Audit down blocks an admin ad campaign"
-    entry_route: /
-    services: [promotion, audit, gateway]
-    preconditions:
-      login: admin
-    api:
-      exercised: [promotion.v1.CreateVoucher, promotion.v1.CreateCampaign, promotion.v1.CreateAdCampaign, audit.v1.QueryAuditLog]
-    acceptance:
-      - "Given the seeded admin for the promotion audit check"
-      - "And a promotion seller with a published listing"
-      - "And audit is stopped for the promotion audit check"
-      - "When the admin creates an ad campaign with budget 50000 and bid 1000 on that listing"
-      - "Then the promotion call fails with code \"unavailable\""
-      - "And the listing is absent from the sponsored slots"
-    tags: [promotion, audit]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/growth/promotion/internal/rpc/audit_test.go::TestCreateAdCampaignAuditDownUnavailable"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: promotion.admin-audit-promotion-audit-precedes-the-ad-campaign-insert-and-carries-the-final-id
-    title: "Promotion audit precedes the ad campaign insert and carries the final id"
-    persona: admin
-    priority: P2
-    summary: Unit-verified scenario of change promotion-admin-audit.
-    entry_route: /
-    services: [promotion]
-    acceptance:
-      - "Promotion audit precedes the ad campaign insert and carries the final id"
-    tags: [promotion, audit, unit]
-    status: not-testable
-    notes: "VERIFIED BY promotion `internal/sponsored` `TestCreateAdCampaignAuditBeforeInsertSameID`. Not producible end to end through the gateway (unit level)."
-
-  - id: promotion.admin-audit-promotion-audit-failure-leaves-no-ad-campaign
-    title: "Promotion audit failure leaves no ad campaign"
-    persona: admin
-    priority: P2
-    summary: Unit-verified scenario of change promotion-admin-audit.
-    entry_route: /
-    services: [promotion]
-    acceptance:
-      - "Promotion audit failure leaves no ad campaign"
-    tags: [promotion, audit, unit]
-    status: not-testable
-    notes: "VERIFIED BY promotion `internal/sponsored` `TestCreateAdCampaignAuditFailureFailsClosed`. Not producible end to end through the gateway (unit level)."
-
-  - id: promotion.admin-audit-budget-boundary-is-validated-before-the-audit
-    title: "Budget boundary is validated before the audit"
-    persona: admin
-    priority: P2
-    summary: Unit-verified scenario of change promotion-admin-audit.
-    entry_route: /
-    services: [promotion]
-    acceptance:
-      - "Budget boundary is validated before the audit"
-    tags: [promotion, audit, unit]
-    status: not-testable
-    notes: "VERIFIED BY promotion `internal/sponsored` `TestCreateAdCampaignBudgetBoundaryAudit`. Not producible end to end through the gateway (unit level)."
 
   - id: promotion.admin-audit-refused-callers-write-no-ad-campaign-event
     title: "Refused callers write no ad-campaign event"
@@ -5692,13 +5604,13 @@ features:
     preconditions:
       login: admin
     acceptance:
-      - "When a token with `promotion.admin` and one with only `voucher.edit` and `campaign.edit` call `CreateAdCampaign` for the listing of a seller"
-      - "Then the first succeeds with an audit event and the second fails with `permission_denied`"
+      - "When the owner of the marketplace and a member with only `voucher.edit` and `campaign.edit` call `CreateAdCampaign` for the listing of a seller"
+      - "Then both fail with `permission_denied` and no audit event is written"
     tags: [staff]
     status: not-testable
     tests:
       unit:
-        - "contexts/growth/promotion/internal/rpc/staff_permission_test.go::TestAdCampaignsKeepTheOldScope"
+        - "contexts/growth/promotion/internal/rpc/staff_permission_test.go::TestNoStaffPermissionOpensAds"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: promotion.pas-promotion-admin-without-admin-is-denied-by-the-service
     title: "Promotion admin scope: promotion.admin without admin is denied by the service"
@@ -11233,4 +11145,23 @@ features:
     tests:
       unit:
         - "contexts/growth/promotion/internal/store/xu_metrics_test.go::TestXuMetricsCarryOnlyTheKind"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.admin-scope-removal-ad-rights-only-the-seller
+    title: "Ad rights: The owner of the marketplace has no exception"
+    persona: admin
+    priority: P0
+    summary: "Ad rights: The owner of the marketplace has no exception (change admin-scope-removal)"
+    entry_route: /
+    services: [promotion]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the owner of the marketplace creates an ad for the listing of a seller"
+      - "Then the call is refused with `PERMISSION_DENIED`, no campaign is stored and no audit event is written"
+    tags: [staff, security]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/ad_owner_test.go::TestOnlyTheSellerAdvertisesAListing"
     notes: "VERIFIED BY the tests above; no e2e scenario."

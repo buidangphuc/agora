@@ -105,7 +105,7 @@ func asUser(id string) context.Context {
 }
 
 func asAdmin() context.Context {
-	return principalCtx(auth.Principal{ID: "admin-1", Type: auth.TypeUser, Scopes: []string{"admin"}})
+	return principalCtx(auth.Principal{ID: "admin-1", Type: auth.TypeUser, Scopes: []string{"audit.view"}})
 }
 
 func asService(id string) context.Context {
@@ -149,7 +149,7 @@ func wire(kv ...string) context.Context {
 }
 
 func wireAdmin() context.Context {
-	return wire("x-principal-id", "admin-1", "x-principal-type", "user", "x-principal-scopes", "admin")
+	return wire("x-principal-id", "admin-1", "x-principal-type", "user", "x-principal-scopes", "audit.view")
 }
 
 func wireUser() context.Context {

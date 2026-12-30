@@ -41,10 +41,10 @@ func countUsers(t *testing.T, c identityv1.AccountAdminServiceClient, name strin
 	return len(resp.GetUsers())
 }
 
-// Admin creates a labeler (over gRPC with scope admin)
+// Admin creates a labeler (over gRPC with staff.manage)
 func TestCreateLabelerRPC_AdminCreatesLabeler(t *testing.T) {
 	c := startAdminServer(t)
-	ctx, cancel := mdCtx("admin")
+	ctx, cancel := mdCtx("staff.manage")
 	defer cancel()
 	resp, err := c.CreateLabeler(ctx, &identityv1.CreateLabelerRequest{Identifier: storetest.Phone("labeler.one")})
 	if err != nil {
@@ -115,7 +115,7 @@ func TestCreateLabelerRPC_AnonymousUnauthenticated(t *testing.T) {
 // Duplicate username is rejected
 func TestCreateLabelerRPC_DuplicateUsernameAlreadyExists(t *testing.T) {
 	c := startAdminServer(t)
-	ctx, cancel := mdCtx("admin")
+	ctx, cancel := mdCtx("staff.manage")
 	defer cancel()
 	if _, err := c.CreateLabeler(ctx, &identityv1.CreateLabelerRequest{Identifier: storetest.Phone("dup.user")}); err != nil {
 		t.Fatalf("first CreateLabeler: %v", err)
@@ -135,7 +135,7 @@ func TestCreateLabelerRPC_DuplicateUsernameAlreadyExists(t *testing.T) {
 // Invalid input is rejected
 func TestCreateLabelerRPC_InvalidInputInvalidArgument(t *testing.T) {
 	c := startAdminServer(t)
-	ctx, cancel := mdCtx("admin")
+	ctx, cancel := mdCtx("staff.manage")
 	defer cancel()
 	for _, name := range []string{"", "Bad Name", "ab"} {
 		_, err := c.CreateLabeler(ctx, &identityv1.CreateLabelerRequest{Identifier: name})
@@ -157,7 +157,7 @@ func TestCreateLabelerRPC_ServerLogsOmitOneTimePassword(t *testing.T) {
 	svc := newSvc(t, users, sess)
 	c := identityv1.NewAccountAdminServiceClient(startWire(t, rpc.Handlers{Admin: rpc.NewAccountAdminHandler(svc, users, logger)}, logger))
 
-	ctx, cancel := mdCtx("admin")
+	ctx, cancel := mdCtx("staff.manage")
 	defer cancel()
 	resp, err := c.CreateLabeler(ctx, &identityv1.CreateLabelerRequest{Identifier: storetest.Phone("quiet.labeler")})
 	if err != nil {
