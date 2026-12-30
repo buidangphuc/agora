@@ -128,8 +128,9 @@ func TestOrderHandler_CalculateShippingFee(t *testing.T) {
 
 	t.Run("Standard City Shipping", func(t *testing.T) {
 		res, err := h.CalculateShippingFee(ctx, &orderv1.CalculateShippingFeeRequest{
-			Province:      identityv1.Province_PROVINCE_HA_NOI,
-			ItemsSubtotal: 200000,
+			Province:         identityv1.Province_PROVINCE_HA_NOI,
+			ShipFromProvince: identityv1.Province_PROVINCE_HA_NOI,
+			ItemsSubtotal:    200000,
 		})
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
@@ -599,10 +600,14 @@ func TestCalculateShippingFeeETAOnTheWire(t *testing.T) {
 	h := newHandler(t, svc, nil, nil, withAudit(&fakeAudit{}))
 
 	for _, c := range []struct {
-		province identityv1.Province
-		days     int32
-	}{{identityv1.Province_PROVINCE_HO_CHI_MINH, 2}, {identityv1.Province_PROVINCE_HA_NOI, 2}, {identityv1.Province_PROVINCE_DA_NANG, 4}} {
-		res, err := h.CalculateShippingFee(context.Background(), &orderv1.CalculateShippingFeeRequest{Province: c.province, ItemsSubtotal: 300000})
+		from, province identityv1.Province
+		days           int32
+	}{
+		{identityv1.Province_PROVINCE_HO_CHI_MINH, identityv1.Province_PROVINCE_HO_CHI_MINH, 2},
+		{identityv1.Province_PROVINCE_HA_NOI, identityv1.Province_PROVINCE_HA_NOI, 2},
+		{identityv1.Province_PROVINCE_HA_NOI, identityv1.Province_PROVINCE_DA_NANG, 4},
+	} {
+		res, err := h.CalculateShippingFee(context.Background(), &orderv1.CalculateShippingFeeRequest{ShipFromProvince: c.from, Province: c.province, ItemsSubtotal: 300000})
 		if err != nil {
 			t.Fatalf("%s: unexpected error: %v", c.province, err)
 		}

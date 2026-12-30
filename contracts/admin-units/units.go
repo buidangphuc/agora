@@ -18,19 +18,29 @@ type Ward struct {
 	Type string `json:"type"`
 }
 
+type Region string
+
+const (
+	RegionNorth   Region = "north"
+	RegionCentral Region = "central"
+	RegionSouth   Region = "south"
+)
+
 type Province struct {
 	Province identityv1.Province `json:"-"`
 	Code     string              `json:"code"`
 	Name     string              `json:"name"`
 	Type     string              `json:"type"`
+	Region   Region              `json:"region"`
 	Wards    []Ward              `json:"wards"`
 }
 
 type units struct {
 	Provinces []Province `json:"provinces"`
 
-	names map[identityv1.Province]string
-	wards map[identityv1.Province]map[string]string
+	names   map[identityv1.Province]string
+	regions map[identityv1.Province]Region
+	wards   map[identityv1.Province]map[string]string
 }
 
 //go:embed units.json
@@ -45,6 +55,8 @@ func Provinces() []Province { return listed.Provinces }
 func HasProvince(p identityv1.Province) bool { return listed.names[p] != "" }
 
 func ProvinceName(p identityv1.Province) string { return listed.names[p] }
+
+func RegionOf(p identityv1.Province) Region { return listed.regions[p] }
 
 func HasWard(p identityv1.Province, code string) bool { return WardName(p, code) != "" }
 
@@ -66,7 +78,11 @@ func mustParse(data []byte) *units {
 func parse(data []byte) (*units, error) {
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.DisallowUnknownFields()
-	u := &units{names: map[identityv1.Province]string{}, wards: map[identityv1.Province]map[string]string{}}
+	u := &units{
+		names:   map[identityv1.Province]string{},
+		regions: map[identityv1.Province]Region{},
+		wards:   map[identityv1.Province]map[string]string{},
+	}
 	if err := dec.Decode(u); err != nil {
 		return nil, fmt.Errorf("admin units: %w", err)
 	}
@@ -84,6 +100,9 @@ func parse(data []byte) (*units, error) {
 		if blank(p.Name, p.Type) {
 			return nil, fmt.Errorf("admin units: province %q has no name or no type", p.Code)
 		}
+		if p.Region != RegionNorth && p.Region != RegionCentral && p.Region != RegionSouth {
+			return nil, fmt.Errorf("admin units: province %q has no region or an unknown one", p.Code)
+		}
 		wards := make(map[string]string, len(p.Wards))
 		for _, w := range p.Wards {
 			if seen[w.Code] || !wardCode.MatchString(w.Code) || blank(w.Name, w.Type) {
@@ -93,6 +112,7 @@ func parse(data []byte) (*units, error) {
 			wards[w.Code] = w.Type + " " + w.Name
 		}
 		u.names[p.Province] = p.Name
+		u.regions[p.Province] = p.Region
 		u.wards[p.Province] = wards
 	}
 	return u, nil

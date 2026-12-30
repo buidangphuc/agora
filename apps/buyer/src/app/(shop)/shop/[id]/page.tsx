@@ -16,8 +16,8 @@ import { searchListings } from "@/lib/gateway/search";
 import { getPrincipal } from "@/lib/gateway/session";
 import { type ViewShop, shopHref, shopLabel } from "@/lib/gateway/shops";
 import { getPublicBadges } from "@/lib/gateway/verification";
+import { provinceName } from "@/lib/provinceName";
 import { pageMetadata } from "@/lib/seo";
-import { loadAdminUnits } from "@fe-platform/contract/admin-units";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { Tag } from "@fe-platform/ui/adapters/Tag";
@@ -58,11 +58,6 @@ function withQuery(
     ),
   ).toString();
   return query ? `${path}?${query}` : path;
-}
-
-async function provinceName(code: number): Promise<string | undefined> {
-  const units = await loadAdminUnits().catch(() => []);
-  return units.find((p) => Number(p.code) === code)?.name;
 }
 
 export default async function ShopPage(props: {

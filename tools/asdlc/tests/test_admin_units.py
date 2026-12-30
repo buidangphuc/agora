@@ -43,6 +43,18 @@ def test_the_two_inner_city_provinces_keep_their_codes():
     assert names["79"] == "Hồ Chí Minh"
 
 
+def test_every_province_has_its_region():
+    expected = {
+        "north": "01 04 08 11 12 14 15 19 20 22 24 25 31 33 37",
+        "central": "38 40 42 44 46 48 51 52 56 66 68",
+        "south": "75 79 80 82 86 91 92 96",
+    }
+    regions = {}
+    for p in current():
+        regions.setdefault(p.get("region"), []).append(p["code"])
+    assert regions == {region: codes.split() for region, codes in expected.items()}
+
+
 def test_every_old_ward_leads_to_current_wards():
     known = {w["code"] for p in current() for w in p["wards"]}
     old = list(legacy_wards())

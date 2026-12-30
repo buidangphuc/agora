@@ -37,6 +37,8 @@ function order(id: string, over: Partial<ViewOrder>): ViewOrder {
     phone: "0900000000",
     addressFull: "HN",
     trackingNumber: "",
+    shipFromName: "",
+    estimatedDeliveryAt: "",
     items: [],
     createdAt: "01/10/2026",
     paidAt: "",

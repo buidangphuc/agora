@@ -32,6 +32,7 @@ export function makeListing(over: Partial<ViewListing> = {}): ViewListing {
     categoryId: "cat1",
     stock: 12,
     variants: [],
+    shipFromProvince: 0,
     ...over,
   };
 }

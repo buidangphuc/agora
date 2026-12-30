@@ -13,6 +13,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	"github.com/buidangphuc/agora/packages/go/pkg/reqctx"
@@ -375,6 +376,7 @@ func (h *ListingHandler) enqueueListingChanged(ctx context.Context, change listi
 	return func(written store.Listing) (store.OutboxRow, error) {
 		wire := toWire(written)
 		wire.Moderation = moderationWire(written, false, false)
+		wire.ShipFromProvince = identityv1.Province_PROVINCE_UNSPECIFIED
 		eventID := uuid.NewString()
 		payload, err := events.BuildListingChangedEnvelope(eventID, wire, change, principal, requestID)
 		if err != nil {

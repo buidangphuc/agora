@@ -24,6 +24,7 @@ function listing(id: string, status = "published"): ViewListing {
     categoryId: "c",
     stock: 1,
     variants: [],
+    shipFromProvince: 0,
   };
 }
 

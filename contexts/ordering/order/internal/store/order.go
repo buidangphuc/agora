@@ -109,6 +109,8 @@ type Order struct {
 	XuAmount               int64
 	XuReleaseOwed          bool
 	DirectRefundedAmount   int64
+	ShipFromProvince       int32
+	EstimatedDeliveryAt    *time.Time
 	// CompletedBy is the orderv1.CompletedBy of the write that won the move to
 	// Completed; it is set on the row that write returns and is not persisted.
 	CompletedBy int32
@@ -284,7 +286,7 @@ func NewPostgresOrderRepository(pool *pgxpool.Pool, ob *outbox.Store, opts ...Or
 }
 
 const (
-	orderColumns     = `id, buyer_id, seller_id, status, total_amount, currency, shipping_address, tracking_number, created_at, updated_at, shipping_fee, items_subtotal, payment_method, voucher_code, discount_amount, paid_at, payment_due_at, cancel_reason, payment_reminder_sent_at, shipped_at, auto_complete_at, completed_at, return_window_ends_at, ship_by, checkout_id, platform_voucher_code, platform_discount_amount, voucher_settle_state, flash_release_owed, ship_reminder_sent_at, xu_amount, xu_release_owed, direct_refunded_amount, shop_id`
+	orderColumns     = `id, buyer_id, seller_id, status, total_amount, currency, shipping_address, tracking_number, created_at, updated_at, shipping_fee, items_subtotal, payment_method, voucher_code, discount_amount, paid_at, payment_due_at, cancel_reason, payment_reminder_sent_at, shipped_at, auto_complete_at, completed_at, return_window_ends_at, ship_by, checkout_id, platform_voucher_code, platform_discount_amount, voucher_settle_state, flash_release_owed, ship_reminder_sent_at, xu_amount, xu_release_owed, direct_refunded_amount, shop_id, ship_from_province, estimated_delivery_at`
 	orderItemColumns = `id, order_id, listing_id, variant_id, title, variant_name, quantity, unit_price, image_url, bundle_id, bundle_discount`
 )
 
@@ -292,7 +294,7 @@ func scanOrder(row pgx.Row, o *Order) error {
 	var addrRaw []byte
 	var statusInt int32
 	var paidAt, dueAt, remindedAt *time.Time
-	if err := row.Scan(&o.ID, &o.BuyerID, &o.SellerID, &statusInt, &o.TotalAmount, &o.Currency, &addrRaw, &o.TrackingNumber, &o.CreatedAt, &o.UpdatedAt, &o.ShippingFee, &o.ItemsSubtotal, &o.PaymentMethod, &o.VoucherCode, &o.DiscountAmount, &paidAt, &dueAt, &o.CancelReason, &remindedAt, &o.ShippedAt, &o.AutoCompleteAt, &o.CompletedAt, &o.ReturnWindowEndsAt, &o.ShipBy, &o.CheckoutID, &o.PlatformVoucherCode, &o.PlatformDiscountAmount, &o.VoucherSettleState, &o.FlashReleaseOwed, &o.ShipReminderSentAt, &o.XuAmount, &o.XuReleaseOwed, &o.DirectRefundedAmount, &o.ShopID); err != nil {
+	if err := row.Scan(&o.ID, &o.BuyerID, &o.SellerID, &statusInt, &o.TotalAmount, &o.Currency, &addrRaw, &o.TrackingNumber, &o.CreatedAt, &o.UpdatedAt, &o.ShippingFee, &o.ItemsSubtotal, &o.PaymentMethod, &o.VoucherCode, &o.DiscountAmount, &paidAt, &dueAt, &o.CancelReason, &remindedAt, &o.ShippedAt, &o.AutoCompleteAt, &o.CompletedAt, &o.ReturnWindowEndsAt, &o.ShipBy, &o.CheckoutID, &o.PlatformVoucherCode, &o.PlatformDiscountAmount, &o.VoucherSettleState, &o.FlashReleaseOwed, &o.ShipReminderSentAt, &o.XuAmount, &o.XuReleaseOwed, &o.DirectRefundedAmount, &o.ShopID, &o.ShipFromProvince, &o.EstimatedDeliveryAt); err != nil {
 		return err
 	}
 	o.PaidAt = paidAt
@@ -340,9 +342,9 @@ func insertOrderTx(ctx context.Context, tx pgx.Tx, order *Order, flashHeld *bool
 	if err != nil {
 		return fmt.Errorf("marshal address: %w", err)
 	}
-	const qOrder = `INSERT INTO orders (id, buyer_id, seller_id, status, total_amount, currency, shipping_address, tracking_number, created_at, updated_at, shipping_fee, items_subtotal, payment_method, voucher_code, discount_amount, payment_due_at, ship_by, checkout_id, platform_voucher_code, platform_discount_amount, flash_held, xu_amount, shop_id)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23)`
-	if _, err := tx.Exec(ctx, qOrder, order.ID, order.BuyerID, order.SellerID, int32(order.Status), order.TotalAmount, order.Currency, addrBytes, order.TrackingNumber, order.CreatedAt, order.UpdatedAt, order.ShippingFee, order.ItemsSubtotal, order.PaymentMethod, order.VoucherCode, order.DiscountAmount, order.PaymentDueAt, order.ShipBy, order.CheckoutID, order.PlatformVoucherCode, order.PlatformDiscountAmount, flashHeld, order.XuAmount, order.ShopID); err != nil {
+	const qOrder = `INSERT INTO orders (id, buyer_id, seller_id, status, total_amount, currency, shipping_address, tracking_number, created_at, updated_at, shipping_fee, items_subtotal, payment_method, voucher_code, discount_amount, payment_due_at, ship_by, checkout_id, platform_voucher_code, platform_discount_amount, flash_held, xu_amount, shop_id, ship_from_province, estimated_delivery_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)`
+	if _, err := tx.Exec(ctx, qOrder, order.ID, order.BuyerID, order.SellerID, int32(order.Status), order.TotalAmount, order.Currency, addrBytes, order.TrackingNumber, order.CreatedAt, order.UpdatedAt, order.ShippingFee, order.ItemsSubtotal, order.PaymentMethod, order.VoucherCode, order.DiscountAmount, order.PaymentDueAt, order.ShipBy, order.CheckoutID, order.PlatformVoucherCode, order.PlatformDiscountAmount, flashHeld, order.XuAmount, order.ShopID, order.ShipFromProvince, order.EstimatedDeliveryAt); err != nil {
 		return fmt.Errorf("insert order: %w", err)
 	}
 	for i := range order.Items {

@@ -14,6 +14,7 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/order"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
+	adminunits "github.com/buidangphuc/agora/contracts/admin-units"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
@@ -300,24 +301,27 @@ func toWireOrder(o store.Order) *orderv1.Order {
 	}
 
 	return &orderv1.Order{
-		ShipBy:             ts(o.ShipBy),
-		ShippedAt:          ts(o.ShippedAt),
-		CompletedAt:        ts(o.CompletedAt),
-		ReturnWindowEndsAt: ts(o.ReturnWindowEndsAt),
-		AutoCompleteAt:     ts(o.AutoCompleteAt),
-		PaidAt:             paidAt,
-		PaymentDueAt:       due,
-		Id:                 o.ID,
-		BuyerId:            o.BuyerID,
-		SellerId:           o.SellerID,
-		ShopId:             o.ShopID,
-		Status:             orderv1.OrderStatus(o.Status),
-		CancelReason:       orderv1.CancelReason(o.CancelReason),
-		TotalAmount:        o.TotalAmount,
-		ItemsSubtotal:      o.ItemsSubtotal,
-		ShippingFee:        o.ShippingFee,
-		PaymentMethod:      paymentv1.PaymentMethod(o.PaymentMethod),
-		Currency:           o.Currency,
+		ShipBy:              ts(o.ShipBy),
+		ShippedAt:           ts(o.ShippedAt),
+		CompletedAt:         ts(o.CompletedAt),
+		ReturnWindowEndsAt:  ts(o.ReturnWindowEndsAt),
+		AutoCompleteAt:      ts(o.AutoCompleteAt),
+		PaidAt:              paidAt,
+		PaymentDueAt:        due,
+		Id:                  o.ID,
+		BuyerId:             o.BuyerID,
+		SellerId:            o.SellerID,
+		ShopId:              o.ShopID,
+		ShipFromProvince:    identityv1.Province(o.ShipFromProvince),
+		ShipFromName:        adminunits.ProvinceName(identityv1.Province(o.ShipFromProvince)),
+		EstimatedDeliveryAt: ts(o.EstimatedDeliveryAt),
+		Status:              orderv1.OrderStatus(o.Status),
+		CancelReason:        orderv1.CancelReason(o.CancelReason),
+		TotalAmount:         o.TotalAmount,
+		ItemsSubtotal:       o.ItemsSubtotal,
+		ShippingFee:         o.ShippingFee,
+		PaymentMethod:       paymentv1.PaymentMethod(o.PaymentMethod),
+		Currency:            o.Currency,
 		ShippingAddress: &identityv1.Address{
 			Id:            o.ShippingAddress.ID,
 			UserId:        o.ShippingAddress.UserID,

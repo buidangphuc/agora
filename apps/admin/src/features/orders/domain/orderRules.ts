@@ -18,6 +18,10 @@ export function orderMoves(status: OrderStatus, method: PaymentMethod) {
   };
 }
 
+export function isCancelled(status: OrderStatus) {
+  return status === OrderStatus.CANCELLED;
+}
+
 export function returnDecisions(
   status: ReturnStatus,
   paidOnline: boolean,

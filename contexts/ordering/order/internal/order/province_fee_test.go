@@ -1,6 +1,8 @@
 package order_test
 
 import (
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -8,28 +10,72 @@ import (
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 )
 
-func TestShippingFeeOfEveryProvince(t *testing.T) {
-	inner := map[identityv1.Province]bool{
-		identityv1.Province_PROVINCE_HA_NOI:      true,
-		identityv1.Province_PROVINCE_HO_CHI_MINH: true,
+func specRegion(code string) int {
+	for i, codes := range []string{
+		"01 04 08 11 12 14 15 19 20 22 24 25 31 33 37",
+		"38 40 42 44 46 48 51 52 56 66 68",
+		"75 79 80 82 86 91 92 96",
+	} {
+		if slices.Contains(strings.Fields(codes), code) {
+			return i + 1
+		}
 	}
+	return 0
+}
+
+func TestShippingFeeOfEveryProvince(t *testing.T) {
 	now := time.Date(2026, 3, 1, 9, 0, 0, 0, time.UTC)
 	s := etaService(t, now)
 	provinces := adminunits.Provinces()
 	if len(provinces) != 34 {
 		t.Fatalf("%d provinces, want 34", len(provinces))
 	}
-	for _, p := range provinces {
-		wantFee, wantDays := int64(35000), int32(4)
-		if inner[p.Province] {
-			wantFee, wantDays = 20000, 2
+	pairs := map[int64]int{}
+	for _, from := range provinces {
+		for _, to := range provinces {
+			if specRegion(from.Code) == 0 || specRegion(to.Code) == 0 {
+				t.Fatalf("no region in the spec for %s or %s", from.Code, to.Code)
+			}
+			wantFee, wantDays, wantMessage := int64(35000), int32(4), "Phí vận chuyển khác miền (35.000 VND)"
+			switch {
+			case from.Code == to.Code:
+				wantFee, wantDays, wantMessage = 20000, 2, "Phí vận chuyển cùng tỉnh (20.000 VND)"
+			case specRegion(from.Code) == specRegion(to.Code):
+				wantFee, wantDays, wantMessage = 30000, 3, "Phí vận chuyển cùng miền (30.000 VND)"
+			}
+			fee, free, message, days, eta := s.CalculateShippingFee(from.Province, to.Province, 499999)
+			if fee != wantFee || free || message != wantMessage || days != wantDays || !eta.Equal(now.AddDate(0, 0, int(wantDays))) {
+				t.Errorf("%s to %s: %d VND, free %v, %q, %d days, eta %v; want %d in %d days", from.Name, to.Name, fee, free, message, days, eta, wantFee, wantDays)
+			}
+			fee, free, message, days, _ = s.CalculateShippingFee(from.Province, to.Province, 500000)
+			if fee != 0 || !free || days != wantDays || message != "Miễn phí vận chuyển cho đơn hàng từ 500.000 VND" {
+				t.Errorf("%s to %s at the free limit: %d VND, free %v, %q, %d days", from.Name, to.Name, fee, free, message, days)
+			}
+			pairs[wantFee]++
 		}
-		fee, free, _, days, eta := s.CalculateShippingFee(p.Province, 499999)
-		if fee != wantFee || free || days != wantDays || !eta.Equal(now.AddDate(0, 0, int(wantDays))) {
-			t.Errorf("%s: %d VND, free %v, %d days, eta %v; want %d in %d days", p.Name, fee, free, days, eta, wantFee, wantDays)
-		}
-		if fee, free, _, days, _ := s.CalculateShippingFee(p.Province, 500000); fee != 0 || !free || days != wantDays {
-			t.Errorf("%s at the free limit: %d VND, free %v, %d days", p.Name, fee, free, days)
+	}
+	if pairs[20000] != 34 || pairs[30000] != 376 || pairs[35000] != 746 {
+		t.Errorf("pairs by fee = %v, want 34, 376 and 746", pairs)
+	}
+}
+
+func TestShippingETASameRegionThreeDays(t *testing.T) {
+	now := time.Date(2026, 10, 16, 5, 0, 0, 0, time.UTC)
+	fee, _, _, days, at := etaService(t, now).CalculateShippingFee(identityv1.Province_PROVINCE_HA_NOI, identityv1.Province_PROVINCE_HAI_PHONG, 300000)
+	if fee != 30000 || days != 3 {
+		t.Errorf("fee=%d days=%d, want 30000 and 3", fee, days)
+	}
+	if want := time.Date(2026, 10, 19, 5, 0, 0, 0, time.UTC); !at.Equal(want) {
+		t.Errorf("at=%v want %v", at, want)
+	}
+}
+
+func TestShippingFeeWithoutAKnownOrigin(t *testing.T) {
+	s := etaService(t, time.Date(2026, 10, 16, 5, 0, 0, 0, time.UTC))
+	for _, from := range []identityv1.Province{identityv1.Province_PROVINCE_UNSPECIFIED, 2, 99} {
+		fee, free, _, days, _ := s.CalculateShippingFee(from, identityv1.Province_PROVINCE_HA_NOI, 200000)
+		if fee != 35000 || free || days != 4 {
+			t.Errorf("from %d: fee=%d free=%v days=%d, want 35000 and 4", from, fee, free, days)
 		}
 	}
 }

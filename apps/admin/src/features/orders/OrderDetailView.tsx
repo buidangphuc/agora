@@ -9,6 +9,7 @@ import { Link } from "@fe-platform/ui/adapters/Link";
 
 import { formatPrice } from "@/components/ui/format";
 import { customerHref } from "@/domain/customer";
+import { formatNumericDate } from "@/domain/dateTime";
 import { paymentsHref } from "@/features/finance/domain/financeParams";
 import type { OrderSagaStep } from "@/lib/gateway/orders";
 
@@ -18,7 +19,7 @@ import {
   SAGA_STEP_TITLES,
   orderStatusLabel,
 } from "./domain/orderLabels";
-import { orderMoves } from "./domain/orderRules";
+import { isCancelled, orderMoves } from "./domain/orderRules";
 
 export type Section<T> = T | "unavailable";
 
@@ -142,6 +143,24 @@ export function OrderDetailView({
                 .filter(Boolean)
                 .join(" · "),
             },
+            ...(order.shipFromName
+              ? [
+                  {
+                    key: "shipFrom",
+                    label: "Gửi từ",
+                    children: order.shipFromName,
+                  },
+                ]
+              : []),
+            ...(order.estimatedDeliveryAt && !isCancelled(status)
+              ? [
+                  {
+                    key: "eta",
+                    label: "Dự kiến giao",
+                    children: formatNumericDate(order.estimatedDeliveryAt),
+                  },
+                ]
+              : []),
           ]}
         />
       </Card>

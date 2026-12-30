@@ -59,7 +59,7 @@ func (s *OrderService) PreviewCheckout(ctx context.Context, buyerID, addressID s
 			sub += it.UnitPrice*int64(it.Quantity) - it.BundleDiscount
 			ids = append(ids, it.ID)
 		}
-		inputs = append(inputs, quoteGroupInput{sellerID: g.sellerID, itemIDs: ids, itemsSubtotal: sub})
+		inputs = append(inputs, quoteGroupInput{sellerID: g.sellerID, shipFrom: g.shipFrom(), itemIDs: ids, itemsSubtotal: sub})
 	}
 
 	var resolved resolvedVouchers

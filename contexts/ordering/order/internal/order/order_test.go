@@ -86,17 +86,17 @@ func etaService(t *testing.T, now time.Time) *order.OrderService {
 func TestOrderService_CalculateShippingFee(t *testing.T) {
 	s := newSvc(t, nil, nil, nil, nil, nil, nil, nil)
 
-	fee, isFree, _, _, _ := s.CalculateShippingFee(identityv1.Province_PROVINCE_HA_NOI, 600000)
+	fee, isFree, _, _, _ := s.CalculateShippingFee(identityv1.Province_PROVINCE_HA_NOI, identityv1.Province_PROVINCE_HA_NOI, 600000)
 	if !isFree || fee != 0 {
 		t.Errorf("expected free shipping, got fee %d", fee)
 	}
 
-	fee, isFree, _, _, _ = s.CalculateShippingFee(identityv1.Province_PROVINCE_HA_NOI, 200000)
+	fee, isFree, _, _, _ = s.CalculateShippingFee(identityv1.Province_PROVINCE_HA_NOI, identityv1.Province_PROVINCE_HA_NOI, 200000)
 	if isFree || fee != 20000 {
 		t.Errorf("expected 20000, got fee %d", fee)
 	}
 
-	fee, isFree, _, _, _ = s.CalculateShippingFee(identityv1.Province_PROVINCE_DA_NANG, 200000)
+	fee, isFree, _, _, _ = s.CalculateShippingFee(identityv1.Province_PROVINCE_HA_NOI, identityv1.Province_PROVINCE_DA_NANG, 200000)
 	if isFree || fee != 35000 {
 		t.Errorf("expected 35000, got fee %d", fee)
 	}
@@ -104,7 +104,7 @@ func TestOrderService_CalculateShippingFee(t *testing.T) {
 
 func TestShippingETAHoChiMinhTwoDays(t *testing.T) {
 	now := time.Date(2026, 10, 16, 5, 0, 0, 0, time.UTC)
-	_, _, _, days, at := etaService(t, now).CalculateShippingFee(identityv1.Province_PROVINCE_HO_CHI_MINH, 300000)
+	_, _, _, days, at := etaService(t, now).CalculateShippingFee(identityv1.Province_PROVINCE_HO_CHI_MINH, identityv1.Province_PROVINCE_HO_CHI_MINH, 300000)
 	if days != 2 {
 		t.Errorf("Address and ETA: Hồ Chí Minh is delivered in 2 days: days=%d", days)
 	}
@@ -115,7 +115,7 @@ func TestShippingETAHoChiMinhTwoDays(t *testing.T) {
 
 func TestShippingETAHaNoiTwoDays(t *testing.T) {
 	now := time.Date(2026, 10, 16, 5, 0, 0, 0, time.UTC)
-	_, _, _, days, at := etaService(t, now).CalculateShippingFee(identityv1.Province_PROVINCE_HA_NOI, 300000)
+	_, _, _, days, at := etaService(t, now).CalculateShippingFee(identityv1.Province_PROVINCE_HA_NOI, identityv1.Province_PROVINCE_HA_NOI, 300000)
 	if days != 2 {
 		t.Errorf("Address and ETA: Hà Nội is delivered in 2 days: days=%d", days)
 	}
@@ -126,7 +126,7 @@ func TestShippingETAHaNoiTwoDays(t *testing.T) {
 
 func TestShippingETAOtherCityFourDays(t *testing.T) {
 	now := time.Date(2026, 10, 16, 5, 0, 0, 0, time.UTC)
-	_, _, _, days, at := etaService(t, now).CalculateShippingFee(identityv1.Province_PROVINCE_DA_NANG, 300000)
+	_, _, _, days, at := etaService(t, now).CalculateShippingFee(identityv1.Province_PROVINCE_HA_NOI, identityv1.Province_PROVINCE_DA_NANG, 300000)
 	if days != 4 {
 		t.Errorf("Address and ETA: Any other city is delivered in 4 days: days=%d", days)
 	}
@@ -137,7 +137,7 @@ func TestShippingETAOtherCityFourDays(t *testing.T) {
 
 func TestShippingETAIsHoChiMinhCalendarDate(t *testing.T) {
 	now := time.Date(2026, 10, 16, 18, 0, 0, 0, time.UTC)
-	_, _, _, _, at := etaService(t, now).CalculateShippingFee(identityv1.Province_PROVINCE_DA_NANG, 300000)
+	_, _, _, _, at := etaService(t, now).CalculateShippingFee(identityv1.Province_PROVINCE_HA_NOI, identityv1.Province_PROVINCE_DA_NANG, 300000)
 	loc, err := time.LoadLocation("Asia/Ho_Chi_Minh")
 	if err != nil {
 		t.Fatalf("load tz: %v", err)
@@ -149,7 +149,7 @@ func TestShippingETAIsHoChiMinhCalendarDate(t *testing.T) {
 
 func TestShippingETAIndependentOfFreeShipping(t *testing.T) {
 	now := time.Date(2026, 10, 16, 5, 0, 0, 0, time.UTC)
-	fee, isFree, _, days, at := etaService(t, now).CalculateShippingFee(identityv1.Province_PROVINCE_DA_NANG, 600000)
+	fee, isFree, _, days, at := etaService(t, now).CalculateShippingFee(identityv1.Province_PROVINCE_HA_NOI, identityv1.Province_PROVINCE_DA_NANG, 600000)
 	if fee != 0 || !isFree {
 		t.Errorf("Address and ETA: Free shipping does not change the delivery time: fee=%d free=%v", fee, isFree)
 	}
@@ -173,9 +173,10 @@ func TestShippingFeeAmountsUnchanged(t *testing.T) {
 		{identityv1.Province_PROVINCE_HA_NOI, 499999, 20000, false},
 		{identityv1.Province_PROVINCE_DA_NANG, 499999, 35000, false},
 		{identityv1.Province_PROVINCE_HA_NOI, 0, 20000, false},
+		{identityv1.Province_PROVINCE_CAN_THO, 499999, 35000, false},
 	}
 	for _, c := range cases {
-		fee, free, _, _, _ := s.CalculateShippingFee(c.province, c.subtotal)
+		fee, free, _, _, _ := s.CalculateShippingFee(identityv1.Province_PROVINCE_HA_NOI, c.province, c.subtotal)
 		if fee != c.fee || free != c.free {
 			t.Errorf("Address and ETA: Fee amounts are unchanged: %s/%d got fee=%d free=%v want fee=%d free=%v", c.province, c.subtotal, fee, free, c.fee, c.free)
 		}

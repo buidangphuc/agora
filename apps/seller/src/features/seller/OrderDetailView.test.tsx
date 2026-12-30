@@ -46,6 +46,8 @@ const mixed: ViewOrder = {
   phone: "0900000000",
   addressFull: "1 Main, HCM",
   trackingNumber: "",
+  shipFromName: "",
+  estimatedDeliveryAt: "",
   createdAt: "01/10/2026",
   paidAt: "",
   paymentDueAt: "",

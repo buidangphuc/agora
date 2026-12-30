@@ -57,6 +57,7 @@ export interface ViewListing {
   categoryId: string;
   stock: number;
   variants: ViewVariant[];
+  shipFromProvince: number;
   moderation?: ViewModeration;
 }
 
@@ -137,6 +138,7 @@ export function mapListing(
     categoryId: l.categoryId,
     stock: l.stock,
     variants,
+    shipFromProvince: l.shipFromProvince,
     moderation: l.moderation
       ? {
           reason: l.moderation.reason,

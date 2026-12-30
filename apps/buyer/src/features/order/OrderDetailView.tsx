@@ -1,7 +1,7 @@
 import React from "react";
 
 import { formatPrice, formatXu } from "@/components/ui/format";
-import { formatDateTime } from "@/domain/dateTime";
+import { formatDateTime, formatNumericDate } from "@/domain/dateTime";
 import type { ViewDispute } from "@/lib/gateway/disputes";
 import type { ViewOrder, ViewOrderItem } from "@/lib/gateway/orders";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
@@ -124,6 +124,16 @@ export function OrderDetailView({
     { key: "recipient", label: "Người nhận", children: order.recipientName },
     { key: "phone", label: "Số điện thoại", children: order.phone },
     { key: "address", label: "Địa chỉ nhận hàng", children: order.addressFull },
+    { key: "shipFrom", label: "Gửi từ", children: order.shipFromName },
+    ...(order.estimatedDeliveryAt && !cancelled
+      ? [
+          {
+            key: "eta",
+            label: "Dự kiến giao",
+            children: formatNumericDate(order.estimatedDeliveryAt),
+          },
+        ]
+      : []),
     {
       key: "payment",
       label: "Hình thức thanh toán",

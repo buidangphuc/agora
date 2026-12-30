@@ -42,11 +42,11 @@ def new_shop_name() -> str:
     return f"Shop E2E {uuid.uuid4().hex[:8]}"
 
 
-def open_shop(token: str, name: str) -> dict[str, Any]:
+def open_shop(token: str, name: str, province: str = "Hà Nội") -> dict[str, Any]:
     """The shop of the seller behind `token`; a repeat returns the one that exists."""
     service = ShopService(token=token)
     try:
-        return service.create_shop(name)
+        return service.create_shop(name, province)
     finally:
         service.close()
 

@@ -40,6 +40,8 @@ Payment methods: the checkout offers the methods that `ListPaymentMethods` retur
 
 Order list: `/account/orders` marks an order "Đặt cùng lúc với đơn khác" when another order on the shown page has the same `checkout_id` (`src/features/order/OrderList.tsx`).
 
+Shipping: the "Vận chuyển" row of `/listing/[id]` names the sending province of the listing ("Gửi từ", for every visitor, left out when unknown) and asks `CalculateShippingFee` with that province and the province of the default address. `/account/orders/[id]` shows "Gửi từ" and "Dự kiến giao" when the order has them, no promised day once cancelled.
+
 Login: `/login` takes a phone number or a confirmed email address, `/register` a phone number, an email address and an optional display name; `@fe-platform/session/credentials` holds the rules of `identity`. `/account/security` shows the phone number and edits the display name (`src/features/account/ProfileBlock.tsx`). A `ResourceExhausted` login asks to wait a few seconds.
 
 Account email: the sign-up form requires an address (`validateEmail` in `@fe-platform/session/credentials` holds the rules of `identity`). `/account/security` shows the confirmed and the pending address, changes it with the current password and sends the link again (`src/features/account/EmailBlock.tsx`). The mailed link opens `/verify-email#token=...`: the page removes the fragment from the address, keeps the token in memory and calls the public `ConfirmEmail` without the session only when the user presses the button.

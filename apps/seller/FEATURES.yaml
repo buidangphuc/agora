@@ -7817,3 +7817,37 @@ features:
         - "apps/seller/src/features/seller/ShopProfileForm.test.tsx::saves a new name: pending, then a success toast"
         - "e2e/tests/e2e/features/shop/shop_everywhere.feature::Shop name: The same everywhere"
     notes: "VERIFIED BY `apps/seller/src/features/seller/ShopProfileForm.test.tsx` `saves a new name: pending, then a success toast`, `e2e/tests/e2e/features/shop/shop_everywhere.feature` `Shop name: The same everywhere`"
+
+  - id: seller.order-names-the-sending-province-and-the-promised-day
+    title: "Shipping origin: the order page shows the sending province and the promised day"
+    persona: seller
+    priority: P1
+    summary: "Scenario of change shipping-from-shop, capability shipping-origin."
+    entry_route: "/seller/orders/{id}"
+    services: [seller]
+    acceptance:
+      - "When an order sent from Hà Nội and promised for 19/10/2026 is opened"
+      - "Then the page shows both"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/OrderDetailView.shipFrom.test.tsx::shows the sending province and the promised day"
+    notes: "VERIFIED BY `apps/seller/src/features/seller/OrderDetailView.shipFrom.test.tsx` `shows the sending province and the promised day`"
+
+  - id: seller.order-leaves-out-the-shipping-lines
+    title: "Shipping origin: an older or cancelled order leaves lines out"
+    persona: seller
+    priority: P2
+    summary: "Scenario of change shipping-from-shop, capability shipping-origin."
+    entry_route: "/seller/orders/{id}"
+    services: [seller]
+    acceptance:
+      - "When an order without a sending province and a promised day is opened, and then a cancelled order that has both"
+      - "Then the first page has neither line, and the second has the sending province and no promised day"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/OrderDetailView.shipFrom.test.tsx::leaves out what is missing or no longer promised"
+    notes: "VERIFIED BY `apps/seller/src/features/seller/OrderDetailView.shipFrom.test.tsx` `leaves out what is missing or no longer promised`"

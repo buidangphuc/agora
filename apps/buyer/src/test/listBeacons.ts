@@ -24,6 +24,7 @@ export function viewListing(id: string): ViewListing {
     categoryId: "c1",
     stock: 5,
     variants: [],
+    shipFromProvince: 0,
   };
 }
 
