@@ -46,7 +46,7 @@ func TestGetSearchPerformance_AdminOnlyGateRunsBeforeTheRepository(t *testing.T)
 		"buyer":                 {asPrincipal("b-1", "user", "buyer"), codes.PermissionDenied},
 		"seller":                {asPrincipal("s-1", "user", "seller"), codes.PermissionDenied},
 		"service without admin": {asPrincipal("svc-x", "service", "order.read"), codes.PermissionDenied},
-		"admin":                 {asPrincipal("admin-1", "user", "admin"), codes.OK},
+		"admin":                 {asPrincipal("admin-1", "user", "insight.view"), codes.OK},
 	} {
 		stub := &searchStub{}
 		_, err := mustHandler(stub).GetSearchPerformance(c.ctx, req)
@@ -73,7 +73,7 @@ func TestGetSearchPerformance_GateBeforeWindowValidation(t *testing.T) {
 
 func TestGetSearchPerformance_ZeroWindowResolvesTo24(t *testing.T) {
 	now := time.Date(2026, 9, 1, 12, 0, 0, 0, time.UTC)
-	admin := asPrincipal("admin-1", "user", "admin")
+	admin := asPrincipal("admin-1", "user", "insight.view")
 	stub := &searchStub{}
 	svc := mustHandler(stub, rpc.WithClock(func() time.Time { return now }), rpc.WithAttributionWindowHours(12))
 	resp, err := svc.GetSearchPerformance(admin, &analyticsv1.GetSearchPerformanceRequest{})
@@ -93,7 +93,7 @@ func TestGetSearchPerformance_ZeroWindowResolvesTo24(t *testing.T) {
 
 func TestGetSearchPerformance_WindowBounds(t *testing.T) {
 	now := time.Date(2026, 9, 1, 12, 0, 0, 0, time.UTC)
-	admin := asPrincipal("admin-1", "user", "admin")
+	admin := asPrincipal("admin-1", "user", "insight.view")
 	for hours, want := range map[uint32]codes.Code{0: codes.OK, 1: codes.OK, 24: codes.OK, 168: codes.OK, 169: codes.InvalidArgument, 100000: codes.InvalidArgument} {
 		stub := &searchStub{}
 		resp, err := mustHandler(stub, rpc.WithClock(func() time.Time { return now })).GetSearchPerformance(admin, &analyticsv1.GetSearchPerformanceRequest{WindowHours: hours})
@@ -110,7 +110,7 @@ func TestGetSearchPerformance_WindowBounds(t *testing.T) {
 }
 
 func TestGetSearchPerformanceRejectsWindowOver168(t *testing.T) {
-	admin := asPrincipal("admin-1", "user", "admin")
+	admin := asPrincipal("admin-1", "user", "insight.view")
 	stub := &searchStub{}
 	_, err := mustHandler(stub).GetSearchPerformance(admin, &analyticsv1.GetSearchPerformanceRequest{WindowHours: 169})
 	if status.Code(err) != codes.InvalidArgument {
@@ -123,7 +123,7 @@ func TestGetSearchPerformanceRejectsWindowOver168(t *testing.T) {
 
 func TestGetSearchPerformance_RatiosAndAttributionWindow(t *testing.T) {
 	now := time.Date(2026, 9, 1, 12, 0, 0, 0, time.UTC)
-	admin := asPrincipal("admin-1", "user", "admin")
+	admin := asPrincipal("admin-1", "user", "insight.view")
 	stub := &searchStub{searchRows: []query.PerformanceRow{
 		{PlacementID: "search_results", ModelVersion: "hybrid@v1", Impressions: 1, ItemImpressions: 10, Clicks: 4, AddToCarts: 1, Purchases: 2, MatureClicks: 4, MaturePurchases: 2},
 		{PlacementID: "search_results", ModelVersion: "lexical@v1", Impressions: 1, ItemImpressions: 10, Clicks: 1},
@@ -181,7 +181,7 @@ func TestGetSearchPerformanceRowsArePlacementSearchResults(t *testing.T) {
 		tracking("r2", "impression", "A", "H", "home_feed", "M1", 5*h),
 	})
 	svc := mustHandler(repo, rpc.WithClock(func() time.Time { return now }))
-	resp, err := svc.GetSearchPerformance(asPrincipal("admin-1", "user", "admin"), &analyticsv1.GetSearchPerformanceRequest{WindowHours: 24})
+	resp, err := svc.GetSearchPerformance(asPrincipal("admin-1", "user", "insight.view"), &analyticsv1.GetSearchPerformanceRequest{WindowHours: 24})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -203,7 +203,7 @@ func TestGetSearchPerformance_WindowBoundaryInclusiveThroughHandler(t *testing.T
 		},
 	})
 	svc := mustHandler(repo, rpc.WithClock(func() time.Time { return now }))
-	resp, err := svc.GetSearchPerformance(asPrincipal("admin-1", "user", "admin"), &analyticsv1.GetSearchPerformanceRequest{WindowHours: 168})
+	resp, err := svc.GetSearchPerformance(asPrincipal("admin-1", "user", "insight.view"), &analyticsv1.GetSearchPerformanceRequest{WindowHours: 168})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -213,7 +213,7 @@ func TestGetSearchPerformance_WindowBoundaryInclusiveThroughHandler(t *testing.T
 }
 
 func TestGetSearchPerformance_RepositoryErrors(t *testing.T) {
-	admin := asPrincipal("admin-1", "user", "admin")
+	admin := asPrincipal("admin-1", "user", "insight.view")
 	req := &analyticsv1.GetSearchPerformanceRequest{}
 	if _, err := mustHandler(&searchStub{searchErr: errors.New("boom")}).GetSearchPerformance(admin, req); status.Code(err) != codes.Internal {
 		t.Errorf("repo error: code = %v, want Internal", status.Code(err))

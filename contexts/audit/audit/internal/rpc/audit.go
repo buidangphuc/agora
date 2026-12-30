@@ -9,6 +9,7 @@ import (
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/buidangphuc/agora/contexts/audit/audit/internal/audit"
@@ -16,10 +17,10 @@ import (
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	"github.com/buidangphuc/agora/packages/go/pkg/grpcx"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 const (
-	scopeAdmin      = "admin"
 	scopeAuditWrite = "audit.write"
 )
 
@@ -69,7 +70,7 @@ func (h *Handler) WriteAuditEvent(ctx context.Context, req *auditv1.WriteAuditEv
 }
 
 func (h *Handler) QueryAuditLog(ctx context.Context, req *auditv1.QueryAuditLogRequest) (*auditv1.QueryAuditLogResponse, error) {
-	if _, err := auth.RequireScopes(ctx, scopeAdmin); err != nil {
+	if err := requireStaff(ctx, staffperm.AuditView); err != nil {
 		return nil, err
 	}
 	offset := decodeCursor(req.GetPage().GetCursor())
@@ -101,6 +102,17 @@ func (h *Handler) QueryAuditLog(ctx context.Context, req *auditv1.QueryAuditLogR
 		Events: toProto(events),
 		Page:   &commonv1.PageResponse{NextCursor: next, Total: total},
 	}, nil
+}
+
+func requireStaff(ctx context.Context, permission string) error {
+	p, err := auth.RequirePrincipal(ctx)
+	if err != nil {
+		return err
+	}
+	if p.Type != auth.TypeUser || !p.HasScope(permission) {
+		return status.Error(codes.PermissionDenied, "missing staff permission")
+	}
+	return nil
 }
 
 func decodeCursor(cursor string) int {

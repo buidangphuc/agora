@@ -96,7 +96,7 @@ func cfReq(from, to time.Time) *analyticsv1.GetChannelFunnelRequest {
 // Scenario: Counts are split by channel
 func TestChannelFunnel_CountsAreSplitByChannel(t *testing.T) {
 	svc := mustHandler(cfSeed(t))
-	resp, err := svc.GetChannelFunnel(asPrincipal("admin-1", "user", "admin"), cfReq(cfDay, cfDay.Add(24*time.Hour)))
+	resp, err := svc.GetChannelFunnel(asPrincipal("admin-1", "user", "insight.view"), cfReq(cfDay, cfDay.Add(24*time.Hour)))
 	if err != nil {
 		t.Fatalf("GetChannelFunnel: %v", err)
 	}
@@ -125,7 +125,7 @@ func TestChannelFunnel_CountsAreSplitByChannel(t *testing.T) {
 // Scenario: Counts are split by channel (window bound excludes events outside it)
 func TestChannelFunnel_CountsAreSplitByChannel_WindowBoundsApply(t *testing.T) {
 	svc := mustHandler(cfSeed(t))
-	resp, err := svc.GetChannelFunnel(asPrincipal("admin-1", "user", "admin"), cfReq(cfDay, cfDay.Add(10*time.Hour+1*time.Minute)))
+	resp, err := svc.GetChannelFunnel(asPrincipal("admin-1", "user", "insight.view"), cfReq(cfDay, cfDay.Add(10*time.Hour+1*time.Minute)))
 	if err != nil {
 		t.Fatalf("GetChannelFunnel: %v", err)
 	}
@@ -138,7 +138,7 @@ func TestChannelFunnel_CountsAreSplitByChannel_WindowBoundsApply(t *testing.T) {
 // Scenario: A window with no events returns no rows
 func TestChannelFunnel_AWindowWithNoEventsReturnsNoRows(t *testing.T) {
 	svc := mustHandler(cfSeed(t))
-	resp, err := svc.GetChannelFunnel(asPrincipal("admin-1", "user", "admin"),
+	resp, err := svc.GetChannelFunnel(asPrincipal("admin-1", "user", "insight.view"),
 		cfReq(cfDay.AddDate(0, 0, 40), cfDay.AddDate(0, 0, 41)))
 	if err != nil {
 		t.Fatalf("call must succeed, got %v", err)
@@ -151,7 +151,7 @@ func TestChannelFunnel_AWindowWithNoEventsReturnsNoRows(t *testing.T) {
 // Scenario: An invalid window is rejected
 func TestChannelFunnel_AnInvalidWindowIsRejected(t *testing.T) {
 	svc := mustHandler(cfSeed(t))
-	_, err := svc.GetChannelFunnel(asPrincipal("admin-1", "user", "admin"), cfReq(cfDay.Add(time.Hour), cfDay))
+	_, err := svc.GetChannelFunnel(asPrincipal("admin-1", "user", "insight.view"), cfReq(cfDay.Add(time.Hour), cfDay))
 	if status.Code(err) != codes.InvalidArgument {
 		t.Errorf("code = %v, want InvalidArgument for from > to", status.Code(err))
 	}
@@ -266,7 +266,7 @@ FROM range(1000000) t(i)`); err != nil {
 		t.Fatalf("seed 1M events: %v", err)
 	}
 	svc := mustHandler(query.NewDuckDBRepository(w.DB()))
-	admin := asPrincipal("admin-1", "user", "admin")
+	admin := asPrincipal("admin-1", "user", "insight.view")
 	req := cfReq(cfDay, cfDay.AddDate(0, 0, 30))
 	var lat []time.Duration
 	for i := 0; i < 100; i++ {
@@ -304,7 +304,7 @@ func TestChannelFunnel_ASellerFilterNarrowsTheFunnel(t *testing.T) {
 		t.Fatal(err)
 	}
 	svc := mustHandler(query.NewDuckDBRepository(w.DB()))
-	admin := asPrincipal("admin-1", "user", "admin")
+	admin := asPrincipal("admin-1", "user", "insight.view")
 	req := cfReq(cfDay, cfDay.Add(24*time.Hour))
 	req.SellerId = "S"
 	resp, err := svc.GetChannelFunnel(admin, req)

@@ -694,7 +694,7 @@ features:
     persona: admin
     priority: P1
     summary: >-
-      A principal with the admin scope may call GetSellerFunnel for any seller id.
+      A principal with the permission insight.view may call GetSellerFunnel for any seller id.
     entry_route: /seller/analytics
     services: [analytics, gateway]
     preconditions:
@@ -4731,7 +4731,7 @@ features:
     preconditions:
       login: guest
     acceptance:
-      - "WHEN a principal with scope `admin` calls `GetSellerFunnel` for `seller_id=s9`"
+      - "WHEN a principal with permission `insight.view` calls `GetSellerFunnel` for `seller_id=s9`"
       - "THEN the response is the funnel for `s9`"
     tags: [analytics, unit]
     status: not-testable
@@ -4763,7 +4763,7 @@ features:
     preconditions:
       login: guest
     acceptance:
-      - "WHEN a user principal with scope `admin:read` calls `GetPlatformOrderSummary`"
+      - "WHEN a user principal with scope `insight.view:read` calls `GetPlatformOrderSummary`"
       - "THEN the call returns `PermissionDenied`"
     tags: [analytics, unit]
     status: not-testable
@@ -6762,7 +6762,7 @@ features:
     preconditions:
       login: admin
     acceptance:
-      - "When a caller with a seller principal and without scope `admin` calls `GetRetentionCohorts`"
+      - "When a caller with a seller principal and without permission `insight.view` calls `GetRetentionCohorts`"
       - "Then the call fails with `PermissionDenied` and no query runs"
     tags: [analytics, experiment-reports, unit]
     status: not-testable
@@ -6980,7 +6980,7 @@ features:
     preconditions:
       login: admin
     acceptance:
-      - "When a caller without scope `admin` calls `GetExperimentReadout`"
+      - "When a caller without permission `insight.view` calls `GetExperimentReadout`"
       - "Then the call fails with `PermissionDenied`"
     tags: [analytics, experiment-reports, unit]
     status: not-testable
@@ -7098,7 +7098,7 @@ features:
     preconditions:
       login: admin
     acceptance:
-      - "When a caller without scope `admin` calls `GetAiSurfaceReport`"
+      - "When a caller without permission `insight.view` calls `GetAiSurfaceReport`"
       - "Then the call fails with `PermissionDenied`"
     tags: [analytics, experiment-reports, unit]
     status: not-testable
@@ -7559,3 +7559,41 @@ features:
     tags: [analytics, tracking]
     status: automated
     covered_by: "tracking/emit_tracking.feature::Impression and click beacons keep their placement attribution and the seller funnel counts them"
+
+  - id: analytics.admin-scope-removal-insight-rights-by-caller
+    title: "Insight rights: By caller"
+    persona: admin
+    priority: P0
+    summary: "Insight rights: By caller (change admin-scope-removal)"
+    entry_route: /admin/cockpit
+    services: [analytics]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a visitor, a buyer, a member with every other permission, a service that carries the name and a member with only insight.view call each procedure that is not for sellers"
+      - "Then the visitor gets UNAUTHENTICATED, the last member an answer and all others PERMISSION_DENIED"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/rpc/insight_right_test.go::TestPlatformReportsNeedInsightView"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.an-invalid-window-is-rejected-before-the-repository
+    title: "An invalid window is rejected before the repository"
+    persona: admin
+    priority: P1
+    summary: "An invalid window is rejected before the repository (change admin-scope-removal)"
+    entry_route: /admin/cockpit
+    services: [analytics]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member with `insight.view` calls `GetTrackingQualityReport` with `window_hours=0`"
+      - "Then the call returns `InvalidArgument` and the repository is called 0 times"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/rpc/handler_test.go::TestInvalidWindowIsRejectedBeforeRepository"
+    notes: "VERIFIED BY the test above; no e2e scenario."
