@@ -42,6 +42,7 @@ type pricedCheckout struct {
 	province identityv1.Province
 	stock    map[string]int32
 	sellers  []string
+	origins  map[string]identityv1.Province
 }
 
 func drawPricedCheckout(t *rapid.T, tb testing.TB) *pricedCheckout {
@@ -56,11 +57,14 @@ func drawPricedCheckout(t *rapid.T, tb testing.TB) *pricedCheckout {
 			"PLAT":  {promotionv1.VoucherScope_VOUCHER_SCOPE_PLATFORM, "", rapid.Int64Range(1, 100).Draw(t, "platformPercent")},
 		}},
 	}
+	origin := rapid.SampledFrom([]identityv1.Province{identityv1.Province_PROVINCE_UNSPECIFIED, identityv1.Province_PROVINCE_HA_NOI, identityv1.Province_PROVINCE_HAI_PHONG, identityv1.Province_PROVINCE_DA_NANG})
+	c.origins = map[string]identityv1.Province{"sa": origin.Draw(t, "originA"), "sb": origin.Draw(t, "originB"), "sc": origin.Draw(t, "originC")}
 	price := rapid.Int64Range(2, 400_000)
 	quantity := rapid.Int32Range(1, 4)
 	listings := map[string]*listingv1.Listing{}
 	for id, seller := range map[string]string{"plain-a": "sa", "bundle-a1": "sa", "bundle-a2": "sa", "plain-b": "sb", "flash-b": "sb", "plain-c": "sc"} {
 		listings[id] = pubListing(id, seller, 0, 100)
+		listings[id].ShipFromProvince = c.origins[seller]
 		c.stock[id] = 100
 	}
 	for _, id := range []string{"plain-a", "bundle-a1", "bundle-a2", "plain-b", "flash-b", "plain-c"} {
@@ -178,6 +182,9 @@ func TestPreviewShowsThePriceTheOrdersArePlacedAt(t *testing.T) {
 				o.DiscountAmount - o.PlatformDiscountAmount, o.PlatformDiscountAmount, o.TotalAmount,
 			})
 			total += o.TotalAmount
+			if got := identityv1.Province(o.ShipFromProvince); got != c.origins[o.SellerID] {
+				rt.Fatalf("the order of %s is sent from %s, want %s", o.SellerID, got, c.origins[o.SellerID])
+			}
 			if o.ItemsSubtotal+o.ShippingFee-o.DiscountAmount != o.TotalAmount {
 				rt.Fatalf("the figures of the order do not add up: %+v", charged[len(charged)-1])
 			}

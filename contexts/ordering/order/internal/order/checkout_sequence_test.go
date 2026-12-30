@@ -322,8 +322,8 @@ func (c sequenceCase) run(t *testing.T, mode string, failAt int) sequenceRun {
 	domain := &pricedDomain{
 		Domain: upstreamtest.NewDomain(map[string]int32{"lst_a": 10, "lst_b": 5}),
 		listings: map[string]*listingv1.Listing{
-			"lst_a": {Id: "lst_a", Price: 1500, SellerId: "sa", Stock: 10},
-			"lst_b": {Id: "lst_b", Price: 2000, SellerId: "sb", Stock: 5},
+			"lst_a": {Id: "lst_a", Price: 1500, SellerId: "sa", Stock: 10, ShipFromProvince: identityv1.Province_PROVINCE_HA_NOI},
+			"lst_b": {Id: "lst_b", Price: 2000, SellerId: "sb", Stock: 5, ShipFromProvince: identityv1.Province_PROVINCE_HA_NOI},
 		},
 	}
 	sale := c.salePrice

@@ -160,9 +160,11 @@ func (s *OrderService) precheckPrices(ctx context.Context, buyerID string, items
 	}
 
 	for i := range items {
-		if shopID := listings[items[i].ListingID].GetShopId(); shopID != "" {
+		listing := listings[items[i].ListingID]
+		if shopID := listing.GetShopId(); shopID != "" {
 			items[i].ShopID = shopID
 		}
+		items[i].ShipFromProvince = int32(listing.GetShipFromProvince())
 	}
 
 	flash := map[string]flashLine{}

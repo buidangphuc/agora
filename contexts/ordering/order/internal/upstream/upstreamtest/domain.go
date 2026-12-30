@@ -10,6 +10,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 )
 
@@ -127,7 +128,7 @@ func (d *Domain) Sweep() int {
 func (d *Domain) GetListing(_ context.Context, req *listingv1.GetListingRequest, _ ...grpc.CallOption) (*listingv1.GetListingResponse, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	return &listingv1.GetListingResponse{Listing: &listingv1.Listing{Id: req.GetId(), Stock: d.stock[req.GetId()]}}, nil
+	return &listingv1.GetListingResponse{Listing: &listingv1.Listing{Id: req.GetId(), Stock: d.stock[req.GetId()], ShipFromProvince: identityv1.Province_PROVINCE_HA_NOI}}, nil
 }
 
 func (d *Domain) ReserveStock(_ context.Context, req *listingv1.ReserveStockRequest, _ ...grpc.CallOption) (*listingv1.ReserveStockResponse, error) {
