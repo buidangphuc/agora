@@ -96,10 +96,16 @@ async def test_the_prompt_names_every_reason_the_screen_may_give():
         name.removeprefix("MODERATION_REASON_").lower()
         for name in listing_pb2.ModerationReason.DESCRIPTOR.values_by_name
     }
-    offered = texts - {"unspecified", "seller_enforcement", "duplicate"}
+    offered = texts - {
+        "unspecified",
+        "seller_enforcement",
+        "shop_not_active",
+        "duplicate",
+    }
     assert set(SCREEN_REASONS) == offered
     assert all(reason in system_text for reason in offered)
     assert "seller_enforcement" not in system_text
+    assert "shop_not_active" not in system_text
 
 
 async def test_unknown_labels_are_dropped():
