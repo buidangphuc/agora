@@ -5497,7 +5497,7 @@ features:
       login: admin
     acceptance:
       - "When a voucher team, a campaign team, the owner, a seller, a buyer, a token with `admin` and `promotion.admin` only, a service and a visitor call each voucher and campaign RPC"
-      - "Then each RPC serves exactly the callers of the table in `plans/core-entities/staff.md`, section 6, and the others get `permission_denied` or `unauthenticated`"
+      - "Then each RPC serves exactly the callers of the RPC table in `contexts/growth/promotion/README.md`, and the others get `permission_denied` or `unauthenticated`"
     tags: [staff]
     status: not-testable
     tests:

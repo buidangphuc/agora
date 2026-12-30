@@ -26,12 +26,27 @@ script. The owner wants people to run such an area without touching the service 
 
 | Service | Context | Takes | Cut transactions are named in |
 |---|---|---|---|
-| shop | shop (new) | Name, address, look and state of a shop | `plans/core-entities/shop.md` |
+| shop | shop (new) | Name, address, look and state of a shop | the next section |
 | taxonomy | catalog | Categories, tags, option lists | its own plan |
 | monetisation | growth | Plans, subscriptions, ads | its own plan |
 | cases | community | Disputes, support, reports | its own plan |
 
 Provinces and wards stay a file of the contract (`contracts/admin-units`): one public source, changed by law and not by a team.
+
+## Transactions cut by `shop`
+
+| Before, in one transaction of `listing` | Now |
+|---|---|
+| The erasure of a user deletes the shop with the listings | `shop` and `listing` react to `UserErased` on their own, each with its own marker, and repeat until they succeed. For some seconds a shop page can be empty |
+| Closing a shop takes its listings off sale | `listing` keeps a copy of each shop, corrected by version from `ShopChanged`, and holds or releases the listings under the lock of the seller, some seconds later |
+| A shop and its first listing | `listing` asks `GetShop` once, for 2 seconds, when its copy has no shop yet. No shop or no answer: nothing is stored |
+
+While `shop` is down, browsing, search, cart, checkout, payment, the ban of a user and new listings of a known shop work; a shop name falls back to "Shop #...". A new shop, its
+settings and its first listing fail with a message and can be repeated. The ban of a user goes from `identity` to `listing` and not through `shop`, so an outage of `shop` never leaves
+the goods of a banned seller on sale.
+
+**Measured on 2026-12-29** (decision 6): about 12 MB of memory, 46 files, 1,800 lines of Go and 2,600 of tests, 58 files elsewhere that use it, about a day and a half of work. Memory
+is no reason against more services; the work in the other contexts is the cost.
 
 ## Alternatives considered
 
