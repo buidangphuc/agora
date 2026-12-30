@@ -104,7 +104,12 @@ def ok(resp: httpx.Response) -> dict:
 
 # ── actors / catalogue ───────────────────────────────────────────────────
 def register(
-    w: OicWorld, name: str, role: str, referral_code: str = "", shop: bool = True
+    w: OicWorld,
+    name: str,
+    role: str,
+    referral_code: str = "",
+    shop: bool = True,
+    province: str = "Hà Nội",
 ) -> Actor:
     username = fake.unique_username()
     body = {
@@ -119,7 +124,7 @@ def register(
     token = (ok(resp).get("result") or {}).get("token", "")
     assert token, f"register {role}: {resp.text[:300]}"
     if shop and role == "seller":
-        open_shop(token, new_shop_name())
+        open_shop(token, new_shop_name(), province)
     actor = Actor(username, token, role, _sub(token))
     w.actors[name] = actor
     return actor

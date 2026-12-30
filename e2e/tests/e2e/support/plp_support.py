@@ -27,12 +27,12 @@ DEDUCTION = "REFUND_DEDUCTION"
 PAID = "PAYMENT_STATUS_PAID"
 PARTIALLY_REFUNDED = "PAYMENT_STATUS_PARTIALLY_REFUNDED"
 SENTINEL_PRICE = 600_000  # >= the free-shipping subtotal: the payment equals the price
-SHIPPING_FEE = 35_000
+SHIPPING_FEE = 20_000
 FREE_SHIPPING_FROM = 500_000
 
 
 def price_for(amount: int) -> int:
-    """Listing price whose one-item order pays exactly `amount` (the order service adds a 35000 shipping
+    """Listing price whose one-item order pays exactly `amount` (the order service adds a 20000 shipping
     fee below a 500000 subtotal)."""
     return amount if amount >= FREE_SHIPPING_FROM else amount - SHIPPING_FEE
 
