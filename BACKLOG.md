@@ -4,12 +4,12 @@ Open points that no active plan covers. Planned work is in `plans/<id>/` and `op
 
 - One line per point. A point that is done or no longer wanted is deleted; git history keeps it.
 - A point waits until its trigger happens. Then it becomes an OpenSpec change.
-- Ids are labels. `P`, `S`, `X` and `C` ids come from the review of 2026-12-23, `N` ids are newer. The next free one is N-40.
+- Ids are labels. `P`, `S`, `X` and `C` ids come from the review of 2026-12-23, `N` ids are newer. The next free one is N-50.
 - The first product review is at the local git tag `archive/pm-review-2026-10`.
 
 ## Points
 
-Every other point is planned in `plans/after-track-d/backlog.md` since 2026-12-24. The designs of the points below are there too, except for N-14 to N-19 and N-32 to N-39, which have no design yet.
+Every other point is planned in `plans/after-track-d/backlog.md` since 2026-12-24. The designs of the points below are there too, except for N-14 to N-19 and N-32 to N-49, which have no design yet.
 
 | Id | Point | Owner | Trigger |
 |---|---|---|---|
@@ -32,6 +32,16 @@ Every other point is planned in `plans/after-track-d/backlog.md` since 2026-12-2
 | N-37 | One recommendation test of the AI service depends on real time: `test_service_built_with_a_disabled_flag_reports_no_arm...` in `test_factory.py` has a real stock budget of 15 ms and can turn red on a loaded machine. | Owner | The test turns red again, or the code of the recommendation service changes. |
 | N-38 | Units take inputs from another context (mostly contract samples). PR 171 lists them as known exceptions, `BORROWED` in `tools/devenv/pipeline.py`. Package B3 of `plans/context-deploy` is meant to remove them. | Owner | B3 is done and the list is not empty. |
 | N-39 | Try by hand that a review shown again after a hide reaches the warehouse export and the feature run. The tests cover each part; the whole way was never run (change `review-unhide`, task 5.3). | Owner | The export or the features of reviews are changed or used. |
+| N-40 | A delivery service (`logistics`). Shipping is a stopgap in `order` since 2026-12-30: one fixed rule by province and region, no carrier, no weight, no rate that staff can edit. The order already keeps its sending province and promised day, and `CalculateShippingFee` is the only place with the rule. | Owner | The owner starts it, or a real carrier is chosen. |
+| N-41 | A service `taxonomy` (context catalog) for categories with admin writes, then tags from Redis and `seed.py`, then colour and size lists; permissions `taxonomy.view`, `taxonomy.edit`. Today one vocabulary lies in four places that nobody can edit, and `category_id` is not checked. First of the services of ADR-0026. | Owner | The owner starts it. |
+| N-42 | A service `monetisation` (context growth) for plans, subscriptions and ads, about 7,600 Go lines with tests; permissions `plan.*`, `ad.*`. Today an outage of `promotion` stops every new listing. | Owner | N-41 is done, or the owner starts it. |
+| N-43 | A service `cases` (context community) for disputes, then support requests, reports, reasons and prohibited terms. `dispute.*` and `report.*` keep their names, `support.*` is new. Customer care cannot read chats or take support requests today. | Owner | N-42 is done, or the owner starts it. |
+| N-44 | Rules that staff can edit, each a small change in its present service with a table, dates of validity, a screen and a permission: commission and payout rules (`payment`), return policy (`order`), legal documents (`identity`), message templates (`notification`), programmes, xu rules and banners (`promotion`). | Owner | Staff need to change one of them without a release. |
+| N-45 | Employees of a shop, and several shops per owner. Employees: a table of members in `shop`, read by `canManage(principal, shop)`. Several shops: checkout, vouchers, follows, reviews and chat go by `shop_id` first, then the unique index on `owner_id` goes. | Owner | Sellers ask for it. |
+| N-46 | A second person for actions that move money: a refund, a refund marked as paid by hand, a return, a dispute decided for the buyer, a large platform voucher. The service that owns the money gets a state "waiting for a second person"; the rule is "not the person who asked". | Owner | More than one person works on money. |
+| N-47 | Finer staff rights: by category, region or amount, end dates of a membership, group leads who add members, an audit log that shows a team only its own area. | Owner | Two groups need a difference that the present permissions cannot make. |
+| N-48 | `staging` is off since 2026-12-29 and holds an older release. Its listings have no shop, so a migration of `listing` fails there: reset its data before the next release. | Owner | The owner wants `staging` back. |
+| N-49 | The CI tests `ai` only when a file of `ai` changes, so a change of `contracts/` can break its stubs or a test unseen. It happened with the shipping fee (PR 211). | Owner | The next change of a `.proto` that `ai` uses. |
 
 ## Questions for the DPO and legal
 

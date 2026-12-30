@@ -1,6 +1,6 @@
 # CI per context, e2e on dev
 
-Status: approved by the owner on 2026-12-28, to be built in one go with parallel lanes. Nothing of it reaches `main` before the PR of round 3 (`int/round-3`) is merged. Goal: round 4 of `plans/core-entities` uses it.
+Status: approved by the owner on 2026-12-28, to be built in one go with parallel lanes. Nothing of it reaches `main` before the PR of round 3 (`int/round-3`) is merged. Goal: round 4 of the core entities plan uses it.
 
 This replaces the first draft (one image with every tool, `ci_box.sh`, the ten jobs in one container, a choice of packages through `go list`, real databases in the gate).
 

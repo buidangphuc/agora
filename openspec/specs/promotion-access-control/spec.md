@@ -78,7 +78,7 @@ entitlements only to that seller or to a SERVICE principal; any other caller SHA
 
 #### Scenario: Staff promotion: Every RPC and every caller
 - **WHEN** a voucher team, a campaign team, the owner, a seller, a buyer, a token with `admin` and `promotion.admin` only, a service and a visitor call each voucher and campaign RPC
-- **THEN** each RPC serves exactly the callers of the table in `plans/core-entities/staff.md`, section 6, and the others get `permission_denied` or `unauthenticated`
+- **THEN** each RPC serves exactly the callers of the RPC table in `contexts/growth/promotion/README.md`, and the others get `permission_denied` or `unauthenticated`
 - **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/staff_permission_test.go` `TestEveryPromotionRPCByCaller`
 
 #### Scenario: Staff promotion: Every staff change is audited
