@@ -1,7 +1,8 @@
 """Generate gRPC Python stubs from the proto contract.
 
 The contract has one source, ``contracts`` (ADR-0021), read in
-place; ``PACKAGES`` lists the packages this service uses. Generated code lands under
+place; ``PACKAGES`` lists the packages this service uses, and the files that they import
+from other packages come along. Generated code lands under
 ``app/transport/grpc/_pb/`` and is git-ignored: run this (or ``make proto``) after
 checkout; the Dockerfile does it in its ``protogen`` stage.
 
@@ -16,6 +17,7 @@ Run: ``uv run python -m scripts.gen_proto`` (or ``make proto``).
 
 from __future__ import annotations
 
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -34,12 +36,20 @@ PACKAGES = (
 )
 OUT_DIR = REPO / "app" / "transport" / "grpc" / "_pb"
 OUT_PKG = "app.transport.grpc._pb"
+IMPORT = re.compile(r'^import (?:public |weak )?"(platform/[^"]+)"', re.MULTILINE)
 
 
 def collect_protos() -> list[Path]:
-    return sorted(
+    found: set[Path] = set()
+    todo = [
         p for name in PACKAGES for p in (PROTO_DIR / "platform" / name).rglob("*.proto")
-    )
+    ]
+    while todo:
+        proto = todo.pop()
+        if proto not in found:
+            found.add(proto)
+            todo += [PROTO_DIR / name for name in IMPORT.findall(proto.read_text())]
+    return sorted(found)
 
 
 def main() -> int:
