@@ -5759,8 +5759,8 @@ features:
     entry_route: /checkout
     services: [order]
     acceptance:
-      - "When the fee of a subtotal of 499999 is calculated for each of the 34 provinces of the data"
-      - "Then Hà Nội and Hồ Chí Minh cost 20000 with 2 days, and the other 32 cost 35000 with 4 days"
+      - "When the fee of a subtotal of 499999 is calculated for each of the 34 x 34 pairs of a sending province and a province of the data"
+      - "Then the 34 pairs of one province cost 20000 with 2 days, the 376 other pairs inside one region cost 30000 with 3 days, and the remaining 746 cost 35000 with 4 days"
     tags: [buyer, order]
     status: not-testable
     tests:
@@ -5777,7 +5777,7 @@ features:
     services: [order]
     acceptance:
       - "When the descriptor test reads `CalculateShippingFeeRequest`"
-      - "Then its fields are `items_subtotal` = 2 and `province` = 3 with the enum `platform.identity.v1.Province`, and number 1 and the name `city` are not usable"
+      - "Then its fields are `items_subtotal` = 2 and `province` = 3 and `ship_from_province` = 4 with the enum `platform.identity.v1.Province`, and number 1 and the name `city` are not usable"
     tags: [buyer, order]
     status: not-testable
     tests:
@@ -13420,4 +13420,150 @@ features:
       unit:
         - "contexts/ordering/order/internal/store/xu_owed_metrics_test.go::TestTheOwedXuGaugeCountsOnlyOldRows"
         - "infra/observability/tests/test_xu_owed_alert.py::test_xu_that_wait_too_long_fire"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.ship-from-two-shops
+    title: "Shipping origin: two shops in two provinces cost two fees"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change shipping-from-shop, capability shipping-origin."
+    entry_route: /checkout
+    services: [order, listing, gateway]
+    preconditions:
+      login: buyer
+      data: Creates its own shops, listings and cart lines.
+    acceptance:
+      - "Shipping origin: two shops in two provinces cost two fees"
+    tags: [shop]
+    status: automated
+    covered_by: "order/shipping_from_shop.feature::Two shops in two provinces cost two fees"
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/ship_from_test.go::TestTwoShopsAreChargedFromTheirProvinces"
+        - "contexts/ordering/order/internal/order/preview_matches_order_property_test.go::TestPreviewShowsThePriceTheOrdersArePlacedAt"
+  - id: order.ship-from-free-limit
+    title: "Shipping origin: the free limit counts per shop"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change shipping-from-shop, capability shipping-origin."
+    entry_route: /checkout
+    services: [order]
+    preconditions:
+      login: buyer
+      data: Creates its own shops, listings and cart lines.
+    acceptance:
+      - "Shipping origin: the free limit counts per shop"
+    tags: [shop]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/ship_from_test.go::TestTheFreeLimitCountsPerShop"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.ship-from-unknown
+    title: "Shipping origin: an unknown sending province costs the highest fee"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change shipping-from-shop, capability shipping-origin."
+    entry_route: /checkout
+    services: [order]
+    preconditions:
+      login: buyer
+      data: Creates its own shops, listings and cart lines.
+    acceptance:
+      - "Shipping origin: an unknown sending province costs the highest fee"
+    tags: [shop]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/ship_from_test.go::TestAnUnknownOriginCostsTheHighestFee"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.ship-from-moved-shop
+    title: "Shipping origin: a shop that moved after the preview is refused"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change shipping-from-shop, capability shipping-origin."
+    entry_route: /checkout
+    services: [order]
+    preconditions:
+      login: buyer
+      data: Creates its own shops, listings and cart lines.
+    acceptance:
+      - "Shipping origin: a shop that moved after the preview is refused"
+    tags: [shop]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/ship_from_test.go::TestAMovedShopRefusesTheOldTotal"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.ship-from-kept
+    title: "Shipping origin: a placed order keeps its province and day"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change shipping-from-shop, capability shipping-origin."
+    entry_route: /checkout
+    services: [order]
+    preconditions:
+      login: buyer
+      data: Creates its own shops, listings and cart lines.
+    acceptance:
+      - "Shipping origin: a placed order keeps its province and day"
+    tags: [shop]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/ship_from_pg_test.go::TestAnOrderKeepsItsOriginAndPromisedDay"
+        - "contexts/ordering/order/internal/rpc/ship_from_test.go::TestAnOrderReturnsItsOriginAndPromisedDay"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.ship-from-older-order
+    title: "Shipping origin: an older order has no province and no day"
+    persona: buyer
+    priority: P2
+    summary: "Scenario of change shipping-from-shop, capability shipping-origin."
+    entry_route: /checkout
+    services: [order]
+    preconditions:
+      login: buyer
+      data: Creates its own shops, listings and cart lines.
+    acceptance:
+      - "Shipping origin: an older order has no province and no day"
+    tags: [shop]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/ship_from_pg_test.go::TestAnOlderOrderHasNoOrigin"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.ship-from-same-region
+    title: "Address and ETA: The same region is delivered in 3 days"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change shipping-from-shop, capability order-address-eta."
+    entry_route: /checkout
+    services: [order]
+    preconditions:
+      login: buyer
+      data: Creates its own shops, listings and cart lines.
+    acceptance:
+      - "Address and ETA: The same region is delivered in 3 days"
+    tags: [shop]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/province_fee_test.go::TestShippingETASameRegionThreeDays"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.ship-from-fee-without-origin
+    title: "Address and ETA: An unknown sending province costs the highest fee"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change shipping-from-shop, capability order-address-eta."
+    entry_route: /checkout
+    services: [order]
+    preconditions:
+      login: buyer
+      data: Creates its own shops, listings and cart lines.
+    acceptance:
+      - "Address and ETA: An unknown sending province costs the highest fee"
+    tags: [shop]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/province_fee_test.go::TestShippingFeeWithoutAKnownOrigin"
     notes: "VERIFIED BY the tests above; no e2e scenario."

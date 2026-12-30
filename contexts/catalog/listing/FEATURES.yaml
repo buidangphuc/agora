@@ -6639,3 +6639,79 @@ features:
       integration:
         - "contexts/catalog/listing/internal/store/featured_mark_dropped_pg_test.go::TestTheFeaturedMarkIsDropped"
     notes: "VERIFIED BY `contexts/catalog/listing/internal/store/featured_mark_dropped_pg_test.go` `TestTheFeaturedMarkIsDropped`"
+
+  - id: listing.ship-from-on-reads
+    title: "Shipping origin: A listing shows the province of its shop"
+    persona: seller
+    priority: P1
+    summary: "Scenario of change shipping-from-shop."
+    entry_route: "/seller/listings"
+    services: [listing]
+    preconditions:
+      login: seller
+      data: Creates its own shops and listings.
+    acceptance:
+      - "Shipping origin: A listing shows the province of its shop"
+    tags: [shop]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/ship_from_pg_test.go::TestAListingNamesTheProvinceOfItsShop"
+    notes: "VERIFIED BY the tests above; the e2e of step S5 covers the flow."
+
+  - id: listing.ship-from-moved-shop
+    title: "Shipping origin: A shop that moves changes its listings at once"
+    persona: seller
+    priority: P1
+    summary: "Scenario of change shipping-from-shop."
+    entry_route: "/seller/listings"
+    services: [listing]
+    preconditions:
+      login: seller
+      data: Creates its own shops and listings.
+    acceptance:
+      - "Shipping origin: A shop that moves changes its listings at once"
+    tags: [shop]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/ship_from_pg_test.go::TestAMovedShopMovesItsListings"
+    notes: "VERIFIED BY the tests above; the e2e of step S5 covers the flow."
+
+  - id: listing.ship-from-ignored-on-write
+    title: "Shipping origin: A seller cannot choose the province"
+    persona: seller
+    priority: P1
+    summary: "Scenario of change shipping-from-shop."
+    entry_route: "/sell"
+    services: [listing]
+    preconditions:
+      login: seller
+      data: Creates its own shops and listings.
+    acceptance:
+      - "Shipping origin: A seller cannot choose the province"
+    tags: [shop]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/ship_from_pg_test.go::TestASentProvinceIsIgnored"
+    notes: "VERIFIED BY the tests above; the e2e of step S5 covers the flow."
+
+  - id: listing.ship-from-without-shop-copy
+    title: "Shipping origin: A listing without a shop copy has no province"
+    persona: seller
+    priority: P1
+    summary: "Scenario of change shipping-from-shop."
+    entry_route: "/seller/listings"
+    services: [listing]
+    preconditions:
+      login: seller
+      data: Creates its own shops and listings.
+    acceptance:
+      - "Shipping origin: A listing without a shop copy has no province"
+    tags: [shop]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/ship_from_pg_test.go::TestAListingWithoutAShopCopyHasNoProvince"
+    notes: "VERIFIED BY the tests above; the e2e of step S5 covers the flow."

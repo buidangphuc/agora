@@ -63,6 +63,8 @@ function order(id: string, recipientName: string) {
     phone: "0900000000",
     addressFull: "1 Lê Lợi",
     trackingNumber: "",
+    shipFromName: "",
+    estimatedDeliveryAt: "",
     items: [],
     createdAt: "",
     paidAt: "",

@@ -6,6 +6,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	variantoptions "github.com/buidangphuc/agora/contracts/variant-options"
+	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/events"
@@ -86,19 +87,21 @@ func toWire(l store.Listing) *listingv1.Listing {
 			Options:   events.VariantOptionsWire(v.Options),
 		})
 	}
+	shipFrom, _ := enumtext.Parse[identityv1.Province](l.ShipFrom)
 	return &listingv1.Listing{
-		Id:          l.ID,
-		Title:       l.Title,
-		Description: l.Description,
-		Price:       l.Price,
-		Currency:    l.Currency,
-		Status:      wireStatus(l.Status),
-		SellerId:    l.SellerID,
-		ShopId:      l.ShopID,
-		ImageKeys:   l.ImageKeys,
-		CategoryId:  l.CategoryID,
-		Stock:       l.Stock,
-		Variants:    variants,
+		Id:               l.ID,
+		Title:            l.Title,
+		Description:      l.Description,
+		Price:            l.Price,
+		Currency:         l.Currency,
+		Status:           wireStatus(l.Status),
+		SellerId:         l.SellerID,
+		ShopId:           l.ShopID,
+		ImageKeys:        l.ImageKeys,
+		CategoryId:       l.CategoryID,
+		Stock:            l.Stock,
+		Variants:         variants,
+		ShipFromProvince: shipFrom,
 	}
 }
 

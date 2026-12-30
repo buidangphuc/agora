@@ -725,6 +725,11 @@ message Order {
   // Order value (money plus xu) refunded by the seller or an admin outside a return or a cancel.
   int64 direct_refunded_amount = 29;
   string shop_id = 30;
+  // Province the order was sent from; unset on orders placed before it was stored.
+  platform.identity.v1.Province ship_from_province = 31;
+  string ship_from_name = 32;
+  // Delivery time quoted when the order was placed.
+  google.protobuf.Timestamp estimated_delivery_at = 33;
 }
 
 message ListOrderReturnsRequest {
@@ -860,6 +865,7 @@ message CalculateShippingFeeRequest {
   reserved "city";
   int64 items_subtotal = 2;
   platform.identity.v1.Province province = 3;
+  platform.identity.v1.Province ship_from_province = 4;
 }
 
 message CalculateShippingFeeResponse {

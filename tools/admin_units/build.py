@@ -5,6 +5,12 @@ import unicodedata
 from pathlib import Path
 
 TYPES = ("Thành phố", "Đặc khu", "Phường", "Tỉnh", "Xã")
+REGIONS = {
+    "north": ("01", "04", "08", "11", "12", "14", "15", "19", "20", "22", "24", "25", "31", "33", "37"),
+    "central": ("38", "40", "42", "44", "46", "48", "51", "52", "56", "66", "68"),
+    "south": ("75", "79", "80", "82", "86", "91", "92", "96"),
+}
+REGION_OF = {code: region for region, codes in REGIONS.items() for code in codes}
 
 
 def plain(text):
@@ -44,7 +50,7 @@ def build(codes, names, old, converter):
     for p in codes:
         kind, name = split(p["FullName"])
         wards = [dict(zip(("type", "name"), split(w["FullName"])), code=w["Code"]) for w in p["Wards"]]
-        provinces.append({"code": p["Code"], "type": kind, "name": name, "wards": wards})
+        provinces.append({"code": p["Code"], "type": kind, "name": name, "region": REGION_OF[p["Code"]], "wards": wards})
     by_name = {plain(split(p["FullName"])[1]): p for p in codes}
     ward_code = {}
     for key, p in names["DICT_PROVINCE"].items():

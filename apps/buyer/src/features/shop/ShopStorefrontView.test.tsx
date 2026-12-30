@@ -37,6 +37,7 @@ function listing(id: string, price: number): ViewListing {
     categoryId: "",
     stock: 1,
     variants: [],
+    shipFromProvince: 0,
   };
 }
 

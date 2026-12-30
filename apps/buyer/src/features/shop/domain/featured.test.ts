@@ -17,6 +17,7 @@ function listing(id: string, over: Partial<ViewListing> = {}): ViewListing {
     categoryId: "cat",
     stock: 1,
     variants: [],
+    shipFromProvince: 0,
     ...over,
   };
 }

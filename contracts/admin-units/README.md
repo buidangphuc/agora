@@ -5,6 +5,8 @@
 | `units.json` | the 34 provinces and 3,321 wards of today with their official codes, as of 2026-09-20 |
 | `legacy.json` | the 63 provinces, 696 districts and 10,040 wards before 2025-07-01; `to` lists the codes of the wards of today, the most likely one first. 471 old wards have 2 to 5. An empty ward name stands for an island district without wards |
 
+Each province in `units.json` has a `region`, `north`, `central` or `south`, from the table in `tools/admin_units/build.py`.
+
 `tools/admin_units/build.py` writes both files; do not edit them by hand. `tools/asdlc/tests/test_admin_units.py` checks them.
 
 Sources, both MIT (licence files beside this one):

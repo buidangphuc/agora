@@ -176,6 +176,15 @@ func (g *sellerGroup) shopID() string {
 	return ""
 }
 
+func (g *sellerGroup) shipFrom() identityv1.Province {
+	for _, it := range g.items {
+		if it.ShipFromProvince != 0 {
+			return identityv1.Province(it.ShipFromProvince)
+		}
+	}
+	return identityv1.Province_PROVINCE_UNSPECIFIED
+}
+
 // groupBySeller splits items by seller (multi-vendor), sorted by seller id so a
 // checkout is deterministic, with one pre-generated order id per group.
 func groupBySeller(items []store.CartItem) []*sellerGroup {
@@ -336,7 +345,7 @@ func (c *checkoutState) refusedVoucher() error {
 func (s *OrderService) quoteGroups(_ context.Context, c *checkoutState) error {
 	inputs := make([]quoteGroupInput, 0, len(c.groups))
 	for _, g := range c.groups {
-		in := quoteGroupInput{sellerID: g.sellerID, itemsSubtotal: g.itemsSubtotal}
+		in := quoteGroupInput{sellerID: g.sellerID, shipFrom: g.shipFrom(), itemsSubtotal: g.itemsSubtotal}
 		if o, ok := c.resolved.shops[g.sellerID]; ok {
 			in.shopVoucherCode, in.shopDiscount = o.code, o.discount
 		}
@@ -436,6 +445,7 @@ func (s *OrderService) ordersToPlace(c *checkoutState) []store.PlacedOrder {
 		for _, r := range g.reservations {
 			resIDs = append(resIDs, r.ID)
 		}
+		estimatedDeliveryAt := qg.estimatedDeliveryAt
 		placed = append(placed, store.PlacedOrder{
 			PaymentDeadline: deadline,
 			FlashHeld:       len(g.flashHolds) > 0,
@@ -459,6 +469,9 @@ func (s *OrderService) ordersToPlace(c *checkoutState) []store.PlacedOrder {
 				PlatformVoucherCode:    c.resolved.platform.code,
 				PlatformDiscountAmount: qg.platformDiscount,
 				XuAmount:               qg.xuAmount,
+
+				ShipFromProvince:    int32(g.shipFrom()),
+				EstimatedDeliveryAt: &estimatedDeliveryAt,
 			},
 			ReservationIDs: resIDs,
 		})

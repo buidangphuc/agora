@@ -19484,3 +19484,68 @@ features:
       unit:
         - "apps/buyer/src/features/cart/CartGroups.test.tsx::falls back to Shop #<6 chars> only for an empty name"
     notes: "VERIFIED BY `apps/buyer/src/features/cart/CartGroups.test.tsx` `falls back to Shop #<6 chars> only for an empty name`"
+
+  - id: listing.shipping-row-names-the-sending-province
+    title: "Advertised price: the row names the sending province"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change shipping-from-shop, capability advertised-price-ui."
+    entry_route: "/listing/{id}"
+    services: [buyer]
+    acceptance:
+      - "When an anonymous visitor opens the page of a listing sent from Đà Nẵng, and then of a listing without a sending province"
+      - "Then the first row names Đà Nẵng as the sender and the range, and the second has the range and no sender"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/listing/ShippingInfo.test.tsx::names the sending province for every visitor"
+    notes: "VERIFIED BY `apps/buyer/src/features/listing/ShippingInfo.test.tsx` `names the sending province for every visitor`"
+
+  - id: buyer.order-names-the-sending-province-and-the-promised-day
+    title: "Shipping origin: the order page shows the sending province and the promised day"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change shipping-from-shop, capability shipping-origin."
+    entry_route: "/account/orders/{id}"
+    services: [buyer]
+    acceptance:
+      - "When an order sent from Hà Nội and promised for 19/10/2026 is opened"
+      - "Then the page shows both"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/OrderDetailView.shipFrom.test.tsx::shows the sending province and the promised day"
+    notes: "VERIFIED BY `apps/buyer/src/features/order/OrderDetailView.shipFrom.test.tsx` `shows the sending province and the promised day`"
+
+  - id: buyer.order-leaves-out-the-shipping-lines
+    title: "Shipping origin: an older or cancelled order leaves lines out"
+    persona: buyer
+    priority: P2
+    summary: "Scenario of change shipping-from-shop, capability shipping-origin."
+    entry_route: "/account/orders/{id}"
+    services: [buyer]
+    acceptance:
+      - "When an order without a sending province and a promised day is opened, and then a cancelled order that has both"
+      - "Then the first page has neither line, and the second has the sending province and no promised day"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/OrderDetailView.shipFrom.test.tsx::leaves out what is missing or no longer promised"
+    notes: "VERIFIED BY `apps/buyer/src/features/order/OrderDetailView.shipFrom.test.tsx` `leaves out what is missing or no longer promised`"
+
+  - id: order.the-three-order-pages-show-both-shipping-lines
+    title: "Shipping origin: the three order pages show both lines"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change shipping-from-shop, capability shipping-origin."
+    entry_route: "/account/orders/{id}"
+    services: [buyer, seller, admin, gateway, order, listing]
+    acceptance:
+      - "When the buyer, the seller and a member of staff with order.view open an order with a sending province and a promised day"
+      - "Then each page names the sending province and the promised day"
+    tags: [shipping]
+    status: automated
+    covered_by: "order/shipping_from_shop.feature::The order pages name the sending province and the promised day"

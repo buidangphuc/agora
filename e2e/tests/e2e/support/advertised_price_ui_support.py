@@ -14,6 +14,7 @@ from playwright.sync_api import Locator, Page
 from src.api.services import AddressService, OrderService, address_units
 from tests.e2e.flows.auth_flow import session_cookies
 from tests.e2e.support import d2_support as d2
+from tests.e2e.support import shipping_support as ship
 from tests.e2e.support.world import World
 
 SHIPPING_FEE_PATH = "/platform.order.v1.OrderService/CalculateShippingFee"
@@ -49,13 +50,17 @@ def sign_in_browser(world: World, token: str | None) -> None:
         world.context.add_cookies(session_cookies(world.settings, token))
 
 
-def shipping_fee(token: str, city: str, items_subtotal: int) -> dict[str, Any]:
+def shipping_fee(token: str, city: str, items_subtotal: int, listing_id: str) -> dict[str, Any]:
     """The real CalculateShippingFee through the gateway: {fee, free, message}."""
     svc = OrderService(token=token)
     try:
         res = svc.post(
             SHIPPING_FEE_PATH,
-            {"province": address_units(city)["province"], "itemsSubtotal": items_subtotal},
+            {
+                "province": address_units(city)["province"],
+                "shipFromProvince": ship.ship_from_of(listing_id),
+                "itemsSubtotal": items_subtotal,
+            },
         )
     finally:
         svc.close()
@@ -66,9 +71,9 @@ def shipping_fee(token: str, city: str, items_subtotal: int) -> dict[str, Any]:
     }
 
 
-def total_with_shipping(token: str, city: str, subtotal: int) -> int:
+def total_with_shipping(token: str, city: str, subtotal: int, listing_id: str) -> int:
     """subtotal + the server's shipping fee for it: the total checkout must show."""
-    return subtotal + shipping_fee(token, city, subtotal)["fee"]
+    return subtotal + shipping_fee(token, city, subtotal, listing_id)["fee"]
 
 
 def shipping_row(page: Page) -> Locator:

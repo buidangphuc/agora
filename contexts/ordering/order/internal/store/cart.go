@@ -13,19 +13,20 @@ import (
 var ErrCartItemNotFound = errors.New("cart item not found")
 
 type CartItem struct {
-	ID             string
-	UserID         string
-	ListingID      string
-	VariantID      string
-	Quantity       int32
-	UnitPrice      int64
-	Title          string
-	VariantName    string
-	ImageURL       string
-	SellerID       string
-	ShopID         string
-	BundleID       string
-	BundleDiscount int64
+	ID               string
+	UserID           string
+	ListingID        string
+	VariantID        string
+	Quantity         int32
+	UnitPrice        int64
+	Title            string
+	VariantName      string
+	ImageURL         string
+	SellerID         string
+	ShopID           string
+	ShipFromProvince int32
+	BundleID         string
+	BundleDiscount   int64
 }
 
 type CartRepository interface {

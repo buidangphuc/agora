@@ -17,15 +17,20 @@ from tests.e2e.step_definitions.d2_checkout_steps import summary_rows
 from tests.e2e.support import advertised_price_ui_support as sup
 from tests.e2e.support import d2_support as d2
 from tests.e2e.support import flash_support as fs
+from tests.e2e.support import shipping_support as ship
 from tests.e2e.support.world import World
 
 ALL_CITIES = ("Hà Nội", "Đà Nẵng", "Cần Thơ", "Hồ Chí Minh")
+SHOP_PROVINCE = "Hà Nội"
+SENDING = f"Gửi từ {SHOP_PROVINCE}"
 
 
 # ── Given ────────────────────────────────────────────────────────────────
 @given(parsers.parse("an advertised-price listing priced {price:d}"))
 def listing(world: World, price: int) -> None:
-    sup.state(world)["shop"] = d2.seed_shop(price=price)
+    shop = d2.seed_shop(price=price)
+    ship.wait_ship_from(shop["listing_id"], SHOP_PROVINCE)
+    sup.state(world)["shop"] = shop
 
 
 @given(parsers.parse('an advertised-price buyer "{label}" with the default address city "{city}"'))
@@ -44,6 +49,7 @@ def buyer_with_flash_cart(world: World, city: str, regular: int, sale: int) -> N
     # The campaign exists before the add, so the cart line is priced at the sale price.
     d2.seed_buyer(world, address_city=city)
     shop = d2.seed_shop(price=regular)
+    ship.wait_ship_from(shop["listing_id"], SHOP_PROVINCE)
     st["campaign"] = fs.create_campaign(shop["token"], shop["listing_id"], sale, 10)
     d2.add_to_cart(world, shop)
     st.update(shop=shop, city=city, regular=regular, sale=sale)
@@ -87,16 +93,22 @@ def _row_text(world: World) -> str:
     return row.inner_text()
 
 
+def _destination_text(world: World) -> str:
+    """The row without the sending province of the shop, which every visitor sees."""
+    expect(sup.shipping_row(world.page)).to_contain_text(SENDING, timeout=timeouts.DEFAULT)
+    return " ".join(_row_text(world).split()).replace(SENDING, "")
+
+
 @then(parsers.parse('the shipping row names the city "{city}" and not the city "{other}"'))
 def row_names_own_city(world: World, city: str, other: str) -> None:
-    expect(sup.shipping_row(world.page)).to_contain_text(city, timeout=timeouts.DEFAULT)
-    text = _row_text(world)
+    expect(sup.shipping_row(world.page)).to_contain_text(f"đến {city}", timeout=timeouts.DEFAULT)
+    text = _destination_text(world)
     assert other not in text, f"another buyer's city leaked into the row: {text}"
 
 
 @then("the shipping row names no city")
 def row_names_no_city(world: World) -> None:
-    text = _row_text(world)
+    text = _destination_text(world)
     for city in ALL_CITIES:
         assert city not in text, f"anonymous row names {city}: {text}"
 
@@ -135,7 +147,9 @@ def price_changed_alert(world: World) -> None:
 @then(parsers.parse("the summary total is the subtotal {subtotal:d} plus the server shipping fee"))
 def total_is_subtotal_plus_fee(world: World, subtotal: int) -> None:
     st = sup.state(world)
-    expected = sup.total_with_shipping(st["buyer_token"], st["city"], subtotal)
+    expected = sup.total_with_shipping(
+        st["buyer_token"], st["city"], subtotal, st["shop"]["listing_id"]
+    )
     # the page refreshed after the refusal: wait for the re-priced summary
     ok = poll(lambda: summary_rows(world.page).get("total") == expected, timeout_s=15)
     rows = summary_rows(world.page)

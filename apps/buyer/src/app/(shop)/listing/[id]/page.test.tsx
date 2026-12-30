@@ -193,6 +193,12 @@ describe("ProductDetailPage: only real data", () => {
     expect(container.querySelector('img[src*="unsplash"]')).toBeNull();
   });
 
+  it("names the sending province of the listing", async () => {
+    setup({ listing: makeListing({ shipFromProvince: 48 }) });
+    const { container } = await renderPage();
+    expect(container).toHaveTextContent("Gửi từ Đà Nẵng.");
+  });
+
   it("never guesses a Mall badge from the price or a brand keyword", async () => {
     setup({
       listing: makeListing({

@@ -12,6 +12,7 @@ import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment
 import { type ViewOrder, gateway, isoTs, mapOrder } from "./orders-shared.js";
 
 export async function calculateShippingFee(
+  shipFromProvince: number,
   province: number,
   itemsSubtotal: number,
 ): Promise<{
@@ -22,7 +23,7 @@ export async function calculateShippingFee(
 } | null> {
   try {
     const res = await gateway().order.calculateShippingFee(
-      { province, itemsSubtotal: BigInt(itemsSubtotal) },
+      { shipFromProvince, province, itemsSubtotal: BigInt(itemsSubtotal) },
       { timeoutMs: 2000 },
     );
     return {

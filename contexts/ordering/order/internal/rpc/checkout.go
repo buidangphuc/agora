@@ -176,7 +176,7 @@ func idempotencyKeyFromContext(ctx context.Context) (string, error) {
 }
 
 func (h *OrderHandler) CalculateShippingFee(_ context.Context, req *orderv1.CalculateShippingFeeRequest) (*orderv1.CalculateShippingFeeResponse, error) {
-	fee, isFree, msg, days, at := h.svc.CalculateShippingFee(req.GetProvince(), req.GetItemsSubtotal())
+	fee, isFree, msg, days, at := h.svc.CalculateShippingFee(req.GetShipFromProvince(), req.GetProvince(), req.GetItemsSubtotal())
 	var etaAt *timestamppb.Timestamp
 	if adminunits.HasProvince(req.GetProvince()) {
 		etaAt = timestamppb.New(at)

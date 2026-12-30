@@ -9,6 +9,7 @@ import (
 
 type quoteGroupInput struct {
 	sellerID        string
+	shipFrom        identityv1.Province
 	itemIDs         []string
 	itemsSubtotal   int64
 	shopVoucherCode string
@@ -80,7 +81,7 @@ func (s *OrderService) quoteCheckout(in quoteInput) quoteResult {
 
 	res := quoteResult{groups: make([]quoteGroup, 0, len(inputs))}
 	for i, g := range inputs {
-		fee, free, _, _, eta := s.CalculateShippingFee(in.province, g.itemsSubtotal)
+		fee, free, _, _, eta := s.CalculateShippingFee(g.shipFrom, in.province, g.itemsSubtotal)
 		if in.withoutShipping {
 			fee, free = 0, false
 		}
