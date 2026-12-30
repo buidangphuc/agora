@@ -1,8 +1,8 @@
 @observability @admin
-Feature: Only admins read the cockpit, and its order figures come from real paid orders
-  GET /api/admin/metrics requires the `admin` scope (401 without a token, 403 without
-  admin, before any upstream call) and /admin/cockpit checks the session server-side.
-  For admins, total_orders_24h / total_revenue_24h / recent_orders come from
+Feature: Only holders of insight.view read the cockpit, and its order figures come from real paid orders
+  GET /api/admin/metrics requires `insight.view` (401 without a token, 403 without
+  it, before any upstream call) and /admin/cockpit checks the session server-side.
+  For its holders, total_orders_24h / total_revenue_24h / recent_orders come from
   analytics order_facts (fed by order.events), never from a constant.
 
   @needsBuyer @needsSeller
