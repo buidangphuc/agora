@@ -21,7 +21,7 @@ Seven areas moved to staff permissions in rounds 1 to 7. The rest still asks for
 
 ## Impact
 
-Contract: names in the permission catalogue and comments of RPCs; no field changes. No migration. Release: every context, because `contracts/` changes; `identity` first, then the owner signs in again. A rollback of `identity` alone keeps the new names away from the owner, so all contexts of this change go back together. The audit action `ad_campaign.admin_create` stays in the catalogue for old entries. Archive `referral-review`, `account-numbers`, `customer-care-rights` and the changes they depend on before this one.
+Contract: names in the permission catalogue and comments of RPCs; no field changes. No migration. Release: every context, because `contracts/` changes; `identity` first, then the owner signs in again. A rollback of `identity` alone keeps the new names away from the owner, so all contexts of this change go back together. The audit catalogue loses `ad_campaign.admin_create` and the target `ad_campaign`, which nothing writes now; it has 42 actions. Archive `referral-review`, `account-numbers`, `customer-care-rights` and the changes they depend on before this one.
 
 ## Non-goals
 

@@ -11687,7 +11687,7 @@ features:
     services: [contracts]
     acceptance:
       - "When the catalogue tests compare the comment, the shared list and the constants"
-      - "Then the header reads \"Action catalogue (43)\" and all of them hold `voucher.delete`, and a comment without one of the actions is rejected"
+      - "Then the header reads \"Action catalogue (42)\" and all of them hold `voucher.delete`, and a comment without one of the actions is rejected"
     tags: [platform-voucher-delete]
     status: not-testable
     tests:

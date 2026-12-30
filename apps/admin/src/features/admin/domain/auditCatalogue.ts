@@ -1,6 +1,5 @@
 export const AUDIT_ACTIONS: ReadonlyMap<string, string> = new Map([
   ["account.deletion_cancel", "Hủy yêu cầu xóa tài khoản"],
-  ["ad_campaign.admin_create", "Tạo quảng cáo"],
   ["auth.become_seller", "Đăng ký bán hàng"],
   ["auth.handoff_mint", "Tạo mã chuyển phiên"],
   ["auth.handoff_redeem", "Dùng mã chuyển phiên"],
@@ -45,7 +44,6 @@ export const AUDIT_ACTIONS: ReadonlyMap<string, string> = new Map([
 ]);
 
 export const AUDIT_TARGET_TYPES: ReadonlyMap<string, string> = new Map([
-  ["ad_campaign", "Chiến dịch quảng cáo"],
   ["dispute", "Khiếu nại"],
   ["flash_sale", "Flash sale"],
   ["kyc_submission", "Hồ sơ KYC"],

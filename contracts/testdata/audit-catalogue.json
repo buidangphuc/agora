@@ -1,7 +1,6 @@
 {
   "actions": [
     "account.deletion_cancel",
-    "ad_campaign.admin_create",
     "auth.become_seller",
     "auth.handoff_mint",
     "auth.handoff_redeem",
@@ -45,7 +44,6 @@
     "voucher.update"
   ],
   "target_types": [
-    "ad_campaign",
     "dispute",
     "flash_sale",
     "kyc_submission",

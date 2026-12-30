@@ -44,14 +44,14 @@ message AuditEvent {
 //
 // An unknown action or target type is refused with INVALID_ARGUMENT. Both lists are
 // contracts/testdata/audit-catalogue.json, the constants are packages/go/pkg/auditx.
-// Target types: ad_campaign, dispute, flash_sale, kyc_submission, listing, order, payment,
+// Target types: dispute, flash_sale, kyc_submission, listing, order, payment,
 // payout, referral_reward, report, return_request, review, shop, staff_group, user, voucher.
 //
-// Action catalogue (43):
+// Action catalogue (42):
 //   review.hide, review.unhide, kyc.review, dispute.resolve,
 //   order.force_fail, order.admin_status_update,
 //   return.admin_status_update, shipment.admin_create, payment.admin_refund,
-//   voucher.platform_create, flash_sale.admin_create, ad_campaign.admin_create,
+//   voucher.platform_create, flash_sale.admin_create,
 //   listing.moderate, user.set_status, report.resolve, return.dispute_refund, voucher.admin_create,
 //   voucher.deactivate, voucher.update, voucher.delete, campaign.cancel, campaign.update,
 //   auth.handoff_mint, auth.handoff_redeem, auth.become_seller, kyc.document_view, labeler.create,
