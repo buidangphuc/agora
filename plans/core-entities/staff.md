@@ -142,7 +142,7 @@ Fixed now: the four voucher and campaign permissions and the row for orders. The
 | Chất lượng AI | `eval.label`, `eval.admin` (names stay) | eval |
 | Hệ thống | `audit.view`*, `staff.manage` (owner only) | audit, identity |
 | Cửa hàng | `shop.view`, `shop.suspend`* | shop (S1, page in S2b) |
-| Gói và quảng cáo | `plan.view`, `ad.edit` | promotion (P8), later monetisation |
+| Gói | `plan.view` | promotion (P8), later monetisation |
 | Later, with their service | `taxonomy.*`, `support.*` | plan.md, section 5 |
 
 `*` = sensitive: the screen marks it and asks for a confirmation when it is given.
@@ -310,7 +310,7 @@ the merges. The voucher team exists when P1d has merged. S is up to about 300 ch
 | **P5** | **Seller verification and users.** Users (`user.view`, `user.set_status`) in `identity`, because the customer page of P7 needs them. Verification in `verification`, and its second gate in the gateway (`edge/gateway/internal/edge/verification.go:86`) | S | Same; `kyc.view` without `kyc.open_document` sees the queue but gets 403 for a file |
 | **P6** | **Finance**: `payment.*`, `payout.*`, `refund.*`, `wallet.view`; wallet and payment lookup, xu page. Also the checks in `GetPaymentAttempt`, `GetOrderSettlement`, `ProcessMockPayment` | M | Same; `payout.view` alone cannot decide; the service path with `payment:write` still works |
 | **P7a, P7b** | **Customer care**: contract (user filter), then disputes and the customer page. `GetDispute` and `ListOrderDisputes` ask for `engagement:read` before the admin check (`contexts/community/engagement/internal/rpc/disputes.go:86`, `:138`); `dispute.view` must satisfy both | S, M | Same; the customer page hides the parts the person has no permission for |
-| **P8** | **The rest and the clean-up**: referral, insights, AI quality, audit log, ads. Two names are fixed here, because monetisation comes later and reuses them: `plan.view` guards `/admin/plans`, `ad.edit` replaces `promotion.admin` in the ad RPCs. The scopes `admin`, `order.admin` and `promotion.admin` disappear, `/admin/cases` goes, its links redirect. Places outside the policy map are listed below | M to L | A test fails on any check of the scope `admin` for a user token in services, gateway and app |
+| **P8** | **The rest and the clean-up**: referral, insights, AI quality, audit log, plans, ads. New names: `referral.view`, `referral.decide`, `insight.view`, `audit.view`, `plan.view` (guards `/admin/plans`; monetisation comes later and reuses it). `ad.edit` was dropped by the owner on 2026-12-30, because staff have no ad screen: the admin branch of the ad RPCs goes. The scopes `admin`, `order.admin` and `promotion.admin` disappear, `/admin/cases` goes, its links redirect. Places outside the policy map are listed below | M to L | A test fails on any check of the scope `admin` for a user token in services, gateway and app |
 | **P9** | Not now (decided): second person for the named money actions | M | The person who asked cannot approve |
 
 **Promotion in P1c**

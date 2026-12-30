@@ -54,7 +54,7 @@ browser ─▶ buyer, seller, admin (Next.js SSR) ─▶ gateway (Connect edge) 
 | **gateway** | Go | Connect edge: verify JWT once, rate-limit/CORS, forward to services | :8080 (HTTP) |
 | **buyer** | TS | Next.js 15 App Router SSR; buyer app: consumer home, shopping, account + auth; `session`/`agora_refresh` cookies; no `/seller` or `/admin` route and no link to admin; "Kênh Người Bán" opens the seller app at `/login?next=/seller` | :3000 |
 | **seller** | TS | Next.js 15 seller app: `/seller` centre, `/sell`, seller login (`?next=`) with its own `seller_session`/`seller_refresh` session, seller onboarding for a signed-in account without `listing.write`, an access-denied page for a restricted one, logout clears only `seller_*` (FE-0006) | :3001 |
-| **admin** | TS | Next.js 15 admin app on its own host (FE-0006): moderation, cases, users, audit, cockpit, platform vouchers, flash-sale campaigns, seller plans (read only); login (`?next=`) without registration, `admin_session`/`admin_refresh` (sameSite strict, short TTL), "Không có quyền" without scope `admin`, a `/label` page for the `labeler` role, logout clears only `admin_*`, noindex; neither the buyer nor the seller app routes or links to it | :3002 |
+| **admin** | TS | Next.js 15 admin app on its own host (FE-0006): moderation, held referral rewards, users, audit, cockpit, platform vouchers, flash-sale campaigns, seller plans (read only); login (`?next=`) without registration, `admin_session`/`admin_refresh` (sameSite strict, short TTL), "Không có quyền" on a page whose permission the person lacks, a `/label` page for the `labeler` role, logout clears only `admin_*`, noindex; neither the buyer nor the seller app routes or links to it | :3002 |
 | **web** | TS | AI-ready frontend platform (config, tokens, ui, contract, gateway-server, session, analytics, checks, Next.js app template). Member, with the three apps, of the one npm workspace at the repo root (`docs/frontend/adr/FE-0009-one-npm-workspace.md`) | — |
 | **ai** | Python | FastAPI + gRPC AI service (AIService, ChatService, RecommendationService; :50060 gRPC) | :8000 |
 | **analytics** | Go | Consumes `analytics.events`, `order.events`, `listing.events` and `engagement.events` (and `identity.events` for erasure) into the analytics warehouse (DuckDB) and serves the read-only `AnalyticsQueryService` (seller funnel, revenue, forecast, admin reports); `ga4-relay` worker sends purchases to GA4 | :50059 |
@@ -87,7 +87,7 @@ Shared library (not a service): **`packages/python/modelregistry`** (package
    call* and *deadlines*, not *what the answer is*. It verifies auth **once** and
    forwards a resolved principal downstream. Allowed edge policy is coarse and
    per-procedure only: not routing internal RPCs (501), a required scope such as
-   `admin` (`edge/gateway/internal/edge/policy.go`), header validation and error
+   `insight.view` (`edge/gateway/internal/edge/policy.go`), header validation and error
    sanitising. Ownership and resource-level checks stay in the owning service,
    which remains authoritative even where the edge also gates.
 3. **Each service owns its DB.** No service holds another's DB connection string.
@@ -107,8 +107,7 @@ Shared library (not a service): **`packages/python/modelregistry`** (package
    `voucher.edit`, `campaign.edit`; `identity` staff: `staff.manage`; order:
    `order.edit`, `order.force_cancel`, `return.decide`, `cod_flag.decide`; `verification`: `kyc.open_document`,
    `kyc.decide`; `identity` accounts: `user.set_status`; `listing`:
-   `moderation.decide`; `engagement`: `report.decide`, `review.hide`, `dispute.decide`), and in
-   the other services by the scope `admin` (promotion ads: `promotion.admin`), to a
+   `moderation.decide`; `engagement`: `report.decide`, `review.hide`, `dispute.decide`; `referral`: `referral.decide`), to a
    catalogued admin mutation RPC writes an `audit` event first (`AuditService.WriteAuditEvent`, action
    `<entity>.<verb>`, catalogue in `audit.proto`), including an admin who owns
    the resource. The write goes via the service's own service principal holding
@@ -120,7 +119,8 @@ Shared library (not a service): **`packages/python/modelregistry`** (package
 - **Auth (ADR-0003 + ADR-0006).** `identity` signs an **RS256** JWT (roles:
   admin/staff/labeler/seller/buyer → scopes, plus for staff the permissions of their
   groups, ADR-0027; `order` and the gateway ask for these permissions, such as
-  `order.view` or `return.decide`, never for `admin` or `order.admin`) with a private key it alone holds, and publishes
+  `order.view` or `return.decide`; the scopes `admin`, `order.admin` and
+  `promotion.admin` are given to nobody, and the role `admin` only marks the owner, who holds the whole catalogue) with a private key it alone holds, and publishes
   its public key(s) at `GET /.well-known/jwks.json` (:50063). `gateway` is
   the **only** JWT verifier: it fetches + caches identity's JWKS and verifies the
   bearer by `kid` (holding **no** signing secret), resolves a

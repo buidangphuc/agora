@@ -14,6 +14,7 @@ token).
 - **WHEN** `GET /api/admin/metrics` is called without a token
 - **THEN** the gateway returns 401 and does not query Prometheus, `analytics` or
   Jaeger
+- **VERIFIED BY**: `edge/gateway/internal/edge/cockpit_test.go` `TestCockpitAdminGate`
 
 #### Scenario: A buyer cannot open the cockpit
 

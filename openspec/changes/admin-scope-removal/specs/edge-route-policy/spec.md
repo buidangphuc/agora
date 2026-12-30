@@ -37,7 +37,7 @@
 #### Scenario: The policy entry is pinned
 - **WHEN** the `adminProcedures` entry for `AccountAdminService/CreateLabeler` is read
 - **THEN** its required scope is exactly `staff.manage`
-- **VERIFIED BY**: `gateway` `internal/edge` `TestAdminProceduresSetPinned`
+- **VERIFIED BY**: `gateway` `internal/edge` `TestAdminProceduresPinnedSet`
 
 ### Requirement: The referral reward queue is routed and gated on admin at the edge
 

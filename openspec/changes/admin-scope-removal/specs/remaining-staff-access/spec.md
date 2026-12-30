@@ -100,7 +100,7 @@ The permission catalogue SHALL hold `insight.view` (area `insight`), `audit.view
 
 ### Requirement: A user speaks for itself in the AI service
 
-On the gRPC server of `ai`, `ChatCopilot` SHALL refuse a `seller_id` other than the id of a user principal, and `Recommend` SHALL serve a user principal as itself, whatever scopes it holds. A service principal SHALL pass the ids of the request through, as before.
+On the gRPC server of `ai`, `ChatCopilot` SHALL refuse a `seller_id` other than the id of a user principal, and `Recommend` SHALL serve a user principal as itself, whatever scopes it holds. `Recommend` SHALL pass the ids of the request through for a service principal, as before.
 
 #### Scenario: AI identity: The owner cannot borrow a seller
 - **WHEN** a user with every permission and with the old scope `admin` calls `ChatCopilot` with the id of another seller and `Recommend` with the id of another user

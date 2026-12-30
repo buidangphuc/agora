@@ -8,7 +8,7 @@ Seven areas moved to staff permissions in rounds 1 to 7. The rest still asks for
 - The gateway, `analytics`, `audit`, `identity`, `referral` and the admin app ask for them instead of `admin`. `CreateLabeler` asks for `staff.manage`.
 - `/admin/cases` goes. Held rewards live at `/admin/referrals` in the area "Khuyến mãi", and every old link leads to its new page.
 - The admin branch of `CreateAdCampaign`, `ListMyAdCampaigns`, `PauseAdCampaign` and `ResumeAdCampaign` goes: only the seller of the listing advertises it. The plan wanted a permission `ad.edit` here; the owner dropped it on 2026-12-30, because staff have no ad screen.
-- In `ai` a user speaks for itself only: the admin exception of `ChatCopilot` and `Recommend` goes. Services keep theirs.
+- In `ai` a user speaks for itself only: the admin exception of `ChatCopilot` and `Recommend` goes. `Recommend` keeps it for services.
 - **BREAKING** The scopes `admin`, `order.admin` and `promotion.admin` are no longer given to anybody. The role `admin` stays: it marks the owner. The owner signs in again after the release.
 
 ## Capabilities

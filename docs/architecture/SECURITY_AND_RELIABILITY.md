@@ -38,7 +38,8 @@ browser ─▶ Next.js app (httpOnly session cookie)
 - **One signature check per request.** The services do not verify the JWT again.
 - **Revocation.** `identity` publishes `SessionRevoked`; the gateway keeps the revoked session ids in memory and refuses
   their tokens. The gateway is not ready until it has read the topic.
-- **Scopes** come from the role: `admin`, `labeler`, `seller`, `buyer` (`contexts/identity/identity/internal/authz/scopes.go`).
+- **Scopes** come from the role: `admin` (the owner: the seller scopes and every staff permission), `staff` (the permissions of
+  their groups, ADR-0027), `labeler`, `seller`, `buyer` (`contexts/identity/identity/internal/authz/scopes.go`).
   Some scopes, such as `audit.write`, belong to service principals only.
 - **Admin mutations** are audited first and fail closed (rule 6 in `AGENTS.md`).
 
