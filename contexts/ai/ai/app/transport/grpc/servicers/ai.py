@@ -2,7 +2,7 @@
 
 Access control: every RPC calls ``ensure_scopes`` first, with the scopes from
 ``app.transport.grpc.scopes``. ChatCopilot also rejects a ``seller_id`` that is not
-the caller's own (admin exempt). ClassifyTags is internal: service principals only, with a
+the caller's own. ClassifyTags is internal: service principals only, with a
 title of at least 2 characters. The checks sit outside ``map_errors`` so an abort is
 never re-mapped.
 """
@@ -36,7 +36,7 @@ from app.transport.grpc._pb.platform.listing.v1 import listing_pb2
 from app.transport.grpc.context import current_principal, ensure_scopes
 from app.transport.grpc.errors import map_errors
 from app.transport.grpc.registry import GrpcServiceRegistration
-from app.transport.grpc.scopes import ADMIN_SCOPE, AI_SERVICE_SCOPES, ai_use_scopes
+from app.transport.grpc.scopes import AI_SERVICE_SCOPES, ai_use_scopes
 
 _SERVICE_NAME = "platform.ai.v1.AIService"
 _SENTIMENTS = {
@@ -148,11 +148,7 @@ class AIServicer(ai_pb2_grpc.AIServiceServicer):
     ) -> ai_pb2.ChatCopilotResponse:
         principal = await ensure_scopes(context, *AI_SERVICE_SCOPES["ChatCopilot"])
         # seller_id is client-supplied: a seller may only act as themselves.
-        if (
-            request.seller_id
-            and request.seller_id != principal.id
-            and ADMIN_SCOPE not in principal.scopes
-        ):
+        if request.seller_id and request.seller_id != principal.id:
             await context.abort(
                 grpc.StatusCode.PERMISSION_DENIED,
                 "insufficient_scope: seller_id does not match the caller",

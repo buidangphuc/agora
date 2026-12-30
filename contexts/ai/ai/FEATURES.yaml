@@ -7020,3 +7020,20 @@ features:
         - "contexts/ai/ai/tests/unit/modules/screen/test_llm_screen.py::test_the_prompt_names_every_reason_the_screen_may_give"
         - "contexts/ai/ai/tests/unit/transport/test_ai_servicer.py::test_screen_listing_sends_the_reasons_and_the_unreadable_mark"
     notes: "typed-value-sets (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.admin-scope-removal-a-user-speaks-for-itself
+    title: "AI identity: The owner cannot borrow a seller"
+    persona: admin
+    priority: P0
+    summary: "AI identity: The owner cannot borrow a seller (change admin-scope-removal)"
+    entry_route: /
+    services: [ai]
+    acceptance:
+      - "When a user with every permission and with the old scope `admin` calls `ChatCopilot` with the id of another seller and `Recommend` with the id of another user over gRPC"
+      - "Then the first is `PERMISSION_DENIED` and the second is computed for the caller"
+    tags: [staff, security]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/transport/test_user_identity.py::test_a_user_speaks_for_itself"
+    notes: "VERIFIED BY the tests above; no e2e scenario."

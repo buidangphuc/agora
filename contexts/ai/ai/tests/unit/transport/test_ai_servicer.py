@@ -221,16 +221,6 @@ async def test_chat_copilot_allows_own_seller_id():
     assert list(reply.quick_replies)
 
 
-async def test_chat_copilot_admin_may_use_any_seller_id():
-    async with _serving() as stub:
-        reply = await stub.ChatCopilot(
-            ai_pb2.ChatCopilotRequest(buyer_message="hi", seller_id="other"),
-            metadata=_md("a1", "listing.write", "admin"),
-        )
-
-    assert list(reply.quick_replies)
-
-
 async def test_summarize_reviews_maps_fields():
     async with _serving() as stub:
         reply = await stub.SummarizeReviews(

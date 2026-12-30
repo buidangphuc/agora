@@ -152,12 +152,10 @@ async def test_anonymous_keeps_only_anonymous_id():
     )
 
 
-@pytest.mark.parametrize(
-    "metadata",
-    [_md("svc", "service"), _md("ops", "user", "listing.read,admin")],
-)
-async def test_admin_and_service_pass_identity_through(metadata):
-    _, service = await _recommend(metadata, user_id="u2", anonymous_id="device-1")
+async def test_service_passes_identity_through():
+    _, service = await _recommend(
+        _md("svc", "service"), user_id="u2", anonymous_id="device-1"
+    )
 
     assert (service.queries[0].user_id, service.queries[0].anonymous_id) == (
         "u2",

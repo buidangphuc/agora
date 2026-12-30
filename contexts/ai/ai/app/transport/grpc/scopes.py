@@ -14,7 +14,6 @@ from typing import Final
 AI_USE_SCOPE: Final = "ai:use"
 LISTING_WRITE_SCOPE: Final = "listing.write"
 LISTING_READ_SCOPE: Final = "listing.read"
-ADMIN_SCOPE: Final = "admin"
 # Internal only: held by service principals, never granted to a user role.
 AI_CLASSIFY_SCOPE: Final = "ai.classify"
 
