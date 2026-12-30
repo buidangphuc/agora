@@ -18,7 +18,7 @@ def test_protos_come_from_the_shared_contract() -> None:
     assert {p.parts[-3] for p in protos} >= set(gen_proto.PACKAGES)
 
 
-def test_collected_protos_include_every_file_they_import() -> None:
+def test_collected_protos_include_every_package_they_import() -> None:
     protos = set(gen_proto.collect_protos())
     imported = {
         CONTRACT / name
