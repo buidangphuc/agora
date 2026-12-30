@@ -289,7 +289,7 @@ func (f *ListingForwarder) ListBundlesBySeller(
 	return connect.NewResponse(out), nil
 }
 
-// ── Moderation (admin scope enforced by adminProcedures) ──
+// ── Moderation (permissions enforced by adminProcedures) ──
 
 func (f *ListingForwarder) ModerateListing(
 	ctx context.Context,

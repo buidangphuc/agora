@@ -8,6 +8,7 @@ import (
 	"time"
 
 	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 // ServiceHealth is one cockpit row. RPS is a plain number (an absent rate series
@@ -112,8 +113,6 @@ type CockpitConfig struct {
 }
 
 const (
-	// adminScope is the scope identity grants the admin role; the cockpit needs it.
-	adminScope = "admin"
 	// Fixed cockpit queries: the browser supplies none of these.
 	ordersWindow = 24 * time.Hour
 	// trackingQualityWindowHours is the fixed window of the cockpit's tracking
@@ -123,7 +122,7 @@ const (
 )
 
 // CockpitHandler serves the Admin Cockpit HUD (GET /api/admin/metrics). It
-// requires the `admin` scope (verified once by the edge), runs a fixed,
+// requires the `insight.view` permission of a user (verified once by the edge), runs a fixed,
 // hardcoded PromQL set against Prometheus, asks the analytics service for the order
 // figures and Jaeger for recent traces, and shapes the results into
 // CockpitMetricsResponse. It never proxies arbitrary queries and never returns
@@ -146,8 +145,8 @@ func NewCockpitHandler(e *Edge, cfg CockpitConfig, analytics analyticsv1.Analyti
 	}
 }
 
-// ServeHTTP gates on the admin scope, then produces the cockpit response. No
-// token → 401, a token without `admin` → 403, both before any upstream call.
+// ServeHTTP gates on insight.view, then produces the cockpit response. No
+// token → 401, a token without it → 403, both before any upstream call.
 func (h *CockpitHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	p, err := h.edge.resolve(r.Header) //nolint:contextcheck
 	if err != nil {
@@ -160,8 +159,8 @@ func (h *CockpitHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		writeCockpitError(w, http.StatusUnauthorized, "authentication required")
 		return
 	}
-	if !hasScope(p.scopes, adminScope) {
-		writeCockpitError(w, http.StatusForbidden, "insufficient_scope: admin required")
+	if !readsInsights(p) {
+		writeCockpitError(w, http.StatusForbidden, "insufficient_scope: insight.view required")
 		return
 	}
 
@@ -170,6 +169,10 @@ func (h *CockpitHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
 	_ = json.NewEncoder(w).Encode(resp)
+}
+
+func readsInsights(p resolvedPrincipal) bool {
+	return p.ptype == "user" && hasScope(p.scopes, staffperm.InsightView)
 }
 
 func writeCockpitError(w http.ResponseWriter, code int, msg string) {

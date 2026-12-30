@@ -122,7 +122,7 @@ func TestQueryAuditLogPagesForAnAdminAndRefusesABuyer(t *testing.T) {
 		t.Fatalf("a refused query reached the upstream: %v", up.cursors)
 	}
 
-	code, body = query("admin")
+	code, body = query("audit.view")
 	if code != http.StatusOK || !strings.Contains(body, `"nextCursor":"40"`) {
 		t.Fatalf("admin = %d %s, want 200 with the next cursor", code, body)
 	}

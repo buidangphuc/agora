@@ -36,7 +36,7 @@ var adminProcedures = map[string]string{
 	engagementv1connect.EngagementServiceListDisputesProcedure:                    staffperm.DisputeView,
 	engagementv1connect.EngagementServiceListReportsProcedure:                     staffperm.ReportView,
 	engagementv1connect.EngagementServiceResolveReportProcedure:                   staffperm.ReportDecide,
-	auditv1connect.AuditServiceQueryAuditLogProcedure:                             adminScope,
+	auditv1connect.AuditServiceQueryAuditLogProcedure:                             staffperm.AuditView,
 	listingv1connect.ListingServiceModerateListingProcedure:                       staffperm.ModerationDecide,
 	listingv1connect.ListingServiceListModerationQueueProcedure:                   staffperm.ModerationView,
 	orderv1connect.OrderServiceForceFailSagaProcedure:                             staffperm.OrderForceCancel,
@@ -50,8 +50,8 @@ var adminProcedures = map[string]string{
 	paymentv1connect.PaymentServiceResolvePayoutProcedure:                         staffperm.PayoutDecide,
 	identityv1connect.AccountAdminServiceListUsersProcedure:                       staffperm.UserView,
 	identityv1connect.AccountAdminServiceSetUserStatusProcedure:                   staffperm.UserSetStatus,
-	identityv1connect.AccountAdminServiceCreateLabelerProcedure:                   adminScope,
-	identityv1connect.AccountAdminServiceGetAccountStatsProcedure:                 adminScope,
+	identityv1connect.AccountAdminServiceCreateLabelerProcedure:                   staffperm.StaffManage,
+	identityv1connect.AccountAdminServiceGetAccountStatsProcedure:                 staffperm.InsightView,
 	identityv1connect.StaffServiceCreateStaffProcedure:                            staffperm.StaffManage,
 	identityv1connect.StaffServiceListStaffProcedure:                              staffperm.StaffManage,
 	identityv1connect.StaffServiceSetStaffGroupsProcedure:                         staffperm.StaffManage,
@@ -64,15 +64,15 @@ var adminProcedures = map[string]string{
 	identityv1connect.StaffServiceRestoreStaffProcedure:                           staffperm.StaffManage,
 	identityv1connect.StaffServiceResetStaffPasswordProcedure:                     staffperm.StaffManage,
 	identityv1connect.StaffServiceSetOwnerProcedure:                               staffperm.StaffManage,
-	referralv1connect.ReferralServiceListHeldRewardsProcedure:                     adminScope,
-	referralv1connect.ReferralServiceResolveHeldRewardProcedure:                   adminScope,
-	analyticsv1connect.AnalyticsQueryServiceGetTrackingQualityReportProcedure:     adminScope,
-	analyticsv1connect.AnalyticsQueryServiceGetRecommendationPerformanceProcedure: adminScope,
-	analyticsv1connect.AnalyticsQueryServiceGetSearchPerformanceProcedure:         adminScope,
-	analyticsv1connect.AnalyticsQueryServiceGetChannelFunnelProcedure:             adminScope,
-	analyticsv1connect.AnalyticsQueryServiceGetRetentionCohortsProcedure:          adminScope,
-	analyticsv1connect.AnalyticsQueryServiceGetExperimentReadoutProcedure:         adminScope,
-	analyticsv1connect.AnalyticsQueryServiceGetAiSurfaceReportProcedure:           adminScope,
+	referralv1connect.ReferralServiceListHeldRewardsProcedure:                     staffperm.ReferralView,
+	referralv1connect.ReferralServiceResolveHeldRewardProcedure:                   staffperm.ReferralDecide,
+	analyticsv1connect.AnalyticsQueryServiceGetTrackingQualityReportProcedure:     staffperm.InsightView,
+	analyticsv1connect.AnalyticsQueryServiceGetRecommendationPerformanceProcedure: staffperm.InsightView,
+	analyticsv1connect.AnalyticsQueryServiceGetSearchPerformanceProcedure:         staffperm.InsightView,
+	analyticsv1connect.AnalyticsQueryServiceGetChannelFunnelProcedure:             staffperm.InsightView,
+	analyticsv1connect.AnalyticsQueryServiceGetRetentionCohortsProcedure:          staffperm.InsightView,
+	analyticsv1connect.AnalyticsQueryServiceGetExperimentReadoutProcedure:         staffperm.InsightView,
+	analyticsv1connect.AnalyticsQueryServiceGetAiSurfaceReportProcedure:           staffperm.InsightView,
 	promotionv1connect.VoucherServiceDeactivateVoucherProcedure:                   staffperm.VoucherEdit,
 	promotionv1connect.VoucherServiceUpdateVoucherProcedure:                       staffperm.VoucherEdit,
 	promotionv1connect.VoucherServiceDeleteVoucherProcedure:                       staffperm.VoucherEdit,
@@ -104,7 +104,7 @@ func requireProcedureScope(procedure string, p resolvedPrincipal) error {
 	if p.ptype == "anonymous" || p.id == "" || p.id == "anonymous" {
 		return connect.NewError(connect.CodeUnauthenticated, errors.New("authentication required"))
 	}
-	if !slices.Contains(p.scopes, scope) {
+	if !slices.Contains(p.scopes, scope) || staffperm.Known(scope) && p.ptype != "user" {
 		return connect.NewError(connect.CodePermissionDenied, errors.New("insufficient scope"))
 	}
 	return nil

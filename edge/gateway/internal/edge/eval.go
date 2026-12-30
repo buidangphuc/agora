@@ -8,11 +8,12 @@ import (
 
 	evalv1 "github.com/buidangphuc/agora/packages/go/gen/platform/eval/v1"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/eval/v1/evalv1connect"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 const (
-	evalLabelScope = "eval.label"
-	evalAdminScope = "eval.admin"
+	evalLabelScope = staffperm.EvalLabel
+	evalAdminScope = staffperm.EvalAdmin
 	aiUseScope     = "ai:use"
 )
 

@@ -82,7 +82,7 @@ func callCreateLabeler(t *testing.T, up *labelerUpstream, logs io.Writer, scopes
 // Scenario: edge-route-policy: An admin creates a labeler through the gateway
 func TestCreateLabelerForwardsPrincipalAndPassesResponse(t *testing.T) {
 	up := &labelerUpstream{}
-	code, body := callCreateLabeler(t, up, nil, []string{"admin"}, nil)
+	code, body := callCreateLabeler(t, up, nil, []string{"staff.manage"}, nil)
 	if code != http.StatusOK {
 		t.Fatalf("admin CreateLabeler = %d %s, want 200", code, body)
 	}
@@ -95,8 +95,8 @@ func TestCreateLabelerForwardsPrincipalAndPassesResponse(t *testing.T) {
 	if got := up.meta("x-principal-id"); len(got) != 1 || got[0] != "user-1" {
 		t.Fatalf("x-principal-id = %v, want [user-1]", got)
 	}
-	if got := up.meta("x-principal-scopes"); !hasScope(got, "admin") {
-		t.Fatalf("x-principal-scopes = %v, want to contain admin", got)
+	if got := up.meta("x-principal-scopes"); !hasScope(got, "staff.manage") {
+		t.Fatalf("x-principal-scopes = %v, want to contain staff.manage", got)
 	}
 }
 
@@ -104,7 +104,7 @@ func TestCreateLabelerForwardsPrincipalAndPassesResponse(t *testing.T) {
 func TestCreateLabelerDoesNotLogOneTimePassword(t *testing.T) {
 	up := &labelerUpstream{}
 	logs := &syncBuf{}
-	code, body := callCreateLabeler(t, up, logs, []string{"admin"}, nil)
+	code, body := callCreateLabeler(t, up, logs, []string{"staff.manage"}, nil)
 	if code != http.StatusOK {
 		t.Fatalf("admin CreateLabeler = %d %s, want 200", code, body)
 	}
@@ -166,7 +166,7 @@ func TestCreateLabelerIgnoresClientPrincipalHeaders(t *testing.T) {
 // Scenario: edge-route-policy: Identity is down
 func TestCreateLabelerUpstreamDownUnavailable(t *testing.T) {
 	up := &labelerUpstream{err: status.Error(codes.Unavailable, "dial tcp 10.9.8.7:50051: connect: connection refused")}
-	code, body := callCreateLabeler(t, up, nil, []string{"admin"}, nil)
+	code, body := callCreateLabeler(t, up, nil, []string{"staff.manage"}, nil)
 	if code != http.StatusServiceUnavailable || !strings.Contains(body, "service unavailable") {
 		t.Fatalf("CreateLabeler = %d %s, want 503 service unavailable", code, body)
 	}

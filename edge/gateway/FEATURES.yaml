@@ -223,7 +223,7 @@ features:
     title: A buyer is refused on admin-only RPCs
     persona: buyer
     priority: P0
-    summary: A verified caller without the admin scope gets permission_denied (403) on the admin-only RPCs.
+    summary: A verified caller without the permission of the procedure gets permission_denied (403) on the admin-only RPCs.
     entry_route: /
     services:
     - gateway
@@ -252,7 +252,7 @@ features:
     title: The seeded admin may query the audit log
     persona: admin
     priority: P1
-    summary: The admin scope passes the edge gate and QueryAuditLog answers with an events list.
+    summary: The permission audit.view passes the edge gate and QueryAuditLog answers with an events list.
     entry_route: /
     services:
     - gateway
@@ -2216,7 +2216,7 @@ features:
     services: [gateway]
     acceptance:
       - "When the admin procedure set is compared with the pinned list"
-      - "Then it contains ListPayouts and ResolvePayout with the scope admin"
+      - "Then it contains ListPayouts and ResolvePayout with the permissions payout.view and payout.decide"
     tags: [payout-queue, unit]
     status: not-testable
     tests:
@@ -2229,7 +2229,7 @@ features:
     persona: admin
     priority: P1
     summary: "Referral review edge: Anonymous and buyer callers are refused (change referral-review)"
-    entry_route: /admin/cases
+    entry_route: /admin/referrals
     services: [gateway]
     acceptance:
       - "When a request without a token and a logged-in buyer each call both RPCs through the gateway"
@@ -2246,7 +2246,7 @@ features:
     persona: admin
     priority: P1
     summary: "Referral review edge: An admin call reaches referral once (change referral-review)"
-    entry_route: /admin/cases
+    entry_route: /admin/referrals
     services: [gateway]
     acceptance:
       - "When an admin calls both RPCs and `referral` answers, and calls the resolve again while `referral` is unavailable"
@@ -2263,11 +2263,11 @@ features:
     persona: admin
     priority: P1
     summary: "Referral review edge: The policy entries are pinned (change referral-review)"
-    entry_route: /admin/cases
+    entry_route: /admin/referrals
     services: [gateway]
     acceptance:
       - "When the pinned-set test compares `adminProcedures` with the expected list"
-      - "Then the list contains both procedures with the scope `admin`"
+      - "Then the list contains both procedures with the permissions `referral.view` and `referral.decide`"
     tags: [referral-review]
     status: not-testable
     tests:
@@ -4135,7 +4135,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/identity/identity/internal/authz/scopes_test.go::TestAdminTokenScopesIncludeAllAdminMarkers"
+        - "contexts/identity/identity/internal/authz/old_scopes_test.go::TestNoRoleHoldsAnOldScope"
       contract:
         - "edge/gateway/internal/edge/promotion_campaigns_test.go::TestAdminListCampaignsForwarded"
     notes: "VERIFIED BY the tests above; no e2e scenario."
@@ -4247,7 +4247,7 @@ features:
       login: admin
     acceptance:
       - "When `adminProcedures` is inspected"
-      - "Then the three report procedures map to `adminScope`"
+      - "Then the three report procedures map to `insight.view`"
     tags: [analytics, experiment-reports, unit]
     status: not-testable
     notes: "analytics-experiment-reports: VERIFIED BY edge/gateway/internal/edge/policy_test.go TestPolicy_ReportProceduresAreAdminGated. Not verifiable end to end: it needs a stubbed store fault, a repository fixture, a frozen clock or a code-level check that no public-edge call can produce."
@@ -6145,3 +6145,42 @@ features:
         - "edge/gateway/internal/edge/featured_test.go::TestFeaturedProductsAtTheEdge"
         - "edge/gateway/internal/edge/write_once_test.go::TestOnlyRepeatableReadsAreRetriedOnUnavailable"
     notes: "VERIFIED BY `edge/gateway/internal/edge/featured_test.go` `TestFeaturedProductsAtTheEdge`; `edge/gateway/internal/edge/write_once_test.go` `TestOnlyRepeatableReadsAreRetriedOnUnavailable`"
+
+  - id: gateway.admin-scope-removal-old-scopes-open-nothing
+    title: "Old scopes: A token with only the old scopes opens nothing"
+    persona: admin
+    priority: P0
+    summary: "Old scopes: A token with only the old scopes opens nothing (change admin-scope-removal)"
+    entry_route: /admin/cockpit
+    services: [gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a user token with exactly admin, order.admin and promotion.admin calls each gated procedure, the cockpit and the live room ops"
+      - "Then each call is refused with HTTP 403 and no upstream receives a call"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/old_scopes_test.go::TestTheOldScopesOpenNothing"
+        - "edge/gateway/internal/edge/old_scopes_test.go::TestAServiceWithAStaffNameIsRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gateway.cockpit-anonymous-request-is-rejected
+    title: "Anonymous request is rejected"
+    persona: admin
+    priority: P1
+    summary: "Anonymous request is rejected (change admin-scope-removal)"
+    entry_route: /admin/cockpit
+    services: [gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When `GET /api/admin/metrics` is called without a token"
+      - "Then the gateway returns 401 and does not query Prometheus, `analytics` or Jaeger"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/cockpit_test.go::TestCockpitAdminGate"
+    notes: "VERIFIED BY the test above; no e2e scenario."
