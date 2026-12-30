@@ -41,6 +41,7 @@ render an `Alert type="error"` with `role="alert"` above the submit button; succ
 - **WHEN** the gateway rejects the credentials
 - **THEN** an error `Alert` with `role="alert"` reading "Số điện thoại, email hoặc mật khẩu không chính xác." is
   shown, the typed identifier is kept, the password is cleared, and the user remains on `/login`
+- **VERIFIED BY**: `apps/buyer/src/features/auth/forms.test.tsx` `keeps the typed identifier and clears the password after a failure`, `apps/buyer/src/features/auth/actions.test.ts` `maps Unauthenticated to an invalid-credentials error`
 
 #### Scenario: Register enforces the minimum lengths
 

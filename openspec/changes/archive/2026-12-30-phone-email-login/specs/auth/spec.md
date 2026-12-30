@@ -84,6 +84,7 @@ add a failure entry. An unknown phone number or email address SHALL record nothi
 
 - **WHEN** a user logs in once with a wrong password and then with the right one, and lists their login history through the gateway
 - **THEN** the history contains a failure entry followed by a success entry
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/auth_login_events_test.go` `TestLoginRecordsEvents`, `contexts/identity/identity/internal/rpc/session_test.go` `TestSessionHandler_ListLoginHistoryPaginationAndScope`, `contexts/identity/identity/internal/store/login_history_pg_test.go` `TestRecordLoginRoundTripPostgres`
 
 ### Requirement: Login and password reset do not reveal whether an account exists
 

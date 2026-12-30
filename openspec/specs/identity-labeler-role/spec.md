@@ -139,6 +139,7 @@ differ from the one-time password, else `INVALID_ARGUMENT`. A successful `Change
 #### Scenario: Login with the one-time password signals a forced change
 - **WHEN** the created labeler calls `AuthService.Login` with the phone number or address and the one-time password
 - **THEN** the `AuthResult` has `must_change_password = true` and the issued token carries an empty scope list (no `eval.label`)
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/forced_password_change_test.go` `TestForcedChange_LoginWithOneTimePasswordSignalsForcedChange`
 
 #### Scenario: Every other call is denied until the password is changed
 - **WHEN** the labeler holding that token calls any RPC other than `AuthService.ChangePassword` (for example `LabelingService.NextTask`)
@@ -158,6 +159,7 @@ differ from the one-time password, else `INVALID_ARGUMENT`. A successful `Change
 #### Scenario: ChangePassword is allowed while a change is forced
 - **WHEN** the labeler holding that token calls `AuthService.ChangePassword` with the one-time password as old password and a new valid password
 - **THEN** the call succeeds and a following `Login` returns `must_change_password = false`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/forced_password_change_wire_test.go` `TestForcedChangeWire_ChangePasswordReachableWithEmptyScopesThenScopeRestored`, `edge/gateway/internal/edge/auth_change_password_test.go` `TestChangePasswordForwardsAForcedChangeToken_LR15`
 
 #### Scenario: The new password must differ from the one-time password
 - **WHEN** the labeler calls `ChangePassword` with the one-time password as both old and new password
@@ -172,6 +174,7 @@ differ from the one-time password, else `INVALID_ARGUMENT`. A successful `Change
 #### Scenario: After the change the labeler gets the labeler scope
 - **WHEN** the labeler has changed the password and calls `Login` with the new password
 - **THEN** `must_change_password = false`, the token scopes equal `["eval.label"]`, and the one-time password no longer logs in (UNAUTHENTICATED)
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/forced_password_change_test.go` `TestForcedChange_AfterChangeLabelerGetsLabelerScope`
 
 #### Scenario: Normal accounts never get the flag
 - **WHEN** a buyer, a seller and an admin each log in
@@ -188,6 +191,7 @@ is unavailable the call SHALL fail `UNAVAILABLE` and no account SHALL exist.
 #### Scenario: A successful call writes one audit entry
 - **WHEN** an admin calls `CreateLabeler` successfully
 - **THEN** `audit` holds exactly 1 event with action `labeler.create`, target_type `user`, the admin as actor and the new user id as target, recorded within 5 seconds of the call
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/create_labeler_test.go` `TestCreateLabelerSuccessWritesOneAuditEntry`, `contexts/identity/identity/internal/upstream/audit_test.go` `TestAuditUsesServicePrincipal`
 
 #### Scenario: The audit entry holds no secret
 - **WHEN** the audit entry of a `CreateLabeler` call is read back
@@ -197,6 +201,7 @@ is unavailable the call SHALL fail `UNAVAILABLE` and no account SHALL exist.
 #### Scenario: Audit store down refuses the creation
 - **WHEN** an admin calls `CreateLabeler` while the audit store is unavailable
 - **THEN** the call fails `UNAVAILABLE`, returns no one-time password and `ListUsers` by that address returns 0 users
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/create_labeler_test.go` `TestCreateLabelerAuditDownRefusesCreation`
 
 #### Scenario: A non-admin call is denied and writes no audit entry
 - **WHEN** a buyer, a seller or a labeler calls `CreateLabeler`

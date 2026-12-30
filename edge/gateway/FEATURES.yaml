@@ -3942,10 +3942,10 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: edge-route-policy.voucher-delete-edge-the-call-needs-promotion-admin
-    title: "Voucher delete edge: The call needs promotion.admin"
+    title: "Voucher delete edge: The call needs voucher.edit"
     persona: buyer
     priority: P1
-    summary: "Voucher delete edge: The call needs promotion.admin (change platform-voucher-delete)"
+    summary: "Voucher delete edge: The call needs voucher.edit (change platform-voucher-delete)"
     entry_route: /
     services: [gateway, promotion]
     acceptance:

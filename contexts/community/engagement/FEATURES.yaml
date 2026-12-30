@@ -3252,7 +3252,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.dispute-escalation.list-order-parties
-    title: Parties list the disputes of an order newest first
+    title: "Dispute escalation: Buyer and seller list the order's disputes newest first"
     persona: buyer
     priority: P2
     summary: Parties list the disputes of an order newest first.
@@ -3274,7 +3274,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.dispute-escalation.list-order-non-party
-    title: A non-party cannot list the disputes of an order
+    title: "Dispute escalation: Non-party is denied"
     persona: buyer
     priority: P2
     summary: A non-party cannot list the disputes of an order.
@@ -3294,7 +3294,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.dispute-escalation.list-by-status
-    title: Admin lists open disputes oldest first
+    title: "Dispute escalation: Admin lists open disputes oldest first"
     persona: admin
     priority: P2
     summary: Admin lists open disputes oldest first.

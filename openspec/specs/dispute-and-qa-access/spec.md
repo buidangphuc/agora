@@ -16,6 +16,7 @@ not its buyer. It SHALL answer `permission_denied` when the named defendant is n
 
 - **WHEN** the buyer of an order opens a dispute naming the order's seller
 - **THEN** the dispute is created and both the buyer and the seller can read it
+- **VERIFIED BY**: `contexts/community/engagement/internal/rpc/authz_test.go` `TestCreateDisputeVerifiesTheOrder`, `contexts/community/engagement/internal/rpc/authz_test.go` `TestGetDisputeOnlyForPartiesAndAdmin`, `contexts/community/engagement/internal/upstream/order_timeout_test.go` `TestGetOrderParties`
 
 #### Scenario: A buyer cannot name a different defendant
 

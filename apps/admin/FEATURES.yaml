@@ -6052,7 +6052,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.eval-admin-ui-an-admin-creates-a-labeler-who-can-sign-in
-    title: 'Eval admin UI: An admin creates a labeler who can sign in'
+    title: "Eval admin UI: Admin creates a labeler who can then sign in"
     persona: admin
     priority: P2
     summary: Change eval-admin-labeling-ui, capability admin-eval-labeling-ui.

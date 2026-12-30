@@ -39,6 +39,7 @@ invalid code (including a non-ACTIVE account) SHALL return the same fixed `UNAUT
 #### Scenario: Redeem needs no token
 - **WHEN** a request without an Authorization header calls `RedeemHandoffCode` through the gateway with a valid code
 - **THEN** the gateway forwards it and returns the new session result
+- **VERIFIED BY**: `edge/gateway/internal/edge/auth_handoff_test.go` `TestAuthForwarderRedeemPublicHandoff`
 
 #### Scenario: Peek needs no token at the gateway
 - **WHEN** a request without an Authorization header calls `PeekHandoffCode` through the gateway with a valid code

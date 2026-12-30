@@ -42,16 +42,19 @@ failures, and which tokens and request headers it accepts, as defence in depth i
 
 - **WHEN** an anonymous client calls `QueryAuditLog`, `ReviewKyc` or `ResolveDispute` through the gateway
 - **THEN** the gateway answers HTTP 401
+- **VERIFIED BY**: `edge/gateway/internal/edge/policy_test.go` `TestRequireProcedureScope`
 
 #### Scenario: Buyer call to an admin-only RPC
 
 - **WHEN** a logged-in buyer calls `QueryAuditLog`, `ReviewKyc` or `ResolveDispute` through the gateway
 - **THEN** the gateway answers HTTP 403
+- **VERIFIED BY**: `edge/gateway/internal/edge/policy_test.go` `TestRequireProcedureScope`
 
 #### Scenario: Admin may query the audit log
 
 - **WHEN** the seeded admin, who holds the whole catalogue as the owner, calls `QueryAuditLog` through the gateway
 - **THEN** the request succeeds with an events list
+- **VERIFIED BY**: `contexts/audit/audit/internal/rpc/audit_test.go` `TestQueryAuditLogAdminOnly`, `edge/gateway/internal/edge/audit_test.go` `TestQueryAuditLogForwardsFilters`
 
 #### Scenario: A buyer cannot force-fail their own order
 

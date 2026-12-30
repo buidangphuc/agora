@@ -111,6 +111,7 @@ user, and scopes for status `deleted` SHALL be empty.
 
 - **WHEN** someone calls `Login` with the former phone number and former password of an erased account
 - **THEN** the call fails with the same code and message as an unknown phone number
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/deleted_account_test.go` `TestLoginToDeletedAccountFailsLikeUnknownUsername`, `contexts/identity/identity/internal/store/account_deletion_pg_test.go` `TestErasedUsernameIsNotFoundByLookup`
 
 #### Scenario: Former username is not reusable by lookup
 
