@@ -21,7 +21,7 @@ Also registers gRPC health (see Health) and gRPC reflection when `GRPC_REFLECTIO
 
 Authorization rule (same for every `ReferralService` RPC): the handler resolves the caller from the `x-principal-id` gRPC
 metadata via the `packages/go` auth interceptor (`auth.RequirePrincipal` in `internal/rpc`) and **never from the request body**.
-Every RPC acts only on the caller's own data, except the two review RPCs, which need the scope `admin`.
+Every RPC acts only on the caller's own data, except the two review RPCs, which need a staff permission of a user: `referral.view` to list and `referral.decide` to resolve.
 A missing or empty `x-principal-id` returns `Unauthenticated`, and so does the gateway's anonymous principal (`x-principal-id` equal to `anonymous` or `x-principal-type` equal to `anonymous`).
 
 | RPC | Behavior | Errors |
@@ -30,8 +30,8 @@ A missing or empty `x-principal-id` returns `Unauthenticated`, and so does the g
 | `GetMyReferral` | Caller's code (minted on first read), `invited_count`, `pending_xu` (rewards that are `PENDING` or `HELD`), `released_xu` and `rewards_total` (equal to `released_xu`), all xu. | `Unauthenticated`; `NotFound` erased caller |
 | `RedeemReferral` | Caller redeems `code` owned by another user: attributes the caller as referee (status `ATTRIBUTED`, `ReferralAttributed` in the same transaction) and credits nothing. Only an account younger than `REFERRAL_REDEEM_MAX_ACCOUNT_AGE` with a stored registration and no completed order may redeem. | `InvalidArgument` empty code; `NotFound` unknown code or erased caller; `FailedPrecondition` (Vietnamese message) own code, caller already referred, ineligible account or code owner at the lifetime cap; `Unauthenticated` |
 | `ListReferralRewards` | Caller's own `PENDING`, `HELD` and `RELEASED` rewards (`VOID` omitted) with `status`, `reward_reason`, `amount` in xu and `release_at`, newest first. Cursor is a decimal row offset; default page size 20, max 100. `page.total` is the length of the returned page, not the full count. | `Unauthenticated` |
-| `ListHeldRewards` | Scope `admin`. Rewards that the sweeper held, of one status (unspecified means `HELD`), newest first, with ids, order total, signals and the decision. Cursor and page sizes as above; `page.total` is the full count. | `Unauthenticated`; `PermissionDenied`; `InvalidArgument` unknown status |
-| `ResolveHeldReward` | Scope `admin`. `RELEASE` sets a `HELD` reward back to `PENDING`, and the next sweep releases it under both caps without computing the signals; `VOID` ends it, and the referral stays `QUALIFIED`, so a later order earns nothing. Writes the audit event `referral.reward_resolve` first (`internal/referral/review.go`). | `InvalidArgument` no resolution or a note outside 1 to 500 characters; `NotFound`; `FailedPrecondition` not `HELD`; `Unavailable` audit down, nothing changes |
+| `ListHeldRewards` | User with `referral.view`. Rewards that the sweeper held, of one status (unspecified means `HELD`), newest first, with ids, order total, signals and the decision. Cursor and page sizes as above; `page.total` is the full count. | `Unauthenticated`; `PermissionDenied`; `InvalidArgument` unknown status |
+| `ResolveHeldReward` | User with `referral.decide`. `RELEASE` sets a `HELD` reward back to `PENDING`, and the next sweep releases it under both caps without computing the signals; `VOID` ends it, and the referral stays `QUALIFIED`, so a later order earns nothing. Writes the audit event `referral.reward_resolve` first (`internal/referral/review.go`). | `InvalidArgument` no resolution or a note outside 1 to 500 characters; `NotFound`; `FailedPrecondition` not `HELD`; `Unavailable` audit down, nothing changes |
 
 ### Review signals
 

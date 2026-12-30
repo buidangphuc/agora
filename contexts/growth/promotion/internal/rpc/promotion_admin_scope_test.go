@@ -20,11 +20,6 @@ func adminMarkerOnlyCtx(t *testing.T) context.Context {
 	return authCtx(t, "admin-3", "admin")
 }
 
-func promotionAdminOnlyCtx(t *testing.T) context.Context {
-	t.Helper()
-	return authCtx(t, "ops-1", "listing.write", "promotion.admin")
-}
-
 func TestShopVoucherBareAdminTakesSellerPath(t *testing.T) {
 	rec := &recordingAudit{}
 	r := startRig(t, rigOpts{audit: rec})
@@ -115,16 +110,4 @@ func TestCreateAdCampaignBareAdminTakesSellerPath(t *testing.T) {
 		t.Fatalf("foreign listing: got %v, want PermissionDenied (err=%v)", code(err), err)
 	}
 	rec.requireNone(t, "bare admin foreign ad campaign")
-}
-
-func TestCreateAdCampaignPromotionAdminAudited(t *testing.T) {
-	rec := &recordingAudit{}
-	r := startRig(t, rigOpts{audit: rec})
-	if _, err := r.ads.CreateAdCampaign(promotionAdminOnlyCtx(t), &promotionv1.CreateAdCampaignRequest{ListingId: "l1", Bid: 10, Budget: 100}); err != nil {
-		t.Fatalf("promotion.admin ad campaign: %v", err)
-	}
-	evs := rec.got()
-	if len(evs) != 1 || evs[0].Action != "ad_campaign.admin_create" || evs[0].ActorID != "ops-1" {
-		t.Fatalf("want one ad_campaign.admin_create by ops-1, got %+v", evs)
-	}
 }

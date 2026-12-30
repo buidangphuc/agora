@@ -265,18 +265,18 @@ func TestOldAdminScopesTakeTheSellerPathOfCampaigns(t *testing.T) {
 	rec.requireNone(t, "old scopes campaign")
 }
 
-func TestAdCampaignsKeepTheOldScope(t *testing.T) {
+func TestNoStaffPermissionOpensAds(t *testing.T) {
 	rec := &recordingAudit{}
 	r := startRig(t, rigOpts{audit: rec})
 	req := &promotionv1.CreateAdCampaignRequest{ListingId: "l1", Bid: 10, Budget: 100}
-	if _, err := r.ads.CreateAdCampaign(authCtx(t, "ops-1", "listing.write", "promotion.admin"), req); err != nil {
-		t.Fatalf("promotion.admin: %v", err)
+	for name, ctx := range map[string]context.Context{
+		"owner of the marketplace": adminCtx(t),
+		"member":                   authCtx(t, "staff-1", "voucher.edit", "campaign.edit"),
+		"member who sells":         authCtx(t, "staff-1", "listing.write", "voucher.edit", "campaign.edit"),
+	} {
+		if _, err := r.ads.CreateAdCampaign(ctx, req); code(err) != codes.PermissionDenied {
+			t.Errorf("%s: got %v, want PermissionDenied", name, err)
+		}
 	}
-	if evs := rec.got(); len(evs) != 1 || evs[0].Action != "ad_campaign.admin_create" {
-		t.Fatalf("want one ad_campaign.admin_create, got %+v", evs)
-	}
-	staff := authCtx(t, "staff-1", "listing.write", "voucher.edit", "campaign.edit")
-	if _, err := r.ads.CreateAdCampaign(staff, req); code(err) != codes.PermissionDenied {
-		t.Fatalf("staff permissions: got %v, want PermissionDenied", err)
-	}
+	rec.requireNone(t, "staff ads")
 }

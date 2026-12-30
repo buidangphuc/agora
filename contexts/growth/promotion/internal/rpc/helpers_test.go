@@ -141,7 +141,7 @@ func startRig(t *testing.T, o rigOpts) *rig {
 	}
 	subSvc := subscription.New(storefake.NewInMemorySubscriptionRepository(), o.logger).WithPayment(o.payment)
 	adRepo := storefake.NewInMemoryAdCampaignRepository()
-	adSvc := sponsored.New(adRepo, o.listings, gate, o.logger).WithLimits(1000, 5000).WithMinBid(1)
+	adSvc := sponsored.New(adRepo, o.listings, o.logger).WithLimits(1000, 5000).WithMinBid(1)
 
 	vh := rpc.NewVoucherHandler(voucherSvc, o.logger)
 	fh := rpc.NewFlashSaleHandler(flashSvc, o.logger)

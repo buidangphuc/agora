@@ -27,7 +27,6 @@ import (
 )
 
 const (
-	scopePromoAdmin   = "promotion.admin"
 	scopeListingWrite = "listing.write"
 	scopePromoReserve = "promotion.reserve"
 )
@@ -125,17 +124,13 @@ func requireCampaignCreator(ctx context.Context) (auth.Principal, error) {
 	return p, nil
 }
 
-func isPromotionAdmin(p auth.Principal) bool {
-	return p.HasScope(scopePromoAdmin)
-}
-
 func requireSeller(ctx context.Context) (auth.Principal, error) {
 	p, err := auth.RequirePrincipal(ctx)
 	if err != nil {
 		return auth.Principal{}, err
 	}
-	if !isPromotionAdmin(p) && !p.HasScope(scopeListingWrite) {
-		return auth.Principal{}, status.Error(codes.PermissionDenied, "seller or admin role required")
+	if !p.HasScope(scopeListingWrite) {
+		return auth.Principal{}, status.Error(codes.PermissionDenied, "seller role required")
 	}
 	return p, nil
 }

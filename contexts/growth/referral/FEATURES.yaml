@@ -1242,7 +1242,7 @@ features:
   persona: admin
   priority: P1
   summary: "Referral review: A return ends a held reward (change referral-review)"
-  entry_route: /admin/cases
+  entry_route: /admin/referrals
   services: [referral]
   acceptance:
     - "When `ReturnRequested` for order `o1` is consumed while its reward is `HELD`"
@@ -1258,7 +1258,7 @@ features:
   persona: admin
   priority: P1
   summary: "Referral review: Each signal holds at its limit and not below it (change referral-review)"
-  entry_route: /admin/cases
+  entry_route: /admin/referrals
   services: [referral]
   acceptance:
     - "When the signals are computed at the limit of each signal and one step below it"
@@ -1274,7 +1274,7 @@ features:
   persona: admin
   priority: P1
   summary: "Referral review: A first order in the inviter's own shop is held (change referral-review)"
-  entry_route: /admin/cases
+  entry_route: /admin/referrals
   services: [referral]
   acceptance:
     - "When a seller invites a buyer, the first order of that buyer is in the shop of the seller, and the sweep runs after the return window"
@@ -1290,7 +1290,7 @@ features:
   persona: admin
   priority: P1
   summary: "Referral review: The signals see the orders and accounts of the inviter (change referral-review)"
-  entry_route: /admin/cases
+  entry_route: /admin/referrals
   services: [referral]
   acceptance:
     - "When three invited first orders are in one shop, or five invited accounts registered within 24 hours, and the sweep runs"
@@ -1306,7 +1306,7 @@ features:
   persona: admin
   priority: P1
   summary: "Referral review: Two sweeps give one state (change referral-review)"
-  entry_route: /admin/cases
+  entry_route: /admin/referrals
   services: [referral]
   acceptance:
     - "When two sweeps run at the same time over a suspicious reward and an ordinary one"
@@ -1322,7 +1322,7 @@ features:
   persona: admin
   priority: P1
   summary: "Referral review: A held reward counts for the lifetime cap (change referral-review)"
-  entry_route: /admin/cases
+  entry_route: /admin/referrals
   services: [referral]
   acceptance:
     - "When an inviter with a lifetime cap of 1 has one `HELD` reward and a second invitee completes an order"
@@ -1338,7 +1338,7 @@ features:
   persona: admin
   priority: P1
   summary: "Referral review: An invalid limit stops the start (change referral-review)"
-  entry_route: /admin/cases
+  entry_route: /admin/referrals
   services: [referral]
   acceptance:
     - "When `REFERRAL_HOLD_SAME_SHOP_ORDERS` is 1 or `REFERRAL_HOLD_SIGNUP_BURST` is 0"
@@ -1354,10 +1354,10 @@ features:
   persona: admin
   priority: P1
   summary: "Referral review: Only an admin lists and resolves (change referral-review)"
-  entry_route: /admin/cases
+  entry_route: /admin/referrals
   services: [referral]
   acceptance:
-    - "When a caller without a principal, a buyer and an admin call both RPCs"
+    - "When a caller without a principal, a buyer and a member with referral.view and referral.decide call both RPCs"
     - "Then the first gets `UNAUTHENTICATED`, the second `PERMISSION_DENIED`, nothing changes for either, and the admin succeeds"
   tags: [referral-service]
   status: not-testable
@@ -1370,7 +1370,7 @@ features:
   persona: admin
   priority: P1
   summary: "Referral review: The queue shows the signals and the decision (change referral-review)"
-  entry_route: /admin/cases
+  entry_route: /admin/referrals
   services: [referral]
   acceptance:
     - "When an admin lists held rewards page by page, and lists the voided ones after a decision"
@@ -1386,7 +1386,7 @@ features:
   persona: admin
   priority: P1
   summary: "Referral review: A decision is audited first (change referral-review)"
-  entry_route: /admin/cases
+  entry_route: /admin/referrals
   services: [referral]
   acceptance:
     - "When an admin resolves a held reward while audit answers, and another one while audit is down"
@@ -1402,7 +1402,7 @@ features:
   persona: admin
   priority: P1
   summary: "Referral review: An invalid decision is refused (change referral-review)"
-  entry_route: /admin/cases
+  entry_route: /admin/referrals
   services: [referral]
   acceptance:
     - "When an admin resolves without a resolution, without a note, with a note of 501 characters, an unknown reward, or a reward that is not held"
@@ -1418,7 +1418,7 @@ features:
   persona: admin
   priority: P1
   summary: "Referral review: A released decision keeps the caps (change referral-review)"
-  entry_route: /admin/cases
+  entry_route: /admin/referrals
   services: [referral]
   acceptance:
     - "When an admin releases a held reward whose inviter is at the daily cap, and the sweep runs on that day and on the next"
@@ -1434,7 +1434,7 @@ features:
   persona: admin
   priority: P1
   summary: "Referral review: A voided reward is not earned again (change referral-review)"
-  entry_route: /admin/cases
+  entry_route: /admin/referrals
   services: [referral]
   acceptance:
     - "When an admin voids a held reward and the invitee completes another order"
@@ -1450,7 +1450,7 @@ features:
   persona: admin
   priority: P1
   summary: "Referral review: Two admins decide at the same time (change referral-review)"
-  entry_route: /admin/cases
+  entry_route: /admin/referrals
   services: [referral]
   acceptance:
     - "When two admins resolve one held reward at the same time with different decisions"
@@ -1466,7 +1466,7 @@ features:
   persona: admin
   priority: P1
   summary: "Referral review: An admin stops a self-made reward end to end (change referral-review)"
-  entry_route: /admin/cases
+  entry_route: /admin/referrals
   services: [referral]
   acceptance:
     - "When a seller invites a buyer who buys first in the shop of the seller, the return window ends, and an admin voids the held reward through the gateway"
@@ -1486,7 +1486,7 @@ features:
   persona: admin
   priority: P1
   summary: "Referral review: The service needs the audit address (change referral-review)"
-  entry_route: /admin/cases
+  entry_route: /admin/referrals
   services: [referral]
   acceptance:
     - "When `referral` starts without `UPSTREAM_AUDIT_ADDR`"
@@ -3199,4 +3199,23 @@ features:
   tests:
     unit:
       - "contexts/growth/referral/internal/consumer/xu_order_test.go::TestAFirstOrderBoughtWithXuHoldsTheReward"
+  notes: "VERIFIED BY the test above; no e2e scenario."
+
+- id: referral.admin-scope-removal-referral-rights-one-permission-each
+  title: "Referral rights: One permission each"
+  persona: admin
+  priority: P0
+  summary: "Referral rights: One permission each (change admin-scope-removal)"
+  entry_route: /admin/referrals
+  services: [referral]
+  preconditions:
+    login: admin
+  acceptance:
+    - "When a visitor, a buyer, a service that carries both names and members with exactly one permission call ListHeldRewards and ResolveHeldReward"
+    - "Then only the holder of the permission of the procedure gets an answer, and a refused decision writes no audit entry and changes nothing"
+  tags: [staff]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/rpc/staff_right_test.go::TestEachHeldRewardCallNeedsItsPermission"
   notes: "VERIFIED BY the test above; no e2e scenario."
