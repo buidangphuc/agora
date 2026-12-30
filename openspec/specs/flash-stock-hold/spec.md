@@ -7,7 +7,7 @@
 
 ### Requirement: ReserveFlashSaleStock holds flash stock idempotently
 
-`FlashSaleService.ReserveFlashSaleStock` SHALL create one hold of `quantity` units for `reservation_id` on the campaign `campaign_id` that expires 15 minutes after creation, and return `reserved=true` with an empty `reason`, when all of the following hold, checked in this order with the first failure deciding the reason: (1) `not_active`: the campaign exists, is inside its `[starts_at, ends_at)` window, the flash-sale kill-switch is not OFF, its `listing_id` equals the request's and its `variant_id` is empty or equal to the request's; (2) `price_changed`: `expected_sale_price` equals the campaign's `sale_price`; (3) `insufficient_stock`: `stock_cap - stock_sold - active holds >= quantity`. A failing check SHALL return `reserved=false` with exactly that `reason` and SHALL create no hold. The only reason values are `not_active`, `price_changed` and `insufficient_stock`. A call whose `reservation_id` already has a hold SHALL return that hold's stored outcome and SHALL ignore the other request fields: `reserved=true` for an active or committed hold, `reserved=false` with `reason=not_active` for a released or expired one; it creates no second hold and re-checks nothing. The RPC SHALL return `INVALID_ARGUMENT` (no reason) for an empty `reservation_id`, `campaign_id` or `listing_id`, a `reservation_id` longer than 200 bytes, or `quantity <= 0`; an empty `variant_id` is valid. An active hold is one with status `reserved` whose expiry is later than now.
+`FlashSaleService.ReserveFlashSaleStock` SHALL create one hold of `quantity` units for `reservation_id` on the campaign `campaign_id` that expires 15 minutes after creation, and return `reserved=true` with an empty `reason`, when all of the following hold, checked in this order with the first failure deciding the reason: (1) `not_active`: the campaign exists, is inside its `[starts_at, ends_at)` window, the flash-sale kill-switch is not OFF, its `listing_id` equals the request's and its `variant_id` is empty or equal to the request's; (2) `price_changed`: `expected_sale_price` equals the campaign's `sale_price`; (3) `buyer_limit`: the campaign has no `per_buyer_limit`, or the committed units and active holds of `buyer_id` on the campaign plus `quantity` do not exceed it; (4) `insufficient_stock`: `stock_cap - stock_sold - active holds >= quantity`. A failing check SHALL return `reserved=false` with exactly that `reason` and SHALL create no hold. The only reason values are `not_active`, `price_changed`, `buyer_limit` and `insufficient_stock`. A call whose `reservation_id` already has a hold SHALL return that hold's stored outcome and SHALL ignore the other request fields: `reserved=true` for an active or committed hold, `reserved=false` with `reason=not_active` for a released or expired one; it creates no second hold and re-checks nothing. The RPC SHALL return `INVALID_ARGUMENT` (no reason) for an empty `reservation_id`, `campaign_id` or `listing_id`, a `reservation_id` longer than 200 bytes, or `quantity <= 0`, and for an empty `buyer_id` on a campaign with a limit; an empty `variant_id` is valid. An active hold is one with status `reserved` whose expiry is later than now.
 
 #### Scenario: Reserve holds the units of an active campaign
 - **WHEN** the order service reserves 2 units with the campaign's exact `sale_price` on an active campaign with `stock_cap` 5, `stock_sold` 0 and no holds
@@ -276,3 +276,46 @@ A daily purge SHALL delete only `released` holds and expired uncommitted holds m
 - **WHEN** the purge runs with a committed hold 90 days old on a campaign with `stock_sold` 2, and that hold is then released
 - **THEN** the hold row still existed at purge time, the release returns `released=true`, and `stock_sold` is 0
 - **VERIFIED BY**: `promotion` `internal/store` `TestPurgeKeepsCommittedHolds` and `internal/flashsale` `TestReleaseOldCommittedHoldAfterPurge`
+
+### Requirement: A campaign limits the units of one buyer
+
+`promotion` SHALL count the units of a buyer over every order and variant of the campaign, under the campaign lock that serialises reserves. Released and expired holds SHALL NOT count.
+
+#### Scenario: Flash buyer limit: Parallel reserves of one buyer stay within the limit
+- **WHEN** one buyer sends ten parallel reserves of 1 unit on a campaign with limit 2 and stock 10
+- **THEN** exactly 2 are reserved and 8 are refused with `buyer_limit`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/store/flash_buyer_limit_test.go` `TestParallelReservesOfOneBuyerStayWithinTheLimit`
+
+#### Scenario: Flash buyer limit: Released and expired units come back to the buyer
+- **WHEN** a buyer with limit 2 has 2 committed units and releases them, or has 2 held units that expire
+- **THEN** the buyer can reserve 2 units again
+- **VERIFIED BY**: `contexts/growth/promotion/internal/store/flash_buyer_limit_test.go` `TestReleasedAndExpiredUnitsComeBackToTheBuyer`
+
+#### Scenario: Flash buyer limit: A replay is answered before the limit
+- **WHEN** a buyer who reached the limit sends the reserve of a live hold again
+- **THEN** the stored outcome `reserved=true` is returned and no unit is added
+- **VERIFIED BY**: `contexts/growth/promotion/internal/store/flash_buyer_limit_test.go` `TestAReplayIsAnsweredBeforeTheLimit`
+
+#### Scenario: Flash buyer limit: Another buyer is not affected
+- **WHEN** one buyer reached the limit and another buyer reserves
+- **THEN** the other buyer gets the units
+- **VERIFIED BY**: `contexts/growth/promotion/internal/store/flash_buyer_limit_test.go` `TestAnotherBuyerIsNotAffected`
+
+#### Scenario: Flash buyer limit: A limited campaign refuses an unnamed buyer
+- **WHEN** the order service reserves with an empty `buyer_id` on a campaign with a limit, and on one without
+- **THEN** the first call returns `INVALID_ARGUMENT` without a hold and the second is reserved
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/flash_buyer_limit_test.go` `TestALimitedCampaignRefusesAnUnnamedBuyer`
+
+### Requirement: The active sale is answered for the user who asks
+
+`GetActiveFlashSale` SHALL take the buyer from the user principal of the call. For a campaign with a limit it SHALL return `buyer_remaining` to a signed-in user, and `active=false` without a campaign when nothing remains. A visitor and a service SHALL get the campaign with its public limit and no `buyer_remaining`.
+
+#### Scenario: Flash buyer limit: A visitor sees the public limit
+- **WHEN** a visitor asks for the active sale of a listing with limit 2
+- **THEN** the sale is active with `per_buyer_limit` 2 and `buyer_remaining` is unset
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/flash_buyer_limit_test.go` `TestTheActiveSaleIsAnsweredForTheUserWhoAsks`
+
+#### Scenario: Flash buyer limit: A buyer sees what is left and then the regular price
+- **WHEN** a buyer with limit 2 asks after holding 1 unit, and again after holding 2
+- **THEN** the first answer has `buyer_remaining` 1 and the second is `active=false` without a campaign
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/flash_buyer_limit_test.go` `TestTheActiveSaleIsAnsweredForTheUserWhoAsks`

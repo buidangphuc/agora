@@ -7,10 +7,10 @@ Admin order, return, shipment and saga actions in `order` are written to the aud
 
 ### Requirement: Force-failing a saga is audited
 
-`OrderService.ForceFailSaga` SHALL, after authorization (`admin` and `order.admin`), validation of `order_id` and `fail_step`, and loading the order, write one `audit` event before cancelling the order. The event SHALL have `action=order.force_fail`, `target_type=order`, `target_id` equal to the order id, `actor_id` equal to the caller's user id and `metadata` key `fail_step` ("payment", "shipping", or "unspecified" when empty). If the audit write fails or times out, the RPC SHALL return `Unavailable` and the order SHALL be unchanged.
+`OrderService.ForceFailSaga` SHALL, after authorization (`order.force_cancel`), validation of `order_id` and `fail_step`, and loading the order, write one `audit` event before cancelling the order. The event SHALL have `action=order.force_fail`, `target_type=order`, `target_id` equal to the order id, `actor_id` equal to the caller's user id and `metadata` key `fail_step` ("payment", "shipping", or "unspecified" when empty). If the audit write fails or times out, the RPC SHALL return `Unavailable` and the order SHALL be unchanged.
 
 #### Scenario: Order audit: Admin force-fails an order
-- **WHEN** an admin holding `admin` and `order.admin` calls ForceFailSaga with fail_step "payment" on a Pending order
+- **WHEN** an admin holding `order.force_cancel` calls ForceFailSaga with fail_step "payment" on a Pending order
 - **THEN** the call succeeds, the order is Cancelled, and exactly one `order.force_fail` event exists for the order with actor_id equal to the admin's user id and metadata `fail_step`="payment"
 - **VERIFIED BY**: `order` `internal/rpc` `TestForceFailSagaWritesAuditEvent`
 
@@ -25,7 +25,7 @@ Admin order, return, shipment and saga actions in `order` are written to the aud
 - **VERIFIED BY**: `order` `internal/rpc` `TestForceFailSagaAuditDownUnavailableNoChange`
 
 #### Scenario: Order audit: Unauthorized force-fail writes no event
-- **WHEN** a caller holding `admin` but not `order.admin`, a seller, and an unauthenticated caller each call ForceFailSaga
+- **WHEN** a caller holding `admin` and `order.admin` but not `order.force_cancel`, a seller, and an unauthenticated caller each call ForceFailSaga
 - **THEN** the calls return `PermissionDenied`, `PermissionDenied` and `Unauthenticated` respectively and zero audit calls are made
 - **VERIFIED BY**: `order` `internal/rpc` `TestForceFailSagaDeniedWritesNoAudit`
 
@@ -46,10 +46,10 @@ Admin order, return, shipment and saga actions in `order` are written to the aud
 
 ### Requirement: Admin order status updates are audited
 
-`OrderService.UpdateOrderStatus` SHALL, when the caller holds `order.admin`, write one `audit` event after validation and loading the order and before applying the transition. The event SHALL have `action=order.admin_status_update`, `target_type=order`, `target_id` equal to the order id, `actor_id` equal to the caller's user id and `metadata` keys `seller_id` (the order's seller) and `to_status` (the requested status enum name). A caller without `order.admin` (a pure seller) SHALL cause no audit call and SHALL be unaffected by `audit` availability. When the audit write fails or times out on the admin path, the RPC SHALL return `Unavailable` and the order SHALL be unchanged.
+`OrderService.UpdateOrderStatus` SHALL, when the caller holds `order.edit`, write one `audit` event after validation and loading the order and before applying the transition. The event SHALL have `action=order.admin_status_update`, `target_type=order`, `target_id` equal to the order id, `actor_id` equal to the caller's user id and `metadata` keys `seller_id` (the order's seller) and `to_status` (the requested status enum name). A caller without `order.edit` (a pure seller) SHALL cause no audit call and SHALL be unaffected by `audit` availability. When the audit write fails or times out on the admin path, the RPC SHALL return `Unavailable` and the order SHALL be unchanged.
 
 #### Scenario: Order audit: Admin ships a seller's order
-- **WHEN** an admin with `order.admin` calls UpdateOrderStatus to Shipped on a Paid order owned by seller "sa"
+- **WHEN** an admin with `order.edit` calls UpdateOrderStatus to Shipped on a Paid order owned by seller "sa"
 - **THEN** the call succeeds, the order is Shipped, and exactly one `order.admin_status_update` event exists for the order with metadata `seller_id`="sa" and `to_status`="ORDER_STATUS_SHIPPED"
 - **VERIFIED BY**: `order` `internal/rpc` `TestUpdateOrderStatusAdminWritesAuditEvent`
 
@@ -59,7 +59,7 @@ Admin order, return, shipment and saga actions in `order` are written to the aud
 - **VERIFIED BY**: `order` `internal/rpc` `TestUpdateOrderStatusSellerNotAudited`
 
 #### Scenario: Order audit: Order admin who is also the seller is audited
-- **WHEN** a caller holding `order.admin` whose user id equals the order's seller id calls UpdateOrderStatus to Shipped on a Paid order
+- **WHEN** a caller holding `order.edit` whose user id equals the order's seller id calls UpdateOrderStatus to Shipped on a Paid order
 - **THEN** the call succeeds and exactly one `order.admin_status_update` audit call is made with actor_id equal to that user id
 - **VERIFIED BY**: `order` `internal/rpc` `TestUpdateOrderStatusOrderAdminSellerIsAudited`
 
@@ -85,10 +85,10 @@ Admin order, return, shipment and saga actions in `order` are written to the aud
 
 ### Requirement: Admin return status updates are audited
 
-`OrderService.UpdateReturnStatus` SHALL, when the caller holds `order.admin`, write one `audit` event after validation and loading the return request and before applying the transition. The event SHALL have `action=return.admin_status_update`, `target_type=return_request`, `target_id` equal to the return id, `actor_id` equal to the caller's user id and `metadata` keys `order_id` and `to_status` (the requested return status enum name). A caller without `order.admin` (a pure seller) SHALL cause no audit call. When the audit write fails or times out on the admin path, the RPC SHALL return `Unavailable` and the return request SHALL be unchanged and no `ReturnRefunded` fact SHALL be emitted.
+`OrderService.UpdateReturnStatus` SHALL, when the caller holds `return.decide`, write one `audit` event after validation and loading the return request and before applying the transition. The event SHALL have `action=return.admin_status_update`, `target_type=return_request`, `target_id` equal to the return id, `actor_id` equal to the caller's user id and `metadata` keys `order_id` and `to_status` (the requested return status enum name). A caller without `return.decide` (a pure seller) SHALL cause no audit call. When the audit write fails or times out on the admin path, the RPC SHALL return `Unavailable` and the return request SHALL be unchanged and no `ReturnRefunded` fact SHALL be emitted.
 
 #### Scenario: Order audit: Admin approves a return
-- **WHEN** an admin with `order.admin` calls UpdateReturnStatus to Approved on a Requested return of order "o-1"
+- **WHEN** an admin with `return.decide` calls UpdateReturnStatus to Approved on a Requested return of order "o-1"
 - **THEN** the call succeeds, the return is Approved, and exactly one `return.admin_status_update` event exists with target_type `return_request`, metadata `order_id`="o-1" and `to_status`="RETURN_STATUS_APPROVED"
 - **VERIFIED BY**: `order` `internal/rpc` `TestUpdateReturnStatusAdminWritesAuditEvent`
 
@@ -119,10 +119,10 @@ Admin order, return, shipment and saga actions in `order` are written to the aud
 
 ### Requirement: Admin shipment creation is audited
 
-`OrderService.CreateShipment` SHALL, when the caller holds `order.admin`, write one `audit` event after validation and loading the order and before creating the shipment. The event SHALL have `action=shipment.admin_create`, `target_type=order`, `target_id` equal to the order id, `actor_id` equal to the caller's user id and `metadata` key `carrier` (the effective carrier, "SPX" when empty, truncated to 64 runes). The tracking code SHALL NOT be recorded. A caller without `order.admin` (a pure seller) SHALL cause no audit call. When the audit write fails or times out on the admin path, the RPC SHALL return `Unavailable` and no shipment SHALL be created.
+`OrderService.CreateShipment` SHALL, when the caller holds `order.edit`, write one `audit` event after validation and loading the order and before creating the shipment. The event SHALL have `action=shipment.admin_create`, `target_type=order`, `target_id` equal to the order id, `actor_id` equal to the caller's user id and `metadata` key `carrier` (the effective carrier, "SPX" when empty, truncated to 64 runes). The tracking code SHALL NOT be recorded. A caller without `order.edit` (a pure seller) SHALL cause no audit call. When the audit write fails or times out on the admin path, the RPC SHALL return `Unavailable` and no shipment SHALL be created.
 
 #### Scenario: Order audit: Admin creates a shipment
-- **WHEN** an admin with `order.admin` calls CreateShipment with carrier "SPX" on a Paid order of seller "sa"
+- **WHEN** an admin with `order.edit` calls CreateShipment with carrier "SPX" on a Paid order of seller "sa"
 - **THEN** the call succeeds and exactly one `shipment.admin_create` event exists for the order with metadata `carrier`="SPX" and no tracking code key
 - **VERIFIED BY**: `order` `internal/rpc` `TestCreateShipmentAdminWritesAuditEvent`
 

@@ -5,9 +5,9 @@ The gateway routes AccountAdminService behind the admin scope, and a ban ends th
 
 ## Requirements
 
-### Requirement: Gateway routes AccountAdminService behind the admin scope
+### Requirement: Gateway routes AccountAdminService behind a right of each procedure
 
-`gateway` SHALL register `AccountAdminService` and forward `ListUsers` once through `callRead` and `SetUserStatus` once through `callWrite` (never retried). Both procedures SHALL be in `adminProcedures` with scope `admin`, so the edge answers anonymous callers `unauthenticated` and callers without the scope `permission_denied` before forwarding.
+`gateway` SHALL register `AccountAdminService` and forward `ListUsers` once through `callRead` and `SetUserStatus` once through `callWrite` (never retried). `ListUsers` SHALL be in `adminProcedures` with `user.view` and `SetUserStatus` with `user.set_status`, so the edge answers anonymous callers `unauthenticated` and callers without the permission, also those with the scope `admin` alone, `permission_denied` before forwarding. This map SHALL be the only gate of the gateway for both.
 
 #### Scenario: User enforcement edge: Admin reaches SetUserStatus
 - **WHEN** an admin calls `SetUserStatus` through the gateway

@@ -79,7 +79,7 @@ Defines how `promotion` starts, loads its settings, applies migrations and repor
 
 ### Requirement: Authorization uses SDK auth with the existing rules
 
-Handlers SHALL authorize with `auth.RequirePrincipal`, `auth.RequireScopes` and `auth.RequireService`, and the per-RPC rule SHALL stay exactly as before this change; the migration SHALL NOT widen any RPC. `CreateVoucher` with scope PLATFORM or unspecified SHALL need the exact scope `admin`. `CreateVoucher` with scope SHOP and `CreateCampaign` SHALL need `admin` or `listing.write`. `Subscribe` and `CreateAdCampaign` SHALL need exactly the scope `listing.write`; a principal holding `admin` without `listing.write` SHALL get `PermissionDenied`. `GetEntitlements` SHALL return the caller's own seller by default; a principal whose type is not `service` SHALL get `PermissionDenied` when `seller_id` names another seller, and a `service` principal MAY read any seller. `ValidateAndReserve` SHALL serve a `service` principal holding `promotion.reserve` with any reservation id; any other authenticated principal SHALL be served only when `reservation_id` starts with `preview:<its own id>:`, with `buyer_id` forced to its own id and no reservation row written (validate-only), and otherwise SHALL get `PermissionDenied`. `CommitReservation`, `ReleaseReservation`, `BindReservation` and the flash hold RPCs SHALL need a principal of type `service` holding the exact scope `promotion.reserve`. A caller with no principal or the anonymous principal SHALL get `Unauthenticated`; a caller without the required scope or type SHALL get `PermissionDenied`.
+Handlers SHALL authorize with `auth.RequirePrincipal`, `auth.RequireScopes` and `auth.RequireService`, and the per-RPC rule SHALL stay exactly as before this change; the migration SHALL NOT widen any RPC. `CreateVoucher` with scope PLATFORM or unspecified SHALL need `voucher.edit` of a user. `CreateVoucher` with scope SHOP SHALL need `listing.write`, and `CreateCampaign` `campaign.edit` of a user or `listing.write`. `Subscribe` and `CreateAdCampaign` SHALL need exactly the scope `listing.write`; a principal without `listing.write`, a member of the staff included, SHALL get `PermissionDenied`. `GetEntitlements` SHALL return the caller's own seller by default; a principal whose type is not `service` SHALL get `PermissionDenied` when `seller_id` names another seller, and a `service` principal MAY read any seller. `ValidateAndReserve` SHALL serve a `service` principal holding `promotion.reserve` with any reservation id; any other authenticated principal SHALL be served only when `reservation_id` starts with `preview:<its own id>:`, with `buyer_id` forced to its own id and no reservation row written (validate-only), and otherwise SHALL get `PermissionDenied`. `CommitReservation`, `ReleaseReservation`, `BindReservation` and the flash hold RPCs SHALL need a principal of type `service` holding the exact scope `promotion.reserve`. A caller with no principal or the anonymous principal SHALL get `Unauthenticated`; a caller without the required scope or type SHALL get `PermissionDenied`.
 
 #### Scenario: Anonymous caller is unauthenticated
 - **WHEN** an anonymous principal calls `CreateVoucher` and `ReserveFlashSaleStock`
@@ -132,12 +132,12 @@ Handlers SHALL authorize with `auth.RequirePrincipal`, `auth.RequireScopes` and 
 - **VERIFIED BY**: `promotion` `internal/rpc` `TestValidateAndReserveServiceWithoutScopeDenied`
 
 #### Scenario: Subscribe needs exactly listing.write
-- **WHEN** a principal holding `listing.write`, and another holding only `admin`, each call `Subscribe` with a valid plan id
+- **WHEN** a principal holding `listing.write`, and another holding only staff permissions, each call `Subscribe` with a valid plan id
 - **THEN** the first call is served and the second returns `PermissionDenied`
 - **VERIFIED BY**: `promotion` `internal/rpc` `TestSubscribeAdminWithoutListingWriteDenied`
 
 #### Scenario: CreateAdCampaign needs exactly listing.write
-- **WHEN** a principal holding only `admin` calls `CreateAdCampaign`
+- **WHEN** a principal holding only staff permissions calls `CreateAdCampaign`
 - **THEN** the call returns `PermissionDenied` and no audit event and no campaign exists
 - **VERIFIED BY**: `promotion` `internal/rpc` `TestCreateAdCampaignAdminWithoutListingWriteDenied`
 
@@ -219,7 +219,7 @@ SHALL use a Kafka producer only for the dead-letter topics of its consumers. A c
 - **VERIFIED BY**: `promotion` `internal/app` `TestKafkaOutageDoesNotFailAWrite`
 
 #### Scenario: A refused caller stores no voucher
-- **WHEN** a seller without the `admin` scope calls `CreateVoucher` with scope PLATFORM
+- **WHEN** a seller without `voucher.edit` calls `CreateVoucher` with scope PLATFORM
 - **THEN** the call returns `PermissionDenied` and no voucher is stored
 - **VERIFIED BY**: `promotion` `internal/rpc` `TestRefusedCallerStoresNoVoucher`
 

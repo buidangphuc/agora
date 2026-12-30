@@ -34,7 +34,7 @@ events it skipped because a row with the same `event_id` already existed, in `tr
   - `incomplete` when any listing-scoped ratio exceeds `TRACKING_MISSING_LISTING_MAX_RATIO`.
 
 Rows with a null `ingested_at` (written before `tracking-ingest-integrity`) SHALL be excluded from the lag statistics. A
-window outside 1–168 hours SHALL fail with `INVALID_ARGUMENT`. The RPC SHALL require the `admin` scope; the gateway SHALL
+window outside 1–168 hours SHALL fail with `INVALID_ARGUMENT`. The RPC SHALL require the permission `insight.view`; the gateway SHALL
 gate it at the edge.
 
 #### Scenario: Fresh views appear in the report

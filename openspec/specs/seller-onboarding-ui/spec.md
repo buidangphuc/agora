@@ -7,7 +7,7 @@ Turns a signed-in buyer who opens the seller app into a seller there, and shows 
 
 ### Requirement: The seller app onboards a buyer instead of a dead end
 
-For a signed-in principal without `listing.write` whose token has no `status: "restricted"`, the seller layout SHALL render in place on the requested URL an onboarding screen with the seller terms text, the current terms version and a button "Đồng ý và trở thành Người Bán", SHALL NOT render the page content, and SHALL NOT redirect. Accepting SHALL call `AuthService.BecomeSeller` with the displayed terms version, write the returned access token into the `seller_session` cookie without touching `seller_refresh`, and continue to `/seller/new`. `/sell` SHALL keep redirecting to `/seller/new`. The seller app SHALL NOT contain the text "Cần tài khoản Người Bán".
+For a signed-in principal without `listing.write` whose token has no `status: "restricted"`, the seller layout SHALL render in place on the requested URL an onboarding screen with the seller terms text, the current terms version and a button "Đồng ý và trở thành Người Bán", SHALL NOT render the page content, and SHALL NOT redirect. Accepting SHALL call `AuthService.BecomeSeller` with the displayed terms version, write the returned access token into the `seller_session` cookie without touching `seller_refresh`, and continue to `/seller/new`, or to `/seller/shop` when the shop could not be opened. `/sell` SHALL keep redirecting to `/seller/new`. The seller app SHALL NOT contain the text "Cần tài khoản Người Bán".
 
 #### Scenario: Seller onboarding UI: a buyer sees the onboarding screen
 - **WHEN** the seller layout renders for a signed-in principal whose scopes lack `listing.write` and whose token has no `status` claim
@@ -122,3 +122,37 @@ A principal whose token carries `status: "restricted"` SHALL see the restricted 
 - **WHEN** a buyer sees onboarding, an admin sets the buyer to "restricted", and the buyer clicks the button
 - **THEN** the page shows "Không thể trở thành Người Bán" and the `seller_session` cookie does not carry `listing.write`
 - **VERIFIED BY**: `contexts/identity/identity/internal/identity/become_seller_test.go` `TestBecomeSellerNonActiveDenied`, `contexts/identity/identity/internal/identity/become_seller_test.go` `TestBecomeSellerRevokedSession`
+
+### Requirement: The seller names the shop while accepting the terms
+
+The onboarding screen SHALL have a required field "Tên shop" that says that buyers see the name, and the province and ward of the place the shop sends from, saying that the ward is not shown to buyers. The name SHALL be filled with "Shop " plus the display name of the account, and be empty when the account has none or the name cannot be read within 2 seconds. The accept action SHALL apply the shop name rule of the shop page and require the place before `BecomeSeller`. After `BecomeSeller` it SHALL open the shop with the new access token through `CreateShop` before the redirect. A failure to open the shop SHALL NOT undo the acceptance: the action SHALL redirect to `/seller/shop?open=failed`.
+
+#### Scenario: First shop name: The field is filled from the account
+- **WHEN** the onboarding screen renders for an account with the display name "An", for one without a display name, and while `GetMyAccount` fails
+- **THEN** the field holds "Shop An" in the first case and is empty in the others
+- **VERIFIED BY**: `apps/seller/src/app/seller/layout.test.tsx` `fills the shop name from the display name of the account`, `apps/seller/src/lib/gateway/account.test.ts` `an account without a name or an answer suggests nothing`
+
+#### Scenario: First shop name: The name is saved with the new token
+- **WHEN** the buyer accepts with the name " Shop An ", a province and a ward
+- **THEN** `CreateShop` runs after `BecomeSeller` with the new token, the name "Shop An" and the place, and then the action redirects to `/seller/new`
+- **VERIFIED BY**: `apps/seller/src/features/seller/onboarding.test.ts` `saves the shop name with the new token before the redirect`
+
+#### Scenario: First shop name: An invalid name stops before the role
+- **WHEN** the buyer accepts with an empty name, a name of 81 characters, one with a control character, or without a province or ward
+- **THEN** the screen shows the text of the rule, `BecomeSeller` is not called and no cookie changes
+- **VERIFIED BY**: `apps/seller/src/features/seller/onboarding.test.ts` `an invalid shop name asks for no seller role`, `apps/seller/src/features/seller/onboarding.test.ts` `a missing place asks for no seller role`, `apps/seller/src/features/seller/SellerOnboarding.test.tsx` `an invalid shop name is shown at the field and sends nothing`
+
+#### Scenario: First shop name: A failed save lets the seller in
+- **WHEN** `BecomeSeller` succeeds and `CreateShop` answers UNAVAILABLE
+- **THEN** the session cookie holds the new token and the action redirects to `/seller/shop?open=failed`
+- **VERIFIED BY**: `apps/seller/src/features/seller/onboarding.test.ts` `sends a seller without a shop to the shop page`
+
+#### Scenario: First shop name: The shop page shows the chosen name
+- **WHEN** a freshly registered buyer accepts the terms in the browser with a shop name
+- **THEN** the shop page of the buyer app shows that name instead of "Shop #"
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/seller_onboarding_ui.feature` `Seller onboarding UI: a buyer becomes a seller in the browser`
+
+#### Scenario: First shop name: A stored shop keeps its other fields
+- **WHEN** the account already has a shop and the buyer accepts the terms
+- **THEN** `CreateShop` answers with the stored shop with `created` false and changes nothing of it
+- **VERIFIED BY**: `contexts/shop/shop/internal/rpc/create_shop_test.go` `TestASellerOpensAShop`

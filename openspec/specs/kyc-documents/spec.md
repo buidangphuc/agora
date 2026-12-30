@@ -49,7 +49,7 @@ unused, unexpired and uploaded with the granted size and content type, and keys 
 `PENDING` submission with `1 + len(additional_doc_refs)` documents and mark the grants used; on any failure it SHALL create nothing.
 
 #### Scenario: Submit with one uploaded document
-- **WHEN** a seller uploads one image to a granted `doc_ref` and calls `SubmitKyc` with `doc_type` `national_id` and that `doc_ref`
+- **WHEN** a seller uploads one image to a granted `doc_ref` and calls `SubmitKyc` with `document_type` `NATIONAL_ID` and that `doc_ref`
 - **THEN** the call returns status `PENDING` and `GetVerificationStatus` for the seller returns `PENDING`
 - **VERIFIED BY**: `contexts/identity/verification/internal/rpc/kyc_documents_test.go` `TestSubmitKycWithOneUploadedDocument`; `contexts/identity/verification/internal/store/documents_test.go` `TestSubmitWithDocumentsHappyPath`
 
@@ -106,32 +106,33 @@ unused, unexpired and uploaded with the granted size and content type, and keys 
 ### Requirement: Verification status reflects submissions
 
 `GetVerificationStatus` SHALL return `NOT_SUBMITTED` with `badge=false` for a user with no submission, otherwise the status of the
-latest submission; it SHALL return `reject_reason_code` only to the owner or an admin; it SHALL allow a SERVICE principal with scope
-`verification.read` to read any `user_id`. `ReviewKyc` SHALL require `reason_code` (lower_snake_case, at most 64 characters) when
-rejecting and an empty `reason_code` when approving, and SHALL record it in the `kyc.review` audit metadata.
+latest submission; it SHALL return `reject_reason` only to the owner or a member of staff with `kyc.view`; it SHALL allow a SERVICE principal with scope
+`verification.read` to read any `user_id`. `ReviewKyc` SHALL require a named
+`reject_reason` of the enum `KycRejectReason` when rejecting and none when approving, and SHALL record its lower-case name as
+`reason_code` in the `kyc.review` audit metadata.
 
 #### Scenario: Seller who never submitted reads NOT_SUBMITTED
 - **WHEN** a signed-in seller with no submission calls `GetVerificationStatus` with an empty `user_id`
-- **THEN** the response has status `NOT_SUBMITTED`, `badge` false and an empty `reject_reason_code`
+- **THEN** the response has status `NOT_SUBMITTED`, `badge` false and no `reject_reason`
 - **VERIFIED BY**: `contexts/identity/verification/internal/rpc/kyc_documents_test.go` `TestGetVerificationStatusNotSubmitted`
 
 #### Scenario: Rejected seller sees the reason code
-- **WHEN** an admin rejects a pending submission with `reason_code` `document_unreadable` and the seller calls `GetVerificationStatus`
-- **THEN** the response has status `REJECTED` and `reject_reason_code` `document_unreadable`
+- **WHEN** an admin rejects a pending submission with `reject_reason` `DOCUMENT_UNREADABLE` and the seller calls `GetVerificationStatus`
+- **THEN** the response has status `REJECTED` and `reject_reason` `DOCUMENT_UNREADABLE`
 - **VERIFIED BY**: `contexts/identity/verification/internal/rpc/kyc_documents_test.go` `TestGetVerificationStatusRejectedShowsReasonCode`
 
 #### Scenario: Reject without a reason code is rejected
-- **WHEN** an admin calls `ReviewKyc` with decision `reject` and an empty `reason_code`, or a `reason_code` `Bad Reason!` or one of 65 characters
+- **WHEN** an admin calls `ReviewKyc` with decision `reject` and no `reject_reason`, or a number outside the enum
 - **THEN** each call fails `INVALID_ARGUMENT` and the submission stays `PENDING`
 - **VERIFIED BY**: `contexts/identity/verification/internal/rpc/kyc_documents_test.go` `TestReviewKycRejectWithoutValidReasonCodeRejected`
 
 #### Scenario: Approve with a reason code is rejected
-- **WHEN** an admin calls `ReviewKyc` with decision `approve` and a non-empty `reason_code`
+- **WHEN** an admin calls `ReviewKyc` with decision `approve` and a `reject_reason`
 - **THEN** the call fails `INVALID_ARGUMENT` and the submission stays `PENDING`
 - **VERIFIED BY**: `contexts/identity/verification/internal/rpc/kyc_documents_test.go` `TestReviewKycApproveWithReasonCodeRejected`
 
 #### Scenario: Reason code is audited
-- **WHEN** an admin rejects a submission with `reason_code` `document_expired`
+- **WHEN** an admin rejects a submission with `reject_reason` `DOCUMENT_EXPIRED`
 - **THEN** `audit` holds one `kyc.review` event for that submission whose metadata `reason_code` is `document_expired`
 - **VERIFIED BY**: `contexts/identity/verification/internal/store/documents_test.go` `TestReviewWithReasonStoresTheRejectionOnce`, `contexts/identity/verification/internal/rpc/kyc_documents_test.go` `TestReviewKycReasonCodeIsAudited`
 
@@ -142,7 +143,7 @@ rejecting and an empty `reason_code` when approving, and SHALL record it in the 
 
 #### Scenario: Payment service reads any seller's status
 - **WHEN** a service principal with scope `verification.read` calls `GetVerificationStatus` for a seller's `user_id`
-- **THEN** the response carries that seller's status and an empty `reject_reason_code`
+- **THEN** the response carries that seller's status and no `reject_reason`
 - **VERIFIED BY**: `verification` `internal/rpc` `TestGetVerificationStatusServiceWithScopeReadsAnyUser`
 
 #### Scenario: Service principal without the scope is refused
@@ -157,7 +158,7 @@ rejecting and an empty `reason_code` when approving, and SHALL record it in the 
 
 ### Requirement: Admin queue lists submissions oldest first
 
-`ListKycSubmissions` SHALL require the `admin` scope, return submissions ordered by `created_at` ascending then id, filter on `status`
+`ListKycSubmissions` SHALL require the staff permission `kyc.view`, return submissions ordered by `created_at` ascending then id, filter on `status`
 when set (`UNSPECIFIED` returns all), and page with default 20 and maximum 100. It SHALL NOT return document keys.
 
 #### Scenario: Pending queue is paged oldest first
@@ -176,13 +177,13 @@ when set (`UNSPECIFIED` returns all), and page with default 20 and maximum 100. 
 - **VERIFIED BY**: `contexts/identity/verification/internal/rpc/kyc_documents_test.go` `TestListKycSubmissionsFilterNotSubmittedRejected`
 
 #### Scenario: Non-admin cannot list
-- **WHEN** a seller without the `admin` scope, or an anonymous caller, calls `ListKycSubmissions`
+- **WHEN** a seller without `kyc.view`, or an anonymous caller, calls `ListKycSubmissions`
 - **THEN** the seller call fails `PERMISSION_DENIED` and the anonymous call fails `UNAUTHENTICATED`, at the gateway and at the service
 - **VERIFIED BY**: `contexts/identity/verification/internal/rpc/kyc_documents_test.go` `TestListKycSubmissionsNonAdminDenied`
 
 ### Requirement: Admin document access is audited and fail closed
 
-`GetKycDocumentUrl` SHALL require the `admin` scope, write a `kyc.document_view` audit event (metadata submission id and index, never the key)
+`GetKycDocumentUrl` SHALL require the staff permission `kyc.open_document`, write a `kyc.document_view` audit event (metadata submission id and index, never the key)
 before presigning, and return a presigned GET valid 5 minutes only when the audit write succeeded. `index` 0 is `doc_ref`.
 
 #### Scenario: Admin opens a document
@@ -291,7 +292,7 @@ deleted at once, so that the sweep of abandoned grants also deletes an object up
 ### Requirement: Gateway exposes the new RPCs with the right policy
 
 `gateway` SHALL forward `CreateKycUploadUrl`, `ListKycSubmissions`, `GetKycDocumentUrl` and `GetPublicBadges` to `verification`,
-SHALL require the `admin` scope at the edge for `ListKycSubmissions` and `GetKycDocumentUrl`, and SHALL allow `GetPublicBadges` without a token.
+SHALL require `kyc.view` at the edge for `ListKycSubmissions` and `kyc.open_document` for `GetKycDocumentUrl`, and SHALL allow `GetPublicBadges` without a token.
 
 #### Scenario: Anonymous public badge call succeeds through the gateway
 - **WHEN** a client without a token calls `GetPublicBadges` through the gateway with one id

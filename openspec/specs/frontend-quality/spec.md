@@ -54,9 +54,25 @@ that the correct gateway call is made, and that success and error results are sh
 - **THEN** it asserts the wrapper invokes the right RPC with the mapped request and normalizes the
   response/error, without a real network call
 
-### Requirement: Server actions never show backend error text
+### Requirement: Each web setting has one documented way to be set
 
-The server actions of the buyer and seller apps SHALL choose the text of an `order` refusal by `ErrorInfo.reason` of domain `order` and SHALL NOT decide anything on the message text of an `order` error. Any error without its own Vietnamese text SHALL be shown as "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại."; the backend message of an error SHALL NOT reach the user. Two error texts that the backend writes for users stay: the deletion blocker of `requestDeletionAction` and the Vietnamese refusal of `redeemReferralAction`. A voucher preview that answers `valid = false` is not an error: the cart voucher dialog and the checkout voucher fields SHALL keep showing its `reason` as `promotion` or `order` wrote it, except `inactive`, which has its own text; an empty `reason` in the cart voucher dialog shows "Mã giảm giá không hợp lệ.".
+The README of each web app SHALL list every setting the app reads and say if it is read at build or at run time. A build argument of the app's
+Dockerfile SHALL be listed as `build`, and a `NEXT_PUBLIC_` setting without a build argument as `runtime`. Compose SHALL pass a build setting only as a
+build argument, because a value in the container environment has no effect on the built image.
+
+#### Scenario: Settings in the README match the Dockerfile
+- **WHEN** the unit suite compares the build arguments of each Dockerfile with the settings table of the README
+- **THEN** every build argument is listed as `build` and every other `NEXT_PUBLIC_` setting as `runtime`, else the test fails
+- **VERIFIED BY**: `packages/web/scripts/app-settings.test.mjs` `lists every build argument as build and every other public setting as runtime`
+
+#### Scenario: Compose passes build settings as build arguments
+- **WHEN** the unit suite reads the web services of the compose file
+- **THEN** no build setting is in a container environment, and the public URL of the buyer app is a build argument of the buyer and the seller image
+- **VERIFIED BY**: `packages/web/scripts/app-settings.test.mjs` `passes build settings as build arguments only`
+
+### Requirement: Server actions show no backend text for an error or a refused voucher
+
+The server actions of the buyer and seller apps SHALL choose the text of an `order` refusal by `ErrorInfo.reason` of domain `order` and SHALL NOT decide anything on the message text of an `order` error. Any error without its own Vietnamese text SHALL be shown as "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại."; the backend message of an error SHALL NOT reach the user. Two error texts that the backend writes for users stay: the deletion blocker of `requestDeletionAction` and the Vietnamese refusal of `redeemReferralAction`. A voucher preview that answers `valid = false` is not an error: the cart voucher dialog and the checkout voucher fields SHALL show the Vietnamese text of its `refusal`, one text per value of `VoucherRefusal`, and "Mã giảm giá không hợp lệ." for a value that the build does not know. A preview call that fails SHALL be shown as `VOUCHER_REFUSAL_UNAVAILABLE`, and a blank code SHALL be refused as `VOUCHER_REFUSAL_CODE_REQUIRED` without a call.
 
 #### Scenario: Action errors: a buyer sees the text of the refusal reason
 - **WHEN** `checkoutAction` is refused with `OUT_OF_STOCK`, `OWN_LISTING`, `VOUCHER_REJECTED`, `RESERVATION_LOST` or `CHECKOUT_DISABLED` and any message text
@@ -83,23 +99,17 @@ The server actions of the buyer and seller apps SHALL choose the text of an `ord
 - **THEN** it returns the generic message and the text "db exploded" is not shown
 - **VERIFIED BY**: `apps/seller/src/features/listing/actions.test.ts` `an unknown save error returns the generic message, never err.message`
 
-#### Scenario: Action errors: a voucher preview reason is still shown as written
-- **WHEN** `previewVoucherAction` answers `valid = false` with a reason other than `inactive`
-- **THEN** the voucher dialog shows that reason in the field error and the toast
-- **VERIFIED BY**: `apps/buyer/src/features/voucher/VoucherModal.test.tsx` `V28b: a reason other than inactive keeps its text`
+#### Scenario: Action errors: a voucher refusal is shown in Vietnamese
+- **WHEN** `previewVoucherAction` answers `valid = false` with `VOUCHER_REFUSAL_EXPIRED`
+- **THEN** the voucher dialog shows "Mã giảm giá đã hết hạn." in the field error and the toast
+- **VERIFIED BY**: `apps/buyer/src/features/voucher/VoucherModal.test.tsx` `V28b: a refusal other than inactive has its own Vietnamese text`
 
-### Requirement: Each web setting has one documented way to be set
+#### Scenario: Action errors: every voucher refusal has its own text
+- **WHEN** the text of each value of `VoucherRefusal`, of the unspecified value and of an unknown number is read
+- **THEN** every named value has its own Vietnamese text, and the other two show "Mã giảm giá không hợp lệ."
+- **VERIFIED BY**: `packages/web/contract/src/views/voucher-refusals.test.ts` `has its own Vietnamese text for every refusal of the contract`, `shows the generic text for a refusal that this build does not know`
 
-The README of each web app SHALL list every setting the app reads and say if it is read at build or at run time. A build argument of the app's
-Dockerfile SHALL be listed as `build`, and a `NEXT_PUBLIC_` setting without a build argument as `runtime`. Compose SHALL pass a build setting only as a
-build argument, because a value in the container environment has no effect on the built image.
-
-#### Scenario: Settings in the README match the Dockerfile
-- **WHEN** the unit suite compares the build arguments of each Dockerfile with the settings table of the README
-- **THEN** every build argument is listed as `build` and every other `NEXT_PUBLIC_` setting as `runtime`, else the test fails
-- **VERIFIED BY**: `packages/web/scripts/app-settings.test.mjs` `lists every build argument as build and every other public setting as runtime`
-
-#### Scenario: Compose passes build settings as build arguments
-- **WHEN** the unit suite reads the web services of the compose file
-- **THEN** no build setting is in a container environment, and the public URL of the buyer app is a build argument of the buyer and the seller image
-- **VERIFIED BY**: `packages/web/scripts/app-settings.test.mjs` `passes build settings as build arguments only`
+#### Scenario: Action errors: a voucher that cannot be checked says so
+- **WHEN** the preview call fails, and when the buyer sends a blank code
+- **THEN** the first is refused as `VOUCHER_REFUSAL_UNAVAILABLE` without the message of the error, and the second as `VOUCHER_REFUSAL_CODE_REQUIRED` with no call
+- **VERIFIED BY**: `apps/buyer/src/lib/gateway/promotion.test.ts` `a failed check says that the voucher could not be checked, never err.message`, `apps/buyer/src/features/voucher/actions.test.ts` `refuses a blank code with CODE_REQUIRED and makes no call`

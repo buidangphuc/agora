@@ -54,6 +54,6 @@ idempotent by user id, and SHALL ignore every other event type on the topic.
 
 #### Scenario: PER-8 Payout history shows the mask
 - **GIVEN** S's data was erased
-- **WHEN** an admin lists S's payout history
+- **WHEN** a member with `payout.view` lists S's payout history
 - **THEN** each entry shows `account_number` and `account_name` "Đã xóa" with its original amount and status
 - **VERIFIED BY**: `contexts/payment/payment/internal/rpc/payout_obligations_test.go` `TestListPayoutHistoryShowsMaskAfterErasure`; `contexts/payment/payment/internal/store/payout_erasure_test.go` `TestEraseSellerPayouts`

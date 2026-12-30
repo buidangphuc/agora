@@ -6778,7 +6778,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: orders.timeline-saga-failure
-    title: Saga failure checkpoint in the order timeline
+    title: "A failed saga step is surfaced as the failure checkpoint"
     persona: buyer
     priority: P1
     summary: A compensated order shows the failed saga step as an error checkpoint with a "Mua lại" recovery action.
@@ -7149,7 +7149,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: auth.login-inline-error
-    title: Login and register use validated FormItems with an inline error Alert
+    title: "Wrong credentials show an inline error"
     persona: guest
     priority: P1
     summary: >-

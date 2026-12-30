@@ -7,7 +7,7 @@ Buyer dispute escalation, order dispute list and the admin-only dispute (Khiếu
 
 ### Requirement: A buyer escalates an escalable return to Agora
 
-On the buyer's order detail the returns tab SHALL show the button "Khiếu nại lên Agora" on a return card if and only if the return has `canEscalate` true and no dispute with that `return_id` is OPEN or INVESTIGATING. Submitting the modal SHALL call `CreateDispute` once with `order_id`, `defendant_id` = the order's `sellerId`, `return_id` and the trimmed reason, and SHALL show the new dispute with status "Đang chờ xử lý". The reason SHALL be required and at most 1000 characters, checked before any call. A server refusal (`FAILED_PRECONDITION`, `ALREADY_EXISTS`, `PERMISSION_DENIED`, `NOT_FOUND`, `INVALID_ARGUMENT`, `UNAVAILABLE` or a 5 s timeout) SHALL be shown in the modal as the matching Vietnamese message from the proposal copy table, SHALL keep the typed reason in the field and SHALL NOT show a dispute. A buyer MAY escalate the same return again after its dispute is RESOLVED or REJECTED while `canEscalate` is true.
+On the buyer's order detail the returns tab SHALL show the escalate button on a return card if and only if the return has `canEscalate` true and no dispute with that `return_id` is OPEN or INVESTIGATING. The button and the title of its modal SHALL read "Khiếu nại lên Agora" for a REJECTED return and "Chưa nhận được tiền" for a SETTLED_OUTSIDE or APPROVED one, and the modal SHALL describe that case. Submitting the modal SHALL call `CreateDispute` once with `order_id`, `defendant_id` = the order's `sellerId`, `return_id` and the trimmed reason, and SHALL show the new dispute with status "Đang chờ xử lý". The reason SHALL be required and at most 1000 characters, checked before any call. A server refusal (`FAILED_PRECONDITION`, `ALREADY_EXISTS`, `PERMISSION_DENIED`, `NOT_FOUND`, `INVALID_ARGUMENT`, `UNAVAILABLE` or a 5 s timeout) SHALL be shown in the modal as the matching Vietnamese message from the proposal copy table, SHALL keep the typed reason in the field and SHALL NOT show a dispute. A buyer MAY escalate the same return again after its dispute is RESOLVED or REJECTED while `canEscalate` is true.
 
 #### Scenario: Button is shown on an escalable return
 - **WHEN** the buyer opens the returns tab of an order whose return has `canEscalate` true and no open dispute
@@ -84,9 +84,14 @@ On the buyer's order detail the returns tab SHALL show the button "Khiếu nại
 - **THEN** the order detail shows a dispute with "Đang chờ xử lý" and the button is gone
 - **VERIFIED BY**: `apps/buyer/src/features/order/ReturnRequestSection.test.tsx` `[Button is shown on an escalable return] shows the escalate button when canEscalate and no open dispute`; `apps/buyer/src/features/order/ReturnRequestSection.test.tsx` `[Escalation creates a dispute] shows the created dispute as Đang chờ xử lý and hides the button`; `apps/buyer/src/features/dispute/EscalateDisputeModal.test.tsx` `[Escalation creates a dispute] sends the trimmed reason with order, seller and return ids once`; `contexts/community/engagement/internal/rpc/disputes_escalation_test.go` `TestCreateDisputeEscalatesRejectedReturn`; `contexts/community/engagement/internal/store/pgtest_dispute_test.go` `TestCreateDisputeUniqueOpenPerReturnConcurrent`; `contexts/ordering/order/internal/rpc/can_escalate_test.go` `TestCanEscalateRejectedOnShipped`
 
+#### Scenario: COD claims: The button names the missing money
+- **WHEN** the buyer opens the returns tab with an escalable SETTLED_OUTSIDE, APPROVED or REJECTED return
+- **THEN** the button reads "Chưa nhận được tiền" for the first two and "Khiếu nại lên Agora" for the third, and the modal does not say that the buyer disagrees with a decision in the first two
+- **VERIFIED BY**: `apps/buyer/src/features/order/ReturnRequestSection.test.tsx` `names the claim of an escalable return`
+
 ### Requirement: The order detail lists the order's disputes
 
-The returns tab SHALL list the disputes returned by `ListOrderDisputes` for the order, newest first as the server returns them, each with status text, ruling text when set, the linked return and the resolution text. A failure of that call SHALL hide only the dispute section content behind "Không tải được danh sách khiếu nại." and SHALL leave the order, items and returns rendered. Dispute text SHALL be rendered as text, never as HTML.
+The returns tab SHALL list the disputes returned by `ListOrderDisputes` for the order, newest first as the server returns them, each with status text, ruling text when set, the linked return and the resolution text. When a ruling favours the buyer and the linked return is SETTLED_OUTSIDE, or APPROVED on an order never paid online, the entry SHALL add "Agora không giữ tiền của đơn COD nên không thể hoàn thay người bán". A failure of that call SHALL hide only the dispute section content behind "Không tải được danh sách khiếu nại." and SHALL leave the order, items and returns rendered. Dispute text SHALL be rendered as text, never as HTML.
 
 #### Scenario: Disputes are listed with status and ruling
 - **WHEN** the server returns two disputes, one RESOLVED with ruling BUYER_FAVOUR and resolution "Hoàn tiền", one REJECTED
@@ -108,36 +113,41 @@ The returns tab SHALL list the disputes returned by `ListOrderDisputes` for the 
 - **THEN** the section shows that exact string as text and renders no `img` element
 - **VERIFIED BY**: `apps/buyer/src/features/dispute/OrderDisputeList.test.tsx` `renders dispute text as text`
 
+#### Scenario: COD claims: A won dispute over cash says that Agora holds no money
+- **WHEN** a dispute won by the buyer names a cash return, then one refunded online
+- **THEN** the first entry shows the note and the second does not
+- **VERIFIED BY**: `apps/buyer/src/features/dispute/OrderDisputeList.test.tsx` `says that Agora holds no cash only for a won claim on a cash return`
+
 ### Requirement: The Khiếu nại tab is admin-only
 
-`/admin/cases?tab=disputes` SHALL redirect to `/login` (through `redirectGuestToLogin`) when there is no principal or token, SHALL render the 403 `Result` titled "Cần tài khoản Quản trị" when the principal lacks the `admin` scope, and SHALL call neither `ListDisputes` nor `GetDispute` in either case. A gateway `PermissionDenied` SHALL render the same 403 and `Unauthenticated` SHALL redirect to `/login`.
+`/admin/disputes` SHALL redirect to `/login` (through `redirectGuestToLogin`) when there is no principal or token, SHALL render the 403 `Result` titled "Không có quyền" when the principal lacks `dispute.view`, and SHALL call neither `ListDisputes` nor `GetDispute` in either case. A gateway `PermissionDenied` SHALL render the same 403 and `Unauthenticated` SHALL redirect to `/login`.
 
 #### Scenario: Anonymous visitor on the dispute tab is redirected to login
-- **WHEN** a request with no session opens `/admin/cases?tab=disputes`
+- **WHEN** a request with no session opens `/admin/disputes`
 - **THEN** the page redirects to `/login` and `ListDisputes` is called zero times
-- **VERIFIED BY**: `apps/admin/src/app/admin/cases/page.test.tsx` `redirects an anonymous visitor on the disputes tab`
+- **VERIFIED BY**: `apps/admin/src/app/admin/disputes/page.test.tsx` `redirects an anonymous visitor on the dispute page`
 
 #### Scenario: Non-admin sees the 403 result on the dispute tab
-- **WHEN** a signed-in buyer without the `admin` scope opens `/admin/cases?tab=disputes`
-- **THEN** the page renders status 403 with "Cần tài khoản Quản trị" and `ListDisputes` is called zero times
-- **VERIFIED BY**: `apps/admin/src/app/admin/cases/page.test.tsx` `renders 403 on the disputes tab for a non-admin`
+- **WHEN** a signed-in buyer without `dispute.view` opens `/admin/disputes`
+- **THEN** the page renders status 403 with "Không có quyền" and `ListDisputes` is called zero times
+- **VERIFIED BY**: `apps/admin/src/app/admin/disputes/page.test.tsx` `renders 403 without dispute.view`
 
 #### Scenario: Gateway refusal and expired session
-- **WHEN** the principal has the `admin` scope and `ListDisputes` answers `PermissionDenied`, then `Unauthenticated`
+- **WHEN** the principal has `dispute.view` and `ListDisputes` answers `PermissionDenied`, then `Unauthenticated`
 - **THEN** the first render shows the 403 result and no rows, the second redirects to `/login`
-- **VERIFIED BY**: `apps/admin/src/app/admin/cases/page.test.tsx` `maps gateway PermissionDenied and Unauthenticated on the disputes tab`
+- **VERIFIED BY**: `apps/admin/src/app/admin/disputes/page.test.tsx` `maps gateway PermissionDenied and Unauthenticated on the dispute page`
 
 #### Scenario: A buyer opening the tab in the browser is refused
-- **WHEN** a signed-in buyer opens `/admin/cases?tab=disputes` in the browser
-- **THEN** the page shows "Cần tài khoản Quản trị" and no dispute list
-- **VERIFIED BY**: `apps/admin/src/app/admin/cases/page.test.tsx` `renders 403 on the disputes tab for a non-admin`
+- **WHEN** a signed-in buyer opens `/admin/disputes` in the browser
+- **THEN** the page shows "Không có quyền" and no dispute list
+- **VERIFIED BY**: `apps/admin/src/app/admin/disputes/page.test.tsx` `renders 403 without dispute.view`
 
 ### Requirement: Admins list disputes oldest first, filtered by status
 
 For an admin the tab SHALL call `ListDisputes` once per render with the `status` from the URL (default OPEN) and `page.pageSize = 20`, SHALL render the rows in the returned order (oldest first), and SHALL render a "Trang sau" link only when `next_cursor` is non-empty; the link SHALL keep the status filter and set the cursor. An unknown `status` value SHALL fall back to OPEN. A failed call SHALL show "Không tải được danh sách khiếu nại. Vui lòng thử lại sau." and no rows.
 
 #### Scenario: Default list is OPEN, 20 per page
-- **WHEN** an admin opens `/admin/cases?tab=disputes` with no filter
+- **WHEN** an admin opens `/admin/disputes` with no filter
 - **THEN** `ListDisputes` is called once with `status = OPEN`, `pageSize = 20` and an empty cursor
 - **VERIFIED BY**: `apps/admin/src/lib/gateway/disputes.test.ts` `listDisputes defaults to OPEN and page size 20`
 
@@ -158,7 +168,7 @@ For an admin the tab SHALL call `ListDisputes` once per render with the `status`
 
 #### Scenario: Next page link carries the cursor
 - **WHEN** the response has `next_cursor` "c2" under filter `status=open`
-- **THEN** the panel renders a "Trang sau" link to `/admin/cases?tab=disputes&status=open&cursor=c2`, and no link when `next_cursor` is empty
+- **THEN** the panel renders a "Trang sau" link to `/admin/disputes?status=open&cursor=c2`, and no link when `next_cursor` is empty
 - **VERIFIED BY**: `apps/admin/src/features/admin/DisputeCasesPanel.test.tsx` `builds the next link from the filter and cursor`
 
 #### Scenario: Admin tab has no disputes
@@ -172,9 +182,9 @@ For an admin the tab SHALL call `ListDisputes` once per render with the `status`
 - **VERIFIED BY**: `apps/admin/src/lib/gateway/disputes.test.ts` `listDisputes maps UNAVAILABLE to an error result`
 
 #### Scenario: Deep link opens one dispute
-- **WHEN** an admin opens `/admin/cases?tab=disputes&dispute=d-1`, then a dispute id the server answers `NOT_FOUND` for
+- **WHEN** an admin opens `/admin/disputes?dispute=d-1`, then a dispute id the server answers `NOT_FOUND` for
 - **THEN** `GetDispute` is called with the id; the first shows that dispute's detail (reason, status and its actions) and the second shows "Không tìm thấy khiếu nại này."
-- **VERIFIED BY**: `apps/admin/src/app/admin/cases/page.test.tsx` `deep link renders the dispute detail`; `apps/admin/src/lib/gateway/disputes.test.ts` `getDispute maps NOT_FOUND to not_found`
+- **VERIFIED BY**: `apps/admin/src/app/admin/disputes/page.test.tsx` `deep link renders the dispute detail`; `apps/admin/src/lib/gateway/disputes.test.ts` `getDispute maps NOT_FOUND to not_found`
 
 #### Scenario: Row detail and unsafe evidence URL
 - **WHEN** a dispute has evidence URLs "https://x.test/a.jpg" and "javascript:alert(1)"
@@ -183,7 +193,7 @@ For an admin the tab SHALL call `ListDisputes` once per render with the `status`
 
 ### Requirement: Admin actions follow the dispute state machine
 
-The panel SHALL offer only the transitions the server allows: for OPEN "Bắt đầu điều tra" and "Từ chối"; for INVESTIGATING "Cập nhật ghi chú", "Giải quyết" and "Từ chối"; for RESOLVED and REJECTED no action. After a successful action the panel SHALL show that dispute's detail at `/admin/cases?tab=disputes&dispute=<id>` (loaded through `GetDispute`) with its new status and the actions of that status, whatever the list filter was. Each action SHALL call `ResolveDispute` once with the target status, the note as `resolution` and, for "Giải quyết" on a dispute with a `return_id`, the chosen ruling. "Giải quyết" on a return-linked dispute SHALL be refused locally until a ruling is chosen. Choosing "Người mua thắng" SHALL first show the confirmation "Xác nhận phán quyết người mua thắng? Yêu cầu trả hàng sẽ được duyệt; nếu đơn đã thanh toán trực tuyến, người mua sẽ được hoàn tiền.", and the call SHALL be sent only after "Xác nhận" (the text does not promise a refund, since a COD order stops at APPROVED). A dispute without `return_id` SHALL send no ruling.
+The panel SHALL offer only the transitions the server allows: for OPEN "Bắt đầu điều tra" and "Từ chối"; for INVESTIGATING "Cập nhật ghi chú", "Giải quyết" and "Từ chối"; for RESOLVED and REJECTED no action. After a successful action the panel SHALL show that dispute's detail at `/admin/disputes?dispute=<id>` (loaded through `GetDispute`) with its new status and the actions of that status, whatever the list filter was. Each action SHALL call `ResolveDispute` once with the target status, the note as `resolution` and, for "Giải quyết" on a dispute with a `return_id`, the chosen ruling. "Giải quyết" on a return-linked dispute SHALL be refused locally until a ruling is chosen. Choosing "Người mua thắng" SHALL first show the confirmation "Xác nhận phán quyết người mua thắng? Yêu cầu trả hàng đang chờ hoặc bị từ chối sẽ được duyệt. Đơn đã thanh toán trực tuyến sẽ được hoàn tiền; với đơn COD, hệ thống không hoàn tiền.", and the call SHALL be sent only after "Xác nhận" (the text does not promise a refund, since a COD order stops at APPROVED). A dispute without `return_id` SHALL send no ruling.
 
 #### Scenario: Actions offered per status
 - **WHEN** the panel renders one dispute each in OPEN, INVESTIGATING, RESOLVED and REJECTED
@@ -192,7 +202,7 @@ The panel SHALL offer only the transitions the server allows: for OPEN "Bắt đ
 
 #### Scenario: Start investigating
 - **WHEN** an admin clicks "Bắt đầu điều tra" on an OPEN dispute
-- **THEN** `ResolveDispute` is called once with `status = INVESTIGATING`, and the panel shows that dispute's detail at `?tab=disputes&dispute=<id>` with "Đang điều tra" and the actions "Cập nhật ghi chú", "Giải quyết" and "Từ chối"
+- **THEN** `ResolveDispute` is called once with `status = INVESTIGATING`, and the panel shows that dispute's detail at `?dispute=<id>` with "Đang điều tra" and the actions "Cập nhật ghi chú", "Giải quyết" and "Từ chối"
 - **VERIFIED BY**: `apps/admin/src/features/dispute/actions.test.ts` `resolveDisputeAction moves OPEN to INVESTIGATING`; `apps/admin/src/features/admin/DisputeCasesPanel.test.tsx` `shows the dispute detail with its new status after an action`
 
 #### Scenario: Ruling is required for a return-linked dispute
@@ -202,7 +212,7 @@ The panel SHALL offer only the transitions the server allows: for OPEN "Bắt đ
 
 #### Scenario: Buyer-favour needs confirmation
 - **WHEN** an admin picks "Người mua thắng" and clicks "Giải quyết"
-- **THEN** the panel shows "Xác nhận phán quyết người mua thắng? Yêu cầu trả hàng sẽ được duyệt; nếu đơn đã thanh toán trực tuyến, người mua sẽ được hoàn tiền." and `ResolveDispute` is called only after "Xác nhận", with `status = RESOLVED` and `ruling = BUYER_FAVOUR`; "Hủy" sends nothing
+- **THEN** the panel shows "Xác nhận phán quyết người mua thắng? Yêu cầu trả hàng đang chờ hoặc bị từ chối sẽ được duyệt. Đơn đã thanh toán trực tuyến sẽ được hoàn tiền; với đơn COD, hệ thống không hoàn tiền." and `ResolveDispute` is called only after "Xác nhận", with `status = RESOLVED` and `ruling = BUYER_FAVOUR`; "Hủy" sends nothing
 - **VERIFIED BY**: `apps/admin/src/features/admin/DisputeCasesPanel.test.tsx` `confirms a buyer-favour ruling before sending`
 
 #### Scenario: Seller-favour and reject send the right payload
@@ -227,11 +237,11 @@ The panel SHALL offer only the transitions the server allows: for OPEN "Bắt đ
 
 #### Scenario: Resolve times out
 - **WHEN** `ResolveDispute` does not answer within 5 s
-- **THEN** the action returns "Chưa rõ thao tác đã được lưu hay chưa. Vui lòng tải lại trang để xem trạng thái hiện tại." (not the audit-down text) and revalidates `/admin/cases`
+- **THEN** the action returns "Chưa rõ thao tác đã được lưu hay chưa. Vui lòng tải lại trang để xem trạng thái hiện tại." (not the audit-down text) and revalidates `/admin/disputes`
 - **VERIFIED BY**: `apps/admin/src/features/dispute/actions.test.ts` `maps a resolve timeout to the unknown-state message`
 
 #### Scenario: Non-admin cannot call the action
-- **WHEN** the resolve server action runs for a principal without the `admin` scope
+- **WHEN** the resolve server action runs for a principal without `dispute.decide`
 - **THEN** it returns a refusal and `ResolveDispute` is called zero times
 - **VERIFIED BY**: `apps/admin/src/features/dispute/actions.test.ts` `refuses a non-admin before calling the gateway`
 
@@ -241,12 +251,12 @@ The panel SHALL offer only the transitions the server allows: for OPEN "Bắt đ
 - **VERIFIED BY**: `apps/admin/src/features/admin/DisputeCasesPanel.test.tsx` `is single-flight`
 
 #### Scenario: Admin investigates and rules for the buyer in the browser
-- **WHEN** an admin opens the OPEN dispute created by the buyer at `/admin/cases?tab=disputes&dispute=<id>`, clicks "Bắt đầu điều tra", and on the same detail (now "Đang điều tra") picks "Người mua thắng", clicks "Giải quyết" and "Xác nhận"
+- **WHEN** an admin opens the OPEN dispute created by the buyer at `/admin/disputes?dispute=<id>`, clicks "Bắt đầu điều tra", and on the same detail (now "Đang điều tra") picks "Người mua thắng", clicks "Giải quyết" and "Xác nhận"
 - **THEN** the dispute detail shows "Đã giải quyết" and, after the buyer reloads the order, the return shows "Đã hoàn tiền" and the dispute shows "Người mua thắng"
 - **VERIFIED BY**: `e2e/tests/e2e/features/frontend/dispute_cases_ui.feature` `Admin investigates and rules for the buyer in the browser`
 
 #### Scenario: Seller-favour ruling moves no return in the browser
-- **WHEN** an admin opens an INVESTIGATING return-linked dispute at `/admin/cases?tab=disputes&dispute=<id>` and resolves it with "Người bán thắng"
+- **WHEN** an admin opens an INVESTIGATING return-linked dispute at `/admin/disputes?dispute=<id>` and resolves it with "Người bán thắng"
 - **THEN** the buyer's order shows the dispute "Đã giải quyết" with "Người bán thắng" and the return status text is unchanged ("Đã từ chối")
 - **VERIFIED BY**: `contexts/ordering/order/internal/events/dispute_test.go` `TestDisputeSellerFavourNoop`; `apps/buyer/src/lib/gateway/disputes.test.ts` `maps SELLER_FAVOUR ruling text`; `apps/buyer/src/features/dispute/OrderDisputeList.test.tsx` `lists disputes with status and ruling in server order`
 

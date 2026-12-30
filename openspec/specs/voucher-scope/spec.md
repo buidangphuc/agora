@@ -7,7 +7,7 @@ Voucher scope (shop or platform) and owning shop reported by voucher validation 
 
 ### Requirement: ValidateAndReserve reports the voucher scope and shop
 
-`VoucherService.ValidateAndReserve` SHALL return, in `ValidateAndReserveResponse.scope` and `seller_id`, the stored `scope` and `seller_id` of the voucher identified by the request `code`, whenever that voucher is known: for a new valid hold, for any rejection (expired, not yet active, below `min_spend`, quota exhausted, not valid for this seller) and for an idempotent replay (the voucher of the stored hold, including a replay of a released hold). The values SHALL come from the stored voucher and never from the request. A PLATFORM voucher SHALL have an empty `seller_id`. When no voucher is known (empty `reservation_id`, empty code, unknown code, or a replayed hold whose voucher no longer exists) the response SHALL carry `VOUCHER_SCOPE_UNSPECIFIED` and an empty `seller_id`. `valid`, `reason`, `discount_amount` and `voucher_id` SHALL be exactly what they were before this change.
+`VoucherService.ValidateAndReserve` SHALL return, in `ValidateAndReserveResponse.scope` and `seller_id`, the stored `scope` and `seller_id` of the voucher identified by the request `code`, whenever that voucher is known: for a new valid hold, for any rejection (expired, not yet active, below `min_spend`, quota exhausted, not valid for this seller) and for an idempotent replay (the voucher of the stored hold, including a replay of a released hold). The values SHALL come from the stored voucher and never from the request. A PLATFORM voucher SHALL have an empty `seller_id`. When no voucher is known (empty code, unknown code, or a replayed hold whose voucher no longer exists) the response SHALL carry `VOUCHER_SCOPE_UNSPECIFIED` and an empty `seller_id`. A refusal SHALL carry its `VoucherRefusal` in `refusal` and leave `reason` empty. A reserve without a `reservation_id` SHALL be an error and not a refusal.
 
 #### Scenario: Shop voucher reports SHOP scope and its seller
 - **WHEN** the order service reserves a valid shop voucher owned by seller S1 with `seller_id` S1 and a `cart_subtotal` at or above its `min_spend`
@@ -26,28 +26,33 @@ Voucher scope (shop or platform) and owning shop reported by voucher validation 
 
 #### Scenario: Platform voucher min spend is checked on the subtotal sent
 - **WHEN** the order service reserves a platform voucher with `min_spend` 500000 and `cart_subtotal` 500000, then another platform voucher reservation id for the same code with `cart_subtotal` 499999
-- **THEN** the first response is `valid=true` and the second is `valid=false` with reason "order subtotal below minimum spend", and both report `scope=VOUCHER_SCOPE_PLATFORM`
+- **THEN** the first response is `valid=true` and the second is `valid=false` with refusal `VOUCHER_REFUSAL_BELOW_MIN_SPEND`, and both report `scope=VOUCHER_SCOPE_PLATFORM`
 - **VERIFIED BY**: `promotion` `internal/voucher` `TestValidateAndReservePlatformMinSpendBoundary`; `contexts/growth/promotion/internal/voucher/voucher_test.go` `TestValidateAndReservePlatformMinSpendBoundary`
 
 #### Scenario: A shop voucher for another seller is refused and still reports its shop
 - **WHEN** the order service reserves a shop voucher owned by seller S1 with `seller_id` S2
-- **THEN** the response has `valid=false`, reason "voucher not valid for this seller", `scope=VOUCHER_SCOPE_SHOP`, `seller_id=S1`, and no hold exists
+- **THEN** the response has `valid=false`, refusal `VOUCHER_REFUSAL_WRONG_SELLER`, `scope=VOUCHER_SCOPE_SHOP`, `seller_id=S1`, and no hold exists
 - **VERIFIED BY**: `promotion` `internal/voucher` `TestValidateAndReserveWrongSellerReportsOwnerScope`; `contexts/growth/promotion/internal/voucher/voucher_test.go` `TestValidateAndReserveWrongSellerReportsOwnerScope`, `contexts/growth/promotion/internal/rpc/voucher_scope_test.go` `TestValidateAndReserveHandlerEchoesScopeOnRejection`
 
 #### Scenario: A shop voucher without a seller id is refused
 - **WHEN** the order service reserves a shop voucher owned by seller S1 with an empty `seller_id`
-- **THEN** the response has `valid=false`, reason "voucher not valid for this seller", `scope=VOUCHER_SCOPE_SHOP` and no hold exists
+- **THEN** the response has `valid=false`, refusal `VOUCHER_REFUSAL_WRONG_SELLER`, `scope=VOUCHER_SCOPE_SHOP` and no hold exists
 - **VERIFIED BY**: `promotion` `internal/voucher` `TestValidateAndReserveShopVoucherRequiresSeller`
 
 #### Scenario: A rejected voucher still reports its scope
 - **WHEN** the order service reserves an expired platform voucher, then a shop voucher whose quota is exhausted
-- **THEN** both responses have `valid=false` with the existing reasons ("voucher expired", "voucher quota exhausted"), the first reports `scope=VOUCHER_SCOPE_PLATFORM` and the second `scope=VOUCHER_SCOPE_SHOP` with its seller
+- **THEN** both responses have `valid=false` with the refusals `VOUCHER_REFUSAL_EXPIRED` and `VOUCHER_REFUSAL_QUOTA_EXHAUSTED`, the first reports `scope=VOUCHER_SCOPE_PLATFORM` and the second `scope=VOUCHER_SCOPE_SHOP` with its seller
 - **VERIFIED BY**: `promotion` `internal/voucher` `TestValidateAndReserveRejectionsReportScope`
 
 #### Scenario: An unknown code reports no scope
 - **WHEN** the order service reserves a code that does not exist, then an empty code
-- **THEN** both responses have `valid=false` ("voucher code not found", "voucher code is required"), `scope=VOUCHER_SCOPE_UNSPECIFIED` and an empty `seller_id`
+- **THEN** both responses have `valid=false` (`VOUCHER_REFUSAL_CODE_NOT_FOUND`, `VOUCHER_REFUSAL_CODE_REQUIRED`), `scope=VOUCHER_SCOPE_UNSPECIFIED` and an empty `seller_id`
 - **VERIFIED BY**: `promotion` `internal/voucher` `TestValidateAndReserveUnknownCodeNoScope`; `contexts/growth/promotion/internal/voucher/voucher_test.go` `TestValidateAndReserveUnknownCodeNoScope`
+
+#### Scenario: A reserve without a reservation id is an error
+- **WHEN** `ValidateAndReserve` of the voucher service runs with an empty or blank reservation id
+- **THEN** it returns an error, no refusal, and creates no hold
+- **VERIFIED BY**: `contexts/growth/promotion/internal/voucher/voucher_refusal_test.go` `TestAHoldWithoutAReservationIDIsAnError`
 
 #### Scenario: Replay reports the stored voucher's scope
 - **WHEN** a hold exists for reservation id "r1" on shop voucher V of seller S1, and the order service reserves "r1" again with a different code, `seller_id` and `cart_subtotal`
@@ -56,7 +61,7 @@ Voucher scope (shop or platform) and owning shop reported by voucher validation 
 
 #### Scenario: Replay of a released hold reports the scope
 - **WHEN** the hold for "r1" on platform voucher P was released and the order service reserves "r1" again
-- **THEN** the response is `valid=false` with reason "reservation already released", `scope=VOUCHER_SCOPE_PLATFORM` and an empty `seller_id`
+- **THEN** the response is `valid=false` with refusal `VOUCHER_REFUSAL_RESERVATION_RELEASED`, `scope=VOUCHER_SCOPE_PLATFORM` and an empty `seller_id`
 - **VERIFIED BY**: `promotion` `internal/voucher` `TestValidateAndReserveReleasedReplayReportsScope`
 
 #### Scenario: Replay whose voucher is gone keeps its stored outcome

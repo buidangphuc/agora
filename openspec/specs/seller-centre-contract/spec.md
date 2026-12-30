@@ -116,20 +116,6 @@ Defines the additive wire contract of the seller-centre initiative: the seller-s
 - **THEN** the bytes equal those of the previous schema, and a request with two statuses and `query` of 100 characters round-trips equal
 - **VERIFIED BY**: `contracts/platform/listing/v1/sellercentre_compat_test.go` `TestSellerCentre_EmptyFilterRequestKeepsTheOldWireForm`
 
-### Requirement: Storefront validation rules are documented in the contract
-
-The comments of `Storefront` and `UpsertStorefrontRequest` in `platform/listing/v1/listing.proto` SHALL state: `tagline` is at most 120 runes with no control characters; `banner_url` is an object URL from the listing-images bucket obtained through `GetImageUploadUrl`, or empty; `featured_listing_ids` holds at most 6 ids, unique, owned by the caller and existing, otherwise `INVALID_ARGUMENT` and nothing is saved; `theme` is one of `default`, `dark`, `festive`; the request carries the full storefront. No field, number or type of `Storefront` SHALL change.
-
-#### Scenario: Seller centre contract: Storefront fields are unchanged
-- **WHEN** the descriptor test reads `Storefront`
-- **THEN** fields 1 to 7 (`seller_id`, `slug`, `banner_url`, `tagline`, `featured_listing_ids`, `theme`, `display_name`) keep their names, numbers and types and no field 8 or higher exists
-- **VERIFIED BY**: `contracts/platform/listing/v1/sellercentre_compat_test.go` `TestSellerCentre_StorefrontFieldsAreUnchanged`
-
-#### Scenario: Seller centre contract: Storefront rules are documented
-- **WHEN** a reader opens the comments to learn which storefront input is invalid
-- **THEN** they contain "120", "control", "listing-images", "GetImageUploadUrl", "6", "unique", "owned by the caller", `INVALID_ARGUMENT`, "nothing is saved", `default`, `dark` and `festive`
-- **VERIFIED BY**: `contracts/platform/listing/v1/sellercentre_compat_test.go` `TestSellerCentre_StorefrontRulesAreDocumented`
-
 ### Requirement: The change is backward compatible and generated
 
 The proto change SHALL be additive: `buf lint` and `buf breaking` SHALL pass against the base commit and a wire-breaking edit SHALL fail it. `make contract-proto` SHALL produce Go, Python, JVM and TS outputs that expose every new RPC and message.

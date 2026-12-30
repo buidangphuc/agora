@@ -7,18 +7,17 @@ Defines how the buyer shop page `/shop/[id]` renders the seller's featured listi
 
 ### Requirement: Featured listings on the shop page
 
-`/shop/[id]` SHALL show a "Sản phẩm nổi bật" block above the product grid, listing the storefront's
-`featured_listing_ids` in stored order, at most 6, each rendered as a listing card. An id SHALL be skipped silently
+`/shop/[id]` SHALL show a "Sản phẩm nổi bật" block above the product grid, listing the ids that
+`ListFeaturedListings` returns for the shop, in stored order, at most 6, each rendered as a listing card. An id SHALL be skipped silently
 when its listing is not found, not published, or not owned by this shop. The block SHALL be absent when no item
 remains. Featured listings SHALL NOT be repeated in the "Sản phẩm của shop" grid.
 
 #### Scenario: Featured listings appear first in the chosen order
 
-- **WHEN** a visitor opens `/shop/{id}` of a shop whose storefront features published listings B, A, C (in that order)
+- **WHEN** a visitor opens `/shop/{id}` of a shop that features published listings B, A, C (in that order)
 - **THEN** the block `featured-listings` contains exactly the cards B, A, C in that order, and the main grid
   contains none of them
-
-- **VERIFIED BY**: `apps/buyer/src/features/shop/ShopStorefrontView.test.tsx` `[Featured listings appear first in the chosen order] block lists 3,1 in stored order and the grid excludes them`, `apps/buyer/src/app/(shop)/shop/[id]/page.test.tsx` `[Featured listings appear first in the chosen order] fetches only featured ids missing from the shop listing`, `contexts/catalog/listing/internal/listing/storefront_test.go` `TestUpsertSixFeaturedSavedInOrder`, `apps/buyer/src/lib/gateway/listings.contract.test.ts` `getStorefront maps featured ids in order`, `contexts/catalog/listing/internal/store/storefront_content_pg_test.go` `TestPostgresStorefrontKeepsBannerAndFeaturedOrder`
+- **VERIFIED BY**: `apps/buyer/src/features/shop/ShopStorefrontView.test.tsx` `[Featured listings appear first in the chosen order] block lists 3,1 in stored order and the grid excludes them`, `apps/buyer/src/app/(shop)/shop/[id]/page.test.tsx` `[Featured listings appear first in the chosen order] fetches only featured ids missing from the shop listing`, `contexts/catalog/listing/internal/rpc/featured_test.go` `TestFeaturedProductsAreSetAndRead`, `apps/buyer/src/lib/gateway/listings.contract.test.ts` `listFeaturedListings keeps the order of the ids`
 
 #### Scenario: A listing unpublished after being featured is skipped
 
@@ -30,7 +29,7 @@ remains. Featured listings SHALL NOT be repeated in the "Sản phẩm của shop
 
 #### Scenario: A featured id of another shop is not shown
 
-- **WHEN** the stored storefront lists a published listing owned by a different seller
+- **WHEN** the featured ids of the shop name a published listing owned by a different seller
 - **THEN** THE SYSTEM SHALL NOT render that listing in the `featured-listings` block of this shop
 
 - **VERIFIED BY**: `apps/buyer/src/features/shop/domain/featured.test.ts` `drops a listing owned by another seller`
@@ -44,27 +43,25 @@ remains. Featured listings SHALL NOT be repeated in the "Sản phẩm của shop
 
 #### Scenario: At most 6 featured listings are shown
 
-- **WHEN** the stored storefront holds 8 valid featured ids
+- **WHEN** the shop holds 8 valid featured ids
 - **THEN** the `featured-listings` block shows exactly the first 6, and duplicated ids show once
 
 - **VERIFIED BY**: `apps/buyer/src/features/shop/domain/featured.test.ts` `caps at 6 and dedupes`
 
 #### Scenario: A storefront outage does not break the page
-
-- **WHEN** `GetStorefront` fails for the shop
-- **THEN** THE SYSTEM SHALL still render the page with the product grid, no featured block and the default theme
-
-- **VERIFIED BY**: `apps/buyer/src/features/shop/ShopStorefrontView.test.tsx` `renders without a storefront`
+- **WHEN** the seller has no shop, or the featured products cannot be read
+- **THEN** THE SYSTEM SHALL still render the page with the product grid, no featured block and the default theme for a seller without a shop
+- **VERIFIED BY**: `apps/buyer/src/features/shop/ShopStorefrontView.test.tsx` `renders without a storefront`, `apps/buyer/src/app/(shop)/shop/[id]/page.test.tsx` `[A storefront outage does not break the page] makes no featured fetch without a shop`
 
 ### Requirement: The shop page applies the storefront theme
 
-The hero header of `/shop/[id]` SHALL apply the storefront `theme`: `default`, `dark` or `festive` each select a
+The hero header of `/shop/[id]` SHALL apply the `theme` of the shop from `shop`: `default`, `dark` or `festive` each select a
 header colour and an accent colour; an empty or unknown key SHALL render as `default`. The theme SHALL change
 nothing else on the page, and the hero card SHALL expose the resolved key as `data-theme`.
 
 #### Scenario: A themed shop renders its theme
 
-- **WHEN** a visitor opens `/shop/{id}` of a shop whose storefront theme is `festive`
+- **WHEN** a visitor opens `/shop/{id}` of a shop whose theme is `festive`
 - **THEN** the `shop-header-card` has `data-theme="festive"` and its computed header background colour differs from
   the one of a `default` shop, while the product grid markup is unchanged
 
@@ -72,7 +69,7 @@ nothing else on the page, and the hero card SHALL expose the resolved key as `da
 
 #### Scenario: An unknown theme key falls back to default
 
-- **WHEN** the stored theme key is empty or not one of `default`, `dark`, `festive`
+- **WHEN** the theme of the shop is unspecified, or the key is empty or not one of `default`, `dark`, `festive`
 - **THEN** THE SYSTEM SHALL render `data-theme="default"` and never place the raw key in a class or style
 
 - **VERIFIED BY**: `apps/buyer/src/features/shop/domain/shopTheme.test.ts` `unknown key resolves to default`

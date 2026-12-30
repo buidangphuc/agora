@@ -10,7 +10,7 @@ from `analytics`.
 
 `GetSellerFunnel`, `GetRevenueBreakdown` and `GetDemandForecast` SHALL require an
 authenticated principal and SHALL serve a request only when the principal is a user whose
-id equals the requested `seller_id`, or carries the `admin` scope. An anonymous caller
+id equals the requested `seller_id`, or carries the permission `insight.view`. An anonymous caller
 SHALL get `Unauthenticated`; any other caller SHALL get `PermissionDenied` with no data.
 The check SHALL be enforced in `analytics` (the data owner) using the
 gateway-forwarded principal; the gateway stays a plain forwarder.
@@ -35,6 +35,6 @@ gateway-forwarded principal; the gateway stays a plain forwarder.
 
 #### Scenario: An admin can read any seller
 
-- **WHEN** a principal with the `admin` scope requests `GetSellerFunnel` for any seller
+- **WHEN** a principal with the permission `insight.view` requests `GetSellerFunnel` for any seller
 - **THEN** the funnel is returned
 - **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/handler_test.go` `TestAdminReadsAnySeller`

@@ -81,10 +81,10 @@ When both `created_after` and `created_before` are set and `created_before` is e
 
 ### Requirement: Filtered queries stay admin only
 
-`QueryAuditLog` SHALL return `Unauthenticated` for a missing or anonymous principal and `PermissionDenied` for any principal without the `admin` scope, whatever filters are set. The gateway SHALL keep `QueryAuditLog` admin-gated and `WriteAuditEvent` unrouted, and SHALL forward the new fields unchanged.
+`QueryAuditLog` SHALL return `Unauthenticated` for a missing or anonymous principal and `PermissionDenied` for any principal without the permission `audit.view`, whatever filters are set. The gateway SHALL keep `QueryAuditLog` admin-gated and `WriteAuditEvent` unrouted, and SHALL forward the new fields unchanged.
 
 #### Scenario: Non-admin cannot query with filters
-- **WHEN** a seller (no admin scope) queries through the gateway with target_type "order" and target_id "o-1"
+- **WHEN** a seller (no `audit.view`) queries through the gateway with target_type "order" and target_id "o-1"
 - **THEN** the gateway answers HTTP 403 and no event is returned
 - **VERIFIED BY**: `contexts/audit/audit/internal/rpc/audit_test.go` `TestQueryAuditLogAdminOnlyWithFilters`
 
@@ -99,7 +99,7 @@ When both `created_after` and `created_before` are set and `created_before` is e
 - **VERIFIED BY**: `audit` `internal/rpc` `TestQueryAuditLogUnauthenticated`
 
 #### Scenario: Handler denies a non-admin before reading filters
-- **WHEN** a user principal without `admin` calls the `audit` handler with any filter
+- **WHEN** a user principal without `audit.view` calls the `audit` handler with any filter
 - **THEN** the call fails with PermissionDenied and the repository is not called
 - **VERIFIED BY**: `audit` `internal/rpc` `TestQueryAuditLogAdminOnly`
 

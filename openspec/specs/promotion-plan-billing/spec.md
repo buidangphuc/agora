@@ -29,12 +29,12 @@ Defines paid seller plans in promotion: integer VND prices per 30-day term, char
 When a seller subscribes to a plan whose tier is higher than the seller's current plan (FREE when none), the system SHALL call `PaymentService.ChargeSellerFee` with the seller's id, the full new-plan price read from the catalog, `kind` SUBSCRIPTION and `reference_id` `sub:<subscription_id>:<period_seq+1>:<plan_id>`, and only after success SHALL activate the plan with `current_period_start` = now, `current_period_end` = now + `term_days`, `auto_renew` true and no pending plan. The charge SHALL be preceded by a committed charge attempt as defined in "A plan charge is recorded before it is sent". The seller id SHALL come only from the authenticated principal.
 
 #### Scenario: FREE seller subscribes to PRO
-- **WHEN** a FREE seller whose withdrawable balance is 500000 calls `Subscribe(plan_pro)`
+- **WHEN** a FREE seller whose wallet balance is 500000 calls `Subscribe(plan_pro)`
 - **THEN** exactly one `ChargeSellerFee` for amount 199000 is made, the response subscription is ACTIVE with `current_period_end` 30 days after now and `auto_renew` true, and `GetEntitlements` returns tier PRO
 - **VERIFIED BY**: `promotion` `internal/subscription` `TestSubscribeUpgradeChargesAndActivates`
 
 #### Scenario: Insufficient withdrawable balance is rejected
-- **WHEN** a FREE seller whose withdrawable balance is 100000 calls `Subscribe(plan_pro)` and `payment` answers FAILED_PRECONDITION
+- **WHEN** a FREE seller whose wallet balance is 100000 calls `Subscribe(plan_pro)` and `payment` answers FAILED_PRECONDITION
 - **THEN** `Subscribe` returns FAILED_PRECONDITION, the seller stays FREE and no subscription row is ACTIVE
 - **VERIFIED BY**: `promotion` `internal/subscription` `TestSubscribeInsufficientBalanceChangesNothing`
 
@@ -133,7 +133,7 @@ When a seller subscribes to a lower-tier plan the system SHALL charge nothing, k
 
 ### Requirement: The renewal sweep renews, defers or lapses due subscriptions
 
-For each ACTIVE subscription with `current_period_end` <= now the sweeper SHALL, under `FOR UPDATE SKIP LOCKED`: set the seller to FREE with status `cancelled` when `auto_renew` is false; otherwise charge the target plan (pending plan if set, else the current plan) once per period with key `sub:<id>:<period_seq+1>:<plan_id>` and start a new term at the renewal instant; lapse to FREE with status `expired` when the target is FREE or the charge returns FAILED_PRECONDITION. Before any of these the sweeper SHALL resolve an open charge attempt as defined in "A plan charge is recorded before it is sent". A transient charge or lookup error SHALL leave the plan, status, period and `period_seq` unchanged until `SUBSCRIPTION_RENEWAL_RETRY_WINDOW` after the period end, then lapse to FREE and keep the charge attempt.
+For each ACTIVE subscription with `current_period_end` <= now the sweeper SHALL, under `FOR UPDATE SKIP LOCKED`: set the seller to FREE with status `cancelled` when `auto_renew` is false; otherwise charge the target plan (pending plan if set, else the current plan) once per period with key `sub:<id>:<period_seq+1>:<plan_id>` and start a new term at the renewal instant; lapse to FREE with status `expired` when the target is FREE or the charge returns FAILED_PRECONDITION. Before any of these the sweeper SHALL resolve an open charge attempt as defined in "A plan charge is recorded before it is sent". The sweeper SHALL read the account status of the seller under the seller lock, once when it prepares a charge and once more before it sends it. WHEN the account is banned and no earlier charge of the period was booked, THE SYSTEM SHALL charge nothing and SHALL lapse the seller to FREE with status `cancelled`. WHEN the account is suspended and the suspension has not reached its end, THE SYSTEM SHALL charge nothing and SHALL leave the subscription unchanged; the retry window SHALL NOT end it. A transient charge or lookup error SHALL leave the plan, status, period and `period_seq` unchanged until `SUBSCRIPTION_RENEWAL_RETRY_WINDOW` after the period end, then lapse to FREE and keep the charge attempt.
 
 #### Scenario: Auto-renew charges one fee per period
 - **WHEN** a PRO seller with `auto_renew` true and a funded wallet reaches `current_period_end` and the sweep runs twice
@@ -170,6 +170,26 @@ For each ACTIVE subscription with `current_period_end` <= now the sweeper SHALL,
 - **THEN** one SUBSCRIPTION_FEE entry exists for the period
 - **VERIFIED BY**: `promotion` `internal/consumer` `TestSweepConcurrentSweepersSingleCharge`
 
+#### Scenario: Account status: A banned seller is not charged
+- **WHEN** the period of a PRO seller with `auto_renew` true ends, the account is banned and the sweep runs
+- **THEN** no charge is sent, the plan is FREE and the stored status is `cancelled`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/consumer/renewal_account_status_test.go` `TestSweepDoesNotChargeABannedSeller`
+
+#### Scenario: Account status: A suspended seller waits
+- **WHEN** the period of a PRO seller ends during a suspension, the sweep runs past the retry window, the suspension ends and the sweep runs again
+- **THEN** no charge is sent during the suspension and the row is unchanged, and afterwards exactly one fee is charged
+- **VERIFIED BY**: `contexts/growth/promotion/internal/consumer/renewal_account_status_test.go` `TestSweepWaitsForASuspendedSeller`
+
+#### Scenario: Account status: A ban between preparing and charging
+- **WHEN** the ban is stored after the charge attempt was recorded and before it is sent
+- **THEN** no charge is sent, the attempt is cleared and the plan is FREE
+- **VERIFIED BY**: `contexts/growth/promotion/internal/consumer/renewal_account_status_test.go` `TestABanBetweenPrepareAndSettleIsNotCharged`
+
+#### Scenario: Account status: A fee that was already booked still starts its term
+- **WHEN** the fee of the period was booked at `payment` before the ban and the sweep runs after it
+- **THEN** the term starts and no second fee is charged
+- **VERIFIED BY**: `contexts/growth/promotion/internal/consumer/renewal_account_status_test.go` `TestABookedFeeStartsItsTermAfterABan`
+
 ### Requirement: The payment upstream is required configuration
 
 `promotion` SHALL read `UPSTREAM_PAYMENT_ADDR` and `UPSTREAM_PAYMENT_TIMEOUT` (default 2s, must be > 0) and `SUBSCRIPTION_RENEWAL_RETRY_WINDOW` (default 1h, must be > 0) and SHALL refuse to start when the address is blank or a duration is not positive. No `*_ENABLED` flag SHALL exist.
@@ -189,14 +209,14 @@ For each ACTIVE subscription with `current_period_end` <= now the sweeper SHALL,
 The stack SHALL charge a real wallet through `payment` for a plan subscribed through `gateway`, and SHALL reflect upgrade, cancel and lapse in `GetMySubscription` and in the seller wallet ledger.
 
 #### Scenario: Seller upgrades to PRO and the wallet is debited
-- **WHEN** a seller with a withdrawable balance of at least 199000 calls `Subscribe(plan_pro)` through the gateway
+- **WHEN** a seller with a wallet balance of at least 199000 calls `Subscribe(plan_pro)` through the gateway
 - **THEN** `GetMySubscription` shows PRO ACTIVE with a period end 30 days ahead and the wallet shows one SUBSCRIPTION_FEE of -199000
 - **VERIFIED BY**: `e2e/tests/e2e/features/seller/seller_plans.feature` `Paying subscription end to end`; `contexts/growth/promotion/internal/subscription/billing_test.go` `TestSubscribeUpgradeChargesAndActivates`
 
 #### Scenario: Seller without funds cannot upgrade
 - **WHEN** a seller with a zero wallet calls `Subscribe(plan_pro)` through the gateway
 - **THEN** the call fails with FAILED_PRECONDITION and `GetMySubscription` is still empty
-- **VERIFIED BY**: `edge/gateway/internal/edge/sanitize_test.go` `TestUpstreamErrorMessagesAreSanitisedAtTheEdge`; `contexts/growth/promotion/internal/rpc/subscription_billing_test.go` `TestSubscribeMapsPaymentFailures`; `contexts/payment/payment/internal/rpc/seller_fee_test.go` `TestChargeSellerFeeWithdrawable`
+- **VERIFIED BY**: `edge/gateway/internal/edge/sanitize_test.go` `TestUpstreamErrorMessagesAreSanitisedAtTheEdge`; `contexts/growth/promotion/internal/rpc/subscription_billing_test.go` `TestSubscribeMapsPaymentFailures`; `contexts/payment/payment/internal/rpc/seller_fee_test.go` `TestChargeSellerFee`
 
 #### Scenario: Cancelled plan lapses at period end
 - **WHEN** a PRO seller cancels and the period end is brought forward by the test hook of the stack and the sweep runs
@@ -323,3 +343,22 @@ When an open attempt for the next period differs from the wanted charge (another
 - **WHEN** the PRO renewal fee was booked, every later attempt failed until the seller lapsed, and the seller calls `Subscribe(plan_premium)`
 - **THEN** the paid PRO term is ACTIVE and no second fee is charged
 - **VERIFIED BY**: `promotion` `internal/consumer` `TestSubscribeOtherPlanAfterLapsedPaidRenewalResumesIt`
+
+### Requirement: promotion knows the account status of a user
+
+`promotion` SHALL consume `UserStatusChanged` from `identity.events` in the group `promotion.account-status`, from the beginning of the topic, with the dead-letter topic `identity.events.promotion-status.dlq`, and SHALL store status, end and `changed_at` per user in `promotion_account_status`, under the seller lock of the renewal. An event whose `changed_at` is not newer than the stored one SHALL change nothing. A status `active` or `restricted` SHALL block neither a renewal nor an ad. An event without a user id or `changed_at` SHALL go to the dead-letter topic.
+
+#### Scenario: Account status: The newest event wins
+- **WHEN** a ban of 10:00 is consumed, then a suspension of 09:00, then the ban again
+- **THEN** the stored status is banned with the time 10:00
+- **VERIFIED BY**: `contexts/growth/promotion/internal/store/account_status_pg_test.go` `TestTheNewestAccountStatusWins`
+
+#### Scenario: Account status: A ban sent before the first start is applied
+- **WHEN** a ban is in the topic before the consumer group exists and the service starts
+- **THEN** the status is stored
+- **VERIFIED BY**: `contexts/growth/promotion/internal/app/account_status_kafka_test.go` `TestABanBeforeTheFirstStartIsApplied`
+
+#### Scenario: Account status: A malformed event is dead-lettered
+- **WHEN** a `UserStatusChanged` without a user id is consumed
+- **THEN** it is in `identity.events.promotion-status.dlq` and the next event is applied
+- **VERIFIED BY**: `contexts/growth/promotion/internal/consumer/account_status_test.go` `TestAMalformedStatusEventIsPermanent`

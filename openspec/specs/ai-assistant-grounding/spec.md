@@ -34,7 +34,7 @@ The system SHALL build the `ShoppingAssistant` product cards from `search` `Sear
 - **VERIFIED BY**: `contexts/ai/ai/tests/unit/test_assistant_grounding.py` `test_cards_capped_at_five`
 
 ### Requirement: Price ceiling in the message filters the search
-The system SHALL parse a maximum price from the buyer message ("dưới 500k", "không quá 1 triệu", "under 300000"), SHALL read a million amount followed by its thousands ("1tr2", "1 triệu 200 nghìn") and a grouped number of thousands ("1.500k") as one amount, SHALL NOT read another number beside the budget as part of it, and SHALL pass it as `max_price` in the search request, and every returned card SHALL have a price at or below it.
+The system SHALL parse a maximum price from the buyer message ("dưới 500k", "không quá 1 triệu", "under 300000"), SHALL read a million amount followed by its thousands ("1tr2", "1 triệu 200 nghìn", "1 triệu 200" at the end of the amount) or by "rưỡi" and a grouped number of thousands ("1.500k") as one amount, SHALL read a number without a unit as money only from 1,000 dong, SHALL NOT read another number beside the budget as part of it, and SHALL pass it as `max_price` in the search request, and every returned card SHALL have a price at or below it.
 
 #### Scenario: Budget phrase narrows the cards
 - **WHEN** a buyer asks "tai nghe dưới 500k" and the catalog holds matching listings priced 300000 and 800000
@@ -65,6 +65,21 @@ The system SHALL parse a maximum price from the buyer message ("dưới 500k", "
 - **WHEN** the messages "giày dưới 1tr size 42", "tivi dưới 10 triệu 4K" and "tai nghe model 1tr2" are parsed
 - **THEN** the parsed ceilings are 1000000, 10000000 and none
 - **VERIFIED BY**: `contexts/ai/ai/tests/unit/test_assistant_grounding.py` `test_a_number_beside_the_budget_is_not_read_as_money`
+
+#### Scenario: Half a million and bare thousands are read whole
+- **WHEN** the messages "dưới 1 triệu rưỡi", "dưới 1 triệu 200" and "dưới 1 triệu 200 cái" are parsed
+- **THEN** the parsed ceilings are 1500000, 1200000 and 1000000
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/test_assistant_grounding.py` `test_half_a_million_and_bare_thousands_are_read_whole`
+
+#### Scenario: A size after "dưới" is not a budget
+- **WHEN** the messages "giày size dưới 42", "giày size dưới 42 giá dưới 500k", "dưới 999" and "dưới 1000" are parsed
+- **THEN** the parsed ceilings are none, 500000, none and 1000
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/test_assistant_grounding.py` `test_a_bare_number_under_a_thousand_dong_is_not_a_budget`
+
+#### Scenario: A reply may write a price with "rưỡi"
+- **WHEN** a model reply names a card of 1500000 dong with the price "1 triệu rưỡi"
+- **THEN** the reply is kept
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/test_assistant_grounding.py` `test_a_reply_price_with_half_a_million_matches_the_card`
 
 ### Requirement: Reply cites only the returned cards
 The system SHALL write a reply in which every product title and price appears on one of the returned cards, with `ASSISTANT_BACKEND=mock` producing a deterministic template over the cards, and SHALL fall back to that template when an `llm_router` reply names a title or price that is not on a card.

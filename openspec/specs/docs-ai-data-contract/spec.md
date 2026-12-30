@@ -57,7 +57,7 @@ The analytics proto SHALL add `EVENT_TYPE_EXPERIMENT_EXPOSURE = 22` to `EventTyp
 - **VERIFIED BY**: `contracts/platform/analytics/v1/aidata_compat_test.go` "TestAiData_ForecastExistingFieldsUnchanged"
 
 ### Requirement: Admin report RPCs
-`AnalyticsQueryService` SHALL add `rpc GetRetentionCohorts(GetRetentionCohortsRequest) returns (GetRetentionCohortsResponse)`, `rpc GetExperimentReadout(GetExperimentReadoutRequest) returns (GetExperimentReadoutResponse)` and `rpc GetAiSurfaceReport(GetAiSurfaceReportRequest) returns (GetAiSurfaceReportResponse)`. Each rpc comment SHALL state admin-only (scope `admin`) and that the output is aggregate counts with no ids. The messages SHALL have the fields and numbers listed in the initiative spec: `GetRetentionCohortsRequest {from=1 Timestamp, weeks=2 uint32}`, `RetentionCohort {cohort_week=1 string, cohort_size=2 int64, d1=3, d7=4, d30=5 double, weekly_active=6 repeated double, repeat_purchase_30d=7 double}`, `GetRetentionCohortsResponse {cohorts=1 repeated}`, `GetExperimentReadoutRequest {flag=1 string, from=2, to=3 Timestamp}`, `ExperimentVariantRow {variant=1 string, exposed=2 int64, converted=3 int64, rate=4, ci_low=5, ci_high=6 double}`, `GetExperimentReadoutResponse {variants=1 repeated, window_days=2 uint32}`, `GetAiSurfaceReportRequest {from=1, to=2 Timestamp}`, `AiSurfaceRow {surface=1, model_version=2 string, shown=3, accepted=4, edited=5, dismissed=6 int64}`, `GetAiSurfaceReportResponse {rows=1 repeated}`.
+`AnalyticsQueryService` SHALL add `rpc GetRetentionCohorts(GetRetentionCohortsRequest) returns (GetRetentionCohortsResponse)`, `rpc GetExperimentReadout(GetExperimentReadoutRequest) returns (GetExperimentReadoutResponse)` and `rpc GetAiSurfaceReport(GetAiSurfaceReportRequest) returns (GetAiSurfaceReportResponse)`. Each rpc comment SHALL state admin-only (permission `insight.view`) and that the output is aggregate counts with no ids. The messages SHALL have the fields and numbers listed in the initiative spec: `GetRetentionCohortsRequest {from=1 Timestamp, weeks=2 uint32}`, `RetentionCohort {cohort_week=1 string, cohort_size=2 int64, d1=3, d7=4, d30=5 double, weekly_active=6 repeated double, repeat_purchase_30d=7 double}`, `GetRetentionCohortsResponse {cohorts=1 repeated}`, `GetExperimentReadoutRequest {flag=1 string, from=2, to=3 Timestamp}`, `ExperimentVariantRow {variant=1 string, exposed=2 int64, converted=3 int64, rate=4, ci_low=5, ci_high=6 double}`, `GetExperimentReadoutResponse {variants=1 repeated, window_days=2 uint32}`, `GetAiSurfaceReportRequest {from=1, to=2 Timestamp}`, `AiSurfaceRow {surface=1, model_version=2 string, shown=3, accepted=4, edited=5, dismissed=6 int64}`, `GetAiSurfaceReportResponse {rows=1 repeated}`.
 
 #### Scenario: Three RPCs present with their message types
 - **WHEN** the descriptor of `AnalyticsQueryService` is inspected
@@ -76,7 +76,7 @@ The analytics proto SHALL add `EVENT_TYPE_EXPERIMENT_EXPOSURE = 22` to `EventTyp
 
 #### Scenario: Admin-only and aggregate-only are documented
 - **WHEN** the comments on the three rpcs are read
-- **THEN** each contains `scope "admin"` and states that no ids or per-user data are returned
+- **THEN** each contains `permission `insight.view`` and states that no ids or per-user data are returned
 - **VERIFIED BY**: `contracts/platform/analytics/v1/aidata_compat_test.go` "TestAiData_ReportRpcsDocumentedAdminOnly"
 
 #### Scenario: Window and interval semantics are documented

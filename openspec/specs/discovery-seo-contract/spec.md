@@ -164,7 +164,7 @@ The engagement events proto SHALL define `message ListingRatingChanged` with `st
 - **VERIFIED BY**: `contracts/platform/recommendation/v1/discovery_compat_test.go` "TestDiscovery_ContextCapDocumented"
 
 ### Requirement: Search performance query
-The analytics proto SHALL add `rpc GetSearchPerformance(GetSearchPerformanceRequest) returns (GetSearchPerformanceResponse)` to `AnalyticsQueryService`, mirroring `GetRecommendationPerformance`. `GetSearchPerformanceRequest` SHALL have `uint32 window_hours = 1` (1 to 168, 0 means 24). `GetSearchPerformanceResponse` SHALL have `repeated RecommendationPerformanceRow rows = 1`, `uint32 window_hours = 2` (the effective window) and `uint32 attribution_window_hours = 3`, with the comments stating that every row has `placement_id = search_results`, that the call is admin-only (scope "admin") and that it carries no per-user data. The gateway SHALL route it with the admin scope exactly as `GetRecommendationPerformance`.
+The analytics proto SHALL add `rpc GetSearchPerformance(GetSearchPerformanceRequest) returns (GetSearchPerformanceResponse)` to `AnalyticsQueryService`, mirroring `GetRecommendationPerformance`. `GetSearchPerformanceRequest` SHALL have `uint32 window_hours = 1` (1 to 168, 0 means 24). `GetSearchPerformanceResponse` SHALL have `repeated RecommendationPerformanceRow rows = 1`, `uint32 window_hours = 2` (the effective window) and `uint32 attribution_window_hours = 3`, with the comments stating that every row has `placement_id = search_results`, that the call is admin-only (permission `insight.view`) and that it carries no per-user data. The gateway SHALL route it with `insight.view` exactly as `GetRecommendationPerformance`.
 
 #### Scenario: RPC and messages present
 - **WHEN** the descriptors of `AnalyticsQueryService` and the two new messages are inspected
@@ -173,12 +173,12 @@ The analytics proto SHALL add `rpc GetSearchPerformance(GetSearchPerformanceRequ
 
 #### Scenario: Window and admin semantics are documented
 - **WHEN** the comments on the RPC and on `window_hours` are read
-- **THEN** they contain the texts `Admin-only (scope "admin")`, `search_results`, `0 = 24`, `1..168` and `values above 168 are rejected with INVALID_ARGUMENT`
+- **THEN** they contain the texts `Admin-only (permission `insight.view`)`, `search_results`, `0 = 24`, `1..168` and `values above 168 are rejected with INVALID_ARGUMENT`
 - **VERIFIED BY**: `contracts/platform/analytics/v1/discovery_compat_test.go` "TestDiscovery_GetSearchPerformanceDocumented"
 
 #### Scenario: Non-admin caller is denied at the gateway
-- **WHEN** an anonymous client, a logged-in buyer without the admin scope, and an admin caller each call `GetSearchPerformance` through the gateway policy check
-- **THEN** the anonymous call is rejected as unauthenticated, the buyer call as permission denied, and the admin caller passes the policy check (scope admin)
+- **WHEN** an anonymous client, a logged-in buyer without `insight.view`, and an admin caller each call `GetSearchPerformance` through the gateway policy check
+- **THEN** the anonymous call is rejected as unauthenticated, the buyer call as permission denied, and the admin caller passes the policy check (`insight.view`)
 - **VERIFIED BY**: `edge/gateway/internal/edge/policy_test.go` "TestPolicy_GetSearchPerformanceAdminOnly"
 
 #### Scenario: Admin procedure set includes the new RPC

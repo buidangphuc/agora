@@ -10,8 +10,8 @@ Data flow, gateway calls and business rules are unchanged.
 ### Requirement: Cart is a server-rendered page grouped by shop
 
 `/cart` SHALL render as a server component. Items SHALL be grouped by `sellerId` into one `Card` per shop.
-Each group SHALL contain: a shop header (the real shop display name, falling back to "Shop #" followed by the first 6 characters of the
-`sellerId` only when the name is empty, and a link to `/shop/<sellerId>`); one row per item with
+Each group SHALL contain: a shop header (the name of the shop from `shop`, falling back to "Shop #" followed by the first 6 characters of the
+`sellerId` only when the name is empty, and a link to `/shop/<shop id>`, or with the owner id when there is no shop); one row per item with
 `Image` (`aspect-square`, `getImageUrl()` with fallback), title, variant name, unit `PriceTag`,
 `QuantityPicker` (min 1), line total and a remove control; and a voucher selector row that opens
 `VoucherModal`. The page header SHALL show a `Breadcrumb` (Trang chủ > Giỏ hàng) on desktop and a "Xóa tất
@@ -27,13 +27,13 @@ cả" button. A sticky `OrderSummary` SHALL show subtotal, and a primary "Mua h�
 
 #### Scenario: Shop header shows the real shop name
 
-- **WHEN** the cart has an item from a shop whose display name is "Cửa hàng Hoa Mai"
-- **THEN** that shop's group header shows "Cửa hàng Hoa Mai" linking to `/shop/<sellerId>` and not "Shop #"
+- **WHEN** the cart has an item from a shop named "Cửa hàng Hoa Mai"
+- **THEN** that shop's group header shows "Cửa hàng Hoa Mai" linking to `/shop/<shop id>` and not "Shop #"
 - **VERIFIED BY**: `apps/buyer/src/features/cart/CartGroups.test.tsx` `shows the real shop name linking to /shop/<sellerId>`, `apps/buyer/src/lib/gateway/cart.test.ts` `two sellers -> exactly one batch call and each item gets its name`
 
 #### Scenario: Empty shop name falls back to the short id
 
-- **WHEN** a shop's display name is empty
+- **WHEN** a seller has no shop or its name is empty
 - **THEN** its group header shows "Shop #" followed by the first 6 characters of the `sellerId`
 - **VERIFIED BY**: `apps/buyer/src/features/cart/CartGroups.test.tsx` `falls back to Shop #<6 chars> only for an empty name`
 
@@ -99,7 +99,7 @@ The voucher selector SHALL open a `Modal` containing a code `Input` inside a `Fo
 `Button`, the sellers' available vouchers (from the existing voucher read) as selectable `Radio` cards, and
 an `Empty` state when there are none. Applying SHALL call `previewVoucherAction(code, subtotal, sellerId)`;
 the discount SHALL come from that response and SHALL never be computed in the browser. An invalid code SHALL
-show the reason in the `FormItem` error and an error toast and SHALL leave any previously applied voucher
+show the Vietnamese text of the refusal in the `FormItem` error and an error toast and SHALL leave any previously applied voucher
 unchanged. An applied voucher SHALL show as a `Tag` with a remove control.
 
 #### Scenario: Valid code applies a discount
@@ -113,9 +113,16 @@ unchanged. An applied voucher SHALL show as a `Tag` with a remove control.
 #### Scenario: Invalid code is rejected with a reason
 
 - **WHEN** the buyer enters "BOGUS-NOPE-999" and presses "Áp dụng"
-- **THEN** the `FormItem` shows the reason returned by the server, an error toast is shown, no discount is
+- **THEN** the `FormItem` shows the text of the refusal returned by the server, an error toast is shown, no discount is
   applied and the modal stays open
 - **VERIFIED BY**: `apps/buyer/src/features/voucher/VoucherModal.test.tsx` `rejects an invalid code with the reason, keeps the modal open and applies nothing`
+
+#### Scenario: A refused voucher shows its Vietnamese text in the cart dialog
+
+- **WHEN** a buyer applies an expired platform voucher, and one below its minimum spend, in the `VoucherModal`
+- **THEN** the modal stays open with "Mã giảm giá đã hết hạn." and "Đơn hàng chưa đạt giá trị tối thiểu của mã giảm giá.",
+  and no voucher is applied
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/ui_cart_page.feature` `A refused voucher shows its Vietnamese text in the cart dialog`
 
 #### Scenario: Voucher modal traps focus and closes with Escape
 
@@ -200,9 +207,11 @@ confirm the choice, which updates `?addr=`. With no addresses the step SHALL sho
 The Vận chuyển step SHALL show the single available option "Giao hàng tiêu chuẩn" pre-selected, with its
 fee as a `PriceTag` or a "Freeship" `Tag` when the fee is 0, computed by the existing rule (subtotal >=
 500000 free; Ho Chi Minh and Ha Noi 20000; otherwise 35000). The Thanh toán step SHALL render
-`PaymentOptionsGrid`: one `Radio` card per payment method (COD, MoMo demo, bank demo, card demo) with title
-and description, one selectable at a time, keyboard operable (arrow keys), default COD, selection stored in
-`?pay=`.
+`PaymentOptionsGrid`: one `Radio` card per payment method that `ListPaymentMethods` returns and the app knows,
+with title and description, one selectable at a time, keyboard operable (arrow keys), default COD, selection
+stored in `?pay=`. Cash on delivery SHALL always be offered. A `?pay=` that is not offered SHALL become COD, and
+the confirm step SHALL then say that the chosen method is not available and that the order is paid on delivery.
+When `ListPaymentMethods` fails, the step SHALL offer COD only and SHALL say that online payment is not available.
 
 #### Scenario: Free shipping above the threshold
 
@@ -214,12 +223,32 @@ and description, one selectable at a time, keyboard operable (arrow keys), defau
 
 - **WHEN** the buyer focuses the payment grid and presses the Down arrow
 - **THEN** the next method is selected, exactly one method is checked, and `?pay=` reflects it
+- **VERIFIED BY**: `apps/buyer/src/features/order/PaymentOptionsGrid.test.tsx` `selects the next method with the Down arrow and mirrors it to ?pay=`
 
 #### Scenario: Payment grid wraps on mobile
 
 - **WHEN** the Thanh toán step is rendered at 375px width
 - **THEN** the method cards are one per row, none overflows the viewport horizontally, and each is at least
   44px tall
+
+#### Scenario: Payment methods: only the listed methods are offered
+
+- **WHEN** `ListPaymentMethods` returns COD and MOCK_BANK
+- **THEN** the Thanh toán step shows exactly those two cards
+- **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx` `offers only the payment methods the payment service lists`
+
+#### Scenario: Payment methods: a method that is not offered becomes cash on delivery
+
+- **WHEN** the buyer opens the confirm step with `?pay=2` (MoMo) and `ListPaymentMethods` returns COD only
+- **THEN** the step shows "Thanh toán khi nhận hàng (COD)", says that the chosen method is not available, and
+  places the order with COD
+- **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx` `confirms with cash on delivery when the chosen method is not offered`
+
+#### Scenario: Payment methods: a failed list leaves cash on delivery
+
+- **WHEN** `ListPaymentMethods` fails while the Thanh toán step renders
+- **THEN** the step shows the COD card only and the text "Thanh toán trực tuyến hiện không khả dụng."
+- **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx` `offers cash on delivery only when the methods cannot be read`
 
 ### Requirement: Order summary is consistent across steps
 
@@ -304,28 +333,37 @@ off, `/checkout` SHALL render a `Result status="info"` ("Thanh toán tạm thờ
 
 ### Requirement: Payment outcome is a Result page
 
-`/checkout/pay/[id]` SHALL render the order summary (`Descriptions`: order code, total, method) and the
-payment simulator for a pending transaction, with "Thanh toán thành công" and "Thanh toán thất bại" actions
-(both pending-aware: disabled and loading while the action runs, mutually exclusive). After a successful
-simulation it SHALL render `Result status="success"` with actions "Xem đơn hàng" (to `/account/orders`) and
-"Tiếp tục mua sắm". After a failed simulation or a failed transaction it SHALL render `Result status="error"`
-with "Thử lại" and "Đổi phương thức" actions. If the order was cancelled by saga compensation it SHALL render
-`Result` with an `Alert` explaining that stock was released and the order cancelled, and a link to
-`/account/orders`. A missing order or transaction SHALL render `Result status="404"` with a link to
-`/account/orders`. Unauthenticated users SHALL be redirected to `/login`.
+`/checkout/pay/mock/[attemptId]` SHALL stand for the page of a provider: it SHALL show the amount, the method and the number of orders of the attempt, with "Thanh toán thành công" and "Thanh toán thất bại" (both pending-aware: disabled while the action runs, only the pressed one loading). Both SHALL lead to `/checkout/pay/return?attempt=<id>`. The return page SHALL read the outcome with `GetPaymentAttempt` and SHALL NOT use any other parameter of its address. While the outcome is open it SHALL ask again every 2 seconds, at most 45 times, and SHALL tell the buyer not to pay again. It SHALL then render `Result status="success"` with "Xem đơn hàng" and "Tiếp tục mua sắm" when every order is paid; a warning that the rest is returned when only some or none of the orders took the money; an error or a notice with "Thử lại" and "Xem đơn hàng" for a failed, expired or replaced attempt. An order that was cancelled SHALL show on `/checkout/pay/[id]` a `Result` that explains that stock was released. A missing order or attempt SHALL render `Result status="404"` with a link to `/account/orders`. Unauthenticated users SHALL be redirected to `/login`.
 
 #### Scenario: Successful payment shows the success Result
 
-- **WHEN** the buyer presses "Thanh toán thành công" for a pending transaction
-- **THEN** both simulator buttons are disabled while pending, and afterwards a success `Result` with a link
-  to the order list is shown and the order status becomes PAID
-- **VERIFIED BY**: `apps/buyer/src/features/payment/PaymentSimulator.test.tsx` `disables both buttons while pending and loads only the pressed one`, `apps/buyer/src/features/payment/PaymentSimulator.test.tsx` `shows a success Result with links to the orders and home`, `contexts/ordering/order/internal/events/payment_test.go` `TestPaymentConsumer_IdempotentDoubleConsume`
+- **WHEN** the buyer presses "Thanh toán thành công" on the page of the mock provider
+- **THEN** both buttons are disabled while pending, and afterwards the return page shows a success `Result` with a link to the order list and the order status becomes PAID
+- **VERIFIED BY**: `apps/buyer/src/features/payment/PaymentSimulator.test.tsx` `disables both buttons while pending and loads only the pressed one`; `apps/buyer/src/features/payment/PaymentOutcome.test.tsx` `shows a success Result with links to the orders and home`; `contexts/ordering/order/internal/events/payment_test.go` `TestPaymentConsumer_IdempotentDoubleConsume`
 
 #### Scenario: Failed payment offers recovery
 
-- **WHEN** the buyer presses "Thanh toán thất bại"
-- **THEN** an error `Result` is shown with "Thử lại" and "Đổi phương thức", and an error toast is displayed
-- **VERIFIED BY**: `apps/buyer/src/features/payment/PaymentSimulator.test.tsx` `shows an error Result with Thử lại and Đổi phương thức and an error toast on failure`, `apps/buyer/src/features/order/actions.test.ts` `processMockPaymentAction maps a failed simulation to an error`
+- **WHEN** the buyer presses "Thanh toán thất bại", or the attempt expired or was replaced
+- **THEN** a `Result` names the case and offers "Thử lại" to the pay page and "Xem đơn hàng" to the order
+- **VERIFIED BY**: `apps/buyer/src/features/payment/PaymentSimulator.test.tsx` `goes to the result page`; `apps/buyer/src/features/payment/PaymentOutcome.test.tsx` `offers to pay again`
+
+#### Scenario: The return page waits for the server
+
+- **WHEN** the buyer comes back before the callback arrived, with `outcome=paid` in the address
+- **THEN** the page says that it waits, asks the server until the payment is settled, and stops after 45 questions
+- **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/pay/attempt-pages.test.tsx` `believes the server and not the address`; `apps/buyer/src/features/payment/PaymentOutcome.test.tsx` `asks the server until the payment is settled`; `apps/buyer/src/features/payment/PaymentOutcome.test.tsx` `stops asking after a while and tells the buyer not to pay again`
+
+#### Scenario: Money that not every order took is explained
+
+- **WHEN** an attempt is settled and only some, or none, of its orders are paid
+- **THEN** the page says so and says that the rest of the money is returned, without a button to pay again
+- **VERIFIED BY**: `apps/buyer/src/features/payment/PaymentOutcome.test.tsx` `says that the rest is returned`; `apps/buyer/src/features/payment/domain/attemptOutcome.test.ts` `from the attempt`
+
+#### Scenario: An attempt belongs to its buyer
+
+- **WHEN** a guest or another buyer opens the page of an attempt, or the address names no attempt
+- **THEN** the guest goes to `/login` and the others see not found
+- **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/pay/attempt-pages.test.tsx` `is hidden from guests and from other buyers`; `apps/buyer/src/app/(checkout)/checkout/pay/attempt-pages.test.tsx` `hides an attempt of another buyer and sends a guest to login`
 
 #### Scenario: Saga compensation is explained
 
@@ -438,3 +476,39 @@ checkout is entered (not on every step change), `apply_promotion` on each vouche
 - **THEN** two `apply_promotion` events are sent, with `properties.valid` equal to `"true"` and `"false"`
   respectively
 - **VERIFIED BY**: `apps/buyer/src/features/order/VoucherModal.test.tsx` `apply_promotion still fires for valid and invalid codes: a valid then an invalid platform preview push valid true then false`
+
+### Requirement: The checkout explains the flash-sale limit
+
+When the order service refuses the preview or the order with `FLASH_BUYER_LIMIT`, the checkout SHALL ask the buyer to lower the quantity and name the allowed number when it is known. A refused preview SHALL show this text with a link to the cart, not the error page.
+
+#### Scenario: Flash buyer limit: A refused preview asks for a lower quantity
+- **WHEN** the preview is refused with `FLASH_BUYER_LIMIT` and `allowed` 2
+- **THEN** the page shows that 2 units are allowed at the flash sale price, a link to the cart, and no order button
+- **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx` `a preview over the flash sale limit asks for a lower quantity`
+
+#### Scenario: Flash buyer limit: A refused order asks for a lower quantity
+- **WHEN** the order is refused with `FLASH_BUYER_LIMIT` without `allowed`
+- **THEN** the buyer reads that the quantity is above the limit of the flash sale and is asked to lower it
+- **VERIFIED BY**: `apps/buyer/src/features/order/actions.test.ts` `a refusal of the flash sale limit asks for a lower quantity`
+
+### Requirement: The buyer picks from the own and saved vouchers
+
+The `VoucherModal` of the cart SHALL list the vouchers of `ListMyVouchers` under "Voucher của bạn", before the vouchers of the shop, without repeating a code. It SHALL leave out shop vouchers of another shop than the one the code is checked against. At checkout an own or saved platform voucher SHALL be offered in the platform slot and a saved shop voucher only in the slot of its shop. When `ListMyVouchers` fails, both SHALL show the other vouchers as before.
+
+#### Scenario: Saved vouchers: The cart dialog lists the buyer's vouchers first
+
+- **WHEN** a buyer with a new-user voucher, a saved platform voucher, a saved voucher of the cart's shop and one of another shop opens the dialog
+- **THEN** "Voucher của bạn" lists the first three, "Voucher khả dụng" lists the other vouchers of the shop, and picking one fills the code
+- **VERIFIED BY**: `apps/buyer/src/features/voucher/VoucherModal.test.tsx` `lists the buyer's vouchers before those of the shop and repeats no code`, `apps/buyer/src/app/(shop)/cart/page.test.tsx` `offers the buyer's vouchers that fit the shop of the cart`
+
+#### Scenario: Saved vouchers: The cart works without the buyer's list
+
+- **WHEN** `ListMyVouchers` fails while the cart renders
+- **THEN** the dialog lists the vouchers of the shop and shows no "Voucher của bạn"
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/cart/page.test.tsx` `keeps the shop vouchers when the buyer's list fails`
+
+#### Scenario: Saved vouchers: A saved shop voucher is offered in the slot of its shop
+
+- **WHEN** a buyer with a saved voucher of shop A opens the payment step with items of the shops A and B
+- **THEN** its code is offered in the slot of shop A once, and neither in the slot of shop B nor in the platform slot
+- **VERIFIED BY**: `apps/buyer/src/features/order/VoucherModal.test.tsx` `a saved shop voucher is offered in the slot of its shop only`

@@ -7,7 +7,7 @@
 
 ### Requirement: A seller is notified once of a new order
 
-`notification` SHALL create one `NOTIFICATION_TYPE_ORDER` notification titled "Đơn hàng mới" for the seller of an order, linking to `/seller/orders/{order_id}`, when it consumes an `OrderPlaced` event whose `payment_method` is `PAYMENT_METHOD_COD`, or an `OrderPaidEvent` event. An `OrderPlaced` event of any other payment method SHALL create no notification. The recipient SHALL be the event's `seller_id`; an event with an empty `seller_id` SHALL be skipped without a DLQ entry. The body SHALL name the order id, the amount and the `ship_by` date.
+`notification` SHALL create one `NOTIFICATION_TYPE_ORDER` notification titled "Đơn hàng mới" for the seller of an order, linking to `/seller/orders/{order_id}`, when it consumes an `OrderPlaced` event whose `payment_method` is `PAYMENT_METHOD_COD`, or an `OrderPaidEvent` event. An `OrderPlaced` event of any other payment method SHALL create no notification. The recipient SHALL be the event's `seller_id`; an event with an empty `seller_id` SHALL be skipped without a DLQ entry. The body SHALL name the order id, the value of the order (`total_amount + xu_amount`) and the `ship_by` date.
 
 #### Scenario: Order work: A COD order notifies its seller at placement
 - **WHEN** an `OrderPlaced` event with payment_method COD, seller "S1", total_amount 250000 and a ship_by is consumed
@@ -59,6 +59,11 @@
 - **THEN** the seller's `ListNotifications` returns exactly one "Đơn hàng mới" notification for that order, and only after the payment, not at placement
 - **VERIFIED BY**: e2e `features/notification/order_work.feature` "Order work: A paid online order reaches the seller feed once end to end"
 
+#### Scenario: Order work: A new order names its value with xu
+- **WHEN** a COD `OrderPlaced` with 60000 dong and 40000 xu, and an `OrderPaidEvent` with 0 dong and 100000 xu are consumed
+- **THEN** the body of each notification names 100000 VND
+- **VERIFIED BY**: `contexts/messaging/notification/internal/events/order_text_test.go` `TestANewOrderNamesItsValueWithXu`
+
 ### Requirement: A buyer is notified of the payment reminder and the expiry cancel
 
 `notification` SHALL create one `NOTIFICATION_TYPE_ORDER` notification for `buyer_id` when it consumes an `OrderPaymentReminder` event, titled "Đơn hàng sắp hết hạn thanh toán", linking to `/checkout/pay/{order_id}`, with a body naming the order id, the amount and `payment_due_at`. It SHALL create one for `buyer_id` when it consumes an `OrderCancelled` event whose `reason_code` is `CANCEL_REASON_PAYMENT_EXPIRED`, titled "Đơn hàng đã bị hủy do quá hạn thanh toán", linking to `/account/orders/{order_id}`. It SHALL create one for `buyer_id` when the `reason_code` is `CANCEL_REASON_SELLER_UNAVAILABLE`, titled "Đơn hàng đã bị hủy vì người bán không thể giao hàng", with the same link; the body SHALL mention the refund only when `previous_status` is `PAID`, and the text SHALL NOT say that the seller is banned. An `OrderCancelled` event with any other `reason_code` (including unspecified) SHALL create no notification. An event of this requirement with an empty `buyer_id` SHALL be skipped without a DLQ entry.
@@ -101,7 +106,7 @@
 
 ### Requirement: A buyer is notified of completion and refund; a seller of a return request
 
-`notification` SHALL create one `NOTIFICATION_TYPE_ORDER` notification for `buyer_id` when it consumes an `OrderCompleted` event, whatever its `completed_by`, titled "Đơn hàng đã hoàn tất", with a body that prompts a review and names the `return_window_ends_at` date, linking to `/account/orders/{order_id}`. It SHALL create one for `seller_id` when it consumes a `ReturnRequested` event, titled "Yêu cầu trả hàng mới", linking to `/seller/orders/{order_id}?tab=returns`. It SHALL create one for `buyer_id` when it consumes a `ReturnRefunded` event, titled "Yêu cầu trả hàng đã được hoàn tiền", body naming `refund_amount`, linking to `/account/orders/{order_id}`.
+`notification` SHALL create one `NOTIFICATION_TYPE_ORDER` notification for `buyer_id` when it consumes an `OrderCompleted` event, whatever its `completed_by`, titled "Đơn hàng đã hoàn tất", with a body that prompts a review and names the `return_window_ends_at` date, linking to `/account/orders/{order_id}`. It SHALL create one for `seller_id` when it consumes a `ReturnRequested` event, titled "Yêu cầu trả hàng mới", linking to `/seller/orders/{order_id}?tab=returns`. It SHALL create one for `buyer_id` when it consumes a `ReturnRefunded` event, titled "Yêu cầu trả hàng đã được hoàn tiền", body naming `refund_amount`, linking to `/account/orders/{order_id}`. It SHALL create one for `buyer_id` when it consumes a `ReturnSettledOutside` event, titled "Người bán báo đã hoàn tiền", body "Người bán báo đã hoàn tiền cho đơn {order_id} ngoài hệ thống. Nếu chưa nhận được tiền, hãy báo trong 7 ngày", linking to `/account/orders/{order_id}?tab=returns`.
 
 #### Scenario: Order work: A completed order prompts the buyer to review
 - **WHEN** an `OrderCompleted` event with completed_by SYSTEM for buyer "B1" is consumed
@@ -142,6 +147,11 @@
 - **WHEN** a buyer confirms receipt of a shipped order through `ConfirmReceipt`
 - **THEN** the buyer's `ListNotifications` returns one "Đơn hàng đã hoàn tất" notification for that order, and another user's list does not contain it
 - **VERIFIED BY**: `contexts/ordering/order/internal/order/confirm_receipt_test.go` `TestConfirmReceipt_ConcurrentConfirmsEmitOneOrderCompleted`; `contexts/ordering/order/internal/events/envelope_test.go` `TestCompletedEnvelopeMatchesContract`; `contexts/messaging/notification/internal/events/order_test.go` `TestOrderCompletedNotifiesBuyer`, `TestOrderCompletedAnyActorNotifiesBuyerOnly`; `contexts/messaging/notification/internal/events/scenarios_test.go` `TestEventsNeverCreateRowsForOtherUsers`, `TestRedeliveredEventNotifiesOnce_Postgres`
+
+#### Scenario: COD claims: The buyer hears of a settlement outside
+- **WHEN** a `ReturnSettledOutside` event for buyer "B1" and order "O1" is delivered twice
+- **THEN** buyer "B1" has exactly one notification, which names the 7 days and links to the returns of the order
+- **VERIFIED BY**: `contexts/messaging/notification/internal/events/order_test.go` `TestReturnSettledOutsideAsksTheBuyerOnce`
 
 ### Requirement: A seller is notified once per downward crossing of the low-stock threshold
 
@@ -265,3 +275,18 @@
 - **THEN** the seller's `ListNotifications` returns exactly one "Đơn hàng đã quá hạn gửi" notification for the order, and none before the date
 - **AND** the buyer's list returns one shipped notification that does not mention a tracking code
 - **VERIFIED BY**: `contexts/ordering/order/internal/app/wiring_test.go` `TestRunSweepRemindsTheSellerOfALateOrderOnce`, `contexts/messaging/notification/internal/events/order_test.go` `TestShipReminderNotifiesTheSellerOnce`, `e2e/tests/e2e/features/notification/order_work.feature` `Order work: A shipment without a tracking code reaches the buyer feed once`
+
+### Requirement: A buyer is notified of a direct refund
+
+`notification` SHALL create one `NOTIFICATION_TYPE_ORDER` notification for `buyer_id` when it consumes an `OrderRefundRecorded` event, titled "Đơn hàng đã được hoàn tiền", body "Đơn {order_id} đã được
+hoàn {refund_amount} {currency}", linking to `/account/orders/{order_id}`. It SHALL do so for a cancelled order too.
+
+#### Scenario: Direct refund: The buyer hears of the refund once
+- **WHEN** an `OrderRefundRecorded` of 200000 VND for buyer "B1" and order "O1" is delivered twice
+- **THEN** buyer "B1" has exactly one notification, whose body names the order and 200000 VND
+- **VERIFIED BY**: `contexts/messaging/notification/internal/events/order_test.go` `TestDirectRefundNotifiesTheBuyerOnce`
+
+#### Scenario: Direct refund: A refund without a buyer notifies nobody
+- **WHEN** an `OrderRefundRecorded` without a buyer id is consumed
+- **THEN** it is acknowledged and no notification is created
+- **VERIFIED BY**: `contexts/messaging/notification/internal/events/order_test.go` `TestDirectRefundWithoutABuyerNotifiesNobody`

@@ -163,3 +163,62 @@ The e2e suite SHALL cover the review rules through the gateway using a shared co
 - **WHEN** a listing has 1 verified review of 5 stars and 1 legacy unverified review of 1 star (seeded by direct SQL)
 - **THEN** ListReviews through the gateway returns both with `page.total` 2, and the listing summary returns `average_rating` 5.0 and `review_count` 1
 - **VERIFIED BY**: `contexts/community/engagement/internal/store/pgtest_review_test.go` `TestPGRatingSummaryVerifiedOnly`
+
+### Requirement: The seller of a review answers it once
+`EngagementService.ReplyToReview(review_id, body)` SHALL store one reply per review. It SHALL need the scope `engagement:write`, and the caller SHALL be the seller stored on the review. The body SHALL have 1 to 500 characters after trimming and SHALL pass the check of review texts. A second reply SHALL return `AlreadyExists`, and no RPC SHALL change a reply. ListReviews SHALL return the reply with its review. A hidden review SHALL refuse a reply like an unknown one, hide its reply, and show it again when it is shown again.
+
+#### Scenario: Seller reply: The reply is listed with the review
+- **WHEN** the seller of a review replies
+- **THEN** the call returns the reply, and ListReviews returns the review with its body and time for every caller
+- **VERIFIED BY**: `contexts/community/engagement/internal/rpc/reviews_reply_test.go` `TestSellerReplyIsListedWithTheReview`
+
+#### Scenario: Seller reply: Another caller is refused
+- **WHEN** another seller, the buyer or an anonymous caller replies, or the review has no stored seller
+- **THEN** the call returns `PermissionDenied`, or `Unauthenticated` for the anonymous caller, and nothing is stored
+- **VERIFIED BY**: `contexts/community/engagement/internal/rpc/reviews_reply_test.go` `TestOnlyTheSellerOfTheReviewReplies`
+
+#### Scenario: Seller reply: Invalid bodies are refused
+- **WHEN** the body is empty, only spaces, has 501 characters or holds a phone number
+- **THEN** the call returns `InvalidArgument`, with the reason `REVIEW_TEXT_REFUSED` for the phone number, and 500 characters are accepted
+- **VERIFIED BY**: `contexts/community/engagement/internal/rpc/reviews_reply_test.go` `TestReplyBodyLimits`
+
+#### Scenario: Seller reply: Two parallel replies store one
+- **WHEN** the seller sends two replies at the same time
+- **THEN** one is stored and the other returns `AlreadyExists`
+- **VERIFIED BY**: `contexts/community/engagement/internal/store/review_reply_test.go` `TestParallelRepliesStoreOne`
+
+#### Scenario: Seller reply: A hidden review hides its reply
+- **WHEN** a review with a reply is hidden and shown again, and a hidden review gets a reply
+- **THEN** the reply leaves and returns with the review, and the new reply is refused with `NotFound`
+- **VERIFIED BY**: `contexts/community/engagement/internal/store/review_reply_test.go` `TestReplyFollowsTheVisibilityOfTheReview`
+
+### Requirement: Review text holds no contact details and no banned word
+`CreateReview` SHALL refuse a comment that holds a Vietnamese phone number, also one written with spaces, dots or hyphens, a link, an email address or a word of the list `internal/textcheck/words.txt`, with `InvalidArgument` and the reason `REVIEW_TEXT_REFUSED` of the domain `engagement`. Words SHALL match whole and with their accents, in any case. The check SHALL run before the order is asked for, SHALL store nothing and SHALL NOT log the text. Reviews stored before are not checked again.
+
+#### Scenario: Contact details and banned words are refused
+- **WHEN** a text holds a phone number that is plain, spaced, dotted or with +84, a link, an email address or a listed word
+- **THEN** the check refuses it
+- **VERIFIED BY**: `contexts/community/engagement/internal/textcheck/textcheck_test.go` `TestRefusedTexts`
+
+#### Scenario: Prices, sizes, dates and order numbers are accepted
+- **WHEN** a text holds a price, a list of sizes, a date with a time, an order number or a word that differs from a listed one by an accent or is a part of another word
+- **THEN** the check accepts it
+- **VERIFIED BY**: `contexts/community/engagement/internal/textcheck/textcheck_test.go` `TestAcceptedTexts`
+
+#### Scenario: A review with a phone number is refused
+- **WHEN** a buyer with a completed order sends a comment with a phone number
+- **THEN** the call returns `InvalidArgument` with the reason `REVIEW_TEXT_REFUSED`, no review is stored, `order` is not asked and the comment is in no log line
+- **VERIFIED BY**: `contexts/community/engagement/internal/rpc/reviews_text_test.go` `TestReviewWithAPhoneNumberIsRefused`
+
+### Requirement: A posted review cannot be changed by its buyer
+No RPC SHALL change the rating, the comment or the photos of a stored review. A second review for the same order and listing SHALL be refused, as today.
+
+#### Scenario: No RPC edits a review
+- **WHEN** the methods of `EngagementService` are listed
+- **THEN** none updates, edits or deletes a review, and a second CreateReview for the same order returns `AlreadyExists` and leaves the first one as it was
+- **VERIFIED BY**: `contexts/community/engagement/internal/rpc/reviews_text_test.go` `TestNoCallChangesAPostedReview`
+
+#### Scenario: A second review is an error
+- **WHEN** a buyer sends another rating for the same order and listing
+- **THEN** the call is refused with `AlreadyExists`
+- **VERIFIED BY**: `contexts/community/engagement/internal/rpc/reviews_text_test.go` `TestNoCallChangesAPostedReview`

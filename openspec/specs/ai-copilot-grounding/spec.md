@@ -113,7 +113,7 @@ ai SHALL read `COPILOT_BACKEND` with values `mock` and `llm_router`, default `mo
 - **VERIFIED BY**: `contexts/ai/ai/tests/unit/transport/test_ai_copilot_authz.py` `test_buyer_scope_denied`
 
 ### Requirement: Copilot, Magic Listing and review summary responses carry request_id and model_version
-`ChatCopilot`, `MagicListing` and `SummarizeReviews` SHALL set `request_id` to a UUID hex minted per call and `model_version` to the version that produced the output: `rules-v1` for rule output and `llm_router:<prompt_version>` for LLM output.
+`ChatCopilot`, `MagicListing` and `SummarizeReviews` SHALL set `request_id` to a UUID hex minted per call and `model_version` to the version that produced the output: `rules-v1` for rule output, `rules-v2` for `MagicListing`, whose price comes from comparable listings, and `llm_router:<prompt_version>` for LLM output.
 
 #### Scenario: Copilot response carries provenance
 - **WHEN** a seller calls `ChatCopilot` with the mock backend
@@ -127,7 +127,7 @@ ai SHALL read `COPILOT_BACKEND` with values `mock` and `llm_router`, default `mo
 
 #### Scenario: Magic Listing response carries provenance
 - **WHEN** a seller calls `MagicListing` with a title and category
-- **THEN** the response has a 32-character hex `request_id` and `model_version` equal to `rules-v1`, and the generated fields are unchanged
+- **THEN** the response has a 32-character hex `request_id` and `model_version` equal to `rules-v2`
 - **VERIFIED BY**: `contexts/ai/ai/tests/unit/transport/test_ai_provenance.py` `test_magic_listing_has_provenance`
 
 #### Scenario: Review summary carries provenance

@@ -144,7 +144,7 @@ Every move of an order to COMPLETED, by the buyer, the seller (`UpdateOrderStatu
 
 ### Requirement: Returns are accepted only inside the return window
 
-`CreateReturnRequest` SHALL accept a return only when the order is SHIPPED, or COMPLETED with now before `return_window_ends_at`. An order in PENDING, PAID or CANCELLED SHALL get `FAILED_PRECONDITION` ("order cannot be returned in its current status"). A COMPLETED order at or after `return_window_ends_at` SHALL get `FAILED_PRECONDITION` with the message "return window closed". One window applies to every category. The cap rules (`CreateReturnCapped`: refund amount within the order total minus the non-rejected returns) and buyer ownership SHALL stay as they are. A created return SHALL write one `ReturnRequested` outbox row in the same transaction as the insert, keyed by the order id, with the event id `return-requested:<return id>`, carrying the return id, order id, buyer id, seller id, the stored `refund_amount`, currency and creation time. A refused request SHALL write no row.
+`CreateReturnRequest` SHALL accept a return only when the order is SHIPPED, or COMPLETED with now before `return_window_ends_at`. An order in PENDING, PAID or CANCELLED SHALL get `FAILED_PRECONDITION` ("order cannot be returned in its current status"). A COMPLETED order at or after `return_window_ends_at` SHALL get `FAILED_PRECONDITION` with the message "return window closed". The store SHALL check status, window and the mark of `OrderReturnsClosed` again under the lock of the order; an order with the mark SHALL be refused with "return window closed". One window applies to every category. The cap rules (`CreateReturnCapped`: refund amount within the order total minus the non-rejected returns) and buyer ownership SHALL stay as they are. A created return SHALL write one `ReturnRequested` outbox row in the same transaction as the insert, keyed by the order id, with the event id `return-requested:<return id>`, carrying the return id, order id, buyer id, seller id, the stored `refund_amount`, currency and creation time. A refused request SHALL write no row.
 
 #### Scenario: Order receipt: Return on a shipped order is accepted and announced
 - **WHEN** the buyer creates a return of 200000 on their SHIPPED order
@@ -232,7 +232,7 @@ When a return is created, `order` SHALL set its `auto_approve_at` to the creatio
 
 ### Requirement: Every OrderReturn read carries a server-computed can_escalate
 
-`CreateReturnRequest`, `GetReturnRequest`, `UpdateReturnStatus` and `ListOrderReturns` SHALL set `OrderReturn.can_escalate` to true only when the return is REJECTED and its order is SHIPPED, or COMPLETED with now before `return_window_ends_at`; in every other case it SHALL be false. It SHALL be computed from the order at the time of the read, never stored, and any value sent by a client SHALL be ignored.
+`CreateReturnRequest`, `GetReturnRequest`, `UpdateReturnStatus` and `ListOrderReturns` SHALL set `OrderReturn.can_escalate` to true only in these cases: the return is REJECTED and its order is SHIPPED, or COMPLETED with now before `return_window_ends_at`; the return is REJECTED, its order is SHIPPED or COMPLETED and the rejection is less than 7 days old; the return is SETTLED_OUTSIDE for less than 7 days; the return is APPROVED for 3 days or more and its order was never paid online. In every other case it SHALL be false. The age SHALL be counted from `order_returns.status_changed_at`, which every status change of a return sets. It SHALL be computed from the order at the time of the read, never stored, and any value sent by a client SHALL be ignored.
 
 #### Scenario: Order receipt: A rejected return on a shipped order can escalate
 - **WHEN** the seller rejects a return on a SHIPPED order and the buyer reads it with `GetReturnRequest`
@@ -263,6 +263,26 @@ When a return is created, `order` SHALL set its `auto_approve_at` to the creatio
 - **WHEN** a buyer sends `CreateReturnRequest` with `can_escalate` true in the request body
 - **THEN** the created PENDING return reads `can_escalate` false
 - **VERIFIED BY**: `order` `internal/rpc` `TestCreateReturnIgnoresClientCanEscalate`
+
+#### Scenario: COD claims: A late rejection can be disputed after the window
+- **WHEN** a return was REJECTED 6 days ago and the return window of its completed order has closed
+- **THEN** `can_escalate` is true, and false from the seventh day on
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/can_escalate_test.go` `TestCanEscalateTable`
+
+#### Scenario: COD claims: A settlement outside the system can be disputed for 7 days
+- **WHEN** a return is SETTLED_OUTSIDE for 6 days, then for 8 days
+- **THEN** `can_escalate` is true, then false, and `GetReturnRequest` and `ListOrderReturns` give the same answer
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/can_escalate_test.go` `TestCanEscalateTable`, `contexts/ordering/order/internal/rpc/cod_claims_test.go` `TestAFreshSettlementOutsideCanBeDisputed`
+
+#### Scenario: COD claims: An approved cash return left open can be disputed after 3 days
+- **WHEN** a return of an order never paid online is APPROVED for 2 days, then for 4 days, and one of an order paid online for 4 days
+- **THEN** `can_escalate` is false, then true, and false for the order paid online
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/can_escalate_test.go` `TestCanEscalateTable`
+
+#### Scenario: COD claims: Every status change restarts the clock
+- **WHEN** a return is approved, rejected and approved again
+- **THEN** `status_changed_at` moves with each change
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/cod_claims_test.go` `TestEveryMoveStampsTheTimeOfTheStatus`
 
 ### Requirement: Lifecycle durations are env config, validated at startup
 
@@ -330,3 +350,27 @@ When an order moves to PAID, `order` SHALL set `ship_by` to `paid_at` plus `SHIP
 - **WHEN** `SHIP_BY_AFTER` is changed after an order was paid
 - **THEN** that order still reads its original `ship_by`
 - **VERIFIED BY**: `order` `internal/store` `TestShipByIsSnapshottedAtPayment`
+
+### Requirement: An order says once when it can no longer be returned
+
+The lifecycle sweep SHALL write one `OrderReturnsClosed` to the outbox and set `orders.returns_closed_at` in one transaction for each order that is COMPLETED, whose `return_window_ends_at` has passed and that has no open return. A return SHALL be open while it is PENDING; while it is APPROVED and the order was paid online, or was not and still has a platform share that is not valued; and for 7 days after it was REJECTED. The sweep SHALL lock the order and then read the returns in a second statement. Orders that were completed before this change SHALL be handled the same way. The event key SHALL be the order id and the event id `order-returns-closed:<order id>`.
+
+#### Scenario: Returns closed: Which orders
+- **WHEN** the sweep runs over orders that are paid, shipped, completed in their window, and completed after it with a return that is pending, approved online, rejected yesterday, rejected 8 days ago, refunded, or approved in cash and valued
+- **THEN** only the last three and the ones without a return get the event
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/returns_closed_test.go` `TestTheSweepClosesOnlyOrdersWithoutAnOpenReturn`
+
+#### Scenario: Returns closed: Once
+- **WHEN** the sweep runs twice and on two replicas at the same time
+- **THEN** each order has exactly one event
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/returns_closed_pg_test.go` `TestAnOrderIsClosedOnce`
+
+#### Scenario: Returns closed: A request at the same moment
+- **WHEN** 20 return requests and the sweep run at the same time on orders at the end of their window
+- **THEN** no order has both an open return and the event
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/returns_closed_pg_test.go` `TestAReturnAndTheSweepNeverBothWin`
+
+#### Scenario: Returns closed: An index serves the sweep
+- **WHEN** the query of the sweep is explained with 10000 closed orders
+- **THEN** it uses `orders_returns_unclosed_idx`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/returns_closed_pg_test.go` `TestTheSweepUsesItsIndex`

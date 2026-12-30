@@ -10,8 +10,8 @@ Lets a signed-in user move between the buyer and seller apps without a second lo
 `packages/web/session` SHALL provide a `startHandoff` server action that, on a user click, mints a code
 through the gateway for the signed-in user and returns the target app's `/auth/handoff?code=<code>&next=<path>` URL,
 and a route handler factory for `/auth/handoff`. GET SHALL peek the code and render a confirmation page "Tiếp tục với
-tài khoản <username>?" with a submit button; only POST SHALL redeem server-side, set that app's own cookies and
-redirect (303) to `next` without the code. GET and HEAD SHALL NOT consume the code. The code SHALL travel in the POST body, never in the form action URL. POST SHALL be accepted only from the app's own origin, being its configured public origin and never the request Host or Forwarded headers: when `Origin` is present it MUST equal the own origin (`null` is refused), otherwise `Sec-Fetch-Site` MUST be `same-origin`; any other POST SHALL respond 303 to `/login` carrying no `next` and `Referrer-Policy: no-referrer`, with no redeem call and no cookie. A user already signed in to the target app SHALL still get the confirmation page, and the POST SHALL replace that app's session with the new account. The 200 page SHALL send `Cache-Control: no-store`, `Content-Security-Policy: frame-ancestors 'none'` and `X-Frame-Options: DENY`, load no external resource, and HTML-escape and truncate the username. The confirmation page SHALL send `Referrer-Policy: same-origin` both as a header and as a `<meta name="referrer">` element, so that a same-origin form POST carries the real `Origin` and a cross-origin navigation gets no referrer; every other response SHALL carry
+tài khoản <account label>?" with a submit button; only POST SHALL redeem server-side, set that app's own cookies and
+redirect (303) to `next` without the code. GET and HEAD SHALL NOT consume the code. The code SHALL travel in the POST body, never in the form action URL. POST SHALL be accepted only from the app's own origin, being its configured public origin and never the request Host or Forwarded headers: when `Origin` is present it MUST equal the own origin (`null` is refused), otherwise `Sec-Fetch-Site` MUST be `same-origin`; any other POST SHALL respond 303 to `/login` carrying no `next` and `Referrer-Policy: no-referrer`, with no redeem call and no cookie. A user already signed in to the target app SHALL still get the confirmation page, and the POST SHALL replace that app's session with the new account. The 200 page SHALL send `Cache-Control: no-store`, `Content-Security-Policy: frame-ancestors 'none'` and `X-Frame-Options: DENY`, load no external resource, and HTML-escape and truncate the label. The confirmation page SHALL send `Referrer-Policy: same-origin` both as a header and as a `<meta name="referrer">` element, so that a same-origin form POST carries the real `Origin` and a cross-origin navigation gets no referrer; every other response SHALL carry
 `Referrer-Policy: no-referrer`. Only `buyer` and `seller` presets enable it.
 
 #### Scenario: GET shows the confirmation page and consumes nothing
@@ -80,7 +80,7 @@ redirect (303) to `next` without the code. GET and HEAD SHALL NOT consume the co
 - **VERIFIED BY**: `packages/web/session/src/handoff.test.ts` `Code is in the POST body only`
 
 #### Scenario: Username is escaped and truncated
-- **WHEN** the peeked username is `<script>alert(1)</script>` or 500 characters long
+- **WHEN** the peeked label is `<script>alert(1)</script>` or 500 characters long
 - **THEN** the HTML holds `&lt;script&gt;` and no executable script element, and the displayed name is at most 64 characters
 - **VERIFIED BY**: `packages/web/session/src/handoff.test.ts` `Username is escaped and truncated`
 

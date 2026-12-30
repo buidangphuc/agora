@@ -7,7 +7,7 @@ Defines how `notification` starts, loads its settings, uses its dependencies, re
 
 ### Requirement: Settings load from the environment with no dependency enable flags
 
-`config.Load` SHALL build `Settings` from the SDK groups `Runtime`, `GRPC`, `Postgres`, `OTel`, `Kafka` and `LogKeyFP` plus the service fields `LOW_STOCK_THRESHOLD` (default 5), the topic, DLQ topic and consumer-group names of the listing, chat and order consumers (unchanged names and defaults), `UPSTREAM_LISTING_ADDR` and `UPSTREAM_IDENTITY_ADDR`. It SHALL fail before any resource is opened when `ENV`, `GRPC_PORT` or `DATABASE_URL` is unset, when `KAFKA_BROKERS` or `LOG_KEY_FP_SECRET` is unset in a strict ENV (staging, prod), when `UPSTREAM_LISTING_ADDR` or `UPSTREAM_IDENTITY_ADDR` is unset in any ENV (required, no default and no fallback mode), or when `LOW_STOCK_THRESHOLD` is not an integer in [0, 2147483647]. The service SHALL NOT read `DATABASE_ENABLED`, `KAFKA_ENABLED` or any other dependency enable flag; the only `*_ENABLED` keys are `OTEL_ENABLED` and `GRPC_REFLECTION_ENABLED` (default false, refused when `ENV` is strict). `.env.example` SHALL list exactly the keys `Settings` reads.
+`config.Load` SHALL build `Settings` from the SDK groups `Runtime`, `GRPC`, `Postgres`, `OTel`, `Kafka` and `LogKeyFP` plus the service fields `LOW_STOCK_THRESHOLD` (default 5), the topic, DLQ topic and consumer-group names of the listing, chat and order consumers (unchanged names and defaults), `UPSTREAM_SHOP_ADDR` and `UPSTREAM_IDENTITY_ADDR`. It SHALL fail before any resource is opened when `ENV`, `GRPC_PORT` or `DATABASE_URL` is unset, when `KAFKA_BROKERS` or `LOG_KEY_FP_SECRET` is unset in a strict ENV (staging, prod), when `UPSTREAM_SHOP_ADDR` or `UPSTREAM_IDENTITY_ADDR` is unset in any ENV (required, no default and no fallback mode), or when `LOW_STOCK_THRESHOLD` is not an integer in [0, 2147483647]. The service SHALL NOT read `DATABASE_ENABLED`, `KAFKA_ENABLED` or any other dependency enable flag; the only `*_ENABLED` keys are `OTEL_ENABLED` and `GRPC_REFLECTION_ENABLED` (default false, refused when `ENV` is strict). `.env.example` SHALL list exactly the keys `Settings` reads.
 
 #### Scenario: A missing DATABASE_URL fails load
 - **WHEN** `Load` runs with `ENV=local`, `GRPC_PORT=50058` and no `DATABASE_URL`
@@ -20,7 +20,7 @@ Defines how `notification` starts, loads its settings, uses its dependencies, re
 - **VERIFIED BY**: `notification` `internal/config` `TestLoadRequiresKafkaBrokersAndKeyFPSecretInStrictEnv`
 
 #### Scenario: Upstream addresses are required in every ENV
-- **WHEN** `Load` runs with `ENV=prod` and `UPSTREAM_LISTING_ADDR` unset, then with `UPSTREAM_IDENTITY_ADDR` unset, and with `ENV=local` and each unset in turn
+- **WHEN** `Load` runs with `ENV=prod` and `UPSTREAM_SHOP_ADDR` unset, then with `UPSTREAM_IDENTITY_ADDR` unset, and with `ENV=local` and each unset in turn
 - **THEN** every call returns an error naming the missing key; no `localhost` default is applied
 - **VERIFIED BY**: `notification` `internal/config` `TestLoadRequiresUpstreamAddrsInEveryEnv`
 
@@ -241,31 +241,31 @@ The listing, chat and order consumers SHALL keep producing the notifications spe
 
 ### Requirement: Sender names come from the SDK upstream client as a read-only service principal
 
-`UPSTREAM_LISTING_ADDR` and `UPSTREAM_IDENTITY_ADDR` SHALL be set in every ENV. The chat consumer SHALL resolve the sender name through `upstream.NewClient` connections to `listing` (`BatchGetStorefronts`) and `identity` (`GetPublicProfiles`), calling as service principal `service-notification` with exactly the scopes `listing.read` and `identity.read`. The pair of lookups SHALL be bounded to 2 s. A lookup failure, timeout or empty result SHALL give the neutral label and the notification SHALL still be created. The service SHALL NOT start without the resolver and SHALL NOT log a "lookup disabled" state.
+`UPSTREAM_SHOP_ADDR` and `UPSTREAM_IDENTITY_ADDR` SHALL be set in every ENV. The chat consumer SHALL resolve the sender name through `upstream.NewClient` connections to `shop` (`BatchGetShops`, by owner id) and `identity` (`GetPublicProfiles`), calling as service principal `service-notification` with exactly the scopes `shop.read` and `identity.read`. The pair of lookups SHALL be bounded to 2 s. WHEN there is no shop or no answer, the name of the seller SHALL be "Shop #" with the first six characters of the owner id. A failed, late or empty lookup of a buyer SHALL give the neutral label. In every case the notification SHALL still be created. The service SHALL NOT start without the resolver and SHALL NOT log a "lookup disabled" state.
 
 #### Scenario: A seller reply names the shop
-- **WHEN** the sender is the thread's seller and `listing` returns the display name "Nhà Sách An Nhiên"
+- **WHEN** the sender is the thread's seller and `shop` returns the name "Nhà Sách An Nhiên"
 - **THEN** the chat notification title contains "Nhà Sách An Nhiên"
 - **VERIFIED BY**: `notification` `internal/names` `TestResolve_SellerGetsShopName`
 
 #### Scenario: Lookup failure still notifies
 - **WHEN** both upstream calls return an error
-- **THEN** the resolver returns an empty name and the chat notification is created with the label `Người dùng`
-- **VERIFIED BY**: `notification` `internal/events` `TestChat_LookupFailureStillNotifies`
+- **THEN** the resolver returns "Shop #" with the id for the seller and an empty name for a buyer, and the chat notification of a buyer is created with the label `Người dùng`
+- **VERIFIED BY**: `notification` `internal/names` `TestResolve_LookupFailureYieldsNoPersonalName`; `notification` `internal/events` `TestChat_LookupFailureStillNotifies`
 
 #### Scenario: The lookup carries the read-only service principal
 - **WHEN** the resolver calls an upstream test server
-- **THEN** the incoming metadata has `x-principal-id=service-notification`, `x-principal-type=service` and `x-principal-scopes=listing.read,identity.read`, whatever principal the consumer context had
+- **THEN** the incoming metadata has `x-principal-id=service-notification`, `x-principal-type=service` and `x-principal-scopes=shop.read,identity.read`, whatever principal the consumer context had
 - **VERIFIED BY**: `notification` `internal/names` `TestResolverSendsReadOnlyServicePrincipal`
 
 #### Scenario: The resolver principal cannot use the per-user RPCs
-- **WHEN** a client calls `ListNotifications` and `MarkAsRead` with the exact metadata the resolver sends (`x-principal-type=service`, scopes `listing.read,identity.read`)
+- **WHEN** a client calls `ListNotifications` and `MarkAsRead` with the exact metadata the resolver sends (`x-principal-type=service`, scopes `shop.read,identity.read`)
 - **THEN** both are denied with `PermissionDenied` and no row is read or changed
 - **VERIFIED BY**: `notification` `internal/rpc` `TestResolverPrincipalDeniedOnPerUserRPCs`
 
 #### Scenario: A slow upstream is cut at 2 seconds
-- **WHEN** `listing` does not answer for 10 s
-- **THEN** the resolver returns an empty name within 2.5 s
+- **WHEN** `shop` does not answer for 10 s
+- **THEN** the resolver returns "Shop #" with the id within 2.5 s
 - **VERIFIED BY**: `notification` `internal/names` `TestResolverBoundedToTwoSeconds`
 
 ### Requirement: Back in stock follows seller edits while order stock events keep the level current
@@ -475,18 +475,19 @@ A notification SHALL get the id `noti_` followed by a full 36-character UUID and
 
 For a `ListingChanged` with status `PUBLISHED`, `REJECTED` or `BANNED` whose `moderation.decided_at` is newer than the stored one of
 that listing, `notification` SHALL store that time in `listing_decision_seen` and SHALL create one `SYSTEM` notification for
-`seller_id`, in the same transaction, with a link to `/seller/<listing id>/edit`. A rejection or a ban SHALL name the reason. A decision
-with the reason `seller_enforcement` SHALL be stored and SHALL NOT create a notification. Any other change of the listing SHALL NOT
+`seller_id`, in the same transaction, with a link to `/seller/<listing id>/edit`. A rejection or a ban SHALL name the reason in Vietnamese, read from
+the typed `moderation.reason`; the deprecated text `reason_code` SHALL NOT be read. A decision
+with the reason `MODERATION_REASON_SELLER_ENFORCEMENT` SHALL be stored and SHALL NOT create a notification. Any other change of the listing SHALL NOT
 create one. A decision without a `seller_id` SHALL be neither stored nor told. Notification preferences SHALL NOT be read, as for the low-stock notice. The stored time SHALL be deleted with the listing.
 
 #### Scenario: Moderation: A banned listing sends its seller one notice
-- **WHEN** an admin bans a listing with a reason code
+- **WHEN** an admin bans a listing with a reason
 - **THEN** the seller has exactly one `SYSTEM` notification with the text of the reason and a link to `/seller/<listing id>/edit`
 - **VERIFIED BY**: `e2e/tests/e2e/features/seller/listing_moderation.feature` `Moderation: A banned listing sends its seller one notice`; `contexts/messaging/notification/internal/events/listing_decision_test.go` `TestEachDecisionSendsTheSellerOneNotice`
 
 #### Scenario: Decision notice: Approval, rejection and ban have their own text
-- **WHEN** a `ListingChanged` with status `PUBLISHED`, `REJECTED` or `BANNED` and a first `decided_at` is consumed, for every reason code of the moderation
-- **THEN** the seller gets the notice of that decision, a rejection or a ban names the reason in Vietnamese, and an unknown reason code is shown as it is
+- **WHEN** a `ListingChanged` with status `PUBLISHED`, `REJECTED` or `BANNED` and a first `decided_at` is consumed, for every value of `ModerationReason`
+- **THEN** the seller gets the notice of that decision, a rejection or a ban names the reason in Vietnamese, and an unspecified or unknown value is shown as "Khác"
 - **VERIFIED BY**: `contexts/messaging/notification/internal/events/listing_decision_test.go` `TestEachDecisionSendsTheSellerOneNotice`
 
 #### Scenario: Decision notice: The same decision is told once
@@ -500,7 +501,7 @@ create one. A decision without a `seller_id` SHALL be neither stored nor told. N
 - **VERIFIED BY**: `contexts/messaging/notification/internal/events/listing_decision_test.go` `TestEveryNewerDecisionIsTold`
 
 #### Scenario: Decision notice: A change without a decision sends nothing
-- **WHEN** a listing is published without a moderation, held and released with its seller, or decided with the reason `seller_enforcement`
+- **WHEN** a listing is published without a moderation, held and released with its seller, or decided with the reason `MODERATION_REASON_SELLER_ENFORCEMENT`
 - **THEN** no notification is created
 - **VERIFIED BY**: `contexts/messaging/notification/internal/events/listing_decision_test.go` `TestChangesWithoutADecisionSendNoNotice`
 

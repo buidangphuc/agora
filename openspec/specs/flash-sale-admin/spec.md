@@ -7,7 +7,7 @@ Lets an admin list, create, edit and cancel flash-sale campaigns, with validatio
 
 ### Requirement: Admin lists all campaigns with status filter
 
-`FlashSaleService.ListCampaigns` called by a caller holding scope `admin` SHALL return campaigns whose derived status is in `statuses` (all campaigns when empty), ordered by `starts_at` descending with ties broken by id, paged by `page` (default 20, max 200), each carrying `status` and `cancelled_at`. Status SHALL be CANCELLED when `cancelled_at` is set, else SCHEDULED before `starts_at`, ACTIVE from `starts_at` until `ends_at`, ENDED after. The response SHALL set `flash_sale_disabled=true` when the flash-sale kill-switch is OFF, and still return the campaigns. `ListActiveCampaigns` SHALL set `flash_sale_disabled=true` with an empty list when the kill-switch is OFF. A caller without scope `admin` SHALL be refused.
+`FlashSaleService.ListCampaigns` called by a caller holding `campaign.view` SHALL return campaigns whose derived status is in `statuses` (all campaigns when empty), ordered by `starts_at` descending with ties broken by id, paged by `page` (default 20, max 200), each carrying `status` and `cancelled_at`. Status SHALL be CANCELLED when `cancelled_at` is set, else SCHEDULED before `starts_at`, ACTIVE from `starts_at` until `ends_at`, ENDED after. The response SHALL set `flash_sale_disabled=true` when the flash-sale kill-switch is OFF, and still return the campaigns. `ListActiveCampaigns` SHALL set `flash_sale_disabled=true` with an empty list when the kill-switch is OFF. A caller without `campaign.view` SHALL be refused.
 
 #### Scenario: List filters by status
 - **WHEN** an admin calls ListCampaigns with statuses [SCHEDULED] while one scheduled, one active, one ended and one cancelled campaign exist
@@ -242,7 +242,7 @@ Lets an admin list, create, edit and cancel flash-sale campaigns, with validatio
 
 ### Requirement: Admin campaign screens
 
-The admin app `/admin/campaigns` SHALL list every campaign with a status filter (all, scheduled, active, ended, cancelled), paging, a cancel action with a confirmation, and an edit action enabled only for scheduled campaigns. The `/admin/campaigns/new` form SHALL generate one idempotency key per form session and reuse it on every retry of the same submit, SHALL validate price, stock cap and window client-side matching the server rules, and SHALL map ALREADY_EXISTS, INVALID_ARGUMENT, `LISTING_UNAVAILABLE`, `AUDIT_UNAVAILABLE` and `PROMOTION_UNAVAILABLE` to distinct messages, reusing the shared mapping from promotion-admin-vouchers. A `flash_sale_disabled` response SHALL show a banner "flash sale is switched off" instead of an empty-list message. The screens and their server actions SHALL be reachable only by sessions holding both `admin` and `promotion.admin`, the scopes `promotion` requires for these RPCs.
+The admin app `/admin/campaigns` SHALL list every campaign with a status filter (all, scheduled, active, ended, cancelled), paging, a cancel action with a confirmation, and an edit action enabled only for scheduled campaigns. The `/admin/campaigns/new` form SHALL generate one idempotency key per form session and reuse it on every retry of the same submit, SHALL validate price, stock cap and window client-side matching the server rules, and SHALL map ALREADY_EXISTS, INVALID_ARGUMENT, `LISTING_UNAVAILABLE`, `AUDIT_UNAVAILABLE` and `PROMOTION_UNAVAILABLE` to distinct messages, reusing the shared mapping from promotion-admin-vouchers. A `flash_sale_disabled` response SHALL show a banner "flash sale is switched off" instead of an empty-list message. The screens and their server actions SHALL be reachable only by sessions holding the permission `promotion` requires for the RPC: `campaign.view` to read and `campaign.edit` to change.
 
 #### Scenario: Filter and cancel from the list
 - **WHEN** an admin opens `/admin/campaigns`, picks the filter "active" and confirms cancel on one row
@@ -275,7 +275,7 @@ The admin app `/admin/campaigns` SHALL list every campaign with a status filter 
 - **VERIFIED BY**: apps/admin `src/app/admin/campaigns/page.test.tsx` "forbids non-admin"
 
 #### Scenario: Admin token without promotion.admin reaches no campaign screen
-- **WHEN** a session holding `admin` but not `promotion.admin` opens `/admin/campaigns` or `/admin/campaigns/new`, or runs the create, cancel or update action
+- **WHEN** a session holding `admin` and `promotion.admin` but no campaign permission opens `/admin/campaigns` or `/admin/campaigns/new`, or runs the create, cancel or update action
 - **THEN** the app shows forbidden or returns a failed result and no campaign request is sent
 - **VERIFIED BY**: apps/admin `src/app/admin/campaigns/**/page.test.tsx` and `src/features/campaigns/actions.test.ts` "(admin token without promotion.admin)"
 
@@ -307,3 +307,27 @@ Every active-campaign read SHALL exclude a campaign whose `cancelled_at` is set:
 - **WHEN** `ReserveFlashSaleStock` is called for a cancelled campaign
 - **THEN** it returns reserved=false with reason `not_active`
 - **VERIFIED BY**: `promotion` `internal/store` `TestCancelRacesReserve`
+
+### Requirement: A campaign is created and edited with a limit per buyer
+
+`CreateCampaign` and `UpdateCampaign` SHALL store `per_buyer_limit`, refuse a negative one with `INVALID_ARGUMENT` naming the field, and treat 0 as no limit. The limit SHALL be part of the payload that an idempotency key is bound to. The admin create form, the edit form and the campaign details SHALL show it.
+
+#### Scenario: Flash buyer limit: The limit is stored and edited
+- **WHEN** an admin creates a scheduled campaign with limit 2 and edits it to 3
+- **THEN** both answers and the list carry the limit that was sent last
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/flash_buyer_limit_test.go` `TestTheLimitIsStoredAndEdited`
+
+#### Scenario: Flash buyer limit: A negative limit is refused
+- **WHEN** a campaign is created or edited with `per_buyer_limit` -1
+- **THEN** the call returns `INVALID_ARGUMENT` naming `per_buyer_limit` and nothing changes
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/flash_buyer_limit_test.go` `TestANegativeLimitIsRefused`
+
+#### Scenario: Flash buyer limit: The same key with another limit is a mismatch
+- **WHEN** an admin repeats a create with the same idempotency key and another limit
+- **THEN** the call returns `ALREADY_EXISTS`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/flash_buyer_limit_test.go` `TestTheSameKeyWithAnotherLimitIsAMismatch`
+
+#### Scenario: Flash buyer limit: The admin form sends the limit
+- **WHEN** an admin leaves the limit empty, types 2, or types 0
+- **THEN** the form sends 0, sends 2, or shows an inline error and sends nothing
+- **VERIFIED BY**: `apps/admin/src/features/admin/domain/campaignLimit.test.ts` `an empty limit means none, a whole number above 0 is sent, anything else is refused`

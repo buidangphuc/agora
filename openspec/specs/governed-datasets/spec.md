@@ -8,7 +8,7 @@ and the rule that recsys trains only from it and records the dataset lineage on 
 
 ### Requirement: The ALS training dataset is built point-in-time from governed inputs
 
-`python -m featurestore dataset` SHALL build `als_interactions@v3` as of `AS_OF` (default now). It SHALL use only rows with
+`python -m featurestore dataset` SHALL build `als_interactions@v4` as of `AS_OF` (default now). It SHALL use only rows with
 `ingested_at` at or before `AS_OF` that occurred in the `DATASET_WINDOW_DAYS` before it, keyed by the stitched `user_key`,
 and only consented activity (capability `recommendations`) and visible reviews (capability `hidden-review-exclusion`). The buyers in the scenarios agreed to personalisation unless a scenario says otherwise.
 Each (user_key, listing_id) row SHALL have:
@@ -44,7 +44,7 @@ Rows with a weight of 0 or less SHALL be dropped.
 
 ### Requirement: Each dataset build writes a manifest
 
-Each build SHALL write the dataset under `<offline dir>/datasets/als_interactions/v3/as_of=<as_of>.parquet` and a
+Each build SHALL write the dataset under `<offline dir>/datasets/als_interactions/v4/as_of=<as_of>.parquet` and a
 `manifest.json` beside it. The manifest SHALL record:
 - `as_of` and the window in days;
 - the row, user and item counts;

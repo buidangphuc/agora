@@ -133,7 +133,8 @@ the credited seller exactly as `seller-refund-deduction` requires. This SHALL ho
 ### Requirement: A return never refunds more than the order and the payment still allow
 
 `order` SHALL refuse a `CreateReturnRequest` with `INVALID_ARGUMENT` when its refund amount exceeds the order's
-returnable remainder: the order total minus the refund amounts of the order's returns that are not `REJECTED`.
+returnable remainder: the order total minus the direct refunds of the order and minus the refund amounts of its returns
+that are not `REJECTED`. Approving a rejected return again SHALL use the same remainder.
 
 - A request without an amount SHALL default to the remainder. A remainder of 0 SHALL refuse the request with
   `FAILED_PRECONDITION`.
@@ -185,6 +186,12 @@ be recorded with an applied amount of 0 and no deduction. Such a fact SHALL NOT 
 - **AND** `order.events.payment-settlement.dlq` has no record for it
 - **VERIFIED BY**: `contexts/payment/payment/internal/settlement/return_test.go` `TestReturnRefunded_ClampsAfterADirectRefund`
 
+#### Scenario: Direct refund: A return can ask only for what a direct refund left
+
+- **WHEN** 100000 of a paid order of 500000 was refunded directly and the buyer requests a return
+- **THEN** a return of 500000 is refused, one without an amount asks for 400000, and a rejected return of 500000 cannot be approved again
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/direct_refund_test.go` `TestAReturnCanAskOnlyForWhatADirectRefundLeft`
+
 ### Requirement: A ReturnRefunded that cannot be applied is parked
 
 `order` never emits a `ReturnRefunded` for an order that was not paid online, so this is a defensive fallback.
@@ -206,7 +213,7 @@ or has a non-positive amount. Later records SHALL still be applied.
 
 - the order's buyer;
 - the order's seller;
-- a principal with the `admin` scope.
+- a user with `return.view`.
 
 Every other caller SHALL get `PERMISSION_DENIED`. An unknown order SHALL fail with `NOT_FOUND`. The gateway SHALL
 route it without logic of its own.
@@ -291,9 +298,9 @@ SHALL give a caller the system actor.
 
 ### Requirement: A cash-on-delivery return is closed as refunded outside the system
 
-The seller of the order or an admin SHALL be able to move an `APPROVED` return to `SETTLED_OUTSIDE` with
+The seller of the order or a member of staff with `return.decide` SHALL be able to move an `APPROVED` return to `SETTLED_OUTSIDE` with
 `UpdateReturnStatus` when the order was never paid online. This records the claim that the buyer was refunded outside the
-system. It SHALL be final, SHALL write no `ReturnRefunded` and no money entry, and SHALL keep counting against the order's
+system. It SHALL be final, SHALL write no `ReturnRefunded` and no money entry, SHALL write one `ReturnSettledOutside` fact (return, order, buyer, seller, refund amount, time) to `order.events` in the same transaction, and SHALL keep counting against the order's
 returnable remainder. For an order paid online the move SHALL fail with `FAILED_PRECONDITION` and reason
 `RETURN_STATUS_NOT_ALLOWED`, and the return SHALL keep its status. An admin's move SHALL be audited like every admin return
 change. The status SHALL be `RETURN_STATUS_SETTLED_OUTSIDE = 5` and the deadline `OrderReturn.auto_refund_at = 11`.
@@ -324,7 +331,7 @@ change. The status SHALL be `RETURN_STATUS_SETTLED_OUTSIDE = 5` and the deadline
 
 #### Scenario: Return endings: An admin closing a return is audited once
 
-- **WHEN** an admin with `order.admin` moves the `APPROVED` return of a cash-on-delivery order to `SETTLED_OUTSIDE`
+- **WHEN** an admin with `return.decide` moves the `APPROVED` return of a cash-on-delivery order to `SETTLED_OUTSIDE`
 - **THEN** one `return.admin_status_update` audit event with `to_status` `RETURN_STATUS_SETTLED_OUTSIDE` is written before the change
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/return_endings_test.go` `TestAdminSettledOutsideIsAuditedOnce`
 
@@ -333,3 +340,22 @@ change. The status SHALL be `RETURN_STATUS_SETTLED_OUTSIDE = 5` and the deadline
 - **WHEN** the descriptor test reads `ReturnStatus` and `OrderReturn`
 - **THEN** `RETURN_STATUS_SETTLED_OUTSIDE` is 5, `auto_refund_at` is field 11 of type Timestamp, and every earlier value and field is unchanged
 - **VERIFIED BY**: `contracts/platform/order/v1/lifecycle_compat_test.go` `TestLifecycleContract_EnumsHaveFixedNamesAndNumbers`, `contracts/platform/order/v1/lifecycle_compat_test.go` `TestLifecycleContract_ReturnAndEventAdditionsAreFixed`
+
+#### Scenario: COD claims: A settlement outside is announced once
+- **WHEN** two callers move the same `APPROVED` cash return to `SETTLED_OUTSIDE` at the same time
+- **THEN** one wins, one `ReturnSettledOutside` row exists, and the loser wrote nothing
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/cod_claims_test.go` `TestASettlementOutsideIsAnnouncedOnce`, `contexts/ordering/order/internal/events/envelope_test.go` `TestSettledOutsideEnvelopeMatchesContract`
+
+#### Scenario: COD claims: A settlement outside moves no money
+- **WHEN** payment and analytics consume a `ReturnSettledOutside` event
+- **THEN** neither changes anything
+- **VERIFIED BY**: `contexts/payment/payment/internal/settlement/settled_outside_test.go` `TestASettlementOutsideMovesNoMoney`, `contexts/analytics/analytics/internal/events/settled_outside_test.go` `TestASettlementOutsideIsNoOrderFact`
+
+### Requirement: The refund of a return is sent back through the provider
+
+The refund that `payment` applies for a `ReturnRefunded` fact SHALL go back through the provider with the applied amount, once per return whatever the number of deliveries. A failed transfer SHALL NOT undo the return.
+
+#### Scenario: Provider refund: a return refund is sent once with the applied amount
+- **WHEN** the refund of 120000 for a return of an online order is delivered twice
+- **THEN** the provider receives one refund of 120000 under the id `return:<return id>`, and no second one fails or is sent
+- **VERIFIED BY**: `contexts/payment/payment/internal/payment/provider_refund_test.go` `TestARefundOfAnOnlinePaymentGoesBackThroughTheProvider`

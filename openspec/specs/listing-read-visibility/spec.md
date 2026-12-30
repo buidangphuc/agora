@@ -8,9 +8,9 @@ private to their seller.
 
 ### Requirement: Unpublished listings are private to their owner
 
-`GetListing` SHALL answer `not_found` for a draft or rejected listing unless the caller is its owner, an admin, or a
+`GetListing` SHALL answer `not_found` for a draft or rejected listing unless the caller is its owner, a user with `moderation.view`, or a
 service holding `listing.read`. `ListListings` SHALL return published listings when no status is given. A request
-for draft or rejected listings SHALL require an admin or a service, and anyone else SHALL get `permission_denied`.
+for draft or rejected listings SHALL require `moderation.view` or a service, and anyone else SHALL get `permission_denied`.
 
 #### Scenario: A stranger cannot read a draft
 
@@ -68,7 +68,7 @@ Each listing SHALL carry the fields that `GetListing` gives the same caller, exc
 
 #### Scenario: The owner gets their own draft in a batch read
 - **WHEN** a seller asks for their own rejected listing and another seller's draft
-- **THEN** the answer holds their own listing with its moderation reason and note and without screen flags, and not the other draft; an admin and a service get both
+- **THEN** the answer holds their own listing with its moderation reason and note and without screen flags, and not the other draft; a user with `moderation.view` and a service get both
 - **VERIFIED BY**: `contexts/catalog/listing/internal/rpc/listing_batch_test.go` `TestBatchGetListingsOwnerAndStaff`
 
 #### Scenario: A batch read is bounded

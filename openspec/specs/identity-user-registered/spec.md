@@ -81,10 +81,11 @@ same database transaction as the user insert, keyed by the new user id, with env
 
 - **WHEN** a visitor registers successfully
 - **THEN** exactly one `identity_outbox_events` row with type `platform.identity.v1.UserRegistered` exists for the new user id, and its `registered_at` is within 5 seconds of the user's `created_at`
+- **VERIFIED BY**: `contexts/identity/identity/internal/store/users_registered_pg_test.go` `TestCreateRegisteredWritesUserAndEventTogether`
 
 #### Scenario: A duplicate username writes no event
 
-- **WHEN** a visitor registers a username that already exists
+- **WHEN** a visitor registers a phone number that already exists
 - **THEN** Register returns the existing conflict error and no `UserRegistered` row is added for that attempt
 - **VERIFIED BY**: `contexts/identity/identity/internal/store/users_registered_pg_test.go` `TestCreateRegisteredDuplicateUsernameWritesNoEvent`
 
@@ -104,6 +105,7 @@ same database transaction as the user insert, keyed by the new user id, with env
 
 - **WHEN** a visitor registers while `referral`, `promotion` and Kafka are stopped
 - **THEN** Register still returns success within the existing Register latency budget and the outbox row stays pending until the relay can publish
+- **VERIFIED BY**: `contexts/identity/identity/internal/app/outbox_test.go` `TestKafkaOutageKeepsReadinessAndAuth`, `contexts/identity/identity/internal/app/outbox_test.go` `TestTransientPublishFailuresNeverPark`, `contexts/identity/identity/internal/app/register_outage_test.go` `TestRegisterDuringBrokerOutageDeliversReferralCodeLater`
 
 ### Requirement: Logs never contain raw ids or codes
 

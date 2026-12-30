@@ -5,55 +5,6 @@ Defines how `payment` starts, loads its settings, uses its dependencies, limits 
 
 ## Requirements
 
-### Requirement: Settings have no dependency flags and refuse unsafe values
-
-`config.Load()` SHALL bind Settings with `sdkconfig.Load`. `ENV` SHALL be required with no default. The declared env keys SHALL NOT include `DATABASE_ENABLED`, `KAFKA_ENABLED`, `PAYMENT_SETTLEMENT_CONSUMER_ENABLED`, `MOCK_PAYMENTS`, `SHUTDOWN_GRACE_SECONDS` or `UPSTREAM_CALL_TIMEOUT_SECONDS`. `DATABASE_URL`, `UPSTREAM_ORDER_ADDR` and `UPSTREAM_AUDIT_ADDR` SHALL be required in every ENV: an upstream the service uses has no fallback mode. `GRPC_REFLECTION_ENABLED` SHALL default to false and SHALL be refused when ENV is not `local` or `test`. When ENV is a strict environment (staging, stage, prod, production) `KAFKA_BROKERS` and `LOG_KEY_FP_SECRET` SHALL be required; in a local ENV they SHALL default to `localhost:9092` and the documented local secret. `.env.example` SHALL document every declared key. The payout hold keys `PAYOUT_HOLD_DAYS` and `PAYOUT_HOLD_WINDOW` SHALL keep their validation and their error naming the key.
-
-#### Scenario: A missing ENV refuses to start
-- **WHEN** `config.Load()` runs with `ENV` unset and every other required key set
-- **THEN** it returns an error that names `ENV`
-- **VERIFIED BY**: `payment` `internal/config` `TestLoadRefusesMissingEnv`
-
-#### Scenario: An empty database URL refuses to start in every environment
-- **WHEN** `config.Load()` runs with `ENV=local` and `DATABASE_URL` empty
-- **THEN** it returns an error that names `DATABASE_URL`
-- **VERIFIED BY**: `payment` `internal/config` `TestLoadRefusesEmptyDatabaseURL`
-
-#### Scenario: Removed keys are not declared
-- **WHEN** the env keys declared by `Settings` are listed
-- **THEN** none of `DATABASE_ENABLED`, `KAFKA_ENABLED`, `PAYMENT_SETTLEMENT_CONSUMER_ENABLED`, `MOCK_PAYMENTS`, `SHUTDOWN_GRACE_SECONDS`, `UPSTREAM_CALL_TIMEOUT_SECONDS` is in the list, and `OTEL_ENABLED` and `GRPC_REFLECTION_ENABLED` are
-- **VERIFIED BY**: `payment` `internal/config` `TestRemovedKeysAreNotDeclared`
-
-#### Scenario: Reflection is off by default
-- **WHEN** `config.Load()` runs with `ENV=local` and `GRPC_REFLECTION_ENABLED` unset
-- **THEN** `Settings.ReflectionEnabled` is false and the started server answers a reflection request with `Unimplemented`
-- **VERIFIED BY**: `payment` `internal/app` `TestReflectionOffByDefault`
-
-#### Scenario: Reflection is refused in a strict environment
-- **WHEN** `config.Load()` runs with `ENV=production` and `GRPC_REFLECTION_ENABLED=true`
-- **THEN** it returns an error that names `GRPC_REFLECTION_ENABLED`
-- **VERIFIED BY**: `payment` `internal/config` `TestReflectionRefusedInStrictEnv`
-
-#### Scenario: A strict environment requires brokers, upstream addresses and key secret
-- **WHEN** `config.Load()` runs with `ENV=staging`, `DATABASE_URL` set, and `KAFKA_BROKERS`, `UPSTREAM_ORDER_ADDR`, `UPSTREAM_AUDIT_ADDR` and `LOG_KEY_FP_SECRET` unset
-- **THEN** it returns one error naming all four keys
-- **VERIFIED BY**: `payment` `internal/config` `TestStrictEnvRequiresBrokersAuditAndKeySecret`
-
-#### Scenario: Upstream addresses are required in every environment
-- **WHEN** `config.Load()` runs with `ENV=local`, `DATABASE_URL` set, and `UPSTREAM_ORDER_ADDR` and `UPSTREAM_AUDIT_ADDR` unset
-- **THEN** it returns one error naming both `UPSTREAM_ORDER_ADDR` and `UPSTREAM_AUDIT_ADDR`, and with both set the same input loads with brokers `localhost:9092`
-- **VERIFIED BY**: `payment` `internal/config` `TestUpstreamAddrsRequiredInEveryEnv`
-
-#### Scenario: An invalid payout hold window still refuses to start and names its key
-- **WHEN** `config.Load()` runs with `PAYOUT_HOLD_DAYS=3651`, and again with `PAYOUT_HOLD_WINDOW=abc`
-- **THEN** each call returns an error naming `PAYOUT_HOLD_DAYS` and `PAYOUT_HOLD_WINDOW` respectively, and `PAYOUT_HOLD_WINDOW=20s` overrides `PAYOUT_HOLD_DAYS=7` to a 20 s window
-- **VERIFIED BY**: `payment` `internal/config` `TestPayoutHoldWindow`
-
-#### Scenario: .env.example documents every key
-- **WHEN** the keys declared by `Settings` are compared with the keys in `.env.example`
-- **THEN** every declared key appears in `.env.example` and no removed key does
-- **VERIFIED BY**: `payment` `internal/config` `TestEnvExampleInSync`
-
 ### Requirement: Mock payments are fixture data behind the payment-provider adapter
 
 `payment` SHALL read mock settings only from `MOCK_DATA`, a comma-separated list of adapter names; the only known adapter SHALL be `payment-provider`. A name not in the known list SHALL refuse startup naming `MOCK_DATA`. A non-empty `MOCK_DATA` with a strict ENV SHALL be refused by `config.Load()` before any other group is validated, and the error SHALL name `MOCK_DATA`. When `payment-provider` is active the service SHALL log once at boot that fixture data is served. With the adapter active, `ProcessMockPayment` SHALL run the same ownership checks, order lookup, status compare-and-set and same-transaction `PaymentSettled` outbox write as the real path; only the provider outcome SHALL come from the fixture. `MOCK_PAYMENTS` SHALL NOT be read.
@@ -94,7 +45,7 @@ Defines how `payment` starts, loads its settings, uses its dependencies, limits 
 - **VERIFIED BY**: `payment` `internal/app` `TestActiveMockDataIsLoggedOnce`
 
 #### Scenario: A user who is neither the buyer nor an admin cannot use the mock path
-- **WHEN** `MOCK_DATA=payment-provider` and another buyer calls `ProcessMockPayment` for a transaction they do not own
+- **WHEN** `MOCK_DATA=payment-provider` and another buyer, or a member of the staff, calls `ProcessMockPayment` for a transaction they do not own
 - **THEN** the call fails with `permission_denied` and the transaction is unchanged
 - **VERIFIED BY**: `payment` `internal/rpc` `TestProcessMockPayment_Errors`
 
@@ -201,7 +152,7 @@ The `PaymentSettled` event SHALL be enqueued with `outbox.Store.EnqueueTx` into 
 
 ### Requirement: The settlement consumer runs on the SDK consume loop
 
-The consumer of `order.events` SHALL use `consume.Consumer` with group `payment.settlement`, dead-letter topic `order.events.payment-settlement.dlq` and `kgo.ConsumeResetOffset(AtEnd)` for a new group. It SHALL credit the seller on `OrderPaidEvent`, refund the remainder of the payment on `OrderCancelled` from PAID, void the unpaid transaction on `OrderCancelled` from PENDING, refund an RMA return on `ReturnRefunded`, and ignore every other type. A malformed or unappliable record SHALL be wrapped with `consume.Permanent` and parked on the dead-letter topic without retries and without blocking later records. A transient error SHALL be retried with backoff for a budget of 25 seconds counted from the record's first failure (`RetryBudget` 25 s, no `MaxAttempts`) and then parked; the loop SHALL poll one record at a time (`MaxPollRecords` 1), so one poll takes at most the budget plus one handler call, under the 60 second group rebalance timeout. Logs SHALL carry the key fingerprint (`key_fp`) and never the raw record key.
+The consumer of `order.events` SHALL use `consume.Consumer` with group `payment.settlement`, dead-letter topic `order.events.payment-settlement.dlq` and `kgo.ConsumeResetOffset(AtEnd)` for a new group. It SHALL credit the seller on `OrderPaidEvent`, settle the payment of an order that needs none on `OrderPlaced`, refund the remainder of the payment on `OrderCancelled` from PAID, void the unpaid transaction on `OrderCancelled` from PENDING, refund an RMA return on `ReturnRefunded`, and ignore every other type. A malformed or unappliable record SHALL be wrapped with `consume.Permanent` and parked on the dead-letter topic without retries and without blocking later records. A transient error SHALL be retried with backoff for a budget of 25 seconds counted from the record's first failure (`RetryBudget` 25 s, no `MaxAttempts`) and then parked; the loop SHALL poll one record at a time (`MaxPollRecords` 1), so one poll takes at most the budget plus one handler call, under the 60 second group rebalance timeout. Logs SHALL carry the key fingerprint (`key_fp`) and never the raw record key.
 
 #### Scenario: A paid-order event credits once and a redelivery changes nothing
 - **WHEN** the same `OrderPaidEvent` record is handled twice
@@ -265,20 +216,20 @@ The consumer of `order.events` SHALL use `consume.Consumer` with group `payment.
 
 ### Requirement: Admin refunds are audited through the SDK audit gate
 
-`RefundPayment` by a principal that is not the order's seller but holds scope `admin` SHALL write one audit event through `auditx.Gate` before the refund is applied: action `payment.admin_refund`, target type `payment`, target id the payment id, actor id the admin's user id, metadata `order_id`, `refund_id` and `amount`, never the reason. The audit connection SHALL use the service principal `service-payment` with scope `audit.write`. When the write fails or times out after 2 s, the call SHALL return `Unavailable` with message `audit trail unavailable` and no refund row, status change or ledger entry SHALL be recorded. A seller refund SHALL NOT call the audit service.
+`RefundPayment` by a principal that is not the order's seller but holds `payment.refund` SHALL write one audit event through `auditx.Gate` before the refund is applied: action `payment.admin_refund`, target type `payment`, target id the payment id, actor id the member's user id, metadata `order_id`, `refund_id` and `amount`, never the reason. The audit connection SHALL use the service principal `service-payment` with scope `audit.write`. When the write fails or times out after 2 s, the call SHALL return `Unavailable` with message `audit trail unavailable` and no refund row, status change or ledger entry SHALL be recorded. A seller refund SHALL NOT call the audit service.
 
 #### Scenario: An admin refund writes one event with the SDK event shape
-- **WHEN** an admin refunds 200000 of a PAID payment with refund id `r-1`
-- **THEN** exactly 1 `auditx.Event` is written with action `payment.admin_refund`, target `payment`/the payment id, actor the admin id and metadata keys `order_id`, `refund_id`, `amount` only
+- **WHEN** a member with `payment.refund` refunds 200000 of a PAID payment with refund id `r-1`
+- **THEN** exactly 1 `auditx.Event` is written with action `payment.admin_refund`, target `payment`/the payment id, actor the id of the member and metadata keys `order_id`, `refund_id`, `amount` only
 - **VERIFIED BY**: `payment` `internal/rpc` `TestAdminRefundAuditMetadataKeys`
 
 #### Scenario: The audit write precedes the refund
-- **WHEN** an admin refunds a PAID payment
+- **WHEN** a member with `payment.refund` refunds a PAID payment
 - **THEN** the recorded call order is the audit write, then the refund
 - **VERIFIED BY**: `payment` `internal/rpc` `TestAdminRefundAuditBeforeRefund`
 
 #### Scenario: A failed audit write refuses the refund
-- **WHEN** the audit writer returns an error during an admin refund
+- **WHEN** the audit writer returns an error during a staff refund
 - **THEN** the call returns `Unavailable` with message `audit trail unavailable` and the payment still reads PAID with 0 refunds
 - **VERIFIED BY**: `payment` `internal/rpc` `TestAdminRefundAuditErrorFailsClosed`
 
@@ -298,7 +249,7 @@ The consumer of `order.events` SHALL use `consume.Consumer` with group `payment.
 - **VERIFIED BY**: `payment` `internal/rpc` `TestSellerRefundIgnoresAuditOutage`
 
 #### Scenario: A caller who is neither the seller nor an admin is denied without an event
-- **WHEN** a buyer who is not the seller and holds no `admin` scope calls `RefundPayment`
+- **WHEN** a buyer who is not the seller and holds no `payment.refund` calls `RefundPayment`
 - **THEN** the call fails with `permission_denied` and 0 audit events are written
 - **VERIFIED BY**: `payment` `internal/rpc` `TestRefundPaymentNonSellerDeniedNoAudit`
 
@@ -382,3 +333,201 @@ Handlers SHALL return errors through `grpcx.Status` with one `ErrorTable`. A sen
 - **WHEN** `0001_init` is applied up, down and up again
 - **THEN** `payout_requests` has the index on `(status, created_at, id)` after each up, and no table is left after the down
 - **VERIFIED BY**: `payment` `internal/store` `TestMigrationsApplyUpDownUp`
+
+### Requirement: The payment service lists the methods it can serve
+
+`PaymentService.ListPaymentMethods` SHALL return cash on delivery first, followed by the online methods of the active provider adapter. The live adapter SHALL name no method. The `payment-provider` fixture SHALL name `MOCK_MOMO`, `MOCK_BANK` and `MOCK_CARD`, in this order. The call SHALL need no principal and SHALL read no database and no other service.
+
+#### Scenario: Payment methods: the fixture provider lists every mock method
+- **WHEN** the service runs with `MOCK_DATA=payment-provider` and a caller without a principal calls `ListPaymentMethods`
+- **THEN** the system SHALL answer `COD`, `MOCK_MOMO`, `MOCK_BANK`, `MOCK_CARD` in this order
+- **VERIFIED BY**: `payment` `internal/app` `TestListPaymentMethodsFollowsTheActiveAdapter`; `payment` `internal/payment` `TestPaymentMethodsStartWithCashOnDelivery`
+
+#### Scenario: Payment methods: without a provider only cash on delivery is listed
+- **WHEN** the service runs with `MOCK_DATA` empty and a caller calls `ListPaymentMethods`
+- **THEN** the system SHALL answer `COD` only
+- **VERIFIED BY**: `payment` `internal/app` `TestListPaymentMethodsFollowsTheActiveAdapter`; `payment` `internal/payment` `TestPaymentMethodsStartWithCashOnDelivery`
+
+### Requirement: A payment takes its method from the order
+
+`CreatePayment` SHALL store the payment method that `order` reports for the order and SHALL ignore `CreatePaymentRequest.method`. When the order has no open transaction and its method is cash on delivery, is unspecified, or is not listed by the active provider adapter, `CreatePayment` SHALL fail with `FAILED_PRECONDITION` and the `ErrorInfo` reason `PAYMENT_METHOD_DISABLED`, and SHALL store nothing. The checks of the caller and of the order state SHALL come first. An existing open transaction SHALL be returned without this check.
+
+#### Scenario: Payment methods: the order decides the method
+- **WHEN** the buyer of a PENDING order with method `MOCK_MOMO` calls `CreatePayment` with method `MOCK_CARD`
+- **THEN** the system SHALL store and return a transaction with method `MOCK_MOMO`
+- **VERIFIED BY**: `payment` `internal/rpc` `TestCreatePaymentTakesTheMethodFromTheOrder`
+
+#### Scenario: Payment methods: a cash-on-delivery order cannot be paid online
+- **WHEN** the buyer of a PENDING order whose method is `COD`, or is unspecified, calls `CreatePayment` with method `MOCK_BANK`
+- **THEN** the call fails with `failed_precondition` and reason `PAYMENT_METHOD_DISABLED`, and 0 transactions exist for the order
+- **VERIFIED BY**: `payment` `internal/rpc` `TestCreatePaymentRefusesAMethodThatIsNotServed`
+
+#### Scenario: Payment methods: a method without a provider is refused
+- **WHEN** `MOCK_DATA` is empty and the buyer of a PENDING order with method `MOCK_CARD` calls `CreatePayment`
+- **THEN** the call fails with `failed_precondition` and reason `PAYMENT_METHOD_DISABLED`, and 0 transactions exist for the order
+- **VERIFIED BY**: `payment` `internal/rpc` `TestCreatePaymentRefusesAMethodThatIsNotServed`
+
+#### Scenario: Payment methods: an existing transaction is still returned
+- **WHEN** an order with method `MOCK_CARD` has a PENDING transaction, `MOCK_DATA` is now empty and its buyer calls `CreatePayment`
+- **THEN** the system SHALL return the existing transaction and store no second one
+- **VERIFIED BY**: `payment` `internal/rpc` `TestCreatePaymentReturnsAnExistingTransactionOfADisabledMethod`
+
+#### Scenario: Payment methods: a stranger does not learn the method
+- **WHEN** a user who is not the buyer calls `CreatePayment` for a PENDING cash-on-delivery order
+- **THEN** the call fails with `permission_denied` and carries no reason `PAYMENT_METHOD_DISABLED`
+- **VERIFIED BY**: `payment` `internal/rpc` `TestCreatePaymentRefusesAStrangerBeforeTheMethod`
+
+### Requirement: One attempt pays one or more orders of a checkout
+
+`StartPayment` SHALL take 1 to 20 order ids. Every order SHALL belong to the caller, be PENDING and be before its payment deadline; all orders SHALL have the same online method, which the active adapter serves, and the same non-empty `checkout_id` (one order alone needs none). The method SHALL be read from the orders. The amount SHALL be the sum of the order totals and the attempt SHALL end at the earlier of 15 minutes and the first payment deadline. The same set of orders SHALL return its open attempt. Another set that shares an order SHALL mark the old attempt SUPERSEDED. A refused call SHALL store nothing. An order with a total of 0 SHALL be refused, because its placement settles it. The redirect address SHALL be a path of the shop or an https address on a host that the adapter names.
+
+#### Scenario: Provider payment: two shops are paid with one attempt
+- **WHEN** a buyer starts a payment for two PENDING orders of one checkout, 300000 and 120000 VND, and pays at the provider
+- **THEN** there is one attempt of 420000 VND, both payments read PAID and each order has exactly one `PaymentSettled` row
+- **VERIFIED BY**: `contexts/payment/payment/internal/payment/attempt_test.go` `TestOneAttemptPaysEveryOrderOfACheckout`; `e2e/tests/e2e/features/payment/provider_payment.feature` `Provider payment: two shops are paid with one attempt`
+
+#### Scenario: Provider payment: orders that cannot be paid together are refused
+- **WHEN** a buyer starts a payment for no order, 21 orders, a foreign order, a cash-on-delivery order, orders of two methods or two checkouts, a shipped order, or an order past its deadline
+- **THEN** each call fails and no payment is stored
+- **VERIFIED BY**: `contexts/payment/payment/internal/payment/attempt_test.go` `TestStartPaymentRefusesOrdersThatCannotBePaidTogether`
+
+#### Scenario: Provider payment: a repeated start returns the open attempt
+- **WHEN** a buyer starts a payment for the same two orders twice, and then for one of them
+- **THEN** the second call returns the first attempt, the third opens a new attempt, and the first attempt reads SUPERSEDED
+- **VERIFIED BY**: `contexts/payment/payment/internal/payment/attempt_test.go` `TestARepeatedStartReturnsTheOpenAttemptAndAnotherSetReplacesIt`
+
+#### Scenario: Provider payment: an attempt ends at the first payment deadline
+- **WHEN** one of two orders has 4 minutes left to be paid
+- **THEN** the attempt expires after 4 minutes, while an attempt for an order with more time expires after 15 minutes
+- **VERIFIED BY**: `contexts/payment/payment/internal/payment/attempt_test.go` `TestAnAttemptEndsAtTheFirstPaymentDeadline`
+
+#### Scenario: Provider payment: an order of zero opens no payment
+- **WHEN** a buyer starts a payment for an order with a total of 0, alone or with another order
+- **THEN** the call fails and no payment is stored
+- **VERIFIED BY**: `contexts/payment/payment/internal/payment/attempt_test.go` `TestAFreeOrderOpensNoPayment`
+
+#### Scenario: Provider payment: a refused payment can be tried again
+- **WHEN** the provider reports a refused payment and the buyer starts the payment again
+- **THEN** the first attempt reads FAILED, a new attempt opens, and paying it settles the order
+- **VERIFIED BY**: `contexts/payment/payment/internal/payment/attempt_test.go` `TestARefusedPaymentCanBeTriedAgain`
+
+### Requirement: Received money is recorded before any order is touched
+
+A paid result of the provider SHALL first be stored as a receipt under its provider transaction id and committed. In a second transaction every item of the attempt SHALL be decided from a fresh read of its order: PENDING settles the payment with its `PaymentSettled` row; cancelled, paid or no longer pending stores one `unmatched_money` row for the item and settles nothing. An amount other than the attempt's, a second payment of a settled attempt and an unknown attempt SHALL store the whole amount as one `unmatched_money` row. The settled and the unmatched parts of a receipt SHALL add up to its amount. When an order cannot be read, the receipt SHALL stay open and be tried again. A receipt SHALL be applied once, whatever the number of callbacks, status checks and replicas. A refused result SHALL never undo a receipt. Money for a SUPERSEDED, FAILED or EXPIRED attempt SHALL take the same path.
+
+#### Scenario: Provider payment: a repeated callback settles once
+- **WHEN** the same signed callback arrives 10 more times in parallel after the payment was settled
+- **THEN** the payment reads PAID, one `PaymentSettled` row exists and there is no unmatched money
+- **VERIFIED BY**: `contexts/payment/payment/internal/payment/callback_test.go` `TestARepeatedCallbackSettlesOnce`; `contexts/payment/payment/internal/payment/callback_test.go` `TestARepeatedCallbackIsAnsweredWith200AndLeavesBothOrdersPaid`
+
+#### Scenario: Provider payment: the callback and the status check race
+- **WHEN** 10 callbacks and 10 status checks of two replicas report the same payment at the same time
+- **THEN** each order of the attempt is settled once and there is no unmatched money
+- **VERIFIED BY**: `contexts/payment/payment/internal/payment/callback_test.go` `TestParallelFirstCallbacksAndTheStatusCheckSettleOnce`
+
+#### Scenario: Provider payment: a wrong amount settles nothing
+- **WHEN** the provider reports 1001 VND for an attempt of 1000 VND
+- **THEN** the payment stays PENDING, 1001 VND are kept as WRONG_AMOUNT, and a later payment of the right amount settles the order
+- **VERIFIED BY**: `contexts/payment/payment/internal/payment/callback_test.go` `TestAWrongAmountSettlesNothing`
+
+#### Scenario: Provider payment: a second real payment is kept as unmatched money
+- **WHEN** a buyer pays the same attempt twice at the provider
+- **THEN** the orders are settled once and the whole second amount is kept as DUPLICATE_PAYMENT
+- **VERIFIED BY**: `contexts/payment/payment/internal/payment/callback_test.go` `TestASecondPaymentOfOneAttemptIsKeptAsUnmatchedMoney`
+
+#### Scenario: Provider payment: a cancelled order leaves its part of the money unmatched
+- **WHEN** one of two orders is cancelled while the payment is open and the buyer pays both
+- **THEN** the other order is PAID and one ORDER_CANCELLED row holds the amount of the cancelled one
+- **VERIFIED BY**: `contexts/payment/payment/internal/payment/callback_test.go` `TestMoneyForACancelledOrderIsKeptApartFromTheOtherOrder`; `e2e/tests/e2e/features/payment/provider_payment.feature` `Provider payment: a cancelled order does not stop the other one`
+
+#### Scenario: Provider payment: money waits while the order service is down
+- **WHEN** a paid callback arrives while `order` is unreachable
+- **THEN** the provider gets 200, the attempt reads as being confirmed, a new start offers no page to pay again, and the sweep settles the order once `order` answers
+- **VERIFIED BY**: `contexts/payment/payment/internal/payment/callback_test.go` `TestMoneyWaitsWhileTheOrderServiceIsDown`
+
+#### Scenario: Provider payment: late money still pays an open order
+- **WHEN** money arrives for an EXPIRED attempt, or for a SUPERSEDED attempt whose successor is paid too
+- **THEN** the open order is settled once and the second amount for it is kept as ALREADY_PAID
+- **VERIFIED BY**: `contexts/payment/payment/internal/payment/callback_test.go` `TestLateMoneyStillPaysAnOpenOrder`
+
+#### Scenario: Provider payment: a refusal after the money changes nothing
+- **WHEN** a refused result arrives after a paid one whose order could not be read yet
+- **THEN** the payment is not marked FAILED and the sweep settles it
+- **VERIFIED BY**: `contexts/payment/payment/internal/payment/callback_test.go` `TestARefusalAfterTheMoneyChangesNothing`
+
+### Requirement: A lost callback is found by asking the provider
+
+A sweep SHALL ask the provider about every open attempt after `PAYMENT_CHECK_AFTER` and at that interval until 15 minutes after the attempt expired, and SHALL then ask one last time and close it. A STARTED attempt SHALL be closed as EXPIRED. Rows SHALL be claimed with `SKIP LOCKED`. A failed question SHALL NOT close the attempt and SHALL NOT stop the check of other attempts.
+
+#### Scenario: Provider payment: a lost callback is found by the status check
+- **WHEN** a buyer pays and the provider sends no callback
+- **THEN** the payment is PENDING after 4 minutes and PAID after the check that follows 5 minutes
+- **VERIFIED BY**: `contexts/payment/payment/internal/payment/callback_test.go` `TestALostCallbackIsFoundByTheStatusCheck`; `contexts/payment/payment/internal/app/status_check_test.go` `TestTheRunningServiceFindsALostCallbackByItsStatusCheck`
+
+#### Scenario: Provider payment: a failed status check stops nothing else
+- **WHEN** the provider fails to answer for one attempt that has expired and answers for another
+- **THEN** the other attempt is settled in the same sweep, the first stays open, and it is closed as EXPIRED once the provider answers
+- **VERIFIED BY**: `contexts/payment/payment/internal/payment/callback_test.go` `TestAFailedStatusCheckStopsNothingElse`
+
+### Requirement: Every provider adapter keeps one contract
+
+An adapter SHALL start the same attempt twice with the same result, SHALL refuse a callback without a valid signature, and SHALL answer 200 only for a stored payment. Without an adapter every call SHALL be refused. The mock adapter SHALL sign every field of its callback with HMAC-SHA256 under `MOCK_PROVIDER_SECRET`. The service SHALL refuse to start when `MOCK_DATA` names `payment-provider` and the secret has fewer than 16 characters.
+
+#### Scenario: Provider payment: every adapter keeps the port
+- **WHEN** the contract suite runs against each adapter and against a service without one
+- **THEN** every adapter passes it, and without an adapter start, callback and status check are refused
+- **VERIFIED BY**: `contexts/payment/payment/internal/payment/provider_contract_test.go` `TestEveryProviderKeepsThePort`
+
+#### Scenario: Provider payment: a forged callback changes nothing
+- **WHEN** a callback arrives without a signature, with another one, or with a changed outcome, attempt, amount or extra field
+- **THEN** each is answered with HTTP 400 and no attempt and no payment changes
+- **VERIFIED BY**: `contexts/payment/payment/internal/payment/callback_test.go` `TestAForgedCallbackChangesNothing`; `edge/gateway/internal/edge/payment_callback_test.go` `TestAProviderCallbackReachesPaymentAsItCame`
+
+#### Scenario: Provider payment: the mock provider needs a secret
+- **WHEN** `MOCK_DATA` names `payment-provider` and `MOCK_PROVIDER_SECRET` has 5 characters
+- **THEN** the provider is refused with an error that names `MOCK_PROVIDER_SECRET`
+- **VERIFIED BY**: `contexts/payment/payment/internal/payment/attempt_test.go` `TestTheProviderNeedsASecretOnlyWithMockData`
+
+### Requirement: Settings refuse unsafe values and have no dependency flags
+
+`config.Load()` SHALL bind Settings with `sdkconfig.Load`. `ENV` SHALL be required with no default. The declared env keys SHALL NOT include `DATABASE_ENABLED`, `KAFKA_ENABLED`, `PAYMENT_SETTLEMENT_CONSUMER_ENABLED`, `MOCK_PAYMENTS`, `SHUTDOWN_GRACE_SECONDS` or `UPSTREAM_CALL_TIMEOUT_SECONDS`. `DATABASE_URL`, `UPSTREAM_ORDER_ADDR` and `UPSTREAM_AUDIT_ADDR` SHALL be required in every ENV: an upstream the service uses has no fallback mode. `GRPC_REFLECTION_ENABLED` SHALL default to false and SHALL be refused when ENV is not `local` or `test`. When ENV is a strict environment (staging, stage, prod, production) `KAFKA_BROKERS` and `LOG_KEY_FP_SECRET` SHALL be required; in a local ENV they SHALL default to `localhost:9092` and the documented local secret. `.env.example` SHALL document every declared key. `PAYOUT_HOLD_DAYS` and `PAYOUT_HOLD_WINDOW` SHALL NOT be declared.
+
+#### Scenario: A missing ENV refuses to start
+- **WHEN** `config.Load()` runs with `ENV` unset and every other required key set
+- **THEN** it returns an error that names `ENV`
+- **VERIFIED BY**: `payment` `internal/config` `TestLoadRefusesMissingEnv`
+
+#### Scenario: An empty database URL refuses to start in every environment
+- **WHEN** `config.Load()` runs with `ENV=local` and `DATABASE_URL` empty
+- **THEN** it returns an error that names `DATABASE_URL`
+- **VERIFIED BY**: `payment` `internal/config` `TestLoadRefusesEmptyDatabaseURL`
+
+#### Scenario: Removed keys are not declared
+- **WHEN** the env keys declared by `Settings` are listed
+- **THEN** none of `DATABASE_ENABLED`, `KAFKA_ENABLED`, `PAYMENT_SETTLEMENT_CONSUMER_ENABLED`, `MOCK_PAYMENTS`, `SHUTDOWN_GRACE_SECONDS`, `UPSTREAM_CALL_TIMEOUT_SECONDS` is in the list, and `OTEL_ENABLED` and `GRPC_REFLECTION_ENABLED` are
+- **VERIFIED BY**: `payment` `internal/config` `TestRemovedKeysAreNotDeclared`
+
+#### Scenario: Reflection is off by default
+- **WHEN** `config.Load()` runs with `ENV=local` and `GRPC_REFLECTION_ENABLED` unset
+- **THEN** `Settings.ReflectionEnabled` is false and the started server answers a reflection request with `Unimplemented`
+- **VERIFIED BY**: `payment` `internal/app` `TestReflectionOffByDefault`
+
+#### Scenario: Reflection is refused in a strict environment
+- **WHEN** `config.Load()` runs with `ENV=production` and `GRPC_REFLECTION_ENABLED=true`
+- **THEN** it returns an error that names `GRPC_REFLECTION_ENABLED`
+- **VERIFIED BY**: `payment` `internal/config` `TestReflectionRefusedInStrictEnv`
+
+#### Scenario: A strict environment requires brokers, upstream addresses and key secret
+- **WHEN** `config.Load()` runs with `ENV=staging`, `DATABASE_URL` set, and `KAFKA_BROKERS`, `UPSTREAM_ORDER_ADDR`, `UPSTREAM_AUDIT_ADDR` and `LOG_KEY_FP_SECRET` unset
+- **THEN** it returns one error naming all four keys
+- **VERIFIED BY**: `payment` `internal/config` `TestStrictEnvRequiresBrokersAuditAndKeySecret`
+
+#### Scenario: Upstream addresses are required in every environment
+- **WHEN** `config.Load()` runs with `ENV=local`, `DATABASE_URL` set, and `UPSTREAM_ORDER_ADDR` and `UPSTREAM_AUDIT_ADDR` unset
+- **THEN** it returns one error naming both `UPSTREAM_ORDER_ADDR` and `UPSTREAM_AUDIT_ADDR`, and with both set the same input loads with brokers `localhost:9092`
+- **VERIFIED BY**: `payment` `internal/config` `TestUpstreamAddrsRequiredInEveryEnv`
+
+#### Scenario: .env.example documents every key
+- **WHEN** the keys declared by `Settings` are compared with the keys in `.env.example`
+- **THEN** every declared key appears in `.env.example` and no removed key does
+- **VERIFIED BY**: `payment` `internal/config` `TestEnvExampleInSync`

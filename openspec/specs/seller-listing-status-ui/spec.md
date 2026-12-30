@@ -7,7 +7,7 @@ The seller center shows each listing's moderation status and reason.
 
 ### Requirement: Seller center shows moderation status and reason
 
-The seller listing views SHALL map `PENDING_REVIEW`, `BANNED` and `HELD` to the tags "Chờ duyệt", "Bị khóa" and "Tạm ẩn" next to the existing "Đang bán", "Bản nháp" and "Bị từ chối". The seller edit page SHALL show, from `Listing.moderation`, the reason code label and the admin note for a `REJECTED` or `BANNED` listing, SHALL show a fixed explanation for `HELD` and "Tin đăng đang chờ kiểm duyệt." for `PENDING_REVIEW`, and SHALL render the form read-only (disabled fieldset, no save button) for `BANNED` and `HELD`. A reason code not in the label table SHALL be shown as its raw text. Screen flags SHALL NOT be rendered on any seller surface. The write path SHALL send only `DRAFT` or `PUBLISHED` as the requested status. Every content edit of a `PUBLISHED` listing is re-screened by the service, so any save may end `PENDING_REVIEW` and SHALL be reported as waiting for review. A `FailedPrecondition` on update or delete (a `BANNED` or `HELD` listing) SHALL show a fixed Vietnamese message and never `err.message`.
+The seller listing views SHALL map `PENDING_REVIEW`, `BANNED` and `HELD` to the tags "Chờ duyệt", "Bị khóa" and "Tạm ẩn" next to the existing "Đang bán", "Bản nháp" and "Bị từ chối". The seller edit page SHALL show, from `Listing.moderation`, the Vietnamese label of the reason and the admin note for a `REJECTED` or `BANNED` listing, SHALL show a fixed explanation for `HELD` and "Tin đăng đang chờ kiểm duyệt." for `PENDING_REVIEW`, and SHALL render the form read-only (disabled fieldset, no save button) for `BANNED` and `HELD`. A reason that this build does not know SHALL be shown as "Lý do không xác định", never as a number or a code. Screen flags SHALL NOT be rendered on any seller surface. The write path SHALL send only `DRAFT` or `PUBLISHED` as the requested status. Every content edit of a `PUBLISHED` listing is re-screened by the service, so any save may end `PENDING_REVIEW` and SHALL be reported as waiting for review. A `FailedPrecondition` on update or delete (a `BANNED` or `HELD` listing) SHALL show a fixed Vietnamese message and never `err.message`.
 
 #### Scenario: Moderation UI: New status tags
 - **WHEN** the seller list renders listings with statuses pending_review, banned and held
@@ -40,12 +40,12 @@ The seller listing views SHALL map `PENDING_REVIEW`, `BANNED` and `HELD` to the 
 - **VERIFIED BY**: `apps/seller/src/features/listing/ModerationBanner.test.tsx` `pending shows the waiting banner`
 
 #### Scenario: Moderation UI: Unknown reason code is shown raw
-- **WHEN** the moderation reason code is `new_reason_x`
-- **THEN** the banner shows "new_reason_x" and does not throw
-- **VERIFIED BY**: `apps/seller/src/features/listing/ModerationBanner.test.tsx` `falls back to the raw reason code`
+- **WHEN** the moderation reason is a number that this build does not know
+- **THEN** the banner shows "Lý do không xác định" and does not throw
+- **VERIFIED BY**: `apps/seller/src/features/listing/ModerationBanner.test.tsx` `shows a reason that this build does not know as unknown`
 
 #### Scenario: Moderation UI: Screen flags never reach a seller surface
-- **WHEN** a listing carries `moderation.screen_flags = ["keyword:thuoc la"]`
+- **WHEN** a listing carries the keyword flag `thuoc la` in `moderation.flags`
 - **THEN** no seller view model contains the flags and the seller edit page text does not contain "keyword:"
 - **VERIFIED BY**: `packages/web/contract/src/views/listings.test.ts` `seller mapping drops screen flags`
 

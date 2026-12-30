@@ -10946,14 +10946,14 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.promotion-admin-vouchers.voucher-delete-only-promotion-admin-may-delete
-    title: "Voucher delete: Only promotion.admin may delete"
+    title: "Voucher delete: Only voucher.edit may delete"
     persona: admin
     priority: P1
-    summary: "Voucher delete: Only promotion.admin may delete (change platform-voucher-delete)"
+    summary: "Voucher delete: Only voucher.edit may delete (change platform-voucher-delete)"
     entry_route: /admin/vouchers
     services: [promotion, gateway, audit]
     acceptance:
-      - "When a visitor, a seller and an admin without `promotion.admin` delete a stopped voucher"
+      - "When a visitor, a seller and a member without `voucher.edit` delete a stopped voucher"
       - "Then the visitor gets `UNAUTHENTICATED`, the others `PERMISSION_DENIED`, and no audit event is written"
     tags: [platform-voucher-delete]
     status: not-testable

@@ -72,66 +72,45 @@ entitlements only to that seller or to a SERVICE principal; any other caller SHA
 - **THEN** the gateway answers HTTP 403
 - **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/authz_test.go` `TestSubscribeAndEntitlementsAuthz`
 
-### Requirement: Promotion admin-only RPCs require admin and promotion.admin
+### Requirement: Platform vouchers and campaigns ask for a staff permission
 
-`promotion` SHALL serve `DeactivateVoucher`, `UpdateVoucher`, `ListCampaigns`, `CancelCampaign`, `UpdateCampaign`
-and `CreateVoucher` with `VOUCHER_SCOPE_PLATFORM` or `VOUCHER_SCOPE_UNSPECIFIED` only to a principal holding both the
-`admin` scope and the `promotion.admin` scope. Any other authenticated caller (a buyer, a seller, a SERVICE principal,
-a token with `admin` but not `promotion.admin`, a token with `promotion.admin` but not `admin`) SHALL receive
-`permission_denied`, and the call SHALL change no voucher or campaign and write no audit event. An anonymous caller
-SHALL receive `unauthenticated`.
+`promotion` SHALL serve `CreateVoucher` with `VOUCHER_SCOPE_PLATFORM` or `VOUCHER_SCOPE_UNSPECIFIED`, `UpdateVoucher`, `DeactivateVoucher` and `DeleteVoucher` only to a user principal with `voucher.edit`, `ListCampaigns` only with `campaign.view`, and `UpdateCampaign` and `CancelCampaign` only with `campaign.edit`. Any other authenticated caller, also one with `admin` and `promotion.admin` but without the permission, SHALL receive `permission_denied`; the call SHALL change nothing and write no audit event. An anonymous caller SHALL receive `unauthenticated`. Every mutation of this list SHALL write its audit event first.
 
-#### Scenario: Promotion admin scope: the admin deactivates a platform voucher
+#### Scenario: Staff promotion: Every RPC and every caller
+- **WHEN** a voucher team, a campaign team, the owner, a seller, a buyer, a token with `admin` and `promotion.admin` only, a service and a visitor call each voucher and campaign RPC
+- **THEN** each RPC serves exactly the callers of the table in `plans/core-entities/staff.md`, section 6, and the others get `permission_denied` or `unauthenticated`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/staff_permission_test.go` `TestEveryPromotionRPCByCaller`
 
-- **WHEN** the seeded admin creates a PLATFORM voucher and then calls `DeactivateVoucher` on it through the gateway
-- **THEN** the call succeeds and the returned voucher is inactive
+#### Scenario: Staff promotion: Every staff change is audited
+- **WHEN** the voucher team and the campaign team make each change they may make
+- **THEN** the audit writer was called once before each change with the id of the member
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/staff_permission_test.go` `TestEveryStaffMutationIsAudited`
 
-#### Scenario: Promotion admin scope: promotion.admin without admin is denied by the service
+#### Scenario: Staff promotion: A refused call leaves no trace
+- **WHEN** a campaign team calls `DeactivateVoucher` and a voucher team calls `CancelCampaign`
+- **THEN** both fail with `permission_denied`, voucher and campaign are unchanged and nothing is audited
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/staff_permission_test.go` `TestARefusedStaffCallChangesAndAuditsNothing`
 
-- **WHEN** a caller whose token carries `promotion.admin` but not `admin` calls `DeactivateVoucher` on an active PLATFORM voucher through the gateway
-- **THEN** the call fails with `permission_denied` and the voucher is still active
-- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/promotion_admin_scope_test.go` `TestAdminOnlyRPCsNeedAdminAndPromotionAdmin`
+### Requirement: Mixed promotion RPCs separate staff from sellers
 
-#### Scenario: Promotion admin scope: admin without promotion.admin cannot create a platform voucher
+`CreateVoucher` with `VOUCHER_SCOPE_SHOP` SHALL need `listing.write`, whatever staff permission the caller holds; `seller_id` SHALL be the caller, and WHEN the caller also holds `voucher.edit`, THE SYSTEM SHALL write `voucher.admin_create` first. `CreateCampaign` SHALL take the staff branch (no ownership check, the `idempotency_key` rule, the audit event first) with `campaign.edit`, and otherwise the seller branch with `listing.write`. `CreateAdCampaign` SHALL have no staff branch. Any other caller SHALL receive `permission_denied`.
 
-- **WHEN** a caller whose token carries `admin` and `listing.write` but not `promotion.admin` calls `CreateVoucher` with PLATFORM scope through the gateway
-- **THEN** the call fails with `permission_denied` and `GetVoucher` for that code returns `not_found`
-- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/promotion_admin_scope_test.go` `TestAdminOnlyRPCsNeedAdminAndPromotionAdmin`
+#### Scenario: Staff promotion: A voucher member has no shop
+- **WHEN** a voucher member without `listing.write` calls `CreateVoucher` with SHOP scope
+- **THEN** it fails with `permission_denied` and no voucher exists
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/staff_permission_test.go` `TestAShopVoucherNeedsSellerRights`
 
-#### Scenario: Promotion admin scope: sellers and anonymous callers are refused
+#### Scenario: Staff promotion: A voucher member runs no campaign
+- **WHEN** a voucher member calls `CreateCampaign`
+- **THEN** it fails with `permission_denied`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/staff_permission_test.go` `TestVoucherEditOpensNoCampaign`
 
-- **WHEN** a seller calls `CancelCampaign` and a request without a token calls `UpdateVoucher` through the gateway
-- **THEN** the gateway answers HTTP 403 to the seller and HTTP 401 to the anonymous request
-- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/promotion_admin_scope_test.go` `TestAdminOnlyRPCsNeedAdminAndPromotionAdmin`, `edge/gateway/internal/edge/promotion_admin_scope_test.go` `TestPromotionAdminProceduresNeedPromotionAdmin`
+#### Scenario: Staff promotion: Old scopes take the seller path
+- **WHEN** a token with `admin`, `promotion.admin` and `listing.write` but without `campaign.edit` calls `CreateCampaign` for the listing of another seller
+- **THEN** it fails with `permission_denied`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/staff_permission_test.go` `TestOldAdminScopesTakeTheSellerPathOfCampaigns`
 
-### Requirement: Mixed promotion RPCs take the admin path only with promotion.admin
-
-`CreateVoucher` with `VOUCHER_SCOPE_SHOP`, `FlashSaleService.CreateCampaign` and `SponsoredService.CreateAdCampaign`
-SHALL take their admin branch (no listing-ownership check, the `idempotency_key` rule on `CreateCampaign`, and the
-admin audit event written first) only when the caller holds `promotion.admin`. A caller holding `admin` without
-`promotion.admin` SHALL be treated as a non-admin caller: when it holds `listing.write` it SHALL take the seller path
-(ownership check, no audit event), otherwise it SHALL receive `permission_denied`.
-
-#### Scenario: Promotion admin scope: admin without promotion.admin creates a shop voucher as a seller
-
-- **WHEN** a caller whose token carries `admin` and `listing.write` but not `promotion.admin` creates a SHOP voucher through the gateway
-- **THEN** the call succeeds, the voucher's `seller_id` is the caller's id, and `QueryAuditLog` returns no `voucher.admin_create` event for that code
-- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/promotion_admin_scope_test.go` `TestShopVoucherBareAdminTakesSellerPath`
-
-#### Scenario: Promotion admin scope: admin without promotion.admin cannot run a flash sale on another seller's listing
-
-- **WHEN** a caller whose token carries `admin` and `listing.write` but not `promotion.admin` calls `CreateCampaign` for a listing owned by seller S through the gateway
-- **THEN** the call fails with `permission_denied` and `ListCampaigns` (seeded admin) returns no campaign for that listing
-- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/promotion_admin_scope_test.go` `TestCreateCampaignBareAdminTakesSellerPath`
-
-#### Scenario: Promotion admin scope: admin without promotion.admin cannot advertise another seller's listing
-
-- **WHEN** a caller whose token carries `admin` and `listing.write` but not `promotion.admin` calls `CreateAdCampaign` for a listing owned by seller S through the gateway
-- **THEN** the call fails with `permission_denied`
-- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/promotion_admin_scope_test.go` `TestCreateAdCampaignBareAdminTakesSellerPath`
-
-#### Scenario: Promotion admin scope: admin without promotion.admin or listing.write is denied a shop voucher
-
-- **WHEN** a caller whose token carries only `admin` calls `CreateVoucher` with SHOP scope through the gateway
-- **THEN** the call fails with `permission_denied`
-- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/promotion_admin_scope_test.go` `TestShopVoucherAdminMarkerOnlyDenied`
+#### Scenario: Staff promotion: Ads are unchanged
+- **WHEN** the owner of the marketplace and a member with only `voucher.edit` and `campaign.edit` call `CreateAdCampaign` for the listing of a seller
+- **THEN** both fail with `permission_denied` and no audit event is written
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/staff_permission_test.go` `TestNoStaffPermissionOpensAds`

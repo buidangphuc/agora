@@ -67,7 +67,7 @@ The analytics proto SHALL define `message ConsentState` with `bool analytics = 1
 - **VERIFIED BY**: `contracts/platform/analytics/v1/consent_comments_test.go` "TestConsentComments_ClientIdBlankedEventKept"
 
 ### Requirement: Channel funnel query
-`AnalyticsQueryService` SHALL define admin-only `rpc GetChannelFunnel(GetChannelFunnelRequest) returns (GetChannelFunnelResponse)`. The request SHALL carry `from`, `to` (Timestamp) and optional `string seller_id`; the response SHALL carry `repeated ChannelFunnelRow rows` where each row has `source`, `medium`, `campaign` and funnel counts `impressions`, `views`, `adds`, `begin_checkouts`, `purchases` (int64). The RPC comment SHALL state scope `admin`; enforcement is by the serving service.
+`AnalyticsQueryService` SHALL define admin-only `rpc GetChannelFunnel(GetChannelFunnelRequest) returns (GetChannelFunnelResponse)`. The request SHALL carry `from`, `to` (Timestamp) and optional `string seller_id`; the response SHALL carry `repeated ChannelFunnelRow rows` where each row has `source`, `medium`, `campaign` and funnel counts `impressions`, `views`, `adds`, `begin_checkouts`, `purchases` (int64). The RPC comment SHALL state permission `insight.view`; enforcement is by the serving service.
 
 #### Scenario: Channel funnel messages present
 - **WHEN** the descriptor of `platform.analytics.v1` is inspected
@@ -76,11 +76,11 @@ The analytics proto SHALL define `message ConsentState` with `bool analytics = 1
 
 #### Scenario: Scope documented
 - **WHEN** the comment on `GetChannelFunnel` is read
-- **THEN** it contains `Admin-only (scope "admin")`
+- **THEN** it contains `Admin-only (permission `insight.view`)`
 - **VERIFIED BY**: `contracts/platform/analytics/v1/consent_comments_test.go` "TestConsentComments_ScopeDocumented"
 
 #### Scenario: Non-admin is rejected
-- **WHEN** a caller without scope `admin` (a seller or buyer, even with its own `seller_id`) calls `GetChannelFunnel` on a service implementing it
+- **WHEN** a caller without permission `insight.view` (a seller or buyer, even with its own `seller_id`) calls `GetChannelFunnel` on a service implementing it
 - **THEN** the call returns PERMISSION_DENIED and no rows
 - **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/channel_funnel_test.go` `TestChannelFunnel_OnlyAdminsCanReadTheChannelFunnel`, `edge/gateway/internal/edge/policy_edge_test.go` `TestOnlyAdminsCanReadTheChannelFunnel_EdgeRejects`
 

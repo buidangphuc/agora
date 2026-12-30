@@ -26,7 +26,7 @@
 
 ### Requirement: Admin sets a user's status, audit first
 
-`AccountAdminService.SetUserStatus` SHALL, for a caller holding scope `admin`, validate the request, load the target user, write one `audit` event, and then in one database transaction update the user's status, revoke every active session of the user (for target status `restricted`, `suspended` or `banned`) and enqueue the outbox events. The audit event SHALL have `actor_id` equal to the caller's verified principal id, `action` `user.set_status`, `target_type` `user`, `target_id` the user id and metadata `status`, `reason_code`, `note` (when given) and `until` (RFC 3339 UTC, when given). The event SHALL be written, through the SDK audit gate, as service principal `service-identity` holding `audit.write`. `UPSTREAM_AUDIT_ADDR` is required in every ENV (no fallback mode). When the write fails or times out, `SetUserStatus` SHALL return `Unavailable` with the message `audit trail unavailable` and SHALL change nothing. The response SHALL carry the updated `AdminUser` and `sessions_revoked`. `reason_code` SHALL be 1 to 64 bytes of lower_snake_case (`^[a-z][a-z0-9]*(_[a-z0-9]+)*$`). Re-setting the same `restricted`, `suspended` or `banned` status SHALL revoke every active session again. Setting `active` SHALL revoke no session, SHALL store the new `reason_code` in `status_reason` and SHALL clear `status_until`.
+`AccountAdminService.SetUserStatus` SHALL, for a principal of type user holding the staff permission `user.set_status`, and for no caller with the scope `admin` alone, validate the request, load the target user, write one `audit` event, and then in one database transaction update the user's status, revoke every active session of the user (for target status `restricted`, `suspended` or `banned`) and enqueue the outbox events. The audit event SHALL have `actor_id` equal to the caller's verified principal id, `action` `user.set_status`, `target_type` `user`, `target_id` the user id and metadata `status`, `reason_code`, `note` (when given) and `until` (RFC 3339 UTC, when given). The event SHALL be written, through the SDK audit gate, as service principal `service-identity` holding `audit.write`. `UPSTREAM_AUDIT_ADDR` is required in every ENV (no fallback mode). When the write fails or times out, `SetUserStatus` SHALL return `Unavailable` with the message `audit trail unavailable` and SHALL change nothing. The response SHALL carry the updated `AdminUser` and `sessions_revoked`. `reason_code` SHALL be 1 to 64 bytes of lower_snake_case (`^[a-z][a-z0-9]*(_[a-z0-9]+)*$`). Re-setting the same `restricted`, `suspended` or `banned` status SHALL revoke every active session again. Setting `active` SHALL revoke no session, SHALL store the new `reason_code` in `status_reason` and SHALL clear `status_until`.
 
 #### Scenario: User enforcement: Ban writes one audit event and revokes sessions
 - **WHEN** an admin bans a buyer who has 3 active sessions with reason code `scam`
@@ -104,7 +104,7 @@
 - **VERIFIED BY**: `identity` `internal/rpc` `TestSetUserStatusInputBoundaries`
 
 #### Scenario: User enforcement: Non-admin cannot set a status
-- **WHEN** a caller holding the seller scopes, and in a second case a caller with no principal, calls SetUserStatus
+- **WHEN** a caller holding the seller scopes or the scope `admin` alone, and in a second case a caller with no principal, calls SetUserStatus
 - **THEN** the first call returns `PermissionDenied`, the second returns `Unauthenticated`, and the fake audit writer receives 0 calls
 - **VERIFIED BY**: `identity` `internal/rpc` `TestSetUserStatusRequiresAdminScope`
 
@@ -149,11 +149,11 @@ For target status `restricted`, `suspended` or `banned`, `SetUserStatus` SHALL e
 
 ### Requirement: Admin lists and finds users
 
-`AccountAdminService.ListUsers` SHALL, for a caller holding scope `admin`, return users ordered by username ascending, filtered by `status` when given and by `query` as an exact user id or a username prefix. It SHALL page with `common.v1.PageRequest` (default 20, maximum 100, larger values clamped) and SHALL NOT return the password hash. It SHALL NOT write an audit event.
+`AccountAdminService.ListUsers` SHALL, for a principal of type user holding the staff permission `user.view`, return users ordered by creation time, newest first, filtered by `status` when given and by `query` as an exact user id, an exact phone number in any spelling, an exact confirmed email address, or a display name prefix without case. Each row SHALL carry the display name and a masked login: the last three digits of the phone number, or the first character and the domain of the address. It SHALL NOT carry the full number or address. It SHALL page with `common.v1.PageRequest` (default 20, maximum 100, larger values clamped) and SHALL NOT return the password hash. It SHALL NOT write an audit event.
 
 #### Scenario: User enforcement: Find by username prefix
-- **WHEN** an admin lists with query `nguyen` and users `nguyen.a`, `nguyen.b` and `tran.c` exist
-- **THEN** the response holds exactly `nguyen.a` and `nguyen.b` in that order
+- **WHEN** an admin lists with query `nguyen` and users with the display names `Nguyen A`, `Nguyen B` and `Tran C` exist, and then with the phone number of `Tran C` in another spelling
+- **THEN** the response holds exactly `Nguyen B` and `Nguyen A`, the newer first, and then exactly `Tran C`
 - **VERIFIED BY**: `identity` `internal/store` `TestListUsersPrefix`
 
 #### Scenario: User enforcement: Find by exact id
@@ -168,7 +168,7 @@ For target status `restricted`, `suspended` or `banned`, `SetUserStatus` SHALL e
 
 #### Scenario: User enforcement: Wildcards in the query are literal
 - **WHEN** an admin lists with query `%` or `_` or `a\`
-- **THEN** no user whose username does not start with that literal text is returned and the call does not fail
+- **THEN** no user whose display name does not start with that literal text is returned and the call does not fail
 - **VERIFIED BY**: `identity` `internal/store` `TestListUsersEscapesLikeWildcards`
 
 #### Scenario: User enforcement: Paging boundaries
@@ -183,11 +183,11 @@ For target status `restricted`, `suspended` or `banned`, `SetUserStatus` SHALL e
 
 #### Scenario: User enforcement: Listing never exposes credentials and is not audited
 - **WHEN** an admin lists users
-- **THEN** the serialized response contains no password hash and the fake audit writer receives 0 calls
+- **THEN** the serialized response contains no password hash, no full phone number and no full address and the fake audit writer receives 0 calls
 - **VERIFIED BY**: `identity` `internal/rpc` `TestListUsersNoCredentialsNoAudit`
 
 #### Scenario: User enforcement: Non-admin cannot list users
-- **WHEN** a seller, and in a second case an anonymous caller, calls ListUsers
+- **WHEN** a seller or a caller with the scope `admin` alone, and in a second case an anonymous caller, calls ListUsers
 - **THEN** the first call returns `PermissionDenied` and the second returns `Unauthenticated`
 - **VERIFIED BY**: `identity` `internal/rpc` `TestListUsersRequiresAdminScope`
 
@@ -214,3 +214,31 @@ For target status `restricted`, `suspended` or `banned`, `SetUserStatus` SHALL e
 - **WHEN** an admin calls `SetUserStatus` with status `DELETED`
 - **THEN** the call returns `InvalidArgument` and the status is unchanged
 - **VERIFIED BY**: `contexts/identity/identity/internal/rpc/accountadmin_deleted_status_test.go` `TestAnAdminCannotSetTheDeletedStatus`
+
+### Requirement: The status of staff is set only by the staff service
+
+`SetUserStatus` SHALL refuse a target with the role `staff` or `admin` with `FAILED_PRECONDITION`, decided under the lock of the user row. The users page SHALL show such a row without the form, with a link to the page of the person for a viewer with `staff.manage` and with the plain name for every other viewer.
+
+#### Scenario: Staff status: Refused
+- **WHEN** an owner bans a staff member and another owner through `SetUserStatus`
+- **THEN** both calls fail with `FAILED_PRECONDITION`, and status and sessions are unchanged
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/staff_status_test.go` `TestSetUserStatusRefusesStaffAndOwners`
+
+#### Scenario: Staff status: A new owner at the same moment
+- **WHEN** a member is made an owner while a ban of the member runs
+- **THEN** no banned owner exists
+- **VERIFIED BY**: `contexts/identity/identity/internal/store/staff_owner_pg_test.go` `TestABanAndANewOwnerDoNotMix`
+
+#### Scenario: Staff status: The users page
+- **WHEN** the users page has a buyer and a staff member, for a viewer with `staff.manage` and for one without it
+- **THEN** only the buyer has the form, and the other has a link to the page of the person for the first viewer and the plain name for the second
+- **VERIFIED BY**: `apps/admin/src/features/admin/UsersView.test.tsx` `staff have a link and no form`; `apps/admin/src/features/admin/UsersView.test.tsx` `staff have no link without staff.manage`; `apps/admin/src/app/admin/users/page.test.tsx` `links a staff row only with staff.manage`
+
+### Requirement: The time of a status change follows the commit order
+
+The time of a status change SHALL be the later of the clock and one microsecond after the stored time of the last change, and `UserStatusChanged` SHALL carry the stored time.
+
+#### Scenario: Status time: Never goes back
+- **WHEN** the status of an account changes while the stored time of its last change is later than the clock
+- **THEN** the change is stored and announced with a time later than the stored one
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/staff_owner_rights_test.go` `TestAStaffStatusTimeFollowsTheOrderOfTheChanges`; `contexts/identity/identity/internal/store/status_time_pg_test.go` `TestAStatusTimeNeverGoesBack`

@@ -80,7 +80,7 @@ Dispute resolution in `engagement` is audited before it is applied and fails clo
 
 ### Requirement: No audit event for refused dispute resolutions
 
-`EngagementService.ResolveDispute` SHALL write no audit event when the caller is unauthenticated or not an admin, when `dispute_id` is empty, when the status is invalid, when the dispute does not exist, or when the dispute is already closed. Authorization SHALL be checked before validation and before any audit call, and `audit` availability SHALL NOT change the result of these refusals.
+`EngagementService.ResolveDispute` SHALL write no audit event when the caller is unauthenticated or not a user with `dispute.decide`, when `dispute_id` is empty, when the status is invalid, when the dispute does not exist, or when the dispute is already closed. Authorization SHALL be checked before validation and before any audit call, and `audit` availability SHALL NOT change the result of these refusals.
 
 #### Scenario: Dispute audit: Anonymous caller is unauthenticated
 - **WHEN** an anonymous caller calls ResolveDispute
@@ -88,7 +88,7 @@ Dispute resolution in `engagement` is audited before it is applied and fails clo
 - **VERIFIED BY**: `engagement` `internal/rpc` `TestResolveDisputeAnonymousNoAudit`
 
 #### Scenario: Dispute audit: Non-admin is denied
-- **WHEN** a buyer, a seller and a service principal without the `admin` scope each call ResolveDispute
+- **WHEN** a buyer, a seller and a service principal without `dispute.decide` each call ResolveDispute
 - **THEN** each call returns `PermissionDenied`, no audit event is written and the dispute is unchanged
 - **VERIFIED BY**: `engagement` `internal/rpc` `TestResolveDisputeNonAdminDeniedNoAudit`
 

@@ -83,7 +83,7 @@ The seed and the e2e payout flows SHALL make a seller `VERIFIED` only through `C
 #### Scenario: Verified seller requests a bank payout
 - **WHEN** a seller whose status is `VERIFIED` and whose available balance covers the amount calls `RequestPayout`
 - **THEN** the call succeeds and `ListPayoutHistory` returns the new payout with the requested amount
-- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/payout_kyc_gate_test.go` `TestPayoutKycGate_VerifiedSellerRequestsABankPayout`; `contexts/payment/payment/internal/upstream/verification_test.go` `TestPayoutGateVerifiedPasses`; `contexts/payment/payment/internal/store/holdback_test.go` `TestHold_ProceedsPastWindowCanBePaidOut`
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/payout_kyc_gate_test.go` `TestPayoutKycGate_VerifiedSellerRequestsABankPayout`; `contexts/payment/payment/internal/upstream/verification_test.go` `TestPayoutGateVerifiedPasses`; `contexts/payment/payment/internal/store/holdback_test.go` `TestOnlyTheClosedOrderIsPayable`
 
 #### Scenario: Seller who never submitted is refused
 - **WHEN** a seller with status `NOT_SUBMITTED` and a positive balance calls `RequestPayout`

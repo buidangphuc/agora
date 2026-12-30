@@ -7,41 +7,41 @@ Defines the branding form on `/seller/shop` where a seller edits the storefront 
 
 ### Requirement: A seller brands the shop from /seller/shop
 
-`/seller/shop` SHALL show, besides the shop name, a banner uploader, a tagline field (<= 120 characters, no control characters), a featured-listings picker (at most 6, ordered) and a theme choice with exactly `default`, `dark` and `festive`, pre-filled from `GetStorefront`. One Save SHALL call `UpsertStorefront` once with the full current storefront (slug, display name, banner, tagline, featured ids, theme) so that saving one field never clears another. The seller id SHALL come from the session and never from the form. Saving SHALL show the saved values and the toast "Đã lưu thông tin gian hàng". The page SHALL render nothing but the access guard for a principal without `listing.write`.
+`/seller/shop` SHALL show, besides the shop name and the province and ward, a banner uploader, a tagline field (<= 120 characters, no control characters), a featured-listings picker (at most 6, ordered) and a theme choice with exactly `default`, `dark` and `festive`, pre-filled from `GetShop` by the owner id and `ListFeaturedListings`. One Save SHALL call `UpdateShop` at most once with only the changed fields and the version that was read, and `SetFeaturedListings` only when the featured products changed, so that saving one field never clears another. The owner id of the read SHALL come from the session and never from the form. Saving SHALL show the saved values and the toast "Đã lưu thông tin gian hàng". The page SHALL render nothing but the access guard for a principal without `listing.write`.
 
 #### Scenario: Seller shop UI: the form is pre-filled from the storefront
-- **WHEN** `/seller/shop` renders for a seller whose storefront has banner B, tagline "Hoa tươi mỗi ngày", featured ids [a, b] and theme `festive`
+- **WHEN** `/seller/shop` renders for a seller whose shop has banner B, tagline "Hoa tươi mỗi ngày", theme `festive` and featured ids [a, b]
 - **THEN** the form shows B as the banner preview, "Hoa tươi mỗi ngày" in the tagline field, the titles of listings a and b in that order, and the theme `festive` selected
 - **VERIFIED BY**: `apps/seller/src/features/seller/ShopProfileForm.test.tsx` `is pre-filled with the current storefront`
 
 #### Scenario: Seller shop UI: saving sends the full storefront once
 - **WHEN** the seller changes only the tagline and clicks "Lưu thay đổi"
-- **THEN** `UpsertStorefront` is called exactly once with the unchanged slug, display name, banner, featured ids and theme and the new tagline, and the seller id equals the session principal id
-- **VERIFIED BY**: `apps/seller/src/features/seller/actions.test.ts` `upsertStorefrontAction keeps unchanged fields`
+- **THEN** `UpdateShop` is called exactly once with the shop id, the version and the new tagline, and `SetFeaturedListings` is not called
+- **VERIFIED BY**: `apps/seller/src/features/seller/actions.test.ts` `updateShopAction keeps unchanged fields`
 
 #### Scenario: Seller shop UI: a tampered seller id is ignored
 - **WHEN** the action is invoked with a `sellerId` field of another seller in its input
-- **THEN** `UpsertStorefront` is called with the session principal id and the foreign id appears in no RPC
+- **THEN** `UpdateShop` carries no seller id and the foreign id appears in no RPC
 - **VERIFIED BY**: `apps/seller/src/features/seller/actions.test.ts` `seller id comes from the session`
 
 #### Scenario: Seller shop UI: a principal without listing.write cannot save
-- **WHEN** `upsertStorefrontAction` runs with no session, and again with a session lacking `listing.write`
-- **THEN** both calls return the error "Bạn cần đăng nhập để cập nhật gian hàng." or the access-denied error respectively and `UpsertStorefront` is called zero times
+- **WHEN** `updateShopAction` runs with no session, and again with a session lacking `listing.write`
+- **THEN** both calls return the error "Bạn cần đăng nhập để cập nhật gian hàng." or the access-denied error respectively and `UpdateShop` and `SetFeaturedListings` are called zero times
 - **VERIFIED BY**: `apps/seller/src/features/seller/actions.test.ts` `storefront save refused without scope`
 
 #### Scenario: Seller shop UI: a failed read blocks the save
-- **WHEN** the current storefront cannot be read because `GetStorefront` answers UNAVAILABLE
-- **THEN** the action returns "Không tải được hồ sơ gian hàng hiện tại. Vui lòng thử lại." and `UpsertStorefront` is called zero times
-- **VERIFIED BY**: `apps/seller/src/features/seller/actions.test.ts` `read failure blocks the save`
+- **WHEN** the shop or its featured products cannot be read
+- **THEN** the page shows "Không tải được hồ sơ gian hàng hiện tại. Vui lòng thử lại." with a way to try again and no form
+- **VERIFIED BY**: `apps/seller/src/app/seller/shop/page.test.tsx` `shows no form when the shop or its featured products cannot be read`
 
 #### Scenario: Seller shop UI: a seller brands the shop in the browser and the buyer sees it
 - **WHEN** a seller opens `/seller/shop`, uploads a banner, sets tagline "Hoa tươi mỗi ngày", picks two published listings and the theme `dark`, saves, and then reloads `/seller/shop`
-- **THEN** the reloaded form shows the same banner, tagline, the two listings in the chosen order and `dark`, and the buyer app `/shop/{sellerId}` shows the tagline "Hoa tươi mỗi ngày"
+- **THEN** the reloaded form shows the same banner, tagline, the two listings in the chosen order and `dark`, and the buyer app shop page shows the tagline "Hoa tươi mỗi ngày"
 - **VERIFIED BY**: `e2e/tests/e2e/features/frontend/seller_shop_customisation_ui.feature` `Seller shop UI: a seller brands the shop in the browser and the buyer sees it`
 
 ### Requirement: The tagline and theme are validated before sending
 
-The form SHALL block submit and show an inline error when the tagline is longer than 120 characters (counted as Unicode code points after trimming) or contains a control character, and when the theme is not one of `default`, `dark`, `festive`. An empty tagline SHALL be valid. The server answer remains authoritative: an `INVALID_ARGUMENT` from the action SHALL be shown as an alert with the generic Vietnamese message and the form SHALL keep the seller's input.
+The form SHALL block submit and show an inline error when the tagline is longer than 120 characters (counted as Unicode code points after trimming) or contains a control character, and when the theme is not one of `default`, `dark`, `festive`. An empty tagline SHALL be valid. The server answer remains authoritative: a refusal of `UpdateShop` or `SetFeaturedListings` SHALL be shown as an alert that names the part that was not saved, with the generic Vietnamese message, and the form SHALL keep the seller's input.
 
 #### Scenario: Seller shop UI: a 120-character tagline is accepted and 121 is refused
 - **WHEN** the seller enters a tagline of exactly 120 characters and submits, then enters 121 characters and submits
@@ -54,32 +54,32 @@ The form SHALL block submit and show an inline error when the tagline is longer 
 - **VERIFIED BY**: `apps/seller/src/features/seller/domain/shopBranding.test.ts` `tagline control characters`
 
 #### Scenario: Seller shop UI: an empty tagline clears the tagline only
-- **WHEN** the seller empties the tagline of a storefront with a banner and featured ids and saves
-- **THEN** `UpsertStorefront` is called with `tagline` empty and the banner, featured ids and theme unchanged
+- **WHEN** the seller empties the tagline of a shop with a banner and featured ids and saves
+- **THEN** `UpdateShop` is called with an empty `tagline` and no other field, and the featured products are not written
 - **VERIFIED BY**: `apps/seller/src/features/seller/actions.test.ts` `empty tagline keeps other fields`
 
 #### Scenario: Seller shop UI: a server rejection is shown and the input kept
-- **WHEN** the action receives `INVALID_ARGUMENT` from `UpsertStorefront`
+- **WHEN** the save is refused
 - **THEN** the form shows an error alert with the generic Vietnamese message, the typed tagline and the chosen featured listings stay in the form, and no success toast appears
 - **VERIFIED BY**: `apps/seller/src/features/seller/ShopProfileForm.test.tsx` `server rejection keeps the input`
 
 ### Requirement: The banner is uploaded through the listing image bucket
 
-Choosing a banner file SHALL, before any request, accept only `image/jpeg`, `image/png` or `image/webp` of 1 byte to 10 MB. An accepted file SHALL be uploaded by `getUploadUrlAction` (`GetImageUploadUrl` with the type and the size of the file) and a browser PUT to the returned `uploadUrl`, and the returned `publicUrl` SHALL become the banner value sent on Save. The seller SHALL be able to remove the banner, which sends an empty `banner_url`. A failed upload SHALL leave the previous banner in place and show an error line.
+Choosing a banner file SHALL, before any request, accept only `image/jpeg`, `image/png` or `image/webp` of 1 byte to 10 MB. An accepted file SHALL be uploaded by `GetShopImageUploadUrl` of `shop` (with the shop id, the type and the size of the file) and a browser PUT to the returned `uploadUrl`, the preview SHALL show the chosen file, and the returned `imageKey` SHALL be sent as the banner on Save. The seller SHALL be able to remove the banner, which sends an empty banner key. A failed upload SHALL leave the previous banner in place and show an error line.
 
 #### Scenario: Seller shop UI: an accepted banner is uploaded and previewed
 - **WHEN** the seller picks a 2 MB `image/png` file
-- **THEN** `getUploadUrlAction` is called once with `image/png`, the size and the name of the file, the file is PUT once to the returned `uploadUrl`, and the preview shows the returned `publicUrl`
+- **THEN** the upload link is asked once with `image/png` and the size of the file, the file is PUT once to the returned `uploadUrl`, and the preview shows the chosen file
 - **VERIFIED BY**: `apps/seller/src/features/seller/ShopBannerField.test.tsx` `uploads and previews`
 
 #### Scenario: Seller shop UI: a wrong type or oversize banner is refused before upload
 - **WHEN** the seller picks an `application/pdf` file, then an `image/png` of 10 MB + 1 byte, then an empty `image/png`
-- **THEN** each shows an error line ("Chỉ chấp nhận ảnh JPEG, PNG hoặc WebP.", "Kích thước file không vượt quá 10MB." and "File ảnh không có dữ liệu." respectively) and `getUploadUrlAction` is called zero times
+- **THEN** each shows an error line ("Chỉ chấp nhận ảnh JPEG, PNG hoặc WebP.", "Kích thước file không vượt quá 10MB." and "File ảnh không có dữ liệu." respectively) and no upload link is asked
 - **VERIFIED BY**: `apps/seller/src/features/seller/ShopBannerField.test.tsx` `type and size refused`
 
 #### Scenario: Seller shop UI: a file of exactly 10 MB is accepted
 - **WHEN** the seller picks an `image/webp` file of exactly 10 MB
-- **THEN** `getUploadUrlAction` is called once with the size 10485760
+- **THEN** one upload link is asked with the size 10485760
 - **VERIFIED BY**: `apps/seller/src/features/seller/ShopBannerField.test.tsx` `10 MB boundary accepted`
 
 #### Scenario: Seller shop UI: a failed upload keeps the previous banner
@@ -89,7 +89,7 @@ Choosing a banner file SHALL, before any request, accept only `image/jpeg`, `ima
 
 #### Scenario: Seller shop UI: removing the banner clears it
 - **WHEN** the seller clicks "Xóa banner" and saves
-- **THEN** `UpsertStorefront` is called with an empty `bannerUrl` and the other fields unchanged
+- **THEN** `UpdateShop` is called with an empty banner key and no other field
 - **VERIFIED BY**: `apps/seller/src/features/seller/actions.test.ts` `remove banner sends empty url`
 
 ### Requirement: Featured listings are picked through a server-filtered search
@@ -113,7 +113,7 @@ The picker SHALL search the seller's own listings through `ListMyListings` with 
 
 #### Scenario: Seller shop UI: reordering changes the saved order
 - **WHEN** the seller selects a, b, c and moves c up once, then saves
-- **THEN** `UpsertStorefront` receives `featuredListingIds` equal to [a, c, b]
+- **THEN** `SetFeaturedListings` receives [a, c, b]
 - **VERIFIED BY**: `apps/seller/src/features/seller/actions.test.ts` `featured order is kept`
 
 #### Scenario: Seller shop UI: an already selected listing is not added twice
@@ -127,20 +127,20 @@ The picker SHALL search the seller's own listings through `ListMyListings` with 
 - **VERIFIED BY**: `apps/seller/src/features/seller/FeaturedListingsPicker.test.tsx` `search failure keeps selection`
 
 #### Scenario: Seller shop UI: an unavailable featured listing can be removed
-- **WHEN** the storefront holds featured id x whose listing is no longer found
-- **THEN** the picker shows "Không còn khả dụng" for x with a remove control, and after removing x and saving, `UpsertStorefront` receives the remaining ids without x
+- **WHEN** the shop holds featured id x whose listing is no longer found
+- **THEN** the picker shows "Không còn khả dụng" for x with a remove control, and after removing x and saving, `SetFeaturedListings` receives the remaining ids without x
 - **VERIFIED BY**: `apps/seller/src/features/seller/FeaturedListingsPicker.test.tsx` `unavailable featured can be removed`
 
 #### Scenario: Seller shop UI: a featured listing of another seller is rejected by the server
-- **WHEN** the action sends a featured id that belongs to another seller and `UpsertStorefront` answers INVALID_ARGUMENT
-- **THEN** the form shows the error alert, the storefront returned by the next `GetStorefront` is unchanged, and the buyer shop page shows no listing of the other seller
-- **VERIFIED BY**: `contexts/catalog/listing/internal/listing/storefront_test.go` `TestUpsertFeaturedForeignListingRejected`
+- **WHEN** the action sends a featured id that belongs to another seller and `SetFeaturedListings` answers INVALID_ARGUMENT
+- **THEN** the form shows the error alert, the featured products of the shop are unchanged, and the buyer shop page shows no listing of the other seller
+- **VERIFIED BY**: `contexts/catalog/listing/internal/rpc/featured_test.go` `TestFeaturedProductsAreRefused`
 
 ### Requirement: A plan limit on featured listings is named to the seller
 
-When `UpsertStorefront` fails with RESOURCE_EXHAUSTED and `ErrorInfo.reason` `PLAN_FEATURED_LIMIT`, `upsertStorefrontAction` SHALL return the error `Số sản phẩm nổi bật vượt quá giới hạn của gói hiện tại.`. Any other failure of `UpsertStorefront` SHALL return the generic Vietnamese message. The message of the server SHALL NOT be shown.
+When `SetFeaturedListings` fails with RESOURCE_EXHAUSTED and `ErrorInfo.reason` `PLAN_FEATURED_LIMIT`, the save SHALL return an error that says that the featured products were not saved and `Số sản phẩm nổi bật vượt quá giới hạn của gói hiện tại.`. Any other failure of `SetFeaturedListings` SHALL name the same part with the generic Vietnamese message. The message of the server SHALL NOT be shown.
 
 #### Scenario: Seller shop UI: too many featured listings for the plan names the plan limit
-- **WHEN** `UpsertStorefront` answers RESOURCE_EXHAUSTED with reason `PLAN_FEATURED_LIMIT`, then with a reason the app does not know
-- **THEN** the first save returns "Số sản phẩm nổi bật vượt quá giới hạn của gói hiện tại." and the second returns the generic message
+- **WHEN** `SetFeaturedListings` answers RESOURCE_EXHAUSTED with reason `PLAN_FEATURED_LIMIT`, then with a reason the app does not know
+- **THEN** the first save names the plan limit, "Số sản phẩm nổi bật vượt quá giới hạn của gói hiện tại.", and the second the generic message, each after "Chưa lưu được sản phẩm nổi bật:"
 - **VERIFIED BY**: `apps/seller/src/features/seller/actions.test.ts` `names the plan limit on featured listings`

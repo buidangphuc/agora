@@ -73,7 +73,7 @@ fallbacks. A value with no sample SHALL be `null`, not `0`.
 
 ### Requirement: Only admins can read the cockpit
 
-`GET /api/admin/metrics` SHALL require an authenticated principal with the `admin`
+`GET /api/admin/metrics` SHALL require an authenticated principal with the `insight.view`
 scope: no token SHALL return 401 and a non-admin token SHALL return 403, before any
 upstream call. The `/admin/cockpit` page SHALL check the session server-side, send a
 non-admin or anonymous visitor to `/login` (anonymous) or a 403 result (non-admin), and
@@ -85,10 +85,11 @@ token).
 - **WHEN** `GET /api/admin/metrics` is called without a token
 - **THEN** the gateway returns 401 and does not query Prometheus, `analytics` or
   Jaeger
+- **VERIFIED BY**: `edge/gateway/internal/edge/cockpit_test.go` `TestCockpitAdminGate`
 
 #### Scenario: A buyer cannot open the cockpit
 
-- **WHEN** a signed-in buyer (no `admin` scope) opens `/admin/cockpit` or calls
+- **WHEN** a signed-in buyer (no permission `insight.view`) opens `/admin/cockpit` or calls
   `/api/admin/metrics`
 - **THEN** the page renders a 403 result and the endpoint returns 403
 - **VERIFIED BY**: `edge/gateway/internal/edge/cockpit_test.go` `TestCockpitAdminGate`, `apps/admin/src/app/admin/cockpit/page.test.tsx` `renders a 403 result for a signed-in non-admin`

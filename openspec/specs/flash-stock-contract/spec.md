@@ -7,7 +7,7 @@ FlashSaleService proto contract for service-only flash stock hold RPCs and their
 
 ### Requirement: FlashSaleService exposes service-only stock hold RPCs
 
-`FlashSaleService` in `platform/promotion/v1/promotion.proto` SHALL gain `ReserveFlashSaleStock`, `CommitFlashSaleStock` and `ReleaseFlashSaleStock` with request/response messages `ReserveFlashSaleStockRequest {reservation_id=1, campaign_id=2, listing_id=3, variant_id=4, quantity=5 (int64), expected_sale_price=6 (int64)}`, `ReserveFlashSaleStockResponse {reserved=1 (bool), reason=2}`, `CommitFlashSaleStockRequest {reservation_id=1}`, `CommitFlashSaleStockResponse {committed=1}`, `ReleaseFlashSaleStockRequest {reservation_id=1}`, `ReleaseFlashSaleStockResponse {released=1}`. Existing RPCs and messages SHALL NOT change. The RPC comments SHALL state that the RPCs are service-only (`order`'s service principal with scope `promotion.reserve`, not routed through the gateway), idempotent, and describe the hold lifecycle: an uncommitted hold expires 15 minutes after reserve, Commit is called in checkout Phase B, and Release also returns committed units (`stock_sold -= quantity`).
+`FlashSaleService` in `platform/promotion/v1/promotion.proto` SHALL gain `ReserveFlashSaleStock`, `CommitFlashSaleStock` and `ReleaseFlashSaleStock` with request/response messages `ReserveFlashSaleStockRequest {reservation_id=1, campaign_id=2, listing_id=3, variant_id=4, quantity=5 (int64), expected_sale_price=6 (int64), buyer_id=7}`, `ReserveFlashSaleStockResponse {reserved=1 (bool), reason=2}`, `CommitFlashSaleStockRequest {reservation_id=1}`, `CommitFlashSaleStockResponse {committed=1}`, `ReleaseFlashSaleStockRequest {reservation_id=1}`, `ReleaseFlashSaleStockResponse {released=1}`. Existing RPCs and messages SHALL NOT change. The RPC comments SHALL state that the RPCs are service-only (`order`'s service principal with scope `promotion.reserve`, not routed through the gateway), idempotent, and describe the hold lifecycle: an uncommitted hold expires 15 minutes after reserve, Commit is called in checkout Phase B, and Release also returns committed units (`stock_sold -= quantity`).
 
 #### Scenario: Flash stock contract: Hold RPCs exist on FlashSaleService
 - **WHEN** the compiled `FlashSaleService` descriptor is inspected
@@ -56,7 +56,7 @@ FlashSaleService proto contract for service-only flash stock hold RPCs and their
 
 ### Requirement: Reserve refusal reasons are a closed documented set
 
-`ReserveFlashSaleStockResponse.reason` SHALL be empty when `reserved` is true and otherwise exactly one of `not_active`, `price_changed`, `insufficient_stock`. The contract comments SHALL define each value and SHALL state that malformed input (empty ids, `quantity <= 0`) is `INVALID_ARGUMENT`, not a reason. The `reservation_id` comment SHALL state the shape `<order_id>:<listing_id>:<variant_id>`, one hold per order line, non-empty, at most 200 bytes. The `GetFlashSaleStockResponse.remaining` comment SHALL state `stock_cap - stock_sold - active (unexpired, uncommitted) holds`.
+`ReserveFlashSaleStockResponse.reason` SHALL be empty when `reserved` is true and otherwise exactly one of `not_active`, `price_changed`, `buyer_limit`, `insufficient_stock`. The contract comments SHALL define each value and SHALL state that malformed input (empty ids, `quantity <= 0`) is `INVALID_ARGUMENT`, not a reason. The `reservation_id` comment SHALL state the shape `<order_id>:<listing_id>:<variant_id>`, one hold per order line, non-empty, at most 200 bytes. The `GetFlashSaleStockResponse.remaining` comment SHALL state `stock_cap - stock_sold - active (unexpired, uncommitted) holds`.
 
 #### Scenario: Flash stock contract: Hold lifecycle is documented
 - **WHEN** a reader opens the comments of the three new RPCs
@@ -70,7 +70,7 @@ FlashSaleService proto contract for service-only flash stock hold RPCs and their
 
 #### Scenario: Flash stock contract: Reasons are documented as a closed set
 - **WHEN** a reader opens the comments of `ReserveFlashSaleStock` and `ReserveFlashSaleStockResponse.reason`
-- **THEN** the text contains each of `not_active`, `price_changed`, `insufficient_stock` with its meaning (inactive or unknown campaign, price differs from `expected_sale_price`, `cap - sold - holds < quantity`) states the set is closed, and states the checks run in the order `not_active`, `price_changed`, `insufficient_stock` with the first failure winning
+- **THEN** the text contains each of `not_active`, `price_changed`, `buyer_limit`, `insufficient_stock` with its meaning (inactive or unknown campaign, price differs from `expected_sale_price`, the units of the buyer exceed `per_buyer_limit`, `cap - sold - holds < quantity`) states the set is closed, and states the checks run in the order `not_active`, `price_changed`, `buyer_limit`, `insufficient_stock` with the first failure winning
 - **VERIFIED BY**: comment-text assertion in `flashstock_compat_test.go` (tasks 2.1)
 
 #### Scenario: Flash stock contract: Invalid input is not a reason
@@ -111,3 +111,17 @@ The change SHALL pass `buf lint` and `buf breaking` against the committed base, 
 - **WHEN** `buf generate` runs on the proto
 - **THEN** the Go, Python, JVM and TS outputs each expose `ReserveFlashSaleStock`, `CommitFlashSaleStock` and `ReleaseFlashSaleStock`
 - **VERIFIED BY**: `make contract-proto` followed by a grep of each generated tree (tasks 2.2)
+
+### Requirement: The contract carries a limit per buyer
+
+`FlashSaleCampaign.per_buyer_limit=12`, `CreateCampaignRequest.per_buyer_limit=8` and `UpdateCampaignRequest.per_buyer_limit=6` SHALL be `int64` with 0 meaning no limit. `GetActiveFlashSaleResponse.buyer_remaining=3` SHALL be an optional `int64`. No request of `GetActiveFlashSale` SHALL name a user.
+
+#### Scenario: Flash buyer limit: The fields have fixed names and numbers
+- **WHEN** the descriptor test reads the messages above
+- **THEN** the fields have these numbers and types, and `buyer_remaining` has presence
+- **VERIFIED BY**: `contracts/platform/promotion/v1/flash_buyer_limit_contract_test.go` `TestTheBuyerLimitFieldsAreFixed`
+
+#### Scenario: Flash buyer limit: A read cannot name another buyer
+- **WHEN** the descriptor test reads `GetActiveFlashSaleRequest`
+- **THEN** it has only `listing_id`, so a caller cannot ask what another buyer bought
+- **VERIFIED BY**: `contracts/platform/promotion/v1/flash_buyer_limit_contract_test.go` `TestTheBuyerLimitFieldsAreFixed`

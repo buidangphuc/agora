@@ -206,7 +206,7 @@ Every `analytics` log line about a consumed record SHALL carry `key_fp`, compute
 
 ### Requirement: The query service authorizes in each handler and does not leak internal errors
 
-Each `AnalyticsQueryService` handler SHALL authorize before any repository call: seller RPCs (`GetSellerFunnel`, `GetRevenueBreakdown`, `GetDemandForecast`) SHALL return `Unauthenticated` for no or anonymous principal, SHALL allow a user whose id equals `seller_id` or a principal holding the exact `admin` scope, and SHALL return `PermissionDenied` otherwise; admin RPCs (`GetPlatformOrderSummary`, `ListRecentOrders`, `GetTrackingQualityReport`, `GetRecommendationPerformance`, `GetChannelFunnel`) SHALL require the exact `admin` scope. An error that is not a gRPC status or a mapped sentinel SHALL reach the caller as `Internal` with the message `internal error`; a context cancellation SHALL map to `Canceled` and a deadline to `DeadlineExceeded`. Clients SHALL NOT depend on the text of `PermissionDenied` and `Internal` errors, which changed from `insufficient_scope: missing "admin"` and driver-derived text to the SDK's `missing scope` and `internal error`; only the status code is contract.
+Each `AnalyticsQueryService` handler SHALL authorize before any repository call: seller RPCs (`GetSellerFunnel`, `GetRevenueBreakdown`, `GetDemandForecast`) SHALL return `Unauthenticated` for no or anonymous principal, SHALL allow a user whose id equals `seller_id` or a principal holding the exact permission `insight.view`, and SHALL return `PermissionDenied` otherwise; admin RPCs (`GetPlatformOrderSummary`, `ListRecentOrders`, `GetTrackingQualityReport`, `GetRecommendationPerformance`, `GetChannelFunnel`) SHALL require the exact permission `insight.view`. An error that is not a gRPC status or a mapped sentinel SHALL reach the caller as `Internal` with the message `internal error`; a context cancellation SHALL map to `Canceled` and a deadline to `DeadlineExceeded`. Clients SHALL NOT depend on the text of `PermissionDenied` and `Internal` errors, which changed from `insufficient_scope: missing "admin"` and driver-derived text to the SDK's `missing scope` and `internal error`; only the status code is contract.
 
 #### Scenario: A seller reads their own funnel
 - **WHEN** a user principal `s1` calls `GetSellerFunnel` for `seller_id=s1`
@@ -224,7 +224,7 @@ Each `AnalyticsQueryService` handler SHALL authorize before any repository call:
 - **VERIFIED BY**: `analytics` `internal/rpc` `TestAnonymousCallerIsUnauthenticated`
 
 #### Scenario: An admin reads any seller
-- **WHEN** a principal with scope `admin` calls `GetSellerFunnel` for `seller_id=s9`
+- **WHEN** a principal with permission `insight.view` calls `GetSellerFunnel` for `seller_id=s9`
 - **THEN** the response is the funnel for `s9`
 - **VERIFIED BY**: `analytics` `internal/rpc` `TestAdminReadsAnySeller`
 
@@ -234,7 +234,7 @@ Each `AnalyticsQueryService` handler SHALL authorize before any repository call:
 - **VERIFIED BY**: `analytics` `internal/rpc` `TestServicePrincipalWithoutAdminIsDenied`
 
 #### Scenario: An admin RPC requires the exact admin scope
-- **WHEN** a user principal with scope `admin:read` calls `GetPlatformOrderSummary`
+- **WHEN** a user principal with scope `insight.view:read` calls `GetPlatformOrderSummary`
 - **THEN** the call returns `PermissionDenied`
 - **VERIFIED BY**: `analytics` `internal/rpc` `TestAdminRPCsRequireExactAdminScope`
 
@@ -476,3 +476,26 @@ The consumer SHALL serve `grpc.health.v1.Health` with an overall status that is 
 - **WHEN** the run context is cancelled while the batch consumer holds a fetched batch
 - **THEN** the batch is written before the warehouse closer runs
 - **VERIFIED BY**: `analytics` `internal/app` `TestWorkersStopAfterServerAndBeforeWarehouseClose`
+
+### Requirement: A batch append looks its event ids up once
+`Write` and `WriteOrderFacts` SHALL read the stored event ids of a batch with one query and SHALL insert, in the same transaction, one row for each `event_id` that is neither stored nor repeated earlier in the batch. A batch SHALL be stored completely or not at all, and the skipped tracking duplicates SHALL be counted in `duplicates_skipped`.
+
+#### Scenario: A batch on a large table stays inside the write bound
+- **WHEN** a batch of 500 new tracking records and a batch of 500 new order facts are written to tables of 1,000,000 rows
+- **THEN** each write completes in under 5 s and adds 500 rows
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/bulk_append_test.go` `TestBatchOnALargeTableStaysInsideTheWriteBound`
+
+#### Scenario: The first of two rows with one event id is stored
+- **WHEN** a batch holds event `e1` twice with different listings, and `e0`, which is already stored
+- **THEN** the table holds the stored `e0` unchanged and the first `e1`, and for tracking `duplicates_skipped` increases by 2
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/bulk_append_test.go` `TestBatchKeepsTheFirstRowOfAnEventID`
+
+#### Scenario: A failure in the middle of a batch stores nothing
+- **WHEN** the second row of a batch cannot be inserted
+- **THEN** the write returns an error, the table and the duplicate counter are unchanged, and the same batch is stored once the cause is gone
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/bulk_append_test.go` `TestBatchFailureInTheMiddleStoresNothing`
+
+#### Scenario: A late event of an erased user is stored once under the pseudonym
+- **WHEN** a batch holds a late tracking event of an erased user twice, and is delivered again
+- **THEN** the table holds one row for it, with the pseudonym in place of the user, session and anonymous ids and no properties or GA client id
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/bulk_append_test.go` `TestBatchStoresALateEventOfAnErasedUserOnceUnderThePseudonym`

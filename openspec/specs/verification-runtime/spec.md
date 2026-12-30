@@ -60,7 +60,7 @@ Reflection SHALL be served only when `GRPC_REFLECTION_ENABLED=true`, default fal
 
 ### Requirement: Errors, auth and logs go through the SDK without leaking data
 
-Handlers SHALL authorize with SDK `auth` and map errors with one `grpcx.ErrorTable`; a panicking handler SHALL return `Internal` and the server SHALL keep serving. An error that is not in the table SHALL be sent as `Internal` "internal error" with the cause only in the log. `doc_type` and `doc_ref` SHALL NOT appear in any log line or error string. Principal rules are unchanged, and the one check the SDK does not make stays in `internal/rpc`: a type guard that runs first in every handler and returns `Unauthenticated` when the principal type is anything other than `user`, `service` or `anonymous` (empty or unrecognised), whatever scopes it carries. The SDK takes the type as a raw string from `x-principal-type` and only treats an empty id, the id `anonymous` or the type `anonymous` as anonymous, so a forwarded type such as `robot` would otherwise pass `auth.RequirePrincipal` and `auth.RequireScopes`; the old interceptor mapped every unknown string to unspecified and refused it, and that fail-closed behaviour is kept. SubmitKyc needs a user principal, an anonymous, identity-less, typeless or unrecognised-type caller is `Unauthenticated`, a service principal is `PermissionDenied` for user-owned RPCs. GetVerificationStatus with an empty or own `user_id` needs a user principal (the type check stays in the handler, because `auth.RequirePrincipal` also accepts a service principal); another user's status needs the `admin` scope.
+Handlers SHALL authorize with SDK `auth` and map errors with one `grpcx.ErrorTable`; a panicking handler SHALL return `Internal` and the server SHALL keep serving. An error that is not in the table SHALL be sent as `Internal` "internal error" with the cause only in the log. `doc_type` and `doc_ref` SHALL NOT appear in any log line or error string. Principal rules are unchanged, and the one check the SDK does not make stays in `internal/rpc`: a type guard that runs first in every handler and returns `Unauthenticated` when the principal type is anything other than `user`, `service` or `anonymous` (empty or unrecognised), whatever scopes it carries. The SDK takes the type as a raw string from `x-principal-type` and only treats an empty id, the id `anonymous` or the type `anonymous` as anonymous, so a forwarded type such as `robot` would otherwise pass `auth.RequirePrincipal` and `auth.RequireScopes`; the old interceptor mapped every unknown string to unspecified and refused it, and that fail-closed behaviour is kept. SubmitKyc needs a user principal, an anonymous, identity-less, typeless or unrecognised-type caller is `Unauthenticated`, a service principal is `PermissionDenied` for user-owned RPCs. GetVerificationStatus with an empty or own `user_id` needs a user principal (the type check stays in the handler, because `auth.RequirePrincipal` also accepts a service principal); another user's status needs, for a user, the staff permission `kyc.view`, and for a service the scope `verification.read`.
 
 #### Scenario: Domain errors map to their codes
 - **WHEN** the handler returns each of empty doc type, empty doc ref, empty id, invalid decision, unknown id and already reviewed
@@ -98,12 +98,12 @@ Handlers SHALL authorize with SDK `auth` and map errors with one `grpcx.ErrorTab
 - **VERIFIED BY**: `verification` `internal/rpc` `TestStatusServicePrincipalDenied`
 
 #### Scenario: Non-admin cannot read another user's status
-- **WHEN** user "u-2" without the `admin` scope calls GetVerificationStatus for "u-1"
+- **WHEN** user "u-2" without `kyc.view` calls GetVerificationStatus for "u-1"
 - **THEN** the call returns `PermissionDenied` and the response carries no status
 - **VERIFIED BY**: `verification` `internal/rpc` `TestStatusOtherUserNeedsAdmin`
 
 #### Scenario: Admin can read another user's status
-- **WHEN** an admin with the `admin` scope calls GetVerificationStatus for "u-1" who has a PENDING submission
+- **WHEN** a member of staff with `kyc.view` calls GetVerificationStatus for "u-1" who has a PENDING submission
 - **THEN** the call returns PENDING for "u-1"
 - **VERIFIED BY**: `verification` `internal/rpc` `TestStatusAdminReadsOtherUser`
 
@@ -113,7 +113,7 @@ Handlers SHALL authorize with SDK `auth` and map errors with one `grpcx.ErrorTab
 - **VERIFIED BY**: `verification` `internal/rpc` `TestStatusAnonymousUnauthenticated`
 
 #### Scenario: A buyer cannot review
-- **WHEN** a user without the `admin` scope calls ReviewKyc
+- **WHEN** a user without `kyc.decide` calls ReviewKyc
 - **THEN** the call returns `PermissionDenied`
 - **VERIFIED BY**: `verification` `internal/rpc` `TestBuyerCannotReview`
 
@@ -133,7 +133,7 @@ Handlers SHALL authorize with SDK `auth` and map errors with one `grpcx.ErrorTab
 - **VERIFIED BY**: `verification` `internal/rpc` `TestServicePrincipalCannotSubmit`
 
 #### Scenario: An admin can review someone else
-- **WHEN** an admin with the `admin` scope reviews a buyer's PENDING submission
+- **WHEN** a member of staff with `kyc.decide` reviews a buyer's PENDING submission
 - **THEN** the call succeeds and the status is VERIFIED
 - **VERIFIED BY**: `verification` `internal/rpc` `TestAdminCanReviewSomeoneElse`
 

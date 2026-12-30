@@ -179,3 +179,16 @@ followed seller), reports filed by the user, helpful votes, wishlist collections
 - **WHEN** a `UserErased` event with an empty `user_id` is consumed
 - **THEN** it is rejected to the DLQ and no favourite, follow or report row of any user is deleted
 - **VERIFIED BY**: `contexts/community/engagement/internal/events/identity_test.go` `TestIdentityEmptyUserIDDeletesNothing`
+
+### Requirement: Erasing a seller deletes the replies of the seller
+The erasure of a user SHALL delete the review replies the user wrote as a seller. The reviews SHALL stay.
+
+#### Scenario: The replies of an erased seller are gone
+- **WHEN** a seller with replies is erased, and the erasure is delivered again
+- **THEN** the replies of this seller are deleted, those of other sellers and all reviews stay, and the second erasure changes nothing
+- **VERIFIED BY**: `contexts/community/engagement/internal/store/review_reply_test.go` `TestEraseDeletesTheRepliesOfTheSeller`
+
+#### Scenario: A failed erasure deletes no reply
+- **WHEN** the erasure fails in a later step
+- **THEN** the replies are still there
+- **VERIFIED BY**: `contexts/community/engagement/internal/store/review_reply_test.go` `TestFailedEraseKeepsTheReplies`

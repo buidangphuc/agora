@@ -10,8 +10,9 @@ with ledger rows the store itself keeps unique and sign-consistent.
 
 When an order becomes `Paid`, `payment` SHALL append exactly one `ORDER_SETTLEMENT` ledger entry with status
 `COMPLETED` for the order's seller, referencing the order's payment transaction. Its amount SHALL be the amount of
-that payment transaction plus the `platform_discount_amount` carried by the `OrderPaidEvent` (the platform funds the
-platform voucher), and SHALL be the payment transaction amount alone when the event carries no price breakdown. The
+that payment transaction plus its `xu_amount` plus the `platform_discount_amount` carried by the `OrderPaidEvent` (the
+platform funds xu and the platform voucher), and SHALL be the first two alone when the event carries no price breakdown.
+A sum of 0 SHALL write no entry and SHALL NOT be an error. The
 credit SHALL be driven by `order`'s `OrderPaidEvent` on `order.events`, not by the payment RPC, so it appears
 asynchronously after the payment succeeds. Paying an already paid order again, or settling one order concurrently
 more than once, SHALL NOT add a second credit. `ProcessMockPayment` SHALL NOT write any ledger entry itself.
@@ -71,8 +72,9 @@ The credit consumer SHALL be at-least-once and idempotent. It SHALL commit a rec
 written or the record is parked on the dead-letter topic `order.events.payment-settlement.dlq`, so a record not yet
 committed is processed after a restart. A redelivered or replayed `OrderPaidEvent` SHALL leave the ledger unchanged.
 A record that can never be applied SHALL be parked on the dead-letter topic without blocking later records. The
-consumer SHALL ignore every event type on `order.events` other than `OrderPaidEvent`, `OrderCancelled` (see
-`seller-refund-deduction`) and `ReturnRefunded` (see `return-refund-settlement`).
+consumer SHALL ignore every event type on `order.events` other than `OrderPaidEvent`, `OrderPlaced` of an order that
+needs no payment (see `xu-settlement`), `OrderCancelled` (see `seller-refund-deduction`) and `ReturnRefunded` (see
+`return-refund-settlement`).
 
 #### Scenario: Replaying a paid-order event does not credit again
 

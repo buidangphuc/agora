@@ -98,7 +98,7 @@ For every `DisputeResolved` event that would change a return, the consumer SHALL
 - **VERIFIED BY**: `order` `internal/events` `TestDisputeRefundNoRemainderDeadLettered`
 
 #### Scenario: Dispute refund: Re-approval is not reachable from the status RPC
-- **WHEN** a seller or an `order.admin` caller calls `UpdateReturnStatus` to APPROVED on a REJECTED return
+- **WHEN** a seller or a `return.decide` caller calls `UpdateReturnStatus` to APPROVED on a REJECTED return
 - **THEN** the call returns `FailedPrecondition` and the return stays REJECTED
 - **VERIFIED BY**: `order` `internal/rpc` `TestUpdateReturnStatusRejectedStaysTerminal`
 

@@ -5,9 +5,9 @@ Admin-only frontend page to find users and change their enforcement status (acti
 
 ## Requirements
 
-### Requirement: The users page is admin-only
+### Requirement: The users page opens with user.view
 
-`/admin/users` SHALL call `redirectGuestToLogin("/admin/users", searchParams)` when there is no session principal or token, SHALL render the `Result status="403"` titled "Cần tài khoản Quản trị" when the principal lacks the `admin` scope, and SHALL NOT call the gateway in either case. When the gateway answers `PermissionDenied` the page SHALL render the same 403 result, and when it answers `Unauthenticated` the page SHALL call `redirectGuestToLogin`. The page metadata SHALL set `referrer` to `no-referrer`.
+`/admin/users` SHALL call `redirectGuestToLogin("/admin/users", searchParams)` when there is no session principal or token, SHALL render "Không có quyền" when the principal lacks `user.view`, and SHALL NOT call the gateway in either case. When the gateway answers `PermissionDenied` the page SHALL render the same refusal, and when it answers `Unauthenticated` the page SHALL call `redirectGuestToLogin`. The page metadata SHALL set `referrer` to `no-referrer`.
 
 #### Scenario: Users UI: Anonymous visitor is redirected to login
 - **WHEN** a request with no session cookie opens `/admin/users?query=an`
@@ -20,8 +20,8 @@ Admin-only frontend page to find users and change their enforcement status (acti
 - **VERIFIED BY**: `apps/admin/src/app/admin/users/page.test.tsx` `redirects an anonymous visitor to login`
 
 #### Scenario: Users UI: Non-admin sees the 403 result
-- **WHEN** a signed-in buyer without the `admin` scope opens `/admin/users`
-- **THEN** the page renders status 403 with the title "Cần tài khoản Quản trị" and a "Quay lại trang chủ" link, and `ListUsers` is called zero times
+- **WHEN** a signed-in person without `user.view` opens `/admin/users`
+- **THEN** the person is refused with "Không có quyền" and `ListUsers` is called zero times
 - **VERIFIED BY**: `apps/admin/src/app/admin/users/page.test.tsx` `non-admin sees 403 (Referrer hygiene: signed-in non-admin still sees the 403 view) (Users UI: Non-admin sees the 403 result)`
 
 #### Scenario: Users UI: A buyer opening the page in the browser is refused
@@ -30,12 +30,12 @@ Admin-only frontend page to find users and change their enforcement status (acti
 - **VERIFIED BY**: `apps/admin/src/app/admin/users/page.test.tsx` `non-admin sees 403`
 
 #### Scenario: Users UI: Gateway refusal is shown as the same 403
-- **WHEN** the principal carries the `admin` scope but the gateway answers `PermissionDenied`
-- **THEN** the page renders the 403 result with the sub-text "Gateway từ chối quyền admin cho phiên đăng nhập này." and no table
+- **WHEN** the principal carries `user.view` but the gateway answers `PermissionDenied`
+- **THEN** the page renders "Không có quyền" and no table
 - **VERIFIED BY**: `apps/admin/src/app/admin/users/page.test.tsx` `renders 403 when the gateway denies`
 
 #### Scenario: Users UI: Expired session is sent to login
-- **WHEN** the gateway answers `Unauthenticated` for an admin principal
+- **WHEN** the gateway answers `Unauthenticated` for a member with `user.view`
 - **THEN** the page calls `redirectGuestToLogin("/admin/users", ...)`
 - **VERIFIED BY**: `apps/admin/src/app/admin/users/page.test.tsx` `redirects on gateway unauthenticated`
 
@@ -49,13 +49,13 @@ Admin-only frontend page to find users and change their enforcement status (acti
 - **THEN** `metadata.referrer` equals `no-referrer`
 - **VERIFIED BY**: `apps/admin/src/app/admin/users/page.test.tsx` `metadata sets no-referrer`
 
-### Requirement: Admin finds users by username or id
+### Requirement: Admin finds users by login, name or id
 
-The page SHALL call `AccountAdminService.ListUsers` once per render with `query` (trimmed and cut to at most 64 bytes in UTF-8 at a character boundary), `status` and `page.cursor` from the URL and `page.pageSize = 20`, SHALL keep the server order (username ascending), and SHALL render exactly the columns Tên đăng nhập, ID, Vai trò, Trạng thái, Lý do, Hết hạn lúc and Thao tác (`created_at` is not shown). `status_until` SHALL be shown as `YYYY-MM-DD HH:mm` in UTC+07:00. It SHALL render a "Trang sau" link only when the response `next_cursor` is non-empty, keeping every current filter. Values SHALL be rendered as text, never as HTML.
+The page SHALL call `AccountAdminService.ListUsers` once per render with `query` (trimmed and cut to at most 64 bytes in UTF-8 at a character boundary), `status` and `page.cursor` from the URL and `page.pageSize = 20`, SHALL keep the server order (newest first), and SHALL render exactly the columns Tên hiển thị, Đăng nhập, ID, Vai trò, Trạng thái, Lý do, Hết hạn lúc and Thao tác (`created_at` is not shown). `status_until` SHALL be shown as `YYYY-MM-DD HH:mm` in UTC+07:00. It SHALL render a "Trang sau" link only when the response `next_cursor` is non-empty, keeping every current filter. Values SHALL be rendered as text, never as HTML.
 
 #### Scenario: Users UI: Rows show the user columns
-- **WHEN** the gateway returns one user "an01" with roles seller and buyer, status SUSPENDED, reason `fraud`, until 2026-10-20T10:00:00Z
-- **THEN** the page renders one row with "an01", the id, "seller, buyer", "Tạm khóa", "fraud" and "2026-10-20 17:00"
+- **WHEN** the gateway returns one user "An" with the masked login "••••••678", roles seller and buyer, status SUSPENDED, reason `fraud`, until 2026-10-20T10:00:00Z
+- **THEN** the page renders one row with "An", "••••••678", the id, "seller, buyer", "Tạm khóa", "fraud" and "2026-10-20 17:00"
 - **VERIFIED BY**: `apps/admin/src/features/admin/Users.test.tsx` `renders one row with status and local until`
 
 #### Scenario: Users UI: Search is forwarded as typed fields
@@ -79,7 +79,7 @@ The page SHALL call `AccountAdminService.ListUsers` once per render with `query`
 - **VERIFIED BY**: `apps/admin/src/features/admin/Users.test.tsx` `no next link on the last page`
 
 #### Scenario: Users UI: Markup in a username is shown as text
-- **WHEN** a returned username is `<img src=x onerror=alert(1)>`
+- **WHEN** a returned display name is `<img src=x onerror=alert(1)>`
 - **THEN** the cell contains that literal text and the rendered tree contains zero `img` elements
 - **VERIFIED BY**: `apps/admin/src/features/admin/Users.test.tsx` `renders markup as text`
 
@@ -89,8 +89,8 @@ The page SHALL call `AccountAdminService.ListUsers` once per render with `query`
 - **VERIFIED BY**: `apps/admin/src/features/admin/Users.test.tsx` `shows the empty state`
 
 #### Scenario: Users UI: Search by a principal that lost the admin scope is denied
-- **WHEN** the cookie still carries the `admin` scope but the gateway answers `PermissionDenied` to a `ListUsers` search
-- **THEN** the page renders the 403 result and zero user rows
+- **WHEN** the cookie still carries `user.view` but the gateway answers `PermissionDenied` to a `ListUsers` search
+- **THEN** the page renders "Không có quyền" and zero user rows
 - **VERIFIED BY**: `apps/admin/src/app/admin/users/page.test.tsx` `renders 403 and no rows on a denied search`
 
 #### Scenario: Users UI: Identity unavailable
@@ -99,13 +99,13 @@ The page SHALL call `AccountAdminService.ListUsers` once per render with `query`
 - **VERIFIED BY**: `apps/admin/src/lib/gateway/users.test.ts` `maps unavailable and timeout`
 
 #### Scenario: Users UI: Admin finds a user by username in the browser
-- **WHEN** an admin searches `/admin/users` for the username of a freshly registered buyer
+- **WHEN** an admin searches `/admin/users` for the phone number of a freshly registered buyer
 - **THEN** the table shows that buyer with status "Hoạt động"
 - **VERIFIED BY**: `e2e/tests/e2e/features/frontend/user_enforcement_ui.feature` `Users UI: Admin bans then reinstates a buyer`
 
 ### Requirement: Admin changes a user's status
 
-The row action form SHALL send `AccountAdminService.SetUserStatus` with `user_id`, the chosen `status`, a non-empty `reason_code`, the optional `note` (at most 500 characters) and, only for SUSPENDED, `until` read as UTC+07:00. The server action SHALL re-check the session and the `admin` scope before any gateway call, SHALL refuse locally (no gateway call) when the reason is empty, when SUSPENDED has no end time or an end time not in the future, or when the note is over 500 characters, and SHALL NOT send `until` for another status. On success it SHALL show "Đã cập nhật trạng thái; đã đăng xuất N phiên." with N = `sessions_revoked` and refresh the row. The page SHALL render no action form on the signed-in admin's own row or on a row whose roles include `admin`.
+The row action form SHALL be drawn only with `user.set_status` and SHALL send `AccountAdminService.SetUserStatus` with `user_id`, the chosen `status`, a non-empty `reason_code`, the optional `note` (at most 500 characters) and, only for SUSPENDED, `until` read as UTC+07:00. The server action SHALL re-check the session and `user.set_status` before any gateway call, SHALL refuse locally (no gateway call) when the reason is empty, when SUSPENDED has no end time or an end time not in the future, or when the note is over 500 characters, and SHALL NOT send `until` for another status. On success it SHALL show "Đã cập nhật trạng thái; đã đăng xuất N phiên." with N = `sessions_revoked` and refresh the row. The page SHALL render no action form on the signed-in admin's own row or on a row whose roles include `admin`.
 
 #### Scenario: Users UI: Suspend with an end time
 - **WHEN** an admin submits SUSPENDED, reason `fraud`, note "bán hàng giả", end time 2026-10-20 17:00 for a buyer
@@ -148,9 +148,9 @@ The row action form SHALL send `AccountAdminService.SetUserStatus` with `user_id
 - **VERIFIED BY**: `apps/admin/src/features/admin/userActions.test.ts` `note boundary 500`
 
 #### Scenario: Users UI: Non-admin cannot run the action
-- **WHEN** the server action runs with a session whose scopes lack `admin`, or with no session
+- **WHEN** the server action runs with a session whose scopes lack `user.set_status`, or with no session
 - **THEN** it returns an error result (no session: a login redirect) and `SetUserStatus` is called zero times
-- **VERIFIED BY**: `apps/admin/src/features/admin/userActions.test.ts` `rechecks admin and session`
+- **VERIFIED BY**: `apps/admin/src/features/admin/userActions.test.ts` `rechecks admin and session`; `apps/admin/src/features/admin/userActions.test.ts` `asks for user.set_status`
 
 #### Scenario: Users UI: Own row and admin rows have no action form
 - **WHEN** the list contains the signed-in admin and another user with the `admin` role
@@ -194,7 +194,7 @@ The row action form SHALL send `AccountAdminService.SetUserStatus` with `user_id
 
 ### Requirement: Cockpit links to the users page for admins
 
-The cockpit page SHALL show the link "Quản lý người dùng" to `/admin/users` only when it renders for an admin principal; a non-admin principal gets the 403 result and no link.
+The cockpit page SHALL show the link "Quản lý người dùng" to `/admin/users` only when it renders for an admin principal who holds `user.view`; a non-admin principal gets the 403 result and no link. Every other link from a page of the admin app to a user SHALL be drawn only with `user.view`.
 
 #### Scenario: Users UI: Cockpit shows the users link
 - **WHEN** an admin opens `/admin/cockpit`
@@ -205,6 +205,11 @@ The cockpit page SHALL show the link "Quản lý người dùng" to `/admin/user
 - **WHEN** a signed-in buyer opens `/admin/cockpit`
 - **THEN** the page does not contain a "Quản lý người dùng" link and the 403 result is shown
 - **VERIFIED BY**: `apps/admin/src/app/admin/cockpit/page.test.tsx` `non-admin sees no users link`
+
+#### Scenario: Users UI: Cockpit without user.view draws no users link
+- **WHEN** the cockpit is drawn for a principal without `user.view`
+- **THEN** it has no link "Quản lý người dùng"
+- **VERIFIED BY**: `apps/admin/src/features/admin/Cockpit.test.tsx` `draws no users link without user.view (Users UI: Cockpit without user.view draws no users link)`
 
 ### Requirement: The status form warns what a ban does to orders
 

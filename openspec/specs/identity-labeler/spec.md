@@ -8,22 +8,22 @@ Defines the proto contract for creating labeler accounts and for looking up the 
 ### Requirement: CreateLabeler contract
 
 `platform.identity.v1.AccountAdminService` SHALL define `CreateLabeler(CreateLabelerRequest) returns (CreateLabelerResponse)`
-where the request has exactly `username` and the response exactly `user_id` and `one_time_password`. The RPC comment SHALL state:
+where the request has exactly `identifier` and the response exactly `user_id` and `one_time_password`. The RPC comment SHALL state:
 admin only, one-time password shown once and never stored in clear text or logged, new password required at first login,
 no consent rows, `UserRegistered` not emitted, audit-first with audit action `labeler.create` (target_type `user`), and
-the errors INVALID_ARGUMENT (username 3..64 characters of `[a-z0-9._-]`), ALREADY_EXISTS and UNAVAILABLE (audit store down,
+the errors INVALID_ARGUMENT (neither a phone number nor an email address), ALREADY_EXISTS and UNAVAILABLE (audit store down,
 nothing created). The one-time password SHALL be documented as 22 base64url characters (at least 128 bits).
 
 #### Scenario: CreateLabeler shape
 
 - **WHEN** the descriptors of `CreateLabelerRequest` and `CreateLabelerResponse` are read
-- **THEN** the request has exactly `username` and the response exactly `user_id` and `one_time_password`, and no password field exists on the request
+- **THEN** the request has exactly `identifier` and the response exactly `user_id` and `one_time_password`, and no password field exists on the request
 - **VERIFIED BY**: `contracts/platform/identity/v1/identity_contract_test.go` `TestCreateLabelerShape`
 
 #### Scenario: CreateLabeler documentation
 
 - **WHEN** the leading comment of `CreateLabeler` is read
-- **THEN** it mentions admin only, one-time password of 22 base64url characters, first login, audit-first with UNAVAILABLE when the audit store is down, ALREADY_EXISTS for a taken username, INVALID_ARGUMENT with the username rule 3..64 of `[a-z0-9._-]`, and `labeler.create`
+- **THEN** it mentions admin only, one-time password of 22 base64url characters, first login, audit-first with UNAVAILABLE when the audit store is down, ALREADY_EXISTS for a taken phone number or email address, INVALID_ARGUMENT with the identifier rule, and `labeler.create`
 - **VERIFIED BY**: `contracts/platform/identity/v1/identity_contract_test.go` `TestCreateLabelerDocumented`
 
 #### Scenario: Audit catalogue gains labeler.create
@@ -47,7 +47,7 @@ nothing created). The one-time password SHALL be documented as 22 base64url char
 #### Scenario: CreateLabeler documents admin-only scope
 
 - **WHEN** the leading comment of `CreateLabeler` is read
-- **THEN** it states the caller needs scope `admin`, so a non-admin principal is denied with PERMISSION_DENIED
+- **THEN** it states the caller needs permission `staff.manage`, so a non-admin principal is denied with PERMISSION_DENIED
 - **VERIFIED BY**: `contracts/platform/identity/v1/identity_contract_test.go` `TestCreateLabelerScopeDocumented`
 
 ### Requirement: Consent lookup contract

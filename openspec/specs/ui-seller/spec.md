@@ -99,13 +99,14 @@ The product table on `/seller` and the order table on `/seller/orders` SHALL rea
 `searchParams` (`/seller`: `q`, `status`, `page`; `/seller/orders`: `status`, `q`, `page`), render a `Table`
 with row keys and a `Pagination` (links) whose page size is 20, and keep filters, tab and page across reload
 and browser back/forward. Invalid parameter values SHALL fall back to defaults. Filter changes SHALL reset
-`page` to 1. The filter bar is the only client island on the list (debounced search input); the table and
-pagination are server-rendered.
+`page` to 1. The filter bar (debounced search input) and the quick edit of the product table are the only
+client islands on the lists; the tables and the pagination are server-rendered.
 
 #### Scenario: Search is reflected in the URL
 
 - **WHEN** the seller types "iphone" in the product search box on `/seller`
 - **THEN** the URL becomes `/seller?q=iphone` (page reset), and the table shows only matching rows
+- **VERIFIED BY**: `apps/seller/src/features/seller/SellerFilterBar.test.tsx` `debounces typing into a single router.replace with the page reset`
 
 #### Scenario: Order status tab is a link and survives reload
 
@@ -146,6 +147,7 @@ NOT be used.
 
 - **WHEN** the seller activates "Xoá" on a row
 - **THEN** a Modal opens focused on the cancel button and the listing is not deleted until the seller confirms
+- **VERIFIED BY**: `apps/seller/src/features/listing/DeleteListingModal.test.tsx` `asks for confirmation, focused on Cancel, and deletes nothing yet`
 
 #### Scenario: Confirm shows pending then success
 
@@ -159,7 +161,7 @@ NOT be used.
 - **WHEN** `deleteListingAction` returns `{ ok: false, error }`
 - **THEN** the Modal stays open, shows the error in an `Alert`, an error toast appears and the confirm button
   is enabled again
-- **VERIFIED BY**: `apps/seller/src/features/listing/DeleteListingModal.test.tsx` `keeps the Modal open with an Alert and error toast on failure`, `contexts/catalog/listing/internal/listing/listing_test.go` `TestDeleteWithEventNotFoundNoAudit`
+- **VERIFIED BY**: `apps/seller/src/features/listing/DeleteListingModal.test.tsx` `keeps the Modal open with an Alert and error toast on failure`
 
 ### Requirement: The listing studio is a validated, pending-aware form
 
@@ -170,7 +172,7 @@ submit and server-side `SellState` errors on the matching field. Submit SHALL se
 `isLoading` and disable all sections' controls until the action settles, and SHALL show a success toast (and a
 `Result` link to the listing on create) or an error `Alert` plus toast. The hidden `imageKeys` and `variants`
 inputs and `saveListingAction` contract are unchanged. `/seller/[id]/edit` for a listing the principal does not
-own (and without `admin`) SHALL show a 403 `Result`; an unknown id SHALL show `not-found.tsx`.
+own SHALL show a 403 `Result`, whatever rights the caller holds; an unknown id SHALL show `not-found.tsx`.
 
 #### Scenario: Required field error is announced
 
@@ -190,6 +192,7 @@ own (and without `admin`) SHALL show a 403 `Result`; an unknown id SHALL show `n
 
 - **WHEN** the seller creates a listing with valid data
 - **THEN** a success state offers "Xem danh sách" and the new listing appears on `/seller`
+- **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.test.tsx` `is pending and non-repeatable, then toasts and shows the success Result`
 
 #### Scenario: Server error is surfaced
 
@@ -200,8 +203,9 @@ own (and without `admin`) SHALL show a 403 `Result`; an unknown id SHALL show `n
 
 #### Scenario: Editing someone else's listing is refused
 
-- **WHEN** a seller opens `/seller/<id>/edit` of a listing owned by another seller
+- **WHEN** a seller or an admin opens `/seller/<id>/edit` of a listing owned by another seller
 - **THEN** a 403 `Result` with a link back to `/seller` is shown and the form is not rendered
+- **VERIFIED BY**: `apps/seller/src/app/seller/studio.test.tsx` `shows a 403 Result and no form for someone else's listing`, `apps/seller/src/app/seller/studio.test.tsx` `an admin may not edit the listing of somebody else`
 
 ### Requirement: Magic Listing is a controlled, non-destructive assist
 
@@ -211,11 +215,14 @@ description, price range) with an "Áp dụng" `Button` per field and "Áp dụn
 controlled form state; the component SHALL NOT read or write inputs through `document.getElementById` or
 inject a default title. A non-empty field SHALL NOT be overwritten unless the seller applies it. On failure an
 `Alert` with a retry `Button` and an error toast SHALL show, and the form stays editable.
+A suggested price SHALL name the number of similar products it comes from. Without a suggested price the card SHALL say that
+there are too few similar products and SHALL offer no price to apply.
 
 #### Scenario: Suggestions are applied only on request
 
 - **WHEN** the seller has typed a title and a description and runs Magic Listing
 - **THEN** a suggestion card appears and the typed values are unchanged until the seller activates "Áp dụng"
+- **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.test.tsx` `applies suggestions only on request`
 
 #### Scenario: Apply fills the controlled fields
 
@@ -228,6 +235,18 @@ inject a default title. A non-empty field SHALL NOT be overwritten unless the se
 - **WHEN** `magicListingAction` returns `{ ok: false, error }`
 - **THEN** an `Alert` with "Thử lại" and an error toast are shown, and the seller can still submit manually
 - **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.test.tsx` `a failure shows an Alert with retry and leaves the form editable`
+
+#### Scenario: A price names the similar products behind it
+
+- **WHEN** a suggestion has a price range from 6 listings
+- **THEN** the card shows the range with "Dựa trên 6 sản phẩm tương tự"
+- **VERIFIED BY**: `apps/seller/src/features/listing/MagicListingAssist.test.tsx` `names the similar products behind the price`
+
+#### Scenario: Without similar products the form shows no price
+
+- **WHEN** a seller asks for a suggestion for a product that nobody else sells
+- **THEN** the card says "Chưa đủ sản phẩm tương tự để gợi ý giá", has no price button, and "Áp dụng tất cả" leaves the price field as it is
+- **VERIFIED BY**: `apps/seller/src/features/listing/MagicListingAssist.test.tsx` `says so when there are too few similar products`; `contexts/ai/ai/tests/unit/modules/ai_assistant/test_comparable_prices.py` `test_a_price_needs_five_comparable_listings`; `contexts/ai/ai/tests/unit/modules/ai_assistant/test_comparable_prices.py` `test_a_listing_that_shares_one_word_does_not_count`
 
 ### Requirement: The seller order detail is an Advanced Profile on real data
 
@@ -340,16 +359,16 @@ confirm `Modal` that states the charge or the period end. Plans SHALL mark the c
 ### Requirement: The seller can set the shop display name
 
 The seller area SHALL provide a shop profile form (a `/seller/shop` page linked from the sidebar, Ant Pro
-Basic Form) with a `FormItem` for the shop display name, saved through a Server Action that calls the
-gateway `UpsertStorefront` with `display_name` (contract from `shop-display-name`) and returns
-`ActionResult`. The field SHALL be trimmed, required to be 1–80 characters, show inline validation, a
+Basic Form) with a `FormItem` for the shop display name, saved through a Server Action that calls
+`ShopService.UpdateShop` with the name and the version that was read. The field SHALL be trimmed, required to be 1–80 characters, show inline validation, a
 pending submit, and a success or error toast, and SHALL be pre-filled with the current name.
 
 #### Scenario: Saving a new shop name is reflected on the storefront
 
 - **WHEN** a seller enters "Nhà Sách An Nhiên" and submits the shop profile form
-- **THEN** the submit button shows pending, a success toast appears, and `/shop/<sellerId>` and the PDP
+- **THEN** the submit button shows pending, a success toast appears, and the shop page and the PDP
   shop header show "Nhà Sách An Nhiên"
+- **VERIFIED BY**: `apps/seller/src/features/seller/ShopProfileForm.test.tsx` `saves a new name: pending, then a success toast`, `e2e/tests/e2e/features/shop/shop_everywhere.feature` `Shop name: The same everywhere`
 
 #### Scenario: An empty or too long name is rejected inline
 
@@ -481,19 +500,19 @@ data read by the Analysis page SHALL still come from `getSellerFunnel` and `getR
 
 `/seller/ads` SHALL list the signed-in seller's ad campaigns from `SponsoredService.ListMyAdCampaigns`, 20 per page
 with the page in the URL, each row showing the listing title, bid, budget, spent, remaining budget, impressions,
-clicks and a status label, all money as integer VND. The list SHALL survive a reload and SHALL include a campaign
+paid clicks, free clicks and a status label, all money as integer VND. The list SHALL survive a reload and SHALL include a campaign
 immediately after it is created. A failed list call SHALL affect only the list.
 
 #### Scenario: Campaigns persist after reload
 
 - **WHEN** a seller who created a campaign with budget 50 000 and bid 1 000 reloads `/seller/ads`
-- **THEN** the table shows one row with "₫1.000" bid, "₫50.000" budget, "₫0" spent, "₫50.000" remaining, 0 impressions, 0 clicks and "Đang chạy"
+- **THEN** the table shows one row with "₫1.000" bid, "₫50.000" budget, "₫0" spent, "₫50.000" remaining, 0 impressions, 0 paid clicks, 0 free clicks and "Đang chạy"
 - **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/sponsored_campaign_mgmt_test.go` `TestListMyAdCampaignsReturnsOwnNewestFirstWithCounters`; `apps/seller/src/lib/gateway/promotion.contract.test.ts` `listMyAdCampaigns reads a generated ListMyAdCampaignsResponse`; `apps/seller/src/features/seller/AdCampaignTable.columns.test.tsx` `shows every money column and counter`
 
 #### Scenario: Spend and counters come from the service
 
 - **WHEN** a buyer's click has charged the campaign once at bid 1 000 and the seller opens `/seller/ads`
-- **THEN** the row shows "₫1.000" spent, "₫49.000" remaining, 1 click and at least 1 impression
+- **THEN** the row shows "₫1.000" spent, "₫49.000" remaining, 1 paid click and at least 1 impression
 - **VERIFIED BY**: `contexts/growth/promotion/internal/sponsored/sponsored_click_test.go` `TestRecordClickChargesBidOnce`; `contexts/growth/promotion/internal/rpc/sponsored_campaign_mgmt_test.go` `TestListMyAdCampaignsReturnsOwnNewestFirstWithCounters`; `apps/seller/src/lib/gateway/promotion.contract.test.ts` `listMyAdCampaigns reads a generated ListMyAdCampaignsResponse`; `apps/seller/src/features/seller/AdCampaignTable.columns.test.tsx` `shows every money column and counter`
 
 #### Scenario: Seller with no campaign sees an empty state
@@ -654,27 +673,28 @@ the card SHALL say so, and a failed settlement call SHALL affect only the card.
 
 The `/seller/wallet` ledger Table SHALL show a Vietnamese label for each wallet transaction type: ORDER_SETTLEMENT
 "Thanh toán đơn hàng", PAYOUT "Rút tiền", REFUND_DEDUCTION "Hoàn tiền cho người mua", COMMISSION "Phí hoa hồng",
-COMMISSION_REVERSAL "Hoàn phí hoa hồng", SUBSCRIPTION_FEE "Phí gói người bán", AD_SPEND "Chi phí quảng cáo". A type
-the UI does not know SHALL be shown as its raw string, and an empty type as "—".
+COMMISSION_REVERSAL "Hoàn phí hoa hồng", SUBSCRIPTION_FEE "Phí gói người bán", AD_SPEND "Chi phí quảng cáo",
+PLATFORM_VOUCHER_CLAWBACK "Thu hồi hỗ trợ mã giảm giá sàn". The status SHALL read "Đang xử lý", "Hoàn tất" or "Bị từ chối". A type or
+status that this build does not know SHALL be shown as "Không xác định".
 
 #### Scenario: Commission rows are labelled
 
 - **WHEN** the seller opens `/seller/wallet` after an order settled with commission 14 000
 - **THEN** the ledger shows a row "Thanh toán đơn hàng" and a row "Phí hoa hồng" with amount "-₫14.000", and the text
   "COMMISSION" appears in no cell
-- **VERIFIED BY**: `apps/seller/src/app/seller/wallet/wallet.test.tsx` `ledger rows show Vietnamese labels, fallback and dash`
+- **VERIFIED BY**: `apps/seller/src/app/seller/wallet/wallet.test.tsx` `ledger rows show Vietnamese types and statuses`
 
 #### Scenario: Every known type has a label
 
-- **WHEN** the label function receives each of the seven known type strings
-- **THEN** it returns the Vietnamese label listed above for each, and none returns the raw string
-- **VERIFIED BY**: `apps/seller/src/features/seller/domain/ledgerLabels.test.ts` `labels every known type`
+- **WHEN** the label function receives each named value of `WalletTransactionType` and of `WalletEntryStatus`
+- **THEN** it returns a Vietnamese label of its own for each
+- **VERIFIED BY**: `apps/seller/src/features/seller/domain/ledgerLabels.test.ts` `has its own Vietnamese label for every value of the contract`
 
 #### Scenario: Unknown or empty type falls back
 
-- **WHEN** a ledger entry has type "FUTURE_TYPE" or an empty type
-- **THEN** the cell shows "FUTURE_TYPE" or "—" respectively and the page does not error
-- **VERIFIED BY**: `apps/seller/src/features/seller/domain/ledgerLabels.test.ts` `falls back for unknown and empty types`
+- **WHEN** a ledger entry has a type or status that this build does not know, or none
+- **THEN** the cell shows "Không xác định" and the page does not error
+- **VERIFIED BY**: `apps/seller/src/features/seller/domain/ledgerLabels.test.ts` `shows a value that this build does not know as unknown`
 
 #### Scenario: Ledger load failure keeps the existing error state
 
@@ -822,3 +842,45 @@ a request. The server action SHALL apply the same rule before it calls the gatew
 - **WHEN** a seller picks an image of 10 MB + 1 byte, then an empty one, or the server action is called with such a size
 - **THEN** the matching error is shown and no upload URL is requested
 - **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.test.tsx` `an image above 10 MB or without content asks for no upload URL`; `apps/seller/src/features/listing/actions.test.ts` `an image above 10 MB or without content gets no upload URL`
+
+### Requirement: The seller edits price and stock in the product table
+
+The product table SHALL have a button "Sửa nhanh" that turns price and stock of every product of the page, and of their variants, into
+inputs. The stock SHALL be sent as the typed value minus the shown one. Changed rows SHALL be marked, and one bar SHALL save or discard all
+changes. After a save, saved rows SHALL show the stored values and refused rows SHALL keep the typed value with the reason and the stored
+value. While a save has no answer the seller SHALL only be able to send the same save again.
+
+#### Scenario: Quick edit: three products are saved at once and one conflict stays on its row
+- **GIVEN** a seller with three published products on `/seller`, one of which got another price in a second tab
+- **WHEN** the seller opens "Sửa nhanh", changes the price of all three and saves
+- **THEN** two rows are saved, the third shows the conflict and the stored price, and the product page of a saved product shows its new price to a buyer
+
+#### Scenario: Quick edit: only changed rows are sent
+- **WHEN** the seller changes the price of one product and the stock of one variant from 5 to 8 and presses Enter
+- **THEN** the save has two updates, the price with the shown price and the stock as a delta of 3 with the shown stock
+- **VERIFIED BY**: `apps/seller/src/features/seller/QuickEditTable.test.tsx` `sends only the changed rows, stock as a difference`
+
+#### Scenario: Quick edit: results stay on their rows
+- **WHEN** the answer has `OK` for one row and `CONFLICT` for another
+- **THEN** the first row shows its stored values and "Đã lưu", and the second keeps the typed price with the reason and the stored price
+- **VERIFIED BY**: `apps/seller/src/features/seller/QuickEditTable.test.tsx` `keeps a refused row with its reason and the stored value`
+
+#### Scenario: Quick edit: a save without an answer is sent again unchanged
+- **WHEN** the save gets no answer
+- **THEN** the inputs are locked, and "Gửi lại" sends the same updates with the same key
+- **VERIFIED BY**: `apps/seller/src/features/seller/QuickEditTable.test.tsx` `sends the same save with the same key after a lost answer`, `apps/seller/src/features/seller/offerActions.test.ts` `tells a lost answer from a refusal`
+
+#### Scenario: Quick edit: a wrong value is not sent
+- **WHEN** the seller types a price of 0, a price with a fraction, or a stock of -1
+- **THEN** the message is at the field and no request is sent
+- **VERIFIED BY**: `apps/seller/src/features/seller/QuickEditTable.test.tsx` `names a wrong value at its field and sends nothing`
+
+#### Scenario: Quick edit: leaving with changes asks first
+- **WHEN** the seller has changes and follows a link or closes the tab
+- **THEN** the browser asks first, and it does not ask after the changes are discarded
+- **VERIFIED BY**: `apps/seller/src/features/seller/QuickEditTable.test.tsx` `asks before leaving with changes`
+
+#### Scenario: Quick edit: a locked product cannot be edited
+- **WHEN** a product of the page is banned or held
+- **THEN** its inputs are disabled
+- **VERIFIED BY**: `apps/seller/src/features/seller/QuickEditTable.test.tsx` `locks the inputs of a banned product`

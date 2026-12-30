@@ -147,34 +147,34 @@ Unmatched SQLSTATE 23505 SHALL map to `AlreadyExists` with the SDK message `alre
 
 ### Requirement: Principals come from the SDK and every RPC keeps its present gate
 
-The server SHALL resolve the caller from the gateway-forwarded `x-principal-*` metadata with `sdk/auth`. Each of the 34 `EngagementService` RPCs SHALL keep exactly the gate it has today, listed here; no RPC gains or loses a gate in this change:
+The server SHALL resolve the caller from the gateway-forwarded `x-principal-*` metadata with `sdk/auth`. Each of the 37 `EngagementService` RPCs SHALL have exactly the gate listed here:
 
 | Gate | RPCs |
 |---|---|
-| `admin` (authenticated caller holding the `admin` scope; anonymous gets `Unauthenticated`, a caller without the scope `PermissionDenied`, both before request validation and before any upstream call) | `HideReview`, `ResolveDispute`, `ListDisputes`, `ListReports`, `ResolveReport` |
-| `engagement:write` (no principal gets `Unauthenticated`, a principal without the scope `PermissionDenied`, both before any store call) | `AddFavorite`, `RemoveFavorite`, `FollowSeller`, `UnfollowSeller`, `CreateReview`, `MarkReviewHelpful`, `AskQuestion`, `AnswerQuestion`, `CreateDispute`, `CreateReport`, `CreateCollection`, `AddToCollection`, `RemoveFromCollection` |
+| a staff permission (a principal of type user holding it, refused in the same way; the scope `admin` alone and a service open none) | `ResolveDispute` (`dispute.decide`), `ListDisputes` (`dispute.view`), `HideReview` and `UnhideReview` (`review.hide`), `ListHiddenReviews` (`review.view`), `ListReports` (`report.view`), `ResolveReport` (`report.decide`) |
+| `engagement:write` (no principal gets `Unauthenticated`, a principal without the scope `PermissionDenied`, both before any store call) | `AddFavorite`, `RemoveFavorite`, `FollowSeller`, `UnfollowSeller`, `CreateReview`, `ReplyToReview`, `MarkReviewHelpful`, `AskQuestion`, `AnswerQuestion`, `CreateDispute`, `CreateReport`, `CreateCollection`, `AddToCollection`, `RemoveFromCollection` |
 | `engagement:read` (same answers as above) | `IsFavorite`, `ListFavorites`, `IsFollowing`, `ListFollowedSellers`, `ListFollowedListings`, `GetDispute`, `ListOrderDisputes`, `ListCollections`, `ListCollectionItems` |
 | none (public: no principal and no scope required, an anonymous caller is served) | `RecordView`, `GetRecentlyViewed`, `GetListingStats`, `ListReviews`, `GetListingRatingSummary`, `GetShopRatingSummary`, `ListQuestionsByListing` |
 
-The 5 + 13 + 9 + 7 rows cover all 34 RPCs. Behaviour of the public RPCs for an anonymous caller stays as today: `RecordView` counts the view with an empty user id, `GetRecentlyViewed` returns an empty list with no error, the others do not look at the caller. The gates are enforced with `auth.RequireScopes` and `auth.RequireAdmin`-equivalent helpers over `sdk/auth`; the client-visible text of an auth refusal MAY differ from today's text (`no principal on context`, `insufficient_scope: missing ...`), the codes SHALL NOT. Dispute reads and creation SHALL stay limited to the parties of the order and to admin; a stranger SHALL get the `NotFound` or `PermissionDenied` answers listed in the error table requirement, never a dispute row. `is_shop_reply` SHALL be honoured only for the listing owner; any other caller gets an ordinary answer (no denial), and an unknown question stays `NotFound`.
+The 7 + 14 + 9 + 7 rows cover all 37 RPCs. Behaviour of the public RPCs for an anonymous caller stays as today: `RecordView` counts the view with an empty user id, `GetRecentlyViewed` returns an empty list with no error, the others do not look at the caller. The gates are enforced with `auth.RequireScopes` and `auth.RequireAdmin`-equivalent helpers over `sdk/auth`; the client-visible text of an auth refusal MAY differ from today's text (`no principal on context`, `insufficient_scope: missing ...`), the codes SHALL NOT. Dispute reads and creation SHALL stay limited to the parties of the order, reads also to `dispute.view`; a stranger SHALL get the `NotFound` or `PermissionDenied` answers listed in the error table requirement, never a dispute row. `is_shop_reply` SHALL be honoured only for the listing owner; any other caller gets an ordinary answer (no denial), and an unknown question stays `NotFound`.
 
 #### Scenario: Engagement SDK: Anonymous caller is unauthenticated on admin RPCs
-- **WHEN** a call without principal metadata reaches each of the five admin RPCs
+- **WHEN** a call without principal metadata reaches each of the seven staff RPCs
 - **THEN** each returns `Unauthenticated` and no audit event is written
 - **VERIFIED BY**: `engagement` `internal/rpc` `TestAdminRpcsRejectAnonymous`
 
 #### Scenario: Engagement SDK: Non-admin is denied on admin RPCs
-- **WHEN** a user principal with scope `user` calls each of the five admin RPCs with an invalid request body
+- **WHEN** a user principal with scope `user` calls each of the seven staff RPCs with an invalid request body
 - **THEN** each returns `PermissionDenied` (not `InvalidArgument`) and no upstream is called
 - **VERIFIED BY**: `engagement` `internal/rpc` `TestAdminRpcsDenyNonAdminBeforeValidation`
 
 #### Scenario: Engagement SDK: Read scope alone cannot write
-- **WHEN** a user principal holding only scope `engagement:read` calls each of the 13 `engagement:write` RPCs, and a user holding only `engagement:write` calls each of the 9 `engagement:read` RPCs, with valid requests
-- **THEN** all 22 calls return `PermissionDenied`, no store call is made and no `FavoriteAdded` row exists
+- **WHEN** a user principal holding only scope `engagement:read` calls each of the 14 `engagement:write` RPCs, and a user holding only `engagement:write` calls each of the 9 `engagement:read` RPCs, with valid requests
+- **THEN** all 23 calls return `PermissionDenied`, no store call is made and no `FavoriteAdded` row exists
 - **VERIFIED BY**: `engagement` `internal/rpc` `TestEngagementScopesAreEnforced`
 
 #### Scenario: Engagement SDK: Anonymous caller is unauthenticated on scoped RPCs
-- **WHEN** a call without principal metadata reaches each of the 13 `engagement:write` and 9 `engagement:read` RPCs
+- **WHEN** a call without principal metadata reaches each of the 14 `engagement:write` and 9 `engagement:read` RPCs
 - **THEN** each returns `Unauthenticated` and no store call is made
 - **VERIFIED BY**: `engagement` `internal/rpc` `TestScopedRpcsRejectAnonymous`
 
@@ -185,7 +185,7 @@ The 5 + 13 + 9 + 7 rows cover all 34 RPCs. Behaviour of the public RPCs for an a
 
 #### Scenario: Engagement SDK: Every RPC has a classified gate
 - **WHEN** the methods of the generated `EngagementService` descriptor are compared with the gate table of this requirement
-- **THEN** the descriptor has 34 methods, each appears in exactly one row (5 admin, 13 write, 9 read, 7 public), and an unclassified method fails the test
+- **THEN** the descriptor has 37 methods, each appears in exactly one row (7 staff, 14 write, 9 read, 7 public), and an unclassified method fails the test
 - **VERIFIED BY**: `engagement` `internal/rpc` `TestEveryRpcHasItsGate`
 
 #### Scenario: Engagement SDK: A stranger cannot open or read a dispute
@@ -208,8 +208,8 @@ The order client and the audit connection SHALL be built with `upstream.NewClien
 - **VERIFIED BY**: `engagement` `internal/upstream` `TestOrderCallCarriesServicePrincipal`
 
 #### Scenario: Engagement SDK: Audit call carries the audit.write service principal
-- **WHEN** an admin calls `HideReview` against a recording `audit`
-- **THEN** the recorded metadata has id `service-engagement`, type `service` and scope `audit.write`, and the admin id appears only as the event's `actor_id`
+- **WHEN** a moderator calls `HideReview` against a recording `audit`
+- **THEN** the recorded metadata has id `service-engagement`, type `service` and scope `audit.write`, and the moderator id appears only as the event's `actor_id`
 - **VERIFIED BY**: `engagement` `internal/upstream` `TestAuditCallCarriesServicePrincipal`
 
 #### Scenario: Engagement SDK: Return lookup carries the order.read service principal
@@ -227,7 +227,7 @@ The order client and the audit connection SHALL be built with `upstream.NewClien
 `HideReview`, `ResolveDispute` and `ResolveReport` SHALL call `auditx.Gate.Do` after authorization, validation, loading and transition checks, with the event they write today (`review.hide`, `dispute.resolve`, `report.resolve`, same actor, target and metadata keys), and SHALL run the state change only as the gate's action. When the audit write fails or times out, the RPC SHALL return `Unavailable` with the message `audit trail unavailable` and the state SHALL be unchanged. The write is bounded by the gate's fixed 2 s. `UPSTREAM_AUDIT_ADDR` is required in every `ENV`, so the gate always has a writer: no nil writer and no mode without an audit connection exists in the binary. The action's own error SHALL reach the caller unchanged, and a retry SHALL write a new audit event.
 
 #### Scenario: Engagement SDK: Audit is written before the state change
-- **WHEN** an admin hides a review, resolves a dispute or closes a report against a recording audit and store
+- **WHEN** a moderator hides a review, resolves a dispute or closes a report against a recording audit and store
 - **THEN** the recorder shows exactly one audit event before the one state change, with the existing action name and metadata keys
 - **VERIFIED BY**: `engagement` `internal/engagement` `TestGateWritesAuditBeforeStateChange`
 
@@ -291,7 +291,7 @@ Each fact (`FavoriteAdded`, `FavoriteRemoved`, `SellerFollowed`, `SellerUnfollow
 - **VERIFIED BY**: `engagement` `internal/store` `TestResolveWithEventEnqueuesOneDisputeResolved`
 
 #### Scenario: Engagement SDK: Hiding a review writes ReviewHidden without moderator data
-- **WHEN** an admin hides review `R1` of listing `L1`
+- **WHEN** a moderator hides review `R1` of listing `L1`
 - **THEN** one `ReviewHidden` row keyed by `L1` exists whose payload holds `review_id`, `listing_id` and `hidden_at` and no reviewer id or review text, and hiding it again writes none
 - **VERIFIED BY**: `engagement` `internal/store` `TestHideReviewEnqueuesReviewHiddenOnce`
 
@@ -340,7 +340,7 @@ The initial migration `0001_init` SHALL create `engagement_outbox_events` with t
 
 ### Requirement: The follow feed lists published listings of followed sellers
 
-`seller_listings` SHALL be kept in step with `KAFKA_LISTING_TOPIC` by the `ListingEventHandler`, and `ListFollowedListings` SHALL return from it, for the caller only, the listings of the sellers the caller follows. A `ListingChanged` event whose listing is `PUBLISHED` (created or updated) SHALL upsert the row `(seller_id, listing_id)` with the event's `occurred_at` as `created_at`; the first `created_at` and a single owner per listing SHALL be kept on redelivery and on later updates. A `ListingChanged` with change type `DELETED`, or with any status other than `PUBLISHED`, and a `ListingStatusChanged` to a status other than `PUBLISHED` SHALL remove the row; removing an unknown listing SHALL be a no-op. Any other event type SHALL be ignored with a nil result. An event with no listing id, or a published listing with no seller id, SHALL make the handler return an error (the consumer retries it and then parks it). The feed SHALL be ordered newest first (`created_at` descending, listing id descending on ties) with keyset paging that a new head row does not shift, the caller never sees a seller the caller does not follow, and a caller who follows nobody gets an empty feed with total 0. The behaviour and its tests exist on the branch and are moved, not rewritten, to the new packages.
+`seller_listings` SHALL be kept in step with `KAFKA_LISTING_TOPIC` by the `ListingEventHandler`, and `ListFollowedListings` SHALL return from it, for the caller only, the listings of the sellers the caller follows. A `ListingChanged` event whose listing is `PUBLISHED` (created or updated) SHALL upsert the row `(seller_id, listing_id)` with the event's `occurred_at` as `created_at`; the first `created_at` and a single owner per listing SHALL be kept on redelivery and on later updates. A `ListingChanged` with change type `DELETED`, or with any status other than `PUBLISHED`, SHALL remove the row; removing an unknown listing SHALL be a no-op. Any other event type SHALL be ignored with a nil result. An event with no listing id, or a published listing with no seller id, SHALL make the handler return an error (the consumer retries it and then parks it). The feed SHALL be ordered newest first (`created_at` descending, listing id descending on ties) with keyset paging that a new head row does not shift, the caller never sees a seller the caller does not follow, and a caller who follows nobody gets an empty feed with total 0. The behaviour and its tests exist on the branch and are moved, not rewritten, to the new packages.
 
 #### Scenario: Engagement SDK: Published listing appears in the follower's feed
 - **WHEN** buyer `buyer` follows seller `seller`, a `ListingChanged` for published listing `l1` of `seller` is consumed, and then one for published listing `lx` of a seller `buyer` does not follow
@@ -358,7 +358,7 @@ The initial migration `0001_init` SHALL create `engagement_outbox_events` with t
 - **VERIFIED BY**: `engagement` `internal/events` `TestUpdateKeepsCreatedAtOrdering`
 
 #### Scenario: Engagement SDK: Unpublish and delete remove the listing from the feed
-- **WHEN** `l1`, `l2`, `l3` are published, `l1` becomes DRAFT through `ListingChanged`, `l2` becomes REJECTED through `ListingStatusChanged`, then `l3` arrives as `DELETED` with a payload that still says published, and a delete of a never-seen `ghost` is consumed
+- **WHEN** `l1`, `l2`, `l3` are published, `l1` becomes DRAFT through `ListingChanged`, `l2` becomes REJECTED through `ListingChanged`, then `l3` arrives as `DELETED` with a payload that still says published, and a delete of a never-seen `ghost` is consumed
 - **THEN** the feed is `[l3]` after the first two, then empty, and the `ghost` delete returns nil
 - **VERIFIED BY**: `engagement` `internal/events` `TestUnpublishAndDeleteRemoveFromFeed`
 
@@ -368,7 +368,7 @@ The initial migration `0001_init` SHALL create `engagement_outbox_events` with t
 - **VERIFIED BY**: `engagement` `internal/events` `TestRedeliveryIsIdempotent`
 
 #### Scenario: Engagement SDK: Other event types are ignored and invalid ones fail
-- **WHEN** a `ListingPricingChanged` envelope, bytes that are not an envelope, a `ListingChanged` with an empty listing id, and a published `ListingChanged` with an empty seller id are consumed
+- **WHEN** an envelope of the type `platform.listing.v1.ListingStatusChanged`, which `listing` does not send, for a listing in the feed, bytes that are not an envelope, a `ListingChanged` with an empty listing id, and a published `ListingChanged` with an empty seller id are consumed
 - **THEN** the first returns nil and leaves `seller_listings` unchanged, and each of the other three returns an error; the undecodable bytes are wrapped as `consume.Permanent`
 - **VERIFIED BY**: `engagement` `internal/events` `TestIgnoredAndMalformedEvents`
 
@@ -446,7 +446,7 @@ List RPCs SHALL clamp page sizes with `pagination.Clamp` to the current defaults
 - **VERIFIED BY**: `engagement` `internal/rpc` `TestListReviewsRejectsMalformedCursor`
 
 #### Scenario: Engagement SDK: Malformed report cursor is rejected
-- **WHEN** an admin calls `ListReports` with cursor `abc`, and then with cursor `-1`
+- **WHEN** a moderator calls `ListReports` with cursor `abc`, and then with cursor `-1`
 - **THEN** both calls return `InvalidArgument` with message `invalid cursor`
 - **VERIFIED BY**: `engagement` `internal/rpc` `TestListReportsMalformedCursor`
 
@@ -472,15 +472,15 @@ List RPCs SHALL clamp page sizes with `pagination.Clamp` to the current defaults
 
 ### Requirement: Settings come from the SDK groups, name every variable and refuse an unrecognised ENV
 
-`engagement` SHALL load its settings with `config.Load` of go-sdk from the groups `Runtime`, `GRPC`, `Postgres`, `OTel`, `Kafka`, `Outbox`, `Audit`, `LogKeyFP` and the service groups `Events` (`KAFKA_CONSUMER_GROUP`, `KAFKA_LISTING_TOPIC`, `ENGAGEMENT_EVENTS_TOPIC`), `Upstream` (`UPSTREAM_ORDER_ADDR`) and `Reports` (`REPORT_RETENTION_DAYS`, `REPORT_SWEEP_INTERVAL`). `ENV`, `GRPC_PORT` (positive, no SDK default), `DATABASE_URL`, `UPSTREAM_ORDER_ADDR` and `UPSTREAM_AUDIT_ADDR` SHALL be required in every `ENV`: every upstream the service calls has a required address and there is no mode without it; the SDK `Audit` group alone would accept an empty address in `local` and `test`, so the service SHALL add its own check after the SDK groups. The service image and `.env.example` SHALL keep supplying `GRPC_PORT=50054`. The service SHALL NOT declare `DATABASE_ENABLED`, `KAFKA_ENABLED`, `ENGAGEMENT_OUTBOX_RELAY_INTERVAL`, `SHUTDOWN_GRACE_SECONDS` or `UPSTREAM_CALL_TIMEOUT_SECONDS`: every call to `order` and `audit` is bounded by the SDK's fixed 2 s. `Load` SHALL refuse `GRPC_REFLECTION_ENABLED=true` whenever `ENV` is anything other than `local` or `test`. An `ENV` outside `local`, `test`, `staging`, `stage`, `prod` and `production` (the four strict names matched case-insensitively), for example `dev`, SHALL fail `Load` with an error that names `ENV`, whatever the other settings are. When `ENV` is staging, stage, prod or production (case-insensitive), `Load` SHALL also refuse an empty `KAFKA_BROKERS` or `LOG_KEY_FP_SECRET`. `.env.example` SHALL list exactly the declared variables.
+`engagement` SHALL load its settings with `config.Load` of go-sdk from the groups `Runtime`, `GRPC`, `Postgres`, `OTel`, `Kafka`, `Outbox`, `Audit`, `LogKeyFP` and the service groups `Events` (`KAFKA_CONSUMER_GROUP`, `KAFKA_LISTING_TOPIC`, `ENGAGEMENT_EVENTS_TOPIC`), `Upstream` (`UPSTREAM_ORDER_ADDR`, `UPSTREAM_AUDIT_ADDR`, `UPSTREAM_IDENTITY_ADDR`) and `Reports` (`REPORT_RETENTION_DAYS`, `REPORT_SWEEP_INTERVAL`). `ENV`, `GRPC_PORT` (positive, no SDK default), `DATABASE_URL`, `UPSTREAM_ORDER_ADDR`, `UPSTREAM_AUDIT_ADDR` and `UPSTREAM_IDENTITY_ADDR` SHALL be required in every `ENV`: every upstream the service calls has a required address and there is no mode without it; the SDK `Audit` group alone would accept an empty address in `local` and `test`, so the service SHALL add its own check after the SDK groups. The service image and `.env.example` SHALL keep supplying `GRPC_PORT=50054`. The service SHALL NOT declare `DATABASE_ENABLED`, `KAFKA_ENABLED`, `ENGAGEMENT_OUTBOX_RELAY_INTERVAL`, `SHUTDOWN_GRACE_SECONDS` or `UPSTREAM_CALL_TIMEOUT_SECONDS`: every call to `order` and `audit` is bounded by the SDK's fixed 2 s. `Load` SHALL refuse `GRPC_REFLECTION_ENABLED=true` whenever `ENV` is anything other than `local` or `test`. An `ENV` outside `local`, `test`, `staging`, `stage`, `prod` and `production` (the four strict names matched case-insensitively), for example `dev`, SHALL fail `Load` with an error that names `ENV`, whatever the other settings are. When `ENV` is staging, stage, prod or production (case-insensitive), `Load` SHALL also refuse an empty `KAFKA_BROKERS` or `LOG_KEY_FP_SECRET`. `.env.example` SHALL list exactly the declared variables.
 
 #### Scenario: Engagement SDK: Missing ENV is refused
-- **WHEN** `Load` runs with `ENV` unset and `GRPC_PORT=50054`, `DATABASE_URL`, `UPSTREAM_ORDER_ADDR` and `UPSTREAM_AUDIT_ADDR` set
+- **WHEN** `Load` runs with `ENV` unset and `GRPC_PORT=50054`, `DATABASE_URL`, the three upstream addresses set
 - **THEN** it returns an error that names `ENV`
 - **VERIFIED BY**: `engagement` `internal/config` `TestLoadRefusesMissingEnv`
 
 #### Scenario: Engagement SDK: Empty database url is refused in every ENV
-- **WHEN** `Load` runs with `ENV=local`, `GRPC_PORT=50054`, `UPSTREAM_ORDER_ADDR` and `UPSTREAM_AUDIT_ADDR` set and an empty `DATABASE_URL`
+- **WHEN** `Load` runs with `ENV=local`, `GRPC_PORT=50054`, the three upstream addresses set and an empty `DATABASE_URL`
 - **THEN** it returns an error that names `DATABASE_URL`
 - **VERIFIED BY**: `engagement` `internal/config` `TestLoadRefusesEmptyDatabaseURL`
 
@@ -495,7 +495,7 @@ List RPCs SHALL clamp page sizes with `pagination.Clamp` to the current defaults
 - **VERIFIED BY**: `engagement` `internal/config` `TestLoadRefusesEmptyAuditAddr`
 
 #### Scenario: Engagement SDK: Missing port is refused
-- **WHEN** `Load` runs with `ENV=local`, `DATABASE_URL`, `UPSTREAM_ORDER_ADDR` and `UPSTREAM_AUDIT_ADDR` set and `GRPC_PORT` unset, and then with `GRPC_PORT=` empty
+- **WHEN** `Load` runs with `ENV=local`, `DATABASE_URL`, the three upstream addresses set and `GRPC_PORT` unset, and then with `GRPC_PORT=` empty
 - **THEN** both calls return an error that names `GRPC_PORT`
 - **VERIFIED BY**: `engagement` `internal/config` `TestLoadRefusesMissingGRPCPort`
 
@@ -525,7 +525,7 @@ List RPCs SHALL clamp page sizes with `pagination.Clamp` to the current defaults
 - **VERIFIED BY**: `engagement` `internal/config` `TestStrictEnvRequiresBrokersAuditAndSecret`
 
 #### Scenario: Engagement SDK: Local defaults
-- **WHEN** `Load` runs with `ENV=local`, `GRPC_PORT=50054`, a `DATABASE_URL`, a `UPSTREAM_ORDER_ADDR` and a `UPSTREAM_AUDIT_ADDR` only
+- **WHEN** `Load` runs with `ENV=local`, `GRPC_PORT=50054`, a `DATABASE_URL`, and the three upstream addresses only
 - **THEN** it succeeds, `GRPC_PORT` is 50054, reflection is false, the listing topic is `listing.events`, the consumer group is `engagement.feed`, the events topic is `engagement.events` and `REPORT_RETENTION_DAYS` is 730
 - **VERIFIED BY**: `engagement` `internal/config` `TestLoadLocalDefaults`
 

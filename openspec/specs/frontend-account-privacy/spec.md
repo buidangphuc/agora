@@ -179,6 +179,11 @@ password SHALL NOT be stored, logged or returned to the page.
 - **THEN** the modal shows "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại." and no pending panel appears
 - **VERIFIED BY**: `apps/buyer/src/features/privacy/actions.test.ts` `maps Unauthenticated on every action`
 
+#### Scenario: PV32 A wallet debt is explained
+- **WHEN** the gateway answers `FailedPrecondition` with the reason `WALLET_DEBT`
+- **THEN** the modal shows "Chưa thể xóa tài khoản: ví đang nợ tiền hoàn cho người mua." without an amount
+- **VERIFIED BY**: `apps/buyer/src/features/privacy/actions.test.ts` `[PV19 An open obligation shows the reason] maps the reasons %j to Vietnamese`
+
 ### Requirement: Privacy actions require a user session and hide technical detail
 
 Every privacy action SHALL call the gateway with the caller's session token, SHALL send no user id, and SHALL map errors

@@ -4,12 +4,12 @@ Open points that no active plan covers. Planned work is in `plans/<id>/` and `op
 
 - One line per point. A point that is done or no longer wanted is deleted; git history keeps it.
 - A point waits until its trigger happens. Then it becomes an OpenSpec change.
-- Ids are labels. `P`, `S`, `X` and `C` ids come from the review of 2026-12-23, `N` ids are newer. The next free one is N-39.
+- Ids are labels. `P`, `S`, `X` and `C` ids come from the review of 2026-12-23, `N` ids are newer. The next free one is N-40.
 - The first product review is at the local git tag `archive/pm-review-2026-10`.
 
 ## Points
 
-Every other point is planned in `plans/after-track-d/backlog.md` since 2026-12-24. The designs of the points below are there too, except for N-14 to N-19 and N-32 to N-38, which have no design yet.
+Every other point is planned in `plans/after-track-d/backlog.md` since 2026-12-24. The designs of the points below are there too, except for N-14 to N-19 and N-32 to N-39, which have no design yet.
 
 | Id | Point | Owner | Trigger |
 |---|---|---|---|
@@ -31,6 +31,7 @@ Every other point is planned in `plans/after-track-d/backlog.md` since 2026-12-2
 | N-35 | A backup of the databases. PR 171 removes the old backup job with the old cluster stack, and no environment gets a new one. Package C9 (restore drill, wave 9) was designed on that job and must be read again first. | Owner | An environment is to keep real data. |
 | N-37 | One recommendation test of the AI service depends on real time: `test_service_built_with_a_disabled_flag_reports_no_arm...` in `test_factory.py` has a real stock budget of 15 ms and can turn red on a loaded machine. | Owner | The test turns red again, or the code of the recommendation service changes. |
 | N-38 | Units take inputs from another context (mostly contract samples). PR 171 lists them as known exceptions, `BORROWED` in `tools/devenv/pipeline.py`. Package B3 of `plans/context-deploy` is meant to remove them. | Owner | B3 is done and the list is not empty. |
+| N-39 | Try by hand that a review shown again after a hide reaches the warehouse export and the feature run. The tests cover each part; the whole way was never run (change `review-unhide`, task 5.3). | Owner | The export or the features of reviews are changed or used. |
 
 ## Questions for the DPO and legal
 

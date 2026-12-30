@@ -90,7 +90,7 @@ The view `tracking_events_attributed` SHALL expose every row of `tracking_events
 - **VERIFIED BY**: contexts/analytics/analytics/internal/warehouse/duckdb/attributed_test.go
 
 ### Requirement: Ops can read the funnel split by acquisition channel
-`AnalyticsQueryService.GetChannelFunnel` (admin-only, provided by `ga4-consent-contract`; request: `from`, `to` (Timestamp) + optional `seller_id`; response `repeated ChannelFunnelRow rows` of `{source, medium, campaign, impressions, views, adds, begin_checkouts, purchases}` int64) SHALL return impressions, views, adds, begin_checkouts and purchases (distinct `transaction_id`) per (`source`, `medium`, `campaign`) over a window, computed from `tracking_events_attributed`. Orders and revenue figures, if shown, SHALL come only from `order_facts`; no query SHALL sum revenue from GA4 data. It SHALL require the `admin` scope; the gateway SHALL gate it at the edge. Over a 30-day window it SHALL answer with p95 latency under 2 s.
+`AnalyticsQueryService.GetChannelFunnel` (admin-only, provided by `ga4-consent-contract`; request: `from`, `to` (Timestamp) + optional `seller_id`; response `repeated ChannelFunnelRow rows` of `{source, medium, campaign, impressions, views, adds, begin_checkouts, purchases}` int64) SHALL return impressions, views, adds, begin_checkouts and purchases (distinct `transaction_id`) per (`source`, `medium`, `campaign`) over a window, computed from `tracking_events_attributed`. Orders and revenue figures, if shown, SHALL come only from `order_facts`; no query SHALL sum revenue from GA4 data. It SHALL require the permission `insight.view`; the gateway SHALL gate it at the edge. Over a 30-day window it SHALL answer with p95 latency under 2 s.
 
 #### Scenario: A seller filter narrows the funnel
 - **WHEN** an admin requests the channel funnel with `seller_id` = S for events of sellers S and T
@@ -119,7 +119,7 @@ The view `tracking_events_attributed` SHALL expose every row of `tracking_events
 
 #### Scenario: Only admins can read the channel funnel
 - **WHEN** an anonymous client and then a logged-in buyer request the channel funnel through the gateway
-- **THEN** the gateway answers HTTP 401 and then HTTP 403, and a direct call without scope `admin` returns PERMISSION_DENIED with no rows
+- **THEN** the gateway answers HTTP 401 and then HTTP 403, and a direct call without permission `insight.view` returns PERMISSION_DENIED with no rows
 - **VERIFIED BY**: `edge/gateway/internal/edge/policy_edge_test.go` `TestOnlyAdminsCanReadTheChannelFunnel_EdgeRejects`
 
 #### Scenario: Revenue is never read from GA4 data

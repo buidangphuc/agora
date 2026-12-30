@@ -60,8 +60,8 @@ fail like a wrong password, and SHALL schedule nothing and revoke no session, al
 
 The system SHALL call `OrderService.GetUserObligations` and `PaymentService.GetPayoutObligations` with its service
 principal before scheduling, and SHALL fail with `FAILED_PRECONDITION` naming the blocker category when
-`open_buyer_orders`, `open_seller_orders`, `open_returns`, `available_balance`, `held_balance` or `pending_payouts`
-is non-zero. The system SHALL fail closed with `UNAVAILABLE` when either call errors or exceeds 2 s.
+`open_buyer_orders`, `open_seller_orders`, `open_returns`, `available_balance`, `held_balance`, `pending_payouts` or
+`debt_balance` is non-zero. The system SHALL fail closed with `UNAVAILABLE` when either call errors or exceeds 2 s.
 
 #### Scenario: Open order blocks deletion
 
@@ -69,6 +69,7 @@ is non-zero. The system SHALL fail closed with `UNAVAILABLE` when either call er
 - **THEN** the call fails `FAILED_PRECONDITION` with a message naming open orders and `deletion_requested_at` stays null
 
 #### Scenario: Non-zero wallet balance blocks deletion
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/privacy_deletion_test.go` `TestRequestAccountDeletionWalletBalanceBlocks`
 
 - **WHEN** a seller with `available_balance = 50000` calls `RequestAccountDeletion` with the correct password
 - **THEN** the call fails `FAILED_PRECONDITION` with a message naming the wallet balance and the message contains no amount
@@ -102,6 +103,11 @@ is non-zero. The system SHALL fail closed with `UNAVAILABLE` when either call er
 - **WHEN** `GetUserObligations` returns an error
 - **THEN** the call fails `UNAVAILABLE`, `GetPayoutObligations` result is not used and nothing is scheduled
 - **VERIFIED BY**: `contexts/identity/identity/internal/rpc` `TestRequestAccountDeletionOrderErrorFailsClosed`
+
+#### Scenario: Wallet debt blocks deletion
+- **WHEN** a seller whose sale was paid out and then refunded, so that `debt_balance` is above 0, calls `RequestAccountDeletion` with the correct password
+- **THEN** the call fails `FAILED_PRECONDITION` with the reason `WALLET_DEBT` and a message naming the wallet debt without an amount, and nothing is scheduled
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/privacy_deletion_test.go` `TestRequestAccountDeletionWalletDebtBlocks`
 
 ### Requirement: Scheduling revokes other sessions
 
@@ -193,9 +199,8 @@ while deletion is pending and no erasure has happened.
 
 The erasure sweeper SHALL, for every account with `erase_after` at or before now and status other than `deleted`,
 first ask the obligation sources (the same checks as at request time: open buyer or seller orders, open returns,
-wallet balance, pending payouts) and, only when both report no obligation, run one transaction that enqueues one
-`SessionRevoked` outbox row per session that was not already revoked, anonymises the username to `deleted_<random>`,
-clears the password hash and roles, deletes the user's addresses, sessions, login history, handoff codes and
+wallet balance, wallet debt, pending payouts) and, only when both report no obligation, run one transaction that enqueues one
+`SessionRevoked` outbox row per session that was not already revoked, clears the phone number, the addresses, the display name, the password hash and the roles, deletes the user's addresses, sessions, login history, handoff codes and
 password-reset tokens, keeps consent and seller-terms records, sets status `deleted`, clears the deletion
 timestamps and inserts one `UserErased` outbox row (key = user id, `roles` = roles held before erasure,
 `erased_at` = now). While an obligation exists, or an obligation source is unavailable, the sweeper SHALL skip that
@@ -205,7 +210,8 @@ with no cap, auto-cancel or notification; a skipped account SHALL NOT keep other
 #### Scenario: Due account is erased
 
 - **WHEN** the sweeper runs for a user whose `erase_after` is in the past and who has no obligation
-- **THEN** the user row has status `deleted`, a username matching `deleted_[0-9a-f]{16}`, an empty password hash, and zero rows remain in addresses, sessions, login history, handoff codes and reset tokens for that id
+- **THEN** the user row has status `deleted`, no phone number, email address or display name, an empty password hash, and zero rows remain in addresses, sessions, login history, handoff codes and reset tokens for that id
+- **VERIFIED BY**: `contexts/identity/identity/internal/store/account_deletion_pg_test.go` `TestEraseDueErasesDueAccount`
 
 #### Scenario: UserErased is written in the same transaction
 
@@ -223,6 +229,7 @@ with no cap, auto-cancel or notification; a skipped account SHALL NOT keep other
 
 - **WHEN** an account with two consent records and a seller-terms acceptance is erased
 - **THEN** the same two consent records and the seller-terms acceptance still exist after erasure
+- **VERIFIED BY**: `contexts/identity/identity/internal/store/account_deletion_pg_test.go` `TestEraseDueKeepsConsentAndSellerTermsProof`
 
 #### Scenario: Account not yet due is untouched
 
@@ -256,7 +263,7 @@ with no cap, auto-cancel or notification; a skipped account SHALL NOT keep other
 
 #### Scenario: An open obligation defers erasure
 
-- **WHEN** a due account has an open order, a wallet balance, an open return or a pending payout when the sweeper runs
+- **WHEN** a due account has an open order, a wallet balance, a wallet debt, an open return or a pending payout when the sweeper runs
 - **THEN** the account is not erased, its `erase_after`, status and sessions are unchanged and no `UserErased` or `SessionRevoked` row is written
 - **VERIFIED BY**: `contexts/identity/identity/internal/identity` `TestEraserOpenObligationDefersErasure`
 
@@ -297,13 +304,14 @@ user, and scopes for status `deleted` SHALL be empty.
 
 #### Scenario: Login to an erased account fails
 
-- **WHEN** someone calls `Login` with the former username and former password of an erased account
-- **THEN** the call fails with the same code and message as an unknown username
+- **WHEN** someone calls `Login` with the former phone number and former password of an erased account
+- **THEN** the call fails with the same code and message as an unknown phone number
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/deleted_account_test.go` `TestLoginToDeletedAccountFailsLikeUnknownUsername`, `contexts/identity/identity/internal/store/account_deletion_pg_test.go` `TestErasedUsernameIsNotFoundByLookup`
 
 #### Scenario: Former username is not reusable by lookup
 
-- **WHEN** a visitor registers the former username of an erased account
-- **THEN** Register succeeds because the stored username is `deleted_<random>`
+- **WHEN** a visitor registers the former phone number of an erased account
+- **THEN** Register succeeds because the erased account no longer has it
 - **VERIFIED BY**: `contexts/identity/identity/internal/store/account_deletion_pg_test.go` `TestErasedUsernameIsNotFoundByLookup`
 
 #### Scenario: Pending deletion does not block sign-in
@@ -397,3 +405,22 @@ Every call that stores data for an existing user SHALL lock the user row before 
 - **WHEN** an erasure commits between the password check of `ChangePassword` and its update
 - **THEN** the call returns `NOT_FOUND` and the password hash of the account stays empty
 - **VERIFIED BY**: `contexts/identity/identity/internal/identity/change_password_race_pg_test.go` `TestChangePasswordOfAnAccountErasedMeanwhileStoresNoHash_Postgres`
+
+### Requirement: A work account cannot ask for its deletion
+
+`RequestAccountDeletion` SHALL refuse an account with the role `staff` or `admin` with `FAILED_PRECONDITION`, decided under the lock of the user row, and SHALL store and audit nothing. Cancelling a request that is already pending SHALL stay possible; for these roles, read from the account and not from the token, it SHALL be audited as before. The erasure of a pending request SHALL leave an account with the role `admin` pending while no other active owner without a pending deletion exists.
+
+#### Scenario: Work account deletion: Refused
+- **WHEN** a member without a group and the only owner ask with the right password
+- **THEN** both fail with `FAILED_PRECONDITION`, no deletion is pending and no session is revoked
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/staff_deletion_test.go` `TestAWorkAccountCannotAskForItsDeletion`; `contexts/identity/identity/internal/store/staff_protect_pg_test.go` `TestAWorkAccountIsNotScheduledForDeletion`
+
+#### Scenario: Work account deletion: Cancel
+- **WHEN** an owner with a pending request from before cancels it
+- **THEN** the deletion is off and the audit log has `account.deletion_cancel`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/staff_deletion_test.go` `TestAnOwnerCancelsAnOldRequest`
+
+#### Scenario: Work account deletion: Last owner
+- **WHEN** the request of the only owner falls due
+- **THEN** the account is not erased and the request stays pending
+- **VERIFIED BY**: `contexts/identity/identity/internal/store/staff_owner_pg_test.go` `TestTheLastOwnerIsNotErased`
