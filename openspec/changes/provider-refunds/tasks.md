@@ -25,4 +25,4 @@
 ## 6. Verification
 
 - [x] 6.1 READMEs, ADR-0025; `openspec validate --strict`; gate jobs `specs features repo proto tdd`
-- [ ] 6.2 e2e run of `payment/provider_refund.feature`, once with the other lanes
+- [x] 6.2 e2e run of `payment/provider_refund.feature`, once with the other lanes

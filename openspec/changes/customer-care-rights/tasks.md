@@ -17,4 +17,4 @@
 ## 4. Common
 
 - [x] 4.1 `customer_care_team.feature`, dispute scenarios follow the new page
-- [ ] 4.2 e2e on dev
+- [x] 4.2 e2e on dev

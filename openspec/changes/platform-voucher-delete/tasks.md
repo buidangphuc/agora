@@ -24,4 +24,4 @@
 ## 6. Verification
 
 - [x] 6.1 Tests of the touched packages, `tsc` and lint of the admin app, `ci_local.sh specs features proto`
-- [ ] 6.2 e2e `test_saved_vouchers.py` on a feature env
+- [x] 6.2 e2e `test_saved_vouchers.py` on a feature env

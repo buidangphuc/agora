@@ -17,4 +17,4 @@
 ## 4. Common
 
 - [x] 4.1 Present requirements that name `admin`, READMEs, `FEATURES.yaml`, item 6 of `.claude/agents/auth-scope-reviewer.md`
-- [ ] 4.2 e2e on dev
+- [x] 4.2 e2e on dev

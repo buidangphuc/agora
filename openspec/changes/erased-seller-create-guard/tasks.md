@@ -14,4 +14,4 @@
 
 ## 3. Common run
 
-- [ ] 3.1 e2e: `test_seller_erasure.py`
+- [x] 3.1 e2e: `test_seller_erasure.py`

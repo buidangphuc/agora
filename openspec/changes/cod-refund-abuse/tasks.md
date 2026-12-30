@@ -27,4 +27,4 @@
 
 ## 6. Verification
 
-- [ ] 6.1 e2e `test_cod_refund_claims.py`, `test_dispute_cases_ui.py`, `test_order_dispute_refund.py`, `test_prm_rma_return_refund_ui.py`
+- [x] 6.1 e2e `test_cod_refund_claims.py`, `test_dispute_cases_ui.py`, `test_order_dispute_refund.py`, `test_prm_rma_return_refund_ui.py`

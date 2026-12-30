@@ -24,4 +24,4 @@
 
 ## 6. Verification
 
-- [ ] 6.1 e2e `test_direct_refund.py`, `test_net_order_facts.py`, `test_prm_rma_return_refund_settlement.py`, `test_admin_refund_audit.py`
+- [x] 6.1 e2e `test_direct_refund.py`, `test_net_order_facts.py`, `test_prm_rma_return_refund_settlement.py`, `test_admin_refund_audit.py`

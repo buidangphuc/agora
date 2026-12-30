@@ -22,4 +22,4 @@
 
 - [x] 5.1 READMEs, `FEATURES.yaml`
 - [x] 5.2 E2e: a cart of two shops in two provinces, the order pages, the present fee steps (run in 5.3)
-- [ ] 5.3 e2e on dev
+- [x] 5.3 e2e on dev

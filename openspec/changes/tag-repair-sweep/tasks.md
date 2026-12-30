@@ -7,5 +7,5 @@
 
 ## 2. Verification
 
-- [ ] 2.1 `go vet` and `go test` of the touched packages green with a real OpenSearch, 0 skipped
+- [x] 2.1 `go vet` and `go test` of the touched packages green with a real OpenSearch, 0 skipped
 - [x] 2.2 `openspec validate tag-repair-sweep --strict` and `spec_sync.py tag-repair-sweep --strict`

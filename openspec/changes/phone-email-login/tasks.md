@@ -1,9 +1,9 @@
 ## 1. E2E track (e2e)
 
-- [ ] 1.1 [e2e] capability: auth scenario: `Phone login: A buyer signs in with the phone number and with the confirmed address`
+- [x] 1.1 [e2e] capability: auth scenario: `Phone login: A buyer signs in with the phone number and with the confirmed address`
 - [x] 1.2 `Login back-off: The gateway slows a guesser down` is proven by the tests of `identity` and `gateway`; no e2e scenario
 - [x] 1.3 `Login enforcement: A suspended seller is back after the sweep without a login` is proven by the tests of `identity` and `listing`; no e2e scenario
-- [ ] 1.4 [e2e] capability: user-display-name scenario: `Display name: A buyer sets a name that others see`
+- [x] 1.4 [e2e] capability: user-display-name scenario: `Display name: A buyer sets a name that others see`
 - [x] 1.5 `unique_username()` returns a unique phone number; the helpers, page objects and test data send the new fields
 
 ## 2. Contract
@@ -45,4 +45,4 @@
 ## 8. Verification
 
 - [x] 8.1 `openspec validate phone-email-login --strict` and `spec_sync.py phone-email-login --strict`
-- [ ] 8.2 The two e2e scenarios green on a feature env
+- [x] 8.2 The two e2e scenarios green on a feature env

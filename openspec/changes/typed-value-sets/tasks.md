@@ -26,4 +26,4 @@
 
 ## 5. Verification
 
-- [ ] 5.1 e2e on a feature env: KYC upload and queue, listing moderation, reports, wallet, plan cap, referral invite, vouchers, order timeline
+- [x] 5.1 e2e on a feature env: KYC upload and queue, listing moderation, reports, wallet, plan cap, referral invite, vouchers, order timeline

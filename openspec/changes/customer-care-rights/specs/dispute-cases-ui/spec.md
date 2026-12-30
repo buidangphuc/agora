@@ -75,7 +75,7 @@ For an admin the tab SHALL call `ListDisputes` once per render with the `status`
 
 ### Requirement: Admin actions follow the dispute state machine
 
-The panel SHALL offer only the transitions the server allows: for OPEN "Bắt đầu điều tra" and "Từ chối"; for INVESTIGATING "Cập nhật ghi chú", "Giải quyết" and "Từ chối"; for RESOLVED and REJECTED no action. After a successful action the panel SHALL show that dispute's detail at `/admin/disputes?dispute=<id>` (loaded through `GetDispute`) with its new status and the actions of that status, whatever the list filter was. Each action SHALL call `ResolveDispute` once with the target status, the note as `resolution` and, for "Giải quyết" on a dispute with a `return_id`, the chosen ruling. "Giải quyết" on a return-linked dispute SHALL be refused locally until a ruling is chosen. Choosing "Người mua thắng" SHALL first show the confirmation "Xác nhận phán quyết người mua thắng? Yêu cầu trả hàng sẽ được duyệt; nếu đơn đã thanh toán trực tuyến, người mua sẽ được hoàn tiền.", and the call SHALL be sent only after "Xác nhận" (the text does not promise a refund, since a COD order stops at APPROVED). A dispute without `return_id` SHALL send no ruling.
+The panel SHALL offer only the transitions the server allows: for OPEN "Bắt đầu điều tra" and "Từ chối"; for INVESTIGATING "Cập nhật ghi chú", "Giải quyết" and "Từ chối"; for RESOLVED and REJECTED no action. After a successful action the panel SHALL show that dispute's detail at `/admin/disputes?dispute=<id>` (loaded through `GetDispute`) with its new status and the actions of that status, whatever the list filter was. Each action SHALL call `ResolveDispute` once with the target status, the note as `resolution` and, for "Giải quyết" on a dispute with a `return_id`, the chosen ruling. "Giải quyết" on a return-linked dispute SHALL be refused locally until a ruling is chosen. Choosing "Người mua thắng" SHALL first show the confirmation "Xác nhận phán quyết người mua thắng? Yêu cầu trả hàng đang chờ hoặc bị từ chối sẽ được duyệt. Đơn đã thanh toán trực tuyến sẽ được hoàn tiền; với đơn COD, hệ thống không hoàn tiền.", and the call SHALL be sent only after "Xác nhận" (the text does not promise a refund, since a COD order stops at APPROVED). A dispute without `return_id` SHALL send no ruling.
 
 #### Scenario: Actions offered per status
 - **WHEN** the panel renders one dispute each in OPEN, INVESTIGATING, RESOLVED and REJECTED
@@ -94,7 +94,7 @@ The panel SHALL offer only the transitions the server allows: for OPEN "Bắt đ
 
 #### Scenario: Buyer-favour needs confirmation
 - **WHEN** an admin picks "Người mua thắng" and clicks "Giải quyết"
-- **THEN** the panel shows "Xác nhận phán quyết người mua thắng? Yêu cầu trả hàng sẽ được duyệt; nếu đơn đã thanh toán trực tuyến, người mua sẽ được hoàn tiền." and `ResolveDispute` is called only after "Xác nhận", with `status = RESOLVED` and `ruling = BUYER_FAVOUR`; "Hủy" sends nothing
+- **THEN** the panel shows "Xác nhận phán quyết người mua thắng? Yêu cầu trả hàng đang chờ hoặc bị từ chối sẽ được duyệt. Đơn đã thanh toán trực tuyến sẽ được hoàn tiền; với đơn COD, hệ thống không hoàn tiền." and `ResolveDispute` is called only after "Xác nhận", with `status = RESOLVED` and `ruling = BUYER_FAVOUR`; "Hủy" sends nothing
 - **VERIFIED BY**: `apps/admin/src/features/admin/DisputeCasesPanel.test.tsx` `confirms a buyer-favour ruling before sending`
 
 #### Scenario: Seller-favour and reject send the right payload

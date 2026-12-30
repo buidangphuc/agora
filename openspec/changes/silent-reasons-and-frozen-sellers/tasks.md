@@ -19,4 +19,4 @@
 ## 4. Common
 
 - [x] 4.1 READMEs, `FEATURES.yaml`, `DATA_ARCHITECTURE.md`
-- [ ] 4.2 e2e on staging: `listing_moderation.feature`, `seller_plans.feature`, `buyer_sponsored_slots.feature`
+- [x] 4.2 e2e on dev: `listing_moderation.feature`, `seller_plans.feature`, `buyer_sponsored_slots.feature`

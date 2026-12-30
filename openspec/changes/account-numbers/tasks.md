@@ -1,6 +1,6 @@
 ## 1. E2E track (e2e)
 
-- [ ] 1.1 [e2e] capability: account-statistics scenario: `Account numbers: New accounts and answers reach the admin`
+- [x] 1.1 [e2e] capability: account-statistics scenario: `Account numbers: New accounts and answers reach the admin`
 
 ## 2. Backend
 
@@ -16,4 +16,4 @@
 ## 4. Verification
 
 - [x] 4.1 `openspec validate account-numbers --strict` and `spec_sync.py account-numbers --strict`
-- [ ] 4.2 The e2e scenario green on a feature env
+- [x] 4.2 The e2e scenario green on a feature env

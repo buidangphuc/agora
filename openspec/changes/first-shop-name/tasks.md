@@ -15,4 +15,4 @@
 ## 4. Verification
 
 - [x] 4.1 Vitest of the touched files, `tsc` and lint of the seller app, `ci_local.sh specs features`
-- [ ] 4.2 e2e `test_seller_onboarding_ui.py` on a feature env
+- [x] 4.2 e2e `test_seller_onboarding_ui.py` on a feature env

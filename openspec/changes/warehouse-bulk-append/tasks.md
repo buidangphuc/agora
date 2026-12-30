@@ -7,4 +7,4 @@
 ## 2. Verification
 
 - [x] 2.1 README, FEATURES.yaml entries, `openspec validate --strict`, tests of the touched packages
-- [ ] 2.2 One tracking and one order scenario pass on a feature env (common e2e run)
+- [x] 2.2 One tracking and one order scenario pass on a feature env (common e2e run)

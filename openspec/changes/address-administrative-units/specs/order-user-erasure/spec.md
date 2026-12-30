@@ -5,7 +5,7 @@
 On `identity.events/UserErased` `order` SHALL, in one transaction and keyed only by the event's `user_id`,
 replace `recipient_name`, `phone`, `street`, `ward_name` and `province_name` of `shipping_address` with "Đã xóa" and remove its
 `ward_code` and `province_code` on every order whose `buyer_id` is the user, replace `reason` with "Đã xóa" on every return whose `buyer_id` is the
-user, delete the user's cart items, and delete the user's stored enforcement
+user, delete the user's cart items, delete the flags raised on the user as a seller (`seller-cod-flags`), and delete the user's stored enforcement
 status. It SHALL keep order and return ids, buyer and seller ids, items, amounts,
 statuses, shipments and sagas. It SHALL consume with its own consumer group and DLQ `identity.events.order.dlq`,
 SHALL be idempotent by user id. Of the other event types on the topic it SHALL handle
@@ -52,7 +52,7 @@ only `UserStatusChanged` (`order-lifecycle-guards`) and SHALL ignore the rest.
 - **VERIFIED BY**: contexts/ordering/order/internal/store TestEraseUserRollsBack
 
 #### Scenario: ORD-8 Other identity events are ignored
-- **WHEN** a `UserRegistered` or `UserRoleGranted` event for U is consumed
+- **WHEN** a `UserRegistered` or `SessionRevoked` event for U is consumed
 - **THEN** no order, return or cart row changes
 - **VERIFIED BY**: contexts/ordering/order/internal/events TestErasureConsumerIgnoresOtherEvents
 
@@ -66,3 +66,8 @@ only `UserStatusChanged` (`order-lifecycle-guards`) and SHALL ignore the rest.
 - **WHEN** a `UserErased` event arrives for a user whose ban is stored
 - **THEN** no enforcement row of that user is left, and the rows of other users are unchanged
 - **VERIFIED BY**: `contexts/ordering/order/internal/events/user_erasure_test.go` `TestErasureRemovesTheStoredBan`, `contexts/ordering/order/internal/store/seller_enforcement_test.go` `TestEraseUserDeletesTheStoredBan`
+
+#### Scenario: COD claims: Erasing a seller removes the flags
+- **WHEN** a `UserErased` event arrives for a seller with an open and a resolved flag
+- **THEN** no flag of that seller is left and the flags of other sellers are unchanged
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/cod_flags_test.go` `TestErasingASellerRemovesTheFlags`

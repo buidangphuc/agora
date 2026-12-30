@@ -13,4 +13,4 @@
 
 ## 3. Common run
 
-- [ ] 3.1 e2e: `test_bulk_offer_edit.py`, `test_seller_cockpit.py`
+- [x] 3.1 e2e: `test_bulk_offer_edit.py`, `test_seller_cockpit.py`

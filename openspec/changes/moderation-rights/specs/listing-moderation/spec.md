@@ -20,7 +20,7 @@
 
 ### Requirement: Admin moderates a listing
 
-`ListingService.ModerateListing` SHALL require a user with the staff permission `moderation.decide`, which the scope `admin` does not replace, validate the request (`INVALID_ARGUMENT`), load the listing (`NOT_FOUND`), check the transition, write one `audit` event `listing.moderate` before changing anything, then update the status and `moderation` fields and enqueue `ListingChanged(UPDATED)` in one transaction that applies only if the listing's status and `updated_at` are unchanged since the load; otherwise it SHALL return `FAILED_PRECONDITION` and change nothing. The `ListingChanged` payload SHALL carry `moderation.reason_code` and `decided_at` but never the note or the screen flags. `APPROVE` SHALL be allowed only from `PENDING_REVIEW`; it leads to `PUBLISHED`, or, WHILE the seller may not sell, to `HELD` with the prior status `published` and the reason that blocks, decided under the lock of the seller. `REJECT` and `BAN` SHALL be allowed from `PENDING_REVIEW`, `PUBLISHED` or `HELD` (the prior status is cleared, so the listing never returns) and SHALL require a `reason_code` from `prohibited_item | counterfeit | misleading | inappropriate | duplicate | other`; `seller_enforcement` and `shop_not_active` are set by the server only and SHALL be `INVALID_ARGUMENT`. Every other source status and decision (`DRAFT`, `REJECTED`, `BANNED`, and `APPROVE` of `HELD`) SHALL return `FAILED_PRECONDITION`. A `note` longer than 500 characters SHALL return `INVALID_ARGUMENT`. The audit event SHALL carry `actor_id` = the moderator's verified principal id, `target_type` `listing`, `target_id` the listing id and metadata `seller_id`, `decision`, `reason_code`, `note`, `from_status`, `to_status`. An audit failure or timeout SHALL return `UNAVAILABLE` and change nothing. `UPSTREAM_AUDIT_ADDR` is required in every `ENV`, so there is no unset-upstream mode.
+`ListingService.ModerateListing` SHALL require a user with the staff permission `moderation.decide`, which the scope `admin` does not replace, validate the request (`INVALID_ARGUMENT`), load the listing (`NOT_FOUND`), check the transition, write one `audit` event `listing.moderate` before changing anything, then update the status and `moderation` fields and enqueue `ListingChanged(UPDATED)` in one transaction that applies only if the listing's status and `updated_at` are unchanged since the load; otherwise it SHALL return `FAILED_PRECONDITION` and change nothing. The `ListingChanged` payload SHALL carry `moderation.reason` and `decided_at` but never the note or the screen flags. `APPROVE` SHALL be allowed only from `PENDING_REVIEW`; it leads to `PUBLISHED`, or, WHILE the seller may not sell, to `HELD` with the prior status `published` and the reason that blocks, decided under the lock of the seller. `REJECT` and `BAN` SHALL be allowed from `PENDING_REVIEW`, `PUBLISHED` or `HELD` (the prior status is cleared, so the listing never returns) and SHALL require a `reason` of the enum `ModerationReason`: `PROHIBITED_ITEM`, `COUNTERFEIT`, `SCAM`, `MISLEADING`, `INAPPROPRIATE`, `DUPLICATE` or `OTHER`. `SELLER_ENFORCEMENT` and `SHOP_NOT_ACTIVE` are set by the server only: a request that gives one of them, or a value outside the enum, SHALL return `INVALID_ARGUMENT`. Every other source status and decision (`DRAFT`, `REJECTED`, `BANNED`, and `APPROVE` of `HELD`) SHALL return `FAILED_PRECONDITION`. A `note` longer than 500 characters SHALL return `INVALID_ARGUMENT`. The audit event SHALL carry `actor_id` = the moderator's verified principal id, `target_type` `listing`, `target_id` the listing id and metadata `seller_id`, `decision`, `reason_code`, `note`, `from_status`, `to_status`. An audit failure or timeout SHALL return `UNAVAILABLE` and change nothing. `UPSTREAM_AUDIT_ADDR` is required in every `ENV`, so there is no unset-upstream mode.
 
 #### Scenario: Moderation: Approve publishes a pending listing
 - **WHEN** a moderator calls ModerateListing with `APPROVE` on a `pending_review` listing
@@ -29,7 +29,7 @@
 
 #### Scenario: Moderation: Reject records reason and note for the seller
 - **WHEN** a moderator calls ModerateListing with `REJECT`, reason code `counterfeit` and note `Fake logo` on a `pending_review` listing
-- **THEN** the stored status is `rejected`, `moderation.reason_code` is `counterfeit`, `moderation.note` is `Fake logo`, and one `ListingChanged(UPDATED)` outbox row carries status `rejected`
+- **THEN** the stored status is `rejected`, `moderation.reason` is `COUNTERFEIT`, `moderation.note` is `Fake logo`, and one `ListingChanged(UPDATED)` outbox row carries status `rejected`
 - **VERIFIED BY**: `listing` `internal/listing` `TestModerateRejectRecordsReason`
 
 #### Scenario: Moderation: Ban takes down a published listing
@@ -83,8 +83,8 @@
 - **VERIFIED BY**: `listing` `internal/listing` `TestModerateStaleLoadFailedPrecondition`
 
 #### Scenario: Moderation: ListingChanged carries no note or flags
-- **WHEN** a moderator rejects a `pending_review` listing with flag `keyword:replica` using reason code `counterfeit` and note `Fake logo`
-- **THEN** the `ListingChanged(UPDATED)` outbox payload has `moderation.reason_code` `counterfeit`, an empty `moderation.note` and an empty `moderation.screen_flags`
+- **WHEN** a moderator rejects a `pending_review` listing with the keyword flag `replica` using the reason `COUNTERFEIT` and note `Fake logo`
+- **THEN** the `ListingChanged(UPDATED)` outbox payload has `moderation.reason` `COUNTERFEIT`, an empty `moderation.note` and an empty `moderation.flags`
 - **VERIFIED BY**: `listing` `internal/rpc` `TestModerateListingEventStripsNoteAndFlags`
 
 #### Scenario: Moderation: Second decision on a decided listing is refused
@@ -93,7 +93,7 @@
 - **VERIFIED BY**: `listing` `internal/listing` `TestModerateTwiceSecondRefused`
 
 #### Scenario: Moderation: Reject without a reason code is invalid
-- **WHEN** a moderator calls ModerateListing with `REJECT` and an empty `reason_code`
+- **WHEN** a moderator calls ModerateListing with `REJECT` and no `reason`
 - **THEN** the RPC returns `InvalidArgument` and the fake audit writer receives 0 calls
 - **VERIFIED BY**: `listing` `internal/rpc` `TestModerateListingRejectNeedsReason`
 

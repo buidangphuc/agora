@@ -10,4 +10,4 @@
 
 ## 3. Common run
 
-- [ ] 3.1 e2e: `test_share_links.py`
+- [x] 3.1 e2e: `test_share_links.py`

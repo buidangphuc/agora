@@ -4,7 +4,7 @@
 
 The erasure sweeper SHALL, for every account with `erase_after` at or before now and status other than `deleted`,
 first ask the obligation sources (the same checks as at request time: open buyer or seller orders, open returns,
-wallet balance, pending payouts) and, only when both report no obligation, run one transaction that enqueues one
+wallet balance, wallet debt, pending payouts) and, only when both report no obligation, run one transaction that enqueues one
 `SessionRevoked` outbox row per session that was not already revoked, clears the phone number, the addresses, the display name, the password hash and the roles, deletes the user's addresses, sessions, login history, handoff codes and
 password-reset tokens, keeps consent and seller-terms records, sets status `deleted`, clears the deletion
 timestamps and inserts one `UserErased` outbox row (key = user id, `roles` = roles held before erasure,
@@ -16,6 +16,7 @@ with no cap, auto-cancel or notification; a skipped account SHALL NOT keep other
 
 - **WHEN** the sweeper runs for a user whose `erase_after` is in the past and who has no obligation
 - **THEN** the user row has status `deleted`, no phone number, email address or display name, an empty password hash, and zero rows remain in addresses, sessions, login history, handoff codes and reset tokens for that id
+- **VERIFIED BY**: `contexts/identity/identity/internal/store/account_deletion_pg_test.go` `TestEraseDueErasesDueAccount`
 
 #### Scenario: UserErased is written in the same transaction
 
@@ -33,6 +34,7 @@ with no cap, auto-cancel or notification; a skipped account SHALL NOT keep other
 
 - **WHEN** an account with two consent records and a seller-terms acceptance is erased
 - **THEN** the same two consent records and the seller-terms acceptance still exist after erasure
+- **VERIFIED BY**: `contexts/identity/identity/internal/store/account_deletion_pg_test.go` `TestEraseDueKeepsConsentAndSellerTermsProof`
 
 #### Scenario: Account not yet due is untouched
 
@@ -66,7 +68,7 @@ with no cap, auto-cancel or notification; a skipped account SHALL NOT keep other
 
 #### Scenario: An open obligation defers erasure
 
-- **WHEN** a due account has an open order, a wallet balance, an open return or a pending payout when the sweeper runs
+- **WHEN** a due account has an open order, a wallet balance, a wallet debt, an open return or a pending payout when the sweeper runs
 - **THEN** the account is not erased, its `erase_after`, status and sessions are unchanged and no `UserErased` or `SessionRevoked` row is written
 - **VERIFIED BY**: `contexts/identity/identity/internal/identity` `TestEraserOpenObligationDefersErasure`
 

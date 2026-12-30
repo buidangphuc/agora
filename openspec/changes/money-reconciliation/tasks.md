@@ -24,4 +24,4 @@
 
 - [x] 6.1 Tests of the touched packages, `ci_local.sh specs features proto`
 - [x] 6.2 `TestReconcileRunsWithTheLoginOfTheService` of `payment` and `TestRunAnswersTheMoneyOfAPendingOrderToPayment` of `order` green
-- [ ] 6.3 `server reconcile` lists nothing after a full e2e run on clean volumes
+- [x] 6.3 `server reconcile` lists nothing after a full e2e run on clean volumes

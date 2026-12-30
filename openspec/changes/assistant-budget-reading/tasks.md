@@ -6,4 +6,4 @@
 ## 2. Verification
 
 - [x] 2.1 FEATURES.yaml entries, `openspec validate --strict`, tests, lint and types of the ai service
-- [ ] 2.2 The assistant scenarios pass on a feature env (common e2e run)
+- [x] 2.2 The assistant scenarios pass on a feature env (common e2e run)

@@ -1,5 +1,34 @@
 ## MODIFIED Requirements
 
+### Requirement: Admin-only RPCs are gated at the edge
+
+`gateway` SHALL gate every staff procedure by exactly one permission of the catalogue in its policy map, among them
+`kyc.decide` on `VerificationService/ReviewKyc`, `audit.view` on `AuditService/QueryAuditLog`, `order.force_cancel` on
+`OrderService/ForceFailSaga`, `dispute.decide` on `EngagementService/ResolveDispute`, and `insight.view` on
+`AnalyticsQueryService/GetTrackingQualityReport` and `AnalyticsQueryService/GetRecommendationPerformance`. An anonymous caller SHALL receive
+`unauthenticated` (HTTP 401). A verified caller without the permission, or one that is not a user, SHALL receive `permission_denied` (HTTP 403).
+
+#### Scenario: Anonymous call to an admin-only RPC
+
+- **WHEN** an anonymous client calls `QueryAuditLog`, `ReviewKyc` or `ResolveDispute` through the gateway
+- **THEN** the gateway answers HTTP 401
+
+#### Scenario: Buyer call to an admin-only RPC
+
+- **WHEN** a logged-in buyer calls `QueryAuditLog`, `ReviewKyc` or `ResolveDispute` through the gateway
+- **THEN** the gateway answers HTTP 403
+
+#### Scenario: Admin may query the audit log
+
+- **WHEN** the seeded admin, who holds the whole catalogue as the owner, calls `QueryAuditLog` through the gateway
+- **THEN** the request succeeds with an events list
+
+#### Scenario: A buyer cannot force-fail their own order
+
+- **WHEN** a buyer calls `ForceFailSaga` through the gateway on their own `Pending` order
+- **THEN** the gateway answers HTTP 403 and the order is still `Pending` with its stock still held
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/order_test.go` `TestOrderHandler_ForceFailSaga_AdminOnly`
+
 ### Requirement: AccountAdminService.CreateLabeler is routed and gated on admin at the edge
 
 `gateway` SHALL route `AccountAdminService/CreateLabeler` to identity through a forwarder in the existing AccountAdmin forwarding file and SHALL require the permission `staff.manage` before forwarding, the same gate as the other admin-only AccountAdmin RPCs. The gateway SHALL forward the resolved principal as trusted metadata exactly as for the other routes and SHALL NOT forward a principal supplied by the client. The response fields `user_id` and `one_time_password` SHALL pass through unchanged. The gateway SHALL NOT log the request or response body, and in particular SHALL NOT log `one_time_password`. An anonymous caller SHALL receive `unauthenticated` (HTTP 401); a verified caller without `staff.manage`, including buyer, seller and labeler, SHALL receive `permission_denied` (HTTP 403) and identity SHALL receive no call. When identity is stopped the gateway SHALL answer `unavailable` (HTTP 503) without host, port or dial text.

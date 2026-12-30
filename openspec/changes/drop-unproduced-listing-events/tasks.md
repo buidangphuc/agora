@@ -11,4 +11,4 @@
 
 ## 3. Common run
 
-- [ ] 3.1 e2e: `test_srm_stock.py`, `test_hybrid_retrieval.py`
+- [x] 3.1 e2e: `test_srm_stock.py`, `test_hybrid_retrieval.py`

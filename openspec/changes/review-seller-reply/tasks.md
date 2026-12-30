@@ -18,4 +18,4 @@
 
 - [x] 4.1 READMEs and `FEATURES.yaml`
 - [x] 4.2 Tests of the touched packages, `ci_local.sh specs features proto`
-- [ ] 4.3 e2e `test_review_reply.py` on a feature env
+- [x] 4.3 e2e `test_review_reply.py` on a feature env

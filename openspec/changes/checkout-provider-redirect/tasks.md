@@ -13,4 +13,4 @@
 ## 3. Verification
 
 - [x] 3.1 README of `apps/buyer`; `openspec validate --strict`; lint, types and the touched tests
-- [ ] 3.2 e2e run of the pay, checkout and retry scenarios, once with the other lanes
+- [x] 3.2 e2e run of the pay, checkout and retry scenarios, once with the other lanes

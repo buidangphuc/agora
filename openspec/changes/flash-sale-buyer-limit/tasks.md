@@ -26,4 +26,4 @@
 ## 6. Verification
 
 - [x] 6.1 Tests of the touched packages, `tsc` and lint of the apps, `ci_local.sh specs features proto`
-- [ ] 6.2 e2e `test_flash_buyer_limit.py` on a feature env
+- [x] 6.2 e2e `test_flash_buyer_limit.py` on a feature env

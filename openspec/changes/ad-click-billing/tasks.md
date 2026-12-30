@@ -12,4 +12,4 @@
 ## 3. Verification
 
 - [x] 3.1 Go tests of `promotion`, Vitest of the table and the mapper, `tsc` and lint
-- [ ] 3.2 e2e: `buyer_sponsored_slots.feature`
+- [x] 3.2 e2e: `buyer_sponsored_slots.feature`

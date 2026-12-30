@@ -20,4 +20,4 @@
 
 - [x] 5.1 READMEs, `FEATURES.yaml`
 - [x] 5.2 E2e: two sellers in one cart give two orders with the right shop; the search filter (run in 5.3)
-- [ ] 5.3 e2e on dev, and the command in dev and staging
+- [x] 5.3 e2e on dev, and the command in dev (`staging` is off, decided by the owner on 2026-12-29)

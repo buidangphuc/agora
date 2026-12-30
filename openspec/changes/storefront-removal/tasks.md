@@ -13,4 +13,4 @@
 
 - [x] 3.1 Present requirements, `FEATURES.yaml`, READMEs, docs
 - [x] 3.2 A test that no code outside the migrations names the table `storefronts`
-- [ ] 3.3 e2e on dev
+- [x] 3.3 e2e on dev

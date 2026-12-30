@@ -22,4 +22,4 @@
 
 - [x] 4.1 READMEs, `AGENTS.md`, `FEATURES.yaml`, documents that list permissions
 - [x] 4.2 E2e: `insight_and_referral_teams.feature`; present scenarios follow the new page (run in 4.3)
-- [ ] 4.3 e2e on dev
+- [x] 4.3 e2e on dev

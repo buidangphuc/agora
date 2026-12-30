@@ -52,7 +52,7 @@ only `UserStatusChanged` (`order-lifecycle-guards`) and SHALL ignore the rest.
 - **VERIFIED BY**: contexts/ordering/order/internal/store TestEraseUserRollsBack
 
 #### Scenario: ORD-8 Other identity events are ignored
-- **WHEN** a `UserRegistered` or `UserRoleGranted` event for U is consumed
+- **WHEN** a `UserRegistered` or `SessionRevoked` event for U is consumed
 - **THEN** no order, return or cart row changes
 - **VERIFIED BY**: contexts/ordering/order/internal/events TestErasureConsumerIgnoresOtherEvents
 

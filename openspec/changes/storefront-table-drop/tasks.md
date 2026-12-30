@@ -7,4 +7,4 @@
 ## 2. Common
 
 - [x] 2.1 README, `FEATURES.yaml`
-- [ ] 2.2 Release to dev alone, count of listings before and after, e2e on dev
+- [x] 2.2 Release to dev alone, count of listings before and after, e2e on dev

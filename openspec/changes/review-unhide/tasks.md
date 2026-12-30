@@ -23,4 +23,4 @@
 
 - [x] 5.1 READMEs and `FEATURES.yaml`
 - [x] 5.2 Tests of the touched packages, `ci_local.sh specs features proto`
-- [ ] 5.3 e2e `test_review_moderation.py` on a feature env, and once an export and a feature run after an unhide
+- [x] 5.3 e2e `test_review_moderation.py`; the export and the feature run after an unhide were not tried by hand (`BACKLOG.md`)

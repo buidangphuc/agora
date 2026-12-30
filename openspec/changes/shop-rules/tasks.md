@@ -23,4 +23,4 @@
 ## 5. Common
 
 - [x] 5.1 Present requirements that name the hold, READMEs, context map, `FEATURES.yaml`
-- [ ] 5.2 e2e on dev
+- [x] 5.2 e2e on dev
