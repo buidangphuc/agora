@@ -63,6 +63,7 @@ export interface ViewOrder {
   paymentDueAt: string;
   shipBy: string;
   shippedAt: string;
+  deliveredAt?: string;
   completedAt: string;
   returnWindowEndsAt: string;
   autoCompleteAt: string;
@@ -81,6 +82,14 @@ export const ORDER_STATUS_TEXT: Record<OrderStatus, string> = {
   [OrderStatus.COMPLETED]: "Đã hoàn thành",
   [OrderStatus.CANCELLED]: "Đã hủy",
 };
+
+export function orderStateText(o: {
+  status: OrderStatus;
+  deliveredAt?: string;
+}): string {
+  if (o.status === OrderStatus.SHIPPED && o.deliveredAt) return "Đã giao";
+  return ORDER_STATUS_TEXT[o.status] ?? "Không xác định";
+}
 
 function mapOrderItem(it: OrderItem): ViewOrderItem {
   return {
@@ -121,7 +130,10 @@ export function mapOrder(o: Order): ViewOrder {
     buyerId: o.buyerId,
     sellerId: o.sellerId,
     status: o.status,
-    statusText: ORDER_STATUS_TEXT[o.status] ?? "Không xác định",
+    statusText: orderStateText({
+      status: o.status,
+      deliveredAt: isoTs(o.deliveredAt),
+    }),
     totalAmount: Number(o.totalAmount),
     xuAmount,
     orderValue: Number(o.totalAmount) + xuAmount,
@@ -148,6 +160,7 @@ export function mapOrder(o: Order): ViewOrder {
     paymentDueAt: isoTs(o.paymentDueAt),
     shipBy: isoTs(o.shipBy),
     shippedAt: isoTs(o.shippedAt),
+    deliveredAt: isoTs(o.deliveredAt),
     completedAt: isoTs(o.completedAt),
     returnWindowEndsAt: isoTs(o.returnWindowEndsAt),
     autoCompleteAt: isoTs(o.autoCompleteAt),
