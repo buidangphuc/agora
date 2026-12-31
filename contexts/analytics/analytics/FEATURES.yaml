@@ -1060,6 +1060,74 @@ features:
         - "contexts/analytics/analytics/internal/rpc/performance_test.go::TestDuckDBRecommendationPerformance"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: analytics.typed-report-enums
+    title: "Typed codes: The report names health, issues and types"
+    persona: admin
+    priority: P2
+    summary: "Typed codes: The report names health, issues and types (change typed-tracking-codes)"
+    entry_route: /
+    services: [analytics]
+    acceptance:
+      - "When an admin reads the report"
+      - "Then health, issues and tracked_type say what the deprecated text says"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/rpc/typed_report_test.go::TestTrackingQualityReportAnswersWithEnums"
+    notes: "typed-tracking-codes: VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.typed-report-missing-import
+    title: "Typed codes: A missing import keeps the health OK"
+    persona: admin
+    priority: P2
+    summary: "Typed codes: A missing import keeps the health OK (change typed-tracking-codes)"
+    entry_route: /
+    services: [analytics]
+    acceptance:
+      - "When no GA4 import ran and nothing else is wrong"
+      - "Then the issue is GA4 missing and the health is OK"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/rpc/typed_report_test.go::TestReconciliationIssuesAreEnumsAndAMissingImportKeepsHealthOK"
+    notes: "typed-tracking-codes: VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.typed-ai-surface
+    title: "Typed codes: A surface of the report is typed"
+    persona: admin
+    priority: P2
+    summary: "Typed codes: A surface of the report is typed (change typed-tracking-codes)"
+    entry_route: /
+    services: [analytics]
+    acceptance:
+      - "When an admin reads the AI surface report"
+      - "Then each known surface has its enum value and every row keeps its text"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/rpc/typed_report_test.go::TestAiSurfaceReportNamesTheSurface"
+    notes: "typed-tracking-codes: VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.typed-payment-fallback
+    title: "Typed codes: The typed field is read and the text is the fallback"
+    persona: guest
+    priority: P2
+    summary: "Typed codes: The typed field is read and the text is the fallback (change typed-tracking-codes)"
+    entry_route: /
+    services: [analytics]
+    acceptance:
+      - "When a tracking event carries the typed field, or only the text"
+      - "Then the stored word is the same"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/events/typed_tracking_test.go::TestPaymentMethodAndDeliveryTierAreReadTypedWithTheTextAsFallback"
+    notes: "typed-tracking-codes: VERIFIED BY the test above; no e2e scenario."
+
   - id: analytics.roe-fallback-share-reported
     title: "The fallback share is reported"
     persona: admin
