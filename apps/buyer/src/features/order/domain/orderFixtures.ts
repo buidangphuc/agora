@@ -39,6 +39,8 @@ export function makeOrder(
     paymentDueAt: "",
     shipBy: "",
     shippedAt: "",
+    deliveredAt:
+      status === OrderStatus.COMPLETED ? "2026-10-01T00:00:00.000Z" : "",
     completedAt: "",
     returnWindowEndsAt: "",
     autoCompleteAt: "",

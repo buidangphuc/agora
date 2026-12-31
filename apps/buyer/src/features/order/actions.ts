@@ -161,7 +161,11 @@ export async function confirmReceiptAction(
     // Auto-complete won the race: the order is no longer shipped.
     if (err instanceof ConnectError && err.code === Code.FailedPrecondition) {
       revalidateBuyerOrder(orderId);
-      return fail(ORDER_ALREADY_COMPLETED);
+      return fail(
+        orderErrorReason(err) === "ORDER_NOT_DELIVERED"
+          ? buyerOrderError(err)
+          : ORDER_ALREADY_COMPLETED,
+      );
     }
     return fail(buyerOrderError(err));
   }

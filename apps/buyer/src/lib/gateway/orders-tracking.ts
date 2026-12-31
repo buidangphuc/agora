@@ -1,14 +1,16 @@
 import "server-only";
 
+import { Code, ConnectError } from "@connectrpc/connect";
+import { ParcelDirection } from "@fe-platform/contract/platform/logistics/v1/logistics_pb";
+import { fmtTs } from "@fe-platform/contract/views/orders";
 import {
-  type ViewShipment,
-  fmtTs,
-  mapShipment,
-} from "@fe-platform/contract/views/orders";
+  type ViewTracking,
+  mapTracking,
+} from "@fe-platform/contract/views/parcels";
 export type {
-  ViewShipment,
-  ViewShipmentCheckpoint,
-} from "@fe-platform/contract/views/orders";
+  ViewTracking,
+  ViewTrackingStep,
+} from "@fe-platform/contract/views/parcels";
 
 import type {
   SagaStep,
@@ -18,7 +20,7 @@ import type {
 import { gateway } from "./orders-shared.js";
 
 // ---------------------------------------------------------------------------
-// Post-purchase: shipment tracking timeline + saga steps
+// Post-purchase: parcel tracking timeline + saga steps
 // ---------------------------------------------------------------------------
 
 export interface ViewSagaStep {
@@ -37,16 +39,24 @@ function mapSagaStep(s: SagaStep): ViewSagaStep {
   };
 }
 
-/** Fetch the shipment (carrier + checkpoints) for an order's tracking timeline.
- * Returns null when no shipment exists yet or the call fails. */
-export async function getShipmentTracking(
-  orderId: string,
-): Promise<ViewShipment | null> {
+export type TrackingResult =
+  | { status: "ok"; parcel: ViewTracking }
+  | { status: "waiting" }
+  | { status: "unavailable" };
+
+export async function getTracking(orderId: string): Promise<TrackingResult> {
   try {
-    const res = await gateway().order.getShipmentTracking({ orderId });
-    return res.shipment ? mapShipment(res.shipment) : null;
-  } catch {
-    return null;
+    const res = await gateway().logistics.getTracking({
+      by: { case: "orderId", value: orderId },
+    });
+    const parcel = mapTracking(res).find(
+      (p) => p.direction === ParcelDirection.TO_BUYER,
+    );
+    return parcel ? { status: "ok", parcel } : { status: "waiting" };
+  } catch (err) {
+    return err instanceof ConnectError && err.code === Code.NotFound
+      ? { status: "waiting" }
+      : { status: "unavailable" };
   }
 }
 
