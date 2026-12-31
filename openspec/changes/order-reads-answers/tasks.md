@@ -27,16 +27,16 @@ Needs `payment-answers-contract`, which also has the golden files `undo_money_*`
 
 ## 5. Admin form
 
-- [ ] 5.1 Red then green: `GoodwillRefundForm.test.tsx`, `goodwillActions.test.ts`, `refusals.contract.test.ts` (vitest, axe); the e2e pages `src/pages/admin_payments_page.py` and the order page choose a bearer
+- [x] 5.1 Red then green: `GoodwillRefundForm.test.tsx`, `goodwillActions.test.ts`, `refusals.contract.test.ts` (vitest, axe); the e2e pages `src/pages/admin_payments_page.py` and the order page choose a bearer
 
 ## 6. Alerts
 
-- [ ] 6.1 Red: `infra/observability/tests/test_undo_alerts.py`; `store/undo_metrics_test.go` with the plan of the statement (integration)
-- [ ] 6.2 Gauge, both rule files, `docs/runbooks/alerts.md` with the case of an undo that is wrong itself
+- [x] 6.1 Red: `infra/observability/tests/test_undo_alerts.py`; `store/undo_metrics_test.go` with the plan of the statement (integration)
+- [x] 6.2 Gauge, both rule files, `docs/runbooks/alerts.md` with the case of an undo that is wrong itself
 
 ## 7. Manifests, docs, proof
 
-- [ ] 7.1 `FEATURES.yaml` of `order`, `gateway`, `identity`, `admin`, `buyer`: one entry per scenario; `contracts/event_types_contract_test.go`: `order` reads `UndoMoneyChanged`
-- [ ] 7.2 README of `order` (tables, events, release, sweeps) and of the gateway; `plans/logistics/packages.md:213`: 0010 or later
+- [x] 7.1 `FEATURES.yaml` of `order`, `gateway`, `identity`, `admin`, `buyer`: one entry per scenario; `contracts/event_types_contract_test.go`: `order` reads `UndoMoneyChanged`
+- [x] 7.2 README of `order` (tables, events, release, sweeps) and of the gateway; `plans/logistics/packages.md:213`: 0010 or later
 - [ ] 7.3 `make check` of `order`, `gateway`, `identity`, `referral`; `npm run check` in the apps
 - [ ] 7.4 `PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
