@@ -115,7 +115,10 @@ func TestUndoDecidedCarriesNoTypedText(t *testing.T) {
 
 func TestTheUndoContractChangesNoEarlierNumber(t *testing.T) {
 	assertShape(t, "ReturnStatus", enumValues(t, "ReturnStatus"),
-		numbered("RETURN_STATUS_", "UNSPECIFIED", "PENDING", "APPROVED", "REJECTED", "REFUNDED", "SETTLED_OUTSIDE", "REFUND_DECIDED"))
+		map[int]string{
+			0: "RETURN_STATUS_UNSPECIFIED", 1: "RETURN_STATUS_PENDING", 2: "RETURN_STATUS_APPROVED",
+			3: "RETURN_STATUS_REJECTED", 6: "RETURN_STATUS_REFUND_DECIDED",
+		})
 	assertShape(t, "OrderReturn", messageFields(t, "OrderReturn"), map[int]string{
 		1: "string id", 2: "string order_id", 3: "string buyer_id", 4: "string seller_id", 5: "string reason",
 		6: "int64 refund_amount", 7: "ReturnStatus status", 8: "Timestamp created_at", 9: "Timestamp updated_at",

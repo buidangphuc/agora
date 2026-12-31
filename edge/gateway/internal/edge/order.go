@@ -346,22 +346,6 @@ func (f *OrderForwarder) CloseCashClaim(
 	return connect.NewResponse(out), nil
 }
 
-func (f *OrderForwarder) UpdateReturnStatus(
-	ctx context.Context,
-	req *connect.Request[orderv1.UpdateReturnStatusRequest],
-) (*connect.Response[orderv1.UpdateReturnStatusResponse], error) {
-	var out *orderv1.UpdateReturnStatusResponse
-	err := f.edge.callWrite(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
-		var e error
-		out, e = f.client.UpdateReturnStatus(c, req.Msg)
-		return e
-	})
-	if err != nil {
-		return nil, toConnectErr(err)
-	}
-	return connect.NewResponse(out), nil
-}
-
 // ── Shipments & Fulfillment Tracking ──
 
 func (f *OrderForwarder) CreateShipment(

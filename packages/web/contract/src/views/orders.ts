@@ -237,10 +237,6 @@ export function getReturnStatusText(s: ReturnStatus): string {
       return "Đã duyệt";
     case ReturnStatus.REJECTED:
       return "Đã từ chối";
-    case ReturnStatus.REFUNDED:
-      return "Đã hoàn tiền";
-    case ReturnStatus.SETTLED_OUTSIDE:
-      return "Đã hoàn tiền ngoài hệ thống";
     case ReturnStatus.REFUND_DECIDED:
       return "Đã chấp nhận hoàn tiền";
     default:

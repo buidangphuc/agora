@@ -181,8 +181,8 @@ func TestRunSweepRefundsAnApprovedReturnLeftPastTheDeadline(t *testing.T) {
 		t.Fatalf("request a return: %v", err)
 	}
 	id := created.GetReturnRequest().GetId()
-	if _, err := client.UpdateReturnStatus(userContext(t, "s"),
-		&orderv1.UpdateReturnStatusRequest{Id: id, Status: orderv1.ReturnStatus_RETURN_STATUS_APPROVED}); err != nil {
+	if _, err := client.DecideReturn(userContext(t, "s"),
+		&orderv1.DecideReturnRequest{ReturnId: id, Decision: orderv1.ReturnDecision_RETURN_DECISION_APPROVE}); err != nil {
 		t.Fatalf("approve the return: %v", err)
 	}
 	testkit.Eventually(t, 10*time.Second, func() bool {

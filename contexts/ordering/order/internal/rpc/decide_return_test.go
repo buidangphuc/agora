@@ -23,11 +23,6 @@ func (e rmaEnv) decide(ctx context.Context, id string, d orderv1.ReturnDecision)
 	return err
 }
 
-func (e rmaEnv) updateStatus(ctx context.Context, id string, st orderv1.ReturnStatus) error {
-	_, err := e.h.UpdateReturnStatus(ctx, &orderv1.UpdateReturnStatusRequest{Id: id, Status: st})
-	return err
-}
-
 func TestDecideReturnIsOneCallForBothWaysOfPaying(t *testing.T) {
 	for name, paid := range map[string]bool{"paid online": true, "cash on delivery": false} {
 		t.Run(name, func(t *testing.T) {
@@ -63,25 +58,6 @@ func TestDecideReturnIsOneCallForBothWaysOfPaying(t *testing.T) {
 			"invalid return status transition", "RETURN_STATUS_NOT_ALLOWED")
 	})
 
-	t.Run("the old status call only approves and rejects", func(t *testing.T) {
-		e := newEndingsEnv(t, &fakeAudit{})
-		id := e.returnIn(t, false)
-		if err := e.updateStatus(rmaSeller(), id, approvedSt); err != nil {
-			t.Fatal(err)
-		}
-		for _, st := range []orderv1.ReturnStatus{
-			pendingSt, decidedSt, orderv1.ReturnStatus_RETURN_STATUS_REFUNDED, orderv1.ReturnStatus_RETURN_STATUS_SETTLED_OUTSIDE,
-		} {
-			wantRefusal(t, e.updateStatus(rmaSeller(), id, st), codes.FailedPrecondition,
-				"invalid return status transition", "RETURN_STATUS_NOT_ALLOWED")
-		}
-		if got := e.read(t, rmaSeller(), id).GetStatus(); got != approvedSt {
-			t.Fatalf("return = %v, want APPROVED", got)
-		}
-		if err := e.updateStatus(rmaSeller(), id, rejectedSt); err != nil {
-			t.Fatal(err)
-		}
-	})
 }
 
 func TestOnlyTheSellerAndStaffDecideAReturn(t *testing.T) {
@@ -128,7 +104,6 @@ func TestOnlyTheSellerAndStaffDecideAReturn(t *testing.T) {
 					if resp != nil {
 						t.Fatalf("a refused decision answered with %v", resp)
 					}
-					wantCode(t, env.updateStatus(caller.ctx, id, approvedSt), caller.want)
 					got, err := returns.GetReturn(ctx, id)
 					if err != nil {
 						t.Fatal(err)

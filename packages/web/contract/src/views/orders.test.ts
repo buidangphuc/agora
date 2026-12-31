@@ -207,16 +207,14 @@ describe("return view", () => {
         ReturnStatus.PENDING,
         ReturnStatus.APPROVED,
         ReturnStatus.REJECTED,
-        ReturnStatus.REFUNDED,
-        ReturnStatus.SETTLED_OUTSIDE,
+        ReturnStatus.REFUND_DECIDED,
         ReturnStatus.UNSPECIFIED,
       ].map(getReturnStatusText),
     ).toEqual([
       "Chờ duyệt",
       "Đã duyệt",
       "Đã từ chối",
-      "Đã hoàn tiền",
-      "Đã hoàn tiền ngoài hệ thống",
+      "Đã chấp nhận hoàn tiền",
       "Chưa xác định",
     ]);
   });

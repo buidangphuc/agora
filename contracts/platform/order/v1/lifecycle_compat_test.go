@@ -461,7 +461,7 @@ func assertEqual(t *testing.T, got map[string]any, want map[string]any) {
 var existingOrderRPCs = []string{
 	"CreateOrder", "GetOrder", "ListBuyerOrders", "ListSellerOrders", "UpdateOrderStatus",
 	"CancelOrder", "CalculateShippingFee", "GetSagaState", "ForceFailSaga",
-	"CreateReturnRequest", "GetReturnRequest", "UpdateReturnStatus", "ListOrderReturns",
+	"CreateReturnRequest", "GetReturnRequest", "ListOrderReturns",
 	"CreateShipment", "GetShipmentTracking",
 }
 
@@ -521,8 +521,7 @@ func TestLifecycleContract_EnumsHaveFixedNamesAndNumbers(t *testing.T) {
 		},
 		"ReturnStatus": {
 			"RETURN_STATUS_UNSPECIFIED=0", "RETURN_STATUS_PENDING=1", "RETURN_STATUS_APPROVED=2",
-			"RETURN_STATUS_REJECTED=3", "RETURN_STATUS_REFUNDED=4", "RETURN_STATUS_SETTLED_OUTSIDE=5",
-			"RETURN_STATUS_REFUND_DECIDED=6",
+			"RETURN_STATUS_REJECTED=3", "RETURN_STATUS_REFUND_DECIDED=6",
 		},
 	}
 	for name, want := range cases {

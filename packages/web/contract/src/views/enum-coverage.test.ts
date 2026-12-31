@@ -65,8 +65,6 @@ const screens: Record<string, Screen> = {
       PENDING: "Chờ duyệt",
       APPROVED: "Đã duyệt",
       REJECTED: "Đã từ chối",
-      REFUNDED: "Đã hoàn tiền",
-      SETTLED_OUTSIDE: "Đã hoàn tiền ngoài hệ thống",
       REFUND_DECIDED: "Đã chấp nhận hoàn tiền",
     },
   },

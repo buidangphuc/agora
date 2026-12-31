@@ -113,37 +113,6 @@ func (h *OrderHandler) DecideReturn(ctx context.Context, req *orderv1.DecideRetu
 	return &orderv1.DecideReturnResponse{ReturnRequest: h.wireReturn(ctx, updated)}, nil
 }
 
-func (h *OrderHandler) UpdateReturnStatus(ctx context.Context, req *orderv1.UpdateReturnStatusRequest) (*orderv1.UpdateReturnStatusResponse, error) {
-	principal, err := auth.RequirePrincipal(ctx)
-	if err != nil {
-		return nil, err
-	}
-	if req.GetId() == "" {
-		return nil, status.Error(codes.InvalidArgument, "return id is required")
-	}
-	if req.GetStatus() == orderv1.ReturnStatus_RETURN_STATUS_UNSPECIFIED {
-		return nil, status.Error(codes.InvalidArgument, "target return status is required")
-	}
-	existing, access, err := h.decidableReturn(ctx, principal, req.GetId())
-	if err != nil {
-		return nil, err
-	}
-	var decision orderv1.ReturnDecision
-	switch req.GetStatus() {
-	case orderv1.ReturnStatus_RETURN_STATUS_APPROVED:
-		decision = orderv1.ReturnDecision_RETURN_DECISION_APPROVE
-	case orderv1.ReturnStatus_RETURN_STATUS_REJECTED:
-		decision = orderv1.ReturnDecision_RETURN_DECISION_REJECT
-	default:
-		return nil, h.fail(ctx, order.ErrInvalidReturnStatus)
-	}
-	updated, err := h.decide(ctx, principal, access, existing, decision, req.GetStatus())
-	if err != nil {
-		return nil, h.fail(ctx, err)
-	}
-	return &orderv1.UpdateReturnStatusResponse{ReturnRequest: h.wireReturn(ctx, updated)}, nil
-}
-
 func (h *OrderHandler) decidableReturn(ctx context.Context, p auth.Principal, id string) (store.OrderReturn, access, error) {
 	existing, err := h.loadReturn(ctx, id)
 	if err != nil {
