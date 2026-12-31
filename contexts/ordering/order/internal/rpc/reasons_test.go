@@ -184,8 +184,7 @@ func TestOrderAndReturnRefusalsCarryAReason(t *testing.T) {
 		return err
 	}
 	moveReturn := func(id string, to orderv1.ReturnStatus) error {
-		_, err := h.UpdateReturnStatus(seller, &orderv1.UpdateReturnStatusRequest{Id: id, Status: to})
-		return err
+		return (rmaEnv{h: h}).setStatus(seller, id, to)
 	}
 	_, cancelErr := h.CancelOrder(buyer, &orderv1.CancelOrderRequest{Id: "cancelled"})
 	_, confirmErr := h.ConfirmReceipt(buyer, &orderv1.ConfirmReceiptRequest{Id: "cancelled"})

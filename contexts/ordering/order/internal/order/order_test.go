@@ -309,7 +309,7 @@ func TestOrderService_ReturnRequest(t *testing.T) {
 		}
 
 		// Pending -> Approved
-		approved, err := s.UpdateReturnStatus(ctx, ret.ID, store.ReturnStatusApproved)
+		approved, err := moveReturn(s, ctx, ret.ID, store.ReturnStatusApproved)
 		if err != nil {
 			t.Fatalf("Update to Approved failed: %v", err)
 		}
@@ -318,7 +318,7 @@ func TestOrderService_ReturnRequest(t *testing.T) {
 		}
 
 		// Approved -> Refunded
-		refunded, err := s.UpdateReturnStatus(ctx, ret.ID, store.ReturnStatusRefundDecided)
+		refunded, err := moveReturn(s, ctx, ret.ID, store.ReturnStatusRefundDecided)
 		if err != nil {
 			t.Fatalf("Update to Refunded failed: %v", err)
 		}
@@ -327,7 +327,7 @@ func TestOrderService_ReturnRequest(t *testing.T) {
 		}
 
 		// Refunded -> Approved (Invalid, terminal state)
-		_, err = s.UpdateReturnStatus(ctx, ret.ID, store.ReturnStatusApproved)
+		_, err = moveReturn(s, ctx, ret.ID, store.ReturnStatusApproved)
 		if err == nil {
 			t.Errorf("expected error updating terminal state, got nil")
 		}

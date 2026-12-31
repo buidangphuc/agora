@@ -7,9 +7,12 @@ import (
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
-func TestAFreshSettlementOutsideCanBeDisputed(t *testing.T) {
+func TestReportedCashCanBeDisputed(t *testing.T) {
 	e := newEndingsEnv(t, &fakeAudit{})
-	id := e.returnIn(t, false, approvedSt, settledSt)
+	id := e.returnIn(t, false, approvedSt, decidedSt)
+	if err := e.report(rmaSeller(), id); err != nil {
+		t.Fatal(err)
+	}
 	check := func(want bool) {
 		t.Helper()
 		got := e.read(t, buyerCtxForRMA(), id)

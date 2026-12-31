@@ -7,7 +7,7 @@ import (
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
-func TestAReturnShowsItsPartsBeforeItIsValued(t *testing.T) {
+func TestAReturnShowsItsPartsBeforeItIsDecided(t *testing.T) {
 	e := newEndingsEnv(t, &fakeAudit{})
 	shipped := func(paid bool) string {
 		o, err := e.orders.CreateOrder(t.Context(), store.Order{BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 60000, XuAmount: 40000})
@@ -28,7 +28,7 @@ func TestAReturnShowsItsPartsBeforeItIsValued(t *testing.T) {
 	}
 	cod := shipped(false)
 	first := e.createReturn(t.Context(), t, cod, 50000)
-	for _, st := range []orderv1.ReturnStatus{approvedSt, settledSt} {
+	for _, st := range []orderv1.ReturnStatus{approvedSt, decidedSt} {
 		if err := e.setStatus(rmaSeller(), first, st); err != nil {
 			t.Fatal(err)
 		}

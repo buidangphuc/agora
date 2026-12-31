@@ -21,7 +21,7 @@ func (e *windowEnv) newReturn(t *testing.T, orderID string) string {
 func (e *windowEnv) setTo(t *testing.T, id string, sts ...orderv1.ReturnStatus) {
 	t.Helper()
 	for _, st := range sts {
-		if _, err := e.h.UpdateReturnStatus(incomingPrincipalCtx("seller_1", "seller"), &orderv1.UpdateReturnStatusRequest{Id: id, Status: st}); err != nil {
+		if err := (rmaEnv{h: e.h}).setStatus(incomingPrincipalCtx("seller_1", "seller"), id, st); err != nil {
 			t.Fatalf("to %v: %v", st, err)
 		}
 	}
@@ -48,18 +48,18 @@ func TestCanEscalateRejectedOnShipped(t *testing.T) {
 	}
 }
 
-// Scenario: Order receipt: A rejected return on a shipped order can escalate (UpdateReturnStatus response)
-func TestCanEscalateOnUpdateReturnStatusResponse(t *testing.T) {
+// Scenario: Order receipt: A rejected return on a shipped order can escalate (DecideReturn response)
+func TestCanEscalateOnDecideReturnResponse(t *testing.T) {
 	e := newWindowEnv(t)
 	o := e.order(t, store.OrderStatusShipped)
 	id := e.newReturn(t, o.ID)
-	resp, err := e.h.UpdateReturnStatus(incomingPrincipalCtx("seller_1", "seller"),
-		&orderv1.UpdateReturnStatusRequest{Id: id, Status: orderv1.ReturnStatus_RETURN_STATUS_REJECTED})
+	resp, err := e.h.DecideReturn(incomingPrincipalCtx("seller_1", "seller"),
+		&orderv1.DecideReturnRequest{ReturnId: id, Decision: reject})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !resp.GetReturnRequest().GetCanEscalate() {
-		t.Fatal("UpdateReturnStatus response must carry can_escalate true")
+		t.Fatal("DecideReturn response must carry can_escalate true")
 	}
 }
 
@@ -100,7 +100,7 @@ func TestCanEscalateFalseUnlessRejected(t *testing.T) {
 	approved := e.newReturn(t, o.ID)
 	e.setTo(t, approved, orderv1.ReturnStatus_RETURN_STATUS_APPROVED)
 	refunded := e.newReturn(t, o.ID)
-	e.setTo(t, refunded, orderv1.ReturnStatus_RETURN_STATUS_APPROVED, orderv1.ReturnStatus_RETURN_STATUS_REFUNDED)
+	e.setTo(t, refunded, orderv1.ReturnStatus_RETURN_STATUS_APPROVED, orderv1.ReturnStatus_RETURN_STATUS_REFUND_DECIDED)
 	rejected := e.newReturn(t, o.ID)
 	e.setTo(t, rejected, orderv1.ReturnStatus_RETURN_STATUS_REJECTED)
 	// control: the same order does escalate a rejected return, so false above is not vacuous

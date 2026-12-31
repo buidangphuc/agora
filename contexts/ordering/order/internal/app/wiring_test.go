@@ -128,8 +128,8 @@ func TestRunRefundingAReturnPublishesTheReducedSoldCount(t *testing.T) {
 	}
 	r := startSweeping(t, seed.url, func(*config.Settings) {})
 
-	_, err = orderv1.NewOrderServiceClient(r.conn).UpdateReturnStatus(userContext(t, "s"),
-		&orderv1.UpdateReturnStatusRequest{Id: ret.ID, Status: orderv1.ReturnStatus_RETURN_STATUS_REFUNDED})
+	_, err = orderv1.NewOrderServiceClient(r.conn).DecideReturn(userContext(t, "s"),
+		&orderv1.DecideReturnRequest{ReturnId: ret.ID, Decision: orderv1.ReturnDecision_RETURN_DECISION_REFUND_NOW})
 	if err != nil {
 		t.Fatalf("refund the return: %v", err)
 	}

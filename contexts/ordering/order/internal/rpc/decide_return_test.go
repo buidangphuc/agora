@@ -1,0 +1,171 @@
+package rpc_test
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"google.golang.org/grpc/codes"
+
+	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
+)
+
+const (
+	approve   = orderv1.ReturnDecision_RETURN_DECISION_APPROVE
+	reject    = orderv1.ReturnDecision_RETURN_DECISION_REJECT
+	refundNow = orderv1.ReturnDecision_RETURN_DECISION_REFUND_NOW
+)
+
+func (e rmaEnv) decide(ctx context.Context, id string, d orderv1.ReturnDecision) error {
+	_, err := e.h.DecideReturn(ctx, &orderv1.DecideReturnRequest{ReturnId: id, Decision: d})
+	return err
+}
+
+func (e rmaEnv) updateStatus(ctx context.Context, id string, st orderv1.ReturnStatus) error {
+	_, err := e.h.UpdateReturnStatus(ctx, &orderv1.UpdateReturnStatusRequest{Id: id, Status: st})
+	return err
+}
+
+func TestDecideReturnIsOneCallForBothWaysOfPaying(t *testing.T) {
+	for name, paid := range map[string]bool{"paid online": true, "cash on delivery": false} {
+		t.Run(name, func(t *testing.T) {
+			e := newEndingsEnv(t, &fakeAudit{})
+			id := e.returnIn(t, paid)
+			for _, d := range []orderv1.ReturnDecision{approve, refundNow} {
+				if err := e.decide(rmaSeller(), id, d); err != nil {
+					t.Fatalf("%v: %v", d, err)
+				}
+			}
+			got := e.read(t, rmaSeller(), id)
+			wantState, wantRows := orderv1.UndoMoneyState_UNDO_MONEY_STATE_UNSPECIFIED, 1
+			if !paid {
+				wantState, wantRows = orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES, 0
+			}
+			if got.GetStatus() != decidedSt || got.GetMoneyState() != wantState || (got.GetValuedAt() != nil) == paid {
+				t.Fatalf("return = %v, want REFUND_DECIDED with money_state %v", got, wantState)
+			}
+			if n := e.refundRows(t.Context()); n != wantRows {
+				t.Fatalf("ReturnRefunded rows = %d, want %d", n, wantRows)
+			}
+		})
+	}
+
+	t.Run("a bad request is refused", func(t *testing.T) {
+		e := newEndingsEnv(t, &fakeAudit{})
+		id := e.returnIn(t, true)
+		wantCode(t, e.decide(rmaSeller(), "", approve), codes.InvalidArgument)
+		wantCode(t, e.decide(rmaSeller(), id, orderv1.ReturnDecision_RETURN_DECISION_UNSPECIFIED), codes.InvalidArgument)
+		wantCode(t, e.decide(rmaSeller(), id, orderv1.ReturnDecision(9)), codes.InvalidArgument)
+		wantCode(t, e.decide(rmaSeller(), "nope", approve), codes.NotFound)
+		wantRefusal(t, e.decide(rmaSeller(), id, refundNow), codes.FailedPrecondition,
+			"invalid return status transition", "RETURN_STATUS_NOT_ALLOWED")
+	})
+
+	t.Run("the old status call only approves and rejects", func(t *testing.T) {
+		e := newEndingsEnv(t, &fakeAudit{})
+		id := e.returnIn(t, false)
+		if err := e.updateStatus(rmaSeller(), id, approvedSt); err != nil {
+			t.Fatal(err)
+		}
+		for _, st := range []orderv1.ReturnStatus{
+			pendingSt, decidedSt, orderv1.ReturnStatus_RETURN_STATUS_REFUNDED, orderv1.ReturnStatus_RETURN_STATUS_SETTLED_OUTSIDE,
+		} {
+			wantRefusal(t, e.updateStatus(rmaSeller(), id, st), codes.FailedPrecondition,
+				"invalid return status transition", "RETURN_STATUS_NOT_ALLOWED")
+		}
+		if got := e.read(t, rmaSeller(), id).GetStatus(); got != approvedSt {
+			t.Fatalf("return = %v, want APPROVED", got)
+		}
+		if err := e.updateStatus(rmaSeller(), id, rejectedSt); err != nil {
+			t.Fatal(err)
+		}
+	})
+}
+
+func TestOnlyTheSellerAndStaffDecideAReturn(t *testing.T) {
+	ctx := context.Background()
+	audit := &fakeAudit{}
+	pg := newPGOutbox(ctx, t)
+	orders := pg.orders()
+	returns := pg.returns(store.WithReturnOutbox(BuildReturnRefundedOutboxRow), store.WithReturnAutoRefundAfter(72*time.Hour))
+	env := rmaEnv{
+		h:      newHandler(t, newSvc(t, orders, nil, returns, nil, nil, nil, nil), nil, nil, withAudit(audit)),
+		orders: orders, outbox: pg,
+	}
+
+	sources := map[string]store.ReturnStatus{}
+	for _, paidOnline := range []bool{true, false} {
+		o := env.order(ctx, t, paidOnline)
+		pending := env.createReturn(ctx, t, o.ID, 100000)
+		approved := env.createReturn(ctx, t, o.ID, 100000)
+		if _, err := returns.TransitionReturn(ctx, approved, store.ReturnStatusPending, store.ReturnStatusApproved); err != nil {
+			t.Fatal(err)
+		}
+		sources[pending], sources[approved] = store.ReturnStatusPending, store.ReturnStatusApproved
+	}
+	rowsBefore := len(pg.EnqueuedRows(ctx))
+
+	callers := map[string]struct {
+		ctx  context.Context
+		want codes.Code
+	}{
+		"a visitor":            {ctx, codes.Unauthenticated},
+		"another seller":       {scopedUser("seller_2", "order.read", "order.write"), codes.PermissionDenied},
+		"an unrelated buyer":   {scopedUser("buyer_2", "order.read", "order.write"), codes.PermissionDenied},
+		"the buyer":            {scopedUser("buyer_1", "order.read", "order.write"), codes.PermissionDenied},
+		"a bare admin marker":  {scopedUser("ops", "admin"), codes.PermissionDenied},
+		"the old admin scopes": {scopedUser("ops", "admin", "order.admin"), codes.PermissionDenied},
+		"a member with view":   {scopedUser("ops", staffperm.ReturnView, staffperm.OrderEdit), codes.PermissionDenied},
+	}
+	for who, caller := range callers {
+		for _, d := range []orderv1.ReturnDecision{approve, reject, refundNow} {
+			t.Run(who+" "+d.String(), func(t *testing.T) {
+				for id, from := range sources {
+					resp, err := env.h.DecideReturn(caller.ctx, &orderv1.DecideReturnRequest{ReturnId: id, Decision: d})
+					wantCode(t, err, caller.want)
+					if resp != nil {
+						t.Fatalf("a refused decision answered with %v", resp)
+					}
+					wantCode(t, env.updateStatus(caller.ctx, id, approvedSt), caller.want)
+					got, err := returns.GetReturn(ctx, id)
+					if err != nil {
+						t.Fatal(err)
+					}
+					if got.Status != from || (got.AutoRefundAt != nil) != (from == store.ReturnStatusApproved) {
+						t.Fatalf("return = %v with deadline %v, want %v unchanged", got.Status, got.AutoRefundAt, from)
+					}
+				}
+				if n := len(pg.EnqueuedRows(ctx)); n != rowsBefore {
+					t.Fatalf("outbox rows = %d, want %d", n, rowsBefore)
+				}
+				if audit.n() != 0 {
+					t.Fatalf("audit calls = %d, want 0", audit.n())
+				}
+			})
+		}
+	}
+}
+
+func TestTheReasonCodeOfAReturnIsKept(t *testing.T) {
+	e := newEndingsEnv(t, &fakeAudit{})
+	o := e.order(t.Context(), t, true)
+	ask := func(code orderv1.ReturnReason) (*orderv1.CreateReturnRequestResponse, error) {
+		return e.h.CreateReturnRequest(buyerCtxForRMA(), &orderv1.CreateReturnRequestRequest{
+			OrderId: o.ID, Reason: "broken", RefundAmount: 1000, ReasonCode: code,
+		})
+	}
+	for _, code := range []orderv1.ReturnReason{orderv1.ReturnReason_RETURN_REASON_DEFECTIVE, orderv1.ReturnReason_RETURN_REASON_UNSPECIFIED} {
+		resp, err := ask(code)
+		if err != nil {
+			t.Fatal(err)
+		}
+		made := resp.GetReturnRequest()
+		if made.GetReasonCode() != code || e.read(t, buyerCtxForRMA(), made.GetId()).GetReasonCode() != code {
+			t.Fatalf("reason_code = %v, want %v", made.GetReasonCode(), code)
+		}
+	}
+	_, err := ask(orderv1.ReturnReason(99))
+	wantCode(t, err, codes.InvalidArgument)
+}

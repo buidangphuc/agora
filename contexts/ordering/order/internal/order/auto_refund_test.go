@@ -110,7 +110,7 @@ func TestAutoRefundRacesLeaveOneEnding(t *testing.T) {
 			go func() {
 				defer wg.Done()
 				<-start
-				_, sellerErrs[i] = r.svc.UpdateReturnStatus(context.Background(), ret.ID, to)
+				_, sellerErrs[i] = moveReturn(r.svc, context.Background(), ret.ID, to)
 			}()
 		}
 		close(start)

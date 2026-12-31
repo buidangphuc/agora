@@ -347,7 +347,7 @@ func TestUpdateOrderStatusAdminInvalidTransitionAfterAudit(t *testing.T) {
 	}
 }
 
-// ---------- UpdateReturnStatus ----------
+// ---------- DecideReturn ----------
 
 type returnRig struct {
 	rmaEnv
@@ -384,13 +384,13 @@ func (r returnRig) pendingReturn(t *testing.T) (orderID, retID string) {
 }
 
 // Scenario: Order audit: Admin approves a return
-func TestUpdateReturnStatusAdminWritesAuditEvent(t *testing.T) {
+func TestDecideReturnAdminWritesAuditEvent(t *testing.T) {
 	w := &fakeAudit{}
 	r := newReturnRig(t, w)
 	orderID, id := r.pendingReturn(t)
 	var seen orderv1.ReturnStatus
 	w.during = func() { seen = r.retStatus(t, id) }
-	if _, err := r.h.UpdateReturnStatus(adminCtx(), &orderv1.UpdateReturnStatusRequest{Id: id, Status: orderv1.ReturnStatus_RETURN_STATUS_APPROVED}); err != nil {
+	if _, err := r.h.DecideReturn(adminCtx(), &orderv1.DecideReturnRequest{ReturnId: id, Decision: approve}); err != nil {
 		t.Fatal(err)
 	}
 	if got := r.retStatus(t, id); got != orderv1.ReturnStatus_RETURN_STATUS_APPROVED {
@@ -406,7 +406,7 @@ func TestUpdateReturnStatusAdminWritesAuditEvent(t *testing.T) {
 }
 
 // Scenario: Order audit: Seller updates their own return unaudited
-func TestUpdateReturnStatusSellerNotAudited(t *testing.T) {
+func TestDecideReturnSellerNotAudited(t *testing.T) {
 	for name, w := range map[string]*fakeAudit{"audit down": {err: errAuditDown}} {
 		t.Run(name, func(t *testing.T) {
 			r := newReturnRig(t, w)
@@ -422,14 +422,14 @@ func TestUpdateReturnStatusSellerNotAudited(t *testing.T) {
 }
 
 // Scenario: Order audit: Return update refused while audit is down
-func TestUpdateReturnStatusAuditDownUnavailableNoChange(t *testing.T) {
+func TestDecideReturnAuditDownUnavailableNoChange(t *testing.T) {
 	w := &fakeAudit{err: errAuditDown}
 	r := newReturnRig(t, w)
 	_, id := r.pendingReturn(t)
 	if err := r.setStatus(rmaSeller(), id, orderv1.ReturnStatus_RETURN_STATUS_APPROVED); err != nil {
 		t.Fatal(err)
 	}
-	wantCode(t, r.setStatus(adminCtx(), id, orderv1.ReturnStatus_RETURN_STATUS_REFUNDED), codes.Unavailable)
+	wantCode(t, r.setStatus(adminCtx(), id, orderv1.ReturnStatus_RETURN_STATUS_REFUND_DECIDED), codes.Unavailable)
 	if got := r.retStatus(t, id); got != orderv1.ReturnStatus_RETURN_STATUS_APPROVED {
 		t.Fatalf("return = %v, want Approved", got)
 	}
@@ -439,7 +439,7 @@ func TestUpdateReturnStatusAuditDownUnavailableNoChange(t *testing.T) {
 }
 
 // Scenario: Order audit: Refused return calls write no event
-func TestUpdateReturnStatusRefusedWritesNoAudit(t *testing.T) {
+func TestDecideReturnRefusedWritesNoAudit(t *testing.T) {
 	approved := orderv1.ReturnStatus_RETURN_STATUS_APPROVED
 	for name, tc := range map[string]struct {
 		ctx  func() context.Context
@@ -447,11 +447,11 @@ func TestUpdateReturnStatusRefusedWritesNoAudit(t *testing.T) {
 		st   orderv1.ReturnStatus
 		want codes.Code
 	}{
-		"buyer":              {buyerCtxForRMA, func(id string) string { return id }, approved, codes.PermissionDenied},
-		"unauthenticated":    {context.Background, func(id string) string { return id }, approved, codes.Unauthenticated},
-		"empty id":           {adminCtx, func(string) string { return "" }, approved, codes.InvalidArgument},
-		"unspecified status": {adminCtx, func(id string) string { return id }, orderv1.ReturnStatus_RETURN_STATUS_UNSPECIFIED, codes.InvalidArgument},
-		"unknown id":         {adminCtx, func(string) string { return "nope" }, approved, codes.NotFound},
+		"buyer":           {buyerCtxForRMA, func(id string) string { return id }, approved, codes.PermissionDenied},
+		"unauthenticated": {context.Background, func(id string) string { return id }, approved, codes.Unauthenticated},
+		"empty id":        {adminCtx, func(string) string { return "" }, approved, codes.InvalidArgument},
+		"no decision":     {adminCtx, func(id string) string { return id }, orderv1.ReturnStatus_RETURN_STATUS_UNSPECIFIED, codes.InvalidArgument},
+		"unknown id":      {adminCtx, func(string) string { return "nope" }, approved, codes.NotFound},
 	} {
 		t.Run(name, func(t *testing.T) {
 			w := &fakeAudit{}
@@ -466,11 +466,11 @@ func TestUpdateReturnStatusRefusedWritesNoAudit(t *testing.T) {
 }
 
 // Scenario: Order audit: Invalid return transition by an admin keeps the audit row
-func TestUpdateReturnStatusAdminInvalidTransitionAfterAudit(t *testing.T) {
+func TestDecideReturnAdminInvalidTransitionAfterAudit(t *testing.T) {
 	w := &fakeAudit{}
 	r := newReturnRig(t, w)
 	_, id := r.pendingReturn(t)
-	wantCode(t, r.setStatus(adminCtx(), id, orderv1.ReturnStatus_RETURN_STATUS_REFUNDED), codes.FailedPrecondition)
+	wantCode(t, r.setStatus(adminCtx(), id, orderv1.ReturnStatus_RETURN_STATUS_REFUND_DECIDED), codes.FailedPrecondition)
 	if w.n() != 1 {
 		t.Fatalf("audit calls = %d, want 1", w.n())
 	}

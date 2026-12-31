@@ -13,7 +13,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store/fake"
 )
 
-func TestUpdateReturnStatusEveryPair(t *testing.T) {
+func TestDecideReturnEveryPair(t *testing.T) {
 	const (
 		fromPending  = "invalid return status transition: pending can only transition to approved or rejected"
 		fromApproved = "invalid return status transition: approved can only transition to refund decided or rejected"
@@ -53,7 +53,7 @@ func TestUpdateReturnStatusEveryPair(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			_, err = newSvc(t, orders, nil, returns, nil, nil, nil, nil).UpdateReturnStatus(ctx, ret.ID, to)
+			_, err = moveReturn(newSvc(t, orders, nil, returns, nil, nil, nil, nil), ctx, ret.ID, to)
 			want := from
 			if allowed[[2]store.ReturnStatus{from, to}] {
 				want = to
