@@ -73,21 +73,21 @@ describe("the answer of the gateway in the cockpit page", () => {
     expect(cells(serviceRow("listing"))).toEqual([
       "listing",
       ":50051",
-      "DEGRADED",
+      "Suy giảm",
       "7.5",
       "40.5 ms",
       "95.5 ms",
       "25.00%",
     ]);
     expect(cells(serviceRow("ai")).slice(2)).toEqual([
-      "IDLE",
+      "Không có lưu lượng",
       "0.0",
       "—",
       "—",
       "—",
     ]);
     expect(cells(serviceRow("chat")).slice(2)).toEqual([
-      "NO_DATA",
+      "Không có số liệu",
       "—",
       "—",
       "—",
@@ -108,7 +108,7 @@ describe("the answer of the gateway in the cockpit page", () => {
     expect(traces).toHaveTextContent("1 spans · 512.5 ms · 14:40:00 (UTC+7)");
 
     const quality = screen.getByTestId("tracking-quality-panel");
-    for (const text of ["DEGRADED", "lagging", "1.5 s", "400.5 s"]) {
+    for (const text of ["Suy giảm", "Ghi nhận chậm", "1.5 s", "400.5 s"]) {
       expect(quality).toHaveTextContent(text);
     }
     expect(within(quality).getByText("31")).toBeInTheDocument();
