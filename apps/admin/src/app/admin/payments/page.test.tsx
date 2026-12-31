@@ -68,6 +68,7 @@ const settlement = {
   platformVoucherClawback: 0,
   xuCredited: 20000,
   xuClawback: 0,
+  compensation: 0,
   net: 380000,
   commissionRatePercent: 5,
 };

@@ -142,6 +142,8 @@ describe("Order page settlement card", () => {
       commissionReversed: 0,
       refundDeducted: 0,
       xuClawback: 0,
+      platformVoucherClawback: 0,
+      compensation: 0,
       net: 296000,
     });
     await renderPage();

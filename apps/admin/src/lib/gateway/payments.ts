@@ -49,6 +49,7 @@ export interface SettlementView {
   platformVoucherClawback: number;
   xuCredited: number;
   xuClawback: number;
+  compensation: number;
   net: number;
   commissionRatePercent: number;
 }
@@ -161,6 +162,7 @@ export async function getSettlement(
         platformVoucherClawback: Number(res.platformVoucherClawback),
         xuCredited: Number(res.xuCredited),
         xuClawback: Number(res.xuClawback),
+        compensation: Number(res.compensation),
         net: Number(res.net),
         commissionRatePercent: res.commissionRateBps / 100,
       },
