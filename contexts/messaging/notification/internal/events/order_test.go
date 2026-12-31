@@ -31,7 +31,7 @@ var shipBy = timestamppb.New(time.Date(2026, 11, 3, 0, 0, 0, 0, time.UTC))
 func shipped() *orderv1.OrderShipped {
 	return &orderv1.OrderShipped{
 		OrderId: "ord-1", BuyerId: "buyer-1", SellerId: "seller-1",
-		Carrier: "GHN", TrackingCode: "GHN-VN-123", ShippedAt: timestamppb.Now(),
+		TrackingCode: "CC1234567897", ShippedAt: timestamppb.Now(),
 	}
 }
 
@@ -127,9 +127,8 @@ func TestOrderShipped_NotifiesBuyer(t *testing.T) {
 	if n.GetLinkUrl() != "/account/orders/ord-1" {
 		t.Errorf("link = %q", n.GetLinkUrl())
 	}
-	if n.GetTitle() != "Đơn hàng đã được giao cho GHN" || n.GetBody() != "Mã vận đơn: GHN-VN-123" {
-		t.Errorf("title/body = %q / %q", n.GetTitle(), n.GetBody())
-	}
+	requireCoded(t, n, notificationv1.NotificationCode_NOTIFICATION_CODE_ORDER_SHIPPED_BUYER,
+		&notificationv1.NotificationParams{OrderId: proto.String("ord-1"), TrackingCode: proto.String("CC1234567897")})
 	if got := totalNotifications(t, pool); got != 1 {
 		t.Errorf("only the buyer is notified, total %d", got)
 	}

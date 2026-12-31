@@ -49,6 +49,9 @@ func TestOnlyExpiryAndUnavailableSellerCancelsNotifyTheBuyer(t *testing.T) {
 		reasons = append(reasons, orderv1.CancelReason(v))
 	}
 	for _, reason := range reasons {
+		if slices.Contains(deliveryReasons, reason) {
+			continue
+		}
 		t.Run(reason.String(), func(t *testing.T) {
 			n := buildOrder(t, cancelUndo(reason, 250000, 0, true))
 			title, notifies := titles[reason]
