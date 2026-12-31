@@ -44,6 +44,7 @@ var adminProcedures = map[string]string{
 	orderv1connect.OrderServiceResolveSellerCodFlagProcedure:                      staffperm.CodFlagDecide,
 	orderv1connect.OrderServiceListOrdersForStaffProcedure:                        staffperm.OrderView,
 	orderv1connect.OrderServiceListReturnsForStaffProcedure:                       staffperm.ReturnView,
+	orderv1connect.OrderServiceCloseCashClaimProcedure:                            staffperm.ReturnDecide,
 	paymentv1connect.PaymentServiceListPayoutsProcedure:                           staffperm.PayoutView,
 	paymentv1connect.PaymentServiceListProviderRefundsProcedure:                   staffperm.RefundView,
 	paymentv1connect.PaymentServiceResolveProviderRefundProcedure:                 staffperm.RefundDecide,
