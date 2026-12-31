@@ -62,3 +62,41 @@ func TestARedeliveredCreditBooksNothingForRefundsThatWaitedForEachOther(t *testi
 		}
 	})
 }
+
+func TestARedeliveredCreditBooksNothingWhenAnotherRefundCarriesTheDong(t *testing.T) {
+	postgresOnly(t, func(t *testing.T, s stores, pool *pgxpool.Pool) {
+		ctx := context.Background()
+		terms := withBreakdown(10, 1, 1000)
+		payment, _ := settle(t, s, "o", "seller", 10, terms)
+		if _, err := rpcRefund(ctx, s, payment.ID, "r1", 6); err != nil {
+			t.Fatal(err)
+		}
+		for _, e := range []store.LedgerEntry{
+			store.ReversalEntry("seller", "rpc:r1", 1),
+			store.ClawbackEntry("seller", "rpc:r1", 1),
+		} {
+			if _, err := pool.Exec(ctx, `INSERT INTO wallet_ledger (id, seller_id, type, amount, status, reference_id)
+				VALUES (gen_random_uuid()::text, $1, $2, $3, $4, $5)`, e.SellerID, e.Type, e.Amount, e.Status, e.ReferenceID); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if _, err := rpcRefund(ctx, s, payment.ID, "r2", 4); err != nil {
+			t.Fatal(err)
+		}
+
+		_, balance := ledgerOf(t, s, "seller")
+		if _, err := s.settle.CreditSettlement(ctx, "o", "seller", terms); err != nil {
+			t.Fatal(err)
+		}
+		got, after := ledgerOf(t, s, "seller")
+		if sum := sumOf(got[store.LedgerTypeCommissionReversal]); sum != 1 {
+			t.Errorf("reversals total %d, want 1", sum)
+		}
+		if sum := sumOf(got[store.LedgerTypePlatformVoucherClawback]); sum != -1 {
+			t.Errorf("clawbacks total %d, want -1", sum)
+		}
+		if after != balance {
+			t.Errorf("the redelivery moved the balance from %d to %d", balance, after)
+		}
+	})
+}

@@ -27,6 +27,7 @@ func TestClawback_CumulativeNeverExceedsShareAndEndsExact(t *testing.T) {
 	for _, c := range []struct{ share, refunded, paid, want int64 }{
 		{10000, 0, 320000, 0},
 		{10000, 1000, 320000, 31},
+		{10000, 2000, 320000, 62},
 		{10000, 128000, 320000, 4000},
 		{10000, 320000, 320000, 10000},
 		{10000, 320001, 320000, 10000},
@@ -45,7 +46,7 @@ func TestClawback_CumulativeNeverExceedsShareAndEndsExact(t *testing.T) {
 				t.Fatalf("refund %d: %v", i, err)
 			}
 			got := clawbackSum(t, s)
-			if want := store.RefundedPart(10000, int64(i)*1000, 320000); got != want || got > 10000 {
+			if want := floorShare(10000, int64(i)*1000, 320000); got != want || got > 10000 {
 				t.Fatalf("after refund %d clawbacks total %d, want %d", i, got, want)
 			}
 		}
