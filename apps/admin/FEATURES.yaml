@@ -7348,6 +7348,25 @@ features:
         - "apps/admin/src/features/finance/goodwillActions.test.ts::checks the values before a call"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: admin.admin-finance-lookup-ui.payment-lookup-a-cash-order
+    title: "Payment lookup: A cash order"
+    persona: admin
+    priority: P1
+    summary: "Payment lookup: A cash order (change goodwill-refund)"
+    entry_route: "/admin/payments"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the answer has the channel SELLER_CASH with 20000 of money and a return id, and another has no money"
+      - "Then the first text says that the seller has to pay 20.000đ in cash and names the claim, the second says that the buyer gets xu back"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/finance/goodwillActions.test.ts::says who pays the cash of a cash order"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: admin.admin-finance-lookup-ui.payment-lookup-a-refusal-names-what-is-left
     title: "Payment lookup: A refusal names what is left"
     persona: admin

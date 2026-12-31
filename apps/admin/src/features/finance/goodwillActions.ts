@@ -25,8 +25,16 @@ export type GoodwillRefundActionResult =
 
 const PERM = "Bạn không có quyền thực hiện thao tác này.";
 const INVALID = "Dữ liệu không hợp lệ; chưa hoàn tiền.";
-const ACCEPTED =
-  "Đã chấp nhận hoàn tiền. Khoản hoàn hiện ở đây khi hệ thống thanh toán ghi nhận.";
+const ACCEPTED = "Đã chấp nhận hoàn tiền.";
+const BOOKED_LATER = "Khoản hoàn hiện ở đây khi hệ thống thanh toán ghi nhận.";
+
+function acceptedText(cash?: { returnId: string; money: number }) {
+  if (!cash) return `${ACCEPTED} ${BOOKED_LATER}`;
+  if (cash.money === 0) {
+    return `${ACCEPTED} Người mua nhận lại bằng xu, không có tiền mặt phải trả.`;
+  }
+  return `${ACCEPTED} Người bán cần trả ${formatPrice(cash.money)} tiền mặt cho người mua; theo dõi ở yêu cầu ${cash.returnId} trên trang đơn hàng.`;
+}
 
 type Failure = Exclude<
   GoodwillRefundResult["status"],
@@ -98,14 +106,14 @@ export async function createGoodwillRefundAction(
   };
   if (res.status === "ok") {
     reload();
-    return { ok: true, message: ACCEPTED };
+    return { ok: true, message: acceptedText(res.cash) };
   }
   if (res.status === "above_rest") {
     reload();
     return {
       ok: false,
       stale: true,
-      error: `Chỉ còn hoàn được ${formatPrice(res.goodsLeft)} tiền hàng và ${formatPrice(res.shippingLeft)} phí vận chuyển. Phần đang có yêu cầu trả hàng không tính vào đây.`,
+      error: `Chỉ còn hoàn được ${formatPrice(res.goodsLeft)} tiền hàng và ${formatPrice(res.shippingLeft)} phí vận chuyển. Phần đang có yêu cầu trả hàng (đơn tiền mặt: cả yêu cầu đã từ chối) không tính vào đây.`,
     };
   }
   if (STALE.includes(res.status)) {

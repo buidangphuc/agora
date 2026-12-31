@@ -10,6 +10,7 @@ import {
   ReturnStatus,
   type SagaStepKind,
   type SagaStepStatus,
+  UndoChannel,
   type UndoMoneyState,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
@@ -291,10 +292,10 @@ export function closeCashClaim(returnId: string, note: string) {
 }
 
 export type GoodwillRefundResult =
+  | { status: "ok"; cash?: { returnId: string; money: number } }
   | { status: "above_rest"; goodsLeft: number; shippingLeft: number }
   | {
       status:
-        | "ok"
         | "cancel_instead"
         | "not_refundable"
         | "id_taken"
@@ -353,7 +354,7 @@ export async function createGoodwillRefund(
   note: string,
 ): Promise<GoodwillRefundResult> {
   try {
-    await makeClients(getToken()).order.createGoodwillRefund(
+    const res = await makeClients(getToken()).order.createGoodwillRefund(
       {
         orderId,
         refundId,
@@ -363,7 +364,11 @@ export async function createGoodwillRefund(
       },
       { timeoutMs: REFUND_TIMEOUT_MS },
     );
-    return { status: "ok" };
+    if (res.channel !== UndoChannel.SELLER_CASH) return { status: "ok" };
+    return {
+      status: "ok",
+      cash: { returnId: res.returnId, money: Number(res.money) },
+    };
   } catch (err) {
     return goodwillFailure(err);
   }
