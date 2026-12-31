@@ -72,6 +72,21 @@ describe("order view", () => {
     }
   });
 
+  it("a delivered order reads Đã giao", () => {
+    const shipped = order({ status: OrderStatus.SHIPPED });
+    expect(mapOrder(shipped).statusText).toBe("Đang giao hàng");
+    const delivered = order({
+      status: OrderStatus.SHIPPED,
+      deliveredAt: at(1_700_000_000),
+    });
+    expect(mapOrder(delivered).statusText).toBe("Đã giao");
+    const completed = order({
+      status: OrderStatus.COMPLETED,
+      deliveredAt: at(1_700_000_000),
+    });
+    expect(mapOrder(completed).statusText).toBe("Đã hoàn thành");
+  });
+
   it("maps the xu of an order and its value", () => {
     expect(mapOrder(order())).toMatchObject({
       xuAmount: 0,
@@ -109,6 +124,7 @@ describe("order view", () => {
       "paymentDueAt",
       "shipBy",
       "shippedAt",
+      "deliveredAt",
       "completedAt",
       "returnWindowEndsAt",
       "autoCompleteAt",
@@ -122,6 +138,7 @@ describe("order view", () => {
         paymentDueAt: at(1_700_000_000),
         shipBy: at(1_700_000_100),
         shippedAt: at(1_700_000_200),
+        deliveredAt: at(1_700_000_250),
         completedAt: at(1_700_000_300),
         returnWindowEndsAt: at(1_700_000_400),
         autoCompleteAt: at(1_700_000_500),
@@ -132,6 +149,7 @@ describe("order view", () => {
       paymentDueAt: "2023-11-14T22:13:20.000Z",
       shipBy: "2023-11-14T22:15:00.000Z",
       shippedAt: "2023-11-14T22:16:40.000Z",
+      deliveredAt: "2023-11-14T22:17:30.000Z",
       completedAt: "2023-11-14T22:18:20.000Z",
       returnWindowEndsAt: "2023-11-14T22:20:00.000Z",
       autoCompleteAt: "2023-11-14T22:21:40.000Z",
