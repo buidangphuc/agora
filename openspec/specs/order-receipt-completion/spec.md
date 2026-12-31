@@ -144,12 +144,12 @@ Every move of an order to COMPLETED, by the buyer, the seller (`UpdateOrderStatu
 
 ### Requirement: Returns are accepted only inside the return window
 
-`CreateReturnRequest` SHALL accept a return only when the order is SHIPPED, or COMPLETED with now before `return_window_ends_at`. An order in PENDING, PAID or CANCELLED SHALL get `FAILED_PRECONDITION` ("order cannot be returned in its current status"). A COMPLETED order at or after `return_window_ends_at` SHALL get `FAILED_PRECONDITION` with the message "return window closed". The store SHALL check status, window and the mark of `OrderReturnsClosed` again under the lock of the order; an order with the mark SHALL be refused with "return window closed". One window applies to every category. The cap rules (`CreateReturnCapped`: refund amount within the order total minus the non-rejected returns) and buyer ownership SHALL stay as they are. A created return SHALL write one `ReturnRequested` outbox row in the same transaction as the insert, keyed by the order id, with the event id `return-requested:<return id>`, carrying the return id, order id, buyer id, seller id, the stored `refund_amount`, currency and creation time. A refused request SHALL write no row.
+`CreateReturnRequest` SHALL accept a return only when the order is SHIPPED, or COMPLETED with now before `return_window_ends_at`. An order in PENDING, PAID or CANCELLED SHALL get `FAILED_PRECONDITION` ("order cannot be returned in its current status"). A COMPLETED order at or after `return_window_ends_at` SHALL get `FAILED_PRECONDITION` with the message "return window closed". The store SHALL check status, window and the mark of `OrderReturnsClosed` again under the lock of the order; an order with the mark SHALL be refused with "return window closed". One window applies to every category. The cap rules (`CreateReturnCapped`: refund amount within the order total minus the non-rejected returns) and buyer ownership SHALL stay as they are. A created return SHALL write one `ReturnChanged` outbox row with the status PENDING in the same transaction as the insert, keyed by the order id, with the event id `return-changed:<return id>:pending`, carrying the return id, order id, buyer id, seller id, the stored amounts, the reason code and the creation time. A refused request SHALL write no row.
 
 #### Scenario: Order receipt: Return on a shipped order is accepted and announced
 - **WHEN** the buyer creates a return of 200000 on their SHIPPED order
-- **THEN** the return reads PENDING and `order.events` carries exactly one `ReturnRequested` for it with the buyer, the seller and `refund_amount` 200000
-- **VERIFIED BY**: `contexts/ordering/order/internal/events/envelope_test.go` `TestBuildReturnRequestedOutboxRow`; `contexts/ordering/order/internal/order/return_window_test.go` `TestCreateReturnOnShippedOrderAcceptedAndAnnounced`
+- **THEN** the return reads PENDING and `order.events` carries exactly one `ReturnChanged` with the status PENDING for it with the buyer, the seller and `refund_amount` 200000
+- **VERIFIED BY**: `contexts/ordering/order/internal/events/return_changed_test.go` `TestBuildReturnChangedOutboxRow`; `contexts/ordering/order/internal/order/return_window_test.go` `TestCreateReturnOnShippedOrderAcceptedAndAnnounced`
 
 #### Scenario: Order receipt: Return inside the window after completion is accepted
 - **WHEN** the buyer creates a return on a COMPLETED order before its `return_window_ends_at`
@@ -158,7 +158,7 @@ Every move of an order to COMPLETED, by the buyer, the seller (`UpdateOrderStatu
 
 #### Scenario: Order receipt: Return after the window closes is refused
 - **WHEN** the buyer creates a return on a COMPLETED order after its `return_window_ends_at`
-- **THEN** the call fails with `FAILED_PRECONDITION` and the message "return window closed", no return exists and no `ReturnRequested` is written
+- **THEN** the call fails with `FAILED_PRECONDITION` and the message "return window closed", no return exists and no `ReturnChanged` is written
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/return_window_test.go` `TestCreateReturnRequestWindowClosedIsFailedPrecondition`
 
 #### Scenario: Order receipt: Return at the exact window end is refused
@@ -178,21 +178,21 @@ Every move of an order to COMPLETED, by the buyer, the seller (`UpdateOrderStatu
 
 #### Scenario: Order receipt: Another buyer cannot return the order
 - **WHEN** a buyer who does not own the order creates a return on it
-- **THEN** the call fails with `PERMISSION_DENIED` and no `ReturnRequested` is written
+- **THEN** the call fails with `PERMISSION_DENIED` and no `ReturnChanged` is written
 - **VERIFIED BY**: `order` `internal/order` `TestCreateReturnOtherBuyerDenied`
 
 #### Scenario: Order receipt: Return above the cap is still refused
 - **WHEN** the buyer creates a return whose amount exceeds the order total minus the non-rejected returns
-- **THEN** the call fails with `INVALID_ARGUMENT` and no `ReturnRequested` is written
+- **THEN** the call fails with `INVALID_ARGUMENT` and no `ReturnChanged` is written
 - **VERIFIED BY**: `order` `internal/order` `TestCreateReturnCapStillEnforced`
 
 ### Requirement: A return the seller does not answer is approved by the system
 
-When a return is created, `order` SHALL set its `auto_approve_at` to the creation time plus `RETURN_AUTO_APPROVE_AFTER` (default 72 hours). The lifecycle sweep SHALL move every PENDING return whose `auto_approve_at` is at or before now to APPROVED through the `TransitionReturn` compare-and-set with actor system, at most 100 per run, oldest first. This pass SHALL NOT approve a return that is REJECTED, APPROVED or REFUND_DECIDED, and SHALL NOT write a refund or a `ReturnRefunded` row. An approved return is then answered by the seller or an admin through `DecideReturn`, or refunded by the later refund pass at its own deadline (`return-refund-settlement`). The system actor SHALL NOT be reachable through any RPC.
+When a return is created, `order` SHALL set its `auto_approve_at` to the creation time plus `RETURN_AUTO_APPROVE_AFTER` (default 72 hours). The lifecycle sweep SHALL move every PENDING return whose `auto_approve_at` is at or before now to APPROVED through the `TransitionReturn` compare-and-set with actor system, at most 100 per run, oldest first. This pass SHALL NOT approve a return that is REJECTED, APPROVED or REFUND_DECIDED, and SHALL NOT write an undo or an `UndoDecided` row. An approved return is then answered by the seller or an admin through `DecideReturn`, or refunded by the later refund pass at its own deadline (`return-refund-settlement`). The system actor SHALL NOT be reachable through any RPC.
 
 #### Scenario: Order receipt: Unanswered return is approved after the window
 - **WHEN** a return stays PENDING past its `auto_approve_at` and the auto-approve pass runs
-- **THEN** the return reads APPROVED and `order.events` carries no `ReturnRefunded` for it
+- **THEN** the return reads APPROVED and `order.events` carries no `UndoDecided` for it
 - **VERIFIED BY**: `contexts/ordering/order/internal/order/sweep_receipt_test.go` `TestAutoApproveUnansweredReturn`
 
 #### Scenario: Order receipt: A return inside its answer window is not approved
@@ -217,7 +217,7 @@ When a return is created, `order` SHALL set its `auto_approve_at` to the creatio
 
 #### Scenario: Order receipt: Auto-approved return is refunded through the existing path
 - **WHEN** the seller moves an auto-approved return to REFUND_DECIDED
-- **THEN** the return reads REFUND_DECIDED and `order.events` carries exactly one `ReturnRefunded` for it
+- **THEN** the return reads REFUND_DECIDED and `order.events` carries exactly one `UndoDecided` for it
 - **VERIFIED BY**: `contexts/ordering/order/internal/app/wiring_test.go` `TestRunSweepApprovesAReturnLeftUnansweredPastTheWindow`, `contexts/ordering/order/internal/rpc/return_refund_test.go` `TestReturnRefund_Handler`
 
 #### Scenario: Order receipt: A caller cannot request the system approve
@@ -299,7 +299,7 @@ When an order moves to PAID, `order` SHALL set `ship_by` to `paid_at` plus `SHIP
 
 ### Requirement: An order says once when it can no longer be returned
 
-The lifecycle sweep SHALL write one `OrderReturnsClosed` to the outbox and set `orders.returns_closed_at` in one transaction for each order that is COMPLETED, whose `return_window_ends_at` has passed and that has no open return. A return SHALL be open while it is PENDING or APPROVED, for 7 days after it was REJECTED, and while its cash is in SELLER_OWES, SELLER_SAYS_PAID or SELLER_OWES_RULED (`cash-refund-claims`). The sweep SHALL lock the order and then read the returns and the undos in a second statement. Orders that were completed before this change SHALL be handled the same way. The event key SHALL be the order id and the event id `order-returns-closed:<order id>`.
+The lifecycle sweep SHALL write one `OrderReturnsClosed` to the outbox and set `orders.returns_closed_at` in one transaction for each order that is COMPLETED, whose `return_window_ends_at` has passed and that has no open return. A return SHALL be open while it is PENDING or APPROVED, for 7 days after it was REJECTED, and while its cash is in SELLER_OWES, SELLER_SAYS_PAID or SELLER_OWES_RULED (`cash-refund-claims`). The sweep SHALL lock the order and then read the returns and the undos in a second statement. Orders that were completed before this change SHALL be handled the same way. The event SHALL say in `all_goods_undone` whether an undo of the order took back all its goods, read from the undos and not from amounts. The event key SHALL be the order id and the event id `order-returns-closed:<order id>`.
 
 #### Scenario: Returns closed: Which orders
 - **WHEN** the sweep runs over orders that are paid, shipped, completed in their window, and completed after it with a return that is pending, approved, decided with the cash owed, reported or ruled, rejected yesterday, rejected 8 days ago, decided and paid online, or decided with the cash settled
@@ -320,6 +320,11 @@ The lifecycle sweep SHALL write one `OrderReturnsClosed` to the outbox and set `
 - **WHEN** the query of the sweep is explained with 10000 closed orders
 - **THEN** it uses `orders_returns_unclosed_idx`
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/returns_closed_pg_test.go` `TestTheSweepUsesItsIndex`
+
+#### Scenario: Returns closed: All goods undone
+- **WHEN** the sweep closes an order without an undo, one with a partial return, one whose goods went back by a return and a goodwill refund, and one without an undo whose goods were paid by vouchers
+- **THEN** `all_goods_undone` is true for the third only
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/returns_closed_pg_test.go` `TestTheClosingSaysWhetherAllGoodsWereUndone`
 
 ### Requirement: can_escalate says whether the buyer can dispute a return
 
