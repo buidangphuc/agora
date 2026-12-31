@@ -8,8 +8,8 @@
 
 ## 2. notification
 
-- [ ] 2.1 Red: a table test of the table in the design in `internal/events/order_build_test.go`, and the consumer tests of the `VERIFIED BY` lines in `internal/events/order_test.go` (unit, integration)
-- [ ] 2.2 The handler, several notices per event, the texts
+- [x] 2.1 Red: a table test of the table in the design in `internal/events/order_build_test.go`, and the consumer tests of the `VERIFIED BY` lines in `internal/events/order_test.go` (unit, integration)
+- [x] 2.2 The handler, several notices per event, the texts
 
 ## 3. referral
 
