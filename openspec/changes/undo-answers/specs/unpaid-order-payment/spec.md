@@ -31,7 +31,7 @@ If the order's transaction is PAID when the `UndoDecided` of a cancel with chann
 
 ### Requirement: An unpaid cancel voids the payment
 
-When `payment` consumes the `UndoDecided` of a cancel with channel NONE, the system SHALL set the order's payment transaction to `PAYMENT_STATUS_CANCELLED` if it is PENDING or FAILED, emit no `PaymentSettled` event for it, and leave an absent or already CANCELLED transaction unchanged. The undo SHALL be booked and answered with NOT_COLLECTED in each case. A call of the buyer that finds his order cancelled SHALL void an open transaction and refund nothing by itself.
+When `payment` consumes the `UndoDecided` of a cancel with channel NONE, the system SHALL set the order's payment transaction to `PAYMENT_STATUS_CANCELLED` if it is PENDING or FAILED, emit no `PaymentSettled` event for it, and leave an absent or already CANCELLED transaction unchanged. The undo SHALL be booked in each case and answered with NOT_COLLECTED, with NOTHING_TO_SEND when it names no money, and with the late money and the state of its transfer when money of the cancelled transaction was already found (`undo-booking`). A call of the buyer that finds his order cancelled SHALL void an open transaction and refund nothing by itself.
 
 #### Scenario: Pending transaction is voided on unpaid cancel
 - **WHEN** the undo of a cancel with channel NONE and reason `PAYMENT_EXPIRED` arrives for order "O-1" whose transaction "P-1" is PENDING

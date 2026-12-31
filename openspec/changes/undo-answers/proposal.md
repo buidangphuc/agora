@@ -21,7 +21,7 @@ None.
 
 ### Modified Capabilities
 - `undo-booking`: exact parts, refusals, answers, compensation.
-- `payment-cumulative-refunds`, `seller-refund-deduction`, `seller-commission`, `seller-settlement-credit`, `cod-platform-share`, `xu-settlement`, `unpaid-order-payment`, `return-refund-settlement`, `payment-service-runtime`: the same rules without a cut and with an answer in the place of a dead letter.
+- `payment-cumulative-refunds`, `seller-refund-deduction`, `seller-commission`, `seller-settlement-credit`, `cod-platform-share`, `xu-settlement`, `xu-refunds`, `unpaid-order-payment`, `return-refund-settlement`, `payment-service-runtime`: the same rules without a cut and with an answer in the place of a dead letter.
 
 ## Impact
 

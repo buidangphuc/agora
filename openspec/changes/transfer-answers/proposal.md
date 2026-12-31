@@ -20,6 +20,7 @@ None.
 ### Modified Capabilities
 - `undo-booking`: the answer follows the money.
 - `payment-cumulative-refunds`: a refund paid by hand names its transfer.
+- `admin-payout-queue-ui`: the dialog asks for the bank reference and the list shows it.
 
 ## Impact
 

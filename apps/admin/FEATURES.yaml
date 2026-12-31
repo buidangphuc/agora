@@ -7263,7 +7263,7 @@ features:
     entry_route: "/admin/payouts/refunds"
     services: [admin, gateway, payment]
     acceptance:
-      - "When an admin confirms \"Đã trả thủ công\" with an empty note, and then with \"CK 123\""
+      - "When an admin confirms \"Đã trả thủ công\" with a bank reference of 1 to 64 characters and an empty note, and then with \"CK 123\""
       - "Then the first shows an error and sends nothing, the second records the payment"
     tags: [provider-refunds]
     status: not-testable
