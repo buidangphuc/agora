@@ -33,12 +33,12 @@ Order: 1 to 4 one after another. 5 and 6 can run beside 3 and 4 once 2 is done. 
 
 ## 6. Apps (component tests with an axe check of each changed screen)
 
-- [ ] 6.1 admin: red `GoodwillRefundForm.test.tsx`, `goodwillActions.test.ts`, `refusals.contract.test.ts`, the two page tests; then the code (vitest)
-- [ ] 6.2 seller and buyer: red `SellerReturns.test.tsx`, `OrderDetailView.test.tsx`, `ReturnRequestSection.test.tsx`; then the code (vitest)
+- [x] 6.1 admin: red `GoodwillRefundForm.test.tsx`, `goodwillActions.test.ts`, `refusals.contract.test.ts`, the two page tests; then the code (vitest)
+- [x] 6.2 seller and buyer: red `SellerReturns.test.tsx`, `OrderDetailView.test.tsx`, `ReturnRequestSection.test.tsx`; then the code (vitest)
 
 ## 7. Manifests, docs, proof
 
 - [x] 7.1 `FEATURES.yaml` of `order`, `gateway` and the apps: an entry per scenario of `goodwill-refunds`; changed text and tests of `order.direct-refund-*`, `order.xuh-16`, `order.xuh-17`, the voucher entries and the entries that cite `RefundPaymentForm` or `paymentActions`. Entries that go carry the commit trailer `Counts-Fall`
 - [x] 7.2 README of `order` (xu, vouchers, direct refunds, tables, events), `apps/admin/README.md:29`, `edge/gateway/README.md:54`; `plans/logistics/packages.md:52`: the order migration of logistics is number 0009 or later
-- [ ] 7.3 `make check UNIT=order` and `make check UNIT=gateway` with no skipped test; `npm run check` in the three apps
+- [x] 7.3 `make check UNIT=order` and `make check UNIT=gateway` with no skipped test; `npm run check` in the three apps
 - [ ] 7.4 `PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
