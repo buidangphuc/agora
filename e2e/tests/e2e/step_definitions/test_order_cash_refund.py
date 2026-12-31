@@ -33,7 +33,11 @@ def cash_return(prm, b: str, name: str, amount: int) -> None:  # noqa: F811
 
 @when("the buyer confirms that the cash arrived")
 def buyer_confirms(world: World) -> None:
-    world.get_page(PageName.ORDER_DETAIL).confirm_cash_received()
+    page = world.get_page(PageName.ORDER_DETAIL)
+    expect(page.return_cash_state).to_contain_text(
+        "Người bán báo đã trả", timeout=timeouts.NAVIGATION
+    )
+    page.confirm_cash_received()
 
 
 @then(parsers.parse('the buyer reads "{text}" and has no button for the cash'))
