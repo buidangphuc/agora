@@ -14,7 +14,7 @@ from tests.e2e.support import prm_rma_support as r
 
 scenarios("order/direct_refund.feature")
 
-TITLE = "Đơn hàng đã được hoàn tiền"
+TITLE = "Đơn hàng được chấp nhận hoàn tiền"
 
 
 @when(parsers.parse("the seller refunds {amount:d} of that order directly"))

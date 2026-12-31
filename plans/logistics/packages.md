@@ -210,7 +210,7 @@ Shared files: the table in wave 3 of `plans/typed-codes/packages.md`.
 
 ## Agreed with the money design, for L3
 
-- Migration in `contexts/ordering`: number 0007 or later; 0006 belongs to money step M2.
+- Migration in `contexts/ordering`: number 0009 or later; 0006 belongs to money step M2 and 0008 to goodwill refunds, and a number below an applied one is skipped.
 - `UndoActor`: DELIVERY takes the value 7. The cancel path of M2 writes the undo in `updateStatusTx` (`store/order_status.go`) and takes the actor from the cancel reason, so each of the four parcel reasons needs its row there.
 - Because the reason decides the actor, `CancelOrder` accepts only the reasons a buyer may give, by an allow list, so that a reason added later is refused. This lands with L1, before the branch is merged.
 - M2 replaces `UpdateReturnStatus` by `DecideReturn` and deletes two values of `ReturnStatus`; the return screens and e2e helpers change there and not here.

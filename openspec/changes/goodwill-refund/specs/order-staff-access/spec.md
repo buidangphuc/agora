@@ -61,4 +61,4 @@ The admin app SHALL offer `/admin/orders` with `order.view`, `/admin/orders/<id>
 #### Scenario: Order page: A goodwill refund of a cash order
 - **WHEN** a member with `order.view` and `payment.refund` opens a completed cash order, a shipped cash order, a paid order and a cancelled one, and a member without `payment.refund` opens the first
 - **THEN** the form is offered on the first and the third page only, and not to the second member
-- **VERIFIED BY**: `apps/admin/src/app/admin/orders/[orderId]/page.test.tsx` `offers a goodwill refund only for a paid order and with payment.refund`
+- **VERIFIED BY**: `apps/admin/src/app/admin/orders/[orderId]/page.test.tsx` `offers a goodwill refund for status`

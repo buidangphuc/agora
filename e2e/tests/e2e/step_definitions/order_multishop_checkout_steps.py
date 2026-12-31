@@ -94,6 +94,30 @@ def place(msw: s.OicWorld, label: str) -> None:
     _d(msw)["placed"][label] = orders
 
 
+@given(parsers.parse('"{label}" pays online'))
+def pays_online(msw: s.OicWorld, label: str) -> None:
+    _req(msw, label)["method"] = s.ONLINE
+
+
+@when(parsers.parse('"{label}" pays every placed order'))
+def pay_all(msw: s.OicWorld, label: str) -> None:
+    buyer = msw.actors[label]
+    for order in _placed(msw, label):
+        s.pay_order(msw, buyer, order["id"])
+        s.wait_status(msw, buyer, order["id"], s.PAID)
+
+
+@when(parsers.parse('"{label}" cancels the second placed order'))
+def cancel_second(msw: s.OicWorld, label: str) -> None:
+    order = _placed(msw, label)[1]
+    s.ok(s.post(msw, msw.actors[label], s.ORDER, "CancelOrder", {"id": order["id"]}))
+
+
+@then(parsers.parse('"{label}" can place the same selection'))
+def can_place(msw: s.OicWorld, label: str) -> None:
+    place(msw, label)
+
+
 @when(parsers.parse('"{label}" cancels the first placed order'))
 def cancel_first(msw: s.OicWorld, label: str) -> None:
     order = _placed(msw, label)[0]

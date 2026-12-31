@@ -2,7 +2,7 @@ Order: 1 to 4 one after another. 5 and 6 can run beside 3 and 4 once 2 is done. 
 
 ## 1. e2e track
 
-- [ ] 1.1 Red: `features/order/goodwill_refund.feature` with its steps, the new scenario of `multishop_checkout.feature`, the edits of the table "e2e" in the design; `pytest --collect-only`
+- [x] 1.1 Red: `features/order/goodwill_refund.feature` with its steps, the new scenario of `multishop_checkout.feature`, the edits of the table "e2e" in the design; `pytest --collect-only`
 
 ## 2. The decision (store)
 
@@ -38,7 +38,7 @@ Order: 1 to 4 one after another. 5 and 6 can run beside 3 and 4 once 2 is done. 
 
 ## 7. Manifests, docs, proof
 
-- [ ] 7.1 `FEATURES.yaml` of `order`, `gateway` and the apps: an entry per scenario of `goodwill-refunds`; changed text and tests of `order.direct-refund-*`, `order.xuh-16`, `order.xuh-17`, the voucher entries and the entries that cite `RefundPaymentForm` or `paymentActions`. Entries that go carry the commit trailer `Counts-Fall`
-- [ ] 7.2 README of `order` (xu, vouchers, direct refunds, tables, events), `apps/admin/README.md:29`, `edge/gateway/README.md:54`; `plans/logistics/packages.md:52`: the order migration of logistics is number 0009 or later
+- [x] 7.1 `FEATURES.yaml` of `order`, `gateway` and the apps: an entry per scenario of `goodwill-refunds`; changed text and tests of `order.direct-refund-*`, `order.xuh-16`, `order.xuh-17`, the voucher entries and the entries that cite `RefundPaymentForm` or `paymentActions`. Entries that go carry the commit trailer `Counts-Fall`
+- [x] 7.2 README of `order` (xu, vouchers, direct refunds, tables, events), `apps/admin/README.md:29`, `edge/gateway/README.md:54`; `plans/logistics/packages.md:52`: the order migration of logistics is number 0009 or later
 - [ ] 7.3 `make check UNIT=order` and `make check UNIT=gateway` with no skipped test; `npm run check` in the three apps
 - [ ] 7.4 `PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`

@@ -1,6 +1,6 @@
 @order @analytics @notification @seller @buyer @integration
 Feature: A direct refund reaches the order, the figures and the buyer
-  OpenSpec change direct-refund-event. No screen calls RefundPayment, so the refund is made through the API.
+  OpenSpec changes direct-refund-event and goodwill-refund. The seller app has no refund button, so the refund is made through the API.
 
   Scenario: Direct refund: The refund reaches the seller, the buyer and the figures
     Given a new seller with a listing "L" priced 300000

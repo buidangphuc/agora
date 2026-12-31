@@ -14,9 +14,11 @@ ORDER_CHOICE = "Mã đơn hàng"
 ID_FIELD = "Mã"
 LOOK_UP = "Tra cứu"
 REFUND = "Hoàn tiền"
-AMOUNT_FIELD = "Số tiền"
+GOODS_FIELD = "Tiền hàng (đồng)"
 REASON_FIELD = "Lý do"
 CONFIRM_REFUND = "Xác nhận hoàn tiền"
+ACCEPTED = "Đã chấp nhận hoàn tiền."
+GOODWILL_REASON = "Hoàn tiền thiện chí"
 
 
 class AdminPaymentsPage(BasePage):
@@ -40,14 +42,15 @@ class AdminPaymentsPage(BasePage):
         self.page.get_by_label(ID_FIELD, exact=True).fill(order_id)
         self.look_up_button.click()
 
-    def refund(self, amount: int, reason: str) -> None:
+    def refund(self, goods: int, reason: str) -> None:
         opener = self.page.get_by_role("button", name=REFUND, exact=True)
         expect(opener).to_be_visible(timeout=timeouts.NAVIGATION)
         self.wait_until_interactive(opener)
         opener.click()
-        self.page.get_by_label(AMOUNT_FIELD, exact=False).fill(str(amount))
+        self.page.get_by_label(GOODS_FIELD, exact=True).fill(str(goods))
         self.page.get_by_label(REASON_FIELD, exact=False).fill(reason)
         self.page.get_by_role("button", name=REFUND, exact=True).last.click()
         confirm = self.page.get_by_role("button", name=CONFIRM_REFUND, exact=True)
         confirm.click()
         expect(confirm).to_have_count(0, timeout=timeouts.NAVIGATION)
+        expect(self.page.get_by_text(ACCEPTED).first).to_be_visible(timeout=timeouts.NAVIGATION)

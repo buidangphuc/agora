@@ -10903,6 +10903,25 @@ features:
         - "edge/gateway/internal/edge/collector_contract_test.go::TestTrackAcceptsEveryBrowserBeaconWithEveryField"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: buyer.goodwill-refunds.goodwill-staff-cannot-answer-a-claim-that-nobody-asked-for
+    title: "Goodwill: Staff cannot answer a claim that nobody asked for"
+    persona: buyer
+    priority: P1
+    summary: "Goodwill: Staff cannot answer a claim that nobody asked for (change goodwill-refund)"
+    entry_route: "/account/orders"
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a row of kind REFUND_ONLY is shown to the buyer, the seller and staff"
+      - "Then each reads \"Hoàn tiền thiện chí\", and no app offers to approve or to reject it"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/ReturnRequestSection.test.tsx::names a goodwill refund and offers only its cash steps"
+    notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
+
   - id: frontend-ai-interaction-events.a-reply-with-product-cards-reports-shown-once
     title: "A reply with product cards reports shown once"
     persona: buyer

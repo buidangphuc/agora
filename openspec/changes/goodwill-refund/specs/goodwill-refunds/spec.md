@@ -74,7 +74,7 @@ A refund id SHALL have 1 to 64 characters of letters, digits, `.`, `_`, `:` and 
 
 - **WHEN** `order` answers `UNAVAILABLE` to a `CreateGoodwillRefund` through the gateway
 - **THEN** the gateway made one attempt and passes the error on
-- **VERIFIED BY**: `edge/gateway/internal/edge/write_once_test.go` `TestMoneyAndStockWritesAreForwardedOnce`
+- **VERIFIED BY**: `edge/gateway/internal/edge/write_once_test.go` `TestOnlyRepeatableReadsAreRetriedOnUnavailable`
 
 ### Requirement: A goodwill refund of a cash order is a claim on the cash
 

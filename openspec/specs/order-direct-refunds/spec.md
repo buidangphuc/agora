@@ -63,7 +63,7 @@ same sum. For an order that is cancelled or was never paid, `no_sale` SHALL be t
 - **WHEN** a seller opens an order with a direct refund of 200000
 - **THEN** a warning and the price summary name 200000
 - **AND** an order without a direct refund shows neither
-- **VERIFIED BY**: `apps/seller/src/features/seller/OrderDetailView.test.tsx` `shows a direct refund above the order and in the summary`, `apps/seller/src/features/seller/OrderDetailView.test.tsx` `shows no refund when nothing was refunded directly`
+- **VERIFIED BY**: `apps/seller/src/features/seller/OrderDetailView.test.tsx` `shows a goodwill refund above the order and in the summary`, `apps/seller/src/features/seller/OrderDetailView.test.tsx` `shows no refund when nothing was given back`
 
 #### Scenario: Direct refund: The refund reaches the seller, the buyer and the figures
 - **GIVEN** a paid order of 2 units of 300000

@@ -75,7 +75,6 @@ ORDER_SHIPMENT_TRACKING = "/platform.order.v1.OrderService/GetShipmentTracking"
 
 # platform.payment.v1
 PAYMENT_PROCESS_MOCK = "/platform.payment.v1.PaymentService/ProcessMockPayment"
-PAYMENT_REFUND = "/platform.payment.v1.PaymentService/RefundPayment"
 PAYMENT_WALLET = "/platform.payment.v1.PaymentService/GetSellerWallet"
 PAYMENT_PAYOUT_REQUEST = "/platform.payment.v1.PaymentService/RequestPayout"
 PAYMENT_PAYOUT_HISTORY = "/platform.payment.v1.PaymentService/ListPayoutHistory"
