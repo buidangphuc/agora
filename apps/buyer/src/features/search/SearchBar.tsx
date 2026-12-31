@@ -6,14 +6,14 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@fe-platform/ui/adapters/Button";
 
 const TRENDING_KEYWORDS = [
-  "iPhone 15 Pro Max",
-  "MacBook Pro M3",
-  "Tai Nghe Sony",
-  "Áo Khoác Yody",
-  "Nike Air Force 1",
-  "Son Black Rouge",
+  "Cua Đồng C15 Pro Max",
+  "Laptop 14 inch",
+  "Tai Nghe Chống Ồn",
+  "Áo Khoác Gió",
+  "Giày Chạy Bộ",
+  "Son Môi",
   "Robot Hút Bụi",
-  "Nồi Chiên Philips",
+  "Nồi Chiên Không Dầu",
 ];
 
 const SUGGEST_DEBOUNCE_MS = 200;

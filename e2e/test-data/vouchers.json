@@ -51,59 +51,59 @@
       "description": "Giảm 10k đơn từ 99k toàn sàn"
     },
     {
-      "code": "DMX50K",
+      "code": "BONMUA50K",
       "scope": "VOUCHER_SCOPE_SHOP",
-      "seller_user": "dien_may_xanh",
+      "seller_user": "dien_may_bon_mua",
       "discount_type": "DISCOUNT_TYPE_FIXED",
       "discount_value": 50000,
       "min_spend": 500000,
       "max_discount": 50000,
       "quota": 300,
-      "description": "Điện Máy Xanh: Giảm 50k cho đơn từ 500k"
+      "description": "Điện Máy Bốn Mùa: Giảm 50k cho đơn từ 500k"
     },
     {
-      "code": "COOLMATE15",
+      "code": "AOMOC15",
       "scope": "VOUCHER_SCOPE_SHOP",
-      "seller_user": "coolmate_official",
+      "seller_user": "ao_moc",
       "discount_type": "DISCOUNT_TYPE_PERCENT",
       "discount_value": 15,
       "min_spend": 250000,
       "max_discount": 50000,
       "quota": 500,
-      "description": "Coolmate: Giảm 15% tối đa 50k cho đơn từ 250k"
+      "description": "Áo Mộc: Giảm 15% tối đa 50k cho đơn từ 250k"
     },
     {
-      "code": "ANKER10",
+      "code": "DOMDOM10",
       "scope": "VOUCHER_SCOPE_SHOP",
-      "seller_user": "anker_flagship",
+      "seller_user": "sac_dom_dom",
       "discount_type": "DISCOUNT_TYPE_PERCENT",
       "discount_value": 10,
       "min_spend": 300000,
       "max_discount": 100000,
       "quota": 400,
-      "description": "Anker: Giảm 10% tối đa 100k cho đơn từ 300k"
+      "description": "Sạc Đom Đóm: Giảm 10% tối đa 100k cho đơn từ 300k"
     },
     {
-      "code": "LOCK30K",
+      "code": "NHAGAO30K",
       "scope": "VOUCHER_SCOPE_SHOP",
-      "seller_user": "locknlock_vietnam",
+      "seller_user": "bep_nha_gao",
       "discount_type": "DISCOUNT_TYPE_FIXED",
       "discount_value": 30000,
       "min_spend": 300000,
       "max_discount": 30000,
       "quota": 600,
-      "description": "Lock&Lock: Giảm 30k cho đơn gia dụng từ 300k"
+      "description": "Bếp Nhà Gạo: Giảm 30k cho đơn gia dụng từ 300k"
     },
     {
-      "code": "NIKE100K",
+      "code": "SAIBUOC100K",
       "scope": "VOUCHER_SCOPE_SHOP",
-      "seller_user": "nike_vietnam_store",
+      "seller_user": "giay_sai_buoc",
       "discount_type": "DISCOUNT_TYPE_FIXED",
       "discount_value": 100000,
       "min_spend": 1500000,
       "max_discount": 100000,
       "quota": 250,
-      "description": "Nike Vietnam: Giảm 100k cho đơn thể thao từ 1.5 triệu"
+      "description": "Giày Sải Bước: Giảm 100k cho đơn thể thao từ 1.5 triệu"
     }
   ]
 }
