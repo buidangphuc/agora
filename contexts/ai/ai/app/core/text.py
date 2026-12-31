@@ -5,6 +5,7 @@ from collections.abc import Collection, Iterable
 _TONES = "\u0300\u0301\u0303\u0309\u0323"
 _WORD = re.compile(r"[^\W_]+")
 _TYPED_WORD = re.compile(r"\d+|[^\W\d_]+")
+_CLAUSE_END = re.compile(r"(?:[^\w\s]|[\n\r])+")
 
 
 def strip_accents(text: str) -> str:
@@ -31,6 +32,10 @@ def _has_accents(text: str) -> bool:
 def _typed_words(text: str) -> list[str]:
     composed = unicodedata.normalize("NFC", text).lower()
     return _TYPED_WORD.findall(composed)
+
+
+def clauses(text: str) -> list[str]:
+    return _CLAUSE_END.split(unicodedata.normalize("NFC", text))
 
 
 def _typed_as(typed: str, wanted: str) -> bool:

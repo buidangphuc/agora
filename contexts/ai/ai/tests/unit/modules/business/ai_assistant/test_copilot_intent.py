@@ -1,3 +1,5 @@
+import unicodedata
+
 import pytest
 
 from app.core.redaction import RedactionPolicy
@@ -69,6 +71,7 @@ async def test_reply_follows_whole_phrases(message: str, expected: str):
         ("Dạ chưa, còn hàng ạ", True),
         ("Shop có không? Còn hàng ạ", True),
         ("Dạ không\ncòn hàng ạ", True),
+        (unicodedata.normalize("NFD", "Dạ shop còn hàng ạ"), True),
         ("Dạ không 😊 còn hàng ạ", True),
         ("Dạ không / còn hàng", True),
         ('Dạ không "còn hàng" ạ', True),

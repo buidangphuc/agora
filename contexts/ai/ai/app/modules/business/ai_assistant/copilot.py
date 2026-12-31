@@ -5,7 +5,7 @@ from typing import Final
 from loguru import logger
 
 from app.core.redaction import RedactionPolicy
-from app.core.text import has_typed_phrase, without_typed_phrases
+from app.core.text import clauses, has_typed_phrase, without_typed_phrases
 from app.modules.business.ai_assistant.adapters.listing import ListingFacts
 from app.modules.business.ai_assistant.copilot_llm import (
     COPILOT_PROMPT_VERSION,
@@ -61,6 +61,7 @@ _PHRASES: Final = (
             "chính hãng",
             "auth",
             "authentic",
+            "authen",
             "chất lượng",
             "bảo hành",
             "đổi trả",
@@ -187,9 +188,12 @@ def _stock_replies(facts: ListingFacts | None) -> list[str]:
 
 
 def copilot_intent(buyer_message: str) -> CopilotIntent:
-    message = without_typed_phrases(buyer_message, ("tính năng",))
+    parts = [
+        without_typed_phrases(clause, ("tính năng",))
+        for clause in clauses(buyer_message)
+    ]
     for intent, phrases in _PHRASES:
-        if has_typed_phrase(message, phrases):
+        if any(has_typed_phrase(part, phrases) for part in parts):
             return intent
     return CopilotIntent.GENERAL
 

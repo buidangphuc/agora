@@ -91,6 +91,23 @@ features:
         - "contexts/ai/ai/tests/unit/modules/business/ai_assistant/test_copilot_intent.py::test_reply_follows_whole_phrases"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: ai.copilot-phrase-stays-inside-one-clause
+    title: "Words on two sides of a comma are not one phrase"
+    persona: seller
+    priority: P2
+    summary: "Words on two sides of a comma are not one phrase (change copilot-phrases-share-preview)"
+    entry_route: "/chat/{thread_id}"
+    services: [ai]
+    acceptance:
+      - "When a seller calls ChatCopilot with a message whose comma parts two words of a stock phrase"
+      - "Then the drafts are the general ones, and a message with authen gets the drafts on quality"
+    tags: [chat, ai]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/business/ai_assistant/test_copilot_intent.py::test_reply_follows_whole_phrases"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: ai.copilot-refusal-clause-keeps-the-stock-claim
     title: "A refusal in one clause does not cancel a stock claim in the next"
     persona: seller

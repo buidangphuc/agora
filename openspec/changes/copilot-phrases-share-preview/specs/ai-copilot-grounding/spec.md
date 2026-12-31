@@ -6,11 +6,17 @@ The mock copilot SHALL derive one intent (shipping, stock, price, quality, size 
 message and SHALL NOT match a phrase inside another word. A word of the buyer
 message or of a draft typed without accents SHALL match the unaccented form of a phrase word, and a word typed with accents
 SHALL match only the same vowel marks. Digits written against letters SHALL count as separate words. The check that refuses
-a stock claim in a draft SHALL match whole phrases in the same way, inside one clause.
+a stock claim in a draft SHALL match whole phrases in the same way. Both the intent and the claim SHALL match inside one
+clause, and any mark, symbol or line break ends a clause.
 
 #### Scenario: A word inside another question does not pick the reply
 - **WHEN** a seller calls `ChatCopilot` with "Sản phẩm này có tính năng gì?", "Bên mình có sản phẩm nào khác?" or "Cho mình hỏi giá size L"
 - **THEN** the first two get the general drafts and the third the drafts on size, not those on stock or wholesale price
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/business/ai_assistant/test_copilot_intent.py` `test_reply_follows_whole_phrases`
+
+#### Scenario: Words on two sides of a comma are not one phrase
+- **WHEN** a seller calls `ChatCopilot` with "Mình muốn mua cho con, không biết màu nào hợp"
+- **THEN** the drafts are the general ones, while "hàng authen" gets the drafts on quality
 - **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/business/ai_assistant/test_copilot_intent.py` `test_reply_follows_whole_phrases`
 
 #### Scenario: Naming a product is not a stock claim
