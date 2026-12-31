@@ -57,8 +57,11 @@ func drawPricedCheckout(t *rapid.T, tb testing.TB) *pricedCheckout {
 			"PLAT":  {promotionv1.VoucherScope_VOUCHER_SCOPE_PLATFORM, "", rapid.Int64Range(1, 100).Draw(t, "platformPercent")},
 		}},
 	}
-	origin := rapid.SampledFrom([]identityv1.Province{identityv1.Province_PROVINCE_UNSPECIFIED, identityv1.Province_PROVINCE_HA_NOI, identityv1.Province_PROVINCE_HAI_PHONG, identityv1.Province_PROVINCE_DA_NANG})
+	origin := rapid.SampledFrom([]identityv1.Province{identityv1.Province_PROVINCE_HA_NOI, identityv1.Province_PROVINCE_HAI_PHONG, identityv1.Province_PROVINCE_DA_NANG})
 	c.origins = map[string]identityv1.Province{"sa": origin.Draw(t, "originA"), "sb": origin.Draw(t, "originB"), "sc": origin.Draw(t, "originC")}
+	if rapid.SampledFrom([]bool{false, false, false, false, false, false, false, false, false, true}).Draw(t, "unknown origin") {
+		c.origins[rapid.SampledFrom([]string{"sa", "sb", "sc"}).Draw(t, "seller without origin")] = identityv1.Province_PROVINCE_UNSPECIFIED
+	}
 	price := rapid.Int64Range(2, 400_000)
 	quantity := rapid.Int32Range(1, 4)
 	listings := map[string]*listingv1.Listing{}
