@@ -100,6 +100,26 @@ func TestAnUnreadableShippedEventIsDeadLettered(t *testing.T) {
 	}
 }
 
+func TestAHalfFilledShippedEventIsDeadLettered(t *testing.T) {
+	for name, drop := range map[string]func(*orderv1.OrderShipped){
+		"shop":          func(e *orderv1.OrderShipped) { e.ShopId = "" },
+		"from province": func(e *orderv1.OrderShipped) { e.FromProvince = 0 },
+		"to province":   func(e *orderv1.OrderShipped) { e.ToProvince = 0 },
+		"currency":      func(e *orderv1.OrderShipped) { e.Currency = "" },
+	} {
+		r := &recording{}
+		c := events.NewOrderConsumer(r, slog.New(slog.DiscardHandler))
+		ev := shipped()
+		drop(ev)
+		if err := c.Handle(context.Background(), record(t, shippedType, ev)); err == nil {
+			t.Errorf("without %s: %v", name, err)
+		}
+		if len(r.created) != 0 {
+			t.Errorf("without %s: created = %v", name, r.created)
+		}
+	}
+}
+
 func TestAnErasedUserReachesTheStore(t *testing.T) {
 	r := &recording{}
 	c := events.NewErasureConsumer(r)

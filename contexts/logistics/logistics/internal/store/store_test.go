@@ -253,7 +253,12 @@ func TestErasureHashesTheUserEverywhere(t *testing.T) {
 	s, pool := open(t)
 	ctx := context.Background()
 	p := create(t, s)
-	for _, user := range []string{p.BuyerID, p.SellerID, p.BuyerID} {
+	move := command(p.Code, parcel.PickedUp, 1)
+	move.ActorID = "staff-to-erase"
+	if _, err := s.Move(ctx, move); err != nil {
+		t.Fatal(err)
+	}
+	for _, user := range []string{p.BuyerID, p.SellerID, p.BuyerID, move.ActorID} {
 		if err := s.Erase(ctx, "erase-"+user, user); err != nil {
 			t.Fatal(err)
 		}
@@ -271,6 +276,13 @@ func TestErasureHashesTheUserEverywhere(t *testing.T) {
 	}
 	if count(t, pool, "parcels WHERE buyer_id = $1 OR seller_id = $2", p.BuyerID, p.SellerID) != 0 {
 		t.Fatal("an erased id is left")
+	}
+	if count(t, pool, "parcel_events WHERE actor_id = $1", move.ActorID) != 0 {
+		t.Fatal("the id of an erased actor is left")
+	}
+	_, history, err := s.Get(ctx, p.Code)
+	if err != nil || len(history) != 2 || len(history[1].ActorID) != 64 {
+		t.Fatalf("history = %+v, %v", history, err)
 	}
 	if err := s.Purge(ctx, time.Now().Add(time.Hour)); err != nil {
 		t.Fatal(err)

@@ -130,7 +130,8 @@ func TestAMoveIsAuditedAndAnswersTheParcel(t *testing.T) {
 		t.Fatalf("audit = %v", f.audit.events)
 	}
 	ev := f.audit.events[0]
-	if ev.ActorID != "admin-1" || ev.Action != auditx.ActionParcelMove || ev.TargetType != auditx.TargetParcel || ev.TargetID != p.Code || ev.Metadata["to_state"] != "picked_up" {
+	if ev.ActorID != "admin-1" || ev.Action != auditx.ActionParcelMove || ev.TargetType != auditx.TargetParcel || ev.TargetID != p.Code || ev.Metadata["to_state"] != "picked_up" ||
+		ev.Metadata["expected_version"] != "1" || ev.Metadata["request_key"] != req.RequestKey {
 		t.Fatalf("audit event = %+v", ev)
 	}
 	for _, v := range ev.Metadata {
