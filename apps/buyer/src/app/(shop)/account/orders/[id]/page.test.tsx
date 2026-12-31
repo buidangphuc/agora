@@ -10,7 +10,7 @@ import { makeOrder } from "@/features/order/domain/orderFixtures";
 import {
   getOrderResult,
   getSagaState,
-  getShipmentTracking,
+  getTracking,
   listOrderReturns,
 } from "@/lib/gateway/orders";
 import { getPrincipal } from "@/lib/gateway/session";
@@ -25,7 +25,7 @@ import BuyerOrderDetailPage from "./page";
 
 vi.mock("@/lib/gateway/orders", () => ({
   getOrderResult: vi.fn(),
-  getShipmentTracking: vi.fn(),
+  getTracking: vi.fn(),
   getSagaState: vi.fn(),
   listOrderReturns: vi.fn(),
 }));
@@ -135,7 +135,7 @@ describe("/account/orders/[id] page", () => {
     ).toHaveAttribute("href", "/account/orders");
     expect(screen.queryByText("Áo thun")).toBeNull();
     expect(screen.queryByText("An")).toBeNull();
-    expect(getShipmentTracking).not.toHaveBeenCalled();
+    expect(getTracking).not.toHaveBeenCalled();
     expect(getSagaState).not.toHaveBeenCalled();
   });
 

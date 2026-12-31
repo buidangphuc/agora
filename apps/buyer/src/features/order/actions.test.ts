@@ -548,3 +548,17 @@ describe("confirmReceiptAction", () => {
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 });
+
+describe("confirm before delivery", () => {
+  it("a confirm before delivery is not read as completed", async () => {
+    vi.mocked(confirmReceipt).mockRejectedValue(
+      refusal("ORDER_NOT_DELIVERED", Code.FailedPrecondition),
+    );
+    await expect(confirmReceiptAction("o1")).resolves.toEqual({
+      ok: false,
+      error:
+        "Đơn hàng chưa được giao đến bạn. Hãy thử lại sau khi nhận được hàng.",
+    });
+    expect(revalidatePath).toHaveBeenCalledWith("/account/orders/o1");
+  });
+});

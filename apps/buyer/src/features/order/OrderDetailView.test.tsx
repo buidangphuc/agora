@@ -8,6 +8,7 @@ import {
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { components } from "@fe-platform/tokens";
+import { buyerCancelText } from "@fe-platform/contract/views/cancelReasons";
 import { violations } from "@fe-platform/ui/testing/axe";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import React from "react";
@@ -26,6 +27,7 @@ vi.mock("./actions", () => ({
   confirmReceiptAction: vi.fn(),
 }));
 vi.mock("@/features/review/ReviewModal", () => ({ ReviewModal: () => null }));
+const DELIVERED = "2026-10-16T00:00:00.000Z";
 const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn() };
 vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => toast,
@@ -241,20 +243,59 @@ describe("OrderDetailView markup", () => {
 });
 
 describe("orderSteps", () => {
+  const statuses = (order: ReturnType<typeof makeOrder>) =>
+    orderSteps(order).map((s) => s.status);
+  const titles = (order: ReturnType<typeof makeOrder>) =>
+    orderSteps(order).map((s) => s.title);
+
   it("marks steps before the current one complete", () => {
-    expect(orderSteps(OrderStatus.SHIPPED).map((s) => s.status)).toEqual([
-      "complete",
+    expect(statuses(makeOrder("o1", OrderStatus.SHIPPED))).toEqual([
       "complete",
       "complete",
       "current",
+      "upcoming",
       "upcoming",
     ]);
   });
 
   it("marks every step complete when the order is completed", () => {
     expect(
-      orderSteps(OrderStatus.COMPLETED).every((s) => s.status === "complete"),
+      statuses(makeOrder("o1", OrderStatus.COMPLETED)).every(
+        (s) => s === "complete",
+      ),
     ).toBe(true);
+  });
+
+  it("a cash order on the road is not paid", () => {
+    const order = makeOrder("o1", OrderStatus.SHIPPED);
+    expect(titles(order)).toEqual([
+      "Đã đặt hàng",
+      "Đóng gói",
+      "Đang vận chuyển",
+      "Đã giao",
+      "Đã thanh toán",
+    ]);
+    expect(statuses(order)[4]).toBe("upcoming");
+  });
+
+  it("a delivered order is delivered before it is completed", () => {
+    const online = makeOrder("o1", OrderStatus.SHIPPED, {
+      paymentMethod: PaymentMethod.MOCK_MOMO,
+      paidAt: "24/12/2026 09:00",
+      deliveredAt: DELIVERED,
+    });
+    expect(titles(online)).toEqual([
+      "Đã đặt hàng",
+      "Đã thanh toán",
+      "Đóng gói",
+      "Đang vận chuyển",
+      "Đã giao",
+    ]);
+    expect(statuses(online).every((s) => s === "complete")).toBe(true);
+    const cash = makeOrder("o1", OrderStatus.SHIPPED, {
+      deliveredAt: DELIVERED,
+    });
+    expect(statuses(cash).every((s) => s === "complete")).toBe(true);
   });
 });
 
@@ -288,8 +329,45 @@ describe("OrderDetailView lifecycle", () => {
     }
   });
 
-  it("Order lifecycle: a shipped order offers receipt and return instead of cancel - shipped offers receipt and return", () => {
+  it("a shipped order offers receipt and return only after delivery", () => {
     render(view(makeOrder("o1", OrderStatus.SHIPPED)));
+    expect(
+      screen.queryByRole("button", { name: "Đã nhận được hàng" }),
+    ).toBeNull();
+    expect(
+      screen.queryAllByRole("button", { name: "Yêu cầu trả hàng" }),
+    ).toHaveLength(0);
+  });
+
+  it("the badge reads Đã giao after delivery", () => {
+    render(
+      view(
+        makeOrder("o1", OrderStatus.SHIPPED, { deliveredAt: DELIVERED }),
+      ),
+    );
+    expect(screen.getByTestId("order-status")).toHaveTextContent("Đã giao");
+  });
+
+  it("a lost parcel does not say that stock went back", () => {
+    render(
+      view(
+        makeOrder("o1", OrderStatus.CANCELLED, {
+          cancelReason: CancelReason.PARCEL_LOST,
+        }),
+      ),
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      buyerCancelText(CancelReason.PARCEL_LOST, "vi"),
+    );
+    expect(screen.queryByText(/Tồn kho/)).toBeNull();
+  });
+
+  it("Order lifecycle: a shipped order offers receipt and return instead of cancel - shipped offers receipt and return", () => {
+    render(
+      view(
+        makeOrder("o1", OrderStatus.SHIPPED, { deliveredAt: DELIVERED }),
+      ),
+    );
     expect(screen.queryByRole("button", { name: "Hủy đơn" })).toBeNull();
     expect(
       screen.getAllByRole("button", { name: "Yêu cầu trả hàng" }).length,
@@ -424,7 +502,10 @@ describe("OrderDetailView lifecycle", () => {
   it("offers no return on a shipped order given back in full", () => {
     render(
       view(
-        makeOrder("o1", OrderStatus.SHIPPED, { directRefundedAmount: 120000 }),
+        makeOrder("o1", OrderStatus.SHIPPED, {
+          directRefundedAmount: 120000,
+          deliveredAt: DELIVERED,
+        }),
       ),
     );
     expect(
@@ -439,7 +520,11 @@ describe("OrderDetailView lifecycle", () => {
   });
 
   it("Order lifecycle: a return is offered for shipped orders and inside the window - return action and window text inside the window", () => {
-    const first = render(view(makeOrder("o1", OrderStatus.SHIPPED)));
+    const first = render(
+      view(
+        makeOrder("o1", OrderStatus.SHIPPED, { deliveredAt: DELIVERED }),
+      ),
+    );
     expect(
       screen.getAllByRole("button", { name: "Yêu cầu trả hàng" }).length,
     ).toBeGreaterThan(0);
@@ -516,7 +601,9 @@ describe("OrderDetailView lifecycle", () => {
           ]}
         >
           <OrderDetailView
-            order={makeOrder("o1", OrderStatus.SHIPPED)}
+            order={makeOrder("o1", OrderStatus.SHIPPED, {
+              deliveredAt: DELIVERED,
+            })}
             timeline={<div>timeline</div>}
           />
         </ReturnStateProvider>,

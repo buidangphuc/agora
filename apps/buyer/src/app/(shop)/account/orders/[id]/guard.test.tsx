@@ -9,7 +9,7 @@ import BuyerOrderDetailPage from "./page";
 
 vi.mock("@/lib/gateway/orders", () => ({
   getOrderResult: vi.fn(),
-  getShipmentTracking: vi.fn(),
+  getTracking: vi.fn(),
   getSagaState: vi.fn(),
   listOrderReturns: vi.fn(),
 }));
