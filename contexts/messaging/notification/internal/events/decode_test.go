@@ -17,19 +17,23 @@ func TestIgnoredAndBrokenRecordsOpenNoTransaction(t *testing.T) {
 	}{
 		"listing": {
 			func(p events.TxBeginner) consume.Handler { return events.NewListingHandler(p, defaultThreshold, nil) },
-			[]string{listingChangedType, listingStockChangedType}, []string{chatMessageType, orderShippedType},
+			[]string{listingChangedType, listingStockChangedType},
+			[]string{chatMessageType, orderShippedType},
 		},
 		"chat": {
 			func(p events.TxBeginner) consume.Handler { return events.NewChatHandler(p, nil, nil) },
-			[]string{chatMessageType}, []string{listingChangedType, orderShippedType},
+			[]string{chatMessageType},
+			[]string{listingChangedType, orderShippedType},
 		},
 		"order": {
 			func(p events.TxBeginner) consume.Handler { return events.NewOrderHandler(p, nil) },
-			[]string{orderShippedType, orderPlacedType, orderPaidType}, []string{listingChangedType, chatMessageType},
+			[]string{orderShippedType, orderPlacedType, orderPaidType},
+			[]string{listingChangedType, chatMessageType},
 		},
 		"parcel": {
 			func(p events.TxBeginner) consume.Handler { return events.NewParcelHandler(p, nil) },
-			[]string{parcelMovedType}, []string{orderShippedType},
+			[]string{parcelMovedType},
+			[]string{orderShippedType},
 		},
 	} {
 		settle := func(t *testing.T, raw []byte) error {

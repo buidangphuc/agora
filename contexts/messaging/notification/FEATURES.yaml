@@ -504,6 +504,23 @@ features:
         - "contexts/messaging/notification/internal/events/listing_test.go::TestPriceDropDetectedAfterRestart"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: notification.a-price-drop-after-a-restart-is-still-detected
+    title: "A price drop after a restart is still detected"
+    persona: buyer
+    priority: P1
+    summary: "A price drop after a restart is still detected (change parcel-notices)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When a listing was seen at 2,000,000, the service restarts and the price drops to 500,000"
+      - "Then the subscribed user receives one price-drop notification"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/listing_test.go::TestPriceDropDetectedAfterRestart"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: notification.chat-outbox-delivery
     title: A chat message sent while Kafka is down is delivered later
     persona: buyer
