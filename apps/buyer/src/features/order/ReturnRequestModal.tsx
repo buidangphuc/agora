@@ -4,6 +4,7 @@ import { useAsyncAction } from "@fe-platform/ui";
 import React, { useState } from "react";
 
 import type { ViewOrderReturn } from "@/lib/gateway/orders";
+import { ReturnReason } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { FormItem } from "@fe-platform/ui/adapters/FormItem";
 import { Input } from "@fe-platform/ui/adapters/Input";
@@ -14,10 +15,26 @@ import { createReturnRequestAction } from "./actions";
 import { refundPartsText, splitRefund } from "./domain/refundParts";
 
 export const RETURN_REASONS = [
-  { value: "changed_mind", label: "Tôi đổi ý, không muốn nhận hàng nữa" },
-  { value: "defective", label: "Sản phẩm bị lỗi / hư hỏng" },
-  { value: "wrong_item", label: "Giao sai sản phẩm hoặc phân loại" },
-  { value: "other", label: "Lý do khác" },
+  {
+    value: "changed_mind",
+    label: "Tôi đổi ý, không muốn nhận hàng nữa",
+    code: ReturnReason.CHANGED_MIND,
+  },
+  {
+    value: "defective",
+    label: "Sản phẩm bị lỗi / hư hỏng",
+    code: ReturnReason.DEFECTIVE,
+  },
+  {
+    value: "wrong_item",
+    label: "Giao sai sản phẩm hoặc phân loại",
+    code: ReturnReason.WRONG_ITEM,
+  },
+  {
+    value: "other",
+    label: "Lý do khác",
+    code: ReturnReason.OTHER,
+  },
 ];
 
 const textareaClass =
@@ -87,13 +104,12 @@ export function ReturnRequestModal({
     setErrors(found);
     if (Object.keys(found).length > 0) return;
 
+    const chosen = RETURN_REASONS.find((r) => r.value === reasonKey);
     const reason =
-      reasonKey === "other"
-        ? detail.trim()
-        : (RETURN_REASONS.find((r) => r.value === reasonKey)?.label ??
-          reasonKey);
+      reasonKey === "other" ? detail.trim() : (chosen?.label ?? reasonKey);
+    const code = chosen?.code ?? ReturnReason.UNSPECIFIED;
     void run(async () => {
-      const res = await createReturnRequestAction(orderId, reason, value);
+      const res = await createReturnRequestAction(orderId, reason, value, code);
       if (res.ok && res.data) {
         toast.success("Đã gửi yêu cầu trả hàng / hoàn tiền.");
         onCreated(res.data);

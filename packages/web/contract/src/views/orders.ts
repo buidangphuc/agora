@@ -309,6 +309,6 @@ export function mapReturn(r: OrderReturn): ViewOrderReturn {
     xuPart: Number(r.xuPart) || 0,
     voucherPart: Number(r.voucherPart) || 0,
     valuedAt: isoTs(r.valuedAt),
-    moneyState: r.moneyState,
+    moneyState: r.moneyState ?? UndoMoneyState.UNSPECIFIED,
   };
 }

@@ -17,8 +17,7 @@ const returnTone: Partial<Record<ReturnStatus, TagColor>> = {
   [ReturnStatus.PENDING]: "warning",
   [ReturnStatus.APPROVED]: "info",
   [ReturnStatus.REJECTED]: "danger",
-  [ReturnStatus.REFUNDED]: "success",
-  [ReturnStatus.SETTLED_OUTSIDE]: "success",
+  [ReturnStatus.REFUND_DECIDED]: "success",
 };
 
 export type OrderStatusBadgeProps = (

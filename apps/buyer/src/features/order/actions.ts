@@ -16,11 +16,13 @@ import {
   type ViewOrder,
   type ViewOrderReturn,
   cancelOrder,
+  confirmCashReceived,
   confirmReceipt,
   createOrder,
   createReturnRequest,
 } from "@/lib/gateway/orders";
 import { orderErrorReason } from "@fe-platform/contract/order-errors";
+import type { ReturnReason } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { findCancelReason } from "./domain/cancelReasons";
 import { UNAVAILABLE_RETRY_MESSAGE } from "./domain/shippingCopy";
@@ -183,6 +185,7 @@ export async function createReturnRequestAction(
   orderId: string,
   reason: string,
   refundAmount: number,
+  reasonCode: ReturnReason,
 ): Promise<ActionResult<ViewOrderReturn>> {
   if (!reason.trim()) {
     return fail("Vui lòng nhập lý do trả hàng.");
@@ -195,10 +198,27 @@ export async function createReturnRequestAction(
       orderId,
       reason.trim(),
       refundAmount,
+      reasonCode,
     );
     revalidateBuyerOrder(orderId);
     return ok(returnRequest);
   } catch (err: unknown) {
     return fail(buyerOrderError(err));
+  }
+}
+
+export async function confirmCashReceivedAction(
+  orderId: string,
+  returnId: string,
+): Promise<ActionResult<ViewOrderReturn>> {
+  try {
+    return ok(await confirmCashReceived(returnId));
+  } catch (err: unknown) {
+    if (err instanceof ConnectError && err.code === Code.PermissionDenied) {
+      return fail("Bạn không có quyền thực hiện thao tác này.");
+    }
+    return fail(buyerOrderError(err));
+  } finally {
+    revalidateBuyerOrder(orderId);
   }
 }

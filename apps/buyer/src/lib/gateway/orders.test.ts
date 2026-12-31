@@ -356,7 +356,7 @@ describe("orders gateway wrapper", () => {
         reason: "hỏng",
         refundAmount: 200000,
         status: ReturnStatus.REFUND_DECIDED,
-        statusText: "Đã hoàn tiền",
+        statusText: "Đã chấp nhận hoàn tiền",
         canEscalate: false,
         autoRefundAt: "",
         cashPart: 0,
