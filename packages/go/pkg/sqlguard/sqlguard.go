@@ -15,8 +15,10 @@ import (
 )
 
 const (
-	column   = `\b\w*(?:status|state|kind|type|source|scope|reason|method)\w*(?:\s*::\s*\w+)?`
-	coalesce = `(?:\bcoalesce\s*\(\s*(?:\w+\.)?` + column + `\s*,\s*(?:'[^']*'|\$[0-9]+)\s*\)|` + column + `)`
+	column   = `(?:\b\w*(?:status|state|kind|type|source|scope|reason|method)\w*|\b(?:\w*_)?(?:verdict|mode)\b)(?:\s*::\s*\w+)?`
+	jsonText = `\bjson_extract_string\s*\(\s*[\w.]+\s*,\s*'\$\.\w+'\s*\)`
+	coalesce = `(?:\bcoalesce\s*\(\s*(?:\w+\.)?` + column + `\s*,\s*(?:'[^']*'|\$[0-9]+)\s*\)|` + column + `|` + jsonText + `)`
+	reversed = `'[a-z0-9_][^']*'\s*(?:=|<>|!=)\s*(?:any|all|some)\s*\(\s*(?:\w+\.)?[a-z_]\w*`
 	value    = `(?:'\{?"?[a-z0-9_][^']*'|[0-9]+)`
 	earlier  = `(?:(?:\$[0-9]+(?:::\w+)?|''|[a-z_][\w.]*)\s*,\s*)*`
 	operator = `(?:\s*(?:=|<>|!=|<=|>=|<|>)|\s+(?:not\s+)?in\b|\s+is\s+(?:not\s+)?distinct\s+from\b)`
@@ -25,7 +27,8 @@ const (
 
 var typed = regexp.MustCompile(`(?i)(?:` +
 	`\bcase\s+(?:coalesce\s*\(\s*)?(?:\w+\.)?` + column + `(?:\s*,\s*'[^']*'\s*\))?\s+when\s+` + value +
-	`|` + coalesce + operator + list + value + `)`)
+	`|` + coalesce + operator + list + value +
+	`|` + reversed + `)`)
 
 // Allow is one finding that stays, named by its file under the checked directory and its text.
 type Allow struct {
