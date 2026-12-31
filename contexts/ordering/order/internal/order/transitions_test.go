@@ -69,7 +69,7 @@ func TestUpdateOrderStatus_EveryPairForTheSeller(t *testing.T) {
 				t.Fatal(err)
 			}
 			svc := newSvc(t, orders, nil, nil, nil, nil, nil, nil)
-			_, err := svc.UpdateOrderStatus(ctx, "o", order.ActorSeller, to, "")
+			_, err := svc.UpdateOrderStatus(ctx, "o", order.ActorSeller, to)
 			sellerMayRequest := to != store.OrderStatusCancelled && len(order.AllowedFrom(to, order.ActorSeller)) > 0
 			switch {
 			case !sellerMayRequest:
@@ -128,7 +128,7 @@ func TestUpdateOrderStatus_BuyerCannotComplete(t *testing.T) {
 		t.Fatal(err)
 	}
 	svc := newSvc(t, orders, nil, nil, nil, nil, nil, nil)
-	_, err := svc.UpdateOrderStatus(ctx, "o", order.ActorBuyer, store.OrderStatusCompleted, "")
+	_, err := svc.UpdateOrderStatus(ctx, "o", order.ActorBuyer, store.OrderStatusCompleted)
 	if !errors.Is(err, order.ErrActorForbidden) {
 		t.Errorf("want ErrActorForbidden, got %v", err)
 	}

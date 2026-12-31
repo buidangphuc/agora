@@ -360,7 +360,7 @@ func TestShippingRacesTheBanWithOneWinner(t *testing.T) {
 		wg.Go(func() {
 			<-start
 			time.Sleep(time.Duration(round%2) * raceStep)
-			_, shipErr = r.svc.CreateShipment(context.Background(), id, "SPX", "")
+			_, shipErr = r.svc.CreateShipment(context.Background(), id)
 		})
 		wg.Go(func() { <-start; cancelled, banErr = r.svc.CancelBannedSellerOrders(context.Background()) })
 		close(start)

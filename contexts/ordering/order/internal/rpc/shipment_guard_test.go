@@ -6,7 +6,9 @@ import (
 
 	"google.golang.org/grpc/codes"
 
+	"github.com/buidangphuc/agora/contexts/ordering/order/internal/order"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
+	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store/fake"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
@@ -104,4 +106,21 @@ func TestATypedCodeIsRefused(t *testing.T) {
 			t.Fatal(err)
 		}
 	})
+}
+
+func TestFiveTakenCodesAnswerInternal(t *testing.T) {
+	ships := fake.NewInMemoryShipmentRepository()
+	orders := fake.NewInMemoryOrderRepositoryWith(ships)
+	if _, err := orders.CreateOrder(context.Background(), sendable(store.Order{ID: "ord_p", BuyerID: "buyer_1", SellerID: "sa", Status: store.OrderStatusPaid})); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ships.CreateShipment(context.Background(), store.Shipment{OrderID: "ord_other", TrackingCode: "CC0000000422"}); err != nil {
+		t.Fatal(err)
+	}
+	svc := newSvc(t, orders, nil, nil, ships, nil, nil, nil, order.WithParcelCodes(func() (string, error) { return "CC0000000422", nil }))
+	h := newHandler(t, svc, nil, nil, withAudit(&fakeAudit{}))
+
+	_, err := h.CreateShipment(sellerUser(), &orderv1.CreateShipmentRequest{OrderId: "ord_p"})
+
+	wantCode(t, err, codes.Internal)
 }

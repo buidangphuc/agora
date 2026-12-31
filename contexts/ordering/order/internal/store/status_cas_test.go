@@ -134,9 +134,9 @@ func TestUpdateOrderStatusFrom_Postgres(t *testing.T) {
 	}
 }
 
-func shippedRow(s store.Shipment) (outbox.Row, error) {
+func shippedRow(o store.Order, _ string) (outbox.Row, error) {
 	return outbox.Row{
-		EventID: "shipped-" + s.ID, AggregateType: "Order", AggregateID: s.OrderID,
+		EventID: "shipped-" + o.ID, AggregateType: "Order", AggregateID: o.ID,
 		EventType: "platform.order.v1.OrderShipped", Payload: []byte("env"),
 	}, nil
 }

@@ -36,7 +36,7 @@ func TestTheHandOverMatchesTheGoldenFile(t *testing.T) {
 		"order_shipped_paid": {paid, "CC0000000422"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			row, err := events.BuildHandedOverOutboxRow(c.order, c.code)
+			row, err := events.BuildShippedOutboxRow(c.order, c.code)
 			if err != nil {
 				t.Fatal(err)
 			}

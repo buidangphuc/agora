@@ -340,3 +340,15 @@ func TestServiceFlashClientReadNotWrapped(t *testing.T) {
 	}
 	assertPrincipal(t, "GetActiveFlashSale", w.seen.get("GetActiveFlashSale"), "u-7", "user", "listing.read")
 }
+
+func TestAHandOverReadsTheListingAsTheService(t *testing.T) {
+	w := wire(t)
+	if _, err := w.stock.GetListing(AsListingReader(buyerCtx()), &listingv1.GetListingRequest{}); err != nil {
+		t.Fatal(err)
+	}
+	md := w.seen.get("GetListing")
+	assertPrincipal(t, "GetListing", md, "service-order", "service", "listing.read")
+	if v := md.Get("authorization"); len(v) != 0 {
+		t.Fatalf("authorization forwarded: %v", v)
+	}
+}

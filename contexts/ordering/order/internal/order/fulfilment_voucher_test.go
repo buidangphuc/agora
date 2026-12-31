@@ -191,7 +191,7 @@ func TestSellerCompletionCommitsCODVoucher(t *testing.T) {
 	r := newSettleRig(t)
 	o := r.place(t, store.OrderStatusShipped, store.CodPaymentMethod)
 
-	if _, err := r.svc.UpdateOrderStatus(context.Background(), o.ID, order.ActorSeller, store.OrderStatusCompleted, ""); err != nil {
+	if _, err := r.svc.UpdateOrderStatus(context.Background(), o.ID, order.ActorSeller, store.OrderStatusCompleted); err != nil {
 		t.Fatal(err)
 	}
 	if commits := r.promo.commits(); len(commits) != 1 || commits[0] != o.ID {
