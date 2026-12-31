@@ -20,7 +20,7 @@
 
 ## Impact
 
-`contracts` (additions and deprecations only), `packages/go/pkg/sqlguard`, `analytics`. No stored row, event payload, metric value or
+`contracts` (additions and deprecations only), `packages/go/pkg/sqlguard`, `analytics`, `gateway`, `engagement`, `chat`, `eval`. No stored row, event payload, metric value or
 migration changes. `analytics` is released together with `gateway`, which sends the new event fields.
 
 ## Non-goals
