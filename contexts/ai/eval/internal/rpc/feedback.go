@@ -13,6 +13,7 @@ import (
 
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 
+	"github.com/buidangphuc/agora/contexts/ai/eval/internal/code"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/store"
 	evalv1 "github.com/buidangphuc/agora/packages/go/gen/platform/eval/v1"
 )
@@ -89,9 +90,9 @@ SELECT COALESCE((SELECT trace_id FROM eval_trace_snapshots WHERE request_id = $1
 	if !granted {
 		return &evalv1.RecordAssistantFeedbackResponse{}, nil
 	}
-	verdict := "fail"
+	verdict := code.VerdictFail
 	if req.GetHelpful() {
-		verdict = "pass"
+		verdict = code.VerdictPass
 	}
 	if traceID == "" {
 		st := store.New(s.pool)

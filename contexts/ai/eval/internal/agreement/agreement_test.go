@@ -7,15 +7,16 @@ import (
 	"time"
 
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/agreement"
+	"github.com/buidangphuc/agora/contexts/ai/eval/internal/code"
 )
 
 var day1 = time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
 
-func lab(source, verdict string, w float64) agreement.Label {
+func lab(source code.LabelSource, verdict code.Verdict, w float64) agreement.Label {
 	return agreement.Label{Source: source, Verdict: verdict, Weight: w}
 }
 
-func item(judge, jv string, at time.Time, ls ...agreement.Label) agreement.Item {
+func item(judge string, jv code.Verdict, at time.Time, ls ...agreement.Label) agreement.Item {
 	return agreement.Item{Judge: judge, Verdict: jv, TraceTime: at, Labels: ls}
 }
 
@@ -42,7 +43,7 @@ func near(t *testing.T, name string, got *float64, want float64) {
 
 func TestPrecisionAndRecall_EJ01(t *testing.T) {
 	var items []agreement.Item
-	add := func(n int, jv, hv string) {
+	add := func(n int, jv, hv code.Verdict) {
 		for i := 0; i < n; i++ {
 			items = append(items, item("relevance", jv, day1, lab("batch", hv, 1)))
 		}
@@ -62,7 +63,7 @@ func TestPrecisionAndRecall_EJ01(t *testing.T) {
 func TestWeightedConsensus_EJ02(t *testing.T) {
 	var weighted, withZero []agreement.Item
 	for i := 0; i < 6; i++ {
-		jv, hv := "fail", "fail"
+		jv, hv := code.VerdictFail, code.VerdictFail
 		if i%3 == 0 {
 			jv = "pass"
 		}
@@ -70,7 +71,7 @@ func TestWeightedConsensus_EJ02(t *testing.T) {
 			hv = "pass"
 		}
 		weighted = append(weighted, item("safety_scope", jv, day1, lab("batch", hv, 1)))
-		withZero = append(withZero, item("safety_scope", jv, day1, lab("batch", hv, 1), lab("batch", map[string]string{"pass": "fail", "fail": "pass"}[hv], 0)))
+		withZero = append(withZero, item("safety_scope", jv, day1, lab("batch", hv, 1), lab("batch", map[code.Verdict]code.Verdict{"pass": "fail", "fail": "pass"}[hv], 0)))
 	}
 	a := find(t, agreement.Compute(weighted), "safety_scope", "2026-12-01")
 	b := find(t, agreement.Compute(withZero), "safety_scope", "2026-12-01")

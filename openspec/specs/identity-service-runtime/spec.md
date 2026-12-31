@@ -31,7 +31,7 @@ Defines how `identity` starts, loads its settings, refuses unsafe ones, applies 
 
 ### Requirement: Authorization and errors go through the SDK
 
-Every handler SHALL read the caller with the SDK `auth` package, and SHALL authorize before it validates input. `Login`, `Register` and `RefreshSession` SHALL need no principal. `SessionService`, `AddressService` and the self-service `AuthService` RPCs SHALL need an authenticated user principal. `AccountAdminService` SHALL need, per RPC, a user principal with the staff permission `user.view` (`ListUsers`) or `user.set_status` (`SetUserStatus`), `staff.manage` (`CreateLabeler`) or `insight.view` (`GetAccountStats`). `GetPublicProfiles` SHALL need a service principal holding `identity.read`. A missing or anonymous principal SHALL return `Unauthenticated`; a wrong principal type or a missing scope SHALL return `PermissionDenied`. Errors SHALL leave through one `grpcx.ErrorTable`: a cancelled request SHALL return `Canceled`, a timed-out request `DeadlineExceeded`, an unmapped unique violation (`23505`) `AlreadyExists`, and any other unmapped error `Internal` with the message `internal error` and no driver text. The explicit messages `tài khoản bị khóa`, `phone number already registered`, `invalid credentials` and the generic refresh message SHALL be unchanged.
+Every handler SHALL read the caller with the SDK `auth` package, and SHALL authorize before it validates input. `Login`, `Register` and `RefreshSession` SHALL need no principal. `SessionService`, `AddressService` and the self-service `AuthService` RPCs SHALL need an authenticated user principal. `AccountAdminService` SHALL need, per RPC, a user principal with the staff permission `user.view` (`ListUsers`) or `user.set_status` (`SetUserStatus`), `staff.manage` (`CreateLabeler`) or `insight.view` (`GetAccountStats`). `GetPublicProfiles` SHALL need a service principal holding `identity.read`. A missing or anonymous principal SHALL return `Unauthenticated`; a wrong principal type or a missing scope SHALL return `PermissionDenied`. Errors SHALL leave through one `grpcx.ErrorTable`: a cancelled request SHALL return `Canceled`, a timed-out request `DeadlineExceeded`, an unmapped unique violation (`23505`) `AlreadyExists`, and any other unmapped error `Internal` with the message `internal error` and no driver text. The explicit messages `account locked`, `phone number already registered`, `invalid credentials` and the generic refresh message SHALL be unchanged.
 
 #### Scenario: Public RPCs need no principal
 - **WHEN** `Register`, `Login` and `RefreshSession` are called over the wire with no principal metadata
@@ -85,7 +85,7 @@ Every handler SHALL read the caller with the SDK `auth` package, and SHALL autho
 
 #### Scenario: Locked accounts keep their message
 - **WHEN** a banned user logs in with the correct password
-- **THEN** the call returns `PermissionDenied` with the message `tài khoản bị khóa`
+- **THEN** the call returns `PermissionDenied` with the message `account locked`
 - **VERIFIED BY**: `identity` `internal/rpc` `TestLoginBannedKeepsLockedMessage`
 
 ### Requirement: Identity events go through the SDK outbox

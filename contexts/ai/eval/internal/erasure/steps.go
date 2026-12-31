@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/buidangphuc/agora/contexts/ai/eval/internal/code"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/store"
 )
 
@@ -108,7 +109,7 @@ func (r *erasureTx) collectTraces(ctx context.Context) error {
 		UNION SELECT s.trace_id FROM eval_trace_snapshots s
 		JOIN (SELECT request_id FROM eval_buyer_feedback WHERE user_hmac = $1
 		      UNION SELECT request_id FROM eval_behaviour WHERE user_hmac = $1) r ON r.request_id = s.request_id
-		UNION SELECT trace_id FROM eval_labels WHERE source = 'buyer_thumb' AND labeler_id = $2`, r.userHMAC, r.user)
+		UNION SELECT trace_id FROM eval_labels WHERE source = $3 AND labeler_id = $2`, r.userHMAC, r.user, code.SourceBuyerThumb)
 	if err != nil {
 		return err
 	}
@@ -146,7 +147,7 @@ func (r *erasureTx) newPseudonym(context.Context) error {
 }
 
 func (r *erasureTx) anonymiseLabels(ctx context.Context) error {
-	return r.exec(ctx, `UPDATE eval_labels SET labeler_id = $2 WHERE labeler_id = $1 AND source <> 'buyer_thumb'`, r.user, r.pseudonym)
+	return r.exec(ctx, `UPDATE eval_labels SET labeler_id = $2 WHERE labeler_id = $1 AND source <> $3`, r.user, r.pseudonym, code.SourceBuyerThumb)
 }
 
 func (r *erasureTx) anonymiseTasks(ctx context.Context) error {

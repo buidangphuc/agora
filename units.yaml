@@ -530,5 +530,6 @@ inputs:
     - "{forecast}/tests/golden/"
   langfuse-setup:
     - "{compose}/infra.yaml"
+    - "{contracts}/testdata/"
 
 other: [docs, metrics, openspec, plans, tools]

@@ -13,6 +13,7 @@ import (
 
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 
+	"github.com/buidangphuc/agora/contexts/ai/eval/internal/code"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/langfuse"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/metrics"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/store"
@@ -88,12 +89,12 @@ func (s *LabelingService) SubmitLabel(ctx context.Context, r *evalv1.SubmitLabel
 	if err != nil {
 		return nil, err
 	}
-	var verdict string
+	var verdict code.Verdict
 	switch r.GetVerdict() {
 	case evalv1.Verdict_VERDICT_PASS:
-		verdict = "pass"
+		verdict = code.VerdictPass
 	case evalv1.Verdict_VERDICT_FAIL:
-		verdict = "fail"
+		verdict = code.VerdictFail
 		if r.GetCritique() == "" {
 			return nil, status.Error(codes.InvalidArgument, "critique required on fail")
 		}
@@ -120,6 +121,6 @@ func (s *LabelingService) SubmitLabel(ctx context.Context, r *evalv1.SubmitLabel
 	case err != nil:
 		return nil, status.Error(codes.Internal, "store label")
 	}
-	s.metrics.LabelSubmitted("blind", "batch")
+	s.metrics.LabelSubmitted(string(code.ModeBlind), string(code.SourceBatch))
 	return &evalv1.SubmitLabelResponse{}, nil
 }

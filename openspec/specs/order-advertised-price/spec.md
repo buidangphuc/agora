@@ -377,3 +377,12 @@ Before anything is held, preview and checkout SHALL add up the selected flash-pr
 - **WHEN** a sale has limit 2, a buyer tries to order 3 units, then orders 2, then adds the listing again, and then cancels the order
 - **THEN** 3 units are refused, 2 are sold at the sale price, the next line has the regular price, and after the cancel the sale price is offered again
 - **VERIFIED BY**: `e2e/tests/e2e/features/order/flash_buyer_limit.feature` `Flash buyer limit: The limit holds from the cart to the cancel`
+
+### Requirement: Checkout decides a refused hold by the typed refusal
+
+`order` SHALL decide a refused flash hold by `refusal` and SHALL NOT read `reason`.
+
+#### Scenario: Flash refusal: Checkout reads the refusal and not the text
+- **WHEN** the reserve is refused with `refusal` BUYER_LIMIT, or with PRICE_CHANGED and the text `buyer_limit`
+- **THEN** the first is refused as the limit per buyer and the second as a changed price
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/flash_refusal_test.go` `TestTheHoldRefusalIsDecidedByTheContractValue`

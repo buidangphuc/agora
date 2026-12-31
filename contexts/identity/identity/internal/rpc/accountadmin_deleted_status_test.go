@@ -29,7 +29,7 @@ func TestAnAdminCannotSetTheDeletedStatus(t *testing.T) {
 	target := e.seedStatus("active")
 
 	_, err := e.h.SetUserStatus(adminCtx(e.adminID), &identityv1.SetUserStatusRequest{
-		UserId: target, Status: identityv1.UserStatus_USER_STATUS_DELETED, ReasonCode: "scam",
+		UserId: target, Status: identityv1.UserStatus_USER_STATUS_DELETED, Reason: identityv1.UserStatusReason_USER_STATUS_REASON_SCAM,
 	})
 	if status.Code(err) != codes.InvalidArgument {
 		t.Errorf("err = %v, want InvalidArgument", err)

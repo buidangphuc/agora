@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	errdetails "google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
@@ -16,11 +17,17 @@ import (
 
 func TestEachRefusedRedeemTellsItsOwnReason(t *testing.T) {
 	const (
-		ownCode    = "Bạn không thể dùng mã giới thiệu của chính mình"
-		redeemed   = "Bạn đã nhập mã giới thiệu trước đó"
-		notNewUser = "Chỉ tài khoản mới chưa có đơn hàng hoàn tất mới được nhập mã giới thiệu"
-		cappedCode = "Mã giới thiệu này đã đạt giới hạn phần thưởng"
+		ownCode    = "SELF_REFERRAL"
+		redeemed   = "ALREADY_REDEEMED"
+		notNewUser = "NOT_ELIGIBLE"
+		cappedCode = "REFERRER_CAPPED"
 	)
+	messages := map[string]string{
+		ownCode:    "cannot redeem your own referral code",
+		redeemed:   "user has already redeemed a referral code",
+		notNewUser: "account is not eligible to redeem a referral code",
+		cappedCode: "referral code owner reached the lifetime cap",
+	}
 	ctx := context.Background()
 	now := time.Now()
 	repo := fake.NewInMemoryReferralRepo()
@@ -57,8 +64,17 @@ func TestEachRefusedRedeemTellsItsOwnReason(t *testing.T) {
 		"code owner at the cap": {"fresh", "REFPOPULAR1", cappedCode},
 	} {
 		st := status.Convert(redeem(tc.user, tc.code))
-		if st.Code() != codes.FailedPrecondition || st.Message() != tc.want {
-			t.Errorf("%s: %v %q, want FailedPrecondition %q", name, st.Code(), st.Message(), tc.want)
+		if st.Code() != codes.FailedPrecondition || st.Message() != messages[tc.want] {
+			t.Errorf("%s: %v %q, want FailedPrecondition %q", name, st.Code(), st.Message(), messages[tc.want])
+		}
+		var reasons []string
+		for _, d := range st.Details() {
+			if info, ok := d.(*errdetails.ErrorInfo); ok && info.GetDomain() == "referral" {
+				reasons = append(reasons, info.GetReason())
+			}
+		}
+		if len(reasons) != 1 || reasons[0] != tc.want {
+			t.Errorf("%s: reasons = %v, want %s", name, reasons, tc.want)
 		}
 	}
 }

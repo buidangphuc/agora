@@ -1,5 +1,6 @@
 [
   {"domain": "engagement", "reason": "REVIEW_TEXT_REFUSED", "code": "InvalidArgument", "audience": ["buyer", "seller"]},
+  {"domain": "identity", "reason": "ACCOUNT_LOCKED", "code": "PermissionDenied", "audience": ["admin", "buyer", "seller"]},
   {"domain": "identity", "reason": "CURRENT_PASSWORD_WRONG", "code": "PermissionDenied", "audience": ["admin", "buyer"]},
   {"domain": "identity", "reason": "DISPLAY_NAME_INVALID", "code": "InvalidArgument", "audience": ["buyer"]},
   {"domain": "identity", "reason": "EMAIL_INVALID", "code": "InvalidArgument", "audience": ["buyer"]},
@@ -14,6 +15,8 @@
   {"domain": "identity", "reason": "TERMS_OUTDATED", "code": "InvalidArgument", "audience": ["buyer"]},
   {"domain": "identity", "reason": "WALLET_BALANCE", "code": "FailedPrecondition", "audience": ["buyer"]},
   {"domain": "identity", "reason": "WALLET_DEBT", "code": "FailedPrecondition", "audience": ["buyer"]},
+  {"domain": "identity.platform", "reason": "AUDIT_UNAVAILABLE", "code": "Unavailable", "audience": ["none"]},
+  {"domain": "identity.platform", "reason": "USER_ERASED", "code": "FailedPrecondition", "audience": ["admin"]},
   {"domain": "listing", "reason": "PLAN_FEATURED_LIMIT", "code": "ResourceExhausted", "audience": ["seller"]},
   {"domain": "listing", "reason": "PLAN_LISTING_LIMIT", "code": "ResourceExhausted", "audience": ["seller"]},
   {"domain": "listing", "reason": "SHOP_NOT_SELLING", "code": "FailedPrecondition", "audience": ["seller"]},
@@ -56,5 +59,17 @@
   {"domain": "payment", "reason": "REFUND_NOT_FAILED", "code": "FailedPrecondition", "audience": ["admin"]},
   {"domain": "payment", "reason": "SELLER_BALANCE_SHORT", "code": "FailedPrecondition", "audience": ["admin"]},
   {"domain": "payment", "reason": "SELLER_BANNED", "code": "FailedPrecondition", "audience": ["admin", "seller"]},
-  {"domain": "payment", "reason": "SELLER_VERIFICATION_REQUIRED", "code": "FailedPrecondition", "audience": ["seller"]}
+  {"domain": "payment", "reason": "SELLER_VERIFICATION_REQUIRED", "code": "FailedPrecondition", "audience": ["seller"]},
+  {"domain": "promotion.platform", "reason": "AUDIT_UNAVAILABLE", "code": "Unavailable", "audience": ["admin"]},
+  {"domain": "promotion.platform", "reason": "LISTING_UNAVAILABLE", "code": "Unavailable", "audience": ["admin"]},
+  {"domain": "promotion.platform", "reason": "VOUCHER_NOT_DELETABLE", "code": "FailedPrecondition", "audience": ["admin"]},
+  {"domain": "promotion.platform", "reason": "VOUCHER_NOT_SAVABLE", "code": "FailedPrecondition", "audience": ["buyer"]},
+  {"domain": "promotion.platform", "reason": "VOUCHER_SAVE_LIMIT", "code": "FailedPrecondition", "audience": ["buyer"]},
+  {"domain": "promotion.platform", "reason": "XU_HOLD_ENDED", "code": "FailedPrecondition", "audience": ["none"]},
+  {"domain": "promotion.platform", "reason": "XU_SHORT", "code": "FailedPrecondition", "audience": ["none"]},
+  {"domain": "referral", "reason": "ALREADY_REDEEMED", "code": "FailedPrecondition", "audience": ["buyer"]},
+  {"domain": "referral", "reason": "NOT_ELIGIBLE", "code": "FailedPrecondition", "audience": ["buyer"]},
+  {"domain": "referral", "reason": "REFERRER_CAPPED", "code": "FailedPrecondition", "audience": ["buyer"]},
+  {"domain": "referral", "reason": "SELF_REFERRAL", "code": "FailedPrecondition", "audience": ["buyer"]},
+  {"domain": "verification", "reason": "DOCUMENT_CHANGED", "code": "FailedPrecondition", "audience": ["admin"]}
 ]

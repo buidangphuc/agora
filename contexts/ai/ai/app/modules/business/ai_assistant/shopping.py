@@ -8,6 +8,7 @@ from typing import Any, Final, Protocol
 
 from loguru import logger
 
+from app.core.arm_status import ArmStatus
 from app.core.redaction import RedactionPolicy
 from app.core.text import has_phrase, strip_accents
 from app.modules.ai.llm.langfuse import LLMTraceContext
@@ -26,28 +27,28 @@ from app.modules.business.ai_assistant.grounding import (
     amount_in_dong,
     join_million_amounts,
 )
-from app.modules.business.ai_assistant.guard import AnswerGuard
+from app.modules.business.ai_assistant.guard import AnswerGuard, GuardVerdict
 from app.modules.business.ai_assistant.schemas import (
     ProductCard,
     ShoppingAssistantRequest,
     ShoppingAssistantResponse,
 )
+from app.modules.business.ai_assistant.texts.catalog import replies, text
+from app.modules.business.ai_assistant.texts.keys import ReplyKey, TextKey
 from app.modules.business.ai_assistant.untrusted import (
     listing_block,
     tagged,
     with_data_rule,
 )
+from app.modules.platform.identity.schemas import PrincipalType
 
 MOCK_BACKEND: Final = "mock"
 LLM_BACKEND: Final = "llm_router"
 MODEL_NAME: Final = "assistant-v1"
 SYNTHETIC_PRINCIPAL_ID: Final = "service-eval-synth"
-SYNTHETIC_PRINCIPAL_TYPE: Final = "service"
+SYNTHETIC_PRINCIPAL_TYPE: Final = PrincipalType.SERVICE
 
-SEARCH_UNAVAILABLE_REPLY: Final = (
-    "Dạ xin lỗi bạn, hiện mình chưa tra cứu được kho sản phẩm nên chưa gợi ý được "
-    "sản phẩm cụ thể. Bạn thử lại sau ít phút hoặc mô tả thêm nhu cầu để mình tư vấn nhé!"
-)
+SEARCH_UNAVAILABLE_REPLY: Final = text(TextKey.SEARCH_UNAVAILABLE)
 
 
 @dataclass(frozen=True, slots=True)
@@ -232,7 +233,7 @@ class ShoppingAssistantService:
         if self._arms is not None:
             assignment = await self._arms.assign(principal_id)
         else:
-            assignment = ArmAssignment("control", "none", "")
+            assignment = ArmAssignment("control", ArmStatus.NONE, "")
         overrides = assignment.overrides
         retrieval = overrides.get("retrieval", {})
         guard = self._guard
@@ -271,7 +272,7 @@ class ShoppingAssistantService:
         if "max_cards" in retrieval and len(grounded.cards) > retrieval["max_cards"]:
             grounded = replace(grounded, cards=grounded.cards[: retrieval["max_cards"]])
         feature = classify_feature(query, grounded)
-        guard_verdict = "none"
+        guard_verdict = GuardVerdict.NONE
         guard_tags: tuple[str, ...] = ()
         flag_task = None
         usages: list[TokenUsage | None] = []
@@ -461,44 +462,31 @@ class ShoppingAssistantService:
 
 def _build_assistant_reply(query: str, products: list[ProductCard]) -> str:
     if not products:
-        return (
-            f'Dạ chào bạn! Hiện tại mình chưa tìm thấy sản phẩm chính xác cho yêu cầu "{query}". '
-            "Bạn có thể thử tìm với các từ khóa phổ biến như 'áo thun', 'tai nghe', 'giày sneaker', hoặc 'bình giữ nhiệt' nha!"
-        )
+        return text(TextKey.ASSISTANT_NO_PRODUCT, query=query)
 
     top_item = products[0]
-    count = len(products)
-    rating = f", đánh giá {top_item.rating_text}" if top_item.rating_text else ""
-    return (
-        f'Dạ chào bạn! Dựa trên tìm kiếm "{query}", AI Assistant tìm thấy {count} sản phẩm phù hợp. '
-        f"Nổi bật nhất là **{top_item.title}** với giá **{top_item.price:,.0f}đ**{rating}. "
-        "Bạn tham khảo các thẻ sản phẩm bên dưới để xem chi tiết nhé!"
+    rating = (
+        text(TextKey.ASSISTANT_RATING, rating=top_item.rating_text)
+        if top_item.rating_text
+        else ""
+    )
+    return text(
+        TextKey.ASSISTANT_PRODUCTS,
+        query=query,
+        count=len(products),
+        title=top_item.title,
+        price=top_item.price,
+        rating=rating,
     )
 
 
 def _build_suggested_followups(query: str) -> list[str]:
     if has_phrase(query, ["áo", "quần", "váy", "giày", "thời trang"]):
-        return [
-            "Sản phẩm này có những size và màu nào?",
-            "Có mã freeship hoặc giảm giá thêm không shop?",
-            "Chính sách đổi trả size như thế nào?",
-        ]
+        return replies(ReplyKey.FOLLOWUPS_FASHION)
     if has_phrase(
         query, ["tai nghe", "bàn phím", "chuột", "sạc", "điện thoại", "công nghệ"]
     ):
-        return [
-            "Sản phẩm có được bảo hành chính hãng bao lâu?",
-            "Có hỗ trợ kết nối cả iOS và Android không?",
-            "Giao hàng nhanh trong ngày được không shop?",
-        ]
+        return replies(ReplyKey.FOLLOWUPS_TECH)
     if has_phrase(query, ["mỹ phẩm", "kem", "serum", "da"]):
-        return [
-            "Sản phẩm này phù hợp cho loại da nào?",
-            "Cách sử dụng mang lại hiệu quả tốt nhất?",
-            "Cam kết hàng chính hãng 100% không shop?",
-        ]
-    return [
-        "Shop có sẵn hàng để giao ngay không?",
-        "Có được kiểm tra hàng trước khi thanh toán không?",
-        "Tư vấn thêm cho mình các sản phẩm tương tự nhé!",
-    ]
+        return replies(ReplyKey.FOLLOWUPS_COSMETICS)
+    return replies(ReplyKey.FOLLOWUPS_GENERAL)

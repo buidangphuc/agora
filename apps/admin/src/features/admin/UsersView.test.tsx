@@ -1,3 +1,4 @@
+import { UserStatusReason } from "@fe-platform/contract/platform/identity/v1/identity_pb";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -21,7 +22,7 @@ const user = (
   loginHint: "",
   roles,
   status: "active",
-  statusReason: "",
+  statusReason: UserStatusReason.UNSPECIFIED,
   statusUntil: "",
 });
 

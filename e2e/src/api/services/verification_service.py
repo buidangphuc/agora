@@ -37,7 +37,7 @@ class VerificationService(BaseService):
         self, submission_id: str, decision: str, reject_reason: str | None = None
     ) -> httpx.Response:
         """ReviewKyc without raising on 4xx: the access scenarios assert the status code."""
-        body: dict = {"id": submission_id, "decision": decision}
+        body: dict = {"id": submission_id, "reviewDecision": f"KYC_DECISION_{decision.upper()}"}
         if reject_reason:
             body["rejectReason"] = reject_reason
         return self.send("POST", f"{_SVC}/ReviewKyc", json_body=body)

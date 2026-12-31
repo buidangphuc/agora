@@ -10,6 +10,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/identity/verification/internal/store"
 	"github.com/buidangphuc/agora/contexts/identity/verification/internal/store/storetest"
 	"github.com/buidangphuc/agora/contexts/identity/verification/internal/verification"
+	verificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/verification/v1"
 )
 
 func newSvc() *verification.VerificationService {
@@ -51,7 +52,7 @@ func TestReviewApproveSetsBadge(t *testing.T) {
 		t.Fatalf("submit: %v", err)
 	}
 
-	st, err := svc.Review(ctx, sub.ID, "approve")
+	st, err := svc.Review(ctx, sub.ID, verificationv1.KycDecision_KYC_DECISION_APPROVE)
 	if err != nil {
 		t.Fatalf("review: %v", err)
 	}
@@ -78,7 +79,7 @@ func TestReviewRejectPath(t *testing.T) {
 		t.Fatalf("submit: %v", err)
 	}
 
-	st, err := svc.Review(ctx, sub.ID, "reject")
+	st, err := svc.Review(ctx, sub.ID, verificationv1.KycDecision_KYC_DECISION_REJECT)
 	if err != nil {
 		t.Fatalf("review: %v", err)
 	}
@@ -124,13 +125,13 @@ func TestValidation(t *testing.T) {
 	if _, _, err := svc.GetStatus(ctx, ""); !errors.Is(err, verification.ErrEmptyUser) {
 		t.Fatalf("expected ErrEmptyUser on GetStatus, got %v", err)
 	}
-	if _, err := svc.Review(ctx, "", "approve"); !errors.Is(err, verification.ErrEmptyID) {
+	if _, err := svc.Review(ctx, "", verificationv1.KycDecision_KYC_DECISION_APPROVE); !errors.Is(err, verification.ErrEmptyID) {
 		t.Fatalf("expected ErrEmptyID, got %v", err)
 	}
-	if _, err := svc.Review(ctx, "kyc_x", "maybe"); !errors.Is(err, verification.ErrInvalidReview) {
+	if _, err := svc.Review(ctx, "kyc_x", verificationv1.KycDecision_KYC_DECISION_UNSPECIFIED); !errors.Is(err, verification.ErrInvalidReview) {
 		t.Fatalf("expected ErrInvalidReview, got %v", err)
 	}
-	if _, err := svc.Review(ctx, "kyc_missing", "approve"); !errors.Is(err, store.ErrNotFound) {
+	if _, err := svc.Review(ctx, "kyc_missing", verificationv1.KycDecision_KYC_DECISION_APPROVE); !errors.Is(err, store.ErrNotFound) {
 		t.Fatalf("expected ErrNotFound reviewing missing id, got %v", err)
 	}
 }

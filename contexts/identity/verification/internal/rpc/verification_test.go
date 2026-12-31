@@ -112,7 +112,7 @@ func TestHandlerSubmitReviewFlow(t *testing.T) {
 		t.Fatalf("expected PENDING/no badge, got %v badge=%v", st.GetStatus(), st.GetBadge())
 	}
 
-	rev, err := h.ReviewKyc(admin("admin_1"), &verificationv1.ReviewKycRequest{Id: id, Decision: "approve"})
+	rev, err := h.ReviewKyc(admin("admin_1"), &verificationv1.ReviewKycRequest{Id: id, ReviewDecision: verificationv1.KycDecision_KYC_DECISION_APPROVE})
 	if err != nil {
 		t.Fatalf("ReviewKyc: %v", err)
 	}
@@ -134,7 +134,7 @@ func TestHandlerSubmitReviewFlow(t *testing.T) {
 func TestTwoUsersDoNotSeeEachOthersStatus(t *testing.T) {
 	h := newHandler()
 	id := submit(buyer("alice"), t, h)
-	if _, err := h.ReviewKyc(admin("admin_1"), &verificationv1.ReviewKycRequest{Id: id, Decision: "approve"}); err != nil {
+	if _, err := h.ReviewKyc(admin("admin_1"), &verificationv1.ReviewKycRequest{Id: id, ReviewDecision: verificationv1.KycDecision_KYC_DECISION_APPROVE}); err != nil {
 		t.Fatalf("ReviewKyc: %v", err)
 	}
 
@@ -162,7 +162,7 @@ func TestAnonymousAndNoPrincipalAreUnauthenticated(t *testing.T) {
 		if status.Code(err) != codes.Unauthenticated {
 			t.Fatalf("%s status: expected Unauthenticated, got %v", name, err)
 		}
-		_, err = h.ReviewKyc(ctx, &verificationv1.ReviewKycRequest{Id: "x", Decision: "approve"})
+		_, err = h.ReviewKyc(ctx, &verificationv1.ReviewKycRequest{Id: "x", ReviewDecision: verificationv1.KycDecision_KYC_DECISION_APPROVE})
 		if status.Code(err) != codes.Unauthenticated {
 			t.Fatalf("%s review: expected Unauthenticated, got %v", name, err)
 		}
@@ -179,9 +179,9 @@ func TestBuyerCannotReview(t *testing.T) {
 	h := newHandler()
 	id := submit(buyer("alice"), t, h)
 	// Not even their own submission.
-	_, err := h.ReviewKyc(buyer("alice"), &verificationv1.ReviewKycRequest{Id: id, Decision: "approve"})
+	_, err := h.ReviewKyc(buyer("alice"), &verificationv1.ReviewKycRequest{Id: id, ReviewDecision: verificationv1.KycDecision_KYC_DECISION_APPROVE})
 	wantCode(t, err, codes.PermissionDenied)
-	_, err = h.ReviewKyc(buyer("bob"), &verificationv1.ReviewKycRequest{Id: id, Decision: "approve"})
+	_, err = h.ReviewKyc(buyer("bob"), &verificationv1.ReviewKycRequest{Id: id, ReviewDecision: verificationv1.KycDecision_KYC_DECISION_APPROVE})
 	wantCode(t, err, codes.PermissionDenied)
 	got, _ := h.GetVerificationStatus(buyer("alice"), &verificationv1.GetVerificationStatusRequest{})
 	if got.GetBadge() {
@@ -193,7 +193,7 @@ func TestBuyerCannotReview(t *testing.T) {
 func TestAdminCanReviewSomeoneElse(t *testing.T) {
 	h := newHandler()
 	id := submit(buyer("alice"), t, h)
-	rev, err := h.ReviewKyc(admin("admin_1"), &verificationv1.ReviewKycRequest{Id: id, Decision: "reject", RejectReason: verificationv1.KycRejectReason_KYC_REJECT_REASON_DOCUMENT_EXPIRED})
+	rev, err := h.ReviewKyc(admin("admin_1"), &verificationv1.ReviewKycRequest{Id: id, ReviewDecision: verificationv1.KycDecision_KYC_DECISION_REJECT, RejectReason: verificationv1.KycRejectReason_KYC_REJECT_REASON_DOCUMENT_EXPIRED})
 	if err != nil {
 		t.Fatalf("ReviewKyc: %v", err)
 	}
@@ -205,7 +205,7 @@ func TestAdminCanReviewSomeoneElse(t *testing.T) {
 func TestAdminCannotReviewOwnSubmission(t *testing.T) {
 	h := newHandler()
 	id := submit(admin("admin_1"), t, h)
-	_, err := h.ReviewKyc(admin("admin_1"), &verificationv1.ReviewKycRequest{Id: id, Decision: "approve"})
+	_, err := h.ReviewKyc(admin("admin_1"), &verificationv1.ReviewKycRequest{Id: id, ReviewDecision: verificationv1.KycDecision_KYC_DECISION_APPROVE})
 	wantCode(t, err, codes.PermissionDenied)
 	st, _ := h.GetVerificationStatus(admin("admin_1"), &verificationv1.GetVerificationStatusRequest{})
 	if st.GetBadge() {
@@ -216,7 +216,7 @@ func TestAdminCannotReviewOwnSubmission(t *testing.T) {
 func TestStatusForAnotherUser(t *testing.T) {
 	h := newHandler()
 	id := submit(buyer("alice"), t, h)
-	if _, err := h.ReviewKyc(admin("admin_1"), &verificationv1.ReviewKycRequest{Id: id, Decision: "approve"}); err != nil {
+	if _, err := h.ReviewKyc(admin("admin_1"), &verificationv1.ReviewKycRequest{Id: id, ReviewDecision: verificationv1.KycDecision_KYC_DECISION_APPROVE}); err != nil {
 		t.Fatalf("ReviewKyc: %v", err)
 	}
 	req := &verificationv1.GetVerificationStatusRequest{UserId: "alice"}
@@ -231,7 +231,7 @@ func TestStatusForAnotherUser(t *testing.T) {
 
 // Reviewing a non-existent submission surfaces gRPC NotFound.
 func TestHandlerReviewMissingIsNotFound(t *testing.T) {
-	_, err := newHandler().ReviewKyc(admin("admin_1"), &verificationv1.ReviewKycRequest{Id: "kyc_missing", Decision: "approve"})
+	_, err := newHandler().ReviewKyc(admin("admin_1"), &verificationv1.ReviewKycRequest{Id: "kyc_missing", ReviewDecision: verificationv1.KycDecision_KYC_DECISION_APPROVE})
 	wantCode(t, err, codes.NotFound)
 }
 
@@ -239,7 +239,7 @@ func TestHandlerReviewMissingIsNotFound(t *testing.T) {
 func TestHandlerBadDecisionIsInvalidArgument(t *testing.T) {
 	h := newHandler()
 	id := submit(buyer("u"), t, h)
-	_, err := h.ReviewKyc(admin("admin_1"), &verificationv1.ReviewKycRequest{Id: id, Decision: "meh"})
+	_, err := h.ReviewKyc(admin("admin_1"), &verificationv1.ReviewKycRequest{Id: id, ReviewDecision: verificationv1.KycDecision(99)})
 	wantCode(t, err, codes.InvalidArgument)
 }
 
@@ -249,10 +249,10 @@ func TestHandlerBadDecisionIsInvalidArgument(t *testing.T) {
 func TestReviewIsFinal(t *testing.T) {
 	h := newHandler()
 	id := submit(buyer("alice"), t, h)
-	if _, err := h.ReviewKyc(admin("admin_1"), &verificationv1.ReviewKycRequest{Id: id, Decision: "approve"}); err != nil {
+	if _, err := h.ReviewKyc(admin("admin_1"), &verificationv1.ReviewKycRequest{Id: id, ReviewDecision: verificationv1.KycDecision_KYC_DECISION_APPROVE}); err != nil {
 		t.Fatalf("first review: %v", err)
 	}
-	_, err := h.ReviewKyc(admin("admin_2"), &verificationv1.ReviewKycRequest{Id: id, Decision: "reject", RejectReason: verificationv1.KycRejectReason_KYC_REJECT_REASON_DOCUMENT_EXPIRED})
+	_, err := h.ReviewKyc(admin("admin_2"), &verificationv1.ReviewKycRequest{Id: id, ReviewDecision: verificationv1.KycDecision_KYC_DECISION_REJECT, RejectReason: verificationv1.KycRejectReason_KYC_REJECT_REASON_DOCUMENT_EXPIRED})
 	if status.Code(err) != codes.FailedPrecondition {
 		t.Fatalf("second review: want FailedPrecondition, got %v", err)
 	}

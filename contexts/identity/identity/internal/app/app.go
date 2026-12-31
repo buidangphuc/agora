@@ -265,7 +265,7 @@ type deletionRepo struct {
 
 func (r deletionRepo) DeletionEraseAfter(ctx context.Context, userID string) (time.Time, error) {
 	var erase *time.Time
-	err := r.pool.QueryRow(ctx, `SELECT erase_after FROM users WHERE id = $1 AND status <> 'deleted'`, userID).Scan(&erase)
+	err := r.pool.QueryRow(ctx, `SELECT erase_after FROM users WHERE id = $1 AND `+store.LiveUserSQL+``, userID).Scan(&erase)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && erase == nil) {
 		return time.Time{}, nil
 	}

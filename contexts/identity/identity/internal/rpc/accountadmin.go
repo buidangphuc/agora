@@ -5,7 +5,6 @@ import (
 	"errors"
 	"log/slog"
 	"math"
-	"regexp"
 	"time"
 	"unicode/utf8"
 
@@ -18,18 +17,24 @@ import (
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 const (
 	maxQueryBytes  = 64
-	maxReasonBytes = 64
 	maxNoteChars   = 500
 	statusInputMsg = "invalid input"
 )
 
-// reasonCodeRE is lower_snake_case: starts with a letter, no leading/trailing/double underscore.
-var reasonCodeRE = regexp.MustCompile(`^[a-z][a-z0-9]*(_[a-z0-9]+)*$`)
+func callerReason(r identityv1.UserStatusReason) string {
+	switch r {
+	case identityv1.UserStatusReason_USER_STATUS_REASON_EMPLOYMENT_ENDED,
+		identityv1.UserStatusReason_USER_STATUS_REASON_EMPLOYMENT_RESTORED:
+		return ""
+	}
+	return enumtext.Of(r)
+}
 
 func requireStaff(ctx context.Context, permission string) (auth.Principal, error) {
 	if _, err := auth.RequireUser(ctx); err != nil {
@@ -85,6 +90,7 @@ func toAdminUser(u store.User) *identityv1.AdminUser {
 		Status:       protoUserStatus(st),
 		StatusReason: u.StatusReason,
 	}
+	out.StatusChangeReason, _ = enumtext.Parse[identityv1.UserStatusReason](u.StatusReason)
 	if !u.StatusUntil.IsZero() {
 		out.StatusUntil = timestamppb.New(u.StatusUntil)
 	}
@@ -135,8 +141,8 @@ func (h *AccountAdminHandler) SetUserStatus(ctx context.Context, req *identityv1
 	if err != nil {
 		return nil, err
 	}
-	reason := req.GetReasonCode()
-	if len(reason) > maxReasonBytes || !reasonCodeRE.MatchString(reason) ||
+	reason := callerReason(req.GetReason())
+	if reason == "" ||
 		utf8.RuneCountInString(req.GetNote()) > maxNoteChars {
 		return nil, status.Error(codes.InvalidArgument, statusInputMsg)
 	}

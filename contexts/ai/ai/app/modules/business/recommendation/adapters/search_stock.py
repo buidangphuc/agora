@@ -3,6 +3,7 @@ from collections.abc import Sequence
 import grpc
 
 from app.modules.business.recommendation.ports import StockEntry, StockLookupError
+from app.modules.platform.identity.schemas import PrincipalType
 from app.transport.grpc._pb.platform.search.v1 import search_pb2, search_pb2_grpc
 
 
@@ -17,7 +18,7 @@ class GrpcStockLookup:
         self._stub = search_pb2_grpc.SearchServiceStub(channel)
         self._metadata = (
             ("x-principal-id", principal_id),
-            ("x-principal-type", "service"),
+            ("x-principal-type", PrincipalType.SERVICE),
             ("x-principal-scopes", ",".join(principal_scopes)),
         )
 

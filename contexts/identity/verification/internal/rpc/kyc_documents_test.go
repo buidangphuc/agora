@@ -105,7 +105,7 @@ func (e *kycEnv) submit(ctx context.Context, n int) (string, []string) {
 }
 
 func (e *kycEnv) review(ctx context.Context, id, decision string, reason verificationv1.KycRejectReason) error {
-	_, err := e.h.ReviewKyc(ctx, &verificationv1.ReviewKycRequest{Id: id, Decision: decision, RejectReason: reason})
+	_, err := e.h.ReviewKyc(ctx, &verificationv1.ReviewKycRequest{Id: id, ReviewDecision: decisionOf(decision), RejectReason: reason})
 	return err
 }
 

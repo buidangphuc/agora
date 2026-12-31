@@ -10,7 +10,7 @@ from typing import Any
 
 import grpc
 
-from app.modules.platform.identity.schemas import Principal
+from app.modules.platform.identity.schemas import Principal, PrincipalType
 from app.transport.grpc.context import (
     bind_client_ip,
     bind_principal,
@@ -18,8 +18,6 @@ from app.transport.grpc.context import (
     reset_principal,
 )
 from app.transport.grpc.interceptors._wrap import Cleanup, wrap_handler
-
-_PRINCIPAL_TYPES = {"user", "service", "anonymous"}
 
 # Infrastructure services that must answer unauthenticated: the gRPC health check
 # (kubelet probes carry no token) and server reflection.
@@ -34,15 +32,15 @@ def _principal_from_metadata(metadata: dict[str, Any]) -> Principal | None:
     """Build a Principal from ``x-principal-*`` metadata; None when absent."""
     if "x-principal-id" not in metadata:
         return None
-    ptype = _decode(metadata.get("x-principal-type")) or "anonymous"
+    ptype = _decode(metadata.get("x-principal-type")) or PrincipalType.ANONYMOUS
     pid = _decode(metadata.get("x-principal-id")).strip()
-    if ptype not in _PRINCIPAL_TYPES or not pid:
+    if ptype not in tuple(PrincipalType) or not pid:
         # fail closed: an unrecognised type or an empty id gets no identity
-        ptype = "anonymous"
+        ptype = PrincipalType.ANONYMOUS
         pid = pid or "anonymous"
     scopes_raw = _decode(metadata.get("x-principal-scopes"))
     scopes = tuple(s.strip() for s in scopes_raw.split(",") if s.strip())
-    return Principal(id=pid, type=ptype, scopes=scopes)  # type: ignore[arg-type]
+    return Principal(id=pid, type=PrincipalType(ptype), scopes=scopes)
 
 
 class AuthInterceptor(grpc.aio.ServerInterceptor):

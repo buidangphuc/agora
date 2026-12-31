@@ -55,7 +55,7 @@ func (r *PostgresUserRepository) AccountStats(ctx context.Context, from time.Tim
 		FROM users u LEFT JOIN (
 			SELECT DISTINCT ON (user_id) user_id, granted FROM consents WHERE purpose = $1 ORDER BY user_id, recorded_at DESC, id DESC
 		) a ON a.user_id = u.id
-		WHERE u.status <> 'deleted' AND `+countedAccounts, personalisationID).Scan(&out.Accepted, &out.Refused, &out.NoAnswer)
+		WHERE u.`+LiveUserSQL+` AND `+countedAccounts, personalisationID).Scan(&out.Accepted, &out.Refused, &out.NoAnswer)
 	if err != nil {
 		return AccountStats{}, fmt.Errorf("count personalisation answers: %w", err)
 	}

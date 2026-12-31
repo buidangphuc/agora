@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net"
 	"strings"
@@ -292,5 +293,16 @@ func TestDialEmptyAddressReturnsNilConnection(t *testing.T) {
 	}
 	if conn != nil {
 		t.Errorf("conn = %v, want nil", conn)
+	}
+}
+
+func TestAFailedWriteIsToldByItsSentinel(t *testing.T) {
+	g := auditx.NewGate(&fakeWriter{err: errors.New("down")}, quietLogger(&bytes.Buffer{}))
+	err := g.Do(context.Background(), auditx.Event{}, func(context.Context) error { return nil })
+	if !errors.Is(fmt.Errorf("wrap: %w", err), auditx.ErrUnavailable) {
+		t.Errorf("err = %v, want ErrUnavailable", err)
+	}
+	if errors.Is(status.Error(codes.Unavailable, "promotion down"), auditx.ErrUnavailable) {
+		t.Error("another Unavailable is not an audit failure")
 	}
 }

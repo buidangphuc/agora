@@ -8,6 +8,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 )
 
 // ErrPlanNotFound is returned when a plan lookup misses.
@@ -16,12 +18,10 @@ var ErrPlanNotFound = errors.New("plan not found")
 // ErrSubscriptionNotFound is returned when a seller has no (active) subscription.
 var ErrSubscriptionNotFound = errors.New("subscription not found")
 
-// Subscription tier enum values (mirror platform.promotion.v1.PlanTier without
-// importing the wire enum into the persistence layer).
 const (
-	PlanTierFree    int32 = 1
-	PlanTierPro     int32 = 2
-	PlanTierPremium int32 = 3
+	PlanTierFree    = int32(promotionv1.PlanTier_PLAN_TIER_FREE)
+	PlanTierPro     = int32(promotionv1.PlanTier_PLAN_TIER_PRO)
+	PlanTierPremium = int32(promotionv1.PlanTier_PLAN_TIER_PREMIUM)
 )
 
 // Subscription status values, stored as text in seller_subscriptions.status and

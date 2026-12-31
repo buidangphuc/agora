@@ -16,6 +16,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/identity/verification/internal/store/storetest"
 	verificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/verification/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 )
 
 // auditCall is one recorded WriteKycReviewEvent invocation.
@@ -107,7 +108,7 @@ func newEnv() *env {
 }
 
 func (e *env) review(ctx context.Context, id, decision string) (*verificationv1.ReviewKycResponse, error) {
-	return e.h.ReviewKyc(ctx, &verificationv1.ReviewKycRequest{Id: id, Decision: decision})
+	return e.h.ReviewKyc(ctx, &verificationv1.ReviewKycRequest{Id: id, ReviewDecision: decisionOf(decision)})
 }
 
 // assertPending checks the stored submission is untouched (PENDING, reviewed_at unset).
@@ -158,11 +159,11 @@ func TestReviewKycWritesAuditEvent(t *testing.T) {
 	}
 }
 
-// Scenario: Decision alias is normalized in the event.
-func TestReviewKycAuditDecisionNormalized(t *testing.T) {
+// Scenario: The audit event names the typed decision.
+func TestReviewKycAuditNamesTheDecision(t *testing.T) {
 	e := newEnv()
 	id := submit(buyer("u-1"), t, e.h)
-	rev, err := e.h.ReviewKyc(admin("adm-1"), &verificationv1.ReviewKycRequest{Id: id, Decision: " Rejected ", RejectReason: verificationv1.KycRejectReason_KYC_REJECT_REASON_DOCUMENT_EXPIRED})
+	rev, err := e.h.ReviewKyc(admin("adm-1"), &verificationv1.ReviewKycRequest{Id: id, ReviewDecision: verificationv1.KycDecision_KYC_DECISION_REJECT, RejectReason: verificationv1.KycRejectReason_KYC_REJECT_REASON_DOCUMENT_EXPIRED})
 	if err != nil {
 		t.Fatalf("ReviewKyc: %v", err)
 	}
@@ -383,4 +384,29 @@ func TestSubmitAndStatusIndependentOfAudit(t *testing.T) {
 	if n := failing.audit.count(); n != 0 {
 		t.Fatalf("submit/status must make no audit call, got %d", n)
 	}
+}
+
+func decisionOf(text string) verificationv1.KycDecision {
+	d, _ := enumtext.Parse[verificationv1.KycDecision](text)
+	return d
+}
+
+func TestReviewKycIgnoresTheTextDecision(t *testing.T) {
+	e := newEnv()
+	id := submit(buyer("u-1"), t, e.h)
+	_, err := e.h.ReviewKyc(admin("adm-1"), &verificationv1.ReviewKycRequest{Id: id, Decision: "approve"}) //nolint:staticcheck
+	wantCode(t, err, codes.InvalidArgument)
+	e.assertPending(t, id)
+	if n := e.audit.count(); n != 0 {
+		t.Fatalf("audit calls = %d, want 0", n)
+	}
+}
+
+func TestAnUnknownStoredStatusIsAnErrorAndNeverPending(t *testing.T) {
+	e := newEnv()
+	if _, err := e.repo.Create(t.Context(), &store.Submission{ID: "kyc_odd", UserID: "u-odd", Status: store.Status("SUSPECT")}); err != nil {
+		t.Fatal(err)
+	}
+	_, err := e.h.GetVerificationStatus(buyer("u-odd"), &verificationv1.GetVerificationStatusRequest{})
+	wantCode(t, err, codes.Internal)
 }

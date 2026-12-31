@@ -59,7 +59,7 @@ their own copy with it.
 
 | File | Compared by |
 |---|---|
-| `refusal-reasons.json` | the Go services that send an `ErrorInfo` reason, the three apps |
+| `refusal-reasons.json` | the Go services that send an `ErrorInfo` reason, the three apps; the audience `none` marks a reason that no app shows |
 | `audit-catalogue.json` | `packages/go/pkg/auditx`, `audit`, every service that writes an audit event, the admin app |
 | `staff-permissions.json` | `packages/go/pkg/staffperm`, `identity`, the admin app |
 | `payout-banks.json` | `payment`, `packages/web/contract` |
@@ -68,6 +68,8 @@ their own copy with it.
 | `categories.json` | `listing` (category table), `ai` (Magic Listing) |
 | `recommendation-tiers.json` | `ai` (candidate ladder), `analytics` (fallback share) |
 | `ga4-event-names.json` | `analytics` (view `ga4_events`), `packages/web/analytics` |
+| `assistant-features.json` | `ai` (guard, classifier and its two scripts), `eval`, `langfuse-setup`, the admin app |
+| `judge-criteria.json` | `eval`, `langfuse-setup`, the admin app |
 | `undo-vectors.json` | `packages/go/pkg/undocalc` |
 
 `contracts/admin-units` holds the provinces and wards of Vietnam, those of today and those before 2025-07-01 (its README names the

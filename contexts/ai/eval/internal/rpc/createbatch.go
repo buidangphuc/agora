@@ -16,6 +16,7 @@ import (
 
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 
+	"github.com/buidangphuc/agora/contexts/ai/eval/internal/code"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/langfuse"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/queue"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/reliability"
@@ -146,7 +147,7 @@ func (s *AdminService) pickGold(ctx context.Context, d *batchDraft) error {
 			continue
 		}
 		taken[g.TraceID] = true
-		d.toFetch = append(d.toFetch, store.NewItem{TraceID: g.TraceID, Synthetic: true, Kind: "gold", Expected: g.Expected})
+		d.toFetch = append(d.toFetch, store.NewItem{TraceID: g.TraceID, Synthetic: true, Kind: code.ItemGold, Expected: g.Expected})
 	}
 	stats, err := s.store.LabelerReliability(ctx)
 	if err != nil {
@@ -197,7 +198,7 @@ func (s *AdminService) addDoubles(ctx context.Context, d *batchDraft) error {
 	chosen := queue.DrawDoubles(ids, d.req.GetDoubleRatio(), int(d.req.GetSize()), newRNG())
 	doubles := make([]store.NewItem, 0, len(chosen))
 	for _, id := range chosen {
-		doubles = append(doubles, store.NewItem{TraceID: id, Synthetic: true, Kind: "double", UserHMAC: d.hmacOf[id]})
+		doubles = append(doubles, store.NewItem{TraceID: id, Synthetic: true, Kind: code.ItemDouble, UserHMAC: d.hmacOf[id]})
 	}
 	doubles, err := s.withText(ctx, doubles)
 	if err != nil {

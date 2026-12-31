@@ -16,6 +16,7 @@ package store_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -250,7 +251,7 @@ func TestConsentListRejectsMalformedCursor(t *testing.T) {
 	e := newRegEnv(t)
 	for _, cursor := range []string{"%%%", "-3"} {
 		_, _, err := e.users.ListConsents(context.Background(), "u-cursor", cursor, 10)
-		if err == nil || !strings.HasPrefix(err.Error(), "invalid cursor") {
+		if !errors.Is(err, store.ErrInvalidCursor) || !strings.HasPrefix(err.Error(), "invalid cursor") {
 			t.Errorf("cursor %q: err = %v, want an \"invalid cursor\" error", cursor, err)
 		}
 	}

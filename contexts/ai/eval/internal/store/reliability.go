@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/buidangphuc/agora/contexts/ai/eval/internal/code"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/reliability"
 )
 
@@ -17,8 +18,10 @@ type LabelerReliability struct {
 }
 
 type answer struct {
-	labeler, kind, item, verdict, expected string
-	hasExpected                            bool
+	labeler, item     string
+	kind              code.ItemKind
+	verdict, expected code.Verdict
+	hasExpected       bool
 }
 
 func (s *Store) LabelerReliability(ctx context.Context) ([]LabelerReliability, error) {
@@ -27,9 +30,10 @@ SELECT t.labeler_id, t.kind, t.item_id::text, l.verdict, i.expected_verdict
 FROM eval_tasks t
 JOIN eval_labels l ON l.task_id = t.task_id
 JOIN eval_items i ON i.item_id = t.item_id
-WHERE t.kind IN ('gold', 'repeat', 'double')
-   OR (t.kind = 'ordinary' AND EXISTS (
-        SELECT 1 FROM eval_tasks r WHERE r.item_id = t.item_id AND r.labeler_id = t.labeler_id AND r.kind = 'repeat'))`)
+WHERE t.kind = ANY($1)
+   OR (t.kind = $2 AND EXISTS (
+        SELECT 1 FROM eval_tasks r WHERE r.item_id = t.item_id AND r.labeler_id = t.labeler_id AND r.kind = $3))`,
+		[]string{string(code.ItemGold), string(code.ItemRepeat), string(code.ItemDouble)}, code.ItemOrdinary, code.ItemRepeat)
 	if err != nil {
 		return nil, err
 	}
@@ -37,7 +41,7 @@ WHERE t.kind IN ('gold', 'repeat', 'double')
 	var all []answer
 	for rows.Next() {
 		var a answer
-		var exp *string
+		var exp *code.Verdict
 		if err := rows.Scan(&a.labeler, &a.kind, &a.item, &a.verdict, &exp); err != nil {
 			return nil, err
 		}
@@ -54,8 +58,8 @@ WHERE t.kind IN ('gold', 'repeat', 'double')
 
 func computeReliability(all []answer) []LabelerReliability {
 	type key struct{ labeler, item string }
-	ordinary := map[key]string{}
-	doubles := map[string]map[string]string{}
+	ordinary := map[key]code.Verdict{}
+	doubles := map[string]map[string]code.Verdict{}
 	metrics := map[string]*reliability.Metrics{}
 	get := func(l string) *reliability.Metrics {
 		if m, ok := metrics[l]; ok {
@@ -66,37 +70,37 @@ func computeReliability(all []answer) []LabelerReliability {
 		return m
 	}
 	for _, a := range all {
-		if a.kind == "ordinary" {
+		if a.kind == code.ItemOrdinary {
 			ordinary[key{a.labeler, a.item}] = a.verdict
 		}
 	}
 	for _, a := range all {
 		m := get(a.labeler)
 		switch a.kind {
-		case "gold":
+		case code.ItemGold:
 			if a.hasExpected {
 				m.GoldAnswers++
 				if a.verdict == a.expected {
 					m.GoldCorrect++
 				}
 			}
-		case "repeat":
+		case code.ItemRepeat:
 			if first, ok := ordinary[key{a.labeler, a.item}]; ok {
 				m.RepeatPairs++
 				if first == a.verdict {
 					m.RepeatEqual++
 				}
 			}
-		case "double":
+		case code.ItemDouble:
 			m.SharedDoubles++
 			if doubles[a.item] == nil {
-				doubles[a.item] = map[string]string{}
+				doubles[a.item] = map[string]code.Verdict{}
 			}
 			doubles[a.item][a.labeler] = a.verdict
 		}
 	}
 	for l, m := range metrics {
-		mine, theirs := map[string][]string{}, map[string][]string{}
+		mine, theirs := map[string][]code.Verdict{}, map[string][]code.Verdict{}
 		for _, byLabeler := range doubles {
 			v, ok := byLabeler[l]
 			if !ok {
@@ -146,7 +150,7 @@ func (s *Store) RefreshLabelerStats(ctx context.Context, pseudonymKey string, th
 		return err
 	}
 	counts := map[string]int{}
-	rows, err := s.pool.Query(ctx, `SELECT labeler_id, count(*) FROM eval_labels WHERE source = 'batch' GROUP BY 1`)
+	rows, err := s.pool.Query(ctx, `SELECT labeler_id, count(*) FROM eval_labels WHERE source = $1 GROUP BY 1`, code.SourceBatch)
 	if err != nil {
 		return err
 	}

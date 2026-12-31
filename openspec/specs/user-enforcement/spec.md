@@ -26,7 +26,7 @@
 
 ### Requirement: Admin sets a user's status, audit first
 
-`AccountAdminService.SetUserStatus` SHALL, for a principal of type user holding the staff permission `user.set_status`, and for no caller with the scope `admin` alone, validate the request, load the target user, write one `audit` event, and then in one database transaction update the user's status, revoke every active session of the user (for target status `restricted`, `suspended` or `banned`) and enqueue the outbox events. The audit event SHALL have `actor_id` equal to the caller's verified principal id, `action` `user.set_status`, `target_type` `user`, `target_id` the user id and metadata `status`, `reason_code`, `note` (when given) and `until` (RFC 3339 UTC, when given). The event SHALL be written, through the SDK audit gate, as service principal `service-identity` holding `audit.write`. `UPSTREAM_AUDIT_ADDR` is required in every ENV (no fallback mode). When the write fails or times out, `SetUserStatus` SHALL return `Unavailable` with the message `audit trail unavailable` and SHALL change nothing. The response SHALL carry the updated `AdminUser` and `sessions_revoked`. `reason_code` SHALL be 1 to 64 bytes of lower_snake_case (`^[a-z][a-z0-9]*(_[a-z0-9]+)*$`). Re-setting the same `restricted`, `suspended` or `banned` status SHALL revoke every active session again. Setting `active` SHALL revoke no session, SHALL store the new `reason_code` in `status_reason` and SHALL clear `status_until`.
+`AccountAdminService.SetUserStatus` SHALL, for a principal of type user holding the staff permission `user.set_status`, and for no caller with the scope `admin` alone, validate the request, load the target user, write one `audit` event, and then in one database transaction update the user's status, revoke every active session of the user (for target status `restricted`, `suspended` or `banned`) and enqueue the outbox events. The audit event SHALL have `actor_id` equal to the caller's verified principal id, `action` `user.set_status`, `target_type` `user`, `target_id` the user id and metadata `status`, `reason_code`, `note` (when given) and `until` (RFC 3339 UTC, when given). The event SHALL be written, through the SDK audit gate, as service principal `service-identity` holding `audit.write`. `UPSTREAM_AUDIT_ADDR` is required in every ENV (no fallback mode). When the write fails or times out, `SetUserStatus` SHALL return `Unavailable` with the message `audit trail unavailable` and SHALL change nothing. The response SHALL carry the updated `AdminUser` and `sessions_revoked`. The request SHALL name the reason in `reason`; an unset or unknown value, `EMPLOYMENT_ENDED` and `EMPLOYMENT_RESTORED` are refused and the text `reason_code` of the request is not read. The stored and audited text is the value name in lower case without its prefix. `AdminUser.status_change_reason` and `UserStatusChanged.reason` SHALL carry the value; both are unspecified for `suspension_expired`. Re-setting the same `restricted`, `suspended` or `banned` status SHALL revoke every active session again. Setting `active` SHALL revoke no session, SHALL store the new `reason_code` in `status_reason` and SHALL clear `status_until`.
 
 #### Scenario: User enforcement: Ban writes one audit event and revokes sessions
 - **WHEN** an admin bans a buyer who has 3 active sessions with reason code `scam`
@@ -69,8 +69,8 @@
 - **VERIFIED BY**: `identity` `internal/identity` `TestSetUserStatusRestrictRevokesSessions`
 
 #### Scenario: User enforcement: Reinstating to active revokes nothing
-- **WHEN** an admin sets a restricted user with 1 active session to `active` with reason code `appeal_accepted`, and in a second case sets a suspended user with an `until` to `active`
-- **THEN** `sessions_revoked` is 0, the session stays active, and the user has status `active`, `status_reason` `appeal_accepted`, no `status_until` and `status_changed_at` updated
+- **WHEN** an admin sets a restricted user with 1 active session to `active` with reason code `other`, and in a second case sets a suspended user with an `until` to `active`
+- **THEN** `sessions_revoked` is 0, the session stays active, and the user has status `active`, `status_reason` `other`, no `status_until` and `status_changed_at` updated
 - **VERIFIED BY**: `identity` `internal/identity` `TestSetUserStatusActiveRevokesNothing`
 
 #### Scenario: User enforcement: Setting the same status updates reason and until
@@ -94,12 +94,12 @@
 - **VERIFIED BY**: `identity` `internal/identity` `TestSetUserStatusAdminTargetRefused`
 
 #### Scenario: User enforcement: Invalid input is rejected before any audit
-- **WHEN** an admin calls SetUserStatus with, in turn, status UNSPECIFIED, an empty `reason_code`, a `reason_code` of 65 bytes, the `reason_code` values `Scam`, `scam-x`, `1scam`, `scam_`, `_scam`, `scam__x` and `scam x` (not lower_snake_case), a `note` of 501 characters, an empty `user_id`, `SUSPENDED` without `until`, `SUSPENDED` with `until` equal to now, `SUSPENDED` with `until` in the past, and `BANNED` with `until` set
+- **WHEN** an admin calls SetUserStatus with, in turn, status UNSPECIFIED, an unset `reason`, an unknown `reason`, `EMPLOYMENT_ENDED`, `EMPLOYMENT_RESTORED`, a text `reason_code` alone, a `note` of 501 characters, an empty `user_id`, `SUSPENDED` without `until`, `SUSPENDED` with `until` equal to now, `SUSPENDED` with `until` in the past, and `BANNED` with `until` set
 - **THEN** each call returns `InvalidArgument` and the fake audit writer receives 0 calls
 - **VERIFIED BY**: `identity` `internal/rpc` `TestSetUserStatusInvalidInput`
 
 #### Scenario: User enforcement: Input boundaries are accepted
-- **WHEN** an admin calls SetUserStatus with a 64-byte lower_snake_case `reason_code`, the reason codes `a` and `counterfeit_seller2`, a 500-character `note`, and `SUSPENDED` with `until` one second after now
+- **WHEN** an admin calls SetUserStatus with each of the seven reasons a caller may name, a 500-character `note`, and `SUSPENDED` with `until` one second after now
 - **THEN** the call succeeds and the audit event carries the full note
 - **VERIFIED BY**: `identity` `internal/rpc` `TestSetUserStatusInputBoundaries`
 

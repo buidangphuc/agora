@@ -1,9 +1,15 @@
-from typing import Literal
+from enum import StrEnum
 
 from pydantic import BaseModel
 
 
+class PrincipalType(StrEnum):
+    USER = "user"
+    SERVICE = "service"
+    ANONYMOUS = "anonymous"
+
+
 class Principal(BaseModel):
     id: str
-    type: Literal["user", "service", "anonymous"] = "service"
+    type: PrincipalType = PrincipalType.SERVICE
     scopes: tuple[str, ...] = ()

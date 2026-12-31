@@ -19,6 +19,9 @@ import (
 // trail cannot be written.
 const Message = "audit trail unavailable"
 
+// ErrUnavailable is what Do returns when the event is not written.
+var ErrUnavailable = status.Error(codes.Unavailable, Message)
+
 const writeTimeout = 2 * time.Second
 
 // Event is one audit record.
@@ -52,13 +55,13 @@ func NewGate(w Writer, logger *slog.Logger) *Gate {
 func (g *Gate) Do(ctx context.Context, ev Event, action func(context.Context) error) error {
 	if g.w == nil {
 		g.logger.ErrorContext(ctx, "audit write skipped: no writer", "action", ev.Action, "target_type", ev.TargetType)
-		return status.Error(codes.Unavailable, Message)
+		return ErrUnavailable
 	}
 	wctx, cancel := context.WithTimeout(ctx, writeTimeout)
 	defer cancel()
 	if err := g.w.WriteAuditEvent(wctx, ev); err != nil {
 		g.logger.ErrorContext(ctx, "audit write failed", "action", ev.Action, "target_type", ev.TargetType, "code", status.Code(err))
-		return status.Error(codes.Unavailable, Message)
+		return ErrUnavailable
 	}
 	return action(ctx)
 }

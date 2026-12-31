@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/buidangphuc/agora/contexts/ai/eval/internal/code"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/queue"
 )
 
@@ -92,8 +93,8 @@ type NewBatch struct {
 
 type NewItem struct {
 	TraceID   string
-	Kind      string
-	Expected  string
+	Kind      code.ItemKind
+	Expected  code.Verdict
 	Synthetic bool
 	Question  string
 	Answer    string
@@ -150,14 +151,14 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING batch_id::text`,
 		}
 		kind := it.Kind
 		if kind == "" {
-			kind = "ordinary"
+			kind = code.ItemOrdinary
 		}
 		var expected any
 		if it.Expected != "" {
-			expected = it.Expected
+			expected = string(it.Expected)
 		}
 		batch.Queue(`INSERT INTO eval_items (batch_id, trace_id, kind, synthetic, question, answer, cards, context, expected_verdict)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`, id, it.TraceID, kind, it.Synthetic, it.Question, it.Answer, cards, it.Context, expected)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`, id, it.TraceID, string(kind), it.Synthetic, it.Question, it.Answer, cards, it.Context, expected)
 	}
 	br := tx.SendBatch(ctx, batch)
 	for range items {
@@ -198,11 +199,11 @@ func (s *Store) lockUsers(ctx context.Context, tx pgx.Tx, items []NewItem) ([]st
 }
 
 func (s *Store) BatchItems(ctx context.Context, batchID string, v Viewer) ([]Item, error) {
-	q := `SELECT item_id::text, trace_id, synthetic FROM eval_items WHERE batch_id = $1 AND kind = 'ordinary'`
+	q := `SELECT item_id::text, trace_id, synthetic FROM eval_items WHERE batch_id = $1 AND kind = $2`
 	if v != ViewerAdmin {
 		q += ` AND synthetic`
 	}
-	rows, err := s.pool.Query(ctx, q+` ORDER BY trace_id`, batchID)
+	rows, err := s.pool.Query(ctx, q+` ORDER BY trace_id`, batchID, code.ItemOrdinary)
 	if err != nil {
 		return nil, err
 	}
@@ -236,9 +237,9 @@ func (s *Store) BatchReport(ctx context.Context, batchID string) (BatchReport, e
 		return r, ErrBatchNotFound
 	}
 	err := s.pool.QueryRow(ctx, `
-SELECT (SELECT count(*) FROM eval_items WHERE batch_id = $1 AND kind = 'ordinary')::int,
-       (SELECT count(*) FROM eval_tasks WHERE batch_id = $1 AND kind = 'ordinary' AND answered_at IS NOT NULL)::int,
-       (SELECT count(*) FROM eval_tasks WHERE batch_id = $1 AND kind <> 'ordinary' AND answered_at IS NOT NULL)::int`, batchID).
+SELECT (SELECT count(*) FROM eval_items WHERE batch_id = $1 AND kind = $2)::int,
+       (SELECT count(*) FROM eval_tasks WHERE batch_id = $1 AND kind = $2 AND answered_at IS NOT NULL)::int,
+       (SELECT count(*) FROM eval_tasks WHERE batch_id = $1 AND kind <> $2 AND answered_at IS NOT NULL)::int`, batchID, code.ItemOrdinary).
 		Scan(&r.Size, &r.OrdinaryDone, &r.ControlsDone)
 	if err != nil {
 		return r, err
@@ -250,8 +251,8 @@ func (s *Store) shortfalls(ctx context.Context, batchID string, r *BatchReport) 
 	var goldRatio float64
 	var ordinary int
 	if err := s.pool.QueryRow(ctx, `
-SELECT b.gold_ratio, (SELECT count(*) FROM eval_items WHERE batch_id = b.batch_id AND kind = 'ordinary')::int
-FROM eval_batches b WHERE b.batch_id = $1`, batchID).Scan(&goldRatio, &ordinary); err != nil {
+SELECT b.gold_ratio, (SELECT count(*) FROM eval_items WHERE batch_id = b.batch_id AND kind = $2)::int
+FROM eval_batches b WHERE b.batch_id = $1`, batchID, code.ItemOrdinary).Scan(&goldRatio, &ordinary); err != nil {
 		return err
 	}
 	rows, err := s.pool.Query(ctx, `SELECT labeler_id, item_id::text, kind FROM eval_tasks WHERE batch_id = $1`, batchID)
@@ -285,7 +286,7 @@ FROM eval_batches b WHERE b.batch_id = $1`, batchID).Scan(&goldRatio, &ordinary)
 		queues = append(queues, q)
 		built = append(built, queue.Result{GoldPlaced: placed})
 	}
-	dr, err := s.pool.Query(ctx, `SELECT item_id::text FROM eval_items WHERE batch_id = $1 AND kind = 'double'`, batchID)
+	dr, err := s.pool.Query(ctx, `SELECT item_id::text FROM eval_items WHERE batch_id = $1 AND kind = $2`, batchID, code.ItemDouble)
 	if err != nil {
 		return err
 	}

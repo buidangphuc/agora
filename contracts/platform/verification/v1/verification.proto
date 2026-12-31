@@ -107,7 +107,6 @@ message ReviewKycRequest {
   // Never read: use reject_reason.
   string reason_code = 3 [deprecated = true];
   KycRejectReason reject_reason = 4;
-  // Not read yet: verification reads it.
   KycDecision review_decision = 5;
 }
 
