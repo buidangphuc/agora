@@ -375,3 +375,36 @@ func TestUserObligationsCounts(t *testing.T) {
 		}
 	})
 }
+
+func TestEraseUserMasksTheNoteOfAClosedCash(t *testing.T) {
+	for name, erased := range map[string]string{"the buyer": "u-1", "the seller": "s-1"} {
+		t.Run(name, func(t *testing.T) {
+			r := newErasureRig(t)
+			for _, o := range []struct{ id, ret, buyer, seller, note string }{
+				{"o-1", "ret-1", "u-1", "s-1", "Người mua nói đã nhận, số 0901234567"},
+				{"o-2", "ret-2", "b-2", "s-2", "không liên quan"},
+				{"o-3", "ret-3", "u-1", "s-1", ""},
+			} {
+				r.addOrder(o.id, o.buyer, o.seller, store.OrderStatusCompleted, 1000)
+				r.addReturn(o.ret, o.id, o.buyer, o.seller, store.ReturnStatusRefundDecided)
+				r.addCashUndo(o.ret, o.id, "cash_closed")
+				r.exec(`UPDATE order_undos SET cash_close_note = $2 WHERE return_id = $1`, o.ret, o.note)
+			}
+			const kept = `SELECT string_agg(concat_ws('|', id, money_state, money, value, money_state_at), ',' ORDER BY id) FROM order_undos`
+			before := r.text(kept)
+
+			if err := r.repo.EraseUser(t.Context(), erased); err != nil {
+				t.Fatalf("EraseUser: %v", err)
+			}
+
+			for returnID, want := range map[string]string{"ret-1": erasedMask, "ret-2": "không liên quan", "ret-3": ""} {
+				if got := r.text(`SELECT cash_close_note FROM order_undos WHERE return_id = $1`, returnID); got != want {
+					t.Errorf("note of %s = %q, want %q", returnID, got, want)
+				}
+			}
+			if after := r.text(kept); after != before {
+				t.Fatalf("undos changed\nbefore: %s\nafter:  %s", before, after)
+			}
+		})
+	}
+}
