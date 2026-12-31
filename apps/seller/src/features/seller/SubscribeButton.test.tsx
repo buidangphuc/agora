@@ -24,7 +24,7 @@ vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
 
 const PERIOD_END = "2026-12-12T18:30:00.000Z";
 
-const activated = (planId: string, tier: number, active = true) => ({
+const activated = (planId: string, tier: string, active = true) => ({
   ok: true as const,
   data: {
     planId,
@@ -122,7 +122,7 @@ describe("SubscribeButton", () => {
     fireEvent.click(confirm());
     expect(subscribeAction).toHaveBeenCalledTimes(1);
     expect(subscribeAction).toHaveBeenCalledWith("pro");
-    resolve(activated("pro", 2));
+    resolve(activated("pro", "PRO"));
     await waitFor(() =>
       expect(toastSuccess).toHaveBeenCalledWith("Đã đăng ký gói Pro"),
     );
@@ -130,7 +130,7 @@ describe("SubscribeButton", () => {
   });
 
   it("downgrade that keeps the current plan names the switch date", async () => {
-    vi.mocked(subscribeAction).mockResolvedValue(activated("pro", 2));
+    vi.mocked(subscribeAction).mockResolvedValue(activated("pro", "PRO"));
     render(downgrade());
     fireEvent.click(screen.getByRole("button", { name: "Hạ gói" }));
     fireEvent.click(confirm());
@@ -143,7 +143,7 @@ describe("SubscribeButton", () => {
   });
 
   it("downgrade of a lapsed plan says the seller is on the free plan", async () => {
-    vi.mocked(subscribeAction).mockResolvedValue(activated("pro", 2, false));
+    vi.mocked(subscribeAction).mockResolvedValue(activated("pro", "PRO", false));
     render(downgrade());
     fireEvent.click(screen.getByRole("button", { name: "Hạ gói" }));
     fireEvent.click(confirm());
@@ -156,7 +156,7 @@ describe("SubscribeButton", () => {
   });
 
   it("another activated plan warns with its name", async () => {
-    vi.mocked(subscribeAction).mockResolvedValue(activated("premium", 3));
+    vi.mocked(subscribeAction).mockResolvedValue(activated("premium", "PREMIUM"));
     openUpgrade();
     fireEvent.click(confirm());
     await waitFor(() =>
@@ -168,7 +168,7 @@ describe("SubscribeButton", () => {
   });
 
   it("upgrade that returns the current plan warns", async () => {
-    vi.mocked(subscribeAction).mockResolvedValue(activated("free", 1));
+    vi.mocked(subscribeAction).mockResolvedValue(activated("free", "FREE"));
     openUpgrade();
     fireEvent.click(confirm());
     await waitFor(() =>

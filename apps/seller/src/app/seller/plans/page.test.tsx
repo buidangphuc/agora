@@ -137,7 +137,7 @@ describe("SellerPlansPage", () => {
     vi.mocked(getMySubscription).mockResolvedValue(sub(2, true));
     vi.mocked(subscribeAction).mockResolvedValue({
       ok: true,
-      data: { ...sub(2, true) },
+      data: { ...sub(2, true), tier: "PRO" },
     });
     await renderPage();
     fireEvent.click(
