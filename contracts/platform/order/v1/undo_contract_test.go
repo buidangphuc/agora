@@ -76,7 +76,7 @@ func TestUndoDecidedHasFixedNamesAndNumbers(t *testing.T) {
 		20: "Timestamp decided_at", 21: "int64 order_value", 22: "int64 goods_paid", 23: "int64 goods_undone",
 		24: "int64 shipping_undone", 25: "int64 platform_voucher_undone", 26: "bool all_goods_undone",
 		27: "Timestamp sale_paid_at", 28: "int64 asked_value", 29: "repeated OrderLineItemFact order_items",
-		30: "UndoBearer borne_by",
+		30: "UndoBearer borne_by", 31: "int64 platform_voucher_goods",
 	})
 	assertShape(t, "UndoKind", enumValues(t, "UndoKind"),
 		numbered("UNDO_KIND_", "UNSPECIFIED", "CANCEL", "RETURN", "GOODWILL"))
@@ -86,7 +86,7 @@ func TestUndoDecidedHasFixedNamesAndNumbers(t *testing.T) {
 		numbered("UNDO_CHANNEL_", "UNSPECIFIED", "PROVIDER", "SELLER_CASH", "NONE"))
 	assertShape(t, "UndoMoneyState", enumValues(t, "UndoMoneyState"),
 		numbered("UNDO_MONEY_STATE_", "UNSPECIFIED", "NOTHING_TO_SEND", "TO_SEND", "NOT_COLLECTED", "SELLER_OWES",
-			"SELLER_SAYS_PAID", "SELLER_OWES_RULED", "CASH_DONE", "CASH_CLOSED"))
+			"SELLER_SAYS_PAID", "SELLER_OWES_RULED", "CASH_DONE", "CASH_CLOSED", "ON_THE_WAY", "PAID", "STUCK", "PAID_BY_HAND"))
 }
 
 func TestUndoDecidedCarriesNoTypedText(t *testing.T) {
