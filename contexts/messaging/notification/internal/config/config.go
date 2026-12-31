@@ -25,6 +25,9 @@ type Notification struct {
 	OrderTopic           string `env:"ORDER_EVENTS_TOPIC" default:"order.events"`
 	OrderDLQTopic        string `env:"ORDER_EVENTS_DLQ_TOPIC" default:"order.events.dlq"`
 	OrderConsumerGroup   string `env:"NOTIFICATION_ORDER_CONSUMER_GROUP" default:"notification.order"`
+	ParcelTopic          string `env:"LOGISTICS_EVENTS_TOPIC" default:"logistics.events"`
+	ParcelDLQTopic       string `env:"LOGISTICS_EVENTS_DLQ_TOPIC" default:"logistics.events.notification.dlq"`
+	ParcelConsumerGroup  string `env:"NOTIFICATION_PARCEL_CONSUMER_GROUP" default:"notification.parcel"`
 
 	IdentityTopic        string `env:"IDENTITY_EVENTS_TOPIC" default:"identity.events"`
 	ErasureConsumerGroup string `env:"KAFKA_ERASURE_CONSUMER_GROUP" default:"notification.erasure"`
