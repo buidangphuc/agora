@@ -471,9 +471,9 @@ describe("listMyShopVouchers", () => {
     if (!res.ok) return;
     expect(res.items.map((r) => r.stateText)).toEqual([
       "Đang chạy",
-      "Sắp diễn ra",
+      "Chưa bắt đầu",
       "Đã kết thúc",
-      "Đã tắt",
+      "Đã ngừng",
     ]);
     expect(res.items[0]).toMatchObject({
       id: "a",
@@ -523,6 +523,15 @@ describe("listMyShopVouchers", () => {
     expect(res).toMatchObject({ ok: true, items: [], nextCursor: "" });
   });
 
+  it("a voucher with no use left reads as in admin", async () => {
+    voucherRpc.listMyShopVouchers.mockResolvedValue({
+      vouchers: [voucher({ used: 50n, quota: 50n })],
+    });
+    const res = await listMyShopVouchers({}, NOW);
+    if (!res.ok) throw new Error("expected ok");
+    expect(res.items[0].stateText).toBe("Hết lượt");
+  });
+
   it("voucher state at now == starts_at is active", async () => {
     voucherRpc.listMyShopVouchers.mockResolvedValue({
       vouchers: [voucher({ startsAt: ts(NOW), endsAt: ts(at(DAY)) })],
@@ -551,7 +560,7 @@ describe("listMyShopVouchers", () => {
     const res = await listMyShopVouchers({}, NOW);
     if (!res.ok) throw new Error("expected ok");
     expect(res.items.map((r) => r.stateText)).toEqual([
-      "Sắp diễn ra",
+      "Chưa bắt đầu",
       "Đã kết thúc",
     ]);
   });
@@ -573,7 +582,7 @@ describe("listMyShopVouchers", () => {
     });
     const res = await listMyShopVouchers({}, NOW);
     if (!res.ok) throw new Error("expected ok");
-    expect(res.items.map((r) => r.stateText)).toEqual(["Đã tắt", "Đã tắt"]);
+    expect(res.items.map((r) => r.stateText)).toEqual(["Đã ngừng", "Đã ngừng"]);
   });
 
   it.each([
