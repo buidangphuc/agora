@@ -349,3 +349,14 @@ func TestTheBooksRefuseRowsThatCannotBe(t *testing.T) {
 	wantCode(t, pool, "23514", "a sale without an order", batch, "n", "sale", "")
 	wantCode(t, pool, "23514", "a payout with an order", batch, "p", "payout", "o")
 }
+
+func TestARefundPaidByHandNamesItsTransfer(t *testing.T) {
+	pool := migratedPool(t)
+	mustExec(t, pool, `INSERT INTO provider_receipts (provider, provider_txn_id, attempt_id, amount, received_at, next_try_at)
+		VALUES ('mock', 'txn', 'a', 100, now(), now())`)
+	const insert = `INSERT INTO provider_refunds (id, provider, provider_txn_id, amount, next_try_at, paid_by_hand, bank_reference)
+		VALUES ($1, 'mock', 'txn', 1, now(), $2, $3)`
+	wantCode(t, pool, "23514", "by hand without a reference", insert, "bad", true, "")
+	mustExec(t, pool, insert, "by-hand", true, "FT1")
+	mustExec(t, pool, insert, "sent", false, "")
+}

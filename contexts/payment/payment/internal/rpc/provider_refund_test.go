@@ -87,7 +87,7 @@ func TestARefundDecisionIsAuditedFirst(t *testing.T) {
 		t.Fatalf("refund became %s without an audit event", r.Status)
 	}
 	down = false
-	res, err := h.ResolveProviderRefund(admin, &paymentv1.ResolveProviderRefundRequest{Id: longRefundID, Resolution: paidByHand, Note: "bank transfer"})
+	res, err := h.ResolveProviderRefund(admin, &paymentv1.ResolveProviderRefundRequest{Id: longRefundID, Resolution: paidByHand, Note: "bank transfer", BankReference: "FT1"})
 	if err != nil || !res.GetRefund().GetPaidByHand() || res.GetRefund().GetStatus() != paymentv1.ProviderRefundStatus_PROVIDER_REFUND_STATUS_SUCCEEDED {
 		t.Fatalf("%v, %v", res, err)
 	}
@@ -204,5 +204,41 @@ func TestASecondPaymentIsListedAsReturnedAndTheOrderStaysPaid(t *testing.T) {
 	res, err := f.h.GetPayment(principalCtx("buyer-1", auth.TypeUser), &paymentv1.GetPaymentRequest{OrderId: "o1"})
 	if err != nil || res.GetTransaction().GetStatus() != paymentv1.PaymentStatus_PAYMENT_STATUS_PAID || res.GetTransaction().GetAmount() != 50000 {
 		t.Fatalf("%v, %v, want the order still paid", res, err)
+	}
+}
+
+func TestPayingByHandNeedsABankReference(t *testing.T) {
+	admin := principalCtx("root", auth.TypeUser, staffperm.RefundView, staffperm.RefundDecide)
+	var events []auditx.Event
+	h, st := refundHandler(t, writerFunc(func(_ context.Context, ev auditx.Event) error {
+		events = append(events, ev)
+		return nil
+	}))
+	for what, reference := range map[string]string{"none": "", "blank": "  ", "65 characters": strings.Repeat("a", 65)} {
+		_, err := h.ResolveProviderRefund(admin, &paymentv1.ResolveProviderRefundRequest{
+			Id: longRefundID, Resolution: paidByHand, Note: "bank transfer", BankReference: reference,
+		})
+		wantCode(t, what, err, codes.InvalidArgument)
+	}
+	if r, _ := st.attempts.GetProviderRefund(context.Background(), longRefundID); r.Status != store.ProviderRefundFailed || len(events) != 0 {
+		t.Fatalf("status %v after %d audit entries, want the refund untouched", r.Status, len(events))
+	}
+	reference := strings.Repeat("đ", 64)
+	if _, err := h.ResolveProviderRefund(admin, &paymentv1.ResolveProviderRefundRequest{
+		Id: longRefundID, Resolution: paidByHand, Note: "bank transfer", BankReference: " " + reference + " ",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if len(events) != 1 || events[0].Metadata["has_bank_reference"] != "true" {
+		t.Fatalf("audit events %+v", events)
+	}
+	for k, v := range events[0].Metadata {
+		if strings.Contains(v, reference) {
+			t.Fatalf("audit metadata %s holds the reference", k)
+		}
+	}
+	res, err := h.ListProviderRefunds(admin, &paymentv1.ListProviderRefundsRequest{Status: paymentv1.ProviderRefundStatus_PROVIDER_REFUND_STATUS_SUCCEEDED})
+	if err != nil || len(res.GetRefunds()) != 1 || res.GetRefunds()[0].GetBankReference() != reference {
+		t.Fatalf("%v, %v, want the reference in the list", res, err)
 	}
 }

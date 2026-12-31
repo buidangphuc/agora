@@ -2,13 +2,17 @@ package store_test
 
 import (
 	"context"
+	"fmt"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/books"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/events"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
@@ -129,5 +133,51 @@ func TestADatabaseFaultIsNotARefusal(t *testing.T) {
 	got, err := ledger.BookUndo(context.Background(), returnAsked("r1", 1000, 0, 400))
 	if err != nil || got.State != paymentv1.UndoBookingState_UNDO_BOOKING_STATE_BOOKED || got.Version != 1 {
 		t.Fatalf("answer %+v, %v", got, err)
+	}
+}
+
+func TestASweepAndABookingAtOnceEndPaid(t *testing.T) {
+	ctx := context.Background()
+	pool := migratedPool(t)
+	ledger := storetest.PostgresLedger(pool)
+	attempts := store.NewPgAttemptStore(pool, newOutbox(t, pool), events.UndoAnswerRow)
+	payments := store.NewPostgresPaymentRepository(pool)
+	for i := range 50 {
+		order := fmt.Sprintf("o%d", i)
+		tx, err := payments.CreateTransaction(ctx, store.PaymentTransaction{
+			OrderID: order, BuyerID: "buyer", Amount: 1000, Status: store.PaymentStatusCancelled,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		mustExec(t, pool, `INSERT INTO provider_receipts (provider, provider_txn_id, attempt_id, amount, received_at, next_try_at)
+			VALUES ('mock', $1, 'a', 1000, now(), now())`, order)
+		mustExec(t, pool, `INSERT INTO unmatched_money (id, provider, provider_txn_id, transaction_id, amount, reason)
+			VALUES ($1, 'mock', $1, $2, 1000, $3)`, order, tx.ID, "ORDER_CANCELLED")
+		mustExec(t, pool, `INSERT INTO provider_refunds (id, provider, provider_txn_id, unmatched_id, amount, next_try_at)
+			VALUES ($1, 'mock', $2, $2, 1000, now())`, "unmatched:"+order, order)
+		cancel := store.UndoAsked{Undo: store.Undo{Undo: books.Undo{
+			ID: "cancel:" + order, OrderID: order, SellerID: "s1", Kind: orderv1.UndoKind_UNDO_KIND_CANCEL,
+			Channel: orderv1.UndoChannel_UNDO_CHANNEL_NONE, BorneBy: orderv1.UndoBearer_UNDO_BEARER_SELLER, OrderValue: 1000,
+			Goods: 1000, Money: 1000, GoodsPaid: 1000, GoodsUndone: 1000, AllGoodsUndone: true,
+		}, Asked: 1000}}
+		var wg sync.WaitGroup
+		wg.Go(func() {
+			if _, err := ledger.BookUndo(ctx, cancel); err != nil {
+				t.Error(err)
+			}
+		})
+		wg.Go(func() {
+			if err := attempts.SaveRefundTry(ctx, "unmatched:"+order, store.RefundTry{
+				Status: store.ProviderRefundSucceeded, NextTryAt: time.Now(),
+			}); err != nil {
+				t.Error(err)
+			}
+		})
+		wg.Wait()
+		var state string
+		if err := pool.QueryRow(ctx, `SELECT transfer_state FROM payment_undos WHERE undo_id = $1`, "cancel:"+order).Scan(&state); err != nil || state != "paid" {
+			t.Fatalf("run %d: undo is %q, %v, want paid", i, state, err)
+		}
 	}
 }

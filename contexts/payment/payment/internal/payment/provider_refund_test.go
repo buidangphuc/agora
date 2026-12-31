@@ -246,7 +246,7 @@ func TestAFailedRefundWaitsForAnAdminAndSucceedsAfterARetry(t *testing.T) {
 	}
 	r.sweep()
 	r.wantRefund("refused", store.ProviderRefundSucceeded, 20911, 11)
-	if _, err := r.svc.RecordRefundPaidByHand(ctx, "refused", "bank transfer", "fp"); !errors.Is(err, payment.ErrRefundNotFailed) {
+	if _, err := r.svc.RecordRefundPaidByHand(ctx, "refused", "bank transfer", "FT1", "fp"); !errors.Is(err, payment.ErrRefundNotFailed) {
 		t.Fatalf("paid by hand after success: %v, want ErrRefundNotFailed", err)
 	}
 }
@@ -281,10 +281,10 @@ func TestARefundPaidByHandIsNeverSentAgain(t *testing.T) {
 	ctx := context.Background()
 	r := memoryAttemptRig(t)
 	r.failRefund("by-hand", 20911)
-	if _, err := r.svc.RecordRefundPaidByHand(ctx, "by-hand", "  ", "fp"); !errors.Is(err, payment.ErrRefundNoteRequired) {
+	if _, err := r.svc.RecordRefundPaidByHand(ctx, "by-hand", "  ", "FT1", "fp"); !errors.Is(err, payment.ErrRefundNoteRequired) {
 		t.Fatalf("without a note: %v", err)
 	}
-	got, err := r.svc.RecordRefundPaidByHand(ctx, "by-hand", " bank transfer 123 ", "fp")
+	got, err := r.svc.RecordRefundPaidByHand(ctx, "by-hand", " bank transfer 123 ", "FT1", "fp")
 	if err != nil || !got.PaidByHand || got.Status != store.ProviderRefundSucceeded || got.Note != "bank transfer 123" {
 		t.Fatalf("%+v, %v, want the refund closed with the note", got, err)
 	}
@@ -300,7 +300,7 @@ func TestPayingByHandIsRefusedWhenTheProviderAlreadyPaid(t *testing.T) {
 	if _, err := r.mock.SendMockRefund(ctx, store.MockProviderRefund{ID: "paid-late"}, 0); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := r.svc.RecordRefundPaidByHand(ctx, "paid-late", "bank transfer", "fp"); !errors.Is(err, payment.ErrRefundAlreadyPaid) {
+	if _, err := r.svc.RecordRefundPaidByHand(ctx, "paid-late", "bank transfer", "FT1", "fp"); !errors.Is(err, payment.ErrRefundAlreadyPaid) {
 		t.Fatalf("got %v, want ErrRefundAlreadyPaid", err)
 	}
 	r.sweep()
@@ -320,7 +320,7 @@ func TestPayingByHandWaitsForAnAnswerOfTheProvider(t *testing.T) {
 	r := memoryAttemptRig(t)
 	r.failRefund("silent", 20911)
 	deaf := newSvc(r.payments, nil, r.orders, nil, withAttempts(r.attempts), withOptions(payment.WithProvider(deafProvider{fixtureProvider()}), payment.WithClock(r.clock.Now)))
-	if _, err := deaf.RecordRefundPaidByHand(ctx, "silent", "bank transfer", "fp"); !errors.Is(err, payment.ErrProviderUnavailable) {
+	if _, err := deaf.RecordRefundPaidByHand(ctx, "silent", "bank transfer", "FT1", "fp"); !errors.Is(err, payment.ErrProviderUnavailable) {
 		t.Fatalf("got %v, want ErrProviderUnavailable", err)
 	}
 	r.wantRefund("silent", store.ProviderRefundFailed, 20911, 10)
@@ -357,4 +357,84 @@ func TestTheRefundListIsPagedAndFiltered(t *testing.T) {
 	if _, _, _, err := r.svc.ListProviderRefunds(ctx, "", false, "bad", 10); !errors.Is(err, payment.ErrInvalidPageToken) {
 		t.Fatalf("got %v, want ErrInvalidPageToken", err)
 	}
+}
+
+type scriptedProvider struct {
+	payment.Provider
+	sent, asked *payment.RefundState
+}
+
+func (p scriptedProvider) Refund(context.Context, payment.RefundOrder) (payment.RefundReport, error) {
+	return payment.RefundReport{State: *p.sent, ProviderRef: "ref"}, nil
+}
+
+func (p scriptedProvider) QueryRefund(context.Context, payment.RefundOrder) (payment.RefundReport, error) {
+	return payment.RefundReport{State: *p.asked, ProviderRef: "ref"}, nil
+}
+
+type stuckRig struct {
+	*attemptRig
+	sent, asked payment.RefundState
+}
+
+func newStuckRig(t *testing.T) *stuckRig {
+	t.Helper()
+	r := &stuckRig{attemptRig: postgresAttemptRig(t), sent: payment.RefundRefused, asked: payment.RefundRefused}
+	r.order("o1", 300000)
+	r.pay("o1")
+	tx, err := r.svc.FindTransaction(context.Background(), "o1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := storetest.Decided(context.Background(), r.svc, tx.ID, "R", 911); err != nil {
+		t.Fatal(err)
+	}
+	r.svc = newSvc(r.payments, store.NewPostgresWalletRepository(r.pool), r.orders, nil, withAttempts(r.attempts),
+		withOptions(payment.WithProvider(scriptedProvider{fixtureProvider(), &r.sent, &r.asked}), payment.WithClock(r.clock.Now)))
+	return r
+}
+
+func (r *stuckRig) tryTimes(n int) {
+	r.t.Helper()
+	for range n {
+		r.clock.add(6 * time.Hour)
+		if err := r.svc.SweepRefunds(context.Background()); err != nil {
+			r.t.Fatal(err)
+		}
+	}
+}
+
+func TestAStuckTransferAndItsWaysOut(t *testing.T) {
+	ctx := context.Background()
+	r := newStuckRig(t)
+	r.tryTimes(9)
+	r.wantAnswers("rpc:R", onItsWay)
+	r.tryTimes(1)
+	r.wantAnswers("rpc:R", onItsWay, stuck)
+	if _, err := r.svc.RetryProviderRefund(ctx, "rpc:R", "", "fp"); err != nil {
+		t.Fatal(err)
+	}
+	r.wantAnswers("rpc:R", onItsWay, stuck, onItsWay)
+	r.tryTimes(9)
+	r.wantAnswers("rpc:R", onItsWay, stuck, onItsWay)
+	r.tryTimes(1)
+	got, err := r.svc.RecordRefundPaidByHand(ctx, "rpc:R", "bank transfer", "FT123", "fp")
+	if err != nil || got.BankReference != "FT123" {
+		t.Fatalf("%+v, %v", got, err)
+	}
+	r.wantAnswers("rpc:R", onItsWay, stuck, onItsWay, stuck, byHand)
+}
+
+func TestARefundThatTheProviderPaysIsOnItsWayAgain(t *testing.T) {
+	ctx := context.Background()
+	r := newStuckRig(t)
+	r.tryTimes(10)
+	r.asked = payment.RefundPending
+	if _, err := r.svc.RecordRefundPaidByHand(ctx, "rpc:R", "bank transfer", "FT123", "fp"); !errors.Is(err, payment.ErrRefundAlreadyPaid) {
+		t.Fatalf("got %v, want ErrRefundAlreadyPaid", err)
+	}
+	r.wantAnswers("rpc:R", onItsWay, stuck, onItsWay)
+	r.asked = payment.RefundPaid
+	r.tryTimes(1)
+	r.wantAnswers("rpc:R", onItsWay, stuck, onItsWay, paidOut)
 }
