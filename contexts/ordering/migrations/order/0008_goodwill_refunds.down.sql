@@ -16,7 +16,10 @@ ALTER TABLE order_returns
 
 ALTER TABLE orders
     ADD COLUMN direct_refunded_amount BIGINT NOT NULL DEFAULT 0,
-    ADD CONSTRAINT orders_direct_refunded_amount_check CHECK (direct_refunded_amount >= 0);
+    ADD CONSTRAINT orders_direct_refunded_amount_check CHECK (direct_refunded_amount >= 0),
+    ADD COLUMN xu_release_owed BOOLEAN NOT NULL DEFAULT false;
+
+CREATE INDEX orders_xu_release_owed_idx ON orders (updated_at, id) WHERE xu_release_owed;
 
 CREATE TABLE order_direct_refunds (
     refund_key  TEXT PRIMARY KEY,

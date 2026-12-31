@@ -45,9 +45,9 @@ func (s *OrderService) CancelOrderWithReason(ctx context.Context, id string, rea
 	defer cancel()
 
 	pending := s.returnStock(bg, claimed)
-	s.settleVoucher(bg, claimed)
-	if claimed.XuReleaseOwed {
-		_ = s.releaseOrderXu(bg, claimed.ID)
+	_ = s.settleVoucher(bg, claimed)
+	if u := claimed.CancelUndo; u != nil && u.XuOwed {
+		_ = s.returnXu(bg, *u)
 	}
 	if claimed.FlashReleaseOwed {
 		s.releaseOrderFlashHolds(ctx, claimed)
@@ -99,7 +99,7 @@ func (s *OrderService) releasePlatformVoucherIfCheckoutCancelled(ctx context.Con
 		return fmt.Errorf("list orders of checkout %s: %w", claimed.CheckoutID, err)
 	}
 	for _, o := range siblings {
-		if o.Status != store.OrderStatusCancelled || o.PaidAt != nil {
+		if o.Status != store.OrderStatusCancelled {
 			return nil
 		}
 	}

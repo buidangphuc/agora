@@ -128,7 +128,7 @@ func (s *OrderService) DecideReturn(ctx context.Context, id string, decision ord
 		"new_status", int(target),
 	)
 
-	s.returnXuInline(ctx, updated)
+	s.returnXuInline(ctx, updated.Undo)
 	return updated, nil
 }
 

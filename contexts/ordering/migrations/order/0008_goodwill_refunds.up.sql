@@ -1,5 +1,6 @@
 ALTER TABLE orders
-    DROP COLUMN direct_refunded_amount;
+    DROP COLUMN direct_refunded_amount,
+    DROP COLUMN xu_release_owed;
 DROP TABLE order_direct_refunds;
 
 ALTER TABLE order_returns

@@ -99,7 +99,7 @@ func (s *OrderService) AutoRefundReturns(ctx context.Context, now time.Time) (in
 		switch {
 		case err == nil:
 			done++
-			s.returnXuInline(ctx, decided)
+			s.returnXuInline(ctx, decided.Undo)
 		case errors.Is(err, store.ErrReturnStatusConflict), errors.Is(err, store.ErrReturnNotFound):
 		default:
 			s.logger.ErrorContext(ctx, "auto-refund return", "return_id", ret.ID, "error", err)

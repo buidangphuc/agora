@@ -277,7 +277,7 @@ func TestTheGoodwillMigrationChecksItsRowsAndReverses(t *testing.T) {
 		t.Fatal(err)
 	}
 	mustExec(t, pool, string(down))
-	if n := countRows(t, pool, `SELECT count(*) FROM orders WHERE direct_refunded_amount = 0`); n != 1 {
+	if n := countRows(t, pool, `SELECT count(*) FROM orders WHERE direct_refunded_amount = 0 AND NOT xu_release_owed`); n != 1 {
 		t.Fatal("the direct refunds of an order are not back")
 	}
 }

@@ -141,7 +141,6 @@ func PlanUndo(o Order, ask UndoAsk, before Before) (DecidedUndo, error) {
 		u.Channel, u.MoneyState = orderv1.UndoChannel_UNDO_CHANNEL_NONE, orderv1.UndoMoneyState_UNDO_MONEY_STATE_NOT_COLLECTED
 	default:
 		u.Channel, u.MoneyState = orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH, orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES
-		u.XuOwed = u.Xu > 0
 		switch {
 		case ask.Actor == orderv1.UndoActor_UNDO_ACTOR_DISPUTE:
 			u.MoneyState = orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED
@@ -156,6 +155,7 @@ func PlanUndo(o Order, ask UndoAsk, before Before) (DecidedUndo, error) {
 	if u.Money == 0 {
 		u.MoneyState = orderv1.UndoMoneyState_UNDO_MONEY_STATE_NOTHING_TO_SEND
 	}
+	u.XuOwed = u.Xu > 0
 	d.Undo, d.GoodsUndone, d.ShippingUndone, d.VoucherUndone = u, next.Goods, next.Shipping, calc.Undone(next).Voucher
 	return d, nil
 }

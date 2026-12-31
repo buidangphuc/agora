@@ -83,19 +83,19 @@ func TestPlanUndo(t *testing.T) {
 	}{
 		"a paid cancel": {
 			order: workedOrder(), actor: buyer,
-			want: wantUndo{goods: 397000, shipping: 32000, money: 392000, xu: 37000, voucher: 50000, channel: provider, state: toSend, allGoods: true},
+			want: wantUndo{goods: 397000, shipping: 32000, money: 392000, xu: 37000, voucher: 50000, channel: provider, state: toSend, allGoods: true, xuOwed: true},
 		},
 		"an unpaid cancel": {
 			order: unpaid(workedOrder()), actor: buyer,
-			want: wantUndo{goods: 397000, shipping: 32000, money: 392000, xu: 37000, voucher: 50000, channel: none, state: notCollected, allGoods: true},
+			want: wantUndo{goods: 397000, shipping: 32000, money: 392000, xu: 37000, voucher: 50000, channel: none, state: notCollected, allGoods: true, xuOwed: true},
 		},
 		"a cancel ignores reservations": {
 			order: workedOrder(), actor: buyer, reservedGoods: 397000, reservedShipping: 32000,
-			want: wantUndo{goods: 397000, shipping: 32000, money: 392000, xu: 37000, voucher: 50000, channel: provider, state: toSend, allGoods: true},
+			want: wantUndo{goods: 397000, shipping: 32000, money: 392000, xu: 37000, voucher: 50000, channel: provider, state: toSend, allGoods: true, xuOwed: true},
 		},
 		"bought with xu only": {
 			order: xuOnly(), actor: buyer,
-			want: wantUndo{goods: 80000, shipping: 20000, xu: 100000, channel: provider, state: nothing, allGoods: true},
+			want: wantUndo{goods: 80000, shipping: 20000, xu: 100000, channel: provider, state: nothing, allGoods: true, xuOwed: true},
 		},
 		"vouchers paid all": {
 			order: vouchers(), actor: buyer,
@@ -107,7 +107,7 @@ func TestPlanUndo(t *testing.T) {
 		},
 		"a return paid online": {
 			order: workedOrder(), actor: seller, ret: ret(82396, 0),
-			want: wantUndo{goods: 82396, money: 75290, xu: 7106, voucher: 10377, channel: provider, state: toSend},
+			want: wantUndo{goods: 82396, money: 75290, xu: 7106, voucher: 10377, channel: provider, state: toSend, xuOwed: true},
 		},
 		"a cash return": {
 			order: unpaid(workedOrder()), actor: seller, ret: ret(82396, 0),
@@ -123,15 +123,15 @@ func TestPlanUndo(t *testing.T) {
 		},
 		"a cut to what other claims leave": {
 			order: workedOrder(), actor: seller, ret: ret(397000, 0), reservedGoods: 97000,
-			want: wantUndo{goods: 300000, shipping: 32000, money: 303366, xu: 28634, voucher: 37783, channel: provider, state: toSend},
+			want: wantUndo{goods: 300000, shipping: 32000, money: 303366, xu: 28634, voucher: 37783, channel: provider, state: toSend, xuOwed: true},
 		},
 		"goods a goodwill refund used up move to shipping": {
 			order: after(workedOrder(), 200000, 0), actor: seller, ret: ret(300000, 0),
-			want: wantUndo{goods: 197000, shipping: 32000, money: 209249, xu: 19751, voucher: 24812, channel: provider, state: toSend, allGoods: true},
+			want: wantUndo{goods: 197000, shipping: 32000, money: 209249, xu: 19751, voucher: 24812, channel: provider, state: toSend, allGoods: true, xuOwed: true},
 		},
 		"all goods by amount": {
 			order: workedOrder(), actor: seller, ret: ret(397000, 0),
-			want: wantUndo{goods: 397000, money: 362760, xu: 34240, voucher: 50000, channel: provider, state: toSend, allGoods: true},
+			want: wantUndo{goods: 397000, money: 362760, xu: 34240, voucher: 50000, channel: provider, state: toSend, allGoods: true, xuOwed: true},
 		},
 		"all goods of an order without a goods part": {
 			order: shippingOnly(), actor: seller, ret: ret(0, 30000),
@@ -143,7 +143,7 @@ func TestPlanUndo(t *testing.T) {
 		},
 		"goodwill after a return": {
 			order: after(workedOrder(), 82396, 0), actor: seller, goodwill: gw(20000, 0),
-			want: wantUndo{goods: 20000, money: 18275, xu: 1725, voucher: 2519, channel: provider, state: toSend},
+			want: wantUndo{goods: 20000, money: 18275, xu: 1725, voucher: 2519, channel: provider, state: toSend, xuOwed: true},
 		},
 		"goodwill of a completed cash order": {
 			order: unpaid(workedOrder()), actor: seller, goodwill: gw(20000, 0), ret: claim(20000, 0),
@@ -151,19 +151,19 @@ func TestPlanUndo(t *testing.T) {
 		},
 		"goodwill beside an open return": {
 			order: workedOrder(), actor: seller, goodwill: gw(97000, 32000), reservedGoods: 300000,
-			want: wantUndo{goods: 97000, shipping: 32000, money: 117875, xu: 11125, voucher: 12216, channel: provider, state: toSend},
+			want: wantUndo{goods: 97000, shipping: 32000, money: 117875, xu: 11125, voucher: 12216, channel: provider, state: toSend, xuOwed: true},
 		},
 		"goodwill of the shipping alone": {
 			order: workedOrder(), actor: seller, goodwill: gw(0, 32000),
-			want: wantUndo{shipping: 32000, money: 29241, xu: 2759, channel: provider, state: toSend},
+			want: wantUndo{shipping: 32000, money: 29241, xu: 2759, channel: provider, state: toSend, xuOwed: true},
 		},
 		"goodwill of all goods": {
 			order: workedOrder(), actor: seller, goodwill: gw(397000, 0),
-			want: wantUndo{goods: 397000, money: 362760, xu: 34240, voucher: 50000, channel: provider, state: toSend, allGoods: true},
+			want: wantUndo{goods: 397000, money: 362760, xu: 34240, voucher: 50000, channel: provider, state: toSend, allGoods: true, xuOwed: true},
 		},
 		"a cancel after goodwill": {
 			order: after(workedOrder(), 20000, 0), actor: buyer,
-			want: wantUndo{goods: 377000, shipping: 32000, money: 373724, xu: 35276, voucher: 47482, channel: provider, state: toSend, allGoods: true},
+			want: wantUndo{goods: 377000, shipping: 32000, money: 373724, xu: 35276, voucher: 47482, channel: provider, state: toSend, allGoods: true, xuOwed: true},
 		},
 		"a goodwill of one dong": {
 			order: workedOrder(), actor: seller, goodwill: gw(1, 0),
@@ -171,7 +171,7 @@ func TestPlanUndo(t *testing.T) {
 		},
 		"a ruling after a goodwill of one dong": {
 			order: after(workedOrder(), 1, 0), actor: dispute, ret: ret(397000, 32000),
-			want: wantUndo{goods: 396999, shipping: 32000, money: 391999, xu: 37000, voucher: 50000, channel: provider, state: toSend, allGoods: true},
+			want: wantUndo{goods: 396999, shipping: 32000, money: 391999, xu: 37000, voucher: 50000, channel: provider, state: toSend, allGoods: true, xuOwed: true},
 		},
 		"goodwill of the shipping of goods that vouchers paid": {
 			order: shippingOnly(), actor: seller, goodwill: gw(0, 30000),

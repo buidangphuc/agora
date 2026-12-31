@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 
@@ -350,22 +351,48 @@ func (r *InMemoryReturnRepository) moveCash(id string, to orderv1.UndoMoneyState
 	return ret, nil
 }
 
-func (r *InMemoryReturnRepository) ListXuReturnOwed(_ context.Context, afterID string, limit int) ([]store.OrderReturn, error) {
-	res := r.filter(func(ret store.OrderReturn) bool { return ret.Undo != nil && ret.Undo.XuOwed && ret.ID > afterID })
-	sort.Slice(res, func(i, j int) bool { return res[i].ID < res[j].ID })
-	return res[:min(limit, len(res))], nil
+type cancelUndoSource interface {
+	owedCancelUndos() []store.Undo
+	clearCancelXuOwed(string)
 }
 
-func (r *InMemoryReturnRepository) ClearXuReturnOwed(_ context.Context, id string) error {
+func (r *InMemoryReturnRepository) ListXuOwed(_ context.Context, afterID string, limit int) ([]store.Undo, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	var all []store.Undo
+	for _, u := range r.goodwill {
+		all = append(all, u)
+	}
+	for _, ret := range r.returns {
+		if ret.Undo != nil && ret.Undo.Kind == orderv1.UndoKind_UNDO_KIND_RETURN {
+			all = append(all, *ret.Undo)
+		}
+	}
+	if src, ok := r.orderSource.(cancelUndoSource); ok {
+		all = append(all, src.owedCancelUndos()...)
+	}
+	all = slices.DeleteFunc(all, func(u store.Undo) bool { return !u.XuOwed || u.ID <= afterID })
+	slices.SortFunc(all, func(a, b store.Undo) int { return strings.Compare(a.ID, b.ID) })
+	return all[:min(limit, len(all))], nil
+}
+
+func (r *InMemoryReturnRepository) ClearXuOwed(_ context.Context, undoID string) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if ret, ok := r.returns[id]; ok {
-		if ret.Undo != nil {
+	if u, ok := r.goodwill[undoID]; ok {
+		u.XuOwed = false
+		r.goodwill[undoID] = u
+	}
+	for id, ret := range r.returns {
+		if ret.Undo != nil && ret.Undo.ID == undoID {
 			u := *ret.Undo
 			u.XuOwed = false
 			ret.Undo = &u
 			r.returns[id] = ret
 		}
+	}
+	if src, ok := r.orderSource.(cancelUndoSource); ok {
+		src.clearCancelXuOwed(undoID)
 	}
 	return nil
 }

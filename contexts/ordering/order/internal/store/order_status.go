@@ -105,10 +105,9 @@ func (r *PostgresOrderRepository) updateStatusTx(ctx context.Context, tx pgx.Tx,
 				WHEN COALESCE(voucher_code, '') = '' AND COALESCE(platform_voucher_code, '') = '' THEN voucher_settle_state
 				WHEN $2 = 2 THEN 1
 				WHEN $2 = 4 AND payment_method IN ($9::int, 0) THEN 1
-				WHEN $2 = 5 AND paid_at IS NULL THEN 2
+				WHEN $2 = 5 THEN 2
 				ELSE voucher_settle_state END,
-			flash_release_owed = flash_release_owed OR ($2 = 5 AND flash_held IS DISTINCT FROM false),
-			xu_release_owed = xu_release_owed OR ($2 = 5 AND xu_amount > 0 AND paid_at IS NULL)
+			flash_release_owed = flash_release_owed OR ($2 = 5 AND flash_held IS DISTINCT FROM false)
 		WHERE id = $1 AND status = ANY($3)
 		  AND NOT ($2 = 3 AND status = 1 AND payment_method NOT IN ($9::int, 0))
 		RETURNING ` + orderColumns
@@ -143,7 +142,7 @@ func (r *PostgresOrderRepository) writeStatusEffects(ctx context.Context, tx pgx
 	case OrderStatusPaid:
 		return r.writePaid(ctx, tx, *o)
 	case OrderStatusCancelled:
-		return r.writeCancelled(ctx, tx, *o)
+		return r.writeCancelled(ctx, tx, o)
 	case OrderStatusCompleted:
 		o.CompletedBy = cfg.completedBy
 		return r.writeCompleted(ctx, tx, *o)
@@ -172,14 +171,16 @@ func (r *PostgresOrderRepository) writePaid(ctx context.Context, tx pgx.Tx, o Or
 	return countOrderSales(ctx, tx, r.outbox, r.listingSalesOutbox, o.ID)
 }
 
-func (r *PostgresOrderRepository) writeCancelled(ctx context.Context, tx pgx.Tx, o Order) error {
+func (r *PostgresOrderRepository) writeCancelled(ctx context.Context, tx pgx.Tx, o *Order) error {
 	// Only the caller that won the claim reaches here, so an order is cancelled
 	// (and its undo and OrderCancelled fact written) at most once.
-	if _, err := (undoWriter{r.outbox, r.undoOutbox}).decideUndo(ctx, tx, o, UndoAsk{Actor: cancelActor(o.CancelReason)}); err != nil {
+	d, err := undoWriter{r.outbox, r.undoOutbox}.decideUndo(ctx, tx, *o, UndoAsk{Actor: cancelActor(o.CancelReason)})
+	if err != nil {
 		return err
 	}
+	o.CancelUndo = &d.Undo
 	if r.cancelledOutbox != nil {
-		row, err := r.cancelledOutbox(o)
+		row, err := r.cancelledOutbox(*o)
 		if err != nil {
 			return fmt.Errorf("build order cancelled outbox row: %w", err)
 		}

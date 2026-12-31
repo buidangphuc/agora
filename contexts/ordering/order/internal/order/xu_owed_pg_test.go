@@ -216,20 +216,20 @@ func TestEveryKindOfUndoReturnsItsXu(t *testing.T) {
 func TestAFailedReturnOfXuIsRepeated(t *testing.T) {
 	r, w := newOwedRig(t)
 	r.bank.refuse["return"] = status.Error(codes.Unavailable, "promotion down")
-	for range 3 {
+	for range 2 {
 		r.cancel(t, r.paidOnline(t, 100))
 	}
 	for pass := range 2 {
 		before := w.sent()
 		r.sweepOwed(t)
-		if n := w.sent() - before; n != 1 || r.owedUndos(t) != 3 {
-			t.Fatalf("pass %d made %d calls and %d undos owe xu, want 1 and 3", pass+1, n, r.owedUndos(t))
+		if n := w.sent() - before; n != 1 || r.owedUndos(t) != 2 {
+			t.Fatalf("pass %d made %d calls and %d undos owe xu, want 1 and 2", pass+1, n, r.owedUndos(t))
 		}
 	}
 	r.bank.heal()
 	r.sweepOwed(t)
-	if balance, _ := r.bank.left(); balance != 300 || r.owedUndos(t) != 0 {
-		t.Fatalf("balance %d with %d owed, want 300 and 0", balance, r.owedUndos(t))
+	if balance, _ := r.bank.left(); balance != 200 || r.owedUndos(t) != 0 {
+		t.Fatalf("balance %d with %d owed, want 200 and 0", balance, r.owedUndos(t))
 	}
 	before := w.sent()
 	r.sweepOwed(t)

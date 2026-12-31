@@ -480,7 +480,7 @@ func TestSweepSettleAdvancesPastFailingRows(t *testing.T) {
 		if _, err := r.orders.UpdateOrderStatusFrom(context.Background(), o.ID, store.OrderStatusCompleted, []store.OrderStatus{store.OrderStatusShipped}, ""); err != nil {
 			t.Fatal(err)
 		}
-		fail[o.ID] = errPromotionDown
+		fail[o.ID] = status.Error(codes.Internal, "promotion fails for this hold")
 		ids = append(ids, o.ID)
 	}
 	late := r.place(t, store.OrderStatusShipped, store.CodPaymentMethod)

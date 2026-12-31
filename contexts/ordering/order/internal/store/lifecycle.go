@@ -54,10 +54,7 @@ type OwedReleaseCursor struct {
 	ID        string
 }
 
-const (
-	flashReleaseOwed = "flash_release_owed"
-	xuReleaseOwed    = "xu_release_owed"
-)
+const flashReleaseOwed = "flash_release_owed"
 
 func (r *PostgresOrderRepository) ListFlashReleaseOwed(ctx context.Context, cancelledBefore time.Time, after OwedReleaseCursor, limit int) ([]Order, error) {
 	return r.listOwed(ctx, flashReleaseOwed, cancelledBefore, after, limit)
@@ -65,14 +62,6 @@ func (r *PostgresOrderRepository) ListFlashReleaseOwed(ctx context.Context, canc
 
 func (r *PostgresOrderRepository) ClearFlashReleaseOwed(ctx context.Context, id string) error {
 	return r.clearOwed(ctx, flashReleaseOwed, id)
-}
-
-func (r *PostgresOrderRepository) ListXuReleaseOwed(ctx context.Context, cancelledBefore time.Time, after OwedReleaseCursor, limit int) ([]Order, error) {
-	return r.listOwed(ctx, xuReleaseOwed, cancelledBefore, after, limit)
-}
-
-func (r *PostgresOrderRepository) ClearXuReleaseOwed(ctx context.Context, id string) error {
-	return r.clearOwed(ctx, xuReleaseOwed, id)
 }
 
 func (r *PostgresOrderRepository) listOwed(ctx context.Context, column string, cancelledBefore time.Time, after OwedReleaseCursor, limit int) ([]Order, error) {

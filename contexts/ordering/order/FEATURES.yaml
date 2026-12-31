@@ -6947,7 +6947,7 @@ features:
     tests:
       unit:
         - "contexts/ordering/order/internal/order/platform_release_test.go::TestCancelWithPaidSiblingKeepsPlatformVoucher"
-        - "contexts/ordering/order/internal/order/platform_release_siblings_test.go::TestPlatformVoucherStaysSpentOnceASiblingWasPaid"
+        - "contexts/ordering/order/internal/order/platform_release_siblings_test.go::TestPlatformVoucherStaysSpentWhileASiblingLives"
     notes: "VERIFIED BY order `internal/order` `TestCancelWithPaidSiblingKeepsPlatformVoucher`. Not producible end to end through the gateway (unit level)."
   - id: order.omc-the-system-cancel-of-an-expired-order-follows-th
     title: "Multishop checkout: The system cancel of an expired order follows the same rule"
@@ -11214,7 +11214,7 @@ features:
       - "Then `voucher_settle_state` stays 1 and no release is owed"
     tags: [order, unit]
     status: not-testable
-    notes: "VERIFIED BY order `internal/store` `TestVoucherSettleMarkPaidThenCancelledKeepsCommit_Postgres`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+    notes: "VERIFIED BY order `internal/store` `TestAPaidOrderThatIsCancelledOwesARelease`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
   - id: order.ofi-a-preview-that-fails-midway-releases-the-holds-a
     title: "Fulfilment: A preview that fails midway releases the holds already taken"
     persona: buyer
@@ -11566,7 +11566,7 @@ features:
     status: not-testable
     tests:
       integration:
-        - "contexts/ordering/order/internal/order/xu_cancel_pg_test.go::TestACancelWithoutUnpaidXuOwesNothing"
+        - "contexts/ordering/order/internal/order/xu_cancel_pg_test.go::TestACancelOwesOnlyTheXuThatAreLeft"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.checkout-xu-hold.xuh-18-the-preview-works-without-promotion
@@ -13944,7 +13944,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/ordering/order/internal/store/xu_owed_metrics_test.go::TestTheOwedXuGaugeCountsOnlyOldRows"
+        - "contexts/ordering/order/internal/store/xu_owed_metrics_test.go::TestTheGaugeCountsOldOwedXuPerKind"
         - "infra/observability/tests/test_xu_owed_alert.py::test_xu_that_wait_too_long_fire"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.ship-from-two-shops

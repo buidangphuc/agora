@@ -135,48 +135,55 @@ func (s *OrderService) releaseCheckoutXu(ctx context.Context, sagaID string) err
 	return nil
 }
 
-func (s *OrderService) releaseOrderXu(ctx context.Context, orderID string) error {
-	if _, err := s.xu.ReleaseXu(ctx, &promotionv1.ReleaseXuRequest{
-		Target: &promotionv1.ReleaseXuRequest_OrderId{OrderId: orderID},
-	}); err != nil {
-		s.logger.WarnContext(ctx, "xu release failed for a cancelled order; the sweep retries it", "order_id", orderID, "err", err)
+func (s *OrderService) returnXuInline(ctx context.Context, u *store.Undo) {
+	if u == nil || !u.XuOwed {
+		return
+	}
+	bg, cancel := context.WithTimeout(context.WithoutCancel(ctx), s.releaseCfg.inlineTimeout)
+	defer cancel()
+	_ = s.returnXu(bg, *u)
+}
+
+func (s *OrderService) returnXu(ctx context.Context, u store.Undo) error {
+	if _, err := s.xu.ReturnXu(ctx, &promotionv1.ReturnXuRequest{OrderId: u.OrderID, RefundKey: u.ID, AmountXu: u.Xu}); err != nil {
+		s.logger.WarnContext(ctx, "the xu of an undo were not given back; the sweep retries it", "undo_id", u.ID, "err", err)
 		return err
 	}
-	if err := s.orderRepo.ClearXuReleaseOwed(ctx, orderID); err != nil {
-		s.logger.ErrorContext(ctx, "failed to clear the xu release mark", "order_id", orderID, "err", err)
+	if err := s.returnRepo.ClearXuOwed(ctx, u.ID); err != nil {
+		s.logger.ErrorContext(ctx, "failed to clear the owed xu of an undo", "undo_id", u.ID, "err", err)
 	}
 	return nil
 }
 
-func (s *OrderService) sweepOwedXuReleases(ctx context.Context, cancelledBefore time.Time) (promotionDown bool, err error) {
-	page, err := s.orderRepo.ListXuReleaseOwed(ctx, cancelledBefore, s.owedXuAfter, lifecycleBatch)
-	if err == nil && len(page) == 0 && s.owedXuAfter != (store.OwedReleaseCursor{}) {
-		s.owedXuAfter = store.OwedReleaseCursor{}
-		page, err = s.orderRepo.ListXuReleaseOwed(ctx, cancelledBefore, s.owedXuAfter, lifecycleBatch)
+func (s *OrderService) sweepOwedXu(ctx context.Context) error {
+	page, err := s.returnRepo.ListXuOwed(ctx, s.owedXu, lifecycleBatch)
+	if err == nil && len(page) == 0 && s.owedXu != "" {
+		s.owedXu = ""
+		page, err = s.returnRepo.ListXuOwed(ctx, "", lifecycleBatch)
 	}
 	if err != nil {
-		return false, fmt.Errorf("find cancelled orders owing an xu release: %w", err)
+		return fmt.Errorf("find undos owing xu: %w", err)
 	}
-	for _, o := range page {
+	for _, u := range page {
 		if ctx.Err() != nil {
-			return false, nil
+			return nil
 		}
-		err := s.sweepOrderXu(ctx, o.ID)
-		s.owedXuAfter = store.OwedReleaseCursor{UpdatedAt: o.UpdatedAt, ID: o.ID}
+		err := s.sweepUndoXu(ctx, u)
+		s.owedXu = u.ID
 		if isPromotionDown(err) {
-			return true, nil
+			return nil
 		}
 	}
 	if len(page) < lifecycleBatch {
-		s.owedXuAfter = store.OwedReleaseCursor{}
+		s.owedXu = ""
 	}
-	return false, nil
+	return nil
 }
 
-func (s *OrderService) sweepOrderXu(ctx context.Context, orderID string) error {
+func (s *OrderService) sweepUndoXu(ctx context.Context, u store.Undo) error {
 	ctx, cancel := context.WithTimeout(ctx, s.releaseCfg.timeout)
 	defer cancel()
-	return s.releaseOrderXu(ctx, orderID)
+	return s.returnXu(ctx, u)
 }
 
 func (s *OrderService) xuBalance(ctx context.Context, buyerID string) (balance int64, available bool) {

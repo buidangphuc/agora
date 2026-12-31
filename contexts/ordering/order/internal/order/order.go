@@ -59,8 +59,7 @@ type OrderService struct {
 
 	owedMu         sync.Mutex
 	owedFlashAfter store.OwedReleaseCursor
-	owedXuAfter    store.OwedReleaseCursor
-	owedReturnXu   string
+	owedXu         string
 
 	// placer places a checkout's orders and binds their reservations atomically
 	// (design D6). Resolved in NewOrderService.

@@ -339,9 +339,3 @@ func (*fakeOrderRepo) ListFlashReleaseOwed(context.Context, time.Time, store.Owe
 }
 
 func (*fakeOrderRepo) ClearFlashReleaseOwed(context.Context, string) error { return nil }
-
-func (*fakeOrderRepo) ListXuReleaseOwed(context.Context, time.Time, store.OwedReleaseCursor, int) ([]store.Order, error) {
-	return nil, nil
-}
-
-func (*fakeOrderRepo) ClearXuReleaseOwed(context.Context, string) error { return nil }
