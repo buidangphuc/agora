@@ -496,6 +496,12 @@ enum CancelReason {
   // The seller was banned before the order was shipped. Set by the system only;
   // a buyer sending it gets PERMISSION_DENIED.
   CANCEL_REASON_SELLER_UNAVAILABLE = 8;
+  // The four reasons below are set by the system when a parcel does not arrive; a buyer can never
+  // send them (PERMISSION_DENIED). Filled from logistics package L3 on.
+  CANCEL_REASON_PARCEL_RETURNED = 9;
+  CANCEL_REASON_PARCEL_LOST = 10;
+  CANCEL_REASON_PARCEL_DAMAGED = 11;
+  CANCEL_REASON_PICKUP_FAILED = 12;
 }
 
 // Who completed an order.
@@ -744,6 +750,8 @@ message Order {
   string ship_from_name = 32;
   // Delivery time quoted when the order was placed.
   google.protobuf.Timestamp estimated_delivery_at = 33;
+  // When the parcel reached the buyer; unset until then. Filled by logistics package L3.
+  google.protobuf.Timestamp delivered_at = 34;
 }
 
 message ListOrderReturnsRequest {
@@ -865,8 +873,9 @@ message CancelOrderRequest {
   string id = 1;
   string reason = 2;
   // Structured reason. A buyer sending CANCEL_REASON_PAYMENT_EXPIRED,
-  // CANCEL_REASON_ADMIN_FORCE_FAIL or CANCEL_REASON_SELLER_UNAVAILABLE gets
-  // PERMISSION_DENIED.
+  // CANCEL_REASON_ADMIN_FORCE_FAIL, CANCEL_REASON_SELLER_UNAVAILABLE,
+  // CANCEL_REASON_PARCEL_RETURNED, CANCEL_REASON_PARCEL_LOST,
+  // CANCEL_REASON_PARCEL_DAMAGED or CANCEL_REASON_PICKUP_FAILED gets PERMISSION_DENIED.
   CancelReason reason_code = 3;
 }
 
@@ -1025,6 +1034,17 @@ message OrderShipped {
   string carrier = 4;
   string tracking_code = 5;
   google.protobuf.Timestamp shipped_at = 6;
+  // The fields below are what logistics needs to make the parcel. Filled by logistics package L3;
+  // logistics skips an event without them.
+  string shop_id = 7;
+  platform.identity.v1.Province from_province = 8;
+  platform.identity.v1.Province to_province = 9;
+  platform.payment.v1.PaymentMethod payment_method = 10;
+  // Cash the courier collects; 0 on an order paid online.
+  int64 amount_to_collect = 11;
+  int64 goods_value = 12;
+  string currency = 13;
+  google.protobuf.Timestamp promised_at = 14;
 }
 
 // OrderPlaced is emitted for every placed order (via the outbox, to order.events);

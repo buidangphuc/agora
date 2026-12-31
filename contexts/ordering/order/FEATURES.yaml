@@ -4122,6 +4122,24 @@ features:
         - "contexts/ordering/order/internal/rpc/cancel_reason_test.go::TestCancelOrderSystemReasonCodeDenied"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: order.logistics-contract-a-buyer-cannot-send-a-delivery-reason
+    title: "Logistics contract: A buyer cannot send a delivery reason"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [order]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When The buyer of an order calls CancelOrder with a parcel returned, lost, damaged or pickup failed reason"
+      - "Then the call is PERMISSION_DENIED and the order is unchanged"
+    tags: [logistics-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/cancel_reason_test.go::TestCancelOrderSystemReasonCodeDenied"
+    notes: "logistics-contract: no user journey; verified by the named test."
+
   - id: order.expiry-another-user-cannot-cancel-with-a-reason
     title: "Order expiry: Another user cannot cancel with a reason"
     persona: buyer

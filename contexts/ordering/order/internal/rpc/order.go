@@ -254,7 +254,11 @@ func (h *OrderHandler) CancelOrder(ctx context.Context, req *orderv1.CancelOrder
 	switch req.GetReasonCode() {
 	case orderv1.CancelReason_CANCEL_REASON_PAYMENT_EXPIRED,
 		orderv1.CancelReason_CANCEL_REASON_ADMIN_FORCE_FAIL,
-		orderv1.CancelReason_CANCEL_REASON_SELLER_UNAVAILABLE:
+		orderv1.CancelReason_CANCEL_REASON_SELLER_UNAVAILABLE,
+		orderv1.CancelReason_CANCEL_REASON_PARCEL_RETURNED,
+		orderv1.CancelReason_CANCEL_REASON_PARCEL_LOST,
+		orderv1.CancelReason_CANCEL_REASON_PARCEL_DAMAGED,
+		orderv1.CancelReason_CANCEL_REASON_PICKUP_FAILED:
 		return nil, status.Error(codes.PermissionDenied, "reason code is reserved for system use")
 	}
 
