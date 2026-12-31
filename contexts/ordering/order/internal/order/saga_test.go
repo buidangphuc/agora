@@ -3,7 +3,6 @@ package order_test
 import (
 	"context"
 	"errors"
-	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	"sync"
 	"testing"
 	"time"
@@ -15,6 +14,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store/fake"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
 // ── test doubles ──

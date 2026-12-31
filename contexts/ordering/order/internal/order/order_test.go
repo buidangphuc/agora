@@ -3,7 +3,6 @@ package order_test
 import (
 	"context"
 	"errors"
-	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	"testing"
 	"time"
 
@@ -13,6 +12,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store/fake"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
 type mockOrderServiceRepo struct {
