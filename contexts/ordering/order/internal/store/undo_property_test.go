@@ -42,7 +42,10 @@ func TestAnySeriesOfUndosKeepsTheCaps(t *testing.T) {
 				switch {
 				case err == nil:
 					if _, err := r.returns.TransitionReturn(ctx, ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
-						rt.Fatal(err)
+						if !errors.Is(err, store.ErrOrderCancelled) {
+							rt.Fatal(err)
+						}
+						continue
 					}
 					open = append(open, ret.ID)
 				case errors.Is(err, store.ErrReturnExceedsRemainder), errors.Is(err, store.ErrNoReturnableRemainder), errors.Is(err, store.ErrOrderNotReturnable):
@@ -61,7 +64,7 @@ func TestAnySeriesOfUndosKeepsTheCaps(t *testing.T) {
 				} else {
 					_, err = refundReturn(ctx, r.returns, id)
 				}
-				if err != nil {
+				if err != nil && !errors.Is(err, store.ErrOrderCancelled) {
 					rt.Fatal(err)
 				}
 			case "goodwill":

@@ -178,7 +178,7 @@ func TestTheSweepUsesItsIndex(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	rows, err := pool.Query(t.Context(), "EXPLAIN "+store.ClosableOrdersSQL, now, now.Add(-store.ReturnClaimWindow), 100, []string{"seller_owes"})
+	rows, err := pool.Query(t.Context(), "EXPLAIN "+store.ClosableOrdersSQL, now, now.Add(-store.ReturnClaimWindow), 100, []string{"seller_owes"}, "booked")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -228,6 +228,7 @@ func TestTheClosingSaysWhetherAllGoodsWereUndone(t *testing.T) {
 		store.Goodwill{RefundID: uid("g"), Goods: 2000, Note: "n"}, now); err != nil {
 		t.Fatal(err)
 	}
+	mustExec(t, pool, `UPDATE order_undos SET booking_state = 'booked'`)
 	if err := closeAll(t.Context(), returns, now.Add(2*time.Hour)); err != nil {
 		t.Fatal(err)
 	}

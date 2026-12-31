@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 )
@@ -22,7 +23,10 @@ func WithReturnsClosedOutbox(b ReturnsClosedOutboxBuilder) ReturnRepoOption {
 const noOpenReturnSQL = `NOT EXISTS (SELECT 1 FROM order_returns r WHERE r.order_id = o.id AND (
 		   r.status IN (1, 2)
 		OR (r.status = 3 AND r.status_changed_at > $2)))
-	  AND NOT EXISTS (SELECT 1 FROM order_undos u WHERE u.order_id = o.id AND u.money_state = ANY($4))`
+	  AND NOT EXISTS (SELECT 1 FROM order_undos u WHERE u.order_id = o.id AND u.money_state = ANY($4))
+	  AND NOT EXISTS (SELECT 1 FROM order_undos u WHERE u.order_id = o.id AND u.booking_state <> $5)`
+
+var bookedState = enumtext.Of(paymentv1.UndoBookingState_UNDO_BOOKING_STATE_BOOKED)
 
 var openCashStates = []string{
 	enumtext.Of(orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES),
@@ -40,8 +44,32 @@ const markReturnsClosedSQL = `UPDATE orders o SET returns_closed_at = $1
 	  AND ` + noOpenReturnSQL + `
 	RETURNING o.seller_id, EXISTS (SELECT 1 FROM order_undos u WHERE u.order_id = o.id AND u.all_goods_undone)`
 
+const closableCancelledSQL = `SELECT o.id FROM orders o
+	WHERE o.status = 5 AND o.returns_closed_at IS NULL
+	  AND EXISTS (SELECT 1 FROM order_undos u WHERE u.order_id = o.id)
+	  AND NOT EXISTS (SELECT 1 FROM order_undos u WHERE u.order_id = o.id AND u.booking_state <> $1)
+	ORDER BY o.id LIMIT $2`
+
+const markCancelledClosedSQL = `UPDATE orders o SET returns_closed_at = $1
+	WHERE o.id = $2 AND o.status = 5 AND o.returns_closed_at IS NULL
+	  AND EXISTS (SELECT 1 FROM order_undos u WHERE u.order_id = o.id)
+	  AND NOT EXISTS (SELECT 1 FROM order_undos u WHERE u.order_id = o.id AND u.booking_state <> $3)
+	RETURNING o.seller_id, EXISTS (SELECT 1 FROM order_undos u WHERE u.order_id = o.id AND u.all_goods_undone)`
+
+func (r *PostgresReturnRepository) ListClosableCancelledOrders(ctx context.Context, limit int) ([]string, error) {
+	rows, err := r.pool.Query(ctx, closableCancelledSQL, bookedState, limit)
+	if err != nil {
+		return nil, fmt.Errorf("list cancelled orders to release: %w", err)
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("list cancelled orders to release: %w", err)
+	}
+	return ids, nil
+}
+
 func (r *PostgresReturnRepository) ListClosableOrders(ctx context.Context, now time.Time, limit int) ([]string, error) {
-	rows, err := r.pool.Query(ctx, closableOrdersSQL, now, now.Add(-ReturnClaimWindow), limit, openCashStates)
+	rows, err := r.pool.Query(ctx, closableOrdersSQL, now, now.Add(-ReturnClaimWindow), limit, openCashStates, bookedState)
 	if err != nil {
 		return nil, fmt.Errorf("list orders past their returns: %w", err)
 	}
@@ -59,8 +87,8 @@ func (r *PostgresReturnRepository) CloseReturns(ctx context.Context, orderID str
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	var locked string
-	err = tx.QueryRow(ctx, `SELECT id FROM orders WHERE id = $1 FOR UPDATE SKIP LOCKED`, orderID).Scan(&locked)
+	var status OrderStatus
+	err = tx.QueryRow(ctx, `SELECT status FROM orders WHERE id = $1 FOR UPDATE SKIP LOCKED`, orderID).Scan(&status)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}
@@ -69,7 +97,11 @@ func (r *PostgresReturnRepository) CloseReturns(ctx context.Context, orderID str
 	}
 	var sellerID string
 	var allGoodsUndone bool
-	err = tx.QueryRow(ctx, markReturnsClosedSQL, now, now.Add(-ReturnClaimWindow), orderID, openCashStates).Scan(&sellerID, &allGoodsUndone)
+	query, args := markReturnsClosedSQL, []any{now, now.Add(-ReturnClaimWindow), orderID, openCashStates, bookedState}
+	if status == OrderStatusCancelled {
+		query, args = markCancelledClosedSQL, []any{now, orderID, bookedState}
+	}
+	err = tx.QueryRow(ctx, query, args...).Scan(&sellerID, &allGoodsUndone)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}

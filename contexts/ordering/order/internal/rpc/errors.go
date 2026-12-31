@@ -99,6 +99,7 @@ func errorRules() []grpcx.Rule {
 		refusal(order.ErrNothingToReturn, codes.FailedPrecondition, "", "NOTHING_TO_RETURN"),
 		refusal(order.ErrInvalidRefundAmount, codes.InvalidArgument, "", "REFUND_AMOUNT_INVALID"),
 		refusal(order.ErrInvalidReturnStatus, codes.FailedPrecondition, "", "RETURN_STATUS_NOT_ALLOWED"),
+		refusal(store.ErrOrderCancelled, codes.FailedPrecondition, "", "RETURN_STATUS_NOT_ALLOWED"),
 		{Target: store.ErrCodFlagNotFound, Code: codes.NotFound, Message: "seller flag not found"},
 		refusal(store.ErrCodFlagNotOpen, codes.FailedPrecondition, "", "COD_FLAG_NOT_OPEN"),
 		{Target: order.ErrInvalidCodFlagCursor, Code: codes.InvalidArgument},

@@ -318,8 +318,14 @@ func TestListingSales_CancelThenRefundSubtractsOnce(t *testing.T) {
 	r.paidOrder(line{"L", 3})
 	o := r.paidOrder(line{"L", 2})
 	r.mustCancel(o.ID)
-	if err := r.refund(o); err != nil {
+	ret, err := r.returns.CreateReturn(r.ctx, store.OrderReturn{
+		OrderID: o.ID, BuyerID: "b", SellerID: "s", Reason: "damaged", RefundAmount: 10, Status: store.ReturnStatusApproved,
+	})
+	if err != nil {
 		t.Fatal(err)
+	}
+	if _, err := refundReturn(r.ctx, r.returns, ret.ID); !errors.Is(err, store.ErrOrderCancelled) {
+		t.Fatalf("refund after cancel: %v, want ErrOrderCancelled", err)
 	}
 	r.wantSold("L", 3, 3, 5, 3)
 }
