@@ -43,7 +43,7 @@ Not run, and why: e2e runs on `dev` after the merge. Task 5.4 of `old-books-remo
 
 ## Open
 
-- A lost `OrderReturnsClosed` is reported by the nightly comparison and sent again by hand (`docs/runbooks/alerts.md`).
+- A lost `OrderReturnsClosed` is reported by the nightly comparison and sent again by hand (`docs/runbooks/reconciliation.md`).
 - An undo that is wrong itself needs a release of `order` and a one-off command.
 - xu and stock are not compared yet.
 - `payment` starts before `order` in the release. The development data of both is reset together or not at all, on the owner's word.
