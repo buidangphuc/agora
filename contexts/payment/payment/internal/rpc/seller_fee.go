@@ -34,12 +34,12 @@ func (h *Handler) ChargeSellerFee(ctx context.Context, req *paymentv1.ChargeSell
 	if ref := req.GetReferenceId(); ref == "" || len(ref) > maxFeeReferenceLen {
 		return nil, status.Error(codes.InvalidArgument, "reference_id must be 1 to 64 characters")
 	}
-	entry, created, err := h.svc.ChargeSellerFee(ctx, req.GetSellerId(), req.GetAmount(), req.GetReferenceId())
+	entryID, created, err := h.svc.ChargeSellerFee(ctx, req.GetSellerId(), req.GetAmount(), req.GetReferenceId())
 	if err != nil {
 		if errors.Is(err, store.ErrReferenceRequired) {
 			return nil, status.Error(codes.InvalidArgument, err.Error())
 		}
 		return nil, h.fail(ctx, err)
 	}
-	return &paymentv1.ChargeSellerFeeResponse{EntryId: entry.ID, Created: created}, nil
+	return &paymentv1.ChargeSellerFeeResponse{EntryId: entryID, Created: created}, nil
 }

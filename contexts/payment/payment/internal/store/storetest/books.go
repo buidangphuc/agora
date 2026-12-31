@@ -4,11 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/books"
-	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/fake"
 )
 
 // Sale is the batch of an online sale of amount without commission.
@@ -39,14 +37,4 @@ func Released(ctx context.Context, pool *pgxpool.Pool, orderID, sellerID string,
 	}
 	_, err := pool.Exec(ctx, `INSERT INTO released_orders (order_id, seller_id, released_at) VALUES ($1, $2, now())`, orderID, sellerID)
 	return err
-}
-
-// MemoryReleased is Released for the in-memory books.
-func MemoryReleased(ledger *fake.InMemoryLedgerRepository, sellerID string, amount int64) error {
-	orderID := uuid.NewString()
-	if _, err := ledger.Book(Sale(orderID, sellerID, amount)); err != nil {
-		return err
-	}
-	ledger.Release(orderID)
-	return nil
 }

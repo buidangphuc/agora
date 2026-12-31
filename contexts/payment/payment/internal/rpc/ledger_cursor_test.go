@@ -8,7 +8,6 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
@@ -19,7 +18,7 @@ func seededLedger(t *testing.T, n int) (context.Context, func(*commonv1.PageRequ
 	st := newStores()
 	h := newHandler(t, st.service(t, nil), permissiveAudit)
 	for i := 1; i <= n; i++ {
-		if err := storetest.MemoryReleased(st.ledger, "seller-1", int64(i)); err != nil {
+		if err := st.ledger.BookReleased("seller-1", int64(i)); err != nil {
 			t.Fatal(err)
 		}
 	}

@@ -36,9 +36,7 @@ func TestAFeeAfterTheRequestDoesNotBlockThePayout(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := s.ledger.AppendDebitOnce(ctx, store.LedgerEntry{
-		SellerID: payoutSeller, Type: store.LedgerTypeSubscriptionFee, Amount: -199000, ReferenceID: "sub:1",
-	}); err != nil {
+	if _, _, err := s.ledger.ChargeFee(ctx, payoutSeller, 199000, "sub:1"); err != nil {
 		t.Fatal(err)
 	}
 	if !canComplete(t, s, p) {

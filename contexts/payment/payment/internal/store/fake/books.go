@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/books"
 )
 
@@ -68,4 +70,15 @@ func (r *InMemoryLedgerRepository) Release(orderID string) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.books.released[orderID] = true
+}
+
+// BookReleased books a sale of amount of an order whose returns are closed. Test seeding only.
+func (r *InMemoryLedgerRepository) BookReleased(sellerID string, amount int64) error {
+	orderID := uuid.NewString()
+	sale, _ := books.Sale{OrderID: orderID, SellerID: sellerID, Money: amount}.Batch()
+	if _, err := r.Book(sale); err != nil {
+		return err
+	}
+	r.Release(orderID)
+	return nil
 }

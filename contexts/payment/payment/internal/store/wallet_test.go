@@ -8,7 +8,6 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/fake"
-	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 )
 
 func TestInMemoryWalletRepository_PayoutRequests(t *testing.T) {
@@ -16,7 +15,7 @@ func TestInMemoryWalletRepository_PayoutRequests(t *testing.T) {
 	ledger := fake.NewInMemoryLedgerRepository()
 	repo := fake.NewInMemoryWalletRepository(ledger)
 	for _, seller := range []string{"seller-1", "seller-2"} {
-		if err := storetest.MemoryReleased(ledger, seller, 1_000_000); err != nil {
+		if err := ledger.BookReleased(seller, 1_000_000); err != nil {
 			t.Fatal(err)
 		}
 	}

@@ -12,7 +12,6 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
-	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
@@ -89,7 +88,7 @@ func TestAnUnreadableStoreIsAnErrorAndNeverAnEmptyAnswer(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			st := newStores()
 			st.store(t, store.PaymentTransaction{OrderID: "order-1", BuyerID: "buyer-1", Amount: 1000, Status: store.PaymentStatusPaid})
-			if err := storetest.MemoryReleased(st.ledger, "seller-1", 100); err != nil {
+			if err := st.ledger.BookReleased("seller-1", 100); err != nil {
 				t.Fatal(err)
 			}
 			healthy := st.handlerWith(t, storeOverrides{})

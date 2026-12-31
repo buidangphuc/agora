@@ -5,6 +5,8 @@ import (
 	"time"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 )
 
 type accountStatus struct {
@@ -12,11 +14,11 @@ type accountStatus struct {
 	changedAt time.Time
 }
 
-func (r *InMemoryWalletRepository) ApplyAccountStatus(_ context.Context, userID, status string, changedAt time.Time) error {
+func (r *InMemoryWalletRepository) ApplyAccountStatus(_ context.Context, userID string, status identityv1.UserStatus, changedAt time.Time) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if old, ok := r.statuses[userID]; !ok || old.changedAt.Before(changedAt) {
-		r.statuses[userID] = accountStatus{status, changedAt}
+		r.statuses[userID] = accountStatus{enumtext.Of(status), changedAt}
 	}
 	return nil
 }

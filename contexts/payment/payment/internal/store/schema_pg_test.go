@@ -43,6 +43,14 @@ func scalar[T any](t *testing.T, pool *pgxpool.Pool, sql string, args ...any) T 
 	return v
 }
 
+const insertLedgerSQL = `INSERT INTO wallet_ledger (id, seller_id, type, amount, status, reference_id)
+	VALUES ($1, $2, $3, $4, $5, $6)`
+
+func tryInsert(pool *pgxpool.Pool, id, typ string, amount int64, status string, ref any) error {
+	_, err := pool.Exec(context.Background(), insertLedgerSQL, id, "seller-fee", typ, amount, status, ref)
+	return err
+}
+
 func TestMigrationFolder(t *testing.T) {
 	testkit.CheckMigrations(t)
 }

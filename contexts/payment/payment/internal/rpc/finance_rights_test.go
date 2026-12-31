@@ -11,6 +11,8 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
+	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
@@ -63,6 +65,9 @@ func newFinanceWorld(t *testing.T) *financeWorld {
 	}
 	if err := svc.CreditSettlement(context.Background(), "order-L", "seller-L", 500_000); err != nil {
 		t.Fatalf("CreditSettlement: %v", err)
+	}
+	if _, err := st.ledger.Book(storetest.Sale("order-L", "seller-L", 500_000)); err != nil {
+		t.Fatal(err)
 	}
 	request := func() string {
 		req := bankReq("seller-L", 100_000)
@@ -270,7 +275,7 @@ func TestTheServiceStillResolvesAPayout(t *testing.T) {
 		t.Fatalf("service: %v", err)
 	}
 	w = newFinanceWorld(t)
-	if err := w.st.wallets.ApplyAccountStatus(context.Background(), "seller-L", store.AccountStatusBanned, time.Now()); err != nil {
+	if err := w.st.wallets.ApplyAccountStatus(context.Background(), "seller-L", identityv1.UserStatus_USER_STATUS_BANNED, time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	release := func(ctx context.Context) error {

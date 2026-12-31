@@ -44,5 +44,6 @@ func (h *Handler) GetOrderSettlement(ctx context.Context, req *paymentv1.GetOrde
 		PlatformVoucherClawback: v.PlatformVoucherClawback,
 		XuCredited:              v.XuCredited,
 		XuClawback:              v.XuClawback,
+		Compensation:            v.Compensation,
 	}, nil
 }

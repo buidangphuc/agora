@@ -149,7 +149,7 @@ func (r *walletRun) requestPayout(t *rapid.T) {
 		return
 	}
 	r.payouts = append(r.payouts, &got)
-	r.book(store.LedgerTypePayout, store.PayoutDebitReference(r.seller, p.IdempotencyKey), -p.Amount)
+	r.book(store.LedgerTypePayout, got.ID, -p.Amount)
 }
 
 func (r *walletRun) pickPayout(t *rapid.T) *store.PayoutRequest {
@@ -209,7 +209,7 @@ func (r *walletRun) resolvePayout(t *rapid.T) {
 		t.Fatalf("resolve %d payout as %d reports already resolved = %v", p.Status, outcome, got.AlreadyResolved)
 	}
 	if p.Status == store.PayoutStatusPending && outcome == store.PayoutStatusRejected {
-		r.book(store.LedgerTypePayout, store.PayoutReversalReference(p.ID), p.Amount)
+		r.book(store.LedgerTypePayout, p.ID+":back", p.Amount)
 	}
 	p.Status = outcome
 }
@@ -220,7 +220,10 @@ func (r *walletRun) chargeFee(t *rapid.T) {
 	if -fee.Amount > r.balance {
 		want = store.ErrInsufficientBalance
 	}
-	got, created, err := r.ledger.AppendDebitOnce(r.ctx, fee)
+	got := fee
+	got.CreatedAt = time.Now()
+	id, created, err := r.ledger.ChargeFee(r.ctx, fee.SellerID, -fee.Amount, fee.ReferenceID)
+	got.ID = id
 	if !errors.Is(err, want) || created != (want == nil) {
 		t.Fatalf("fee of %d with balance %d, held %d: created=%v %v, want %v", -fee.Amount, r.balance, r.held(), created, err, want)
 	}
@@ -236,12 +239,10 @@ func (r *walletRun) repeatFee(t *rapid.T) {
 		return
 	}
 	fee := rapid.SampledFrom(r.fees).Draw(t, "fee")
-	again := store.LedgerEntry{SellerID: fee.SellerID, Type: fee.Type, Amount: fee.Amount, ReferenceID: fee.ReferenceID}
-	if got, created, err := r.ledger.AppendDebitOnce(r.ctx, again); err != nil || created || got.ID != fee.ID {
-		t.Fatalf("repeated fee: entry %s created=%v %v, want %s", got.ID, created, err, fee.ID)
+	if id, created, err := r.ledger.ChargeFee(r.ctx, fee.SellerID, -fee.Amount, fee.ReferenceID); err != nil || created || id != fee.ID {
+		t.Fatalf("repeated fee: entry %s created=%v %v, want %s", id, created, err, fee.ID)
 	}
-	again.Amount--
-	if _, _, err := r.ledger.AppendDebitOnce(r.ctx, again); !errors.Is(err, store.ErrFeeReferenceConflict) {
+	if _, _, err := r.ledger.ChargeFee(r.ctx, fee.SellerID, 1-fee.Amount, fee.ReferenceID); !errors.Is(err, store.ErrFeeReferenceConflict) {
 		t.Fatalf("repeated fee with another amount: %v, want a conflict", err)
 	}
 }

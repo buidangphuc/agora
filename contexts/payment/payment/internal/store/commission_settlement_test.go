@@ -10,7 +10,9 @@ import (
 
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/books"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 )
 
 func commissionPostgres(t *testing.T) (stores, *pgxpool.Pool) {
@@ -21,6 +23,8 @@ func commissionPostgres(t *testing.T) (stores, *pgxpool.Pool) {
 
 func commissionStores(pool *pgxpool.Pool) stores {
 	return stores{
+		wallets:  store.NewPostgresWalletRepository(pool),
+		book:     func(b books.Batch) error { return storetest.Write(context.Background(), pool, b) },
 		settle:   store.NewPostgresSettlementLedger(pool),
 		ledger:   store.NewPostgresLedgerRepository(pool),
 		payments: store.NewPostgresPaymentRepository(pool),

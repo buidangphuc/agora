@@ -9,6 +9,7 @@ import (
 	ledgerbooks "github.com/buidangphuc/agora/contexts/payment/payment/internal/books"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
+	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 )
 
 func TestAnOlderStatusChangesNothing(t *testing.T) {
@@ -23,17 +24,17 @@ func TestAnOlderStatusChangesNothing(t *testing.T) {
 		}
 		return got["s-1"]
 	}
-	apply := func(status string, changedAt time.Time) {
+	apply := func(status identityv1.UserStatus, changedAt time.Time) {
 		if err := w.ApplyAccountStatus(ctx, "s-1", status, changedAt); err != nil {
 			t.Fatal(err)
 		}
 	}
-	apply(store.AccountStatusBanned, at)
-	apply("active", at.Add(-time.Hour))
+	apply(identityv1.UserStatus_USER_STATUS_BANNED, at)
+	apply(identityv1.UserStatus_USER_STATUS_ACTIVE, at.Add(-time.Hour))
 	if !banned() {
 		t.Fatal("an older status lifted the ban")
 	}
-	apply("active", at.Add(time.Hour))
+	apply(identityv1.UserStatus_USER_STATUS_ACTIVE, at.Add(time.Hour))
 	if banned() {
 		t.Fatal("a newer status did not lift the ban")
 	}
@@ -99,7 +100,7 @@ func TestABanAndADecisionDoNotOverlap(t *testing.T) {
 		t.Fatal(err)
 	}
 	go func() {
-		done <- w.ApplyAccountStatus(ctx, "busy", store.AccountStatusBanned, time.Now())
+		done <- w.ApplyAccountStatus(ctx, "busy", identityv1.UserStatus_USER_STATUS_BANNED, time.Now())
 	}()
 	select {
 	case err := <-done:

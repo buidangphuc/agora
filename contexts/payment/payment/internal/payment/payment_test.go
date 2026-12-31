@@ -75,7 +75,7 @@ func setupWalletService() (*payment.Service, *fake.InMemoryWalletRepository, *fa
 
 func credit(ctx context.Context, t *testing.T, ledger *fake.InMemoryLedgerRepository, seller string, amount int64) {
 	t.Helper()
-	if err := storetest.MemoryReleased(ledger, seller, amount); err != nil {
+	if err := ledger.BookReleased(seller, amount); err != nil {
 		t.Fatalf("credit: %v", err)
 	}
 }
@@ -405,12 +405,12 @@ func TestService_RequestPayout(t *testing.T) {
 		if debit == nil || debit.Type != store.LedgerTypePayout || debit.Status != store.LedgerStatusPending {
 			t.Fatalf("missing PENDING payout debit: %+v", entries)
 		}
-		if payout.LedgerEntryID != debit.ID {
-			t.Errorf("payout.LedgerEntryID = %q, want %q", payout.LedgerEntryID, debit.ID)
+		if debit.ReferenceID != payout.ID {
+			t.Errorf("debit reference = %q, want the payout %q", debit.ReferenceID, payout.ID)
 		}
 		stored, err := walletRepo.GetPayoutRequest(ctx, payout.ID)
-		if err != nil || stored.LedgerEntryID != debit.ID || stored.BankCode != "VCB" {
-			t.Errorf("stored payout not linked: %+v err=%v", stored, err)
+		if err != nil || stored.BankCode != "VCB" {
+			t.Errorf("stored payout: %+v err=%v", stored, err)
 		}
 	})
 

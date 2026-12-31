@@ -8,7 +8,6 @@ import (
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/payment"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/fake"
-	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 )
 
 type incomeLedger struct {
@@ -36,7 +35,7 @@ func TestAPayoutIsMarkedAtBothLimits(t *testing.T) {
 	wallet := fake.NewInMemoryWalletRepository(ledger.InMemoryLedgerRepository)
 	svc := newSvc(nil, wallet, nil, nil, withLedger(ledger), withOptions(payment.WithXuReview(30, 1000000)))
 	for seller := range ledger.income {
-		if err := storetest.MemoryReleased(ledger.InMemoryLedgerRepository, seller, 100); err != nil {
+		if err := ledger.InMemoryLedgerRepository.BookReleased(seller, 100); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := svc.RequestPayout(t.Context(), seller, 10, "VCB", "0123456789", "Name", "key-"+seller); err != nil {

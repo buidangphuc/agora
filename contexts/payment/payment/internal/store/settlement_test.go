@@ -318,7 +318,8 @@ func TestAppendEntryOnce(t *testing.T) {
 // The store itself refuses the invalid rows of the seller-settlement-credit store
 // scenarios, through the repository's own insert path.
 func TestLedgerStoreRejectsInvalidRows_Postgres(t *testing.T) {
-	s := postgresStores(t)
+	pool := migratedPool(t)
+	s := commissionStores(pool)
 	ctx := context.Background()
 	tx := paidTx(t, s, "o-store", 500)
 	if _, err := s.settle.CreditSettlement(ctx, "o-store", "seller", store.Commissionable{}); err != nil {
@@ -338,7 +339,7 @@ func TestLedgerStoreRejectsInvalidRows_Postgres(t *testing.T) {
 			t.Errorf("%s: want SQLSTATE %s, got %v", c.name, c.code, err)
 		}
 	}
-	if _, bal := ledgerOf(t, s, "seller"); bal != 500 {
+	if bal := scalar[int64](t, pool, `SELECT COALESCE(SUM(amount), 0)::BIGINT FROM wallet_ledger WHERE seller_id = 'seller'`); bal != 500 {
 		t.Fatalf("balance %d, want 500 (unchanged)", bal)
 	}
 }

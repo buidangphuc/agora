@@ -56,7 +56,8 @@ type CashSale struct {
 }
 
 const (
-	UndoBooked = "booked"
+	UndoBooked            = "booked"
+	UndoChannelSellerCash = "seller_cash"
 
 	TransferStateNone          = ""
 	TransferStateNothingToSend = "nothing_to_send"
@@ -73,7 +74,7 @@ var (
 		"goodwill": orderv1.UndoKind_UNDO_KIND_GOODWILL,
 	}
 	undoChannelWords = map[string]orderv1.UndoChannel{
-		"provider": orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER, "seller_cash": orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH,
+		"provider": orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER, UndoChannelSellerCash: orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH,
 		"none": orderv1.UndoChannel_UNDO_CHANNEL_NONE,
 	}
 	undoBearerWords = map[string]orderv1.UndoBearer{

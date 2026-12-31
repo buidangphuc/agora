@@ -12,7 +12,6 @@ import (
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/books"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/fake"
-	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
@@ -34,7 +33,7 @@ func TestPaymentHandler_WalletLedger(t *testing.T) {
 	ctx := authCtx("seller-1")
 
 	// Seed a sale in the books, then defaulting seller_id to the principal.
-	if err := storetest.MemoryReleased(ledger, "seller-1", 1000000); err != nil {
+	if err := ledger.BookReleased("seller-1", 1000000); err != nil {
 		t.Fatalf("seed failed: %v", err)
 	}
 
@@ -95,7 +94,7 @@ func TestPaymentHandler_WalletLedger_CrossSellerIsolation(t *testing.T) {
 	ctx := authCtx("seller-1")
 
 	for seller, amount := range map[string]int64{"seller-1": 100, "seller-2": 999} {
-		if err := storetest.MemoryReleased(ledger, seller, amount); err != nil {
+		if err := ledger.BookReleased(seller, amount); err != nil {
 			t.Fatal(err)
 		}
 	}

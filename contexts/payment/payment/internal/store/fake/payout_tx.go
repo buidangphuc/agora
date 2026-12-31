@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/books"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 )
 
@@ -43,29 +44,18 @@ func (r *InMemoryWalletRepository) RequestPayoutTx(_ context.Context, p store.Pa
 	if _, taken := r.payouts[p.ID]; taken {
 		return store.PayoutRequest{}, errors.New("insert payout request: duplicate id")
 	}
-	entry := l.appendLocked(store.LedgerEntry{
-		SellerID:    p.SellerID,
-		Type:        store.LedgerTypePayout,
-		Amount:      -p.Amount,
-		Status:      store.LedgerStatusPending,
-		ReferenceID: store.PayoutDebitReference(p.SellerID, p.IdempotencyKey),
-	})
 	p.Status = store.PayoutStatusPending
-	p.LedgerEntryID = entry.ID
-	p.CreatedAt = entry.CreatedAt
+	p.CreatedAt = time.Now()
+	if _, err := l.books.write(books.PayoutBatch(p.ID, p.SellerID, p.Amount)); err != nil {
+		return store.PayoutRequest{}, err
+	}
 	r.payouts[p.ID] = p
 	return p, nil
 }
 
 func (r *InMemoryWalletRepository) ResolvePayoutTx(_ context.Context, id string, outcome store.PayoutStatus, reason string, resolver string, releaseBanned bool) (store.PayoutResolution, error) {
 	l := r.ledger
-	entryStatus := ""
-	switch outcome {
-	case store.PayoutStatusCompleted:
-		entryStatus = store.LedgerStatusCompleted
-	case store.PayoutStatusRejected:
-		entryStatus = store.LedgerStatusRejected
-	default:
+	if outcome != store.PayoutStatusCompleted && outcome != store.PayoutStatusRejected {
 		return store.PayoutResolution{}, store.ErrInvalidPayoutOutcome
 	}
 	l.mu.Lock()
@@ -89,24 +79,13 @@ func (r *InMemoryWalletRepository) ResolvePayoutTx(_ context.Context, id string,
 	if outcome == store.PayoutStatusCompleted && l.fundsLocked(cur.SellerID, &cur.CreatedAt).Short() {
 		return store.PayoutResolution{}, store.ErrSellerBalanceShort
 	}
-	moved := 0
-	for i := range l.entries {
-		if l.entries[i].ID == cur.LedgerEntryID && l.entries[i].Type == store.LedgerTypePayout && l.entries[i].Status == store.LedgerStatusPending {
-			l.entries[i].Status = entryStatus
-			moved++
-		}
-	}
-	if outcome == store.PayoutStatusRejected && moved != 1 {
-		return store.PayoutResolution{}, store.ErrPayoutEntryMissing
-	}
 	if outcome == store.PayoutStatusRejected {
-		l.appendLocked(store.LedgerEntry{
-			SellerID:    cur.SellerID,
-			Type:        store.LedgerTypePayout,
-			Amount:      cur.Amount,
-			Status:      store.LedgerStatusRejected,
-			ReferenceID: store.PayoutReversalReference(cur.ID),
-		})
+		if _, requested := l.books.batches[books.PayoutBatch(cur.ID, cur.SellerID, cur.Amount).ID]; !requested {
+			return store.PayoutResolution{}, store.ErrPayoutEntryMissing
+		}
+		if _, err := l.books.write(books.PayoutBackBatch(cur.ID, cur.SellerID, cur.Amount)); err != nil {
+			return store.PayoutResolution{}, err
+		}
 	}
 	cur.Status = outcome
 	cur.ResolutionReason = reason
