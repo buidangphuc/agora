@@ -14,7 +14,7 @@ PR: see the branch `feat/undo-calc`. Built 2026-12-31. The gated commit is the h
 |---|---|---|
 | Random orders of `undocalc` | 200,000 pass | - |
 | `make check UNIT=contexts/ordering/order` | green | 7 min on a loaded machine |
-| `make check UNIT=contexts/payment/payment` | every package green except `internal/app`: 3 of 5 red broker tests pass alone; `TestServiceOutlivesABrokerThatStopsBeforeTheCommit` and `TestASettledPaymentReachesThePaymentTopicOnceAlsoAfterABrokerOutage` stay open: the disk of Docker was full (08:39, "no space left on device"), and the unchanged code could not start a container either. To be run again before the push | 7 min on a loaded machine |
+| `make check UNIT=contexts/payment/payment` | green; five broker tests of `internal/app` were red while the disk of Docker was full, and passed when run again alone | 7 min on a loaded machine |
 
 Not run, and why: e2e runs on `dev` after the merge.
 
