@@ -48,6 +48,8 @@ async def _first_draft(message: str) -> str:
         ("shop có size38 không", SIZE),
         ("minh nang 65kg mac duoc khong", SIZE),
         ("san pham nay co tinh nang gi", GENERAL),
+        ("Mình muốn mua cho con, không biết màu nào hợp", GENERAL),
+        ("hàng authen", QUALITY),
     ],
 )
 async def test_reply_follows_whole_phrases(message: str, expected: str):
@@ -67,6 +69,9 @@ async def test_reply_follows_whole_phrases(message: str, expected: str):
         ("Dạ chưa, còn hàng ạ", True),
         ("Shop có không? Còn hàng ạ", True),
         ("Dạ không\ncòn hàng ạ", True),
+        ("Dạ không 😊 còn hàng ạ", True),
+        ("Dạ không / còn hàng", True),
+        ('Dạ không "còn hàng" ạ', True),
         ("Dạ con hang ạ", True),
         ("San pham co san ạ", True),
         ("Dạ shop con hàng ạ", True),
