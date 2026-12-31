@@ -26,7 +26,9 @@ export interface StartHandoffDeps {
 }
 
 function assertEnabled(cfg: SessionConfig): void {
-  if (cfg.app === "admin") throw new Error("hand-off is not available");
+  if (cfg.app === "admin" || cfg.app === "shipping") {
+    throw new Error("hand-off is not available");
+  }
 }
 
 function escapeHtml(value: string): string {
