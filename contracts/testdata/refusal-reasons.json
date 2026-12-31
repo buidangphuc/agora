@@ -7,6 +7,7 @@
   {"domain": "identity", "reason": "EMAIL_TAKEN", "code": "AlreadyExists", "audience": ["buyer"]},
   {"domain": "identity", "reason": "LOGIN_BACKOFF", "code": "ResourceExhausted", "audience": ["buyer"]},
   {"domain": "identity", "reason": "OPEN_ORDERS", "code": "FailedPrecondition", "audience": ["buyer"]},
+  {"domain": "identity", "reason": "OPEN_REFUNDS", "code": "FailedPrecondition", "audience": ["buyer"]},
   {"domain": "identity", "reason": "OPEN_RETURNS", "code": "FailedPrecondition", "audience": ["buyer"]},
   {"domain": "identity", "reason": "PENDING_PAYOUTS", "code": "FailedPrecondition", "audience": ["buyer"]},
   {"domain": "identity", "reason": "PHONE_INVALID", "code": "InvalidArgument", "audience": ["buyer"]},
