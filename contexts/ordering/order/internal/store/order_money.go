@@ -91,9 +91,10 @@ func (r *PostgresOrderRepository) orderMoney(ctx context.Context, sql string, ar
 	for i, m := range orders {
 		at[m.OrderID], ids[i] = i, m.OrderID
 	}
-	rows, err = r.pool.Query(ctx, `SELECT order_id, id, return_id, channel, value, xu, platform_voucher
-		FROM order_undos WHERE order_id = ANY($1) AND kind = $2 ORDER BY return_id`,
-		ids, enumtext.Of(orderv1.UndoKind_UNDO_KIND_RETURN))
+	rows, err = r.pool.Query(ctx, `SELECT order_id, id, COALESCE(return_id, ''), channel, value, xu, platform_voucher
+		FROM order_undos WHERE order_id = ANY($1) AND kind = ANY($2) AND channel <> $3 ORDER BY return_id, id`,
+		ids, []string{enumtext.Of(orderv1.UndoKind_UNDO_KIND_RETURN), enumtext.Of(orderv1.UndoKind_UNDO_KIND_GOODWILL)},
+		enumtext.Of(orderv1.UndoChannel_UNDO_CHANNEL_NONE))
 	if err != nil {
 		return nil, fmt.Errorf("list returns: %w", err)
 	}

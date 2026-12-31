@@ -9,6 +9,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 )
 
 var (
@@ -84,12 +87,20 @@ func lockSellerOfReturn(ctx context.Context, tx pgx.Tx, returnID string) error {
 	return lockSeller(ctx, tx, seller)
 }
 
+// flaggedUndos are the kind of a return, the kind of a goodwill refund and the actor whose goodwill refunds count.
+func flaggedUndos() []any {
+	return []any{
+		enumtext.Of(orderv1.UndoKind_UNDO_KIND_RETURN), enumtext.Of(orderv1.UndoKind_UNDO_KIND_GOODWILL),
+		enumtext.Of(orderv1.UndoActor_UNDO_ACTOR_SELLER),
+	}
+}
+
 const countSettlementsSQL = `WITH w AS (
 		SELECT GREATEST(now() - make_interval(secs => $2::float8),
 			(SELECT max(resolved_at) FROM seller_cod_flags WHERE seller_id = $1)) AS start
 	), settled AS (
 		SELECT DISTINCT r.order_id AS id FROM order_returns r JOIN order_undos u ON u.return_id = r.id, w
-		WHERE r.seller_id = $1 AND u.cash_reported_at > w.start
+		WHERE r.seller_id = $1 AND u.cash_reported_at > w.start AND (u.kind = $3 OR u.kind = $4 AND u.actor = $5)
 	), delivered AS (
 		SELECT o.id FROM orders o, w
 		WHERE o.seller_id = $1 AND o.payment_method IN (0, 1) AND o.completed_at > w.start
@@ -101,7 +112,7 @@ const countSettlementsSQL = `WITH w AS (
 func (c CodFlagRule) raise(ctx context.Context, tx pgx.Tx, sellerID string) error {
 	var start time.Time
 	var settled, delivered int64
-	if err := tx.QueryRow(ctx, countSettlementsSQL, sellerID, durSecs(c.Window)).Scan(&start, &settled, &delivered); err != nil {
+	if err := tx.QueryRow(ctx, countSettlementsSQL, append([]any{sellerID, durSecs(c.Window)}, flaggedUndos()...)...).Scan(&start, &settled, &delivered); err != nil {
 		return fmt.Errorf("count the settlements of the seller: %w", err)
 	}
 	if settled < int64(c.MinOrders) || settled*100 <= int64(c.Percent)*delivered {
@@ -166,9 +177,10 @@ func (r *PostgresCodFlagRepository) addSettledReturns(ctx context.Context, flags
 		CROSS JOIN LATERAL (
 			SELECT ret.id, ret.order_id, u.value, u.cash_reported_at FROM order_returns ret
 			JOIN order_undos u ON u.return_id = ret.id
-			WHERE ret.seller_id = s.id AND u.cash_reported_at IS NOT NULL ORDER BY u.cash_reported_at DESC, ret.id LIMIT $2
+			WHERE ret.seller_id = s.id AND u.cash_reported_at IS NOT NULL AND (u.kind = $3 OR u.kind = $4 AND u.actor = $5)
+			ORDER BY u.cash_reported_at DESC, ret.id LIMIT $2
 		) r
-		ORDER BY s.id, r.cash_reported_at DESC, r.id`, sellers, maxSettledReturns)
+		ORDER BY s.id, r.cash_reported_at DESC, r.id`, append([]any{sellers, maxSettledReturns}, flaggedUndos()...)...)
 	if err != nil {
 		return fmt.Errorf("list the settled returns of the flags: %w", err)
 	}
