@@ -18,17 +18,15 @@ import (
 )
 
 const (
-	orderShippedType  = "platform.order.v1.OrderShipped"
-	evOrderPlaced     = "platform.order.v1.OrderPlaced"
-	evOrderPaid       = "platform.order.v1.OrderPaidEvent"
-	evOrderReminder   = "platform.order.v1.OrderPaymentReminder"
-	evShipReminder    = "platform.order.v1.OrderShipReminder"
-	evOrderCancelled  = "platform.order.v1.OrderCancelled"
-	evOrderCompleted  = "platform.order.v1.OrderCompleted"
-	evReturnRequested = "platform.order.v1.ReturnRequested"
-	evReturnRefunded  = "platform.order.v1.ReturnRefunded"
-	evReturnSettled   = "platform.order.v1.ReturnSettledOutside"
-	evDirectRefund    = "platform.order.v1.OrderRefundRecorded"
+	orderShippedType = "platform.order.v1.OrderShipped"
+	evOrderPlaced    = "platform.order.v1.OrderPlaced"
+	evOrderPaid      = "platform.order.v1.OrderPaidEvent"
+	evOrderReminder  = "platform.order.v1.OrderPaymentReminder"
+	evShipReminder   = "platform.order.v1.OrderShipReminder"
+	evOrderCompleted = "platform.order.v1.OrderCompleted"
+	evUndoDecided    = "platform.order.v1.UndoDecided"
+	evReturnChanged  = "platform.order.v1.ReturnChanged"
+	evUndoProgressed = "platform.order.v1.UndoProgressed"
 )
 
 func NewOrderHandler(pool TxBeginner, logger *slog.Logger) consume.Handler {
@@ -50,18 +48,14 @@ func NewOrderHandler(pool TxBeginner, logger *slog.Logger) consume.Handler {
 			msg = &orderv1.OrderPaymentReminder{}
 		case evShipReminder:
 			msg = &orderv1.OrderShipReminder{}
-		case evOrderCancelled:
-			msg = &orderv1.OrderCancelled{}
 		case evOrderCompleted:
 			msg = &orderv1.OrderCompleted{}
-		case evReturnRequested:
-			msg = &orderv1.ReturnRequested{}
-		case evReturnRefunded:
-			msg = &orderv1.ReturnRefunded{}
-		case evReturnSettled:
-			msg = &orderv1.ReturnSettledOutside{}
-		case evDirectRefund:
-			msg = &orderv1.OrderRefundRecorded{}
+		case evUndoDecided:
+			msg = &orderv1.UndoDecided{}
+		case evReturnChanged:
+			msg = &orderv1.ReturnChanged{}
+		case evUndoProgressed:
+			msg = &orderv1.UndoProgressed{}
 		default:
 			return nil
 		}
@@ -146,15 +140,6 @@ func buildOrderNotification(ctx context.Context, logger *slog.Logger, msg proto.
 			body += ". Hạn gửi hàng: " + formatVN(e.GetShipBy(), "15:04 02/01/2006")
 		}
 		return one(e.GetSellerId(), "Đơn hàng đã quá hạn gửi", body, "/seller/orders/"+e.GetOrderId()), nil
-	case *orderv1.OrderCancelled:
-		title, body := cancelText(e)
-		if title == "" {
-			return nil, nil
-		}
-		if e.GetBuyerId() == "" {
-			return skip("OrderCancelled")
-		}
-		return one(e.GetBuyerId(), title, body, "/account/orders/"+e.GetOrderId()), nil
 	case *orderv1.OrderCompleted:
 		if e.GetBuyerId() == "" {
 			return skip("OrderCompleted")
@@ -163,73 +148,82 @@ func buildOrderNotification(ctx context.Context, logger *slog.Logger, msg proto.
 			fmt.Sprintf("Đơn %s đã hoàn tất. Hãy đánh giá sản phẩm; có thể trả hàng đến hết %s", e.GetOrderId(),
 				formatVN(e.GetReturnWindowEndsAt(), "02/01/2006")),
 			"/account/orders/"+e.GetOrderId()), nil
-	case *orderv1.ReturnRequested:
+	case *orderv1.ReturnChanged:
+		if e.GetStatus() != orderv1.ReturnStatus_RETURN_STATUS_PENDING {
+			return nil, nil
+		}
 		if e.GetSellerId() == "" {
-			return skip("ReturnRequested")
+			return skip("ReturnChanged")
 		}
 		return one(e.GetSellerId(), "Yêu cầu trả hàng mới",
 			"Đơn "+e.GetOrderId()+" có yêu cầu trả hàng mới", "/seller/orders/"+e.GetOrderId()+"?tab=returns"), nil
-	case *orderv1.ReturnRefunded:
-		if e.GetBuyerId() == "" {
-			return skip("ReturnRefunded")
+	case *orderv1.UndoDecided:
+		return undoNotices(ctx, logger, e), nil
+	case *orderv1.UndoProgressed:
+		if e.GetMoneyState() != orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID {
+			return nil, nil
 		}
-		title, body := returnRefundText(e)
-		return one(e.GetBuyerId(), title, body,
-			"/account/orders/"+e.GetOrderId()), nil
-	case *orderv1.ReturnSettledOutside:
 		if e.GetBuyerId() == "" {
-			return skip("ReturnSettledOutside")
+			return skip("UndoProgressed")
 		}
 		return one(e.GetBuyerId(), "Người bán báo đã hoàn tiền",
-			"Người bán báo đã hoàn tiền cho đơn "+e.GetOrderId()+" ngoài hệ thống. "+returnedXuText(e.GetXuAmount())+"Nếu chưa nhận được tiền, hãy báo trong 7 ngày",
+			"Người bán báo đã hoàn tiền cho đơn "+e.GetOrderId()+" ngoài hệ thống. "+returnedXuText(e.GetXu())+"Nếu chưa nhận được tiền, hãy báo trong 7 ngày",
 			"/account/orders/"+e.GetOrderId()+"?tab=returns"), nil
-	case *orderv1.OrderRefundRecorded:
-		if e.GetBuyerId() == "" {
-			return skip("OrderRefundRecorded")
-		}
-		return one(e.GetBuyerId(), "Đơn hàng đã được hoàn tiền",
-			fmt.Sprintf("Đơn %s đã được hoàn %s", e.GetOrderId(), partsText(e.GetRefundAmount()-e.GetXuAmount(), e.GetXuAmount(), e.GetCurrency())),
-			"/account/orders/"+e.GetOrderId()), nil
 	}
 	return nil, nil
 }
 
-func cancelText(e *orderv1.OrderCancelled) (title, body string) {
-	switch e.GetReasonCode() {
+func undoNotices(ctx context.Context, logger *slog.Logger, e *orderv1.UndoDecided) []*notificationv1.Notification {
+	var notices []*notificationv1.Notification
+	add := func(user, title, body, link string) {
+		if user == "" {
+			logger.WarnContext(ctx, "order event missing recipient; skipping", "event", "UndoDecided")
+			return
+		}
+		notices = append(notices, orderNotification(user, title, body, link))
+	}
+	id, order := e.GetOrderId(), "/account/orders/"+e.GetOrderId()
+	accepted := "Đơn " + id + " được chấp nhận hoàn " + partsText(e.GetMoney(), e.GetXu(), e.GetCurrency()) + "."
+	switch {
+	case e.GetKind() == orderv1.UndoKind_UNDO_KIND_CANCEL:
+		if title, body := cancelText(e); title != "" {
+			add(e.GetBuyerId(), title, body, order)
+		}
+	case e.GetKind() == orderv1.UndoKind_UNDO_KIND_RETURN && e.GetChannel() == orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER:
+		add(e.GetBuyerId(), "Yêu cầu trả hàng đã được chấp nhận hoàn", accepted, order)
+	case e.GetKind() == orderv1.UndoKind_UNDO_KIND_GOODWILL && e.GetChannel() == orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER:
+		add(e.GetBuyerId(), "Đơn hàng được chấp nhận hoàn tiền", accepted, order)
+	case e.GetKind() == orderv1.UndoKind_UNDO_KIND_GOODWILL && e.GetChannel() == orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH:
+		if e.GetMoney() == 0 {
+			add(e.GetBuyerId(), "Đơn hàng được chấp nhận hoàn xu", accepted, order)
+			break
+		}
+		cash := partsText(e.GetMoney(), 0, e.GetCurrency())
+		add(e.GetBuyerId(), "Người bán cần trả bạn tiền mặt",
+			"Người bán cần trả bạn "+cash+" tiền mặt cho đơn "+id+". "+returnedXuText(e.GetXu())+"Nếu chưa nhận được, hãy khiếu nại sau 3 ngày.",
+			order+"?tab=returns")
+		if e.GetActor() == orderv1.UndoActor_UNDO_ACTOR_STAFF {
+			add(e.GetSellerId(), "Bạn cần trả tiền mặt cho người mua",
+				"Agora đã chấp nhận hoàn "+cash+" cho đơn "+id+`. Trả tiền mặt cho người mua, rồi bấm "Đã trả".`,
+				"/seller/orders/"+id+"?tab=returns")
+		}
+	}
+	return notices
+}
+
+func cancelText(e *orderv1.UndoDecided) (title, body string) {
+	switch e.GetCancelReason() {
 	case orderv1.CancelReason_CANCEL_REASON_PAYMENT_EXPIRED:
 		return "Đơn hàng đã bị hủy do quá hạn thanh toán",
 			"Đơn " + e.GetOrderId() + " đã bị hủy vì không được thanh toán đúng hạn"
 	case orderv1.CancelReason_CANCEL_REASON_SELLER_UNAVAILABLE:
 		body = "Đơn " + e.GetOrderId() + " đã bị hủy vì người bán không thể giao hàng"
-		if e.GetPreviousStatus() == orderv1.OrderStatus_ORDER_STATUS_PAID {
-			body += ". " + cancelledPartsText(e.GetTotalAmount(), e.GetXuAmount())
+		if e.GetSalePaidAt() != nil && e.GetMoney()+e.GetXu() > 0 {
+			body += ". " + partsText(e.GetMoney(), e.GetXu(), e.GetCurrency()) + " sẽ được hoàn lại"
 		}
 		return "Đơn hàng đã bị hủy vì người bán không thể giao hàng", body
 	}
 	return "", ""
-}
-
-func cancelledPartsText(money, xu int64) string {
-	switch {
-	case xu == 0:
-		return "Số tiền đã thanh toán sẽ được hoàn lại"
-	case money == 0:
-		return fmt.Sprintf("%d xu đã dùng sẽ được hoàn lại", xu)
-	default:
-		return fmt.Sprintf("Số tiền đã thanh toán và %d xu sẽ được hoàn lại", xu)
-	}
-}
-
-func returnRefundText(e *orderv1.ReturnRefunded) (title, body string) {
-	title, body = "Yêu cầu trả hàng đã được hoàn tiền", fmt.Sprintf("Đơn %s đã được hoàn %d", e.GetOrderId(), e.GetRefundAmount())
-	switch {
-	case e.GetOrderXuAmount() == 0:
-		return title, body
-	case e.GetOrderTotalAmount() == 0:
-		return "Yêu cầu trả hàng đã được hoàn xu", body + " xu vào tài khoản xu của bạn"
-	default:
-		return title, body + ": tiền về phương thức thanh toán, xu về tài khoản xu của bạn"
-	}
 }
 
 func returnedXuText(xu int64) string {
