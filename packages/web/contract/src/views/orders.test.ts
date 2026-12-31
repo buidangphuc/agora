@@ -16,6 +16,7 @@ import {
   STAFF_CASH_TEXT,
   getReturnStatusText,
   mapOrder,
+  getCashText,
   mapReturn,
 } from "./orders";
 
@@ -285,5 +286,27 @@ describe("cash of a return", () => {
       CASH_DONE: "Đã xong",
       CASH_CLOSED: "Agora đã đóng",
     });
+  });
+
+  it("maps the cash state of a return", () => {
+    const owed = mapReturn(
+      new OrderReturn({ moneyState: UndoMoneyState.SELLER_OWES }),
+    );
+    expect(owed.moneyState).toBe(UndoMoneyState.SELLER_OWES);
+    expect(mapReturn(new OrderReturn()).moneyState).toBe(
+      UndoMoneyState.UNSPECIFIED,
+    );
+  });
+
+  it("puts the cash into the text of a state, and has none without cash", () => {
+    expect(
+      getCashText(BUYER_CASH_TEXT, UndoMoneyState.SELLER_OWES, 30000),
+    ).toBe("Người bán cần trả bạn 30.000₫ tiền mặt");
+    for (const state of [
+      UndoMoneyState.UNSPECIFIED,
+      UndoMoneyState.NOTHING_TO_SEND,
+    ]) {
+      expect(getCashText(BUYER_CASH_TEXT, state, 30000)).toBe("");
+    }
   });
 });
