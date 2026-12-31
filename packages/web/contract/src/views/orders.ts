@@ -225,6 +225,8 @@ export interface ViewOrderReturn {
   voucherPart: number;
   /** Empty until the parts are final. */
   valuedAt: string;
+  /** UNSPECIFIED unless the refund of a cash return is decided. */
+  moneyState: UndoMoneyState;
 }
 
 export function getReturnStatusText(s: ReturnStatus): string {
@@ -280,6 +282,19 @@ export const STAFF_CASH_TEXT: Record<CashState, string> = {
   [UndoMoneyState.CASH_CLOSED]: "Agora đã đóng",
 };
 
+export function isCashState(state: UndoMoneyState): state is CashState {
+  return Object.hasOwn(STAFF_CASH_TEXT, state);
+}
+
+export function getCashText(
+  texts: Record<CashState, string>,
+  state: UndoMoneyState,
+  cash: number,
+): string {
+  if (!isCashState(state)) return "";
+  return texts[state].replace("{tiền}", `${cash.toLocaleString("vi-VN")}₫`);
+}
+
 export function mapReturn(r: OrderReturn): ViewOrderReturn {
   return {
     id: r.id,
@@ -294,5 +309,6 @@ export function mapReturn(r: OrderReturn): ViewOrderReturn {
     xuPart: Number(r.xuPart) || 0,
     voucherPart: Number(r.voucherPart) || 0,
     valuedAt: isoTs(r.valuedAt),
+    moneyState: r.moneyState,
   };
 }
