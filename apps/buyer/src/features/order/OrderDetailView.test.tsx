@@ -567,6 +567,22 @@ describe("OrderDetailView lifecycle", () => {
     ).toBeGreaterThan(0);
   });
 
+  it("Order lifecycle: a completed order that is not delivered is not called closed - no closed text while the window is open", () => {
+    render(
+      view(
+        makeOrder("o1", OrderStatus.COMPLETED, {
+          deliveredAt: "",
+          returnWindowEndsAt: iso(NOW.getTime() + DAY),
+        }),
+      ),
+    );
+    expect(screen.queryByText(/Đã hết thời hạn trả hàng/)).toBeNull();
+    expect(screen.queryByText(/Có thể trả hàng đến/)).toBeNull();
+    expect(
+      screen.queryAllByRole("button", { name: "Yêu cầu trả hàng" }),
+    ).toHaveLength(0);
+  });
+
   it.each([
     ["PENDING", ReturnStatus.PENDING],
     ["APPROVED", ReturnStatus.APPROVED],
