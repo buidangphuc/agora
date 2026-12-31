@@ -282,6 +282,70 @@ func (f *OrderForwarder) ListOrderReturns(
 	return connect.NewResponse(out), nil
 }
 
+func (f *OrderForwarder) DecideReturn(
+	ctx context.Context,
+	req *connect.Request[orderv1.DecideReturnRequest],
+) (*connect.Response[orderv1.DecideReturnResponse], error) {
+	var out *orderv1.DecideReturnResponse
+	err := f.edge.callWrite(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.DecideReturn(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
+
+func (f *OrderForwarder) ReportCashPaid(
+	ctx context.Context,
+	req *connect.Request[orderv1.ReportCashPaidRequest],
+) (*connect.Response[orderv1.ReportCashPaidResponse], error) {
+	var out *orderv1.ReportCashPaidResponse
+	err := f.edge.callWrite(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.ReportCashPaid(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
+
+func (f *OrderForwarder) ConfirmCashReceived(
+	ctx context.Context,
+	req *connect.Request[orderv1.ConfirmCashReceivedRequest],
+) (*connect.Response[orderv1.ConfirmCashReceivedResponse], error) {
+	var out *orderv1.ConfirmCashReceivedResponse
+	err := f.edge.callWrite(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.ConfirmCashReceived(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
+
+func (f *OrderForwarder) CloseCashClaim(
+	ctx context.Context,
+	req *connect.Request[orderv1.CloseCashClaimRequest],
+) (*connect.Response[orderv1.CloseCashClaimResponse], error) {
+	var out *orderv1.CloseCashClaimResponse
+	err := f.edge.callWrite(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.CloseCashClaim(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
+
 func (f *OrderForwarder) UpdateReturnStatus(
 	ctx context.Context,
 	req *connect.Request[orderv1.UpdateReturnStatusRequest],
