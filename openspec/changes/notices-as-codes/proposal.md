@@ -23,7 +23,7 @@
 
 ## Impact
 
-`notification`, one contract comment and the buyer app, the only reader of the notices. `notification`, `gateway` and the buyer app ship in one release: an older buyer app shows a coded notice as an empty row. The migration only adds columns with defaults, so the version before it still runs. Stored notices have code 0 and show their texts as before.
+`notification`, one contract comment and the buyer app, the only reader of the notices. `notification`, `gateway` and the buyer app ship in one release: an older buyer app shows a coded notice as an empty row. The migration only adds columns with defaults, so the version before it still runs. That version's erasure does not clear `params` (see Threat model). Stored notices have code 0 and show their texts as before.
 
 ## Non-goals
 
@@ -41,4 +41,5 @@
 
 - No new RPC, caller or permission. `ListNotifications` still returns only the rows of its caller.
 - Erasure that clears only title and body would leave name and text in `params`; the erasure writes `params` in the same statement and its test reads the column.
+- The version before `0003` erases only title, body and sender. If it handles `UserErased` for a coded chat notice, after a rollback or during a rollout overlap, name and excerpt stay in `params` with no sender, and no later erasure finds the row. For the release, no old `notification` pod consumes `identity.events` once the new one writes. After a rollback, set `params` of the rows with code 20 and no `actor_id` to `{"senderErased": true}`. There is no production data.
 - A name or message text is data for the reader and never a template: the reader fills placeholders in one pass.
