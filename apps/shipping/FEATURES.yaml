@@ -3,7 +3,7 @@ owner: frontend-team
 
 features:
   - id: shipping-app.sign-in-keeps-cookies-of-the-app
-    title: "Sign in keeps cookies of the app"
+    title: "Shipping app: Sign in keeps cookies of the app"
     persona: admin
     priority: P2
     summary: "Change shipping-app."
@@ -22,7 +22,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: shipping-app.new-password-comes-first
-    title: "New password comes first"
+    title: "Shipping app: New password comes first"
     persona: admin
     priority: P2
     summary: "Change shipping-app."
@@ -42,7 +42,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: shipping-app.no-permission-is-refused
-    title: "No permission is refused"
+    title: "Shipping app: No permission is refused"
     persona: admin
     priority: P2
     summary: "Change shipping-app."
@@ -63,7 +63,7 @@ features:
     notes: "VERIFIED BY the scenario and the tests above."
 
   - id: shipping-app.cookies-of-another-app-are-not-read
-    title: "Cookies of another app are not read"
+    title: "Shipping app: Cookies of another app are not read"
     persona: admin
     priority: P2
     summary: "Change shipping-app."
@@ -83,7 +83,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: shipping-app.no-hand-off
-    title: "No hand off"
+    title: "Shipping app: No hand off"
     persona: admin
     priority: P2
     summary: "Change shipping-app."
@@ -102,7 +102,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: shipping-app.a-revoked-session-can-sign-in-again
-    title: "A revoked session can sign in again"
+    title: "Shipping app: A revoked session can sign in again"
     persona: admin
     priority: P2
     summary: "Change shipping-app."
@@ -122,7 +122,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: shipping-app.a-password-change-that-loses-the-session
-    title: "A password change that loses the session"
+    title: "Shipping app: A password change that loses the session"
     persona: admin
     priority: P2
     summary: "Change shipping-app."
@@ -141,7 +141,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: shipping-app.overview-counts-per-state
-    title: "Overview counts per state"
+    title: "Shipping app: Overview counts per state"
     persona: admin
     priority: P2
     summary: "Change shipping-app."
@@ -160,7 +160,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: shipping-app.list-filters-and-pages
-    title: "List filters and pages"
+    title: "Shipping app: List filters and pages"
     persona: admin
     priority: P2
     summary: "Change shipping-app."
@@ -180,7 +180,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: shipping-app.one-parcel-with-its-history
-    title: "One parcel with its history"
+    title: "Shipping app: One parcel with its history"
     persona: admin
     priority: P2
     summary: "Change shipping-app."
@@ -199,7 +199,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: shipping-app.incidents
-    title: "Incidents"
+    title: "Shipping app: Incidents"
     persona: admin
     priority: P2
     summary: "Change shipping-app."
@@ -218,7 +218,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: shipping-app.a-service-that-does-not-answer
-    title: "A service that does not answer"
+    title: "Shipping app: A service that does not answer"
     persona: admin
     priority: P2
     summary: "Change shipping-app."
@@ -238,7 +238,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: shipping-app.only-moves-that-every-selected-parcel-has
-    title: "Only moves that every selected parcel has"
+    title: "Shipping app: Only moves that every selected parcel has"
     persona: admin
     priority: P2
     summary: "Change shipping-app."
@@ -257,7 +257,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: shipping-app.a-final-move-asks-first
-    title: "A final move asks first"
+    title: "Shipping app: A final move asks first"
     persona: admin
     priority: P2
     summary: "Change shipping-app."
@@ -276,7 +276,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: shipping-app.a-retry-sends-the-same-request
-    title: "A retry sends the same request"
+    title: "Shipping app: A retry sends the same request"
     persona: admin
     priority: P2
     summary: "Change shipping-app."
@@ -296,7 +296,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: shipping-app.an-edited-request-has-a-new-key
-    title: "An edited request has a new key"
+    title: "Shipping app: An edited request has a new key"
     persona: admin
     priority: P2
     summary: "Change shipping-app."
@@ -315,7 +315,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: shipping-app.a-failed-delivery-has-a-reason
-    title: "A failed delivery has a reason"
+    title: "Shipping app: A failed delivery has a reason"
     persona: admin
     priority: P2
     summary: "Change shipping-app."
@@ -334,7 +334,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: shipping-app.a-result-per-parcel
-    title: "A result per parcel"
+    title: "Shipping app: A result per parcel"
     persona: admin
     priority: P2
     summary: "Change shipping-app."
@@ -354,7 +354,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: shipping-app.a-failed-bulk-move
-    title: "A failed bulk move"
+    title: "Shipping app: A failed bulk move"
     persona: admin
     priority: P2
     summary: "Change shipping-app."
@@ -378,7 +378,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: shipping-app.without-shipment-edit
-    title: "Without shipment edit"
+    title: "Shipping app: Without shipment edit"
     persona: admin
     priority: P2
     summary: "Change shipping-app."
@@ -398,7 +398,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: shipping-app.every-value-has-its-words
-    title: "Every value has its words"
+    title: "Shipping app: Every value has its words"
     persona: admin
     priority: P2
     summary: "Change shipping-app."
@@ -419,7 +419,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: shipping-app.no-code-or-search-in-a-log
-    title: "No code or search in a log"
+    title: "Shipping app: No code or search in a log"
     persona: admin
     priority: P2
     summary: "Change shipping-app."
@@ -439,7 +439,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: shipping-app.no-search-in-the-return-path
-    title: "No search in the return path"
+    title: "Shipping app: No search in the return path"
     persona: admin
     priority: P2
     summary: "Change shipping-app."
@@ -458,7 +458,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: shipping-app.no-index-and-no-referrer
-    title: "No index and no referrer"
+    title: "Shipping app: No index and no referrer"
     persona: admin
     priority: P2
     summary: "Change shipping-app."

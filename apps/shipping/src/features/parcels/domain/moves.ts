@@ -54,7 +54,7 @@ export interface MoveResultRow {
   refusal: number | null;
 }
 
-export type MoveProblem = 
+export type MoveProblem =
   | "forbidden"
   | "invalid"
   | "unavailable"
