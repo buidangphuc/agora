@@ -17,6 +17,7 @@ import {
   SELLER_CASH_TEXT,
   STAFF_CASH_TEXT,
   getCashText,
+  getReturnKindText,
   getReturnStatusText,
   mapOrder,
   mapReturn,
@@ -239,6 +240,15 @@ describe("return view", () => {
     const unset = mapReturn(new OrderReturn()).kind;
     expect(unset).toBe(ReturnKind.GOODS);
     expect(RETURN_KIND_TEXT[unset]).toBe("Trả hàng");
+  });
+
+  it("reads a kind that this build does not know as unknown", () => {
+    const { kind } = mapReturn(new OrderReturn({ kind: 99 as ReturnKind }));
+    expect(getReturnKindText(kind)).toBe("Chưa xác định");
+    expect(getReturnKindText(ReturnKind.GOODS)).toBe("Trả hàng");
+    expect(getReturnKindText(ReturnKind.REFUND_ONLY)).toBe(
+      "Hoàn tiền thiện chí",
+    );
   });
 
   it("maps the refund deadline to ISO-8601, and an unset one to empty", () => {
