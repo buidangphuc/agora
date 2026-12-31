@@ -1,4 +1,4 @@
-# ruff: noqa: F811
+# ruff: noqa: F401, F811
 import json
 import sys
 import urllib.error
@@ -12,7 +12,7 @@ import agora_env as ae
 import deploy
 import gitea
 import old_images as images
-from test_deploy import ROOT, green, put_stores, steps, world
+from test_deploy import ROOT, green, steps, world
 
 OLD_ONES = images.old_ones
 
