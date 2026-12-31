@@ -17,7 +17,7 @@
 #### Scenario: The next order qualifies again after a void
 - **WHEN** the reward of `o1` was voided and `OrderCompleted` for a new order `o3` of `bob` is consumed, while an order `o2` was completed before the void
 - **THEN** a new `PENDING` reward exists for `o3` and none for `o2`, and the referral is `QUALIFIED`
-- **VERIFIED BY**: `contexts/growth/referral/internal/consumer/consumer_test.go` `TestRequalifyAfterVoid`
+- **VERIFIED BY**: `contexts/growth/referral/internal/consumer/order_test.go` `TestRequalifyAfterVoid`
 
 #### Scenario: A return after release changes nothing
 - **WHEN** `OrderReturnsClosed` for order `o1` is delivered again after its reward was `RELEASED`

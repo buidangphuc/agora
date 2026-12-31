@@ -183,9 +183,9 @@ func (r *PostgresReferralRepo) GetRewardByOrder(ctx context.Context, orderID str
 	var rw Reward
 	var referee, order *string
 	err := r.pool.QueryRow(ctx, `
-		SELECT id, user_id, referee_id, order_id, reason, status, amount, created_at, release_at, released_at
+		SELECT id, user_id, referee_id, order_id, reason, status, amount, created_at, release_at, released_at, returns_closed_at
 		FROM referral_rewards WHERE order_id = $1`, orderID).
-		Scan(&rw.ID, &rw.ReferrerID, &referee, &order, &rw.Reason, &rw.Status, &rw.AmountXU, &rw.CreatedAt, &rw.ReleaseAt, &rw.ReleasedAt)
+		Scan(&rw.ID, &rw.ReferrerID, &referee, &order, &rw.Reason, &rw.Status, &rw.AmountXU, &rw.CreatedAt, &rw.ReleaseAt, &rw.ReleasedAt, &rw.ReturnsClosedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Reward{}, ErrRewardNotFound
 	}
@@ -199,6 +199,9 @@ func (r *PostgresReferralRepo) GetRewardByOrder(ctx context.Context, orderID str
 }
 
 func (r *PostgresReferralRepo) PurgeProcessedEvents(ctx context.Context, before time.Time) (int64, error) {
+	if _, err := r.pool.Exec(ctx, `DELETE FROM referral_closed_orders WHERE closed_at < $1`, before); err != nil {
+		return 0, err
+	}
 	tag, err := r.pool.Exec(ctx, `DELETE FROM referral_processed_events WHERE processed_at < $1`, before)
 	if err != nil {
 		return 0, err

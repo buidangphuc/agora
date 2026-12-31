@@ -310,14 +310,14 @@ features:
     preconditions:
       login: seller
     acceptance:
-      - "When `analytics` reads an `OrderCancelled` with `previous_status` PAID and two lines"
+      - "When `analytics` reads an `UndoDecided` of kind CANCEL with a sale time and two lines that takes back all goods"
       - "Then it appends two `CANCELLED` rows with the negative quantity and line value, dated on the sale and recorded at the cancel"
     tags: [analytics, order, unit]
     status: not-testable
     tests:
       unit:
         - "contexts/analytics/analytics/internal/events/order_corrections_test.go::TestCancelAppendsTheNegativeOfTheSale"
-    notes: "order-facts-corrections (order-facts): VERIFIED BY the test above; no e2e scenario."
+    notes: "undo-readers (order-facts): VERIFIED BY the test above; no e2e scenario."
 
   - id: analytics.net-facts-unpaid-cancel-appends-nothing
     title: "Net order facts: A cancel of an unpaid order appends nothing"
@@ -329,14 +329,15 @@ features:
     preconditions:
       login: seller
     acceptance:
-      - "When `analytics` reads an `OrderCancelled` with `previous_status` PENDING"
+      - "When `analytics` reads the undo of an unpaid cancel, of a cash return and of a goodwill refund in cash"
       - "Then no row is written and no decode failure is counted"
     tags: [analytics, order, unit]
     status: not-testable
     tests:
       unit:
         - "contexts/analytics/analytics/internal/events/order_corrections_test.go::TestCancelOfAnUnpaidOrderAppendsNothing"
-    notes: "order-facts-corrections (order-facts): VERIFIED BY the test above; no e2e scenario."
+        - "contexts/analytics/analytics/internal/events/undo_facts_test.go::TestAnUndoWithoutAnOnlineSaleCorrectsNothing"
+    notes: "undo-readers (order-facts): VERIFIED BY the test above; no e2e scenario."
 
   - id: analytics.net-facts-any-split-of-refunds-sums-up
     title: "Net order facts: Any split of refunds sums to the line value"
@@ -348,66 +349,109 @@ features:
     preconditions:
       login: seller
     acceptance:
-      - "When the goods value of an order is refunded in any number of returns whose events arrive in any order"
-      - "Then the `REFUNDED` rows of each line sum to exactly the negative line value and the negative quantity"
+      - "When the goods of an order are undone in any mix of returns, goodwill refunds and a last cancel whose events arrive in any order"
+      - "Then the correction rows of each line sum to exactly the negative line value and the negative quantity"
     tags: [analytics, order, unit]
     status: not-testable
     tests:
       unit:
         - "contexts/analytics/analytics/internal/events/order_corrections_test.go::TestAnySplitOfRefundsSumsToTheLineValue"
-    notes: "order-facts-corrections (order-facts): VERIFIED BY the test above; no e2e scenario."
+    notes: "undo-readers (order-facts): VERIFIED BY the test above; no e2e scenario."
 
-  - id: analytics.direct-refund-returns-and-direct-refunds-together-sum-to-the-line-value
-    title: "Direct refund: Returns and direct refunds together sum to the line value"
+  - id: analytics.net-facts-older-events-correct-nothing
+    title: "Net order facts: The older events correct nothing"
     persona: seller
-    priority: P2
-    summary: "Direct refund: Returns and direct refunds together sum to the line value (change direct-refund-event)"
-    entry_route: /
+    priority: P1
+    summary: "Net order facts: The older events correct nothing (change undo-readers)"
+    entry_route: "/seller/analytics"
     services: [analytics]
+    preconditions:
+      login: seller
     acceptance:
-      - "When the goods value of an order is refunded in any mix of returns and direct refunds whose events arrive in any order"
-      - "Then the `REFUNDED` rows of each line sum to exactly the negative line value and the negative quantity"
-    tags: [direct-refund-event]
+      - "When `analytics` reads `OrderCancelled` of a paid order beside its `UndoDecided`"
+      - "Then only the rows of the undo exist"
+    tags: [analytics, order, unit]
     status: not-testable
     tests:
       unit:
-        - "contexts/analytics/analytics/internal/events/order_corrections_test.go::TestAnySplitOfRefundsSumsToTheLineValue"
-    notes: "direct-refund-event (order-facts): VERIFIED BY the tests above; no e2e scenario."
+        - "contexts/analytics/analytics/internal/events/undo_facts_test.go::TestOnlyTheUndoCorrectsASale"
+    notes: "undo-readers (order-facts): VERIFIED BY the test above; no e2e scenario."
 
-  - id: analytics.direct-refund-a-cancel-after-a-direct-refund-reverses-only-the-rest
-    title: "Direct refund: A cancel after a direct refund reverses only the rest"
+  - id: analytics.net-facts-vouchered-goods-leave-the-sale-once
+    title: "Net order facts: Goods that vouchers paid leave the sale once"
     persona: seller
-    priority: P2
-    summary: "Direct refund: A cancel after a direct refund reverses only the rest (change direct-refund-event)"
-    entry_route: /
+    priority: P1
+    summary: "Net order facts: Goods that vouchers paid leave the sale once (change undo-readers)"
+    entry_route: "/seller/analytics"
     services: [analytics]
+    preconditions:
+      login: seller
     acceptance:
-      - "When an order with any part of its goods value refunded directly is cancelled"
-      - "Then the rows of the refund and of the cancel together sum to exactly the negative line value and the negative quantity"
-    tags: [direct-refund-event]
+      - "When an order with `goods_paid` 0 and a shipping of 30000 gets a goodwill refund of 10000, then a return of the rest that has `all_goods_undone`, and an order of value 0 is cancelled"
+      - "Then the first event gives no row, the second reverses every line with its quantity, a later undo of the order gives no row, the cancel reverses the lines of the other order, and nothing is divided by 0"
+    tags: [analytics, order, unit]
     status: not-testable
     tests:
       unit:
-        - "contexts/analytics/analytics/internal/events/direct_refund_test.go::TestACancelAfterADirectRefundReversesOnlyTheRest"
-        - "contexts/ordering/order/internal/events/direct_refund_test.go::TestTheCancelNamesWhatWasRefundedBefore"
-    notes: "direct-refund-event (order-facts): VERIFIED BY the tests above; no e2e scenario."
+        - "contexts/analytics/analytics/internal/events/undo_facts_test.go::TestGoodsPaidByVouchersLeaveTheSaleOnce"
+    notes: "undo-readers (order-facts): VERIFIED BY the test above; no e2e scenario."
 
-  - id: analytics.direct-refund-a-refund-without-a-sale-corrects-nothing
-    title: "Direct refund: A refund without a sale corrects nothing"
+  - id: analytics.net-facts-kept-goods-stay-sold
+    title: "Net order facts: Goods that the buyer keeps stay sold"
     persona: seller
-    priority: P2
-    summary: "Direct refund: A refund without a sale corrects nothing (change direct-refund-event)"
-    entry_route: /
+    priority: P1
+    summary: "Net order facts: Goods that the buyer keeps stay sold (change undo-readers)"
+    entry_route: "/seller/analytics"
     services: [analytics]
+    preconditions:
+      login: seller
     acceptance:
-      - "When `analytics` reads an `OrderRefundRecorded` with `no_sale`"
+      - "When an order with `goods_paid` 0 and a shipping of 30000 gets a goodwill refund of 30000 without `all_goods_undone`"
+      - "Then no row is written and the net sale keeps its lines and quantities"
+    tags: [analytics, order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/events/undo_facts_test.go::TestAGoodwillRefundKeepsGoodsThatVouchersPaid"
+    notes: "undo-readers (order-facts): VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.net-facts-shipping-refund-corrects-nothing
+    title: "Net order facts: A refund of shipping corrects nothing"
+    persona: seller
+    priority: P1
+    summary: "Net order facts: A refund of shipping corrects nothing (change undo-readers)"
+    entry_route: "/seller/analytics"
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When an undo has a `goods_value` of 0 and a `shipping_value` of 35000"
       - "Then no row is written and no decode failure is counted"
-    tags: [direct-refund-event]
+    tags: [analytics, order, unit]
     status: not-testable
     tests:
       unit:
-        - "contexts/analytics/analytics/internal/events/direct_refund_test.go::TestARefundWithoutASaleCorrectsNothing"
-    notes: "direct-refund-event (order-facts): VERIFIED BY the tests above; no e2e scenario."
+        - "contexts/analytics/analytics/internal/events/undo_facts_test.go::TestAnUndoOfShippingCorrectsNothing"
+    notes: "undo-readers (order-facts): VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.net-facts-impossible-sums-are-refused
+    title: "Net order facts: An event with impossible sums is refused"
+    persona: seller
+    priority: P1
+    summary: "Net order facts: An event with impossible sums is refused (change undo-readers)"
+    entry_route: "/seller/analytics"
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When an `UndoDecided` with a sale time has `goods_undone` below its `goods_value`, or above `goods_paid`"
+      - "Then it fails to decode and no row is written"
+    tags: [analytics, order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/events/undo_facts_test.go::TestAnUndoWithImpossibleSumsIsADecodeFailure"
+    notes: "undo-readers (order-facts): VERIFIED BY the test above; no e2e scenario."
 
   - id: analytics.net-facts-redelivered-correction-adds-nothing
     title: "Net order facts: A redelivered correction adds nothing"
@@ -419,52 +463,14 @@ features:
     preconditions:
       login: seller
     acceptance:
-      - "When the same `OrderCancelled` and `ReturnRefunded` records are consumed twice"
+      - "When the same `UndoDecided` records of a cancel and of a return are consumed twice"
       - "Then `order_facts` holds each correction row once"
     tags: [analytics, order, unit]
     status: not-testable
     tests:
       unit:
         - "contexts/analytics/analytics/internal/warehouse/duckdb/order_facts_net_test.go::TestRedeliveredCorrectionAddsNothing"
-    notes: "order-facts-corrections (order-facts): VERIFIED BY the test above; no e2e scenario."
-
-  - id: analytics.net-facts-refund-without-goods-value-is-refused
-    title: "Net order facts: A refund without a goods value is refused"
-    persona: seller
-    priority: P1
-    summary: "Net order facts: A refund without a goods value is refused (change order-facts-corrections)"
-    entry_route: "/seller/analytics"
-    services: [analytics]
-    preconditions:
-      login: seller
-    acceptance:
-      - "When a `ReturnRefunded` with `goods_amount` 0 is read"
-      - "Then it fails to decode, nothing is divided and no row is written"
-    tags: [analytics, order, unit]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/analytics/analytics/internal/events/order_corrections_test.go::TestRefundWithoutAGoodsValueIsADecodeFailure"
-    notes: "order-facts-corrections (order-facts): VERIFIED BY the test above; no e2e scenario."
-
-  - id: analytics.net-facts-correction-without-sale-time-is-refused
-    title: "Net order facts: A correction without a sale time is refused"
-    persona: seller
-    priority: P1
-    summary: "Net order facts: A correction without a sale time is refused (change order-facts-corrections)"
-    entry_route: "/seller/analytics"
-    services: [analytics]
-    preconditions:
-      login: seller
-    acceptance:
-      - "When an `OrderCancelled` of a paid order or a `ReturnRefunded` has lines and no `paid_at`"
-      - "Then it fails to decode and no row is written"
-    tags: [analytics, order, unit]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/analytics/analytics/internal/events/order_corrections_test.go::TestCorrectionWithoutASaleTimeIsADecodeFailure"
-    notes: "order-facts-corrections (order-facts): VERIFIED BY the test above; no e2e scenario."
+    notes: "undo-readers (order-facts): VERIFIED BY the test above; no e2e scenario."
 
   - id: analytics.net-facts-correction-without-lines-is-skipped
     title: "Net order facts: A correction event without lines is skipped and counted"
@@ -476,14 +482,14 @@ features:
     preconditions:
       login: seller
     acceptance:
-      - "When an `OrderCancelled` of a paid order carries no line"
+      - "When an `UndoDecided` with a sale time carries no line"
       - "Then no row is written, a warning without raw ids is logged and the decode failure counter grows by 1"
     tags: [analytics, order, unit]
     status: not-testable
     tests:
       unit:
         - "contexts/analytics/analytics/internal/events/order_corrections_test.go::TestCorrectionWithoutLinesIsSkippedAndCounted"
-    notes: "order-facts-corrections (order-facts): VERIFIED BY the test above; no e2e scenario."
+    notes: "undo-readers (order-facts): VERIFIED BY the test above; no e2e scenario."
 
   - id: analytics.net-facts-correction-keeps-the-pseudonym
     title: "Net order facts: A correction for an erased buyer keeps the pseudonym"

@@ -13,6 +13,7 @@ from config import settings as cfg
 from src.api.services.base_service import BaseService
 from tests.e2e.flows.auth_flow import host_cookie, session_cookies, sign_in_shipping_app
 from tests.e2e.flows.recommendation_flow import model_is_served
+from tests.e2e.step_definitions.referral_reward_steps import when_return
 from tests.e2e.support.plp_support import require_return_wait
 from tests.e2e.support.xu_support import earn
 
@@ -112,4 +113,6 @@ def test_a_long_window_is_refused_by_name(monkeypatch):
         require_return_wait()
     with pytest.raises(AssertionError, match="RETURN_WINDOW"):
         earn(None, None, 10_000)
+    with pytest.raises(AssertionError, match="RETURN_WINDOW"):
+        when_return(None, "bob", "bob")
     cfg.get_settings.cache_clear()

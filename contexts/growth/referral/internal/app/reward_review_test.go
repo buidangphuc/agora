@@ -65,6 +65,9 @@ func storeHeldReward(t *testing.T, url string) string {
 	}); err != nil {
 		t.Fatal(err)
 	}
+	if err := repo.ApplyReturnsClosed(ctx, store.ReturnsClosedInput{EventID: "rc-o1", OrderID: "o1", ClosedAt: at, At: at}); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := repo.ReleaseDue(ctx, store.ReleaseInput{At: time.Now(), DailyCap: 5, LifetimeCap: 50, Hold: store.HoldLimits{SameShopOrders: 3, SignupBurst: 5}}); err != nil {
 		t.Fatal(err)
 	}

@@ -29,11 +29,11 @@ func (r *outageRepo) ApplyOrderCompleted(ctx context.Context, in store.OrderComp
 	return r.ReferralRepository.ApplyOrderCompleted(ctx, in)
 }
 
-func (r *outageRepo) ApplyReturnRequested(ctx context.Context, in store.ReturnRequestedInput) error {
+func (r *outageRepo) ApplyReturnsClosed(ctx context.Context, in store.ReturnsClosedInput) error {
 	if r.err != nil {
 		return r.err
 	}
-	return r.ReferralRepository.ApplyReturnRequested(ctx, in)
+	return r.ReferralRepository.ApplyReturnsClosed(ctx, in)
 }
 
 func TestStoreFailureIsRetryableAndTheRetryAppliesOnce(t *testing.T) {
@@ -56,12 +56,12 @@ func TestStoreFailureIsRetryableAndTheRetryAppliesOnce(t *testing.T) {
 				return totals == store.RewardTotals{PendingXU: 10000}
 			},
 		},
-		"ReturnRequested": {
+		"OrderReturnsClosed": {
 			seed: func(e *env) {
 				e.mustRegister(t, "invitee", "CODE-INVITER")
 				e.mustComplete(t, "o-1", "invitee", windowEnd)
 			},
-			deliver: func(e *env) error { return e.returned(t, "ev", "o-1") },
+			deliver: func(e *env) error { return e.closed(t, "ev", "o-1", true) },
 			applied: func(e *env) bool {
 				rw, err := e.repo.GetRewardByOrder(context.Background(), "o-1")
 				return err == nil && rw.Status == store.RewardVoid

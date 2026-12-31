@@ -24,6 +24,7 @@ type InMemoryReferralRepo struct {
 	erased     map[string]bool
 	buyers     map[string]time.Time
 	processed  map[string]time.Time
+	closed     map[string]store.ReturnsClosedInput
 	referrals  map[string]*store.Referral
 	rewards    []*store.Reward
 	reviews    map[string]*store.HeldReward
@@ -38,6 +39,7 @@ func NewInMemoryReferralRepo() *InMemoryReferralRepo {
 		erased:     make(map[string]bool),
 		buyers:     make(map[string]time.Time),
 		processed:  make(map[string]time.Time),
+		closed:     make(map[string]store.ReturnsClosedInput),
 		referrals:  make(map[string]*store.Referral),
 		reviews:    make(map[string]*store.HeldReward),
 	}
@@ -297,6 +299,10 @@ func (r *InMemoryReferralRepo) ApplyOrderCompleted(_ context.Context, in store.O
 	if first, ok := r.buyers[in.BuyerID]; !ok || in.CompletedAt.Before(first) {
 		r.buyers[in.BuyerID] = in.CompletedAt
 	}
+	closing, closed := r.closed[in.OrderID]
+	if closing.AllGoodsUndone {
+		return nil
+	}
 	ref, ok := r.referrals[in.BuyerID]
 	if !ok || ref.Status != store.StatusAttributed {
 		return nil
@@ -330,21 +336,33 @@ func (r *InMemoryReferralRepo) ApplyOrderCompleted(_ context.Context, in store.O
 		CreatedAt:  in.At,
 		ReleaseAt:  in.ReleaseAt,
 	})
+	if closed {
+		at := closing.ClosedAt
+		r.rewards[len(r.rewards)-1].ReturnsClosedAt = &at
+	}
 	ref.Status = store.StatusQualified
 	return nil
 }
 
-func (r *InMemoryReferralRepo) ApplyReturnRequested(_ context.Context, in store.ReturnRequestedInput) error {
+func (r *InMemoryReferralRepo) ApplyReturnsClosed(_ context.Context, in store.ReturnsClosedInput) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if !r.markProcessed(in.EventID, in.At) {
 		return nil
+	}
+	if _, ok := r.closed[in.OrderID]; !ok {
+		r.closed[in.OrderID] = in
 	}
 	for _, rw := range r.rewards {
 		if rw.OrderID != in.OrderID || (rw.Status != store.RewardPending && rw.Status != store.RewardHeld) {
 			continue
 		}
 		if _, hasCode := r.codeByUser[rw.ReferrerID]; !hasCode {
+			continue
+		}
+		if !in.AllGoodsUndone {
+			at := in.ClosedAt
+			rw.ReturnsClosedAt = &at
 			continue
 		}
 		rw.Status = store.RewardVoid
@@ -367,11 +385,11 @@ func (r *InMemoryReferralRepo) ReleaseDue(_ context.Context, in store.ReleaseInp
 			rw.Status = store.RewardVoid
 			continue
 		}
-		if !rw.ReleaseAt.After(in.At) {
+		if rw.ReturnsClosedAt != nil {
 			due = append(due, rw)
 		}
 	}
-	sort.SliceStable(due, func(i, j int) bool { return due[i].ReleaseAt.Before(due[j].ReleaseAt) })
+	sort.SliceStable(due, func(i, j int) bool { return due[i].ReturnsClosedAt.Before(*due[j].ReturnsClosedAt) })
 	start, end := store.DayBounds(in.At, in.Location)
 	released := 0
 	var errs []error
@@ -410,6 +428,11 @@ func (r *InMemoryReferralRepo) ReleaseDue(_ context.Context, in store.ReleaseInp
 func (r *InMemoryReferralRepo) PurgeProcessedEvents(_ context.Context, before time.Time) (int64, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	for orderID, closing := range r.closed {
+		if closing.ClosedAt.Before(before) {
+			delete(r.closed, orderID)
+		}
+	}
 	var n int64
 	for id, at := range r.processed {
 		if at.Before(before) {
@@ -425,6 +448,10 @@ func cloneReward(rw *store.Reward) store.Reward {
 	if rw.ReleasedAt != nil {
 		at := *rw.ReleasedAt
 		out.ReleasedAt = &at
+	}
+	if rw.ReturnsClosedAt != nil {
+		closedAt := *rw.ReturnsClosedAt
+		out.ReturnsClosedAt = &closedAt
 	}
 	return out
 }
