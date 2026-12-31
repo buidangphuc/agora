@@ -255,7 +255,7 @@ func sellerNewOrder(seller, orderID string, amount int64, currency string, shipB
 	if shipBy != nil {
 		body += ". Hạn gửi hàng: " + formatVN(shipBy, "02/01/2006")
 	}
-	return one(seller, "Đơn hàng mới", body, "/seller/orders/"+orderID)
+	return orderNotification(seller, "Đơn hàng mới", body, "/seller/orders/"+orderID)
 }
 
 // Run consumes order.events until ctx is cancelled.
