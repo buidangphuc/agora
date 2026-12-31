@@ -7,7 +7,7 @@ Needs `undo-reconciliation` and `balanced-ledger`. Runs beside `order-reads-answ
 ## 2. Booking and answers
 
 - [x] 2.1 Red: `settlement/undo_answer_test.go`, `settlement/undo_test.go`, `settlement/goodwill_test.go`, `settlement/agora_bears_test.go`: every row of "Worked numbers", every code, every channel, a cash order without xu and voucher (unit with the fake, integration with Postgres)
-- [ ] 2.2 Red: `store/undo_booking_pg_test.go`: races of the table, a failed write at each step, a booked undo with other parts (integration)
+- [x] 2.2 Red: `store/undo_booking_pg_test.go`: races of the table, a failed write at each step, a booked undo with other parts (integration)
 - [x] 2.3 `store/undo.go`, `store/undo_ledger.go`, the `AnswerFn` on `events.BuildUndoMoneyChanged`, the handler with its two new types, `ErrUndoDiffers`; `CancelUnpaid` in the transaction of its caller
 - [x] 2.4 The credits with the undos before them; the repeated event after a change of the rate; the event without a breakdown is parked (integration)
 - [x] 2.5 Red then green: `CreatePaidTx` after a booked cancel (`settlement/zero_total_test.go`, integration)

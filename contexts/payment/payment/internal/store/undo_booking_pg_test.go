@@ -2,6 +2,7 @@ package store_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sync"
 	"testing"
@@ -179,5 +180,215 @@ func TestASweepAndABookingAtOnceEndPaid(t *testing.T) {
 		if err := pool.QueryRow(ctx, `SELECT transfer_state FROM payment_undos WHERE undo_id = $1`, "cancel:"+order).Scan(&state); err != nil || state != "paid" {
 			t.Fatalf("run %d: undo is %q, %v, want paid", i, state, err)
 		}
+	}
+}
+
+func paidSale(t *testing.T, pool *pgxpool.Pool, order string, amount int64) {
+	t.Helper()
+	ctx := context.Background()
+	payments := store.NewPostgresPaymentRepository(pool)
+	tx, err := payments.CreateTransaction(ctx, store.PaymentTransaction{OrderID: order, BuyerID: "buyer", Amount: amount})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := payments.UpdateTransactionStatus(ctx, tx.ID, store.PaymentStatusPaid, "MOCK"); err != nil {
+		t.Fatal(err)
+	}
+	mustExec(t, pool, `INSERT INTO provider_receipts (provider, provider_txn_id, attempt_id, amount, received_at, next_try_at)
+		VALUES ('mock', $1, 'a', $2, now(), now())`, order, amount)
+	mustExec(t, pool, `UPDATE payment_transactions SET settled_provider = 'mock', settled_provider_txn_id = $1 WHERE id = $2`, order, tx.ID)
+}
+
+func awaitSellerLockWaiters(t *testing.T, pool *pgxpool.Pool, want int) {
+	t.Helper()
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		var waiting int
+		if err := pool.QueryRow(context.Background(), `SELECT count(*) FROM pg_locks l JOIN pg_database d ON d.oid = l.database
+			WHERE d.datname = current_database() AND l.locktype = 'advisory' AND NOT l.granted`).Scan(&waiting); err != nil {
+			t.Fatal(err)
+		}
+		if waiting == want {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("%d transactions wait for the seller lock, want %d", waiting, want)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+func sellerSum(t *testing.T, pool *pgxpool.Pool, account books.Account, seller string) int64 {
+	t.Helper()
+	var sum int64
+	if err := pool.QueryRow(context.Background(), `SELECT COALESCE(SUM(amount), 0)::BIGINT FROM ledger_entries
+		WHERE account = $1 AND owner_id = $2`, string(account), seller).Scan(&sum); err != nil {
+		t.Fatal(err)
+	}
+	return sum
+}
+
+func TestAPayoutAndAnUndoOfOneSellerAtOnce(t *testing.T) {
+	for name, payoutFirst := range map[string]bool{"payout queued first": true, "undo queued first": false} {
+		t.Run(name, func(t *testing.T) {
+			ctx := context.Background()
+			pool := migratedPool(t)
+			ledger := creditedOrder(t, pool, 1000)
+			if err := ledger.ReleaseOrder(ctx, "o", "s1", time.Now()); err != nil {
+				t.Fatal(err)
+			}
+			wallets := store.NewPostgresWalletRepository(pool)
+			holder, err := pool.Begin(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = holder.Rollback(ctx) }()
+			if _, err := holder.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('wallet_ledger:' || $1, 0))`, "s1"); err != nil {
+				t.Fatal(err)
+			}
+			var payoutErr error
+			var wg sync.WaitGroup
+			pay := func() {
+				_, payoutErr = wallets.RequestPayoutTx(ctx, payoutReq("s1", "key", 1000))
+			}
+			undo := func() {
+				if got, err := ledger.BookUndo(ctx, returnAsked("r1", 1000, 0, 400)); err != nil ||
+					got.State != paymentv1.UndoBookingState_UNDO_BOOKING_STATE_BOOKED {
+					t.Errorf("undo %+v, %v", got, err)
+				}
+			}
+			first, second := undo, pay
+			if payoutFirst {
+				first, second = pay, undo
+			}
+			wg.Go(first)
+			awaitSellerLockWaiters(t, pool, 1)
+			wg.Go(second)
+			awaitSellerLockWaiters(t, pool, 2)
+			if err := holder.Commit(ctx); err != nil {
+				t.Fatal(err)
+			}
+			wg.Wait()
+			balance := int64(-400)
+			if !payoutFirst {
+				balance = 600
+				if !errors.Is(payoutErr, store.ErrInsufficientBalance) {
+					t.Fatalf("payout: %v, want refused", payoutErr)
+				}
+			} else if payoutErr != nil {
+				t.Fatalf("payout: %v", payoutErr)
+			}
+			if got := sellerSum(t, pool, books.Seller, "s1"); got != balance {
+				t.Fatalf("balance %d, want %d", got, balance)
+			}
+		})
+	}
+}
+
+type cashRace struct {
+	goodwill, ending store.UndoAsked
+	sale             store.CodSale
+}
+
+func newCashRace(n string) cashRace {
+	order, seller := "o"+n, "s"+n
+	undo := func(id string, kind orderv1.UndoKind, bearer orderv1.UndoBearer, ret string, before, amount int64) store.UndoAsked {
+		return store.UndoAsked{Undo: store.Undo{
+			Undo: books.Undo{
+				ID: id, OrderID: order, SellerID: seller, Kind: kind, Channel: orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH,
+				BorneBy: bearer, Before: before, OrderValue: 1000, Goods: amount, Money: amount, GoodsPaid: 1000,
+				GoodsUndone: before + amount, AllGoodsUndone: before+amount == 1000,
+			},
+			ReturnID: ret, Asked: amount,
+		}}
+	}
+	return cashRace{
+		goodwill: undo("rpc:g"+n, orderv1.UndoKind_UNDO_KIND_GOODWILL, orderv1.UndoBearer_UNDO_BEARER_AGORA, "g"+n, 0, 200),
+		ending:   undo("return:r"+n, orderv1.UndoKind_UNDO_KIND_RETURN, orderv1.UndoBearer_UNDO_BEARER_SELLER, "r"+n, 200, 800),
+		sale:     store.CodSale{OrderID: order, SellerID: seller, Cash: 1000},
+	}
+}
+
+type cashEnd struct {
+	balance, compensation int64
+	cashState             string
+}
+
+func (c cashRace) end(t *testing.T, pool *pgxpool.Pool) cashEnd {
+	t.Helper()
+	out := cashEnd{
+		balance:      sellerSum(t, pool, books.Seller, c.sale.SellerID),
+		compensation: sellerSum(t, pool, books.Compensation, ""),
+	}
+	if err := pool.QueryRow(context.Background(), `SELECT cash_state FROM payment_undos WHERE undo_id = $1`,
+		c.goodwill.Undo.ID).Scan(&out.cashState); err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+func TestCashDoneAtOnceWithWhatMovesTheSameOrder(t *testing.T) {
+	ctx := context.Background()
+	done := orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_DONE
+	book := func(t *testing.T, ledger *store.PostgresSettlementLedger, asked store.UndoAsked) {
+		if _, err := ledger.BookUndo(ctx, asked); err != nil {
+			t.Error(err)
+		}
+	}
+	credit := func(t *testing.T, ledger *store.PostgresSettlementLedger, c cashRace) {
+		if err := ledger.CreditCodShare(ctx, c.sale); err != nil {
+			t.Error(err)
+		}
+	}
+	for name, race := range map[string]struct {
+		before, other func(*testing.T, *store.PostgresSettlementLedger, cashRace)
+		compensation  int64
+	}{
+		"the return that ends the order": {
+			before: func(t *testing.T, l *store.PostgresSettlementLedger, c cashRace) {
+				credit(t, l, c)
+				book(t, l, c.goodwill)
+			},
+			other:        func(t *testing.T, l *store.PostgresSettlementLedger, c cashRace) { book(t, l, c.ending) },
+			compensation: 0,
+		},
+		"the credit of the cash order": {
+			before: func(t *testing.T, l *store.PostgresSettlementLedger, c cashRace) { book(t, l, c.goodwill) },
+			other:  func(t *testing.T, l *store.PostgresSettlementLedger, c cashRace) { credit(t, l, c) },
+
+			compensation: -200,
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			pool := migratedPool(t)
+			ledger := storetest.PostgresLedger(pool)
+			move := func(c cashRace) {
+				if err := ledger.MoveUndoCash(ctx, c.goodwill.Undo.ID, done); err != nil {
+					t.Error(err)
+				}
+			}
+			reference := newCashRace("ref")
+			race.before(t, ledger, reference)
+			race.other(t, ledger, reference)
+			move(reference)
+			want := reference.end(t, pool)
+			if want.compensation != race.compensation || want.cashState == "" {
+				t.Fatalf("one after the other %+v, want compensation %d", want, race.compensation)
+			}
+			for i := range 30 {
+				c := newCashRace(fmt.Sprint(i))
+				race.before(t, ledger, c)
+				before := sellerSum(t, pool, books.Compensation, "")
+				var wg sync.WaitGroup
+				wg.Go(func() { race.other(t, ledger, c) })
+				wg.Go(func() { move(c) })
+				wg.Wait()
+				got := c.end(t, pool)
+				got.compensation -= before
+				if got.balance != want.balance || got.compensation != want.compensation || got.cashState != want.cashState {
+					t.Fatalf("run %d: %+v, want %+v", i, got, want)
+				}
+			}
+		})
 	}
 }
