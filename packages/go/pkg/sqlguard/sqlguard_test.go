@@ -41,17 +41,30 @@ func texts(t *testing.T, dir string, allowed ...sqlguard.Allow) []string {
 
 func TestACodeColumnComparedWithATypedValueIsFound(t *testing.T) {
 	cases := map[string]string{
-		"`WHERE status = 'active'`":            "status = 'active'",
-		"`WHERE l.status<>'released'`":         "status<>'released'",
-		"`WHERE state != 'x_y'`":               "state != 'x_y'",
-		"`WHERE kind IN ('a', 'b')`":           "kind IN ('a'",
-		"`WHERE source NOT IN ('a')`":          "source NOT IN ('a'",
-		"`WHERE payment_method = 0`":           "payment_method = 0",
-		"`WHERE type >= 2`":                    "type >= 2",
-		"`SET held_prior_status = 'held'`":     "held_prior_status = 'held'",
-		"`WHERE moderation_reason_code = 'n'`": "moderation_reason_code = 'n'",
-		"\"WHERE Scope = 'shop'\"":             "Scope = 'shop'",
-		"`if (s.status = 'deleted') {}`":       "status = 'deleted'",
+		"`WHERE status = 'active'`":                            "status = 'active'",
+		"`WHERE l.status<>'released'`":                         "status<>'released'",
+		"`WHERE state != 'x_y'`":                               "state != 'x_y'",
+		"`WHERE kind IN ('a', 'b')`":                           "kind IN ('a'",
+		"`WHERE source NOT IN ('a')`":                          "source NOT IN ('a'",
+		"`WHERE payment_method = 0`":                           "payment_method = 0",
+		"`WHERE type >= 2`":                                    "type >= 2",
+		"`SET held_prior_status = 'held'`":                     "held_prior_status = 'held'",
+		"`WHERE moderation_reason_code = 'n'`":                 "moderation_reason_code = 'n'",
+		"\"WHERE Scope = 'shop'\"":                             "Scope = 'shop'",
+		"`if (s.status = 'deleted') {}`":                       "status = 'deleted'",
+		"`WHERE status = ANY('{active,held}')`":                "status = ANY('{active,held}'",
+		"`WHERE status = ANY(ARRAY['active'])`":                "status = ANY(ARRAY['active'",
+		"`WHERE status <> ALL(ARRAY['active'])`":               "status <> ALL(ARRAY['active'",
+		"`WHERE kind = SOME (ARRAY[$1, 'a'])`":                 "kind = SOME (ARRAY[$1, 'a'",
+		"`WHERE status IN ($2, 'held')`":                       "status IN ($2, 'held'",
+		"`WHERE status::text = 'held'`":                        "status::text = 'held'",
+		"`WHERE status IS DISTINCT FROM 'held'`":               "status IS DISTINCT FROM 'held'",
+		"`WHERE status IS NOT DISTINCT FROM 'held'`":           "status IS NOT DISTINCT FROM 'held'",
+		"`WHERE COALESCE(status, '') = 'held'`":                "COALESCE(status, '') = 'held'",
+		"`WHERE coalesce(e.principal_type::text, '') <> 'u'`":  "coalesce(e.principal_type::text, '') <> 'u'",
+		"`SELECT CASE status WHEN 'held' THEN 1 END`":          "CASE status WHEN 'held'",
+		"`SELECT CASE x.kind WHEN 2 THEN ref END`":             "CASE x.kind WHEN 2",
+		"`SELECT CASE COALESCE(kind, '') WHEN 'a' THEN 1 END`": "CASE COALESCE(kind, '') WHEN 'a'",
 	}
 	for literal, want := range cases {
 		got := texts(t, dirWith(t, map[string]string{"a.go": source(literal)}))
@@ -72,6 +85,15 @@ func TestParametersColumnsAndEmptyTextAreNotFound(t *testing.T) {
 		"`WHERE title = 'a'`",
 		"`filters.status must be %q`",
 		"`?wait_for_status=yellow`",
+		"`WHERE status IN ($1, $2)`",
+		"`WHERE status = ANY(ARRAY[$1, $2])`",
+		"`WHERE status IS DISTINCT FROM $1`",
+		"`WHERE status::text = $1`",
+		"`WHERE COALESCE(status, '') = $1`",
+		"`WHERE COALESCE(status, '') <> ''`",
+		"`SELECT CASE status WHEN $1 THEN 'a' END`",
+		"`HAVING count(DISTINCT kind) > 1`",
+		"`CHECK (char_length(reason) <= 500)`",
 	} {
 		if got := texts(t, dirWith(t, map[string]string{"a.go": source(literal)})); len(got) != 0 {
 			t.Errorf("%s: found %q, want nothing", literal, got)
