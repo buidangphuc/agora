@@ -9,5 +9,5 @@ Feature: The platform pays its share of a cash-on-delivery order
     When "bo" buys the item of "cash" for cash on delivery with 10000 xu
     And the shop "cash" ships and completes the order
     Then the shop "cash" has a balance of 10000
-    When "bo" returns 50000 of the order of "cash" and the shop says it paid outside the system
+    When "bo" returns 50000 of the order of "cash" and the shop refunds it and reports the cash
     Then the xu of that return are back with "bo" and off the balance of "cash"

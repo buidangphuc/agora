@@ -88,6 +88,24 @@ class OrderDetailPage(BasePage):
         return self.page.get_by_test_id("return-status")
 
     @property
+    def return_cash_state(self) -> Locator:
+        return self.page.get_by_test_id("return-cash-state")
+
+    @property
+    def return_cash_received(self) -> Locator:
+        return self.page.get_by_test_id("return-cash-received")
+
+    def confirm_cash_received(self) -> None:
+        self.return_cash_received.wait_for(state="visible")
+        self.wait_until_interactive(self.return_cash_received)
+        self.return_cash_received.click()
+        confirm = self.page.get_by_test_id("return-cash-received-confirm")
+        confirm.wait_for(state="visible")
+        self.wait_until_interactive(confirm)
+        confirm.click()
+        self.return_cash_received.wait_for(state="detached")
+
+    @property
     def return_refund_buttons(self) -> Locator:
         """Refund controls: the buyer's page must never render one."""
         return self.page.get_by_role("button", name="Hoàn tiền")
