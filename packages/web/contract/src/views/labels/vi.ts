@@ -277,7 +277,7 @@ export const vi: Labels = {
   },
   chatNotice: {
     UNNAMED: "Tin nhắn mới",
-    ERASED: "Nội dung đã bị xoá",
+    ERASED: "Nội dung đã bị xóa",
   },
   quickReply: {
     UNSPECIFIED: "Không xác định",
