@@ -69,7 +69,7 @@ func (o Order) sale() undocalc.Sale {
 	}
 }
 
-// FillPaid fixes the goods and the shipping that the buyer paid, once, at placement.
+// FillPaid mirrors the generated columns of migration 0006, for orders that were not read from Postgres.
 func (o *Order) FillPaid() {
 	o.ShippingPaid = min(o.ShippingFee, o.Value())
 	o.GoodsPaid = o.Value() - o.ShippingPaid

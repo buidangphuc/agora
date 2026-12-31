@@ -274,6 +274,9 @@ Returns come from `order_undos` of kind `return`: PROVIDER ones as `refunded_ret
 
 No new notice. The seller learns of an automatic cash decision from the returns tab only; M5 adds the notice.
 
+Open point for M5: the buyer notice of `ReturnRefunded` names its `refund_amount`, which is the claim and not the value of the undo. For a claim that was cut it names too much (goods 397000, shipping 32000,
+claim 300000 after a direct refund of 200000: the undo gives 229000, the notice says 300000). The notice has to name the value of `UndoDecided`, or `notification` has to move to that event.
+
 ## Removing the old contract (last task)
 
 After a search finds no caller in `apps`, `edge/gateway`, `contexts` and `e2e`: delete `UpdateReturnStatus` with its two messages and the values REFUNDED = 4 and SETTLED_OUTSIDE = 5; `reserved 4, 5;` and both names in
