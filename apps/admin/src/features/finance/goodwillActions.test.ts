@@ -169,6 +169,12 @@ describe("goodwill refund actions", () => {
     );
   });
 
+  it("names both the amount and the bearer when the refund id is taken", async () => {
+    vi.mocked(createGoodwillRefund).mockResolvedValue({ status: "id_taken" });
+    const res = await ask();
+    expect(res.ok ? "" : res.error).toContain("số tiền hoặc người chịu khác");
+  });
+
   it.each([
     ["not_refundable", true],
     ["id_taken", true],
