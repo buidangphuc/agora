@@ -302,6 +302,11 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		return fmt.Errorf("owed xu gauge: %w", err)
 	}
 	stack.Push(func(context.Context) error { return owedXu.Unregister() })
+	openUndos, err := store.RegisterOpenUndoMetrics(otel.Meter("order/undo"), pool)
+	if err != nil {
+		return fmt.Errorf("open undos gauge: %w", err)
+	}
+	stack.Push(func(context.Context) error { return openUndos.Unregister() })
 	nightly, err := lifecycle.Every(reconcile.TickInterval, reconciliation.Tick, lifecycle.RunAtStart(), lifecycle.WithLogger(logger))
 	if err != nil {
 		return err
