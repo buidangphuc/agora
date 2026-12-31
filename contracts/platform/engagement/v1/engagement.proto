@@ -203,6 +203,8 @@ message Review {
   int64 helpful_count = 10;         // number of users who marked this helpful
   bool verified_purchase = 11;      // true for every review created after q2; false = legacy, excluded from ratings
   ReviewReply reply = 12;           // unset when the seller has not replied
+  // The author was erased.
+  bool author_erased = 13;
 }
 
 // The final reply of the seller to a review.

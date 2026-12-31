@@ -89,14 +89,22 @@ describe("listPlans", () => {
       {
         listPlans: () => ({
           plans: [
-            { id: "p-free", name: PlanTier.FREE, price: 0n, features: ["a"] },
+            {
+              id: "p-free",
+              name: PlanTier.FREE,
+              price: 0n,
+              limits: { maxListings: { unlimited: false, count: 10n } },
+            },
             {
               id: "p-pro",
               name: PlanTier.PRO,
               price: 199000n,
-              features: ["b", "c"],
+              limits: {
+                maxListings: { unlimited: true, count: 0n },
+                prioritySupport: true,
+              },
             },
-            { id: "p-x", name: PlanTier.UNSPECIFIED, price: 1n, features: [] },
+            { id: "p-x", name: PlanTier.UNSPECIFIED, price: 1n },
           ],
         }),
       },
@@ -104,8 +112,18 @@ describe("listPlans", () => {
     expect(await listPlans()).toEqual({
       status: "ok",
       plans: [
-        { id: "p-free", tier: "free", price: 0, features: ["a"] },
-        { id: "p-pro", tier: "pro", price: 199000, features: ["b", "c"] },
+        {
+          id: "p-free",
+          tier: "free",
+          price: 0,
+          features: ["Đăng tối đa 10 tin"],
+        },
+        {
+          id: "p-pro",
+          tier: "pro",
+          price: 199000,
+          features: ["Đăng tin không giới hạn", "Hỗ trợ ưu tiên"],
+        },
         { id: "p-x", tier: "unspecified", price: 1, features: [] },
       ],
     });

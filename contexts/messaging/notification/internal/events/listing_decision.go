@@ -11,35 +11,19 @@ import (
 	notificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/notification/v1"
 )
 
-const unknownReasonText = "Khác"
-
-var decisionReasons = map[listingv1.ModerationReason]string{
-	listingv1.ModerationReason_MODERATION_REASON_UNSPECIFIED:        unknownReasonText,
-	listingv1.ModerationReason_MODERATION_REASON_PROHIBITED_ITEM:    "Hàng cấm",
-	listingv1.ModerationReason_MODERATION_REASON_COUNTERFEIT:        "Hàng giả",
-	listingv1.ModerationReason_MODERATION_REASON_SCAM:               "Lừa đảo",
-	listingv1.ModerationReason_MODERATION_REASON_MISLEADING:         "Thông tin gây hiểu lầm",
-	listingv1.ModerationReason_MODERATION_REASON_INAPPROPRIATE:      "Nội dung không phù hợp",
-	listingv1.ModerationReason_MODERATION_REASON_DUPLICATE:          "Tin đăng trùng lặp",
-	listingv1.ModerationReason_MODERATION_REASON_SELLER_ENFORCEMENT: "Tài khoản người bán bị hạn chế",
-	listingv1.ModerationReason_MODERATION_REASON_SHOP_NOT_ACTIVE:    "Cửa hàng không hoạt động",
-	listingv1.ModerationReason_MODERATION_REASON_OTHER:              unknownReasonText,
-}
-
-func decisionNotice(l *listingv1.Listing) (title, body string, ok bool) {
-	reason, known := decisionReasons[l.GetModeration().GetReason()]
-	if !known {
-		reason = unknownReasonText
-	}
+func decisionNotice(l *listingv1.Listing) (notificationv1.NotificationCode, *notificationv1.NotificationParams, bool) {
+	params := &notificationv1.NotificationParams{ListingId: &l.Id, ListingTitle: &l.Title}
 	switch l.GetStatus() {
 	case listingv1.ListingStatus_LISTING_STATUS_PUBLISHED:
-		return "Sản phẩm đã được duyệt", fmt.Sprintf("Sản phẩm %q đã được duyệt và đang bán.", l.GetTitle()), true
+		return notificationv1.NotificationCode_NOTIFICATION_CODE_LISTING_APPROVED_SELLER, params, true
 	case listingv1.ListingStatus_LISTING_STATUS_REJECTED:
-		return "Sản phẩm bị từ chối", fmt.Sprintf("Sản phẩm %q bị từ chối. Lý do: %s. Bạn có thể sửa và gửi lại.", l.GetTitle(), reason), true
+		params.ModerationReason = l.GetModeration().GetReason().Enum()
+		return notificationv1.NotificationCode_NOTIFICATION_CODE_LISTING_REJECTED_SELLER, params, true
 	case listingv1.ListingStatus_LISTING_STATUS_BANNED:
-		return "Sản phẩm bị khóa", fmt.Sprintf("Sản phẩm %q bị khóa. Lý do: %s.", l.GetTitle(), reason), true
+		params.ModerationReason = l.GetModeration().GetReason().Enum()
+		return notificationv1.NotificationCode_NOTIFICATION_CODE_LISTING_BANNED_SELLER, params, true
 	default:
-		return "", "", false
+		return notificationv1.NotificationCode_NOTIFICATION_CODE_UNSPECIFIED, nil, false
 	}
 }
 
@@ -49,7 +33,7 @@ func isHoldReason(r listingv1.ModerationReason) bool {
 }
 
 func notifyDecision(ctx context.Context, tx pgx.Tx, l *listingv1.Listing) error {
-	title, body, ok := decisionNotice(l)
+	code, params, ok := decisionNotice(l)
 	decidedAt := l.GetModeration().GetDecidedAt()
 	if !ok || decidedAt == nil || l.GetSellerId() == "" || isHoldReason(l.GetModeration().GetReason()) {
 		return nil
@@ -63,8 +47,8 @@ func notifyDecision(ctx context.Context, tx pgx.Tx, l *listingv1.Listing) error 
 	}
 	n := &notificationv1.Notification{
 		UserId:  l.GetSellerId(),
-		Title:   title,
-		Body:    body,
+		Code:    code,
+		Params:  params,
 		Type:    notificationv1.NotificationType_NOTIFICATION_TYPE_SYSTEM,
 		LinkUrl: "/seller/" + l.GetId() + "/edit",
 	}

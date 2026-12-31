@@ -247,5 +247,60 @@ export const vi: Labels = {
     IDLE: "Không có lưu lượng",
     NO_DATA: "Không có số liệu",
   },
+  notificationTitle: {
+    UNSPECIFIED: "Thông báo",
+    LISTING_PRICE_DROPPED_SUBSCRIBER: "Giảm giá!",
+    LISTING_BACK_IN_STOCK_SUBSCRIBER: "Đã có hàng trở lại!",
+    LISTING_LOW_STOCK_SELLER: "Sắp hết hàng",
+    LISTING_APPROVED_SELLER: "Sản phẩm đã được duyệt",
+    LISTING_REJECTED_SELLER: "Sản phẩm bị từ chối",
+    LISTING_BANNED_SELLER: "Sản phẩm bị khóa",
+    CHAT_MESSAGE_RECIPIENT: "Tin nhắn mới từ {senderName}",
+    REFERRAL_REWARD_RELEASED_REFERRER: "Bạn đã nhận thưởng giới thiệu",
+  },
+  notificationBody: {
+    UNSPECIFIED: "Nội dung này chưa hiển thị được.",
+    LISTING_PRICE_DROPPED_SUBSCRIBER:
+      "Sản phẩm bạn theo dõi đã giảm giá còn {amount} (trước đó {previousAmount}).",
+    LISTING_BACK_IN_STOCK_SUBSCRIBER:
+      "Sản phẩm bạn theo dõi đã có hàng trở lại. Nhanh tay đặt mua nhé!",
+    LISTING_LOW_STOCK_SELLER:
+      'Sản phẩm "{listingTitle}" chỉ còn {stock} trong kho.',
+    LISTING_APPROVED_SELLER:
+      'Sản phẩm "{listingTitle}" đã được duyệt và đang bán.',
+    LISTING_REJECTED_SELLER:
+      'Sản phẩm "{listingTitle}" bị từ chối: {reason}. Bạn có thể sửa và gửi lại.',
+    LISTING_BANNED_SELLER: 'Sản phẩm "{listingTitle}" bị khóa: {reason}.',
+    CHAT_MESSAGE_RECIPIENT: "{messageExcerpt}",
+    REFERRAL_REWARD_RELEASED_REFERRER:
+      "Bạn được cộng {xu} vì bạn bè đã hoàn tất đơn hàng đầu tiên.",
+  },
+  chatNotice: {
+    UNNAMED: "Tin nhắn mới",
+    ERASED: "Nội dung đã bị xóa",
+  },
+  quickReply: {
+    UNSPECIFIED: "Không xác định",
+    IN_STOCK: "Chào bạn, sản phẩm vẫn còn hàng nhé!",
+    MORE_PHOTOS: "Bạn muốn xem thêm hình ảnh không ạ?",
+    VIEW_IN_PERSON: "Shop hỗ trợ xem nhà/sản phẩm trực tiếp.",
+    LEAVE_PHONE: "Bạn để lại số điện thoại, shop sẽ liên hệ ngay.",
+  },
+  planAnalytics: {
+    UNSPECIFIED: "Không xác định",
+    BASIC: "Thống kê cơ bản",
+    ADVANCED: "Thống kê nâng cao",
+  },
+  planBenefit: {
+    LISTINGS: "Đăng tối đa {count} tin",
+    LISTINGS_UNLIMITED: "Đăng tin không giới hạn",
+    FEATURED: "{count} tin nổi bật mỗi tháng",
+    FEATURED_UNLIMITED: "Tin nổi bật không giới hạn",
+    PRIORITY_SUPPORT: "Hỗ trợ ưu tiên",
+  },
+  erasedText: {
+    MESSAGE: "Tin nhắn đã bị xóa",
+    PERSON: "Người dùng đã xóa",
+  },
   unknown: "Không xác định",
 };

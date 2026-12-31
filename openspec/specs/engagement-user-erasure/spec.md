@@ -8,13 +8,14 @@ Removes the identity and the personal activity of an erased user from `engagemen
 ### Requirement: Reviews and Q&A keep their content and lose their author
 
 On `identity.events/UserErased` `engagement` SHALL keep the rating and text of the user's reviews, questions and
-answers, SHALL show the author as "Người dùng đã xóa", SHALL clear `hide_reason` on the user's reviews, and SHALL clear
+answers, and their rows SHALL no longer carry the user id. For reviews it SHALL store an empty author name and answer
+`author_erased`, from which the apps write "Người dùng đã xóa". It SHALL clear `hide_reason` on the user's reviews, and SHALL clear
 `hidden_by` where it equals the user.
 
 #### Scenario: A review keeps rating and text under an anonymised author
 
 - **WHEN** a `UserErased` event for a user with a 4-star review "Giao nhanh" is consumed
-- **THEN** the review is still returned by `ListReviews` with rating 4 and comment "Giao nhanh" and author name "Người dùng đã xóa"
+- **THEN** the review is still returned by `ListReviews` with rating 4 and comment "Giao nhanh", an empty author name and the erased author mark
 - **VERIFIED BY**: `contexts/community/engagement/internal/store/erase_pg_test.go` `TestEraseReviewKeepsRatingAndTextUnderAnonymisedAuthor`; `contexts/community/engagement/internal/app/app_test.go` `TestErasureIsReachableOnlyThroughTheIdentityTopic`
 
 #### Scenario: A question and its answers keep their text under an anonymised author
@@ -52,6 +53,11 @@ answers, SHALL show the author as "Người dùng đã xóa", SHALL clear `hide_
 - **WHEN** a `UserErased` record is produced to a topic other than `identity.events`, or a user principal calls any `engagement` RPC naming another user
 - **THEN** no data of the named user is erased or changed
 - **VERIFIED BY**: `contexts/community/engagement/internal/app/app_test.go` `TestErasureIsReachableOnlyThroughTheIdentityTopic`
+
+#### Scenario: The apps name an erased author
+- **WHEN** a review whose author was erased is listed in the buyer, seller or admin app
+- **THEN** the answer of `engagement` carries `author_erased` and each app shows "Người dùng đã xóa"
+- **VERIFIED BY**: `contexts/community/engagement/internal/rpc/review_name_test.go` `TestListReviewsMarksAnErasedAuthor`, `apps/buyer/src/lib/gateway/reviews.test.ts` `names an erased author as deleted`, `apps/seller/src/lib/gateway/reviews.test.ts` `is named as deleted`, `apps/admin/src/lib/gateway/reviews.test.ts` `is named as deleted`
 
 ### Requirement: The engagement erasure consumer is idempotent and fail-visible
 

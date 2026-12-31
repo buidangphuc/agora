@@ -3,6 +3,7 @@ import type {
   TrackingHealth,
   TrackingIssue,
 } from "../../generated/platform/analytics/v1/analytics_pb";
+import type { QuickReply } from "../../generated/platform/chat/v1/chat_pb";
 import type {
   DisputeRuling,
   DisputeStatus,
@@ -18,11 +19,15 @@ import type {
   ModerationReason,
   ScreenFlagSource,
 } from "../../generated/platform/listing/v1/listing_pb";
-import type { AlertType } from "../../generated/platform/notification/v1/notification_pb";
+import type {
+  AlertType,
+  NotificationCode,
+} from "../../generated/platform/notification/v1/notification_pb";
 import type {
   AdCampaignStatus,
   CampaignStatus,
   DiscountType,
+  PlanAnalytics,
   PlanTier,
   VoucherScope,
 } from "../../generated/platform/promotion/v1/promotion_pb";
@@ -51,6 +56,23 @@ export type ServiceHealthStatus =
   | "IDLE"
   | "NO_DATA"
   | "UNKNOWN";
+
+export type MoneyNoticeCode =
+  | "ORDER_PLACED_SELLER"
+  | "ORDER_PAYMENT_DUE_BUYER"
+  | "ORDER_SHIP_OVERDUE_SELLER"
+  | "ORDER_SHIPPED_BUYER"
+  | "ORDER_CANCELLED_PAYMENT_EXPIRED_BUYER"
+  | "ORDER_CANCELLED_SELLER_UNAVAILABLE_BUYER"
+  | "ORDER_COMPLETED_BUYER"
+  | "ORDER_REFUNDED_BUYER"
+  | "RETURN_REQUESTED_SELLER"
+  | "RETURN_REFUNDED_BUYER"
+  | "RETURN_REFUNDED_XU_BUYER"
+  | "RETURN_REFUNDED_MONEY_AND_XU_BUYER"
+  | "RETURN_SETTLED_OUTSIDE_BUYER";
+
+type NoticeCode = Exclude<keyof typeof NotificationCode, MoneyNoticeCode>;
 
 export interface Labels {
   kycDocumentType: Record<keyof typeof KycDocumentType, string>;
@@ -86,6 +108,20 @@ export interface Labels {
   consentPurpose: Record<keyof typeof ConsentPurpose, string>;
   reviewSentiment: Record<keyof typeof ReviewSentiment, string>;
   serviceHealth: Record<Exclude<ServiceHealthStatus, "UNKNOWN">, string>;
+  notificationTitle: Record<NoticeCode, string>;
+  notificationBody: Record<NoticeCode, string>;
+  chatNotice: Record<"UNNAMED" | "ERASED", string>;
+  quickReply: Record<keyof typeof QuickReply, string>;
+  planAnalytics: Record<keyof typeof PlanAnalytics, string>;
+  planBenefit: Record<
+    | "LISTINGS"
+    | "LISTINGS_UNLIMITED"
+    | "FEATURED"
+    | "FEATURED_UNLIMITED"
+    | "PRIORITY_SUPPORT",
+    string
+  >;
+  erasedText: Record<"MESSAGE" | "PERSON", string>;
   unknown: string;
 }
 

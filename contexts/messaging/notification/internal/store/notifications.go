@@ -22,11 +22,15 @@ func (r *Notifications) CreateNotificationFrom(ctx context.Context, n *notificat
 	if n.Id == "" {
 		n.Id = "noti_" + uuid.NewString()
 	}
+	params, err := marshalParams(n.Params)
+	if err != nil {
+		return nil, err
+	}
 	now := time.Now()
-	_, err := r.q.Exec(ctx, `
-		INSERT INTO notifications (id, user_id, title, body, type, link_url, is_read, created_at, actor_id)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NULLIF($9, ''))
-	`, n.Id, n.UserId, n.Title, n.Body, int(n.Type), n.LinkUrl, n.IsRead, now, actorID)
+	_, err = r.q.Exec(ctx, `
+		INSERT INTO notifications (id, user_id, title, body, type, link_url, is_read, created_at, actor_id, code, params)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NULLIF($9, ''), $10, $11)
+	`, n.Id, n.UserId, n.Title, n.Body, int(n.Type), n.LinkUrl, n.IsRead, now, actorID, int(n.Code), params)
 	if err != nil {
 		return nil, err
 	}
@@ -36,7 +40,7 @@ func (r *Notifications) CreateNotificationFrom(ctx context.Context, n *notificat
 
 func (r *Notifications) ListNotifications(ctx context.Context, userID string, limit, offset int) ([]*notificationv1.Notification, int32, error) {
 	rows, err := r.q.Query(ctx, `
-		SELECT id, user_id, title, body, type, link_url, is_read, created_at
+		SELECT id, user_id, title, body, type, link_url, is_read, created_at, code, params
 		FROM notifications
 		WHERE user_id = $1
 		ORDER BY created_at DESC, id DESC
@@ -50,13 +54,18 @@ func (r *Notifications) ListNotifications(ctx context.Context, userID string, li
 	var notis []*notificationv1.Notification
 	for rows.Next() {
 		var n notificationv1.Notification
-		var t int32
+		var t, code int32
+		var params []byte
 		var createdAt time.Time
-		if err := rows.Scan(&n.Id, &n.UserId, &n.Title, &n.Body, &t, &n.LinkUrl, &n.IsRead, &createdAt); err != nil {
+		if err := rows.Scan(&n.Id, &n.UserId, &n.Title, &n.Body, &t, &n.LinkUrl, &n.IsRead, &createdAt, &code, &params); err != nil {
 			return nil, 0, err
 		}
 		n.Type = notificationv1.NotificationType(t)
 		n.CreatedAt = timestamppb.New(createdAt)
+		n.Code = notificationv1.NotificationCode(code)
+		if n.Params, err = unmarshalParams(n.Code, params); err != nil {
+			return nil, 0, err
+		}
 		notis = append(notis, &n)
 	}
 	if err := rows.Err(); err != nil {

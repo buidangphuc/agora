@@ -24,7 +24,7 @@ interceptor chain of `grpcx.NewServer` parses; no scopes are checked.
 | `SendMessage` | Same participant check, then `content` is capped at 4000 runes (`InvalidArgument` `content too long`); the type must be one of the three in the contract, a `LISTING_CARD` needs `listing_id`, and a non-empty `payload` must be valid JSON of at most 4096 bytes (`InvalidArgument` otherwise). Persists the message, updates the thread and enqueues the event. Rich kinds (`MESSAGE_TYPE_LISTING_CARD`, `MESSAGE_TYPE_QUICK_REPLY`) use this same RPC. |
 | `MarkThreadRead` | Same participant check. Resets only the caller's unread counter. |
 | `SearchMessages` | Any authenticated user; case-insensitive search for the literal text, limited to threads the caller participates in. A blank query returns an empty result. |
-| `ListQuickReplies` | Any authenticated user. Returns the same four built-in Vietnamese replies for every `seller_id`. |
+| `ListQuickReplies` | Any authenticated user. Returns the codes of the same four built-in replies for every `seller_id`; the app writes their words. |
 | `StreamChat` | Not implemented here (`Unimplemented` from the embedded server). The gateway serves it by forwarding to `ai`. |
 
 Paging: `page_size` is 1..100; anything outside falls back to the default (20 for `ListThreads`, 50 for messages
@@ -34,7 +34,7 @@ has: merge by message id, as the buyer app does.
 
 Consumes: `platform.listing.v1.ListingService/GetListing` from `listing` (`UPSTREAM_LISTING_ADDR`),
 `platform.identity.v1.PublicProfileService/GetPublicProfiles` from `identity` (`UPSTREAM_IDENTITY_ADDR`) for the display name
-of the sender (300 ms, as `service-chat` with scope `identity.read`; without a name the message says "Người dùng"),
+of the sender (300 ms, as `service-chat` with scope `identity.read`; without a name the message stores none),
 only in `GetOrCreateThread`, forwarding the caller's principal with the SDK's fixed 2 s timeout.
 The client connects lazily and is not a readiness check: a `listing` outage fails only thread
 creation. Threads stored before the owner check (some with an empty `listing_id`) stay readable
@@ -45,7 +45,7 @@ and writable by their participants.
 | Direction | Topic | Type | Key | Notes |
 |---|---|---|---|---|
 | Produces | `KAFKA_CHAT_TOPIC` (default `chat.events`) | `platform.chat.v1.ChatMessage` inside `platform.events.v1.EventEnvelope` | `thread_id` | One per stored message. The payload also carries `recipient_id` (the other participant) and `seller_id`, populated only on events. |
-| Consumes | `IDENTITY_EVENTS_TOPIC` (default `identity.events`), group `KAFKA_ERASURE_CONSUMER_GROUP` (default `chat.erasure`) | `platform.identity.v1.UserErased` | user id | Other types are skipped. Replaces the user's sent message text and sender name with fixed placeholders, clears `payload` and the thread preview where the user sent the last message, and empties the listing title and image key of the threads where the user is the seller, in one transaction; idempotent. A malformed record goes to `<topic>.chat.dlq`, and so does a record that keeps failing for 25 s (one record per poll) (`internal/events/identity.go`, `internal/store/erase_pg.go`). |
+| Consumes | `IDENTITY_EVENTS_TOPIC` (default `identity.events`), group `KAFKA_ERASURE_CONSUMER_GROUP` (default `chat.erasure`) | `platform.identity.v1.UserErased` | user id | Other types are skipped. Empties the text, sender name and `payload` of the user's sent messages and marks them `erased`, empties the thread preview and sets `last_message_erased` where the user sent the last message, and empties the listing title and image key of the threads where the user is the seller, in one transaction; idempotent. A malformed record goes to `<topic>.chat.dlq`, and so does a record that keeps failing for 25 s (one record per poll) (`internal/events/identity.go`, `internal/store/erase_pg.go`). |
 
 How it is published (ADR-0002, outbox pattern as in ADR-0009):
 
@@ -72,7 +72,7 @@ which tells the open live room of the thread.
 ## 3. Data
 
 Database `chat_db`, role `chat_app`, which reads and writes rows only (the shared `postgres` instance in compose). The schema is
-`contexts/messaging/migrations/chat/0001_init`, with a down file.
+`contexts/messaging/migrations/chat/0001_init` and `0002_erased_flags`, each with a down file.
 
 | Table | Purpose |
 |---|---|

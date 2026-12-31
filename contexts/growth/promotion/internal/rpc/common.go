@@ -253,14 +253,18 @@ func adCampaignToProto(c store.AdCampaign) *promotionv1.AdCampaign {
 	}
 }
 
-func planToProto(p store.Plan) *promotionv1.Plan {
+func planToProto(p store.Plan) (*promotionv1.Plan, error) {
+	limits, err := limitsToProto(p.Tier, p.Limits)
+	if err != nil {
+		return nil, err
+	}
 	return &promotionv1.Plan{
 		Id:       p.ID,
 		Name:     promotionv1.PlanTier(p.Tier),
 		Price:    p.Price,
-		Features: p.Features,
+		Limits:   limits,
 		TermDays: p.TermDays,
-	}
+	}, nil
 }
 
 func subscriptionToProto(s store.SellerSubscription) *promotionv1.SellerSubscription {

@@ -20,7 +20,7 @@ func TestSendMessageStoresTheDisplayName(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for sender, want := range map[string]string{"buyer-named": "An", "buyer-without-a-name": "Người dùng"} {
+	for sender, want := range map[string]string{"buyer-named": "An", "buyer-without-a-name": ""} {
 		threadID := newThread(t, h, sender, "seller-1", "l-1")
 		res, err := h.SendMessage(userCtx(sender), &chatv1.SendMessageRequest{ThreadId: threadID, Content: "hi"})
 		if err != nil {

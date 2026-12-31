@@ -155,11 +155,11 @@
 
 ### Requirement: A seller is notified once per downward crossing of the low-stock threshold
 
-`notification` SHALL record `seller_id`, `title` and a `low` flag per listing in durable state: `ListingChanged` (not DELETED) SHALL upsert `seller_id` and `title`, and SHALL set `low` to `snapshot stock <= LOW_STOCK_THRESHOLD` on every snapshot, without notifying. `ListingChanged` with change_type DELETED SHALL delete the listing's state, without notifying. When it consumes `ListingStockChanged` for a listing with state, it SHALL compare `stock <= LOW_STOCK_THRESHOLD` (default 5) with `low`: on false to true it SHALL create one `NOTIFICATION_TYPE_SYSTEM` notification for the stored `seller_id`, titled "Sắp hết hàng", body naming the listing title and the stock, linking to `/seller/{listing_id}/edit`, and then set `low`; on true to false it SHALL clear `low` without notifying. A `ListingStockChanged` for a listing with no state SHALL create no notification and store nothing. `low` SHALL be advanced only after the notification succeeded.
+`notification` SHALL record `seller_id`, `title` and a `low` flag per listing in durable state: `ListingChanged` (not DELETED) SHALL upsert `seller_id` and `title`, and SHALL set `low` to `snapshot stock <= LOW_STOCK_THRESHOLD` on every snapshot, without notifying. `ListingChanged` with change_type DELETED SHALL delete the listing's state, without notifying. When it consumes `ListingStockChanged` for a listing with state, it SHALL compare `stock <= LOW_STOCK_THRESHOLD` (default 5) with `low`: on false to true it SHALL create one `NOTIFICATION_TYPE_SYSTEM` notification for the stored `seller_id`, with the code `NOTIFICATION_CODE_LISTING_LOW_STOCK_SELLER` and the params `listing_id`, `listing_title` and `stock`, linking to `/seller/{listing_id}/edit`, and then set `low`; on true to false it SHALL clear `low` without notifying. A `ListingStockChanged` for a listing with no state SHALL create no notification and store nothing. `low` SHALL be advanced only after the notification succeeded.
 
 #### Scenario: Order work: Stock falling to the threshold notifies the seller once
 - **WHEN** listing "L1" of seller "S1" is known with stock 8 and a `ListingStockChanged` with stock 5 is consumed
-- **THEN** seller "S1" has exactly one "Sắp hết hàng" notification with link_url `/seller/L1/edit`, and its body contains the listing title and 5
+- **THEN** seller "S1" has exactly one low-stock notification with link_url `/seller/L1/edit`, and its params hold the listing title and the stock 5
 - **VERIFIED BY**: `notification` `internal/events` `TestLowStockCrossingNotifiesSeller`
 
 #### Scenario: Order work: Stock staying at or below the threshold does not repeat
@@ -224,7 +224,7 @@
 
 #### Scenario: Order work: Selling stock down notifies the seller once end to end
 - **WHEN** a seller's listing with stock 6 is bought down by a buyer's order of 2 units (stock 4) and then of 1 unit (stock 3)
-- **THEN** the seller's `ListNotifications` returns exactly one "Sắp hết hàng" notification for that listing
+- **THEN** the seller's `ListNotifications` returns exactly one low-stock notification for that listing
 - **VERIFIED BY**: `contexts/messaging/notification/internal/events/listing_test.go` `TestLowStockNoRepeatWhileLow`, `contexts/messaging/notification/internal/events/listing_test.go` `TestLowStockCrossingNotifiesSeller`
 
 ### Requirement: Dates in order notifications are in Vietnam time

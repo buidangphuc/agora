@@ -30,7 +30,7 @@ const (
 )
 
 var monPromoBaselineMessages = map[string]map[string]string{
-	"Plan":                          {"id": "1 string", "name": "2 enum:platform.promotion.v1.PlanTier", "price": "3 int64", "features": "4 repeated string"},
+	"Plan":                          {"id": "1 string", "name": "2 enum:platform.promotion.v1.PlanTier", "price": "3 int64"},
 	"SellerSubscription":            {"id": "1 string", "seller_id": "2 string", "plan_id": "3 string", "tier": "4 enum:platform.promotion.v1.PlanTier", "status": "5 enum:platform.promotion.v1.SubscriptionStatus", "starts_at": "6 message:google.protobuf.Timestamp", "ends_at": "7 message:google.protobuf.Timestamp"},
 	"ListPlansRequest":              {},
 	"ListPlansResponse":             {"plans": "1 repeated message:platform.promotion.v1.Plan"},
@@ -312,7 +312,7 @@ func monOldFile(t *testing.T, fd protoreflect.FileDescriptor, files *protoregist
 func TestMonetization_PlanTermShape(t *testing.T) {
 	fd, _ := monFile(t)
 	ts := "message:google.protobuf.Timestamp"
-	monShape(t, fd, "Plan", monMerge(monPromoBaselineMessages["Plan"], map[string]string{"term_days": "5 int32"}))
+	monShape(t, fd, "Plan", monMerge(monPromoBaselineMessages["Plan"], map[string]string{"term_days": "5 int32", "limits": "6 message:" + monPromoPkg + "PlanLimits"}))
 	monShape(t, fd, "SellerSubscription", monMerge(monPromoBaselineMessages["SellerSubscription"], map[string]string{
 		"current_period_end": "8 " + ts, "auto_renew": "9 bool",
 	}))

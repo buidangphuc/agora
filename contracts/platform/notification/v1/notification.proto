@@ -76,14 +76,16 @@ enum NotificationCode {
   NOTIFICATION_CODE_LISTING_REJECTED_SELLER = 18;
   // listing_id, listing_title, moderation_reason.
   NOTIFICATION_CODE_LISTING_BANNED_SELLER = 19;
-  // sender_name, unset when the sender is unknown or erased.
+  // sender_name, message_excerpt, sender_erased. sender_name is unset when the sender is unknown or erased;
+  // an erased sender leaves only sender_erased.
   NOTIFICATION_CODE_CHAT_MESSAGE_RECIPIENT = 20;
   // xu.
   NOTIFICATION_CODE_REFERRAL_REWARD_RELEASED_REFERRER = 21;
   // Numbers from 100 on are free for the notices of the money flows.
 }
 
-// The values a reader puts into the words of a NotificationCode. None of them is a sentence.
+// The values a reader puts into the words of a NotificationCode. None of them is a sentence of the service;
+// message_excerpt is text that a person typed.
 message NotificationParams {
   optional string order_id = 1;
   optional string listing_id = 2;
@@ -100,6 +102,10 @@ message NotificationParams {
   optional int32 stock = 11;
   google.protobuf.Timestamp deadline = 12;
   optional platform.listing.v1.ModerationReason moderation_reason = 13;
+  // The start of the message that the sender typed.
+  optional string message_excerpt = 14;
+  // The account of the sender is erased.
+  optional bool sender_erased = 15;
 }
 
 message Notification {
@@ -111,7 +117,7 @@ message Notification {
   string link_url = 6;
   bool is_read = 7;
   google.protobuf.Timestamp created_at = 8;
-  // Not set yet: notification sets both.
+  // Unset for the notices of orders, which have title and body.
   NotificationCode code = 9;
   NotificationParams params = 10;
 }

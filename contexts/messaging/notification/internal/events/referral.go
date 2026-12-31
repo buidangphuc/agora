@@ -3,7 +3,6 @@ package events
 import (
 	"context"
 	"log/slog"
-	"strconv"
 
 	"github.com/jackc/pgx/v5"
 
@@ -17,14 +16,6 @@ const (
 	referralConsumerName = "notification.referral"
 	evRewardReleased     = "platform.referral.v1.ReferralRewardReleased"
 )
-
-func formatXu(amount int64) string {
-	digits := strconv.FormatInt(amount, 10)
-	for i := len(digits) - 3; i > 0; i -= 3 {
-		digits = digits[:i] + "." + digits[i:]
-	}
-	return digits + " xu"
-}
 
 func NewReferralHandler(pool TxBeginner, logger *slog.Logger) consume.Handler {
 	logger = orDefault(logger)
@@ -46,8 +37,8 @@ func NewReferralHandler(pool TxBeginner, logger *slog.Logger) consume.Handler {
 			}
 			return notifyRespectingPrefs(ctx, tx, logger, &notificationv1.Notification{
 				UserId:  ev.GetReferrerId(),
-				Title:   "Bạn đã nhận thưởng giới thiệu",
-				Body:    "Bạn được cộng " + formatXu(ev.GetAmountXu()) + " vì bạn bè đã hoàn tất đơn hàng đầu tiên.",
+				Code:    notificationv1.NotificationCode_NOTIFICATION_CODE_REFERRAL_REWARD_RELEASED_REFERRER,
+				Params:  &notificationv1.NotificationParams{Xu: &ev.AmountXu},
 				Type:    notificationv1.NotificationType_NOTIFICATION_TYPE_PROMOTION,
 				LinkUrl: "/account/referral",
 			})

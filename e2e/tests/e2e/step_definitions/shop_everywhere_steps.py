@@ -124,15 +124,15 @@ def notice(world: World) -> None:
     service = NotificationService(token=b["buyer"])
     world.add_cleanup(service.close)
 
-    def chat_titles() -> list[str]:
+    def chat_senders() -> list[str]:
         return [
-            n["title"]
+            n.get("params", {}).get("senderName", "")
             for n in service.list_notifications()
-            if n.get("type") == "NOTIFICATION_TYPE_CHAT"
+            if n.get("code") == "NOTIFICATION_CODE_CHAT_MESSAGE_RECIPIENT"
         ]
 
-    titles = eventually(chat_titles, "the notice of the message")
-    assert all(b["name"] in t and b["personal"] not in t for t in titles), titles
+    senders = eventually(chat_senders, "the notice of the message")
+    assert all(sender == b["name"] for sender in senders), senders
 
 
 @when("a visitor opens the shop page by the owner id sorted by rising price")

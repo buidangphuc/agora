@@ -96,7 +96,7 @@ Loaded by `internal/config/config.go` through the SDK `config` package; `.env.ex
 | `KAFKA_BROKERS` | `localhost:9092` | Comma-separated seed brokers (root compose: `redpanda:9092`); required in staging and prod |
 | `LOG_KEY_FP_SECRET` | local default | Required in staging and prod. HMAC secret for the `key_fp` log fields |
 | `UPSTREAM_ORDER_ADDR` | required | `order` gRPC address (root compose: `order:50055`) |
-| `UPSTREAM_IDENTITY_ADDR` | required | `identity` gRPC address: `CreateReview` stores the display name of the author (`GetPublicProfiles`, 300 ms, scope `identity.read`); without a name the review says "Người mua" |
+| `UPSTREAM_IDENTITY_ADDR` | required | `identity` gRPC address: `CreateReview` stores the display name of the author (`GetPublicProfiles`, 300 ms, scope `identity.read`); without a name the review stores none |
 | `UPSTREAM_AUDIT_ADDR` | required | `audit` gRPC address; `HideReview`, `UnhideReview`, `ResolveDispute` (`dispute.resolve`) and `ResolveReport` (`report.resolve`) write their audit record there before mutating and return `Unavailable` when the write fails (root compose: `audit:50066`) |
 | `KAFKA_CONSUMER_GROUP` | `engagement.feed` | Consumer group |
 | `KAFKA_LISTING_TOPIC` | `listing.events` | Topic; the DLQ is `<topic>.dlq` |
@@ -169,7 +169,6 @@ The gate is `make check UNIT=contexts/community/engagement`. Go 1.26 (root `go.m
 
 - **Follow feed depends on the consumer.** It is empty until the group has read `listing.events`.
 - **Dispute creation fails closed.** `CreateDispute` verifies the order, its buyer and its seller against `order` (fails closed with `UNAVAILABLE` when `order` is down).
-- **Review display name is synthetic.** `CreateReview` sets `user_name` to `"User " + first 6 chars of id` (or `Người mua` for ids of 6 characters or fewer).
 
 ## 10. Links
 

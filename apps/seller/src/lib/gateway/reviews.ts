@@ -3,6 +3,7 @@ import "server-only";
 import { formatDate } from "@/domain/dateTime";
 import { REVIEWS_PAGE_SIZE } from "@/features/reviews/domain";
 import type { Review } from "@fe-platform/contract/platform/engagement/v1/engagement_pb";
+import { labelOf } from "@fe-platform/contract/views/labels";
 
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";
@@ -29,7 +30,9 @@ function dateOf(at?: { seconds: bigint }): string {
 function mapReview(r: Review): ViewListingReview {
   return {
     id: r.id,
-    author: r.userName || "Người mua",
+    author: r.authorErased
+      ? labelOf("erasedText", "PERSON")
+      : r.userName || "Người mua",
     rating: r.rating,
     comment: r.comment,
     createdAt: dateOf(r.createdAt),
