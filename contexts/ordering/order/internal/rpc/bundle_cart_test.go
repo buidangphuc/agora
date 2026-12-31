@@ -48,8 +48,10 @@ func (d *bundleDomain) GetBundle(_ context.Context, req *listingv1.GetBundleRequ
 }
 
 func bundleListing(id string, price int64) *listingv1.Listing {
-	return &listingv1.Listing{Id: id, Title: id, Price: price, SellerId: "s1", Stock: 20, Status: listingv1.ListingStatus_LISTING_STATUS_PUBLISHED,
-		ShopId: "shop_s1", ShipFromProvince: identityv1.Province_PROVINCE_HA_NOI}
+	return &listingv1.Listing{
+		Id: id, Title: id, Price: price, SellerId: "s1", Stock: 20, Status: listingv1.ListingStatus_LISTING_STATUS_PUBLISHED,
+		ShopId: "shop_s1", ShipFromProvince: identityv1.Province_PROVINCE_HA_NOI,
+	}
 }
 
 type bundleRPCRig struct {

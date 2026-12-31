@@ -81,8 +81,10 @@ func (d *bundleDomain) setBundle(id string, mut func(*listingv1.Bundle)) {
 }
 
 func pubListing(id, seller string, price int64, stock int32) *listingv1.Listing {
-	return &listingv1.Listing{Id: id, Title: id, Price: price, SellerId: seller, Stock: stock, Status: listingv1.ListingStatus_LISTING_STATUS_PUBLISHED,
-		ShopId: "shop_" + seller, ShipFromProvince: identityv1.Province_PROVINCE_HA_NOI}
+	return &listingv1.Listing{
+		Id: id, Title: id, Price: price, SellerId: seller, Stock: stock, Status: listingv1.ListingStatus_LISTING_STATUS_PUBLISHED,
+		ShopId: "shop_" + seller, ShipFromProvince: identityv1.Province_PROVINCE_HA_NOI,
+	}
 }
 
 type bundleRig struct {
