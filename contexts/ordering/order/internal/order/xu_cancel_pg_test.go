@@ -47,15 +47,6 @@ func (r *xuRig) sweepOwed(t *testing.T) {
 	}
 }
 
-func (r *xuRig) owing(t *testing.T) int {
-	t.Helper()
-	got, err := r.orders.ListXuReleaseOwed(context.Background(), time.Now().Add(time.Hour), store.OwedReleaseCursor{}, 1000)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return len(got)
-}
-
 func TestEveryUnpaidEndingReturnsTheXuOfItsOrder(t *testing.T) {
 	past := time.Now().Add(-time.Hour)
 	cancelAs := func(reason orderv1.CancelReason) func(*testing.T, *xuRig, string) {
@@ -100,52 +91,29 @@ func TestEveryUnpaidEndingReturnsTheXuOfItsOrder(t *testing.T) {
 			}
 			r.sweepOwed(t)
 			r.sweepOwed(t)
-			if balance, open := r.bank.left(); balance != 700 || open != 1 || r.bank.called("release") != 1 {
-				t.Errorf("balance %d, %d holds, %d releases, want 700, the other order and one release", balance, open, r.bank.called("release"))
+			if balance, open := r.bank.left(); balance != 700 || r.bank.held[id] != 0 || r.bank.called("return") != 1 || r.bank.called("release") != 0 {
+				t.Errorf("balance %d, %d holds, %d returns, %d releases, want 700, one return and no release", balance, open, r.bank.called("return"), r.bank.called("release"))
 			}
-			if n := r.owing(t); n != 0 {
-				t.Errorf("%d orders still owe xu", n)
+			if n := r.owedUndos(t); n != 0 {
+				t.Errorf("%d undos still owe xu", n)
 			}
 		})
 	}
 }
 
-func TestAnOwedXuReleaseWaitsForPromotion(t *testing.T) {
-	r := newXuRig(t)
-	r.bank.refuse["release"] = status.Error(codes.Unavailable, "promotion down")
-	for range 3 {
-		id := r.placeXu(t, store.Order{SellerID: "s1", PaymentMethod: onlineMethod, CheckoutID: "c1", XuAmount: 100})
-		if _, err := r.svc.CancelOrder(context.Background(), id); err != nil {
-			t.Fatalf("a cancel must not fail with promotion: %v", err)
-		}
-	}
-	before := r.bank.called("release")
-	r.sweepOwed(t)
-	if n := r.bank.called("release") - before; n != 1 || r.owing(t) != 3 {
-		t.Errorf("a tick made %d calls while promotion is down and %d orders owe xu, want 1 and 3", n, r.owing(t))
-	}
-	r.bank.heal()
-	r.sweepOwed(t)
-	r.sweepOwed(t)
-	if balance, open := r.bank.left(); balance != 300 || open != 0 || r.owing(t) != 0 {
-		t.Errorf("balance %d, %d holds, %d owing, want 300, 0 and 0", balance, open, r.owing(t))
-	}
-}
-
-func TestACancelWithoutUnpaidXuOwesNothing(t *testing.T) {
-	r := newXuRig(t)
-	paid := r.placeXu(t, store.Order{SellerID: "s1", PaymentMethod: onlineMethod, CheckoutID: "c1", XuAmount: 700}, store.OrderStatusPaid)
+func TestACancelOwesOnlyTheXuThatAreLeft(t *testing.T) {
+	r, w := newOwedRig(t)
+	paid := r.paidOnline(t, 700)
+	given := r.goodwill(t, paid, 2000)
 	plain := r.placeXu(t, store.Order{SellerID: "s1", PaymentMethod: onlineMethod, CheckoutID: "c2"})
-	for _, id := range []string{paid, plain} {
-		got, err := r.svc.CancelOrder(context.Background(), id)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if got.XuReleaseOwed {
-			t.Errorf("%s owes xu", id)
-		}
-	}
+	r.cancel(t, paid)
+	r.cancel(t, plain)
 	r.sweepOwed(t)
+
+	got := w.keys()
+	if given.Xu <= 0 || given.Xu >= 700 || len(got) != 2 || got[given.ID] != given.Xu || got["cancel:"+paid] != 700-given.Xu || w.sent() != 2 {
+		t.Errorf("returns of xu = %v, want %d for the goodwill refund and the rest of 700 for the cancel", got, given.Xu)
+	}
 	if n := r.bank.called("release"); n != 0 {
 		t.Errorf("%d releases, want none", n)
 	}
@@ -174,8 +142,8 @@ func TestAPlacedOrderCarriesItsXu(t *testing.T) {
 		t.Fatalf("placed %v, err=%v", placed, err)
 	}
 	got, err := orders.GetOrder(t.Context(), "o1")
-	if err != nil || got.XuAmount != 400 || got.XuReleaseOwed {
-		t.Errorf("order = %+v, err=%v, want 400 xu and nothing owed", got, err)
+	if err != nil || got.XuAmount != 400 {
+		t.Errorf("order = %+v, err=%v, want 400 xu", got, err)
 	}
 	rows := pg.EnqueuedRows(t.Context())
 	if len(rows) != 1 {

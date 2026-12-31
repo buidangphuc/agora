@@ -82,16 +82,30 @@ func TestVoucherSettleMarkIgnoresOrdersWithoutVoucher_Postgres(t *testing.T) {
 	}
 }
 
-func TestVoucherSettleMarkPaidThenCancelledKeepsCommit_Postgres(t *testing.T) {
+func TestAPaidOrderThatIsCancelledOwesARelease(t *testing.T) {
 	repo, _ := settleRepo(t)
 
-	o := newOrder(t, repo, 2, "V", "P")
-	if got := mustMove(t, repo, o.ID, paid, pend); got.VoucherSettleState != store.VoucherSettleCommit {
+	owed := newOrder(t, repo, 2, "V", "P")
+	if got := mustMove(t, repo, owed.ID, paid, pend); got.VoucherSettleState != store.VoucherSettleCommit {
 		t.Fatalf("paid: state %d, want 1", got.VoucherSettleState)
 	}
-	got := mustMove(t, repo, o.ID, canc, pend, paid)
-	if got.VoucherSettleState != store.VoucherSettleCommit {
-		t.Fatalf("cancelled after paid: state %d, want the commit kept (1)", got.VoucherSettleState)
+	if got := mustMove(t, repo, owed.ID, canc, pend, paid); got.VoucherSettleState != store.VoucherSettleRelease {
+		t.Fatalf("cancelled with its commit owed: state %d, want 2", got.VoucherSettleState)
+	}
+	if ok, err := repo.ClearVoucherSettleState(t.Context(), owed.ID, store.VoucherSettleCommit); err != nil || ok {
+		t.Fatalf("a sweep with the owed commit cleared the release: %v, %v", ok, err)
+	}
+	if s := stateOf(t, repo, owed.ID); s != store.VoucherSettleRelease {
+		t.Fatalf("state %d, want 2", s)
+	}
+
+	done := newOrder(t, repo, 2, "V", "")
+	mustMove(t, repo, done.ID, paid, pend)
+	if ok, err := repo.ClearVoucherSettleState(t.Context(), done.ID, store.VoucherSettleCommit); err != nil || !ok {
+		t.Fatalf("clear the commit: %v, %v", ok, err)
+	}
+	if got := mustMove(t, repo, done.ID, canc, pend, paid); got.VoucherSettleState != store.VoucherSettleRelease {
+		t.Fatalf("cancelled after its commit: state %d, want 2", got.VoucherSettleState)
 	}
 
 	unpaid := newOrder(t, repo, 2, "", "P")
