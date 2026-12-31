@@ -17,7 +17,7 @@ The shipping app SHALL sign staff in with cookies of its own, SHALL require `shi
 #### Scenario: Shipping app: No permission is refused
 - **WHEN** an account without shipment.view opens a page
 - **THEN** it reads Không có quyền
-- **VERIFIED BY**: `apps/shipping/src/lib/session.test.ts` `turns away an account without shipment.view`, `apps/shipping/src/features/auth/actions.test.ts` `turns away an account without shipment.view`
+- **VERIFIED BY**: `apps/shipping/src/lib/session.test.ts` `turns away an account without shipment.view`, `apps/shipping/src/features/auth/actions.test.ts` `turns away an account without shipment.view`, `e2e/tests/e2e/features/admin/shipping_app.feature` `Shipping app: Only an account that may see parcels gets in`
 
 #### Scenario: Shipping app: Cookies of another app are not read
 - **WHEN** a browser holds only the cookie of the admin app
