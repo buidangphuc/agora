@@ -55,7 +55,7 @@ func (r *rig) approvedReturn(o store.Order, amount int64) string {
 	require.NoError(r.t, err)
 	_, err = r.pool.Exec(ctx, `UPDATE orders SET status = $2 WHERE id = $1`, o.ID, was)
 	require.NoError(r.t, err)
-	_, err = r.returns.TransitionReturn(ctx, ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved)
+	_, err = r.returns.TransitionReturn(ctx, ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved, orderv1.UndoActor_UNDO_ACTOR_SELLER)
 	require.NoError(r.t, err)
 	return ret.ID
 }

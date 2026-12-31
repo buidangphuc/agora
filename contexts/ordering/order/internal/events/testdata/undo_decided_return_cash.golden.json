@@ -25,6 +25,7 @@
     "goodsPaid": "270000",
     "goodsUndone": "120000",
     "platformVoucherUndone": "4444",
+    "borneBy": "UNDO_BEARER_SELLER",
     "askedValue": "120000",
     "orderItems": [
       {

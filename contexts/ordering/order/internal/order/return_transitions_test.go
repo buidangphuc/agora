@@ -119,9 +119,9 @@ type movingReturns struct {
 	moves [][2]store.ReturnStatus
 }
 
-func (r *movingReturns) TransitionReturn(ctx context.Context, id string, from, to store.ReturnStatus) (store.OrderReturn, error) {
+func (r *movingReturns) TransitionReturn(ctx context.Context, id string, from, to store.ReturnStatus, actor orderv1.UndoActor) (store.OrderReturn, error) {
 	r.moves = append(r.moves, [2]store.ReturnStatus{from, to})
-	return r.InMemoryReturnRepository.TransitionReturn(ctx, id, from, to)
+	return r.InMemoryReturnRepository.TransitionReturn(ctx, id, from, to, actor)
 }
 
 func TestAutoApproveMovesAreInTheReturnTable(t *testing.T) {

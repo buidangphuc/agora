@@ -28,6 +28,7 @@
     "platformVoucherUndone": "10000",
     "allGoodsUndone": true,
     "salePaidAt": "2026-12-01T09:30:00Z",
+    "borneBy": "UNDO_BEARER_SELLER",
     "orderItems": [
       {
         "listingId": "listing-1",

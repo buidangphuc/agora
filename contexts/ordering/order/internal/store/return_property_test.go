@@ -112,9 +112,9 @@ func (s returnStep) onStore(ctx context.Context, returns *store.PostgresReturnRe
 			_, err = refundReturn(ctx, returns, s.id)
 			break
 		}
-		_, err = returns.TransitionReturn(ctx, s.id, s.from, s.to)
+		_, err = returns.TransitionReturn(ctx, s.id, s.from, s.to, orderv1.UndoActor_UNDO_ACTOR_SELLER)
 	default:
-		_, err = returns.TransitionReturn(ctx, s.id, s.from, s.to)
+		_, err = returns.TransitionReturn(ctx, s.id, s.from, s.to, orderv1.UndoActor_UNDO_ACTOR_SELLER)
 	}
 	return err
 }

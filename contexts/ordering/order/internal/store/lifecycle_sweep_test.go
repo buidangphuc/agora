@@ -7,6 +7,7 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store/fake"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
 func sweepStores() (*fake.InMemoryOrderRepository, *fake.InMemoryReturnRepository) {
@@ -56,7 +57,7 @@ func TestListAutoCompletableSelectsDueUnblockedShipped(t *testing.T) {
 			t.Fatal(err)
 		}
 		if to != store.ReturnStatusPending {
-			if _, err := returns.TransitionReturn(ctx, ret.ID, store.ReturnStatusPending, to); err != nil {
+			if _, err := returns.TransitionReturn(ctx, ret.ID, store.ReturnStatusPending, to, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -116,7 +117,7 @@ func TestListAutoApprovableSelectsOnlyDuePending(t *testing.T) {
 			t.Fatal(err)
 		}
 		if to != store.ReturnStatusPending {
-			if ret, err = returns.TransitionReturn(ctx, ret.ID, store.ReturnStatusPending, to); err != nil {
+			if ret, err = returns.TransitionReturn(ctx, ret.ID, store.ReturnStatusPending, to, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
 				t.Fatal(err)
 			}
 		}

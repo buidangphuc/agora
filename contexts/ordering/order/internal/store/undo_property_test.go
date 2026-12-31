@@ -7,6 +7,7 @@ import (
 	"pgregory.net/rapid"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
 func TestAnySeriesOfUndosKeepsTheCaps(t *testing.T) {
@@ -40,7 +41,7 @@ func TestAnySeriesOfUndosKeepsTheCaps(t *testing.T) {
 				}, 0)
 				switch {
 				case err == nil:
-					if _, err := r.returns.TransitionReturn(ctx, ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved); err != nil {
+					if _, err := r.returns.TransitionReturn(ctx, ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
 						rt.Fatal(err)
 					}
 					open = append(open, ret.ID)
@@ -56,7 +57,7 @@ func TestAnySeriesOfUndosKeepsTheCaps(t *testing.T) {
 				open = open[1:]
 				var err error
 				if rapid.Bool().Draw(rt, "rejected") {
-					_, err = r.returns.TransitionReturn(ctx, id, store.ReturnStatusApproved, store.ReturnStatusRejected)
+					_, err = r.returns.TransitionReturn(ctx, id, store.ReturnStatusApproved, store.ReturnStatusRejected, orderv1.UndoActor_UNDO_ACTOR_SELLER)
 				} else {
 					_, err = refundReturn(ctx, r.returns, id)
 				}

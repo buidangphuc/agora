@@ -103,7 +103,7 @@ func TestOnlyTheSellerAndStaffDecideAReturn(t *testing.T) {
 		o := env.order(ctx, t, paidOnline)
 		pending := env.createReturn(ctx, t, o.ID, 100000)
 		approved := env.createReturn(ctx, t, o.ID, 100000)
-		if _, err := returns.TransitionReturn(ctx, approved, store.ReturnStatusPending, store.ReturnStatusApproved); err != nil {
+		if _, err := returns.TransitionReturn(ctx, approved, store.ReturnStatusPending, store.ReturnStatusApproved, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
 			t.Fatal(err)
 		}
 		sources[pending], sources[approved] = store.ReturnStatusPending, store.ReturnStatusApproved

@@ -96,7 +96,7 @@ func TestAGoodwillRefundCannotTakeTheValueOfAnOpenReturn(t *testing.T) {
 	wantLeft(t, err, 97000, 32000)
 	r.wantNothingUndone(o.ID)
 	r.mustGoodwill(o.ID, "b", 97000, 32000)
-	if _, err := r.returns.TransitionReturn(t.Context(), ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved); err != nil {
+	if _, err := r.returns.TransitionReturn(t.Context(), ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
 		t.Fatal(err)
 	}
 	if u := r.decide(ret.ID); u.Value != 300000 {
@@ -392,7 +392,7 @@ func TestAReturnCanAskOnlyForWhatAGoodwillRefundLeft(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := r.returns.TransitionReturn(t.Context(), ret.ID, store.ReturnStatusPending, store.ReturnStatusRejected); err != nil {
+	if _, err := r.returns.TransitionReturn(t.Context(), ret.ID, store.ReturnStatusPending, store.ReturnStatusRejected, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
 		t.Fatal(err)
 	}
 	r.mustGoodwill(rejected.ID, uid("k"), 100000, 0)

@@ -8,12 +8,13 @@ import (
 	"testing"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
 func rejectedReturn(ctx context.Context, t *testing.T, f returnFixture, o store.Order, amount int64) store.OrderReturn {
 	t.Helper()
 	r := newReturn(ctx, t, f, o, amount)
-	if _, err := f.returns.TransitionReturn(ctx, r.ID, store.ReturnStatusPending, store.ReturnStatusRejected); err != nil {
+	if _, err := f.returns.TransitionReturn(ctx, r.ID, store.ReturnStatusPending, store.ReturnStatusRejected, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
 		t.Fatal(err)
 	}
 	return r
@@ -132,7 +133,7 @@ func runRuleContract(t *testing.T, f returnFixture) {
 
 func mustApprove(ctx context.Context, t *testing.T, f returnFixture, id string) string {
 	t.Helper()
-	if _, err := f.returns.TransitionReturn(ctx, id, store.ReturnStatusPending, store.ReturnStatusApproved); err != nil {
+	if _, err := f.returns.TransitionReturn(ctx, id, store.ReturnStatusPending, store.ReturnStatusApproved, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
 		t.Fatal(err)
 	}
 	return id

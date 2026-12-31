@@ -143,7 +143,7 @@ func TestARejectAgainstTheSweepHasOneWinner(t *testing.T) {
 		start := make(chan struct{})
 		wg.Go(func() {
 			<-start
-			_, rejected = r.returns.TransitionReturn(context.Background(), id, store.ReturnStatusApproved, store.ReturnStatusRejected)
+			_, rejected = r.returns.TransitionReturn(context.Background(), id, store.ReturnStatusApproved, store.ReturnStatusRejected, orderv1.UndoActor_UNDO_ACTOR_SELLER)
 		})
 		wg.Go(func() { <-start; _, decided = refundReturn(context.Background(), r.returns, id) })
 		close(start)

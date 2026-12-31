@@ -119,11 +119,11 @@ func (f *faultyReturns) ListAutoRefundable(ctx context.Context, now time.Time, l
 	return f.InMemoryReturnRepository.ListAutoRefundable(ctx, now, limit)
 }
 
-func (f *faultyReturns) TransitionReturn(ctx context.Context, id string, from, to store.ReturnStatus) (store.OrderReturn, error) {
+func (f *faultyReturns) TransitionReturn(ctx context.Context, id string, from, to store.ReturnStatus, actor orderv1.UndoActor) (store.OrderReturn, error) {
 	if err := f.moveErr[id]; err != nil {
 		return store.OrderReturn{}, err
 	}
-	return f.InMemoryReturnRepository.TransitionReturn(ctx, id, from, to)
+	return f.InMemoryReturnRepository.TransitionReturn(ctx, id, from, to, actor)
 }
 
 func (f *faultyReturns) RefundReturn(ctx context.Context, id string, actor orderv1.UndoActor) (store.OrderReturn, error) {

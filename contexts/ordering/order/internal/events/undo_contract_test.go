@@ -27,6 +27,15 @@ func TestTheUndosMatchTheGoldenFilesThatReadersUse(t *testing.T) {
 		return &store.OrderReturn{ID: id, RefundAmount: 120000, GoodsAmount: 120000, ReasonCode: reason, StatusChangedAt: paidAt}
 	}
 
+	goodwill := func(id string) *store.Goodwill {
+		return &store.Goodwill{RefundID: id, Goods: 20000, Note: "late"}
+	}
+	claim := func(id, refundID string) *store.OrderReturn {
+		c := goodwill(refundID).Claim(order("order-6", false, 0))
+		c.ID, c.StatusChangedAt = id, paidAt
+		return &c
+	}
+
 	for name, c := range map[string]struct {
 		order store.Order
 		ask   store.UndoAsk
@@ -46,6 +55,14 @@ func TestTheUndosMatchTheGoldenFilesThatReadersUse(t *testing.T) {
 		"undo_decided_return_cash": {
 			order("order-4", false, 0),
 			store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_SELLER, Return: ret("return-2", orderv1.ReturnReason_RETURN_REASON_WRONG_ITEM)},
+		},
+		"undo_decided_goodwill_provider": {
+			order("order-5", true, 0),
+			store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_STAFF, Goodwill: goodwill("refund-1")},
+		},
+		"undo_decided_goodwill_cash": {
+			order("order-6", false, 0),
+			store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_SELLER, Goodwill: goodwill("refund-2"), Return: claim("return-3", "refund-2")},
 		},
 	} {
 		t.Run(name, func(t *testing.T) {

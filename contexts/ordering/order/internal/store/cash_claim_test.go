@@ -133,3 +133,89 @@ func TestACloseKeepsItsFirstNote(t *testing.T) {
 		t.Fatalf("note = %q, want the first one", got)
 	}
 }
+
+func TestEachMoveOfTheCashIsToldOnce(t *testing.T) {
+	r, first := newCashRig(t)
+	r.returns = store.NewPostgresReturnRepository(r.pool, newOutbox(t, r.pool), store.WithUndoProgressedOutbox(events.BuildUndoProgressedOutboxRow))
+	another := func() store.OrderReturn {
+		_, ret := newCashRig(t)
+		return ret
+	}
+	second, third := another(), another()
+	for range 2 {
+		if _, err := r.returns.ReportCashPaid(t.Context(), first.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for range 2 {
+		if _, err := r.returns.ConfirmCash(t.Context(), first.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := r.returns.ReportCashPaid(t.Context(), first.ID); err == nil {
+		t.Fatal("a report of a done cash was accepted")
+	}
+	if _, err := r.returns.ReportCashPaid(t.Context(), second.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.returns.FinishReportedCash(t.Context(), second.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.returns.CloseCash(t.Context(), third.ID, "n"); err != nil {
+		t.Fatal(err)
+	}
+
+	const (
+		owes = orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES
+		says = orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID
+		done = orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_DONE
+	)
+	for _, c := range []struct {
+		ret   store.OrderReturn
+		moves []orderv1.UndoMoneyState
+	}{
+		{first, []orderv1.UndoMoneyState{owes, says, done}},
+		{second, []orderv1.UndoMoneyState{owes, says, done}},
+		{third, []orderv1.UndoMoneyState{owes, orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_CLOSED}},
+	} {
+		got := r.progressed(c.ret.OrderID)
+		if len(got) != len(c.moves)-1 {
+			t.Fatalf("order %s has %d events, want %d", c.ret.OrderID, len(got), len(c.moves)-1)
+		}
+		for i, ev := range got {
+			if ev.GetPreviousMoneyState() != c.moves[i] || ev.GetMoneyState() != c.moves[i+1] ||
+				ev.GetMoney() != c.ret.Undo.Money || ev.GetXu() != c.ret.Undo.Xu || ev.GetReturnId() != c.ret.ID {
+				t.Fatalf("event %d = %v", i, ev)
+			}
+		}
+	}
+}
+
+func (r *endingRig) progressed(orderID string) []*orderv1.UndoProgressed {
+	r.t.Helper()
+	rows, err := r.pool.Query(r.t.Context(), `SELECT payload FROM order_outbox_events WHERE aggregate_id = $1 AND event_type = 'platform.order.v1.UndoProgressed' ORDER BY ctid`, orderID)
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	defer rows.Close()
+	var out []*orderv1.UndoProgressed
+	for rows.Next() {
+		var raw []byte
+		var env eventsv1.EventEnvelope
+		ev := &orderv1.UndoProgressed{}
+		if err := rows.Scan(&raw); err != nil {
+			r.t.Fatal(err)
+		}
+		if err := proto.Unmarshal(raw, &env); err != nil {
+			r.t.Fatal(err)
+		}
+		if err := proto.Unmarshal(env.GetPayload(), ev); err != nil {
+			r.t.Fatal(err)
+		}
+		out = append(out, ev)
+	}
+	if err := rows.Err(); err != nil {
+		r.t.Fatal(err)
+	}
+	return out
+}

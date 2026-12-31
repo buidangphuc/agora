@@ -27,6 +27,7 @@
     "shippingUndone": "30000",
     "platformVoucherUndone": "10000",
     "allGoodsUndone": true,
+    "borneBy": "UNDO_BEARER_SELLER",
     "orderItems": [
       {
         "listingId": "listing-1",

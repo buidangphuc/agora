@@ -85,7 +85,7 @@ func (r *rcRig) newReturn(t *testing.T, orderID string, st store.ReturnStatus) s
 		if next == store.ReturnStatusRefundDecided {
 			ret, err = r.returns.RefundReturn(ctx, ret.ID, orderv1.UndoActor_UNDO_ACTOR_SELLER)
 		} else {
-			ret, err = r.returns.TransitionReturn(ctx, ret.ID, cur, next)
+			ret, err = r.returns.TransitionReturn(ctx, ret.ID, cur, next, orderv1.UndoActor_UNDO_ACTOR_SELLER)
 		}
 		if err != nil {
 			t.Fatal(err)
@@ -198,7 +198,7 @@ func TestSweepSkipsOrderWithOpenReturn(t *testing.T) {
 	if r.order(t, o.ID).Status != store.OrderStatusShipped {
 		t.Fatal("order must stay SHIPPED")
 	}
-	if _, err := r.returns.TransitionReturn(context.Background(), ret.ID, store.ReturnStatusPending, store.ReturnStatusRejected); err != nil {
+	if _, err := r.returns.TransitionReturn(context.Background(), ret.ID, store.ReturnStatusPending, store.ReturnStatusRejected, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
 		t.Fatal(err)
 	}
 	if n := r.sweepComplete(t, now); n != 1 || r.order(t, o.ID).Status != store.OrderStatusCompleted {

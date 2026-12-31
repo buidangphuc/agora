@@ -621,7 +621,7 @@ func TestDisputePendingCASLostContinues(t *testing.T) {
 	var once sync.Once
 	e.returns.beforeRule = func(id string) {
 		once.Do(func() {
-			if _, err := e.returns.TransitionReturn(context.Background(), id, store.ReturnStatusPending, store.ReturnStatusApproved); err != nil {
+			if _, err := e.returns.TransitionReturn(context.Background(), id, store.ReturnStatusPending, store.ReturnStatusApproved, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
 				t.Error(err)
 			}
 		})

@@ -20,6 +20,7 @@ import (
 	auditv1 "github.com/buidangphuc/agora/packages/go/gen/platform/audit/v1"
 	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
@@ -150,7 +151,7 @@ func TestRunRefundsAReturnOnceAfterTheAuditWhenTheBuyerWinsTheDispute(t *testing
 		if err != nil {
 			t.Fatal(err)
 		}
-		if ret, err = seed.returns.TransitionReturn(ctx, ret.ID, store.ReturnStatusPending, store.ReturnStatusRejected); err != nil {
+		if ret, err = seed.returns.TransitionReturn(ctx, ret.ID, store.ReturnStatusPending, store.ReturnStatusRejected, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
 			t.Fatal(err)
 		}
 		return ret

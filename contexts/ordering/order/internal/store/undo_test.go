@@ -96,7 +96,7 @@ func (r *undoRig) approved(o store.Order, amount int64) store.OrderReturn {
 	if err != nil {
 		r.t.Fatal(err)
 	}
-	if ret, err = r.returns.TransitionReturn(r.t.Context(), ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved); err != nil {
+	if ret, err = r.returns.TransitionReturn(r.t.Context(), ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
 		r.t.Fatal(err)
 	}
 	return ret
@@ -273,7 +273,7 @@ func (r *undoRig) rejected(o store.Order, amount int64) store.OrderReturn {
 	if err != nil {
 		r.t.Fatal(err)
 	}
-	if ret, err = r.returns.TransitionReturn(r.t.Context(), ret.ID, store.ReturnStatusPending, store.ReturnStatusRejected); err != nil {
+	if ret, err = r.returns.TransitionReturn(r.t.Context(), ret.ID, store.ReturnStatusPending, store.ReturnStatusRejected, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
 		r.t.Fatal(err)
 	}
 	return ret

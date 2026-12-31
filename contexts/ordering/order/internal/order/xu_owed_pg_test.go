@@ -107,7 +107,7 @@ func (r *xuRig) approvedReturn(t *testing.T, orderID string, amount int64) strin
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := r.returns.TransitionReturn(t.Context(), ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved); err != nil {
+	if _, err := r.returns.TransitionReturn(t.Context(), ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
 		t.Fatal(err)
 	}
 	return ret.ID
