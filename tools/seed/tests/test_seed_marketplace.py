@@ -17,6 +17,9 @@ class Platform(ThreadingHTTPServer):
         self.verified = set()
         self.listings = {}
         self.shops = {}
+        self.groups = []
+        self.staff = []
+        self.writes = []
         self.refuse_shops = refuse_shops
         self.limit = limit
 
@@ -42,12 +45,49 @@ class Handler(BaseHTTPRequestHandler):
             upload["stored"] = len(self.body())
         self.reply({}, 200 if upload else 404)
 
+    def staff_service(self, method, request, user):
+        if user != "admin":
+            return self.reply({"code": "permission_denied"}, 403)
+        if method == "ListStaffGroups":
+            return self.reply({"groups": self.server.groups})
+        if method == "ListStaff":
+            shown = ("userId", "displayName", "groups")
+            return self.reply({"members": [{key: m[key] for key in shown} for m in self.server.staff]})
+        self.server.writes.append(method)
+        if method == "CreateStaffGroup":
+            group = {"id": str(uuid.uuid4()), "name": request["name"], "permissions": sorted(request["permissions"])}
+            self.server.groups.append(group)
+            return self.reply({"group": group})
+        if method == "ResetStaffPassword":
+            member = next(m for m in self.server.staff if m["userId"] == request["userId"])
+            member.update(password=uuid.uuid4().hex, mustChange=True)
+            return self.reply({"oneTimePassword": member["password"]})
+        groups = [{"id": g["id"], "name": g["name"]} for g in self.server.groups if g["id"] in request["groupIds"]]
+        member = {"userId": str(uuid.uuid4()), "identifier": request["identifier"], "displayName": request["displayName"],
+                  "groups": groups, "password": uuid.uuid4().hex, "mustChange": True}
+        self.server.staff.append(member)
+        return self.reply({"member": {"userId": member["userId"]}, "oneTimePassword": member["password"]})
+
     def do_POST(self):
         request = json.loads(self.body() or b"{}")
         method = self.path.rsplit("/", 1)[-1]
         user = self.headers.get("Authorization", "").removeprefix("bearer token-")
         if method == "Login":
-            return self.reply({"token": f"token-{request['identifier']}"})
+            member = next((m for m in self.server.staff if m["identifier"] == request["identifier"]), None)
+            if member is None:
+                return self.reply({"result": {"token": f"token-{request['identifier']}"}})
+            if request["password"] != member["password"]:
+                return self.reply({"code": "unauthenticated"}, 401)
+            return self.reply({"result": {"token": f"token-{member['userId']}", "mustChangePassword": member["mustChange"]}})
+        if method in ("ListStaffGroups", "CreateStaffGroup", "ListStaff", "CreateStaff", "ResetStaffPassword"):
+            return self.staff_service(method, request, user)
+        if method == "ChangePassword":
+            member = next(m for m in self.server.staff if m["userId"] == request["userId"])
+            if user != member["userId"] or request["oldPassword"] != member["password"]:
+                return self.reply({"code": "permission_denied"}, 403)
+            self.server.writes.append(method)
+            member.update(password=request["newPassword"], mustChange=False)
+            return self.reply({"success": True})
         if method == "GetVerificationStatus":
             state = "VERIFIED" if user in self.server.verified else "NOT_SUBMITTED"
             return self.reply({"status": f"VERIFICATION_STATUS_{state}"})
@@ -87,6 +127,10 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def seed(platform, per_shop):
+    return seed_runs(platform, per_shop, 1)[0]
+
+
+def seed_runs(platform, per_shop, times):
     threading.Thread(target=platform.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{platform.server_address[1]}"
     env = {
@@ -97,7 +141,10 @@ def seed(platform, per_shop):
         "ADMIN_EMAIL": "admin",
     }
     try:
-        return subprocess.run(["bash", str(SEED)], env=env, capture_output=True, text=True, timeout=120, check=False)
+        return [
+            subprocess.run(["bash", str(SEED)], env=env, capture_output=True, text=True, timeout=120, check=False)
+            for _ in range(times)
+        ]
     finally:
         platform.shutdown()
         platform.server_close()
@@ -146,3 +193,24 @@ def test_marketplace_seed_stops_when_a_shop_cannot_be_opened():
     assert result.returncode != 0, result.stdout
     assert "shop is down" in result.stdout + result.stderr
     assert platform.listings == {}
+
+
+def test_marketplace_seed_makes_one_shipping_admin_once():
+    platform = Platform()
+    first, second = seed_runs(platform, 1, 2)
+    assert first.returncode == 0 and second.returncode == 0, first.stdout + second.stdout + second.stderr
+    assert [(g["name"], g["permissions"]) for g in platform.groups] == [("Vận chuyển", ["shipment.edit", "shipment.view"])]
+    (member,) = platform.staff
+    assert (member["identifier"], member["displayName"], member["mustChange"]) == ("shipping@agora.test", "admin vận chuyển", False)
+    assert platform.writes == ["CreateStaffGroup", "CreateStaff", "ChangePassword"], second.stdout
+
+
+def test_marketplace_seed_finishes_a_shipping_admin_left_with_a_one_time_password():
+    platform = Platform()
+    platform.groups.append({"id": "g1", "name": "Vận chuyển", "permissions": ["shipment.edit", "shipment.view"]})
+    platform.staff.append({"userId": "u1", "identifier": "shipping@agora.test", "displayName": "admin vận chuyển",
+                           "groups": [{"id": "g1", "name": "Vận chuyển"}], "password": "lost", "mustChange": True})
+    result = seed(platform, 1)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert platform.writes == ["ResetStaffPassword", "ChangePassword"], result.stdout
+    assert platform.staff[0]["mustChange"] is False

@@ -71,7 +71,7 @@ def test_forecast_job_reads_the_export_read_only_as_a_non_root_user():
 
 
 def test_frontend_images_build_from_the_root_with_their_own_ignore_list():
-    for name, app in (("buyer", "apps/buyer"), ("seller", "apps/seller"), ("admin", "apps/admin")):
+    for name, app in (("buyer", "apps/buyer"), ("seller", "apps/seller"), ("admin", "apps/admin"), ("shipping", "apps/shipping")):
         build = services(SERVICES)[name]["build"]
         assert (build["context"], build["dockerfile"]) == (".", f"{app}/Dockerfile")
         lines = (ROOT / app / "Dockerfile.dockerignore").read_text().split()
@@ -93,7 +93,7 @@ def test_images_that_read_the_variant_options_get_the_list():
 
 def test_images_that_read_the_admin_units_get_the_files():
     folder = "contracts/admin-units"
-    for app in ("buyer", "seller", "admin"):
+    for app in ("buyer", "seller", "admin", "shipping"):
         assert f"!{folder}" in (ROOT / f"apps/{app}/Dockerfile.dockerignore").read_text().split()
         build = (ROOT / f"apps/{app}/Dockerfile").read_text().split("npm run build")[0]
         assert f"COPY {folder} ./{folder}\n" in build

@@ -34,7 +34,7 @@ function appWithEmptyNext() {
 }
 
 describe("patch-next", () => {
-  it.each(["apps/buyer", "apps/seller", "apps/admin"])(
+  it.each(["apps/buyer", "apps/seller", "apps/admin", "apps/shipping"])(
     "patches the next that %s resolves, and is idempotent",
     (app) => {
       const cwd = join(repo, app);
