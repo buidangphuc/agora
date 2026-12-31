@@ -82,8 +82,8 @@ log one warning with order id, undo id and both numbers, and keep the numbers of
 Replace the two formulas of `bookRefund` and `RefundEntries` by one, in `store/clawback.go`:
 
 ```go
-// refundTargets is what must have gone back once r is applied. refunded includes r.
-func refundTargets(t PaymentTransaction, credit, commission, refunded int64, r Refund) (commissionBack, voucherBack int64)
+// refundTargets is what must have gone back once r is applied. refunded includes r, direct is the part of it that payment decided itself.
+func refundTargets(t PaymentTransaction, credit, commission, refunded, direct int64, r Refund) (commissionBack, voucherBack int64)
 ```
 
 with `share = credit - t.Value()`:
@@ -122,7 +122,7 @@ Its callers are `store/settlement.go:229` and `store/fake/settlement.go:216,273`
 | Undo after a direct refund that `order` had recorded | the event counts it in its sums; the entry is target minus what the direct refund took |
 | Undo after a direct refund that `order` had not seen | value cut to what is left. The refund that `order` missed counts to the goods (rule 4), so commission and voucher end as if `order` had seen it. If the payment is empty, rule 1 gives everything back |
 | Undo booked after a later undo of the same order (parked and sent again) | without a direct refund the value above its sums is not taken as unseen, so it books no entry beyond what the later undo took. Known limit until M4: with a direct refund as well, up to the value of that direct refund of the later undo counts to the goods twice; the sums never pass the shares and are exact once the payment is refunded in full |
-| Undo that follows a parked one, after a direct refund that `order` had not seen | the parked value hides as much of the unseen refund in `refunded - ValueUndone`; the next refund closes the difference |
+| Undo that follows a parked one, after a direct refund that `order` had not seen | the parked value hides as much of the unseen refund in `refunded - ValueUndone`. Booking the parked undo late does not close the difference: its sums are older than the later undo, so it can add the direct part only. The difference stays until an undo that `order` decides after both, or the refund that completes the payment; reconciliation uses the same rule and reports nothing. Known limit until M4 |
 | Direct refund after an undo | rule 2 can be below what is back already: entry 0. It catches up with the next refund, at the latest with rule 1 |
 | Undo and no settled payment | `ErrNotSettled`: parked, as `ReturnRefunded` today (`classify`, handler `:291`) |
 | Cash undo before or after completion | unchanged: `cod_share_reversals` waits for the credit (`store/cod_share.go:40-83`) |
