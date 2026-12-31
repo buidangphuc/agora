@@ -111,7 +111,7 @@ version comes with it and joins the event id.
 
 ## Web contract (`packages/web/contract/src/views/orders.ts`)
 
-`RETURN_KIND_TEXT: Record<Exclude<ReturnKind, ReturnKind.UNSPECIFIED>, string>`: GOODS "Trả hàng", REFUND_ONLY "Hoàn tiền thiện chí". `ViewOrderReturn.kind`, filled by `mapReturn`; UNSPECIFIED is read as GOODS.
+`RETURN_KIND_TEXT: Record<Exclude<ReturnKind, ReturnKind.UNSPECIFIED>, string>`: GOODS "Trả hàng", REFUND_ONLY "Hoàn tiền thiện chí". `ViewOrderReturn.kind`, filled by `mapReturn`; UNSPECIFIED is read as GOODS. A screen reads the word through `getReturnKindText`, which gives "Chưa xác định" for a kind that the build does not know.
 When buyers can ask for money only (M6), the word follows the kind of the undo.
 
 ## What `order` prepares

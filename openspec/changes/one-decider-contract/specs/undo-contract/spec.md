@@ -56,13 +56,15 @@
 
 ### Requirement: Every kind of return has a word
 
-The web contract SHALL give a Vietnamese word to every `ReturnKind`: "Trả hàng" for goods and "Hoàn tiền thiện chí" for a refund without goods. A return without a kind SHALL read as one of goods.
+The web contract SHALL give a Vietnamese word to every `ReturnKind`: "Trả hàng" for goods and "Hoàn tiền thiện chí" for a refund without goods. A return without a kind SHALL read as one of goods. A kind that the build does not know SHALL read as "Chưa xác định".
 
 #### Scenario: One decider contract: A kind does not read as unknown
 
 - **WHEN** the test walks every value of `ReturnKind` and maps a return of each
 - **THEN** each value but UNSPECIFIED has its own word, and a return without a kind reads "Trả hàng"
+- **AND** a kind that the build does not know reads "Chưa xác định"
 - **VERIFIED BY**: `packages/web/contract/src/views/orders.test.ts` `names every kind of return`
+- **VERIFIED BY**: `packages/web/contract/src/views/orders.test.ts` `reads a kind that this build does not know as unknown`
 
 ## MODIFIED Requirements
 

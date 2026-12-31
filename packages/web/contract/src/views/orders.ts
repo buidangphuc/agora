@@ -254,6 +254,12 @@ export const RETURN_KIND_TEXT: Record<
   [ReturnKind.REFUND_ONLY]: "Hoàn tiền thiện chí",
 };
 
+export function getReturnKindText(kind: ViewOrderReturn["kind"]): string {
+  return Object.hasOwn(RETURN_KIND_TEXT, kind)
+    ? RETURN_KIND_TEXT[kind]
+    : "Chưa xác định";
+}
+
 export type CashState = Exclude<
   UndoMoneyState,
   | UndoMoneyState.UNSPECIFIED

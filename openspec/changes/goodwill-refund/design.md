@@ -200,7 +200,7 @@ All five go into `contracts/testdata/refusal-reasons.json` with the audience `ad
 | admin | `features/finance/RefundPaymentForm.tsx` becomes `GoodwillRefundForm.tsx` with `orderId`: "Tiền hàng (đồng)", "Phí vận chuyển (đồng)", 0 by default, and "Lý do"; the action `goodwillActions.ts`, the call in `lib/gateway/orders.ts`. The form computes no rest: the refusal names both. The refund id lives as today, from the opening of the form until a success. Success: "Đã chấp nhận hoàn tiền. Khoản hoàn hiện ở đây khi hệ thống thanh toán ghi nhận." |
 | admin, payment page | shows the form as today, for a paid payment with money left, and sends `payment.orderId`. Column "Lý do": the words of the reasons `goodwill`, `return_refunded` and `order_cancelled` |
 | admin, order page | the same form with `payment.refund`, for an order that is PAID, SHIPPED or COMPLETED with `paid_at`, or COMPLETED without. It is the only place that can serve a cash order. "Đã hoàn trực tiếp" becomes "Đã hoàn thiện chí" |
-| seller, buyer, admin | a row with `kind` REFUND_ONLY reads "Hoàn tiền thiện chí" (`RETURN_KIND_TEXT`) in the place of the reason and offers the steps of the cash only. The warning of the seller app before shipping keeps its rule and says "Bạn hoặc Agora đã hoàn {tiền} cho đơn này. Kiểm tra trước khi gửi hàng." |
+| seller, buyer, admin | a row with `kind` REFUND_ONLY reads "Hoàn tiền thiện chí" (`getReturnKindText`) in the place of the reason and offers the steps of the cash only. The warning of the seller app before shipping keeps its rule and says "Bạn hoặc Agora đã hoàn {tiền} cho đơn này. Kiểm tra trước khi gửi hàng." |
 
 ## Races
 

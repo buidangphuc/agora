@@ -4580,11 +4580,13 @@ features:
     acceptance:
       - "When the test walks every ReturnKind and maps a return of each"
       - "Then each kind has its own word and a return without a kind reads Trả hàng"
+      - "And a kind that the build does not know reads Chưa xác định"
     tags: [one-decider-contract, unit]
     status: not-testable
     tests:
       unit:
         - "packages/web/contract/src/views/orders.test.ts::names every kind of return"
+        - "packages/web/contract/src/views/orders.test.ts::reads a kind that this build does not know as unknown"
     notes: "one-decider-contract: contract only, no user journey yet; VERIFIED BY the tests above."
 
   - id: order-lifecycle-contract.order-with-lifecycle-fields-round-trips
