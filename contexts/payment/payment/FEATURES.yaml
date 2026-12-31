@@ -728,6 +728,23 @@ features:
         - "contexts/payment/payment/internal/store/commission_settlement_test.go::TestCommissionSettlement_RedeliveredEventBooksNoSecondCommission"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: payment.seller-settlement-credit.a-repeat-after-a-change-of-the-rate-changes-nothing
+    title: "A repeat after a change of the rate changes nothing"
+    persona: seller
+    priority: P1
+    summary: "A repeat after a change of the rate changes nothing"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a credited order is credited again with another commission rate"
+      - "Then the stored batch and its rate stay, and an order paid afterwards has the new rate"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/commission_settlement_test.go::TestARepeatAfterAChangeOfTheRateChangesNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: payment.plp-settlement-a-malformed-order-event-is-dead-lettered-and-lat
     title: "A malformed order event is dead-lettered and later credits still apply"
     persona: seller
@@ -830,12 +847,12 @@ features:
       exercised: [payment.v1.ProcessMockPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
     acceptance:
       - "When a credited payment of 500000 has been refunded in full by one refund and the seller refunds it again with a fresh refund id"
-      - "Then the call fails with `FAILED_PRECONDITION`, and the seller still has exactly one `REFUND_DEDUCTION` for the payment, of -500000, and the same balance"
+      - "Then the undo is refused with `ABOVE_PAYMENT`, and the seller still has exactly one `REFUND_DEDUCTION` for the payment, of -500000, and the same balance"
     tags: [fintech]
     status: not-testable
     tests:
       integration:
-        - "contexts/payment/payment/internal/store/refund_test.go::TestApplyRefund_TwoPartialRefunds"
+        - "contexts/payment/payment/internal/store/undo_test.go::TestAnUndoOfARefundedPaymentIsRefused"
         - "contexts/payment/payment/internal/store/commission_settlement_test.go::TestReversal_FullRefundReturnsExactlyTheCommission"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
@@ -6772,6 +6789,23 @@ features:
         - "contexts/payment/payment/internal/rpc/get_order_settlement_test.go::TestTheSettlementNamesTheXuPart"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: payment.xu-settlement.xus-14-a-placement-that-is-read-after-the-cancel-settles-nothing
+    title: "XUS-14 A placement that is read after the cancel settles nothing"
+    persona: seller
+    priority: P1
+    summary: "XUS-14 A placement that is read after the cancel settles nothing"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the undo of the cancel of a pending free order is booked and its OrderPlaced is delivered afterwards or at once"
+      - "Then there is no payment, or one that reads REFUNDED"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/zero_total_test.go::TestAPlacementAfterTheCancelSettlesNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: payment.xu-settlement.xus-8-the-provider-is-asked-only-for-the-money
     title: "XUS-8 The provider is asked only for the money"
     persona: seller
@@ -7058,8 +7092,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/payment/payment/internal/store/undo_targets_test.go::TestRefundTargetsFollowTheGoods"
-        - "contexts/payment/payment/internal/store/undo_agreement_test.go::TestAnySeriesBooksTheSameInBothStoresAndReconciles"
+        - "contexts/payment/payment/internal/store/undo_agreement_test.go::TestAnySeriesBooksTheSameInBothStores"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.one-decider-undo-booking-sums-that-cannot-be-are-refused
@@ -7280,8 +7313,42 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/payment/payment/internal/store/undo_agreement_test.go::TestAnySeriesBooksTheSameInBothStoresAndReconciles"
+        - "contexts/payment/payment/internal/store/undo_agreement_test.go::TestAnySeriesBooksTheSameInBothStores"
     notes: "Change undo-booking. order does not write the event yet; no e2e scenario."
+
+  - id: payment.undo-booking-no-decision-of-order-is-refused
+    title: "Undo booking: No decision of order is refused"
+    persona: seller
+    priority: P1
+    summary: "Undo booking: No decision of order is refused"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the series of undos that order decided are booked, in order and shuffled, with the credit at every place"
+      - "Then none is refused and every payment undone in full reads REFUNDED"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/order_seam_test.go::TestNoDecisionOfOrderIsRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-a-refused-undo-is-not-a-refund
+    title: "Undo answers: A refused undo is not a refund"
+    persona: seller
+    priority: P1
+    summary: "Undo answers: A refused undo is not a refund"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a refund is refused and its buyer reads the payment"
+      - "Then no refund is listed and the refunded amount is unchanged"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/payment_refunds_test.go::TestARefusedUndoIsNotListedAsARefund"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.goodwill-booking-a-goodwill-refund-follows-the-goods
     title: "Goodwill booking: A goodwill refund follows the goods"
@@ -7789,7 +7856,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/payment/payment/internal/payment/provider_refund_test.go::TestARefundOfAPaymentWithoutAReceiptStaysInTheLedger"
+        - "contexts/payment/payment/internal/payment/provider_refund_test.go::TestARefundOfAPaymentWithoutAReceipt"
     notes: "Change provider-refunds. VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.provider-refund.money-that-fits-no-order-goes-back-in-full

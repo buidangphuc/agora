@@ -4,26 +4,34 @@ import (
 	"cmp"
 	"context"
 	"fmt"
-	"maps"
 	"math/rand/v2"
 	"slices"
+	"strings"
 	"testing"
+	"time"
 
+	"google.golang.org/grpc"
+
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/books"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/reconcile"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
+	job "github.com/buidangphuc/agora/packages/go/pkg/reconcile"
 	"github.com/buidangphuc/agora/packages/go/pkg/undocalc"
 )
 
 type agreementSeries struct {
-	value, items, platform int64
-	xu                     int64
-	sale                   undocalc.Calc
-	refunds                []store.RefundRequest
-	counted                []undocalc.Done
-	creditAt               int
+	cash                             bool
+	items, shipping, platform, xu    int64
+	value                            int64
+	undos                            []store.UndoAsked
+	wrong, again, cashDone, cashGone []bool
+	booking                          []int
+	creditAt                         int
 }
 
-func randomSeries(t *testing.T, seed uint64) agreementSeries {
-	t.Helper()
+func randomSeries(seed uint64, order, seller string) agreementSeries {
 	rng := rand.New(rand.NewPCG(seed, 11))
 	upTo := func(n int64) int64 {
 		if n <= 0 {
@@ -31,217 +39,280 @@ func randomSeries(t *testing.T, seed uint64) agreementSeries {
 		}
 		return rng.Int64N(n + 1)
 	}
-	items, shipping := 1+rng.Int64N(500000), upTo(50000)
-	platform := upTo(items)
+	s := agreementSeries{items: 1 + rng.Int64N(500000), shipping: upTo(50000), cash: rng.IntN(3) == 0}
+	s.platform = upTo(s.items)
 	if rng.IntN(4) == 0 {
-		shipping = 1 + upTo(50000)
-		platform = items + upTo(shipping-1)
+		s.platform, s.shipping = s.items, s.shipping+1
 	}
-	value := items + shipping - platform
-	if value == 0 {
-		value, shipping = 1, shipping+1
+	bare := s.cash && rng.IntN(3) == 0
+	if bare {
+		s.platform = 0
 	}
-	xu := upTo(value)
-	sale, err := undocalc.New(undocalc.Sale{
-		Lines: []undocalc.Line{{Quantity: 1, Net: items}}, ShippingFee: shipping, PlatformVoucher: platform, Xu: xu,
-	})
-	if err != nil {
-		t.Fatalf("seed %d: %v", seed, err)
+	s.value = s.items + s.shipping - s.platform
+	if s.value == 0 {
+		s.value, s.shipping = 1, s.shipping+1
 	}
-	goodsPaid, shippingPaid := sale.GoodsPaid(), sale.ShippingPaid()
-	out := agreementSeries{value: value, items: items, platform: platform, xu: xu, sale: sale}
-	var counted undocalc.Done
-	take := func(done *undocalc.Done, goods, ship int64) {
-		done.Goods = min(goodsPaid, done.Goods+goods)
-		done.Shipping = min(shippingPaid, done.Shipping+ship)
+	if !bare {
+		s.xu = upTo(s.value)
 	}
-	sums := func(all bool) *store.UndoSums {
-		counted.GoodsClosed, counted.ShippingClosed = all, all
-		return &store.UndoSums{
-			GoodsPaid: goodsPaid, GoodsUndone: counted.Goods, VoucherUndone: sale.Undone(counted).Voucher, AllGoods: all,
+	shipPaid := min(s.shipping, s.value)
+	goodsPaid := s.value - shipPaid
+	var seen, goodsDone, shipDone int64
+	given := false
+	voucherAt := func(done int64) int64 {
+		if goodsPaid == 0 {
+			return 0
 		}
+		return undocalc.Share(s.platform, done, goodsPaid)
 	}
-	add := func(req store.RefundRequest) {
-		out.refunds = append(out.refunds, req)
-		out.counted = append(out.counted, counted)
-	}
-	closed := false
-	for i := range rng.IntN(6) {
-		id := fmt.Sprint(i)
-		part := upTo(goodsPaid - counted.Goods)
-		ship := int64(0)
-		if rng.IntN(3) == 0 {
-			ship = upTo(shippingPaid - counted.Shipping)
+	add := func(kind orderv1.UndoKind, id, returnID string, goods, ship int64) {
+		before, value := voucherAt(goodsDone), goods+ship
+		u := books.Undo{
+			ID: id, OrderID: order, SellerID: seller, Kind: kind, Channel: orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER,
+			BorneBy: orderv1.UndoBearer_UNDO_BEARER_SELLER, Before: seen, OrderValue: s.value, Goods: goods, Shipping: ship,
+			GoodsPaid: goodsPaid,
 		}
-		if goodsPaid == 0 && rng.IntN(2) == 0 {
-			ship = shippingPaid - counted.Shipping
+		goodsDone, shipDone, seen = goodsDone+goods, shipDone+ship, seen+value
+		u.GoodsUndone = goodsDone
+		u.AllGoodsUndone = kind != orderv1.UndoKind_UNDO_KIND_CANCEL && goodsDone == goodsPaid
+		if goodsPaid == 0 {
+			u.AllGoodsUndone = kind == orderv1.UndoKind_UNDO_KIND_CANCEL || (kind == orderv1.UndoKind_UNDO_KIND_RETURN && shipDone == shipPaid)
 		}
-		take(&counted, part, ship)
-		req := store.RefundRequest{
-			Key: "return:" + id, Source: store.RefundSourceReturn, SourceID: id, Requested: max(part+ship, 1), Value: part + ship,
-			Mode: store.RefundClamp, Undo: sums(false),
+		if kind == orderv1.UndoKind_UNDO_KIND_CANCEL {
+			u.AllGoodsUndone = true
 		}
-		if rng.IntN(3) == 0 && part+ship > 0 {
-			req.Key, req.Source = "rpc:g"+id, store.RefundSourceSellerOrAdmin
-			req.Undo.AllGoods = goodsPaid > 0 && counted.Goods == goodsPaid
+		u.Xu = undocalc.Share(s.xu, seen, s.value) - undocalc.Share(s.xu, seen-value, s.value)
+		u.Money = value - u.Xu
+		u.Voucher = voucherAt(goodsDone) - before
+		if goodsPaid == 0 && u.AllGoodsUndone && !given {
+			given, u.Voucher = true, s.platform
 		}
-		if goodsPaid == 0 && (closed || rng.IntN(3) == 0) {
-			closed, counted.GoodsClosed = true, true
-			req.Undo.AllGoods, req.Undo.VoucherUndone = true, sale.Undone(counted).Voucher
+		u.VoucherGoods = u.Voucher
+		if s.cash {
+			u.Channel = orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH
 		}
-		add(req)
-	}
-	counted = undocalc.Done{Goods: goodsPaid, Shipping: shippingPaid}
-	for i := 1; i < len(out.refunds); i++ {
 		if rng.IntN(4) == 0 {
-			out.refunds[i-1], out.refunds[i] = out.refunds[i], out.refunds[i-1]
-			out.counted[i-1], out.counted[i] = out.counted[i], out.counted[i-1]
+			u.BorneBy = orderv1.UndoBearer_UNDO_BEARER_AGORA
+		}
+		s.undos = append(s.undos, store.UndoAsked{Undo: store.Undo{Undo: u, ReturnID: returnID, Seq: int32(len(s.undos) + 1), Asked: value}})
+	}
+	for i := range rng.IntN(5) {
+		if seen == s.value {
+			break
+		}
+		goods := upTo(goodsPaid - goodsDone)
+		var ship int64
+		if rng.IntN(3) == 0 {
+			ship = upTo(shipPaid - shipDone)
+		}
+		goodwill := rng.IntN(3) == 0
+		if goodwill && goodsPaid == 0 {
+			ship = min(ship, shipPaid-shipDone-1)
+		}
+		if goods+ship <= 0 {
+			continue
+		}
+		if goodwill {
+			claim := ""
+			if s.cash {
+				claim = fmt.Sprintf("%s-claim%d", order, i)
+			}
+			add(orderv1.UndoKind_UNDO_KIND_GOODWILL, fmt.Sprintf("rpc:%s-g%d", order, i), claim, goods, ship)
+		} else {
+			add(orderv1.UndoKind_UNDO_KIND_RETURN, fmt.Sprintf("return:%s-%d", order, i), fmt.Sprintf("%s-%d", order, i), goods, ship)
 		}
 	}
-	if goodsPaid == 0 && rng.IntN(2) == 0 {
-		slices.Reverse(out.refunds)
-		slices.Reverse(out.counted)
+	if s.cash {
+		add(orderv1.UndoKind_UNDO_KIND_RETURN, "return:"+order+"-last", order+"-last", goodsPaid-goodsDone, shipPaid-shipDone)
+	} else {
+		add(orderv1.UndoKind_UNDO_KIND_CANCEL, "cancel:"+order, "", goodsPaid-goodsDone, shipPaid-shipDone)
 	}
-	last := sums(true)
-	add(store.RefundRequest{
-		Key: "cancel:o", Source: store.RefundSourceOrderCancel, SourceID: "o", Mode: store.RefundRemainder, Undo: last,
-	})
-	out.creditAt = rng.IntN(len(out.refunds) + 1)
-	return out
-}
-
-type takenBack struct {
-	refunded, commission, voucher int64
-	allGoods                      bool
-	closedEarlier                 int
-}
-
-func (w *takenBack) add(series agreementSeries, commission int64, step int, r store.Refund) {
-	w.refunded += r.Value()
-	w.allGoods = w.allGoods || (r.Undo != nil && r.Undo.AllGoods)
-	toCommission, toVoucher := commission, series.platform
-	goodsPaid, counted := series.sale.GoodsPaid(), series.counted[step]
-	switch {
-	case r.Undo == nil || (w.refunded >= series.value && (goodsPaid > 0 || w.allGoods)):
-		if r.Undo != nil && goodsPaid == 0 && !r.Undo.AllGoods {
-			w.closedEarlier++
-		}
-	case goodsPaid == 0:
-		toVoucher = series.sale.Undone(counted).Voucher
-		if !r.Undo.AllGoods {
-			toCommission = 0
-		}
-	default:
-		toCommission = undocalc.Share(commission, counted.Goods, goodsPaid)
-		toVoucher = series.sale.Undone(counted).Voucher
+	n := len(s.undos)
+	s.booking = rng.Perm(n)
+	s.creditAt = rng.IntN(n + 1)
+	for range n {
+		s.wrong = append(s.wrong, rng.IntN(5) == 0)
+		s.again = append(s.again, rng.IntN(4) == 0)
+		done := s.cash && rng.IntN(2) == 0
+		s.cashDone = append(s.cashDone, done)
+		s.cashGone = append(s.cashGone, s.cash && !done && rng.IntN(3) == 0)
 	}
-	w.commission, w.voucher = max(w.commission, toCommission), max(w.voucher, toVoucher)
+	return s
 }
 
-func entriesByRefund(t *testing.T, s stores, seller, paymentID string) []string {
+type orderMoney struct {
+	order *orderv1.OrderMoney
+}
+
+func (o orderMoney) ListOrderMoney(_ context.Context, req *orderv1.ListOrderMoneyRequest, _ ...grpc.CallOption) (*orderv1.ListOrderMoneyResponse, error) {
+	if len(req.GetOrderIds()) == 0 {
+		return &orderv1.ListOrderMoneyResponse{}, nil
+	}
+	return &orderv1.ListOrderMoneyResponse{Orders: []*orderv1.OrderMoney{o.order}}, nil
+}
+
+func linesOfSeller(t *testing.T, s stores, seller string) []string {
 	t.Helper()
-	byType, _ := ledgerOf(t, s, seller)
-	var out []string
+	byType, balance := ledgerOf(t, s, seller)
+	out := []string{fmt.Sprint("balance ", balance)}
 	for typ, entries := range byType {
 		for _, e := range entries {
-			ref := e.ReferenceID
-			if ref == paymentID {
-				ref = "payment"
-			}
-			out = append(out, fmt.Sprintf("%s %s %d", ref, typ, e.Amount))
+			out = append(out, fmt.Sprintf("%s %s %d", e.ReferenceID, typ, e.Amount))
 		}
 	}
 	slices.SortFunc(out, cmp.Compare[string])
 	return out
 }
 
-func totalsByType(t *testing.T, s stores, seller string) map[string]int64 {
-	t.Helper()
-	byType, _ := ledgerOf(t, s, seller)
-	out := map[string]int64{}
-	for typ, entries := range byType {
-		out[typ] = sumOf(entries)
-	}
-	return out
-}
-
-func TestAnySeriesBooksTheSameInBothStoresAndReconciles(t *testing.T) {
+func TestAnySeriesBooksTheSameInBothStores(t *testing.T) {
+	ctx := context.Background()
 	pool := migratedPool(t)
 	pg, memory := commissionStores(pool), inMemoryStores(t)
-	closedEarlier := 0
+	both := []stores{memory, pg}
 	for seed := range uint64(150) {
-		series := randomSeries(t, seed)
 		order, seller := fmt.Sprintf("o-%d", seed), fmt.Sprintf("s-%d", seed)
-		both := []stores{memory, pg}
-		var ids [2]string
-		for i, s := range both {
-			ctx := context.Background()
-			tx, err := s.payments.CreateTransaction(ctx, store.PaymentTransaction{
-				OrderID: order, BuyerID: "buyer", Amount: series.value - series.xu, XuAmount: series.xu,
+		series := randomSeries(seed, order, seller)
+		if !series.cash {
+			for _, s := range both {
+				tx, err := s.payments.CreateTransaction(ctx, store.PaymentTransaction{
+					OrderID: order, BuyerID: "buyer", Amount: series.value - series.xu, XuAmount: series.xu,
+				})
+				if err != nil {
+					t.Fatalf("seed %d: %v", seed, err)
+				}
+				if tx, err = s.payments.UpdateTransactionStatus(ctx, tx.ID, store.PaymentStatusPaid, "MOCK"); err != nil {
+					t.Fatalf("seed %d: %v", seed, err)
+				}
+				if tx.Amount > 0 {
+					if err := s.receive(tx); err != nil {
+						t.Fatalf("seed %d: %v", seed, err)
+					}
+				}
+			}
+		}
+		view := &orderv1.OrderMoney{
+			OrderId: order, SellerId: seller, PaidOnline: !series.cash, Status: orderv1.OrderStatus_ORDER_STATUS_PAID,
+			TotalAmount: series.value - series.xu, XuAmount: series.xu, PlatformDiscountAmount: series.platform, ItemsSubtotal: series.items,
+		}
+		if series.cash {
+			view.Status = orderv1.OrderStatus_ORDER_STATUS_SHIPPED
+		}
+		for _, in := range series.undos {
+			u := in.Undo
+			view.Undos = append(view.Undos, &orderv1.UndoMoney{
+				UndoId: u.ID, Seq: u.Seq, Kind: u.Kind, Channel: u.Channel, BorneBy: u.BorneBy, BeforeValue: u.Before, GoodsValue: u.Goods,
+				ShippingValue: u.Shipping, Money: u.Money, Xu: u.Xu, PlatformVoucher: u.Voucher, PlatformVoucherGoods: u.VoucherGoods,
+				AllGoodsUndone: u.AllGoodsUndone,
 			})
-			if err != nil {
-				t.Fatalf("seed %d: %v", seed, err)
-			}
-			if tx, err = s.payments.UpdateTransactionStatus(ctx, tx.ID, store.PaymentStatusPaid, "MOCK"); err != nil {
-				t.Fatalf("seed %d: %v", seed, err)
-			}
-			ids[i] = tx.ID
 		}
 		credited := false
-		var booked []store.Refund
-		var bookedAt []int
-		for step := 0; step <= len(series.refunds); step++ {
+		pending := map[string]bool{}
+		for _, in := range series.undos {
+			pending[in.Undo.ID] = true
+		}
+		check := func(step int) {
+			t.Helper()
+			if got, want := linesOfSeller(t, pg, seller), linesOfSeller(t, memory, seller); !slices.Equal(got, want) {
+				t.Fatalf("seed %d step %d: postgres %v, memory %v", seed, step, got, want)
+			}
+			found, err := reconcile.Money(orderMoney{view}, store.NewReconcileBooks(pool))(ctx, job.Period{From: time.Unix(0, 0), To: time.Unix(0, 0)},
+				[]job.Subject{{Rule: reconcile.RuleOrderPayment, ID: order}})
+			if err != nil {
+				t.Fatalf("seed %d step %d: %v", seed, step, err)
+			}
+			for _, d := range found {
+				_, undoID, _ := strings.Cut(d.ID, "/")
+				if pending[undoID] || (!credited && d.Rule == reconcile.RuleSettlementEntry) {
+					continue
+				}
+				t.Fatalf("seed %d step %d: %+v", seed, step, d)
+			}
+		}
+		book := func(in store.UndoAsked) store.UndoAnswer {
+			var answers [2]store.UndoAnswer
+			for i, s := range both {
+				a, err := s.settle.BookUndo(ctx, in)
+				if err != nil {
+					t.Fatalf("seed %d: %s: %v", seed, in.Undo.ID, err)
+				}
+				a.ChangedAt = time.Time{}
+				answers[i] = a
+			}
+			if answers[0] != answers[1] {
+				t.Fatalf("seed %d: %s: memory answers %+v, postgres %+v", seed, in.Undo.ID, answers[0], answers[1])
+			}
+			return answers[1]
+		}
+		versions := map[string]*orderv1.UndoMoney{}
+		for _, u := range view.Undos {
+			versions[u.UndoId] = u
+		}
+		answered := func(a store.UndoAnswer) {
+			versions[a.UndoID].BookingState, versions[a.UndoID].AnswerVersion = a.State, a.Version
+		}
+		for step := 0; step <= len(series.undos); step++ {
 			if step == series.creditAt {
 				for _, s := range both {
-					if _, err := s.settle.CreditSettlement(context.Background(), order, seller, withBreakdown(series.items, series.platform, 500)); err != nil {
+					var err error
+					if series.cash {
+						err = s.settle.CreditCodShare(ctx, store.CodSale{
+							OrderID: order, SellerID: seller, Cash: series.value - series.xu, Xu: series.xu, Voucher: series.platform,
+						})
+					} else {
+						_, err = s.settle.CreditSettlement(ctx, order, seller, withBreakdown(series.items, series.platform, 500))
+					}
+					if err != nil {
 						t.Fatalf("seed %d: credit: %v", seed, err)
 					}
 				}
 				credited = true
-			}
-			if step < len(series.refunds) {
-				var added [2]store.RefundResult
-				for i, s := range both {
-					req := series.refunds[step]
-					req.PaymentID, req.Key = ids[i], fmt.Sprintf("%s:%d", req.Key, seed)
-					res, err := s.settle.ApplyRefund(context.Background(), req)
-					if err != nil {
-						t.Fatalf("seed %d: %s: %v", seed, req.Key, err)
-					}
-					added[i] = res
+				if series.cash {
+					view.Status = orderv1.OrderStatus_ORDER_STATUS_COMPLETED
 				}
-				if added[1].Created {
-					booked = append(booked, added[1].Refund)
-					bookedAt = append(bookedAt, step)
-				}
-			}
-			got, want := entriesByRefund(t, pg, seller, ids[1]), entriesByRefund(t, memory, seller, ids[0])
-			if !slices.Equal(got, want) {
-				t.Fatalf("seed %d step %d: postgres %v, memory %v", seed, step, got, want)
-			}
-			if credited {
-				totals := totalsByType(t, pg, seller)
-				commission := -totals[store.LedgerTypeCommission]
-				var expected takenBack
-				for i, r := range booked {
-					expected.allGoods = expected.allGoods || (r.Undo != nil && r.Undo.AllGoods)
-					if r.Value() > 0 {
-						expected.add(series, commission, bookedAt[i], r)
+				for _, in := range series.undos {
+					if !pending[in.Undo.ID] {
+						answered(book(in))
 					}
 				}
-				if step == len(series.refunds) {
-					closedEarlier += expected.closedEarlier
+			}
+			if step < len(series.undos) {
+				i := series.booking[step]
+				in := series.undos[i]
+				if series.wrong[i] {
+					wrong := in
+					wrong.Invalid = true
+					if got := book(wrong); got.State != paymentv1.UndoBookingState_UNDO_BOOKING_STATE_REFUSED {
+						t.Fatalf("seed %d: a wrong %s was not refused: %+v", seed, in.Undo.ID, got)
+					}
+					check(step)
 				}
-				gotBack := map[string]int64{
-					"commission": totals[store.LedgerTypeCommissionReversal], "voucher": -totals[store.LedgerTypePlatformVoucherClawback],
+				answered(book(in))
+				delete(pending, in.Undo.ID)
+				if state := cashStateOf(series, i); state != orderv1.UndoMoneyState_UNDO_MONEY_STATE_UNSPECIFIED {
+					for _, s := range both {
+						if err := s.settle.MoveUndoCash(ctx, in.Undo.ID, state); err != nil {
+							t.Fatalf("seed %d: cash of %s: %v", seed, in.Undo.ID, err)
+						}
+					}
+					versions[in.Undo.ID].MoneyState = state
+					answered(book(in))
 				}
-				if wantBack := map[string]int64{"commission": expected.commission, "voucher": expected.voucher}; !maps.Equal(gotBack, wantBack) {
-					t.Fatalf("seed %d step %d: taken back %v, want %v", seed, step, gotBack, wantBack)
+				if series.again[i] {
+					answered(book(in))
 				}
 			}
+			check(step)
 		}
 	}
-	if closedEarlier == 0 {
-		t.Fatal("no series booked the undo that closed goods that vouchers paid before the one that completed the payment")
+}
+
+func cashStateOf(s agreementSeries, i int) orderv1.UndoMoneyState {
+	switch {
+	case s.cashDone[i]:
+		return orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_DONE
+	case s.cashGone[i]:
+		return orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_CLOSED
+	default:
+		return orderv1.UndoMoneyState_UNDO_MONEY_STATE_UNSPECIFIED
 	}
 }
