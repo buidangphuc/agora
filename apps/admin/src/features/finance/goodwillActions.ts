@@ -28,12 +28,18 @@ const INVALID = "Dữ liệu không hợp lệ; chưa hoàn tiền.";
 const ACCEPTED = "Đã chấp nhận hoàn tiền.";
 const BOOKED_LATER = "Khoản hoàn hiện ở đây khi hệ thống thanh toán ghi nhận.";
 
-function acceptedText(cash?: { returnId: string; money: number }) {
+function acceptedText(
+  seesReturns: boolean,
+  cash?: { returnId: string; money: number },
+) {
   if (!cash) return `${ACCEPTED} ${BOOKED_LATER}`;
   if (cash.money === 0) {
     return `${ACCEPTED} Người mua nhận lại bằng xu, không có tiền mặt phải trả.`;
   }
-  return `${ACCEPTED} Người bán cần trả ${formatPrice(cash.money)} tiền mặt cho người mua; theo dõi ở yêu cầu ${cash.returnId} trên trang đơn hàng.`;
+  const owed = `${ACCEPTED} Người bán cần trả ${formatPrice(cash.money)} tiền mặt cho người mua`;
+  return seesReturns
+    ? `${owed}; theo dõi ở yêu cầu ${cash.returnId} trên trang đơn hàng.`
+    : `${owed}.`;
 }
 
 type Failure = Exclude<
@@ -106,7 +112,10 @@ export async function createGoodwillRefundAction(
   };
   if (res.status === "ok") {
     reload();
-    return { ok: true, message: acceptedText(res.cash) };
+    return {
+      ok: true,
+      message: acceptedText(principal.scopes.includes("return.view"), res.cash),
+    };
   }
   if (res.status === "above_rest") {
     reload();

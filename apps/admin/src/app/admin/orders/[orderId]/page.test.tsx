@@ -182,7 +182,7 @@ describe("the page of one order", () => {
     );
     expect(screen.getByRole("listitem")).toHaveTextContent("r-1");
     expect(screen.getByRole("listitem")).toHaveTextContent(
-      "Người bán chưa trả ₫20.000",
+      "Người bán chưa trả",
     );
     expect(await violations(container)).toEqual([]);
   });

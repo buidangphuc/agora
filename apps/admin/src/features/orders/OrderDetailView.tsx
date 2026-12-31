@@ -24,6 +24,7 @@ import {
   getReturnReasonText,
   isCancelled,
   orderMoves,
+  staffCashText,
   takesGoodwillRefund,
 } from "./domain/orderRules";
 
@@ -218,12 +219,16 @@ export function OrderDetailView({
             </p>
           ) : (
             <ul className="space-y-1 text-sm">
-              {returns.map((r) => (
-                <li key={r.id}>
-                  {r.statusText} · {formatPrice(r.refundAmount)} ·{" "}
-                  {getReturnReasonText(r)}
-                </li>
-              ))}
+              {returns.map((r) => {
+                const cash = staffCashText(r.moneyState, r.cashPart);
+                return (
+                  <li key={r.id}>
+                    {r.id} · {r.statusText} · {formatPrice(r.refundAmount)} ·{" "}
+                    {getReturnReasonText(r)}
+                    {cash ? ` · ${cash}` : ""}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </>

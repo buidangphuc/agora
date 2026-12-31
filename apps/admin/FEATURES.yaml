@@ -4327,6 +4327,25 @@ features:
         - "apps/admin/src/features/orders/ReturnQueueView.test.tsx::names a goodwill refund and offers only its cash steps"
     notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: admin.order-staff-access.order-page-the-claim-of-a-goodwill-refund-is-followed
+    title: "Order page: The claim of a goodwill refund is followed"
+    persona: admin
+    priority: P2
+    summary: "Order page: The claim of a goodwill refund is followed (change goodwill-refund)"
+    entry_route: "/admin/payments"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member with `return.view` opens a cash order with a goodwill refund whose cash the seller owes"
+      - "Then its row names the claim id and says that the seller has not paid"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/orders/[orderId]/page.test.tsx::names the goodwill refunds and their sum"
+    notes: "goodwill-refund (order-staff-access): VERIFIED BY the test above; no e2e scenario."
+
   - id: admin.order-staff-access.order-page-a-goodwill-refund-of-a-cash-order
     title: "Order page: A goodwill refund of a cash order"
     persona: admin

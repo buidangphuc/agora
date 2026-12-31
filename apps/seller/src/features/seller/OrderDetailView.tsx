@@ -289,7 +289,7 @@ export function OrderDetailView({
       </div>
 
       <div className="min-w-0 space-y-6 lg:col-span-2 lg:col-start-1 lg:row-start-1">
-        {order.directRefundedAmount ? (
+        {order.paidAt && order.directRefundedAmount ? (
           <Alert
             type="warning"
             description={`Bạn hoặc Agora đã hoàn ${formatPrice(order.directRefundedAmount)} cho đơn này. Kiểm tra trước khi gửi hàng.`}
