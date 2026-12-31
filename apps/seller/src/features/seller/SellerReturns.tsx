@@ -6,6 +6,10 @@ import type { ActionResult } from "@/lib/action-result";
 import type { ViewOrderReturn } from "@/lib/gateway/orders";
 import type { ViewPaymentTransaction } from "@/lib/gateway/payment";
 import { ReturnStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
+import {
+  SELLER_CASH_TEXT,
+  getCashText,
+} from "@fe-platform/contract/views/orders";
 import { useAsyncAction } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
@@ -18,7 +22,7 @@ import {
   approveReturnAction,
   refundReturnAction,
   rejectReturnAction,
-  settleReturnOutsideAction,
+  reportCashPaidAction,
 } from "./actions";
 import {
   type ReturnAction,
@@ -33,34 +37,38 @@ const SUCCESS_TEXT: Record<ReturnAction, string> = {
   approve: "Đã duyệt yêu cầu trả hàng.",
   reject: "Đã từ chối yêu cầu trả hàng.",
   refund: "Đã gửi yêu cầu hoàn tiền.",
-  settle: "Đã ghi nhận hoàn tiền ngoài hệ thống.",
+  paid: "Đã ghi nhận bạn đã trả tiền mặt.",
 };
 
 const CONFIRM = {
   refund: {
+    testId: "return-refund-confirm",
     title: "Hoàn tiền cho yêu cầu này?",
     describe: (amount: string) =>
       `Hoàn ${amount} cho người mua. Số tiền thực tế được hoàn phụ thuộc vào khoản thanh toán còn lại.`,
     submit: "Xác nhận hoàn tiền",
   },
-  settle: {
-    title: "Ghi nhận đã hoàn tiền ngoài hệ thống?",
+  cashRefund: {
+    testId: "return-refund-confirm",
+    title: "Hoàn tiền cho yêu cầu này?",
     describe: (amount: string) =>
-      `Chỉ xác nhận khi bạn đã trả ${amount} cho người mua. Hệ thống không chuyển tiền cho đơn COD.`,
-    submit: "Xác nhận đã hoàn tiền",
+      `Bạn sẽ trả ${amount} tiền mặt cho người mua. Agora không chuyển khoản tiền này.`,
+    submit: "Xác nhận hoàn tiền",
+  },
+  paid: {
+    testId: "return-cash-paid-confirm",
+    title: "Báo đã trả tiền mặt?",
+    describe: (amount: string) =>
+      `Chỉ xác nhận khi bạn đã trả ${amount} cho người mua.`,
+    submit: "Xác nhận đã trả",
   },
 };
 
 /**
  * The seller's returns tab: each return with its status, the actions its status
- * allows, and what the payment actually applied. Every action goes through
- * `UpdateReturnStatus` only; the page is re-rendered from server data (the
- * actions revalidate it), so there is no local copy of a return to go stale.
+ * allows, and what the payment actually applied. The page is re-rendered from
+ * server data (the actions revalidate it), so there is no local copy of a return to go stale.
  */
-function amountToPay(ret: ViewOrderReturn): number {
-  return ret.cashPart > 0 ? ret.cashPart : ret.refundAmount;
-}
-
 export function SellerReturns({
   orderId,
   paidOnline,
@@ -78,10 +86,11 @@ export function SellerReturns({
   const { isRunning: pending, run } = useAsyncAction();
   const [busyId, setBusyId] = useState("");
   const [confirmId, setConfirmId] = useState("");
-  const [confirmAction, setConfirmAction] =
-    useState<keyof typeof CONFIRM>("refund");
+  const [confirmAction, setConfirmAction] = useState<"refund" | "paid">(
+    "refund",
+  );
 
-  function askConfirm(action: keyof typeof CONFIRM, id: string) {
+  function askConfirm(action: "refund" | "paid", id: string) {
     setConfirmAction(action);
     setConfirmId(id);
   }
@@ -96,7 +105,7 @@ export function SellerReturns({
       approve: approveReturnAction,
       reject: rejectReturnAction,
       refund: refundReturnAction,
-      settle: settleReturnOutsideAction,
+      paid: reportCashPaidAction,
     };
     const ran = await run(() => call[action](ret.id, orderId));
     if (!ran.ok) return;
@@ -111,7 +120,10 @@ export function SellerReturns({
   }
 
   const confirming = returns.find((r) => r.id === confirmId);
-  const confirm = CONFIRM[confirmAction];
+  const confirm =
+    CONFIRM[
+      confirmAction === "refund" && !paidOnline ? "cashRefund" : confirmAction
+    ];
 
   return (
     <div data-testid="seller-returns" className="space-y-4">
@@ -147,16 +159,17 @@ export function SellerReturns({
         <Empty description="Chưa có yêu cầu trả hàng" />
       ) : (
         returns.map((ret) => {
-          const actions = returnActions(
-            ret.status,
-            paidOnline,
-            ret.valuedAt !== "",
+          const actions = returnActions(ret.status, ret.moneyState);
+          const cashText = getCashText(
+            SELLER_CASH_TEXT,
+            ret.moneyState,
+            ret.cashPart,
           );
           const platformShare =
             paidOnline || ret.status === ReturnStatus.REJECTED
               ? 0
               : ret.xuPart + ret.voucherPart;
-          const state = refundState(ret, payment);
+          const state = refundState(ret, payment, paidOnline);
           const busy = busyId === ret.id && pending;
           return (
             <div
@@ -217,14 +230,24 @@ export function SellerReturns({
                   {refundStateText(state)}
                 </p>
               )}
+              {cashText !== "" && (
+                <p
+                  data-testid="return-cash-state"
+                  className="text-sm text-text-secondary"
+                >
+                  {cashText}
+                </p>
+              )}
               {ret.status === ReturnStatus.APPROVED &&
                 ret.autoRefundAt !== "" && (
                   <p
                     data-testid="return-auto-refund"
                     className="text-sm text-text-secondary"
                   >
-                    Nếu bạn không xử lý, hệ thống sẽ tự động hoàn tiền cho người
-                    mua vào {formatDateTime(ret.autoRefundAt)}.
+                    {paidOnline
+                      ? "Nếu bạn không xử lý, hệ thống sẽ tự động hoàn tiền cho người mua vào "
+                      : "Nếu bạn không xử lý, hệ thống sẽ tự chấp nhận hoàn vào "}
+                    {formatDateTime(ret.autoRefundAt)}.
                   </p>
                 )}
               {actions.length > 0 && (
@@ -248,13 +271,13 @@ export function SellerReturns({
                       Hoàn tiền
                     </Button>
                   )}
-                  {actions.includes("settle") && (
+                  {actions.includes("paid") && (
                     <Button
-                      data-testid="return-settle"
+                      data-testid="return-cash-paid"
                       disabled={pending}
-                      onClick={() => askConfirm("settle", ret.id)}
+                      onClick={() => askConfirm("paid", ret.id)}
                     >
-                      Đã hoàn tiền ngoài hệ thống
+                      Đã trả
                     </Button>
                   )}
                   {actions.includes("reject") && (
@@ -282,7 +305,11 @@ export function SellerReturns({
         title={confirm.title}
         description={
           confirming
-            ? confirm.describe(formatVnd(amountToPay(confirming)))
+            ? confirm.describe(
+                formatVnd(
+                  paidOnline ? confirming.refundAmount : confirming.cashPart,
+                ),
+              )
             : undefined
         }
         footer={
@@ -295,7 +322,7 @@ export function SellerReturns({
               Huỷ
             </Button>
             <Button
-              data-testid={`return-${confirmAction}-confirm`}
+              data-testid={confirm.testId}
               isLoading={pending}
               onClick={() => confirming && act(confirmAction, confirming)}
             >

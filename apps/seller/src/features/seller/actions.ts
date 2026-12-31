@@ -18,11 +18,15 @@ import {
   listMyListings,
   setFeaturedListings,
 } from "@/lib/gateway/listings";
-import { type ViewOrderReturn, updateReturnStatus } from "@/lib/gateway/orders";
+import {
+  type ViewOrderReturn,
+  decideReturn,
+  reportCashPaid,
+} from "@/lib/gateway/orders";
 import { requestPayout } from "@/lib/gateway/payment";
 import { errorReason } from "@fe-platform/contract/errors";
 import { ListingStatus } from "@fe-platform/contract/platform/listing/v1/listing_pb";
-import { ReturnStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { ReturnDecision } from "@fe-platform/contract/platform/order/v1/order_pb";
 import type { ViewShop } from "@fe-platform/contract/views/shops";
 
 import {
@@ -126,19 +130,19 @@ export async function requestPayoutAction(
 // ── Returns (RMA) ───────────────────────────────────────────────────────────
 
 /**
- * Move one return through `UpdateReturnStatus` and nothing else: for REFUNDED
- * the order service emits the fact and the payment applies it. The page is
- * revalidated on failure too, so it shows the status the gateway reports.
+ * Run one call on a return. The page is revalidated on failure too, so it shows
+ * the state the gateway reports.
  */
 async function moveReturn(
-  returnId: string,
   orderId: string,
-  status: ReturnStatus,
+  move: () => Promise<ViewOrderReturn>,
 ): Promise<ActionResult<ViewOrderReturn>> {
   try {
-    const ret = await updateReturnStatus(returnId, status);
-    return ok(ret);
+    return ok(await move());
   } catch (err: unknown) {
+    if (err instanceof ConnectError && err.code === Code.PermissionDenied) {
+      return fail("Bạn không có quyền thực hiện thao tác này.");
+    }
     return fail(sellerOrderError(err));
   } finally {
     revalidatePath(`/seller/orders/${orderId}`);
@@ -150,28 +154,34 @@ export async function approveReturnAction(
   returnId: string,
   orderId: string,
 ): Promise<ActionResult<ViewOrderReturn>> {
-  return moveReturn(returnId, orderId, ReturnStatus.APPROVED);
+  return moveReturn(orderId, () =>
+    decideReturn(returnId, ReturnDecision.APPROVE),
+  );
 }
 
 export async function rejectReturnAction(
   returnId: string,
   orderId: string,
 ): Promise<ActionResult<ViewOrderReturn>> {
-  return moveReturn(returnId, orderId, ReturnStatus.REJECTED);
+  return moveReturn(orderId, () =>
+    decideReturn(returnId, ReturnDecision.REJECT),
+  );
 }
 
 export async function refundReturnAction(
   returnId: string,
   orderId: string,
 ): Promise<ActionResult<ViewOrderReturn>> {
-  return moveReturn(returnId, orderId, ReturnStatus.REFUNDED);
+  return moveReturn(orderId, () =>
+    decideReturn(returnId, ReturnDecision.REFUND_NOW),
+  );
 }
 
-export async function settleReturnOutsideAction(
+export async function reportCashPaidAction(
   returnId: string,
   orderId: string,
 ): Promise<ActionResult<ViewOrderReturn>> {
-  return moveReturn(returnId, orderId, ReturnStatus.SETTLED_OUTSIDE);
+  return moveReturn(orderId, () => reportCashPaid(returnId));
 }
 
 // ── Plans ───────────────────────────────────────────────────────────────────

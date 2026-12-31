@@ -93,9 +93,7 @@ const names = () =>
   screen
     .queryAllByRole("button")
     .map((b) => b.textContent)
-    .filter((t) =>
-      ["Duyệt", "Từ chối", "Hoàn tiền", PAID].includes(t ?? ""),
-    );
+    .filter((t) => ["Duyệt", "Từ chối", "Hoàn tiền", PAID].includes(t ?? ""));
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -311,7 +309,10 @@ describe("SellerReturns refund state", () => {
 
   it("reads processing and says the payment is unavailable when it cannot be read", () => {
     renderReturns(
-      [ret(ReturnStatus.APPROVED), ret(ReturnStatus.REFUND_DECIDED, { id: "r2" })],
+      [
+        ret(ReturnStatus.APPROVED),
+        ret(ReturnStatus.REFUND_DECIDED, { id: "r2" }),
+      ],
       {
         payment: null,
       },
@@ -354,9 +355,12 @@ describe("SellerReturns refund state", () => {
   });
 
   it("says how much was refunded when the applied amount is lower", () => {
-    renderReturns([ret(ReturnStatus.REFUND_DECIDED, { refundAmount: 300000 })], {
-      payment: refundOf(100000, 300000),
-    });
+    renderReturns(
+      [ret(ReturnStatus.REFUND_DECIDED, { refundAmount: 300000 })],
+      {
+        payment: refundOf(100000, 300000),
+      },
+    );
     expect(screen.getByTestId("return-refund-state")).toHaveTextContent(
       "Chỉ hoàn được 100.000₫",
     );
