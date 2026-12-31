@@ -1,0 +1,233 @@
+## ADDED Requirements
+
+### Requirement: Deciding the refund of a return writes its undo in the same transaction
+
+The refund of a return SHALL be decided only from `APPROVED`, as a compare-and-set on that status that moves it to `REFUND_DECIDED`, except by a ruling (`order-dispute-refund`). For an order paid online the same transaction
+SHALL write the undo (`undo-record`), and `UndoDecided` and then `ReturnChanged` to `order.events` through `order`'s
+outbox, keyed by the order id. `UndoDecided` SHALL carry the stored `refund_amount` of the return as `asked_value` (never a client-supplied amount) and
+what goes back as `value`. Both event ids SHALL be stable per return.
+
+The refund of a return whose order was never paid online (the order has no paid time, e.g. cash on delivery) SHALL be decided in the same way
+and write the same events; its cash is followed by `cash-refund-claims`. Whether the order was paid online SHALL be read under the
+order row lock.
+
+A transition that is refused or lost to a concurrent transition SHALL write no fact. Concurrent refunds of one return SHALL leave exactly one winner, the others failing with
+`FAILED_PRECONDITION`. Only the order's seller, a member of staff with `return.decide`, a dispute ruled for the buyer and the lifecycle sweep, once the
+refund deadline of the return has passed, SHALL be able to decide it. `order` SHALL NOT call `payment` to refund.
+
+#### Scenario: Refunding an approved return emits one undo with the stored amount
+
+- **WHEN** a buyer's return of 200000 on a paid order of 500000 is approved by the seller and then moved to
+  `REFUND_DECIDED` by the seller through the gateway
+- **THEN** the return reads `REFUND_DECIDED`
+- **AND** `order.events` carries exactly one `UndoDecided` record for that return, keyed by the order id, with
+  `asked_value` and `value` 200000
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/return_cas_test.go` `TestADecidedReturnWritesOneUndoDecided_Postgres`
+
+#### Scenario: Refunding a pending return is refused and emits nothing
+
+- **WHEN** the seller moves a `PENDING` return straight to `REFUND_DECIDED`
+- **THEN** the call fails with `FAILED_PRECONDITION` and the return stays `PENDING`
+- **AND** `order.events` carries no `UndoDecided` record for it
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/return_refund_test.go` `TestReturnRefund_Handler`
+
+#### Scenario: Concurrent refunds of one return emit one fact
+
+- **WHEN** the seller sends eight concurrent `DecideReturn` calls moving one `APPROVED` return to `REFUND_DECIDED`
+- **THEN** exactly one succeeds and the others fail with `FAILED_PRECONDITION`
+- **AND** `order.events` carries exactly one `UndoDecided` record for that return
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/return_cas_test.go` `TestReturnRepoContract_Postgres`
+
+#### Scenario: Refunding a return on an order never paid online leaves the cash to the seller
+
+- **WHEN** a cash-on-delivery order handed over by its seller without an online payment has an `APPROVED` return of
+  200000, and the seller refunds it through the gateway
+- **THEN** the return reads `REFUND_DECIDED` with `money_state` SELLER_OWES
+- **AND** `order.events` carries one `UndoDecided` with the channel SELLER_CASH for it, and `order.events.payment-settlement.dlq` has no
+  record for it
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/return_refund_test.go` `TestARefundOfACashReturnLeavesTheCashToTheSeller`
+
+#### Scenario: The buyer cannot refund their own return
+
+- **WHEN** the buyer of an order moves its `APPROVED` return to `REFUND_DECIDED` through the gateway
+- **THEN** the call fails with permission denied (`PERMISSION_DENIED`), the return stays `APPROVED`, and no `UndoDecided` record is
+  written
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/return_refund_test.go` `TestReturnRefund_Handler`
+
+#### Scenario: Return endings: The way of paying decides the channel
+
+- **WHEN** the approved returns of an order paid online and of a cash-on-delivery order are decided through the store
+- **THEN** the first undo has the channel PROVIDER, the second the channel SELLER_CASH, and each one `UndoDecided` row
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/return_endings_test.go` `TestTheWayOfPayingDecidesTheChannel`
+
+### Requirement: payment refunds a return exactly once from its undo
+
+On the `UndoDecided` of a return with channel PROVIDER `payment` SHALL refund the order's payment by the decided value, as one refund
+with id `return:<return_id>`, source `RETURN` and reason `return_refunded`. That refund SHALL write the deduction for
+the credited seller exactly as `seller-refund-deduction` requires. This SHALL hold:
+
+- whichever of the return's refund and the order's credit is applied first;
+- when `payment` was unavailable at the time of the refund;
+- when the fact is redelivered or replayed (it then refunds and deducts nothing more);
+- when one order has several returns, which refund cumulatively.
+
+#### Scenario: An RMA refund refunds the buyer and deducts the seller
+
+- **WHEN** the seller of a credited paid order of 500000 approves and refunds the buyer's return of 200000 through the
+  gateway
+- **THEN** within the settle window the buyer's `GetPayment` reads `PARTIALLY_REFUNDED` with a refunded amount of
+  200000
+- **AND** it lists one refund with source `RETURN` whose source id is the return id
+- **AND** the seller has exactly one `REFUND_DEDUCTION` of -200000, referencing `return:<return_id>`
+
+#### Scenario: An RMA refund while payment is stopped is applied when it restarts
+
+- **WHEN** `payment` is stopped, the seller of a credited paid order of 500000 refunds an approved return of
+  200000 through the gateway, and `payment` is started again
+- **THEN** the return reads `REFUND_DECIDED` as soon as the call returns
+- **AND** after the restart, within the settle window, the payment reads `PARTIALLY_REFUNDED` with a refunded amount
+  of 200000, and the seller has exactly one `REFUND_DEDUCTION` of -200000 for the return
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/return_refund_test.go` `TestReturnRefund_Handler`; `contexts/payment/payment/internal/app/restart_test.go` `TestAReturnRefundedWhileTheServiceIsStoppedIsAppliedOnceAfterItStartsAgain`
+
+#### Scenario: A redelivered undo of a return does not refund again
+
+- **WHEN** a return's refund has been applied and its `UndoDecided` record is produced to `order.events` again,
+  byte for byte
+- **THEN** after a sentinel order of the same seller is credited, the payment still lists one refund for the return
+  and has the same refunded amount
+- **AND** the seller still has exactly one `REFUND_DEDUCTION` for the return
+- **VERIFIED BY**: `contexts/payment/payment/internal/settlement/return_test.go` `TestReturnUndo_RefundsOnceAndRedeliveryIsNoop`
+
+#### Scenario: Two returns on one order refund cumulatively
+
+- **WHEN** a credited paid order of 500000 has two returns, of 200000 and 300000, and the seller approves and refunds
+  the first and then the second
+- **THEN** after the first the payment reads `PARTIALLY_REFUNDED` with 200000 refunded
+- **AND** after the second it reads `REFUNDED` with 500000 refunded and two `RETURN` refunds
+- **AND** the seller has two `REFUND_DEDUCTION` entries, -200000 and -300000, each referencing its return
+- **VERIFIED BY**: `contexts/payment/payment/internal/settlement/return_test.go` `TestReturnUndo_TwoReturnsRefundCumulatively`
+
+#### Scenario: A return and the undo of the rest refund the payment once in total
+
+- **WHEN** the seller of a credited paid order of 500000 refunds an approved return of 200000, and the rest of
+  the order is then undone
+- **THEN** within the settle window the payment reads `REFUNDED` with a refunded amount of 500000
+- **AND** it lists exactly one `RETURN` refund and one refund of the rest, whose applied amounts sum to 500000
+- **AND** the seller's `REFUND_DEDUCTION` entries for the order sum to -500000
+- **VERIFIED BY**: `contexts/payment/payment/internal/settlement/return_test.go` `TestReturnUndo_ThenTheRestRefundsTheRemainder`
+
+### Requirement: The undo of a return that cannot be applied is parked
+
+`order` never decides a return with channel PROVIDER for an order that was not paid online, so this is a defensive fallback.
+An `UndoDecided` of a return that is well-formed but whose order has no `PAID`, `PARTIALLY_REFUNDED` or `REFUNDED` payment SHALL
+be parked on `order.events.payment-settlement.dlq` and write nothing. The same SHALL apply to one that lacks a return id or an order id. Later records SHALL still be applied.
+
+#### Scenario: The undo of a return for an order without a paid payment is dead-lettered
+
+- **WHEN** a well-formed `UndoDecided` record of a return for an order that has no paid payment is produced to `order.events`,
+  followed by a paid order
+- **THEN** the record appears on `order.events.payment-settlement.dlq` and no refund is written
+- **AND** the paid order's seller is credited once
+- **VERIFIED BY**: `contexts/payment/payment/internal/settlement/return_test.go` `TestReturnUndo_UnapplicableFactsAreDeadLettered`
+
+## MODIFIED Requirements
+
+### Requirement: The refund of a return is sent back through the provider
+
+The refund that `payment` applies for the undo of a return SHALL go back through the provider with the applied amount, once per return whatever the number of deliveries. A failed transfer SHALL NOT undo the return.
+
+#### Scenario: Provider refund: a return refund is sent once with the applied amount
+- **WHEN** the refund of 120000 for a return of an online order is delivered twice
+- **THEN** the provider receives one refund of 120000 under the id `return:<return id>`, and no second one fails or is sent
+- **VERIFIED BY**: `contexts/payment/payment/internal/payment/provider_refund_test.go` `TestARefundOfAnOnlinePaymentGoesBackThroughTheProvider`
+
+### Requirement: An approved return is decided by the system after the deadline
+
+Every write that moves a return to `APPROVED` (the seller, staff, the auto-approve pass) SHALL set
+its `auto_refund_at` to the time of that write plus `RETURN_AUTO_REFUND_AFTER`, however the order was paid. Every move out of `APPROVED` SHALL clear it.
+
+The lifecycle sweep SHALL decide the refund of every `APPROVED` return whose `auto_refund_at` is at or before now
+as the system, at most 100 per run, oldest deadline first, through the same write as a seller refund. That write
+commits the undo, its events and the sales reversal. The seller's balance SHALL NOT delay the refund. A return that
+another caller moved first SHALL be skipped, so one return is refunded at most once.
+
+`OrderReturn.auto_refund_at` SHALL be set on reads only while the return is `APPROVED`. No RPC
+SHALL give a caller the system actor.
+
+#### Scenario: Return endings: An approval stamps the refund deadline
+
+- **WHEN** a return of an online-paid order and one of a cash-on-delivery order move to `APPROVED`
+- **THEN** the `auto_refund_at` of each is the time of that approval plus `RETURN_AUTO_REFUND_AFTER`
+- **AND** a move to `REFUND_DECIDED` or `REJECTED` clears it
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/return_endings_test.go` `TestApprovalStampsTheAutoRefundDeadline`
+
+#### Scenario: Return endings: A cash return left alone is decided by the system
+
+- **WHEN** an approved return of 200000 of a cash-on-delivery order passes its `auto_refund_at` and the sweep runs
+- **THEN** the return reads `REFUND_DECIDED` with `money_state` SELLER_OWES, and one `UndoDecided` with the actor SYSTEM exists
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/auto_refund_test.go` `TestAutoRefundDecidesACashReturn`
+
+#### Scenario: Return endings: An approved online return left alone is refunded by the system
+
+- **WHEN** a return of 200000 on an online-paid order is `APPROVED`, nobody answers, its `auto_refund_at` passes and the sweep runs
+- **THEN** the return reads `REFUND_DECIDED` without `auto_refund_at`
+- **AND** the outbox holds exactly one `UndoDecided` for it with the value 200000
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/auto_refund_test.go` `TestSweepLifecycleRefundsAnApprovedOnlineReturnPastItsDeadline`, `contexts/ordering/order/internal/app/wiring_test.go` `TestRunSweepRefundsAnApprovedReturnLeftPastTheDeadline`
+
+#### Scenario: Return endings: An approved return inside its deadline is not refunded
+
+- **WHEN** the sweep runs while the `auto_refund_at` of an `APPROVED` return is in the future
+- **THEN** the return stays `APPROVED` and no `UndoDecided` exists for it
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/auto_refund_test.go` `TestAutoRefundBeforeDeadlineNoOp`
+
+#### Scenario: Return endings: Concurrent sweeps and seller answers leave one ending
+
+- **WHEN** eight sweeps, a seller refund and a seller rejection reach one `APPROVED` return past its deadline at the same time
+- **THEN** exactly one of them moves the return and no sweep fails
+- **AND** exactly one `UndoDecided` row exists when the return ends `REFUND_DECIDED`, and none when it ends `REJECTED`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/auto_refund_test.go` `TestAutoRefundRacesLeaveOneEnding`
+
+#### Scenario: Return endings: The refund pass handles at most one batch per run
+
+- **WHEN** 101 `APPROVED` returns are past their deadline and the sweep runs twice
+- **THEN** the first run refunds 100 of them, oldest deadline first, and the second refunds the last one
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/auto_refund_test.go` `TestAutoRefundBatchBound`
+
+#### Scenario: Return endings: The refund deadline is readable only while it applies
+
+- **WHEN** the buyer and the seller read an `APPROVED` return of an online-paid order, then the same return once it is `REFUND_DECIDED`, and an `APPROVED` return of a cash-on-delivery order
+- **THEN** the first and the last read carry `auto_refund_at`, the second does not
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/return_endings_test.go` `TestAutoRefundDateOnTheWire`
+
+#### Scenario: Return endings: A silent seller's approved return reaches the buyer's payment
+
+- **WHEN** a buyer returns part of a paid order, the seller approves and does nothing, and the refund deadline passes
+- **THEN** within the settle window the payment lists one `RETURN` refund of the return amount
+- **AND** the seller has one `REFUND_DEDUCTION` for the return and the buyer has one refund notification
+- **VERIFIED BY**: `contexts/ordering/order/internal/app/wiring_test.go` `TestRunSweepRefundsAnApprovedReturnLeftPastTheDeadline`; `contexts/payment/payment/internal/settlement/return_test.go` `TestReturnUndo_RefundsOnceAndRedeliveryIsNoop`; `contexts/messaging/notification/internal/events/order_test.go` `TestADecidedReturnNamesWhatGoesBack`; `contexts/messaging/notification/internal/events/scenarios_test.go` `TestRedeliveredEventNotifiesOnce_Postgres`
+
+#### Scenario: Return endings: Nobody can ask for the decision of the system
+
+- **WHEN** the buyer of an approved return calls `DecideReturn` before its deadline
+- **THEN** the call fails with permission denied (`PERMISSION_DENIED`) and the return stays `APPROVED` with its `auto_refund_at`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/decide_return_test.go` `TestOnlyTheSellerAndStaffDecideAReturn`
+
+## REMOVED Requirements
+
+### Requirement: Deciding the refund of a return writes its fact in the same transaction
+
+**Reason**: `ReturnRefunded` is gone; the undo is the fact.
+
+**Migration**: "Deciding the refund of a return writes its undo in the same transaction" of this capability.
+
+### Requirement: payment refunds a return exactly once from its fact
+
+**Reason**: `ReturnRefunded` is gone.
+
+**Migration**: "payment refunds a return exactly once from its undo" of this capability.
+
+### Requirement: A ReturnRefunded that cannot be applied is parked
+
+**Reason**: `ReturnRefunded` is gone.
+
+**Migration**: "The undo of a return that cannot be applied is parked" of this capability.
