@@ -7,7 +7,7 @@ import { OrderDetailView } from "./OrderDetailView";
 import { SellerOrdersTable } from "./SellerOrdersTable";
 
 vi.mock("@/features/order/actions", () => ({
-  updateOrderStatusAction: vi.fn(),
+  shipOrderAction: vi.fn(),
 }));
 vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => ({ success: vi.fn(), error: vi.fn() }),
@@ -105,12 +105,7 @@ describe("[Order lifecycle: seller orders show the ship-by deadline] list", () =
 describe("[Order lifecycle: seller orders show the ship-by deadline] detail", () => {
   const detail = (o: ViewOrder) =>
     render(
-      <OrderDetailView
-        order={o}
-        shipment={null}
-        tab="items"
-        tabHref={(t) => `?tab=${t}`}
-      />,
+      <OrderDetailView order={o} tab="items" tabHref={(t) => `?tab=${t}`} />,
     );
 
   it("ship-by shown with overdue tag on the detail", () => {

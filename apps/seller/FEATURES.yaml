@@ -477,15 +477,15 @@ features:
     preconditions:
       login: seller
     acceptance:
-      - "When the seller confirms \"Bàn giao vận chuyển\" on a paid order"
+      - "When the seller confirms \"Giao cho Chuồn Chuồn\" on a paid order"
       - "Then the confirm button is pending then disabled, a success toast appears, and the status `Tag` and `Stepper` show Shipped after revalidation"
     tags: [seller]
     status: not-testable
     tests:
       unit:
         - "apps/seller/src/features/seller/ShipOrderButton.test.tsx::ships directly, pending then success toast, without inventing a tracking number"
-        - "apps/seller/src/features/seller/ShipOrderButton.test.tsx::confirms with the optional tracking number, then closes with a toast"
-        - "contexts/ordering/order/internal/order/shipment_guard_test.go::TestUpdateOrderStatusShippedStoresTheGivenTrackingCode"
+        - "apps/seller/src/features/seller/ShipOrderButton.test.tsx::confirms, then closes with a toast"
+        - "contexts/ordering/order/internal/order/shipment_guard_test.go::TestEveryHandOverMakesOneCode"
       contract:
         - "contexts/ordering/order/internal/rpc/order_test.go::TestOrderHandler_UpdateOrderStatus_Authz"
     notes: "VERIFIED BY the tests above; no e2e scenario."
@@ -500,7 +500,7 @@ features:
     preconditions:
       login: seller
     acceptance:
-      - "When `updateOrderStatusAction` returns `{ ok: false, error }`"
+      - "When `shipOrderAction` returns `{ ok: false, error }`"
       - "Then an error toast and an `Alert` with the error are shown and the order status is unchanged"
     tags: [seller]
     status: not-testable
@@ -508,6 +508,108 @@ features:
       unit:
         - "apps/seller/src/features/seller/ShipOrderButton.test.tsx::a failure keeps the Modal open with an Alert and toast"
         - "contexts/ordering/order/internal/order/transitions_test.go::TestUpdateOrderStatus_EveryPairForTheSeller"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uisl.the-hand-over-asks-for-no-code
+    title: "The hand-over asks for no code"
+    persona: seller
+    priority: P2
+    summary: "Change parcel-in-the-apps."
+    entry_route: "/seller/orders/{id}"
+    services: [seller]
+    acceptance:
+      - "When the seller hands an order over, from a row or from the order page"
+      - "Then no field asks for a code and the toast names the code that was made"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/ShipOrderButton.test.tsx::asks for no code and shows the one that was made"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uisl.the-parcel-tab-is-loaded-awaited-or-unavailable
+    title: "The parcel tab is loaded, awaited or unavailable"
+    persona: seller
+    priority: P2
+    summary: "Change parcel-in-the-apps."
+    entry_route: "/seller/orders/{id}"
+    services: [seller]
+    acceptance:
+      - "When the shipment tab is opened for a shipped order with a parcel, without one, and while logistics is down"
+      - "Then it shows the parcel and its steps, then the waiting state, then the unavailable state beside the order"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/orders/(list)/orders.test.tsx::the parcel tab: loaded, awaited, unavailable"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uisl.the-parcel-is-read-only-in-its-tab
+    title: "The parcel is read only in its tab"
+    persona: seller
+    priority: P2
+    summary: "Change parcel-in-the-apps."
+    entry_route: "/seller/orders/{id}"
+    services: [seller]
+    acceptance:
+      - "When the order page is opened on the items or returns tab, or for an order without a tracking number"
+      - "Then GetTracking is not called"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/orders/[id]/page.test.tsx::reads the parcel only in its tab"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uisl.a-cash-order-on-the-road-is-not-paid
+    title: "A cash order on the road is not paid"
+    persona: seller
+    priority: P2
+    summary: "Change parcel-in-the-apps."
+    entry_route: "/seller/orders/{id}"
+    services: [seller]
+    acceptance:
+      - "When a seller opens a shipped cash order that is not delivered"
+      - "Then Đang giao hàng is the current step and Đã thanh toán is not reached"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/domain/fulfilment.test.ts::a cash order on the road is not paid"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uisl.a-delivered-order-reads-da-giao
+    title: "A delivered order reads Đã giao"
+    persona: seller
+    priority: P2
+    summary: "Change parcel-in-the-apps."
+    entry_route: "/seller/orders/{id}"
+    services: [seller]
+    acceptance:
+      - "When a shipped order has a delivery time"
+      - "Then its status reads Đã giao and it is not yet Đã hoàn thành"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerOrdersTable.test.tsx::a delivered order reads Đã giao"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uisl.a-lost-parcel-does-not-say-that-stock-went-back
+    title: "A lost parcel does not say that stock went back"
+    persona: seller
+    priority: P2
+    summary: "Change parcel-in-the-apps."
+    entry_route: "/seller/orders/{id}"
+    services: [seller]
+    acceptance:
+      - "When a seller opens an order that was cancelled because its parcel was lost"
+      - "Then the page says that the stock was not added back"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/OrderDetailView.test.tsx::a lost parcel does not say that stock went back"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.unknown-order-is-a-not-found-state
@@ -1575,7 +1677,7 @@ features:
     persona: seller
     priority: P1
     summary: >-
-      /seller/orders/[id] is a server Advanced Profile on getOrder and getShipmentTracking, with a ship
+      /seller/orders/[id] is a server Advanced Profile on getOrder with the parcel tab on GetTracking, with a ship
       confirm Modal, a print stylesheet and a not-found state for unknown or foreign orders.
     entry_route: "/seller/orders/{id}"
     related_routes: [/seller/orders]
@@ -1586,11 +1688,11 @@ features:
     ui:
       key_elements:
         packing_slip: "testid:packing-slip"
-        ship_button: "role:button=Bàn giao vận chuyển"
+        ship_button: "role:button=Giao cho Chuồn Chuồn"
     acceptance:
       - Given a seller opens /seller/orders/<id> for one of their orders, then the recipient, items and totals match that order and no hard-coded sample buyer or product appears
-      - Given the seller confirms "Bàn giao vận chuyển" on a paid order, then the confirm button is pending then disabled, a success toast appears and the status Tag and Stepper show Shipped after revalidation
-      - Given updateOrderStatusAction returns an error, then an error toast and an Alert with the error are shown and the order status is unchanged
+      - Given the seller confirms "Giao cho Chuồn Chuồn" on a paid order, then the confirm button is pending then disabled, a success toast appears and the status Tag and Stepper show Shipped after revalidation
+      - Given shipOrderAction returns an error, then an error toast and an Alert with the error are shown and the order status is unchanged
       - Given a seller opens /seller/orders/does-not-exist, then the seller not-found Result links to /seller/orders
       - Given the seller activates "In phiếu", then the print stylesheet hides the sidebar, header actions and toasts and prints the packing slip only
     tags: [seller, order]
@@ -6099,19 +6201,19 @@ features:
     status: not-testable
     notes: "VERIFIED BY `apps/seller/src/features/seller/domain/bulkShip.test.ts` `selection stops at 50`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
 
-  - id: seller-bulk-ship.three-paid-orders-ship-with-tracking-numbers
-    title: "Bulk ship: three paid orders ship with tracking numbers"
+  - id: seller-bulk-ship.three-paid-orders-ship
+    title: "Bulk ship: three paid orders ship"
     persona: seller
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders
     services: [seller, gateway, order]
     acceptance:
-      - "When the seller selects 3 PAID orders, types tracking numbers \"T1\" and \"T2\" for the first two and leaves the third empty, and confirms"
-      - "Then `UpdateOrderStatus` is called 3 times with status SHIPPED and tracking \"T1\", \"T2\" and \"\" and the result list shows 3 successes"
+      - "When the seller selects 3 PAID orders and confirms"
+      - "Then `UpdateOrderStatus` is called 3 times with status SHIPPED and no tracking number and the result list shows 3 successes"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY `apps/seller/src/features/order/actions.test.ts` `bulk ship sends status and tracking per order`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
+    notes: "VERIFIED BY `apps/seller/src/features/order/actions.test.ts` `ships each order without a code`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
 
   - id: seller-bulk-ship.one-order-cancelled-meanwhile-fails-only-its-row
     title: "Bulk ship: one order cancelled meanwhile fails only its row"
@@ -6345,8 +6447,8 @@ features:
     entry_route: /seller/orders
     services: [seller, gateway, order]
     acceptance:
-      - "When a seller with 3 PAID orders selects all three on `/seller/orders`, enters a tracking number for one and confirms"
-      - "Then the result list shows 3 successes and the three orders show status \"Đang giao hàng\" on the list, the one tracking number on its detail page"
+      - "When a seller with 3 PAID orders selects all three on `/seller/orders` and confirms without typing a code"
+      - "Then the result list shows 3 successes and the three orders show status \"Đang giao hàng\" on the list, each with a tracking number on its detail page"
     tags: [seller]
     status: automated
     covered_by: "frontend/seller_bulk_ship.feature::Bulk ship: a seller ships several paid orders in the browser"
@@ -7468,19 +7570,33 @@ features:
     status: not-testable
     notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `packages/web/gateway-server/src/client-context.test.ts` `ambient client IP omits invalid or short chains`"
 
-  - id: seller-bulk-ship.a-tracking-number-already-in-use-fails-only-its-row
-    title: "Bulk ship: a tracking number already in use fails only its row"
+  - id: seller-bulk-ship.the-dialog-lists-the-orders-and-has-no-field
+    title: "Bulk ship: the dialog lists the orders and has no field"
+    persona: seller
+    priority: P2
+    summary: "Change parcel-in-the-apps."
+    entry_route: /seller/orders
+    services: [seller]
+    acceptance:
+      - "When the seller opens \"Gửi hàng loạt\" with an order selected"
+      - "Then the dialog lists the order with its recipient and has no field"
+    tags: [unit]
+    status: not-testable
+    notes: "VERIFIED BY `apps/seller/src/features/seller/BulkShipModal.test.tsx` `lists the chosen orders and has no field`. Asserts component internals that no browser response exposes."
+
+  - id: seller-bulk-ship.an-order-without-a-known-shop-says-what-to-do
+    title: "Bulk ship: an order without a known shop says what to do"
     persona: seller
     priority: P1
-    summary: "Unit-verified scenario of change order-shipment-and-partial-refund."
+    summary: "Change parcel-in-the-apps."
     entry_route: /seller/orders
     services: [seller, gateway, order]
     acceptance:
-      - "When `UpdateOrderStatus` answers ALREADY_EXISTS for one order of a batch"
-      - "Then that row shows \"Mã vận đơn đã được dùng cho đơn khác\" and the other orders are shipped"
+      - "When `UpdateOrderStatus` answers FAILED_PRECONDITION with the reason `SHIP_FROM_UNKNOWN` for an order"
+      - "Then that row tells the seller to contact Agora"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY `apps/seller/src/features/order/actions.test.ts` `duplicate tracking number is explained per row`. Asserts the per-row result of a refused call."
+    notes: "VERIFIED BY `apps/seller/src/features/order/actions.test.ts` `a row whose shop is not known says what to do`. Asserts the per-row result of a refused call."
 
   - id: seller.xu-settlement.xus-12-the-seller-sees-the-order-value-and-both-parts
     title: "XUS-12 The seller sees the order value and both parts"

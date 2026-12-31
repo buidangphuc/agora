@@ -1,22 +1,25 @@
 import "server-only";
 
+import { Code, ConnectError } from "@connectrpc/connect";
+
 import {
   type ViewOrder,
   type ViewOrderReturn,
-  type ViewShipment,
   mapOrder,
   mapReturn,
-  mapShipment,
 } from "@fe-platform/contract/views/orders";
+import {
+  type ViewTracking,
+  mapTracking,
+} from "@fe-platform/contract/views/parcels";
 export {
   type ViewOrder,
   type ViewOrderItem,
   type ViewOrderReturn,
-  type ViewShipment,
-  type ViewShipmentCheckpoint,
   getReturnStatusText,
 } from "@fe-platform/contract/views/orders";
 
+import { ParcelDirection } from "@fe-platform/contract/platform/logistics/v1/logistics_pb";
 import {
   OrderStatus,
   type ReturnDecision,
@@ -87,34 +90,37 @@ export async function listSellerOrdersPage(
   };
 }
 
-export async function updateOrderStatus(
-  id: string,
-  status: OrderStatus,
-  trackingNumber?: string,
-): Promise<ViewOrder> {
+export async function shipOrder(id: string): Promise<ViewOrder> {
   const res = await gateway().order.updateOrderStatus({
     id,
-    status,
-    trackingNumber: trackingNumber ?? "",
+    status: OrderStatus.SHIPPED,
   });
   if (!res.order) throw new Error("update order status failed");
   return mapOrder(res.order);
 }
 
 // ---------------------------------------------------------------------------
-// Post-purchase: shipment tracking timeline + saga steps
+// Post-purchase: parcel tracking + saga steps
 // ---------------------------------------------------------------------------
 
-/** Fetch the shipment (carrier + checkpoints) for an order's tracking timeline.
- * Returns null when no shipment exists yet or the call fails. */
-export async function getShipmentTracking(
-  orderId: string,
-): Promise<ViewShipment | null> {
+export type TrackingResult =
+  | { status: "ok"; parcel: ViewTracking }
+  | { status: "waiting" }
+  | { status: "unavailable" };
+
+export async function getTracking(orderId: string): Promise<TrackingResult> {
   try {
-    const res = await gateway().order.getShipmentTracking({ orderId });
-    return res.shipment ? mapShipment(res.shipment) : null;
-  } catch {
-    return null;
+    const res = await gateway().logistics.getTracking({
+      by: { case: "orderId", value: orderId },
+    });
+    const parcel = mapTracking(res).find(
+      (p) => p.direction === ParcelDirection.TO_BUYER,
+    );
+    return parcel ? { status: "ok", parcel } : { status: "waiting" };
+  } catch (err) {
+    return ConnectError.from(err).code === Code.NotFound
+      ? { status: "waiting" }
+      : { status: "unavailable" };
   }
 }
 

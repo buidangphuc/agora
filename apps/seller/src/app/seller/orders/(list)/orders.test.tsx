@@ -5,11 +5,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   getOrder,
-  getShipmentTracking,
+  getTracking,
   listSellerOrders,
   listSellerOrdersPage,
 } from "@/lib/gateway/orders";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
+import {
+  ParcelDirection,
+  ParcelReason,
+  ParcelState,
+} from "@fe-platform/contract/platform/logistics/v1/logistics_pb";
 import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import SellerOrderDetailLoading from "../[id]/loading";
@@ -31,10 +36,10 @@ vi.mock("@/lib/gateway/orders", () => ({
   listSellerOrders: vi.fn(),
   listSellerOrdersPage: vi.fn(),
   getOrder: vi.fn(),
-  getShipmentTracking: vi.fn(),
+  getTracking: vi.fn(),
 }));
 vi.mock("@/features/order/actions", () => ({
-  updateOrderStatusAction: vi.fn(),
+  shipOrderAction: vi.fn(),
   bulkShipOrdersAction: vi.fn(),
 }));
 
@@ -90,7 +95,7 @@ beforeEach(() => {
     scopes: ["listing.write"],
   });
   vi.mocked(hasScope).mockReturnValue(true);
-  vi.mocked(getShipmentTracking).mockResolvedValue(null);
+  vi.mocked(getTracking).mockResolvedValue({ status: "waiting" });
 });
 
 async function renderList(searchParams: Record<string, string> = {}) {
@@ -419,12 +424,15 @@ describe("/seller/orders/[id]", () => {
     // Nothing from the old hard-coded sample order.
     expect(screen.queryByText(/iPhone 15 Pro Max/)).toBeNull();
     expect(screen.queryByText(/Nguyễn Văn An/)).toBeNull();
-    expect(screen.queryByText(/SPX-VN-88492019/)).toBeNull();
+    expect(screen.queryByText(/VN-88492019/)).toBeNull();
   });
 
   it("marks the current Stepper step", async () => {
     vi.mocked(getOrder).mockResolvedValue(
-      order("o1", OrderStatus.PAID) as never,
+      order("o1", OrderStatus.PAID, {
+        paymentMethod: PaymentMethod.MOCK_MOMO,
+        paidAt: "01/10/2026",
+      }) as never,
     );
     await renderDetail();
     const steps = screen.getByRole("navigation", { name: "Progress" });
@@ -435,13 +443,13 @@ describe("/seller/orders/[id]", () => {
     expect(current[0]).toHaveTextContent("Đã thanh toán");
   });
 
-  it("offers Bàn giao vận chuyển only while shippable", async () => {
+  it("offers Giao cho Chuồn Chuồn only while shippable", async () => {
     vi.mocked(getOrder).mockResolvedValue(
       order("o1", OrderStatus.PAID) as never,
     );
     await renderDetail();
     expect(
-      screen.getByRole("button", { name: "Bàn giao vận chuyển" }),
+      screen.getByRole("button", { name: "Giao cho Chuồn Chuồn" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "In phiếu" }),
@@ -453,26 +461,64 @@ describe("/seller/orders/[id]", () => {
     );
     await renderDetail();
     expect(
-      screen.queryByRole("button", { name: "Bàn giao vận chuyển" }),
+      screen.queryByRole("button", { name: "Giao cho Chuồn Chuồn" }),
     ).toBeNull();
   });
 
-  it("the shipment tab shows a Timeline of checkpoints", async () => {
-    vi.mocked(getOrder).mockResolvedValue(
-      order("o1", OrderStatus.SHIPPED) as never,
-    );
-    vi.mocked(getShipmentTracking).mockResolvedValue({
-      id: "s1",
-      carrier: "SPX",
-      trackingCode: "TRK9",
-      statusText: "Đang vận chuyển",
-      checkpoints: [
-        { timestamp: "02/10", location: "Hà Nội", description: "Đã lấy hàng" },
-      ],
-    } as never);
+  it("the parcel tab: loaded, awaited, unavailable", async () => {
+    const shipped = order("o1", OrderStatus.SHIPPED, {
+      trackingNumber: "CC9",
+    });
+    vi.mocked(getOrder).mockResolvedValue(shipped as never);
+    vi.mocked(getTracking).mockResolvedValue({
+      status: "ok",
+      parcel: {
+        code: "CC9",
+        direction: ParcelDirection.TO_BUYER,
+        state: ParcelState.DELIVERY_FAILED,
+        attempts: 1,
+        promisedAt: "",
+        deliveredAt: "",
+        steps: [
+          {
+            state: ParcelState.PICKED_UP,
+            reason: ParcelReason.UNSPECIFIED,
+            occurredAt: "2026-10-02T03:00:00.000Z",
+          },
+          {
+            state: ParcelState.DELIVERY_FAILED,
+            reason: ParcelReason.NO_ANSWER,
+            occurredAt: "2026-10-03T03:00:00.000Z",
+          },
+        ],
+      },
+    });
     await renderDetail("o1", { tab: "shipment" });
+    expect(screen.getByText("Chuồn Chuồn")).toBeInTheDocument();
     expect(screen.getByText("Đã lấy hàng")).toBeInTheDocument();
-    expect(screen.getByText("TRK9")).toBeInTheDocument();
+    expect(screen.getAllByText("Giao không thành công")).toHaveLength(2);
+    expect(screen.getByText("Không liên lạc được")).toBeInTheDocument();
+    expect(screen.queryByText("Không xác định")).toBeNull();
+
+    document.body.innerHTML = "";
+    vi.mocked(getTracking).mockResolvedValue({ status: "waiting" });
+    await renderDetail("o1", { tab: "shipment" });
+    expect(screen.getByText("Đang chờ tạo kiện")).toBeInTheDocument();
+
+    document.body.innerHTML = "";
+    vi.mocked(getTracking).mockResolvedValue({ status: "unavailable" });
+    await renderDetail("o1", { tab: "shipment" });
+    expect(screen.getByText("Chưa tải được hành trình")).toBeInTheDocument();
+    expect(screen.getByText("Khách o1")).toBeInTheDocument();
+
+    document.body.innerHTML = "";
+    vi.mocked(getOrder).mockResolvedValue(
+      order("o1", OrderStatus.PAID) as never,
+    );
+    await renderDetail("o1", { tab: "shipment" });
+    expect(
+      screen.getByText("Chưa có thông tin vận chuyển"),
+    ).toBeInTheDocument();
   });
 
   it("falls back to the seller's order list when getOrder is refused", async () => {

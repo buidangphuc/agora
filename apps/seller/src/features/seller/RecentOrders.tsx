@@ -1,4 +1,5 @@
 import type { ViewOrder } from "@/lib/gateway/orders";
+import { orderStateText } from "@fe-platform/contract/views/orders";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import {
   Card,
@@ -37,7 +38,9 @@ const columns: TableColumn<ViewOrder>[] = [
   {
     key: "status",
     title: "Trạng thái",
-    render: (o) => <OrderStatusTag status={o.status} text={o.statusText} />,
+    render: (o) => (
+      <OrderStatusTag status={o.status} text={orderStateText(o)} />
+    ),
   },
   { key: "createdAt", title: "Ngày đặt", dataIndex: "createdAt" },
 ];

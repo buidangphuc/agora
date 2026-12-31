@@ -73,12 +73,7 @@ export default async function PrintOrdersPage(props: {
       )}
       {orders.map((order) => (
         <div key={order.id} style={{ breakAfter: "page" }}>
-          <OrderDetailView
-            order={order}
-            shipment={null}
-            tab="items"
-            tabHref={() => "#"}
-          />
+          <OrderDetailView order={order} tab="items" tabHref={() => "#"} />
         </div>
       ))}
     </>

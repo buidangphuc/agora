@@ -1,5 +1,5 @@
 import { formatPrice } from "@/components/ui/format";
-import { getShipmentTracking, listOrderReturns } from "@/lib/gateway/orders";
+import { getTracking, listOrderReturns } from "@/lib/gateway/orders";
 import { getOrderSettlement } from "@/lib/gateway/payment";
 import { getPrincipal } from "@/lib/gateway/session";
 import {
@@ -23,7 +23,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/lib/gateway/session", () => ({ getPrincipal: vi.fn() }));
 vi.mock("@/lib/gateway/orders", () => ({
-  getShipmentTracking: vi.fn(),
+  getTracking: vi.fn(),
   listOrderReturns: vi.fn(),
 }));
 vi.mock("@/lib/gateway/payment", () => ({
@@ -94,7 +94,7 @@ describe("Order lifecycle: only the buyer view offers the receipt button", () =>
       id: "seller-1",
       scopes: [],
     } as never);
-    vi.mocked(getShipmentTracking).mockResolvedValue(null as never);
+    vi.mocked(getTracking).mockResolvedValue({ status: "waiting" });
   });
 
   it("seller view has no receipt button", async () => {
@@ -119,7 +119,7 @@ describe("Order lifecycle: only the buyer view offers the receipt button", () =>
       params: Promise.resolve({ id: "o1234567-aaaa" }),
     });
     expect(notFound).toHaveBeenCalled();
-    expect(getShipmentTracking).not.toHaveBeenCalled();
+    expect(getTracking).not.toHaveBeenCalled();
   });
 });
 
@@ -130,7 +130,7 @@ describe("Order page settlement card", () => {
       id: "seller-1",
       scopes: [],
     } as never);
-    vi.mocked(getShipmentTracking).mockResolvedValue(null as never);
+    vi.mocked(getTracking).mockResolvedValue({ status: "waiting" });
   });
 
   it("renders the settlement breakdown for the owning seller", async () => {
@@ -191,7 +191,7 @@ describe("Order page returns tab", () => {
       id: "seller-1",
       scopes: [],
     } as never);
-    vi.mocked(getShipmentTracking).mockResolvedValue(null as never);
+    vi.mocked(getTracking).mockResolvedValue({ status: "waiting" });
   });
 
   it("offers to refund an approved COD return", async () => {
@@ -222,5 +222,33 @@ describe("Order page returns tab", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Từ chối" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Đã trả" })).toBeNull();
+  });
+});
+
+describe("Order page parcel", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getPrincipal).mockReturnValue({
+      id: "seller-1",
+      scopes: [],
+    } as never);
+    vi.mocked(getTracking).mockResolvedValue({ status: "waiting" });
+    vi.mocked(listOrderReturns).mockResolvedValue([]);
+  });
+
+  it("reads the parcel only in its tab", async () => {
+    vi.mocked(loadSellerOrder).mockResolvedValue(shippedOrder() as never);
+    (await renderPage()).unmount();
+    (await renderPage("returns")).unmount();
+    expect(getTracking).not.toHaveBeenCalled();
+    (await renderPage("shipment")).unmount();
+    expect(getTracking).toHaveBeenCalledWith("o1234567-aaaa");
+
+    vi.mocked(getTracking).mockClear();
+    vi.mocked(loadSellerOrder).mockResolvedValue(
+      shippedOrder({ trackingNumber: "" }) as never,
+    );
+    await renderPage("shipment");
+    expect(getTracking).not.toHaveBeenCalled();
   });
 });

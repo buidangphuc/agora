@@ -1,4 +1,7 @@
-import { orderErrorMessage } from "@fe-platform/contract/order-errors";
+import {
+  orderErrorMessage,
+  orderErrorReason,
+} from "@fe-platform/contract/order-errors";
 
 const SELLER_REFUSALS: ReadonlyMap<string, string> = new Map([
   [
@@ -21,4 +24,11 @@ const SELLER_REFUSALS: ReadonlyMap<string, string> = new Map([
 
 export function sellerOrderError(err: unknown): string {
   return orderErrorMessage(err, SELLER_REFUSALS);
+}
+
+export function sellerShipRefusal(err: unknown): string | undefined {
+  const reason = orderErrorReason(err);
+  return reason === "ORDER_STATUS_NOT_ALLOWED"
+    ? undefined
+    : SELLER_REFUSALS.get(reason);
 }

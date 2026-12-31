@@ -1,11 +1,10 @@
-import { updateOrderStatusAction } from "@/features/order/actions";
-import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { shipOrderAction } from "@/features/order/actions";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ShipOrderButton } from "./ShipOrderButton";
 
 vi.mock("@/features/order/actions", () => ({
-  updateOrderStatusAction: vi.fn(),
+  shipOrderAction: vi.fn(),
 }));
 const toastSuccess = vi.fn();
 const toastError = vi.fn();
@@ -18,38 +17,68 @@ beforeEach(() => vi.clearAllMocks());
 describe("ShipOrderButton (row action)", () => {
   it("ships directly, pending then success toast, without inventing a tracking number", async () => {
     let resolve: (v: unknown) => void = () => {};
-    vi.mocked(updateOrderStatusAction).mockReturnValue(
+    vi.mocked(shipOrderAction).mockReturnValue(
       new Promise((r) => {
         resolve = r;
       }) as never,
     );
     render(<ShipOrderButton orderId="o1" />);
-    fireEvent.click(screen.getByRole("button", { name: "Xác nhận gửi" }));
+    const button = () =>
+      screen.getByRole("button", { name: "Giao cho Chuồn Chuồn" });
+    fireEvent.click(button());
 
+    await waitFor(() => expect(button()).toBeDisabled());
+    expect(shipOrderAction).toHaveBeenCalledWith("o1");
+    resolve({ ok: true, data: { trackingNumber: "CC1" } });
     await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: "Xác nhận gửi" }),
-      ).toBeDisabled(),
+      expect(toastSuccess).toHaveBeenCalledWith(
+        "Đã giao cho Chuồn Chuồn. Mã vận đơn: CC1",
+      ),
     );
-    expect(updateOrderStatusAction).toHaveBeenCalledWith(
-      "o1",
-      OrderStatus.SHIPPED,
-      undefined,
+    expect(button()).toBeEnabled();
+  });
+
+  it("asks for no code and shows the one that was made", async () => {
+    vi.mocked(shipOrderAction).mockResolvedValue({
+      ok: true,
+      data: { trackingNumber: "CC2" },
+    });
+    render(<ShipOrderButton orderId="o1" withConfirm />);
+    expect(screen.queryByRole("textbox")).toBeNull();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Giao cho Chuồn Chuồn" }),
     );
-    resolve({ ok: true });
+    expect(screen.getByRole("dialog")).toHaveTextContent(
+      "Giao đơn cho Chuồn Chuồn?",
+    );
+    expect(screen.queryByRole("textbox")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Xác nhận bàn giao" }));
     await waitFor(() =>
-      expect(toastSuccess).toHaveBeenCalledWith("Đã bàn giao vận chuyển"),
+      expect(toastSuccess).toHaveBeenCalledWith(
+        "Đã giao cho Chuồn Chuồn. Mã vận đơn: CC2",
+      ),
     );
-    expect(screen.getByRole("button", { name: "Xác nhận gửi" })).toBeEnabled();
+  });
+
+  it("two clicks ship once", async () => {
+    vi.mocked(shipOrderAction).mockReturnValue(new Promise(() => {}) as never);
+    render(<ShipOrderButton orderId="o1" />);
+    const button = screen.getByRole("button", { name: "Giao cho Chuồn Chuồn" });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    await waitFor(() => expect(button).toBeDisabled());
+    expect(shipOrderAction).toHaveBeenCalledTimes(1);
   });
 
   it("reports a failure with an error toast", async () => {
-    vi.mocked(updateOrderStatusAction).mockResolvedValue({
+    vi.mocked(shipOrderAction).mockResolvedValue({
       ok: false,
       error: "Trạng thái không hợp lệ",
     });
     render(<ShipOrderButton orderId="o1" />);
-    fireEvent.click(screen.getByRole("button", { name: "Xác nhận gửi" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Giao cho Chuồn Chuồn" }),
+    );
     await waitFor(() =>
       expect(toastError).toHaveBeenCalledWith("Trạng thái không hợp lệ"),
     );
@@ -58,43 +87,34 @@ describe("ShipOrderButton (row action)", () => {
 
 describe("ShipOrderButton (confirm Modal)", () => {
   function open() {
-    render(
-      <ShipOrderButton
-        orderId="o1"
-        label="Bàn giao vận chuyển"
-        variant="primary"
-        withConfirm
-      />,
-    );
+    render(<ShipOrderButton orderId="o1" variant="primary" withConfirm />);
     fireEvent.click(
-      screen.getByRole("button", { name: "Bàn giao vận chuyển" }),
+      screen.getByRole("button", { name: "Giao cho Chuồn Chuồn" }),
     );
   }
 
   it("asks first and sends nothing until confirmed", () => {
     open();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(updateOrderStatusAction).not.toHaveBeenCalled();
+    expect(shipOrderAction).not.toHaveBeenCalled();
   });
 
-  it("confirms with the optional tracking number, then closes with a toast", async () => {
-    vi.mocked(updateOrderStatusAction).mockResolvedValue({ ok: true });
-    open();
-    fireEvent.change(screen.getByLabelText("Mã vận đơn (nếu có)"), {
-      target: { value: " SPX123 " },
+  it("confirms, then closes with a toast", async () => {
+    vi.mocked(shipOrderAction).mockResolvedValue({
+      ok: true,
+      data: { trackingNumber: "CC3" },
     });
+    open();
     fireEvent.click(screen.getByRole("button", { name: "Xác nhận bàn giao" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(updateOrderStatusAction).toHaveBeenCalledWith(
-      "o1",
-      OrderStatus.SHIPPED,
-      "SPX123",
+    expect(shipOrderAction).toHaveBeenCalledWith("o1");
+    expect(toastSuccess).toHaveBeenCalledWith(
+      "Đã giao cho Chuồn Chuồn. Mã vận đơn: CC3",
     );
-    expect(toastSuccess).toHaveBeenCalledWith("Đã bàn giao vận chuyển");
   });
 
   it("a failure keeps the Modal open with an Alert and toast", async () => {
-    vi.mocked(updateOrderStatusAction).mockResolvedValue({
+    vi.mocked(shipOrderAction).mockResolvedValue({
       ok: false,
       error: "Đơn đã được giao",
     });

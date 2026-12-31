@@ -4,9 +4,9 @@ import { formatPrice } from "@/components/ui/format";
 import { formatNumericDate } from "@/domain/dateTime";
 import { getImageUrl } from "@/domain/media";
 import type {
+  TrackingResult,
   ViewOrder,
   ViewOrderItem,
-  ViewShipment,
 } from "@/lib/gateway/orders";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Card, CardContent } from "@fe-platform/ui/adapters/Card";
@@ -22,7 +22,7 @@ import { Tag } from "@fe-platform/ui/adapters/Tag";
 import { Timeline } from "@fe-platform/ui/adapters/Timeline";
 import { ShipByLabel } from "./ShipByLabel";
 import { OrderStatusTag } from "./StatusTag";
-import { fulfilmentSteps } from "./domain/fulfilment";
+import { fulfilmentSteps, orderTexts, parcelTexts } from "./domain/fulfilment";
 import { isCancelled } from "./domain/orderStatus";
 
 const itemColumns: TableColumn<ViewOrderItem>[] = [
@@ -147,10 +147,28 @@ function ItemsPanel({ order }: { order: ViewOrder }) {
   );
 }
 
-function ShipmentPanel({ shipment }: { shipment: ViewShipment | null }) {
-  if (!shipment) {
-    return <Empty description="Chưa có thông tin vận chuyển" />;
+function ShipmentPanel({
+  tracking,
+  awaitsParcel,
+}: {
+  tracking: TrackingResult | null;
+  awaitsParcel: boolean;
+}) {
+  if (tracking?.status === "unavailable") {
+    return <Alert type="warning" description="Chưa tải được hành trình" />;
   }
+  if (tracking?.status !== "ok") {
+    return (
+      <Empty
+        description={
+          tracking && awaitsParcel
+            ? "Đang chờ tạo kiện"
+            : "Chưa có thông tin vận chuyển"
+        }
+      />
+    );
+  }
+  const parcel = parcelTexts(tracking.parcel);
   return (
     <div className="space-y-4">
       <Descriptions
@@ -159,23 +177,21 @@ function ShipmentPanel({ shipment }: { shipment: ViewShipment | null }) {
           {
             key: "carrier",
             label: "Đơn vị vận chuyển",
-            children: shipment.carrier || "—",
+            children: parcel.carrier,
           },
+          { key: "code", label: "Mã vận đơn", children: parcel.code },
           {
-            key: "code",
-            label: "Mã vận đơn",
-            children: shipment.trackingCode || "—",
+            key: "status",
+            label: "Trạng thái",
+            children: parcel.state,
           },
-          { key: "status", label: "Trạng thái", children: shipment.statusText },
         ]}
       />
       <Timeline
         emptyText="Chưa có điểm theo dõi"
-        items={shipment.checkpoints.map((c, i, all) => ({
-          key: `${i}-${c.timestamp}`,
-          title: c.description || c.location,
-          description: c.description ? c.location : undefined,
-          time: c.timestamp,
+        items={parcel.steps.map((s, i, all) => ({
+          ...s,
+          key: `${i}-${s.time}`,
           current: i === all.length - 1,
           tone: i === all.length - 1 ? "primary" : "neutral",
         }))}
@@ -187,19 +203,20 @@ function ShipmentPanel({ shipment }: { shipment: ViewShipment | null }) {
 /** Advanced Profile body of /seller/orders/[id]: everything inside is the packing slip. */
 export function OrderDetailView({
   order,
-  shipment,
+  tracking,
   tab,
   tabHref,
   returnsPanel,
 }: {
   order: ViewOrder;
-  shipment: ViewShipment | null;
+  tracking?: TrackingResult | null;
   tab: "items" | "shipment" | "returns";
   tabHref: (tab: string) => string;
   /** The returns tab body (server-composed: returns and payment are fetched by the page). */
   returnsPanel?: React.ReactNode;
 }) {
   const cancelled = isCancelled(order.status);
+  const texts = orderTexts(order);
   return (
     <section
       data-testid="packing-slip"
@@ -208,9 +225,7 @@ export function OrderDetailView({
       <div className="min-w-0 space-y-6 lg:col-start-3 lg:row-start-1">
         <Statistic
           title="Trạng thái"
-          value={
-            <OrderStatusTag status={order.status} text={order.statusText} />
-          }
+          value={<OrderStatusTag status={order.status} text={texts.state} />}
         />
         <Card>
           <CardContent>
@@ -296,11 +311,11 @@ export function OrderDetailView({
           />
         ) : null}
         {cancelled ? (
-          <Alert type="info" description="Đơn hàng này đã bị hủy." />
+          <Alert type="info" description={texts.cancelNote} />
         ) : (
           <Card>
             <CardContent>
-              <Stepper steps={fulfilmentSteps(order.status)} />
+              <Stepper steps={fulfilmentSteps(order)} />
             </CardContent>
           </Card>
         )}
@@ -324,7 +339,10 @@ export function OrderDetailView({
                 />
               </div>
               {tab === "shipment" ? (
-                <ShipmentPanel shipment={shipment} />
+                <ShipmentPanel
+                  tracking={tracking ?? null}
+                  awaitsParcel={texts.awaitsParcel}
+                />
               ) : tab === "returns" ? (
                 returnsPanel
               ) : (
