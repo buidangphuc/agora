@@ -12148,6 +12148,25 @@ features:
     status: not-testable
     notes: "VERIFIED BY `apps/buyer/src/features/order/domain/lifecycle.test.ts` `return offered when shipped or inside the window`; `apps/buyer/src/features/order/OrderDetailView.test.tsx` `return action and window text inside the window`. Not producible end to end through the browser (unit level)."
 
+  - id: frontend.olc-a-goodwill-refund-keeps-the-return-request
+    title: "Order lifecycle: a goodwill refund keeps the return request"
+    persona: buyer
+    priority: P1
+    summary: "Order lifecycle: a goodwill refund keeps the return request (change goodwill-refund)"
+    entry_route: "/account/orders/{id}"
+    services: [buyer]
+    acceptance:
+      - "When an order of 50000 inside its window has one goodwill refund row of 20000, and another has one of 50000"
+      - "Then the first offers \"Yêu cầu trả hàng\" for 30000 in the header and below the row, and the second offers nothing"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/OrderActionButtons.test.tsx::still offers a return for what a goodwill refund left"
+        - "apps/buyer/src/features/order/OrderActionButtons.test.tsx::offers no return when a goodwill refund left nothing"
+        - "apps/buyer/src/features/order/ReturnRequestSection.test.tsx::offers a return below goodwill refunds, limited to what is left"
+    notes: "goodwill-refund (order-lifecycle-ui): VERIFIED BY the tests above; no e2e scenario."
+
   - id: frontend.olc-a-return-is-not-offered-on-a-paid-order
     title: "Order lifecycle: a return is not offered on a paid order"
     persona: buyer
