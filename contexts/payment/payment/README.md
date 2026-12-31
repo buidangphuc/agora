@@ -279,6 +279,7 @@ The service never migrates at startup.
 | `reconciliation_items`, `reconciliation_runs` | differences of the nightly comparison with first and last sighting, and the successful runs | nightly job, `server reconcile` |
 | `provider_refunds` | money that goes back through the provider: `REQUESTED`, `SENT`, `SUCCEEDED`, `FAILED`, the tries and the decision of a member of the staff | `ApplyRefund`, receipts, sweep, staff RPCs |
 | `mock_provider_payments`, `mock_provider_refunds` | what was paid and refunded at the mock provider; written by the mock adapter only | mock adapter |
+| `ledger_batches`, `ledger_entries`, `payment_undos` | the balanced ledger and one row per undo (see Balanced ledger); empty so far | none |
 | `seller_wallets`, `wallet_transactions` | nothing; no longer read or written | none |
 
 The **wallet ledger is the single source of truth** for seller money:
