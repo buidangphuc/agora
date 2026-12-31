@@ -1,0 +1,59 @@
+[
+  {"name": "one unit, goodwill, the rest with shipping",
+   "sale": {"lines": [{"quantity": 3, "net": 297000}, {"quantity": 1, "net": 180000}], "shop_discount": 30000, "shipping_fee": 32000, "platform_voucher": 50000, "xu": 37000, "commission": 22350},
+   "steps": [
+     {"ask": {"units": [1, 0]}, "want": {"goods": 82396, "shipping": 0, "money": 75290, "xu": 7106, "voucher": 10377, "commission": 4638}},
+     {"ask": {"free_goods": 20000}, "want": {"goods": 20000, "shipping": 0, "money": 18275, "xu": 1725, "voucher": 2519, "commission": 1126}},
+     {"ask": {"units": [2, 1], "shipping_due": true}, "want": {"goods": 294604, "shipping": 32000, "money": 298435, "xu": 28169, "voucher": 37104, "commission": 16586}}
+   ]},
+  {"name": "all goods returned without shipping",
+   "sale": {"lines": [{"quantity": 3, "net": 297000}, {"quantity": 1, "net": 180000}], "shop_discount": 30000, "shipping_fee": 32000, "platform_voucher": 50000, "xu": 37000, "commission": 22350},
+   "steps": [
+     {"ask": {"units": [3, 1]}, "want": {"goods": 397000, "shipping": 0, "money": 362760, "xu": 34240, "voucher": 50000, "commission": 22350}}
+   ]},
+  {"name": "cancel of an order that vouchers paid in full",
+   "sale": {"lines": [{"quantity": 1, "net": 100000}], "shop_discount": 0, "shipping_fee": 30000, "platform_voucher": 130000, "xu": 0, "commission": 5000},
+   "steps": [
+     {"ask": {"cancel": true}, "want": {"goods": 0, "shipping": 0, "money": 0, "xu": 0, "voucher": 130000, "commission": 5000}}
+   ]},
+  {"name": "change of mind on an order that vouchers paid in full",
+   "sale": {"lines": [{"quantity": 1, "net": 100000}], "shop_discount": 0, "shipping_fee": 30000, "platform_voucher": 130000, "xu": 0, "commission": 5000},
+   "steps": [
+     {"ask": {"units": [1]}, "want": {"goods": 0, "shipping": 0, "money": 0, "xu": 0, "voucher": 100000, "commission": 5000}}
+   ]},
+  {"name": "value 0 with a full return in two steps and shipping due",
+   "sale": {"lines": [{"quantity": 2, "net": 100000}], "shop_discount": 0, "shipping_fee": 30000, "platform_voucher": 130000, "xu": 0, "commission": 5000},
+   "steps": [
+     {"ask": {"units": [1], "shipping_due": true}, "want": {"goods": 0, "shipping": 0, "money": 0, "xu": 0, "voucher": 0, "commission": 0}},
+     {"ask": {"units": [1], "shipping_due": true}, "want": {"goods": 0, "shipping": 0, "money": 0, "xu": 0, "voucher": 130000, "commission": 5000}}
+   ]},
+  {"name": "value 0 with a full return in two steps without shipping",
+   "sale": {"lines": [{"quantity": 2, "net": 100000}], "shop_discount": 0, "shipping_fee": 30000, "platform_voucher": 130000, "xu": 0, "commission": 5000},
+   "steps": [
+     {"ask": {"units": [1]}, "want": {"goods": 0, "shipping": 0, "money": 0, "xu": 0, "voucher": 0, "commission": 0}},
+     {"ask": {"units": [1]}, "want": {"goods": 0, "shipping": 0, "money": 0, "xu": 0, "voucher": 100000, "commission": 5000}}
+   ]},
+  {"name": "platform voucher of 120000 on goods of 100000 with shipping",
+   "sale": {"lines": [{"quantity": 1, "net": 100000}], "shop_discount": 0, "shipping_fee": 30000, "platform_voucher": 120000, "xu": 0, "commission": 5000},
+   "steps": [
+     {"ask": {"cancel": true}, "want": {"goods": 0, "shipping": 10000, "money": 10000, "xu": 0, "voucher": 120000, "commission": 5000}}
+   ]},
+  {"name": "goodwill of shipping and then a full return with shipping due",
+   "sale": {"lines": [{"quantity": 3, "net": 297000}, {"quantity": 1, "net": 180000}], "shop_discount": 30000, "shipping_fee": 32000, "platform_voucher": 50000, "xu": 37000, "commission": 22350},
+   "steps": [
+     {"ask": {"shipping": 32000}, "want": {"goods": 0, "shipping": 32000, "money": 29241, "xu": 2759, "voucher": 0, "commission": 0}},
+     {"ask": {"units": [3, 1], "shipping_due": true}, "want": {"goods": 397000, "shipping": 0, "money": 362759, "xu": 34241, "voucher": 50000, "commission": 22350}}
+   ]},
+  {"name": "reservations of another claim cap the return and a cancel ignores them",
+   "sale": {"lines": [{"quantity": 3, "net": 297000}, {"quantity": 1, "net": 180000}], "shop_discount": 30000, "shipping_fee": 32000, "platform_voucher": 50000, "xu": 37000, "commission": 22350},
+   "steps": [
+     {"ask": {"units": [1, 0], "shipping": 32000, "reserved_goods": 350000, "reserved_shipping": 30000}, "want": {"goods": 47000, "shipping": 2000, "money": 44774, "xu": 4226, "voucher": 5919, "commission": 2645}},
+     {"ask": {"cancel": true, "reserved_goods": 350000, "reserved_shipping": 30000}, "want": {"goods": 350000, "shipping": 30000, "money": 347226, "xu": 32774, "voucher": 44081, "commission": 19705}}
+   ]},
+  {"name": "amounts near the maximum of int64",
+   "sale": {"lines": [{"quantity": 3, "net": 9000000000000000000}], "shop_discount": 0, "shipping_fee": 200000000000000000, "platform_voucher": 0, "xu": 4600000000000000000, "commission": 900000000000000000},
+   "steps": [
+     {"ask": {"units": [1]}, "want": {"goods": 3000000000000000000, "shipping": 0, "money": 1500000000000000000, "xu": 1500000000000000000, "voucher": 0, "commission": 300000000000000000}},
+     {"ask": {"units": [2], "shipping_due": true}, "want": {"goods": 6000000000000000000, "shipping": 200000000000000000, "money": 3100000000000000000, "xu": 3100000000000000000, "voucher": 0, "commission": 600000000000000000}}
+   ]}
+]

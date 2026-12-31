@@ -37,7 +37,7 @@ type sale struct {
 }
 
 func (s *sale) entries(refunded int64) (deduction, reversal, clawback int64) {
-	return -refunded, nearestHalfUp(s.commission, refunded, s.paid), -nearestHalfUp(s.share, refunded, s.paid)
+	return -refunded, floorShare(s.commission, refunded, s.paid), -floorShare(s.share, refunded, s.paid)
 }
 
 func (s *sale) net() int64 {

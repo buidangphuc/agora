@@ -5478,13 +5478,13 @@ features:
     kind: invariant
     tests:
       unit:
-        - "contexts/payment/payment/internal/store/commission_math_test.go::TestReversalTarget_CumulativeNeverExceedsCommissionAndEndsExact"
+        - "contexts/payment/payment/internal/store/commission_math_test.go::TestRefundedPart_CumulativeNeverExceedsCommissionAndEndsExact"
       property:
-        - "contexts/payment/payment/internal/store/commission_property_test.go::TestAnySplitOfRefundsReturnsTheNearestShareAndEndsAtTheTotal"
+        - "contexts/payment/payment/internal/store/commission_property_test.go::TestAnySplitOfRefundsReturnsTheRoundedDownShareAndEndsAtTheTotal"
         - "contexts/payment/payment/internal/store/settlement_property_test.go::TestLedgerMatchesTheOrdersAfterAnyMixOfCreditsAndRefunds_Property"
       integration:
         - "contexts/payment/payment/internal/store/refund_order_pg_test.go::TestARedeliveredCreditBooksNothingForRefundsThatWaitedForEachOther"
-    notes: "VERIFIED BY `contexts/payment/payment/internal/store/commission_math_test.go` `TestReversalTarget_CumulativeNeverExceedsCommissionAndEndsExact`. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
+    notes: "VERIFIED BY `contexts/payment/payment/internal/store/commission_math_test.go` `TestRefundedPart_CumulativeNeverExceedsCommissionAndEndsExact`. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
 
   - id: payment.psc-a-tiny-refund-whose-share-rounds-to-zero-books-no-reversal
     title: "A tiny refund whose share rounds to zero books no reversal"
@@ -6995,7 +6995,7 @@ features:
     services: [payment]
     acceptance:
       - "When a payment of 320000 with a share of 10000 is refunded in 320 refunds of 1000"
-      - "Then the clawbacks sum to exactly 10000 after the last refund and no prefix has booked more than `round_half_up(10000 x refunded / 320000)`"
+      - "Then the clawbacks sum to exactly 10000 after the last refund and no prefix has booked more than `floor(10000 x refunded / 320000)`"
     tags: [fintech, unit]
     status: not-testable
     kind: invariant
@@ -7003,7 +7003,7 @@ features:
       unit:
         - "contexts/payment/payment/internal/store/clawback_test.go::TestClawback_CumulativeNeverExceedsShareAndEndsExact"
       property:
-        - "contexts/payment/payment/internal/store/commission_property_test.go::TestAnySplitOfRefundsReturnsTheNearestShareAndEndsAtTheTotal"
+        - "contexts/payment/payment/internal/store/commission_property_test.go::TestAnySplitOfRefundsReturnsTheRoundedDownShareAndEndsAtTheTotal"
         - "contexts/payment/payment/internal/store/settlement_property_test.go::TestLedgerMatchesTheOrdersAfterAnyMixOfCreditsAndRefunds_Property"
     notes: "VERIFIED BY payment `internal/store` `TestClawback_CumulativeNeverExceedsShareAndEndsExact`. Service-level only, no e2e scenario."
 
@@ -8244,7 +8244,151 @@ features:
     status: not-testable
     tests:
       unit:
-        - "packages/go/pkg/refundsplit/refundsplit_test.go::TestAnySplitClosesBothParts"
+        - "packages/go/pkg/undocalc/undocalc_test.go::TestAnySplitClosesBothParts"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-calculation.a-series-of-undos-closes-every-part
+    title: "A series of undos closes every part"
+    persona: seller
+    priority: P1
+    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
+    services: [payment]
+    acceptance:
+      - "When an order with a shop discount, shipping, a platform voucher, xu and a commission is undone by one unit, by a goodwill amount and by the rest with shipping"
+      - "Then every part of each undo matches the spec and the sums are the parts of the order"
+    tags: [undo-calculation]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/undocalc/undocalc_test.go::TestVectors"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-calculation.any-order-undone-in-any-steps-ends-at-exactly-its-parts
+    title: "Any order undone in any steps ends at exactly its parts"
+    persona: seller
+    priority: P1
+    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
+    services: [payment]
+    acceptance:
+      - "When a random order is undone unit by unit with goodwill refunds between, and by a cancel at a random point"
+      - "Then no part is negative and the sums equal the money, xu, voucher and commission of the order"
+    tags: [undo-calculation]
+    status: not-testable
+    tests:
+      property:
+        - "packages/go/pkg/undocalc/undocalc_test.go::TestAnySeriesOfUndosClosesTheOrder"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-calculation.an-impossible-sale-is-refused
+    title: "An impossible sale is refused"
+    persona: seller
+    priority: P1
+    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
+    services: [payment]
+    acceptance:
+      - "When a sale has no lines, a negative amount, a quantity of 0 or discounts above its value"
+      - "Then `New` returns an error and no parts"
+    tags: [undo-calculation]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/undocalc/undocalc_test.go::TestAnImpossibleSaleIsRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-calculation.a-return-of-all-goods-without-shipping-leaves-the-seller-the-shipping-fee
+    title: "A return of all goods without shipping leaves the seller the shipping fee"
+    persona: seller
+    priority: P1
+    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
+    services: [payment]
+    acceptance:
+      - "When every unit of the order is returned and shipping is not due"
+      - "Then the goods are 397000, the shipping 0, the voucher 50000 and the commission 22350"
+    tags: [undo-calculation]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/undocalc/undocalc_test.go::TestVectors"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-calculation.a-cancel-of-an-order-that-vouchers-paid-in-full
+    title: "A cancel of an order that vouchers paid in full"
+    persona: seller
+    priority: P1
+    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
+    services: [payment]
+    acceptance:
+      - "When an order of 100000 with shipping 30000 and a platform voucher of 130000 is cancelled"
+      - "Then the value is 0, the voucher 130000 and the commission 5000"
+    tags: [undo-calculation]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/undocalc/undocalc_test.go::TestVectors"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-calculation.a-change-of-mind-keeps-the-shipping-voucher-with-the-seller
+    title: "A change of mind keeps the shipping voucher with the seller"
+    persona: seller
+    priority: P1
+    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
+    services: [payment]
+    acceptance:
+      - "When every unit of the same order is returned and shipping is not due"
+      - "Then the voucher is 100000 and the commission 5000"
+    tags: [undo-calculation]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/undocalc/undocalc_test.go::TestVectors"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-calculation.shipping-that-was-given-back-is-not-given-twice
+    title: "Shipping that was given back is not given twice"
+    persona: seller
+    priority: P1
+    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
+    services: [payment]
+    acceptance:
+      - "When the shipping of an order is undone by goodwill and all goods are then returned with shipping due"
+      - "Then the return gives back no shipping"
+    tags: [undo-calculation]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/undocalc/undocalc_test.go::TestVectors"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-calculation.more-units-than-are-left-are-refused
+    title: "More units than are left are refused"
+    persona: seller
+    priority: P1
+    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
+    services: [payment]
+    acceptance:
+      - "When an undo asks for more units of a line than are left"
+      - "Then `Decide` returns an error and no parts"
+    tags: [undo-calculation]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/undocalc/undocalc_test.go::TestMoreUnitsThanLeftAreRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.seller-refund-deduction.the-same-partial-return-takes-the-same-voucher-share-online-and-by-cash-on-delivery
+    title: "The same partial return takes the same voucher share online and by cash on delivery"
+    persona: seller
+    priority: P1
+    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
+    services: [payment]
+    acceptance:
+      - "When an order with a value of 3 and a platform voucher share of 1 is returned by 2, once paid online and once by cash on delivery"
+      - "Then both take back a voucher share of 0, and the return of the rest takes back 1"
+    tags: [seller-refund-deduction]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/commission_math_test.go::TestRefundedPart_EqualsTheShareOfACodReturn"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.xu-refunds.xur-2-two-refunds-of-a-mixed-payment-return-both-parts

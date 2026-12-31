@@ -12,7 +12,7 @@ The value of a payment SHALL be its `amount` plus its `xu_amount`, and every req
 #### Scenario: XUR-1 Any split of refunds closes both parts
 - **WHEN** a payment of any money and xu is refunded in any number of parts until nothing is left
 - **THEN** the parts sum to its money and its xu, and no single part is negative
-- **VERIFIED BY**: `packages/go/pkg/refundsplit/refundsplit_test.go` `TestAnySplitClosesBothParts`
+- **VERIFIED BY**: `packages/go/pkg/undocalc/undocalc_test.go` `TestAnySplitClosesBothParts`
 
 #### Scenario: XUR-2 Two refunds of a mixed payment return both parts
 - **WHEN** a payment of 60000 dong and 40000 xu is refunded 50000 twice at the same time

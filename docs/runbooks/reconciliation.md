@@ -43,7 +43,7 @@ An order counts as paid online when it has a `paid_at`, whatever its payment met
 
 ### `refund_entry`: the refunds of a payment do not add up, or an entry of the seller is wrong
 `subject_id` is the payment. `ours` is what is stored, `theirs` what follows from the refunded value:
-- the refunded money and xu against the sum of `payment_refunds`, and the xu against the split of `packages/go/pkg/refundsplit`;
+- the refunded money and xu against the sum of `payment_refunds`, and the xu against `undocalc.Share` of `packages/go/pkg/undocalc`;
 - `wrong entries` names the refunds whose `REFUND_DEDUCTION` (money) or `XU_CLAWBACK` (xu) is missing or has another amount;
 - `commission back` and `voucher back` are the sums of `COMMISSION_REVERSAL` and `PLATFORM_VOUCHER_CLAWBACK`.
 
