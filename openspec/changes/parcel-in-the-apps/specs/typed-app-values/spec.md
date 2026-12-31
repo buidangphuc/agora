@@ -2,7 +2,7 @@
 
 ### Requirement: A cancelled order is explained by its reason
 
-The web contract SHALL hold one text for every `CancelReason`, per reader and per language, and the apps SHALL write no other words for a cancel reason.
+The web contract SHALL hold one text for every `CancelReason`, per reader and per language, and the apps SHALL explain a cancelled order with no other words; the choices a buyer picks from are not part of this.
 
 | Reason | Buyer reads | Seller reads |
 |---|---|---|

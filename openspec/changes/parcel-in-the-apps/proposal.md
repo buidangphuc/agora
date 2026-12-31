@@ -31,6 +31,10 @@ The order now follows its parcel, but the apps still read the old shipment: a de
 - Removal of `ViewShipment` and `mapShipment` from the web contract (a later removal change).
 - The delivery time in the staff order lists.
 
+## Known limits
+
+- The note of a cancelled order does not count goodwill refunds that staff gave before the cancel. It can then say that the paid money or the xu will be returned when only a part, or nothing, is still to come. Open for the plan owner.
+
 ## Non-functional requirements
 
 - A missing parcel and an outage of `logistics` read differently, and an outage does not hide the order.
