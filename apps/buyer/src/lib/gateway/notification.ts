@@ -11,15 +11,19 @@ import { Timestamp } from "@bufbuild/protobuf";
 import { createPromiseClient } from "@connectrpc/connect";
 
 import { formatDate } from "@/domain/dateTime";
+import { ModerationReason } from "@fe-platform/contract/platform/listing/v1/listing_pb";
 import { NotificationService } from "@fe-platform/contract/platform/notification/v1/notification_connect";
 import {
   type AlertSubscription,
   AlertType,
   type Notification,
+  NotificationCode,
+  type NotificationParams,
   type NotificationPrefs,
   NotificationType,
 } from "@fe-platform/contract/platform/notification/v1/notification_pb";
 
+import type { ViewNoticeParams } from "@fe-platform/contract/views/notifications";
 import { gatewayTransport } from "@fe-platform/gateway-server";
 import { getToken } from "./session.js";
 
@@ -41,6 +45,8 @@ export interface ViewNotification {
   linkUrl: string;
   isRead: boolean;
   createdAt: string;
+  code?: string;
+  params?: ViewNoticeParams;
 }
 
 export interface ViewAlertSubscription {
@@ -54,6 +60,28 @@ function tsToString(seconds?: bigint): string {
   return formatDate(Number(seconds) * 1000);
 }
 
+function mapParams(p: NotificationParams): ViewNoticeParams {
+  const reason = p.moderationReason;
+  const values: ViewNoticeParams = {
+    listingId: p.listingId,
+    listingTitle: p.listingTitle,
+    senderName: p.senderName,
+    messageExcerpt: p.messageExcerpt,
+    senderErased: p.senderErased,
+    amount: p.amount?.toString(),
+    previousAmount: p.previousAmount?.toString(),
+    xu: p.xu?.toString(),
+    stock: p.stock,
+    moderationReason:
+      reason === undefined
+        ? undefined
+        : (ModerationReason[reason] ?? "UNKNOWN"),
+  };
+  return Object.fromEntries(
+    Object.entries(values).filter(([, value]) => value !== undefined),
+  );
+}
+
 function mapNotification(n: Notification): ViewNotification {
   return {
     id: n.id,
@@ -63,6 +91,8 @@ function mapNotification(n: Notification): ViewNotification {
     linkUrl: n.linkUrl,
     isRead: n.isRead,
     createdAt: tsToString(n.createdAt?.seconds),
+    code: NotificationCode[n.code] ?? "UNKNOWN",
+    params: n.params ? mapParams(n.params) : undefined,
   };
 }
 

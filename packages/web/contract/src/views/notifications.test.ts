@@ -39,34 +39,40 @@ const notice = (code: string, params?: ViewNoticeParams) => ({
 });
 
 describe("noticeText", () => {
-  it.each(LANGUAGES)("writes every code with its parameters in %s", (language) => {
-    for (const [code, params] of CASES) {
-      const text = noticeText(notice(code, params), language);
-      expect(text.title, code).not.toBe(
-        labelOf("notificationTitle", undefined, language),
-      );
-      expect(text.body, code).not.toBe(
-        labelOf("notificationBody", undefined, language),
-      );
-      expect(`${text.title} ${text.body}`, code).not.toMatch(/\{|\}/);
-    }
-  });
-
-  it.each(LANGUAGES)("shows no placeholder when a value is missing in %s", (language) => {
-    for (const [code, params] of CASES) {
-      for (const key of Object.keys(params) as (keyof ViewNoticeParams)[]) {
-        const text = noticeText(
-          notice(code, { ...params, [key]: undefined }),
-          language,
+  it.each(LANGUAGES)(
+    "writes every code with its parameters in %s",
+    (language) => {
+      for (const [code, params] of CASES) {
+        const text = noticeText(notice(code, params), language);
+        expect(text.title, code).not.toBe(
+          labelOf("notificationTitle", undefined, language),
         );
-        expect(`${text.title} ${text.body}`, `${code} ${key}`).not.toMatch(
-          /\{|\}/,
+        expect(text.body, code).not.toBe(
+          labelOf("notificationBody", undefined, language),
         );
+        expect(`${text.title} ${text.body}`, code).not.toMatch(/\{|\}/);
       }
-      const empty = noticeText(notice(code), language);
-      expect(`${empty.title} ${empty.body}`, code).not.toMatch(/\{|\}/);
-    }
-  });
+    },
+  );
+
+  it.each(LANGUAGES)(
+    "shows no placeholder when a value is missing in %s",
+    (language) => {
+      for (const [code, params] of CASES) {
+        for (const key of Object.keys(params) as (keyof ViewNoticeParams)[]) {
+          const text = noticeText(
+            notice(code, { ...params, [key]: undefined }),
+            language,
+          );
+          expect(`${text.title} ${text.body}`, `${code} ${key}`).not.toMatch(
+            /\{|\}/,
+          );
+        }
+        const empty = noticeText(notice(code), language);
+        expect(`${empty.title} ${empty.body}`, code).not.toMatch(/\{|\}/);
+      }
+    },
+  );
 
   it("formats price, xu and stock", () => {
     expect(noticeText(notice(...CASES[0])).body).toBe(

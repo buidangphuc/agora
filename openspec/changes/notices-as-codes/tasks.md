@@ -10,8 +10,8 @@
 
 ## 3. Readers
 
-- [ ] 3.1 The buyer app writes the words of a code (`noticeText`), with its tests
-- [ ] 3.2 The e2e step that reads the sender of a chat notice reads `params.senderName`
+- [x] 3.1 The buyer app writes the words of a code (`noticeText`), with its tests
+- [x] 3.2 The e2e step that reads the sender of a chat notice reads `params.senderName`
 
 ## 4. Verification
 

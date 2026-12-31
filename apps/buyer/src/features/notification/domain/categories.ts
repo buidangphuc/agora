@@ -3,20 +3,20 @@ import { NotificationType } from "@fe-platform/contract/platform/notification/v1
 export type NotificationGroup = "order" | "chat" | "alert" | "system";
 export type NotificationTab = "all" | NotificationGroup;
 
-export const NOTIFICATION_TABS: { id: NotificationTab; label: string }[] = [
-  { id: "all", label: "Tất cả" },
-  { id: "order", label: "Đơn hàng" },
-  { id: "chat", label: "Tin nhắn" },
-  { id: "alert", label: "Giá & Kho hàng" },
-  { id: "system", label: "Hệ thống" },
-];
-
 const GROUP_LABEL: Record<NotificationGroup, string> = {
   order: "Đơn hàng",
   chat: "Tin nhắn",
   alert: "Giá & Kho hàng",
   system: "Hệ thống",
 };
+
+export const NOTIFICATION_TABS: { id: NotificationTab; label: string }[] = [
+  { id: "all", label: "Tất cả" },
+  { id: "order", label: GROUP_LABEL.order },
+  { id: "chat", label: GROUP_LABEL.chat },
+  { id: "alert", label: GROUP_LABEL.alert },
+  { id: "system", label: GROUP_LABEL.system },
+];
 
 export function groupOf(type: NotificationType): NotificationGroup {
   switch (type) {

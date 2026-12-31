@@ -1441,6 +1441,47 @@ features:
         - "apps/buyer/src/app/(shop)/notifications/page.test.tsx::clicking an unread row marks that notification as read and opens it"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: account.typed-values.the-buyer-app-writes-the-words-of-a-coded-notice
+    title: "Typed values: The buyer app writes the words of a coded notice"
+    persona: buyer
+    priority: P2
+    summary: "Typed values: The buyer app writes the words of a coded notice (change notices-as-codes)"
+    entry_route: /notifications
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Then the app shows a title and a body that hold the values"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/notifications.test.ts::writes every code with its parameters in %s"
+        - "apps/buyer/src/app/(shop)/notifications/page.test.tsx::writes the words of a coded notice"
+      contract:
+        - "apps/buyer/src/lib/gateway/notification.contract.test.ts::notices map to plain codes and parameters"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.typed-values.a-notice-the-app-cannot-write-shows-no-placeholder
+    title: "Typed values: A notice the app cannot write shows no placeholder"
+    persona: buyer
+    priority: P2
+    summary: "Typed values: A notice the app cannot write shows no placeholder (change notices-as-codes)"
+    entry_route: /notifications
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Then the app shows the text of the unset code in its place"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/notifications.test.ts::shows no placeholder when a value is missing in %s"
+        - "packages/web/contract/src/views/notifications.test.ts::writes the text of an unknown code for a code it does not know"
+        - "packages/web/contract/src/views/notifications.test.ts::writes the text of an unknown code for a missing value"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: account.a-failed-mark-as-read-call-still-opens-the-notification
     title: "A failed mark-as-read call still opens the notification"
     persona: buyer
