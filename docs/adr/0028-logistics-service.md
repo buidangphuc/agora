@@ -1,6 +1,6 @@
 # ADR-0028 — Parcels are a service of their own, `logistics`
 
-**Status:** Proposed · **Date:** 2026-12-31 · **Applies:** ADR-0026 · **Relates to:** ADR-0002, ADR-0020, ADR-0027
+**Status:** Accepted by the owner on 2026-12-31 · **Date:** 2026-12-31 · **Applies:** ADR-0026 · **Relates to:** ADR-0002, ADR-0020, ADR-0027
 
 ## Context
 

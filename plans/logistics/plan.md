@@ -1,6 +1,6 @@
 # Logistics: a shipping app of its own
 
-Status: 2026-12-31, ON HOLD. The owner wants it built after `plans/typed-codes` and after the money design of the worktree `agora-money-design` is settled. Where this plan and the money design meet, **the money design wins** (owner, 2026-12-31: "theo bên họ hết nha"); sections 6 to 8 follow its draft (`plans/money-flows`, ADR-0029) and are compared again with the approved text. Nothing is built.
+Status: APPROVED by the owner on 2026-12-31 ("bên kia duyệt rồi, bắt đầu làm đi"). Wave 1 starts with L1 and L2 on top of package C1 of `plans/typed-codes`; L3 waits for step M4 of the money design. Where this plan and the money design meet, **the money design wins** (owner, 2026-12-31: "theo bên họ hết nha"); sections 6 to 8 follow its draft (`plans/money-flows`, ADR-0029) and are compared again with the approved text. Nothing is built.
 Written against `origin/main` at `8dfcc8dcd`. Takes over BACKLOG N-40. The split is argued in [ADR-0028](../../docs/adr/0028-logistics-service.md).
 Drawings of the backend (architecture, states, flows, tables, events): [design.html](design.html). Every finding comes from reading code; none was reproduced. Each package starts with its red test.
 
