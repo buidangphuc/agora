@@ -19,7 +19,7 @@ type agreementSeries struct {
 	xu                     int64
 	sale                   undocalc.Calc
 	refunds                []store.RefundRequest
-	real                   []undocalc.Done
+	actual                 []undocalc.Done
 	counted                []undocalc.Done
 	creditAt               int
 }
@@ -53,7 +53,7 @@ func randomSeries(t *testing.T, seed uint64) agreementSeries {
 	goodsPaid, shippingPaid := sale.GoodsPaid(), sale.ShippingPaid()
 	out := agreementSeries{value: value, items: items, platform: platform, xu: xu, sale: sale}
 	var counted undocalc.Done
-	var real undocalc.Done
+	var actual undocalc.Done
 	take := func(done *undocalc.Done, goods, ship int64) {
 		done.Goods = min(goodsPaid, done.Goods+goods)
 		done.Shipping = min(shippingPaid, done.Shipping+ship)
@@ -67,15 +67,15 @@ func randomSeries(t *testing.T, seed uint64) agreementSeries {
 	}
 	add := func(req store.RefundRequest) {
 		out.refunds = append(out.refunds, req)
-		out.real = append(out.real, real)
+		out.actual = append(out.actual, actual)
 		out.counted = append(out.counted, counted)
 	}
 	for i := range rng.IntN(6) {
 		id := fmt.Sprint(i)
 		if rng.IntN(3) == 0 {
 			amount := 1 + upTo(value/2)
-			goods := min(amount, goodsPaid-real.Goods)
-			take(&real, goods, amount-goods)
+			goods := min(amount, goodsPaid-actual.Goods)
+			take(&actual, goods, amount-goods)
 			if rng.IntN(2) == 0 {
 				seen := min(amount, goodsPaid-counted.Goods)
 				take(&counted, seen, amount-seen)
@@ -91,7 +91,7 @@ func randomSeries(t *testing.T, seed uint64) agreementSeries {
 			ship = upTo(shippingPaid - counted.Shipping)
 		}
 		take(&counted, part, ship)
-		take(&real, part, ship)
+		take(&actual, part, ship)
 		asked := sums(false)
 		add(store.RefundRequest{
 			Key: "return:" + id, Source: store.RefundSourceReturn, SourceID: id, Requested: max(part+ship, 1), Value: part + ship,
@@ -99,7 +99,7 @@ func randomSeries(t *testing.T, seed uint64) agreementSeries {
 		})
 	}
 	counted = undocalc.Done{Goods: goodsPaid, Shipping: shippingPaid}
-	real = counted
+	actual = counted
 	last := sums(true)
 	add(store.RefundRequest{
 		Key: "cancel:o", Source: store.RefundSourceOrderCancel, SourceID: "o", Mode: store.RefundRemainder, Undo: last,
@@ -117,8 +117,8 @@ func (w *takenBack) add(series agreementSeries, commission int64, step int, r st
 	w.refunded += r.Value()
 	toCommission, toVoucher := commission, series.platform
 	goodsPaid := series.sale.GoodsPaid()
-	real, counted := series.real[step], series.counted[step]
-	unseen := r.Undo != nil && real.Goods+real.Shipping > counted.Goods+counted.Shipping
+	actual, counted := series.actual[step], series.counted[step]
+	unseen := r.Undo != nil && actual.Goods+actual.Shipping > counted.Goods+counted.Shipping
 	switch {
 	case w.refunded >= series.value:
 	case r.Undo == nil:
@@ -129,15 +129,15 @@ func (w *takenBack) add(series agreementSeries, commission int64, step int, r st
 		if !r.Undo.AllGoods {
 			toCommission = 0
 		}
-		if unseen && series.sale.Undone(real).Voucher > toVoucher {
+		if unseen && series.sale.Undone(actual).Voucher > toVoucher {
 			w.shippingUnseen++
 		}
 	default:
 		if unseen {
 			w.unseen++
 		}
-		toCommission = undocalc.Share(commission, real.Goods, goodsPaid)
-		toVoucher = series.sale.Undone(real).Voucher
+		toCommission = undocalc.Share(commission, actual.Goods, goodsPaid)
+		toVoucher = series.sale.Undone(actual).Voucher
 	}
 	w.commission, w.voucher = max(w.commission, toCommission), max(w.voucher, toVoucher)
 }
