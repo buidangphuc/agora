@@ -332,6 +332,29 @@ func TestOrderHandler_RMA(t *testing.T) {
 	}
 }
 
+func TestOrderHandler_GetOrder_DeliveredAt(t *testing.T) {
+	at := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	repo := &mockOrderServiceRepo{orders: map[string]store.Order{
+		"ord_d": {ID: "ord_d", BuyerID: "buyer_1", SellerID: "seller_1", Status: store.OrderStatusShipped, DeliveredAt: &at},
+		"ord_n": {ID: "ord_n", BuyerID: "buyer_1", SellerID: "seller_1", Status: store.OrderStatusShipped},
+	}}
+	h := newHandler(t, newSvc(t, repo, nil, nil, nil, nil, nil, nil), nil, nil, withAudit(&fakeAudit{}))
+	got, err := h.GetOrder(incomingPrincipalCtx("buyer_1", "buyer"), &orderv1.GetOrderRequest{Id: "ord_d"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !got.GetOrder().GetDeliveredAt().AsTime().Equal(at) {
+		t.Errorf("delivered_at = %v, want %v", got.GetOrder().GetDeliveredAt(), at)
+	}
+	got, err = h.GetOrder(incomingPrincipalCtx("buyer_1", "buyer"), &orderv1.GetOrderRequest{Id: "ord_n"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.GetOrder().GetDeliveredAt() != nil {
+		t.Errorf("delivered_at = %v, want unset", got.GetOrder().GetDeliveredAt())
+	}
+}
+
 func TestOrderHandler_Shipment(t *testing.T) {
 	shipmentRepo := fake.NewInMemoryShipmentRepository()
 	orderRepo := fake.NewInMemoryOrderRepositoryWith(shipmentRepo)
