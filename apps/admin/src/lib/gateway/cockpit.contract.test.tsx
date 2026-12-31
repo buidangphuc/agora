@@ -135,7 +135,7 @@ describe("the answer of the gateway in the cockpit page", () => {
     expect(data.services).not.toHaveLength(0);
     for (const s of data.services ?? []) {
       expect(cells(serviceRow(s.name)).slice(2)).toEqual([
-        "UNKNOWN",
+        "Không xác định",
         "—",
         "—",
         "—",

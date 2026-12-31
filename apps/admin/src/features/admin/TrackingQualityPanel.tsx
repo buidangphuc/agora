@@ -7,6 +7,8 @@ import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
 import { Empty } from "@fe-platform/ui/adapters/Empty";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 
+import { trackingReasonText, trackingStatusText } from "./domain/codeLabels";
+
 // The `tracking_quality` section of GET /api/admin/metrics (the analytics service
 // GetTrackingQualityReport over the last 24h, via the gateway). Null means
 // the analytics service could not be reached: the panel then says so and shows no
@@ -116,7 +118,7 @@ export function TrackingQualityPanel({
             variant={ok ? "success" : "danger"}
             pill
           >
-            {quality.status}
+            {trackingStatusText(quality.status)}
           </Badge>
         </CardHeader>
         <div className="space-y-4 p-5">
@@ -127,7 +129,7 @@ export function TrackingQualityPanel({
             >
               {reasons.map((r) => (
                 <li key={r}>
-                  <Badge variant="warning">{r}</Badge>
+                  <Badge variant="warning">{trackingReasonText(r)}</Badge>
                 </li>
               ))}
             </ul>

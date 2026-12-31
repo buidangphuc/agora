@@ -5,6 +5,11 @@ import { formatVnMinutes } from "@/domain/dateTime";
 import type { AdminUserView, UserStatusName } from "@/lib/gateway/users";
 import { Link } from "@fe-platform/ui/adapters/Link";
 
+import {
+  type AccountStatusReason,
+  STATUS_REASON_TEXT,
+  statusReasonText,
+} from "./domain/codeLabels";
 import type { UserFilters } from "./domain/userFilters";
 import { STATUS_LABEL } from "./domain/userStatusLabel";
 
@@ -14,14 +19,14 @@ const STATUS_ORDER: UserStatusName[] = [
   "suspended",
   "banned",
 ];
-const REASONS: [string, string][] = [
-  ["policy_violation", "Vi phạm chính sách"],
-  ["fraud", "Gian lận"],
-  ["counterfeit", "Hàng giả"],
-  ["abuse", "Lạm dụng"],
-  ["scam", "Lừa đảo"],
-  ["spam", "Spam"],
-  ["other", "Khác"],
+const REASONS: AccountStatusReason[] = [
+  "policy_violation",
+  "fraud",
+  "counterfeit",
+  "abuse",
+  "scam",
+  "spam",
+  "other",
 ];
 
 function nextHref(filters: UserFilters, cursor: string): string {
@@ -90,9 +95,9 @@ function RowForm({
       </label>
       <select id={id("reason")} name="reason" className={inputClass}>
         <option value="">Chọn lý do</option>
-        {REASONS.map(([r, label]) => (
+        {REASONS.map((r) => (
           <option key={r} value={r}>
-            {label}
+            {STATUS_REASON_TEXT[r]}
           </option>
         ))}
       </select>
@@ -264,7 +269,7 @@ export function UsersView({
                 </td>
                 <td className="p-2">{u.roles.join(", ")}</td>
                 <td className="p-2">{STATUS_LABEL[u.status]}</td>
-                <td className="p-2">{u.statusReason}</td>
+                <td className="p-2">{statusReasonText(u.statusReason)}</td>
                 <td className="p-2">{formatVnMinutes(u.statusUntil)}</td>
                 <td className="p-2">
                   {!canSetStatus ||
