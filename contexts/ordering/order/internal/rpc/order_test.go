@@ -358,7 +358,7 @@ func TestOrderHandler_GetOrder_DeliveredAt(t *testing.T) {
 func TestOrderHandler_Shipment(t *testing.T) {
 	shipmentRepo := fake.NewInMemoryShipmentRepository()
 	orderRepo := fake.NewInMemoryOrderRepositoryWith(shipmentRepo)
-	if _, err := orderRepo.CreateOrder(context.Background(), store.Order{ID: "ord_ship", BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 250000, Status: store.OrderStatusPaid}); err != nil {
+	if _, err := orderRepo.CreateOrder(context.Background(), store.Order{ID: "ord_ship", BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 250000, Status: store.OrderStatusPaid, ShopID: "shop_1", ShipFromProvince: 1, ShippingAddress: store.Address{Province: 2}}); err != nil {
 		t.Fatal(err)
 	}
 	svc := newSvc(t, orderRepo, nil, nil, shipmentRepo, nil, nil, nil)
@@ -368,15 +368,11 @@ func TestOrderHandler_Shipment(t *testing.T) {
 
 	// 1. Create Shipment
 	shipResp, err := h.CreateShipment(sellerCtx, &orderv1.CreateShipmentRequest{
-		OrderId:      "ord_ship",
-		Carrier:      "SPX",
-		TrackingCode: "SPX-VN-999888",
+		OrderId: "ord_ship",
+		Carrier: "SPX",
 	})
 	if err != nil {
 		t.Fatalf("CreateShipment failed: %v", err)
-	}
-	if shipResp.GetShipment().GetTrackingCode() != "SPX-VN-999888" {
-		t.Errorf("expected tracking code SPX-VN-999888, got %s", shipResp.GetShipment().GetTrackingCode())
 	}
 	if len(shipResp.GetShipment().GetCheckpoints()) != 1 {
 		t.Errorf("expected 1 initial checkpoint")
@@ -384,7 +380,7 @@ func TestOrderHandler_Shipment(t *testing.T) {
 
 	// 2. Get Shipment Tracking
 	trackResp, err := h.GetShipmentTracking(incomingPrincipalCtx("buyer_1", "buyer"), &orderv1.GetShipmentTrackingRequest{
-		TrackingCode: "SPX-VN-999888",
+		OrderId: shipResp.GetShipment().GetOrderId(),
 	})
 	if err != nil {
 		t.Fatalf("GetShipmentTracking failed: %v", err)

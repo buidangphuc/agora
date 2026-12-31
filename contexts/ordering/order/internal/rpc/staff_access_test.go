@@ -269,7 +269,7 @@ func TestEveryStaffChangeIsAuditedFirst(t *testing.T) {
 		"CreateShipment": {
 			func(r staffRig) string { return orderStatus(r, "ord_paid") },
 			func(staffRig) auditCall {
-				return auditCall{"member_1", "shipment.admin_create", "order", "ord_paid", map[string]string{"carrier": "SPX"}}
+				return auditCall{"member_1", "shipment.admin_create", "order", "ord_paid", nil}
 			},
 		},
 		"CloseCashClaim": {

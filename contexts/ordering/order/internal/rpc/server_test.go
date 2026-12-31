@@ -302,20 +302,16 @@ func TestShipmentAndRMA_E2E(t *testing.T) {
 	sellerCtx = metadata.NewOutgoingContext(sellerCtx, sellerMd)
 
 	shipResp, err := orderClient.CreateShipment(sellerCtx, &orderv1.CreateShipmentRequest{
-		OrderId:      orderID,
-		Carrier:      "SPX",
-		TrackingCode: "SPX-VN-TRACK-101",
+		OrderId: orderID,
+		Carrier: "SPX",
 	})
 	if err != nil {
 		t.Fatalf("CreateShipment: %v", err)
 	}
-	if shipResp.GetShipment().GetTrackingCode() != "SPX-VN-TRACK-101" {
-		t.Fatalf("unexpected tracking code: %s", shipResp.GetShipment().GetTrackingCode())
-	}
 
 	// 3. Buyer gets shipment tracking
 	trackResp, err := orderClient.GetShipmentTracking(buyerCtx, &orderv1.GetShipmentTrackingRequest{
-		TrackingCode: "SPX-VN-TRACK-101",
+		OrderId: shipResp.GetShipment().GetOrderId(),
 	})
 	if err != nil {
 		t.Fatalf("GetShipmentTracking: %v", err)

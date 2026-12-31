@@ -215,7 +215,7 @@ func TestOrderAndReturnRefusalsCarryAReason(t *testing.T) {
 func TestShipmentRefusalsCarryAReason(t *testing.T) {
 	r := newOrderRig(t, &fakeAudit{})
 	r.add(t, "ord_gone", store.OrderStatusCancelled)
-	_, err := r.h.CreateShipment(sellerUser(), &orderv1.CreateShipmentRequest{OrderId: "ord_gone", Carrier: "SPX", TrackingCode: "TRK-2"})
+	_, err := r.h.CreateShipment(sellerUser(), &orderv1.CreateShipmentRequest{OrderId: "ord_gone", Carrier: "SPX"})
 	wantRefusal(t, err, codes.FailedPrecondition, "order cannot be shipped in its current status", "ORDER_STATUS_NOT_ALLOWED")
 }
 

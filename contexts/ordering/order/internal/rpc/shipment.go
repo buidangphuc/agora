@@ -3,11 +3,13 @@ package rpc
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/buidangphuc/agora/contexts/ordering/order/internal/order"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
@@ -38,18 +40,13 @@ func (h *OrderHandler) CreateShipment(ctx context.Context, req *orderv1.CreateSh
 	if access == refused {
 		return nil, status.Error(codes.PermissionDenied, "only the seller or staff with order.edit can create shipment")
 	}
+	if strings.TrimSpace(req.GetTrackingCode()) != "" {
+		return nil, h.fail(ctx, order.ErrTrackingCodeNotAccepted)
+	}
 
-	carrier := req.GetCarrier()
-	if carrier == "" {
-		carrier = "SPX"
-	}
-	if r := []rune(carrier); len(r) > 64 {
-		carrier = string(r[:64])
-	}
 	var shipment store.Shipment
 	err = h.audited(ctx, access == asStaff, auditx.Event{
 		ActorID: principal.ID, Action: auditx.ActionShipmentAdminCreate, TargetType: auditx.TargetOrder, TargetID: ord.ID,
-		Metadata: map[string]string{"carrier": carrier},
 	}, func(ctx context.Context) error {
 		var serr error
 		shipment, serr = h.svc.CreateShipment(ctx, req.GetOrderId(), req.GetCarrier(), req.GetTrackingCode())

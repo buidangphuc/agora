@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"slices"
+	"strings"
 	"time"
 
 	"google.golang.org/grpc"
@@ -184,6 +185,9 @@ func (h *OrderHandler) UpdateOrderStatus(ctx context.Context, req *orderv1.Updat
 	access := accessTo(principal, staffperm.OrderEdit, existing.SellerID)
 	if access == refused {
 		return nil, status.Error(codes.PermissionDenied, "only the seller or staff with order.edit can update order status")
+	}
+	if strings.TrimSpace(req.GetTrackingNumber()) != "" {
+		return nil, h.fail(ctx, order.ErrTrackingCodeNotAccepted)
 	}
 
 	var updated store.Order
