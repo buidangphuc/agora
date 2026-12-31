@@ -1,9 +1,9 @@
 import { formatPrice } from "@/components/ui/format";
 import type { VoucherView } from "@/lib/gateway/vouchers";
 import {
-  VOUCHER_STATE_TEXT,
   type VoucherState,
   voucherState,
+  voucherStateText,
 } from "@fe-platform/contract/views/vouchers";
 import { Badge, type BadgeVariant } from "@fe-platform/ui/adapters/Badge";
 import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
@@ -52,7 +52,7 @@ export function VoucherStateBadge({
   const state = voucherState(voucher, now);
   return (
     <Badge variant={STATE_VARIANT[state]} data-testid="voucher-state">
-      {VOUCHER_STATE_TEXT[state]}
+      {voucherStateText(state)}
     </Badge>
   );
 }

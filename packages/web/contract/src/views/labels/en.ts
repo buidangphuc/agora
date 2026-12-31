@@ -1,0 +1,86 @@
+import type { Labels } from "./types";
+
+export const en: Labels = {
+  kycDocumentType: {
+    UNSPECIFIED: "Unknown document type",
+    NATIONAL_ID: "National ID card",
+    PASSPORT: "Passport",
+    BUSINESS_LICENSE: "Business licence",
+  },
+  kycRejectReason: {
+    UNSPECIFIED: "Unknown reason",
+    DOCUMENT_UNREADABLE: "The document cannot be read",
+    DOCUMENT_EXPIRED: "The document has expired",
+    DOCUMENT_MISMATCH: "The document does not match the details",
+    DOCUMENT_TYPE_INVALID: "The document type is not accepted",
+    SUSPECTED_FRAUD: "Suspected fraud",
+    OTHER: "Other reason",
+  },
+  moderationReason: {
+    UNSPECIFIED: "Unknown reason",
+    PROHIBITED_ITEM: "Prohibited item",
+    COUNTERFEIT: "Counterfeit",
+    SCAM: "Scam",
+    MISLEADING: "Misleading information",
+    INAPPROPRIATE: "Inappropriate content",
+    DUPLICATE: "Duplicate listing",
+    SELLER_ENFORCEMENT: "The seller account is restricted",
+    OTHER: "Other",
+    SHOP_NOT_ACTIVE: "The shop is not active",
+  },
+  screenFlagSource: {
+    UNSPECIFIED: "Unknown flag",
+    KEYWORD: "Keyword: {value}",
+    AI: "AI: {value}",
+    AI_UNREADABLE: "AI: the check result could not be read",
+  },
+  disputeStatus: {
+    UNSPECIFIED: "Unknown",
+    OPEN: "Open",
+    INVESTIGATING: "Under investigation",
+    RESOLVED: "Resolved",
+    REJECTED: "Rejected",
+  },
+  disputeRuling: {
+    UNSPECIFIED: "",
+    BUYER_FAVOUR: "Buyer wins",
+    SELLER_FAVOUR: "Seller wins",
+  },
+  voucherRefusal: {
+    UNSPECIFIED: "This voucher code is not valid.",
+    CODE_REQUIRED: "Please enter a voucher code.",
+    CODE_NOT_FOUND: "Voucher code not found.",
+    INACTIVE: "This voucher code is no longer in use.",
+    NOT_STARTED: "This voucher code cannot be used yet.",
+    EXPIRED: "This voucher code has expired.",
+    BELOW_MIN_SPEND:
+      "The order is below the minimum spend of this voucher code.",
+    WRONG_SELLER: "This voucher code does not apply to this shop.",
+    QUOTA_EXHAUSTED: "This voucher code has no uses left.",
+    NOT_ELIGIBLE: "You are not eligible for this voucher code.",
+    PER_USER_LIMIT: "You have used all your uses of this voucher code.",
+    RESERVATION_RELEASED:
+      "The hold on this voucher code has ended. Please apply it again.",
+    UNAVAILABLE: "The voucher code could not be checked. Please try again.",
+    NOT_IN_CHECKOUT: "This voucher code does not apply to this order.",
+    WRONG_SLOT: "This voucher code cannot be used in this field.",
+  },
+  discountType: {
+    UNSPECIFIED: "Unknown",
+    PERCENT: "Percent off",
+    FIXED: "Amount off",
+  },
+  voucherScope: {
+    UNSPECIFIED: "Unknown",
+    SHOP: "Shop",
+    PLATFORM: "Whole marketplace",
+  },
+  voucherState: {
+    UPCOMING: "Not started",
+    ACTIVE: "Running",
+    ENDED: "Ended",
+    EXHAUSTED: "Used up",
+    STOPPED: "Stopped",
+  },
+  unknown: "Unknown",
+};

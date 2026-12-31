@@ -71,7 +71,9 @@ export async function listModerationQueue(
         sellerId: i.listing?.sellerId ?? "",
         price: Number(i.listing?.price ?? 0n),
         submittedAt: i.submittedAt?.toDate().toISOString() ?? "",
-        screenFlags: (i.listing?.moderation?.flags ?? []).map(screenFlagText),
+        screenFlags: (i.listing?.moderation?.flags ?? []).map((flag) =>
+          screenFlagText(flag),
+        ),
       })),
     };
   } catch (err) {

@@ -3,6 +3,7 @@ import {
   DisputeRuling,
   DisputeStatus,
 } from "../generated/platform/engagement/v1/engagement_pb";
+import { labelOf } from "./labels";
 
 export type DisputeStatusName =
   | "OPEN"
@@ -27,19 +28,6 @@ export interface ViewDispute {
   rulingText: string;
   createdAt: string;
 }
-
-const STATUS_TEXT: Record<ViewDispute["status"], string> = {
-  OPEN: "Đang chờ xử lý",
-  INVESTIGATING: "Đang điều tra",
-  RESOLVED: "Đã giải quyết",
-  REJECTED: "Đã từ chối",
-  UNKNOWN: "Không xác định",
-};
-
-const RULING_TEXT: Record<"BUYER_FAVOUR" | "SELLER_FAVOUR", string> = {
-  BUYER_FAVOUR: "Người mua thắng",
-  SELLER_FAVOUR: "Người bán thắng",
-};
 
 const STATUS_NAMES: Record<DisputeStatus, ViewDispute["status"]> = {
   [DisputeStatus.UNSPECIFIED]: "UNKNOWN",
@@ -68,9 +56,9 @@ export function mapDispute(d: Dispute): ViewDispute {
     returnId: d.returnId,
     evidenceUrls: d.evidenceUrls ?? [],
     status,
-    statusText: STATUS_TEXT[status],
+    statusText: labelOf("disputeStatus", status),
     ruling,
-    rulingText: ruling === "" ? "" : RULING_TEXT[ruling],
+    rulingText: ruling === "" ? "" : labelOf("disputeRuling", ruling),
     createdAt: d.createdAt ? d.createdAt.toDate().toISOString() : "",
   };
 }

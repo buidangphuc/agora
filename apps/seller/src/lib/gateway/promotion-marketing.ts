@@ -10,9 +10,9 @@ import {
   type Voucher,
 } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 import {
-  VOUCHER_STATE_TEXT,
   type VoucherState,
   voucherState,
+  voucherStateText,
 } from "@fe-platform/contract/views/vouchers";
 
 import { promotion, tsMs, tsToIso } from "./promotion-shared.js";
@@ -101,7 +101,7 @@ function mapMyVoucher(v: Voucher, now: Date): MyVoucherRow {
     maxDiscount: Number(v.maxDiscount),
     ...window,
     state,
-    stateText: VOUCHER_STATE_TEXT[state],
+    stateText: voucherStateText(state),
   };
 }
 
