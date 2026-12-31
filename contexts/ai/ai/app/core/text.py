@@ -27,6 +27,29 @@ def _has_accents(text: str) -> bool:
     return any(unicodedata.combining(c) for c in unicodedata.normalize("NFD", text))
 
 
+def _keys(words: str, accented: bool) -> list[str]:
+    if accented:
+        return [_tone_last(w) for w in words.split()]
+    return strip_accents(words).split()
+
+
+def without_phrases(text: str, phrases: Iterable[str]) -> str:
+    words = _words(text)
+    accented = _has_accents(words)
+    kept = words.split()
+    keys = _keys(words, accented)
+    for phrase in phrases:
+        target = _keys(_words(phrase), accented)
+        i = 0
+        while i <= len(keys) - len(target):
+            if keys[i : i + len(target)] == target:
+                del keys[i : i + len(target)]
+                del kept[i : i + len(target)]
+            else:
+                i += 1
+    return " ".join(kept)
+
+
 def has_phrase(
     text: str, phrases: Iterable[str], *, accented_only: Collection[str] = ()
 ) -> bool:
