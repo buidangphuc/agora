@@ -339,6 +339,40 @@ features:
         - "contexts/ordering/order/internal/events/undo_contract_test.go::TestTheUndosMatchTheGoldenFilesThatReadersUse"
     notes: "one-decider-contract: contract only, no user journey yet; VERIFIED BY the tests above."
 
+  - id: answer-contract.the-series-are-what-order-decides
+    title: "Answer contract: The series are what order decides"
+    persona: guest
+    priority: P2
+    summary: "Answer contract: The series are what order decides (change payment-answers-contract)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the producer test plans the random orders again and builds the events"
+      - "Then they equal the file and each kind of order has at least 5 series"
+    tags: [undo-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/events/undo_series_test.go::TestTheSeriesAreWhatOrderDecides"
+    notes: "payment-answers-contract: no user journey yet; VERIFIED BY the tests above."
+
+  - id: answer-contract.a-file-that-order-did-not-write-is-refused
+    title: "Answer contract: A file that order did not write is refused"
+    persona: guest
+    priority: P2
+    summary: "Answer contract: A file that order did not write is refused (change payment-answers-contract)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When an amount of a series is changed or a kind has fewer than 5 series"
+      - "Then the check fails and names the series or the kind"
+    tags: [undo-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/events/undo_series_test.go::TestASeriesThatOrderDidNotDecideIsRefused"
+    notes: "payment-answers-contract: no user journey yet; VERIFIED BY the tests above."
+
   - id: order.money-reconciliation-paging-loses-no-order-with-an-equal-time
     title: "Money reconciliation: Paging loses no order with an equal time"
     persona: admin
