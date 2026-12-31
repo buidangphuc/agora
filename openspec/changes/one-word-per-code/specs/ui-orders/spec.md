@@ -15,6 +15,7 @@ Unauthenticated users SHALL be redirected to `/login`.
   tab
 - **THEN** the URL becomes `/account/orders?status=completed`, only completed orders are listed, and `page`
   is reset to 1
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/account/orders/(list)/page.test.tsx` `filters by status and keeps the status in pagination links`
 
 #### Scenario: The list state survives reload and back navigation
 
@@ -27,6 +28,7 @@ Unauthenticated users SHALL be redirected to `/login`.
 - **WHEN** a buyer has 23 orders and opens `/account/orders`
 - **THEN** 10 orders are shown with a `Pagination` of 3 pages, and following the "3" link shows the last 3
   orders at `?page=3`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/account/orders/(list)/page.test.tsx` `renders tabs with counts, 10 rows and a 3-page pagination`
 
 #### Scenario: An invalid query falls back safely
 

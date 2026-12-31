@@ -4,7 +4,7 @@
 
 The "Voucher của shop" tab SHALL list only the caller's shop-scope vouchers of every state, fetched through
 `VoucherService.ListMyShopVouchers` one cursor page (default 20) at a time, each row showing code, discount, used/quota
-and a state label derived from `active`, `starts_at` and `ends_at`.
+and a state label derived from `active`, `starts_at`, `ends_at`, `used` and `quota` as `typed-app-values` states.
 
 #### Scenario: Vouchers of every state are listed with used and quota
 - **WHEN** a seller who owns one active, one scheduled, one ended and one deactivated shop voucher opens the tab
@@ -14,6 +14,7 @@ and a state label derived from `active`, `starts_at` and `ends_at`.
 #### Scenario: Other sellers' vouchers are never shown
 - **WHEN** seller A opens the tab while seller B owns a shop voucher and a platform voucher exists
 - **THEN** no row for seller B's or the platform voucher is shown
+- **VERIFIED BY**: `apps/seller/src/lib/gateway/promotion.test.ts` `Other sellers' vouchers are never shown: only the caller-scoped RPC with paging and no seller id`
 
 #### Scenario: Empty list shows an empty state
 - **WHEN** a seller with no shop vouchers opens the tab

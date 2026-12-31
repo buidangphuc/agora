@@ -8,6 +8,7 @@
 
 - **WHEN** a seller with 5,000 orders opens `/seller/orders`
 - **THEN** the table shows 20 rows, the "Tất cả" badge shows 5000, and the seller app issued exactly one `ListSellerOrders` call with `page_size` 20
+- **VERIFIED BY**: `apps/seller/src/app/seller/orders/(list)/orders.test.tsx` `First page of a large shop: one listSellerOrdersPage call, no full-list call, ALL badge from status_counts`
 
 #### Scenario: Status tab filters on the server
 
@@ -25,11 +26,13 @@
 
 - **WHEN** the seller clicks "Trang sau" on page 1 of 45 orders
 - **THEN** the URL holds `cursor` and `page=2`, the table shows the remaining 20 orders after the first 20, and no order of page 1 appears again
+- **VERIFIED BY**: `apps/seller/src/app/seller/orders/(list)/orders.test.tsx` `Next page uses the returned cursor: Trang sau links to next_cursor with page=2`
 
 #### Scenario: Last page has no next link
 
 - **WHEN** the seller opens the last page of the list
 - **THEN** the "Trang sau" control is not rendered and the table shows between 1 and 20 rows
+- **VERIFIED BY**: `apps/seller/src/app/seller/orders/(list)/orders.test.tsx` `Last page has no next link: empty next_cursor hides Trang sau and shows 1 to 20 rows`
 
 #### Scenario: Query is trimmed to 100 characters
 

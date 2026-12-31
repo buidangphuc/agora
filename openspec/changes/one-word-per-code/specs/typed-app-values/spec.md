@@ -6,7 +6,7 @@ The state of a voucher SHALL be derived by one function of the shared contract p
 `used` and `quota`, in the order stopped, ended (from `ends_at` on), exhausted, upcoming and running, and SHALL read "Đã ngừng",
 "Đã kết thúc", "Hết lượt", "Chưa bắt đầu" or "Đang chạy" in the admin and seller apps. An order status SHALL read "Chờ xử lý",
 "Đã thanh toán", "Đang giao hàng", "Đã hoàn thành" or "Đã hủy" in badges, tabs, filters and steppers of all three apps, from one
-table.
+table. A status that the table does not know SHALL NOT show its code and SHALL read "Không xác định".
 
 #### Scenario: Words: A voucher with no use left
 - **WHEN** a seller opens the vouchers of the shop and one voucher has `used` equal to `quota` inside its window
@@ -17,6 +17,11 @@ table.
 - **WHEN** a buyer or a seller reads the order tabs or the seller reads the steps of an order
 - **THEN** a completed order reads "Đã hoàn thành" and a shipped one "Đang giao hàng"
 - **VERIFIED BY**: `apps/seller/src/features/seller/domain/fulfilment.test.ts` `names each step with the order status words`, `apps/buyer/src/features/order/OrderStatusTabs.test.tsx` `links each tab to its status without a page and shows counts`
+
+#### Scenario: Words: An order status that is not known
+- **WHEN** the gateway maps an order whose status is unspecified or not in the table
+- **THEN** its status reads "Không xác định" and not the code
+- **VERIFIED BY**: `packages/web/contract/src/views/orders.test.ts` `names an order status it does not know`
 
 ### Requirement: Staff read words, not codes
 

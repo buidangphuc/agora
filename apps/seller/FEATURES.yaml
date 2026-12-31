@@ -4612,6 +4612,25 @@ features:
         - "apps/buyer/src/features/order/OrderStatusTabs.test.tsx::links each tab to its status without a page and shows counts"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: typed-app-values.words-an-order-status-that-is-not-known
+    title: "Words: An order status that is not known"
+    persona: seller
+    priority: P2
+    summary: "Change one-word-per-code."
+    entry_route: /seller/orders
+    services: [seller, buyer]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the gateway maps an order whose status is unspecified or not in the table"
+      - "Then its status reads Không xác định and not the code"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/orders.test.ts::names an order status it does not know"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: seller-marketing-hub.other-sellers-vouchers-are-never-shown
     title: "Other sellers' vouchers are never shown"
     persona: seller
