@@ -47,8 +47,8 @@
   {"name": "reservations of another claim cap the return and a cancel ignores them",
    "sale": {"lines": [{"quantity": 3, "net": 297000}, {"quantity": 1, "net": 180000}], "shop_discount": 30000, "shipping_fee": 32000, "platform_voucher": 50000, "xu": 37000, "commission": 22350},
    "steps": [
-     {"ask": {"units": [1, 0], "shipping": 32000, "reserved_goods": 350000, "reserved_shipping": 30000}, "want": {"goods": 47000, "shipping": 2000, "money": 44774, "xu": 4226, "voucher": 5919, "commission": 2646}},
-     {"ask": {"cancel": true, "reserved_goods": 350000, "reserved_shipping": 30000}, "want": {"goods": 350000, "shipping": 30000, "money": 347226, "xu": 32774, "voucher": 44081, "commission": 19704}}
+     {"ask": {"units": [1, 0], "shipping": 32000, "reserved_goods": 350000, "reserved_shipping": 30000}, "want": {"goods": 47000, "shipping": 2000, "money": 44774, "xu": 4226, "voucher": 5919, "commission": 2645}},
+     {"ask": {"cancel": true, "reserved_goods": 350000, "reserved_shipping": 30000}, "want": {"goods": 350000, "shipping": 30000, "money": 347226, "xu": 32774, "voucher": 44081, "commission": 19705}}
    ]},
   {"name": "amounts near the maximum of int64",
    "sale": {"lines": [{"quantity": 3, "net": 9000000000000000000}], "shop_discount": 0, "shipping_fee": 200000000000000000, "platform_voucher": 0, "xu": 4600000000000000000, "commission": 900000000000000000},
