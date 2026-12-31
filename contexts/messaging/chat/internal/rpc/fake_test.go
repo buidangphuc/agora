@@ -227,6 +227,7 @@ func (r *fakeRepo) SaveMessage(ctx context.Context, msg store.ChatMessage) (stor
 			continue
 		}
 		t.LastMessageText = msg.Content
+		t.LastMessageErased = false
 		at := msg.CreatedAt
 		t.LastMessageAt = &at
 		t.UpdatedAt = at

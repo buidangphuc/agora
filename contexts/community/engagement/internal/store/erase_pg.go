@@ -12,10 +12,9 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/postgres"
 )
 
-const (
-	erasedAuthorID   = "erased"
-	erasedAuthorName = "Người dùng đã xóa"
-)
+const erasedAuthorID = "erased"
+
+func IsErasedAuthor(userID string) bool { return userID == erasedAuthorID }
 
 func (r *PostgresRepository) Erase(ctx context.Context, userID string) (int64, error) {
 	if userID == "" {
@@ -28,7 +27,7 @@ func (r *PostgresRepository) Erase(ctx context.Context, userID string) (int64, e
 			sql  string
 		}{
 			{"clear moderator", `UPDATE reviews SET hidden_by = '' WHERE hidden_by = $1`},
-			{"anonymise reviews", `UPDATE reviews SET user_id = $2, user_name = $3, hide_reason = '' WHERE user_id = $1`},
+			{"anonymise reviews", `UPDATE reviews SET user_id = $2, user_name = '', hide_reason = '' WHERE user_id = $1`},
 			{"anonymise questions", `UPDATE product_questions SET user_id = $2 WHERE user_id = $1`},
 			{"anonymise answers", `UPDATE product_answers SET user_id = $2 WHERE user_id = $1`},
 			{"anonymise claimant disputes", `UPDATE disputes SET claimant_id = $2, reason = '', evidence_urls = '{}' WHERE claimant_id = $1`},
@@ -46,9 +45,7 @@ func (r *PostgresRepository) Erase(ctx context.Context, userID string) (int64, e
 				tag pgconn.CommandTag
 				err error
 			)
-			if strings.Contains(s.sql, "$3") {
-				tag, err = tx.Exec(ctx, s.sql, userID, erasedAuthorID, erasedAuthorName)
-			} else if strings.Contains(s.sql, "$2") {
+			if strings.Contains(s.sql, "$2") {
 				tag, err = tx.Exec(ctx, s.sql, userID, erasedAuthorID)
 			} else {
 				tag, err = tx.Exec(ctx, s.sql, userID)

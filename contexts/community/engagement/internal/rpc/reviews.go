@@ -31,10 +31,6 @@ func (h *Handler) CreateReview(
 
 	uid := userID(ctx)
 	userName := h.names.DisplayName(ctx, uid)
-	if userName == "" {
-		userName = "Người mua"
-	}
-
 	rev, err := h.reviewSvc.CreateReview(ctx, req.GetListingId(), uid, userName, req.GetOrderId(), req.GetRating(), req.GetComment(), req.GetMediaUrls())
 	if err != nil {
 		return nil, h.fail(ctx, err)
@@ -120,6 +116,7 @@ func toWireReview(r store.Review) *engagementv1.Review {
 		ListingId:        r.ListingID,
 		UserId:           r.UserID,
 		UserName:         r.UserName,
+		AuthorErased:     store.IsErasedAuthor(r.UserID),
 		OrderId:          r.OrderID,
 		Rating:           r.Rating,
 		Comment:          r.Comment,

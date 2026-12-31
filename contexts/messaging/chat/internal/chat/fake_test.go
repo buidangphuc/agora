@@ -126,6 +126,7 @@ func (r *fakeRepo) SaveMessage(ctx context.Context, msg store.ChatMessage) (stor
 	r.messages[msg.ThreadID] = append(r.messages[msg.ThreadID], msg)
 	if t, ok := r.threads[msg.ThreadID]; ok {
 		t.LastMessageText = msg.Content
+		t.LastMessageErased = false
 		t.LastMessageAt = &msg.CreatedAt
 		t.UpdatedAt = msg.CreatedAt
 		if t.BuyerID != msg.SenderID {

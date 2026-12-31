@@ -34,7 +34,11 @@ func (h *SubscriptionHandler) ListPlans(ctx context.Context, _ *promotionv1.List
 	}
 	out := make([]*promotionv1.Plan, 0, len(plans))
 	for _, p := range plans {
-		out = append(out, planToProto(p))
+		plan, err := planToProto(p)
+		if err != nil {
+			return nil, fail(ctx, h.logger, err)
+		}
+		out = append(out, plan)
 	}
 	return &promotionv1.ListPlansResponse{Plans: out}, nil
 }
@@ -70,16 +74,24 @@ func (h *SubscriptionHandler) GetEntitlements(ctx context.Context, req *promotio
 	if err != nil {
 		return nil, fail(ctx, h.logger, err)
 	}
+	planLimits, err := limitsToProto(tier, limits)
+	if err != nil {
+		return nil, fail(ctx, h.logger, err)
+	}
+	return &promotionv1.GetEntitlementsResponse{Plan: promotionv1.PlanTier(tier), PlanLimits: planLimits}, nil
+}
+
+func limitsToProto(tier int32, limits store.PlanLimits) (*promotionv1.PlanLimits, error) {
 	analytics, ok := enumtext.Parse[promotionv1.PlanAnalytics](limits.Analytics)
 	if !ok {
-		return nil, fail(ctx, h.logger, fmt.Errorf("plan tier %d has the unknown analytics level %q", tier, limits.Analytics))
+		return nil, fmt.Errorf("plan tier %d has the unknown analytics level %q", tier, limits.Analytics)
 	}
-	return &promotionv1.GetEntitlementsResponse{Plan: promotionv1.PlanTier(tier), PlanLimits: &promotionv1.PlanLimits{
+	return &promotionv1.PlanLimits{
 		MaxListings:      allowanceToProto(limits.MaxListings),
 		FeaturedListings: allowanceToProto(limits.FeaturedListings),
 		Analytics:        analytics,
 		PrioritySupport:  limits.PrioritySupport,
-	}}, nil
+	}, nil
 }
 
 func allowanceToProto(a store.PlanAllowance) *promotionv1.PlanAllowance {

@@ -216,12 +216,12 @@ func checkRich(messageType chatv1.MessageType, listingID, payload string) error 
 	return nil
 }
 
-func (s *Service) QuickReplies() []string {
-	return []string{
-		"Chào bạn, sản phẩm vẫn còn hàng nhé!",
-		"Bạn muốn xem thêm hình ảnh không ạ?",
-		"Shop hỗ trợ xem nhà/sản phẩm trực tiếp.",
-		"Bạn để lại số điện thoại, shop sẽ liên hệ ngay.",
+func (s *Service) QuickReplies() []chatv1.QuickReply {
+	return []chatv1.QuickReply{
+		chatv1.QuickReply_QUICK_REPLY_IN_STOCK,
+		chatv1.QuickReply_QUICK_REPLY_MORE_PHOTOS,
+		chatv1.QuickReply_QUICK_REPLY_VIEW_IN_PERSON,
+		chatv1.QuickReply_QUICK_REPLY_LEAVE_PHONE,
 	}
 }
 

@@ -15,8 +15,8 @@ import (
 )
 
 const (
-	victim     = "user-erase-victim"
-	other      = "user-erase-other"
+	victim = "user-erase-victim"
+	other  = "user-erase-other"
 )
 
 var eraseTables = []string{

@@ -2,7 +2,6 @@ package store_test
 
 import (
 	"context"
-	"fmt"
 	"reflect"
 	"strings"
 	"testing"
@@ -16,10 +15,10 @@ import (
 )
 
 const (
-	victim     = "user-erase-victim"
-	seller     = "user-erase-seller"
-	bystander  = "user-erase-bystander"
-	bySeller   = "user-erase-bystander-seller"
+	victim    = "user-erase-victim"
+	seller    = "user-erase-seller"
+	bystander = "user-erase-bystander"
+	bySeller  = "user-erase-bystander-seller"
 )
 
 type erasureFixture struct {
