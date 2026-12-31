@@ -37,3 +37,13 @@ func newOutbox(t *testing.T, pool *pgxpool.Pool) *outbox.Store {
 }
 
 func uid(prefix string) string { return prefix + "-" + uuid.NewString() }
+
+func writableColumns(t *testing.T, pool *pgxpool.Pool, table string) string {
+	t.Helper()
+	var cols string
+	if err := pool.QueryRow(t.Context(), `SELECT string_agg(quote_ident(column_name), ', ' ORDER BY ordinal_position)
+		FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = $1 AND is_generated = 'NEVER'`, table).Scan(&cols); err != nil {
+		t.Fatalf("columns of %s: %v", table, err)
+	}
+	return cols
+}

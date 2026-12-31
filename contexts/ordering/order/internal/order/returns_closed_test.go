@@ -53,15 +53,13 @@ func TestTheSweepClosesOnlyOrdersWithoutAnOpenReturn(t *testing.T) {
 		exec(`UPDATE order_returns SET status = $2, status_changed_at = $3 WHERE id = $1`, ret.ID, int32(status), now.Add(-age))
 		return id
 	}
-	cash := func(id string, share int64, valued bool) string {
-		exec(`UPDATE orders SET paid_at = NULL, xu_amount = $2 WHERE id = $1`, id, share)
-		if valued {
-			exec(`UPDATE order_returns SET valued_at = now(), cash_part = refund_amount WHERE order_id = $1`, id)
-		}
-		return id
-	}
-	discounted := func(id string) string {
-		exec(`UPDATE orders SET platform_discount_amount = 200 WHERE id = $1`, id)
+	cash := func(state string) string {
+		id := withReturn(store.ReturnStatusRefundDecided, 0)
+		exec(`UPDATE orders SET paid_at = NULL WHERE id = $1`, id)
+		exec(`INSERT INTO order_undos (id, order_id, seq, kind, return_id, actor, channel, before_value, value, goods_value, shipping_value,
+				money, xu, platform_voucher, all_goods_undone, money_state, money_state_at, decided_at)
+			SELECT 'return:' || id, order_id, 1, 'return', id, 'seller', 'seller_cash', 0, refund_amount, refund_amount, 0, refund_amount, 0, 0, false, $2, now(), now()
+			FROM order_returns WHERE order_id = $1`, id, state)
 		return id
 	}
 	day := 24 * time.Hour
@@ -74,16 +72,17 @@ func TestTheSweepClosesOnlyOrdersWithoutAnOpenReturn(t *testing.T) {
 		paid, shipped, inWindow,
 		withReturn(store.ReturnStatusPending, 0),
 		withReturn(store.ReturnStatusApproved, 0),
-		cash(withReturn(store.ReturnStatusApproved, 0), 500, false),
-		discounted(cash(withReturn(store.ReturnStatusApproved, 0), 0, false)),
+		cash("seller_owes"),
+		cash("seller_says_paid"),
+		cash("seller_owes_ruled"),
 		withReturn(store.ReturnStatusRejected, day),
 	}
 	closed := []string{
 		completed(),
 		withReturn(store.ReturnStatusRejected, 8*day),
-		withReturn(store.ReturnStatusRefunded, 0),
-		cash(withReturn(store.ReturnStatusApproved, 0), 500, true),
-		cash(withReturn(store.ReturnStatusApproved, 0), 0, false),
+		withReturn(store.ReturnStatusRefundDecided, 0),
+		cash("cash_done"),
+		cash("cash_closed"),
 	}
 
 	svc.SweepLifecycle(ctx, now)

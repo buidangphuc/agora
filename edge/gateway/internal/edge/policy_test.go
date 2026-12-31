@@ -59,6 +59,7 @@ func TestAdminProceduresPinnedSet(t *testing.T) {
 		orderv1connect.OrderServiceResolveSellerCodFlagProcedure,
 		orderv1connect.OrderServiceListOrdersForStaffProcedure,  // order-team-rights
 		orderv1connect.OrderServiceListReturnsForStaffProcedure, // order-team-rights
+		orderv1connect.OrderServiceCloseCashClaimProcedure,
 		paymentv1connect.PaymentServiceListPayoutsProcedure,
 		paymentv1connect.PaymentServiceResolvePayoutProcedure,
 		paymentv1connect.PaymentServiceListProviderRefundsProcedure,
@@ -143,7 +144,7 @@ func TestPolicy_GetSearchPerformanceAdminOnly(t *testing.T) {
 func TestRequireProcedureScope(t *testing.T) {
 	anon := resolvedPrincipal{id: "anonymous", ptype: "anonymous", scopes: []string{"listing.read"}}
 	buyer := resolvedPrincipal{id: "u-1", ptype: "user", scopes: []string{"listing.read", "engagement:write"}}
-	admin := resolvedPrincipal{id: "u-2", ptype: "user", scopes: []string{"listing.read", "referral.view", "referral.decide", "audit.view", "insight.view", "voucher.edit", "campaign.view", "campaign.edit", "staff.manage", "shop.view", "shop.suspend", "eval.label", "eval.admin", "ai:use", "order.view", "return.view", "order.force_cancel", "cod_flag.view", "cod_flag.decide", "kyc.view", "kyc.open_document", "kyc.decide", "user.view", "user.set_status", "payout.view", "payout.decide", "refund.view", "refund.decide", "xu.view", "moderation.view", "moderation.decide", "report.view", "report.decide", "review.view", "review.hide", "dispute.view", "dispute.decide", "shipment.view", "shipment.edit"}}
+	admin := resolvedPrincipal{id: "u-2", ptype: "user", scopes: []string{"listing.read", "referral.view", "referral.decide", "audit.view", "insight.view", "voucher.edit", "campaign.view", "campaign.edit", "staff.manage", "shop.view", "shop.suspend", "eval.label", "eval.admin", "ai:use", "order.view", "return.view", "return.decide", "order.force_cancel", "cod_flag.view", "cod_flag.decide", "kyc.view", "kyc.open_document", "kyc.decide", "user.view", "user.set_status", "payout.view", "payout.decide", "refund.view", "refund.decide", "xu.view", "moderation.view", "moderation.decide", "report.view", "report.decide", "review.view", "review.hide", "dispute.view", "dispute.decide", "shipment.view", "shipment.edit"}}
 	service := resolvedPrincipal{id: "svc-order", ptype: "service", scopes: []string{"audit.write"}}
 
 	for proc := range adminProcedures {
@@ -246,6 +247,7 @@ func TestPromotionAndStaffPolicyEntries(t *testing.T) {
 		logisticsv1connect.LogisticsServiceMoveParcelsProcedure:                       staffperm.ShipmentEdit,
 		orderv1connect.OrderServiceListOrdersForStaffProcedure:                        staffperm.OrderView,
 		orderv1connect.OrderServiceListReturnsForStaffProcedure:                       staffperm.ReturnView,
+		orderv1connect.OrderServiceCloseCashClaimProcedure:                            staffperm.ReturnDecide,
 		orderv1connect.OrderServiceForceFailSagaProcedure:                             staffperm.OrderForceCancel,
 		orderv1connect.OrderServiceListSellerCodFlagsProcedure:                        staffperm.CodFlagView,
 		orderv1connect.OrderServiceResolveSellerCodFlagProcedure:                      staffperm.CodFlagDecide,

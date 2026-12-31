@@ -7612,6 +7612,296 @@ features:
         - "contexts/analytics/analytics/internal/events/settled_outside_test.go::TestASettlementOutsideIsNoOrderFact"
     notes: "cod-refund-abuse (return-refund-settlement): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: payment.undo-booking-the-old-and-the-new-event-refund-once
+    title: "Undo booking: The old and the new event refund once"
+    persona: seller
+    priority: P1
+    summary: "Undo booking: The old and the new event refund once (change undo-booking)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When `UndoDecided` and `ReturnRefunded` of one return arrive, each twice, in both orders"
+      - "Then the payment has one refund, one transfer and one `PaymentRefunded`"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/undo_test.go::TestTheOldAndTheNewEventRefundOnce"
+    notes: "Change undo-booking. order does not write the event yet; no e2e scenario."
+
+  - id: payment.undo-booking-a-cancel-gives-back-all-that-is-left
+    title: "Undo booking: A cancel gives back all that is left"
+    persona: seller
+    priority: P1
+    summary: "Undo booking: A cancel gives back all that is left (change undo-booking)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When part of an order was returned and the undo and the event of its cancel arrive"
+      - "Then one refund of the rest exists and the payment reads REFUNDED"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/undo_test.go::TestACancelUndoGivesBackAllThatIsLeft"
+    notes: "Change undo-booking. order does not write the event yet; no e2e scenario."
+
+  - id: payment.undo-booking-an-unpaid-cancel-moves-no-money
+    title: "Undo booking: An unpaid cancel moves no money"
+    persona: seller
+    priority: P1
+    summary: "Undo booking: An unpaid cancel moves no money (change undo-booking)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When an undo of a cancel with channel NONE arrives"
+      - "Then an open payment is void and one settled meanwhile is refunded once"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/undo_test.go::TestAnUnpaidCancelUndoMovesNoMoney"
+    notes: "Change undo-booking. order does not write the event yet; no e2e scenario."
+
+  - id: payment.undo-booking-a-cash-return-takes-its-share-once
+    title: "Undo booking: A cash return takes its share once"
+    persona: seller
+    priority: P1
+    summary: "Undo booking: A cash return takes its share once (change undo-booking)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When an undo with channel SELLER_CASH and the older reversal of the same return arrive"
+      - "Then the seller has one `COD_SHARE_REVERSAL`"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/undo_test.go::TestACashUndoTakesItsShareOnce"
+    notes: "Change undo-booking. order does not write the event yet; no e2e scenario."
+
+  - id: payment.undo-booking-an-impossible-event-is-parked
+    title: "Undo booking: An impossible event is parked"
+    persona: seller
+    priority: P1
+    summary: "Undo booking: An impossible event is parked (change undo-booking)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When an `UndoDecided` has no id or parts that do not fit"
+      - "Then it is parked, nothing is written and the next record is handled"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/undo_test.go::TestAnImpossibleUndoIsParked"
+    notes: "Change undo-booking. order does not write the event yet; no e2e scenario."
+
+  - id: payment.undo-booking-a-partial-return-follows-the-goods
+    title: "Undo booking: A partial return follows the goods"
+    persona: seller
+    priority: P1
+    summary: "Undo booking: A partial return follows the goods (change undo-booking)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a return of part of the goods is booked from `UndoDecided`"
+      - "Then voucher and commission go back by goods"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/undo_test.go::TestAPartialUndoFollowsTheGoods"
+    notes: "Change undo-booking. order does not write the event yet; no e2e scenario."
+
+  - id: payment.undo-booking-the-credit-after-the-undo-gives-the-same-entries
+    title: "Undo booking: The credit after the undo gives the same entries"
+    persona: seller
+    priority: P1
+    summary: "Undo booking: The credit after the undo gives the same entries (change undo-booking)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When two undos are booked before the seller is credited"
+      - "Then the entries are the same as with the credit first"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/undo_test.go::TestTheCreditAfterAnUndoGivesTheSameEntries"
+    notes: "Change undo-booking. order does not write the event yet; no e2e scenario."
+
+  - id: payment.undo-booking-a-direct-refund-before-the-undo-leaves-no-rest
+    title: "Undo booking: A direct refund before the undo does not leave a rest"
+    persona: seller
+    priority: P1
+    summary: "Undo booking: A direct refund before the undo does not leave a rest (change undo-booking)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a direct refund, a return and a cancel are booked"
+      - "Then the balance of the seller is 0"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/undo_test.go::TestAnUndoCorrectsAnEarlierDirectRefund"
+    notes: "Change undo-booking. order does not write the event yet; no e2e scenario."
+
+  - id: payment.undo-booking-a-direct-refund-that-order-had-not-seen
+    title: "Undo booking: A direct refund that the order had not seen"
+    persona: seller
+    priority: P1
+    summary: "Undo booking: A direct refund that the order had not seen (change undo-booking)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When an undo asks for more than the payment has left"
+      - "Then what is left is refunded and the record is not parked"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/undo_test.go::TestAnUndoNeverPassesWhatThePaymentHasLeft"
+    notes: "Change undo-booking. order does not write the event yet; no e2e scenario."
+
+  - id: payment.undo-booking-an-unseen-direct-refund-that-leaves-a-rest
+    title: "Undo booking: An unseen direct refund that leaves a rest"
+    persona: seller
+    priority: P1
+    summary: "Undo booking: An unseen direct refund that leaves a rest (change undo-booking)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a return is booked after a direct refund that the order had not counted and money is left"
+      - "Then the voucher share and commission taken back are the ones of an order that had seen the refund"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/undo_test.go::TestAnUndoCountsADirectRefundThatTheOrderHadNotSeen"
+        - "contexts/payment/payment/internal/settlement/undo_test.go::TestAnUnseenDirectRefundBooksWhatASeenOneBooks"
+    notes: "Change undo-booking. order does not write the event yet; no e2e scenario."
+
+  - id: payment.undo-booking-an-undo-booked-after-a-later-undo
+    title: "Undo booking: An undo booked after a later undo"
+    persona: seller
+    priority: P1
+    summary: "Undo booking: An undo booked after a later undo (change undo-booking)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a parked return is booked after a later return of the same order"
+      - "Then the voucher share and commission taken back stay the ones of the later return"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/undo_test.go::TestAnUndoBookedAfterALaterUndoTakesNothingForTheLaterOne"
+    notes: "Change undo-booking. order does not write the event yet; no e2e scenario."
+
+  - id: payment.undo-booking-the-voucher-of-unseen-shipping-follows-at-the-next-refund
+    title: "Undo booking: The voucher of unseen shipping follows at the next refund"
+    persona: seller
+    priority: P1
+    summary: "Undo booking: The voucher of unseen shipping follows at the next refund (change undo-booking)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a return of an order without goods paid is booked after a direct refund that the order had not counted"
+      - "Then the voucher sum of the event is taken back and the rest follows at the next refund"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/undo_test.go::TestAnUnseenDirectRefundOfShippingLeavesItsVoucherToTheNextRefund"
+    notes: "Change undo-booking. order does not write the event yet; no e2e scenario."
+
+  - id: payment.undo-booking-an-order-that-vouchers-paid-closes-with-its-cancel
+    title: "Undo booking: An order that vouchers paid closes with its cancel"
+    persona: seller
+    priority: P1
+    summary: "Undo booking: An order that vouchers paid closes with its cancel (change undo-booking)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the cancel of an order with value 0 arrives as `UndoDecided`"
+      - "Then the whole voucher share and commission go back"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/undo_test.go::TestACancelOfAFreeOrderClosesTheVoucher"
+    notes: "Change undo-booking. order does not write the event yet; no e2e scenario."
+
+  - id: payment.undo-booking-an-undo-of-value-0-books-nothing
+    title: "Undo booking: An undo of value 0 books nothing"
+    persona: seller
+    priority: P1
+    summary: "Undo booking: An undo of value 0 books nothing (change undo-booking)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a return of value 0 is booked after a direct refund took all the goods"
+      - "Then it books no entry, and after the cancel of the rest the seller ends at 0"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/undo_test.go::TestAnUndoOfValueZeroBooksNothing"
+    notes: "Change undo-booking. order does not write the event yet; no e2e scenario."
+
+  - id: payment.undo-booking-any-series-of-refunds-ends-at-zero
+    title: "Undo booking: Any series of refunds ends at zero"
+    persona: seller
+    priority: P1
+    summary: "Undo booking: Any series of refunds ends at zero (change undo-booking)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When returns, direct refunds and a cancel come in any order"
+      - "Then no entry has the wrong sign and the seller ends at 0"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/undo_property_test.go::TestAnySeriesOfUndosAndDirectRefundsEndsAtZero"
+    notes: "Change undo-booking. order does not write the event yet; no e2e scenario."
+
+  - id: payment.undo-booking-both-stores-and-reconciliation-agree
+    title: "Undo booking: Both stores and reconciliation agree"
+    persona: seller
+    priority: P1
+    summary: "Undo booking: Both stores and reconciliation agree (change undo-booking)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When random series of refunds are booked in memory and in Postgres"
+      - "Then both have the same entries and reconciliation reports nothing"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/undo_agreement_test.go::TestAnySeriesBooksTheSameInBothStoresAndReconciles"
+    notes: "Change undo-booking. order does not write the event yet; no e2e scenario."
+
+  - id: payment.money-reconciliation-refunds-by-goods-and-by-value-are-both-right
+    title: "Money reconciliation: Refunds by goods and by value are both right"
+    persona: seller
+    priority: P2
+    summary: "Money reconciliation: Refunds by goods and by value are both right (change undo-booking)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a payment has a direct refund and two refunds booked from `UndoDecided`, one lacking 1 dong of commission"
+      - "Then `refund_entry` names the payment, and nothing once the entry is right"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/reconcile/money_test.go::TestRefundsByGoodsAndByValueAreBothRight"
+    notes: "Change undo-booking. A nightly check; no e2e scenario."
+
   - id: payment.provider.two-shops-are-paid-with-one-attempt
     title: "Provider payment: two shops are paid with one attempt"
     persona: buyer
@@ -8588,7 +8878,7 @@ features:
     entry_route: "/seller/wallet"
     services: [payment, order, promotion]
     acceptance:
-      - "When a cash-on-delivery order with 10000 xu is completed and a return of 50000 is settled outside the system"
+      - "When a cash-on-delivery order with 10000 xu is completed and a return of 50000 is refunded and the shop reports the cash"
       - "Then the seller first has 10000 and then less by the xu of the return, and the buyer has these xu back without a word of the seller"
     tags: [cod-platform-share]
     status: automated

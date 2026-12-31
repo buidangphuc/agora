@@ -11,6 +11,8 @@ interface ReturnStateValue {
 
 const ReturnStateContext = createContext<ReturnStateValue | null>(null);
 
+const NO_RETURNS: ViewOrderReturn[] = [];
+
 /** Insert a return, or replace the one with the same id. Newest first. */
 function upsert(list: ViewOrderReturn[], ret: ViewOrderReturn) {
   return list.some((r) => r.id === ret.id)
@@ -20,6 +22,11 @@ function upsert(list: ViewOrderReturn[], ret: ViewOrderReturn) {
 
 function useReturnList(initial: ViewOrderReturn[]): ReturnStateValue {
   const [returns, setReturns] = useState<ViewOrderReturn[]>(initial);
+  const [seen, setSeen] = useState(initial);
+  if (seen !== initial) {
+    setSeen(initial);
+    setReturns(initial);
+  }
   const addReturn = useCallback(
     (ret: ViewOrderReturn) => setReturns((cur) => upsert(cur, ret)),
     [],
@@ -33,7 +40,7 @@ function useReturnList(initial: ViewOrderReturn[]): ReturnStateValue {
  * Modal is added to the list.
  */
 export function ReturnStateProvider({
-  initialReturns = [],
+  initialReturns = NO_RETURNS,
   children,
 }: {
   initialReturns?: ViewOrderReturn[];
@@ -49,7 +56,7 @@ export function ReturnStateProvider({
 
 /** The shared returns when inside a provider, otherwise local state. */
 export function useReturnState(
-  initialReturns: ViewOrderReturn[] = [],
+  initialReturns: ViewOrderReturn[] = NO_RETURNS,
 ): [ViewOrderReturn[], (ret: ViewOrderReturn) => void] {
   const shared = useContext(ReturnStateContext);
   const local = useReturnList(initialReturns);

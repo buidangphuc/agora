@@ -109,7 +109,7 @@ func TestReturnSweepsGoOnAfterAFailedReturn(t *testing.T) {
 		sweep    func(*order.OrderService, context.Context, time.Time) (int, error)
 	}{
 		{"approve", store.ReturnStatusPending, store.ReturnStatusApproved, (*order.OrderService).AutoApproveReturns},
-		{"refund", store.ReturnStatusApproved, store.ReturnStatusRefunded, (*order.OrderService).AutoRefundReturns},
+		{"refund", store.ReturnStatusApproved, store.ReturnStatusRefundDecided, (*order.OrderService).AutoRefundReturns},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			ctx := context.Background()

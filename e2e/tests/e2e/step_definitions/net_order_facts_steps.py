@@ -75,7 +75,7 @@ def cancels(nof, b):
 def return_refunded(nof, amount):
     ret = r.new_return(nof, nof.actors["b1"], nof.data["last"], amount)
     r.approve(nof, nof.actors["seller"], ret["id"])
-    ok(r.set_return_status(nof, nof.actors["seller"], ret["id"], r.REFUNDED))
+    ok(r.decide_return(nof, nof.actors["seller"], ret["id"], r.REFUND_NOW))
 
 
 @given(

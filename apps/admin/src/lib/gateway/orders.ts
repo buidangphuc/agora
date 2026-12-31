@@ -4,9 +4,11 @@ import { Timestamp } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import {
   OrderStatus,
+  type ReturnDecision,
   ReturnStatus,
   type SagaStepKind,
   type SagaStepStatus,
+  type UndoMoneyState,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import {
@@ -59,7 +61,8 @@ export interface StaffReturnRow {
   status: ReturnStatus;
   createdAt: string;
   paidOnline: boolean;
-  valued: boolean;
+  cashPart: number;
+  moneyState: UndoMoneyState;
 }
 
 export interface OrderSagaStep {
@@ -176,7 +179,8 @@ export function listStaffReturns(filters: ReturnListFilters, cursor: string) {
                 status: r.status,
                 createdAt: isoTs(r.createdAt),
                 paidOnline,
-                valued: r.valuedAt !== undefined,
+                cashPart: Number(r.cashPart),
+                moneyState: r.moneyState,
               } satisfies StaffReturnRow,
             ]
           : [],
@@ -267,9 +271,16 @@ export function forceCancelOrder(orderId: string) {
   });
 }
 
-export function updateReturnStatus(id: string, status: ReturnStatus) {
+export function decideReturn(returnId: string, decision: ReturnDecision) {
   return call(async ({ order }) => {
-    await order.updateReturnStatus({ id, status }, CALL);
+    await order.decideReturn({ returnId, decision }, CALL);
+    return { status: "ok" as const };
+  });
+}
+
+export function closeCashClaim(returnId: string, note: string) {
+  return call(async ({ order }) => {
+    await order.closeCashClaim({ returnId, note }, CALL);
     return { status: "ok" as const };
   });
 }

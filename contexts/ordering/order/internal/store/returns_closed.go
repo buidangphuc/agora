@@ -8,6 +8,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 )
 
@@ -18,10 +20,15 @@ func WithReturnsClosedOutbox(b ReturnsClosedOutboxBuilder) ReturnRepoOption {
 }
 
 const noOpenReturnSQL = `NOT EXISTS (SELECT 1 FROM order_returns r WHERE r.order_id = o.id AND (
-		   r.status = 1
-		OR (r.status = 2 AND (o.paid_at IS NOT NULL
-		      OR (r.valued_at IS NULL AND (o.xu_amount > 0 OR o.platform_discount_amount > 0))))
-		OR (r.status = 3 AND r.status_changed_at > $2)))`
+		   r.status IN (1, 2)
+		OR (r.status = 3 AND r.status_changed_at > $2)))
+	  AND NOT EXISTS (SELECT 1 FROM order_undos u WHERE u.order_id = o.id AND u.money_state = ANY($4))`
+
+var openCashStates = []string{
+	enumtext.Of(orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES),
+	enumtext.Of(orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID),
+	enumtext.Of(orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED),
+}
 
 const closableOrdersSQL = `SELECT o.id FROM orders o
 	WHERE o.status = 4 AND o.returns_closed_at IS NULL AND o.return_window_ends_at <= $1
@@ -34,7 +41,7 @@ const markReturnsClosedSQL = `UPDATE orders o SET returns_closed_at = $1
 	RETURNING o.seller_id`
 
 func (r *PostgresReturnRepository) ListClosableOrders(ctx context.Context, now time.Time, limit int) ([]string, error) {
-	rows, err := r.pool.Query(ctx, closableOrdersSQL, now, now.Add(-ReturnClaimWindow), limit)
+	rows, err := r.pool.Query(ctx, closableOrdersSQL, now, now.Add(-ReturnClaimWindow), limit, openCashStates)
 	if err != nil {
 		return nil, fmt.Errorf("list orders past their returns: %w", err)
 	}
@@ -61,7 +68,7 @@ func (r *PostgresReturnRepository) CloseReturns(ctx context.Context, orderID str
 		return false, fmt.Errorf("lock order %q: %w", orderID, err)
 	}
 	var sellerID string
-	err = tx.QueryRow(ctx, markReturnsClosedSQL, now, now.Add(-ReturnClaimWindow), orderID).Scan(&sellerID)
+	err = tx.QueryRow(ctx, markReturnsClosedSQL, now, now.Add(-ReturnClaimWindow), orderID, openCashStates).Scan(&sellerID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}

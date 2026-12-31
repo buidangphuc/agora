@@ -13,7 +13,9 @@ import { OrderService } from "@fe-platform/contract/platform/order/v1/order_conn
 import {
   type CreateReturnRequestRequest,
   CreateReturnRequestResponse,
+  ReturnReason,
   ReturnStatus,
+  UndoMoneyState,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 
 type CreateReturn = ServiceImpl<typeof OrderService>["createReturnRequest"];
@@ -45,6 +47,7 @@ function serve(answer: CreateReturn) {
                 orderId: req.orderId,
                 reason: req.reason,
                 refundAmount: req.refundAmount,
+                reasonCode: req.reasonCode,
               },
               authorization: context.requestHeader.get("authorization"),
             });
@@ -88,7 +91,7 @@ describe("createReturnRequest over the generated contract", () => {
     );
 
     await expect(
-      createReturnRequest("o1", "Hàng lỗi", 150000),
+      createReturnRequest("o1", "Hàng lỗi", 150000, ReturnReason.DEFECTIVE),
     ).resolves.toEqual({
       id: "r1",
       orderId: "o1",
@@ -102,6 +105,7 @@ describe("createReturnRequest over the generated contract", () => {
       xuPart: 0,
       voucherPart: 0,
       valuedAt: "",
+      moneyState: UndoMoneyState.UNSPECIFIED,
     });
     expect(received).toEqual([
       {
@@ -109,6 +113,7 @@ describe("createReturnRequest over the generated contract", () => {
           orderId: "o1",
           reason: "Hàng lỗi",
           refundAmount: 150000n,
+          reasonCode: ReturnReason.DEFECTIVE,
         },
         authorization: "bearer test-token",
       },
@@ -117,9 +122,9 @@ describe("createReturnRequest over the generated contract", () => {
 
   it("fails when the answer holds no return", async () => {
     serve(() => new CreateReturnRequestResponse());
-    await expect(createReturnRequest("o1", "Hàng lỗi", 1000)).rejects.toThrow(
-      "create return request failed",
-    );
+    await expect(
+      createReturnRequest("o1", "Hàng lỗi", 1000, ReturnReason.DEFECTIVE),
+    ).rejects.toThrow("create return request failed");
   });
 
   it.each([
@@ -133,7 +138,9 @@ describe("createReturnRequest over the generated contract", () => {
         new ErrorInfo({ reason, domain: "order" }),
       ]);
     });
-    const err = await rejection(createReturnRequest("o1", "Hàng lỗi", 1000));
+    const err = await rejection(
+      createReturnRequest("o1", "Hàng lỗi", 1000, ReturnReason.DEFECTIVE),
+    );
     expect(ConnectError.from(err).code).toBe(code);
     expect(orderErrorReason(err)).toBe(reason);
   });
@@ -142,7 +149,9 @@ describe("createReturnRequest over the generated contract", () => {
     serve(() => {
       throw new ConnectError("order not found", Code.PermissionDenied);
     });
-    const err = await rejection(createReturnRequest("o2", "Hàng lỗi", 1000));
+    const err = await rejection(
+      createReturnRequest("o2", "Hàng lỗi", 1000, ReturnReason.DEFECTIVE),
+    );
     expect(ConnectError.from(err).code).toBe(Code.PermissionDenied);
     expect(orderErrorReason(err)).toBe("");
   });

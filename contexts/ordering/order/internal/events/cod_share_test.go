@@ -42,7 +42,7 @@ func (e *dEnv) codOrderWithXu(id string) {
 	}
 }
 
-func TestARulingValuesACodReturn(t *testing.T) {
+func TestARulingDecidesACodReturn(t *testing.T) {
 	e := newDEnv(t)
 	for name, from := range map[string]store.ReturnStatus{"rejected": store.ReturnStatusRejected, "approved": store.ReturnStatusApproved} {
 		orderID, returnID := "o-"+name, "r-"+name
@@ -53,9 +53,11 @@ func TestARulingValuesACodReturn(t *testing.T) {
 		}
 		got, err := e.returns.GetReturn(context.Background(), returnID)
 		require.NoError(t, err)
-		assert.Equal(t, store.ReturnStatusApproved, got.Status, name)
-		assert.Equal(t, []int64{30000, 20000}, []int64{got.CashPart, got.XuPart}, name)
-		assert.True(t, got.XuReturnOwed, name)
+		assert.Equal(t, store.ReturnStatusRefundDecided, got.Status, name)
+		require.NotNil(t, got.Undo, name)
+		assert.Equal(t, []int64{30000, 20000}, []int64{got.Undo.Money, got.Undo.Xu}, name)
+		assert.True(t, got.Undo.XuOwed, name)
+		assert.Equal(t, orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED, got.Undo.MoneyState, name)
 		var reversed orderv1.CodPlatformShareReversed
 		e.rig.factOf(events.CodPlatformShareReversedEventID(returnID), &reversed)
 		assert.Equal(t, int64(20000), reversed.GetXuAmount(), name)

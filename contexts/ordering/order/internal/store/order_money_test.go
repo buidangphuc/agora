@@ -56,15 +56,30 @@ func TestOrderMoneyHasThePartsThatPaymentCompares(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for i, status := range []store.ReturnStatus{store.ReturnStatusRefunded, store.ReturnStatusPending} {
-		if _, err := r.pool.Exec(r.ctx, `INSERT INTO order_returns (id, order_id, buyer_id, seller_id, reason, refund_amount, status)
-			VALUES ($1, $2, 'b', 's', '', $3, $4)`, fmt.Sprintf("ret%d", i), o.ID, 50+i, int32(status)); err != nil {
+	for _, ret := range []struct {
+		id, channel string
+		value       int64
+		xu, voucher int64
+		status      store.ReturnStatus
+		decided     bool
+	}{
+		{"ret0", "provider", 50, 0, 0, store.ReturnStatusRefundDecided, true},
+		{"ret1", "", 51, 0, 0, store.ReturnStatusPending, false},
+		{"valued", "seller_cash", 100, 20, 15, store.ReturnStatusRefundDecided, true},
+	} {
+		if _, err := r.pool.Exec(r.ctx, `INSERT INTO order_returns (id, order_id, buyer_id, seller_id, reason, refund_amount, goods_amount, status)
+			VALUES ($1, $2, 'b', 's', '', $3, $3, $4)`, ret.id, o.ID, ret.value+7, int32(ret.status)); err != nil {
 			t.Fatal(err)
 		}
-	}
-	if _, err := r.pool.Exec(r.ctx, `INSERT INTO order_returns (id, order_id, buyer_id, seller_id, reason, refund_amount, status, cash_part, xu_part, voucher_part, valued_at)
-		VALUES ('valued', $1, 'b', 's', '', 100, 2, 80, 20, 15, now())`, o.ID); err != nil {
-		t.Fatal(err)
+		if !ret.decided {
+			continue
+		}
+		if _, err := r.pool.Exec(r.ctx, `INSERT INTO order_undos (id, order_id, seq, kind, return_id, actor, channel, before_value, value, goods_value,
+				shipping_value, money, xu, platform_voucher, all_goods_undone, money_state, money_state_at, decided_at)
+			VALUES ('return:' || $1::text, $2, (SELECT count(*) + 1 FROM order_undos), 'return', $1::text, 'seller', $3, 0, $4, $4, 0, $4::bigint - $5::bigint, $5, $6, false, 'nothing_to_send', now(), now())`,
+			ret.id, o.ID, ret.channel, ret.value, ret.xu, ret.voucher); err != nil {
+			t.Fatal(err)
+		}
 	}
 	got, err := r.orders.OrderMoneyByIDs(r.ctx, []string{o.ID, "unknown"})
 	if err != nil || len(got) != 1 {
@@ -95,8 +110,8 @@ func TestAReturnBringsItsOrderIntoThePeriod(t *testing.T) {
 	old, both := r.newOrder(line{"L", 1}), r.newOrder(line{"L", 1})
 	for _, o := range []store.Order{old, both} {
 		for i := range 2 {
-			if _, err := r.pool.Exec(r.ctx, `INSERT INTO order_returns (id, order_id, buyer_id, seller_id, reason, refund_amount, status, updated_at)
-				VALUES ($1, $2, 'b', 's', '', 5, 4, $3)`, fmt.Sprintf("%s-%d", o.ID, i), o.ID, now.Add(time.Duration(i)*time.Second)); err != nil {
+			if _, err := r.pool.Exec(r.ctx, `INSERT INTO order_returns (id, order_id, buyer_id, seller_id, reason, refund_amount, goods_amount, status, updated_at)
+				VALUES ($1, $2, 'b', 's', '', 5, 5, 6, $3)`, fmt.Sprintf("%s-%d", o.ID, i), o.ID, now.Add(time.Duration(i)*time.Second)); err != nil {
 				t.Fatal(err)
 			}
 		}

@@ -7,9 +7,12 @@ import (
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
-func TestAFreshSettlementOutsideCanBeDisputed(t *testing.T) {
+func TestReportedCashCanBeDisputed(t *testing.T) {
 	e := newEndingsEnv(t, &fakeAudit{})
-	id := e.returnIn(t, false, approvedSt, settledSt)
+	id := e.returnIn(t, false, approvedSt, decidedSt)
+	if err := e.report(rmaSeller(), id); err != nil {
+		t.Fatal(err)
+	}
 	check := func(want bool) {
 		t.Helper()
 		got := e.read(t, buyerCtxForRMA(), id)
@@ -22,7 +25,7 @@ func TestAFreshSettlementOutsideCanBeDisputed(t *testing.T) {
 		}
 	}
 	check(true)
-	if _, err := e.outbox.pool.Exec(t.Context(), `UPDATE order_returns SET status_changed_at = $1`, time.Now().Add(-8*24*time.Hour)); err != nil {
+	if _, err := e.outbox.pool.Exec(t.Context(), `UPDATE order_undos SET money_state_at = $1`, time.Now().Add(-8*24*time.Hour)); err != nil {
 		t.Fatal(err)
 	}
 	check(false)

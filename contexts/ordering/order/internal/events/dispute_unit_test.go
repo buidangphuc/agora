@@ -5,7 +5,6 @@ import (
 	"errors"
 	"slices"
 	"testing"
-	"time"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 
@@ -14,8 +13,8 @@ import (
 )
 
 type scriptedReturns struct {
-	ret                                         store.OrderReturn
-	getErr, approveErr, reapproveErr, refundErr error
+	ret             store.OrderReturn
+	getErr, ruleErr error
 
 	gets  int
 	moves []string
@@ -26,23 +25,9 @@ func (s *scriptedReturns) GetReturn(context.Context, string) (store.OrderReturn,
 	return s.ret, s.getErr
 }
 
-func (s *scriptedReturns) TransitionReturn(_ context.Context, _ string, _, to store.ReturnStatus) (store.OrderReturn, error) {
-	if to == store.ReturnStatusRefunded {
-		s.moves = append(s.moves, "refund")
-		return s.ret, s.refundErr
-	}
-	s.moves = append(s.moves, "approve")
-	return s.ret, s.approveErr
-}
-
-func (s *scriptedReturns) ReapproveReturn(context.Context, string, int64) (store.OrderReturn, error) {
-	s.moves = append(s.moves, "reapprove")
-	return s.ret, s.reapproveErr
-}
-
-func (s *scriptedReturns) ValueReturn(context.Context, string) (store.OrderReturn, error) {
-	s.moves = append(s.moves, "value")
-	return s.ret, nil
+func (s *scriptedReturns) RuleReturn(context.Context, string) (store.OrderReturn, bool, error) {
+	s.moves = append(s.moves, "rule")
+	return s.ret, s.ruleErr == nil, s.ruleErr
 }
 
 func TestDisputeRulingIsAcknowledgedParkedOrRetried(t *testing.T) {
@@ -51,7 +36,6 @@ func TestDisputeRulingIsAcknowledgedParkedOrRetried(t *testing.T) {
 		eventID string
 		status  store.ReturnStatus
 		returns scriptedReturns
-		getErr  error
 		ledger  memoryLedger
 
 		want                ackKind
@@ -74,52 +58,30 @@ func TestDisputeRulingIsAcknowledgedParkedOrRetried(t *testing.T) {
 			want:    retried, returnReads: 1,
 		},
 		{
-			name: "a missing order is parked", eventID: "evt-1", status: store.ReturnStatusPending,
-			getErr: store.ErrOrderNotFound,
-			want:   parked, returnReads: 1,
-		},
-		{
-			name: "an unreadable order is retried", eventID: "evt-1", status: store.ReturnStatusPending,
-			getErr: errStoreDown,
-			want:   retried, returnReads: 1,
-		},
-		{
-			name: "a failed approval is retried without a refund", eventID: "evt-1", status: store.ReturnStatusPending,
-			returns: scriptedReturns{approveErr: errStoreDown},
-			want:    retried, returnReads: 1, audits: 1, moves: []string{"approve"},
-		},
-		{
 			name: "a rejected return that vanished is parked", eventID: "evt-1", status: store.ReturnStatusRejected,
-			returns: scriptedReturns{reapproveErr: store.ErrReturnNotFound},
-			want:    parked, returnReads: 1, audits: 1, moves: []string{"reapprove"},
+			returns: scriptedReturns{ruleErr: store.ErrReturnNotFound},
+			want:    parked, returnReads: 1, audits: 1, moves: []string{"rule"},
 		},
 		{
-			name: "a failed re-approval is retried without a refund", eventID: "evt-1", status: store.ReturnStatusRejected,
-			returns: scriptedReturns{reapproveErr: errStoreDown},
-			want:    retried, returnReads: 1, audits: 1, moves: []string{"reapprove"},
+			name: "a rejected return that no longer fits is parked", eventID: "evt-1", status: store.ReturnStatusRejected,
+			returns: scriptedReturns{ruleErr: store.ErrReturnExceedsRemainder},
+			want:    parked, returnReads: 1, audits: 1, moves: []string{"rule"},
 		},
 		{
-			name: "a re-approval that lost its race still refunds", eventID: "evt-1", status: store.ReturnStatusRejected,
-			returns: scriptedReturns{reapproveErr: store.ErrReturnStatusConflict},
-			want:    acknowledged, marked: true, returnReads: 1, audits: 1, moves: []string{"reapprove", "refund"},
-		},
-		{
-			name: "a failed refund is retried", eventID: "evt-1", status: store.ReturnStatusApproved,
-			returns: scriptedReturns{refundErr: errStoreDown},
-			want:    retried, returnReads: 1, audits: 1, moves: []string{"refund"},
+			name: "a failed ruling is retried", eventID: "evt-1", status: store.ReturnStatusApproved,
+			returns: scriptedReturns{ruleErr: errStoreDown},
+			want:    retried, returnReads: 1, audits: 1, moves: []string{"rule"},
 		},
 		{
 			name: "a failed ledger write after the refund is retried", eventID: "evt-1", status: store.ReturnStatusApproved,
 			ledger: memoryLedger{writeErr: errStoreDown},
-			want:   retried, returnReads: 1, audits: 1, moves: []string{"refund"},
+			want:   retried, returnReads: 1, audits: 1, moves: []string{"rule"},
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			paidAt := time.Now()
 			returns, ledger, audit := tc.returns, tc.ledger, &dAudit{}
 			returns.ret = store.OrderReturn{ID: "r-1", OrderID: "o-1", Status: tc.status}
-			orders := &scriptedOrders{order: store.Order{ID: "o-1", TotalAmount: orderTotal, PaidAt: &paidAt}, getErrs: []error{tc.getErr}}
-			h, err := events.NewDisputeHandler(orders, &returns, auditx.NewGate(audit, quietLogger()), &ledger, quietLogger())
+			h, err := events.NewDisputeHandler(&returns, auditx.NewGate(audit, quietLogger()), &ledger, quietLogger())
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -3,18 +3,25 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { updateReturnStatus } from "@/lib/gateway/orders";
-import { ReturnStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { decideReturn, reportCashPaid } from "@/lib/gateway/orders";
+import {
+  ReturnDecision,
+  ReturnStatus,
+  UndoMoneyState,
+} from "@fe-platform/contract/platform/order/v1/order_pb";
 
 import {
   approveReturnAction,
   refundReturnAction,
   rejectReturnAction,
-  settleReturnOutsideAction,
+  reportCashPaidAction,
 } from "./actions";
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/lib/gateway/orders", () => ({ updateReturnStatus: vi.fn() }));
+vi.mock("@/lib/gateway/orders", () => ({
+  decideReturn: vi.fn(),
+  reportCashPaid: vi.fn(),
+}));
 // A payment refund call must never be reachable from these actions.
 vi.mock("@/lib/gateway/payment", () => ({ requestPayout: vi.fn() }));
 vi.mock("@/lib/gateway/listings", () => ({}));
@@ -26,14 +33,15 @@ const view = {
   orderId: "o1",
   reason: "x",
   refundAmount: 1,
-  status: ReturnStatus.REFUNDED,
-  statusText: "Đã hoàn tiền",
+  status: ReturnStatus.REFUND_DECIDED,
+  statusText: "Đã chấp nhận hoàn tiền",
   canEscalate: false,
   autoRefundAt: "",
   cashPart: 0,
   xuPart: 0,
   voucherPart: 0,
   valuedAt: "",
+  moneyState: UndoMoneyState.UNSPECIFIED,
 };
 
 const GENERIC = "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại.";
@@ -52,23 +60,48 @@ beforeEach(() => vi.clearAllMocks());
 
 describe("seller return actions", () => {
   it.each([
-    ["approve", approveReturnAction, ReturnStatus.APPROVED],
-    ["reject", rejectReturnAction, ReturnStatus.REJECTED],
-    ["refund", refundReturnAction, ReturnStatus.REFUNDED],
-    ["settle", settleReturnOutsideAction, ReturnStatus.SETTLED_OUTSIDE],
+    ["approve", approveReturnAction, ReturnDecision.APPROVE],
+    ["reject", rejectReturnAction, ReturnDecision.REJECT],
+    ["refund", refundReturnAction, ReturnDecision.REFUND_NOW],
   ] as const)(
-    "%s calls updateReturnStatus only, then revalidates",
-    async (_n, action, status) => {
-      vi.mocked(updateReturnStatus).mockResolvedValue(view);
+    "%s calls decideReturn only, then revalidates",
+    async (_n, action, decision) => {
+      vi.mocked(decideReturn).mockResolvedValue(view);
       const res = await action("r1", "o1");
-      expect(updateReturnStatus).toHaveBeenCalledWith("r1", status);
+      expect(decideReturn).toHaveBeenCalledWith("r1", decision);
+      expect(reportCashPaid).not.toHaveBeenCalled();
       expect(res.ok).toBe(true);
       expect(revalidatePath).toHaveBeenCalledWith("/seller/orders/o1");
     },
   );
 
+  it("reports the cash through its own call, then revalidates", async () => {
+    vi.mocked(reportCashPaid).mockResolvedValue(view);
+    const res = await reportCashPaidAction("r1", "o1");
+    expect(reportCashPaid).toHaveBeenCalledWith("r1");
+    expect(decideReturn).not.toHaveBeenCalled();
+    expect(res.ok).toBe(true);
+    expect(revalidatePath).toHaveBeenCalledWith("/seller/orders/o1");
+  });
+
+  it.each([
+    [
+      "RETURN_STATUS_NOT_ALLOWED",
+      Code.FailedPrecondition,
+      "Yêu cầu trả hàng đã đổi trạng thái, không thể thực hiện thao tác này.",
+    ],
+    ["", Code.PermissionDenied, "Bạn không có quyền thực hiện thao tác này."],
+  ])("maps a refused cash report: %s %s", async (reason, code, error) => {
+    vi.mocked(reportCashPaid).mockRejectedValue(refusal(reason, code));
+    expect(await reportCashPaidAction("r1", "o1")).toEqual({
+      ok: false,
+      error,
+    });
+    expect(revalidatePath).toHaveBeenCalledWith("/seller/orders/o1");
+  });
+
   it("returns the gateway error and still revalidates, so the page shows the real status", async () => {
-    vi.mocked(updateReturnStatus).mockRejectedValue(
+    vi.mocked(decideReturn).mockRejectedValue(
       new Error("return is not approved"),
     );
     const res = await refundReturnAction("r1", "o1");
@@ -82,11 +115,11 @@ describe("seller return actions", () => {
       "Yêu cầu trả hàng đã đổi trạng thái, không thể thực hiện thao tác này.",
     ],
     [
-      "ORDER_NOT_PAID_ONLINE",
-      "Đơn thanh toán khi nhận hàng (COD): việc hoàn tiền được xử lý ngoài hệ thống.",
+      "ORDER_STATUS_NOT_ALLOWED",
+      "Trạng thái hiện tại của đơn hàng không cho phép thao tác này.",
     ],
   ])("a return refused with %s shows its own text", async (reason, error) => {
-    vi.mocked(updateReturnStatus).mockRejectedValue(
+    vi.mocked(decideReturn).mockRejectedValue(
       refusal(reason, Code.FailedPrecondition),
     );
     expect(await refundReturnAction("r1", "o1")).toEqual({ ok: false, error });

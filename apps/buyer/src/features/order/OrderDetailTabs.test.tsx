@@ -1,4 +1,7 @@
-import { ReturnStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
+import {
+  ReturnStatus,
+  UndoMoneyState,
+} from "@fe-platform/contract/platform/order/v1/order_pb";
 import { render, screen } from "@testing-library/react";
 import React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -75,6 +78,7 @@ describe("OrderDetailTabs", () => {
               xuPart: 0,
               voucherPart: 0,
               valuedAt: "",
+              moneyState: UndoMoneyState.UNSPECIFIED,
             })
           }
         >

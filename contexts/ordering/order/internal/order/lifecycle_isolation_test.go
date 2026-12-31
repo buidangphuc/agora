@@ -79,7 +79,7 @@ func (r *tickRig) done(t *testing.T) map[string]bool {
 		"late":     get("late").ShipReminderSentAt != nil,
 		"complete": get("complete").Status == store.OrderStatusCompleted,
 		"approve":  ret("approve") == store.ReturnStatusApproved,
-		"refund":   ret("refund") == store.ReturnStatusRefunded,
+		"refund":   ret("refund") == store.ReturnStatusRefundDecided,
 		"banned":   get("banned").Status == store.OrderStatusCancelled,
 		"voucher":  countOf(r.promo.releases(), "voucher") == 1 && get("voucher").VoucherSettleState == store.VoucherSettleNone,
 	}

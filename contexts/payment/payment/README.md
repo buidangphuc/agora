@@ -61,7 +61,7 @@ the own transaction. The
 |---|---|---|---|---|
 | Produces | `payment.events` | `platform.payment.v1.PaymentSettled` in an `EventEnvelope` | `order_id` | Emitted only when a payment is settled PAID. A failed payment emits nothing. |
 | Produces | `payment.events` | `platform.payment.v1.PaymentRefunded` in an `EventEnvelope` | `order_id` | One per refund with applied money or xu, whatever its source, written in the transaction of `ApplyRefund`. Event id `payment-refunded:<refund key>`. Same outbox aggregate as `PaymentSettled`, so the rows of one order leave in order. `amount` and `refunded_total` are money, `xu_amount` the xu that `promotion` returns, `requested_amount` the asked value. No buyer id and no reason. |
-| Consumes | `order.events` | `platform.order.v1.OrderPaidEvent`, `platform.order.v1.OrderPlaced` (only `PAYMENT_METHOD_NOT_NEEDED`), `platform.order.v1.OrderCancelled`, `platform.order.v1.ReturnRefunded`, `platform.order.v1.OrderCompleted` (only with a platform share and not paid online), `platform.order.v1.CodPlatformShareReversed`, `platform.order.v1.OrderReturnsClosed` (others ignored) | `order_id` | Group `payment.settlement`; poison records go to `order.events.payment-settlement.dlq`. Credits the seller; refunds the remainder of a cancelled paid order; refunds an RMA return; releases the held money of an order. |
+| Consumes | `order.events` | `platform.order.v1.OrderPaidEvent`, `platform.order.v1.OrderPlaced` (only `PAYMENT_METHOD_NOT_NEEDED`), `platform.order.v1.OrderCancelled`, `platform.order.v1.ReturnRefunded`, `platform.order.v1.OrderCompleted` (only with a platform share and not paid online), `platform.order.v1.CodPlatformShareReversed`, `platform.order.v1.OrderReturnsClosed`, `platform.order.v1.UndoDecided` (others ignored) | `order_id` | Group `payment.settlement`; poison records go to `order.events.payment-settlement.dlq`. Credits the seller; refunds the remainder of a cancelled paid order; refunds an RMA return; books a decided undo; releases the held money of an order. |
 | Consumes | `identity.events` | `platform.identity.v1.UserErased` (others ignored) | `user_id` | Group `payment.erasure`; poison records (no `user_id`, undecodable) go to `identity.events.payment.dlq`. Masks `account_number` and `account_name` of every `payout_requests` row of the seller with `Đã xóa`; amounts, status and ledger rows are kept. Idempotent; logs the event id only. |
 | Consumes | `identity.events` | `platform.identity.v1.UserStatusChanged`, `UserErased` (others ignored) | `user_id` | Banned sellers: group `payment.account-status`, which starts at the beginning of the topic, so a ban sent before the first start applies while the topic holds it. Stores status and `changed_at` per account in `payment_account_status`; an older event changes nothing, `UserErased` deletes the row. Both writes take the per-seller advisory lock. Poison records go to `identity.events.payment-status.dlq`. |
 
@@ -114,11 +114,11 @@ checks any period. Gauges `reconciliation.open_items` and `reconciliation.last_s
   its `PaymentSettled` row in one transaction (`SettleFreeOrder`), only when the order has none. Its seller is credited like any other. A sum
   of 0 (a shop voucher covers the order) writes no entry.
 - A completed cash-on-delivery order has no payment here. For its xu and its platform voucher share the seller gets one `COD_PLATFORM_SHARE`
-  entry with the order id as reference, without a commission (`internal/store/cod_share.go`). `CodPlatformShareReversed` is stored per return
+  entry with the order id as reference, without a commission (`internal/store/cod_share.go`). The first of `UndoDecided` (channel `SELLER_CASH`) and `CodPlatformShareReversed` is stored per return
   and books a `COD_SHARE_REVERSAL`; under the seller lock the credit books reversals that came first, so both orders end the same.
 - In the same transaction as a payment credit it books one negative `COMMISSION` row, `COMMISSION_RATE_BPS` of the items subtotal less the
   shop discount, rounded half up. A refund of the payment writes a `COMMISSION_REVERSAL` in proportion to the refunded
-  value, rounded down cumulatively (`undocalc.Share`). An event without the four breakdown fields credits the money and the xu of the transaction, books no commission and
+  value, or to the goods undone for a refund booked from `UndoDecided`, rounded down cumulatively (`undocalc.Share`). An event without the four breakdown fields credits the money and the xu of the transaction, books no commission and
   increments `payment_commission_skipped`; a negative or inconsistent breakdown goes to the DLQ.
 - At-least-once and idempotent: the unique `(type, reference_id)` index makes redelivery and
   replays no-ops (no dedupe table). The SDK `consume` loop retries DB errors with backoff for a 25 s budget per record (one record per poll), then the
@@ -145,11 +145,17 @@ reason. `refunded_amount` and `refunded_xu` are the sums of the applied parts. S
 | Source | Stored key (= `PaymentRefund.id` = deduction `reference_id`) | `source_id` | Mode |
 |---|---|---|---|
 | `RefundPayment` (seller/staff) | `rpc:<refund_id>` | `refund_id` | strict |
-| `ReturnRefunded` (RMA) | `return:<return_id>` | `return_id` | clamp |
-| `OrderCancelled` from `PAID` | `cancel:<order_id>` | `order_id` | remainder |
+| `ReturnRefunded` (RMA), `UndoDecided` (`RETURN`, `PROVIDER`) | `return:<return_id>` | `return_id` | clamp |
+| `OrderCancelled` from `PAID`, `UndoDecided` (`CANCEL`, `PROVIDER`) | `cancel:<order_id>` | `order_id` | remainder |
 
 The prefixes keep a seller-chosen `refund_id` from pre-empting a return's or a cancel's refund.
 RPC keys are global: reusing one on another payment is `AlreadyExists`.
+
+`order` decides an undo and sends `UndoDecided` under the same key as the older event, so whichever comes second is a replay.
+A `CANCEL` with channel `NONE` voids the open payment; a `RETURN` with channel `SELLER_CASH` takes its xu and voucher part from the platform
+share. A clamp of an undo applies `min(value of the event, remaining)` and records the asked value as the requested amount. Money and xu follow
+the value chain of this service; a difference to the event is logged. An event without an id, order or seller, with a negative part, with parts
+that do not add up to its value, a return through the provider above its asked value or a kind and channel that do not fit is parked.
 
 `ApplyRefund` (`internal/store/refund.go`) runs in one transaction: lock the payment row
 (`SELECT ... FOR UPDATE`, the serialisation point of every refund path; lock order payment row,
@@ -166,8 +172,13 @@ mode against `remaining = value - refunded_amount - refunded_xu`:
   `PLATFORM_VOUCHER_CLAWBACK`) and the whole commission.
 
 It writes the refund row, both refunded parts, the status and, when the payment was credited, one `REFUND_DEDUCTION` of the money and one
-`XU_CLAWBACK` of the xu, each referencing the refund key and none for a part of 0, for the credited seller. The commission reversal and the
-voucher clawback follow the refunded value. Concurrent refunds never push a part above what was used.
+`XU_CLAWBACK` of the xu, each referencing the refund key and none for a part of 0, for the credited seller. For a refund booked from
+`UndoDecided` (its sums are stored in the `undo_*` columns) the commission follows the goods undone and the voucher clawback is the sum the
+event names. A direct refund that `order` had not counted (`refunded - undo_value_undone`, at most the sum of the direct refunds) counts to
+the goods, and the voucher clawback is then at least the share of those goods. An order that paid no goods is the exception: the
+shipping part of its voucher follows at the next refund. For the others both follow the refunded value. A refund that completes the value of the payment takes back the rest of both, and
+each entry is the difference to what earlier refunds took back, never negative (`refundTargets` in `internal/store/clawback.go`). A refund
+of value 0 books no entry unless it closes a free order; the next refund of a value closes the difference. Concurrent refunds never push a part above what was used.
 
 **Over-refund rule (returns).** Two caps. `order` refuses a return above the order's
 returnable remainder at request time. At refund time the payment's remainder is authoritative,

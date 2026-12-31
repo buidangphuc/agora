@@ -11,7 +11,7 @@ import (
 
 func RegisterOwedXuMetrics(meter metric.Meter, pool *pgxpool.Pool) (metric.Registration, error) {
 	owed, err := meter.Int64ObservableGauge("order.xu_owed", metric.WithUnit("{row}"),
-		metric.WithDescription("Cancelled orders and valued returns whose xu wait to go back for more than an hour"))
+		metric.WithDescription("Cancelled orders and decided returns whose xu wait to go back for more than an hour"))
 	if err != nil {
 		return nil, err
 	}
@@ -19,7 +19,7 @@ func RegisterOwedXuMetrics(meter metric.Meter, pool *pgxpool.Pool) (metric.Regis
 		var orders, returns int64
 		if err := pool.QueryRow(ctx, `SELECT
 			(SELECT count(*) FROM orders WHERE xu_release_owed AND updated_at < now() - interval '1 hour'),
-			(SELECT count(*) FROM order_returns WHERE xu_return_owed AND valued_at < now() - interval '1 hour')`).Scan(&orders, &returns); err != nil {
+			(SELECT count(*) FROM order_undos WHERE xu_owed AND decided_at < now() - interval '1 hour')`).Scan(&orders, &returns); err != nil {
 			slog.WarnContext(ctx, "owed xu gauge skipped", "err", err)
 			return nil
 		}

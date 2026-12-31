@@ -183,7 +183,7 @@ features:
       login: seller
       data: A paid order of the seller with a PENDING return requested by the buyer.
     api:
-      exercised: [order.v1.ListOrderReturns, order.v1.UpdateReturnStatus, payment.v1.GetPayment]
+      exercised: [order.v1.ListOrderReturns, order.v1.DecideReturn, payment.v1.GetPayment]
     ui:
       key_elements:
         returns: "testid:seller-returns"
@@ -208,13 +208,9 @@ features:
     preconditions:
       login: seller
     acceptance:
-      - Given a seller with a listing whose order pays 500000
-      - And "b1" has paid an order of the listing
-      - And "b1" requests the return "R1" of 200000
-      - When the seller approves the return "R1"
-      - And the seller moves the return "R1" to REFUNDED
-      - Then the return "R1" reads REFUNDED
-      - And order.events carries exactly 1 ReturnRefunded record for the return "R1", keyed by the order id, with refund_amount 200000
+      - "When a buyer's return of 200000 on a paid order of 500000 is approved by the seller and then moved to"
+      - "Then the return reads `REFUND_DECIDED`"
+      - "And `order.events` carries exactly one `ReturnRefunded` record for that return, keyed by the order id, with"
     tags: [order, fintech]
     status: not-testable
     tests:
@@ -402,8 +398,8 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When an order with a shop discount, a platform discount, xu and a refunded and an open return is read by its id"
-      - "Then it has its status, method, money, xu, seller and discounts, and only the refunded return"
+      - "When an order with a shop discount, a platform discount, xu and a decided and an open return is read by its id"
+      - "Then it has its status, method, money, xu, seller and discounts, and only the decided return, with the value of its undo"
     tags: [money-reconciliation]
     status: not-testable
     tests:
@@ -419,7 +415,7 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When a return is refunded or valued long after the last change of its order"
+      - "When a refund is decided long after the last change of its order"
       - "Then the order is in the period of the return, once"
     tags: [money-reconciliation]
     status: not-testable
@@ -609,7 +605,7 @@ features:
     services: [order]
     acceptance:
       - "When 100000 of a paid order of 500000 was refunded directly and the buyer requests a return"
-      - "Then a return of 500000 is refused, one without an amount asks for 400000, and a rejected return of 500000 cannot be approved again"
+      - "Then a return of 500000 is refused, one without an amount asks for 400000, and a ruling cannot refund a rejected return of 500000"
     tags: [direct-refund-event]
     status: not-testable
     tests:
@@ -627,13 +623,9 @@ features:
     preconditions:
       login: seller
     acceptance:
-      - Given a seller with a listing whose order pays 500000
-      - And "b1" has paid an order of the listing
-      - And "b1" requests the return "R1" of 200000
-      - When the seller moves the return "R1" to REFUNDED
-      - Then the call fails with "failed_precondition"
-      - And the return "R1" reads PENDING
-      - And order.events carries no ReturnRefunded record for the return "R1"
+      - "When the seller moves a `PENDING` return straight to `REFUND_DECIDED`"
+      - "Then the call fails with `FAILED_PRECONDITION` and the return stays `PENDING`"
+      - "And `order.events` carries no `ReturnRefunded` record for it"
     tags: [order, fintech]
     status: not-testable
     tests:
@@ -651,13 +643,9 @@ features:
     preconditions:
       login: seller
     acceptance:
-      - Given a seller with a listing whose order pays 500000
-      - And "b1" has paid an order of the listing
-      - And "b1" requests the return "R1" of 200000
-      - And the seller approves the return "R1"
-      - When the seller sends 8 concurrent UpdateReturnStatus calls moving the return "R1" to REFUNDED
-      - Then exactly 1 of the calls succeeds and the others fail with "failed_precondition"
-      - And order.events carries exactly 1 ReturnRefunded record for the return "R1"
+      - "When the seller sends eight concurrent `DecideReturn` calls moving one `APPROVED` return to `REFUND_DECIDED`"
+      - "Then exactly one succeeds and the others fail with `FAILED_PRECONDITION`"
+      - "And `order.events` carries exactly one `ReturnRefunded` record for that return"
     tags: [order, fintech]
     status: not-testable
     tests:
@@ -665,31 +653,6 @@ features:
         - "contexts/ordering/order/internal/store/return_cas_test.go::TestReturnRepoContract_Postgres"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: order.rrs-refunding-a-return-on-an-order-never-paid-online-is-refused
-    title: Refunding a return on an order never paid online is refused
-    persona: seller
-    priority: P1
-    summary: Refunding a return on an order never paid online is refused
-    entry_route: "/seller/orders/{order_id}"
-    services: [order, payment, gateway]
-    preconditions:
-      login: seller
-    acceptance:
-      - Given a seller with a listing whose order pays 500000
-      - And "b1" has a cash-on-delivery order of the listing that the seller handed over without an online payment
-      - And "b1" requests the return "R1" of 200000
-      - And the seller approves the return "R1"
-      - When the seller moves the return "R1" to REFUNDED
-      - Then the call fails with "failed_precondition" and message "order was not paid online; cash-on-delivery refunds are handled outside the system"
-      - And the return "R1" reads APPROVED
-      - And order.events carries no ReturnRefunded record for the return "R1"
-      - And the settlement dead-letter topic has no record for the return "R1"
-    tags: [order, fintech]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/ordering/order/internal/order/return_refund_test.go::TestUpdateReturnStatus_CODRefundRefused"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.rrs-the-buyer-cannot-refund-their-own-return
     title: The buyer cannot refund their own return
@@ -701,14 +664,8 @@ features:
     preconditions:
       login: seller
     acceptance:
-      - Given a seller with a listing whose order pays 500000
-      - And "b1" has paid an order of the listing
-      - And "b1" requests the return "R1" of 200000
-      - And the seller approves the return "R1"
-      - When "b1" moves the return "R1" to REFUNDED
-      - Then the call fails with "permission_denied"
-      - And the return "R1" reads APPROVED
-      - And order.events carries no ReturnRefunded record for the return "R1"
+      - "When the buyer of an order moves its `APPROVED` return to `REFUND_DECIDED` through the gateway"
+      - "Then the call fails with permission denied (`PERMISSION_DENIED`), the return stays `APPROVED`, and no `ReturnRefunded` record is"
     tags: [order, fintech]
     status: not-testable
     tests:
@@ -730,7 +687,7 @@ features:
       - And "b1" has paid an order of the listing and the seller is credited
       - And "b1" requests the return "R1" of 200000
       - When the seller approves the return "R1"
-      - And the seller moves the return "R1" to REFUNDED
+      - And the seller decides the refund of the return "R1"
       - Then within the settle window the payment read by "b1" is PARTIALLY_REFUNDED with 200000 refunded
       - And the payment lists 1 RETURN refund whose source id is the return "R1"
       - And within the settle window the seller has exactly 1 REFUND_DEDUCTION of -200000 referencing the return "R1"
@@ -749,16 +706,9 @@ features:
     preconditions:
       login: seller
     acceptance:
-      - Given a seller with a listing whose order pays 500000
-      - And "b1" has paid an order of the listing and the seller is credited
-      - And "b1" requests the return "R1" of 200000
-      - And the seller approves the return "R1"
-      - When payment is stopped
-      - And the seller moves the return "R1" to REFUNDED
-      - Then the return "R1" reads REFUNDED
-      - When payment is started again
-      - Then within the settle window the payment read by "b1" is PARTIALLY_REFUNDED with 200000 refunded
-      - And within the settle window the seller has exactly 1 REFUND_DEDUCTION of -200000 referencing the return "R1"
+      - "When `payment` is stopped, the seller of a credited paid order of 500000 refunds an approved return of"
+      - "Then the return reads `REFUND_DECIDED` as soon as the call returns"
+      - "And after the restart, within the settle window, the payment reads `PARTIALLY_REFUNDED` with a refunded amount"
     tags: [order, fintech]
     status: not-testable
     tests:
@@ -781,7 +731,7 @@ features:
       - And "b1" has paid an order of the listing and the seller is credited
       - And "b1" requests the return "R1" of 200000
       - And the seller approves the return "R1"
-      - And the seller moves the return "R1" to REFUNDED
+      - And the seller decides the refund of the return "R1"
       - And within the settle window the payment read by "b1" is PARTIALLY_REFUNDED with 200000 refunded
       - When the ReturnRefunded record of the return "R1" is produced to order.events again, byte for byte
       - And a sentinel order of the seller is credited
@@ -809,10 +759,10 @@ features:
       - And "b1" requests the return "R1" of 200000
       - And "b1" requests the return "R2" of 300000
       - When the seller approves the return "R1"
-      - And the seller moves the return "R1" to REFUNDED
+      - And the seller decides the refund of the return "R1"
       - Then within the settle window the payment read by "b1" is PARTIALLY_REFUNDED with 200000 refunded
       - When the seller approves the return "R2"
-      - And the seller moves the return "R2" to REFUNDED
+      - And the seller decides the refund of the return "R2"
       - Then within the settle window the payment read by "b1" is REFUNDED with 500000 refunded
       - And the payment lists 2 RETURN refunds
       - And within the settle window the seller has exactly 2 REFUND_DEDUCTION entries
@@ -839,7 +789,7 @@ features:
       - And "b1" has paid an order of the listing and the seller is credited
       - And "b1" requests the return "R1" of 200000
       - And the seller approves the return "R1"
-      - When the seller moves the return "R1" to REFUNDED
+      - When the seller decides the refund of the return "R1"
       - And the seller refunds 300000 of the payment directly
       - Then within the settle window the payment read by "b1" is REFUNDED with 500000 refunded
       - And the payment lists 1 RETURN refund and 1 seller refund whose applied amounts sum to 500000
@@ -941,7 +891,7 @@ features:
       - And "b1" requests the return "R1" of 300000
       - And the seller approves the return "R1"
       - And the seller refunds 400000 of the payment directly
-      - When the seller moves the return "R1" to REFUNDED
+      - When the seller decides the refund of the return "R1"
       - Then within the settle window the payment read by "b1" is REFUNDED with 500000 refunded
       - And the RETURN refund of the return "R1" lists requested 300000 and applied 100000
       - And within the settle window the seller's REFUND_DEDUCTION amounts are -400000 and -100000
@@ -967,7 +917,7 @@ features:
       - And the seller refunds 500000 of the payment directly
       - And "b1" requests the return "R1" of 200000
       - And the seller approves the return "R1"
-      - When the seller moves the return "R1" to REFUNDED
+      - When the seller decides the refund of the return "R1"
       - Then the RETURN refund of the return "R1" lists requested 200000 and applied 0
       - And the payment read by "b1" is REFUNDED with 500000 refunded
       - And the seller has no REFUND_DEDUCTION referencing the return "R1"
@@ -2646,7 +2596,7 @@ features:
       - "Order audit: Admin approves a return"
     tags: [security, audit, unit]
     status: not-testable
-    notes: "VERIFIED BY order internal/rpc TestUpdateReturnStatusAdminWritesAuditEvent. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY order internal/rpc TestDecideReturnAdminWritesAuditEvent. Not producible end to end through the gateway (unit level)."
   - id: order.oaa-seller-updates-their-own-return-unaudited
     title: "Order audit: Seller updates their own return unaudited"
     persona: admin
@@ -2658,7 +2608,7 @@ features:
       - "Order audit: Seller updates their own return unaudited"
     tags: [security, audit, unit]
     status: not-testable
-    notes: "VERIFIED BY order internal/rpc TestUpdateReturnStatusSellerNotAudited. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY order internal/rpc TestDecideReturnSellerNotAudited. Not producible end to end through the gateway (unit level)."
   - id: order.oaa-return-update-refused-while-audit-is-down
     title: "Order audit: Return update refused while audit is down"
     persona: admin
@@ -2670,7 +2620,7 @@ features:
       - "Order audit: Return update refused while audit is down"
     tags: [security, audit, unit]
     status: not-testable
-    notes: "VERIFIED BY order internal/rpc TestUpdateReturnStatusAuditDownUnavailableNoChange. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY order internal/rpc TestDecideReturnAuditDownUnavailableNoChange. Not producible end to end through the gateway (unit level)."
   - id: order.oaa-return-update-refused-without-an-audit-client
     title: "Order audit: Return update refused without an audit client"
     persona: admin
@@ -2696,9 +2646,9 @@ features:
     tags: [security, audit, unit]
     status: not-testable
     tests:
-      integration:
-        - "contexts/ordering/order/internal/rpc/return_status_access_test.go::TestUpdateReturnStatusIsRefusedToEveryoneButTheSellerOfTheReturn"
-    notes: "VERIFIED BY order internal/rpc TestUpdateReturnStatusRefusedWritesNoAudit. Not producible end to end through the gateway (unit level)."
+      unit:
+        - "contexts/ordering/order/internal/rpc/order_admin_audit_test.go::TestDecideReturnRefusedWritesNoAudit"
+    notes: "VERIFIED BY order internal/rpc TestDecideReturnRefusedWritesNoAudit. Not producible end to end through the gateway (unit level)."
   - id: order.oaa-invalid-return-transition-by-an-admin-keeps-the-audit-row
     title: "Order audit: Invalid return transition by an admin keeps the audit row"
     persona: admin
@@ -2710,7 +2660,7 @@ features:
       - "Order audit: Invalid return transition by an admin keeps the audit row"
     tags: [security, audit, unit]
     status: not-testable
-    notes: "VERIFIED BY order internal/rpc TestUpdateReturnStatusAdminInvalidTransitionAfterAudit. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY order internal/rpc TestDecideReturnAdminInvalidTransitionAfterAudit. Not producible end to end through the gateway (unit level)."
   - id: order.oaa-admin-creates-a-shipment
     title: "Order audit: Admin creates a shipment"
     persona: admin
@@ -2913,7 +2863,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/ordering/order/internal/rpc/order_admin_audit_test.go::TestUpdateReturnStatusAdminWritesAuditEvent"
+        - "contexts/ordering/order/internal/rpc/order_admin_audit_test.go::TestDecideReturnAdminWritesAuditEvent"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.oaa-admin-shipment-appears-in-the-audit-log-end-to-end
     title: "Order audit: Admin shipment appears in the audit log end to end"
@@ -2978,7 +2928,7 @@ features:
       unit:
         - "contexts/ordering/order/internal/rpc/order_admin_audit_test.go::TestUpdateOrderStatusAuditDownUnavailableNoChange"
         - "contexts/ordering/order/internal/rpc/order_admin_audit_test.go::TestForceFailSagaAuditDownUnavailableNoChange"
-        - "contexts/ordering/order/internal/rpc/order_admin_audit_test.go::TestUpdateReturnStatusAuditDownUnavailableNoChange"
+        - "contexts/ordering/order/internal/rpc/order_admin_audit_test.go::TestDecideReturnAuditDownUnavailableNoChange"
         - "contexts/ordering/order/internal/rpc/order_admin_audit_test.go::TestCreateShipmentAuditDownUnavailableNoChange"
         - "contexts/ordering/order/internal/upstream/audit_test.go::TestAuditWriterTimeoutNoRetry"
     notes: "VERIFIED BY the tests above; no e2e scenario."
@@ -4486,7 +4436,7 @@ features:
     services: [order]
     acceptance:
       - "When a banned seller has shipped orders with an approved and an unanswered online return and an approved cash-on-delivery return, and their deadlines pass"
-      - "Then both online returns read `REFUNDED` with one `ReturnRefunded` each, and the cash return can still be closed as `SETTLED_OUTSIDE`"
+      - "Then both online returns read `REFUND_DECIDED` with one `ReturnRefunded` each, and the refund of the cash return can still be decided"
       - "And no shipped order is cancelled"
     tags: [order, unit]
     status: not-testable
@@ -4795,7 +4745,7 @@ features:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
-      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
+      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.DecideReturn]
     acceptance:
       - "Order receipt: Buyer confirms a shipped order"
     tags: [buyer, order, lifecycle]
@@ -4818,7 +4768,7 @@ features:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
-      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
+      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.DecideReturn]
     acceptance:
       - "Order receipt: Another user cannot confirm receipt"
     tags: [buyer, order, lifecycle]
@@ -4839,7 +4789,7 @@ features:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
-      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
+      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.DecideReturn]
     acceptance:
       - "Order receipt: Confirming an order that is not shipped is refused"
     tags: [buyer, order, lifecycle]
@@ -4886,7 +4836,7 @@ features:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
-      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
+      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.DecideReturn]
     acceptance:
       - "Order receipt: A buyer cannot complete through UpdateOrderStatus"
     tags: [buyer, order, lifecycle]
@@ -4907,7 +4857,7 @@ features:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
-      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
+      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.DecideReturn]
     acceptance:
       - "Order receipt: Shipping stamps the auto-complete deadline"
     tags: [buyer, order, lifecycle]
@@ -4928,7 +4878,7 @@ features:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
-      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
+      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.DecideReturn]
     acceptance:
       - "Order receipt: Unconfirmed shipped order completes after the window"
     tags: [buyer, order, lifecycle]
@@ -4964,7 +4914,7 @@ features:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
-      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
+      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.DecideReturn]
     acceptance:
       - "Order receipt: An open return blocks auto-complete"
     tags: [buyer, order, lifecycle]
@@ -5078,7 +5028,7 @@ features:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
-      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
+      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.DecideReturn]
     acceptance:
       - "Order receipt: Buyer confirm emits OrderCompleted with completed_by BUYER"
     tags: [buyer, order, lifecycle]
@@ -5103,7 +5053,7 @@ features:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
-      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
+      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.DecideReturn]
     acceptance:
       - "Order receipt: Seller completion still works and emits OrderCompleted"
     tags: [buyer, order, lifecycle]
@@ -5137,7 +5087,7 @@ features:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
-      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
+      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.DecideReturn]
     acceptance:
       - "Order receipt: A refused completion emits nothing"
     tags: [buyer, order, lifecycle]
@@ -5158,7 +5108,7 @@ features:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
-      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
+      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.DecideReturn]
     acceptance:
       - "Order receipt: Concurrent confirms emit one OrderCompleted"
     tags: [buyer, order, lifecycle]
@@ -5192,7 +5142,7 @@ features:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
-      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
+      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.DecideReturn]
     acceptance:
       - "Order receipt: Return on a shipped order is accepted and announced"
     tags: [buyer, order, lifecycle]
@@ -5215,7 +5165,7 @@ features:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
-      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
+      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.DecideReturn]
     acceptance:
       - "Order receipt: Return inside the window after completion is accepted"
     tags: [buyer, order, lifecycle]
@@ -5236,7 +5186,7 @@ features:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
-      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
+      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.DecideReturn]
     acceptance:
       - "Order receipt: Return after the window closes is refused"
     tags: [buyer, order, lifecycle]
@@ -5273,7 +5223,7 @@ features:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
-      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
+      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.DecideReturn]
     acceptance:
       - "Order receipt: Return on a paid unshipped order is refused"
     tags: [buyer, order, lifecycle]
@@ -5333,7 +5283,7 @@ features:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
-      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
+      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.DecideReturn]
     acceptance:
       - "Order receipt: Unanswered return is approved after the window"
     tags: [buyer, order, lifecycle]
@@ -5367,7 +5317,7 @@ features:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
-      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
+      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.DecideReturn]
     acceptance:
       - "Order receipt: Rejected return is never auto-approved"
     tags: [buyer, order, lifecycle]
@@ -5414,7 +5364,7 @@ features:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
-      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
+      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.DecideReturn]
     acceptance:
       - "Order receipt: Auto-approved return is refunded through the existing path"
     tags: [buyer, order, lifecycle]
@@ -5436,7 +5386,7 @@ features:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
-      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
+      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.DecideReturn]
     acceptance:
       - "Order receipt: A caller cannot request the system approve"
     tags: [buyer, order, lifecycle]
@@ -5470,7 +5420,7 @@ features:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
-      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
+      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.DecideReturn]
     acceptance:
       - "Order receipt: A rejected return on a shipped order can escalate"
     tags: [buyer, order, lifecycle]
@@ -5504,7 +5454,7 @@ features:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
-      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
+      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.DecideReturn]
     acceptance:
       - "Order receipt: A rejected return cannot escalate after the window closes"
     tags: [buyer, order, lifecycle]
@@ -5564,7 +5514,7 @@ features:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
-      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
+      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.DecideReturn]
     acceptance:
       - "Order receipt: Payment stamps ship_by and the paid event carries it"
     tags: [buyer, order, lifecycle]
@@ -5585,7 +5535,7 @@ features:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
-      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
+      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.DecideReturn]
     acceptance:
       - "Order receipt: A cash-on-delivery order gets ship_by at placement"
     tags: [buyer, order, lifecycle]
@@ -5607,7 +5557,7 @@ features:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
-      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
+      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.DecideReturn]
     acceptance:
       - "Order receipt: An unpaid online order has no ship_by"
     tags: [buyer, order, lifecycle]
@@ -5711,7 +5661,7 @@ features:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
-      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
+      exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.DecideReturn]
     acceptance:
       - "Order receipt: A completed order cannot be reopened or cancelled"
     tags: [buyer, order, lifecycle]
@@ -7064,18 +7014,6 @@ features:
     status: not-testable
     notes: "VERIFIED BY order `internal/events` `TestDisputeBuyerFavourApprovedReturnRefunded`. Not producible end to end through the gateway (unit level)."
 
-  - id: order.dispute-refund-cash-on-delivery-return-stops-at-approved
-    title: "Dispute refund: Cash-on-delivery return stops at approved"
-    persona: buyer
-    priority: P1
-    summary: "Scenario of change order-dispute-refund."
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "Dispute refund: Cash-on-delivery return stops at approved"
-    tags: [order, dispute, unit]
-    status: not-testable
-    notes: "VERIFIED BY order `internal/events` `TestDisputeBuyerFavourCODStopsAtApproved`. Not producible end to end through the gateway (unit level)."
 
   - id: order.dispute-refund-return-already-refunded-is-left-unchanged
     title: "Dispute refund: Return already refunded is left unchanged"
@@ -7187,18 +7125,6 @@ features:
     status: not-testable
     notes: "VERIFIED BY order `internal/events` `TestDisputeRefundMissingResolverPermanent`. Not producible end to end through the gateway (unit level)."
 
-  - id: order.dispute-refund-rejected-return-that-still-fits-is-re-approved
-    title: "Dispute refund: Rejected return that still fits is re-approved"
-    persona: buyer
-    priority: P1
-    summary: "Scenario of change order-dispute-refund."
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "Dispute refund: Rejected return that still fits is re-approved"
-    tags: [order, dispute, unit]
-    status: not-testable
-    notes: "VERIFIED BY order `internal/store` `TestReapproveReturnFitsBoundary`. Not producible end to end through the gateway (unit level)."
 
   - id: order.dispute-refund-rejected-return-that-no-longer-fits-stays-rejected
     title: "Dispute refund: Rejected return that no longer fits stays rejected"
@@ -7211,7 +7137,7 @@ features:
       - "Dispute refund: Rejected return that no longer fits stays rejected"
     tags: [order, dispute, unit]
     status: not-testable
-    notes: "VERIFIED BY order `internal/store` `TestReapproveReturnExceedsRemainderStaysRejected`. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY order `internal/store` `TestRuleReturnExceedsRemainderStaysRejected`. Not producible end to end through the gateway (unit level)."
 
   - id: order.dispute-refund-non-fitting-return-is-dead-lettered-for-cs
     title: "Dispute refund: Non-fitting return is dead-lettered for CS"
@@ -7226,35 +7152,7 @@ features:
     status: not-testable
     notes: "VERIFIED BY order `internal/events` `TestDisputeRefundNoRemainderDeadLettered`. Not producible end to end through the gateway (unit level)."
 
-  - id: order.dispute-refund-re-approval-is-not-reachable-from-the-status-rpc
-    title: "Dispute refund: Re-approval is not reachable from the status RPC"
-    persona: buyer
-    priority: P1
-    summary: "Scenario of change order-dispute-refund."
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "Dispute refund: Re-approval is not reachable from the status RPC"
-    tags: [order, dispute, unit]
-    status: not-testable
-    notes: "VERIFIED BY order `internal/rpc` `TestUpdateReturnStatusRejectedStaysTerminal`. Not producible end to end through the gateway (unit level)."
 
-  - id: order.dispute-refund-two-returns-cannot-both-be-re-approved-past-the-total
-    title: "Dispute refund: Two returns cannot both be re-approved past the total"
-    kind: invariant
-    persona: buyer
-    priority: P1
-    summary: "Scenario of change order-dispute-refund."
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "Dispute refund: Two returns cannot both be re-approved past the total"
-    tags: [order, dispute, unit]
-    status: not-testable
-    tests:
-      property:
-        - "contexts/ordering/order/internal/store/return_property_test.go::TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach"
-    notes: "VERIFIED BY order `internal/store` `TestReapproveReturnConcurrentSerialised` (Postgres). Not producible end to end through the gateway (unit level)."
 
   - id: order.dispute-refund-seller-favour-ruling-moves-no-return-and-no-money
     title: "Dispute refund: Seller-favour ruling moves no return and no money"
@@ -8776,7 +8674,7 @@ features:
     entry_route: /
     services: [order, payment, gateway]
     api:
-      exercised: [order.v1.CreateOrder, order.v1.CancelOrder, order.v1.UpdateReturnStatus]
+      exercised: [order.v1.CreateOrder, order.v1.CancelOrder, order.v1.DecideReturn]
     acceptance:
       - "Payment adds the order quantity"
     tags: [order, discovery-seo]
@@ -8799,7 +8697,7 @@ features:
     entry_route: /
     services: [order, payment, gateway]
     api:
-      exercised: [order.v1.CreateOrder, order.v1.CancelOrder, order.v1.UpdateReturnStatus]
+      exercised: [order.v1.CreateOrder, order.v1.CancelOrder, order.v1.DecideReturn]
     acceptance:
       - "A payment emits the new absolute value"
     tags: [order, discovery-seo]
@@ -8819,7 +8717,7 @@ features:
     entry_route: /
     services: [order, payment, gateway]
     api:
-      exercised: [order.v1.CreateOrder, order.v1.CancelOrder, order.v1.UpdateReturnStatus]
+      exercised: [order.v1.CreateOrder, order.v1.CancelOrder, order.v1.DecideReturn]
     acceptance:
       - "Cancel from PAID subtracts the order quantity"
     tags: [order, discovery-seo]
@@ -8841,7 +8739,7 @@ features:
     entry_route: /
     services: [order, payment, gateway]
     api:
-      exercised: [order.v1.CreateOrder, order.v1.CancelOrder, order.v1.UpdateReturnStatus]
+      exercised: [order.v1.CreateOrder, order.v1.CancelOrder, order.v1.DecideReturn]
     acceptance:
       - "Refunded return subtracts the order quantity"
     tags: [order, discovery-seo]
@@ -8861,7 +8759,7 @@ features:
     entry_route: /
     services: [order, payment, gateway]
     api:
-      exercised: [order.v1.CreateOrder, order.v1.CancelOrder, order.v1.UpdateReturnStatus]
+      exercised: [order.v1.CreateOrder, order.v1.CancelOrder, order.v1.DecideReturn]
     acceptance:
       - "Cancel before PAID changes nothing"
     tags: [order, discovery-seo]
@@ -8879,7 +8777,7 @@ features:
     entry_route: /
     services: [order, payment, gateway]
     api:
-      exercised: [order.v1.CreateOrder, order.v1.CancelOrder, order.v1.UpdateReturnStatus]
+      exercised: [order.v1.CreateOrder, order.v1.CancelOrder, order.v1.DecideReturn]
     acceptance:
       - "A repeated or redelivered transition changes nothing"
     tags: [order, discovery-seo]
@@ -8897,7 +8795,7 @@ features:
     entry_route: /
     services: [order, payment, gateway]
     api:
-      exercised: [order.v1.CreateOrder, order.v1.CancelOrder, order.v1.UpdateReturnStatus]
+      exercised: [order.v1.CreateOrder, order.v1.CancelOrder, order.v1.DecideReturn]
     acceptance:
       - "A cancel and a refund of the same order subtract once"
     tags: [order, discovery-seo]
@@ -8917,7 +8815,7 @@ features:
     entry_route: /
     services: [order, payment, gateway]
     api:
-      exercised: [order.v1.CreateOrder, order.v1.CancelOrder, order.v1.UpdateReturnStatus]
+      exercised: [order.v1.CreateOrder, order.v1.CancelOrder, order.v1.DecideReturn]
     acceptance:
       - "A multi-listing order emits one event per listing"
     tags: [order, discovery-seo]
@@ -8935,7 +8833,7 @@ features:
     entry_route: /
     services: [order, payment, gateway]
     api:
-      exercised: [order.v1.CreateOrder, order.v1.CancelOrder, order.v1.UpdateReturnStatus]
+      exercised: [order.v1.CreateOrder, order.v1.CancelOrder, order.v1.DecideReturn]
     acceptance:
       - "The payload carries no personal identifier"
     tags: [order, discovery-seo]
@@ -8953,7 +8851,7 @@ features:
     entry_route: /
     services: [order, payment, gateway]
     api:
-      exercised: [order.v1.CreateOrder, order.v1.CancelOrder, order.v1.UpdateReturnStatus]
+      exercised: [order.v1.CreateOrder, order.v1.CancelOrder, order.v1.DecideReturn]
     acceptance:
       - "A client cannot set the sold count"
     tags: [order, discovery-seo]
@@ -10504,7 +10402,7 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "Given U has only COMPLETED and CANCELLED orders and returns in REJECTED, REFUNDED and SETTLED_OUTSIDE status"
+      - "Given U has only COMPLETED and CANCELLED orders and returns in REJECTED and REFUND_DECIDED status, and is the buyer of one whose cash is owed"
       - "When the service calls `GetUserObligations` for U"
       - "Then the response is `open_buyer_orders` 0, `open_seller_orders` 0, `open_returns` 0"
     tags: [order, user-erasure]
@@ -12311,7 +12209,7 @@ features:
     services: [order]
     acceptance:
       - "Given a PAID order O with 2 units of L, total 120 with 20 shipping, and two APPROVED returns of 60 and 40"
-      - "When the return of 60 moves to REFUNDED, and then the return of 40"
+      - "When the return of 60 moves to REFUND_DECIDED, and then the return of 40"
       - "Then `sold_count` for L is unchanged and no `ListingSalesChanged` row is written after the first, and it drops by 2 after the second"
     tags: [order, unit]
     status: not-testable
@@ -12326,7 +12224,7 @@ features:
     services: [order]
     acceptance:
       - "Given a PAID order O with 2 units of L whose two APPROVED returns together cover its goods"
-      - "When both returns move to REFUNDED at the same time"
+      - "When both returns move to REFUND_DECIDED at the same time"
       - "Then `sold_count` for L drops by 2 exactly once"
     tags: [order, unit]
     status: not-testable
@@ -12482,13 +12380,13 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When a BUYER_FAVOUR event names a return that is SETTLED_OUTSIDE"
-      - "Then the event is acknowledged and recorded as processed, the return stays SETTLED_OUTSIDE, and zero transitions, audit calls and outbox rows are made"
+      - "When a BUYER_FAVOUR event names a cash return that is REFUND_DECIDED, with its cash in SELLER_OWES or SELLER_SAYS_PAID"
+      - "Then the event is acknowledged and recorded as processed, the cash keeps its state, and zero transitions, audit calls and outbox rows are made"
     tags: [order, unit]
     status: not-testable
     tests:
-      integration:
-        - "contexts/ordering/order/internal/events/dispute_test.go::TestDisputeBuyerFavourSettledOutsideNoop"
+      unit:
+        - "contexts/ordering/order/internal/events/dispute_test.go::TestDisputeBuyerFavourDecidedCashNoop"
     notes: "return-endings (order-dispute-refund): VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.return-endings-settling-a-counted-cash-on-delivery-return-subtracts-the-order-quantity
@@ -12500,13 +12398,13 @@ features:
     services: [order]
     acceptance:
       - "Given a COMPLETED cash-on-delivery order O with 2 units of L, counted, and an APPROVED return of O for the value of its goods"
-      - "When the return moves to SETTLED_OUTSIDE"
+      - "When the return moves to REFUND_DECIDED"
       - "Then `sold_count` for L drops by 2"
     tags: [order, unit]
     status: not-testable
     tests:
-      integration:
-        - "contexts/ordering/order/internal/store/cod_sales_test.go::TestCodSales_SettledOutsideAfterCompletionIsReversed"
+      unit:
+        - "contexts/ordering/order/internal/store/cod_sales_test.go::TestCodSales_DecidedAfterCompletionIsReversed"
     notes: "return-endings (order-listing-sales): VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.return-endings-a-return-settled-before-completion-is-never-counted
@@ -12518,13 +12416,13 @@ features:
     services: [order]
     acceptance:
       - "Given a SHIPPED cash-on-delivery order O with 2 units of L and `sold_count` 0, whose APPROVED return covers its goods"
-      - "When the return moves to SETTLED_OUTSIDE and O is then completed"
+      - "When the return moves to REFUND_DECIDED and O is then completed"
       - "Then `sold_count` for L stays 0 and no `ListingSalesChanged` row is written"
     tags: [order, unit]
     status: not-testable
     tests:
-      integration:
-        - "contexts/ordering/order/internal/store/cod_sales_test.go::TestCodSales_SettledOutsideBeforeCompletionIsNeverCounted"
+      unit:
+        - "contexts/ordering/order/internal/store/cod_sales_test.go::TestCodSales_DecidedBeforeCompletionIsNeverCounted"
     notes: "return-endings (order-listing-sales): VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.return-endings-a-partial-settlement-keeps-the-sold-count
@@ -12535,13 +12433,13 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When a return below the value of the goods moves to SETTLED_OUTSIDE, before or after O is completed"
+      - "When a return below the value of the goods moves to REFUND_DECIDED, before or after O is completed"
       - "Then O still counts its 2 units of L once completed"
     tags: [order, unit]
     status: not-testable
     tests:
-      integration:
-        - "contexts/ordering/order/internal/store/cod_sales_test.go::TestCodSales_PartialSettlementKeepsTheCount"
+      unit:
+        - "contexts/ordering/order/internal/store/cod_sales_test.go::TestCodSales_PartialRefundKeepsTheCount"
     notes: "return-endings (order-listing-sales): VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.return-endings-settling-and-completing-at-the-same-time-never-leaves-a-count
@@ -12552,13 +12450,13 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When the settlement of the whole return and the completion of O run at the same time"
+      - "When the decision of the whole return and the completion of O run at the same time"
       - "Then `sold_count` for L ends at 0"
     tags: [order, unit]
     status: not-testable
     tests:
-      integration:
-        - "contexts/ordering/order/internal/store/cod_sales_test.go::TestCodSales_SettlementRacingCompletionEndsAtZero"
+      unit:
+        - "contexts/ordering/order/internal/store/cod_sales_test.go::TestCodSales_DecisionRacingCompletionEndsAtZero"
     notes: "return-endings (order-listing-sales): VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.return-endings-an-unusable-refund-delay-stops-startup
@@ -12605,14 +12503,12 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When the seller moves that return to SETTLED_OUTSIDE and the service asks for U and then for V"
+      - "When the refund is decided, the cash ends in CASH_DONE or CASH_CLOSED, and the service asks for U and then for V"
       - "Then `open_returns` is 0 for both"
     tags: [order, user-erasure]
     status: not-testable
     tests:
       unit:
-        - "contexts/ordering/order/internal/rpc/return_endings_test.go::TestSettledOutside_Handler"
-      integration:
         - "contexts/ordering/order/internal/store/user_erasure_test.go::TestUserObligationsOfReturnEndings"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
@@ -12624,9 +12520,9 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When a return of an online-paid order moves to `APPROVED`, by a transition or by a re-approval after a rejection"
-      - "Then its `auto_refund_at` is the time of that approval plus `RETURN_AUTO_REFUND_AFTER`"
-      - "And a move to `REFUNDED` or `REJECTED` clears it"
+      - "When a return of an online-paid order and one of a cash-on-delivery order move to `APPROVED`"
+      - "Then the `auto_refund_at` of each is the time of that approval plus `RETURN_AUTO_REFUND_AFTER`"
+      - "And a move to `REFUND_DECIDED` or `REJECTED` clears it"
     tags: [order, unit]
     status: not-testable
     tests:
@@ -12634,23 +12530,6 @@ features:
         - "contexts/ordering/order/internal/store/return_endings_test.go::TestApprovalStampsTheAutoRefundDeadline"
     notes: "return-endings (return-refund-settlement): VERIFIED BY the tests above; no e2e scenario."
 
-  - id: order.return-endings-a-cash-on-delivery-approval-gets-no-refund-deadline
-    title: "Return endings: A cash-on-delivery approval gets no refund deadline"
-    persona: seller
-    priority: P1
-    summary: "Return endings: A cash-on-delivery approval gets no refund deadline (change return-endings)"
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "When a return of an order without a paid time moves to `APPROVED`, by either path"
-      - "Then its `auto_refund_at` is empty and the sweep does not select it at any time"
-    tags: [order, unit]
-    status: not-testable
-    tests:
-      integration:
-        - "contexts/ordering/order/internal/store/return_endings_test.go::TestApprovalOfACashReturnHasNoDeadline"
-        - "contexts/ordering/order/internal/order/auto_refund_test.go::TestAutoRefundNeverTouchesACashReturn"
-    notes: "return-endings (return-refund-settlement): VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.return-endings-an-approved-online-return-left-alone-is-refunded-by-the-system
     title: "Return endings: An approved online return left alone is refunded by the system"
@@ -12661,7 +12540,7 @@ features:
     services: [order]
     acceptance:
       - "When a return of 200000 on an online-paid order is `APPROVED`, nobody answers, its `auto_refund_at` passes and the sweep runs"
-      - "Then the return reads `REFUNDED` without `auto_refund_at`"
+      - "Then the return reads `REFUND_DECIDED` without `auto_refund_at`"
       - "And the outbox holds exactly one `ReturnRefunded` for it with `refund_amount` 200000"
     tags: [order, unit]
     status: not-testable
@@ -12698,7 +12577,7 @@ features:
     acceptance:
       - "When eight sweeps, a seller refund and a seller rejection reach one `APPROVED` return past its deadline at the same time"
       - "Then exactly one of them moves the return and no sweep fails"
-      - "And exactly one `ReturnRefunded` row exists when the return ends `REFUNDED`, and none when it ends `REJECTED`"
+      - "And exactly one `ReturnRefunded` row exists when the return ends `REFUND_DECIDED`, and none when it ends `REJECTED`"
     tags: [order, unit]
     status: not-testable
     tests:
@@ -12731,8 +12610,8 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When the buyer and the seller read an `APPROVED` return of an online-paid order, then the same return once it is `REFUNDED`, and an `APPROVED` return of a cash-on-delivery order"
-      - "Then only the first read carries `auto_refund_at`"
+      - "When the buyer and the seller read an `APPROVED` return of an online-paid order, then the same return once it is `REFUND_DECIDED`, and an `APPROVED` return of a cash-on-delivery order"
+      - "Then the first and the last read carry `auto_refund_at`, the second does not"
     tags: [order, unit]
     status: not-testable
     tests:
@@ -12740,108 +12619,11 @@ features:
         - "contexts/ordering/order/internal/rpc/return_endings_test.go::TestAutoRefundDateOnTheWire"
     notes: "return-endings (return-refund-settlement): VERIFIED BY the tests above; no e2e scenario."
 
-  - id: order.return-endings-the-seller-closes-an-approved-cash-on-delivery-return
-    title: "Return endings: The seller closes an approved cash-on-delivery return"
-    persona: seller
-    priority: P1
-    summary: "Return endings: The seller closes an approved cash-on-delivery return (change return-endings)"
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "When the seller moves the `APPROVED` return of a cash-on-delivery order to `SETTLED_OUTSIDE`"
-      - "Then the return reads `SETTLED_OUTSIDE`, no `ReturnRefunded` row exists, and every later status change fails with `FAILED_PRECONDITION`"
-    tags: [order, unit]
-    status: not-testable
-    tests:
-      integration:
-        - "contexts/ordering/order/internal/rpc/return_endings_test.go::TestSettledOutside_Handler"
-    notes: "return-endings (return-refund-settlement): VERIFIED BY the tests above; no e2e scenario."
 
-  - id: order.return-endings-a-return-paid-online-cannot-be-closed-as-refunded-outside
-    title: "Return endings: A return paid online cannot be closed as refunded outside"
-    persona: seller
-    priority: P1
-    summary: "Return endings: A return paid online cannot be closed as refunded outside (change return-endings)"
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "When the seller moves the `APPROVED` return of an online-paid order to `SETTLED_OUTSIDE`"
-      - "Then the call fails with `FAILED_PRECONDITION` and the return stays `APPROVED` with its refund deadline"
-    tags: [order, unit]
-    status: not-testable
-    tests:
-      integration:
-        - "contexts/ordering/order/internal/rpc/return_endings_test.go::TestSettledOutside_Handler"
-        - "contexts/ordering/order/internal/store/return_endings_test.go::TestReturnEndingMatchesHowTheOrderWasPaid"
-    notes: "return-endings (return-refund-settlement): VERIFIED BY the tests above; no e2e scenario."
 
-  - id: order.return-endings-only-an-approved-return-can-be-closed-as-refunded-outside
-    title: "Return endings: Only an approved return can be closed as refunded outside"
-    persona: seller
-    priority: P1
-    summary: "Return endings: Only an approved return can be closed as refunded outside (change return-endings)"
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "When the seller moves a `PENDING` or a `REJECTED` return of a cash-on-delivery order to `SETTLED_OUTSIDE`"
-      - "Then the call fails with `FAILED_PRECONDITION` and the return keeps its status"
-    tags: [order, unit]
-    status: not-testable
-    tests:
-      integration:
-        - "contexts/ordering/order/internal/rpc/return_endings_test.go::TestSettledOutside_Handler"
-    notes: "return-endings (return-refund-settlement): VERIFIED BY the tests above; no e2e scenario."
 
-  - id: order.return-endings-the-buyer-cannot-close-their-own-return
-    title: "Return endings: The buyer cannot close their own return"
-    persona: buyer
-    priority: P1
-    summary: "Return endings: The buyer cannot close their own return (change return-endings)"
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "When the buyer moves the `APPROVED` return of their cash-on-delivery order to `SETTLED_OUTSIDE`"
-      - "Then the call fails with `PERMISSION_DENIED` and the return stays `APPROVED`"
-    tags: [order, unit]
-    status: not-testable
-    tests:
-      integration:
-        - "contexts/ordering/order/internal/rpc/return_endings_test.go::TestSettledOutside_Handler"
-    notes: "return-endings (return-refund-settlement): VERIFIED BY the tests above; no e2e scenario."
 
-  - id: order.return-endings-an-admin-closing-a-return-is-audited-once
-    title: "Return endings: An admin closing a return is audited once"
-    persona: admin
-    priority: P1
-    summary: "Return endings: An admin closing a return is audited once (change return-endings)"
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "When an admin with `return.decide` moves the `APPROVED` return of a cash-on-delivery order to `SETTLED_OUTSIDE`"
-      - "Then one `return.admin_status_update` audit event with `to_status` `RETURN_STATUS_SETTLED_OUTSIDE` is written before the change"
-    tags: [order, unit]
-    status: not-testable
-    tests:
-      integration:
-        - "contexts/ordering/order/internal/rpc/return_endings_test.go::TestAdminSettledOutsideIsAuditedOnce"
-    notes: "return-endings (return-refund-settlement): VERIFIED BY the tests above; no e2e scenario."
 
-  - id: order.return-endings-the-store-refuses-a-refund-of-an-order-never-paid-online
-    title: "Return endings: The store refuses a refund of an order never paid online"
-    persona: seller
-    priority: P1
-    summary: "Return endings: The store refuses a refund of an order never paid online (change return-endings)"
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "When a caller that skips the service checks moves the `APPROVED` return of a cash-on-delivery order to `REFUNDED`"
-      - "Then the write fails, the return stays `APPROVED` and no `ReturnRefunded` row exists"
-    tags: [order, unit]
-    status: not-testable
-    tests:
-      integration:
-        - "contexts/ordering/order/internal/store/return_endings_test.go::TestReturnEndingMatchesHowTheOrderWasPaid"
-    notes: "return-endings (return-refund-settlement): VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.return-endings-a-silent-seller-s-approved-return-reaches-the-buyer-s-payment
     title: "Return endings: A silent seller's approved return reaches the buyer's payment"
@@ -12884,40 +12666,7 @@ features:
         - "contexts/ordering/order/internal/order/can_escalate_test.go::TestCanEscalateTable"
     notes: "cod-refund-abuse (order-receipt-completion): VERIFIED BY the tests above; no e2e scenario."
 
-  - id: order.cod-claims-a-settlement-outside-the-system-can-be-disputed-for-7-days
-    title: "COD claims: A settlement outside the system can be disputed for 7 days"
-    persona: seller
-    priority: P2
-    summary: "COD claims: A settlement outside the system can be disputed for 7 days (change cod-refund-abuse)"
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "When a return is SETTLED_OUTSIDE for 6 days, then for 8 days"
-      - "Then `can_escalate` is true, then false, and `GetReturnRequest` and `ListOrderReturns` give the same answer"
-    tags: [cod-refund-claims]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/ordering/order/internal/order/can_escalate_test.go::TestCanEscalateTable"
-        - "contexts/ordering/order/internal/rpc/cod_claims_test.go::TestAFreshSettlementOutsideCanBeDisputed"
-    notes: "cod-refund-abuse (order-receipt-completion): VERIFIED BY the tests above; no e2e scenario."
 
-  - id: order.cod-claims-an-approved-cash-return-left-open-can-be-disputed-after-3-days
-    title: "COD claims: An approved cash return left open can be disputed after 3 days"
-    persona: seller
-    priority: P2
-    summary: "COD claims: An approved cash return left open can be disputed after 3 days (change cod-refund-abuse)"
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "When a return of an order never paid online is APPROVED for 2 days, then for 4 days, and one of an order paid online for 4 days"
-      - "Then `can_escalate` is false, then true, and false for the order paid online"
-    tags: [cod-refund-claims]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/ordering/order/internal/order/can_escalate_test.go::TestCanEscalateTable"
-    notes: "cod-refund-abuse (order-receipt-completion): VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.cod-claims-every-status-change-restarts-the-clock
     title: "COD claims: Every status change restarts the clock"
@@ -12927,7 +12676,7 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When a return is approved, rejected and approved again"
+      - "When a return is approved and then rejected"
       - "Then `status_changed_at` moves with each change"
     tags: [cod-refund-claims]
     status: not-testable
@@ -12961,32 +12710,739 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When a return is SETTLED_OUTSIDE for 6 days, then for 8 days"
-      - "Then `open_returns` of the seller is 1, then 0, and the buyer reads 0 both times"
+      - "When the cash of a decided return is in SELLER_OWES, SELLER_SAYS_PAID and SELLER_OWES_RULED, each for 30 days"
+      - "Then `open_returns` of the seller is 1 each time, and the buyer reads 0"
     tags: [cod-refund-claims]
     status: not-testable
     tests:
       unit:
-        - "contexts/ordering/order/internal/store/cod_claims_test.go::TestAFreshSettlementIsAnObligationOfTheSeller"
+        - "contexts/ordering/order/internal/store/cod_claims_test.go::TestOpenCashIsAnObligationOfTheSeller"
     notes: "cod-refund-abuse (order-user-obligations): VERIFIED BY the tests above; no e2e scenario."
 
-  - id: order.cod-claims-a-settlement-outside-is-announced-once
-    title: "COD claims: A settlement outside is announced once"
+
+  - id: order.cash-refund-the-seller-reports-and-the-buyer-confirms
+    title: "Cash refund: The seller reports and the buyer confirms"
     persona: seller
-    priority: P2
-    summary: "COD claims: A settlement outside is announced once (change cod-refund-abuse)"
+    priority: P1
+    summary: "Cash refund: The seller reports and the buyer confirms (change undo-record)"
     entry_route: /
     services: [order]
     acceptance:
-      - "When two callers move the same `APPROVED` cash return to `SETTLED_OUTSIDE` at the same time"
-      - "Then one wins, one `ReturnSettledOutside` row exists, and the loser wrote nothing"
-    tags: [cod-refund-claims]
+      - "When the seller of a decided cash return reports the cash as paid and the buyer confirms it"
+      - "Then the return reads SELLER_SAYS_PAID and then CASH_DONE, and one `ReturnSettledOutside` with the xu of the undo exists, written with the report"
+    tags: [undo-record]
     status: not-testable
     tests:
       unit:
-        - "contexts/ordering/order/internal/store/cod_claims_test.go::TestASettlementOutsideIsAnnouncedOnce"
-        - "contexts/ordering/order/internal/events/envelope_test.go::TestSettledOutsideEnvelopeMatchesContract"
-    notes: "cod-refund-abuse (return-refund-settlement): VERIFIED BY the tests above; no e2e scenario."
+        - "contexts/ordering/order/internal/store/cash_claim_test.go::TestTheSellerReportsAndTheBuyerConfirms"
+    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cash-refund-a-report-without-an-answer-ends-after-7-days
+    title: "Cash refund: A report without an answer ends after 7 days"
+    persona: buyer
+    priority: P1
+    summary: "Cash refund: A report without an answer ends after 7 days (change undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the sweep runs 6 days and 8 days after the report"
+      - "Then the state is SELLER_SAYS_PAID and then CASH_DONE"
+    tags: [undo-record]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/cash_claim_test.go::TestAReportWithoutAnAnswerEndsAfterSevenDays"
+    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cash-refund-a-ruled-cash-is-ended-only-by-the-buyer-or-staff
+    title: "Cash refund: A ruled cash is ended only by the buyer or staff"
+    persona: admin
+    priority: P1
+    summary: "Cash refund: A ruled cash is ended only by the buyer or staff (change undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the seller reports the cash of an undo in SELLER_OWES_RULED as paid and the sweep runs a year later"
+      - "Then the report fails with `RETURN_STATUS_NOT_ALLOWED` and the state stays SELLER_OWES_RULED until the buyer confirms or staff close it"
+    tags: [undo-record]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/cash_claim_test.go::TestARuledCashIsEndedOnlyByTheBuyerOrStaff"
+    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cash-refund-a-second-click-changes-nothing
+    title: "Cash refund: A second click changes nothing"
+    persona: buyer
+    priority: P1
+    summary: "Cash refund: A second click changes nothing (change undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the seller reports twice and the buyer confirms twice, each at the same time"
+      - "Then every call succeeds, and one `ReturnSettledOutside` exists"
+    tags: [undo-record]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/cash_claim_test.go::TestASecondClickChangesNothing"
+    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cash-refund-nobody-moves-the-cash-of-somebody-else
+    title: "Cash refund: Nobody moves the cash of somebody else"
+    persona: buyer
+    priority: P1
+    summary: "Cash refund: Nobody moves the cash of somebody else (change undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the buyer or another seller reports the cash, the seller or another buyer confirms it, and a caller without `return.decide` closes it"
+      - "Then each call fails with `PERMISSION_DENIED`, a visitor gets `UNAUTHENTICATED`, and the state does not change"
+    tags: [undo-record]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/cash_claim_test.go::TestNobodyMovesTheCashOfSomebodyElse"
+    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cash-refund-a-close-is-audited-first
+    title: "Cash refund: A close is audited first"
+    persona: admin
+    priority: P1
+    summary: "Cash refund: A close is audited first (change undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When staff close an owed cash with a note, then another while `audit` is down, then one without a note"
+      - "Then the first is CASH_CLOSED after one audit entry without the note, the second fails with `UNAVAILABLE`, the third with `INVALID_ARGUMENT`, and both keep their state"
+    tags: [undo-record]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/cash_claim_test.go::TestACashCloseIsAuditedFirst"
+    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cash-refund-a-return-paid-online-has-no-cash-to-report
+    title: "Cash refund: A return paid online has no cash to report"
+    persona: buyer
+    priority: P1
+    summary: "Cash refund: A return paid online has no cash to report (change undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the seller reports, the buyer confirms and staff close the cash of a return paid online, and of one that is not decided"
+      - "Then each call fails with `RETURN_STATUS_NOT_ALLOWED`"
+    tags: [undo-record]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/cash_claim_test.go::TestAReturnPaidOnlineHasNoCashToReport"
+    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cash-refund-a-silent-seller-can-be-disputed-and-is-not-paid-out
+    title: "Cash refund: A silent seller can be disputed and is not paid out"
+    persona: seller
+    priority: P1
+    summary: "Cash refund: A silent seller can be disputed and is not paid out (change undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Given a completed cash-on-delivery order with xu whose approved return the seller ignores"
+      - "When the sweep decides the refund after its deadline and runs again 30 days later"
+      - "Then the return reads `can_escalate` true from the third day after the approval, and no `OrderReturnsClosed` exists for the order"
+      - "And the event is written with the first run after the buyer confirmed the cash"
+    tags: [undo-record]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/cash_claim_test.go::TestASilentSellerCanBeDisputedAndIsNotPaidOut"
+    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cash-refund-the-seller-cannot-open-the-dispute
+    title: "Cash refund: The seller cannot open the dispute"
+    persona: seller
+    priority: P1
+    summary: "Cash refund: The seller cannot open the dispute (change undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a caller who is not the buyer of the order calls `CreateDispute` for a return with owed cash"
+      - "Then permission is denied as today with `NOT_FOUND`, and the state of the cash does not change"
+    tags: [undo-record]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/disputes_escalation_test.go::TestCreateDisputeReturnForeignOrderNoReturnRead"
+    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cash-refund-each-reader-gets-one-next-step
+    title: "Cash refund: Each reader gets one next step"
+    persona: buyer
+    priority: P1
+    summary: "Cash refund: Each reader gets one next step (change undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the returns tab of the seller, the one of the buyer and the staff queue are rendered for each of the five cash states"
+      - "Then each shows its text, and the button only in the states above"
+    tags: [undo-record]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::offers to report the cash only while it is owed"
+        - "apps/buyer/src/features/order/ReturnRequestSection.test.tsx::offers to confirm the cash while it is open"
+        - "apps/admin/src/features/orders/ReturnQueueView.test.tsx::offers to close the cash only while it is owed"
+    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cash-refund-a-refused-step-shows-the-error
+    title: "Cash refund: A refused step shows the error"
+    persona: buyer
+    priority: P1
+    summary: "Cash refund: A refused step shows the error (change undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the gateway answers the report, the confirmation or the close with `RETURN_STATUS_NOT_ALLOWED` or permission denied"
+      - "Then the app shows the matching text without the words of the server, and the state is read again"
+    tags: [undo-record]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/returnActions.test.ts::maps a refused cash report"
+        - "apps/buyer/src/features/order/returns.actions.test.ts::maps a refused cash confirmation"
+        - "apps/admin/src/features/orders/actions.test.ts::maps a refused cash close"
+    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cash-refund-the-seller-pays-and-the-buyer-confirms
+    title: "Cash refund: The seller pays and the buyer confirms"
+    persona: seller
+    priority: P1
+    summary: "Cash refund: The seller pays and the buyer confirms (change undo-record)"
+    entry_route: /
+    services: [order, seller, buyer]
+    acceptance:
+      - "When a buyer returns part of a cash-on-delivery order, the seller approves it, refunds it and clicks \"Đã trả\", and the buyer clicks \"Đã nhận tiền\""
+      - "Then both read \"Đã xong khoản tiền mặt\" after a reload, and neither page has a button left for this return"
+    tags: [undo-record]
+    status: automated
+    covered_by: "order/cash_refund.feature::Cash refund: The seller pays and the buyer confirms"
+
+  - id: order.dispute-refund-the-cash-of-a-ruled-return-is-owed-by-ruling
+    title: "Dispute refund: The cash of a ruled return is owed by ruling"
+    persona: buyer
+    priority: P1
+    summary: "Dispute refund: The cash of a ruled return is owed by ruling (change undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a BUYER_FAVOUR event names a PENDING, an APPROVED and a REJECTED return of an order with no `paid_at`"
+      - "Then each return ends REFUND_DECIDED with `money_state` SELLER_OWES_RULED, never in SELLER_OWES, and zero `ReturnRefunded` outbox rows exist for it"
+    tags: [undo-record]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/events/dispute_test.go::TestDisputeBuyerFavourCashIsOwedByRuling"
+    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-refund-a-ruling-for-the-seller-changes-nothing
+    title: "Dispute refund: A ruling for the seller changes nothing"
+    persona: seller
+    priority: P1
+    summary: "Dispute refund: A ruling for the seller changes nothing (change undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a `DisputeResolved` event with SELLER_FAVOUR, one that is not RESOLVED, and one without a `return_id` arrive"
+      - "Then each is acknowledged, no permission of a user is involved, and no return, undo or audit entry is written"
+    tags: [undo-record]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/events/dispute_test.go::TestARulingForTheSellerChangesNothing"
+    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-refund-rejected-return-that-still-fits-is-refunded
+    title: "Dispute refund: Rejected return that still fits is refunded"
+    persona: buyer
+    priority: P1
+    summary: "Dispute refund: Rejected return that still fits is refunded (change undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When `RuleReturn` runs for a REJECTED return of 400000 VND on an order of 1000000 VND whose other non-rejected returns total 600000 VND"
+      - "Then the return becomes REFUND_DECIDED with one undo"
+    tags: [undo-record]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/return_reapprove_test.go::TestRuleReturnFitsBoundary"
+    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-refund-a-rejection-cannot-be-undone-by-a-decision
+    title: "Dispute refund: A rejection cannot be undone by a decision"
+    persona: buyer
+    priority: P1
+    summary: "Dispute refund: A rejection cannot be undone by a decision (change undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a seller or a `return.decide` caller calls `DecideReturn` to approve a REJECTED return"
+      - "Then the call returns `FailedPrecondition` and the return stays REJECTED"
+    tags: [undo-record]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/return_refund_test.go::TestDecideReturnRejectedStaysTerminal"
+    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-refund-two-rulings-cannot-pass-the-total
+    title: "Dispute refund: Two rulings cannot pass the total"
+    persona: buyer
+    priority: P1
+    summary: "Dispute refund: Two rulings cannot pass the total (change undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When two `RuleReturn` calls for two different REJECTED returns of the same order run concurrently and only one fits the remainder"
+      - "Then exactly one returns success and the other returns `ErrReturnExceedsRemainder`"
+    tags: [undo-record]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/return_reapprove_test.go::TestRuleReturnConcurrentSerialised"
+    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cash-refund-reported-cash-can-be-disputed-for-7-days
+    title: "Cash refund: Reported cash can be disputed for 7 days"
+    persona: buyer
+    priority: P1
+    summary: "Cash refund: Reported cash can be disputed for 7 days (change undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the cash of a return is in SELLER_SAYS_PAID for 6 days, then for 8 days before the sweep ran"
+      - "Then `can_escalate` is true, then false, and `GetReturnRequest` and `ListOrderReturns` give the same answer"
+    tags: [undo-record]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/can_escalate_test.go::TestCanEscalateTable"
+        - "contexts/ordering/order/internal/rpc/cod_claims_test.go::TestReportedCashCanBeDisputed"
+    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cash-refund-owed-cash-can-be-disputed-3-days-after-the-approval
+    title: "Cash refund: Owed cash can be disputed 3 days after the approval"
+    persona: buyer
+    priority: P1
+    summary: "Cash refund: Owed cash can be disputed 3 days after the approval (change undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a return was approved 2 days ago and the seller decided it at once, then 4 days ago, a third was approved 3 days ago and the system decided it just now, and another is APPROVED, not decided, for 4 days"
+      - "Then `can_escalate` is false, then true, true for the third, and false for the return that is not decided"
+    tags: [undo-record]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/can_escalate_test.go::TestCanEscalateTable"
+    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cash-refund-cash-by-ruling-cannot-be-disputed-again
+    title: "Cash refund: Cash by ruling cannot be disputed again"
+    persona: buyer
+    priority: P1
+    summary: "Cash refund: Cash by ruling cannot be disputed again (change undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the buyer reads a return whose cash is in SELLER_OWES_RULED, CASH_DONE or CASH_CLOSED, and another buyer reads it"
+      - "Then `can_escalate` is false, and the other buyer gets `PERMISSION_DENIED`"
+    tags: [undo-record]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/can_escalate_test.go::TestCanEscalateTable"
+        - "contexts/ordering/order/internal/rpc/return_refund_test.go::TestListOrderReturns_Handler"
+    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.order-rights-the-cash-steps-of-the-parties-are-not-open-to-staff
+    title: "Order rights: The cash steps of the parties are not open to staff"
+    persona: admin
+    priority: P1
+    summary: "Order rights: The cash steps of the parties are not open to staff (change undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a member with every order permission calls `ReportCashPaid` and `ConfirmCashReceived` on a foreign return"
+      - "Then both calls fail with `PERMISSION_DENIED`"
+    tags: [undo-record]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/cash_claim_test.go::TestNobodyMovesTheCashOfSomebodyElse"
+    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cash-refund-the-note-of-a-closed-cash-is-masked
+    title: "Cash refund: The note of a closed cash is masked"
+    persona: admin
+    priority: P1
+    summary: "Cash refund: The note of a closed cash is masked (change undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When staff closed the cash of a return with a note, and the buyer or the seller of that return is erased"
+      - "Then the note reads \"Đã xóa\", the amounts and states of the undo are unchanged, and the note of an order without that user is not touched"
+    tags: [undo-record]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/user_erasure_test.go::TestEraseUserMasksTheNoteOfAClosedCash"
+    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.refunding-a-return-on-an-order-never-paid-online-writes-no-returnrefunded
+    title: "Refunding a return on an order never paid online writes no ReturnRefunded"
+    persona: buyer
+    priority: P1
+    summary: "Refunding a return on an order never paid online writes no ReturnRefunded (change undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a cash-on-delivery order handed over by its seller without an online payment has an `APPROVED` return of"
+      - "Then the return reads `REFUND_DECIDED` with `money_state` SELLER_OWES"
+      - "And `order.events` carries `UndoDecided` and no `ReturnRefunded` record for it, and `order.events.payment-settlement.dlq` has no"
+    tags: [undo-record]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/return_refund_test.go::TestARefundOfACashReturnWritesNoReturnRefunded"
+    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.return-endings-the-way-of-paying-decides-the-channel
+    title: "Return endings: The way of paying decides the channel"
+    persona: buyer
+    priority: P1
+    summary: "Return endings: The way of paying decides the channel (change undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the approved returns of an order paid online and of a cash-on-delivery order are decided through the store"
+      - "Then the first undo has the channel PROVIDER and one `ReturnRefunded` row, the second the channel SELLER_CASH and none"
+    tags: [undo-record]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/return_endings_test.go::TestTheWayOfPayingDecidesTheChannel"
+    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.return-endings-a-cash-return-left-alone-is-decided-by-the-system
+    title: "Return endings: A cash return left alone is decided by the system"
+    persona: buyer
+    priority: P1
+    summary: "Return endings: A cash return left alone is decided by the system (change undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When an approved return of 200000 of a cash-on-delivery order passes its `auto_refund_at` and the sweep runs"
+      - "Then the return reads `REFUND_DECIDED` with `money_state` SELLER_OWES, and no `ReturnRefunded` exists"
+    tags: [undo-record]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/auto_refund_test.go::TestAutoRefundDecidesACashReturn"
+    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.return-endings-nobody-can-ask-for-the-decision-of-the-system
+    title: "Return endings: Nobody can ask for the decision of the system"
+    persona: buyer
+    priority: P1
+    summary: "Return endings: Nobody can ask for the decision of the system (change undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the buyer of an approved return calls `DecideReturn` before its deadline"
+      - "Then the call fails with permission denied (`PERMISSION_DENIED`) and the return stays `APPROVED` with its `auto_refund_at`"
+    tags: [undo-record]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/decide_return_test.go::TestOnlyTheSellerAndStaffDecideAReturn"
+    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.a-return-refund-and-a-cancel-of-the-same-paid-order-refund-the-payment-once-in-total
+    title: "A return refund and a cancel of the same paid order refund the payment once in total"
+    persona: buyer
+    priority: P1
+    summary: "A return refund and a cancel of the same paid order refund the payment once in total (change undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the seller of a credited paid order of 500000 refunds an approved return of 200000, and the buyer then"
+      - "Then within the settle window the payment reads `REFUNDED` with a refunded amount of 500000"
+      - "And it lists exactly one `RETURN` refund and one `ORDER_CANCEL` refund, whose applied amounts sum to 500000"
+      - "And the seller's `REFUND_DEDUCTION` entries for the order sum to -500000"
+    tags: [undo-record]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnRefunded_ThenCancelRefundsTheRemainder"
+    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-record-a-paid-cancel-writes-one-undo-before-the-older-event
+    title: "Undo record: A paid cancel writes one undo before the older event"
+    persona: buyer
+    priority: P1
+    summary: "Undo record: A paid cancel writes one undo before the older event (change undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a paid order of 392000 dong and 37000 xu is cancelled by its buyer"
+      - "Then one undo `cancel:<order_id>` exists with seq 1, channel PROVIDER, goods 397000, shipping 32000, money 392000, xu 37000 and voucher 50000"
+      - "And the outbox holds `UndoDecided` and then `OrderCancelled` for the order"
+    tags: [undo-record]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/undo_test.go::TestAPaidCancelWritesOneUndoBeforeTheOlderEvent"
+    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-record-an-unpaid-cancel-records-what-was-never-collected
+    title: "Undo record: An unpaid cancel records what was never collected"
+    persona: buyer
+    priority: P1
+    summary: "Undo record: An unpaid cancel records what was never collected (change undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When an unpaid order, a cash-on-delivery order and an order that vouchers paid in full are cancelled"
+      - "Then the first two undos have the channel NONE, the full parts and the state NOT_COLLECTED, and the third has the value 0, its whole voucher and the state NOTHING_TO_SEND"
+    tags: [undo-record]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/undo_test.go::TestAnUnpaidCancelRecordsWhatWasNeverCollected"
+    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-record-a-return-by-amount-takes-goods-first-then-shipping
+    title: "Undo record: A return by amount takes goods first, then shipping"
+    persona: buyer
+    priority: P1
+    summary: "Undo record: A return by amount takes goods first, then shipping (change undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When 82396 and then the rest of the same paid order are returned and decided"
+      - "Then the undos have goods 82396 and 314604, shipping 0 and 32000, and only the second has `all_goods_undone`"
+      - "And the outbox holds `UndoDecided` before `ReturnRefunded` for each"
+    tags: [undo-record]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/undo_test.go::TestAReturnByAmountTakesGoodsFirst"
+    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-record-a-cash-return-is-the-same-process
+    title: "Undo record: A cash return is the same process"
+    persona: buyer
+    priority: P1
+    summary: "Undo record: A cash return is the same process (change undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a return of 82396 of the same order, bought cash on delivery, is decided"
+      - "Then the undo has the channel SELLER_CASH, the same parts and the state SELLER_OWES, and `UndoDecided` and `CodPlatformShareReversed` carry 7106 xu and 10377 voucher"
+    tags: [undo-record]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/undo_test.go::TestACashReturnIsTheSameProcess"
+    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-record-a-failed-write-leaves-the-order-unchanged
+    title: "Undo record: A failed write leaves the order unchanged"
+    persona: buyer
+    priority: P1
+    summary: "Undo record: A failed write leaves the order unchanged (change undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When building or enqueueing `UndoDecided` fails during a cancel and during a decision"
+      - "Then the order and the return keep their status, and no undo and no event exist"
+    tags: [undo-record]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/undo_test.go::TestAFailedUndoRollsTheDecisionBack"
+    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-record-eight-decisions-at-once-write-one-undo
+    title: "Undo record: Eight decisions at once write one undo"
+    persona: buyer
+    priority: P1
+    summary: "Undo record: Eight decisions at once write one undo (change undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the seller, the sweep and a ruling decide one approved return at the same time, eight calls in all"
+      - "Then one undo and one `UndoDecided` exist, and no call fails with an internal error"
+    tags: [undo-record]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/undo_test.go::TestDecisionsAtOnceWriteOneUndo"
+    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-record-a-direct-refund-counts-as-undone
+    title: "Undo record: A direct refund counts as undone"
+    persona: buyer
+    priority: P1
+    summary: "Undo record: A direct refund counts as undone (change undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When 100000 of a paid order of 429000 is refunded directly, then a return of 82396 is decided and the direct refund is delivered again"
+      - "Then 182396 goods are undone, and the undo has `before_value` 100000, 7107 xu and 75289 dong"
+    tags: [undo-record]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/undo_test.go::TestADirectRefundCountsAsUndone"
+    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-record-a-direct-refund-above-what-is-left-does-not-block-the-queue
+    title: "Undo record: A direct refund above what is left does not block the queue"
+    persona: buyer
+    priority: P1
+    summary: "Undo record: A direct refund above what is left does not block the queue (change undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a return of 300000 was decided and a direct refund of 200000 of the same order of 429000 arrives"
+      - "Then the order counts 429000 as undone, `direct_refunded_amount` is 200000, and the event is not parked"
+    tags: [undo-record]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/undo_test.go::TestADirectRefundAboveWhatIsLeftIsCut"
+    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-record-a-claim-after-a-direct-refund-gives-what-is-left
+    title: "Undo record: A claim after a direct refund gives what is left"
+    persona: buyer
+    priority: P1
+    summary: "Undo record: A claim after a direct refund gives what is left (change undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When 400000 of a paid order of 500000 is refunded directly while a return of 300000 is approved, and the return is decided"
+      - "Then the undo has the value 100000, and `UndoDecided` has `asked_value` 300000"
+    tags: [undo-record]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/undo_test.go::TestAClaimGivesWhatADirectRefundLeft"
+    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-record-goods-a-direct-refund-used-up-are-given-back-as-shipping
+    title: "Undo record: Goods a direct refund used up are given back as shipping"
+    persona: buyer
+    priority: P1
+    summary: "Undo record: Goods a direct refund used up are given back as shipping (change undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When 200000 of a paid order with goods 397000 and shipping 32000 is refunded directly while a return of 300000 of goods is approved, and the return is decided"
+      - "Then the undo has the value 229000, goods 197000 and shipping 32000"
+    tags: [undo-record]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/undo_test.go::TestAClaimTakesFromShippingWhatItsGoodsNoLongerHave"
+    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-record-open-claims-never-pass-what-was-paid
+    title: "Undo record: Open claims never pass what was paid"
+    persona: buyer
+    priority: P1
+    summary: "Undo record: Open claims never pass what was paid (change undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When random claims and direct refunds of one order are recorded and the claims are decided in a random order"
+      - "Then each decision takes its goods up to the goods left and the rest up to the shipping left, without the other claims, and what is undone never passes the goods or the shipping paid"
+    tags: [undo-record]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/undo_plan_test.go::TestOpenClaimsNeverPassWhatWasPaid"
+    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-record-any-series-closes-exactly
+    title: "Undo record: Any series closes exactly"
+    persona: admin
+    priority: P1
+    summary: "Undo record: Any series closes exactly (change undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a random order gets claims, rejections, decisions, direct refunds and a cancel in a random order"
+      - "Then no cap is passed, `before_value` of each undo is the sum of what was undone before it, and what is undone in the end is at most the value of the order"
+    tags: [undo-record]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/undo_property_test.go::TestAnySeriesOfUndosKeepsTheCaps"
+    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-record-one-call-for-both-ways-of-paying
+    title: "Undo record: One call for both ways of paying"
+    persona: buyer
+    priority: P1
+    summary: "Undo record: One call for both ways of paying (change undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the seller approves and then refunds a return of an order paid online and one of a cash-on-delivery order"
+      - "Then both read `REFUND_DECIDED`, the second with `money_state` SELLER_OWES"
+    tags: [undo-record]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/decide_return_test.go::TestDecideReturnIsOneCallForBothWaysOfPaying"
+    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-record-a-decision-out-of-order-is-refused
+    title: "Undo record: A decision out of order is refused"
+    persona: buyer
+    priority: P1
+    summary: "Undo record: A decision out of order is refused (change undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the seller refunds a PENDING or a REJECTED return, approves a decided one, or sends no decision"
+      - "Then the first three fail with `RETURN_STATUS_NOT_ALLOWED`, the last with `INVALID_ARGUMENT`, and nothing is written"
+    tags: [undo-record]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/decide_return_test.go::TestADecisionOutOfOrderIsRefused"
+    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-record-only-the-seller-and-staff-decide
+    title: "Undo record: Only the seller and staff decide"
+    persona: seller
+    priority: P1
+    summary: "Undo record: Only the seller and staff decide (change undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a visitor, the buyer, another seller, a member of staff without `return.decide` and a service call `DecideReturn`"
+      - "Then the visitor gets `UNAUTHENTICATED`, the others `PERMISSION_DENIED`, and the return keeps its status"
+    tags: [undo-record]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/decide_return_test.go::TestOnlyTheSellerAndStaffDecideAReturn"
+    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.cod-claims-the-flag-needs-enough-orders
     title: "COD claims: The flag needs enough orders"
@@ -13219,7 +13675,7 @@ features:
     entry_route: /admin/cases
     services: [order, engagement, gateway, buyer, admin, identity]
     api:
-      exercised: [order.v1.UpdateReturnStatus, engagement.v1.CreateDispute, identity.v1.SetUserStatus]
+      exercised: [order.v1.DecideReturn, engagement.v1.CreateDispute, identity.v1.SetUserStatus]
     acceptance:
       - "When a seller settles a cash return, the buyer reports that no money came, and the admin opens the case and suspends the seller"
       - "Then the case shows the order, and the seller is suspended"
@@ -13235,7 +13691,7 @@ features:
     entry_route: /admin/cases
     services: [order, engagement, gateway, buyer, admin]
     api:
-      exercised: [order.v1.UpdateReturnStatus, order.v1.ListSellerCodFlags, order.v1.ResolveSellerCodFlag]
+      exercised: [order.v1.DecideReturn, order.v1.ListSellerCodFlags, order.v1.ResolveSellerCodFlag]
     acceptance:
       - "When a seller settles the cash returns of five orders, and an admin lists the flags and dismisses the one of the seller"
       - "Then the flag shows 5 settled orders and leaves the open list"
@@ -13284,7 +13740,7 @@ features:
     title: "CPS-2 The completion names the share"
     persona: seller
     priority: P1
-    entry_route: "/platform.order.v1.OrderService/UpdateReturnStatus"
+    entry_route: "/platform.order.v1.OrderService/DecideReturn"
     services: [order]
     acceptance:
       - "When a cash-on-delivery order with 40000 xu and a platform voucher of 10000 is completed after a return was valued, and an order without either is completed"
@@ -13300,7 +13756,7 @@ features:
     title: "CPS-6 Any split of returns closes every part"
     persona: seller
     priority: P1
-    entry_route: "/platform.order.v1.OrderService/UpdateReturnStatus"
+    entry_route: "/platform.order.v1.OrderService/DecideReturn"
     services: [order]
     acceptance:
       - "When an order of any cash, xu and voucher share is returned in any number of parts"
@@ -13316,27 +13772,27 @@ features:
     title: "CPS-7 Three ways at once value a return once"
     persona: seller
     priority: P1
-    entry_route: "/platform.order.v1.OrderService/UpdateReturnStatus"
+    entry_route: "/platform.order.v1.OrderService/DecideReturn"
     services: [order]
     acceptance:
-      - "When the seller settles an approved return while the 3 day sweep and a ruling value it"
-      - "Then it has one set of parts and one `CodPlatformShareReversed`"
+      - "When the seller decides an approved return while the sweep and a ruling decide it"
+      - "Then it has one undo and one `CodPlatformShareReversed`"
     tags: [cod-platform-share]
     status: not-testable
     tests:
       unit:
-        - "contexts/ordering/order/internal/store/cod_return_parts_test.go::TestThreeWaysAtOnceValueAReturnOnce"
+        - "contexts/ordering/order/internal/store/cod_return_parts_test.go::TestThreeWaysAtOnceDecideAReturnOnce"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.cod-platform-share.cps-8-a-reject-against-the-sweep-has-one-winner
     title: "CPS-8 A reject against the sweep has one winner"
     persona: seller
     priority: P1
-    entry_route: "/platform.order.v1.OrderService/UpdateReturnStatus"
+    entry_route: "/platform.order.v1.OrderService/DecideReturn"
     services: [order]
     acceptance:
-      - "When the seller rejects an approved return while the sweep values it"
-      - "Then the return is either rejected without parts or valued and still approved, and a later reject of a valued return is refused"
+      - "When the seller rejects an approved return while the sweep decides it"
+      - "Then the return is either rejected without an undo or decided, and a later reject of a decided return is refused"
     tags: [cod-platform-share]
     status: not-testable
     tests:
@@ -13348,43 +13804,43 @@ features:
     title: "CPS-9 Only returns that wait three days are swept"
     persona: seller
     priority: P1
-    entry_route: "/platform.order.v1.OrderService/UpdateReturnStatus"
+    entry_route: "/platform.order.v1.OrderService/DecideReturn"
     services: [order]
     acceptance:
-      - "When the sweep runs over approved returns of 2 and of 3 days, of an order without a share and of an order paid online"
-      - "Then only the return of 3 days of the order with a share is valued"
+      - "When the sweep runs over approved cash returns before and after their deadline, with and without a platform share"
+      - "Then only those after their deadline are decided, and only the one with a share writes `CodPlatformShareReversed`"
     tags: [cod-platform-share]
     status: not-testable
     tests:
       unit:
-        - "contexts/ordering/order/internal/order/cod_return_xu_test.go::TestTheSweepValuesOnlyWaitingReturnsWithAShare"
+        - "contexts/ordering/order/internal/order/cod_return_xu_test.go::TestTheSweepDecidesOnlyReturnsPastTheirDeadline"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.cod-platform-share.cps-10-a-ruling-values-the-return
     title: "CPS-10 A ruling values the return"
     persona: seller
     priority: P1
-    entry_route: "/platform.order.v1.OrderService/UpdateReturnStatus"
+    entry_route: "/platform.order.v1.OrderService/DecideReturn"
     services: [order]
     acceptance:
       - "When a ruling favours the buyer of a rejected and of an approved return of a cash-on-delivery order with xu"
-      - "Then both returns are approved and valued, and a repeated ruling changes nothing"
+      - "Then both returns are decided with the cash in SELLER_OWES_RULED, and a repeated ruling changes nothing"
     tags: [cod-platform-share]
     status: not-testable
     tests:
       unit:
-        - "contexts/ordering/order/internal/events/cod_share_test.go::TestARulingValuesACodReturn"
+        - "contexts/ordering/order/internal/events/cod_share_test.go::TestARulingDecidesACodReturn"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.cod-platform-share.cps-11-the-xu-follow-when-promotion-is-back
     title: "CPS-11 The xu follow when promotion is back"
     persona: seller
     priority: P1
-    entry_route: "/platform.order.v1.OrderService/UpdateReturnStatus"
+    entry_route: "/platform.order.v1.OrderService/DecideReturn"
     services: [order]
     acceptance:
-      - "When a return is settled while `promotion` is down and the sweep runs twice after it is back"
-      - "Then the return is `SETTLED_OUTSIDE` at once and the xu return once"
+      - "When a cash return is decided while `promotion` is down and the sweep runs twice after it is back"
+      - "Then the return is `REFUND_DECIDED` at once and the xu return once"
     tags: [cod-platform-share]
     status: not-testable
     tests:
@@ -13396,16 +13852,16 @@ features:
     title: "CPS-13 The parts are known before the return is valued"
     persona: seller
     priority: P1
-    entry_route: "/platform.order.v1.OrderService/UpdateReturnStatus"
+    entry_route: "/platform.order.v1.OrderService/DecideReturn"
     services: [order]
     acceptance:
-      - "When a seller lists a pending return of 50000 of an order with 60000 dong cash and 40000 xu, after a valued one of 50000"
+      - "When a seller lists a pending return of 50000 of an order with 60000 dong cash and 40000 xu, after a decided one of 50000"
       - "Then it carries 30000 cash and 20000 xu without a time, and the return of an order paid online carries none"
     tags: [cod-platform-share]
     status: not-testable
     tests:
       unit:
-        - "contexts/ordering/order/internal/rpc/cod_return_parts_test.go::TestAReturnShowsItsPartsBeforeItIsValued"
+        - "contexts/ordering/order/internal/rpc/cod_return_parts_test.go::TestAReturnShowsItsPartsBeforeItIsDecided"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.checkout-xu-ui.cxu-1-only-a-completed-purchase-with-money-unlocks-xu

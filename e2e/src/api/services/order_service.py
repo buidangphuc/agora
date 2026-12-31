@@ -47,10 +47,10 @@ class OrderService(BaseService):
         """The ``returnRequest`` object (buyer or seller of the order may read it)."""
         return self.post(ep.ORDER_RETURN_GET, {"id": return_id}).get("returnRequest", {})
 
-    def update_return_status(self, return_id: str, status: str) -> dict[str, Any]:
+    def decide_return(self, return_id: str, decision: str) -> dict[str, Any]:
         return self.post(
-            ep.ORDER_RETURN_UPDATE,
-            {"id": return_id, "status": status},
+            ep.ORDER_RETURN_DECIDE,
+            {"returnId": return_id, "decision": decision},
         )
 
     def create_shipment(

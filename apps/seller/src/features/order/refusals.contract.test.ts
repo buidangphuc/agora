@@ -32,7 +32,10 @@ vi.mock("@/lib/gateway/listings", () => ({
   setFeaturedListings: vi.fn(),
 }));
 vi.mock("@/lib/gateway/shop-owner", () => ({ updateShop: vi.fn() }));
-vi.mock("@/lib/gateway/orders", () => ({ updateReturnStatus: vi.fn() }));
+vi.mock("@/lib/gateway/orders", () => ({
+  decideReturn: vi.fn(),
+  reportCashPaid: vi.fn(),
+}));
 vi.mock("@/lib/gateway/payment", () => ({ requestPayout: vi.fn() }));
 vi.mock("@/lib/gateway/promotion", () => ({ createCampaign: vi.fn() }));
 vi.mock("@/lib/gateway/reviews", () => ({ replyToReview: vi.fn() }));

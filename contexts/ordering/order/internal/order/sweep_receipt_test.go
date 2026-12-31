@@ -75,14 +75,19 @@ func (r *rcRig) newReturn(t *testing.T, orderID string, st store.ReturnStatus) s
 		t.Fatal(err)
 	}
 	path := map[store.ReturnStatus][]store.ReturnStatus{
-		store.ReturnStatusPending:  {},
-		store.ReturnStatusApproved: {store.ReturnStatusApproved},
-		store.ReturnStatusRejected: {store.ReturnStatusRejected},
-		store.ReturnStatusRefunded: {store.ReturnStatusApproved, store.ReturnStatusRefunded},
+		store.ReturnStatusPending:       {},
+		store.ReturnStatusApproved:      {store.ReturnStatusApproved},
+		store.ReturnStatusRejected:      {store.ReturnStatusRejected},
+		store.ReturnStatusRefundDecided: {store.ReturnStatusApproved, store.ReturnStatusRefundDecided},
 	}[st]
 	cur := store.ReturnStatusPending
 	for _, next := range path {
-		if ret, err = r.returns.TransitionReturn(ctx, ret.ID, cur, next); err != nil {
+		if next == store.ReturnStatusRefundDecided {
+			ret, err = r.returns.RefundReturn(ctx, ret.ID, orderv1.UndoActor_UNDO_ACTOR_SELLER)
+		} else {
+			ret, err = r.returns.TransitionReturn(ctx, ret.ID, cur, next)
+		}
+		if err != nil {
 			t.Fatal(err)
 		}
 		cur = next
@@ -210,7 +215,7 @@ func TestSweepSkipsOrderWithApprovedReturn(t *testing.T) {
 	if n := r.sweepComplete(t, now); n != 0 || r.order(t, o.ID).Status != store.OrderStatusShipped {
 		t.Fatalf("an APPROVED return on an online-paid order must block (n=%d)", n)
 	}
-	if _, err := r.returns.TransitionReturn(context.Background(), ret.ID, store.ReturnStatusApproved, store.ReturnStatusRefunded); err != nil {
+	if _, err := r.returns.RefundReturn(context.Background(), ret.ID, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
 		t.Fatal(err)
 	}
 	if n := r.sweepComplete(t, now); n != 1 || r.order(t, o.ID).Status != store.OrderStatusCompleted {
@@ -412,7 +417,7 @@ func TestAutoApproveRacesSellerAnswerOneTransition(t *testing.T) {
 	wg.Add(2)
 	go func() {
 		defer wg.Done()
-		_, rejectErr = r.svc.UpdateReturnStatus(context.Background(), ret.ID, store.ReturnStatusRejected)
+		_, rejectErr = moveReturn(context.Background(), r.svc, ret.ID, store.ReturnStatusRejected)
 	}()
 	go func() { defer wg.Done(); swept, sweepErr = r.svc.AutoApproveReturns(context.Background(), now) }()
 	wg.Wait()

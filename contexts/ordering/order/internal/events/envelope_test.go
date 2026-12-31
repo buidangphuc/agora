@@ -354,7 +354,7 @@ func TestBuildReturnRefundedOutboxRow(t *testing.T) {
 	at := time.Date(2026, 10, 8, 9, 30, 0, 0, time.FixedZone("ICT", 7*3600))
 	ret := store.OrderReturn{
 		ID: "ret-1", OrderID: "ord-1", BuyerID: "buyer-1", SellerID: "seller-1",
-		Reason: "broken", RefundAmount: 200000, Status: store.ReturnStatusRefunded, UpdatedAt: at,
+		Reason: "broken", RefundAmount: 200000, Status: store.ReturnStatusRefundDecided, UpdatedAt: at,
 	}
 	refund := store.ReturnRefund{Return: ret, Currency: "VND"}
 
@@ -451,7 +451,7 @@ func TestSettledOutsideEnvelopeMatchesContract(t *testing.T) {
 	settledAt := time.Date(2026, 12, 25, 8, 0, 0, 0, time.UTC)
 	row, err := events.BuildReturnSettledOutsideOutboxRow(store.OrderReturn{
 		ID: "ret-1", OrderID: "ord-1", BuyerID: "b-1", SellerID: "s-1", Reason: "hỏng", RefundAmount: 120000,
-		Status: store.ReturnStatusSettledOutside, StatusChangedAt: settledAt,
+		Status: store.ReturnStatusRefundDecided, Undo: &store.Undo{CashReportedAt: &settledAt},
 	}, "VND")
 	require.NoError(t, err)
 	var ev orderv1.ReturnSettledOutside

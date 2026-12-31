@@ -443,7 +443,7 @@ from `Pending`.
 
 #### Scenario: Seller ban: Returns of shipped orders are not disturbed
 - **WHEN** a banned seller has shipped orders with an approved and an unanswered online return and an approved cash-on-delivery return, and their deadlines pass
-- **THEN** both online returns read `REFUNDED` with one `ReturnRefunded` each, and the cash return can still be closed as `SETTLED_OUTSIDE`
+- **THEN** both online returns read `REFUND_DECIDED` with one `ReturnRefunded` each, and the refund of the cash return can still be decided
 - **AND** no shipped order is cancelled
 - **VERIFIED BY**: `contexts/ordering/order/internal/order/banned_seller_test.go` `TestABanDoesNotDisturbReturnsOfShippedOrders`
 

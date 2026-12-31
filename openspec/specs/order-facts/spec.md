@@ -81,7 +81,7 @@ Parquet export `order_facts.parquet` SHALL contain the `buyer_id` column.
 
 `order` SHALL write into `OrderCancelled` the lines of the order, in the form of `OrderPaidEvent`, and the paid time of the order
 when it was paid. It SHALL write into `ReturnRefunded` the lines, the paid time, `goods_amount` (what the buyer paid without
-shipping, or the whole total when the shipping is not below it) and `cumulative_refunded_amount` (the sum of the REFUNDED returns
+shipping, or the whole total when the shipping is not below it) and `cumulative_refunded_amount` (the sum of the REFUND_DECIDED returns
 of the order after this one). The values SHALL be read in the transaction of the status change, for a refund under the order row
 lock, so concurrent refunds of one order carry different sums.
 

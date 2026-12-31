@@ -39,8 +39,8 @@ func (s *OrderService) SweepLifecycle(ctx context.Context, now time.Time) {
 	if _, err := s.AutoRefundReturns(ctx, now); err != nil {
 		s.logger.ErrorContext(ctx, "auto-refund returns", "error", err)
 	}
-	if _, err := s.ValueCodReturns(ctx, now); err != nil {
-		s.logger.ErrorContext(ctx, "value returns of cash-on-delivery orders", "error", err)
+	if _, err := s.FinishReportedCash(ctx, now); err != nil {
+		s.logger.ErrorContext(ctx, "finish reported cash", "error", err)
 	}
 	if _, err := s.CloseReturnWindows(ctx, now); err != nil {
 		s.logger.ErrorContext(ctx, "close the returns of completed orders", "error", err)
@@ -93,7 +93,19 @@ func (s *OrderService) AutoRefundReturns(ctx context.Context, now time.Time) (in
 	if err != nil {
 		return 0, err
 	}
-	return s.moveDueReturns(ctx, due, store.ReturnStatusApproved, store.ReturnStatusRefunded, "auto-refund return"), nil
+	done := 0
+	for _, ret := range due {
+		decided, err := s.returnRepo.RefundReturn(ctx, ret.ID, orderv1.UndoActor_UNDO_ACTOR_SYSTEM)
+		switch {
+		case err == nil:
+			done++
+			s.returnXuInline(ctx, decided)
+		case errors.Is(err, store.ErrReturnStatusConflict), errors.Is(err, store.ErrReturnNotFound):
+		default:
+			s.logger.ErrorContext(ctx, "auto-refund return", "return_id", ret.ID, "error", err)
+		}
+	}
+	return done, nil
 }
 
 func (s *OrderService) CloseReturnWindows(ctx context.Context, now time.Time) (int, error) {

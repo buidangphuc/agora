@@ -1,12 +1,16 @@
 import type { ViewOrderReturn } from "@/lib/gateway/orders";
 import type { ViewPaymentTransaction } from "@/lib/gateway/payment";
 import { setupUser } from "@/test/user";
-import { ReturnStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
+import {
+  ReturnStatus,
+  UndoMoneyState,
+} from "@fe-platform/contract/platform/order/v1/order_pb";
 import {
   PaymentRefundSource,
   PaymentStatus,
   ProviderRefundStatus,
 } from "@fe-platform/contract/platform/payment/v1/payment_pb";
+import { violations } from "@fe-platform/ui/testing/axe";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -15,16 +19,17 @@ import {
   approveReturnAction,
   refundReturnAction,
   rejectReturnAction,
-  settleReturnOutsideAction,
+  reportCashPaidAction,
 } from "./actions";
 
-const SETTLED = "Đã hoàn tiền ngoài hệ thống";
+const DECIDED = "Đã chấp nhận hoàn tiền";
+const PAID = "Đã trả";
 
 vi.mock("./actions", () => ({
   approveReturnAction: vi.fn(),
   rejectReturnAction: vi.fn(),
   refundReturnAction: vi.fn(),
-  settleReturnOutsideAction: vi.fn(),
+  reportCashPaidAction: vi.fn(),
 }));
 const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn() };
 vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
@@ -35,8 +40,7 @@ const TEXT: Record<number, string> = {
   [ReturnStatus.PENDING]: "Chờ duyệt",
   [ReturnStatus.APPROVED]: "Đã duyệt",
   [ReturnStatus.REJECTED]: "Đã từ chối",
-  [ReturnStatus.REFUNDED]: "Đã hoàn tiền",
-  [ReturnStatus.SETTLED_OUTSIDE]: SETTLED,
+  [ReturnStatus.REFUND_DECIDED]: DECIDED,
 };
 
 function ret(status: ReturnStatus, over: Partial<ViewOrderReturn> = {}) {
@@ -53,6 +57,7 @@ function ret(status: ReturnStatus, over: Partial<ViewOrderReturn> = {}) {
     xuPart: 0,
     voucherPart: 0,
     valuedAt: "",
+    moneyState: UndoMoneyState.UNSPECIFIED,
     ...over,
   } satisfies ViewOrderReturn;
 }
@@ -88,9 +93,7 @@ const names = () =>
   screen
     .queryAllByRole("button")
     .map((b) => b.textContent)
-    .filter((t) =>
-      ["Duyệt", "Từ chối", "Hoàn tiền", SETTLED].includes(t ?? ""),
-    );
+    .filter((t) => ["Duyệt", "Từ chối", "Hoàn tiền", PAID].includes(t ?? ""));
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -99,8 +102,7 @@ describe("SellerReturns actions per status", () => {
     [ReturnStatus.PENDING, ["Duyệt", "Từ chối"]],
     [ReturnStatus.APPROVED, ["Hoàn tiền", "Từ chối"]],
     [ReturnStatus.REJECTED, []],
-    [ReturnStatus.REFUNDED, []],
-    [ReturnStatus.SETTLED_OUTSIDE, []],
+    [ReturnStatus.REFUND_DECIDED, []],
   ])("status %s offers %j", (status, expected) => {
     renderReturns([ret(status)]);
     expect(names()).toEqual(expected);
@@ -152,49 +154,70 @@ describe("SellerReturns actions per status", () => {
     );
   });
 
-  it("closes an approved COD return as refunded outside the system", async () => {
-    vi.mocked(settleReturnOutsideAction).mockResolvedValue({ ok: true });
-    const { rerender } = renderReturns([ret(ReturnStatus.APPROVED)], {
+  it("refunds a cash return after a confirmation that names the cash", async () => {
+    vi.mocked(refundReturnAction).mockResolvedValue({ ok: true });
+    renderReturns([ret(ReturnStatus.APPROVED, { cashPart: 30000 })], {
       paidOnline: false,
     });
-    expect(screen.getByTestId("return-status")).toHaveTextContent("Đã duyệt");
-    expect(names()).toEqual([SETTLED, "Từ chối"]);
-
+    expect(names()).toEqual(["Hoàn tiền", "Từ chối"]);
     const user = setupUser();
-    await user.click(screen.getByTestId("return-settle"));
-    expect(settleReturnOutsideAction).not.toHaveBeenCalled();
-    await user.click(screen.getByTestId("return-settle-confirm"));
+    await user.click(screen.getByTestId("return-refund"));
+    expect(screen.getByRole("dialog")).toHaveTextContent(
+      "Bạn sẽ trả 30.000₫ tiền mặt cho người mua. Agora không chuyển khoản tiền này.",
+    );
+    await user.click(screen.getByTestId("return-refund-confirm"));
     await waitFor(() =>
-      expect(settleReturnOutsideAction).toHaveBeenCalledWith("r1", "o1"),
+      expect(refundReturnAction).toHaveBeenCalledWith("r1", "o1"),
     );
-    expect(refundReturnAction).not.toHaveBeenCalled();
-    expect(toast.success).toHaveBeenCalled();
-
-    rerender(
-      <SellerReturns
-        orderId="o1"
-        paidOnline={false}
-        returns={[ret(ReturnStatus.SETTLED_OUTSIDE)]}
-        payment={payment()}
-      />,
-    );
-    expect(screen.getByTestId("return-status")).toHaveTextContent(SETTLED);
-    expect(names()).toEqual([]);
+    expect(reportCashPaidAction).not.toHaveBeenCalled();
   });
 
-  it("toasts the error when the outside settlement is refused", async () => {
-    vi.mocked(settleReturnOutsideAction).mockResolvedValue({
+  const owed = (moneyState: UndoMoneyState) =>
+    ret(ReturnStatus.REFUND_DECIDED, { cashPart: 30000, moneyState });
+
+  it.each([
+    [
+      UndoMoneyState.SELLER_OWES,
+      'Trả 30.000₫ tiền mặt cho người mua, rồi bấm "Đã trả"',
+      [PAID],
+    ],
+    [UndoMoneyState.SELLER_SAYS_PAID, "Chờ người mua xác nhận", []],
+    [
+      UndoMoneyState.SELLER_OWES_RULED,
+      "Agora yêu cầu bạn trả 30.000₫ cho người mua",
+      [],
+    ],
+    [UndoMoneyState.CASH_DONE, "Đã xong khoản tiền mặt", []],
+    [UndoMoneyState.CASH_CLOSED, "Agora đã đóng khoản tiền mặt này", []],
+  ])(
+    "offers to report the cash only while it is owed: %s",
+    async (state, text, buttons) => {
+      const { container } = renderReturns([owed(state)], { paidOnline: false });
+      expect(screen.getByTestId("return-cash-state")).toHaveTextContent(text);
+      expect(screen.queryByTestId("return-refund-state")).toBeNull();
+      expect(names()).toEqual(buttons);
+      expect(await violations(container)).toEqual([]);
+    },
+  );
+
+  it("reports the cash only after the confirmation, and shows a refusal", async () => {
+    vi.mocked(reportCashPaidAction).mockResolvedValue({
       ok: false,
-      error: "return is not approved",
+      error: "refused",
     });
-    renderReturns([ret(ReturnStatus.APPROVED)], { paidOnline: false });
+    renderReturns([owed(UndoMoneyState.SELLER_OWES)], { paidOnline: false });
     const user = setupUser();
-    await user.click(screen.getByTestId("return-settle"));
-    await user.click(screen.getByTestId("return-settle-confirm"));
-    await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith("return is not approved"),
+    await user.click(screen.getByTestId("return-cash-paid"));
+    expect(reportCashPaidAction).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog")).toHaveTextContent(
+      "Chỉ xác nhận khi bạn đã trả 30.000₫ cho người mua.",
     );
-    expect(toast.success).not.toHaveBeenCalled();
+    await user.click(screen.getByTestId("return-cash-paid-confirm"));
+    await waitFor(() =>
+      expect(reportCashPaidAction).toHaveBeenCalledWith("r1", "o1"),
+    );
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("refused"));
+    expect(screen.getByTestId("return-cash-state")).toHaveTextContent(PAID);
   });
 
   it("names the cash the seller owes and the part that Agora returns", async () => {
@@ -218,28 +241,30 @@ describe("SellerReturns actions per status", () => {
     );
     expect(cash).not.toHaveTextContent("xu");
     expect(cash).not.toHaveTextContent("Agora");
-    await setupUser().click(within(shared).getByTestId("return-settle"));
+    await setupUser().click(within(shared).getByTestId("return-refund"));
     expect(screen.getByRole("dialog")).toHaveTextContent(
-      "Chỉ xác nhận khi bạn đã trả 30.000₫ cho người mua",
+      "Bạn sẽ trả 30.000₫ tiền mặt cho người mua",
     );
   });
 
-  it("offers no reject once the xu of a COD return are back", () => {
+  it("offers no report for a pending COD return", () => {
+    renderReturns([ret(ReturnStatus.PENDING)], { paidOnline: false });
+    expect(names()).toEqual(["Duyệt", "Từ chối"]);
+  });
+
+  it("dates the automatic approval of a cash refund", () => {
     renderReturns(
       [
         ret(ReturnStatus.APPROVED, {
-          xuPart: 20000,
-          valuedAt: "2026-12-25T03:00:00.000Z",
+          cashPart: 30000,
+          autoRefundAt: "2026-12-26T03:00:00.000Z",
         }),
       ],
       { paidOnline: false },
     );
-    expect(names()).toEqual([SETTLED]);
-  });
-
-  it("offers no outside settlement for a pending COD return", () => {
-    renderReturns([ret(ReturnStatus.PENDING)], { paidOnline: false });
-    expect(names()).toEqual(["Duyệt", "Từ chối"]);
+    expect(screen.getByTestId("return-auto-refund")).toHaveTextContent(
+      "hệ thống sẽ tự chấp nhận hoàn vào",
+    );
   });
 
   it("shows the automatic refund date of an approved return", () => {
@@ -276,7 +301,7 @@ describe("SellerReturns refund state", () => {
     });
 
   it("reads processing until the payment lists the refund", () => {
-    renderReturns([ret(ReturnStatus.REFUNDED)]);
+    renderReturns([ret(ReturnStatus.REFUND_DECIDED)]);
     expect(screen.getByTestId("return-refund-state")).toHaveTextContent(
       "Đang xử lý hoàn tiền",
     );
@@ -284,7 +309,10 @@ describe("SellerReturns refund state", () => {
 
   it("reads processing and says the payment is unavailable when it cannot be read", () => {
     renderReturns(
-      [ret(ReturnStatus.APPROVED), ret(ReturnStatus.REFUNDED, { id: "r2" })],
+      [
+        ret(ReturnStatus.APPROVED),
+        ret(ReturnStatus.REFUND_DECIDED, { id: "r2" }),
+      ],
       {
         payment: null,
       },
@@ -299,7 +327,7 @@ describe("SellerReturns refund state", () => {
   });
 
   it("reads the applied amount once the payment lists the refund", () => {
-    renderReturns([ret(ReturnStatus.REFUNDED)], {
+    renderReturns([ret(ReturnStatus.REFUND_DECIDED)], {
       payment: refundOf(200000, 200000),
     });
     expect(screen.getByTestId("return-refund-state")).toHaveTextContent(
@@ -313,7 +341,7 @@ describe("SellerReturns refund state", () => {
   });
 
   it("names the money and the xu of a refund", () => {
-    renderReturns([ret(ReturnStatus.REFUNDED)], {
+    renderReturns([ret(ReturnStatus.REFUND_DECIDED)], {
       payment: refundOf(120000, 200000, 80000),
     });
     expect(screen.getByTestId("return-refund-state")).toHaveTextContent(
@@ -327,9 +355,12 @@ describe("SellerReturns refund state", () => {
   });
 
   it("says how much was refunded when the applied amount is lower", () => {
-    renderReturns([ret(ReturnStatus.REFUNDED, { refundAmount: 300000 })], {
-      payment: refundOf(100000, 300000),
-    });
+    renderReturns(
+      [ret(ReturnStatus.REFUND_DECIDED, { refundAmount: 300000 })],
+      {
+        payment: refundOf(100000, 300000),
+      },
+    );
     expect(screen.getByTestId("return-refund-state")).toHaveTextContent(
       "Chỉ hoàn được 100.000₫",
     );

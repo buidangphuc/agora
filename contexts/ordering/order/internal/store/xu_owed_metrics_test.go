@@ -50,14 +50,12 @@ func TestTheOwedXuGaugeCountsOnlyOldRows(t *testing.T) {
 	}
 	old, fresh := r.approved(r.codOrder(60000, 40000, 0), 50000), r.approved(r.codOrder(60000, 40000, 0), 50000)
 	for _, id := range []string{old, fresh} {
-		if _, err := r.returns.ValueReturn(t.Context(), id); err != nil {
-			t.Fatal(err)
-		}
+		r.refund(id)
 	}
 	want("everything is new", 0, 0)
 	mustExec(t, r.pool, `UPDATE orders SET updated_at = now() - interval '2 hours' WHERE id = $1`, cancelled.ID)
-	mustExec(t, r.pool, `UPDATE order_returns SET valued_at = now() - interval '2 hours' WHERE id = $1`, old)
-	mustExec(t, r.pool, `UPDATE order_returns SET valued_at = now() - interval '10 minutes' WHERE id = $1`, fresh)
+	mustExec(t, r.pool, `UPDATE order_undos SET decided_at = now() - interval '2 hours' WHERE return_id = $1`, old)
+	mustExec(t, r.pool, `UPDATE order_undos SET decided_at = now() - interval '10 minutes' WHERE return_id = $1`, fresh)
 	want("one of each is old", 1, 1)
 	if err := r.returns.ClearXuReturnOwed(t.Context(), old); err != nil {
 		t.Fatal(err)

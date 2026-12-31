@@ -9,6 +9,7 @@ export {
   getReturnStatusText,
 } from "@fe-platform/contract/views/orders";
 
+import type { ReturnReason } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { gateway } from "./orders-shared.js";
 
 // ---------------------------------------------------------------------------
@@ -19,13 +20,23 @@ export async function createReturnRequest(
   orderId: string,
   reason: string,
   refundAmount: number,
+  reasonCode: ReturnReason,
 ): Promise<ViewOrderReturn> {
   const res = await gateway().order.createReturnRequest({
     orderId,
     reason,
     refundAmount: BigInt(refundAmount),
+    reasonCode,
   });
   if (!res.returnRequest) throw new Error("create return request failed");
+  return mapReturn(res.returnRequest);
+}
+
+export async function confirmCashReceived(
+  returnId: string,
+): Promise<ViewOrderReturn> {
+  const res = await gateway().order.confirmCashReceived({ returnId });
+  if (!res.returnRequest) throw new Error("confirm cash received failed");
   return mapReturn(res.returnRequest);
 }
 

@@ -22,11 +22,11 @@ func TestAnOrderOfZeroCanBeReturnedForItsValue(t *testing.T) {
 	if _, err := e.orders.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped, []store.OrderStatus{store.OrderStatusPaid}, "T"); err != nil {
 		t.Fatal(err)
 	}
-	ret, err := e.svc.CreateReturnRequest(ctx, "buyer", o.ID, "damaged", 0)
+	ret, err := e.svc.CreateReturnRequest(ctx, "buyer", o.ID, "damaged", 0, 0)
 	if err != nil || ret.RefundAmount != 100000 {
 		t.Fatalf("return = %d, %v, want 100000", ret.RefundAmount, err)
 	}
-	if _, err := e.svc.CreateReturnRequest(ctx, "buyer", o.ID, "damaged", 1); !errors.Is(err, order.ErrInvalidRefundAmount) {
+	if _, err := e.svc.CreateReturnRequest(ctx, "buyer", o.ID, "damaged", 1, 0); !errors.Is(err, order.ErrInvalidRefundAmount) {
 		t.Errorf("one more dong: %v, want ErrInvalidRefundAmount", err)
 	}
 }

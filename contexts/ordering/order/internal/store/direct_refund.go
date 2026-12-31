@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -73,6 +74,10 @@ func (r *PostgresOrderRepository) RecordDirectRefund(ctx context.Context, refund
 		return false, err
 	}
 	refunded := returned + o.DirectRefundedAmount
+	allGoodsUndone, err := countDirectRefund(ctx, tx, o, refund.Amount)
+	if err != nil {
+		return false, err
+	}
 	if r.directRefundOutbox != nil {
 		if o.Items, err = loadOrderItems(ctx, tx, o.ID); err != nil {
 			return false, fmt.Errorf("load items of order %q: %w", o.ID, err)
@@ -85,7 +90,7 @@ func (r *PostgresOrderRepository) RecordDirectRefund(ctx context.Context, refund
 			return false, err
 		}
 	}
-	if r.listingSalesOutbox != nil && refunded >= o.GoodsAmount() {
+	if r.listingSalesOutbox != nil && allGoodsUndone {
 		if err := reverseOrderSales(ctx, tx, r.outbox, r.listingSalesOutbox, o.ID); err != nil {
 			return false, err
 		}
@@ -99,18 +104,24 @@ func (r *PostgresOrderRepository) RecordDirectRefund(ctx context.Context, refund
 func settledReturns(ctx context.Context, tx pgx.Tx, orderID string) (int64, error) {
 	var sum int64
 	if err := tx.QueryRow(ctx, `SELECT COALESCE(SUM(refund_amount), 0) FROM order_returns WHERE order_id = $1 AND status = ANY($2)`,
-		orderID, []int32{int32(ReturnStatusRefunded), int32(ReturnStatusSettledOutside)}).Scan(&sum); err != nil {
+		orderID, []int32{int32(ReturnStatusRefundDecided)}).Scan(&sum); err != nil {
 		return 0, fmt.Errorf("sum refunds of order %q: %w", orderID, err)
 	}
 	return sum, nil
 }
 
-func takenAmount(ctx context.Context, tx pgx.Tx, orderID string) (int64, error) {
-	var taken int64
-	if err := tx.QueryRow(ctx, `SELECT o.direct_refunded_amount
-			+ (SELECT COALESCE(SUM(refund_amount), 0) FROM order_returns WHERE order_id = o.id AND status <> $2)
-		FROM orders o WHERE o.id = $1`, orderID, int32(ReturnStatusRejected)).Scan(&taken); err != nil {
-		return 0, fmt.Errorf("sum refunds and returns of order %q: %w", orderID, err)
+func countDirectRefund(ctx context.Context, tx pgx.Tx, o Order, amount int64) (allGoodsUndone bool, err error) {
+	goods := min(amount, o.GoodsPaid-o.UndoneGoods)
+	shipping := min(amount-goods, o.ShippingPaid-o.UndoneShipping)
+	if amount > goods+shipping {
+		slog.WarnContext(ctx, "a direct refund is above what is left of the order", "order_id", o.ID)
 	}
-	return taken, nil
+	if _, err := tx.Exec(ctx, `UPDATE orders SET undone_goods = undone_goods + $2, undone_shipping = undone_shipping + $3 WHERE id = $1`,
+		o.ID, goods, shipping); err != nil {
+		return false, fmt.Errorf("count the direct refund of order %q: %w", o.ID, err)
+	}
+	if o.GoodsPaid > 0 {
+		return o.UndoneGoods+goods == o.GoodsPaid, nil
+	}
+	return o.UndoneShipping+shipping == o.ShippingPaid, nil
 }

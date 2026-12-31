@@ -221,17 +221,18 @@ func bookEarlyRefunds(ctx context.Context, tx pgx.Tx, t PaymentTransaction, cred
 		}
 	}
 	var anyDeducted bool
-	var refunded int64
+	var sofar RefundSums
 	for _, r := range refunds {
 		if r.Value() <= 0 && !t.Closes(r) {
 			continue
 		}
-		deducted, err := bookRefundEntries(ctx, tx, RefundEntries(t, credit, commission, refunded, r))
+		var entries []LedgerEntry
+		entries, sofar = RefundEntries(t, credit, commission, sofar, r)
+		deducted, err := bookRefundEntries(ctx, tx, entries)
 		if err != nil {
 			return false, err
 		}
 		anyDeducted = anyDeducted || deducted
-		refunded += r.Value()
 	}
 	return anyDeducted, nil
 }

@@ -1,0 +1,157 @@
+package orderv1_test
+
+import (
+	"fmt"
+	"maps"
+	"strings"
+	"testing"
+
+	"google.golang.org/protobuf/reflect/protoreflect"
+
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+)
+
+func messageFields(t *testing.T, message string) map[int]string {
+	t.Helper()
+	m := orderv1.File_platform_order_v1_order_proto.Messages().ByName(protoreflect.Name(message))
+	if m == nil {
+		t.Errorf("%s is missing", message)
+		return nil
+	}
+	out := map[int]string{}
+	for i := range m.Fields().Len() {
+		f := m.Fields().Get(i)
+		kind := f.Kind().String()
+		switch f.Kind() {
+		case protoreflect.EnumKind:
+			kind = string(f.Enum().Name())
+		case protoreflect.MessageKind:
+			kind = string(f.Message().Name())
+		}
+		if f.IsList() {
+			kind = "repeated " + kind
+		}
+		out[int(f.Number())] = fmt.Sprintf("%s %s", kind, f.Name())
+	}
+	return out
+}
+
+func enumValues(t *testing.T, enum string) map[int]string {
+	t.Helper()
+	e := orderv1.File_platform_order_v1_order_proto.Enums().ByName(protoreflect.Name(enum))
+	if e == nil {
+		t.Errorf("%s is missing", enum)
+		return nil
+	}
+	out := map[int]string{}
+	for i := range e.Values().Len() {
+		v := e.Values().Get(i)
+		out[int(v.Number())] = string(v.Name())
+	}
+	return out
+}
+
+func numbered(prefix string, names ...string) map[int]string {
+	out := map[int]string{}
+	for i, n := range names {
+		out[i] = prefix + n
+	}
+	return out
+}
+
+func assertShape(t *testing.T, name string, got, want map[int]string) {
+	t.Helper()
+	if !maps.Equal(got, want) {
+		t.Errorf("%s:\n got %v\nwant %v", name, got, want)
+	}
+}
+
+func TestUndoDecidedHasFixedNamesAndNumbers(t *testing.T) {
+	assertShape(t, "UndoDecided", messageFields(t, "UndoDecided"), map[int]string{
+		1: "string undo_id", 2: "string order_id", 3: "string buyer_id", 4: "string seller_id",
+		5: "int32 seq", 6: "UndoKind kind", 7: "string return_id", 8: "UndoActor actor",
+		9: "UndoChannel channel", 10: "CancelReason cancel_reason", 11: "ReturnReason return_reason",
+		12: "int64 before_value", 13: "int64 value", 14: "int64 goods_value", 15: "int64 shipping_value",
+		16: "int64 money", 17: "int64 xu", 18: "int64 platform_voucher", 19: "string currency",
+		20: "Timestamp decided_at", 21: "int64 order_value", 22: "int64 goods_paid", 23: "int64 goods_undone",
+		24: "int64 shipping_undone", 25: "int64 platform_voucher_undone", 26: "bool all_goods_undone",
+		27: "Timestamp sale_paid_at", 28: "int64 asked_value", 29: "repeated OrderLineItemFact order_items",
+	})
+	assertShape(t, "UndoKind", enumValues(t, "UndoKind"),
+		numbered("UNDO_KIND_", "UNSPECIFIED", "CANCEL", "RETURN"))
+	assertShape(t, "UndoActor", enumValues(t, "UndoActor"),
+		numbered("UNDO_ACTOR_", "UNSPECIFIED", "BUYER", "SELLER", "STAFF", "SYSTEM", "DISPUTE", "ENFORCEMENT"))
+	assertShape(t, "UndoChannel", enumValues(t, "UndoChannel"),
+		numbered("UNDO_CHANNEL_", "UNSPECIFIED", "PROVIDER", "SELLER_CASH", "NONE"))
+	assertShape(t, "UndoMoneyState", enumValues(t, "UndoMoneyState"),
+		numbered("UNDO_MONEY_STATE_", "UNSPECIFIED", "NOTHING_TO_SEND", "TO_SEND", "NOT_COLLECTED", "SELLER_OWES",
+			"SELLER_SAYS_PAID", "SELLER_OWES_RULED", "CASH_DONE", "CASH_CLOSED"))
+}
+
+func TestUndoDecidedCarriesNoTypedText(t *testing.T) {
+	fields := messageFields(t, "UndoDecided")
+	var texts []string
+	for _, f := range fields {
+		if name, ok := strings.CutPrefix(f, "string "); ok {
+			texts = append(texts, name)
+		}
+		for _, banned := range []string{"note", "address", "phone", "email"} {
+			if strings.Contains(f, banned) {
+				t.Errorf("UndoDecided has %q", f)
+			}
+		}
+	}
+	for _, name := range texts {
+		if !strings.HasSuffix(name, "_id") && name != "currency" {
+			t.Errorf("UndoDecided has the text field %q", name)
+		}
+	}
+	for number, want := range map[int]string{10: "CancelReason cancel_reason", 11: "ReturnReason return_reason"} {
+		if fields[number] != want {
+			t.Errorf("field %d is %q, want %q", number, fields[number], want)
+		}
+	}
+}
+
+func TestTheUndoContractChangesNoEarlierNumber(t *testing.T) {
+	assertShape(t, "ReturnStatus", enumValues(t, "ReturnStatus"),
+		map[int]string{
+			0: "RETURN_STATUS_UNSPECIFIED", 1: "RETURN_STATUS_PENDING", 2: "RETURN_STATUS_APPROVED",
+			3: "RETURN_STATUS_REJECTED", 6: "RETURN_STATUS_REFUND_DECIDED",
+		})
+	assertShape(t, "OrderReturn", messageFields(t, "OrderReturn"), map[int]string{
+		1: "string id", 2: "string order_id", 3: "string buyer_id", 4: "string seller_id", 5: "string reason",
+		6: "int64 refund_amount", 7: "ReturnStatus status", 8: "Timestamp created_at", 9: "Timestamp updated_at",
+		10: "bool can_escalate", 11: "Timestamp auto_refund_at", 12: "int64 cash_part", 13: "int64 xu_part",
+		14: "int64 voucher_part", 15: "Timestamp valued_at", 16: "ReturnReason reason_code",
+		17: "UndoMoneyState money_state",
+	})
+}
+
+func TestADecisionNamesNoAmount(t *testing.T) {
+	assertShape(t, "ReturnDecision", enumValues(t, "ReturnDecision"),
+		numbered("RETURN_DECISION_", "UNSPECIFIED", "APPROVE", "REJECT", "REFUND_NOW"))
+
+	service := orderv1.File_platform_order_v1_order_proto.Services().ByName("OrderService")
+	requests := map[string]map[int]string{
+		"DecideReturn":        {1: "string return_id", 2: "ReturnDecision decision"},
+		"ReportCashPaid":      {1: "string return_id"},
+		"ConfirmCashReceived": {1: "string return_id"},
+		"CloseCashClaim":      {1: "string return_id", 2: "string note"},
+	}
+	for name, want := range requests {
+		rpc := service.Methods().ByName(protoreflect.Name(name))
+		if rpc == nil {
+			t.Errorf("OrderService has no %s", name)
+			continue
+		}
+		if rpc.IsStreamingClient() || rpc.IsStreamingServer() {
+			t.Errorf("%s is not unary", name)
+		}
+		if string(rpc.Input().Name()) != name+"Request" || string(rpc.Output().Name()) != name+"Response" {
+			t.Errorf("%s is %s -> %s", name, rpc.Input().Name(), rpc.Output().Name())
+		}
+		assertShape(t, name+"Request", messageFields(t, name+"Request"), want)
+		assertShape(t, name+"Response", messageFields(t, name+"Response"), map[int]string{1: "OrderReturn return_request"})
+	}
+}

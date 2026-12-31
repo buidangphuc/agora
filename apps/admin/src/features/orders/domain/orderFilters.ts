@@ -45,11 +45,10 @@ export const RETURN_STATUS_TABS = [
   { value: "pending", label: "Chờ duyệt", status: ReturnStatus.PENDING },
   { value: "approved", label: "Đã duyệt", status: ReturnStatus.APPROVED },
   { value: "rejected", label: "Đã từ chối", status: ReturnStatus.REJECTED },
-  { value: "refunded", label: "Đã hoàn tiền", status: ReturnStatus.REFUNDED },
   {
-    value: "settled",
-    label: "Hoàn ngoài hệ thống",
-    status: ReturnStatus.SETTLED_OUTSIDE,
+    value: "decided",
+    label: "Đã chấp nhận hoàn",
+    status: ReturnStatus.REFUND_DECIDED,
   },
 ] as const;
 

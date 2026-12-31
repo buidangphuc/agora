@@ -27,7 +27,7 @@ _ACTIONS = {
     "Duyệt": "approve",
     "Từ chối": "reject",
     "Hoàn tiền": "refund",
-    "Đã hoàn tiền ngoài hệ thống": "settle",
+    "Đã trả": "cash-paid",
 }
 
 
@@ -75,6 +75,17 @@ def click_refund_and_confirm(world: World, prm, name) -> None:  # noqa: F811
     page = _returns_page(world)
     page.click_action(_rid(prm, name), "refund")
     page.confirm_refund()
+
+
+@when(parsers.parse('the seller clicks "Đã trả" on the return "{name}" and confirms'))
+def click_paid_and_confirm(world: World, prm, name) -> None:  # noqa: F811
+    page = _returns_page(world)
+    rid = _rid(prm, name)
+    page.click_action(rid, "cash-paid")
+    page.confirm_cash_paid()
+    expect(page.cash_state(rid)).to_contain_text(
+        "Chờ người mua xác nhận", timeout=timeouts.NAVIGATION
+    )
 
 
 # re, not parse: the action list may be empty (""), which parse's {field} never matches;

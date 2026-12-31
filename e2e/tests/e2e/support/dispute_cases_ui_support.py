@@ -18,7 +18,7 @@ def seed(w: OicWorld, stage: str) -> None:
     order_id, _ = p.place_and_pay(w, buyer, "L")
     return_id = r.new_return(w, buyer, order_id, RETURN_AMOUNT).get("id", "")
     assert return_id, "CreateReturnRequest returned no return id"
-    ok(r.set_return_status(w, seller, return_id, r.REJECTED))
+    ok(r.decide_return(w, seller, return_id, r.REJECT))
     w.orders["order"] = order_id
     w.data["return_id"] = return_id
     if stage == "rejected":

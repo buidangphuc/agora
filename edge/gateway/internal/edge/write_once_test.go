@@ -156,10 +156,13 @@ var moneyAndStockWrites = []string{
 	"platform.order.v1.CartService/AddToCart",
 	"platform.order.v1.CartService/Reorder",
 	"platform.order.v1.OrderService/CancelOrder",
+	"platform.order.v1.OrderService/CloseCashClaim",
+	"platform.order.v1.OrderService/ConfirmCashReceived",
 	"platform.order.v1.OrderService/ConfirmReceipt",
 	"platform.order.v1.OrderService/CreateOrder",
 	"platform.order.v1.OrderService/CreateReturnRequest",
-	"platform.order.v1.OrderService/UpdateReturnStatus",
+	"platform.order.v1.OrderService/DecideReturn",
+	"platform.order.v1.OrderService/ReportCashPaid",
 	"platform.payment.v1.PaymentService/CreatePayment",
 	"platform.payment.v1.PaymentService/ProcessMockPayment",
 	"platform.payment.v1.PaymentService/RefundPayment",
@@ -283,7 +286,7 @@ func TestOnlyRepeatableReadsAreRetriedOnUnavailable(t *testing.T) {
 	key, verifier := jwksVerifier(t)
 	bearer := "Bearer " + (&cockpitFixture{key: key}).token(t, "admin", "promotion.admin", "insight.view", "audit.view", "referral.view", "referral.decide", "plan.view", "voucher.view", "voucher.edit", "campaign.view", "campaign.edit", "staff.manage", "shop.view", "shop.suspend",
 		"eval.label", "eval.admin", "ai:use",
-		"order.view", "return.view", "order.force_cancel", "cod_flag.view", "cod_flag.decide", "kyc.view", "kyc.open_document", "kyc.decide", "user.view", "user.set_status", "payout.view", "payout.decide", "refund.view", "refund.decide", "xu.view", "moderation.view", "moderation.decide", "report.view", "report.decide", "review.view", "review.hide", "dispute.view", "dispute.decide", "shipment.view", "shipment.edit")
+		"order.view", "return.view", "return.decide", "order.force_cancel", "cod_flag.view", "cod_flag.decide", "kyc.view", "kyc.open_document", "kyc.decide", "user.view", "user.set_status", "payout.view", "payout.decide", "refund.view", "refund.decide", "xu.view", "moderation.view", "moderation.decide", "report.view", "report.decide", "review.view", "review.hide", "dispute.view", "dispute.decide", "shipment.view", "shipment.edit")
 	e := edge.NewEdge(verifier, nil, 30*time.Second, retryMax, 100000, 100000)
 	srv := httptest.NewServer(edge.NewMux(clients, e, nil, edge.CockpitConfig{}, slog.New(slog.DiscardHandler)))
 	t.Cleanup(srv.Close)

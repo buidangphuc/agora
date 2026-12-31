@@ -318,13 +318,13 @@ func TestOrderHandler_RMA(t *testing.T) {
 		t.Errorf("unexpected reason: %s", getResp.GetReturnRequest().GetReason())
 	}
 
-	// 3. Update Return Status (as Seller -> APPROVED)
-	updateResp, err := h.UpdateReturnStatus(sellerCtx, &orderv1.UpdateReturnStatusRequest{
-		Id:     returnID,
-		Status: orderv1.ReturnStatus_RETURN_STATUS_APPROVED,
+	// 3. Decide the return (as Seller -> APPROVED)
+	updateResp, err := h.DecideReturn(sellerCtx, &orderv1.DecideReturnRequest{
+		ReturnId: returnID,
+		Decision: orderv1.ReturnDecision_RETURN_DECISION_APPROVE,
 	})
 	if err != nil {
-		t.Fatalf("UpdateReturnStatus failed: %v", err)
+		t.Fatalf("DecideReturn failed: %v", err)
 	}
 	if updateResp.GetReturnRequest().GetStatus() != orderv1.ReturnStatus_RETURN_STATUS_APPROVED {
 		t.Errorf("expected APPROVED, got %v", updateResp.GetReturnRequest().GetStatus())

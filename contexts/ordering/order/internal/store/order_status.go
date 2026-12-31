@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
 // StatusOption tunes one UpdateOrderStatusFrom write.
@@ -172,7 +174,10 @@ func (r *PostgresOrderRepository) writePaid(ctx context.Context, tx pgx.Tx, o Or
 
 func (r *PostgresOrderRepository) writeCancelled(ctx context.Context, tx pgx.Tx, o Order) error {
 	// Only the caller that won the claim reaches here, so an order is cancelled
-	// (and its OrderCancelled fact written) at most once.
+	// (and its undo and OrderCancelled fact written) at most once.
+	if _, err := (undoWriter{r.outbox, r.undoOutbox}).decideUndo(ctx, tx, o, UndoAsk{Actor: cancelActor(o.CancelReason)}); err != nil {
+		return err
+	}
 	if r.cancelledOutbox != nil {
 		row, err := r.cancelledOutbox(o)
 		if err != nil {
@@ -186,6 +191,18 @@ func (r *PostgresOrderRepository) writeCancelled(ctx context.Context, tx pgx.Tx,
 		return nil
 	}
 	return reverseOrderSales(ctx, tx, r.outbox, r.listingSalesOutbox, o.ID)
+}
+
+func cancelActor(reason int32) orderv1.UndoActor {
+	switch orderv1.CancelReason(reason) {
+	case orderv1.CancelReason_CANCEL_REASON_PAYMENT_EXPIRED:
+		return orderv1.UndoActor_UNDO_ACTOR_SYSTEM
+	case orderv1.CancelReason_CANCEL_REASON_ADMIN_FORCE_FAIL:
+		return orderv1.UndoActor_UNDO_ACTOR_STAFF
+	case orderv1.CancelReason_CANCEL_REASON_SELLER_UNAVAILABLE:
+		return orderv1.UndoActor_UNDO_ACTOR_ENFORCEMENT
+	}
+	return orderv1.UndoActor_UNDO_ACTOR_BUYER
 }
 
 func (r *PostgresOrderRepository) writeCompleted(ctx context.Context, tx pgx.Tx, o Order) error {

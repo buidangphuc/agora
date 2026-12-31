@@ -60,8 +60,11 @@ func (e rmaEnv) createReturn(ctx context.Context, t *testing.T, orderID string, 
 }
 
 func (e rmaEnv) setStatus(ctx context.Context, id string, st orderv1.ReturnStatus) error {
-	_, err := e.h.UpdateReturnStatus(ctx, &orderv1.UpdateReturnStatusRequest{Id: id, Status: st})
-	return err
+	return e.decide(ctx, id, map[orderv1.ReturnStatus]orderv1.ReturnDecision{
+		orderv1.ReturnStatus_RETURN_STATUS_APPROVED:       approve,
+		orderv1.ReturnStatus_RETURN_STATUS_REJECTED:       reject,
+		orderv1.ReturnStatus_RETURN_STATUS_REFUND_DECIDED: refundNow,
+	}[st])
 }
 
 func (e rmaEnv) refundRows(ctx context.Context) int {
@@ -93,24 +96,24 @@ func TestReturnRefund_Handler(t *testing.T) {
 		e := newRMAEnv(seller, t)
 		o := e.order(seller, t, true)
 		id := e.createReturn(seller, t, o.ID, 200000)
-		wantCode(t, e.setStatus(seller, id, orderv1.ReturnStatus_RETURN_STATUS_REFUNDED), codes.FailedPrecondition) // PENDING -> REFUNDED
+		wantCode(t, e.setStatus(seller, id, orderv1.ReturnStatus_RETURN_STATUS_REFUND_DECIDED), codes.FailedPrecondition) // PENDING -> REFUNDED
 		if e.refundRows(seller) != 0 {
 			t.Fatal("refused transition wrote a fact")
 		}
 		if err := e.setStatus(seller, id, orderv1.ReturnStatus_RETURN_STATUS_APPROVED); err != nil {
 			t.Fatal(err)
 		}
-		if err := e.setStatus(seller, id, orderv1.ReturnStatus_RETURN_STATUS_REFUNDED); err != nil {
+		if err := e.setStatus(seller, id, orderv1.ReturnStatus_RETURN_STATUS_REFUND_DECIDED); err != nil {
 			t.Fatal(err)
 		}
 		got, err := e.h.GetReturnRequest(seller, &orderv1.GetReturnRequestRequest{Id: id})
-		if err != nil || got.GetReturnRequest().GetStatus() != orderv1.ReturnStatus_RETURN_STATUS_REFUNDED {
+		if err != nil || got.GetReturnRequest().GetStatus() != orderv1.ReturnStatus_RETURN_STATUS_REFUND_DECIDED {
 			t.Fatalf("status: %v %v", got, err)
 		}
 		if e.refundRows(seller) != 1 {
 			t.Fatalf("want 1 ReturnRefunded row, got %d", e.refundRows(seller))
 		}
-		wantCode(t, e.setStatus(seller, id, orderv1.ReturnStatus_RETURN_STATUS_REFUNDED), codes.FailedPrecondition)
+		wantCode(t, e.setStatus(seller, id, orderv1.ReturnStatus_RETURN_STATUS_REFUND_DECIDED), codes.FailedPrecondition)
 		if e.refundRows(seller) != 1 {
 			t.Fatal("a repeated refund wrote another fact")
 		}
@@ -123,7 +126,7 @@ func TestReturnRefund_Handler(t *testing.T) {
 		if err := e.setStatus(seller, id, orderv1.ReturnStatus_RETURN_STATUS_APPROVED); err != nil {
 			t.Fatal(err)
 		}
-		wantCode(t, e.setStatus(buyer, id, orderv1.ReturnStatus_RETURN_STATUS_REFUNDED), codes.PermissionDenied)
+		wantCode(t, e.setStatus(buyer, id, orderv1.ReturnStatus_RETURN_STATUS_REFUND_DECIDED), codes.PermissionDenied)
 		got, err := e.h.GetReturnRequest(buyer, &orderv1.GetReturnRequestRequest{Id: id})
 		if err != nil || got.GetReturnRequest().GetStatus() != orderv1.ReturnStatus_RETURN_STATUS_APPROVED {
 			t.Fatalf("status: %v %v", got, err)
@@ -153,7 +156,7 @@ func TestReturnRefund_Handler(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		wantCode(t, e.setStatus(seller, id, orderv1.ReturnStatus_RETURN_STATUS_REFUNDED), codes.FailedPrecondition)
+		wantCode(t, e.setStatus(seller, id, orderv1.ReturnStatus_RETURN_STATUS_REFUND_DECIDED), codes.FailedPrecondition)
 		got, err := e.h.GetReturnRequest(seller, &orderv1.GetReturnRequestRequest{Id: id})
 		if err != nil || got.GetReturnRequest().GetStatus() != orderv1.ReturnStatus_RETURN_STATUS_REJECTED {
 			t.Fatalf("status: %v %v", got, err)
@@ -163,28 +166,23 @@ func TestReturnRefund_Handler(t *testing.T) {
 		}
 	})
 
-	t.Run("a COD order's approved return is refused with the spec message", func(t *testing.T) {
+	t.Run("a COD order's approved return is decided like one paid online", func(t *testing.T) {
 		e := newRMAEnv(seller, t)
 		o := e.order(seller, t, false)
 		id := e.createReturn(seller, t, o.ID, 200000)
-		if err := e.setStatus(seller, id, orderv1.ReturnStatus_RETURN_STATUS_APPROVED); err != nil {
-			t.Fatalf("approve on COD: %v", err)
-		}
-		err := e.setStatus(seller, id, orderv1.ReturnStatus_RETURN_STATUS_REFUNDED)
-		wantCode(t, err, codes.FailedPrecondition)
-		if msg := status.Convert(err).Message(); msg != "order was not paid online; cash-on-delivery refunds are handled outside the system" {
-			t.Fatalf("message %q", msg)
+		for _, st := range []orderv1.ReturnStatus{orderv1.ReturnStatus_RETURN_STATUS_APPROVED, orderv1.ReturnStatus_RETURN_STATUS_REFUND_DECIDED} {
+			if err := e.setStatus(seller, id, st); err != nil {
+				t.Fatalf("%v on COD: %v", st, err)
+			}
 		}
 		got, _ := e.h.GetReturnRequest(seller, &orderv1.GetReturnRequestRequest{Id: id})
-		if got.GetReturnRequest().GetStatus() != orderv1.ReturnStatus_RETURN_STATUS_APPROVED {
+		if got.GetReturnRequest().GetStatus() != orderv1.ReturnStatus_RETURN_STATUS_REFUND_DECIDED {
 			t.Fatalf("status %v", got.GetReturnRequest().GetStatus())
 		}
 		if n := len(e.outbox.EnqueuedRows(seller)); n != 0 {
 			t.Fatalf("COD refund wrote %d rows", n)
 		}
-		if err := e.setStatus(seller, id, orderv1.ReturnStatus_RETURN_STATUS_REJECTED); err != nil {
-			t.Fatalf("reject on COD: %v", err)
-		}
+		wantCode(t, e.setStatus(seller, id, orderv1.ReturnStatus_RETURN_STATUS_REJECTED), codes.FailedPrecondition)
 	})
 
 	t.Run("the return cap codes", func(t *testing.T) {
@@ -259,11 +257,11 @@ func TestGetOrder_PaidAtOnTheWire(t *testing.T) {
 	}
 }
 
-func TestUpdateReturnStatusRejectedStaysTerminal(t *testing.T) {
+func TestDecideReturnRejectedStaysTerminal(t *testing.T) {
 	seller := incomingPrincipalCtx("seller_1", "seller")
 	callers := map[string]context.Context{"seller": seller, "order.admin": adminCtx()}
 	for name, ctx := range callers {
-		t.Run("Dispute refund: Re-approval is not reachable from the status RPC/"+name, func(t *testing.T) {
+		t.Run("Dispute refund: Re-approval is not reachable from the decision RPC/"+name, func(t *testing.T) {
 			e := newRMAEnv(ctx, t)
 			o := e.order(ctx, t, true)
 			id := e.createReturn(ctx, t, o.ID, 200000)

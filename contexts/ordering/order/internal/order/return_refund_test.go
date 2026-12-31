@@ -6,6 +6,8 @@ import (
 	"sync"
 	"testing"
 
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/order"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 )
@@ -72,47 +74,47 @@ func TestCreateReturnRequest_Cap(t *testing.T) {
 	e := newReturnEnv(t)
 	o := e.paidOrder(t, 500000)
 
-	if _, err := e.svc.CreateReturnRequest(ctx, "buyer", o.ID, "r", 300000); err != nil {
+	if _, err := e.svc.CreateReturnRequest(ctx, "buyer", o.ID, "r", 300000, 0); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := e.svc.CreateReturnRequest(ctx, "buyer", o.ID, "r", 300000); !errors.Is(err, order.ErrInvalidRefundAmount) {
+	if _, err := e.svc.CreateReturnRequest(ctx, "buyer", o.ID, "r", 300000, 0); !errors.Is(err, order.ErrInvalidRefundAmount) {
 		t.Fatalf("over the remainder: want ErrInvalidRefundAmount, got %v", err)
 	}
-	rest, err := e.svc.CreateReturnRequest(ctx, "buyer", o.ID, "r", 0)
+	rest, err := e.svc.CreateReturnRequest(ctx, "buyer", o.ID, "r", 0, 0)
 	if err != nil || rest.RefundAmount != 200000 {
 		t.Fatalf("no amount defaults to the remainder: %+v %v", rest, err)
 	}
-	if _, err := e.svc.CreateReturnRequest(ctx, "buyer", o.ID, "r", -5); !errors.Is(err, order.ErrNothingToReturn) {
+	if _, err := e.svc.CreateReturnRequest(ctx, "buyer", o.ID, "r", -5, 0); !errors.Is(err, order.ErrNothingToReturn) {
 		t.Fatalf("remainder 0 without amount: want ErrNothingToReturn, got %v", err)
 	}
-	if _, err := e.svc.CreateReturnRequest(ctx, "buyer", o.ID, "r", 1); !errors.Is(err, order.ErrInvalidRefundAmount) {
+	if _, err := e.svc.CreateReturnRequest(ctx, "buyer", o.ID, "r", 1, 0); !errors.Is(err, order.ErrInvalidRefundAmount) {
 		t.Fatalf("remainder 0 with amount: want ErrInvalidRefundAmount, got %v", err)
 	}
 	// A rejected return frees its amount.
-	if _, err := e.svc.UpdateReturnStatus(ctx, rest.ID, store.ReturnStatusRejected); err != nil {
+	if _, err := moveReturn(ctx, e.svc, rest.ID, store.ReturnStatusRejected); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := e.svc.CreateReturnRequest(ctx, "buyer", o.ID, "r", 200000); err != nil {
+	if _, err := e.svc.CreateReturnRequest(ctx, "buyer", o.ID, "r", 200000, 0); err != nil {
 		t.Fatalf("freed amount: %v", err)
 	}
 }
 
-func TestUpdateReturnStatus_RefundWritesOneFact(t *testing.T) {
+func TestDecideReturn_RefundWritesOneFact(t *testing.T) {
 	ctx := context.Background()
 	e := newReturnEnv(t)
 	o := e.paidOrder(t, 500000)
-	r, err := e.svc.CreateReturnRequest(ctx, "buyer", o.ID, "r", 200000)
+	r, err := e.svc.CreateReturnRequest(ctx, "buyer", o.ID, "r", 200000, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
 	// PENDING -> REFUNDED is refused and writes nothing.
-	if _, err := e.svc.UpdateReturnStatus(ctx, r.ID, store.ReturnStatusRefunded); !errors.Is(err, order.ErrInvalidReturnStatus) {
+	if _, err := moveReturn(ctx, e.svc, r.ID, store.ReturnStatusRefundDecided); !errors.Is(err, order.ErrInvalidReturnStatus) {
 		t.Fatalf("want ErrInvalidReturnStatus, got %v", err)
 	}
 	if got, _ := e.svc.GetReturnRequest(ctx, r.ID); got.Status != store.ReturnStatusPending {
 		t.Fatalf("status %v", got.Status)
 	}
-	if _, err := e.svc.UpdateReturnStatus(ctx, r.ID, store.ReturnStatusApproved); err != nil {
+	if _, err := moveReturn(ctx, e.svc, r.ID, store.ReturnStatusApproved); err != nil {
 		t.Fatal(err)
 	}
 	if n := e.refundRows(t.Context(), r.ID); n != 0 {
@@ -126,7 +128,7 @@ func TestUpdateReturnStatus_RefundWritesOneFact(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			_, err := e.svc.UpdateReturnStatus(ctx, r.ID, store.ReturnStatusRefunded)
+			_, err := moveReturn(ctx, e.svc, r.ID, store.ReturnStatusRefundDecided)
 			mu.Lock()
 			defer mu.Unlock()
 			if err == nil {
@@ -147,34 +149,30 @@ func TestUpdateReturnStatus_RefundWritesOneFact(t *testing.T) {
 	}
 }
 
-// A return on an order never paid online cannot be refunded in the system: the
-// call is ErrNotPaidOnline, the return stays APPROVED and nothing is written,
-// while approve and reject still work.
-func TestUpdateReturnStatus_CODRefundRefused(t *testing.T) {
+// A return on an order never paid online is decided like one paid online: the
+// cash is owed by the seller and no ReturnRefunded is written.
+func TestARefundOfACashReturnWritesNoReturnRefunded(t *testing.T) {
 	ctx := context.Background()
 	e := newReturnEnv(t)
 	o := e.codOrder(t, 500000)
-	r, err := e.svc.CreateReturnRequest(ctx, "buyer", o.ID, "r", 200000)
+	r, err := e.svc.CreateReturnRequest(ctx, "buyer", o.ID, "r", 200000, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := e.svc.UpdateReturnStatus(ctx, r.ID, store.ReturnStatusApproved); err != nil {
+	if _, err := moveReturn(ctx, e.svc, r.ID, store.ReturnStatusApproved); err != nil {
 		t.Fatalf("approve on COD: %v", err)
 	}
-	_, err = e.svc.UpdateReturnStatus(ctx, r.ID, store.ReturnStatusRefunded)
-	if !errors.Is(err, order.ErrNotPaidOnline) {
-		t.Fatalf("want ErrNotPaidOnline, got %v", err)
+	got, err := moveReturn(ctx, e.svc, r.ID, store.ReturnStatusRefundDecided)
+	if err != nil || got.Status != store.ReturnStatusRefundDecided {
+		t.Fatalf("refund on COD = %v, %v", got.Status, err)
 	}
-	if err.Error() != "order was not paid online; cash-on-delivery refunds are handled outside the system" {
-		t.Fatalf("message %q", err.Error())
-	}
-	if got, _ := e.svc.GetReturnRequest(ctx, r.ID); got.Status != store.ReturnStatusApproved {
-		t.Fatalf("status must stay APPROVED: %v", got.Status)
+	if got.Undo == nil || got.Undo.MoneyState != orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES {
+		t.Fatalf("undo = %+v, want the cash owed", got.Undo)
 	}
 	if n := len(e.outbox.EnqueuedRows(ctx)); n != 0 {
 		t.Fatalf("COD refund wrote %d outbox rows", n)
 	}
-	if _, err := e.svc.UpdateReturnStatus(ctx, r.ID, store.ReturnStatusRejected); err != nil {
-		t.Fatalf("reject on COD: %v", err)
+	if _, err := moveReturn(ctx, e.svc, r.ID, store.ReturnStatusRejected); !errors.Is(err, order.ErrInvalidReturnStatus) {
+		t.Fatalf("a decided refund was rejected: %v", err)
 	}
 }

@@ -33,14 +33,15 @@ def when_complete(oic, shop: str) -> None:  # noqa: F811
 
 @when(
     parsers.parse(
-        '"{name}" returns {amount:d} of the order of "{shop}" and the shop says it paid outside the system'
+        '"{name}" returns {amount:d} of the order of "{shop}" and the shop refunds it and reports the cash'
     )
 )
 def when_settled(oic, name: str, amount: int, shop: str) -> None:  # noqa: F811
     buyer, seller = oic.actors[name], oic.actors[shop]
     asked = rma.new_return(oic, buyer, oic.orders[shop], amount)
     rma.approve(oic, seller, asked["id"])
-    s.ok(rma.set_return_status(oic, seller, asked["id"], "RETURN_STATUS_SETTLED_OUTSIDE"))
+    s.ok(rma.decide_return(oic, seller, asked["id"], rma.REFUND_NOW))
+    s.ok(rma.report_cash_paid(oic, seller, asked["id"]))
     oic.data["cod_return"] = amount
 
 

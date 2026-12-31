@@ -97,18 +97,17 @@ type returnTransition struct {
 var returnTransitions = []returnTransition{
 	{store.ReturnStatusPending, store.ReturnStatusApproved, []Actor{ActorSeller, ActorSystem, ActorDispute}},
 	{store.ReturnStatusPending, store.ReturnStatusRejected, []Actor{ActorSeller}},
-	{store.ReturnStatusApproved, store.ReturnStatusRefunded, []Actor{ActorSeller, ActorDispute, ActorSystem}},
+	{store.ReturnStatusApproved, store.ReturnStatusRefundDecided, []Actor{ActorSeller, ActorDispute, ActorSystem}},
 	{store.ReturnStatusApproved, store.ReturnStatusRejected, []Actor{ActorSeller}},
-	{store.ReturnStatusApproved, store.ReturnStatusSettledOutside, []Actor{ActorSeller}},
-	{store.ReturnStatusRejected, store.ReturnStatusApproved, []Actor{ActorDispute}},
+	{store.ReturnStatusPending, store.ReturnStatusRefundDecided, []Actor{ActorDispute}},
+	{store.ReturnStatusRejected, store.ReturnStatusRefundDecided, []Actor{ActorDispute}},
 }
 
 var returnStatusNames = map[store.ReturnStatus]string{
-	store.ReturnStatusPending:        "pending",
-	store.ReturnStatusApproved:       "approved",
-	store.ReturnStatusRejected:       "rejected",
-	store.ReturnStatusRefunded:       "refunded",
-	store.ReturnStatusSettledOutside: "settled outside",
+	store.ReturnStatusPending:       "pending",
+	store.ReturnStatusApproved:      "approved",
+	store.ReturnStatusRejected:      "rejected",
+	store.ReturnStatusRefundDecided: "refund decided",
 }
 
 func CheckReturnTransition(from, to store.ReturnStatus, actor Actor) error {

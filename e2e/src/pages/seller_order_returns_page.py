@@ -29,12 +29,19 @@ class SellerOrderReturnsPage(BasePage):
         return self.row(return_id).get_by_test_id("return-status")
 
     def action(self, return_id: str, name: str) -> Locator:
-        """`approve`, `reject`, `refund` or `settle` button of one return."""
+        """`approve`, `reject`, `refund` or `cash-paid` button of one return."""
         return self.row(return_id).get_by_test_id(f"return-{name}")
 
     @property
     def refund_confirm(self) -> Locator:
         return self.page.get_by_test_id("return-refund-confirm")
+
+    @property
+    def cash_paid_confirm(self) -> Locator:
+        return self.page.get_by_test_id("return-cash-paid-confirm")
+
+    def cash_state(self, return_id: str) -> Locator:
+        return self.row(return_id).get_by_test_id("return-cash-state")
 
     @property
     def error_message(self) -> Locator:
@@ -51,6 +58,11 @@ class SellerOrderReturnsPage(BasePage):
         self.refund_confirm.wait_for(state="visible")
         self.wait_until_interactive(self.refund_confirm)
         self.refund_confirm.click()
+
+    def confirm_cash_paid(self) -> None:
+        self.cash_paid_confirm.wait_for(state="visible")
+        self.wait_until_interactive(self.cash_paid_confirm)
+        self.cash_paid_confirm.click()
 
     def is_displayed(self) -> bool:
         return "/seller/orders/" in self.page.url

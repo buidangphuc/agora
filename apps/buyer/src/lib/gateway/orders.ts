@@ -23,6 +23,7 @@ export {
 } from "./orders-checkout.js";
 export {
   type ViewOrderReturn,
+  confirmCashReceived,
   createReturnRequest,
   getReturnStatusText,
   listOrderReturns,

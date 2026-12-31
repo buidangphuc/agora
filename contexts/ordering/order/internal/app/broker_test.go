@@ -178,7 +178,7 @@ func TestRunRefundsAReturnOnceAfterTheAuditWhenTheBuyerWinsTheDispute(t *testing
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got.Status != store.ReturnStatusRefunded || got.RefundAmount != 200000 {
+		if got.Status != store.ReturnStatusRefundDecided || got.RefundAmount != 200000 {
 			t.Errorf("return = status %v amount %d, want REFUNDED with 200000", got.Status, got.RefundAmount)
 		}
 		if n := len(seed.outboxPayloads(t, ret.OrderID, "ReturnRefunded")); n != 1 {

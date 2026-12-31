@@ -212,8 +212,9 @@ func TestTheStaffListsUseAnIndex(t *testing.T) {
 		t.Fatal(err)
 	}
 	const patch = `jsonb_build_object('id', 'g' || g, 'buyer_id', 'b' || (g %% 200), 'seller_id', 's' || (g %% 100), 'status', 1 + g %% 5, 'created_at', now() - make_interval(secs => g)%s)`
+	cols := writableColumns(t, pool, "orders")
 	for _, q := range []string{
-		`INSERT INTO orders SELECT (jsonb_populate_record(o, ` + fmt.Sprintf(patch, "") + `)).* FROM orders o, generate_series(1, 20000) g WHERE o.id = 'tmpl'`,
+		`INSERT INTO orders (` + cols + `) SELECT ` + cols + ` FROM (SELECT (jsonb_populate_record(o, ` + fmt.Sprintf(patch, "") + `)).* FROM orders o, generate_series(1, 20000) g WHERE o.id = 'tmpl') copy`,
 		`INSERT INTO order_returns SELECT (jsonb_populate_record(r, ` + fmt.Sprintf(patch, ", 'order_id', 'g' || g") + `)).* FROM order_returns r, generate_series(1, 20000) g WHERE r.id = 'tmpl'`,
 	} {
 		if _, err := pool.Exec(t.Context(), q); err != nil {

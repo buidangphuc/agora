@@ -118,6 +118,18 @@ func (c Calc) GoodsPaid() int64 { return c.goods }
 // ShippingPaid is the part of the value of the sale that paid shipping.
 func (c Calc) ShippingPaid() int64 { return c.shipping }
 
+// Undone gives the parts that belong to what is undone.
+func (c Calc) Undone(d Done) Parts {
+	value := d.Goods + d.Shipping
+	xu := Share(c.xu, value, c.goods+c.shipping)
+	return Parts{
+		Goods: d.Goods, Shipping: d.Shipping, Money: value - xu, Xu: xu,
+		Voucher: back(c.goodsVoucher, 0, d.Goods, c.goods, d.GoodsClosed) +
+			back(c.shipVoucher, 0, d.Shipping, c.shipping, d.ShippingClosed),
+		Commission: back(c.commission, 0, d.Goods, c.goods, d.GoodsClosed),
+	}
+}
+
 // Decide gives the parts of an undo and what is undone after it. It caps goods and shipping by what
 // is left.
 func (c Calc) Decide(done Done, ask Ask) (Parts, Done, error) {
