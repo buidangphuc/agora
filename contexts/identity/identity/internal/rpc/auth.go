@@ -155,7 +155,7 @@ func (h *AuthHandler) BecomeSeller(ctx context.Context, req *identityv1.BecomeSe
 			return nil, status.Error(codes.PermissionDenied, "role cannot become seller")
 		}
 		if errors.Is(err, auditx.ErrUnavailable) {
-			st := status.Convert(err)
+			st := status.New(codes.Unavailable, status.Convert(err).Message())
 			if withInfo, derr := st.WithDetails(&errdetails.ErrorInfo{Domain: "identity.platform", Reason: "AUDIT_UNAVAILABLE"}); derr == nil {
 				return nil, withInfo.Err()
 			}

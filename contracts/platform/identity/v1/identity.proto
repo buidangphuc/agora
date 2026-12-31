@@ -882,7 +882,6 @@ message AdminUser {
   // Masked login: the last three digits of the phone number, or the first
   // character and the domain of the email address.
   string login_hint = 9;
-  // Not set yet: identity sets it.
   UserStatusReason status_change_reason = 10;
 }
 
@@ -904,7 +903,6 @@ message SetUserStatusRequest {
   string note = 4;
   // Required for SUSPENDED; must be unset for every other status.
   google.protobuf.Timestamp until = 5;
-  // Not read yet: identity reads it.
   UserStatusReason reason = 6;
 }
 
@@ -923,7 +921,7 @@ message UserStatusChanged {
   string reason_code = 4 [deprecated = true];
   google.protobuf.Timestamp until = 5;
   google.protobuf.Timestamp changed_at = 6;
-  // Not set yet: identity sets it.
+  // Unspecified when an expired suspension is lifted.
   UserStatusReason reason = 7;
 }
 
@@ -979,7 +977,7 @@ message ConsentRecord {
   string version = 3;
   google.protobuf.Timestamp recorded_at = 4;
   string source = 5 [deprecated = true];
-  // Not set or read yet: identity does both.
+  // Set when consents are listed. RecordConsent reads source.
   ConsentSource consent_source = 6;
 }
 

@@ -59,7 +59,7 @@ their own copy with it.
 
 | File | Compared by |
 |---|---|
-| `refusal-reasons.json` | the Go services that send an `ErrorInfo` reason, the three apps |
+| `refusal-reasons.json` | the Go services that send an `ErrorInfo` reason, the three apps; the audience `none` marks a reason that no app shows |
 | `audit-catalogue.json` | `packages/go/pkg/auditx`, `audit`, every service that writes an audit event, the admin app |
 | `staff-permissions.json` | `packages/go/pkg/staffperm`, `identity`, the admin app |
 | `payout-banks.json` | `payment`, `packages/web/contract` |

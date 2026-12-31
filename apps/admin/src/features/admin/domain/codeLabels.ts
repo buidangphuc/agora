@@ -1,13 +1,4 @@
-export type AccountStatusReason =
-  | "policy_violation"
-  | "fraud"
-  | "counterfeit"
-  | "abuse"
-  | "scam"
-  | "spam"
-  | "other"
-  | "employment_ended"
-  | "employment_restored";
+import { UserStatusReason } from "@fe-platform/contract/platform/identity/v1/identity_pb";
 
 export type ServiceHealthStatus =
   | "HEALTHY"
@@ -27,17 +18,28 @@ export type TrackingReason =
 
 const UNKNOWN_TEXT = "Không xác định";
 
-export const STATUS_REASON_TEXT: Record<AccountStatusReason, string> = {
-  policy_violation: "Vi phạm chính sách",
-  fraud: "Gian lận",
-  counterfeit: "Hàng giả",
-  abuse: "Lạm dụng",
-  scam: "Lừa đảo",
-  spam: "Spam",
-  other: "Khác",
-  employment_ended: "Đã nghỉ việc",
-  employment_restored: "Làm việc trở lại",
+export const STATUS_REASON_TEXT: Record<UserStatusReason, string> = {
+  [UserStatusReason.UNSPECIFIED]: "",
+  [UserStatusReason.POLICY_VIOLATION]: "Vi phạm chính sách",
+  [UserStatusReason.FRAUD]: "Gian lận",
+  [UserStatusReason.COUNTERFEIT]: "Hàng giả",
+  [UserStatusReason.ABUSE]: "Lạm dụng",
+  [UserStatusReason.SCAM]: "Lừa đảo",
+  [UserStatusReason.SPAM]: "Spam",
+  [UserStatusReason.OTHER]: "Khác",
+  [UserStatusReason.EMPLOYMENT_ENDED]: "Đã nghỉ việc",
+  [UserStatusReason.EMPLOYMENT_RESTORED]: "Làm việc trở lại",
 };
+
+export const CALLER_STATUS_REASONS: UserStatusReason[] = [
+  UserStatusReason.POLICY_VIOLATION,
+  UserStatusReason.FRAUD,
+  UserStatusReason.COUNTERFEIT,
+  UserStatusReason.ABUSE,
+  UserStatusReason.SCAM,
+  UserStatusReason.SPAM,
+  UserStatusReason.OTHER,
+];
 
 const SERVICE_HEALTH_TEXT: Record<ServiceHealthStatus, string> = {
   HEALTHY: "Hoạt động tốt",
@@ -67,8 +69,8 @@ function textOf<T extends string>(
   return Object.hasOwn(table, code) ? table[code as T] : UNKNOWN_TEXT;
 }
 
-export function statusReasonText(code: string): string {
-  return code ? textOf(STATUS_REASON_TEXT, code) : "";
+export function statusReasonText(reason: UserStatusReason): string {
+  return STATUS_REASON_TEXT[reason] ?? UNKNOWN_TEXT;
 }
 
 export function serviceHealthText(code: string): string {

@@ -14139,7 +14139,7 @@ features:
     tests:
       unit:
         - "apps/buyer/src/features/account/referral/RedeemReferralForm.test.tsx::S23 shows the refusal in the error toast and under the field"
-        - "contexts/growth/referral/internal/rpc/summary_test.go::TestRedeemRefusalsAreFailedPreconditionWithVietnameseMessages"
+        - "contexts/growth/referral/internal/rpc/summary_test.go::TestRedeemRefusalsAreFailedPreconditionWithAReason"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-referral-invite.s24-redeem-accepted

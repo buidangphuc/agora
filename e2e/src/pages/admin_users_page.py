@@ -11,6 +11,16 @@ from playwright.sync_api import Locator
 from src.core.base_page import BasePage, wait_streamed
 
 
+_REASON_VALUES = {
+    "policy_violation": "1",
+    "fraud": "2",
+    "counterfeit": "3",
+    "abuse": "4",
+    "scam": "5",
+    "spam": "6",
+    "other": "7",
+}
+
 class AdminUsersPage(BasePage):
     path = "/admin/users"
     name = "admin users"
@@ -58,7 +68,7 @@ class AdminUsersPage(BasePage):
         submit = form.get_by_role("button", name="Cập nhật trạng thái")
         self.wait_until_interactive(submit)
         form.get_by_label("Trạng thái mới").select_option(label=status_label)
-        form.get_by_label("Mã lý do").select_option(value=reason_code)
+        form.get_by_label("Mã lý do").select_option(value=_REASON_VALUES[reason_code])
         if until_local is not None:
             form.get_by_label("Tạm khóa đến").fill(until_local)
         submit.click()

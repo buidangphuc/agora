@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { parseVnDateTimeLocal } from "@/domain/dateTime";
+import { CALLER_STATUS_REASONS } from "@/features/admin/domain/codeLabels";
 import { requirePermission } from "@/lib/gateway/permission";
 import { type UserStatusName, setUserStatus } from "@/lib/gateway/users";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
@@ -38,12 +39,16 @@ export async function setUserStatusAction(
 
   const userId = field(formData, "userId");
   const status = field(formData, "status") as UserStatusName;
-  const reason = field(formData, "reason");
+  const reasonField = field(formData, "reason");
   const note = field(formData, "note");
   if (!userId || !STATUSES.includes(status)) {
     return fail("Dữ liệu không hợp lệ; trạng thái không thay đổi.");
   }
-  if (!reason) return fail("Vui lòng chọn mã lý do.");
+  if (!reasonField) return fail("Vui lòng chọn mã lý do.");
+  const reason = CALLER_STATUS_REASONS.find((r) => String(r) === reasonField);
+  if (reason === undefined) {
+    return fail("Dữ liệu không hợp lệ; trạng thái không thay đổi.");
+  }
   if (note.length > MAX_NOTE) return fail("Ghi chú tối đa 500 ký tự.");
 
   let until: Date | undefined;
@@ -58,7 +63,7 @@ export async function setUserStatusAction(
   const res = await setUserStatus({
     userId,
     status,
-    reasonCode: reason,
+    reason,
     note,
     until,
   });
