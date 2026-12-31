@@ -635,7 +635,7 @@ features:
   services: [notification]
   acceptance:
     - "When a seller without a shop, a seller with a shop, and a buyer send a message, and `shop` is down for a fourth"
-    - "Then the notices name \"Shop #\" with the id, the shop, the public name of the buyer, and \"Shop #\" with the id"
+    - "Then the notices carry no name, the shop, the public name of the buyer, and no name"
   tags: [shop-on-listings]
   status: not-testable
   tests:
