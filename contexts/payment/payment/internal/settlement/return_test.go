@@ -47,7 +47,7 @@ func TestReturnUndo_TwoReturnsRefundCumulatively(t *testing.T) {
 	})
 }
 
-func TestReturnUndo_AboveWhatIsLeftIsRefused(t *testing.T) {
+func TestReturnUndo_ClampsAfterADirectRefund(t *testing.T) {
 	eachBackend(t, func(t *testing.T, f fixture) {
 		tx := f.paid(t, "o1", 500000)
 		feed(t, f, paidRecord(t, "o1", 500000, "s1"))

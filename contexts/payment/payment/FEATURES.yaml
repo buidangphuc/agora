@@ -1593,7 +1593,7 @@ features:
     status: not-testable
     tests:
       integration:
-        - "contexts/payment/payment/internal/store/refund_test.go::TestUndosAtOnceNeverPassThePayment"
+        - "contexts/payment/payment/internal/store/undo_test.go::TestUndosAtOnceNeverPassThePayment"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.prm-cum-retrying-a-refund-with-the-same-refund-id-refund
@@ -4595,7 +4595,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/payment/payment/internal/settlement/goodwill_test.go::TestAnImpossibleGoodwillRefundIsParked"
+        - "contexts/payment/payment/internal/settlement/goodwill_test.go::TestAnImpossibleGoodwillRefundIsRefused"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.one-decider-payment-offers-no-refund-call
@@ -7076,7 +7076,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/payment/payment/internal/settlement/undo_test.go::TestAnImpossibleUndoIsParked"
+        - "contexts/payment/payment/internal/settlement/undo_test.go::TestSumsThatCannotBeAreRefused"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.undo-booking-a-cancel-gives-back-all-that-is-left
@@ -7093,7 +7093,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/payment/payment/internal/settlement/undo_test.go::TestACancelUndoGivesBackAllThatIsLeft"
+        - "contexts/payment/payment/internal/settlement/undo_test.go::TestACancelGivesBackWhatOrderDecided"
     notes: "Change undo-booking. order does not write the event yet; no e2e scenario."
 
   - id: payment.undo-booking-an-unpaid-cancel-moves-no-money
@@ -7144,7 +7144,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/payment/payment/internal/settlement/undo_test.go::TestAnImpossibleUndoIsParked"
+        - "contexts/payment/payment/internal/settlement/undo_test.go::TestSumsThatCannotBeAreRefused"
     notes: "Change undo-booking. order does not write the event yet; no e2e scenario."
 
   - id: payment.undo-booking-a-partial-return-follows-the-goods
@@ -7246,7 +7246,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/payment/payment/internal/settlement/undo_test.go::TestAnUndoOfValueZeroBooksNothing"
+        - "contexts/payment/payment/internal/settlement/undo_test.go::TestAnUndoOfValueZeroBooksItsVoucher"
     notes: "Change undo-booking. order does not write the event yet; no e2e scenario."
 
   - id: payment.undo-booking-any-series-of-refunds-ends-at-zero
@@ -7348,7 +7348,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/payment/payment/internal/settlement/goodwill_test.go::TestAGoodwillRefundAfterTheCancelIsRecordedWithZero"
+        - "contexts/payment/payment/internal/settlement/goodwill_test.go::TestAGoodwillRefundAfterTheCancelFillsItsGap"
     notes: "Change undo-executors. order does not decide a goodwill refund yet; no e2e scenario."
 
   - id: payment.goodwill-booking-an-impossible-goodwill-refund-is-parked
@@ -7365,7 +7365,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/payment/payment/internal/settlement/goodwill_test.go::TestAnImpossibleGoodwillRefundIsParked"
+        - "contexts/payment/payment/internal/settlement/goodwill_test.go::TestAnImpossibleGoodwillRefundIsRefused"
     notes: "Change undo-executors. order does not decide a goodwill refund yet; no e2e scenario."
 
   - id: payment.goodwill-booking-goods-that-vouchers-paid-stay-sold

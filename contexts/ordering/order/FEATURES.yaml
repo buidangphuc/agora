@@ -872,7 +872,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/payment/payment/internal/settlement/undo_test.go::TestAnUndoNeverPassesWhatThePaymentHasLeft"
+        - "contexts/payment/payment/internal/store/undo_test.go::TestUndosAtOnceNeverPassThePayment"
     notes: "goodwill-refund (return-refund-settlement): VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.return-refund-settlement.goodwill-a-return-can-ask-only-for-what-a-goodwill-refund-left
