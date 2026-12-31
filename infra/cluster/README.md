@@ -92,6 +92,7 @@ e2e/.venv/bin/python tools/devenv/pipeline.py ci growth     # all services of gr
 - A context whose build fails keeps its last green build and does not stop another one. The run is red, and the next run builds it again.
 - A build counts only when its commit is in the history of the checkout. So a build from a branch changes nothing for `main` until the branch is merged.
 - `ci/builds` and the registry belong together. Is an image gone from the registry? Build its context again with the form `ci`.
+- **One older image stays.** After every automatic release `tools/devenv/old_images.py clean` keeps, per service and environment, the running image, one older one to go back to and the newest build, and deletes the others from the registry and the cluster. `old_images.py show` lists what would go. It skips its turn while a build or a release runs. Images of other names are left alone.
 
 ## Releases per context
 An environment is a folder `infra/gitops/envs/<env>/` and runs in the namespace `agora-<env>` with its own stores. There are two: `dev`, and `staging`, which is off at first. Both run every service that has a file in `infra/gitops/services`; a test compares the lists. Each context has one release file, `envs/<env>/releases/<context>.yaml`,
@@ -114,7 +115,7 @@ e2e/.venv/bin/python tools/devenv/deploy.py dev growth --rollback
 ```
 
 `--rollback` returns to the healthy release before the current one, images and settings; the migration image stays the newest, because the schema never goes back. When only the SQL
-differs from the release before, the command stops and changes nothing: release a fix.
+differs from the release before, the command stops and changes nothing: release a fix. Only one older release has its images; for an older version revert the change on `main`.
 
 ### An environment
 | File in `infra/gitops/envs/<env>/` | What it holds |
@@ -230,7 +231,7 @@ In `http://localhost:3030/ci/agora/actions` as user `ci`: `ci` with a context to
 - A cluster from before 2026-12-25 has Secrets named `<service>-dev`, or fixed database passwords and the login `<service>_svc`. Delete it with `cluster-delete` and create it again.
 
 ### Releases from before the builds
-Until 2026-12-26 a deploy built its images itself, under names without an environment (`localhost:5001/agora-order`). Such a release still runs, but it cannot be promoted: run the CI and release the context in `dev` again. A rollback to one reads the old
+Until 2026-12-26 a deploy built its images itself, under names without an environment (`localhost:5001/agora-order`). Their images were deleted on 2026-12-31. Such a release cannot be promoted: run the CI and release the context in `dev` again. A rollback to one reads the old
 names, so it works only while its migration image has the same tag as the newest one. The same holds for the restore after a first new release that fails: do not put new SQL into that one. Once, after this change reached `main`: `make -C infra/cluster ci-up` for the second runner and `ci/builds`, then the form `ci`, then a deploy of each context.
 
 ### Release files from before the template

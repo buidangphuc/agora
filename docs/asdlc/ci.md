@@ -57,7 +57,7 @@ environments:
   The tests of the other parts do not run: a changed behaviour shows on `dev`.
 - `contexts/ai/finetune` has no checks yet.
 
-The clean runner runs one job at a time, with 6 CPUs, 5 GB, no Docker socket and no folder of the Mac. Its images are `agora-ci-go:local`, `agora-ci-apps:local` and `agora-ci-tools:local` (`infra/docker/ci`; `make -C infra/cluster ci-up` builds them, also after a change), its cache the volume `agora-ci-cache`. Setup: [infra/cluster/README.md](../../infra/cluster/README.md#ci).
+The clean runner runs one job at a time, with 6 CPUs, 5 GB, no Docker socket and no folder of the Mac. Its images are `agora-ci-go:local`, `agora-ci-apps:local` and `agora-ci-tools:local` (`infra/docker/ci`; `make -C infra/cluster ci-up` builds them, also after a change), its cache the volume `agora-ci-cache`. After its checks the job `go` keeps 5 GB of build results there and deletes those that were not used for the longest time. Setup: [infra/cluster/README.md](../../infra/cluster/README.md#ci).
 
 ## Tests that need a store
 

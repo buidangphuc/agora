@@ -164,3 +164,32 @@ def test_the_contract_is_compared_with_the_base():
     commands = KNOWN["go"]["contracts"]
     assert "buf lint" in commands
     assert any(c.startswith("buf breaking") and 'git merge-base "$BASE" HEAD' in c for c in commands)
+
+
+def test_the_go_cache_loses_what_was_not_used_for_the_longest_time(tmp_path, capsys):
+    (tmp_path / "ab").mkdir()
+    for age, name in enumerate(("new-d", "middle-a", "old-d", "oldest-d")):
+        file = tmp_path / "ab" / name
+        file.write_bytes(b"x" * 100)
+        parts.os.utime(file, (1000 - age, 1000 - age))
+    (tmp_path / "trim.txt").write_text("1")
+    parts.trim_go_cache(tmp_path, 250)
+    assert sorted(f.name for f in tmp_path.glob("*/*")) == ["middle-a", "new-d"] and (tmp_path / "trim.txt").exists()
+    capsys.readouterr()
+    parts.trim_go_cache(tmp_path, 250)
+    assert capsys.readouterr().out == "" and len(list(tmp_path.glob("*/*"))) == 2
+
+
+@pytest.mark.parametrize(("kind", "cache", "trimmed"), [("go", "/cache/go-build", True), ("go", "/Users/me/Library/Caches/go-build", False), ("go", None, False), ("web", "/cache/go-build", False)])
+def test_only_the_cache_of_the_ci_is_trimmed_also_after_a_red_part(monkeypatch, kind, cache, trimmed):
+    seen = []
+    monkeypatch.setattr(parts, "checks", lambda: {"go": {"a": ["one"]}, "web": {"a": ["one"]}, "python": {}})
+    monkeypatch.setattr(parts, "prepare", lambda kind: [])
+    monkeypatch.setattr(parts, "shell", lambda command, folder, **env: False)
+    monkeypatch.setattr(parts, "git", lambda *args: "base")
+    monkeypatch.setattr(parts, "trim_go_cache", lambda folder, limit: seen.append((str(folder), limit)))
+    monkeypatch.delenv("GOCACHE", raising=False)
+    if cache:
+        monkeypatch.setenv("GOCACHE", cache)
+    assert parts.run(kind, ["a"], "base", False) == 1
+    assert seen == ([(cache, 5 * 10**9)] if trimmed else [])
