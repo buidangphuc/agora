@@ -31,10 +31,10 @@ func TestClawback_CumulativeNeverExceedsShareAndEndsExact(t *testing.T) {
 		{10000, 320000, 320000, 10000},
 		{10000, 320001, 320000, 10000},
 		{0, 100, 320000, 0},
-		{10000, 100, 0, 0},
+		{10000, 100, 0, 10000},
 	} {
-		if got := store.ClawbackTarget(c.share, c.refunded, c.paid); got != c.want {
-			t.Fatalf("ClawbackTarget(%d,%d,%d) = %d, want %d", c.share, c.refunded, c.paid, got, c.want)
+		if got := store.RefundedPart(c.share, c.refunded, c.paid); got != c.want {
+			t.Fatalf("RefundedPart(%d,%d,%d) = %d, want %d", c.share, c.refunded, c.paid, got, c.want)
 		}
 	}
 	eachCommissionBackend(t, func(t *testing.T, s stores, _ *pgxpool.Pool) {
@@ -45,7 +45,7 @@ func TestClawback_CumulativeNeverExceedsShareAndEndsExact(t *testing.T) {
 				t.Fatalf("refund %d: %v", i, err)
 			}
 			got := clawbackSum(t, s)
-			if want := store.ClawbackTarget(10000, int64(i)*1000, 320000); got != want || got > 10000 {
+			if want := store.RefundedPart(10000, int64(i)*1000, 320000); got != want || got > 10000 {
 				t.Fatalf("after refund %d clawbacks total %d, want %d", i, got, want)
 			}
 		}
