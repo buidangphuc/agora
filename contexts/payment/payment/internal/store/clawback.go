@@ -1,5 +1,7 @@
 package store
 
+import "github.com/buidangphuc/agora/packages/go/pkg/undocalc"
+
 const (
 	LedgerTypePlatformVoucherClawback = "PLATFORM_VOUCHER_CLAWBACK"
 	LedgerTypeXuClawback              = "XU_CLAWBACK"
@@ -36,19 +38,39 @@ func (r Refund) partEntries(sellerID string) []LedgerEntry {
 	return out
 }
 
-func RefundEntries(t PaymentTransaction, credit LedgerEntry, commission, before int64, r Refund) []LedgerEntry {
-	delta := func(part int64) int64 {
-		if t.Value() == 0 {
-			return part
+// RefundSums is what the earlier refunds of a payment applied and took back.
+type RefundSums struct{ Value, Commission, Voucher int64 }
+
+// refundTargets is what must have gone back once r is applied. refunded includes r.
+func refundTargets(t PaymentTransaction, credit, commission, refunded int64, r Refund) (commissionBack, voucherBack int64) {
+	value := t.Value()
+	share := credit - value
+	switch {
+	case refunded >= value:
+		return commission, share
+	case r.Undo == nil:
+		return undocalc.Share(commission, refunded, value), undocalc.Share(share, refunded, value)
+	case r.Undo.GoodsPaid == 0:
+		if !r.Undo.AllGoods {
+			commission = 0
 		}
-		return RefundedPart(part, before+r.Value(), t.Value()) - RefundedPart(part, before, t.Value())
+		return commission, min(r.Undo.VoucherUndone, share)
+	default:
+		return undocalc.Share(commission, r.Undo.GoodsUndone, r.Undo.GoodsPaid), min(r.Undo.VoucherUndone, share)
 	}
+}
+
+func RefundEntries(t PaymentTransaction, credit LedgerEntry, commission int64, sofar RefundSums, r Refund) ([]LedgerEntry, RefundSums) {
+	sofar.Value += r.Value()
+	commissionBack, voucherBack := refundTargets(t, credit.Amount, commission, sofar.Value, r)
 	out := r.partEntries(credit.SellerID)
-	if d := delta(commission); d > 0 {
+	if d := commissionBack - sofar.Commission; d > 0 {
 		out = append(out, ReversalEntry(credit.SellerID, r.ID, d))
+		sofar.Commission = commissionBack
 	}
-	if d := delta(credit.Amount - t.Value()); d > 0 {
+	if d := voucherBack - sofar.Voucher; d > 0 {
 		out = append(out, ClawbackEntry(credit.SellerID, r.ID, d))
+		sofar.Voucher = voucherBack
 	}
-	return out
+	return out, sofar
 }

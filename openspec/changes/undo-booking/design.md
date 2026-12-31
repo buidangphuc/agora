@@ -53,7 +53,8 @@ type UndoBooker interface { BookUndo(ctx context.Context, u payment.Undo) error 
 ```
 
 `handleUndoDecided` uses the pattern of `handleShareReversed`. It is permanent (parked) when: `undo_id`, `order_id` or `seller_id` is empty; a part is negative;
-`value != money + xu` or `value != goods_value + shipping_value`; `goods_undone > goods_paid`; kind RETURN without `return_id`; `undo_id` is not `cancel:<order_id>` or
+`value != money + xu` or `value != goods_value + shipping_value`; `goods_undone > goods_paid`; kind RETURN with channel PROVIDER and
+`value > asked_value` (`ValidateRefundRequest` refuses it too, so that both stores agree with `payment_refunds_applied_chk`); kind RETURN without `return_id`; `undo_id` is not `cancel:<order_id>` or
 `return:<return_id>`; the pair of kind and channel is not in the table below.
 
 ## What each undo does
@@ -90,6 +91,10 @@ with `share = credit - t.Value()`:
 3. `r.Undo.GoodsPaid == 0`: `commission` when `AllGoods`, else 0. Voucher: `min(VoucherUndone, share)`.
 4. else: `undocalc.Share(commission, GoodsUndone, GoodsPaid)`, `min(VoucherUndone, share)`.
 
+A refund of value 0 that does not close books no entry at all. If no refund of a value follows, the seller keeps that part of the voucher and
+is short that commission, and reconciliation does not report it. M3 or M4 closes this: `order` refunds the value or `payment_undos` books by
+the undo and not by the refunded value.
+
 An entry is `max(0, target - already)`. `already` is the sum of the entries of the earlier refunds of the payment: live from the ledger (`sumRefundEntries`, `:395`), in the credit
 path a running maximum over the refunds in `(created_at, id)` order. Both give the same numbers, because refunds are booked under the payment row lock with `clock_timestamp()`.
 `RefundEntries(t, credit, commission, before, r)` becomes
@@ -124,7 +129,7 @@ By value the first return took a voucher of 9603 and gave a commission of 4292.
 ## Reconciliation
 
 - `RefundErrors` (`store/reconcile.go:138`) keeps its query for the sums and for `Missing`. The expected commission and voucher come from a second read of the refunds of these payments
-  (`refundColumns ... ORDER BY payment_id, created_at, id`), folded through `RefundEntries`. `RefundedPayment.check` (`:176`) takes the two expected sums as arguments. The xu check stays.
+  (`refundColumns ... ORDER BY payment_id, created_at, id`) in the same read-only `REPEATABLE READ` transaction, folded through `RefundEntries`. `RefundedPayment.check` (`:176`) takes the two expected sums as arguments. The xu check stays.
 - `return_refund` and `cod_share` (`reconcile/money.go:210,278`) compare what `order` lists in `refunded_returns` and `valued_returns`. The fields stay; `undo-record` fills them from
   its undos. No code change here.
 - `settlement_entry`, `payment_order` and `payout_entry` are not touched. Holds (`store/ledger.go:283`), `OrderSettlement` and the xu income name entry types and not amounts: no change.

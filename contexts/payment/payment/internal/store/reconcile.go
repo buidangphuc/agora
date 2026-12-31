@@ -136,7 +136,12 @@ type RefundedPayment struct {
 // RefundErrors checks the refunds of the payments updated in [from, to) and of
 // the named ones: their sums, their split and the entries of the seller.
 func (b *ReconcileBooks) RefundErrors(ctx context.Context, from, to time.Time, paymentIDs []string) ([]BookError, error) {
-	rows, err := b.pool.Query(ctx, `SELECT t.id, t.amount, t.xu_amount, t.refunded_amount, t.refunded_xu, t.status,
+	tx, err := b.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+	if err != nil {
+		return nil, fmt.Errorf("begin refund bookings read: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	rows, err := tx.Query(ctx, `SELECT t.id, t.amount, t.xu_amount, t.refunded_amount, t.refunded_xu, t.status,
 			c.id IS NOT NULL, COALESCE(c.amount, 0), COALESCE(-m.amount, 0),
 			COALESCE(SUM(f.amount), 0)::BIGINT, COALESCE(SUM(f.xu_amount), 0)::BIGINT,
 			COALESCE(SUM(r.amount), 0)::BIGINT, COALESCE(-SUM(v.amount), 0)::BIGINT,
@@ -156,29 +161,67 @@ func (b *ReconcileBooks) RefundErrors(ctx context.Context, from, to time.Time, p
 	if err != nil {
 		return nil, fmt.Errorf("read refund bookings: %w", err)
 	}
+	payments, err := pgx.CollectRows(rows, pgx.RowToStructByPos[RefundedPayment])
+	if err != nil {
+		return nil, fmt.Errorf("read refund bookings: %w", err)
+	}
+	refunds, err := refundsOf(ctx, tx, payments)
+	if err != nil {
+		return nil, err
+	}
 	var out []BookError
-	for rows.Next() {
-		p, err := pgx.RowToStructByPos[RefundedPayment](rows)
-		if err != nil {
-			rows.Close()
-			return nil, fmt.Errorf("read refund bookings: %w", err)
-		}
-		if e, wrong := p.check(); wrong {
+	for _, p := range payments {
+		commission, voucher := p.expected(refunds[p.ID])
+		if e, wrong := p.check(commission, voucher); wrong {
 			out = append(out, e)
 		}
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("read refund bookings: %w", err)
 	}
 	return out, nil
 }
 
-func (p RefundedPayment) check() (BookError, bool) {
-	value, refunded := p.Amount+p.XuAmount, p.Refunded+p.RefundedXu
-	var commission, voucher int64
-	if p.Credited && (value > 0 || p.Status == PaymentStatusRefunded) {
-		commission, voucher = RefundedPart(p.Commission, refunded, value), RefundedPart(max(p.Credit-value, 0), refunded, value)
+func refundsOf(ctx context.Context, q DBTX, payments []RefundedPayment) (map[string][]Refund, error) {
+	ids := make([]string, len(payments))
+	for i, p := range payments {
+		ids[i] = p.ID
 	}
+	rows, err := q.Query(ctx, `SELECT `+refundColumns+` FROM payment_refunds
+		WHERE payment_id = ANY($1) ORDER BY payment_id, created_at, id`, ids)
+	if err != nil {
+		return nil, fmt.Errorf("read refunds: %w", err)
+	}
+	defer rows.Close()
+	out := map[string][]Refund{}
+	for rows.Next() {
+		var r Refund
+		if err := scanRefund(rows, &r); err != nil {
+			return nil, fmt.Errorf("read refunds: %w", err)
+		}
+		out[r.PaymentID] = append(out[r.PaymentID], r)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("read refunds: %w", err)
+	}
+	return out, nil
+}
+
+func (p RefundedPayment) expected(refunds []Refund) (commission, voucher int64) {
+	if !p.Credited {
+		return 0, 0
+	}
+	t := PaymentTransaction{Amount: p.Amount, XuAmount: p.XuAmount}
+	credit := LedgerEntry{Amount: p.Credit}
+	var sofar RefundSums
+	for _, r := range refunds {
+		if r.Value() <= 0 && !t.Closes(r) {
+			continue
+		}
+		_, sofar = RefundEntries(t, credit, p.Commission, sofar, r)
+	}
+	return sofar.Commission, sofar.Voucher
+}
+
+func (p RefundedPayment) check(commission, voucher int64) (BookError, bool) {
+	value, refunded := p.Amount+p.XuAmount, p.Refunded+p.RefundedXu
 	xu := p.RefundedXu
 	if value > 0 {
 		xu = undocalc.Share(p.XuAmount, refunded, value)

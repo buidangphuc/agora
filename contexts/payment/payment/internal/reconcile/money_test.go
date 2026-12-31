@@ -191,8 +191,46 @@ func (r *moneyRig) wantIn(p job.Period, open []job.Subject, want ...job.Subject)
 
 func subject(rule, id string) job.Subject { return job.Subject{Rule: rule, ID: id} }
 
+func (r *moneyRig) undo(t store.PaymentTransaction, key string, value, goodsPaid, goodsUndone, voucherUndone int64, all bool) {
+	r.t.Helper()
+	req := store.RefundRequest{
+		PaymentID: t.ID, Key: key, Source: store.RefundSourceReturn, SourceID: key, Requested: value, Value: value, Mode: store.RefundClamp,
+		Undo: &store.UndoSums{GoodsPaid: goodsPaid, GoodsUndone: goodsUndone, VoucherUndone: voucherUndone, AllGoods: all},
+	}
+	if _, err := r.settle.ApplyRefund(r.t.Context(), req); err != nil {
+		r.t.Fatal(err)
+	}
+}
+
+func (r *moneyRig) undone() {
+	r.t.Helper()
+	after := r.credited("undone", 60000, 40000, 10000)
+	r.undo(after, "return:u1", 30000, 90000, 20000, 2222, false)
+	r.undo(after, "return:u2", 70000, 90000, 90000, 10000, true)
+
+	r.order("undone-early", orderv1.OrderStatus_ORDER_STATUS_COMPLETED, 60000, 40000, 10000)
+	early := r.paid("undone-early", 60000, 40000)
+	r.undo(early, "return:u3", 30000, 90000, 20000, 2222, false)
+	r.undo(early, "return:u4", 10000, 90000, 30000, 3333, false)
+	r.credit("undone-early", 110000, 10000)
+}
+
+func TestRefundsByGoodsAndByValueAreBothRight(t *testing.T) {
+	r := newMoneyRig(t)
+	p := r.credited("o1", 60000, 40000, 10000)
+	r.refund(p, "rpc:d", store.RefundSourceSellerOrAdmin, store.RefundStrict, 10000)
+	r.undo(p, "return:r1", 20000, 90000, 30000, 3333, false)
+	r.undo(p, "return:r2", 30000, 90000, 60000, 6666, false)
+	r.want()
+	r.exec(`UPDATE wallet_ledger SET amount = amount - 1 WHERE type = 'COMMISSION_REVERSAL' AND reference_id = 'return:r2'`)
+	r.want(subject(reconcile.RuleRefundEntry, p.ID))
+	r.exec(`UPDATE wallet_ledger SET amount = amount + 1 WHERE type = 'COMMISSION_REVERSAL' AND reference_id = 'return:r2'`)
+	r.want()
+}
+
 func TestConsistentBooksGiveNoItem(t *testing.T) {
 	r := newMoneyRig(t)
+	r.undone()
 	part := r.credited("part", 1000, 50, 100)
 	r.refund(part, "rpc:a", store.RefundSourceSellerOrAdmin, store.RefundStrict, 300)
 	r.credited("xu-only", 0, 500, 0)

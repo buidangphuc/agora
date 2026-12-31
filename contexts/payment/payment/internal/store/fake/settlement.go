@@ -208,17 +208,18 @@ func (s *InMemorySettlementLedger) CreditSettlement(_ context.Context, orderID, 
 	}
 	commission := s.commissionLocked(t.ID)
 	res := store.CreditResult{Transaction: t, Credit: credit, Credited: credited}
-	var refunded int64
+	var sofar store.RefundSums
 	for _, r := range s.refunds.list(t.ID) {
 		if r.Value() <= 0 && !t.Closes(r) {
 			continue
 		}
-		deducted, err := s.bookLocked(store.RefundEntries(t, credit, commission, refunded, r))
+		var entries []store.LedgerEntry
+		entries, sofar = store.RefundEntries(t, credit, commission, sofar, r)
+		deducted, err := s.bookLocked(entries)
 		if err != nil {
 			return store.CreditResult{}, err
 		}
 		res.Deducted = res.Deducted || deducted
-		refunded += r.Value()
 	}
 	return res, nil
 }
@@ -270,11 +271,25 @@ func (s *InMemorySettlementLedger) ApplyRefund(_ context.Context, req store.Refu
 	s.ledger.mu.Lock()
 	defer s.ledger.mu.Unlock()
 	if credit, ok := s.ledger.byReferenceLocked(store.LedgerTypeOrderSettlement, t.ID); ok {
-		if res.Deducted, err = s.bookLocked(store.RefundEntries(t, credit, s.commissionLocked(t.ID), before, r)); err != nil {
+		entries, _ := store.RefundEntries(t, credit, s.commissionLocked(t.ID), s.takenBackLocked(t.ID, before), r)
+		if res.Deducted, err = s.bookLocked(entries); err != nil {
 			return store.RefundResult{}, err
 		}
 	}
 	return res, nil
+}
+
+func (s *InMemorySettlementLedger) takenBackLocked(paymentID string, refunded int64) store.RefundSums {
+	sofar := store.RefundSums{Value: refunded}
+	for _, r := range s.refunds.list(paymentID) {
+		if e, ok := s.ledger.byReferenceLocked(store.LedgerTypeCommissionReversal, r.ID); ok {
+			sofar.Commission += e.Amount
+		}
+		if e, ok := s.ledger.byReferenceLocked(store.LedgerTypePlatformVoucherClawback, r.ID); ok {
+			sofar.Voucher -= e.Amount
+		}
+	}
+	return sofar
 }
 
 func (s *InMemorySettlementLedger) bookLocked(entries []store.LedgerEntry) (deducted bool, err error) {
