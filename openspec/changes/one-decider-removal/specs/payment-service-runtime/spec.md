@@ -1,3 +1,24 @@
+## ADDED Requirements
+
+### Requirement: Payment errors map to gRPC codes through one table
+
+Handlers SHALL return errors through `grpcx.Status` with one `ErrorTable`. A sentinel for a missing row SHALL map to `NotFound`, a duplicate key (a sentinel or SQLSTATE 23505) to `AlreadyExists`, a refused state to `FailedPrecondition`, a refused caller to `PermissionDenied` and an invalid argument to `InvalidArgument`. `context.Canceled` SHALL map to `Canceled` and `context.DeadlineExceeded` to `DeadlineExceeded`. Any other error SHALL return `Internal` with the message `internal error`, with no driver or upstream text in the response.
+
+#### Scenario: A unique-key violation is AlreadyExists
+- **WHEN** the store returns a Postgres error with SQLSTATE 23505 to a handler
+- **THEN** the call fails with `already_exists`
+- **VERIFIED BY**: `payment` `internal/rpc` `TestUniqueViolationIsAlreadyExists`
+
+#### Scenario: A cancelled or timed-out call keeps its code
+- **WHEN** the store returns `context.Canceled`, and in another call `context.DeadlineExceeded`
+- **THEN** the calls fail with `canceled` and `deadline_exceeded`
+- **VERIFIED BY**: `payment` `internal/rpc` `TestContextErrorsKeepTheirCodes`
+
+#### Scenario: An unexpected error is not echoed
+- **WHEN** the store returns an error whose text contains `password=secret`
+- **THEN** the call fails with `internal` and message `internal error`, and the response does not contain `password=secret`
+- **VERIFIED BY**: `payment` `internal/rpc` `TestInternalErrorsAreNotEchoed`
+
 ## MODIFIED Requirements
 
 ### Requirement: The settlement consumer runs on the SDK consume loop
@@ -71,3 +92,9 @@ The consumer of `order.events` SHALL use `consume.Consumer` with group `payment.
 **Reason**: `payment` has no refund call any more.
 
 **Migration**: `goodwill-refunds` holds the rule for `CreateGoodwillRefund` in `order`. The audit gate of `payment` stays for payouts and provider refunds (`finance-staff-access`).
+
+### Requirement: Service errors map to gRPC codes through one table
+
+**Reason**: No call refunds an amount, so the refusal of a refund above the remainder is gone.
+
+**Migration**: "Payment errors map to gRPC codes through one table" of this capability.

@@ -151,13 +151,13 @@ Every other caller SHALL get `PERMISSION_DENIED`.
 
 - **WHEN** the seller of a paid order calls `GetPayment` with the order id through the gateway
 - **THEN** the call returns the order's payment with its status, refunded amount and refunds
-- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/refund_rpc_test.go` `TestGetPayment_ReadersAndWireRefunds`
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/payment_refunds_test.go` `TestAPaymentListsItsRefundsWithFixedReasons`
 
 #### Scenario: Another seller cannot read the payment of an order
 
 - **WHEN** a seller who does not sell the order calls `GetPayment` with that order's id through the gateway
 - **THEN** the call fails with `PERMISSION_DENIED`
-- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/refund_rpc_test.go` `TestGetPayment_ReadersAndWireRefunds`
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/payment_refunds_test.go` `TestAPaymentListsItsRefundsWithFixedReasons`
 
 ### Requirement: A refund goes back through the provider that took the money
 

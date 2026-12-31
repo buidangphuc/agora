@@ -7936,6 +7936,40 @@ features:
     status: not-testable
     notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/consume TestBudgetExhaustionDeadLetters"
 
+  - id: contracts.one-decider-one-decider-the-older-way-is-not-in-the-contract
+    title: "One decider: The older way is not in the contract"
+    persona: seller
+    priority: P1
+    summary: "One decider: The older way is not in the contract (change one-decider-removal)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the descriptor test looks for the seven removed names, and for `DisputeResolved`"
+      - "Then none of the seven exists, and `DisputeResolved` does"
+    tags: [unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/one_decider_contract_test.go::TestTheOldWayToRefundIsGone"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: contracts.one-decider-order-lifecycle-contract-the-reminder-event-round-trips
+    title: "Order lifecycle contract: The reminder event round-trips"
+    persona: seller
+    priority: P1
+    summary: "Order lifecycle contract: The reminder event round-trips (change one-decider-removal)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When an `OrderPaymentReminder` with every field set is serialised and parsed"
+      - "Then every field parses back equal"
+    tags: [unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/lifecycle_compat_test.go::TestLifecycleContract_ReminderAndReturnEventsRoundTrip"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: go-sdk.an-explicit-attempt-limit-keeps-the-old-behaviour
     title: "An explicit attempt limit keeps the old behaviour"
     persona: guest

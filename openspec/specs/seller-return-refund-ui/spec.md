@@ -101,7 +101,7 @@ returns and their actions. In that case each `REFUND_DECIDED` return of an order
   approved return of 300000 from the returns tab
 - **THEN** after a reload within the settle window, the return reads `Chỉ hoàn được 100.000₫`
 - **AND** the payment summary reads 500.000₫ refunded of 500.000₫
-- **VERIFIED BY**: `apps/seller/src/features/seller/SellerReturns.test.tsx` `says how much was refunded when the applied amount is lower`; `contexts/payment/payment/internal/settlement/return_test.go` `TestReturnRefunded_ClampsAfterADirectRefund`
+- **VERIFIED BY**: `apps/seller/src/features/seller/SellerReturns.test.tsx` `says how much was refunded when the applied amount is lower`; `contexts/payment/payment/internal/settlement/return_test.go` `TestReturnUndo_ClampsAfterADirectRefund`
 
 ### Requirement: The buyer follows a return without a refund control
 

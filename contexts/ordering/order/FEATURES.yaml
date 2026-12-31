@@ -199,22 +199,22 @@ features:
       stops payment (@destructive, serial lane).
 
   - id: order.rrs-refunding-an-approved-return-emits-one-returnrefunded-with-t
-    title: Refunding an approved return emits one UndoDecided with the stored amount
+    title: "Refunding an approved return emits one undo with the stored amount"
     persona: seller
     priority: P1
-    summary: Refunding an approved return emits one UndoDecided with the stored amount
+    summary: "Refunding an approved return emits one undo with the stored amount (change one-decider-removal)"
     entry_route: "/seller/orders/{order_id}"
     services: [order, payment, gateway]
     preconditions:
       login: seller
     acceptance:
-      - "When a buyer's return of 200000 on a paid order of 500000 is approved by the seller and then moved to"
+      - "When a buyer's return of 200000 on a paid order of 500000 is approved by the seller and then moved to `REFUND_DECIDED` by the seller through the gateway"
       - "Then the return reads `REFUND_DECIDED`"
-      - "And `order.events` carries exactly one `UndoDecided` record for that return, keyed by the order id, with"
+      - "And `order.events` carries exactly one `UndoDecided` record for that return, keyed by the order id, with `asked_value` and `value` 200000"
     tags: [order, fintech]
     status: not-testable
     tests:
-      integration:
+      unit:
         - "contexts/ordering/order/internal/store/return_cas_test.go::TestADecidedReturnWritesOneUndoDecided_Postgres"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
@@ -615,25 +615,18 @@ features:
     notes: VERIFIED BY the tests above. order refunds a return without a call to payment, and payment reads the fact when it runs again.
 
   - id: order.rrs-a-redelivered-returnrefunded-does-not-refund-again
-    title: A redelivered UndoDecided does not refund again
+    title: "A redelivered undo of a return does not refund again"
     persona: seller
     priority: P1
-    summary: A redelivered UndoDecided does not refund again
+    summary: "A redelivered undo of a return does not refund again (change one-decider-removal)"
     entry_route: "/seller/orders/{order_id}"
     services: [order, payment, gateway]
     preconditions:
       login: seller
     acceptance:
-      - Given a seller with a listing whose order pays 500000
-      - And "b1" has paid an order of the listing and the seller is credited
-      - And "b1" requests the return "R1" of 200000
-      - And the seller approves the return "R1"
-      - And the seller decides the refund of the return "R1"
-      - And within the settle window the payment read by "b1" is PARTIALLY_REFUNDED with 200000 refunded
-      - When the UndoDecided record of the return "R1" is produced to order.events again, byte for byte
-      - And a sentinel order of the seller is credited
-      - Then the payment read by "b1" lists 1 RETURN refund and has 200000 refunded
-      - And the seller has exactly 1 REFUND_DEDUCTION referencing the return "R1"
+      - "When a return's refund has been applied and its `UndoDecided` record is produced to `order.events` again, byte for byte"
+      - "Then after a sentinel order of the same seller is credited, the payment still lists one refund for the return and has the same refunded amount"
+      - "And the seller still has exactly one `REFUND_DEDUCTION` for the return"
     tags: [order, fintech]
     status: not-testable
     tests:
@@ -673,32 +666,24 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.rrs-a-return-refund-and-a-seller-refund-of-the-same-paid-order-refund-t
-    title: A return refund and a seller refund of the same paid order refund the payment once in total
+    title: "A return and the undo of the rest refund the payment once in total"
     persona: seller
     priority: P1
-    summary: A return refund and a seller refund of the same paid order refund the payment once in total
+    summary: "A return and the undo of the rest refund the payment once in total (change one-decider-removal)"
     entry_route: "/seller/orders/{order_id}"
     services: [order, payment, gateway]
     preconditions:
       login: seller
     acceptance:
-      - Given a seller with a listing whose order pays 500000
-      - And "b1" has paid an order of the listing and the seller is credited
-      - And "b1" requests the return "R1" of 200000
-      - And the seller approves the return "R1"
-      - When the seller decides the refund of the return "R1"
-      - And the seller refunds 300000 of the payment directly
-      - Then within the settle window the payment read by "b1" is REFUNDED with 500000 refunded
-      - And the payment lists 1 RETURN refund and 1 seller refund whose applied amounts sum to 500000
-      - And within the settle window the seller's REFUND_DEDUCTION entries sum to -500000
+      - "When the seller of a credited paid order of 500000 refunds an approved return of 200000, and the rest of the order is then undone"
+      - "Then within the settle window the payment reads `REFUNDED` with a refunded amount of 500000"
+      - "And it lists exactly one `RETURN` refund and one refund of the rest, whose applied amounts sum to 500000"
+      - "And the seller's `REFUND_DEDUCTION` entries for the order sum to -500000"
     tags: [order, fintech]
     status: not-testable
     tests:
-      integration:
-        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnUndo_ClampsAfterADirectRefund"
-        - "contexts/payment/payment/internal/store/refund_test.go::TestApplyRefund_TwoPartialRefunds"
-        - "contexts/payment/payment/internal/store/refund_test.go::TestUndosAtOnceNeverPassThePayment"
-        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnUndo_RefundsOnceAndRedeliveryIsNoop"
+      unit:
+        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnUndo_ThenTheRestRefundsTheRemainder"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.rrs-a-return-above-the-order-s-remaining-returnable-amount-is-re
@@ -774,22 +759,18 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.rrs-a-returnrefunded-for-an-order-without-a-paid-payment-is-dead
-    title: A UndoDecided for an order without a paid payment is dead-lettered
+    title: "The undo of a return for an order without a paid payment is dead-lettered"
     persona: seller
     priority: P1
-    summary: A UndoDecided for an order without a paid payment is dead-lettered
+    summary: "The undo of a return for an order without a paid payment is dead-lettered (change one-decider-removal)"
     entry_route: "/seller/orders/{order_id}"
     services: [order, payment, gateway]
     preconditions:
       login: seller
     acceptance:
-      - Given a seller with a listing whose order pays 500000
-      - And "b1" has an unpaid order of the listing
-      - When a well-formed UndoDecided record for that unpaid order is produced to order.events
-      - And "b2" pays a new order of the listing
-      - Then the UndoDecided record appears on the settlement dead-letter topic
-      - And the seller has no REFUND_DEDUCTION
-      - And within the settle window the seller is credited exactly 1 time of 500000
+      - "When a well-formed `UndoDecided` record of a return for an order that has no paid payment is produced to `order.events`, followed by a paid order"
+      - "Then the record appears on `order.events.payment-settlement.dlq` and no refund is written"
+      - "And the paid order's seller is credited once"
     tags: [order, fintech]
     status: not-testable
     tests:
@@ -5026,7 +5007,6 @@ features:
     tags: [buyer, order, lifecycle]
     status: not-testable
     tests:
-      unit:
       integration:
         - "contexts/ordering/order/internal/order/return_window_test.go::TestCreateReturnOnShippedOrderAcceptedAndAnnounced"
     notes: "VERIFIED BY the tests above; no e2e scenario."
@@ -13182,16 +13162,16 @@ features:
     notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.refunding-a-return-on-an-order-never-paid-online-writes-no-returnrefunded
-    title: "Refunding a return on an order never paid online writes no UndoDecided"
+    title: "Refunding a return on an order never paid online leaves the cash to the seller"
     persona: buyer
     priority: P1
-    summary: "Refunding a return on an order never paid online writes no UndoDecided (change undo-record)"
+    summary: "Refunding a return on an order never paid online leaves the cash to the seller (change one-decider-removal)"
     entry_route: /
     services: [order]
     acceptance:
-      - "When a cash-on-delivery order handed over by its seller without an online payment has an `APPROVED` return of"
+      - "When a cash-on-delivery order handed over by its seller without an online payment has an `APPROVED` return of 200000, and the seller refunds it through the gateway"
       - "Then the return reads `REFUND_DECIDED` with `money_state` SELLER_OWES"
-      - "And `order.events` carries `UndoDecided` and no `UndoDecided` record for it, and `order.events.payment-settlement.dlq` has no"
+      - "And `order.events` carries one `UndoDecided` with the channel SELLER_CASH for it, and `order.events.payment-settlement.dlq` has no record for it"
     tags: [undo-record]
     status: not-testable
     tests:
@@ -13270,10 +13250,10 @@ features:
     notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.undo-record-a-paid-cancel-writes-one-undo-before-the-older-event
-    title: "Undo record: A paid cancel writes one undo before the older event"
+    title: "Undo record: A paid cancel writes one undo before the fact of the order"
     persona: buyer
     priority: P1
-    summary: "Undo record: A paid cancel writes one undo before the older event (change undo-record)"
+    summary: "Undo record: A paid cancel writes one undo before the fact of the order (change one-decider-removal)"
     entry_route: /
     services: [order]
     acceptance:

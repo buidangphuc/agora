@@ -4300,6 +4300,40 @@ features:
     status: not-testable
     notes: "VERIFIED BY `contexts/payment/payment/internal/rpc/seller_fee_test.go` `TestChargeSellerFeeWithdrawable`, `TestChargeSellerFeeConcurrentWithPayout`. Service-only RPC or store constraint: no public trigger; the end-to-end fee flow is covered by promotion-plan-billing."
 
+  - id: payment.one-decider-reusing-a-refund-id-for-a-different-amount-is-refused
+    title: "Reusing a refund id for a different amount is refused"
+    persona: seller
+    priority: P1
+    summary: "Reusing a refund id for a different amount is refused (change one-decider-removal)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a refund of 200000 with the key K was applied and an event with the key K and an asked value of 100000 arrives"
+      - "Then it is parked after one attempt and the refunded amount of the payment stays 200000"
+    tags: [unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/goodwill_test.go::TestAnImpossibleGoodwillRefundIsParked"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.one-decider-payment-offers-no-refund-call
+    title: "Payment offers no refund call"
+    persona: seller
+    priority: P1
+    summary: "Payment offers no refund call (change one-decider-removal)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the descriptor test reads the calls of `PaymentService`, and a caller sends the path of the former `RefundPayment` to the gateway"
+      - "Then no call of the service takes a refund amount, the gateway does not forward the request, and no payment is refunded"
+    tags: [unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/one_decider_contract_test.go::TestTheOldWayToRefundIsGone"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: payment-seller-fee-charge.a-zero-or-negative-amount-is-rejected
     title: "A zero or negative amount is rejected"
     persona: seller
@@ -4792,7 +4826,6 @@ features:
     status: not-testable
     kind: invariant
     tests:
-      unit:
       property:
         - "contexts/payment/payment/internal/store/commission_property_test.go::TestAnySplitOfRefundsReturnsTheRoundedDownShareAndEndsAtTheTotal"
         - "contexts/payment/payment/internal/store/settlement_property_test.go::TestLedgerMatchesTheOrdersAfterAnyMixOfCreditsAndRefunds_Property"
@@ -6236,6 +6269,23 @@ features:
     status: not-testable
     notes: "VERIFIED BY payment `internal/rpc` `TestResolvePayoutIsAuditedWithResolver`. Service-level only, no e2e scenario."
 
+  - id: payment.one-decider-the-same-partial-return-takes-the-same-voucher-share-online-and-by-cas
+    title: "The same partial return takes the same voucher share online and by cash on delivery"
+    persona: seller
+    priority: P1
+    summary: "The same partial return takes the same voucher share online and by cash on delivery (change one-decider-removal)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When an order with a value of 3 and a platform voucher share of 1 is returned by 2, once paid online and once by cash on delivery"
+      - "Then both take back a voucher share of 0, and the return of the rest takes back 1"
+    tags: [unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/clawback_test.go::TestTheVoucherShareIsTheSameOnlineAndInCash"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: payment.seller-refund-deduction.a-40-refund-claws-back-40-of-the-platform-voucher
     title: "A 40% refund claws back 40% of the platform voucher"
     persona: seller
@@ -6872,6 +6922,59 @@ features:
         - "contexts/payment/payment/internal/rpc/payment_methods_test.go::TestCreatePaymentRefusesAStrangerBeforeTheMethod"
     notes: "Change enabled-payment-methods. VERIFIED BY the tests above; no e2e scenario."
 
+  - id: payment.one-decider-undo-booking-an-undo-is-booked-once
+    title: "Undo booking: An undo is booked once"
+    persona: seller
+    priority: P1
+    summary: "Undo booking: An undo is booked once (change one-decider-removal)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the `UndoDecided` of a return arrives twice and eight times at once, and `OrderCancelled` of another order arrives without an undo"
+      - "Then the payment has one refund with the key `return:<return_id>` and one transfer is requested, and nothing is booked for the other order"
+    tags: [unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/undo_test.go::TestAnUndoIsBookedOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.one-decider-undo-booking-a-parked-undo-completes-a-payment-of-goods-that-vouchers
+    title: "Undo booking: A parked undo completes a payment of goods that vouchers paid"
+    persona: seller
+    priority: P1
+    summary: "Undo booking: A parked undo completes a payment of goods that vouchers paid (change one-decider-removal)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "Given an order whose vouchers paid all goods, and a parked undo of its shipping"
+      - "When the undo that says all goods are undone is booked first and the parked one then completes the value of the payment"
+      - "Then the whole commission and the whole voucher share are back"
+    tags: [unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/undo_targets_test.go::TestRefundTargetsFollowTheGoods"
+        - "contexts/payment/payment/internal/store/undo_agreement_test.go::TestAnySeriesBooksTheSameInBothStoresAndReconciles"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.one-decider-undo-booking-sums-that-cannot-be-are-refused
+    title: "Undo booking: Sums that cannot be are refused"
+    persona: seller
+    priority: P1
+    summary: "Undo booking: Sums that cannot be are refused (change one-decider-removal)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When an undo names more goods undone than paid, a negative voucher sum, or a value that is not its goods plus its shipping"
+      - "Then it is parked after one attempt, no entry is written, and the next record is handled"
+    tags: [unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/undo_test.go::TestAnImpossibleUndoIsParked"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: payment.undo-booking-a-cancel-gives-back-all-that-is-left
     title: "Undo booking: A cancel gives back all that is left"
     persona: seller
@@ -6975,20 +7078,20 @@ features:
     notes: "Change undo-booking. order does not write the event yet; no e2e scenario."
 
   - id: payment.undo-booking-a-direct-refund-before-the-undo-leaves-no-rest
-    title: "Undo booking: A goodwill refund before the undo does not leave a rest"
+    title: "Undo booking: A goodwill refund before a return leaves no rest"
     persona: seller
     priority: P1
-    summary: "Undo booking: A goodwill refund before the undo does not leave a rest (change undo-booking)"
+    summary: "Undo booking: A goodwill refund before a return leaves no rest (change one-decider-removal)"
     entry_route: /
     services: [payment]
     acceptance:
-      - "When a goodwill refund, a return and a cancel are booked"
-      - "Then the balance of the seller is 0"
+      - "When a goodwill refund of 100000 of the goods, a return of 82396 and the cancel of the rest of the same order are booked"
+      - "Then the voucher clawbacks are 12594, 10377 and 27029, the commission reversals 5629, 4639 and 12082, and the balance of the seller is 0"
     tags: [undo-booking]
     status: not-testable
     tests:
       unit:
-        - "contexts/payment/payment/internal/settlement/undo_test.go::TestAnUndoFollowsTheGoodsAfterAGoodwillRefund"
+        - "contexts/payment/payment/internal/settlement/goodwill_test.go::TestAGoodwillRefundBeforeAReturnLeavesNoRest"
     notes: "Change undo-booking. order does not write the event yet; no e2e scenario."
 
   - id: payment.undo-booking-an-undo-booked-after-a-later-undo

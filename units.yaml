@@ -532,7 +532,6 @@ inputs:
     - "{compose}/services.yaml"
   notification:
     - "{chat}/internal/events/testdata/"
-    - "{order}/internal/events/testdata/"
   recsys:
     - "{modelregistry}/"
     - "{featurestore}/tests/golden/"
