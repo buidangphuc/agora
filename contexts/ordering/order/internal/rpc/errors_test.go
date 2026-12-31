@@ -12,6 +12,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/rpc"
+	"github.com/buidangphuc/agora/contexts/ordering/order/internal/order"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store/fake"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/upstream/upstreamtest"
@@ -231,5 +232,29 @@ func TestCreateOrderPaddedIdempotencyKeyReplays(t *testing.T) {
 	}
 	if domain.Stock("lst_1") != 8 {
 		t.Fatalf("stock %d, want 8 (one reservation)", domain.Stock("lst_1"))
+	}
+}
+
+func TestHandOverAndReceiptRefusalsCarryAReason(t *testing.T) {
+	for _, tc := range []struct {
+		cause  error
+		code   codes.Code
+		reason string
+	}{
+		{order.ErrTrackingCodeNotAccepted, codes.InvalidArgument, "TRACKING_CODE_NOT_ACCEPTED"},
+		{order.ErrShipFromUnknown, codes.FailedPrecondition, "SHIP_FROM_UNKNOWN"},
+		{store.ErrOrderNotDelivered, codes.FailedPrecondition, "ORDER_NOT_DELIVERED"},
+	} {
+		wantRefusal(t, getOrderErr(t, fmt.Errorf("hand over: %w", tc.cause)), tc.code, tc.cause.Error(), tc.reason)
+	}
+}
+
+func TestATakenTrackingCodeHasNoReason(t *testing.T) {
+	err := getOrderErr(t, store.ErrDuplicateTrackingCode)
+	if status.Code(err) != codes.AlreadyExists || status.Convert(err).Message() != store.ErrDuplicateTrackingCode.Error() {
+		t.Fatalf("error = %v, want AlreadyExists with the message of the cause", err)
+	}
+	if details := status.Convert(err).Details(); len(details) != 0 {
+		t.Fatalf("details = %v, want none", details)
 	}
 }

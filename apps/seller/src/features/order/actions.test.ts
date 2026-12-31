@@ -69,9 +69,9 @@ describe("updateOrderStatusAction refusals by reason", () => {
       "Trạng thái hiện tại của đơn hàng không cho phép thao tác này.",
     ],
     [
-      "TRACKING_CODE_TAKEN",
-      Code.AlreadyExists,
-      "Mã vận đơn đã được dùng cho đơn khác",
+      "TRACKING_CODE_NOT_ACCEPTED",
+      Code.InvalidArgument,
+      "Không cần nhập mã vận đơn: mã được tạo khi giao hàng. Hãy tải lại trang.",
     ],
     ["SOMETHING_NEW", Code.FailedPrecondition, GENERIC],
   ])("%s", async (reason, code, error) => {
