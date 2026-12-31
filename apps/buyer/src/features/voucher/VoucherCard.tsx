@@ -1,5 +1,9 @@
 import { formatPrice } from "@/components/ui/format";
 import { DiscountType, type ViewVoucher } from "@/lib/gateway/promotion";
+import {
+  discountTypeText,
+  voucherScopeText,
+} from "@fe-platform/contract/views/vouchers";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { Progress } from "@fe-platform/ui/adapters/Progress";
@@ -35,8 +39,8 @@ export function VoucherCard({
         <div className="flex h-full flex-col gap-3 p-4">
           <div className="flex flex-wrap items-center gap-2">
             <Tag color="primary">{v.code}</Tag>
-            <Tag color="neutral">{v.discountTypeText}</Tag>
-            <Tag color="neutral">{v.scopeText}</Tag>
+            <Tag color="neutral">{discountTypeText(v.discountType)}</Tag>
+            <Tag color="neutral">{voucherScopeText(v.scope)}</Tag>
           </div>
 
           <div className="min-w-0">

@@ -9,11 +9,6 @@ import "server-only";
 
 import { VoucherRefusal } from "@fe-platform/contract/platform/promotion/v1/voucher_refusal_pb";
 
-import {
-  discountTypeText,
-  voucherScopeText,
-} from "@fe-platform/contract/views/vouchers";
-
 import { Timestamp } from "@bufbuild/protobuf";
 import { createPromiseClient } from "@connectrpc/connect";
 
@@ -52,10 +47,8 @@ export interface ViewVoucher {
   id: string;
   code: string;
   scope: VoucherScope;
-  scopeText: string;
   sellerId: string;
   discountType: DiscountType;
-  discountTypeText: string;
   discountValue: number;
   minSpend: number;
   maxDiscount: number;
@@ -118,10 +111,8 @@ function mapVoucher(v: Voucher): ViewVoucher {
     id: v.id,
     code: v.code,
     scope: v.scope,
-    scopeText: voucherScopeText(v.scope),
     sellerId: v.sellerId,
     discountType: v.discountType,
-    discountTypeText: discountTypeText(v.discountType),
     discountValue: Number(v.discountValue),
     minSpend: Number(v.minSpend),
     maxDiscount: Number(v.maxDiscount),

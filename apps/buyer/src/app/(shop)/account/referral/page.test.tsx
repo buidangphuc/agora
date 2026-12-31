@@ -1,3 +1,4 @@
+import { ReferralRewardReason } from "@fe-platform/contract/platform/referral/v1/referral_pb";
 import { ShareTargetType } from "@fe-platform/contract/platform/sharing/v1/sharing_pb";
 import {
   fireEvent,
@@ -86,7 +87,7 @@ describe("/account/referral", () => {
       {
         id: "r1",
         amount: 50000,
-        reason: "Bạn bè đăng ký",
+        reason: ReferralRewardReason.INVITEE_FIRST_ORDER,
         createdAt: "01/10",
         status: "RELEASED",
         releaseAt: "",
@@ -100,7 +101,9 @@ describe("/account/referral", () => {
     ).toBeNull();
     expect(screen.getByText("Đã mời")).toBeInTheDocument();
     expect(screen.getByText("3")).toBeInTheDocument();
-    const item = screen.getByText("Bạn bè đăng ký").closest("li");
+    const item = screen
+      .getByText("Bạn bè hoàn tất đơn hàng đầu tiên")
+      .closest("li");
     expect(item).not.toBeNull();
     expect(within(item as HTMLElement).getByText(/\+/)).toBeInTheDocument();
   });
@@ -260,7 +263,7 @@ describe("/account/referral xu totals and statuses", () => {
       {
         id: "p",
         amount: 10000,
-        reason: "Thưởng chờ",
+        reason: ReferralRewardReason.INVITEE_FIRST_ORDER,
         createdAt: "01/11",
         status: "PENDING",
         releaseAt: "20/11/2026",
@@ -268,7 +271,7 @@ describe("/account/referral xu totals and statuses", () => {
       {
         id: "r",
         amount: 20000,
-        reason: "Thưởng nhận",
+        reason: ReferralRewardReason.UNSPECIFIED,
         createdAt: "02/11",
         status: "RELEASED",
         releaseAt: "",
@@ -276,14 +279,16 @@ describe("/account/referral xu totals and statuses", () => {
     ]);
     const { container } = render(await ReferralPage({}));
 
-    const pending = screen.getByText("Thưởng chờ").closest("li") as HTMLElement;
+    const pending = screen
+      .getByText("Bạn bè hoàn tất đơn hàng đầu tiên")
+      .closest("li") as HTMLElement;
     expect(within(pending).getByText("Đang chờ")).toBeInTheDocument();
     expect(
       within(pending).getByText(/Dự kiến nhận: 20\/11\/2026/),
     ).toBeInTheDocument();
 
     const released = screen
-      .getByText("Thưởng nhận")
+      .getByText("Phần thưởng giới thiệu")
       .closest("li") as HTMLElement;
     expect(within(released).getByText("Đã nhận")).toBeInTheDocument();
     expect(within(released).queryByText(/Dự kiến nhận/)).toBeNull();
@@ -300,7 +305,7 @@ describe("/account/referral xu totals and statuses", () => {
       {
         id: "h",
         amount: 10000,
-        reason: "Thưởng giữ lại",
+        reason: ReferralRewardReason.INVITEE_FIRST_ORDER,
         createdAt: "01/11",
         status: "HELD",
         releaseAt: "20/11/2026",
@@ -308,7 +313,7 @@ describe("/account/referral xu totals and statuses", () => {
     ]);
     render(await ReferralPage({}));
     const held = screen
-      .getByText("Thưởng giữ lại")
+      .getByText("Bạn bè hoàn tất đơn hàng đầu tiên")
       .closest("li") as HTMLElement;
     expect(within(held).getByText("Đang xem xét")).toBeInTheDocument();
     expect(within(held).getByText(/10\.000 xu/)).toBeInTheDocument();

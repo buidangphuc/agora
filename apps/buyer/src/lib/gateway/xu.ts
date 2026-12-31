@@ -35,7 +35,7 @@ export type ViewXuEntryKind =
   | "EXPIRE"
   | "SPEND"
   | "RETURN"
-  | "OTHER";
+  | "UNKNOWN";
 
 export interface ViewXuEntry {
   id: string;
@@ -85,7 +85,7 @@ export async function listMyXuEntries(cursor: string): Promise<ViewXuEntries> {
   return {
     entries: res.entries.map((e) => ({
       id: e.id,
-      kind: KINDS[e.kind] ?? "OTHER",
+      kind: KINDS[e.kind] ?? "UNKNOWN",
       amount: Number(e.amountXu),
       orderId: e.orderId ?? "",
       createdAt: e.createdAt

@@ -1,3 +1,4 @@
+import { labelOf } from "@fe-platform/contract/views/labels";
 import React from "react";
 
 import type { ViewDispute } from "@/lib/gateway/disputes";
@@ -33,9 +34,13 @@ export function OrderDisputeList({
               data-testid="dispute-item"
               className="space-y-1 rounded-lg border border-border-subtle bg-surface-card p-3 text-sm"
             >
-              <p className="font-medium text-text-primary">{d.statusText}</p>
-              {d.rulingText !== "" && (
-                <p className="text-text-primary">{d.rulingText}</p>
+              <p className="font-medium text-text-primary">
+                {labelOf("disputeStatus", d.status)}
+              </p>
+              {d.ruling !== "" && (
+                <p className="text-text-primary">
+                  {labelOf("disputeRuling", d.ruling)}
+                </p>
               )}
               {d.ruling === "BUYER_FAVOUR" &&
                 returns.some(

@@ -1,4 +1,5 @@
 import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { labelOf } from "@fe-platform/contract/views/labels";
 
 export const LOW_STOCK_THRESHOLD = 5;
 
@@ -33,7 +34,11 @@ export function deriveWorkplaceKpis(sources: {
     kpis.push({ key: "total", title: "Tổng sản phẩm", value: listingsTotal });
   }
   if (publishedTotal !== null) {
-    kpis.push({ key: "published", title: "Đang bán", value: publishedTotal });
+    kpis.push({
+      key: "published",
+      title: labelOf("listingStatus", "PUBLISHED"),
+      value: publishedTotal,
+    });
   }
   if (firstPageStocks !== null) {
     kpis.push({

@@ -103,7 +103,7 @@ need it: it contends for resources and caused flakes. Commands, releases and rol
 - `analytics` has no GA4 property: `staging` sets placeholders, because the strict mode requires the keys.
 - One list is still kept by hand: `SERVICES` in `platform/postgres/postgres.yaml`. The tests compare it with `units.yaml` and compose.
 - A cookie of the buyer host does not reach the api host: consent and session are missing on beacons, and the live stream of the chat gets no session. Three scenarios are in `e2e/not-on-the-cluster.yaml` for it.
-- The admin ingress is not limited to VPN/IP (FE-0006 open risk).
+- The admin and shipping ingresses are not limited to VPN/IP (FE-0006 open risk).
 - No kubeconform or ArgoCD diff check is wired.
 
 ## Links

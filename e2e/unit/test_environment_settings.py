@@ -11,7 +11,7 @@ import pytest
 
 from config import settings as cfg
 from src.api.services.base_service import BaseService
-from tests.e2e.flows.auth_flow import host_cookie, session_cookies
+from tests.e2e.flows.auth_flow import host_cookie, session_cookies, sign_in_shipping_app
 from tests.e2e.flows.recommendation_flow import model_is_served
 from tests.e2e.support.plp_support import require_return_wait
 from tests.e2e.support.xu_support import earn
@@ -67,6 +67,23 @@ def test_the_cookie_name_follows_the_scheme_of_the_app():
         base_url="https://buyer.example", seller_base_url="https://seller.example"
     )
     assert [c["name"] for c in session_cookies(apps, "t")] == ["session", "__Host-seller_session"]
+
+
+@pytest.mark.parametrize(
+    ("url", "name"),
+    [
+        ("https://shipping.dev.example", "__Host-shipping_session"),
+        ("http://localhost:3004", "shipping_session"),
+    ],
+)
+def test_the_shipping_app_gets_its_own_session_cookie(url, name):
+    added = []
+    world = SimpleNamespace(
+        settings=SimpleNamespace(shipping_base_url=url),
+        context=SimpleNamespace(add_cookies=added.extend),
+    )
+    sign_in_shipping_app(world, "t")
+    assert added == [{"name": name, "value": "t", "url": url}]
 
 
 def test_a_window_is_read_as_the_go_duration_of_the_service(monkeypatch):

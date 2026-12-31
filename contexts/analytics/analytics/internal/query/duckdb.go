@@ -31,18 +31,20 @@ func (r *DuckDBRepository) SellerFunnel(ctx context.Context, sellerID string, fr
 	//nolint:gosec // only fixed identifiers are interpolated
 	trackingQ := fmt.Sprintf(`
 SELECT
-  COUNT(*) FILTER (WHERE t.event_type = 'impression') AS impressions,
-  COUNT(*) FILTER (WHERE t.event_type = 'view')       AS views,
-  COUNT(*) FILTER (WHERE t.event_type = 'add_to_cart') AS adds,
-  (COUNT(DISTINCT t.transaction_id) FILTER (WHERE t.event_type = 'begin_checkout' AND t.transaction_id <> '')
-   + COUNT(*) FILTER (WHERE t.event_type = 'begin_checkout' AND COALESCE(t.transaction_id, '') = '')) AS begin_checkouts,
-  (COUNT(DISTINCT t.transaction_id) FILTER (WHERE t.event_type = 'purchase' AND t.transaction_id <> '')
-   + COUNT(*) FILTER (WHERE t.event_type = 'purchase' AND COALESCE(t.transaction_id, '') = '')) AS purchases
-FROM %s t
-JOIN %s ls ON ls.listing_id = t.listing_id
+  COUNT(*) FILTER (WHERE t.event_type = '%[3]s') AS impressions,
+  COUNT(*) FILTER (WHERE t.event_type = '%[4]s')       AS views,
+  COUNT(*) FILTER (WHERE t.event_type = '%[5]s') AS adds,
+  (COUNT(DISTINCT t.transaction_id) FILTER (WHERE t.event_type = '%[6]s' AND t.transaction_id <> '')
+   + COUNT(*) FILTER (WHERE t.event_type = '%[6]s' AND COALESCE(t.transaction_id, '') = '')) AS begin_checkouts,
+  (COUNT(DISTINCT t.transaction_id) FILTER (WHERE t.event_type = '%[7]s' AND t.transaction_id <> '')
+   + COUNT(*) FILTER (WHERE t.event_type = '%[7]s' AND COALESCE(t.transaction_id, '') = '')) AS purchases
+FROM %[1]s t
+JOIN %[2]s ls ON ls.listing_id = t.listing_id
 WHERE ls.seller_id = ?
   AND t.occurred_at >= ? AND t.occurred_at <= ?`,
-		warehouse.TableName, warehouse.ListingSellersTableName)
+		warehouse.TableName, warehouse.ListingSellersTableName,
+		warehouse.EventImpression, warehouse.EventView, warehouse.EventAddToCart,
+		warehouse.EventBeginCheckout, warehouse.EventPurchase)
 
 	var f Funnel
 	row := r.db.QueryRowContext(ctx, trackingQ, sellerID, from.UTC(), to.UTC())
@@ -193,7 +195,9 @@ LIMIT ?`, warehouse.OrderFactsNetViewName)
 var _ Repository = (*DuckDBRepository)(nil)
 
 // listingScopedTypes are the event types that must carry a listing_id.
-var listingScopedTypes = map[string]bool{"view": true, "click": true, "add_to_cart": true, "impression": true}
+var listingScopedTypes = map[warehouse.EventType]bool{
+	warehouse.EventView: true, warehouse.EventClick: true, warehouse.EventAddToCart: true, warehouse.EventImpression: true,
+}
 
 // TrackingQuality measures the tracking stream over [since, until] on occurred_at
 // from tracking_events_resolved, plus the ingest counters of the overlapping hours.
@@ -299,7 +303,7 @@ WITH ie AS (
   SELECT event_id, impression_id, placement_id, COALESCE(model_version, '') AS model_version,
          listing_id, occurred_at
   FROM %[1]s
-  WHERE event_type = 'impression' AND occurred_at >= ? AND occurred_at <= ?
+  WHERE event_type = '%[3]s' AND occurred_at >= ? AND occurred_at <= ?
     AND COALESCE(impression_id, '') <> '' AND COALESCE(placement_id, '') <> ''
     AND (? = '' OR placement_id = ?)
 ),
@@ -318,7 +322,7 @@ clk AS (
   FROM %[1]s e JOIN ie
     ON e.impression_id = ie.impression_id AND e.listing_id = ie.listing_id
    AND ie.occurred_at <= e.occurred_at
-  WHERE e.event_type = 'click' AND e.occurred_at >= ? AND e.occurred_at <= ?
+  WHERE e.event_type = '%[4]s' AND e.occurred_at >= ? AND e.occurred_at <= ?
     AND (COALESCE(e.placement_id, '') = '' OR e.placement_id = ie.placement_id)
     AND (COALESCE(e.model_version, '') = '' OR e.model_version = ie.model_version)
   QUALIFY row_number() OVER (PARTITION BY e.event_id
@@ -330,11 +334,11 @@ atc AS (
   FROM %[1]s c JOIN clk k
     ON c.user_key = k.user_key AND c.listing_id = k.listing_id
    AND c.occurred_at BETWEEN k.occurred_at AND k.occurred_at + to_hours(CAST(? AS BIGINT))
-  WHERE c.event_type = 'add_to_cart' AND c.occurred_at <= ?
+  WHERE c.event_type = '%[5]s' AND c.occurred_at <= ?
     AND COALESCE(c.listing_id, '') <> ''
     -- An event with no user and no anonymous id resolves to the shared key 'anon:';
     -- joining on it would credit one visitor's cart to another visitor's click.
-    AND c.user_key <> 'anon:'
+    AND c.user_key <> '%[6]s'
   QUALIFY row_number() OVER (PARTITION BY c.event_id ORDER BY k.occurred_at, k.event_id) = 1
 ),
 -- Purchases are server truth: net order lines whose buyer is the click's user. A purchase
@@ -371,7 +375,8 @@ FROM i
 LEFT JOIN k USING (placement_id, model_version)
 LEFT JOIN v USING (placement_id, model_version)
 LEFT JOIN p USING (placement_id, model_version)
-ORDER BY i.placement_id, i.model_version`, warehouse.ResolvedViewName, warehouse.OrderFactsNetViewName)
+ORDER BY i.placement_id, i.model_version`, warehouse.ResolvedViewName, warehouse.OrderFactsNetViewName,
+		warehouse.EventImpression, warehouse.EventClick, warehouse.EventAddToCart, warehouse.AnonUserKeyPrefix)
 	rows, err := r.db.QueryContext(ctx, q,
 		since, until, placement, placement,
 		attributionHours, until, since, until, // clk: mature flag, window
@@ -405,18 +410,20 @@ func (r *DuckDBRepository) ChannelFunnel(ctx context.Context, sellerID string, f
 	//nolint:gosec // only fixed identifiers are interpolated
 	q := fmt.Sprintf(`
 SELECT t.source, t.medium, t.campaign,
-  COUNT(*) FILTER (WHERE t.event_type = 'impression')  AS impressions,
-  COUNT(*) FILTER (WHERE t.event_type = 'view')        AS views,
-  COUNT(*) FILTER (WHERE t.event_type = 'add_to_cart') AS adds,
-  COUNT(*) FILTER (WHERE t.event_type = 'begin_checkout') AS begin_checkouts,
-  COUNT(DISTINCT t.transaction_id) FILTER (WHERE t.event_type = 'purchase') AS purchases
-FROM %s t
-WHERE t.event_type IN ('view','impression','add_to_cart','begin_checkout','purchase')
+  COUNT(*) FILTER (WHERE t.event_type = '%[3]s')  AS impressions,
+  COUNT(*) FILTER (WHERE t.event_type = '%[4]s')        AS views,
+  COUNT(*) FILTER (WHERE t.event_type = '%[5]s') AS adds,
+  COUNT(*) FILTER (WHERE t.event_type = '%[6]s') AS begin_checkouts,
+  COUNT(DISTINCT t.transaction_id) FILTER (WHERE t.event_type = '%[7]s') AS purchases
+FROM %[1]s t
+WHERE t.event_type IN ('%[4]s','%[3]s','%[5]s','%[6]s','%[7]s')
   AND t.occurred_at >= ? AND t.occurred_at <= ?
-  AND (? = '' OR t.listing_id IN (SELECT listing_id FROM %s WHERE seller_id = ?))
+  AND (? = '' OR t.listing_id IN (SELECT listing_id FROM %[2]s WHERE seller_id = ?))
 GROUP BY t.source, t.medium, t.campaign
 ORDER BY t.source, t.medium, t.campaign`,
-		warehouse.AttributedViewName, warehouse.ListingSellersTableName)
+		warehouse.AttributedViewName, warehouse.ListingSellersTableName,
+		warehouse.EventImpression, warehouse.EventView, warehouse.EventAddToCart,
+		warehouse.EventBeginCheckout, warehouse.EventPurchase)
 	rows, err := r.db.QueryContext(ctx, q, from.UTC(), to.UTC(), sellerID, sellerID)
 	if err != nil {
 		return nil, fmt.Errorf("channel funnel query: %w", err)

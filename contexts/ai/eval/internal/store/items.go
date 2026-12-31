@@ -64,7 +64,7 @@ type SnapshotTrace struct {
 }
 
 func (s *Store) SnapshotTraces(ctx context.Context) ([]SnapshotTrace, error) {
-	rows, err := s.pool.Query(ctx, `SELECT trace_id, tags, user_hmac FROM eval_trace_snapshots WHERE 'assistant' = ANY(tags)`)
+	rows, err := s.pool.Query(ctx, `SELECT trace_id, tags, user_hmac FROM eval_trace_snapshots WHERE '`+code.TagAssistant+`' = ANY(tags)`)
 	if err != nil {
 		return nil, err
 	}
@@ -83,7 +83,7 @@ func (s *Store) SnapshotTraces(ctx context.Context) ([]SnapshotTrace, error) {
 type NewBatch struct {
 	Size        int32
 	Criterion   string
-	Audience    string
+	Audience    code.Audience
 	Features    []string
 	GoldRatio   float64
 	RepeatRatio float64

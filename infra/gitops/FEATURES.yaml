@@ -7143,8 +7143,8 @@ features:
     entry_route: /
     services: [gitops]
     acceptance:
-      - "When the build addresses of the three apps are read"
-      - "Then the browser code of `buyer` calls the host of `buyer`, and that of `seller` and `admin` the host of `gateway`"
+      - "When the build addresses of the four apps are read"
+      - "Then the browser code of `buyer` calls the host of `buyer`, and that of `seller`, `admin` and `shipping` the host of `gateway`"
     tags: [ops]
     status: not-testable
     tests:

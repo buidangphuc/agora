@@ -19,6 +19,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/gen/platform/referral/v1/referralv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/shop/v1/shopv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/verification/v1/verificationv1connect"
+	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
@@ -108,10 +109,10 @@ func requireProcedureScope(procedure string, p resolvedPrincipal) error {
 	if !gated {
 		return nil
 	}
-	if p.ptype == "anonymous" || p.id == "" || p.id == "anonymous" {
+	if p.unidentified() || p.id == anonymousID {
 		return connect.NewError(connect.CodeUnauthenticated, errors.New("authentication required"))
 	}
-	if !slices.Contains(p.scopes, scope) || staffperm.Known(scope) && p.ptype != "user" {
+	if !slices.Contains(p.scopes, scope) || staffperm.Known(scope) && p.ptype != auth.TypeUser {
 		return connect.NewError(connect.CodePermissionDenied, errors.New("insufficient scope"))
 	}
 	return nil

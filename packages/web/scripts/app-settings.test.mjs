@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { repo } from "./lib.mjs";
 
-const APPS = ["buyer", "seller", "admin"];
+const APPS = ["buyer", "seller", "admin", "shipping"];
 const text = (path) => readFileSync(join(repo, path), "utf8");
 
 const buildArgs = (app) =>

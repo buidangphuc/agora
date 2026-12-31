@@ -21,8 +21,8 @@ func TestTrackKeepsOnlyTheCheckoutValuesOfTheContract(t *testing.T) {
 		if acc, drop := counts(t, rec); acc != 1 || drop != 0 {
 			t.Fatalf("%+v: accepted %d dropped %d, want the purchase kept", c, acc, drop)
 		}
-		if ev := pub.events[0]; ev.GetShippingTier() != c.wantTier || ev.GetPaymentType() != c.wantPayment {
-			t.Errorf("%q and %q were published as %q and %q, want %q and %q", c.tier, c.payment, ev.GetShippingTier(), ev.GetPaymentType(), c.wantTier, c.wantPayment)
+		if ev := pub.events[0]; ev.GetShippingTier() != c.wantTier || ev.GetPaymentType() != c.wantPayment { //nolint:staticcheck
+			t.Errorf("%q and %q were published as %q and %q, want %q and %q", c.tier, c.payment, ev.GetShippingTier(), ev.GetPaymentType(), c.wantTier, c.wantPayment) //nolint:staticcheck
 		}
 	}
 }

@@ -29,7 +29,7 @@ func promotionErr(err error) error {
 
 func requireAuthenticated(ctx context.Context) error {
 	p, ok := principalFrom(ctx)
-	if !ok || p.ptype == "anonymous" || p.id == "" || p.id == "anonymous" {
+	if !ok || p.unidentified() || p.id == anonymousID {
 		return connect.NewError(connect.CodeUnauthenticated, errors.New("authentication required"))
 	}
 	return nil

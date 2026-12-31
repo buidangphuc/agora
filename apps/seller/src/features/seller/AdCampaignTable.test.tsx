@@ -18,13 +18,6 @@ vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => ({ success: toastSuccess, error: toastError }),
 }));
 
-const TEXT: Record<number, string> = {
-  [AdCampaignStatus.ACTIVE]: "Đang chạy",
-  [AdCampaignStatus.PAUSED]: "Tạm dừng",
-  [AdCampaignStatus.PAUSED_BUDGET]: "Hết ngân sách",
-  [AdCampaignStatus.ENDED]: "Đã kết thúc",
-};
-
 function row(
   status: AdCampaignStatus,
   over: Partial<ViewAdCampaign> = {},
@@ -41,7 +34,6 @@ function row(
     clicks: 0,
     unbilledClicks: 0,
     status,
-    statusText: TEXT[status],
     createdAt: "",
     ...over,
   };

@@ -90,6 +90,6 @@ listingv2.RegisterListingServiceServer(srv, v2Handler)
 Do not copy a `.proto` file into a unit (ADR-0021).
 
 1. The CI of `contracts`: `buf lint`, `buf breaking` and the generation for every language.
-2. Generate the code: `make proto` for all Go units, `npm run proto` in any one app for the three web apps,
+2. Generate the code: `make proto` for all Go units, `npm run proto` in any one app for the four web apps,
    `make -C contexts/ai/ai proto` for `ai`.
 3. `contracts/consumer_codegen_test.sh` generates and builds every consumer.

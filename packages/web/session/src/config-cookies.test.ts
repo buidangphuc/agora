@@ -32,6 +32,23 @@ describe("presets", () => {
     expect(a.refreshMaxAge).toBeLessThan(SESSION_PRESETS.buyer.refreshMaxAge);
   });
 
+  it("gives shipping the lifetimes of admin and asks for shipment.view", () => {
+    const s = SESSION_PRESETS.shipping;
+    const a = SESSION_PRESETS.admin;
+    expect(s.cookies).toEqual({
+      access: "shipping_session",
+      refresh: "shipping_refresh",
+    });
+    expect(s.hostPrefix).toBe(true);
+    expect(s.sameSite).toBe("strict");
+    expect([s.accessMaxAge, s.refreshMaxAge]).toEqual([
+      a.accessMaxAge,
+      a.refreshMaxAge,
+    ]);
+    expect(s.requiredScopes).toEqual(["shipment.view"]);
+    expect([s.loginPath, s.forbiddenPath]).toEqual(["/login", "/forbidden"]);
+  });
+
   it("allows overrides without losing the other cookie name", () => {
     const c = defineSession("seller", { cookies: { access: "s2" } as never });
     expect(c.cookies).toEqual({ access: "s2", refresh: "seller_refresh" });

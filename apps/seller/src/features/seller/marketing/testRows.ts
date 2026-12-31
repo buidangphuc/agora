@@ -16,17 +16,9 @@ export function voucherRow(over: Partial<MyVoucherRow> = {}): MyVoucherRow {
     endsAt: "2030-02-01T00:00:00Z",
     active: true,
     state: "active",
-    stateText: "Đang chạy",
     ...over,
   };
 }
-
-const STATUS_TEXT: Record<number, string> = {
-  [CampaignStatus.SCHEDULED]: "Sắp diễn ra",
-  [CampaignStatus.ACTIVE]: "Đang diễn ra",
-  [CampaignStatus.ENDED]: "Đã kết thúc",
-  [CampaignStatus.CANCELLED]: "Đã huỷ",
-};
 
 export function campaignRow(
   over: Partial<MyCampaignRow> & { status?: CampaignStatus } = {},
@@ -45,7 +37,6 @@ export function campaignRow(
     soldText: `${sold}/${cap}`,
     startsAt: "2030-01-01T00:00:00Z",
     endsAt: "2030-02-01T00:00:00Z",
-    statusText: STATUS_TEXT[status],
     ...over,
     status,
   };

@@ -7,7 +7,7 @@ import (
 )
 
 type ledgerEntry struct {
-	state   string
+	state   relayState
 	claimed time.Time
 	expires time.Time
 }
@@ -41,7 +41,7 @@ func (l *memoryLedger) state(orderID string) string {
 	if !ok {
 		return ""
 	}
-	return e.state
+	return string(e.state)
 }
 
 func (l *memoryLedger) Sent(_ context.Context, orderID string) (bool, error) {

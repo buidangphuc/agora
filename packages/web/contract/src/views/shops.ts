@@ -9,7 +9,7 @@ export interface ShopRef {
   name: string;
 }
 
-export type ShopSaleStatus = "active" | "closed" | "suspended";
+export type ShopSaleStatus = "active" | "closed" | "suspended" | "unknown";
 
 export interface ViewShop {
   shopId: string;
@@ -37,6 +37,7 @@ const THEME_KEYS: Partial<Record<ShopTheme, ViewShop["theme"]>> = {
 };
 
 const STATUS_KEYS: Partial<Record<ShopStatus, ShopSaleStatus>> = {
+  [ShopStatus.ACTIVE]: "active",
   [ShopStatus.CLOSED]: "closed",
   [ShopStatus.SUSPENDED]: "suspended",
 };
@@ -53,7 +54,7 @@ export function mapShop(s: Shop): ViewShop {
     bannerUrl: s.bannerUrl,
     theme: THEME_KEYS[s.theme] ?? "default",
     version: Number(s.version),
-    status: STATUS_KEYS[s.status] ?? "active",
+    status: STATUS_KEYS[s.status] ?? "unknown",
     suspendReason: s.suspendReason,
   };
 }

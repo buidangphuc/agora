@@ -27,12 +27,16 @@ const (
 	ReportStatusDismissed ReportStatus = "DISMISSED"
 )
 
+type ReportTarget string
+
+const ReportTargetListing ReportTarget = "LISTING"
+
 // ReportRedacted is the pseudonymised reporter_id value.
 const ReportRedacted = "redacted"
 
 type Report struct {
 	ID             string
-	TargetType     string
+	TargetType     ReportTarget
 	TargetID       string
 	ReasonCode     string
 	Note           string
@@ -63,6 +67,27 @@ type ReportRepository interface {
 
 const reportCols = `id, target_type, target_id, reason_code, note, reporter_id, status,
 	created_at, resolved_at, resolved_by, resolution_note`
+
+const openReportLiteral = "'" + string(ReportStatusOpen) + "'"
+
+// InsertReportSQL, CountOpenReportsSQL and OpenReportSQL name the status in their text, not as a
+// parameter, so that a generic plan can use uq_reports_open_reporter_target.
+func InsertReportSQL() string {
+	return `INSERT INTO reports
+			(id, target_type, target_id, reason_code, note, reporter_id, status, created_at)
+			VALUES ($1,$2,$3,$4,$5,$6,$7, COALESCE($8, now()))
+			ON CONFLICT (reporter_id, target_type, target_id) WHERE status = ` + openReportLiteral + ` DO NOTHING
+			RETURNING ` + reportCols
+}
+
+func CountOpenReportsSQL() string {
+	return `SELECT count(*) FROM reports WHERE reporter_id=$1 AND status=` + openReportLiteral
+}
+
+func OpenReportSQL() string {
+	return `SELECT ` + reportCols + ` FROM reports
+			WHERE reporter_id=$1 AND target_type=$2 AND target_id=$3 AND status=` + openReportLiteral
+}
 
 type reportScanner interface{ Scan(dest ...any) error }
 
@@ -110,16 +135,12 @@ func createReport(ctx context.Context, tx pgx.Tx, r Report) (Report, error) {
 		if !r.CreatedAt.IsZero() {
 			created = &r.CreatedAt
 		}
-		row := tx.QueryRow(ctx, `INSERT INTO reports
-			(id, target_type, target_id, reason_code, note, reporter_id, status, created_at)
-			VALUES ($1,$2,$3,$4,$5,$6,'OPEN', COALESCE($7, now()))
-			ON CONFLICT (reporter_id, target_type, target_id) WHERE status = 'OPEN' DO NOTHING
-			RETURNING `+reportCols,
-			r.ID, r.TargetType, r.TargetID, r.ReasonCode, r.Note, r.ReporterID, created)
+		row := tx.QueryRow(ctx, InsertReportSQL(),
+			r.ID, r.TargetType, r.TargetID, r.ReasonCode, r.Note, r.ReporterID, string(ReportStatusOpen), created)
 		got, err := scanReport(row)
 		if err == nil {
 			var open int
-			if err := tx.QueryRow(ctx, `SELECT count(*) FROM reports WHERE reporter_id=$1 AND status='OPEN'`, r.ReporterID).Scan(&open); err != nil {
+			if err := tx.QueryRow(ctx, CountOpenReportsSQL(), r.ReporterID).Scan(&open); err != nil {
 				return Report{}, err
 			}
 			if open > MaxOpenReports {
@@ -131,9 +152,7 @@ func createReport(ctx context.Context, tx pgx.Tx, r Report) (Report, error) {
 			return Report{}, err
 		}
 		// Conflict: return the existing OPEN report (retry if it closed meanwhile).
-		got, err = scanReport(tx.QueryRow(ctx, `SELECT `+reportCols+` FROM reports
-			WHERE reporter_id=$1 AND target_type=$2 AND target_id=$3 AND status='OPEN'`,
-			r.ReporterID, r.TargetType, r.TargetID))
+		got, err = scanReport(tx.QueryRow(ctx, OpenReportSQL(), r.ReporterID, r.TargetType, r.TargetID))
 		if err == nil {
 			return got, nil
 		}
@@ -146,7 +165,7 @@ func createReport(ctx context.Context, tx pgx.Tx, r Report) (Report, error) {
 
 func (p *PostgresReportRepository) CountOpenByReporter(ctx context.Context, reporterID string) (int, error) {
 	var n int
-	err := p.pool.QueryRow(ctx, `SELECT count(*) FROM reports WHERE reporter_id=$1 AND status='OPEN'`, reporterID).Scan(&n)
+	err := p.pool.QueryRow(ctx, CountOpenReportsSQL(), reporterID).Scan(&n)
 	return n, err
 }
 
@@ -184,7 +203,7 @@ func (p *PostgresReportRepository) ListReports(ctx context.Context, status Repor
 
 func (p *PostgresReportRepository) CloseReport(ctx context.Context, id, adminID string, status ReportStatus, note string) (bool, error) {
 	tag, err := p.pool.Exec(ctx, `UPDATE reports SET status=$2, resolved_at=now(), resolved_by=$3, resolution_note=$4
-		WHERE id=$1 AND status='OPEN'`, id, string(status), adminID, note)
+		WHERE id=$1 AND status=$5`, id, string(status), adminID, note, string(ReportStatusOpen))
 	if err != nil {
 		return false, err
 	}
@@ -204,8 +223,8 @@ func (p *PostgresReportRepository) CloseReport(ctx context.Context, id, adminID 
 func (p *PostgresReportRepository) SweepClosedBefore(ctx context.Context, cutoff time.Time, batch int) (int64, error) {
 	tag, err := p.pool.Exec(ctx, `UPDATE reports SET reporter_id=$1, note=''
 		WHERE id IN (SELECT id FROM reports
-			WHERE status <> 'OPEN' AND resolved_at < $2 AND (reporter_id <> $1 OR note <> '')
-			ORDER BY resolved_at, id LIMIT $3)`, ReportRedacted, cutoff, batch)
+			WHERE status <> $4 AND resolved_at < $2 AND (reporter_id <> $1 OR note <> '')
+			ORDER BY resolved_at, id LIMIT $3)`, ReportRedacted, cutoff, batch, string(ReportStatusOpen))
 	if err != nil {
 		return 0, err
 	}

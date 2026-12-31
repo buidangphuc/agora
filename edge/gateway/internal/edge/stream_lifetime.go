@@ -102,12 +102,19 @@ func (e *Edge) watchStream(ctx context.Context, p resolvedPrincipal) (context.Co
 	return ctx, l
 }
 
+type streamEndReason string
+
+const (
+	endSessionRevoked streamEndReason = "session_revoked"
+	endTokenExpired   streamEndReason = "token_expired"
+)
+
 // reason is the short cause the watcher ended the stream with.
-func (l *streamLifetime) reason() string {
+func (l *streamLifetime) reason() streamEndReason {
 	if c := l.cause.Load(); c != nil && errors.Is(*c, errStreamRevoked) {
-		return "session_revoked"
+		return endSessionRevoked
 	}
-	return "token_expired"
+	return endTokenExpired
 }
 
 func (l *streamLifetime) end(cause error) {

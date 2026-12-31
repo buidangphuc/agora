@@ -206,7 +206,7 @@ func (r *PostgresDisputeRepository) ResolveWithEvent(ctx context.Context, d Disp
 			return ErrDisputeNotInState
 		}
 		if fact != nil {
-			return enqueueFact(ctx, r.outbox, tx, "Dispute", updated.ID, fact)
+			return enqueueFact(ctx, r.outbox, tx, aggregateDispute, updated.ID, fact)
 		}
 		return nil
 	})

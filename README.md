@@ -18,7 +18,7 @@ is sent, so the whole system starts on one machine without any account or key.
 
 ```mermaid
 flowchart LR
-  B["Browser"] --> A["buyer · seller · admin<br/>Next.js apps"]
+  B["Browser"] --> A["buyer · seller · admin · shipping<br/>Next.js apps"]
   A --> G["gateway<br/>the only entry to the services"]
   G -->|gRPC| S["Go services<br/>one database each"]
   G -->|gRPC| AI["ai<br/>assistant, recommendations"]
@@ -70,6 +70,7 @@ tools/seed/seed-marketplace.sh    # 3 demo shops with 10 products each
 | Buyer app | http://localhost:3000 | register an account |
 | Seller app | http://localhost:3001 | `shop_dienmay` / `pass123` after the seed |
 | Admin app | http://localhost:3002 | `admin@agora.test` / `admin-dev-password-123` |
+| Shipping app | http://localhost:3004 | `shipping@agora.test` / `shipping-dev-password-123`, made by `tools/seed/seed-marketplace.sh` |
 | Gateway | http://localhost:8080 | |
 
 These passwords exist only for local use.
@@ -101,7 +102,7 @@ The CI runs in the Gitea of this machine ([`docs/asdlc/ci.md`](docs/asdlc/ci.md)
 
 | Directory | Content |
 |---|---|
-| `apps/` | the three web apps |
+| `apps/` | the four web apps |
 | `contexts/` | services and jobs, by bounded context |
 | `edge/gateway` | the gateway |
 | `contracts/` | the gRPC contract, the only place for `.proto` files |

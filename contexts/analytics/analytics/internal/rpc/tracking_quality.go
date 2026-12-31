@@ -2,7 +2,8 @@ package rpc
 
 import (
 	"context"
-	"sort"
+	"slices"
+	"strings"
 	"time"
 
 	"google.golang.org/grpc/codes"
@@ -10,7 +11,9 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/query"
+	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse"
 	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 )
 
 // TrackingThresholds are the limits GetTrackingQualityReport derives its status
@@ -76,7 +79,8 @@ func (s *Handler) GetTrackingQualityReport(ctx context.Context, req *analyticsv1
 			incomplete = true
 		}
 		resp.Types = append(resp.Types, &analyticsv1.TrackingTypeQuality{
-			EventType:           t.EventType,
+			EventType:           string(t.EventType), //nolint:staticcheck
+			TrackedType:         trackedType(t.EventType),
 			Events:              t.Events,
 			Visitors:            t.Visitors,
 			MissingListingRatio: t.MissingListingRatio,
@@ -84,24 +88,33 @@ func (s *Handler) GetTrackingQualityReport(ctx context.Context, req *analyticsv1
 		})
 	}
 
-	var reasons []string
+	var issues []analyticsv1.TrackingIssue
 	if total == 0 || data.LastIngestedAt.IsZero() || now.Sub(data.LastIngestedAt) > s.thresholds.StaleAfter {
-		reasons = append(reasons, "stale")
+		issues = append(issues, analyticsv1.TrackingIssue_TRACKING_ISSUE_STALE)
 	}
 	if data.HasLag && data.LagP95Seconds > s.thresholds.LagP95Max.Seconds() {
-		reasons = append(reasons, "lagging")
+		issues = append(issues, analyticsv1.TrackingIssue_TRACKING_ISSUE_LAGGING)
 	}
 	if incomplete {
-		reasons = append(reasons, "incomplete")
+		issues = append(issues, analyticsv1.TrackingIssue_TRACKING_ISSUE_INCOMPLETE)
 	}
-	reasons = append(reasons, s.reconcileReasons(ctx, now)...)
-	sort.Strings(reasons)
-	resp.Reasons = reasons
-	resp.Status = statusOK
-	for _, r := range reasons {
-		if r != "ga4_missing" {
-			resp.Status = statusDegraded
+	issues = append(issues, s.reconcileIssues(ctx, now)...)
+	slices.SortFunc(issues, func(a, b analyticsv1.TrackingIssue) int {
+		return strings.Compare(enumtext.Of(a), enumtext.Of(b))
+	})
+	resp.Issues = issues
+	resp.Health = analyticsv1.TrackingHealth_TRACKING_HEALTH_OK
+	for _, issue := range issues {
+		resp.Reasons = append(resp.Reasons, enumtext.Of(issue)) //nolint:staticcheck
+		if issue != analyticsv1.TrackingIssue_TRACKING_ISSUE_GA4_MISSING {
+			resp.Health = analyticsv1.TrackingHealth_TRACKING_HEALTH_DEGRADED
 		}
 	}
+	resp.Status = strings.ToUpper(enumtext.Of(resp.Health)) //nolint:staticcheck
 	return resp, nil
+}
+
+func trackedType(stored warehouse.EventType) analyticsv1.EventType {
+	typed, _ := enumtext.Parse[analyticsv1.EventType](string(stored))
+	return typed
 }

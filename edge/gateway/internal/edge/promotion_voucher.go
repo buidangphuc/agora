@@ -75,7 +75,7 @@ func (f *VoucherForwarder) ListMyVouchers(
 	req *connect.Request[promotionv1.ListMyVouchersRequest],
 ) (*connect.Response[promotionv1.ListMyVouchersResponse], error) {
 	p, ok := principalFrom(ctx)
-	if !ok || p.ptype == "anonymous" || p.id == "" || p.id == "anonymous" {
+	if !ok || p.unidentified() || p.id == anonymousID {
 		return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("authentication required"))
 	}
 	var out *promotionv1.ListMyVouchersResponse

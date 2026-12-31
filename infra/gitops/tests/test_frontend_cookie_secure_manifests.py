@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO = ROOT.parents[1]
-APPS = ("buyer", "seller", "admin")
+APPS = ("buyer", "seller", "admin", "shipping")
 
 
 def load(path: Path) -> dict:
@@ -67,7 +67,8 @@ class PublicHosts(unittest.TestCase):
             media = f"https://storage.{env}.localtest.me/listing-images"
             with self.subTest(env=env):
                 self.assertEqual(url, {"buyer": f"https://{env}.localtest.me", "seller": f"https://seller.{env}.localtest.me",
-                                       "admin": f"https://admin.{env}.localtest.me", "gateway": f"https://api.{env}.localtest.me"})
+                                       "admin": f"https://admin.{env}.localtest.me",
+                                       "shipping": f"https://shipping.{env}.localtest.me", "gateway": f"https://api.{env}.localtest.me"})
                 build = {app: own[app]["build"] for app in APPS}
                 for app in APPS:
                     self.assertEqual(build[app]["NEXT_PUBLIC_GATEWAY_URL"], url["buyer" if app == "buyer" else "gateway"], app)
@@ -91,7 +92,7 @@ class PublicHosts(unittest.TestCase):
                 self.assertEqual(rule["host"], f"{env}.localtest.me")
                 found = {p["path"]: (p["pathType"], p["backend"]["service"]["name"], p["backend"]["service"]["port"]["number"]) for p in rule["http"]["paths"]}
                 self.assertEqual(found, {"/": ("Prefix", "buyer", 3000), "/api/track": ("Exact", "gateway", 8080), "/api/events/live": ("Exact", "gateway", 8080)})
-                for other in ("seller", "admin", "gateway"):
+                for other in ("seller", "admin", "shipping", "gateway"):
                     (rule,) = rendered("Ingress", other, *files_of(other, env))["spec"]["rules"]
                     self.assertEqual([p["path"] for p in rule["http"]["paths"]], ["/"], other)
 
@@ -106,7 +107,7 @@ class PublicHosts(unittest.TestCase):
 class FrontendAppsAreSeparateHosts(unittest.TestCase):
     def test_each_app_has_its_own_name_port_and_host(self):
         ports = {app: base(app)["containerPort"] for app in APPS}
-        self.assertEqual(ports, {"buyer": 3000, "seller": 3001, "admin": 3002})
+        self.assertEqual(ports, {"buyer": 3000, "seller": 3001, "admin": 3002, "shipping": 3004})
         for app in APPS:
             with self.subTest(app=app):
                 self.assertEqual(base(app)["name"], app)

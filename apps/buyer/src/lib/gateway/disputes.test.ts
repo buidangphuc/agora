@@ -20,9 +20,7 @@ vi.mock("./session.js", () => ({
 //   ViewDispute = { id, orderId, claimantId, defendantId, reason, resolution,
 //                   returnId: string; evidenceUrls: string[];
 //                   status: "OPEN"|"INVESTIGATING"|"RESOLVED"|"REJECTED";
-//                   statusText: string /* vi copy */;
 //                   ruling: ""|"BUYER_FAVOUR"|"SELLER_FAVOUR";
-//                   rulingText: string /* "" when no ruling */;
 //                   createdAt: string /* ISO-8601 UTC, "" if unset */ }
 //   createDispute({orderId, defendantId, returnId, reason}) =>
 //     {status:"ok", dispute} | {status: <lowercase ConnectError code name>}
@@ -77,8 +75,8 @@ describe("listOrderDisputes", () => {
     expect(res.status).toBe("ok");
     if (res.status !== "ok") return;
     expect(res.disputes.map((d) => d.id)).toEqual(["d-9", "d-8"]);
-    expect(res.disputes[0].statusText).toBe("Đang điều tra");
-    expect(res.disputes[1].statusText).toBe("Đã từ chối");
+    expect(res.disputes[0].status).toBe("INVESTIGATING");
+    expect(res.disputes[1].status).toBe("REJECTED");
   });
 
   it("returns an empty list for an order with no disputes (Order has no disputes)", async () => {
@@ -102,7 +100,7 @@ describe("listOrderDisputes", () => {
     });
     const res = await listOrderDisputes("o-1");
     if (res.status !== "ok") throw new Error("expected ok");
-    expect(res.disputes[0].rulingText).toBe("Người bán thắng");
+    expect(res.disputes[0].ruling).toBe("SELLER_FAVOUR");
   });
 
   it.each([Code.Unavailable, Code.PermissionDenied, Code.DeadlineExceeded])(
@@ -144,8 +142,7 @@ describe("createDispute", () => {
     });
     expect(opts).toMatchObject({ timeoutMs: 5000 });
     expect(res.status).toBe("ok");
-    if (res.status === "ok")
-      expect(res.dispute.statusText).toBe("Đang chờ xử lý");
+    if (res.status === "ok") expect(res.dispute.status).toBe("OPEN");
   });
 
   it.each([

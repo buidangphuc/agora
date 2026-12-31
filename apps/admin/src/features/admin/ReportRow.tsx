@@ -1,5 +1,6 @@
 "use client";
 
+import { labelOf } from "@fe-platform/contract/views/labels";
 import { useState } from "react";
 
 import { formatVnSeconds } from "@/domain/dateTime";
@@ -11,13 +12,6 @@ import { CloseReportDialog } from "./CloseReportDialog";
 import { ModerateDialog } from "./ModerateDialog";
 import type { ReportItem } from "./ReportsView";
 import { reviewsHref } from "./domain/reviewParams";
-
-const STATUS_LABEL: Record<ReportItem["status"], string> = {
-  open: "Đang mở",
-  actioned: "Đã xử lý",
-  dismissed: "Đã bác bỏ",
-  unknown: "Không xác định",
-};
 
 export function ReportRow({
   report,
@@ -41,7 +35,7 @@ export function ReportRow({
       <td className="p-2">{report.note}</td>
       <td className="p-2">{report.reporterId}</td>
       <td className="p-2">{formatVnSeconds(report.createdAt)}</td>
-      <td className="p-2">{STATUS_LABEL[report.status]}</td>
+      <td className="p-2">{labelOf("reportStatus", report.status)}</td>
       <td className="p-2">
         <div className="flex items-center gap-2">
           {removed ? (

@@ -134,7 +134,7 @@ document with N concepts scores about 1/sqrt(N), and the service default 0.65 is
 ## Environment per test group
 
 Each row lists what a group needs on top of the base stack (infra plus the services, the buyer
-app on :3000 and the seller/admin apps on :3001/:3002) with `standing.yaml`. `DC` is the stack's compose wrapper
+app on :3000 and the seller/admin/shipping apps on :3001/:3002/:3004) with `standing.yaml`. `DC` is the stack's compose wrapper
 (`docker compose -p <project> -f compose.yaml -f e2e/compose/standing.yaml`, run from the workspace root);
 `EXTRA` is the group's overlay list, given to every `DC` call and exported as part of `DC_WRAPPER`
 so scenarios that recreate a service keep it. After recreating a service, `docker restart

@@ -133,7 +133,7 @@ describe("KycQueueView", () => {
       ],
       { status: "REJECTED" },
     );
-    expect(screen.getByText("Đã từ chối")).toBeInTheDocument();
+    expect(screen.getAllByText("Bị từ chối")).toHaveLength(2);
     expect(screen.getByText("Giấy tờ không đọc được")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Duyệt" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Từ chối" })).toBeNull();

@@ -397,6 +397,15 @@ units:
     calls:
       gateway: [GATEWAY_URL]
     specs: []
+  shipping:
+    path: apps/shipping
+    kind: web
+    port: 3004
+    cluster: chart
+    risk: []
+    calls:
+      gateway: [GATEWAY_URL]
+    specs: [shipping-app]
   contracts:
     path: contracts
     kind: contract
@@ -425,6 +434,7 @@ units:
       buyer: [BASE_URL]
       admin: [ADMIN_BASE_URL]
       seller: [SELLER_BASE_URL]
+      shipping: [SHIPPING_BASE_URL]
       gateway: [GATEWAY_URL]
     specs: []
   web:

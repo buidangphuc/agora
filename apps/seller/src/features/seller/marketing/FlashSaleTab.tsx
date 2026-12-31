@@ -4,6 +4,7 @@ import { formatPrice } from "@/components/ui/format";
 import { formatDateTime } from "@/domain/dateTime";
 import type { MyCampaignRow } from "@/lib/gateway/promotion";
 import { CampaignStatus } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
+import { labelOf } from "@fe-platform/contract/views/labels";
 import { useAsyncAction } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
@@ -80,7 +81,7 @@ export function FlashSaleTab({
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-3">
-                <Tag>{r.statusText}</Tag>
+                <Tag>{labelOf("campaignStatus", CampaignStatus[r.status])}</Tag>
                 <span>{r.soldText}</span>
                 {r.status === CampaignStatus.SCHEDULED && (
                   <Button variant="outline" onClick={() => setTarget(r.id)}>

@@ -1,4 +1,5 @@
 import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { labelOf } from "@fe-platform/contract/views/labels";
 import { Tag, type TagColor } from "@fe-platform/ui/adapters/Tag";
 
 import type { ModerationReason } from "@fe-platform/contract/platform/listing/v1/listing_pb";
@@ -11,7 +12,7 @@ export function ListingStatusTag({
 }: { status: string; moderation?: { reason: ModerationReason } }) {
   const entry = listingStatusView(status) ?? {
     color: "neutral" as const,
-    text: "Chưa xác định",
+    text: labelOf("listingStatus", status),
   };
   const text = isHeldByShop({ status, moderation })
     ? "Tạm ẩn do cửa hàng"

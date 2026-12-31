@@ -209,7 +209,6 @@ describe("subscribeAction", () => {
     const subscription = {
       planId: "p1",
       tier: 2,
-      tierText: "Pro",
       active: true,
       currentPeriodEnd: "2026-12-13T06:00:00.000Z",
       autoRenew: true,
@@ -217,7 +216,7 @@ describe("subscribeAction", () => {
     vi.mocked(subscribe).mockResolvedValue({ ok: true, subscription });
     expect(await subscribeAction("p1")).toEqual({
       ok: true,
-      data: subscription,
+      data: { ...subscription, tier: "PRO" },
     });
     expect(revalidatePath).toHaveBeenCalledWith("/seller/plans");
   });
@@ -293,7 +292,7 @@ describe("createAdCampaignAction", () => {
 
 describe("pauseAdCampaignAction", () => {
   it("pauses and returns the refreshed campaign (Pause an active campaign)", async () => {
-    const campaign = { id: "c1", statusText: "Tạm dừng" };
+    const campaign = { id: "c1", status: "PAUSED" };
     vi.mocked(pauseAdCampaign).mockResolvedValue(campaign as never);
     expect(await pauseAdCampaignAction("c1")).toEqual({
       ok: true,
@@ -316,7 +315,7 @@ describe("pauseAdCampaignAction", () => {
 
 describe("resumeAdCampaignAction", () => {
   it("resumes and returns the refreshed campaign (Resume a paused campaign)", async () => {
-    const campaign = { id: "c1", statusText: "Đang chạy" };
+    const campaign = { id: "c1", status: "ACTIVE" };
     vi.mocked(resumeAdCampaign).mockResolvedValue(campaign as never);
     expect(await resumeAdCampaignAction("c1")).toEqual({
       ok: true,

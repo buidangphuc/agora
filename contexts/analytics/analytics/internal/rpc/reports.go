@@ -12,6 +12,7 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/query"
 	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 )
 
 const (
@@ -168,9 +169,14 @@ func (s *Handler) GetAiSurfaceReport(ctx context.Context, req *analyticsv1.GetAi
 	resp := &analyticsv1.GetAiSurfaceReportResponse{Rows: make([]*analyticsv1.AiSurfaceRow, 0, len(rows))}
 	for _, r := range rows {
 		resp.Rows = append(resp.Rows, &analyticsv1.AiSurfaceRow{
-			Surface: r.Surface, ModelVersion: r.ModelVersion,
+			Surface: r.Surface, AiSurface: aiSurface(r.Surface), ModelVersion: r.ModelVersion, //nolint:staticcheck
 			Shown: r.Shown, Accepted: r.Accepted, Edited: r.Edited, Dismissed: r.Dismissed,
 		})
 	}
 	return resp, nil
+}
+
+func aiSurface(stored string) analyticsv1.AiSurface {
+	typed, _ := enumtext.Parse[analyticsv1.AiSurface](stored)
+	return typed
 }

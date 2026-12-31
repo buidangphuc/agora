@@ -1,3 +1,4 @@
+import { ScreenFlagSource } from "@fe-platform/contract/platform/listing/v1/listing_pb";
 import { ModerationReason } from "@fe-platform/contract/platform/listing/v1/listing_pb";
 import { violations } from "@fe-platform/ui/testing/axe";
 import {
@@ -21,7 +22,7 @@ import { resolveReviewItemAction } from "./reviewItemActions";
 
 // Contract under test (implementer creates src/features/admin/ModerationQueueView.tsx):
 //   <ModerationQueueView items nextCursor basePath tab? />
-//   items: { id, title, sellerId, price, submittedAt /*ISO*/, screenFlags: string[] }[]
+//   items: { id, title, sellerId, price, submittedAt /*ISO*/, screenFlags: ViewScreenFlag[] }[]
 //   nextCursor: "" = last page. basePath: "/admin/listings".
 //   tab?: when set, kept in the "Trang sau" href (?tab=<tab>&cursor=<c>).
 //   Each row has buttons "Duyệt" (calls moderateListingAction(id,"approve",UNSPECIFIED,"")),
@@ -42,7 +43,18 @@ const item = (over: Record<string, unknown> = {}) => ({
   sellerId: "s-1",
   price: 120000,
   submittedAt: "2026-10-05T17:00:00.000Z",
-  screenFlags: ["Từ khóa: thuoc la", "AI: Khác"],
+  screenFlags: [
+    {
+      source: ScreenFlagSource.KEYWORD,
+      keyword: "thuoc la",
+      reason: ModerationReason.UNSPECIFIED,
+    },
+    {
+      source: ScreenFlagSource.AI,
+      keyword: "",
+      reason: ModerationReason.OTHER,
+    },
+  ],
   ...over,
 });
 
@@ -145,7 +157,13 @@ describe("ModerationQueueView", () => {
         items={[
           item({
             title: "<script>alert(1)</script>",
-            screenFlags: ["<img src=x onerror=alert(1)>"],
+            screenFlags: [
+              {
+                source: ScreenFlagSource.KEYWORD,
+                keyword: "<img src=x onerror=alert(1)>",
+                reason: ModerationReason.UNSPECIFIED,
+              },
+            ],
           }),
         ]}
       />,

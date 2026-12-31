@@ -27,7 +27,9 @@ type GA4ReconcileRepository interface {
 	GA4Reconcile(ctx context.Context, day time.Time) (GA4Reconcile, error)
 }
 
-var ga4EventTypes = []string{"view", "click", "add_to_cart", "begin_checkout"}
+var ga4EventTypes = []warehouse.EventType{
+	warehouse.EventView, warehouse.EventClick, warehouse.EventAddToCart, warehouse.EventBeginCheckout,
+}
 
 // GA4Reconcile counts GA4 and first-party events for one UTC day.
 func (r *DuckDBRepository) GA4Reconcile(ctx context.Context, day time.Time) (GA4Reconcile, error) {
@@ -41,11 +43,11 @@ func (r *DuckDBRepository) GA4Reconcile(ctx context.Context, day time.Time) (GA4
 	out.ImportRun = runs > 0
 	for _, eventType := range ga4EventTypes {
 		var c GA4TypeCount
-		c.EventType = eventType
+		c.EventType = string(eventType)
 		if err := r.db.QueryRowContext(ctx, fmt.Sprintf("SELECT COALESCE(SUM(events),0) FROM %s WHERE day = CAST(? AS DATE) AND event_name = ?", warehouse.GA4EventsDailyTableName), day.Format("2006-01-02"), warehouse.GA4EventName(eventType)).Scan(&c.GA4); err != nil {
 			return out, fmt.Errorf("ga4 events: %w", err)
 		}
-		if err := r.db.QueryRowContext(ctx, fmt.Sprintf("SELECT COUNT(*) FROM %s WHERE event_type = ? AND occurred_at >= ? AND occurred_at < ?", warehouse.ResolvedViewName), eventType, day, next).Scan(&c.FirstParty); err != nil {
+		if err := r.db.QueryRowContext(ctx, fmt.Sprintf("SELECT COUNT(*) FROM %s WHERE event_type = ? AND occurred_at >= ? AND occurred_at < ?", warehouse.ResolvedViewName), string(eventType), day, next).Scan(&c.FirstParty); err != nil {
 			return out, fmt.Errorf("first-party events: %w", err)
 		}
 		out.Types = append(out.Types, c)

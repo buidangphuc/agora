@@ -2,6 +2,7 @@ import {
   ListingStatus,
   ModerationReason,
 } from "@fe-platform/contract/platform/listing/v1/listing_pb";
+import { labelOf } from "@fe-platform/contract/views/labels";
 import type { TagColor } from "@fe-platform/ui/adapters/Tag";
 
 type SellerListingStatus = Exclude<
@@ -15,29 +16,27 @@ interface ListingStatusView {
   color: TagColor;
 }
 
-const VIEWS: Record<SellerListingStatus, ListingStatusView> = {
+const VIEWS: Record<SellerListingStatus, Omit<ListingStatusView, "text">> = {
   [ListingStatus.PUBLISHED]: {
     value: "published",
-    text: "Đang bán",
     color: "success",
   },
-  [ListingStatus.DRAFT]: { value: "draft", text: "Bản nháp", color: "neutral" },
+  [ListingStatus.DRAFT]: { value: "draft", color: "neutral" },
   [ListingStatus.PENDING_REVIEW]: {
     value: "pending_review",
-    text: "Chờ duyệt",
     color: "warning",
   },
   [ListingStatus.REJECTED]: {
     value: "rejected",
-    text: "Bị từ chối",
     color: "danger",
   },
-  [ListingStatus.HELD]: { value: "held", text: "Tạm ẩn", color: "warning" },
-  [ListingStatus.BANNED]: { value: "banned", text: "Bị khóa", color: "danger" },
+  [ListingStatus.HELD]: { value: "held", color: "warning" },
+  [ListingStatus.BANNED]: { value: "banned", color: "danger" },
 };
 
 const entries = Object.entries(VIEWS).map(([status, view]) => ({
   ...view,
+  text: labelOf("listingStatus", ListingStatus[Number(status)]),
   status: Number(status) as ListingStatus,
 }));
 

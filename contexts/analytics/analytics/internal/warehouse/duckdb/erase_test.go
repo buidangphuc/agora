@@ -127,7 +127,7 @@ func erPseudonym(t *testing.T, w *Writer, user string) string {
 	return p
 }
 
-func erEng(id, fact, user, listing, seller string) *warehouse.EngagementFactRecord {
+func erEng(id string, fact warehouse.EngagementFact, user, listing, seller string) *warehouse.EngagementFactRecord {
 	return &warehouse.EngagementFactRecord{EventID: id, Fact: fact, UserID: user, ListingID: listing, SellerID: seller, OccurredAt: erAt}
 }
 

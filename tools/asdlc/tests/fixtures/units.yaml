@@ -261,6 +261,14 @@ units:
     risk: []
     calls: {}
     specs: []
+  shipping:
+    path: apps/shipping
+    kind: web
+    port: 3004
+    cluster: chart
+    risk: []
+    calls: {}
+    specs: []
   contracts:
     path: contracts
     kind: contract

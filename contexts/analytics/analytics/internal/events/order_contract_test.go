@@ -42,7 +42,7 @@ func TestTheSaleAndTheCancelThatOrderProducesBecomeOppositeFacts(t *testing.T) {
 			require.True(t, ok)
 			got := make([]fact, 0, len(rows))
 			for _, r := range rows {
-				got = append(got, fact{r.ListingID, r.SellerID, r.BuyerID, r.Status, r.Quantity, r.LineAmount})
+				got = append(got, fact{r.ListingID, r.SellerID, r.BuyerID, string(r.Status), r.Quantity, r.LineAmount})
 				assert.True(t, soldAt.Equal(r.OccurredAt), "occurred at %v", r.OccurredAt)
 			}
 			assert.Equal(t, tc.want, got)

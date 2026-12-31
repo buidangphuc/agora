@@ -8,6 +8,11 @@ import (
 	"strings"
 	"sync/atomic"
 	"time"
+
+	"connectrpc.com/connect"
+
+	"github.com/buidangphuc/agora/packages/go/pkg/auth"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 )
 
 // attemptCounter counts upstream attempts made while serving one request, so the
@@ -64,21 +69,23 @@ func (r *statusRecorder) Flush() {
 	}
 }
 
+const codeOK = "ok"
+
 // httpCode maps an HTTP status to the Connect code name the unary log uses.
 func httpCode(status int) string {
 	switch {
 	case status >= 200 && status < 300:
-		return "ok"
+		return codeOK
 	case status == http.StatusUnauthorized:
-		return "unauthenticated"
+		return connect.CodeUnauthenticated.String()
 	case status == http.StatusForbidden:
-		return "permission_denied"
+		return connect.CodePermissionDenied.String()
 	case status == http.StatusTooManyRequests:
-		return "resource_exhausted"
+		return connect.CodeResourceExhausted.String()
 	case status == http.StatusBadRequest:
-		return "invalid_argument"
+		return connect.CodeInvalidArgument.String()
 	case status >= 500:
-		return "internal"
+		return connect.CodeInternal.String()
 	default:
 		return "http_" + strconv.Itoa(status)
 	}
@@ -102,9 +109,9 @@ func (e *Edge) edgeHTTP(next http.Handler, route string, lim *rateLimiter, logge
 		// Identify the caller for the bucket key and the log line. A verified
 		// user is keyed by id; everyone else (including an invalid token, which
 		// the handler answers itself) by client IP.
-		principal, key := resolvedPrincipal{id: "anonymous", ptype: "anonymous"}, "ip:"+e.httpClientIP(r)
-		if p := e.beaconPrincipal(r); p.GetId() != "anonymous" { //nolint:contextcheck
-			principal, key = resolvedPrincipal{id: p.GetId(), ptype: strings.ToLower(strings.TrimPrefix(p.GetType().String(), "PRINCIPAL_TYPE_"))}, "user:"+p.GetId()
+		principal, key := resolvedPrincipal{id: anonymousID, ptype: auth.TypeAnonymous}, "ip:"+e.httpClientIP(r)
+		if p := e.beaconPrincipal(r); p.GetId() != anonymousID { //nolint:contextcheck
+			principal, key = resolvedPrincipal{id: p.GetId(), ptype: auth.PrincipalType(enumtext.Of(p.GetType()))}, "user:"+p.GetId()
 		}
 
 		if lim != nil && !lim.allow(key) {

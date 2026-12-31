@@ -1,24 +1,14 @@
-import type {
-  HeldRewardStatus,
-  HoldSignal,
-} from "@/lib/gateway/referralRewards";
+import type { HeldRewardStatus } from "@/lib/gateway/referralRewards";
+import { labelOf } from "@fe-platform/contract/views/labels";
 
 export const REWARD_NOTE_MAX = 500;
 
-export const REWARD_FILTERS: { status: HeldRewardStatus; label: string }[] = [
-  { status: "HELD", label: "Chờ xử lý" },
-  { status: "PENDING", label: "Đã duyệt, chờ trả" },
-  { status: "RELEASED", label: "Đã trả thưởng" },
-  { status: "VOID", label: "Đã hủy" },
-];
-
-export const HOLD_SIGNAL_TEXT: Record<HoldSignal, string> = {
-  SELF_SHOP: "Đơn mua tại chính shop của người mời",
-  SAME_SHOP: "Nhiều người được mời mua đơn đầu tại cùng một shop",
-  SIGNUP_BURST: "Nhiều tài khoản được mời đăng ký trong 24 giờ",
-  SMALL_ORDER: "Giá trị đơn thấp hơn tiền thưởng",
-  UNKNOWN: "Dấu hiệu khác",
-};
+export const REWARD_FILTERS: { status: HeldRewardStatus; label: string }[] = (
+  ["HELD", "PENDING", "RELEASED", "VOID"] as const
+).map((status) => ({
+  status,
+  label: labelOf("referralRewardStatus", status),
+}));
 
 export function parseRewardStatus(
   raw: string | string[] | undefined,

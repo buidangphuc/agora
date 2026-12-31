@@ -3,12 +3,14 @@ package edge
 import (
 	"context"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
 	"google.golang.org/protobuf/types/known/durationpb"
 
 	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 )
 
 // TrackingQuality mirrors GetTrackingQualityReportResponse with snake_case JSON
@@ -42,6 +44,15 @@ type RecentOrder struct {
 	Total    int64  `json:"total"`
 	PaidAt   string `json:"paid_at"`
 }
+
+func word[E enumtext.Enum](e E) string {
+	if text := enumtext.Of(e); text != "" {
+		return text
+	}
+	return unspecifiedWord
+}
+
+const unspecifiedWord = "unspecified"
 
 // fillOrders copies the analytics service's admin RPC results into resp, forwarding the
 // caller's principal (analytics enforces `admin` again). On any failure the
@@ -113,13 +124,16 @@ func (h *CockpitHandler) fillTrackingQuality(ctx context.Context, header http.He
 		return
 	}
 	tq := &TrackingQuality{
-		Status:            rep.GetStatus(),
-		Reasons:           append([]string{}, rep.GetReasons()...),
+		Status:            strings.ToUpper(word(rep.GetHealth())),
+		Reasons:           make([]string, 0, len(rep.GetIssues())),
 		LagP50Seconds:     rep.GetLagP50Seconds(),
 		LagP95Seconds:     rep.GetLagP95Seconds(),
 		DecodeFailures:    rep.GetDecodeFailures(),
 		DuplicatesSkipped: rep.GetDuplicatesSkipped(),
 		Types:             make([]TrackingTypeQuality, 0, len(rep.GetTypes())),
+	}
+	for _, issue := range rep.GetIssues() {
+		tq.Reasons = append(tq.Reasons, word(issue))
 	}
 	if ts := rep.GetLastIngestedAt(); ts != nil {
 		v := ts.AsTime().UTC().Format(time.RFC3339)
@@ -127,7 +141,7 @@ func (h *CockpitHandler) fillTrackingQuality(ctx context.Context, header http.He
 	}
 	for _, t := range rep.GetTypes() {
 		tq.Types = append(tq.Types, TrackingTypeQuality{
-			EventType:           t.GetEventType(),
+			EventType:           word(t.GetTrackedType()),
 			Events:              t.GetEvents(),
 			Visitors:            t.GetVisitors(),
 			MissingListingRatio: t.GetMissingListingRatio(),

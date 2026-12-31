@@ -1,5 +1,6 @@
 "use client";
 
+import { labelOf } from "@fe-platform/contract/views/labels";
 import { useState } from "react";
 
 import type { ShopSaleStatus } from "@fe-platform/contract/views/shops";
@@ -51,10 +52,10 @@ export function ShopStatusCard({
               <div className="flex items-center gap-2 text-sm">
                 <span>Trạng thái cửa hàng:</span>
                 <Tag color={shown.status === "active" ? "success" : "warning"}>
-                  {shown.status === "active" ? "Đang hoạt động" : "Đã tạm đóng"}
+                  {labelOf("shopStatus", shown.status)}
                 </Tag>
               </div>
-              {shown.status === "active" ? (
+              {shown.status === "active" && (
                 <Button
                   variant="outline"
                   onClick={() => setConfirming(true)}
@@ -62,7 +63,8 @@ export function ShopStatusCard({
                 >
                   Tạm đóng cửa hàng
                 </Button>
-              ) : (
+              )}
+              {shown.status === "closed" && (
                 <Button
                   onClick={() => change(reopenShopAction)}
                   isLoading={pending}

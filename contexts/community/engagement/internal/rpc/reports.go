@@ -91,27 +91,11 @@ func (h *Handler) ResolveReport(
 }
 
 func toDomainReportStatus(s engagementv1.ReportStatus) store.ReportStatus {
-	switch s {
-	case engagementv1.ReportStatus_REPORT_STATUS_OPEN:
-		return store.ReportStatusOpen
-	case engagementv1.ReportStatus_REPORT_STATUS_ACTIONED:
-		return store.ReportStatusActioned
-	case engagementv1.ReportStatus_REPORT_STATUS_DISMISSED:
-		return store.ReportStatusDismissed
-	}
-	return ""
+	return store.ReportStatus(storedStatus(s))
 }
 
 func toWireReportStatus(s store.ReportStatus) engagementv1.ReportStatus {
-	switch s {
-	case store.ReportStatusOpen:
-		return engagementv1.ReportStatus_REPORT_STATUS_OPEN
-	case store.ReportStatusActioned:
-		return engagementv1.ReportStatus_REPORT_STATUS_ACTIONED
-	case store.ReportStatusDismissed:
-		return engagementv1.ReportStatus_REPORT_STATUS_DISMISSED
-	}
-	return engagementv1.ReportStatus_REPORT_STATUS_UNSPECIFIED
+	return wireStatus[engagementv1.ReportStatus](string(s))
 }
 
 func toWireReport(r store.Report) *engagementv1.Report {

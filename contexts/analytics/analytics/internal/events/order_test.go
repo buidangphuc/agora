@@ -69,7 +69,7 @@ func TestOrderFactsFromEnvelope(t *testing.T) {
 	assert.Equal(t, int32(2), records[0].Quantity)
 	assert.Equal(t, int64(150000), records[0].UnitPrice)
 	assert.Equal(t, "VND", records[0].Currency)
-	assert.Equal(t, "PAID", records[0].Status)
+	assert.Equal(t, "PAID", string(records[0].Status))
 	assert.Equal(t, "buyer-7", records[0].BuyerID)
 	assert.Equal(t, "buyer-7", records[1].BuyerID, "every line of an order carries the buyer")
 

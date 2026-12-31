@@ -7,14 +7,7 @@ import {
   kycDocumentTypeText,
   kycRejectReasonText,
 } from "@fe-platform/contract/views/kyc";
-
-import type { KycStatus } from "./domain/kycParams";
-
-const STATUS_LABELS: Record<KycStatus, string> = {
-  PENDING: "Chờ duyệt",
-  VERIFIED: "Đã xác minh",
-  REJECTED: "Đã từ chối",
-};
+import { labelOf } from "@fe-platform/contract/views/labels";
 
 export function KycDocumentTypeText({ type }: { type: KycDocumentType }) {
   return <>{kycDocumentTypeText(type)}</>;
@@ -23,7 +16,7 @@ export function KycDocumentTypeText({ type }: { type: KycDocumentType }) {
 export function KycStatusText({ item }: { item: KycSubmissionView }) {
   return (
     <span className="text-sm">
-      {STATUS_LABELS[item.status]}
+      {labelOf("verificationStatus", item.status)}
       {item.rejectReason !== KycRejectReason.UNSPECIFIED ? (
         <span className="block text-text-secondary">
           {kycRejectReasonText(item.rejectReason)}

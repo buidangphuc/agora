@@ -31,7 +31,7 @@ function requestWith(cookies: Record<string, string>) {
   return new NextRequest("http://localhost/x", { headers: { cookie } });
 }
 
-function appMiddleware(app: "buyer" | "seller" | "admin") {
+function appMiddleware(app: "buyer" | "seller" | "admin" | "shipping") {
   return createSessionMiddleware(SESSION_PRESETS[app], {
     refresh: (rt) => identity.refresh(rt),
   });
@@ -46,8 +46,8 @@ beforeEach(() => {
 });
 
 describe("(a) apps on one host never overwrite each other's cookies", () => {
-  it("keeps six distinct cookies when all three apps sign in on localhost", async () => {
-    const apps = ["buyer", "seller", "admin"] as const;
+  it("keeps eight distinct cookies when all four apps sign in on localhost", async () => {
+    const apps = ["buyer", "seller", "admin", "shipping"] as const;
     const host = new Map<string, string>();
     for (const app of apps) {
       const cfg = SESSION_PRESETS[app];
@@ -59,10 +59,11 @@ describe("(a) apps on one host never overwrite each other's cookies", () => {
       for (const [k, v] of jar.store) host.set(k, v);
       jar.store.clear();
     }
-    expect(host.size).toBe(6);
+    expect(host.size).toBe(8);
     expect(host.get("session")).toBe("access-buyer");
     expect(host.get("seller_session")).toBe("access-seller");
     expect(host.get("admin_session")).toBe("access-admin");
+    expect(host.get("shipping_session")).toBe("access-shipping");
   });
 });
 
@@ -129,7 +130,7 @@ describe("(c) a buyer is turned away by the seller app", () => {
 
 describe("(e) signing out of one app leaves the others signed in", () => {
   it("clears only the seller cookies", async () => {
-    for (const app of ["buyer", "seller", "admin"] as const) {
+    for (const app of ["buyer", "seller", "admin", "shipping"] as const) {
       const c = SESSION_PRESETS[app].cookies;
       jar.store.set(c.access, "a");
       jar.store.set(c.refresh, "r");
@@ -143,5 +144,7 @@ describe("(e) signing out of one app leaves the others signed in", () => {
     expect(jar.store.has("agora_refresh")).toBe(true);
     expect(jar.store.has("admin_session")).toBe(true);
     expect(jar.store.has("admin_refresh")).toBe(true);
+    expect(jar.store.has("shipping_session")).toBe(true);
+    expect(jar.store.has("shipping_refresh")).toBe(true);
   });
 });

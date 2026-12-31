@@ -1,6 +1,6 @@
 env:
-  TRUSTED_PROXIES: "buyer,seller,admin"
-  CORS_ORIGINS: https://staging.localtest.me,https://seller.staging.localtest.me,https://admin.staging.localtest.me
+  TRUSTED_PROXIES: "buyer,seller,admin,shipping"
+  CORS_ORIGINS: https://staging.localtest.me,https://seller.staging.localtest.me,https://admin.staging.localtest.me,https://shipping.staging.localtest.me
   RATE_LIMIT_RPS: "1000"
   RATE_LIMIT_BURST: "2000"
   TRACK_RATE_LIMIT_RPS: "1000"
