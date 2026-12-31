@@ -86,4 +86,4 @@ SERVICE principal with scope `order.internal.read` and SHALL NOT be routed at th
 #### Scenario: COD claims: A fresh settlement keeps the seller
 - **WHEN** the cash of a decided return is in SELLER_OWES, SELLER_SAYS_PAID and SELLER_OWES_RULED, each for 30 days
 - **THEN** `open_returns` of the seller is 1 each time, and the buyer reads 0
-- **VERIFIED BY**: `contexts/ordering/order/internal/store/user_erasure_test.go` `TestOpenCashIsAnObligationOfTheSeller`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/cod_claims_test.go` `TestOpenCashIsAnObligationOfTheSeller`

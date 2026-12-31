@@ -8588,7 +8588,7 @@ features:
     entry_route: "/seller/wallet"
     services: [payment, order, promotion]
     acceptance:
-      - "When a cash-on-delivery order with 10000 xu is completed and a return of 50000 is settled outside the system"
+      - "When a cash-on-delivery order with 10000 xu is completed and a return of 50000 is refunded and the shop reports the cash"
       - "Then the seller first has 10000 and then less by the xu of the return, and the buyer has these xu back without a word of the seller"
     tags: [cod-platform-share]
     status: automated

@@ -60,6 +60,34 @@ func TestDecideReturnIsOneCallForBothWaysOfPaying(t *testing.T) {
 
 }
 
+func TestADecisionOutOfOrderIsRefused(t *testing.T) {
+	e := newEndingsEnv(t, &fakeAudit{})
+	pending := e.returnIn(t, true)
+	rejected := e.returnIn(t, true)
+	if err := e.decide(rmaSeller(), rejected, reject); err != nil {
+		t.Fatal(err)
+	}
+	decided := e.returnIn(t, true)
+	for _, d := range []orderv1.ReturnDecision{approve, refundNow} {
+		if err := e.decide(rmaSeller(), decided, d); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rows := e.refundRows(t.Context())
+	for id, d := range map[string]orderv1.ReturnDecision{pending: refundNow, rejected: refundNow, decided: approve} {
+		before := e.read(t, rmaSeller(), id).GetStatus()
+		wantRefusal(t, e.decide(rmaSeller(), id, d), codes.FailedPrecondition,
+			"invalid return status transition", "RETURN_STATUS_NOT_ALLOWED")
+		if got := e.read(t, rmaSeller(), id).GetStatus(); got != before {
+			t.Fatalf("return = %v, want %v unchanged", got, before)
+		}
+	}
+	wantCode(t, e.decide(rmaSeller(), pending, orderv1.ReturnDecision_RETURN_DECISION_UNSPECIFIED), codes.InvalidArgument)
+	if n := e.refundRows(t.Context()); n != rows {
+		t.Fatalf("ReturnRefunded rows = %d, want %d", n, rows)
+	}
+}
+
 func TestOnlyTheSellerAndStaffDecideAReturn(t *testing.T) {
 	ctx := context.Background()
 	audit := &fakeAudit{}

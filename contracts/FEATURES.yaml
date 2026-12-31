@@ -15048,7 +15048,7 @@ features:
     services: [order]
     acceptance:
       - "When the descriptor test reads `ReturnStatus` and `OrderReturn`"
-      - "Then `RETURN_STATUS_SETTLED_OUTSIDE` is 5, `auto_refund_at` is field 11 of type Timestamp, and every earlier value and field is unchanged"
+      - "Then `RETURN_STATUS_REFUND_DECIDED` is 6, the numbers 4 and 5 are reserved, `auto_refund_at` is field 11 of type Timestamp, and every earlier value and field is unchanged"
     tags: [order, unit]
     status: not-testable
     tests:

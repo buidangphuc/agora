@@ -192,6 +192,7 @@ the credited seller exactly as `seller-refund-deduction` requires. This SHALL ho
 - **THEN** within the settle window the payment reads `REFUNDED` with a refunded amount of 500000
 - **AND** it lists exactly one `RETURN` refund and one `ORDER_CANCEL` refund, whose applied amounts sum to 500000
 - **AND** the seller's `REFUND_DEDUCTION` entries for the order sum to -500000
+- **VERIFIED BY**: `contexts/payment/payment/internal/settlement/return_test.go` `TestReturnRefunded_ThenCancelRefundsTheRemainder`
 
 ### Requirement: A return never refunds more than the order and the payment still allow
 

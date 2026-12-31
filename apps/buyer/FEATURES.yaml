@@ -6093,7 +6093,7 @@ features:
     preconditions:
       login: buyer
     acceptance:
-      - "When the return section shows a REFUNDED return and a REJECTED return"
+      - "When the return section shows a REFUND_DECIDED return and a REJECTED return"
       - "Then both use `OrderStatusBadge` with success and danger tones, and `data-testid=\"return-status\"` is kept"
     tags: [buyer]
     status: not-testable
@@ -18735,13 +18735,13 @@ features:
     preconditions:
       login: buyer
     acceptance:
-      - "When the buyer opens the returns tab with an `APPROVED` return whose `auto_refund_at` is 2026-12-26T03:00:00Z and a `SETTLED_OUTSIDE` return"
-      - "Then the first shows the date 26/12/2026 with the time 10:00, the second reads `Đã hoàn tiền ngoài hệ thống`, and neither has a refund control"
+      - "When the buyer opens the returns tab with an `APPROVED` return whose `auto_refund_at` is 2026-12-26T03:00:00Z and a `REFUND_DECIDED` return with owed cash"
+      - "Then the first shows the date 26/12/2026 with the time 10:00, the second reads `Đã chấp nhận hoàn tiền` and names the cash that the seller owes, and neither has a refund control"
     tags: [buyer, unit]
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/features/order/ReturnRequestSection.test.tsx::shows the refund date and the outside refund"
+        - "apps/buyer/src/features/order/ReturnRequestSection.test.tsx::dates the refund online and the latest approval of a cash refund"
     notes: "return-endings (seller-return-refund-ui): VERIFIED BY the tests above; no e2e scenario."
 
   - id: uior.return-endings-a-return-settled-outside-has-its-own-badge
@@ -18754,8 +18754,8 @@ features:
     preconditions:
       login: buyer
     acceptance:
-      - "When `OrderStatusBadge` is rendered for a SETTLED_OUTSIDE return in the buyer app and in the seller app"
-      - "Then it shows the success tone with the text `Đã hoàn tiền ngoài hệ thống`, not the neutral tag of an unknown status"
+      - "When `OrderStatusBadge` is rendered for a REFUND_DECIDED return in the buyer app and in the seller app"
+      - "Then it shows the success tone with the text `Đã chấp nhận hoàn tiền`, not the neutral tag of an unknown status"
     tags: [buyer, unit]
     status: not-testable
     tests:
@@ -18772,8 +18772,8 @@ features:
     entry_route: /account/orders
     services: [buyer]
     acceptance:
-      - "When the buyer opens the returns tab with an escalable SETTLED_OUTSIDE, APPROVED or REJECTED return"
-      - "Then the button reads \"Chưa nhận được tiền\" for the first two and \"Khiếu nại lên Agora\" for the third, and the modal does not say that the buyer disagrees with a decision in the first two"
+      - "When the buyer opens the returns tab with an escalable REFUND_DECIDED or REJECTED return"
+      - "Then the button reads \"Chưa nhận được tiền\" for the first and \"Khiếu nại lên Agora\" for the second, and the modal does not say that the buyer disagrees with a decision in the first"
     tags: [cod-refund-claims]
     status: not-testable
     tests:
@@ -19203,7 +19203,7 @@ features:
     entry_route: "/account/orders/[id]"
     services: [buyer]
     acceptance:
-      - "When the buyer opens a valued return with 20000 xu and one that is not valued yet, and the seller settles the first"
+      - "When the buyer opens a decided return with 20000 xu and one that is not decided yet, and the seller reports the cash of the first as paid"
       - "Then the first says that 20000 xu are back, the second does not, and the notification names 20000 xu"
     tags: [cod-platform-share]
     status: not-testable

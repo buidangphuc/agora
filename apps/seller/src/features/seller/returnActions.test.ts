@@ -108,4 +108,20 @@ describe("seller return actions", () => {
     expect(res).toEqual({ ok: false, error: GENERIC });
     expect(revalidatePath).toHaveBeenCalledWith("/seller/orders/o1");
   });
+
+  it.each([
+    [
+      "RETURN_STATUS_NOT_ALLOWED",
+      "Yêu cầu trả hàng đã đổi trạng thái, không thể thực hiện thao tác này.",
+    ],
+    [
+      "ORDER_STATUS_NOT_ALLOWED",
+      "Trạng thái hiện tại của đơn hàng không cho phép thao tác này.",
+    ],
+  ])("a return refused with %s shows its own text", async (reason, error) => {
+    vi.mocked(decideReturn).mockRejectedValue(
+      refusal(reason, Code.FailedPrecondition),
+    );
+    expect(await refundReturnAction("r1", "o1")).toEqual({ ok: false, error });
+  });
 });

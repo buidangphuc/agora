@@ -1981,7 +1981,7 @@ features:
       - And the seller approves the return "R1"
       - When the seller opens the returns tab of the order
       - And the seller clicks "Hoàn tiền" on the return "R1" and confirms
-      - Then the return "R1" reads "Đã hoàn tiền" and offers the actions ""
+      - Then the return "R1" reads "Đã chấp nhận hoàn tiền" and offers the actions ""
       - And within the settle window the payment read by "b1" is PARTIALLY_REFUNDED with 200000 refunded
     tags: [seller]
     status: automated
@@ -2009,7 +2009,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/ordering/order/internal/rpc/return_refund_test.go::TestUpdateReturnStatusRejectedStaysTerminal"
+        - "contexts/ordering/order/internal/rpc/return_refund_test.go::TestDecideReturnRejectedStaysTerminal"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.srru-a-cod-return-shows-that-its-refund-is-handled-outside-the-sy
@@ -2022,21 +2022,14 @@ features:
     preconditions:
       login: seller
     acceptance:
-      - Given a seller with a listing whose order pays 500000
-      - And "b1" has a cash-on-delivery order of the listing that the seller handed over without an online payment
-      - And "b1" requests the return "R1" of 200000
-      - And the seller approves the return "R1"
-      - When the seller opens the returns tab of the order
-      - Then the return "R1" reads "Đã duyệt" and offers the actions "Đã hoàn tiền ngoài hệ thống, Từ chối"
-      - When the seller clicks "Đã hoàn tiền ngoài hệ thống" on the return "R1" and confirms
-      - Then the return "R1" reads "Đã hoàn tiền ngoài hệ thống" and offers the actions ""
+      - "When the seller opens the returns tab of a cash-on-delivery order, never paid online, whose return is `APPROVED`, clicks `Hoàn tiền` and confirms"
+      - "Then the confirmation names the cash and not the xu, the return reads `Đã chấp nhận hoàn tiền`, and `Đã trả` is offered"
     tags: [seller]
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/app/seller/orders/[id]/page.test.tsx::shows an approved COD return as handled outside the system, without a refund button"
-        - "apps/seller/src/features/seller/SellerReturns.test.tsx::closes an approved COD return as refunded outside the system"
-        - "apps/seller/src/features/seller/returnActions.test.ts::calls updateReturnStatus only, then revalidates"
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::refunds a cash return after a confirmation that names the cash"
+        - "apps/seller/src/features/seller/returnActions.test.ts::calls decideReturn only, then revalidates"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.srru-refunding-a-return-that-is-no-longer-approved-shows-the-erro
@@ -2078,19 +2071,9 @@ features:
     preconditions:
       login: seller
     acceptance:
-      - Given a seller with a listing whose order pays 500000
-      - And "b1" has paid an order of the listing and the seller is credited
-      - And "b1" requests the return "R1" of 200000
-      - And the seller approves the return "R1"
-      - And the seller opens the returns tab of the order
-      - When payment is stopped
-      - And the seller clicks "Hoàn tiền" on the return "R1" and confirms
-      - Then the return "R1" reads "Đã hoàn tiền" and offers the actions ""
-      - And the return "R1" shows the refund state "Đang xử lý hoàn tiền"
-      - And the payment summary says the payment could not be loaded
-      - When payment is started again
-      - And the page is reloaded until the return "R1" shows the refund state "Đã hoàn 200.000₫"
-      - Then the payment summary reads "200.000₫" refunded of "500.000₫"
+      - "When `payment` is stopped and the seller refunds an approved return of 200000 on a credited paid order of"
+      - "Then the return reads `Đã chấp nhận hoàn tiền` and `Đang xử lý hoàn tiền`, and the payment summary says the payment could"
+      - "And after `payment` is started again and the page is reloaded within the settle window, the return reads"
     tags: [seller]
     status: not-testable
     tests:
@@ -2145,10 +2128,10 @@ features:
       - And "b1" has paid an order of the listing and the seller is credited
       - And "b1" requests the return "R1" of 200000
       - And the seller approves the return "R1"
-      - And the seller moves the return "R1" to REFUNDED
+      - And the seller decides the refund of the return "R1"
       - When "b1" opens the returns tab of the order
       - And the page is reloaded
-      - Then the return "R1" reads "Đã hoàn tiền" on the buyer's page
+      - Then the return "R1" reads "Đã chấp nhận hoàn tiền" on the buyer's page
       - And the buyer's page has no "Hoàn tiền" button
     tags: [seller]
     status: automated
@@ -7501,7 +7484,7 @@ features:
     entry_route: /
     services: [seller]
     acceptance:
-      - "When a return change is refused with `RETURN_STATUS_NOT_ALLOWED` or `ORDER_NOT_PAID_ONLINE`"
+      - "When a return change is refused with `RETURN_STATUS_NOT_ALLOWED` or `ORDER_STATUS_NOT_ALLOWED`"
       - "Then the seller action returns the fixed Vietnamese text of that reason"
     tags: [frontend-quality, unit]
     status: not-testable

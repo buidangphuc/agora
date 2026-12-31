@@ -49,7 +49,7 @@ page SHALL show the error and the return's status as the gateway reports it.
 
 - **WHEN** the seller opens the returns tab of a cash-on-delivery order, never paid online, whose return is `APPROVED`, clicks `Hoàn tiền` and confirms
 - **THEN** the confirmation names the cash and not the xu, the return reads `Đã chấp nhận hoàn tiền`, and `Đã trả` is offered
-- **VERIFIED BY**: `apps/seller/src/features/seller/SellerReturns.test.tsx` `refunds an approved cash return with the same button`, `apps/seller/src/features/seller/returnActions.test.ts` `calls decideReturn only, then revalidates`
+- **VERIFIED BY**: `apps/seller/src/features/seller/SellerReturns.test.tsx` `refunds a cash return after a confirmation that names the cash`, `apps/seller/src/features/seller/returnActions.test.ts` `calls decideReturn only, then revalidates`
 
 #### Scenario: Refunding a return that is no longer approved shows the error
 
@@ -114,4 +114,4 @@ refund helper SHALL be removed.
 
 - **WHEN** the buyer opens the returns tab with an `APPROVED` return whose `auto_refund_at` is 2026-12-26T03:00:00Z and a `REFUND_DECIDED` return with owed cash
 - **THEN** the first shows the date 26/12/2026 with the time 10:00, the second reads `Đã chấp nhận hoàn tiền` and names the cash that the seller owes, and neither has a refund control
-- **VERIFIED BY**: `apps/buyer/src/features/order/ReturnRequestSection.test.tsx` `shows the refund date and the owed cash`
+- **VERIFIED BY**: `apps/buyer/src/features/order/ReturnRequestSection.test.tsx` `dates the refund online and the latest approval of a cash refund`

@@ -7611,7 +7611,7 @@ features:
     preconditions:
       login: admin
     acceptance:
-      - "A paid order offers the refund and a cash order the settlement outside the system"
+      - "A paid order and a cash order both offer to reject and to refund"
     tags: [order-team-rights]
     status: not-testable
     tests:
