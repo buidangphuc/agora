@@ -193,3 +193,25 @@ func TestAnUnseenDirectRefundOfShippingLeavesItsVoucherToTheNextRefund(t *testin
 		})
 	}
 }
+
+func TestAGoodwillRefundIsNotCountedAsOneThatOrderHadNotSeen(t *testing.T) {
+	for name, creditFirst := range map[string]bool{"credit first": true, "undos first": false} {
+		t.Run(name, func(t *testing.T) {
+			eachCommissionBackend(t, func(t *testing.T, s stores, _ *pgxpool.Pool) {
+				tx, credit := workedPayment(t, s, creditFirst)
+				later := undoReturnRequest(tx.ID, "rpc:g1", 132000, 182000, 150000, 18891, false)
+				later.Source, later.SourceID = store.RefundSourceSellerOrAdmin, "g1"
+				apply(t, s, later)
+				apply(t, s, undoReturnRequest(tx.ID, "return:r1", 50000, 50000, 50000, 6297, false))
+				if !creditFirst {
+					credit()
+				}
+				totals := totalsByType(t, s, "seller")
+				commission, voucher := totals[store.LedgerTypeCommissionReversal], -totals[store.LedgerTypePlatformVoucherClawback]
+				if commission != 8444 || voucher != 18891 {
+					t.Fatalf("commission %d and voucher %d back, want 8444 and 18891", commission, voucher)
+				}
+			})
+		})
+	}
+}
