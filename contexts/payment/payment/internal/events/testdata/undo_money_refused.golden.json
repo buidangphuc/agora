@@ -1,0 +1,15 @@
+{
+  "envelope": {
+    "eventId": "event-refused",
+    "type": "platform.payment.v1.UndoMoneyChanged",
+    "occurredAt": "2026-12-01T09:30:00Z"
+  },
+  "payload": {
+    "undoId": "return:r2",
+    "orderId": "order-2",
+    "version": 1,
+    "bookingState": "UNDO_BOOKING_STATE_REFUSED",
+    "code": "UNDO_REFUSAL_ABOVE_PAYMENT",
+    "changedAt": "2026-12-01T09:30:00Z"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "envelope": {
+    "eventId": "event-cash",
+    "type": "platform.payment.v1.UndoMoneyChanged",
+    "occurredAt": "2026-12-01T09:30:00Z"
+  },
+  "payload": {
+    "undoId": "rpc:g3",
+    "orderId": "order-3",
+    "version": 2,
+    "bookingState": "UNDO_BOOKING_STATE_BOOKED",
+    "sellerNet": "75290",
+    "cashDone": true,
+    "changedAt": "2026-12-01T09:30:00Z"
+  }
+}
