@@ -1,3 +1,4 @@
+import { Code, ConnectError } from "@connectrpc/connect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FakeJar, notFound, redirect, token } from "@/test/next";
@@ -26,6 +27,8 @@ vi.mock("@fe-platform/gateway-server", () => ({
   revokeOwnSession,
   sessionIdOf: () => "sid-1",
 }));
+
+import LoginPage from "@/app/login/page";
 
 import { loginAction, logoutAction } from "./actions";
 import { changePasswordAction } from "./changePasswordActions";
@@ -117,5 +120,47 @@ describe("forced password change", () => {
     ).rejects.toThrow("NEXT_REDIRECT:/overview");
     expect(changePassword).toHaveBeenCalledOnce();
     expect(jar.store.has("shipping_session.mcp")).toBe(false);
+  });
+});
+
+describe("forced password change that ends at the sign-in", () => {
+  const input = {
+    oldPassword: "one-time",
+    newPassword: "new-secret-pass",
+    confirmPassword: "new-secret-pass",
+  };
+
+  beforeEach(() => {
+    jar.set("shipping_session", token([]));
+    jar.set("shipping_refresh", "refresh-1");
+    jar.set("shipping_session.mcp", "1");
+  });
+
+  it.each([
+    [
+      "the refresh fails",
+      () => refreshSession.mockRejectedValueOnce(new Error("timeout")),
+    ],
+    [
+      "the refresh gives no token",
+      () => refreshSession.mockResolvedValueOnce({ token: "" }),
+    ],
+    ["there is no refresh cookie", () => jar.delete("shipping_refresh")],
+    [
+      "the session is refused",
+      () =>
+        changePassword.mockRejectedValueOnce(
+          new ConnectError("revoked", Code.Unauthenticated),
+        ),
+    ],
+  ])("shows the form when %s", async (_name, arrange) => {
+    arrange();
+    await expect(changePasswordAction(input)).rejects.toThrow(
+      "NEXT_REDIRECT:/login",
+    );
+    expect([...jar.store.keys()]).toEqual([]);
+    await expect(
+      LoginPage({ searchParams: Promise.resolve({}) }),
+    ).resolves.toBeTruthy();
   });
 });

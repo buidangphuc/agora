@@ -93,6 +93,16 @@ describe("moving parcels", () => {
     expect(moveParcels).not.toHaveBeenCalled();
   });
 
+  it("says that some may have moved when the call runs out of time", async () => {
+    moveParcels.mockRejectedValue(
+      new ConnectError("late", Code.DeadlineExceeded),
+    );
+    await expect(moveParcelsAction([move("CC1")])).resolves.toEqual({
+      ok: false,
+      problem: "partial",
+    });
+  });
+
   it("says that the service is down without claiming more", async () => {
     moveParcels.mockRejectedValue(new ConnectError("down", Code.Unavailable));
     await expect(moveParcelsAction([move("CC1")])).resolves.toEqual({

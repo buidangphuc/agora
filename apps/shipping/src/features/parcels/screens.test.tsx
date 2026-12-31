@@ -230,3 +230,43 @@ describe("incidents", () => {
     expect(screen.getByRole("alert").textContent).toContain(text);
   });
 });
+
+describe("an open move dialog", () => {
+  const detail = (problem?: string) => (
+    <ParcelDetailView
+      parcel={problem ? undefined : failed}
+      events={[]}
+      canEdit
+      problem={problem}
+    />
+  );
+  const incidents = (problem?: string) => (
+    <IncidentsView
+      failed={problem ? [] : [failed]}
+      stuck={[]}
+      lost={[]}
+      canEdit
+      problem={problem}
+    />
+  );
+  const board = (problem?: string) =>
+    list({ rows: problem ? [] : [picked], problem });
+
+  it.each([
+    ["the list", board, ["Chọn CC2"]],
+    ["one parcel", detail, []],
+    ["the incidents", incidents, []],
+  ])("stays on %s when the read fails", async (_name, page, boxes) => {
+    const user = userEvent.setup();
+    const view = render(page());
+    for (const name of boxes) {
+      await user.click(screen.getByRole("checkbox", { name }));
+    }
+    const move = boxes.length ? "Đang trung chuyển" : "Giao lại";
+    await user.click(screen.getByRole("button", { name: new RegExp(move) }));
+    view.rerender(page("unavailable"));
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(view.container.textContent).toContain("Không tải được dữ liệu");
+  });
+});
