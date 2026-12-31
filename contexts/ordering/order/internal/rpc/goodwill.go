@@ -22,7 +22,7 @@ const (
 	maxGoodwillNoteChars = 200
 )
 
-var errBearerNotAvailable = errors.New("Agora cannot bear a refund yet")
+var errBearerNotAvailable = errors.New("a refund cannot be borne by Agora yet")
 
 func validRefundID(id string) bool {
 	if len(id) == 0 || len(id) > maxRefundIDBytes {
