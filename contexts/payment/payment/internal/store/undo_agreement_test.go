@@ -8,7 +8,6 @@ import (
 	"math/rand/v2"
 	"slices"
 	"testing"
-	"time"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	"github.com/buidangphuc/agora/packages/go/pkg/undocalc"

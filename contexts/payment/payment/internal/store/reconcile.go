@@ -8,7 +8,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/undocalc"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/books"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
 // ReconcileBooks reads the books of payment for the nightly comparison.
@@ -20,19 +21,15 @@ func NewReconcileBooks(pool *pgxpool.Pool) *ReconcileBooks {
 	return &ReconcileBooks{pool: pool}
 }
 
-// SettledPayment is a paid payment with what the seller was credited for it.
+// SettledPayment is a paid payment with what was refunded of it.
 type SettledPayment struct {
-	ID            string
-	OrderID       string
-	Amount        int64
-	XuAmount      int64
-	Refunded      int64
-	RefundedXu    int64
-	FullyRefunded bool
-	Credit        int64
-	CreditSeller  string
-	Commission    int64
-	RateBps       int32
+	ID         string
+	OrderID    string
+	Amount     int64
+	XuAmount   int64
+	Refunded   int64
+	RefundedXu int64
+	Status     PaymentStatus
 }
 
 // SettledPosition is a settled payment in the order of its last update.
@@ -49,8 +46,73 @@ type BookError struct {
 	Theirs string
 }
 
-func collect[T any](ctx context.Context, pool *pgxpool.Pool, what, sql string, args ...any) ([]T, error) {
-	rows, err := pool.Query(ctx, sql, args...)
+// CashSale is the cod_sales row of an order that was not paid online.
+type CashSale struct {
+	OrderID  string
+	SellerID string
+	Cash     int64
+	Xu       int64
+	Voucher  int64
+}
+
+const (
+	UndoBooked = "booked"
+
+	TransferStateNone          = ""
+	TransferStateNothingToSend = "nothing_to_send"
+	TransferStateNotCollected  = "not_collected"
+	TransferStateOnTheWay      = "on_the_way"
+	TransferStatePaid          = "paid"
+	TransferStateStuck         = "stuck"
+	TransferStatePaidByHand    = "paid_by_hand"
+)
+
+var (
+	undoKindWords = map[string]orderv1.UndoKind{
+		"cancel": orderv1.UndoKind_UNDO_KIND_CANCEL, "return": orderv1.UndoKind_UNDO_KIND_RETURN,
+		"goodwill": orderv1.UndoKind_UNDO_KIND_GOODWILL,
+	}
+	undoChannelWords = map[string]orderv1.UndoChannel{
+		"provider": orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER, "seller_cash": orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH,
+		"none": orderv1.UndoChannel_UNDO_CHANNEL_NONE,
+	}
+	undoBearerWords = map[string]orderv1.UndoBearer{
+		"seller": orderv1.UndoBearer_UNDO_BEARER_SELLER, "agora": orderv1.UndoBearer_UNDO_BEARER_AGORA,
+	}
+)
+
+// ReconciledTransfer is the provider refund of an undo.
+type ReconciledTransfer struct {
+	Amount int64
+	State  string
+}
+
+// ReconciledUndo is a row of payment_undos with its transfer.
+type ReconciledUndo struct {
+	books.Undo
+	Seq           int32
+	State         string
+	Code          string
+	PaymentID     string
+	TransferState string
+	LateMoney     int64
+	Version       int32
+	Transfer      *ReconciledTransfer
+}
+
+// OrderBooks is what payment has booked for a set of orders, by order id.
+type OrderBooks struct {
+	Payments  map[string]SettledPayment
+	CashSales map[string]CashSale
+	Undos     map[string][]ReconciledUndo
+	Batches   map[string][]books.Batch
+	Released  map[string]bool
+}
+
+var settledStatuses = []int32{int32(PaymentStatusPaid), int32(PaymentStatusRefunded), int32(PaymentStatusPartiallyRefunded)}
+
+func collect[T any](ctx context.Context, q DBTX, what, sql string, args ...any) ([]T, error) {
+	rows, err := q.Query(ctx, sql, args...)
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", what, err)
 	}
@@ -61,31 +123,68 @@ func collect[T any](ctx context.Context, pool *pgxpool.Pool, what, sql string, a
 	return out, nil
 }
 
+func (b *ReconcileBooks) atOneMoment(ctx context.Context, read func(pgx.Tx) error) error {
+	tx, err := b.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+	if err != nil {
+		return fmt.Errorf("begin the read of the books: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	return read(tx)
+}
+
 // SettledUpdated returns the settled payments updated in [from, to) after the
 // given one.
 func (b *ReconcileBooks) SettledUpdated(ctx context.Context, from, to time.Time, after SettledPosition, limit int) ([]SettledPosition, error) {
 	return collect[SettledPosition](ctx, b.pool, "settled payments", `SELECT id, order_id, updated_at FROM payment_transactions
-		WHERE status IN (2, 4, 5) AND updated_at >= $1 AND updated_at < $2 AND (updated_at, order_id, id) > ($3, $4, $5)
-		ORDER BY updated_at, order_id, id LIMIT $6`, from, to, after.UpdatedAt, after.OrderID, after.PaymentID, limit)
+		WHERE status = ANY($1) AND updated_at >= $2 AND updated_at < $3 AND (updated_at, order_id, id) > ($4, $5, $6)
+		ORDER BY updated_at, order_id, id LIMIT $7`, settledStatuses, from, to, after.UpdatedAt, after.OrderID, after.PaymentID, limit)
 }
 
-// OrdersOfPayments returns the order ids of the named payments.
-func (b *ReconcileBooks) OrdersOfPayments(ctx context.Context, paymentIDs []string) ([]string, error) {
-	rows, err := b.pool.Query(ctx, `SELECT order_id FROM payment_transactions WHERE id = ANY($1)`, paymentIDs)
+// UndoneOrders returns the ids, after the given one, of the orders with an undo updated in [from, to).
+func (b *ReconcileBooks) UndoneOrders(ctx context.Context, from, to time.Time, after string, limit int) ([]string, error) {
+	rows, err := b.pool.Query(ctx, `SELECT DISTINCT order_id FROM payment_undos
+		WHERE updated_at >= $1 AND updated_at < $2 AND order_id > $3 ORDER BY order_id LIMIT $4`, from, to, after, limit)
 	if err != nil {
-		return nil, fmt.Errorf("read orders of payments: %w", err)
+		return nil, fmt.Errorf("read undone orders: %w", err)
 	}
-	return pgx.CollectRows(rows, pgx.RowTo[string])
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("read undone orders: %w", err)
+	}
+	return ids, nil
 }
 
-// SettledPayments returns the settled payments of the named orders by order id.
-func (b *ReconcileBooks) SettledPayments(ctx context.Context, orderIDs []string) (map[string]SettledPayment, error) {
-	list, err := collect[SettledPayment](ctx, b.pool, "settled payments", `SELECT t.id, t.order_id, t.amount, t.xu_amount, t.refunded_amount, t.refunded_xu, t.status = 4,
-			COALESCE(c.amount, 0), COALESCE(c.seller_id, ''), COALESCE(-m.amount, 0), COALESCE(m.commission_rate_bps, 0)
-		FROM payment_transactions t
-		LEFT JOIN wallet_ledger c ON c.type = 'ORDER_SETTLEMENT' AND c.reference_id = t.id
-		LEFT JOIN wallet_ledger m ON m.type = 'COMMISSION' AND m.reference_id = t.id
-		WHERE t.order_id = ANY($1) AND t.status IN (2, 4, 5)`, orderIDs)
+// OfOrders reads the books of the named orders as they are at one moment.
+func (b *ReconcileBooks) OfOrders(ctx context.Context, orderIDs []string) (OrderBooks, error) {
+	var out OrderBooks
+	err := b.atOneMoment(ctx, func(tx pgx.Tx) error {
+		var err error
+		if out.Payments, err = settledPaymentsOf(ctx, tx, orderIDs); err != nil {
+			return err
+		}
+		if out.CashSales, err = cashSalesOf(ctx, tx, orderIDs); err != nil {
+			return err
+		}
+		if out.Undos, err = undosOf(ctx, tx, orderIDs); err != nil {
+			return err
+		}
+		batches, err := batchesWhere(ctx, tx, `b.order_id = ANY($1)`, orderIDs)
+		if err != nil {
+			return err
+		}
+		out.Batches = map[string][]books.Batch{}
+		for _, batch := range batches {
+			out.Batches[batch.OrderID] = append(out.Batches[batch.OrderID], batch)
+		}
+		out.Released, err = releasedOf(ctx, tx, orderIDs)
+		return err
+	})
+	return out, err
+}
+
+func settledPaymentsOf(ctx context.Context, q DBTX, orderIDs []string) (map[string]SettledPayment, error) {
+	list, err := collect[SettledPayment](ctx, q, "settled payments", `SELECT id, order_id, amount, xu_amount, refunded_amount, refunded_xu, status
+		FROM payment_transactions WHERE order_id = ANY($1) AND status = ANY($2)`, orderIDs, settledStatuses)
 	if err != nil {
 		return nil, err
 	}
@@ -96,169 +195,9 @@ func (b *ReconcileBooks) SettledPayments(ctx context.Context, orderIDs []string)
 	return out, nil
 }
 
-// StoredRefunds returns which of the refund keys have a row.
-func (b *ReconcileBooks) StoredRefunds(ctx context.Context, keys []string) (map[string]bool, error) {
-	rows, err := b.pool.Query(ctx, `SELECT id FROM payment_refunds WHERE id = ANY($1)`, keys)
-	if err != nil {
-		return nil, fmt.Errorf("read refund keys: %w", err)
-	}
-	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
-	if err != nil {
-		return nil, fmt.Errorf("read refund keys: %w", err)
-	}
-	out := make(map[string]bool, len(ids))
-	for _, id := range ids {
-		out[id] = true
-	}
-	return out, nil
-}
-
-// RefundedPayment is a payment with refunds and the sums of what was booked for them.
-type RefundedPayment struct {
-	ID         string
-	Amount     int64
-	XuAmount   int64
-	Refunded   int64
-	RefundedXu int64
-	Status     PaymentStatus
-	Credited   bool
-	Credit     int64
-	Commission int64
-
-	RefundSum     int64
-	RefundXuSum   int64
-	CommissionSum int64
-	VoucherSum    int64
-	// Missing names the refunds without the entries of their money and xu.
-	Missing string
-}
-
-// RefundErrors checks the refunds of the payments updated in [from, to) and of
-// the named ones: their sums, their split and the entries of the seller.
-func (b *ReconcileBooks) RefundErrors(ctx context.Context, from, to time.Time, paymentIDs []string) ([]BookError, error) {
-	tx, err := b.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
-	if err != nil {
-		return nil, fmt.Errorf("begin refund bookings read: %w", err)
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-	rows, err := tx.Query(ctx, `SELECT t.id, t.amount, t.xu_amount, t.refunded_amount, t.refunded_xu, t.status,
-			c.id IS NOT NULL, COALESCE(c.amount, 0), COALESCE(-m.amount, 0),
-			COALESCE(SUM(f.amount), 0)::BIGINT, COALESCE(SUM(f.xu_amount), 0)::BIGINT,
-			COALESCE(SUM(r.amount), 0)::BIGINT, COALESCE(-SUM(v.amount), 0)::BIGINT,
-			COALESCE(STRING_AGG(f.id, ', ' ORDER BY f.id) FILTER (WHERE c.id IS NOT NULL
-				AND (COALESCE(d.amount, 0) <> -f.amount OR COALESCE(x.amount, 0) <> -f.xu_amount)), '')
-		FROM payment_transactions t
-		LEFT JOIN payment_refunds f ON f.payment_id = t.id
-		LEFT JOIN wallet_ledger c ON c.type = 'ORDER_SETTLEMENT' AND c.reference_id = t.id
-		LEFT JOIN wallet_ledger m ON m.type = 'COMMISSION' AND m.reference_id = t.id
-		LEFT JOIN wallet_ledger d ON d.type = 'REFUND_DEDUCTION' AND d.reference_id = f.id
-		LEFT JOIN wallet_ledger x ON x.type = 'XU_CLAWBACK' AND x.reference_id = f.id
-		LEFT JOIN wallet_ledger r ON r.type = 'COMMISSION_REVERSAL' AND r.reference_id = f.id
-		LEFT JOIN wallet_ledger v ON v.type = 'PLATFORM_VOUCHER_CLAWBACK' AND v.reference_id = f.id
-		WHERE ((t.updated_at >= $1 AND t.updated_at < $2) OR t.id = ANY($3))
-			AND (f.id IS NOT NULL OR t.refunded_amount + t.refunded_xu > 0 OR t.status = 4)
-		GROUP BY t.id, c.id, c.amount, m.amount`, from, to, paymentIDs)
-	if err != nil {
-		return nil, fmt.Errorf("read refund bookings: %w", err)
-	}
-	payments, err := pgx.CollectRows(rows, pgx.RowToStructByPos[RefundedPayment])
-	if err != nil {
-		return nil, fmt.Errorf("read refund bookings: %w", err)
-	}
-	refunds, err := refundsOf(ctx, tx, payments)
-	if err != nil {
-		return nil, err
-	}
-	var out []BookError
-	for _, p := range payments {
-		commission, voucher := p.expected(refunds[p.ID])
-		if e, wrong := p.check(commission, voucher); wrong {
-			out = append(out, e)
-		}
-	}
-	return out, nil
-}
-
-func refundsOf(ctx context.Context, q DBTX, payments []RefundedPayment) (map[string][]Refund, error) {
-	ids := make([]string, len(payments))
-	for i, p := range payments {
-		ids[i] = p.ID
-	}
-	rows, err := q.Query(ctx, `SELECT `+refundColumns+` FROM payment_refunds
-		WHERE payment_id = ANY($1) ORDER BY payment_id, created_at, id`, ids)
-	if err != nil {
-		return nil, fmt.Errorf("read refunds: %w", err)
-	}
-	defer rows.Close()
-	out := map[string][]Refund{}
-	for rows.Next() {
-		var r Refund
-		if err := scanRefund(rows, &r); err != nil {
-			return nil, fmt.Errorf("read refunds: %w", err)
-		}
-		out[r.PaymentID] = append(out[r.PaymentID], r)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("read refunds: %w", err)
-	}
-	return out, nil
-}
-
-func (p RefundedPayment) expected(refunds []Refund) (commission, voucher int64) {
-	if !p.Credited {
-		return 0, 0
-	}
-	t := PaymentTransaction{Amount: p.Amount, XuAmount: p.XuAmount}
-	credit := LedgerEntry{Amount: p.Credit}
-	var sofar RefundSums
-	for _, r := range refunds {
-		if r.Value() <= 0 && !t.Closes(r) {
-			sofar.Note(r)
-			continue
-		}
-		_, sofar = RefundEntries(t, credit, p.Commission, sofar, r)
-	}
-	return sofar.Commission, sofar.Voucher
-}
-
-func (p RefundedPayment) check(commission, voucher int64) (BookError, bool) {
-	value, refunded := p.Amount+p.XuAmount, p.Refunded+p.RefundedXu
-	xu := p.RefundedXu
-	if value > 0 {
-		xu = undocalc.Share(p.XuAmount, refunded, value)
-	}
-	if p.RefundSum == p.Refunded && p.RefundXuSum == p.RefundedXu && xu == p.RefundedXu &&
-		p.CommissionSum == commission && p.VoucherSum == voucher && p.Missing == "" {
-		return BookError{}, false
-	}
-	return BookError{
-		ID: p.ID,
-		Ours: fmt.Sprintf("refunded %d and %d xu, refunds %d and %d xu, commission back %d, voucher back %d, wrong entries: [%s]",
-			p.Refunded, p.RefundedXu, p.RefundSum, p.RefundXuSum, p.CommissionSum, p.VoucherSum, p.Missing),
-		Theirs: fmt.Sprintf("%d and %d xu, commission back %d, voucher back %d", refunded-xu, xu, commission, voucher),
-	}, true
-}
-
-// CashSale is what is booked for an order that was not paid online.
-type CashSale struct {
-	OrderID     string
-	Stored      bool
-	SellerID    string
-	Cash        int64
-	Xu          int64
-	Voucher     int64
-	Share       int64
-	ShareSeller string
-}
-
-// CashSales returns the cod_sales rows and share entries of the named orders by order id.
-func (b *ReconcileBooks) CashSales(ctx context.Context, orderIDs []string) (map[string]CashSale, error) {
-	list, err := collect[CashSale](ctx, b.pool, "cash sales", `SELECT i.id, s.order_id IS NOT NULL, COALESCE(s.seller_id, ''),
-			COALESCE(s.cash_amount, 0), COALESCE(s.xu_amount, 0), COALESCE(s.voucher_amount, 0), COALESCE(l.amount, 0), COALESCE(l.seller_id, '')
-		FROM UNNEST($1::text[]) AS i(id)
-		LEFT JOIN cod_sales s ON s.order_id = i.id
-		LEFT JOIN wallet_ledger l ON l.type = 'COD_PLATFORM_SHARE' AND l.reference_id = i.id
-		WHERE s.order_id IS NOT NULL OR l.id IS NOT NULL`, orderIDs)
+func cashSalesOf(ctx context.Context, q DBTX, orderIDs []string) (map[string]CashSale, error) {
+	list, err := collect[CashSale](ctx, q, "cash sales", `SELECT order_id, seller_id, cash_amount, xu_amount, voucher_amount
+		FROM cod_sales WHERE order_id = ANY($1)`, orderIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -269,39 +208,162 @@ func (b *ReconcileBooks) CashSales(ctx context.Context, orderIDs []string) (map[
 	return out, nil
 }
 
-// CashReversal is what is booked for a valued return.
-type CashReversal struct {
-	ReturnID string
-	Xu       int64
-	Voucher  int64
-	Entry    int64
-}
-
-// CashReversals returns the reversals of the named returns by return id.
-func (b *ReconcileBooks) CashReversals(ctx context.Context, returnIDs []string) (map[string]CashReversal, error) {
-	list, err := collect[CashReversal](ctx, b.pool, "cash share reversals", `SELECT r.return_id, r.xu_amount, r.voucher_amount, COALESCE(l.amount, 0)
-		FROM cod_share_reversals r LEFT JOIN wallet_ledger l ON l.type = 'COD_SHARE_REVERSAL' AND l.reference_id = r.return_id
-		WHERE r.return_id = ANY($1)`, returnIDs)
+func undosOf(ctx context.Context, q DBTX, orderIDs []string) (map[string][]ReconciledUndo, error) {
+	rows, err := q.Query(ctx, `SELECT u.undo_id, u.order_id, u.seller_id, u.kind, u.channel, u.borne_by, u.before_value, u.order_value,
+			u.goods_value, u.shipping_value, u.money, u.xu, u.platform_voucher, u.platform_voucher_goods, u.goods_paid, u.goods_undone,
+			u.all_goods_undone, u.seq, u.state, u.code, COALESCE(u.payment_id, ''), u.transfer_state, u.late_money, u.version,
+			p.amount, p.status, p.paid_by_hand
+		FROM payment_undos u LEFT JOIN provider_refunds p ON p.id = u.transfer_id
+		WHERE u.order_id = ANY($1) ORDER BY u.order_id, u.seq, u.undo_id`, orderIDs)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("read undos: %w", err)
 	}
-	out := make(map[string]CashReversal, len(list))
-	for _, r := range list {
-		out[r.ReturnID] = r
+	defer rows.Close()
+	out := map[string][]ReconciledUndo{}
+	for rows.Next() {
+		var u ReconciledUndo
+		var kind, channel, bearer string
+		var amount *int64
+		var status *string
+		var byHand *bool
+		if err := rows.Scan(&u.ID, &u.OrderID, &u.SellerID, &kind, &channel, &bearer, &u.Before, &u.OrderValue,
+			&u.Goods, &u.Shipping, &u.Money, &u.Xu, &u.Voucher, &u.VoucherGoods, &u.GoodsPaid, &u.GoodsUndone,
+			&u.AllGoodsUndone, &u.Seq, &u.State, &u.Code, &u.PaymentID, &u.TransferState, &u.LateMoney, &u.Version,
+			&amount, &status, &byHand); err != nil {
+			return nil, fmt.Errorf("read undos: %w", err)
+		}
+		u.Kind, u.Channel, u.BorneBy = undoKindWords[kind], undoChannelWords[channel], undoBearerWords[bearer]
+		if amount != nil {
+			u.Transfer = &ReconciledTransfer{Amount: *amount, State: transferStateOf(ProviderRefundStatus(*status), *byHand)}
+		}
+		out[u.OrderID] = append(out[u.OrderID], u)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("read undos: %w", err)
 	}
 	return out, nil
 }
 
+func transferStateOf(status ProviderRefundStatus, byHand bool) string {
+	switch status {
+	case ProviderRefundSucceeded:
+		if byHand {
+			return TransferStatePaidByHand
+		}
+		return TransferStatePaid
+	case ProviderRefundFailed:
+		return TransferStateStuck
+	default:
+		return TransferStateOnTheWay
+	}
+}
+
+func batchesWhere(ctx context.Context, q DBTX, where string, args ...any) ([]books.Batch, error) {
+	rows, err := q.Query(ctx, `SELECT b.batch_id, b.kind, b.seller_id, b.order_id, b.reference_id, b.commission_rate_bps, e.account, e.amount
+		FROM ledger_batches b LEFT JOIN ledger_entries e USING (batch_id) WHERE `+where+` ORDER BY b.batch_id, e.account`, args...)
+	if err != nil {
+		return nil, fmt.Errorf("read batches: %w", err)
+	}
+	defer rows.Close()
+	var out []books.Batch
+	for rows.Next() {
+		var b books.Batch
+		var account *string
+		var amount *int64
+		if err := rows.Scan(&b.ID, &b.Kind, &b.SellerID, &b.OrderID, &b.ReferenceID, &b.RateBps, &account, &amount); err != nil {
+			return nil, fmt.Errorf("read batches: %w", err)
+		}
+		if len(out) == 0 || out[len(out)-1].ID != b.ID {
+			out = append(out, b)
+		}
+		if account != nil {
+			out[len(out)-1].Lines = append(out[len(out)-1].Lines, books.Line{Account: books.Account(*account), Amount: *amount})
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("read batches: %w", err)
+	}
+	return out, nil
+}
+
+func releasedOf(ctx context.Context, q DBTX, orderIDs []string) (map[string]bool, error) {
+	rows, err := q.Query(ctx, `SELECT order_id FROM released_orders WHERE order_id = ANY($1)`, orderIDs)
+	if err != nil {
+		return nil, fmt.Errorf("read released orders: %w", err)
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("read released orders: %w", err)
+	}
+	out := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		out[id] = true
+	}
+	return out, nil
+}
+
+// BatchErrors returns the batches written in [from, to), and the named ones, that have no entry or do not sum to 0.
+func (b *ReconcileBooks) BatchErrors(ctx context.Context, from, to time.Time, batchIDs []string) ([]BookError, error) {
+	return collect[BookError](ctx, b.pool, "ledger batches", `SELECT b.batch_id,
+			COUNT(e.batch_id) || ' entries that sum to ' || COALESCE(SUM(e.amount), 0), 'entries that sum to 0'
+		FROM ledger_batches b LEFT JOIN ledger_entries e USING (batch_id)
+		WHERE (b.created_at >= $1 AND b.created_at < $2) OR b.batch_id = ANY($3)
+		GROUP BY b.batch_id HAVING COUNT(e.batch_id) = 0 OR SUM(e.amount) <> 0 ORDER BY b.batch_id`, from, to, batchIDs)
+}
+
+type payoutRow struct {
+	ID       string
+	SellerID string
+	Amount   int64
+	Status   PayoutStatus
+}
+
 // PayoutErrors checks the payouts requested or resolved in [from, to) and the
-// named ones against their debit and reversal.
+// named ones against their batches.
 func (b *ReconcileBooks) PayoutErrors(ctx context.Context, from, to time.Time, payoutIDs []string) ([]BookError, error) {
-	return collect[BookError](ctx, b.pool, "payout bookings", `SELECT p.id,
-			'payout of ' || p.amount || CASE WHEN p.status = $4 THEN ', rejected' ELSE '' END,
-			'debit ' || COALESCE(d.amount, 0) || ', reversal ' || COALESCE(v.amount, 0)
-		FROM payout_requests p
-		LEFT JOIN wallet_ledger d ON d.type = 'PAYOUT' AND d.id = p.ledger_entry_id
-		LEFT JOIN wallet_ledger v ON v.type = 'PAYOUT' AND v.reference_id = $5 || p.id
-		WHERE ((p.created_at >= $1 AND p.created_at < $2) OR (p.resolved_at >= $1 AND p.resolved_at < $2) OR p.id = ANY($3))
-			AND (COALESCE(d.amount, 0) <> -p.amount OR COALESCE(v.amount, 0) <> CASE WHEN p.status = $4 THEN p.amount ELSE 0 END)
-		ORDER BY p.id`, from, to, payoutIDs, int32(PayoutStatusRejected), payoutRejectReferencePrefix)
+	var out []BookError
+	err := b.atOneMoment(ctx, func(tx pgx.Tx) error {
+		payouts, err := collect[payoutRow](ctx, tx, "payouts", `SELECT id, seller_id, amount, status FROM payout_requests
+			WHERE (created_at >= $1 AND created_at < $2) OR (resolved_at >= $1 AND resolved_at < $2) OR id = ANY($3)
+			ORDER BY id`, from, to, payoutIDs)
+		if err != nil {
+			return err
+		}
+		ids := make([]string, 0, 2*len(payouts))
+		for _, p := range payouts {
+			ids = append(ids, books.PayoutBatch(p.ID, p.SellerID, p.Amount).ID, books.PayoutBackBatch(p.ID, p.SellerID, p.Amount).ID)
+		}
+		batches, err := batchesWhere(ctx, tx, `b.batch_id = ANY($1)`, ids)
+		if err != nil {
+			return err
+		}
+		stored := make(map[string]books.Batch, len(batches))
+		for _, batch := range batches {
+			stored[batch.ID] = batch
+		}
+		for _, p := range payouts {
+			out = append(out, p.check(stored)...)
+		}
+		return nil
+	})
+	return out, err
+}
+
+func (p payoutRow) check(stored map[string]books.Batch) []BookError {
+	debit, back := books.PayoutBatch(p.ID, p.SellerID, p.Amount), books.PayoutBackBatch(p.ID, p.SellerID, p.Amount)
+	gotDebit, hasDebit := stored[debit.ID]
+	gotBack, hasBack := stored[back.ID]
+	rejected := p.Status == PayoutStatusRejected
+	if hasDebit && gotDebit.SameContent(debit) && hasBack == rejected && (!hasBack || gotBack.SameContent(back)) {
+		return nil
+	}
+	status := ""
+	if rejected {
+		status = ", rejected"
+	}
+	return []BookError{{
+		ID:     p.ID,
+		Ours:   fmt.Sprintf("payout of %d%s", p.Amount, status),
+		Theirs: fmt.Sprintf("debit %v, reversal %v", gotDebit.Lines, gotBack.Lines),
+	}}
 }

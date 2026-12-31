@@ -597,7 +597,9 @@ func TestHowAnOrderWasPaidDecidesTheRules(t *testing.T) {
 	r.want(subject(reconcile.RuleCodShare, "handed-over"), subject(reconcile.RuleOrderPayment, "cash-paid-online"), subject(reconcile.RulePaymentOrder, "behind"))
 }
 
-func booking(order, undo string) job.Subject { return subject(reconcile.RuleUndoBooking, order+"/"+undo) }
+func booking(order, undo string) job.Subject {
+	return subject(reconcile.RuleUndoBooking, order+"/"+undo)
+}
 
 func (r *moneyRig) forget(undoID string) {
 	r.t.Helper()
@@ -713,7 +715,7 @@ func TestAWrongBatchOfAnUndoIsFound(t *testing.T) {
 	r.shift("undo:return:2", books.Seller, books.Commission, -1)
 	r.booked(online("uncompensated"), goodwill.named("rpc:3").agora())
 	early := r.sold("early", amounts{items: 1000, voucher: 100, voucherGoods: 100, money: 900})
-	u := r.booked(early, part{id: "rpc:4", kind: kindGoodwill, channel: viaCash, bearer: byAgora, goods: 500, money: 450, voucher: 50, voucherGoods: 50})
+	u := r.booked(early, part{id: "rpc:4", kind: kindGoodwill, channel: viaCash, bearer: byAgora, goods: 500, money: 500, voucher: 50, voucherGoods: 50})
 	r.write(u.Compensation(50))
 	r.write(u.CompensationCash())
 	bare := r.sold("bare", simple(1000))
