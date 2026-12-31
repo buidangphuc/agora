@@ -15545,7 +15545,7 @@ features:
       login: guest
     acceptance:
       - "When the descriptor test reads DeliveryItem"
-      - "Then it holds the title, the variant name and the quantity and no other field"
+      - "Then it holds the title, the variant name and the quantity, and does not hold a price or any other field"
     tags: [delivery-details, unit]
     status: not-testable
     tests:
@@ -15564,7 +15564,7 @@ features:
       login: guest
     acceptance:
       - "When the catalogue tests compare the comment, the shared list and the constants"
-      - "Then all of them hold order.delivery_view, and the header states the number of actions"
+      - "Then all of them hold order.delivery_view, the header states the number of actions, and a list without it is rejected"
     tags: [delivery-details, unit]
     status: not-testable
     tests:

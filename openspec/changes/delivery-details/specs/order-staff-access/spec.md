@@ -13,7 +13,7 @@
 #### Scenario: Delivery details: An item carries no price
 
 - **WHEN** the descriptor test reads `DeliveryItem`
-- **THEN** it holds the title, the variant name and the quantity and no other field
+- **THEN** it holds the title, the variant name and the quantity, and does not hold a price or any other field
 - **VERIFIED BY**: `contracts/platform/order/v1/delivery_details_contract_test.go` `TestDeliveryItemsCarryNoPrice`
 
 ### Requirement: A refused address has a fixed reason
