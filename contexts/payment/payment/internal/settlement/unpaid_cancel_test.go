@@ -2,6 +2,7 @@ package settlement_test
 
 import (
 	"context"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 	"testing"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
@@ -104,7 +105,7 @@ func TestCancelledPendingRedeliveryIsIdempotent(t *testing.T) {
 func TestCancelledShippedLeavesTransactionUnchanged(t *testing.T) {
 	eachBackend(t, func(t *testing.T, f fixture) {
 		tx := f.paid(t, "O-4", 500000)
-		dlq := feed(t, f, cancelledRecord(t, "O-4", orderv1.OrderStatus_ORDER_STATUS_SHIPPED, 500000))
+		dlq := feed(t, f, orderCancelledRecord(t, "O-4", orderv1.OrderStatus_ORDER_STATUS_SHIPPED, 500000))
 		if got := f.status(t, tx.ID); got.Status != store.PaymentStatusPaid || got.RefundedAmount != 0 {
 			t.Fatalf("payment: %+v", got)
 		}
@@ -173,7 +174,7 @@ func TestCancelledPendingLateRefundRedeliveryIsNoop(t *testing.T) {
 func TestCancelledPendingPartiallyRefundedRefundsRemainderOnce(t *testing.T) {
 	eachBackend(t, func(t *testing.T, f fixture) {
 		tx := f.paid(t, "O-6", 500000)
-		if _, _, _, err := f.svc.RefundPayment(context.Background(), tx.ID, "R1", 200000, "seller"); err != nil {
+		if _, err := storetest.Decided(context.Background(), f.svc, tx.ID, "R1", 200000); err != nil {
 			t.Fatal(err)
 		}
 		c := cancelledRecord(t, "O-6", stPending, 500000)

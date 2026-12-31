@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 )
 
 func voucherSale(t *testing.T, s stores, order string) store.PaymentTransaction {
@@ -24,20 +25,6 @@ func clawbackSum(t *testing.T, s stores) int64 {
 }
 
 func TestClawback_CumulativeNeverExceedsShareAndEndsExact(t *testing.T) {
-	for _, c := range []struct{ share, refunded, paid, want int64 }{
-		{10000, 0, 320000, 0},
-		{10000, 1000, 320000, 31},
-		{10000, 2000, 320000, 62},
-		{10000, 128000, 320000, 4000},
-		{10000, 320000, 320000, 10000},
-		{10000, 320001, 320000, 10000},
-		{0, 100, 320000, 0},
-		{10000, 100, 0, 10000},
-	} {
-		if got := store.RefundedPart(c.share, c.refunded, c.paid); got != c.want {
-			t.Fatalf("RefundedPart(%d,%d,%d) = %d, want %d", c.share, c.refunded, c.paid, got, c.want)
-		}
-	}
 	eachCommissionBackend(t, func(t *testing.T, s stores, _ *pgxpool.Pool) {
 		ctx := context.Background()
 		tx := voucherSale(t, s, "o-cum")
@@ -146,7 +133,9 @@ func TestClawback_RefundBeforeCreditStillGetsItsClawback(t *testing.T) {
 	eachCommissionBackend(t, func(t *testing.T, s stores, _ *pgxpool.Pool) {
 		ctx := context.Background()
 		tx := paidTx(t, s, "o-early", 320000)
-		if _, err := rpcRefund(ctx, s, tx.ID, "r1", 128000); err != nil {
+		early := storetest.Request("r1", 128000)
+		early.PaymentID, early.Undo = tx.ID, storetest.Sums(320000, 128000, 10000)
+		if _, err := s.settle.ApplyRefund(ctx, early); err != nil {
 			t.Fatalf("early refund: %v", err)
 		}
 		if got, _ := ledgerOf(t, s, "seller"); len(got) != 0 {

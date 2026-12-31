@@ -39,10 +39,10 @@ func apply(t *testing.T, s stores, req store.RefundRequest) {
 	}
 }
 
-func undoReturnRequest(paymentID, key string, value, valueUndone, goodsUndone, voucherUndone int64, all bool) store.RefundRequest {
+func undoReturnRequest(paymentID, key string, value, goodsUndone, voucherUndone int64, all bool) store.RefundRequest {
 	return store.RefundRequest{
 		PaymentID: paymentID, Key: key, Source: store.RefundSourceReturn, SourceID: key, Requested: value, Value: value, Mode: store.RefundClamp,
-		Undo: &store.UndoSums{GoodsPaid: 397000, GoodsUndone: goodsUndone, VoucherUndone: voucherUndone, AllGoods: all, ValueUndone: valueUndone},
+		Undo: &store.UndoSums{GoodsPaid: 397000, GoodsUndone: goodsUndone, VoucherUndone: voucherUndone, AllGoods: all},
 	}
 }
 
@@ -70,8 +70,8 @@ func TestUndoRefundsOfTheWorkedExample(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			eachCommissionBackend(t, func(t *testing.T, s stores, _ *pgxpool.Pool) {
 				tx, credit := workedPayment(t, s, creditFirst)
-				apply(t, s, undoReturnRequest(tx.ID, "return:r1", 82396, 82396, 82396, 10377, false))
-				apply(t, s, undoReturnRequest(tx.ID, "return:r2", 346604, 429000, 397000, 50000, true))
+				apply(t, s, undoReturnRequest(tx.ID, "return:r1", 82396, 82396, 10377, false))
+				apply(t, s, undoReturnRequest(tx.ID, "return:r2", 346604, 397000, 50000, true))
 				if !creditFirst {
 					credit()
 				}
@@ -85,24 +85,24 @@ func TestUndoRefundsOfTheWorkedExample(t *testing.T) {
 	}
 }
 
-func TestUndoRefundsAfterADirectRefundOfTheWorkedExample(t *testing.T) {
+func TestUndoRefundsAfterAGoodwillRefundOfTheWorkedExample(t *testing.T) {
 	for name, creditFirst := range map[string]bool{"credit first": true, "undos first": false} {
 		t.Run(name, func(t *testing.T) {
 			eachCommissionBackend(t, func(t *testing.T, s stores, _ *pgxpool.Pool) {
 				tx, credit := workedPayment(t, s, creditFirst)
-				if _, err := rpcRefund(context.Background(), s, tx.ID, "d", 100000); err != nil {
-					t.Fatal(err)
-				}
-				apply(t, s, undoReturnRequest(tx.ID, "return:r1", 82396, 182396, 182396, 22971, false))
+				goodwill := undoReturnRequest(tx.ID, "rpc:d", 100000, 100000, 12594, false)
+				goodwill.Source = store.RefundSourceSellerOrAdmin
+				apply(t, s, goodwill)
+				apply(t, s, undoReturnRequest(tx.ID, "return:r1", 82396, 182396, 22971, false))
 				apply(t, s, store.RefundRequest{
 					PaymentID: tx.ID, Key: "cancel:o", Source: store.RefundSourceOrderCancel, SourceID: "o", Mode: store.RefundRemainder,
-					Undo: &store.UndoSums{GoodsPaid: 397000, GoodsUndone: 397000, VoucherUndone: 50000, AllGoods: true, ValueUndone: 429000},
+					Undo: &store.UndoSums{GoodsPaid: 397000, GoodsUndone: 397000, VoucherUndone: 50000, AllGoods: true},
 				})
 				if !creditFirst {
 					credit()
 				}
-				wantRefundEntries(t, s, "rpc:d", wantEntries{91376, 8624, 11655, 5209})
-				wantRefundEntries(t, s, "return:r1", wantEntries{75289, 7107, 11316, 5059})
+				wantRefundEntries(t, s, "rpc:d", wantEntries{91376, 8624, 12594, 5629})
+				wantRefundEntries(t, s, "return:r1", wantEntries{75289, 7107, 10377, 4639})
 				wantRefundEntries(t, s, "cancel:o", wantEntries{225335, 21269, 27029, 12082})
 				if _, bal := ledgerOf(t, s, "seller"); bal != 0 {
 					t.Fatalf("balance %d, want 0", bal)
@@ -115,18 +115,17 @@ func TestUndoRefundsAfterADirectRefundOfTheWorkedExample(t *testing.T) {
 func TestUndoColumnsAreKeptAndGuarded(t *testing.T) {
 	s, pool := commissionPostgres(t)
 	tx, _ := workedPayment(t, s, false)
-	apply(t, s, undoReturnRequest(tx.ID, "return:r1", 82396, 82396, 82396, 10377, false))
+	apply(t, s, undoReturnRequest(tx.ID, "return:r1", 82396, 82396, 10377, false))
 	got, err := s.settle.ListRefunds(context.Background(), tx.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got) != 1 || got[0].Undo == nil || *got[0].Undo != (store.UndoSums{GoodsPaid: 397000, GoodsUndone: 82396, VoucherUndone: 10377, ValueUndone: 82396}) {
+	if len(got) != 1 || got[0].Undo == nil || *got[0].Undo != (store.UndoSums{GoodsPaid: 397000, GoodsUndone: 82396, VoucherUndone: 10377}) {
 		t.Fatalf("refunds %+v", got)
 	}
 	wantCode(t, pool, "23514", "a part of the sums", `UPDATE payment_refunds SET undo_goods_paid = NULL WHERE id = 'return:r1'`)
 	wantCode(t, pool, "23514", "more goods undone than paid", `UPDATE payment_refunds SET undo_goods_undone = 397001 WHERE id = 'return:r1'`)
 	wantCode(t, pool, "23514", "a negative voucher", `UPDATE payment_refunds SET undo_voucher_undone = -1 WHERE id = 'return:r1'`)
-	wantCode(t, pool, "23514", "a negative value undone", `UPDATE payment_refunds SET undo_value_undone = -1 WHERE id = 'return:r1'`)
 }
 
 func TestAnUndoBookedAfterALaterUndoTakesNothingForTheLaterOne(t *testing.T) {
@@ -134,8 +133,8 @@ func TestAnUndoBookedAfterALaterUndoTakesNothingForTheLaterOne(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			eachCommissionBackend(t, func(t *testing.T, s stores, _ *pgxpool.Pool) {
 				tx, credit := workedPayment(t, s, creditFirst)
-				apply(t, s, undoReturnRequest(tx.ID, "return:r2", 132000, 182000, 150000, 18891, false))
-				apply(t, s, undoReturnRequest(tx.ID, "return:r1", 50000, 50000, 50000, 6297, false))
+				apply(t, s, undoReturnRequest(tx.ID, "return:r2", 132000, 150000, 18891, false))
+				apply(t, s, undoReturnRequest(tx.ID, "return:r1", 50000, 50000, 6297, false))
 				if !creditFirst {
 					credit()
 				}
@@ -174,7 +173,7 @@ func TestAnUnseenDirectRefundOfShippingLeavesItsVoucherToTheNextRefund(t *testin
 				}
 				apply(t, s, store.RefundRequest{
 					PaymentID: tx.ID, Key: "return:r1", Source: store.RefundSourceReturn, SourceID: "r1", Requested: 5000, Value: 5000, Mode: store.RefundClamp,
-					Undo: &store.UndoSums{VoucherUndone: 10000, ValueUndone: 5000},
+					Undo: &store.UndoSums{VoucherUndone: 10000},
 				})
 				if !creditFirst {
 					credit()
@@ -184,7 +183,7 @@ func TestAnUnseenDirectRefundOfShippingLeavesItsVoucherToTheNextRefund(t *testin
 				}
 				apply(t, s, store.RefundRequest{
 					PaymentID: tx.ID, Key: "cancel:o", Source: store.RefundSourceOrderCancel, SourceID: "o", Mode: store.RefundRemainder,
-					Undo: &store.UndoSums{VoucherUndone: 100000, AllGoods: true, ValueUndone: 10000},
+					Undo: &store.UndoSums{VoucherUndone: 100000, AllGoods: true},
 				})
 				if got := -totalsByType(t, s, "seller")[store.LedgerTypePlatformVoucherClawback]; got != 100000 {
 					t.Fatalf("voucher back %d, want 100000", got)
@@ -199,10 +198,10 @@ func TestAGoodwillRefundIsNotCountedAsOneThatOrderHadNotSeen(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			eachCommissionBackend(t, func(t *testing.T, s stores, _ *pgxpool.Pool) {
 				tx, credit := workedPayment(t, s, creditFirst)
-				later := undoReturnRequest(tx.ID, "rpc:g1", 132000, 182000, 150000, 18891, false)
+				later := undoReturnRequest(tx.ID, "rpc:g1", 132000, 150000, 18891, false)
 				later.Source, later.SourceID = store.RefundSourceSellerOrAdmin, "g1"
 				apply(t, s, later)
-				apply(t, s, undoReturnRequest(tx.ID, "return:r1", 50000, 50000, 50000, 6297, false))
+				apply(t, s, undoReturnRequest(tx.ID, "return:r1", 50000, 50000, 6297, false))
 				if !creditFirst {
 					credit()
 				}

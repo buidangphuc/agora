@@ -1,7 +1,6 @@
 package settlement_test
 
 import (
-	"context"
 	"fmt"
 	"math/rand/v2"
 	"testing"
@@ -11,7 +10,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/undocalc"
 )
 
-func TestAnySeriesOfUndosAndDirectRefundsEndsAtZero(t *testing.T) {
+func TestAnySeriesOfUndosEndsAtZero(t *testing.T) {
 	for seed := range uint64(300) {
 		t.Run(fmt.Sprint(seed), func(t *testing.T) { runUndoSeries(t, seed) })
 	}
@@ -43,7 +42,7 @@ func runUndoSeries(t *testing.T, seed uint64) {
 	credit := paidBreakdownRecord(t, "o", value-xu, goods(items, 0, platform), "s1")
 
 	var steps []func()
-	var seen, known, goodsDone, shipDone, returns, directs, goodwills int64
+	var seen, goodsDone, shipDone, returns, goodwills int64
 	voucherAt := func(done int64) int64 {
 		if goodsPaid == 0 {
 			return 0
@@ -52,9 +51,8 @@ func runUndoSeries(t *testing.T, seed uint64) {
 	}
 	decide := func(u undo, goodsPart, shipPart int64) {
 		before := voucherAt(goodsDone)
-		u.before = known
+		u.before = seen
 		goodsDone, shipDone, seen = goodsDone+goodsPart, shipDone+shipPart, seen+goodsPart+shipPart
-		known += goodsPart + shipPart
 		u.order, u.channel, u.value, u.shipping, u.asked = "o", byProvider, goodsPart+shipPart, shipPart, goodsPart+shipPart
 		if goodsPaid == 0 {
 			u.allGoods = u.kind == undoCancel || (u.kind == undoReturn && shipDone == shipPaid)
@@ -71,25 +69,6 @@ func runUndoSeries(t *testing.T, seed uint64) {
 		left := value - seen
 		if left == 0 {
 			break
-		}
-		if rng.IntN(3) == 0 {
-			amount := 1 + rng.Int64N(left)
-			directs++
-			id := fmt.Sprint(directs)
-			if rng.IntN(2) == 0 {
-				part := min(amount, goodsPaid-goodsDone)
-				goodsDone, shipDone, seen = goodsDone+part, shipDone+amount-part, seen+amount
-				known += amount
-			}
-			steps = append(steps, func() {
-				got := r.status(t, tx.ID)
-				if rest := min(amount, got.Value()-got.RefundedValue()); rest > 0 {
-					if _, _, _, err := r.svc.RefundPayment(context.Background(), tx.ID, id, rest, "goodwill"); err != nil {
-						t.Fatal(err)
-					}
-				}
-			})
-			continue
 		}
 		goodsPart := upTo(goodsPaid - goodsDone)
 		var shipPart int64

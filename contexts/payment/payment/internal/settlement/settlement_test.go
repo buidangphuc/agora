@@ -137,16 +137,6 @@ func (a *failingApplier) CreditSettlement(context.Context, string, string, int64
 	return errors.New("connection refused")
 }
 
-func (a *failingApplier) RefundCancelledOrder(context.Context, string) error {
-	a.calls.Add(1)
-	return errors.New("connection refused")
-}
-
-func (a *failingApplier) RefundReturn(context.Context, string, string, int64) error {
-	a.calls.Add(1)
-	return errors.New("connection refused")
-}
-
 func (a *failingApplier) BookUndo(context.Context, payment.Undo) error {
 	a.calls.Add(1)
 	return errors.New("connection refused")
@@ -166,7 +156,7 @@ func TestConsumer_TransientErrorRetriedThenDLQ(t *testing.T) {
 	}
 }
 
-func TestReturnRefunded_TransientErrorRetriedThenDLQ(t *testing.T) {
+func TestReturnUndo_TransientErrorRetriedThenDLQ(t *testing.T) {
 	a := &failingApplier{}
 	o := feedHandler(t, settlement.NewHandler(a, quiet), returnRecord(t, "o1", "ret-1", 100))
 	if n := o.loop.attemptsOf("o1/ret-1"); len(o.dlq) != 1 || n < 2 || int(a.calls.Load()) != n {
@@ -245,10 +235,9 @@ func TestHandlerLogsCarryNoRawSellerOrUserID(t *testing.T) {
 		}
 		return rec{Key: "o1", Value: envelope(t, settlement.OrderPaidEventType, "paid-o1", ev)}
 	}
-	cancelled := rec{Key: "o1-cancel", Value: envelope(t, settlement.OrderCancelledEventType, "cancel-o1",
-		&orderv1.OrderCancelled{OrderId: "o1", BuyerId: buyer, SellerId: seller, PreviousStatus: orderv1.OrderStatus_ORDER_STATUS_PAID, TotalAmount: 100})}
-	returned := rec{Key: "o1/r1", Value: envelope(t, settlement.ReturnRefundedEventType, "rr-r1",
-		&orderv1.ReturnRefunded{ReturnId: "r1", OrderId: "o1", BuyerId: buyer, SellerId: seller, RefundAmount: 100})}
+	cancelled := undoOf(t, orderv1.UndoKind_UNDO_KIND_CANCEL, orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER, &orderv1.UndoDecided{
+		OrderId: "o1", SellerId: seller, Value: 100, GoodsValue: 100, Money: 100, GoodsPaid: 100, GoodsUndone: 100, AllGoodsUndone: true})
+	returned := returnRecord(t, "o1", "r1", 100)
 	cases := map[string]rec{
 		"transient credit":  paid(seller),
 		"multi seller":      paid(seller, other),

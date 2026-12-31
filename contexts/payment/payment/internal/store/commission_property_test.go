@@ -1,6 +1,7 @@
 package store_test
 
 import (
+	"github.com/buidangphuc/agora/packages/go/pkg/undocalc"
 	"math"
 	"testing"
 
@@ -44,9 +45,9 @@ func TestAnySplitOfRefundsReturnsTheRoundedDownShareAndEndsAtTheTotal(t *testing
 			if i < splits {
 				refund = rapid.Int64Range(1, refund).Draw(t, "refund")
 			}
-			before := store.RefundedPart(total, refunded, paid)
+			before := undocalc.Share(total, refunded, paid)
 			refunded += refund
-			after := store.RefundedPart(total, refunded, paid)
+			after := undocalc.Share(total, refunded, paid)
 			if want := floorShare(total, refunded, paid); after != want {
 				t.Fatalf("share of %d after refunding %d of %d = %d, want %d", total, refunded, paid, after, want)
 			}

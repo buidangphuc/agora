@@ -2,7 +2,6 @@ package store_test
 
 import (
 	"context"
-	"errors"
 	"sync"
 	"testing"
 
@@ -48,8 +47,8 @@ func TestTwoRefundsAtOnceReturnBothParts(t *testing.T) {
 		}
 		wg.Wait()
 		wantParts(t, s, tx.ID, 60000, 40000, store.PaymentStatusRefunded)
-		if _, err := rpcRefund(context.Background(), s, tx.ID, "c", 1); !errors.Is(err, store.ErrNotRefundable) {
-			t.Errorf("a refund of a refunded payment: %v, want ErrNotRefundable", err)
+		if res, err := rpcRefund(context.Background(), s, tx.ID, "c", 1); err != nil || res.Refund.Value() != 0 {
+			t.Errorf("a refund of a refunded payment: %+v %v, want an applied 0", res.Refund, err)
 		}
 	})
 }
@@ -61,9 +60,6 @@ func TestAPaymentOfXuAloneIsRefunded(t *testing.T) {
 			t.Fatal(err)
 		}
 		wantParts(t, s, tx.ID, 0, 30000, store.PaymentStatusPartiallyRefunded)
-		if _, err := rpcRefund(context.Background(), s, tx.ID, "b", 80000); !errors.Is(err, store.ErrExceedsRemainder) {
-			t.Errorf("a refund above the rest: %v, want ErrExceedsRemainder", err)
-		}
 		for range 2 {
 			res, err := cancelRefund(context.Background(), s, tx.ID, "o")
 			if err != nil || res.Refund.Amount != 0 || res.Refund.XuAmount != 70000 || res.Refund.RequestedAmount != 70000 {
@@ -74,19 +70,14 @@ func TestAPaymentOfXuAloneIsRefunded(t *testing.T) {
 	})
 }
 
-func TestARefundOfXuAloneIsAnnouncedWithoutMoney(t *testing.T) {
+func TestARefundOfXuAloneAsksTheProviderForNothing(t *testing.T) {
 	postgresOnly(t, func(t *testing.T, s stores, pool *pgxpool.Pool) {
-		s = announcingLedger(t, pool, s)
 		mustExec(t, pool, `INSERT INTO provider_receipts (provider, provider_txn_id, attempt_id, amount, received_at, next_try_at) VALUES ('mock', 'txn', 'a', 60000, now(), now())`)
 		for order, parts := range map[string][2]int64{"all-xu": {0, 100000}, "mixed": {60000, 40000}} {
 			tx := paidWithXu(t, s, order, parts[0], parts[1])
 			mustExec(t, pool, `UPDATE payment_transactions SET settled_provider = 'mock', settled_provider_txn_id = 'txn' WHERE id = $1`, tx.ID)
 			if _, err := cancelRefund(context.Background(), s, tx.ID, order); err != nil {
 				t.Fatal(err)
-			}
-			got := announcedRefunds(t, pool, order)
-			if len(got) != 1 || got[0].GetAmount() != parts[0] || got[0].GetXuAmount() != parts[1] || got[0].GetRequestedAmount() != 100000 || got[0].GetRefundedTotal() != parts[0] {
-				t.Errorf("%s: announced %v, want %d dong and %d xu", order, got, parts[0], parts[1])
 			}
 		}
 		if n := scalar[int64](t, pool, `SELECT COALESCE(sum(amount), 0)::bigint FROM provider_refunds`); n != 60000 {
@@ -98,9 +89,6 @@ func TestARefundOfXuAloneIsAnnouncedWithoutMoney(t *testing.T) {
 		free := paidWithXu(t, s, "free", 0, 0)
 		if _, err := cancelRefund(context.Background(), s, free.ID, "free"); err != nil {
 			t.Fatal(err)
-		}
-		if got := announcedRefunds(t, pool, "free"); len(got) != 0 {
-			t.Errorf("a refund of nothing is announced: %v", got)
 		}
 	})
 }

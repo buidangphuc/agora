@@ -18,8 +18,7 @@ type Undo struct {
 	Sums                            store.UndoSums
 }
 
-// BookUndo books an undo under its id, which is the refund key of the older event of the same
-// decision, so whichever of the two comes second changes nothing.
+// BookUndo books an undo under its id, so a repeated record changes nothing.
 func (s *Service) BookUndo(ctx context.Context, u Undo) error {
 	if u.Channel == orderv1.UndoChannel_UNDO_CHANNEL_NONE {
 		return s.VoidCancelledOrder(ctx, u.OrderID)

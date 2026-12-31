@@ -17,12 +17,11 @@ func refundRequest(mode store.RefundMode, requested int64) store.RefundRequest {
 
 func TestARefundRequestNeedsItsIdentityAKnownModeAndAPositiveAmount(t *testing.T) {
 	without := func(drop func(*store.RefundRequest)) store.RefundRequest {
-		r := refundRequest(store.RefundStrict, 1)
+		r := refundRequest(store.RefundClamp, 1)
 		drop(&r)
 		return r
 	}
 	valid := map[string]store.RefundRequest{
-		"strict":                      refundRequest(store.RefundStrict, 1),
 		"clamp":                       refundRequest(store.RefundClamp, 1),
 		"remainder without an amount": refundRequest(store.RefundRemainder, 0),
 	}
@@ -49,7 +48,7 @@ func TestARefundRequestNeedsItsIdentityAKnownModeAndAPositiveAmount(t *testing.T
 	if err := store.ValidateRefundRequest(above); !errors.Is(err, store.ErrInvalidAmount) {
 		t.Errorf("an undo value above the requested amount: %v, want ErrInvalidAmount", err)
 	}
-	for _, mode := range []store.RefundMode{store.RefundStrict, store.RefundClamp} {
+	for _, mode := range []store.RefundMode{store.RefundClamp} {
 		for _, amount := range []int64{0, -1} {
 			if err := store.ValidateRefundRequest(refundRequest(mode, amount)); !errors.Is(err, store.ErrInvalidAmount) {
 				t.Errorf("mode %d amount %d: %v, want ErrInvalidAmount", mode, amount, err)
@@ -92,13 +91,6 @@ func TestPlanDecidesWhatEachModeWritesForEachPaymentStatus(t *testing.T) {
 		request  int64
 		want     plan
 	}{
-		{"strict up to the remainder", store.RefundStrict, paid, 200, 300, plan{300, 300, true, nil}},
-		{"strict above the remainder", store.RefundStrict, paid, 200, 301, refused(store.ErrExceedsRemainder)},
-		{"strict partly refunded", store.RefundStrict, partly, 200, 300, plan{300, 300, true, nil}},
-		{"strict pending", store.RefundStrict, pending, 0, 1, refused(store.ErrNotRefundable)},
-		{"strict failed", store.RefundStrict, failed, 0, 1, refused(store.ErrNotRefundable)},
-		{"strict refunded", store.RefundStrict, refunded, 500, 1, refused(store.ErrNotRefundable)},
-		{"strict cancelled", store.RefundStrict, cancelled, 0, 1, refused(store.ErrNotRefundable)},
 		{"clamp below the remainder", store.RefundClamp, paid, 0, 300, plan{300, 300, true, nil}},
 		{"clamp above the remainder", store.RefundClamp, partly, 400, 300, plan{300, 100, true, nil}},
 		{"clamp refunded records zero", store.RefundClamp, refunded, 500, 300, plan{300, 0, true, nil}},
@@ -134,12 +126,9 @@ func TestAStoredRefundIsAReplayOnlyForTheSamePaymentAndRequestedAmount(t *testin
 		request int64
 		want    error
 	}{
-		{"strict same amount", "p1", store.RefundStrict, 300, nil},
 		{"clamp same amount", "p1", store.RefundClamp, 300, nil},
-		{"strict with the applied amount", "p1", store.RefundStrict, 100, store.ErrRefundIDConflict},
 		{"clamp with the applied amount", "p1", store.RefundClamp, 100, store.ErrRefundIDConflict},
 		{"remainder with another amount", "p1", store.RefundRemainder, 0, nil},
-		{"strict on another payment", "p2", store.RefundStrict, 300, store.ErrRefundIDConflict},
 		{"remainder on another payment", "p2", store.RefundRemainder, 0, store.ErrRefundIDConflict},
 	}
 	for _, tc := range cases {

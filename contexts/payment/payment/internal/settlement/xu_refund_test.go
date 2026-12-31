@@ -3,6 +3,8 @@ package settlement_test
 import (
 	"context"
 	"fmt"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
+	"github.com/buidangphuc/agora/packages/go/pkg/undocalc"
 	"testing"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
@@ -47,9 +49,17 @@ func (r xuRig) credit(id string, s sale) rec {
 	return paidBreakdownRecord(r.t, id, s.money, goods(s.goods(), 0, s.platform), "seller-"+id)
 }
 
+func (r xuRig) returned(id, returnID string, s sale, undone, amount int64) rec {
+	value := s.money + s.xu
+	return undoOf(r.t, orderv1.UndoKind_UNDO_KIND_RETURN, orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER, &orderv1.UndoDecided{
+		OrderId: id, ReturnId: returnID, SellerId: "seller-" + id, Value: amount, GoodsValue: amount, Money: amount, AskedValue: amount,
+		GoodsPaid: value, GoodsUndone: undone, PlatformVoucherUndone: undocalc.Share(s.platform, undone, value),
+	})
+}
+
 func (r xuRig) directly(id string, amount int64) {
 	r.t.Helper()
-	if _, _, _, err := r.svc.RefundPayment(context.Background(), r.paymentOf(id).ID, "direct-"+id, amount, "goodwill"); err != nil {
+	if _, err := storetest.Decided(context.Background(), r.svc, r.paymentOf(id).ID, "direct-"+id, amount); err != nil {
 		r.t.Fatal(err)
 	}
 }
@@ -97,7 +107,7 @@ func TestARefundedXuSaleIsNotHeld(t *testing.T) {
 	s := sales["mixed"]
 	r.open("o", s)
 	r.pay("o")
-	r.handle(r.credit("o", s), returnRecord(t, "o", "r1", 50000))
+	r.handle(r.credit("o", s), r.returned("o", "r1", s, 50000, 50000))
 	held := func() int64 {
 		funds, err := r.ledger.SellerFunds(context.Background(), []string{"seller-o"})
 		if err != nil {
@@ -108,7 +118,7 @@ func TestARefundedXuSaleIsNotHeld(t *testing.T) {
 	if got := held(); got != 47500 {
 		t.Errorf("held after half of it is refunded = %d, want 47500", got)
 	}
-	r.handle(returnRecord(t, "o", "r2", 50000))
+	r.handle(r.returned("o", "r2", s, 100000, 50000))
 	if got := held(); got != 0 {
 		t.Errorf("held after the full refund = %d, want 0", got)
 	}

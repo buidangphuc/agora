@@ -2,6 +2,7 @@ package settlement_test
 
 import (
 	"context"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 	"testing"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
@@ -96,7 +97,7 @@ func TestCancel_AfterSellerPartialRefundRefundsTheRemainder(t *testing.T) {
 	eachBackend(t, func(t *testing.T, f fixture) {
 		tx := f.paid(t, "o1", 500000)
 		feed(t, f, paidRecord(t, "o1", 500000, "s1"))
-		if _, _, _, err := f.svc.RefundPayment(context.Background(), tx.ID, "R1", 200000, "seller"); err != nil {
+		if _, err := storetest.Decided(context.Background(), f.svc, tx.ID, "R1", 200000); err != nil {
 			t.Fatal(err)
 		}
 		feed(t, f, cancelledRecord(t, "o1", orderv1.OrderStatus_ORDER_STATUS_PAID, 500000))
@@ -112,7 +113,7 @@ func TestCancel_AfterSellerFullRefundDeductsNothingMore(t *testing.T) {
 	eachBackend(t, func(t *testing.T, f fixture) {
 		tx := f.paid(t, "o1", 500000)
 		feed(t, f, paidRecord(t, "o1", 500000, "s1"))
-		if _, _, _, err := f.svc.RefundPayment(context.Background(), tx.ID, "R1", 500000, "seller"); err != nil {
+		if _, err := storetest.Decided(context.Background(), f.svc, tx.ID, "R1", 500000); err != nil {
 			t.Fatal(err)
 		}
 		dlq := feed(t, f, cancelledRecord(t, "o1", orderv1.OrderStatus_ORDER_STATUS_PAID, 500000))

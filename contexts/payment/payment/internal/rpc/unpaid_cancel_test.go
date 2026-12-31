@@ -132,19 +132,3 @@ func TestCreatePaymentCancelledOrderRefused(t *testing.T) {
 		t.Fatal("a transaction row exists for the cancelled order")
 	}
 }
-
-// Scenario: Buyer cannot trigger the late-payment refund by RPC
-func TestRefundPaymentBuyerDeniedOnCancelledOrderPayment(t *testing.T) {
-	f := newCancelHandlerFixture(t, cancelledOrders())
-	tx := f.seed(t, store.PaymentStatusPaid)
-	_, err := f.h.RefundPayment(buyerCtx(), &paymentv1.RefundPaymentRequest{
-		PaymentId: tx.ID, RefundId: "cancel:order-1", Amount: 100000, Reason: "late",
-	})
-	if status.Code(err) != codes.PermissionDenied {
-		t.Fatalf("want PermissionDenied, got %v", err)
-	}
-	got, _ := f.repo.GetTransaction(context.Background(), tx.ID)
-	if got.RefundedAmount != 0 || got.Status != store.PaymentStatusPaid {
-		t.Fatalf("refund state changed: %+v", got)
-	}
-}

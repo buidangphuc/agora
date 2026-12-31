@@ -3,7 +3,6 @@ package rpc_test
 import (
 	"context"
 	"errors"
-	"slices"
 	"testing"
 	"time"
 
@@ -96,11 +95,6 @@ func (w *financeWorld) resolveRefund(ctx context.Context) error {
 	return err
 }
 
-func (w *financeWorld) refundPayment(ctx context.Context) error {
-	_, err := w.h.RefundPayment(ctx, &paymentv1.RefundPaymentRequest{PaymentId: w.txID, RefundId: "finance-1", Amount: 1000, Reason: "r"})
-	return err
-}
-
 func (w *financeWorld) refunded(t *testing.T) int64 {
 	t.Helper()
 	tx, err := w.st.payments.GetTransaction(context.Background(), w.txID)
@@ -161,7 +155,6 @@ func TestEachFinancePermissionOpensItsOwnCalls(t *testing.T) {
 			_, err := w.h.GetPaymentAttempt(ctx, &paymentv1.GetPaymentAttemptRequest{AttemptId: w.attemptID})
 			return err
 		}},
-		"RefundPayment": {staffperm.PaymentRefund, (*financeWorld).refundPayment},
 		"GetSellerWallet": {staffperm.WalletView, func(w *financeWorld, ctx context.Context) error {
 			_, err := w.h.GetSellerWallet(ctx, &paymentv1.GetSellerWalletRequest{SellerId: "seller-L"})
 			return err
@@ -216,9 +209,8 @@ func TestEachFinancePermissionOpensItsOwnCalls(t *testing.T) {
 func TestAViewPermissionDecidesNothing(t *testing.T) {
 	w := newFinanceWorld(t)
 	for what, err := range map[string]error{
-		"payout.view resolves a payout":  w.resolvePayout(staffCtx(staffperm.PayoutView)),
-		"refund.view resolves a refund":  w.resolveRefund(staffCtx(staffperm.RefundView)),
-		"payment.view refunds a payment": w.refundPayment(staffCtx(staffperm.PaymentView)),
+		"payout.view resolves a payout": w.resolvePayout(staffCtx(staffperm.PayoutView)),
+		"refund.view resolves a refund": w.resolveRefund(staffCtx(staffperm.RefundView)),
 	} {
 		wantCode(t, what, err, codes.PermissionDenied)
 	}
@@ -248,9 +240,6 @@ func TestEveryFinanceDecisionIsAuditedFirst(t *testing.T) {
 		"provider refund": {staffperm.RefundDecide, (*financeWorld).resolveRefund, func(t *testing.T, w *financeWorld) bool {
 			return w.refundStatus(t) == store.ProviderRefundFailed
 		}},
-		"payment refund": {staffperm.PaymentRefund, (*financeWorld).refundPayment, func(t *testing.T, w *financeWorld) bool {
-			return w.refunded(t) == 0
-		}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			w := newFinanceWorld(t)
@@ -272,29 +261,6 @@ func TestEveryFinanceDecisionIsAuditedFirst(t *testing.T) {
 				t.Errorf("audit holds %v, want one entry of staff-1", w.events)
 			}
 		})
-	}
-}
-
-func TestARefundOfAMemberWhoSellsIsAudited(t *testing.T) {
-	for name, c := range map[string]struct {
-		scopes []string
-		want   []string
-	}{
-		"a member who sells":  {[]string{"listing.write", staffperm.PaymentRefund}, []string{auditx.ActionPaymentAdminRefund}},
-		"a seller":            {[]string{"listing.write"}, nil},
-		"a seller with admin": {[]string{"listing.write", "admin"}, nil},
-	} {
-		w := newFinanceWorld(t)
-		if err := w.refundPayment(principalCtx("seller-L", auth.TypeUser, c.scopes...)); err != nil {
-			t.Fatalf("%s: %v", name, err)
-		}
-		var got []string
-		for _, ev := range w.events {
-			got = append(got, ev.Action)
-		}
-		if !slices.Equal(got, c.want) {
-			t.Errorf("%s: audit %v, want %v", name, got, c.want)
-		}
 	}
 }
 

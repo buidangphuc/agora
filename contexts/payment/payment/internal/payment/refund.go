@@ -39,44 +39,6 @@ func ValidRefundID(id string) bool {
 	return true
 }
 
-// RefundPayment applies a seller or admin refund of amount in strict mode, keyed
-// rpc:<refundID> (design D1/D2). A replay of the same id and amount returns the current
-// state; ErrRefundIDConflict for the id on another payment or amount; ErrInvalidRefund
-// when the payment is not PAID / PARTIALLY_REFUNDED; ErrExceedsRemainder above the
-// remainder; ErrInvalidRefundID / ErrInvalidAmount for bad input. paymentID may be a
-// transaction id or an order id.
-func (s *Service) RefundPayment(
-	ctx context.Context,
-	paymentID string,
-	refundID string,
-	amount int64,
-	reason string,
-) (store.PaymentTransaction, bool, string, error) {
-	if paymentID == "" {
-		return store.PaymentTransaction{}, false, "", errors.New("payment id is required")
-	}
-	if !ValidRefundID(refundID) {
-		return store.PaymentTransaction{}, false, "", ErrInvalidRefundID
-	}
-	if amount <= 0 {
-		return store.PaymentTransaction{}, false, "", ErrInvalidAmount
-	}
-
-	tx, err := s.FindTransaction(ctx, paymentID)
-	if err != nil {
-		return store.PaymentTransaction{}, false, "", err
-	}
-
-	updated, err := s.refund(ctx, store.RefundRequest{
-		PaymentID: tx.ID, Key: "rpc:" + refundID, Source: store.RefundSourceSellerOrAdmin,
-		SourceID: refundID, Requested: amount, Reason: reason, Mode: store.RefundStrict,
-	})
-	if err != nil {
-		return store.PaymentTransaction{}, false, "", err
-	}
-	return updated, true, "Hoàn tiền thành công", nil
-}
-
 // refund runs one ApplyRefund (design D1), maps its refusals and returns the payment
 // with its refunds. Never blocked by the seller's balance or hold.
 func (s *Service) refund(ctx context.Context, req store.RefundRequest) (store.PaymentTransaction, error) {
@@ -95,7 +57,7 @@ func (s *Service) applyRefund(ctx context.Context, req store.RefundRequest) (sto
 	switch {
 	case errors.Is(err, store.ErrNotRefundable):
 		return store.RefundResult{}, ErrInvalidRefund
-	case errors.Is(err, store.ErrExceedsRemainder), errors.Is(err, store.ErrRefundIDConflict),
+	case errors.Is(err, store.ErrRefundIDConflict),
 		errors.Is(err, store.ErrTransactionNotFound), errors.Is(err, store.ErrInvalidAmount):
 		return store.RefundResult{}, err
 	case err != nil:

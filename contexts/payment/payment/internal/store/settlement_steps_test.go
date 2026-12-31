@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 )
 
 var voucherCommission = withBreakdown(300000, 10000, 500)
@@ -75,6 +76,8 @@ func sqlLabel(sql string, args []any) string {
 		return fmt.Sprintf("insert refund %v", args[0])
 	case has("FROM payment_refunds WHERE id ="):
 		return fmt.Sprintf("read refund %v", args[0])
+	case has("FROM payment_refunds WHERE payment_id =", "AND undo_all_goods"):
+		return "read undone goods"
 	case has("FROM payment_refunds WHERE payment_id ="):
 		return "list refunds"
 	case has("UPDATE payment_transactions"):
@@ -170,6 +173,8 @@ func (c settlementCase) stepError(step string) string {
 		return "lock seller ledger: "
 	case strings.HasPrefix(step, "update payment "):
 		return "refund payment tx: "
+	case step == "read undone goods":
+		return "read undone goods: "
 	case strings.HasPrefix(step, "read refund "):
 		return "load refund: "
 	case strings.HasPrefix(step, "insert refund "):
@@ -193,11 +198,14 @@ func refundCall(req store.RefundRequest) func(context.Context, *store.PostgresSe
 	}
 }
 
-func strictRefund(id string, amount int64) store.RefundRequest {
-	return store.RefundRequest{
-		Key: "rpc:" + id, Source: store.RefundSourceSellerOrAdmin, SourceID: id,
-		Requested: amount, Reason: "x", Mode: store.RefundStrict,
+func strictRefund(id string, amount int64, before ...int64) store.RefundRequest {
+	undone := amount
+	for _, b := range before {
+		undone += b
 	}
+	req := storetest.Request(id, amount)
+	req.Reason, req.Undo = "x", storetest.Sums(320000, undone, 10000)
+	return req
 }
 
 func clampRefund(id string, amount int64) store.RefundRequest {
@@ -322,6 +330,7 @@ func TestApplyRefund_StepsAndFailures(t *testing.T) {
 				"lock seller seller",
 				"insert REFUND_DEDUCTION -320000",
 				"read COMMISSION",
+				"read undone goods",
 				"sum COMMISSION_REVERSAL",
 				"insert COMMISSION_REVERSAL 15000",
 				"sum PLATFORM_VOUCHER_CLAWBACK",
@@ -353,6 +362,7 @@ func TestApplyRefund_StepsAndFailures(t *testing.T) {
 				"lock seller seller",
 				"insert REFUND_DEDUCTION -128000",
 				"read COMMISSION",
+				"read undone goods",
 				"sum COMMISSION_REVERSAL",
 				"insert COMMISSION_REVERSAL 6000",
 				"sum PLATFORM_VOUCHER_CLAWBACK",
@@ -384,6 +394,7 @@ func TestApplyRefund_StepsAndFailures(t *testing.T) {
 				"lock seller seller",
 				"insert REFUND_DEDUCTION -192000",
 				"read COMMISSION",
+				"read undone goods",
 				"sum COMMISSION_REVERSAL",
 				"insert COMMISSION_REVERSAL 9000",
 				"sum PLATFORM_VOUCHER_CLAWBACK",
@@ -472,18 +483,6 @@ func TestApplyRefund_StepsAndFailures(t *testing.T) {
 			err: store.ErrRefundIDConflict,
 		},
 		{
-			name:  "above the remainder",
-			setup: prepared(&voucherCommission),
-			run:   refundCall(strictRefund("r1", 320001)),
-			steps: []string{
-				"begin",
-				"lock payment",
-				"read refund rpc:r1",
-				"rollback",
-			},
-			err: store.ErrExceedsRemainder,
-		},
-		{
 			name:  "nothing remains",
 			setup: prepared(&voucherCommission, strictRefund("r1", 320000)),
 			run:   refundCall(remainderRefund("o")),
@@ -509,6 +508,7 @@ func TestApplyRefund_StepsAndFailures(t *testing.T) {
 				"lock seller seller",
 				"insert REFUND_DEDUCTION -128000",
 				"read COMMISSION",
+				"read undone goods",
 				"commit",
 			},
 			result: `payment 128000/320000 status 5 ref REFUND:x, refund "rpc:r1" 128000 of 128000, created true, deducted true`,
@@ -595,7 +595,7 @@ func TestCreditSettlement_StepsAndFailures(t *testing.T) {
 		{
 			name:   "refunds before the credit",
 			credit: true,
-			setup:  prepared(nil, strictRefund("r1", 128000), strictRefund("r2", 192000), clampRefund("r3", 5)),
+			setup:  prepared(nil, strictRefund("r1", 128000), strictRefund("r2", 192000, 128000), clampRefund("r3", 5)),
 			run:    creditCall("seller", voucherCommission),
 			steps: []string{
 				"begin",

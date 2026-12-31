@@ -33,20 +33,8 @@ func (a *scriptedApplier) CreditSettlementWithBreakdown(_ context.Context, order
 		orderID, sellerID, total, b.ItemsSubtotal, b.ShippingFee, b.ShopDiscount, b.PlatformDiscount)
 }
 
-func (a *scriptedApplier) RefundCancelledOrder(_ context.Context, orderID string) error {
-	return a.record("refund %s", orderID)
-}
-
-func (a *scriptedApplier) RefundReturn(_ context.Context, orderID, returnID string, amount int64) error {
-	return a.record("return %s %s %d", orderID, returnID, amount)
-}
-
 func (a *scriptedApplier) BookUndo(_ context.Context, u payment.Undo) error {
 	return a.record("undo %s", u.ID)
-}
-
-func (a *scriptedApplier) VoidCancelledOrder(_ context.Context, orderID string) error {
-	return a.record("void %s", orderID)
 }
 
 func wantCalls(t *testing.T, a *scriptedApplier, want ...string) {
@@ -72,9 +60,9 @@ func TestAnApplierFailureReachesTheConsumeLoopWithItsRetryClass(t *testing.T) {
 		record rec
 		call   string
 	}{
-		"cancel of a pending order": {cancelledRecord(t, "o1", stPending, 1000), "void o1"},
-		"cancel of a paid order":    {cancelledRecord(t, "o1", stPaid, 1000), "refund o1"},
-		"return":                    {returnRecord(t, "o1", "r1", 400), "return o1 r1 400"},
+		"cancel of a pending order": {cancelledRecord(t, "o1", stPending, 1000), "undo cancel:o1"},
+		"cancel of a paid order":    {cancelledRecord(t, "o1", stPaid, 1000), "undo cancel:o1"},
+		"return":                    {returnRecord(t, "o1", "r1", 400), "undo return:r1"},
 		"undo":                      {partialReturn().record(t), "undo return:r1"},
 		"paid without a breakdown":  {paidRecord(t, "o1", 1000, "s1"), "credit o1 s1 1000"},
 		"paid with a breakdown": {

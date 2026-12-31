@@ -59,8 +59,8 @@ func TestTheBreakdownCreditNeedsAllFourConsistentFields(t *testing.T) {
 
 func TestAnEventWithoutItsIdentityOrOneSellerIsPermanentAndMovesNoMoney(t *testing.T) {
 	paid := &orderv1.OrderPaidEvent{OrderId: "o1", TotalAmount: 1000, Items: []*orderv1.OrderLineItemFact{{SellerId: "s1"}}}
-	cancelled := &orderv1.OrderCancelled{OrderId: "o1", PreviousStatus: stPaid}
-	returned := &orderv1.ReturnRefunded{OrderId: "o1", ReturnId: "r1", RefundAmount: 400}
+	cancelled := &orderv1.UndoDecided{UndoId: "cancel:o1", OrderId: "o1", SellerId: "s1"}
+	returned := &orderv1.UndoDecided{UndoId: "return:r1", OrderId: "o1", SellerId: "s1", ReturnId: "r1"}
 	cases := map[string]rec{
 		"a line without a seller after a valid one":  paidRecord(t, "o1", 1000, "s1", ""),
 		"a line without a seller before a valid one": paidRecord(t, "o1", 1000, "", "s1"),
@@ -68,10 +68,10 @@ func TestAnEventWithoutItsIdentityOrOneSellerIsPermanentAndMovesNoMoney(t *testi
 		"no line items":              paidRecord(t, "o1", 1000),
 		"paid without an order":      paidRecord(t, "", 1000, "s1"),
 		"paid without an event id":   {Value: envelope(t, settlement.OrderPaidEventType, "", paid)},
-		"cancel without an event id": {Value: envelope(t, settlement.OrderCancelledEventType, "", cancelled)},
-		"return without an event id": {Value: envelope(t, settlement.ReturnRefundedEventType, "", returned)},
+		"cancel without an event id": {Value: envelope(t, settlement.UndoDecidedEventType, "", cancelled)},
+		"return without an event id": {Value: envelope(t, settlement.UndoDecidedEventType, "", returned)},
 		"undecodable cancel": {Value: mustMarshal(t, &eventsv1.EventEnvelope{
-			EventId: "e1", Type: settlement.OrderCancelledEventType, Payload: []byte{0xff},
+			EventId: "e1", Type: settlement.UndoDecidedEventType, Payload: []byte{0xff},
 		})},
 	}
 	for name, record := range cases {
@@ -96,9 +96,11 @@ func TestSeveralLinesOfOneSellerAreOneCredit(t *testing.T) {
 
 func TestOtherOrderEventsAndCancelOriginsAreIgnored(t *testing.T) {
 	cases := map[string]rec{
-		"cancel of a shipped order":         cancelledRecord(t, "o1", orderv1.OrderStatus_ORDER_STATUS_SHIPPED, 1000),
-		"cancel of a completed order":       cancelledRecord(t, "o1", orderv1.OrderStatus_ORDER_STATUS_COMPLETED, 1000),
-		"cancel without a previous status":  cancelledRecord(t, "o1", orderv1.OrderStatus_ORDER_STATUS_UNSPECIFIED, 1000),
+		"cancel of a paid order":            orderCancelledRecord(t, "o1", stPaid, 1000),
+		"cancel of an unpaid order":         orderCancelledRecord(t, "o1", stPending, 1000),
+		"cancel of a shipped order":         orderCancelledRecord(t, "o1", orderv1.OrderStatus_ORDER_STATUS_SHIPPED, 1000),
+		"cancel of a completed order":       orderCancelledRecord(t, "o1", orderv1.OrderStatus_ORDER_STATUS_COMPLETED, 1000),
+		"cancel without a previous status":  orderCancelledRecord(t, "o1", orderv1.OrderStatus_ORDER_STATUS_UNSPECIFIED, 1000),
 		"order shipped without an event id": {Value: envelope(t, "platform.order.v1.OrderShipped", "", &orderv1.OrderShipped{OrderId: "o1"})},
 	}
 	for name, record := range cases {

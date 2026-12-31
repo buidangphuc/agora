@@ -79,27 +79,8 @@ func TestApplyRefund_TwoPartialRefunds(t *testing.T) {
 			t.Fatalf("refunds not oldest first / wrong fields: %+v", refunds)
 		}
 		wantDeductions(t, s, map[string]int64{"rpc:r1": -200000, "rpc:r2": -300000})
-		if _, err := rpcRefund(ctx, s, tx.ID, "r3", 1); !errors.Is(err, store.ErrNotRefundable) {
-			t.Fatalf("refund of a REFUNDED payment: want ErrNotRefundable, got %v", err)
-		}
-	})
-}
-
-func TestApplyRefund_AboveRemainderWritesNothing(t *testing.T) {
-	eachBackend(t, func(t *testing.T, s stores) {
-		ctx := context.Background()
-		tx := credited(t, s, "o-above", 500000)
-		if _, err := rpcRefund(ctx, s, tx.ID, "r1", 200000); err != nil {
-			t.Fatal(err)
-		}
-		if _, err := rpcRefund(ctx, s, tx.ID, "r2", 300001); !errors.Is(err, store.ErrExceedsRemainder) {
-			t.Fatalf("want ErrExceedsRemainder, got %v", err)
-		}
-		wantRefunds(t, s, tx.ID, 200000, store.PaymentStatusPartiallyRefunded, 1)
-		wantDeductions(t, s, map[string]int64{"rpc:r1": -200000})
-		// The refused key is free: it was never stored.
-		if _, err := rpcRefund(ctx, s, tx.ID, "r2", 300000); err != nil {
-			t.Fatalf("r2 with the remainder: %v", err)
+		if res, err := rpcRefund(ctx, s, tx.ID, "r3", 1); err != nil || res.Refund.Amount != 0 || res.Deducted {
+			t.Fatalf("refund of a REFUNDED payment: want an applied 0, got %+v %v", res, err)
 		}
 	})
 }
@@ -139,11 +120,11 @@ func TestApplyRefund_ConcurrentDistinctKeysCapAtAmount(t *testing.T) {
 			wg.Add(1)
 			go func(i int) {
 				defer wg.Done()
-				_, err := rpcRefund(ctx, s, tx.ID, fmt.Sprintf("k%d", i), 125000)
+				res, err := rpcRefund(ctx, s, tx.ID, fmt.Sprintf("k%d", i), 125000)
 				switch {
-				case err == nil:
+				case err == nil && res.Refund.Amount > 0:
 					ok.Add(1)
-				case errors.Is(err, store.ErrExceedsRemainder), errors.Is(err, store.ErrNotRefundable):
+				case err == nil:
 					refused.Add(1)
 				default:
 					t.Errorf("unexpected error (CHECK backstop?): %v", err)
@@ -154,10 +135,12 @@ func TestApplyRefund_ConcurrentDistinctKeysCapAtAmount(t *testing.T) {
 		if ok.Load() != 4 || refused.Load() != 4 {
 			t.Fatalf("ok=%d refused=%d, want 4/4", ok.Load(), refused.Load())
 		}
-		refunds := wantRefunds(t, s, tx.ID, 500000, store.PaymentStatusRefunded, 4)
+		refunds := wantRefunds(t, s, tx.ID, 500000, store.PaymentStatusRefunded, 8)
 		want := map[string]int64{}
 		for _, r := range refunds {
-			want[r.ID] = -125000
+			if r.Amount > 0 {
+				want[r.ID] = -125000
+			}
 		}
 		wantDeductions(t, s, want)
 	})
@@ -177,11 +160,11 @@ func TestApplyRefund_ConcurrentNearTheCap(t *testing.T) {
 			wg.Add(1)
 			go func(k string) {
 				defer wg.Done()
-				_, err := rpcRefund(ctx, s, tx.ID, k, 150000)
+				res, err := rpcRefund(ctx, s, tx.ID, k, 150000)
 				switch {
-				case err == nil:
+				case err == nil && res.Refund.Amount == 150000:
 					ok.Add(1)
-				case errors.Is(err, store.ErrExceedsRemainder):
+				case err == nil && res.Refund.Amount == 50000:
 					refused.Add(1)
 				default:
 					t.Errorf("unexpected error: %v", err)
@@ -192,8 +175,8 @@ func TestApplyRefund_ConcurrentNearTheCap(t *testing.T) {
 		if ok.Load() != 1 || refused.Load() != 1 {
 			t.Fatalf("ok=%d refused=%d, want 1/1", ok.Load(), refused.Load())
 		}
-		wantRefunds(t, s, tx.ID, 450000, store.PaymentStatusPartiallyRefunded, 2)
-		if d := deductions(t, s); len(d) != 2 || d["rpc:first"] != -300000 {
+		wantRefunds(t, s, tx.ID, 500000, store.PaymentStatusRefunded, 3)
+		if d := deductions(t, s); len(d) != 3 || d["rpc:first"] != -300000 {
 			t.Fatalf("deductions %v", d)
 		}
 	})
@@ -428,7 +411,7 @@ func TestApplyRefund_InvalidRequests(t *testing.T) {
 		if _, err := rpcRefund(ctx, s, tx.ID, "z", 0); !errors.Is(err, store.ErrInvalidAmount) {
 			t.Fatalf("zero amount: %v", err)
 		}
-		if _, err := s.settle.ApplyRefund(ctx, store.RefundRequest{PaymentID: tx.ID, Source: store.RefundSourceSellerOrAdmin, SourceID: "x", Requested: 1, Mode: store.RefundStrict}); err == nil {
+		if _, err := s.settle.ApplyRefund(ctx, store.RefundRequest{PaymentID: tx.ID, Source: store.RefundSourceSellerOrAdmin, SourceID: "x", Requested: 1, Mode: store.RefundClamp}); err == nil {
 			t.Fatal("missing key accepted")
 		}
 		wantRefunds(t, s, tx.ID, 0, store.PaymentStatusPaid, 0)

@@ -213,6 +213,7 @@ func (p RefundedPayment) expected(refunds []Refund) (commission, voucher int64) 
 	var sofar RefundSums
 	for _, r := range refunds {
 		if r.Value() <= 0 && !t.Closes(r) {
+			sofar.Note(r)
 			continue
 		}
 		_, sofar = RefundEntries(t, credit, p.Commission, sofar, r)

@@ -9,6 +9,7 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/fake"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 )
 
 // stores is one backend under test: the settlement ledger plus the stores it writes.
@@ -80,10 +81,7 @@ func wantOne(t *testing.T, got []store.LedgerEntry, amount int64, ref string) {
 }
 
 func rpcRefund(ctx context.Context, s stores, txID, id string, amount int64) (store.RefundResult, error) {
-	return s.settle.ApplyRefund(ctx, store.RefundRequest{
-		PaymentID: txID, Key: "rpc:" + id, Source: store.RefundSourceSellerOrAdmin, SourceID: id,
-		Requested: amount, Reason: "x", Mode: store.RefundStrict,
-	})
+	return storetest.Goodwill(ctx, s.payments, s.settle, txID, id, amount)
 }
 
 // wantRefunds asserts the payment's refunded amount, status and number of refund rows.
@@ -170,8 +168,8 @@ func TestCreditThenRefund_OneCreditOneDeduction(t *testing.T) {
 		if bal != 300000 {
 			t.Fatalf("balance %d, want 300000", bal)
 		}
-		if _, err := rpcRefund(ctx, s, tx.ID, "r2", 300001); !errors.Is(err, store.ErrExceedsRemainder) {
-			t.Fatalf("refund above the remainder: want ErrExceedsRemainder, got %v", err)
+		if res, err := rpcRefund(ctx, s, tx.ID, "r2", 300001); err != nil || res.Refund.Amount != 300000 {
+			t.Fatalf("refund above the remainder: want the remainder, got %+v %v", res, err)
 		}
 	})
 }

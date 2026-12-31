@@ -14,6 +14,7 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/reconcile"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	job "github.com/buidangphuc/agora/packages/go/pkg/reconcile"
@@ -117,7 +118,19 @@ func (r *moneyRig) credit(id string, base, platform int64) {
 
 func (r *moneyRig) refund(t store.PaymentTransaction, key, source string, mode store.RefundMode, amount int64) {
 	r.t.Helper()
-	if _, err := r.settle.ApplyRefund(r.t.Context(), store.RefundRequest{PaymentID: t.ID, Key: key, Source: source, SourceID: key, Requested: amount, Mode: mode}); err != nil {
+	req := store.RefundRequest{PaymentID: t.ID, Key: key, Source: source, SourceID: key, Requested: amount, Mode: mode}
+	if mode == store.RefundClamp {
+		stored, err := r.pay.GetTransaction(r.t.Context(), t.ID)
+		if err != nil {
+			r.t.Fatal(err)
+		}
+		var platform int64
+		if view, err := r.settle.OrderSettlement(r.t.Context(), t.OrderID); err == nil {
+			platform = view.Credited - stored.Value()
+		}
+		req.Value, req.Undo = amount, storetest.Sums(stored.Value(), stored.RefundedValue()+amount, platform)
+	}
+	if _, err := r.settle.ApplyRefund(r.t.Context(), req); err != nil {
 		r.t.Fatal(err)
 	}
 }
@@ -193,17 +206,9 @@ func subject(rule, id string) job.Subject { return job.Subject{Rule: rule, ID: i
 
 func (r *moneyRig) undo(t store.PaymentTransaction, key string, value, goodsPaid, goodsUndone, voucherUndone int64, all bool) {
 	r.t.Helper()
-	earlier, err := r.settle.ListRefunds(r.t.Context(), t.ID)
-	if err != nil {
-		r.t.Fatal(err)
-	}
-	valueUndone := value
-	for _, e := range earlier {
-		valueUndone += e.Value()
-	}
 	req := store.RefundRequest{
 		PaymentID: t.ID, Key: key, Source: store.RefundSourceReturn, SourceID: key, Requested: value, Value: value, Mode: store.RefundClamp,
-		Undo: &store.UndoSums{GoodsPaid: goodsPaid, GoodsUndone: goodsUndone, VoucherUndone: voucherUndone, AllGoods: all, ValueUndone: valueUndone},
+		Undo: &store.UndoSums{GoodsPaid: goodsPaid, GoodsUndone: goodsUndone, VoucherUndone: voucherUndone, AllGoods: all},
 	}
 	if _, err := r.settle.ApplyRefund(r.t.Context(), req); err != nil {
 		r.t.Fatal(err)
@@ -226,7 +231,7 @@ func (r *moneyRig) undone() {
 func TestRefundsByGoodsAndByValueAreBothRight(t *testing.T) {
 	r := newMoneyRig(t)
 	p := r.credited("o1", 60000, 40000, 10000)
-	r.refund(p, "rpc:d", store.RefundSourceSellerOrAdmin, store.RefundStrict, 10000)
+	r.refund(p, "rpc:d", store.RefundSourceSellerOrAdmin, store.RefundClamp, 10000)
 	r.undo(p, "return:r1", 20000, 90000, 30000, 3333, false)
 	r.undo(p, "return:r2", 30000, 90000, 60000, 6666, false)
 	r.want()
@@ -240,7 +245,7 @@ func TestConsistentBooksGiveNoItem(t *testing.T) {
 	r := newMoneyRig(t)
 	r.undone()
 	part := r.credited("part", 1000, 50, 100)
-	r.refund(part, "rpc:a", store.RefundSourceSellerOrAdmin, store.RefundStrict, 300)
+	r.refund(part, "rpc:a", store.RefundSourceSellerOrAdmin, store.RefundClamp, 300)
 	r.credited("xu-only", 0, 500, 0)
 	returned := r.credited("returned", 2000, 0, 0)
 	r.refund(returned, "return:r1", store.RefundSourceReturn, store.RefundClamp, 2000)
@@ -329,8 +334,8 @@ func TestAWrongSettlementIsFound(t *testing.T) {
 func TestAWrongRefundBookingIsFound(t *testing.T) {
 	r := newMoneyRig(t)
 	sum, entry := r.credited("sum", 1000, 0, 0), r.credited("entry", 1000, 0, 0)
-	r.refund(sum, "rpc:sum", store.RefundSourceSellerOrAdmin, store.RefundStrict, 100)
-	r.refund(entry, "rpc:entry", store.RefundSourceSellerOrAdmin, store.RefundStrict, 100)
+	r.refund(sum, "rpc:sum", store.RefundSourceSellerOrAdmin, store.RefundClamp, 100)
+	r.refund(entry, "rpc:entry", store.RefundSourceSellerOrAdmin, store.RefundClamp, 100)
 	r.exec(`UPDATE payment_transactions SET refunded_amount = 90 WHERE id = $1`, sum.ID)
 	r.exec(`DELETE FROM wallet_ledger WHERE type = 'REFUND_DEDUCTION' AND reference_id = 'rpc:entry'`)
 	want := []job.Subject{subject(reconcile.RuleRefundEntry, sum.ID), subject(reconcile.RuleRefundEntry, entry.ID)}
@@ -341,12 +346,12 @@ func TestAWrongRefundBookingIsFound(t *testing.T) {
 		"voucher":    `DELETE FROM wallet_ledger WHERE type = 'PLATFORM_VOUCHER_CLAWBACK' AND reference_id IN (SELECT id FROM payment_refunds WHERE payment_id = $1)`,
 	} {
 		p := r.credited(name, 60000, 40000, 10000)
-		r.refund(p, "rpc:"+name, store.RefundSourceSellerOrAdmin, store.RefundStrict, 50000)
+		r.refund(p, "rpc:"+name, store.RefundSourceSellerOrAdmin, store.RefundClamp, 50000)
 		r.exec(damage, p.ID)
 		want = append(want, subject(reconcile.RuleRefundEntry, p.ID))
 	}
 	split := r.credited("split", 60000, 40000, 0)
-	r.refund(split, "rpc:split", store.RefundSourceSellerOrAdmin, store.RefundStrict, 50000)
+	r.refund(split, "rpc:split", store.RefundSourceSellerOrAdmin, store.RefundClamp, 50000)
 	r.exec(`UPDATE payment_transactions SET refunded_amount = 30001, refunded_xu = 19999 WHERE id = $1`, split.ID)
 	r.exec(`UPDATE payment_refunds SET amount = 30001, xu_amount = 19999 WHERE payment_id = $1`, split.ID)
 	r.exec(`UPDATE wallet_ledger SET amount = -30001 WHERE type = 'REFUND_DEDUCTION' AND reference_id = 'rpc:split'`)
@@ -366,16 +371,16 @@ func TestAWrongPayoutBookingIsFound(t *testing.T) {
 func (r *moneyRig) mixedRefunds() {
 	r.t.Helper()
 	after := r.credited("mixed", 60000, 40000, 10000)
-	r.refund(after, "rpc:m1", store.RefundSourceSellerOrAdmin, store.RefundStrict, 33333)
-	r.refund(after, "rpc:m2", store.RefundSourceSellerOrAdmin, store.RefundStrict, 1)
+	r.refund(after, "rpc:m1", store.RefundSourceSellerOrAdmin, store.RefundClamp, 33333)
+	r.refund(after, "rpc:m2", store.RefundSourceSellerOrAdmin, store.RefundClamp, 1)
 
 	r.order("early", orderv1.OrderStatus_ORDER_STATUS_COMPLETED, 60000, 40000, 10000)
 	early := r.paid("early", 60000, 40000)
-	r.refund(early, "rpc:e1", store.RefundSourceSellerOrAdmin, store.RefundStrict, 33333)
-	r.refund(early, "rpc:e2", store.RefundSourceSellerOrAdmin, store.RefundStrict, 66667)
+	r.refund(early, "rpc:e1", store.RefundSourceSellerOrAdmin, store.RefundClamp, 33333)
+	r.refund(early, "rpc:e2", store.RefundSourceSellerOrAdmin, store.RefundClamp, 66667)
 	r.credit("early", 110000, 10000)
 
-	r.refund(r.credited("xu-part", 0, 500, 0), "rpc:x1", store.RefundSourceSellerOrAdmin, store.RefundStrict, 200)
+	r.refund(r.credited("xu-part", 0, 500, 0), "rpc:x1", store.RefundSourceSellerOrAdmin, store.RefundClamp, 200)
 
 	r.credited("voucher-kept", 0, 0, 300)
 	r.refund(r.credited("voucher-back", 0, 0, 300), "cancel:voucher-back", store.RefundSourceOrderCancel, store.RefundRemainder, 0)
