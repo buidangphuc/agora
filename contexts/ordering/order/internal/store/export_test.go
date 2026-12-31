@@ -8,3 +8,5 @@ var (
 )
 
 const ClosableCancelledSQL = closableCancelledSQL
+
+const OpenUndosSQL = openUndosSQL
