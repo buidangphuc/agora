@@ -17,6 +17,8 @@ import (
 // ApprovedCashGrace is how long the seller has to give the cash of an approved return before the buyer can dispute it.
 const ApprovedCashGrace = 3 * 24 * time.Hour
 
+var ErrUndoImpossible = errors.New("the undo of the order cannot be calculated")
+
 type Undo struct {
 	ID, OrderID, ReturnID string
 	Seq                   int32
@@ -90,7 +92,7 @@ func (o *Order) FillPaid() {
 func PlanUndo(o Order, ask UndoAsk, before Before) (DecidedUndo, error) {
 	calc, err := undocalc.New(o.sale())
 	if err != nil {
-		return DecidedUndo{}, fmt.Errorf("undo of order %q: %w", o.ID, err)
+		return DecidedUndo{}, fmt.Errorf("undo of order %q: %w: %w", o.ID, ErrUndoImpossible, err)
 	}
 	done := undocalc.Done{Goods: o.UndoneGoods, Shipping: o.UndoneShipping, GoodsClosed: before.GoodsClosed}
 	now := time.Now().UTC()
@@ -132,7 +134,7 @@ func PlanUndo(o Order, ask UndoAsk, before Before) (DecidedUndo, error) {
 	}
 	parts, next, err := calc.Decide(done, calcAsk)
 	if err != nil {
-		return DecidedUndo{}, fmt.Errorf("undo of order %q: %w", o.ID, err)
+		return DecidedUndo{}, fmt.Errorf("undo of order %q: %w: %w", o.ID, ErrUndoImpossible, err)
 	}
 	u.Goods, u.Shipping, u.Value = parts.Goods, parts.Shipping, parts.Goods+parts.Shipping
 	u.Money, u.Xu, u.Voucher, u.VoucherGoods = parts.Money, parts.Xu, parts.Voucher, parts.GoodsVoucher
