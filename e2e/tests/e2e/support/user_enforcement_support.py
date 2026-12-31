@@ -170,7 +170,11 @@ def set_user_status(
     """SetUserStatus through the gateway; `status` is active|restricted|suspended|banned.
     Uses the seeded admin unless `token` is given."""
     token = token if token is not None else admin_token(world)
-    body: dict = {"userId": user_id, "status": _STATUS[status], "reason": f"USER_STATUS_REASON_{reason.upper()}"}
+    body: dict = {
+        "userId": user_id,
+        "status": _STATUS[status],
+        "reason": f"USER_STATUS_REASON_{reason.upper()}",
+    }
     if note:
         body["note"] = note
     if until is not None:

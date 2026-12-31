@@ -9,9 +9,9 @@ import {
   fail,
   ok,
 } from "@/lib/action-result";
-import { errorReason } from "@fe-platform/contract/errors";
 import { getMyReferral, redeemReferral } from "@/lib/gateway/referral";
 import { createShareLink, deleteShareLink } from "@/lib/gateway/sharing";
+import { errorReason } from "@fe-platform/contract/errors";
 import { ShareTargetType } from "@fe-platform/contract/platform/sharing/v1/sharing_pb";
 
 const INVITE_LINK_ERROR = "Không tạo được link mời. Vui lòng thử lại.";

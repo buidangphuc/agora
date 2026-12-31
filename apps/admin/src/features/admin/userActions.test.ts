@@ -37,7 +37,12 @@ const USER_VIEW = {
 /** Form fields mirror the row action form: userId, status, reason, note, until. */
 function form(fields: Record<string, string>): FormData {
   const fd = new FormData();
-  const base = { userId: "u-1", status: "banned", reason: String(UserStatusReason.ABUSE), note: "" };
+  const base = {
+    userId: "u-1",
+    status: "banned",
+    reason: String(UserStatusReason.ABUSE),
+    note: "",
+  };
   for (const [k, v] of Object.entries({ ...base, ...fields })) fd.set(k, v);
   return fd;
 }
@@ -93,7 +98,11 @@ describe("setUserStatusAction", () => {
     async (status) => {
       okResult();
       const res = await setUserStatusAction(
-        form({ status, reason: String(UserStatusReason.ABUSE), until: "2026-10-20T17:00" }),
+        form({
+          status,
+          reason: String(UserStatusReason.ABUSE),
+          until: "2026-10-20T17:00",
+        }),
       );
       expect(res.ok).toBe(true);
       expect(setUserStatus).toHaveBeenCalledTimes(1);
@@ -115,7 +124,11 @@ describe("setUserStatusAction", () => {
   it("reinstating reports zero sessions", async () => {
     okResult(0);
     const res = await setUserStatusAction(
-      form({ status: "active", reason: String(UserStatusReason.OTHER), until: "2026-10-20T17:00" }),
+      form({
+        status: "active",
+        reason: String(UserStatusReason.OTHER),
+        until: "2026-10-20T17:00",
+      }),
     );
     expect(res.ok).toBe(true);
     expect(JSON.stringify(res)).toContain(SUCCESS(0));
@@ -143,7 +156,11 @@ describe("setUserStatusAction", () => {
   it("reports an unrecorded change when the server is unavailable", async () => {
     vi.mocked(setUserStatus).mockResolvedValue({ status: "unavailable" });
     const res = await setUserStatusAction(
-      form({ status: "suspended", reason: String(UserStatusReason.FRAUD), until: "2026-10-17T11:00" }),
+      form({
+        status: "suspended",
+        reason: String(UserStatusReason.FRAUD),
+        until: "2026-10-17T11:00",
+      }),
     );
     expect(res).toEqual({
       ok: false,
@@ -182,7 +199,11 @@ describe("setUserStatusAction", () => {
     ["one minute in the past", "2026-10-17T09:59"],
   ])("refuses missing or past until (%s)", async (_n, until) => {
     const res = await setUserStatusAction(
-      form({ status: "suspended", reason: String(UserStatusReason.FRAUD), until }),
+      form({
+        status: "suspended",
+        reason: String(UserStatusReason.FRAUD),
+        until,
+      }),
     );
     expect(res).toEqual({
       ok: false,

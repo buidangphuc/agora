@@ -1,5 +1,5 @@
-import { UserStatusReason } from "@fe-platform/contract/platform/identity/v1/identity_pb";
 import { Code, ConnectError } from "@connectrpc/connect";
+import { UserStatusReason } from "@fe-platform/contract/platform/identity/v1/identity_pb";
 import { expect, it, vi } from "vitest";
 
 import { makeClients } from "@/lib/gateway/client";

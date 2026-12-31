@@ -80,7 +80,7 @@ func (h *PrivacyHandler) RecordConsent(ctx context.Context, req *identityv1.Reco
 		}
 		seen[purpose] = true
 		v := r.GetVersion()
-		if _, ok := enumtext.Parse[identityv1.ConsentSource](r.GetSource()); !ok || v == "" || len(v) > consentMaxVersion {
+		if _, ok := enumtext.Parse[identityv1.ConsentSource](r.GetSource()); !ok || v == "" || len(v) > consentMaxVersion { //nolint:staticcheck
 			return nil, invalidConsent()
 		}
 		switch purpose {
@@ -138,7 +138,7 @@ func (h *PrivacyHandler) ListMyConsents(ctx context.Context, req *identityv1.Lis
 			Purpose:       identityv1.ConsentPurpose(identityv1.ConsentPurpose_value["CONSENT_PURPOSE_"+c.Purpose]),
 			Granted:       c.Granted,
 			Version:       c.Version,
-			Source:        c.Source,
+			Source:        c.Source, //nolint:staticcheck
 			ConsentSource: source,
 			RecordedAt:    timestamppb.New(c.RecordedAt),
 		})

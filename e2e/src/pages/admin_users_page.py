@@ -21,6 +21,7 @@ _REASON_VALUES = {
     "other": "7",
 }
 
+
 class AdminUsersPage(BasePage):
     path = "/admin/users"
     name = "admin users"
