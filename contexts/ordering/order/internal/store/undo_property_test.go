@@ -28,6 +28,7 @@ func TestAnySeriesOfUndosKeepsTheCaps(t *testing.T) {
 			rt.Fatalf("FillPaid gives goods %d and shipping %d, the database %d and %d", filled.GoodsPaid, filled.ShippingPaid, o.GoodsPaid, o.ShippingPaid)
 		}
 		var open []string
+		var cancelled bool
 		if !paid && rapid.Bool().Draw(rt, "completed") {
 			if _, err := r.orders.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusCompleted, fromPending, ""); err != nil {
 				rt.Fatal(err)
@@ -41,11 +42,15 @@ func TestAnySeriesOfUndosKeepsTheCaps(t *testing.T) {
 				}, 0)
 				switch {
 				case err == nil:
-					if _, err := r.returns.TransitionReturn(ctx, ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
+					_, err := r.returns.TransitionReturn(ctx, ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved, orderv1.UndoActor_UNDO_ACTOR_SELLER)
+					if cancelled {
 						if !errors.Is(err, store.ErrOrderCancelled) {
-							rt.Fatal(err)
+							rt.Fatalf("approve on a cancelled order = %v", err)
 						}
 						continue
+					}
+					if err != nil {
+						rt.Fatal(err)
 					}
 					open = append(open, ret.ID)
 				case errors.Is(err, store.ErrReturnExceedsRemainder), errors.Is(err, store.ErrNoReturnableRemainder), errors.Is(err, store.ErrOrderNotReturnable):
@@ -59,12 +64,17 @@ func TestAnySeriesOfUndosKeepsTheCaps(t *testing.T) {
 				id := open[0]
 				open = open[1:]
 				var err error
-				if rapid.Bool().Draw(rt, "rejected") {
+				rejected := rapid.Bool().Draw(rt, "rejected")
+				if rejected {
 					_, err = r.returns.TransitionReturn(ctx, id, store.ReturnStatusApproved, store.ReturnStatusRejected, orderv1.UndoActor_UNDO_ACTOR_SELLER)
 				} else {
 					_, err = refundReturn(ctx, r.returns, id)
 				}
-				if err != nil && !errors.Is(err, store.ErrOrderCancelled) {
+				if cancelled && !rejected {
+					if !errors.Is(err, store.ErrOrderCancelled) {
+						rt.Fatalf("refund on a cancelled order = %v", err)
+					}
+				} else if err != nil {
 					rt.Fatal(err)
 				}
 			case "goodwill":
@@ -79,9 +89,11 @@ func TestAnySeriesOfUndosKeepsTheCaps(t *testing.T) {
 					rt.Fatal(err)
 				}
 			case "cancel":
-				if err := r.cancel(o.ID); err != nil && !errors.Is(err, store.ErrStatusConflict) {
+				err := r.cancel(o.ID)
+				if err != nil && !errors.Is(err, store.ErrStatusConflict) {
 					rt.Fatal(err)
 				}
+				cancelled = cancelled || err == nil
 			}
 			if got := r.undone(o.ID); got > value {
 				rt.Fatalf("%d of %d are undone", got, value)

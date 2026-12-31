@@ -268,3 +268,39 @@ func TestAnAnswerBringsItsOrderIntoThePeriod(t *testing.T) {
 		t.Fatalf("orders.updated_at = %v, %v", updated, err)
 	}
 }
+
+func TestAReleaseBringsItsOrderIntoThePeriod(t *testing.T) {
+	r := newUndoRig(t)
+	o := r.codCompleted()
+	now := time.Now().Truncate(time.Microsecond)
+	old := now.Add(-240 * time.Hour)
+	mustExec(t, r.pool, `UPDATE orders SET updated_at = $2, return_window_ends_at = $2 WHERE id = $1`, o.ID, old)
+	inPeriod := func(from, to time.Time) []string {
+		t.Helper()
+		page, err := r.orders.ListOrderMoney(t.Context(), from, to, store.OrderMoneyCursor{}, 100)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var ids []string
+		for _, m := range page {
+			ids = append(ids, m.OrderID)
+		}
+		return ids
+	}
+	if got := inPeriod(now.Add(-time.Hour), now.Add(time.Hour)); len(got) != 0 {
+		t.Fatalf("before the release: %v", got)
+	}
+	if released, err := r.returns.CloseReturns(t.Context(), o.ID, now); err != nil || !released {
+		t.Fatalf("CloseReturns = %v, %v", released, err)
+	}
+	if got := inPeriod(now.Add(-time.Hour), now.Add(time.Hour)); !slices.Equal(got, []string{o.ID}) {
+		t.Fatalf("after the release: %v", got)
+	}
+	if got := inPeriod(old.Add(-time.Hour), now.Add(time.Hour)); !slices.Equal(got, []string{o.ID}) {
+		t.Fatalf("period of the change and the release: %v", got)
+	}
+	var updated time.Time
+	if err := r.pool.QueryRow(t.Context(), `SELECT updated_at FROM orders WHERE id = $1`, o.ID).Scan(&updated); err != nil || !updated.Equal(old) {
+		t.Fatalf("orders.updated_at = %v, %v", updated, err)
+	}
+}

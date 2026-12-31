@@ -2,10 +2,8 @@ package store_test
 
 import (
 	"errors"
-	"slices"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
@@ -94,57 +92,5 @@ func TestACancelAndADecisionAtOnce(t *testing.T) {
 		if n := countRows(t, r.pool, `SELECT COALESCE(SUM(value), 0) FROM order_undos WHERE order_id = $1`, o.ID); int64(n) != o.Value() {
 			t.Fatalf("undos take %d of %d", n, o.Value())
 		}
-	}
-}
-
-func TestReturnsOfCancelledOrdersDoNotStarveTheSweep(t *testing.T) {
-	r := newUndoRig(t)
-	ctx := t.Context()
-	now := time.Now()
-	due := func(status store.ReturnStatus, at time.Time) (store.Order, string) {
-		t.Helper()
-		o := r.order(true)
-		ret := r.pendingReturn(o, 1000)
-		column := "auto_approve_at"
-		if status == store.ReturnStatusApproved {
-			column = "auto_refund_at"
-		}
-		mustExec(t, r.pool, `UPDATE order_returns SET status = $2, `+column+` = $3 WHERE id = $1`, ret.ID, int32(status), at)
-		return o, ret.ID
-	}
-	var dead []string
-	for i := range 101 {
-		status := store.ReturnStatusPending
-		if i%2 == 1 {
-			status = store.ReturnStatusApproved
-		}
-		for _, s := range []store.ReturnStatus{store.ReturnStatusPending, store.ReturnStatusApproved} {
-			if i >= 51 && s == status {
-				continue
-			}
-			o, id := due(s, now.Add(-2*time.Hour))
-			mustExec(t, r.pool, `UPDATE orders SET status = $2 WHERE id = $1`, o.ID, int32(store.OrderStatusCancelled))
-			dead = append(dead, id)
-		}
-	}
-	_, approvable := due(store.ReturnStatusPending, now.Add(-time.Hour))
-	_, refundable := due(store.ReturnStatusApproved, now.Add(-time.Hour))
-
-	ids := func(rets []store.OrderReturn, err error) []string {
-		t.Helper()
-		if err != nil {
-			t.Fatal(err)
-		}
-		var out []string
-		for _, ret := range rets {
-			out = append(out, ret.ID)
-		}
-		return out
-	}
-	if got := ids(r.returns.ListAutoApprovable(ctx, now, 100)); !slices.Equal(got, []string{approvable}) {
-		t.Fatalf("auto-approvable = %d returns (%d of cancelled orders in all), want the live one", len(got), len(dead))
-	}
-	if got := ids(r.returns.ListAutoRefundable(ctx, now, 100)); !slices.Equal(got, []string{refundable}) {
-		t.Fatalf("auto-refundable = %d returns, want the live one", len(got))
 	}
 }

@@ -107,6 +107,7 @@ func TestLifecycleSweepIndexesExist(t *testing.T) {
 		"order_returns_auto_refund_at_approved_idx": "(auto_refund_at) WHERE ((status = 2)",
 		"orders_voucher_unsettled_idx":              "(updated_at, id) WHERE (voucher_settle_state <> 0)",
 		"orders_flash_release_owed_idx":             "(updated_at, id) WHERE flash_release_owed",
+		"orders_released_idx":                       "(returns_closed_at, id) WHERE (returns_closed_at IS NOT NULL)",
 	} {
 		if def := indexDef(t, pool, name); !strings.Contains(def, want) {
 			t.Errorf("index %s = %q, want it to contain %q", name, def, want)
