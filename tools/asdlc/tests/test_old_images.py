@@ -107,7 +107,7 @@ def plane(world, monkeypatch):
         {"id": "1", "repoTags": ["localhost:5001/dev/agora-audit:a"]},
         {"id": "2", "repoTags": ["localhost:5001/dev/agora-audit:a", "localhost:5001/dev/agora-audit:c"]},
         {"id": "3", "repoTags": ["localhost:5001/dev/agora-audit:z"]},
-        {"id": "4", "repoTags": ["docker.io/library/postgres:16"]},
+        {"id": "4", "repoTags": ["example.test/other/thing:1"]},
         {"id": "5", "repoTags": []},
         {"id": "6", "repoTags": ["localhost:5001/dev/agora-audit:notinregistry"]}])
     monkeypatch.setattr(images, "delete_tag", lambda repo, tag: log["registry"].append((repo, tag)))
@@ -149,7 +149,7 @@ def test_a_cluster_that_does_not_answer_deletes_nothing(monkeypatch):
 
 
 def test_the_images_of_the_cluster_are_read_from_its_objects(monkeypatch):
-    spec = {"items": [{"spec": {"image": "localhost:5001/dev/agora-order:sha-1"}}, {"spec": {"image": "postgres:16"}}]}
+    spec = {"items": [{"spec": {"image": "localhost:5001/dev/agora-order:sha-1"}}, {"spec": {"image": "example.test/other/thing:1"}}]}
     monkeypatch.setattr(ae, "kube", lambda *a, **k: type("R", (), {"returncode": 0, "stdout": json.dumps(spec), "stderr": ""})())
     assert images.used() == {("dev/agora-order", "sha-1")}
 
