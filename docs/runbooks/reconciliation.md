@@ -1,6 +1,6 @@
 # Runbook: reconciliation
 
-Every night at 02:30 Vietnam time `payment` compares its books with the orders, and `order` compares its stock reservations with `listing`. Both only report. A difference is open when two runs at least 15 minutes apart saw it; the second run starts by itself. Item and run tables: `reconciliation_items` and `reconciliation_runs` in `payment_db` and `order_db`.
+Every night at 02:30 Vietnam time `payment` compares its books with the orders, and `order` compares its stock reservations with `listing` and lists the orders that hang on the road. Both only report. A difference is open when two runs at least 15 minutes apart saw it; the second run starts by itself. Item and run tables: `reconciliation_items` and `reconciliation_runs` in `payment_db` and `order_db`.
 
 | Alert | Fires when |
 |---|---|
@@ -71,6 +71,16 @@ An order counts as paid online when it has a `paid_at`, whatever its payment met
 
 ### `live_order_stock`: the stock of an order was given back
 The unit may be sold twice. Compare the stock of the listing with what the shop has, and tell the seller. No tool takes the unit back; the seller lowers the stock.
+
+`written off` in `ours` means a parcel that was lost or damaged: its stock must stay committed, and `listing` released it. Do not run a release sweep for it.
+
+### `undelivered_order`: an order hangs on the road
+`subject_id` is the order. It is SHIPPED, was handed over more than 14 days ago, and neither a delivery nor an end of its parcel was heard. The rule reads every such order, whatever the period. Search in this order:
+1. `ParcelNotCreated`: there is no parcel.
+2. `ParcelEventRefused`: `order` refused the news of the parcel.
+3. `ParcelEventWaiting`: `order` has not applied it yet.
+4. A parcel that really is still on its way.
+5. Then the way out for staff, see `ParcelEventRefused` in `docs/runbooks/alerts.md`. The item closes when the order moves on.
 
 ## `ReconciliationNotRunning`
 

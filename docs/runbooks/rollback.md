@@ -23,6 +23,9 @@ Or the form `rollback` at `http://localhost:3030/ci/agora/actions`. Both return 
 - A release from before 2026-12-26 reads image names without an environment. A rollback to it works only while its migration image has the tag of the newest one (`infra/cluster/README.md`, "Releases from before the builds").
 - A release from before the environment template cannot run any more: its commit has no environment folder to render, and the oldest ones also ask for old Secret names. Remove those release files once (`infra/cluster/README.md`, "Release files from before the template").
 
+## The repair script of the release window
+`contexts/ordering/order/scripts/repair_release_window.sql` marks SHIPPED and COMPLETED orders that an old pod of `order` handed over as delivered at their hand-over, and starts their auto complete. Run it on `order_db` once after the old pods are gone, and again after rolling forward from a rollback. It leaves alone orders that already have a delivery time and orders whose tracking code the system made (`CC` and ten digits): their parcel says when they are delivered.
+
 ## Drill
 1. Note the version: `kubectl -n agora-dev get deploy <service> -o jsonpath='{.spec.template.spec.containers[0].image}'`.
 2. Release a change of the context, then run the rollback.
