@@ -153,8 +153,10 @@ func (r *PostgresOrderRepository) attachUndoMoney(ctx context.Context, orders []
 	}
 	var orderID, kind, channel, bearer, booking, state string
 	var u UndoMoney
-	if _, err := pgx.ForEachRow(rows, []any{&orderID, &u.ID, &u.Seq, &kind, &channel, &bearer, &u.Before, &u.Goods, &u.Shipping, &u.Money, &u.Xu,
-		&u.Voucher, &u.VoucherGoods, &u.AllGoodsUndone, &booking, &u.AnswerVersion, &state, &u.DecidedAt}, func() error {
+	if _, err := pgx.ForEachRow(rows, []any{
+		&orderID, &u.ID, &u.Seq, &kind, &channel, &bearer, &u.Before, &u.Goods, &u.Shipping, &u.Money, &u.Xu,
+		&u.Voucher, &u.VoucherGoods, &u.AllGoodsUndone, &booking, &u.AnswerVersion, &state, &u.DecidedAt,
+	}, func() error {
 		u.Kind, _ = enumtext.Parse[orderv1.UndoKind](kind)
 		u.Channel, _ = enumtext.Parse[orderv1.UndoChannel](channel)
 		u.BorneBy, _ = enumtext.Parse[orderv1.UndoBearer](bearer)
