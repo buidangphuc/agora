@@ -115,8 +115,8 @@ func TestSharingHandlerCreateThenResolve_HandlerRoundTrip(t *testing.T) {
 	if resolved.GetUtm()["utm_campaign"] != "tet" {
 		t.Fatalf("utm mismatch: %+v", resolved.GetUtm())
 	}
-	if resolved.GetOgMeta().GetTitle() == "" {
-		t.Fatal("expected OG meta title")
+	if og := resolved.GetOgMeta(); og.GetTitle() != "" || og.GetDescription() != "" || og.GetImageUrl() != "" {
+		t.Fatalf("expected an empty preview: %+v", og)
 	}
 }
 
