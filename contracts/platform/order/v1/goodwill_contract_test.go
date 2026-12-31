@@ -83,7 +83,6 @@ func TestTheClaimEventsHaveFixedNamesAndNumbers(t *testing.T) {
 	assertShape(t, "ReturnKind", enumValues(t, "ReturnKind"), numbered("RETURN_KIND_", "UNSPECIFIED", "GOODS", "REFUND_ONLY"))
 	assertFields(t, "OrderReturnsClosed", map[int]string{4: "bool all_goods_undone"})
 	assertFields(t, "OrderReturn", map[int]string{18: "ReturnKind kind"})
-	assertFields(t, "RefundedReturn", map[int]string{3: "string undo_id"})
 }
 
 func TestTheNewEventsCarryNoTypedText(t *testing.T) {

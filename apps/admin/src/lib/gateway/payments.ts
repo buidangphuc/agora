@@ -71,7 +71,6 @@ const SOURCES: Record<PaymentRefundSource, string> = {
   [PaymentRefundSource.SELLER_OR_ADMIN]: "Người bán hoặc nhân viên",
   [PaymentRefundSource.RETURN]: "Trả hàng",
   [PaymentRefundSource.ORDER_CANCEL]: "Hủy đơn",
-  [PaymentRefundSource.LEGACY]: "Dữ liệu cũ",
 };
 
 const REASONS: Record<string, string> = {

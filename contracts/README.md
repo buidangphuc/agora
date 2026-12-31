@@ -37,7 +37,7 @@ gateway and produces `UndoDecided`, and `payment` consumes it.
 
 `order` serves `OrderService.CreateGoodwillRefund` through the gateway and produces the events `ReturnChanged` and
 `UndoProgressed`, which `notification` consumes. It fills `OrderReturn.kind`, `UndoDecided.borne_by`,
-`RefundedReturn.undo_id` and `OrderReturnsClosed.all_goods_undone`, which `referral` reads.
+and `OrderReturnsClosed.all_goods_undone`, which `referral` reads.
 
 `payment.proto` declares the event `UndoMoneyChanged`, the answer to an undo, and `order.proto` the event `UndoMoneyRepeated`
 and `OrderService.RetryUndoBooking`, which the gateway does not route. `order` fills `UndoDecided.platform_voucher_goods`.

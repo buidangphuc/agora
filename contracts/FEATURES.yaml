@@ -8056,6 +8056,23 @@ features:
     status: not-testable
     notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/consume TestBudgetExhaustionDeadLetters"
 
+  - id: contracts.old-books-the-older-lists-are-gone
+    title: "Old books: The older lists are gone"
+    persona: seller
+    priority: P1
+    summary: "Old books: The older lists are gone (change old-books-removal)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the descriptor test reads `OrderMoney` and `PaymentRefundSource` and looks for the removed names in the code"
+      - "Then the lists of refunded and valued returns and the source LEGACY are gone and their numbers are reserved"
+    tags: [unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/old_books_contract_test.go::TestTheOlderListsAreGone"
+    notes: "old-books-removal: VERIFIED BY the test above; no user journey."
+
   - id: contracts.one-decider-one-decider-the-older-way-is-not-in-the-contract
     title: "One decider: The older way is not in the contract"
     persona: seller

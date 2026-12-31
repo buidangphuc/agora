@@ -25,8 +25,6 @@ type OrderMoney struct {
 	PlatformDiscount int64
 	UpdatedAt        time.Time
 	PaidOnline       bool
-	RefundedReturns  []RefundedReturn
-	ValuedReturns    []ValuedReturn
 	Undos            []UndoMoney
 	ReturnsClosedAt  *time.Time
 }
@@ -50,19 +48,6 @@ type UndoMoney struct {
 	AnswerVersion  int32
 	MoneyState     orderv1.UndoMoneyState
 	DecidedAt      time.Time
-}
-
-type RefundedReturn struct {
-	ID     string
-	UndoID string
-	Amount int64
-}
-
-// ValuedReturn is what a return of an unpaid order takes back of its platform share.
-type ValuedReturn struct {
-	ID      string
-	Xu      int64
-	Voucher int64
 }
 
 // OrderMoneyCursor is the position after an order; the zero value is the start.
@@ -118,27 +103,6 @@ func (r *PostgresOrderRepository) orderMoney(ctx context.Context, sql string, ar
 	ids := make([]string, len(orders))
 	for i, m := range orders {
 		at[m.OrderID], ids[i] = i, m.OrderID
-	}
-	rows, err = r.pool.Query(ctx, `SELECT order_id, id, COALESCE(return_id, ''), channel, value, xu, platform_voucher
-		FROM order_undos WHERE order_id = ANY($1) AND kind = ANY($2) AND channel <> $3 ORDER BY return_id, id`,
-		ids, []string{enumtext.Of(orderv1.UndoKind_UNDO_KIND_RETURN), enumtext.Of(orderv1.UndoKind_UNDO_KIND_GOODWILL)},
-		enumtext.Of(orderv1.UndoChannel_UNDO_CHANNEL_NONE))
-	if err != nil {
-		return nil, fmt.Errorf("list returns: %w", err)
-	}
-	var orderID, undoID, channel string
-	var ret ValuedReturn
-	var value int64
-	if _, err := pgx.ForEachRow(rows, []any{&orderID, &undoID, &ret.ID, &channel, &value, &ret.Xu, &ret.Voucher}, func() error {
-		m := &orders[at[orderID]]
-		if channel == enumtext.Of(orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER) {
-			m.RefundedReturns = append(m.RefundedReturns, RefundedReturn{ID: ret.ID, UndoID: undoID, Amount: value})
-		} else {
-			m.ValuedReturns = append(m.ValuedReturns, ret)
-		}
-		return nil
-	}); err != nil {
-		return nil, fmt.Errorf("read returns: %w", err)
 	}
 	if err := r.attachUndoMoney(ctx, orders, at, ids); err != nil {
 		return nil, err

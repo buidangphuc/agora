@@ -28,6 +28,7 @@ breaking:
       - platform/promotion/v1/promotion.proto
     ENUM_VALUE_NO_DELETE:
       - platform/order/v1/order.proto
+      - platform/payment/v1/payment.proto
     ENUM_NO_DELETE:
       - platform/notification/v1/notification.proto
     RPC_NO_DELETE:

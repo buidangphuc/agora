@@ -444,12 +444,10 @@ message OrderMoney {
   int64 items_subtotal = 7;
   int64 shop_discount_amount = 8;
   int64 platform_discount_amount = 9;
-  // Returns in RETURN_STATUS_REFUND_DECIDED.
-  repeated RefundedReturn refunded_returns = 10;
+  reserved 10, 12;
+  reserved "refunded_returns", "valued_returns";
   // The order was paid through the system, whatever its payment_method.
   bool paid_online = 11;
-  // Valued returns of an order that was not paid online.
-  repeated ValuedReturn valued_returns = 12;
   repeated UndoMoney undos = 13; // every undo, cancels included, by seq
   google.protobuf.Timestamp returns_closed_at = 14; // when OrderReturnsClosed was written
 }
@@ -472,20 +470,6 @@ message UndoMoney {
   int32 answer_version = 15;
   UndoMoneyState money_state = 16;
   google.protobuf.Timestamp decided_at = 17;
-}
-
-// What a return of an order that was not paid online takes back of the
-// platform share.
-message ValuedReturn {
-  string return_id = 1;
-  int64 xu_amount = 2;
-  int64 platform_discount_amount = 3;
-}
-
-message RefundedReturn {
-  string return_id = 1;
-  int64 refund_amount = 2;
-  string undo_id = 3; // the refund key. return_id is empty for a goodwill refund
 }
 
 message GetUserObligationsRequest {

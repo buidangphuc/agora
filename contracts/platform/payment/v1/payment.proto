@@ -36,7 +36,8 @@ enum PaymentRefundSource {
   PAYMENT_REFUND_SOURCE_SELLER_OR_ADMIN = 1; // a goodwill refund decided in order
   PAYMENT_REFUND_SOURCE_RETURN = 2;          // UndoDecided of a return
   PAYMENT_REFUND_SOURCE_ORDER_CANCEL = 3;    // UndoDecided of a cancel
-  PAYMENT_REFUND_SOURCE_LEGACY = 4;          // migrated single refund
+  reserved 4;
+  reserved "PAYMENT_REFUND_SOURCE_LEGACY";
 }
 
 enum PayoutStatus {
@@ -283,15 +284,6 @@ message PayoutRequest {
   string resolution_reason = 9;
   // Unset while the payout is not resolved.
   google.protobuf.Timestamp resolved_at = 10;
-}
-
-message WalletTransaction {
-  string id = 1;
-  string wallet_id = 2;
-  int64 amount = 3;
-  WalletTransactionType type = 4;
-  string reference_id = 5;
-  google.protobuf.Timestamp created_at = 6;
 }
 
 enum SellerFeeKind {
