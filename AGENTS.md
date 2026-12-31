@@ -12,7 +12,7 @@ you must not break, and the recipe for adding features. Read this first.
 
 ## 1. What this is
 
-An **AI-first marketplace** (Shopee-like) in **one git repository** of independently built units, one directory
+An **AI-first marketplace** in **one git repository** of independently built units, one directory
 each. [`units.yaml`](units.yaml) is the only list of them: path, name, port, database, calls, risk. "Repo" below
 means the directory of a unit.
 

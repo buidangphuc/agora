@@ -288,7 +288,7 @@ export function Catalogue({
             items={[
               { label: "Trang chủ", href: "/" },
               { label: "Điện thoại", href: "/search?category=phones" },
-              { label: "iPhone 15" },
+              { label: "Cua Đồng C15" },
             ]}
           />
         </Demo>

@@ -32,58 +32,58 @@
   ],
   "sellers": [
     {
-      "id": "seller-dmx",
-      "username": "dien_may_xanh",
-      "shop_name": "Điện Máy Xanh Official Store",
-      "email": "dienmayxanh@official.vn",
+      "id": "seller-bonmua",
+      "username": "dien_may_bon_mua",
+      "shop_name": "Điện Máy Bốn Mùa",
+      "email": "dienmaybonmua@example.vn",
       "category": "cat-appliances",
       "kyc": {
         "doc_type": "business_license",
-        "doc_ref": "docs/kyc_dmx_license.pdf"
+        "doc_ref": "docs/kyc_bonmua_license.pdf"
       }
     },
     {
-      "id": "seller-coolmate",
-      "username": "coolmate_official",
-      "shop_name": "Coolmate Official Store",
-      "email": "support@coolmate.me",
+      "id": "seller-aomoc",
+      "username": "ao_moc",
+      "shop_name": "Áo Mộc",
+      "email": "support@aomoc.example",
       "category": "cat-fashion",
       "kyc": {
         "doc_type": "business_license",
-        "doc_ref": "docs/kyc_coolmate_license.pdf"
+        "doc_ref": "docs/kyc_aomoc_license.pdf"
       }
     },
     {
-      "id": "seller-anker",
-      "username": "anker_flagship",
-      "shop_name": "Anker Flagship Store VN",
-      "email": "anker.flagship@anker.vn",
+      "id": "seller-domdom",
+      "username": "sac_dom_dom",
+      "shop_name": "Sạc Đom Đóm",
+      "email": "support@domdom.example",
       "category": "cat-electronics",
       "kyc": {
         "doc_type": "business_license",
-        "doc_ref": "docs/kyc_anker_license.pdf"
+        "doc_ref": "docs/kyc_domdom_license.pdf"
       }
     },
     {
-      "id": "seller-locknlock",
-      "username": "locknlock_vietnam",
-      "shop_name": "Lock&Lock Vietnam Official",
-      "email": "cs@locknlock.vn",
+      "id": "seller-nhagao",
+      "username": "bep_nha_gao",
+      "shop_name": "Bếp Nhà Gạo",
+      "email": "support@nhagao.example",
       "category": "cat-home",
       "kyc": {
         "doc_type": "business_license",
-        "doc_ref": "docs/kyc_locknlock_license.pdf"
+        "doc_ref": "docs/kyc_nhagao_license.pdf"
       }
     },
     {
-      "id": "seller-nike",
-      "username": "nike_vietnam_store",
-      "shop_name": "Nike Vietnam Store",
-      "email": "contact@nike.vn",
+      "id": "seller-saibuoc",
+      "username": "giay_sai_buoc",
+      "shop_name": "Giày Sải Bước",
+      "email": "support@saibuoc.example",
       "category": "cat-sports",
       "kyc": {
         "doc_type": "business_license",
-        "doc_ref": "docs/kyc_nike_license.pdf"
+        "doc_ref": "docs/kyc_saibuoc_license.pdf"
       }
     }
   ],
@@ -172,27 +172,27 @@
   "products": [
     {
       "id": "a6b49243-89aa-4d19-b53e-4d88a09a546a",
-      "title": "Điện thoại Apple iPhone 15 Pro Max 256GB - Chính hãng VN/A (Khung viền Titan, Camera 5x)",
+      "title": "Điện thoại Cua Đồng C15 Pro Max 256GB - Chính hãng (Khung viền Titan, Camera 5x)",
       "category_id": "cat-electronics",
       "price": 29990000,
-      "seller_user": "dien_may_xanh",
+      "seller_user": "dien_may_bon_mua",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "variants": [
         {
           "name": "Titan Tự Nhiên / 256GB",
-          "sku": "IP15PM-NAT-256",
+          "sku": "CD15-NAT-256",
           "price": 29990000,
           "stock": 60
         },
         {
           "name": "Titan Xanh / 256GB",
-          "sku": "IP15PM-BLU-256",
+          "sku": "CD15-BLU-256",
           "price": 29990000,
           "stock": 50
         },
         {
           "name": "Titan Đen / 512GB",
-          "sku": "IP15PM-BLK-512",
+          "sku": "CD15-BLK-512",
           "price": 34990000,
           "stock": 40
         }
@@ -204,21 +204,21 @@
     },
     {
       "id": "e0e60b72-4b25-4129-92b7-2a4c76cf305e",
-      "title": "Laptop Apple MacBook Pro 14 inch M3 Pro (18GB Unified RAM / 512GB SSD) - Hàng Chính Hãng",
+      "title": "Laptop Cua Đồng Book 14 inch P3 (18GB RAM / 512GB SSD) - Hàng Chính Hãng",
       "category_id": "cat-electronics",
       "price": 49990000,
-      "seller_user": "dien_may_xanh",
+      "seller_user": "dien_may_bon_mua",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "variants": [
         {
           "name": "Space Black / 18GB/512GB",
-          "sku": "MBP14-M3P-BLK",
+          "sku": "CDBOOK14-BLK",
           "price": 49990000,
           "stock": 25
         },
         {
           "name": "Silver / 18GB/1TB",
-          "sku": "MBP14-M3P-SLV-1T",
+          "sku": "CDBOOK14-SLV-1T",
           "price": 56990000,
           "stock": 20
         }
@@ -230,21 +230,21 @@
     },
     {
       "id": "7c95d3ed-5b1e-4f58-8afc-326fb7b4d4bf",
-      "title": "Máy tính bảng Apple iPad Air M2 11 inch Wi-Fi 128GB - Thiết kế siêu mỏng nhẹ",
+      "title": "Máy tính bảng Cua Đồng Tab T2 11 inch Wi-Fi 128GB - Thiết kế siêu mỏng nhẹ",
       "category_id": "cat-electronics",
       "price": 16490000,
-      "seller_user": "dien_may_xanh",
+      "seller_user": "dien_may_bon_mua",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "variants": [
         {
           "name": "Xám Không Gian / 128GB",
-          "sku": "IPADAIR-M2-GRY",
+          "sku": "CDTAB-GRY",
           "price": 16490000,
           "stock": 35
         },
         {
           "name": "Xanh Pastel / 128GB",
-          "sku": "IPADAIR-M2-BLU",
+          "sku": "CDTAB-BLU",
           "price": 16490000,
           "stock": 35
         }
@@ -255,21 +255,21 @@
     },
     {
       "id": "763dc9e3-a271-4eee-9568-95d5ff6dcd63",
-      "title": "Điện thoại Samsung Galaxy S24 Ultra 5G 12GB/256GB - Quyền Năng Galaxy AI Đỉnh Cao",
+      "title": "Điện thoại Tắc Kè T24 Ultra 5G 12GB/256GB - Trợ Lý AI Thông Minh",
       "category_id": "cat-electronics",
       "price": 27990000,
-      "seller_user": "dien_may_xanh",
+      "seller_user": "dien_may_bon_mua",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "variants": [
         {
           "name": "Titanium Gray / 256GB",
-          "sku": "SS-S24U-GRY",
+          "sku": "TK24-GRY",
           "price": 27990000,
           "stock": 45
         },
         {
           "name": "Titanium Violet / 256GB",
-          "sku": "SS-S24U-VIO",
+          "sku": "TK24-VIO",
           "price": 27990000,
           "stock": 45
         }
@@ -280,21 +280,21 @@
     },
     {
       "id": "26af5317-fa22-4ecd-868d-0536cfa2eb61",
-      "title": "Tai Nghe Chống Ồn Cao Cấp Sony WH-1000XM5 Không Dây - Chống Ồn Chủ Động ANC Đỉnh Cao",
+      "title": "Tai Nghe Chống Ồn Cao Cấp Dế Mèn D5 Không Dây - Chống Ồn Chủ Động ANC Đỉnh Cao",
       "category_id": "cat-electronics",
       "price": 6990000,
-      "seller_user": "dien_may_xanh",
+      "seller_user": "dien_may_bon_mua",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "variants": [
         {
           "name": "Đen Nhám Cổ Điển",
-          "sku": "SONY-XM5-BLK",
+          "sku": "DEMEN-D5-BLK",
           "price": 6990000,
           "stock": 50
         },
         {
           "name": "Bạc Bạch Kim",
-          "sku": "SONY-XM5-SLV",
+          "sku": "DEMEN-D5-SLV",
           "price": 6990000,
           "stock": 30
         }
@@ -306,15 +306,15 @@
     },
     {
       "id": "5f5fe0b4-1ef6-43cb-881d-0038200467c2",
-      "title": "Tai Nghe True Wireless Apple AirPods Pro 2 MagSafe USB-C - Âm Thanh Không Gian Cá Nhân Hóa",
+      "title": "Tai Nghe True Wireless Cua Đồng Buds 2 USB-C - Âm Thanh Không Gian Cá Nhân Hóa",
       "category_id": "cat-electronics",
       "price": 5690000,
-      "seller_user": "dien_may_xanh",
+      "seller_user": "dien_may_bon_mua",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "variants": [
         {
           "name": "Trắng Chuẩn VN/A",
-          "sku": "APP2-USBC-WHT",
+          "sku": "CDBUDS-WHT",
           "price": 5690000,
           "stock": 120
         }
@@ -325,15 +325,15 @@
     },
     {
       "id": "7562acfe-dfbb-403a-87d5-3ce647c8f7da",
-      "title": "Màn Hình Đồ Họa Chuyên Nghiệp Dell UltraSharp U2724D 27 inch 2K 120Hz IPS Black",
+      "title": "Màn Hình Đồ Họa Chuyên Nghiệp Ốc Sên Q27 27 inch 2K 120Hz IPS Black",
       "category_id": "cat-electronics",
       "price": 9890000,
-      "seller_user": "dien_may_xanh",
+      "seller_user": "dien_may_bon_mua",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "variants": [
         {
           "name": "Bạc Chân Kim Loại",
-          "sku": "DELL-U2724D-SLV",
+          "sku": "OCSEN-Q27-SLV",
           "price": 9890000,
           "stock": 40
         }
@@ -344,21 +344,21 @@
     },
     {
       "id": "703a53d4-6269-4899-8f32-35ad464905b8",
-      "title": "Loa Bluetooth Di Động Marshall Emberton II Chống Nước IP67 - Âm Thanh 360 Độ True Stereophonic",
+      "title": "Loa Bluetooth Di Động Ve Sầu V2 Chống Nước IP67 - Âm Thanh 360 Độ Sống Động",
       "category_id": "cat-electronics",
       "price": 3790000,
-      "seller_user": "dien_may_xanh",
+      "seller_user": "dien_may_bon_mua",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "variants": [
         {
           "name": "Black & Brass (Đen Viền Đồng)",
-          "sku": "MARSH-EMB2-BLK",
+          "sku": "VESAU-V2-BLK",
           "price": 3790000,
           "stock": 40
         },
         {
           "name": "Cream (Màu Kem Cổ Điển)",
-          "sku": "MARSH-EMB2-CRM",
+          "sku": "VESAU-V2-CRM",
           "price": 3790000,
           "stock": 25
         }
@@ -369,21 +369,21 @@
     },
     {
       "id": "3d18e7b6-ba0f-47fa-8483-38230b541bd5",
-      "title": "Củ Sạc Nhanh Anker GaNPrime 65W 3 Cổng (2 Type-C + 1 USB-A) - Nhỏ Gọn Siêu Nhanh",
+      "title": "Củ Sạc Nhanh Đom Đóm GaN 65W 3 Cổng (2 Type-C + 1 USB-A) - Nhỏ Gọn Siêu Nhanh",
       "category_id": "cat-electronics",
       "price": 890000,
-      "seller_user": "anker_flagship",
+      "seller_user": "sac_dom_dom",
       "seller_id": "e9b9eb79-bd2c-440a-91d4-d335c39c9eb7",
       "variants": [
         {
           "name": "Đen Phantom",
-          "sku": "ANKER-65W-BLK",
+          "sku": "DOMDOM-65W-BLK",
           "price": 890000,
           "stock": 120
         },
         {
           "name": "Trắng Ngọc Trai",
-          "sku": "ANKER-65W-WHT",
+          "sku": "DOMDOM-65W-WHT",
           "price": 890000,
           "stock": 80
         }
@@ -394,21 +394,21 @@
     },
     {
       "id": "5ca8b794-971d-40a1-969d-01278fd0d5b7",
-      "title": "Pin Dự Phòng Anker MagGo Qi2 15W 10.000mAh Không Dây Từ Tính Siêu Nhanh",
+      "title": "Pin Dự Phòng Đom Đóm Từ Tính 15W 10.000mAh Không Dây Siêu Nhanh",
       "category_id": "cat-electronics",
       "price": 1290000,
-      "seller_user": "anker_flagship",
+      "seller_user": "sac_dom_dom",
       "seller_id": "e9b9eb79-bd2c-440a-91d4-d335c39c9eb7",
       "variants": [
         {
           "name": "Đen Carbon",
-          "sku": "ANKER-MAG10K-BLK",
+          "sku": "DOMDOM-MAG10K-BLK",
           "price": 1290000,
           "stock": 70
         },
         {
           "name": "Trắng Ice",
-          "sku": "ANKER-MAG10K-WHT",
+          "sku": "DOMDOM-MAG10K-WHT",
           "price": 1290000,
           "stock": 70
         }
@@ -419,21 +419,21 @@
     },
     {
       "id": "b6165368-97b2-437b-aac7-16e472412b21",
-      "title": "Cáp Sạc Nhanh C To C Anker PowerLine III Flow Silicone Siêu Mềm Mại 100W 1.8m",
+      "title": "Cáp Sạc Nhanh C To C Đom Đóm Dây Mềm Silicone Siêu Mềm Mại 100W 1.8m",
       "category_id": "cat-electronics",
       "price": 280000,
-      "seller_user": "anker_flagship",
+      "seller_user": "sac_dom_dom",
       "seller_id": "e9b9eb79-bd2c-440a-91d4-d335c39c9eb7",
       "variants": [
         {
           "name": "Xanh Mint - 1.8m",
-          "sku": "ANKER-C2C-MNT",
+          "sku": "DOMDOM-C2C-MNT",
           "price": 280000,
           "stock": 150
         },
         {
           "name": "Tím Lavender - 1.8m",
-          "sku": "ANKER-C2C-LAV",
+          "sku": "DOMDOM-C2C-LAV",
           "price": 280000,
           "stock": 150
         }
@@ -444,21 +444,21 @@
     },
     {
       "id": "df54a5bb-2db8-4b12-9f55-deb2796d114f",
-      "title": "Tai Nghe Chụp Tai Chống Ồn Anker Soundcore Space One - Hi-Res Audio Không Dây",
+      "title": "Tai Nghe Chụp Tai Chống Ồn Đom Đóm Tĩnh Lặng - Hi-Res Audio Không Dây",
       "category_id": "cat-electronics",
       "price": 1890000,
-      "seller_user": "anker_flagship",
+      "seller_user": "sac_dom_dom",
       "seller_id": "e9b9eb79-bd2c-440a-91d4-d335c39c9eb7",
       "variants": [
         {
           "name": "Đen Huyền Bí",
-          "sku": "ANKER-SPO-BLK",
+          "sku": "DOMDOM-SPO-BLK",
           "price": 1890000,
           "stock": 60
         },
         {
           "name": "Màu Be Sữa",
-          "sku": "ANKER-SPO-LAT",
+          "sku": "DOMDOM-SPO-LAT",
           "price": 1890000,
           "stock": 50
         }
@@ -469,27 +469,27 @@
     },
     {
       "id": "c25e9ca3-003c-4021-9e36-e997f5c26911",
-      "title": "Áo Thun Nam Cổ Tròn Coolmate Cotton Compact 100% Chống Nhăn Co Giãn Thoáng Mát",
+      "title": "Áo Thun Nam Cổ Tròn Mộc Cotton Compact 100% Chống Nhăn Co Giãn Thoáng Mát",
       "category_id": "cat-fashion",
       "price": 179000,
-      "seller_user": "coolmate_official",
+      "seller_user": "ao_moc",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "variants": [
         {
           "name": "Đen Classic - Size L",
-          "sku": "CM-TSHIRT-BLK-L",
+          "sku": "MOC-TSHIRT-BLK-L",
           "price": 179000,
           "stock": 100
         },
         {
           "name": "Trắng Basic - Size L",
-          "sku": "CM-TSHIRT-WHT-L",
+          "sku": "MOC-TSHIRT-WHT-L",
           "price": 179000,
           "stock": 90
         },
         {
           "name": "Xanh Navy - Size XL",
-          "sku": "CM-TSHIRT-NVY-XL",
+          "sku": "MOC-TSHIRT-NVY-XL",
           "price": 179000,
           "stock": 90
         }
@@ -501,27 +501,27 @@
     },
     {
       "id": "5f21e78e-e63f-4268-b59c-2a080812c9da",
-      "title": "Áo Polo Nam Coolmate Pique Cotton Thấm Hút Mồ Hôi Thoáng Khí Cao Cấp",
+      "title": "Áo Polo Nam Mộc Pique Cotton Thấm Hút Mồ Hôi Thoáng Khí Cao Cấp",
       "category_id": "cat-fashion",
       "price": 249000,
-      "seller_user": "coolmate_official",
+      "seller_user": "ao_moc",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "variants": [
         {
           "name": "Xanh Navy - Size M",
-          "sku": "CM-POLO-NVY-M",
+          "sku": "MOC-POLO-NVY-M",
           "price": 249000,
           "stock": 60
         },
         {
           "name": "Xanh Navy - Size L",
-          "sku": "CM-POLO-NVY-L",
+          "sku": "MOC-POLO-NVY-L",
           "price": 249000,
           "stock": 70
         },
         {
           "name": "Trắng Kem - Size L",
-          "sku": "CM-POLO-WHT-L",
+          "sku": "MOC-POLO-WHT-L",
           "price": 249000,
           "stock": 60
         }
@@ -532,21 +532,21 @@
     },
     {
       "id": "2579ba59-decb-4ad7-8db1-70a4c830c8d0",
-      "title": "Quần Short Thể Thao Nam Coolmate QuickDry 7 inch Co Giãn 4 Chiều Thoáng Mát",
+      "title": "Quần Short Thể Thao Nam Mộc QuickDry 7 inch Co Giãn 4 Chiều Thoáng Mát",
       "category_id": "cat-fashion",
       "price": 189000,
-      "seller_user": "coolmate_official",
+      "seller_user": "ao_moc",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "variants": [
         {
           "name": "Đen Nam Tính - Size L",
-          "sku": "CM-SHORT-BLK-L",
+          "sku": "MOC-SHORT-BLK-L",
           "price": 189000,
           "stock": 110
         },
         {
           "name": "Xám Ghi Đậm - Size L",
-          "sku": "CM-SHORT-GRY-L",
+          "sku": "MOC-SHORT-GRY-L",
           "price": 189000,
           "stock": 110
         }
@@ -557,21 +557,21 @@
     },
     {
       "id": "769da74e-52f3-4bc4-8c29-8a5f2ce7108c",
-      "title": "Quần Jean Nam Dáng Slimfit Coolmate Clean Denim Co Giãn Thoải Mái",
+      "title": "Quần Jean Nam Dáng Slimfit Mộc Clean Denim Co Giãn Thoải Mái",
       "category_id": "cat-fashion",
       "price": 499000,
-      "seller_user": "coolmate_official",
+      "seller_user": "ao_moc",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "variants": [
         {
           "name": "Xanh Chàm Đậm - Size 31",
-          "sku": "CM-JEAN-IND-31",
+          "sku": "MOC-JEAN-IND-31",
           "price": 499000,
           "stock": 75
         },
         {
           "name": "Xanh Nhạt Vintage - Size 32",
-          "sku": "CM-JEAN-BLU-32",
+          "sku": "MOC-JEAN-BLU-32",
           "price": 499000,
           "stock": 75
         }
@@ -582,21 +582,21 @@
     },
     {
       "id": "61b17728-1abc-4be0-9021-2cc33292a3e1",
-      "title": "Combo 3 Quần Lót Nam Boxer Sợi Tre Bamboo Coolmate Kháng Khuẩn Khử Mùi",
+      "title": "Combo 3 Quần Lót Nam Boxer Sợi Tre Bamboo Áo Mộc Kháng Khuẩn Khử Mùi",
       "category_id": "cat-fashion",
       "price": 239000,
-      "seller_user": "coolmate_official",
+      "seller_user": "ao_moc",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "variants": [
         {
           "name": "Combo 3 Màu Basic - Size L",
-          "sku": "CM-BOXER-3L",
+          "sku": "MOC-BOXER-3L",
           "price": 239000,
           "stock": 160
         },
         {
           "name": "Combo 3 Màu Basic - Size XL",
-          "sku": "CM-BOXER-3XL",
+          "sku": "MOC-BOXER-3XL",
           "price": 239000,
           "stock": 160
         }
@@ -610,24 +610,24 @@
       "title": "Áo Khoác Gió Thể Thao Nam 2 Lớp Chống Nước Cản Gió - Form Dáng Trẻ Trung",
       "category_id": "cat-fashion",
       "price": 399000,
-      "seller_user": "coolmate_official",
+      "seller_user": "ao_moc",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "variants": [
         {
           "name": "Xanh Navy - Size M",
-          "sku": "CM-WIND-NVY-M",
+          "sku": "MOC-WIND-NVY-M",
           "price": 399000,
           "stock": 60
         },
         {
           "name": "Xanh Navy - Size L",
-          "sku": "CM-WIND-NVY-L",
+          "sku": "MOC-WIND-NVY-L",
           "price": 399000,
           "stock": 60
         },
         {
           "name": "Đen Basic - Size L",
-          "sku": "CM-WIND-BLK-L",
+          "sku": "MOC-WIND-BLK-L",
           "price": 399000,
           "stock": 60
         }
@@ -641,18 +641,18 @@
       "title": "Áo Sơ Mi Nam Tay Dài Vải Oxford Cotton Dày Dặn Đứng Form Chống Nhăn",
       "category_id": "cat-fashion",
       "price": 349000,
-      "seller_user": "coolmate_official",
+      "seller_user": "ao_moc",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "variants": [
         {
           "name": "Trắng Tinh Tế - Size L",
-          "sku": "CM-SHIRT-WHT-L",
+          "sku": "MOC-SHIRT-WHT-L",
           "price": 349000,
           "stock": 70
         },
         {
           "name": "Xanh Dương Nhạt - Size L",
-          "sku": "CM-SHIRT-BLU-L",
+          "sku": "MOC-SHIRT-BLU-L",
           "price": 349000,
           "stock": 70
         }
@@ -666,18 +666,18 @@
       "title": "Áo Hoodie Nỉ Bông Unisex Form Rộng Oversize Hàn Quốc Dày Dặn Ấm Áp",
       "category_id": "cat-fashion",
       "price": 389000,
-      "seller_user": "coolmate_official",
+      "seller_user": "ao_moc",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "variants": [
         {
           "name": "Xám Melange - FreeSize",
-          "sku": "CM-HOODIE-GRY",
+          "sku": "MOC-HOODIE-GRY",
           "price": 389000,
           "stock": 80
         },
         {
           "name": "Đen Classic - FreeSize",
-          "sku": "CM-HOODIE-BLK",
+          "sku": "MOC-HOODIE-BLK",
           "price": 389000,
           "stock": 80
         }
@@ -691,18 +691,18 @@
       "title": "Thắt Lưng Nam Da Bò Thật Nguyên Tấm Khóa Tự Động Hợp Kim Chống Rỉ",
       "category_id": "cat-fashion",
       "price": 289000,
-      "seller_user": "coolmate_official",
+      "seller_user": "ao_moc",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "variants": [
         {
           "name": "Đen Da Mịn - Bản 3.5cm",
-          "sku": "CM-BELT-BLK",
+          "sku": "MOC-BELT-BLK",
           "price": 289000,
           "stock": 110
         },
         {
           "name": "Nâu Cà Phê - Bản 3.5cm",
-          "sku": "CM-BELT-BRW",
+          "sku": "MOC-BELT-BRW",
           "price": 289000,
           "stock": 100
         }
@@ -716,18 +716,18 @@
       "title": "Đầm Nữ Dáng Xòe Cổ Vuông Tay Bồng Phong Cách Vintage Thanh Lịch Nữ Tính",
       "category_id": "cat-fashion",
       "price": 420000,
-      "seller_user": "coolmate_official",
+      "seller_user": "ao_moc",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "variants": [
         {
           "name": "Trắng Sữa - Size S",
-          "sku": "CM-DRESS-WHT-S",
+          "sku": "MOC-DRESS-WHT-S",
           "price": 420000,
           "stock": 45
         },
         {
           "name": "Trắng Sữa - Size M",
-          "sku": "CM-DRESS-WHT-M",
+          "sku": "MOC-DRESS-WHT-M",
           "price": 420000,
           "stock": 45
         }
@@ -738,21 +738,21 @@
     },
     {
       "id": "8c6b5045-251b-4dd4-a44d-1e3476008fe5",
-      "title": "Bình Giữ Nhiệt Lock&Lock Feather Light Thép Không Gỉ 450ml - Giữ Nóng Lạnh 24h",
+      "title": "Bình Giữ Nhiệt Nhà Gạo Siêu Nhẹ Thép Không Gỉ 450ml - Giữ Nóng Lạnh 24h",
       "category_id": "cat-home",
       "price": 249000,
-      "seller_user": "locknlock_vietnam",
+      "seller_user": "bep_nha_gao",
       "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
       "variants": [
         {
           "name": "Xanh Mint Dịu Mát",
-          "sku": "LOCK-FL-MNT",
+          "sku": "GAO-FL-MNT",
           "price": 249000,
           "stock": 125
         },
         {
           "name": "Đen Nhám Thể Thao",
-          "sku": "LOCK-FL-BLK",
+          "sku": "GAO-FL-BLK",
           "price": 249000,
           "stock": 125
         }
@@ -763,15 +763,15 @@
     },
     {
       "id": "36ef3fc8-875f-4474-b12e-f3659b8373a0",
-      "title": "Bộ 4 Hộp Thủy Tinh Chịu Nhiệt Lock&Lock Glass Top Oven Safe Dùng Được Lò Nướng 400°C",
+      "title": "Bộ 4 Hộp Thủy Tinh Chịu Nhiệt Nhà Gạo Dùng Được Lò Nướng 400°C",
       "category_id": "cat-home",
       "price": 369000,
-      "seller_user": "locknlock_vietnam",
+      "seller_user": "bep_nha_gao",
       "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
       "variants": [
         {
           "name": "Bộ 4 Hộp Vuông & Chữ Nhật",
-          "sku": "LOCK-SET4-GLS",
+          "sku": "GAO-SET4-GLS",
           "price": 369000,
           "stock": 180
         }
@@ -782,21 +782,21 @@
     },
     {
       "id": "0aaaa8d6-d56a-48b2-999d-bba91e416d60",
-      "title": "Nồi Cơm Điện Cao Tần IH Lock&Lock 1.8L Lòng Nồi Niêu Chống Dính 3D Đa Năng",
+      "title": "Nồi Cơm Điện Cao Tần IH Nhà Gạo 1.8L Lòng Nồi Niêu Chống Dính 3D Đa Năng",
       "category_id": "cat-home",
       "price": 1890000,
-      "seller_user": "locknlock_vietnam",
+      "seller_user": "bep_nha_gao",
       "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
       "variants": [
         {
           "name": "Trắng Kim Cương 1.8L",
-          "sku": "LOCK-RICE-WHT",
+          "sku": "GAO-RICE-WHT",
           "price": 1890000,
           "stock": 30
         },
         {
           "name": "Đen Titan 1.8L",
-          "sku": "LOCK-RICE-BLK",
+          "sku": "GAO-RICE-BLK",
           "price": 1890000,
           "stock": 30
         }
@@ -807,15 +807,15 @@
     },
     {
       "id": "a8deaee6-0eb1-42f5-b983-4b13d1ddcbf6",
-      "title": "Bộ Dao Làm Bếp Inox 7 Món Cao Cấp Lock&Lock Kèm Giá Cắm Gỗ Thông Sang Trọng",
+      "title": "Bộ Dao Làm Bếp Inox 7 Món Cao Cấp Nhà Gạo Kèm Giá Cắm Gỗ Thông Sang Trọng",
       "category_id": "cat-home",
       "price": 589000,
-      "seller_user": "locknlock_vietnam",
+      "seller_user": "bep_nha_gao",
       "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
       "variants": [
         {
           "name": "Bộ 7 Món Kèm Giá Gỗ",
-          "sku": "LOCK-KNIFE-7P",
+          "sku": "GAO-KNIFE-7P",
           "price": 589000,
           "stock": 100
         }
@@ -826,21 +826,21 @@
     },
     {
       "id": "0ab4e234-72d7-4bf8-9ef5-0ef4d1fa5be7",
-      "title": "Chảo Xào Chống Dính Lock&Lock Deco Lòng Sâu 28cm Đáy Từ Dùng Mọi Loại Bếp",
+      "title": "Chảo Xào Chống Dính Nhà Gạo Lòng Sâu 28cm Đáy Từ Dùng Mọi Loại Bếp",
       "category_id": "cat-home",
       "price": 429000,
-      "seller_user": "locknlock_vietnam",
+      "seller_user": "bep_nha_gao",
       "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
       "variants": [
         {
           "name": "Màu Xanh Cổ Vịt - 28cm",
-          "sku": "LOCK-PAN-GRN-28",
+          "sku": "GAO-PAN-GRN-28",
           "price": 429000,
           "stock": 70
         },
         {
           "name": "Màu Vàng Be - 28cm",
-          "sku": "LOCK-PAN-YEL-28",
+          "sku": "GAO-PAN-YEL-28",
           "price": 429000,
           "stock": 70
         }
@@ -851,21 +851,21 @@
     },
     {
       "id": "c5cd5fc5-5d76-4aef-89c1-be3b13f57b12",
-      "title": "Cây Lau Nhà Xoay Tay Tự Vắt Lock&Lock Easy Mop Kèm Thùng Vắt Đôi Tiện Lợi",
+      "title": "Cây Lau Nhà Xoay Tay Tự Vắt Nhà Gạo Kèm Thùng Vắt Đôi Tiện Lợi",
       "category_id": "cat-home",
       "price": 499000,
-      "seller_user": "locknlock_vietnam",
+      "seller_user": "bep_nha_gao",
       "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
       "variants": [
         {
           "name": "Xanh Dương Tươi Sáng",
-          "sku": "LOCK-MOP-BLU",
+          "sku": "GAO-MOP-BLU",
           "price": 499000,
           "stock": 55
         },
         {
           "name": "Xám Ghi Sang Trọng",
-          "sku": "LOCK-MOP-GRY",
+          "sku": "GAO-MOP-GRY",
           "price": 499000,
           "stock": 55
         }
@@ -876,21 +876,21 @@
     },
     {
       "id": "8fb7e3a4-f0d2-42b2-808d-2ebc283413e2",
-      "title": "Máy Xay Sinh Tố Cầm Tay Đa Năng Lock&Lock 2 Cối Nhựa Tritan Không Chứa BPA",
+      "title": "Máy Xay Sinh Tố Cầm Tay Đa Năng Nhà Gạo 2 Cối Nhựa Cao Cấp Không Chứa BPA",
       "category_id": "cat-home",
       "price": 399000,
-      "seller_user": "locknlock_vietnam",
+      "seller_user": "bep_nha_gao",
       "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
       "variants": [
         {
           "name": "Trắng Kem 2 Cối",
-          "sku": "LOCK-BLND-WHT",
+          "sku": "GAO-BLND-WHT",
           "price": 399000,
           "stock": 65
         },
         {
           "name": "Xanh Navy 2 Cối",
-          "sku": "LOCK-BLND-NVY",
+          "sku": "GAO-BLND-NVY",
           "price": 399000,
           "stock": 65
         }
@@ -904,7 +904,7 @@
       "title": "Thảm Lau Chân San Hô Sợi Microfiber Siêu Thấm Hút Nước Đáy Cao Su Chống Trượt",
       "category_id": "cat-home",
       "price": 79000,
-      "seller_user": "locknlock_vietnam",
+      "seller_user": "bep_nha_gao",
       "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
       "variants": [
         {
@@ -929,7 +929,7 @@
       "title": "Kệ Để Giày Dép Gỗ Tự Nhiên 5 Tầng Gấp Gọn Thông Minh Không Cần Lắp Đặt",
       "category_id": "cat-home",
       "price": 219000,
-      "seller_user": "locknlock_vietnam",
+      "seller_user": "bep_nha_gao",
       "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
       "variants": [
         {
@@ -954,7 +954,7 @@
       "title": "Đèn Bàn Học LED Chống Cận Thị Cảm Ứng 3 Chế Độ Sáng Bảo Vệ Mắt",
       "category_id": "cat-home",
       "price": 189000,
-      "seller_user": "locknlock_vietnam",
+      "seller_user": "bep_nha_gao",
       "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
       "variants": [
         {
@@ -976,21 +976,21 @@
     },
     {
       "id": "3ff25f14-4543-4736-abbf-e7194eb393d9",
-      "title": "Robot Hút Bụi Lau Nhà Tự Động Giặt Giẻ Sấy Khí Nóng Roborock S8 Pro Ultra",
+      "title": "Robot Hút Bụi Lau Nhà Tự Động Giặt Giẻ Sấy Khí Nóng Sóc Nâu S8",
       "category_id": "cat-appliances",
       "price": 21990000,
-      "seller_user": "dien_may_xanh",
+      "seller_user": "dien_may_bon_mua",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "variants": [
         {
           "name": "Trắng Sang Trọng",
-          "sku": "ROBOROCK-S8-WHT",
+          "sku": "SOCNAU-S8-WHT",
           "price": 21990000,
           "stock": 20
         },
         {
           "name": "Đen Huyền Bí",
-          "sku": "ROBOROCK-S8-BLK",
+          "sku": "SOCNAU-S8-BLK",
           "price": 21990000,
           "stock": 15
         }
@@ -1001,15 +1001,15 @@
     },
     {
       "id": "46648836-2316-4052-836b-4f4c1d16dc05",
-      "title": "Nồi Chiên Không Dầu Điện Tử Philips XXL HD9650/90 Dung Tích 7.3L - Công Suất 2225W",
+      "title": "Nồi Chiên Không Dầu Điện Tử Bồ Nông N73 Dung Tích 7.3L - Công Suất 2225W",
       "category_id": "cat-appliances",
       "price": 4290000,
-      "seller_user": "dien_may_xanh",
+      "seller_user": "dien_may_bon_mua",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "variants": [
         {
           "name": "Đen Bóng Điện Tử 7.3L",
-          "sku": "PHILIPS-XXL-BLK",
+          "sku": "BONONG-XXL-BLK",
           "price": 4290000,
           "stock": 60
         }
@@ -1020,15 +1020,15 @@
     },
     {
       "id": "9862619b-29ba-40c7-97ec-9633a160be77",
-      "title": "Máy Lọc Không Khí Thông Minh Xiaomi Smart Air Purifier 4 Pro - Lọc Bụi Mịn PM2.5",
+      "title": "Máy Lọc Không Khí Thông Minh Cò Trắng L4 - Lọc Bụi Mịn PM2.5",
       "category_id": "cat-appliances",
       "price": 3890000,
-      "seller_user": "dien_may_xanh",
+      "seller_user": "dien_may_bon_mua",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "variants": [
         {
           "name": "Trắng Tinh Khiết Bản Quốc Tế",
-          "sku": "XIAOMI-AIR-4PRO",
+          "sku": "COTRANG-L4",
           "price": 3890000,
           "stock": 80
         }
@@ -1039,21 +1039,21 @@
     },
     {
       "id": "e9eedfdb-f886-45c0-9eef-7edbcbd8ee71",
-      "title": "Quạt Tháp Không Cánh Lọc Không Khí Philips Smart 2 Trong 1 Kháng Khuẩn Ion Âm",
+      "title": "Quạt Tháp Không Cánh Lọc Không Khí Bồ Nông 2 Trong 1 Kháng Khuẩn Ion Âm",
       "category_id": "cat-appliances",
       "price": 4790000,
-      "seller_user": "dien_may_xanh",
+      "seller_user": "dien_may_bon_mua",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "variants": [
         {
           "name": "Xám Bạc Kim Loại",
-          "sku": "PHILIPS-FAN-SLV",
+          "sku": "BONONG-FAN-SLV",
           "price": 4790000,
           "stock": 25
         },
         {
           "name": "Trắng Ngọc Trai",
-          "sku": "PHILIPS-FAN-WHT",
+          "sku": "BONONG-FAN-WHT",
           "price": 4790000,
           "stock": 20
         }
@@ -1064,15 +1064,15 @@
     },
     {
       "id": "cf7b6257-de3a-4004-b871-501c0127cbdc",
-      "title": "Máy Hút Ẩm Không Khí Thông Minh Xiaomi New Widetech 20L/ngày Bình Chứa 3.2L",
+      "title": "Máy Hút Ẩm Không Khí Thông Minh Cò Trắng H20 20L/ngày Bình Chứa 3.2L",
       "category_id": "cat-appliances",
       "price": 3490000,
-      "seller_user": "dien_may_xanh",
+      "seller_user": "dien_may_bon_mua",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "variants": [
         {
           "name": "Trắng Tinh Tế 20L",
-          "sku": "XIAOMI-HUM-20L",
+          "sku": "COTRANG-H20L",
           "price": 3490000,
           "stock": 55
         }
@@ -1083,15 +1083,15 @@
     },
     {
       "id": "14163231-34da-4a23-b63c-c191f7e421f6",
-      "title": "Nồi Áp Suất Điện Tử Đa Năng Tefal Turbo Cuisine 5L Lòng Nồi Niêu Hình Cầu",
+      "title": "Nồi Áp Suất Điện Tử Đa Năng Bồ Nông A5 5L Lòng Nồi Niêu Hình Cầu",
       "category_id": "cat-appliances",
       "price": 2190000,
-      "seller_user": "dien_may_xanh",
+      "seller_user": "dien_may_bon_mua",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "variants": [
         {
           "name": "Đen Titan 5L",
-          "sku": "TEFAL-TURBO-5L",
+          "sku": "BONONG-A5",
           "price": 2190000,
           "stock": 75
         }
@@ -1102,15 +1102,15 @@
     },
     {
       "id": "816ec23f-4297-49f8-993e-c8c27e0eea34",
-      "title": "Bàn Ủi Hơi Nước Đứng Philips ComfortTouch Plus 2000W Đầu Ủi FlexHead Linh Hoạt",
+      "title": "Bàn Ủi Hơi Nước Đứng Bồ Nông U2 2000W Đầu Ủi FlexHead Linh Hoạt",
       "category_id": "cat-appliances",
       "price": 2890000,
-      "seller_user": "dien_may_xanh",
+      "seller_user": "dien_may_bon_mua",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "variants": [
         {
           "name": "Tím Pastel",
-          "sku": "PHILIPS-IRON-PUR",
+          "sku": "BONONG-IRON-PUR",
           "price": 2890000,
           "stock": 50
         }
@@ -1121,21 +1121,21 @@
     },
     {
       "id": "6c114b62-b255-4e9a-ac24-3dd0aa4b91c5",
-      "title": "Máy Ép Chậm Hurom H-200 Easy Clean Trục Ép Tự Cắt Miệng Cối Ép Nguyên Trái",
+      "title": "Máy Ép Chậm Chào Mào V200 Trục Ép Tự Cắt Miệng Cối Ép Nguyên Trái",
       "category_id": "cat-appliances",
       "price": 8490000,
-      "seller_user": "dien_may_xanh",
+      "seller_user": "dien_may_bon_mua",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "variants": [
         {
           "name": "Đen Nhám Sang Trọng",
-          "sku": "HUROM-H200-BLK",
+          "sku": "CHAOMAO-BLK",
           "price": 8490000,
           "stock": 15
         },
         {
           "name": "Đỏ Mận Quý Phái",
-          "sku": "HUROM-H200-RED",
+          "sku": "CHAOMAO-RED",
           "price": 8490000,
           "stock": 15
         }
@@ -1146,21 +1146,21 @@
     },
     {
       "id": "ef36c2cc-b278-416f-aabe-4a4e162e86e2",
-      "title": "Máy Sấy Tóc Bổ Sung Ion Âm Nanoe Chăm Sóc Tóc Panasonic EH-NA98 1800W",
+      "title": "Máy Sấy Tóc Bổ Sung Ion Âm Chăm Sóc Tóc Sáo Sậu T98 1800W",
       "category_id": "cat-appliances",
       "price": 2990000,
-      "seller_user": "dien_may_xanh",
+      "seller_user": "dien_may_bon_mua",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "variants": [
         {
           "name": "Hồng Ánh Kim",
-          "sku": "PANA-NA98-PNK",
+          "sku": "SAOSAU-T98-PNK",
           "price": 2990000,
           "stock": 35
         },
         {
           "name": "Đen Bóng Huyền Bí",
-          "sku": "PANA-NA98-BLK",
+          "sku": "SAOSAU-T98-BLK",
           "price": 2990000,
           "stock": 30
         }
@@ -1171,15 +1171,15 @@
     },
     {
       "id": "6f77dac6-3d34-4b8b-845c-afd6d7dab506",
-      "title": "Lò Nướng Thùng Điện Tử Sharp EO-A384RCSV-ST 38L Chức Năng Nướng Đối Lưu",
+      "title": "Lò Nướng Thùng Điện Tử Gà Gáy L38 38L Chức Năng Nướng Đối Lưu",
       "category_id": "cat-appliances",
       "price": 1890000,
-      "seller_user": "dien_may_xanh",
+      "seller_user": "dien_may_bon_mua",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "variants": [
         {
           "name": "Inox Bạc 38L",
-          "sku": "SHARP-OVEN-38L",
+          "sku": "GAGAY-L38",
           "price": 1890000,
           "stock": 40
         }
@@ -1190,27 +1190,27 @@
     },
     {
       "id": "1387f386-a8f5-4517-90dd-309856317370",
-      "title": "Giày Chạy Bộ Nam Nike Air Zoom Pegasus 40 Êm Ái Nảy Bước Siêu Nhẹ",
+      "title": "Giày Chạy Bộ Nam Sải Bước Nhẹ 40 Êm Ái Nảy Bước Siêu Nhẹ",
       "category_id": "cat-sports",
       "price": 3290000,
-      "seller_user": "nike_vietnam_store",
+      "seller_user": "giay_sai_buoc",
       "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
       "variants": [
         {
           "name": "Trắng Phối Xanh - Size 41",
-          "sku": "NIKE-PEG40-WHT-41",
+          "sku": "SAIBUOC-N40-WHT-41",
           "price": 3290000,
           "stock": 40
         },
         {
           "name": "Đen Trắng - Size 42",
-          "sku": "NIKE-PEG40-BLK-42",
+          "sku": "SAIBUOC-N40-BLK-42",
           "price": 3290000,
           "stock": 40
         },
         {
           "name": "Cam Neon - Size 42.5",
-          "sku": "NIKE-PEG40-ORG-425",
+          "sku": "SAIBUOC-N40-ORG-425",
           "price": 3290000,
           "stock": 40
         }
@@ -1222,27 +1222,27 @@
     },
     {
       "id": "39757275-9d5a-4e5f-9645-5235129190b6",
-      "title": "Giày Thể Thao Sneaker Nam Nữ Nike Air Force 1 '07 All-White Chuẩn Authentic",
+      "title": "Giày Thể Thao Sneaker Nam Nữ Sải Bước Cổ Điển Trắng Toàn Phần",
       "category_id": "cat-sports",
       "price": 2890000,
-      "seller_user": "nike_vietnam_store",
+      "seller_user": "giay_sai_buoc",
       "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
       "variants": [
         {
           "name": "All-White - Size 40",
-          "sku": "AF1-WHT-40",
+          "sku": "SAIBUOC-CD-40",
           "price": 2890000,
           "stock": 50
         },
         {
           "name": "All-White - Size 41",
-          "sku": "AF1-WHT-41",
+          "sku": "SAIBUOC-CD-41",
           "price": 2890000,
           "stock": 60
         },
         {
           "name": "All-White - Size 42",
-          "sku": "AF1-WHT-42",
+          "sku": "SAIBUOC-CD-42",
           "price": 2890000,
           "stock": 50
         }
@@ -1253,21 +1253,21 @@
     },
     {
       "id": "0f333b13-71c3-4180-8d43-38447816ec43",
-      "title": "Xe Đạp Thể Thao Địa Hình Giant ATX 830 Khung Hợp Kim Nhôm ALUXX - Phanh Đĩa Dầu",
+      "title": "Xe Đạp Thể Thao Địa Hình Dê Núi 830 Khung Hợp Kim Nhôm - Phanh Đĩa Dầu",
       "category_id": "cat-sports",
       "price": 8990000,
-      "seller_user": "nike_vietnam_store",
+      "seller_user": "giay_sai_buoc",
       "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
       "variants": [
         {
           "name": "Màu Xanh Đậm - Size M",
-          "sku": "GIANT-ATX830-BLU",
+          "sku": "DENUI-830-BLU",
           "price": 8990000,
           "stock": 15
         },
         {
           "name": "Màu Đen Đỏ - Size L",
-          "sku": "GIANT-ATX830-RED",
+          "sku": "DENUI-830-RED",
           "price": 8990000,
           "stock": 15
         }
@@ -1278,21 +1278,21 @@
     },
     {
       "id": "6d6fdbc9-04e0-4944-b0a7-4ed4e796fc48",
-      "title": "Vợt Cầu Lông Yonex Astrox 88D Pro Chính Hãng Chuyên Công - Khung Cầu Carbon Siêu Cứng",
+      "title": "Vợt Cầu Lông Én Nhỏ E88 Chính Hãng Chuyên Công - Khung Cầu Carbon Siêu Cứng",
       "category_id": "cat-sports",
       "price": 3750000,
-      "seller_user": "nike_vietnam_store",
+      "seller_user": "giay_sai_buoc",
       "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
       "variants": [
         {
           "name": "Bản 3U-G5 (Nặng đầu)",
-          "sku": "YONEX-88D-3U",
+          "sku": "ENNHO-E88-3U",
           "price": 3750000,
           "stock": 25
         },
         {
           "name": "Bản 4U-G5 (Linh hoạt)",
-          "sku": "YONEX-88D-4U",
+          "sku": "ENNHO-E88-4U",
           "price": 3750000,
           "stock": 20
         }
@@ -1303,15 +1303,15 @@
     },
     {
       "id": "3723dd8e-23e7-4bb7-ba5b-ea5a8ee3a02e",
-      "title": "Quả Bóng Đá Tiêu Chuẩn Thi Đấu FIFA Quality Pro Molten F5V5000 Số 5 Đúc Nhiệt",
+      "title": "Quả Bóng Đá Tiêu Chuẩn Thi Đấu Trâu Vàng B5 Số 5 Đúc Nhiệt",
       "category_id": "cat-sports",
       "price": 1450000,
-      "seller_user": "nike_vietnam_store",
+      "seller_user": "giay_sai_buoc",
       "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
       "variants": [
         {
           "name": "Trắng Họa Tiết Đỏ Xanh Số 5",
-          "sku": "MOLTEN-F5000",
+          "sku": "TRAUVANG-B5",
           "price": 1450000,
           "stock": 80
         }
@@ -1325,7 +1325,7 @@
       "title": "Thảm Tập Yoga Định Tuyến Cao Su Tự Nhiên PU Chống Trơn Trượt Tuyệt Đối 5mm",
       "category_id": "cat-sports",
       "price": 650000,
-      "seller_user": "nike_vietnam_store",
+      "seller_user": "giay_sai_buoc",
       "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
       "variants": [
         {
@@ -1347,21 +1347,21 @@
     },
     {
       "id": "1ad0eb95-9ba5-464d-b384-bb87d8557198",
-      "title": "Bình Nước Thể Thao Nike HyperFuel Water Bottle 700ml Nắp Bóp Uống Nhanh",
+      "title": "Bình Nước Thể Thao Sải Bước 700ml Nắp Bóp Uống Nhanh",
       "category_id": "cat-sports",
       "price": 290000,
-      "seller_user": "nike_vietnam_store",
+      "seller_user": "giay_sai_buoc",
       "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
       "variants": [
         {
           "name": "Đen Nhám Thể Thao 700ml",
-          "sku": "NIKE-BOT-BLK",
+          "sku": "SAIBUOC-BN-BLK",
           "price": 290000,
           "stock": 130
         },
         {
           "name": "Xanh Neon Năng Động 700ml",
-          "sku": "NIKE-BOT-NEO",
+          "sku": "SAIBUOC-BN-NEO",
           "price": 290000,
           "stock": 120
         }
@@ -1372,15 +1372,15 @@
     },
     {
       "id": "46888690-e2e1-4d00-a4aa-0fb0f043d648",
-      "title": "Bộ 5 Dây Kháng Lực Đa Năng PowerBand Cao Su Tự Nhiên Tập Gym Tại Nhà",
+      "title": "Bộ 5 Dây Kháng Lực Đa Năng Cao Su Tự Nhiên Tập Gym Tại Nhà",
       "category_id": "cat-sports",
       "price": 350000,
-      "seller_user": "nike_vietnam_store",
+      "seller_user": "giay_sai_buoc",
       "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
       "variants": [
         {
           "name": "Bộ 5 Dây Full Mức Tạ",
-          "sku": "POWERBAND-5SET",
+          "sku": "DAYTAP-5SET",
           "price": 350000,
           "stock": 180
         }
@@ -1391,21 +1391,21 @@
     },
     {
       "id": "3f45ae16-0a96-41d0-9f2d-54c1001cf294",
-      "title": "Đồng Hồ Thể Thao Chuyên Nghiệp Garmin Forerunner 265 Màn Hình AMOLED Rực Rỡ",
+      "title": "Đồng Hồ Thể Thao Chuyên Nghiệp Ngựa Vằn R26 Màn Hình AMOLED Rực Rỡ",
       "category_id": "cat-sports",
       "price": 10990000,
-      "seller_user": "nike_vietnam_store",
+      "seller_user": "giay_sai_buoc",
       "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
       "variants": [
         {
           "name": "Đen Viền Vàng 46mm",
-          "sku": "GARMIN-265-BLK",
+          "sku": "NGUAVAN-BLK",
           "price": 10990000,
           "stock": 15
         },
         {
           "name": "Trắng Viền Xanh 46mm",
-          "sku": "GARMIN-265-WHT",
+          "sku": "NGUAVAN-WHT",
           "price": 10990000,
           "stock": 10
         }
@@ -1416,21 +1416,21 @@
     },
     {
       "id": "6854d7b2-6dc0-4161-8e48-64e7d3562ebc",
-      "title": "Kính Bơi Thi Đấu Chống Đọng Sương & Chống Tia UV Speedo Fastskin Elite Mắt Tráng Gương",
+      "title": "Kính Bơi Thi Đấu Chống Đọng Sương & Chống Tia UV Rái Cá Mắt Tráng Gương",
       "category_id": "cat-sports",
       "price": 690000,
-      "seller_user": "nike_vietnam_store",
+      "seller_user": "giay_sai_buoc",
       "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
       "variants": [
         {
           "name": "Gương Bạc Chống Lóa",
-          "sku": "SPEEDO-FS-SLV",
+          "sku": "RAICA-SLV",
           "price": 690000,
           "stock": 50
         },
         {
           "name": "Xanh Biển Trong Suốt",
-          "sku": "SPEEDO-FS-BLU",
+          "sku": "RAICA-BLU",
           "price": 690000,
           "stock": 40
         }
@@ -1482,7 +1482,7 @@
       "name": "Giảm 20% tối đa 200k cho đơn từ 500k"
     },
     {
-      "code": "SHOPEE10K",
+      "code": "AGORA10K",
       "scope": 2,
       "discount_type": 2,
       "discount_value": 10000,
@@ -1492,59 +1492,59 @@
       "name": "Giảm 10k đơn từ 99k toàn sàn"
     },
     {
-      "code": "DMX50K",
+      "code": "BONMUA50K",
       "scope": 1,
-      "seller_user": "dien_may_xanh",
+      "seller_user": "dien_may_bon_mua",
       "discount_type": 2,
       "discount_value": 50000,
       "min_spend": 500000,
       "max_discount": 50000,
       "quota": 300,
-      "name": "Điện Máy Xanh: Giảm 50k cho đơn từ 500k"
+      "name": "Điện Máy Bốn Mùa: Giảm 50k cho đơn từ 500k"
     },
     {
-      "code": "COOLMATE15",
+      "code": "AOMOC15",
       "scope": 1,
-      "seller_user": "coolmate_official",
+      "seller_user": "ao_moc",
       "discount_type": 1,
       "discount_value": 15,
       "min_spend": 250000,
       "max_discount": 50000,
       "quota": 500,
-      "name": "Coolmate: Giảm 15% tối đa 50k cho đơn từ 250k"
+      "name": "Áo Mộc: Giảm 15% tối đa 50k cho đơn từ 250k"
     },
     {
-      "code": "ANKER10",
+      "code": "DOMDOM10",
       "scope": 1,
-      "seller_user": "anker_flagship",
+      "seller_user": "sac_dom_dom",
       "discount_type": 1,
       "discount_value": 10,
       "min_spend": 300000,
       "max_discount": 100000,
       "quota": 400,
-      "name": "Anker: Giảm 10% tối đa 100k cho đơn từ 300k"
+      "name": "Sạc Đom Đóm: Giảm 10% tối đa 100k cho đơn từ 300k"
     },
     {
-      "code": "LOCK30K",
+      "code": "NHAGAO30K",
       "scope": 1,
-      "seller_user": "locknlock_vietnam",
+      "seller_user": "bep_nha_gao",
       "discount_type": 2,
       "discount_value": 30000,
       "min_spend": 300000,
       "max_discount": 30000,
       "quota": 600,
-      "name": "Lock&Lock: Giảm 30k cho đơn gia dụng từ 300k"
+      "name": "Bếp Nhà Gạo: Giảm 30k cho đơn gia dụng từ 300k"
     },
     {
-      "code": "NIKE100K",
+      "code": "SAIBUOC100K",
       "scope": 1,
-      "seller_user": "nike_vietnam_store",
+      "seller_user": "giay_sai_buoc",
       "discount_type": 2,
       "discount_value": 100000,
       "min_spend": 1500000,
       "max_discount": 100000,
       "quota": 250,
-      "name": "Nike Vietnam: Giảm 100k cho đơn thể thao từ 1.5 triệu"
+      "name": "Giày Sải Bước: Giảm 100k cho đơn thể thao từ 1.5 triệu"
     }
   ],
   "orders": [
@@ -1553,7 +1553,7 @@
       "buyer_id": "f8cdb7ff-b997-4cc5-a0f6-6b6111171d92",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "763dc9e3-a271-4eee-9568-95d5ff6dcd63",
-      "variant_id": "SS-S24U-GRY",
+      "variant_id": "TK24-GRY",
       "quantity": 1,
       "unit_price": 27990000,
       "currency": "VND",
@@ -1565,7 +1565,7 @@
       "buyer_id": "afc5e323-237a-494c-8001-0c3dd3f284a4",
       "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
       "listing_id": "8c6b5045-251b-4dd4-a44d-1e3476008fe5",
-      "variant_id": "LOCK-FL-MNT",
+      "variant_id": "GAO-FL-MNT",
       "quantity": 1,
       "unit_price": 249000,
       "currency": "VND",
@@ -1577,7 +1577,7 @@
       "buyer_id": "afc5e323-237a-494c-8001-0c3dd3f284a4",
       "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
       "listing_id": "3723dd8e-23e7-4bb7-ba5b-ea5a8ee3a02e",
-      "variant_id": "MOLTEN-F5000",
+      "variant_id": "TRAUVANG-B5",
       "quantity": 1,
       "unit_price": 1450000,
       "currency": "VND",
@@ -1589,7 +1589,7 @@
       "buyer_id": "3005bec1-b740-4805-ba2a-cf61cb845488",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "listing_id": "68552c49-26f2-48ad-bc54-5da3b7b09fb4",
-      "variant_id": "CM-DRESS-WHT-S",
+      "variant_id": "MOC-DRESS-WHT-S",
       "quantity": 1,
       "unit_price": 420000,
       "currency": "VND",
@@ -1601,7 +1601,7 @@
       "buyer_id": "3005bec1-b740-4805-ba2a-cf61cb845488",
       "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
       "listing_id": "8c6b5045-251b-4dd4-a44d-1e3476008fe5",
-      "variant_id": "LOCK-FL-MNT",
+      "variant_id": "GAO-FL-MNT",
       "quantity": 1,
       "unit_price": 249000,
       "currency": "VND",
@@ -1613,7 +1613,7 @@
       "buyer_id": "3005bec1-b740-4805-ba2a-cf61cb845488",
       "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
       "listing_id": "6854d7b2-6dc0-4161-8e48-64e7d3562ebc",
-      "variant_id": "SPEEDO-FS-SLV",
+      "variant_id": "RAICA-SLV",
       "quantity": 1,
       "unit_price": 690000,
       "currency": "VND",
@@ -1625,7 +1625,7 @@
       "buyer_id": "06ecf3a8-8f1f-4776-ab0b-78308ef51e4d",
       "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
       "listing_id": "3f45ae16-0a96-41d0-9f2d-54c1001cf294",
-      "variant_id": "GARMIN-265-BLK",
+      "variant_id": "NGUAVAN-BLK",
       "quantity": 1,
       "unit_price": 10990000,
       "currency": "VND",
@@ -1637,7 +1637,7 @@
       "buyer_id": "06ecf3a8-8f1f-4776-ab0b-78308ef51e4d",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "cf7b6257-de3a-4004-b871-501c0127cbdc",
-      "variant_id": "XIAOMI-HUM-20L",
+      "variant_id": "COTRANG-H20L",
       "quantity": 1,
       "unit_price": 3490000,
       "currency": "VND",
@@ -1649,7 +1649,7 @@
       "buyer_id": "06ecf3a8-8f1f-4776-ab0b-78308ef51e4d",
       "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
       "listing_id": "8fb7e3a4-f0d2-42b2-808d-2ebc283413e2",
-      "variant_id": "LOCK-BLND-WHT",
+      "variant_id": "GAO-BLND-WHT",
       "quantity": 1,
       "unit_price": 399000,
       "currency": "VND",
@@ -1661,7 +1661,7 @@
       "buyer_id": "afc5e323-237a-494c-8001-0c3dd3f284a4",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "listing_id": "c3ff925c-bfd7-4030-82ca-f0d4d08bc83c",
-      "variant_id": "CM-SHIRT-WHT-L",
+      "variant_id": "MOC-SHIRT-WHT-L",
       "quantity": 1,
       "unit_price": 349000,
       "currency": "VND",
@@ -1673,7 +1673,7 @@
       "buyer_id": "f8cdb7ff-b997-4cc5-a0f6-6b6111171d92",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "6c114b62-b255-4e9a-ac24-3dd0aa4b91c5",
-      "variant_id": "HUROM-H200-BLK",
+      "variant_id": "CHAOMAO-BLK",
       "quantity": 1,
       "unit_price": 8490000,
       "currency": "VND",
@@ -1685,7 +1685,7 @@
       "buyer_id": "e18f01c9-1d71-46f6-8081-260db0298cfa",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "listing_id": "769da74e-52f3-4bc4-8c29-8a5f2ce7108c",
-      "variant_id": "CM-JEAN-IND-31",
+      "variant_id": "MOC-JEAN-IND-31",
       "quantity": 1,
       "unit_price": 499000,
       "currency": "VND",
@@ -1697,7 +1697,7 @@
       "buyer_id": "e18f01c9-1d71-46f6-8081-260db0298cfa",
       "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
       "listing_id": "0f333b13-71c3-4180-8d43-38447816ec43",
-      "variant_id": "GIANT-ATX830-BLU",
+      "variant_id": "DENUI-830-BLU",
       "quantity": 1,
       "unit_price": 8990000,
       "currency": "VND",
@@ -1709,7 +1709,7 @@
       "buyer_id": "e18f01c9-1d71-46f6-8081-260db0298cfa",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "e9eedfdb-f886-45c0-9eef-7edbcbd8ee71",
-      "variant_id": "PHILIPS-FAN-SLV",
+      "variant_id": "BONONG-FAN-SLV",
       "quantity": 1,
       "unit_price": 4790000,
       "currency": "VND",
@@ -1721,7 +1721,7 @@
       "buyer_id": "afc5e323-237a-494c-8001-0c3dd3f284a4",
       "seller_id": "e9b9eb79-bd2c-440a-91d4-d335c39c9eb7",
       "listing_id": "b6165368-97b2-437b-aac7-16e472412b21",
-      "variant_id": "ANKER-C2C-MNT",
+      "variant_id": "DOMDOM-C2C-MNT",
       "quantity": 1,
       "unit_price": 280000,
       "currency": "VND",
@@ -1733,7 +1733,7 @@
       "buyer_id": "6c13fabe-32fa-41d7-ae50-137ed23171dc",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "e9eedfdb-f886-45c0-9eef-7edbcbd8ee71",
-      "variant_id": "PHILIPS-FAN-SLV",
+      "variant_id": "BONONG-FAN-SLV",
       "quantity": 1,
       "unit_price": 4790000,
       "currency": "VND",
@@ -1745,7 +1745,7 @@
       "buyer_id": "6c13fabe-32fa-41d7-ae50-137ed23171dc",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "26af5317-fa22-4ecd-868d-0536cfa2eb61",
-      "variant_id": "SONY-XM5-BLK",
+      "variant_id": "DEMEN-D5-BLK",
       "quantity": 1,
       "unit_price": 6990000,
       "currency": "VND",
@@ -1757,7 +1757,7 @@
       "buyer_id": "6c13fabe-32fa-41d7-ae50-137ed23171dc",
       "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
       "listing_id": "46888690-e2e1-4d00-a4aa-0fb0f043d648",
-      "variant_id": "POWERBAND-5SET",
+      "variant_id": "DAYTAP-5SET",
       "quantity": 1,
       "unit_price": 350000,
       "currency": "VND",
@@ -1769,7 +1769,7 @@
       "buyer_id": "afc5e323-237a-494c-8001-0c3dd3f284a4",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "listing_id": "c3ff925c-bfd7-4030-82ca-f0d4d08bc83c",
-      "variant_id": "CM-SHIRT-WHT-L",
+      "variant_id": "MOC-SHIRT-WHT-L",
       "quantity": 1,
       "unit_price": 349000,
       "currency": "VND",
@@ -1781,7 +1781,7 @@
       "buyer_id": "afc5e323-237a-494c-8001-0c3dd3f284a4",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "26af5317-fa22-4ecd-868d-0536cfa2eb61",
-      "variant_id": "SONY-XM5-BLK",
+      "variant_id": "DEMEN-D5-BLK",
       "quantity": 1,
       "unit_price": 6990000,
       "currency": "VND",
@@ -1793,7 +1793,7 @@
       "buyer_id": "06ecf3a8-8f1f-4776-ab0b-78308ef51e4d",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "5f5fe0b4-1ef6-43cb-881d-0038200467c2",
-      "variant_id": "APP2-USBC-WHT",
+      "variant_id": "CDBUDS-WHT",
       "quantity": 1,
       "unit_price": 5690000,
       "currency": "VND",
@@ -1805,7 +1805,7 @@
       "buyer_id": "06ecf3a8-8f1f-4776-ab0b-78308ef51e4d",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "listing_id": "c25e9ca3-003c-4021-9e36-e997f5c26911",
-      "variant_id": "CM-TSHIRT-BLK-L",
+      "variant_id": "MOC-TSHIRT-BLK-L",
       "quantity": 1,
       "unit_price": 179000,
       "currency": "VND",
@@ -1829,7 +1829,7 @@
       "buyer_id": "afc5e323-237a-494c-8001-0c3dd3f284a4",
       "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
       "listing_id": "6d6fdbc9-04e0-4944-b0a7-4ed4e796fc48",
-      "variant_id": "YONEX-88D-3U",
+      "variant_id": "ENNHO-E88-3U",
       "quantity": 1,
       "unit_price": 3750000,
       "currency": "VND",
@@ -1841,7 +1841,7 @@
       "buyer_id": "f8cdb7ff-b997-4cc5-a0f6-6b6111171d92",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "listing_id": "5f21e78e-e63f-4268-b59c-2a080812c9da",
-      "variant_id": "CM-POLO-NVY-M",
+      "variant_id": "MOC-POLO-NVY-M",
       "quantity": 1,
       "unit_price": 249000,
       "currency": "VND",
@@ -1853,7 +1853,7 @@
       "buyer_id": "f8cdb7ff-b997-4cc5-a0f6-6b6111171d92",
       "seller_id": "e9b9eb79-bd2c-440a-91d4-d335c39c9eb7",
       "listing_id": "5ca8b794-971d-40a1-969d-01278fd0d5b7",
-      "variant_id": "ANKER-MAG10K-BLK",
+      "variant_id": "DOMDOM-MAG10K-BLK",
       "quantity": 1,
       "unit_price": 1290000,
       "currency": "VND",
@@ -1865,7 +1865,7 @@
       "buyer_id": "f8cdb7ff-b997-4cc5-a0f6-6b6111171d92",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "listing_id": "5f21e78e-e63f-4268-b59c-2a080812c9da",
-      "variant_id": "CM-POLO-NVY-M",
+      "variant_id": "MOC-POLO-NVY-M",
       "quantity": 1,
       "unit_price": 249000,
       "currency": "VND",
@@ -1877,7 +1877,7 @@
       "buyer_id": "f8cdb7ff-b997-4cc5-a0f6-6b6111171d92",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "26af5317-fa22-4ecd-868d-0536cfa2eb61",
-      "variant_id": "SONY-XM5-BLK",
+      "variant_id": "DEMEN-D5-BLK",
       "quantity": 1,
       "unit_price": 6990000,
       "currency": "VND",
@@ -1889,7 +1889,7 @@
       "buyer_id": "f8cdb7ff-b997-4cc5-a0f6-6b6111171d92",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "6f77dac6-3d34-4b8b-845c-afd6d7dab506",
-      "variant_id": "SHARP-OVEN-38L",
+      "variant_id": "GAGAY-L38",
       "quantity": 1,
       "unit_price": 1890000,
       "currency": "VND",
@@ -1901,7 +1901,7 @@
       "buyer_id": "a08bcfeb-a251-458d-b5ae-eee83ae268bc",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "6c114b62-b255-4e9a-ac24-3dd0aa4b91c5",
-      "variant_id": "HUROM-H200-BLK",
+      "variant_id": "CHAOMAO-BLK",
       "quantity": 1,
       "unit_price": 8490000,
       "currency": "VND",
@@ -1913,7 +1913,7 @@
       "buyer_id": "a08bcfeb-a251-458d-b5ae-eee83ae268bc",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "ef36c2cc-b278-416f-aabe-4a4e162e86e2",
-      "variant_id": "PANA-NA98-PNK",
+      "variant_id": "SAOSAU-T98-PNK",
       "quantity": 1,
       "unit_price": 2990000,
       "currency": "VND",
@@ -1937,7 +1937,7 @@
       "buyer_id": "e18f01c9-1d71-46f6-8081-260db0298cfa",
       "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
       "listing_id": "c5cd5fc5-5d76-4aef-89c1-be3b13f57b12",
-      "variant_id": "LOCK-MOP-BLU",
+      "variant_id": "GAO-MOP-BLU",
       "quantity": 1,
       "unit_price": 499000,
       "currency": "VND",
@@ -1949,7 +1949,7 @@
       "buyer_id": "e18f01c9-1d71-46f6-8081-260db0298cfa",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "cf7b6257-de3a-4004-b871-501c0127cbdc",
-      "variant_id": "XIAOMI-HUM-20L",
+      "variant_id": "COTRANG-H20L",
       "quantity": 1,
       "unit_price": 3490000,
       "currency": "VND",
@@ -1961,7 +1961,7 @@
       "buyer_id": "e18f01c9-1d71-46f6-8081-260db0298cfa",
       "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
       "listing_id": "36ef3fc8-875f-4474-b12e-f3659b8373a0",
-      "variant_id": "LOCK-SET4-GLS",
+      "variant_id": "GAO-SET4-GLS",
       "quantity": 1,
       "unit_price": 369000,
       "currency": "VND",
@@ -1973,7 +1973,7 @@
       "buyer_id": "a08bcfeb-a251-458d-b5ae-eee83ae268bc",
       "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
       "listing_id": "8fb7e3a4-f0d2-42b2-808d-2ebc283413e2",
-      "variant_id": "LOCK-BLND-WHT",
+      "variant_id": "GAO-BLND-WHT",
       "quantity": 1,
       "unit_price": 399000,
       "currency": "VND",
@@ -1985,7 +1985,7 @@
       "buyer_id": "3005bec1-b740-4805-ba2a-cf61cb845488",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "9862619b-29ba-40c7-97ec-9633a160be77",
-      "variant_id": "XIAOMI-AIR-4PRO",
+      "variant_id": "COTRANG-L4",
       "quantity": 1,
       "unit_price": 3890000,
       "currency": "VND",
@@ -1997,7 +1997,7 @@
       "buyer_id": "3005bec1-b740-4805-ba2a-cf61cb845488",
       "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
       "listing_id": "36ef3fc8-875f-4474-b12e-f3659b8373a0",
-      "variant_id": "LOCK-SET4-GLS",
+      "variant_id": "GAO-SET4-GLS",
       "quantity": 1,
       "unit_price": 369000,
       "currency": "VND",
@@ -2009,7 +2009,7 @@
       "buyer_id": "3005bec1-b740-4805-ba2a-cf61cb845488",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "816ec23f-4297-49f8-993e-c8c27e0eea34",
-      "variant_id": "PHILIPS-IRON-PUR",
+      "variant_id": "BONONG-IRON-PUR",
       "quantity": 1,
       "unit_price": 2890000,
       "currency": "VND",
@@ -2021,7 +2021,7 @@
       "buyer_id": "06ecf3a8-8f1f-4776-ab0b-78308ef51e4d",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "26af5317-fa22-4ecd-868d-0536cfa2eb61",
-      "variant_id": "SONY-XM5-BLK",
+      "variant_id": "DEMEN-D5-BLK",
       "quantity": 1,
       "unit_price": 6990000,
       "currency": "VND",
@@ -2033,7 +2033,7 @@
       "buyer_id": "06ecf3a8-8f1f-4776-ab0b-78308ef51e4d",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "e0e60b72-4b25-4129-92b7-2a4c76cf305e",
-      "variant_id": "MBP14-M3P-BLK",
+      "variant_id": "CDBOOK14-BLK",
       "quantity": 1,
       "unit_price": 49990000,
       "currency": "VND",
@@ -2057,7 +2057,7 @@
       "buyer_id": "afc5e323-237a-494c-8001-0c3dd3f284a4",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "listing_id": "41a7040d-7047-47df-be89-82ac8b745ea9",
-      "variant_id": "CM-HOODIE-GRY",
+      "variant_id": "MOC-HOODIE-GRY",
       "quantity": 1,
       "unit_price": 389000,
       "currency": "VND",
@@ -2081,7 +2081,7 @@
       "buyer_id": "a08bcfeb-a251-458d-b5ae-eee83ae268bc",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "7c95d3ed-5b1e-4f58-8afc-326fb7b4d4bf",
-      "variant_id": "IPADAIR-M2-GRY",
+      "variant_id": "CDTAB-GRY",
       "quantity": 1,
       "unit_price": 16490000,
       "currency": "VND",
@@ -2093,7 +2093,7 @@
       "buyer_id": "a08bcfeb-a251-458d-b5ae-eee83ae268bc",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "46648836-2316-4052-836b-4f4c1d16dc05",
-      "variant_id": "PHILIPS-XXL-BLK",
+      "variant_id": "BONONG-XXL-BLK",
       "quantity": 1,
       "unit_price": 4290000,
       "currency": "VND",
@@ -2105,7 +2105,7 @@
       "buyer_id": "a08bcfeb-a251-458d-b5ae-eee83ae268bc",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "3ff25f14-4543-4736-abbf-e7194eb393d9",
-      "variant_id": "ROBOROCK-S8-WHT",
+      "variant_id": "SOCNAU-S8-WHT",
       "quantity": 1,
       "unit_price": 21990000,
       "currency": "VND",
@@ -2117,7 +2117,7 @@
       "buyer_id": "06ecf3a8-8f1f-4776-ab0b-78308ef51e4d",
       "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
       "listing_id": "1ad0eb95-9ba5-464d-b384-bb87d8557198",
-      "variant_id": "NIKE-BOT-BLK",
+      "variant_id": "SAIBUOC-BN-BLK",
       "quantity": 1,
       "unit_price": 290000,
       "currency": "VND",
@@ -2129,7 +2129,7 @@
       "buyer_id": "06ecf3a8-8f1f-4776-ab0b-78308ef51e4d",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "listing_id": "68552c49-26f2-48ad-bc54-5da3b7b09fb4",
-      "variant_id": "CM-DRESS-WHT-S",
+      "variant_id": "MOC-DRESS-WHT-S",
       "quantity": 1,
       "unit_price": 420000,
       "currency": "VND",
@@ -2141,7 +2141,7 @@
       "buyer_id": "06ecf3a8-8f1f-4776-ab0b-78308ef51e4d",
       "seller_id": "e9b9eb79-bd2c-440a-91d4-d335c39c9eb7",
       "listing_id": "5ca8b794-971d-40a1-969d-01278fd0d5b7",
-      "variant_id": "ANKER-MAG10K-BLK",
+      "variant_id": "DOMDOM-MAG10K-BLK",
       "quantity": 1,
       "unit_price": 1290000,
       "currency": "VND",
@@ -2153,7 +2153,7 @@
       "buyer_id": "f0e3c407-b0dd-4ee7-ba8d-4c26a404c42e",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "listing_id": "2a97b576-6f51-4226-8559-ccea4f70e9cb",
-      "variant_id": "CM-WIND-NVY-M",
+      "variant_id": "MOC-WIND-NVY-M",
       "quantity": 1,
       "unit_price": 399000,
       "currency": "VND",
@@ -2165,7 +2165,7 @@
       "buyer_id": "afc5e323-237a-494c-8001-0c3dd3f284a4",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "46648836-2316-4052-836b-4f4c1d16dc05",
-      "variant_id": "PHILIPS-XXL-BLK",
+      "variant_id": "BONONG-XXL-BLK",
       "quantity": 1,
       "unit_price": 4290000,
       "currency": "VND",
@@ -2177,7 +2177,7 @@
       "buyer_id": "6c13fabe-32fa-41d7-ae50-137ed23171dc",
       "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
       "listing_id": "3723dd8e-23e7-4bb7-ba5b-ea5a8ee3a02e",
-      "variant_id": "MOLTEN-F5000",
+      "variant_id": "TRAUVANG-B5",
       "quantity": 1,
       "unit_price": 1450000,
       "currency": "VND",
@@ -2189,7 +2189,7 @@
       "buyer_id": "cd448f30-e687-4e72-b1ce-3f5b6f4939c5",
       "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
       "listing_id": "0aaaa8d6-d56a-48b2-999d-bba91e416d60",
-      "variant_id": "LOCK-RICE-WHT",
+      "variant_id": "GAO-RICE-WHT",
       "quantity": 1,
       "unit_price": 1890000,
       "currency": "VND",
@@ -2201,7 +2201,7 @@
       "buyer_id": "cd448f30-e687-4e72-b1ce-3f5b6f4939c5",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "listing_id": "769da74e-52f3-4bc4-8c29-8a5f2ce7108c",
-      "variant_id": "CM-JEAN-IND-31",
+      "variant_id": "MOC-JEAN-IND-31",
       "quantity": 1,
       "unit_price": 499000,
       "currency": "VND",
@@ -2213,7 +2213,7 @@
       "buyer_id": "cd448f30-e687-4e72-b1ce-3f5b6f4939c5",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "listing_id": "41a7040d-7047-47df-be89-82ac8b745ea9",
-      "variant_id": "CM-HOODIE-GRY",
+      "variant_id": "MOC-HOODIE-GRY",
       "quantity": 1,
       "unit_price": 389000,
       "currency": "VND",
@@ -2225,7 +2225,7 @@
       "buyer_id": "a08bcfeb-a251-458d-b5ae-eee83ae268bc",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "7562acfe-dfbb-403a-87d5-3ce647c8f7da",
-      "variant_id": "DELL-U2724D-SLV",
+      "variant_id": "OCSEN-Q27-SLV",
       "quantity": 1,
       "unit_price": 9890000,
       "currency": "VND",
@@ -2237,7 +2237,7 @@
       "buyer_id": "a08bcfeb-a251-458d-b5ae-eee83ae268bc",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "26af5317-fa22-4ecd-868d-0536cfa2eb61",
-      "variant_id": "SONY-XM5-BLK",
+      "variant_id": "DEMEN-D5-BLK",
       "quantity": 1,
       "unit_price": 6990000,
       "currency": "VND",
@@ -2249,7 +2249,7 @@
       "buyer_id": "a08bcfeb-a251-458d-b5ae-eee83ae268bc",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "e0e60b72-4b25-4129-92b7-2a4c76cf305e",
-      "variant_id": "MBP14-M3P-BLK",
+      "variant_id": "CDBOOK14-BLK",
       "quantity": 1,
       "unit_price": 49990000,
       "currency": "VND",
@@ -2261,7 +2261,7 @@
       "buyer_id": "cd448f30-e687-4e72-b1ce-3f5b6f4939c5",
       "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
       "listing_id": "0ab4e234-72d7-4bf8-9ef5-0ef4d1fa5be7",
-      "variant_id": "LOCK-PAN-GRN-28",
+      "variant_id": "GAO-PAN-GRN-28",
       "quantity": 1,
       "unit_price": 429000,
       "currency": "VND",
@@ -2273,7 +2273,7 @@
       "buyer_id": "cd448f30-e687-4e72-b1ce-3f5b6f4939c5",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "listing_id": "2a97b576-6f51-4226-8559-ccea4f70e9cb",
-      "variant_id": "CM-WIND-NVY-M",
+      "variant_id": "MOC-WIND-NVY-M",
       "quantity": 1,
       "unit_price": 399000,
       "currency": "VND",
@@ -2285,7 +2285,7 @@
       "buyer_id": "f8cdb7ff-b997-4cc5-a0f6-6b6111171d92",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "listing_id": "9d637063-e77f-4e5e-a58a-723aa5f5e545",
-      "variant_id": "CM-BELT-BLK",
+      "variant_id": "MOC-BELT-BLK",
       "quantity": 1,
       "unit_price": 289000,
       "currency": "VND",
@@ -2297,7 +2297,7 @@
       "buyer_id": "f8cdb7ff-b997-4cc5-a0f6-6b6111171d92",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "listing_id": "769da74e-52f3-4bc4-8c29-8a5f2ce7108c",
-      "variant_id": "CM-JEAN-IND-31",
+      "variant_id": "MOC-JEAN-IND-31",
       "quantity": 1,
       "unit_price": 499000,
       "currency": "VND",
@@ -2321,7 +2321,7 @@
       "buyer_id": "cd448f30-e687-4e72-b1ce-3f5b6f4939c5",
       "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
       "listing_id": "3f45ae16-0a96-41d0-9f2d-54c1001cf294",
-      "variant_id": "GARMIN-265-BLK",
+      "variant_id": "NGUAVAN-BLK",
       "quantity": 1,
       "unit_price": 10990000,
       "currency": "VND",
@@ -2333,7 +2333,7 @@
       "buyer_id": "f8cdb7ff-b997-4cc5-a0f6-6b6111171d92",
       "seller_id": "e9b9eb79-bd2c-440a-91d4-d335c39c9eb7",
       "listing_id": "5ca8b794-971d-40a1-969d-01278fd0d5b7",
-      "variant_id": "ANKER-MAG10K-BLK",
+      "variant_id": "DOMDOM-MAG10K-BLK",
       "quantity": 1,
       "unit_price": 1290000,
       "currency": "VND",
@@ -2345,7 +2345,7 @@
       "buyer_id": "cd448f30-e687-4e72-b1ce-3f5b6f4939c5",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "listing_id": "c3ff925c-bfd7-4030-82ca-f0d4d08bc83c",
-      "variant_id": "CM-SHIRT-WHT-L",
+      "variant_id": "MOC-SHIRT-WHT-L",
       "quantity": 1,
       "unit_price": 349000,
       "currency": "VND",
@@ -2357,7 +2357,7 @@
       "buyer_id": "6060f7d0-963e-437f-b80f-f67949372f45",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "ef36c2cc-b278-416f-aabe-4a4e162e86e2",
-      "variant_id": "PANA-NA98-PNK",
+      "variant_id": "SAOSAU-T98-PNK",
       "quantity": 1,
       "unit_price": 2990000,
       "currency": "VND",
@@ -2369,7 +2369,7 @@
       "buyer_id": "6060f7d0-963e-437f-b80f-f67949372f45",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "listing_id": "5f21e78e-e63f-4268-b59c-2a080812c9da",
-      "variant_id": "CM-POLO-NVY-M",
+      "variant_id": "MOC-POLO-NVY-M",
       "quantity": 1,
       "unit_price": 249000,
       "currency": "VND",
@@ -2381,7 +2381,7 @@
       "buyer_id": "6060f7d0-963e-437f-b80f-f67949372f45",
       "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
       "listing_id": "8c6b5045-251b-4dd4-a44d-1e3476008fe5",
-      "variant_id": "LOCK-FL-MNT",
+      "variant_id": "GAO-FL-MNT",
       "quantity": 1,
       "unit_price": 249000,
       "currency": "VND",
@@ -2393,7 +2393,7 @@
       "buyer_id": "3005bec1-b740-4805-ba2a-cf61cb845488",
       "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
       "listing_id": "a8deaee6-0eb1-42f5-b983-4b13d1ddcbf6",
-      "variant_id": "LOCK-KNIFE-7P",
+      "variant_id": "GAO-KNIFE-7P",
       "quantity": 1,
       "unit_price": 589000,
       "currency": "VND",
@@ -2405,7 +2405,7 @@
       "buyer_id": "3005bec1-b740-4805-ba2a-cf61cb845488",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "26af5317-fa22-4ecd-868d-0536cfa2eb61",
-      "variant_id": "SONY-XM5-BLK",
+      "variant_id": "DEMEN-D5-BLK",
       "quantity": 1,
       "unit_price": 6990000,
       "currency": "VND",
@@ -2417,7 +2417,7 @@
       "buyer_id": "3005bec1-b740-4805-ba2a-cf61cb845488",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "816ec23f-4297-49f8-993e-c8c27e0eea34",
-      "variant_id": "PHILIPS-IRON-PUR",
+      "variant_id": "BONONG-IRON-PUR",
       "quantity": 1,
       "unit_price": 2890000,
       "currency": "VND",
@@ -2429,7 +2429,7 @@
       "buyer_id": "f8cdb7ff-b997-4cc5-a0f6-6b6111171d92",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "listing_id": "769da74e-52f3-4bc4-8c29-8a5f2ce7108c",
-      "variant_id": "CM-JEAN-IND-31",
+      "variant_id": "MOC-JEAN-IND-31",
       "quantity": 1,
       "unit_price": 499000,
       "currency": "VND",
@@ -2441,7 +2441,7 @@
       "buyer_id": "e18f01c9-1d71-46f6-8081-260db0298cfa",
       "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
       "listing_id": "3f45ae16-0a96-41d0-9f2d-54c1001cf294",
-      "variant_id": "GARMIN-265-BLK",
+      "variant_id": "NGUAVAN-BLK",
       "quantity": 1,
       "unit_price": 10990000,
       "currency": "VND",
@@ -2453,7 +2453,7 @@
       "buyer_id": "afc5e323-237a-494c-8001-0c3dd3f284a4",
       "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
       "listing_id": "36ef3fc8-875f-4474-b12e-f3659b8373a0",
-      "variant_id": "LOCK-SET4-GLS",
+      "variant_id": "GAO-SET4-GLS",
       "quantity": 1,
       "unit_price": 369000,
       "currency": "VND",
@@ -2477,7 +2477,7 @@
       "buyer_id": "06ecf3a8-8f1f-4776-ab0b-78308ef51e4d",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "listing_id": "2a97b576-6f51-4226-8559-ccea4f70e9cb",
-      "variant_id": "CM-WIND-NVY-M",
+      "variant_id": "MOC-WIND-NVY-M",
       "quantity": 1,
       "unit_price": 399000,
       "currency": "VND",
@@ -2489,7 +2489,7 @@
       "buyer_id": "06ecf3a8-8f1f-4776-ab0b-78308ef51e4d",
       "seller_id": "e9b9eb79-bd2c-440a-91d4-d335c39c9eb7",
       "listing_id": "5ca8b794-971d-40a1-969d-01278fd0d5b7",
-      "variant_id": "ANKER-MAG10K-BLK",
+      "variant_id": "DOMDOM-MAG10K-BLK",
       "quantity": 1,
       "unit_price": 1290000,
       "currency": "VND",
@@ -2501,7 +2501,7 @@
       "buyer_id": "06ecf3a8-8f1f-4776-ab0b-78308ef51e4d",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "14163231-34da-4a23-b63c-c191f7e421f6",
-      "variant_id": "TEFAL-TURBO-5L",
+      "variant_id": "BONONG-A5",
       "quantity": 1,
       "unit_price": 2190000,
       "currency": "VND",
@@ -2513,7 +2513,7 @@
       "buyer_id": "f8cdb7ff-b997-4cc5-a0f6-6b6111171d92",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "listing_id": "41a7040d-7047-47df-be89-82ac8b745ea9",
-      "variant_id": "CM-HOODIE-GRY",
+      "variant_id": "MOC-HOODIE-GRY",
       "quantity": 1,
       "unit_price": 389000,
       "currency": "VND",
@@ -2525,7 +2525,7 @@
       "buyer_id": "6c13fabe-32fa-41d7-ae50-137ed23171dc",
       "seller_id": "e9b9eb79-bd2c-440a-91d4-d335c39c9eb7",
       "listing_id": "b6165368-97b2-437b-aac7-16e472412b21",
-      "variant_id": "ANKER-C2C-MNT",
+      "variant_id": "DOMDOM-C2C-MNT",
       "quantity": 1,
       "unit_price": 280000,
       "currency": "VND",
@@ -2537,7 +2537,7 @@
       "buyer_id": "6c13fabe-32fa-41d7-ae50-137ed23171dc",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "6f77dac6-3d34-4b8b-845c-afd6d7dab506",
-      "variant_id": "SHARP-OVEN-38L",
+      "variant_id": "GAGAY-L38",
       "quantity": 1,
       "unit_price": 1890000,
       "currency": "VND",
@@ -2549,7 +2549,7 @@
       "buyer_id": "f0e3c407-b0dd-4ee7-ba8d-4c26a404c42e",
       "seller_id": "e9b9eb79-bd2c-440a-91d4-d335c39c9eb7",
       "listing_id": "df54a5bb-2db8-4b12-9f55-deb2796d114f",
-      "variant_id": "ANKER-SPO-BLK",
+      "variant_id": "DOMDOM-SPO-BLK",
       "quantity": 1,
       "unit_price": 1890000,
       "currency": "VND",
@@ -2561,7 +2561,7 @@
       "buyer_id": "e18f01c9-1d71-46f6-8081-260db0298cfa",
       "seller_id": "e9b9eb79-bd2c-440a-91d4-d335c39c9eb7",
       "listing_id": "5ca8b794-971d-40a1-969d-01278fd0d5b7",
-      "variant_id": "ANKER-MAG10K-BLK",
+      "variant_id": "DOMDOM-MAG10K-BLK",
       "quantity": 1,
       "unit_price": 1290000,
       "currency": "VND",
@@ -2573,7 +2573,7 @@
       "buyer_id": "e18f01c9-1d71-46f6-8081-260db0298cfa",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "6c114b62-b255-4e9a-ac24-3dd0aa4b91c5",
-      "variant_id": "HUROM-H200-BLK",
+      "variant_id": "CHAOMAO-BLK",
       "quantity": 1,
       "unit_price": 8490000,
       "currency": "VND",
@@ -2585,7 +2585,7 @@
       "buyer_id": "e18f01c9-1d71-46f6-8081-260db0298cfa",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "816ec23f-4297-49f8-993e-c8c27e0eea34",
-      "variant_id": "PHILIPS-IRON-PUR",
+      "variant_id": "BONONG-IRON-PUR",
       "quantity": 1,
       "unit_price": 2890000,
       "currency": "VND",
@@ -2597,7 +2597,7 @@
       "buyer_id": "6060f7d0-963e-437f-b80f-f67949372f45",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "7562acfe-dfbb-403a-87d5-3ce647c8f7da",
-      "variant_id": "DELL-U2724D-SLV",
+      "variant_id": "OCSEN-Q27-SLV",
       "quantity": 1,
       "unit_price": 9890000,
       "currency": "VND",
@@ -2609,7 +2609,7 @@
       "buyer_id": "3005bec1-b740-4805-ba2a-cf61cb845488",
       "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
       "listing_id": "0aaaa8d6-d56a-48b2-999d-bba91e416d60",
-      "variant_id": "LOCK-RICE-WHT",
+      "variant_id": "GAO-RICE-WHT",
       "quantity": 1,
       "unit_price": 1890000,
       "currency": "VND",
@@ -2621,7 +2621,7 @@
       "buyer_id": "f0e3c407-b0dd-4ee7-ba8d-4c26a404c42e",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "listing_id": "2a97b576-6f51-4226-8559-ccea4f70e9cb",
-      "variant_id": "CM-WIND-NVY-M",
+      "variant_id": "MOC-WIND-NVY-M",
       "quantity": 1,
       "unit_price": 399000,
       "currency": "VND",
@@ -2645,7 +2645,7 @@
       "buyer_id": "f0e3c407-b0dd-4ee7-ba8d-4c26a404c42e",
       "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
       "listing_id": "a8deaee6-0eb1-42f5-b983-4b13d1ddcbf6",
-      "variant_id": "LOCK-KNIFE-7P",
+      "variant_id": "GAO-KNIFE-7P",
       "quantity": 1,
       "unit_price": 589000,
       "currency": "VND",
@@ -2657,7 +2657,7 @@
       "buyer_id": "e18f01c9-1d71-46f6-8081-260db0298cfa",
       "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
       "listing_id": "36ef3fc8-875f-4474-b12e-f3659b8373a0",
-      "variant_id": "LOCK-SET4-GLS",
+      "variant_id": "GAO-SET4-GLS",
       "quantity": 1,
       "unit_price": 369000,
       "currency": "VND",
@@ -2669,7 +2669,7 @@
       "buyer_id": "e18f01c9-1d71-46f6-8081-260db0298cfa",
       "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
       "listing_id": "1ad0eb95-9ba5-464d-b384-bb87d8557198",
-      "variant_id": "NIKE-BOT-BLK",
+      "variant_id": "SAIBUOC-BN-BLK",
       "quantity": 1,
       "unit_price": 290000,
       "currency": "VND",
@@ -2681,7 +2681,7 @@
       "buyer_id": "e18f01c9-1d71-46f6-8081-260db0298cfa",
       "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
       "listing_id": "39757275-9d5a-4e5f-9645-5235129190b6",
-      "variant_id": "AF1-WHT-40",
+      "variant_id": "SAIBUOC-CD-40",
       "quantity": 1,
       "unit_price": 2890000,
       "currency": "VND",
@@ -2693,7 +2693,7 @@
       "buyer_id": "6c13fabe-32fa-41d7-ae50-137ed23171dc",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "6c114b62-b255-4e9a-ac24-3dd0aa4b91c5",
-      "variant_id": "HUROM-H200-BLK",
+      "variant_id": "CHAOMAO-BLK",
       "quantity": 1,
       "unit_price": 8490000,
       "currency": "VND",
@@ -2705,7 +2705,7 @@
       "buyer_id": "6c13fabe-32fa-41d7-ae50-137ed23171dc",
       "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
       "listing_id": "1ad0eb95-9ba5-464d-b384-bb87d8557198",
-      "variant_id": "NIKE-BOT-BLK",
+      "variant_id": "SAIBUOC-BN-BLK",
       "quantity": 1,
       "unit_price": 290000,
       "currency": "VND",
@@ -2717,7 +2717,7 @@
       "buyer_id": "f0e3c407-b0dd-4ee7-ba8d-4c26a404c42e",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "14163231-34da-4a23-b63c-c191f7e421f6",
-      "variant_id": "TEFAL-TURBO-5L",
+      "variant_id": "BONONG-A5",
       "quantity": 1,
       "unit_price": 2190000,
       "currency": "VND",
@@ -2741,7 +2741,7 @@
       "buyer_id": "f0e3c407-b0dd-4ee7-ba8d-4c26a404c42e",
       "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
       "listing_id": "3723dd8e-23e7-4bb7-ba5b-ea5a8ee3a02e",
-      "variant_id": "MOLTEN-F5000",
+      "variant_id": "TRAUVANG-B5",
       "quantity": 1,
       "unit_price": 1450000,
       "currency": "VND",
@@ -2753,7 +2753,7 @@
       "buyer_id": "f0e3c407-b0dd-4ee7-ba8d-4c26a404c42e",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "7c95d3ed-5b1e-4f58-8afc-326fb7b4d4bf",
-      "variant_id": "IPADAIR-M2-GRY",
+      "variant_id": "CDTAB-GRY",
       "quantity": 1,
       "unit_price": 16490000,
       "currency": "VND",
@@ -2765,7 +2765,7 @@
       "buyer_id": "a08bcfeb-a251-458d-b5ae-eee83ae268bc",
       "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
       "listing_id": "0aaaa8d6-d56a-48b2-999d-bba91e416d60",
-      "variant_id": "LOCK-RICE-WHT",
+      "variant_id": "GAO-RICE-WHT",
       "quantity": 1,
       "unit_price": 1890000,
       "currency": "VND",
@@ -2777,7 +2777,7 @@
       "buyer_id": "f8cdb7ff-b997-4cc5-a0f6-6b6111171d92",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "listing_id": "c3ff925c-bfd7-4030-82ca-f0d4d08bc83c",
-      "variant_id": "CM-SHIRT-WHT-L",
+      "variant_id": "MOC-SHIRT-WHT-L",
       "quantity": 1,
       "unit_price": 349000,
       "currency": "VND",
@@ -2801,7 +2801,7 @@
       "buyer_id": "e18f01c9-1d71-46f6-8081-260db0298cfa",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "cf7b6257-de3a-4004-b871-501c0127cbdc",
-      "variant_id": "XIAOMI-HUM-20L",
+      "variant_id": "COTRANG-H20L",
       "quantity": 1,
       "unit_price": 3490000,
       "currency": "VND",
@@ -2813,7 +2813,7 @@
       "buyer_id": "a08bcfeb-a251-458d-b5ae-eee83ae268bc",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "46648836-2316-4052-836b-4f4c1d16dc05",
-      "variant_id": "PHILIPS-XXL-BLK",
+      "variant_id": "BONONG-XXL-BLK",
       "quantity": 1,
       "unit_price": 4290000,
       "currency": "VND",
@@ -2825,7 +2825,7 @@
       "buyer_id": "cd448f30-e687-4e72-b1ce-3f5b6f4939c5",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "26af5317-fa22-4ecd-868d-0536cfa2eb61",
-      "variant_id": "SONY-XM5-BLK",
+      "variant_id": "DEMEN-D5-BLK",
       "quantity": 1,
       "unit_price": 6990000,
       "currency": "VND",
@@ -2837,7 +2837,7 @@
       "buyer_id": "cd448f30-e687-4e72-b1ce-3f5b6f4939c5",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "703a53d4-6269-4899-8f32-35ad464905b8",
-      "variant_id": "MARSH-EMB2-BLK",
+      "variant_id": "VESAU-V2-BLK",
       "quantity": 1,
       "unit_price": 3790000,
       "currency": "VND",
@@ -2849,7 +2849,7 @@
       "buyer_id": "06ecf3a8-8f1f-4776-ab0b-78308ef51e4d",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "7562acfe-dfbb-403a-87d5-3ce647c8f7da",
-      "variant_id": "DELL-U2724D-SLV",
+      "variant_id": "OCSEN-Q27-SLV",
       "quantity": 1,
       "unit_price": 9890000,
       "currency": "VND",
@@ -2861,7 +2861,7 @@
       "buyer_id": "f0e3c407-b0dd-4ee7-ba8d-4c26a404c42e",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "listing_id": "41a7040d-7047-47df-be89-82ac8b745ea9",
-      "variant_id": "CM-HOODIE-GRY",
+      "variant_id": "MOC-HOODIE-GRY",
       "quantity": 1,
       "unit_price": 389000,
       "currency": "VND",
@@ -2873,7 +2873,7 @@
       "buyer_id": "f0e3c407-b0dd-4ee7-ba8d-4c26a404c42e",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "703a53d4-6269-4899-8f32-35ad464905b8",
-      "variant_id": "MARSH-EMB2-BLK",
+      "variant_id": "VESAU-V2-BLK",
       "quantity": 1,
       "unit_price": 3790000,
       "currency": "VND",
@@ -2885,7 +2885,7 @@
       "buyer_id": "f0e3c407-b0dd-4ee7-ba8d-4c26a404c42e",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "763dc9e3-a271-4eee-9568-95d5ff6dcd63",
-      "variant_id": "SS-S24U-GRY",
+      "variant_id": "TK24-GRY",
       "quantity": 1,
       "unit_price": 27990000,
       "currency": "VND",
@@ -2897,7 +2897,7 @@
       "buyer_id": "f0e3c407-b0dd-4ee7-ba8d-4c26a404c42e",
       "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
       "listing_id": "39757275-9d5a-4e5f-9645-5235129190b6",
-      "variant_id": "AF1-WHT-40",
+      "variant_id": "SAIBUOC-CD-40",
       "quantity": 1,
       "unit_price": 2890000,
       "currency": "VND",
@@ -2909,7 +2909,7 @@
       "buyer_id": "6c13fabe-32fa-41d7-ae50-137ed23171dc",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "46648836-2316-4052-836b-4f4c1d16dc05",
-      "variant_id": "PHILIPS-XXL-BLK",
+      "variant_id": "BONONG-XXL-BLK",
       "quantity": 1,
       "unit_price": 4290000,
       "currency": "VND",
@@ -2921,7 +2921,7 @@
       "buyer_id": "6c13fabe-32fa-41d7-ae50-137ed23171dc",
       "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
       "listing_id": "6854d7b2-6dc0-4161-8e48-64e7d3562ebc",
-      "variant_id": "SPEEDO-FS-SLV",
+      "variant_id": "RAICA-SLV",
       "quantity": 1,
       "unit_price": 690000,
       "currency": "VND",
@@ -2933,7 +2933,7 @@
       "buyer_id": "6c13fabe-32fa-41d7-ae50-137ed23171dc",
       "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
       "listing_id": "a8deaee6-0eb1-42f5-b983-4b13d1ddcbf6",
-      "variant_id": "LOCK-KNIFE-7P",
+      "variant_id": "GAO-KNIFE-7P",
       "quantity": 1,
       "unit_price": 589000,
       "currency": "VND",
@@ -2945,7 +2945,7 @@
       "buyer_id": "6c13fabe-32fa-41d7-ae50-137ed23171dc",
       "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
       "listing_id": "39757275-9d5a-4e5f-9645-5235129190b6",
-      "variant_id": "AF1-WHT-40",
+      "variant_id": "SAIBUOC-CD-40",
       "quantity": 1,
       "unit_price": 2890000,
       "currency": "VND",
@@ -2957,7 +2957,7 @@
       "buyer_id": "6c13fabe-32fa-41d7-ae50-137ed23171dc",
       "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
       "listing_id": "a8deaee6-0eb1-42f5-b983-4b13d1ddcbf6",
-      "variant_id": "LOCK-KNIFE-7P",
+      "variant_id": "GAO-KNIFE-7P",
       "quantity": 1,
       "unit_price": 589000,
       "currency": "VND",
@@ -2981,7 +2981,7 @@
       "buyer_id": "a08bcfeb-a251-458d-b5ae-eee83ae268bc",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "5f5fe0b4-1ef6-43cb-881d-0038200467c2",
-      "variant_id": "APP2-USBC-WHT",
+      "variant_id": "CDBUDS-WHT",
       "quantity": 1,
       "unit_price": 5690000,
       "currency": "VND",
@@ -2993,7 +2993,7 @@
       "buyer_id": "a08bcfeb-a251-458d-b5ae-eee83ae268bc",
       "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
       "listing_id": "8c6b5045-251b-4dd4-a44d-1e3476008fe5",
-      "variant_id": "LOCK-FL-MNT",
+      "variant_id": "GAO-FL-MNT",
       "quantity": 1,
       "unit_price": 249000,
       "currency": "VND",
@@ -3017,7 +3017,7 @@
       "buyer_id": "a08bcfeb-a251-458d-b5ae-eee83ae268bc",
       "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
       "listing_id": "3723dd8e-23e7-4bb7-ba5b-ea5a8ee3a02e",
-      "variant_id": "MOLTEN-F5000",
+      "variant_id": "TRAUVANG-B5",
       "quantity": 1,
       "unit_price": 1450000,
       "currency": "VND",
@@ -3029,7 +3029,7 @@
       "buyer_id": "afc5e323-237a-494c-8001-0c3dd3f284a4",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "listing_id": "68552c49-26f2-48ad-bc54-5da3b7b09fb4",
-      "variant_id": "CM-DRESS-WHT-S",
+      "variant_id": "MOC-DRESS-WHT-S",
       "quantity": 1,
       "unit_price": 420000,
       "currency": "VND",
@@ -3041,7 +3041,7 @@
       "buyer_id": "afc5e323-237a-494c-8001-0c3dd3f284a4",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "ef36c2cc-b278-416f-aabe-4a4e162e86e2",
-      "variant_id": "PANA-NA98-PNK",
+      "variant_id": "SAOSAU-T98-PNK",
       "quantity": 1,
       "unit_price": 2990000,
       "currency": "VND",
@@ -3053,7 +3053,7 @@
       "buyer_id": "06ecf3a8-8f1f-4776-ab0b-78308ef51e4d",
       "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
       "listing_id": "39757275-9d5a-4e5f-9645-5235129190b6",
-      "variant_id": "AF1-WHT-40",
+      "variant_id": "SAIBUOC-CD-40",
       "quantity": 1,
       "unit_price": 2890000,
       "currency": "VND",
@@ -3065,7 +3065,7 @@
       "buyer_id": "06ecf3a8-8f1f-4776-ab0b-78308ef51e4d",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "816ec23f-4297-49f8-993e-c8c27e0eea34",
-      "variant_id": "PHILIPS-IRON-PUR",
+      "variant_id": "BONONG-IRON-PUR",
       "quantity": 1,
       "unit_price": 2890000,
       "currency": "VND",
@@ -3077,7 +3077,7 @@
       "buyer_id": "06ecf3a8-8f1f-4776-ab0b-78308ef51e4d",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "listing_id": "61b17728-1abc-4be0-9021-2cc33292a3e1",
-      "variant_id": "CM-BOXER-3L",
+      "variant_id": "MOC-BOXER-3L",
       "quantity": 1,
       "unit_price": 239000,
       "currency": "VND",
@@ -3089,7 +3089,7 @@
       "buyer_id": "f8cdb7ff-b997-4cc5-a0f6-6b6111171d92",
       "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
       "listing_id": "46888690-e2e1-4d00-a4aa-0fb0f043d648",
-      "variant_id": "POWERBAND-5SET",
+      "variant_id": "DAYTAP-5SET",
       "quantity": 1,
       "unit_price": 350000,
       "currency": "VND",
@@ -3101,7 +3101,7 @@
       "buyer_id": "f8cdb7ff-b997-4cc5-a0f6-6b6111171d92",
       "seller_id": "e9b9eb79-bd2c-440a-91d4-d335c39c9eb7",
       "listing_id": "b6165368-97b2-437b-aac7-16e472412b21",
-      "variant_id": "ANKER-C2C-MNT",
+      "variant_id": "DOMDOM-C2C-MNT",
       "quantity": 1,
       "unit_price": 280000,
       "currency": "VND",
@@ -3113,7 +3113,7 @@
       "buyer_id": "afc5e323-237a-494c-8001-0c3dd3f284a4",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "listing_id": "c25e9ca3-003c-4021-9e36-e997f5c26911",
-      "variant_id": "CM-TSHIRT-BLK-L",
+      "variant_id": "MOC-TSHIRT-BLK-L",
       "quantity": 1,
       "unit_price": 179000,
       "currency": "VND",
@@ -3125,7 +3125,7 @@
       "buyer_id": "06ecf3a8-8f1f-4776-ab0b-78308ef51e4d",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "listing_id": "9d637063-e77f-4e5e-a58a-723aa5f5e545",
-      "variant_id": "CM-BELT-BLK",
+      "variant_id": "MOC-BELT-BLK",
       "quantity": 1,
       "unit_price": 289000,
       "currency": "VND",
@@ -3137,7 +3137,7 @@
       "buyer_id": "6060f7d0-963e-437f-b80f-f67949372f45",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "26af5317-fa22-4ecd-868d-0536cfa2eb61",
-      "variant_id": "SONY-XM5-BLK",
+      "variant_id": "DEMEN-D5-BLK",
       "quantity": 1,
       "unit_price": 6990000,
       "currency": "VND",
@@ -3149,7 +3149,7 @@
       "buyer_id": "06ecf3a8-8f1f-4776-ab0b-78308ef51e4d",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "listing_id": "41a7040d-7047-47df-be89-82ac8b745ea9",
-      "variant_id": "CM-HOODIE-GRY",
+      "variant_id": "MOC-HOODIE-GRY",
       "quantity": 1,
       "unit_price": 389000,
       "currency": "VND",
@@ -3161,7 +3161,7 @@
       "buyer_id": "06ecf3a8-8f1f-4776-ab0b-78308ef51e4d",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "3ff25f14-4543-4736-abbf-e7194eb393d9",
-      "variant_id": "ROBOROCK-S8-WHT",
+      "variant_id": "SOCNAU-S8-WHT",
       "quantity": 1,
       "unit_price": 21990000,
       "currency": "VND",
@@ -3173,7 +3173,7 @@
       "buyer_id": "06ecf3a8-8f1f-4776-ab0b-78308ef51e4d",
       "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
       "listing_id": "6d6fdbc9-04e0-4944-b0a7-4ed4e796fc48",
-      "variant_id": "YONEX-88D-3U",
+      "variant_id": "ENNHO-E88-3U",
       "quantity": 1,
       "unit_price": 3750000,
       "currency": "VND",
@@ -3185,7 +3185,7 @@
       "buyer_id": "cd448f30-e687-4e72-b1ce-3f5b6f4939c5",
       "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
       "listing_id": "3723dd8e-23e7-4bb7-ba5b-ea5a8ee3a02e",
-      "variant_id": "MOLTEN-F5000",
+      "variant_id": "TRAUVANG-B5",
       "quantity": 1,
       "unit_price": 1450000,
       "currency": "VND",
@@ -3197,7 +3197,7 @@
       "buyer_id": "a08bcfeb-a251-458d-b5ae-eee83ae268bc",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "listing_id": "9d637063-e77f-4e5e-a58a-723aa5f5e545",
-      "variant_id": "CM-BELT-BLK",
+      "variant_id": "MOC-BELT-BLK",
       "quantity": 1,
       "unit_price": 289000,
       "currency": "VND",
@@ -3209,7 +3209,7 @@
       "buyer_id": "a08bcfeb-a251-458d-b5ae-eee83ae268bc",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "816ec23f-4297-49f8-993e-c8c27e0eea34",
-      "variant_id": "PHILIPS-IRON-PUR",
+      "variant_id": "BONONG-IRON-PUR",
       "quantity": 1,
       "unit_price": 2890000,
       "currency": "VND",
@@ -3221,7 +3221,7 @@
       "buyer_id": "06ecf3a8-8f1f-4776-ab0b-78308ef51e4d",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "listing_id": "9d637063-e77f-4e5e-a58a-723aa5f5e545",
-      "variant_id": "CM-BELT-BLK",
+      "variant_id": "MOC-BELT-BLK",
       "quantity": 1,
       "unit_price": 289000,
       "currency": "VND",
@@ -3233,7 +3233,7 @@
       "buyer_id": "06ecf3a8-8f1f-4776-ab0b-78308ef51e4d",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "listing_id": "c3ff925c-bfd7-4030-82ca-f0d4d08bc83c",
-      "variant_id": "CM-SHIRT-WHT-L",
+      "variant_id": "MOC-SHIRT-WHT-L",
       "quantity": 1,
       "unit_price": 349000,
       "currency": "VND",
@@ -3245,7 +3245,7 @@
       "buyer_id": "a08bcfeb-a251-458d-b5ae-eee83ae268bc",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "5f5fe0b4-1ef6-43cb-881d-0038200467c2",
-      "variant_id": "APP2-USBC-WHT",
+      "variant_id": "CDBUDS-WHT",
       "quantity": 1,
       "unit_price": 5690000,
       "currency": "VND",
@@ -3257,7 +3257,7 @@
       "buyer_id": "3005bec1-b740-4805-ba2a-cf61cb845488",
       "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
       "listing_id": "3723dd8e-23e7-4bb7-ba5b-ea5a8ee3a02e",
-      "variant_id": "MOLTEN-F5000",
+      "variant_id": "TRAUVANG-B5",
       "quantity": 1,
       "unit_price": 1450000,
       "currency": "VND",
@@ -3269,7 +3269,7 @@
       "buyer_id": "6c13fabe-32fa-41d7-ae50-137ed23171dc",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "listing_id": "5f21e78e-e63f-4268-b59c-2a080812c9da",
-      "variant_id": "CM-POLO-NVY-M",
+      "variant_id": "MOC-POLO-NVY-M",
       "quantity": 1,
       "unit_price": 249000,
       "currency": "VND",
@@ -3281,7 +3281,7 @@
       "buyer_id": "6c13fabe-32fa-41d7-ae50-137ed23171dc",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "listing_id": "2a97b576-6f51-4226-8559-ccea4f70e9cb",
-      "variant_id": "CM-WIND-NVY-M",
+      "variant_id": "MOC-WIND-NVY-M",
       "quantity": 1,
       "unit_price": 399000,
       "currency": "VND",
@@ -3293,7 +3293,7 @@
       "buyer_id": "6c13fabe-32fa-41d7-ae50-137ed23171dc",
       "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
       "listing_id": "0f333b13-71c3-4180-8d43-38447816ec43",
-      "variant_id": "GIANT-ATX830-BLU",
+      "variant_id": "DENUI-830-BLU",
       "quantity": 1,
       "unit_price": 8990000,
       "currency": "VND",
@@ -3305,7 +3305,7 @@
       "buyer_id": "cd448f30-e687-4e72-b1ce-3f5b6f4939c5",
       "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
       "listing_id": "0aaaa8d6-d56a-48b2-999d-bba91e416d60",
-      "variant_id": "LOCK-RICE-WHT",
+      "variant_id": "GAO-RICE-WHT",
       "quantity": 1,
       "unit_price": 1890000,
       "currency": "VND",
@@ -3317,7 +3317,7 @@
       "buyer_id": "cd448f30-e687-4e72-b1ce-3f5b6f4939c5",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "e9eedfdb-f886-45c0-9eef-7edbcbd8ee71",
-      "variant_id": "PHILIPS-FAN-SLV",
+      "variant_id": "BONONG-FAN-SLV",
       "quantity": 1,
       "unit_price": 4790000,
       "currency": "VND",
@@ -3329,7 +3329,7 @@
       "buyer_id": "f0e3c407-b0dd-4ee7-ba8d-4c26a404c42e",
       "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
       "listing_id": "c5cd5fc5-5d76-4aef-89c1-be3b13f57b12",
-      "variant_id": "LOCK-MOP-BLU",
+      "variant_id": "GAO-MOP-BLU",
       "quantity": 1,
       "unit_price": 499000,
       "currency": "VND",
@@ -3341,7 +3341,7 @@
       "buyer_id": "6c13fabe-32fa-41d7-ae50-137ed23171dc",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "listing_id": "5f21e78e-e63f-4268-b59c-2a080812c9da",
-      "variant_id": "CM-POLO-NVY-M",
+      "variant_id": "MOC-POLO-NVY-M",
       "quantity": 1,
       "unit_price": 249000,
       "currency": "VND",
@@ -3353,7 +3353,7 @@
       "buyer_id": "6c13fabe-32fa-41d7-ae50-137ed23171dc",
       "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
       "listing_id": "a8deaee6-0eb1-42f5-b983-4b13d1ddcbf6",
-      "variant_id": "LOCK-KNIFE-7P",
+      "variant_id": "GAO-KNIFE-7P",
       "quantity": 1,
       "unit_price": 589000,
       "currency": "VND",
@@ -3365,7 +3365,7 @@
       "buyer_id": "e18f01c9-1d71-46f6-8081-260db0298cfa",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "ef36c2cc-b278-416f-aabe-4a4e162e86e2",
-      "variant_id": "PANA-NA98-PNK",
+      "variant_id": "SAOSAU-T98-PNK",
       "quantity": 1,
       "unit_price": 2990000,
       "currency": "VND",
@@ -3377,7 +3377,7 @@
       "buyer_id": "3005bec1-b740-4805-ba2a-cf61cb845488",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "listing_id": "c25e9ca3-003c-4021-9e36-e997f5c26911",
-      "variant_id": "CM-TSHIRT-BLK-L",
+      "variant_id": "MOC-TSHIRT-BLK-L",
       "quantity": 1,
       "unit_price": 179000,
       "currency": "VND",
@@ -3389,7 +3389,7 @@
       "buyer_id": "6c13fabe-32fa-41d7-ae50-137ed23171dc",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "listing_id": "41a7040d-7047-47df-be89-82ac8b745ea9",
-      "variant_id": "CM-HOODIE-GRY",
+      "variant_id": "MOC-HOODIE-GRY",
       "quantity": 1,
       "unit_price": 389000,
       "currency": "VND",
@@ -3401,7 +3401,7 @@
       "buyer_id": "6c13fabe-32fa-41d7-ae50-137ed23171dc",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "cf7b6257-de3a-4004-b871-501c0127cbdc",
-      "variant_id": "XIAOMI-HUM-20L",
+      "variant_id": "COTRANG-H20L",
       "quantity": 1,
       "unit_price": 3490000,
       "currency": "VND",
@@ -3413,7 +3413,7 @@
       "buyer_id": "6c13fabe-32fa-41d7-ae50-137ed23171dc",
       "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
       "listing_id": "1ad0eb95-9ba5-464d-b384-bb87d8557198",
-      "variant_id": "NIKE-BOT-BLK",
+      "variant_id": "SAIBUOC-BN-BLK",
       "quantity": 1,
       "unit_price": 290000,
       "currency": "VND",
@@ -3425,7 +3425,7 @@
       "buyer_id": "6060f7d0-963e-437f-b80f-f67949372f45",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "703a53d4-6269-4899-8f32-35ad464905b8",
-      "variant_id": "MARSH-EMB2-BLK",
+      "variant_id": "VESAU-V2-BLK",
       "quantity": 1,
       "unit_price": 3790000,
       "currency": "VND",
@@ -3437,7 +3437,7 @@
       "buyer_id": "3005bec1-b740-4805-ba2a-cf61cb845488",
       "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
       "listing_id": "0aaaa8d6-d56a-48b2-999d-bba91e416d60",
-      "variant_id": "LOCK-RICE-WHT",
+      "variant_id": "GAO-RICE-WHT",
       "quantity": 1,
       "unit_price": 1890000,
       "currency": "VND",
@@ -3449,7 +3449,7 @@
       "buyer_id": "3005bec1-b740-4805-ba2a-cf61cb845488",
       "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
       "listing_id": "6d6fdbc9-04e0-4944-b0a7-4ed4e796fc48",
-      "variant_id": "YONEX-88D-3U",
+      "variant_id": "ENNHO-E88-3U",
       "quantity": 1,
       "unit_price": 3750000,
       "currency": "VND",
@@ -3461,7 +3461,7 @@
       "buyer_id": "3005bec1-b740-4805-ba2a-cf61cb845488",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "763dc9e3-a271-4eee-9568-95d5ff6dcd63",
-      "variant_id": "SS-S24U-GRY",
+      "variant_id": "TK24-GRY",
       "quantity": 1,
       "unit_price": 27990000,
       "currency": "VND",
@@ -3473,7 +3473,7 @@
       "buyer_id": "a08bcfeb-a251-458d-b5ae-eee83ae268bc",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "703a53d4-6269-4899-8f32-35ad464905b8",
-      "variant_id": "MARSH-EMB2-BLK",
+      "variant_id": "VESAU-V2-BLK",
       "quantity": 1,
       "unit_price": 3790000,
       "currency": "VND",
@@ -3485,7 +3485,7 @@
       "buyer_id": "a08bcfeb-a251-458d-b5ae-eee83ae268bc",
       "seller_id": "e9b9eb79-bd2c-440a-91d4-d335c39c9eb7",
       "listing_id": "3d18e7b6-ba0f-47fa-8483-38230b541bd5",
-      "variant_id": "ANKER-65W-BLK",
+      "variant_id": "DOMDOM-65W-BLK",
       "quantity": 1,
       "unit_price": 890000,
       "currency": "VND",
@@ -3497,7 +3497,7 @@
       "buyer_id": "a08bcfeb-a251-458d-b5ae-eee83ae268bc",
       "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
       "listing_id": "3f45ae16-0a96-41d0-9f2d-54c1001cf294",
-      "variant_id": "GARMIN-265-BLK",
+      "variant_id": "NGUAVAN-BLK",
       "quantity": 1,
       "unit_price": 10990000,
       "currency": "VND",
@@ -3521,7 +3521,7 @@
       "buyer_id": "3005bec1-b740-4805-ba2a-cf61cb845488",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "703a53d4-6269-4899-8f32-35ad464905b8",
-      "variant_id": "MARSH-EMB2-BLK",
+      "variant_id": "VESAU-V2-BLK",
       "quantity": 1,
       "unit_price": 3790000,
       "currency": "VND",
@@ -3533,7 +3533,7 @@
       "buyer_id": "3005bec1-b740-4805-ba2a-cf61cb845488",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "e9eedfdb-f886-45c0-9eef-7edbcbd8ee71",
-      "variant_id": "PHILIPS-FAN-SLV",
+      "variant_id": "BONONG-FAN-SLV",
       "quantity": 1,
       "unit_price": 4790000,
       "currency": "VND",
@@ -3545,7 +3545,7 @@
       "buyer_id": "6060f7d0-963e-437f-b80f-f67949372f45",
       "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
       "listing_id": "6854d7b2-6dc0-4161-8e48-64e7d3562ebc",
-      "variant_id": "SPEEDO-FS-SLV",
+      "variant_id": "RAICA-SLV",
       "quantity": 1,
       "unit_price": 690000,
       "currency": "VND",
@@ -3557,7 +3557,7 @@
       "buyer_id": "6060f7d0-963e-437f-b80f-f67949372f45",
       "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
       "listing_id": "46888690-e2e1-4d00-a4aa-0fb0f043d648",
-      "variant_id": "POWERBAND-5SET",
+      "variant_id": "DAYTAP-5SET",
       "quantity": 1,
       "unit_price": 350000,
       "currency": "VND",
@@ -3581,7 +3581,7 @@
       "buyer_id": "6060f7d0-963e-437f-b80f-f67949372f45",
       "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
       "listing_id": "8c6b5045-251b-4dd4-a44d-1e3476008fe5",
-      "variant_id": "LOCK-FL-MNT",
+      "variant_id": "GAO-FL-MNT",
       "quantity": 1,
       "unit_price": 249000,
       "currency": "VND",
@@ -3605,7 +3605,7 @@
       "buyer_id": "6060f7d0-963e-437f-b80f-f67949372f45",
       "seller_id": "e9b9eb79-bd2c-440a-91d4-d335c39c9eb7",
       "listing_id": "5ca8b794-971d-40a1-969d-01278fd0d5b7",
-      "variant_id": "ANKER-MAG10K-BLK",
+      "variant_id": "DOMDOM-MAG10K-BLK",
       "quantity": 1,
       "unit_price": 1290000,
       "currency": "VND",
@@ -3617,7 +3617,7 @@
       "buyer_id": "e18f01c9-1d71-46f6-8081-260db0298cfa",
       "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
       "listing_id": "0f333b13-71c3-4180-8d43-38447816ec43",
-      "variant_id": "GIANT-ATX830-BLU",
+      "variant_id": "DENUI-830-BLU",
       "quantity": 1,
       "unit_price": 8990000,
       "currency": "VND",
@@ -3629,7 +3629,7 @@
       "buyer_id": "e18f01c9-1d71-46f6-8081-260db0298cfa",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "e9eedfdb-f886-45c0-9eef-7edbcbd8ee71",
-      "variant_id": "PHILIPS-FAN-SLV",
+      "variant_id": "BONONG-FAN-SLV",
       "quantity": 1,
       "unit_price": 4790000,
       "currency": "VND",
@@ -3641,7 +3641,7 @@
       "buyer_id": "e18f01c9-1d71-46f6-8081-260db0298cfa",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "14163231-34da-4a23-b63c-c191f7e421f6",
-      "variant_id": "TEFAL-TURBO-5L",
+      "variant_id": "BONONG-A5",
       "quantity": 1,
       "unit_price": 2190000,
       "currency": "VND",
@@ -3653,7 +3653,7 @@
       "buyer_id": "6060f7d0-963e-437f-b80f-f67949372f45",
       "seller_id": "e9b9eb79-bd2c-440a-91d4-d335c39c9eb7",
       "listing_id": "3d18e7b6-ba0f-47fa-8483-38230b541bd5",
-      "variant_id": "ANKER-65W-BLK",
+      "variant_id": "DOMDOM-65W-BLK",
       "quantity": 1,
       "unit_price": 890000,
       "currency": "VND",
@@ -3665,7 +3665,7 @@
       "buyer_id": "6060f7d0-963e-437f-b80f-f67949372f45",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "9862619b-29ba-40c7-97ec-9633a160be77",
-      "variant_id": "XIAOMI-AIR-4PRO",
+      "variant_id": "COTRANG-L4",
       "quantity": 1,
       "unit_price": 3890000,
       "currency": "VND",
@@ -3677,7 +3677,7 @@
       "buyer_id": "e18f01c9-1d71-46f6-8081-260db0298cfa",
       "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
       "listing_id": "0ab4e234-72d7-4bf8-9ef5-0ef4d1fa5be7",
-      "variant_id": "LOCK-PAN-GRN-28",
+      "variant_id": "GAO-PAN-GRN-28",
       "quantity": 1,
       "unit_price": 429000,
       "currency": "VND",
@@ -3689,7 +3689,7 @@
       "buyer_id": "e18f01c9-1d71-46f6-8081-260db0298cfa",
       "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
       "listing_id": "8c6b5045-251b-4dd4-a44d-1e3476008fe5",
-      "variant_id": "LOCK-FL-MNT",
+      "variant_id": "GAO-FL-MNT",
       "quantity": 1,
       "unit_price": 249000,
       "currency": "VND",
@@ -3701,7 +3701,7 @@
       "buyer_id": "e18f01c9-1d71-46f6-8081-260db0298cfa",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "703a53d4-6269-4899-8f32-35ad464905b8",
-      "variant_id": "MARSH-EMB2-BLK",
+      "variant_id": "VESAU-V2-BLK",
       "quantity": 1,
       "unit_price": 3790000,
       "currency": "VND",
@@ -3713,7 +3713,7 @@
       "buyer_id": "a08bcfeb-a251-458d-b5ae-eee83ae268bc",
       "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
       "listing_id": "c5cd5fc5-5d76-4aef-89c1-be3b13f57b12",
-      "variant_id": "LOCK-MOP-BLU",
+      "variant_id": "GAO-MOP-BLU",
       "quantity": 1,
       "unit_price": 499000,
       "currency": "VND",
@@ -3725,7 +3725,7 @@
       "buyer_id": "a08bcfeb-a251-458d-b5ae-eee83ae268bc",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "e9eedfdb-f886-45c0-9eef-7edbcbd8ee71",
-      "variant_id": "PHILIPS-FAN-SLV",
+      "variant_id": "BONONG-FAN-SLV",
       "quantity": 1,
       "unit_price": 4790000,
       "currency": "VND",
@@ -3737,7 +3737,7 @@
       "buyer_id": "6060f7d0-963e-437f-b80f-f67949372f45",
       "seller_id": "e9b9eb79-bd2c-440a-91d4-d335c39c9eb7",
       "listing_id": "df54a5bb-2db8-4b12-9f55-deb2796d114f",
-      "variant_id": "ANKER-SPO-BLK",
+      "variant_id": "DOMDOM-SPO-BLK",
       "quantity": 1,
       "unit_price": 1890000,
       "currency": "VND",
@@ -3749,7 +3749,7 @@
       "buyer_id": "a08bcfeb-a251-458d-b5ae-eee83ae268bc",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "listing_id": "68552c49-26f2-48ad-bc54-5da3b7b09fb4",
-      "variant_id": "CM-DRESS-WHT-S",
+      "variant_id": "MOC-DRESS-WHT-S",
       "quantity": 1,
       "unit_price": 420000,
       "currency": "VND",
@@ -3761,7 +3761,7 @@
       "buyer_id": "6060f7d0-963e-437f-b80f-f67949372f45",
       "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
       "listing_id": "6d6fdbc9-04e0-4944-b0a7-4ed4e796fc48",
-      "variant_id": "YONEX-88D-3U",
+      "variant_id": "ENNHO-E88-3U",
       "quantity": 1,
       "unit_price": 3750000,
       "currency": "VND",
@@ -3773,7 +3773,7 @@
       "buyer_id": "6060f7d0-963e-437f-b80f-f67949372f45",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "listing_id": "2a97b576-6f51-4226-8559-ccea4f70e9cb",
-      "variant_id": "CM-WIND-NVY-M",
+      "variant_id": "MOC-WIND-NVY-M",
       "quantity": 1,
       "unit_price": 399000,
       "currency": "VND",
@@ -3785,7 +3785,7 @@
       "buyer_id": "6060f7d0-963e-437f-b80f-f67949372f45",
       "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
       "listing_id": "6854d7b2-6dc0-4161-8e48-64e7d3562ebc",
-      "variant_id": "SPEEDO-FS-SLV",
+      "variant_id": "RAICA-SLV",
       "quantity": 1,
       "unit_price": 690000,
       "currency": "VND",
@@ -3797,7 +3797,7 @@
       "buyer_id": "f0e3c407-b0dd-4ee7-ba8d-4c26a404c42e",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "26af5317-fa22-4ecd-868d-0536cfa2eb61",
-      "variant_id": "SONY-XM5-BLK",
+      "variant_id": "DEMEN-D5-BLK",
       "quantity": 1,
       "unit_price": 6990000,
       "currency": "VND",
@@ -3809,7 +3809,7 @@
       "buyer_id": "6c13fabe-32fa-41d7-ae50-137ed23171dc",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "listing_id": "2579ba59-decb-4ad7-8db1-70a4c830c8d0",
-      "variant_id": "CM-SHORT-BLK-L",
+      "variant_id": "MOC-SHORT-BLK-L",
       "quantity": 1,
       "unit_price": 189000,
       "currency": "VND",
@@ -3821,7 +3821,7 @@
       "buyer_id": "afc5e323-237a-494c-8001-0c3dd3f284a4",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "763dc9e3-a271-4eee-9568-95d5ff6dcd63",
-      "variant_id": "SS-S24U-GRY",
+      "variant_id": "TK24-GRY",
       "quantity": 1,
       "unit_price": 27990000,
       "currency": "VND",
@@ -3833,7 +3833,7 @@
       "buyer_id": "afc5e323-237a-494c-8001-0c3dd3f284a4",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "listing_id": "c25e9ca3-003c-4021-9e36-e997f5c26911",
-      "variant_id": "CM-TSHIRT-BLK-L",
+      "variant_id": "MOC-TSHIRT-BLK-L",
       "quantity": 1,
       "unit_price": 179000,
       "currency": "VND",
@@ -3845,7 +3845,7 @@
       "buyer_id": "afc5e323-237a-494c-8001-0c3dd3f284a4",
       "seller_id": "e9b9eb79-bd2c-440a-91d4-d335c39c9eb7",
       "listing_id": "5ca8b794-971d-40a1-969d-01278fd0d5b7",
-      "variant_id": "ANKER-MAG10K-BLK",
+      "variant_id": "DOMDOM-MAG10K-BLK",
       "quantity": 1,
       "unit_price": 1290000,
       "currency": "VND",
@@ -3857,7 +3857,7 @@
       "buyer_id": "a08bcfeb-a251-458d-b5ae-eee83ae268bc",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "6c114b62-b255-4e9a-ac24-3dd0aa4b91c5",
-      "variant_id": "HUROM-H200-BLK",
+      "variant_id": "CHAOMAO-BLK",
       "quantity": 1,
       "unit_price": 8490000,
       "currency": "VND",
@@ -3881,7 +3881,7 @@
       "buyer_id": "e18f01c9-1d71-46f6-8081-260db0298cfa",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "763dc9e3-a271-4eee-9568-95d5ff6dcd63",
-      "variant_id": "SS-S24U-GRY",
+      "variant_id": "TK24-GRY",
       "quantity": 1,
       "unit_price": 27990000,
       "currency": "VND",
@@ -3893,7 +3893,7 @@
       "buyer_id": "e18f01c9-1d71-46f6-8081-260db0298cfa",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "listing_id": "61b17728-1abc-4be0-9021-2cc33292a3e1",
-      "variant_id": "CM-BOXER-3L",
+      "variant_id": "MOC-BOXER-3L",
       "quantity": 1,
       "unit_price": 239000,
       "currency": "VND",
@@ -3905,7 +3905,7 @@
       "buyer_id": "e18f01c9-1d71-46f6-8081-260db0298cfa",
       "seller_id": "e9b9eb79-bd2c-440a-91d4-d335c39c9eb7",
       "listing_id": "df54a5bb-2db8-4b12-9f55-deb2796d114f",
-      "variant_id": "ANKER-SPO-BLK",
+      "variant_id": "DOMDOM-SPO-BLK",
       "quantity": 1,
       "unit_price": 1890000,
       "currency": "VND",
@@ -3917,7 +3917,7 @@
       "buyer_id": "a08bcfeb-a251-458d-b5ae-eee83ae268bc",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "9862619b-29ba-40c7-97ec-9633a160be77",
-      "variant_id": "XIAOMI-AIR-4PRO",
+      "variant_id": "COTRANG-L4",
       "quantity": 1,
       "unit_price": 3890000,
       "currency": "VND",
@@ -3929,7 +3929,7 @@
       "buyer_id": "3005bec1-b740-4805-ba2a-cf61cb845488",
       "seller_id": "e9b9eb79-bd2c-440a-91d4-d335c39c9eb7",
       "listing_id": "3d18e7b6-ba0f-47fa-8483-38230b541bd5",
-      "variant_id": "ANKER-65W-BLK",
+      "variant_id": "DOMDOM-65W-BLK",
       "quantity": 1,
       "unit_price": 890000,
       "currency": "VND",
@@ -3941,7 +3941,7 @@
       "buyer_id": "f8cdb7ff-b997-4cc5-a0f6-6b6111171d92",
       "seller_id": "e9b9eb79-bd2c-440a-91d4-d335c39c9eb7",
       "listing_id": "df54a5bb-2db8-4b12-9f55-deb2796d114f",
-      "variant_id": "ANKER-SPO-BLK",
+      "variant_id": "DOMDOM-SPO-BLK",
       "quantity": 1,
       "unit_price": 1890000,
       "currency": "VND",
@@ -3953,7 +3953,7 @@
       "buyer_id": "f8cdb7ff-b997-4cc5-a0f6-6b6111171d92",
       "seller_id": "e9b9eb79-bd2c-440a-91d4-d335c39c9eb7",
       "listing_id": "3d18e7b6-ba0f-47fa-8483-38230b541bd5",
-      "variant_id": "ANKER-65W-BLK",
+      "variant_id": "DOMDOM-65W-BLK",
       "quantity": 1,
       "unit_price": 890000,
       "currency": "VND",
@@ -3965,7 +3965,7 @@
       "buyer_id": "f8cdb7ff-b997-4cc5-a0f6-6b6111171d92",
       "seller_id": "e9b9eb79-bd2c-440a-91d4-d335c39c9eb7",
       "listing_id": "b6165368-97b2-437b-aac7-16e472412b21",
-      "variant_id": "ANKER-C2C-MNT",
+      "variant_id": "DOMDOM-C2C-MNT",
       "quantity": 1,
       "unit_price": 280000,
       "currency": "VND",
@@ -3977,7 +3977,7 @@
       "buyer_id": "6060f7d0-963e-437f-b80f-f67949372f45",
       "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
       "listing_id": "8fb7e3a4-f0d2-42b2-808d-2ebc283413e2",
-      "variant_id": "LOCK-BLND-WHT",
+      "variant_id": "GAO-BLND-WHT",
       "quantity": 1,
       "unit_price": 399000,
       "currency": "VND",
@@ -3989,7 +3989,7 @@
       "buyer_id": "6060f7d0-963e-437f-b80f-f67949372f45",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "703a53d4-6269-4899-8f32-35ad464905b8",
-      "variant_id": "MARSH-EMB2-BLK",
+      "variant_id": "VESAU-V2-BLK",
       "quantity": 1,
       "unit_price": 3790000,
       "currency": "VND",
@@ -4001,7 +4001,7 @@
       "buyer_id": "6c13fabe-32fa-41d7-ae50-137ed23171dc",
       "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
       "listing_id": "0f333b13-71c3-4180-8d43-38447816ec43",
-      "variant_id": "GIANT-ATX830-BLU",
+      "variant_id": "DENUI-830-BLU",
       "quantity": 1,
       "unit_price": 8990000,
       "currency": "VND",
@@ -4013,7 +4013,7 @@
       "buyer_id": "6c13fabe-32fa-41d7-ae50-137ed23171dc",
       "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
       "listing_id": "9d637063-e77f-4e5e-a58a-723aa5f5e545",
-      "variant_id": "CM-BELT-BLK",
+      "variant_id": "MOC-BELT-BLK",
       "quantity": 1,
       "unit_price": 289000,
       "currency": "VND",
@@ -4025,7 +4025,7 @@
       "buyer_id": "6c13fabe-32fa-41d7-ae50-137ed23171dc",
       "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
       "listing_id": "3723dd8e-23e7-4bb7-ba5b-ea5a8ee3a02e",
-      "variant_id": "MOLTEN-F5000",
+      "variant_id": "TRAUVANG-B5",
       "quantity": 1,
       "unit_price": 1450000,
       "currency": "VND",
@@ -4037,7 +4037,7 @@
       "buyer_id": "6c13fabe-32fa-41d7-ae50-137ed23171dc",
       "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
       "listing_id": "703a53d4-6269-4899-8f32-35ad464905b8",
-      "variant_id": "MARSH-EMB2-BLK",
+      "variant_id": "VESAU-V2-BLK",
       "quantity": 1,
       "unit_price": 3790000,
       "currency": "VND",
@@ -4072,8 +4072,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
-        "seller_user": "locknlock_vietnam",
-        "brand": "locknlock_vietnam"
+        "seller_user": "bep_nha_gao",
+        "brand": "bep_nha_gao"
       }
     },
     {
@@ -4102,8 +4102,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
-        "seller_user": "dien_may_xanh",
-        "brand": "dien_may_xanh"
+        "seller_user": "dien_may_bon_mua",
+        "brand": "dien_may_bon_mua"
       }
     },
     {
@@ -4132,8 +4132,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
-        "seller_user": "locknlock_vietnam",
-        "brand": "locknlock_vietnam"
+        "seller_user": "bep_nha_gao",
+        "brand": "bep_nha_gao"
       }
     },
     {
@@ -4162,8 +4162,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
-        "seller_user": "nike_vietnam_store",
-        "brand": "nike_vietnam_store"
+        "seller_user": "giay_sai_buoc",
+        "brand": "giay_sai_buoc"
       }
     },
     {
@@ -4192,8 +4192,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
-        "seller_user": "dien_may_xanh",
-        "brand": "dien_may_xanh"
+        "seller_user": "dien_may_bon_mua",
+        "brand": "dien_may_bon_mua"
       }
     },
     {
@@ -4222,8 +4222,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
-        "seller_user": "dien_may_xanh",
-        "brand": "dien_may_xanh"
+        "seller_user": "dien_may_bon_mua",
+        "brand": "dien_may_bon_mua"
       }
     },
     {
@@ -4252,8 +4252,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
-        "seller_user": "nike_vietnam_store",
-        "brand": "nike_vietnam_store"
+        "seller_user": "giay_sai_buoc",
+        "brand": "giay_sai_buoc"
       }
     },
     {
@@ -4282,8 +4282,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
-        "seller_user": "locknlock_vietnam",
-        "brand": "locknlock_vietnam"
+        "seller_user": "bep_nha_gao",
+        "brand": "bep_nha_gao"
       }
     },
     {
@@ -4312,8 +4312,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
-        "seller_user": "nike_vietnam_store",
-        "brand": "nike_vietnam_store"
+        "seller_user": "giay_sai_buoc",
+        "brand": "giay_sai_buoc"
       }
     },
     {
@@ -4342,8 +4342,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
-        "seller_user": "nike_vietnam_store",
-        "brand": "nike_vietnam_store"
+        "seller_user": "giay_sai_buoc",
+        "brand": "giay_sai_buoc"
       }
     },
     {
@@ -4372,8 +4372,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
-        "seller_user": "locknlock_vietnam",
-        "brand": "locknlock_vietnam"
+        "seller_user": "bep_nha_gao",
+        "brand": "bep_nha_gao"
       }
     },
     {
@@ -4402,8 +4402,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
-        "seller_user": "coolmate_official",
-        "brand": "coolmate_official"
+        "seller_user": "ao_moc",
+        "brand": "ao_moc"
       }
     },
     {
@@ -4432,8 +4432,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
-        "seller_user": "locknlock_vietnam",
-        "brand": "locknlock_vietnam"
+        "seller_user": "bep_nha_gao",
+        "brand": "bep_nha_gao"
       }
     },
     {
@@ -4462,8 +4462,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
-        "seller_user": "nike_vietnam_store",
-        "brand": "nike_vietnam_store"
+        "seller_user": "giay_sai_buoc",
+        "brand": "giay_sai_buoc"
       }
     },
     {
@@ -4492,8 +4492,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
-        "seller_user": "dien_may_xanh",
-        "brand": "dien_may_xanh"
+        "seller_user": "dien_may_bon_mua",
+        "brand": "dien_may_bon_mua"
       }
     },
     {
@@ -4522,8 +4522,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
-        "seller_user": "nike_vietnam_store",
-        "brand": "nike_vietnam_store"
+        "seller_user": "giay_sai_buoc",
+        "brand": "giay_sai_buoc"
       }
     },
     {
@@ -4552,8 +4552,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
-        "seller_user": "nike_vietnam_store",
-        "brand": "nike_vietnam_store"
+        "seller_user": "giay_sai_buoc",
+        "brand": "giay_sai_buoc"
       }
     },
     {
@@ -4582,8 +4582,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
-        "seller_user": "dien_may_xanh",
-        "brand": "dien_may_xanh"
+        "seller_user": "dien_may_bon_mua",
+        "brand": "dien_may_bon_mua"
       }
     },
     {
@@ -4612,8 +4612,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
-        "seller_user": "coolmate_official",
-        "brand": "coolmate_official"
+        "seller_user": "ao_moc",
+        "brand": "ao_moc"
       }
     },
     {
@@ -4642,8 +4642,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
-        "seller_user": "nike_vietnam_store",
-        "brand": "nike_vietnam_store"
+        "seller_user": "giay_sai_buoc",
+        "brand": "giay_sai_buoc"
       }
     },
     {
@@ -4672,8 +4672,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
-        "seller_user": "coolmate_official",
-        "brand": "coolmate_official"
+        "seller_user": "ao_moc",
+        "brand": "ao_moc"
       }
     },
     {
@@ -4702,8 +4702,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
-        "seller_user": "coolmate_official",
-        "brand": "coolmate_official"
+        "seller_user": "ao_moc",
+        "brand": "ao_moc"
       }
     },
     {
@@ -4732,8 +4732,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "e9b9eb79-bd2c-440a-91d4-d335c39c9eb7",
-        "seller_user": "anker_flagship",
-        "brand": "anker_flagship"
+        "seller_user": "sac_dom_dom",
+        "brand": "sac_dom_dom"
       }
     },
     {
@@ -4762,8 +4762,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
-        "seller_user": "coolmate_official",
-        "brand": "coolmate_official"
+        "seller_user": "ao_moc",
+        "brand": "ao_moc"
       }
     },
     {
@@ -4792,8 +4792,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
-        "seller_user": "coolmate_official",
-        "brand": "coolmate_official"
+        "seller_user": "ao_moc",
+        "brand": "ao_moc"
       }
     },
     {
@@ -4822,8 +4822,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "e9b9eb79-bd2c-440a-91d4-d335c39c9eb7",
-        "seller_user": "anker_flagship",
-        "brand": "anker_flagship"
+        "seller_user": "sac_dom_dom",
+        "brand": "sac_dom_dom"
       }
     },
     {
@@ -4852,8 +4852,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
-        "seller_user": "coolmate_official",
-        "brand": "coolmate_official"
+        "seller_user": "ao_moc",
+        "brand": "ao_moc"
       }
     },
     {
@@ -4882,8 +4882,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
-        "seller_user": "dien_may_xanh",
-        "brand": "dien_may_xanh"
+        "seller_user": "dien_may_bon_mua",
+        "brand": "dien_may_bon_mua"
       }
     },
     {
@@ -4912,8 +4912,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "e9b9eb79-bd2c-440a-91d4-d335c39c9eb7",
-        "seller_user": "anker_flagship",
-        "brand": "anker_flagship"
+        "seller_user": "sac_dom_dom",
+        "brand": "sac_dom_dom"
       }
     },
     {
@@ -4942,8 +4942,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
-        "seller_user": "nike_vietnam_store",
-        "brand": "nike_vietnam_store"
+        "seller_user": "giay_sai_buoc",
+        "brand": "giay_sai_buoc"
       }
     },
     {
@@ -4972,8 +4972,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
-        "seller_user": "nike_vietnam_store",
-        "brand": "nike_vietnam_store"
+        "seller_user": "giay_sai_buoc",
+        "brand": "giay_sai_buoc"
       }
     },
     {
@@ -5002,8 +5002,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
-        "seller_user": "dien_may_xanh",
-        "brand": "dien_may_xanh"
+        "seller_user": "dien_may_bon_mua",
+        "brand": "dien_may_bon_mua"
       }
     },
     {
@@ -5032,8 +5032,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "e9b9eb79-bd2c-440a-91d4-d335c39c9eb7",
-        "seller_user": "anker_flagship",
-        "brand": "anker_flagship"
+        "seller_user": "sac_dom_dom",
+        "brand": "sac_dom_dom"
       }
     },
     {
@@ -5062,8 +5062,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
-        "seller_user": "dien_may_xanh",
-        "brand": "dien_may_xanh"
+        "seller_user": "dien_may_bon_mua",
+        "brand": "dien_may_bon_mua"
       }
     },
     {
@@ -5092,8 +5092,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
-        "seller_user": "nike_vietnam_store",
-        "brand": "nike_vietnam_store"
+        "seller_user": "giay_sai_buoc",
+        "brand": "giay_sai_buoc"
       }
     },
     {
@@ -5122,8 +5122,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
-        "seller_user": "nike_vietnam_store",
-        "brand": "nike_vietnam_store"
+        "seller_user": "giay_sai_buoc",
+        "brand": "giay_sai_buoc"
       }
     },
     {
@@ -5152,8 +5152,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
-        "seller_user": "locknlock_vietnam",
-        "brand": "locknlock_vietnam"
+        "seller_user": "bep_nha_gao",
+        "brand": "bep_nha_gao"
       }
     },
     {
@@ -5182,8 +5182,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "c33254b9-dd17-40fe-854f-35d6e14a3abc",
-        "seller_user": "coolmate_official",
-        "brand": "coolmate_official"
+        "seller_user": "ao_moc",
+        "brand": "ao_moc"
       }
     },
     {
@@ -5212,8 +5212,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
-        "seller_user": "locknlock_vietnam",
-        "brand": "locknlock_vietnam"
+        "seller_user": "bep_nha_gao",
+        "brand": "bep_nha_gao"
       }
     },
     {
@@ -5242,8 +5242,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
-        "seller_user": "dien_may_xanh",
-        "brand": "dien_may_xanh"
+        "seller_user": "dien_may_bon_mua",
+        "brand": "dien_may_bon_mua"
       }
     },
     {
@@ -5272,8 +5272,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
-        "seller_user": "dien_may_xanh",
-        "brand": "dien_may_xanh"
+        "seller_user": "dien_may_bon_mua",
+        "brand": "dien_may_bon_mua"
       }
     },
     {
@@ -5302,8 +5302,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
-        "seller_user": "locknlock_vietnam",
-        "brand": "locknlock_vietnam"
+        "seller_user": "bep_nha_gao",
+        "brand": "bep_nha_gao"
       }
     },
     {
@@ -5332,8 +5332,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
-        "seller_user": "dien_may_xanh",
-        "brand": "dien_may_xanh"
+        "seller_user": "dien_may_bon_mua",
+        "brand": "dien_may_bon_mua"
       }
     },
     {
@@ -5362,8 +5362,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
-        "seller_user": "nike_vietnam_store",
-        "brand": "nike_vietnam_store"
+        "seller_user": "giay_sai_buoc",
+        "brand": "giay_sai_buoc"
       }
     },
     {
@@ -5392,8 +5392,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
-        "seller_user": "locknlock_vietnam",
-        "brand": "locknlock_vietnam"
+        "seller_user": "bep_nha_gao",
+        "brand": "bep_nha_gao"
       }
     },
     {
@@ -5422,8 +5422,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "cef1e5b9-61f3-4939-b2b3-5c953c8e689a",
-        "seller_user": "dien_may_xanh",
-        "brand": "dien_may_xanh"
+        "seller_user": "dien_may_bon_mua",
+        "brand": "dien_may_bon_mua"
       }
     },
     {
@@ -5452,8 +5452,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
-        "seller_user": "nike_vietnam_store",
-        "brand": "nike_vietnam_store"
+        "seller_user": "giay_sai_buoc",
+        "brand": "giay_sai_buoc"
       }
     },
     {
@@ -5482,8 +5482,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
-        "seller_user": "locknlock_vietnam",
-        "brand": "locknlock_vietnam"
+        "seller_user": "bep_nha_gao",
+        "brand": "bep_nha_gao"
       }
     },
     {
@@ -5512,8 +5512,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "c785dfe4-07bb-42f8-a442-6496e1fac742",
-        "seller_user": "locknlock_vietnam",
-        "brand": "locknlock_vietnam"
+        "seller_user": "bep_nha_gao",
+        "brand": "bep_nha_gao"
       }
     },
     {
@@ -5542,8 +5542,8 @@
       "paymentType": "COD",
       "properties": {
         "seller_id": "8492d44a-39d6-4b40-b4cc-fc8af0a07647",
-        "seller_user": "nike_vietnam_store",
-        "brand": "nike_vietnam_store"
+        "seller_user": "giay_sai_buoc",
+        "brand": "giay_sai_buoc"
       }
     }
   ]
