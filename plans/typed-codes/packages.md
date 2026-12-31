@@ -63,13 +63,39 @@ comment that contract fields of this repo use, saying who fills it.
 **Proof.** No behaviour changes: every existing test stays as it is. The guard is red before step 2. `make check UNIT=contexts/catalog/listing` and `UNIT=contexts/catalog/search` run with stores and skip nothing.
 **Touches.** `contexts/catalog/**`, `packages/go/pkg/sqlguard/**`. No proto, no migration.
 
+## Wave 2
+
+Starts from the integration branch of wave 1.
+
+### C4b. Growth and identity: constants, typed answers, reasons
+
+1. `sqlguard` runs over `referral`, `promotion`, `identity` and `verification` and is red first. Values in SQL text come from constants as parameters; where a partial index or an `ON CONFLICT` predicate needs a literal, the text is built from the constant and a store test with `EXPLAIN` shows that the index is used, as C4a did.
+   Shared predicates are built once: identity has `status <> 'deleted'` in more than ten places, promotion writes the flash sale `CASE` twice.
+2. The numbers that promotion copies by hand from the proto (`voucher.go`, `consumer/issue.go`, `store/{voucher,subscription,sponsored}.go`) are declared once from the generated value.
+3. `promotion` fills `ReserveFlashSaleStockResponse.refusal` and `ListSponsoredSlotsRequest.ad_placement` is read; the old text stays filled until its readers are gone. `order/internal/order/flashprice.go`, which is not held, decides by `refusal` and loses its copy of the word.
+4. `identity`: `SetUserStatus` takes `reason`; an unspecified or unknown value is refused with `INVALID_ARGUMENT`; the store keeps the `enumtext` form; `AdminUser.status_change_reason` and `UserStatusChanged.reason` are filled; the two employment reasons are refused from a caller. The admin app sends and reads the enum, and its label table
+   becomes `Record<UserStatusReason, string>`. `ConsentRecord.consent_source` is filled.
+5. `verification`: `ReviewKyc` reads `review_decision`; `NormalizeDecision` and its aliases go; the admin app sends the enum. An unknown stored KYC status is an error and never PENDING.
+6. Refusal reasons for the four referral refusals (SELF_REFERRAL, ALREADY_REDEEMED, NOT_ELIGIBLE, REFERRER_CAPPED) and ACCOUNT_LOCKED, with English messages; the buyer app has the Vietnamese text for each. `contracts/testdata/refusal-reasons.json` and its test cover promotion, verification and referral, and the skip of `.platform` domains goes,
+   except for the reasons of `payment`.
+7. Comparisons with an error message (`identity/internal/rpc/privacy.go:129`, `auth.go:157`, and the one in promotion) use a sentinel error.
+
+**Proof.** `make check` with stores for the four units; no assertion on stored text changes. **Touches.** `contexts/growth/**`, `contexts/identity/**`, `order/flashprice.go`, `contracts/testdata`, the admin screens of users and KYC, the buyer referral form, `BACKLOG.md` never.
+
+### C7. Eval and the rule-based texts of the assistant
+
+1. `contexts/ai/eval`: one package with typed `Verdict`, `ItemKind`, `LabelSource`, `LabelMode`, `WorkStatus`; the raw words in Go and SQL go; `sqlguard` runs over the store, red first. No stored text changes.
+2. `contexts/ai/ai`: `StrEnum` for guard mode and verdict, arm status and principal type; the values stay.
+3. The features of the assistant and the criteria of the judge are one list each in `contracts/testdata`, compared by a test in every part that has a copy (ai, its two scripts, eval, langfuse-setup, admin).
+4. The words of rule-based answers in `ai_assistant/{copilot,shopping,guard,reviews}.py` move into one module per language, `texts/vi.py`, keyed by a StrEnum, with a test that every key has a text. The logic files hold no sentence. No request carries a language yet; the function takes it with `vi` as default. The answers stay word for word.
+
+**Proof.** The full suite of ai with no changed assertion; `make check UNIT=contexts/ai/eval` with stores. **Touches.** `contexts/ai/{ai,eval,langfuse-setup}`, `contracts/testdata`, the eval screens of admin only for the shared list.
+
 ## Later waves, in outline
 
 | Package | Content | Waits for |
 |---|---|---|
-| C4b | referral, identity, promotion, verification: constants in SQL, the guard, `FlashSaleRefusal`, `UserStatusReason`, `KycDecision`, reasons for the four referral refusals and the locked account, the refusal table for these services | C1, C4a |
 | C4c | analytics, gateway, engagement, chat: event names, principal types, report status, `TrackingHealth` | C1, C4a |
 | C5 | notifications as code and parameters; plan bullets, quick replies, erase masks outside the held files | C1; the money notices with M5 |
 | C6 | one table per enum and language, mappers return codes, unknown stays unknown | C1, C2 |
-| C7 | constants of eval; review aspects and follow-ups as codes | C2 |
 | C3 | what is left of the `order` SQL | M4 |
