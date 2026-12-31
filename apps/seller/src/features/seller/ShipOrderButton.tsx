@@ -77,7 +77,7 @@ export function ShipOrderButton({
           onClose={close}
           size="sm"
           title="Bàn giao cho đơn vị vận chuyển?"
-          description="Đơn hàng sẽ chuyển sang trạng thái Đang giao."
+          description="Đơn hàng sẽ chuyển sang trạng thái Đang giao hàng."
           footer={
             <>
               <Button variant="outline" onClick={close} disabled={pending}>

@@ -4,14 +4,7 @@ import {
   OrderStatus,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
-
-const STATUS_TEXT: Record<number, string> = {
-  [OrderStatus.PENDING]: "Chờ xử lý",
-  [OrderStatus.PAID]: "Đã thanh toán",
-  [OrderStatus.SHIPPED]: "Đang giao hàng",
-  [OrderStatus.COMPLETED]: "Đã hoàn thành",
-  [OrderStatus.CANCELLED]: "Đã hủy",
-};
+import { ORDER_STATUS_TEXT } from "@fe-platform/contract/views/orders";
 
 /** Test fixture: a buyer order with one item. */
 export function makeOrder(
@@ -24,7 +17,7 @@ export function makeOrder(
     buyerId: "b1",
     sellerId: "seller-abcdef-123",
     status,
-    statusText: STATUS_TEXT[status] ?? "Không xác định",
+    statusText: ORDER_STATUS_TEXT[status],
     totalAmount: 120000,
     xuAmount: 0,
     orderValue: 120000,

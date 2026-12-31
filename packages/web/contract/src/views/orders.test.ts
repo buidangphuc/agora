@@ -53,6 +53,12 @@ describe("order view", () => {
     });
   });
 
+  it("names an order status it does not know", () => {
+    for (const status of [OrderStatus.UNSPECIFIED, 99 as OrderStatus]) {
+      expect(mapOrder(order({ status })).statusText).toBe("Không xác định");
+    }
+  });
+
   it("maps the xu of an order and its value", () => {
     expect(mapOrder(order())).toMatchObject({
       xuAmount: 0,

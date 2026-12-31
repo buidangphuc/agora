@@ -1,3 +1,7 @@
+import {
+  VOUCHER_STATE_TEXT,
+  voucherState,
+} from "@fe-platform/contract/views/vouchers";
 import { describe, expect, it } from "vitest";
 
 import { describeDiscount } from "../VoucherDetails";
@@ -7,13 +11,7 @@ import {
   validateEditForm,
   validateVoucherForm,
 } from "./voucherForm";
-import {
-  STATE_LABEL,
-  describeUsage,
-  formatVnDateTime,
-  voucherHref,
-  voucherState,
-} from "./voucherFormat";
+import { describeUsage, formatVnDateTime, voucherHref } from "./voucherFormat";
 
 const NOW = new Date("2026-10-30T03:00:00.000Z");
 
@@ -171,7 +169,7 @@ describe("voucher formatting", () => {
     expect(
       voucherState({ ...stopped, used: 10 }, new Date("2026-11-15T00:00:00Z")),
     ).toBe("stopped");
-    expect(STATE_LABEL.stopped).toBe("Đã ngừng");
+    expect(VOUCHER_STATE_TEXT.stopped).toBe("Đã ngừng");
   });
 
   it("describes discounts, usage and Vietnam time", () => {

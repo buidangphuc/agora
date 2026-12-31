@@ -1,10 +1,11 @@
 import asyncio
+from enum import StrEnum
 from typing import Final
 
 from loguru import logger
 
 from app.core.redaction import RedactionPolicy
-from app.core.text import strip_accents
+from app.core.text import clauses, has_typed_phrase, without_typed_phrases
 from app.modules.business.ai_assistant.adapters.listing import ListingFacts
 from app.modules.business.ai_assistant.copilot_llm import (
     COPILOT_PROMPT_VERSION,
@@ -19,6 +20,97 @@ from app.modules.business.ai_assistant.schemas import (
 MAX_MESSAGE_CHARS: Final = 1000
 MAX_DRAFTS: Final = 3
 MAX_DRAFT_CHARS: Final = 300
+
+
+class CopilotIntent(StrEnum):
+    SHIPPING = "shipping"
+    STOCK = "stock"
+    PRICE = "price"
+    QUALITY = "quality"
+    SIZE = "size"
+    GENERAL = "general"
+
+
+_PHRASES: Final = (
+    (
+        CopilotIntent.SHIPPING,
+        (
+            "bao lâu",
+            "mấy ngày",
+            "ship",
+            "shipping",
+            "shipper",
+            "freeship",
+            "shipcod",
+            "giao hàng",
+            "khi nào nhận",
+            "hỏa tốc",
+        ),
+    ),
+    (
+        CopilotIntent.STOCK,
+        ("còn hàng", "còn không", "có sẵn", "còn size", "còn màu", "hết hàng"),
+    ),
+    (
+        CopilotIntent.PRICE,
+        ("giảm giá", "voucher", "bóp giá", "giá sỉ", "rẻ hơn", "mã giảm", "ưu đãi"),
+    ),
+    (
+        CopilotIntent.QUALITY,
+        (
+            "chính hãng",
+            "auth",
+            "authentic",
+            "authen",
+            "chất lượng",
+            "bảo hành",
+            "đổi trả",
+            "thật không",
+        ),
+    ),
+    (
+        CopilotIntent.SIZE,
+        (
+            "size",
+            "freesize",
+            "oversize",
+            "kích thước",
+            "cao",
+            "nặng",
+            "mặc vừa",
+            "vừa không",
+            "tư vấn",
+        ),
+    ),
+)
+
+_REPLIES: Final = {
+    CopilotIntent.SHIPPING: (
+        "Dạ chào bạn, thời gian giao hàng phụ thuộc vào khu vực nhận. Bạn cho shop xin địa chỉ nhận hàng để shop kiểm tra giúp bạn nhé ạ.",
+        "Chào bạn, bạn gửi shop địa chỉ nhận hàng, shop sẽ xác nhận với đơn vị vận chuyển và báo lại bạn ạ.",
+        "Dạ bạn có thể theo dõi lộ trình đơn hàng trên ứng dụng sau khi đặt nha. Bạn cho shop xin địa chỉ để shop hỗ trợ thêm ạ!",
+    ),
+    CopilotIntent.PRICE: (
+        "Dạ bạn xem giá hiện tại trên trang sản phẩm giúp shop nhé ạ. Nếu có thay đổi về giá, shop sẽ báo bạn sớm ạ.",
+        "Chào bạn, bạn cho shop biết số lượng bạn cần, shop kiểm tra giá giúp bạn rồi phản hồi nhé!",
+        "Dạ bạn nhắn shop số lượng cụ thể, shop xem xét hỗ trợ giá rồi báo lại bạn ạ.",
+    ),
+    CopilotIntent.QUALITY: (
+        "Dạ bạn cho shop xin ít thời gian xác nhận thông tin này rồi phản hồi bạn chính xác nhé ạ.",
+        "Chào bạn, bạn xem mô tả và hình ảnh trên trang sản phẩm, điều gì bạn muốn hỏi thêm shop sẽ xác nhận giúp bạn ạ.",
+        "Dạ bạn nhắn rõ điều bạn quan tâm về sản phẩm, shop sẽ kiểm tra và trả lời bạn sớm nhất ạ.",
+    ),
+    CopilotIntent.SIZE: (
+        "Dạ bạn cho shop xin thêm thông tin chiều cao và cân nặng để shop tư vấn chuẩn size nhất cho bạn nhé!",
+        "Chào bạn, mẫu này form chuẩn regular/oversize thoải mái. Nếu bạn thích mặc rộng rãi một chút có thể tăng 1 size nha!",
+        "Dạ bạn xem bảng quy đổi kích thước ở phần mô tả sản phẩm, hoặc nhắn tin số đo 3 vòng để shop chọn size vừa vặn nhất cho bạn ạ.",
+    ),
+    CopilotIntent.GENERAL: (
+        "Dạ chào bạn! Shop có thể hỗ trợ thông tin chi tiết gì cho bạn về sản phẩm này ạ?",
+        "Dạ cảm ơn bạn đã quan tâm đến sản phẩm của shop. Bạn cần tư vấn thêm về tính năng, màu sắc hay khuyến mãi cứ nhắn shop nhé!",
+        "Chào bạn! Bạn nhắn shop điều bạn quan tâm về sản phẩm, shop sẽ phản hồi bạn sớm nhé!",
+    ),
+}
 
 
 class ChatCopilotService:
@@ -95,102 +187,21 @@ def _stock_replies(facts: ListingFacts | None) -> list[str]:
     ]
 
 
+def copilot_intent(buyer_message: str) -> CopilotIntent:
+    parts = [
+        without_typed_phrases(clause, ("tính năng",))
+        for clause in clauses(buyer_message)
+    ]
+    for intent, phrases in _PHRASES:
+        if any(has_typed_phrase(part, phrases) for part in parts):
+            return intent
+    return CopilotIntent.GENERAL
+
+
 def _generate_smart_replies(
     buyer_message: str, facts: ListingFacts | None
 ) -> list[str]:
-    norm = strip_accents(buyer_message)
-
-    # 1. Shipping / Delivery time inquiry
-    if any(
-        k in norm
-        for k in [
-            "bao lau",
-            "may ngay",
-            "ship",
-            "giao hang",
-            "khi nao nhan",
-            "hoa toc",
-        ]
-    ):
-        return [
-            "Dạ chào bạn, thời gian giao hàng phụ thuộc vào khu vực nhận. Bạn cho shop xin địa chỉ nhận hàng để shop kiểm tra giúp bạn nhé ạ.",
-            "Chào bạn, bạn gửi shop địa chỉ nhận hàng, shop sẽ xác nhận với đơn vị vận chuyển và báo lại bạn ạ.",
-            "Dạ bạn có thể theo dõi lộ trình đơn hàng trên ứng dụng sau khi đặt nha. Bạn cho shop xin địa chỉ để shop hỗ trợ thêm ạ!",
-        ]
-
-    # 2. Stock / Inventory inquiry
-    if any(
-        k in norm
-        for k in [
-            "con hang",
-            "con khong",
-            "co san",
-            "con size",
-            "con mau",
-            "het hang",
-        ]
-    ):
+    intent = copilot_intent(buyer_message)
+    if intent is CopilotIntent.STOCK:
         return _stock_replies(facts)
-
-    # 3. Price / Discount / Voucher inquiry
-    if any(
-        k in norm
-        for k in [
-            "giam gia",
-            "voucher",
-            "bop gia",
-            "gia si",
-            "re hon",
-            "ma giam",
-            "uu dai",
-        ]
-    ):
-        return [
-            "Dạ bạn xem giá hiện tại trên trang sản phẩm giúp shop nhé ạ. Nếu có thay đổi về giá, shop sẽ báo bạn sớm ạ.",
-            "Chào bạn, bạn cho shop biết số lượng bạn cần, shop kiểm tra giá giúp bạn rồi phản hồi nhé!",
-            "Dạ bạn nhắn shop số lượng cụ thể, shop xem xét hỗ trợ giá rồi báo lại bạn ạ.",
-        ]
-
-    # 4. Quality / Authenticity / Warranty inquiry
-    if any(
-        k in norm
-        for k in [
-            "chinh hang",
-            "auth",
-            "chat luong",
-            "bao hanh",
-            "doi tra",
-            "that khong",
-        ]
-    ):
-        return [
-            "Dạ bạn cho shop xin ít thời gian xác nhận thông tin này rồi phản hồi bạn chính xác nhé ạ.",
-            "Chào bạn, bạn xem mô tả và hình ảnh trên trang sản phẩm, điều gì bạn muốn hỏi thêm shop sẽ xác nhận giúp bạn ạ.",
-            "Dạ bạn nhắn rõ điều bạn quan tâm về sản phẩm, shop sẽ kiểm tra và trả lời bạn sớm nhất ạ.",
-        ]
-
-    # 5. Size / Consultation inquiry
-    if any(
-        k in norm
-        for k in [
-            "size",
-            "kich thuoc",
-            "cao",
-            "nang",
-            "mac vua",
-            "vua khong",
-            "tu van",
-        ]
-    ):
-        return [
-            "Dạ bạn cho shop xin thêm thông tin chiều cao và cân nặng để shop tư vấn chuẩn size nhất cho bạn nhé!",
-            "Chào bạn, mẫu này form chuẩn regular/oversize thoải mái. Nếu bạn thích mặc rộng rãi một chút có thể tăng 1 size nha!",
-            "Dạ bạn xem bảng quy đổi kích thước ở phần mô tả sản phẩm, hoặc nhắn tin số đo 3 vòng để shop chọn size vừa vặn nhất cho bạn ạ.",
-        ]
-
-    # Default smart replies
-    return [
-        "Dạ chào bạn! Shop có thể hỗ trợ thông tin chi tiết gì cho bạn về sản phẩm này ạ?",
-        "Dạ cảm ơn bạn đã quan tâm đến sản phẩm của shop. Bạn cần tư vấn thêm về tính năng, màu sắc hay khuyến mãi cứ nhắn shop nhé!",
-        "Chào bạn! Bạn nhắn shop điều bạn quan tâm về sản phẩm, shop sẽ phản hồi bạn sớm nhé!",
-    ]
+    return list(_REPLIES[intent])

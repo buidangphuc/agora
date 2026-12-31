@@ -11,5 +11,5 @@ Feature: Seller marketing hub (seller-marketing-hub)
     Then the browser is on the marketing hub
     And the "Voucher của shop" tab is selected
     When the seller submits a new voucher with PERCENT 10, quota 100 and a window starting tomorrow
-    Then a row for the new voucher with label Sắp diễn ra appears in the list
+    Then a row for the new voucher with label Chưa bắt đầu appears in the list
     And the seller's stored vouchers hold exactly one shop-scope voucher with that code and quota 100

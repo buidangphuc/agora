@@ -125,6 +125,17 @@ describe("/admin/customers/[userId]", () => {
     expect(screen.getByText("Người khiếu nại")).toBeInTheDocument();
   });
 
+  it("names the reason of the account status", async () => {
+    vi.mocked(listUsers).mockResolvedValue({
+      status: "ok",
+      users: [{ ...account("u-1", "Người Mua"), statusReason: "scam" }],
+      nextCursor: "",
+    });
+    await open();
+    expect(screen.getByText("Lừa đảo")).toBeInTheDocument();
+    expect(screen.queryByText("scam")).toBeNull();
+  });
+
   it("says when the account is not found", async () => {
     vi.mocked(listUsers).mockResolvedValue({
       status: "ok",

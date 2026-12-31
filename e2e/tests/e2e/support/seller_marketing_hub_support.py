@@ -17,7 +17,7 @@ from tests.e2e.support import admin_vouchers_support as av
 from tests.e2e.support import voucher_scope_support as vs
 from tests.e2e.support.world import World
 
-LABEL_SCHEDULED = "Sắp diễn ra"
+LABEL_SCHEDULED = "Chưa bắt đầu"
 
 
 def state(world: World) -> dict:
