@@ -20,15 +20,11 @@ const CHOICES: Record<
     confirm: "Xác nhận từ chối",
     danger: true,
   },
-  refunded: {
-    label: "Đã hoàn tiền",
-    description: "Tiền được hoàn qua hệ thống thanh toán. Không thể hoàn tác.",
+  refund: {
+    label: "Hoàn tiền",
+    description:
+      "Chấp nhận hoàn tiền cho yêu cầu này. Đơn trả khi nhận hàng do người bán trả tiền mặt. Không thể hoàn tác.",
     confirm: "Xác nhận hoàn tiền",
-  },
-  settled: {
-    label: "Đã hoàn ngoài hệ thống",
-    description: "Ghi nhận người bán đã hoàn tiền ngoài hệ thống.",
-    confirm: "Xác nhận đã hoàn",
   },
 };
 

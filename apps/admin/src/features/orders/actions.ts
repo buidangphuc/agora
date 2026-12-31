@@ -2,20 +2,21 @@
 
 import { revalidatePath } from "next/cache";
 
-import { ReturnStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { ReturnDecision as Decision } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 import {
   type OrderErrorStatus,
+  closeCashClaim,
   completeOrder,
   createShipment,
+  decideReturn,
   forceCancelOrder,
-  updateReturnStatus,
 } from "@/lib/gateway/orders";
 import { requirePermission } from "@/lib/gateway/permission";
 
 import { orderHref } from "./domain/orderFilters";
-import type { ReturnDecision } from "./domain/orderRules";
+import { type ReturnDecision, cashNoteError } from "./domain/orderRules";
 
 export type OrderActionResult =
   | { ok: true; data: { message: string } }
@@ -36,17 +37,13 @@ const FAILED: Record<Exclude<OrderErrorStatus, "unauthenticated">, string> = {
 
 const DECISIONS: Record<
   ReturnDecision,
-  { status: ReturnStatus; message: string }
+  { decision: Decision; message: string }
 > = {
-  approve: { status: ReturnStatus.APPROVED, message: "Đã duyệt trả hàng." },
-  reject: { status: ReturnStatus.REJECTED, message: "Đã từ chối trả hàng." },
-  refunded: {
-    status: ReturnStatus.REFUNDED,
-    message: "Đã ghi nhận hoàn tiền.",
-  },
-  settled: {
-    status: ReturnStatus.SETTLED_OUTSIDE,
-    message: "Đã ghi nhận hoàn tiền ngoài hệ thống.",
+  approve: { decision: Decision.APPROVE, message: "Đã duyệt trả hàng." },
+  reject: { decision: Decision.REJECT, message: "Đã từ chối trả hàng." },
+  refund: {
+    decision: Decision.REFUND_NOW,
+    message: "Đã chấp nhận hoàn tiền.",
   },
 };
 
@@ -65,6 +62,7 @@ async function run<T extends { status: "ok" } | { status: OrderErrorStatus }>(
   if (result.status === "unauthenticated")
     return redirectGuestToLogin(path, {});
   if (result.status !== "ok") {
+    if (path === QUEUE) revalidatePath(path);
     return { ok: false, error: FAILED[result.status] };
   }
   revalidatePath(path);
@@ -132,8 +130,20 @@ export async function decideReturnAction(
     "return.decide",
     QUEUE,
     text(returnId) && chosen !== undefined,
-    () =>
-      updateReturnStatus(returnId, chosen?.status ?? ReturnStatus.UNSPECIFIED),
+    () => decideReturn(returnId, chosen?.decision ?? Decision.UNSPECIFIED),
     () => chosen?.message ?? "",
+  );
+}
+
+export async function closeCashClaimAction(
+  returnId: string,
+  note: string,
+): Promise<OrderActionResult> {
+  return run(
+    "return.decide",
+    QUEUE,
+    text(returnId) && typeof note === "string" && !cashNoteError(note),
+    () => closeCashClaim(returnId, note.trim()),
+    () => "Đã đóng khoản tiền mặt.",
   );
 }

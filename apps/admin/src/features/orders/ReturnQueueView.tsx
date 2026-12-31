@@ -6,6 +6,7 @@ import { formatPrice } from "@/components/ui/format";
 import { formatVnMinutes } from "@/domain/dateTime";
 import type { StaffReturnRow } from "@/lib/gateway/orders";
 
+import { CloseCashControl } from "./CloseCashControl";
 import { FilterForm } from "./FilterForm";
 import { ReturnControls } from "./ReturnControls";
 import {
@@ -14,7 +15,12 @@ import {
   orderHref,
   type parseReturnFilters,
 } from "./domain/orderFilters";
-import { getReturnStatusText, returnDecisions } from "./domain/orderRules";
+import {
+  canCloseCash,
+  getReturnStatusText,
+  returnDecisions,
+  staffCashText,
+} from "./domain/orderRules";
 
 const PATH = "/admin/returns";
 
@@ -79,7 +85,19 @@ export function ReturnQueueView({
               {
                 key: "status",
                 title: "Trạng thái",
-                render: (r) => getReturnStatusText(r.status),
+                render: (r) => {
+                  const cash = staffCashText(r.moneyState, r.cashPart);
+                  return (
+                    <>
+                      {getReturnStatusText(r.status)}
+                      {cash ? (
+                        <span className="block text-text-secondary">
+                          {cash}
+                        </span>
+                      ) : null}
+                    </>
+                  );
+                },
               },
               { key: "reason", title: "Lý do", render: (r) => r.reason },
               {
@@ -106,14 +124,15 @@ export function ReturnQueueView({
                       key: "actions",
                       title: "Thao tác",
                       render: (r: StaffReturnRow) => (
-                        <ReturnControls
-                          returnId={r.id}
-                          decisions={returnDecisions(
-                            r.status,
-                            r.paidOnline,
-                            r.valued,
-                          )}
-                        />
+                        <>
+                          <ReturnControls
+                            returnId={r.id}
+                            decisions={returnDecisions(r.status)}
+                          />
+                          {canCloseCash(r.moneyState) ? (
+                            <CloseCashControl returnId={r.id} />
+                          ) : null}
+                        </>
                       ),
                     },
                   ]
