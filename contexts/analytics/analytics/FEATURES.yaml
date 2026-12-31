@@ -1128,6 +1128,40 @@ features:
         - "contexts/analytics/analytics/internal/events/typed_tracking_test.go::TestPaymentMethodAndDeliveryTierAreReadTypedWithTheTextAsFallback"
     notes: "typed-tracking-codes: VERIFIED BY the test above; no e2e scenario."
 
+  - id: analytics.typed-ai-surface-unknown
+    title: "Typed codes: A surface that is not in the enum stays unspecified"
+    persona: admin
+    priority: P2
+    summary: "Typed codes: A surface that is not in the enum stays unspecified (change typed-tracking-codes)"
+    entry_route: /
+    services: [analytics]
+    acceptance:
+      - "When a stored surface is not a value of the enum"
+      - "Then ai_surface is AI_SURFACE_UNSPECIFIED and surface keeps the text"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/rpc/typed_report_test.go::TestAiSurfaceReportNamesTheSurface"
+    notes: "typed-tracking-codes: VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.typed-payment-absent
+    title: "Typed codes: An event without either field stores no word"
+    persona: guest
+    priority: P2
+    summary: "Typed codes: An event without either field stores no word (change typed-tracking-codes)"
+    entry_route: /
+    services: [analytics]
+    acceptance:
+      - "When a tracking event carries neither the typed field nor the text"
+      - "Then the row holds an empty payment method and delivery tier, not a guessed one"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/events/typed_tracking_test.go::TestPaymentMethodAndDeliveryTierAreReadTypedWithTheTextAsFallback"
+    notes: "typed-tracking-codes: VERIFIED BY the test above; no e2e scenario."
+
   - id: analytics.roe-fallback-share-reported
     title: "The fallback share is reported"
     persona: admin
