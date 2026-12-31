@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertType } from "@fe-platform/contract/platform/notification/v1/notification_pb";
+import { labelOf } from "@fe-platform/contract/views/labels";
 import { useAsyncAction } from "@fe-platform/ui";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Card, CardContent, CardHeader } from "@fe-platform/ui/adapters/Card";
@@ -19,14 +20,7 @@ export interface AlertSubscriptionRow {
 }
 
 function typeLabel(type: AlertType): string {
-  switch (type) {
-    case AlertType.PRICE_DROP:
-      return "Giảm giá";
-    case AlertType.BACK_IN_STOCK:
-      return "Có hàng lại";
-    default:
-      return "Thông báo";
-  }
+  return labelOf("alertType", AlertType[type]);
 }
 
 function dataType(type: AlertType): string {

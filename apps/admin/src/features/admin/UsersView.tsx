@@ -5,13 +5,9 @@ import { formatVnMinutes } from "@/domain/dateTime";
 import type { AdminUserView, UserStatusName } from "@/lib/gateway/users";
 import { Link } from "@fe-platform/ui/adapters/Link";
 
-import {
-  CALLER_STATUS_REASONS,
-  STATUS_REASON_TEXT,
-  statusReasonText,
-} from "./domain/codeLabels";
+import { CALLER_STATUS_REASONS, statusReasonText } from "./domain/codeLabels";
 import type { UserFilters } from "./domain/userFilters";
-import { STATUS_LABEL } from "./domain/userStatusLabel";
+import { userStatusText } from "./domain/userStatusLabel";
 
 const STATUS_ORDER: UserStatusName[] = [
   "active",
@@ -70,7 +66,7 @@ function RowForm({
       >
         {STATUS_ORDER.map((s) => (
           <option key={s} value={s}>
-            {STATUS_LABEL[s]}
+            {userStatusText(s)}
           </option>
         ))}
       </select>
@@ -87,7 +83,7 @@ function RowForm({
         <option value="">Chọn lý do</option>
         {CALLER_STATUS_REASONS.map((r) => (
           <option key={r} value={r}>
-            {STATUS_REASON_TEXT[r]}
+            {statusReasonText(r)}
           </option>
         ))}
       </select>
@@ -190,7 +186,7 @@ export function UsersView({
             <option value="">Tất cả</option>
             {STATUS_ORDER.map((s) => (
               <option key={s} value={s}>
-                {STATUS_LABEL[s]}
+                {userStatusText(s)}
               </option>
             ))}
           </select>
@@ -258,7 +254,7 @@ export function UsersView({
                   <Link href={customerHref(u.id)}>{u.id}</Link>
                 </td>
                 <td className="p-2">{u.roles.join(", ")}</td>
-                <td className="p-2">{STATUS_LABEL[u.status]}</td>
+                <td className="p-2">{userStatusText(u.status)}</td>
                 <td className="p-2">{statusReasonText(u.statusReason)}</td>
                 <td className="p-2">{formatVnMinutes(u.statusUntil)}</td>
                 <td className="p-2">

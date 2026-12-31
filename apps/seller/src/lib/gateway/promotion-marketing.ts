@@ -12,7 +12,6 @@ import {
 import {
   type VoucherState,
   voucherState,
-  voucherStateText,
 } from "@fe-platform/contract/views/vouchers";
 
 import { promotion, tsMs, tsToIso } from "./promotion-shared.js";
@@ -80,7 +79,6 @@ export interface MyVoucherRow {
   endsAt: string;
   active: boolean;
   state: VoucherState;
-  stateText: string;
 }
 
 function mapMyVoucher(v: Voucher, now: Date): MyVoucherRow {
@@ -101,7 +99,6 @@ function mapMyVoucher(v: Voucher, now: Date): MyVoucherRow {
     maxDiscount: Number(v.maxDiscount),
     ...window,
     state,
-    stateText: voucherStateText(state),
   };
 }
 
@@ -154,22 +151,6 @@ export interface MyCampaignRow {
   startsAt: string;
   endsAt: string;
   status: CampaignStatus;
-  statusText: string;
-}
-
-function campaignStatusText(s: CampaignStatus): string {
-  switch (s) {
-    case CampaignStatus.SCHEDULED:
-      return "Sắp diễn ra";
-    case CampaignStatus.ACTIVE:
-      return "Đang diễn ra";
-    case CampaignStatus.ENDED:
-      return "Đã kết thúc";
-    case CampaignStatus.CANCELLED:
-      return "Đã huỷ";
-    default:
-      return "Chưa xác định";
-  }
 }
 
 function mapMyCampaign(c: FlashSaleCampaign): MyCampaignRow {
@@ -185,7 +166,6 @@ function mapMyCampaign(c: FlashSaleCampaign): MyCampaignRow {
     startsAt: tsToIso(c.startsAt),
     endsAt: tsToIso(c.endsAt),
     status: c.status,
-    statusText: campaignStatusText(c.status),
   };
 }
 

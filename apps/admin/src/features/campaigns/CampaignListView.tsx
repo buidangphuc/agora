@@ -1,3 +1,4 @@
+import { labelOf } from "@/domain/labels";
 import type {
   CampaignFilterStatus,
   CampaignView,

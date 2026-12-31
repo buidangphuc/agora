@@ -25,7 +25,12 @@ export function moderationReasonText(
   return labelOf("moderationReason", ModerationReason[reason], language);
 }
 
-export function screenFlagText(flag: ScreenFlag, language?: Language): string {
+export type ViewScreenFlag = Pick<ScreenFlag, "source" | "keyword" | "reason">;
+
+export function screenFlagText(
+  flag: ViewScreenFlag,
+  language?: Language,
+): string {
   const value =
     flag.source === ScreenFlagSource.AI
       ? moderationReasonText(flag.reason, language)

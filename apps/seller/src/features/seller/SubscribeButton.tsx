@@ -1,5 +1,7 @@
 "use client";
 
+import { PlanTier } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
+import { labelOf } from "@fe-platform/contract/views/labels";
 import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
@@ -62,7 +64,9 @@ export function SubscribeButton({
       setOpen(false);
       const activated = res.data;
       if (activated.planId === planId) {
-        toast.success(`Đã đăng ký gói ${activated.tierText}`);
+        toast.success(
+          `Đã đăng ký gói ${labelOf("planTier", PlanTier[activated.tier])}`,
+        );
       } else if (!activated.active) {
         toast.warning("Gói trả phí đã hết hạn. Bạn đang dùng gói Miễn phí.");
       } else if (!upgrade && activated.planId === currentPlanId) {
@@ -71,7 +75,7 @@ export function SubscribeButton({
         );
       } else {
         toast.warning(
-          `Gói đang hoạt động là ${activated.tierText}, không phải gói bạn vừa chọn.`,
+          `Gói đang hoạt động là ${labelOf("planTier", PlanTier[activated.tier])}, không phải gói bạn vừa chọn.`,
         );
       }
     } else {

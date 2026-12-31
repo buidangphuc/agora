@@ -4893,7 +4893,7 @@ features:
       login: seller
     acceptance:
       - "When a seller with a SCHEDULED campaign (cap 10) and an ACTIVE campaign (cap 20, sold 5) opens the tab"
-      - "Then two rows show Sắp diễn ra with `0/10` and Đang diễn ra with `5/20`"
+      - "Then two rows show Sắp chạy with `0/10` and Đang chạy with `5/20`"
     tags: [unit]
     status: not-testable
     notes: "VERIFIED BY `apps/seller/src/lib/gateway/promotion.test.ts` `maps campaign status and sold over cap`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
@@ -5144,7 +5144,7 @@ features:
       login: seller
     acceptance:
       - "When a seller confirms \"Huỷ\" on a row that became ACTIVE since the page loaded and the RPC answers FAILED_PRECONDITION"
-      - "Then the message \"Flash sale đã bắt đầu, không thể huỷ\" is shown and the row refreshes to Đang diễn ra"
+      - "Then the message \"Flash sale đã bắt đầu, không thể huỷ\" is shown and the row refreshes to Đang chạy"
     tags: [seller, promo]
     status: not-testable
     tests:
@@ -5628,6 +5628,43 @@ features:
       unit:
         - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::[Status filter runs in listing] status=draft sends statuses DRAFT and shows the returned rows"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: one-label-table.seller-unknown-offers-nothing
+    title: "Typed values: A screen offers nothing for an unknown value"
+    persona: seller
+    priority: P2
+    summary: "Typed values: A screen offers nothing for an unknown value (change one-label-table)"
+    entry_route: /seller/shop
+    services: [seller]
+    acceptance:
+      - "When a value of a closed set is shown"
+      - "Then it reads from the one table, and an unknown one reads as unknown"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/unknownValues.test.tsx::shows an unknown KYC status as unknown with no upload form"
+        - "apps/seller/src/features/seller/unknownValues.test.tsx::offers neither close nor reopen for an unknown shop status"
+        - "apps/seller/src/features/seller/unknownValues.test.tsx::shows an unknown discount type as unknown and not as money"
+    notes: "one-label-table: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: one-label-table.seller-one-table
+    title: "Words: A set reads from the one table"
+    persona: seller
+    priority: P2
+    summary: "Words: A set reads from the one table (change one-label-table)"
+    entry_route: /seller/marketing
+    services: [seller]
+    acceptance:
+      - "When a value of a closed set is shown"
+      - "Then it reads from the one table, and an unknown one reads as unknown"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/lib/gateway/promotion.test.ts::maps campaign status and sold over cap"
+        - "packages/web/contract/src/views/labels.test.ts::has a text for every value of the contract and no other"
+    notes: "one-label-table: VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.typed-seller-status-filter
     title: "Typed values: A listing under review can be filtered"

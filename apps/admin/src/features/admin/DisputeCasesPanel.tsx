@@ -1,5 +1,6 @@
 "use client";
 
+import { labelOf } from "@fe-platform/contract/views/labels";
 import { useAsyncAction } from "@fe-platform/ui";
 import NextLink from "next/link";
 import { useRouter } from "next/navigation";
@@ -19,12 +20,9 @@ import { Link } from "@fe-platform/ui/adapters/Link";
 
 export type DisputeFilter = "open" | "investigating" | "resolved" | "rejected";
 
-const FILTERS: [DisputeFilter, string][] = [
-  ["open", "Chờ xử lý"],
-  ["investigating", "Đang điều tra"],
-  ["resolved", "Đã giải quyết"],
-  ["rejected", "Đã từ chối"],
-];
+const FILTERS: [DisputeFilter, string][] = (
+  ["open", "investigating", "resolved", "rejected"] as const
+).map((status) => [status, labelOf("disputeStatus", status)]);
 
 const CONFIRM =
   "Xác nhận phán quyết người mua thắng? Yêu cầu trả hàng đang chờ hoặc bị từ chối sẽ được duyệt. Đơn đã thanh toán trực tuyến sẽ được hoàn tiền; với đơn COD, hệ thống không hoàn tiền.";
@@ -128,11 +126,13 @@ function DisputeCard({
         </span>
         <span>{formatVnSeconds(dispute.createdAt)}</span>
         {detail ? (
-          <span>{`Trạng thái: ${dispute.statusText}`}</span>
+          <span>{`Trạng thái: ${labelOf("disputeStatus", dispute.status)}`}</span>
         ) : (
-          <span>{dispute.statusText}</span>
+          <span>{labelOf("disputeStatus", dispute.status)}</span>
         )}
-        {dispute.rulingText ? <span>{dispute.rulingText}</span> : null}
+        {dispute.ruling ? (
+          <span>{labelOf("disputeRuling", dispute.ruling)}</span>
+        ) : null}
       </div>
       <p className="mt-2">{dispute.reason}</p>
       {dispute.resolution ? (
@@ -181,8 +181,12 @@ function DisputeCard({
                 }}
               >
                 <option value="">Chọn phán quyết</option>
-                <option value="BUYER_FAVOUR">Người mua thắng</option>
-                <option value="SELLER_FAVOUR">Người bán thắng</option>
+                <option value="BUYER_FAVOUR">
+                  {labelOf("disputeRuling", "BUYER_FAVOUR")}
+                </option>
+                <option value="SELLER_FAVOUR">
+                  {labelOf("disputeRuling", "SELLER_FAVOUR")}
+                </option>
               </select>
             </div>
           ) : null}

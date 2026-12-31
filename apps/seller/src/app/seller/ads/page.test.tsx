@@ -52,7 +52,6 @@ function campaigns(n: number): ViewAdCampaign[] {
     clicks: 0,
     unbilledClicks: 0,
     status: AdCampaignStatus.ACTIVE,
-    statusText: "Đang chạy",
     createdAt: "",
   }));
 }

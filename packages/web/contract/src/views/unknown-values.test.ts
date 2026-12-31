@@ -21,7 +21,7 @@ describe("values that a build does not know", () => {
 
   it("keeps a deleted listing apart from an unknown status", () => {
     const status = (s: ListingStatus) =>
-      mapListing(new Listing({ status: s })).status;
+      mapListing(new Listing({ status: s }), (key) => key).status;
     expect(status(ListingStatus.DELETED)).toBe("deleted");
     expect(status(99 as ListingStatus)).toBe("unspecified");
   });

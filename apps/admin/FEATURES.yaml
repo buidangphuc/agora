@@ -1221,6 +1221,62 @@ features:
     status: not-testable
     notes: "frontend-audit-viewer: unit-verified, not producible end to end (mocked gateway codes / pure parsing / component props). Verified by: `apps/admin/src/features/admin/domain/auditFilters.test.ts` `caps long values`"
 
+  - id: one-label-table.admin-unknown-stays-unknown
+    title: "Typed values: An unknown value of a shop, a KYC case, a reward or a ruling stays unknown"
+    persona: admin
+    priority: P2
+    summary: "Typed values: An unknown value of a shop, a KYC case, a reward or a ruling stays unknown (change one-label-table)"
+    entry_route: /admin/kyc
+    services: [admin]
+    acceptance:
+      - "When a value of a closed set is shown"
+      - "Then it reads from the one table, and an unknown one reads as unknown"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/shops.test.ts::shows a status that this build does not know as unknown"
+        - "packages/web/contract/src/views/unknown-values.test.ts::keeps an unknown ruling apart from no ruling yet"
+        - "packages/web/contract/src/views/unknown-values.test.ts::keeps a deleted listing apart from an unknown status"
+        - "apps/admin/src/lib/gateway/unknownValues.test.ts::does not read an unknown KYC status as pending"
+        - "apps/admin/src/lib/gateway/unknownValues.test.ts::does not read an unknown xu source as another source"
+    notes: "one-label-table: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: one-label-table.admin-unknown-offers-nothing
+    title: "Typed values: A screen offers nothing for an unknown value"
+    persona: admin
+    priority: P2
+    summary: "Typed values: A screen offers nothing for an unknown value (change one-label-table)"
+    entry_route: /admin/shops
+    services: [admin]
+    acceptance:
+      - "When a value of a closed set is shown"
+      - "Then it reads from the one table, and an unknown one reads as unknown"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/shops/ShopsView.unknown.test.tsx::shows an unknown shop status as unknown and offers no action"
+    notes: "one-label-table: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: one-label-table.admin-one-table
+    title: "Words: A set reads from the one table"
+    persona: admin
+    priority: P2
+    summary: "Words: A set reads from the one table (change one-label-table)"
+    entry_route: /admin/kyc
+    services: [admin]
+    acceptance:
+      - "When a value of a closed set is shown"
+      - "Then it reads from the one table, and an unknown one reads as unknown"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/KycQueueView.test.tsx::shows decided rows with status, reason code and no action buttons"
+        - "packages/web/contract/src/views/labels.test.ts::has a text for every value of the contract and no other"
+    notes: "one-label-table: VERIFIED BY the tests above; no e2e scenario."
+
   - id: frontend-audit-viewer.typed-filters-are-selects
     title: "Typed values: The audit filters are selects"
     persona: admin

@@ -31,7 +31,7 @@ vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
 //   disputes: ViewDispute[] rendered in the given order (server order, oldest first)
 //   status: "open" | "investigating" | "resolved" | "rejected" (current URL filter)
 //   detail?: ViewDispute (deep link, rendered with its own actions)
-//   Filter links "Chờ xử lý" / "Đang điều tra" / "Đã giải quyết" / "Đã từ chối" ->
+//   Filter links "Đang chờ xử lý" / "Đang điều tra" / "Đã giải quyết" / "Đã từ chối" ->
 //     /admin/disputes?status=open|investigating|resolved|rejected
 //   Next link "Trang sau": /admin/disputes?status=<status>&cursor=<c>
 //   Action buttons per dispute: "Bắt đầu điều tra", "Cập nhật ghi chú", "Giải quyết", "Từ chối".
@@ -53,15 +53,13 @@ const dispute = (over: Partial<ViewDispute> = {}): ViewDispute => ({
   returnId: "r-1",
   evidenceUrls: [],
   status: "OPEN",
-  statusText: "Đang chờ xử lý",
   ruling: "",
-  rulingText: "",
   createdAt: "2026-10-20T00:00:00.000Z",
   ...over,
 });
 
 const investigating = (over: Partial<ViewDispute> = {}) =>
-  dispute({ status: "INVESTIGATING", statusText: "Đang điều tra", ...over });
+  dispute({ status: "INVESTIGATING", ...over });
 
 const base = {
   disputes: [dispute()],
@@ -88,7 +86,6 @@ describe("DisputeCasesPanel", () => {
     ].map((d) => ({
       ...d,
       status: "INVESTIGATING" as const,
-      statusText: "Đang điều tra",
     }));
     const { container } = render(
       <DisputeCasesPanel
@@ -106,7 +103,7 @@ describe("DisputeCasesPanel", () => {
     expect(b).toBeGreaterThan(a);
     expect(c).toBeGreaterThan(b);
     const hrefs = [
-      ["Chờ xử lý", "open"],
+      ["Đang chờ xử lý", "open"],
       ["Đang điều tra", "investigating"],
       ["Đã giải quyết", "resolved"],
       ["Đã từ chối", "rejected"],
@@ -231,9 +228,8 @@ describe("DisputeCasesPanel", () => {
           dispute({
             id: "d-r",
             status: "RESOLVED",
-            statusText: "Đã giải quyết",
           }),
-          dispute({ id: "d-j", status: "REJECTED", statusText: "Đã từ chối" }),
+          dispute({ id: "d-j", status: "REJECTED" }),
         ]}
         status="resolved"
       />,
@@ -268,9 +264,7 @@ describe("DisputeCasesPanel", () => {
       ok: true,
       data: dispute({
         status: "RESOLVED",
-        statusText: "Đã giải quyết",
         ruling: "BUYER_FAVOUR",
-        rulingText: "Người mua thắng",
       }),
     });
     render(
@@ -310,7 +304,7 @@ describe("DisputeCasesPanel", () => {
   it("omits the ruling for a dispute without a return (Admin disputes: Dispute without a return takes no ruling)", async () => {
     vi.mocked(resolveDisputeAction).mockResolvedValue({
       ok: true,
-      data: dispute({ status: "RESOLVED", statusText: "Đã giải quyết" }),
+      data: dispute({ status: "RESOLVED" }),
     });
     render(
       <DisputeCasesPanel
@@ -343,7 +337,7 @@ describe("DisputeCasesPanel", () => {
       fireEvent.click(screen.getByRole("button", { name: "Bắt đầu điều tra" }));
       await waitFor(() => expect(screen.getByText(error)).toBeInTheDocument());
       expect(nav.push).not.toHaveBeenCalled();
-      expect(screen.getByText("Đang chờ xử lý")).toBeInTheDocument();
+      expect(screen.getAllByText("Đang chờ xử lý")).toHaveLength(2);
       expect(
         screen.getByRole("button", { name: "Bắt đầu điều tra" }),
       ).toBeInTheDocument();

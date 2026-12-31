@@ -3,7 +3,6 @@ import {
   DisputeRuling,
   DisputeStatus,
 } from "../generated/platform/engagement/v1/engagement_pb";
-import { labelOf } from "./labels";
 
 export type DisputeStatusName =
   | "OPEN"
@@ -23,9 +22,7 @@ export interface ViewDispute {
   returnId: string;
   evidenceUrls: string[];
   status: DisputeStatusName | "UNKNOWN";
-  statusText: string;
-  ruling: DisputeRulingName;
-  rulingText: string;
+  ruling: DisputeRulingName | "UNKNOWN";
   createdAt: string;
 }
 
@@ -37,15 +34,15 @@ const STATUS_NAMES: Record<DisputeStatus, ViewDispute["status"]> = {
   [DisputeStatus.REJECTED]: "REJECTED",
 };
 
-function rulingName(r: DisputeRuling): DisputeRulingName {
+function rulingName(r: DisputeRuling): ViewDispute["ruling"] {
+  if (r === DisputeRuling.UNSPECIFIED) return "";
   if (r === DisputeRuling.BUYER_FAVOUR) return "BUYER_FAVOUR";
   if (r === DisputeRuling.SELLER_FAVOUR) return "SELLER_FAVOUR";
-  return "";
+  return "UNKNOWN";
 }
 
 export function mapDispute(d: Dispute): ViewDispute {
   const status = STATUS_NAMES[d.status] ?? "UNKNOWN";
-  const ruling = rulingName(d.ruling);
   return {
     id: d.id,
     orderId: d.orderId,
@@ -56,9 +53,7 @@ export function mapDispute(d: Dispute): ViewDispute {
     returnId: d.returnId,
     evidenceUrls: d.evidenceUrls ?? [],
     status,
-    statusText: labelOf("disputeStatus", status),
-    ruling,
-    rulingText: ruling === "" ? "" : labelOf("disputeRuling", ruling),
+    ruling: rulingName(d.ruling),
     createdAt: d.createdAt ? d.createdAt.toDate().toISOString() : "",
   };
 }

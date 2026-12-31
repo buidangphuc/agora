@@ -147,16 +147,12 @@ describe("listDisputes", () => {
       returnId: "r-1",
       evidenceUrls: ["https://x.test/a.jpg"],
       status: "OPEN",
-      statusText: "Đang chờ xử lý",
       ruling: "",
-      rulingText: "",
       createdAt: "2026-10-05T17:00:00.000Z",
     });
     expect(res.disputes[1]).toMatchObject({
       status: "RESOLVED",
-      statusText: "Đã giải quyết",
       ruling: "BUYER_FAVOUR",
-      rulingText: "Người mua thắng",
       resolution: "ok",
     });
   });

@@ -57,7 +57,6 @@ const PLANS = [
   {
     id: "p-free",
     tier: 1,
-    tierText: "Miễn phí",
     price: 0,
     features: [],
     termDays: 30,
@@ -65,7 +64,6 @@ const PLANS = [
   {
     id: "p-pro",
     tier: 2,
-    tierText: "Pro",
     price: 199000,
     features: [],
     termDays: 30,
@@ -73,7 +71,6 @@ const PLANS = [
   {
     id: "p-prem",
     tier: 3,
-    tierText: "Premium",
     price: 499000,
     features: [],
     termDays: 30,
@@ -85,7 +82,6 @@ function sub(tier: number, autoRenew: boolean) {
   return {
     planId: ["", "p-free", "p-pro", "p-prem"][tier],
     tier,
-    tierText: "",
     active: true,
     currentPeriodEnd: tier === 1 ? "" : PERIOD_END,
     autoRenew,
@@ -121,7 +117,6 @@ beforeEach(() => {
   vi.mocked(getMySubscription).mockResolvedValue(sub(1, false));
   vi.mocked(getEntitlements).mockResolvedValue({
     tier: 1 as PlanTier,
-    tierText: "Miễn phí",
     maxListings: { unlimited: false, count: 10 },
   });
 });
@@ -142,7 +137,7 @@ describe("SellerPlansPage", () => {
     vi.mocked(getMySubscription).mockResolvedValue(sub(2, true));
     vi.mocked(subscribeAction).mockResolvedValue({
       ok: true,
-      data: { ...sub(2, true), tierText: "Pro" },
+      data: { ...sub(2, true) },
     });
     await renderPage();
     fireEvent.click(
@@ -163,7 +158,6 @@ describe("SellerPlansPage", () => {
   ])("shows the allowance %o as %s", async (maxListings, text) => {
     vi.mocked(getEntitlements).mockResolvedValue({
       tier: 1 as PlanTier,
-      tierText: "Miễn phí",
       maxListings,
     });
     await renderPage();
@@ -173,7 +167,6 @@ describe("SellerPlansPage", () => {
   it("shows no allowance when it could not be read", async () => {
     vi.mocked(getEntitlements).mockResolvedValue({
       tier: 1 as PlanTier,
-      tierText: "Miễn phí",
       maxListings: null,
     });
     await renderPage();
@@ -184,7 +177,6 @@ describe("SellerPlansPage", () => {
     vi.mocked(getMySubscription).mockResolvedValue(sub(2, true));
     vi.mocked(getEntitlements).mockResolvedValue({
       tier: 2 as PlanTier,
-      tierText: "Pro",
       maxListings: { unlimited: false, count: 100 },
     });
     await renderPage();

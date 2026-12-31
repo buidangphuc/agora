@@ -24,6 +24,6 @@ describe("ListingStatusTag", () => {
   // Scenario: Moderation UI: Unknown status stays neutral
   it("falls back for an unknown status", () => {
     render(<ListingStatusTag status="something_new" />);
-    expect(screen.getByText("Chưa xác định")).toBeTruthy();
+    expect(screen.getByText("Không xác định")).toBeTruthy();
   });
 });

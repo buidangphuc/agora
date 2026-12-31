@@ -2,7 +2,10 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Province } from "@fe-platform/contract/platform/identity/v1/province_pb";
-import { ShopTheme } from "@fe-platform/contract/platform/shop/v1/shop_pb";
+import {
+  ShopStatus,
+  ShopTheme,
+} from "@fe-platform/contract/platform/shop/v1/shop_pb";
 import { makeClients } from "./client.js";
 import { batchGetShops, getShop, shopHref, shopLabel } from "./shops.js";
 
@@ -78,6 +81,7 @@ describe("getShop", () => {
         bannerUrl: "",
         theme: ShopTheme.FESTIVE,
         version: 3n,
+        status: ShopStatus.ACTIVE,
       },
     });
     stubShop({ getShop: rpc });

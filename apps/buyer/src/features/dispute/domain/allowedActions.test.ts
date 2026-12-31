@@ -13,9 +13,7 @@ function dispute(over: Partial<ViewDispute> = {}): ViewDispute {
     returnId: "",
     evidenceUrls: [],
     status: "OPEN",
-    statusText: "",
     ruling: "",
-    rulingText: "",
     createdAt: "",
     ...over,
   };

@@ -1,13 +1,8 @@
-import type { XuLiabilityView, XuSource } from "@/lib/gateway/xu";
+import type { XuLiabilityView } from "@/lib/gateway/xu";
+import { labelOf } from "@fe-platform/contract/views/labels";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Card, CardContent, CardHeader } from "@fe-platform/ui/adapters/Card";
 import { Statistic } from "@fe-platform/ui/adapters/Statistic";
-
-const SOURCE: Record<XuSource, string> = {
-  CHECK_IN: "Điểm danh",
-  REFERRAL: "Giới thiệu bạn bè",
-  OTHER: "Nguồn khác",
-};
 
 const number = new Intl.NumberFormat("vi-VN");
 const xu = (amount: number) => `${number.format(amount)} xu`;
@@ -52,7 +47,8 @@ export function XuLiabilityCard({ xu: view }: { xu: XuLiabilityView | null }) {
                 <ul>
                   {view.earned.map((e) => (
                     <li key={e.source}>
-                      {SOURCE[e.source]}: <strong>{xu(e.amount)}</strong>
+                      {labelOf("xuEntryKind", e.source)}:{" "}
+                      <strong>{xu(e.amount)}</strong>
                     </li>
                   ))}
                 </ul>

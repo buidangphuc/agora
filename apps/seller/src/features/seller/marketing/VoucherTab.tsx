@@ -3,6 +3,8 @@
 import { formatDateTime } from "@/domain/dateTime";
 import type { MyVoucherRow } from "@/lib/gateway/promotion";
 import { DiscountType } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
+import { labelOf } from "@fe-platform/contract/views/labels";
+import { voucherStateText } from "@fe-platform/contract/views/vouchers";
 import { useAsyncAction } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
@@ -21,9 +23,10 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { ShopVoucherForm } from "./ShopVoucherForm";
 
 function discountText(r: MyVoucherRow): string {
-  return r.discountType === DiscountType.PERCENT
-    ? `${r.discountValue}%`
-    : `${r.discountValue.toLocaleString("vi-VN")}₫`;
+  if (r.discountType === DiscountType.PERCENT) return `${r.discountValue}%`;
+  if (r.discountType === DiscountType.FIXED)
+    return `${r.discountValue.toLocaleString("vi-VN")}₫`;
+  return labelOf("discountType", DiscountType[r.discountType]);
 }
 
 export function VoucherTab({ rows }: { rows: MyVoucherRow[] }) {
@@ -75,7 +78,7 @@ export function VoucherTab({ rows }: { rows: MyVoucherRow[] }) {
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-3">
-                <Tag>{r.stateText}</Tag>
+                <Tag>{voucherStateText(r.state)}</Tag>
                 <span>{`${r.used}/${r.quota}`}</span>
                 {r.active && r.state !== "ended" && (
                   <Button variant="outline" onClick={() => setTarget(r.id)}>

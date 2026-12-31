@@ -1,5 +1,6 @@
 import { formatPrice } from "@/components/ui/format";
 import type { VoucherView } from "@/lib/gateway/vouchers";
+import { labelOf } from "@fe-platform/contract/views/labels";
 import {
   type VoucherState,
   voucherState,
@@ -8,11 +9,7 @@ import {
 import { Badge, type BadgeVariant } from "@fe-platform/ui/adapters/Badge";
 import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
 
-import {
-  SCOPE_LABEL,
-  describeUsage,
-  formatVnDateTime,
-} from "./domain/voucherFormat";
+import { describeUsage, formatVnDateTime } from "./domain/voucherFormat";
 
 const STATE_VARIANT: Record<VoucherState, BadgeVariant> = {
   upcoming: "neutral",
@@ -81,7 +78,7 @@ export function VoucherDetails({
           {
             key: "scope",
             label: "Phạm vi",
-            children: SCOPE_LABEL[voucher.scope],
+            children: labelOf("voucherScope", voucher.scope),
           },
           {
             key: "discount",

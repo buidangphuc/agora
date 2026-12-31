@@ -18,8 +18,8 @@ export function VerificationPanel({
   rejectReason?: KycRejectReason;
 }) {
   const canSubmit =
-    status !== VerificationStatus.PENDING &&
-    status !== VerificationStatus.VERIFIED;
+    status === VerificationStatus.NOT_SUBMITTED ||
+    status === VerificationStatus.REJECTED;
   return (
     <Card>
       <CardContent>

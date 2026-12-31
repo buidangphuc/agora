@@ -1,3 +1,4 @@
+import { labelOf } from "@/domain/labels";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
 import { Link } from "@fe-platform/ui/adapters/Link";
@@ -11,7 +12,7 @@ import type { ViewDispute } from "@/lib/gateway/disputes";
 import type { StaffOrderRow } from "@/lib/gateway/orders";
 import type { AdminUserView } from "@/lib/gateway/users";
 
-import { STATUS_LABEL } from "./domain/userStatusLabel";
+import { userStatusText } from "./domain/userStatusLabel";
 
 export type Part<T> = T | "forbidden" | "unavailable";
 
@@ -86,7 +87,7 @@ export function CustomerView({
                   {
                     key: "status",
                     label: "Trạng thái",
-                    children: STATUS_LABEL[person.status],
+                    children: userStatusText(person.status),
                   },
                   {
                     key: "reason",
@@ -147,7 +148,7 @@ export function CustomerView({
                       ? "Người khiếu nại"
                       : "Bên bị khiếu nại"}
                   </span>
-                  <span>{d.statusText}</span>
+                  <span>{labelOf("disputeStatus", d.status)}</span>
                   <span>{formatVnMinutes(d.createdAt)}</span>
                 </li>
               ))}

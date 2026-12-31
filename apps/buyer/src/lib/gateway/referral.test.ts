@@ -91,9 +91,9 @@ describe("listReferralRewards", () => {
     expect(rewards[1].releaseAt).toBe("");
     expect(rewards.map((r) => r.amount)).toEqual([10000, 20000, 5000]);
     expect(rewards.map((r) => r.reason)).toEqual([
-      "Bạn bè hoàn tất đơn hàng đầu tiên",
-      "Bạn bè hoàn tất đơn hàng đầu tiên",
-      "Phần thưởng giới thiệu",
+      ReferralRewardReason.INVITEE_FIRST_ORDER,
+      ReferralRewardReason.INVITEE_FIRST_ORDER,
+      99,
     ]);
   });
 

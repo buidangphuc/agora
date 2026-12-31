@@ -1,5 +1,6 @@
 "use client";
 
+import { labelOf } from "@fe-platform/contract/views/labels";
 import { type FormEvent, useState } from "react";
 
 import { formatPrice } from "@/components/ui/format";
@@ -18,14 +19,6 @@ import {
   type CampaignEditErrors,
   type CampaignEditValues,
 } from "./domain/campaignForm";
-
-const STATUS_LABEL: Record<CampaignStatusName, string> = {
-  scheduled: "Sắp chạy",
-  active: "Đang chạy",
-  ended: "Đã kết thúc",
-  cancelled: "Đã huỷ",
-  unspecified: "Không rõ",
-};
 
 const STATUS_VARIANT: Record<CampaignStatusName, BadgeVariant> = {
   scheduled: "primary",
@@ -133,7 +126,7 @@ export function CampaignRow({
       <td>
         <span data-testid="campaign-status" data-status={campaign.status}>
           <Badge variant={STATUS_VARIANT[campaign.status]}>
-            {STATUS_LABEL[campaign.status]}
+            {labelOf("campaignStatus", campaign.status)}
           </Badge>
         </span>
       </td>

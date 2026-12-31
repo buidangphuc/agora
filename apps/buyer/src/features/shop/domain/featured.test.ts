@@ -54,7 +54,7 @@ describe("resolveFeatured", () => {
     const out = resolveFeatured(
       SHOP,
       ["A"],
-      [listing("A", { status: "" })],
+      [listing("A", { status: "" as never })],
       [],
     );
     expect(ids(out)).toEqual(["A"]);

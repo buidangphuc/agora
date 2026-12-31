@@ -1,3 +1,4 @@
+import { labelOf } from "@/domain/labels";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Input } from "@fe-platform/ui/adapters/Input";
@@ -8,7 +9,11 @@ import { Table } from "@fe-platform/ui/adapters/Table";
 import type { ShopFilters, ShopRow } from "@/lib/gateway/shops";
 
 import { ShopRowControls } from "./ShopRowControls";
-import { SHOPS_PATH, SHOP_STATUS_LABELS, shopsHref } from "./domain/shopParams";
+import {
+  SHOPS_PATH,
+  SHOP_STATUS_FILTERS,
+  shopsHref,
+} from "./domain/shopParams";
 
 export function ShopsView({
   rows,
@@ -44,9 +49,9 @@ export function ShopsView({
           defaultValue={filters.status}
           options={[
             { value: "", label: "Tất cả" },
-            ...Object.entries(SHOP_STATUS_LABELS).map(([value, label]) => ({
+            ...SHOP_STATUS_FILTERS.map((value) => ({
               value,
-              label,
+              label: labelOf("shopStatus", value),
             })),
           ]}
         />
@@ -86,7 +91,7 @@ export function ShopsView({
             {
               key: "status",
               title: "Trạng thái",
-              render: (s) => (s.status ? SHOP_STATUS_LABELS[s.status] : "—"),
+              render: (s) => labelOf("shopStatus", s.status),
             },
             {
               key: "reason",
@@ -98,13 +103,14 @@ export function ShopsView({
                   {
                     key: "actions",
                     title: "Thao tác",
-                    render: (s: ShopRow) => (
-                      <ShopRowControls
-                        shopId={s.shopId}
-                        name={s.name}
-                        suspended={s.status === "suspended"}
-                      />
-                    ),
+                    render: (s: ShopRow) =>
+                      s.status ? (
+                        <ShopRowControls
+                          shopId={s.shopId}
+                          name={s.name}
+                          suspended={s.status === "suspended"}
+                        />
+                      ) : null,
                   },
                 ]
               : []),

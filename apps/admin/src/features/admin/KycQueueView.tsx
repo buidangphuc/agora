@@ -1,5 +1,6 @@
 "use client";
 
+import { labelOf } from "@/domain/labels";
 import { useState } from "react";
 
 import { formatVnSeconds } from "@/domain/dateTime";
@@ -13,11 +14,9 @@ import { KycDocumentTypeText, KycStatusText } from "./KycLabels";
 import { KycRowControls } from "./KycRowControls";
 import { type KycStatus, kycHref } from "./domain/kycParams";
 
-const FILTERS: { status: KycStatus; label: string }[] = [
-  { status: "PENDING", label: "Đang chờ" },
-  { status: "VERIFIED", label: "Đã được duyệt" },
-  { status: "REJECTED", label: "Bị loại" },
-];
+const FILTERS: { status: KycStatus; label: string }[] = (
+  ["PENDING", "VERIFIED", "REJECTED"] as const
+).map((status) => ({ status, label: labelOf("verificationStatus", status) }));
 
 const columns = (
   { canOpen, canDecide }: { canOpen: boolean; canDecide: boolean },

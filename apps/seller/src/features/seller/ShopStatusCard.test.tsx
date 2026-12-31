@@ -44,12 +44,12 @@ describe("ShopStatusCard", () => {
     await waitFor(() => expect(button("Mở lại cửa hàng")).toBeTruthy());
     expect(close).toHaveBeenCalledTimes(1);
     expect(close).toHaveBeenCalledWith("sh1");
-    expect(screen.getByText("Đã tạm đóng")).toBeTruthy();
+    expect(screen.getByText("Đã đóng")).toBeTruthy();
 
     press("Mở lại cửa hàng");
     await waitFor(() => expect(button("Tạm đóng cửa hàng")).toBeTruthy());
     expect(reopen).toHaveBeenCalledTimes(1);
-    expect(screen.getByText("Đang hoạt động")).toBeTruthy();
+    expect(screen.getByText("Đang bán")).toBeTruthy();
   });
 
   it("shows a suspension with its reason", () => {

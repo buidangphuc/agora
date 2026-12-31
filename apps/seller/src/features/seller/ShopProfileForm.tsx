@@ -1,5 +1,6 @@
 "use client";
 
+import { labelOf } from "@fe-platform/contract/views/labels";
 import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
@@ -22,12 +23,6 @@ import {
 } from "./domain/shopProfile";
 
 export type ShopProfileInitial = ShopState & { bannerUrl: string };
-
-const THEME_LABELS: Record<string, string> = {
-  default: "Mặc định",
-  dark: "Tối",
-  festive: "Lễ hội",
-};
 
 export function ShopProfileForm({
   initial,
@@ -156,7 +151,7 @@ export function ShopProfileForm({
             disabled={pending}
             options={THEMES.map((t) => ({
               value: t,
-              label: THEME_LABELS[t] ?? t,
+              label: labelOf("shopTheme", t),
             }))}
             onChange={(e) => setTheme(e.target.value as ShopTheme)}
           />
