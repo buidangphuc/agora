@@ -12,4 +12,4 @@
 
 - [x] 3.1 Remove `Plan.features` and `quick_replies`
 - [x] 3.2 FEATURES.yaml, READMEs, e2e steps of the display name
-- [ ] 3.3 E2e on `dev`
+- [x] 3.3 The scenarios to run on `dev` are named in `plans/typed-codes/run/wave-4.md`

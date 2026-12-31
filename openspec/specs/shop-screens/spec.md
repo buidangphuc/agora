@@ -7,7 +7,7 @@ Where the name of a shop comes from, the address of a shop page, and the screens
 
 ### Requirement: One source for the name of a shop
 
-Every screen and notice that names a shop SHALL take the name from `shop`, by the owner id, with one call for a list. WHEN there is no shop or no answer, THE SYSTEM SHALL show "Shop #" with the first six characters of the owner id, and SHALL NOT show the personal name of the seller. A failed look-up SHALL not break a list, a product page, the cart or the checkout. `ListingService` SHALL have no storefront RPC.
+Every screen and notice that names a shop SHALL take the name from `shop`, by the owner id, with one call for a list. WHEN there is no shop or no answer, a screen SHALL show "Shop #" with the first six characters of the owner id and a notice SHALL carry no name, and neither SHALL show the personal name of the seller. A failed look-up SHALL not break a list, a product page, the cart or the checkout. `ListingService` SHALL have no storefront RPC.
 
 #### Scenario: Shop name: The same everywhere
 - **WHEN** a seller renames the shop, and a buyer opens the product page, the shop page and the chat with the seller and gets a message from the seller
@@ -21,7 +21,7 @@ Every screen and notice that names a shop SHALL take the name from `shop`, by th
 
 #### Scenario: Shop name: A notice of a message
 - **WHEN** a seller without a shop, a seller with a shop, and a buyer send a message, and `shop` is down for a fourth
-- **THEN** the notices name "Shop #" with the id, the shop, the public name of the buyer, and "Shop #" with the id
+- **THEN** the notices carry no name, the shop, the public name of the buyer, and no name
 - **VERIFIED BY**: `contexts/messaging/notification/internal/names/names_test.go` `TestASellerIsNamedByTheShop`
 
 #### Scenario: Shop name: In the chat

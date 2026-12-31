@@ -95,11 +95,11 @@ The rpc layer SHALL resolve the page parameters of `ListThreads`, `GetThreadMess
 
 ### Requirement: Thread, message and quick-reply behaviour is unchanged
 
-The port SHALL keep today's thread, message and quick-reply behaviour. `ListQuickReplies` SHALL return the same built-in replies for every `seller_id`, an empty one included, because no seller can configure replies. `SendMessage` SHALL accept `message_type`, `listing_id` and `payload` (LISTING_CARD and QUICK_REPLY), SHALL return them on read, and a plain TEXT message without them SHALL still work. `MarkThreadRead` SHALL clear the caller's unread count; `ListThreads` SHALL report each thread's unread count, `last_message_text` and `last_message_at`. `GetOrCreateThread` SHALL return the same thread for the same buyer, seller and listing. `SendMessage` and `MarkThreadRead` on an unknown thread SHALL return `NotFound`. `sender_name` SHALL be `"User "` plus the first 6 characters of the sender id when the id is longer than 6 characters, and `"Người dùng"` otherwise; this derivation lives in the rpc layer (today in `handler.SendMessage`) and moves with it into `rpc`, not into `chat`.
+The port SHALL keep today's thread, message and quick-reply behaviour. `ListQuickReplies` SHALL return the codes (`QuickReply`) of the same built-in replies for every `seller_id`, an empty one included, because no seller can configure replies. `SendMessage` SHALL accept `message_type`, `listing_id` and `payload` (LISTING_CARD and QUICK_REPLY), SHALL return them on read, and a plain TEXT message without them SHALL still work. `MarkThreadRead` SHALL clear the caller's unread count; `ListThreads` SHALL report each thread's unread count, `last_message_text` and `last_message_at`. `GetOrCreateThread` SHALL return the same thread for the same buyer, seller and listing. `SendMessage` and `MarkThreadRead` on an unknown thread SHALL return `NotFound`. `sender_name` SHALL be the display name of the sender and empty without one, never a part of the sender id.
 
 #### Scenario: Quick replies default to the caller and to seeded defaults
 - **WHEN** `ListQuickReplies` is called by a seller with an empty `seller_id`, by a buyer with another seller's id, and without a principal
-- **THEN** the first two return the same four built-in replies and the third returns `Unauthenticated`
+- **THEN** the first two return the same four built-in reply codes and the third returns `Unauthenticated`
 - **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestChatHandler_ListQuickReplies`
 
 #### Scenario: Listing card and quick reply messages round-trip
@@ -134,18 +134,23 @@ The port SHALL keep today's thread, message and quick-reply behaviour. `ListQuic
 
 #### Scenario: The sender name is derived from the id
 - **WHEN** the user with id `abcdef123456` and no display name sends a message
-- **THEN** the stored message has `sender_name` `Người dùng` and no part of the id
+- **THEN** the stored message has an empty `sender_name`
 - **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestSendMessageStoresTheDisplayName`
 
 #### Scenario: A short id gets the fallback sender name
 - **WHEN** a user with a short id and no display name sends a message, and a user with the display name `An` sends another
-- **THEN** the first stored message has `sender_name` `Người dùng` and the second `An`
+- **THEN** the first stored message has an empty `sender_name` and the second `An`
 - **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestSendMessageStoresTheDisplayName`
 
 #### Scenario: A non-participant cannot change another pair's unread count
 - **WHEN** a third user calls `MarkThreadRead` on a thread whose buyer and seller are other users
 - **THEN** the call returns `PermissionDenied` (forbidden, 403 equivalent) and the thread's unread count is unchanged
 - **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestNonParticipantIsDeniedOnEveryThreadRPC`
+
+#### Scenario: The buyer app writes the words of a quick reply
+- **WHEN** the buyer app reads the quick replies, with one code it does not know, and the buyer picks a chip
+- **THEN** the unknown code is left out, the chip shows the words of its code and they go into the composer
+- **VERIFIED BY**: `apps/buyer/src/lib/gateway/chat.test.ts` `returns the names of the quick replies and leaves out an unknown one`, `apps/buyer/src/features/chat/Chat.test.tsx` `buyer quick replies emit nothing`
 
 ### Requirement: Every stored message yields exactly one chat.events record, delivered in thread order
 
@@ -202,7 +207,7 @@ The initial migration `0001_init` SHALL create `chat_outbox_events` in the shape
 
 #### Scenario: Every up migration has a down migration
 - **WHEN** the migration files of `contexts/messaging/migrations/chat` are listed
-- **THEN** they are the up and the down file of `0001_init`; the up file creates no `quick_replies`, and the down file leaves no table, index or sequence of the service
+- **THEN** they are the up and the down files of `0001_init` and `0002_erased_flags`; no up file creates `quick_replies`, and the down file leaves no table, index or sequence of the service
 - **VERIFIED BY**: `contexts/messaging/chat/internal/store` `TestEveryUpHasDown` (Postgres)
 
 #### Scenario: Published rows older than 7 days are purged on a schedule
