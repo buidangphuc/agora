@@ -353,15 +353,13 @@ func TestReversal_CumulativeRoundingNeverExceedsCommission(t *testing.T) {
 				t.Fatalf("refund %d: %v", i, err)
 			}
 			refunded := int64(i) * 1000
-			limit := (2*14000*refunded + 310000) / (2 * 310000)
+			want := floorShare(14000, refunded, 310000)
 			got, _ := ledgerOf(t, s, "seller")
-			if sum := sumOf(got[store.LedgerTypeCommissionReversal]); sum > limit {
-				t.Fatalf("after %d refunds reversals total %d, above round_half_up %d", i, sum, limit)
+			if sum := sumOf(got[store.LedgerTypeCommissionReversal]); sum != want {
+				t.Fatalf("after %d refunds reversals total %d, want %d", i, sum, want)
 			}
-			if i == 310 {
-				if sum := sumOf(got[store.LedgerTypeCommissionReversal]); sum != 14000 {
-					t.Fatalf("final reversals total %d, want 14000", sum)
-				}
+			if i == 310 && want != 14000 {
+				t.Fatalf("final reversals total %d, want 14000", want)
 			}
 		}
 	})
