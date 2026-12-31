@@ -89,11 +89,11 @@ class OrderDetailPage(BasePage):
 
     @property
     def return_cash_state(self) -> Locator:
-        return self.page.get_by_test_id("return-cash-state")
+        return self.page.get_by_test_id("return-cash-state").filter(visible=True)
 
     @property
     def return_cash_received(self) -> Locator:
-        return self.page.get_by_test_id("return-cash-received")
+        return self.page.get_by_test_id("return-cash-received").filter(visible=True)
 
     def confirm_cash_received(self) -> None:
         self.return_cash_received.wait_for(state="visible")

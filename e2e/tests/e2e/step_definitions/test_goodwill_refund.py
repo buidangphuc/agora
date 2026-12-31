@@ -56,7 +56,7 @@ def refund_on_the_order_page(world: World, goods: int) -> None:
 def buyer_reads_the_claim(world: World, text: str) -> None:
     world.context.clear_cookies()
     open_order_as_buyer(world)
-    section = world.page.get_by_test_id("return-section")
+    section = world.page.get_by_test_id("return-section").filter(visible=True)
     expect(section.get_by_text(text).first).to_be_visible(timeout=timeouts.NAVIGATION)
     expect(section.get_by_test_id("return-cash-state")).to_be_visible(timeout=timeouts.DEFAULT)
 
