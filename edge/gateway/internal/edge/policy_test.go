@@ -235,6 +235,7 @@ func TestPromotionAndStaffPolicyEntries(t *testing.T) {
 		identityv1connect.StaffServiceSetOwnerProcedure:                               staffperm.StaffManage,
 		orderv1connect.OrderServiceListOrdersForStaffProcedure:                        staffperm.OrderView,
 		orderv1connect.OrderServiceListReturnsForStaffProcedure:                       staffperm.ReturnView,
+		orderv1connect.OrderServiceCloseCashClaimProcedure:                            staffperm.ReturnDecide,
 		orderv1connect.OrderServiceForceFailSagaProcedure:                             staffperm.OrderForceCancel,
 		orderv1connect.OrderServiceListSellerCodFlagsProcedure:                        staffperm.CodFlagView,
 		orderv1connect.OrderServiceResolveSellerCodFlagProcedure:                      staffperm.CodFlagDecide,
