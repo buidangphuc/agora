@@ -1091,8 +1091,9 @@ features:
     api:
       exercised: [payment.v1.ProcessMockPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
     acceptance:
-      - "When `payment` receives the cancel of an order whose credited payment of 500000 is already `REFUNDED`"
-      - "Then the payment stays `REFUNDED` with one refund, and the seller has exactly one `REFUND_DEDUCTION` of -500000 for the order"
+      - "When `payment` receives the undo of value 0 of a cancel of an order whose credited payment of 500000 is already `REFUNDED`"
+      - "Then the undo is BOOKED with NOTHING_TO_SEND, the payment stays `REFUNDED` with 500000 refunded, and no transfer is requested"
+      - "And the seller has exactly one `REFUND_DEDUCTION` of -500000 for the order"
     tags: [fintech]
     status: not-testable
     tests:

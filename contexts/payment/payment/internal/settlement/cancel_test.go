@@ -8,6 +8,7 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
 func (f fixture) status(t *testing.T, txID string) store.PaymentTransaction {
@@ -114,7 +115,9 @@ func TestCancel_AfterSellerPartialRefundRefundsTheRemainder(t *testing.T) {
 }
 
 func TestCancel_AfterSellerFullRefundDeductsNothingMore(t *testing.T) {
-	eachBackend(t, func(t *testing.T, f fixture) {
+	eachUndoRig(t, func(t *testing.T, r undoRig) {
+		r.t = t
+		f := r.fixture
 		tx := f.paid(t, "o1", 500000)
 		feed(t, f, paidRecord(t, "o1", 500000, "s1"))
 		if _, err := storetest.Decided(context.Background(), f.svc, tx.ID, "R1", 500000); err != nil {
@@ -128,15 +131,23 @@ func TestCancel_AfterSellerFullRefundDeductsNothingMore(t *testing.T) {
 		if len(dlq.parked()) != 0 {
 			t.Fatalf("dlq %v", dlq.parked())
 		}
+		if got := r.last("cancel:o1"); got.state != booking || got.transfer != nothingToSend {
+			t.Fatalf("answer %+v", got)
+		}
 	})
 }
 
 func TestCancel_WithoutSettledTransactionIsRefused(t *testing.T) {
-	eachBackend(t, func(t *testing.T, f fixture) {
+	eachUndoRig(t, func(t *testing.T, r undoRig) {
+		r.t = t
+		f := r.fixture
 		dlq := feed(t, f, cancelledRecord(t, "o-unknown", orderv1.OrderStatus_ORDER_STATUS_PAID, 1))
 		wantNoDLQ(t, dlq)
 		if got := f.entries(t, "s1"); len(got) != 0 {
 			t.Fatalf("entries %+v", got)
+		}
+		if got := r.last("cancel:o-unknown"); got.state != refusing || got.code != paymentv1.UndoRefusal_UNDO_REFUSAL_NO_SETTLED_PAYMENT {
+			t.Fatalf("answer %+v", got)
 		}
 	})
 }
