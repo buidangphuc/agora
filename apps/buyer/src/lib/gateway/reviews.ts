@@ -3,6 +3,7 @@ import "server-only";
 import { formatDate } from "@/domain/dateTime";
 import { REVIEWS_PAGE_SIZE } from "@/features/listing/domain/pdp";
 import type { Review } from "@fe-platform/contract/platform/engagement/v1/engagement_pb";
+import { labelOf } from "@fe-platform/contract/views/labels";
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";
 
@@ -60,7 +61,9 @@ function mapReview(r: Review): ViewReview {
     id: r.id,
     listingId: r.listingId,
     userId: r.userId,
-    userName: r.userName || "Người mua",
+    userName: r.authorErased
+      ? labelOf("erasedText", "PERSON")
+      : r.userName || "Người mua",
     orderId: r.orderId,
     rating: r.rating,
     comment: r.comment,

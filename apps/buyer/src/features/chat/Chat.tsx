@@ -115,17 +115,22 @@ export function Chat({
 
   const isSeller = !!activeThread && activeThread.sellerId === currentUserId;
 
+  const otherMessages = messages.filter((m) => m.senderId !== currentUserId);
+  const copilotSource =
+    [...otherMessages].reverse().find((m) => !m.erased)?.content ??
+    (otherMessages.length > 0 ? "" : (activeThread?.lastMessageText ?? ""));
+  const copilotDisabled =
+    !copilotSource &&
+    (activeThread?.lastMessageErased || otherMessages.some((m) => m.erased));
+
   // Ask ai (through the gateway) for reply suggestions based on the last
   // buyer message in the active thread.
   async function loadCopilot() {
     if (!activeThread) return;
-    const lastBuyerMsg = [...messages]
-      .reverse()
-      .find((m) => m.senderId !== currentUserId);
     const result = await copilot.run(() =>
       chatCopilotAction(
         activeThread.sellerId,
-        lastBuyerMsg?.content ?? activeThread.lastMessageText ?? "",
+        copilotSource,
         activeThread.listingId,
       ),
     );
@@ -362,6 +367,7 @@ export function Chat({
       searching={searchStatus === "searching"}
       copilotReplies={copilotReplies}
       copilotLoading={copilot.isRunning}
+      copilotDisabled={copilotDisabled}
       quickReplies={quickReplies}
       messagesContainerRef={messagesContainerRef}
       onSearchFilterChange={setSearchFilter}

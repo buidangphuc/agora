@@ -10,6 +10,7 @@ import {
   type Plan,
   PlanTier,
 } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
+import { planBenefits } from "@fe-platform/contract/views/plans";
 
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";
@@ -149,7 +150,7 @@ function toPlan(p: Plan): PlanView {
     id: p.id,
     tier: TIER[p.name] ?? "unspecified",
     price: Number(p.price),
-    features: [...p.features],
+    features: planBenefits(p.limits),
   };
 }
 

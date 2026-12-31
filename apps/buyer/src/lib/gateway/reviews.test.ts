@@ -59,11 +59,9 @@ describe("reviews gateway wrapper", () => {
 
   it("names an erased author as deleted", async () => {
     stubEngagement({
-      createReview: vi
-        .fn()
-        .mockResolvedValue({
-          review: { ...protoReview, authorErased: true },
-        }),
+      createReview: vi.fn().mockResolvedValue({
+        review: { ...protoReview, authorErased: true },
+      }),
     });
     const res = await createReview("l1", 5, "great");
     expect(res.userName).toBe("Người dùng đã xóa");
