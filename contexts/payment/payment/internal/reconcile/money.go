@@ -176,7 +176,7 @@ func (c *check) compare(ctx context.Context, orders []*orderv1.OrderMoney, asked
 		ids = append(ids, o.GetOrderId())
 		known[o.GetOrderId()] = true
 		for _, r := range o.GetRefundedReturns() {
-			returns = append(returns, returnKey(r))
+			returns = append(returns, r.GetUndoId())
 		}
 		for _, r := range o.GetValuedReturns() {
 			valued = append(valued, r.GetReturnId())
@@ -208,8 +208,9 @@ func (c *check) compare(ctx context.Context, orders []*orderv1.OrderMoney, asked
 		c.compareOrder(o, p, settled)
 		c.compareCashSale(o, sales[o.GetOrderId()], reversals)
 		for _, r := range o.GetRefundedReturns() {
-			if !refunds[returnKey(r)] {
-				c.differ(RuleReturnRefund, o.GetOrderId()+"/"+r.GetReturnId(), "no refund", fmt.Sprintf("return refunded with %d", r.GetRefundAmount()))
+			if !refunds[r.GetUndoId()] {
+				_, id, _ := strings.Cut(r.GetUndoId(), ":")
+				c.differ(RuleReturnRefund, o.GetOrderId()+"/"+id, "no refund", fmt.Sprintf("refunded with %d", r.GetRefundAmount()))
 			}
 		}
 	}
@@ -296,8 +297,6 @@ func (c *check) compareCashSale(o *orderv1.OrderMoney, sale store.CashSale, reve
 func cashText(s store.CashSale) string {
 	return fmt.Sprintf("sale stored: %t, %d cash, %d xu, %d voucher, share %d", s.Stored, s.Cash, s.Xu, s.Voucher, s.Share)
 }
-
-func returnKey(r *orderv1.RefundedReturn) string { return "return:" + r.GetReturnId() }
 
 func paymentText(p store.SettledPayment) string {
 	return fmt.Sprintf("payment %s of %d and %d xu, refunded %d and %d xu", p.ID, p.Amount, p.XuAmount, p.Refunded, p.RefundedXu)

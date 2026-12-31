@@ -1714,6 +1714,23 @@ features:
         - "contexts/payment/payment/internal/reconcile/money_test.go::TestARefundedReturnWithoutARefundIsFound"
     notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: payment.money-reconciliation-a-goodwill-refund-without-a-booking-is-found
+    title: "Money reconciliation: A goodwill refund without a booking is found"
+    persona: seller
+    priority: P1
+    summary: "Money reconciliation: A goodwill refund without a booking is found (change undo-executors)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When an order lists a goodwill refund without its refund row"
+      - "Then return_refund names the order and the refund id"
+    tags: [undo-executors]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/reconcile/money_test.go::TestAGoodwillRefundWithoutABookingIsFound"
+    notes: "Change undo-executors. order does not decide a goodwill refund yet; no e2e scenario."
+
   - id: payment.money-reconciliation-a-wrong-settlement-is-found
     title: "Money reconciliation: A wrong settlement is found"
     persona: admin
@@ -7884,6 +7901,108 @@ features:
       unit:
         - "contexts/payment/payment/internal/store/undo_agreement_test.go::TestAnySeriesBooksTheSameInBothStoresAndReconciles"
     notes: "Change undo-booking. order does not write the event yet; no e2e scenario."
+
+  - id: payment.goodwill-booking-a-goodwill-refund-follows-the-goods
+    title: "Goodwill booking: A goodwill refund follows the goods"
+    persona: seller
+    priority: P1
+    summary: "Goodwill booking: A goodwill refund follows the goods (change undo-executors)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a goodwill refund of part of the goods arrives twice"
+      - "Then one refund is booked and voucher and commission go back by goods"
+    tags: [undo-executors]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/goodwill_test.go::TestAGoodwillRefundFollowsTheGoods"
+    notes: "Change undo-executors. order does not decide a goodwill refund yet; no e2e scenario."
+
+  - id: payment.goodwill-booking-a-refund-of-shipping-returns-no-commission
+    title: "Goodwill booking: A refund of shipping returns no commission"
+    persona: seller
+    priority: P1
+    summary: "Goodwill booking: A refund of shipping returns no commission (change undo-executors)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a goodwill refund of the shipping is booked and then the cancel"
+      - "Then only the cancel takes back voucher and commission"
+    tags: [undo-executors]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/goodwill_test.go::TestAGoodwillRefundOfShippingReturnsNoCommission"
+    notes: "Change undo-executors. order does not decide a goodwill refund yet; no e2e scenario."
+
+  - id: payment.goodwill-booking-a-cash-refund-takes-its-share-once
+    title: "Goodwill booking: A cash refund takes its share once"
+    persona: seller
+    priority: P1
+    summary: "Goodwill booking: A cash refund takes its share once (change undo-executors)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a cash goodwill refund arrives before and after the completion of its order"
+      - "Then the seller has one reversal of the platform share"
+    tags: [undo-executors]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/goodwill_test.go::TestACashGoodwillTakesItsShareOnce"
+    notes: "Change undo-executors. order does not decide a goodwill refund yet; no e2e scenario."
+
+  - id: payment.goodwill-booking-a-refund-that-comes-after-the-cancel-took-everything
+    title: "Goodwill booking: A refund that comes after the cancel took everything"
+    persona: seller
+    priority: P1
+    summary: "Goodwill booking: A refund that comes after the cancel took everything (change undo-executors)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a goodwill refund arrives after the cancel refunded all"
+      - "Then it is recorded with 0 and not retried"
+    tags: [undo-executors]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/goodwill_test.go::TestAGoodwillRefundAfterTheCancelIsRecordedWithZero"
+    notes: "Change undo-executors. order does not decide a goodwill refund yet; no e2e scenario."
+
+  - id: payment.goodwill-booking-an-impossible-goodwill-refund-is-parked
+    title: "Goodwill booking: An impossible goodwill refund is parked"
+    persona: seller
+    priority: P1
+    summary: "Goodwill booking: An impossible goodwill refund is parked (change undo-executors)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a goodwill undo does not fit or uses the key of another refund"
+      - "Then it is parked after one attempt and nothing is written"
+    tags: [undo-executors]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/goodwill_test.go::TestAnImpossibleGoodwillRefundIsParked"
+    notes: "Change undo-executors. order does not decide a goodwill refund yet; no e2e scenario."
+
+  - id: payment.goodwill-booking-goods-that-vouchers-paid-stay-sold
+    title: "Goodwill booking: Goods that vouchers paid stay sold"
+    persona: seller
+    priority: P1
+    summary: "Goodwill booking: Goods that vouchers paid stay sold (change undo-executors)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the shipping of an order whose vouchers paid all goods is refunded"
+      - "Then the voucher and the commission stay until the goods are undone"
+    tags: [undo-executors]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/goodwill_test.go::TestAGoodwillRefundLeavesTheVoucherOfKeptGoods"
+    notes: "Change undo-executors. order does not decide a goodwill refund yet; no e2e scenario."
 
   - id: payment.money-reconciliation-refunds-by-goods-and-by-value-are-both-right
     title: "Money reconciliation: Refunds by goods and by value are both right"

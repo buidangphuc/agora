@@ -10,6 +10,7 @@ import (
 
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/payment"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/settlement"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
@@ -142,6 +143,11 @@ func (a *failingApplier) RefundCancelledOrder(context.Context, string) error {
 }
 
 func (a *failingApplier) RefundReturn(context.Context, string, string, int64) error {
+	a.calls.Add(1)
+	return errors.New("connection refused")
+}
+
+func (a *failingApplier) BookUndo(context.Context, payment.Undo) error {
 	a.calls.Add(1)
 	return errors.New("connection refused")
 }
