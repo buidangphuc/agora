@@ -30,6 +30,10 @@ func TestAFixedSetIsAnEnumAndItsTextFieldIsDeprecated(t *testing.T) {
 		order        = "platform.order.v1."
 		payment      = "platform.payment.v1."
 		promotion    = "platform.promotion.v1."
+		identity     = "platform.identity.v1."
+		analytics    = "platform.analytics.v1."
+		referral     = "platform.referral.v1."
+		ai           = "platform.ai.v1."
 	)
 	for _, row := range []struct{ message, text, typed, set string }{
 		{promotion + "ValidateAndReserveResponse", "reason", "refusal", promotion + "VoucherRefusal"},
@@ -52,6 +56,18 @@ func TestAFixedSetIsAnEnumAndItsTextFieldIsDeprecated(t *testing.T) {
 		{verification + "GetVerificationStatusResponse", "reject_reason_code", "reject_reason", verification + "KycRejectReason"},
 		{sharing + "CreateShareLinkRequest", "target_type", "target_kind", sharing + "ShareTargetType"},
 		{sharing + "ResolveShareLinkResponse", "target_type", "target_kind", sharing + "ShareTargetType"},
+		{promotion + "ReserveFlashSaleStockResponse", "reason", "refusal", promotion + "FlashSaleRefusal"},
+		{promotion + "ListSponsoredSlotsRequest", "placement", "ad_placement", promotion + "AdPlacement"},
+		{identity + "AdminUser", "status_reason", "status_change_reason", identity + "UserStatusReason"},
+		{identity + "SetUserStatusRequest", "reason_code", "reason", identity + "UserStatusReason"},
+		{identity + "UserStatusChanged", "reason_code", "reason", identity + "UserStatusReason"},
+		{identity + "ConsentRecord", "source", "consent_source", identity + "ConsentSource"},
+		{verification + "ReviewKycRequest", "decision", "review_decision", verification + "KycDecision"},
+		{analytics + "GetTrackingQualityReportResponse", "status", "health", analytics + "TrackingHealth"},
+		{analytics + "GetTrackingQualityReportResponse", "reasons", "issues", analytics + "TrackingIssue"},
+		{listing + "ListListingsRequest", "status", "status_filter", listing + "ListingStatus"},
+		{referral + "ReferralReward", "reason", "reward_reason", referral + "ReferralRewardReason"},
+		{ai + "SummarizeReviewsResponse", "sentiment", "review_sentiment", ai + "ReviewSentiment"},
 	} {
 		t.Run(row.message+"."+row.typed, func(t *testing.T) {
 			fields := contractMessage(t, row.message).Fields()
