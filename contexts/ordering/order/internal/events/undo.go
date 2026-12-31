@@ -36,6 +36,7 @@ func BuildUndoDecidedOutboxRow(d store.DecidedUndo) (outbox.Row, error) {
 		Money:                 u.Money,
 		Xu:                    u.Xu,
 		PlatformVoucher:       u.Voucher,
+		PlatformVoucherGoods:  u.VoucherGoods,
 		Currency:              o.Currency,
 		DecidedAt:             decidedAt,
 		OrderValue:            o.Value(),

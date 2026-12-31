@@ -26,6 +26,7 @@ type Undo struct {
 	Before, Value         int64
 	Goods, Shipping       int64
 	Money, Xu, Voucher    int64
+	VoucherGoods          int64
 	AllGoodsUndone        bool
 	MoneyState            orderv1.UndoMoneyState
 	MoneyStateAt          time.Time
@@ -133,7 +134,7 @@ func PlanUndo(o Order, ask UndoAsk, before Before) (DecidedUndo, error) {
 		return DecidedUndo{}, fmt.Errorf("undo of order %q: %w", o.ID, err)
 	}
 	u.Goods, u.Shipping, u.Value = parts.Goods, parts.Shipping, parts.Goods+parts.Shipping
-	u.Money, u.Xu, u.Voucher = parts.Money, parts.Xu, parts.Voucher
+	u.Money, u.Xu, u.Voucher, u.VoucherGoods = parts.Money, parts.Xu, parts.Voucher, parts.GoodsVoucher
 	switch {
 	case o.PaidAt != nil:
 		u.Channel, u.MoneyState = orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER, orderv1.UndoMoneyState_UNDO_MONEY_STATE_TO_SEND
