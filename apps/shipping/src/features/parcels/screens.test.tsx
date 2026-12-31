@@ -262,7 +262,7 @@ describe("an open move dialog", () => {
     for (const name of boxes) {
       await user.click(screen.getByRole("checkbox", { name }));
     }
-    const move = boxes.length ? "Đang trung chuyển" : "Giao lại";
+    const move = boxes.length ? "Chuyển trung chuyển" : "Giao lại";
     await user.click(screen.getByRole("button", { name: new RegExp(move) }));
     view.rerender(page("unavailable"));
     expect(screen.getByRole("dialog")).toBeTruthy();

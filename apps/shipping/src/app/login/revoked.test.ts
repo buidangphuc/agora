@@ -26,7 +26,10 @@ beforeEach(() => {
 
 async function followRedirect(run: () => Promise<unknown>) {
   await expect(run()).rejects.toThrow("NEXT_REDIRECT:/login?");
-  const to = new URL(redirect.mock.calls[0][0], "http://shipping.test");
+  const to = new URL(
+    String(redirect.mock.lastCall?.[0]),
+    "http://shipping.test",
+  );
   return Object.fromEntries(to.searchParams);
 }
 
