@@ -2,6 +2,7 @@ package rpc_test
 
 import (
 	"context"
+	"regexp"
 	"testing"
 	"time"
 
@@ -355,6 +356,8 @@ func TestOrderHandler_GetOrder_DeliveredAt(t *testing.T) {
 	}
 }
 
+var parcelCode = regexp.MustCompile(`^CC[0-9]{10}$`)
+
 func TestOrderHandler_Shipment(t *testing.T) {
 	shipmentRepo := fake.NewInMemoryShipmentRepository()
 	orderRepo := fake.NewInMemoryOrderRepositoryWith(shipmentRepo)
@@ -374,6 +377,10 @@ func TestOrderHandler_Shipment(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CreateShipment failed: %v", err)
 	}
+	code := shipResp.GetShipment().GetTrackingCode()
+	if !parcelCode.MatchString(code) {
+		t.Fatalf("expected a parcel code, got %q", code)
+	}
 	if len(shipResp.GetShipment().GetCheckpoints()) != 0 {
 		t.Errorf("expected no checkpoint")
 	}
@@ -387,6 +394,14 @@ func TestOrderHandler_Shipment(t *testing.T) {
 	}
 	if trackResp.GetShipment().GetOrderId() != "ord_ship" {
 		t.Errorf("expected orderId ord_ship, got %s", trackResp.GetShipment().GetOrderId())
+	}
+
+	byCode, err := h.GetShipmentTracking(incomingPrincipalCtx("buyer_1", "buyer"), &orderv1.GetShipmentTrackingRequest{TrackingCode: code})
+	if err != nil {
+		t.Fatalf("GetShipmentTracking by code failed: %v", err)
+	}
+	if byCode.GetShipment().GetOrderId() != "ord_ship" {
+		t.Errorf("expected orderId ord_ship by code, got %s", byCode.GetShipment().GetOrderId())
 	}
 }
 

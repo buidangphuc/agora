@@ -308,6 +308,10 @@ func TestShipmentAndRMA_E2E(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CreateShipment: %v", err)
 	}
+	code := shipResp.GetShipment().GetTrackingCode()
+	if !parcelCode.MatchString(code) {
+		t.Fatalf("expected a parcel code, got %q", code)
+	}
 
 	// 3. Buyer gets shipment tracking
 	trackResp, err := orderClient.GetShipmentTracking(buyerCtx, &orderv1.GetShipmentTrackingRequest{
@@ -321,6 +325,14 @@ func TestShipmentAndRMA_E2E(t *testing.T) {
 	}
 	if len(trackResp.GetShipment().GetCheckpoints()) != 0 {
 		t.Fatalf("expected no checkpoint, got %d", len(trackResp.GetShipment().GetCheckpoints()))
+	}
+
+	byCode, err := orderClient.GetShipmentTracking(buyerCtx, &orderv1.GetShipmentTrackingRequest{TrackingCode: code})
+	if err != nil {
+		t.Fatalf("GetShipmentTracking by code: %v", err)
+	}
+	if byCode.GetShipment().GetOrderId() != orderID {
+		t.Fatalf("expected order id %s by code, got %s", orderID, byCode.GetShipment().GetOrderId())
 	}
 
 	// 4. Seller completes the order (buyers cannot drive status)
