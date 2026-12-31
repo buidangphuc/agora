@@ -134,6 +134,18 @@ func TestOrderShipped_NotifiesBuyer(t *testing.T) {
 	}
 }
 
+func TestAShippedOrderWithABlankTrackingCodeCarriesOnlyTheOrderID(t *testing.T) {
+	for name, code := range map[string]string{"empty": "", "blanks": "  \t"} {
+		t.Run(name, func(t *testing.T) {
+			e := shipped()
+			e.TrackingCode = code
+
+			requireCoded(t, buildOrder(t, e), notificationv1.NotificationCode_NOTIFICATION_CODE_ORDER_SHIPPED_BUYER,
+				&notificationv1.NotificationParams{OrderId: proto.String("ord-1")})
+		})
+	}
+}
+
 func TestOrderShipped_DisabledPreferenceSkips(t *testing.T) {
 	pool := newDB(t)
 	disable(t, pool, "buyer-1", notificationv1.NotificationType_NOTIFICATION_TYPE_ORDER)

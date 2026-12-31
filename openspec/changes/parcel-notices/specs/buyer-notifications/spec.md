@@ -25,6 +25,12 @@ SHALL be skipped when the buyer has disabled `NOTIFICATION_TYPE_ORDER`. Existing
 - **THEN** the buyer has one notification with the code of a shipped order, the order id and the tracking code, and no title or body
 - **VERIFIED BY**: `contexts/messaging/notification/internal/events/order_test.go` `TestOrderShipped_NotifiesBuyer`
 
+#### Scenario: Order work: A shipped order with a blank tracking code carries only the order id
+
+- **WHEN** an `OrderShipped` event whose tracking code is empty or only blanks is consumed
+- **THEN** the notification has the code of a shipped order and the order id, and `params.tracking_code` is unset
+- **VERIFIED BY**: `contexts/messaging/notification/internal/events/order_test.go` `TestAShippedOrderWithABlankTrackingCodeCarriesOnlyTheOrderID`
+
 #### Scenario: The shipment event is written with the shipment
 
 - **WHEN** creating the shipment fails after the outbox row would have been written

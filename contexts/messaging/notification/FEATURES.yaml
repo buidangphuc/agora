@@ -285,6 +285,24 @@ features:
         - "contexts/messaging/notification/internal/events/order_test.go::TestOrderShipped_NotifiesBuyer"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: notification.order-work.a-shipped-order-with-a-blank-tracking-code-carries-only-the-order-id
+    title: "Order work: A shipped order with a blank tracking code carries only the order id"
+    persona: buyer
+    priority: P2
+    summary: "Order work: A shipped order with a blank tracking code carries only the order id (change parcel-notices)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When an OrderShipped event whose tracking code is empty or only blanks is consumed"
+      - "Then the coded notice carries the order id and no tracking code"
+    tags: [buyer]
+    status: not-testable
+    kind: async_event
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/order_test.go::TestAShippedOrderWithABlankTrackingCodeCarriesOnlyTheOrderID"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: notification.order-work.each-state-of-a-parcel-gives-its-notices
     title: "Order work: Each state of a parcel gives its notices"
     persona: buyer
