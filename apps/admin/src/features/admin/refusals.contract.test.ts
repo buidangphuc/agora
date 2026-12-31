@@ -97,7 +97,14 @@ async function goodwillText(err: ConnectError) {
   vi.mocked(makeClients).mockReturnValue({
     order: { createGoodwillRefund },
   } as never);
-  const res = await createGoodwillRefundAction("o1", "id-1", 1000, 0, "x");
+  const res = await createGoodwillRefundAction(
+    "o1",
+    "id-1",
+    1000,
+    0,
+    "x",
+    "seller",
+  );
   return res.ok ? "" : res.error;
 }
 

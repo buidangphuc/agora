@@ -24,7 +24,7 @@ beforeEach(() => {
   vi.mocked(createGoodwillRefund).mockResolvedValue({ status: "ok" });
 });
 
-const ask = () => createGoodwillRefundAction("o1", "id-1", 1000, 0, "x");
+const ask = () => createGoodwillRefundAction("o1", "id-1", 1000, 0, "x", "seller");
 
 describe("goodwill refund actions", () => {
   it("asks for payment.refund", async () => {
@@ -41,7 +41,14 @@ describe("goodwill refund actions", () => {
 
   it("refunds with the trimmed note and reloads both pages", async () => {
     expect(
-      await createGoodwillRefundAction("o1", "id-1", 0, 32000, " Lỗi "),
+      await createGoodwillRefundAction(
+        "o1",
+        "id-1",
+        0,
+        32000,
+        " Lỗi ",
+        "seller",
+      ),
     ).toEqual({
       ok: true,
       message:
@@ -53,6 +60,7 @@ describe("goodwill refund actions", () => {
       0,
       32000,
       "Lỗi",
+      "seller",
     );
     expect(revalidatePath).toHaveBeenCalledWith("/admin/payments");
     expect(revalidatePath).toHaveBeenCalledWith("/admin/orders/o1");
@@ -90,26 +98,47 @@ describe("goodwill refund actions", () => {
     });
   });
 
+  it("sends who bears the refund", async () => {
+    expect(
+      await createGoodwillRefundAction("o1", "id-1", 1000, 0, "x", "agora"),
+    ).toEqual({
+      ok: true,
+      message:
+        "Đã chấp nhận hoàn tiền. Khoản hoàn hiện ở đây khi hệ thống thanh toán ghi nhận. Agora bù cho người bán số tiền này.",
+    });
+    expect(createGoodwillRefund).toHaveBeenLastCalledWith(
+      "o1",
+      "id-1",
+      1000,
+      0,
+      "x",
+      "agora",
+    );
+  });
+
   it("checks the values before a call", async () => {
     const bad: unknown[][] = [
-      ["", "id-1", 1000, 0, "x"],
-      ["o1", "", 1000, 0, "x"],
-      ["o1", "a b", 1000, 0, "x"],
-      ["o1", "i".repeat(65), 1000, 0, "x"],
-      ["o1", "id-1", 0, 0, "x"],
-      ["o1", "id-1", -1, 1000, "x"],
-      ["o1", "id-1", 1000, -1, "x"],
-      ["o1", "id-1", 1.5, 0, "x"],
-      ["o1", "id-1", 0, Number.NaN, "x"],
-      ["o1", "id-1", "1000", 0, "x"],
-      ["o1", "id-1", 1000, "0", "x"],
-      ["o1", "id-1", 1000, 0, "  "],
-      ["o1", "id-1", 1000, 0, "a".repeat(201)],
-      ["o1", "id-1", 1000, 0, null],
+      ["", "id-1", 1000, 0, "x", "seller"],
+      ["o1", "", 1000, 0, "x", "seller"],
+      ["o1", "a b", 1000, 0, "x", "seller"],
+      ["o1", "i".repeat(65), 1000, 0, "x", "seller"],
+      ["o1", "id-1", 0, 0, "x", "seller"],
+      ["o1", "id-1", -1, 1000, "x", "seller"],
+      ["o1", "id-1", 1000, -1, "x", "seller"],
+      ["o1", "id-1", 1.5, 0, "x", "seller"],
+      ["o1", "id-1", 0, Number.NaN, "x", "seller"],
+      ["o1", "id-1", "1000", 0, "x", "seller"],
+      ["o1", "id-1", 1000, "0", "x", "seller"],
+      ["o1", "id-1", 1000, 0, "  ", "seller"],
+      ["o1", "id-1", 1000, 0, "a".repeat(201), "seller"],
+      ["o1", "id-1", 1000, 0, null, "seller"],
+      ["o1", "id-1", 1000, 0, "x"],
+      ["o1", "id-1", 1000, 0, "x", ""],
+      ["o1", "id-1", 1000, 0, "x", "buyer"],
     ];
     for (const args of bad) {
       const res = await createGoodwillRefundAction(
-        ...(args as [string, string, number, number, string]),
+        ...(args as Parameters<typeof createGoodwillRefundAction>),
       );
       expect(res.ok).toBe(false);
     }

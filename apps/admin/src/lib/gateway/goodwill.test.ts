@@ -2,7 +2,7 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ErrorInfo } from "@fe-platform/contract/errors";
-import { UndoChannel } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { UndoBearer, UndoChannel } from "@fe-platform/contract/platform/order/v1/order_pb";
 
 import { makeClients } from "./client";
 import { createGoodwillRefund } from "./orders";
@@ -31,7 +31,7 @@ const fails = (
     reason ? [new ErrorInfo({ reason, domain: "order", metadata })] : undefined,
   );
 
-const ask = () => createGoodwillRefund("o-1", "id-1", 10, 20, "n");
+const ask = () => createGoodwillRefund("o-1", "id-1", 10, 20, "n", "seller");
 
 describe("the goodwill refund call of the admin app", () => {
   it("sends the order, both amounts and the note", async () => {
@@ -44,7 +44,13 @@ describe("the goodwill refund call of the admin app", () => {
         goodsAmount: 10n,
         shippingAmount: 20n,
         note: "n",
+        borneBy: UndoBearer.SELLER,
       },
+      expect.anything(),
+    );
+    await createGoodwillRefund("o-1", "id-1", 10, 20, "n", "agora");
+    expect(refund).toHaveBeenLastCalledWith(
+      expect.objectContaining({ borneBy: UndoBearer.AGORA }),
       expect.anything(),
     );
   });
