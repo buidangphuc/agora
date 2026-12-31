@@ -2,7 +2,7 @@ import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment
 
 const LABELS: Partial<Record<PaymentMethod, string>> = {
   [PaymentMethod.COD]: "Cash on delivery",
-  [PaymentMethod.MOCK_MOMO]: "MoMo (test)",
+  [PaymentMethod.MOCK_MOMO]: "E-wallet (test)",
   [PaymentMethod.MOCK_BANK]: "Bank transfer (test)",
   [PaymentMethod.MOCK_CARD]: "Card (test)",
 };

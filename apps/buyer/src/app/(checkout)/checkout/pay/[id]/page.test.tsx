@@ -59,7 +59,7 @@ function order(status: OrderStatus, extra: Partial<ViewOrder> = {}): ViewOrder {
     xuAmount: 0,
     orderValue: 330000,
     paymentMethod: PaymentMethod.MOCK_MOMO,
-    paymentMethodText: "Ví điện tử MoMo (Demo)",
+    paymentMethodText: "Ví điện tử (Demo)",
     paymentDueAt: FUTURE,
     cancelReason: CancelReason.UNSPECIFIED,
     ...extra,
@@ -86,7 +86,7 @@ function tx(status: PaymentStatus): ViewPaymentTransaction {
     amount: 330000,
     currency: "VND",
     method: PaymentMethod.MOCK_MOMO,
-    methodText: "Ví điện tử MoMo (Demo)",
+    methodText: "Ví điện tử (Demo)",
     status,
   } as ViewPaymentTransaction;
 }
@@ -222,7 +222,7 @@ describe("/checkout/pay/[id]", () => {
         screen.getByRole("link", { name: "Xem đơn hàng" }),
       ).toHaveAttribute("href", "/account/orders/order-12345678");
       expect(screen.getByText("330.000")).toBeInTheDocument();
-      expect(screen.getByText("Ví điện tử MoMo (Demo)")).toBeInTheDocument();
+      expect(screen.getByText("Ví điện tử (Demo)")).toBeInTheDocument();
       noPaymentCalls();
     },
   );
@@ -265,7 +265,7 @@ describe("/checkout/pay/[id]", () => {
   it("shows the summary of a pending order", async () => {
     expect(await outcome()).toBeNull();
     expect(screen.getByText("#order-12")).toBeInTheDocument();
-    expect(screen.getByText("Ví điện tử MoMo (Demo)")).toBeInTheDocument();
+    expect(screen.getByText("Ví điện tử (Demo)")).toBeInTheDocument();
     expect(screen.getByText("330.000")).toBeInTheDocument();
     expect(screen.queryByText(/Đơn hàng vẫn được giữ đến/)).toBeNull();
   });

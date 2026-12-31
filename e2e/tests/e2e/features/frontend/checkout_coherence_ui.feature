@@ -18,7 +18,7 @@ Feature: Checkout coherence in the buyer UI
 
   Scenario: Checkout coherence: both orders of a two-shop checkout are payable
     Given a cc buyer in "Đà Nẵng" has one item of each price 300000 from two shops
-    When the cc buyer places the order paying with MoMo
+    When the cc buyer places the order paying with the e-wallet
     Then the cc browser lands on the pay page of one of the two orders
     When the cc buyer pays both orders at once with the mock provider
     Then both cc orders reach status PAID, each with its own payment

@@ -404,24 +404,18 @@ export async function ConsumerShell({ children }: { children: ReactNode }) {
             <h4 className="font-bold text-text-primary uppercase mb-3 text-xs tracking-wider">
               THANH TOÁN
             </h4>
-            <div className="grid grid-cols-3 gap-2 text-text-secondary text-xs font-medium">
+            <div className="grid grid-cols-2 gap-2 text-text-secondary text-xs font-medium">
               <span className="p-1.5 border border-border-subtle rounded bg-surface-card text-center shadow-2xs font-bold">
-                VietQR
+                Mã QR
               </span>
               <span className="p-1.5 border border-border-subtle rounded bg-surface-card text-center shadow-2xs">
-                Visa
+                Thẻ
               </span>
               <span className="p-1.5 border border-border-subtle rounded bg-surface-card text-center shadow-2xs">
-                Master
-              </span>
-              <span className="p-1.5 border border-border-subtle rounded bg-surface-card text-center shadow-2xs">
-                MoMo
+                Ví điện tử
               </span>
               <span className="p-1.5 border border-border-subtle rounded bg-surface-card text-center shadow-2xs">
                 COD
-              </span>
-              <span className="p-1.5 border border-border-subtle rounded bg-surface-card text-center shadow-2xs">
-                ZaloPay
               </span>
             </div>
           </div>

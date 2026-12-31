@@ -670,7 +670,7 @@ describe("/checkout payment methods", () => {
       addr: "a1",
       pay: String(PaymentMethod.MOCK_MOMO),
     });
-    expect(screen.getByText(/Ví điện tử MoMo/)).toBeInTheDocument();
+    expect(screen.getByText(/Ví điện tử/)).toBeInTheDocument();
     expect(screen.queryByText(/hiện không khả dụng/)).toBeNull();
   });
 

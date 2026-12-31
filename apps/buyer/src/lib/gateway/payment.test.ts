@@ -138,7 +138,7 @@ describe("payment gateway wrapper", () => {
       attempt: {
         id: "a1",
         status: PaymentAttemptStatus.STARTED,
-        methodText: "Ví điện tử MoMo (Demo)",
+        methodText: "Ví điện tử (Demo)",
         amount: 420000,
         confirming: false,
         items: [

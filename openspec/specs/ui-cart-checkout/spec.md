@@ -239,7 +239,7 @@ When `ListPaymentMethods` fails, the step SHALL offer COD only and SHALL say tha
 
 #### Scenario: Payment methods: a method that is not offered becomes cash on delivery
 
-- **WHEN** the buyer opens the confirm step with `?pay=2` (MoMo) and `ListPaymentMethods` returns COD only
+- **WHEN** the buyer opens the confirm step with `?pay=2` (the e-wallet) and `ListPaymentMethods` returns COD only
 - **THEN** the step shows "Thanh toán khi nhận hàng (COD)", says that the chosen method is not available, and
   places the order with COD
 - **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx` `confirms with cash on delivery when the chosen method is not offered`
