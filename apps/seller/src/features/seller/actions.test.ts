@@ -217,7 +217,7 @@ describe("subscribeAction", () => {
     vi.mocked(subscribe).mockResolvedValue({ ok: true, subscription });
     expect(await subscribeAction("p1")).toEqual({
       ok: true,
-      data: subscription,
+      data: { ...subscription, tier: "PRO" },
     });
     expect(revalidatePath).toHaveBeenCalledWith("/seller/plans");
   });

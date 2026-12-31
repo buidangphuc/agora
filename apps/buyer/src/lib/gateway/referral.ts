@@ -36,12 +36,17 @@ export interface ViewReferral {
   releasedXu: number;
 }
 
-export type ViewReferralRewardStatus = "PENDING" | "HELD" | "RELEASED" | "VOID";
+export type ViewReferralRewardStatus =
+  | "PENDING"
+  | "HELD"
+  | "RELEASED"
+  | "VOID"
+  | "UNKNOWN";
 
 export interface ViewReferralReward {
   id: string;
   amount: number; // minor units
-  reason: string;
+  reason: ReferralRewardReason;
   createdAt: string;
   status: ViewReferralRewardStatus;
   releaseAt: string;
@@ -61,20 +66,15 @@ function mapStatus(s: ReferralRewardStatus): ViewReferralRewardStatus {
   if (s === ReferralRewardStatus.RELEASED) return "RELEASED";
   if (s === ReferralRewardStatus.VOID) return "VOID";
   if (s === ReferralRewardStatus.HELD) return "HELD";
-  return "PENDING";
-}
-
-function reasonLabel(reason: ReferralRewardReason): string {
-  return reason === ReferralRewardReason.INVITEE_FIRST_ORDER
-    ? "Bạn bè hoàn tất đơn hàng đầu tiên"
-    : "Phần thưởng giới thiệu";
+  if (s === ReferralRewardStatus.PENDING) return "PENDING";
+  return "UNKNOWN";
 }
 
 function mapReward(r: ReferralReward): ViewReferralReward {
   return {
     id: r.id,
     amount: Number(r.amount),
-    reason: reasonLabel(r.rewardReason),
+    reason: r.rewardReason,
     createdAt: tsToString(r.createdAt),
     status: mapStatus(r.status),
     releaseAt: dateToString(r.releaseAt),

@@ -11,7 +11,7 @@ import {
   ModerationDecision,
   type ModerationReason,
 } from "@fe-platform/contract/platform/listing/v1/listing_pb";
-import { screenFlagText } from "@fe-platform/contract/views/moderation";
+import { type ViewScreenFlag } from "@fe-platform/contract/views/moderation";
 
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";
@@ -23,7 +23,7 @@ export interface ModerationQueueItemView {
   price: number;
   /** ISO-8601 UTC. */
   submittedAt: string;
-  screenFlags: string[];
+  screenFlags: ViewScreenFlag[];
 }
 
 export type ModerationQueueResult =
@@ -71,7 +71,9 @@ export async function listModerationQueue(
         sellerId: i.listing?.sellerId ?? "",
         price: Number(i.listing?.price ?? 0n),
         submittedAt: i.submittedAt?.toDate().toISOString() ?? "",
-        screenFlags: (i.listing?.moderation?.flags ?? []).map(screenFlagText),
+        screenFlags: (i.listing?.moderation?.flags ?? []).map(
+          ({ source, keyword, reason }) => ({ source, keyword, reason }),
+        ),
       })),
     };
   } catch (err) {

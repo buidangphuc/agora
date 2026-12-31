@@ -55,9 +55,7 @@ const dispute = (over: Partial<ViewDispute> = {}): ViewDispute => ({
   returnId: "r1",
   evidenceUrls: [],
   status: "OPEN",
-  statusText: "Đang chờ xử lý",
   ruling: "",
-  rulingText: "",
   createdAt: "2026-10-22T00:00:00.000Z",
   ...over,
 });
@@ -388,11 +386,10 @@ describe("ReturnRequestSection", () => {
       render(
         escalable({
           disputes: [
-            dispute({ id: "d2", status: "REJECTED", statusText: "Đã từ chối" }),
+            dispute({ id: "d2", status: "REJECTED" }),
             dispute({
               id: "d3",
               status: "RESOLVED",
-              statusText: "Đã giải quyết",
             }),
           ],
         }),

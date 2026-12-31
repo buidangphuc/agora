@@ -1,3 +1,5 @@
+import { ReferralRewardReason } from "@fe-platform/contract/platform/referral/v1/referral_pb";
+import { labelOf } from "@fe-platform/contract/views/labels";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import Link from "next/link";
 
@@ -23,10 +25,11 @@ export const metadata = {
 };
 
 const STATUS = {
-  PENDING: { label: "Đang chờ", variant: "warning", tone: "warning" },
-  HELD: { label: "Đang xem xét", variant: "warning", tone: "warning" },
-  RELEASED: { label: "Đã nhận", variant: "success", tone: "success" },
-  VOID: { label: "Đã hủy", variant: "neutral", tone: "neutral" },
+  PENDING: { variant: "warning", tone: "warning" },
+  HELD: { variant: "warning", tone: "warning" },
+  RELEASED: { variant: "success", tone: "success" },
+  VOID: { variant: "neutral", tone: "neutral" },
+  UNKNOWN: { variant: "neutral", tone: "neutral" },
 } as const;
 
 function SectionTitle({ children }: { children: string }) {
@@ -129,7 +132,10 @@ export default async function ReferralPage({
             emptyText="Chưa có phần thưởng nào."
             items={rewards.map((r) => ({
               key: r.id,
-              title: r.reason,
+              title: labelOf(
+                "referralRewardReason",
+                ReferralRewardReason[r.reason],
+              ),
               time: r.createdAt,
               tone: STATUS[r.status].tone,
               description: (
@@ -144,7 +150,7 @@ export default async function ReferralPage({
                     +{formatXu(r.amount)}
                   </span>
                   <Badge variant={STATUS[r.status].variant}>
-                    {STATUS[r.status].label}
+                    {labelOf("referralRewardBuyer", r.status)}
                   </Badge>
                   {r.status === "PENDING" && r.releaseAt ? (
                     <span className="text-sm text-text-secondary">

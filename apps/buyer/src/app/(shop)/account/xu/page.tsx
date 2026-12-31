@@ -1,3 +1,4 @@
+import { labelOf } from "@fe-platform/contract/views/labels";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import Link from "next/link";
 
@@ -6,11 +7,7 @@ import { AccountShell } from "@/features/account/AccountShell";
 import { RetryButton } from "@/features/account/RetryButton";
 import { settle } from "@/features/account/domain/settle";
 import { getPrincipal } from "@/lib/gateway/session";
-import {
-  type ViewXuEntryKind,
-  getMyXu,
-  listMyXuEntries,
-} from "@/lib/gateway/xu";
+import { getMyXu, listMyXuEntries } from "@/lib/gateway/xu";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Card, CardContent, CardHeader } from "@fe-platform/ui/adapters/Card";
 import { Statistic } from "@fe-platform/ui/adapters/Statistic";
@@ -23,15 +20,6 @@ export const metadata = {
 };
 
 const MAX_CURSOR = 512;
-
-const LABEL: Record<ViewXuEntryKind, string> = {
-  CHECK_IN: "Điểm danh hằng ngày",
-  REFERRAL: "Thưởng giới thiệu bạn bè",
-  EXPIRE: "Xu hết hạn",
-  SPEND: "Dùng xu cho đơn hàng",
-  RETURN: "Hoàn xu",
-  OTHER: "Thay đổi khác",
-};
 
 const RULES = [
   "Điểm danh mỗi ngày và mời bạn bè để nhận xu.",
@@ -118,7 +106,7 @@ export default async function XuPage(props: {
                 emptyText="Chưa có giao dịch xu nào."
                 items={history.data.entries.map((e) => ({
                   key: e.id,
-                  title: LABEL[e.kind],
+                  title: labelOf("xuEntryKind", e.kind),
                   time: e.createdAt,
                   tone: e.amount > 0 ? "success" : "neutral",
                   description: (

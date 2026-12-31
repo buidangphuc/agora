@@ -5,7 +5,7 @@ import { XuEntryKind } from "@fe-platform/contract/platform/promotion/v1/xu_pb";
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";
 
-export type XuSource = "CHECK_IN" | "REFERRAL" | "OTHER";
+export type XuSource = "CHECK_IN" | "REFERRAL" | "UNKNOWN";
 
 export interface XuLiabilityView {
   open: number;
@@ -21,7 +21,7 @@ export interface XuLiabilityView {
 function sourceOf(kind: XuEntryKind): XuSource {
   if (kind === XuEntryKind.CHECK_IN) return "CHECK_IN";
   if (kind === XuEntryKind.REFERRAL) return "REFERRAL";
-  return "OTHER";
+  return "UNKNOWN";
 }
 
 export async function getXuLiability(): Promise<XuLiabilityView | null> {

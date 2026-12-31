@@ -1,5 +1,6 @@
 "use client";
 
+import { labelOf } from "@fe-platform/contract/views/labels";
 import { useState } from "react";
 
 import { useAsyncAction } from "@fe-platform/ui";
@@ -86,8 +87,12 @@ export function CloseReportDialog({
             }
             className={fieldClass}
           >
-            <option value="actioned">Đã xử lý</option>
-            <option value="dismissed">Bác bỏ</option>
+            <option value="actioned">
+              {labelOf("reportStatus", "ACTIONED")}
+            </option>
+            <option value="dismissed">
+              {labelOf("reportStatus", "DISMISSED")}
+            </option>
           </select>
         </div>
         <div className="flex flex-col gap-1">

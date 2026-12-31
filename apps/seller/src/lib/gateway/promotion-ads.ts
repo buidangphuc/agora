@@ -24,23 +24,7 @@ export interface ViewAdCampaign {
   clicks: number;
   unbilledClicks: number;
   status: AdCampaignStatus;
-  statusText: string;
   createdAt: string;
-}
-
-export function adCampaignStatusText(s: AdCampaignStatus): string {
-  switch (s) {
-    case AdCampaignStatus.ACTIVE:
-      return "Đang chạy";
-    case AdCampaignStatus.PAUSED:
-      return "Tạm dừng";
-    case AdCampaignStatus.PAUSED_BUDGET:
-      return "Hết ngân sách";
-    case AdCampaignStatus.ENDED:
-      return "Đã kết thúc";
-    default:
-      return "Chưa xác định";
-  }
 }
 
 function mapAdCampaign(c: AdCampaign): ViewAdCampaign {
@@ -55,7 +39,6 @@ function mapAdCampaign(c: AdCampaign): ViewAdCampaign {
     clicks: Number(c.clicks),
     unbilledClicks: Number(c.unbilledClicks),
     status: c.status,
-    statusText: adCampaignStatusText(c.status),
     createdAt: tsToString(c.createdAt),
   };
 }

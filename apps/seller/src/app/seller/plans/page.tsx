@@ -1,3 +1,5 @@
+import { PlanTier } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
+import { labelOf } from "@fe-platform/contract/views/labels";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 import { formatPrice } from "@/components/ui/format";
@@ -43,7 +45,7 @@ export default async function SellerPlansPage() {
     <>
       <SellerPageHeader
         title="Gói đăng ký"
-        description={`Gói hiện tại: ${entitlements.tierText}`}
+        description={`Gói hiện tại: ${labelOf("planTier", PlanTier[entitlements.tier])}`}
       />
 
       {readFailed && (
@@ -74,7 +76,7 @@ export default async function SellerPlansPage() {
                     <div className="flex h-full flex-col gap-3">
                       <div className="flex items-center justify-between gap-2">
                         <h2 className="text-base font-semibold text-text-primary">
-                          {plan.tierText}
+                          {labelOf("planTier", PlanTier[plan.tier])}
                         </h2>
                         {current && <Tag color="primary">Gói hiện tại</Tag>}
                       </div>

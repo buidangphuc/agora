@@ -1,5 +1,6 @@
 "use client";
 
+import { labelOf } from "@/domain/labels";
 import type { ModerationReason } from "@fe-platform/contract/platform/listing/v1/listing_pb";
 import NextLink from "next/link";
 
@@ -19,11 +20,9 @@ export interface ReportItem {
   resolutionNote: string;
 }
 
-const FILTERS: [ReportFilter, string][] = [
-  ["OPEN", "Đang mở"],
-  ["ACTIONED", "Đã xử lý"],
-  ["DISMISSED", "Đã bác bỏ"],
-];
+const FILTERS: [ReportFilter, string][] = (
+  ["OPEN", "ACTIONED", "DISMISSED"] as const
+).map((status) => [status, labelOf("reportStatus", status)]);
 const HEADERS = [
   "Tin đăng",
   "Lý do",

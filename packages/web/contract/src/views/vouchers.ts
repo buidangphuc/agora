@@ -2,27 +2,14 @@ import {
   DiscountType,
   VoucherScope,
 } from "../generated/platform/promotion/v1/promotion_pb";
+import { type Language, labelOf } from "./labels";
 
-export function discountTypeText(t: DiscountType): string {
-  switch (t) {
-    case DiscountType.PERCENT:
-      return "Giảm %";
-    case DiscountType.FIXED:
-      return "Giảm tiền";
-    default:
-      return "Không xác định";
-  }
+export function discountTypeText(t: DiscountType, language?: Language): string {
+  return labelOf("discountType", DiscountType[t], language);
 }
 
-export function voucherScopeText(s: VoucherScope): string {
-  switch (s) {
-    case VoucherScope.SHOP:
-      return "Shop";
-    case VoucherScope.PLATFORM:
-      return "Toàn sàn";
-    default:
-      return "Không xác định";
-  }
+export function voucherScopeText(s: VoucherScope, language?: Language): string {
+  return labelOf("voucherScope", VoucherScope[s], language);
 }
 
 export type VoucherState =
@@ -32,13 +19,12 @@ export type VoucherState =
   | "exhausted"
   | "stopped";
 
-export const VOUCHER_STATE_TEXT: Record<VoucherState, string> = {
-  upcoming: "Chưa bắt đầu",
-  active: "Đang chạy",
-  ended: "Đã kết thúc",
-  exhausted: "Hết lượt",
-  stopped: "Đã ngừng",
-};
+export function voucherStateText(
+  state: VoucherState,
+  language?: Language,
+): string {
+  return labelOf("voucherState", state, language);
+}
 
 export function voucherState(
   v: {

@@ -209,7 +209,6 @@ describe("AdCampaignForm", () => {
           id: "campaign-12345",
           budget: 5000,
           bid: 500,
-          statusText: "Đang chạy",
         } as never,
       },
     });

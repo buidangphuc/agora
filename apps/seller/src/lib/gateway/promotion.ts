@@ -7,11 +7,6 @@
  */
 import "server-only";
 
-import {
-  discountTypeText,
-  voucherScopeText,
-} from "@fe-platform/contract/views/vouchers";
-
 import { Timestamp } from "@bufbuild/protobuf";
 
 import {
@@ -29,7 +24,6 @@ export {
   AdCampaignStatus,
   type ListAdCampaignsResult,
   type ViewAdCampaign,
-  adCampaignStatusText,
   createAdCampaign,
   listMyAdCampaigns,
   pauseAdCampaign,
@@ -52,12 +46,12 @@ export {
 export {
   type ViewEntitlements,
   type ViewPlan,
+  type ActivatedSubscription,
   type ViewSubscription,
   cancelSubscription,
   getEntitlements,
   getMySubscription,
   listPlans,
-  planTierText,
   subscribe,
 } from "./promotion-subscription.js";
 
@@ -65,10 +59,8 @@ export interface ViewVoucher {
   id: string;
   code: string;
   scope: VoucherScope;
-  scopeText: string;
   sellerId: string;
   discountType: DiscountType;
-  discountTypeText: string;
   discountValue: number;
   minSpend: number;
   maxDiscount: number;
@@ -83,10 +75,8 @@ function mapVoucher(v: Voucher): ViewVoucher {
     id: v.id,
     code: v.code,
     scope: v.scope,
-    scopeText: voucherScopeText(v.scope),
     sellerId: v.sellerId,
     discountType: v.discountType,
-    discountTypeText: discountTypeText(v.discountType),
     discountValue: Number(v.discountValue),
     minSpend: Number(v.minSpend),
     maxDiscount: Number(v.maxDiscount),

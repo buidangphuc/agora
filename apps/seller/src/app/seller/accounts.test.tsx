@@ -191,26 +191,22 @@ describe("/seller/plans", () => {
       {
         id: "p1",
         tier: 1,
-        tierText: "Miễn phí",
         price: 0,
         features: ["Cơ bản"],
       },
       {
         id: "p2",
         tier: 2,
-        tierText: "Pro",
         price: 199000,
         features: ["Nhiều hơn"],
       },
     ] as never);
     vi.mocked(getEntitlements).mockResolvedValue({
       tier: 1,
-      tierText: "Miễn phí",
       maxListings: null,
     } as never);
     vi.mocked(getMySubscription).mockResolvedValue({
       tier: 1,
-      tierText: "Miễn phí",
       currentPeriodEnd: "",
       autoRenew: false,
     } as never);

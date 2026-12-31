@@ -22,24 +22,9 @@ export interface ViewDispute {
   returnId: string;
   evidenceUrls: string[];
   status: DisputeStatusName | "UNKNOWN";
-  statusText: string;
-  ruling: DisputeRulingName;
-  rulingText: string;
+  ruling: DisputeRulingName | "UNKNOWN";
   createdAt: string;
 }
-
-const STATUS_TEXT: Record<ViewDispute["status"], string> = {
-  OPEN: "Đang chờ xử lý",
-  INVESTIGATING: "Đang điều tra",
-  RESOLVED: "Đã giải quyết",
-  REJECTED: "Đã từ chối",
-  UNKNOWN: "Không xác định",
-};
-
-const RULING_TEXT: Record<"BUYER_FAVOUR" | "SELLER_FAVOUR", string> = {
-  BUYER_FAVOUR: "Người mua thắng",
-  SELLER_FAVOUR: "Người bán thắng",
-};
 
 const STATUS_NAMES: Record<DisputeStatus, ViewDispute["status"]> = {
   [DisputeStatus.UNSPECIFIED]: "UNKNOWN",
@@ -49,15 +34,15 @@ const STATUS_NAMES: Record<DisputeStatus, ViewDispute["status"]> = {
   [DisputeStatus.REJECTED]: "REJECTED",
 };
 
-function rulingName(r: DisputeRuling): DisputeRulingName {
+function rulingName(r: DisputeRuling): ViewDispute["ruling"] {
+  if (r === DisputeRuling.UNSPECIFIED) return "";
   if (r === DisputeRuling.BUYER_FAVOUR) return "BUYER_FAVOUR";
   if (r === DisputeRuling.SELLER_FAVOUR) return "SELLER_FAVOUR";
-  return "";
+  return "UNKNOWN";
 }
 
 export function mapDispute(d: Dispute): ViewDispute {
   const status = STATUS_NAMES[d.status] ?? "UNKNOWN";
-  const ruling = rulingName(d.ruling);
   return {
     id: d.id,
     orderId: d.orderId,
@@ -68,9 +53,7 @@ export function mapDispute(d: Dispute): ViewDispute {
     returnId: d.returnId,
     evidenceUrls: d.evidenceUrls ?? [],
     status,
-    statusText: STATUS_TEXT[status],
-    ruling,
-    rulingText: ruling === "" ? "" : RULING_TEXT[ruling],
+    ruling: rulingName(d.ruling),
     createdAt: d.createdAt ? d.createdAt.toDate().toISOString() : "",
   };
 }

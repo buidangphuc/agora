@@ -50,7 +50,7 @@ export interface ViewListing {
   description: string;
   price: number;
   currency: string;
-  status: string;
+  status: ListingStatusName;
   sellerId: string;
   imageKeys: string[];
   imageUrl?: string;
@@ -67,7 +67,17 @@ export interface ListingPage {
   total: number;
 }
 
-function statusLabel(s: ListingStatus): string {
+export type ListingStatusName =
+  | "draft"
+  | "published"
+  | "rejected"
+  | "pending_review"
+  | "banned"
+  | "held"
+  | "deleted"
+  | "unspecified";
+
+function statusLabel(s: ListingStatus): ListingStatusName {
   switch (s) {
     case ListingStatus.DRAFT:
       return "draft";
@@ -81,6 +91,8 @@ function statusLabel(s: ListingStatus): string {
       return "banned";
     case ListingStatus.HELD:
       return "held";
+    case ListingStatus.DELETED:
+      return "deleted";
     default:
       return "unspecified";
   }

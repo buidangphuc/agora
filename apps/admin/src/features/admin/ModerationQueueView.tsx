@@ -1,5 +1,6 @@
 "use client";
 
+import { type ViewScreenFlag, screenFlagText } from "@/domain/labels";
 import { useState } from "react";
 
 import { formatVnSeconds } from "@/domain/dateTime";
@@ -20,7 +21,7 @@ export interface QueueItem {
   sellerId: string;
   price: number;
   submittedAt: string;
-  screenFlags: string[];
+  screenFlags: ViewScreenFlag[];
 }
 
 type Row =
@@ -101,7 +102,9 @@ const COLUMNS: TableColumn<Row>[] = [
     title: "Cờ kiểm tra",
     render: (r) => (
       <span className="block min-w-32 break-words text-sm">
-        {r.kind === "listing" ? r.item.screenFlags.join(", ") : ""}
+        {r.kind === "listing"
+          ? r.item.screenFlags.map((f) => screenFlagText(f)).join(", ")
+          : ""}
       </span>
     ),
   },

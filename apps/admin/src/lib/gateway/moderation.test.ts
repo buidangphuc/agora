@@ -84,7 +84,7 @@ describe("listModerationQueue gateway wrapper", () => {
       title: "T-a",
       sellerId: "s-1",
       submittedAt: "2026-10-01T00:00:00.000Z",
-      screenFlags: ["Từ khóa: x"],
+      screenFlags: [{ source: ScreenFlagSource.KEYWORD, keyword: "x" }],
     });
     expect(res.nextCursor).toBe("20");
   });

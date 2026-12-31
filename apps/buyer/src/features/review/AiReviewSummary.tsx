@@ -1,17 +1,16 @@
 import { type ViewReviewSummary, summarizeReviews } from "@/lib/gateway/ai";
 import type { ViewReview } from "@/lib/gateway/reviews";
 import { ReviewSentiment } from "@fe-platform/contract/platform/ai/v1/ai_pb";
+import { labelOf } from "@fe-platform/contract/views/labels";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Tag, type TagColor } from "@fe-platform/ui/adapters/Tag";
 import { AiReviewSummaryShown } from "./AiReviewSummaryShown";
 
-const SENTIMENTS: Partial<
-  Record<ReviewSentiment, { label: string; color: TagColor }>
-> = {
-  [ReviewSentiment.POSITIVE]: { label: "Tích cực", color: "success" },
-  [ReviewSentiment.MIXED]: { label: "Trái chiều", color: "warning" },
-  [ReviewSentiment.NEUTRAL]: { label: "Trung lập", color: "neutral" },
-  [ReviewSentiment.NEGATIVE]: { label: "Tiêu cực", color: "danger" },
+const SENTIMENT_COLORS: Partial<Record<ReviewSentiment, TagColor>> = {
+  [ReviewSentiment.POSITIVE]: "success",
+  [ReviewSentiment.MIXED]: "warning",
+  [ReviewSentiment.NEUTRAL]: "neutral",
+  [ReviewSentiment.NEGATIVE]: "danger",
 };
 
 /** The AI summary card. Presentational. */
@@ -22,7 +21,7 @@ export function AiReviewSummaryCard({
   summary: ViewReviewSummary;
   listingId?: string;
 }) {
-  const sentiment = SENTIMENTS[summary.sentiment];
+  const sentimentColor = SENTIMENT_COLORS[summary.sentiment];
   return (
     <Card data-testid="ai-review-summary" padded>
       <AiReviewSummaryShown
@@ -32,7 +31,11 @@ export function AiReviewSummaryCard({
       />
       <h3 className="flex flex-wrap items-center gap-2 text-sm font-semibold text-text-primary">
         <span>Tóm tắt đánh giá bằng AI</span>
-        {sentiment && <Tag color={sentiment.color}>{sentiment.label}</Tag>}
+        {sentimentColor && (
+          <Tag color={sentimentColor}>
+            {labelOf("reviewSentiment", ReviewSentiment[summary.sentiment])}
+          </Tag>
+        )}
       </h3>
 
       {summary.summary && (

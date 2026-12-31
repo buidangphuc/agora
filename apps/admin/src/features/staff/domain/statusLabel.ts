@@ -1,13 +1,7 @@
 import type { StaffMemberView } from "@/lib/gateway/staff";
-
-const STATUS_LABELS: Record<StaffMemberView["status"], string> = {
-  active: "Hoạt động",
-  restricted: "Hạn chế",
-  suspended: "Tạm khóa",
-  banned: "Cấm",
-  deleted: "Đã xóa",
-  unknown: "Không rõ",
-};
+import { labelOf } from "@fe-platform/contract/views/labels";
 
 export const statusLabel = (m: StaffMemberView) =>
-  m.employmentEnded ? "Đã nghỉ việc" : STATUS_LABELS[m.status];
+  m.employmentEnded
+    ? labelOf("userStatusReason", "EMPLOYMENT_ENDED")
+    : labelOf("userStatus", m.status);

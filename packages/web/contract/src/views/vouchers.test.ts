@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { VOUCHER_STATE_TEXT, voucherState } from "./vouchers";
+import { voucherState, voucherStateText } from "./vouchers";
 
 const NOW = new Date("2026-10-10T00:00:00Z");
 const BEFORE = "2026-10-09T00:00:00Z";
@@ -23,7 +23,7 @@ describe("voucherState", () => {
     ["at its end", { endsAt: NOW.toISOString(), used: 10 }, "Đã kết thúc"],
     ["stopped", { active: false, endsAt: BEFORE }, "Đã ngừng"],
   ])("reads a voucher %s", (_name, over, text) => {
-    expect(VOUCHER_STATE_TEXT[voucherState({ ...base, ...over }, NOW)]).toBe(
+    expect(voucherStateText(voucherState({ ...base, ...over }, NOW))).toBe(
       text,
     );
   });

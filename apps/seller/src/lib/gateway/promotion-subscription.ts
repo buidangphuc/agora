@@ -16,7 +16,6 @@ import { promotion, tsToIso } from "./promotion-shared.js";
 export interface ViewPlan {
   id: string;
   tier: PlanTier;
-  tierText: string;
   price: number;
   features: string[];
   termDays: number;
@@ -25,11 +24,14 @@ export interface ViewPlan {
 export interface ViewSubscription {
   planId: string;
   tier: PlanTier;
-  tierText: string;
   active: boolean;
   currentPeriodEnd: string;
   autoRenew: boolean;
 }
+
+export type ActivatedSubscription = Omit<ViewSubscription, "tier"> & {
+  tier: keyof typeof PlanTier;
+};
 
 export interface ViewAllowance {
   unlimited: boolean;
@@ -38,28 +40,13 @@ export interface ViewAllowance {
 
 export interface ViewEntitlements {
   tier: PlanTier;
-  tierText: string;
   maxListings: ViewAllowance | null;
-}
-
-export function planTierText(t: PlanTier): string {
-  switch (t) {
-    case PlanTier.FREE:
-      return "Miễn phí";
-    case PlanTier.PRO:
-      return "Pro";
-    case PlanTier.PREMIUM:
-      return "Premium";
-    default:
-      return "Chưa xác định";
-  }
 }
 
 function mapPlan(p: Plan): ViewPlan {
   return {
     id: p.id,
     tier: p.name,
-    tierText: planTierText(p.name),
     price: Number(p.price),
     features: p.features ?? [],
     termDays: Number(p.termDays),
@@ -71,7 +58,6 @@ function mapSubscription(sub?: SellerSubscription): ViewSubscription {
     return {
       planId: "",
       tier: PlanTier.FREE,
-      tierText: planTierText(PlanTier.FREE),
       active: false,
       currentPeriodEnd: "",
       autoRenew: false,
@@ -80,7 +66,6 @@ function mapSubscription(sub?: SellerSubscription): ViewSubscription {
   return {
     planId: sub.planId,
     tier: sub.tier,
-    tierText: planTierText(sub.tier),
     active: sub.status === SubscriptionStatus.ACTIVE,
     currentPeriodEnd: tsToIso(sub.currentPeriodEnd),
     autoRenew: sub.autoRenew,
@@ -131,7 +116,6 @@ export async function getEntitlements(
     const maxListings = res.planLimits?.maxListings;
     return {
       tier: res.plan,
-      tierText: planTierText(res.plan),
       maxListings: maxListings
         ? {
             unlimited: maxListings.unlimited,
@@ -142,7 +126,6 @@ export async function getEntitlements(
   } catch {
     return {
       tier: PlanTier.UNSPECIFIED,
-      tierText: planTierText(PlanTier.UNSPECIFIED),
       maxListings: null,
     };
   }
