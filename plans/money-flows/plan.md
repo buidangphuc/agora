@@ -519,6 +519,11 @@ Settled by the owner on 2026-12-31 for M3:
 - After a full return, only an order that the invitee completes after the return window of the first one earns the referral reward.
 - A goodwill refund has no time limit. The wallet of the seller can go below 0.
 
+Settled by the owner on 2026-12-31 for M4:
+
+- A seller whose parcel Agora lost gets back what the undo cost him. For an order paid online that includes the shipping fee until logistics wave 3 credits the fee elsewhere; then he ends at G - S - C (D4).
+- When Agora paid a goodwill refund and the buyer later returns all goods without the shipping fee, the seller keeps the compensation. It is taken back only when the whole order is undone.
+
 D1, D3, D4 and D9 were shown to the owner in short form in the logistics session on 2026-12-31 ("theo bên họ hết"). Later that day the owner said to build. D2 and D3 touch people outside: legal should confirm D2, and D3 needs a line in the terms for sellers before a launch.
 
 ## 14. Left out
