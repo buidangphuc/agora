@@ -54,7 +54,7 @@ const FAILED: Record<Failure, string> = {
   cancel_instead: "Đơn chưa gửi và sẽ không còn gì. Hãy hủy đơn.",
   not_refundable: "Người mua chưa trả tiền cho đơn này, hoặc đơn đã hủy.",
   id_taken:
-    "Yêu cầu này đã được ghi nhận với số tiền khác. Hãy đóng biểu mẫu và kiểm tra lại.",
+    "Yêu cầu này đã được ghi nhận với số tiền hoặc người chịu khác. Hãy đóng biểu mẫu và kiểm tra lại.",
   refused: "Đơn hàng không còn hoàn được khoản này. Hãy kiểm tra lại đơn.",
   invalid: INVALID,
   not_found: "Không tìm thấy đơn hàng này.",
