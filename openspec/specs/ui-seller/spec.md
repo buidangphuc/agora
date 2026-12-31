@@ -110,7 +110,7 @@ client islands on the lists; the tables and the pagination are server-rendered.
 
 #### Scenario: Order status tab is a link and survives reload
 
-- **WHEN** the seller selects the "Đang giao" tab on `/seller/orders` and reloads the page
+- **WHEN** the seller selects the "Đang giao hàng" tab on `/seller/orders` and reloads the page
 - **THEN** the URL still contains `status=` for that tab, the same tab is selected, and only shipped orders
   are listed
 - **VERIFIED BY**: `apps/seller/src/app/seller/orders/(list)/orders.test.tsx` `Changing tab or search resets the position: tab links carry neither cursor nor page`

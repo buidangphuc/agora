@@ -7,17 +7,18 @@ Defines how the seller app pages, searches and counts orders and listings throug
 
 ### Requirement: Seller orders page is fetched one page at a time
 
-`/seller/orders` SHALL fetch only the displayed page through `OrderService.ListSellerOrders` with `page_size` 20, `statuses` taken from the status tab and `query` taken from the URL `q`, and SHALL render the tab badges from `status_counts` of that same response. The page SHALL NOT call `ListSellerOrders` without `page`. Tab "Chờ xử lý" SHALL map to PENDING and PAID, "Đang giao" to SHIPPED, "Hoàn thành" to COMPLETED and "Tất cả" to no status filter. The page SHALL be reachable only by a principal holding the `listing.write` scope.
+`/seller/orders` SHALL fetch only the displayed page through `OrderService.ListSellerOrders` with `page_size` 20, `statuses` taken from the status tab and `query` taken from the URL `q`, and SHALL render the tab badges from `status_counts` of that same response. The page SHALL NOT call `ListSellerOrders` without `page`. Tab "Chờ xử lý" SHALL map to PENDING and PAID, "Đang giao hàng" to SHIPPED, "Đã hoàn thành" to COMPLETED and "Tất cả" to no status filter. The page SHALL be reachable only by a principal holding the `listing.write` scope.
 
 #### Scenario: First page of a large shop
 
 - **WHEN** a seller with 5,000 orders opens `/seller/orders`
 - **THEN** the table shows 20 rows, the "Tất cả" badge shows 5000, and the seller app issued exactly one `ListSellerOrders` call with `page_size` 20
+- **VERIFIED BY**: `apps/seller/src/app/seller/orders/(list)/orders.test.tsx` `First page of a large shop: one listSellerOrdersPage call, no full-list call, ALL badge from status_counts`
 
 #### Scenario: Status tab filters on the server
 
 - **WHEN** the seller opens `/seller/orders?status=shipped`
-- **THEN** every row has status "Đang giao hàng" and the "Đang giao" badge equals the number of SHIPPED orders of the seller
+- **THEN** every row has status "Đang giao hàng" and the "Đang giao hàng" badge equals the number of SHIPPED orders of the seller
 - **VERIFIED BY**: `apps/seller/src/app/seller/orders/(list)/orders.test.tsx` `Status tab filters on the server: the tab maps to statuses and the badge equals the SHIPPED count`, `contexts/ordering/order/internal/store/seller_orders_paged_test.go` `TestListSellerOrdersStatuses_OneStatusTab`
 
 #### Scenario: Badges stay stable while searching
@@ -30,11 +31,13 @@ Defines how the seller app pages, searches and counts orders and listings throug
 
 - **WHEN** the seller clicks "Trang sau" on page 1 of 45 orders
 - **THEN** the URL holds `cursor` and `page=2`, the table shows the remaining 20 orders after the first 20, and no order of page 1 appears again
+- **VERIFIED BY**: `apps/seller/src/app/seller/orders/(list)/orders.test.tsx` `Next page uses the returned cursor: Trang sau links to next_cursor with page=2`
 
 #### Scenario: Last page has no next link
 
 - **WHEN** the seller opens the last page of the list
 - **THEN** the "Trang sau" control is not rendered and the table shows between 1 and 20 rows
+- **VERIFIED BY**: `apps/seller/src/app/seller/orders/(list)/orders.test.tsx` `Last page has no next link: empty next_cursor hides Trang sau and shows 1 to 20 rows`
 
 #### Scenario: Query is trimmed to 100 characters
 
@@ -50,7 +53,7 @@ Defines how the seller app pages, searches and counts orders and listings throug
 
 #### Scenario: Changing tab or search resets the position
 
-- **WHEN** the seller is on page 3 and selects the "Hoàn thành" tab
+- **WHEN** the seller is on page 3 and selects the "Đã hoàn thành" tab
 - **THEN** the URL contains neither `cursor` nor `page` and the first page of completed orders is shown
 - **VERIFIED BY**: `apps/seller/src/app/seller/orders/(list)/orders.test.tsx` `Changing tab or search resets the position: tab links carry neither cursor nor page`
 

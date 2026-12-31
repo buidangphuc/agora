@@ -43,16 +43,17 @@ as "Marketing".
 
 The "Voucher của shop" tab SHALL list only the caller's shop-scope vouchers of every state, fetched through
 `VoucherService.ListMyShopVouchers` one cursor page (default 20) at a time, each row showing code, discount, used/quota
-and a state label derived from `active`, `starts_at` and `ends_at`.
+and a state label derived from `active`, `starts_at`, `ends_at`, `used` and `quota` as `typed-app-values` states.
 
 #### Scenario: Vouchers of every state are listed with used and quota
 - **WHEN** a seller who owns one active, one scheduled, one ended and one deactivated shop voucher opens the tab
-- **THEN** four rows are shown with the labels Đang chạy, Sắp diễn ra, Đã kết thúc and Đã tắt and each row shows `used/quota`
+- **THEN** four rows are shown with the labels Đang chạy, Chưa bắt đầu, Đã kết thúc and Đã ngừng and each row shows `used/quota`
 - **VERIFIED BY**: `apps/seller/src/lib/gateway/promotion.test.ts` `Vouchers of every state are listed with used and quota: labels active/scheduled/ended/deactivated`, `contexts/growth/promotion/internal/store/voucher_seller_test.go` `TestListMyShopVouchersStore_SellerSeesOwnVouchersOfEveryState`
 
 #### Scenario: Other sellers' vouchers are never shown
 - **WHEN** seller A opens the tab while seller B owns a shop voucher and a platform voucher exists
 - **THEN** no row for seller B's or the platform voucher is shown
+- **VERIFIED BY**: `apps/seller/src/lib/gateway/promotion.test.ts` `Other sellers' vouchers are never shown: only the caller-scoped RPC with paging and no seller id`
 
 #### Scenario: Empty list shows an empty state
 - **WHEN** a seller with no shop vouchers opens the tab
@@ -81,7 +82,7 @@ and SHALL show the new voucher in the list after success.
 
 #### Scenario: Valid voucher is created and listed
 - **WHEN** a seller submits code `GIAM10`, PERCENT 10, quota 100 and a window starting tomorrow
-- **THEN** `CreateVoucher` is called once with scope SHOP and no seller id, and a row `GIAM10` with label Sắp diễn ra appears in the list within 2 s
+- **THEN** `CreateVoucher` is called once with scope SHOP and no seller id, and a row `GIAM10` with label Chưa bắt đầu appears in the list within 2 s
 
 #### Scenario: Empty code is rejected before any call
 - **WHEN** a seller submits the form with an empty code
@@ -106,11 +107,11 @@ and SHALL show the new voucher in the list after success.
 ### Requirement: Seller deactivates own shop voucher
 
 Each non-deactivated row SHALL offer "Tắt voucher" that, after confirmation, calls `VoucherService.DeactivateMyShopVoucher`
-with only the voucher id and then shows the row as Đã tắt.
+with only the voucher id and then shows the row as Đã ngừng.
 
 #### Scenario: Deactivating an active voucher
 - **WHEN** a seller confirms "Tắt voucher" on an active voucher
-- **THEN** the row shows Đã tắt within 2 s and a buyer cannot apply that code at checkout preview
+- **THEN** the row shows Đã ngừng within 2 s and a buyer cannot apply that code at checkout preview
 - **VERIFIED BY**: `contexts/growth/promotion/internal/voucher/voucher_seller_test.go` `TestDeactivateMyShopVoucher_SellerDeactivatesTheirVoucher`, `contexts/growth/promotion/internal/store/voucher_admin_test.go` `TestPostgresVoucherDeactivate_V1`
 
 #### Scenario: Cancelling the confirmation changes nothing
@@ -120,7 +121,7 @@ with only the voucher id and then shows the row as Đã tắt.
 
 #### Scenario: Deactivating twice is accepted
 - **WHEN** a seller deactivates a voucher that is already deactivated, for example from a stale tab
-- **THEN** the row shows Đã tắt and no error is shown
+- **THEN** the row shows Đã ngừng and no error is shown
 - **VERIFIED BY**: `apps/seller/src/features/seller/actions.test.ts` `deactivating an already deactivated voucher is accepted`
 
 #### Scenario: Another seller's voucher id is denied
