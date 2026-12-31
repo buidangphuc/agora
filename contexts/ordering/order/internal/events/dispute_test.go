@@ -822,3 +822,25 @@ func TestAGoodwillRefundCannotEmptyARulingOnACashOrder(t *testing.T) {
 	_, err = e.returns.ReportCashPaid(ctx, "r-1")
 	assert.ErrorIs(t, err, store.ErrReturnStatusConflict)
 }
+
+func TestTwoRejectedClaimsOfTheSameGoodsAreReservedOnce(t *testing.T) {
+	e := newDEnv(t)
+	ctx := context.Background()
+	e.rig.createOrder(store.Order{ID: "o-1", BuyerID: "buyer-1", SellerID: "seller-1", TotalAmount: orderTotal, PaymentMethod: store.CodPaymentMethod})
+	_, err := e.rig.orders.UpdateOrderStatusFrom(ctx, "o-1", store.OrderStatusShipped, []store.OrderStatus{store.OrderStatusPending}, "TRK-1")
+	require.NoError(t, err)
+	_, err = e.rig.orders.UpdateOrderStatusFrom(ctx, "o-1", store.OrderStatusCompleted, []store.OrderStatus{store.OrderStatusShipped}, "")
+	require.NoError(t, err)
+	e.ret("r-1", "o-1", 600000, store.ReturnStatusRejected)
+	e.ret("r-2", "o-1", 600000, store.ReturnStatusRejected)
+	refund := func(id string, goods int64) error {
+		_, err := e.returns.RefundGoodwill(ctx, "o-1", orderv1.UndoActor_UNDO_ACTOR_SELLER,
+			store.Goodwill{RefundID: id, Goods: goods, Note: "late"}, time.Now())
+		return err
+	}
+
+	var left *store.GoodwillLeft
+	require.ErrorAs(t, refund("g-over", orderTotal-600000+1), &left)
+	assert.Equal(t, int64(orderTotal-600000), left.Goods)
+	require.NoError(t, refund("g-rest", orderTotal-600000))
+}

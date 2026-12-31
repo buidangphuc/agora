@@ -413,3 +413,27 @@ func TestAnOrderCarriesTheSumOfItsGoodwillRefunds(t *testing.T) {
 		t.Fatalf("goodwill refunds = %d, %v", got.DirectRefundedAmount, err)
 	}
 }
+
+func TestAClaimAskedAgainAfterARejectionIsReservedOnce(t *testing.T) {
+	r := newUndoRig(t)
+	plain := func(o *store.Order) {
+		o.TotalAmount, o.XuAmount, o.ShippingFee, o.DiscountAmount, o.PlatformDiscountAmount = 500000, 0, 0, 0, 0
+	}
+	twice := r.codCompleted(plain)
+	r.rejected(twice, 300000)
+	r.rejected(twice, 300000)
+	_, err := r.goodwill(twice.ID, uid("k"), 200001, 0)
+	wantLeft(t, err, 200000, 0)
+	r.mustGoodwill(twice.ID, uid("k"), 200000, 0)
+
+	open := r.codCompleted(plain)
+	r.rejected(open, 300000)
+	if _, err := requestOnShipped(t.Context(), r.pool, r.returns, store.OrderReturn{
+		OrderID: open.ID, BuyerID: open.BuyerID, SellerID: open.SellerID, Reason: "again", RefundAmount: 300000,
+	}, 0); err != nil {
+		t.Fatal(err)
+	}
+	_, err = r.goodwill(open.ID, uid("k"), 200001, 0)
+	wantLeft(t, err, 200000, 0)
+	r.mustGoodwill(open.ID, uid("k"), 200000, 0)
+}
