@@ -15385,7 +15385,7 @@ features:
       login: guest
     acceptance:
       - "When A reader looks up the messages of a parcel, its event and its tracking"
-      - "Then none has a name, phone or street, and tracking has neither note nor actor"
+      - "Then a name, phone or street is not in them, and tracking does not have the note or the actor"
     tags: [logistics-contract, unit]
     status: not-testable
     tests:
@@ -15445,6 +15445,24 @@ features:
     tests:
       unit:
         - "packages/go/pkg/auditx/catalogue_test.go::TestTheCatalogueIsTheSharedList"
+    notes: "logistics-contract: no user journey; verified by the named test."
+
+  - id: contracts.logistics-contract-an-unknown-audit-name-is-not-accepted
+    title: "Logistics contract: An unknown audit name is not accepted"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [contracts]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a name that the audit catalogue does not hold is looked up"
+      - "Then it is not known as an action or a target type"
+    tags: [logistics-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/auditx/catalogue_test.go::TestAnUnknownNameIsNotInTheCatalogue"
     notes: "logistics-contract: no user journey; verified by the named test."
 
   - id: contracts.remaining-rights-contract-and-constants-agree

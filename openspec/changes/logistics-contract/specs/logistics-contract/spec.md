@@ -16,7 +16,7 @@ The contract SHALL define the calls, enums and event of a parcel, and the fields
 
 #### Scenario: Logistics contract: A parcel carries no personal text
 - **WHEN** a reader looks up the messages of a parcel, its event and its tracking
-- **THEN** none has a name, phone or street, and tracking has neither note nor actor
+- **THEN** a name, phone or street is not in them, and tracking does not have the note or the actor
 - **VERIFIED BY**: `contracts/logistics_contract_test.go` `TestParcelAndItsEventsCarryNoPersonalText`
 
 #### Scenario: Logistics contract: The order carries what a parcel needs
@@ -37,6 +37,11 @@ The staff and audit catalogues SHALL name the permissions of parcels and the mov
 - **WHEN** the audit catalogue of Go is compared with the shared list
 - **THEN** both hold the action `parcel.move` and the target type `parcel`
 - **VERIFIED BY**: `packages/go/pkg/auditx/catalogue_test.go` `TestTheCatalogueIsTheSharedList`
+
+#### Scenario: Logistics contract: An unknown audit name is not accepted
+- **WHEN** a name that the audit catalogue does not hold is looked up
+- **THEN** it is not known as an action or a target type
+- **VERIFIED BY**: `packages/go/pkg/auditx/catalogue_test.go` `TestAnUnknownNameIsNotInTheCatalogue`
 
 ### Requirement: Delivery reasons belong to the system
 
