@@ -14,6 +14,7 @@ var staffOrderProcedures = map[string]string{
 	"platform.order.v1.OrderService/ListSellerCodFlags":   staffperm.CodFlagView,
 	"platform.order.v1.OrderService/ResolveSellerCodFlag": staffperm.CodFlagDecide,
 	"platform.order.v1.OrderService/CloseCashClaim":       staffperm.ReturnDecide,
+	"platform.order.v1.OrderService/GetDeliveryDetails":   staffperm.ShipmentView,
 }
 
 func TestOrderProceduresNeedTheirPermission(t *testing.T) {
@@ -21,6 +22,7 @@ func TestOrderProceduresNeedTheirPermission(t *testing.T) {
 	members := []string{
 		staffperm.OrderView, staffperm.OrderEdit, staffperm.OrderForceCancel, staffperm.ReturnView,
 		staffperm.ReturnDecide, staffperm.CodFlagView, staffperm.CodFlagDecide,
+		staffperm.ShipmentView, staffperm.ShipmentEdit,
 	}
 	for method, permission := range staffOrderProcedures {
 		for _, held := range members {

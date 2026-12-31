@@ -34,6 +34,7 @@
   {"domain": "order", "reason": "FLASH_BUYER_LIMIT", "code": "FailedPrecondition", "audience": ["buyer"]},
   {"domain": "order", "reason": "LISTING_NOT_FOUND", "code": "NotFound", "audience": ["buyer"]},
   {"domain": "order", "reason": "NOTHING_TO_RETURN", "code": "FailedPrecondition", "audience": ["buyer"]},
+  {"domain": "order", "reason": "ORDER_NOT_HANDED_OVER", "code": "FailedPrecondition", "audience": ["none"]},
   {"domain": "order", "reason": "ORDER_NOT_RETURNABLE", "code": "FailedPrecondition", "audience": ["buyer"]},
   {"domain": "order", "reason": "ORDER_STATUS_NOT_ALLOWED", "code": "FailedPrecondition", "audience": ["buyer", "seller"]},
   {"domain": "order", "reason": "OUT_OF_STOCK", "code": "ResourceExhausted", "audience": ["buyer"]},
