@@ -71,6 +71,7 @@ export function ReturnRequestModal({
   onClose,
   orderId,
   orderTotal,
+  limit = orderTotal,
   money = orderTotal,
   xu = 0,
   onCreated,
@@ -80,6 +81,7 @@ export function ReturnRequestModal({
   orderId: string;
   /** The order value, money and xu. */
   orderTotal: number;
+  limit?: number;
   money?: number;
   xu?: number;
   onCreated: (ret: ViewOrderReturn) => void;
@@ -87,7 +89,7 @@ export function ReturnRequestModal({
   const toast = useToast();
   const [reasonKey, setReasonKey] = useState("");
   const [detail, setDetail] = useState("");
-  const [amount, setAmount] = useState(String(orderTotal));
+  const [amount, setAmount] = useState(String(limit));
   const [errors, setErrors] = useState<Errors>({});
   const { isRunning: pending, run } = useAsyncAction();
 
@@ -100,7 +102,7 @@ export function ReturnRequestModal({
   function submit() {
     if (pending) return;
     const value = Number(amount);
-    const found = validateReturnForm(reasonKey, detail, value, orderTotal);
+    const found = validateReturnForm(reasonKey, detail, value, limit);
     setErrors(found);
     if (Object.keys(found).length > 0) return;
 
@@ -181,12 +183,12 @@ export function ReturnRequestModal({
           helperText={
             errors.amount
               ? undefined
-              : `Tối đa ${orderTotal.toLocaleString("vi-VN")}₫`
+              : `Tối đa ${limit.toLocaleString("vi-VN")}₫`
           }
           data-testid="return-amount"
           type="number"
           min={0}
-          max={orderTotal}
+          max={limit}
           value={amount}
           disabled={pending}
           onChange={(e) => setAmount(e.target.value)}

@@ -18,6 +18,7 @@ import { OrderStatusBadge } from "./OrderStatusBadge";
 import { ReturnCash } from "./ReturnCash";
 import { ReturnRequestModal } from "./ReturnRequestModal";
 import { useReturnState } from "./ReturnState";
+import { returnLimit } from "./domain/returnLimit";
 
 const MISSING_MONEY = {
   title: "Chưa nhận được tiền",
@@ -66,6 +67,8 @@ export function ReturnRequestSection({
   const [open, setOpen] = useState(false);
   const [disputes, setDisputes] = useState<ViewDispute[]>(initialDisputes);
   const [escalating, setEscalating] = useState<ViewOrderReturn | null>(null);
+
+  const limit = returnLimit(orderTotal, returns);
 
   const canEscalateReturn = (ret: ViewOrderReturn) =>
     ret.canEscalate &&
@@ -151,11 +154,22 @@ export function ReturnRequestSection({
         />
       )}
 
+      {canRequest && returns.length > 0 && limit > 0 && (
+        <Button
+          variant="outline"
+          fullWidth="mobile"
+          onClick={() => setOpen(true)}
+        >
+          Yêu cầu trả hàng
+        </Button>
+      )}
+
       <ReturnRequestModal
         isOpen={open}
         onClose={() => setOpen(false)}
         orderId={orderId}
         orderTotal={orderTotal}
+        limit={limit}
         money={money}
         xu={xu}
         onCreated={addReturn}
