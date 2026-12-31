@@ -15,7 +15,7 @@ func TestARedeliveredCreditBooksNothingForRefundsThatWaitedForEachOther(t *testi
 	postgresOnly(t, func(t *testing.T, s stores, pool *pgxpool.Pool) {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
-		terms := withBreakdown(20, 1, 500)
+		terms := withBreakdown(40, 2, 500)
 		payment, _ := settle(t, s, "o", "seller", 10, terms)
 
 		taped, tape := tapedLedger(t, pool)
