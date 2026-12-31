@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import { type ReactElement, Suspense } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const getParcel = vi.fn();
@@ -30,8 +30,19 @@ afterEach(() => vi.clearAllMocks());
 
 const open = () =>
   ParcelPage({ params: Promise.resolve({ code: "CC1" }) }) as Promise<
-    ReactElement<{ parcel?: { code: string }; delivery?: unknown }>
+    ReactElement<{ parcel?: { code: string }; delivery?: Boundary }>
   >;
+
+type Block = ReactElement<
+  Record<string, unknown>,
+  (props: unknown) => Promise<ReactElement<{ delivery?: unknown }>>
+>;
+type Boundary = ReactElement<{ children: Block }>;
+
+const addressOf = async (view: Awaited<ReturnType<typeof open>>) => {
+  const block = view.props.delivery?.props.children;
+  return (await block?.type(block.props))?.props.delivery;
+};
 
 const parcel = {
   code: "CC1",
@@ -48,9 +59,9 @@ describe("parcel page", () => {
       items: [],
       erased: false,
     });
-    const view = await open();
+    const address = await addressOf(await open());
     expect(getDeliveryDetails).toHaveBeenCalledWith({ orderId: "order-1" });
-    expect(view.props.delivery).toMatchObject({ name: "Lan" });
+    expect(address).toMatchObject({ name: "Lan" });
   });
 
   it("keeps the parcel when the call fails", async () => {
@@ -58,7 +69,16 @@ describe("parcel page", () => {
     getDeliveryDetails.mockRejectedValue(new Error("audit down"));
     const view = await open();
     expect(view.props.parcel?.code).toBe("CC1");
-    expect(view.props.delivery).toBeUndefined();
+    expect(await addressOf(view)).toBeUndefined();
+  });
+
+  it("shows the parcel before the address arrives", async () => {
+    getParcel.mockResolvedValue({ parcel, events: [] });
+    getDeliveryDetails.mockReturnValue(new Promise(() => {}));
+    const view = await open();
+    expect(view.props.parcel?.code).toBe("CC1");
+    expect(view.props.delivery?.type).toBe(Suspense);
+    expect(view.props.delivery?.key).toBe("1");
   });
 
   it("asks for no address without a parcel", async () => {
