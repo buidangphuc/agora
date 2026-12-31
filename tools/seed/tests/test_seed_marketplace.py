@@ -74,6 +74,8 @@ class Handler(BaseHTTPRequestHandler):
         user = self.headers.get("Authorization", "").removeprefix("bearer token-")
         if method == "Login":
             member = next((m for m in self.server.staff if m["identifier"] == request["identifier"]), None)
+            if member is None and request["identifier"] == "shipping@agora.test":
+                return self.reply({"code": "unauthenticated"}, 401)
             if member is None:
                 return self.reply({"result": {"token": f"token-{request['identifier']}"}})
             if request["password"] != member["password"]:
