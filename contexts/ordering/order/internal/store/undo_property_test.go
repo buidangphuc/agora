@@ -1,0 +1,91 @@
+package store_test
+
+import (
+	"errors"
+	"testing"
+
+	"pgregory.net/rapid"
+
+	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
+)
+
+func TestAnySeriesOfUndosKeepsTheCaps(t *testing.T) {
+	r := newUndoRig(t)
+	rapid.Check(t, func(rt *rapid.T) {
+		ctx := t.Context()
+		amount := rapid.Int64Range(0, 100000)
+		paid := rapid.Bool().Draw(rt, "paid")
+		total, xu, fee, voucher := 1+amount.Draw(rt, "total"), amount.Draw(rt, "xu"), amount.Draw(rt, "fee"), amount.Draw(rt, "voucher")
+		o := r.order(paid, func(o *store.Order) {
+			o.TotalAmount, o.XuAmount, o.ShippingFee, o.DiscountAmount, o.PlatformDiscountAmount = total, xu, fee, voucher, voucher
+		})
+		value := total + xu
+		var open []string
+		for i := range rapid.IntRange(1, 10).Draw(rt, "steps") {
+			switch rapid.SampledFrom([]string{"claim", "claim", "reject", "decide", "decide", "direct", "cancel"}).Draw(rt, "step") {
+			case "claim":
+				ret, err := requestOnShipped(ctx, r.pool, r.returns, store.OrderReturn{
+					OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID, Reason: "r", RefundAmount: rapid.Int64Range(0, value).Draw(rt, "claim"),
+				}, 0)
+				switch {
+				case err == nil:
+					if _, err := r.returns.TransitionReturn(ctx, ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved); err != nil {
+						rt.Fatal(err)
+					}
+					open = append(open, ret.ID)
+				case errors.Is(err, store.ErrReturnExceedsRemainder), errors.Is(err, store.ErrNoReturnableRemainder), errors.Is(err, store.ErrOrderNotReturnable):
+				default:
+					rt.Fatal(err)
+				}
+			case "reject", "decide":
+				if len(open) == 0 {
+					continue
+				}
+				id := open[0]
+				open = open[1:]
+				var err error
+				if rapid.Bool().Draw(rt, "rejected") {
+					_, err = r.returns.TransitionReturn(ctx, id, store.ReturnStatusApproved, store.ReturnStatusRejected)
+				} else {
+					_, err = refundReturn(ctx, r.returns, id)
+				}
+				if err != nil {
+					rt.Fatal(err)
+				}
+			case "direct":
+				r.refundDirectly(o.ID, uid("k")+string(rune('a'+i)), 1+rapid.Int64Range(0, value).Draw(rt, "direct"))
+			case "cancel":
+				if err := r.cancel(o.ID); err != nil && !errors.Is(err, store.ErrStatusConflict) {
+					rt.Fatal(err)
+				}
+			}
+			if got := r.undone(o.ID); got > value {
+				rt.Fatalf("%d of %d are undone", got, value)
+			}
+		}
+		rows, err := r.pool.Query(ctx, `SELECT before_value, value, (SELECT COALESCE(SUM(value), 0) FROM order_undos p WHERE p.order_id = u.order_id AND p.seq < u.seq)
+			FROM order_undos u WHERE order_id = $1 ORDER BY seq`, o.ID)
+		if err != nil {
+			rt.Fatal(err)
+		}
+		defer rows.Close()
+		var direct int64
+		if err := r.pool.QueryRow(ctx, `SELECT direct_refunded_amount FROM orders WHERE id = $1`, o.ID).Scan(&direct); err != nil {
+			rt.Fatal(err)
+		}
+		var last int64
+		for rows.Next() {
+			var before, v, earlier int64
+			if err := rows.Scan(&before, &v, &earlier); err != nil {
+				rt.Fatal(err)
+			}
+			if before < earlier || before > earlier+direct || before < last || before+v > value {
+				rt.Fatalf("before %d, value %d after %d undone and %d direct", before, v, earlier, direct)
+			}
+			last = before + v
+		}
+		if err := rows.Err(); err != nil {
+			rt.Fatal(err)
+		}
+	})
+}

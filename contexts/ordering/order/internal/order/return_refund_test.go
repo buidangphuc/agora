@@ -150,7 +150,7 @@ func TestUpdateReturnStatus_RefundWritesOneFact(t *testing.T) {
 
 // A return on an order never paid online is decided like one paid online: the
 // cash is owed by the seller and no ReturnRefunded is written.
-func TestUpdateReturnStatus_CODRefundIsDecided(t *testing.T) {
+func TestARefundOfACashReturnWritesNoReturnRefunded(t *testing.T) {
 	ctx := context.Background()
 	e := newReturnEnv(t)
 	o := e.codOrder(t, 500000)

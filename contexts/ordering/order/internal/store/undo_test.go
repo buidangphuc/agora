@@ -1,0 +1,308 @@
+package store_test
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
+)
+
+type undoRig struct {
+	t       *testing.T
+	pool    *pgxpool.Pool
+	orders  *store.PostgresOrderRepository
+	returns *store.PostgresReturnRepository
+
+	mu      sync.Mutex
+	decided []store.DecidedUndo
+	fail    bool
+}
+
+func newUndoRig(t *testing.T) *undoRig {
+	t.Helper()
+	r := &undoRig{t: t, pool: pgPool(t)}
+	build := func(d store.DecidedUndo) (outbox.Row, error) {
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		if r.fail {
+			return outbox.Row{}, errors.New("boom")
+		}
+		r.decided = append(r.decided, d)
+		return undoRow("UndoDecided", d.Undo.ID, d.Order.ID), nil
+	}
+	ob := newOutbox(t, r.pool)
+	r.orders = store.NewPostgresOrderRepository(r.pool, ob, store.WithUndoOutbox(build),
+		store.WithCancelledOutbox(func(o store.Order) (outbox.Row, error) { return undoRow("OrderCancelled", o.ID, o.ID), nil }),
+		store.WithDirectRefundOutbox(func(f store.RecordedRefund) (outbox.Row, error) {
+			return undoRow("OrderRefundRecorded", f.Refund.RefundKey, f.Order.ID), nil
+		}))
+	r.returns = store.NewPostgresReturnRepository(r.pool, ob, store.WithReturnUndoOutbox(build),
+		store.WithReturnOutbox(func(f store.ReturnRefund) (outbox.Row, error) {
+			return undoRow("ReturnRefunded", f.Return.ID, f.Return.OrderID), nil
+		}),
+		store.WithCodShareReversedOutbox(func(ret store.OrderReturn, _ string) (outbox.Row, error) {
+			return undoRow("CodPlatformShareReversed", ret.ID, ret.OrderID), nil
+		}))
+	return r
+}
+
+func undoRow(kind, id, orderID string) outbox.Row {
+	return outbox.Row{EventID: kind + ":" + id, AggregateType: "Order", AggregateID: orderID, EventType: kind, Payload: []byte("x")}
+}
+
+// order places the worked order: 392000 dong, 37000 xu, 32000 shipping and a platform voucher of 50000.
+func (r *undoRig) order(paid bool, change ...func(*store.Order)) store.Order {
+	r.t.Helper()
+	in := store.Order{
+		BuyerID: uid("b"), SellerID: uid("s"), TotalAmount: 392000, XuAmount: 37000, ShippingFee: 32000,
+		DiscountAmount: 50000, PlatformDiscountAmount: 50000, Currency: "VND",
+		Items: []store.OrderItem{{ListingID: "l", Quantity: 1, UnitPrice: 447000}},
+	}
+	for _, c := range change {
+		c(&in)
+	}
+	o, err := r.orders.CreateOrder(r.t.Context(), in)
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	if paid {
+		if o, err = r.orders.UpdateOrderStatusFrom(r.t.Context(), o.ID, store.OrderStatusPaid, fromPending, ""); err != nil {
+			r.t.Fatal(err)
+		}
+	}
+	return o
+}
+
+func (r *undoRig) cancel(id string) error {
+	_, err := r.orders.UpdateOrderStatusFrom(r.t.Context(), id, store.OrderStatusCancelled, fromPendingPaid, "",
+		store.WithCancelReason(int32(orderv1.CancelReason_CANCEL_REASON_CHANGED_MIND)))
+	return err
+}
+
+func (r *undoRig) approved(o store.Order, amount int64) store.OrderReturn {
+	r.t.Helper()
+	ret, err := requestOnShipped(r.t.Context(), r.pool, r.returns, store.OrderReturn{
+		OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID, Reason: "broken", RefundAmount: amount,
+	}, 0)
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	if ret, err = r.returns.TransitionReturn(r.t.Context(), ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved); err != nil {
+		r.t.Fatal(err)
+	}
+	return ret
+}
+
+func (r *undoRig) decide(id string) store.Undo {
+	r.t.Helper()
+	ret, err := refundReturn(r.t.Context(), r.returns, id)
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	return *ret.Undo
+}
+
+func (r *undoRig) events(orderID string) []string {
+	r.t.Helper()
+	rows, err := r.pool.Query(r.t.Context(), `SELECT event_type FROM order_outbox_events WHERE aggregate_id = $1 ORDER BY ctid`, orderID)
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	got, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	return got
+}
+
+func (r *undoRig) wantEvents(orderID string, want ...string) {
+	r.t.Helper()
+	if got := r.events(orderID); !slices.Equal(got, want) {
+		r.t.Fatalf("events = %v, want %v", got, want)
+	}
+}
+
+func (r *undoRig) undone(orderID string) int64 {
+	r.t.Helper()
+	o, err := r.orders.GetOrder(r.t.Context(), orderID)
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	return o.UndoneGoods + o.UndoneShipping
+}
+
+func (r *undoRig) refundDirectly(orderID, key string, amount int64) {
+	r.t.Helper()
+	if _, err := r.orders.RecordDirectRefund(r.t.Context(), store.DirectRefund{OrderID: orderID, RefundKey: key, Amount: amount, RefundedAt: time.Now()}); err != nil {
+		r.t.Fatal(err)
+	}
+}
+
+func TestAPaidCancelWritesOneUndoBeforeTheOlderEvent(t *testing.T) {
+	r := newUndoRig(t)
+	o := r.order(true)
+	if err := r.cancel(o.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.cancel(o.ID); !errors.Is(err, store.ErrStatusConflict) {
+		t.Fatalf("a second cancel = %v", err)
+	}
+	if len(r.decided) != 1 {
+		t.Fatalf("%d undos", len(r.decided))
+	}
+	u := r.decided[0].Undo
+	if u.ID != "cancel:"+o.ID || u.Seq != 1 || u.Channel != orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER || u.Actor != orderv1.UndoActor_UNDO_ACTOR_BUYER ||
+		u.Goods != 397000 || u.Shipping != 32000 || u.Money != 392000 || u.Xu != 37000 || u.Voucher != 50000 {
+		t.Fatalf("undo = %+v", u)
+	}
+	if n := countRows(t, r.pool, `SELECT count(*) FROM order_undos WHERE order_id = $1 AND id = $2`, o.ID, u.ID); n != 1 {
+		t.Fatalf("%d rows", n)
+	}
+	r.wantEvents(o.ID, "UndoDecided", "OrderCancelled")
+}
+
+func TestAnUnpaidCancelRecordsWhatWasNeverCollected(t *testing.T) {
+	r := newUndoRig(t)
+	cod := func(o *store.Order) { o.PaymentMethod = store.CodPaymentMethod }
+	vouchers := func(o *store.Order) {
+		o.TotalAmount, o.XuAmount, o.ShippingFee, o.DiscountAmount, o.PlatformDiscountAmount = 0, 0, 30000, 130000, 130000
+	}
+	for _, o := range []store.Order{r.order(false), r.order(false, cod), r.order(false, vouchers)} {
+		if err := r.cancel(o.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for i, d := range r.decided {
+		u := d.Undo
+		want, value, voucher := orderv1.UndoMoneyState_UNDO_MONEY_STATE_NOT_COLLECTED, int64(429000), int64(50000)
+		if i == 2 {
+			want, value, voucher = orderv1.UndoMoneyState_UNDO_MONEY_STATE_NOTHING_TO_SEND, 0, 130000
+		}
+		if u.Channel != orderv1.UndoChannel_UNDO_CHANNEL_NONE || u.MoneyState != want || u.Value != value || u.Voucher != voucher {
+			t.Errorf("undo %d = %+v", i, u)
+		}
+	}
+}
+
+func TestAReturnByAmountTakesGoodsFirst(t *testing.T) {
+	r := newUndoRig(t)
+	o := r.order(true)
+	first := r.decide(r.approved(o, 82396).ID)
+	second := r.decide(r.approved(o, 429000-82396).ID)
+	if first.Goods != 82396 || first.Shipping != 0 || first.AllGoodsUndone || first.Seq != 1 ||
+		second.Goods != 314604 || second.Shipping != 32000 || !second.AllGoodsUndone || second.Seq != 2 {
+		t.Fatalf("undos = %+v and %+v", first, second)
+	}
+	r.wantEvents(o.ID, "UndoDecided", "ReturnRefunded", "UndoDecided", "ReturnRefunded")
+}
+
+func TestACashReturnIsTheSameProcess(t *testing.T) {
+	r := newUndoRig(t)
+	o := r.order(false)
+	u := r.decide(r.approved(o, 82396).ID)
+	if u.Channel != orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH || u.MoneyState != orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES ||
+		u.Goods != 82396 || u.Xu != 7106 || u.Voucher != 10377 {
+		t.Fatalf("undo = %+v", u)
+	}
+	r.wantEvents(o.ID, "UndoDecided", "CodPlatformShareReversed")
+}
+
+func TestAFailedUndoRollsTheDecisionBack(t *testing.T) {
+	r := newUndoRig(t)
+	cancelled, returned := r.order(true), r.order(true)
+	ret := r.approved(returned, 82396)
+	r.fail = true
+	if err := r.cancel(cancelled.ID); err == nil {
+		t.Fatal("the cancel succeeded")
+	}
+	if _, err := refundReturn(t.Context(), r.returns, ret.ID); err == nil {
+		t.Fatal("the decision succeeded")
+	}
+	o, err := r.orders.GetOrder(t.Context(), cancelled.ID)
+	if err != nil || o.Status != store.OrderStatusPaid || r.undone(o.ID) != 0 || r.undone(returned.ID) != 0 {
+		t.Fatalf("order = %+v, %v", o, err)
+	}
+	got, err := r.returns.GetReturn(t.Context(), ret.ID)
+	if err != nil || got.Status != store.ReturnStatusApproved || got.Undo != nil {
+		t.Fatalf("return = %+v, %v", got, err)
+	}
+	if n := countRows(t, r.pool, `SELECT count(*) FROM order_outbox_events`); n != 0 {
+		t.Fatalf("%d events", n)
+	}
+}
+
+func TestDecisionsAtOnceWriteOneUndo(t *testing.T) {
+	r := newUndoRig(t)
+	o := r.order(true)
+	ret := r.approved(o, 82396)
+	decisions := []func(context.Context) error{
+		func(ctx context.Context) error {
+			_, err := r.returns.RefundReturn(ctx, ret.ID, orderv1.UndoActor_UNDO_ACTOR_SELLER)
+			return err
+		},
+		func(ctx context.Context) error {
+			_, err := r.returns.RefundReturn(ctx, ret.ID, orderv1.UndoActor_UNDO_ACTOR_SYSTEM)
+			return err
+		},
+		func(ctx context.Context) error { _, _, err := r.returns.RuleReturn(ctx, ret.ID); return err },
+	}
+	var wg sync.WaitGroup
+	start := make(chan struct{})
+	for i := range 8 {
+		wg.Go(func() {
+			<-start
+			if err := decisions[i%3](t.Context()); err != nil && !errors.Is(err, store.ErrReturnStatusConflict) {
+				t.Error(err)
+			}
+		})
+	}
+	close(start)
+	wg.Wait()
+	if n := countRows(t, r.pool, `SELECT count(*) FROM order_undos WHERE order_id = $1`, o.ID); n != 1 || len(r.decided) != 1 {
+		t.Fatalf("%d undos and %d events", n, len(r.decided))
+	}
+}
+
+func TestADirectRefundCountsAsUndone(t *testing.T) {
+	r := newUndoRig(t)
+	o := r.order(true)
+	r.refundDirectly(o.ID, "rpc:a", 100000)
+	u := r.decide(r.approved(o, 82396).ID)
+	r.refundDirectly(o.ID, "rpc:a", 100000)
+	if got := r.undone(o.ID); got != 182396 || u.Before != 100000 || u.Xu != 7107 || u.Money != 75289 {
+		t.Fatalf("%d undone, undo = %+v", got, u)
+	}
+}
+
+func TestADirectRefundAboveWhatIsLeftIsCut(t *testing.T) {
+	r := newUndoRig(t)
+	o := r.order(true)
+	r.decide(r.approved(o, 300000).ID)
+	r.refundDirectly(o.ID, "rpc:a", 200000)
+	got, err := r.orders.GetOrder(t.Context(), o.ID)
+	if err != nil || r.undone(o.ID) != 429000 || got.DirectRefundedAmount != 200000 {
+		t.Fatalf("order = %+v, %v", got, err)
+	}
+}
+
+func TestAClaimGivesWhatADirectRefundLeft(t *testing.T) {
+	r := newUndoRig(t)
+	o := r.order(true, func(o *store.Order) {
+		o.TotalAmount, o.XuAmount, o.ShippingFee, o.DiscountAmount, o.PlatformDiscountAmount = 500000, 0, 0, 0, 0
+	})
+	ret := r.approved(o, 300000)
+	r.refundDirectly(o.ID, "rpc:a", 400000)
+	u := r.decide(ret.ID)
+	if u.Value != 100000 || r.decided[0].AskedValue != 300000 {
+		t.Fatalf("undo = %+v, asked %d", u, r.decided[0].AskedValue)
+	}
+}

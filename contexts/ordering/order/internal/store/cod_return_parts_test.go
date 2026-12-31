@@ -3,6 +3,7 @@ package store_test
 import (
 	"context"
 	"errors"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	"sync"
 	"testing"
 
@@ -100,7 +101,39 @@ func TestAnySplitOfReturnsClosesEveryPart(t *testing.T) {
 	})
 }
 
-func TestARejectAgainstTheDecisionHasOneWinner(t *testing.T) {
+func TestThreeWaysAtOnceDecideAReturnOnce(t *testing.T) {
+	r := newPartsRig(t)
+	for range 20 {
+		id := r.approved(r.codOrder(60000, 40000, 10000), 50000)
+		var wg sync.WaitGroup
+		start := make(chan struct{})
+		for _, actor := range []orderv1.UndoActor{orderv1.UndoActor_UNDO_ACTOR_SELLER, orderv1.UndoActor_UNDO_ACTOR_SYSTEM, orderv1.UndoActor_UNDO_ACTOR_DISPUTE} {
+			wg.Go(func() {
+				<-start
+				var err error
+				if actor == orderv1.UndoActor_UNDO_ACTOR_DISPUTE {
+					_, _, err = r.returns.RuleReturn(context.Background(), id)
+				} else {
+					_, err = r.returns.RefundReturn(context.Background(), id, actor)
+				}
+				if err != nil && !errors.Is(err, store.ErrReturnStatusConflict) {
+					t.Error(err)
+				}
+			})
+		}
+		close(start)
+		wg.Wait()
+		got := r.stored(id)
+		if got.Status != store.ReturnStatusRefundDecided || got.Undo == nil || got.Undo.Money != 30000 || got.Undo.Xu != 20000 || got.Undo.Voucher != 5000 {
+			t.Fatalf("return = %+v, want 30000 cash, 20000 xu and 5000 voucher", got.Undo)
+		}
+		if n := r.reversals(id); n != 1 {
+			t.Fatalf("%d reversal events, want 1", n)
+		}
+	}
+}
+
+func TestARejectAgainstTheSweepHasOneWinner(t *testing.T) {
 	r := newPartsRig(t)
 	for range 20 {
 		id := r.approved(r.codOrder(60000, 40000, 0), 50000)

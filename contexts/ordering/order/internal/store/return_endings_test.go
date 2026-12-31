@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
 const (
@@ -202,5 +203,29 @@ func TestLostEndingsNeedNoSecondConnection(t *testing.T) {
 	}
 	if n := r.refundRows(ret.ID); wins != 1 || n != 1 {
 		t.Fatalf("wins = %d, refund rows = %d, want 1 and 1", wins, n)
+	}
+}
+
+func TestTheWayOfPayingDecidesTheChannel(t *testing.T) {
+	for name, tc := range map[string]struct {
+		paid    bool
+		channel orderv1.UndoChannel
+		facts   int
+	}{
+		"cash on delivery": {false, orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH, 0},
+		"paid online":      {true, orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER, 1},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := newEndingRig(t)
+			ret := r.pending(r.order(tc.paid), 200000)
+			r.move(ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved)
+			if _, err := r.returns.TransitionReturn(t.Context(), ret.ID, store.ReturnStatusApproved, store.ReturnStatusRefundDecided); !errors.Is(err, store.ErrReturnStatusConflict) {
+				t.Fatalf("a refund through TransitionReturn = %v, want ErrReturnStatusConflict", err)
+			}
+			got := r.move(ret.ID, store.ReturnStatusApproved, store.ReturnStatusRefundDecided)
+			if got.Undo == nil || got.Undo.Channel != tc.channel || r.refundRows(ret.ID) != tc.facts {
+				t.Fatalf("undo = %+v with %d refund rows, want %v with %d", got.Undo, r.refundRows(ret.ID), tc.channel, tc.facts)
+			}
+		})
 	}
 }

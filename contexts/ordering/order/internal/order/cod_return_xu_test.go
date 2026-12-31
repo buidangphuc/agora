@@ -37,12 +37,15 @@ func (r *xuRig) stored(t *testing.T, returnID string) store.OrderReturn {
 	return ret
 }
 
-func TestTheSweepDecidesCashReturnsAndSendsTheirXu(t *testing.T) {
+func TestTheSweepDecidesOnlyReturnsPastTheirDeadline(t *testing.T) {
 	r := newXuRig(t)
 	shipped := []store.OrderStatus{store.OrderStatusShipped}
 	waiting := r.codReturn(t, store.Order{XuAmount: 5000}, 4000, shipped...)
 	voucher := r.codReturn(t, store.Order{PlatformDiscountAmount: 1000}, 5000, shipped...)
 
+	if n, err := r.svc.AutoRefundReturns(context.Background(), time.Now().Add(71*time.Hour)); err != nil || n != 0 {
+		t.Fatalf("decided %d returns before the deadline, %v", n, err)
+	}
 	for i, want := range []int{2, 0} {
 		if n, err := r.svc.AutoRefundReturns(context.Background(), time.Now().Add(73*time.Hour)); err != nil || n != want {
 			t.Fatalf("sweep %d decided %d returns, %v, want %d", i+1, n, err, want)

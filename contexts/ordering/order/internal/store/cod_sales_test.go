@@ -271,7 +271,7 @@ func codSettle(r *salesRig, returnID string) {
 	}
 }
 
-func TestCodSales_SettledOutsideAfterCompletionIsReversed(t *testing.T) {
+func TestCodSales_DecidedAfterCompletionIsReversed(t *testing.T) {
 	r := newSalesRig(t)
 	r.seedSoldCount("L", 5)
 	o := codShippedOrder(r, line{"L", 2})
@@ -280,7 +280,7 @@ func TestCodSales_SettledOutsideAfterCompletionIsReversed(t *testing.T) {
 	r.wantSold("L", 5, 7, 5)
 }
 
-func TestCodSales_SettledOutsideBeforeCompletionIsNeverCounted(t *testing.T) {
+func TestCodSales_DecidedBeforeCompletionIsNeverCounted(t *testing.T) {
 	r := newSalesRig(t)
 	o := codShippedOrder(r, line{"L", 1}, line{"L", 1})
 	first, second := r.approvedReturn(o, 4), r.approvedReturn(o, 6)
@@ -293,7 +293,7 @@ func TestCodSales_SettledOutsideBeforeCompletionIsNeverCounted(t *testing.T) {
 	}
 }
 
-func TestCodSales_PartialSettlementKeepsTheCount(t *testing.T) {
+func TestCodSales_PartialRefundKeepsTheCount(t *testing.T) {
 	r := newSalesRig(t)
 	before := codShippedOrder(r, line{"L", 2})
 	codSettle(r, r.approvedReturn(before, 9))
@@ -308,7 +308,7 @@ func TestCodSales_PartialSettlementKeepsTheCount(t *testing.T) {
 	r.wantSold("M", 0, 2, 0)
 }
 
-func TestCodSales_SettlementRacingCompletionEndsAtZero(t *testing.T) {
+func TestCodSales_DecisionRacingCompletionEndsAtZero(t *testing.T) {
 	r := newSalesRig(t)
 	for i := range 15 {
 		listing := "L" + string(rune('a'+i))
