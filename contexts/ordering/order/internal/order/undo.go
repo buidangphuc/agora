@@ -8,7 +8,6 @@ import (
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
-// AskUndosAgain asks payment once more about up to one batch of undos that are due.
 func (s *OrderService) AskUndosAgain(ctx context.Context, now time.Time) (int, error) {
 	return s.orderRepo.AskUndosAgain(ctx, now, lifecycleBatch)
 }

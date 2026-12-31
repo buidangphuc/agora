@@ -17,7 +17,6 @@ const (
 	askAgainForTransfer = 24 * time.Hour
 )
 
-// UndoAnswer is what payment says about an undo.
 type UndoAnswer struct {
 	UndoID, OrderID                      string
 	Version                              int32
@@ -38,7 +37,6 @@ var transferMoneyStates = map[paymentv1.UndoTransferState]orderv1.UndoMoneyState
 	paymentv1.UndoTransferState_UNDO_TRANSFER_STATE_PAID_BY_HAND:    orderv1.UndoMoneyState_UNDO_MONEY_STATE_PAID_BY_HAND,
 }
 
-// MoneyStateAfter is the money state of an undo with channel and current once payment reports transfer.
 func MoneyStateAfter(channel orderv1.UndoChannel, current orderv1.UndoMoneyState, transfer paymentv1.UndoTransferState) orderv1.UndoMoneyState {
 	to, known := transferMoneyStates[transfer]
 	switch {
@@ -71,7 +69,6 @@ const applyUndoAnswerSQL = `UPDATE order_undos SET
 		updated_at = $11::timestamptz
 	WHERE id = $1 AND order_id = $2 AND answer_version < $3`
 
-// ApplyUndoAnswer keeps a when it is newer than the last one. false: it was not.
 func (r *PostgresOrderRepository) ApplyUndoAnswer(ctx context.Context, a UndoAnswer, now time.Time) (bool, error) {
 	provider := MoneyStateAfter(orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER, orderv1.UndoMoneyState_UNDO_MONEY_STATE_UNSPECIFIED, a.Transfer)
 	none := MoneyStateAfter(orderv1.UndoChannel_UNDO_CHANNEL_NONE, orderv1.UndoMoneyState_UNDO_MONEY_STATE_UNSPECIFIED, a.Transfer)

@@ -16,7 +16,6 @@ import (
 
 var ErrUndoNotRepeatable = errors.New("the undo has no stored event to send again")
 
-// UndoQuestion is one repeat of an undo to payment. Body is the marshalled UndoDecided of the first event.
 type UndoQuestion struct {
 	UndoID, OrderID string
 	Body            []byte
@@ -31,7 +30,6 @@ func WithUndoRepeatOutbox(b UndoRepeatOutboxBuilder) OrderRepoOption {
 	return func(c *orderRepoConfig) { c.undoRepeatOutbox = b }
 }
 
-// UndoState is what a retry needs to know about an undo.
 type UndoState struct {
 	ID, OrderID string
 	Booking     paymentv1.UndoBookingState
@@ -89,7 +87,6 @@ func (r *PostgresOrderRepository) askTx(ctx context.Context, tx pgx.Tx, u askedU
 	return nil
 }
 
-// AskUndosAgain sends at most limit undos that are due to payment once more. A failing one does not stop the others.
 func (r *PostgresOrderRepository) AskUndosAgain(ctx context.Context, now time.Time, limit int) (int, error) {
 	if r.undoRepeatOutbox == nil {
 		return 0, nil
@@ -154,7 +151,6 @@ func (r *PostgresOrderRepository) GetUndoState(ctx context.Context, undoID strin
 	return UndoState{ID: undoID, OrderID: u.question.OrderID, Booking: booking, Code: u.code, Repeatable: len(u.question.Body) > 0}, nil
 }
 
-// RetryUndo sends the stored event of an undo to payment once more. A refused undo waits for an answer again.
 func (r *PostgresOrderRepository) RetryUndo(ctx context.Context, undoID string, now time.Time) (paymentv1.UndoBookingState, error) {
 	const none = paymentv1.UndoBookingState_UNDO_BOOKING_STATE_UNSPECIFIED
 	tx, err := r.pool.Begin(ctx)

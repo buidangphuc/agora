@@ -59,7 +59,6 @@ type DecidedUndo struct {
 	ReturnReason                               orderv1.ReturnReason
 }
 
-// UndoOutboxBuilder returns the UndoDecided row and the marshalled message inside it.
 type UndoOutboxBuilder func(DecidedUndo) (outbox.Row, []byte, error)
 
 func WithUndoOutbox(b UndoOutboxBuilder) OrderRepoOption {

@@ -86,7 +86,6 @@ func (r *askRig) sweep(at time.Time) {
 	}
 }
 
-// asked returns, per order, the minutes after start at which it was asked about, and the money state of each question.
 func (r *askRig) asked(start time.Time) (map[string][]int, map[string][]orderv1.UndoMoneyState) {
 	r.t.Helper()
 	minutes, states := map[string][]int{}, map[string][]orderv1.UndoMoneyState{}
