@@ -105,7 +105,7 @@ rate applied.
 When a refund of a payment that was credited and charged a commission is applied, `payment` SHALL append, in the
 same database transaction as the refund's `REFUND_DEDUCTION`, one `COMMISSION_REVERSAL` ledger entry (positive, status
 `COMPLETED`, for the credited seller) referencing the refund key, of the amount `target - already_reversed`, where
-`target = round_half_up(commission x refunded / paid)`, `refunded` is the payment's cumulative refunded amount after
+`target = floor(commission x refunded / paid)`, `refunded` is the payment's cumulative refunded amount after
 this refund, `paid` is the payment amount, and `already_reversed` is the sum of the payment's earlier reversals. The
 computation SHALL use integer arithmetic only. The sum of reversals SHALL never exceed the commission and a full
 refund SHALL return exactly the commission. No entry SHALL be written when the amount is 0, when the payment has no
@@ -132,7 +132,7 @@ refund of the remainder keyed `cancel:<order_id>`) and a return refund SHALL bot
 
 - **WHEN** a payment of 310000 with a 14000 commission is refunded in 310 refunds of 1000
 - **THEN** the sum of `COMMISSION_REVERSAL` entries is exactly 14000 after the last refund
-- **AND** no prefix of the sequence has booked more than `round_half_up(14000 x refunded / 310000)`
+- **AND** no prefix of the sequence has booked more than `floor(14000 x refunded / 310000)`
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/commission_math_test.go` `TestRefundedPart_CumulativeNeverExceedsCommissionAndEndsExact`
 
 #### Scenario: A tiny refund whose share rounds to zero books no reversal
