@@ -2102,7 +2102,8 @@ features:
       - And "b1" requests the return "R1" of 300000
       - And the seller rejects the return "R1"
       - And the seller gives 400000 back as a goodwill refund
-      - And staff rule for the buyer on "R1" with 100000
+      - And "b1" opens a dispute on the rejected return "R1"
+      - And staff rule for the buyer, which gives the 100000 that are left
       - And the seller opens the returns tab of the order
       - When the page is reloaded until the return "R1" shows the refund state "Chỉ hoàn được 100.000₫"
       - Then the payment summary reads "500.000₫" refunded of "500.000₫"

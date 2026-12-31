@@ -44,6 +44,7 @@ function claimOf(ret: ViewOrderReturn) {
 export function ReturnRequestSection({
   orderId,
   orderTotal,
+  directRefunded,
   money = orderTotal,
   xu = 0,
   initialReturns,
@@ -54,6 +55,7 @@ export function ReturnRequestSection({
 }: {
   orderId: string;
   orderTotal: number;
+  directRefunded?: number;
   money?: number;
   xu?: number;
   initialReturns?: ViewOrderReturn[];
@@ -68,7 +70,7 @@ export function ReturnRequestSection({
   const [disputes, setDisputes] = useState<ViewDispute[]>(initialDisputes);
   const [escalating, setEscalating] = useState<ViewOrderReturn | null>(null);
 
-  const limit = returnLimit(orderTotal, returns);
+  const limit = returnLimit(orderTotal, returns, directRefunded);
 
   const canEscalateReturn = (ret: ViewOrderReturn) =>
     ret.canEscalate &&
@@ -145,7 +147,7 @@ export function ReturnRequestSection({
         <Empty
           description="Chưa có yêu cầu trả hàng"
           action={
-            canRequest ? (
+            canRequest && limit > 0 ? (
               <Button variant="outline" onClick={() => setOpen(true)}>
                 Yêu cầu trả hàng
               </Button>

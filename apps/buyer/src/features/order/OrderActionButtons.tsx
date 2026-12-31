@@ -86,6 +86,7 @@ export interface OrderActionsProps {
   orderId: string;
   /** The order value, money and xu: the limit of a return. */
   orderTotal: number;
+  directRefunded?: number;
   money?: number;
   xu?: number;
   /** Money comes back only for an order that was paid. */
@@ -104,6 +105,7 @@ export interface OrderActionsProps {
 export function OrderActions({
   orderId,
   orderTotal,
+  directRefunded,
   money = orderTotal,
   xu = 0,
   paid = false,
@@ -120,7 +122,7 @@ export function OrderActions({
   const [returns, addReturn] = useReturnState();
 
   const busy = reorder.pending || cancelling;
-  const limit = returnLimit(orderTotal, returns);
+  const limit = returnLimit(orderTotal, returns, directRefunded);
   const cancelBack = refundPartsText({ money: paid ? money : 0, xu });
 
   function closeCancel() {
@@ -153,7 +155,7 @@ export function OrderActions({
         Mua lại
       </Button>
 
-      {canReturn && (returns.length === 0 || limit > 0) && (
+      {canReturn && limit > 0 && (
         <Button
           variant="outline"
           size={primaryReorder ? "md" : "sm"}

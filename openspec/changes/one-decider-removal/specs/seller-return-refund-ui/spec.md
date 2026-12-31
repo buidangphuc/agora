@@ -26,7 +26,8 @@ returns and their actions. In that case each `REFUND_DECIDED` return of an order
 #### Scenario: A return refunded only in part says how much was refunded
 
 - **WHEN** the seller rejected a return of 300000 on a credited paid order of 500000, then gave 400000 back as a goodwill
-  refund, and staff then rule for the buyer with 100000
+  refund, the buyer then opens a dispute on the rejected return, and staff rule for the buyer, which gives the 100000
+  that are left
 - **THEN** after a reload within the settle window, the return reads `Chỉ hoàn được 100.000₫`
 - **AND** the payment summary reads 500.000₫ refunded of 500.000₫
 - **VERIFIED BY**: `apps/seller/src/features/seller/SellerReturns.test.tsx` `says how much was refunded when the applied amount is lower`; `contexts/payment/payment/internal/settlement/return_test.go` `TestReturnUndo_ClampsAfterADirectRefund`

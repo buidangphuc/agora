@@ -12156,8 +12156,8 @@ features:
     entry_route: "/account/orders/{id}"
     services: [buyer]
     acceptance:
-      - "When an order of 50000 inside its window has one goodwill refund row of 20000, and another has one of 50000"
-      - "Then the first offers \"Yêu cầu trả hàng\" for 30000 in the header and below the row, and the second offers nothing"
+      - "When orders of 50000 inside their window have 20000 or 50000 given back as goodwill refunds, on a cash order with a return row and on an order paid online without one"
+      - "Then after 20000 \"Yêu cầu trả hàng\" is offered for 30000 in the header and in the returns tab, and after 50000 nothing is offered"
     tags: [goodwill-refund]
     status: not-testable
     tests:
@@ -12165,6 +12165,11 @@ features:
         - "apps/buyer/src/features/order/OrderActionButtons.test.tsx::still offers a return for what a goodwill refund left"
         - "apps/buyer/src/features/order/OrderActionButtons.test.tsx::offers no return when a goodwill refund left nothing"
         - "apps/buyer/src/features/order/ReturnRequestSection.test.tsx::offers a return below goodwill refunds, limited to what is left"
+        - "apps/buyer/src/features/order/OrderActionButtons.test.tsx::limits an online order to what a goodwill refund left without a row"
+        - "apps/buyer/src/features/order/OrderActionButtons.test.tsx::offers no return on an online order given back in full"
+        - "apps/buyer/src/features/order/ReturnRequestSection.test.tsx::limits an online order to what a goodwill refund left without a row"
+        - "apps/buyer/src/features/order/ReturnRequestSection.test.tsx::offers no return on an online order given back in full"
+        - "apps/buyer/src/features/order/OrderDetailView.test.tsx::offers no return on a shipped order given back in full"
     notes: "goodwill-refund (order-lifecycle-ui): VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.olc-a-return-is-not-offered-on-a-paid-order
