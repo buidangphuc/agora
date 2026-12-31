@@ -39,7 +39,7 @@
   {"domain": "order", "reason": "PROMOTION_UNAVAILABLE", "code": "Unavailable", "audience": ["buyer"]},
   {"domain": "order", "reason": "REFUND_AMOUNT_INVALID", "code": "InvalidArgument", "audience": ["buyer"]},
   {"domain": "order", "reason": "RESERVATION_LOST", "code": "FailedPrecondition", "audience": ["buyer"]},
-  {"domain": "order", "reason": "RETURN_STATUS_NOT_ALLOWED", "code": "FailedPrecondition", "audience": ["seller"]},
+  {"domain": "order", "reason": "RETURN_STATUS_NOT_ALLOWED", "code": "FailedPrecondition", "audience": ["buyer", "seller"]},
   {"domain": "order", "reason": "RETURN_WINDOW_CLOSED", "code": "FailedPrecondition", "audience": ["buyer"]},
   {"domain": "order", "reason": "TRACKING_CODE_TAKEN", "code": "AlreadyExists", "audience": ["seller"]},
   {"domain": "order", "reason": "VOUCHER_COMBINATION_INVALID", "code": "InvalidArgument", "audience": ["buyer"]},

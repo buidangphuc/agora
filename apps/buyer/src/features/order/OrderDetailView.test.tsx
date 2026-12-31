@@ -3,6 +3,7 @@ import {
   CancelReason,
   OrderStatus,
   ReturnStatus,
+  UndoMoneyState,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { components } from "@fe-platform/tokens";
@@ -491,6 +492,7 @@ describe("OrderDetailView lifecycle", () => {
               xuPart: 0,
               voucherPart: 0,
               valuedAt: "",
+              moneyState: UndoMoneyState.UNSPECIFIED,
             },
           ]}
         >

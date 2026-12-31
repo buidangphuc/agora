@@ -1,3 +1,4 @@
+import { UndoMoneyState } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { render, screen, waitFor } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -266,6 +267,7 @@ describe("OrderActions return", () => {
         xuPart: 0,
         voucherPart: 0,
         valuedAt: "",
+        moneyState: UndoMoneyState.UNSPECIFIED,
       },
     });
     renderActions({ canReturn: true });
