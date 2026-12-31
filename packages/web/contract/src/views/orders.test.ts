@@ -19,6 +19,7 @@ import {
   getCashText,
   getReturnKindText,
   getReturnStatusText,
+  isCashState,
   mapOrder,
   mapReturn,
 } from "./orders";
@@ -316,6 +317,20 @@ describe("cash of a return", () => {
       CASH_DONE: "Đã xong",
       CASH_CLOSED: "Agora đã đóng",
     });
+  });
+
+  it("takes no state of a provider refund for cash", () => {
+    const cash = Object.values(UndoMoneyState).filter(
+      (state): state is UndoMoneyState =>
+        typeof state === "number" && isCashState(state),
+    );
+    expect(cash.map((state) => UndoMoneyState[state]).sort()).toEqual([
+      "CASH_CLOSED",
+      "CASH_DONE",
+      "SELLER_OWES",
+      "SELLER_OWES_RULED",
+      "SELLER_SAYS_PAID",
+    ]);
   });
 
   it("maps the cash state of a return", () => {
