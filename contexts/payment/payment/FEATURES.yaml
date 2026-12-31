@@ -7213,22 +7213,6 @@ features:
     status: automated
     covered_by: "payment/xu_settlement.feature::XUS-13 Orders paid with xu, money and both credit their sellers end to end"
 
-yment.xu-settlement.only-a-cancel-may-store-a-refund-of-0
-    title: "Only a cancel may store a refund of 0"
-    persona: seller
-    priority: P1
-    entry_route: "/seller/wallet"
-    services: [payment]
-    acceptance:
-      - "When a refund with a requested amount of 0 and another source than `ORDER_CANCEL` is inserted directly into the database"
-      - "Then the insert fails with a check violation"
-    tags: [xu-settlement]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/payment/payment/internal/store/zero_refund_pg_test.go::TestOnlyACancelMayStoreARefundOfZero"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: payment.xu-settlement.cancelling-a-free-paid-order-takes-the-whole-credit-back
     title: "Cancelling a free paid order takes the whole credit back"
     persona: seller

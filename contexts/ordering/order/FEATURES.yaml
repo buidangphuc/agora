@@ -304,24 +304,6 @@ features:
         - "contexts/ordering/order/internal/rpc/order_money_test.go::TestOnlyAServiceWithTheScopeReadsOrderMoney"
     notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
 
-e-decider-contract.a-refunded-return-names-its-undo
-    title: "One decider contract: A refunded return names its undo"
-    persona: guest
-    priority: P2
-    summary: "One decider contract: A refunded return names its undo (change one-decider-contract)"
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "When ListOrderMoney lists an online order with two decided returns"
-      - "Then each refunded return carries its return id and the undo id return:<return_id>"
-    tags: [one-decider-contract, unit]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/ordering/order/internal/store/order_money_test.go::TestARefundedReturnNamesItsUndo"
-        - "contexts/ordering/order/internal/rpc/order_money_test.go::TestARefundedReturnNamesItsUndoOnTheWire"
-    notes: "one-decider-contract: contract only, no user journey yet; VERIFIED BY the tests above."
-
   - id: one-decider-contract.the-golden-undos-match-what-the-order-writes
     title: "One decider contract: The golden undos match what the order writes"
     persona: guest
