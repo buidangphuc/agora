@@ -13,6 +13,7 @@ import (
 	"connectrpc.com/connect"
 	"golang.org/x/time/rate"
 
+	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	"github.com/buidangphuc/agora/packages/go/pkg/reqctx"
 )
 
@@ -217,7 +218,7 @@ func (e *Edge) authInterceptor(logger *slog.Logger) connect.Interceptor {
 func (e *Edge) logRequest(ctx context.Context, logger *slog.Logger, procedure string, start time.Time, err error, attempts *attemptCounter) {
 	p, ok := principalFrom(ctx)
 	if !ok {
-		p = resolvedPrincipal{id: "anonymous", ptype: "anonymous"}
+		p = resolvedPrincipal{id: anonymousID, ptype: auth.TypeAnonymous}
 	}
 	logPrincipal := p
 	handoff := strings.Contains(procedure, "HandoffCode")
@@ -225,11 +226,11 @@ func (e *Edge) logRequest(ctx context.Context, logger *slog.Logger, procedure st
 		logPrincipal.id = ""
 		ctx = reqctx.WithPrincipalID(ctx, "")
 	}
-	code := "ok"
+	code := codeOK
 	if err != nil {
 		code = connect.CodeOf(err).String()
 		rawID := ""
-		if !handoff && (p.ptype == "user" || p.ptype == "service") {
+		if !handoff && (p.ptype == auth.TypeUser || p.ptype == auth.TypeService) {
 			rawID = p.id
 		}
 		logUpstreamError(logger, procedure, requestIDFrom(ctx), rawID, err)
@@ -271,7 +272,7 @@ func (e *Edge) loggingInterceptor(logger *slog.Logger) connect.Interceptor {
 // limitKey keys a bucket by identity; anonymous callers share a bucket per
 // client IP (the ephemeral port is stripped so a caller can't dodge the limit).
 func limitKey(ctx context.Context, peer string) string {
-	if p, ok := principalFrom(ctx); ok && p.id != "anonymous" {
+	if p, ok := principalFrom(ctx); ok && p.id != anonymousID {
 		return "user:" + p.id
 	}
 	if c, ok := clientFrom(ctx); ok && c.ip != "" {

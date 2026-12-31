@@ -121,7 +121,7 @@ func (f *CartForwarder) AddBundleToCart(
 	ctx context.Context,
 	req *connect.Request[orderv1.AddBundleToCartRequest],
 ) (*connect.Response[orderv1.AddBundleToCartResponse], error) {
-	if p, ok := principalFrom(ctx); !ok || p.ptype == "anonymous" || p.id == "" {
+	if p, ok := principalFrom(ctx); !ok || p.unidentified() {
 		return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("authentication required"))
 	}
 	var out *orderv1.AddBundleToCartResponse

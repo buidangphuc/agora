@@ -21,7 +21,7 @@ func NewPrivacyForwarder(client identityv1.PrivacyServiceClient, edge *Edge) *Pr
 }
 
 func requireSignedIn(ctx context.Context) error {
-	if p, ok := principalFrom(ctx); !ok || p.ptype == "anonymous" || p.id == "" {
+	if p, ok := principalFrom(ctx); !ok || p.unidentified() {
 		return connect.NewError(connect.CodeUnauthenticated, errors.New("authentication required"))
 	}
 	return nil

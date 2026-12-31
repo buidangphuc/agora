@@ -42,7 +42,7 @@ func TestCockpitTrackingQualityIsWrittenFromTheTypedFields(t *testing.T) {
 func TestCockpitUnknownTrackingHealthNeverReadsOK(t *testing.T) {
 	for _, health := range []analyticsv1.TrackingHealth{analyticsv1.TrackingHealth_TRACKING_HEALTH_UNSPECIFIED, 99} {
 		got := typedQuality(t, &analyticsv1.GetTrackingQualityReportResponse{
-			Status: "OK",
+			Status: "OK", //nolint:staticcheck
 			Health: health,
 			Types:  []*analyticsv1.TrackingTypeQuality{{}, {TrackedType: 999}},
 		})

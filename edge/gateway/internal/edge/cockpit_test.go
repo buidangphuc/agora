@@ -496,7 +496,7 @@ func TestCockpitTrackingQuality(t *testing.T) {
 		summary: &analyticsv1.GetPlatformOrderSummaryResponse{},
 		recent:  &analyticsv1.ListRecentOrdersResponse{},
 		quality: &analyticsv1.GetTrackingQualityReportResponse{
-			Status: "DEGRADED", Reasons: []string{"lagging", "incomplete"},
+			Status: "DEGRADED", Reasons: []string{"lagging", "incomplete"}, //nolint:staticcheck
 			Health:         analyticsv1.TrackingHealth_TRACKING_HEALTH_DEGRADED,
 			Issues:         []analyticsv1.TrackingIssue{analyticsv1.TrackingIssue_TRACKING_ISSUE_LAGGING, analyticsv1.TrackingIssue_TRACKING_ISSUE_INCOMPLETE},
 			LastIngestedAt: timestamppb.New(ingested),
@@ -552,7 +552,7 @@ func TestCockpitTrackingQualityNull(t *testing.T) {
 		t.Errorf("tracking_quality = %s, want null", raw["tracking_quality"])
 	}
 	// A report with no ingest yet: last_ingested_at is null, not a zero time.
-	fa = &fakeAnalytics{quality: &analyticsv1.GetTrackingQualityReportResponse{Status: "DEGRADED", Reasons: []string{"stale"}, Health: analyticsv1.TrackingHealth_TRACKING_HEALTH_DEGRADED, Issues: []analyticsv1.TrackingIssue{analyticsv1.TrackingIssue_TRACKING_ISSUE_STALE}}}
+	fa = &fakeAnalytics{quality: &analyticsv1.GetTrackingQualityReportResponse{Status: "DEGRADED", Reasons: []string{"stale"}, Health: analyticsv1.TrackingHealth_TRACKING_HEALTH_DEGRADED, Issues: []analyticsv1.TrackingIssue{analyticsv1.TrackingIssue_TRACKING_ISSUE_STALE}}} //nolint:staticcheck
 	body := decodeCockpit(t, f, f.handler(edge.CockpitConfig{}, fa))
 	if body.TrackingQuality == nil || body.TrackingQuality.LastIngestedAt != nil {
 		t.Errorf("tracking_quality = %+v, want section with null last_ingested_at", body.TrackingQuality)

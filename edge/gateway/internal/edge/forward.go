@@ -40,7 +40,7 @@ const (
 // resolvedPrincipal is the identity the edge resolved for a request.
 type resolvedPrincipal struct {
 	id     string
-	ptype  string
+	ptype  auth.PrincipalType
 	scopes []string
 	// exp and sid come from the verified token (zero for anonymous); streams use
 	// them to end at expiry or revocation.
@@ -182,7 +182,7 @@ var errSessionRevoked = errors.New("session revoked")
 //   - a bearer that does not      → errInvalidToken. A presented-but-bad token is
 //     never silently downgraded to anonymous; callers must answer Unauthenticated.
 func (e *Edge) resolve(header http.Header) (resolvedPrincipal, error) {
-	p := resolvedPrincipal{id: "anonymous", ptype: "anonymous", scopes: e.publicScopes}
+	p := resolvedPrincipal{id: anonymousID, ptype: auth.TypeAnonymous, scopes: e.publicScopes}
 	tok, present := bearerCredential(header.Get("Authorization"))
 	if !present {
 		return p, nil
@@ -193,7 +193,7 @@ func (e *Edge) resolve(header http.Header) (resolvedPrincipal, error) {
 	}
 	p.id = claims.Subject
 	if claims.Type != "" {
-		p.ptype = claims.Type
+		p.ptype = auth.PrincipalType(claims.Type)
 	}
 	p.scopes = claims.Scopes
 	p.sid = claims.SessionID
@@ -229,7 +229,7 @@ func (e *Edge) outgoingMD(ctx context.Context, header http.Header, withSID bool)
 	}
 	md := metadata.MD{}
 	md.Set(auth.MDPrincipalID, p.id)
-	md.Set(auth.MDPrincipalType, p.ptype)
+	md.Set(auth.MDPrincipalType, string(p.ptype))
 	md.Set(auth.MDPrincipalScopes, strings.Join(p.scopes, ","))
 	if withSID && p.sid != "" {
 		md.Set(mdPrincipalSessionID, p.sid)
@@ -286,7 +286,7 @@ func (e *Edge) callOnce(ctx context.Context, fn func(context.Context) error) err
 }
 
 func withPrincipal(ctx context.Context, p resolvedPrincipal) context.Context {
-	ctx = auth.WithPrincipal(ctx, auth.Principal{ID: p.id, Type: auth.PrincipalType(p.ptype), Scopes: p.scopes})
+	ctx = auth.WithPrincipal(ctx, auth.Principal{ID: p.id, Type: p.ptype, Scopes: p.scopes})
 	return context.WithValue(ctx, principalKey, p)
 }
 
