@@ -17,5 +17,5 @@
 ## 4. Verification
 
 - [x] 4.1 FEATURES.yaml entries, README, `openspec validate --strict`, tests of the touched packages
-- [ ] 4.2 The e2e scenarios pass on a feature env (common run of wave 5)
-- [ ] 4.3 The index reset of the README, done once on a feature env: document count, stock, sold_count and rating are the same as before (common run of wave 5)
+- [x] 4.2 The e2e scenarios pass on a feature env (common run of wave 5)
+- [x] 4.3 The index reset of the README, done once on a feature env: document count, stock, sold_count and rating are the same as before (common run of wave 5)
