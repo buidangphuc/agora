@@ -192,6 +192,9 @@ func one(ctx context.Context, q querier, rest, code string) (parcel.Parcel, erro
 
 func (p *Postgres) Move(ctx context.Context, c MoveCommand) (moved parcel.Parcel, err error) {
 	err = p.inTx(ctx, func(tx pgx.Tx) error {
+		if err := lockUsers(ctx, tx, c.ActorID); err != nil {
+			return err
+		}
 		current, err := one(ctx, tx, `WHERE code = $1 FOR UPDATE`, c.Code)
 		if err != nil {
 			return err
@@ -233,8 +236,12 @@ func (p *Postgres) Move(ctx context.Context, c MoveCommand) (moved parcel.Parcel
 			}
 		}
 		moved = next
+		actorID, err := unlessErased(ctx, tx, c.ActorID)
+		if err != nil {
+			return err
+		}
 		return p.record(ctx, tx, next, parcel.Event{
-			Version: next.Version, State: next.State, Reason: c.Reason, Note: c.Note, ActorID: c.ActorID, OccurredAt: at,
+			Version: next.Version, State: next.State, Reason: c.Reason, Note: c.Note, ActorID: actorID, OccurredAt: at,
 		}, c.RequestKey)
 	})
 	if err != nil {

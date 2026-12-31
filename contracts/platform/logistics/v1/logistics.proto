@@ -149,6 +149,7 @@ message MoveParcelRequest {
   ParcelReason reason = 4;
   // At most 200 characters. It decides nothing.
   string note = 5;
+  // At most 255 bytes.
   string request_key = 6;
 }
 

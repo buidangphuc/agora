@@ -355,7 +355,7 @@ features:
   preconditions:
     login: guest
   acceptance:
-    - "When a move has no key, an unknown state, a note over 200 characters, or there are over 50 moves"
+    - "When a move has no key, a key over 255 bytes, an unknown state, a note over 200 characters, or there are over 50 moves"
     - "Then it is INVALID_ARGUMENT before the audit"
   tags: [logistics-parcels, unit]
   status: not-testable
@@ -434,6 +434,24 @@ features:
   tests:
     unit:
       - "contexts/logistics/logistics/internal/store/store_test.go::TestErasureHashesTheUserEverywhere"
+  notes: "logistics-parcels: no user journey until the app exists and order fills the parcel fields; verified by the named test."
+- id: logistics.parcels-a-move-waits-for-the-erasure-of-its-actor
+  title: "Logistics parcels: A move waits for the erasure of its actor"
+  persona: admin
+  priority: P1
+  summary: Unit-verified scenario of change logistics-parcels.
+  entry_route: /
+  services: [logistics]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When a staff member moves a parcel while that account is being erased"
+    - "Then the move waits, and its history row holds only the hash"
+  tags: [logistics-parcels, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/logistics/logistics/internal/store/store_test.go::TestAMoveWaitsForTheErasureOfItsActor"
   notes: "logistics-parcels: no user journey until the app exists and order fills the parcel fields; verified by the named test."
 - id: logistics.parcels-an-erasure-without-a-user-id-is-refused
   title: "Logistics parcels: An erasure without a user id is refused"

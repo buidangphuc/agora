@@ -112,7 +112,7 @@ Every staff call SHALL need its permission, and a move SHALL be audited before a
 - **VERIFIED BY**: `contexts/logistics/logistics/internal/rpc/handler_test.go` `TestMovesAnswerARefusalEach`
 
 #### Scenario: Logistics parcels: A bad request is refused
-- **WHEN** a move has no key, an unknown state, a note over 200 characters, or there are over 50 moves
+- **WHEN** a move has no key, a key over 255 bytes, an unknown state, a note over 200 characters, or there are over 50 moves
 - **THEN** it is `INVALID_ARGUMENT` before the audit
 - **VERIFIED BY**: `contexts/logistics/logistics/internal/rpc/handler_test.go` `TestBadMovesAreRefusedBeforeTheAudit`
 
@@ -143,6 +143,11 @@ The service SHALL replace the id of an erased user with its hash, as buyer, sell
 - **WHEN** a buyer, seller or staff member who moved a parcel is erased, and a parcel for the buyer arrives later
 - **THEN** no row holds the id
 - **VERIFIED BY**: `contexts/logistics/logistics/internal/store/store_test.go` `TestErasureHashesTheUserEverywhere`
+
+#### Scenario: Logistics parcels: A move waits for the erasure of its actor
+- **WHEN** a staff member moves a parcel while that account is being erased
+- **THEN** the move waits, and its history row holds only the hash
+- **VERIFIED BY**: `contexts/logistics/logistics/internal/store/store_test.go` `TestAMoveWaitsForTheErasureOfItsActor`
 
 #### Scenario: Logistics parcels: An erasure without a user id is refused
 - **WHEN** `UserErased` names a user, or no user

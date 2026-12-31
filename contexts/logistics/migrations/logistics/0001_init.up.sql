@@ -48,6 +48,8 @@ CREATE TABLE parcel_events (
     CONSTRAINT parcel_events_request_key UNIQUE (parcel_code, request_key)
 );
 
+CREATE INDEX parcel_events_by_actor ON parcel_events (actor_id) WHERE actor_id <> '';
+
 CREATE TABLE cod_cash (
     parcel_code  TEXT PRIMARY KEY REFERENCES parcels (code),
     amount       BIGINT      NOT NULL CHECK (amount > 0),

@@ -17,6 +17,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
+	"github.com/buidangphuc/agora/packages/go/pkg/idempotency"
 	"github.com/buidangphuc/agora/packages/go/pkg/pagination"
 	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 	"github.com/buidangphuc/agora/packages/go/pkg/vntime"
@@ -164,6 +165,8 @@ func command(actorID string, req *logisticsv1.MoveParcelRequest) (store.MoveComm
 	switch {
 	case req.GetCode() == "" || req.GetRequestKey() == "":
 		return store.MoveCommand{}, invalid("code and request_key are required")
+	case len(req.GetRequestKey()) > idempotency.MaxLen:
+		return store.MoveCommand{}, invalid("request_key is too long")
 	case to == "":
 		return store.MoveCommand{}, invalid("unknown to_state")
 	case reason == "" && req.GetReason() != logisticsv1.ParcelReason_PARCEL_REASON_UNSPECIFIED:
