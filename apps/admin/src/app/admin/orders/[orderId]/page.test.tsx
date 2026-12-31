@@ -8,6 +8,7 @@ import {
   OrderStatus,
   ReturnKind,
   ReturnStatus,
+  UndoMoneyState,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { mapOrder, mapReturn } from "@fe-platform/contract/views/orders";
 import { violations } from "@fe-platform/ui/testing/axe";
@@ -168,6 +169,8 @@ describe("the page of one order", () => {
             kind: ReturnKind.REFUND_ONLY,
             status: ReturnStatus.REFUND_DECIDED,
             refundAmount: 20000n,
+            cashPart: 20000n,
+            moneyState: UndoMoneyState.SELLER_OWES,
           }),
         ),
       ],
@@ -176,6 +179,10 @@ describe("the page of one order", () => {
     expect(screen.getByText("Đã hoàn thiện chí")).toBeInTheDocument();
     expect(screen.getByRole("listitem")).toHaveTextContent(
       "Hoàn tiền thiện chí",
+    );
+    expect(screen.getByRole("listitem")).toHaveTextContent("r-1");
+    expect(screen.getByRole("listitem")).toHaveTextContent(
+      "Người bán chưa trả ₫20.000",
     );
     expect(await violations(container)).toEqual([]);
   });

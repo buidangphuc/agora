@@ -63,10 +63,20 @@ describe("goodwill refund actions", () => {
       status: "ok",
       cash: { returnId: "r-9", money: 20000 },
     });
+    vi.mocked(getPrincipal).mockReturnValueOnce({
+      id: "m",
+      name: "m",
+      scopes: ["payment.refund", "return.view"],
+    });
     expect(await ask()).toEqual({
       ok: true,
       message:
         "Đã chấp nhận hoàn tiền. Người bán cần trả ₫20.000 tiền mặt cho người mua; theo dõi ở yêu cầu r-9 trên trang đơn hàng.",
+    });
+    expect(await ask()).toEqual({
+      ok: true,
+      message:
+        "Đã chấp nhận hoàn tiền. Người bán cần trả ₫20.000 tiền mặt cho người mua.",
     });
 
     vi.mocked(createGoodwillRefund).mockResolvedValue({
