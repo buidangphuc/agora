@@ -12,6 +12,7 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/books"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	job "github.com/buidangphuc/agora/packages/go/pkg/reconcile"
@@ -250,7 +251,7 @@ func (c *check) compareSettlement(o *orderv1.OrderMoney, p store.SettledPayment)
 		return
 	}
 	credit := p.Amount + p.XuAmount + o.GetPlatformDiscountAmount()
-	commission := store.CommissionAmount(max(o.GetItemsSubtotal()-o.GetShopDiscountAmount(), 0), int64(p.RateBps))
+	commission := books.CommissionAmount(max(o.GetItemsSubtotal()-o.GetShopDiscountAmount(), 0), int64(p.RateBps))
 	right := p.Credit == credit && (credit == 0 || p.CreditSeller == o.GetSellerId())
 	if right && (p.Commission == 0 || p.Commission == commission) {
 		return

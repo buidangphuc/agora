@@ -8,7 +8,7 @@ import (
 
 	"pgregory.net/rapid"
 
-	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/books"
 )
 
 func anyVND(low int64) *rapid.Generator[int64] {
@@ -21,14 +21,14 @@ func TestCommissionIsTheNearestShareOfTheBaseAndGrowsWithIt(t *testing.T) {
 		base := anyVND(0).Draw(t, "base")
 		smaller := rapid.Int64Range(0, base).Draw(t, "smaller base")
 		rate := rapid.OneOf(rapid.Int64Range(0, 10000), rapid.SampledFrom([]int64{500, 1250, 5000})).Draw(t, "rate")
-		got := store.CommissionAmount(base, rate)
+		got := books.CommissionAmount(base, rate)
 		if want := nearestHalfUp(base, rate, 10000); got != want {
 			t.Fatalf("commission of %d at %d bps = %d, want %d", base, rate, got, want)
 		}
 		if got < 0 || got > base {
 			t.Fatalf("commission of %d at %d bps = %d, outside the base", base, rate, got)
 		}
-		if less := store.CommissionAmount(smaller, rate); less > got {
+		if less := books.CommissionAmount(smaller, rate); less > got {
 			t.Fatalf("commission at %d bps falls from %d to %d while the base grows from %d to %d", rate, less, got, smaller, base)
 		}
 	})
