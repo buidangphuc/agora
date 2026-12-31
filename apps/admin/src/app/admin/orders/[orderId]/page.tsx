@@ -11,7 +11,6 @@ import {
 import { orderHref } from "@/features/orders/domain/orderFilters";
 import {
   getOrderSaga,
-  getOrderShipment,
   getStaffOrder,
   listReturnsOfOrder,
 } from "@/lib/gateway/orders";
@@ -64,8 +63,7 @@ export default async function OrderPage({
     );
   }
 
-  const [shipment, saga, returns] = await Promise.all([
-    getOrderShipment(id),
+  const [saga, returns] = await Promise.all([
     getOrderSaga(id),
     principal.scopes.includes("return.view") ? listReturnsOfOrder(id) : null,
   ]);
@@ -73,13 +71,6 @@ export default async function OrderPage({
   return (
     <OrderDetailView
       order={found.order}
-      shipment={
-        shipment.status === "ok"
-          ? shipment.shipment
-          : shipment.status === "not_found"
-            ? null
-            : "unavailable"
-      }
       steps={saga.status === "ok" ? saga.steps : "unavailable"}
       returns={
         returns === null

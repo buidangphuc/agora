@@ -15,7 +15,6 @@ import { violations } from "@fe-platform/ui/testing/axe";
 
 import {
   getOrderSaga,
-  getOrderShipment,
   getStaffOrder,
   listReturnsOfOrder,
 } from "@/lib/gateway/orders";
@@ -37,7 +36,6 @@ vi.mock("@fe-platform/session/guest-guard", () => ({
 }));
 vi.mock("@/lib/gateway/orders", () => ({
   getOrderSaga: vi.fn(),
-  getOrderShipment: vi.fn(),
   getStaffOrder: vi.fn(),
   listReturnsOfOrder: vi.fn(),
 }));
@@ -60,7 +58,6 @@ beforeEach(() => {
     status: "ok",
     order: mapOrder(new Order({ id: "o-1", status: OrderStatus.PAID })),
   });
-  vi.mocked(getOrderShipment).mockResolvedValue({ status: "not_found" });
   vi.mocked(getOrderSaga).mockResolvedValue({ status: "ok", steps: [] });
 });
 afterEach(cleanup);
@@ -106,21 +103,22 @@ describe("the page of one order", () => {
     vi.mocked(getStaffOrder).mockResolvedValue({ status: "unavailable" });
     await open();
     expect(screen.getByRole("alert")).toBeInTheDocument();
-    expect(getOrderShipment).not.toHaveBeenCalled();
     expect(getOrderSaga).not.toHaveBeenCalled();
   });
 
   it.each([
-    [OrderStatus.PAID, true, true],
-    [OrderStatus.SHIPPED, true, true],
-    [OrderStatus.COMPLETED, true, true],
-    [OrderStatus.COMPLETED, false, true],
-    [OrderStatus.SHIPPED, false, false],
-    [OrderStatus.PENDING, false, false],
-    [OrderStatus.CANCELLED, true, false],
+    [OrderStatus.PAID, true, false, true],
+    [OrderStatus.SHIPPED, true, false, true],
+    [OrderStatus.COMPLETED, true, false, true],
+    [OrderStatus.COMPLETED, false, true, true],
+    [OrderStatus.COMPLETED, false, false, false],
+    [OrderStatus.SHIPPED, false, true, true],
+    [OrderStatus.SHIPPED, false, false, false],
+    [OrderStatus.PENDING, false, false, false],
+    [OrderStatus.CANCELLED, true, false, false],
   ])(
-    "offers a goodwill refund for status %s paid online %s: %s",
-    async (status, paid, offered) => {
+    "offers a goodwill refund for status %s paid online %s delivered %s: %s",
+    async (status, paid, delivered, offered) => {
       vi.mocked(getPrincipal).mockReturnValue({
         id: "m",
         name: "m",
@@ -133,6 +131,9 @@ describe("the page of one order", () => {
             id: "o-1",
             status,
             paidAt: paid ? Timestamp.fromDate(new Date(0)) : undefined,
+            deliveredAt: delivered
+              ? Timestamp.fromDate(new Date(0))
+              : undefined,
           }),
         ),
       });
@@ -142,6 +143,49 @@ describe("the page of one order", () => {
       );
     },
   );
+
+  const delivered = () =>
+    vi.mocked(getStaffOrder).mockResolvedValue({
+      status: "ok",
+      order: mapOrder(
+        new Order({
+          id: "o-1",
+          status: OrderStatus.SHIPPED,
+          trackingNumber: "AGR1",
+          deliveredAt: Timestamp.fromDate(new Date("2026-10-18T18:00:00.000Z")),
+        }),
+      ),
+    });
+
+  const shown = (label: string) =>
+    screen.getByText(label).parentElement as HTMLElement;
+
+  it("shows the code and the time of delivery", async () => {
+    delivered();
+    await open();
+    expect(shown("Mã vận đơn")).toHaveTextContent("AGR1");
+    expect(shown("Đã giao lúc")).toHaveTextContent("2026-10-19 01:00");
+    cleanup();
+    vi.mocked(getStaffOrder).mockResolvedValue({
+      status: "ok",
+      order: mapOrder(new Order({ id: "o-1", status: OrderStatus.PAID })),
+    });
+    await open();
+    expect(screen.queryByText("Mã vận đơn")).toBeNull();
+    expect(screen.queryByText("Đã giao lúc")).toBeNull();
+  });
+
+  it("reads no shipment", async () => {
+    await open();
+    expect(screen.queryByRole("heading", { name: "Vận chuyển" })).toBeNull();
+    expect(screen.queryByText("Chưa có vận đơn.")).toBeNull();
+  });
+
+  it("reads Đã giao after delivery", async () => {
+    delivered();
+    await open();
+    expect(shown("Trạng thái")).toHaveTextContent("Đã giao");
+  });
 
   it("names the goodwill refunds and their sum", async () => {
     vi.mocked(getPrincipal).mockReturnValue({

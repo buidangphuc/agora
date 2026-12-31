@@ -14,7 +14,7 @@ import { createCampaignAction } from "@/features/campaigns/actions";
 import { deleteVoucherAction } from "@/features/vouchers/actions";
 
 import { createGoodwillRefundAction } from "@/features/finance/goodwillActions";
-import { createShipmentAction } from "@/features/orders/actions";
+import { handOverOrderAction } from "@/features/orders/actions";
 
 import { resolveCodFlagAction } from "./codFlagActions";
 import { reviewKycAction } from "./kycActions";
@@ -110,12 +110,12 @@ async function goodwillText(err: ConnectError) {
   return res.ok ? "" : res.error;
 }
 
-async function shipmentText(err: ConnectError) {
-  const createShipment = vi.fn().mockRejectedValue(err);
+async function handOverText(err: ConnectError) {
+  const updateOrderStatus = vi.fn().mockRejectedValue(err);
   vi.mocked(makeClients).mockReturnValue({
-    order: { createShipment },
+    order: { updateOrderStatus },
   } as never);
-  const res = await createShipmentAction("o1", "SPX", "");
+  const res = await handOverOrderAction("o1");
   return res.ok ? "" : res.error;
 }
 
@@ -203,8 +203,8 @@ const shownBy: Record<string, (err: ConnectError) => Promise<string>> = {
   "order/ORDER_NOT_REFUNDABLE": goodwillText,
   "order/REFUND_ABOVE_REST": goodwillText,
   "order/REFUND_ID_TAKEN": goodwillText,
-  "order/SHIP_FROM_UNKNOWN": shipmentText,
-  "order/TRACKING_CODE_NOT_ACCEPTED": shipmentText,
+  "order/SHIP_FROM_UNKNOWN": handOverText,
+  "order/TRACKING_CODE_NOT_ACCEPTED": handOverText,
   identity: passwordText,
   "identity/ACCOUNT_LOCKED": loginText,
   "identity.platform": statusText,

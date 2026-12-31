@@ -22,7 +22,6 @@ const view = (value: ReturnType<typeof order>) =>
   render(
     <OrderDetailView
       order={value}
-      shipment={null}
       steps={[]}
       returns={null}
       canEdit={false}
