@@ -430,6 +430,7 @@ func TestMonetization_SponsoredSlotsShape(t *testing.T) {
 	fd, _ := monFile(t)
 	monShape(t, fd, "ListSponsoredSlotsRequest", map[string]string{
 		"context_str": "1 string", "placement": "2 string", "category_id": "3 string", "limit": "4 int32",
+		"ad_placement": "5 enum:platform.promotion.v1.AdPlacement",
 	})
 	monShape(t, fd, "SponsoredSlot", map[string]string{
 		"listing_id": "1 string", "campaign_id": "2 string", "impression_token": "3 string",

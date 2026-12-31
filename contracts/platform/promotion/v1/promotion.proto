@@ -31,6 +31,20 @@ enum VoucherScope {
   VOUCHER_SCOPE_PLATFORM = 2; // applies platform-wide
 }
 
+enum FlashSaleRefusal {
+  FLASH_SALE_REFUSAL_UNSPECIFIED = 0;
+  FLASH_SALE_REFUSAL_NOT_ACTIVE = 1;
+  FLASH_SALE_REFUSAL_PRICE_CHANGED = 2;
+  FLASH_SALE_REFUSAL_BUYER_LIMIT = 3;
+  FLASH_SALE_REFUSAL_INSUFFICIENT_STOCK = 4;
+}
+
+enum AdPlacement {
+  AD_PLACEMENT_UNSPECIFIED = 0;
+  AD_PLACEMENT_SEARCH = 1;
+  AD_PLACEMENT_HOME = 2;
+}
+
 // Owned by promotion (DB-per-service). Checkout redemption is synchronous
 // gRPC from the order saga — never fire-and-forget.
 service VoucherService {
@@ -612,7 +626,9 @@ message ReserveFlashSaleStockResponse {
   bool reserved = 1;
   // Empty when reserved=true. Otherwise one of the closed set: not_active,
   // price_changed, buyer_limit, insufficient_stock.
-  string reason = 2;
+  string reason = 2 [deprecated = true];
+  // Not set yet: promotion sets it exactly when reserved=false.
+  FlashSaleRefusal refusal = 3;
 }
 
 message CommitFlashSaleStockRequest {
@@ -694,10 +710,12 @@ message CreateAdCampaignResponse {
 message ListSponsoredSlotsRequest {
   // Placement context key (e.g. search query, category id, or slot name).
   string context_str = 1;
-  string placement = 2;
+  string placement = 2 [deprecated = true];
   string category_id = 3;
   // Maximum slots to return, 1..4; outside that range is INVALID_ARGUMENT.
   int32 limit = 4;
+  // Not read yet: promotion reads it.
+  AdPlacement ad_placement = 5;
 }
 
 message SponsoredSlot {

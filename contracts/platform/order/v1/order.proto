@@ -20,6 +20,16 @@ enum OrderStatus {
   ORDER_STATUS_CANCELLED = 5;   // Cancelled (stock released)
 }
 
+enum ReturnReason {
+  RETURN_REASON_UNSPECIFIED = 0;
+  RETURN_REASON_CHANGED_MIND = 1;
+  RETURN_REASON_DEFECTIVE = 2;
+  RETURN_REASON_WRONG_ITEM = 3;
+  RETURN_REASON_NOT_RECEIVED = 4;
+  RETURN_REASON_DAMAGED = 5;
+  RETURN_REASON_OTHER = 6;
+}
+
 // ── Cart Service ──
 
 service CartService {
@@ -541,12 +551,16 @@ message OrderReturn {
   int64 voucher_part = 14;
   // When the parts became final. The return can no longer be rejected after it.
   google.protobuf.Timestamp valued_at = 15;
+  // Not set yet: order sets it from the request. reason stays the note of the buyer.
+  ReturnReason reason_code = 16;
 }
 
 message CreateReturnRequestRequest {
   string order_id = 1;
   string reason = 2;
   int64 refund_amount = 3;
+  // Not read yet: order reads it. reason stays the note of the buyer.
+  ReturnReason reason_code = 4;
 }
 
 message CreateReturnRequestResponse {
