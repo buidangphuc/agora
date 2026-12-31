@@ -4,6 +4,7 @@ import { Link } from "@fe-platform/ui/adapters/Link";
 
 import { formatPrice } from "@/components/ui/format";
 import { formatVnMinutes } from "@/domain/dateTime";
+import { statusReasonText } from "@/features/admin/domain/codeLabels";
 import { listHref, orderHref } from "@/features/orders/domain/orderFilters";
 import { orderStatusLabel } from "@/features/orders/domain/orderLabels";
 import type { ViewDispute } from "@/lib/gateway/disputes";
@@ -90,7 +91,7 @@ export function CustomerView({
                   {
                     key: "reason",
                     label: "Lý do",
-                    children: person.statusReason,
+                    children: statusReasonText(person.statusReason),
                   },
                   {
                     key: "until",

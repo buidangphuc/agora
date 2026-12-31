@@ -127,7 +127,7 @@ func loadVariants(ctx context.Context, q DBTX, listingID string) ([]Variant, err
 }
 
 // List returns a keyset page, newest first, optionally filtered by status.
-func (r *PostgresListingRepository) List(ctx context.Context, cursor string, pageSize int32, status string) (Page, error) {
+func (r *PostgresListingRepository) List(ctx context.Context, cursor string, pageSize int32, status ListingStatus) (Page, error) {
 	limit := pagination.Clamp(int(pageSize), DefaultPageSize, MaxPageSize)
 	var after any
 	var afterID string
@@ -177,7 +177,7 @@ func (r *PostgresListingRepository) ListByOwner(ctx context.Context, ownerID str
 	limit := pagination.Clamp(int(pageSize), DefaultPageSize, MaxPageSize)
 	statuses := filter.Statuses
 	if statuses == nil {
-		statuses = []string{}
+		statuses = []ListingStatus{}
 	}
 	pattern := ""
 	if filter.Query != "" {

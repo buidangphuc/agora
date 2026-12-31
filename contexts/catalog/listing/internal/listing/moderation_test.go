@@ -45,7 +45,7 @@ func (a *modAudit) WriteAuditEvent(ctx context.Context, ev auditx.Event) error {
 	}
 	cur, _ := a.repo.Get(ctx, ev.TargetID)
 	m := ev.Metadata
-	a.calls = append(a.calls, modCall{ev.ActorID, ev.TargetID, m["seller_id"], m["decision"], m["reason_code"], m["note"], m["from_status"], m["to_status"], cur.Status})
+	a.calls = append(a.calls, modCall{ev.ActorID, ev.TargetID, m["seller_id"], m["decision"], m["reason_code"], m["note"], m["from_status"], m["to_status"], string(cur.Status)})
 	*a.log = append(*a.log, "audit")
 	return a.err
 }
@@ -59,7 +59,7 @@ type modTx struct {
 	beforeModerate func()
 }
 
-func (m *modTx) ModerateTx(ctx context.Context, id, fromStatus string, loadedUpdatedAt time.Time, d store.ModerationUpdate, ev store.EnqueueFn) (store.Listing, error) {
+func (m *modTx) ModerateTx(ctx context.Context, id string, fromStatus store.ListingStatus, loadedUpdatedAt time.Time, d store.ModerationUpdate, ev store.EnqueueFn) (store.Listing, error) {
 	*m.log = append(*m.log, "change")
 	if m.beforeModerate != nil {
 		m.beforeModerate()
@@ -92,7 +92,7 @@ type modFixture struct {
 func newModFixture(stored string) *modFixture {
 	log := &[]string{}
 	repo := storetest.NewInMemoryListingRepository(store.Listing{
-		ID: "L-1", Title: "orig", Currency: "VND", Price: 100, Status: stored, SellerID: "seller-a", Stock: 1,
+		ID: "L-1", Title: "orig", Currency: "VND", Price: 100, Status: store.ListingStatus(stored), SellerID: "seller-a", Stock: 1,
 		UpdatedAt: modT0, ScreenFlags: []store.ScreenFlag{{Keyword: "replica"}},
 	})
 	txw := storetest.NewInMemoryTxWriter(repo)
@@ -120,7 +120,7 @@ func (f *modFixture) stored(t *testing.T) store.Listing {
 
 func (f *modFixture) assertUntouched(t *testing.T, wantStatus string) {
 	t.Helper()
-	if got := f.stored(t); got.Status != wantStatus {
+	if got := f.stored(t); string(got.Status) != wantStatus {
 		t.Fatalf("stored status = %q, want %q", got.Status, wantStatus)
 	}
 	if n := len(f.txw.Rows()); n != 0 {

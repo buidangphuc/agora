@@ -84,7 +84,7 @@ func TestListByStatusExcludesOtherStatuses(t *testing.T) {
 	storetest.SeedShops(t, store.PoolOf(repo), "S1")
 	ctx := t.Context()
 	for id, st := range map[string]string{"L-draft": "draft", "L-pub": "published", "L-rejected": "rejected"} {
-		if _, err := repo.Create(ctx, store.Listing{ID: id, Title: id, Currency: "VND", Status: st, SellerID: "S1"}); err != nil {
+		if _, err := repo.Create(ctx, store.Listing{ID: id, Title: id, Currency: "VND", Status: store.ListingStatus(st), SellerID: "S1"}); err != nil {
 			t.Fatalf("seed %s: %v", id, err)
 		}
 	}

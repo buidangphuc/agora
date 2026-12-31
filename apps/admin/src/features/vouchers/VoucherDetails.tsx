@@ -1,15 +1,17 @@
 import { formatPrice } from "@/components/ui/format";
 import type { VoucherView } from "@/lib/gateway/vouchers";
+import {
+  VOUCHER_STATE_TEXT,
+  type VoucherState,
+  voucherState,
+} from "@fe-platform/contract/views/vouchers";
 import { Badge, type BadgeVariant } from "@fe-platform/ui/adapters/Badge";
 import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
 
 import {
   SCOPE_LABEL,
-  STATE_LABEL,
-  type VoucherState,
   describeUsage,
   formatVnDateTime,
-  voucherState,
 } from "./domain/voucherFormat";
 
 const STATE_VARIANT: Record<VoucherState, BadgeVariant> = {
@@ -50,7 +52,7 @@ export function VoucherStateBadge({
   const state = voucherState(voucher, now);
   return (
     <Badge variant={STATE_VARIANT[state]} data-testid="voucher-state">
-      {STATE_LABEL[state]}
+      {VOUCHER_STATE_TEXT[state]}
     </Badge>
   );
 }

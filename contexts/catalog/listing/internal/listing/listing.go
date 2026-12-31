@@ -209,7 +209,7 @@ func (s *ListingService) GetMany(ctx context.Context, ids []string) ([]store.Lis
 }
 
 // List returns a page of listings, newest first, optionally filtered by status.
-func (s *ListingService) List(ctx context.Context, cursor string, pageSize int32, status string) (store.Page, error) {
+func (s *ListingService) List(ctx context.Context, cursor string, pageSize int32, status store.ListingStatus) (store.Page, error) {
 	return s.repo.List(ctx, cursor, pageSize, status)
 }
 
@@ -230,7 +230,7 @@ func (s *ListingService) Create(ctx context.Context, l store.Listing, ownerID st
 	if err != nil {
 		return store.Listing{}, err
 	}
-	l.RequireSelling = l.Status == "published"
+	l.RequireSelling = l.Status == store.StatusPublished
 	if err := s.ensureMaySell(ctx, ownerID, l.RequireSelling); err != nil {
 		return store.Listing{}, err
 	}
@@ -287,7 +287,7 @@ func (s *ListingService) CreateWithEvent(ctx context.Context, l store.Listing, o
 	l.ID = uuid.NewString()
 	l.SellerID = ownerID
 	l.Status = createStatus(l.Status)
-	l.RequireSelling = l.Status == "published"
+	l.RequireSelling = l.Status == store.StatusPublished
 	if err := s.ensureMaySell(ctx, ownerID, l.RequireSelling); err != nil {
 		return store.Listing{}, err
 	}
@@ -402,14 +402,16 @@ func (s *ListingService) ReservationStates(ctx context.Context, ids []string) ([
 	return s.repo.ReservationStates(ctx, ids)
 }
 
-func isSellerStatus(s string) bool { return s == "draft" || s == "published" }
+func isSellerStatus(s store.ListingStatus) bool {
+	return s == store.StatusDraft || s == store.StatusPublished
+}
 
 // createStatus lets a seller create only DRAFT or PUBLISHED; anything else is DRAFT.
-func createStatus(requested string) string {
-	if r := strings.ToLower(requested); isSellerStatus(r) {
-		return r
+func createStatus(requested store.ListingStatus) store.ListingStatus {
+	if isSellerStatus(requested) {
+		return requested
 	}
-	return "draft"
+	return store.StatusDraft
 }
 
 // resolveSellerUpdate decides the status of a seller write (the server owns
@@ -418,11 +420,11 @@ func createStatus(requested string) string {
 // carries the stored moderation fields over and pins the loaded version so a
 // racing moderation decision is detected.
 func (s *ListingService) resolveSellerUpdate(ctx context.Context, existing store.Listing, l *store.Listing) error {
-	stored := strings.ToLower(existing.Status)
+	stored := existing.Status
 	if store.IsLockedStatus(stored, existing.ModerationReasonCode) {
 		return ErrStatusLocked
 	}
-	requested := strings.ToLower(l.Status)
+	requested := l.Status
 	l.ModerationReasonCode = existing.ModerationReasonCode
 	l.ModerationNote = existing.ModerationNote
 	l.ModerationDecidedAt = existing.ModerationDecidedAt
@@ -432,9 +434,9 @@ func (s *ListingService) resolveSellerUpdate(ctx context.Context, existing store
 	l.LoadedUpdatedAt = existing.UpdatedAt
 
 	switch {
-	case stored == "rejected":
+	case stored == store.StatusRejected:
 		s.applyScreen(ctx, l)
-		l.Status = "pending_review"
+		l.Status = store.StatusPendingReview
 		if l.SubmittedAt.IsZero() || existing.SubmittedAt.Equal(l.SubmittedAt) {
 			l.SubmittedAt = time.Now()
 		}
@@ -444,16 +446,16 @@ func (s *ListingService) resolveSellerUpdate(ctx context.Context, existing store
 			eff = requested
 		}
 		l.Status = eff
-		if eff == "published" && stored == "draft" {
+		if eff == store.StatusPublished && stored == store.StatusDraft {
 			if err := s.shops.CheckSelling(ctx, existing.SellerID); err != nil {
 				return err
 			}
 			l.RequireSelling = true
 		}
-		if eff == "published" && (stored == "draft" || contentChanged(existing, *l)) {
+		if eff == store.StatusPublished && (stored == store.StatusDraft || contentChanged(existing, *l)) {
 			s.applyScreen(ctx, l)
 		}
-	case stored == "held":
+	case stored == store.StatusHeld:
 		s.resolveHeldUpdate(ctx, existing, requested, l)
 	default:
 		// pending_review and other server-only statuses are sticky.
@@ -466,9 +468,9 @@ func contentChanged(existing, l store.Listing) bool {
 	return l.Title != existing.Title || l.Description != existing.Description || l.CategoryID != existing.CategoryID
 }
 
-func (s *ListingService) resolveHeldUpdate(ctx context.Context, existing store.Listing, requested string, l *store.Listing) {
+func (s *ListingService) resolveHeldUpdate(ctx context.Context, existing store.Listing, requested store.ListingStatus, l *store.Listing) {
 	l.Status = existing.Status
-	if requested == "draft" {
+	if requested == store.StatusDraft {
 		l.Status = requested
 		return
 	}
@@ -476,7 +478,7 @@ func (s *ListingService) resolveHeldUpdate(ctx context.Context, existing store.L
 		return
 	}
 	s.applyScreen(ctx, l)
-	if l.Status == "published" {
+	if l.Status == store.StatusPublished {
 		l.Status = existing.Status
 	}
 }
@@ -488,31 +490,31 @@ func (s *ListingService) applyScreen(ctx context.Context, l *store.Listing) {
 	status, flags := s.screen(ctx, *l)
 	l.Status = status
 	l.ScreenFlags = flags
-	if status == "pending_review" {
+	if status == store.StatusPendingReview {
 		l.SubmittedAt = time.Now()
 	}
 }
 
-func (s *ListingService) screen(ctx context.Context, l store.Listing) (string, []store.ScreenFlag) {
+func (s *ListingService) screen(ctx context.Context, l store.Listing) (store.ListingStatus, []store.ScreenFlag) {
 	if s.kw != nil {
 		if hits := s.kw.Match(l.Title + "\n" + l.Description); len(hits) > 0 {
 			flags := make([]store.ScreenFlag, 0, len(hits))
 			for _, h := range hits {
 				flags = append(flags, store.ScreenFlag{Keyword: h})
 			}
-			return "pending_review", flags
+			return store.StatusPendingReview, flags
 		}
 	}
 	if s.ai == nil {
-		return "pending_review", nil
+		return store.StatusPendingReview, nil
 	}
 	res, err := s.ai.ScreenListing(ctx, screen.ScreenInput{ListingID: l.ID, Title: l.Title, Description: l.Description, CategoryID: l.CategoryID})
 	if err != nil {
 		slog.WarnContext(ctx, "listing screen failed, routing to review", "listing_id", l.ID, "err", err)
-		return "pending_review", nil
+		return store.StatusPendingReview, nil
 	}
 	if res.GetVerdict() == aiv1.ScreenVerdict_SCREEN_VERDICT_ALLOW {
-		return "published", []store.ScreenFlag{}
+		return store.StatusPublished, []store.ScreenFlag{}
 	}
 	var flags []store.ScreenFlag
 	for _, reason := range res.GetReasons() {
@@ -521,5 +523,5 @@ func (s *ListingService) screen(ctx context.Context, l store.Listing) (string, [
 	if res.GetUnreadable() {
 		flags = append(flags, store.ScreenFlag{Unreadable: true})
 	}
-	return "pending_review", flags
+	return store.StatusPendingReview, flags
 }

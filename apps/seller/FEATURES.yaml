@@ -207,7 +207,7 @@ features:
     preconditions:
       login: seller
     acceptance:
-      - "When the seller selects the \"Đang giao\" tab on `/seller/orders` and reloads the page"
+      - "When the seller selects the \"Đang giao hàng\" tab on `/seller/orders` and reloads the page"
       - "Then the URL still contains `status=` for that tab, the same tab is selected, and only shipped orders are listed"
     tags: [seller]
     status: not-testable
@@ -4562,7 +4562,7 @@ features:
       login: seller
     acceptance:
       - "When a seller who owns one active, one scheduled, one ended and one deactivated shop voucher opens the tab"
-      - "Then four rows are shown with the labels Đang chạy, Sắp diễn ra, Đã kết thúc and Đã tắt and each row shows `used/quota`"
+      - "Then four rows are shown with the labels Đang chạy, Chưa bắt đầu, Đã kết thúc and Đã ngừng and each row shows `used/quota`"
     tags: [seller, promo]
     status: not-testable
     tests:
@@ -4570,6 +4570,65 @@ features:
         - "apps/seller/src/lib/gateway/promotion.test.ts::Vouchers of every state are listed with used and quota: labels active/scheduled/ended/deactivated"
       integration:
         - "contexts/growth/promotion/internal/store/voucher_seller_test.go::TestListMyShopVouchersStore_SellerSeesOwnVouchersOfEveryState"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: typed-app-values.words-a-voucher-with-no-use-left
+    title: "Words: A voucher with no use left"
+    persona: seller
+    priority: P2
+    summary: "Change one-word-per-code."
+    entry_route: /seller/marketing
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a seller opens the vouchers of the shop and one voucher has used equal to quota inside its window"
+      - "Then its row reads Hết lượt"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/lib/gateway/promotion.test.ts::a voucher with no use left reads as in admin"
+        - "packages/web/contract/src/views/vouchers.test.ts::reads a voucher %s"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: typed-app-values.words-an-order-status-in-the-tabs-and-steps
+    title: "Words: An order status in the tabs and steps"
+    persona: seller
+    priority: P2
+    summary: "Change one-word-per-code."
+    entry_route: /seller/orders
+    services: [seller, buyer]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a buyer or a seller reads the order tabs or the seller reads the steps of an order"
+      - "Then a completed order reads Đã hoàn thành and a shipped one Đang giao hàng"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/domain/fulfilment.test.ts::names each step with the order status words"
+        - "apps/buyer/src/features/order/OrderStatusTabs.test.tsx::links each tab to its status without a page and shows counts"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: typed-app-values.words-an-order-status-that-is-not-known
+    title: "Words: An order status that is not known"
+    persona: seller
+    priority: P2
+    summary: "Change one-word-per-code."
+    entry_route: /seller/orders
+    services: [seller, buyer]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the gateway maps an order whose status is unspecified or not in the table"
+      - "Then its status reads Không xác định and not the code"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/orders.test.ts::names an order status it does not know"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-marketing-hub.other-sellers-vouchers-are-never-shown
@@ -4674,7 +4733,7 @@ features:
       login: seller
     acceptance:
       - "When a seller submits code `GIAM10`, PERCENT 10, quota 100 and a window starting tomorrow"
-      - "Then `CreateVoucher` is called once with scope SHOP and no seller id, and a row `GIAM10` with label Sắp diễn ra appears in the list within 2 s"
+      - "Then `CreateVoucher` is called once with scope SHOP and no seller id, and a row `GIAM10` with label Chưa bắt đầu appears in the list within 2 s"
     tags: [seller, promo]
     status: automated
     covered_by: "seller/seller_marketing_hub.feature::Valid voucher is created and listed"
@@ -4757,7 +4816,7 @@ features:
       login: seller
     acceptance:
       - "When a seller confirms \"Tắt voucher\" on an active voucher"
-      - "Then the row shows Đã tắt within 2 s and a buyer cannot apply that code at checkout preview"
+      - "Then the row shows Đã ngừng within 2 s and a buyer cannot apply that code at checkout preview"
     tags: [seller, promo]
     status: not-testable
     tests:
@@ -4794,7 +4853,7 @@ features:
       login: seller
     acceptance:
       - "When a seller deactivates a voucher that is already deactivated, for example from a stale tab"
-      - "Then the row shows Đã tắt and no error is shown"
+      - "Then the row shows Đã ngừng and no error is shown"
     tags: [unit]
     status: not-testable
     notes: "VERIFIED BY `apps/seller/src/features/seller/actions.test.ts` `deactivating an already deactivated voucher is accepted`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
@@ -5365,7 +5424,7 @@ features:
       login: seller
     acceptance:
       - "When the seller opens `/seller/orders?status=shipped`"
-      - "Then every row has status \"Đang giao hàng\" and the \"Đang giao\" badge equals the number of SHIPPED orders of the seller"
+      - "Then every row has status \"Đang giao hàng\" and the \"Đang giao hàng\" badge equals the number of SHIPPED orders of the seller"
     tags: [seller]
     status: not-testable
     tests:
@@ -5485,7 +5544,7 @@ features:
     preconditions:
       login: seller
     acceptance:
-      - "When the seller is on page 3 and selects the \"Hoàn thành\" tab"
+      - "When the seller is on page 3 and selects the \"Đã hoàn thành\" tab"
       - "Then the URL contains neither `cursor` nor `page` and the first page of completed orders is shown"
     tags: [seller]
     status: not-testable
@@ -6191,7 +6250,7 @@ features:
     services: [seller, gateway, order]
     acceptance:
       - "When a seller with 3 PAID orders selects all three on `/seller/orders`, enters a tracking number for one and confirms"
-      - "Then the result list shows 3 successes and the three orders show status \"Đang giao\" on the list, the one tracking number on its detail page"
+      - "Then the result list shows 3 successes and the three orders show status \"Đang giao hàng\" on the list, the one tracking number on its detail page"
     tags: [seller]
     status: automated
     covered_by: "frontend/seller_bulk_ship.feature::Bulk ship: a seller ships several paid orders in the browser"
@@ -6205,7 +6264,7 @@ features:
     services: [seller, gateway, order]
     acceptance:
       - "When a seller selects 3 PAID orders, one of them is cancelled by its buyer, and the seller confirms"
-      - "Then the cancelled order's row shows its failure reason and the other two orders become \"Đang giao\""
+      - "Then the cancelled order's row shows its failure reason and the other two orders become \"Đang giao hàng\""
     tags: [seller]
     status: not-testable
     tests:

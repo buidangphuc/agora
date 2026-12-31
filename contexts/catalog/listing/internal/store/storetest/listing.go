@@ -38,7 +38,7 @@ func NewInMemoryListingRepository(seed ...store.Listing) *InMemoryListingReposit
 			Description: "In-memory row proving the read path end-to-end.",
 			Price:       1_500_000_000,
 			Currency:    "VND",
-			Status:      "published",
+			Status:      store.StatusPublished,
 			Stock:       100,
 		}}
 	}
@@ -59,7 +59,7 @@ func (r *InMemoryListingRepository) Get(_ context.Context, id string) (store.Lis
 	return l, nil
 }
 
-func (r *InMemoryListingRepository) List(_ context.Context, cursor string, pageSize int32, status string) (store.Page, error) {
+func (r *InMemoryListingRepository) List(_ context.Context, cursor string, pageSize int32, status store.ListingStatus) (store.Page, error) {
 	var at time.Time
 	var afterID string
 	if cursor != "" {
@@ -346,7 +346,7 @@ func (r *InMemoryListingRepository) ReserveStockIdempotent(ctx context.Context, 
 		}
 		return nil
 	}
-	if l, ok := r.byID[listingID]; ok && l.Status != "published" {
+	if l, ok := r.byID[listingID]; ok && l.Status != store.StatusPublished {
 		return store.ErrListingNotReservable
 	}
 	return r.txLocked(ctx, func(changes stockChanges) error {

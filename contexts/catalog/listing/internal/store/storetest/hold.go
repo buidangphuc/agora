@@ -9,11 +9,11 @@ import (
 
 func (w *InMemoryTxWriter) HoldSellerListings(ctx context.Context, userID, _ string, _ time.Time, enqueue store.EnqueueFn) (int, error) {
 	return w.moveSeller(ctx, userID, enqueue, func(l store.Listing) (store.Listing, bool) {
-		if l.Status != "published" && l.Status != "pending_review" {
+		if l.Status != store.StatusPublished && l.Status != store.StatusPendingReview {
 			return l, false
 		}
 		w.heldPrior[l.ID] = l.Status
-		l.Status = "held"
+		l.Status = store.StatusHeld
 		l.ModerationReasonCode = store.ReasonSellerEnforcement
 		return l, true
 	})
@@ -22,7 +22,7 @@ func (w *InMemoryTxWriter) HoldSellerListings(ctx context.Context, userID, _ str
 func (w *InMemoryTxWriter) RestoreSellerListings(ctx context.Context, userID, _ string, _ time.Time, enqueue store.EnqueueFn) (int, error) {
 	return w.moveSeller(ctx, userID, enqueue, func(l store.Listing) (store.Listing, bool) {
 		prior, ok := w.heldPrior[l.ID]
-		if l.Status != "held" || !ok {
+		if l.Status != store.StatusHeld || !ok {
 			return l, false
 		}
 		delete(w.heldPrior, l.ID)
@@ -35,7 +35,7 @@ func (w *InMemoryTxWriter) RestoreSellerListings(ctx context.Context, userID, _ 
 func (w *InMemoryTxWriter) moveSeller(ctx context.Context, userID string, enqueue store.EnqueueFn, change func(store.Listing) (store.Listing, bool)) (int, error) {
 	w.mu.Lock()
 	if w.heldPrior == nil {
-		w.heldPrior = map[string]string{}
+		w.heldPrior = map[string]store.ListingStatus{}
 	}
 	w.mu.Unlock()
 	w.repo.mu.RLock()

@@ -197,7 +197,7 @@ func (o *OpenSearchIndex) Suggest(ctx context.Context, prefix string, limit int)
 						},
 					},
 				},
-				"filter": []any{statusClause(statusPublished)},
+				"filter": []any{statusClause(StatusPublished)},
 			},
 		},
 	}

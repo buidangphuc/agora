@@ -123,21 +123,7 @@ func listingWire(l store.Listing) *listingv1.Listing {
 	return w
 }
 
-func statusWire(s string) listingv1.ListingStatus {
-	switch s {
-	case "draft":
-		return listingv1.ListingStatus_LISTING_STATUS_DRAFT
-	case "published":
-		return listingv1.ListingStatus_LISTING_STATUS_PUBLISHED
-	case "rejected":
-		return listingv1.ListingStatus_LISTING_STATUS_REJECTED
-	case "banned":
-		return listingv1.ListingStatus_LISTING_STATUS_BANNED
-	case "pending_review":
-		return listingv1.ListingStatus_LISTING_STATUS_PENDING_REVIEW
-	case "held":
-		return listingv1.ListingStatus_LISTING_STATUS_HELD
-	default:
-		return listingv1.ListingStatus_LISTING_STATUS_UNSPECIFIED
-	}
+func statusWire(s store.ListingStatus) listingv1.ListingStatus {
+	wire, _ := enumtext.Parse[listingv1.ListingStatus](string(s))
+	return wire
 }

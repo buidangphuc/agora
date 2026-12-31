@@ -17,7 +17,7 @@ import (
 // nothing is created.
 const stockScript = `Map s = ctx._source;
 boolean changed = false;
-if (!'deleted'.equals(s.status)) {
+if (!'` + statusDeleted + `'.equals(s.status)) {
   if (s.stock_version == null || ((Number) s.stock_version).longValue() < params.sv) {
     s.stock = params.stock;
     s.stock_version = params.sv;
@@ -96,7 +96,7 @@ func (o *OpenSearchIndex) UpdateStockWithVariants(ctx context.Context, id string
 
 const salesScript = `Map s = ctx._source;
 boolean absent = ctx.op == 'create' || s.isEmpty();
-boolean tomb = !absent && 'deleted'.equals(s.status);
+boolean tomb = !absent && '` + statusDeleted + `'.equals(s.status);
 boolean skip = false;
 if (tomb && s.version != null && ((Number) s.version).longValue() >= params.v) { skip = true; }
 if (!absent && s.sales_version != null && ((Number) s.sales_version).longValue() >= params.v) { skip = true; }
@@ -110,7 +110,7 @@ if (skip) {
 
 const ratingScript = `Map s = ctx._source;
 boolean absent = ctx.op == 'create' || s.isEmpty();
-boolean tomb = !absent && 'deleted'.equals(s.status);
+boolean tomb = !absent && '` + statusDeleted + `'.equals(s.status);
 boolean skip = false;
 if (tomb && s.version != null && ((Number) s.version).longValue() >= params.v) { skip = true; }
 if (!absent && s.rating_version != null && ((Number) s.rating_version).longValue() >= params.v) { skip = true; }

@@ -42,10 +42,10 @@ describe("TrackingQualityPanel", () => {
     const panel = screen.getByTestId("tracking-quality-panel");
     expect(within(panel).getByText("Tracking data quality")).toBeTruthy();
     expect(screen.getByTestId("tracking-quality-status").textContent).toBe(
-      "DEGRADED",
+      "Suy giảm",
     );
-    expect(within(panel).getByText("stale")).toBeTruthy();
-    expect(within(panel).getByText("incomplete")).toBeTruthy();
+    expect(within(panel).getByText("Dữ liệu đã cũ")).toBeTruthy();
+    expect(within(panel).getByText("Thiếu mã tin đăng")).toBeTruthy();
     expect(panel.textContent).toContain("2026-10-09 08:02:03 (UTC+7)");
     const view = screen.getByTestId("tracking-quality-row-view");
     expect(view.textContent).toContain("1,234");
@@ -64,7 +64,7 @@ describe("TrackingQualityPanel", () => {
       />,
     );
     expect(screen.getByTestId("tracking-quality-status").textContent).toBe(
-      "OK",
+      "Ổn định",
     );
     expect(screen.queryByTestId("tracking-quality-reasons")).toBeNull();
   });

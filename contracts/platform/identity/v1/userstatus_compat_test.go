@@ -61,6 +61,7 @@ func TestTrustContract_UserStatusMessagesHaveFixedNumbers(t *testing.T) {
 		"id": "1 string", "roles": "3 repeated string", "status": "4 " + idStatus,
 		"status_reason": "5 string", "status_until": "6 " + idTS, "created_at": "7 " + idTS,
 		"display_name": "8 string", "login_hint": "9 string",
+		"status_change_reason": "10 enum:platform.identity.v1.UserStatusReason",
 	})
 	tcShape(t, fd, "ListUsersRequest", map[string]string{"query": "1 string", "status": "2 " + idStatus, "page": "3 " + idPageReq})
 	tcShape(t, fd, "ListUsersResponse", map[string]string{
@@ -68,6 +69,7 @@ func TestTrustContract_UserStatusMessagesHaveFixedNumbers(t *testing.T) {
 	})
 	tcShape(t, fd, "SetUserStatusRequest", map[string]string{
 		"user_id": "1 string", "status": "2 " + idStatus, "reason_code": "3 string", "note": "4 string", "until": "5 " + idTS,
+		"reason": "6 enum:platform.identity.v1.UserStatusReason",
 	})
 	tcShape(t, fd, "SetUserStatusResponse", map[string]string{
 		"user": "1 message:platform.identity.v1.AdminUser", "sessions_revoked": "2 int32|2 int64|2 uint32|2 uint64",
@@ -75,6 +77,7 @@ func TestTrustContract_UserStatusMessagesHaveFixedNumbers(t *testing.T) {
 	tcShape(t, fd, "UserStatusChanged", map[string]string{
 		"user_id": "1 string", "status": "2 " + idStatus, "previous_status": "3 " + idStatus,
 		"reason_code": "4 string", "until": "5 " + idTS, "changed_at": "6 " + idTS,
+		"reason": "7 enum:platform.identity.v1.UserStatusReason",
 	})
 }
 

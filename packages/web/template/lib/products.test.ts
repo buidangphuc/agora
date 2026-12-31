@@ -234,7 +234,6 @@ describe("loadProductPage", () => {
       cursor: "c1",
     });
     expect(listListings).toHaveBeenCalledWith({
-      status: "published",
       page: { cursor: "c1", pageSize: 0 },
     });
     expect(out.nextCursor).toBe("c2");

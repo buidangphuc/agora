@@ -49,7 +49,7 @@ func (w *PgTxWriter) UpdateTx(ctx context.Context, l Listing, ev EnqueueFn) (Lis
 	})
 }
 
-func (w *PgTxWriter) ModerateTx(ctx context.Context, id, fromStatus string, loadedUpdatedAt time.Time, d ModerationUpdate, ev EnqueueFn) (Listing, error) {
+func (w *PgTxWriter) ModerateTx(ctx context.Context, id string, fromStatus ListingStatus, loadedUpdatedAt time.Time, d ModerationUpdate, ev EnqueueFn) (Listing, error) {
 	return w.run(ctx, ev, func(tx pgx.Tx) (Listing, error) {
 		return moderateListing(ctx, tx, id, fromStatus, loadedUpdatedAt, d)
 	})

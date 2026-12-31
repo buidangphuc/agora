@@ -74,7 +74,7 @@ func (r ruleRig) decide(ctx context.Context, id, to string) (store.Listing, erro
 	if err != nil {
 		return store.Listing{}, err
 	}
-	return r.writer.ModerateTx(ctx, id, l.Status, l.UpdatedAt, store.ModerationUpdate{ToStatus: to, DecidedAt: time.Now().UTC()}, anyRow)
+	return r.writer.ModerateTx(ctx, id, l.Status, l.UpdatedAt, store.ModerationUpdate{ToStatus: store.ListingStatus(to), DecidedAt: time.Now().UTC()}, anyRow)
 }
 
 func TestPublishAndCloseLeaveNothingOnSale(t *testing.T) {

@@ -11643,6 +11643,57 @@ features:
         - "contracts/typed_sets_contract_test.go::TestAFixedSetIsAnEnumAndItsTextFieldIsDeprecated"
     notes: "typed-value-sets (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: contracts.typed-codes-new-text-field
+    title: "Typed codes: A new text field of a fixed set fails"
+    persona: admin
+    priority: P2
+    summary: "Typed codes: A new text field of a fixed set fails (change typed-code-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When a message gets a live text field of a fixed set that the list does not hold"
+      - "Then the contract test fails and names the field"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/fixed_sets_contract_test.go::TestAFixedSetDoesNotTravelAsText"
+    notes: "typed-code-contract (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: contracts.typed-codes-stale-entry
+    title: "Typed codes: A stale entry of the list fails"
+    persona: admin
+    priority: P2
+    summary: "Typed codes: A stale entry of the list fails (change typed-code-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the list names a field that is gone, deprecated or no longer text"
+      - "Then the contract test fails and names the entry"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/fixed_sets_contract_test.go::TestAFixedSetDoesNotTravelAsText"
+    notes: "typed-code-contract (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: contracts.typed-codes-typed-field
+    title: "Typed codes: A replaced text field has a typed field beside it"
+    persona: admin
+    priority: P2
+    summary: "Typed codes: A replaced text field has a typed field beside it (change typed-code-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the contract test reads a message whose text field was replaced"
+      - "Then the text field is deprecated and the typed field has the enum of the set"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/typed_sets_contract_test.go::TestAFixedSetIsAnEnumAndItsTextFieldIsDeprecated"
+    notes: "typed-code-contract (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
   - id: payout-queue-contract.a-catalogue-without-the-payout-resolve-is-rejected
     title: "Payout queue: A catalogue without the payout resolve is rejected"
     persona: guest

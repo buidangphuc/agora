@@ -87,7 +87,7 @@ def tab_selected(world: World, label: str) -> None:
 # ── Thens: vouchers ──────────────────────────────────────────────────────
 
 
-@then("a row for the new voucher with label Sắp diễn ra appears in the list")
+@then("a row for the new voucher with label Chưa bắt đầu appears in the list")
 def new_voucher_row(world: World) -> None:
     row = _page(world).row(_s(world)["new_code"])
     expect(row).to_have_count(1, timeout=LIST_WITHIN_MS)

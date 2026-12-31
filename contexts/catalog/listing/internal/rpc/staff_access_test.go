@@ -9,6 +9,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
@@ -83,7 +84,7 @@ func TestOnlyModeratorsReadAListingThatIsNotOnSale(t *testing.T) {
 			t.Errorf("%s BatchGetListings = %v, %v, want nothing", name, batchIDs(res), err)
 		}
 		for _, st := range statuses {
-			if _, err := f.h.ListListings(ctx, &listingv1.ListListingsRequest{Status: st}); status.Code(err) != codes.PermissionDenied {
+			if _, err := f.h.ListListings(ctx, &listingv1.ListListingsRequest{StatusFilter: wireStatus(t, st)}); status.Code(err) != codes.PermissionDenied {
 				t.Errorf("%s ListListings %s = %v, want permission denied", name, st, err)
 			}
 		}
@@ -97,7 +98,7 @@ func TestOnlyModeratorsReadAListingThatIsNotOnSale(t *testing.T) {
 			if len(l.GetModeration().GetFlags()) != 1 || l.GetModeration().GetNote() == "" {
 				t.Errorf("%s GetListing %s moderation = %v, want note and flags", name, id, l.GetModeration())
 			}
-			res, err := f.h.ListListings(ctx, &listingv1.ListListingsRequest{Status: statuses[i]})
+			res, err := f.h.ListListings(ctx, &listingv1.ListListingsRequest{StatusFilter: wireStatus(t, statuses[i])})
 			if err != nil || len(res.GetListings()) != 1 {
 				t.Errorf("%s ListListings %s = %v, %v, want one", name, statuses[i], res, err)
 			}
@@ -153,4 +154,13 @@ func TestStaffModerationIsAuditedFirst(t *testing.T) {
 		}
 		down.assertUnchanged(context.Background(), t, s.id, s.from)
 	}
+}
+
+func wireStatus(t *testing.T, text string) listingv1.ListingStatus {
+	t.Helper()
+	st, ok := enumtext.Parse[listingv1.ListingStatus](text)
+	if !ok {
+		t.Fatalf("no listing status %q", text)
+	}
+	return st
 }

@@ -34,7 +34,7 @@ func seedFilterListing(t *testing.T, repo ownerRepo, owner, id, title, status st
 		storetest.SeedShops(t, store.PoolOf(pg), owner)
 	}
 	if _, err := repo.Create(t.Context(), store.Listing{
-		ID: id, Title: title, Currency: "VND", Status: status, Stock: 1, SellerID: owner,
+		ID: id, Title: title, Currency: "VND", Status: store.ListingStatus(status), Stock: 1, SellerID: owner,
 	}); err != nil {
 		t.Fatalf("seed %s: %v", id, err)
 	}
@@ -67,7 +67,7 @@ func wantIDs(t *testing.T, p store.Page, got, want []string) {
 func TestListByOwnerFilterSingleStatus(t *testing.T) {
 	forEachRepo(t, func(t *testing.T, repo ownerRepo) {
 		seedMixed(t, repo)
-		p, got := listIDs(t, repo, "S1", store.ListingFilter{Statuses: []string{"published"}}, "", 50)
+		p, got := listIDs(t, repo, "S1", store.ListingFilter{Statuses: []store.ListingStatus{"published"}}, "", 50)
 		wantIDs(t, p, got, []string{"m-1", "m-2", "m-3"})
 	})
 }
@@ -75,7 +75,7 @@ func TestListByOwnerFilterSingleStatus(t *testing.T) {
 func TestListByOwnerFilterSeveralStatusesAreOred(t *testing.T) {
 	forEachRepo(t, func(t *testing.T, repo ownerRepo) {
 		seedMixed(t, repo)
-		p, got := listIDs(t, repo, "S1", store.ListingFilter{Statuses: []string{"draft", "rejected"}}, "", 50)
+		p, got := listIDs(t, repo, "S1", store.ListingFilter{Statuses: []store.ListingStatus{"draft", "rejected"}}, "", 50)
 		wantIDs(t, p, got, []string{"m-4", "m-5", "m-6"})
 	})
 }
@@ -91,7 +91,7 @@ func TestListByOwnerFilterEmptyKeepsTodaysBehaviour(t *testing.T) {
 func TestListByOwnerFilterDeletedStatusMatchesNothing(t *testing.T) {
 	forEachRepo(t, func(t *testing.T, repo ownerRepo) {
 		seedMixed(t, repo)
-		p, got := listIDs(t, repo, "S1", store.ListingFilter{Statuses: []string{"deleted"}}, "", 50)
+		p, got := listIDs(t, repo, "S1", store.ListingFilter{Statuses: []store.ListingStatus{"deleted"}}, "", 50)
 		wantIDs(t, p, got, nil)
 		if p.NextCursor != "" {
 			t.Errorf("next cursor = %q, want empty", p.NextCursor)
@@ -102,7 +102,7 @@ func TestListByOwnerFilterDeletedStatusMatchesNothing(t *testing.T) {
 func TestListByOwnerFilterOtherSellerNeverReturned(t *testing.T) {
 	forEachRepo(t, func(t *testing.T, repo ownerRepo) {
 		seedMixed(t, repo)
-		p, got := listIDs(t, repo, "S3", store.ListingFilter{Statuses: []string{"published"}}, "", 50)
+		p, got := listIDs(t, repo, "S3", store.ListingFilter{Statuses: []store.ListingStatus{"published"}}, "", 50)
 		wantIDs(t, p, got, nil)
 	})
 }
@@ -132,7 +132,7 @@ func TestListByOwnerFilterQueryAndStatusCombine(t *testing.T) {
 		seedFilterListing(t, repo, "S1", "c-1", "Áo thun", "published")
 		seedFilterListing(t, repo, "S1", "c-2", "Áo thun", "draft")
 		seedFilterListing(t, repo, "S1", "c-3", "Quần", "draft")
-		p, got := listIDs(t, repo, "S1", store.ListingFilter{Statuses: []string{"draft"}, Query: "áo"}, "", 50)
+		p, got := listIDs(t, repo, "S1", store.ListingFilter{Statuses: []store.ListingStatus{"draft"}, Query: "áo"}, "", 50)
 		wantIDs(t, p, got, []string{"c-2"})
 	})
 }
@@ -173,7 +173,7 @@ func TestListByOwnerFilterPagesCoverFilteredSetExactlyOnce(t *testing.T) {
 			}
 			seedFilterListing(t, repo, "S1", fmt.Sprintf("p-%04d", i), "Item", st)
 		}
-		f := store.ListingFilter{Statuses: []string{"published"}}
+		f := store.ListingFilter{Statuses: []store.ListingStatus{"published"}}
 		seen := map[string]bool{}
 		var sizes []int
 		cursor := ""
@@ -215,7 +215,7 @@ func TestListByOwnerFilterPageSizeClamped(t *testing.T) {
 		for i := 0; i < 150; i++ {
 			seedFilterListing(t, repo, "S1", fmt.Sprintf("k-%04d", i), "Item", "published")
 		}
-		p, got := listIDs(t, repo, "S1", store.ListingFilter{Statuses: []string{"published"}}, "", 1000)
+		p, got := listIDs(t, repo, "S1", store.ListingFilter{Statuses: []store.ListingStatus{"published"}}, "", 1000)
 		if len(got) != 100 || p.NextCursor == "" || p.Total != 150 {
 			t.Fatalf("got %d items next %q total %d, want 100, non-empty, 150", len(got), p.NextCursor, p.Total)
 		}
@@ -225,7 +225,7 @@ func TestListByOwnerFilterPageSizeClamped(t *testing.T) {
 func TestListByOwnerFilterForeignCursorYieldsOnlyOwnRowsAfterIt(t *testing.T) {
 	forEachRepo(t, func(t *testing.T, repo ownerRepo) {
 		seedMixed(t, repo)
-		p, got := listIDs(t, repo, "S1", store.ListingFilter{Statuses: []string{"published"}}, "m-1", 50)
+		p, got := listIDs(t, repo, "S1", store.ListingFilter{Statuses: []store.ListingStatus{"published"}}, "m-1", 50)
 		if !equalStrings(got, []string{"m-2", "m-3"}) || p.Total != 3 {
 			t.Fatalf("ids = %v total %d, want [m-2 m-3] total 3", got, p.Total)
 		}
@@ -253,7 +253,7 @@ func TestListByOwnerFilterLatencyAt2000Listings(t *testing.T) {
 		FROM generate_series(1, 2000) g`); err != nil {
 		t.Fatalf("bulk seed: %v", err)
 	}
-	f := store.ListingFilter{Statuses: []string{"published"}, Query: "áo"}
+	f := store.ListingFilter{Statuses: []store.ListingStatus{"published"}, Query: "áo"}
 	durs := make([]time.Duration, 0, 50)
 	for i := 0; i < 50; i++ {
 		start := time.Now()

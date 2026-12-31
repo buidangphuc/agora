@@ -524,8 +524,10 @@ message BatchGetListingsResponse {
 
 message ListListingsRequest {
   platform.common.v1.PageRequest page = 1;
-  // Optional status filter (e.g. "published"); empty = all statuses.
-  string status = 2;
+  // Not read; listing reads status_filter.
+  string status = 2 [deprecated = true];
+  // Unspecified = published. Any other status is for moderators and services.
+  ListingStatus status_filter = 3;
 }
 
 message ListListingsResponse {

@@ -24,6 +24,46 @@ features:
         - "apps/admin/src/features/admin/Cockpit.test.tsx::shows no request rate for a service reporting NO_DATA"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: typed-app-values.words-the-reason-of-a-suspended-account
+    title: "Words: The reason of a suspended account"
+    persona: admin
+    priority: P2
+    summary: "Change one-word-per-code."
+    entry_route: /admin/users
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff reads the users list or the page of a customer whose status reason is scam"
+      - "Then the reason reads Lừa đảo and the code is not shown"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/customers/[userId]/page.test.tsx::names the reason of the account status"
+        - "apps/admin/src/features/admin/domain/codeLabels.test.ts::account status reason %j"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: typed-app-values.words-service-health-and-tracking-quality-on-the-cockpit
+    title: "Words: Service health and tracking quality on the cockpit"
+    persona: admin
+    priority: P2
+    summary: "Change one-word-per-code."
+    entry_route: /admin/cockpit
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the cockpit shows a degraded service and degraded tracking data"
+      - "Then both read Suy giảm and each tracking reason has its own words"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/lib/gateway/cockpit.contract.test.tsx::shows every figure of a complete answer"
+        - "apps/admin/src/features/admin/domain/codeLabels.test.ts::tracking reason %j"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: ops.cockpit-live-metrics
     title: Admin Cockpit shows live per-service metrics from Prometheus
     persona: admin

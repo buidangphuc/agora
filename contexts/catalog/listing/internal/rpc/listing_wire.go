@@ -35,7 +35,7 @@ func fromWire(l *listingv1.Listing) store.Listing {
 		Description: l.GetDescription(),
 		Price:       l.GetPrice(),
 		Currency:    l.GetCurrency(),
-		Status:      domainStatus(l.GetStatus()),
+		Status:      store.ListingStatus(enumtext.Of(l.GetStatus())),
 		SellerID:    l.GetSellerId(),
 		ImageKeys:   l.GetImageKeys(),
 		CategoryID:  l.GetCategoryId(),
@@ -50,26 +50,6 @@ func variantOptions(sent []*listingv1.VariantOption) []store.VariantOption {
 		out = append(out, store.VariantOption{Group: variantoptions.GroupID(o.GetGroup()), Value: o.GetValue(), CustomText: o.GetCustomText()})
 	}
 	return out
-}
-
-// domainStatus maps the proto enum to the stored string.
-func domainStatus(s listingv1.ListingStatus) string {
-	switch s {
-	case listingv1.ListingStatus_LISTING_STATUS_DRAFT:
-		return "draft"
-	case listingv1.ListingStatus_LISTING_STATUS_PUBLISHED:
-		return "published"
-	case listingv1.ListingStatus_LISTING_STATUS_REJECTED:
-		return "rejected"
-	case listingv1.ListingStatus_LISTING_STATUS_BANNED:
-		return "banned"
-	case listingv1.ListingStatus_LISTING_STATUS_PENDING_REVIEW:
-		return "pending_review"
-	case listingv1.ListingStatus_LISTING_STATUS_HELD:
-		return "held"
-	default:
-		return ""
-	}
 }
 
 // toWire maps a domain Listing to the generated protobuf message.
@@ -114,23 +94,9 @@ func toWireList(items []store.Listing) []*listingv1.Listing {
 	return wire
 }
 
-func wireStatus(s string) listingv1.ListingStatus {
-	switch s {
-	case "draft":
-		return listingv1.ListingStatus_LISTING_STATUS_DRAFT
-	case "published":
-		return listingv1.ListingStatus_LISTING_STATUS_PUBLISHED
-	case "rejected":
-		return listingv1.ListingStatus_LISTING_STATUS_REJECTED
-	case "banned":
-		return listingv1.ListingStatus_LISTING_STATUS_BANNED
-	case "pending_review":
-		return listingv1.ListingStatus_LISTING_STATUS_PENDING_REVIEW
-	case "held":
-		return listingv1.ListingStatus_LISTING_STATUS_HELD
-	default:
-		return listingv1.ListingStatus_LISTING_STATUS_UNSPECIFIED
-	}
+func wireStatus(s store.ListingStatus) listingv1.ListingStatus {
+	wire, _ := enumtext.Parse[listingv1.ListingStatus](string(s))
+	return wire
 }
 
 // toWireFor maps a listing for a specific reader: the owner sees reason, note

@@ -2214,7 +2214,7 @@ features:
   title: "A created share link resolves back to its target"
   persona: seller
   priority: P1
-  summary: A seller creates a share link through the gateway and resolving the short code returns the target, OG meta defaults and click_count 1 (change sharing-go-sdk-v1).
+  summary: A seller creates a share link through the gateway and resolving the short code returns the target, an empty preview and click_count 1 (change sharing-go-sdk-v1).
   entry_route: /
   services:
   - referral
@@ -2229,7 +2229,7 @@ features:
   - Given an authenticated seller
   - When the seller creates a share link for target "listing" "listing_001"
   - Then resolving the short code returns target "listing" "listing_001"
-  - And the resolved link carries OG meta
+  - And the resolved link carries an empty preview title, description and image
   - And the resolved link has click count 1
   tags:
   - sharing

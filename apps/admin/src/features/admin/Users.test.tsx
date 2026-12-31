@@ -81,7 +81,8 @@ describe("UsersView", () => {
     expect(text).toContain("u-1");
     expect(text).toContain("seller, buyer");
     expect(text).toContain("Tạm khóa");
-    expect(text).toContain("fraud");
+    expect(text).toContain("Gian lận");
+    expect(text).not.toContain("fraud");
     expect(text).toContain("2026-10-20 17:00");
   });
 

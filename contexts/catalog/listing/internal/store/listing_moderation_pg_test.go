@@ -445,7 +445,7 @@ func TestOwnerUpdateRacingABanOrASellerHoldKeepsTheLockedStatus_Postgres(t *test
 			var announced []string
 			edit := store.Listing{ID: "L1", Title: "owner edit", Currency: "VND", Price: 100}
 			_, err = svc.UpdateWithEvent(ctx, edit, "seller-a", func(l store.Listing) (store.OutboxRow, error) {
-				announced = append(announced, l.Status)
+				announced = append(announced, string(l.Status))
 				return modEv(l.ID)(l)
 			})
 			if !errors.Is(err, store.ErrStatusChanged) {
@@ -455,7 +455,7 @@ func TestOwnerUpdateRacingABanOrASellerHoldKeepsTheLockedStatus_Postgres(t *test
 			if err != nil {
 				t.Fatal(err)
 			}
-			if got.Status != want {
+			if string(got.Status) != want {
 				t.Errorf("stored status = %q, want %q", got.Status, want)
 			}
 			if slices.Contains(announced, "published") {

@@ -12,6 +12,7 @@ import {
   type TrackingQuality,
   TrackingQualityPanel,
 } from "./TrackingQualityPanel";
+import { serviceHealthText } from "./domain/codeLabels";
 
 const JAEGER_URL = "http://localhost:16686";
 const KAFKA_UI_URL = "http://localhost:8088";
@@ -324,7 +325,7 @@ export function CockpitView({
                         variant={STATUS_TONE[s.status] ?? STATUS_TONE.UNKNOWN}
                         pill
                       >
-                        {s.status}
+                        {serviceHealthText(s.status)}
                       </Badge>
                     ),
                   },

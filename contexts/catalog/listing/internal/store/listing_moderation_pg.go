@@ -13,7 +13,7 @@ import (
 
 // moderateListing applies an admin decision iff the row is still in fromStatus
 // with the updated_at the caller read; otherwise ErrStatusChanged.
-func moderateListing(ctx context.Context, tx pgx.Tx, id, fromStatus string, loadedUpdatedAt time.Time, d ModerationUpdate) (Listing, error) {
+func moderateListing(ctx context.Context, tx pgx.Tx, id string, fromStatus ListingStatus, loadedUpdatedAt time.Time, d ModerationUpdate) (Listing, error) {
 	const sql = `UPDATE listings
 		SET status = $4, moderation_reason_code = $5, moderation_note = $6, moderation_decided_at = $7, held_prior_status = $8, updated_at = now()
 		WHERE id = $1 AND status = $2 AND updated_at = $3
@@ -28,15 +28,15 @@ func moderateListing(ctx context.Context, tx pgx.Tx, id, fromStatus string, load
 	if err := lockSeller(ctx, tx, sellerID); err != nil {
 		return Listing{}, err
 	}
-	var prior *string
-	if d.ToStatus == "published" {
+	var prior *ListingStatus
+	if d.ToStatus == StatusPublished {
 		block, err := sellingBlock(ctx, tx, sellerID)
 		if err != nil {
 			return Listing{}, err
 		}
 		if block != "" {
 			published := d.ToStatus
-			prior, d.ToStatus, d.ReasonCode = &published, "held", block
+			prior, d.ToStatus, d.ReasonCode = &published, StatusHeld, block
 		}
 	}
 	var out Listing
@@ -55,6 +55,15 @@ func moderateListing(ctx context.Context, tx pgx.Tx, id, fromStatus string, load
 	return out, nil
 }
 
+const (
+	moderationQueueFirstSQL = `SELECT ` + listingColumns + `
+		FROM listings WHERE status = '` + string(StatusPendingReview) + `'
+		ORDER BY submitted_at, id LIMIT $1`
+	moderationQueueNextSQL = `SELECT ` + listingColumns + `
+		FROM listings WHERE status = '` + string(StatusPendingReview) + `' AND (submitted_at, id) > ($2, $3)
+		ORDER BY submitted_at, id LIMIT $1`
+)
+
 // ListModerationQueue returns pending_review listings, oldest submission first,
 // keyset-paginated on (submitted_at, id). The cursor is opaque.
 func (r *PostgresListingRepository) ListModerationQueue(ctx context.Context, cursor string, pageSize int32) (Page, error) {
@@ -64,17 +73,13 @@ func (r *PostgresListingRepository) ListModerationQueue(ctx context.Context, cur
 		err  error
 	)
 	if cursor == "" {
-		rows, err = r.pool.Query(ctx, `SELECT `+listingColumns+`
-			FROM listings WHERE status = 'pending_review'
-			ORDER BY submitted_at, id LIMIT $1`, limit+1)
+		rows, err = r.pool.Query(ctx, moderationQueueFirstSQL, limit+1)
 	} else {
 		at, id, perr := ParseTimeCursor(cursor)
 		if perr != nil {
 			return Page{}, perr
 		}
-		rows, err = r.pool.Query(ctx, `SELECT `+listingColumns+`
-			FROM listings WHERE status = 'pending_review' AND (submitted_at, id) > ($2, $3)
-			ORDER BY submitted_at, id LIMIT $1`, limit+1, at, id)
+		rows, err = r.pool.Query(ctx, moderationQueueNextSQL, limit+1, at, id)
 	}
 	if err != nil {
 		return Page{}, fmt.Errorf("list moderation queue: %w", err)

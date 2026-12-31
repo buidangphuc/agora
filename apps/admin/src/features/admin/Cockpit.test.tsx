@@ -201,7 +201,7 @@ describe("CockpitView with real data", () => {
     const row = within(screen.getByTestId("cockpit_health"))
       .getByText("audit")
       .closest("tr");
-    expect(row).toHaveTextContent("NO_DATA");
+    expect(row).toHaveTextContent("Không có số liệu");
     expect(row?.textContent).not.toContain("9.9");
   });
 

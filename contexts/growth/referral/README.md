@@ -5,8 +5,8 @@ Go gRPC service for the **referral program** and the **short share links** of th
 someone else's code (each user can be referred at most once), and an inviter reward ledger in xu.
 Invitees are attributed asynchronously from `identity.events`; the inviter reward is `PENDING` when the
 invitee's first order completes and is released by a sweeper after that order's return window ends with no
-return, unless it looks suspicious: then it is `HELD` until an admin decides. Share links: a short code per creator, target and set of UTM parameters and Open Graph
-preview data, counted on every resolve. It owns the `referral_db` Postgres database; no other service writes these tables. Rewards are
+return, unless it looks suspicious: then it is `HELD` until an admin decides. Share links: a short code per creator, target and set of UTM parameters,
+counted on every resolve. It owns the `referral_db` Postgres database; no other service writes these tables. Rewards are
 accounting intent only: no wallet or money movement happens here. Deployed in the local compose stack
 on gRPC port **50062**; reached from clients through `gateway` (`UPSTREAM_REFERRAL_ADDR`,
 default `referral:50062`).
@@ -205,8 +205,8 @@ Go 1.26 (root `go.mod`). The image is built by `infra/docker/go.Dockerfile` with
 - The stubs in `packages/go/gen` are shared by every Go unit and gitignored. Run `make proto` after a clone and after a proto change;
   the build, the tests and the image build fail without them. Never hand-edit them.
 - The contract is `contracts` (ADR-0021). Change it there and regenerate; `contracts/buf.gen.yaml` covers every package.
-- Callers do not supply Open Graph data. `internal/sharelink` builds a Vietnamese placeholder title, description and
-  image URL. The `utm` map is stored and returned as sent; it is not appended to any URL.
+- A share link stores no preview: `og_meta` has an empty title, description and image URL. The web page that a link
+  opens writes its own preview. The `utm` map is stored and returned as sent; it is not appended to any URL.
 
 ## Known gaps
 

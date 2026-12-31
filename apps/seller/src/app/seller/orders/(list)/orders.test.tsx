@@ -193,9 +193,9 @@ describe("/seller/orders", () => {
       .getAllByRole("link")
       .filter((a) => a.getAttribute("aria-current") === "page");
     expect(active).toHaveLength(1);
-    expect(active[0]).toHaveTextContent("Đang giao");
+    expect(active[0]).toHaveTextContent("Đang giao hàng");
     expect(active[0]).toHaveTextContent("2");
-    expect(screen.getAllByText("Đang giao hàng")).toHaveLength(2);
+    expect(screen.getAllByText("Đang giao hàng")).toHaveLength(3);
     expect(screen.queryByRole("link", { name: "#o1" })).toBeNull();
   });
 
@@ -333,10 +333,10 @@ describe("/seller/orders", () => {
       expect(h).not.toContain("page");
     }
     expect(
-      within(tabs).getByRole("link", { name: /Hoàn thành/ }),
+      within(tabs).getByRole("link", { name: /Đã hoàn thành/ }),
     ).toHaveAttribute("href", "/seller/orders?q=abc&status=completed");
     expect(
-      within(tabs).getByRole("link", { name: /Đang giao/ }),
+      within(tabs).getByRole("link", { name: /Đang giao hàng/ }),
     ).toHaveAttribute("href", "/seller/orders?q=abc&status=shipped");
   });
 
