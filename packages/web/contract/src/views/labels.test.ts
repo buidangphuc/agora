@@ -293,10 +293,14 @@ describe.each(Object.entries(SETS) as [LabelSet, string[]][])(
       });
 
       it("tells the values apart", () => {
+        const compared =
+          set === "notificationBody"
+            ? texts.filter(
+                (_, i) => named[i] !== "ORDER_ENDED_BY_DELIVERY_SELLER",
+              )
+            : texts;
         if (set !== "kycRejectAdvice")
-          expect(new Set(texts).size).toBe(
-            set === "notificationBody" ? named.length - 1 : named.length,
-          );
+          expect(new Set(compared).size).toBe(compared.length);
       });
 
       it("shows a value that this build does not know as unknown", () => {
