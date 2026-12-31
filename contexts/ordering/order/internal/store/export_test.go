@@ -6,3 +6,5 @@ var (
 	StaffOrdersQuery  = staffOrdersQuery
 	StaffReturnsQuery = staffReturnsQuery
 )
+
+var MoneyStateAfter = moneyStateAfter
