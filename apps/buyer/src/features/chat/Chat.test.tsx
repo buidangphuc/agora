@@ -724,14 +724,10 @@ describe("ChatView copilot and erased messages", () => {
     );
   });
 
-  it.each([
-    ["no message and an empty preview", [], ""],
-    [
-      "only the seller's own messages",
-      [{ ...messages[0], senderId: SELLER }],
-      "Còn hàng không?",
-    ],
-  ])("is disabled with %s", (_name, initialMessages, lastMessageText) => {
+  function expectCopilotOff(
+    initialMessages: ViewChatMessage[],
+    lastMessageText: string,
+  ) {
     const open = { ...thread, lastMessageText };
     render(
       <Chat
@@ -745,5 +741,13 @@ describe("ChatView copilot and erased messages", () => {
     expect(button).toBeDisabled();
     fireEvent.click(button);
     expect(chatCopilotAction).not.toHaveBeenCalled();
+  }
+
+  it("is disabled with no message and an empty preview", () => {
+    expectCopilotOff([], "");
+  });
+
+  it("is disabled with only the seller's own messages", () => {
+    expectCopilotOff([{ ...messages[0], senderId: SELLER }], "Còn hàng không?");
   });
 });
