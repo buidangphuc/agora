@@ -932,3 +932,28 @@ func TestSweepReleasesExpiredPendingReservation(t *testing.T) {
 		t.Fatalf("release calls = %d then %d, want 1 and unchanged", calls, r.domain.Calls.Release)
 	}
 }
+
+func TestSweepSettleStopsAfterAFullPageOfFailingRows(t *testing.T) {
+	r := newSettleRig(t)
+	const page = 100
+	fail := map[string]error{}
+	for i := 0; i < page; i++ {
+		o := r.place(t, store.OrderStatusShipped, store.CodPaymentMethod)
+		if _, err := r.orders.UpdateOrderStatusFrom(context.Background(), o.ID, store.OrderStatusCompleted, []store.OrderStatus{store.OrderStatusShipped}, ""); err != nil {
+			t.Fatal(err)
+		}
+		fail[o.ID] = status.Error(codes.Internal, "promotion fails for this hold")
+	}
+	r.promo.cmu.Lock()
+	r.promo.commitFailFor = fail
+	r.promo.cmu.Unlock()
+
+	for pass := 1; pass <= 2; pass++ {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		r.svc.SweepLifecycle(ctx, time.Now())
+		cancel()
+		if n := len(r.promo.commits()); n != pass*page {
+			t.Fatalf("commits after pass %d = %d, want %d", pass, n, pass*page)
+		}
+	}
+}
