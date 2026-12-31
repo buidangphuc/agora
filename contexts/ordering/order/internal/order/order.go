@@ -2,12 +2,16 @@ package order
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"log/slog"
 	"reflect"
 	"sync"
 	"time"
+
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/metric"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/upstream"
@@ -77,6 +81,9 @@ type OrderService struct {
 
 	// now is the wall clock used by the return-window gate.
 	now func() time.Time
+
+	parcelCode      func() (string, error)
+	shipFromUnknown metric.Int64Counter
 }
 
 // WithClock replaces the service's wall clock (used by the return-window gate).
@@ -118,7 +125,14 @@ func NewOrderService(
 		reservationTTL: defaultReservationTTL,
 		releaseCfg:     releaseRetryConfig{}.withDefaults(),
 		now:            time.Now,
+		parcelCode:     func() (string, error) { return NewParcelCode(rand.Reader) },
 	}
+	shipFromUnknown, err := otel.Meter("order/handover").Int64Counter("order.ship_from_unknown",
+		metric.WithDescription("Hand-overs refused because the place the order is sent from is not known"))
+	if err != nil {
+		otel.Handle(err)
+	}
+	s.shipFromUnknown = shipFromUnknown
 	for _, opt := range opts {
 		opt(s)
 	}

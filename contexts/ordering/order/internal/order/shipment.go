@@ -11,16 +11,11 @@ import (
 
 // ── Shipment & Logistics Tracking ──
 
-const defaultCarrier = "SPX"
-
-func (s *OrderService) CreateShipment(ctx context.Context, orderID, carrier, trackingCode string) (store.Shipment, error) {
+func (s *OrderService) CreateShipment(ctx context.Context, orderID string) (store.Shipment, error) {
 	if orderID == "" {
 		return store.Shipment{}, store.ErrOrderNotFound
 	}
-	if carrier == "" {
-		carrier = defaultCarrier
-	}
-	_, created, err := s.shipOrder(ctx, orderID, carrier, trackingCode, AllowedFrom(store.OrderStatusShipped, ActorSeller))
+	_, created, err := s.shipOrder(ctx, orderID, AllowedFrom(store.OrderStatusShipped, ActorSeller))
 	if err != nil {
 		if errors.Is(err, store.ErrStatusConflict) {
 			msg := "order cannot be shipped in its current status"

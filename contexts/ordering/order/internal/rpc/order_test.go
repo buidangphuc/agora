@@ -374,8 +374,8 @@ func TestOrderHandler_Shipment(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CreateShipment failed: %v", err)
 	}
-	if len(shipResp.GetShipment().GetCheckpoints()) != 1 {
-		t.Errorf("expected 1 initial checkpoint")
+	if len(shipResp.GetShipment().GetCheckpoints()) != 0 {
+		t.Errorf("expected no checkpoint")
 	}
 
 	// 2. Get Shipment Tracking
@@ -393,7 +393,7 @@ func TestOrderHandler_Shipment(t *testing.T) {
 func TestOrderHandler_UpdateOrderStatus_Authz(t *testing.T) {
 	newHandler := func(st store.OrderStatus) *rpc.OrderHandler {
 		repo := &mockOrderServiceRepo{orders: map[string]store.Order{
-			"ord_1": {ID: "ord_1", BuyerID: "buyer_1", SellerID: "seller_1", Status: st},
+			"ord_1": sendable(store.Order{ID: "ord_1", BuyerID: "buyer_1", SellerID: "seller_1", Status: st}),
 		}}
 		return newHandler(t, newSvc(t, repo, nil, nil, nil, nil, nil, nil), nil, nil, withAudit(&fakeAudit{}))
 	}

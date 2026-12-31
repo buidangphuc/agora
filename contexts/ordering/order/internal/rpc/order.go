@@ -196,7 +196,7 @@ func (h *OrderHandler) UpdateOrderStatus(ctx context.Context, req *orderv1.Updat
 		Metadata: map[string]string{"seller_id": existing.SellerID, "to_status": req.GetStatus().String()},
 	}, func(ctx context.Context) error {
 		var uerr error
-		updated, uerr = h.svc.UpdateOrderStatus(ctx, req.GetId(), order.ActorSeller, store.OrderStatus(req.GetStatus()), req.GetTrackingNumber())
+		updated, uerr = h.svc.UpdateOrderStatus(ctx, req.GetId(), order.ActorSeller, store.OrderStatus(req.GetStatus()))
 		return uerr
 	})
 	if err != nil {

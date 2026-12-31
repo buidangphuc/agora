@@ -49,7 +49,7 @@ func (h *OrderHandler) CreateShipment(ctx context.Context, req *orderv1.CreateSh
 		ActorID: principal.ID, Action: auditx.ActionShipmentAdminCreate, TargetType: auditx.TargetOrder, TargetID: ord.ID,
 	}, func(ctx context.Context) error {
 		var serr error
-		shipment, serr = h.svc.CreateShipment(ctx, req.GetOrderId(), req.GetCarrier(), req.GetTrackingCode())
+		shipment, serr = h.svc.CreateShipment(ctx, req.GetOrderId())
 		return serr
 	})
 	if err != nil {

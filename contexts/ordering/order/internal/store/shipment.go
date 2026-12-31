@@ -52,12 +52,15 @@ type Shipment struct {
 	// them from the order so the OrderShipped outbox row can name the buyer to notify.
 	BuyerID  string
 	SellerID string
+
+	ShopID           string
+	ShipFromProvince int32
 }
 
-// ShipmentOutboxBuilder turns a shipment that is being created into the outbox row
+// ShipmentOutboxBuilder turns an order that is being handed over into the outbox row
 // to persist in the SAME transaction (ADR-0013). Injected by internal/events so the
 // repository stays free of an events dependency (same shape as PaidOutboxBuilder).
-type ShipmentOutboxBuilder func(s Shipment) (outbox.Row, error)
+type ShipmentOutboxBuilder func(o Order, parcelCode string) (outbox.Row, error)
 
 type ShipmentRepository interface {
 	CreateShipment(ctx context.Context, s Shipment) (Shipment, error)

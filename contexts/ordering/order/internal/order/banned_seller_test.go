@@ -74,7 +74,7 @@ func (r *banRig) placeWith(t *testing.T, o store.Order, path ...store.OrderStatu
 	ctx := context.Background()
 	o.BuyerID, o.TotalAmount, o.Currency = "b1", 5000, "VND"
 	o.Items = []store.OrderItem{{ListingID: "lst_1", Quantity: 1, UnitPrice: 5000}}
-	saved, err := r.orders.CreateOrder(ctx, o)
+	saved, err := r.orders.CreateOrder(ctx, sendable(o))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -65,7 +65,7 @@ func TestUpdateOrderStatus_EveryPairForTheSeller(t *testing.T) {
 	for _, from := range allStatuses {
 		for _, to := range allStatuses {
 			orders := fake.NewInMemoryOrderRepository()
-			if _, err := orders.CreateOrder(ctx, store.Order{ID: "o", BuyerID: "b", SellerID: "s", Status: from}); err != nil {
+			if _, err := orders.CreateOrder(ctx, sendable(store.Order{ID: "o", BuyerID: "b", SellerID: "s", Status: from})); err != nil {
 				t.Fatal(err)
 			}
 			svc := newSvc(t, orders, nil, nil, nil, nil, nil, nil)

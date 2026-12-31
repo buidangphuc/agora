@@ -319,8 +319,8 @@ func TestShipmentAndRMA_E2E(t *testing.T) {
 	if trackResp.GetShipment().GetOrderId() != orderID {
 		t.Fatalf("expected order id %s, got %s", orderID, trackResp.GetShipment().GetOrderId())
 	}
-	if len(trackResp.GetShipment().GetCheckpoints()) != 1 {
-		t.Fatalf("expected 1 checkpoint, got %d", len(trackResp.GetShipment().GetCheckpoints()))
+	if len(trackResp.GetShipment().GetCheckpoints()) != 0 {
+		t.Fatalf("expected no checkpoint, got %d", len(trackResp.GetShipment().GetCheckpoints()))
 	}
 
 	// 4. Seller completes the order (buyers cannot drive status)
