@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -263,8 +264,109 @@ func TestCommitIdempotentAndRelease(t *testing.T) {
 	if err != nil {
 		t.Fatalf("release: %v", err)
 	}
-	if released {
-		t.Fatal("committed hold must not be releasable")
+	if !released {
+		t.Fatal("a committed hold must be releasable")
+	}
+	v, _ = svc.GetVoucher(ctx, "C")
+	if v.Used != 0 {
+		t.Fatalf("expected used=0 after the release of the committed hold, got %d", v.Used)
+	}
+	if ok, err := svc.CommitReservation(ctx, "r"); err != nil || ok {
+		t.Fatalf("commit after release: ok=%v err=%v, want false", ok, err)
+	}
+}
+
+func TestReleaseGivesACommittedUseBack(t *testing.T) {
+	svc, _ := newVoucherSvc(t)
+	ctx := t.Context()
+	mustCreatePercentVoucher(ctx, t, svc, CreateVoucherParams{Code: "BACK", DiscountType: discountTypeFixed, DiscountValue: 100, Quota: 1, PerUserLimit: 1})
+	if res, err := svc.ValidateAndReserve(ctx, "r1", "BACK", "b1", 5000, ""); err != nil || !res.Valid {
+		t.Fatalf("reserve: %+v %v", res, err)
+	}
+	if ok, err := svc.CommitReservation(ctx, "r1"); err != nil || !ok {
+		t.Fatalf("commit: ok=%v err=%v", ok, err)
+	}
+	for i := 0; i < 2; i++ {
+		if ok, err := svc.ReleaseReservation(ctx, "r1"); err != nil || !ok {
+			t.Fatalf("release %d: ok=%v err=%v", i, ok, err)
+		}
+		if v, _ := svc.GetVoucher(ctx, "BACK"); v.Used != 0 {
+			t.Fatalf("release %d: used = %d, want 0", i, v.Used)
+		}
+	}
+	if res, err := svc.ValidateAndReserve(ctx, "r2", "BACK", "b1", 5000, ""); err != nil || !res.Valid {
+		t.Fatalf("reserve again: %+v %v", res, err)
+	}
+}
+
+func TestAReturnedVoucherKeepsItsEndDate(t *testing.T) {
+	now := time.Date(2026, 12, 18, 3, 0, 0, 0, time.UTC)
+	cases := []struct {
+		name    string
+		spoil   func(t *testing.T, svc *Service, repo *storefake.InMemoryVoucherRepository, id string)
+		refusal []promotionv1.VoucherRefusal
+	}{
+		{
+			name: "ended",
+			spoil: func(_ *testing.T, svc *Service, _ *storefake.InMemoryVoucherRepository, _ string) {
+				svc.SetClock(func() time.Time { return now.Add(48 * time.Hour) })
+			},
+			refusal: []promotionv1.VoucherRefusal{promotionv1.VoucherRefusal_VOUCHER_REFUSAL_EXPIRED},
+		},
+		{
+			name: "stopped",
+			spoil: func(t *testing.T, _ *Service, repo *storefake.InMemoryVoucherRepository, id string) {
+				if _, err := repo.Deactivate(t.Context(), id, now); err != nil {
+					t.Fatalf("deactivate: %v", err)
+				}
+			},
+			refusal: []promotionv1.VoucherRefusal{promotionv1.VoucherRefusal_VOUCHER_REFUSAL_INACTIVE},
+		},
+		{
+			name: "archived",
+			spoil: func(t *testing.T, _ *Service, repo *storefake.InMemoryVoucherRepository, id string) {
+				if _, err := repo.Deactivate(t.Context(), id, now); err != nil {
+					t.Fatalf("deactivate: %v", err)
+				}
+				archived, err := repo.Delete(t.Context(), id, now.Add(48*time.Hour), func(store.Voucher, bool) error { return nil })
+				if err != nil || !archived {
+					t.Fatalf("delete: archived=%v err=%v", archived, err)
+				}
+			},
+			refusal: []promotionv1.VoucherRefusal{
+				promotionv1.VoucherRefusal_VOUCHER_REFUSAL_INACTIVE, promotionv1.VoucherRefusal_VOUCHER_REFUSAL_CODE_NOT_FOUND,
+			},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			vrepo := storefake.NewInMemoryVoucherRepository()
+			svc := New(vrepo, storefake.NewInMemoryReservationRepositoryWithVouchers(vrepo), auditx.NewGate(&recordingAuditWriter{log: &callLog{}}, nil), nil)
+			svc.SetClock(func() time.Time { return now })
+			ctx := t.Context()
+			v := mustCreatePercentVoucher(ctx, t, svc, CreateVoucherParams{
+				Code: "KEEP", DiscountType: discountTypeFixed, DiscountValue: 100, Quota: 1,
+				StartsAt: now.Add(-time.Hour), EndsAt: now.Add(24 * time.Hour),
+			})
+			if res, err := svc.ValidateAndReserve(ctx, "r1", "KEEP", "b1", 5000, ""); err != nil || !res.Valid {
+				t.Fatalf("reserve: %+v %v", res, err)
+			}
+			if ok, err := svc.CommitReservation(ctx, "r1"); err != nil || !ok {
+				t.Fatalf("commit: ok=%v err=%v", ok, err)
+			}
+			tc.spoil(t, svc, vrepo, v.ID)
+			if ok, err := svc.ReleaseReservation(ctx, "r1"); err != nil || !ok {
+				t.Fatalf("release: ok=%v err=%v", ok, err)
+			}
+			got, err := vrepo.GetByID(ctx, v.ID)
+			if err != nil || got.Used != 0 || !got.EndsAt.Equal(v.EndsAt) {
+				t.Fatalf("voucher = used %d ends %v err=%v, want used 0 and ends %v", got.Used, got.EndsAt, err, v.EndsAt)
+			}
+			res, err := svc.ValidateAndReserve(ctx, "r2", "KEEP", "b2", 5000, "")
+			if err != nil || res.Valid || !slices.Contains(tc.refusal, res.Refusal) {
+				t.Fatalf("reserve after release: %+v %v, want refusal of %v", res, err, tc.refusal)
+			}
+		})
 	}
 }
 

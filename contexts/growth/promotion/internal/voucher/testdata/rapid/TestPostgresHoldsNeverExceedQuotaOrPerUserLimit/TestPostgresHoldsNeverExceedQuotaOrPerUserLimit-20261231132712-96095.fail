@@ -1,0 +1,94 @@
+# 2026/12/31 13:27:12.406042 [TestPostgresHoldsNeverExceedQuotaOrPerUserLimit] [rapid] draw quota: 1
+# 2026/12/31 13:27:12.406046 [TestPostgresHoldsNeverExceedQuotaOrPerUserLimit] [rapid] draw per_user_limit: 2
+# 2026/12/31 13:27:12.407175 [TestPostgresHoldsNeverExceedQuotaOrPerUserLimit] [rapid] draw action: "release"
+# 2026/12/31 13:27:12.407180 [TestPostgresHoldsNeverExceedQuotaOrPerUserLimit] [rapid] draw hold: 1
+# 2026/12/31 13:27:12.408394 [TestPostgresHoldsNeverExceedQuotaOrPerUserLimit] [rapid] draw action: "wait"
+# 2026/12/31 13:27:12.408396 [TestPostgresHoldsNeverExceedQuotaOrPerUserLimit] [rapid] draw for: 900000000000
+# 2026/12/31 13:27:12.409073 [TestPostgresHoldsNeverExceedQuotaOrPerUserLimit] [rapid] draw action: "reserve"
+# 2026/12/31 13:27:12.409075 [TestPostgresHoldsNeverExceedQuotaOrPerUserLimit] [rapid] draw buyer: "cat"
+# 2026/12/31 13:27:12.409075 [TestPostgresHoldsNeverExceedQuotaOrPerUserLimit] [rapid] draw subtotal: 29
+# 2026/12/31 13:27:12.411779 [TestPostgresHoldsNeverExceedQuotaOrPerUserLimit] [rapid] draw action: "commit"
+# 2026/12/31 13:27:12.411781 [TestPostgresHoldsNeverExceedQuotaOrPerUserLimit] [rapid] draw hold: 2
+# 2026/12/31 13:27:12.412977 [TestPostgresHoldsNeverExceedQuotaOrPerUserLimit] [rapid] draw action: "commit"
+# 2026/12/31 13:27:12.412979 [TestPostgresHoldsNeverExceedQuotaOrPerUserLimit] [rapid] draw hold: 2
+# 2026/12/31 13:27:12.414152 [TestPostgresHoldsNeverExceedQuotaOrPerUserLimit] [rapid] draw action: "commit"
+# 2026/12/31 13:27:12.414154 [TestPostgresHoldsNeverExceedQuotaOrPerUserLimit] [rapid] draw hold: 1
+# 2026/12/31 13:27:12.415534 [TestPostgresHoldsNeverExceedQuotaOrPerUserLimit] [rapid] draw action: "reserve"
+# 2026/12/31 13:27:12.415537 [TestPostgresHoldsNeverExceedQuotaOrPerUserLimit] [rapid] draw buyer: "cat"
+# 2026/12/31 13:27:12.415538 [TestPostgresHoldsNeverExceedQuotaOrPerUserLimit] [rapid] draw subtotal: 26
+# 2026/12/31 13:27:12.416771 [TestPostgresHoldsNeverExceedQuotaOrPerUserLimit] [rapid] draw action: "release"
+# 2026/12/31 13:27:12.416772 [TestPostgresHoldsNeverExceedQuotaOrPerUserLimit] [rapid] draw hold: 2
+# 2026/12/31 13:27:12.418080 [TestPostgresHoldsNeverExceedQuotaOrPerUserLimit] [rapid] draw action: "wait"
+# 2026/12/31 13:27:12.418081 [TestPostgresHoldsNeverExceedQuotaOrPerUserLimit] [rapid] draw for: 60000000000
+# 2026/12/31 13:27:12.418804 [TestPostgresHoldsNeverExceedQuotaOrPerUserLimit] [rapid] draw action: "release"
+# 2026/12/31 13:27:12.418806 [TestPostgresHoldsNeverExceedQuotaOrPerUserLimit] [rapid] draw hold: 1
+# 2026/12/31 13:27:12.419364 [TestPostgresHoldsNeverExceedQuotaOrPerUserLimit] release HOLDS3-r1 = false, <nil>; want true
+# 
+v0.4.8#1916550359417576363
+0x1448a1f94519d7
+0x1
+0x4f501c137eeaa
+0x1756b1770c18c9
+0x2
+0x3b66ac80c9208
+0x1ec1f4252eebe7
+0x3
+0xdc6951279c747
+0x179924fefdb9d2
+0x0
+0x81c0804a5f78a
+0xa5d9bbda77dd1
+0x7
+0x1f4b89f2e75d91
+0xffffffffffffffff
+0x147af2d7d3e9e8
+0x12eaa26e85a770
+0x4
+0x13b29c593431cc
+0x2
+0x9fd72eabf4ba5
+0x1716dd8f33c041
+0x1c
+0x4225828472073
+0xd3cfda63a06e4
+0x1
+0xfd5efae786916
+0xe867ffd2954e3
+0x1
+0x1b6cd30884a5cc
+0x2f3e750943676
+0x1
+0x40681876bc3d6
+0xfccba0e1e08a6
+0x1
+0x1baf2a9f9304f3
+0x1cd90b727eb242
+0x1
+0xfc2e0ad8def95
+0x1a0f162847eae1
+0x0
+0x136bb12bc73380
+0xafaa6dbc66009
+0x4
+0x1f9bd69bbdc718
+0xffffffffffffffff
+0x146dda5f2ed164
+0x15f4a7952b7d14
+0x19
+0xd6a9345125674
+0x106d61775ab9a1
+0x3
+0x1a20f0e5beb7a0
+0x1aa677c68335ae
+0x1
+0x927737c564830
+0xb88949d133b4c
+0x7
+0x41f31c39543ea
+0x0
+0x12c66fc1882265
+0x187ccec6fa08e3
+0x3
+0x81f66fb4663e1
+0x71fe4ce6f6790
+0x0
