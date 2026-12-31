@@ -12,11 +12,11 @@ import {
 import { PaymentMethod } from "../generated/platform/payment/v1/payment_pb";
 import {
   BUYER_CASH_TEXT,
+  SELLER_CASH_TEXT,
+  STAFF_CASH_TEXT,
   getReturnStatusText,
   mapOrder,
   mapReturn,
-  SELLER_CASH_TEXT,
-  STAFF_CASH_TEXT,
 } from "./orders";
 
 const at = (sec: number) => new Timestamp({ seconds: BigInt(sec) });
