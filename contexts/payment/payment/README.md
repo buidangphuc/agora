@@ -160,8 +160,9 @@ A refusal writes the row `REFUSED` with one code, books nothing and logs one ERR
 | `ABOVE_PAYMENT` | more money or xu than the payment has left |
 | `ABOVE_RECEIPT` | the money received does not cover the transfer |
 
-A booked undo that comes again with the same parts is only answered; with other parts it is parked (`ErrUndoDiffers`). A refused one is
-booked by the next body under the same id. An undo borne by Agora also books a compensation of the seller, in cash once
+A booked undo that comes again with the same parts is only answered; with other parts it is parked (`ErrUndoDiffers`). An undo id that
+has a row of another order, booked or refused, is parked the same way and the row stays. A refused one is
+booked by the next body of its order under the same id. An undo borne by Agora also books a compensation of the seller, in cash once
 `UndoProgressed` says `CASH_DONE`. A free order that is placed after its booked unpaid cancel gets no payment.
 
 `GetPayment.refunds` lists the booked undos that have a payment, oldest first: id the undo id, source `ORDER_CANCEL`, `RETURN` or

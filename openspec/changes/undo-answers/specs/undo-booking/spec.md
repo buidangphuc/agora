@@ -30,9 +30,9 @@
 
 #### Scenario: Undo booking: A record that cannot be answered is parked
 
-- **WHEN** an `UndoDecided` has no undo id or no order id, a record does not decode, and a booked undo comes again with other parts
+- **WHEN** an `UndoDecided` has no undo id or no order id, a record does not decode, a booked undo comes again with other parts, and an undo id comes for another order than the one of its row
 - **THEN** each is parked on `order.events.payment-settlement.dlq` after one attempt, nothing is written, the booking of the last one is unchanged, and the next record is handled
-- **VERIFIED BY**: `contexts/payment/payment/internal/settlement/undo_test.go` `TestARecordThatCannotBeAnsweredIsParked`
+- **VERIFIED BY**: `contexts/payment/payment/internal/settlement/undo_test.go` `TestARecordThatCannotBeAnsweredIsParked`, `contexts/payment/payment/internal/settlement/undo_answer_test.go` `TestAnUndoIDOfAnotherOrderIsParked`, `contexts/payment/payment/internal/store/undo_booking_pg_test.go` `TestOneUndoIDOnTwoOrdersAtOnceKeepsTheFirstRow`
 
 #### Scenario: Undo booking: An undo before the sale opens no debt
 

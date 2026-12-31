@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"fmt"
 	"maps"
 	"slices"
 	"time"
@@ -207,7 +208,11 @@ func (t memoryUndoTx) OrderUndos(orderID string) ([]store.UndoRow, error) {
 }
 
 func (t memoryUndoTx) SaveUndo(r store.UndoRow) error {
-	if _, ok := t.s.undos[r.Undo.ID]; !ok {
+	stored, ok := t.s.undos[r.Undo.ID]
+	if ok && stored.Undo.OrderID != r.Undo.OrderID {
+		return fmt.Errorf("%w: %s belongs to another order", store.ErrUndoDiffers, r.Undo.ID)
+	}
+	if !ok {
 		t.s.undoIDs = append(t.s.undoIDs, r.Undo.ID)
 		t.s.createdAt[r.Undo.ID] = time.Now()
 	}

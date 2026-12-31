@@ -120,6 +120,10 @@ func finalCash(s orderv1.UndoMoneyState) bool {
 	return s == orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_DONE || s == orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_CLOSED
 }
 
+func errUndoOfAnotherOrder(undoID string) error {
+	return fmt.Errorf("%w: %s belongs to another order", ErrUndoDiffers, undoID)
+}
+
 func sameParts(a, b Undo) bool {
 	return a.Undo == b.Undo && a.ReturnID == b.ReturnID && a.Seq == b.Seq && a.Asked == b.Asked
 }

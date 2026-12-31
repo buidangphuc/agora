@@ -191,7 +191,7 @@ func (p *pgUndoTx) OrderUndos(orderID string) ([]UndoRow, error) {
 
 func (p *pgUndoTx) SaveUndo(r UndoRow) error {
 	u := r.Undo
-	if _, err := p.tx.Exec(p.ctx, `INSERT INTO payment_undos (undo_id, order_id, seller_id, payment_id, transfer_id, return_id, seq, kind,
+	tag, err := p.tx.Exec(p.ctx, `INSERT INTO payment_undos (undo_id, order_id, seller_id, payment_id, transfer_id, return_id, seq, kind,
 			channel, borne_by, before_value, asked_value, goods_value, shipping_value, money, xu, platform_voucher, platform_voucher_goods,
 			order_value, goods_paid, goods_undone, all_goods_undone, state, code, transfer_state, cash_state, late_money, commission_back,
 			seller_net, version, decided_at, updated_at)
@@ -206,12 +206,17 @@ func (p *pgUndoTx) SaveUndo(r UndoRow) error {
 			EXCLUDED.shipping_value, EXCLUDED.money, EXCLUDED.xu, EXCLUDED.platform_voucher, EXCLUDED.platform_voucher_goods,
 			EXCLUDED.order_value, EXCLUDED.goods_paid, EXCLUDED.goods_undone, EXCLUDED.all_goods_undone, EXCLUDED.state, EXCLUDED.code,
 			EXCLUDED.transfer_state, EXCLUDED.cash_state, EXCLUDED.late_money, EXCLUDED.commission_back, EXCLUDED.seller_net,
-			EXCLUDED.version, EXCLUDED.decided_at, EXCLUDED.updated_at)`,
+			EXCLUDED.version, EXCLUDED.decided_at, EXCLUDED.updated_at)
+		WHERE payment_undos.order_id = EXCLUDED.order_id`,
 		u.ID, u.OrderID, u.SellerID, nullIfEmpty(r.PaymentID), nullIfEmpty(r.TransferID), u.ReturnID, u.Seq, enumtext.Of(u.Kind),
 		enumtext.Of(u.Channel), enumtext.Of(u.BorneBy), u.Before, u.Asked, u.Goods, u.Shipping, u.Money, u.Xu, u.Voucher, u.VoucherGoods,
 		u.OrderValue, u.GoodsPaid, u.GoodsUndone, u.AllGoodsUndone, enumtext.Of(r.State), enumtext.Of(r.Code), enumtext.Of(r.Transfer),
-		enumtext.Of(r.CashState), r.LateMoney, r.CommissionBack, r.SellerNet, r.Version, u.DecidedAt, r.ChangedAt); err != nil {
+		enumtext.Of(r.CashState), r.LateMoney, r.CommissionBack, r.SellerNet, r.Version, u.DecidedAt, r.ChangedAt)
+	if err != nil {
 		return fmt.Errorf("save undo: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return errUndoOfAnotherOrder(u.ID)
 	}
 	return nil
 }
