@@ -68,7 +68,7 @@ func TestOrderMoneyHasThePartsThatPaymentCompares(t *testing.T) {
 		{"valued", "seller_cash", 100, 20, 15, store.ReturnStatusRefundDecided, true},
 	} {
 		if _, err := r.pool.Exec(r.ctx, `INSERT INTO order_returns (id, order_id, buyer_id, seller_id, reason, refund_amount, goods_amount, status)
-			VALUES ($1, $2, 'b', 's', '', $3, $3, $4)`, ret.id, o.ID, ret.value, int32(ret.status)); err != nil {
+			VALUES ($1, $2, 'b', 's', '', $3, $3, $4)`, ret.id, o.ID, ret.value+7, int32(ret.status)); err != nil {
 			t.Fatal(err)
 		}
 		if !ret.decided {
