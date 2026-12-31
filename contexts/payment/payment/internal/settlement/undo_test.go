@@ -155,12 +155,16 @@ type undo struct {
 	before                                int64
 	goodsPaid, goodsUndone, voucherUndone int64
 	allGoods                              bool
+	refundID                              string
 }
 
 func (u undo) message() *orderv1.UndoDecided {
 	id := "cancel:" + u.order
 	if u.kind == undoReturn {
 		id = "return:" + u.returnID
+	}
+	if u.refundID != "" {
+		id = "rpc:" + u.refundID
 	}
 	return &orderv1.UndoDecided{
 		UndoId: id, OrderId: u.order, BuyerId: "buyer", SellerId: "s1", Kind: u.kind, Channel: u.channel, ReturnId: u.returnID,

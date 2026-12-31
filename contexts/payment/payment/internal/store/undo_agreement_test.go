@@ -92,11 +92,15 @@ func randomSeries(t *testing.T, seed uint64) agreementSeries {
 		}
 		take(&counted, part, ship)
 		take(&actual, part, ship)
-		asked := sums(false)
-		add(store.RefundRequest{
+		req := store.RefundRequest{
 			Key: "return:" + id, Source: store.RefundSourceReturn, SourceID: id, Requested: max(part+ship, 1), Value: part + ship,
-			Mode: store.RefundClamp, Undo: asked,
-		})
+			Mode: store.RefundClamp, Undo: sums(false),
+		}
+		if rng.IntN(3) == 0 && part+ship > 0 {
+			req.Key, req.Source = "rpc:g"+id, store.RefundSourceSellerOrAdmin
+			req.Undo.AllGoods = goodsPaid > 0 && counted.Goods == goodsPaid
+		}
+		add(req)
 	}
 	counted = undocalc.Done{Goods: goodsPaid, Shipping: shippingPaid}
 	actual = counted
@@ -120,7 +124,7 @@ func (w *takenBack) add(series agreementSeries, commission int64, step int, r st
 	actual, counted := series.actual[step], series.counted[step]
 	unseen := r.Undo != nil && actual.Goods+actual.Shipping > counted.Goods+counted.Shipping
 	switch {
-	case w.refunded >= series.value:
+	case w.refunded >= series.value && (r.Undo == nil || goodsPaid > 0 || r.Undo.AllGoods):
 	case r.Undo == nil:
 		toCommission = undocalc.Share(commission, w.refunded, series.value)
 		toVoucher = undocalc.Share(series.platform, w.refunded, series.value)
