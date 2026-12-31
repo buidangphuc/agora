@@ -18,7 +18,7 @@ const base: ViewOrder = {
   itemsSubtotal: 310000,
   shippingFee: 25000,
   paymentMethod: PaymentMethod.MOCK_MOMO,
-  paymentMethodText: "MoMo",
+  paymentMethodText: "Ví điện tử",
   currency: "VND",
   discountAmount: 20000,
   voucherCode: "SHOP20",

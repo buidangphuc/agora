@@ -5,7 +5,7 @@ payment transactions, refunds, seller wallets and payouts, and publishes `Paymen
 transactional outbox. Deployed in the root compose as `payment` (gRPC `:50056`).
 
 **All money is MOCK** (root `AGENTS.md` §7, financial-safety policy): no real payment rail, bank
-or card is ever contacted. `method` values (COD, MoMo, bank, card) are labels only.
+or card is ever contacted. `method` values (COD, e-wallet, bank, card) are labels only.
 
 ## Contract
 

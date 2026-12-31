@@ -130,7 +130,7 @@ def choose_method(world: World, value: str) -> None:
     page.continue_to("confirm")
 
 
-@when("the cc buyer places the order paying with MoMo")
+@when("the cc buyer places the order paying with the e-wallet")
 def place_momo(world: World) -> None:
     choose_method(world, "2")
     place_order(world)
