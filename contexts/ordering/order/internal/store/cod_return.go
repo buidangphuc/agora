@@ -3,12 +3,17 @@ package store
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 )
 
 type CodReturnRepository interface {
 	ReportCashPaid(ctx context.Context, returnID string) (OrderReturn, error)
+	ConfirmCash(ctx context.Context, returnID string) (OrderReturn, error)
+	CloseCash(ctx context.Context, returnID, note string) (OrderReturn, error)
+	ListReportedCash(ctx context.Context, before time.Time, limit int) ([]string, error)
+	FinishReportedCash(ctx context.Context, returnID string) (OrderReturn, error)
 	ListXuReturnOwed(ctx context.Context, afterID string, limit int) ([]OrderReturn, error)
 	ClearXuReturnOwed(ctx context.Context, id string) error
 }

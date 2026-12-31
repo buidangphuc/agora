@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
@@ -62,6 +63,42 @@ func (s *OrderService) ReportCashPaid(ctx context.Context, id string) (store.Ord
 	}
 	s.returnXuInline(ctx, reported)
 	return reported, nil
+}
+
+// ConfirmCashReceived records that the buyer has the cash of a return.
+func (s *OrderService) ConfirmCashReceived(ctx context.Context, id string) (store.OrderReturn, error) {
+	return openCash(s.returnRepo.ConfirmCash(ctx, id))
+}
+
+// CloseCashClaim ends a cash that the seller still owes without a payment.
+func (s *OrderService) CloseCashClaim(ctx context.Context, id, note string) (store.OrderReturn, error) {
+	return openCash(s.returnRepo.CloseCash(ctx, id, note))
+}
+
+func openCash(ret store.OrderReturn, err error) (store.OrderReturn, error) {
+	if errors.Is(err, store.ErrReturnStatusConflict) {
+		return store.OrderReturn{}, fmt.Errorf("%w: no cash is open on this return", ErrInvalidReturnStatus)
+	}
+	return ret, err
+}
+
+func (s *OrderService) FinishReportedCash(ctx context.Context, now time.Time) (int, error) {
+	due, err := s.returnRepo.ListReportedCash(ctx, now.Add(-cashAnswerWindow), lifecycleBatch)
+	if err != nil {
+		return 0, err
+	}
+	done := 0
+	for _, id := range due {
+		_, err := s.returnRepo.FinishReportedCash(ctx, id)
+		switch {
+		case err == nil:
+			done++
+		case errors.Is(err, store.ErrReturnStatusConflict), errors.Is(err, store.ErrReturnNotFound):
+		default:
+			s.logger.ErrorContext(ctx, "finish reported cash", "return_id", id, "error", err)
+		}
+	}
+	return done, nil
 }
 
 func (s *OrderService) returnXuInline(ctx context.Context, ret store.OrderReturn) {

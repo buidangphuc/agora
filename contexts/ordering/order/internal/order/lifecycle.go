@@ -39,6 +39,9 @@ func (s *OrderService) SweepLifecycle(ctx context.Context, now time.Time) {
 	if _, err := s.AutoRefundReturns(ctx, now); err != nil {
 		s.logger.ErrorContext(ctx, "auto-refund returns", "error", err)
 	}
+	if _, err := s.FinishReportedCash(ctx, now); err != nil {
+		s.logger.ErrorContext(ctx, "finish reported cash", "error", err)
+	}
 	if _, err := s.CloseReturnWindows(ctx, now); err != nil {
 		s.logger.ErrorContext(ctx, "close the returns of completed orders", "error", err)
 	}

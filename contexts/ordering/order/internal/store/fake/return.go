@@ -2,6 +2,7 @@ package fake
 
 import (
 	"context"
+	"slices"
 	"sort"
 	"sync"
 	"time"
@@ -230,20 +231,57 @@ func (r *InMemoryReturnRepository) decide(ctx context.Context, before store.Orde
 }
 
 func (r *InMemoryReturnRepository) ReportCashPaid(_ context.Context, id string) (store.OrderReturn, error) {
+	return r.moveCash(id, orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID,
+		orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES)
+}
+
+func (r *InMemoryReturnRepository) ConfirmCash(_ context.Context, id string) (store.OrderReturn, error) {
+	return r.moveCash(id, orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_DONE,
+		orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES, orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID,
+		orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED)
+}
+
+func (r *InMemoryReturnRepository) CloseCash(_ context.Context, id, _ string) (store.OrderReturn, error) {
+	return r.moveCash(id, orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_CLOSED,
+		orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES, orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED)
+}
+
+func (r *InMemoryReturnRepository) FinishReportedCash(_ context.Context, id string) (store.OrderReturn, error) {
+	return r.moveCash(id, orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_DONE,
+		orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID)
+}
+
+func (r *InMemoryReturnRepository) ListReportedCash(_ context.Context, before time.Time, limit int) ([]string, error) {
+	res := r.filter(func(ret store.OrderReturn) bool {
+		return ret.Undo != nil && ret.Undo.MoneyState == orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID &&
+			!ret.Undo.MoneyStateAt.After(before)
+	})
+	sort.Slice(res, func(i, j int) bool { return res[i].ID < res[j].ID })
+	ids := make([]string, 0, len(res))
+	for _, ret := range res[:min(limit, len(res))] {
+		ids = append(ids, ret.ID)
+	}
+	return ids, nil
+}
+
+func (r *InMemoryReturnRepository) moveCash(id string, to orderv1.UndoMoneyState, from ...orderv1.UndoMoneyState) (store.OrderReturn, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	ret, ok := r.returns[id]
 	if !ok {
 		return store.OrderReturn{}, store.ErrReturnNotFound
 	}
-	if ret.Undo != nil && ret.Undo.MoneyState == orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID {
+	if ret.Undo != nil && ret.Undo.MoneyState == to {
 		return ret, nil
 	}
-	if ret.Undo == nil || ret.Undo.MoneyState != orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES {
+	if ret.Undo == nil || !slices.Contains(from, ret.Undo.MoneyState) {
 		return store.OrderReturn{}, store.ErrReturnStatusConflict
 	}
 	u, now := *ret.Undo, time.Now()
-	u.MoneyState, u.MoneyStateAt, u.CashReportedAt = orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID, now, &now
+	u.MoneyState, u.MoneyStateAt = to, now
+	if to == orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID {
+		u.CashReportedAt = &now
+	}
 	ret.Undo, ret.UpdatedAt = &u, now
 	r.returns[id] = ret
 	return ret, nil

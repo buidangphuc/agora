@@ -51,6 +51,10 @@ func (r *PostgresOrderRepository) EraseUser(ctx context.Context, userID string) 
 	if _, err := tx.Exec(ctx, `UPDATE order_returns SET reason = $2 WHERE buyer_id = $1`, userID, erasedMask); err != nil {
 		return fmt.Errorf("erase user: mask return reasons: %w", err)
 	}
+	if _, err := tx.Exec(ctx, `UPDATE order_undos u SET cash_close_note = $2 FROM orders o
+		WHERE o.id = u.order_id AND (o.buyer_id = $1 OR o.seller_id = $1) AND u.cash_close_note <> ''`, userID, erasedMask); err != nil {
+		return fmt.Errorf("erase user: mask cash notes: %w", err)
+	}
 	if _, err := tx.Exec(ctx, `DELETE FROM cart_items WHERE user_id = $1`, userID); err != nil {
 		return fmt.Errorf("erase user: delete cart: %w", err)
 	}
