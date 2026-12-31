@@ -1,21 +1,56 @@
+import type { ReviewSentiment } from "../../generated/platform/ai/v1/ai_pb";
+import type {
+  TrackingHealth,
+  TrackingIssue,
+} from "../../generated/platform/analytics/v1/analytics_pb";
 import type {
   DisputeRuling,
   DisputeStatus,
+  ReportStatus,
 } from "../../generated/platform/engagement/v1/engagement_pb";
 import type {
+  ConsentPurpose,
+  UserStatus,
+  UserStatusReason,
+} from "../../generated/platform/identity/v1/identity_pb";
+import type {
+  ListingStatus,
   ModerationReason,
   ScreenFlagSource,
 } from "../../generated/platform/listing/v1/listing_pb";
+import type { AlertType } from "../../generated/platform/notification/v1/notification_pb";
 import type {
+  AdCampaignStatus,
+  CampaignStatus,
   DiscountType,
+  PlanTier,
   VoucherScope,
 } from "../../generated/platform/promotion/v1/promotion_pb";
 import type { VoucherRefusal } from "../../generated/platform/promotion/v1/voucher_refusal_pb";
+import type { XuEntryKind } from "../../generated/platform/promotion/v1/xu_pb";
+import type {
+  ReferralHoldSignal,
+  ReferralRewardReason,
+  ReferralRewardStatus,
+} from "../../generated/platform/referral/v1/referral_pb";
+import type { ShareTargetType } from "../../generated/platform/sharing/v1/sharing_pb";
+import type {
+  ShopStatus,
+  ShopTheme,
+} from "../../generated/platform/shop/v1/shop_pb";
 import type {
   KycDocumentType,
   KycRejectReason,
+  VerificationStatus,
 } from "../../generated/platform/verification/v1/verification_pb";
 import type { VoucherState } from "../vouchers";
+
+export type ServiceHealthStatus =
+  | "HEALTHY"
+  | "DEGRADED"
+  | "IDLE"
+  | "NO_DATA"
+  | "UNKNOWN";
 
 export interface Labels {
   kycDocumentType: Record<keyof typeof KycDocumentType, string>;
@@ -28,6 +63,29 @@ export interface Labels {
   discountType: Record<keyof typeof DiscountType, string>;
   voucherScope: Record<keyof typeof VoucherScope, string>;
   voucherState: Record<Uppercase<VoucherState>, string>;
+  listingStatus: Record<keyof typeof ListingStatus, string>;
+  verificationStatus: Record<keyof typeof VerificationStatus, string>;
+  kycRejectAdvice: Record<keyof typeof KycRejectReason, string>;
+  campaignStatus: Record<keyof typeof CampaignStatus, string>;
+  planTier: Record<keyof typeof PlanTier, string>;
+  adCampaignStatus: Record<keyof typeof AdCampaignStatus, string>;
+  shopStatus: Record<keyof typeof ShopStatus, string>;
+  shopTheme: Record<keyof typeof ShopTheme, string>;
+  userStatus: Record<keyof typeof UserStatus, string>;
+  userStatusReason: Record<keyof typeof UserStatusReason, string>;
+  trackingHealth: Record<keyof typeof TrackingHealth, string>;
+  trackingIssue: Record<keyof typeof TrackingIssue, string>;
+  reportStatus: Record<keyof typeof ReportStatus, string>;
+  referralRewardStatus: Record<keyof typeof ReferralRewardStatus, string>;
+  referralRewardBuyer: Record<keyof typeof ReferralRewardStatus, string>;
+  referralHoldSignal: Record<keyof typeof ReferralHoldSignal, string>;
+  referralRewardReason: Record<keyof typeof ReferralRewardReason, string>;
+  xuEntryKind: Record<keyof typeof XuEntryKind, string>;
+  alertType: Record<keyof typeof AlertType, string>;
+  shareTargetType: Record<keyof typeof ShareTargetType, string>;
+  consentPurpose: Record<keyof typeof ConsentPurpose, string>;
+  reviewSentiment: Record<keyof typeof ReviewSentiment, string>;
+  serviceHealth: Record<Exclude<ServiceHealthStatus, "UNKNOWN">, string>;
   unknown: string;
 }
 
