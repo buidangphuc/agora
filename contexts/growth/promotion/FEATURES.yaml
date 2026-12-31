@@ -2430,7 +2430,7 @@ features:
       - "Anonymous caller is unauthenticated"
     tags: [promotion, go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY promotion `internal/rpc` `TestGetReturnRequestAnonymousDenied`. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY promotion `internal/rpc` `TestAnonymousIsUnauthenticated`. Not producible end to end through the gateway (unit level)."
 
   - id: promotion.runtime-a-user-holding-the-service-scope-is-denied
     title: "A user holding the service scope is denied"
