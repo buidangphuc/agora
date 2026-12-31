@@ -248,5 +248,60 @@ export const en: Labels = {
     IDLE: "No traffic",
     NO_DATA: "No numbers",
   },
+  notificationTitle: {
+    UNSPECIFIED: "Notification",
+    LISTING_PRICE_DROPPED_SUBSCRIBER: "Price drop!",
+    LISTING_BACK_IN_STOCK_SUBSCRIBER: "Back in stock!",
+    LISTING_LOW_STOCK_SELLER: "Almost out of stock",
+    LISTING_APPROVED_SELLER: "Your listing was approved",
+    LISTING_REJECTED_SELLER: "Your listing was refused",
+    LISTING_BANNED_SELLER: "Your listing was locked",
+    CHAT_MESSAGE_RECIPIENT: "New message from {senderName}",
+    REFERRAL_REWARD_RELEASED_REFERRER: "You received a referral reward",
+  },
+  notificationBody: {
+    UNSPECIFIED: "This notice cannot be shown here.",
+    LISTING_PRICE_DROPPED_SUBSCRIBER:
+      "A product you follow now costs {amount} (before: {previousAmount}).",
+    LISTING_BACK_IN_STOCK_SUBSCRIBER:
+      "A product you follow is back in stock. Order it while it lasts!",
+    LISTING_LOW_STOCK_SELLER:
+      'The product "{listingTitle}" has only {stock} left in stock.',
+    LISTING_APPROVED_SELLER:
+      'The product "{listingTitle}" was approved and is on sale.',
+    LISTING_REJECTED_SELLER:
+      'The product "{listingTitle}" was refused: {reason}. You can edit it and send it again.',
+    LISTING_BANNED_SELLER: 'The product "{listingTitle}" was locked: {reason}.',
+    CHAT_MESSAGE_RECIPIENT: "{messageExcerpt}",
+    REFERRAL_REWARD_RELEASED_REFERRER:
+      "You got {xu} because a friend completed a first order.",
+  },
+  chatNotice: {
+    UNNAMED: "New message",
+    ERASED: "This content was deleted",
+  },
+  quickReply: {
+    UNSPECIFIED: "Unknown",
+    IN_STOCK: "Hello, this product is still in stock!",
+    MORE_PHOTOS: "Would you like to see more photos?",
+    VIEW_IN_PERSON: "You can view the property or product in person.",
+    LEAVE_PHONE: "Leave your phone number and the shop will contact you soon.",
+  },
+  planAnalytics: {
+    UNSPECIFIED: "Unknown",
+    BASIC: "Basic statistics",
+    ADVANCED: "Advanced statistics",
+  },
+  planBenefit: {
+    LISTINGS: "Up to {count} listings",
+    LISTINGS_UNLIMITED: "Unlimited listings",
+    FEATURED: "{count} featured listings per month",
+    FEATURED_UNLIMITED: "Unlimited featured listings",
+    PRIORITY_SUPPORT: "Priority support",
+  },
+  erasedText: {
+    MESSAGE: "This message was deleted",
+    PERSON: "Deleted user",
+  },
   unknown: "Unknown",
 };

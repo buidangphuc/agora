@@ -6,6 +6,7 @@ import {
   TrackingHealth,
   TrackingIssue,
 } from "../generated/platform/analytics/v1/analytics_pb";
+import { QuickReply } from "../generated/platform/chat/v1/chat_pb";
 import {
   DisputeRuling,
   DisputeStatus,
@@ -21,7 +22,6 @@ import {
   ModerationReason,
   ScreenFlagSource,
 } from "../generated/platform/listing/v1/listing_pb";
-import { QuickReply } from "../generated/platform/chat/v1/chat_pb";
 import {
   AlertType,
   NotificationCode,
@@ -52,8 +52,8 @@ import {
 import { DEFAULT_LANGUAGE, type Language, labelOf } from "./labels";
 import { en } from "./labels/en";
 import type {
-  Labels,
   LabelSet,
+  Labels,
   MoneyNoticeCode,
   ServiceHealthStatus,
 } from "./labels/types";
@@ -216,8 +216,7 @@ describe("label tables", () => {
 
 describe("notice texts", () => {
   const PLACEHOLDERS = [
-    ...NotificationParams.fields.list()
-      .map((f) => f.localName),
+    ...NotificationParams.fields.list().map((f) => f.localName),
     "reason",
   ];
   const placeholders = (text: string) =>
