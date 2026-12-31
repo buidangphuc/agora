@@ -1,7 +1,7 @@
 # logistics-contract Specification
 
 ## Purpose
-TBD - created by archiving change logistics-contract. Update Purpose after archive.
+The contract of the logistics service: its six calls, the states and reasons of a parcel, the staff permissions, and the ParcelMoved event.
 
 ## Requirements
 

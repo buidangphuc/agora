@@ -1,7 +1,7 @@
 # logistics-parcels Specification
 
 ## Purpose
-TBD - created by archiving change logistics-parcels. Update Purpose after archive.
+The logistics service makes one parcel per shipped order, lets staff move it through the allowed states with an audit entry, and shows its tracking to the buyer and the seller.
 
 ## Requirements
 
