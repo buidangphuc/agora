@@ -19,6 +19,7 @@ each row showing listing title, sale price, status and sold/cap.
 #### Scenario: Other sellers' campaigns are never shown
 - **WHEN** seller A opens the tab while seller B owns a campaign
 - **THEN** no row for seller B's campaign is shown
+- **VERIFIED BY**: `apps/seller/src/lib/gateway/promotion.test.ts` `Other sellers' campaigns are never shown: request has statuses and paging only, no seller id`, `contexts/growth/promotion/internal/rpc/campaign_seller_test.go` `TestListMyCampaignsOwn_SellerSeesOnlyTheirOwnCampaignsWithStatus`
 
 #### Scenario: Principal without listing.write gets no campaigns
 - **WHEN** a principal without scope `listing.write` requests the flash sale tab data
