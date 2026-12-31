@@ -1,6 +1,10 @@
 package store
 
-import "time"
+import (
+	"time"
+
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+)
 
 type OrderSettings struct {
 	AutoCompleteAfter time.Duration
@@ -16,11 +20,12 @@ func ResolveOrderOptions(opts ...OrderRepoOption) OrderSettings {
 type StatusSettings struct {
 	CancelReason int32
 	CompletedBy  int32
+	CancelBearer orderv1.UndoBearer
 }
 
 func ResolveStatusOptions(opts ...StatusOption) StatusSettings {
 	c := newStatusConfig(opts)
-	return StatusSettings{CancelReason: c.cancelReason, CompletedBy: c.completedBy}
+	return StatusSettings{CancelReason: c.cancelReason, CompletedBy: c.completedBy, CancelBearer: c.cancelBearer}
 }
 
 func ResolveReturnAutoApproveAfter(opts ...ReturnRepoOption) time.Duration {

@@ -142,7 +142,6 @@ describe("goodwill refund actions", () => {
   it.each([
     ["not_refundable", true],
     ["id_taken", true],
-    ["bearer", true],
     ["refused", true],
     ["invalid", false],
     ["not_found", false],

@@ -24,7 +24,6 @@
   {"domain": "order", "reason": "ADDRESS_CHANGED", "code": "FailedPrecondition", "audience": ["buyer"]},
   {"domain": "order", "reason": "ADDRESS_NOT_FOUND", "code": "FailedPrecondition", "audience": ["buyer"]},
   {"domain": "order", "reason": "ADDRESS_UNAVAILABLE", "code": "Unavailable", "audience": ["buyer"]},
-  {"domain": "order", "reason": "BEARER_NOT_AVAILABLE", "code": "FailedPrecondition", "audience": ["admin"]},
   {"domain": "order", "reason": "BUNDLE_NOT_FOUND", "code": "NotFound", "audience": ["buyer"]},
   {"domain": "order", "reason": "BUNDLE_UNAVAILABLE", "code": "FailedPrecondition", "audience": ["buyer"]},
   {"domain": "order", "reason": "CANCEL_ORDER_INSTEAD", "code": "FailedPrecondition", "audience": ["admin"]},

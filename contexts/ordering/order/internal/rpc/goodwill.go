@@ -2,7 +2,6 @@ package rpc
 
 import (
 	"context"
-	"errors"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -21,8 +20,6 @@ const (
 	maxRefundIDBytes     = 64
 	maxGoodwillNoteChars = 200
 )
-
-var errBearerNotAvailable = errors.New("a refund cannot be borne by Agora yet")
 
 func validRefundID(id string) bool {
 	if len(id) == 0 || len(id) > maxRefundIDBytes {
@@ -80,11 +77,8 @@ func (h *OrderHandler) CreateGoodwillRefund(ctx context.Context, req *orderv1.Cr
 	if a == refused || principal.Type != auth.TypeUser {
 		return nil, status.Error(codes.PermissionDenied, "only the order's seller or staff with payment.refund can give money back")
 	}
-	if g.Bearer() == orderv1.UndoBearer_UNDO_BEARER_AGORA {
-		if a != asStaff {
-			return nil, status.Error(codes.PermissionDenied, "only staff can choose who bears a refund")
-		}
-		return nil, h.fail(ctx, errBearerNotAvailable)
+	if g.Bearer() == orderv1.UndoBearer_UNDO_BEARER_AGORA && a != asStaff {
+		return nil, status.Error(codes.PermissionDenied, "only staff can choose who bears a refund")
 	}
 	actor := orderv1.UndoActor_UNDO_ACTOR_SELLER
 	if a == asStaff {

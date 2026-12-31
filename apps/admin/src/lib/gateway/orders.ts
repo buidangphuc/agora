@@ -299,7 +299,6 @@ export type GoodwillRefundResult =
         | "cancel_instead"
         | "not_refundable"
         | "id_taken"
-        | "bearer"
         | "refused"
         | "invalid"
         | "not_found"
@@ -325,8 +324,6 @@ function goodwillFailure(err: unknown): GoodwillRefundResult {
       return { status: "not_refundable" };
     case "REFUND_ID_TAKEN":
       return { status: "id_taken" };
-    case "BEARER_NOT_AVAILABLE":
-      return { status: "bearer" };
   }
   switch (err instanceof ConnectError ? err.code : undefined) {
     case Code.FailedPrecondition:

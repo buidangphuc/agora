@@ -85,7 +85,6 @@ describe("the goodwill refund call of the admin app", () => {
     [Code.FailedPrecondition, "CANCEL_ORDER_INSTEAD", "cancel_instead"],
     [Code.FailedPrecondition, "ORDER_NOT_REFUNDABLE", "not_refundable"],
     [Code.AlreadyExists, "REFUND_ID_TAKEN", "id_taken"],
-    [Code.FailedPrecondition, "BEARER_NOT_AVAILABLE", "bearer"],
     [Code.FailedPrecondition, undefined, "refused"],
     [Code.InvalidArgument, undefined, "invalid"],
     [Code.NotFound, undefined, "not_found"],

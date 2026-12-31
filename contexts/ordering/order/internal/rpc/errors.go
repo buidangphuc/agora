@@ -106,7 +106,6 @@ func errorRules() []grpcx.Rule {
 		refusal(store.ErrOrderNotRefundable, codes.FailedPrecondition, "", "ORDER_NOT_REFUNDABLE"),
 		refusal(store.ErrCancelInstead, codes.FailedPrecondition, "", "CANCEL_ORDER_INSTEAD"),
 		refusal(store.ErrRefundIDTaken, codes.AlreadyExists, "", "REFUND_ID_TAKEN"),
-		refusal(errBearerNotAvailable, codes.FailedPrecondition, "", "BEARER_NOT_AVAILABLE"),
 	}
 }
 

@@ -43,6 +43,7 @@ type UndoAsk struct {
 	Actor    orderv1.UndoActor
 	Return   *OrderReturn
 	Goodwill *Goodwill
+	BorneBy  orderv1.UndoBearer
 }
 
 // Before is what stands in the way of an undo: the open returns, and whether an earlier undo closed the goods.
@@ -96,7 +97,7 @@ func PlanUndo(o Order, ask UndoAsk, before Before) (DecidedUndo, error) {
 	u := Undo{
 		ID: "cancel:" + o.ID, OrderID: o.ID, Kind: orderv1.UndoKind_UNDO_KIND_CANCEL, Actor: ask.Actor,
 		Before: o.UndoneGoods + o.UndoneShipping, MoneyStateAt: now, DecidedAt: now,
-		BorneBy: orderv1.UndoBearer_UNDO_BEARER_SELLER,
+		BorneBy: bearerOrSeller(ask.BorneBy),
 	}
 	d := DecidedUndo{Order: o}
 	calcAsk := undocalc.Ask{Cancel: true}
@@ -159,6 +160,13 @@ func PlanUndo(o Order, ask UndoAsk, before Before) (DecidedUndo, error) {
 	u.XuOwed = u.Xu > 0
 	d.Undo, d.GoodsUndone, d.ShippingUndone, d.VoucherUndone = u, next.Goods, next.Shipping, calc.Undone(next).Voucher
 	return d, nil
+}
+
+func bearerOrSeller(b orderv1.UndoBearer) orderv1.UndoBearer {
+	if b == orderv1.UndoBearer_UNDO_BEARER_UNSPECIFIED {
+		return orderv1.UndoBearer_UNDO_BEARER_SELLER
+	}
+	return b
 }
 
 type undoWriter struct {

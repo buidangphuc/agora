@@ -181,7 +181,6 @@ async function campaignText(err: ConnectError) {
 const shownBy: Record<string, (err: ConnectError) => Promise<string>> = {
   payment: payoutText,
   order: flagText,
-  "order/BEARER_NOT_AVAILABLE": goodwillText,
   "order/CANCEL_ORDER_INSTEAD": goodwillText,
   "order/ORDER_NOT_REFUNDABLE": goodwillText,
   "order/REFUND_ABOVE_REST": goodwillText,

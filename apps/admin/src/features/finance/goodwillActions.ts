@@ -52,7 +52,6 @@ const FAILED: Record<Failure, string> = {
   not_refundable: "Người mua chưa trả tiền cho đơn này, hoặc đơn đã hủy.",
   id_taken:
     "Yêu cầu này đã được ghi nhận với số tiền khác. Hãy đóng biểu mẫu và kiểm tra lại.",
-  bearer: "Chưa thể chọn Agora chịu khoản hoàn này.",
   refused: "Đơn hàng không còn hoàn được khoản này. Hãy kiểm tra lại đơn.",
   invalid: INVALID,
   not_found: "Không tìm thấy đơn hàng này.",
@@ -67,7 +66,6 @@ const STALE: readonly Failure[] = [
   "cancel_instead",
   "not_refundable",
   "id_taken",
-  "bearer",
   "refused",
 ];
 

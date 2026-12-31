@@ -292,7 +292,7 @@ func (r *InMemoryOrderRepository) updateStatusLocked(id string, to store.OrderSt
 	}
 	r.orders[id] = o
 	if to == store.OrderStatusCancelled && o.XuAmount > 0 {
-		d, err := store.PlanUndo(o, store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_BUYER}, store.Before{})
+		d, err := store.PlanUndo(o, store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_BUYER, BorneBy: cfg.CancelBearer}, store.Before{})
 		if err != nil {
 			return store.Order{}, err
 		}
