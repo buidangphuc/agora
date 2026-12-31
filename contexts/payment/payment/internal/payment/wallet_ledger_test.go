@@ -149,7 +149,7 @@ func TestWalletService_ConcurrentPayoutsDoNotOverdraw(t *testing.T) {
 	logger := slog.New(slog.DiscardHandler)
 	ledger := slowBalanceLedger{fake.NewInMemoryLedgerRepository()}
 	svc := newSvc(nil, fake.NewInMemoryWalletRepository(ledger.InMemoryLedgerRepository), nil, logger, withLedger(ledger))
-	if err := ledger.InMemoryLedgerRepository.BookReleased("seller-1", 1000); err != nil {
+	if err := ledger.BookReleased("seller-1", 1000); err != nil {
 		t.Fatalf("seed credit: %v", err)
 	}
 
