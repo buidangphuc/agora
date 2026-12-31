@@ -19,7 +19,7 @@ The other states are final. A move needs `shipment.edit`, writes the audit actio
 
 ## Events
 
-The group `logistics.orders` reads `OrderShipped` and makes one parcel to the buyer for each order; the parcel code is the tracking code of the event. An event with none of the parcel fields is skipped, because `order` does not fill them yet; one with only some of shop, provinces and currency goes to the dead letters. The group `logistics.erasure` reads `UserErased` and replaces buyer, seller and actor ids with their SHA-256. `ParcelMoved` goes to `logistics.events`, keyed by order id.
+The group `logistics.orders` reads `OrderShipped` and makes one parcel to the buyer for each order; the parcel code is the tracking code of the event. An event with none of the parcel fields is skipped, because `order` does not fill them yet; one with only some of shop, provinces and currency goes to the dead letters. Any other error, such as a database that is down, is tried again without end, one event at a time, so a parcel appears later however long the outage was. An event that cannot be read, is half filled, names a code that is taken or is refused by the database (SQLSTATE class 22 or 23) goes to `order.events.logistics.dlq` at once and counts `logistics.parcel_events_refused`, which raises the alert `ParcelNotCreated` (`docs/runbooks/alerts.md`). The group `logistics.erasure` reads `UserErased` and replaces buyer, seller and actor ids with their SHA-256. `ParcelMoved` goes to `logistics.events`, keyed by order id.
 
 ## Data
 

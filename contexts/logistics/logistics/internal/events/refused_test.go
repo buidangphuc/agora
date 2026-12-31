@@ -47,7 +47,7 @@ func TestARefusedShippedOrderIsCounted(t *testing.T) {
 		_ = events.NewOrderConsumer(creator, logger).Handle(context.Background(), rec)
 	}
 
-	events.NewOrderConsumer(answering{}, logger)
+	events.NewOrderConsumer(answering{}, logger).ReportRefusals(context.Background())
 	if n := refusedCount(t, reader); n != 0 {
 		t.Fatalf("refused at start = %d, want a series at 0", n)
 	}
