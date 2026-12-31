@@ -312,7 +312,7 @@ func monOldFile(t *testing.T, fd protoreflect.FileDescriptor, files *protoregist
 func TestMonetization_PlanTermShape(t *testing.T) {
 	fd, _ := monFile(t)
 	ts := "message:google.protobuf.Timestamp"
-	monShape(t, fd, "Plan", monMerge(monPromoBaselineMessages["Plan"], map[string]string{"term_days": "5 int32"}))
+	monShape(t, fd, "Plan", monMerge(monPromoBaselineMessages["Plan"], map[string]string{"term_days": "5 int32", "limits": "6 message:" + monPromoPkg + "PlanLimits"}))
 	monShape(t, fd, "SellerSubscription", monMerge(monPromoBaselineMessages["SellerSubscription"], map[string]string{
 		"current_period_end": "8 " + ts, "auto_renew": "9 bool",
 	}))
