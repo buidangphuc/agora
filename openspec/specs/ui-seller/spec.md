@@ -611,7 +611,8 @@ accepted. Server INVALID_ARGUMENT SHALL still be shown as the form error.
 ### Requirement: The seller order page shows the settlement breakdown
 
 `/seller/orders/[id]` SHALL show, for an order that has settled into the seller's wallet, a "Đối soát thanh toán" card
-with the amount credited, the commission and its rate, the commission returned by refunds, the refunds deducted and
+with the amount credited, the commission and its rate, the commission returned by refunds, the refunds deducted,
+the xu and the platform voucher part taken back and the compensation by Agora, each of the last three only when it is not 0, and
 the net, each formatted as integer VND, using only the values returned by `PaymentService.GetOrderSettlement`. The
 page SHALL request the settlement only after the existing ownership check passes. For an order that has not settled
 the card SHALL say so, and a failed settlement call SHALL affect only the card.
@@ -669,12 +670,18 @@ the card SHALL say so, and a failed settlement call SHALL affect only the card.
 - **THEN** the card renders both exactly as formatted integer VND with no fractional digit
 - **VERIFIED BY**: `apps/seller/src/lib/gateway/payment.test.ts` `maps int64 settlement amounts without rounding`
 
+#### Scenario: Balanced ledger: The rows add up to the net
+
+- **WHEN** the seller opens an order with a platform voucher after a goodwill refund that Agora bears
+- **THEN** the card has the rows "Thu hồi hỗ trợ mã giảm giá sàn" and "Agora bù khoản hoàn", and all rows add up to the net
+- **VERIFIED BY**: `apps/seller/src/features/seller/OrderSettlementCard.test.tsx` `adds up to the net with a voucher part and a compensation`
+
 ### Requirement: The wallet ledger shows Vietnamese type labels
 
 The `/seller/wallet` ledger Table SHALL show a Vietnamese label for each wallet transaction type: ORDER_SETTLEMENT
 "Thanh toán đơn hàng", PAYOUT "Rút tiền", REFUND_DEDUCTION "Hoàn tiền cho người mua", COMMISSION "Phí hoa hồng",
 COMMISSION_REVERSAL "Hoàn phí hoa hồng", SUBSCRIPTION_FEE "Phí gói người bán", AD_SPEND "Chi phí quảng cáo",
-PLATFORM_VOUCHER_CLAWBACK "Thu hồi hỗ trợ mã giảm giá sàn". The status SHALL read "Đang xử lý", "Hoàn tất" or "Bị từ chối". A type or
+PLATFORM_VOUCHER_CLAWBACK "Thu hồi hỗ trợ mã giảm giá sàn", COMPENSATION "Agora bù khoản hoàn". The status SHALL read "Đang xử lý", "Hoàn tất" or "Bị từ chối". A type or
 status that this build does not know SHALL be shown as "Không xác định".
 
 #### Scenario: Commission rows are labelled

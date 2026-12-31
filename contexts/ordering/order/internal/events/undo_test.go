@@ -26,7 +26,7 @@ func TestUndoDecidedEnvelopeMatchesContract(t *testing.T) {
 		Actor: orderv1.UndoActor_UNDO_ACTOR_SELLER, Channel: orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER, Before: 1, Value: 9, Goods: 5,
 		Shipping: 4, Money: 6, Xu: 3, Voucher: 2, AllGoodsUndone: true, DecidedAt: at,
 	}
-	row, err := events.BuildUndoDecidedOutboxRow(store.DecidedUndo{
+	row, _, err := events.BuildUndoDecidedOutboxRow(store.DecidedUndo{
 		Undo: undo, Order: o, GoodsUndone: 10, ShippingUndone: 11,
 		VoucherUndone: 12, AskedValue: 13, ReturnReason: orderv1.ReturnReason_RETURN_REASON_DEFECTIVE,
 	})

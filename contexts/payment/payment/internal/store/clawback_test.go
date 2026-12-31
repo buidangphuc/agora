@@ -9,6 +9,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
+	"github.com/buidangphuc/agora/packages/go/pkg/undocalc"
 )
 
 func voucherSale(t *testing.T, s stores, order string) store.PaymentTransaction {
@@ -24,20 +26,6 @@ func clawbackSum(t *testing.T, s stores) int64 {
 }
 
 func TestClawback_CumulativeNeverExceedsShareAndEndsExact(t *testing.T) {
-	for _, c := range []struct{ share, refunded, paid, want int64 }{
-		{10000, 0, 320000, 0},
-		{10000, 1000, 320000, 31},
-		{10000, 2000, 320000, 62},
-		{10000, 128000, 320000, 4000},
-		{10000, 320000, 320000, 10000},
-		{10000, 320001, 320000, 10000},
-		{0, 100, 320000, 0},
-		{10000, 100, 0, 10000},
-	} {
-		if got := store.RefundedPart(c.share, c.refunded, c.paid); got != c.want {
-			t.Fatalf("RefundedPart(%d,%d,%d) = %d, want %d", c.share, c.refunded, c.paid, got, c.want)
-		}
-	}
 	eachCommissionBackend(t, func(t *testing.T, s stores, _ *pgxpool.Pool) {
 		ctx := context.Background()
 		tx := voucherSale(t, s, "o-cum")
@@ -105,12 +93,8 @@ func TestClawback_FullRefundClawsBackExactlyTheShare(t *testing.T) {
 func TestClawback_CancellingPaidOrderClawsBackWholeShare(t *testing.T) {
 	eachCommissionBackend(t, func(t *testing.T, s stores, _ *pgxpool.Pool) {
 		tx := voucherSale(t, s, "o-cancel")
-		cancel := store.RefundRequest{
-			PaymentID: tx.ID, Key: "cancel:o-cancel", Source: store.RefundSourceOrderCancel, SourceID: "o-cancel",
-			Reason: "cancel", Mode: store.RefundRemainder,
-		}
 		for i := 0; i < 2; i++ {
-			if _, err := s.settle.ApplyRefund(context.Background(), cancel); err != nil {
+			if _, err := rpcRefund(context.Background(), s, tx.ID, "cancel:o-cancel", 320000); err != nil {
 				t.Fatalf("cancel %d: %v", i, err)
 			}
 		}
@@ -146,7 +130,7 @@ func TestClawback_RefundBeforeCreditStillGetsItsClawback(t *testing.T) {
 	eachCommissionBackend(t, func(t *testing.T, s stores, _ *pgxpool.Pool) {
 		ctx := context.Background()
 		tx := paidTx(t, s, "o-early", 320000)
-		if _, err := rpcRefund(ctx, s, tx.ID, "r1", 128000); err != nil {
+		if _, err := s.settle.BookUndo(ctx, storetest.Undo(tx, "r1", 128000, "seller", 10000)); err != nil {
 			t.Fatalf("early refund: %v", err)
 		}
 		if got, _ := ledgerOf(t, s, "seller"); len(got) != 0 {
@@ -156,7 +140,7 @@ func TestClawback_RefundBeforeCreditStillGetsItsClawback(t *testing.T) {
 			t.Fatalf("credit: %v", err)
 		}
 		got, bal := ledgerOf(t, s, "seller")
-		wantOne(t, got[store.LedgerTypeOrderSettlement], 330000, tx.ID)
+		wantOne(t, got[store.LedgerTypeOrderSettlement], 330000, tx.OrderID)
 		wantOne(t, got[store.LedgerTypeRefundDeduction], -128000, "rpc:r1")
 		wantOne(t, got[store.LedgerTypePlatformVoucherClawback], -4000, "rpc:r1")
 		if bal != 330000-128000-4000 {
@@ -214,5 +198,23 @@ func TestClawback_ConcurrentRefundsNeverExceedTheShare(t *testing.T) {
 			t.Fatalf("balance %d, want 0", bal)
 		}
 		wantRefunds(t, s, tx.ID, 320000, store.PaymentStatusRefunded, 8)
+	})
+}
+
+func TestTheVoucherShareIsTheSameOnlineAndInCash(t *testing.T) {
+	eachCommissionBackend(t, func(t *testing.T, s stores, _ *pgxpool.Pool) {
+		ctx := context.Background()
+		tx, _ := settle(t, s, "o-third", "seller", 3, withBreakdown(0, 1, 0))
+		var before int64
+		for i, c := range []struct{ amount, want int64 }{{2, 0}, {1, 1}} {
+			if _, err := rpcRefund(ctx, s, tx.ID, fmt.Sprintf("r%d", i), c.amount); err != nil {
+				t.Fatal(err)
+			}
+			cash := undocalc.Share(1, before+c.amount, 3) - undocalc.Share(1, before, 3)
+			before += c.amount
+			if online := clawbackSum(t, s); cash != c.want || online != undocalc.Share(1, before, 3) {
+				t.Fatalf("%d returned takes %d online in all and %d by cash, want %d by cash", c.amount, online, cash, c.want)
+			}
+		}
 	})
 }

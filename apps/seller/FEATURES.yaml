@@ -555,15 +555,17 @@ features:
     entry_route: /seller/orders
     services: [seller]
     acceptance:
-      - "When a seller opens an order with a direct refund of 200000"
+      - "When a seller opens a paid order with goodwill refunds of 150000 and 50000"
       - "Then a warning and the price summary name 200000"
-      - "And an order without a direct refund shows neither"
+      - "And an order with a decided return and without a goodwill refund shows neither"
+      - "And a completed cash order with a goodwill refund shows the line and no warning"
     tags: [direct-refund-event]
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/features/seller/OrderDetailView.test.tsx::shows a direct refund above the order and in the summary"
-        - "apps/seller/src/features/seller/OrderDetailView.test.tsx::shows no refund when nothing was refunded directly"
+        - "apps/seller/src/features/seller/OrderDetailView.test.tsx::shows a goodwill refund above the order and in the summary"
+        - "apps/seller/src/features/seller/OrderDetailView.test.tsx::shows no shipping warning on a cash order whose seller still owes the refund"
+        - "apps/seller/src/features/seller/OrderDetailView.test.tsx::shows no refund when nothing was given back"
     notes: "direct-refund-event (order-direct-refunds): VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.the-order-view-carries-the-bundle-of-a-line
@@ -2082,7 +2084,7 @@ features:
         - "apps/seller/src/features/seller/SellerReturns.test.tsx::reads processing until the payment lists the refund"
         - "apps/seller/src/features/seller/SellerReturns.test.tsx::reads the applied amount once the payment lists the refund"
       integration:
-        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnRefunded_RefundsOnceAndRedeliveryIsNoop"
+        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnUndo_RefundsOnceAndRedeliveryIsNoop"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.srru-a-return-refunded-only-in-part-says-how-much-was-refunded
@@ -2098,11 +2100,12 @@ features:
       - Given a seller with a listing whose order pays 500000
       - And "b1" has paid an order of the listing and the seller is credited
       - And "b1" requests the return "R1" of 300000
-      - And the seller approves the return "R1"
-      - And the seller refunds 400000 of the payment directly
+      - And the seller rejects the return "R1"
+      - And the seller gives 400000 back as a goodwill refund
+      - And "b1" opens a dispute on the rejected return "R1"
+      - And staff rule for the buyer, which gives the 100000 that are left
       - And the seller opens the returns tab of the order
-      - When the seller clicks "Hoàn tiền" on the return "R1" and confirms
-      - And the page is reloaded until the return "R1" shows the refund state "Chỉ hoàn được 100.000₫"
+      - When the page is reloaded until the return "R1" shows the refund state "Chỉ hoàn được 100.000₫"
       - Then the payment summary reads "500.000₫" refunded of "500.000₫"
     tags: [seller]
     status: not-testable
@@ -2111,7 +2114,7 @@ features:
         - "apps/seller/src/features/seller/SellerReturns.test.tsx::says how much was refunded when the applied amount is lower"
         - "apps/seller/src/lib/gateway/payment.test.ts::getPayment maps the refunded amount and the refunds"
       integration:
-        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnRefunded_ClampsAfterADirectRefund"
+        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnUndo_ClampsAfterADirectRefund"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.srru-the-buyer-sees-the-return-status-without-a-refund-button
@@ -3184,6 +3187,23 @@ features:
         - "contexts/payment/payment/internal/store/commission_settlement_test.go::TestReversal_PartialRefundReturnsProportionOfCommission"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: seller.balanced-ledger.the-rows-add-up-to-the-net
+    title: "Balanced ledger: The rows add up to the net"
+    persona: seller
+    priority: P1
+    summary: "The settlement card adds up."
+    entry_route: /seller/orders/{id}
+    services: [seller, gateway, payment]
+    acceptance:
+      - "When the seller opens an order with a platform voucher after a goodwill refund that Agora bears"
+      - "Then the card names the voucher part and the compensation, and all rows add up to the net"
+    tags: [fintech, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/OrderSettlementCard.test.tsx::adds up to the net with a voucher part and a compensation"
+    notes: "balanced-ledger: VERIFIED BY the test above; no e2e scenario."
+
   - id: seller-fee-breakdown-ui.unsettled-order-shows-the-not-settled-state
     title: "Unsettled order shows the not-settled state"
     persona: seller
@@ -4160,6 +4180,25 @@ features:
     tags: [unit]
     status: not-testable
     notes: "VERIFIED BY `apps/seller/src/features/seller/domain/shopBranding.test.ts` `tagline boundary at 120`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
+
+  - id: seller.goodwill-refunds.goodwill-staff-cannot-answer-a-claim-that-nobody-asked-for
+    title: "Goodwill: Staff cannot answer a claim that nobody asked for"
+    persona: seller
+    priority: P1
+    summary: "Goodwill: Staff cannot answer a claim that nobody asked for (change goodwill-refund)"
+    entry_route: "/seller/orders"
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a row of kind REFUND_ONLY is shown to the buyer, the seller and staff"
+      - "Then each reads \"Hoàn tiền thiện chí\", and no app offers to approve or to reject it"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::names a goodwill refund and offers only its cash steps"
+    notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-shop-customisation-ui.a-control-character-in-the-tagline-is-refused
     title: "Seller shop UI: a control character in the tagline is refused"

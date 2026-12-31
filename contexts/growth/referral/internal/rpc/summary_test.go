@@ -28,6 +28,9 @@ func TestSummaryScopedToPrincipal(t *testing.T) {
 	}
 	seedReward(t, repo, "alice", code, "ref1", "o1", time.Now().Add(48*time.Hour))
 	seedReward(t, repo, "alice", code, "ref2", "o2", time.Now().Add(-time.Hour))
+	if err := repo.ApplyReturnsClosed(context.Background(), store.ReturnsClosedInput{EventID: "rc-o2", OrderID: "o2", ClosedAt: time.Now(), At: time.Now()}); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := referral.NewSweeper(repo).Sweep(context.Background()); err != nil {
 		t.Fatal(err)
 	}

@@ -3,11 +3,13 @@ package store_test
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
 type flagRig struct {
@@ -267,4 +269,71 @@ func TestErasingASellerRemovesTheFlags(t *testing.T) {
 		t.Fatalf("flags after the erasure = %d, want 0", n)
 	}
 	r.wantFlag("stays", 5, 5)
+}
+
+func (r *flagRig) settleGoodwill(seller string, n int, actor orderv1.UndoActor) []string {
+	r.t.Helper()
+	var ids []string
+	for range n {
+		u, err := r.returns.RefundGoodwill(r.t.Context(), r.cashOrder(seller, store.OrderStatusCompleted), actor,
+			store.Goodwill{RefundID: uid("g"), Goods: 100000, Note: "n"}, time.Now())
+		if err != nil {
+			r.t.Fatal(err)
+		}
+		if _, err := r.returns.ReportCashPaid(r.t.Context(), u.ReturnID); err != nil {
+			r.t.Fatal(err)
+		}
+		ids = append(ids, u.ReturnID)
+	}
+	return ids
+}
+
+func TestAGoodwillRefundByStaffDoesNotRaiseTheFlag(t *testing.T) {
+	r := newFlagRig(t)
+	byStaffIDs := r.settleGoodwill("s-staff", 5, byStaff)
+	r.wantNoFlag("s-staff")
+	r.settleOrders("s-staff", 5, store.OrderStatusCompleted)
+	flag := r.wantFlag("s-staff", 5, 10)
+	listed, _, err := r.flags.ListCodFlags(t.Context(), store.CodFlagOpen, store.CodFlagCursor{}, 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range listed {
+		if f.ID != flag.ID {
+			continue
+		}
+		if len(f.SettledReturns) != 5 {
+			t.Fatalf("%d settled returns are listed", len(f.SettledReturns))
+		}
+		for _, ret := range f.SettledReturns {
+			if slices.Contains(byStaffIDs, ret.ReturnID) {
+				t.Fatalf("a refund of staff is listed: %+v", ret)
+			}
+		}
+		return
+	}
+	t.Fatal("the flag is not listed")
+}
+
+func TestGoodwillRefundsOfTheSellerRaiseTheFlag(t *testing.T) {
+	r := newFlagRig(t)
+	ids := r.settleGoodwill("s-own", 5, bySeller)
+	flag := r.wantFlag("s-own", 5, 5)
+	listed, _, err := r.flags.ListCodFlags(t.Context(), store.CodFlagOpen, store.CodFlagCursor{}, 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range listed {
+		if f.ID != flag.ID {
+			continue
+		}
+		for _, ret := range f.SettledReturns {
+			if !slices.Contains(ids, ret.ReturnID) {
+				t.Fatalf("listed %+v", ret)
+			}
+		}
+		if len(f.SettledReturns) != 5 {
+			t.Fatalf("%d settled returns are listed", len(f.SettledReturns))
+		}
+	}
 }

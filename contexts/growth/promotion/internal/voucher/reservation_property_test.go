@@ -83,10 +83,10 @@ func (m *holdsModel) commit(id string) bool {
 
 func (m *holdsModel) release(id string) bool {
 	h, ok := m.holds[id]
-	if ok && h.state == "held" {
+	if ok {
 		h.state = "released"
 	}
-	return ok && h.state == "released"
+	return ok
 }
 
 func (m *holdsModel) bind(id, order string) bool {

@@ -17,7 +17,15 @@ type InMemoryWalletRepository struct {
 }
 
 func NewInMemoryWalletRepository(ledger *InMemoryLedgerRepository) *InMemoryWalletRepository {
-	return &InMemoryWalletRepository{payouts: make(map[string]store.PayoutRequest), ledger: ledger, statuses: make(map[string]accountStatus)}
+	r := &InMemoryWalletRepository{payouts: make(map[string]store.PayoutRequest), ledger: ledger, statuses: make(map[string]accountStatus)}
+	ledger.mu.Lock()
+	defer ledger.mu.Unlock()
+	ledger.payoutStatus = func(id string) store.PayoutStatus {
+		r.mu.RLock()
+		defer r.mu.RUnlock()
+		return r.payouts[id].Status
+	}
+	return r
 }
 
 func (r *InMemoryWalletRepository) GetPayoutRequest(_ context.Context, id string) (store.PayoutRequest, error) {

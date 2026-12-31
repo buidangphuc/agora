@@ -4,6 +4,7 @@ import { getOrderSettlement } from "@/lib/gateway/payment";
 import { getPrincipal } from "@/lib/gateway/session";
 import {
   OrderStatus,
+  ReturnKind,
   ReturnStatus,
   OrderStatus as Status,
   UndoMoneyState,
@@ -141,6 +142,8 @@ describe("Order page settlement card", () => {
       commissionReversed: 0,
       refundDeducted: 0,
       xuClawback: 0,
+      platformVoucherClawback: 0,
+      compensation: 0,
       net: 296000,
     });
     await renderPage();
@@ -200,6 +203,7 @@ describe("Order page returns tab", () => {
         id: "r1",
         orderId: "o1234567-aaaa",
         reason: "hỏng",
+        kind: ReturnKind.GOODS as const,
         refundAmount: 200000,
         status: ReturnStatus.APPROVED,
         statusText: "Đã duyệt",

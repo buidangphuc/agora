@@ -17,3 +17,12 @@ func (s *PostgresSettlementLedger) ReleaseOrder(ctx context.Context, orderID, se
 		return nil
 	})
 }
+
+func (s *PostgresSettlementLedger) withSeller(ctx context.Context, sellerID string, run func(tx pgx.Tx) error) error {
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		if err := lockSeller(ctx, tx, sellerID); err != nil {
+			return err
+		}
+		return run(tx)
+	})
+}

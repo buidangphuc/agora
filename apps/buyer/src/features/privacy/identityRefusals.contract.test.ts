@@ -104,6 +104,7 @@ const shownBy: Record<string, (err: ConnectError) => Promise<string>> = {
   TERMS_OUTDATED: registerText,
   PRIVACY_POLICY_OUTDATED: registerText,
   OPEN_ORDERS: deletionText,
+  OPEN_REFUNDS: deletionText,
   OPEN_RETURNS: deletionText,
   WALLET_BALANCE: deletionText,
   WALLET_DEBT: deletionText,

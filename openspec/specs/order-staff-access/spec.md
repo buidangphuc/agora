@@ -7,10 +7,10 @@ Who of the staff reads and changes the orders, returns and cash-on-delivery flag
 
 ### Requirement: Each order RPC asks for its own staff permission
 
-A principal of type user SHALL reach an order that is not its own only with the permission of the call: `GetOrder`, `GetShipmentTracking` and `GetSagaState` with `order.view`; `UpdateOrderStatus` and `CreateShipment` with `order.edit`; `ForceFailSaga` with `order.force_cancel`; `GetReturnRequest` and `ListOrderReturns` with `return.view`; `DecideReturn` and `CloseCashClaim` with `return.decide`; `ListSellerCodFlags` with `cod_flag.view`; `ResolveSellerCodFlag` with `cod_flag.decide`. The scopes `admin` and `order.admin` SHALL open none of them. A permission in the token of a service SHALL count for nothing. The access of the buyer, the seller and a service with `order.read` SHALL stay as it is.
+A principal of type user SHALL reach an order that is not its own only with the permission of the call: `GetOrder`, `GetShipmentTracking` and `GetSagaState` with `order.view`; `UpdateOrderStatus` and `CreateShipment` with `order.edit`; `ForceFailSaga` with `order.force_cancel`; `GetReturnRequest` and `ListOrderReturns` with `return.view`; `DecideReturn` and `CloseCashClaim` with `return.decide`; `CreateGoodwillRefund` with `payment.refund`; `ListSellerCodFlags` with `cod_flag.view`; `ResolveSellerCodFlag` with `cod_flag.decide`. The scopes `admin` and `order.admin` SHALL open none of them. A permission in the token of a service SHALL count for nothing. The access of the buyer, the seller and a service with `order.read` SHALL stay as it is.
 
 #### Scenario: Order rights: One permission opens its calls only
-- **WHEN** every RPC above is called on a foreign order by a visitor, a stranger, a caller with `admin` and `order.admin`, a service with all seven names, and by seven members with one permission each
+- **WHEN** every RPC above is called on a foreign order by a visitor, a stranger, a caller with `admin` and `order.admin`, a service with all eight names, and by eight members with one permission each
 - **THEN** exactly the calls of the held permission succeed, the visitor gets `UNAUTHENTICATED` and all others `PERMISSION_DENIED`
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/staff_access_test.go` `TestEachPermissionOpensItsOwnCalls`
 
@@ -93,7 +93,7 @@ Each change that a caller makes while holding the permission of the call SHALL b
 
 ### Requirement: The order team works in the admin app
 
-The admin app SHALL offer `/admin/orders` with `order.view`, `/admin/orders/<id>` with `order.view`, `/admin/returns` with `return.view` and `/admin/cod-flags` with `cod_flag.view`. The page of an order SHALL show status, amounts, payment method and times, what was refunded directly, shipment, steps, address and, only with `return.view`, its returns. A button SHALL be drawn only with the permission of its call and only for a state in which the call can work. A forced cancel and every decision about a return SHALL ask for a confirmation. `/admin/cases?tab=cod` SHALL lead to `/admin/cod-flags`.
+The admin app SHALL offer `/admin/orders` with `order.view`, `/admin/orders/<id>` with `order.view`, `/admin/returns` with `return.view` and `/admin/cod-flags` with `cod_flag.view`. The page of an order SHALL show status, amounts, payment method and times, the goodwill refunds, shipment, steps, address and, only with `return.view`, its returns, each with its id and the state of its cash. A button SHALL be drawn only with the permission of its call and only for a state in which the call can work. With `payment.refund` the page SHALL offer a goodwill refund (`admin-finance-lookup-ui`) of an order that the buyer has paid: with a paid time in PAID, SHIPPED and COMPLETED, without one in COMPLETED only. A forced cancel and every decision about a return SHALL ask for a confirmation. `/admin/cases?tab=cod` SHALL lead to `/admin/cod-flags`.
 
 #### Scenario: Order team: From an unknown order to a decided return
 - **WHEN** the owner creates a group with `order.view`, `order.edit`, `return.view` and `return.decide` and a member of it, and the member filters the list by the seller, opens the order, ships it, and approves a waiting return in the queue
@@ -124,3 +124,13 @@ The admin app SHALL offer `/admin/orders` with `order.view`, `/admin/orders/<id>
 - **WHEN** `/admin/cases?tab=cod` is opened
 - **THEN** the browser lands on `/admin/cod-flags`
 - **VERIFIED BY**: `apps/admin/src/domain/areas.test.ts` `leads every old cases link to its page`
+
+#### Scenario: Order page: A goodwill refund of a cash order
+- **WHEN** a member with `order.view` and `payment.refund` opens a completed cash order, a shipped cash order, a paid order and a cancelled one, and a member without `payment.refund` opens the first
+- **THEN** the form is offered on the first and the third page only, and not to the second member
+- **VERIFIED BY**: `apps/admin/src/app/admin/orders/[orderId]/page.test.tsx` `offers a goodwill refund for status`
+
+#### Scenario: Order page: The claim of a goodwill refund is followed
+- **WHEN** a member with `return.view` opens a cash order with a goodwill refund whose cash the seller owes
+- **THEN** its row names the claim id and says that the seller has not paid
+- **VERIFIED BY**: `apps/admin/src/app/admin/orders/[orderId]/page.test.tsx` `names the goodwill refunds and their sum`

@@ -121,21 +121,38 @@ describe("Order visibility: bundle lines of the seller order", () => {
 });
 
 describe("Direct refund on the seller order", () => {
-  it("shows a direct refund above the order and in the summary", async () => {
-    const { container } = view({ ...mixed, directRefundedAmount: 200000 });
+  it("shows a goodwill refund above the order and in the summary", async () => {
+    const { container } = view({
+      ...mixed,
+      paidAt: "01/10/2026",
+      directRefundedAmount: 200000,
+    });
 
     expect(screen.getByRole("status")).toHaveTextContent(
-      `Người mua đã được hoàn trực tiếp ${formatPrice(200000)}. Kiểm tra trước khi gửi hàng.`,
+      `Bạn hoặc Agora đã hoàn ${formatPrice(200000)} cho đơn này. Kiểm tra trước khi gửi hàng.`,
     );
-    const label = screen.getByText("Đã hoàn trực tiếp");
+    const label = screen.getByText("Đã hoàn thiện chí");
     expect(dong(label.parentElement?.textContent)).toBe(200000);
     expect(await violations(container)).toEqual([]);
   });
 
-  it("shows no refund when nothing was refunded directly", () => {
+  it("shows no shipping warning on a cash order whose seller still owes the refund", () => {
+    view({
+      ...mixed,
+      status: OrderStatus.COMPLETED,
+      paidAt: "",
+      directRefundedAmount: 200000,
+    });
+
+    expect(screen.queryByText(/Kiểm tra trước khi gửi hàng/)).toBeNull();
+    const label = screen.getByText("Đã hoàn thiện chí");
+    expect(dong(label.parentElement?.textContent)).toBe(200000);
+  });
+
+  it("shows no refund when nothing was given back", () => {
     view(mixed);
     expect(screen.queryByRole("status")).toBeNull();
-    expect(screen.queryByText("Đã hoàn trực tiếp")).toBeNull();
+    expect(screen.queryByText("Đã hoàn thiện chí")).toBeNull();
   });
 });
 

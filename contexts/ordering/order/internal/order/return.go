@@ -113,7 +113,7 @@ func (s *OrderService) DecideReturn(ctx context.Context, id string, decision ord
 	if target == store.ReturnStatusRefundDecided {
 		updated, err = s.returnRepo.RefundReturn(ctx, id, actor)
 	} else {
-		updated, err = s.returnRepo.TransitionReturn(ctx, id, existing.Status, target)
+		updated, err = s.returnRepo.TransitionReturn(ctx, id, existing.Status, target, actor)
 	}
 	if err != nil {
 		if errors.Is(err, store.ErrReturnStatusConflict) {
@@ -128,7 +128,7 @@ func (s *OrderService) DecideReturn(ctx context.Context, id string, decision ord
 		"new_status", int(target),
 	)
 
-	s.returnXuInline(ctx, updated)
+	s.returnXuInline(ctx, updated.Undo)
 	return updated, nil
 }
 

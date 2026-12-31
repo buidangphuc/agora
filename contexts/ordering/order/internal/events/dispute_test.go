@@ -3,10 +3,14 @@ package events_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"google.golang.org/protobuf/proto"
 
@@ -144,18 +148,18 @@ func (e *dEnv) status(id string) store.ReturnStatus {
 
 func (e *dEnv) outboxTotal() int {
 	e.t.Helper()
-	return e.rig.count(`SELECT count(*) FROM order_outbox_events WHERE event_type = $1`, events.ReturnRefundedEventType)
+	return len(e.refunds())
 }
 
-func (e *dEnv) refundRows(returnID string) []*orderv1.ReturnRefunded {
+func (e *dEnv) refunds() []*orderv1.UndoDecided {
 	e.t.Helper()
 	rows, err := e.rig.pool.Query(context.Background(),
-		`SELECT payload FROM order_outbox_events WHERE event_type = $1 ORDER BY seq`, events.ReturnRefundedEventType)
+		`SELECT payload FROM order_outbox_events WHERE event_type = $1 ORDER BY seq`, events.UndoDecidedEventType)
 	if err != nil {
 		e.t.Fatal(err)
 	}
 	defer rows.Close()
-	var out []*orderv1.ReturnRefunded
+	var out []*orderv1.UndoDecided
 	for rows.Next() {
 		var payload []byte
 		if err := rows.Scan(&payload); err != nil {
@@ -165,12 +169,23 @@ func (e *dEnv) refundRows(returnID string) []*orderv1.ReturnRefunded {
 		if err := proto.Unmarshal(payload, &env); err != nil {
 			e.t.Fatal(err)
 		}
-		var rr orderv1.ReturnRefunded
-		if err := proto.Unmarshal(env.GetPayload(), &rr); err != nil {
+		var ev orderv1.UndoDecided
+		if err := proto.Unmarshal(env.GetPayload(), &ev); err != nil {
 			e.t.Fatal(err)
 		}
-		if rr.GetReturnId() == returnID {
-			out = append(out, &rr)
+		if ev.GetKind() == orderv1.UndoKind_UNDO_KIND_RETURN && ev.GetChannel() == orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER {
+			out = append(out, &ev)
+		}
+	}
+	return out
+}
+
+func (e *dEnv) refundRows(returnID string) []*orderv1.UndoDecided {
+	e.t.Helper()
+	var out []*orderv1.UndoDecided
+	for _, ev := range e.refunds() {
+		if ev.GetReturnId() == returnID {
+			out = append(out, ev)
 		}
 	}
 	return out
@@ -281,7 +296,7 @@ func TestDisputeBuyerFavourRejectedReturnRefunded(t *testing.T) {
 		t.Fatalf("status = %d, want REFUNDED", got)
 	}
 	rows := e.refundRows("r-1")
-	if len(rows) != 1 || rows[0].GetRefundAmount() != 400000 {
+	if len(rows) != 1 || rows[0].GetValue() != 400000 {
 		t.Fatalf("refund rows = %+v, want exactly one of 400000", rows)
 	}
 	if !e.processed("evt-1") {
@@ -504,7 +519,7 @@ func TestDisputeRefundMissingResolverPermanent(t *testing.T) {
 func TestDisputeRefundNoRemainderDeadLettered(t *testing.T) {
 	e := newDEnv(t)
 	e.order("o-1", true)
-	e.ret("r-other", "o-1", 700000, store.ReturnStatusApproved)
+	e.ret("r-other", "o-1", orderTotal, store.ReturnStatusApproved)
 	e.ret("r-1", "o-1", 400000, store.ReturnStatusRejected)
 
 	mustPermanent(t, e.handle(buyerFavour("evt-1", "r-1", "o-1")))
@@ -583,7 +598,7 @@ func TestDisputeRedeliveryRefundsOnce(t *testing.T) {
 		t.Fatalf("status = %d, want REFUNDED", got)
 	}
 	if rows := e.refundRows("r-1"); len(rows) != 1 {
-		t.Fatalf("ReturnRefunded outbox rows = %d, want exactly 1", len(rows))
+		t.Fatalf("UndoDecided outbox rows = %d, want exactly 1", len(rows))
 	}
 	if n := e.rig.processedRows(disputeConsumerName, "evt-1"); n != 1 {
 		t.Fatalf("processed_events rows for %s = %d, want exactly 1", disputeConsumerName, n)
@@ -618,7 +633,7 @@ func TestDisputePendingCASLostContinues(t *testing.T) {
 	var once sync.Once
 	e.returns.beforeRule = func(id string) {
 		once.Do(func() {
-			if _, err := e.returns.TransitionReturn(context.Background(), id, store.ReturnStatusPending, store.ReturnStatusApproved); err != nil {
+			if _, err := e.returns.TransitionReturn(context.Background(), id, store.ReturnStatusPending, store.ReturnStatusApproved, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
 				t.Error(err)
 			}
 		})
@@ -734,7 +749,139 @@ func TestDisputeCapsTheReturnAtTheOrderValue(t *testing.T) {
 	if got := e.status("r-1"); got != store.ReturnStatusRefundDecided {
 		t.Fatalf("status = %d, want REFUNDED", got)
 	}
-	if rows := e.refundRows("r-1"); len(rows) != 1 || rows[0].GetGoodsAmount() != 500000 || rows[0].GetOrderXuAmount() != 400000 {
+	if rows := e.refundRows("r-1"); len(rows) != 1 || rows[0].GetGoodsPaid() != 500000 || rows[0].GetOrderValue() != 500000 || rows[0].GetXu() != 320000 {
 		t.Fatalf("refund rows = %+v, want one with goods of 500000 and 400000 xu", rows)
+	}
+}
+
+// Scenario: Goodwill: A small refund does not stop a ruling
+func TestASmallGoodwillRefundDoesNotStopARuling(t *testing.T) {
+	e := newDEnv(t)
+	ctx := context.Background()
+	for _, paid := range []bool{true, false} {
+		id := map[bool]string{true: "o-online", false: "o-cash"}[paid]
+		o := store.Order{
+			ID: id, BuyerID: "buyer-1", SellerID: "seller-1", TotalAmount: 392000, XuAmount: 37000, ShippingFee: 32000,
+			DiscountAmount: 50000, PlatformDiscountAmount: 50000,
+		}
+		if !paid {
+			o.PaymentMethod = store.CodPaymentMethod
+		}
+		e.rig.createOrder(o)
+		from := store.OrderStatusPending
+		if paid {
+			e.rig.pay(id)
+			from = store.OrderStatusPaid
+		}
+		_, err := e.rig.orders.UpdateOrderStatusFrom(ctx, id, store.OrderStatusShipped, []store.OrderStatus{from}, "TRK-"+id)
+		require.NoError(t, err)
+		if !paid {
+			_, err = e.rig.orders.UpdateOrderStatusFrom(ctx, id, store.OrderStatusCompleted, []store.OrderStatus{store.OrderStatusShipped}, "")
+			require.NoError(t, err)
+		}
+		e.ret("r-"+id, id, 429000, store.ReturnStatusRejected)
+		_, err = e.returns.RefundGoodwill(ctx, id, orderv1.UndoActor_UNDO_ACTOR_SELLER,
+			store.Goodwill{RefundID: "g-" + id, Goods: 1, Note: "late"}, time.Now())
+		value, money := int64(428999), int64(391999)
+		if paid {
+			require.NoError(t, err)
+		} else {
+			require.ErrorIs(t, err, store.ErrRefundAboveRest)
+			value, money = 429000, 392000
+		}
+
+		mustOK(t, e.handle(buyerFavour("evt-"+id, "r-"+id, id)))
+
+		got, err := e.returns.GetReturn(ctx, "r-"+id)
+		require.NoError(t, err)
+		require.NotNil(t, got.Undo)
+		assert.Equal(t, value, got.Undo.Value)
+		assert.Equal(t, money, got.Undo.Money)
+		assert.Equal(t, int64(37000), got.Undo.Xu)
+		if !paid {
+			assert.Equal(t, orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED, got.Undo.MoneyState)
+		}
+	}
+}
+
+func TestAGoodwillRefundCannotEmptyARulingOnACashOrder(t *testing.T) {
+	e := newDEnv(t)
+	ctx := context.Background()
+	e.rig.createOrder(store.Order{ID: "o-1", BuyerID: "buyer-1", SellerID: "seller-1", TotalAmount: orderTotal, PaymentMethod: store.CodPaymentMethod})
+	_, err := e.rig.orders.UpdateOrderStatusFrom(ctx, "o-1", store.OrderStatusShipped, []store.OrderStatus{store.OrderStatusPending}, "TRK-1")
+	require.NoError(t, err)
+	_, err = e.rig.orders.UpdateOrderStatusFrom(ctx, "o-1", store.OrderStatusCompleted, []store.OrderStatus{store.OrderStatusShipped}, "")
+	require.NoError(t, err)
+	e.ret("r-1", "o-1", 400000, store.ReturnStatusRejected)
+	refund := func(id string, goods int64) error {
+		_, err := e.returns.RefundGoodwill(ctx, "o-1", orderv1.UndoActor_UNDO_ACTOR_SELLER,
+			store.Goodwill{RefundID: id, Goods: goods, Note: "late"}, time.Now())
+		return err
+	}
+
+	var left *store.GoodwillLeft
+	require.ErrorAs(t, refund("g-all", orderTotal), &left)
+	assert.Equal(t, int64(600000), left.Goods)
+	require.NoError(t, refund("g-rest", 600000))
+
+	mustOK(t, e.handle(buyerFavour("evt-1", "r-1", "o-1")))
+
+	got, err := e.returns.GetReturn(ctx, "r-1")
+	require.NoError(t, err)
+	require.NotNil(t, got.Undo)
+	assert.Equal(t, int64(400000), got.Undo.Money)
+	assert.Equal(t, orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED, got.Undo.MoneyState)
+	_, err = e.returns.ReportCashPaid(ctx, "r-1")
+	assert.ErrorIs(t, err, store.ErrReturnStatusConflict)
+}
+
+func TestTwoRejectedClaimsOfTheSameGoodsAreReservedOnce(t *testing.T) {
+	e := newDEnv(t)
+	ctx := context.Background()
+	e.rig.createOrder(store.Order{ID: "o-1", BuyerID: "buyer-1", SellerID: "seller-1", TotalAmount: orderTotal, PaymentMethod: store.CodPaymentMethod})
+	_, err := e.rig.orders.UpdateOrderStatusFrom(ctx, "o-1", store.OrderStatusShipped, []store.OrderStatus{store.OrderStatusPending}, "TRK-1")
+	require.NoError(t, err)
+	_, err = e.rig.orders.UpdateOrderStatusFrom(ctx, "o-1", store.OrderStatusCompleted, []store.OrderStatus{store.OrderStatusShipped}, "")
+	require.NoError(t, err)
+	e.ret("r-1", "o-1", 600000, store.ReturnStatusRejected)
+	e.ret("r-2", "o-1", 600000, store.ReturnStatusRejected)
+	refund := func(id string, goods int64) error {
+		_, err := e.returns.RefundGoodwill(ctx, "o-1", orderv1.UndoActor_UNDO_ACTOR_SELLER,
+			store.Goodwill{RefundID: id, Goods: goods, Note: "late"}, time.Now())
+		return err
+	}
+
+	var left *store.GoodwillLeft
+	require.ErrorAs(t, refund("g-over", orderTotal-600000+1), &left)
+	assert.Equal(t, int64(orderTotal-600000), left.Goods)
+	require.NoError(t, refund("g-rest", orderTotal-600000))
+}
+
+func TestARulingOnACancelledOrderChangesNothing(t *testing.T) {
+	e := newDEnv(t)
+	for i, st := range []store.ReturnStatus{store.ReturnStatusPending, store.ReturnStatusApproved, store.ReturnStatusRejected} {
+		id := fmt.Sprintf("c%d", i)
+		e.order("o-"+id, true)
+		e.ret("r-"+id, "o-"+id, 1000, st)
+		if _, err := e.rig.pool.Exec(t.Context(), `UPDATE orders SET status = $2 WHERE id = $1`, "o-"+id, int32(store.OrderStatusCancelled)); err != nil {
+			t.Fatal(err)
+		}
+		mustOK(t, e.handle(buyerFavour("evt-"+id, "r-"+id, "o-"+id)))
+		if !e.processed("evt-" + id) {
+			t.Fatalf("event %d is not recorded", i)
+		}
+		if got := e.status("r-" + id); got != st {
+			t.Fatalf("return %d = %v, want %v", i, got, st)
+		}
+	}
+	if e.audit.n() != 0 || e.returns.rulings != 0 || e.rig.count(`SELECT count(*) FROM order_undos`) != 0 {
+		t.Fatalf("%d audit events, %d rulings", e.audit.n(), e.returns.rulings)
+	}
+
+	e.order("o-live", true)
+	e.ret("r-live", "o-live", 1000, store.ReturnStatusRejected)
+	mustOK(t, e.handle(buyerFavour("evt-live", "r-live", "o-live")))
+	if got := e.status("r-live"); got != store.ReturnStatusRefundDecided {
+		t.Fatalf("live return = %v", got)
 	}
 }

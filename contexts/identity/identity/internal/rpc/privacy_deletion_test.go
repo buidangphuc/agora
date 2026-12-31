@@ -315,6 +315,17 @@ func TestRequestAccountDeletionWalletDebtBlocks(t *testing.T) {
 	}
 }
 
+// Scenario: An open refund blocks deletion
+func TestRequestAccountDeletionOpenRefundBlocks(t *testing.T) {
+	h, repo, ob := newDeletion(t, "u-1")
+	ob.user["u-1"] = upstream.UserObligations{OpenRefunds: 1}
+	_, err := request(sessCtx("u-1", "sess-A"), h, delPassword)
+	st := wantDelCode(t, err, codes.FailedPrecondition)
+	if !strings.HasSuffix(st.Message(), ": open refunds") || repo.pending("u-1") {
+		t.Fatalf("message %q pending=%v, want only the category open refunds", st.Message(), repo.pending("u-1"))
+	}
+}
+
 // Scenario: Pending payout blocks deletion
 func TestRequestAccountDeletionPendingPayoutBlocks(t *testing.T) {
 	h, repo, ob := newDeletion(t, "u-1")

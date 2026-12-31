@@ -10,6 +10,8 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 )
 
@@ -65,6 +67,9 @@ func (w *PgTxWriter) CreatePaidTx(ctx context.Context, t PaymentTransaction, ev 
 	defer func() { _ = tx.Rollback(ctx) }()
 
 	t.Status = PaymentStatusPaid
+	if cancelled, err := cancelledUnpaid(ctx, tx, t.OrderID); err != nil || cancelled {
+		return false, err
+	}
 	paid, created, err := insertTransaction(ctx, tx, t)
 	if err != nil || !created {
 		return false, err
@@ -73,6 +78,19 @@ func (w *PgTxWriter) CreatePaidTx(ctx context.Context, t PaymentTransaction, ev 
 		return false, err
 	}
 	return true, nil
+}
+
+// cancelledUnpaid says that a booked unpaid cancel closed the order before its payment was created.
+func cancelledUnpaid(ctx context.Context, tx pgx.Tx, orderID string) (bool, error) {
+	if err := lockOrder(ctx, tx, orderID); err != nil {
+		return false, err
+	}
+	var found bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM payment_undos WHERE undo_id = $1 AND state = $2 AND channel = $3)`,
+		"cancel:"+orderID, enumtext.Of(undoBooked), enumtext.Of(orderv1.UndoChannel_UNDO_CHANNEL_NONE)).Scan(&found); err != nil {
+		return false, fmt.Errorf("read the cancel of the order: %w", err)
+	}
+	return found, nil
 }
 
 func (w *PgTxWriter) commitWithEvent(ctx context.Context, tx pgx.Tx, t PaymentTransaction, ev SettleFn) error {
@@ -101,10 +119,10 @@ func updatePaymentStatusTx(ctx context.Context, q DBTX, id string, status Paymen
 	// compare-and-set: only a PENDING (1) or FAILED (3) payment is settled or failed,
 	// so a racing call can never reopen a paid or refunded payment
 	const sql = `UPDATE payment_transactions SET status = $1, provider_reference = $2, updated_at = NOW()
-		WHERE id = $3 AND status IN (1, 3)
+		WHERE id = $3 AND status = ANY($4)
 		RETURNING ` + txColumns
 	var t PaymentTransaction
-	if err := scanTransaction(q.QueryRow(ctx, sql, int32(status), providerRef, id), &t); err != nil {
+	if err := scanTransaction(q.QueryRow(ctx, sql, int32(status), providerRef, id, voidablePayments), &t); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			var exists bool
 			if qerr := q.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM payment_transactions WHERE id = $1)`, id).Scan(&exists); qerr != nil {

@@ -15,7 +15,6 @@ const banned: { name: string; re: RegExp; allow?: Set<string> }[] = [
     name: "legacy brand colour",
     re: new RegExp(`(?<![\\w-])${PROP}-brand\\b`),
   },
-  { name: "legacy shopee shadow or colour", re: /(?<![\w-])\w+-shopee\b/ },
   { name: "legacy mall colour", re: new RegExp(`(?<![\\w-])${PROP}-mall\\b`) },
   { name: "raw gray scale", re: new RegExp(`(?<![\\w-])${PROP}-gray-\\d`) },
   { name: "raw indigo scale", re: new RegExp(`(?<![\\w-])${PROP}-indigo-\\d`) },

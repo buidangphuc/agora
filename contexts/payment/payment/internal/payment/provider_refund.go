@@ -16,6 +16,7 @@ import (
 const (
 	maxRefundTries           = 10
 	maxRefundNote            = 200
+	maxBankReference         = 64
 	refundsPerSweep          = 100
 	refundLease              = 2 * time.Minute
 	defaultRefundWait        = time.Minute
@@ -32,6 +33,7 @@ var (
 	ErrRefundAlreadyPaid      = errors.New("the provider paid this refund or is still paying it")
 	ErrRefundNoteRequired     = errors.New("note is required to record a payment by hand")
 	ErrRefundNoteTooLong      = errors.New("note must be at most 200 characters")
+	ErrBankReference          = errors.New("bank_reference must be 1 to 64 characters to record a payment by hand")
 )
 
 func (s *Service) SweepRefunds(ctx context.Context) error {
@@ -143,13 +145,17 @@ func (s *Service) RetryProviderRefund(ctx context.Context, id, note, adminFP str
 	})
 }
 
-func (s *Service) RecordRefundPaidByHand(ctx context.Context, id, note, adminFP string) (store.ProviderRefund, error) {
+func (s *Service) RecordRefundPaidByHand(ctx context.Context, id, note, bankReference, adminFP string) (store.ProviderRefund, error) {
 	note, err := refundNote(note)
 	if err != nil {
 		return store.ProviderRefund{}, err
 	}
 	if note == "" {
 		return store.ProviderRefund{}, ErrRefundNoteRequired
+	}
+	reference, err := BankReference(bankReference)
+	if err != nil {
+		return store.ProviderRefund{}, err
 	}
 	r, err := s.attempts.GetProviderRefund(ctx, id)
 	if err != nil {
@@ -175,6 +181,7 @@ func (s *Service) RecordRefundPaidByHand(ctx context.Context, id, note, adminFP 
 		return store.ProviderRefund{}, ErrRefundAlreadyPaid
 	}
 	decision.Status, decision.PaidByHand, decision.Note = store.ProviderRefundSucceeded, true, note
+	decision.BankReference = reference
 	return s.attempts.DecideProviderRefund(ctx, id, decision)
 }
 
@@ -184,6 +191,15 @@ func refundNote(note string) (string, error) {
 		return "", ErrRefundNoteTooLong
 	}
 	return note, nil
+}
+
+// BankReference trims the reference of a bank transfer and checks its length.
+func BankReference(reference string) (string, error) {
+	reference = strings.TrimSpace(reference)
+	if reference == "" || utf8.RuneCountInString(reference) > maxBankReference {
+		return "", ErrBankReference
+	}
+	return reference, nil
 }
 
 const refundCursorPrefix = "r:"

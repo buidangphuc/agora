@@ -6,7 +6,6 @@ import { trackEcommerce } from "@fe-platform/analytics";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { addFavoriteAction, removeFavoriteAction } from "./actions";
 
-// Subtle heart toggle matching Shopee aesthetics
 export function FavoriteButton({
   id,
   initial,

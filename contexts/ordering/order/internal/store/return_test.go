@@ -7,6 +7,7 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store/fake"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
 func TestInMemoryReturnRepository(t *testing.T) {
@@ -63,7 +64,7 @@ func TestInMemoryReturnRepository(t *testing.T) {
 	}
 
 	// 5. Update Status
-	updated, err := repo.TransitionReturn(ctx, created.ID, store.ReturnStatusPending, store.ReturnStatusApproved)
+	updated, err := repo.TransitionReturn(ctx, created.ID, store.ReturnStatusPending, store.ReturnStatusApproved, orderv1.UndoActor_UNDO_ACTOR_SELLER)
 	if err != nil {
 		t.Fatalf("TransitionReturn failed: %v", err)
 	}

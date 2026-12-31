@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"google.golang.org/grpc"
 	"google.golang.org/protobuf/proto"
@@ -26,7 +27,7 @@ func permanent(format string, args ...any) error {
 
 const (
 	paymentSettledType  = "platform.payment.v1.PaymentSettled"
-	paymentRefundedType = "platform.payment.v1.PaymentRefunded"
+	undoMoneyType       = "platform.payment.v1.UndoMoneyChanged"
 	paymentConsumerName = "order.payment"
 )
 
@@ -41,7 +42,7 @@ type OrderStore interface {
 	GetOrder(ctx context.Context, id string) (store.Order, error)
 	UpdateOrderStatusFrom(ctx context.Context, id string, to store.OrderStatus, allowedFrom []store.OrderStatus, trackingNumber string, opts ...store.StatusOption) (store.Order, error)
 	ClearVoucherSettleState(ctx context.Context, id string, expected int32) (bool, error)
-	RecordDirectRefund(ctx context.Context, refund store.DirectRefund) (bool, error)
+	ApplyUndoAnswer(ctx context.Context, a store.UndoAnswer, now time.Time) (bool, error)
 }
 
 type VoucherCommitter interface {
@@ -81,12 +82,10 @@ func (h *PaymentHandler) Handle(ctx context.Context, rec consume.Record) error {
 	if err := proto.Unmarshal(rec.Value, &env); err != nil {
 		return permanent("unmarshal envelope: %v", err)
 	}
-	apply := h.applySettled
-	switch env.GetType() {
-	case paymentSettledType:
-	case paymentRefundedType:
-		apply = h.applyRefunded
-	default:
+	if env.GetType() == undoMoneyType {
+		return h.applyAnswer(ctx, env.GetPayload())
+	}
+	if env.GetType() != paymentSettledType {
 		return nil
 	}
 	if env.GetEventId() == "" {
@@ -99,13 +98,41 @@ func (h *PaymentHandler) Handle(ctx context.Context, rec consume.Record) error {
 	if already {
 		return nil
 	}
-	if err := apply(ctx, env.GetPayload()); err != nil {
+	if err := h.applySettled(ctx, env.GetPayload()); err != nil {
 		return err
 	}
 	if _, err := dedupe.Seen(ctx, h.db, paymentConsumerName, env.GetEventId()); err != nil {
 		return err
 	}
 	return nil
+}
+
+func (h *PaymentHandler) applyAnswer(ctx context.Context, payload []byte) error {
+	var m paymentv1.UndoMoneyChanged
+	if err := proto.Unmarshal(payload, &m); err != nil {
+		return permanent("unmarshal UndoMoneyChanged: %v", err)
+	}
+	if m.GetUndoId() == "" || m.GetOrderId() == "" || m.GetVersion() <= 0 {
+		return permanent("UndoMoneyChanged without undo_id, order_id or version")
+	}
+	switch m.GetBookingState() {
+	case paymentv1.UndoBookingState_UNDO_BOOKING_STATE_BOOKED:
+	case paymentv1.UndoBookingState_UNDO_BOOKING_STATE_REFUSED:
+		if _, known := paymentv1.UndoRefusal_name[int32(m.GetCode())]; !known || m.GetCode() == paymentv1.UndoRefusal_UNDO_REFUSAL_UNSPECIFIED {
+			return permanent("refused undo %q without a known code", m.GetUndoId())
+		}
+	default:
+		return permanent("undo %q with booking state %d", m.GetUndoId(), int32(m.GetBookingState()))
+	}
+	_, err := h.orders.ApplyUndoAnswer(ctx, store.UndoAnswer{
+		UndoID: m.GetUndoId(), OrderID: m.GetOrderId(), Version: m.GetVersion(),
+		Booking: m.GetBookingState(), Code: m.GetCode(), Transfer: m.GetTransferState(),
+		CommissionBack: m.GetCommissionBack(), SellerNet: m.GetSellerNet(), LateMoney: m.GetLateMoney(), CashDone: m.GetCashDone(),
+	}, time.Now())
+	if errors.Is(err, store.ErrUndoNotFound) {
+		return permanent("undo %q not found", m.GetUndoId())
+	}
+	return err
 }
 
 func (h *PaymentHandler) applySettled(ctx context.Context, payload []byte) error {
@@ -117,31 +144,6 @@ func (h *PaymentHandler) applySettled(ctx context.Context, payload []byte) error
 		return permanent("PaymentSettled missing order_id")
 	}
 	return h.settle(ctx, &settled)
-}
-
-func (h *PaymentHandler) applyRefunded(ctx context.Context, payload []byte) error {
-	var refunded paymentv1.PaymentRefunded
-	if err := proto.Unmarshal(payload, &refunded); err != nil {
-		return permanent("unmarshal PaymentRefunded: %v", err)
-	}
-	if refunded.GetSource() != paymentv1.PaymentRefundSource_PAYMENT_REFUND_SOURCE_SELLER_OR_ADMIN {
-		return nil
-	}
-	if refunded.GetOrderId() == "" || refunded.GetRefundKey() == "" || refunded.GetAmount() < 0 || refunded.GetXuAmount() < 0 || refunded.GetAmount()+refunded.GetXuAmount() == 0 {
-		return permanent("PaymentRefunded without an order id, a refund key or a positive amount")
-	}
-	recorded, err := h.orders.RecordDirectRefund(ctx, store.DirectRefund{
-		OrderID: refunded.GetOrderId(), RefundKey: refunded.GetRefundKey(),
-		Amount: refunded.GetAmount() + refunded.GetXuAmount(), XuAmount: refunded.GetXuAmount(), RefundedAt: refunded.GetRefundedAt().AsTime(),
-	})
-	if errors.Is(err, store.ErrOrderNotFound) {
-		return permanent("order %q not found for a direct refund", refunded.GetOrderId())
-	}
-	if err != nil {
-		return fmt.Errorf("record direct refund of order %q: %w", refunded.GetOrderId(), err)
-	}
-	h.logger.InfoContext(ctx, "direct refund handled", "order_id", refunded.GetOrderId(), "recorded", recorded)
-	return nil
 }
 
 func (h *PaymentHandler) settle(ctx context.Context, settled *paymentv1.PaymentSettled) error {

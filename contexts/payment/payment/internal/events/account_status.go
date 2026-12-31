@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"strings"
 	"time"
 
 	"github.com/twmb/franz-go/pkg/kgo"
@@ -12,6 +11,7 @@ import (
 
 	"github.com/buidangphuc/agora/packages/go/pkg/config"
 	"github.com/buidangphuc/agora/packages/go/pkg/consume"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 	"github.com/buidangphuc/agora/packages/go/pkg/kafkax"
 	"github.com/buidangphuc/agora/packages/go/pkg/logx"
 
@@ -25,7 +25,6 @@ const (
 
 	identityTopic         = "identity.events"
 	userStatusChangedType = "platform.identity.v1.UserStatusChanged"
-	userStatusPrefix      = "USER_STATUS_"
 )
 
 func NewAccountStatusClient(c config.Kafka) (*kgo.Client, error) {
@@ -34,7 +33,7 @@ func NewAccountStatusClient(c config.Kafka) (*kgo.Client, error) {
 }
 
 type AccountStatusStore interface {
-	ApplyAccountStatus(ctx context.Context, userID, status string, changedAt time.Time) error
+	ApplyAccountStatus(ctx context.Context, userID string, status identityv1.UserStatus, changedAt time.Time) error
 	DeleteAccountStatus(ctx context.Context, userID string) error
 }
 
@@ -72,15 +71,13 @@ func (h *AccountStatusHandler) apply(ctx context.Context, payload []byte) error 
 	if ev.GetUserId() == "" || ev.GetChangedAt() == nil {
 		return permanent("UserStatusChanged without user_id or changed_at")
 	}
-	name, known := identityv1.UserStatus_name[int32(ev.GetStatus())]
-	if !known || ev.GetStatus() == identityv1.UserStatus_USER_STATUS_UNSPECIFIED {
+	if _, known := identityv1.UserStatus_name[int32(ev.GetStatus())]; !known || ev.GetStatus() == identityv1.UserStatus_USER_STATUS_UNSPECIFIED {
 		return nil
 	}
-	status := strings.ToLower(strings.TrimPrefix(name, userStatusPrefix))
-	if err := h.store.ApplyAccountStatus(ctx, ev.GetUserId(), status, ev.GetChangedAt().AsTime()); err != nil {
+	if err := h.store.ApplyAccountStatus(ctx, ev.GetUserId(), ev.GetStatus(), ev.GetChangedAt().AsTime()); err != nil {
 		return fmt.Errorf("apply account status: %w", err)
 	}
-	h.logger.DebugContext(ctx, "user status event applied", "key_fp", logx.PrincipalFP(ev.GetUserId()), "status", status)
+	h.logger.DebugContext(ctx, "user status event applied", "key_fp", logx.PrincipalFP(ev.GetUserId()), "status", enumtext.Of(ev.GetStatus()))
 	return nil
 }
 

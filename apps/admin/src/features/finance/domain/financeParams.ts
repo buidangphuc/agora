@@ -59,12 +59,16 @@ export function parseWalletParams(sp: Raw): {
   };
 }
 
-export function isRefundId(id: string): boolean {
-  return REFUND_ID.test(id);
+export const REFUND_BEARERS = ["seller", "agora"] as const;
+
+export type RefundBearer = (typeof REFUND_BEARERS)[number];
+
+export function isRefundBearer(value: unknown): value is RefundBearer {
+  return (REFUND_BEARERS as readonly unknown[]).includes(value);
 }
 
-export function isRefundAmount(amount: number): boolean {
-  return Number.isSafeInteger(amount) && amount > 0;
+export function isRefundId(id: string): boolean {
+  return REFUND_ID.test(id);
 }
 
 export function refundReasonError(reason: string): string | null {
@@ -73,4 +77,8 @@ export function refundReasonError(reason: string): string | null {
   return length > REFUND_REASON_MAX
     ? `Lý do hoàn tiền tối đa ${REFUND_REASON_MAX} ký tự.`
     : null;
+}
+
+export function isRefundPart(amount: number): boolean {
+  return Number.isSafeInteger(amount) && amount >= 0;
 }

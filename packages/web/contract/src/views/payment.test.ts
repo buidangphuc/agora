@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import {
   PaymentMethod,
   PaymentStatus,
+  WalletTransactionType,
 } from "../generated/platform/payment/v1/payment_pb";
+import { ledgerTypeLabel } from "./ledger-labels";
 import { getPaymentMethodText, getPaymentStatusText } from "./payment";
 
 describe("payment label helpers", () => {
@@ -16,6 +18,14 @@ describe("payment label helpers", () => {
     expect(getPaymentStatusText(PaymentStatus.PAID)).toBe("Đã thanh toán");
     expect(getPaymentStatusText(PaymentStatus.PARTIALLY_REFUNDED)).toBe(
       "Đã hoàn một phần",
+    );
+  });
+});
+
+describe("ledger labels", () => {
+  it("names a compensation of Agora", () => {
+    expect(ledgerTypeLabel(12 as WalletTransactionType)).toBe(
+      "Agora bù khoản hoàn",
     );
   });
 });

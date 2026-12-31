@@ -26,7 +26,7 @@ const (
 
 type modelReward struct {
 	referrer, referee, status string
-	releaseAt                 time.Time
+	closedAt                  time.Time
 	releasedDay               int64
 }
 
@@ -37,6 +37,7 @@ type rewardsModel struct {
 	rewards   map[string]*modelReward
 	completed []string
 	buyers    map[string]string
+	closed    map[string]bool
 }
 
 func vietnamDay(at time.Time) int64 { return (at.Unix() + 7*3600) / 86400 }
@@ -62,7 +63,7 @@ func (m *rewardsModel) signup(referee, referrer string) {
 	m.referrals[referee], m.status[referee] = referrer, store.StatusAttributed
 }
 
-func (m *rewardsModel) complete(order, buyer string, releaseAt time.Time) {
+func (m *rewardsModel) complete(order, buyer string) {
 	m.completed = append(m.completed, order)
 	m.buyers[order] = buyer
 	if m.status[buyer] != store.StatusAttributed {
@@ -73,25 +74,34 @@ func (m *rewardsModel) complete(order, buyer string, releaseAt time.Time) {
 		m.status[buyer] = store.StatusCapped
 		return
 	}
-	m.rewards[order] = &modelReward{referrer: referrer, referee: buyer, status: store.RewardPending, releaseAt: releaseAt}
+	m.rewards[order] = &modelReward{referrer: referrer, referee: buyer, status: store.RewardPending}
 	m.status[buyer] = store.StatusQualified
 }
 
-func (m *rewardsModel) giveBack(order string) {
-	if r, ok := m.rewards[order]; ok && r.status == store.RewardPending {
+func (m *rewardsModel) close(order string, allUndone bool, at time.Time) {
+	if m.closed[order] {
+		return
+	}
+	m.closed[order] = true
+	r, ok := m.rewards[order]
+	switch {
+	case !ok || r.status != store.RewardPending:
+	case allUndone:
 		r.status = store.RewardVoid
 		m.status[r.referee] = store.StatusAttributed
+	default:
+		r.closedAt = at
 	}
 }
 
 func (m *rewardsModel) sweep() int {
 	orders := slices.SortedFunc(maps.Keys(m.rewards), func(a, b string) int {
-		return m.rewards[a].releaseAt.Compare(m.rewards[b].releaseAt)
+		return m.rewards[a].closedAt.Compare(m.rewards[b].closedAt)
 	})
 	released, today := 0, vietnamDay(m.now)
 	for _, order := range orders {
 		r := m.rewards[order]
-		if r.status != store.RewardPending || m.now.Before(r.releaseAt) {
+		if r.status != store.RewardPending || r.closedAt.IsZero() {
 			continue
 		}
 		sameDay := m.count(func(o *modelReward) bool {
@@ -156,9 +166,9 @@ func checkRewards(t *testing.T, b *backend) {
 		}
 		m := &rewardsModel{
 			now: t0, referrals: map[string]string{}, status: map[string]string{},
-			rewards: map[string]*modelReward{}, buyers: map[string]string{},
+			rewards: map[string]*modelReward{}, buyers: map[string]string{}, closed: map[string]bool{},
 		}
-		signups := 0
+		signups, closings := 0, 0
 		completed := map[string]store.OrderCompletedInput{}
 		knownOrder := func(t *rapid.T) string {
 			if len(m.completed) == 0 {
@@ -180,17 +190,16 @@ func checkRewards(t *testing.T, b *backend) {
 			m.signup(referee, referrer)
 		}
 		complete := func(t *rapid.T, buyer string) {
-			window := rapid.SampledFrom([]time.Duration{0, 0, time.Hour, 30 * time.Hour}).Draw(t, "window")
 			n := len(m.completed) + 1
 			in := store.OrderCompletedInput{
 				EventID: fmt.Sprintf("oc-%d", n), OrderID: fmt.Sprintf("o-%d", n), BuyerID: buyer, CompletedAt: m.now,
-				ReleaseAt: m.now.Add(window + time.Duration(n)*time.Millisecond), At: m.now, OrderTotal: paidOrder, RewardXU: rewardXU, LifetimeCap: modelLifetimeCap,
+				ReleaseAt: m.now, At: m.now, OrderTotal: paidOrder, RewardXU: rewardXU, LifetimeCap: modelLifetimeCap,
 			}
 			if err := b.repo.ApplyOrderCompleted(ctx, in); err != nil {
 				t.Fatalf("ApplyOrderCompleted: %v", err)
 			}
 			completed[in.OrderID] = in
-			m.complete(in.OrderID, buyer, in.ReleaseAt)
+			m.complete(in.OrderID, buyer)
 		}
 
 		t.Repeat(map[string]func(*rapid.T){
@@ -206,12 +215,16 @@ func checkRewards(t *testing.T, b *backend) {
 					t.Fatalf("redelivered order: %v", err)
 				}
 			},
-			"request a return": func(t *rapid.T) {
+			"close an order": func(t *rapid.T) {
 				order := knownOrder(t)
-				if err := b.repo.ApplyReturnRequested(ctx, store.ReturnRequestedInput{EventID: "rr-" + order, OrderID: order, At: m.now}); err != nil {
-					t.Fatalf("ApplyReturnRequested: %v", err)
+				allUndone := rapid.Bool().Draw(t, "all goods undone")
+				closings++
+				at := m.now.Add(time.Duration(closings) * time.Millisecond)
+				err := b.repo.ApplyReturnsClosed(ctx, store.ReturnsClosedInput{EventID: "rc-" + order, OrderID: order, ClosedAt: at, AllGoodsUndone: allUndone, At: m.now})
+				if err != nil {
+					t.Fatalf("ApplyReturnsClosed: %v", err)
 				}
-				m.giveBack(order)
+				m.close(order, allUndone, at)
 			},
 			"sweep": func(t *rapid.T) {
 				got, err := b.repo.ReleaseDue(ctx, releaseIn(m.now, modelDailyCap, modelLifetimeCap))

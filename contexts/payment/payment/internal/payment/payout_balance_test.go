@@ -6,8 +6,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/payment"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 )
 
 const payoutDebtor = "seller-debt"
@@ -18,6 +21,7 @@ type payoutRig struct {
 	wallets  store.WalletRepository
 	ledger   store.LedgerRepository
 	settle   store.SettlementLedger
+	pool     *pgxpool.Pool
 }
 
 func newPayoutRig(t *testing.T) payoutRig {
@@ -27,7 +31,8 @@ func newPayoutRig(t *testing.T) payoutRig {
 		payments: store.NewPostgresPaymentRepository(pool),
 		wallets:  store.NewPostgresWalletRepository(pool),
 		ledger:   store.NewPostgresLedgerRepository(pool),
-		settle:   store.NewPostgresSettlementLedger(pool),
+		settle:   storetest.PostgresLedger(pool),
+		pool:     pool,
 	}
 	r.svc = newSvc(r.payments, r.wallets, nil, nil, withLedger(r.ledger),
 		withSettlement(r.settle))
@@ -44,10 +49,10 @@ func (r payoutRig) sale(t *testing.T, order string, amount int64, released bool)
 	if _, err := r.payments.UpdateTransactionStatus(ctx, tx.ID, store.PaymentStatusPaid, "MOCK-REF"); err != nil {
 		t.Fatalf("pay: %v", err)
 	}
-	if _, _, err := r.ledger.AppendEntryOnce(ctx, store.LedgerEntry{
-		SellerID: payoutDebtor, Type: store.LedgerTypeOrderSettlement, Amount: amount,
-		Status: store.LedgerStatusCompleted, ReferenceID: tx.ID,
-	}); err != nil {
+	if err := storetest.Receipt(ctx, r.pool, tx); err != nil {
+		t.Fatalf("receipt: %v", err)
+	}
+	if err := storetest.Write(ctx, r.pool, storetest.Sale(order, payoutDebtor, amount)); err != nil {
 		t.Fatalf("credit: %v", err)
 	}
 	if !released {
@@ -60,7 +65,7 @@ func (r payoutRig) sale(t *testing.T, order string, amount int64, released bool)
 
 func (r payoutRig) refund(t *testing.T, order string, amount int64) {
 	t.Helper()
-	if _, _, _, err := r.svc.RefundPayment(context.Background(), order, "refund-"+order, amount, "damaged"); err != nil {
+	if _, err := storetest.Decided(context.Background(), r.svc, order, "refund-"+order, amount); err != nil {
 		t.Fatalf("refund: %v", err)
 	}
 }

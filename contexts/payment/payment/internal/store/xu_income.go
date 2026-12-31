@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"time"
+
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/books"
 )
 
 type XuIncome struct {
@@ -12,19 +14,22 @@ type XuIncome struct {
 }
 
 const xuIncomeSQL = `SELECT seller_id, SUM(xu)::BIGINT, SUM(sales)::BIGINT FROM (
-		SELECT c.seller_id, t.xu_amount - t.refunded_xu AS xu,
+		SELECT b.seller_id, t.xu_amount - t.refunded_xu AS xu,
 			t.amount + t.xu_amount - t.refunded_amount - t.refunded_xu AS sales
-		FROM wallet_ledger c JOIN payment_transactions t ON t.id = c.reference_id
-		WHERE c.type = 'ORDER_SETTLEMENT' AND c.seller_id = ANY($1) AND c.created_at >= $2
+		FROM ledger_batches b
+		CROSS JOIN LATERAL (SELECT * FROM payment_transactions WHERE order_id = b.order_id AND status = ANY($3)
+			ORDER BY created_at DESC, id DESC LIMIT 1) t
+		WHERE b.kind = $4 AND b.seller_id = ANY($1) AND b.created_at >= $2
 		UNION ALL
-		SELECT s.seller_id, s.xu_amount - r.xu, s.cash_amount + s.xu_amount - r.xu
+		SELECT s.seller_id, s.xu_amount - u.xu, s.cash_amount + s.xu_amount - u.xu
 		FROM cod_sales s
-		CROSS JOIN LATERAL (SELECT COALESCE(SUM(xu_amount), 0) AS xu FROM cod_share_reversals WHERE order_id = s.order_id) r
+		CROSS JOIN LATERAL (SELECT COALESCE(SUM(xu), 0) AS xu FROM payment_undos
+			WHERE order_id = s.order_id AND channel = $5 AND state = $6) u
 		WHERE s.seller_id = ANY($1) AND s.created_at >= $2
 	) sold GROUP BY seller_id`
 
 func (r *PostgresLedgerRepository) XuIncome(ctx context.Context, sellerIDs []string, since time.Time) (map[string]XuIncome, error) {
-	rows, err := r.pool.Query(ctx, xuIncomeSQL, sellerIDs, since)
+	rows, err := r.pool.Query(ctx, xuIncomeSQL, sellerIDs, since, settledStatuses, string(books.KindSale), UndoChannelSellerCash, UndoBooked)
 	if err != nil {
 		return nil, fmt.Errorf("load xu income: %w", err)
 	}

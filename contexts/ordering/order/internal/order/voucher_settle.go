@@ -20,12 +20,12 @@ func (s *OrderService) settleVoucherInline(ctx context.Context, o store.Order) {
 	}
 	bg, cancel := context.WithTimeout(context.WithoutCancel(ctx), s.releaseCfg.inlineTimeout)
 	defer cancel()
-	s.settleVoucher(bg, o)
+	_ = s.settleVoucher(bg, o)
 }
 
-func (s *OrderService) settleVoucher(ctx context.Context, o store.Order) {
+func (s *OrderService) settleVoucher(ctx context.Context, o store.Order) error {
 	if s.promo == nil {
-		return
+		return nil
 	}
 	var err error
 	switch o.VoucherSettleState {
@@ -34,14 +34,15 @@ func (s *OrderService) settleVoucher(ctx context.Context, o store.Order) {
 	case store.VoucherSettleRelease:
 		err = s.releaseOrderVouchers(ctx, o)
 	default:
-		return
+		return nil
 	}
 	if err != nil {
 		s.logger.WarnContext(ctx, "voucher settlement failed; the lifecycle sweep retries it",
 			"order_id", o.ID, "state", int(o.VoucherSettleState), "err", err)
-		return
+		return err
 	}
 	s.clearVoucherSettleState(ctx, o)
+	return nil
 }
 
 func (s *OrderService) clearVoucherSettleState(ctx context.Context, o store.Order) {
@@ -97,22 +98,44 @@ func (s *OrderService) releaseVoucherHold(ctx context.Context, reservationID str
 }
 
 func (s *OrderService) settleVouchers(ctx context.Context) {
-	var after store.VoucherSettleCursor
+	after := s.voucherCursor()
+	defer func() { s.setVoucherCursor(after) }()
+	mayWrap := after != (store.VoucherSettleCursor{})
 	for ctx.Err() == nil {
 		page, err := s.orderRepo.ListVoucherUnsettled(ctx, after, lifecycleBatch)
+		if err == nil && len(page) == 0 && mayWrap {
+			after = store.VoucherSettleCursor{}
+			page, err = s.orderRepo.ListVoucherUnsettled(ctx, after, lifecycleBatch)
+		}
+		mayWrap = false
 		if err != nil {
 			s.logger.ErrorContext(ctx, "find orders owing a voucher call", "error", err)
 			return
 		}
 		for _, o := range page {
-			s.settleVoucher(ctx, o)
+			err := s.settleVoucher(ctx, o)
+			after = store.VoucherSettleCursor{UpdatedAt: o.UpdatedAt, ID: o.ID}
+			if isPromotionDown(err) {
+				return
+			}
 		}
 		if len(page) < lifecycleBatch {
+			after = store.VoucherSettleCursor{}
 			return
 		}
-		last := page[len(page)-1]
-		after = store.VoucherSettleCursor{UpdatedAt: last.UpdatedAt, ID: last.ID}
 	}
+}
+
+func (s *OrderService) voucherCursor() store.VoucherSettleCursor {
+	s.voucherMu.Lock()
+	defer s.voucherMu.Unlock()
+	return s.owedVoucherAfter
+}
+
+func (s *OrderService) setVoucherCursor(c store.VoucherSettleCursor) {
+	s.voucherMu.Lock()
+	defer s.voucherMu.Unlock()
+	s.owedVoucherAfter = c
 }
 
 func (s *OrderService) releaseRecordedHolds(ctx context.Context, sagaID string, holds []string, stopOn func(error) bool) error {

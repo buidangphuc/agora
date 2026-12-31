@@ -4450,6 +4450,126 @@ features:
         - "contracts/platform/order/v1/undo_contract_test.go::TestTheUndoContractChangesNoEarlierNumber"
     notes: "undo-contract: contract only, no user journey yet; VERIFIED BY the tests above."
 
+  - id: answer-contract.the-answer-has-fixed-names-and-numbers
+    title: "Answer contract: The answer has fixed names and numbers"
+    persona: guest
+    priority: P2
+    summary: "Answer contract: The answer has fixed names and numbers (change payment-answers-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the descriptor test reads UndoMoneyChanged and its enums"
+      - "Then every field and value has the name, number and type of the design"
+    tags: [undo-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/payment/v1/undo_money_contract_test.go::TestTheAnswerHasFixedNamesAndNumbers"
+        - "contracts/platform/order/v1/undo_answer_contract_test.go::TestTheMoneyStatesOfATransferHaveFixedNumbers"
+    notes: "payment-answers-contract: no user journey yet; VERIFIED BY the tests above."
+
+  - id: answer-contract.the-answer-names-nobody
+    title: "Answer contract: The answer names nobody"
+    persona: guest
+    priority: P2
+    summary: "Answer contract: The answer names nobody (change payment-answers-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the descriptor test looks for a person or a text in UndoMoneyChanged"
+      - "Then its only strings are the two ids"
+    tags: [undo-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/payment/v1/undo_money_contract_test.go::TestTheAnswerNamesNobody"
+    notes: "payment-answers-contract: no user journey yet; VERIFIED BY the tests above."
+
+  - id: answer-contract.a-refund-paid-by-hand-names-its-transfer
+    title: "Answer contract: A refund paid by hand names its transfer"
+    persona: guest
+    priority: P2
+    summary: "Answer contract: A refund paid by hand names its transfer (change payment-answers-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the descriptor test reads the refund, settlement and wallet messages"
+      - "Then bank_reference, compensation and COMPENSATION have the numbers of the design"
+    tags: [undo-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/payment/v1/undo_money_contract_test.go::TestTheFieldsOfTheNewBooksHaveFixedNumbers"
+    notes: "payment-answers-contract: no user journey yet; VERIFIED BY the tests above."
+
+  - id: answer-contract.the-answers-match-what-order-reads
+    title: "Answer contract: The answers match what order reads"
+    persona: guest
+    priority: P2
+    summary: "Answer contract: The answers match what order reads (change payment-answers-contract)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the producer test builds a booked, a refused, a cash and a late answer"
+      - "Then each equals its golden file"
+    tags: [undo-contract, contract]
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/payment/payment/internal/events/undo_money_test.go::TestTheAnswersMatchTheGoldenFiles"
+    notes: "payment-answers-contract: no user journey yet; VERIFIED BY the tests above."
+
+  - id: answer-contract.the-question-holds-the-first-event
+    title: "Answer contract: The question holds the first event"
+    persona: guest
+    priority: P2
+    summary: "Answer contract: The question holds the first event (change payment-answers-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the descriptor test reads UndoMoneyRepeated and RetryUndoBooking"
+      - "Then the first field is UndoDecided and the request names only an undo"
+    tags: [undo-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/undo_answer_contract_test.go::TestTheQuestionHoldsTheFirstEvent"
+    notes: "payment-answers-contract: no user journey yet; VERIFIED BY the tests above."
+
+  - id: answer-contract.no-number-of-another-branch-is-taken
+    title: "Answer contract: No number of another branch is taken"
+    persona: guest
+    priority: P2
+    summary: "Answer contract: No number of another branch is taken (change payment-answers-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the descriptor test reads UndoActor and ReturnStatus"
+      - "Then the value 7 of each is free or holds the name of logistics"
+    tags: [undo-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/undo_answer_contract_test.go::TestTheNumbersOfTheDeliveryCancelStayFree"
+    notes: "payment-answers-contract: no user journey yet; VERIFIED BY the tests above."
+
+  - id: answer-contract.every-undo-is-listed-with-its-parts
+    title: "Answer contract: Every undo is listed with its parts"
+    persona: guest
+    priority: P2
+    summary: "Answer contract: Every undo is listed with its parts (change payment-answers-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the descriptor test reads UndoMoney, OrderMoney and GetUserObligationsResponse"
+      - "Then each has the fields of the design and no buyer"
+    tags: [undo-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/undo_answer_contract_test.go::TestTheMoneyOfAnOrderNamesEveryUndo"
+    notes: "payment-answers-contract: no user journey yet; VERIFIED BY the tests above."
+
   - id: undo-contract.a-decision-cannot-name-an-amount
     title: "Undo contract: A decision cannot name an amount"
     persona: guest
@@ -4484,6 +4604,110 @@ features:
         - "packages/web/contract/src/views/enum-coverage.test.ts::has its own text for every value of the contract"
         - "packages/web/contract/src/views/orders.test.ts::names every cash state for buyer, seller and staff"
     notes: "undo-contract: contract only, no user journey yet; VERIFIED BY the tests above."
+
+  - id: one-decider-contract.the-request-and-the-response-have-fixed-names-and-numbers
+    title: "One decider contract: The request and the response have fixed names and numbers"
+    persona: guest
+    priority: P2
+    summary: "One decider contract: The request and the response have fixed names and numbers (change one-decider-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the descriptor test reads the request and the response of CreateGoodwillRefund and UndoBearer"
+      - "Then every field and value has the name, number and type of the design"
+    tags: [one-decider-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/goodwill_contract_test.go::TestTheGoodwillRefundHasFixedNamesAndNumbers"
+    notes: "one-decider-contract: contract only, no user journey yet; VERIFIED BY the tests above."
+
+  - id: one-decider-contract.the-answer-does-not-hold-the-order
+    title: "One decider contract: The answer does not hold the order"
+    persona: guest
+    priority: P2
+    summary: "One decider contract: The answer does not hold the order (change one-decider-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the descriptor test walks every message that the response can reach"
+      - "Then none is Order or Address and there is no field for a note"
+    tags: [one-decider-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/goodwill_contract_test.go::TestTheGoodwillAnswerHoldsNoOrder"
+    notes: "one-decider-contract: contract only, no user journey yet; VERIFIED BY the tests above."
+
+  - id: one-decider-contract.the-new-events-have-fixed-names-and-numbers
+    title: "One decider contract: The new events have fixed names and numbers"
+    persona: guest
+    priority: P2
+    summary: "One decider contract: The new events have fixed names and numbers (change one-decider-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the descriptor test reads ReturnChanged, UndoProgressed, ReturnKind and the three new fields"
+      - "Then each has the name, number and type of the design"
+    tags: [one-decider-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/goodwill_contract_test.go::TestTheClaimEventsHaveFixedNamesAndNumbers"
+    notes: "one-decider-contract: contract only, no user journey yet; VERIFIED BY the tests above."
+
+  - id: one-decider-contract.the-new-events-do-not-carry-typed-text
+    title: "One decider contract: The new events do not carry typed text"
+    persona: guest
+    priority: P2
+    summary: "One decider contract: The new events do not carry typed text (change one-decider-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the descriptor test looks for a note, a reason in words, an address or a phone field in both events"
+      - "Then there is none and every set of values is an enum"
+    tags: [one-decider-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/goodwill_contract_test.go::TestTheNewEventsCarryNoTypedText"
+    notes: "one-decider-contract: contract only, no user journey yet; VERIFIED BY the tests above."
+
+  - id: one-decider-contract.no-number-of-another-branch-is-taken
+    title: "One decider contract: No number of another branch is taken"
+    persona: guest
+    priority: P2
+    summary: "One decider contract: No number of another branch is taken (change one-decider-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When buf breaking and the descriptor test read CancelReason, UndoActor, Order and OrderShipped"
+      - "Then nothing earlier changes and the numbers of logistics are free or hold its names"
+    tags: [one-decider-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/goodwill_contract_test.go::TestTheNumbersOfLogisticsStayFree"
+    notes: "one-decider-contract: contract only, no user journey yet; VERIFIED BY the tests above."
+
+  - id: one-decider-contract.a-kind-does-not-read-as-unknown
+    title: "One decider contract: A kind does not read as unknown"
+    persona: guest
+    priority: P2
+    summary: "One decider contract: A kind does not read as unknown (change one-decider-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the test walks every ReturnKind and maps a return of each"
+      - "Then each kind has its own word and a return without a kind reads Trả hàng"
+      - "And a kind that the build does not know reads Chưa xác định"
+    tags: [one-decider-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/orders.test.ts::names every kind of return"
+        - "packages/web/contract/src/views/orders.test.ts::reads a kind that this build does not know as unknown"
+    notes: "one-decider-contract: contract only, no user journey yet; VERIFIED BY the tests above."
 
   - id: order-lifecycle-contract.order-with-lifecycle-fields-round-trips
     title: "Order lifecycle contract: Order with lifecycle fields round-trips"
@@ -7831,6 +8055,57 @@ features:
     - unit
     status: not-testable
     notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/consume TestBudgetExhaustionDeadLetters"
+
+  - id: contracts.old-books-the-older-lists-are-gone
+    title: "Old books: The older lists are gone"
+    persona: seller
+    priority: P1
+    summary: "Old books: The older lists are gone (change old-books-removal)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the descriptor test reads `OrderMoney` and `PaymentRefundSource` and looks for the removed names in the code"
+      - "Then the lists of refunded and valued returns and the source LEGACY are gone and their numbers are reserved"
+    tags: [unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/old_books_contract_test.go::TestTheOlderListsAreGone"
+    notes: "old-books-removal: VERIFIED BY the test above; no user journey."
+
+  - id: contracts.one-decider-one-decider-the-older-way-is-not-in-the-contract
+    title: "One decider: The older way is not in the contract"
+    persona: seller
+    priority: P1
+    summary: "One decider: The older way is not in the contract (change one-decider-removal)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the descriptor test looks for the seven removed names, and for `DisputeResolved`"
+      - "Then none of the seven exists, and `DisputeResolved` does"
+    tags: [unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/one_decider_contract_test.go::TestTheOldWayToRefundIsGone"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: contracts.one-decider-order-lifecycle-contract-the-reminder-event-round-trips
+    title: "Order lifecycle contract: The reminder event round-trips"
+    persona: seller
+    priority: P1
+    summary: "Order lifecycle contract: The reminder event round-trips (change one-decider-removal)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When an `OrderPaymentReminder` with every field set is serialised and parsed"
+      - "Then every field parses back equal"
+    tags: [unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/lifecycle_compat_test.go::TestLifecycleContract_ReminderAndReturnEventsRoundTrip"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: go-sdk.an-explicit-attempt-limit-keeps-the-old-behaviour
     title: "An explicit attempt limit keeps the old behaviour"
@@ -15065,8 +15340,8 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When the descriptor test reads `OrderCancelled` and `ReturnRefunded`"
-      - "Then each message has exactly its earlier fields and the new fields `items`, `paid_at`, `goods_amount` and `cumulative_refunded_amount` with fixed numbers and types"
+      - "When the descriptor test reads `OrderCancelled`"
+      - "Then the message has exactly its earlier fields and the new fields `items`, `paid_at` and `xu_amount` with fixed numbers and types"
     tags: [order, unit]
     status: not-testable
     tests:
@@ -15083,8 +15358,8 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When a reader opens the comments of the sale time, the goods value and the refunded sum"
-      - "Then they say when each is unset and what it counts"
+      - "When a reader opens the comment of the sale time"
+      - "Then it says when the time is unset"
     tags: [order, unit]
     status: not-testable
     tests:
@@ -15100,8 +15375,8 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When an `OrderCancelled` and a `ReturnRefunded` written without the new fields are parsed with the new schema"
-      - "Then both parse, `items` is empty, `paid_at` is unset and the two amounts are 0"
+      - "When an `OrderCancelled` written without the new fields is parsed with the new schema"
+      - "Then it parses, `items` is empty and `paid_at` is unset"
     tags: [order, unit]
     status: not-testable
     tests:

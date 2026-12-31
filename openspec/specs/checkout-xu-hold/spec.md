@@ -103,20 +103,6 @@ An `xu_amount` above the live balance SHALL fail with `XU_SHORT`. An `xu_amount`
 - **THEN** both answers name the same orders and the xu are taken once
 - **VERIFIED BY**: `contexts/ordering/order/internal/order/xu_checkout_test.go` `TestARepeatedCheckoutTakesXuOnce`
 
-### Requirement: An order that ends unpaid owes its xu back
-
-The write that cancels an order SHALL set `xu_release_owed` when the order has xu and was never paid. A single cancel SHALL call `ReleaseXu` for the order within its 2 s budget. The cancel of the orders of a banned seller SHALL leave it to the sweep. The sweep SHALL repeat until the release is done. An order with a payment SHALL NOT owe xu by this rule.
-
-#### Scenario: XUH-16 Every unpaid ending returns the xu of its order
-- **WHEN** an unpaid order with xu is cancelled by its buyer, by the payment deadline, by an admin or because its seller is banned, and a cash-on-delivery order is cancelled
-- **THEN** the order returns its xu once, the other order of the checkout keeps its xu, and nothing is owed after the sweep
-- **VERIFIED BY**: `contexts/ordering/order/internal/order/xu_cancel_pg_test.go` `TestEveryUnpaidEndingReturnsTheXuOfItsOrder`
-
-#### Scenario: XUH-17 A paid order does not owe xu by the cancel
-- **WHEN** a paid order with xu, and an unpaid order without xu, are cancelled
-- **THEN** `xu_release_owed` is false for both and `ReleaseXu` is not called
-- **VERIFIED BY**: `contexts/ordering/order/internal/order/xu_cancel_pg_test.go` `TestACancelWithoutUnpaidXuOwesNothing`
-
 ### Requirement: The preview shows xu and holds none
 
 `PreviewCheckout` SHALL answer `xu_available`, `xu_balance` and `xu_usable`, the smaller of the balance and what the orders cost, and SHALL price the groups with the smaller of `xu_amount` and `xu_usable`. It SHALL hold nothing. When `promotion` does not answer within 1 s, it SHALL quote without xu and set `xu_available` to false.
@@ -134,3 +120,17 @@ The write that cancels an order SHALL set `xu_release_owed` when the order has x
 - **WHEN** an order with 400 xu is placed and read back
 - **THEN** the order and its `OrderPlaced` have `xu_amount` 400, and items + fee - discount - xu equals `total_amount`
 - **VERIFIED BY**: `contexts/ordering/order/internal/order/xu_cancel_pg_test.go` `TestAPlacedOrderCarriesItsXu`, `contracts/platform/order/v1/xu_contract_test.go` `TestTheOrderContractNamesXu`
+
+### Requirement: An order that is cancelled owes its xu back
+
+The write that cancels an order with xu SHALL mark the xu of its undo as owed (`xu-refunds`), whether the order was paid or not. A single cancel SHALL call `ReturnXu` for the order within the 2 s that it also has for stock and voucher. The cancel of the orders of a banned seller SHALL leave it to the sweep. The sweep SHALL repeat until the return is done. `ReleaseXu` SHALL be used only for a checkout that placed no order.
+
+#### Scenario: XUH-16 Every unpaid ending returns the xu of its order
+- **WHEN** an unpaid order with xu is cancelled by its buyer, by the payment deadline, by an admin or because its seller is banned, and a cash-on-delivery order is cancelled
+- **THEN** the order returns its xu once, the other order of the checkout keeps its xu, and nothing is owed after the sweep
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/xu_cancel_pg_test.go` `TestEveryUnpaidEndingReturnsTheXuOfItsOrder`
+
+#### Scenario: XUH-17 A cancel owes only the xu that are left
+- **WHEN** a paid order with xu of which a goodwill refund gave some back, and an unpaid order without xu, are cancelled
+- **THEN** the first returns the rest of its xu under `cancel:<order_id>`, the second makes no call, and `ReleaseXu` is not called
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/xu_cancel_pg_test.go` `TestACancelOwesOnlyTheXuThatAreLeft`

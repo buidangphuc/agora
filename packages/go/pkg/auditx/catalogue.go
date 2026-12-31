@@ -18,9 +18,10 @@ const (
 	ActionOrderAdminStatusUpdate  = "order.admin_status_update"
 	ActionOrderDeliveryView       = "order.delivery_view"
 	ActionOrderForceFail          = "order.force_fail"
+	ActionOrderGoodwillRefund     = "order.goodwill_refund"
 	ActionOrderStaffView          = "order.staff_view"
+	ActionOrderUndoRetry          = "order.undo_retry"
 	ActionParcelMove              = "parcel.move"
-	ActionPaymentAdminRefund      = "payment.admin_refund"
 	ActionPaymentRefundResolve    = "payment.refund_resolve"
 	ActionPaymentResolvePayout    = "payment.resolve_payout"
 	ActionReferralRewardResolve   = "referral.reward_resolve"
@@ -85,9 +86,10 @@ var actions = []string{
 	ActionOrderAdminStatusUpdate,
 	ActionOrderDeliveryView,
 	ActionOrderForceFail,
+	ActionOrderGoodwillRefund,
 	ActionOrderStaffView,
+	ActionOrderUndoRetry,
 	ActionParcelMove,
-	ActionPaymentAdminRefund,
 	ActionPaymentRefundResolve,
 	ActionPaymentResolvePayout,
 	ActionReferralRewardResolve,

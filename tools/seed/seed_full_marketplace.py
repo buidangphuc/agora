@@ -3,7 +3,7 @@
 Seed Full Marketplace Script for Agora Platform.
 
 Seeds:
-1. 5 Realistic Seller Shops (Điện Máy Xanh, Coolmate, Anker, Lock&Lock, Nike Vietnam) with KYC verification.
+1. 5 Realistic Seller Shops (Điện Máy Bốn Mùa, Áo Mộc, Sạc Đom Đóm, Bếp Nhà Gạo, Giày Sải Bước) with KYC verification.
 2. 10 Buyer accounts with authentic Vietnamese addresses.
 3. 50+ diverse products across 5 categories with Vietnamese titles, descriptions, realistic prices, and variants.
 4. Platform & Shop Vouchers with percentage/fixed discounts + Flash Sale campaigns.
@@ -49,49 +49,49 @@ CATEGORIES = [
 
 SELLERS_DATA = [
     {
-        "id": "seller-dmx",
-        "username": "dien_may_xanh",
+        "id": "seller-bonmua",
+        "username": "dien_may_bon_mua",
         "phone": "0900000101",
-        "shop_name": "Điện Máy Xanh Official Store",
-        "email": "dienmayxanh@official.vn",
+        "shop_name": "Điện Máy Bốn Mùa",
+        "email": "dienmaybonmua@example.vn",
         "category": "cat-appliances",
-        "kyc": {"doc_type": "KYC_DOCUMENT_TYPE_BUSINESS_LICENSE", "doc_ref": "docs/kyc_dmx_license.pdf"},
+        "kyc": {"doc_type": "KYC_DOCUMENT_TYPE_BUSINESS_LICENSE", "doc_ref": "docs/kyc_bonmua_license.pdf"},
     },
     {
-        "id": "seller-coolmate",
-        "username": "coolmate_official",
+        "id": "seller-aomoc",
+        "username": "ao_moc",
         "phone": "0900000102",
-        "shop_name": "Coolmate Official Store",
-        "email": "support@coolmate.me",
+        "shop_name": "Áo Mộc",
+        "email": "support@aomoc.example",
         "category": "cat-fashion",
-        "kyc": {"doc_type": "KYC_DOCUMENT_TYPE_BUSINESS_LICENSE", "doc_ref": "docs/kyc_coolmate_license.pdf"},
+        "kyc": {"doc_type": "KYC_DOCUMENT_TYPE_BUSINESS_LICENSE", "doc_ref": "docs/kyc_aomoc_license.pdf"},
     },
     {
-        "id": "seller-anker",
-        "username": "anker_flagship",
+        "id": "seller-domdom",
+        "username": "sac_dom_dom",
         "phone": "0900000103",
-        "shop_name": "Anker Flagship Store VN",
-        "email": "anker.flagship@anker.vn",
+        "shop_name": "Sạc Đom Đóm",
+        "email": "support@domdom.example",
         "category": "cat-electronics",
-        "kyc": {"doc_type": "KYC_DOCUMENT_TYPE_BUSINESS_LICENSE", "doc_ref": "docs/kyc_anker_license.pdf"},
+        "kyc": {"doc_type": "KYC_DOCUMENT_TYPE_BUSINESS_LICENSE", "doc_ref": "docs/kyc_domdom_license.pdf"},
     },
     {
-        "id": "seller-locknlock",
-        "username": "locknlock_vietnam",
+        "id": "seller-nhagao",
+        "username": "bep_nha_gao",
         "phone": "0900000104",
-        "shop_name": "Lock&Lock Vietnam Official",
-        "email": "cs@locknlock.vn",
+        "shop_name": "Bếp Nhà Gạo",
+        "email": "support@nhagao.example",
         "category": "cat-home",
-        "kyc": {"doc_type": "KYC_DOCUMENT_TYPE_BUSINESS_LICENSE", "doc_ref": "docs/kyc_locknlock_license.pdf"},
+        "kyc": {"doc_type": "KYC_DOCUMENT_TYPE_BUSINESS_LICENSE", "doc_ref": "docs/kyc_nhagao_license.pdf"},
     },
     {
-        "id": "seller-nike",
-        "username": "nike_vietnam_store",
+        "id": "seller-saibuoc",
+        "username": "giay_sai_buoc",
         "phone": "0900000105",
-        "shop_name": "Nike Vietnam Store",
-        "email": "contact@nike.vn",
+        "shop_name": "Giày Sải Bước",
+        "email": "support@saibuoc.example",
         "category": "cat-sports",
-        "kyc": {"doc_type": "KYC_DOCUMENT_TYPE_BUSINESS_LICENSE", "doc_ref": "docs/kyc_nike_license.pdf"},
+        "kyc": {"doc_type": "KYC_DOCUMENT_TYPE_BUSINESS_LICENSE", "doc_ref": "docs/kyc_saibuoc_license.pdf"},
     },
 ]
 
@@ -191,12 +191,12 @@ def variant_options(color: str = "", size: str = "", other_size: str = "") -> Li
 
 # 52 High Quality Vietnamese Products Catalog
 PRODUCTS_CATALOG = [
-    # ── Electronics & Gadgets (Dien May Xanh & Anker Flagship) ──
+    # ── Electronics & Gadgets (Dien May Bon Mua & Sac Dom Dom) ──
     {
-        "seller_user": "dien_may_xanh",
+        "seller_user": "dien_may_bon_mua",
         "category_id": "cat-electronics",
-        "title": "Điện thoại Apple iPhone 15 Pro Max 256GB - Chính hãng VN/A (Khung viền Titan, Camera 5x)",
-        "description": "Siêu phẩm iPhone 15 Pro Max thiết kế khung viền Titan chuẩn hàng không vũ trụ siêu bền nhẹ. Trang bị chip Apple A17 Pro tiến trình 3nm mang lại hiệu năng gaming đỉnh cao, camera telephoto 5x sắc nét và cổng kết nối USB-C tốc độ cao.",
+        "title": "Điện thoại Cua Đồng C15 Pro Max 256GB - Chính hãng (Khung viền Titan, Camera 5x)",
+        "description": "Siêu phẩm Cua Đồng C15 Pro Max thiết kế khung viền Titan chuẩn hàng không vũ trụ siêu bền nhẹ. Trang bị chip tám nhân tiến trình 3nm mang lại hiệu năng gaming đỉnh cao, camera telephoto 5x sắc nét và cổng kết nối USB-C tốc độ cao.",
         "price": 29990000,
         "stock": 150,
         "images": [
@@ -204,16 +204,16 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?w=800&auto=format&fit=crop&q=80",
         ],
         "variants": [
-            {"options": variant_options(color="titan-tu-nhien", other_size="256GB"), "sku": "IP15PM-NAT-256", "price": 29990000, "stock": 60},
-            {"options": variant_options(color="xanh-duong", other_size="256GB"), "sku": "IP15PM-BLU-256", "price": 29990000, "stock": 50},
-            {"options": variant_options(color="den", other_size="512GB"), "sku": "IP15PM-BLK-512", "price": 34990000, "stock": 40},
+            {"options": variant_options(color="titan-tu-nhien", other_size="256GB"), "sku": "CD15-NAT-256", "price": 29990000, "stock": 60},
+            {"options": variant_options(color="xanh-duong", other_size="256GB"), "sku": "CD15-BLU-256", "price": 29990000, "stock": 50},
+            {"options": variant_options(color="den", other_size="512GB"), "sku": "CD15-BLK-512", "price": 34990000, "stock": 40},
         ],
     },
     {
-        "seller_user": "dien_may_xanh",
+        "seller_user": "dien_may_bon_mua",
         "category_id": "cat-electronics",
-        "title": "Laptop Apple MacBook Pro 14 inch M3 Pro (18GB Unified RAM / 512GB SSD) - Hàng Chính Hãng",
-        "description": "MacBook Pro 14 inch chip Apple M3 Pro thế hệ mới kiến trúc đồ họa tân tiến, đáp ứng mượt mà các tác vụ render video 4K, đồ họa 3D và lập trình AI. Màn hình Liquid Retina XDR độ sáng tối đa 1600 nits, thời lượng pin ấn tượng lên đến 18 tiếng.",
+        "title": "Laptop Cua Đồng Book 14 inch P3 (18GB RAM / 512GB SSD) - Hàng Chính Hãng",
+        "description": "Cua Đồng Book 14 inch chip P3 thế hệ mới kiến trúc đồ họa tân tiến, đáp ứng mượt mà các tác vụ render video 4K, đồ họa 3D và lập trình AI. Màn hình mini LED độ sáng tối đa 1600 nits, thời lượng pin ấn tượng lên đến 18 tiếng.",
         "price": 49990000,
         "stock": 45,
         "images": [
@@ -221,44 +221,44 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1611186871348-b1ce696e52c9?w=800&auto=format&fit=crop&q=80",
         ],
         "variants": [
-            {"options": variant_options(color="den", other_size="18GB/512GB"), "sku": "MBP14-M3P-BLK", "price": 49990000, "stock": 25},
-            {"options": variant_options(color="bac", other_size="18GB/1TB"), "sku": "MBP14-M3P-SLV-1T", "price": 56990000, "stock": 20},
+            {"options": variant_options(color="den", other_size="18GB/512GB"), "sku": "CDBOOK14-BLK", "price": 49990000, "stock": 25},
+            {"options": variant_options(color="bac", other_size="18GB/1TB"), "sku": "CDBOOK14-SLV-1T", "price": 56990000, "stock": 20},
         ],
     },
     {
-        "seller_user": "dien_may_xanh",
+        "seller_user": "dien_may_bon_mua",
         "category_id": "cat-electronics",
-        "title": "Máy tính bảng Apple iPad Air M2 11 inch Wi-Fi 128GB - Thiết kế siêu mỏng nhẹ",
-        "description": "iPad Air M2 11 inch thế hệ mới với sức mạnh vượt trội từ chip M2, hỗ trợ Apple Pencil Pro và Magic Keyboard. Màn hình Liquid Retina sắc nét với công nghệ True Tone cho trải nghiệm thị giác sống động.",
+        "title": "Máy tính bảng Cua Đồng Tab T2 11 inch Wi-Fi 128GB - Thiết kế siêu mỏng nhẹ",
+        "description": "Cua Đồng Tab T2 11 inch thế hệ mới với sức mạnh vượt trội từ chip T2, hỗ trợ bút cảm ứng và bàn phím rời. Màn hình IPS sắc nét với công nghệ tự chỉnh màu cho trải nghiệm thị giác sống động.",
         "price": 16490000,
         "stock": 70,
         "images": [
             "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"options": variant_options(color="xam", other_size="128GB"), "sku": "IPADAIR-M2-GRY", "price": 16490000, "stock": 35},
-            {"options": variant_options(color="xanh-duong", other_size="128GB"), "sku": "IPADAIR-M2-BLU", "price": 16490000, "stock": 35},
+            {"options": variant_options(color="xam", other_size="128GB"), "sku": "CDTAB-GRY", "price": 16490000, "stock": 35},
+            {"options": variant_options(color="xanh-duong", other_size="128GB"), "sku": "CDTAB-BLU", "price": 16490000, "stock": 35},
         ],
     },
     {
-        "seller_user": "dien_may_xanh",
+        "seller_user": "dien_may_bon_mua",
         "category_id": "cat-electronics",
-        "title": "Điện thoại Samsung Galaxy S24 Ultra 5G 12GB/256GB - Quyền Năng Galaxy AI Đỉnh Cao",
-        "description": "Siêu phẩm flagship Samsung Galaxy S24 Ultra tích hợp trọn bộ tính năng Galaxy AI thông minh: Khoanh tròn để tìm kiếm, phiên dịch cuộc gọi trực tiếp và trợ lý chỉnh ảnh chuyên nghiệp. Khung viền Titanium sang trọng.",
+        "title": "Điện thoại Tắc Kè T24 Ultra 5G 12GB/256GB - Trợ Lý AI Thông Minh",
+        "description": "Siêu phẩm flagship Tắc Kè T24 Ultra tích hợp trọn bộ tính năng AI thông minh: Khoanh tròn để tìm kiếm, phiên dịch cuộc gọi trực tiếp và trợ lý chỉnh ảnh chuyên nghiệp. Khung viền Titanium sang trọng.",
         "price": 27990000,
         "stock": 90,
         "images": [
             "https://images.unsplash.com/photo-1610945415295-d9bbf067e59c?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"options": variant_options(color="xam", other_size="256GB"), "sku": "SS-S24U-GRY", "price": 27990000, "stock": 45},
-            {"options": variant_options(color="tim", other_size="256GB"), "sku": "SS-S24U-VIO", "price": 27990000, "stock": 45},
+            {"options": variant_options(color="xam", other_size="256GB"), "sku": "TK24-GRY", "price": 27990000, "stock": 45},
+            {"options": variant_options(color="tim", other_size="256GB"), "sku": "TK24-VIO", "price": 27990000, "stock": 45},
         ],
     },
     {
-        "seller_user": "dien_may_xanh",
+        "seller_user": "dien_may_bon_mua",
         "category_id": "cat-electronics",
-        "title": "Tai Nghe Chống Ồn Cao Cấp Sony WH-1000XM5 Không Dây - Chống Ồn Chủ Động ANC Đỉnh Cao",
+        "title": "Tai Nghe Chống Ồn Cao Cấp Dế Mèn D5 Không Dây - Chống Ồn Chủ Động ANC Đỉnh Cao",
         "description": "Công nghệ chống ồn số 1 thế giới với 2 bộ xử lý và 8 micro chuyên biệt. Chất âm chuẩn Hi-Res Audio Wireless với màng loa carbon 30mm, thời lượng pin 30 giờ liên tục kèm sạc nhanh 3 phút nghe được 3 giờ.",
         "price": 6990000,
         "stock": 80,
@@ -267,28 +267,28 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=800&auto=format&fit=crop&q=80",
         ],
         "variants": [
-            {"options": variant_options(color="den-nham"), "sku": "SONY-XM5-BLK", "price": 6990000, "stock": 50},
-            {"options": variant_options(color="bac"), "sku": "SONY-XM5-SLV", "price": 6990000, "stock": 30},
+            {"options": variant_options(color="den-nham"), "sku": "DEMEN-D5-BLK", "price": 6990000, "stock": 50},
+            {"options": variant_options(color="bac"), "sku": "DEMEN-D5-SLV", "price": 6990000, "stock": 30},
         ],
     },
     {
-        "seller_user": "dien_may_xanh",
+        "seller_user": "dien_may_bon_mua",
         "category_id": "cat-electronics",
-        "title": "Tai Nghe True Wireless Apple AirPods Pro 2 MagSafe USB-C - Âm Thanh Không Gian Cá Nhân Hóa",
-        "description": "AirPods Pro 2 trang bị chip H2 mang đến khả năng khử tiếng ồn chủ động gấp 2 lần, chế độ Xuyên Âm thích ứng và Âm Thanh Không Gian sống động. Hộp sạc chuẩn USB-C có loa tìm kiếm và khả năng chống nước IP54.",
+        "title": "Tai Nghe True Wireless Cua Đồng Buds 2 USB-C - Âm Thanh Không Gian Cá Nhân Hóa",
+        "description": "Cua Đồng Buds 2 trang bị chip H2 mang đến khả năng khử tiếng ồn chủ động gấp 2 lần, chế độ Xuyên Âm thích ứng và Âm Thanh Không Gian sống động. Hộp sạc chuẩn USB-C có loa tìm kiếm và khả năng chống nước IP54.",
         "price": 5690000,
         "stock": 120,
         "images": [
             "https://images.unsplash.com/photo-1600294037681-c80b4cb5b434?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"options": variant_options(color="trang"), "sku": "APP2-USBC-WHT", "price": 5690000, "stock": 120},
+            {"options": variant_options(color="trang"), "sku": "CDBUDS-WHT", "price": 5690000, "stock": 120},
         ],
     },
     {
-        "seller_user": "dien_may_xanh",
+        "seller_user": "dien_may_bon_mua",
         "category_id": "cat-electronics",
-        "title": "Màn Hình Đồ Họa Chuyên Nghiệp Dell UltraSharp U2724D 27 inch 2K 120Hz IPS Black",
+        "title": "Màn Hình Đồ Họa Chuyên Nghiệp Ốc Sên Q27 27 inch 2K 120Hz IPS Black",
         "description": "Màn hình 27 inch độ phân giải QHD 2560x1440 với tấm nền IPS Black tỷ lệ tương phản 2000:1, độ phủ màu 100% sRGB và 98% DCI-P3. Tần số quét 120Hz mượt mà và cảm biến ánh sáng tự động điều chỉnh độ sáng.",
         "price": 9890000,
         "stock": 40,
@@ -296,58 +296,58 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"options": variant_options(color="bac"), "sku": "DELL-U2724D-SLV", "price": 9890000, "stock": 40},
+            {"options": variant_options(color="bac"), "sku": "OCSEN-Q27-SLV", "price": 9890000, "stock": 40},
         ],
     },
     {
-        "seller_user": "dien_may_xanh",
+        "seller_user": "dien_may_bon_mua",
         "category_id": "cat-electronics",
-        "title": "Loa Bluetooth Di Động Marshall Emberton II Chống Nước IP67 - Âm Thanh 360 Độ True Stereophonic",
-        "description": "Loa di động phong cách rock cổ điển đậm chất Marshall. Thời lượng pin ấn tượng lên tới hơn 30 giờ, chống nước và bụi chuẩn IP67, hỗ trợ kết nối nhiều loa qua chế độ Stack Mode.",
+        "title": "Loa Bluetooth Di Động Ve Sầu V2 Chống Nước IP67 - Âm Thanh 360 Độ Sống Động",
+        "description": "Loa di động phong cách rock cổ điển đậm chất hoài cổ. Thời lượng pin ấn tượng lên tới hơn 30 giờ, chống nước và bụi chuẩn IP67, hỗ trợ kết nối nhiều loa qua chế độ Stack Mode.",
         "price": 3790000,
         "stock": 65,
         "images": [
             "https://images.unsplash.com/photo-1545454675-3531b543be5d?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"options": variant_options(color="den"), "sku": "MARSH-EMB2-BLK", "price": 3790000, "stock": 40},
-            {"options": variant_options(color="kem"), "sku": "MARSH-EMB2-CRM", "price": 3790000, "stock": 25},
+            {"options": variant_options(color="den"), "sku": "VESAU-V2-BLK", "price": 3790000, "stock": 40},
+            {"options": variant_options(color="kem"), "sku": "VESAU-V2-CRM", "price": 3790000, "stock": 25},
         ],
     },
     {
-        "seller_user": "anker_flagship",
+        "seller_user": "sac_dom_dom",
         "category_id": "cat-electronics",
-        "title": "Củ Sạc Nhanh Anker GaNPrime 65W 3 Cổng (2 Type-C + 1 USB-A) - Nhỏ Gọn Siêu Nhanh",
-        "description": "Công nghệ sạc nhanh GaN III độc quyền từ Anker, công suất 65W sạc cùng lúc MacBook Air, iPhone và Apple Watch an toàn. Công nghệ Dynamic Power Distribution tự động phân bổ nguồn điện thông minh.",
+        "title": "Củ Sạc Nhanh Đom Đóm GaN 65W 3 Cổng (2 Type-C + 1 USB-A) - Nhỏ Gọn Siêu Nhanh",
+        "description": "Công nghệ sạc nhanh GaN III của Đom Đóm, công suất 65W sạc cùng lúc laptop, điện thoại và đồng hồ an toàn. Công nghệ Dynamic Power Distribution tự động phân bổ nguồn điện thông minh.",
         "price": 890000,
         "stock": 200,
         "images": [
             "https://images.unsplash.com/photo-1622445262464-84b1456045b6?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"options": variant_options(color="den"), "sku": "ANKER-65W-BLK", "price": 890000, "stock": 120},
-            {"options": variant_options(color="trang-ngoc-trai"), "sku": "ANKER-65W-WHT", "price": 890000, "stock": 80},
+            {"options": variant_options(color="den"), "sku": "DOMDOM-65W-BLK", "price": 890000, "stock": 120},
+            {"options": variant_options(color="trang-ngoc-trai"), "sku": "DOMDOM-65W-WHT", "price": 890000, "stock": 80},
         ],
     },
     {
-        "seller_user": "anker_flagship",
+        "seller_user": "sac_dom_dom",
         "category_id": "cat-electronics",
-        "title": "Pin Dự Phòng Anker MagGo Qi2 15W 10.000mAh Không Dây Từ Tính Siêu Nhanh",
-        "description": "Chuẩn sạc không dây thế hệ mới Qi2 công suất 15W tương thích sạc nhanh iPhone 13/14/15 series. Dung lượng 10.000mAh kèm màn hình hiển thị thông minh thời gian và tỷ lệ phần trăm pin còn lại.",
+        "title": "Pin Dự Phòng Đom Đóm Từ Tính 15W 10.000mAh Không Dây Siêu Nhanh",
+        "description": "Chuẩn sạc không dây thế hệ mới công suất 15W tương thích nhiều dòng điện thoại. Dung lượng 10.000mAh kèm màn hình hiển thị thông minh thời gian và tỷ lệ phần trăm pin còn lại.",
         "price": 1290000,
         "stock": 140,
         "images": [
             "https://images.unsplash.com/photo-1609592424109-dd9892f1b177?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"options": variant_options(color="den"), "sku": "ANKER-MAG10K-BLK", "price": 1290000, "stock": 70},
-            {"options": variant_options(color="trang"), "sku": "ANKER-MAG10K-WHT", "price": 1290000, "stock": 70},
+            {"options": variant_options(color="den"), "sku": "DOMDOM-MAG10K-BLK", "price": 1290000, "stock": 70},
+            {"options": variant_options(color="trang"), "sku": "DOMDOM-MAG10K-WHT", "price": 1290000, "stock": 70},
         ],
     },
     {
-        "seller_user": "anker_flagship",
+        "seller_user": "sac_dom_dom",
         "category_id": "cat-electronics",
-        "title": "Cáp Sạc Nhanh C To C Anker PowerLine III Flow Silicone Siêu Mềm Mại 100W 1.8m",
+        "title": "Cáp Sạc Nhanh C To C Đom Đóm Dây Mềm Silicone Siêu Mềm Mại 100W 1.8m",
         "description": "Dây sạc bọc silicone siêu mềm mại không bao giờ bị rối gãy, hỗ trợ sạc nhanh công suất tối đa 100W cho laptop và điện thoại. Chịu lực uốn cong hơn 25.000 lần.",
         "price": 280000,
         "stock": 300,
@@ -355,14 +355,14 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1583863788434-e58a36330cf0?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"options": variant_options(color="xanh-mint", other_size="1.8m"), "sku": "ANKER-C2C-MNT", "price": 280000, "stock": 150},
-            {"options": variant_options(color="tim", other_size="1.8m"), "sku": "ANKER-C2C-LAV", "price": 280000, "stock": 150},
+            {"options": variant_options(color="xanh-mint", other_size="1.8m"), "sku": "DOMDOM-C2C-MNT", "price": 280000, "stock": 150},
+            {"options": variant_options(color="tim", other_size="1.8m"), "sku": "DOMDOM-C2C-LAV", "price": 280000, "stock": 150},
         ],
     },
     {
-        "seller_user": "anker_flagship",
+        "seller_user": "sac_dom_dom",
         "category_id": "cat-electronics",
-        "title": "Tai Nghe Chụp Tai Chống Ồn Anker Soundcore Space One - Hi-Res Audio Không Dây",
+        "title": "Tai Nghe Chụp Tai Chống Ồn Đom Đóm Tĩnh Lặng - Hi-Res Audio Không Dây",
         "description": "Khử tiếng ồn thích ứng giảm đến 98% giọng nói môi trường xung quanh. Driver dynamic 40mm tùy chỉnh tái tạo âm thanh chuẩn Hi-Res Wireless với codec LDAC, pin 55 giờ liên tục.",
         "price": 1890000,
         "stock": 110,
@@ -370,16 +370,16 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1546435770-a3e426bf472b?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"options": variant_options(color="den"), "sku": "ANKER-SPO-BLK", "price": 1890000, "stock": 60},
-            {"options": variant_options(color="be"), "sku": "ANKER-SPO-LAT", "price": 1890000, "stock": 50},
+            {"options": variant_options(color="den"), "sku": "DOMDOM-SPO-BLK", "price": 1890000, "stock": 60},
+            {"options": variant_options(color="be"), "sku": "DOMDOM-SPO-LAT", "price": 1890000, "stock": 50},
         ],
     },
 
-    # ── Fashion & Apparel (Coolmate Official Store) ──
+    # ── Fashion & Apparel (Áo Mộc) ──
     {
-        "seller_user": "coolmate_official",
+        "seller_user": "ao_moc",
         "category_id": "cat-fashion",
-        "title": "Áo Thun Nam Cổ Tròn Coolmate Cotton Compact 100% Chống Nhăn Co Giãn Thoáng Mát",
+        "title": "Áo Thun Nam Cổ Tròn Mộc Cotton Compact 100% Chống Nhăn Co Giãn Thoáng Mát",
         "description": "Chất liệu sợi Cotton Compact siêu dai mềm mịn, không xù lông và thấm hút mồ hôi vượt trội. Form Regular Fit chuẩn người Việt Nam, đường may tỉ mỉ chắc chắn thích hợp mặc hàng ngày.",
         "price": 179000,
         "stock": 280,
@@ -388,15 +388,15 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=800&auto=format&fit=crop&q=80",
         ],
         "variants": [
-            {"options": variant_options(color="den", size="l"), "sku": "CM-TSHIRT-BLK-L", "price": 179000, "stock": 100},
-            {"options": variant_options(color="trang", size="l"), "sku": "CM-TSHIRT-WHT-L", "price": 179000, "stock": 90},
-            {"options": variant_options(color="xanh-navy", size="xl"), "sku": "CM-TSHIRT-NVY-XL", "price": 179000, "stock": 90},
+            {"options": variant_options(color="den", size="l"), "sku": "MOC-TSHIRT-BLK-L", "price": 179000, "stock": 100},
+            {"options": variant_options(color="trang", size="l"), "sku": "MOC-TSHIRT-WHT-L", "price": 179000, "stock": 90},
+            {"options": variant_options(color="xanh-navy", size="xl"), "sku": "MOC-TSHIRT-NVY-XL", "price": 179000, "stock": 90},
         ],
     },
     {
-        "seller_user": "coolmate_official",
+        "seller_user": "ao_moc",
         "category_id": "cat-fashion",
-        "title": "Áo Polo Nam Coolmate Pique Cotton Thấm Hút Mồ Hôi Thoáng Khí Cao Cấp",
+        "title": "Áo Polo Nam Mộc Pique Cotton Thấm Hút Mồ Hôi Thoáng Khí Cao Cấp",
         "description": "Vải dệt mắt chim Pique cao cấp tăng độ đứng form và giữ dáng áo sau nhiều lần giặt. Cổ áo bo dệt chống quăn mép, thích hợp đi làm công sở hoặc dạo phố trẻ trung năng động.",
         "price": 249000,
         "stock": 190,
@@ -404,15 +404,15 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1586363104862-3a5e2ab60d99?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"options": variant_options(color="xanh-navy", size="m"), "sku": "CM-POLO-NVY-M", "price": 249000, "stock": 60},
-            {"options": variant_options(color="xanh-navy", size="l"), "sku": "CM-POLO-NVY-L", "price": 249000, "stock": 70},
-            {"options": variant_options(color="kem", size="l"), "sku": "CM-POLO-WHT-L", "price": 249000, "stock": 60},
+            {"options": variant_options(color="xanh-navy", size="m"), "sku": "MOC-POLO-NVY-M", "price": 249000, "stock": 60},
+            {"options": variant_options(color="xanh-navy", size="l"), "sku": "MOC-POLO-NVY-L", "price": 249000, "stock": 70},
+            {"options": variant_options(color="kem", size="l"), "sku": "MOC-POLO-WHT-L", "price": 249000, "stock": 60},
         ],
     },
     {
-        "seller_user": "coolmate_official",
+        "seller_user": "ao_moc",
         "category_id": "cat-fashion",
-        "title": "Quần Short Thể Thao Nam Coolmate QuickDry 7 inch Co Giãn 4 Chiều Thoáng Mát",
+        "title": "Quần Short Thể Thao Nam Mộc QuickDry 7 inch Co Giãn 4 Chiều Thoáng Mát",
         "description": "Công nghệ thoát ẩm QuickDry siêu tốc giúp cơ thể luôn khô thoáng khi vận động cường độ cao. Tích hợp 2 túi sâu có khóa kéo ẩn an toàn để chìa khóa và điện thoại khi chạy bộ.",
         "price": 189000,
         "stock": 220,
@@ -420,14 +420,14 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1591195853828-11db59a44f6b?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"options": variant_options(color="den", size="l"), "sku": "CM-SHORT-BLK-L", "price": 189000, "stock": 110},
-            {"options": variant_options(color="xam", size="l"), "sku": "CM-SHORT-GRY-L", "price": 189000, "stock": 110},
+            {"options": variant_options(color="den", size="l"), "sku": "MOC-SHORT-BLK-L", "price": 189000, "stock": 110},
+            {"options": variant_options(color="xam", size="l"), "sku": "MOC-SHORT-GRY-L", "price": 189000, "stock": 110},
         ],
     },
     {
-        "seller_user": "coolmate_official",
+        "seller_user": "ao_moc",
         "category_id": "cat-fashion",
-        "title": "Quần Jean Nam Dáng Slimfit Coolmate Clean Denim Co Giãn Thoải Mái",
+        "title": "Quần Jean Nam Dáng Slimfit Mộc Clean Denim Co Giãn Thoải Mái",
         "description": "Chất liệu Clean Denim kết hợp sợi Spandex cho độ co giãn linh hoạt không bị gò bó. Màu wash chàm tự nhiên bền màu, form ôm vừa vặn tôn dáng chân.",
         "price": 499000,
         "stock": 150,
@@ -435,14 +435,14 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1541099649105-f69ad21f3246?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"options": variant_options(color="xanh-navy", size="31"), "sku": "CM-JEAN-IND-31", "price": 499000, "stock": 75},
-            {"options": variant_options(color="xanh-duong", size="32"), "sku": "CM-JEAN-BLU-32", "price": 499000, "stock": 75},
+            {"options": variant_options(color="xanh-navy", size="31"), "sku": "MOC-JEAN-IND-31", "price": 499000, "stock": 75},
+            {"options": variant_options(color="xanh-duong", size="32"), "sku": "MOC-JEAN-BLU-32", "price": 499000, "stock": 75},
         ],
     },
     {
-        "seller_user": "coolmate_official",
+        "seller_user": "ao_moc",
         "category_id": "cat-fashion",
-        "title": "Combo 3 Quần Lót Nam Boxer Sợi Tre Bamboo Coolmate Kháng Khuẩn Khử Mùi",
+        "title": "Combo 3 Quần Lót Nam Boxer Sợi Tre Bamboo Áo Mộc Kháng Khuẩn Khử Mùi",
         "description": "Vải sợi tre sinh học Bamboo mềm mịn gấp 2 lần cotton thường, kháng khuẩn tự nhiên và khử mùi hiệu quả. Đai lưng Spandex êm ái không để lại vết hằn đỏ trên da.",
         "price": 239000,
         "stock": 320,
@@ -450,28 +450,28 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1588850561407-ed78c282e89b?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"options": variant_options(color="nhieu-mau", size="l"), "sku": "CM-BOXER-3L", "price": 239000, "stock": 160},
-            {"options": variant_options(color="nhieu-mau", size="xl"), "sku": "CM-BOXER-3XL", "price": 239000, "stock": 160},
+            {"options": variant_options(color="nhieu-mau", size="l"), "sku": "MOC-BOXER-3L", "price": 239000, "stock": 160},
+            {"options": variant_options(color="nhieu-mau", size="xl"), "sku": "MOC-BOXER-3XL", "price": 239000, "stock": 160},
         ],
     },
     {
-        "seller_user": "coolmate_official",
+        "seller_user": "ao_moc",
         "category_id": "cat-fashion",
         "title": "Áo Khoác Gió Thể Thao Nam 2 Lớp Chống Nước Cản Gió - Form Dáng Trẻ Trung",
-        "description": "Chất liệu vải dù cao cấp công nghệ tráng bạc cản gió và chống thấm nước mưa phùn. Mũ trùm đầu tháo rời linh hoạt, khóa kéo YKK bền bỉ và form dáng thể thao năng động dễ phối đồ.",
+        "description": "Chất liệu vải dù cao cấp công nghệ tráng bạc cản gió và chống thấm nước mưa phùn. Mũ trùm đầu tháo rời linh hoạt, khóa kéo kim loại bền bỉ và form dáng thể thao năng động dễ phối đồ.",
         "price": 399000,
         "stock": 180,
         "images": [
             "https://images.unsplash.com/photo-1548883354-7622d03aca27?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"options": variant_options(color="xanh-navy", size="m"), "sku": "CM-WIND-NVY-M", "price": 399000, "stock": 60},
-            {"options": variant_options(color="xanh-navy", size="l"), "sku": "CM-WIND-NVY-L", "price": 399000, "stock": 60},
-            {"options": variant_options(color="den", size="l"), "sku": "CM-WIND-BLK-L", "price": 399000, "stock": 60},
+            {"options": variant_options(color="xanh-navy", size="m"), "sku": "MOC-WIND-NVY-M", "price": 399000, "stock": 60},
+            {"options": variant_options(color="xanh-navy", size="l"), "sku": "MOC-WIND-NVY-L", "price": 399000, "stock": 60},
+            {"options": variant_options(color="den", size="l"), "sku": "MOC-WIND-BLK-L", "price": 399000, "stock": 60},
         ],
     },
     {
-        "seller_user": "coolmate_official",
+        "seller_user": "ao_moc",
         "category_id": "cat-fashion",
         "title": "Áo Sơ Mi Nam Tay Dài Vải Oxford Cotton Dày Dặn Đứng Form Chống Nhăn",
         "description": "Vải Oxford dệt tổ ong thoáng khí, hạn chế nhăn nhúm khi giặt sấy. Cổ áo Button-down cổ điển giữ phong thái lịch lãm cho các buổi họp và làm việc hàng ngày.",
@@ -481,12 +481,12 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"options": variant_options(color="trang", size="l"), "sku": "CM-SHIRT-WHT-L", "price": 349000, "stock": 70},
-            {"options": variant_options(color="xanh-duong", size="l"), "sku": "CM-SHIRT-BLU-L", "price": 349000, "stock": 70},
+            {"options": variant_options(color="trang", size="l"), "sku": "MOC-SHIRT-WHT-L", "price": 349000, "stock": 70},
+            {"options": variant_options(color="xanh-duong", size="l"), "sku": "MOC-SHIRT-BLU-L", "price": 349000, "stock": 70},
         ],
     },
     {
-        "seller_user": "coolmate_official",
+        "seller_user": "ao_moc",
         "category_id": "cat-fashion",
         "title": "Áo Hoodie Nỉ Bông Unisex Form Rộng Oversize Hàn Quốc Dày Dặn Ấm Áp",
         "description": "Chất nỉ bông Cotton 380gsm dày dặn giữ nhiệt cực tốt vào mùa đông. Mũ áo 2 lớp to đứng form kèm dây rút kim loại cao cấp, túi kangaroo phía trước tiện lợi.",
@@ -496,12 +496,12 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1556905055-8f358a7a47b2?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"options": variant_options(color="xam", size="freesize"), "sku": "CM-HOODIE-GRY", "price": 389000, "stock": 80},
-            {"options": variant_options(color="den", size="freesize"), "sku": "CM-HOODIE-BLK", "price": 389000, "stock": 80},
+            {"options": variant_options(color="xam", size="freesize"), "sku": "MOC-HOODIE-GRY", "price": 389000, "stock": 80},
+            {"options": variant_options(color="den", size="freesize"), "sku": "MOC-HOODIE-BLK", "price": 389000, "stock": 80},
         ],
     },
     {
-        "seller_user": "coolmate_official",
+        "seller_user": "ao_moc",
         "category_id": "cat-fashion",
         "title": "Thắt Lưng Nam Da Bò Thật Nguyên Tấm Khóa Tự Động Hợp Kim Chống Rỉ",
         "description": "Chất liệu da bò thật 100% nhập khẩu mềm dẻo không gãy nứt. Mặt khóa hợp kim mạ crom cao cấp phong cách tối giản sang trọng cho nam giới.",
@@ -511,12 +511,12 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1624222247344-550fb60583dc?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"options": variant_options(color="den", other_size="Bản 3.5cm"), "sku": "CM-BELT-BLK", "price": 289000, "stock": 110},
-            {"options": variant_options(color="nau", other_size="Bản 3.5cm"), "sku": "CM-BELT-BRW", "price": 289000, "stock": 100},
+            {"options": variant_options(color="den", other_size="Bản 3.5cm"), "sku": "MOC-BELT-BLK", "price": 289000, "stock": 110},
+            {"options": variant_options(color="nau", other_size="Bản 3.5cm"), "sku": "MOC-BELT-BRW", "price": 289000, "stock": 100},
         ],
     },
     {
-        "seller_user": "coolmate_official",
+        "seller_user": "ao_moc",
         "category_id": "cat-fashion",
         "title": "Đầm Nữ Dáng Xòe Cổ Vuông Tay Bồng Phong Cách Vintage Thanh Lịch Nữ Tính",
         "description": "Chất liệu vải lụa tơ mềm mại thoáng mát, có lót trong kín đáo. Thiết kế cổ vuông khoe xương quai xanh quyến rũ và chân váy xòe bồng bềnh nữ tính.",
@@ -526,16 +526,16 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1595777457583-95e059d581b8?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"options": variant_options(color="trang", size="s"), "sku": "CM-DRESS-WHT-S", "price": 420000, "stock": 45},
-            {"options": variant_options(color="trang", size="m"), "sku": "CM-DRESS-WHT-M", "price": 420000, "stock": 45},
+            {"options": variant_options(color="trang", size="s"), "sku": "MOC-DRESS-WHT-S", "price": 420000, "stock": 45},
+            {"options": variant_options(color="trang", size="m"), "sku": "MOC-DRESS-WHT-M", "price": 420000, "stock": 45},
         ],
     },
 
-    # ── Home & Living (Lock&Lock Vietnam Official) ──
+    # ── Home & Living (Bếp Nhà Gạo) ──
     {
-        "seller_user": "locknlock_vietnam",
+        "seller_user": "bep_nha_gao",
         "category_id": "cat-home",
-        "title": "Bình Giữ Nhiệt Lock&Lock Feather Light Thép Không Gỉ 450ml - Giữ Nóng Lạnh 24h",
+        "title": "Bình Giữ Nhiệt Nhà Gạo Siêu Nhẹ Thép Không Gỉ 450ml - Giữ Nóng Lạnh 24h",
         "description": "Bình giữ nhiệt siêu nhẹ chỉ 230g làm bằng inox 304 an toàn thực phẩm. Khả năng giữ nóng đến 8 giờ và giữ lạnh đến 24 giờ. Nắp bật 1 chạm có khóa cài an toàn chống rò rỉ nước.",
         "price": 249000,
         "stock": 250,
@@ -543,14 +543,14 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"options": variant_options(color="xanh-mint"), "sku": "LOCK-FL-MNT", "price": 249000, "stock": 125},
-            {"options": variant_options(color="den-nham"), "sku": "LOCK-FL-BLK", "price": 249000, "stock": 125},
+            {"options": variant_options(color="xanh-mint"), "sku": "GAO-FL-MNT", "price": 249000, "stock": 125},
+            {"options": variant_options(color="den-nham"), "sku": "GAO-FL-BLK", "price": 249000, "stock": 125},
         ],
     },
     {
-        "seller_user": "locknlock_vietnam",
+        "seller_user": "bep_nha_gao",
         "category_id": "cat-home",
-        "title": "Bộ 4 Hộp Thủy Tinh Chịu Nhiệt Lock&Lock Glass Top Oven Safe Dùng Được Lò Nướng 400°C",
+        "title": "Bộ 4 Hộp Thủy Tinh Chịu Nhiệt Nhà Gạo Dùng Được Lò Nướng 400°C",
         "description": "Thủy tinh Borosilicate cao cấp chịu sốc nhiệt lên đến 400°C, sử dụng an toàn trong lò vi sóng, lò nướng và máy rửa bát. Nắp khóa 4 cạnh kín hơi 100% không bay mùi thực phẩm.",
         "price": 369000,
         "stock": 180,
@@ -558,13 +558,13 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1584990347449-39908cfb2742?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"options": variant_options(other_size="Bộ 4 hộp vuông và chữ nhật"), "sku": "LOCK-SET4-GLS", "price": 369000, "stock": 180},
+            {"options": variant_options(other_size="Bộ 4 hộp vuông và chữ nhật"), "sku": "GAO-SET4-GLS", "price": 369000, "stock": 180},
         ],
     },
     {
-        "seller_user": "locknlock_vietnam",
+        "seller_user": "bep_nha_gao",
         "category_id": "cat-home",
-        "title": "Nồi Cơm Điện Cao Tần IH Lock&Lock 1.8L Lòng Nồi Niêu Chống Dính 3D Đa Năng",
+        "title": "Nồi Cơm Điện Cao Tần IH Nhà Gạo 1.8L Lòng Nồi Niêu Chống Dính 3D Đa Năng",
         "description": "Công nghệ cảm ứng từ IH nấu cơm chín đều từ trong lõi, giữ trọn vị ngọt tự nhiên của hạt gạo. Lòng nồi hợp kim gang niêu dày 3mm phủ chống dính Ceramic cao cấp siêu bền.",
         "price": 1890000,
         "stock": 60,
@@ -572,14 +572,14 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1544816155-12df9643f363?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"options": variant_options(color="trang", other_size="1.8L"), "sku": "LOCK-RICE-WHT", "price": 1890000, "stock": 30},
-            {"options": variant_options(color="den", other_size="1.8L"), "sku": "LOCK-RICE-BLK", "price": 1890000, "stock": 30},
+            {"options": variant_options(color="trang", other_size="1.8L"), "sku": "GAO-RICE-WHT", "price": 1890000, "stock": 30},
+            {"options": variant_options(color="den", other_size="1.8L"), "sku": "GAO-RICE-BLK", "price": 1890000, "stock": 30},
         ],
     },
     {
-        "seller_user": "locknlock_vietnam",
+        "seller_user": "bep_nha_gao",
         "category_id": "cat-home",
-        "title": "Bộ Dao Làm Bếp Inox 7 Món Cao Cấp Lock&Lock Kèm Giá Cắm Gỗ Thông Sang Trọng",
+        "title": "Bộ Dao Làm Bếp Inox 7 Món Cao Cấp Nhà Gạo Kèm Giá Cắm Gỗ Thông Sang Trọng",
         "description": "Chất liệu thép không gỉ 3Cr13 tôi luyện theo công nghệ nhiệt lạnh Đức sắc bén vượt trội. Tay cầm đúc liền khối bọc nhựa chống trượt an toàn tuyệt đối khi sơ chế.",
         "price": 589000,
         "stock": 100,
@@ -587,13 +587,13 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1593618998160-e34014e67546?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"options": variant_options(other_size="Bộ 7 món kèm giá gỗ"), "sku": "LOCK-KNIFE-7P", "price": 589000, "stock": 100},
+            {"options": variant_options(other_size="Bộ 7 món kèm giá gỗ"), "sku": "GAO-KNIFE-7P", "price": 589000, "stock": 100},
         ],
     },
     {
-        "seller_user": "locknlock_vietnam",
+        "seller_user": "bep_nha_gao",
         "category_id": "cat-home",
-        "title": "Chảo Xào Chống Dính Lock&Lock Deco Lòng Sâu 28cm Đáy Từ Dùng Mọi Loại Bếp",
+        "title": "Chảo Xào Chống Dính Nhà Gạo Lòng Sâu 28cm Đáy Từ Dùng Mọi Loại Bếp",
         "description": "Lớp phủ Titanium cao cấp kháng dính 50.000 lần chà xát, lòng chảo sâu 8.5cm hạn chế bắn dầu mỡ. Tay cầm cán gỗ cách nhiệt chống nóng tinh tế phong cách Bắc Âu.",
         "price": 429000,
         "stock": 140,
@@ -601,14 +601,14 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1583778176476-4a8b02a64c01?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"options": variant_options(color="xanh-ngoc", other_size="28cm"), "sku": "LOCK-PAN-GRN-28", "price": 429000, "stock": 70},
-            {"options": variant_options(color="be", other_size="28cm"), "sku": "LOCK-PAN-YEL-28", "price": 429000, "stock": 70},
+            {"options": variant_options(color="xanh-ngoc", other_size="28cm"), "sku": "GAO-PAN-GRN-28", "price": 429000, "stock": 70},
+            {"options": variant_options(color="be", other_size="28cm"), "sku": "GAO-PAN-YEL-28", "price": 429000, "stock": 70},
         ],
     },
     {
-        "seller_user": "locknlock_vietnam",
+        "seller_user": "bep_nha_gao",
         "category_id": "cat-home",
-        "title": "Cây Lau Nhà Xoay Tay Tự Vắt Lock&Lock Easy Mop Kèm Thùng Vắt Đôi Tiện Lợi",
+        "title": "Cây Lau Nhà Xoay Tay Tự Vắt Nhà Gạo Kèm Thùng Vắt Đôi Tiện Lợi",
         "description": "Cơ cấu xoay ly tâm thông minh vắt khô bông lau tới 95% chỉ với vài lần nhấn nhẹ. Bông lau sợi microfiber thấm hút nhanh gom sạch mọi bụi bẩn và tóc rụng trên sàn nhà.",
         "price": 499000,
         "stock": 110,
@@ -616,14 +616,14 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"options": variant_options(color="xanh-duong"), "sku": "LOCK-MOP-BLU", "price": 499000, "stock": 55},
-            {"options": variant_options(color="xam"), "sku": "LOCK-MOP-GRY", "price": 499000, "stock": 55},
+            {"options": variant_options(color="xanh-duong"), "sku": "GAO-MOP-BLU", "price": 499000, "stock": 55},
+            {"options": variant_options(color="xam"), "sku": "GAO-MOP-GRY", "price": 499000, "stock": 55},
         ],
     },
     {
-        "seller_user": "locknlock_vietnam",
+        "seller_user": "bep_nha_gao",
         "category_id": "cat-home",
-        "title": "Máy Xay Sinh Tố Cầm Tay Đa Năng Lock&Lock 2 Cối Nhựa Tritan Không Chứa BPA",
+        "title": "Máy Xay Sinh Tố Cầm Tay Đa Năng Nhà Gạo 2 Cối Nhựa Cao Cấp Không Chứa BPA",
         "description": "Động cơ đồng nguyên chất công suất 300W xay nhuyễn mịn đá viên và hoa quả trong 30 giây. Tặng kèm 2 bình thể thao 600ml có nắp uống trực tiếp tiện lợi mang đi làm.",
         "price": 399000,
         "stock": 130,
@@ -631,12 +631,12 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1570222094114-d054a817e56b?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"options": variant_options(color="kem", other_size="2 cối"), "sku": "LOCK-BLND-WHT", "price": 399000, "stock": 65},
-            {"options": variant_options(color="xanh-navy", other_size="2 cối"), "sku": "LOCK-BLND-NVY", "price": 399000, "stock": 65},
+            {"options": variant_options(color="kem", other_size="2 cối"), "sku": "GAO-BLND-WHT", "price": 399000, "stock": 65},
+            {"options": variant_options(color="xanh-navy", other_size="2 cối"), "sku": "GAO-BLND-NVY", "price": 399000, "stock": 65},
         ],
     },
     {
-        "seller_user": "locknlock_vietnam",
+        "seller_user": "bep_nha_gao",
         "category_id": "cat-home",
         "title": "Thảm Lau Chân San Hô Sợi Microfiber Siêu Thấm Hút Nước Đáy Cao Su Chống Trượt",
         "description": "Sợi lông san hô mật độ cao siêu êm ái thấm hút nước gấp 7 lần trọng lượng vải. Mặt đáy phủ cao su latex TPR bám dính chắc chắn chống trơn trượt cửa phòng tắm.",
@@ -651,7 +651,7 @@ PRODUCTS_CATALOG = [
         ],
     },
     {
-        "seller_user": "locknlock_vietnam",
+        "seller_user": "bep_nha_gao",
         "category_id": "cat-home",
         "title": "Kệ Để Giày Dép Gỗ Tự Nhiên 5 Tầng Gấp Gọn Thông Minh Không Cần Lắp Đặt",
         "description": "Chất liệu gỗ tre tự nhiên đã qua xử lý sấy chống ẩm mốc mối mọt. Thiết kế ziczac mở rộng gập gọn chỉ trong 3 giây, chứa được 15-20 đôi giày dép gọn gàng.",
@@ -666,7 +666,7 @@ PRODUCTS_CATALOG = [
         ],
     },
     {
-        "seller_user": "locknlock_vietnam",
+        "seller_user": "bep_nha_gao",
         "category_id": "cat-home",
         "title": "Đèn Bàn Học LED Chống Cận Thị Cảm Ứng 3 Chế Độ Sáng Bảo Vệ Mắt",
         "description": "Chip LED chuẩn quang phổ tự nhiên không phát ánh sáng xanh gây hại võng mạc, chỉ số hoàn màu Ra>90. Nút cảm ứng điều chỉnh 3 mức nhiệt độ màu và độ sáng vô cấp.",
@@ -681,54 +681,54 @@ PRODUCTS_CATALOG = [
         ],
     },
 
-    # ── Appliances & Smart Home (Dien May Xanh) ──
+    # ── Appliances & Smart Home (Dien May Bon Mua) ──
     {
-        "seller_user": "dien_may_xanh",
+        "seller_user": "dien_may_bon_mua",
         "category_id": "cat-appliances",
-        "title": "Robot Hút Bụi Lau Nhà Tự Động Giặt Giẻ Sấy Khí Nóng Roborock S8 Pro Ultra",
-        "description": "Trạm sạc RockDock Ultra tự động đổ rác, giặt và sấy giẻ bằng khí nóng. Lực hút cực đại 6000Pa, chổi lăn kép DuoRoller chống rối và hệ thống lau rung VibraRise 2.0 sạch bóng sàn nhà.",
+        "title": "Robot Hút Bụi Lau Nhà Tự Động Giặt Giẻ Sấy Khí Nóng Sóc Nâu S8",
+        "description": "Trạm sạc tự động đổ rác, giặt và sấy giẻ bằng khí nóng. Lực hút cực đại 6000Pa, chổi lăn kép chống rối và hệ thống lau rung sạch bóng sàn nhà.",
         "price": 21990000,
         "stock": 35,
         "images": [
             "https://images.unsplash.com/photo-1518640467707-6811f4a6ab73?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"options": variant_options(color="trang"), "sku": "ROBOROCK-S8-WHT", "price": 21990000, "stock": 20},
-            {"options": variant_options(color="den"), "sku": "ROBOROCK-S8-BLK", "price": 21990000, "stock": 15},
+            {"options": variant_options(color="trang"), "sku": "SOCNAU-S8-WHT", "price": 21990000, "stock": 20},
+            {"options": variant_options(color="den"), "sku": "SOCNAU-S8-BLK", "price": 21990000, "stock": 15},
         ],
     },
     {
-        "seller_user": "dien_may_xanh",
+        "seller_user": "dien_may_bon_mua",
         "category_id": "cat-appliances",
-        "title": "Nồi Chiên Không Dầu Điện Tử Philips XXL HD9650/90 Dung Tích 7.3L - Công Suất 2225W",
-        "description": "Công nghệ Twin TurboStar loại bỏ đến 90% chất béo trong thực phẩm. Lòng nồi dung tích lớn nướng nguyên con gà 1.4kg hoặc 1.4kg khoai tây chiên vàng giòn rụm cho cả gia đình.",
+        "title": "Nồi Chiên Không Dầu Điện Tử Bồ Nông N73 Dung Tích 7.3L - Công Suất 2225W",
+        "description": "Công nghệ luồng khí kép loại bỏ đến 90% chất béo trong thực phẩm. Lòng nồi dung tích lớn nướng nguyên con gà 1.4kg hoặc 1.4kg khoai tây chiên vàng giòn rụm cho cả gia đình.",
         "price": 4290000,
         "stock": 60,
         "images": [
             "https://images.unsplash.com/photo-1585659722983-3a675dabf23d?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"options": variant_options(color="den", other_size="7.3L"), "sku": "PHILIPS-XXL-BLK", "price": 4290000, "stock": 60},
+            {"options": variant_options(color="den", other_size="7.3L"), "sku": "BONONG-XXL-BLK", "price": 4290000, "stock": 60},
         ],
     },
     {
-        "seller_user": "dien_may_xanh",
+        "seller_user": "dien_may_bon_mua",
         "category_id": "cat-appliances",
-        "title": "Máy Lọc Không Khí Thông Minh Xiaomi Smart Air Purifier 4 Pro - Lọc Bụi Mịn PM2.5",
-        "description": "Lọc sạch bụi mịn PM2.5, khói phấn hoa và vi khuẩn với tốc độ phân phối không khí sạch 500m3/h cho phòng rộng đến 60m2. Cảm biến laser kép hiển thị chất lượng không khí trên màn hình OLED và app Mi Home.",
+        "title": "Máy Lọc Không Khí Thông Minh Cò Trắng L4 - Lọc Bụi Mịn PM2.5",
+        "description": "Lọc sạch bụi mịn PM2.5, khói phấn hoa và vi khuẩn với tốc độ phân phối không khí sạch 500m3/h cho phòng rộng đến 60m2. Cảm biến laser kép hiển thị chất lượng không khí trên màn hình OLED và ứng dụng.",
         "price": 3890000,
         "stock": 80,
         "images": [
             "https://images.unsplash.com/photo-1585771724684-38269d6639fd?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"options": variant_options(color="trang", other_size="Bản quốc tế"), "sku": "XIAOMI-AIR-4PRO", "price": 3890000, "stock": 80},
+            {"options": variant_options(color="trang", other_size="Bản quốc tế"), "sku": "COTRANG-L4", "price": 3890000, "stock": 80},
         ],
     },
     {
-        "seller_user": "dien_may_xanh",
+        "seller_user": "dien_may_bon_mua",
         "category_id": "cat-appliances",
-        "title": "Quạt Tháp Không Cánh Lọc Không Khí Philips Smart 2 Trong 1 Kháng Khuẩn Ion Âm",
+        "title": "Quạt Tháp Không Cánh Lọc Không Khí Bồ Nông 2 Trong 1 Kháng Khuẩn Ion Âm",
         "description": "Thiết kế không cánh an toàn cho trẻ nhỏ và thú cưng. Luồng gió 3D góc quay 350 độ làm mát toàn diện gian phòng kèm màng lọc HEPA khử mùi hôi và phấn hoa hiệu quả.",
         "price": 4790000,
         "stock": 45,
@@ -736,14 +736,14 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1618941716939-553df3c6c278?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"options": variant_options(color="bac"), "sku": "PHILIPS-FAN-SLV", "price": 4790000, "stock": 25},
-            {"options": variant_options(color="trang-ngoc-trai"), "sku": "PHILIPS-FAN-WHT", "price": 4790000, "stock": 20},
+            {"options": variant_options(color="bac"), "sku": "BONONG-FAN-SLV", "price": 4790000, "stock": 25},
+            {"options": variant_options(color="trang-ngoc-trai"), "sku": "BONONG-FAN-WHT", "price": 4790000, "stock": 20},
         ],
     },
     {
-        "seller_user": "dien_may_xanh",
+        "seller_user": "dien_may_bon_mua",
         "category_id": "cat-appliances",
-        "title": "Máy Hút Ẩm Không Khí Thông Minh Xiaomi New Widetech 20L/ngày Bình Chứa 3.2L",
+        "title": "Máy Hút Ẩm Không Khí Thông Minh Cò Trắng H20 20L/ngày Bình Chứa 3.2L",
         "description": "Giải pháp chống nồm ẩm hoàn hảo cho gia đình miền Bắc. Công suất hút ẩm 20 lít/ngày duy trì độ ẩm lý tưởng 50-60%, tích hợp sấy khô quần áo và kết nối app điều khiển từ xa.",
         "price": 3490000,
         "stock": 55,
@@ -751,27 +751,27 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1585771724684-38269d6639fd?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"options": variant_options(color="trang", other_size="20L"), "sku": "XIAOMI-HUM-20L", "price": 3490000, "stock": 55},
+            {"options": variant_options(color="trang", other_size="20L"), "sku": "COTRANG-H20L", "price": 3490000, "stock": 55},
         ],
     },
     {
-        "seller_user": "dien_may_xanh",
+        "seller_user": "dien_may_bon_mua",
         "category_id": "cat-appliances",
-        "title": "Nồi Áp Suất Điện Tử Đa Năng Tefal Turbo Cuisine 5L Lòng Nồi Niêu Hình Cầu",
-        "description": "Công nghệ lòng nồi niêu Spherical Pot tuần hoàn nhiệt 360 độ giúp thực phẩm chín mềm nhừ nhanh hơn gấp 3 lần. 10 chương trình nấu tự động từ hầm xương, nấu cháo đến làm sữa chua.",
+        "title": "Nồi Áp Suất Điện Tử Đa Năng Bồ Nông A5 5L Lòng Nồi Niêu Hình Cầu",
+        "description": "Công nghệ lòng nồi niêu hình cầu tuần hoàn nhiệt 360 độ giúp thực phẩm chín mềm nhừ nhanh hơn gấp 3 lần. 10 chương trình nấu tự động từ hầm xương, nấu cháo đến làm sữa chua.",
         "price": 2190000,
         "stock": 75,
         "images": [
             "https://images.unsplash.com/photo-1544816155-12df9643f363?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"options": variant_options(color="den", other_size="5L"), "sku": "TEFAL-TURBO-5L", "price": 2190000, "stock": 75},
+            {"options": variant_options(color="den", other_size="5L"), "sku": "BONONG-A5", "price": 2190000, "stock": 75},
         ],
     },
     {
-        "seller_user": "dien_may_xanh",
+        "seller_user": "dien_may_bon_mua",
         "category_id": "cat-appliances",
-        "title": "Bàn Ủi Hơi Nước Đứng Philips ComfortTouch Plus 2000W Đầu Ủi FlexHead Linh Hoạt",
+        "title": "Bàn Ủi Hơi Nước Đứng Bồ Nông U2 2000W Đầu Ủi FlexHead Linh Hoạt",
         "description": "Công nghệ đầu ủi FlexHead dễ dàng ủi phẳng chân váy mà không cần cúi gập người. Hơi phun liên tục 40g/phút diệt sạch 99.9% vi khuẩn và mùi ẩm mốc trên quần áo.",
         "price": 2890000,
         "stock": 50,
@@ -779,13 +779,13 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1585659722983-3a675dabf23d?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"options": variant_options(color="tim"), "sku": "PHILIPS-IRON-PUR", "price": 2890000, "stock": 50},
+            {"options": variant_options(color="tim"), "sku": "BONONG-IRON-PUR", "price": 2890000, "stock": 50},
         ],
     },
     {
-        "seller_user": "dien_may_xanh",
+        "seller_user": "dien_may_bon_mua",
         "category_id": "cat-appliances",
-        "title": "Máy Ép Chậm Hurom H-200 Easy Clean Trục Ép Tự Cắt Miệng Cối Ép Nguyên Trái",
+        "title": "Máy Ép Chậm Chào Mào V200 Trục Ép Tự Cắt Miệng Cối Ép Nguyên Trái",
         "description": "Máy ép chậm cao cấp nhập khẩu Hàn Quốc. Miệng cối siêu lớn chứa nguyên quả táo không cần cắt nhỏ, trục ép thế hệ mới tự động thái nhỏ và vệ sinh rửa sạch dưới vòi nước chỉ 1 phút.",
         "price": 8490000,
         "stock": 30,
@@ -793,29 +793,29 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1570222094114-d054a817e56b?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"options": variant_options(color="den-nham"), "sku": "HUROM-H200-BLK", "price": 8490000, "stock": 15},
-            {"options": variant_options(color="do-do"), "sku": "HUROM-H200-RED", "price": 8490000, "stock": 15},
+            {"options": variant_options(color="den-nham"), "sku": "CHAOMAO-BLK", "price": 8490000, "stock": 15},
+            {"options": variant_options(color="do-do"), "sku": "CHAOMAO-RED", "price": 8490000, "stock": 15},
         ],
     },
     {
-        "seller_user": "dien_may_xanh",
+        "seller_user": "dien_may_bon_mua",
         "category_id": "cat-appliances",
-        "title": "Máy Sấy Tóc Bổ Sung Ion Âm Nanoe Chăm Sóc Tóc Panasonic EH-NA98 1800W",
-        "description": "Công nghệ hạt Nanoe và Double Mineral thẩm thấu sâu vào biểu bì tóc, giảm hư tổn do chải tóc và tia UV. Chế độ chăm sóc da đầu, chăm sóc đuôi tóc và dưỡng ẩm da mặt độc đáo.",
+        "title": "Máy Sấy Tóc Bổ Sung Ion Âm Chăm Sóc Tóc Sáo Sậu T98 1800W",
+        "description": "Công nghệ hạt ion thẩm thấu sâu vào biểu bì tóc, giảm hư tổn do chải tóc và tia UV. Chế độ chăm sóc da đầu, chăm sóc đuôi tóc và dưỡng ẩm da mặt độc đáo.",
         "price": 2990000,
         "stock": 65,
         "images": [
             "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"options": variant_options(color="hong"), "sku": "PANA-NA98-PNK", "price": 2990000, "stock": 35},
-            {"options": variant_options(color="den"), "sku": "PANA-NA98-BLK", "price": 2990000, "stock": 30},
+            {"options": variant_options(color="hong"), "sku": "SAOSAU-T98-PNK", "price": 2990000, "stock": 35},
+            {"options": variant_options(color="den"), "sku": "SAOSAU-T98-BLK", "price": 2990000, "stock": 30},
         ],
     },
     {
-        "seller_user": "dien_may_xanh",
+        "seller_user": "dien_may_bon_mua",
         "category_id": "cat-appliances",
-        "title": "Lò Nướng Thùng Điện Tử Sharp EO-A384RCSV-ST 38L Chức Năng Nướng Đối Lưu",
+        "title": "Lò Nướng Thùng Điện Tử Gà Gáy L38 38L Chức Năng Nướng Đối Lưu",
         "description": "Dung tích lớn 38 lít nướng vừa gà nguyên con hoặc bánh gato lớn. Quạt đối lưu đảo chiều nhiệt độ giúp thực phẩm chín vàng đều giòn vỏ, cửa kính 2 lớp cách nhiệt an toàn.",
         "price": 1890000,
         "stock": 40,
@@ -823,16 +823,16 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1585659722983-3a675dabf23d?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"options": variant_options(color="bac", other_size="38L"), "sku": "SHARP-OVEN-38L", "price": 1890000, "stock": 40},
+            {"options": variant_options(color="bac", other_size="38L"), "sku": "GAGAY-L38", "price": 1890000, "stock": 40},
         ],
     },
 
-    # ── Sports & Outdoors (Nike Vietnam Store) ──
+    # ── Sports & Outdoors (Giày Sải Bước) ──
     {
-        "seller_user": "nike_vietnam_store",
+        "seller_user": "giay_sai_buoc",
         "category_id": "cat-sports",
-        "title": "Giày Chạy Bộ Nam Nike Air Zoom Pegasus 40 Êm Ái Nảy Bước Siêu Nhẹ",
-        "description": "Huyền thoại giày chạy bộ Pegasus 40 nâng cấp đệm bọt Nike React kết hợp 2 túi khí Zoom Air ở gót và mũi chân. Thân giày vải lưới mesh kỹ thuật ôm sát bàn chân thoáng khí tối ưu.",
+        "title": "Giày Chạy Bộ Nam Sải Bước Nhẹ 40 Êm Ái Nảy Bước Siêu Nhẹ",
+        "description": "Giày chạy bộ Nhẹ 40 nâng cấp đệm bọt kết hợp 2 túi khí ở gót và mũi chân. Thân giày vải lưới mesh kỹ thuật ôm sát bàn chân thoáng khí tối ưu.",
         "price": 3290000,
         "stock": 120,
         "images": [
@@ -840,73 +840,73 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1608231387042-66d1773070a5?w=800&auto=format&fit=crop&q=80",
         ],
         "variants": [
-            {"options": variant_options(color="trang", size="41"), "sku": "NIKE-PEG40-WHT-41", "price": 3290000, "stock": 40},
-            {"options": variant_options(color="den", size="42"), "sku": "NIKE-PEG40-BLK-42", "price": 3290000, "stock": 40},
-            {"options": variant_options(color="cam", other_size="42.5"), "sku": "NIKE-PEG40-ORG-425", "price": 3290000, "stock": 40},
+            {"options": variant_options(color="trang", size="41"), "sku": "SAIBUOC-N40-WHT-41", "price": 3290000, "stock": 40},
+            {"options": variant_options(color="den", size="42"), "sku": "SAIBUOC-N40-BLK-42", "price": 3290000, "stock": 40},
+            {"options": variant_options(color="cam", other_size="42.5"), "sku": "SAIBUOC-N40-ORG-425", "price": 3290000, "stock": 40},
         ],
     },
     {
-        "seller_user": "nike_vietnam_store",
+        "seller_user": "giay_sai_buoc",
         "category_id": "cat-sports",
-        "title": "Giày Thể Thao Sneaker Nam Nữ Nike Air Force 1 '07 All-White Chuẩn Authentic",
-        "description": "Biểu tượng thời trang đường phố AF1 All-White bất tử với chất liệu da cao cấp mềm mại, đế đệm Nike Air êm ái trọn ngày dài và phong cách phối đồ không giới hạn.",
+        "title": "Giày Thể Thao Sneaker Nam Nữ Sải Bước Cổ Điển Trắng Toàn Phần",
+        "description": "Biểu tượng thời trang đường phố Cổ Điển trắng bất tử với chất liệu da cao cấp mềm mại, đế đệm khí êm ái trọn ngày dài và phong cách phối đồ không giới hạn.",
         "price": 2890000,
         "stock": 160,
         "images": [
             "https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"options": variant_options(color="trang", size="40"), "sku": "AF1-WHT-40", "price": 2890000, "stock": 50},
-            {"options": variant_options(color="trang", size="41"), "sku": "AF1-WHT-41", "price": 2890000, "stock": 60},
-            {"options": variant_options(color="trang", size="42"), "sku": "AF1-WHT-42", "price": 2890000, "stock": 50},
+            {"options": variant_options(color="trang", size="40"), "sku": "SAIBUOC-CD-40", "price": 2890000, "stock": 50},
+            {"options": variant_options(color="trang", size="41"), "sku": "SAIBUOC-CD-41", "price": 2890000, "stock": 60},
+            {"options": variant_options(color="trang", size="42"), "sku": "SAIBUOC-CD-42", "price": 2890000, "stock": 50},
         ],
     },
     {
-        "seller_user": "nike_vietnam_store",
+        "seller_user": "giay_sai_buoc",
         "category_id": "cat-sports",
-        "title": "Xe Đạp Thể Thao Địa Hình Giant ATX 830 Khung Hợp Kim Nhôm ALUXX - Phanh Đĩa Dầu",
-        "description": "Xe đạp địa hình cao cấp nhập khẩu chính hãng Giant. Khung sườn hợp kim nhôm siêu nhẹ bền bỉ, bộ truyền động Shimano 27 tốc độ chuyển số êm ái mượt mà và phanh đĩa dầu thủy lực an toàn tuyệt đối.",
+        "title": "Xe Đạp Thể Thao Địa Hình Dê Núi 830 Khung Hợp Kim Nhôm - Phanh Đĩa Dầu",
+        "description": "Xe đạp địa hình cao cấp chính hãng Dê Núi. Khung sườn hợp kim nhôm siêu nhẹ bền bỉ, bộ truyền động 27 tốc độ chuyển số êm ái mượt mà và phanh đĩa dầu thủy lực an toàn tuyệt đối.",
         "price": 8990000,
         "stock": 30,
         "images": [
             "https://images.unsplash.com/photo-1485965120184-e220f721d03e?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"options": variant_options(color="xanh-navy", size="m"), "sku": "GIANT-ATX830-BLU", "price": 8990000, "stock": 15},
-            {"options": variant_options(color="den", size="l"), "sku": "GIANT-ATX830-RED", "price": 8990000, "stock": 15},
+            {"options": variant_options(color="xanh-navy", size="m"), "sku": "DENUI-830-BLU", "price": 8990000, "stock": 15},
+            {"options": variant_options(color="den", size="l"), "sku": "DENUI-830-RED", "price": 8990000, "stock": 15},
         ],
     },
     {
-        "seller_user": "nike_vietnam_store",
+        "seller_user": "giay_sai_buoc",
         "category_id": "cat-sports",
-        "title": "Vợt Cầu Lông Yonex Astrox 88D Pro Chính Hãng Chuyên Công - Khung Cầu Carbon Siêu Cứng",
-        "description": "Dòng vợt tấn công đỉnh cao dành cho các lông thủ đánh đôi phía sau sân. Trục vợt Namd gia tăng lực đàn hồi và điểm uốn gập giúp tung ra các cú smash cắm sân cực kỳ uy lực.",
+        "title": "Vợt Cầu Lông Én Nhỏ E88 Chính Hãng Chuyên Công - Khung Cầu Carbon Siêu Cứng",
+        "description": "Dòng vợt tấn công đỉnh cao dành cho các lông thủ đánh đôi phía sau sân. Trục vợt carbon gia tăng lực đàn hồi và điểm uốn gập giúp tung ra các cú smash cắm sân cực kỳ uy lực.",
         "price": 3750000,
         "stock": 45,
         "images": [
             "https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"options": variant_options(other_size="3U-G5"), "sku": "YONEX-88D-3U", "price": 3750000, "stock": 25},
-            {"options": variant_options(other_size="4U-G5"), "sku": "YONEX-88D-4U", "price": 3750000, "stock": 20},
+            {"options": variant_options(other_size="3U-G5"), "sku": "ENNHO-E88-3U", "price": 3750000, "stock": 25},
+            {"options": variant_options(other_size="4U-G5"), "sku": "ENNHO-E88-4U", "price": 3750000, "stock": 20},
         ],
     },
     {
-        "seller_user": "nike_vietnam_store",
+        "seller_user": "giay_sai_buoc",
         "category_id": "cat-sports",
-        "title": "Quả Bóng Đá Tiêu Chuẩn Thi Đấu FIFA Quality Pro Molten F5V5000 Số 5 Đúc Nhiệt",
-        "description": "Bóng thi đấu chính thức tại các giải đấu chuyên nghiệp châu Á. Công nghệ dán nhiệt ACENTEC nguyên khối chống thấm nước 100%, đường bay chuẩn xác và độ nảy ổn định.",
+        "title": "Quả Bóng Đá Tiêu Chuẩn Thi Đấu Trâu Vàng B5 Số 5 Đúc Nhiệt",
+        "description": "Bóng thi đấu chính thức tại các giải đấu chuyên nghiệp châu Á. Công nghệ dán nhiệt nguyên khối chống thấm nước 100%, đường bay chuẩn xác và độ nảy ổn định.",
         "price": 1450000,
         "stock": 80,
         "images": [
             "https://images.unsplash.com/photo-1614632537423-1e6c2e7e0aab?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"options": variant_options(color="nhieu-mau", other_size="Số 5"), "sku": "MOLTEN-F5000", "price": 1450000, "stock": 80},
+            {"options": variant_options(color="nhieu-mau", other_size="Số 5"), "sku": "TRAUVANG-B5", "price": 1450000, "stock": 80},
         ],
     },
     {
-        "seller_user": "nike_vietnam_store",
+        "seller_user": "giay_sai_buoc",
         "category_id": "cat-sports",
         "title": "Thảm Tập Yoga Định Tuyến Cao Su Tự Nhiên PU Chống Trơn Trượt Tuyệt Đối 5mm",
         "description": "Bề mặt thảm phủ lớp PU thấm hút mồ hôi chống trượt cả khi ướt, đế cao su thiên nhiên 100% bám dính sàn chắc chắn. Kẻ vạch định tuyến chuẩn giúp người tập căn chỉnh tư thế đúng.",
@@ -921,9 +921,9 @@ PRODUCTS_CATALOG = [
         ],
     },
     {
-        "seller_user": "nike_vietnam_store",
+        "seller_user": "giay_sai_buoc",
         "category_id": "cat-sports",
-        "title": "Bình Nước Thể Thao Nike HyperFuel Water Bottle 700ml Nắp Bóp Uống Nhanh",
+        "title": "Bình Nước Thể Thao Sải Bước 700ml Nắp Bóp Uống Nhanh",
         "description": "Bình nước thể thao công thái học cao su mềm dễ bóp, van uống 1 chiều chống tràn và chống rò rỉ nước khi chạy bộ, tập gym hoặc đạp xe.",
         "price": 290000,
         "stock": 250,
@@ -931,14 +931,14 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1523362628745-0c100150b504?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"options": variant_options(color="den-nham", other_size="700ml"), "sku": "NIKE-BOT-BLK", "price": 290000, "stock": 130},
-            {"options": variant_options(color="xanh-la", other_size="700ml"), "sku": "NIKE-BOT-NEO", "price": 290000, "stock": 120},
+            {"options": variant_options(color="den-nham", other_size="700ml"), "sku": "SAIBUOC-BN-BLK", "price": 290000, "stock": 130},
+            {"options": variant_options(color="xanh-la", other_size="700ml"), "sku": "SAIBUOC-BN-NEO", "price": 290000, "stock": 120},
         ],
     },
     {
-        "seller_user": "nike_vietnam_store",
+        "seller_user": "giay_sai_buoc",
         "category_id": "cat-sports",
-        "title": "Bộ 5 Dây Kháng Lực Đa Năng PowerBand Cao Su Tự Nhiên Tập Gym Tại Nhà",
+        "title": "Bộ 5 Dây Kháng Lực Đa Năng Cao Su Tự Nhiên Tập Gym Tại Nhà",
         "description": "Bộ dây đàn hồi 100% cao su tự nhiên cao cấp với 5 mức kháng lực từ 15lbs đến 125lbs. Hỗ trợ tập hít xà đơn, squat, deadlift và phục hồi cơ bắp hiệu quả.",
         "price": 350000,
         "stock": 180,
@@ -946,13 +946,13 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"options": variant_options(other_size="Bộ 5 dây"), "sku": "POWERBAND-5SET", "price": 350000, "stock": 180},
+            {"options": variant_options(other_size="Bộ 5 dây"), "sku": "DAYTAP-5SET", "price": 350000, "stock": 180},
         ],
     },
     {
-        "seller_user": "nike_vietnam_store",
+        "seller_user": "giay_sai_buoc",
         "category_id": "cat-sports",
-        "title": "Đồng Hồ Thể Thao Chuyên Nghiệp Garmin Forerunner 265 Màn Hình AMOLED Rực Rỡ",
+        "title": "Đồng Hồ Thể Thao Chuyên Nghiệp Ngựa Vằn R26 Màn Hình AMOLED Rực Rỡ",
         "description": "Đồng hồ GPS chạy bộ thông minh màn hình cảm ứng AMOLED siêu sáng. Đánh giá trạng thái luyện tập, chỉ số sẵn sàng vận động HRV và gợi ý bài tập hàng ngày cá nhân hóa.",
         "price": 10990000,
         "stock": 25,
@@ -960,23 +960,23 @@ PRODUCTS_CATALOG = [
             "https://images.unsplash.com/photo-1579586337278-3befd40fd17a?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"options": variant_options(color="den", other_size="46mm"), "sku": "GARMIN-265-BLK", "price": 10990000, "stock": 15},
-            {"options": variant_options(color="trang", other_size="46mm"), "sku": "GARMIN-265-WHT", "price": 10990000, "stock": 10},
+            {"options": variant_options(color="den", other_size="46mm"), "sku": "NGUAVAN-BLK", "price": 10990000, "stock": 15},
+            {"options": variant_options(color="trang", other_size="46mm"), "sku": "NGUAVAN-WHT", "price": 10990000, "stock": 10},
         ],
     },
     {
-        "seller_user": "nike_vietnam_store",
+        "seller_user": "giay_sai_buoc",
         "category_id": "cat-sports",
-        "title": "Kính Bơi Thi Đấu Chống Đọng Sương & Chống Tia UV Speedo Fastskin Elite Mắt Tráng Gương",
-        "description": "Kính bơi khí động học chuẩn thi đấu Olympic của Speedo. Công nghệ đệm mắt 3D IQfit ngăn nước rò rỉ tuyệt đối, tráng gương chống chói mắt khi bơi ngoài trời.",
+        "title": "Kính Bơi Thi Đấu Chống Đọng Sương & Chống Tia UV Rái Cá Mắt Tráng Gương",
+        "description": "Kính bơi khí động học chuẩn thi đấu. Công nghệ đệm mắt 3D ngăn nước rò rỉ tuyệt đối, tráng gương chống chói mắt khi bơi ngoài trời.",
         "price": 690000,
         "stock": 90,
         "images": [
             "https://images.unsplash.com/photo-1530549387789-4c1017266635?w=800&auto=format&fit=crop&q=80"
         ],
         "variants": [
-            {"options": variant_options(color="bac"), "sku": "SPEEDO-FS-SLV", "price": 690000, "stock": 50},
-            {"options": variant_options(color="xanh-duong"), "sku": "SPEEDO-FS-BLU", "price": 690000, "stock": 40},
+            {"options": variant_options(color="bac"), "sku": "RAICA-SLV", "price": 690000, "stock": 50},
+            {"options": variant_options(color="xanh-duong"), "sku": "RAICA-BLU", "price": 690000, "stock": 40},
         ],
     },
 ]
@@ -1025,7 +1025,7 @@ VOUCHERS_DATA = [
         "name": "Giảm 20% tối đa 200k cho đơn từ 500k",
     },
     {
-        "code": "SHOPEE10K",
+        "code": "AGORA10K",
         "scope": 2,
         "discount_type": 2,
         "discount_value": 10000,
@@ -1036,74 +1036,74 @@ VOUCHERS_DATA = [
     },
     # Shop Vouchers (scope = 1 / VOUCHER_SCOPE_SHOP)
     {
-        "code": "DMX50K",
+        "code": "BONMUA50K",
         "scope": 1,
-        "seller_user": "dien_may_xanh",
+        "seller_user": "dien_may_bon_mua",
         "discount_type": 2,
         "discount_value": 50000,
         "min_spend": 500000,
         "max_discount": 50000,
         "quota": 300,
-        "name": "Điện Máy Xanh: Giảm 50k cho đơn từ 500k",
+        "name": "Điện Máy Bốn Mùa: Giảm 50k cho đơn từ 500k",
     },
     {
-        "code": "COOLMATE15",
+        "code": "AOMOC15",
         "scope": 1,
-        "seller_user": "coolmate_official",
+        "seller_user": "ao_moc",
         "discount_type": 1,
         "discount_value": 15,
         "min_spend": 250000,
         "max_discount": 50000,
         "quota": 500,
-        "name": "Coolmate: Giảm 15% tối đa 50k cho đơn từ 250k",
+        "name": "Áo Mộc: Giảm 15% tối đa 50k cho đơn từ 250k",
     },
     {
-        "code": "ANKER10",
+        "code": "DOMDOM10",
         "scope": 1,
-        "seller_user": "anker_flagship",
+        "seller_user": "sac_dom_dom",
         "discount_type": 1,
         "discount_value": 10,
         "min_spend": 300000,
         "max_discount": 100000,
         "quota": 400,
-        "name": "Anker: Giảm 10% tối đa 100k cho đơn từ 300k",
+        "name": "Sạc Đom Đóm: Giảm 10% tối đa 100k cho đơn từ 300k",
     },
     {
-        "code": "LOCK30K",
+        "code": "NHAGAO30K",
         "scope": 1,
-        "seller_user": "locknlock_vietnam",
+        "seller_user": "bep_nha_gao",
         "discount_type": 2,
         "discount_value": 30000,
         "min_spend": 300000,
         "max_discount": 30000,
         "quota": 600,
-        "name": "Lock&Lock: Giảm 30k cho đơn gia dụng từ 300k",
+        "name": "Bếp Nhà Gạo: Giảm 30k cho đơn gia dụng từ 300k",
     },
     {
-        "code": "NIKE100K",
+        "code": "SAIBUOC100K",
         "scope": 1,
-        "seller_user": "nike_vietnam_store",
+        "seller_user": "giay_sai_buoc",
         "discount_type": 2,
         "discount_value": 100000,
         "min_spend": 1500000,
         "max_discount": 100000,
         "quota": 250,
-        "name": "Nike Vietnam: Giảm 100k cho đơn thể thao từ 1.5 triệu",
+        "name": "Giày Sải Bước: Giảm 100k cho đơn thể thao từ 1.5 triệu",
     },
 ]
 
 # Verified Reviews for Products
 AUTHENTIC_REVIEWS = [
     (5, "Máy nguyên seal mới 100%, màu Titan tự nhiên nhìn thực tế cực kỳ sang trọng. Giao hàng hỏa tốc trong 2h tại Hà Nội. Shop đóng gói rất cẩn thận, 10 sao cho shop!"),
-    (5, "MacBook Pro M3 Pro render video 4K siêu nhanh, bàn phím gõ êm, màn hình Liquid Retina XDR màu chuẩn đét. Đáng đồng tiền bát gạo!"),
+    (5, "Cua Đồng Book P3 render video 4K siêu nhanh, bàn phím gõ êm, màn hình mini LED màu chuẩn đét. Đáng đồng tiền bát gạo!"),
     (5, "Chống ồn đỉnh chóp, đeo êm tai không bị cấn, bass đầm chắc và pin trâu kinh khủng. Rất ưng ý!"),
-    (5, "Áo khoác gió Yody form dáng đẹp, cản gió đi xe máy cực ấm, đường may tỉ mỉ."),
-    (5, "Air Force 1 All-White chuẩn auth, phối đồ gì cũng đẹp, đế êm đi bộ cả ngày không đau chân."),
+    (5, "Áo khoác gió Mộc form dáng đẹp, cản gió đi xe máy cực ấm, đường may tỉ mỉ."),
+    (5, "Giày Cổ Điển trắng chuẩn hình, phối đồ gì cũng đẹp, đế êm đi bộ cả ngày không đau chân."),
     (4, "Chất vải cotton compact mát mịn, co giãn tốt, giặt máy không thấy bị bai dão hay xù lông."),
-    (5, "Roborock S8 Pro tự giặt sấy giẻ siêu sạch, nhà lúc nào cũng bóng loáng, giải phóng sức lao động hoàn toàn!"),
-    (5, "Bình giữ nhiệt Lock&Lock siêu nhẹ, giữ đá lạnh từ sáng tới tối vẫn chưa tan hết. Rất đáng tiền."),
-    (5, "Sạc Anker GaN 65W nhỏ xíu mà sạc cùng lúc cả MacBook lẫn iPhone mát rượi."),
-    (4, "Vợt Yonex công thủ toàn diện, đập cầu rất thoát tay và đầm."),
+    (5, "Sóc Nâu S8 tự giặt sấy giẻ siêu sạch, nhà lúc nào cũng bóng loáng, giải phóng sức lao động hoàn toàn!"),
+    (5, "Bình giữ nhiệt Nhà Gạo siêu nhẹ, giữ đá lạnh từ sáng tới tối vẫn chưa tan hết. Rất đáng tiền."),
+    (5, "Sạc Đom Đóm GaN 65W nhỏ xíu mà sạc cùng lúc cả laptop lẫn điện thoại mát rượi."),
+    (4, "Vợt Én Nhỏ công thủ toàn diện, đập cầu rất thoát tay và đầm."),
 ]
 
 

@@ -156,25 +156,6 @@ features:
         - "contexts/payment/payment/internal/rpc/finance_rights_test.go::TestEveryFinanceDecisionIsAuditedFirst"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: payment.finance-rights-member-who-sells
-    title: "Finance rights: A member who also sells the order"
-    persona: admin
-    priority: P0
-    summary: "Finance rights: A member who also sells the order (change finance-rights)"
-    entry_route: /admin/payments
-    services: [payment]
-    preconditions:
-      login: admin
-    acceptance:
-      - "When a person with payment.refund who is the seller of the order refunds it, and a seller without the permission refunds an own order"
-      - "Then the first refund is audited and the second is not"
-    tags: [staff]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/payment/payment/internal/rpc/finance_rights_test.go::TestARefundOfAMemberWhoSellsIsAudited"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: payment.finance-rights-service-path
     title: "Finance rights: The service path"
     persona: admin
@@ -257,16 +238,186 @@ features:
     entry_route: /seller/wallet
     services: [payment]
     acceptance:
-      - "When a seller lists entries of every stored type and status"
-      - "Then each entry carries its enum value, and a text outside the sets fails the call instead of being sent as unknown"
+      - "When a seller lists a line of every kind and account of the ledger"
+      - "Then each line carries a type and a status of the contract"
     tags: [typed-values]
     status: not-testable
     tests:
       unit:
-        - "contexts/payment/payment/internal/rpc/wallet_ledger_test.go::TestEveryStoredLedgerTextHasItsContractValue"
-        - "contexts/payment/payment/internal/rpc/wallet_ledger_test.go::TestAnUnknownLedgerTextIsAnErrorNotAnEntry"
-        - "contexts/payment/payment/internal/store/schema_pg_test.go::TestTheLedgerKeepsOnlyKnownStatuses"
-    notes: "typed-value-sets (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+        - "contexts/payment/payment/internal/rpc/wallet_ledger_test.go::TestEveryLineOfTheLedgerHasItsContractValue"
+      integration:
+        - "contexts/payment/payment/internal/store/ledger_lines_test.go::TestTheLinesAddUpToTheBalance"
+    notes: "balanced-ledger (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.typed-sql-types-no-code
+    title: "Typed values: The SQL of payment types no code"
+    persona: admin
+    priority: P1
+    summary: "The guard over the files that the wallet owns."
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the guard reads the SQL in the Go sources of `payment`"
+      - "Then no status, type, kind or reason is compared with or set to a number or word typed there"
+    tags: [fintech, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/sql_words_test.go::TestNoSQLOfThePaymentServiceTypesACode"
+    notes: "balanced-ledger: VERIFIED BY the test above; no e2e scenario."
+
+  - id: payment.typed-account-status-by-enum
+    title: "Typed values: Every account status decides by its enum"
+    persona: seller
+    priority: P1
+    summary: "The ban is decided by the enum of the event."
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When `UserStatusChanged` arrives with each value of `UserStatus` and with a number that the build does not know, and the seller asks for a payout"
+      - "Then only BANNED refuses the payout, and the unknown number changes nothing"
+    tags: [fintech, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/events/account_status_test.go::TestOnlyTheBannedStatusHoldsAPayout"
+    notes: "balanced-ledger: VERIFIED BY the test above; no e2e scenario."
+
+  - id: payment.balanced-ledger-the-worked-order-in-batches
+    title: "Balanced ledger: The worked order in batches"
+    persona: seller
+    priority: P2
+    summary: "Balanced ledger: The worked order in batches (change payment-answers-contract)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When the batches of the worked order and its three undos are built"
+      - "Then each batch and each account sum to 0"
+    tags: [balanced-ledger]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/books/books_test.go::TestTheWorkedOrderInBatches"
+    notes: "balanced-ledger: nothing calls the books yet; VERIFIED BY the tests above."
+
+  - id: payment.balanced-ledger-any-order-ends-at-zero
+    title: "Balanced ledger: Any order ends at zero"
+    persona: seller
+    priority: P2
+    summary: "Balanced ledger: Any order ends at zero (change payment-answers-contract)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When random orders are undone and their batches are built in a random order"
+      - "Then every account of the order ends at 0"
+    tags: [balanced-ledger]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/books/books_property_test.go::TestAnyOrderThatIsUndoneEndsAtZero"
+    notes: "balanced-ledger: nothing calls the books yet; VERIFIED BY the tests above."
+
+  - id: payment.balanced-ledger-the-database-refuses-a-batch-that-does-not-balance
+    title: "Balanced ledger: The database refuses a batch that does not balance"
+    persona: seller
+    priority: P2
+    summary: "Balanced ledger: The database refuses a batch that does not balance (change payment-answers-contract)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When a transaction leaves a batch with a sum other than 0"
+      - "Then the commit fails with a check violation"
+    tags: [balanced-ledger]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/books/write_pg_test.go::TestTheDatabaseRefusesAnUnbalancedBatch"
+    notes: "balanced-ledger: nothing calls the books yet; VERIFIED BY the tests above."
+
+  - id: payment.balanced-ledger-rows-that-cannot-be-are-refused
+    title: "Balanced ledger: Rows that cannot be are refused"
+    persona: seller
+    priority: P2
+    summary: "Balanced ledger: Rows that cannot be are refused (change payment-answers-contract)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When rows that cannot be are inserted directly"
+      - "Then each insert fails with a check violation"
+    tags: [balanced-ledger]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/schema_pg_test.go::TestTheBooksRefuseRowsThatCannotBe"
+    notes: "balanced-ledger: nothing calls the books yet; VERIFIED BY the tests above."
+
+  - id: payment.balanced-ledger-one-place-writes
+    title: "Balanced ledger: One place writes"
+    persona: seller
+    priority: P2
+    summary: "Balanced ledger: One place writes (change payment-answers-contract)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When the test reads the Go sources of payment"
+      - "Then only the package books inserts into the ledger and nothing changes its rows"
+    tags: [balanced-ledger]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/ledger_writers_test.go::TestOnlyBooksWritesTheLedger"
+    notes: "balanced-ledger: nothing calls the books yet; VERIFIED BY the tests above."
+
+  - id: payment.balanced-ledger-a-repeat-writes-nothing
+    title: "Balanced ledger: A repeat writes nothing"
+    persona: seller
+    priority: P2
+    summary: "Balanced ledger: A repeat writes nothing (change payment-answers-contract)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When one batch is written twice and eight times at once"
+      - "Then one batch exists and one call says that it wrote it"
+    tags: [balanced-ledger]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/books/write_pg_test.go::TestABatchIsWrittenOnce"
+    notes: "balanced-ledger: nothing calls the books yet; VERIFIED BY the tests above."
+
+  - id: payment.balanced-ledger-a-used-key-with-other-content-is-refused
+    title: "Balanced ledger: A used key with other content is refused"
+    persona: seller
+    priority: P2
+    summary: "Balanced ledger: A used key with other content is refused (change payment-answers-contract)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When a batch comes with a stored key and other content"
+      - "Then the call fails with the conflict error"
+    tags: [balanced-ledger]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/books/write_pg_test.go::TestAUsedKeyWithOtherContentIsRefused"
+    notes: "balanced-ledger: nothing calls the books yet; VERIFIED BY the tests above."
+
+  - id: payment.balanced-ledger-a-refund-id-cannot-take-the-key-of-another-batch
+    title: "Balanced ledger: A refund id cannot take the key of another batch"
+    persona: seller
+    priority: P2
+    summary: "Balanced ledger: A refund id cannot take the key of another batch (change payment-answers-contract)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When the keys of the batches of look-alike refund ids are built"
+      - "Then all keys are different"
+    tags: [balanced-ledger]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/books/books_test.go::TestNoTwoBatchesShareAKey"
+    notes: "balanced-ledger: nothing calls the books yet; VERIFIED BY the tests above."
 
   - id: payment.finance-rights-team-refunds-a-part
     title: "Payment lookup: Refund in the browser"
@@ -293,8 +444,6 @@ features:
     services: [payment, order]
     preconditions:
       login: buyer
-    api:
-      exercised: [payment.v1.RefundPayment]
     acceptance:
       - Given a return request is approved
       - When the refund is processed
@@ -304,15 +453,11 @@ features:
     covered_by: "order/return_refund_settlement.feature::An RMA refund refunds the buyer and deducts the seller"
     notes: >
       payment-refund-model changed the refund model: a payment is refunded cumulatively
-      (PARTIALLY_REFUNDED, then REFUNDED) as one payment_refunds row per refund, keyed
-      rpc:<refund_id> / return:<return_id> / cancel:<order_id> / legacy:<payment_id>, each
-      with its own REFUND_DEDUCTION. RefundPayment now requires refund_id (INVALID_ARGUMENT
-      without it, ALREADY_EXISTS on reuse with another payment or amount, FAILED_PRECONDITION
-      above the remainder). An approved return is refunded by order's ReturnRefunded
-      fact, not by a storefront RefundPayment call; it is clamped to the payment's remainder
-      (requested vs applied recorded). GetPayment is readable by the order's seller and
-      carries refunded_amount and refunds. Covered in detail by payment.cumulative-refunds
-      and the seller-refund-deduction / return-refund-settlement entries.
+      (PARTIALLY_REFUNDED, then REFUNDED) one booked undo at a time, keyed
+      rpc:<refund_id> / return:<return_id> / cancel:<order_id>, each
+      with its own batch in the ledger. order decides every refund and payment books it from
+      UndoDecided, clamped to the payment's remainder (requested vs applied recorded).
+      GetPayment is readable by the order's seller and carries refunded_amount and refunds.
 
   - id: payment.seller-reads-own-wallet
     title: A seller reads their own wallet
@@ -334,6 +479,7 @@ features:
       unit:
         - "contexts/payment/payment/internal/rpc/wallet_access_test.go::TestWalletRPCAccess"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: payment.buyer-cannot-pay-out-seller-wallet
     title: A buyer cannot request a payout from a seller's wallet
     persona: buyer
@@ -355,6 +501,7 @@ features:
         - "contexts/payment/payment/internal/rpc/wallet_access_test.go::TestWalletRPCAccess"
         - "contexts/payment/payment/internal/rpc/payout_kyc_gate_test.go::TestPayoutKycGate_AnotherSellersWalletIsDeniedBeforeTheGate"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: payment.user-cannot-read-other-ledger
     title: A user cannot read another seller's ledger
     persona: buyer
@@ -376,6 +523,7 @@ features:
         - "contexts/payment/payment/internal/rpc/wallet_access_test.go::TestWalletRPCAccess"
         - "edge/gateway/internal/edge/sanitize_test.go::TestUpstreamErrorMessagesAreSanitisedAtTheEdge"
     notes: "IDOR regression: the wallet RPCs used to trust the request seller_id, so any signed-in user could read a seller's wallet or book a payout from it to their own bank account. VERIFIED BY the tests above; no e2e scenario."
+
   - id: payment.admin-reads-but-cannot-pay-out
     title: An admin reads a seller's wallet but cannot pay it out
     persona: admin
@@ -579,6 +727,23 @@ features:
         - "contexts/payment/payment/internal/store/commission_settlement_test.go::TestCommissionSettlement_RedeliveredEventBooksNoSecondCommission"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: payment.seller-settlement-credit.a-repeat-after-a-change-of-the-rate-changes-nothing
+    title: "A repeat after a change of the rate changes nothing"
+    persona: seller
+    priority: P1
+    summary: "A repeat after a change of the rate changes nothing"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a credited order is credited again with another commission rate"
+      - "Then the stored batch and its rate stay, and an order paid afterwards has the new rate"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/commission_settlement_test.go::TestARepeatAfterAChangeOfTheRateChangesNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: payment.plp-settlement-a-malformed-order-event-is-dead-lettered-and-lat
     title: "A malformed order event is dead-lettered and later credits still apply"
     persona: seller
@@ -624,74 +789,6 @@ features:
         - "contexts/payment/payment/internal/settlement/handler_decision_test.go::TestOtherOrderEventsAndCancelOriginsAreIgnored"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: payment.plp-settlement-the-ledger-store-refuses-a-second-settlement-cre
-    title: "The ledger store refuses a second settlement credit for one payment"
-    persona: seller
-    priority: P1
-    summary: "The ledger store refuses a second settlement credit for one payment"
-    entry_route: /seller/analytics
-    services: [payment, order, gateway]
-    preconditions:
-      login: seller
-      data: Registers its own seller, buyer(s) and listing through the gateway.
-    api:
-      exercised: [payment.v1.ProcessMockPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
-    acceptance:
-      - "When a second `ORDER_SETTLEMENT` row with the reference of an already credited payment is inserted directly into `payment`'s database"
-      - "Then the insert fails with a unique violation and the seller's balance through the gateway is unchanged"
-    tags: [fintech]
-    status: not-testable
-    tests:
-      integration:
-        - "contexts/payment/payment/internal/store/settlement_test.go::TestLedgerStoreRejectsInvalidRows_Postgres"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: payment.plp-settlement-the-ledger-store-refuses-a-settlement-credit-tha
-    title: "The ledger store refuses a settlement credit that is not positive"
-    persona: seller
-    priority: P1
-    summary: "The ledger store refuses a settlement credit that is not positive"
-    entry_route: /seller/analytics
-    services: [payment, order, gateway]
-    preconditions:
-      login: seller
-      data: Registers its own seller, buyer(s) and listing through the gateway.
-    api:
-      exercised: [payment.v1.ProcessMockPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
-    acceptance:
-      - "When an `ORDER_SETTLEMENT` row of -1 with a fresh reference is inserted directly into `payment`'s database"
-      - "Then the insert fails with a check violation"
-    tags: [fintech]
-    status: not-testable
-    tests:
-      integration:
-        - "contexts/payment/payment/internal/store/settlement_test.go::TestLedgerStoreRejectsInvalidRows_Postgres"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: payment.plp-settlement-the-ledger-store-refuses-a-refund-deduction-with
-    title: "The ledger store refuses a refund deduction without a reference"
-    persona: seller
-    priority: P1
-    summary: "The ledger store refuses a refund deduction without a reference"
-    entry_route: /seller/analytics
-    services: [payment, order, gateway]
-    preconditions:
-      login: seller
-      data: Registers its own seller, buyer(s) and listing through the gateway.
-    api:
-      exercised: [payment.v1.ProcessMockPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
-    acceptance:
-      - "When a `REFUND_DEDUCTION` row of -1 without a reference is inserted directly into `payment`'s database"
-      - "Then the insert fails with a check violation"
-    tags: [fintech]
-    status: not-testable
-    tests:
-      integration:
-        - "contexts/payment/payment/internal/store/settlement_test.go::TestLedgerStoreRejectsInvalidRows_Postgres"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  # ---- port-payment-ledger-integrity / seller-refund-deduction (written from the spec; planned until the code lands).
-
   - id: payment.plp-refund-refunding-a-credited-payment-deducts-the-refunde
     title: "Refunding a credited payment deducts the refunded amount from the seller"
     persona: seller
@@ -703,7 +800,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s) and listing through the gateway.
     api:
-      exercised: [payment.v1.ProcessMockPayment, payment.v1.RefundPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
+      exercised: [payment.v1.ProcessMockPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
     acceptance:
       - "When a seller was credited 500000 for a paid order and the seller refunds 200000 of that payment through the gateway with a fresh refund id"
       - "Then the payment reads `PARTIALLY_REFUNDED` with a refunded amount of 200000, the seller's ledger has exactly one `REFUND_DEDUCTION` of -200000 whose reference is that refund's id, and `GetWalletBalance` is 300000"
@@ -726,7 +823,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s) and listing through the gateway.
     api:
-      exercised: [payment.v1.ProcessMockPayment, payment.v1.RefundPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
+      exercised: [payment.v1.ProcessMockPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
     acceptance:
       - "When the seller then refunds a further 300000 of the same payment with another fresh refund id"
       - "Then the payment reads `REFUNDED` with a refunded amount of 500000, the seller's ledger has two `REFUND_DEDUCTION` entries of -200000 and -300000 each referencing its own refund, and `GetWalletBalance` is 0"
@@ -746,15 +843,15 @@ features:
       login: seller
       data: Registers its own seller, buyer(s) and listing through the gateway.
     api:
-      exercised: [payment.v1.ProcessMockPayment, payment.v1.RefundPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
+      exercised: [payment.v1.ProcessMockPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
     acceptance:
       - "When a credited payment of 500000 has been refunded in full by one refund and the seller refunds it again with a fresh refund id"
-      - "Then the call fails with `FAILED_PRECONDITION`, and the seller still has exactly one `REFUND_DEDUCTION` for the payment, of -500000, and the same balance"
+      - "Then the undo is refused with `ABOVE_PAYMENT`, and the seller still has exactly one `REFUND_DEDUCTION` for the payment, of -500000, and the same balance"
     tags: [fintech]
     status: not-testable
     tests:
       integration:
-        - "contexts/payment/payment/internal/store/refund_test.go::TestApplyRefund_TwoPartialRefunds"
+        - "contexts/payment/payment/internal/store/undo_test.go::TestAnUndoOfARefundedPaymentIsRefused"
         - "contexts/payment/payment/internal/store/commission_settlement_test.go::TestReversal_FullRefundReturnsExactlyTheCommission"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
@@ -769,7 +866,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s) and listing through the gateway.
     api:
-      exercised: [payment.v1.ProcessMockPayment, payment.v1.RefundPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
+      exercised: [payment.v1.ProcessMockPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
     acceptance:
       - "When the seller of a credited payment of 500000 sends eight concurrent refunds of 100000, all with the same refund id"
       - "Then every call succeeds, the payment reads `PARTIALLY_REFUNDED` with a refunded amount of 100000, and the seller has exactly one `REFUND_DEDUCTION` of -100000"
@@ -791,7 +888,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s) and listing through the gateway.
     api:
-      exercised: [payment.v1.ProcessMockPayment, payment.v1.RefundPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
+      exercised: [payment.v1.ProcessMockPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
     acceptance:
       - "When a buyer's payment for an order was refused because the order was `Cancelled`, and the order's seller refunds it in full"
       - "Then the refund fails with `failed_precondition` and the payment reads `CANCELLED`, and after a sentinel order of the same seller is credited the seller's ledger has no entry for the cancelled order and the balance equals the sentinel's amount"
@@ -813,9 +910,9 @@ features:
       login: seller
       data: Registers its own seller, buyer(s) and listing through the gateway.
     api:
-      exercised: [payment.v1.ProcessMockPayment, payment.v1.RefundPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
+      exercised: [payment.v1.ProcessMockPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
     acceptance:
-      - "When a buyer pays an order of 500000 and its seller refunds 500000 immediately after the payment call returns, before the credit is observed"
+      - "When a buyer pays an order of 500000, and its seller ships it and gives the 500000 back as a goodwill refund before the credit is observed"
       - "Then once the order's credit is written, the seller has exactly one `ORDER_SETTLEMENT` entry of +500000 and one `REFUND_DEDUCTION` entry of -500000 for it, and the balance contribution of that order is 0"
     tags: [fintech]
     status: not-testable
@@ -836,7 +933,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s) and listing through the gateway.
     api:
-      exercised: [payment.v1.ProcessMockPayment, payment.v1.RefundPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
+      exercised: [payment.v1.ProcessMockPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
     acceptance:
       - "When a buyer pays an order of 500000 and its seller refunds 100000 and then 150000 of it, with two refund ids, immediately after the payment call returns and before the credit is observed"
       - "Then once the order's credit is written, the payment reads `PARTIALLY_REFUNDED` with a refunded amount of 250000, and the seller has exactly one `ORDER_SETTLEMENT` of +500000 and two `REFUND_DEDUCTION` entries, -100000 and -150000, each referencing its own refund"
@@ -880,7 +977,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s) and listing through the gateway.
     api:
-      exercised: [payment.v1.ProcessMockPayment, payment.v1.RefundPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
+      exercised: [payment.v1.ProcessMockPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
     acceptance:
       - "When a buyer pays an order of 500000, its seller's credit of +500000 is observed, and the buyer cancels the order through the gateway"
       - "Then within the settle window the buyer's `GetPayment` reads `REFUNDED` with a refunded amount of 500000, the seller's ledger has exactly one `REFUND_DEDUCTION` of -500000 referencing `cancel:<order_id>`, and the seller's balance is back to its value before the payment"
@@ -900,7 +997,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s) and listing through the gateway.
     api:
-      exercised: [payment.v1.ProcessMockPayment, payment.v1.RefundPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
+      exercised: [payment.v1.ProcessMockPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
     acceptance:
       - "When a buyer pays an order of 500000 and cancels it as soon as the order reads `Paid`, before the seller's credit is observed"
       - "Then once both are applied the payment reads `REFUNDED`, and the seller has exactly one `ORDER_SETTLEMENT` of +500000 and one `REFUND_DEDUCTION` of -500000 for the order"
@@ -922,7 +1019,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s) and listing through the gateway.
     api:
-      exercised: [payment.v1.ProcessMockPayment, payment.v1.RefundPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
+      exercised: [payment.v1.ProcessMockPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
     acceptance:
       - "When a credited paid order is cancelled by its buyer while `payment` is stopped, and `payment` is then started again"
       - "Then the buyer's payment reads `REFUNDED` and the seller has exactly one `REFUND_DEDUCTION` of minus the payment amount"
@@ -946,7 +1043,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s) and listing through the gateway.
     api:
-      exercised: [payment.v1.ProcessMockPayment, payment.v1.RefundPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
+      exercised: [payment.v1.ProcessMockPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
     acceptance:
       - "When a cancelled paid order has been refunded and deducted, and its cancellation record is produced to `order.events` again, byte for byte"
       - "Then after a sentinel order of the same seller is credited, the seller still has exactly one `REFUND_DEDUCTION` for the cancelled order, and the payment lists exactly one refund with source `ORDER_CANCEL`"
@@ -969,7 +1066,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s) and listing through the gateway.
     api:
-      exercised: [payment.v1.ProcessMockPayment, payment.v1.RefundPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
+      exercised: [payment.v1.ProcessMockPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
     acceptance:
       - "When the seller of a credited paid order of 500000 refunds 200000, and the buyer then cancels the order"
       - "Then within the settle window the payment reads `REFUNDED` with a refunded amount of 500000, lists two refunds (200000 from the seller and 300000 with source `ORDER_CANCEL`), and the seller has exactly two `REFUND_DEDUCTION` entries for the order, -200000 and -300000"
@@ -992,10 +1089,11 @@ features:
       login: seller
       data: Registers its own seller, buyer(s) and listing through the gateway.
     api:
-      exercised: [payment.v1.ProcessMockPayment, payment.v1.RefundPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
+      exercised: [payment.v1.ProcessMockPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
     acceptance:
-      - "When the seller of a credited paid order of 500000 refunds 500000, and the buyer then cancels the order"
-      - "Then the payment stays `REFUNDED` with one refund, and after a sentinel order of the same seller is credited the seller has exactly one `REFUND_DEDUCTION` of -500000 for the order"
+      - "When `payment` receives the undo of value 0 of a cancel of an order whose credited payment of 500000 is already `REFUNDED`"
+      - "Then the undo is BOOKED with NOTHING_TO_SEND, the payment stays `REFUNDED` with 500000 refunded, and no transfer is requested"
+      - "And the seller has exactly one `REFUND_DEDUCTION` of -500000 for the order"
     tags: [fintech]
     status: not-testable
     tests:
@@ -1082,7 +1180,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s) and listing through the gateway.
     api:
-      exercised: [payment.v1.ProcessMockPayment, payment.v1.RefundPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
+      exercised: [payment.v1.ProcessMockPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
     acceptance:
       - "When a seller has a 300000 credit of a released order and a 500000 credit of an order that can still be returned, the recent sale is refunded 200000 and then 100000 with two refund ids, and the seller requests a payout of 300000 and then one of 1"
       - "Then the first payout is accepted and the second fails with `FAILED_PRECONDITION` as held, because 200000 of the recent sale is still held"
@@ -1204,6 +1302,91 @@ features:
       unit:
         - "contexts/payment/payment/internal/store/holdback_test.go::TestHold_ConcurrentPayoutsCannotOverdraw"
     notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: payment.balanced-ledger.any-kind-of-entry-of-an-open-order-is-held
+    title: "Payout hold: Any kind of entry of an open order is held"
+    persona: seller
+    priority: P1
+    summary: "Held money is found by order, never by a list of types."
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When a batch of every kind that belongs to an order is written for an order that is not released, and then `OrderReturnsClosed` of it arrives"
+      - "Then the whole sum of the order is held before the event and withdrawable after it"
+    tags: [fintech, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/holdback_test.go::TestAnyKindOfEntryOfAnOpenOrderIsHeld"
+    notes: "balanced-ledger: VERIFIED BY the test above; no e2e scenario."
+
+  - id: payment.balanced-ledger.the-debt-of-one-order-frees-nothing
+    title: "Payout hold: The debt of one order frees nothing"
+    persona: seller
+    priority: P1
+    summary: "The floor of 0 is taken per order."
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When a seller has a held sale of 500000 and another order that stands at -5000"
+      - "Then 500000 are held, the balance is 495000 and nothing can be withdrawn"
+    tags: [fintech, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/holdback_test.go::TestTheDebtOfOneOrderFreesNothing"
+    notes: "balanced-ledger: VERIFIED BY the test above; no e2e scenario."
+
+  - id: payment.balanced-ledger.the-lines-of-an-order
+    title: "Balanced ledger: The lines of an order"
+    persona: seller
+    priority: P1
+    summary: "A seller reads the ledger as typed lines."
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When a seller lists his wallet after the worked sale and a return of 82396"
+      - "Then each account of Agora is one line with the sign turned, the sale with the order id and the return with the undo id"
+    tags: [fintech, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/wallet_ledger_test.go::TestTheLinesOfAnOrder"
+    notes: "balanced-ledger: VERIFIED BY the test above; no e2e scenario."
+
+  - id: payment.balanced-ledger.the-lines-add-up-to-the-balance
+    title: "Balanced ledger: The lines add up to the balance"
+    persona: seller
+    priority: P1
+    summary: "The lines of a seller add up to the balance."
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When random batches of every kind are written for two sellers and each lists his wallet page by page"
+      - "Then the lines of each sum to his balance and no line is of the other one"
+    tags: [fintech, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/ledger_lines_test.go::TestTheLinesAddUpToTheBalance"
+    notes: "balanced-ledger: VERIFIED BY the test above; no e2e scenario."
+
+  - id: payment.balanced-ledger.a-payout-line-follows-its-payout
+    title: "Balanced ledger: A payout line follows its payout"
+    persona: seller
+    priority: P1
+    summary: "The status of a payout line comes from the payout."
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When a payout is requested and then rejected, and another is completed"
+      - "Then the first line reads PENDING and then REJECTED beside the returned one, and the other reads COMPLETED"
+    tags: [fintech, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/ledger_lines_test.go::TestAPayoutLineFollowsItsPayout"
+    notes: "balanced-ledger: VERIFIED BY the test above; no e2e scenario."
 
   - id: payment.payout-after-returns.refusal
     title: "Payout refusal: Too much and held"
@@ -1354,7 +1537,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s) and listing through the gateway.
     api:
-      exercised: [payment.v1.ProcessMockPayment, payment.v1.RefundPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries]
+      exercised: [payment.v1.ProcessMockPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries]
     acceptance:
       - "When the seller of a paid order of 500000 refunds 200000 and then 300000 through the gateway, each with its own refund id"
       - "Then after the first refund the payment reads `PARTIALLY_REFUNDED` with a refunded amount of 200000, and after the second it reads `REFUNDED` with a refunded amount of 500000"
@@ -1374,7 +1557,7 @@ features:
       login: buyer
       data: Registers its own seller, buyer(s) and listing through the gateway.
     api:
-      exercised: [payment.v1.ProcessMockPayment, payment.v1.RefundPayment, payment.v1.GetPayment]
+      exercised: [payment.v1.ProcessMockPayment, payment.v1.GetPayment]
     acceptance:
       - "When a credited 500000 payment has been partly refunded by 200000 and its buyer calls the mock payment again for the same order through the gateway"
       - "Then the call fails with `FAILED_PRECONDITION` and the payment still reads `PARTIALLY_REFUNDED` with a refunded amount of 200000"
@@ -1385,30 +1568,6 @@ features:
       unit:
         - "contexts/payment/payment/internal/rpc/error_table_test.go::TestAPaymentThatCannotBePaidSaysWhy"
     notes: "Found by the payment code track (ProcessMockPayment re-settled refunded payments); added to the spec during integration."
-
-  - id: payment.prm-cum-a-refund-above-the-remainder-is-refused-and-writ
-    title: "A refund above the remainder is refused and writes nothing"
-    persona: seller
-    priority: P1
-    summary: "A refund above the remainder is refused and writes nothing"
-    entry_route: /seller/analytics
-    services: [payment, order, gateway]
-    preconditions:
-      login: seller
-      data: Registers its own seller, buyer(s) and listing through the gateway.
-    api:
-      exercised: [payment.v1.ProcessMockPayment, payment.v1.RefundPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries]
-    acceptance:
-      - "When 200000 of a paid order of 500000 has been refunded and the seller refunds 300001 with a fresh refund id"
-      - "Then the call fails with `FAILED_PRECONDITION` and message `refund amount exceeds the refundable remainder`, and the payment still reads `PARTIALLY_REFUNDED` with a refunded amount of 200000 and one refund"
-    tags: [fintech]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/payment/payment/internal/store/refund_plan_test.go::TestPlanDecidesWhatEachModeWritesForEachPaymentStatus"
-      integration:
-        - "contexts/payment/payment/internal/store/refund_test.go::TestApplyRefund_AboveRemainderWritesNothing"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.prm-cum-two-partial-refunds-racing-near-the-cap-cannot-o
     title: "Two partial refunds racing near the cap cannot over-refund"
@@ -1421,7 +1580,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s) and listing through the gateway.
     api:
-      exercised: [payment.v1.ProcessMockPayment, payment.v1.RefundPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries]
+      exercised: [payment.v1.ProcessMockPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries]
     acceptance:
       - "When 300000 of a credited payment of 500000 has been refunded and the seller sends two concurrent refunds of 150000 with different refund ids"
       - "Then exactly one succeeds and the other fails with `FAILED_PRECONDITION`, the payment reads `PARTIALLY_REFUNDED` with a refunded amount of 450000, and the seller has exactly two `REFUND_DEDUCTION` entries for the payment, -300000 and -150000"
@@ -1443,7 +1602,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s) and listing through the gateway.
     api:
-      exercised: [payment.v1.ProcessMockPayment, payment.v1.RefundPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries]
+      exercised: [payment.v1.ProcessMockPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries]
     acceptance:
       - "When the seller of a credited payment of 500000 sends eight concurrent refunds of 125000, each with its own refund id"
       - "Then exactly four succeed and the other four fail with `FAILED_PRECONDITION`, the payment reads `REFUNDED` with a refunded amount of 500000 and four refunds, and the seller has exactly four `REFUND_DEDUCTION` entries of -125000, each referencing one of the successful refunds"
@@ -1451,7 +1610,7 @@ features:
     status: not-testable
     tests:
       integration:
-        - "contexts/payment/payment/internal/store/refund_test.go::TestApplyRefund_ConcurrentDistinctKeysCapAtAmount"
+        - "contexts/payment/payment/internal/store/undo_test.go::TestUndosAtOnceNeverPassThePayment"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.prm-cum-retrying-a-refund-with-the-same-refund-id-refund
@@ -1465,7 +1624,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s) and listing through the gateway.
     api:
-      exercised: [payment.v1.ProcessMockPayment, payment.v1.RefundPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries]
+      exercised: [payment.v1.ProcessMockPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries]
     acceptance:
       - "When the seller of a credited paid order of 500000 refunds 200000 with refund id R and then sends the same call again"
       - "Then both calls succeed, the payment reads `PARTIALLY_REFUNDED` with a refunded amount of 200000 and one refund, and the seller has exactly one `REFUND_DEDUCTION` of -200000"
@@ -1474,51 +1633,6 @@ features:
     tests:
       integration:
         - "contexts/payment/payment/internal/store/refund_test.go::TestApplyRefund_ReplayAndConflict"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: payment.prm-cum-reusing-a-refund-id-for-a-different-amount-is-re
-    title: "Reusing a refund id for a different amount is refused"
-    persona: seller
-    priority: P1
-    summary: "Reusing a refund id for a different amount is refused"
-    entry_route: /seller/analytics
-    services: [payment, order, gateway]
-    preconditions:
-      login: seller
-      data: Registers its own seller, buyer(s) and listing through the gateway.
-    api:
-      exercised: [payment.v1.ProcessMockPayment, payment.v1.RefundPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries]
-    acceptance:
-      - "When a refund of 200000 with refund id R was applied and the seller refunds 100000 of the same payment with refund id R"
-      - "Then the call fails with `ALREADY_EXISTS` and the payment's refunded amount stays 200000"
-    tags: [fintech]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/payment/payment/internal/rpc/refund_rpc_test.go::TestRefundPayment_ErrorCodes"
-        - "contexts/payment/payment/internal/store/refund_plan_test.go::TestAStoredRefundIsAReplayOnlyForTheSamePaymentAndRequestedAmount"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: payment.prm-cum-a-refund-without-a-refund-id-is-refused
-    title: "A refund without a refund id is refused"
-    persona: seller
-    priority: P1
-    summary: "A refund without a refund id is refused"
-    entry_route: /seller/analytics
-    services: [payment, order, gateway]
-    preconditions:
-      login: seller
-      data: Registers its own seller, buyer(s) and listing through the gateway.
-    api:
-      exercised: [payment.v1.ProcessMockPayment, payment.v1.RefundPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries]
-    acceptance:
-      - "When the seller of a paid order refunds 100000 without a refund id"
-      - "Then the call fails with `INVALID_ARGUMENT` and the payment reads `PAID` with no refund"
-    tags: [fintech]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/payment/payment/internal/rpc/refund_rpc_test.go::TestRefundPayment_ErrorCodes"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.prm-cum-a-partially-refunded-payment-lists-its-refunds-t
@@ -1532,7 +1646,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s) and listing through the gateway.
     api:
-      exercised: [payment.v1.ProcessMockPayment, payment.v1.RefundPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries]
+      exercised: [payment.v1.ProcessMockPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries]
     acceptance:
       - "When the seller of a paid order of 500000 refunds 200000 with refund id R1 and reason `damaged`, and 100000 with refund id R2"
       - "Then the buyer's `GetPayment` through the gateway reads `PARTIALLY_REFUNDED` with a refunded amount of 300000 and lists two refunds in that order, each with source `SELLER_OR_ADMIN`, source ids R1 and R2, and requested and applied amounts of 200000 and 100000, the first with reason `damaged`"
@@ -1552,7 +1666,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s) and listing through the gateway.
     api:
-      exercised: [payment.v1.ProcessMockPayment, payment.v1.RefundPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries]
+      exercised: [payment.v1.ProcessMockPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries]
     acceptance:
       - "When a credited payment of 500000 has two refunds, R1 of 200000 and R2 of 100000"
       - "Then the seller's `ListLedgerEntries` shows the `ORDER_SETTLEMENT` referencing the payment id and two `REFUND_DEDUCTION` entries whose references are the two refunds' ids"
@@ -1560,91 +1674,6 @@ features:
     status: automated
     covered_by: "payment/cumulative_refunds.feature::Two partial refunds leave the payment partially refunded and then refunded"
     notes: "Written from the spec ahead of the code (cumulative_refunds.feature); red until payment cumulative refunds land; integrator flips to automated."
-
-  - id: payment.direct-refund-a-refund-and-its-replay-are-announced-once
-    title: "Direct refund: A refund and its replay are announced once"
-    persona: seller
-    priority: P2
-    summary: "Direct refund: A refund and its replay are announced once (change direct-refund-event)"
-    entry_route: /
-    services: [payment]
-    acceptance:
-      - "When a paid payment of 500000 is refunded 200000 and the same refund id is sent again"
-      - "Then the outbox holds one `PaymentRefunded` with amount 200000, refunded total 200000, source `SELLER_OR_ADMIN` and the order id as its key"
-    tags: [direct-refund-event]
-    status: not-testable
-    tests:
-      integration:
-        - "contexts/payment/payment/internal/store/refund_outbox_pg_test.go::TestARefundAndItsReplayAreAnnouncedOnce"
-    notes: "direct-refund-event (payment-cumulative-refunds): VERIFIED BY the tests above; no e2e scenario."
-
-  - id: payment.direct-refund-a-refund-that-cannot-be-announced-is-not-applied
-    title: "Direct refund: A refund that cannot be announced is not applied"
-    persona: seller
-    priority: P2
-    summary: "Direct refund: A refund that cannot be announced is not applied (change direct-refund-event)"
-    entry_route: /
-    services: [payment]
-    acceptance:
-      - "When the outbox row of a refund cannot be written"
-      - "Then the call fails, and no refund, no deduction and no outbox row exist"
-    tags: [direct-refund-event]
-    status: not-testable
-    tests:
-      integration:
-        - "contexts/payment/payment/internal/store/refund_outbox_pg_test.go::TestARefundThatCannotBeAnnouncedIsNotApplied"
-    notes: "direct-refund-event (payment-cumulative-refunds): VERIFIED BY the tests above; no e2e scenario."
-
-  - id: payment.direct-refund-a-return-refund-that-finds-nothing-left-is-not-announced
-    title: "Direct refund: A return refund that finds nothing left is not announced"
-    persona: seller
-    priority: P2
-    summary: "Direct refund: A return refund that finds nothing left is not announced (change direct-refund-event)"
-    entry_route: /
-    services: [payment]
-    acceptance:
-      - "When a return asks for 100000 of a payment that is fully refunded"
-      - "Then its refund is recorded with 0 and no `PaymentRefunded` is written for it"
-    tags: [direct-refund-event]
-    status: not-testable
-    tests:
-      integration:
-        - "contexts/payment/payment/internal/store/refund_outbox_pg_test.go::TestARefundOfNothingIsNotAnnounced"
-    notes: "direct-refund-event (payment-cumulative-refunds): VERIFIED BY the tests above; no e2e scenario."
-
-  - id: payment.direct-refund-the-settlement-leaves-before-the-refund
-    title: "Direct refund: The settlement leaves before the refund"
-    persona: seller
-    priority: P2
-    summary: "Direct refund: The settlement leaves before the refund (change direct-refund-event)"
-    entry_route: /
-    services: [payment]
-    acceptance:
-      - "When a payment is settled and refunded before the relayer runs"
-      - "Then `payment.events` receives `PaymentSettled` and then `PaymentRefunded`, both with the order id as key"
-    tags: [direct-refund-event]
-    status: not-testable
-    tests:
-      integration:
-        - "contexts/payment/payment/internal/store/refund_outbox_pg_test.go::TestTheSettlementLeavesBeforeTheRefund"
-    notes: "direct-refund-event (payment-cumulative-refunds): VERIFIED BY the tests above; no e2e scenario."
-
-  - id: payment.direct-refund-the-running-service-announces-refunds
-    title: "Direct refund: The running service announces refunds"
-    persona: seller
-    priority: P2
-    summary: "Direct refund: The running service announces refunds (change direct-refund-event)"
-    entry_route: /
-    services: [payment]
-    acceptance:
-      - "When the started `payment` service refunds a payment"
-      - "Then its outbox holds the `PaymentRefunded` of that refund"
-    tags: [direct-refund-event]
-    status: not-testable
-    tests:
-      integration:
-        - "contexts/payment/payment/internal/app/refund_wiring_test.go::TestTheRunningServiceAnnouncesARefund"
-    notes: "direct-refund-event (payment-cumulative-refunds): VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.money-reconciliation-consistent-books-give-no-item
     title: "Money reconciliation: Consistent books give no item"
@@ -1654,7 +1683,7 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "When orders were paid with money, with both, with xu only and with a voucher only, refunded in parts before and after the credit, returned and cancelled after payment, and cash-on-delivery orders were completed, returned before and after that and cancelled, all booked through the service, and the check runs"
+      - "When orders were paid with money, with both, with xu only and with a voucher only, undone in parts before and after the credit, borne by the seller and by Agora, returned and cancelled after payment, and cash-on-delivery orders were completed, returned before and after that, cancelled and lost, a cash order without xu and voucher had a refund by Agora with its cash done and was then returned as a whole, an unpaid order was cancelled, and another one got its money after the cancel, and the check runs"
       - "Then it finds nothing"
     tags: [money-reconciliation]
     status: not-testable
@@ -1695,24 +1724,621 @@ features:
     tests:
       integration:
         - "contexts/payment/payment/internal/reconcile/money_test.go::TestAPaymentWhoseOrderStayedBehindIsFound"
+        - "contexts/payment/payment/internal/reconcile/money_test.go::TestAnOrderWithAWaitingUndoIsNotHeldToAFullRefund"
     notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
 
-  - id: payment.money-reconciliation-a-refunded-return-without-a-refund-is-found
-    title: "Money reconciliation: A refunded return without a refund is found"
+  - id: payment.undo-answers-agora-bears-a-refund-and-the-seller-keeps-his-money
+    title: "Undo answers: Agora bears a refund and the seller keeps his money"
     persona: admin
-    priority: P2
-    summary: "Money reconciliation: A refunded return without a refund is found (change money-reconciliation)"
+    priority: P1
+    summary: "Staff give goods money back with Agora as the bearer, and the wallet of the seller shows the deduction and the compensation (change undo-answers)"
+    entry_route: /
+    services: [payment, order, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When staff give 200000 of the goods of a credited order back with Agora as the bearer"
+      - "Then the buyer sees the refund, the wallet of the seller shows the deduction and the compensation, and the balance is what it was"
+    tags: [undo-booking]
+    status: automated
+    covered_by: "payment/undo_answers.feature::Undo answers: Agora bears a refund and the seller keeps his money"
+
+  - id: payment.undo-answers-an-event-without-the-breakdown-is-parked
+    title: "An event without the breakdown is parked"
+    persona: seller
+    priority: P1
+    summary: "An event without the breakdown is parked (change undo-answers)"
     entry_route: /
     services: [payment]
     acceptance:
-      - "When an order lists a refunded return and `payment_refunds` has no row for it"
-      - "Then `return_refund` names the order and the return"
+      - "When an `OrderPaidEvent` with fields 9-12 absent is consumed, followed by one with them"
+      - "Then the first is on `order.events.payment-settlement.dlq` after one attempt and its seller has no entry, and the second is credited"
+    tags: [seller-commission]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/breakdown_test.go::TestAnEventWithoutTheBreakdownIsParked"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-the-cancel-of-a-free-order-with-other-xu-is-refused
+    title: "The cancel of a free order with other xu is refused"
+    persona: seller
+    priority: P1
+    summary: "The cancel of a free order with other xu is refused (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the undo of the cancel names 40001 xu for a paid order of 0 dong with 40000 xu"
+      - "Then it is REFUSED with SALE_MISMATCH, the payment stays PAID, and the seller keeps his credit"
+    tags: [xu-settlement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/zero_total_test.go::TestTheCancelOfAFreeOrderWithOtherXuIsRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-undo-booking-a-cancel-gives-back-what-order-decided
+    title: "Undo booking: A cancel gives back what order decided"
+    persona: seller
+    priority: P1
+    summary: "Undo booking: A cancel gives back what order decided (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When 82396 of an order with a value of 429000 was returned, and the `UndoDecided` of its cancel over 346604 arrives twice; and on an equal order the return was refused before the same cancel"
+      - "Then the first payment has one refund `cancel:<order_id>` of 346604 and reads REFUNDED; the second has the same refund and reads PARTIALLY_REFUNDED until the return is booked"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/undo_test.go::TestACancelGivesBackWhatOrderDecided"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-undo-booking-a-record-that-cannot-be-answered-is-parked
+    title: "Undo booking: A record that cannot be answered is parked"
+    persona: seller
+    priority: P1
+    summary: "Undo booking: A record that cannot be answered is parked (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When an `UndoDecided` has no undo id or no order id, a record does not decode, a booked undo comes again with other parts, and an undo id comes for another order than the one of its row"
+      - "Then each is parked on `order.events.payment-settlement.dlq` after one attempt, nothing is written, the booking of the last one is unchanged, and the next record is handled"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/undo_test.go::TestARecordThatCannotBeAnsweredIsParked"
+        - "contexts/payment/payment/internal/settlement/undo_answer_test.go::TestAnUndoIDOfAnotherOrderIsParked"
+        - "contexts/payment/payment/internal/store/undo_booking_pg_test.go::TestOneUndoIDOnTwoOrdersAtOnceKeepsTheFirstRow"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-undo-booking-an-undo-before-the-sale-opens-no-debt
+    title: "Undo booking: An undo before the sale opens no debt"
+    persona: seller
+    priority: P1
+    summary: "Undo booking: An undo before the sale opens no debt (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a cash return with 7106 xu and a voucher part of 10377 is booked for an order that is never completed, and another one before the completion of its order"
+      - "Then the first seller has a balance of 0 and no entry, and the second has the share and its reversal once the order is completed"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/undo_test.go::TestAnUndoBeforeTheSaleOpensNoDebt"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-undo-booking-a-failed-write-books-nothing
+    title: "Undo booking: A failed write books nothing"
+    persona: seller
+    priority: P1
+    summary: "Undo booking: A failed write books nothing (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the write of the transfer, of the row, of the batch and of the answer fails in turn"
+      - "Then no row, transfer, batch, change of the payment or answer exists, and the next delivery books everything once"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/undo_booking_pg_test.go::TestAFailedWriteBooksNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-goodwill-booking-a-refund-that-is-booked-after-the-cancel-fills-its-own-gap
+    title: "Goodwill booking: A refund that is booked after the cancel fills its own gap"
+    persona: seller
+    priority: P1
+    summary: "Goodwill booking: A refund that is booked after the cancel fills its own gap (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a goodwill refund of 20000 was refused, the cancel of the order over 409000 is booked, and the goodwill refund is asked for again"
+      - "Then it is BOOKED with its 18276 dong and 1724 xu, the payment reads REFUNDED, and the balance of the seller is 0"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/goodwill_test.go::TestAGoodwillRefundAfterTheCancelFillsItsGap"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-goodwill-booking-an-impossible-goodwill-refund-is-refused
+    title: "Goodwill booking: An impossible goodwill refund is refused"
+    persona: seller
+    priority: P1
+    summary: "Goodwill booking: An impossible goodwill refund is refused (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a goodwill undo has a foreign id, a value of 0, the channel NONE, a cash channel without a return id or a provider channel with one"
+      - "Then each is answered REFUSED with INVALID_UNDO, nothing else is written, and the next record is handled"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/goodwill_test.go::TestAnImpossibleGoodwillRefundIsRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-undo-booking-an-undo-of-value-0-books-its-voucher
+    title: "Undo booking: An undo of value 0 books its voucher"
+    persona: seller
+    priority: P1
+    summary: "Undo booking: An undo of value 0 books its voucher (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When an order with goods of 100000, shipping of 30000, a platform voucher of 100000 and a commission of 5000 has its whole shipping given back as goodwill, and then a cancel of value 0 with a voucher part of 100000 arrives"
+      - "Then the cancel is BOOKED with NOTHING_TO_SEND, takes 100000 of voucher, gives 5000 of commission back, and the balance of the seller is 0"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/undo_test.go::TestAnUndoOfValueZeroBooksItsVoucher"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-undo-booking-any-series-of-undos-ends-at-zero
+    title: "Undo booking: Any series of undos ends at zero"
+    persona: seller
+    priority: P1
+    summary: "Undo booking: Any series of undos ends at zero (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a random order gets returns, goodwill refunds and a cancel in a random order, some refused first and asked for again later, with the credit at a random place, every event twice and random bearers"
+      - "Then every batch sums to 0, and once every undo is booked the balance of the seller is what Agora paid him and did not take back"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/undo_property_test.go::TestAnySeriesOfUndosEndsAtZero"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-undo-booking-both-stores-agree
+    title: "Undo booking: Both stores agree"
+    persona: seller
+    priority: P1
+    summary: "Undo booking: Both stores agree (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When random series of undos with refusals, repeats, bearers and cash states, among them cash orders without xu and voucher, are booked in the in-memory store and in Postgres, with the credit at a random place"
+      - "Then after every step both have the same rows, batches, versions and answers, and the nightly comparison finds nothing once `order` has the answers"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/undo_agreement_test.go::TestAnySeriesBooksTheSameInBothStores"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-undo-answers-every-channel-is-answered
+    title: "Undo answers: Every channel is answered"
+    persona: seller
+    priority: P1
+    summary: "Undo answers: Every channel is answered (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a return through the provider, a cash return, a cash return without xu, an unpaid cancel, a cancel of a cash order and a cancel of value 0 are decided"
+      - "Then each has one answer BOOKED with version 1 and the transfer state ON_THE_WAY, none, none, NOT_COLLECTED, NOT_COLLECTED and NOTHING_TO_SEND"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/undo_answer_test.go::TestEveryChannelIsAnswered"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-undo-answers-the-sale-completes-an-earlier-answer
+    title: "Undo answers: The sale completes an earlier answer"
+    persona: seller
+    priority: P1
+    summary: "Undo answers: The sale completes an earlier answer (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a return of 82396 of the worked order is booked before its `OrderPaidEvent` and the event follows"
+      - "Then the first answer has commission back 0 and seller net 0, and a second one with version 2 has 4638 and -88135"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/undo_answer_test.go::TestTheSaleCompletesAnEarlierAnswer"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-undo-answers-a-question-changes-nothing
+    title: "Undo answers: A question changes nothing"
+    persona: seller
+    priority: P1
+    summary: "Undo answers: A question changes nothing (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a booked undo whose money is on its way is asked about three times"
+      - "Then three more answers with the same version and different event ids go out, and refunds, batches and transfers are unchanged"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/undo_answer_test.go::TestAQuestionAboutABookedUndoChangesNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-undo-answers-each-reason-has-its-code
+    title: "Undo answers: Each reason has its code"
+    persona: seller
+    priority: P1
+    summary: "Undo answers: Each reason has its code (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When an undo comes for an order without a settled payment, for a payment of another value, with 1 dong more than is left, with 1 xu more than is left, and for a payment whose receipt is missing"
+      - "Then the codes are NO_SETTLED_PAYMENT, SALE_MISMATCH, ABOVE_PAYMENT, ABOVE_PAYMENT and ABOVE_RECEIPT, and payment, wallet and transfers are unchanged"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/undo_answer_test.go::TestEachReasonHasItsCode"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-undo-answers-a-refused-undo-can-be-tried-again
+    title: "Undo answers: A refused undo can be tried again"
+    persona: seller
+    priority: P1
+    summary: "Undo answers: A refused undo can be tried again (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a goodwill refund is refused, is asked about again without a change, and once more after its payment was repaired"
+      - "Then the versions are 1, 2 and 3, the last answer is BOOKED, and one transfer and one batch exist"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/undo_answer_test.go::TestARefusedUndoCanBeTriedAgain"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-undo-answers-a-corrected-body-is-booked-under-the-same-id
+    title: "Undo answers: A corrected body is booked under the same id"
+    persona: seller
+    priority: P1
+    summary: "Undo answers: A corrected body is booked under the same id (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When an undo was refused with INVALID_UNDO and with ABOVE_PAYMENT, and comes again under its id with parts that fit"
+      - "Then it is BOOKED with the new parts and the next version, and one transfer and one batch exist"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/undo_answer_test.go::TestACorrectedUndoIsBookedUnderItsId"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-undo-answers-a-seller-without-money-does-not-stop-a-refund
+    title: "Undo answers: A seller without money does not stop a refund"
+    persona: seller
+    priority: P1
+    summary: "Undo answers: A seller without money does not stop a refund (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When undos come for a seller whose wallet is empty, one who is banned, one with an open payout and one whose order is released"
+      - "Then all are BOOKED, and the first balance is below 0"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/undo_answer_test.go::TestTheStateOfTheSellerNeverRefusesAnUndo"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-undo-answers-a-database-fault-is-retried-and-not-answered
+    title: "Undo answers: A database fault is retried and not answered"
+    persona: seller
+    priority: P1
+    summary: "Undo answers: A database fault is retried and not answered (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the store fails for the first two attempts of an undo"
+      - "Then no REFUSED row and no answer exist before the third attempt, which books it"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/undo_booking_pg_test.go::TestADatabaseFaultIsNotARefusal"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-agora-bears-a-goodwill-refund-costs-the-seller-nothing
+    title: "Agora bears: A goodwill refund costs the seller nothing"
+    persona: seller
+    priority: P1
+    summary: "Agora bears: A goodwill refund costs the seller nothing (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a goodwill refund of 20000 of the untouched worked order borne by AGORA is booked, once after and once before the credit"
+      - "Then the seller has -21393 and +21393 for it, the answer after both has the seller net 0, and his balance is 456650"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/agora_bears_test.go::TestAGoodwillRefundByAgoraCostsTheSellerNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-agora-bears-the-whole-order-undone-by-the-seller-takes-it-back
+    title: "Agora bears: The whole order undone by the seller takes it back"
+    persona: seller
+    priority: P1
+    summary: "Agora bears: The whole order undone by the seller takes it back (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the same order is then cancelled by its buyer; and on an equal order the cancel is booked first and the goodwill refund after it"
+      - "Then the balance of both sellers is 0, and COMPENSATION sums to 0 for both orders"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/agora_bears_test.go::TestAnOrderThatEndsTakesTheCompensationBack"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-agora-bears-a-lost-parcel-leaves-the-seller-as-after-the-sale
+    title: "Agora bears: A lost parcel leaves the seller as after the sale"
+    persona: seller
+    priority: P1
+    summary: "Agora bears: A lost parcel leaves the seller as after the sale (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the worked order is cancelled with the bearer AGORA and channel PROVIDER, once untouched and once after the goodwill refund by AGORA"
+      - "Then the buyer gets everything back, and both sellers keep 456650, their credit with the shipping fee that is still part of it"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/agora_bears_test.go::TestALostParcelLeavesTheSellerAsAfterTheSale"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-agora-bears-a-lost-cash-parcel-was-never-a-sale
+    title: "Agora bears: A lost cash parcel was never a sale"
+    persona: seller
+    priority: P1
+    summary: "Agora bears: A lost cash parcel was never a sale (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the same order bought cash on delivery is cancelled with the bearer AGORA and channel NONE, before any completion, twice"
+      - "Then the seller has one entry of +447000, and the undo is BOOKED with the seller net 447000"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/agora_bears_test.go::TestALostCashParcelPaysTheGoods"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-agora-bears-the-cash-part-waits-for-the-cash
+    title: "Agora bears: The cash part waits for the cash"
+    persona: seller
+    priority: P1
+    summary: "Agora bears: The cash part waits for the cash (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a cash goodwill refund of 20000 borne by AGORA is booked, then its cash is reported, then done, each event twice; and that of another order is closed by staff"
+      - "Then the first seller has -4242 and +4242 at once and +18276 only with CASH_DONE, once, and the second never gets the cash part"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/agora_bears_test.go::TestTheCashPartWaitsForTheCash"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-agora-bears-the-cash-was-done-before-the-booking
+    title: "Agora bears: The cash was done before the booking"
+    persona: seller
+    priority: P1
+    summary: "Agora bears: The cash was done before the booking (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the cash of a refused undo borne by AGORA becomes CASH_DONE, and the undo is then asked about and booked"
+      - "Then both compensations are booked once"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/agora_bears_test.go::TestCashThatWasDoneBeforeTheBookingIsPaid"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-agora-bears-a-cash-order-without-xu-and-voucher
+    title: "Agora bears: A cash order without xu and voucher"
+    persona: seller
+    priority: P1
+    summary: "Agora bears: A cash order without xu and voucher (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "Given three completed cash orders of 100000 without xu and voucher, each with a goodwill refund of 20000 borne by AGORA"
+      - "When the cash of the first is done after the booking and of the second before it, and a cash return of the other 80000 borne by the seller follows on both; and on the third the return is booked before the cash of the goodwill is done"
+      - "Then the first two sellers have +20000 once and then -20000, the third has no entry, the balance of each is 0, and COMPENSATION sums to 0 for each order"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/agora_bears_test.go::TestACashOrderWithoutXuAndVoucherEndsAtZero"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-agora-bears-the-end-of-the-cash-is-answered
+    title: "Agora bears: The end of the cash is answered"
+    persona: seller
+    priority: P1
+    summary: "Agora bears: The end of the cash is answered (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When CASH_DONE of an undo borne by AGORA arrives, once after and once before the `OrderCompleted` of its order, each twice"
+      - "Then one answer with the next version and `cash_done` goes out for each at the first message, and the second undo gets its cash part and one more answer with the completion"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/agora_bears_test.go::TestTheEndOfTheCashIsAnswered"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-agora-bears-in-the-wallet-of-the-seller
+    title: "Agora bears: In the wallet of the seller"
+    persona: admin
+    priority: P1
+    summary: "Agora bears: In the wallet of the seller (change undo-answers)"
+    entry_route: /
+    services: [payment, order, gateway]
+    acceptance:
+      - "When staff give 20000 of the goods of an order back with Agora as the bearer"
+      - "Then the buyer sees the refund, the seller sees the deductions and \"Agora bù khoản hoàn\", and his balance is what it was"
+    tags: [undo-booking]
+    status: automated
+    covered_by: "payment/undo_answers.feature::Undo answers: Agora bears a refund and the seller keeps his money"
+
+  - id: payment.money-reconciliation-an-undo-that-payment-does-not-have-is-found
+    title: "Money reconciliation: An undo that payment does not have is found"
+    persona: admin
+    priority: P2
+    summary: "Money reconciliation: An undo that payment does not have is found (change undo-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a return, a goodwill refund, a cash return and an unpaid cancel of four orders have no booking, a fifth is refused, a sixth has 1 xu more in `payment` than in `order`, and a seventh was answered with a version that `order` does not have"
+      - "Then `undo_booking` names the seven undos, and finds nothing once each is booked, equal and answered"
     tags: [money-reconciliation]
     status: not-testable
     tests:
       integration:
-        - "contexts/payment/payment/internal/reconcile/money_test.go::TestARefundedReturnWithoutARefundIsFound"
-    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+        - "contexts/payment/payment/internal/reconcile/money_test.go::TestAnUndoWithoutItsBookingIsFound"
+        - "contexts/payment/payment/internal/reconcile/money_test.go::TestAnUndoBookedAndAnsweredGivesNoItem"
+        - "contexts/payment/payment/internal/reconcile/money_test.go::TestAnUndoUpdatedInThePeriodBringsItsOrder"
+    notes: "Change undo-reconciliation: VERIFIED BY the tests above; a nightly check, no e2e scenario."
+
+  - id: payment.money-reconciliation-a-gap-between-the-undos-is-found
+    title: "Money reconciliation: A gap between the undos is found"
+    persona: admin
+    priority: P2
+    summary: "Money reconciliation: A gap between the undos is found (change undo-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the second of three undos of an order is missing in `order`, and an undo of another order exists in `payment` only"
+      - "Then `undo_booking` names the third undo of the first order and the undo of the second"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/money_test.go::TestAGapBetweenTheUndosIsFound"
+    notes: "Change undo-reconciliation: VERIFIED BY the tests above; a nightly check, no e2e scenario."
+
+  - id: payment.money-reconciliation-a-wrong-transfer-is-found
+    title: "Money reconciliation: A wrong transfer is found"
+    persona: admin
+    priority: P2
+    summary: "Money reconciliation: A wrong transfer is found (change undo-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a booked undo has no transfer, one with another amount, or reads PAID while its transfer has failed"
+      - "Then `undo_transfer` names each undo"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/money_test.go::TestAWrongTransferIsFound"
+    notes: "Change undo-reconciliation: VERIFIED BY the tests above; a nightly check, no e2e scenario."
+
+  - id: payment.money-reconciliation-a-wrong-batch-of-an-undo-is-found
+    title: "Money reconciliation: A wrong batch of an undo is found"
+    persona: admin
+    priority: P2
+    summary: "Money reconciliation: A wrong batch of an undo is found (change undo-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When an undo of a credited order has no batch, or one with 1 dong too little commission, or an undo borne by AGORA has no compensation, or a cash part before its cash is done, or, on a cash order without xu and voucher, no cash part after it"
+      - "Then `undo_batch` names each undo"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/money_test.go::TestAWrongBatchOfAnUndoIsFound"
+    notes: "Change undo-reconciliation: VERIFIED BY the tests above; a nightly check, no e2e scenario."
+
+  - id: payment.money-reconciliation-a-seller-who-does-not-end-at-zero-is-found
+    title: "Money reconciliation: A seller who does not end at zero is found"
+    persona: admin
+    priority: P2
+    summary: "Money reconciliation: A seller who does not end at zero is found (change undo-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When an order was undone as a whole and its seller has 1 dong of it left, another one has the compensation of a lost parcel, and a third the shipping fee that was not given back"
+      - "Then `order_zero` names the first order only"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/money_test.go::TestASellerWhoDoesNotEndAtZeroIsFound"
+    notes: "Change undo-reconciliation: VERIFIED BY the tests above; a nightly check, no e2e scenario."
+
+  - id: payment.money-reconciliation-a-batch-that-does-not-balance-is-found
+    title: "Money reconciliation: A batch that does not balance is found"
+    persona: admin
+    priority: P2
+    summary: "Money reconciliation: A batch that does not balance is found (change undo-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a batch of the period has entries that do not sum to 0, and another has no entry"
+      - "Then `ledger_batch` names both"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/money_test.go::TestAnUnbalancedBatchIsFound"
+    notes: "Change undo-reconciliation: VERIFIED BY the tests above; a nightly check, no e2e scenario."
+
+  - id: payment.money-reconciliation-a-release-on-one-side-is-found
+    title: "Money reconciliation: A release on one side is found"
+    persona: admin
+    priority: P2
+    summary: "Money reconciliation: A release on one side is found (change undo-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When an order is released in `order` only, and another in `payment` only"
+      - "Then `released_order` names both"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/money_test.go::TestAReleaseOnOneSideIsFound"
+    notes: "Change undo-reconciliation: VERIFIED BY the tests above; a nightly check, no e2e scenario."
 
   - id: payment.money-reconciliation-a-wrong-settlement-is-found
     title: "Money reconciliation: A wrong settlement is found"
@@ -1722,30 +2348,13 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "When a settled payment has no credit, one with another amount, one for another seller, or a commission that is not its rate"
-      - "Then `settlement_entry` names each payment"
+      - "When an order that was paid has no sale, one with another amount, one for another seller, or a commission that is not its rate"
+      - "Then `settlement_entry` names each order"
     tags: [money-reconciliation]
     status: not-testable
     tests:
       integration:
         - "contexts/payment/payment/internal/reconcile/money_test.go::TestAWrongSettlementIsFound"
-    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
-
-  - id: payment.money-reconciliation-a-wrong-refund-booking-is-found
-    title: "Money reconciliation: A wrong refund booking is found"
-    persona: admin
-    priority: P2
-    summary: "Money reconciliation: A wrong refund booking is found (change money-reconciliation)"
-    entry_route: /
-    services: [payment]
-    acceptance:
-      - "When the refunds of a payment do not add up to its refunded money or xu, the parts are not the split of the refunded value, or a refund of a credited payment lacks its deduction, its xu clawback, its commission reversal or its voucher clawback"
-      - "Then `refund_entry` names the payment"
-    tags: [money-reconciliation]
-    status: not-testable
-    tests:
-      integration:
-        - "contexts/payment/payment/internal/reconcile/money_test.go::TestAWrongRefundBookingIsFound"
     notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.money-reconciliation-a-wrong-payout-booking-is-found
@@ -1756,8 +2365,8 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "When a payout has no debit, or a rejected payout has no reversal"
-      - "Then `payout_entry` names the payout"
+      - "When a payout has no batch, a rejected payout has no returning batch, or a completed one has one"
+      - "Then `payout_entry` names each payout"
     tags: [money-reconciliation]
     status: not-testable
     tests:
@@ -1773,8 +2382,8 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "When a completed cash-on-delivery order has no `cod_sales` row or a wrong share entry, a cancelled one has a share, or a valued return has no reversal row or no reversal entry"
-      - "Then `cod_share` names each order or return"
+      - "When a completed cash-on-delivery order has no `cod_sales` row or a wrong share, or a cancelled one has a share"
+      - "Then `cod_share` names each order"
     tags: [money-reconciliation]
     status: not-testable
     tests:
@@ -1986,7 +2595,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s) and listing through the gateway.
     api:
-      exercised: [payment.v1.ProcessMockPayment, payment.v1.RefundPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries]
+      exercised: [payment.v1.ProcessMockPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries]
     acceptance:
       - "When the seller of a paid order calls `GetPayment` with the order id through the gateway"
       - "Then the call returns the order's payment with its status, refunded amount and refunds"
@@ -1994,7 +2603,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/payment/payment/internal/rpc/refund_rpc_test.go::TestGetPayment_ReadersAndWireRefunds"
+        - "contexts/payment/payment/internal/rpc/payment_refunds_test.go::TestAPaymentListsItsRefundsWithFixedReasons"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.prm-cum-another-seller-cannot-read-the-payment-of-an-ord
@@ -2008,7 +2617,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s) and listing through the gateway.
     api:
-      exercised: [payment.v1.ProcessMockPayment, payment.v1.RefundPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries]
+      exercised: [payment.v1.ProcessMockPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries]
     acceptance:
       - "When a seller who does not sell the order calls `GetPayment` with that order's id through the gateway"
       - "Then the call fails with `PERMISSION_DENIED`"
@@ -2016,7 +2625,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/payment/payment/internal/rpc/refund_rpc_test.go::TestGetPayment_ReadersAndWireRefunds"
+        - "contexts/payment/payment/internal/rpc/payment_refunds_test.go::TestAPaymentListsItsRefundsWithFixedReasons"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   # ---- port-edge-authz-residuals (written from the spec; planned until the code lands).
@@ -2042,6 +2651,7 @@ features:
       unit:
         - "contexts/payment/payment/internal/rpc/wallet_access_test.go::TestPayoutRequiresListingWrite"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: payment.pear-seller-can-still-request-a-payout
     title: "A seller can still request a payout"
     persona: seller
@@ -2063,323 +2673,6 @@ features:
     notes: "The scenario requests two payouts and reads their PAYOUT entries in the ledger. It waits for the returns of the order to close: RETURN_WINDOW=20s on order in e2e/compose/standing.yaml, serial lane (@destructive)."
 
   # ---- payment-admin-refund-audit (initiative q3-audit-log): written from the spec; e2e red until payment audits admin refunds.
-  - id: payment.praa-admin-refund-writes-one-audit-event-and-refunds
-    title: "Admin refund writes one audit event and refunds"
-    persona: admin
-    priority: P2
-    summary: "Admin refund writes one audit event and refunds"
-    entry_route: /
-    services: [payment]
-    preconditions:
-      login: admin
-    acceptance:
-      - "Admin refund writes one audit event and refunds (unit-verified)"
-    tags: [fintech, unit]
-    status: not-testable
-    notes: "payment-admin-refund-audit: unit-verified: payment `internal/rpc` `TestAdminRefundWritesAuditEvent`. Not producible end to end."
-
-  - id: payment.praa-audit-is-written-before-the-refund
-    title: "Audit is written before the refund"
-    persona: admin
-    priority: P2
-    summary: "Audit is written before the refund"
-    entry_route: /
-    services: [payment]
-    preconditions:
-      login: admin
-    acceptance:
-      - "Audit is written before the refund (unit-verified)"
-    tags: [fintech, unit]
-    status: not-testable
-    notes: "payment-admin-refund-audit: unit-verified: payment `internal/rpc` `TestAdminRefundAuditBeforeRefund`. Not producible end to end."
-
-  - id: payment.praa-admin-refund-is-audited-end-to-end
-    title: "Admin refund is audited end to end"
-    persona: admin
-    priority: P1
-    summary: "Admin refund is audited end to end"
-    entry_route: /seller/analytics
-    services: [payment, audit, order, gateway]
-    preconditions:
-      login: admin
-      data: Registers its own seller, buyer(s) and listing through the gateway.
-    api:
-      exercised: [payment.v1.RefundPayment, payment.v1.GetPayment, audit.v1.QueryAuditLog]
-    acceptance:
-      - "When an admin refunds 200000 of a PAID payment through the gateway"
-      - "Then the call succeeds and QueryAuditLog by target_type `payment` and the payment id returns exactly one event with action `payment.admin_refund`, the admin's user id as actor and metadata `amount`=\"200000\""
-    tags: [fintech, security]
-    status: automated
-    covered_by: "payment/admin_refund_audit.feature::Admin refund is audited end to end"
-    notes: "Written from the spec ahead of the code (payment-admin-refund-audit); red on the pre-change stack."
-
-  - id: payment.praa-admin-who-is-the-order-s-seller-is-audited
-    title: "Admin who is the order's seller is audited"
-    persona: admin
-    priority: P2
-    summary: "Admin who is the order's seller is audited"
-    entry_route: /
-    services: [payment]
-    preconditions:
-      login: admin
-    acceptance:
-      - "Admin who is the order's seller is audited (unit-verified)"
-    tags: [fintech, unit]
-    status: not-testable
-    notes: "payment-admin-refund-audit: unit-verified: payment `internal/rpc` `TestAdminWhoIsSellerRefundIsAudited`. Not producible end to end."
-
-  - id: payment.praa-audit-is-called-as-the-service-principal
-    title: "Payment audit: Audit is called as the service principal"
-    persona: admin
-    priority: P2
-    summary: "Payment audit: Audit is called as the service principal"
-    entry_route: /
-    services: [payment]
-    preconditions:
-      login: admin
-    acceptance:
-      - "Payment audit: Audit is called as the service principal (unit-verified)"
-    tags: [fintech, unit]
-    status: not-testable
-    notes: "payment-admin-refund-audit: unit-verified: payment `internal/upstream` `TestAuditWriterUsesServicePrincipal`. Not producible end to end."
-
-  - id: payment.praa-reason-is-not-copied-into-the-audit-event
-    title: "Reason is not copied into the audit event"
-    persona: admin
-    priority: P2
-    summary: "Reason is not copied into the audit event"
-    entry_route: /
-    services: [payment]
-    preconditions:
-      login: admin
-    acceptance:
-      - "Reason is not copied into the audit event (unit-verified)"
-    tags: [fintech, unit]
-    status: not-testable
-    notes: "payment-admin-refund-audit: unit-verified: payment `internal/rpc` `TestAdminRefundAuditMetadataKeys`. Not producible end to end."
-
-  - id: payment.praa-refusal-before-the-audit-write-writes-no-event
-    title: "Refusal before the audit write writes no event"
-    persona: admin
-    priority: P2
-    summary: "Refusal before the audit write writes no event"
-    entry_route: /
-    services: [payment]
-    preconditions:
-      login: admin
-    acceptance:
-      - "Refusal before the audit write writes no event (unit-verified)"
-    tags: [fintech, unit]
-    status: not-testable
-    notes: "payment-admin-refund-audit: unit-verified: payment `internal/rpc` `TestAdminRefundRefusedBeforeAuditWritesNothing`. Not producible end to end."
-
-  - id: payment.praa-unauthenticated-caller-writes-no-event
-    title: "Unauthenticated caller writes no event"
-    persona: admin
-    priority: P2
-    summary: "Unauthenticated caller writes no event"
-    entry_route: /
-    services: [payment]
-    preconditions:
-      login: admin
-    acceptance:
-      - "Unauthenticated caller writes no event (unit-verified)"
-    tags: [fintech, unit]
-    status: not-testable
-    notes: "payment-admin-refund-audit: unit-verified: payment `internal/rpc` `TestRefundPaymentAnonymousNoAudit`. Not producible end to end."
-
-  - id: payment.praa-audit-error-leaves-the-ledger-unchanged
-    title: "Audit error leaves the ledger unchanged"
-    persona: admin
-    priority: P2
-    summary: "Audit error leaves the ledger unchanged"
-    entry_route: /
-    services: [payment]
-    preconditions:
-      login: admin
-    acceptance:
-      - "Audit error leaves the ledger unchanged (unit-verified)"
-    tags: [fintech, unit]
-    status: not-testable
-    notes: "payment-admin-refund-audit: unit-verified: payment `internal/rpc` `TestAdminRefundAuditErrorFailsClosed`. Not producible end to end."
-
-  - id: payment.praa-audit-timeout-is-bounded-and-refuses-the-refund
-    title: "Audit timeout is bounded and refuses the refund"
-    persona: admin
-    priority: P2
-    summary: "Audit timeout is bounded and refuses the refund"
-    entry_route: /
-    services: [payment]
-    preconditions:
-      login: admin
-    acceptance:
-      - "Audit timeout is bounded and refuses the refund (unit-verified)"
-    tags: [fintech, unit]
-    status: not-testable
-    notes: "payment-admin-refund-audit: unit-verified: payment `internal/upstream` `TestAuditWriterHangIsBoundedByGate`; payment `internal/rpc` `TestAdminRefundAuditTimeoutFailsClosed`. Not producible end to end."
-
-  - id: payment.praa-audit-down-refuses-the-admin-refund-end-to-end
-    title: "Audit down refuses the admin refund end to end"
-    persona: admin
-    priority: P1
-    summary: "Audit down refuses the admin refund end to end"
-    entry_route: /seller/analytics
-    services: [payment, audit, order, gateway]
-    preconditions:
-      login: admin
-      data: Registers its own seller, buyer(s) and listing through the gateway.
-    api:
-      exercised: [payment.v1.RefundPayment, payment.v1.GetPayment, audit.v1.QueryAuditLog]
-    acceptance:
-      - "When audit is stopped and an admin refunds 200000 of a PAID payment through the gateway"
-      - "Then the call fails with `unavailable`, and after audit is started again the payment reads PAID with refunded amount 0 and no audit event exists for the payment"
-    tags: [fintech, security, destructive]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/payment/payment/internal/rpc/refund_audit_test.go::TestAdminRefundAuditErrorFailsClosed"
-        - "contexts/payment/payment/internal/rpc/refund_audit_test.go::TestAdminRefundAuditErrorLeavesLedgerUnchanged"
-        - "contexts/payment/payment/internal/rpc/refund_audit_test.go::TestAdminRefundAuditTimeoutFailsClosed"
-        - "contexts/payment/payment/internal/upstream/audit_test.go::TestAuditWriterUpstreamErrorIsReturned"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: payment.praa-retry-after-audit-success-and-refund-failure-refunds-once
-    title: "Retry after audit success and refund failure refunds once"
-    persona: admin
-    priority: P2
-    summary: "Retry after audit success and refund failure refunds once"
-    entry_route: /
-    services: [payment]
-    preconditions:
-      login: admin
-    acceptance:
-      - "Retry after audit success and refund failure refunds once (unit-verified)"
-    tags: [fintech, unit]
-    status: not-testable
-    notes: "payment-admin-refund-audit: unit-verified: payment `internal/rpc` `TestAdminRefundRetryAfterFailureRefundsOnce`. Not producible end to end."
-
-  - id: payment.praa-replay-of-an-applied-refund-id-does-not-move-money-again
-    title: "Replay of an applied refund id does not move money again"
-    persona: admin
-    priority: P2
-    summary: "Replay of an applied refund id does not move money again"
-    entry_route: /
-    services: [payment]
-    preconditions:
-      login: admin
-    acceptance:
-      - "Replay of an applied refund id does not move money again (unit-verified)"
-    tags: [fintech, unit]
-    status: not-testable
-    notes: "payment-admin-refund-audit: unit-verified: payment `internal/rpc` `TestAdminRefundReplayIsIdempotent`. Not producible end to end."
-
-  - id: payment.praa-refund-above-the-remainder-is-refused-on-the-admin-path
-    title: "Refund above the remainder is refused on the admin path"
-    persona: admin
-    priority: P2
-    summary: "Refund above the remainder is refused on the admin path"
-    entry_route: /
-    services: [payment]
-    preconditions:
-      login: admin
-    acceptance:
-      - "Refund above the remainder is refused on the admin path (unit-verified)"
-    tags: [fintech, unit]
-    status: not-testable
-    notes: "payment-admin-refund-audit: unit-verified: payment `internal/rpc` `TestAdminRefundExceedsRemainderRefused`. Not producible end to end."
-
-  - id: payment.praa-seller-refund-writes-no-audit-event
-    title: "Seller refund writes no audit event"
-    persona: seller
-    priority: P1
-    summary: "Seller refund writes no audit event"
-    entry_route: /seller/analytics
-    services: [payment, audit, order, gateway]
-    preconditions:
-      login: seller
-      data: Registers its own seller, buyer(s) and listing through the gateway.
-    api:
-      exercised: [payment.v1.RefundPayment, payment.v1.GetPayment, audit.v1.QueryAuditLog]
-    acceptance:
-      - "When the order's seller refunds 200000 of a PAID payment"
-      - "Then the call returns success, the payment reads PARTIALLY_REFUNDED, and zero audit events exist for the payment"
-    tags: [fintech, security]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/payment/payment/internal/rpc/refund_audit_test.go::TestSellerRefundWritesNoAudit"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: payment.finance-rights-refund-audit-id-seller-refund-writes-no-audit-event
-    title: "Refund audit id: Seller refund writes no audit event"
-    persona: seller
-    priority: P1
-    summary: "Refund audit id: Seller refund writes no audit event (change finance-rights)"
-    entry_route: /seller/analytics
-    services: [payment]
-    preconditions:
-      login: seller
-    acceptance:
-      - "When the order's seller (without `payment.refund`) refunds with refund_id \"rf-1\""
-      - "Then the refund succeeds and zero audit events are written"
-    tags: [fintech, security]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/payment/payment/internal/rpc/refund_audit_test.go::TestSellerRefundWritesNoAuditEvent"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: payment.praa-seller-refund-succeeds-while-audit-is-down
-    title: "Seller refund succeeds while audit is down"
-    persona: admin
-    priority: P2
-    summary: "Seller refund succeeds while audit is down"
-    entry_route: /
-    services: [payment]
-    preconditions:
-      login: admin
-    acceptance:
-      - "Seller refund succeeds while audit is down (unit-verified)"
-    tags: [fintech, unit]
-    status: not-testable
-    notes: "payment-admin-refund-audit: unit-verified: payment `internal/rpc` `TestSellerRefundIgnoresAuditOutage`. Not producible end to end."
-
-  - id: payment.praa-non-seller-non-admin-is-denied-without-an-event
-    title: "Non-seller non-admin is denied without an event"
-    persona: admin
-    priority: P2
-    summary: "Non-seller non-admin is denied without an event"
-    entry_route: /
-    services: [payment]
-    preconditions:
-      login: admin
-    acceptance:
-      - "Non-seller non-admin is denied without an event (unit-verified)"
-    tags: [fintech, unit]
-    status: not-testable
-    notes: "payment-admin-refund-audit: unit-verified: payment `internal/rpc` `TestRefundPaymentNonSellerDeniedNoAudit`. Not producible end to end."
-
-  - id: payment.praa-non-admin-buyer-cannot-trigger-an-admin-audit
-    title: "Non-admin buyer cannot trigger an admin audit"
-    persona: buyer
-    priority: P1
-    summary: "Non-admin buyer cannot trigger an admin audit"
-    entry_route: /seller/analytics
-    services: [payment, audit, order, gateway]
-    preconditions:
-      login: buyer
-      data: Registers its own seller, buyer(s) and listing through the gateway.
-    api:
-      exercised: [payment.v1.RefundPayment, payment.v1.GetPayment, audit.v1.QueryAuditLog]
-    acceptance:
-      - "When the buyer of the payment calls RefundPayment"
-      - "Then the call fails with `permission_denied`, the payment is unchanged and no audit event exists for the payment"
-    tags: [fintech, security]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/payment/payment/internal/rpc/refund_audit_test.go::TestRefundPaymentNonSellerDeniedNoAudit"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.puc-pending-transaction-is-voided-on-unpaid-cancel
     title: "Pending transaction is voided on unpaid cancel"
@@ -2780,160 +3073,6 @@ features:
         - "contexts/payment/payment/internal/rpc/unpaid_cancel_test.go::TestProcessMockPaymentCancelledNonOwnerDenied"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: payment.prai-admin-refund-audit-row-exposes-refund-id-end-to-end
-    title: "Refund audit id: Admin refund audit row exposes refund_id end to end"
-    persona: admin
-    priority: P2
-    summary: "Refund audit id: Admin refund audit row exposes refund_id end to end"
-    entry_route: /
-    services: [payment, audit]
-    acceptance:
-      - "Refund audit id: Admin refund audit row exposes refund_id end to end"
-      - "Then QueryAuditLog by payment id returns exactly one payment.admin_refund event with metadata refund_id and amount 200000"
-    tags: [fintech, security]
-    status: automated
-    covered_by: "payment/admin_refund_audit.feature::Admin refund is audited end to end"
-    notes: "payment-refund-audit-id e2e; green against the rebuilt stack."
-
-  - id: payment.prai-replayed-refund-id-is-traceable-end-to-end
-    title: "Refund audit id: Replayed refund_id is traceable end to end"
-    persona: admin
-    priority: P2
-    summary: "Refund audit id: Replayed refund_id is traceable end to end"
-    entry_route: /
-    services: [payment, audit]
-    acceptance:
-      - "Refund audit id: Replayed refund_id is traceable end to end"
-      - "Then every payment.admin_refund event carries refund_id rf-e2e-2 or rf-e2e-3, refunded total counts rf-e2e-2 once"
-    tags: [fintech, security]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/payment/payment/internal/rpc/refund_audit_test.go::TestAdminRefundRetryKeepsRefundID"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: payment.prai-non-admin-cannot-read-the-refund-audit-row-end-to-end
-    title: "Refund audit id: Non-admin cannot read the refund audit row end to end"
-    persona: buyer
-    priority: P2
-    summary: "Refund audit id: Non-admin cannot read the refund audit row end to end"
-    entry_route: /
-    services: [payment, audit]
-    acceptance:
-      - "Refund audit id: Non-admin cannot read the refund audit row end to end"
-      - "Then the buyer's QueryAuditLog is denied with permission_denied and returns no events"
-    tags: [fintech, security]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/audit/audit/internal/rpc/audit_test.go::TestQueryAuditLogAdminOnly"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: payment.prai-admin-refund-event-carries-refund-id
-    title: "Refund audit id: Admin refund event carries refund_id"
-    persona: admin
-    priority: P2
-    summary: "Refund audit id: Admin refund event carries refund_id"
-    entry_route: /
-    services: [payment]
-    preconditions:
-      login: admin
-    acceptance:
-      - "Refund audit id: Admin refund event carries refund_id (unit-verified)"
-    tags: [fintech, unit]
-    status: not-testable
-    notes: "payment-refund-audit-id: unit-verified: payment `internal/rpc` `TestAdminRefundAuditCarriesRefundID`. Not producible end to end."
-
-  - id: payment.prai-audit-client-puts-refund-id-in-metadata
-    title: "Refund audit id: Audit client puts refund_id in metadata"
-    persona: admin
-    priority: P2
-    summary: "Refund audit id: Audit client puts refund_id in metadata"
-    entry_route: /
-    services: [payment]
-    preconditions:
-      login: admin
-    acceptance:
-      - "Refund audit id: Audit client puts refund_id in metadata (unit-verified)"
-    tags: [fintech, unit]
-    status: not-testable
-    notes: "payment-refund-audit-id: unit-verified: payment `internal/upstream` `TestAuditWriterRefundIDVerbatim`. Not producible end to end."
-
-  - id: payment.prai-retry-with-the-same-refund-id-is-distinguishable
-    title: "Refund audit id: Retry with the same refund_id is distinguishable"
-    persona: admin
-    priority: P2
-    summary: "Refund audit id: Retry with the same refund_id is distinguishable"
-    entry_route: /
-    services: [payment]
-    preconditions:
-      login: admin
-    acceptance:
-      - "Refund audit id: Retry with the same refund_id is distinguishable (unit-verified)"
-    tags: [fintech, unit]
-    status: not-testable
-    notes: "payment-refund-audit-id: unit-verified: payment `internal/rpc` `TestAdminRefundRetryKeepsRefundID`. Not producible end to end."
-
-  - id: payment.prai-audit-is-still-written-before-the-refund
-    title: "Refund audit id: Audit is still written before the refund"
-    persona: admin
-    priority: P2
-    summary: "Refund audit id: Audit is still written before the refund"
-    entry_route: /
-    services: [payment]
-    preconditions:
-      login: admin
-    acceptance:
-      - "Refund audit id: Audit is still written before the refund (unit-verified)"
-    tags: [fintech, unit]
-    status: not-testable
-    notes: "payment-refund-audit-id: unit-verified: payment `internal/rpc` `TestAdminRefundAuditBeforeRefund`. Not producible end to end."
-
-  - id: payment.prai-invalid-refund-id-writes-no-event
-    title: "Refund audit id: Invalid refund_id writes no event"
-    persona: admin
-    priority: P2
-    summary: "Refund audit id: Invalid refund_id writes no event"
-    entry_route: /
-    services: [payment]
-    preconditions:
-      login: admin
-    acceptance:
-      - "Refund audit id: Invalid refund_id writes no event (unit-verified)"
-    tags: [fintech, unit]
-    status: not-testable
-    notes: "payment-refund-audit-id: unit-verified: payment `internal/rpc` `TestAdminRefundInvalidRefundIDWritesNoEvent`. Not producible end to end."
-
-  - id: payment.prai-boundary-64-character-refund-id-is-recorded-intact
-    title: "Refund audit id: Boundary 64-character refund_id is recorded intact"
-    persona: admin
-    priority: P2
-    summary: "Refund audit id: Boundary 64-character refund_id is recorded intact"
-    entry_route: /
-    services: [payment]
-    preconditions:
-      login: admin
-    acceptance:
-      - "Refund audit id: Boundary 64-character refund_id is recorded intact (unit-verified)"
-    tags: [fintech, unit]
-    status: not-testable
-    notes: "payment-refund-audit-id: unit-verified: payment `internal/rpc` `TestAdminRefundAuditRefundIDMaxLength`. Not producible end to end."
-
-  - id: payment.prai-audit-failure-still-refuses-the-refund
-    title: "Refund audit id: Audit failure still refuses the refund"
-    persona: admin
-    priority: P2
-    summary: "Refund audit id: Audit failure still refuses the refund"
-    entry_route: /
-    services: [payment]
-    preconditions:
-      login: admin
-    acceptance:
-      - "Refund audit id: Audit failure still refuses the refund (unit-verified)"
-    tags: [fintech, unit]
-    status: not-testable
-    notes: "payment-refund-audit-id: unit-verified: payment `internal/rpc` `TestAdminRefundAuditErrorLeavesLedgerUnchanged`. Not producible end to end."
-
   - id: payment.runtime-liveness-independent-of-dependencies
     title: A database outage makes the service not ready but alive
     persona: admin
@@ -2954,23 +3093,6 @@ features:
     status: not-testable
     notes: >-
       payment-service-runtime: unit-verified in payment `internal/app`; end-to-end coverage is a future gitops probe check (not producible in the compose e2e without stopping the shared database).
-
-  - id: admin-refund-audit.payment-audit-no-audit-upstream-configured
-    title: "Payment audit: no audit upstream configured"
-    persona: buyer
-    priority: P2
-    summary: Unit-verified scenario of change payment-go-sdk-v1.
-    entry_route: /
-    services:
-    - payment
-    acceptance:
-    - "Payment audit: no audit upstream configured"
-    tags:
-    - payment
-    - go-sdk
-    - unit
-    status: not-testable
-    notes: "VERIFIED BY payment `internal/config` `TestUpstreamAddrsRequiredInEveryEnv`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: payment-access-control.a-stack-without-the-adapter-refuses-the-mock-payment
     title: "A stack without the adapter refuses the mock payment"
@@ -3707,7 +3829,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "VERIFIED BY payment `internal/settlement` `TestReturnRefunded_RefundsOnceAndRedeliveryIsNoop`. Not producible end to end through the gateway (unit, database, log or boot level)."
+    notes: "VERIFIED BY payment `internal/settlement` `TestReturnUndo_RefundsOnceAndRedeliveryIsNoop`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: payment-service-runtime.a-paid-order-event-naming-another-seller-s-items-is-parked
     title: "A paid-order event naming another seller's items is parked"
@@ -3935,40 +4057,6 @@ features:
     - unit
     status: not-testable
     notes: "VERIFIED BY payment `internal/rpc` `TestSellerRefundIgnoresAuditOutage`. Not producible end to end through the gateway (unit, database, log or boot level)."
-
-  - id: payment-service-runtime.a-caller-who-is-neither-the-seller-nor-an-admin-is-denied-without-an-event
-    title: "A caller who is neither the seller nor an admin is denied without an event"
-    persona: buyer
-    priority: P2
-    summary: Unit-verified scenario of change payment-go-sdk-v1.
-    entry_route: /
-    services:
-    - payment
-    acceptance:
-    - "A caller who is neither the seller nor an admin is denied without an event"
-    tags:
-    - payment
-    - go-sdk
-    - unit
-    status: not-testable
-    notes: "VERIFIED BY payment `internal/rpc` `TestRefundPaymentNonSellerDeniedNoAudit`. Not producible end to end through the gateway (unit, database, log or boot level)."
-
-  - id: payment-service-runtime.an-anonymous-caller-is-rejected-before-any-audit
-    title: "An anonymous caller is rejected before any audit"
-    persona: buyer
-    priority: P2
-    summary: Unit-verified scenario of change payment-go-sdk-v1.
-    entry_route: /
-    services:
-    - payment
-    acceptance:
-    - "An anonymous caller is rejected before any audit"
-    tags:
-    - payment
-    - go-sdk
-    - unit
-    status: not-testable
-    notes: "VERIFIED BY payment `internal/rpc` `TestRefundPaymentAnonymousNoAudit`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: payment-service-runtime.a-unique-key-violation-is-alreadyexists
     title: "A unique-key violation is AlreadyExists"
@@ -4329,7 +4417,7 @@ features:
     acceptance:
       - "Given seller S has 3 payout requests (PENDING, COMPLETED, REJECTED) with account number \"0123456789\" and account name \"NGUYEN VAN A\", and ledger entries summing to 400000"
       - "When a `UserErased` event for S is consumed"
-      - "Then the 3 payout requests read `account_number` and `account_name` \"Đã xóa\", and their ids, `bank_code`, `amount`, `status`, `ledger_entry_id` and S's ledger sum of 400000 are unchanged"
+      - "Then the 3 payout requests read `account_number` and `account_name` \"Đã xóa\", and their ids, `bank_code`, `amount`, `status` and S's ledger sum of 400000 are unchanged"
     tags: [payment, user-erasure]
     status: not-testable
     tests:
@@ -4832,6 +4920,7 @@ features:
     tags: [payment, kyc, unit]
     status: not-testable
     notes: "VERIFIED BY contexts/payment/payment/internal/upstream/verification_test.go TestPayoutGatePermissionDeniedIsUnavailable. Not producible black box: needs verification to reject a valid service principal; not producible on a healthy stack."
+
   - id: payment-seller-fee-charge.a-fee-is-debited-from-the-wallet
     title: "A fee is debited from the wallet"
     persona: seller
@@ -4985,6 +5074,40 @@ features:
     status: not-testable
     notes: "VERIFIED BY `contexts/payment/payment/internal/rpc/seller_fee_test.go` `TestChargeSellerFeeWithdrawable`, `TestChargeSellerFeeConcurrentWithPayout`. Service-only RPC or store constraint: no public trigger; the end-to-end fee flow is covered by promotion-plan-billing."
 
+  - id: payment.one-decider-reusing-a-refund-id-for-a-different-amount-is-refused
+    title: "Reusing a refund id for a different amount is refused"
+    persona: seller
+    priority: P1
+    summary: "Reusing a refund id for a different amount is refused (change one-decider-removal)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a refund of 200000 with the key K was applied and an event with the key K and an asked value of 100000 arrives"
+      - "Then it is parked after one attempt and the refunded amount of the payment stays 200000"
+    tags: [unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/goodwill_test.go::TestAnImpossibleGoodwillRefundIsRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.one-decider-payment-offers-no-refund-call
+    title: "Payment offers no refund call"
+    persona: seller
+    priority: P1
+    summary: "Payment offers no refund call (change one-decider-removal)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the descriptor test reads the calls of `PaymentService`, and a caller sends the path of the former `RefundPayment` to the gateway"
+      - "Then no call of the service takes a refund amount, the gateway does not forward the request, and no payment is refunded"
+    tags: [unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/one_decider_contract_test.go::TestTheOldWayToRefundIsGone"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: payment-seller-fee-charge.a-zero-or-negative-amount-is-rejected
     title: "A zero or negative amount is rejected"
     persona: seller
@@ -5129,74 +5252,6 @@ features:
         - "edge/gateway/internal/edge/payment_settlement_test.go::TestChargeSellerFeeIsNotRoutedAtTheGateway"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: payment-seller-fee-charge.the-store-refuses-a-positive-fee-row
-    title: "The store refuses a positive fee row"
-    persona: seller
-    priority: P2
-    summary: Unit-verified scenario of change payment-seller-fee-charge.
-    entry_route: /
-    services:
-    - payment
-    acceptance:
-    - "The store refuses a positive fee row"
-    tags:
-    - payment
-    - monetization
-    - unit
-    status: not-testable
-    notes: "VERIFIED BY `contexts/payment/payment/internal/store/ledger_fee_integration_test.go` `TestSubscriptionFeeConstraints` subtest \"refuses a positive fee row\". Service-only RPC or store constraint: no public trigger; the end-to-end fee flow is covered by promotion-plan-billing."
-
-  - id: payment-seller-fee-charge.the-store-refuses-a-fee-row-without-a-reference
-    title: "The store refuses a fee row without a reference"
-    persona: seller
-    priority: P2
-    summary: Unit-verified scenario of change payment-seller-fee-charge.
-    entry_route: /
-    services:
-    - payment
-    acceptance:
-    - "The store refuses a fee row without a reference"
-    tags:
-    - payment
-    - monetization
-    - unit
-    status: not-testable
-    notes: "VERIFIED BY `contexts/payment/payment/internal/store/ledger_fee_integration_test.go` `TestSubscriptionFeeConstraints` subtest \"refuses a fee row without a reference\". Service-only RPC or store constraint: no public trigger; the end-to-end fee flow is covered by promotion-plan-billing."
-
-  - id: payment-seller-fee-charge.the-store-refuses-a-second-fee-row-for-one-reference
-    title: "The store refuses a second fee row for one reference"
-    persona: seller
-    priority: P2
-    summary: Unit-verified scenario of change payment-seller-fee-charge.
-    entry_route: /
-    services:
-    - payment
-    acceptance:
-    - "The store refuses a second fee row for one reference"
-    tags:
-    - payment
-    - monetization
-    - unit
-    status: not-testable
-    notes: "VERIFIED BY `contexts/payment/payment/internal/store/ledger_fee_integration_test.go` `TestSubscriptionFeeConstraints` subtest \"refuses a second fee row for one reference\". Service-only RPC or store constraint: no public trigger; the end-to-end fee flow is covered by promotion-plan-billing."
-
-  - id: payment-seller-fee-charge.other-ledger-types-keep-their-rules
-    title: "Other ledger types keep their rules"
-    persona: seller
-    priority: P2
-    summary: Unit-verified scenario of change payment-seller-fee-charge.
-    entry_route: /
-    services:
-    - payment
-    acceptance:
-    - "Other ledger types keep their rules"
-    tags:
-    - payment
-    - monetization
-    - unit
-    status: not-testable
-    notes: "VERIFIED BY `contexts/payment/payment/internal/store/schema_pg_test.go` `TestStoreKeepsSettlementRefundAndPayoutRules`. Service-only RPC or store constraint: no public trigger; the end-to-end fee flow is covered by promotion-plan-billing."
-
   - id: payment.psc-a-paid-order-books-5-on-subtotal-minus-shop-voucher
     title: "A paid order books 5% on subtotal minus shop voucher"
     persona: seller
@@ -5208,7 +5263,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s), listing and vouchers through the gateway.
     api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries, payment.v1.RefundPayment]
+      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries]
     acceptance:
       - "A paid order books 5% on subtotal minus shop voucher"
     tags: [fintech, monetization]
@@ -5234,7 +5289,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s), listing and vouchers through the gateway.
     api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries, payment.v1.RefundPayment]
+      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries]
     acceptance:
       - "The platform voucher and shipping are outside the base"
     tags: [fintech, monetization]
@@ -5281,7 +5336,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s), listing and vouchers through the gateway.
     api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries, payment.v1.RefundPayment]
+      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries]
     acceptance:
       - "A redelivered paid event books no second commission"
     tags: [fintech, monetization]
@@ -5393,7 +5448,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s), listing and vouchers through the gateway.
     api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries, payment.v1.RefundPayment]
+      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries]
     acceptance:
       - "A client cannot set or forge a commission"
     tags: [fintech, monetization]
@@ -5431,7 +5486,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s), listing and vouchers through the gateway.
     api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries, payment.v1.RefundPayment]
+      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries]
     acceptance:
       - "A 40% partial refund returns 40% of the commission"
     tags: [fintech, monetization]
@@ -5450,7 +5505,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s), listing and vouchers through the gateway.
     api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries, payment.v1.RefundPayment]
+      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries]
     acceptance:
       - "A full refund returns exactly the commission"
     tags: [fintech, monetization]
@@ -5477,8 +5532,6 @@ features:
     status: not-testable
     kind: invariant
     tests:
-      unit:
-        - "contexts/payment/payment/internal/store/commission_math_test.go::TestRefundedPart_CumulativeNeverExceedsCommissionAndEndsExact"
       property:
         - "contexts/payment/payment/internal/store/commission_property_test.go::TestAnySplitOfRefundsReturnsTheRoundedDownShareAndEndsAtTheTotal"
         - "contexts/payment/payment/internal/store/settlement_property_test.go::TestLedgerMatchesTheOrdersAfterAnyMixOfCreditsAndRefunds_Property"
@@ -5497,7 +5550,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s), listing and vouchers through the gateway.
     api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries, payment.v1.RefundPayment]
+      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries]
     acceptance:
       - "A tiny refund whose share rounds to zero books no reversal"
     tags: [fintech, monetization]
@@ -5518,7 +5571,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s), listing and vouchers through the gateway.
     api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries, payment.v1.RefundPayment]
+      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries]
     acceptance:
       - "Cancelling a paid order returns the whole commission"
     tags: [fintech, monetization]
@@ -5544,27 +5597,6 @@ features:
     - unit
     status: not-testable
     notes: "VERIFIED BY `contexts/payment/payment/internal/store/commission_settlement_test.go` `TestReversal_RefundBeforeCreditStillGetsItsReversal`. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
-
-  - id: payment.psc-a-refund-by-a-seller-who-is-not-the-order-s-seller-is-denied
-    title: "A refund by a seller who is not the order's seller is denied and reverses nothing"
-    persona: seller
-    priority: P1
-    summary: "A refund by a seller who is not the order's seller is denied and reverses nothing"
-    entry_route: /seller/analytics
-    services: [payment, order, gateway]
-    preconditions:
-      login: seller
-      data: Registers its own seller, buyer(s), listing and vouchers through the gateway.
-    api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries, payment.v1.RefundPayment]
-    acceptance:
-      - "A refund by a seller who is not the order's seller is denied and reverses nothing"
-    tags: [fintech, monetization]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/payment/payment/internal/rpc/refund_audit_test.go::TestRefundPaymentNonSellerDeniedNoAudit"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment-settlement-commission.a-replayed-refund-writes-no-second-reversal
     title: "A replayed refund writes no second reversal"
@@ -5634,90 +5666,6 @@ features:
     status: not-testable
     notes: "VERIFIED BY `contexts/payment/payment/internal/store/commission_reconcile_test.go` `TestReconcile_LedgerReconcilesAfterAnyOrderOfEvents`. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
 
-  - id: payment.psc-the-store-refuses-a-second-commission-for-one-payment
-    title: "The store refuses a second commission for one payment"
-    persona: seller
-    priority: P1
-    summary: "The store refuses a second commission for one payment"
-    entry_route: /seller/analytics
-    services: [payment, order, gateway]
-    preconditions:
-      login: seller
-      data: Registers its own seller, buyer(s), listing and vouchers through the gateway.
-    api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries, payment.v1.RefundPayment]
-    acceptance:
-      - "The store refuses a second commission for one payment"
-    tags: [fintech, monetization]
-    status: not-testable
-    tests:
-      integration:
-        - "contexts/payment/payment/internal/store/schema_pg_test.go::TestStoreRefusesSecondCommissionForOnePayment"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: payment.psc-the-store-refuses-a-commission-that-is-not-negative
-    title: "The store refuses a commission that is not negative"
-    persona: seller
-    priority: P1
-    summary: "The store refuses a commission that is not negative"
-    entry_route: /seller/analytics
-    services: [payment, order, gateway]
-    preconditions:
-      login: seller
-      data: Registers its own seller, buyer(s), listing and vouchers through the gateway.
-    api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries, payment.v1.RefundPayment]
-    acceptance:
-      - "The store refuses a commission that is not negative"
-    tags: [fintech, monetization]
-    status: not-testable
-    tests:
-      integration:
-        - "contexts/payment/payment/internal/store/schema_pg_test.go::TestStoreRefusesCommissionThatIsNotNegative"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: payment.psc-the-store-refuses-a-reversal-that-is-not-positive
-    title: "The store refuses a reversal that is not positive"
-    persona: seller
-    priority: P1
-    summary: "The store refuses a reversal that is not positive"
-    entry_route: /seller/analytics
-    services: [payment, order, gateway]
-    preconditions:
-      login: seller
-      data: Registers its own seller, buyer(s), listing and vouchers through the gateway.
-    api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries, payment.v1.RefundPayment]
-    acceptance:
-      - "The store refuses a reversal that is not positive"
-    tags: [fintech, monetization]
-    status: not-testable
-    tests:
-      integration:
-        - "contexts/payment/payment/internal/store/schema_pg_test.go::TestStoreRefusesReversalThatIsNotPositive"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: payment.psc-the-store-refuses-a-commission-without-a-reference
-    title: "The store refuses a commission without a reference"
-    persona: seller
-    priority: P1
-    summary: "The store refuses a commission without a reference"
-    entry_route: /seller/analytics
-    services: [payment, order, gateway]
-    preconditions:
-      login: seller
-      data: Registers its own seller, buyer(s), listing and vouchers through the gateway.
-    api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries, payment.v1.RefundPayment]
-    acceptance:
-      - "The store refuses a commission without a reference"
-    tags: [fintech, monetization]
-    status: not-testable
-    tests:
-      integration:
-        - "contexts/payment/payment/internal/store/schema_pg_test.go::TestStoreRefusesCommissionWithoutReference"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: payment-settlement-commission.an-invalid-rate-refuses-to-start
     title: "An invalid rate refuses to start"
     persona: seller
@@ -5780,7 +5728,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s), listing and vouchers through the gateway.
     api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries, payment.v1.RefundPayment]
+      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries]
     acceptance:
       - "The seller reads the breakdown of a settled order"
     tags: [fintech, monetization]
@@ -5837,7 +5785,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s), listing and vouchers through the gateway.
     api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries, payment.v1.RefundPayment]
+      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries]
     acceptance:
       - "Another seller gets NOT_FOUND"
     tags: [fintech, monetization]
@@ -5859,7 +5807,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s), listing and vouchers through the gateway.
     api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries, payment.v1.RefundPayment]
+      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries]
     acceptance:
       - "A buyer gets NOT_FOUND"
     tags: [fintech, monetization]
@@ -5880,7 +5828,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s), listing and vouchers through the gateway.
     api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries, payment.v1.RefundPayment]
+      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries]
     acceptance:
       - "An admin can read any settlement"
     tags: [fintech, monetization]
@@ -5901,7 +5849,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s), listing and vouchers through the gateway.
     api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries, payment.v1.RefundPayment]
+      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries]
     acceptance:
       - "An unsettled order is not found"
     tags: [fintech, monetization]
@@ -5924,7 +5872,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s), listing and vouchers through the gateway.
     api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries, payment.v1.RefundPayment]
+      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries]
     acceptance:
       - "A missing order id is rejected"
     tags: [fintech, monetization]
@@ -5945,7 +5893,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s), listing and vouchers through the gateway.
     api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries, payment.v1.RefundPayment]
+      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries]
     acceptance:
       - "An unauthenticated call is refused"
     tags: [fintech, monetization]
@@ -5966,7 +5914,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s), listing and vouchers through the gateway.
     api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries, payment.v1.RefundPayment]
+      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries]
     acceptance:
       - "Reading the settlement writes nothing"
     tags: [fintech, monetization]
@@ -5987,7 +5935,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s), listing and vouchers through the gateway.
     api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries, payment.v1.RefundPayment]
+      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries]
     acceptance:
       - "A platform voucher is credited to the seller on top of the paid amount"
     tags: [fintech, monetization]
@@ -6025,7 +5973,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s), listing and vouchers through the gateway.
     api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries, payment.v1.RefundPayment]
+      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries]
     acceptance:
       - "A held sale is held net of its commission"
     tags: [fintech, monetization]
@@ -6516,7 +6464,7 @@ features:
     entry_route: /
     services: [payment]
     api:
-      exercised: [payment.v1.RefundPayment, payment.v1.ListLedgerEntries, payment.v1.GetOrderSettlement]
+      exercised: [payment.v1.ListLedgerEntries, payment.v1.GetOrderSettlement]
     acceptance:
       - "A 40% refund claws back 40% of the platform voucher"
       - "A full refund claws back exactly the share"
@@ -6526,18 +6474,14 @@ features:
       - "A refund that landed before the credit still gets its clawback"
       - "A replayed refund writes no second clawback"
       - "Concurrent refunds never claw back more than the share"
-      - "A refund by a seller who is not the order's seller claws back nothing"
       - "A clawback is listed with its own type"
       - "Another seller does not see the clawback"
-      - "The store refuses a second clawback for one refund"
-      - "The store refuses a clawback that is not negative"
-      - "The store refuses a clawback without a reference"
       - "The net of a fully refunded voucher order is zero"
       - "An order without a platform voucher reports zero clawback"
       - "A refund of a held voucher sale also reduces its held amount by the clawback"
     tags: [fintech, monetization, unit]
     status: not-testable
-    notes: "Change payment-money-integrity; ledger type PLATFORM_VOUCHER_CLAWBACK, GetOrderSettlementResponse.platform_voucher_clawback. VERIFIED BY payment tests `TestClawback_PartialRefundClawsBackProportionally`, `TestClawback_FullRefundClawsBackExactlyTheShare`, `TestClawback_CancellingPaidOrderClawsBackWholeShare`, `TestClawback_CumulativeNeverExceedsShareAndEndsExact`, `TestClawback_NoShareOrZeroAmountWritesNothing`, `TestClawback_RefundBeforeCreditStillGetsItsClawback`, `TestClawback_ReplayedRefundWritesNoSecondClawback`, `TestClawback_ConcurrentRefundsNeverExceedTheShare`, `TestRefundPaymentOtherSellerWritesNoClawback`, `TestListLedgerEntriesReportsClawbackType`, `TestListLedgerEntriesOtherSellerDenied`, `TestStoreRefusesSecondClawbackForOneRefund`, `TestStoreRefusesClawbackThatIsNotNegative`, `TestStoreRefusesClawbackWithoutReference`, `TestGetOrderSettlement_NetIncludesPlatformVoucherClawback`, `TestGetOrderSettlement_NoVoucherReportsZeroClawback`, `TestHeldCredits_PlatformVoucherClawbackReducesHeldAmount`. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
+    notes: "Change payment-money-integrity; ledger type PLATFORM_VOUCHER_CLAWBACK, GetOrderSettlementResponse.platform_voucher_clawback. VERIFIED BY payment tests `TestClawback_PartialRefundClawsBackProportionally`, `TestClawback_FullRefundClawsBackExactlyTheShare`, `TestClawback_CancellingPaidOrderClawsBackWholeShare`, `TestClawback_CumulativeNeverExceedsShareAndEndsExact`, `TestClawback_NoShareOrZeroAmountWritesNothing`, `TestClawback_RefundBeforeCreditStillGetsItsClawback`, `TestClawback_ReplayedRefundWritesNoSecondClawback`, `TestClawback_ConcurrentRefundsNeverExceedTheShare`, `TestListLedgerEntriesReportsClawbackType`, `TestListLedgerEntriesOtherSellerDenied`, `TestStoreRefusesSecondClawbackForOneRefund`, `TestStoreRefusesClawbackThatIsNotNegative`, `TestStoreRefusesClawbackWithoutReference`, `TestGetOrderSettlement_NetIncludesPlatformVoucherClawback`, `TestGetOrderSettlement_NoVoucherReportsZeroClawback`, `TestHeldCredits_PlatformVoucherClawbackReducesHeldAmount`. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
 
   - id: payment.payment-payout-obligations.a-completed-payout-is-no-longer-pending
     title: "A completed payout is no longer pending"
@@ -6612,6 +6556,23 @@ features:
     status: not-testable
     notes: "VERIFIED BY payment `internal/rpc` `TestGetOrderSettlement_NoVoucherReportsZeroClawback`. Service-level only, no e2e scenario."
 
+  - id: payment.balanced-ledger.a-compensation-counts-in-the-net
+    title: "A compensation counts in the net"
+    persona: seller
+    priority: P1
+    summary: "The settlement view names the compensation."
+    entry_route: /seller/orders/{id}
+    services: [payment]
+    acceptance:
+      - "When the seller of the worked order reads it after a goodwill refund of 20000 that Agora bears"
+      - "Then `compensation` is 21393 and `net` 456650"
+    tags: [fintech, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/get_order_settlement_test.go::TestTheSettlementNamesTheCompensation"
+    notes: "balanced-ledger: VERIFIED BY the test above; no e2e scenario."
+
   - id: payment.seller-payout-holdback.a-refund-of-a-held-voucher-sale-also-reduces-its-held-amount-by-the-cl
     title: "A refund of a held voucher sale also reduces its held amount by the clawback"
     persona: seller
@@ -6650,7 +6611,7 @@ features:
     services: [payment]
     acceptance:
       - "When a VERIFIED seller with 500000 withdrawable requests a bank payout of 200000"
-      - "Then the ledger has exactly one PENDING `PAYOUT` entry of -200000, `payout_requests` has one PENDING row of 200000 linked to it by `ledger_entry_id`, and the balance is 300000"
+      - "Then the ledger has exactly one PENDING `PAYOUT` entry of -200000, `payout_requests` has one PENDING row of 200000 whose id is the reference of the entry, and the balance is 300000"
     tags: [fintech, unit]
     status: not-testable
     notes: "VERIFIED BY payment `internal/payment` `TestService_RequestPayout`. Service-level only, no e2e scenario."
@@ -6921,7 +6882,7 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "When a PENDING payout whose `ledger_entry_id` is empty or points at no PENDING `PAYOUT` entry is resolved REJECTED"
+      - "When a PENDING payout whose batch `payout:<payout_id>` does not exist is resolved REJECTED"
       - "Then the call fails with `FAILED_PRECONDITION`, no reversal entry exists and the payout still reads PENDING"
     tags: [fintech, unit]
     status: not-testable
@@ -6943,6 +6904,23 @@ features:
     tags: [fintech, unit]
     status: not-testable
     notes: "VERIFIED BY payment `internal/rpc` `TestResolvePayoutIsAuditedWithResolver`. Service-level only, no e2e scenario."
+
+  - id: payment.one-decider-the-same-partial-return-takes-the-same-voucher-share-online-and-by-cas
+    title: "The same partial return takes the same voucher share online and by cash on delivery"
+    persona: seller
+    priority: P1
+    summary: "The same partial return takes the same voucher share online and by cash on delivery (change one-decider-removal)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When an order with a value of 3 and a platform voucher share of 1 is returned by 2, once paid online and once by cash on delivery"
+      - "Then both take back a voucher share of 0, and the return of the rest takes back 1"
+    tags: [unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/clawback_test.go::TestTheVoucherShareIsTheSameOnlineAndInCash"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.seller-refund-deduction.a-40-refund-claws-back-40-of-the-platform-voucher
     title: "A 40% refund claws back 40% of the platform voucher"
@@ -7063,20 +7041,6 @@ features:
     status: not-testable
     notes: "VERIFIED BY payment `internal/store` `TestClawback_ConcurrentRefundsNeverExceedTheShare`. Service-level only, no e2e scenario."
 
-  - id: payment.seller-refund-deduction.a-refund-by-a-seller-who-is-not-the-order-s-seller-claws-back-nothing
-    title: "A refund by a seller who is not the order's seller claws back nothing"
-    persona: seller
-    priority: P1
-    summary: "Unit-verified scenario of change payment-money-integrity."
-    entry_route: /
-    services: [payment]
-    acceptance:
-      - "When another seller calls `RefundPayment` for the voucher payment"
-      - "Then the call fails with `PERMISSION_DENIED` and the ledger has no new `REFUND_DEDUCTION` or `PLATFORM_VOUCHER_CLAWBACK`"
-    tags: [fintech, unit]
-    status: not-testable
-    notes: "VERIFIED BY payment `internal/rpc` `TestRefundPaymentOtherSellerWritesNoClawback`. Service-level only, no e2e scenario."
-
   - id: payment.seller-refund-deduction.a-clawback-is-listed-with-its-own-type
     title: "A clawback is listed with its own type"
     persona: seller
@@ -7104,48 +7068,6 @@ features:
     tags: [fintech, unit]
     status: not-testable
     notes: "VERIFIED BY payment `internal/rpc` `TestListLedgerEntriesOtherSellerDenied`. Service-level only, no e2e scenario."
-
-  - id: payment.seller-refund-deduction.the-store-refuses-a-second-clawback-for-one-refund
-    title: "The store refuses a second clawback for one refund"
-    persona: seller
-    priority: P1
-    summary: "Unit-verified scenario of change payment-money-integrity."
-    entry_route: /
-    services: [payment]
-    acceptance:
-      - "When a second `PLATFORM_VOUCHER_CLAWBACK` row with an already used reference is inserted directly"
-      - "Then the insert fails with SQLSTATE 23505 and the seller's balance is unchanged"
-    tags: [fintech, unit]
-    status: not-testable
-    notes: "VERIFIED BY payment `internal/store` `TestStoreRefusesSecondClawbackForOneRefund`. Service-level only, no e2e scenario."
-
-  - id: payment.seller-refund-deduction.the-store-refuses-a-clawback-that-is-not-negative
-    title: "The store refuses a clawback that is not negative"
-    persona: seller
-    priority: P1
-    summary: "Unit-verified scenario of change payment-money-integrity."
-    entry_route: /
-    services: [payment]
-    acceptance:
-      - "When a `PLATFORM_VOUCHER_CLAWBACK` row of +1 with a fresh reference is inserted directly"
-      - "Then the insert fails with SQLSTATE 23514"
-    tags: [fintech, unit]
-    status: not-testable
-    notes: "VERIFIED BY payment `internal/store` `TestStoreRefusesClawbackThatIsNotNegative`. Service-level only, no e2e scenario."
-
-  - id: payment.seller-refund-deduction.the-store-refuses-a-clawback-without-a-reference
-    title: "The store refuses a clawback without a reference"
-    persona: seller
-    priority: P1
-    summary: "Unit-verified scenario of change payment-money-integrity."
-    entry_route: /
-    services: [payment]
-    acceptance:
-      - "When a `PLATFORM_VOUCHER_CLAWBACK` row of -1 without a reference is inserted directly"
-      - "Then the insert fails with SQLSTATE 23514"
-    tags: [fintech, unit]
-    status: not-testable
-    notes: "VERIFIED BY payment `internal/store` `TestStoreRefusesClawbackWithoutReference`. Service-level only, no e2e scenario."
 
   - id: payment.unpaid-order-payment.settle-on-an-order-that-is-no-longer-pending-is-refused-and-leaves-the
     title: "Settle on an order that is no longer pending is refused and leaves the transaction"
@@ -7292,22 +7214,6 @@ features:
     status: automated
     covered_by: "payment/xu_settlement.feature::XUS-13 Orders paid with xu, money and both credit their sellers end to end"
 
-  - id: payment.xu-settlement.only-a-cancel-may-store-a-refund-of-0
-    title: "Only a cancel may store a refund of 0"
-    persona: seller
-    priority: P1
-    entry_route: "/seller/wallet"
-    services: [payment]
-    acceptance:
-      - "When a refund with a requested amount of 0 and another source than `ORDER_CANCEL` is inserted directly into the database"
-      - "Then the insert fails with a check violation"
-    tags: [xu-settlement]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/payment/payment/internal/store/zero_refund_pg_test.go::TestOnlyACancelMayStoreARefundOfZero"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: payment.xu-settlement.cancelling-a-free-paid-order-takes-the-whole-credit-back
     title: "Cancelling a free paid order takes the whole credit back"
     persona: seller
@@ -7338,6 +7244,23 @@ features:
     tests:
       unit:
         - "contexts/payment/payment/internal/rpc/get_order_settlement_test.go::TestTheSettlementNamesTheXuPart"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.xu-settlement.xus-14-a-placement-that-is-read-after-the-cancel-settles-nothing
+    title: "XUS-14 A placement that is read after the cancel settles nothing"
+    persona: seller
+    priority: P1
+    summary: "XUS-14 A placement that is read after the cancel settles nothing"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the undo of the cancel of a pending free order is booked and its OrderPlaced is delivered afterwards or at once"
+      - "Then there is no payment, or one that reads REFUNDED"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/zero_total_test.go::TestAPlacementAfterTheCancelSettlesNothing"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.xu-settlement.xus-8-the-provider-is-asked-only-for-the-money
@@ -7594,40 +7517,57 @@ features:
         - "contexts/payment/payment/internal/rpc/payment_methods_test.go::TestCreatePaymentRefusesAStrangerBeforeTheMethod"
     notes: "Change enabled-payment-methods. VERIFIED BY the tests above; no e2e scenario."
 
-  - id: payment.cod-claims-a-settlement-outside-moves-no-money
-    title: "COD claims: A settlement outside moves no money"
-    persona: seller
-    priority: P2
-    summary: "COD claims: A settlement outside moves no money (change cod-refund-abuse)"
-    entry_route: /
-    services: [payment]
-    acceptance:
-      - "When payment and analytics consume a `ReturnSettledOutside` event"
-      - "Then neither changes anything"
-    tags: [cod-refund-claims]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/payment/payment/internal/settlement/settled_outside_test.go::TestASettlementOutsideMovesNoMoney"
-        - "contexts/analytics/analytics/internal/events/settled_outside_test.go::TestASettlementOutsideIsNoOrderFact"
-    notes: "cod-refund-abuse (return-refund-settlement): VERIFIED BY the tests above; no e2e scenario."
-
-  - id: payment.undo-booking-the-old-and-the-new-event-refund-once
-    title: "Undo booking: The old and the new event refund once"
+  - id: payment.one-decider-undo-booking-an-undo-is-booked-once
+    title: "Undo booking: An undo is booked once"
     persona: seller
     priority: P1
-    summary: "Undo booking: The old and the new event refund once (change undo-booking)"
+    summary: "Undo booking: An undo is booked once (change one-decider-removal)"
     entry_route: /
     services: [payment]
     acceptance:
-      - "When `UndoDecided` and `ReturnRefunded` of one return arrive, each twice, in both orders"
-      - "Then the payment has one refund, one transfer and one `PaymentRefunded`"
-    tags: [undo-booking]
+      - "When the `UndoDecided` of a return arrives twice and eight times at once, and `OrderCancelled` of another order arrives without an undo"
+      - "Then the payment has one refund with the key `return:<return_id>` and one transfer is requested, and nothing is booked for the other order"
+    tags: [unit]
     status: not-testable
     tests:
       unit:
-        - "contexts/payment/payment/internal/settlement/undo_test.go::TestTheOldAndTheNewEventRefundOnce"
-    notes: "Change undo-booking. order does not write the event yet; no e2e scenario."
+        - "contexts/payment/payment/internal/settlement/undo_test.go::TestAnUndoIsBookedOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.one-decider-undo-booking-a-parked-undo-completes-a-payment-of-goods-that-vouchers
+    title: "Undo booking: A parked undo completes a payment of goods that vouchers paid"
+    persona: seller
+    priority: P1
+    summary: "Undo booking: A parked undo completes a payment of goods that vouchers paid (change one-decider-removal)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "Given an order whose vouchers paid all goods, and a parked undo of its shipping"
+      - "When the undo that says all goods are undone is booked first and the parked one then completes the value of the payment"
+      - "Then the whole commission and the whole voucher share are back"
+    tags: [unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/undo_agreement_test.go::TestAnySeriesBooksTheSameInBothStores"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.one-decider-undo-booking-sums-that-cannot-be-are-refused
+    title: "Undo booking: Sums that cannot be are refused"
+    persona: seller
+    priority: P1
+    summary: "Undo booking: Sums that cannot be are refused (change one-decider-removal)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When an undo names more goods undone than paid, a negative voucher sum, or a value that is not its goods plus its shipping"
+      - "Then it is parked after one attempt, no entry is written, and the next record is handled"
+    tags: [unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/undo_test.go::TestSumsThatCannotBeAreRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.undo-booking-a-cancel-gives-back-all-that-is-left
     title: "Undo booking: A cancel gives back all that is left"
@@ -7643,7 +7583,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/payment/payment/internal/settlement/undo_test.go::TestACancelUndoGivesBackAllThatIsLeft"
+        - "contexts/payment/payment/internal/settlement/undo_test.go::TestACancelGivesBackWhatOrderDecided"
     notes: "Change undo-booking. order does not write the event yet; no e2e scenario."
 
   - id: payment.undo-booking-an-unpaid-cancel-moves-no-money
@@ -7694,7 +7634,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/payment/payment/internal/settlement/undo_test.go::TestAnImpossibleUndoIsParked"
+        - "contexts/payment/payment/internal/settlement/undo_test.go::TestSumsThatCannotBeAreRefused"
     notes: "Change undo-booking. order does not write the event yet; no e2e scenario."
 
   - id: payment.undo-booking-a-partial-return-follows-the-goods
@@ -7732,55 +7672,20 @@ features:
     notes: "Change undo-booking. order does not write the event yet; no e2e scenario."
 
   - id: payment.undo-booking-a-direct-refund-before-the-undo-leaves-no-rest
-    title: "Undo booking: A direct refund before the undo does not leave a rest"
+    title: "Undo booking: A goodwill refund before a return leaves no rest"
     persona: seller
     priority: P1
-    summary: "Undo booking: A direct refund before the undo does not leave a rest (change undo-booking)"
+    summary: "Undo booking: A goodwill refund before a return leaves no rest (change one-decider-removal)"
     entry_route: /
     services: [payment]
     acceptance:
-      - "When a direct refund, a return and a cancel are booked"
-      - "Then the balance of the seller is 0"
+      - "When a goodwill refund of 100000 of the goods, a return of 82396 and the cancel of the rest of the same order are booked"
+      - "Then the voucher clawbacks are 12594, 10377 and 27029, the commission reversals 5629, 4639 and 12082, and the balance of the seller is 0"
     tags: [undo-booking]
     status: not-testable
     tests:
       unit:
-        - "contexts/payment/payment/internal/settlement/undo_test.go::TestAnUndoCorrectsAnEarlierDirectRefund"
-    notes: "Change undo-booking. order does not write the event yet; no e2e scenario."
-
-  - id: payment.undo-booking-a-direct-refund-that-order-had-not-seen
-    title: "Undo booking: A direct refund that the order had not seen"
-    persona: seller
-    priority: P1
-    summary: "Undo booking: A direct refund that the order had not seen (change undo-booking)"
-    entry_route: /
-    services: [payment]
-    acceptance:
-      - "When an undo asks for more than the payment has left"
-      - "Then what is left is refunded and the record is not parked"
-    tags: [undo-booking]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/payment/payment/internal/settlement/undo_test.go::TestAnUndoNeverPassesWhatThePaymentHasLeft"
-    notes: "Change undo-booking. order does not write the event yet; no e2e scenario."
-
-  - id: payment.undo-booking-an-unseen-direct-refund-that-leaves-a-rest
-    title: "Undo booking: An unseen direct refund that leaves a rest"
-    persona: seller
-    priority: P1
-    summary: "Undo booking: An unseen direct refund that leaves a rest (change undo-booking)"
-    entry_route: /
-    services: [payment]
-    acceptance:
-      - "When a return is booked after a direct refund that the order had not counted and money is left"
-      - "Then the voucher share and commission taken back are the ones of an order that had seen the refund"
-    tags: [undo-booking]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/payment/payment/internal/settlement/undo_test.go::TestAnUndoCountsADirectRefundThatTheOrderHadNotSeen"
-        - "contexts/payment/payment/internal/settlement/undo_test.go::TestAnUnseenDirectRefundBooksWhatASeenOneBooks"
+        - "contexts/payment/payment/internal/settlement/goodwill_test.go::TestAGoodwillRefundBeforeAReturnLeavesNoRest"
     notes: "Change undo-booking. order does not write the event yet; no e2e scenario."
 
   - id: payment.undo-booking-an-undo-booked-after-a-later-undo
@@ -7798,23 +7703,6 @@ features:
     tests:
       unit:
         - "contexts/payment/payment/internal/store/undo_test.go::TestAnUndoBookedAfterALaterUndoTakesNothingForTheLaterOne"
-    notes: "Change undo-booking. order does not write the event yet; no e2e scenario."
-
-  - id: payment.undo-booking-the-voucher-of-unseen-shipping-follows-at-the-next-refund
-    title: "Undo booking: The voucher of unseen shipping follows at the next refund"
-    persona: seller
-    priority: P1
-    summary: "Undo booking: The voucher of unseen shipping follows at the next refund (change undo-booking)"
-    entry_route: /
-    services: [payment]
-    acceptance:
-      - "When a return of an order without goods paid is booked after a direct refund that the order had not counted"
-      - "Then the voucher sum of the event is taken back and the rest follows at the next refund"
-    tags: [undo-booking]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/payment/payment/internal/store/undo_test.go::TestAnUnseenDirectRefundOfShippingLeavesItsVoucherToTheNextRefund"
     notes: "Change undo-booking. order does not write the event yet; no e2e scenario."
 
   - id: payment.undo-booking-an-order-that-vouchers-paid-closes-with-its-cancel
@@ -7842,13 +7730,13 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "When a return of value 0 is booked after a direct refund took all the goods"
+      - "When a return of value 0 is booked after a goodwill refund took all the goods"
       - "Then it books no entry, and after the cancel of the rest the seller ends at 0"
     tags: [undo-booking]
     status: not-testable
     tests:
       unit:
-        - "contexts/payment/payment/internal/settlement/undo_test.go::TestAnUndoOfValueZeroBooksNothing"
+        - "contexts/payment/payment/internal/settlement/undo_test.go::TestAnUndoOfValueZeroBooksItsVoucher"
     notes: "Change undo-booking. order does not write the event yet; no e2e scenario."
 
   - id: payment.undo-booking-any-series-of-refunds-ends-at-zero
@@ -7859,13 +7747,13 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "When returns, direct refunds and a cancel come in any order"
+      - "When returns, goodwill refunds and a cancel come in any order"
       - "Then no entry has the wrong sign and the seller ends at 0"
     tags: [undo-booking]
     status: not-testable
     tests:
       unit:
-        - "contexts/payment/payment/internal/settlement/undo_property_test.go::TestAnySeriesOfUndosAndDirectRefundsEndsAtZero"
+        - "contexts/payment/payment/internal/settlement/undo_property_test.go::TestAnySeriesOfUndosEndsAtZero"
     notes: "Change undo-booking. order does not write the event yet; no e2e scenario."
 
   - id: payment.undo-booking-both-stores-and-reconciliation-agree
@@ -7882,25 +7770,161 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/payment/payment/internal/store/undo_agreement_test.go::TestAnySeriesBooksTheSameInBothStoresAndReconciles"
+        - "contexts/payment/payment/internal/store/undo_agreement_test.go::TestAnySeriesBooksTheSameInBothStores"
     notes: "Change undo-booking. order does not write the event yet; no e2e scenario."
 
-  - id: payment.money-reconciliation-refunds-by-goods-and-by-value-are-both-right
-    title: "Money reconciliation: Refunds by goods and by value are both right"
+  - id: payment.undo-booking-no-decision-of-order-is-refused
+    title: "Undo booking: No decision of order is refused"
     persona: seller
-    priority: P2
-    summary: "Money reconciliation: Refunds by goods and by value are both right (change undo-booking)"
+    priority: P1
+    summary: "Undo booking: No decision of order is refused"
     entry_route: /
     services: [payment]
     acceptance:
-      - "When a payment has a direct refund and two refunds booked from `UndoDecided`, one lacking 1 dong of commission"
-      - "Then `refund_entry` names the payment, and nothing once the entry is right"
-    tags: [undo-booking]
+      - "When the series of undos that order decided are booked, in order and shuffled, with the credit at every place"
+      - "Then none is refused and every payment undone in full reads REFUNDED"
+    tags: [fintech]
     status: not-testable
     tests:
       unit:
-        - "contexts/payment/payment/internal/reconcile/money_test.go::TestRefundsByGoodsAndByValueAreBothRight"
-    notes: "Change undo-booking. A nightly check; no e2e scenario."
+        - "contexts/payment/payment/internal/settlement/order_seam_test.go::TestNoDecisionOfOrderIsRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.old-books-the-older-tables-are-gone
+    title: "Old books: The older tables are gone"
+    persona: seller
+    priority: P1
+    summary: "Old books: The older tables are gone (change old-books-removal)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When every migration of `payment` runs on an empty database and on one with rows in the older tables"
+      - "Then the older tables and `payout_requests.ledger_entry_id` do not exist and the open items of the rules that went are closed"
+    tags: [unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/schema_pg_test.go::TestTheOlderBooksAreGone"
+    notes: "old-books-removal: VERIFIED BY the test above; no user journey."
+
+  - id: payment.undo-answers-a-refused-undo-is-not-a-refund
+    title: "Undo answers: A refused undo is not a refund"
+    persona: seller
+    priority: P1
+    summary: "Undo answers: A refused undo is not a refund"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a refund is refused and its buyer reads the payment"
+      - "Then no refund is listed and the refunded amount is unchanged"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/payment_refunds_test.go::TestARefusedUndoIsNotListedAsARefund"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.goodwill-booking-a-goodwill-refund-follows-the-goods
+    title: "Goodwill booking: A goodwill refund follows the goods"
+    persona: seller
+    priority: P1
+    summary: "Goodwill booking: A goodwill refund follows the goods (change undo-executors)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a goodwill refund of part of the goods arrives twice"
+      - "Then one refund is booked and voucher and commission go back by goods"
+    tags: [undo-executors]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/goodwill_test.go::TestAGoodwillRefundFollowsTheGoods"
+    notes: "Change undo-executors. order does not decide a goodwill refund yet; no e2e scenario."
+
+  - id: payment.goodwill-booking-a-refund-of-shipping-returns-no-commission
+    title: "Goodwill booking: A refund of shipping returns no commission"
+    persona: seller
+    priority: P1
+    summary: "Goodwill booking: A refund of shipping returns no commission (change undo-executors)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a goodwill refund of the shipping is booked and then the cancel"
+      - "Then only the cancel takes back voucher and commission"
+    tags: [undo-executors]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/goodwill_test.go::TestAGoodwillRefundOfShippingReturnsNoCommission"
+    notes: "Change undo-executors. order does not decide a goodwill refund yet; no e2e scenario."
+
+  - id: payment.goodwill-booking-a-cash-refund-takes-its-share-once
+    title: "Goodwill booking: A cash refund takes its share once"
+    persona: seller
+    priority: P1
+    summary: "Goodwill booking: A cash refund takes its share once (change undo-executors)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a cash goodwill refund arrives before and after the completion of its order"
+      - "Then the seller has one reversal of the platform share"
+    tags: [undo-executors]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/goodwill_test.go::TestACashGoodwillTakesItsShareOnce"
+    notes: "Change undo-executors. order does not decide a goodwill refund yet; no e2e scenario."
+
+  - id: payment.goodwill-booking-a-refund-that-comes-after-the-cancel-took-everything
+    title: "Goodwill booking: A refund that comes after the cancel took everything"
+    persona: seller
+    priority: P1
+    summary: "Goodwill booking: A refund that comes after the cancel took everything (change undo-executors)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a goodwill refund arrives after the cancel refunded all"
+      - "Then it is recorded with 0 and not retried"
+    tags: [undo-executors]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/goodwill_test.go::TestAGoodwillRefundAfterTheCancelFillsItsGap"
+    notes: "Change undo-executors. order does not decide a goodwill refund yet; no e2e scenario."
+
+  - id: payment.goodwill-booking-an-impossible-goodwill-refund-is-parked
+    title: "Goodwill booking: An impossible goodwill refund is parked"
+    persona: seller
+    priority: P1
+    summary: "Goodwill booking: An impossible goodwill refund is parked (change undo-executors)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a goodwill undo does not fit or uses the key of another refund"
+      - "Then it is parked after one attempt and nothing is written"
+    tags: [undo-executors]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/goodwill_test.go::TestAnImpossibleGoodwillRefundIsRefused"
+    notes: "Change undo-executors. order does not decide a goodwill refund yet; no e2e scenario."
+
+  - id: payment.goodwill-booking-goods-that-vouchers-paid-stay-sold
+    title: "Goodwill booking: Goods that vouchers paid stay sold"
+    persona: seller
+    priority: P1
+    summary: "Goodwill booking: Goods that vouchers paid stay sold (change undo-executors)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the shipping of an order whose vouchers paid all goods is refunded"
+      - "Then the voucher and the commission stay until the goods are undone"
+    tags: [undo-executors]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/goodwill_test.go::TestAGoodwillRefundLeavesTheVoucherOfKeptGoods"
+    notes: "Change undo-executors. order does not decide a goodwill refund yet; no e2e scenario."
 
   - id: payment.provider.two-shops-are-paid-with-one-attempt
     title: "Provider payment: two shops are paid with one attempt"
@@ -8306,7 +8330,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/payment/payment/internal/payment/provider_refund_test.go::TestARefundOfAPaymentWithoutAReceiptStaysInTheLedger"
+        - "contexts/payment/payment/internal/payment/provider_refund_test.go::TestARefundOfAPaymentWithoutAReceipt"
     notes: "Change provider-refunds. VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.provider-refund.money-that-fits-no-order-goes-back-in-full
@@ -8393,6 +8417,119 @@ features:
         - "contexts/payment/payment/internal/payment/provider_refund_test.go::TestASellerRefundThatTheProviderRefusesFailsAfterTenTriesAndSucceedsAfterARetry"
     notes: "Change provider-refunds. VERIFIED BY the tests above; no e2e scenario."
 
+  - id: payment.undo-answers.a-stuck-transfer-and-its-ways-out
+    title: "Undo answers: A stuck transfer and its ways out"
+    persona: buyer
+    priority: P1
+    entry_route: "/account/orders"
+    services: [payment]
+    acceptance:
+      - "When a refund is refused ten times, sent again, refused ten times more and recorded as paid by hand"
+      - "Then the answers read ON_THE_WAY, STUCK, ON_THE_WAY, STUCK and PAID_BY_HAND with the versions 1 to 5"
+    tags: [transfer-answers]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/provider_refund_test.go::TestAStuckTransferAndItsWaysOut"
+    notes: "Change transfer-answers. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers.the-provider-paid-after-all
+    title: "Undo answers: The provider paid after all"
+    persona: buyer
+    priority: P1
+    entry_route: "/account/orders"
+    services: [payment]
+    acceptance:
+      - "When a FAILED refund is recorded as paid by hand while the provider is paying it"
+      - "Then the call fails with `REFUND_ALREADY_PAID`, the undo is ON_THE_WAY again and PAID follows"
+    tags: [transfer-answers]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/provider_refund_test.go::TestARefundThatTheProviderPaysIsOnItsWayAgain"
+    notes: "Change transfer-answers. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers.late-money-is-told-on-the-undo
+    title: "Undo answers: Late money is told on the undo"
+    persona: buyer
+    priority: P1
+    entry_route: "/account/orders"
+    services: [payment]
+    acceptance:
+      - "When money arrives for a cancelled unpaid order, before or after its undo"
+      - "Then the undo names it once, the payment lists one refund and no seller has an entry"
+    tags: [transfer-answers]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/late_money_test.go::TestLateMoneyIsToldOnTheUndo"
+        - "contexts/payment/payment/internal/rpc/payment_refunds_test.go::TestAnUnpaidCancelListsARefundOnlyForLateMoney"
+    notes: "Change transfer-answers. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers.late-money-and-the-cancel-at-once
+    title: "Undo answers: Late money and the cancel at once"
+    persona: buyer
+    priority: P1
+    entry_route: "/account/orders"
+    services: [payment]
+    acceptance:
+      - "When a receipt and the undo of the cancel are handled at the same time, 50 times"
+      - "Then every run ends with one transfer and an undo that names it"
+    tags: [transfer-answers]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/late_money_test.go::TestLateMoneyAndTheCancelAtOnce"
+    notes: "Change transfer-answers. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers.a-sweep-and-a-booking-at-once
+    title: "Undo answers: A sweep and a booking at once"
+    persona: buyer
+    priority: P1
+    entry_route: "/account/orders"
+    services: [payment]
+    acceptance:
+      - "When the sweep finishes the transfer of late money while its undo is being booked, 50 times"
+      - "Then no run fails and the undo ends PAID"
+    tags: [transfer-answers]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/undo_booking_pg_test.go::TestASweepAndABookingAtOnceEndPaid"
+    notes: "Change transfer-answers. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers.failed-money-without-an-undo-is-counted
+    title: "Undo answers: Failed money without an undo is counted"
+    persona: buyer
+    priority: P1
+    entry_route: "/account/orders"
+    services: [payment]
+    acceptance:
+      - "When a transfer of money without an order and one of an undo have failed"
+      - "Then the gauge payment.unmatched_refunds_failed is 1"
+    tags: [transfer-answers]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/refund_metrics_test.go::TestOnlyFailedMoneyWithoutAnUndoIsCounted"
+    notes: "Change transfer-answers. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.provider-refund.paying-by-hand-needs-a-bank-reference
+    title: "Provider refund: paying by hand needs a bank reference"
+    persona: buyer
+    priority: P1
+    entry_route: "/account/orders"
+    services: [payment]
+    acceptance:
+      - "When a refund is recorded as paid by hand without a reference, with 65 characters and with a valid one"
+      - "Then the first two are refused before the audit entry and the third is listed with its reference"
+    tags: [transfer-answers]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/provider_refund_test.go::TestPayingByHandNeedsABankReference"
+    notes: "Change transfer-answers. VERIFIED BY the tests above; no e2e scenario."
+
   - id: payment.provider-refund.a-refund-paid-by-hand-is-never-sent-again
     title: "Provider refund: a refund paid by hand is never sent again"
     persona: buyer
@@ -8400,7 +8537,7 @@ features:
     entry_route: "/account/orders"
     services: [payment]
     acceptance:
-      - "When an admin records a FAILED refund as paid by hand with a note"
+      - "When an admin records a FAILED refund as paid by hand with a note and a bank reference"
       - "Then it reads SUCCEEDED and paid by hand, and later sweeps send nothing"
     tags: [provider-refunds]
     status: not-testable
@@ -8525,7 +8662,7 @@ features:
     title: "XUR-1 Any split of refunds closes both parts"
     persona: seller
     priority: P1
-    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
+    entry_route: /
     services: [payment]
     acceptance:
       - "When a payment of any money and xu is refunded in any number of parts until nothing is left"
@@ -8541,7 +8678,7 @@ features:
     title: "A series of undos closes every part"
     persona: seller
     priority: P1
-    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
+    entry_route: /
     services: [payment]
     acceptance:
       - "When an order with a shop discount, shipping, a platform voucher, xu and a commission is undone by one unit, by a goodwill amount and by the rest with shipping"
@@ -8557,7 +8694,7 @@ features:
     title: "Any order undone in any steps ends at exactly its parts"
     persona: seller
     priority: P1
-    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
+    entry_route: /
     services: [payment]
     acceptance:
       - "When a random order is undone unit by unit with goodwill refunds between, and by a cancel at a random point"
@@ -8569,11 +8706,28 @@ features:
         - "packages/go/pkg/undocalc/undocalc_test.go::TestAnySeriesOfUndosClosesTheOrder"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: payment.undo-calculation.goods-and-their-voucher-add-up-to-the-goods-sold
+    title: "Goods and their voucher add up to the goods sold"
+    persona: seller
+    priority: P2
+    summary: "Goods and their voucher add up to the goods sold (change payment-answers-contract)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a random order is undone in random steps and then cancelled"
+      - "Then the goods and their voucher sum to the lines less the shop discount"
+    tags: [undo-calculation]
+    status: not-testable
+    tests:
+      property:
+        - "packages/go/pkg/undocalc/undocalc_test.go::TestGoodsAndTheirVoucherAddUpToTheGoodsSold"
+    notes: "payment-answers-contract: no user journey yet; VERIFIED BY the tests above."
+
   - id: payment.undo-calculation.an-impossible-sale-is-refused
     title: "An impossible sale is refused"
     persona: seller
     priority: P1
-    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
+    entry_route: /
     services: [payment]
     acceptance:
       - "When a sale has no lines, a negative amount, a quantity of 0 or discounts above its value"
@@ -8589,7 +8743,7 @@ features:
     title: "A return of all goods without shipping leaves the seller the shipping fee"
     persona: seller
     priority: P1
-    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
+    entry_route: /
     services: [payment]
     acceptance:
       - "When every unit of the order is returned and shipping is not due"
@@ -8605,7 +8759,7 @@ features:
     title: "A cancel of an order that vouchers paid in full"
     persona: seller
     priority: P1
-    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
+    entry_route: /
     services: [payment]
     acceptance:
       - "When an order of 100000 with shipping 30000 and a platform voucher of 130000 is cancelled"
@@ -8621,7 +8775,7 @@ features:
     title: "A change of mind keeps the shipping voucher with the seller"
     persona: seller
     priority: P1
-    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
+    entry_route: /
     services: [payment]
     acceptance:
       - "When every unit of the same order is returned and shipping is not due"
@@ -8637,7 +8791,7 @@ features:
     title: "Shipping that was given back is not given twice"
     persona: seller
     priority: P1
-    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
+    entry_route: /
     services: [payment]
     acceptance:
       - "When the shipping of an order is undone by goodwill and all goods are then returned with shipping due"
@@ -8653,7 +8807,7 @@ features:
     title: "More units than are left are refused"
     persona: seller
     priority: P1
-    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
+    entry_route: /
     services: [payment]
     acceptance:
       - "When an undo asks for more units of a line than are left"
@@ -8665,27 +8819,11 @@ features:
         - "packages/go/pkg/undocalc/undocalc_test.go::TestMoreUnitsThanLeftAreRefused"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: payment.seller-refund-deduction.the-same-partial-return-takes-the-same-voucher-share-online-and-by-cash-on-delivery
-    title: "The same partial return takes the same voucher share online and by cash on delivery"
-    persona: seller
-    priority: P1
-    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
-    services: [payment]
-    acceptance:
-      - "When an order with a value of 3 and a platform voucher share of 1 is returned by 2, once paid online and once by cash on delivery"
-      - "Then both take back a voucher share of 0, and the return of the rest takes back 1"
-    tags: [seller-refund-deduction]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/payment/payment/internal/store/commission_math_test.go::TestRefundedPart_EqualsTheShareOfACodReturn"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: payment.xu-refunds.xur-2-two-refunds-of-a-mixed-payment-return-both-parts
     title: "XUR-2 Two refunds of a mixed payment return both parts"
     persona: seller
     priority: P1
-    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
+    entry_route: /
     services: [payment]
     acceptance:
       - "When a payment of 60000 dong and 40000 xu is refunded 50000 twice at the same time"
@@ -8701,11 +8839,11 @@ features:
     title: "XUR-3 A payment of xu alone is refunded"
     persona: seller
     priority: P1
-    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
+    entry_route: /
     services: [payment]
     acceptance:
-      - "When a payment of 0 dong and 100000 xu gets a refund of 30000, one of 80000 and a cancel"
-      - "Then the first applies 30000 xu and no money, the second is refused, and the cancel applies the other 70000 xu"
+      - "When a payment of 0 dong and 100000 xu gets a refund of 30000 and a cancel"
+      - "Then the first applies 30000 xu and no money, and the cancel applies the other 70000 xu"
     tags: [xu-refunds]
     status: not-testable
     tests:
@@ -8717,7 +8855,7 @@ features:
     title: "XUR-4 A full refund leaves the seller nothing"
     persona: seller
     priority: P1
-    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
+    entry_route: /
     services: [payment]
     acceptance:
       - "When orders paid with money, with both and with xu alone, each with a platform voucher, are refunded in two parts, before and after the credit"
@@ -8733,7 +8871,7 @@ features:
     title: "XUR-5 A refunded sale is no longer held"
     persona: seller
     priority: P1
-    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
+    entry_route: /
     services: [payment]
     acceptance:
       - "When a sale of 60000 dong and 40000 xu of an order that can still be returned is refunded in full"
@@ -8749,7 +8887,7 @@ features:
     title: "XUR-6 The settlement view adds up"
     persona: seller
     priority: P1
-    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
+    entry_route: /
     services: [payment]
     acceptance:
       - "When the seller reads the settlement of a sale of 60000 dong and 40000 xu after a refund of 50000"
@@ -8765,7 +8903,7 @@ features:
     title: "XUR-7 A refund of xu alone is announced and sends no money"
     persona: seller
     priority: P1
-    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
+    entry_route: /
     services: [payment]
     acceptance:
       - "When a payment of 0 dong and 100000 xu, and one of 60000 dong and 40000 xu paid through a provider, are refunded in full"
@@ -8774,17 +8912,17 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/payment/payment/internal/store/xu_refund_pg_test.go::TestARefundOfXuAloneIsAnnouncedWithoutMoney"
+        - "contexts/payment/payment/internal/store/xu_refund_pg_test.go::TestARefundOfXuAloneAsksTheProviderForNothing"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.xu-refunds.xur-15-each-ending-settles-each-kind-of-payment
     title: "XUR-15 Each ending settles each kind of payment"
     persona: seller
     priority: P1
-    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
+    entry_route: /
     services: [payment]
     acceptance:
-      - "When orders paid with money, with both, with xu alone and with a platform voucher end by a cancel before the settle, a cancel after it, two returns, and a direct refund followed by a cancel"
+      - "When orders paid with money, with both, with xu alone and with a platform voucher end by a cancel before the settle, a cancel after it, two returns, and a goodwill refund followed by a cancel"
       - "Then in each case the refunds sum to the money and the xu of the order, the net of the seller is 0, and an order cancelled without a payment gets nothing back"
     tags: [xu-refunds]
     status: not-testable
@@ -8797,7 +8935,7 @@ features:
     title: "XUR-16 Returns and a cancel give xu and money back end to end"
     persona: seller
     priority: P1
-    entry_route: "/platform.payment.v1.PaymentService/RefundPayment"
+    entry_route: /
     services: [payment, order, promotion]
     acceptance:
       - "When a buyer returns an order paid with money and 10000 xu in two parts, and cancels a paid order bought with xu alone"

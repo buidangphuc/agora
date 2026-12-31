@@ -89,11 +89,6 @@ func (s *scriptedOrders) ClearVoucherSettleState(context.Context, string, int32)
 	return s.clearErr == nil, s.clearErr
 }
 
-func (s *scriptedOrders) RecordDirectRefund(context.Context, store.DirectRefund) (bool, error) {
-	s.writes++
-	return s.writeErr == nil, s.writeErr
-}
-
 type ackKind string
 
 const (
@@ -249,4 +244,8 @@ func TestPaymentIsProcessedWhenOnlyTheVoucherStateClearFails(t *testing.T) {
 	if !slices.Equal(ledger.marked, []string{paymentConsumerName + "/evt-1"}) {
 		t.Fatalf("processed events = %v, want evt-1", ledger.marked)
 	}
+}
+
+func (s *scriptedOrders) ApplyUndoAnswer(context.Context, store.UndoAnswer, time.Time) (bool, error) {
+	return false, nil
 }

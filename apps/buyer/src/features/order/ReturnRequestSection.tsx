@@ -10,6 +10,7 @@ import { isOpenDispute } from "@/features/dispute/domain/allowedActions";
 import type { ViewDispute } from "@/lib/gateway/disputes";
 import type { ViewOrderReturn } from "@/lib/gateway/orders";
 import { ReturnStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { getReturnReasonText } from "@fe-platform/contract/views/orders";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
 import { Empty } from "@fe-platform/ui/adapters/Empty";
@@ -17,6 +18,7 @@ import { OrderStatusBadge } from "./OrderStatusBadge";
 import { ReturnCash } from "./ReturnCash";
 import { ReturnRequestModal } from "./ReturnRequestModal";
 import { useReturnState } from "./ReturnState";
+import { returnLimit } from "./domain/returnLimit";
 
 const MISSING_MONEY = {
   title: "Chưa nhận được tiền",
@@ -42,6 +44,7 @@ function claimOf(ret: ViewOrderReturn) {
 export function ReturnRequestSection({
   orderId,
   orderTotal,
+  directRefunded,
   money = orderTotal,
   xu = 0,
   initialReturns,
@@ -52,6 +55,7 @@ export function ReturnRequestSection({
 }: {
   orderId: string;
   orderTotal: number;
+  directRefunded?: number;
   money?: number;
   xu?: number;
   initialReturns?: ViewOrderReturn[];
@@ -65,6 +69,8 @@ export function ReturnRequestSection({
   const [open, setOpen] = useState(false);
   const [disputes, setDisputes] = useState<ViewDispute[]>(initialDisputes);
   const [escalating, setEscalating] = useState<ViewOrderReturn | null>(null);
+
+  const limit = returnLimit(orderTotal, returns, directRefunded);
 
   const canEscalateReturn = (ret: ViewOrderReturn) =>
     ret.canEscalate &&
@@ -87,7 +93,11 @@ export function ReturnRequestSection({
               }
               column={1}
               items={[
-                { key: "reason", label: "Lý do", children: ret.reason },
+                {
+                  key: "reason",
+                  label: "Lý do",
+                  children: getReturnReasonText(ret),
+                },
                 {
                   key: "amount",
                   label: "Số tiền hoàn",
@@ -137,7 +147,7 @@ export function ReturnRequestSection({
         <Empty
           description="Chưa có yêu cầu trả hàng"
           action={
-            canRequest ? (
+            canRequest && limit > 0 ? (
               <Button variant="outline" onClick={() => setOpen(true)}>
                 Yêu cầu trả hàng
               </Button>
@@ -146,11 +156,22 @@ export function ReturnRequestSection({
         />
       )}
 
+      {canRequest && returns.length > 0 && limit > 0 && (
+        <Button
+          variant="outline"
+          fullWidth="mobile"
+          onClick={() => setOpen(true)}
+        >
+          Yêu cầu trả hàng
+        </Button>
+      )}
+
       <ReturnRequestModal
         isOpen={open}
         onClose={() => setOpen(false)}
         orderId={orderId}
         orderTotal={orderTotal}
+        limit={limit}
         money={money}
         xu={xu}
         onCreated={addReturn}

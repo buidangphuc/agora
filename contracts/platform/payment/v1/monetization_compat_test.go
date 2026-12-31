@@ -31,7 +31,6 @@ var monBaselineMessages = map[string]map[string]string{
 	"PaymentRefund":              {"id": "1 string", "source": "2 enum:" + monPkg + "PaymentRefundSource", "source_id": "3 string", "requested_amount": "4 int64", "amount": "5 int64", "reason": "6 string", "created_at": "7 " + monTS},
 	"SellerWallet":               {"id": "1 string", "seller_id": "2 string", "balance": "3 int64", "currency": "4 string", "updated_at": "5 " + monTS},
 	"PayoutRequest":              {"id": "1 string", "seller_id": "2 string", "amount": "3 int64", "bank_code": "4 string", "account_number": "5 string", "account_name": "6 string", "status": "7 enum:" + monPkg + "PayoutStatus", "created_at": "8 " + monTS},
-	"WalletTransaction":          {"id": "1 string", "wallet_id": "2 string", "amount": "3 int64", "type": "4 enum:" + monPkg + "WalletTransactionType", "reference_id": "5 string", "created_at": "6 " + monTS},
 	"WalletEntry":                {"id": "1 string", "seller_id": "2 string", "type": "3 string", "amount": "4 int64", "status": "5 string", "created_at": "6 " + monTS, "reference_id": "7 string"},
 	"GetWalletBalanceRequest":    {"seller_id": "1 string"},
 	"GetWalletBalanceResponse":   {"balance": "1 int64", "withdrawable": "2 int64", "held": "3 int64"},
@@ -49,15 +48,13 @@ var monBaselineMessages = map[string]map[string]string{
 	"RequestPayoutResponse":      {"payout": "1 message:" + monPkg + "PayoutRequest"},
 	"ListPayoutHistoryRequest":   {"seller_id": "1 string"},
 	"ListPayoutHistoryResponse":  {"payouts": "1 repeated message:" + monPkg + "PayoutRequest"},
-	"RefundPaymentRequest":       {"payment_id": "1 string", "amount": "2 int64", "reason": "3 string", "refund_id": "4 string"},
-	"RefundPaymentResponse":      {"transaction": "1 message:" + monPkg + "PaymentTransaction", "success": "2 bool", "message": "3 string"},
 }
 
 var monBaselineMethods = map[string][2]string{
 	"CreatePayment": {"CreatePaymentRequest", "CreatePaymentResponse"}, "GetPayment": {"GetPaymentRequest", "GetPaymentResponse"},
 	"ProcessMockPayment": {"ProcessMockPaymentRequest", "ProcessMockPaymentResponse"}, "GetSellerWallet": {"GetSellerWalletRequest", "GetSellerWalletResponse"},
 	"RequestPayout": {"RequestPayoutRequest", "RequestPayoutResponse"}, "ListPayoutHistory": {"ListPayoutHistoryRequest", "ListPayoutHistoryResponse"},
-	"RefundPayment": {"RefundPaymentRequest", "RefundPaymentResponse"}, "GetWalletBalance": {"GetWalletBalanceRequest", "GetWalletBalanceResponse"},
+	"GetWalletBalance":  {"GetWalletBalanceRequest", "GetWalletBalanceResponse"},
 	"ListLedgerEntries": {"ListLedgerEntriesRequest", "ListLedgerEntriesResponse"},
 }
 
@@ -201,12 +198,13 @@ func TestMonetization_WalletTypesShape(t *testing.T) {
 		"WALLET_TRANSACTION_TYPE_SUBSCRIPTION_FEE": 6, "WALLET_TRANSACTION_TYPE_AD_SPEND": 7,
 		"WALLET_TRANSACTION_TYPE_PLATFORM_VOUCHER_CLAWBACK": 8, "WALLET_TRANSACTION_TYPE_XU_CLAWBACK": 9,
 		"WALLET_TRANSACTION_TYPE_COD_PLATFORM_SHARE": 10, "WALLET_TRANSACTION_TYPE_COD_SHARE_REVERSAL": 11,
+		"WALLET_TRANSACTION_TYPE_COMPENSATION": 12,
 	}
 	for k, v := range monBaselineWalletTypes {
 		want[k] = v
 	}
-	if e.Values().Len() != 12 {
-		t.Errorf("WalletTransactionType has %d values, want 12", e.Values().Len())
+	if e.Values().Len() != 13 {
+		t.Errorf("WalletTransactionType has %d values, want 13", e.Values().Len())
 	}
 	for n, num := range want {
 		v := e.Values().ByName(protoreflect.Name(n))
@@ -220,7 +218,7 @@ func TestMonetization_WalletTypesShape(t *testing.T) {
 
 func TestMonetization_OldSchemaParsesNewType(t *testing.T) {
 	fd, files := monFile(t)
-	cur := monMsg(t, fd, "WalletTransaction")
+	cur := monMsg(t, fd, "WalletEntry")
 	if fd.Enums().ByName("WalletTransactionType").Values().ByNumber(4) == nil {
 		t.Fatal("new schema does not define WalletTransactionType 4")
 	}
@@ -243,18 +241,18 @@ func TestMonetization_OldSchemaParsesNewType(t *testing.T) {
 	m := dynamicpb.NewMessage(cur)
 	m.Set(cur.Fields().ByName("id"), protoreflect.ValueOfString("w-1"))
 	m.Set(cur.Fields().ByName("amount"), protoreflect.ValueOfInt64(5000))
-	m.Set(cur.Fields().ByName("type"), protoreflect.ValueOfEnum(4))
+	m.Set(cur.Fields().ByName("entry_type"), protoreflect.ValueOfEnum(4))
 	m.Set(cur.Fields().ByName("reference_id"), protoreflect.ValueOfString("o-1"))
 	b, err := proto.Marshal(m)
 	if err != nil {
 		t.Fatal(err)
 	}
-	oldMd := oldFile.Messages().ByName("WalletTransaction")
+	oldMd := oldFile.Messages().ByName("WalletEntry")
 	got := dynamicpb.NewMessage(oldMd)
 	if err := proto.Unmarshal(b, got); err != nil {
 		t.Fatalf("old schema rejects type 4: %v", err)
 	}
-	tf := oldMd.Fields().ByName("type")
+	tf := oldMd.Fields().ByName("entry_type")
 	if got.Get(tf).Enum() != 4 || tf.Enum().Values().ByNumber(4) != nil {
 		t.Errorf("type = %d, want 4 with no defined name", got.Get(tf).Enum())
 	}
@@ -282,7 +280,7 @@ func TestMonetization_GetOrderSettlementShape(t *testing.T) {
 	monShape(t, fd, "GetOrderSettlementResponse", map[string]string{
 		"order_id": "1 string", "credited": "2 int64", "commission": "3 int64", "commission_reversed": "4 int64",
 		"refund_deducted": "5 int64", "net": "6 int64", "commission_rate_bps": "7 int32",
-		"platform_voucher_clawback": "8 int64", "xu_credited": "9 int64", "xu_clawback": "10 int64",
+		"platform_voucher_clawback": "8 int64", "xu_credited": "9 int64", "xu_clawback": "10 int64", "compensation": "11 int64",
 	})
 }
 

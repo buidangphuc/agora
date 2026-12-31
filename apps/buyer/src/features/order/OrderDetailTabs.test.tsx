@@ -1,4 +1,5 @@
 import {
+  ReturnKind,
   ReturnStatus,
   UndoMoneyState,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
@@ -69,6 +70,7 @@ describe("OrderDetailTabs", () => {
               id: "r1",
               orderId: "o1",
               reason: "changed_mind",
+              kind: ReturnKind.GOODS as const,
               refundAmount: 1000,
               status: ReturnStatus.PENDING,
               statusText: "Chờ duyệt",

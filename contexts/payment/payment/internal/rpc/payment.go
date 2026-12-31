@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"strconv"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -65,6 +64,7 @@ func NewHandler(svc *payment.Service, gate *auditx.Gate, payoutGate PayoutGate, 
 		grpcx.Rule{Target: payment.ErrProviderRefundNotFound, Code: codes.NotFound, Message: "refund not found"},
 		grpcx.Rule{Target: payment.ErrRefundNoteRequired, Code: codes.InvalidArgument, Message: payment.ErrRefundNoteRequired.Error()},
 		grpcx.Rule{Target: payment.ErrRefundNoteTooLong, Code: codes.InvalidArgument, Message: payment.ErrRefundNoteTooLong.Error()},
+		grpcx.Rule{Target: payment.ErrBankReference, Code: codes.InvalidArgument, Message: payment.ErrBankReference.Error()},
 		grpcx.Rule{Target: payment.ErrPayoutNotFound, Code: codes.NotFound, Message: "payout not found"},
 		grpcx.Rule{Target: payment.ErrInvalidPayoutOutcome, Code: codes.InvalidArgument, Message: "outcome must be COMPLETED or REJECTED"},
 		grpcx.Rule{Target: payment.ErrResolutionReasonTooLong, Code: codes.InvalidArgument, Message: "reason must be at most 200 characters"},
@@ -75,10 +75,6 @@ func NewHandler(svc *payment.Service, gate *auditx.Gate, payoutGate PayoutGate, 
 		grpcx.Rule{Target: payment.ErrPayoutKeyConflict, Code: codes.AlreadyExists, Message: "idempotency_key was already used with a different amount"},
 		grpcx.Rule{Target: payment.ErrPayoutEntryMissing, Code: codes.FailedPrecondition, Message: "payout has no pending ledger entry"},
 		grpcx.Rule{Target: payment.ErrFeeReferenceConflict, Code: codes.AlreadyExists, Message: "reference_id was already used with a different amount"},
-		grpcx.Rule{Target: payment.ErrExceedsRemainder, Code: codes.FailedPrecondition, Message: "refund amount exceeds the refundable remainder"},
-		grpcx.Rule{Target: payment.ErrInvalidRefund, Code: codes.FailedPrecondition},
-		grpcx.Rule{Target: payment.ErrRefundIDConflict, Code: codes.AlreadyExists, Message: "refund_id was already used for another payment or amount"},
-		grpcx.Rule{Target: payment.ErrInvalidRefundID, Code: codes.InvalidArgument},
 		grpcx.Rule{Target: payment.ErrInvalidPageToken, Code: codes.InvalidArgument, Message: "invalid page cursor"},
 	)
 	if err != nil {
@@ -224,65 +220,6 @@ func (h *Handler) ProcessMockPayment(ctx context.Context, req *paymentv1.Process
 	return &paymentv1.ProcessMockPaymentResponse{Transaction: toWireTransaction(tx), Success: success, Message: msg}, nil
 }
 
-func (h *Handler) RefundPayment(ctx context.Context, req *paymentv1.RefundPaymentRequest) (*paymentv1.RefundPaymentResponse, error) {
-	principal, err := auth.RequirePrincipal(ctx)
-	if err != nil {
-		return nil, err
-	}
-	if req.GetPaymentId() == "" {
-		return nil, status.Error(codes.InvalidArgument, "payment_id is required")
-	}
-	if !payment.ValidRefundID(req.GetRefundId()) {
-		return nil, status.Error(codes.InvalidArgument, payment.ErrInvalidRefundID.Error())
-	}
-	if req.GetAmount() <= 0 {
-		return nil, status.Error(codes.InvalidArgument, "amount must be positive")
-	}
-
-	target, err := h.svc.FindTransaction(ctx, req.GetPaymentId())
-	if err != nil {
-		return nil, h.fail(ctx, err)
-	}
-
-	var (
-		tx      store.PaymentTransaction
-		success bool
-		msg     string
-	)
-	run := func(ctx context.Context) error {
-		var err error
-		tx, success, msg, err = h.svc.RefundPayment(ctx, target.ID, req.GetRefundId(), req.GetAmount(), req.GetReason())
-		return err
-	}
-	if isStaff(principal, staffperm.PaymentRefund) {
-		ev := auditx.Event{
-			ActorID:    principal.ID,
-			Action:     auditx.ActionPaymentAdminRefund,
-			TargetType: auditx.TargetPayment,
-			TargetID:   target.ID,
-			Metadata: map[string]string{
-				"order_id":  target.OrderID,
-				"refund_id": req.GetRefundId(),
-				"amount":    strconv.FormatInt(req.GetAmount(), 10),
-			},
-		}
-		err = h.gate.Do(ctx, ev, run)
-	} else {
-		sellerID, serr := h.svc.OrderSellerID(ctx, target.OrderID)
-		if serr != nil {
-			return nil, h.fail(ctx, serr)
-		}
-		if principal.Type != auth.TypeUser || sellerID == "" || principal.ID != sellerID {
-			return nil, status.Error(codes.PermissionDenied, "only the order's seller or staff with payment.refund can refund a payment")
-		}
-		err = run(ctx)
-	}
-	if err != nil {
-		return nil, h.fail(ctx, err)
-	}
-	return &paymentv1.RefundPaymentResponse{Transaction: toWireTransaction(tx), Success: success, Message: msg}, nil
-}
-
 func (h *Handler) GetSellerWallet(ctx context.Context, req *paymentv1.GetSellerWalletRequest) (*paymentv1.GetSellerWalletResponse, error) {
 	sellerID, err := sellerAccess(ctx, req.GetSellerId(), staffperm.WalletView)
 	if err != nil {
@@ -372,7 +309,6 @@ var refundSourceToWire = map[string]paymentv1.PaymentRefundSource{
 	store.RefundSourceSellerOrAdmin: paymentv1.PaymentRefundSource_PAYMENT_REFUND_SOURCE_SELLER_OR_ADMIN,
 	store.RefundSourceReturn:        paymentv1.PaymentRefundSource_PAYMENT_REFUND_SOURCE_RETURN,
 	store.RefundSourceOrderCancel:   paymentv1.PaymentRefundSource_PAYMENT_REFUND_SOURCE_ORDER_CANCEL,
-	store.RefundSourceLegacy:        paymentv1.PaymentRefundSource_PAYMENT_REFUND_SOURCE_LEGACY,
 }
 
 func toWireRefunds(rs []store.Refund) []*paymentv1.PaymentRefund {
@@ -390,7 +326,7 @@ func toWireRefunds(rs []store.Refund) []*paymentv1.PaymentRefund {
 			XuAmount:        r.XuAmount,
 			Reason:          r.Reason,
 			CreatedAt:       timestamppb.New(r.CreatedAt),
-			ProviderStatus:  providerStatusToWire[r.ProviderStatus],
+			ProviderStatus:  r.ProviderStatus,
 		})
 	}
 	return out

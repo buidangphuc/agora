@@ -127,11 +127,14 @@ func netConsume(t *testing.T, w *Writer, records ...consume.Record) {
 	}
 }
 
-func netCancelled(order string) *orderv1.OrderCancelled {
-	return &orderv1.OrderCancelled{
-		OrderId: order, BuyerId: "buyer-1", SellerId: "seller-1", PreviousStatus: orderv1.OrderStatus_ORDER_STATUS_PAID,
-		Currency: "VND", PaidAt: timestamppb.New(erAt.Add(-time.Hour)), CancelledAt: timestamppb.New(erAt),
-		Items: []*orderv1.OrderLineItemFact{
+const netUndoType = "platform.order.v1.UndoDecided"
+
+func netUndo(order string, kind orderv1.UndoKind, goods int64) *orderv1.UndoDecided {
+	return &orderv1.UndoDecided{
+		OrderId: order, BuyerId: "buyer-1", SellerId: "seller-1", Kind: kind, Currency: "VND",
+		OrderValue: 500000, GoodsPaid: 500000, GoodsValue: goods, GoodsUndone: goods, AllGoodsUndone: goods == 500000,
+		SalePaidAt: timestamppb.New(erAt.Add(-time.Hour)), DecidedAt: timestamppb.New(erAt),
+		OrderItems: []*orderv1.OrderLineItemFact{
 			{ListingId: "l-1", VariantId: "v-1", SellerId: "seller-1", Quantity: 2, UnitPrice: 200000},
 			{ListingId: "l-2", SellerId: "seller-1", Quantity: 1, UnitPrice: 100000},
 		},
@@ -140,14 +143,9 @@ func netCancelled(order string) *orderv1.OrderCancelled {
 
 func TestRedeliveredCorrectionAddsNothing(t *testing.T) {
 	w := erOpen(t, erSecret)
-	refunded := &orderv1.ReturnRefunded{
-		ReturnId: "r-1", OrderId: "o-2", BuyerId: "buyer-1", SellerId: "seller-1", RefundAmount: 200000, Currency: "VND",
-		PaidAt: timestamppb.New(erAt.Add(-time.Hour)), GoodsAmount: 500000, CumulativeRefundedAmount: 200000,
-		Items: netCancelled("o-2").GetItems(),
-	}
 	batch := []consume.Record{
-		netRecord(t, "evt-c", events.OrderCancelledEventType, netCancelled("o-1")),
-		netRecord(t, "evt-r", events.ReturnRefundedEventType, refunded),
+		netRecord(t, "evt-c", netUndoType, netUndo("o-1", orderv1.UndoKind_UNDO_KIND_CANCEL, 500000)),
+		netRecord(t, "evt-r", netUndoType, netUndo("o-2", orderv1.UndoKind_UNDO_KIND_RETURN, 200000)),
 	}
 	for range 2 {
 		netConsume(t, w, batch...)
@@ -165,7 +163,7 @@ func TestCorrectionForAnErasedBuyerKeepsThePseudonym(t *testing.T) {
 	erErase(t, w, "buyer-1")
 	pseudo := erPseudonym(t, w, "buyer-1")
 
-	netConsume(t, w, netRecord(t, "evt-c", events.OrderCancelledEventType, netCancelled("o-1")))
+	netConsume(t, w, netRecord(t, "evt-c", netUndoType, netUndo("o-1", orderv1.UndoKind_UNDO_KIND_CANCEL, 500000)))
 
 	if n := erScalar(t, w, `SELECT count(*) FROM order_facts WHERE buyer_id = ? AND status = 'CANCELLED'`, pseudo); n != 2 {
 		t.Errorf("correction rows with the pseudonym = %d, want 2", n)

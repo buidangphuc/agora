@@ -2,14 +2,16 @@ package store_test
 
 import (
 	"testing"
+	"time"
 
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
 	"go.opentelemetry.io/otel/sdk/metric/metricdata"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
-func TestTheOwedXuGaugeCountsOnlyOldRows(t *testing.T) {
+func TestTheGaugeCountsOldOwedXuPerKind(t *testing.T) {
 	r := newPartsRig(t)
 	reader := sdkmetric.NewManualReader()
 	registration, err := store.RegisterOwedXuMetrics(sdkmetric.NewMeterProvider(sdkmetric.WithReader(reader)).Meter("test"), r.pool)
@@ -35,30 +37,41 @@ func TestTheOwedXuGaugeCountsOnlyOldRows(t *testing.T) {
 		}
 		return got
 	}
-	want := func(when string, orders, returns int64) {
+	want := func(when string, cancels, returns, goodwills int64) {
 		t.Helper()
 		got := owed()
-		if got["order.xu_owed/order"] != orders || got["order.xu_owed/return"] != returns {
-			t.Errorf("%s: %v, want %d orders and %d returns", when, got, orders, returns)
+		if len(got) != 3 || got["order.xu_owed/cancel"] != cancels || got["order.xu_owed/return"] != returns || got["order.xu_owed/goodwill"] != goodwills {
+			t.Errorf("%s: %v, want %d cancels, %d returns and %d goodwill refunds", when, got, cancels, returns, goodwills)
 		}
 	}
-	want("nothing is owed", 0, 0)
+	want("nothing is owed", 0, 0, 0)
 
-	cancelled := r.codOrder(60000, 40000, 0)
-	if _, err := r.orders.UpdateOrderStatusFrom(t.Context(), cancelled.ID, store.OrderStatusCancelled, fromPending, ""); err != nil {
+	cancel := func() string {
+		t.Helper()
+		o := r.codOrder(60000, 40000, 0)
+		if _, err := r.orders.UpdateOrderStatusFrom(t.Context(), o.ID, store.OrderStatusCancelled, fromPending, ""); err != nil {
+			t.Fatal(err)
+		}
+		return "cancel:" + o.ID
+	}
+	old, fresh := cancel(), cancel()
+	returned := r.approved(r.codOrder(60000, 40000, 0), 50000)
+	r.refund(returned)
+	paid := r.codOrder(60000, 40000, 0)
+	mustExec(t, r.pool, `UPDATE orders SET status = 4, paid_at = now() WHERE id = $1`, paid.ID)
+	given, err := r.returns.RefundGoodwill(t.Context(), paid.ID, orderv1.UndoActor_UNDO_ACTOR_SELLER,
+		store.Goodwill{RefundID: uid("g"), Goods: 50000, Note: "late"}, time.Now())
+	if err != nil {
 		t.Fatal(err)
 	}
-	old, fresh := r.approved(r.codOrder(60000, 40000, 0), 50000), r.approved(r.codOrder(60000, 40000, 0), 50000)
-	for _, id := range []string{old, fresh} {
-		r.refund(id)
+	want("everything is new", 0, 0, 0)
+	mustExec(t, r.pool, `UPDATE order_undos SET decided_at = now() - interval '2 hours' WHERE id <> $1`, fresh)
+	mustExec(t, r.pool, `UPDATE order_undos SET decided_at = now() - interval '10 minutes' WHERE id = $1`, fresh)
+	want("one of each kind is old", 1, 1, 1)
+	for _, id := range []string{old, "return:" + returned, given.ID} {
+		if err := r.returns.ClearXuOwed(t.Context(), id); err != nil {
+			t.Fatal(err)
+		}
 	}
-	want("everything is new", 0, 0)
-	mustExec(t, r.pool, `UPDATE orders SET updated_at = now() - interval '2 hours' WHERE id = $1`, cancelled.ID)
-	mustExec(t, r.pool, `UPDATE order_undos SET decided_at = now() - interval '2 hours' WHERE return_id = $1`, old)
-	mustExec(t, r.pool, `UPDATE order_undos SET decided_at = now() - interval '10 minutes' WHERE return_id = $1`, fresh)
-	want("one of each is old", 1, 1)
-	if err := r.returns.ClearXuReturnOwed(t.Context(), old); err != nil {
-		t.Fatal(err)
-	}
-	want("the old return is settled", 1, 0)
+	want("the xu are back", 0, 0, 0)
 }

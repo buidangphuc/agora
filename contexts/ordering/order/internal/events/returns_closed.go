@@ -14,12 +14,13 @@ import (
 
 func OrderReturnsClosedEventID(orderID string) string { return "order-returns-closed:" + orderID }
 
-func BuildReturnsClosedOutboxRow(orderID, sellerID string, closedAt time.Time) (outbox.Row, error) {
+func BuildReturnsClosedOutboxRow(orderID, sellerID string, allGoodsUndone bool, closedAt time.Time) (outbox.Row, error) {
 	closedAt = closedAt.UTC()
 	payload, err := proto.Marshal(&orderv1.OrderReturnsClosed{
-		OrderId:  orderID,
-		SellerId: sellerID,
-		ClosedAt: timestamppb.New(closedAt),
+		OrderId:        orderID,
+		SellerId:       sellerID,
+		ClosedAt:       timestamppb.New(closedAt),
+		AllGoodsUndone: allGoodsUndone,
 	})
 	if err != nil {
 		return outbox.Row{}, fmt.Errorf("marshal OrderReturnsClosed: %w", err)

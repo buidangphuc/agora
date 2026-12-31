@@ -82,16 +82,19 @@ func TestPostgresReservationBindCommitRelease(t *testing.T) {
 	if err := rrepo.Bind(ctx, "a", "o-a", now); err != nil {
 		t.Fatalf("bind committed hold to same order: %v", err)
 	}
-	if ok, err := rrepo.Release(ctx, "a"); err != nil || ok {
-		t.Fatalf("release committed: ok=%v err=%v, want false", ok, err)
+	if ok, err := rrepo.Release(ctx, "a"); err != nil || !ok {
+		t.Fatalf("release committed: ok=%v err=%v, want true", ok, err)
+	}
+	if used() != 0 {
+		t.Fatalf("used after release of the committed hold = %d, want 0", used())
 	}
 
 	hold("b")
 	if ok, err := rrepo.Commit(ctx, "b", expires.Add(time.Second)); err != nil || ok {
 		t.Fatalf("commit expired unbound hold: ok=%v err=%v, want false", ok, err)
 	}
-	if used() != 1 {
-		t.Fatalf("used after refused commit = %d, want 1", used())
+	if used() != 0 {
+		t.Fatalf("used after refused commit = %d, want 0", used())
 	}
 	if n := live(expires.Add(time.Second)); n != 0 {
 		t.Fatalf("expired unbound hold live = %d, want 0", n)
@@ -120,8 +123,8 @@ func TestPostgresReservationBindCommitRelease(t *testing.T) {
 	if ok, err := rrepo.Release(ctx, "missing"); err != nil || ok {
 		t.Fatalf("release unknown: ok=%v err=%v, want false", ok, err)
 	}
-	if used() != 1 {
-		t.Fatalf("final used = %d, want 1", used())
+	if used() != 0 {
+		t.Fatalf("final used = %d, want 0", used())
 	}
 }
 

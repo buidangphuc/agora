@@ -12,7 +12,7 @@ The money part of an undo with channel SELLER_CASH SHALL start in SELLER_OWES, o
 #### Scenario: Cash refund: The seller reports and the buyer confirms
 
 - **WHEN** the seller of a decided cash return reports the cash as paid and the buyer confirms it
-- **THEN** the return reads SELLER_SAYS_PAID and then CASH_DONE, and one `ReturnSettledOutside` with the xu of the undo exists, written with the report
+- **THEN** the return reads SELLER_SAYS_PAID and then CASH_DONE, and one `UndoProgressed` for each of the two moves exists, with the cash and the xu of the undo
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/cash_claim_test.go` `TestTheSellerReportsAndTheBuyerConfirms`
 
 #### Scenario: Cash refund: A report without an answer ends after 7 days
@@ -30,7 +30,7 @@ The money part of an undo with channel SELLER_CASH SHALL start in SELLER_OWES, o
 #### Scenario: Cash refund: A second click changes nothing
 
 - **WHEN** the seller reports twice and the buyer confirms twice, each at the same time
-- **THEN** every call succeeds, and one `ReturnSettledOutside` exists
+- **THEN** every call succeeds, and one `UndoProgressed` per state exists
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/cash_claim_test.go` `TestASecondClickChangesNothing`
 
 #### Scenario: Cash refund: Nobody moves the cash of somebody else
@@ -53,7 +53,7 @@ The money part of an undo with channel SELLER_CASH SHALL start in SELLER_OWES, o
 
 ### Requirement: Open cash keeps the money of the order and the right to dispute
 
-While an undo of an order is in SELLER_OWES, SELLER_SAYS_PAID or SELLER_OWES_RULED, `order` SHALL NOT write `OrderReturnsClosed` for it. The buyer SHALL be able to dispute the return from 3 days after the approval in SELLER_OWES, and for 7 days after the report in SELLER_SAYS_PAID.
+While an undo of an order is in SELLER_OWES, SELLER_SAYS_PAID or SELLER_OWES_RULED, `order` SHALL NOT write `OrderReturnsClosed` for it while the order is COMPLETED. A CANCELLED order is released without regard to it (`order-receipt-completion`). The buyer SHALL be able to dispute the return from 3 days after the approval in SELLER_OWES, and for 7 days after the report in SELLER_SAYS_PAID.
 
 #### Scenario: Cash refund: A silent seller can be disputed and is not paid out
 

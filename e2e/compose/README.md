@@ -33,7 +33,7 @@ with the name of the variable.
 
 | Variable | Service | Default | Scenarios |
 |---|---|---|---|
-| `RETURN_WINDOW` | `order` | `360h` | the five xu scenarios (`checkout_xu`, `checkout_xu_ui`, `cod_platform_share`, `xu_refunds`, `xu_settlement`), `payout_hold`, `payout_queue` |
+| `RETURN_WINDOW` | `order` | `360h` | the five xu scenarios (`checkout_xu`, `checkout_xu_ui`, `cod_platform_share`, `xu_refunds`, `xu_settlement`), `payout_hold`, `payout_queue`, `referral_reward` (below `60s`) |
 | `REFERRAL_RELEASE_SWEEP_INTERVAL` | `referral` | `1m` | the same five |
 | `ACCOUNT_DELETION_CANCEL_WINDOW`, `ACCOUNT_ERASURE_SWEEP_INTERVAL` | `identity` | `48h`, `1h` | `seller_erasure`; `account_privacy_ui` PV16 compares the erase time with the first |
 | `RECOMMENDATIONS_TRAINED` | none | none, the scenario fails without it | `recommendations`: `true` where a trained model is served, `false` where none is, as on compose without a training run |

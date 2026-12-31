@@ -66,7 +66,7 @@ Proto contract and workspace rules for querying the audit log by target, action 
 
 ### Requirement: Audit action naming rule and catalogue are documented
 
-The `WriteAuditEventRequest` comment SHALL state the action naming rule `<entity>.<verb>`, state that every call allowed by a staff permission or by the owner's right to a catalogue RPC is audited even when that caller owns the resource, and list the catalogue: `review.hide`, `kyc.review`, `dispute.resolve`, `order.force_fail`, `order.admin_status_update`, `return.admin_status_update`, `shipment.admin_create`, `payment.admin_refund`, `voucher.platform_create`, `flash_sale.admin_create`. The wire of `WriteAuditEventRequest`, `WriteAuditEventResponse` and `AuditEvent` SHALL NOT change.
+The `WriteAuditEventRequest` comment SHALL state the action naming rule `<entity>.<verb>`, state that every call allowed by a staff permission or by the owner's right to a catalogue RPC is audited even when that caller owns the resource, and list the catalogue: `review.hide`, `kyc.review`, `dispute.resolve`, `order.force_fail`, `order.admin_status_update`, `return.admin_status_update`, `shipment.admin_create`, `order.goodwill_refund`, `voucher.platform_create`, `flash_sale.admin_create`. The wire of `WriteAuditEventRequest`, `WriteAuditEventResponse` and `AuditEvent` SHALL NOT change.
 
 #### Scenario: Naming rule and catalogue are present
 - **WHEN** a reader opens the `WriteAuditEventRequest` comment

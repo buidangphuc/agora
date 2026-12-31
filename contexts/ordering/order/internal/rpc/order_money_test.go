@@ -7,11 +7,13 @@ import (
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
 type moneyBooks struct {
@@ -94,5 +96,32 @@ func TestABadPeriodIsRefused(t *testing.T) {
 	}
 	if got := books.after[1]; got.ID != "last" || !got.UpdatedAt.Equal(at) {
 		t.Errorf("the second page starts after %+v, want the last order of the first", got)
+	}
+}
+
+func TestOrderMoneyCarriesTheUndos(t *testing.T) {
+	at := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+	books := &moneyBooks{pages: [][]store.OrderMoney{{{OrderID: "o1", ReturnsClosedAt: &at, Undos: []store.UndoMoney{{
+		ID: "rpc:1", Seq: 2, Kind: orderv1.UndoKind_UNDO_KIND_GOODWILL, Channel: orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER,
+		BorneBy: orderv1.UndoBearer_UNDO_BEARER_AGORA, Before: 1, Goods: 2, Shipping: 3, Money: 4, Xu: 5, Voucher: 6, VoucherGoods: 7,
+		AllGoodsUndone: true, BookingState: paymentv1.UndoBookingState_UNDO_BOOKING_STATE_REFUSED, AnswerVersion: 8,
+		MoneyState: orderv1.UndoMoneyState_UNDO_MONEY_STATE_TO_SEND, DecidedAt: at,
+	}}}}}}
+	res, err := moneyHandler(t, books).ListOrderMoney(serviceCtx("order.internal.read"), period(at, at.Add(time.Hour)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := &orderv1.OrderMoney{
+		OrderId: "o1", ReturnsClosedAt: timestamppb.New(at),
+		Undos: []*orderv1.UndoMoney{{
+			UndoId: "rpc:1", Seq: 2, Kind: orderv1.UndoKind_UNDO_KIND_GOODWILL, Channel: orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER,
+			BorneBy: orderv1.UndoBearer_UNDO_BEARER_AGORA, BeforeValue: 1, GoodsValue: 2, ShippingValue: 3, Money: 4, Xu: 5,
+			PlatformVoucher: 6, PlatformVoucherGoods: 7, AllGoodsUndone: true,
+			BookingState: paymentv1.UndoBookingState_UNDO_BOOKING_STATE_REFUSED, AnswerVersion: 8,
+			MoneyState: orderv1.UndoMoneyState_UNDO_MONEY_STATE_TO_SEND, DecidedAt: timestamppb.New(at),
+		}},
+	}
+	if !proto.Equal(res.GetOrders()[0], want) {
+		t.Fatalf("order = %v, want %v", res.GetOrders()[0], want)
 	}
 }

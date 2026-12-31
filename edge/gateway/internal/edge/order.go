@@ -346,6 +346,38 @@ func (f *OrderForwarder) CloseCashClaim(
 	return connect.NewResponse(out), nil
 }
 
+func (f *OrderForwarder) CreateGoodwillRefund(
+	ctx context.Context,
+	req *connect.Request[orderv1.CreateGoodwillRefundRequest],
+) (*connect.Response[orderv1.CreateGoodwillRefundResponse], error) {
+	var out *orderv1.CreateGoodwillRefundResponse
+	err := f.edge.callWrite(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.CreateGoodwillRefund(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
+
+func (f *OrderForwarder) RetryUndoBooking(
+	ctx context.Context,
+	req *connect.Request[orderv1.RetryUndoBookingRequest],
+) (*connect.Response[orderv1.RetryUndoBookingResponse], error) {
+	var out *orderv1.RetryUndoBookingResponse
+	err := f.edge.callWrite(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.RetryUndoBooking(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
+
 // ── Shipments & Fulfillment Tracking ──
 
 func (f *OrderForwarder) CreateShipment(

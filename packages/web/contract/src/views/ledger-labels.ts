@@ -21,6 +21,7 @@ const TYPE_LABELS: Record<WalletTransactionType, string> = {
     "Agora trả phần xu và mã giảm giá sàn",
   [WalletTransactionType.COD_SHARE_REVERSAL]:
     "Thu hồi phần xu và mã giảm giá sàn của đơn COD",
+  [WalletTransactionType.COMPENSATION]: "Agora bù khoản hoàn",
 };
 
 const STATUS_LABELS: Record<WalletEntryStatus, string> = {

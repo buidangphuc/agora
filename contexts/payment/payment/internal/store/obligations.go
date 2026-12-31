@@ -24,8 +24,8 @@ func (r *PostgresLedgerRepository) PayoutObligations(ctx context.Context, userID
 		return PayoutObligations{}, err
 	}
 	out := PayoutObligations{Available: w.Withdrawable, Held: w.HeldOfBalance(), Debt: walletDebt(w.Balance)}
-	const q = `SELECT COUNT(*) FROM payout_requests WHERE seller_id = $1 AND status IN (1, 2)`
-	if err := r.pool.QueryRow(ctx, q, userID).Scan(&out.Pending); err != nil {
+	const q = `SELECT COUNT(*) FROM payout_requests WHERE seller_id = $1 AND status = ANY($2)`
+	if err := r.pool.QueryRow(ctx, q, userID, openPayouts).Scan(&out.Pending); err != nil {
 		return PayoutObligations{}, fmt.Errorf("count pending payouts: %w", err)
 	}
 	return out, nil

@@ -172,7 +172,7 @@ def quiet(w: OicWorld, check, seconds: float = QUIET_S) -> None:
 def new_refund_id(label: str = "") -> str:
     """A refund id that is unique across scenarios and runs (refund ids are global keys).
 
-    1-64 characters of [A-Za-z0-9._:-], as RefundPayment requires.
+    1-64 characters of [A-Za-z0-9._:-], as CreateGoodwillRefund requires.
     """
     return f"e2e-{uuid.uuid4().hex[:20]}" + (f"-{label}" if label else "")
 
@@ -180,22 +180,31 @@ def new_refund_id(label: str = "") -> str:
 def refund(
     w: OicWorld,
     actor: Actor,
-    tx_id: str,
-    amount: int,
-    reason: str = "e2e",
+    order_id: str,
+    goods: int,
+    note: str = "e2e",
     refund_id: str | None = None,
+    shipping: int = 0,
+    borne_by: str | None = None,
 ) -> httpx.Response:
-    """RefundPayment through the gateway; `refund_id` is required by the API, so a fresh one is
-    generated when the caller gives none. The id used is left in `w.data["last_refund_id"]`."""
+    """CreateGoodwillRefund through the gateway; `refund_id` is required by the API, so a fresh one
+    is generated when the caller gives none. The id used is left in `w.data["last_refund_id"]`."""
     rid = refund_id or new_refund_id()
     w.data["last_refund_id"] = rid
     w.data.setdefault("refund_ids", []).append(rid)
     return post(
         w,
         actor,
-        PAYMENT,
-        "RefundPayment",
-        {"paymentId": tx_id, "amount": amount, "reason": reason, "refundId": rid},
+        o.ORDER,
+        "CreateGoodwillRefund",
+        {
+            "orderId": order_id,
+            "refundId": rid,
+            "goodsAmount": goods,
+            "shippingAmount": shipping,
+            "note": note,
+            **({"borneBy": borne_by} if borne_by else {}),
+        },
     )
 
 
@@ -230,9 +239,9 @@ def wait_released(w: OicWorld, seller: Actor, held_before: int, timeout: float) 
     while got >= held_before and time.monotonic() < deadline:
         time.sleep(1)
         got = held(w, seller)
-    assert got < held_before, (
-        f"held is {got} after {timeout:.0f}s, was {held_before}: {ledger(w, seller)}"
-    )
+    assert (
+        got < held_before
+    ), f"held is {got} after {timeout:.0f}s, was {held_before}: {ledger(w, seller)}"
 
 
 def credit_and_release(w: OicWorld, seller: Actor, b: Actor, listing: str, price: int) -> str:

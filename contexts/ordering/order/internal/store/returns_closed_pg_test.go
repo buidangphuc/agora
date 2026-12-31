@@ -8,10 +8,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"google.golang.org/protobuf/proto"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/events"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
+	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
@@ -174,7 +178,7 @@ func TestTheSweepUsesItsIndex(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	rows, err := pool.Query(t.Context(), "EXPLAIN "+store.ClosableOrdersSQL, now, now.Add(-store.ReturnClaimWindow), 100, []string{"seller_owes"})
+	rows, err := pool.Query(t.Context(), "EXPLAIN "+store.ClosableOrdersSQL, now, now.Add(-store.ReturnClaimWindow), 100, []string{"seller_owes"}, "booked")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -188,6 +192,91 @@ func TestTheSweepUsesItsIndex(t *testing.T) {
 		plan = append(plan, line)
 	}
 	if !strings.Contains(strings.Join(plan, "\n"), "orders_returns_unclosed_idx") {
+		t.Fatalf("plan does not use the index:\n%s", strings.Join(plan, "\n"))
+	}
+}
+
+func TestTheClosingSaysWhetherAllGoodsWereUndone(t *testing.T) {
+	pool := pgPool(t)
+	ob := newOutbox(t, pool)
+	orders := store.NewPostgresOrderRepository(pool, ob)
+	returns := store.NewPostgresReturnRepository(pool, ob, store.WithReturnsClosedOutbox(events.BuildReturnsClosedOutboxRow))
+	now := time.Now()
+	plain := completedOrder(t, pool, orders, now.Add(time.Hour))
+	partial := completedOrder(t, pool, orders, now.Add(time.Hour))
+	all := completedOrder(t, pool, orders, now.Add(time.Hour))
+	vouchers := completedOrder(t, pool, orders, now.Add(time.Hour))
+	mustExec(t, pool, `UPDATE orders SET total_amount = 0, discount_amount = 3000, platform_discount_amount = 3000 WHERE id = $1`, vouchers)
+
+	decide := func(orderID string, amount int64) {
+		ret, err := returns.CreateReturnCapped(t.Context(), store.OrderReturn{
+			OrderID: orderID, BuyerID: "buyer_p", SellerID: "s1", Reason: "r", RefundAmount: amount,
+		}, now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := returns.TransitionReturn(t.Context(), ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := returns.RefundReturn(t.Context(), ret.ID, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
+			t.Fatal(err)
+		}
+	}
+	decide(partial, 1000)
+	decide(all, 1000)
+	if _, err := returns.RefundGoodwill(t.Context(), all, orderv1.UndoActor_UNDO_ACTOR_STAFF,
+		store.Goodwill{RefundID: uid("g"), Goods: 2000, Note: "n"}, now); err != nil {
+		t.Fatal(err)
+	}
+	mustExec(t, pool, `UPDATE order_undos SET booking_state = 'booked'`)
+	if err := closeAll(t.Context(), returns, now.Add(2*time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+
+	for id, want := range map[string]bool{plain: false, partial: false, all: true, vouchers: false} {
+		var raw []byte
+		if err := pool.QueryRow(t.Context(), `SELECT payload FROM order_outbox_events WHERE event_id = $1`, events.OrderReturnsClosedEventID(id)).Scan(&raw); err != nil {
+			t.Fatal(err)
+		}
+		var env eventsv1.EventEnvelope
+		var ev orderv1.OrderReturnsClosed
+		if err := proto.Unmarshal(raw, &env); err != nil {
+			t.Fatal(err)
+		}
+		if err := proto.Unmarshal(env.GetPayload(), &ev); err != nil {
+			t.Fatal(err)
+		}
+		if ev.GetAllGoodsUndone() != want {
+			t.Errorf("order %s: all_goods_undone = %v, want %v", id, ev.GetAllGoodsUndone(), want)
+		}
+	}
+}
+
+func TestTheSweepOfCancelledOrdersUsesItsIndex(t *testing.T) {
+	db := testkit.MigratedDB(t)
+	pool := openPool(t, db.App)
+	orders := store.NewPostgresOrderRepository(pool, newOutbox(t, pool))
+	id := completedOrder(t, pool, orders, time.Now())
+	mustExec(t, pool, `UPDATE orders SET status = 5 WHERE id = $1`, id)
+	cols := writableColumns(t, pool, "orders")
+	if _, err := pool.Exec(t.Context(), `INSERT INTO orders (`+cols+`) SELECT `+cols+` FROM (
+		SELECT (jsonb_populate_record(o, jsonb_build_object('id', 'released-' || g, 'returns_closed_at', now()))).*
+		FROM orders o, generate_series(1, 10000) g WHERE o.id = $1) copy`, id); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := openPool(t, db.Owner).Exec(t.Context(), `ANALYZE orders`); err != nil {
+		t.Fatal(err)
+	}
+
+	rows, err := pool.Query(t.Context(), "EXPLAIN "+store.ClosableCancelledSQL, "booked", 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(strings.Join(plan, "\n"), "orders_cancelled_unreleased_idx") {
 		t.Fatalf("plan does not use the index:\n%s", strings.Join(plan, "\n"))
 	}
 }

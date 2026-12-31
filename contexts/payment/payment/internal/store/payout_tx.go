@@ -2,14 +2,14 @@ package store
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/books"
 )
 
 var (
@@ -17,20 +17,9 @@ var (
 	ErrInvalidPayoutOutcome = errors.New("payout outcome must be completed or rejected")
 	ErrPayoutKeyRequired    = errors.New("payout idempotency key is required")
 	ErrPayoutKeyConflict    = errors.New("payout idempotency key was already used with a different amount")
-	ErrPayoutEntryMissing   = errors.New("payout has no pending ledger entry")
+	ErrPayoutEntryMissing   = errors.New("payout has no ledger batch")
 	ErrSellerBalanceShort   = errors.New("seller balance does not cover the payout")
 )
-
-const payoutRejectReferencePrefix = "payout-reject:"
-
-func PayoutDebitReference(sellerID, key string) string {
-	sum := sha256.Sum256([]byte(sellerID + "|" + key))
-	return "payout:" + hex.EncodeToString(sum[:])
-}
-
-func PayoutReversalReference(payoutID string) string {
-	return payoutRejectReferencePrefix + payoutID
-}
 
 func (r *PostgresWalletRepository) RequestPayoutTx(ctx context.Context, p PayoutRequest) (PayoutRequest, error) {
 	if p.Amount <= 0 {
@@ -68,26 +57,17 @@ func (r *PostgresWalletRepository) RequestPayoutTx(ctx context.Context, p Payout
 	if err := CheckWithdrawable(funds, p.Amount); err != nil {
 		return PayoutRequest{}, err
 	}
-	entry := NormalizeEntry(LedgerEntry{
-		SellerID:    p.SellerID,
-		Type:        LedgerTypePayout,
-		Amount:      -p.Amount,
-		Status:      LedgerStatusPending,
-		ReferenceID: PayoutDebitReference(p.SellerID, p.IdempotencyKey),
-	})
-	if err := insertLedger(ctx, tx, entry); err != nil {
-		return PayoutRequest{}, fmt.Errorf("insert ledger entry: %w", err)
-	}
 	if p.ID == "" {
 		p.ID = uuid.NewString()
 	}
 	p.Status = PayoutStatusPending
-	p.LedgerEntryID = entry.ID
-	p.CreatedAt = entry.CreatedAt
-	const ins = `INSERT INTO payout_requests (id, seller_id, amount, bank_code, account_number, account_name, status, ledger_entry_id, created_at, idempotency_key)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`
-	if _, err := tx.Exec(ctx, ins, p.ID, p.SellerID, p.Amount, p.BankCode, p.AccountNumber, p.AccountName, int32(p.Status), p.LedgerEntryID, p.CreatedAt, p.IdempotencyKey); err != nil {
+	const ins = `INSERT INTO payout_requests (id, seller_id, amount, bank_code, account_number, account_name, status, created_at, idempotency_key)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, clock_timestamp(), $8) RETURNING created_at`
+	if err := tx.QueryRow(ctx, ins, p.ID, p.SellerID, p.Amount, p.BankCode, p.AccountNumber, p.AccountName, int32(p.Status), p.IdempotencyKey).Scan(&p.CreatedAt); err != nil {
 		return PayoutRequest{}, fmt.Errorf("insert payout request: %w", err)
+	}
+	if _, err := books.Write(ctx, tx, books.PayoutBatch(p.ID, p.SellerID, p.Amount)); err != nil {
+		return PayoutRequest{}, err
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return PayoutRequest{}, fmt.Errorf("commit payout: %w", err)
@@ -108,13 +88,7 @@ func payoutByKey(ctx context.Context, q DBTX, sellerID, key string) (PayoutReque
 }
 
 func (r *PostgresWalletRepository) ResolvePayoutTx(ctx context.Context, id string, outcome PayoutStatus, reason string, resolver string, releaseBanned bool) (PayoutResolution, error) {
-	entryStatus := ""
-	switch outcome {
-	case PayoutStatusCompleted:
-		entryStatus = LedgerStatusCompleted
-	case PayoutStatusRejected:
-		entryStatus = LedgerStatusRejected
-	default:
+	if outcome != PayoutStatusCompleted && outcome != PayoutStatusRejected {
 		return PayoutResolution{}, ErrInvalidPayoutOutcome
 	}
 	tx, err := r.pool.Begin(ctx)
@@ -156,23 +130,9 @@ func (r *PostgresWalletRepository) ResolvePayoutTx(ctx context.Context, id strin
 			return PayoutResolution{}, err
 		}
 	}
-	tag, err := tx.Exec(ctx, `UPDATE wallet_ledger SET status = $1 WHERE id = $2 AND type = 'PAYOUT' AND status = 'PENDING'`, entryStatus, cur.LedgerEntryID)
-	if err != nil {
-		return PayoutResolution{}, fmt.Errorf("move payout ledger entry: %w", err)
-	}
-	if outcome == PayoutStatusRejected && tag.RowsAffected() != 1 {
-		return PayoutResolution{}, ErrPayoutEntryMissing
-	}
 	if outcome == PayoutStatusRejected {
-		reversal := NormalizeEntry(LedgerEntry{
-			SellerID:    cur.SellerID,
-			Type:        LedgerTypePayout,
-			Amount:      cur.Amount,
-			Status:      LedgerStatusRejected,
-			ReferenceID: PayoutReversalReference(cur.ID),
-		})
-		if err := insertLedger(ctx, tx, reversal); err != nil {
-			return PayoutResolution{}, fmt.Errorf("insert payout reversal: %w", err)
+		if err := returnPayout(ctx, tx, cur); err != nil {
+			return PayoutResolution{}, err
 		}
 	}
 	const upd = `UPDATE payout_requests SET status = $1, resolution_reason = NULLIF($2, ''), resolved_by = NULLIF($3, ''), resolved_at = NOW() WHERE id = $4 RETURNING ` + payoutColumns
@@ -184,6 +144,19 @@ func (r *PostgresWalletRepository) ResolvePayoutTx(ctx context.Context, id strin
 		return PayoutResolution{}, fmt.Errorf("commit resolve: %w", err)
 	}
 	return PayoutResolution{PayoutRequest: out}, nil
+}
+
+func returnPayout(ctx context.Context, tx pgx.Tx, p PayoutRequest) error {
+	var requested bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM ledger_batches WHERE batch_id = $1)`,
+		books.PayoutBatch(p.ID, p.SellerID, p.Amount).ID).Scan(&requested); err != nil {
+		return fmt.Errorf("find payout batch: %w", err)
+	}
+	if !requested {
+		return ErrPayoutEntryMissing
+	}
+	_, err := books.Write(ctx, tx, books.PayoutBackBatch(p.ID, p.SellerID, p.Amount))
+	return err
 }
 
 func checkPayoutCovered(ctx context.Context, q DBTX, p PayoutRef) error {

@@ -3,17 +3,13 @@ package settlement_test
 import (
 	"testing"
 
-	"github.com/buidangphuc/agora/contexts/payment/payment/internal/settlement"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
 func unavailableRecord(t *testing.T, orderID string, from orderv1.OrderStatus) rec {
 	t.Helper()
-	return rec{Key: orderID + "-cancel", Value: envelope(t, settlement.OrderCancelledEventType, "cancel-"+orderID, &orderv1.OrderCancelled{
-		OrderId: orderID, BuyerId: "buyer", SellerId: "s1", PreviousStatus: from, TotalAmount: 500000, Currency: "VND",
-		ReasonCode: orderv1.CancelReason_CANCEL_REASON_SELLER_UNAVAILABLE,
-	})}
+	return cancelledRecord(t, orderID, from, 500000)
 }
 
 func TestSellerUnavailableRefundsAPaidOrderOnce(t *testing.T) {

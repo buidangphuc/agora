@@ -1,61 +1,96 @@
 package store_test
 
 import (
-	"context"
+	"errors"
+	"sync"
 	"testing"
 
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/books"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 )
 
-const insertLedgerSQL = `INSERT INTO wallet_ledger (id, seller_id, type, amount, status, reference_id)
-	VALUES ($1, $2, $3, $4, $5, $6)`
-
-func tryInsert(pool *pgxpool.Pool, id, typ string, amount int64, status string, ref any) error {
-	_, err := pool.Exec(context.Background(), insertLedgerSQL, id, "seller-fee", typ, amount, status, ref)
-	return err
-}
-
-// seller-fee-charge req5: The store refuses a positive fee row; refuses a fee row without a
-// reference; refuses a second fee row for one reference.
+// seller-fee-charge req5: a fee is one balanced batch per reference.
 func TestSubscriptionFeeConstraints(t *testing.T) {
 	pool := migratedPool(t)
+	ctx := t.Context()
+	repo := store.NewPostgresLedgerRepository(pool)
+	if err := storetest.Released(ctx, pool, "o-fee", "seller-fee", 1000); err != nil {
+		t.Fatal(err)
+	}
+	batchesOfFees := func() int {
+		return scalar[int](t, pool, `SELECT count(*) FROM ledger_batches WHERE kind = $1`, string(books.KindFee))
+	}
 
-	t.Run("accepts a negative referenced fee row", func(t *testing.T) {
-		if err := tryInsert(pool, "fee-ok", "SUBSCRIPTION_FEE", -500, "COMPLETED", "sub-ok"); err != nil {
-			t.Fatalf("valid fee row refused: %v", err)
+	t.Run("accepts a referenced fee", func(t *testing.T) {
+		id, created, err := repo.ChargeFee(ctx, "seller-fee", 500, "sub-ok")
+		if err != nil || !created || id != "fee:subscription:sub-ok" {
+			t.Fatalf("fee = %q %v %v", id, created, err)
+		}
+		if got := ledgerBalance(t, pool, "seller-fee"); got != 500 {
+			t.Fatalf("balance %d, want 500", got)
 		}
 	})
 
-	t.Run("refuses a positive fee row", func(t *testing.T) {
-		if err := tryInsert(pool, "fee-pos", "SUBSCRIPTION_FEE", 500, "COMPLETED", "sub-pos"); err == nil {
-			t.Fatal("positive fee row accepted")
+	t.Run("a replay books nothing", func(t *testing.T) {
+		id, created, err := repo.ChargeFee(ctx, "seller-fee", 500, "sub-ok")
+		if err != nil || created || id != "fee:subscription:sub-ok" {
+			t.Fatalf("replay = %q %v %v", id, created, err)
 		}
 	})
 
-	t.Run("refuses a zero fee row", func(t *testing.T) {
-		if err := tryInsert(pool, "fee-zero", "SUBSCRIPTION_FEE", 0, "COMPLETED", "sub-zero"); err == nil {
-			t.Fatal("zero fee row accepted")
+	t.Run("refuses another amount or seller for one reference", func(t *testing.T) {
+		if _, _, err := repo.ChargeFee(ctx, "seller-fee", 400, "sub-ok"); !errors.Is(err, store.ErrFeeReferenceConflict) {
+			t.Fatalf("other amount: %v", err)
+		}
+		if _, _, err := repo.ChargeFee(ctx, "other", 500, "sub-ok"); !errors.Is(err, store.ErrFeeReferenceConflict) {
+			t.Fatalf("other seller: %v", err)
 		}
 	})
 
-	t.Run("refuses a fee row without a reference", func(t *testing.T) {
-		if err := tryInsert(pool, "fee-noref", "SUBSCRIPTION_FEE", -500, "COMPLETED", nil); err == nil {
-			t.Fatal("fee row without reference accepted")
+	t.Run("refuses a fee that is not positive or has no reference", func(t *testing.T) {
+		for _, amount := range []int64{0, -500} {
+			if _, _, err := repo.ChargeFee(ctx, "seller-fee", amount, "sub-neg"); !errors.Is(err, store.ErrInvalidAmount) {
+				t.Fatalf("amount %d: %v", amount, err)
+			}
+		}
+		if _, _, err := repo.ChargeFee(ctx, "seller-fee", 1, ""); !errors.Is(err, store.ErrReferenceRequired) {
+			t.Fatalf("no reference: %v", err)
+		}
+		if n := batchesOfFees(); n != 1 {
+			t.Fatalf("fee batches = %d, want 1", n)
 		}
 	})
 
-	t.Run("refuses a second fee row for one reference", func(t *testing.T) {
-		if err := tryInsert(pool, "fee-dup", "SUBSCRIPTION_FEE", -500, "COMPLETED", "sub-ok"); err == nil {
-			t.Fatal("second fee row for the same reference accepted")
+	t.Run("concurrent charges of one reference book once and the balance holds", func(t *testing.T) {
+		var wg sync.WaitGroup
+		created := make([]bool, 8)
+		errs := make([]error, 8)
+		for i := range created {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				_, created[i], errs[i] = repo.ChargeFee(ctx, "seller-fee", 500, "sub-race")
+			}()
 		}
-		if n := scalar[int](t, pool, `SELECT count(*) FROM wallet_ledger WHERE type='SUBSCRIPTION_FEE' AND reference_id='sub-ok'`); n != 1 {
-			t.Fatalf("fee rows for reference = %d, want 1", n)
+		wg.Wait()
+		n := 0
+		for i := range created {
+			if errs[i] != nil {
+				t.Fatalf("call %d: %v", i, errs[i])
+			}
+			if created[i] {
+				n++
+			}
 		}
-	})
-
-	t.Run("ad spend stays refused", func(t *testing.T) {
-		if err := tryInsert(pool, "ad-1", "AD_SPEND", -100, "COMPLETED", "ad-ref"); err == nil {
-			t.Fatal("AD_SPEND row accepted")
+		if n != 1 {
+			t.Fatalf("created %d times, want 1", n)
+		}
+		if _, _, err := repo.ChargeFee(ctx, "seller-fee", 1, "sub-over"); !errors.Is(err, store.ErrInsufficientBalance) {
+			t.Fatalf("above the balance: %v", err)
+		}
+		if got := ledgerBalance(t, pool, "seller-fee"); got != 0 {
+			t.Fatalf("balance %d, want 0", got)
 		}
 	})
 }

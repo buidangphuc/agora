@@ -12,6 +12,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store/fake"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
 type mockOrderServiceRepo struct {
@@ -498,8 +499,18 @@ func (m *mockOrderServiceRepo) ListFlashReleaseOwed(context.Context, time.Time, 
 
 func (m *mockOrderServiceRepo) ClearFlashReleaseOwed(context.Context, string) error { return nil }
 
-func (*mockOrderServiceRepo) ListXuReleaseOwed(context.Context, time.Time, store.OwedReleaseCursor, int) ([]store.Order, error) {
-	return nil, nil
+func (*mockOrderServiceRepo) ApplyUndoAnswer(context.Context, store.UndoAnswer, time.Time) (bool, error) {
+	return false, nil
 }
 
-func (*mockOrderServiceRepo) ClearXuReleaseOwed(context.Context, string) error { return nil }
+func (*mockOrderServiceRepo) AskUndosAgain(context.Context, time.Time, int) (int, error) {
+	return 0, nil
+}
+
+func (*mockOrderServiceRepo) GetUndoState(context.Context, string) (store.UndoState, error) {
+	return store.UndoState{}, store.ErrUndoNotFound
+}
+
+func (*mockOrderServiceRepo) RetryUndo(context.Context, string, time.Time) (paymentv1.UndoBookingState, error) {
+	return 0, store.ErrUndoNotFound
+}

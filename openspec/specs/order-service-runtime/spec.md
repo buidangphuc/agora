@@ -308,7 +308,7 @@ Every first transition to PAID, every won claim to CANCELLED, every placement, p
 
 ### Requirement: The payment consumer runs on the SDK consume loop
 
-The `payment.events` consumer SHALL run on `consume.Consumer` with `kafkax.NewConsumerClient`, group `ORDER_PAYMENT_CONSUMER_GROUP` and DLQ topic `PAYMENT_EVENTS_DLQ_TOPIC`. A `PaymentSettled` event SHALL move the order to PAID once; a redelivered event id SHALL be a no-op through `consume.Dedupe` over `processed_events`, recorded after the effect. The consumer SHALL be built with `RetryBudget` 25 seconds and `MaxPollRecords` 1 and no `MaxAttempts`. A transient error SHALL be retried until the budget of 25 seconds, counted from the first failure of the record, is spent and then parked on the DLQ with the original key. An error wrapping `ErrPermanent` SHALL be parked at once. Log records about a consumed record SHALL carry `key_fp` and SHALL NOT carry the raw key.
+The `payment.events` consumer SHALL run on `consume.Consumer` with `kafkax.NewConsumerClient`, group `ORDER_PAYMENT_CONSUMER_GROUP` and DLQ topic `PAYMENT_EVENTS_DLQ_TOPIC`. A `PaymentSettled` event SHALL move the order to PAID once; a redelivered event id SHALL be a no-op through `consume.Dedupe` over `processed_events`, recorded after the effect. An `UndoMoneyChanged` event SHALL be applied to its undo (`undo-follow-up`); its version is the mark, so it SHALL NOT be recorded in `processed_events`. Every other type SHALL be acknowledged. The consumer SHALL be built with `RetryBudget` 25 seconds and `MaxPollRecords` 1 and no `MaxAttempts`. A transient error SHALL be retried until the budget of 25 seconds, counted from the first failure of the record, is spent and then parked on the DLQ with the original key. An error wrapping `ErrPermanent` SHALL be parked at once. Log records about a consumed record SHALL carry `key_fp` and SHALL NOT carry the raw key.
 
 #### Scenario: A settled payment moves the order to PAID once
 - **WHEN** the same `PaymentSettled` event is delivered twice for a PENDING order
@@ -355,7 +355,7 @@ The `engagement.events` dispute consumer SHALL run on `consume.Consumer` with `M
 - **VERIFIED BY**: `order` `internal/events` `TestDisputeRunRetriesTransientWithoutDLQ`
 
 #### Scenario: A return that no longer fits the order is parked at once
-- **WHEN** a BUYER_FAVOUR event names a REJECTED return whose refund would exceed the order remainder
+- **WHEN** a BUYER_FAVOUR event names a REJECTED return of an order that has nothing left to give back
 - **THEN** the handler runs once, the return stays REJECTED, and the DLQ receives the record
 - **VERIFIED BY**: `order` `internal/events` `TestDisputeRefundNoRemainderDeadLettered`
 
@@ -366,7 +366,7 @@ The `engagement.events` dispute consumer SHALL run on `consume.Consumer` with `M
 
 #### Scenario: A redelivered dispute event refunds once
 - **WHEN** the same BUYER_FAVOUR event id is delivered twice for an APPROVED return of a paid order
-- **THEN** the return reads REFUND_DECIDED, exactly one `ReturnRefunded` outbox row exists and one `processed_events` row exists for consumer `order.dispute`
+- **THEN** the return reads REFUND_DECIDED, exactly one `UndoDecided` outbox row exists and one `processed_events` row exists for consumer `order.dispute`
 - **VERIFIED BY**: `order` `internal/events` `TestDisputeRedeliveryRefundsOnce`
 
 #### Scenario: The dispute audit event names the resolving admin

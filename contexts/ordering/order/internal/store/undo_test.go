@@ -6,13 +6,13 @@ import (
 	"slices"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 )
 
@@ -22,36 +22,31 @@ type undoRig struct {
 	orders  *store.PostgresOrderRepository
 	returns *store.PostgresReturnRepository
 
-	mu      sync.Mutex
-	decided []store.DecidedUndo
-	fail    bool
+	mu       sync.Mutex
+	decided  []store.DecidedUndo
+	fail     bool
+	emptyRow bool
 }
 
 func newUndoRig(t *testing.T) *undoRig {
 	t.Helper()
 	r := &undoRig{t: t, pool: pgPool(t)}
-	build := func(d store.DecidedUndo) (outbox.Row, error) {
+	build := func(d store.DecidedUndo) (outbox.Row, []byte, error) {
 		r.mu.Lock()
 		defer r.mu.Unlock()
 		if r.fail {
-			return outbox.Row{}, errors.New("boom")
+			return outbox.Row{}, nil, errors.New("boom")
 		}
 		r.decided = append(r.decided, d)
-		return undoRow("UndoDecided", d.Undo.ID, d.Order.ID), nil
+		if r.emptyRow {
+			return outbox.Row{}, []byte("x"), nil
+		}
+		return undoRow("UndoDecided", d.Undo.ID, d.Order.ID), []byte("x"), nil
 	}
 	ob := newOutbox(t, r.pool)
 	r.orders = store.NewPostgresOrderRepository(r.pool, ob, store.WithUndoOutbox(build),
-		store.WithCancelledOutbox(func(o store.Order) (outbox.Row, error) { return undoRow("OrderCancelled", o.ID, o.ID), nil }),
-		store.WithDirectRefundOutbox(func(f store.RecordedRefund) (outbox.Row, error) {
-			return undoRow("OrderRefundRecorded", f.Refund.RefundKey, f.Order.ID), nil
-		}))
-	r.returns = store.NewPostgresReturnRepository(r.pool, ob, store.WithReturnUndoOutbox(build),
-		store.WithReturnOutbox(func(f store.ReturnRefund) (outbox.Row, error) {
-			return undoRow("ReturnRefunded", f.Return.ID, f.Return.OrderID), nil
-		}),
-		store.WithCodShareReversedOutbox(func(ret store.OrderReturn, _ string) (outbox.Row, error) {
-			return undoRow("CodPlatformShareReversed", ret.ID, ret.OrderID), nil
-		}))
+		store.WithCancelledOutbox(func(o store.Order) (outbox.Row, error) { return undoRow("OrderCancelled", o.ID, o.ID), nil }))
+	r.returns = store.NewPostgresReturnRepository(r.pool, ob, store.WithReturnUndoOutbox(build))
 	return r
 }
 
@@ -96,7 +91,7 @@ func (r *undoRig) approved(o store.Order, amount int64) store.OrderReturn {
 	if err != nil {
 		r.t.Fatal(err)
 	}
-	if ret, err = r.returns.TransitionReturn(r.t.Context(), ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved); err != nil {
+	if ret, err = r.returns.TransitionReturn(r.t.Context(), ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
 		r.t.Fatal(err)
 	}
 	return ret
@@ -138,13 +133,6 @@ func (r *undoRig) undone(orderID string) int64 {
 		r.t.Fatal(err)
 	}
 	return o.UndoneGoods + o.UndoneShipping
-}
-
-func (r *undoRig) refundDirectly(orderID, key string, amount int64) {
-	r.t.Helper()
-	if _, err := r.orders.RecordDirectRefund(r.t.Context(), store.DirectRefund{OrderID: orderID, RefundKey: key, Amount: amount, RefundedAt: time.Now()}); err != nil {
-		r.t.Fatal(err)
-	}
 }
 
 func TestAPaidCancelWritesOneUndoBeforeTheOlderEvent(t *testing.T) {
@@ -202,7 +190,7 @@ func TestAReturnByAmountTakesGoodsFirst(t *testing.T) {
 		second.Goods != 314604 || second.Shipping != 32000 || !second.AllGoodsUndone || second.Seq != 2 {
 		t.Fatalf("undos = %+v and %+v", first, second)
 	}
-	r.wantEvents(o.ID, "UndoDecided", "ReturnRefunded", "UndoDecided", "ReturnRefunded")
+	r.wantEvents(o.ID, "UndoDecided", "UndoDecided")
 }
 
 func TestACashReturnIsTheSameProcess(t *testing.T) {
@@ -213,7 +201,7 @@ func TestACashReturnIsTheSameProcess(t *testing.T) {
 		u.Goods != 82396 || u.Xu != 7106 || u.Voucher != 10377 {
 		t.Fatalf("undo = %+v", u)
 	}
-	r.wantEvents(o.ID, "UndoDecided", "CodPlatformShareReversed")
+	r.wantEvents(o.ID, "UndoDecided")
 }
 
 func TestAFailedUndoRollsTheDecisionBack(t *testing.T) {
@@ -272,36 +260,49 @@ func TestDecisionsAtOnceWriteOneUndo(t *testing.T) {
 	}
 }
 
-func TestADirectRefundCountsAsUndone(t *testing.T) {
+func (r *undoRig) rejected(o store.Order, amount int64) store.OrderReturn {
+	r.t.Helper()
+	ret, err := requestOnShipped(r.t.Context(), r.pool, r.returns, store.OrderReturn{
+		OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID, Reason: "broken", RefundAmount: amount,
+	}, 0)
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	if ret, err = r.returns.TransitionReturn(r.t.Context(), ret.ID, store.ReturnStatusPending, store.ReturnStatusRejected, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
+		r.t.Fatal(err)
+	}
+	return ret
+}
+
+func (r *undoRig) rule(id string) store.Undo {
+	r.t.Helper()
+	ret, _, err := r.returns.RuleReturn(r.t.Context(), id)
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	return *ret.Undo
+}
+
+func TestAGoodwillRefundCountsAsUndone(t *testing.T) {
 	r := newUndoRig(t)
-	o := r.order(true)
-	r.refundDirectly(o.ID, "rpc:a", 100000)
+	o := r.ship(r.order(true))
+	r.mustGoodwill(o.ID, "R1", 100000, 0)
 	u := r.decide(r.approved(o, 82396).ID)
-	r.refundDirectly(o.ID, "rpc:a", 100000)
+	r.mustGoodwill(o.ID, "R1", 100000, 0)
 	if got := r.undone(o.ID); got != 182396 || u.Before != 100000 || u.Xu != 7107 || u.Money != 75289 {
 		t.Fatalf("%d undone, undo = %+v", got, u)
 	}
 }
 
-func TestADirectRefundAboveWhatIsLeftIsCut(t *testing.T) {
+func TestARulingGivesWhatAGoodwillRefundLeft(t *testing.T) {
 	r := newUndoRig(t)
-	o := r.order(true)
-	r.decide(r.approved(o, 300000).ID)
-	r.refundDirectly(o.ID, "rpc:a", 200000)
-	got, err := r.orders.GetOrder(t.Context(), o.ID)
-	if err != nil || r.undone(o.ID) != 429000 || got.DirectRefundedAmount != 200000 {
-		t.Fatalf("order = %+v, %v", got, err)
-	}
-}
-
-func TestAClaimGivesWhatADirectRefundLeft(t *testing.T) {
-	r := newUndoRig(t)
-	o := r.order(true, func(o *store.Order) {
+	o := r.ship(r.order(true, func(o *store.Order) {
 		o.TotalAmount, o.XuAmount, o.ShippingFee, o.DiscountAmount, o.PlatformDiscountAmount = 500000, 0, 0, 0, 0
-	})
-	ret := r.approved(o, 300000)
-	r.refundDirectly(o.ID, "rpc:a", 400000)
-	u := r.decide(ret.ID)
+	}))
+	ret := r.rejected(o, 300000)
+	r.mustGoodwill(o.ID, uid("k"), 400000, 0)
+	r.decided = nil
+	u := r.rule(ret.ID)
 	if u.Value != 100000 || r.decided[0].AskedValue != 300000 {
 		t.Fatalf("undo = %+v, asked %d", u, r.decided[0].AskedValue)
 	}
@@ -309,10 +310,10 @@ func TestAClaimGivesWhatADirectRefundLeft(t *testing.T) {
 
 func TestAClaimTakesFromShippingWhatItsGoodsNoLongerHave(t *testing.T) {
 	r := newUndoRig(t)
-	o := r.order(true)
-	ret := r.approved(o, 300000)
-	r.refundDirectly(o.ID, "rpc:a", 200000)
-	u := r.decide(ret.ID)
+	o := r.ship(r.order(true))
+	ret := r.rejected(o, 300000)
+	r.mustGoodwill(o.ID, uid("k"), 200000, 0)
+	u := r.rule(ret.ID)
 	if u.Value != 229000 || u.Goods != 197000 || u.Shipping != 32000 || !u.AllGoodsUndone || r.undone(o.ID) != 429000 {
 		t.Fatalf("undo = %+v", u)
 	}
@@ -336,5 +337,32 @@ func TestAnOrderInsertedWithoutThePaidColumnsCanBeUndone(t *testing.T) {
 	}
 	if got := r.undone("cancelled"); got != 1000 {
 		t.Fatalf("%d undone", got)
+	}
+}
+
+func TestACancelCanBeBorneByAgora(t *testing.T) {
+	r := newUndoRig(t)
+	cod := func(o *store.Order) { o.PaymentMethod = store.CodPaymentMethod }
+	agora := store.WithCancelBearer(orderv1.UndoBearer_UNDO_BEARER_AGORA)
+	for i, tc := range []struct {
+		order   store.Order
+		options []store.StatusOption
+		bearer  orderv1.UndoBearer
+		channel orderv1.UndoChannel
+	}{
+		{r.order(true), []store.StatusOption{agora}, orderv1.UndoBearer_UNDO_BEARER_AGORA, orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER},
+		{r.order(false, cod), []store.StatusOption{agora}, orderv1.UndoBearer_UNDO_BEARER_AGORA, orderv1.UndoChannel_UNDO_CHANNEL_NONE},
+		{r.order(true), nil, orderv1.UndoBearer_UNDO_BEARER_SELLER, orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER},
+	} {
+		if _, err := r.orders.UpdateOrderStatusFrom(t.Context(), tc.order.ID, store.OrderStatusCancelled, fromPendingPaid, "", tc.options...); err != nil {
+			t.Fatal(err)
+		}
+		u := r.decided[i].Undo
+		if u.BorneBy != tc.bearer || u.Channel != tc.channel || u.Goods != 397000 || u.Shipping != 32000 {
+			t.Fatalf("undo %d = %+v", i, u)
+		}
+		if n := countRows(t, r.pool, `SELECT count(*) FROM order_undos WHERE order_id = $1 AND borne_by = $2`, tc.order.ID, enumtext.Of(tc.bearer)); n != 1 {
+			t.Fatalf("undo %d: the row does not hold %v", i, tc.bearer)
+		}
 	}
 }

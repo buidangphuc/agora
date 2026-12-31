@@ -236,8 +236,9 @@ func (s *Service) CommitReservation(ctx context.Context, reservationID string) (
 	return s.reservations.Commit(ctx, reservationID, s.nowFn())
 }
 
-// ReleaseReservation frees a hold. Idempotent — releasing an already-released hold
-// still reports released=true. A committed hold cannot be released (returns false).
+// ReleaseReservation frees a hold; a committed hold gives its use back to the
+// voucher, whatever the voucher's end date or state. Idempotent. Returns false for
+// an unknown id.
 func (s *Service) ReleaseReservation(ctx context.Context, reservationID string) (bool, error) {
 	return s.reservations.Release(ctx, reservationID)
 }

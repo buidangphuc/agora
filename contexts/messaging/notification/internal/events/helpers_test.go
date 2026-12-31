@@ -55,6 +55,17 @@ func failInserts(t *testing.T, owner *pgxpool.Pool) {
 	}
 }
 
+func failInsertsFor(t *testing.T, owner *pgxpool.Pool, user string) {
+	t.Helper()
+	failInserts(t, owner)
+	_, err := owner.Exec(context.Background(), `DROP TRIGGER fail_notification_insert ON notifications;
+CREATE TRIGGER fail_notification_insert BEFORE INSERT ON notifications
+FOR EACH ROW WHEN (NEW.user_id = '`+user+`') EXECUTE FUNCTION fail_notification_insert();`)
+	if err != nil {
+		t.Fatalf("narrow the failure: %v", err)
+	}
+}
+
 func healInserts(t *testing.T, owner *pgxpool.Pool) {
 	t.Helper()
 	if _, err := owner.Exec(context.Background(), `DROP TRIGGER fail_notification_insert ON notifications`); err != nil {

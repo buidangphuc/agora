@@ -64,37 +64,6 @@ an anonymous caller SHALL be refused, and `gateway` SHALL NOT route the RPC.
 - **THEN** the gateway answers 404 and the seller's ledger is unchanged
 - **VERIFIED BY**: `edge/gateway/internal/edge/payment_settlement_test.go` `TestChargeSellerFeeIsNotRoutedAtTheGateway`
 
-### Requirement: The ledger store keeps fee rows unique and sign-consistent
-
-The `wallet_ledger` constraints SHALL allow a `SUBSCRIPTION_FEE` row only with `amount < 0` and a non-null
-`reference_id`, SHALL keep `(type, reference_id)` unique for it, and SHALL keep the sign and
-reference rules of every other ledger type. The reserved `AD_SPEND` type SHALL NOT be accepted by the constraint in v1.
-
-#### Scenario: The store refuses a positive fee row
-
-- **WHEN** a `SUBSCRIPTION_FEE` row with amount +1000 is inserted directly
-- **THEN** the database rejects it with a check violation and no row exists
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/ledger_fee_integration_test.go` `TestSubscriptionFeeConstraints` subtest "refuses a positive fee row"
-
-#### Scenario: The store refuses a fee row without a reference
-
-- **WHEN** a `SUBSCRIPTION_FEE` row with amount -1000 and a null `reference_id` is inserted directly
-- **THEN** the database rejects it with a check violation and no row exists
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/ledger_fee_integration_test.go` `TestSubscriptionFeeConstraints` subtest "refuses a fee row without a reference"
-
-#### Scenario: The store refuses a second fee row for one reference
-
-- **WHEN** two `SUBSCRIPTION_FEE` rows with the same `reference_id` are inserted
-- **THEN** the second insert is rejected by the unique index and the seller still has one row
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/ledger_fee_integration_test.go` `TestSubscriptionFeeConstraints` subtest "refuses a second fee row for one reference"
-
-#### Scenario: Other ledger types keep their rules
-
-- **WHEN** ORDER_SETTLEMENT, REFUND_DEDUCTION and PAYOUT rows are inserted directly, some with a valid sign and
-  reference and some with a wrong sign, a missing reference or a reused settlement reference
-- **THEN** the valid rows are stored and each invalid row is rejected by a check or unique violation
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/schema_pg_test.go` `TestStoreKeepsSettlementRefundAndPayoutRules`
-
 ### Requirement: A charge above any balance tells whether a reference is booked
 
 `ChargeSellerFee` SHALL check the reference before the balance, under the per-seller ledger lock. A call with an amount no wallet can hold SHALL therefore return `ALREADY_EXISTS` when `reference_id` is booked with another amount and `FAILED_PRECONDITION` when it is free, and SHALL write nothing in either case. `promotion` relies on this to learn the outcome of its own earlier charge.

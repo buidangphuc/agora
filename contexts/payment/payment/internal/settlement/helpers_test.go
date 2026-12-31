@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
+
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/twmb/franz-go/pkg/kgo"
 	"google.golang.org/grpc"
@@ -23,6 +25,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/events"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/payment"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/settlement"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
@@ -226,6 +229,7 @@ type fixture struct {
 	svc      *payment.Service
 	payments store.PaymentRepository
 	ledger   store.LedgerRepository
+	pool     *pgxpool.Pool
 }
 
 type noOrders struct{}
@@ -239,7 +243,7 @@ func newFixture(t *testing.T) fixture {
 	p := fake.NewInMemoryPaymentRepository()
 	l := fake.NewInMemoryLedgerRepository()
 	svc, err := payment.NewService(p, fake.NewInMemoryWalletRepository(l), noOrders{}, quiet,
-		fake.NewInMemoryTxWriter(p), fake.NewInMemoryAttemptStore(p, fake.NewInMemoryTxWriter(p)), l, fake.NewInMemorySettlementLedger(p, l))
+		fake.NewInMemoryTxWriter(p), fake.NewInMemoryAttemptStore(p, fake.NewInMemoryTxWriter(p)), l, fake.NewInMemorySettlementLedger(p, l), payment.WithCommissionRate(0))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -266,11 +270,11 @@ func newPGFixture(t *testing.T) fixture {
 	p := store.NewPostgresPaymentRepository(pool)
 	l := store.NewPostgresLedgerRepository(pool)
 	svc, err := payment.NewService(p, store.NewPostgresWalletRepository(pool), noOrders{}, quiet,
-		store.NewPgTxWriter(pool, ob), store.NewPgAttemptStore(pool, ob), l, store.NewPostgresSettlementLedger(pool))
+		store.NewPgTxWriter(pool, ob), store.NewPgAttemptStore(pool, ob, events.UndoAnswerRow), l, storetest.PostgresLedger(pool), payment.WithCommissionRate(0))
 	if err != nil {
 		t.Fatal(err)
 	}
-	return fixture{svc: svc, payments: p, ledger: l}
+	return fixture{svc: svc, payments: p, ledger: l, pool: pool}
 }
 
 func eachBackend(t *testing.T, fn func(t *testing.T, f fixture)) {
@@ -289,6 +293,35 @@ func (f fixture) paid(t *testing.T, orderID string, amount int64) store.PaymentT
 	if err != nil {
 		t.Fatal(err)
 	}
+	orderValues.Store(orderID, amount)
+	return f.receive(t, tx)
+}
+
+var orderValues sync.Map
+
+// receive links the payment to a receipt of its whole amount, so that money can go back.
+func (f fixture) receive(t *testing.T, tx store.PaymentTransaction) store.PaymentTransaction {
+	t.Helper()
+	if tx.Amount == 0 {
+		return tx
+	}
+	if f.pool == nil {
+		f.payments.(*fake.InMemoryPaymentRepository).LinkReceipt(tx.ID, "mock", "txn-"+tx.ID, tx.Amount)
+	} else {
+		for _, q := range []struct {
+			sql  string
+			args []any
+		}{
+			{`INSERT INTO provider_receipts (provider, provider_txn_id, attempt_id, amount, received_at, next_try_at)
+				VALUES ('mock', $1, 'a', $2, now(), now())`, []any{"txn-" + tx.ID, tx.Amount}},
+			{`UPDATE payment_transactions SET settled_provider = 'mock', settled_provider_txn_id = $1 WHERE id = $2`, []any{"txn-" + tx.ID, tx.ID}},
+		} {
+			if _, err := f.pool.Exec(context.Background(), q.sql, q.args...); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	tx.SettledProvider, tx.SettledTxnID = "mock", "txn-"+tx.ID
 	return tx
 }
 
@@ -321,7 +354,10 @@ func envelope(t *testing.T, typ, eventID string, payload proto.Message) []byte {
 
 func paidRecord(t *testing.T, orderID string, total int64, sellers ...string) rec {
 	t.Helper()
-	ev := &orderv1.OrderPaidEvent{OrderId: orderID, BuyerId: "buyer", TotalAmount: total, Currency: "VND", PaidAt: timestamppb.Now()}
+	ev := &orderv1.OrderPaidEvent{
+		OrderId: orderID, BuyerId: "buyer", TotalAmount: total, Currency: "VND", PaidAt: timestamppb.Now(),
+		ItemsSubtotal: amt(total), ShippingFee: amt(0), ShopDiscountAmount: amt(0), PlatformDiscountAmount: amt(0),
+	}
 	for _, s := range sellers {
 		ev.Items = append(ev.Items, &orderv1.OrderLineItemFact{ListingId: "l", SellerId: s, Quantity: 1, UnitPrice: total})
 	}
@@ -334,22 +370,61 @@ func shippedRecord(t *testing.T, orderID string) rec {
 		&orderv1.OrderShipped{OrderId: orderID})}
 }
 
+func undoOf(t *testing.T, kind orderv1.UndoKind, channel orderv1.UndoChannel, parts *orderv1.UndoDecided) rec {
+	t.Helper()
+	parts.Kind, parts.Channel = kind, channel
+	parts.BuyerId, parts.Currency, parts.DecidedAt = "buyer", "VND", timestamppb.Now()
+	if parts.SellerId == "" {
+		parts.SellerId = "s1"
+	}
+	if parts.BorneBy == orderv1.UndoBearer_UNDO_BEARER_UNSPECIFIED {
+		parts.BorneBy = orderv1.UndoBearer_UNDO_BEARER_SELLER
+	}
+	if parts.OrderValue == 0 {
+		parts.OrderValue = parts.Value
+		if v, ok := orderValues.Load(parts.OrderId); ok {
+			parts.OrderValue = v.(int64)
+		}
+		parts.GoodsPaid = max(parts.GoodsPaid, parts.OrderValue)
+	}
+	key, event := parts.OrderId+"/"+parts.ReturnId, "rr-"+parts.ReturnId
+	if kind == orderv1.UndoKind_UNDO_KIND_CANCEL {
+		parts.UndoId = "cancel:" + parts.OrderId
+		key, event = parts.OrderId+"-cancel", "cancel-"+parts.OrderId
+	} else {
+		parts.UndoId = "return:" + parts.ReturnId
+	}
+	return rec{Key: key, Value: envelope(t, settlement.UndoDecidedEventType, event, parts)}
+}
+
 func cancelledRecord(t *testing.T, orderID string, from orderv1.OrderStatus, total int64) rec {
 	t.Helper()
-	return rec{Key: orderID + "-cancel", Value: envelope(t, settlement.OrderCancelledEventType, "cancel-"+orderID,
+	channel := orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER
+	if from == orderv1.OrderStatus_ORDER_STATUS_PENDING {
+		channel = orderv1.UndoChannel_UNDO_CHANNEL_NONE
+	}
+	return undoOf(t, orderv1.UndoKind_UNDO_KIND_CANCEL, channel, &orderv1.UndoDecided{
+		OrderId: orderID, Value: total, GoodsValue: total, Money: total, GoodsPaid: total, GoodsUndone: total, AllGoodsUndone: true,
+	})
+}
+
+func orderCancelledRecord(t *testing.T, orderID string, from orderv1.OrderStatus, total int64) rec {
+	t.Helper()
+	return rec{Key: orderID + "-cancel", Value: envelope(t, orderCancelledType, "cancel-"+orderID,
 		&orderv1.OrderCancelled{
 			OrderId: orderID, BuyerId: "buyer", SellerId: "s1", PreviousStatus: from,
 			TotalAmount: total, Currency: "VND", CancelledAt: timestamppb.Now(),
 		})}
 }
 
+const orderCancelledType = "platform.order.v1.OrderCancelled"
+
 func returnRecord(t *testing.T, orderID, returnID string, amount int64) rec {
 	t.Helper()
-	return rec{Key: orderID + "/" + returnID, Value: envelope(t, settlement.ReturnRefundedEventType, "rr-"+returnID,
-		&orderv1.ReturnRefunded{
-			ReturnId: returnID, OrderId: orderID, BuyerId: "buyer", SellerId: "s1",
-			RefundAmount: amount, Currency: "VND", RefundedAt: timestamppb.Now(),
-		})}
+	return undoOf(t, orderv1.UndoKind_UNDO_KIND_RETURN, orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER, &orderv1.UndoDecided{
+		OrderId: orderID, ReturnId: returnID, Value: amount, GoodsValue: amount, Money: amount, AskedValue: amount,
+		GoodsPaid: amount, GoodsUndone: amount,
+	})
 }
 
 func slogTo(w io.Writer) *slog.Logger {

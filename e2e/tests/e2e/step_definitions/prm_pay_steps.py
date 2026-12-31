@@ -24,7 +24,7 @@ from tests.e2e.step_definitions.plp_steps import (  # noqa: F401  (plp fixture i
 )
 from tests.e2e.support import plp_support as p
 from tests.e2e.support import prm_pay_support as r
-from tests.e2e.support.oic_order_support import OicWorld
+from tests.e2e.support.oic_order_support import ORDER, SHIPPED, OicWorld, ok, post
 
 _NUMBERS = {"no": 0, "one": 1, "two": 2, "three": 3, "four": 4}
 
@@ -40,22 +40,25 @@ def _tx(w: OicWorld, buyer_name: str = "b1") -> dict:
 # ── refunds through the gateway, with refund ids ─────────────────────────
 @any_step(parsers.parse("the seller refunds {amount:d} of the payment with a fresh refund id"))
 def refund_fresh(plp, amount):
-    plp.responses["last"] = p.refund(plp, _seller(plp), _paid(plp)["tx"], amount)
-    plp.data["last_call"] = (amount, "e2e", plp.data["last_refund_id"])
+    plp.responses["last"] = p.refund(plp, _seller(plp), _paid(plp)["order"], amount)
+    plp.data["last_call"] = (amount, plp.data["last_refund_id"])
 
 
 @any_step(
     parsers.re(
-        r'the seller refunds (?P<amount>\d+) of the payment with refund id "(?P<name>[^"]+)"'
-        r'(?: and reason "(?P<reason>[^"]+)")?$'
+        r'the seller refunds (?P<amount>\d+) of the payment with refund id "(?P<name>[^"]+)"$'
     )
 )
-def refund_named(plp, amount, name, reason):
-    amount, reason = int(amount), reason or "e2e"
-    plp.responses["last"] = r.refund_named(
-        plp, _seller(plp), _paid(plp)["tx"], amount, name, reason
-    )
-    plp.data["last_call"] = (amount, reason, r.refund_id_named(plp, name))
+def refund_named(plp, amount, name):
+    amount = int(amount)
+    plp.responses["last"] = r.refund_named(plp, _seller(plp), _paid(plp)["order"], amount, name)
+    plp.data["last_call"] = (amount, r.refund_id_named(plp, name))
+
+
+@any_step("the seller ships the paid order")
+def ship_paid_order(plp):
+    body = {"id": _paid(plp)["order"], "status": SHIPPED}
+    ok(post(plp, _seller(plp), ORDER, "UpdateOrderStatus", body))
 
 
 # ── what the payment reports ─────────────────────────────────────────────
@@ -95,12 +98,6 @@ def payment_lists_detail(plp, b, n, src, ids, amts):
         assert ref.get("createdAt"), f"refund without a creation time: {ref}"
 
 
-@any_step(parsers.parse('the first refund of the payment read by "{b}" has reason "{reason}"'))
-def first_refund_reason(plp, b, reason):
-    refunds = r.refunds_of(_tx(plp, b))
-    assert refunds and refunds[0].get("reason") == reason, f"first refund: {refunds[:1]}"
-
-
 # ── ledger references ────────────────────────────────────────────────────
 @any_step(parsers.re(r"the seller's REFUND_DEDUCTION entries are (?P<amts>-?\d+(?: and -?\d+)*)$"))
 def deductions_are(plp, amts):
@@ -123,12 +120,12 @@ def deduction_references_cancel(plp):
     assert got == [want], f"deduction references {got}, want {[want]}"
 
 
-@any_step("the seller's ledger shows the ORDER_SETTLEMENT referencing the payment id")
-def settlement_references_payment(plp):
+@any_step("the seller's ledger shows the ORDER_SETTLEMENT referencing the order id")
+def settlement_references_order(plp):
     credits = p.rows(plp, _seller(plp), p.SETTLEMENT)
-    tx_id = _paid(plp)["tx"]
+    order_id = _paid(plp)["order"]
     got = [r.reference_of(e) for e in credits]
-    assert tx_id in got, f"ORDER_SETTLEMENT references {got}, want the payment id {tx_id}"
+    assert order_id in got, f"ORDER_SETTLEMENT references {got}, want the order id {order_id}"
 
 
 @any_step("the seller's balance is back to its value before the payment")

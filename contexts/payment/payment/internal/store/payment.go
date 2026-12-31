@@ -9,6 +9,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
 var ErrTransactionNotFound = errors.New("payment transaction not found")
@@ -18,29 +20,29 @@ var ErrTransactionNotFound = errors.New("payment transaction not found")
 // or failed, so a refunded payment is never reopened, even by a racing call.
 var ErrNotSettleable = errors.New("payment is no longer pending or failed")
 
-type PaymentMethod int32
+type PaymentMethod = paymentv1.PaymentMethod
 
 const (
-	PaymentMethodUnspecified PaymentMethod = 0
-	PaymentMethodCOD         PaymentMethod = 1
-	PaymentMethodMockMoMo    PaymentMethod = 2
-	PaymentMethodMockBank    PaymentMethod = 3
-	PaymentMethodMockCard    PaymentMethod = 4
-	PaymentMethodNotNeeded   PaymentMethod = 5
+	PaymentMethodUnspecified = paymentv1.PaymentMethod_PAYMENT_METHOD_UNSPECIFIED
+	PaymentMethodCOD         = paymentv1.PaymentMethod_PAYMENT_METHOD_COD
+	PaymentMethodMockMoMo    = paymentv1.PaymentMethod_PAYMENT_METHOD_MOCK_MOMO
+	PaymentMethodMockBank    = paymentv1.PaymentMethod_PAYMENT_METHOD_MOCK_BANK
+	PaymentMethodMockCard    = paymentv1.PaymentMethod_PAYMENT_METHOD_MOCK_CARD
+	PaymentMethodNotNeeded   = paymentv1.PaymentMethod_PAYMENT_METHOD_NOT_NEEDED
 )
 
-type PaymentStatus int32
+type PaymentStatus = paymentv1.PaymentStatus
 
 const (
-	PaymentStatusUnspecified PaymentStatus = 0
-	PaymentStatusPending     PaymentStatus = 1
-	PaymentStatusPaid        PaymentStatus = 2
-	PaymentStatusFailed      PaymentStatus = 3
-	PaymentStatusRefunded    PaymentStatus = 4
+	PaymentStatusUnspecified = paymentv1.PaymentStatus_PAYMENT_STATUS_UNSPECIFIED
+	PaymentStatusPending     = paymentv1.PaymentStatus_PAYMENT_STATUS_PENDING
+	PaymentStatusPaid        = paymentv1.PaymentStatus_PAYMENT_STATUS_PAID
+	PaymentStatusFailed      = paymentv1.PaymentStatus_PAYMENT_STATUS_FAILED
+	PaymentStatusRefunded    = paymentv1.PaymentStatus_PAYMENT_STATUS_REFUNDED
 	// PaymentStatusPartiallyRefunded: 0 < RefundedValue < Value (more refunds possible).
-	PaymentStatusPartiallyRefunded PaymentStatus = 5
+	PaymentStatusPartiallyRefunded = paymentv1.PaymentStatus_PAYMENT_STATUS_PARTIALLY_REFUNDED
 	// PaymentStatusCancelled: voided because its order was cancelled unpaid (terminal).
-	PaymentStatusCancelled PaymentStatus = 6
+	PaymentStatusCancelled = paymentv1.PaymentStatus_PAYMENT_STATUS_CANCELLED
 )
 
 // CancelUnpaidOutcome reports what CancelUnpaid found for the order.
@@ -67,7 +69,7 @@ type PaymentTransaction struct {
 	Status            PaymentStatus
 	ProviderReference string
 	// RefundedAmount is the cumulative applied amount of the payment's refunds
-	// (0..Amount; the sum of its payment_refunds rows, LEGACY included).
+	// (0..Amount; the sum of its booked undos).
 	RefundedAmount int64
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
@@ -164,9 +166,9 @@ func (r *PostgresPaymentRepository) GetTransaction(ctx context.Context, id strin
 }
 
 func (r *PostgresPaymentRepository) GetTransactionByOrderID(ctx context.Context, orderID string) (PaymentTransaction, error) {
-	const q = `SELECT ` + txColumns + ` FROM payment_transactions WHERE order_id = $1 ORDER BY (status = 6), created_at DESC LIMIT 1`
+	const q = `SELECT ` + txColumns + ` FROM payment_transactions WHERE order_id = $1 ORDER BY (status = $2), created_at DESC LIMIT 1`
 	var t PaymentTransaction
-	if err := scanTransaction(r.pool.QueryRow(ctx, q, orderID), &t); err != nil {
+	if err := scanTransaction(r.pool.QueryRow(ctx, q, orderID, PaymentStatusCancelled), &t); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return PaymentTransaction{}, ErrTransactionNotFound
 		}
@@ -186,9 +188,9 @@ func (r *PostgresPaymentRepository) UpdateTransactionStatus(ctx context.Context,
 // CancelUnpaid voids the order's transaction: compare-and-set PENDING|FAILED ->
 // CANCELLED. It writes no outbox row. On 0 rows it re-reads to report why.
 func (r *PostgresPaymentRepository) CancelUnpaid(ctx context.Context, orderID string) (CancelUnpaidOutcome, error) {
-	const upd = `UPDATE payment_transactions SET status = 6, updated_at = NOW()
-		WHERE order_id = $1 AND status IN (1, 3)`
-	tag, err := r.pool.Exec(ctx, upd, orderID)
+	const upd = `UPDATE payment_transactions SET status = $2, updated_at = NOW()
+		WHERE order_id = $1 AND status = ANY($3)`
+	tag, err := r.pool.Exec(ctx, upd, orderID, PaymentStatusCancelled, voidablePayments)
 	if err != nil {
 		return CancelAbsent, fmt.Errorf("cancel unpaid payment: %w", err)
 	}

@@ -9,6 +9,7 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
+	"github.com/buidangphuc/agora/contexts/ordering/order/internal/events"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/order"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store/fake"
@@ -19,29 +20,31 @@ import (
 func newAutoRefundRig(t *testing.T) *rcRig {
 	r := newRCRig(t)
 	r.returns = r.outbox.returns(
-		store.WithReturnOutbox(BuildReturnRefundedOutboxRow),
+		store.WithReturnUndoOutbox(events.BuildUndoDecidedOutboxRow),
 		store.WithReturnAutoApproveAfter(rcAutoApprove),
 		store.WithReturnAutoRefundAfter(3*24*time.Hour))
 	r.svc = newSvc(t, r.orders, nil, r.returns, nil, nil, nil, nil)
 	return r
 }
 
-func (r *rcRig) refundFacts(t *testing.T, returnID string) []*orderv1.ReturnRefunded {
+func (r *rcRig) refundFacts(t *testing.T, returnID string) []*orderv1.UndoDecided {
 	t.Helper()
-	var out []*orderv1.ReturnRefunded
+	var out []*orderv1.UndoDecided
 	for _, row := range r.outbox.EnqueuedRows(t.Context()) {
-		if row.EventID != ReturnRefundedEventID(returnID) {
+		if row.EventID != events.UndoDecidedEventID("return:"+returnID) {
 			continue
 		}
 		var env eventsv1.EventEnvelope
 		if err := proto.Unmarshal(row.Payload, &env); err != nil {
 			t.Fatal(err)
 		}
-		var ev orderv1.ReturnRefunded
+		var ev orderv1.UndoDecided
 		if err := proto.Unmarshal(env.GetPayload(), &ev); err != nil {
 			t.Fatal(err)
 		}
-		out = append(out, &ev)
+		if ev.GetChannel() == orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER {
+			out = append(out, &ev)
+		}
 	}
 	return out
 }
@@ -58,8 +61,8 @@ func TestSweepLifecycleRefundsAnApprovedOnlineReturnPastItsDeadline(t *testing.T
 		t.Fatalf("return = %+v, want REFUNDED without a deadline", got)
 	}
 	facts := r.refundFacts(t, ret.ID)
-	if len(facts) != 1 || facts[0].GetRefundAmount() != ret.RefundAmount || facts[0].GetOrderId() != ret.OrderID {
-		t.Fatalf("ReturnRefunded = %v, want one of %d", facts, ret.RefundAmount)
+	if len(facts) != 1 || facts[0].GetValue() != ret.RefundAmount || facts[0].GetOrderId() != ret.OrderID {
+		t.Fatalf("UndoDecided = %v, want one of %d", facts, ret.RefundAmount)
 	}
 }
 
@@ -172,7 +175,7 @@ func TestAutoRefundMovesAreInTheReturnTable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := returns.InMemoryReturnRepository.TransitionReturn(ctx, ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved); err != nil {
+	if _, err := returns.InMemoryReturnRepository.TransitionReturn(ctx, ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
 		t.Fatal(err)
 	}
 	n, err := newSvc(t, orders, nil, returns, nil, nil, nil, nil).AutoRefundReturns(ctx, time.Now().Add(2*time.Hour))

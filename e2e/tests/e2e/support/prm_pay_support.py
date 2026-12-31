@@ -36,10 +36,8 @@ def refund_id_named(w: OicWorld, name: str) -> str:
     return ids[name]
 
 
-def refund_named(
-    w: OicWorld, actor: Actor, tx_id: str, amount: int, name: str, reason: str = "e2e"
-) -> httpx.Response:
-    return p.refund(w, actor, tx_id, amount, reason, refund_id=refund_id_named(w, name))
+def refund_named(w: OicWorld, actor: Actor, order_id: str, goods: int, name: str) -> httpx.Response:
+    return p.refund(w, actor, order_id, goods, refund_id=refund_id_named(w, name))
 
 
 # ── the payment as a caller reads it ─────────────────────────────────────

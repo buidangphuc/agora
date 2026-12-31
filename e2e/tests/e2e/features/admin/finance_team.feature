@@ -24,6 +24,6 @@ Feature: Finance team
     And "b1" pays a new order of "L"
     And a payment team member with payment.view and payment.refund created through the gateway
     When the payment team member looks up the paid order and refunds 100000 with the reason "Hàng lỗi"
-    Then the payment page lists the refund with the reason "Hàng lỗi"
+    Then the payment page lists the goodwill refund of the order after a reload
     And the buyer reads the payment as partially refunded by 100000
     And audit names the payment team member for the refund of 100000

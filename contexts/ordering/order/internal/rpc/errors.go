@@ -52,11 +52,22 @@ func buyerLimitRefusal(err error) grpcx.Rule {
 	return rule
 }
 
+func aboveRestRefusal(err error) grpcx.Rule {
+	rule := refusal(store.ErrRefundAboveRest, codes.FailedPrecondition, "", "REFUND_ABOVE_REST")
+	var left *store.GoodwillLeft
+	if errors.As(err, &left) {
+		rule.Metadata = map[string]string{"goods_left": strconv.FormatInt(left.Goods, 10), "shipping_left": strconv.FormatInt(left.Shipping, 10)}
+	}
+	return rule
+}
+
 func errorRules() []grpcx.Rule {
 	return []grpcx.Rule{
 		{Target: store.ErrOrderNotFound, Code: codes.NotFound, Message: "order not found"},
 		{Target: store.ErrReturnNotFound, Code: codes.NotFound, Message: "return request not found"},
 		{Target: store.ErrShipmentNotFound, Code: codes.NotFound, Message: "shipment not found"},
+		{Target: store.ErrUndoNotFound, Code: codes.NotFound, Message: "undo not found"},
+		refusal(store.ErrUndoNotRepeatable, codes.FailedPrecondition, "", "UNDO_NOT_REPEATABLE"),
 		refusal(store.ErrDuplicateTrackingCode, codes.AlreadyExists, "", "TRACKING_CODE_TAKEN"),
 
 		refusal(errCheckoutDisabled, codes.FailedPrecondition, "", "CHECKOUT_DISABLED"),
@@ -88,14 +99,18 @@ func errorRules() []grpcx.Rule {
 		refusal(order.ErrNothingToReturn, codes.FailedPrecondition, "", "NOTHING_TO_RETURN"),
 		refusal(order.ErrInvalidRefundAmount, codes.InvalidArgument, "", "REFUND_AMOUNT_INVALID"),
 		refusal(order.ErrInvalidReturnStatus, codes.FailedPrecondition, "", "RETURN_STATUS_NOT_ALLOWED"),
+		refusal(store.ErrOrderCancelled, codes.FailedPrecondition, "", "RETURN_STATUS_NOT_ALLOWED"),
 		{Target: store.ErrCodFlagNotFound, Code: codes.NotFound, Message: "seller flag not found"},
 		refusal(store.ErrCodFlagNotOpen, codes.FailedPrecondition, "", "COD_FLAG_NOT_OPEN"),
 		{Target: order.ErrInvalidCodFlagCursor, Code: codes.InvalidArgument},
+		refusal(store.ErrOrderNotRefundable, codes.FailedPrecondition, "", "ORDER_NOT_REFUNDABLE"),
+		refusal(store.ErrCancelInstead, codes.FailedPrecondition, "", "CANCEL_ORDER_INSTEAD"),
+		refusal(store.ErrRefundIDTaken, codes.AlreadyExists, "", "REFUND_ID_TAKEN"),
 	}
 }
 
 func fail(ctx context.Context, logger *slog.Logger, err error, first ...grpcx.Rule) error {
-	table, terr := grpcx.NewErrorTable(append(append(first, buyerLimitRefusal(err)), errorRules()...)...)
+	table, terr := grpcx.NewErrorTable(append(append(first, buyerLimitRefusal(err), aboveRestRefusal(err)), errorRules()...)...)
 	if terr != nil {
 		err = errors.Join(terr, err)
 	}

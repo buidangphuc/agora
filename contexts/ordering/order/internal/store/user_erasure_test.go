@@ -408,3 +408,77 @@ func TestEraseUserMasksTheNoteOfAClosedCash(t *testing.T) {
 		})
 	}
 }
+
+func TestEraseUserMasksTheNoteOfAGoodwillRefund(t *testing.T) {
+	for name, erased := range map[string]string{"the buyer": "u-1", "the seller": "s-1"} {
+		t.Run(name, func(t *testing.T) {
+			r := newErasureRig(t)
+			for _, o := range []struct{ id, buyer, seller, note string }{
+				{"o-1", "u-1", "s-1", "gọi số 0901234567"},
+				{"o-2", "b-2", "s-2", "không liên quan"},
+			} {
+				r.addOrder(o.id, o.buyer, o.seller, store.OrderStatusCompleted, 1000)
+				r.exec(`INSERT INTO order_undos (id, order_id, seq, kind, actor, channel, before_value, value, goods_value, shipping_value,
+						money, xu, platform_voucher, all_goods_undone, money_state, money_state_at, decided_at, note)
+					VALUES ('rpc:' || $1::text, $1, 1, 'goodwill', 'staff', 'provider', 0, 100, 100, 0, 100, 0, 0, false, 'to_send', now(), now(), $2)`, o.id, o.note)
+			}
+			const kept = `SELECT string_agg(concat_ws('|', id, money_state, money, value), ',' ORDER BY id) FROM order_undos`
+			before := r.text(kept)
+
+			if err := r.repo.EraseUser(t.Context(), erased); err != nil {
+				t.Fatalf("EraseUser: %v", err)
+			}
+
+			for orderID, want := range map[string]string{"o-1": erasedMask, "o-2": "không liên quan"} {
+				if got := r.text(`SELECT note FROM order_undos WHERE order_id = $1`, orderID); got != want {
+					t.Errorf("note of %s = %q, want %q", orderID, got, want)
+				}
+			}
+			if after := r.text(kept); after != before {
+				t.Fatalf("undos changed: %s, was %s", after, before)
+			}
+		})
+	}
+}
+
+func TestUserObligationsCountOpenRefunds(t *testing.T) {
+	r := newErasureRig(t)
+	r.addOrder("o-1", "u-1", "v-1", store.OrderStatusCompleted, 1)
+	for i, state := range []struct{ booking, code, money string }{
+		{"waiting", "", "to_send"},
+		{"refused", "above_payment", "to_send"},
+		{"booked", "", "on_the_way"},
+		{"booked", "", "stuck"},
+		{"booked", "", "paid"},
+	} {
+		r.exec(fmt.Sprintf(`INSERT INTO order_undos (id, order_id, seq, kind, actor, channel, before_value, value, goods_value, shipping_value,
+				money, xu, platform_voucher, all_goods_undone, money_state, money_state_at, decided_at, booking_state, answer_code, note)
+			VALUES ('rpc:%[1]d', 'o-1', %[1]d, 'goodwill', 'staff', 'provider', 0, 1, 1, 0, 1, 0, 0, false, '%[2]s', now(), now(), '%[3]s', '%[4]s', 'n')`,
+			i+1, state.money, state.booking, state.code))
+	}
+	for user, want := range map[string]int32{"u-1": 4, "v-1": 2, "nobody": 0} {
+		got, err := r.repo.UserObligations(t.Context(), user)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got != (store.UserObligations{OpenRefunds: want}) {
+			t.Fatalf("%s has %+v, want %d open refunds and nothing else", user, got, want)
+		}
+	}
+}
+
+func TestAReturnOfACancelledOrderIsNoObligation(t *testing.T) {
+	r := newErasureRig(t)
+	r.addOrder("o-1", "u-1", "s-1", store.OrderStatusCancelled, 1)
+	r.addReturn("ret-1", "o-1", "u-1", "s-1", store.ReturnStatusPending)
+	r.addReturn("ret-2", "o-1", "u-1", "s-1", store.ReturnStatusApproved)
+	for _, user := range []string{"u-1", "s-1"} {
+		got, err := r.repo.UserObligations(t.Context(), user)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got != (store.UserObligations{}) {
+			t.Fatalf("%s has %+v, want nothing", user, got)
+		}
+	}
+}

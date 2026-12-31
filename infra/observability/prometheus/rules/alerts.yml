@@ -46,6 +46,16 @@ groups:
         annotations:
           summary: "{{ $labels.exported_job }} has {{ $value }} parked outbox row(s); later events of the same items wait"
           runbook: docs/runbooks/alerts.md
+      - alert: ParcelNotCreated
+        expr: >-
+          max by (exported_job) (increase(marketplace_logistics_parcel_events_refused_total[24h]) > 0
+          or (marketplace_logistics_parcel_events_refused_total > 0
+          unless marketplace_logistics_parcel_events_refused_total offset 24h))
+        for: 1m
+        labels: { severity: warning, service: "{{ $labels.exported_job }}" }
+        annotations:
+          summary: "{{ $labels.exported_job }} refused a shipped order; it has no parcel"
+          runbook: docs/runbooks/alerts.md
   - name: marketplace-reconciliation
     rules:
       - alert: ReconciliationOpenItems
@@ -62,6 +72,43 @@ groups:
         annotations:
           summary: "{{ $labels.exported_job }} has had no successful reconciliation for 26 hours"
           runbook: docs/runbooks/reconciliation.md
+  - name: marketplace-undo
+    rules:
+      - alert: UndoNotBooked
+        expr: max by (exported_job) (marketplace_order_undos_open{state="waiting"}) > 0
+        for: 5m
+        labels: { severity: warning, service: "{{ $labels.exported_job }}" }
+        annotations:
+          summary: "{{ $labels.exported_job }} has {{ $value }} undo(s) that payment has not booked, or whose cash it does not know, for more than 15 minutes"
+          runbook: docs/runbooks/alerts.md
+      - alert: UndoRefused
+        expr: max by (exported_job) (marketplace_order_undos_open{state="refused"}) > 0
+        for: 0m
+        labels: { severity: critical, service: "{{ $labels.exported_job }}" }
+        annotations:
+          summary: "payment refused {{ $value }} undo(s)"
+          runbook: docs/runbooks/alerts.md
+      - alert: RefundStuck
+        expr: max by (exported_job) (marketplace_order_undos_open{state="stuck"}) > 0
+        for: 5m
+        labels: { severity: warning, service: "{{ $labels.exported_job }}" }
+        annotations:
+          summary: "{{ $value }} refund(s) could not be sent to the buyer"
+          runbook: docs/runbooks/alerts.md
+      - alert: RefundOnTheWayTooLong
+        expr: max by (exported_job) (marketplace_order_undos_open{state="on_the_way"}) > 0
+        for: 5m
+        labels: { severity: warning, service: "{{ $labels.exported_job }}" }
+        annotations:
+          summary: "{{ $value }} refund(s) are on their way for more than 3 days"
+          runbook: docs/runbooks/alerts.md
+      - alert: LooseRefundFailed
+        expr: max by (exported_job) (marketplace_payment_unmatched_refunds_failed) > 0
+        for: 5m
+        labels: { severity: warning, service: "{{ $labels.exported_job }}" }
+        annotations:
+          summary: "{{ $labels.exported_job }} could not send back {{ $value }} sum(s) of money that fit no order"
+          runbook: docs/runbooks/alerts.md
   - name: marketplace-xu
     rules:
       - alert: XuReturnOwed

@@ -88,8 +88,7 @@ func TestAnUnreadableStoreIsAnErrorAndNeverAnEmptyAnswer(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			st := newStores()
 			st.store(t, store.PaymentTransaction{OrderID: "order-1", BuyerID: "buyer-1", Amount: 1000, Status: store.PaymentStatusPaid})
-			credit := store.LedgerEntry{SellerID: "seller-1", Type: store.LedgerTypeOrderSettlement, Amount: 100, Status: store.LedgerStatusCompleted}
-			if _, err := st.ledger.AppendReleased(t.Context(), credit); err != nil {
+			if err := st.ledger.BookReleased("seller-1", 100); err != nil {
 				t.Fatal(err)
 			}
 			healthy := st.handlerWith(t, storeOverrides{})

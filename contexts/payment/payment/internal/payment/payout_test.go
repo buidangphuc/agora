@@ -9,6 +9,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/payment"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/fake"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 )
 
 func payoutTotals(ctx context.Context, t *testing.T, ledger store.LedgerRepository, wallets store.WalletRepository, seller string) (debits int, rows int, balance int64) {
@@ -48,9 +49,7 @@ func TestRequestPayoutRefusalWritesNothing(t *testing.T) {
 	heldLedger := fake.NewInMemoryLedgerRepository()
 	heldWallets := fake.NewInMemoryWalletRepository(heldLedger)
 	held := newSvc(fake.NewInMemoryPaymentRepository(), heldWallets, nil, nil, withLedger(heldLedger))
-	if _, err := heldLedger.AppendEntry(ctx, store.LedgerEntry{
-		SellerID: "seller-held", Type: store.LedgerTypeOrderSettlement, Amount: 100000, Status: store.LedgerStatusCompleted,
-	}); err != nil {
+	if _, err := heldLedger.Book(storetest.Sale("o-held", "seller-held", 100000)); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := held.RequestPayout(ctx, "seller-held", 1000, "VCB", "1", "A", "k-2"); !errors.Is(err, store.ErrFundsOnHold) {

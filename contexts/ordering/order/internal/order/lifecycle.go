@@ -49,6 +49,9 @@ func (s *OrderService) SweepLifecycle(ctx context.Context, now time.Time) {
 		s.logger.ErrorContext(ctx, "cancel orders of banned sellers", "error", err)
 	}
 	s.settleVouchers(ctx)
+	if _, err := s.AskUndosAgain(ctx, now); err != nil {
+		s.logger.ErrorContext(ctx, "ask payment about undos again", "error", err)
+	}
 }
 
 // AutoCompleteShipped completes up to one batch of SHIPPED orders whose
@@ -99,8 +102,8 @@ func (s *OrderService) AutoRefundReturns(ctx context.Context, now time.Time) (in
 		switch {
 		case err == nil:
 			done++
-			s.returnXuInline(ctx, decided)
-		case errors.Is(err, store.ErrReturnStatusConflict), errors.Is(err, store.ErrReturnNotFound):
+			s.returnXuInline(ctx, decided.Undo)
+		case errors.Is(err, store.ErrReturnStatusConflict), errors.Is(err, store.ErrReturnNotFound), errors.Is(err, store.ErrOrderCancelled):
 		default:
 			s.logger.ErrorContext(ctx, "auto-refund return", "return_id", ret.ID, "error", err)
 		}
@@ -113,6 +116,11 @@ func (s *OrderService) CloseReturnWindows(ctx context.Context, now time.Time) (i
 	if err != nil {
 		return 0, err
 	}
+	cancelled, err := s.returnRepo.ListClosableCancelledOrders(ctx, lifecycleBatch)
+	if err != nil {
+		return 0, err
+	}
+	due = append(due, cancelled...)
 	done := 0
 	for _, id := range due {
 		closed, err := s.returnRepo.CloseReturns(ctx, id, now)
@@ -130,11 +138,11 @@ func (s *OrderService) CloseReturnWindows(ctx context.Context, now time.Time) (i
 func (s *OrderService) moveDueReturns(ctx context.Context, due []store.OrderReturn, from, to store.ReturnStatus, what string) int {
 	done := 0
 	for _, ret := range due {
-		_, err := s.returnRepo.TransitionReturn(ctx, ret.ID, from, to)
+		_, err := s.returnRepo.TransitionReturn(ctx, ret.ID, from, to, orderv1.UndoActor_UNDO_ACTOR_SYSTEM)
 		switch {
 		case err == nil:
 			done++
-		case errors.Is(err, store.ErrReturnStatusConflict), errors.Is(err, store.ErrReturnNotFound):
+		case errors.Is(err, store.ErrReturnStatusConflict), errors.Is(err, store.ErrReturnNotFound), errors.Is(err, store.ErrOrderCancelled):
 		default:
 			s.logger.ErrorContext(ctx, what, "return_id", ret.ID, "error", err)
 		}

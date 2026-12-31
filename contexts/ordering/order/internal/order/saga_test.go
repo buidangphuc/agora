@@ -14,6 +14,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store/fake"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
 // ── test doubles ──
@@ -340,8 +341,18 @@ func (*fakeOrderRepo) ListFlashReleaseOwed(context.Context, time.Time, store.Owe
 
 func (*fakeOrderRepo) ClearFlashReleaseOwed(context.Context, string) error { return nil }
 
-func (*fakeOrderRepo) ListXuReleaseOwed(context.Context, time.Time, store.OwedReleaseCursor, int) ([]store.Order, error) {
-	return nil, nil
+func (*fakeOrderRepo) ApplyUndoAnswer(context.Context, store.UndoAnswer, time.Time) (bool, error) {
+	return false, nil
 }
 
-func (*fakeOrderRepo) ClearXuReleaseOwed(context.Context, string) error { return nil }
+func (*fakeOrderRepo) AskUndosAgain(context.Context, time.Time, int) (int, error) {
+	return 0, nil
+}
+
+func (*fakeOrderRepo) GetUndoState(context.Context, string) (store.UndoState, error) {
+	return store.UndoState{}, store.ErrUndoNotFound
+}
+
+func (*fakeOrderRepo) RetryUndo(context.Context, string, time.Time) (paymentv1.UndoBookingState, error) {
+	return 0, store.ErrUndoNotFound
+}

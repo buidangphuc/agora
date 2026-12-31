@@ -11,12 +11,9 @@ Kafka records or wait out the return window (overlay
 
 from __future__ import annotations
 
-import uuid
-
 import pytest
 from pytest_bdd import given, parsers, then, when
 
-from tests.e2e.support import plp_stack as stack
 from tests.e2e.support import plp_support as p
 from tests.e2e.support.oic_order_support import (
     ORDER,
@@ -41,11 +38,8 @@ def any_step(pattern):
 @pytest.fixture
 def plp():
     w = OicWorld()
-    w.data.update(paid=[], credited=[], inserted=[])
-    yield w
-    # remove rows a missing constraint let through
-    for row_id in w.data.get("inserted", []):
-        stack.psql(f"DELETE FROM wallet_ledger WHERE id = {stack.sql_lit(row_id)}", check=False)
+    w.data.update(paid=[], credited=[])
+    return w
 
 
 def _actor(w: OicWorld, name: str) -> Actor:
@@ -203,31 +197,9 @@ def balance_grew(plp, amount):
     p.wait_balance(plp, _seller(plp), plp.data["balance0"] + amount)
 
 
-@then("that entry references the payment transaction of the order")
-def entry_references_payment(plp):
+@then("that entry references the order")
+def entry_references_order(plp):
     entry = plp.data["last_rows"][-1]
-    assert entry.get("referenceId") == _paid(plp)["tx"], (
-        f"credit references {entry.get('referenceId')!r}, want the payment transaction "
-        f"{_paid(plp)['tx']!r}"
+    assert entry.get("referenceId") == _paid(plp)["order"], (
+        f"credit references {entry.get('referenceId')!r}, want the order {_paid(plp)['order']!r}"
     )
-
-
-# ── store scenarios (psql into payment_db) ───────────────────────────────
-def _insert(w: OicWorld, type_: str, amount: int, reference: str | None) -> None:
-    seller = _seller(w)
-    row_id = str(uuid.uuid4())
-    w.data["balance_before_insert"] = p.balance(w, seller)
-    cols = ["id", "seller_id", "type", "amount", "status"]
-    vals = [row_id, seller.user_id, type_, str(amount), "COMPLETED"]
-    if reference is not None:
-        cols.append("reference_id")
-        vals.append(reference)
-    literals = ", ".join(
-        v if c == "amount" else stack.sql_lit(v) for c, v in zip(cols, vals, strict=True)
-    )
-    proc = stack.psql(
-        f"INSERT INTO wallet_ledger ({', '.join(cols)}) VALUES ({literals})", check=False
-    )
-    if proc.returncode == 0:
-        w.data["inserted"].append(row_id)
-    w.data["insert"] = proc

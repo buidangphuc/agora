@@ -18,10 +18,6 @@ import (
 func TestEveryOrderEventIsTypedAsItsPayloadMessage(t *testing.T) {
 	at := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 	o := store.Order{ID: "ord-1", BuyerID: "b", SellerID: "s", Currency: "VND", CreatedAt: at, UpdatedAt: at}
-	ret := store.OrderReturn{
-		ID: "ret-1", OrderID: "ord-1", BuyerID: "b", SellerID: "s", CreatedAt: at, UpdatedAt: at,
-		Undo: &store.Undo{CashReportedAt: &at},
-	}
 
 	for _, tc := range []struct {
 		message proto.Message
@@ -35,16 +31,11 @@ func TestEveryOrderEventIsTypedAsItsPayloadMessage(t *testing.T) {
 			return events.BuildShippedOutboxRow(store.Shipment{ID: "shp-1", OrderID: "ord-1", BuyerID: "b", SellerID: "s", CreatedAt: at})
 		}},
 		{&orderv1.OrderCompleted{}, func() (outbox.Row, error) { return events.BuildCompletedOutboxRow(o) }},
+		{&orderv1.UndoMoneyRepeated{}, func() (outbox.Row, error) {
+			return events.BuildUndoMoneyRepeatedOutboxRow(store.UndoQuestion{UndoID: "cancel:ord-1", OrderID: "ord-1", Ask: 1, AskedAt: at})
+		}},
 		{&orderv1.OrderCancelled{}, func() (outbox.Row, error) { return events.BuildCancelledOutboxRow(o) }},
-		{&orderv1.OrderReturnsClosed{}, func() (outbox.Row, error) { return events.BuildReturnsClosedOutboxRow("ord-1", "s", at) }},
-		{&orderv1.ReturnRequested{}, func() (outbox.Row, error) { return events.BuildReturnRequestedOutboxRow(ret, "VND") }},
-		{&orderv1.ReturnSettledOutside{}, func() (outbox.Row, error) { return events.BuildReturnSettledOutsideOutboxRow(ret, "VND") }},
-		{&orderv1.ReturnRefunded{}, func() (outbox.Row, error) {
-			return events.BuildReturnRefundedOutboxRow(store.ReturnRefund{Return: ret, Currency: "VND", PaidAt: at})
-		}},
-		{&orderv1.OrderRefundRecorded{}, func() (outbox.Row, error) {
-			return events.BuildOrderRefundRecordedOutboxRow(store.RecordedRefund{Order: o, Refund: store.DirectRefund{OrderID: "ord-1", RefundKey: "rpc:r", Amount: 1, RefundedAt: at}})
-		}},
+		{&orderv1.OrderReturnsClosed{}, func() (outbox.Row, error) { return events.BuildReturnsClosedOutboxRow("ord-1", "s", true, at) }},
 		{&orderv1.ListingSalesChanged{}, func() (outbox.Row, error) {
 			return events.BuildListingSalesChangedOutboxRow(store.ListingSalesChange{ListingID: "lst-1", SoldCount: 3, ChangedAt: at, SourceEventID: "e"})
 		}},

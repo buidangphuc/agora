@@ -76,16 +76,17 @@ func TestUndoDecidedHasFixedNamesAndNumbers(t *testing.T) {
 		20: "Timestamp decided_at", 21: "int64 order_value", 22: "int64 goods_paid", 23: "int64 goods_undone",
 		24: "int64 shipping_undone", 25: "int64 platform_voucher_undone", 26: "bool all_goods_undone",
 		27: "Timestamp sale_paid_at", 28: "int64 asked_value", 29: "repeated OrderLineItemFact order_items",
+		30: "UndoBearer borne_by", 31: "int64 platform_voucher_goods",
 	})
 	assertShape(t, "UndoKind", enumValues(t, "UndoKind"),
-		numbered("UNDO_KIND_", "UNSPECIFIED", "CANCEL", "RETURN"))
+		numbered("UNDO_KIND_", "UNSPECIFIED", "CANCEL", "RETURN", "GOODWILL"))
 	assertShape(t, "UndoActor", enumValues(t, "UndoActor"),
 		numbered("UNDO_ACTOR_", "UNSPECIFIED", "BUYER", "SELLER", "STAFF", "SYSTEM", "DISPUTE", "ENFORCEMENT"))
 	assertShape(t, "UndoChannel", enumValues(t, "UndoChannel"),
 		numbered("UNDO_CHANNEL_", "UNSPECIFIED", "PROVIDER", "SELLER_CASH", "NONE"))
 	assertShape(t, "UndoMoneyState", enumValues(t, "UndoMoneyState"),
 		numbered("UNDO_MONEY_STATE_", "UNSPECIFIED", "NOTHING_TO_SEND", "TO_SEND", "NOT_COLLECTED", "SELLER_OWES",
-			"SELLER_SAYS_PAID", "SELLER_OWES_RULED", "CASH_DONE", "CASH_CLOSED"))
+			"SELLER_SAYS_PAID", "SELLER_OWES_RULED", "CASH_DONE", "CASH_CLOSED", "ON_THE_WAY", "PAID", "STUCK", "PAID_BY_HAND"))
 }
 
 func TestUndoDecidedCarriesNoTypedText(t *testing.T) {
@@ -124,7 +125,7 @@ func TestTheUndoContractChangesNoEarlierNumber(t *testing.T) {
 		6: "int64 refund_amount", 7: "ReturnStatus status", 8: "Timestamp created_at", 9: "Timestamp updated_at",
 		10: "bool can_escalate", 11: "Timestamp auto_refund_at", 12: "int64 cash_part", 13: "int64 xu_part",
 		14: "int64 voucher_part", 15: "Timestamp valued_at", 16: "ReturnReason reason_code",
-		17: "UndoMoneyState money_state",
+		17: "UndoMoneyState money_state", 18: "ReturnKind kind",
 	})
 }
 

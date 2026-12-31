@@ -15,7 +15,10 @@ import (
 // StatusOption tunes one UpdateOrderStatusFrom write.
 type StatusOption func(*statusConfig)
 
-type statusConfig struct{ cancelReason, completedBy int32 }
+type statusConfig struct {
+	cancelReason, completedBy int32
+	cancelBearer              orderv1.UndoBearer
+}
 
 // WithCompletedBy records who completed the order (an orderv1.CompletedBy) when the
 // write wins a move to Completed; it is ignored for every other move.
@@ -27,6 +30,12 @@ func WithCompletedBy(by int32) StatusOption {
 // Cancelled; it is ignored for every other move.
 func WithCancelReason(reason int32) StatusOption {
 	return func(c *statusConfig) { c.cancelReason = reason }
+}
+
+// WithCancelBearer says who bears the undo of the order when the write wins a move to
+// Cancelled; without it the seller does.
+func WithCancelBearer(b orderv1.UndoBearer) StatusOption {
+	return func(c *statusConfig) { c.cancelBearer = b }
 }
 
 func newStatusConfig(opts []StatusOption) statusConfig {
@@ -91,7 +100,7 @@ func (r *PostgresOrderRepository) ShipOrder(ctx context.Context, id string, allo
 func (r *PostgresOrderRepository) updateStatusTx(ctx context.Context, tx pgx.Tx, id string, to OrderStatus, allowedFrom []OrderStatus, trackingNumber string, cfg statusConfig, ship *Shipment) (Order, error) {
 	// The status condition is decided by this UPDATE itself (row lock), never by
 	// an earlier read. paid_at is recorded by the move to Paid and nothing else.
-	const q = `UPDATE orders SET status = $2, updated_at = now(),
+	q := `UPDATE orders SET status = $2, updated_at = now(),
 			tracking_number = CASE WHEN $4 <> '' THEN $4 ELSE tracking_number END,
 			paid_at = CASE WHEN $2 = 2 THEN now() ELSE paid_at END,
 			cancel_reason = CASE WHEN $2 = 5 THEN $5::int ELSE cancel_reason END,
@@ -105,10 +114,9 @@ func (r *PostgresOrderRepository) updateStatusTx(ctx context.Context, tx pgx.Tx,
 				WHEN COALESCE(voucher_code, '') = '' AND COALESCE(platform_voucher_code, '') = '' THEN voucher_settle_state
 				WHEN $2 = 2 THEN 1
 				WHEN $2 = 4 AND payment_method IN ($9::int, 0) THEN 1
-				WHEN $2 = 5 AND paid_at IS NULL THEN 2
+				WHEN $2 = 5 THEN 2
 				ELSE voucher_settle_state END,
-			flash_release_owed = flash_release_owed OR ($2 = 5 AND flash_held IS DISTINCT FROM false),
-			xu_release_owed = xu_release_owed OR ($2 = 5 AND xu_amount > 0 AND paid_at IS NULL)
+			flash_release_owed = flash_release_owed OR ($2 = 5 AND flash_held IS DISTINCT FROM false)
 		WHERE id = $1 AND status = ANY($3)
 		  AND NOT ($2 = 3 AND status = 1 AND payment_method NOT IN ($9::int, 0))
 		RETURNING ` + orderColumns
@@ -143,7 +151,7 @@ func (r *PostgresOrderRepository) writeStatusEffects(ctx context.Context, tx pgx
 	case OrderStatusPaid:
 		return r.writePaid(ctx, tx, *o)
 	case OrderStatusCancelled:
-		return r.writeCancelled(ctx, tx, *o)
+		return r.writeCancelled(ctx, tx, o, cfg.cancelBearer)
 	case OrderStatusCompleted:
 		o.CompletedBy = cfg.completedBy
 		return r.writeCompleted(ctx, tx, *o)
@@ -172,14 +180,16 @@ func (r *PostgresOrderRepository) writePaid(ctx context.Context, tx pgx.Tx, o Or
 	return countOrderSales(ctx, tx, r.outbox, r.listingSalesOutbox, o.ID)
 }
 
-func (r *PostgresOrderRepository) writeCancelled(ctx context.Context, tx pgx.Tx, o Order) error {
+func (r *PostgresOrderRepository) writeCancelled(ctx context.Context, tx pgx.Tx, o *Order, bearer orderv1.UndoBearer) error {
 	// Only the caller that won the claim reaches here, so an order is cancelled
 	// (and its undo and OrderCancelled fact written) at most once.
-	if _, err := (undoWriter{r.outbox, r.undoOutbox}).decideUndo(ctx, tx, o, UndoAsk{Actor: cancelActor(o.CancelReason)}); err != nil {
+	d, err := undoWriter{r.outbox, r.undoOutbox}.decideUndo(ctx, tx, *o, UndoAsk{Actor: cancelActor(o.CancelReason), BorneBy: bearer})
+	if err != nil {
 		return err
 	}
+	o.CancelUndo = &d.Undo
 	if r.cancelledOutbox != nil {
-		row, err := r.cancelledOutbox(o)
+		row, err := r.cancelledOutbox(*o)
 		if err != nil {
 			return fmt.Errorf("build order cancelled outbox row: %w", err)
 		}

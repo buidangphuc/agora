@@ -22,6 +22,7 @@ var (
 
 	ErrOpenOrders     = errors.New("open orders")
 	ErrOpenReturns    = errors.New("open returns")
+	ErrOpenRefunds    = errors.New("open refunds")
 	ErrWalletBalance  = errors.New("wallet balance")
 	ErrWalletDebt     = errors.New("wallet debt")
 	ErrPendingPayouts = errors.New("pending payouts")
@@ -125,6 +126,9 @@ func deletionBlockers(ctx context.Context, src ObligationSource, userID string) 
 	}
 	if uo.OpenReturns > 0 {
 		blockers = append(blockers, ErrOpenReturns)
+	}
+	if uo.OpenRefunds > 0 {
+		blockers = append(blockers, ErrOpenRefunds)
 	}
 	if po.AvailableBalance != 0 || po.HeldBalance != 0 {
 		blockers = append(blockers, ErrWalletBalance)

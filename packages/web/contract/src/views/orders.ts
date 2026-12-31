@@ -5,6 +5,7 @@ import {
   type OrderItem,
   type OrderReturn,
   OrderStatus,
+  ReturnKind,
   ReturnStatus,
   type Shipment,
   type ShipmentCheckpoint,
@@ -217,6 +218,7 @@ export interface ViewOrderReturn {
   refundAmount: number;
   status: ReturnStatus;
   statusText: string;
+  kind: Exclude<ReturnKind, ReturnKind.UNSPECIFIED>;
   canEscalate: boolean;
   autoRefundAt: string;
   /** The parts of a return of an order never paid online; 0 for one paid online. */
@@ -244,12 +246,38 @@ export function getReturnStatusText(s: ReturnStatus): string {
   }
 }
 
+export const RETURN_KIND_TEXT: Record<
+  Exclude<ReturnKind, ReturnKind.UNSPECIFIED>,
+  string
+> = {
+  [ReturnKind.GOODS]: "Trả hàng",
+  [ReturnKind.REFUND_ONLY]: "Hoàn tiền thiện chí",
+};
+
+export function getReturnKindText(kind: ViewOrderReturn["kind"]): string {
+  return Object.hasOwn(RETURN_KIND_TEXT, kind)
+    ? RETURN_KIND_TEXT[kind]
+    : "Chưa xác định";
+}
+
+export function getReturnReasonText(
+  r: Pick<ViewOrderReturn, "kind" | "reason">,
+): string {
+  return r.kind === ReturnKind.REFUND_ONLY
+    ? getReturnKindText(r.kind)
+    : r.reason;
+}
+
 export type CashState = Exclude<
   UndoMoneyState,
   | UndoMoneyState.UNSPECIFIED
   | UndoMoneyState.NOTHING_TO_SEND
   | UndoMoneyState.TO_SEND
   | UndoMoneyState.NOT_COLLECTED
+  | UndoMoneyState.ON_THE_WAY
+  | UndoMoneyState.PAID
+  | UndoMoneyState.STUCK
+  | UndoMoneyState.PAID_BY_HAND
 >;
 
 export const BUYER_CASH_TEXT: Record<CashState, string> = {
@@ -299,6 +327,7 @@ export function mapReturn(r: OrderReturn): ViewOrderReturn {
     refundAmount: Number(r.refundAmount),
     status: r.status,
     statusText: getReturnStatusText(r.status),
+    kind: r.kind || ReturnKind.GOODS,
     canEscalate: r.canEscalate,
     autoRefundAt: isoTs(r.autoRefundAt),
     cashPart: Number(r.cashPart) || 0,

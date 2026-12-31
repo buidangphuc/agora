@@ -89,7 +89,7 @@ func (v voucherBook) CommitReservation(_ context.Context, in *promotionv1.Commit
 
 func (v voucherBook) ReleaseReservation(_ context.Context, in *promotionv1.ReleaseReservationRequest, _ ...grpc.CallOption) (*promotionv1.ReleaseReservationResponse, error) {
 	id := in.GetReservationId()
-	if st := v.holdBook[id]; st == holdExpires || st == holdKept {
+	if st := v.holdBook[id]; st == holdExpires || st == holdKept || st == holdUsed {
 		v.holdBook[id] = holdReleased
 	}
 	return &promotionv1.ReleaseReservationResponse{Released: v.holdBook[id] == holdReleased}, nil
@@ -326,24 +326,36 @@ func (w *stockWorld) requireNothingLeaked(t *rapid.T) {
 	}
 
 	flash, open, used := map[string]bool{}, map[string]bool{}, map[string]bool{}
+	livePlatform, livePaid, cancelledPaid := map[string]bool{}, map[string]bool{}, map[string]bool{}
 	for _, o := range w.all(t) {
 		vouchers := open
 		if o.PaidAt != nil {
 			vouchers = used
 		}
 		live := o.Status != store.OrderStatusCancelled
-		if live || o.PaidAt != nil {
-			if o.VoucherCode != "" {
-				vouchers[o.ID] = true
-			}
-			if o.PlatformVoucherCode != "" {
-				vouchers["platform:"+o.CheckoutID] = true
-			}
+		if live && o.VoucherCode != "" {
+			vouchers[o.ID] = true
+		}
+		if o.PlatformVoucherCode != "" {
+			id := "platform:" + o.CheckoutID
+			livePlatform[id] = livePlatform[id] || live
+			livePaid[id] = livePaid[id] || live && o.PaidAt != nil
+			cancelledPaid[id] = cancelledPaid[id] || !live && o.PaidAt != nil
 		}
 		for _, it := range o.Items {
 			if live && it.ListingID == "lst_a" {
 				flash[order.FlashReservationID(o.ID, it.ListingID, it.VariantID)] = true
 			}
+		}
+	}
+	committed := w.vouchers.in(holdUsed)
+	for id, live := range livePlatform {
+		switch {
+		case !live:
+		case livePaid[id] || cancelledPaid[id] && slices.Contains(committed, id):
+			used[id] = true
+		default:
+			open[id] = true
 		}
 	}
 	for id := range used {

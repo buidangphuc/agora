@@ -11,7 +11,7 @@ import type {
   PaymentRefundRow,
 } from "@/lib/gateway/payments";
 
-import { RefundPaymentForm } from "./RefundPaymentForm";
+import { GoodwillRefundForm } from "./GoodwillRefundForm";
 
 const columns: TableColumn<PaymentRefundRow>[] = [
   { key: "source", title: "Nguồn", render: (r) => r.sourceText },
@@ -71,6 +71,7 @@ function Settlement({ result }: { result: GetSettlementResult }) {
     ["refunded", "Trừ do hoàn tiền", s.refundDeducted],
     ["voucher", "Thu hồi hỗ trợ mã giảm giá sàn", s.platformVoucherClawback],
     ["xuBack", "Thu hồi phần trả bằng xu", s.xuClawback],
+    ["compensation", "Agora bù khoản hoàn", s.compensation],
     ["net", "Người bán thực nhận", s.net],
   ];
   return (
@@ -100,11 +101,7 @@ export function PaymentView({
   return (
     <div className="space-y-4">
       {canRefund && payment.refundable && payment.remainder > 0 ? (
-        <RefundPaymentForm
-          key={payment.id}
-          paymentId={payment.id}
-          remainder={payment.remainder}
-        />
+        <GoodwillRefundForm key={payment.id} orderId={payment.orderId} />
       ) : null}
       <Card>
         <Descriptions

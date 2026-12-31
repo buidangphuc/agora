@@ -4308,6 +4308,63 @@ features:
     status: automated
     covered_by: "admin/customer_care_team.feature::Customer care team: Decides a dispute"
 
+  - id: admin.goodwill-refunds.goodwill-staff-cannot-answer-a-claim-that-nobody-asked-for
+    title: "Goodwill: Staff cannot answer a claim that nobody asked for"
+    persona: admin
+    priority: P1
+    summary: "Goodwill: Staff cannot answer a claim that nobody asked for (change goodwill-refund)"
+    entry_route: "/admin/payments"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a row of kind REFUND_ONLY is shown to the buyer, the seller and staff"
+      - "Then each reads \"Hoàn tiền thiện chí\", and no app offers to approve or to reject it"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/orders/ReturnQueueView.test.tsx::names a goodwill refund and offers only its cash steps"
+    notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.order-staff-access.order-page-the-claim-of-a-goodwill-refund-is-followed
+    title: "Order page: The claim of a goodwill refund is followed"
+    persona: admin
+    priority: P2
+    summary: "Order page: The claim of a goodwill refund is followed (change goodwill-refund)"
+    entry_route: "/admin/payments"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member with `return.view` opens a cash order with a goodwill refund whose cash the seller owes"
+      - "Then its row names the claim id and says that the seller has not paid"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/orders/[orderId]/page.test.tsx::names the goodwill refunds and their sum"
+    notes: "goodwill-refund (order-staff-access): VERIFIED BY the test above; no e2e scenario."
+
+  - id: admin.order-staff-access.order-page-a-goodwill-refund-of-a-cash-order
+    title: "Order page: A goodwill refund of a cash order"
+    persona: admin
+    priority: P1
+    summary: "Order page: A goodwill refund of a cash order (change goodwill-refund)"
+    entry_route: "/admin/payments"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member with `order.view` and `payment.refund` opens a completed cash order, a shipped cash order, a paid order and a cancelled one, and a member without `payment.refund` opens the first"
+      - "Then the form is offered on the first and the third page only, and not to the second member"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/orders/[orderId]/page.test.tsx::offers a goodwill refund for status"
+    notes: "goodwill-refund (order-staff-access): VERIFIED BY the tests above; no e2e scenario."
+
   - id: admin.customer-care-team-another-team-is-refused
     title: "Customer care team: Another team is refused"
     persona: admin
@@ -7206,7 +7263,7 @@ features:
     entry_route: "/admin/payouts/refunds"
     services: [admin, gateway, payment]
     acceptance:
-      - "When an admin confirms \"Đã trả thủ công\" with an empty note, and then with \"CK 123\""
+      - "When an admin confirms \"Đã trả thủ công\" with a bank reference of 1 to 64 characters and an empty note, and then with \"CK 123\""
       - "Then the first shows an error and sends nothing, the second records the payment"
     tags: [provider-refunds]
     status: not-testable
@@ -7215,6 +7272,27 @@ features:
         - "apps/admin/src/features/admin/RefundsView.test.tsx::needs a note to record a payment by hand"
         - "apps/admin/src/features/admin/refundActions.test.ts::needs a valid note to record a payment by hand"
     notes: "Change provider-refunds. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin-refund-tab.paying-by-hand-needs-a-bank-reference
+    title: "Provider refund: paying by hand needs a bank reference"
+    persona: admin
+    priority: P1
+    summary: "Change transfer-answers."
+    entry_route: /admin/payouts/refunds
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member with `refund.decide` records a refund as paid by hand without a bank reference, then with one"
+      - "Then the first is not sent, and the list shows the reference of the recorded one"
+    tags: [transfer-answers]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/RefundsView.test.tsx::asks for the bank reference of a refund paid by hand"
+        - "apps/admin/src/features/admin/RefundsView.test.tsx::lists the bank reference of a refund paid by hand"
+        - "apps/admin/src/features/admin/refundActions.test.ts::needs a bank reference to record a payment by hand"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin-refund-tab.an-outage-claims-nothing
     title: "Refund tab: an outage claims nothing"
@@ -7287,7 +7365,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/admin/src/features/finance/RefundPaymentForm.test.tsx::keeps the refund id until it succeeded"
+        - "apps/admin/src/features/finance/GoodwillRefundForm.test.tsx::keeps the refund id until it succeeded"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin.finance-rights-payment-lookup-wrong-amounts
@@ -7300,14 +7378,72 @@ features:
     preconditions:
       login: admin
     acceptance:
-      - "When the amount is 0, negative, a fraction, not a number or above the remainder, or the reason is empty"
-      - "Then the form says so and no call is made; a forged action call with such values is refused before a call, except the remainder, which `payment` refuses and the page explains"
+      - "When an amount is negative, a fraction or not a number, both are 0, or the note is empty"
+      - "Then the form says so and no call is made; a forged action call with such values is refused before a call"
     tags: [finance]
     status: not-testable
     tests:
       unit:
-        - "apps/admin/src/features/finance/RefundPaymentForm.test.tsx::refuses a wrong amount or an empty reason"
-        - "apps/admin/src/features/finance/paymentActions.test.ts::checks the values before a call"
+        - "apps/admin/src/features/finance/GoodwillRefundForm.test.tsx::refuses a wrong amount or an empty note"
+        - "apps/admin/src/features/finance/goodwillActions.test.ts::checks the values before a call"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-finance-lookup-ui.payment-lookup-a-cash-order
+    title: "Payment lookup: A cash order"
+    persona: admin
+    priority: P1
+    summary: "Payment lookup: A cash order (change goodwill-refund)"
+    entry_route: "/admin/payments"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the answer has the channel SELLER_CASH with 20000 of money and a return id, and another has no money"
+      - "Then the first text says that the seller has to pay 20.000đ in cash and names the claim, the second says that the buyer gets xu back"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/finance/goodwillActions.test.ts::says who pays the cash of a cash order"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-finance-lookup-ui.payment-lookup-a-refusal-names-what-is-left
+    title: "Payment lookup: A refusal names what is left"
+    persona: admin
+    priority: P1
+    summary: "Payment lookup: A refusal names what is left (change goodwill-refund)"
+    entry_route: "/admin/payments"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When `order` refuses with `REFUND_ABOVE_REST`, `goods_left` 97000 and `shipping_left` 32000, and another refund with `CANCEL_ORDER_INSTEAD`"
+      - "Then the first text names 97.000đ of goods and 32.000đ of shipping, the second says to cancel the order, and the form keeps its values"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/finance/goodwillActions.test.ts::names what is left and when to cancel"
+    notes: "goodwill-refund (admin-finance-lookup-ui): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-finance-lookup-ui.payment-lookup-who-bears-the-refund
+    title: "Payment lookup: Who bears the refund"
+    persona: admin
+    priority: P1
+    summary: "Payment lookup: Who bears the refund (change order-reads-answers)"
+    entry_route: /admin/payments
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member sends the form without a choice, and then with \"Agora\""
+      - "Then the first says that the choice is missing and no call is made; the second sends the bearer AGORA, and the answer says that Agora pays the amount back to the seller"
+    tags: [order-reads-answers]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/finance/GoodwillRefundForm.test.tsx::needs a choice of who bears the refund"
+        - "apps/admin/src/features/finance/goodwillActions.test.ts::sends who bears the refund"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin.finance-rights-wallet-lookup-balance-and-ledger
@@ -7425,7 +7561,7 @@ features:
         - "apps/admin/src/features/admin/RefundsView.test.tsx::draws no decision without refund.decide"
         - "apps/admin/src/features/admin/payoutActions.test.ts::asks for payout.decide"
         - "apps/admin/src/features/admin/refundActions.test.ts::asks for refund.decide"
-        - "apps/admin/src/features/finance/paymentActions.test.ts::asks for payment.refund"
+        - "apps/admin/src/features/finance/goodwillActions.test.ts::asks for payment.refund"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin.finance-rights-finance-pages-the-voucher-page-has-no-xu

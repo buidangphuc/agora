@@ -8,6 +8,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/payment"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/fake"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
@@ -25,21 +26,11 @@ type noVoidRepo struct{ store.PaymentRepository }
 
 type failingSettlement struct {
 	store.SettlementLedger
-	readErr, refundErr error
+	bookErr error
 }
 
-func (s failingSettlement) SettledTransaction(ctx context.Context, orderID string) (store.PaymentTransaction, error) {
-	if s.readErr != nil {
-		return store.PaymentTransaction{}, s.readErr
-	}
-	return s.SettlementLedger.SettledTransaction(ctx, orderID)
-}
-
-func (s failingSettlement) ApplyRefund(ctx context.Context, req store.RefundRequest) (store.RefundResult, error) {
-	if s.refundErr != nil {
-		return store.RefundResult{}, s.refundErr
-	}
-	return s.SettlementLedger.ApplyRefund(ctx, req)
+func (s failingSettlement) BookUndo(context.Context, store.UndoAsked) (store.UndoAnswer, error) {
+	return store.UndoAnswer{}, s.bookErr
 }
 
 func wantConnectionReset(t *testing.T, err error) {
@@ -47,7 +38,7 @@ func wantConnectionReset(t *testing.T, err error) {
 	if !errors.Is(err, errConnectionReset) {
 		t.Fatalf("error %v, want the store failure as its cause", err)
 	}
-	for _, terminal := range []error{payment.ErrNotSettled, payment.ErrInvalidAmount, payment.ErrInvalidRefund, payment.ErrPaymentCancelled} {
+	for _, terminal := range []error{payment.ErrNotSettled, payment.ErrInvalidAmount, payment.ErrPaymentCancelled} {
 		if errors.Is(err, terminal) {
 			t.Fatalf("store failure reported as %v", terminal)
 		}
@@ -93,26 +84,22 @@ func TestPayingACancelledOrderReportsAFailedVoidAsAFailure(t *testing.T) {
 
 func TestRefundingAnOrderKeepsTheCauseOfAStoreFailure(t *testing.T) {
 	refunds := map[string]func(context.Context, *payment.Service) error{
-		"cancelled order": func(ctx context.Context, s *payment.Service) error { return s.RefundCancelledOrder(ctx, "o1") },
-		"returned order":  func(ctx context.Context, s *payment.Service) error { return s.RefundReturn(ctx, "o1", "r1", 400) },
+		"cancelled order": func(ctx context.Context, s *payment.Service) error { return storetest.Cancelled(ctx, s, "o1") },
+		"returned order": func(ctx context.Context, s *payment.Service) error {
+			return storetest.Returned(ctx, s, "o1", "r1", 400)
+		},
 	}
-	failures := map[string]failingSettlement{
-		"reading the payment": {readErr: errConnectionReset},
-		"applying the refund": {refundErr: errConnectionReset},
-	}
-	for refundName, refund := range refunds {
-		for failureName, settle := range failures {
-			t.Run(refundName+" "+failureName, func(t *testing.T) {
-				ctx := context.Background()
-				p := fake.NewInMemoryPaymentRepository()
-				l := fake.NewInMemoryLedgerRepository()
-				settle.SettlementLedger = fake.NewInMemorySettlementLedger(p, l)
-				svc := newSvc(p, nil, nil, nil, withLedger(l), withSettlement(settle))
-				if _, err := p.CreateTransaction(ctx, store.PaymentTransaction{ID: "p1", OrderID: "o1", BuyerID: "b", Amount: 1000, Status: store.PaymentStatusPaid}); err != nil {
-					t.Fatal(err)
-				}
-				wantConnectionReset(t, refund(ctx, svc))
-			})
-		}
+	for name, refund := range refunds {
+		t.Run(name, func(t *testing.T) {
+			ctx := context.Background()
+			p := fake.NewInMemoryPaymentRepository()
+			l := fake.NewInMemoryLedgerRepository()
+			settle := failingSettlement{SettlementLedger: fake.NewInMemorySettlementLedger(p, l), bookErr: errConnectionReset}
+			svc := newSvc(p, nil, nil, nil, withLedger(l), withSettlement(settle))
+			if _, err := p.CreateTransaction(ctx, store.PaymentTransaction{ID: "p1", OrderID: "o1", BuyerID: "b", Amount: 1000, Status: store.PaymentStatusPaid}); err != nil {
+				t.Fatal(err)
+			}
+			wantConnectionReset(t, refund(ctx, svc))
+		})
 	}
 }

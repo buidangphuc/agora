@@ -26,10 +26,6 @@ var dsBaselineOrderEvents = map[string]map[string]string{
 		"order_id": "1 string", "buyer_id": "2 string", "seller_id": "3 string", "previous_status": "4 enum:platform.order.v1.OrderStatus",
 		"total_amount": "5 int64", "currency": "6 string", "cancelled_at": "7 " + dsTS, "reason_code": "8 enum:platform.order.v1.CancelReason",
 	},
-	"ReturnRefunded": {
-		"return_id": "1 string", "order_id": "2 string", "buyer_id": "3 string", "seller_id": "4 string",
-		"refund_amount": "5 int64", "currency": "6 string", "refunded_at": "7 " + dsTS,
-	},
 }
 
 func TestDiscovery_ListingSalesChangedShape(t *testing.T) {

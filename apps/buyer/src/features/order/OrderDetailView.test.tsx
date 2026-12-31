@@ -2,6 +2,7 @@ import { setupUser } from "@/test/user";
 import {
   CancelReason,
   OrderStatus,
+  ReturnKind,
   ReturnStatus,
   UndoMoneyState,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
@@ -420,6 +421,23 @@ describe("OrderDetailView lifecycle", () => {
     expect(screen.queryByText(/Tự động hoàn thành vào/)).toBeNull();
   });
 
+  it("offers no return on a shipped order given back in full", () => {
+    render(
+      view(
+        makeOrder("o1", OrderStatus.SHIPPED, { directRefundedAmount: 120000 }),
+      ),
+    );
+    expect(
+      screen.queryByRole("button", { name: "Yêu cầu trả hàng" }),
+    ).toBeNull();
+    expect(
+      within(screen.getByTestId("return-section")).queryByRole("button", {
+        name: "Yêu cầu trả hàng",
+        hidden: true,
+      }),
+    ).toBeNull();
+  });
+
   it("Order lifecycle: a return is offered for shipped orders and inside the window - return action and window text inside the window", () => {
     const first = render(view(makeOrder("o1", OrderStatus.SHIPPED)));
     expect(
@@ -483,6 +501,7 @@ describe("OrderDetailView lifecycle", () => {
               id: "r1",
               orderId: "o1",
               reason: "lỗi",
+              kind: ReturnKind.GOODS as const,
               refundAmount: 1000,
               status,
               statusText: "x",

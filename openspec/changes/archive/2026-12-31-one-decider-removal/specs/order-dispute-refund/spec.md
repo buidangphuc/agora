@@ -1,0 +1,113 @@
+## MODIFIED Requirements
+
+### Requirement: The dispute refund is audited before any change
+
+For every `DisputeResolved` event that would change a return, the consumer SHALL write one `audit` event before the first change, with `action=return.dispute_refund`, `target_type=return_request`, `target_id` equal to the return id, `actor_id` equal to the event's `resolver_id`, and `metadata` keys `order_id`, `dispute_id`, `ruling` and `from_status` (the return status name read before the change). If the audit write errors or times out, the consumer SHALL return a transient error and SHALL NOT change the return or emit any event. The consume loop SHALL retry a transient error for the same record until it succeeds, with a per-attempt delay capped at `MaxBackoff` (default 5 s), SHALL NOT commit the record's offset meanwhile and SHALL NOT route it to the DLQ; only an error wrapping `ErrPermanent` goes to the DLQ.
+
+#### Scenario: Dispute refund: Audit event names the resolving admin
+- **WHEN** a BUYER_FAVOUR event with `resolver_id`="admin-1", `dispute_id`="d-1" names a REJECTED return "r-1" of order "o-1"
+- **THEN** exactly one audit call is made before the first return change, with action `return.dispute_refund`, target `return_request`/"r-1", actor "admin-1" and metadata `order_id`="o-1", `dispute_id`="d-1", `ruling`="DISPUTE_RULING_BUYER_FAVOUR", `from_status`="RETURN_STATUS_REJECTED"
+- **VERIFIED BY**: `order` `internal/events` `TestDisputeRefundWritesAuditBeforeChange`
+
+#### Scenario: Dispute refund: Audit unavailable leaves the return unchanged
+- **WHEN** a BUYER_FAVOUR event arrives while the audit writer returns an error
+- **THEN** the handler returns a non-permanent error, the return keeps its status, no `UndoDecided` outbox row is written and the event id is not marked processed
+- **VERIFIED BY**: `order` `internal/events` `TestDisputeRefundAuditDownNoChangeRetried`
+
+#### Scenario: Dispute refund: Missing audit client refuses the change
+- **WHEN** the dispute handler is built without an audit gate
+- **THEN** the constructor returns an error that names the gate and no handler, so no dispute event can change a return without an audit
+- **VERIFIED BY**: `contexts/ordering/order/internal/events/dispute_test.go` `TestNewDisputeHandlerRefusesNilGate`
+
+#### Scenario: Dispute refund: Recovery after audit comes back
+- **WHEN** `audit` is stopped, an admin resolves a BUYER_FAVOUR dispute on a REJECTED return of a Paid-online order, 20 s later the return is read as still REJECTED, then `audit` is started
+- **THEN** within 30 s of `audit` starting the return is REFUND_DECIDED, exactly one `return.dispute_refund` event exists for it with the admin's id as actor, and the `engagement.events.order.dlq` topic holds no record for the dispute
+- **VERIFIED BY**: `contexts/ordering/order/internal/events/dispute_loop_test.go` `TestDisputeRunRetriesTransientWithoutDLQ` (tag `@destructive`)
+
+#### Scenario: Dispute refund: Audit outage longer than the retry window is not dead-lettered
+- **WHEN** `Run` handles a BUYER_FAVOUR record and the audit writer returns an error on the first 20 attempts, then succeeds
+- **THEN** zero records are produced to the DLQ, the offset is not committed before the successful attempt and is committed exactly once after it, every retry delay is at most `MaxBackoff` (5 s by default), and the return ends REFUND_DECIDED
+- **VERIFIED BY**: `order` `internal/events` `TestDisputeRunRetriesTransientWithoutDLQ`
+
+#### Scenario: Dispute refund: Event without resolver is a permanent error
+- **WHEN** a BUYER_FAVOUR event arrives with an empty `resolver_id`
+- **THEN** the handler returns an error wrapping `ErrPermanent`, zero audit calls are made and the return is unchanged
+- **VERIFIED BY**: `order` `internal/events` `TestDisputeRefundMissingResolverPermanent`
+
+### Requirement: The dispute refund is idempotent and race-safe
+
+The consumer SHALL record each processed `event_id` in `processed_events` under consumer name `order.dispute` only after its effect is applied, SHALL treat a redelivered event id as a no-op, and SHALL apply every return transition as a compare-and-set so that one return is refunded at most once however many events, retries or seller actions reach it.
+
+#### Scenario: Dispute refund: Redelivered event refunds once
+- **WHEN** the same BUYER_FAVOUR envelope (same event id) is delivered twice
+- **THEN** the return is REFUND_DECIDED, exactly one `UndoDecided` outbox row and exactly one audit call exist
+- **VERIFIED BY**: `order` `internal/events` `TestDisputeRedeliveryRefundsOnce`
+
+#### Scenario: Dispute refund: Second ruling event on a refunded return is acknowledged
+- **WHEN** two BUYER_FAVOUR events with different event ids name the same return
+- **THEN** the return has exactly one `UndoDecided` outbox row and the second event is acknowledged with no audit call
+- **VERIFIED BY**: `order` `internal/events` `TestDisputeSecondEventSameReturnRefundsOnce`
+
+#### Scenario: Dispute refund: Auto-approve winning the race does not fail the event
+- **WHEN** a BUYER_FAVOUR event names a PENDING return that the sweep approves at the same time
+- **THEN** the ruling reads the status under the lock, and the return ends REFUND_DECIDED with one `UndoDecided` row
+- **VERIFIED BY**: `order` `internal/events` `TestDisputePendingCASLostContinues`
+
+#### Scenario: Dispute refund: Seller refund winning the race is acknowledged
+- **WHEN** a seller decides an APPROVED return between the consumer's read and its transaction
+- **THEN** the consumer acknowledges the event, and exactly one `UndoDecided` outbox row exists for the return
+- **VERIFIED BY**: `order` `internal/events` `TestDisputeRefundCASLostAcknowledged`
+
+#### Scenario: Dispute refund: Unknown return is a permanent error
+- **WHEN** a BUYER_FAVOUR event names a return id that does not exist
+- **THEN** the handler returns an error wrapping `ErrPermanent`, zero audit calls are made and the record goes to the DLQ
+- **VERIFIED BY**: `order` `internal/events` `TestDisputeUnknownReturnPermanent`
+
+#### Scenario: Dispute refund: Malformed envelope is dead-lettered
+- **WHEN** a record that is not a valid `EventEnvelope`, or whose payload is not a `DisputeResolved`, reaches `HandleRaw`
+- **THEN** the handler returns an error wrapping `ErrPermanent` and nothing is audited or changed
+- **VERIFIED BY**: `order` `internal/events` `TestDisputeMalformedRecordPermanent`
+
+### Requirement: A ruling for the buyer decides the refund of the return
+
+The `order` dispute consumer SHALL, on a `DisputeResolved` event with `status=RESOLVED`, `ruling=BUYER_FAVOUR` and a non-empty `return_id`, decide the refund of a PENDING, APPROVED or REJECTED return in one transaction: status `REFUND_DECIDED`, the undo with actor DISPUTE, and the events of `undo-record`. For an order without `paid_at` (cash on delivery) the cash SHALL start in SELLER_OWES_RULED. A return whose refund is decided already is closed: the consumer SHALL acknowledge the event without an audit call and without a change. The refund amount SHALL be the return's stored `refund_amount`, cut to what is left; no amount is read from the event.
+
+#### Scenario: Dispute refund: Rejected return of an online-paid order is refunded
+- **WHEN** a `DisputeResolved` event (RESOLVED, BUYER_FAVOUR) names a REJECTED return of a Paid-online order whose remaining returnable amount covers the return
+- **THEN** the return ends REFUND_DECIDED and exactly one `UndoDecided` outbox row exists for it with the return's stored refund amount as its asked value
+- **VERIFIED BY**: `order` `internal/events` `TestDisputeBuyerFavourRejectedReturnRefunded`
+
+#### Scenario: Dispute refund: Pending escalated return of an online-paid order is refunded
+- **WHEN** a BUYER_FAVOUR event names a PENDING return of a Paid-online order
+- **THEN** the return ends REFUND_DECIDED and exactly one `UndoDecided` outbox row exists for it
+- **VERIFIED BY**: `order` `internal/events` `TestDisputeBuyerFavourPendingReturnRefunded`
+
+#### Scenario: Dispute refund: Already approved return is refunded without a second approval
+- **WHEN** a BUYER_FAVOUR event names an APPROVED return of a Paid-online order
+- **THEN** the return ends REFUND_DECIDED with one `UndoDecided` outbox row and no PENDING or REJECTED transition is attempted
+- **VERIFIED BY**: `order` `internal/events` `TestDisputeBuyerFavourApprovedReturnRefunded`
+
+#### Scenario: Dispute refund: The cash of a ruled return is owed by ruling
+- **WHEN** a BUYER_FAVOUR event names a PENDING, an APPROVED and a REJECTED return of an order with no `paid_at`
+- **THEN** each return ends REFUND_DECIDED with `money_state` SELLER_OWES_RULED, never in SELLER_OWES, and one `UndoDecided` with the channel SELLER_CASH exists for it
+- **VERIFIED BY**: `contexts/ordering/order/internal/events/dispute_test.go` `TestDisputeBuyerFavourCashIsOwedByRuling`
+
+#### Scenario: Dispute refund: Return already refunded is left unchanged
+- **WHEN** a BUYER_FAVOUR event names a return that is already REFUND_DECIDED
+- **THEN** the event is acknowledged, the return stays REFUND_DECIDED, the outbox still holds exactly one `UndoDecided` row and zero audit calls are made
+- **VERIFIED BY**: `order` `internal/events` `TestDisputeBuyerFavourAlreadyRefundedNoop`
+
+#### Scenario: Dispute refund: Ruling reaches the refund end to end
+- **WHEN** an admin resolves a dispute linked to a REJECTED return of a Paid-online order with ruling BUYER_FAVOUR through the gateway
+- **THEN** within 15 s the buyer's `GetReturnRequest` shows REFUND_DECIDED and the order's payment shows one refund of the return amount
+- **VERIFIED BY**: e2e `features/order/dispute_refund.feature` "Dispute refund: Ruling reaches the refund end to end"
+
+#### Scenario: Return endings: A ruling on a return settled outside changes nothing
+- **WHEN** a BUYER_FAVOUR event names a cash return that is REFUND_DECIDED, with its cash in SELLER_OWES or SELLER_SAYS_PAID
+- **THEN** the event is acknowledged and recorded as processed, the cash keeps its state, and zero transitions, audit calls and outbox rows are made
+- **VERIFIED BY**: `contexts/ordering/order/internal/events/dispute_test.go` `TestDisputeBuyerFavourDecidedCashNoop`
+
+#### Scenario: Dispute refund: A ruling for the seller changes nothing
+- **WHEN** a `DisputeResolved` event with SELLER_FAVOUR, one that is not RESOLVED, and one without a `return_id` arrive
+- **THEN** each is acknowledged, no permission of a user is involved, and no return, undo or audit entry is written
+- **VERIFIED BY**: `contexts/ordering/order/internal/events/dispute_test.go` `TestARulingForTheSellerChangesNothing`

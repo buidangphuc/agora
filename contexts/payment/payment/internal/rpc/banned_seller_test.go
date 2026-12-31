@@ -8,17 +8,16 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
-
-	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 )
 
 const bannedReason = "payment/SELLER_BANNED"
 
 func (f queueFixture) ban(t *testing.T, seller string) {
 	t.Helper()
-	if err := f.st.wallets.ApplyAccountStatus(context.Background(), seller, store.AccountStatusBanned, time.Now()); err != nil {
+	if err := f.st.wallets.ApplyAccountStatus(context.Background(), seller, identityv1.UserStatus_USER_STATUS_BANNED, time.Now()); err != nil {
 		t.Fatalf("ApplyAccountStatus: %v", err)
 	}
 }

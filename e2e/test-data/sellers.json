@@ -1,63 +1,63 @@
 {
   "sellers": [
     {
-      "id": "seller-dmx",
-      "username": "dien_may_xanh",
-      "shop_name": "Điện Máy Xanh Official Store",
-      "email": "dienmayxanh@official.vn",
+      "id": "seller-bonmua",
+      "username": "dien_may_bon_mua",
+      "shop_name": "Điện Máy Bốn Mùa",
+      "email": "dienmaybonmua@example.vn",
       "category_id": "cat-appliances",
       "kyc": {
         "status": "VERIFIED",
         "doc_type": "business_license",
-        "doc_ref": "docs/kyc_dmx_license.pdf"
+        "doc_ref": "docs/kyc_bonmua_license.pdf"
       }
     },
     {
-      "id": "seller-coolmate",
-      "username": "coolmate_official",
-      "shop_name": "Coolmate Official Store",
-      "email": "support@coolmate.me",
+      "id": "seller-aomoc",
+      "username": "ao_moc",
+      "shop_name": "Áo Mộc",
+      "email": "support@aomoc.example",
       "category_id": "cat-fashion",
       "kyc": {
         "status": "VERIFIED",
         "doc_type": "business_license",
-        "doc_ref": "docs/kyc_coolmate_license.pdf"
+        "doc_ref": "docs/kyc_aomoc_license.pdf"
       }
     },
     {
-      "id": "seller-anker",
-      "username": "anker_flagship",
-      "shop_name": "Anker Flagship Store VN",
-      "email": "anker.flagship@anker.vn",
+      "id": "seller-domdom",
+      "username": "sac_dom_dom",
+      "shop_name": "Sạc Đom Đóm",
+      "email": "support@domdom.example",
       "category_id": "cat-electronics",
       "kyc": {
         "status": "VERIFIED",
         "doc_type": "business_license",
-        "doc_ref": "docs/kyc_anker_license.pdf"
+        "doc_ref": "docs/kyc_domdom_license.pdf"
       }
     },
     {
-      "id": "seller-locknlock",
-      "username": "locknlock_vietnam",
-      "shop_name": "Lock&Lock Vietnam Official",
-      "email": "cs@locknlock.vn",
+      "id": "seller-nhagao",
+      "username": "bep_nha_gao",
+      "shop_name": "Bếp Nhà Gạo",
+      "email": "support@nhagao.example",
       "category_id": "cat-home",
       "kyc": {
         "status": "VERIFIED",
         "doc_type": "business_license",
-        "doc_ref": "docs/kyc_locknlock_license.pdf"
+        "doc_ref": "docs/kyc_nhagao_license.pdf"
       }
     },
     {
-      "id": "seller-nike",
-      "username": "nike_vietnam_store",
-      "shop_name": "Nike Vietnam Store",
-      "email": "contact@nike.vn",
+      "id": "seller-saibuoc",
+      "username": "giay_sai_buoc",
+      "shop_name": "Giày Sải Bước",
+      "email": "support@saibuoc.example",
       "category_id": "cat-sports",
       "kyc": {
         "status": "VERIFIED",
         "doc_type": "business_license",
-        "doc_ref": "docs/kyc_nike_license.pdf"
+        "doc_ref": "docs/kyc_saibuoc_license.pdf"
       }
     }
   ]

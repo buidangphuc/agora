@@ -166,23 +166,21 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		store.WithPaidOutbox(events.BuildPaidOutboxRow),
 		store.WithCancelledOutbox(events.BuildCancelledOutboxRow),
 		store.WithUndoOutbox(events.BuildUndoDecidedOutboxRow),
+		store.WithUndoRepeatOutbox(events.BuildUndoMoneyRepeatedOutboxRow),
 		store.WithPlacedOutbox(events.BuildPlacedOutboxRow),
 		store.WithReminderOutbox(events.BuildPaymentReminderOutboxRow),
 		store.WithShipReminderOutbox(events.BuildShipReminderOutboxRow),
 		store.WithCompletedOutbox(events.BuildCompletedOutboxRow),
 		store.WithShippedOutbox(events.BuildShippedOutboxRow),
-		store.WithDirectRefundOutbox(events.BuildOrderRefundRecordedOutboxRow),
 		store.WithListingSalesOutbox(events.BuildListingSalesChangedOutboxRow),
 		store.WithAutoCompleteAfter(s.AutoCompleteAfter()),
 		store.WithReturnWindow(s.ReturnWindow()),
 		store.WithShipByAfter(s.ShipByAfter()))
 	returnRepo := store.NewPostgresReturnRepository(pool, outStore,
-		store.WithReturnOutbox(events.BuildReturnRefundedOutboxRow),
 		store.WithReturnUndoOutbox(events.BuildUndoDecidedOutboxRow),
-		store.WithReturnRequestedOutbox(events.BuildReturnRequestedOutboxRow),
+		store.WithReturnChangedOutbox(events.BuildReturnChangedOutboxRow),
+		store.WithUndoProgressedOutbox(events.BuildUndoProgressedOutboxRow),
 		store.WithReturnsClosedOutbox(events.BuildReturnsClosedOutboxRow),
-		store.WithReturnSettledOutbox(events.BuildReturnSettledOutsideOutboxRow),
-		store.WithCodShareReversedOutbox(events.BuildCodPlatformShareReversedOutboxRow),
 		store.WithCodFlagRule(store.CodFlagRule{Window: s.CodRefundFlagWindow(), MinOrders: s.CodFlag.MinOrders, Percent: s.CodFlag.Percent}),
 		store.WithReturnListingSalesOutbox(events.BuildListingSalesChangedOutboxRow),
 		store.WithReturnAutoApproveAfter(s.ReturnAutoApproveAfter()),
@@ -304,6 +302,11 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		return fmt.Errorf("owed xu gauge: %w", err)
 	}
 	stack.Push(func(context.Context) error { return owedXu.Unregister() })
+	openUndos, err := store.RegisterOpenUndoMetrics(otel.Meter("order/undo"), pool)
+	if err != nil {
+		return fmt.Errorf("open undos gauge: %w", err)
+	}
+	stack.Push(func(context.Context) error { return openUndos.Unregister() })
 	nightly, err := lifecycle.Every(reconcile.TickInterval, reconciliation.Tick, lifecycle.RunAtStart(), lifecycle.WithLogger(logger))
 	if err != nil {
 		return err

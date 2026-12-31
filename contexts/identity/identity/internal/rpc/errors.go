@@ -44,6 +44,7 @@ var errTable = mustTable(
 	grpcx.Rule{Target: identity.ErrPasswordMismatch, Code: codes.PermissionDenied, Message: "password does not match", Reason: "CURRENT_PASSWORD_WRONG", Domain: reasonDomain},
 	grpcx.Rule{Target: identity.ErrOpenOrders, Code: codes.FailedPrecondition, Reason: "OPEN_ORDERS", Domain: reasonDomain},
 	grpcx.Rule{Target: identity.ErrOpenReturns, Code: codes.FailedPrecondition, Reason: "OPEN_RETURNS", Domain: reasonDomain},
+	grpcx.Rule{Target: identity.ErrOpenRefunds, Code: codes.FailedPrecondition, Reason: "OPEN_REFUNDS", Domain: reasonDomain},
 	grpcx.Rule{Target: identity.ErrWalletBalance, Code: codes.FailedPrecondition, Reason: "WALLET_BALANCE", Domain: reasonDomain},
 	grpcx.Rule{Target: identity.ErrWalletDebt, Code: codes.FailedPrecondition, Reason: "WALLET_DEBT", Domain: reasonDomain},
 	grpcx.Rule{Target: identity.ErrPendingPayouts, Code: codes.FailedPrecondition, Reason: "PENDING_PAYOUTS", Domain: reasonDomain},

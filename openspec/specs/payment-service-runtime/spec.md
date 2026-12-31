@@ -152,7 +152,7 @@ The `PaymentSettled` event SHALL be enqueued with `outbox.Store.EnqueueTx` into 
 
 ### Requirement: The settlement consumer runs on the SDK consume loop
 
-The consumer of `order.events` SHALL use `consume.Consumer` with group `payment.settlement`, dead-letter topic `order.events.payment-settlement.dlq` and `kgo.ConsumeResetOffset(AtEnd)` for a new group. It SHALL credit the seller on `OrderPaidEvent`, settle the payment of an order that needs none on `OrderPlaced`, refund the remainder of the payment on `OrderCancelled` from PAID, void the unpaid transaction on `OrderCancelled` from PENDING, refund an RMA return on `ReturnRefunded`, book a decided undo on `UndoDecided` (`undo-booking`), and ignore every other type. A malformed or unappliable record SHALL be wrapped with `consume.Permanent` and parked on the dead-letter topic without retries and without blocking later records. A transient error SHALL be retried with backoff for a budget of 25 seconds counted from the record's first failure (`RetryBudget` 25 s, no `MaxAttempts`) and then parked; the loop SHALL poll one record at a time (`MaxPollRecords` 1), so one poll takes at most the budget plus one handler call, under the 60 second group rebalance timeout. Logs SHALL carry the key fingerprint (`key_fp`) and never the raw record key.
+The consumer of `order.events` SHALL use `consume.Consumer` with group `payment.settlement`, dead-letter topic `order.events.payment-settlement.dlq` and `kgo.ConsumeResetOffset(AtEnd)` for a new group. It SHALL credit the seller on `OrderPaidEvent`, settle the payment of an order that needs none on `OrderPlaced`, write the platform share of a cash order on `OrderCompleted`, release the money of an order on `OrderReturnsClosed`, book or refuse a decided undo on `UndoDecided` and `UndoMoneyRepeated` and read the end of its cash on `UndoProgressed` (`undo-booking`), and ignore every other type, `OrderCancelled` included. A refused undo is an answer and commits its record. A malformed record, and one that can never be applied nor answered, SHALL be wrapped with `consume.Permanent` and parked on the dead-letter topic without retries and without blocking later records. A transient error SHALL be retried with backoff for a budget of 25 seconds counted from the record's first failure (`RetryBudget` 25 s, no `MaxAttempts`) and then parked; the loop SHALL poll one record at a time (`MaxPollRecords` 1), so one poll takes at most the budget plus one handler call, under the 60 second group rebalance timeout. Logs SHALL carry the key fingerprint (`key_fp`) and never the raw record key.
 
 #### Scenario: A paid-order event credits once and a redelivery changes nothing
 - **WHEN** the same `OrderPaidEvent` record is handled twice
@@ -160,19 +160,19 @@ The consumer of `order.events` SHALL use `consume.Consumer` with group `payment.
 - **VERIFIED BY**: `payment` `internal/settlement` `TestConsumer_CreditsOnceAndRedeliveryIsNoop`
 
 #### Scenario: A cancelled paid order is refunded once
-- **WHEN** an `OrderCancelled` with previous status PAID is handled twice
+- **WHEN** the undo of a paid cancel is handled twice, with `OrderCancelled` of the same order after it
 - **THEN** the payment reads refunded in full once and the seller has exactly 1 `REFUND_DEDUCTION` entry for it
 - **VERIFIED BY**: `payment` `internal/settlement` `TestCancel_RedeliveredIsNoop`
 
 #### Scenario: A cancelled pending order voids its unpaid transaction
-- **WHEN** an `OrderCancelled` with previous status PENDING is handled for an order that has a PENDING transaction
+- **WHEN** the undo of an unpaid cancel (channel NONE) is handled for an order that has a PENDING transaction
 - **THEN** the transaction reads CANCELLED and no refund is recorded
 - **VERIFIED BY**: `payment` `internal/settlement` `TestCancelledPendingVoidsPendingTransaction`
 
 #### Scenario: A return refund is applied once
-- **WHEN** a `ReturnRefunded` record is handled twice
-- **THEN** the payment's refunded amount increases once by the clamped amount
-- **VERIFIED BY**: `payment` `internal/settlement` `TestReturnRefunded_RefundsOnceAndRedeliveryIsNoop`
+- **WHEN** the undo of a return is handled twice
+- **THEN** the payment's refunded amount increases once by the value of the undo
+- **VERIFIED BY**: `payment` `internal/settlement` `TestReturnUndo_RefundsOnceAndRedeliveryIsNoop`
 
 #### Scenario: A paid-order event naming another seller's items is parked
 - **WHEN** an `OrderPaidEvent` has line items of more than one seller, or an item without a seller id
@@ -213,74 +213,6 @@ The consumer of `order.events` SHALL use `consume.Consumer` with group `payment.
 - **WHEN** the consumer client is built for a group with no committed offset
 - **THEN** the client's reset offset is the end of the log
 - **VERIFIED BY**: `payment` `internal/app` `TestNewConsumerGroupStartsAtLatestOffset`
-
-### Requirement: Admin refunds are audited through the SDK audit gate
-
-`RefundPayment` by a principal that is not the order's seller but holds `payment.refund` SHALL write one audit event through `auditx.Gate` before the refund is applied: action `payment.admin_refund`, target type `payment`, target id the payment id, actor id the member's user id, metadata `order_id`, `refund_id` and `amount`, never the reason. The audit connection SHALL use the service principal `service-payment` with scope `audit.write`. When the write fails or times out after 2 s, the call SHALL return `Unavailable` with message `audit trail unavailable` and no refund row, status change or ledger entry SHALL be recorded. A seller refund SHALL NOT call the audit service.
-
-#### Scenario: An admin refund writes one event with the SDK event shape
-- **WHEN** a member with `payment.refund` refunds 200000 of a PAID payment with refund id `r-1`
-- **THEN** exactly 1 `auditx.Event` is written with action `payment.admin_refund`, target `payment`/the payment id, actor the id of the member and metadata keys `order_id`, `refund_id`, `amount` only
-- **VERIFIED BY**: `payment` `internal/rpc` `TestAdminRefundAuditMetadataKeys`
-
-#### Scenario: The audit write precedes the refund
-- **WHEN** a member with `payment.refund` refunds a PAID payment
-- **THEN** the recorded call order is the audit write, then the refund
-- **VERIFIED BY**: `payment` `internal/rpc` `TestAdminRefundAuditBeforeRefund`
-
-#### Scenario: A failed audit write refuses the refund
-- **WHEN** the audit writer returns an error during a staff refund
-- **THEN** the call returns `Unavailable` with message `audit trail unavailable` and the payment still reads PAID with 0 refunds
-- **VERIFIED BY**: `payment` `internal/rpc` `TestAdminRefundAuditErrorFailsClosed`
-
-#### Scenario: A slow audit service is cut off
-- **WHEN** the audit service does not answer within 2 s
-- **THEN** the call returns `Unavailable` within 3 s and no refund is applied
-- **VERIFIED BY**: `payment` `internal/rpc` `TestAdminRefundAuditTimeoutFailsClosed`
-
-#### Scenario: The audit call is made as the service principal
-- **WHEN** the audit writer sends an event
-- **THEN** the outgoing metadata holds principal id `service-payment`, type `service` and scope `audit.write`, and holds no user principal
-- **VERIFIED BY**: `payment` `internal/upstream` `TestAuditWriterUsesServicePrincipal`
-
-#### Scenario: A seller refund is not audited and survives an audit outage
-- **WHEN** the order's seller refunds a PAID payment while the audit service is down
-- **THEN** the refund succeeds and 0 audit events are written
-- **VERIFIED BY**: `payment` `internal/rpc` `TestSellerRefundIgnoresAuditOutage`
-
-#### Scenario: A caller who is neither the seller nor an admin is denied without an event
-- **WHEN** a buyer who is not the seller and holds no `payment.refund` calls `RefundPayment`
-- **THEN** the call fails with `permission_denied` and 0 audit events are written
-- **VERIFIED BY**: `payment` `internal/rpc` `TestRefundPaymentNonSellerDeniedNoAudit`
-
-#### Scenario: An anonymous caller is rejected before any audit
-- **WHEN** an anonymous principal calls `RefundPayment`
-- **THEN** the call fails with `unauthenticated` and 0 audit events are written
-- **VERIFIED BY**: `payment` `internal/rpc` `TestRefundPaymentAnonymousNoAudit`
-
-### Requirement: Service errors map to gRPC codes through one table
-
-Handlers SHALL return errors through `grpcx.Status` with one `ErrorTable`. A sentinel for a missing row SHALL map to `NotFound`, a duplicate key (a sentinel or SQLSTATE 23505) to `AlreadyExists`, a refused state to `FailedPrecondition`, a refused caller to `PermissionDenied` and an invalid argument to `InvalidArgument`. `context.Canceled` SHALL map to `Canceled` and `context.DeadlineExceeded` to `DeadlineExceeded`. Any other error SHALL return `Internal` with the message `internal error`, with no driver or upstream text in the response.
-
-#### Scenario: A unique-key violation is AlreadyExists
-- **WHEN** the store returns a Postgres error with SQLSTATE 23505 to a handler
-- **THEN** the call fails with `already_exists`
-- **VERIFIED BY**: `payment` `internal/rpc` `TestUniqueViolationIsAlreadyExists`
-
-#### Scenario: A cancelled or timed-out call keeps its code
-- **WHEN** the store returns `context.Canceled`, and in another call `context.DeadlineExceeded`
-- **THEN** the calls fail with `canceled` and `deadline_exceeded`
-- **VERIFIED BY**: `payment` `internal/rpc` `TestContextErrorsKeepTheirCodes`
-
-#### Scenario: An unexpected error is not echoed
-- **WHEN** the store returns an error whose text contains `password=secret`
-- **THEN** the call fails with `internal` and message `internal error`, and the response does not contain `password=secret`
-- **VERIFIED BY**: `payment` `internal/rpc` `TestInternalErrorsAreNotEchoed`
-
-#### Scenario: A refund exceeding the remainder keeps its refusal
-- **WHEN** a seller refunds more than the refundable remainder
-- **THEN** the call fails with `failed_precondition` and message `refund amount exceeds the refundable remainder`
-- **VERIFIED BY**: `payment` `internal/rpc` `TestRefundExceedsRemainderIsFailedPrecondition`
 
 ### Requirement: The ledger list keeps its cursor format on the SDK pagination helpers
 
@@ -531,3 +463,22 @@ An adapter SHALL start the same attempt twice with the same result, SHALL refuse
 - **WHEN** the keys declared by `Settings` are compared with the keys in `.env.example`
 - **THEN** every declared key appears in `.env.example` and no removed key does
 - **VERIFIED BY**: `payment` `internal/config` `TestEnvExampleInSync`
+
+### Requirement: Payment errors map to gRPC codes through one table
+
+Handlers SHALL return errors through `grpcx.Status` with one `ErrorTable`. A sentinel for a missing row SHALL map to `NotFound`, a duplicate key (a sentinel or SQLSTATE 23505) to `AlreadyExists`, a refused state to `FailedPrecondition`, a refused caller to `PermissionDenied` and an invalid argument to `InvalidArgument`. `context.Canceled` SHALL map to `Canceled` and `context.DeadlineExceeded` to `DeadlineExceeded`. Any other error SHALL return `Internal` with the message `internal error`, with no driver or upstream text in the response.
+
+#### Scenario: A unique-key violation is AlreadyExists
+- **WHEN** the store returns a Postgres error with SQLSTATE 23505 to a handler
+- **THEN** the call fails with `already_exists`
+- **VERIFIED BY**: `payment` `internal/rpc` `TestUniqueViolationIsAlreadyExists`
+
+#### Scenario: A cancelled or timed-out call keeps its code
+- **WHEN** the store returns `context.Canceled`, and in another call `context.DeadlineExceeded`
+- **THEN** the calls fail with `canceled` and `deadline_exceeded`
+- **VERIFIED BY**: `payment` `internal/rpc` `TestContextErrorsKeepTheirCodes`
+
+#### Scenario: An unexpected error is not echoed
+- **WHEN** the store returns an error whose text contains `password=secret`
+- **THEN** the call fails with `internal` and message `internal error`, and the response does not contain `password=secret`
+- **VERIFIED BY**: `payment` `internal/rpc` `TestInternalErrorsAreNotEchoed`

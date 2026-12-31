@@ -35,6 +35,15 @@ The single source of truth of every message and RPC (rules: `docs/architecture/A
 the event `UndoDecided` (topic `order.events`, event id `undo-decided:<undo_id>`). `order` serves the four RPCs through the
 gateway and produces `UndoDecided`, and `payment` consumes it.
 
+`order` serves `OrderService.CreateGoodwillRefund` through the gateway and produces the events `ReturnChanged` and
+`UndoProgressed`, which `notification` consumes. It fills `OrderReturn.kind`, `UndoDecided.borne_by`,
+and `OrderReturnsClosed.all_goods_undone`, which `referral` reads.
+
+`payment.proto` declares the event `UndoMoneyChanged`, the answer to an undo, and `order.proto` the event `UndoMoneyRepeated`
+and `OrderService.RetryUndoBooking`, which the gateway does not route. `order` fills `UndoDecided.platform_voucher_goods`.
+`testdata/undo-series.json` holds random orders with the undos that `order` decides for them; `order` writes it
+(`UPDATE_GOLDEN=1`, `contexts/ordering/order/internal/events/undo_series_test.go`).
+
 Authorization is **not** declared in the proto. Each serving repo enforces scopes
 (`RequireScopes`) on the `Principal` forwarded as `x-principal-*` gRPC metadata
 (ADR-0003, ADR-0006). Consumers are all other units; each generates its own code from `contracts` (ADR-0021).
@@ -67,6 +76,7 @@ their own copy with it.
 | `refusal-reasons.json` | the Go services that send an `ErrorInfo` reason, the buyer, seller and admin apps; the audience `none` marks a reason that no app shows |
 | `audit-catalogue.json` | `packages/go/pkg/auditx`, `audit`, every service that writes an audit event, the admin app |
 | `staff-permissions.json` | `packages/go/pkg/staffperm`, `identity`, the admin app |
+| `undo-series.json` | `order` (writes), `payment` |
 | `payout-banks.json` | `payment`, `packages/web/contract` |
 | `facet-groups.json` | the tag classifier of `ai`, the buyer app |
 | `listing-events.json` | the consumers of `listing.events` |

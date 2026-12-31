@@ -154,7 +154,7 @@ func TestReleaseAndVoidAreMutuallyExclusive(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			<-start
-			_ = r.ApplyReturnRequested(ctx, store.ReturnRequestedInput{EventID: "rr-" + order, OrderID: order, At: now})
+			_ = r.ApplyReturnsClosed(ctx, store.ReturnsClosedInput{EventID: "rc-" + order, OrderID: order, ClosedAt: now, AllGoodsUndone: true, At: now})
 		}()
 		close(start)
 		wg.Wait()
@@ -168,18 +168,89 @@ func TestReleaseAndVoidAreMutuallyExclusive(t *testing.T) {
 			t.Fatal(err)
 		}
 		released := count(t, pool, `SELECT count(*) FROM referral_outbox_events WHERE event_type = $1 AND aggregate_id = $2`, typeReleased, referee)
-		switch rw.Status {
-		case store.RewardReleased:
-			if released != 1 || ref.Status != store.StatusRewarded {
-				t.Fatalf("iteration %d: RELEASED with %d outbox rows, referral %s", i, released, ref.Status)
-			}
-		case store.RewardVoid:
-			if released != 0 || ref.Status != store.StatusAttributed {
-				t.Fatalf("iteration %d: VOID with %d release rows, referral %s", i, released, ref.Status)
-			}
-		default:
-			t.Fatalf("iteration %d: reward ended %s", i, rw.Status)
+		if rw.Status != store.RewardVoid || released != 0 || ref.Status != store.StatusAttributed {
+			t.Fatalf("iteration %d: reward %s with %d release rows, referral %s; want VOID, none and ATTRIBUTED", i, rw.Status, released, ref.Status)
 		}
+	}
+}
+
+func TestACompletionAfterTheClosingIsNotStuck(t *testing.T) {
+	onEachBackend(t, func(t *testing.T, b *backend) {
+		mustCode(t, b.repo, "alice", "REFAAAA1111")
+		signup(t, b.repo, "bob", "REFAAAA1111", t0)
+		signup(t, b.repo, "carol", "REFAAAA1111", t0)
+		closeOrder(t, b.repo, "o1", true)
+		closeOrder(t, b.repo, "o2", false)
+
+		complete(t, b.repo, "bob", "o1", t0.Add(time.Hour), t0, 50)
+		complete(t, b.repo, "carol", "o2", t0.Add(time.Hour), t0, 50)
+
+		if _, err := b.repo.GetRewardByOrder(context.Background(), "o1"); !errors.Is(err, store.ErrRewardNotFound) {
+			t.Errorf("reward of the order closed with all goods undone = %v, want none", err)
+		}
+		if ref, err := b.repo.GetReferral(context.Background(), "bob"); err != nil || ref.Status != store.StatusAttributed {
+			t.Errorf("referral of bob = %s, %v; want ATTRIBUTED", ref.Status, err)
+		}
+		sweepAt(t, b.repo, t0, 1)
+		requireStatus(t, b.repo, "o2", store.RewardReleased, store.StatusRewarded)
+	})
+}
+
+func TestACompletionRacingItsClosingIsNotStuck(t *testing.T) {
+	ctx := context.Background()
+	pool := schemaPool(t)
+	r := store.NewPostgresReferralRepo(pool)
+	for i := 0; i < 20; i++ {
+		referee, order, code := fmt.Sprintf("b%d", i), fmt.Sprintf("o%d", i), fmt.Sprintf("REF%08d", i)
+		mustCode(t, r, fmt.Sprintf("a%d", i), code)
+		signup(t, r, referee, code, t0)
+		allUndone := i%2 == 0
+
+		var wg sync.WaitGroup
+		start := make(chan struct{})
+		wg.Add(2)
+		go func() {
+			defer wg.Done()
+			<-start
+			complete(t, r, referee, order, t0.Add(time.Hour), t0, 50)
+		}()
+		go func() {
+			defer wg.Done()
+			<-start
+			closeOrder(t, r, order, allUndone)
+		}()
+		close(start)
+		wg.Wait()
+
+		rw, err := r.GetRewardByOrder(ctx, order)
+		switch {
+		case allUndone && err == nil && rw.Status != store.RewardVoid:
+			t.Fatalf("iteration %d: reward %s after a closing with all goods undone", i, rw.Status)
+		case !allUndone && (err != nil || rw.ReturnsClosedAt == nil):
+			t.Fatalf("iteration %d: reward %+v, %v; want it freed", i, rw, err)
+		}
+	}
+}
+
+func TestClosedOrdersOlderThanSevenDaysArePurged(t *testing.T) {
+	ctx := context.Background()
+	pool := schemaPool(t)
+	r := store.NewPostgresReferralRepo(pool)
+	now := t0.Add(30 * 24 * time.Hour)
+	for order, age := range map[string]time.Duration{"old": 8 * 24 * time.Hour, "fresh": 6 * 24 * time.Hour} {
+		err := r.ApplyReturnsClosed(ctx, store.ReturnsClosedInput{EventID: "rc-" + order, OrderID: order, ClosedAt: now.Add(-age), At: now.Add(-age)})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := r.PurgeProcessedEvents(ctx, now.Add(-7*24*time.Hour)); err != nil {
+		t.Fatalf("purge: %v", err)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM referral_closed_orders WHERE order_id = 'old'`); n != 0 {
+		t.Errorf("old closed order survived the purge")
+	}
+	if n := count(t, pool, `SELECT count(*) FROM referral_closed_orders WHERE order_id = 'fresh'`); n != 1 {
+		t.Errorf("fresh closed order was purged")
 	}
 }
 
@@ -188,6 +259,7 @@ func TestConcurrentSweepReleasesOnce(t *testing.T) {
 	pool := schemaPool(t)
 	r := store.NewPostgresReferralRepo(pool)
 	dueReward(t, r, "alice", "REFAAAA1111", "bob", "o1")
+	closeOrder(t, r, "o1", false)
 	now := t0.Add(2 * time.Hour)
 
 	var wg sync.WaitGroup
@@ -222,6 +294,7 @@ func TestReleaseRollsBackWithOutbox(t *testing.T) {
 	pool, owner := openPool(t, db.App), openPool(t, db.Owner)
 	r := store.NewPostgresReferralRepo(pool)
 	dueReward(t, r, "alice", "REFAAAA1111", "bob", "o1")
+	closeOrder(t, r, "o1", false)
 	now := t0.Add(2 * time.Hour)
 
 	installOutboxFailure(t, owner, "WHEN (NEW.event_type = '"+typeReleased+"')")
@@ -268,7 +341,7 @@ func TestInitialMigrationSetsDefaultsChecksAndIndexes(t *testing.T) {
 		}
 	}
 	for _, idx := range []struct{ table, cols string }{
-		{"referral_rewards", "status, release_at"},
+		{"referral_rewards", "status, returns_closed_at, id"},
 		{"referral_rewards", "user_id, released_at"},
 		{"share_links", "target_type, target_id"},
 	} {
@@ -333,9 +406,10 @@ func TestPostgresDailyCapDefersARewardAndVoidedRewardsAreNotListed(t *testing.T)
 		signup(t, r, "b"+id, "REFAAAA1111", t0)
 		complete(t, r, "b"+id, "o"+id, t0.Add(time.Hour), t0, 50)
 	}
-	if err := r.ApplyReturnRequested(ctx, store.ReturnRequestedInput{EventID: "rr-o4", OrderID: "o4", At: t0}); err != nil {
-		t.Fatal(err)
+	for _, order := range []string{"o1", "o2", "o3"} {
+		closeOrder(t, r, order, false)
 	}
+	closeOrder(t, r, "o4", true)
 	listed := func() map[referralv1.ReferralRewardStatus]int {
 		rewards, err := r.ListRewards(ctx, "alice", 10, 0)
 		if err != nil {
@@ -391,5 +465,35 @@ func TestALaterSignupEventDoesNotMakeTheAccountYounger(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestTheClosingOfACancelledOrderChangesNoReward(t *testing.T) {
+	ctx := context.Background()
+	pool := schemaPool(t)
+	r := store.NewPostgresReferralRepo(pool)
+	dueReward(t, r, "alice", "REFAAAA1111", "bob", "o-completed")
+	mustCode(t, r, "dave", "REFBBBB2222")
+	signup(t, r, "carol", "REFBBBB2222", t0)
+	events := count(t, pool, `SELECT count(*) FROM referral_outbox_events`)
+
+	closeOrder(t, r, "o-cancelled", true)
+
+	if n := count(t, pool, `SELECT count(*) FROM referral_closed_orders WHERE order_id = 'o-cancelled' AND all_goods_undone`); n != 1 {
+		t.Fatalf("%d closings stored", n)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM referral_rewards`); n != 1 {
+		t.Fatalf("%d rewards, want the one of the completed order", n)
+	}
+	rw, err := r.GetRewardByOrder(ctx, "o-completed")
+	if err != nil || rw.Status != store.RewardPending || rw.ReturnsClosedAt != nil {
+		t.Fatalf("reward of the other order = %+v, %v", rw, err)
+	}
+	ref, err := r.GetReferral(ctx, "carol")
+	if err != nil || ref.Status != store.StatusAttributed {
+		t.Fatalf("referral of carol = %s, %v", ref.Status, err)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM referral_outbox_events`); n != events {
+		t.Fatalf("%d outbox rows, want %d", n, events)
 	}
 }

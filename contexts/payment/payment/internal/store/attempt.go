@@ -12,18 +12,20 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
+
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
 var ErrAttemptNotFound = errors.New("payment attempt not found")
 
-type AttemptStatus string
+type AttemptStatus = paymentv1.PaymentAttemptStatus
 
 const (
-	AttemptStarted    AttemptStatus = "STARTED"
-	AttemptSuperseded AttemptStatus = "SUPERSEDED"
-	AttemptFailed     AttemptStatus = "FAILED"
-	AttemptExpired    AttemptStatus = "EXPIRED"
-	AttemptSettled    AttemptStatus = "SETTLED"
+	AttemptStarted    = paymentv1.PaymentAttemptStatus_PAYMENT_ATTEMPT_STATUS_STARTED
+	AttemptSuperseded = paymentv1.PaymentAttemptStatus_PAYMENT_ATTEMPT_STATUS_SUPERSEDED
+	AttemptFailed     = paymentv1.PaymentAttemptStatus_PAYMENT_ATTEMPT_STATUS_FAILED
+	AttemptExpired    = paymentv1.PaymentAttemptStatus_PAYMENT_ATTEMPT_STATUS_EXPIRED
+	AttemptSettled    = paymentv1.PaymentAttemptStatus_PAYMENT_ATTEMPT_STATUS_SETTLED
 )
 
 type Attempt struct {
@@ -87,21 +89,24 @@ type AttemptStore interface {
 type PgAttemptStore struct {
 	pool   *pgxpool.Pool
 	outbox *outbox.Store
+	answer AnswerFn
 }
 
-func NewPgAttemptStore(pool *pgxpool.Pool, ob *outbox.Store) *PgAttemptStore {
-	return &PgAttemptStore{pool: pool, outbox: ob}
+func NewPgAttemptStore(pool *pgxpool.Pool, ob *outbox.Store, answer AnswerFn) *PgAttemptStore {
+	return &PgAttemptStore{pool: pool, outbox: ob, answer: answer}
 }
 
 const attemptSelect = `SELECT a.id, a.buyer_id, a.method, a.amount, a.currency, a.status, a.provider, a.provider_ref,
 	a.redirect_url, a.expires_at, a.created_at,
-	EXISTS (SELECT 1 FROM provider_receipts r WHERE r.attempt_id = a.id AND r.status = 'RECEIVED')
+	EXISTS (SELECT 1 FROM provider_receipts r WHERE r.attempt_id = a.id AND r.done_at IS NULL)
 	FROM payment_attempts a `
 
 func scanAttempt(row pgx.CollectableRow) (Attempt, error) {
 	var a Attempt
-	err := row.Scan(&a.ID, &a.BuyerID, &a.Method, &a.Amount, &a.Currency, &a.Status, &a.Provider, &a.ProviderRef,
+	var status string
+	err := row.Scan(&a.ID, &a.BuyerID, &a.Method, &a.Amount, &a.Currency, &status, &a.Provider, &a.ProviderRef,
 		&a.RedirectURL, &a.ExpiresAt, &a.CreatedAt, &a.Confirming)
+	a.Status = parseWord[AttemptStatus](status)
 	return a, err
 }
 
@@ -171,10 +176,10 @@ func (s *PgAttemptStore) OpenAttempt(ctx context.Context, n NewAttempt) (Attempt
 	if err != nil {
 		return Attempt{}, err
 	}
-	sharing, err := loadAttempts(ctx, tx, `WHERE (a.status = 'STARTED'
-			OR EXISTS (SELECT 1 FROM provider_receipts r WHERE r.attempt_id = a.id AND r.status = 'RECEIVED'))
+	sharing, err := loadAttempts(ctx, tx, `WHERE (a.status = $2
+			OR EXISTS (SELECT 1 FROM provider_receipts r WHERE r.attempt_id = a.id AND r.done_at IS NULL))
 		AND EXISTS (SELECT 1 FROM payment_attempt_items i WHERE i.attempt_id = a.id AND i.transaction_id = ANY($1))
-		ORDER BY a.created_at, a.id`, ids)
+		ORDER BY a.created_at, a.id`, ids, wordOf(AttemptStarted))
 	if err != nil {
 		return Attempt{}, err
 	}
@@ -183,8 +188,8 @@ func (s *PgAttemptStore) OpenAttempt(ctx context.Context, n NewAttempt) (Attempt
 		return a, err
 	}
 	if len(superseded) > 0 {
-		if _, err := tx.Exec(ctx, `UPDATE payment_attempts SET status = 'SUPERSEDED', updated_at = $2
-			WHERE id = ANY($1) AND status = 'STARTED'`, superseded, n.Now); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE payment_attempts SET status = $3, updated_at = $2
+			WHERE id = ANY($1) AND status = $4`, superseded, n.Now, wordOf(AttemptSuperseded), wordOf(AttemptStarted)); err != nil {
 			return Attempt{}, fmt.Errorf("supersede attempts: %w", err)
 		}
 	}
@@ -192,7 +197,7 @@ func (s *PgAttemptStore) OpenAttempt(ctx context.Context, n NewAttempt) (Attempt
 	if _, err := tx.Exec(ctx, `INSERT INTO payment_attempts
 			(id, buyer_id, method, amount, currency, status, provider, expires_at, next_check_at, created_at, updated_at)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10)`,
-		a.ID, a.BuyerID, int32(a.Method), a.Amount, a.Currency, a.Status, a.Provider, a.ExpiresAt, n.CheckAt, a.CreatedAt); err != nil {
+		a.ID, a.BuyerID, int32(a.Method), a.Amount, a.Currency, wordOf(a.Status), a.Provider, a.ExpiresAt, n.CheckAt, a.CreatedAt); err != nil {
 		return Attempt{}, fmt.Errorf("insert attempt: %w", err)
 	}
 	for _, it := range a.Items {
@@ -276,17 +281,18 @@ func (s *PgAttemptStore) FailAttempt(ctx context.Context, id, providerRef string
 	if _, err := lockTransactions(ctx, tx, ids); err != nil {
 		return err
 	}
-	tag, err := tx.Exec(ctx, `UPDATE payment_attempts SET status = 'FAILED', updated_at = $2
-		WHERE id = $1 AND status = 'STARTED'
-		AND NOT EXISTS (SELECT 1 FROM provider_receipts r WHERE r.attempt_id = payment_attempts.id)`, id, now)
+	tag, err := tx.Exec(ctx, `UPDATE payment_attempts SET status = $3, updated_at = $2
+		WHERE id = $1 AND status = $4
+		AND NOT EXISTS (SELECT 1 FROM provider_receipts r WHERE r.attempt_id = payment_attempts.id)`, id, now,
+		wordOf(AttemptFailed), wordOf(AttemptStarted))
 	if err != nil {
 		return fmt.Errorf("fail attempt: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
 		return nil
 	}
-	if _, err := tx.Exec(ctx, `UPDATE payment_transactions SET status = 3, provider_reference = $2, updated_at = now()
-		WHERE id = ANY($1) AND status IN (1, 3)`, ids, providerRef); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE payment_transactions SET status = $3, provider_reference = $2, updated_at = now()
+		WHERE id = ANY($1) AND status = ANY($4)`, ids, providerRef, PaymentStatusFailed, voidablePayments); err != nil {
 		return fmt.Errorf("fail payment transactions: %w", err)
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -322,8 +328,8 @@ func (s *PgAttemptStore) ClaimAttempts(ctx context.Context, now, next time.Time,
 
 func (s *PgAttemptStore) CloseAttempt(ctx context.Context, id string, now time.Time) error {
 	if _, err := s.pool.Exec(ctx, `UPDATE payment_attempts SET next_check_at = NULL, updated_at = $2,
-			status = CASE WHEN status = 'STARTED' THEN 'EXPIRED' ELSE status END
-		WHERE id = $1`, id, now); err != nil {
+			status = CASE WHEN status = $3 THEN $4 ELSE status END
+		WHERE id = $1`, id, now, wordOf(AttemptStarted), wordOf(AttemptExpired)); err != nil {
 		return fmt.Errorf("close attempt: %w", err)
 	}
 	return nil

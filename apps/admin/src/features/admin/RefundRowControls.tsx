@@ -10,7 +10,12 @@ import { Button } from "@fe-platform/ui/adapters/Button";
 import { Modal } from "@fe-platform/ui/adapters/Modal";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 
-import { REFUND_NOTE_MAX, refundNoteError } from "./domain/refundParams";
+import {
+  BANK_REFERENCE_MAX,
+  REFUND_NOTE_MAX,
+  bankReferenceError,
+  refundNoteError,
+} from "./domain/refundParams";
 import {
   type ResolveRefundActionResult,
   refundPaidByHandAction,
@@ -24,6 +29,8 @@ export function RefundRowControls({ refund }: { refund: ProviderRefundRow }) {
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState("");
   const [fieldError, setFieldError] = useState("");
+  const [reference, setReference] = useState("");
+  const [referenceError, setReferenceError] = useState("");
   const [error, setError] = useState("");
   const { isRunning: pending, run } = useAsyncAction();
   const toast = useToast();
@@ -49,7 +56,10 @@ export function RefundRowControls({ refund }: { refund: ProviderRefundRow }) {
   function payByHand() {
     const invalid = refundNoteError(note);
     setFieldError(invalid ?? "");
-    if (!invalid) void submit(() => refundPaidByHandAction(refund.id, note));
+    const invalidReference = bankReferenceError(reference);
+    setReferenceError(invalidReference ?? "");
+    if (invalid || invalidReference) return;
+    void submit(() => refundPaidByHandAction(refund.id, note, reference));
   }
 
   return (
@@ -69,6 +79,8 @@ export function RefundRowControls({ refund }: { refund: ProviderRefundRow }) {
           disabled={pending}
           onClick={() => {
             setNote("");
+            setReference("");
+            setReferenceError("");
             setError("");
             setFieldError("");
             setOpen(true);
@@ -101,6 +113,29 @@ export function RefundRowControls({ refund }: { refund: ProviderRefundRow }) {
         }
       >
         <div className="space-y-3">
+          <div className="flex flex-col gap-1">
+            <label htmlFor={`${id}-reference`} className="text-xs">
+              Mã giao dịch ngân hàng
+            </label>
+            <input
+              id={`${id}-reference`}
+              value={reference}
+              maxLength={BANK_REFERENCE_MAX}
+              required
+              autoComplete="off"
+              aria-invalid={referenceError ? true : undefined}
+              aria-describedby={
+                referenceError ? `${id}-reference-error` : undefined
+              }
+              onChange={(e) => setReference(e.target.value)}
+              className={fieldClass}
+            />
+          </div>
+          {referenceError ? (
+            <p id={`${id}-reference-error`} className="text-sm text-danger">
+              {referenceError}
+            </p>
+          ) : null}
           <div className="flex flex-col gap-1">
             <label htmlFor={`${id}-note`} className="text-xs">
               Ghi chú

@@ -16,6 +16,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/payment"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/fake"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
@@ -74,9 +75,7 @@ func setupWalletService() (*payment.Service, *fake.InMemoryWalletRepository, *fa
 
 func credit(ctx context.Context, t *testing.T, ledger *fake.InMemoryLedgerRepository, seller string, amount int64) {
 	t.Helper()
-	if _, err := ledger.AppendReleased(ctx, store.LedgerEntry{
-		SellerID: seller, Type: store.LedgerTypeOrderSettlement, Amount: amount, Status: store.LedgerStatusCompleted,
-	}); err != nil {
+	if err := ledger.BookReleased(seller, amount); err != nil {
 		t.Fatalf("credit: %v", err)
 	}
 }
@@ -336,104 +335,6 @@ func TestService_ProcessMockPayment(t *testing.T) {
 	})
 }
 
-// ── Refund Tests ─────────────────────────────────────────────────────
-
-func TestService_RefundPayment(t *testing.T) {
-	ctx := context.Background()
-
-	t.Run("success refund paid transaction", func(t *testing.T) {
-		svc, paymentRepo, _, _ := setupService()
-		tx, _ := paymentRepo.CreateTransaction(ctx, store.PaymentTransaction{
-			ID:      "tx-refund-1",
-			OrderID: "order-10",
-			Amount:  500000,
-			Status:  store.PaymentStatusPaid,
-		})
-
-		updated, ok, msg, err := svc.RefundPayment(ctx, tx.ID, "r1", 500000, "Customer cancellation")
-		if err != nil {
-			t.Fatalf("RefundPayment failed: %v", err)
-		}
-		if !ok {
-			t.Fatal("expected ok = true")
-		}
-		if updated.Status != store.PaymentStatusRefunded {
-			t.Errorf("want status REFUNDED, got %v", updated.Status)
-		}
-		if msg == "" {
-			t.Error("expected non-empty message")
-		}
-	})
-
-	t.Run("missing payment id", func(t *testing.T) {
-		svc, _, _, _ := setupService()
-		_, _, _, err := svc.RefundPayment(ctx, "", "r2", 100000, "reason")
-		if err == nil {
-			t.Fatal("expected error for empty payment id")
-		}
-	})
-
-	t.Run("invalid refund amount", func(t *testing.T) {
-		svc, paymentRepo, _, _ := setupService()
-		tx, _ := paymentRepo.CreateTransaction(ctx, store.PaymentTransaction{
-			ID:      "tx-refund-2",
-			OrderID: "order-20",
-			Amount:  200000,
-			Status:  store.PaymentStatusPaid,
-		})
-
-		// Amount <= 0
-		_, _, _, err := svc.RefundPayment(ctx, tx.ID, "r3", 0, "reason")
-		if !errors.Is(err, payment.ErrInvalidAmount) {
-			t.Errorf("expected ErrInvalidAmount, got %v", err)
-		}
-
-		// Amount > tx.Amount
-		_, _, _, err = svc.RefundPayment(ctx, tx.ID, "r4", 300000, "reason")
-		if !errors.Is(err, payment.ErrExceedsRemainder) {
-			t.Fatalf("expected ErrExceedsRemainder, got %v", err)
-		}
-	})
-
-	t.Run("refund unpaid transaction error", func(t *testing.T) {
-		svc, paymentRepo, _, _ := setupService()
-		tx, _ := paymentRepo.CreateTransaction(ctx, store.PaymentTransaction{
-			ID:      "tx-refund-3",
-			OrderID: "order-30",
-			Amount:  200000,
-			Status:  store.PaymentStatusPending,
-		})
-
-		_, _, _, err := svc.RefundPayment(ctx, tx.ID, "r5", 200000, "reason")
-		if !errors.Is(err, payment.ErrInvalidRefund) {
-			t.Errorf("expected ErrInvalidRefund for pending tx, got %v", err)
-		}
-	})
-
-	t.Run("refund already refunded transaction error", func(t *testing.T) {
-		svc, paymentRepo, _, _ := setupService()
-		tx, _ := paymentRepo.CreateTransaction(ctx, store.PaymentTransaction{
-			ID:      "tx-refund-4",
-			OrderID: "order-40",
-			Amount:  200000,
-			Status:  store.PaymentStatusRefunded,
-		})
-
-		_, _, _, err := svc.RefundPayment(ctx, tx.ID, "r6", 200000, "reason")
-		if !errors.Is(err, payment.ErrInvalidRefund) {
-			t.Errorf("expected ErrInvalidRefund for refunded tx, got %v", err)
-		}
-	})
-
-	t.Run("refund transaction not found", func(t *testing.T) {
-		svc, _, _, _ := setupService()
-		_, _, _, err := svc.RefundPayment(ctx, "non-existent", "r7", 100000, "reason")
-		if !errors.Is(err, payment.ErrTransactionNotFound) {
-			t.Errorf("expected ErrTransactionNotFound, got %v", err)
-		}
-	})
-}
-
 // ── Seller Wallet & Payout Tests ─────────────────────────────────────
 
 func TestService_GetSellerWallet(t *testing.T) {
@@ -504,12 +405,12 @@ func TestService_RequestPayout(t *testing.T) {
 		if debit == nil || debit.Type != store.LedgerTypePayout || debit.Status != store.LedgerStatusPending {
 			t.Fatalf("missing PENDING payout debit: %+v", entries)
 		}
-		if payout.LedgerEntryID != debit.ID {
-			t.Errorf("payout.LedgerEntryID = %q, want %q", payout.LedgerEntryID, debit.ID)
+		if debit.ReferenceID != payout.ID {
+			t.Errorf("debit reference = %q, want the payout %q", debit.ReferenceID, payout.ID)
 		}
 		stored, err := walletRepo.GetPayoutRequest(ctx, payout.ID)
-		if err != nil || stored.LedgerEntryID != debit.ID || stored.BankCode != "VCB" {
-			t.Errorf("stored payout not linked: %+v err=%v", stored, err)
+		if err != nil || stored.BankCode != "VCB" {
+			t.Errorf("stored payout: %+v err=%v", stored, err)
 		}
 	})
 
@@ -644,7 +545,8 @@ func TestService_ProcessMockPayment_RefusesRefundedPayments(t *testing.T) {
 			tx, _ := paymentRepo.CreateTransaction(ctx, store.PaymentTransaction{
 				ID: "tx-" + c.name, OrderID: "order-" + c.name, Amount: 500000, Status: store.PaymentStatusPaid,
 			})
-			if _, _, _, err := svc.RefundPayment(ctx, tx.ID, "r1", c.refund, "test"); err != nil {
+			paymentRepo.LinkReceipt(tx.ID, "mock", "txn-"+tx.ID, tx.Amount)
+			if _, err := storetest.Decided(ctx, svc, tx.ID, "r1", c.refund); err != nil {
 				t.Fatalf("refund: %v", err)
 			}
 			for _, success := range []bool{true, false} {
@@ -747,7 +649,7 @@ func TestCreatePaymentConcurrentCallsLeaveOneTransaction(t *testing.T) {
 	svc := newSvc(lookupBarrierRepo{store.NewPostgresPaymentRepository(pool), &arrived}, store.NewPostgresWalletRepository(pool), oc, nil,
 		withWriter(store.NewPgTxWriter(pool, outboxStore(t, pool))),
 		withLedger(store.NewPostgresLedgerRepository(pool)),
-		withSettlement(store.NewPostgresSettlementLedger(pool)))
+		withSettlement(storetest.PostgresLedger(pool)))
 
 	ids := make([]string, workers)
 	errs := make([]error, workers)

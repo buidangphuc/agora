@@ -6,3 +6,7 @@ var (
 	StaffOrdersQuery  = staffOrdersQuery
 	StaffReturnsQuery = staffReturnsQuery
 )
+
+const ClosableCancelledSQL = closableCancelledSQL
+
+const OpenUndosSQL = openUndosSQL

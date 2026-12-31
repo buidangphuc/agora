@@ -7,9 +7,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
+
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/events"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/payment"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/fake"
@@ -91,7 +94,7 @@ func postgresAttemptRig(t *testing.T) *attemptRig {
 	pool := migratedPool(t)
 	ob := outboxStore(t, pool)
 	repo := store.NewPostgresPaymentRepository(pool)
-	r := &attemptRig{t: t, payments: repo, attempts: store.NewPgAttemptStore(pool, ob), events: func(orderID string) int {
+	r := &attemptRig{t: t, payments: repo, attempts: store.NewPgAttemptStore(pool, ob, events.UndoAnswerRow), events: func(orderID string) int {
 		var n int
 		if err := pool.QueryRow(context.Background(), `SELECT count(*) FROM payment_outbox_events WHERE aggregate_id = $1`, orderID).Scan(&n); err != nil {
 			t.Fatal(err)
@@ -103,7 +106,7 @@ func postgresAttemptRig(t *testing.T) *attemptRig {
 	r.build(func(opts ...payment.Option) *payment.Service {
 		return newSvc(repo, store.NewPostgresWalletRepository(pool), r.orders, slog.New(slog.DiscardHandler),
 			withWriter(store.NewPgTxWriter(pool, ob)), withAttempts(r.attempts),
-			withLedger(store.NewPostgresLedgerRepository(pool)), withSettlement(store.NewPostgresSettlementLedger(pool)),
+			withLedger(store.NewPostgresLedgerRepository(pool)), withSettlement(storetest.PostgresLedger(pool)),
 			withOptions(append(opts, payment.WithProvider(provider))...))
 	})
 	return r

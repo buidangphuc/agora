@@ -29,14 +29,15 @@ enum PaymentStatus {
   PAYMENT_STATUS_CANCELLED = 6;
 }
 
-// Where a refund came from. The stored refund key is prefixed by source, so an id a
-// seller chooses can never collide with a return or cancel refund.
+// Where a refund came from. The stored refund key is prefixed by source, so a chosen
+// id can never collide with a return or cancel refund.
 enum PaymentRefundSource {
   PAYMENT_REFUND_SOURCE_UNSPECIFIED = 0;
-  PAYMENT_REFUND_SOURCE_SELLER_OR_ADMIN = 1; // RefundPayment
-  PAYMENT_REFUND_SOURCE_RETURN = 2;          // ReturnRefunded (RMA)
-  PAYMENT_REFUND_SOURCE_ORDER_CANCEL = 3;    // OrderCancelled of a paid order
-  PAYMENT_REFUND_SOURCE_LEGACY = 4;          // migrated single refund
+  PAYMENT_REFUND_SOURCE_SELLER_OR_ADMIN = 1; // a goodwill refund decided in order
+  PAYMENT_REFUND_SOURCE_RETURN = 2;          // UndoDecided of a return
+  PAYMENT_REFUND_SOURCE_ORDER_CANCEL = 3;    // UndoDecided of a cancel
+  reserved 4;
+  reserved "PAYMENT_REFUND_SOURCE_LEGACY";
 }
 
 enum PayoutStatus {
@@ -68,6 +69,8 @@ enum WalletTransactionType {
   WALLET_TRANSACTION_TYPE_COD_PLATFORM_SHARE = 10;
   // The part of a COD_PLATFORM_SHARE that a return takes back. One entry per return.
   WALLET_TRANSACTION_TYPE_COD_SHARE_REVERSAL = 11;
+  // Agora pays the seller back what an undo cost him, or takes that back.
+  WALLET_TRANSACTION_TYPE_COMPENSATION = 12;
 }
 
 enum WalletEntryStatus {
@@ -130,6 +133,51 @@ enum ProviderRefundResolution {
   PROVIDER_REFUND_RESOLUTION_PAID_BY_HAND = 2;
 }
 
+enum UndoBookingState {
+  UNDO_BOOKING_STATE_UNSPECIFIED = 0;
+  UNDO_BOOKING_STATE_WAITING = 1; // only in order: no answer yet, or asked again
+  UNDO_BOOKING_STATE_BOOKED = 2;  // final
+  UNDO_BOOKING_STATE_REFUSED = 3; // nothing was booked, nobody was charged
+}
+
+// Where the money of an undo is that payment moves. UNSPECIFIED for an undo that the seller pays in cash.
+enum UndoTransferState {
+  UNDO_TRANSFER_STATE_UNSPECIFIED = 0;
+  UNDO_TRANSFER_STATE_NOTHING_TO_SEND = 1;
+  UNDO_TRANSFER_STATE_NOT_COLLECTED = 2;
+  UNDO_TRANSFER_STATE_ON_THE_WAY = 3;
+  UNDO_TRANSFER_STATE_PAID = 4;
+  UNDO_TRANSFER_STATE_STUCK = 5;        // every try failed; staff decide
+  UNDO_TRANSFER_STATE_PAID_BY_HAND = 6;
+}
+
+// Why payment refused an undo. Each of them is a fault to repair, never an outcome of business.
+enum UndoRefusal {
+  UNDO_REFUSAL_UNSPECIFIED = 0;
+  UNDO_REFUSAL_INVALID_UNDO = 1;       // ids, kind, channel or parts do not fit together
+  UNDO_REFUSAL_NO_SETTLED_PAYMENT = 2; // paid online according to order, no settled payment here
+  UNDO_REFUSAL_SALE_MISMATCH = 3;      // the value of the order or its seller is another one here
+  UNDO_REFUSAL_ABOVE_PAYMENT = 4;      // more money or xu than the payment has left
+  UNDO_REFUSAL_ABOVE_RECEIPT = 5;      // the money received does not cover the transfer
+}
+
+// The answer to UndoDecided and UndoMoneyRepeated, and every later change of the same undo. Topic payment.events, key order id.
+// The event id is new for every message. A reader applies an answer only when its version is above the last one it applied.
+message UndoMoneyChanged {
+  string undo_id = 1;
+  string order_id = 2;
+  int32 version = 3; // from 1, one more with every change
+  UndoBookingState booking_state = 4;
+  UndoRefusal code = 5; // set when REFUSED
+  UndoTransferState transfer_state = 6;
+  int64 commission_back = 7; // 0 until the sale is credited
+  // What the seller's wallet got (above 0) or gave (below 0) for this undo so far, compensations by Agora included.
+  int64 seller_net = 8;
+  int64 late_money = 9; // money that arrived after an unpaid cancel and goes back
+  google.protobuf.Timestamp changed_at = 10;
+  bool cash_done = 11; // payment knows that the seller gave the buyer the cash of this undo
+}
+
 // PaymentSettled is emitted on Kafka topic "payment.events" (key = order_id),
 // wrapped in platform.events.v1.EventEnvelope, via payment's transactional
 // outbox. order consumes it idempotently to transition the order (ADR-0009).
@@ -139,26 +187,6 @@ message PaymentSettled {
   string buyer_id = 3;
   PaymentStatus status = 4;  // PAYMENT_STATUS_PAID | PAYMENT_STATUS_FAILED
   string occurred_at = 5;    // RFC3339; also the read-model version source
-}
-
-// PaymentRefunded is emitted on Kafka topic "payment.events" (key = order_id), wrapped in
-// platform.events.v1.EventEnvelope, in the transaction that applies a refund of more than 0
-// in money or xu, whatever its source. The event id is stable per refund_key. order acts on SELLER_OR_ADMIN
-// only, because it started the refunds of returns and cancels itself. promotion returns the xu.
-message PaymentRefunded {
-  string payment_id = 1;
-  string order_id = 2;
-  string refund_key = 3; // PaymentRefund.id
-  PaymentRefundSource source = 4;
-  // requested_amount is the asked order value: money plus xu.
-  int64 requested_amount = 5;
-  // amount is the refunded money, in integer VND; 0 when only xu went back.
-  int64 amount = 6;
-  // refunded_total is the money refunded on the payment so far, this refund included.
-  int64 refunded_total = 7;
-  google.protobuf.Timestamp refunded_at = 8;
-  // xu_amount is the refunded xu.
-  int64 xu_amount = 9;
 }
 
 message PaymentTransaction {
@@ -211,6 +239,7 @@ message ProviderRefund {
   bool paid_by_hand = 10;
   string note = 11; // of the admin
   google.protobuf.Timestamp created_at = 12;
+  string bank_reference = 13; // of a refund that was paid by hand
 }
 
 // One try to pay one or more orders of a checkout through the provider.
@@ -257,15 +286,6 @@ message PayoutRequest {
   google.protobuf.Timestamp resolved_at = 10;
 }
 
-message WalletTransaction {
-  string id = 1;
-  string wallet_id = 2;
-  int64 amount = 3;
-  WalletTransactionType type = 4;
-  string reference_id = 5;
-  google.protobuf.Timestamp created_at = 6;
-}
-
 enum SellerFeeKind {
   SELLER_FEE_KIND_UNSPECIFIED = 0;
   SELLER_FEE_KIND_SUBSCRIPTION = 1;
@@ -284,7 +304,7 @@ message GetOrderSettlementResponse {
   int64 commission_reversed = 4;
   int64 refund_deducted = 5;
   // net = credited - commission + commission_reversed - refund_deducted
-  // - platform_voucher_clawback - xu_clawback.
+  // - platform_voucher_clawback - xu_clawback + compensation.
   int64 net = 6;
   int32 commission_rate_bps = 7;
   // Total platform voucher share clawed back from the seller over all refunds of the order.
@@ -294,6 +314,8 @@ message GetOrderSettlementResponse {
   int64 xu_credited = 9;
   // Total xu part taken back from the seller over all refunds of the order. Positive integer VND or 0.
   int64 xu_clawback = 10;
+  // What Agora paid the seller back for undos of the order, less what it took back. May be 0.
+  int64 compensation = 11;
 }
 
 message ChargeSellerFeeRequest {
@@ -380,10 +402,6 @@ service PaymentService {
   // ListPayoutHistory returns the payouts of the caller. Another seller's history needs the permission
   // `payout.view`, and the account number of a decided payout is then masked, as in ListPayouts.
   rpc ListPayoutHistory(ListPayoutHistoryRequest) returns (ListPayoutHistoryResponse);
-  // RefundPayment refunds a part of a payment. For the seller of the order, or a user with the permission
-  // `payment.refund`, whose refund is audited first as payment.admin_refund.
-  rpc RefundPayment(RefundPaymentRequest) returns (RefundPaymentResponse);
-
   // ListProviderRefunds returns the money that goes back through the provider, oldest first. Requires a user
   // with the permission `refund.view`. A malformed cursor is INVALID_ARGUMENT.
   rpc ListProviderRefunds(ListProviderRefundsRequest) returns (ListProviderRefundsResponse);
@@ -408,7 +426,8 @@ service PaymentService {
   // gateway.
   rpc GetPayoutObligations(GetPayoutObligationsRequest) returns (GetPayoutObligationsResponse);
   // GetOrderSettlement returns the settlement of one order: net = credited - commission +
-  // commission_reversed - refund_deducted. Every amount is a positive integer VND or 0.
+  // commission_reversed - refund_deducted - platform_voucher_clawback - xu_clawback + compensation.
+  // Every amount is a positive integer VND or 0.
   // Callable by the seller who owns the order and by a user with the permission `wallet.view`. It returns NOT_FOUND for an
   // order of another seller and for an unsettled order, and does not reveal which case applies.
   rpc GetOrderSettlement(GetOrderSettlementRequest) returns (GetOrderSettlementResponse);
@@ -573,6 +592,7 @@ message ResolveProviderRefundRequest {
   string id = 1;
   ProviderRefundResolution resolution = 2;
   string note = 3; // required for PAID_BY_HAND, at most 200 characters
+  string bank_reference = 4; // required for PAID_BY_HAND, 1 to 64 characters
 }
 
 message ResolveProviderRefundResponse {
@@ -654,19 +674,4 @@ message ListPayoutHistoryRequest {
 
 message ListPayoutHistoryResponse {
   repeated PayoutRequest payouts = 1;
-}
-
-message RefundPaymentRequest {
-  string payment_id = 1;
-  int64 amount = 2;
-  string reason = 3;
-  // Required. Idempotency key of this refund: 1-64 chars of [A-Za-z0-9._:-]. A retry
-  // with the same id returns the same refund; a new id is a new refund.
-  string refund_id = 4;
-}
-
-message RefundPaymentResponse {
-  PaymentTransaction transaction = 1;
-  bool success = 2;
-  string message = 3;
 }

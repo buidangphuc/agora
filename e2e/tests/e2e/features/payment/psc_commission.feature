@@ -16,9 +16,9 @@ Feature: Settlement books a commission against the seller and refunds return it
     And "b1" applies shop voucher "VA" to shop "A"
     And "b1" places the order with the same selection
     And "b1" pays the first placed order online and the seller is credited
-    When the seller refunds 126000 of the payment with a fresh refund id
-    Then within the settle window the seller has exactly 1 REFUND_DEDUCTION entry of -126000
+    When the seller refunds 112000 of the payment with a fresh refund id
+    Then within the settle window the seller has exactly 1 REFUND_DEDUCTION entry of -112000
     And within the settle window the seller has exactly 1 COMMISSION_REVERSAL entry of 5600
     When the seller calls GetOrderSettlement for the order
-    Then the settlement reports commission 14000, commission reversed 5600, refund deducted 126000 and rate 500 bps
+    Then the settlement reports commission 14000, commission reversed 5600, refund deducted 112000 and rate 500 bps
     And the settlement net equals the seller's balance growth

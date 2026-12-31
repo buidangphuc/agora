@@ -207,57 +207,6 @@ func seedTx(t *testing.T, repo *fake.InMemoryPaymentRepository) store.PaymentTra
 	return tx
 }
 
-// TestPaymentHandler_RefundAccess: refunds are for the order's seller or an admin
-// only; the buyer, other users, service principals and anonymous callers are
-// rejected and the payment stays PAID.
-func TestPaymentHandler_RefundAccess(t *testing.T) {
-	user := auth.TypeUser
-	svc := auth.TypeService
-
-	tests := []struct {
-		name string
-		ctx  context.Context
-		want codes.Code
-	}{
-		{"anonymous", context.Background(), codes.Unauthenticated},
-		{"buyer", principalCtx("buyer-1", user), codes.PermissionDenied},
-		{"other user", principalCtx("seller-2", user), codes.PermissionDenied},
-		{"service principal", principalCtx("seller-1", svc), codes.PermissionDenied},
-		{"order's seller", principalCtx("seller-1", user), codes.OK},
-		{"admin", principalCtx("admin-1", user, "admin"), codes.PermissionDenied},
-		{"payment.refund", principalCtx("staff-1", user, staffperm.PaymentRefund), codes.OK},
-	}
-	for _, tc := range tests {
-		for _, byOrderID := range []bool{false, true} {
-			name := tc.name
-			if byOrderID {
-				name += "/by-order-id"
-			}
-			t.Run(name, func(t *testing.T) {
-				h, repo, _, orders := setupHandlerTest(t)
-				orders.orders["order-1"].SellerId = "seller-1"
-				seeded := seedTx(t, repo)
-				if _, err := repo.UpdateTransactionStatus(context.Background(), seeded.ID, store.PaymentStatusPaid, "ref"); err != nil {
-					t.Fatalf("mark paid: %v", err)
-				}
-				ref := seeded.ID
-				if byOrderID {
-					ref = "order-1"
-				}
-				_, err := h.RefundPayment(tc.ctx, &paymentv1.RefundPaymentRequest{PaymentId: ref, RefundId: "R1", Amount: 1000, Reason: "r"})
-				if got := status.Code(err); got != tc.want {
-					t.Fatalf("code = %v, want %v (err=%v)", got, tc.want, err)
-				}
-				after, _ := repo.GetTransaction(context.Background(), seeded.ID)
-				refunded := after.RefundedAmount > 0
-				if refunded != (tc.want == codes.OK) {
-					t.Fatalf("refunded = %v for %s", refunded, tc.name)
-				}
-			})
-		}
-	}
-}
-
 func TestPaymentHandler_SellerWalletAndPayout(t *testing.T) {
 	h, _, ledger, _ := setupHandlerTest(t)
 
@@ -280,10 +229,9 @@ func TestPaymentHandler_SellerWalletAndPayout(t *testing.T) {
 
 	t.Run("RequestPayout and ListPayoutHistory", func(t *testing.T) {
 		// Settlement credit on the ledger
-		_, _ = ledger.AppendReleased(ctx, store.LedgerEntry{
-			SellerID: "seller-1", Type: store.LedgerTypeOrderSettlement,
-			Amount: 1000000, Status: store.LedgerStatusCompleted,
-		})
+		if err := ledger.BookReleased("seller-1", 1000000); err != nil {
+			t.Fatal(err)
+		}
 
 		// Request Payout
 		payoutRes, err := h.RequestPayout(ctx, &paymentv1.RequestPayoutRequest{
@@ -328,60 +276,6 @@ func TestPaymentHandler_SellerWalletAndPayout(t *testing.T) {
 		})
 		if status.Code(err) != codes.FailedPrecondition {
 			t.Fatalf("expected FailedPrecondition, got %v", err)
-		}
-	})
-}
-
-func TestPaymentHandler_RefundPayment(t *testing.T) {
-	h, paymentRepo, _, _ := setupHandlerTest(t)
-
-	ctx := auth.WithPrincipal(context.Background(), auth.Principal{ID: "admin-1", Type: auth.TypeUser, Scopes: []string{staffperm.PaymentRefund}})
-
-	// Create a PAID transaction
-	tx, _ := paymentRepo.CreateTransaction(ctx, store.PaymentTransaction{
-		ID:      "tx-refund-hdl",
-		OrderID: "order-refund-1",
-		Amount:  500000,
-		Status:  store.PaymentStatusPaid,
-	})
-
-	t.Run("success refund", func(t *testing.T) {
-		res, err := h.RefundPayment(ctx, &paymentv1.RefundPaymentRequest{
-			PaymentId: tx.ID,
-			RefundId:  "R1",
-			Amount:    500000,
-			Reason:    "Customer return",
-		})
-		if err != nil {
-			t.Fatalf("RefundPayment failed: %v", err)
-		}
-		if !res.Success {
-			t.Error("expected success = true")
-		}
-		if res.Transaction.Status != paymentv1.PaymentStatus_PAYMENT_STATUS_REFUNDED {
-			t.Errorf("want status REFUNDED, got %v", res.Transaction.Status)
-		}
-	})
-
-	t.Run("refund not found", func(t *testing.T) {
-		_, err := h.RefundPayment(ctx, &paymentv1.RefundPaymentRequest{
-			PaymentId: "missing-tx",
-			RefundId:  "R1",
-			Amount:    100000,
-			Reason:    "reason",
-		})
-		if status.Code(err) != codes.NotFound {
-			t.Errorf("expected NotFound, got %v", err)
-		}
-	})
-
-	t.Run("refund missing payment id", func(t *testing.T) {
-		_, err := h.RefundPayment(ctx, &paymentv1.RefundPaymentRequest{
-			PaymentId: "",
-			Amount:    100000,
-		})
-		if status.Code(err) != codes.InvalidArgument {
-			t.Errorf("expected InvalidArgument, got %v", err)
 		}
 	})
 }

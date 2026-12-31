@@ -1,0 +1,48 @@
+{
+  "envelope": {
+    "eventId": "undo-decided:rpc:refund-1",
+    "type": "platform.order.v1.UndoDecided",
+    "occurredAt": "2026-12-04T09:30:00Z"
+  },
+  "payload": {
+    "undoId": "rpc:refund-1",
+    "orderId": "order-5",
+    "buyerId": "buyer-1",
+    "sellerId": "seller-1",
+    "seq": 1,
+    "kind": "UNDO_KIND_GOODWILL",
+    "actor": "UNDO_ACTOR_STAFF",
+    "channel": "UNDO_CHANNEL_PROVIDER",
+    "value": "20000",
+    "goodsValue": "20000",
+    "money": "20000",
+    "platformVoucher": "740",
+    "platformVoucherGoods": "740",
+    "currency": "VND",
+    "decidedAt": "2026-12-04T09:30:00Z",
+    "orderValue": "300000",
+    "goodsPaid": "270000",
+    "goodsUndone": "20000",
+    "platformVoucherUndone": "740",
+    "salePaidAt": "2026-12-01T09:30:00Z",
+    "borneBy": "UNDO_BEARER_SELLER",
+    "askedValue": "20000",
+    "orderItems": [
+      {
+        "listingId": "listing-1",
+        "variantId": "variant-1",
+        "sellerId": "seller-1",
+        "quantity": 2,
+        "unitPrice": "100000",
+        "currency": "VND"
+      },
+      {
+        "listingId": "listing-2",
+        "sellerId": "seller-1",
+        "quantity": 1,
+        "unitPrice": "100000",
+        "currency": "VND"
+      }
+    ]
+  }
+}

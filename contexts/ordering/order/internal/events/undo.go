@@ -15,7 +15,7 @@ import (
 
 func UndoDecidedEventID(undoID string) string { return "undo-decided:" + undoID }
 
-func BuildUndoDecidedOutboxRow(d store.DecidedUndo) (outbox.Row, error) {
+func BuildUndoDecidedOutboxRow(d store.DecidedUndo) (outbox.Row, []byte, error) {
 	u, o := d.Undo, d.Order
 	decidedAt := timestamppb.New(u.DecidedAt.UTC())
 	event := &orderv1.UndoDecided{
@@ -36,6 +36,7 @@ func BuildUndoDecidedOutboxRow(d store.DecidedUndo) (outbox.Row, error) {
 		Money:                 u.Money,
 		Xu:                    u.Xu,
 		PlatformVoucher:       u.Voucher,
+		PlatformVoucherGoods:  u.VoucherGoods,
 		Currency:              o.Currency,
 		DecidedAt:             decidedAt,
 		OrderValue:            o.Value(),
@@ -45,6 +46,7 @@ func BuildUndoDecidedOutboxRow(d store.DecidedUndo) (outbox.Row, error) {
 		PlatformVoucherUndone: d.VoucherUndone,
 		AllGoodsUndone:        u.AllGoodsUndone,
 		AskedValue:            d.AskedValue,
+		BorneBy:               u.BorneBy,
 		OrderItems:            lineItemFacts(o.Items, o.SellerID, o.Currency),
 	}
 	if u.Kind == orderv1.UndoKind_UNDO_KIND_CANCEL {
@@ -55,7 +57,7 @@ func BuildUndoDecidedOutboxRow(d store.DecidedUndo) (outbox.Row, error) {
 	}
 	payload, err := proto.Marshal(event)
 	if err != nil {
-		return outbox.Row{}, fmt.Errorf("marshal UndoDecided: %w", err)
+		return outbox.Row{}, nil, fmt.Errorf("marshal UndoDecided: %w", err)
 	}
 	eventID := UndoDecidedEventID(u.ID)
 	value, err := proto.Marshal(&eventsv1.EventEnvelope{
@@ -65,7 +67,7 @@ func BuildUndoDecidedOutboxRow(d store.DecidedUndo) (outbox.Row, error) {
 		Payload:    payload,
 	})
 	if err != nil {
-		return outbox.Row{}, fmt.Errorf("marshal EventEnvelope: %w", err)
+		return outbox.Row{}, nil, fmt.Errorf("marshal EventEnvelope: %w", err)
 	}
 	return outbox.Row{
 		EventID:       eventID,
@@ -73,5 +75,5 @@ func BuildUndoDecidedOutboxRow(d store.DecidedUndo) (outbox.Row, error) {
 		AggregateID:   o.ID,
 		EventType:     UndoDecidedEventType,
 		Payload:       value,
-	}, nil
+	}, payload, nil
 }

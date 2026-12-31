@@ -24,39 +24,45 @@ FROM reconciliation_items WHERE resolved_at IS NULL ORDER BY rule, first_seen;
 
 ## Rules of payment
 
-An order counts as paid online when it has a `paid_at`, whatever its payment method. The other orders are held to `cod_share` only. The value of a payment is its money plus its xu.
+An order counts as paid online when it has a `paid_at`, whatever its payment method. The other orders are held to `cod_share` for their sale. The value of a payment is its money plus its xu. The subject of a rule about an undo is `<order>/<undo>`. The books are `ledger_batches` with `ledger_entries` and `payment_undos`. No tool changes a booked amount: until M8 there is no legal way to correct a wallet, so an item stays open until the bug behind it is fixed.
 
 ### `order_payment`: an order has no payment, or one with another amount
 `subject_id` is the order. Likely cause: the status of the order was changed by hand, or an event was applied to the wrong order. Compare `payment_transactions` of that order with `orders`. No tool repairs this; correct the side that is wrong after a second person looked at it.
 
 ### `payment_order`: the money was taken and the order did not follow
-`subject_id` is the order. `not paid online` in `theirs` means that the order never saw the payment. Likely cause: the `PaymentSettled` or `OrderCancelled` event is stuck.
+`subject_id` is the order. `not paid online` in `theirs` means that the order never saw the payment. Likely cause: the `PaymentSettled` or `UndoDecided` event is stuck.
 1. Look for the order in the outbox of `payment` and `order`: `go run ./packages/go/cmd/outbox-requeue -table payment_outbox_events -all` lists parked rows, see `docs/runbooks/alerts.md`.
 2. Look for it in the dead-letter topic of the consumer and send it again with `packages/go/cmd/dlq-redrive`.
-3. If the order is cancelled and no event is left, refund the payment as an admin.
+3. If the order is cancelled, send the `UndoDecided` record again: `outbox-requeue` for a parked row of `order`, `dlq-redrive` for a dead letter. When neither has it, keep the item and open a bug.
 
-### `return_refund`: a refunded return has no refund
-`subject_id` is `<order>/<return>`. Likely cause: `order` has a decided return paid online (an `order_undos` row with channel `provider`) and its `UndoDecided` or `ReturnRefunded` event is stuck in the outbox of `order` or in the dead-letter topic of `payment.settlement`. Same steps as above.
+### `settlement_entry`: the sale of an order is missing or wrong
+`subject_id` is the order. `no batch`: the `OrderPaidEvent` is stuck, same steps as `payment_order`. A wrong amount, seller or commission is a bug: keep the item and open a bug.
 
-### `settlement_entry`: the seller was credited wrongly or not at all
-`subject_id` is the payment. No credit: the `OrderPaidEvent` is stuck, same steps as above. A wrong amount, seller or commission is a bug: keep the item, open a bug, and correct the balance with finance.
+### `cod_share`: the sale of a cash order is wrong
+`subject_id` is the order. Without a stored sale: the `OrderCompleted` event is stuck in the outbox of `order` or in the dead-letter topic of `payment.settlement`, same steps as `payment_order`. A sale for an order that is not completed, or another amount: a bug. Keep the item.
 
-### `refund_entry`: the refunds of a payment do not add up, or an entry of the seller is wrong
-`subject_id` is the payment. `ours` is what is stored, `theirs` what follows from the refunded value:
-- the refunded money and xu against the sum of `payment_refunds`, and the xu against `undocalc.Share` of `packages/go/pkg/undocalc`;
-- `wrong entries` names the refunds whose `REFUND_DEDUCTION` (money) or `XU_CLAWBACK` (xu) is missing or has another amount;
-- `commission back` and `voucher back` are the sums of `COMMISSION_REVERSAL` and `PLATFORM_VOUCHER_CLAWBACK`. What is expected follows the refunds of the payment in their order: by goods for a refund booked from `UndoDecided` (`undo_goods_undone` of `undo_goods_paid`, and `undo_voucher_undone`; what is refunded above `undo_value_undone`, at most the sum of the `SELLER_OR_ADMIN` refunds so far, counts to the goods when goods were paid, and the voucher is then at least the share of those goods), by the refunded value for the others, and all of both once the payment is refunded in full. A refund of value 0 expects no entry unless it is the cancel of a free order.
+### `undo_booking`: an undo of `order` and the one of `payment` differ
+`subject_id` is `<order>/<undo>`, or the order when its refunded money fits no undo.
+- No booking, or a version that `order` does not have: call `RetryUndoBooking`.
+- A refused undo: the table of codes in `docs/runbooks/alerts.md`.
+- Other parts, a value before it that is not the sum of the earlier undos, an undo that `order` does not name, or a refunded amount that is not the sum of the undos: a bug. Keep the item.
 
-All parts are written in one transaction, so this is a bug or a change by hand. Whether the xu came back to the buyer is not checked here: look for the refund key in the dead-letter topic `payment.events.promotion.dlq`.
+### `undo_transfer`: the transfer of an undo does not fit
+`subject_id` is `<order>/<undo>`. An older state in `order`: `RetryUndoBooking`. Another amount, another state in `payment` or no transfer: a bug.
 
-### `payout_entry`: a payout has no debit, or a rejected one no reversal
-`subject_id` is the payout. As `refund_entry`. Do not pay the payout before it is explained.
+### `undo_batch`: the ledger of an undo is wrong
+`subject_id` is `<order>/<undo>`. When only the cash part of a compensation is missing: `RetryUndoBooking` first, the question carries the state of the cash. Everything else: keep the item and open a bug.
 
-### `cod_share`: the platform share of a cash order is wrong
-`subject_id` is the order, or `<order>/<return>`.
-- An order without a stored sale: the `OrderCompleted` event is stuck in the outbox of `order` or in the dead-letter topic of `payment.settlement`. Same steps as `payment_order`.
-- A return without a reversal, or without its entry: the same for `CodPlatformShareReversed`.
-- A sale for an order that is not completed, or another amount: a bug. Keep the item, and correct the balance with finance.
+### `released_order`: only one service released the order
+`subject_id` is the order. Released in `payment` only is a bug or a change by hand. Released in `order` only means that the `OrderReturnsClosed` was parked, and the money of the seller is held until it comes:
+1. `go run ./packages/go/cmd/dlq-redrive -dlq-topic order.events.payment-settlement.dlq -dry-run`, then without `-dry-run`. The topic keeps a record for about 7 days, the default of the broker: `infra/gitops/platform/infra/redpanda.yaml` sets no time for this topic. The nightly run reports the item after the first night, so there is time.
+2. Parked in the outbox of `order`: `outbox-requeue`.
+3. After 7 days neither has it. Then a second person confirms the order, and `UPDATE orders SET returns_closed_at = NULL WHERE id = '<order>' AND returns_closed_at < now() - interval '8 days'` lets the sweep write the event again within a minute. The outbox of `order` drops a published row after 7 days, so the same event id is accepted; before that it would be dropped in silence, hence the 8 days. `payment` and `referral` store a release once.
+
+### `order_zero`: an order that was undone as a whole does not end at 0
+### `ledger_batch`: a batch does not sum to 0, or has no entry
+### `payout_entry`: a payout has no batch, or a rejected one no batch that returns it
+`subject_id` is the order, the batch or the payout. A wrong amount or a missing part is a bug: keep the item and open a bug. Do not pay a payout before it is explained.
 
 ## Rules of order
 

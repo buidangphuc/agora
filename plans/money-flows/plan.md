@@ -163,6 +163,18 @@ What Agora earned and paid for sales, and what it holds for sellers, becomes a s
 **Held money without a list of types.** Held = for each order that is not released, the sum of its `SELLER` entries, never below 0, **plus the open `cash_debts` of the seller**. Today the query names the credit types (`ledger.go:283`), so each new type could be withdrawn at once.
 An adjustment about an order carries its `order_id`, so it is held and released with the order.
 
+**As built (M4).** `payment_undos`: `undo_id`, `order_id`, `seller_id`, `payment_id`, `transfer_id`, `return_id`, `seq`,
+`kind`, `channel`, `borne_by`, `before_value`, `asked_value`, `goods_value`, `shipping_value`, `money`, `xu`,
+`platform_voucher`, `platform_voucher_goods`, `order_value`, `goods_paid`, `goods_undone`, `all_goods_undone`, `state`,
+`code`, `transfer_state`, `cash_state`, `late_money`, `commission_back`, `seller_net`, `version`, `decided_at`,
+`created_at`, `updated_at`. `ledger_batches`: `batch_id`, `kind`, `seller_id`, `order_id`, `reference_id`,
+`commission_rate_bps`, `created_at`. `ledger_entries`: `batch_id`, `account` (`seller`, `buyer_money`, `bank`,
+`commission`, `xu_cost`, `voucher_cost`, `fee`, `compensation`), `owner_id`, `order_id`, `amount`.
+`provider_refunds` + `bank_reference`.
+
+**Open.** A release that got lost is sent again by hand. An undo that is wrong itself needs a release of `order` and a
+one-off command. Xu and stock are not compared yet.
+
 ### Elsewhere
 
 - `listing_db`: `reservation_returns (reservation_id, return_key) PK, quantity`; the sum never exceeds the reservation.
@@ -511,6 +523,18 @@ After M5 one can stop with true amounts, one process for online and COD and one 
 | D7 | Do returned goods go back on sale? | The seller says per line how many | automatically |
 | D8 | Balanced ledger with Agora's own accounts? | Yes, in M4, because that step rewrites the table anyway and logistics wave 3 brings three more accounts | seller entries only; Agora's income stays a query |
 | D9 | Order of work with logistics | M1 to M4, then logistics wave 1, then M5 to M8, then its waves 2 to 4 | logistics waves 1 and 2 first |
+
+Settled by the owner on 2026-12-31 for M3:
+
+- A goodwill refund by staff is borne by the seller until M4 can book it for Agora. Then staff choose each time (D5).
+- Staff may refund a completed cash-on-delivery order from the admin order page. The seller is told that he owes the cash.
+- After a full return, only an order that the invitee completes after the return window of the first one earns the referral reward.
+- A goodwill refund has no time limit. The wallet of the seller can go below 0.
+
+Settled by the owner on 2026-12-31 for M4:
+
+- A seller whose parcel Agora lost gets back what the undo cost him. For an order paid online that includes the shipping fee until logistics wave 3 credits the fee elsewhere; then he ends at G - S - C (D4).
+- When Agora paid a goodwill refund and the buyer later returns all goods without the shipping fee, the seller keeps the compensation. It is taken back only when the whole order is undone.
 
 D1, D3, D4 and D9 were shown to the owner in short form in the logistics session on 2026-12-31 ("theo bên họ hết"). Later that day the owner said to build. D2 and D3 touch people outside: legal should confirm D2, and D3 needs a line in the terms for sellers before a launch.
 

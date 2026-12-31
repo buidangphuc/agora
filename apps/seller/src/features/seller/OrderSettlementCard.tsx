@@ -82,6 +82,24 @@ export function OrderSettlementCard({
                 },
               ]
             : []),
+          ...(settlement.platformVoucherClawback > 0
+            ? [
+                {
+                  key: "voucher",
+                  label: "Thu hồi hỗ trợ mã giảm giá sàn",
+                  children: formatPrice(settlement.platformVoucherClawback),
+                },
+              ]
+            : []),
+          ...(settlement.compensation !== 0
+            ? [
+                {
+                  key: "compensation",
+                  label: "Agora bù khoản hoàn",
+                  children: formatPrice(settlement.compensation),
+                },
+              ]
+            : []),
           {
             key: "net",
             label: "Thực nhận",

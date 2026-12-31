@@ -29,7 +29,7 @@ seen.
 | Catalog & Discovery | `listing`, `search` (core) | `listing_db`: listings, variants, categories, featured products, bundles, stock reservations. `search_db`: saved searches, plus the OpenSearch read model |
 | Ordering | `order` (core) | `order_db`: carts, orders, sagas, shipments, returns, listing sales |
 | Logistics | `logistics` (core) | `logistics_db`: parcels, their history, collected cash, erased users |
-| Payment | `payment` (supporting; money, so held to the core standard) | `payment_db`: transactions, refunds, seller wallets, wallet ledger, payout requests |
+| Payment | `payment` (supporting; money, so held to the core standard) | `payment_db`: transactions, undos, balanced ledger, payout requests, money received from and sent back through the provider |
 | Promotion & Growth | `promotion`, `referral` (core) | `promotion_db`: vouchers, flash sales, ad campaigns, seller subscriptions, xu accounts with check-ins. `referral_db`: codes, referrals, rewards, share links |
 | Shop | `shop` (core) | `shop_db`: shops, erased owners, open image deletions |
 | Community | `engagement` (supporting) | `engagement_db`: reviews, Q&A, favorites, follows, collections, view history, disputes, reports |
@@ -87,7 +87,7 @@ Two facts follow:
 | `listing.events` | listing | search, engagement, notification, analytics |
 | `order.events` | order | payment, notification, referral, search, analytics, logistics |
 | `logistics.events` | logistics | none yet |
-| `payment.events` | payment | order (`PaymentSettled`; `PaymentRefunded` of a seller or an admin), promotion (`PaymentRefunded` with xu) |
+| `payment.events` | payment | order (`PaymentSettled`, `UndoMoneyChanged`) |
 | `engagement.events` | engagement | order, search, analytics |
 | `referral.events` | referral | `ReferralAttributed`, `ReferralRejected`: promotion. `ReferralRewardReleased`: notification, promotion |
 | `shop.events` | shop | listing, promotion |

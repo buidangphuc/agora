@@ -267,10 +267,10 @@ func TestTrustLegal_GetUserObligationsExistsWithFixedMessages(t *testing.T) {
 		"CreateReturnRequest", "GetReturnRequest", "ListOrderReturns", "CreateShipment",
 		"GetShipmentTracking", "HasCompletedOrder", "GetUserObligations", "ListOrderMoney",
 		"ListSellerCodFlags", "ResolveSellerCodFlag", "ListOrdersForStaff", "ListReturnsForStaff",
-		"DecideReturn", "ReportCashPaid", "ConfirmCashReceived", "CloseCashClaim", "GetDeliveryDetails"))
+		"DecideReturn", "ReportCashPaid", "ConfirmCashReceived", "CloseCashClaim", "CreateGoodwillRefund", "RetryUndoBooking", "GetDeliveryDetails"))
 	tcShape(t, fd, "GetUserObligationsRequest", map[string]string{"user_id": "1 string"})
 	tcShape(t, fd, "GetUserObligationsResponse", map[string]string{
-		"open_buyer_orders": "1 int32", "open_seller_orders": "2 int32", "open_returns": "3 int32",
+		"open_buyer_orders": "1 int32", "open_seller_orders": "2 int32", "open_returns": "3 int32", "open_refunds": "4 int32",
 	})
 }
 
@@ -279,7 +279,7 @@ func TestTrustLegal_GetPayoutObligationsExistsWithFixedMessages(t *testing.T) {
 	fd, _ := tcFile(t, tlPayProto)
 	tcRPCs(t, fd, "PaymentService", tlRPCMap(
 		"CreatePayment", "GetPayment", "ProcessMockPayment", "GetSellerWallet", "RequestPayout", "ListPayoutHistory",
-		"RefundPayment", "GetWalletBalance", "ListLedgerEntries", "GetPayoutObligations",
+		"GetWalletBalance", "ListLedgerEntries", "GetPayoutObligations",
 		"ChargeSellerFee", "GetOrderSettlement", "ResolvePayout", "ListPayouts", "ListPaymentMethods",
 		"StartPayment", "GetPaymentAttempt", "HandleProviderCallback", "CompleteMockPayment",
 		"ListProviderRefunds", "ResolveProviderRefund"))

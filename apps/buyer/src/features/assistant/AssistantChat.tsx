@@ -43,7 +43,7 @@ export function AssistantChat({
       sender: "ai",
       text: "👋 Xin chào! Tôi là Trợ lý Mua sắm AI thông minh của sàn. Bạn đang tìm kiếm sản phẩm gì hôm nay? (Ví dụ: 'Tìm laptop dưới 25 triệu cho sinh viên IT', 'Gợi ý quà tặng bạn gái', 'Tai nghe chống ồn tốt nhất')",
       suggested_followups: [
-        "iPhone 15 Pro Max có khuyến mãi gì?",
+        "Điện thoại Cua Đồng C15 có khuyến mãi gì?",
         "Tìm tai nghe chống ồn dưới 7 triệu",
         "Áo sơ mi nam công sở cao cấp",
       ],

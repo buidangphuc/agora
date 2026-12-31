@@ -7,6 +7,7 @@ import (
 	"pgregory.net/rapid"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
 func TestAnySeriesOfUndosKeepsTheCaps(t *testing.T) {
@@ -27,15 +28,28 @@ func TestAnySeriesOfUndosKeepsTheCaps(t *testing.T) {
 			rt.Fatalf("FillPaid gives goods %d and shipping %d, the database %d and %d", filled.GoodsPaid, filled.ShippingPaid, o.GoodsPaid, o.ShippingPaid)
 		}
 		var open []string
-		for i := range rapid.IntRange(1, 10).Draw(rt, "steps") {
-			switch rapid.SampledFrom([]string{"claim", "claim", "reject", "decide", "decide", "direct", "cancel"}).Draw(rt, "step") {
+		var cancelled bool
+		if !paid && rapid.Bool().Draw(rt, "completed") {
+			if _, err := r.orders.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusCompleted, fromPending, ""); err != nil {
+				rt.Fatal(err)
+			}
+		}
+		for range rapid.IntRange(1, 10).Draw(rt, "steps") {
+			switch rapid.SampledFrom([]string{"claim", "claim", "reject", "decide", "decide", "goodwill", "cancel"}).Draw(rt, "step") {
 			case "claim":
 				ret, err := requestOnShipped(ctx, r.pool, r.returns, store.OrderReturn{
 					OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID, Reason: "r", RefundAmount: rapid.Int64Range(0, value).Draw(rt, "claim"),
 				}, 0)
 				switch {
 				case err == nil:
-					if _, err := r.returns.TransitionReturn(ctx, ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved); err != nil {
+					_, err := r.returns.TransitionReturn(ctx, ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved, orderv1.UndoActor_UNDO_ACTOR_SELLER)
+					if cancelled {
+						if !errors.Is(err, store.ErrOrderCancelled) {
+							rt.Fatalf("approve on a cancelled order = %v", err)
+						}
+						continue
+					}
+					if err != nil {
 						rt.Fatal(err)
 					}
 					open = append(open, ret.ID)
@@ -50,20 +64,36 @@ func TestAnySeriesOfUndosKeepsTheCaps(t *testing.T) {
 				id := open[0]
 				open = open[1:]
 				var err error
-				if rapid.Bool().Draw(rt, "rejected") {
-					_, err = r.returns.TransitionReturn(ctx, id, store.ReturnStatusApproved, store.ReturnStatusRejected)
+				rejected := rapid.Bool().Draw(rt, "rejected")
+				if rejected {
+					_, err = r.returns.TransitionReturn(ctx, id, store.ReturnStatusApproved, store.ReturnStatusRejected, orderv1.UndoActor_UNDO_ACTOR_SELLER)
 				} else {
 					_, err = refundReturn(ctx, r.returns, id)
 				}
-				if err != nil {
+				if cancelled && !rejected {
+					if !errors.Is(err, store.ErrOrderCancelled) {
+						rt.Fatalf("refund on a cancelled order = %v", err)
+					}
+				} else if err != nil {
 					rt.Fatal(err)
 				}
-			case "direct":
-				r.refundDirectly(o.ID, uid("k")+string(rune('a'+i)), 1+rapid.Int64Range(0, value).Draw(rt, "direct"))
+			case "goodwill":
+				goods := rapid.Int64Range(0, o.GoodsPaid).Draw(rt, "goods")
+				shipping := rapid.Int64Range(0, o.ShippingPaid).Draw(rt, "shipping")
+				if goods+shipping == 0 {
+					continue
+				}
+				_, err := r.goodwill(o.ID, uid("k"), goods, shipping)
+				var left *store.GoodwillLeft
+				if err != nil && !errors.As(err, &left) && !errors.Is(err, store.ErrOrderNotRefundable) && !errors.Is(err, store.ErrCancelInstead) {
+					rt.Fatal(err)
+				}
 			case "cancel":
-				if err := r.cancel(o.ID); err != nil && !errors.Is(err, store.ErrStatusConflict) {
+				err := r.cancel(o.ID)
+				if err != nil && !errors.Is(err, store.ErrStatusConflict) {
 					rt.Fatal(err)
 				}
+				cancelled = cancelled || err == nil
 			}
 			if got := r.undone(o.ID); got > value {
 				rt.Fatalf("%d of %d are undone", got, value)
@@ -75,18 +105,14 @@ func TestAnySeriesOfUndosKeepsTheCaps(t *testing.T) {
 			rt.Fatal(err)
 		}
 		defer rows.Close()
-		var direct int64
-		if err := r.pool.QueryRow(ctx, `SELECT direct_refunded_amount FROM orders WHERE id = $1`, o.ID).Scan(&direct); err != nil {
-			rt.Fatal(err)
-		}
 		var last int64
 		for rows.Next() {
 			var before, v, earlier int64
 			if err := rows.Scan(&before, &v, &earlier); err != nil {
 				rt.Fatal(err)
 			}
-			if before < earlier || before > earlier+direct || before < last || before+v > value {
-				rt.Fatalf("before %d, value %d after %d undone and %d direct", before, v, earlier, direct)
+			if before != earlier || before < last || before+v > value {
+				rt.Fatalf("before %d, value %d after %d undone", before, v, earlier)
 			}
 			last = before + v
 		}

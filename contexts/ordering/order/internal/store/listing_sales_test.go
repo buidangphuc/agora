@@ -11,6 +11,7 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/buidangphuc/agora/contexts/ordering/order/internal/events"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
@@ -67,7 +68,7 @@ func newSalesRig(t *testing.T) *salesRig {
 			store.WithCancelledOutbox(BuildCancelledOutboxRow),
 			store.WithListingSalesOutbox(testListingSalesBuilder)),
 		returns: store.NewPostgresReturnRepository(pool, ob,
-			store.WithReturnOutbox(BuildReturnRefundedOutboxRow),
+			store.WithReturnUndoOutbox(events.BuildUndoDecidedOutboxRow),
 			store.WithReturnListingSalesOutbox(testListingSalesBuilder)),
 	}
 }
@@ -126,7 +127,7 @@ func (r *salesRig) refund(order store.Order) error {
 	if err != nil {
 		r.t.Fatal(err)
 	}
-	if _, err := r.returns.TransitionReturn(r.ctx, ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved); err != nil {
+	if _, err := r.returns.TransitionReturn(r.ctx, ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
 		r.t.Fatal(err)
 	}
 	_, err = refundReturn(r.ctx, r.returns, ret.ID)
@@ -317,8 +318,14 @@ func TestListingSales_CancelThenRefundSubtractsOnce(t *testing.T) {
 	r.paidOrder(line{"L", 3})
 	o := r.paidOrder(line{"L", 2})
 	r.mustCancel(o.ID)
-	if err := r.refund(o); err != nil {
+	ret, err := r.returns.CreateReturn(r.ctx, store.OrderReturn{
+		OrderID: o.ID, BuyerID: "b", SellerID: "s", Reason: "damaged", RefundAmount: 10, Status: store.ReturnStatusApproved,
+	})
+	if err != nil {
 		t.Fatal(err)
+	}
+	if _, err := refundReturn(r.ctx, r.returns, ret.ID); !errors.Is(err, store.ErrOrderCancelled) {
+		t.Fatalf("refund after cancel: %v, want ErrOrderCancelled", err)
 	}
 	r.wantSold("L", 3, 3, 5, 3)
 }

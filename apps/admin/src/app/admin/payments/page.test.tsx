@@ -1,8 +1,15 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { redirect } from "next/navigation";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { createGoodwillRefundAction } from "@/features/finance/goodwillActions";
 import {
   type PaymentDetail,
   getPayment,
@@ -20,7 +27,9 @@ vi.mock("@/lib/gateway/session", () => ({
 vi.mock("@/lib/gateway/payments", () => ({
   getPayment: vi.fn(),
   getSettlement: vi.fn(),
-  refundPayment: vi.fn(),
+}));
+vi.mock("@/features/finance/goodwillActions", () => ({
+  createGoodwillRefundAction: vi.fn(),
 }));
 vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => ({ success: vi.fn(), error: vi.fn() }),
@@ -59,6 +68,7 @@ const settlement = {
   platformVoucherClawback: 0,
   xuCredited: 20000,
   xuClawback: 0,
+  compensation: 0,
   net: 380000,
   commissionRatePercent: 5,
 };
@@ -81,7 +91,42 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+const press = (name: string) =>
+  act(async () => {
+    const all = screen.getAllByRole("button", { name, hidden: true });
+    fireEvent.click(all[all.length - 1] as HTMLElement);
+  });
+
 describe("PaymentsPage", () => {
+  it("refunds the order of the payment", async () => {
+    member("payment.view", "payment.refund");
+    vi.mocked(createGoodwillRefundAction).mockResolvedValue({
+      ok: true,
+      message: "ok",
+    });
+    await open({ payment: "p-1" });
+    await press("Hoàn tiền");
+    fireEvent.change(screen.getByLabelText(/Tiền hàng/), {
+      target: { value: "1000" },
+    });
+    fireEvent.change(screen.getByLabelText(/Lý do/), {
+      target: { value: "Hàng lỗi" },
+    });
+    fireEvent.click(
+      screen.getByRole("radio", { name: "Người bán", hidden: true }),
+    );
+    await press("Hoàn tiền");
+    await press("Xác nhận hoàn tiền");
+    expect(createGoodwillRefundAction).toHaveBeenCalledWith(
+      "o-1",
+      expect.any(String),
+      1000,
+      0,
+      "Hàng lỗi",
+      "seller",
+    );
+  });
+
   it("looks up by order or payment id", async () => {
     await open();
     expect(getPayment).not.toHaveBeenCalled();

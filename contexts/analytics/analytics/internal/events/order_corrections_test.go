@@ -9,6 +9,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/consume"
@@ -22,8 +23,7 @@ import (
 
 const (
 	cCancelledType = "platform.order.v1.OrderCancelled"
-	cRefundedType  = "platform.order.v1.ReturnRefunded"
-	cDirectType    = "platform.order.v1.OrderRefundRecorded"
+	cUndoType      = "platform.order.v1.UndoDecided"
 )
 
 var cSaleAt = hAt.Add(-72 * time.Hour)
@@ -46,43 +46,29 @@ func cCancelled(previous orderv1.OrderStatus) *orderv1.OrderCancelled {
 	return ev
 }
 
-func cRefunded(id string, lines []*orderv1.OrderLineItemFact, goods, amount, cumulative int64) *orderv1.ReturnRefunded {
-	return &orderv1.ReturnRefunded{
-		ReturnId: id, OrderId: "order-1", BuyerId: "buyer-1", SellerId: "seller-1", RefundAmount: amount,
-		Currency: "VND", RefundedAt: timestamppb.New(hAt), Items: lines, PaidAt: timestamppb.New(cSaleAt),
-		GoodsAmount: goods, CumulativeRefundedAmount: cumulative,
+func cUndo(id string, kind orderv1.UndoKind, lines []*orderv1.OrderLineItemFact, goodsPaid, goods, undone int64) *orderv1.UndoDecided {
+	return &orderv1.UndoDecided{
+		UndoId: id, OrderId: "order-1", BuyerId: "buyer-1", SellerId: "seller-1", Kind: kind, Currency: "VND",
+		OrderValue: goodsPaid + 35000, GoodsPaid: goodsPaid, Value: goods, GoodsValue: goods, GoodsUndone: undone,
+		AllGoodsUndone: undone == goodsPaid, DecidedAt: timestamppb.New(hAt), SalePaidAt: timestamppb.New(cSaleAt), OrderItems: lines,
 	}
 }
 
-func cRefundFacts(t *testing.T, ev *orderv1.ReturnRefunded) []*warehouse.OrderFactRecord {
+func cFacts(t *testing.T, ev *orderv1.UndoDecided) []*warehouse.OrderFactRecord {
 	t.Helper()
-	rows, ok, err := events.OrderFactsFromEnvelope(hEnvelope(t, "evt-"+ev.GetReturnId(), cRefundedType, hMarshal(t, ev)))
+	rows, ok, err := events.OrderFactsFromEnvelope(hEnvelope(t, "evt-"+ev.GetUndoId(), cUndoType, hMarshal(t, ev)))
 	require.NoError(t, err)
-	require.True(t, ok, "ReturnRefunded is an order fact")
+	require.True(t, ok, "UndoDecided is an order fact")
 	return rows
 }
 
-func cDirect(ev *orderv1.ReturnRefunded) *orderv1.OrderRefundRecorded {
-	return &orderv1.OrderRefundRecorded{
-		RefundKey: ev.GetReturnId(), OrderId: ev.GetOrderId(), BuyerId: ev.GetBuyerId(), SellerId: ev.GetSellerId(),
-		RefundAmount: ev.GetRefundAmount(), Currency: ev.GetCurrency(), RefundedAt: ev.GetRefundedAt(), Items: ev.GetItems(),
-		PaidAt: ev.GetPaidAt(), GoodsAmount: ev.GetGoodsAmount(), CumulativeRefundedAmount: ev.GetCumulativeRefundedAmount(),
-	}
-}
-
-func cDirectFacts(t *testing.T, ev *orderv1.ReturnRefunded) []*warehouse.OrderFactRecord {
+func cRecord(t *testing.T, typ string, ev proto.Message) consume.Record {
 	t.Helper()
-	rows, ok, err := events.OrderFactsFromEnvelope(hEnvelope(t, "evt-"+ev.GetReturnId(), cDirectType, hMarshal(t, cDirect(ev))))
-	require.NoError(t, err)
-	require.True(t, ok, "OrderRefundRecorded is an order fact")
-	return rows
+	return consume.Record{Topic: "order.events", Key: []byte("order-1"), Value: hEnvelope(t, "evt", typ, hMarshal(t, ev))}
 }
 
 func TestCancelAppendsTheNegativeOfTheSale(t *testing.T) {
-	value := hEnvelope(t, "evt-c", cCancelledType, hMarshal(t, cCancelled(orderv1.OrderStatus_ORDER_STATUS_PAID)))
-	rows, ok, err := events.OrderFactsFromEnvelope(value)
-	require.NoError(t, err)
-	require.True(t, ok, "OrderCancelled is an order fact")
+	rows := cFacts(t, cUndo("c", orderv1.UndoKind_UNDO_KIND_CANCEL, cLines(), 500000, 500000, 500000))
 
 	sale := cSaleAt.UTC()
 	assert.Equal(t, []*warehouse.OrderFactRecord{
@@ -99,23 +85,23 @@ func TestCancelAppendsTheNegativeOfTheSale(t *testing.T) {
 
 func TestCancelOfAnUnpaidOrderAppendsNothing(t *testing.T) {
 	buf, fp := hLogging(t)
-	w := &hCounterWriter{Writer: fake.New()}
-	h := events.NewBatchHandler(w, fp, logx.NewTo(buf, hRuntime(), "test"))
-	unpaid := cCancelled(orderv1.OrderStatus_ORDER_STATUS_PENDING)
-	rows, ok, err := events.OrderFactsFromEnvelope(hEnvelope(t, "evt-c", cCancelledType, hMarshal(t, unpaid)))
-	require.NoError(t, err)
-	assert.True(t, ok)
-	assert.Empty(t, rows)
-
-	unpaid.Items = nil
-	rec := consume.Record{Topic: "order.events", Key: []byte("order-1"), Value: hEnvelope(t, "evt-c", cCancelledType, hMarshal(t, unpaid))}
-	require.NoError(t, h(context.Background(), []consume.Record{rec}))
-	assert.Empty(t, w.OrderFactRows())
-	assert.Zero(t, w.failures)
+	for name, kind := range map[string]orderv1.UndoKind{
+		"unpaid cancel":    orderv1.UndoKind_UNDO_KIND_CANCEL,
+		"cash return":      orderv1.UndoKind_UNDO_KIND_RETURN,
+		"goodwill in cash": orderv1.UndoKind_UNDO_KIND_GOODWILL,
+	} {
+		w := &hCounterWriter{Writer: fake.New()}
+		h := events.NewBatchHandler(w, fp, logx.NewTo(buf, hRuntime(), "test"))
+		ev := cUndo("u", kind, cLines(), 500000, 500000, 500000)
+		ev.SalePaidAt = nil
+		require.NoError(t, h(context.Background(), []consume.Record{cRecord(t, cUndoType, ev)}), name)
+		assert.Empty(t, w.OrderFactRows(), name)
+		assert.Zero(t, w.failures, name)
+	}
 }
 
 func TestPartialRefundReversesItsShareAndNoUnit(t *testing.T) {
-	rows := cRefundFacts(t, cRefunded("r1", cLines(), 500000, 200000, 200000))
+	rows := cFacts(t, cUndo("r1", orderv1.UndoKind_UNDO_KIND_RETURN, cLines(), 500000, 200000, 200000))
 	require.Len(t, rows, 2)
 	for i, want := range []int64{-160000, -40000} {
 		assert.Equal(t, want, rows[i].LineAmount)
@@ -142,82 +128,47 @@ func TestAnySplitOfRefundsSumsToTheLineValue(t *testing.T) {
 			lines = append(lines, line)
 			gross += int64(line.GetQuantity()) * line.GetUnitPrice()
 		}
-		goods := 1 + rng.Int64N(gross+1)
-		shipping := rng.Int64N(50_000)
+		paid := 1 + rng.Int64N(gross+1)
 
-		var refunds []*orderv1.ReturnRefunded
+		kinds := []orderv1.UndoKind{orderv1.UndoKind_UNDO_KIND_RETURN, orderv1.UndoKind_UNDO_KIND_GOODWILL}
+		var undos []*orderv1.UndoDecided
 		var sum int64
-		for sum < goods {
-			amount := min(1+rng.Int64N(goods), goods+shipping-sum)
+		for sum < paid {
+			amount := min(1+rng.Int64N(paid), paid-sum)
 			sum += amount
-			refunds = append(refunds, cRefunded(fmt.Sprintf("r%d", len(refunds)), lines, goods, amount, sum))
-		}
-		if extra := goods + shipping - sum; extra > 0 {
-			refunds = append(refunds, cRefunded("last", lines, goods, extra, sum+extra))
-		}
-		rng.Shuffle(len(refunds), func(i, j int) { refunds[i], refunds[j] = refunds[j], refunds[i] })
-
-		amounts, units := make([]int64, len(lines)), make([]int32, len(lines))
-		for _, ev := range refunds {
-			facts := cRefundFacts
-			if rng.IntN(2) == 0 {
-				facts = cDirectFacts
+			kind := kinds[rng.IntN(len(kinds))]
+			if sum == paid && rng.IntN(2) == 0 {
+				kind = orderv1.UndoKind_UNDO_KIND_CANCEL
 			}
-			for i, row := range facts(t, ev) {
+			undos = append(undos, cUndo(fmt.Sprintf("u%d", len(undos)), kind, lines, paid, amount, sum))
+		}
+		undos = append(undos, cUndo("shipping", kinds[rng.IntN(len(kinds))], lines, paid, 0, rng.Int64N(paid+1)))
+		rng.Shuffle(len(undos), func(i, j int) { undos[i], undos[j] = undos[j], undos[i] })
+
+		amounts, units := map[string]int64{}, map[string]int32{}
+		for _, ev := range undos {
+			for _, row := range cFacts(t, ev) {
 				require.LessOrEqual(t, row.LineAmount, int64(0))
-				amounts[i] += row.LineAmount
-				units[i] += row.Quantity
+				amounts[row.ListingID] += row.LineAmount
+				units[row.ListingID] += row.Quantity
 			}
 		}
 		for i, line := range lines {
-			require.Equal(t, -int64(line.GetQuantity())*line.GetUnitPrice(), amounts[i], "round %d line %d", round, i)
-			require.Equal(t, -line.GetQuantity(), units[i], "round %d line %d", round, i)
+			require.Equal(t, -int64(line.GetQuantity())*line.GetUnitPrice(), amounts[line.GetListingId()], "round %d line %d", round, i)
+			require.Equal(t, -line.GetQuantity(), units[line.GetListingId()], "round %d line %d", round, i)
 		}
-	}
-}
-
-func TestRefundWithoutAGoodsValueIsADecodeFailure(t *testing.T) {
-	buf, fp := hLogging(t)
-	for _, goods := range []int64{0, -1} {
-		w := &hCounterWriter{Writer: fake.New()}
-		h := events.NewBatchHandler(w, fp, logx.NewTo(buf, hRuntime(), "test"))
-		rec := consume.Record{
-			Topic: "order.events", Key: []byte("order-1"),
-			Value: hEnvelope(t, "evt-r", cRefundedType, hMarshal(t, cRefunded("r1", cLines(), goods, 200000, 200000))),
-		}
-		requireOnlyBad(t, h(context.Background(), []consume.Record{rec}), 0)
-		assert.Empty(t, w.OrderFactRows())
-		assert.EqualValues(t, 1, w.failures)
-	}
-}
-
-func TestCorrectionWithoutASaleTimeIsADecodeFailure(t *testing.T) {
-	cancelled := cCancelled(orderv1.OrderStatus_ORDER_STATUS_PAID)
-	cancelled.PaidAt = nil
-	refunded := cRefunded("r1", cLines(), 500000, 200000, 200000)
-	refunded.PaidAt = nil
-	for typ, payload := range map[string][]byte{cCancelledType: hMarshal(t, cancelled), cRefundedType: hMarshal(t, refunded)} {
-		rows, ok, err := events.OrderFactsFromEnvelope(hEnvelope(t, "evt", typ, payload))
-		require.Error(t, err, typ)
-		assert.False(t, ok)
-		assert.Empty(t, rows)
 	}
 }
 
 func TestCorrectionWithoutLinesIsSkippedAndCounted(t *testing.T) {
-	cancelled := cCancelled(orderv1.OrderStatus_ORDER_STATUS_PAID)
-	cancelled.Items = nil
-	for typ, payload := range map[string][]byte{
-		cCancelledType: hMarshal(t, cancelled),
-		cRefundedType:  hMarshal(t, cRefunded("r1", nil, 0, 200000, 0)),
-	} {
-		t.Run(typ, func(t *testing.T) {
+	for name, kind := range map[string]orderv1.UndoKind{"cancel": orderv1.UndoKind_UNDO_KIND_CANCEL, "return": orderv1.UndoKind_UNDO_KIND_RETURN} {
+		t.Run(name, func(t *testing.T) {
 			buf, fp := hLogging(t)
 			w := &hCounterWriter{Writer: fake.New()}
 			h := events.NewBatchHandler(w, fp, logx.NewTo(buf, hRuntime(), "test"))
 			batch := []consume.Record{
 				hOrder(t, "o1", 1),
-				{Topic: "order.events", Key: []byte("order-1"), Value: hEnvelope(t, "evt", typ, payload)},
+				cRecord(t, cUndoType, cUndo("u", kind, nil, 500000, 200000, 200000)),
 			}
 			require.NoError(t, h(context.Background(), batch), "a skipped event is acknowledged")
 			assert.Len(t, w.OrderFactRows(), 1)

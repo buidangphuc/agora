@@ -39,6 +39,8 @@ it("getOrderSettlement reads a generated GetOrderSettlementResponse", async () =
     commissionReversed: 5600,
     refundDeducted: 124000,
     xuClawback: 20000,
+    platformVoucherClawback: 0,
+    compensation: 0,
     net: 177600,
     commissionRatePercent: 5,
   });

@@ -107,6 +107,7 @@ func TestLifecycleSweepIndexesExist(t *testing.T) {
 		"order_returns_auto_refund_at_approved_idx": "(auto_refund_at) WHERE ((status = 2)",
 		"orders_voucher_unsettled_idx":              "(updated_at, id) WHERE (voucher_settle_state <> 0)",
 		"orders_flash_release_owed_idx":             "(updated_at, id) WHERE flash_release_owed",
+		"orders_released_idx":                       "(returns_closed_at, id) WHERE (returns_closed_at IS NOT NULL)",
 	} {
 		if def := indexDef(t, pool, name); !strings.Contains(def, want) {
 			t.Errorf("index %s = %q, want it to contain %q", name, def, want)
@@ -242,5 +243,70 @@ func TestTheUndoMigrationFillsWhatWasPaidAndReverses(t *testing.T) {
 	mustExec(t, pool, string(down))
 	if n := countRows(t, pool, `SELECT count(*) FROM order_returns WHERE status = 5 AND NOT xu_return_owed`); n != 1 {
 		t.Fatal("the return of a cash order is not settled outside again")
+	}
+}
+
+func TestTheGoodwillMigrationChecksItsRowsAndReverses(t *testing.T) {
+	url := testkit.EmptyDB(t).Owner
+	pool := openPool(t, url)
+	dir := testkit.UnitMigrations(t)
+	if err := migrate.Up(t.Context(), url, os.DirFS(dir)); err != nil {
+		t.Fatalf("migrate up: %v", err)
+	}
+	insertPlainOrder(t, pool, "o1")
+	insert := func(id, note, channel, state string) error {
+		_, err := pool.Exec(t.Context(), `INSERT INTO order_undos (id, order_id, seq, kind, actor, channel, before_value, value, goods_value,
+			shipping_value, money, xu, platform_voucher, all_goods_undone, money_state, money_state_at, decided_at, note)
+			VALUES ($1, 'o1', 1, 'goodwill', 'seller', $3, 0, 1, 1, 0, 1, 0, 0, false, $4, now(), now(), $2)`, id, note, channel, state)
+		return err
+	}
+	for name, err := range map[string]error{
+		"no note":               insert("rpc:a", "", "provider", "to_send"),
+		"no refund id":          insert("rpc:", "late", "provider", "to_send"),
+		"cash without a claim":  insert("rpc:a", "late", "seller_cash", "seller_owes"),
+		"never collected money": insert("rpc:a", "late", "none", "not_collected"),
+	} {
+		if err == nil {
+			t.Errorf("%s was accepted", name)
+		}
+	}
+	if err := insert("rpc:a", "late", "provider", "to_send"); err != nil {
+		t.Fatal(err)
+	}
+	down, err := os.ReadFile(filepath.Join(dir, "0008_goodwill_refunds.down.sql"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustExec(t, pool, string(down))
+	if n := countRows(t, pool, `SELECT count(*) FROM orders WHERE direct_refunded_amount = 0 AND NOT xu_release_owed`); n != 1 {
+		t.Fatal("the direct refunds of an order are not back")
+	}
+}
+
+func TestUndoAnswersHaveTheirIndexesAndStates(t *testing.T) {
+	pool := pgPool(t)
+	for _, name := range []string{
+		"order_undos_next_ask_idx", "order_undos_unbooked_idx", "order_undos_transfer_open_idx",
+		"order_undos_updated_idx", "orders_cancelled_unreleased_idx",
+	} {
+		if indexDef(t, pool, name) == "" {
+			t.Errorf("index %s is missing", name)
+		}
+	}
+	insertPlainOrder(t, pool, "o-1")
+	mustExec(t, pool, `INSERT INTO order_undos (id, order_id, seq, kind, actor, channel, before_value, value, goods_value, shipping_value,
+		money, xu, platform_voucher, all_goods_undone, money_state, money_state_at, decided_at)
+		VALUES ('cancel:o-1', 'o-1', 1, 'cancel', 'buyer', 'provider', 0, 1000, 1000, 0, 1000, 0, 0, true, 'to_send', now(), now())`)
+	for _, sql := range []string{
+		`UPDATE order_undos SET booking_state = 'refused'`,
+		`UPDATE order_undos SET booking_state = 'booked', answer_code = 'above_payment'`,
+		`UPDATE order_undos SET money_state = 'seller_owes'`,
+	} {
+		if _, err := pool.Exec(t.Context(), sql); err == nil {
+			t.Errorf("%s was accepted", sql)
+		}
+	}
+	for _, state := range []string{"on_the_way", "paid", "stuck", "paid_by_hand"} {
+		mustExec(t, pool, `UPDATE order_undos SET money_state = $1`, state)
 	}
 }

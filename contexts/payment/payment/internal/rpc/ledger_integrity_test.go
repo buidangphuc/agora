@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
+
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -19,6 +21,7 @@ import (
 )
 
 type ledgerFixture struct {
+	st       *stores
 	h        *rpc.Handler
 	svc      *payment.Service
 	payments *fake.InMemoryPaymentRepository
@@ -40,7 +43,7 @@ func newLedgerFixtureWith(t *testing.T, st *stores, released bool) ledgerFixture
 			t.Fatal(err)
 		}
 	}
-	return ledgerFixture{h: newHandler(t, svc, permissiveAudit), svc: svc, payments: st.payments, ledger: st.ledger, wallets: st.wallets}
+	return ledgerFixture{st: st, h: newHandler(t, svc, permissiveAudit), svc: svc, payments: st.payments, ledger: st.ledger, wallets: st.wallets}
 }
 
 func newLedgerFixture(t *testing.T, released bool) ledgerFixture {
@@ -63,6 +66,7 @@ func (f ledgerFixture) payAndCredit(t *testing.T) *paymentv1.PaymentTransaction 
 	if _, err := f.h.ProcessMockPayment(buyer, &paymentv1.ProcessMockPaymentRequest{TransactionId: created.GetTransaction().GetId(), SimulateSuccess: true}); err != nil {
 		t.Fatalf("pay: %v", err)
 	}
+	f.st.receive(t, created.GetTransaction().GetId(), 500000)
 	if err := f.svc.CreditSettlement(context.Background(), "order-L", "seller-L", 500000); err != nil {
 		t.Fatalf("credit: %v", err)
 	}
@@ -103,13 +107,9 @@ func TestRefundDeductsCreditedSellerOnce(t *testing.T) {
 	tx := f.payAndCredit(t)
 	seller := userCtx("seller-L")
 
-	res, err := f.h.RefundPayment(seller, &paymentv1.RefundPaymentRequest{PaymentId: tx.GetId(), RefundId: "R1", Amount: 200000, Reason: "damaged"})
-	if err != nil || res.GetTransaction().GetStatus() != paymentv1.PaymentStatus_PAYMENT_STATUS_PARTIALLY_REFUNDED {
-		t.Fatalf("refund: %v %v", res, err)
-	}
-	_, err = f.h.RefundPayment(seller, &paymentv1.RefundPaymentRequest{PaymentId: tx.GetId(), RefundId: "R2", Amount: 300001})
-	if status.Code(err) != codes.FailedPrecondition {
-		t.Fatalf("refund above the remainder: want FailedPrecondition, got %v", err)
+	res, err := storetest.Decided(context.Background(), f.svc, tx.GetId(), "R1", 200000)
+	if err != nil || res.Status != store.PaymentStatusPartiallyRefunded {
+		t.Fatalf("refund: %+v %v", res, err)
 	}
 	got := entriesOf(t, f, "seller-L")
 	if d := got[store.LedgerTypeRefundDeduction]; len(d) != 1 || d[0].Amount != -200000 || d[0].ReferenceID != "rpc:R1" {
@@ -129,7 +129,7 @@ func TestRefundAfterPayoutTakesBalanceNegative(t *testing.T) {
 	if _, err := f.h.RequestPayout(seller, bankReq("", 500000)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := f.h.RefundPayment(seller, &paymentv1.RefundPaymentRequest{PaymentId: tx.GetId(), RefundId: "R1", Amount: 200000}); err != nil {
+	if _, err := storetest.Decided(context.Background(), f.svc, tx.GetId(), "R1", 200000); err != nil {
 		t.Fatalf("refund: %v", err)
 	}
 	bal, _ := f.h.GetWalletBalance(seller, &paymentv1.GetWalletBalanceRequest{})
