@@ -378,10 +378,197 @@ Missing above:
 - Write set, not named explicitly though they hold the removed voucher fields: apps/buyer/src/features/voucher/VoucherModal.test.tsx:33,36 and VouchersView.test.tsx:31,34,56. The entry names only VoucherCard.tsx and domain/tabs.ts 'and tests'.
 - E2e list: `seller/seller_plans` is missing. e2e/tests/e2e/step_definitions/seller_plan_ui_steps.py:34 reads the tier words `Miễn phí`, `Pro`, `Premium`, and C6 rewrites where they come from. `customer_care_team_steps.py:88` also reads the dispute status (`Đang chờ xử lý`) on the customer page.
 
+## Wave 4
+
+Starts from `main` after PR 220. Step 0 first, then the two lanes at the same time.
+
+**Files held by step M3 of the money design until its PR is on `main`** (its session, 2026-12-31); no lane of C5a edits them:
+
+- `contexts/messaging/notification`: `internal/events/order.go`; in `internal/events` the test files `order_*_test.go`, `cod_return_text_test.go`, `xu_refund_text_test.go`, `scenarios_test.go`, `helpers_test.go`; `internal/config/config_test.go`; the README lines about order events. There `buildOrderNotification` returns `[]*notificationv1.Notification`, all written in the one transaction with the duplicate mark: a change of the write path keeps a slice possible. Migration 0003 is free for C5a.
+- `contexts/growth/referral`: the consumer, `internal/store/attribution_pg.go`, migration 0002. A migration of C5a takes 0003 or later.
+- `contexts/growth/promotion`: `internal/store/reservation.go`, `internal/consumer/xu_refund.go`, `app.go`, migration 0004. A migration of C5a takes 0005 or later.
+- `contracts`: the comment of `ReleaseReservation` in `promotion.proto`, `order.proto`, `payment.proto`, the blocks of these units in `contracts/event_types_contract_test.go`, `audit-catalogue.json`, `refusal-reasons.json`.
+
+M3 writes its new money notices with title and body; M5 moves them to codes.
+
+### C5a. Texts leave the Go services, the part without money
+
+Read on `feat/typed-codes-wave-3` (`c359a49af`). Nothing was run. Two lanes after one short common step. C5b (notices about orders, returns, refunds and payouts) is one piece of work with M5 of the money design.
+
+**Goal.** Notification, promotion, chat and engagement store and send codes, flags and values, and the apps write the words from the tables of C6. After this package, the only sentences for people in non-test Go outside `contexts/ordering`, `contexts/payment` and `notification/internal/events/order.go` are the account mails.
+
+Paths below: `N` = `contexts/messaging/notification/internal`, `H` = `contexts/messaging/chat/internal`, `P` = `contexts/growth/promotion/internal`, `E` = `contexts/community/engagement/internal`, `W` = `packages/web/contract/src/views`, `B` = `apps/buyer/src`.
+
+**Left alone, with the reason.**
+
+- `N/events/order.go`, `N/events/vntime.go`, and the tests `order_test.go`, `order_build_test.go`, `order_text_test.go`, `cod_return_text_test.go`, `xu_refund_text_test.go`: held until M5. Codes 1 to 13 stay declared and unset, codes from 100 up belong to the money design. Those notices keep `title` and `body` and show as today, so both fields and both columns stay.
+- `contexts/ordering`, `contexts/payment`, `payment.proto`, `order.proto`.
+- `REFERRAL_REWARD_RELEASED_REFERRER` (21) is in: it is a growth reward from `referral.events`, not a refund, and its code is below 100.
+- Merged migrations, also where they hold sentences (`notification/0002_erased_senders.up.sql:9`, `promotion/0001_initial.up.sql:145-154`). The marks `erased` and `redacted`. Category names (data). The quick replies of the AI copilot (`ai.proto`), which are model or rule text of another RPC. gRPC error messages.
+- The rows of `NotificationPrefsForm.tsx:14-17`: copy of a form, not words of a code.
+
+**Before the start.** Tell the session of the money design, because `plans/money-flows/plan.md:172` plans `code` and `params` in the same table: C5a adds both columns in `notification/0003`, takes the numbers 14 and 15 of `NotificationParams`, and leaves `audience` to M5. Ask whether its branches change `N/events/events.go`, `N/events/fake_tx_test.go` or `N/store/notifications.go`; C5a changes the last two.
+
+#### Step 0. Contract and tables, one builder, merged before the lanes start
+
+Only additions, so every service and app still builds. It exists because both lanes need the label files and the generated enums.
+
+1. **Contract.**
+   - `notification.proto:91-107`, `NotificationParams`: `optional string message_excerpt = 14` (start of the message the sender typed) and `optional bool sender_erased = 15`. The comment of code 20 (`:79`) names `sender_name`, `message_excerpt` and `sender_erased`. The comment of the message says that the excerpt is text a person typed.
+   - `chat.proto`: enum `QuickReply` { UNSPECIFIED, IN_STOCK, MORE_PHOTOS, VIEW_IN_PERSON, LEAVE_PHONE }; `ListQuickRepliesResponse.replies = 2`; `ChatMessage.erased = 12`; `ChatThread.last_message_erased = 13`.
+   - `engagement.proto:193-206`: `Review.author_erased = 13`. `promotion.proto:248-255`: `Plan.limits = 6` of type `PlanLimits`.
+   - Two tests pin exact shapes and change: `contracts/platform/engagement/v1/hidereview_roundtrip_test.go:159` (12 fields, now 13) and `contracts/platform/promotion/v1/monetization_compat_test.go:315` (`limits`).
+2. **Label sets** in `W/labels/{types,vi,en}.ts`:
+
+   | Set | Keys |
+   |---|---|
+   | `notificationTitle`, `notificationBody` | `Exclude<keyof typeof NotificationCode, MoneyNoticeCode>`; `MoneyNoticeCode` is the union of the 13 names of codes 1 to 13. A code added from 100 up without a text then fails `tsc`. M5 deletes the union |
+   | `chatNotice` | `UNNAMED` "Tin nhắn mới", `ERASED` "Nội dung đã bị xoá" |
+   | `quickReply` | `QuickReply`, words of `H/chat/service.go:219-226` |
+   | `planAnalytics` | `PlanAnalytics`: "Thống kê cơ bản", "Thống kê nâng cao" |
+   | `planBenefit` | `LISTINGS` "Đăng tối đa {count} tin", `LISTINGS_UNLIMITED` "Đăng tin không giới hạn", `FEATURED` "{count} tin nổi bật mỗi tháng", `FEATURED_UNLIMITED` "Tin nổi bật không giới hạn", `PRIORITY_SUPPORT` "Hỗ trợ ưu tiên" |
+   | `erasedText` | `MESSAGE` "Tin nhắn đã bị xóa", `PERSON` "Người dùng đã xóa" |
+
+   The words of the notices are those of `N/events/listing.go:71-72,90-91,127-128`, `listing_decision.go:36-40`, `chat.go:70`, `referral.go:49-50`, with these changes: placeholders are in camel case (`{listingTitle}`), because `labels.test.ts` refuses snake case; titles of listings stand in plain quotation marks and not in Go `%q`; the reason follows a colon ("bị từ chối: {reason}."), so that "Lý do không xác định" does not read twice. The body of code 20 is `{messageExcerpt}`.
+3. **`W/labels.test.ts`.** The sets without an enum join `UnionSet` with their key lists. A map of excluded names per set takes the 13 names out of the comparison, and a further check says that each excluded name exists in the enum. All other checks stay as they are.
+
+**Step 0 is done when** `buf lint`, `buf breaking`, `make proto`, the tests of `contracts` and of `packages/web/contract`, and `tsc` of the three apps are green, and `labels.test.ts` was seen red without the tables.
+
+#### Lane A. Notices as code and parameters
+
+OpenSpec change `notices-as-codes`.
+
+1. **Contract.** The comment "Not set yet: notification sets both." (`notification.proto`, `Notification.code`) becomes: unset for the notices of orders, which have `title` and `body`. No other edit of the contract.
+2. **Table.** `contexts/messaging/migrations/notification/0003_notice_codes.{up,down}.sql`: `code INT NOT NULL DEFAULT 0`, `params JSONB NOT NULL DEFAULT '{}'::jsonb`. The number follows `type` of the same table (plan rule 2). `title` and `body` stay `NOT NULL`; a coded notice stores two empty strings.
+3. **Store.** `N/store/notifications.go:26-29` writes and `:38-39,56` reads both columns. One pair of helpers with `protojson` writes and reads `params`; an unreadable value is an error and not an empty message. **Append `code` and `params` after `actor_id`** (`$10`, `$11`): `N/events/fake_tx_test.go:58-65` reads the arguments by position and the held order tests use the same fake. The fake then also records the two values.
+   Red first on Postgres: a round trip of every field of `NotificationParams`, with stock 0, an amount above 2^53 and a moderation reason.
+4. **Builders.** Each one sets `Code` and `Params` and no `Title` or `Body`. Type, link, preferences, idempotency and the state tables do not change.
+
+   | Place | Code | Params |
+   |---|---|---|
+   | `N/events/listing.go:69-72` | 14 | `listing_id`, `amount`, `previous_amount` |
+   | `N/events/listing.go:88-91` | 15 | `listing_id` |
+   | `N/events/listing.go:125-131` | 16 | `listing_id`, `listing_title`, `stock` |
+   | `N/events/listing_decision.go:29-44` | 17, 18, 19 | `listing_id`, `listing_title`; for 18 and 19 also `moderation_reason` as the event has it |
+   | `N/events/chat.go:50-72` | 20 | `sender_name` when known, `message_excerpt` (120 characters); for an erased sender only `sender_erased` |
+   | `N/events/referral.go:47-53` | 21 | `xu` |
+
+   - `notifySubscribers` (`listing.go:142`) takes the code and the params in place of `title, body`.
+   - `decisionNotice` returns a code by `ListingStatus`. `decisionReasons` and `unknownReasonText` (`listing_decision.go:14-27`) go; `isHoldReason` and `SeeNewer` stay.
+   - `neutralSenderLabel` (`chat.go:21`) and `formatXu` (`referral.go:21-27`) go. `notifyRespectingPrefs` keeps its signature, so `order.go` needs no edit.
+   - `N/names/names.go:85-98`: a shop without a name or an answer gives "" and not "Shop #" with a part of the id. It still never falls back to the name of the person.
+5. **Erasure of a sender.** `N/store/erase_pg.go:35-38` sets `title` and `body` empty, `code` to 20, `params` to the one value `sender_erased`, and `actor_id` to NULL, all as bound parameters. This also cleans a chat row that an older image wrote. `NeutralChatTitle` and `NeutralChatBody` (`N/store/erased_sender.go:12-13`) go.
+   **The trap:** an update of `title` and `body` alone leaves the name and the excerpt in `params`, and the present test would stay green. The dump in `N/store/erase_sender_pg_test.go:39` must include `code` and `params`, and its seed (`:28`) must write a name and an excerpt there.
+6. **Mails.** `N/mail/template.go:21-51` becomes a table by language and purpose with the one language `vi`, which is the default. `Render` keeps its result byte for byte. A test walks every named `AccountMailPurpose` for every language of the table.
+7. **Words in the buyer app**, the only reader; the notices of sellers are shown there too.
+   - New `W/notifications.ts` with `noticeText(notice, language)`, which returns title and body. It takes plain values and the **names** of the enums, so that it needs no protobuf at run time. In this order:
+     1. `UNSPECIFIED`: the stored `title` and `body` (notices of orders until M5; this branch goes with M5).
+     2. Code 20: erased gives both `chatNotice` texts; without a name the title is `UNNAMED`; otherwise the table.
+     3. Any other code: the two sets. `{reason}` comes from the set `moderationReason`. Numbers go through `Intl.NumberFormat` of the language, price as `₫29.990.000`, xu as `10.000 xu`; `contract` may not import `@fe-platform/ui`.
+     4. A code this build does not know, or a value that is missing for a placeholder: the text of `UNSPECIFIED`. A `{` is never shown. A stock of 0 and an empty excerpt are values and not missing.
+     Fill with the function form of `replace`, as `W/moderation.ts:42` does, because a listing title may hold `$&`.
+   - `B/lib/gateway/notification.ts:36-67`: `ViewNotification` gets `code` and `params` as plain values. A number without a name maps to `UNKNOWN` and not to `UNSPECIFIED`, or an unknown notice would show an empty row.
+   - `B/features/notification/NotificationsView.tsx:110,114` calls `noticeText` through a new `B/features/notification/domain/noticeText.ts`: the rule `view-imports-data` refuses a direct import of the contract in a `*View.tsx`.
+   - `B/features/notification/domain/categories.ts:6-19` holds each group word twice; the tabs read `GROUP_LABEL`.
+8. **Tests.**
+   - Go, changed on purpose: `N/events/{listing_unit,listing_decision,listing,chat,chat_unit,contract,chat_erased_sender,referral}_test.go`, `N/names/{names,fallback}_test.go`, `N/store/erase_sender_pg_test.go`. In `listing_test.go:60-68` the helper counts by title: move it to the code **first**, or the tests that expect 0 pass for the wrong reason. `TestMigration0002NeutralisesOlderChatNotices` stays unchanged and green.
+   - Web: a new `W/notifications.test.ts` walks codes 14 to 21 in both languages with the parameters that the proto comment lists, and with each one missing. `B/lib/gateway/notification.contract.test.ts` gets its first case for a notice over the wire, one coded, one with title and body, one with the number 99. `B/app/(shop)/notifications/page.test.tsx:58-73,161` keeps its order notices with a title and gets coded ones.
+   - e2e: `e2e/tests/e2e/step_definitions/shop_everywhere_steps.py:121-135` reads `params.senderName` of notices with code 20; `n["title"]` would raise, because the JSON leaves out empty strings. No other step reads the text of a notice that changes.
+9. **Spec and docs.** Deltas: `notification-user-erasure` (what an erased sender leaves), `buyer-notifications` (name and excerpt as parameters, no "Shop #", the reward names 10000 xu), `notification-order-work` (only the requirement on low stock), `notification-service-runtime` (sender names; the reason is a code and an unknown one reads "Lý do không xác định" and not "Khác"), `typed-app-values` (new requirement: a notice is a code with parameters and the app writes its words).
+   `FEATURES.yaml` of notification and contracts, and of buyer beside the notification entries; `contexts/messaging/notification/README.md:45-75`.
+
+**Touches (A).** The files named above and nothing of promotion, chat or engagement.
+
+#### Lane B. Plan benefits, quick replies, masks and fallback names
+
+OpenSpec change `texts-as-codes`.
+
+1. **Plan benefits.** The bullets repeat `PlanLimits` (`P/store/subscription.go:64`), so no new code is needed.
+   - `P/store/subscription.go:63,96-99,111-115,127-132` lose `Features`; `:191,195,213` no longer select the column. `planToProto` (`P/rpc/common.go:256-264`) sends `limits`. The conversion with its error for an unknown analytics level moves out of `P/rpc/subscription.go:73-87` into one function for `ListPlans` and `GetEntitlements`, so `planToProto` returns an error.
+   - New `W/plans.ts` with `planBenefits(limits, language)`: listings, featured listings (no row for a count of 0), analytics, priority support. Missing limits or an unknown analytics level give no row for it.
+   - **Two apps show the bullets.** Seller: `lib/gateway/promotion-subscription.ts:20,51`, `app/seller/plans/page.tsx:104-117`. Admin: `lib/gateway/campaigns.ts:46,152`, `features/admin/PlansView.tsx:46-59`, through `domain/labels.ts`. The empty texts of both screens stay.
+   - Tests: seller `lib/gateway/promotion.test.ts:209`, `app/seller/plans/page.test.tsx:61,68,75`, `app/seller/accounts.test.tsx:195,201` (cast `as never`, so `tsc` does not report them); admin `features/admin/PlansView.test.tsx:11,16,24`, `app/admin/plans/page.test.tsx:27`, `lib/gateway/campaigns.test.ts:86-109`. `subscription_billing_test.go:62-81`, `typed_sets_pg_test.go` and `entitlements_contract_test.go` keep their assertions. New Go test: `ListPlans` sends the limits of the three plans.
+2. **Quick replies.** `QuickReplies()` (`H/chat/service.go:219-226`) returns the four codes and `H/rpc/chat.go:203-208` sends `replies`. The gateway only forwards.
+   - `B/lib/gateway/chat.ts:184-187` and `B/features/chat/actions.ts:125-129` return the names of the codes and leave out a value they do not know. `ChatView.tsx:434-451` keys the chip by the code and shows its text; a click still puts the finished text into the composer (`Chat.tsx:374`). The enum stays out of `Chat.tsx` and `ChatView.tsx`, which are client code.
+   - Tests: `H/rpc/rpc_test.go:638-659`; `Chat.test.tsx:123,254-262`; `actions.test.ts`; the empty lists in `page.test.tsx:18` and `ChatView.test.tsx:60` stay.
+3. **Erased chat messages.** New `contexts/messaging/migrations/chat/0002_erased_flags.{up,down}.sql`: `chat_messages.erased` and `chat_threads.last_message_erased`, both `BOOLEAN NOT NULL DEFAULT FALSE`.
+   - `H/store/erase_pg.go:13-36`: content, sender name and payload become empty with `erased = TRUE`, guarded by `erased = FALSE`; the preview becomes empty with its flag. Nothing compares with a sentence any more (plan rule 5).
+   - `H/store/chat.go:29-60` (structs), `:109-127` (thread columns and scan), `:254,274-279,293` (messages); `H/rpc/chat.go:219-252` (wire). `SaveMessage` (`:221-227`) sets `last_message_erased = FALSE`, or a new message would read as deleted in the list.
+   - Buyer app: `lib/gateway/chat.ts:67-98` maps both flags. In `ChatView.tsx` the flag is checked **before** every fallback: `:228-230` (else "Bắt đầu cuộc trò chuyện..."), `:368-383` (an erased listing card is a plain bubble, else "Sản phẩm #..."), `:392-394`, `:97-106,162,170`. The words come through a file in `features/chat/domain`. `Chat.tsx:119-127` skips an erased message when it asks the copilot.
+   - Tests: `H/store/erase_pg_test.go:19-20,141-142,171,192,226-230`, `H/events/identity_test.go:31`, the fakes `H/rpc/fake_test.go:229` and `H/chat/fake_test.go:128`; new: an answer after the erasure clears the flag of the thread, a second erasure changes 0 rows, one web test per fallback.
+4. **Erased review authors.** No migration: `user_id = 'erased'` is the stored mark. `E/store/erase_pg.go:16-17,31` stores an empty name, and the branch for `$3` (`:49-50`) goes. One function in `store` compares with the mark, and `toWireReview` (`E/rpc/reviews.go:117-132`) fills `author_erased` from it.
+   Readers: buyer `lib/gateway/reviews.ts:63`, seller `lib/gateway/reviews.ts:32`, admin `lib/gateway/reviews.ts:41` map the flag, and the screens show `erasedText.PERSON`; without the flag an erased author would read "Người mua". Questions and answers show no author name. Tests: `E/store/erase_pg_test.go:18,150-151` and the three `reviews.test.ts`.
+5. **Fallback names.** `E/rpc/reviews.go:33-36` ("Người mua") and `H/rpc/chat.go:178-181` ("Người dùng") store an empty name. The apps already write both words for an empty name. Tests: `E/rpc/review_name_test.go:17`, `H/rpc/sender_name_test.go:23`.
+   e2e: `e2e/tests/e2e/step_definitions/account_login_steps.py:82-116` and `features/identity/display_name.feature`: the API answers with no name for the buyer without one. Read both with a default of "", because the JSON leaves out empty strings.
+6. **The replaced fields go** in the last commit of the lane: `Plan.features` (4) and `ListQuickRepliesResponse.quick_replies` (1), with number and name reserved. `contracts/buf.yaml` gets `promotion.proto` and `chat.proto` under `FIELD_NO_DELETE`. `monetization_compat_test.go:33,315` loses `features`.
+   The column `subscription_plans.features` stays unread in this release: `docs/asdlc/release.md:62` asks that the version before a migration still runs, and that version selects it. A one-line migration `promotion/0004` drops it in the next release.
+7. **Spec and docs.** Deltas: `chat-user-erasure`, `engagement-user-erasure`, `user-display-name`, `chat-service` (`:92-103` quick replies; the sentences on the sender name at `:94,137,142`, which still describe `"User "` plus a part of the id), `typed-app-values` (only "Plan limits are typed and say unlimited": `ListPlans` too).
+   `FEATURES.yaml` of promotion, chat (`:343-356,1182,1200,1217,1855`), engagement (`:5863,5881`), contracts, seller and admin, and of buyer beside the chat and review entries; README of chat (`:27,37,48,163`) and engagement (`:99`, and the stale known gap at `:172`).
+
+**Touches (B).** The files named above and nothing of notification.
+
+#### Shared files and their owner
+
+| File | Owner | The other |
+|---|---|---|
+| `W/labels/**`, `W/labels.ts`, `W/labels.test.ts` | step 0, then frozen | a wrong word is reported to the integrator |
+| `contracts/platform/notification/**` | step 0, then A | B does not edit it |
+| `contracts/platform/{chat,engagement,promotion}/**`, `contracts/buf.yaml` | step 0, then B | A does not edit them |
+| `contracts/FEATURES.yaml`, `apps/buyer/FEATURES.yaml` | both, each only beside the related entries, never at the end | the integrator merges |
+| `W/notifications.ts` / `W/plans.ts` | A / B | |
+| `B/features/notification/**`, `B/lib/gateway/notification*`, `B/app/(shop)/notifications/**` | A | |
+| `B/features/{chat,review}/**`, `B/lib/gateway/{chat,reviews}*`, `apps/seller/**`, `apps/admin/**` | B | |
+| `e2e/.../shop_everywhere_steps.py` / `account_login_steps.py`, `display_name.feature` | A / B | |
+| `openspec/changes/<id>/` | the lane of the change | nobody edits `openspec/specs`. Both have a delta on `typed-app-values`, on different requirements |
+| `edge/gateway/**`, `units.yaml`, `infra/**`, `tools/**` | nobody | the gateway forwards all these messages and only needs a build with the new contract |
+
+#### Done when
+
+- [ ] Seen red first and quoted: the round trip of `params`; the erasure test with `code` and `params` in its dump; each builder without its code; `noticeText` with a missing value and with an unknown code; `last_message_erased` after a new message; one web test for each of the three wrong fallbacks (empty preview, listing card, review author).
+- [ ] `tools/devenv/buildlock.sh make check UNIT=<unit>` with nothing skipped for `contexts/messaging/notification` (A), `contexts/messaging/chat`, `contexts/community/engagement`, `contexts/growth/promotion` (B); the tests of `edge/gateway` build and pass.
+- [ ] `make proto`, `make contract-lint`, `make contract-breaking`, `go test ./contracts/...` and `contracts/consumer_codegen_test.sh` are green.
+- [ ] `tsc`, `biome`, the boundaries check and the tests of `packages/web`, buyer, seller and admin pass through `buildlock.sh`. No client component gets a new import of a `*_pb` value; `W/labels*` and `W/notifications.ts` import types only.
+- [ ] This search, run as a bash script, finds only `mail/template.go`, `textcheck.go`, `screen.go`, `rpc/listing.go` (a comment) and `storetest/category.go`:
+  `git ls-files 'contexts/*.go' 'edge/*.go' 'packages/go/*.go' | grep -vE '_test\.go|/gen/|^contexts/(ordering|payment)/|notification/internal/events/order\.go' | xargs perl -CSD -ne 'print "$ARGV: $_" if /[\x{00C0}-\x{1EF9}]/'`
+- [ ] `git diff --name-only` against the base names none of the files left alone; the held order tests are green without an edit.
+- [ ] `git grep -nE 'quick_replies|quickReplies' -- contexts/messaging edge apps/buyer/src/lib/gateway/chat.ts` finds nothing.
+- [ ] `openspec validate notices-as-codes --strict`, `openspec validate texts-as-codes --strict` and `tools/ci/parts.py repo` are green. Changed assertions are listed.
+- [ ] Named for the e2e run on `dev`: `shop/shop_everywhere`, `notification/alerts`, `notification/mark_read`, `notification/order_work` (unchanged words), `seller/listing_moderation`, `identity/display_name`, `chat/chat_thread`, `domain/seller_erasure`, `seller/seller_plans`, `seller/review_reply`, `admin/review_moderation`.
+
+**Release.** `notification`, `gateway` and the buyer app in one release: an older buyer app shows a coded notice as an empty row. `promotion`, `chat`, `engagement`, `gateway` and the three apps in one release for lane B. Both migrations only add columns with defaults, so the version before them still runs. Notices already stored on `dev` have code 0 and show their text as before.
+
+**For M5.** It sets codes 1 to 13 or replaces them, deletes `MoneyNoticeCode` and the branch for `UNSPECIFIED` in `noticeText`, drops `title` and `body`, and adds `audience` in a migration after `0003`.
+
+#### C5a: decisions and corrections
+
+They win over the text above. Each correction was read in the code by a second reader.
+
+**Decisions.**
+
+- The preview of a chat notice stays, as `message_excerpt`. A shop without a name sends no name and the app shows "Tin nhắn mới". Mails get the language level with Vietnamese only. The quick replies RPC stays and sends codes. The fallback names of reviews and chat are in lane B. `subscription_plans.features` is dropped one release later.
+- Words of the key `UNSPECIFIED`: `notificationTitle` "Thông báo" / "Notification"; `notificationBody` "Nội dung này chưa hiển thị được." / "This notice cannot be shown here."; every other new set "Không xác định" / "Unknown". The builder of step 0 writes the English words of all sets; the review reads them.
+- Placeholders are fields of `NotificationParams` in camel case (`{amount}`, `{previousAmount}`, `{xu}`, `{stock}`, `{listingTitle}`, `{messageExcerpt}`), with the one exception `{reason}`, which `noticeText` takes from the set `moderationReason`. Step 0 has a test for that, in both languages, and that both languages of a code use the same placeholders.
+- `noticeText` fills a text in one pass with one regular expression and a callback, so a title that holds `{reason}` or `$&` stays as typed. The rule is that no placeholder of the table stays unfilled; a `{` that a person typed may show.
+- A reason that is set but unknown, or set to `UNSPECIFIED`, is a value: the notice shows with "Lý do không xác định". Only an absent field counts as missing. Code 20 is the exception: without a name the title is `UNNAMED` and the body is the excerpt.
+- Code 0 with `{}` reads back as nil params, in the store and in the fake, so the wire answer of the order notices does not change. One test on an order notice.
+- `params` is read with `DiscardUnknown`, because a rolled-back version must still read the rows of a newer one. Only broken JSON is an error. A test reads a row with an unknown key.
+- The three gateway mappers of the reviews resolve the author's text, so no screen of the reviews changes.
+- An erased message is not found by the search any more; the delta says so. `senderName` in `ChatView.tsx` needs no change.
+- The copilot button is disabled when no readable message of the other person is left, `Chat.tsx:128` included.
+- New fields of the view types of chat, notices and reviews are optional where only fixtures would have to change.
+- Both lanes go out in one release, because `notification` and `chat` share the context `messaging`.
+
+**Also needed.**
+
+- Lane B: `H/store/migrations_pg_test.go:115-118` and the scenario in `openspec/specs/chat-service/spec.md:203-206` pin the list of migration files. The spec sentence on `"User "` with a part of the id is at line 98 only. The chat README also at `:75`. `openspec/specs/seller-plan-ui/spec.md:10` needs a delta: each card shows the benefits of its own plan.
+- Lane A: the erasure test also holds an order notice, which stays untouched. The README of notification also at `:43-44`, `:85` and `:91`.
+- Done when, also: `Shop #` and `NeutralChat` are gone from non-test Go of `notification`.
+- E2e on `dev`, also: `order/direct_refund`, `order/banned_seller_orders`, `chat/chat_live_push`.
+
 ## Later waves, in outline
 
 | Package | Content | Waits for |
 |---|---|---|
-| C5 | notifications as code and parameters; plan bullets, quick replies, erase masks outside the held files | C1; the money notices with M5 |
+| C5b | the notices about orders, returns, refunds and payouts as codes; `title` and `body` go | step M5 of the money design, which builds it |
 | C3 | what is left of the `order` SQL | M4 |
 | C6b | the label tables of orders, payments, wallet and payouts; brand names in their texts | M4 |
