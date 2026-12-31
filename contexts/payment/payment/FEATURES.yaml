@@ -1611,7 +1611,7 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "When orders were paid with money, with both, with xu only and with a voucher only, refunded in parts before and after the credit, returned and cancelled after payment, and cash-on-delivery orders were completed, returned before and after that and cancelled, all booked through the service, and the check runs"
+      - "When orders were paid with money, with both, with xu only and with a voucher only, undone in parts before and after the credit, borne by the seller and by Agora, returned and cancelled after payment, and cash-on-delivery orders were completed, returned before and after that, cancelled and lost, a cash order without xu and voucher had a refund by Agora with its cash done and was then returned as a whole, an unpaid order was cancelled, and another one got its money after the cancel, and the check runs"
       - "Then it finds nothing"
     tags: [money-reconciliation]
     status: not-testable
@@ -1652,41 +1652,129 @@ features:
     tests:
       integration:
         - "contexts/payment/payment/internal/reconcile/money_test.go::TestAPaymentWhoseOrderStayedBehindIsFound"
+        - "contexts/payment/payment/internal/reconcile/money_test.go::TestAnOrderWithAWaitingUndoIsNotHeldToAFullRefund"
     notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
 
-  - id: payment.money-reconciliation-a-refunded-return-without-a-refund-is-found
-    title: "Money reconciliation: A refunded return without a refund is found"
+  - id: payment.money-reconciliation-an-undo-that-payment-does-not-have-is-found
+    title: "Money reconciliation: An undo that payment does not have is found"
     persona: admin
     priority: P2
-    summary: "Money reconciliation: A refunded return without a refund is found (change money-reconciliation)"
+    summary: "Money reconciliation: An undo that payment does not have is found (change undo-reconciliation)"
     entry_route: /
     services: [payment]
     acceptance:
-      - "When an order lists a refunded return and `payment_refunds` has no row for it"
-      - "Then `return_refund` names the order and the return"
+      - "When a return, a goodwill refund, a cash return and an unpaid cancel of four orders have no booking, a fifth is refused, a sixth has 1 xu more in `payment` than in `order`, and a seventh was answered with a version that `order` does not have"
+      - "Then `undo_booking` names the seven undos, and finds nothing once each is booked, equal and answered"
     tags: [money-reconciliation]
     status: not-testable
     tests:
       integration:
-        - "contexts/payment/payment/internal/reconcile/money_test.go::TestARefundedReturnWithoutARefundIsFound"
-    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+        - "contexts/payment/payment/internal/reconcile/money_test.go::TestAnUndoWithoutItsBookingIsFound"
+        - "contexts/payment/payment/internal/reconcile/money_test.go::TestAnUndoBookedAndAnsweredGivesNoItem"
+        - "contexts/payment/payment/internal/reconcile/money_test.go::TestAnUndoUpdatedInThePeriodBringsItsOrder"
+    notes: "Change undo-reconciliation: VERIFIED BY the tests above; a nightly check, no e2e scenario."
 
-  - id: payment.money-reconciliation-a-goodwill-refund-without-a-booking-is-found
-    title: "Money reconciliation: A goodwill refund without a booking is found"
-    persona: seller
-    priority: P1
-    summary: "Money reconciliation: A goodwill refund without a booking is found (change undo-executors)"
+  - id: payment.money-reconciliation-a-gap-between-the-undos-is-found
+    title: "Money reconciliation: A gap between the undos is found"
+    persona: admin
+    priority: P2
+    summary: "Money reconciliation: A gap between the undos is found (change undo-reconciliation)"
     entry_route: /
     services: [payment]
     acceptance:
-      - "When an order lists a goodwill refund without its refund row"
-      - "Then return_refund names the order and the refund id"
-    tags: [undo-executors]
+      - "When the second of three undos of an order is missing in `order`, and an undo of another order exists in `payment` only"
+      - "Then `undo_booking` names the third undo of the first order and the undo of the second"
+    tags: [money-reconciliation]
     status: not-testable
     tests:
-      unit:
-        - "contexts/payment/payment/internal/reconcile/money_test.go::TestAGoodwillRefundWithoutABookingIsFound"
-    notes: "Change undo-executors. order does not decide a goodwill refund yet; no e2e scenario."
+      integration:
+        - "contexts/payment/payment/internal/reconcile/money_test.go::TestAGapBetweenTheUndosIsFound"
+    notes: "Change undo-reconciliation: VERIFIED BY the tests above; a nightly check, no e2e scenario."
+
+  - id: payment.money-reconciliation-a-wrong-transfer-is-found
+    title: "Money reconciliation: A wrong transfer is found"
+    persona: admin
+    priority: P2
+    summary: "Money reconciliation: A wrong transfer is found (change undo-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a booked undo has no transfer, one with another amount, or reads PAID while its transfer has failed"
+      - "Then `undo_transfer` names each undo"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/money_test.go::TestAWrongTransferIsFound"
+    notes: "Change undo-reconciliation: VERIFIED BY the tests above; a nightly check, no e2e scenario."
+
+  - id: payment.money-reconciliation-a-wrong-batch-of-an-undo-is-found
+    title: "Money reconciliation: A wrong batch of an undo is found"
+    persona: admin
+    priority: P2
+    summary: "Money reconciliation: A wrong batch of an undo is found (change undo-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When an undo of a credited order has no batch, or one with 1 dong too little commission, or an undo borne by AGORA has no compensation, or a cash part before its cash is done, or, on a cash order without xu and voucher, no cash part after it"
+      - "Then `undo_batch` names each undo"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/money_test.go::TestAWrongBatchOfAnUndoIsFound"
+    notes: "Change undo-reconciliation: VERIFIED BY the tests above; a nightly check, no e2e scenario."
+
+  - id: payment.money-reconciliation-a-seller-who-does-not-end-at-zero-is-found
+    title: "Money reconciliation: A seller who does not end at zero is found"
+    persona: admin
+    priority: P2
+    summary: "Money reconciliation: A seller who does not end at zero is found (change undo-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When an order was undone as a whole and its seller has 1 dong of it left, another one has the compensation of a lost parcel, and a third the shipping fee that was not given back"
+      - "Then `order_zero` names the first order only"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/money_test.go::TestASellerWhoDoesNotEndAtZeroIsFound"
+    notes: "Change undo-reconciliation: VERIFIED BY the tests above; a nightly check, no e2e scenario."
+
+  - id: payment.money-reconciliation-a-batch-that-does-not-balance-is-found
+    title: "Money reconciliation: A batch that does not balance is found"
+    persona: admin
+    priority: P2
+    summary: "Money reconciliation: A batch that does not balance is found (change undo-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a batch of the period has entries that do not sum to 0, and another has no entry"
+      - "Then `ledger_batch` names both"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/money_test.go::TestAnUnbalancedBatchIsFound"
+    notes: "Change undo-reconciliation: VERIFIED BY the tests above; a nightly check, no e2e scenario."
+
+  - id: payment.money-reconciliation-a-release-on-one-side-is-found
+    title: "Money reconciliation: A release on one side is found"
+    persona: admin
+    priority: P2
+    summary: "Money reconciliation: A release on one side is found (change undo-reconciliation)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When an order is released in `order` only, and another in `payment` only"
+      - "Then `released_order` names both"
+    tags: [money-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/money_test.go::TestAReleaseOnOneSideIsFound"
+    notes: "Change undo-reconciliation: VERIFIED BY the tests above; a nightly check, no e2e scenario."
 
   - id: payment.money-reconciliation-a-wrong-settlement-is-found
     title: "Money reconciliation: A wrong settlement is found"
@@ -1696,30 +1784,13 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "When a settled payment has no credit, one with another amount, one for another seller, or a commission that is not its rate"
-      - "Then `settlement_entry` names each payment"
+      - "When an order that was paid has no sale, one with another amount, one for another seller, or a commission that is not its rate"
+      - "Then `settlement_entry` names each order"
     tags: [money-reconciliation]
     status: not-testable
     tests:
       integration:
         - "contexts/payment/payment/internal/reconcile/money_test.go::TestAWrongSettlementIsFound"
-    notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
-
-  - id: payment.money-reconciliation-a-wrong-refund-booking-is-found
-    title: "Money reconciliation: A wrong refund booking is found"
-    persona: admin
-    priority: P2
-    summary: "Money reconciliation: A wrong refund booking is found (change money-reconciliation)"
-    entry_route: /
-    services: [payment]
-    acceptance:
-      - "When the refunds of a payment do not add up to its refunded money or xu, the parts are not the split of the refunded value, or a refund of a credited payment lacks its deduction, its xu clawback, its commission reversal or its voucher clawback"
-      - "Then `refund_entry` names the payment"
-    tags: [money-reconciliation]
-    status: not-testable
-    tests:
-      integration:
-        - "contexts/payment/payment/internal/reconcile/money_test.go::TestAWrongRefundBookingIsFound"
     notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.money-reconciliation-a-wrong-payout-booking-is-found
@@ -1730,8 +1801,8 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "When a payout has no debit, or a rejected payout has no reversal"
-      - "Then `payout_entry` names the payout"
+      - "When a payout has no batch, a rejected payout has no returning batch, or a completed one has one"
+      - "Then `payout_entry` names each payout"
     tags: [money-reconciliation]
     status: not-testable
     tests:
@@ -1747,8 +1818,8 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "When a completed cash-on-delivery order has no `cod_sales` row or a wrong share entry, a cancelled one has a share, or a valued return has no reversal row or no reversal entry"
-      - "Then `cod_share` names each order or return"
+      - "When a completed cash-on-delivery order has no `cod_sales` row or a wrong share, or a cancelled one has a share"
+      - "Then `cod_share` names each order"
     tags: [money-reconciliation]
     status: not-testable
     tests:
@@ -7416,23 +7487,6 @@ features:
       unit:
         - "contexts/payment/payment/internal/settlement/goodwill_test.go::TestAGoodwillRefundLeavesTheVoucherOfKeptGoods"
     notes: "Change undo-executors. order does not decide a goodwill refund yet; no e2e scenario."
-
-  - id: payment.money-reconciliation-refunds-by-goods-and-by-value-are-both-right
-    title: "Money reconciliation: Refunds by goods and by value are both right"
-    persona: seller
-    priority: P2
-    summary: "Money reconciliation: Refunds by goods and by value are both right (change undo-booking)"
-    entry_route: /
-    services: [payment]
-    acceptance:
-      - "When a payment has three refunds, two of them booked from `UndoDecided`, one lacking 1 dong of commission"
-      - "Then `refund_entry` names the payment, and nothing once the entry is right"
-    tags: [undo-booking]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/payment/payment/internal/reconcile/money_test.go::TestRefundsByGoodsAndByValueAreBothRight"
-    notes: "Change undo-booking. A nightly check; no e2e scenario."
 
   - id: payment.provider.two-shops-are-paid-with-one-attempt
     title: "Provider payment: two shops are paid with one attempt"

@@ -2,7 +2,7 @@
 
 ### Requirement: The money of an order is compared undo by undo
 
-`payment` SHALL compare the orders, undos and payments that changed in the period, and every item that is still open, by the rules below. A payment is settled when it is `PAID`, `PARTIALLY_REFUNDED` or `REFUNDED`. An order counts as paid online when it was paid in the system, whatever its payment method. The value of a payment is its money plus its xu. An order SHALL count as changed when it, one of its returns or one of its undos changed. The check SHALL report and SHALL NOT repair.
+`payment` SHALL compare the orders, undos and payments that changed in the period, and every item that is still open, by the rules below. The subject of a rule about an undo is `<order>/<undo>`. A payment is settled when it is `PAID`, `PARTIALLY_REFUNDED` or `REFUNDED`. An order counts as paid online when it was paid in the system, whatever its payment method. The value of a payment is its money plus its xu. An order SHALL count as changed when it, one of its returns or one of its undos changed. The check SHALL report and SHALL NOT repair.
 
 | Rule | Subject | Holds when |
 |---|---|---|
@@ -32,7 +32,7 @@
 #### Scenario: Money reconciliation: A payment whose order stayed behind is found
 - **WHEN** a payment settled in the period belongs to an order that is still `PENDING`, to a cancelled order without a full refund, or to an order that does not exist, and none of these orders changed in the period
 - **THEN** `payment_order` names each of them
-- **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestAPaymentWhoseOrderStayedBehindIsFound`
+- **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestAPaymentWhoseOrderStayedBehindIsFound`, `TestAnOrderWithAWaitingUndoIsNotHeldToAFullRefund`
 
 #### Scenario: Money reconciliation: A wrong settlement is found
 
@@ -66,7 +66,7 @@
 
 - **WHEN** a return, a goodwill refund, a cash return and an unpaid cancel of four orders have no booking, a fifth is refused, a sixth has 1 xu more in `payment` than in `order`, and a seventh was answered with a version that `order` does not have
 - **THEN** `undo_booking` names the seven undos, and finds nothing once each is booked, equal and answered
-- **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestAnUndoWithoutItsBookingIsFound`
+- **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestAnUndoWithoutItsBookingIsFound`, `TestAnUndoBookedAndAnsweredGivesNoItem`, `TestAnUndoUpdatedInThePeriodBringsItsOrder`
 
 #### Scenario: Money reconciliation: A gap between the undos is found
 
@@ -91,6 +91,12 @@
 - **WHEN** an order was undone as a whole and its seller has 1 dong of it left, another one has the compensation of a lost parcel, and a third the shipping fee that was not given back
 - **THEN** `order_zero` names the first order only
 - **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestASellerWhoDoesNotEndAtZeroIsFound`
+
+#### Scenario: Money reconciliation: A batch that does not balance is found
+
+- **WHEN** a batch of the period has entries that do not sum to 0, and another has no entry
+- **THEN** `ledger_batch` names both
+- **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestAnUnbalancedBatchIsFound`
 
 #### Scenario: Money reconciliation: A release on one side is found
 

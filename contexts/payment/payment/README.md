@@ -92,10 +92,11 @@ cancelled order there.
 
 ### Nightly comparison (`internal/reconcile`)
 
-Every night at 02:30 Vietnam time one replica compares the last 3 days with the orders (`OrderService.ListOrderMoney`) by seven rules:
-`order_payment`, `payment_order`, `return_refund`, `settlement_entry`, `refund_entry`, `payout_entry`, `cod_share`. `refund_entry` covers money, xu, commission and voucher of each refund;
-`cod_share` covers the platform share of orders that were not paid online.
-`return_refund` looks for the refund under the undo id of each return and goodwill refund that the order lists.
+Every night at 02:30 Vietnam time one replica compares the last 3 days with the orders (`OrderService.ListOrderMoney`) by eleven rules:
+`order_payment`, `payment_order`, `settlement_entry`, `cod_share`, `undo_booking`, `undo_transfer`, `undo_batch`, `order_zero`,
+`ledger_batch`, `released_order`, `payout_entry`. They read the balanced ledger (`ledger_batches`, `ledger_entries`) and `payment_undos`: every
+undo of an order against its booking, transfer and batch, the whole order by its sum, and the releases of both services. `cod_share` covers the
+sale of orders that were not paid online.
 A difference is open when two runs at least 15 minutes apart saw it. The job reports and never repairs. `server reconcile -from <day> -to <day>`
 checks any period. Gauges `reconciliation.open_items` and `reconciliation.last_success`; see `docs/runbooks/reconciliation.md`.
 

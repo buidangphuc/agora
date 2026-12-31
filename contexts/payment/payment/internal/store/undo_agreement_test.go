@@ -165,7 +165,7 @@ func totalsByType(t *testing.T, s stores, seller string) map[string]int64 {
 	return out
 }
 
-func TestAnySeriesBooksTheSameInBothStores(t *testing.T) {
+func TestAnySeriesBooksTheSameInBothStoresAndReconciles(t *testing.T) {
 	pool := migratedPool(t)
 	pg, memory := commissionStores(pool), inMemoryStores(t)
 	closedEarlier := 0
