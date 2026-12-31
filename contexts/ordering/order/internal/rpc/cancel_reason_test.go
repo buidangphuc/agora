@@ -136,6 +136,10 @@ func TestCancelOrderSystemReasonCodeDenied(t *testing.T) {
 		orderv1.CancelReason_CANCEL_REASON_PAYMENT_EXPIRED,
 		orderv1.CancelReason_CANCEL_REASON_ADMIN_FORCE_FAIL,
 		orderv1.CancelReason_CANCEL_REASON_SELLER_UNAVAILABLE,
+		orderv1.CancelReason(9),
+		orderv1.CancelReason(10),
+		orderv1.CancelReason(11),
+		orderv1.CancelReason(12),
 	} {
 		t.Run(code.String(), func(t *testing.T) {
 			r := newReasonRig(t.Context(), t)
