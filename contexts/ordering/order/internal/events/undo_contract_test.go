@@ -36,6 +36,17 @@ func TestTheUndosMatchTheGoldenFilesThatReadersUse(t *testing.T) {
 		return &c
 	}
 
+	parcel := func(paid bool, reason orderv1.CancelReason) store.Order {
+		o := order("order-1", paid, reason)
+		if !paid {
+			o.PaymentMethod = store.CodPaymentMethod
+		}
+		return o
+	}
+	delivery := func(bearer orderv1.UndoBearer) store.UndoAsk {
+		return store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_DELIVERY, BorneBy: bearer}
+	}
+
 	for name, c := range map[string]struct {
 		order store.Order
 		ask   store.UndoAsk
@@ -63,6 +74,15 @@ func TestTheUndosMatchTheGoldenFilesThatReadersUse(t *testing.T) {
 		"undo_decided_goodwill_cash": {
 			order("order-6", false, 0),
 			store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_SELLER, Goodwill: goodwill("refund-2"), Return: claim("return-3", "refund-2")},
+		},
+		"undo_decided_cancel_lost_provider": {
+			parcel(true, orderv1.CancelReason_CANCEL_REASON_PARCEL_LOST), delivery(orderv1.UndoBearer_UNDO_BEARER_AGORA),
+		},
+		"undo_decided_cancel_lost_none": {
+			parcel(false, orderv1.CancelReason_CANCEL_REASON_PARCEL_LOST), delivery(orderv1.UndoBearer_UNDO_BEARER_AGORA),
+		},
+		"undo_decided_cancel_returned_provider": {
+			parcel(true, orderv1.CancelReason_CANCEL_REASON_PARCEL_RETURNED), delivery(orderv1.UndoBearer_UNDO_BEARER_UNSPECIFIED),
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
