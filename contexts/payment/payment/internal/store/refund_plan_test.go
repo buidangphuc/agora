@@ -44,6 +44,11 @@ func TestARefundRequestNeedsItsIdentityAKnownModeAndAPositiveAmount(t *testing.T
 			t.Errorf("%s: accepted", name)
 		}
 	}
+	above := refundRequest(store.RefundClamp, 100)
+	above.Value, above.Undo = 101, &store.UndoSums{}
+	if err := store.ValidateRefundRequest(above); !errors.Is(err, store.ErrInvalidAmount) {
+		t.Errorf("an undo value above the requested amount: %v, want ErrInvalidAmount", err)
+	}
 	for _, mode := range []store.RefundMode{store.RefundStrict, store.RefundClamp} {
 		for _, amount := range []int64{0, -1} {
 			if err := store.ValidateRefundRequest(refundRequest(mode, amount)); !errors.Is(err, store.ErrInvalidAmount) {

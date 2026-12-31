@@ -383,6 +383,7 @@ func TestAnImpossibleUndoIsParked(t *testing.T) {
 		"value is not money+xu":  func(m *orderv1.UndoDecided) { m.Money++ },
 		"value is not the parts": func(m *orderv1.UndoDecided) { m.GoodsValue++ },
 		"goods undone over paid": func(m *orderv1.UndoDecided) { m.GoodsUndone = m.GoodsPaid + 1 },
+		"value above the asked":  func(m *orderv1.UndoDecided) { m.AskedValue = m.Value - 1 },
 		"return without return":  func(m *orderv1.UndoDecided) { m.ReturnId = "" },
 		"id of another return":   func(m *orderv1.UndoDecided) { m.UndoId = "return:other" },
 		"cancel id for a return": func(m *orderv1.UndoDecided) { m.UndoId = "cancel:o" },
