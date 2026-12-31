@@ -276,6 +276,8 @@ No new notice. The seller learns of an automatic cash decision from the returns 
 
 Open point for M5: the buyer notice of `ReturnRefunded` names its `refund_amount`, which is the claim and not the value of the undo. For a claim that was cut it names too much (goods 397000, shipping 32000,
 claim 300000 after a direct refund of 200000: the undo gives 229000, the notice says 300000). The notice has to name the value of `UndoDecided`, or `notification` has to move to that event.
+`cumulative_refunded_amount` of `ReturnRefunded` and `OrderRefundRecorded` counts claims in the same way (`settledReturns` sums `refund_amount`): in the example it reads 500000 for an order worth 429000.
+`analytics` caps it at the goods amount. The step that moves consumers to `UndoDecided` covers both numbers.
 
 ## Removing the old contract (last task)
 
