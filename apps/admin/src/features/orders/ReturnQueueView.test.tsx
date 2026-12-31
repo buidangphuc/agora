@@ -66,7 +66,7 @@ const decided = (moneyState: UndoMoneyState): StaffReturnRow => ({
 });
 
 describe("ReturnQueueView", () => {
-  it("offers the same decisions for both ways of paying", () => {
+  it("offers the ending that fits the payment", () => {
     render(queue([row("online", true), row("cash", false)]));
     expect(buttons("online")).toEqual(["Từ chối", "Hoàn tiền"]);
     expect(buttons("cash")).toEqual(["Từ chối", "Hoàn tiền"]);

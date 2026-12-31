@@ -32,9 +32,9 @@ Order: 1 to 4 in `order`, one after another; then 5, 6 and 7 can run side by sid
 
 ## 6. Apps (component tests with an axe check of each changed screen)
 
-- [ ] 6.1 seller: red `SellerReturns.test.tsx`, `returnActions.test.ts`, `domain/returnRefund.test.ts`; then the code (vitest)
-- [ ] 6.2 buyer: red `ReturnRequestSection.test.tsx`, `OrderDisputeList.test.tsx`, `returns.actions.test.ts`; then the code (vitest)
-- [ ] 6.3 admin: red `ReturnQueueView.test.tsx`, `actions.test.ts`, `orderFilters.test.ts`; then the code (vitest)
+- [x] 6.1 seller: red `SellerReturns.test.tsx`, `returnActions.test.ts`, `domain/returnRefund.test.ts`; then the code (vitest)
+- [x] 6.2 buyer: red `ReturnRequestSection.test.tsx`, `OrderDisputeList.test.tsx`, `returns.actions.test.ts`; then the code (vitest)
+- [x] 6.3 admin: red `ReturnQueueView.test.tsx`, `actions.test.ts`, `orderFilters.test.ts`; then the code (vitest)
 
 ## 7. Manifests and docs
 

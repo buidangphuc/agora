@@ -14,9 +14,9 @@ import {
   BUYER_CASH_TEXT,
   SELLER_CASH_TEXT,
   STAFF_CASH_TEXT,
+  getCashText,
   getReturnStatusText,
   mapOrder,
-  getCashText,
   mapReturn,
 } from "./orders";
 
