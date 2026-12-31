@@ -7,7 +7,7 @@ Who of the staff reads and changes the orders, returns and cash-on-delivery flag
 
 ### Requirement: Each order RPC asks for its own staff permission
 
-A principal of type user SHALL reach an order that is not its own only with the permission of the call: `GetOrder`, `GetShipmentTracking` and `GetSagaState` with `order.view`; `UpdateOrderStatus` and `CreateShipment` with `order.edit`; `ForceFailSaga` with `order.force_cancel`; `GetReturnRequest` and `ListOrderReturns` with `return.view`; `UpdateReturnStatus` with `return.decide`; `ListSellerCodFlags` with `cod_flag.view`; `ResolveSellerCodFlag` with `cod_flag.decide`. The scopes `admin` and `order.admin` SHALL open none of them. A permission in the token of a service SHALL count for nothing. The access of the buyer, the seller and a service with `order.read` SHALL stay as it is.
+A principal of type user SHALL reach an order that is not its own only with the permission of the call: `GetOrder`, `GetShipmentTracking` and `GetSagaState` with `order.view`; `UpdateOrderStatus` and `CreateShipment` with `order.edit`; `ForceFailSaga` with `order.force_cancel`; `GetReturnRequest` and `ListOrderReturns` with `return.view`; `DecideReturn` and `CloseCashClaim` with `return.decide`; `ListSellerCodFlags` with `cod_flag.view`; `ResolveSellerCodFlag` with `cod_flag.decide`. The scopes `admin` and `order.admin` SHALL open none of them. A permission in the token of a service SHALL count for nothing. The access of the buyer, the seller and a service with `order.read` SHALL stay as it is.
 
 #### Scenario: Order rights: One permission opens its calls only
 - **WHEN** every RPC above is called on a foreign order by a visitor, a stranger, a caller with `admin` and `order.admin`, a service with all seven names, and by seven members with one permission each
@@ -23,6 +23,11 @@ A principal of type user SHALL reach an order that is not its own only with the 
 - **WHEN** a token with the whole catalogue makes each call
 - **THEN** each succeeds
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/staff_access_test.go` `TestTheOwnerOfTheMarketplaceMayDoAll`
+
+#### Scenario: Order rights: The cash steps of the parties are not open to staff
+- **WHEN** a member with every order permission calls `ReportCashPaid` and `ConfirmCashReceived` on a foreign return
+- **THEN** both calls fail with `PERMISSION_DENIED`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/cash_claim_test.go` `TestNobodyMovesTheCashOfSomebodyElse`
 
 ### Requirement: Staff changes and opened orders are audited first
 
@@ -69,7 +74,7 @@ Each change that a caller makes while holding the permission of the call SHALL b
 
 ### Requirement: Staff work through a queue of returns
 
-`ListReturnsForStaff` SHALL need `return.view` and return returns oldest first with the filters order id, buyer id, seller id and statuses, paged like the orders. A row SHALL hold the return as `ListOrderReturns` gives it, with its parts, and whether the order was paid online, because that decides between a refund and a settlement outside the system. The rows of one page SHALL be completed with a fixed number of queries.
+`ListReturnsForStaff` SHALL need `return.view` and return returns oldest first with the filters order id, buyer id, seller id and statuses, paged like the orders. A row SHALL hold the return as `ListOrderReturns` gives it, with its parts, and whether the order was paid online, because that tells how the money goes back. The rows of one page SHALL be completed with a fixed number of queries.
 
 #### Scenario: Return queue: Oldest first with its parts
 - **WHEN** 25 returns of paid and of cash orders are read page by page with the status requested
@@ -111,9 +116,9 @@ The admin app SHALL offer `/admin/orders` with `order.view`, `/admin/orders/<id>
 - **VERIFIED BY**: `apps/admin/src/features/orders/actions.test.ts` `reports a cancelled order whose stock release waits`
 
 #### Scenario: Return queue: Cash or online
-- **WHEN** the queue shows an approved return of a paid order and one of a cash order
-- **THEN** the first offers the refund and the second the settlement outside the system, not the other way round
-- **VERIFIED BY**: `apps/admin/src/features/orders/ReturnQueueView.test.tsx` `offers the ending that fits the payment`
+- **WHEN** the queue shows an approved return of a paid order and one of a cash order, and a decided cash return in each state of its cash
+- **THEN** both approved returns offer to reject and to refund, and a decided cash return offers "Đóng khoản tiền mặt" only while the cash is owed
+- **VERIFIED BY**: `apps/admin/src/features/orders/ReturnQueueView.test.tsx` `offers the ending that fits the payment`, `offers to close the cash only while it is owed`
 
 #### Scenario: COD flags: The old address
 - **WHEN** `/admin/cases?tab=cod` is opened

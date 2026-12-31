@@ -63,7 +63,7 @@ class Handler(BaseHTTPRequestHandler):
             self.server.submissions[submission] = user
             return self.reply({"id": submission})
         if method == "ReviewKyc":
-            if user != "admin" or request.get("decision") != "approve":
+            if user != "admin" or request.get("reviewDecision") != "KYC_DECISION_APPROVE":
                 return self.reply({"code": "permission_denied"}, 403)
             self.server.verified.add(self.server.submissions[request["id"]])
         if method == "CreateShop":

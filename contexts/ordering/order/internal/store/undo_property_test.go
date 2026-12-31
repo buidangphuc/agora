@@ -20,6 +20,12 @@ func TestAnySeriesOfUndosKeepsTheCaps(t *testing.T) {
 			o.TotalAmount, o.XuAmount, o.ShippingFee, o.DiscountAmount, o.PlatformDiscountAmount = total, xu, fee, voucher, voucher
 		})
 		value := total + xu
+		filled := o
+		filled.GoodsPaid, filled.ShippingPaid = 0, 0
+		filled.FillPaid()
+		if filled.GoodsPaid != o.GoodsPaid || filled.ShippingPaid != o.ShippingPaid {
+			rt.Fatalf("FillPaid gives goods %d and shipping %d, the database %d and %d", filled.GoodsPaid, filled.ShippingPaid, o.GoodsPaid, o.ShippingPaid)
+		}
 		var open []string
 		for i := range rapid.IntRange(1, 10).Draw(rt, "steps") {
 			switch rapid.SampledFrom([]string{"claim", "claim", "reject", "decide", "decide", "direct", "cancel"}).Draw(rt, "step") {

@@ -1803,7 +1803,7 @@ features:
       login: admin
     acceptance:
       - "When a banned user logs in with the correct password"
-      - "Then the call returns `PermissionDenied` with message `tài khoản bị khóa`, no session row is created and login history holds one failed attempt"
+      - "Then the call returns `PermissionDenied` with message `account locked`, no session row is created and login history holds one failed attempt"
     tags: [admin, audit, auth]
     status: not-testable
     tests:
@@ -1847,6 +1847,40 @@ features:
       unit:
         - "contexts/identity/identity/internal/identity/enforcement_test.go::TestLoginWrongPasswordNoStatusOracle"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity.status-codes-the-source-of-a-consent-is-typed
+    title: "Status codes: The source of a consent is typed"
+    persona: admin
+    priority: P2
+    summary: "Status codes: The source of a consent is typed (change typed-status-codes)"
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "Status codes: The source of a consent is typed"
+      - "Then consent_source is BANNER"
+    tags: [typed-status-codes]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/privacy_test.go::TestPrivacyRecordConsentBannerStoresOneRowPerPurpose"
+    notes: "typed-status-codes (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity.status-codes-every-refusal-reason-is-in-the-table
+    title: "Status codes: Every refusal reason is in the table"
+    persona: admin
+    priority: P2
+    summary: "Status codes: Every refusal reason is in the table (change typed-status-codes)"
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "Status codes: Every refusal reason is in the table"
+      - "Then an unlisted or unsent reason fails the contract test"
+    tags: [typed-status-codes]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/refusal_reasons_contract_test.go::TestEveryEmittedRefusalReasonIsInTheTableTheAppsRead"
+    notes: "typed-status-codes (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
 
   - id: user-enforcement.login-enforcement-refusal-does-not-leak-the-reason-or-note
     title: "Login enforcement: Refusal does not leak the reason or note"

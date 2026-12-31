@@ -90,7 +90,7 @@ The server actions of the buyer and seller apps SHALL choose the text of an `ord
 - **VERIFIED BY**: `apps/buyer/src/features/order/actions.test.ts` `a reason of another service is not read as an order reason`
 
 #### Scenario: Action errors: a seller sees the text of the refusal reason
-- **WHEN** a return change is refused with `RETURN_STATUS_NOT_ALLOWED` or `ORDER_NOT_PAID_ONLINE`
+- **WHEN** a return change is refused with `RETURN_STATUS_NOT_ALLOWED` or `ORDER_STATUS_NOT_ALLOWED`
 - **THEN** the seller action returns the fixed Vietnamese text of that reason
 - **VERIFIED BY**: `apps/seller/src/features/seller/returnActions.test.ts` `shows its own text`
 

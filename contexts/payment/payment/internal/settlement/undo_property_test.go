@@ -42,7 +42,7 @@ func runUndoSeries(t *testing.T, seed uint64) {
 	credit := paidBreakdownRecord(t, "o", value-xu, goods(items, 0, platform), "s1")
 
 	var steps []func()
-	var seen, goodsDone, shipDone, returns, directs int64
+	var seen, known, goodsDone, shipDone, returns, directs int64
 	voucherAt := func(done int64) int64 {
 		if goodsPaid == 0 {
 			return 0
@@ -51,7 +51,9 @@ func runUndoSeries(t *testing.T, seed uint64) {
 	}
 	decide := func(u undo, goodsPart, shipPart int64) {
 		before := voucherAt(goodsDone)
+		u.before = known
 		goodsDone, shipDone, seen = goodsDone+goodsPart, shipDone+shipPart, seen+goodsPart+shipPart
+		known += goodsPart + shipPart
 		u.order, u.channel, u.value, u.shipping, u.asked = "o", byProvider, goodsPart+shipPart, shipPart, goodsPart+shipPart
 		u.xu = undocalc.Share(xu, seen, value) - undocalc.Share(xu, seen-u.value, value)
 		u.goodsPaid, u.goodsUndone, u.voucherUndone = goodsPaid, goodsDone, voucherAt(goodsDone)
@@ -71,6 +73,7 @@ func runUndoSeries(t *testing.T, seed uint64) {
 			if rng.IntN(2) == 0 {
 				part := min(amount, goodsPaid-goodsDone)
 				goodsDone, shipDone, seen = goodsDone+part, shipDone+amount-part, seen+amount
+				known += amount
 			}
 			steps = append(steps, func() {
 				got := r.status(t, tx.ID)

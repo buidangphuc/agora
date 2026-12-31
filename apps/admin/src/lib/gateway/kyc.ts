@@ -6,6 +6,7 @@ import { errorReason } from "@fe-platform/contract/errors";
 import { PageRequest } from "@fe-platform/contract/platform/common/v1/common_pb";
 import {
   GetKycDocumentUrlRequest,
+  KycDecision,
   type KycDocumentType,
   type KycRejectReason,
   ListKycSubmissionsRequest,
@@ -143,7 +144,12 @@ export async function reviewKyc(
 ): Promise<ReviewKycResult> {
   try {
     await makeClients(getToken()).verification.reviewKyc(
-      new ReviewKycRequest({ id, decision, rejectReason }),
+      new ReviewKycRequest({
+        id,
+        reviewDecision:
+          decision === "approve" ? KycDecision.APPROVE : KycDecision.REJECT,
+        rejectReason,
+      }),
       { timeoutMs: TIMEOUT_MS },
     );
     return { status: "ok" };

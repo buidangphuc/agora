@@ -15,6 +15,7 @@ import (
 
 	_ "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	_ "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
+	_ "github.com/buidangphuc/agora/packages/go/gen/platform/logistics/v1"
 )
 
 var fixedSetName = regexp.MustCompile(`(^|_)(status|state|type|kind|reason|reasons|reason_code|role|roles|decision|source|placement|step|surface|action|carrier)$`)

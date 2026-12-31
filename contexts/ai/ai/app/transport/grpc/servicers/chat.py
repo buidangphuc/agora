@@ -17,6 +17,7 @@ from loguru import logger
 from app.core.request_context import get_request_id
 from app.modules.business.chat.errors import ChatQuotaExhausted
 from app.modules.business.chat.ports import ChatService
+from app.modules.platform.identity.schemas import PrincipalType
 from app.transport.grpc._pb.platform.chat.v1 import chat_pb2, chat_pb2_grpc
 from app.transport.grpc.context import current_principal, ensure_scopes
 from app.transport.grpc.errors import map_servicer_error
@@ -51,11 +52,13 @@ class ChatServicer(chat_pb2_grpc.ChatServiceServicer):
                 request.message,
                 session_id=request.session_id,
                 principal_id=(
-                    principal.id if principal and principal.type != "anonymous" else ""
+                    principal.id
+                    if principal and principal.type != PrincipalType.ANONYMOUS
+                    else ""
                 ),
                 request_id=request_id,
                 deadline_seconds=context.time_remaining(),
-                principal_type=principal.type if principal else "user",
+                principal_type=principal.type if principal else PrincipalType.USER,
             ):
                 yield chat_pb2.StreamChatResponse(delta=delta, done=False)
         except grpc.aio.AbortError:

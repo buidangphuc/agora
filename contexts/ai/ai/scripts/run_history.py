@@ -7,6 +7,8 @@ import uuid
 
 import grpc
 
+from app.modules.platform.identity.schemas import PrincipalType
+
 DEADLINE_SECONDS = 3.0
 ATTEMPTS = 2
 PRINCIPAL_ID = "service-ai"
@@ -67,7 +69,7 @@ async def record_eval_run(suite: str, features: dict[str, dict]) -> None:
     )
     metadata = (
         ("x-principal-id", PRINCIPAL_ID),
-        ("x-principal-type", "service"),
+        ("x-principal-type", PrincipalType.SERVICE),
         ("x-principal-scopes", PRINCIPAL_SCOPES),
     )
     last: grpc.StatusCode | None = None

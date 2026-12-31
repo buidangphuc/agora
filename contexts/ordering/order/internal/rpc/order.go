@@ -250,11 +250,14 @@ func (h *OrderHandler) CancelOrder(ctx context.Context, req *orderv1.CancelOrder
 		return nil, status.Error(codes.PermissionDenied, "only buyer can cancel pending order")
 	}
 
-	// These reasons belong to the system and admins.
 	switch req.GetReasonCode() {
-	case orderv1.CancelReason_CANCEL_REASON_PAYMENT_EXPIRED,
-		orderv1.CancelReason_CANCEL_REASON_ADMIN_FORCE_FAIL,
-		orderv1.CancelReason_CANCEL_REASON_SELLER_UNAVAILABLE:
+	case orderv1.CancelReason_CANCEL_REASON_UNSPECIFIED,
+		orderv1.CancelReason_CANCEL_REASON_CHANGED_MIND,
+		orderv1.CancelReason_CANCEL_REASON_WRONG_ITEM,
+		orderv1.CancelReason_CANCEL_REASON_DAMAGED,
+		orderv1.CancelReason_CANCEL_REASON_DELIVERY_DELAY,
+		orderv1.CancelReason_CANCEL_REASON_OTHER:
+	default:
 		return nil, status.Error(codes.PermissionDenied, "reason code is reserved for system use")
 	}
 

@@ -84,6 +84,10 @@ var repeatableReads = []string{
 	"platform.listing.v1.ListingService/ListListings",
 	"platform.listing.v1.ListingService/ListModerationQueue",
 	"platform.listing.v1.ListingService/ListMyListings",
+	"platform.logistics.v1.LogisticsService/GetParcel",
+	"platform.logistics.v1.LogisticsService/GetParcelStats",
+	"platform.logistics.v1.LogisticsService/GetTracking",
+	"platform.logistics.v1.LogisticsService/ListParcels",
 	"platform.notification.v1.NotificationService/GetNotificationPrefs",
 	"platform.notification.v1.NotificationService/GetUnreadCount",
 	"platform.notification.v1.NotificationService/ListAlertSubscriptions",
@@ -147,6 +151,8 @@ var repeatableReads = []string{
 }
 
 var moneyAndStockWrites = []string{
+	"platform.logistics.v1.LogisticsService/MoveParcel",
+	"platform.logistics.v1.LogisticsService/MoveParcels",
 	"platform.order.v1.CartService/AddToCart",
 	"platform.order.v1.CartService/Reorder",
 	"platform.order.v1.OrderService/CancelOrder",
@@ -280,7 +286,7 @@ func TestOnlyRepeatableReadsAreRetriedOnUnavailable(t *testing.T) {
 	key, verifier := jwksVerifier(t)
 	bearer := "Bearer " + (&cockpitFixture{key: key}).token(t, "admin", "promotion.admin", "insight.view", "audit.view", "referral.view", "referral.decide", "plan.view", "voucher.view", "voucher.edit", "campaign.view", "campaign.edit", "staff.manage", "shop.view", "shop.suspend",
 		"eval.label", "eval.admin", "ai:use",
-		"order.view", "return.view", "return.decide", "order.force_cancel", "cod_flag.view", "cod_flag.decide", "kyc.view", "kyc.open_document", "kyc.decide", "user.view", "user.set_status", "payout.view", "payout.decide", "refund.view", "refund.decide", "xu.view", "moderation.view", "moderation.decide", "report.view", "report.decide", "review.view", "review.hide", "dispute.view", "dispute.decide")
+		"order.view", "return.view", "return.decide", "order.force_cancel", "cod_flag.view", "cod_flag.decide", "kyc.view", "kyc.open_document", "kyc.decide", "user.view", "user.set_status", "payout.view", "payout.decide", "refund.view", "refund.decide", "xu.view", "moderation.view", "moderation.decide", "report.view", "report.decide", "review.view", "review.hide", "dispute.view", "dispute.decide", "shipment.view", "shipment.edit")
 	e := edge.NewEdge(verifier, nil, 30*time.Second, retryMax, 100000, 100000)
 	srv := httptest.NewServer(edge.NewMux(clients, e, nil, edge.CockpitConfig{}, slog.New(slog.DiscardHandler)))
 	t.Cleanup(srv.Close)

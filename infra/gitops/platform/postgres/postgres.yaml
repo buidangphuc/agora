@@ -3,7 +3,7 @@ kind: ConfigMap
 metadata:
   name: postgres-init
 data:
-  SERVICES: "identity listing search engagement order payment chat notification promotion audit referral verification eval shop"
+  SERVICES: "identity listing search engagement order payment chat notification promotion audit referral verification eval shop logistics"
   init.sh: |
     #!/bin/sh
     set -e

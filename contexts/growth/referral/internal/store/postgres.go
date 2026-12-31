@@ -13,6 +13,17 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 
 	referralv1 "github.com/buidangphuc/agora/packages/go/gen/platform/referral/v1"
+	sharingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/sharing/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
+)
+
+var (
+	unreleasedRewards = []string{RewardPending, RewardHeld}
+	ownedShareTargets = []string{
+		enumtext.Of(sharingv1.ShareTargetType_SHARE_TARGET_TYPE_SHOP),
+		enumtext.Of(sharingv1.ShareTargetType_SHARE_TARGET_TYPE_SELLER),
+	}
+	inviteShareTarget = enumtext.Of(sharingv1.ShareTargetType_SHARE_TARGET_TYPE_REFERRAL)
 )
 
 type PostgresReferralRepo struct {
@@ -134,9 +145,9 @@ func (r *PostgresReferralRepo) CountReferralsByReferrer(ctx context.Context, ref
 func (r *PostgresReferralRepo) RewardTotals(ctx context.Context, userID string) (RewardTotals, error) {
 	var t RewardTotals
 	err := r.pool.QueryRow(ctx, `
-		SELECT COALESCE(SUM(amount) FILTER (WHERE status IN ('PENDING', 'HELD')), 0),
-		       COALESCE(SUM(amount) FILTER (WHERE status = 'RELEASED'), 0)
-		FROM referral_rewards WHERE user_id = $1`, userID).Scan(&t.PendingXU, &t.ReleasedXU)
+		SELECT COALESCE(SUM(amount) FILTER (WHERE status = ANY($2::text[])), 0),
+		       COALESCE(SUM(amount) FILTER (WHERE status = $3), 0)
+		FROM referral_rewards WHERE user_id = $1`, userID, unreleasedRewards, RewardReleased).Scan(&t.PendingXU, &t.ReleasedXU)
 	return t, err
 }
 
@@ -144,9 +155,9 @@ func (r *PostgresReferralRepo) ListRewards(ctx context.Context, userID string, l
 	rows, err := r.pool.Query(ctx, `
 		SELECT id, amount, reason, created_at, status, release_at
 		FROM referral_rewards
-		WHERE user_id = $1 AND status <> 'VOID'
+		WHERE user_id = $1 AND status <> $4
 		ORDER BY created_at DESC, id DESC
-		LIMIT $2 OFFSET $3`, userID, limit, offset)
+		LIMIT $2 OFFSET $3`, userID, limit, offset, RewardVoid)
 	if err != nil {
 		return nil, err
 	}
@@ -200,17 +211,20 @@ func (r *PostgresReferralRepo) EraseUser(ctx context.Context, userID string) err
 		if err := rememberErasedUser(ctx, tx, r.tombstoneSecret, userID, time.Now()); err != nil {
 			return err
 		}
-		for _, q := range []string{
-			`UPDATE referral_rewards SET status = 'VOID' WHERE user_id = $1 AND status IN ('PENDING', 'HELD')`,
-			`UPDATE referral_rewards SET seller_id = NULL WHERE seller_id = $1`,
-			`UPDATE referral_rewards SET resolved_by = '' WHERE resolved_by = $1 AND $1 <> ''`,
-			`DELETE FROM referral_codes WHERE user_id = $1`,
-			`DELETE FROM referral_accounts WHERE user_id = $1`,
-			`DELETE FROM referral_buyer_orders WHERE buyer_id = $1`,
-			`DELETE FROM share_links WHERE target_type IN ('shop', 'seller') AND target_id = $1`,
-			`UPDATE share_links SET created_by = '', dedupe_key = NULL WHERE created_by = $1 AND $1 <> ''`,
+		for _, step := range []struct {
+			q    string
+			args []any
+		}{
+			{`UPDATE referral_rewards SET status = $2 WHERE user_id = $1 AND status = ANY($3::text[])`, []any{userID, RewardVoid, unreleasedRewards}},
+			{`UPDATE referral_rewards SET seller_id = NULL WHERE seller_id = $1`, []any{userID}},
+			{`UPDATE referral_rewards SET resolved_by = '' WHERE resolved_by = $1 AND $1 <> ''`, []any{userID}},
+			{`DELETE FROM referral_codes WHERE user_id = $1`, []any{userID}},
+			{`DELETE FROM referral_accounts WHERE user_id = $1`, []any{userID}},
+			{`DELETE FROM referral_buyer_orders WHERE buyer_id = $1`, []any{userID}},
+			{`DELETE FROM share_links WHERE target_type = ANY($2::text[]) AND target_id = $1`, []any{userID, ownedShareTargets}},
+			{`UPDATE share_links SET created_by = '', dedupe_key = NULL WHERE created_by = $1 AND $1 <> ''`, []any{userID}},
 		} {
-			if _, err := tx.Exec(ctx, q, userID); err != nil {
+			if _, err := tx.Exec(ctx, step.q, step.args...); err != nil {
 				return fmt.Errorf("erase user: %w", err)
 			}
 		}

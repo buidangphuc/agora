@@ -96,7 +96,7 @@ services:
   # One postgres for every service; for each one the init script creates <unit>_db
   # with the roles <unit>_owner (no login), <unit>_migrator and <unit>_app
   # (identity/listing/search/engagement/order/payment/chat/notification/
-  # promotion/audit/referral/verification/eval/shop). Add a service = append it to
+  # promotion/audit/referral/verification/eval/shop/logistics). Add a service = append it to
   # postgres-init/10-create-service-databases.sh (no new container).
   postgres:
     image: postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d

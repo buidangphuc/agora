@@ -13,10 +13,10 @@ The nightly comparison of what buyers paid with orders, ledger, xu and payouts: 
 |---|---|---|
 | `order_payment` | order | an order paid online that is `PAID`, `SHIPPED` or `COMPLETED` has a settled payment with the same money and the same xu |
 | `payment_order` | order | the order of a settled payment exists, was paid online and is not `PENDING`; if it is `CANCELLED`, the payment is refunded in full, money and xu |
-| `return_refund` | order/return | a return that is `REFUNDED` has its row in `payment_refunds` |
+| `return_refund` | order/return | a return that the order lists as refunded has its row in `payment_refunds` |
 | `settlement_entry` | payment | a settled payment that is not refunded in full has one `ORDER_SETTLEMENT` of money plus xu plus the platform discount for the seller of the order, and its `COMMISSION` is the stored rate of the goods after the shop discount |
-| `refund_entry` | payment | the refunds of a payment add up to its refunded money and xu; the refunded xu are the share that `undocalc.Share` gives for the refunded value; once the seller was credited, each refund has a `REFUND_DEDUCTION` of its money and an `XU_CLAWBACK` of its xu, and the `COMMISSION_REVERSAL` and `PLATFORM_VOUCHER_CLAWBACK` entries add up to the share of the refunded value |
-| `cod_share` | order, or order/return | an order that was not paid online and is `COMPLETED` has one `cod_sales` row with its cash, xu and voucher share and, for a sum of xu and voucher above 0, one `COD_PLATFORM_SHARE` of it for the seller; no other order has either; each valued return with xu or a voucher share has its `cod_share_reversals` row and, once the share was credited, its `COD_SHARE_REVERSAL` |
+| `refund_entry` | payment | the refunds of a payment add up to its refunded money and xu; the refunded xu are the share that `undocalc.Share` gives for the refunded value; once the seller was credited, each refund has a `REFUND_DEDUCTION` of its money and an `XU_CLAWBACK` of its xu, and the `COMMISSION_REVERSAL` and `PLATFORM_VOUCHER_CLAWBACK` entries add up to what the refunds in their order give: by goods for a refund booked from `UndoDecided`, by the refunded value for the others, and all of both when the payment is refunded in full |
+| `cod_share` | order, or order/return | an order that was not paid online and is `COMPLETED` has one `cod_sales` row with its cash, xu and voucher share and, for a sum of xu and voucher above 0, one `COD_PLATFORM_SHARE` of it for the seller; no other order has either; each cash return that the order lists with xu or a voucher share has its `cod_share_reversals` row and, once the share was credited, its `COD_SHARE_REVERSAL` |
 | `payout_entry` | payout | a payout has one debit of its amount, and a rejected one also its reversal |
 
 #### Scenario: Money reconciliation: Consistent books give no item
@@ -69,9 +69,14 @@ The nightly comparison of what buyers paid with orders, ledger, xu and payouts: 
 - **THEN** it stores what it found
 - **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestTheCheckNeedsNoMoreThanRowRights`
 
+#### Scenario: Money reconciliation: Refunds by goods and by value are both right
+- **WHEN** a payment has a direct refund, then two refunds booked from `UndoDecided`, and one of them lacks 1 dong of its commission reversal
+- **THEN** `refund_entry` names the payment, and finds nothing once the entry is right
+- **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestRefundsByGoodsAndByValueAreBothRight`
+
 ### Requirement: Only the payment service reads the money of orders
 
-`OrderService.ListOrderMoney` SHALL answer only a service principal with scope `order.internal.read`, and SHALL carry no buyer and no address.
+`OrderService.ListOrderMoney` SHALL answer only a service principal with scope `order.internal.read`, and SHALL carry no buyer and no address. It SHALL list the undos of returns: those paid through the provider as refunded returns with their value, those in cash with their xu and voucher part.
 
 #### Scenario: Money reconciliation: Everybody else is refused
 - **WHEN** a visitor, a buyer, an admin and a service without the scope call `ListOrderMoney`
@@ -84,12 +89,12 @@ The nightly comparison of what buyers paid with orders, ledger, xu and payouts: 
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/order_money_test.go` `TestPagingLosesNoOrderWithAnEqualTime`
 
 #### Scenario: Money reconciliation: The answer has the parts that payment compares
-- **WHEN** an order with a shop discount, a platform discount, xu and a refunded and an open return is read by its id
-- **THEN** it has its status, method, money, xu, seller and discounts, and only the refunded return
+- **WHEN** an order with a shop discount, a platform discount, xu and a decided and an open return is read by its id
+- **THEN** it has its status, method, money, xu, seller and discounts, and only the decided return, with the value of its undo
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/order_money_test.go` `TestOrderMoneyHasThePartsThatPaymentCompares`
 
 #### Scenario: Money reconciliation: A return brings its order into the period
-- **WHEN** a return is refunded or valued long after the last change of its order
+- **WHEN** a refund is decided long after the last change of its order
 - **THEN** the order is in the period of the return, once
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/order_money_test.go` `TestAReturnBringsItsOrderIntoThePeriod`
 

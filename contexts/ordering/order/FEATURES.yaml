@@ -4072,6 +4072,24 @@ features:
         - "contexts/ordering/order/internal/rpc/cancel_reason_test.go::TestCancelOrderSystemReasonCodeDenied"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: order.logistics-contract-a-buyer-cannot-send-a-delivery-reason
+    title: "Logistics contract: A buyer cannot send a delivery reason"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [order]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When The buyer of an order calls CancelOrder with a parcel returned, lost, damaged or pickup failed reason"
+      - "Then the call is PERMISSION_DENIED and the order is unchanged"
+    tags: [logistics-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/cancel_reason_test.go::TestCancelOrderSystemReasonCodeDenied"
+    notes: "logistics-contract: no user journey; verified by the named test."
+
   - id: order.expiry-another-user-cannot-cancel-with-a-reason
     title: "Order expiry: Another user cannot cancel with a reason"
     persona: buyer
@@ -12044,6 +12062,23 @@ features:
       unit:
         - "contexts/ordering/order/internal/order/flash_buyer_limit_test.go::TestARaceAtTheHoldEndsInTheSameRefusal"
     notes: "flash-sale-buyer-limit (order-advertised-price): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.adv-flash-refusal-decides
+    title: "Flash refusal: Checkout reads the refusal and not the text"
+    persona: buyer
+    priority: P2
+    summary: "Flash refusal: Checkout reads the refusal and not the text (change typed-flash-refusal)"
+    entry_route: /checkout
+    services: [order]
+    acceptance:
+      - "When the reserve is refused with `refusal` BUYER_LIMIT, or with PRICE_CHANGED and the text `buyer_limit`"
+      - "Then the first is refused as the limit per buyer and the second as a changed price"
+    tags: [typed-flash-refusal]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/flash_refusal_test.go::TestTheHoldRefusalIsDecidedByTheContractValue"
+    notes: "typed-flash-refusal (order-advertised-price): VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.adv-flash-buyer-limit-the-hold-names-the-buyer
     title: "Flash buyer limit: The hold names the buyer"

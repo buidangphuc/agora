@@ -1,3 +1,4 @@
+import { UserStatusReason } from "@fe-platform/contract/platform/identity/v1/identity_pb";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -13,7 +14,7 @@ const user = (id: string, status: AdminUserView["status"]): AdminUserView => ({
   loginHint: "",
   roles: ["buyer"],
   status,
-  statusReason: "",
+  statusReason: UserStatusReason.UNSPECIFIED,
   statusUntil: "",
 });
 

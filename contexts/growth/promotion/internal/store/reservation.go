@@ -90,7 +90,11 @@ const reservationInsertColumns = `id, reservation_id, voucher_id, buyer_id, disc
 
 const reservationColumns = reservationInsertColumns + `, order_id, bound_at`
 
-const liveHoldPredicate = `status = 'reserved' AND (bound_at IS NOT NULL OR expires_at > $2)`
+const liveHoldPredicate = `status = '` + ReservationReserved + `' AND (bound_at IS NOT NULL OR expires_at > $2)`
+
+func LiveHoldCountSQL() string { return countLiveSQL }
+
+const countLiveSQL = `SELECT count(*) FROM voucher_reservations WHERE voucher_id = $1 AND ` + liveHoldPredicate
 
 func scanReservation(row pgx.Row, r *Reservation) error {
 	var boundAt *time.Time
@@ -166,17 +170,16 @@ type queryRower interface {
 
 func countActive(ctx context.Context, q queryRower, voucherID, buyerID string, now time.Time) (int, error) {
 	const cq = `SELECT count(*) FROM voucher_reservations
-		WHERE voucher_id = $1 AND buyer_id = $2
-			AND (status = 'committed' OR (status = 'reserved' AND (bound_at IS NOT NULL OR expires_at > $3)))`
+		WHERE voucher_id = $1 AND buyer_id = $3
+			AND (status = $4 OR (` + liveHoldPredicate + `))`
 	var n int
-	err := q.QueryRow(ctx, cq, voucherID, buyerID, now).Scan(&n)
+	err := q.QueryRow(ctx, cq, voucherID, now, buyerID, ReservationCommitted).Scan(&n)
 	return n, err
 }
 
 func (r *PostgresReservationRepository) CountLive(ctx context.Context, voucherID string, now time.Time) (int, error) {
-	const q = `SELECT count(*) FROM voucher_reservations WHERE voucher_id = $1 AND ` + liveHoldPredicate
 	var n int
-	if err := r.pool.QueryRow(ctx, q, voucherID, now).Scan(&n); err != nil {
+	if err := r.pool.QueryRow(ctx, countLiveSQL, voucherID, now).Scan(&n); err != nil {
 		return 0, fmt.Errorf("count live holds: %w", err)
 	}
 	return n, nil
@@ -228,7 +231,7 @@ func (r *PostgresReservationRepository) CreateGuarded(ctx context.Context, res R
 		}
 		if g.Quota > 0 {
 			const uq = `SELECT v.used, (SELECT count(*) FROM voucher_reservations r
-					WHERE r.voucher_id = v.id AND r.status = 'reserved' AND (r.bound_at IS NOT NULL OR r.expires_at > $2))
+					WHERE r.voucher_id = v.id AND ` + liveHoldPredicate + `)
 				FROM vouchers v WHERE v.id = $1`
 			var used, live int64
 			if err := tx.QueryRow(ctx, uq, res.VoucherID, now).Scan(&used, &live); err != nil {
@@ -281,11 +284,11 @@ func (r *PostgresReservationRepository) UpdateStatus(ctx context.Context, reserv
 func (r *PostgresReservationRepository) Commit(ctx context.Context, reservationID string, now time.Time) (bool, error) {
 	committed := false
 	err := postgres.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
-		const upd = `UPDATE voucher_reservations SET status = 'committed', updated_at = now()
-			WHERE reservation_id = $1 AND status = 'reserved' AND (bound_at IS NOT NULL OR expires_at > $2)
+		const upd = `UPDATE voucher_reservations SET status = $3, updated_at = now()
+			WHERE reservation_id = $1 AND ` + liveHoldPredicate + `
 			RETURNING voucher_id`
 		var voucherID string
-		err := tx.QueryRow(ctx, upd, reservationID, now).Scan(&voucherID)
+		err := tx.QueryRow(ctx, upd, reservationID, now, ReservationCommitted).Scan(&voucherID)
 		if err == nil {
 			ct, err := tx.Exec(ctx, `UPDATE vouchers SET used = used + 1, updated_at = now() WHERE id = $1`, voucherID)
 			if err != nil {
@@ -319,10 +322,10 @@ func (r *PostgresReservationRepository) Commit(ctx context.Context, reservationI
 func (r *PostgresReservationRepository) Release(ctx context.Context, reservationID string) (bool, error) {
 	released := false
 	err := postgres.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
-		const upd = `UPDATE voucher_reservations SET status = 'released', updated_at = now()
-			WHERE reservation_id = $1 AND status = 'reserved' RETURNING voucher_id`
+		const upd = `UPDATE voucher_reservations SET status = $2, updated_at = now()
+			WHERE reservation_id = $1 AND status = $3 RETURNING voucher_id`
 		var voucherID string
-		err := tx.QueryRow(ctx, upd, reservationID).Scan(&voucherID)
+		err := tx.QueryRow(ctx, upd, reservationID, ReservationReleased, ReservationReserved).Scan(&voucherID)
 		if err == nil {
 			released = true
 			return nil
@@ -359,8 +362,8 @@ func (r *PostgresReservationRepository) Bind(ctx context.Context, reservationID,
 			return err
 		}
 		const upd = `UPDATE voucher_reservations SET order_id = $2, bound_at = $3, updated_at = now()
-			WHERE reservation_id = $1 AND status = 'reserved' AND bound_at IS NULL AND expires_at > $3`
-		ct, err := tx.Exec(ctx, upd, reservationID, orderID, now)
+			WHERE reservation_id = $1 AND status = $4 AND bound_at IS NULL AND expires_at > $3`
+		ct, err := tx.Exec(ctx, upd, reservationID, orderID, now, ReservationReserved)
 		if err != nil {
 			return fmt.Errorf("bind reservation: %w", err)
 		}
@@ -395,12 +398,12 @@ const reservationPurgeBatch = 1000
 func (r *PostgresReservationRepository) PurgeReleasedAndExpired(ctx context.Context, before time.Time) (int64, error) {
 	const q = `DELETE FROM voucher_reservations WHERE id IN (
 			SELECT id FROM voucher_reservations
-			WHERE (status = 'released' AND updated_at < $1)
-				OR (status = 'reserved' AND bound_at IS NULL AND expires_at < $1)
+			WHERE (status = $3 AND updated_at < $1)
+				OR (status = $4 AND bound_at IS NULL AND expires_at < $1)
 			LIMIT $2 FOR UPDATE SKIP LOCKED)`
 	var total int64
 	for {
-		ct, err := r.pool.Exec(ctx, q, before, reservationPurgeBatch)
+		ct, err := r.pool.Exec(ctx, q, before, reservationPurgeBatch, ReservationReleased, ReservationReserved)
 		if err != nil {
 			return total, fmt.Errorf("purge voucher reservations: %w", err)
 		}

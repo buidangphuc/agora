@@ -6,7 +6,7 @@ import type { AdminUserView, UserStatusName } from "@/lib/gateway/users";
 import { Link } from "@fe-platform/ui/adapters/Link";
 
 import {
-  type AccountStatusReason,
+  CALLER_STATUS_REASONS,
   STATUS_REASON_TEXT,
   statusReasonText,
 } from "./domain/codeLabels";
@@ -19,16 +19,6 @@ const STATUS_ORDER: UserStatusName[] = [
   "suspended",
   "banned",
 ];
-const REASONS: AccountStatusReason[] = [
-  "policy_violation",
-  "fraud",
-  "counterfeit",
-  "abuse",
-  "scam",
-  "spam",
-  "other",
-];
-
 function nextHref(filters: UserFilters, cursor: string): string {
   const q = new URLSearchParams();
   if (filters.query) q.set("query", filters.query);
@@ -95,7 +85,7 @@ function RowForm({
       </label>
       <select id={id("reason")} name="reason" className={inputClass}>
         <option value="">Chọn lý do</option>
-        {REASONS.map((r) => (
+        {CALLER_STATUS_REASONS.map((r) => (
           <option key={r} value={r}>
             {STATUS_REASON_TEXT[r]}
           </option>

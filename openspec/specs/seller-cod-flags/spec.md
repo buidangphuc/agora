@@ -7,9 +7,9 @@ When a seller with an unusual share of cash-on-delivery refunds gets a flag, and
 
 ### Requirement: A high share of refunds outside the system raises one flag
 
-When a return becomes SETTLED_OUTSIDE, `order` SHALL count, in the same transaction, the seller's settled and delivered orders since the start of the
+When a seller reports the cash of a return as paid (`ReportCashPaid`), `order` SHALL count, in the same transaction, the seller's settled and delivered orders since the start of the
 window. The window SHALL start at the later of now minus `COD_REFUND_FLAG_WINDOW` and the seller's last resolved flag. Settled orders are the distinct
-orders with a SETTLED_OUTSIDE return whose status changed after that start. Delivered orders are the distinct cash-on-delivery orders completed after it, plus the
+orders with an undo whose cash was reported as paid after that start. Delivered orders are the distinct cash-on-delivery orders completed after it, plus the
 settled orders not among them. With at least `COD_REFUND_FLAG_MIN` settled orders and a share above `COD_REFUND_FLAG_PERCENT` percent it SHALL create the
 seller's OPEN flag, or refresh the counts of the one that exists. A seller SHALL have at most one OPEN flag. Settlements of one seller SHALL be
 serialised. No penalty SHALL be automatic, and an online refund SHALL NOT count.
@@ -47,7 +47,7 @@ serialised. No penalty SHALL be automatic, and an online refund SHALL NOT count.
 ### Requirement: Only an admin reads and resolves the flags
 
 `OrderService.ListSellerCodFlags` SHALL return the flags of the requested status, OPEN or RESOLVED, oldest first and paged, each with its counts, the start of the window and up to 20
-of the seller's latest SETTLED_OUTSIDE returns (return, order, amount, time). `ResolveSellerCodFlag` SHALL close an OPEN flag with the outcome DISMISSED or
+of the seller's latest returns with cash reported as paid (return, order, amount, time). `ResolveSellerCodFlag` SHALL close an OPEN flag with the outcome DISMISSED or
 ACTIONED and a note of 1 to 500 characters. The list SHALL require the staff permission `cod_flag.view` and the resolve
 `cod_flag.decide`; the scopes `admin` and `order.admin` SHALL open neither. The resolve SHALL be audited first as
 `return.cod_flag_resolve` on the seller, SHALL be a compare-and-set from OPEN and SHALL answer `FAILED_PRECONDITION` with reason `COD_FLAG_NOT_OPEN` for a

@@ -627,7 +627,7 @@ message ReserveFlashSaleStockResponse {
   // Empty when reserved=true. Otherwise one of the closed set: not_active,
   // price_changed, buyer_limit, insufficient_stock.
   string reason = 2 [deprecated = true];
-  // Not set yet: promotion sets it exactly when reserved=false.
+  // Set exactly when reserved=false.
   FlashSaleRefusal refusal = 3;
 }
 
@@ -714,7 +714,7 @@ message ListSponsoredSlotsRequest {
   string category_id = 3;
   // Maximum slots to return, 1..4; outside that range is INVALID_ARGUMENT.
   int32 limit = 4;
-  // Not read yet: promotion reads it.
+  // Wins over placement; an unknown value is INVALID_ARGUMENT.
   AdPlacement ad_placement = 5;
 }
 

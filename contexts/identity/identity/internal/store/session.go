@@ -370,7 +370,7 @@ func (r *PostgresSessionRepository) RecordLogin(ctx context.Context, e LoginEven
 	}
 	const q = `INSERT INTO login_history (id, user_id, ip, user_agent, success, created_at)
 		SELECT $1::text, id, $3::text, $4::text, $5::boolean, $6::timestamptz FROM users
-		WHERE id = $2 AND status <> 'deleted' FOR KEY SHARE
+		WHERE id = $2 AND ` + LiveUserSQL + ` FOR KEY SHARE
 		RETURNING id, user_id, ip, user_agent, success, created_at`
 	var out LoginEvent
 	if err := r.pool.QueryRow(ctx, q, e.ID, e.UserID, e.IP, e.UserAgent, e.Success, e.CreatedAt).

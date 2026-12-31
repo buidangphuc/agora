@@ -6,11 +6,12 @@ from typing import Any, get_args
 import httpx
 from loguru import logger
 
+from app.core.arm_status import ArmStatus
 from app.modules.business.recommendation.placements import RankingModel
 from app.modules.business.recommendation.ports import Assignment
 
-_NONE = Assignment(None, None, "none")
-_UNASSIGNED = Assignment(None, None, "unassigned")
+_NONE = Assignment(None, None, ArmStatus.NONE)
+_UNASSIGNED = Assignment(None, None, ArmStatus.UNASSIGNED)
 
 
 class FliptExperimentAssigner:
@@ -56,7 +57,7 @@ class FliptExperimentAssigner:
         except ValueError:
             return _UNASSIGNED
         try:
-            return Assignment(variant, _ranking_model(body), "assigned")
+            return Assignment(variant, _ranking_model(body), ArmStatus.ASSIGNED)
         except (TypeError, ValueError):
             logger.warning("recs_arm.attachment_rejected flag={}", flag)
             return _UNASSIGNED

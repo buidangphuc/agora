@@ -8,7 +8,7 @@ package rpc_test
 //   - rpc.ConsentRepository has the two methods of PostgresUserRepository:
 //     AppendConsents(ctx, userID, []store.ConsentInput) error and
 //     ListConsents(ctx, userID, cursor string, limit int) ([]store.Consent, nextCursor string, error)
-//   - the store reports a malformed cursor as a plain error whose text starts with "invalid cursor"; any other
+//   - the store reports a malformed cursor as store.ErrInvalidCursor, wrapped or not; any other
 //     repository error is a server fault (Internal) and must not leak its text.
 //   - the handler passes the clamped page size (default 20, max 100) as limit; the store handles the extra row.
 
@@ -85,7 +85,7 @@ func (f *fakeConsents) ListConsents(_ context.Context, userID, cursor string, li
 	if cursor != "" {
 		n, err := strconv.Atoi(cursor)
 		if err != nil || n < 0 {
-			return nil, "", errors.New("invalid cursor")
+			return nil, "", store.ErrInvalidCursor
 		}
 		start = n
 	}
@@ -184,7 +184,7 @@ func TestPrivacyRecordConsentBannerStoresOneRowPerPurpose(t *testing.T) {
 		t.Fatalf("granted flags wrong: %v", resp.GetRecords())
 	}
 	for _, r := range resp.GetRecords() {
-		if r.GetSource() != "banner" || r.GetRecordedAt() == nil {
+		if r.GetSource() != "banner" || r.GetConsentSource() != identityv1.ConsentSource_CONSENT_SOURCE_BANNER || r.GetRecordedAt() == nil { //nolint:staticcheck
 			t.Fatalf("record %v lacks source banner or recorded_at", r)
 		}
 	}

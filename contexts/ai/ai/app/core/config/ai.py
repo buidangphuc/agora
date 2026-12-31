@@ -7,6 +7,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from app.core.guard_mode import GuardMode
+
 ChatBackend = Literal["mock", "llm_router"]
 ScreenBackend = Literal["mock", "llm_router"]
 AssistantBackend = Literal["mock", "llm_router"]
@@ -135,16 +137,16 @@ class AISettingsMixin(BaseModel):
             if not isinstance(entry, dict):
                 raise ValueError(f"ASSISTANT_GUARD_CONFIG[{feature}] must be an object")
             mode = entry.get("mode")
-            if mode not in ("hold", "flag"):
+            if mode not in tuple(GuardMode):
                 raise ValueError(
-                    f"ASSISTANT_GUARD_CONFIG[{feature}].mode must be hold or flag"
+                    f"ASSISTANT_GUARD_CONFIG[{feature}].mode must be {' or '.join(GuardMode)}"
                 )
             safe_answer = entry.get("safe_answer", "")
             if not isinstance(safe_answer, str):
                 raise ValueError(
                     f"ASSISTANT_GUARD_CONFIG[{feature}].safe_answer must be a string"
                 )
-            if mode == "hold" and not safe_answer.strip():
+            if mode == GuardMode.HOLD and not safe_answer.strip():
                 raise ValueError(
                     f"ASSISTANT_GUARD_CONFIG[{feature}] hold mode requires a safe_answer"
                 )

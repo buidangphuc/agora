@@ -36,7 +36,7 @@ message AuditEvent {
 // order.force_cancel, return.decide, cod_flag.decide; verification:
 // kyc.open_document, kyc.decide; identity accounts: user.set_status; listing: moderation.decide;
 // engagement: report.decide, review.hide; payment: payment.refund, refund.decide, payout.decide;
-// referral: referral.decide), to one of the catalogued RPCs is audited,
+// referral: referral.decide; logistics: shipment.edit), to one of the catalogued RPCs is audited,
 // even when that caller also owns the resource. Staff with order.view who open an
 // order that is not their own are audited as order.staff_view. A caller without that right (for example a seller acting on their
 // own order) is never audited, and a caller whose request is permission denied
@@ -44,10 +44,10 @@ message AuditEvent {
 //
 // An unknown action or target type is refused with INVALID_ARGUMENT. Both lists are
 // contracts/testdata/audit-catalogue.json, the constants are packages/go/pkg/auditx.
-// Target types: dispute, flash_sale, kyc_submission, listing, order, payment,
+// Target types: dispute, flash_sale, kyc_submission, listing, order, parcel, payment,
 // payout, referral_reward, report, return_request, review, shop, staff_group, user, voucher.
 //
-// Action catalogue (43):
+// Action catalogue (44):
 //   review.hide, review.unhide, kyc.review, dispute.resolve,
 //   order.force_fail, order.admin_status_update,
 //   return.admin_status_update, return.cash_close, shipment.admin_create, payment.admin_refund,
@@ -59,7 +59,7 @@ message AuditEvent {
 //   referral.reward_resolve, return.cod_flag_resolve, payment.refund_resolve,
 //   staff.create, staff.set_groups, staff_group.create, staff.end, staff.restore,
 //   staff.reset_password, staff.set_owner, staff_group.archive, staff_group.update,
-//   shop.set_suspension, order.staff_view
+//   shop.set_suspension, order.staff_view, parcel.move
 message WriteAuditEventRequest {
   string actor_id = 1;
   string action = 2;

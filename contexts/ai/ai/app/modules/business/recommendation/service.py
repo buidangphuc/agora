@@ -13,6 +13,7 @@ from dataclasses import dataclass
 
 from loguru import logger
 
+from app.core.arm_status import ArmStatus
 from app.core.errors import ServiceUnavailableError
 from app.modules.business.recommendation.placements import (
     Placement,
@@ -418,10 +419,10 @@ class RecommendationService:
 
 
 async def _no_assignment() -> Assignment:
-    return Assignment(None, None, "none")
+    return Assignment(None, None, ArmStatus.NONE)
 
 
 def _arm_name(placement: Placement, assignment: Assignment) -> str:
-    if placement.experiment is None or assignment.status == "none":
+    if placement.experiment is None or assignment.status == ArmStatus.NONE:
         return "none"
     return f"{placement.experiment.flag}:{assignment.variant or 'unassigned'}"

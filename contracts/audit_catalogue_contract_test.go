@@ -9,6 +9,8 @@ import (
 	"testing"
 )
 
+var auditNamesWithoutAWriter = map[string]string{}
+
 type auditCatalogue struct {
 	Actions     []string `json:"actions"`
 	TargetTypes []string `json:"target_types"`
@@ -86,8 +88,11 @@ func TestEveryAuditEventUsesTheCatalogueConstants(t *testing.T) {
 		}
 	}
 	for _, name := range slices.Concat(want.Actions, want.TargetTypes) {
-		if !used[name] {
+		switch {
+		case !used[name] && auditNamesWithoutAWriter[name] == "":
 			t.Errorf("audit-catalogue.json has %q, which no service writes", name)
+		case used[name] && auditNamesWithoutAWriter[name] != "":
+			t.Errorf("%q is written now: remove it from auditNamesWithoutAWriter", name)
 		}
 	}
 }

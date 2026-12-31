@@ -16,8 +16,8 @@ func holdIfSuspicious(ctx context.Context, tx pgx.Tx, rewardID string, referee *
 		if err := tx.QueryRow(ctx, `
 			SELECT count(*) FILTER (WHERE seller_id = $2), count(*)
 			FROM referral_rewards
-			WHERE user_id = $1 AND seller_id IS NOT NULL AND (status <> 'VOID' OR resolution = 'VOID')`,
-			facts.ReferrerID, facts.SellerID).Scan(&facts.ShopOrders, &facts.KnownShopOrders); err != nil {
+			WHERE user_id = $1 AND seller_id IS NOT NULL AND (status <> $3 OR resolution = $4)`,
+			facts.ReferrerID, facts.SellerID, RewardVoid, ResolutionVoid).Scan(&facts.ShopOrders, &facts.KnownShopOrders); err != nil {
 			return false, err
 		}
 	}
@@ -34,7 +34,7 @@ func holdIfSuspicious(ctx context.Context, tx pgx.Tx, rewardID string, referee *
 	for i, s := range signals {
 		texts[i] = enumtext.Of(s)
 	}
-	_, err := tx.Exec(ctx, `UPDATE referral_rewards SET status = 'HELD', signals = $2 WHERE id = $1 AND status = 'PENDING'`, rewardID, texts)
+	_, err := tx.Exec(ctx, `UPDATE referral_rewards SET status = $3, signals = $2 WHERE id = $1 AND status = $4`, rewardID, texts, RewardHeld, RewardPending)
 	return true, err
 }
 
@@ -114,7 +114,7 @@ func (r *PostgresReferralRepo) ResolveHeldReward(ctx context.Context, in Resolve
 		}
 		tag, err := tx.Exec(ctx, `
 			UPDATE referral_rewards SET status = $2, resolution = $3, resolved_by = $4, resolved_at = $5, note = $6
-			WHERE id = $1 AND status = 'HELD'`, in.RewardID, next, in.Resolution, in.AdminID, in.At, in.Note)
+			WHERE id = $1 AND status = $7`, in.RewardID, next, in.Resolution, in.AdminID, in.At, in.Note, RewardHeld)
 		if err != nil || tag.RowsAffected() == 1 {
 			return err
 		}

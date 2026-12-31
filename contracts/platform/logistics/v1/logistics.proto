@@ -1,0 +1,222 @@
+syntax = "proto3";
+
+// logistics (Go) owns this: parcels, their moves and their history. order stays the only writer of an
+// order and follows the parcel from the events of logistics.events.
+package platform.logistics.v1;
+
+import "google/protobuf/timestamp.proto";
+import "platform/identity/v1/province.proto";
+
+enum ParcelState {
+  PARCEL_STATE_UNSPECIFIED = 0;
+  PARCEL_STATE_AWAITING_PICKUP = 1;
+  PARCEL_STATE_PICKED_UP = 2;
+  PARCEL_STATE_IN_TRANSIT = 3;
+  PARCEL_STATE_OUT_FOR_DELIVERY = 4;
+  PARCEL_STATE_DELIVERED = 5;
+  PARCEL_STATE_DELIVERY_FAILED = 6;
+  PARCEL_STATE_RETURNING = 7;
+  PARCEL_STATE_RETURNED = 8;
+  PARCEL_STATE_CANCELLED = 9;
+  PARCEL_STATE_LOST = 10;
+  PARCEL_STATE_DAMAGED = 11;
+}
+
+enum ParcelDirection {
+  PARCEL_DIRECTION_UNSPECIFIED = 0;
+  PARCEL_DIRECTION_TO_BUYER = 1;
+  PARCEL_DIRECTION_TO_SHOP = 2;
+}
+
+enum ParcelReason {
+  PARCEL_REASON_UNSPECIFIED = 0;
+  PARCEL_REASON_NO_ANSWER = 1;
+  PARCEL_REASON_REFUSED = 2;
+  PARCEL_REASON_WRONG_ADDRESS = 3;
+  PARCEL_REASON_RESCHEDULED = 4;
+  PARCEL_REASON_PICKUP_FAILED = 5;
+  PARCEL_REASON_OTHER = 6;
+}
+
+enum MoveRefusal {
+  MOVE_REFUSAL_UNSPECIFIED = 0;
+  MOVE_REFUSAL_VERSION_CHANGED = 1;
+  MOVE_REFUSAL_MOVE_NOT_ALLOWED = 2;
+  MOVE_REFUSAL_REASON_REQUIRED = 3;
+  MOVE_REFUSAL_NOT_FOUND = 4;
+}
+
+service LogisticsService {
+  // Staff permission shipment.view.
+  rpc ListParcels(ListParcelsRequest) returns (ListParcelsResponse);
+  // Staff permission shipment.view.
+  rpc GetParcel(GetParcelRequest) returns (GetParcelResponse);
+  // Staff permission shipment.view.
+  rpc GetParcelStats(GetParcelStatsRequest) returns (GetParcelStatsResponse);
+  // Staff permission shipment.edit. Writes the audit action parcel.move before it moves anything.
+  // A repeated request_key answers the stored result; the same key with another move is refused.
+  rpc MoveParcel(MoveParcelRequest) returns (MoveParcelResponse);
+  // Staff permission shipment.edit. At most 50 moves, one result for each.
+  rpc MoveParcels(MoveParcelsRequest) returns (MoveParcelsResponse);
+  // The buyer or the seller of the parcel, or shipment.view. Anybody else gets NOT_FOUND.
+  rpc GetTracking(GetTrackingRequest) returns (GetTrackingResponse);
+}
+
+message Parcel {
+  string code = 1;
+  ParcelDirection direction = 2;
+  string order_id = 3;
+  // Set on a parcel from the buyer back to the shop.
+  string return_id = 4;
+  string buyer_id = 5;
+  string seller_id = 6;
+  string shop_id = 7;
+  ParcelState state = 8;
+  // A move names the version it saw; every move adds one.
+  int64 version = 9;
+  int32 attempts = 10;
+  platform.identity.v1.Province from_province = 11;
+  platform.identity.v1.Province to_province = 12;
+  // Every amount is an integer in the currency.
+  int64 amount_to_collect = 13;
+  int64 goods_value = 14;
+  string currency = 15;
+  google.protobuf.Timestamp promised_at = 16;
+  google.protobuf.Timestamp last_moved_at = 17;
+  google.protobuf.Timestamp delivered_at = 18;
+  // Computed by the server from the state and the attempts.
+  repeated ParcelState allowed_moves = 19;
+}
+
+message ParcelEvent {
+  int64 version = 1;
+  ParcelState state = 2;
+  ParcelReason reason = 3;
+  string note = 4;
+  google.protobuf.Timestamp occurred_at = 5;
+  // Returned to staff only.
+  string actor_id = 6;
+}
+
+message ListParcelsRequest {
+  repeated ParcelState states = 1;
+  platform.identity.v1.Province to_province = 2;
+  string shop_id = 3;
+  google.protobuf.Timestamp created_from = 4;
+  google.protobuf.Timestamp created_to = 5;
+  // Not final and the promised time has passed.
+  bool late_only = 6;
+  // Not final and not moved for the time set in logistics.
+  bool stuck_only = 7;
+  // Exact parcel code or order id.
+  string search = 8;
+  int32 page_size = 9;
+  string page_token = 10;
+}
+
+message ListParcelsResponse {
+  repeated Parcel parcels = 1;
+  string next_page_token = 2;
+}
+
+message GetParcelRequest {
+  string code = 1;
+}
+
+message GetParcelResponse {
+  Parcel parcel = 1;
+  repeated ParcelEvent events = 2;
+}
+
+message GetParcelStatsRequest {}
+
+message ParcelStateCount {
+  ParcelState state = 1;
+  int64 count = 2;
+}
+
+message GetParcelStatsResponse {
+  repeated ParcelStateCount states = 1;
+  int64 late = 2;
+  int64 stuck = 3;
+  int64 delivered_today = 4;
+}
+
+message MoveParcelRequest {
+  string code = 1;
+  ParcelState to_state = 2;
+  int64 expected_version = 3;
+  ParcelReason reason = 4;
+  // At most 200 characters. It decides nothing.
+  string note = 5;
+  // At most 255 bytes.
+  string request_key = 6;
+}
+
+message MoveResult {
+  string code = 1;
+  oneof outcome {
+    Parcel parcel = 2;
+    MoveRefusal refusal = 3;
+  }
+}
+
+message MoveParcelResponse {
+  MoveResult result = 1;
+}
+
+message MoveParcelsRequest {
+  repeated MoveParcelRequest moves = 1;
+}
+
+message MoveParcelsResponse {
+  repeated MoveResult results = 1;
+}
+
+message GetTrackingRequest {
+  oneof by {
+    string code = 1;
+    string order_id = 2;
+  }
+}
+
+message TrackingStep {
+  ParcelState state = 1;
+  ParcelReason reason = 2;
+  google.protobuf.Timestamp occurred_at = 3;
+}
+
+message Tracking {
+  string code = 1;
+  ParcelDirection direction = 2;
+  ParcelState state = 3;
+  int32 attempts = 4;
+  platform.identity.v1.Province from_province = 5;
+  platform.identity.v1.Province to_province = 6;
+  google.protobuf.Timestamp promised_at = 7;
+  google.protobuf.Timestamp delivered_at = 8;
+  repeated TrackingStep steps = 9;
+}
+
+message GetTrackingResponse {
+  // One for each parcel of the order that the caller may see.
+  repeated Tracking parcels = 1;
+}
+
+// ParcelMoved is emitted once per parcel and version (via the outbox, to logistics.events, keyed by
+// order id), starting with the version that made the parcel.
+message ParcelMoved {
+  string code = 1;
+  ParcelDirection direction = 2;
+  string order_id = 3;
+  string return_id = 4;
+  string buyer_id = 5;
+  string seller_id = 6;
+  ParcelState state = 7;
+  int64 version = 8;
+  ParcelReason reason = 9;
+  int32 attempts = 10;
+  int64 amount_to_collect = 11;
+  string currency = 12;
+  google.protobuf.Timestamp occurred_at = 13;
+}

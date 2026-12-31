@@ -1,3 +1,4 @@
+import { UserStatusReason } from "@fe-platform/contract/platform/identity/v1/identity_pb";
 import { violations } from "@fe-platform/ui/testing/axe";
 import {
   cleanup,
@@ -38,7 +39,7 @@ const user = (over: Partial<AdminUserView> = {}): AdminUserView => ({
   loginHint: "••••••678",
   roles: ["seller", "buyer"],
   status: "suspended",
-  statusReason: "fraud",
+  statusReason: UserStatusReason.FRAUD,
   statusUntil: "2026-10-20T10:00:00Z",
   ...over,
 });
@@ -210,15 +211,18 @@ describe("UsersView", () => {
     const values = Array.from(reason.querySelectorAll("option"))
       .map((o) => o.getAttribute("value"))
       .filter((v) => v);
-    expect(values).toEqual([
-      "policy_violation",
-      "fraud",
-      "counterfeit",
-      "abuse",
-      "scam",
-      "spam",
-      "other",
-    ]);
+    expect(values).toEqual(
+      [
+        UserStatusReason.POLICY_VIOLATION,
+        UserStatusReason.FRAUD,
+        UserStatusReason.COUNTERFEIT,
+        UserStatusReason.ABUSE,
+        UserStatusReason.SCAM,
+        UserStatusReason.SPAM,
+        UserStatusReason.OTHER,
+      ].map(String),
+    );
+
     const reasonLabels = Array.from(reason.querySelectorAll("option"))
       .filter((o) => o.getAttribute("value"))
       .map((o) => o.textContent);
@@ -278,7 +282,7 @@ describe("UsersView", () => {
       target: { value: "suspended" },
     });
     fireEvent.change(screen.getByLabelText("Mã lý do"), {
-      target: { value: "fraud" },
+      target: { value: String(UserStatusReason.FRAUD) },
     });
     fireEvent.submit(screen.getByTestId("users-status-form"));
 
@@ -286,7 +290,7 @@ describe("UsersView", () => {
     const sent = vi.mocked(setUserStatusAction).mock.lastCall?.[0];
     expect(sent?.get("userId")).toBe("u-3");
     expect(sent?.get("status")).toBe("suspended");
-    expect(sent?.get("reason")).toBe("fraud");
+    expect(sent?.get("reason")).toBe(String(UserStatusReason.FRAUD));
   });
 
   it("shows the error of a refused status change in place of the earlier success (Users UI: Invalid input or unknown user from the server is reported)", async () => {

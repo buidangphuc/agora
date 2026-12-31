@@ -1,6 +1,10 @@
 package reliability
 
-import "math"
+import (
+	"math"
+
+	"github.com/buidangphuc/agora/contexts/ai/eval/internal/code"
+)
 
 type Thresholds struct {
 	MinGoldAccuracy    float64
@@ -51,12 +55,12 @@ func Weight(m Metrics, th Thresholds) float64 {
 	return 1
 }
 
-func CohenKappa(a, b []string) (float64, bool) {
+func CohenKappa[T ~string](a, b []T) (float64, bool) {
 	n := len(a)
 	if n != len(b) || n < 5 {
 		return 0, false
 	}
-	ca, cb := map[string]int{}, map[string]int{}
+	ca, cb := map[T]int{}, map[T]int{}
 	agree := 0
 	for i := range a {
 		ca[a[i]]++
@@ -82,17 +86,17 @@ func CohenKappa(a, b []string) (float64, bool) {
 }
 
 type WeightedVerdict struct {
-	Verdict string
+	Verdict code.Verdict
 	Weight  float64
 }
 
-func Consensus(ls []WeightedVerdict) (string, bool) {
+func Consensus(ls []WeightedVerdict) (code.Verdict, bool) {
 	var pass, fail float64
 	for _, l := range ls {
 		if l.Weight <= 0 {
 			continue
 		}
-		if l.Verdict == "fail" {
+		if l.Verdict == code.VerdictFail {
 			fail += l.Weight
 		} else {
 			pass += l.Weight
@@ -102,7 +106,7 @@ func Consensus(ls []WeightedVerdict) (string, bool) {
 		return "", false
 	}
 	if fail > pass {
-		return "fail", true
+		return code.VerdictFail, true
 	}
-	return "pass", true
+	return code.VerdictPass, true
 }

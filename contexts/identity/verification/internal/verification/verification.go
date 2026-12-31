@@ -70,7 +70,7 @@ var (
 	ErrInvalidDocType = errors.New("document_type must be a national id, a passport or a business licence")
 	ErrEmptyDocRef    = errors.New("doc_ref is required")
 	ErrEmptyID        = errors.New("submission id is required")
-	ErrInvalidReview  = errors.New("decision must be 'approve' or 'reject'")
+	ErrInvalidReview  = errors.New("review_decision must be APPROVE or REJECT")
 )
 
 type VerificationService struct {
@@ -128,27 +128,15 @@ func (s *VerificationService) Get(ctx context.Context, id string) (*store.Submis
 	return s.repo.GetByID(ctx, id)
 }
 
-func NormalizeDecision(decision string) (string, error) {
-	switch strings.ToLower(strings.TrimSpace(decision)) {
-	case "approve", "approved", "verify", "verified":
-		return "approve", nil
-	case "reject", "rejected", "deny", "denied":
-		return "reject", nil
-	default:
-		return "", ErrInvalidReview
-	}
-}
-
-func (s *VerificationService) Review(ctx context.Context, id, decision string) (store.Status, error) {
+func (s *VerificationService) Review(ctx context.Context, id string, decision verificationv1.KycDecision) (store.Status, error) {
 	if id == "" {
 		return "", ErrEmptyID
 	}
-	norm, err := NormalizeDecision(decision)
-	if err != nil {
-		return "", err
+	if enumtext.Of(decision) == "" {
+		return "", ErrInvalidReview
 	}
 	next := store.StatusRejected
-	if norm == "approve" {
+	if decision == verificationv1.KycDecision_KYC_DECISION_APPROVE {
 		next = store.StatusVerified
 		if err := s.CheckDocuments(ctx, id); err != nil {
 			return "", err
@@ -284,8 +272,8 @@ func (s *VerificationService) Latest(ctx context.Context, userID string) (*store
 	return sub, err
 }
 
-func ValidateReason(decision string, reason verificationv1.KycRejectReason) error {
-	if decision == "approve" {
+func ValidateReason(decision verificationv1.KycDecision, reason verificationv1.KycRejectReason) error {
+	if decision == verificationv1.KycDecision_KYC_DECISION_APPROVE {
 		if reason != verificationv1.KycRejectReason_KYC_REJECT_REASON_UNSPECIFIED {
 			return ErrInvalidReason
 		}
@@ -297,19 +285,18 @@ func ValidateReason(decision string, reason verificationv1.KycRejectReason) erro
 	return nil
 }
 
-func (s *VerificationService) ReviewWithReason(ctx context.Context, id, decision string, reason verificationv1.KycRejectReason) (store.Status, error) {
+func (s *VerificationService) ReviewWithReason(ctx context.Context, id string, decision verificationv1.KycDecision, reason verificationv1.KycRejectReason) (store.Status, error) {
 	if id == "" {
 		return "", ErrEmptyID
 	}
-	norm, err := NormalizeDecision(decision)
-	if err != nil {
+	if enumtext.Of(decision) == "" {
+		return "", ErrInvalidReview
+	}
+	if err := ValidateReason(decision, reason); err != nil {
 		return "", err
 	}
-	if err := ValidateReason(norm, reason); err != nil {
-		return "", err
-	}
-	if norm == "approve" {
-		return s.Review(ctx, id, norm)
+	if decision == verificationv1.KycDecision_KYC_DECISION_APPROVE {
+		return s.Review(ctx, id, decision)
 	}
 	sub, err := s.repo.ReviewWithReason(ctx, id, store.StatusRejected, enumtext.Of(reason), s.now())
 	if err != nil {

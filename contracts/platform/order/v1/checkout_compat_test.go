@@ -479,7 +479,7 @@ func TestCheckoutContract_OrderFieldsAreFixedAnd18To24StayFree(t *testing.T) {
 	m, _ := f.message(t, "Order")
 	want := append(append(append([]wf{}, orderExisting...), orderLifecycle...), orderQ11F...)
 	want = append(want, i64("direct_refunded_amount", 29), str("shop_id", 30),
-		enm("ship_from_province", 31, ".platform.identity.v1.Province"), str("ship_from_name", 32), ts("estimated_delivery_at", 33))
+		enm("ship_from_province", 31, ".platform.identity.v1.Province"), str("ship_from_name", 32), ts("estimated_delivery_at", 33), ts("delivered_at", 34))
 	requireFields(t, m, want, 0)
 	var nums []int
 	for _, fd := range m.Field {

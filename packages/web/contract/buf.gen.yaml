@@ -21,6 +21,7 @@ inputs:
       - ../../../contracts/platform/eval/v1
       - ../../../contracts/platform/identity/v1
       - ../../../contracts/platform/listing/v1
+      - ../../../contracts/platform/logistics/v1
       - ../../../contracts/platform/notification/v1
       - ../../../contracts/platform/order/v1
       - ../../../contracts/platform/payment/v1

@@ -28,6 +28,12 @@ var (
 	ErrIdempotencyNotFound  = errors.New("idempotency record not found")
 )
 
+const campaignStatusSQL = `CASE
+	WHEN cancelled_at IS NOT NULL THEN '` + CampaignStatusCancelled + `'
+	WHEN starts_at IS NOT NULL AND starts_at > $2 THEN '` + CampaignStatusScheduled + `'
+	WHEN ends_at IS NOT NULL AND ends_at <= $2 THEN '` + CampaignStatusEnded + `'
+	ELSE '` + CampaignStatusActive + `' END`
+
 type IdempotentCampaign struct {
 	Campaign    FlashSaleCampaign
 	PayloadHash string
@@ -41,11 +47,7 @@ func (r *PostgresFlashSaleRepository) ListCampaigns(ctx context.Context, statuse
 		offset = 0
 	}
 	const q = `SELECT ` + campaignSelectColumns + ` FROM flash_sale_campaigns
-		WHERE cardinality($1::text[]) = 0 OR (CASE
-			WHEN cancelled_at IS NOT NULL THEN 'cancelled'
-			WHEN starts_at IS NOT NULL AND starts_at > $2 THEN 'scheduled'
-			WHEN ends_at IS NOT NULL AND ends_at <= $2 THEN 'ended'
-			ELSE 'active' END) = ANY($1::text[])
+		WHERE cardinality($1::text[]) = 0 OR (` + campaignStatusSQL + `) = ANY($1::text[])
 		ORDER BY starts_at DESC NULLS LAST, id ASC
 		LIMIT $3 OFFSET $4`
 	if statuses == nil {
@@ -75,11 +77,7 @@ func (r *PostgresFlashSaleRepository) ListMyCampaigns(ctx context.Context, selle
 		offset = 0
 	}
 	const q = `SELECT ` + campaignSelectColumns + ` FROM flash_sale_campaigns
-		WHERE seller_id = $5 AND seller_id <> '' AND (cardinality($1::text[]) = 0 OR (CASE
-			WHEN cancelled_at IS NOT NULL THEN 'cancelled'
-			WHEN starts_at IS NOT NULL AND starts_at > $2 THEN 'scheduled'
-			WHEN ends_at IS NOT NULL AND ends_at <= $2 THEN 'ended'
-			ELSE 'active' END) = ANY($1::text[]))
+		WHERE seller_id = $5 AND seller_id <> '' AND (cardinality($1::text[]) = 0 OR (` + campaignStatusSQL + `) = ANY($1::text[]))
 		ORDER BY starts_at DESC NULLS LAST, id ASC
 		LIMIT $3 OFFSET $4`
 	if statuses == nil {

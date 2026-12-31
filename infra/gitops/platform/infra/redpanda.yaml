@@ -18,7 +18,7 @@
 #                             CONSUME: allow groups search.indexer, engagement.feed, notification.listing,
 #                             analytics.listing-attrs, analytics.listing-replay.
 #   • identity.events — PRODUCE: allow ONLY principal identity (a forged UserErased deletes data).
-#                             CONSUME: allow groups <unit>.erasure of chat, engagement, eval, listing, notification,
+#                             CONSUME: allow groups <unit>.erasure of chat, engagement, eval, listing, logistics, notification,
 #                             order, payment, promotion, recsys, referral, search and shop; ai.user-erasure,
 #                             analytics.user-erasure, analytics.ga4-relay-erasure, listing.identity,
 #                             notification.account-mail, payment.account-status, promotion.account-status, promotion.identity,
@@ -29,6 +29,7 @@
 #   • shop.events — PRODUCE: allow ONLY principal shop. CONSUME: allow groups listing.shop, promotion.shop.
 #   • shop.events.listing.dlq — PRODUCE/CONSUME: allow ONLY listing (step S2).
 #   • shop.events.promotion.dlq — PRODUCE/CONSUME: allow ONLY promotion (step S2).
+#   • logistics.events — PRODUCE: allow ONLY principal logistics.
 #   • referral.events — PRODUCE: allow ONLY principal referral.
 #                             CONSUME: allow group promotion.referral.
 # Mirrors the network-layer default-deny in chart NetworkPolicy: only the
@@ -102,6 +103,7 @@ spec:
 #   listing.events   produced by listing (outbox)       consumed by search indexer, notification (+ .dlq)
 #   identity.events  produced by identity (outbox)     consumed by gateway (revocation denylist) and the erasure consumers
 #   shop.events      produced by shop (outbox)         consumed by listing (+ .listing.dlq), promotion (+ .promotion.dlq)
+#   logistics.events produced by logistics (outbox)   no consumer yet
 #   analytics.events — producers/consumers per their services
 apiVersion: batch/v1
 kind: Job
@@ -127,7 +129,7 @@ spec:
                        order.events order.events.dlq order.events.payment-settlement.dlq \
                        chat.events chat.events.dlq \
                        listing.events listing.events.dlq \
-                       identity.events analytics.events referral.events shop.events \
+                       identity.events analytics.events referral.events shop.events logistics.events \
                        engagement.events engagement.events.analytics.dlq; do
                 rpk topic create "$t" -X brokers="$BROKERS" -p 1 -r 1 || true
               done
@@ -141,6 +143,7 @@ spec:
                        payment.events.promotion.dlq \
                        referral.events.notification.dlq \
                        identity.events.search.dlq identity.events.shop.dlq \
+                       identity.events.logistics.dlq order.events.logistics.dlq \
                        shop.events.listing.dlq shop.events.promotion.dlq \
                        identity.events.analytics-relay.dlq identity.events.eval.dlq \
                        identity.events.analytics.dlq identity.events.recsys.dlq identity.events.ai.dlq \

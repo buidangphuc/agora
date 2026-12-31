@@ -17,6 +17,7 @@ import (
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 )
 
 const (
@@ -25,8 +26,6 @@ const (
 	consentMaxRecords  = 6
 	consentMaxVersion  = 32
 )
-
-var consentSources = map[string]bool{"banner": true, "register": true, "account": true, "seller_onboarding": true}
 
 type ConsentRepository interface {
 	AppendConsents(ctx context.Context, userID string, in []store.ConsentInput) error
@@ -81,7 +80,7 @@ func (h *PrivacyHandler) RecordConsent(ctx context.Context, req *identityv1.Reco
 		}
 		seen[purpose] = true
 		v := r.GetVersion()
-		if v == "" || len(v) > consentMaxVersion || !consentSources[r.GetSource()] {
+		if _, ok := enumtext.Parse[identityv1.ConsentSource](r.GetSource()); !ok || v == "" || len(v) > consentMaxVersion { //nolint:staticcheck
 			return nil, invalidConsent()
 		}
 		switch purpose {
@@ -126,7 +125,7 @@ func (h *PrivacyHandler) ListMyConsents(ctx context.Context, req *identityv1.Lis
 	}
 	rows, next, err := h.repo.ListConsents(ctx, p.ID, req.GetPage().GetCursor(), limit)
 	if err != nil {
-		if strings.HasPrefix(err.Error(), "invalid cursor") {
+		if errors.Is(err, store.ErrInvalidCursor) {
 			return nil, status.Error(codes.InvalidArgument, "invalid cursor")
 		}
 		h.logger.ErrorContext(ctx, "list consents failed", "op", "list consents", "error", err)
@@ -134,12 +133,14 @@ func (h *PrivacyHandler) ListMyConsents(ctx context.Context, req *identityv1.Lis
 	}
 	out := make([]*identityv1.ConsentRecord, 0, len(rows))
 	for _, c := range rows {
+		source, _ := enumtext.Parse[identityv1.ConsentSource](c.Source)
 		out = append(out, &identityv1.ConsentRecord{
-			Purpose:    identityv1.ConsentPurpose(identityv1.ConsentPurpose_value["CONSENT_PURPOSE_"+c.Purpose]),
-			Granted:    c.Granted,
-			Version:    c.Version,
-			Source:     c.Source,
-			RecordedAt: timestamppb.New(c.RecordedAt),
+			Purpose:       identityv1.ConsentPurpose(identityv1.ConsentPurpose_value["CONSENT_PURPOSE_"+c.Purpose]),
+			Granted:       c.Granted,
+			Version:       c.Version,
+			Source:        c.Source, //nolint:staticcheck
+			ConsentSource: source,
+			RecordedAt:    timestamppb.New(c.RecordedAt),
 		})
 	}
 	return &identityv1.ListMyConsentsResponse{Records: out, Page: &commonv1.PageResponse{NextCursor: next}}, nil

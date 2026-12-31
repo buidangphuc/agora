@@ -4,15 +4,17 @@ import (
 	"math"
 	"math/rand/v2"
 	"slices"
+
+	"github.com/buidangphuc/agora/contexts/ai/eval/internal/code"
 )
 
-type Kind string
+type Kind = code.ItemKind
 
 const (
-	KindOrdinary Kind = "ordinary"
-	KindGold     Kind = "gold"
-	KindRepeat   Kind = "repeat"
-	KindDouble   Kind = "double"
+	KindOrdinary = code.ItemOrdinary
+	KindGold     = code.ItemGold
+	KindRepeat   = code.ItemRepeat
+	KindDouble   = code.ItemDouble
 )
 
 type Task struct {
@@ -37,7 +39,7 @@ type Result struct {
 type PoolItem struct {
 	ItemID        string
 	Synthetic     bool
-	HandVerdict   string
+	HandVerdict   code.Verdict
 	HandCriterion string
 }
 
@@ -45,14 +47,14 @@ type Label struct {
 	ItemID    string
 	Labeler   string
 	Weight    float64
-	Mode      string
+	Mode      code.LabelMode
 	Criterion string
-	Verdict   string
+	Verdict   code.Verdict
 }
 
 type GoldItem struct {
 	ItemID   string
-	Expected string
+	Expected code.Verdict
 }
 
 func ControlCount(ratio float64, n int) int {
@@ -126,7 +128,7 @@ func DrawDoubles(syntheticPool []string, ratio float64, batchSize int, rng *rand
 func GoldPool(criterion string, items []PoolItem, labels []Label) []GoldItem {
 	byItem := map[string][]Label{}
 	for _, l := range labels {
-		if l.Mode == "blind" && l.Criterion == criterion && l.Weight > 0 {
+		if l.Mode == code.ModeBlind && l.Criterion == criterion && l.Weight > 0 {
 			byItem[l.ItemID] = append(byItem[l.ItemID], l)
 		}
 	}

@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/buidangphuc/agora/contexts/ai/eval/internal/code"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/queue"
 )
 
@@ -39,7 +40,7 @@ const oldestBatchSQL = `
 SELECT b.batch_id::text FROM eval_batches b
 WHERE EXISTS (SELECT 1 FROM eval_tasks t WHERE t.batch_id = b.batch_id AND t.labeler_id = $1 AND t.answered_at IS NULL)
    OR (NOT EXISTS (SELECT 1 FROM eval_tasks t WHERE t.batch_id = b.batch_id AND t.labeler_id = $1)
-       AND EXISTS (SELECT 1 FROM eval_items i WHERE i.batch_id = b.batch_id AND i.kind = 'ordinary' AND (i.synthetic OR $2)))
+       AND EXISTS (SELECT 1 FROM eval_items i WHERE i.batch_id = b.batch_id AND i.kind = $3 AND (i.synthetic OR $2)))
 ORDER BY b.created_at, b.batch_id LIMIT 1`
 
 func (s *Store) NextTask(ctx context.Context, labeler string, v Viewer) (*TaskView, error) {
@@ -49,7 +50,7 @@ func (s *Store) NextTask(ctx context.Context, labeler string, v Viewer) (*TaskVi
 	}
 	defer conn.Release()
 	var batch string
-	err = conn.QueryRow(ctx, oldestBatchSQL, labeler, v == ViewerAdmin).Scan(&batch)
+	err = conn.QueryRow(ctx, oldestBatchSQL, labeler, v == ViewerAdmin, code.ItemOrdinary).Scan(&batch)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -101,17 +102,18 @@ FOR KEY SHARE OF b`, batch, v == ViewerAdmin)
 	}
 	var p queue.Params
 	for rows.Next() {
-		var id, kind string
+		var id string
+		var kind code.ItemKind
 		if err := rows.Scan(&id, &kind, &p.GoldRatio, &p.RepeatRatio); err != nil {
 			rows.Close()
 			return err
 		}
 		switch kind {
-		case "ordinary":
+		case code.ItemOrdinary:
 			p.Ordinary = append(p.Ordinary, id)
-		case "gold":
+		case code.ItemGold:
 			p.GoldPool = append(p.GoldPool, id)
-		case "double":
+		case code.ItemDouble:
 			p.Doubles = append(p.Doubles, id)
 		}
 	}
@@ -134,7 +136,7 @@ FOR KEY SHARE OF b`, batch, v == ViewerAdmin)
 type NewLabel struct {
 	TaskID       string
 	Labeler      string
-	Verdict      string
+	Verdict      code.Verdict
 	Critique     string
 	EditedAnswer string
 }
@@ -164,8 +166,9 @@ FOR UPDATE OF t`, l.TaskID, l.Labeler, v == ViewerAdmin).Scan(&itemID, &trace, &
 	var labelID int64
 	if err := tx.QueryRow(ctx, `
 INSERT INTO eval_labels (task_id, item_id, labeler_id, trace_id, criterion, verdict, critique, edited_answer, mode, source)
-VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8, 'blind', 'batch') RETURNING label_id`,
-		l.TaskID, itemID, l.Labeler, trace, criterion, l.Verdict, l.Critique, l.EditedAnswer).Scan(&labelID); err != nil {
+VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING label_id`,
+		l.TaskID, itemID, l.Labeler, trace, criterion, l.Verdict, l.Critique, l.EditedAnswer,
+		code.ModeBlind, code.SourceBatch).Scan(&labelID); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO eval_writebacks (label_id, trace_id) VALUES ($1, $2)`, labelID, trace); err != nil {

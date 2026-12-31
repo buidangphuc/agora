@@ -66,19 +66,19 @@ func encodeConsentCursor(c Consent) string {
 func decodeConsentCursor(cursor string) (time.Time, int64, error) {
 	b, err := base64.RawURLEncoding.DecodeString(cursor)
 	if err != nil {
-		return time.Time{}, 0, fmt.Errorf("invalid cursor: %w", err)
+		return time.Time{}, 0, fmt.Errorf("invalid cursor: %w: %w", ErrInvalidCursor, err)
 	}
 	ts, id, ok := strings.Cut(string(b), ":")
 	if !ok {
-		return time.Time{}, 0, fmt.Errorf("invalid cursor")
+		return time.Time{}, 0, fmt.Errorf("invalid cursor: %w", ErrInvalidCursor)
 	}
 	micro, err := strconv.ParseInt(ts, 10, 64)
 	if err != nil {
-		return time.Time{}, 0, fmt.Errorf("invalid cursor: %w", err)
+		return time.Time{}, 0, fmt.Errorf("invalid cursor: %w: %w", ErrInvalidCursor, err)
 	}
 	n, err := strconv.ParseInt(id, 10, 64)
 	if err != nil {
-		return time.Time{}, 0, fmt.Errorf("invalid cursor: %w", err)
+		return time.Time{}, 0, fmt.Errorf("invalid cursor: %w: %w", ErrInvalidCursor, err)
 	}
 	return time.UnixMicro(micro), n, nil
 }
@@ -126,7 +126,7 @@ func (r *PostgresUserRepository) ListConsents(ctx context.Context, userID, curso
 func (r *PostgresUserRepository) LatestConsentGranted(ctx context.Context, userID, purpose string) (bool, error) {
 	var granted bool
 	err := r.pool.QueryRow(ctx, `SELECT c.granted FROM consents c JOIN users u ON u.id = c.user_id
-WHERE c.user_id = $1 AND c.purpose = $2 AND u.status <> 'deleted'
+WHERE c.user_id = $1 AND c.purpose = $2 AND u.`+LiveUserSQL+`
 ORDER BY c.recorded_at DESC, c.id DESC LIMIT 1`, userID, purpose).Scan(&granted)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
