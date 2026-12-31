@@ -1,7 +1,8 @@
-import { type EnumType, proto3 } from "@bufbuild/protobuf";
+import { type EnumType, Timestamp, proto3 } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
 
 import {
+  GetTrackingResponse,
   MoveRefusal,
   ParcelDirection,
   ParcelReason,
@@ -9,6 +10,7 @@ import {
 } from "../generated/platform/logistics/v1/logistics_pb";
 import {
   SHIPPING_BRAND,
+  mapTracking,
   moveRefusalText,
   parcelDirectionText,
   parcelMoveText,
@@ -65,5 +67,78 @@ describe("parcel move words", () => {
 
   it("names the brand in both languages", () => {
     expect(SHIPPING_BRAND).toEqual({ vi: "Chuồn Chuồn", en: "Chuồn Chuồn" });
+  });
+});
+
+describe("parcel tracking view", () => {
+  const at = (sec: number) => new Timestamp({ seconds: BigInt(sec) });
+
+  it("maps a tracking answer to codes and times", () => {
+    const res = new GetTrackingResponse({
+      parcels: [
+        {
+          code: "CC1",
+          direction: ParcelDirection.TO_BUYER,
+          state: ParcelState.DELIVERY_FAILED,
+          attempts: 1,
+          promisedAt: at(1_700_000_000),
+          steps: [
+            {
+              state: ParcelState.PICKED_UP,
+              occurredAt: at(1_700_000_100),
+            },
+            {
+              state: ParcelState.DELIVERY_FAILED,
+              reason: ParcelReason.NO_ANSWER,
+              occurredAt: at(1_700_000_200),
+            },
+          ],
+        },
+        {
+          code: "CC2",
+          direction: ParcelDirection.TO_SHOP,
+          state: 99 as ParcelState,
+          deliveredAt: at(1_700_000_300),
+          steps: [{ state: 99 as ParcelState }],
+        },
+      ],
+    });
+    expect(mapTracking(res)).toEqual([
+      {
+        code: "CC1",
+        direction: ParcelDirection.TO_BUYER,
+        state: ParcelState.DELIVERY_FAILED,
+        attempts: 1,
+        promisedAt: "2023-11-14T22:13:20.000Z",
+        deliveredAt: "",
+        steps: [
+          {
+            state: ParcelState.PICKED_UP,
+            reason: ParcelReason.UNSPECIFIED,
+            occurredAt: "2023-11-14T22:15:00.000Z",
+          },
+          {
+            state: ParcelState.DELIVERY_FAILED,
+            reason: ParcelReason.NO_ANSWER,
+            occurredAt: "2023-11-14T22:16:40.000Z",
+          },
+        ],
+      },
+      {
+        code: "CC2",
+        direction: ParcelDirection.TO_SHOP,
+        state: 99,
+        attempts: 0,
+        promisedAt: "",
+        deliveredAt: "2023-11-14T22:18:20.000Z",
+        steps: [
+          {
+            state: 99,
+            reason: ParcelReason.UNSPECIFIED,
+            occurredAt: "",
+          },
+        ],
+      },
+    ]);
   });
 });
