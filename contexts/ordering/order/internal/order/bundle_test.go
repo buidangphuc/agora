@@ -691,7 +691,7 @@ func TestBundleReturnRefundsOrderTotal(t *testing.T) {
 	if _, err := r.orders.UpdateOrderStatusFrom(ctx, id, store.OrderStatusPaid, []store.OrderStatus{store.OrderStatusPending}, ""); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := r.orders.UpdateOrderStatusFrom(ctx, id, store.OrderStatusShipped, []store.OrderStatus{store.OrderStatusPaid}, "T"); err != nil {
+	if _, err := r.orders.UpdateOrderStatusFrom(ctx, id, store.OrderStatusShipped, []store.OrderStatus{store.OrderStatusPaid}, "TRK-"+id); err != nil {
 		t.Fatal(err)
 	}
 	total := orders[0].TotalAmount

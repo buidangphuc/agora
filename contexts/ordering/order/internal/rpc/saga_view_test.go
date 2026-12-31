@@ -181,7 +181,7 @@ func TestForceFailSaga_ShippedOrderRefused(t *testing.T) {
 	if _, err := r.orders.UpdateOrderStatusFrom(context.Background(), r.order.ID, store.OrderStatusPaid, []store.OrderStatus{store.OrderStatusPending}, ""); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := r.orders.UpdateOrderStatusFrom(context.Background(), r.order.ID, store.OrderStatusShipped, []store.OrderStatus{store.OrderStatusPaid}, "T"); err != nil {
+	if _, err := r.orders.UpdateOrderStatusFrom(context.Background(), r.order.ID, store.OrderStatusShipped, []store.OrderStatus{store.OrderStatusPaid}, "TRK-"+r.order.ID); err != nil {
 		t.Fatal(err)
 	}
 	_, err := r.h.ForceFailSaga(adminCtx(), &orderv1.ForceFailSagaRequest{OrderId: r.order.ID, FailStep: "shipping"})

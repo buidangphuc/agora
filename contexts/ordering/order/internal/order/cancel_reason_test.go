@@ -98,7 +98,7 @@ func TestCancelShippedOrderKeepsReasonUnset(t *testing.T) {
 	svc, orders, outbox, o := newCancelOutboxRig(t)
 	ctx := context.Background()
 	if _, err := orders.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped,
-		[]store.OrderStatus{store.OrderStatusPending}, "TRK"); err != nil {
+		[]store.OrderStatus{store.OrderStatusPending}, "TRK-"+o.ID); err != nil {
 		t.Fatal(err)
 	}
 	_, err := svc.CancelOrderWithReason(ctx, o.ID, orderv1.CancelReason_CANCEL_REASON_CHANGED_MIND)

@@ -47,7 +47,7 @@ func (e receiptEnv) order(t *testing.T, to store.OrderStatus) store.Order {
 	if to == store.OrderStatusPaid {
 		return o
 	}
-	if o, err = e.orders.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped, []store.OrderStatus{store.OrderStatusPaid}, "T"); err != nil {
+	if o, err = e.orders.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped, []store.OrderStatus{store.OrderStatusPaid}, "TRK-"+o.ID); err != nil {
 		t.Fatal(err)
 	}
 	return o
@@ -280,7 +280,7 @@ func TestGetOrder_LifecycleDeadlinesOnTheWire(t *testing.T) {
 	}
 	move := func(t *testing.T, id string, to, from store.OrderStatus) {
 		t.Helper()
-		if _, err := orders.UpdateOrderStatusFrom(t.Context(), id, to, []store.OrderStatus{from}, "T"); err != nil {
+		if _, err := orders.UpdateOrderStatusFrom(t.Context(), id, to, []store.OrderStatus{from}, "TRK-"+id); err != nil {
 			t.Fatal(err)
 		}
 	}

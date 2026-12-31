@@ -293,6 +293,7 @@ func toWireOrder(o store.Order) *orderv1.Order {
 		ShipFromProvince:    identityv1.Province(o.ShipFromProvince),
 		ShipFromName:        adminunits.ProvinceName(identityv1.Province(o.ShipFromProvince)),
 		EstimatedDeliveryAt: ts(o.EstimatedDeliveryAt),
+		DeliveredAt:         ts(o.DeliveredAt),
 		Status:              orderv1.OrderStatus(o.Status),
 		CancelReason:        orderv1.CancelReason(o.CancelReason),
 		TotalAmount:         o.TotalAmount,

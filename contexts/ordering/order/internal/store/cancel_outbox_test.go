@@ -124,7 +124,7 @@ func runCancelledOutboxContract(t *testing.T, repo store.OrderRepository, rows c
 		if _, err := repo.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusPaid, fromPending, ""); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := repo.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped, paid, "TRK"); err != nil {
+		if _, err := repo.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped, paid, "TRK-"+o.ID); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := repo.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusCancelled, fromPendingPaid, ""); !errors.Is(err, store.ErrStatusConflict) {

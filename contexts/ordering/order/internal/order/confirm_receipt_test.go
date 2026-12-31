@@ -45,7 +45,7 @@ func (r receiptRig) shipped(ctx context.Context, t *testing.T, paid bool) store.
 		}
 		from = store.OrderStatusPaid
 	}
-	o, err = r.orders.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped, []store.OrderStatus{from}, "T")
+	o, err = r.orders.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped, []store.OrderStatus{from}, "TRK-"+o.ID)
 	if err != nil {
 		t.Fatal(err)
 	}

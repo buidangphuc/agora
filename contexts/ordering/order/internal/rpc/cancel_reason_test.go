@@ -172,7 +172,7 @@ func TestCancelOrderShippedWithReasonRefused(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := r.orders.UpdateOrderStatusFrom(context.Background(), r.order.ID, store.OrderStatusShipped,
-		[]store.OrderStatus{store.OrderStatusPaid}, "TRK"); err != nil {
+		[]store.OrderStatus{store.OrderStatusPaid}, "TRK-"+r.order.ID); err != nil {
 		t.Fatal(err)
 	}
 	_, err := r.h.CancelOrder(incomingPrincipalCtx("buyer_1", "buyer"),

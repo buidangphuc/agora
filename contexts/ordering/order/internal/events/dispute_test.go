@@ -123,7 +123,7 @@ func (e *dEnv) order(id string, paidOnline bool) {
 		e.rig.pay(id)
 		from = store.OrderStatusPaid
 	}
-	if _, err := e.rig.orders.UpdateOrderStatusFrom(ctx, id, store.OrderStatusShipped, []store.OrderStatus{from}, "TRK"); err != nil {
+	if _, err := e.rig.orders.UpdateOrderStatusFrom(ctx, id, store.OrderStatusShipped, []store.OrderStatus{from}, "TRK-"+id); err != nil {
 		e.t.Fatal(err)
 	}
 }

@@ -19,7 +19,7 @@ func TestAnOrderOfZeroCanBeReturnedForItsValue(t *testing.T) {
 	if _, err := e.orders.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusPaid, []store.OrderStatus{store.OrderStatusPending}, ""); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := e.orders.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped, []store.OrderStatus{store.OrderStatusPaid}, "T"); err != nil {
+	if _, err := e.orders.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped, []store.OrderStatus{store.OrderStatusPaid}, "TRK-"+o.ID); err != nil {
 		t.Fatal(err)
 	}
 	ret, err := e.svc.CreateReturnRequest(ctx, "buyer", o.ID, "damaged", 0, 0)

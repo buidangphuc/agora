@@ -48,7 +48,7 @@ func (r *returnRig) order(t *testing.T, to store.OrderStatus) store.Order {
 		t.Fatal(err)
 	}
 	step := func(to store.OrderStatus, from store.OrderStatus) {
-		if o, err = r.orders.UpdateOrderStatusFrom(ctx, o.ID, to, []store.OrderStatus{from}, "T"); err != nil {
+		if o, err = r.orders.UpdateOrderStatusFrom(ctx, o.ID, to, []store.OrderStatus{from}, "TRK-"+o.ID); err != nil {
 			t.Fatal(err)
 		}
 	}

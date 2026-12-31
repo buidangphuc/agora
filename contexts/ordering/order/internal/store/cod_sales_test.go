@@ -38,7 +38,7 @@ func codNewOrder(r *salesRig, lines ...line) store.Order {
 
 func codShip(r *salesRig, id string) {
 	r.t.Helper()
-	if _, err := r.orders.UpdateOrderStatusFrom(r.ctx, id, store.OrderStatusShipped, fromPending, "TRK"); err != nil {
+	if _, err := r.orders.UpdateOrderStatusFrom(r.ctx, id, store.OrderStatusShipped, fromPending, "TRK-"+id); err != nil {
 		r.t.Fatalf("ship: %v", err)
 	}
 }
@@ -117,7 +117,7 @@ func TestCodSales_OnlinePaidCompletionIsNotCountedAgain(t *testing.T) {
 	r.seedSoldCount("L", 3)
 	o := r.paidOrder(line{"L", 2})
 	r.wantSold("L", 5, 5)
-	if _, err := r.orders.UpdateOrderStatusFrom(r.ctx, o.ID, store.OrderStatusShipped, codFromPaid, "TRK"); err != nil {
+	if _, err := r.orders.UpdateOrderStatusFrom(r.ctx, o.ID, store.OrderStatusShipped, codFromPaid, "TRK-"+o.ID); err != nil {
 		t.Fatal(err)
 	}
 	codWantCompleted(r, o.ID, orderv1.CompletedBy_COMPLETED_BY_BUYER)
@@ -374,7 +374,7 @@ func codBenchRound(b *testing.B, withSales bool, orders int) time.Duration {
 		if err != nil {
 			b.Fatal(err)
 		}
-		if _, err := repo.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped, fromPending, "TRK"); err != nil {
+		if _, err := repo.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped, fromPending, "TRK-"+o.ID); err != nil {
 			b.Fatal(err)
 		}
 		ids[i] = o.ID

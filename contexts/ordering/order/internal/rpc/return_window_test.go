@@ -47,7 +47,7 @@ func (e *windowEnv) order(t *testing.T, to store.OrderStatus) store.Order {
 	}[to]
 	prev := store.OrderStatusPending
 	for _, st := range chain {
-		if o, err = e.orders.UpdateOrderStatusFrom(ctx, o.ID, st, []store.OrderStatus{prev}, "T"); err != nil {
+		if o, err = e.orders.UpdateOrderStatusFrom(ctx, o.ID, st, []store.OrderStatus{prev}, "TRK-"+o.ID); err != nil {
 			t.Fatal(err)
 		}
 		prev = st

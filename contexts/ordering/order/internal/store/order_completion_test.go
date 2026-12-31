@@ -280,7 +280,7 @@ func runCompletionContract(t *testing.T, fx rcFactory) {
 			t.Fatal(err)
 		}
 		orig := *paid.ShipBy
-		if _, err := f.repo.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped, rcFromPaid, "T"); err != nil {
+		if _, err := f.repo.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped, rcFromPaid, "TRK-"+o.ID); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := f.repo.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusCompleted, rcFromShipped, "", buyer); err != nil {

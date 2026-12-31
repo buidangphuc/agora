@@ -37,7 +37,7 @@ func (e *dEnv) codOrderWithXu(id string) {
 	if _, err := e.rig.orders.CreateOrder(context.Background(), store.Order{ID: id, BuyerID: "buyer-1", SellerID: "seller-1", TotalAmount: 60000, XuAmount: 40000}); err != nil {
 		e.t.Fatal(err)
 	}
-	if _, err := e.rig.orders.UpdateOrderStatusFrom(context.Background(), id, store.OrderStatusShipped, pendingOnly, "TRK"); err != nil {
+	if _, err := e.rig.orders.UpdateOrderStatusFrom(context.Background(), id, store.OrderStatusShipped, pendingOnly, "TRK-"+id); err != nil {
 		e.t.Fatal(err)
 	}
 }

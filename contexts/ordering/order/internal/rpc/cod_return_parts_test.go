@@ -21,7 +21,7 @@ func TestAReturnShowsItsPartsBeforeItIsDecided(t *testing.T) {
 			}
 			from = store.OrderStatusPaid
 		}
-		if _, err := e.orders.UpdateOrderStatusFrom(t.Context(), o.ID, store.OrderStatusShipped, []store.OrderStatus{from}, "T"); err != nil {
+		if _, err := e.orders.UpdateOrderStatusFrom(t.Context(), o.ID, store.OrderStatusShipped, []store.OrderStatus{from}, "TRK-"+o.ID); err != nil {
 			t.Fatal(err)
 		}
 		return o.ID

@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -20,6 +19,9 @@ func (r *PostgresOrderRepository) ShipOrder(ctx context.Context, id string, allo
 	defer func() { _ = tx.Rollback(ctx) }()
 
 	o, err := r.updateStatusTx(ctx, tx, id, OrderStatusShipped, allowedFrom, s.TrackingCode, newStatusConfig(nil), &s)
+	if trackingCodeTaken(err) {
+		return Order{}, Shipment{}, ErrDuplicateTrackingCode
+	}
 	if err != nil {
 		return Order{}, Shipment{}, err
 	}
@@ -52,6 +54,12 @@ func (r *PostgresOrderRepository) writeShipped(ctx context.Context, tx pgx.Tx, o
 	return r.outbox.EnqueueTx(ctx, tx, row)
 }
 
+func trackingCodeTaken(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23505" &&
+		(pgErr.ConstraintName == "orders_tracking_number_key" || pgErr.ConstraintName == "shipments_tracking_code_key")
+}
+
 func insertShipmentTx(ctx context.Context, tx pgx.Tx, s *Shipment) error {
 	if s.ID == "" {
 		s.ID = uuid.NewString()
@@ -65,8 +73,7 @@ func insertShipmentTx(ctx context.Context, tx pgx.Tx, s *Shipment) error {
 	const qShipment = `INSERT INTO shipments (id, order_id, carrier, tracking_code, status, created_at, updated_at)
 		VALUES ($1, $2, $3, NULLIF($4, ''), $5, $6, $7)`
 	if _, err := tx.Exec(ctx, qShipment, s.ID, s.OrderID, s.Carrier, s.TrackingCode, int32(s.Status), s.CreatedAt, s.UpdatedAt); err != nil {
-		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) && pgErr.Code == "23505" && strings.Contains(pgErr.ConstraintName, "tracking_code") {
+		if trackingCodeTaken(err) {
 			return ErrDuplicateTrackingCode
 		}
 		return fmt.Errorf("insert shipment: %w", err)
