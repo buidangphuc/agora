@@ -13,7 +13,9 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/listing"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
+	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 	"github.com/buidangphuc/agora/packages/go/pkg/flags"
 )
 
@@ -291,11 +293,11 @@ func (s *Service) GetFlashSaleStock(ctx context.Context, campaignID string) (rem
 }
 
 // Closed set of Reserve refusal reasons.
-const (
-	reasonNotActive         = "not_active"
-	reasonPriceChanged      = "price_changed"
-	reasonBuyerLimit        = "buyer_limit"
-	reasonInsufficientStock = "insufficient_stock"
+var (
+	reasonNotActive         = enumtext.Of(promotionv1.FlashSaleRefusal_FLASH_SALE_REFUSAL_NOT_ACTIVE)
+	reasonPriceChanged      = enumtext.Of(promotionv1.FlashSaleRefusal_FLASH_SALE_REFUSAL_PRICE_CHANGED)
+	reasonBuyerLimit        = enumtext.Of(promotionv1.FlashSaleRefusal_FLASH_SALE_REFUSAL_BUYER_LIMIT)
+	reasonInsufficientStock = enumtext.Of(promotionv1.FlashSaleRefusal_FLASH_SALE_REFUSAL_INSUFFICIENT_STOCK)
 )
 
 var errHoldsNotConfigured = errors.New("flash sale holds are not configured")

@@ -66,19 +66,19 @@ func encodeConsentCursor(c Consent) string {
 func decodeConsentCursor(cursor string) (time.Time, int64, error) {
 	b, err := base64.RawURLEncoding.DecodeString(cursor)
 	if err != nil {
-		return time.Time{}, 0, fmt.Errorf("invalid cursor: %w", err)
+		return time.Time{}, 0, fmt.Errorf("invalid cursor: %w: %w", ErrInvalidCursor, err)
 	}
 	ts, id, ok := strings.Cut(string(b), ":")
 	if !ok {
-		return time.Time{}, 0, fmt.Errorf("invalid cursor")
+		return time.Time{}, 0, fmt.Errorf("invalid cursor: %w", ErrInvalidCursor)
 	}
 	micro, err := strconv.ParseInt(ts, 10, 64)
 	if err != nil {
-		return time.Time{}, 0, fmt.Errorf("invalid cursor: %w", err)
+		return time.Time{}, 0, fmt.Errorf("invalid cursor: %w: %w", ErrInvalidCursor, err)
 	}
 	n, err := strconv.ParseInt(id, 10, 64)
 	if err != nil {
-		return time.Time{}, 0, fmt.Errorf("invalid cursor: %w", err)
+		return time.Time{}, 0, fmt.Errorf("invalid cursor: %w: %w", ErrInvalidCursor, err)
 	}
 	return time.UnixMicro(micro), n, nil
 }

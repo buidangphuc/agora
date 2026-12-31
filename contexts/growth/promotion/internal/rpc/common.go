@@ -71,7 +71,8 @@ func mustErrorTable() grpcx.ErrorTable {
 }
 
 func fail(ctx context.Context, logger *slog.Logger, err error) error {
-	if st, ok := status.FromError(err); ok && st.Code() == codes.Unavailable && st.Message() == auditx.Message {
+	if errors.Is(err, auditx.ErrUnavailable) {
+		st := status.Convert(err)
 		withInfo, derr := st.WithDetails(&errdetails.ErrorInfo{Domain: "promotion.platform", Reason: "AUDIT_UNAVAILABLE"})
 		if derr == nil {
 			return withInfo.Err()

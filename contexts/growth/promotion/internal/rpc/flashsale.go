@@ -13,6 +13,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
@@ -246,7 +247,8 @@ func (h *FlashSaleHandler) ReserveFlashSaleStock(ctx context.Context, req *promo
 	if err != nil {
 		return nil, fail(ctx, h.logger, err)
 	}
-	return &promotionv1.ReserveFlashSaleStockResponse{Reserved: reserved, Reason: reason}, nil
+	refusal, _ := enumtext.Parse[promotionv1.FlashSaleRefusal](reason)
+	return &promotionv1.ReserveFlashSaleStockResponse{Reserved: reserved, Reason: reason, Refusal: refusal}, nil
 }
 
 func (h *FlashSaleHandler) CommitFlashSaleStock(ctx context.Context, req *promotionv1.CommitFlashSaleStockRequest) (*promotionv1.CommitFlashSaleStockResponse, error) {

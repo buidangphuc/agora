@@ -12,6 +12,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 )
 
 type SponsoredHandler struct {
@@ -46,9 +47,15 @@ func (h *SponsoredHandler) CreateAdCampaign(ctx context.Context, req *promotionv
 }
 
 func (h *SponsoredHandler) ListSponsoredSlots(ctx context.Context, req *promotionv1.ListSponsoredSlotsRequest) (*promotionv1.ListSponsoredSlotsResponse, error) {
+	placement := req.GetPlacement()
+	if typed := req.GetAdPlacement(); typed != promotionv1.AdPlacement_AD_PLACEMENT_UNSPECIFIED {
+		if placement = enumtext.Of(typed); placement == "" {
+			return nil, fail(ctx, h.logger, sponsored.ErrInvalidAdCampaign)
+		}
+	}
 	res, err := h.svc.ListSponsoredSlots(ctx, sponsored.SlotsParams{
 		ContextStr: req.GetContextStr(),
-		Placement:  req.GetPlacement(),
+		Placement:  placement,
 		CategoryID: req.GetCategoryId(),
 		Limit:      req.GetLimit(),
 	})

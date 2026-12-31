@@ -126,7 +126,7 @@ func (h *PrivacyHandler) ListMyConsents(ctx context.Context, req *identityv1.Lis
 	}
 	rows, next, err := h.repo.ListConsents(ctx, p.ID, req.GetPage().GetCursor(), limit)
 	if err != nil {
-		if strings.HasPrefix(err.Error(), "invalid cursor") {
+		if errors.Is(err, store.ErrInvalidCursor) {
 			return nil, status.Error(codes.InvalidArgument, "invalid cursor")
 		}
 		h.logger.ErrorContext(ctx, "list consents failed", "op", "list consents", "error", err)

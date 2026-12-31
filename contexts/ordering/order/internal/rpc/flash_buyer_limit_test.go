@@ -17,8 +17,8 @@ import (
 
 type limitedFlash struct {
 	promotionv1.FlashSaleServiceClient
-	left   int64
-	reason string
+	left    int64
+	refusal promotionv1.FlashSaleRefusal
 }
 
 func (f limitedFlash) GetActiveFlashSale(context.Context, *promotionv1.GetActiveFlashSaleRequest, ...grpc.CallOption) (*promotionv1.GetActiveFlashSaleResponse, error) {
@@ -30,7 +30,7 @@ func (f limitedFlash) GetActiveFlashSale(context.Context, *promotionv1.GetActive
 }
 
 func (f limitedFlash) ReserveFlashSaleStock(context.Context, *promotionv1.ReserveFlashSaleStockRequest, ...grpc.CallOption) (*promotionv1.ReserveFlashSaleStockResponse, error) {
-	return &promotionv1.ReserveFlashSaleStockResponse{Reason: f.reason}, nil
+	return &promotionv1.ReserveFlashSaleStockResponse{Refusal: f.refusal}, nil
 }
 
 func (f limitedFlash) ReleaseFlashSaleStock(context.Context, *promotionv1.ReleaseFlashSaleStockRequest, ...grpc.CallOption) (*promotionv1.ReleaseFlashSaleStockResponse, error) {
@@ -44,7 +44,7 @@ func TestTheBuyerLimitRefusalCarriesTheNumber(t *testing.T) {
 		allowed string
 	}{
 		"counted before the hold": {limitedFlash{left: 0}, "0"},
-		"refused at the hold":     {limitedFlash{left: 2, reason: "buyer_limit"}, ""},
+		"refused at the hold":     {limitedFlash{left: 2, refusal: promotionv1.FlashSaleRefusal_FLASH_SALE_REFUSAL_BUYER_LIMIT}, ""},
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, err := flashLineHandler(t, order.WithOrderFlashSaleClient(tc.flash)).CreateOrder(buyer, &orderv1.CreateOrderRequest{})
