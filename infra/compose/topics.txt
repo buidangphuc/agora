@@ -33,6 +33,8 @@ listing.events
 listing.events.analytics.dlq
 listing.events.dlq
 logistics.events
+logistics.events.notification.dlq
+logistics.events.order.dlq
 order.events
 order.events.dlq
 order.events.logistics.dlq

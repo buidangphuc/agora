@@ -30,6 +30,7 @@
 #   • shop.events.listing.dlq — PRODUCE/CONSUME: allow ONLY listing (step S2).
 #   • shop.events.promotion.dlq — PRODUCE/CONSUME: allow ONLY promotion (step S2).
 #   • logistics.events — PRODUCE: allow ONLY principal logistics.
+#                             CONSUME: allow groups order.logistics, notification.parcel.
 #   • referral.events — PRODUCE: allow ONLY principal referral.
 #                             CONSUME: allow group promotion.referral.
 # Mirrors the network-layer default-deny in chart NetworkPolicy: only the
@@ -103,7 +104,7 @@ spec:
 #   listing.events   produced by listing (outbox)       consumed by search indexer, notification (+ .dlq)
 #   identity.events  produced by identity (outbox)     consumed by gateway (revocation denylist) and the erasure consumers
 #   shop.events      produced by shop (outbox)         consumed by listing (+ .listing.dlq), promotion (+ .promotion.dlq)
-#   logistics.events produced by logistics (outbox)   no consumer yet
+#   logistics.events produced by logistics (outbox)   consumed by order (+ .order.dlq), notification (+ .notification.dlq)
 #   analytics.events — producers/consumers per their services
 apiVersion: batch/v1
 kind: Job
@@ -143,6 +144,7 @@ spec:
                        referral.events.notification.dlq \
                        identity.events.search.dlq identity.events.shop.dlq \
                        identity.events.logistics.dlq order.events.logistics.dlq \
+                       logistics.events.notification.dlq logistics.events.order.dlq \
                        shop.events.listing.dlq shop.events.promotion.dlq \
                        identity.events.analytics-relay.dlq identity.events.eval.dlq \
                        identity.events.analytics.dlq identity.events.recsys.dlq identity.events.ai.dlq \
