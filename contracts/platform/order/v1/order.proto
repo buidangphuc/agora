@@ -1042,71 +1042,6 @@ message OrderPaidEvent {
   int64 xu_amount = 13;
 }
 
-// ReturnRefunded is emitted (via the outbox, to order.events) in the same transaction
-// as the compare-and-set that moves a return from APPROVED to REFUND_DECIDED; only orders
-// paid online can get there. refund_amount is the server-side return amount, in order value (money plus xu).
-// payment refunds it once, keyed by return_id. The event id is stable per return.
-message ReturnRefunded {
-  string return_id = 1;
-  string order_id = 2;
-  string buyer_id = 3;
-  string seller_id = 4;
-  int64 refund_amount = 5;
-  string currency = 6;
-  google.protobuf.Timestamp refunded_at = 7;
-  // items are the lines of the whole order, as in OrderPaidEvent; a return names no line.
-  repeated OrderLineItemFact items = 8;
-  // paid_at is the time of the sale.
-  google.protobuf.Timestamp paid_at = 9;
-  // goods_amount is what the buyer paid for the goods in money and xu, without shipping.
-  int64 goods_amount = 10;
-  // cumulative_refunded_amount is the sum of the refunded returns of the order, this one included, and its direct refunds.
-  int64 cumulative_refunded_amount = 11;
-  // The money and the xu of the whole order. payment splits the refund in this proportion.
-  int64 order_total_amount = 12;
-  int64 order_xu_amount = 13;
-}
-
-// OrderRefundRecorded is emitted (via the outbox, to order.events) in the same transaction that
-// records on the order a refund made by a seller or an admin directly on the payment, outside a
-// return or a cancel. The event id is stable per refund_key.
-message OrderRefundRecorded {
-  string refund_key = 1;
-  string order_id = 2;
-  string buyer_id = 3;
-  string seller_id = 4;
-  // refund_amount is the refunded order value: money plus xu.
-  int64 refund_amount = 5;
-  string currency = 6;
-  google.protobuf.Timestamp refunded_at = 7;
-  // items are the lines of the whole order, as in OrderPaidEvent; a refund names no line.
-  repeated OrderLineItemFact items = 8;
-  // paid_at is the time of the sale. Unset when the order was never recorded as paid.
-  google.protobuf.Timestamp paid_at = 9;
-  // goods_amount is what the buyer paid for the goods in money and xu, without shipping.
-  int64 goods_amount = 10;
-  // cumulative_refunded_amount is the sum of the settled returns and the direct refunds of the order, this one included.
-  int64 cumulative_refunded_amount = 11;
-  // no_sale is true when the order is cancelled or was never recorded as paid: the refund corrects no sale figure.
-  bool no_sale = 12;
-  // xu_amount is the part of refund_amount that went back as xu.
-  int64 xu_amount = 13;
-}
-
-// ReturnSettledOutside is emitted (via the outbox, to order.events) in the same transaction as
-// the seller's report that he paid the cash of a decided cash-on-delivery return. It
-// is the claim of the seller, not a refund: no money moves. The event id is stable per return.
-message ReturnSettledOutside {
-  string return_id = 1;
-  string order_id = 2;
-  string buyer_id = 3;
-  string seller_id = 4;
-  int64 refund_amount = 5;
-  google.protobuf.Timestamp settled_at = 6;
-  // The xu that Agora returns to the buyer for this return.
-  int64 xu_amount = 7;
-}
-
 // OrderCancelled is emitted (via the outbox, to order.events) in the same
 // transaction as the compare-and-set that cancels an order, so only a cancel that
 // won the claim produces it (CancelOrder and ForceFailSaga). previous_status is
@@ -1126,10 +1061,8 @@ message OrderCancelled {
   repeated OrderLineItemFact items = 9;
   // paid_at is the time of the sale. Unset when the order was never paid.
   google.protobuf.Timestamp paid_at = 10;
-  // goods_amount and refunded_amount are set only when something was refunded before the cancel: what the
-  // buyer paid for the goods in money and xu, without shipping, and what was refunded of both. The cancel then reverses only the rest of the sale.
-  int64 goods_amount = 11;
-  int64 refunded_amount = 12;
+  reserved 11, 12;
+  reserved "goods_amount", "refunded_amount";
   // Xu used on the order; not part of total_amount.
   int64 xu_amount = 13;
 }
@@ -1247,18 +1180,6 @@ message OrderCompleted {
   int64 platform_discount_amount = 11;
 }
 
-// CodPlatformShareReversed is emitted once per return (via the outbox, to order.events) in the same
-// transaction that decides the refund of a return of an order that was never paid online: by the seller
-// or staff, by the sweep after the refund deadline, or by a ruling for the buyer. payment takes the sum back from the seller, before or after the order is completed.
-message CodPlatformShareReversed {
-  string return_id = 1;
-  string order_id = 2;
-  string seller_id = 3;
-  int64 xu_amount = 4;
-  int64 platform_discount_amount = 5;
-  google.protobuf.Timestamp reversed_at = 6;
-}
-
 // OrderReturnsClosed is emitted once per order (via the outbox, to order.events) by the
 // lifecycle sweep, when the order is completed, its return window has ended and no return
 // is open. payment holds the proceeds of the order until it arrives.
@@ -1299,18 +1220,6 @@ message UndoProgressed {
   int64 money = 8;                  // the cash the seller owes or owed
   int64 xu = 9;                     // the xu that Agora returned with the decision
   google.protobuf.Timestamp changed_at = 10;
-}
-
-// ReturnRequested is emitted once per created return (via the outbox, to order.events);
-// the consumer dispatches on EventEnvelope.type.
-message ReturnRequested {
-  string return_id = 1;
-  string order_id = 2;
-  string buyer_id = 3;
-  string seller_id = 4;
-  int64 refund_amount = 5;
-  string currency = 6;
-  google.protobuf.Timestamp requested_at = 7;
 }
 
 // A listing's sold count changed. Published on `order.events` (key = listing_id) as the

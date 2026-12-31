@@ -16,13 +16,6 @@ func TestTheContractsNameThePlatformShareOfACodOrder(t *testing.T) {
 	}{
 		{"OrderCompleted", "xu_amount", 10},
 		{"OrderCompleted", "platform_discount_amount", 11},
-		{"CodPlatformShareReversed", "return_id", 1},
-		{"CodPlatformShareReversed", "order_id", 2},
-		{"CodPlatformShareReversed", "seller_id", 3},
-		{"CodPlatformShareReversed", "xu_amount", 4},
-		{"CodPlatformShareReversed", "platform_discount_amount", 5},
-		{"CodPlatformShareReversed", "reversed_at", 6},
-		{"ReturnSettledOutside", "xu_amount", 7},
 		{"OrderReturn", "cash_part", 12},
 		{"OrderReturn", "xu_part", 13},
 		{"OrderReturn", "voucher_part", 14},

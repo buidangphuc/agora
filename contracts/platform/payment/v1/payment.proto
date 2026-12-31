@@ -29,13 +29,13 @@ enum PaymentStatus {
   PAYMENT_STATUS_CANCELLED = 6;
 }
 
-// Where a refund came from. The stored refund key is prefixed by source, so an id a
-// seller chooses can never collide with a return or cancel refund.
+// Where a refund came from. The stored refund key is prefixed by source, so a chosen
+// id can never collide with a return or cancel refund.
 enum PaymentRefundSource {
   PAYMENT_REFUND_SOURCE_UNSPECIFIED = 0;
-  PAYMENT_REFUND_SOURCE_SELLER_OR_ADMIN = 1; // RefundPayment
-  PAYMENT_REFUND_SOURCE_RETURN = 2;          // ReturnRefunded (RMA)
-  PAYMENT_REFUND_SOURCE_ORDER_CANCEL = 3;    // OrderCancelled of a paid order
+  PAYMENT_REFUND_SOURCE_SELLER_OR_ADMIN = 1; // a goodwill refund decided in order
+  PAYMENT_REFUND_SOURCE_RETURN = 2;          // UndoDecided of a return
+  PAYMENT_REFUND_SOURCE_ORDER_CANCEL = 3;    // UndoDecided of a cancel
   PAYMENT_REFUND_SOURCE_LEGACY = 4;          // migrated single refund
 }
 
@@ -139,26 +139,6 @@ message PaymentSettled {
   string buyer_id = 3;
   PaymentStatus status = 4;  // PAYMENT_STATUS_PAID | PAYMENT_STATUS_FAILED
   string occurred_at = 5;    // RFC3339; also the read-model version source
-}
-
-// PaymentRefunded is emitted on Kafka topic "payment.events" (key = order_id), wrapped in
-// platform.events.v1.EventEnvelope, in the transaction that applies a refund of more than 0
-// in money or xu, whatever its source. The event id is stable per refund_key. order acts on SELLER_OR_ADMIN
-// only, because it started the refunds of returns and cancels itself. promotion returns the xu.
-message PaymentRefunded {
-  string payment_id = 1;
-  string order_id = 2;
-  string refund_key = 3; // PaymentRefund.id
-  PaymentRefundSource source = 4;
-  // requested_amount is the asked order value: money plus xu.
-  int64 requested_amount = 5;
-  // amount is the refunded money, in integer VND; 0 when only xu went back.
-  int64 amount = 6;
-  // refunded_total is the money refunded on the payment so far, this refund included.
-  int64 refunded_total = 7;
-  google.protobuf.Timestamp refunded_at = 8;
-  // xu_amount is the refunded xu.
-  int64 xu_amount = 9;
 }
 
 message PaymentTransaction {
@@ -380,10 +360,6 @@ service PaymentService {
   // ListPayoutHistory returns the payouts of the caller. Another seller's history needs the permission
   // `payout.view`, and the account number of a decided payout is then masked, as in ListPayouts.
   rpc ListPayoutHistory(ListPayoutHistoryRequest) returns (ListPayoutHistoryResponse);
-  // RefundPayment refunds a part of a payment. For the seller of the order, or a user with the permission
-  // `payment.refund`, whose refund is audited first as payment.admin_refund.
-  rpc RefundPayment(RefundPaymentRequest) returns (RefundPaymentResponse);
-
   // ListProviderRefunds returns the money that goes back through the provider, oldest first. Requires a user
   // with the permission `refund.view`. A malformed cursor is INVALID_ARGUMENT.
   rpc ListProviderRefunds(ListProviderRefundsRequest) returns (ListProviderRefundsResponse);
@@ -654,19 +630,4 @@ message ListPayoutHistoryRequest {
 
 message ListPayoutHistoryResponse {
   repeated PayoutRequest payouts = 1;
-}
-
-message RefundPaymentRequest {
-  string payment_id = 1;
-  int64 amount = 2;
-  string reason = 3;
-  // Required. Idempotency key of this refund: 1-64 chars of [A-Za-z0-9._:-]. A retry
-  // with the same id returns the same refund; a new id is a new refund.
-  string refund_id = 4;
-}
-
-message RefundPaymentResponse {
-  PaymentTransaction transaction = 1;
-  bool success = 2;
-  string message = 3;
 }

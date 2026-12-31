@@ -298,11 +298,6 @@ var orderCompletedF = []wf{
 	i64("xu_amount", 10), i64("platform_discount_amount", 11),
 }
 
-var returnRequestedF = []wf{
-	str("return_id", 1), str("order_id", 2), str("buyer_id", 3), str("seller_id", 4),
-	i64("refund_amount", 5), str("currency", 6), ts("requested_at", 7),
-}
-
 // ---- minimal schema-driven proto3 wire codec -------------------------------
 
 func isVarint(t string) bool {
@@ -570,7 +565,7 @@ func TestLifecycleContract_ReturnAndEventAdditionsAreFixed(t *testing.T) {
 		enm("previous_status", 4, orderPkg+"OrderStatus"), i64("total_amount", 5), str("currency", 6),
 		ts("cancelled_at", 7), enm("reason_code", 8, cancelReasonT),
 		{"items", 9, "TYPE_MESSAGE", orderPkg + "OrderLineItemFact"}, ts("paid_at", 10),
-		i64("goods_amount", 11), i64("refunded_amount", 12), i64("xu_amount", 13),
+		i64("xu_amount", 13),
 	}, 0)
 	paid, _ := f.message(t, "OrderPaidEvent")
 	requireFields(t, paid, []wf{
@@ -590,7 +585,6 @@ func TestLifecycleContract_NewEventMessagesHaveFixedFields(t *testing.T) {
 		{"OrderPlaced", orderPlacedF},
 		{"OrderPaymentReminder", orderReminderF},
 		{"OrderCompleted", orderCompletedF},
-		{"ReturnRequested", returnRequestedF},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -732,12 +726,6 @@ func TestLifecycleContract_ReminderAndReturnEventsRoundTrip(t *testing.T) {
 	}
 	assertEqual(t, roundTrip(t, s, rem, inR), inR)
 
-	ret, _ := f.message(t, "ReturnRequested")
-	inQ := map[string]any{
-		"return_id": "R-1", "order_id": "O-1", "buyer_id": "B-1", "seller_id": "S-1",
-		"refund_amount": 500000, "currency": "VND", "requested_at": stamp(1760500000),
-	}
-	assertEqual(t, roundTrip(t, s, ret, inQ), inQ)
 }
 
 func TestLifecycleContract_ShipReminderIsFixedAndDocumented(t *testing.T) {
@@ -918,7 +906,6 @@ func TestLifecycleContract_EventSemanticsAreDocumented(t *testing.T) {
 		{"OrderPlaced", append([]string{"every placed order"}, rule...)},
 		{"OrderPaymentReminder", append([]string{"once per order"}, rule...)},
 		{"OrderCompleted", append([]string{"once per order"}, rule...)},
-		{"ReturnRequested", append([]string{"once per created return"}, rule...)},
 	}
 	for _, c := range msgs {
 		t.Run(c.name, func(t *testing.T) {

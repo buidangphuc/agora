@@ -49,15 +49,13 @@ var monBaselineMessages = map[string]map[string]string{
 	"RequestPayoutResponse":      {"payout": "1 message:" + monPkg + "PayoutRequest"},
 	"ListPayoutHistoryRequest":   {"seller_id": "1 string"},
 	"ListPayoutHistoryResponse":  {"payouts": "1 repeated message:" + monPkg + "PayoutRequest"},
-	"RefundPaymentRequest":       {"payment_id": "1 string", "amount": "2 int64", "reason": "3 string", "refund_id": "4 string"},
-	"RefundPaymentResponse":      {"transaction": "1 message:" + monPkg + "PaymentTransaction", "success": "2 bool", "message": "3 string"},
 }
 
 var monBaselineMethods = map[string][2]string{
 	"CreatePayment": {"CreatePaymentRequest", "CreatePaymentResponse"}, "GetPayment": {"GetPaymentRequest", "GetPaymentResponse"},
 	"ProcessMockPayment": {"ProcessMockPaymentRequest", "ProcessMockPaymentResponse"}, "GetSellerWallet": {"GetSellerWalletRequest", "GetSellerWalletResponse"},
 	"RequestPayout": {"RequestPayoutRequest", "RequestPayoutResponse"}, "ListPayoutHistory": {"ListPayoutHistoryRequest", "ListPayoutHistoryResponse"},
-	"RefundPayment": {"RefundPaymentRequest", "RefundPaymentResponse"}, "GetWalletBalance": {"GetWalletBalanceRequest", "GetWalletBalanceResponse"},
+	"GetWalletBalance":  {"GetWalletBalanceRequest", "GetWalletBalanceResponse"},
 	"ListLedgerEntries": {"ListLedgerEntriesRequest", "ListLedgerEntriesResponse"},
 }
 

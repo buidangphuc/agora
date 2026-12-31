@@ -16,7 +16,6 @@ export const AUDIT_ACTIONS: ReadonlyMap<string, string> = new Map([
   ["order.goodwill_refund", "Hoàn tiền thiện chí"],
   ["order.staff_view", "Mở đơn hàng của khách"],
   ["parcel.move", "Chuyển trạng thái kiện hàng"],
-  ["payment.admin_refund", "Hoàn tiền"],
   ["payment.refund_resolve", "Xử lý hoàn tiền"],
   ["payment.resolve_payout", "Xử lý yêu cầu rút tiền"],
   ["referral.reward_resolve", "Xử lý thưởng giới thiệu"],
