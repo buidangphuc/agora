@@ -430,6 +430,12 @@ describe("OrderDetailView lifecycle", () => {
     expect(
       screen.queryByRole("button", { name: "Yêu cầu trả hàng" }),
     ).toBeNull();
+    expect(
+      within(screen.getByTestId("return-section")).queryByRole("button", {
+        name: "Yêu cầu trả hàng",
+        hidden: true,
+      }),
+    ).toBeNull();
   });
 
   it("Order lifecycle: a return is offered for shipped orders and inside the window - return action and window text inside the window", () => {
