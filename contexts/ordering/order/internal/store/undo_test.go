@@ -306,3 +306,35 @@ func TestAClaimGivesWhatADirectRefundLeft(t *testing.T) {
 		t.Fatalf("undo = %+v, asked %d", u, r.decided[0].AskedValue)
 	}
 }
+
+func TestAClaimTakesFromShippingWhatItsGoodsNoLongerHave(t *testing.T) {
+	r := newUndoRig(t)
+	o := r.order(true)
+	ret := r.approved(o, 300000)
+	r.refundDirectly(o.ID, "rpc:a", 200000)
+	u := r.decide(ret.ID)
+	if u.Value != 229000 || u.Goods != 197000 || u.Shipping != 32000 || !u.AllGoodsUndone || r.undone(o.ID) != 429000 {
+		t.Fatalf("undo = %+v", u)
+	}
+}
+
+func TestAnOrderInsertedWithoutThePaidColumnsCanBeUndone(t *testing.T) {
+	r := newUndoRig(t)
+	insert := func(id string) {
+		mustExec(t, r.pool, `INSERT INTO orders (id, buyer_id, seller_id, status, total_amount, xu_amount, shipping_fee) VALUES ($1, 'b', 's', 1, 900, 100, 30)`, id)
+	}
+	insert("cancelled")
+	insert("returned")
+	if err := r.cancel("cancelled"); err != nil {
+		t.Fatal(err)
+	}
+	ret, err := requestOnShipped(t.Context(), r.pool, r.returns, store.OrderReturn{
+		OrderID: "returned", BuyerID: "b", SellerID: "s", Reason: "broken", RefundAmount: 1000,
+	}, 0)
+	if err != nil || ret.GoodsAmount != 970 || ret.ShippingAmount != 30 {
+		t.Fatalf("return = %+v, %v", ret, err)
+	}
+	if got := r.undone("cancelled"); got != 1000 {
+		t.Fatalf("%d undone", got)
+	}
+}
