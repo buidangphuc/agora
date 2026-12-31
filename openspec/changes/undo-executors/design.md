@@ -51,6 +51,9 @@ case refunded >= value && (r.Undo == nil || r.Undo.GoodsPaid > 0 || r.Undo.AllGo
 and the rule for `GoodsPaid == 0` already gives no commission and the voucher sum of the event. `RefundEntries`, which the credit path and the reconciliation use, calls the same function, and the copy of the rule in `store/undo_agreement_test.go` follows. With
 `goods_paid > 0` nothing changes: `RefundPayment` can still refund beside `order` until `one-decider-removal`.
 
+**A goodwill refund is not a direct refund.** It has the source `SELLER_OR_ADMIN`, but `order` counted it. The sum that bounds what `order` had not seen (`sumDirectRefunds`, `RefundEntries`, the in-memory `takenBackLocked`)
+leaves out the refunds with undo sums; else a parked undo booked after a goodwill refund takes voucher and commission back for goods that are not undone.
+
 The wire of the payment does not change: `PaymentRefund.source` SELLER_OR_ADMIN, `source_id` the refund id. `reason` is the fixed word `goodwill`, as `return_refunded` and `order_cancelled` are.
 
 `PaymentRefunded` still goes out for it until `one-decider-removal`; `promotion` then returns the xu under the key that `order` uses, so the second call gives 0.

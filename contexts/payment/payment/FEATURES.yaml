@@ -7987,6 +7987,23 @@ features:
         - "contexts/payment/payment/internal/settlement/goodwill_test.go::TestAnImpossibleGoodwillRefundIsParked"
     notes: "Change undo-executors. order does not decide a goodwill refund yet; no e2e scenario."
 
+  - id: payment.goodwill-booking-a-goodwill-refund-is-not-taken-as-unseen
+    title: "Goodwill booking: A goodwill refund is not taken as unseen"
+    persona: seller
+    priority: P1
+    summary: "Goodwill booking: A goodwill refund is not taken as unseen (change undo-executors)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a return is booked after a later goodwill refund"
+      - "Then nothing is taken back for goods that are not undone"
+    tags: [undo-executors]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/undo_test.go::TestAGoodwillRefundIsNotCountedAsOneThatOrderHadNotSeen"
+    notes: "Change undo-executors. order does not decide a goodwill refund yet; no e2e scenario."
+
   - id: payment.goodwill-booking-goods-that-vouchers-paid-stay-sold
     title: "Goodwill booking: Goods that vouchers paid stay sold"
     persona: seller

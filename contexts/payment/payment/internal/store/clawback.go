@@ -66,7 +66,7 @@ func refundTargets(t PaymentTransaction, credit, commission, refunded, direct in
 
 func RefundEntries(t PaymentTransaction, credit LedgerEntry, commission int64, sofar RefundSums, r Refund) ([]LedgerEntry, RefundSums) {
 	sofar.Value += r.Value()
-	if r.Source == RefundSourceSellerOrAdmin {
+	if r.Source == RefundSourceSellerOrAdmin && r.Undo == nil {
 		sofar.Direct += r.Value()
 	}
 	commissionBack, voucherBack := refundTargets(t, credit.Amount, commission, sofar.Value, sofar.Direct, r)

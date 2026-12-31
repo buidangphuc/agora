@@ -39,7 +39,7 @@
 
 ### Requirement: Voucher and commission of an undo follow the goods
 
-For a refund booked from `UndoDecided`, `payment` SHALL store the goods value of the order, the goods and the voucher undone so far and whether all goods are undone with the refund. The commission that has gone back after it SHALL be `floor(commission x goods undone / goods paid)`, and the platform voucher share the sum named by the event. Each entry SHALL be the difference to what earlier refunds of the payment took back, and never negative. A refund that completes the value of the payment SHALL take back the rest of both, unless vouchers paid all goods of the order and its undo does not say that all goods are undone: then the buyer keeps the goods, and only the undo that closes them SHALL take back both. A refund of value 0 is the exception: unless it is the cancel of an order with a value of 0, it SHALL book no entry, and the next refund of a value closes the difference.
+For a refund booked from `UndoDecided`, `payment` SHALL store the goods value of the order, the goods and the voucher undone so far, the value undone according to `order` (`before_value + value`) and whether all goods are undone with the refund. The commission that has gone back after it SHALL be `floor(commission x goods / goods paid)`, and the platform voucher share the sum named by the event, where `goods` is the goods undone named by the event plus the refunded value of the payment that the value undone does not contain, counted at most up to the sum of the refunds that `payment` decided itself (`SELLER_OR_ADMIN` without an undo, so no goodwill refund of `order`), and `goods` is at most the goods paid. When there is such a part, the voucher share SHALL be at least `floor(share x goods / goods paid)` and at most the whole share. For an order without goods paid, the commission goes back when all goods are undone and the voucher share is the sum named by the event. Each entry SHALL be the difference to what earlier refunds of the payment took back, and never negative. A refund that completes the value of the payment SHALL take back the rest of both, unless vouchers paid all goods of the order and its undo does not say that all goods are undone: then the buyer keeps the goods, and only the undo that closes them SHALL take back both. A refund of value 0 is the exception: unless it is the cancel of an order with a value of 0, it SHALL book no entry, and the next refund of a value closes the difference.
 
 #### Scenario: Undo booking: A partial return follows the goods
 
@@ -65,6 +65,27 @@ For a refund booked from `UndoDecided`, `payment` SHALL store the goods value of
 - **WHEN** 300000 was refunded directly and an undo of 200000, decided without knowing it, arrives
 - **THEN** 129000 is refunded, the payment reads REFUNDED, the whole voucher share and commission are back, and the record is not parked
 - **VERIFIED BY**: `contexts/payment/payment/internal/settlement/undo_test.go` `TestAnUndoNeverPassesWhatThePaymentHasLeft`
+
+#### Scenario: Undo booking: An unseen direct refund that leaves a rest
+
+- **GIVEN** the worked order with a value of 429000, and a direct refund that `order` has not counted
+- **WHEN** 200000 was refunded directly and a return of 197000 is booked, or 100000 and a return of 82396, with the credit before or after
+- **THEN** the voucher share and commission taken back are the ones of an `order` that had seen the refund: 50000 and 22350 with a balance of 32000 in the first case, 11316 and 5059 for the return in the second
+- **VERIFIED BY**: `contexts/payment/payment/internal/settlement/undo_test.go` `TestAnUndoCountsADirectRefundThatTheOrderHadNotSeen`, `TestAnUnseenDirectRefundBooksWhatASeenOneBooks`
+
+#### Scenario: Undo booking: An undo booked after a later undo
+
+- **GIVEN** the worked order, a parked return of 50000 and no direct refund
+- **WHEN** a later return of 132000 is booked and then the parked one, with the credit before or after
+- **THEN** the voucher share and commission taken back stay 18891 and 8444
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/undo_test.go` `TestAnUndoBookedAfterALaterUndoTakesNothingForTheLaterOne`
+
+#### Scenario: Undo booking: The voucher of unseen shipping follows at the next refund
+
+- **GIVEN** an order with a value of 10000, no goods paid and a platform voucher of 100000, and a direct refund of 1000 that `order` has not counted
+- **WHEN** a return of 5000 that names a voucher of 10000 is booked and then the cancel of the rest
+- **THEN** 10000 of the voucher is back after the return and 100000 after the cancel
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/undo_test.go` `TestAnUnseenDirectRefundOfShippingLeavesItsVoucherToTheNextRefund`
 
 #### Scenario: Undo booking: An order that vouchers paid closes with its cancel
 
@@ -96,3 +117,10 @@ For a refund booked from `UndoDecided`, `payment` SHALL store the goods value of
 - **WHEN** a goodwill refund of the 30000 of the first is booked, and of the second one of 29999 and then its cancel, each with the credit before and after it
 - **THEN** the first has a deduction of -30000, no voucher clawback and no commission reversal, and its seller keeps 95000; the cancel of the second has -100000 and +5000, and its seller ends at 0
 - **VERIFIED BY**: `contexts/payment/payment/internal/settlement/goodwill_test.go` `TestAGoodwillRefundLeavesTheVoucherOfKeptGoods`
+
+#### Scenario: Goodwill booking: A goodwill refund is not taken as unseen
+
+- **GIVEN** the worked order, a parked return of 50000 and a goodwill refund of 132000 that `order` decided after it
+- **WHEN** the goodwill refund is booked and then the parked return, with the credit before or after
+- **THEN** the voucher share and commission taken back stay 18891 and 8444
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/undo_test.go` `TestAGoodwillRefundIsNotCountedAsOneThatOrderHadNotSeen`

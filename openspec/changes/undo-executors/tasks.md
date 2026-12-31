@@ -1,11 +1,11 @@
 ## 1. Payment
 
-- [ ] 1.1 Red: `settlement/goodwill_test.go` with the tests of the `VERIFIED BY` lines (unit with the fake; the refund of 0 and the credit after the undo also with a real store)
-- [ ] 1.2 Migration `0005_goodwill_refunds` up and down (integration, `store/schema_pg_test.go`)
-- [ ] 1.3 `BookUndo`, `impossibleUndo`, `classify`, `BookUndo` in `Applier`; `store/fake`
-- [ ] 1.4 Red: rows with `goods_paid` 0 in `store/undo_targets_test.go`; then the first rule of `refundTargets` (unit)
-- [ ] 1.5 Goodwill refunds in the generators of `settlement/undo_property_test.go` and `store/undo_agreement_test.go` with and without vouchers that paid all goods (property)
-- [ ] 1.6 Red then green: `return_refund` by `undo_id`, `reconcile/money_test.go` `TestAGoodwillRefundWithoutABookingIsFound` (integration)
+- [x] 1.1 Red: `settlement/goodwill_test.go` with the tests of the `VERIFIED BY` lines (unit with the fake; the refund of 0 and the credit after the undo also with a real store)
+- [x] 1.2 Migration `0005_goodwill_refunds` up and down (integration, `store/schema_pg_test.go`)
+- [x] 1.3 `BookUndo`, `impossibleUndo`, `classify`, `BookUndo` in `Applier`; `store/fake`
+- [x] 1.4 Red: rows with `goods_paid` 0 in `store/undo_targets_test.go`; then the first rule of `refundTargets` (unit)
+- [x] 1.5 Goodwill refunds in the generators of `settlement/undo_property_test.go` and `store/undo_agreement_test.go` with and without vouchers that paid all goods (property)
+- [x] 1.6 Red then green: `return_refund` by `undo_id`, `reconcile/money_test.go` `TestAGoodwillRefundWithoutABookingIsFound` (integration)
 
 ## 2. Promotion
 

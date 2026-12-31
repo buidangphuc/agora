@@ -180,7 +180,7 @@ mode against `remaining = value - refunded_amount - refunded_xu`:
 It writes the refund row, both refunded parts, the status and, when the payment was credited, one `REFUND_DEDUCTION` of the money and one
 `XU_CLAWBACK` of the xu, each referencing the refund key and none for a part of 0, for the credited seller. For a refund booked from
 `UndoDecided` (its sums are stored in the `undo_*` columns) the commission follows the goods undone and the voucher clawback is the sum the
-event names. A direct refund that `order` had not counted (`refunded - undo_value_undone`, at most the sum of the direct refunds) counts to
+event names. A direct refund that `order` had not counted (`refunded - undo_value_undone`, at most the sum of the direct refunds, which a goodwill refund of `order` is not one of) counts to
 the goods, and the voucher clawback is then at least the share of those goods. An order that paid no goods is the exception: the
 shipping part of its voucher follows at the next refund. For the others both follow the refunded value. A refund that completes the value of the payment takes back the rest of both, unless
 vouchers paid all goods and its undo does not say that all goods are undone: the buyer keeps them, and only the undo that closes them takes
