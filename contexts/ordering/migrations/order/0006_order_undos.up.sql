@@ -4,7 +4,8 @@ ALTER TABLE orders
     ADD COLUMN undone_goods    BIGINT NOT NULL DEFAULT 0,
     ADD COLUMN undone_shipping BIGINT NOT NULL DEFAULT 0;
 UPDATE orders SET shipping_paid = LEAST(shipping_fee, total_amount + xu_amount),
-                  goods_paid    = total_amount + xu_amount - LEAST(shipping_fee, total_amount + xu_amount);
+                  goods_paid    = total_amount + xu_amount - LEAST(shipping_fee, total_amount + xu_amount)
+WHERE goods_paid = 0 AND shipping_paid = 0;
 ALTER TABLE orders ADD CONSTRAINT orders_undone_check CHECK (
     undone_goods BETWEEN 0 AND goods_paid AND undone_shipping BETWEEN 0 AND shipping_paid);
 
@@ -19,7 +20,8 @@ ALTER TABLE order_returns
     ADD COLUMN reason_code     TEXT   NOT NULL DEFAULT '',
     ADD COLUMN goods_amount    BIGINT NOT NULL DEFAULT 0,
     ADD COLUMN shipping_amount BIGINT NOT NULL DEFAULT 0;
-UPDATE order_returns SET goods_amount = refund_amount, status = CASE WHEN status IN (4, 5) THEN 6 ELSE status END;
+UPDATE order_returns SET goods_amount = refund_amount, status = CASE WHEN status IN (4, 5) THEN 6 ELSE status END
+WHERE goods_amount = 0;
 ALTER TABLE order_returns ADD CONSTRAINT order_returns_amounts_check CHECK (
     goods_amount >= 0 AND shipping_amount >= 0 AND goods_amount + shipping_amount = refund_amount);
 
