@@ -39,10 +39,12 @@ func TestTheBooksInMemoryFollowTheRulesOfTheStore(t *testing.T) {
 	reordered := sale
 	reordered.Lines = slices.Clone(sale.Lines)
 	slices.Reverse(reordered.Lines)
+	amounts := sale
+	amounts.Lines = []books.Line{{Account: books.Seller, Amount: 940}, {Account: books.Commission, Amount: 60}, {Account: books.BuyerMoney, Amount: -1000}}
 	unbalanced := sale
 	unbalanced.ID, unbalanced.Lines = "sale:u", []books.Line{{Account: books.Seller, Amount: 1}}
 	for i, b := range []books.Batch{
-		sale, sale, reordered, other, unbalanced, books.PayoutBatch("p", "s", 0), books.PayoutBatch("q", "s", 10), books.FeeBatch("x", "r", 5),
+		sale, sale, reordered, other, amounts, unbalanced, books.PayoutBatch("p", "s", 0), books.PayoutBatch("q", "s", 10), books.FeeBatch("x", "r", 5),
 	} {
 		created, err := memory.write(b)
 		wantCreated, wantErr := stored(b)

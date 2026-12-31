@@ -101,10 +101,11 @@ func TestAUsedKeyWithOtherContentIsRefused(t *testing.T) {
 	}
 	changes := map[string]func(*books.Batch){
 		"another amount": func(b *books.Batch) {
-			b.Lines = []books.Line{{Account: books.Seller, Amount: 900}, {Account: books.BuyerMoney, Amount: -900}}
+			b.Lines = []books.Line{{Account: books.Seller, Amount: 940}, {Account: books.Commission, Amount: 60}, {Account: books.BuyerMoney, Amount: -1000}}
 		},
-		"another seller": func(b *books.Batch) { b.SellerID = "x" },
-		"another order":  func(b *books.Batch) { b.OrderID = "x" },
+		"another seller":    func(b *books.Batch) { b.SellerID = "x" },
+		"another order":     func(b *books.Batch) { b.OrderID = "x" },
+		"another reference": func(b *books.Batch) { b.ReferenceID = "x" },
 		"one entry more": func(b *books.Batch) {
 			b.Lines = append(slices.Clone(b.Lines), books.Line{Account: books.Bank, Amount: 1}, books.Line{Account: books.Fee, Amount: -1})
 		},
@@ -172,6 +173,11 @@ func TestTheDatabaseRefusesAnUnbalancedBatch(t *testing.T) {
 	refused("two entries of +100 and -99",
 		`INSERT INTO ledger_batches (batch_id, kind, seller_id, order_id, reference_id) VALUES ('x', 'sale', 's', 'o', 'o')`,
 		`INSERT INTO ledger_entries (batch_id, account, owner_id, order_id, amount) VALUES ('x', 'seller', 's', 'o', 100), ('x', 'bank', '', 'o', -99)`)
+	refused("an amount changed", `UPDATE ledger_entries SET amount = 40 WHERE batch_id = 'sale:o' AND account = 'commission'`)
+	refused("an entry moved to another batch",
+		`INSERT INTO ledger_batches (batch_id, kind, seller_id, reference_id) VALUES ('y', 'fee', 's', 'r')`,
+		`UPDATE ledger_entries SET batch_id = 'y' WHERE batch_id = 'sale:o' AND account = 'commission'`,
+		`INSERT INTO ledger_entries (batch_id, account, owner_id, amount) VALUES ('y', 'bank', '', -50)`)
 	refused("one entry deleted", `DELETE FROM ledger_entries WHERE batch_id = 'sale:o' AND account = 'commission'`)
 	if got := count(t, p, balanceSQL, "s"); got != 950 {
 		t.Errorf("balance = %d, want 950", got)
