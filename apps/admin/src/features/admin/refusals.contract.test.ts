@@ -6,19 +6,33 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { makeClients } from "@/lib/gateway/client";
 import { ErrorInfo } from "@fe-platform/contract/errors";
+import { UserStatusReason } from "@fe-platform/contract/platform/identity/v1/identity_pb";
 
 import { changePasswordAction } from "@/features/auth/changePasswordActions";
+import { createCampaignAction } from "@/features/campaigns/actions";
+import { deleteVoucherAction } from "@/features/vouchers/actions";
 
 import { resolveCodFlagAction } from "./codFlagActions";
+import { reviewKycAction } from "./kycActions";
 import { completePayoutAction } from "./payoutActions";
 import { retryRefundAction } from "./refundActions";
+import { setUserStatusAction } from "./userActions";
 
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/gateway/client", () => ({ makeClients: vi.fn() }));
 vi.mock("@/lib/gateway/session", () => ({
   getPrincipal: () => ({
     id: "a1",
     name: "root",
-    scopes: ["payout.decide", "refund.decide", "cod_flag.decide"],
+    scopes: [
+      "payout.decide",
+      "refund.decide",
+      "cod_flag.decide",
+      "kyc.decide",
+      "user.set_status",
+      "voucher.edit",
+      "campaign.edit",
+    ],
   }),
   getToken: () => "test-token",
 }));
@@ -83,25 +97,90 @@ async function passwordText(err: ConnectError) {
   return res.ok ? "" : (res.fieldErrors?.oldPassword ?? res.error);
 }
 
+async function kycText(err: ConnectError) {
+  const reviewKyc = vi.fn().mockRejectedValue(err);
+  vi.mocked(makeClients).mockReturnValue({
+    verification: { reviewKyc },
+  } as never);
+  const form = new FormData();
+  form.set("submissionId", "k1");
+  form.set("decision", "approve");
+  const res = await reviewKycAction(form);
+  return res.ok ? "" : res.error;
+}
+
+async function statusText(err: ConnectError) {
+  const setUserStatus = vi.fn().mockRejectedValue(err);
+  vi.mocked(makeClients).mockReturnValue({
+    accountAdmin: { setUserStatus },
+  } as never);
+  const form = new FormData();
+  form.set("userId", "u-1");
+  form.set("status", "banned");
+  form.set("reason", String(UserStatusReason.FRAUD));
+  const res = await setUserStatusAction(form);
+  return res.ok ? "" : res.error;
+}
+
+async function voucherText(err: ConnectError) {
+  const deleteVoucher = vi.fn().mockRejectedValue(err);
+  vi.mocked(makeClients).mockReturnValue({
+    voucher: { deleteVoucher },
+  } as never);
+  const res = await deleteVoucherAction("v1");
+  return res.ok ? "" : res.error;
+}
+
+async function campaignText(err: ConnectError) {
+  const createCampaign = vi.fn().mockRejectedValue(err);
+  vi.mocked(makeClients).mockReturnValue({
+    flashSale: { createCampaign },
+  } as never);
+  const res = await createCampaignAction(
+    {
+      listingId: "l-1",
+      variantId: "",
+      salePrice: "99000",
+      stockCap: "50",
+      perBuyerLimit: "",
+      startsAt: "2099-11-01T08:00",
+      endsAt: "2099-11-01T12:00",
+    },
+    "retry-key-0001",
+  );
+  return res.ok ? "" : res.error;
+}
+
 const shownBy: Record<string, (err: ConnectError) => Promise<string>> = {
   payment: payoutText,
   order: flagText,
   identity: passwordText,
+  "identity.platform": statusText,
+  verification: kycText,
+  "promotion.platform": voucherText,
+  "promotion.platform/LISTING_UNAVAILABLE": campaignText,
 };
 
 beforeEach(() => vi.clearAllMocks());
 
 describe("refusal reasons the services send to an admin", () => {
-  it("come from the payment service, the order service and identity", () => {
+  it("come from payment, order, identity, verification and promotion", () => {
     expect(new Set(rows.map((row) => row.domain))).toEqual(
-      new Set(["payment", "order", "identity"]),
+      new Set([
+        "payment",
+        "order",
+        "identity",
+        "identity.platform",
+        "verification",
+        "promotion.platform",
+      ]),
     );
   });
 
   it.each(rows)("$reason has its own text", async (row) => {
     const shown = row.reason.startsWith("REFUND_")
       ? refundText
-      : shownBy[row.domain];
+      : (shownBy[`${row.domain}/${row.reason}`] ?? shownBy[row.domain]);
     const text = await shown(refused(row));
     const unknown = await shown(refused({ ...row, reason: "NEW" }));
     expect(text).not.toBe("");

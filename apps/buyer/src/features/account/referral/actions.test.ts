@@ -108,17 +108,20 @@ describe("redeemReferralAction refusal and success", () => {
   const FALLBACK =
     "Không thể nhập mã: tài khoản đã quá 7 ngày, đã có đơn hoàn thành, đã nhập mã hoặc mã là của chính bạn.";
 
-  it("S23 surfaces the server's Vietnamese message on FAILED_PRECONDITION", async () => {
+  it("S23 never shows the server's text on FAILED_PRECONDITION", async () => {
     vi.mocked(redeemReferral).mockRejectedValue(
-      new ConnectError("Tài khoản đã quá 7 ngày.", Code.FailedPrecondition),
+      new ConnectError(
+        "cannot redeem your own referral code",
+        Code.FailedPrecondition,
+      ),
     );
     await expect(redeemReferralAction("ABC123")).resolves.toEqual({
       ok: false,
-      error: "Tài khoản đã quá 7 ngày.",
+      error: FALLBACK,
     });
   });
 
-  it("S23 uses the fallback message when FAILED_PRECONDITION carries no message", async () => {
+  it("S23 uses the fallback message when FAILED_PRECONDITION carries no reason", async () => {
     vi.mocked(redeemReferral).mockRejectedValue(
       new ConnectError("", Code.FailedPrecondition),
     );

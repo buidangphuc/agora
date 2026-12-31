@@ -1,3 +1,4 @@
+import { UserStatusReason } from "@fe-platform/contract/platform/identity/v1/identity_pb";
 import { revalidatePath } from "next/cache";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -29,14 +30,14 @@ const USER_VIEW = {
   loginHint: "",
   roles: ["buyer"],
   status: "active" as const,
-  statusReason: "",
+  statusReason: UserStatusReason.UNSPECIFIED,
   statusUntil: "",
 };
 
 /** Form fields mirror the row action form: userId, status, reason, note, until. */
 function form(fields: Record<string, string>): FormData {
   const fd = new FormData();
-  const base = { userId: "u-1", status: "banned", reason: "abuse", note: "" };
+  const base = { userId: "u-1", status: "banned", reason: String(UserStatusReason.ABUSE), note: "" };
   for (const [k, v] of Object.entries({ ...base, ...fields })) fd.set(k, v);
   return fd;
 }
@@ -69,7 +70,7 @@ describe("setUserStatusAction", () => {
     const res = await setUserStatusAction(
       form({
         status: "suspended",
-        reason: "fraud",
+        reason: String(UserStatusReason.FRAUD),
         note: "bán hàng giả",
         until: "2026-10-20T17:00",
       }),
@@ -79,7 +80,7 @@ describe("setUserStatusAction", () => {
     const arg = vi.mocked(setUserStatus).mock.calls[0][0];
     expect(arg.userId).toBe("u-1");
     expect(arg.status).toBe("suspended");
-    expect(arg.reasonCode).toBe("fraud");
+    expect(arg.reason).toBe(UserStatusReason.FRAUD);
     expect(arg.note).toBe("bán hàng giả");
     expect(arg.until?.toISOString()).toBe("2026-10-20T10:00:00.000Z");
     expect(revalidatePath).toHaveBeenCalledTimes(1);
@@ -92,7 +93,7 @@ describe("setUserStatusAction", () => {
     async (status) => {
       okResult();
       const res = await setUserStatusAction(
-        form({ status, reason: "abuse", until: "2026-10-20T17:00" }),
+        form({ status, reason: String(UserStatusReason.ABUSE), until: "2026-10-20T17:00" }),
       );
       expect(res.ok).toBe(true);
       expect(setUserStatus).toHaveBeenCalledTimes(1);
@@ -114,7 +115,7 @@ describe("setUserStatusAction", () => {
   it("reinstating reports zero sessions", async () => {
     okResult(0);
     const res = await setUserStatusAction(
-      form({ status: "active", reason: "other", until: "2026-10-20T17:00" }),
+      form({ status: "active", reason: String(UserStatusReason.OTHER), until: "2026-10-20T17:00" }),
     );
     expect(res.ok).toBe(true);
     expect(JSON.stringify(res)).toContain(SUCCESS(0));
@@ -142,7 +143,7 @@ describe("setUserStatusAction", () => {
   it("reports an unrecorded change when the server is unavailable", async () => {
     vi.mocked(setUserStatus).mockResolvedValue({ status: "unavailable" });
     const res = await setUserStatusAction(
-      form({ status: "suspended", reason: "fraud", until: "2026-10-17T11:00" }),
+      form({ status: "suspended", reason: String(UserStatusReason.FRAUD), until: "2026-10-17T11:00" }),
     );
     expect(res).toEqual({
       ok: false,
@@ -160,6 +161,20 @@ describe("setUserStatusAction", () => {
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 
+  it.each([
+    String(UserStatusReason.EMPLOYMENT_ENDED),
+    String(UserStatusReason.EMPLOYMENT_RESTORED),
+    "99",
+    "fraud",
+  ])("refuses a reason that the form does not offer (%j)", async (reason) => {
+    const res = await setUserStatusAction(form({ reason }));
+    expect(res).toEqual({
+      ok: false,
+      error: "Dữ liệu không hợp lệ; trạng thái không thay đổi.",
+    });
+    expect(setUserStatus).not.toHaveBeenCalled();
+  });
+
   // Scenario: Users UI: Suspension without a future end time is refused locally
   it.each([
     ["no end time", ""],
@@ -167,7 +182,7 @@ describe("setUserStatusAction", () => {
     ["one minute in the past", "2026-10-17T09:59"],
   ])("refuses missing or past until (%s)", async (_n, until) => {
     const res = await setUserStatusAction(
-      form({ status: "suspended", reason: "fraud", until }),
+      form({ status: "suspended", reason: String(UserStatusReason.FRAUD), until }),
     );
     expect(res).toEqual({
       ok: false,

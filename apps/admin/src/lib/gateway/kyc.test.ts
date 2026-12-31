@@ -1,6 +1,7 @@
 import { Timestamp } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import {
+  KycDecision,
   KycDocumentType,
   KycRejectReason,
 } from "@fe-platform/contract/platform/verification/v1/verification_pb";
@@ -272,7 +273,7 @@ describe("reviewKyc gateway wrapper", () => {
     const [req, opts] = v.reviewKyc.mock.calls[0];
     expect(req).toMatchObject({
       id: "k1",
-      decision: "reject",
+      reviewDecision: KycDecision.REJECT,
       rejectReason: KycRejectReason.DOCUMENT_UNREADABLE,
     });
     expect(opts).toMatchObject({ timeoutMs: 5000 });
@@ -284,7 +285,7 @@ describe("reviewKyc gateway wrapper", () => {
     await reviewKyc("k1", "approve", KycRejectReason.UNSPECIFIED);
     expect(v.reviewKyc.mock.calls[0][0]).toMatchObject({
       id: "k1",
-      decision: "approve",
+      reviewDecision: KycDecision.APPROVE,
       rejectReason: KycRejectReason.UNSPECIFIED,
     });
   });

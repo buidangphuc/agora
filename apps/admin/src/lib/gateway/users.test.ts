@@ -2,7 +2,10 @@ import { Timestamp } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { UserStatus as Pb } from "@fe-platform/contract/platform/identity/v1/identity_pb";
+import {
+  UserStatus as Pb,
+  UserStatusReason,
+} from "@fe-platform/contract/platform/identity/v1/identity_pb";
 
 import { makeClients } from "./client.js";
 import { listUsers, setUserStatus } from "./users.js";
@@ -20,7 +23,7 @@ vi.mock("./session.js", () => ({
 //   AdminUserView = { id, displayName, loginHint: string; roles: string[];
 //     status: "active"|"restricted"|"suspended"|"banned";
 //     statusReason: string; statusUntil: string /* ISO-8601 UTC, "" if none */ }
-//   setUserStatus({ userId, status, reasonCode, note, until? }) =>
+//   setUserStatus({ userId, status, reason, note, until? }) =>
 //     { status: "ok"; user: AdminUserView; sessionsRevoked: number }
 //   | { status: "unauthenticated" | "forbidden" | "invalid"
 //       | "failed_precondition" | "not_found" | "unavailable" }
@@ -52,7 +55,7 @@ const okSet = () =>
 const input = {
   userId: "u1",
   status: "banned" as const,
-  reasonCode: "fraud",
+  reason: UserStatusReason.FRAUD,
   note: "n",
 };
 
@@ -121,7 +124,7 @@ describe("listUsers gateway wrapper", () => {
             loginHint: "••••••678",
             roles: ["seller", "buyer"],
             status: Pb.SUSPENDED,
-            statusReason: "fraud",
+            statusChangeReason: UserStatusReason.FRAUD,
             statusUntil: Timestamp.fromDate(new Date("2026-10-20T10:00:00Z")),
           },
           {
@@ -146,7 +149,7 @@ describe("listUsers gateway wrapper", () => {
           loginHint: "••••••678",
           roles: ["seller", "buyer"],
           status: "suspended",
-          statusReason: "fraud",
+          statusReason: UserStatusReason.FRAUD,
           statusUntil: "2026-10-20T10:00:00.000Z",
         },
         {
@@ -155,7 +158,7 @@ describe("listUsers gateway wrapper", () => {
           loginHint: "••••••678",
           roles: [],
           status: "active",
-          statusReason: "",
+          statusReason: UserStatusReason.UNSPECIFIED,
           statusUntil: "",
         },
       ],
@@ -192,7 +195,7 @@ describe("setUserStatus gateway wrapper", () => {
     expect(req).toMatchObject({
       userId: "u1",
       status: Pb.BANNED,
-      reasonCode: "fraud",
+      reason: UserStatusReason.FRAUD,
       note: "n",
     });
     expect(opts).toMatchObject({ timeoutMs: 10000 });

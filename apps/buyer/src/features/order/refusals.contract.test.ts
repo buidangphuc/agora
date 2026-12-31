@@ -66,9 +66,16 @@ const handledByCode: Record<string, (err: ConnectError) => Promise<string>> = {
 beforeEach(() => vi.clearAllMocks());
 
 describe("refusal reasons the services send to a buyer", () => {
-  it("come from order, payment and engagement, and from identity in its own test", () => {
+  it("come from order, payment and engagement, and the other domains in their own tests", () => {
     expect(new Set(shown.map((row) => row.domain))).toEqual(
-      new Set(["engagement", "order", "payment", "identity"]),
+      new Set([
+        "engagement",
+        "order",
+        "payment",
+        "identity",
+        "referral",
+        "promotion.platform",
+      ]),
     );
   });
 

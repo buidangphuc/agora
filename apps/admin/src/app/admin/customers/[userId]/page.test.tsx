@@ -1,3 +1,4 @@
+import { UserStatusReason } from "@fe-platform/contract/platform/identity/v1/identity_pb";
 import { cleanup, render, screen } from "@testing-library/react";
 import { redirect } from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -29,7 +30,7 @@ const account = (id: string, displayName: string) => ({
   loginHint: "a***@example.com",
   roles: ["buyer"],
   status: "active" as const,
-  statusReason: "",
+  statusReason: UserStatusReason.UNSPECIFIED,
   statusUntil: "",
 });
 
@@ -128,7 +129,7 @@ describe("/admin/customers/[userId]", () => {
   it("names the reason of the account status", async () => {
     vi.mocked(listUsers).mockResolvedValue({
       status: "ok",
-      users: [{ ...account("u-1", "Người Mua"), statusReason: "scam" }],
+      users: [{ ...account("u-1", "Người Mua"), statusReason: UserStatusReason.SCAM }],
       nextCursor: "",
     });
     await open();

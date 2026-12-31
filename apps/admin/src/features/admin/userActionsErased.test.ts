@@ -1,3 +1,4 @@
+import { UserStatusReason } from "@fe-platform/contract/platform/identity/v1/identity_pb";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { expect, it, vi } from "vitest";
 
@@ -35,6 +36,6 @@ it.each([
   const form = new FormData();
   form.set("userId", "u-1");
   form.set("status", "banned");
-  form.set("reason", "fraud");
+  form.set("reason", String(UserStatusReason.FRAUD));
   expect(await setUserStatusAction(form)).toEqual({ ok: false, error: text });
 });
