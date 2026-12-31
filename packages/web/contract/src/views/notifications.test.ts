@@ -29,6 +29,17 @@ const CASES: [string, ViewNoticeParams][] = [
     { senderName: "Shop An", messageExcerpt: "Còn hàng không?" },
   ],
   ["REFERRAL_REWARD_RELEASED_REFERRER", { xu: "10000" }],
+  ["ORDER_SHIPPED_BUYER", { trackingCode: "CC1" }],
+  ["PARCEL_OUT_FOR_DELIVERY_BUYER", { trackingCode: "CC1" }],
+  ["PARCEL_DELIVERED_BUYER", { trackingCode: "CC1" }],
+  [
+    "PARCEL_DELIVERY_FAILED_BUYER",
+    { trackingCode: "CC1", parcelReason: "NO_ANSWER" },
+  ],
+  ["PARCEL_RETURNING_BUYER", { trackingCode: "CC1" }],
+  ["PARCEL_RETURNING_SELLER", { trackingCode: "CC1" }],
+  ["ORDER_ENDED_BY_DELIVERY_BUYER", { cancelReason: "PARCEL_LOST" }],
+  ["ORDER_ENDED_BY_DELIVERY_SELLER", { cancelReason: "PARCEL_LOST" }],
 ];
 
 const notice = (code: string, params?: ViewNoticeParams) => ({
@@ -85,6 +96,56 @@ describe("noticeText", () => {
         notice("LISTING_LOW_STOCK_SELLER", { listingTitle: "Áo", stock: 0 }),
       ).body,
     ).toBe('Sản phẩm "Áo" chỉ còn 0 trong kho.');
+  });
+
+  it("names the shipping brand and the reason of a failed delivery", () => {
+    expect(
+      noticeText(notice("ORDER_SHIPPED_BUYER", { trackingCode: "CC1" })).body,
+    ).toBe(
+      "Đơn hàng của bạn đã được giao cho Chuồn Chuồn. Mã vận đơn: CC1.",
+    );
+    const failed = (parcelReason: string) =>
+      noticeText(
+        notice("PARCEL_DELIVERY_FAILED_BUYER", {
+          trackingCode: "CC1",
+          parcelReason,
+        }),
+      ).body;
+    expect(failed("NO_ANSWER")).toBe(
+      "Kiện CC1 chưa giao được: Không liên lạc được.",
+    );
+    expect(failed("UNKNOWN")).toBe("Kiện CC1 chưa giao được: Không xác định.");
+  });
+
+  it.each([
+    [
+      { amount: "50000", xu: "2000" },
+      " Bạn được hoàn ₫50.000 và 2.000 xu.",
+    ],
+    [{ amount: "50000", xu: "0" }, " Bạn được hoàn ₫50.000."],
+    [{ xu: "2000" }, " Bạn được hoàn 2.000 xu."],
+    [{ amount: "0" }, ""],
+    [{}, ""],
+  ])("adds the money that goes back for %o", (money, sentence) => {
+    expect(
+      noticeText(
+        notice("ORDER_ENDED_BY_DELIVERY_BUYER", {
+          cancelReason: "PARCEL_RETURNED",
+          ...money,
+        }),
+      ).body,
+    ).toBe(`Không giao được kiện hàng nên đơn đã bị hủy.${sentence}`);
+  });
+
+  it("tells the seller what happens to the stock and no money", () => {
+    expect(
+      noticeText(
+        notice("ORDER_ENDED_BY_DELIVERY_SELLER", {
+          cancelReason: "PARCEL_LOST",
+          amount: "50000",
+        }),
+      ).body,
+    ).toBe("Kiện hàng bị thất lạc. Tồn kho không được cộng lại.");
   });
 
   it("keeps the stored texts of a notice without a code", () => {

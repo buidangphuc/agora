@@ -19,6 +19,8 @@ func TestTextsLeaveTheServicesAsFields(t *testing.T) {
 	}{
 		{"platform.notification.v1.NotificationParams", "message_excerpt", 14, protoreflect.StringKind, "", true, false},
 		{"platform.notification.v1.NotificationParams", "sender_erased", 15, protoreflect.BoolKind, "", true, false},
+		{"platform.notification.v1.NotificationParams", "parcel_reason", 16, protoreflect.EnumKind, "platform.logistics.v1.ParcelReason", true, false},
+		{"platform.notification.v1.NotificationParams", "cancel_reason", 17, protoreflect.EnumKind, "platform.order.v1.CancelReason", true, false},
 		{"platform.chat.v1.ListQuickRepliesResponse", "replies", 2, protoreflect.EnumKind, "platform.chat.v1.QuickReply", false, true},
 		{"platform.chat.v1.ChatMessage", "erased", 12, protoreflect.BoolKind, "", false, false},
 		{"platform.chat.v1.ChatThread", "last_message_erased", 13, protoreflect.BoolKind, "", false, false},

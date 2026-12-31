@@ -101,3 +101,21 @@ func TestOrderCarriesWhatTheParcelNeeds(t *testing.T) {
 		t.Error("Order has no delivered_at")
 	}
 }
+
+func TestParcelNoticesHaveFixedNumbers(t *testing.T) {
+	d, err := protoregistry.GlobalFiles.FindDescriptorByName("platform.notification.v1.NotificationCode")
+	if err != nil {
+		t.Fatal(err)
+	}
+	values := d.(protoreflect.EnumDescriptor).Values()
+	for number, want := range map[protoreflect.EnumNumber]string{
+		22: "PARCEL_OUT_FOR_DELIVERY_BUYER", 23: "PARCEL_DELIVERED_BUYER", 24: "PARCEL_DELIVERY_FAILED_BUYER",
+		25: "PARCEL_RETURNING_BUYER", 26: "PARCEL_RETURNING_SELLER",
+		27: "ORDER_ENDED_BY_DELIVERY_BUYER", 28: "ORDER_ENDED_BY_DELIVERY_SELLER",
+	} {
+		v := values.ByNumber(number)
+		if v == nil || string(v.Name()) != "NOTIFICATION_CODE_"+want {
+			t.Errorf("code %d is %v, want NOTIFICATION_CODE_%s", number, v, want)
+		}
+	}
+}

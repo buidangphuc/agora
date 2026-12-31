@@ -67,6 +67,7 @@ const screens: Record<string, Screen> = {
       APPROVED: "Đã duyệt",
       REJECTED: "Đã từ chối",
       REFUND_DECIDED: "Đã chấp nhận hoàn tiền",
+      CLOSED: "Đã đóng",
     },
   },
   payment: {

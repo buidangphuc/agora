@@ -212,6 +212,7 @@ describe("return view", () => {
         ReturnStatus.APPROVED,
         ReturnStatus.REJECTED,
         ReturnStatus.REFUND_DECIDED,
+        ReturnStatus.CLOSED,
         ReturnStatus.UNSPECIFIED,
       ].map(getReturnStatusText),
     ).toEqual([
@@ -219,6 +220,7 @@ describe("return view", () => {
       "Đã duyệt",
       "Đã từ chối",
       "Đã chấp nhận hoàn tiền",
+      "Đã đóng",
       "Chưa xác định",
     ]);
   });
