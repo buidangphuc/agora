@@ -36,7 +36,7 @@ An order counts as paid online when it has a `paid_at`, whatever its payment met
 3. If the order is cancelled and no event is left, refund the payment as an admin.
 
 ### `return_refund`: a refunded return has no refund
-`subject_id` is `<order>/<return>`. Likely cause: the `ReturnRefunded` event is stuck in the outbox of `order` or in the dead-letter topic of `payment.settlement`. Same steps as above.
+`subject_id` is `<order>/<return>`. Likely cause: `order` has a decided return paid online (an `order_undos` row with channel `provider`) and the `ReturnRefunded` event is stuck in the outbox of `order` or in the dead-letter topic of `payment.settlement`. Same steps as above.
 
 ### `settlement_entry`: the seller was credited wrongly or not at all
 `subject_id` is the payment. No credit: the `OrderPaidEvent` is stuck, same steps as above. A wrong amount, seller or commission is a bug: keep the item, open a bug, and correct the balance with finance.

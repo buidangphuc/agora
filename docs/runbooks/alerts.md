@@ -15,7 +15,7 @@ Pipeline: Prometheus rules (`infra/gitops/platform/monitoring/alerts.yaml`) -> A
 | `OutboxRowsParked` | a service has had a parked outbox row for 5m | `marketplace_outbox_rows{state="parked"}` | warning |
 | `ReconciliationOpenItems` | a nightly comparison has an open difference for 5m, see `docs/runbooks/reconciliation.md` | `marketplace_reconciliation_open_items` | warning |
 | `ReconciliationNotRunning` | no nightly comparison succeeded for 26 h, see the same page | `marketplace_reconciliation_last_success_seconds` | warning |
-| `XuReturnOwed` | cancelled orders or valued returns have waited for more than an hour to give their xu back, for 5m | `marketplace_order_xu_owed` | warning |
+| `XuReturnOwed` | cancelled orders or decided cash returns have waited for more than an hour to give their xu back, for 5m | `marketplace_order_xu_owed` | warning |
 
 The gateway RED series only exist while the gateway exports OTLP to `otel-collector` (`OTEL_ENABLED=true`, which no environment sets today).
 
