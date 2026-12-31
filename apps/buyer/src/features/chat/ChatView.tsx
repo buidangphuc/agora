@@ -10,6 +10,7 @@ import { Image } from "@fe-platform/ui/adapters/Image";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { isListingCardMessage } from "./domain/messages";
 import { shopHref, shopLabel } from "./domain/shop";
+import { ERASED_MESSAGE, quickReplyText } from "./domain/texts";
 
 function ThreadPicture({
   thread,
@@ -49,6 +50,7 @@ export function ChatView({
   searching,
   copilotReplies,
   copilotLoading,
+  copilotDisabled,
   quickReplies,
   messagesContainerRef,
   onSearchFilterChange,
@@ -78,6 +80,7 @@ export function ChatView({
   searching: boolean;
   copilotReplies: string[];
   copilotLoading: boolean;
+  copilotDisabled?: boolean;
   quickReplies: string[];
   messagesContainerRef: RefObject<HTMLDivElement | null>;
   onSearchFilterChange: (value: string) => void;
@@ -168,7 +171,7 @@ export function ChatView({
                       )}
                     </div>
                     <p className="truncate text-xs text-text-secondary">
-                      {m.content}
+                      {m.erased ? ERASED_MESSAGE : m.content}
                     </p>
                   </div>
                 </button>
@@ -226,7 +229,9 @@ export function ChatView({
                       </p>
                     )}
                     <p className="truncate text-xs text-text-secondary">
-                      {t.lastMessageText || "Bắt đầu cuộc trò chuyện..."}
+                      {t.lastMessageErased
+                        ? ERASED_MESSAGE
+                        : t.lastMessageText || "Bắt đầu cuộc trò chuyện..."}
                     </p>
                   </div>
                   {unreadCount > 0 && (
@@ -352,7 +357,7 @@ export function ChatView({
               ) : (
                 messages.map((m) => {
                   const isMe = m.senderId === currentUserId;
-                  const isListingCard = isListingCardMessage(m);
+                  const isListingCard = !m.erased && isListingCardMessage(m);
                   return (
                     <div
                       key={m.id}
@@ -390,7 +395,7 @@ export function ChatView({
                           }`}
                         >
                           <p className="whitespace-pre-wrap font-normal">
-                            {m.content}
+                            {m.erased ? ERASED_MESSAGE : m.content}
                           </p>
                         </div>
                       )}
@@ -409,7 +414,7 @@ export function ChatView({
                 <button
                   type="button"
                   onClick={onLoadCopilot}
-                  disabled={copilotLoading}
+                  disabled={copilotLoading || copilotDisabled}
                   className="text-primary-900 font-bold shrink-0 flex items-center gap-1 hover:text-primary-700 disabled:opacity-50 cursor-pointer"
                   title="Gợi ý trả lời bằng AI"
                 >
@@ -441,10 +446,10 @@ export function ChatView({
                   <button
                     key={qr}
                     type="button"
-                    onClick={() => onQuickReply(qr)}
+                    onClick={() => onQuickReply(quickReplyText(qr))}
                     className="px-3 py-1 bg-surface-card hover:bg-primary-50 text-text-secondary border border-border-subtle rounded-full shrink-0 font-medium transition hover:border-action-primary cursor-pointer"
                   >
-                    {qr}
+                    {quickReplyText(qr)}
                   </button>
                 ))}
               </div>

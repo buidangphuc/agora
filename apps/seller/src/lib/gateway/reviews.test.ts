@@ -83,3 +83,24 @@ describe("replyToReview", () => {
     });
   });
 });
+
+describe("erased review author", () => {
+  it("is named as deleted", async () => {
+    stub({
+      listReviews: vi.fn().mockResolvedValue({
+        reviews: [
+          {
+            id: "r1",
+            userName: "",
+            authorErased: true,
+            rating: 5,
+            comment: "",
+          },
+        ],
+        page: { total: 1n },
+      }),
+    });
+    const res = await listListingReviews("l-1", 1);
+    expect(res?.reviews[0]?.author).toBe("Người dùng đã xóa");
+  });
+});

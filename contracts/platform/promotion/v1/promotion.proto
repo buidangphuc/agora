@@ -250,8 +250,11 @@ message Plan {
   PlanTier name = 2;
   // Price in integer VND (no minor units) per term.
   int64 price = 3;
-  repeated string features = 4; // human-readable feature bullets
+  reserved 4;
+  reserved "features";
   int32 term_days = 5;
+  // The app writes the bullets of the plan from it.
+  PlanLimits limits = 6;
 }
 
 message SellerSubscription {

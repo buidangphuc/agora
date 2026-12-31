@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { QuickReply } from "@fe-platform/contract/platform/chat/v1/chat_pb";
 import { getImageUrl } from "../media.js";
 import {
   getOlderMessages,
   getOrCreateThread,
   getThreadMessages,
+  listQuickReplies,
   listThreads,
   markThreadRead,
   searchMessages,
@@ -175,5 +177,46 @@ describe("chat gateway wrapper", () => {
   it("markThreadRead swallows errors (best-effort receipt)", async () => {
     stubChat({ markThreadRead: vi.fn().mockRejectedValue(new Error("x")) });
     await expect(markThreadRead("t1")).resolves.toBeUndefined();
+  });
+});
+
+describe("chat gateway codes and erasure", () => {
+  it("returns the names of the quick replies and leaves out an unknown one", async () => {
+    stubChat({
+      listQuickReplies: vi.fn().mockResolvedValue({
+        replies: [QuickReply.IN_STOCK, 99, QuickReply.LEAVE_PHONE],
+      }),
+    });
+    expect(await listQuickReplies("s1")).toEqual(["IN_STOCK", "LEAVE_PHONE"]);
+  });
+
+  it("maps the erased flags of a thread and a message", async () => {
+    stubChat({
+      listThreads: vi.fn().mockResolvedValue({
+        threads: [
+          { ...protoThread, lastMessageText: "", lastMessageErased: true },
+        ],
+      }),
+      getThreadMessages: vi.fn().mockResolvedValue({
+        messages: [
+          {
+            id: "m1",
+            threadId: "t1",
+            senderId: "b1",
+            senderName: "",
+            content: "",
+            messageType: 1,
+            listingId: "",
+            payload: "",
+            erased: true,
+          },
+        ],
+      }),
+    });
+    expect((await listThreads())[0]).toMatchObject({ lastMessageErased: true });
+    expect((await getThreadMessages("t1")).messages[0]).toMatchObject({
+      erased: true,
+      senderName: "Người dùng đã xóa",
+    });
   });
 });

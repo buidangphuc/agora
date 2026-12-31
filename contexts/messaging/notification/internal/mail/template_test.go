@@ -98,3 +98,41 @@ func TestRenderRefusesAPurposeWithoutATemplate(t *testing.T) {
 		t.Fatalf("err = %v, want ErrNoTemplate", err)
 	}
 }
+
+func TestTheMailTextsAreKeptByteForByte(t *testing.T) {
+	verify := "Xin chào,\n\nĐịa chỉ email này vừa được dùng cho một tài khoản Agora. Để xác nhận, hãy mở liên kết sau rồi bấm \"Xác nhận email\":\n\nhttps://shop.example/verify-email#token=" + testToken +
+		"\n\nLiên kết chỉ dùng được một lần và hết hạn lúc 01:05 25/12/2026 (giờ Việt Nam). Nếu bạn nhận được nhiều thư, chỉ liên kết trong thư mới nhất còn hiệu lực.\n\nNếu bạn không yêu cầu điều này, hãy bỏ qua thư này.\n"
+	reset := "Xin chào,\n\nCó người vừa yêu cầu đặt lại mật khẩu cho tài khoản Agora dùng địa chỉ email này. Để đặt mật khẩu mới, hãy mở liên kết sau:\n\nhttps://shop.example/reset-password#token=" + testToken +
+		"\n\nLiên kết chỉ dùng được một lần và hết hạn lúc 01:05 25/12/2026 (giờ Việt Nam). Nếu bạn nhận được nhiều thư, hãy dùng liên kết trong thư mới nhất. Khi mật khẩu được đổi, tài khoản sẽ bị đăng xuất khỏi mọi thiết bị.\n\nNếu bạn không yêu cầu điều này, hãy bỏ qua thư này. Mật khẩu hiện tại vẫn giữ nguyên.\n"
+	for purpose, want := range map[identityv1.AccountMailPurpose]string{
+		identityv1.AccountMailPurpose_ACCOUNT_MAIL_PURPOSE_VERIFY_EMAIL:   verify,
+		identityv1.AccountMailPurpose_ACCOUNT_MAIL_PURPOSE_RESET_PASSWORD: reset,
+	} {
+		in := issued()
+		in.Purpose = purpose
+		m, err := mail.Render(in, "https://shop.example")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if m.Body != want {
+			t.Errorf("%s body = %q", purpose, m.Body)
+		}
+	}
+}
+
+func TestEveryLanguageHasATemplateForEveryPurpose(t *testing.T) {
+	if got := mail.Languages(); len(got) != 1 || got[0] != "vi" || mail.DefaultLanguage != "vi" {
+		t.Fatalf("languages = %q, default = %q, want vi only", got, mail.DefaultLanguage)
+	}
+	for _, language := range mail.Languages() {
+		for number, name := range identityv1.AccountMailPurpose_name {
+			purpose := identityv1.AccountMailPurpose(number)
+			if purpose == identityv1.AccountMailPurpose_ACCOUNT_MAIL_PURPOSE_UNSPECIFIED {
+				continue
+			}
+			if !mail.HasTemplate(language, purpose) {
+				t.Errorf("no %s template for %s", language, name)
+			}
+		}
+	}
+}

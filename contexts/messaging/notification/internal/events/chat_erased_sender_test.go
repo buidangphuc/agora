@@ -3,13 +3,23 @@ package events_test
 import (
 	"context"
 	"fmt"
-	"strings"
 	"sync"
 	"testing"
 
+	"google.golang.org/protobuf/proto"
+
 	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/events"
 	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/store"
+	notificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/notification/v1"
 )
+
+func requireErasedSender(t *testing.T, n *notificationv1.Notification) {
+	t.Helper()
+	want := &notificationv1.NotificationParams{SenderErased: proto.Bool(true)}
+	if n.GetCode() != chatCode || !proto.Equal(n.GetParams(), want) || n.GetTitle() != "" || n.GetBody() != "" {
+		t.Fatalf("notice = %v, want code %v with only sender_erased", n, chatCode)
+	}
+}
 
 func TestAMessageAfterTheErasureOfItsSenderIsNeutral(t *testing.T) {
 	pool := newDB(t)
@@ -21,9 +31,7 @@ func TestAMessageAfterTheErasureOfItsSenderIsNeutral(t *testing.T) {
 	mustDeliver(t, h, chatEnvelope(t, "evt-late", sellerReply()))
 
 	n := one(t, pool, "buyer-1")
-	if n.GetTitle() != "Tin nhắn mới" || n.GetBody() != "Nội dung đã bị xoá" {
-		t.Errorf("notice = %q / %q, want the neutral texts", n.GetTitle(), n.GetBody())
-	}
+	requireErasedSender(t, n)
 	var withActor int
 	if err := pool.QueryRow(context.Background(), `SELECT count(*) FROM notifications WHERE actor_id IS NOT NULL`).Scan(&withActor); err != nil {
 		t.Fatal(err)
@@ -71,9 +79,7 @@ func TestMessagesDuringTheErasureOfTheirSenderAreNeutral(t *testing.T) {
 		t.Fatalf("notices = %d, want %d", len(got), len(raws))
 	}
 	for _, n := range got {
-		if strings.Contains(n.GetTitle(), "An Nhiên") || n.GetBody() != "Nội dung đã bị xoá" {
-			t.Fatalf("notice keeps the sender: %q / %q", n.GetTitle(), n.GetBody())
-		}
+		requireErasedSender(t, n)
 	}
 }
 
@@ -87,7 +93,5 @@ func TestAMessageBeforeTheErasureOfItsSenderBecomesNeutral(t *testing.T) {
 	}
 
 	n := one(t, pool, "buyer-1")
-	if n.GetTitle() != "Tin nhắn mới" || n.GetBody() != "Nội dung đã bị xoá" {
-		t.Errorf("notice = %q / %q, want the neutral texts", n.GetTitle(), n.GetBody())
-	}
+	requireErasedSender(t, n)
 }

@@ -5,6 +5,7 @@ import type {
   HiddenReview,
   Review,
 } from "@fe-platform/contract/platform/engagement/v1/engagement_pb";
+import { labelOf } from "@fe-platform/contract/views/labels";
 import {
   type ReportErrorStatus,
   reportErrorStatus,
@@ -38,7 +39,9 @@ function isWebAddress(url: string): boolean {
 function mapReview(r: Review): ReviewRow {
   return {
     id: r.id,
-    author: r.userName || "Người mua",
+    author: r.authorErased
+      ? labelOf("erasedText", "PERSON")
+      : r.userName || "Người mua",
     rating: r.rating,
     comment: r.comment,
     photos: r.mediaUrls.filter(isWebAddress),

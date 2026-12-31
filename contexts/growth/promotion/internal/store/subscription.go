@@ -58,9 +58,8 @@ type PlanLimits struct {
 type Plan struct {
 	ID       string
 	Tier     int32
-	Price    int64    // minor units per billing period
-	TermDays int32    // billing term length in days
-	Features []string // human-readable bullets (Vietnamese copy)
+	Price    int64 // minor units per billing period
+	TermDays int32 // billing term length in days
 	Limits   PlanLimits
 }
 
@@ -93,10 +92,6 @@ func DefaultPlans() []Plan {
 			Tier:     PlanTierFree,
 			Price:    0,
 			TermDays: 30,
-			Features: []string{
-				"Đăng tối đa 10 tin",
-				"Thống kê cơ bản",
-			},
 			Limits: PlanLimits{
 				MaxListings:      PlanAllowance{Count: 10},
 				FeaturedListings: PlanAllowance{Count: 0},
@@ -108,11 +103,6 @@ func DefaultPlans() []Plan {
 			Tier:     PlanTierPro,
 			Price:    199000,
 			TermDays: 30,
-			Features: []string{
-				"Đăng tối đa 100 tin",
-				"5 tin nổi bật mỗi tháng",
-				"Thống kê nâng cao",
-			},
 			Limits: PlanLimits{
 				MaxListings:      PlanAllowance{Count: 100},
 				FeaturedListings: PlanAllowance{Count: 5},
@@ -124,12 +114,6 @@ func DefaultPlans() []Plan {
 			Tier:     PlanTierPremium,
 			Price:    499000,
 			TermDays: 30,
-			Features: []string{
-				"Đăng tin không giới hạn",
-				"50 tin nổi bật mỗi tháng",
-				"Thống kê nâng cao",
-				"Hỗ trợ ưu tiên",
-			},
 			Limits: PlanLimits{
 				MaxListings:      PlanAllowance{Unlimited: true},
 				FeaturedListings: PlanAllowance{Count: 50},
@@ -188,11 +172,11 @@ func (r *PostgresSubscriptionRepository) WithTombstoneSecret(secret string) *Pos
 
 func scanPlan(row pgx.Row, p *Plan) error {
 	p.Limits = PlanLimits{}
-	return row.Scan(&p.ID, &p.Tier, &p.Price, &p.TermDays, &p.Features, &p.Limits)
+	return row.Scan(&p.ID, &p.Tier, &p.Price, &p.TermDays, &p.Limits)
 }
 
 func (r *PostgresSubscriptionRepository) ListPlans(ctx context.Context) ([]Plan, error) {
-	const q = `SELECT id, tier, price, term_days, features, limits FROM subscription_plans ORDER BY tier ASC`
+	const q = `SELECT id, tier, price, term_days, limits FROM subscription_plans ORDER BY tier ASC`
 	rows, err := r.pool.Query(ctx, q)
 	if err != nil {
 		return nil, fmt.Errorf("list plans: %w", err)
@@ -210,7 +194,7 @@ func (r *PostgresSubscriptionRepository) ListPlans(ctx context.Context) ([]Plan,
 }
 
 func (r *PostgresSubscriptionRepository) GetPlanByID(ctx context.Context, id string) (Plan, error) {
-	const q = `SELECT id, tier, price, term_days, features, limits FROM subscription_plans WHERE id = $1`
+	const q = `SELECT id, tier, price, term_days, limits FROM subscription_plans WHERE id = $1`
 	var p Plan
 	if err := scanPlan(r.pool.QueryRow(ctx, q, id), &p); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {

@@ -252,14 +252,16 @@ describe("ChatView chat_copilot ai_interaction", () => {
 
   // Scenario: Not the owner of the thread, no copilot and no copilot events
   it("buyer quick replies emit nothing", async () => {
-    vi.mocked(listQuickRepliesAction).mockResolvedValue(["Shop trả lời nhanh"]);
+    vi.mocked(listQuickRepliesAction).mockResolvedValue(["IN_STOCK"]);
     renderAs(BUYER);
     expect(screen.queryByText(/Gợi ý AI/)).not.toBeInTheDocument();
     fireEvent.click(
-      await screen.findByRole("button", { name: "Shop trả lời nhanh" }),
+      await screen.findByRole("button", {
+        name: "Chào bạn, sản phẩm vẫn còn hàng nhé!",
+      }),
     );
-    expect(composer()).toHaveValue("Shop trả lời nhanh");
-    type("Shop trả lời nhanh và thêm");
+    expect(composer()).toHaveValue("Chào bạn, sản phẩm vẫn còn hàng nhé!");
+    type("Chào bạn, sản phẩm vẫn còn hàng nhé! và thêm");
     expect(events()).toEqual([]);
   });
 });
@@ -682,5 +684,70 @@ describe("Chat accessibility", () => {
     renderAs(SELLER);
     await loadSuggestions();
     expect(await violations(document.body)).toEqual([]);
+  });
+});
+
+describe("ChatView copilot and erased messages", () => {
+  it("disables the copilot when the other person has no readable message", () => {
+    render(
+      <Chat
+        threads={[thread]}
+        activeThread={thread}
+        initialMessages={messages.map((m) => ({
+          ...m,
+          content: "",
+          erased: true,
+        }))}
+        currentUserId={SELLER}
+      />,
+    );
+    expect(screen.getByRole("button", { name: /Gợi ý AI/ })).toBeDisabled();
+  });
+
+  it("uses the older readable message when the newest one is erased", async () => {
+    render(
+      <Chat
+        threads={[thread]}
+        activeThread={thread}
+        initialMessages={[
+          ...messages,
+          { ...messages[0], id: "m2", content: "", erased: true },
+        ]}
+        currentUserId={SELLER}
+      />,
+    );
+    await loadSuggestions();
+    expect(chatCopilotAction).toHaveBeenCalledWith(
+      SELLER,
+      "Còn hàng không?",
+      "lst_7",
+    );
+  });
+
+  function expectCopilotOff(
+    initialMessages: ViewChatMessage[],
+    lastMessageText: string,
+  ) {
+    const open = { ...thread, lastMessageText };
+    render(
+      <Chat
+        threads={[open]}
+        activeThread={open}
+        initialMessages={initialMessages}
+        currentUserId={SELLER}
+      />,
+    );
+    const button = screen.getByRole("button", { name: /Gợi ý AI/ });
+    expect(button).toBeDisabled();
+    fireEvent.click(button);
+    expect(chatCopilotAction).not.toHaveBeenCalled();
+  }
+
+  it("is disabled with no message and an empty preview", () => {
+    expectCopilotOff([], "");
+  });
+
+  it("is disabled with only the seller's own messages", () => {
+    expectCopilotOff([{ ...messages[0], senderId: SELLER }], "Còn hàng không?");
   });
 });

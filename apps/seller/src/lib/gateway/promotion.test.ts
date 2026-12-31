@@ -206,13 +206,17 @@ describe("listPlans", () => {
           id: "p-pro",
           name: PlanTier.PRO,
           price: 199000n,
-          features: [],
+          limits: { maxListings: { unlimited: false, count: 100n } },
           termDays: 30,
         },
       ],
     });
     const plans = await listPlans();
-    expect(plans[0]).toMatchObject({ price: 199000, termDays: 30 });
+    expect(plans[0]).toMatchObject({
+      price: 199000,
+      termDays: 30,
+      features: ["Đăng tối đa 100 tin"],
+    });
   });
 });
 

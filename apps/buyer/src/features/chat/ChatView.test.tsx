@@ -38,12 +38,14 @@ const noop = vi.fn();
 function view(
   shops: Record<string, { shopId: string; name: string }>,
   search: ViewChatMessage[] = [],
+  shown: ViewChatThread = thread,
+  items: ViewChatMessage[] = [message],
 ) {
   return render(
     <ChatView
-      threads={[thread]}
-      activeThread={thread}
-      messages={[message]}
+      threads={[shown]}
+      activeThread={shown}
+      messages={items}
       shops={shops}
       hasOlder={false}
       loadingOlder={false}
@@ -104,5 +106,32 @@ describe("ChatView shop names", () => {
     ]);
     expect(screen.queryByText("Nguyễn Văn An")).toBeNull();
     expect(screen.getAllByText("Tiệm An Nhiên")).toHaveLength(3);
+  });
+});
+
+describe("ChatView erased messages", () => {
+  it("says an erased preview was deleted, not that the chat has not started", () => {
+    view({}, [], {
+      ...thread,
+      lastMessageText: "",
+      lastMessageErased: true,
+    });
+    expect(screen.getByText("Tin nhắn đã bị xóa")).toBeInTheDocument();
+    expect(screen.queryByText("Bắt đầu cuộc trò chuyện...")).toBeNull();
+  });
+
+  it("shows an erased listing card as a plain deleted bubble", () => {
+    view({}, [], thread, [
+      {
+        ...message,
+        content: "",
+        erased: true,
+        messageType: MessageType.LISTING_CARD,
+        listingId: "lst_123456789",
+      },
+    ]);
+    expect(screen.getByText("Tin nhắn đã bị xóa")).toBeInTheDocument();
+    expect(screen.queryByText("Sản phẩm #lst_1234")).toBeNull();
+    expect(screen.queryByText("Xem chi tiết →")).toBeNull();
   });
 });

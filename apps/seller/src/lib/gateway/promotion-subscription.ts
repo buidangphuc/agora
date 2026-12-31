@@ -8,6 +8,7 @@ import {
   type SellerSubscription,
   SubscriptionStatus,
 } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
+import { planBenefits } from "@fe-platform/contract/views/plans";
 
 import { promotion, tsToIso } from "./promotion-shared.js";
 
@@ -48,7 +49,7 @@ function mapPlan(p: Plan): ViewPlan {
     id: p.id,
     tier: p.name,
     price: Number(p.price),
-    features: p.features ?? [],
+    features: planBenefits(p.limits),
     termDays: Number(p.termDays),
   };
 }

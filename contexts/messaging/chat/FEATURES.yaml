@@ -348,12 +348,30 @@ features:
     services: [chat]
     acceptance:
       - "When `ListQuickReplies` is called by a seller with an empty `seller_id`, by a buyer with another seller's id, and without a principal"
-      - "Then the first two return the same four built-in replies and the third returns `Unauthenticated`"
+      - "Then the first two return the same four built-in reply codes and the third returns `Unauthenticated`"
     tags: [chat-thread-content]
     status: not-testable
     tests:
       unit:
         - "contexts/messaging/chat/internal/rpc/rpc_test.go::TestChatHandler_ListQuickReplies"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.tac-quick-reply-words
+    title: "The buyer app writes the words of a quick reply"
+    persona: buyer
+    priority: P2
+    summary: "Scenario of change texts-as-codes."
+    entry_route: /
+    services: [chat, buyer]
+    acceptance:
+      - "When the buyer app reads the quick replies, with one code it does not know, and the buyer picks a chip"
+      - "Then the unknown code is left out, the chip shows the words of its code and they go into the composer"
+    tags: [texts-as-codes]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/lib/gateway/chat.test.ts::returns the names of the quick replies and leaves out an unknown one"
+        - "apps/buyer/src/features/chat/Chat.test.tsx::buyer quick replies emit nothing"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: chat-runtime.listing-card-and-quick-reply-messages-round-trip
@@ -1179,7 +1197,7 @@ features:
     services: [chat]
     acceptance:
       - "When a `UserErased` event is consumed for a buyer who sent 3 messages in a thread where the seller sent 2"
-      - "Then the buyer's 3 messages read \"Tin nhắn đã bị xóa\" with sender name \"Người dùng đã xóa\", the seller's 2 messages are unchanged and the thread still lists for the seller"
+      - "Then the buyer's 3 messages are `erased` with empty text and sender name, the seller's 2 messages are unchanged and the thread still lists for the seller"
     tags: [user-erasure, chat]
     status: not-testable
     tests:
@@ -1197,7 +1215,7 @@ features:
     services: [chat]
     acceptance:
       - "When a `UserErased` event is consumed for a user who sent an image message with a non-empty payload"
-      - "Then that message's payload is empty and its text is \"Tin nhắn đã bị xóa\""
+      - "Then that message's payload and text are empty and it is `erased`"
     tags: [user-erasure, chat]
     status: not-testable
     tests:
@@ -1214,12 +1232,64 @@ features:
     services: [chat]
     acceptance:
       - "When a `UserErased` event is consumed for the sender of the last message of a thread"
-      - "Then the thread's `last_message_text` is \"Tin nhắn đã bị xóa\" and, where the counterparty sent the last message, `last_message_text` is unchanged"
+      - "Then the thread's `last_message_text` is empty with `last_message_erased` and, where the counterparty sent the last message, `last_message_text` is unchanged"
     tags: [user-erasure, chat]
     status: not-testable
     tests:
       integration:
         - "contexts/messaging/chat/internal/store/erase_pg_test.go::TestEraseReplacesThreadPreviewOnlyWhereUserSentLast"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.tac-preview-after-erasure
+    title: "A message after the erasure shows in the preview"
+    persona: buyer
+    priority: P2
+    summary: "Scenario of change texts-as-codes."
+    entry_route: /
+    services: [chat]
+    acceptance:
+      - "When a participant sends a message in a thread whose preview was erased"
+      - "Then the preview is that message and `last_message_erased` is false"
+    tags: [texts-as-codes]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/chat/internal/store/erase_pg_test.go::TestSaveMessageAfterErasureClearsThePreviewFlag"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.tac-second-erasure
+    title: "A second erasure replaces nothing"
+    persona: buyer
+    priority: P2
+    summary: "Scenario of change texts-as-codes."
+    entry_route: /
+    services: [chat]
+    acceptance:
+      - "When the same user is erased twice"
+      - "Then the second erasure replaces 0 messages"
+    tags: [texts-as-codes]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/chat/internal/store/erase_pg_test.go::TestEraseTwiceReplacesNoMessageAgain"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.tac-erased-flags-reach-the-apps
+    title: "The flags of erased content reach the apps"
+    persona: buyer
+    priority: P2
+    summary: "Scenario of change texts-as-codes."
+    entry_route: /
+    services: [chat, buyer]
+    acceptance:
+      - "When a thread with an erased last message is listed and its messages are read"
+      - "Then the thread carries `last_message_erased` and the message `erased`, and the buyer app names the sender \"Người dùng đã xóa\""
+    tags: [texts-as-codes]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/chat/internal/rpc/rpc_test.go::TestChatHandlerSendsTheErasedFlags"
+        - "apps/buyer/src/lib/gateway/chat.test.ts::maps the erased flags of a thread and a message"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: chat.cue-other-users-messages-are-untouched
@@ -1852,7 +1922,7 @@ features:
     services: [chat]
     acceptance:
       - "When a message is sent by a user with a name, by one without, and while `identity` does not answer"
-      - "Then the message shows the name in the first case and \"Người dùng\" in the others, and is stored each time"
+      - "Then the message carries the name in the first case and none in the others, and is stored each time"
     tags: [phone-email-login, auth]
     status: not-testable
     tests:

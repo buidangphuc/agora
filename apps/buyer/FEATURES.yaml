@@ -1441,6 +1441,47 @@ features:
         - "apps/buyer/src/app/(shop)/notifications/page.test.tsx::clicking an unread row marks that notification as read and opens it"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: account.typed-values.the-buyer-app-writes-the-words-of-a-coded-notice
+    title: "Typed values: The buyer app writes the words of a coded notice"
+    persona: buyer
+    priority: P2
+    summary: "Typed values: The buyer app writes the words of a coded notice (change notices-as-codes)"
+    entry_route: /notifications
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Then the app shows a title and a body that hold the values"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/notifications.test.ts::writes every code with its parameters in %s"
+        - "apps/buyer/src/app/(shop)/notifications/page.test.tsx::writes the words of a coded notice"
+      contract:
+        - "apps/buyer/src/lib/gateway/notification.contract.test.ts::notices map to plain codes and parameters"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.typed-values.a-notice-the-app-cannot-write-shows-no-placeholder
+    title: "Typed values: A notice the app cannot write shows no placeholder"
+    persona: buyer
+    priority: P2
+    summary: "Typed values: A notice the app cannot write shows no placeholder (change notices-as-codes)"
+    entry_route: /notifications
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Then the app shows the text of the unset code in its place"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/notifications.test.ts::shows no placeholder when a value is missing in %s"
+        - "packages/web/contract/src/views/notifications.test.ts::writes the text of an unknown code for a code it does not know"
+        - "packages/web/contract/src/views/notifications.test.ts::writes the text of an unknown code for a missing value"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: account.a-failed-mark-as-read-call-still-opens-the-notification
     title: "A failed mark-as-read call still opens the notification"
     persona: buyer
@@ -11080,6 +11121,44 @@ features:
     tests:
       unit:
         - "apps/buyer/src/features/chat/Chat.test.tsx::buyer quick replies emit nothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.tac-buyer-erased-content
+    title: "The buyer app writes erased content, not a fallback"
+    persona: buyer
+    priority: P2
+    summary: "Scenario of change texts-as-codes."
+    entry_route: /chat
+    services: [buyer]
+    acceptance:
+      - "When the chat shows a thread with an erased preview, and an erased listing card"
+      - "Then the preview reads \"Tin nhắn đã bị xóa\" and not \"Bắt đầu cuộc trò chuyện...\", and the card is a plain bubble with the same words"
+    tags: [texts-as-codes]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/chat/ChatView.test.tsx::says an erased preview was deleted, not that the chat has not started"
+        - "apps/buyer/src/features/chat/ChatView.test.tsx::shows an erased listing card as a plain deleted bubble"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.tac-copilot-off
+    title: "The copilot is off when nothing readable is left"
+    persona: seller
+    priority: P2
+    summary: "Scenario of change texts-as-codes."
+    entry_route: /chat
+    services: [buyer]
+    acceptance:
+      - "When no readable message of the other person is loaded in the open thread, because all are erased or there is none"
+      - "Then the copilot button is disabled and no suggestion is asked for, and an older readable message is used when a newer one is erased"
+    tags: [texts-as-codes]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/chat/Chat.test.tsx::disables the copilot when the other person has no readable message"
+        - "apps/buyer/src/features/chat/Chat.test.tsx::is disabled with no message and an empty preview"
+        - "apps/buyer/src/features/chat/Chat.test.tsx::is disabled with only the seller's own messages"
+        - "apps/buyer/src/features/chat/Chat.test.tsx::uses the older readable message when the newest one is erased"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-ai-interaction-events.the-summary-card-reports-shown-once

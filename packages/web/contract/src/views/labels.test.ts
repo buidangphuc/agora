@@ -6,6 +6,7 @@ import {
   TrackingHealth,
   TrackingIssue,
 } from "../generated/platform/analytics/v1/analytics_pb";
+import { QuickReply } from "../generated/platform/chat/v1/chat_pb";
 import {
   DisputeRuling,
   DisputeStatus,
@@ -21,11 +22,16 @@ import {
   ModerationReason,
   ScreenFlagSource,
 } from "../generated/platform/listing/v1/listing_pb";
-import { AlertType } from "../generated/platform/notification/v1/notification_pb";
+import {
+  AlertType,
+  NotificationCode,
+  NotificationParams,
+} from "../generated/platform/notification/v1/notification_pb";
 import {
   AdCampaignStatus,
   CampaignStatus,
   DiscountType,
+  PlanAnalytics,
   PlanTier,
   VoucherScope,
 } from "../generated/platform/promotion/v1/promotion_pb";
@@ -45,8 +51,12 @@ import {
 } from "../generated/platform/verification/v1/verification_pb";
 import { DEFAULT_LANGUAGE, type Language, labelOf } from "./labels";
 import { en } from "./labels/en";
-import type { LabelSet } from "./labels/types";
-import type { ServiceHealthStatus } from "./labels/types";
+import type {
+  LabelSet,
+  Labels,
+  MoneyNoticeCode,
+  ServiceHealthStatus,
+} from "./labels/types";
 import { vi } from "./labels/vi";
 import type { VoucherState } from "./vouchers";
 
@@ -65,7 +75,46 @@ const SERVICE_STATES: Record<Exclude<ServiceHealthStatus, "UNKNOWN">, true> = {
   NO_DATA: true,
 };
 
-type UnionSet = "voucherState" | "serviceHealth";
+const CHAT_NOTICES: Record<keyof Labels["chatNotice"], true> = {
+  UNNAMED: true,
+  ERASED: true,
+};
+
+const PLAN_BENEFITS: Record<keyof Labels["planBenefit"], true> = {
+  LISTINGS: true,
+  LISTINGS_UNLIMITED: true,
+  FEATURED: true,
+  FEATURED_UNLIMITED: true,
+  PRIORITY_SUPPORT: true,
+};
+
+const ERASED_TEXTS: Record<keyof Labels["erasedText"], true> = {
+  MESSAGE: true,
+  PERSON: true,
+};
+
+const MONEY_NOTICES: Record<MoneyNoticeCode, true> = {
+  ORDER_PLACED_SELLER: true,
+  ORDER_PAYMENT_DUE_BUYER: true,
+  ORDER_SHIP_OVERDUE_SELLER: true,
+  ORDER_SHIPPED_BUYER: true,
+  ORDER_CANCELLED_PAYMENT_EXPIRED_BUYER: true,
+  ORDER_CANCELLED_SELLER_UNAVAILABLE_BUYER: true,
+  ORDER_COMPLETED_BUYER: true,
+  ORDER_REFUNDED_BUYER: true,
+  RETURN_REQUESTED_SELLER: true,
+  RETURN_REFUNDED_BUYER: true,
+  RETURN_REFUNDED_XU_BUYER: true,
+  RETURN_REFUNDED_MONEY_AND_XU_BUYER: true,
+  RETURN_SETTLED_OUTSIDE_BUYER: true,
+};
+
+type UnionSet =
+  | "voucherState"
+  | "serviceHealth"
+  | "chatNotice"
+  | "planBenefit"
+  | "erasedText";
 
 const ENUMS: Record<Exclude<LabelSet, UnionSet>, EnumType> = {
   kycDocumentType: proto3.getEnumType(KycDocumentType),
@@ -99,17 +148,31 @@ const ENUMS: Record<Exclude<LabelSet, UnionSet>, EnumType> = {
   shareTargetType: proto3.getEnumType(ShareTargetType),
   consentPurpose: proto3.getEnumType(ConsentPurpose),
   reviewSentiment: proto3.getEnumType(ReviewSentiment),
+  notificationTitle: proto3.getEnumType(NotificationCode),
+  notificationBody: proto3.getEnumType(NotificationCode),
+  quickReply: proto3.getEnumType(QuickReply),
+  planAnalytics: proto3.getEnumType(PlanAnalytics),
+};
+
+const EXCLUDED: Partial<Record<LabelSet, string[]>> = {
+  notificationTitle: Object.keys(MONEY_NOTICES),
+  notificationBody: Object.keys(MONEY_NOTICES),
 };
 
 const SETS: Record<LabelSet, string[]> = {
   ...(Object.fromEntries(
     Object.entries(ENUMS).map(([set, type]) => [
       set,
-      type.values.map((v) => v.localName),
+      type.values
+        .map((v) => v.localName)
+        .filter((name) => !EXCLUDED[set as LabelSet]?.includes(name)),
     ]),
   ) as Record<Exclude<LabelSet, UnionSet>, string[]>),
   voucherState: Object.keys(VOUCHER_STATES),
   serviceHealth: Object.keys(SERVICE_STATES),
+  chatNotice: Object.keys(CHAT_NOTICES),
+  planBenefit: Object.keys(PLAN_BENEFITS),
+  erasedText: Object.keys(ERASED_TEXTS),
 };
 
 const TABLES: Record<Language, typeof vi> = { vi, en };
@@ -149,6 +212,44 @@ describe("label tables", () => {
       expect(labelOf("disputeStatus", code)).toBe(vi.unknown);
     },
   );
+});
+
+describe("notice texts", () => {
+  const PLACEHOLDERS = [
+    ...NotificationParams.fields.list().map((f) => f.localName),
+    "reason",
+  ];
+  const placeholders = (text: string) =>
+    [...text.matchAll(/\{([^{}]*)\}/g)].map((m) => m[1]).sort();
+  const codes = SETS.notificationTitle;
+  const sets = ["notificationTitle", "notificationBody"] as const;
+
+  it.each(Object.entries(EXCLUDED))(
+    "leave only codes of the contract out of %s",
+    (set, excluded) => {
+      const names = ENUMS[set as keyof typeof ENUMS].values.map(
+        (v) => v.localName,
+      );
+      expect(names).toEqual(expect.arrayContaining(excluded));
+    },
+  );
+
+  describe.each(sets)("in %s", (set) => {
+    it.each(codes)(
+      "%s uses fields of the parameters, the same in both languages",
+      (code) => {
+        const texts = [vi, en].map(
+          (table) => (table[set] as Record<string, string>)[code],
+        );
+        for (const text of texts) {
+          for (const name of placeholders(text))
+            expect(PLACEHOLDERS).toContain(name);
+          expect(text.replace(/\{[^{}]*\}/g, "")).not.toMatch(/[{}]/);
+        }
+        expect(placeholders(texts[1])).toEqual(placeholders(texts[0]));
+      },
+    );
+  });
 });
 
 describe.each(Object.entries(SETS) as [LabelSet, string[]][])(

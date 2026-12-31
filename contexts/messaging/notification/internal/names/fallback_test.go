@@ -11,7 +11,7 @@ import (
 	shopv1 "github.com/buidangphuc/agora/packages/go/gen/platform/shop/v1"
 )
 
-func TestAnUnusableShopNameFallsBackToTheShopLabel(t *testing.T) {
+func TestAnUnusableShopNameGivesNoName(t *testing.T) {
 	for name, shop := range map[string]*shopFake{
 		"shop service down":    {err: status.Error(codes.Unavailable, "down")},
 		"blank shop name":      {shops: []*shopv1.ShopSummary{{OwnerId: "seller-1", Name: "   "}}},
@@ -19,8 +19,8 @@ func TestAnUnusableShopNameFallsBackToTheShopLabel(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			r := newResolver(t, shop, &identityFake{profiles: []*identityv1.PublicProfile{{UserId: "seller-1", DisplayName: "seller.one"}}})
-			if got := r.ResolveSenderName(context.Background(), "seller-1", "seller-1"); got != "Shop #seller" {
-				t.Fatalf("name = %q, want the label of the shop", got)
+			if got := r.ResolveSenderName(context.Background(), "seller-1", "seller-1"); got != "" {
+				t.Fatalf("name = %q, want none", got)
 			}
 			if calls, _, _ := shop.snapshot(); calls != 1 {
 				t.Fatalf("shop calls = %d, want 1", calls)

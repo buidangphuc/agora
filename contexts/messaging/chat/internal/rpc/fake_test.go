@@ -227,6 +227,7 @@ func (r *fakeRepo) SaveMessage(ctx context.Context, msg store.ChatMessage) (stor
 			continue
 		}
 		t.LastMessageText = msg.Content
+		t.LastMessageErased = false
 		at := msg.CreatedAt
 		t.LastMessageAt = &at
 		t.UpdatedAt = at
@@ -293,4 +294,17 @@ func (r *fakeRepo) MarkThreadRead(_ context.Context, threadID, userID string) er
 		r.threads[i] = t
 	}
 	return nil
+}
+
+func (r *fakeRepo) markErased(threadID string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for i := range r.messages[threadID] {
+		r.messages[threadID][i].Erased = true
+	}
+	for i := range r.threads {
+		if r.threads[i].ID == threadID {
+			r.threads[i].LastMessageErased = true
+		}
+	}
 }
