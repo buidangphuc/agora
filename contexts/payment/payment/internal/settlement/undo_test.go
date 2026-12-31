@@ -231,8 +231,10 @@ func TestAnUndoCorrectsAnEarlierDirectRefund(t *testing.T) {
 		first.goodsUndone, first.voucherUndone, first.voucher = 182396, 22971, 11316
 		r.handle(first.record(t))
 		r.wantBooked("return:r1", booked(75289, 7107, 11316, 5059))
-		cancel := undo{order: "o", kind: undoCancel, channel: byProvider, value: 246604, shipping: 32000, xu: 21269, voucher: 27029,
-			goodsPaid: 397000, goodsUndone: 397000, voucherUndone: 50000, allGoods: true}
+		cancel := undo{
+			order: "o", kind: undoCancel, channel: byProvider, value: 246604, shipping: 32000, xu: 21269, voucher: 27029,
+			goodsPaid: 397000, goodsUndone: 397000, voucherUndone: 50000, allGoods: true,
+		}
 		r.handle(cancel.record(t))
 		r.wantBooked("cancel:o", booked(225335, 21269, 27029, 12082))
 		r.wantBalance(0)
@@ -247,7 +249,7 @@ func TestTheOldAndTheNewEventRefundOnce(t *testing.T) {
 				r.t = t
 				tx, credit := r.workedSale()
 				if r.pool != nil {
-					r.receipt(tx)
+					r.receipt()
 				}
 				first, second := partialReturn().record(t), old(t)
 				if !newFirst {
@@ -283,7 +285,7 @@ func TestTheOldAndTheNewEventRefundOnce(t *testing.T) {
 	}
 }
 
-func (r undoRig) receipt(tx store.PaymentTransaction) {
+func (r undoRig) receipt() {
 	r.t.Helper()
 	for _, sql := range []string{
 		`INSERT INTO provider_receipts (provider, provider_txn_id, attempt_id, amount, received_at, next_try_at) VALUES ('mock', 'txn', 'a', 392000, now(), now())`,
@@ -299,8 +301,10 @@ func TestACancelUndoGivesBackAllThatIsLeft(t *testing.T) {
 	eachUndoRig(t, func(t *testing.T, r undoRig) {
 		r.t = t
 		tx, credit := r.workedSale()
-		cancel := undo{order: "o", kind: undoCancel, channel: byProvider, value: 346604, shipping: 32000, xu: 29894, voucher: 39623,
-			goodsPaid: 397000, goodsUndone: 397000, voucherUndone: 50000, allGoods: true}
+		cancel := undo{
+			order: "o", kind: undoCancel, channel: byProvider, value: 346604, shipping: 32000, xu: 29894, voucher: 39623,
+			goodsPaid: 397000, goodsUndone: 397000, voucherUndone: 50000, allGoods: true,
+		}
 		r.handle(credit, partialReturn().record(t), cancel.record(t), cancelledRecord(t, "o", stPaid, 392000))
 		rows := r.refundRows(t, tx.ID)
 		if len(rows) != 2 || rows[1].ID != "cancel:o" || rows[1].Value() != 346604 || rows[1].Source != store.RefundSourceOrderCancel {
@@ -316,8 +320,8 @@ func TestACancelUndoGivesBackAllThatIsLeft(t *testing.T) {
 func TestAnUnpaidCancelUndoMovesNoMoney(t *testing.T) {
 	eachUndoRig(t, func(t *testing.T, r undoRig) {
 		r.t = t
-		open := r.fixture.open(t, "open", 1000, store.PaymentStatusPending)
-		settled := r.fixture.open(t, "settled", 1000, store.PaymentStatusPaid)
+		open := r.open(t, "open", 1000, store.PaymentStatusPending)
+		settled := r.open(t, "settled", 1000, store.PaymentStatusPaid)
 		var recs []rec
 		for _, id := range []string{"open", "none", "settled"} {
 			u := undo{order: id, kind: undoCancel, channel: byNothing, value: 1000, goodsPaid: 1000, goodsUndone: 1000, allGoods: true}
@@ -415,8 +419,10 @@ func TestAnUndoNeverPassesWhatThePaymentHasLeft(t *testing.T) {
 		if _, _, _, err := r.svc.RefundPayment(context.Background(), tx.ID, "d", 300000, "goodwill"); err != nil {
 			t.Fatal(err)
 		}
-		unseen := undo{order: "o", returnID: "r1", kind: undoReturn, channel: byProvider, value: 200000, xu: 17249, voucher: 25188, asked: 200000,
-			goodsPaid: 397000, goodsUndone: 200000, voucherUndone: 25188}
+		unseen := undo{
+			order: "o", returnID: "r1", kind: undoReturn, channel: byProvider, value: 200000, xu: 17249, voucher: 25188, asked: 200000,
+			goodsPaid: 397000, goodsUndone: 200000, voucherUndone: 25188,
+		}
 		r.handle(unseen.record(t))
 		rows := r.refundRows(t, tx.ID)
 		if len(rows) != 2 || rows[1].Value() != 129000 || rows[1].RequestedAmount != 200000 {
