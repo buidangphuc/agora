@@ -104,7 +104,7 @@ func TestAReturnAndTheSweepNeverBothWin(t *testing.T) {
 		wg.Go(func() {
 			_, err := returns.CreateReturnCapped(t.Context(), store.OrderReturn{
 				OrderID: id, BuyerID: "buyer_p", SellerID: "s1", Reason: "r", RefundAmount: 1000,
-			}, 3000, end.Add(-time.Millisecond))
+			}, end.Add(-time.Millisecond))
 			if err != nil && !errors.Is(err, store.ErrReturnWindowClosed) {
 				t.Error(err)
 			}
@@ -134,7 +134,7 @@ func TestAReturnIsCheckedAgainUnderTheLock(t *testing.T) {
 	request := func(id string, at time.Time) error {
 		_, err := returns.CreateReturnCapped(t.Context(), store.OrderReturn{
 			OrderID: id, BuyerID: "buyer_p", SellerID: "s1", Reason: "r", RefundAmount: 1000,
-		}, 3000, at)
+		}, at)
 		return err
 	}
 
@@ -164,16 +164,17 @@ func TestTheSweepUsesItsIndex(t *testing.T) {
 	orders := store.NewPostgresOrderRepository(pool, newOutbox(t, pool))
 	now := time.Now()
 	id := completedOrder(t, pool, orders, now.Add(-time.Minute))
-	if _, err := pool.Exec(t.Context(), `INSERT INTO orders
+	cols := writableColumns(t, pool, "orders")
+	if _, err := pool.Exec(t.Context(), `INSERT INTO orders (`+cols+`) SELECT `+cols+` FROM (
 		SELECT (jsonb_populate_record(o, jsonb_build_object('id', 'closed-' || g, 'returns_closed_at', now()))).*
-		FROM orders o, generate_series(1, 10000) g WHERE o.id = $1`, id); err != nil {
+		FROM orders o, generate_series(1, 10000) g WHERE o.id = $1) copy`, id); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := openPool(t, db.Owner).Exec(t.Context(), `ANALYZE orders`); err != nil {
 		t.Fatal(err)
 	}
 
-	rows, err := pool.Query(t.Context(), "EXPLAIN "+store.ClosableOrdersSQL, now, now.Add(-store.ReturnClaimWindow), 100)
+	rows, err := pool.Query(t.Context(), "EXPLAIN "+store.ClosableOrdersSQL, now, now.Add(-store.ReturnClaimWindow), 100, []string{"seller_owes"})
 	if err != nil {
 		t.Fatal(err)
 	}

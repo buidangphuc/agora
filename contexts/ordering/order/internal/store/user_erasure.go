@@ -18,11 +18,11 @@ func (r *PostgresOrderRepository) UserObligations(ctx context.Context, userID st
 		(SELECT count(*) FROM order_returns r JOIN orders o ON o.id = r.order_id
 			WHERE (r.buyer_id = $1 OR r.seller_id = $1)
 			  AND (r.status = $3 OR (r.status = $4 AND (r.seller_id = $1 OR o.paid_at IS NOT NULL))
-				OR (r.status = $5 AND r.seller_id = $1 AND r.status_changed_at > now() - make_interval(secs => $6::float8))))`
+				OR (r.seller_id = $1 AND EXISTS (SELECT 1 FROM order_undos u WHERE u.return_id = r.id AND u.money_state = ANY($5)))))`
 	openOrders := []int32{int32(OrderStatusPending), int32(OrderStatusPaid), int32(OrderStatusShipped)}
 	var out UserObligations
 	if err := r.pool.QueryRow(ctx, q, userID, openOrders, int32(ReturnStatusPending), int32(ReturnStatusApproved),
-		int32(ReturnStatusSettledOutside), durSecs(ReturnClaimWindow)).Scan(&out.OpenBuyerOrders, &out.OpenSellerOrders, &out.OpenReturns); err != nil {
+		openCashStates).Scan(&out.OpenBuyerOrders, &out.OpenSellerOrders, &out.OpenReturns); err != nil {
 		return UserObligations{}, fmt.Errorf("user obligations: %w", err)
 	}
 	return out, nil
@@ -50,6 +50,10 @@ func (r *PostgresOrderRepository) EraseUser(ctx context.Context, userID string) 
 	}
 	if _, err := tx.Exec(ctx, `UPDATE order_returns SET reason = $2 WHERE buyer_id = $1`, userID, erasedMask); err != nil {
 		return fmt.Errorf("erase user: mask return reasons: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `UPDATE order_undos u SET cash_close_note = $2 FROM orders o
+		WHERE o.id = u.order_id AND (o.buyer_id = $1 OR o.seller_id = $1) AND u.cash_close_note <> ''`, userID, erasedMask); err != nil {
+		return fmt.Errorf("erase user: mask cash notes: %w", err)
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM cart_items WHERE user_id = $1`, userID); err != nil {
 		return fmt.Errorf("erase user: delete cart: %w", err)

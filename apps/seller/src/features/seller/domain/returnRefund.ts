@@ -1,6 +1,9 @@
 import type { ViewOrderReturn } from "@/lib/gateway/orders";
 import type { ViewPaymentTransaction } from "@/lib/gateway/payment";
-import { ReturnStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
+import {
+  ReturnStatus,
+  UndoMoneyState,
+} from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentRefundSource } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 
 export function formatVnd(n: number): string {
@@ -13,23 +16,19 @@ export function refundParts(money: number, xu: number): string {
   return money ? `${formatVnd(money)} và ${xuText}` : xuText;
 }
 
-export type ReturnAction = "approve" | "reject" | "refund" | "settle";
+export type ReturnAction = "approve" | "reject" | "refund" | "paid";
 
-/**
- * The actions a return offers; an order never paid online is settled outside instead of refunded, and
- * cannot be rejected once its parts are final.
- */
 export function returnActions(
   status: ReturnStatus,
-  paidOnline: boolean,
-  valued = false,
+  moneyState: UndoMoneyState,
 ): ReturnAction[] {
   switch (status) {
     case ReturnStatus.PENDING:
       return ["approve", "reject"];
     case ReturnStatus.APPROVED:
-      if (valued) return ["settle"];
-      return paidOnline ? ["refund", "reject"] : ["settle", "reject"];
+      return ["refund", "reject"];
+    case ReturnStatus.REFUND_DECIDED:
+      return moneyState === UndoMoneyState.SELLER_OWES ? ["paid"] : [];
     default:
       return [];
   }
@@ -42,7 +41,7 @@ export type RefundState =
   | { kind: "partial"; amount: number; xu: number };
 
 /**
- * What the payment did with a REFUNDED return: it is processing until the
+ * What the payment did with a decided return paid online: it is processing until the
  * payment lists a RETURN refund with `sourceId = return.id`; then it shows the
  * applied amount, flagged partial when it is below the requested amount. An
  * unreadable payment reads as processing.
@@ -50,8 +49,11 @@ export type RefundState =
 export function refundState(
   ret: ViewOrderReturn,
   payment: ViewPaymentTransaction | null,
+  paidOnline: boolean,
 ): RefundState {
-  if (ret.status !== ReturnStatus.REFUNDED) return { kind: "none" };
+  if (!paidOnline || ret.status !== ReturnStatus.REFUND_DECIDED) {
+    return { kind: "none" };
+  }
   const refund = payment?.refunds.find(
     (r) => r.source === PaymentRefundSource.RETURN && r.sourceId === ret.id,
   );

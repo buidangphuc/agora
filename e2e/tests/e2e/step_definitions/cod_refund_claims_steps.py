@@ -1,4 +1,4 @@
-"""Steps for cod-refund-abuse: a settlement outside the system, its dispute and the ban of the seller."""
+"""Steps for cod-refund-abuse: a cash refund the seller reports as paid, its dispute and the ban of the seller."""
 
 from __future__ import annotations
 
@@ -23,7 +23,6 @@ from tests.e2e.support.oic_order_support import OicWorld, ok, post
 from tests.e2e.support.world import World
 
 COD = "PAYMENT_METHOD_COD"
-SETTLED = "RETURN_STATUS_SETTLED_OUTSIDE"
 AMOUNT = 100_000
 
 
@@ -33,7 +32,8 @@ def _settle_cash_return(w: OicWorld) -> None:
     ol.ship(w, order_id, seller)
     return_id = r.new_return(w, buyer, order_id, AMOUNT)["id"]
     r.approve(w, seller, return_id)
-    ok(r.set_return_status(w, seller, return_id, SETTLED))
+    ok(r.decide_return(w, seller, return_id, r.REFUND_NOW))
+    ok(r.report_cash_paid(w, seller, return_id))
     w.orders["order"] = order_id
     w.data["return_id"] = return_id
 

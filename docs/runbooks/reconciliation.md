@@ -36,7 +36,7 @@ An order counts as paid online when it has a `paid_at`, whatever its payment met
 3. If the order is cancelled and no event is left, refund the payment as an admin.
 
 ### `return_refund`: a refunded return has no refund
-`subject_id` is `<order>/<return>`. Likely cause: the `ReturnRefunded` event is stuck in the outbox of `order` or in the dead-letter topic of `payment.settlement`. Same steps as above.
+`subject_id` is `<order>/<return>`. Likely cause: `order` has a decided return paid online (an `order_undos` row with channel `provider`) and its `UndoDecided` or `ReturnRefunded` event is stuck in the outbox of `order` or in the dead-letter topic of `payment.settlement`. Same steps as above.
 
 ### `settlement_entry`: the seller was credited wrongly or not at all
 `subject_id` is the payment. No credit: the `OrderPaidEvent` is stuck, same steps as above. A wrong amount, seller or commission is a bug: keep the item, open a bug, and correct the balance with finance.
@@ -45,7 +45,7 @@ An order counts as paid online when it has a `paid_at`, whatever its payment met
 `subject_id` is the payment. `ours` is what is stored, `theirs` what follows from the refunded value:
 - the refunded money and xu against the sum of `payment_refunds`, and the xu against `undocalc.Share` of `packages/go/pkg/undocalc`;
 - `wrong entries` names the refunds whose `REFUND_DEDUCTION` (money) or `XU_CLAWBACK` (xu) is missing or has another amount;
-- `commission back` and `voucher back` are the sums of `COMMISSION_REVERSAL` and `PLATFORM_VOUCHER_CLAWBACK`.
+- `commission back` and `voucher back` are the sums of `COMMISSION_REVERSAL` and `PLATFORM_VOUCHER_CLAWBACK`. What is expected follows the refunds of the payment in their order: by goods for a refund booked from `UndoDecided` (`undo_goods_undone` of `undo_goods_paid`, and `undo_voucher_undone`; what is refunded above `undo_value_undone`, at most the sum of the `SELLER_OR_ADMIN` refunds so far, counts to the goods when goods were paid, and the voucher is then at least the share of those goods), by the refunded value for the others, and all of both once the payment is refunded in full. A refund of value 0 expects no entry unless it is the cancel of a free order.
 
 All parts are written in one transaction, so this is a bug or a change by hand. Whether the xu came back to the buyer is not checked here: look for the refund key in the dead-letter topic `payment.events.promotion.dlq`.
 

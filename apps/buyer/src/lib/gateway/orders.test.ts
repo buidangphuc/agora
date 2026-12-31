@@ -7,6 +7,7 @@ import {
   CheckoutVoucherScope,
   OrderStatus,
   ReturnStatus,
+  UndoMoneyState,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 
@@ -340,7 +341,7 @@ describe("orders gateway wrapper", () => {
           orderId: "o1",
           reason: "hỏng",
           refundAmount: 200000n,
-          status: ReturnStatus.REFUNDED,
+          status: ReturnStatus.REFUND_DECIDED,
           canEscalate: false,
         },
       ],
@@ -354,14 +355,15 @@ describe("orders gateway wrapper", () => {
         orderId: "o1",
         reason: "hỏng",
         refundAmount: 200000,
-        status: ReturnStatus.REFUNDED,
-        statusText: "Đã hoàn tiền",
+        status: ReturnStatus.REFUND_DECIDED,
+        statusText: "Đã chấp nhận hoàn tiền",
         canEscalate: false,
         autoRefundAt: "",
         cashPart: 0,
         xuPart: 0,
         voucherPart: 0,
         valuedAt: "",
+        moneyState: UndoMoneyState.UNSPECIFIED,
       },
     ]);
   });

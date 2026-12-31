@@ -51,7 +51,7 @@ func (r *rig) approvedReturn(o store.Order, amount int64) string {
 	require.NoError(r.t, err)
 	ret, err := r.returns.CreateReturnCapped(ctx, store.OrderReturn{
 		OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID, Reason: "damaged", RefundAmount: amount,
-	}, o.TotalAmount, time.Now())
+	}, time.Now())
 	require.NoError(r.t, err)
 	_, err = r.pool.Exec(ctx, `UPDATE orders SET status = $2 WHERE id = $1`, o.ID, was)
 	require.NoError(r.t, err)
@@ -61,7 +61,7 @@ func (r *rig) approvedReturn(o store.Order, amount int64) string {
 }
 
 func (r *rig) refund(returnID string) error {
-	_, err := r.returns.TransitionReturn(context.Background(), returnID, store.ReturnStatusApproved, store.ReturnStatusRefunded)
+	_, err := r.returns.RefundReturn(context.Background(), returnID, orderv1.UndoActor_UNDO_ACTOR_SELLER)
 	return err
 }
 

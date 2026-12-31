@@ -7,9 +7,18 @@ import {
   OrderReturn,
   OrderStatus,
   ReturnStatus,
+  UndoMoneyState,
 } from "../generated/platform/order/v1/order_pb";
 import { PaymentMethod } from "../generated/platform/payment/v1/payment_pb";
-import { getReturnStatusText, mapOrder, mapReturn } from "./orders";
+import {
+  BUYER_CASH_TEXT,
+  SELLER_CASH_TEXT,
+  STAFF_CASH_TEXT,
+  getCashText,
+  getReturnStatusText,
+  mapOrder,
+  mapReturn,
+} from "./orders";
 
 const at = (sec: number) => new Timestamp({ seconds: BigInt(sec) });
 
@@ -198,16 +207,14 @@ describe("return view", () => {
         ReturnStatus.PENDING,
         ReturnStatus.APPROVED,
         ReturnStatus.REJECTED,
-        ReturnStatus.REFUNDED,
-        ReturnStatus.SETTLED_OUTSIDE,
+        ReturnStatus.REFUND_DECIDED,
         ReturnStatus.UNSPECIFIED,
       ].map(getReturnStatusText),
     ).toEqual([
       "Chờ duyệt",
       "Đã duyệt",
       "Đã từ chối",
-      "Đã hoàn tiền",
-      "Đã hoàn tiền ngoài hệ thống",
+      "Đã chấp nhận hoàn tiền",
       "Chưa xác định",
     ]);
   });
@@ -243,5 +250,61 @@ describe("return view", () => {
       xuPart: 0,
       valuedAt: "",
     });
+  });
+});
+
+describe("cash of a return", () => {
+  const texts = (table: Record<number, string>) =>
+    Object.fromEntries(
+      Object.entries(table).map(([state, text]) => [
+        UndoMoneyState[Number(state)],
+        text,
+      ]),
+    );
+
+  it("names every cash state for buyer, seller and staff", () => {
+    expect(texts(BUYER_CASH_TEXT)).toEqual({
+      SELLER_OWES: "Người bán cần trả bạn {tiền} tiền mặt",
+      SELLER_SAYS_PAID: "Người bán báo đã trả {tiền}",
+      SELLER_OWES_RULED: "Agora yêu cầu người bán trả bạn {tiền}",
+      CASH_DONE: "Đã xong khoản tiền mặt",
+      CASH_CLOSED: "Agora đã đóng khoản tiền mặt này",
+    });
+    expect(texts(SELLER_CASH_TEXT)).toEqual({
+      SELLER_OWES: 'Trả {tiền} tiền mặt cho người mua, rồi bấm "Đã trả"',
+      SELLER_SAYS_PAID: "Chờ người mua xác nhận",
+      SELLER_OWES_RULED: "Agora yêu cầu bạn trả {tiền} cho người mua",
+      CASH_DONE: "Đã xong khoản tiền mặt",
+      CASH_CLOSED: "Agora đã đóng khoản tiền mặt này",
+    });
+    expect(texts(STAFF_CASH_TEXT)).toEqual({
+      SELLER_OWES: "Người bán chưa trả",
+      SELLER_SAYS_PAID: "Người bán báo đã trả",
+      SELLER_OWES_RULED: "Phải trả theo phán quyết",
+      CASH_DONE: "Đã xong",
+      CASH_CLOSED: "Agora đã đóng",
+    });
+  });
+
+  it("maps the cash state of a return", () => {
+    const owed = mapReturn(
+      new OrderReturn({ moneyState: UndoMoneyState.SELLER_OWES }),
+    );
+    expect(owed.moneyState).toBe(UndoMoneyState.SELLER_OWES);
+    expect(mapReturn(new OrderReturn()).moneyState).toBe(
+      UndoMoneyState.UNSPECIFIED,
+    );
+  });
+
+  it("puts the cash into the text of a state, and has none without cash", () => {
+    expect(
+      getCashText(BUYER_CASH_TEXT, UndoMoneyState.SELLER_OWES, 30000),
+    ).toBe("Người bán cần trả bạn 30.000₫ tiền mặt");
+    for (const state of [
+      UndoMoneyState.UNSPECIFIED,
+      UndoMoneyState.NOTHING_TO_SEND,
+    ]) {
+      expect(getCashText(BUYER_CASH_TEXT, state, 30000)).toBe("");
+    }
   });
 });

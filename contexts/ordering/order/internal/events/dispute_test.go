@@ -3,7 +3,6 @@ package events_test
 import (
 	"context"
 	"errors"
-	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -73,28 +72,20 @@ func (a *dAudit) gaps() []time.Duration {
 
 type dReturns struct {
 	*store.PostgresReturnRepository
-	mu          sync.Mutex
-	transitions [][2]store.ReturnStatus
-	reapproves  int
-	beforeTrans func(id string, from, to store.ReturnStatus)
+	mu         sync.Mutex
+	rulings    int
+	beforeRule func(id string)
 }
 
-func (r *dReturns) TransitionReturn(ctx context.Context, id string, from, to store.ReturnStatus) (store.OrderReturn, error) {
+func (r *dReturns) RuleReturn(ctx context.Context, id string) (store.OrderReturn, bool, error) {
 	r.mu.Lock()
-	r.transitions = append(r.transitions, [2]store.ReturnStatus{from, to})
-	hook := r.beforeTrans
+	r.rulings++
+	hook := r.beforeRule
 	r.mu.Unlock()
 	if hook != nil {
-		hook(id, from, to)
+		hook(id)
 	}
-	return r.PostgresReturnRepository.TransitionReturn(ctx, id, from, to)
-}
-
-func (r *dReturns) ReapproveReturn(ctx context.Context, id string, total int64) (store.OrderReturn, error) {
-	r.mu.Lock()
-	r.reapproves++
-	r.mu.Unlock()
-	return r.PostgresReturnRepository.ReapproveReturn(ctx, id, total)
+	return r.PostgresReturnRepository.RuleReturn(ctx, id)
 }
 
 type dEnv struct {
@@ -109,7 +100,7 @@ func newDEnv(t *testing.T) *dEnv {
 	t.Helper()
 	r := newRig(t)
 	e := &dEnv{t: t, rig: r, returns: &dReturns{PostgresReturnRepository: r.returns}, audit: &dAudit{}}
-	h, err := events.NewDisputeHandler(r.orders, e.returns, auditx.NewGate(e.audit, quietLogger()), r.pool, quietLogger())
+	h, err := events.NewDisputeHandler(e.returns, auditx.NewGate(e.audit, quietLogger()), r.pool, quietLogger())
 	if err != nil {
 		t.Fatalf("NewDisputeHandler: %v", err)
 	}
@@ -266,7 +257,7 @@ func (e *dEnv) wantNothingMoved(returnID string, want store.ReturnStatus) {
 // Scenario: A nil audit gate is refused at construction
 func TestNewDisputeHandlerRefusesNilGate(t *testing.T) {
 	r := newRig(t)
-	h, err := events.NewDisputeHandler(r.orders, r.returns, nil, r.pool, quietLogger())
+	h, err := events.NewDisputeHandler(r.returns, nil, r.pool, quietLogger())
 	if err == nil {
 		t.Fatal("NewDisputeHandler must refuse a nil audit gate")
 	}
@@ -286,7 +277,7 @@ func TestDisputeBuyerFavourRejectedReturnRefunded(t *testing.T) {
 
 	mustOK(t, e.handle(buyerFavour("evt-1", "r-1", "o-1")))
 
-	if got := e.status("r-1"); got != store.ReturnStatusRefunded {
+	if got := e.status("r-1"); got != store.ReturnStatusRefundDecided {
 		t.Fatalf("status = %d, want REFUNDED", got)
 	}
 	rows := e.refundRows("r-1")
@@ -306,7 +297,7 @@ func TestDisputeBuyerFavourPendingReturnRefunded(t *testing.T) {
 
 	mustOK(t, e.handle(buyerFavour("evt-1", "r-1", "o-1")))
 
-	if got := e.status("r-1"); got != store.ReturnStatusRefunded {
+	if got := e.status("r-1"); got != store.ReturnStatusRefundDecided {
 		t.Fatalf("status = %d, want REFUNDED", got)
 	}
 	if rows := e.refundRows("r-1"); len(rows) != 1 {
@@ -322,39 +313,74 @@ func TestDisputeBuyerFavourApprovedReturnRefunded(t *testing.T) {
 
 	mustOK(t, e.handle(buyerFavour("evt-1", "r-1", "o-1")))
 
-	if got := e.status("r-1"); got != store.ReturnStatusRefunded {
+	if got := e.status("r-1"); got != store.ReturnStatusRefundDecided {
 		t.Fatalf("status = %d, want REFUNDED", got)
 	}
 	if rows := e.refundRows("r-1"); len(rows) != 1 {
 		t.Fatalf("refund rows = %d, want 1", len(rows))
 	}
-	if e.returns.reapproves != 0 {
-		t.Fatalf("ReapproveReturn called %d times for an APPROVED return", e.returns.reapproves)
-	}
-	for _, tr := range e.returns.transitions {
-		if tr[0] == store.ReturnStatusPending || tr[0] == store.ReturnStatusRejected {
-			t.Fatalf("unexpected transition from %d", tr[0])
-		}
+	if e.returns.rulings != 1 {
+		t.Fatalf("RuleReturn called %d times", e.returns.rulings)
 	}
 }
 
-// Scenario: Dispute refund: Cash-on-delivery return stops at approved
-func TestDisputeBuyerFavourCODStopsAtApproved(t *testing.T) {
+// Scenario: Dispute refund: The cash of a ruled return is owed by ruling
+func TestDisputeBuyerFavourCashIsOwedByRuling(t *testing.T) {
+	for name, from := range map[string]store.ReturnStatus{
+		"pending": store.ReturnStatusPending, "approved": store.ReturnStatusApproved, "rejected": store.ReturnStatusRejected,
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := newDEnv(t)
+			e.order("o-1", false)
+			e.ret("r-1", "o-1", 400000, from)
+
+			mustOK(t, e.handle(buyerFavour("evt-1", "r-1", "o-1")))
+
+			got, err := e.returns.GetReturn(context.Background(), "r-1")
+			if err != nil || got.Status != store.ReturnStatusRefundDecided || got.Undo == nil ||
+				got.Undo.MoneyState != orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED {
+				t.Fatalf("return = %+v, %v, want cash owed by ruling", got, err)
+			}
+			if rows := e.refundRows("r-1"); len(rows) != 0 {
+				t.Fatalf("refund rows = %d, want 0 for COD", len(rows))
+			}
+			if e.audit.n() != 1 {
+				t.Fatalf("COD change must still be audited once, got %d", e.audit.n())
+			}
+		})
+	}
+}
+
+// Scenario: Dispute refund: A ruling for the seller changes nothing
+func TestARulingForTheSellerChangesNothing(t *testing.T) {
 	e := newDEnv(t)
-	e.order("o-1", false)
+	e.order("o-1", true)
 	e.ret("r-1", "o-1", 400000, store.ReturnStatusRejected)
-
-	mustOK(t, e.handle(buyerFavour("evt-1", "r-1", "o-1")))
-
-	if got := e.status("r-1"); got != store.ReturnStatusApproved {
-		t.Fatalf("status = %d, want APPROVED", got)
+	for name, change := range map[string]func(*engagementv1.DisputeResolved){
+		"seller favour": func(ev *engagementv1.DisputeResolved) {
+			ev.Ruling = engagementv1.DisputeRuling_DISPUTE_RULING_SELLER_FAVOUR
+		},
+		"not resolved": func(ev *engagementv1.DisputeResolved) {
+			ev.Status = engagementv1.DisputeStatus_DISPUTE_STATUS_UNSPECIFIED
+		},
+		"no return": func(ev *engagementv1.DisputeResolved) { ev.ReturnId = "" },
+	} {
+		ev := &engagementv1.DisputeResolved{
+			DisputeId: "d-1", OrderId: "o-1", ReturnId: "r-1", ResolverId: "admin-1",
+			Status: engagementv1.DisputeStatus_DISPUTE_STATUS_RESOLVED, Ruling: engagementv1.DisputeRuling_DISPUTE_RULING_BUYER_FAVOUR,
+		}
+		change(ev)
+		payload, err := proto.Marshal(ev)
+		if err != nil {
+			t.Fatal(err)
+		}
+		env, err := proto.Marshal(&eventsv1.EventEnvelope{EventId: "evt-" + name, Type: disputeType, Payload: payload})
+		if err != nil {
+			t.Fatal(err)
+		}
+		mustOK(t, e.h.Handle(context.Background(), consume.Record{Topic: "engagement.events", Key: []byte("d-1"), Value: env}))
 	}
-	if rows := e.refundRows("r-1"); len(rows) != 0 {
-		t.Fatalf("refund rows = %d, want 0 for COD", len(rows))
-	}
-	if e.audit.n() != 1 {
-		t.Fatalf("COD change must still be audited once, got %d", e.audit.n())
-	}
+	e.wantNothingMoved("r-1", store.ReturnStatusRejected)
 }
 
 // Scenario: Dispute refund: Return already refunded is left unchanged
@@ -362,13 +388,13 @@ func TestDisputeBuyerFavourAlreadyRefundedNoop(t *testing.T) {
 	e := newDEnv(t)
 	e.order("o-1", true)
 	e.ret("r-1", "o-1", 400000, store.ReturnStatusApproved)
-	if _, err := e.returns.PostgresReturnRepository.TransitionReturn(context.Background(), "r-1", store.ReturnStatusApproved, store.ReturnStatusRefunded); err != nil {
+	if _, err := e.returns.RefundReturn(context.Background(), "r-1", orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
 		t.Fatal(err)
 	}
 
 	mustOK(t, e.handle(buyerFavour("evt-1", "r-1", "o-1")))
 
-	if got := e.status("r-1"); got != store.ReturnStatusRefunded {
+	if got := e.status("r-1"); got != store.ReturnStatusRefundDecided {
 		t.Fatalf("status = %d, want REFUNDED", got)
 	}
 	if rows := e.refundRows("r-1"); len(rows) != 1 {
@@ -379,16 +405,22 @@ func TestDisputeBuyerFavourAlreadyRefundedNoop(t *testing.T) {
 	}
 }
 
-func TestDisputeBuyerFavourSettledOutsideNoop(t *testing.T) {
+func TestDisputeBuyerFavourDecidedCashNoop(t *testing.T) {
 	e := newDEnv(t)
 	e.order("o-1", false)
-	e.ret("r-1", "o-1", 400000, store.ReturnStatusSettledOutside)
+	e.ret("r-1", "o-1", 400000, store.ReturnStatusApproved)
+	if _, err := e.returns.RefundReturn(context.Background(), "r-1", orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
+		t.Fatal(err)
+	}
 
 	mustOK(t, e.handle(buyerFavour("evt-1", "r-1", "o-1")))
 
-	e.wantNothingMoved("r-1", store.ReturnStatusSettledOutside)
-	if n := len(e.returns.transitions) + e.returns.reapproves; n != 0 {
-		t.Fatalf("transitions attempted = %d, want 0", n)
+	got, err := e.returns.GetReturn(context.Background(), "r-1")
+	if err != nil || got.Undo == nil || got.Undo.MoneyState != orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES {
+		t.Fatalf("return = %+v, %v, want the cash unchanged", got.Undo, err)
+	}
+	if e.returns.rulings != 0 || e.audit.n() != 0 {
+		t.Fatalf("%d rulings and %d audit calls, want none", e.returns.rulings, e.audit.n())
 	}
 	if !e.processed("evt-1") {
 		t.Fatal("event id not recorded as processed")
@@ -547,7 +579,7 @@ func TestDisputeRedeliveryRefundsOnce(t *testing.T) {
 	mustOK(t, e.handle(d))
 	mustOK(t, e.handle(d))
 
-	if got := e.status("r-1"); got != store.ReturnStatusRefunded {
+	if got := e.status("r-1"); got != store.ReturnStatusRefundDecided {
 		t.Fatalf("status = %d, want REFUNDED", got)
 	}
 	if rows := e.refundRows("r-1"); len(rows) != 1 {
@@ -584,19 +616,17 @@ func TestDisputePendingCASLostContinues(t *testing.T) {
 	e.order("o-1", true)
 	e.ret("r-1", "o-1", 400000, store.ReturnStatusPending)
 	var once sync.Once
-	e.returns.beforeTrans = func(id string, from, to store.ReturnStatus) {
-		if from == store.ReturnStatusPending && to == store.ReturnStatusApproved {
-			once.Do(func() {
-				if _, err := e.returns.PostgresReturnRepository.TransitionReturn(context.Background(), id, from, to); err != nil {
-					t.Error(err)
-				}
-			})
-		}
+	e.returns.beforeRule = func(id string) {
+		once.Do(func() {
+			if _, err := e.returns.TransitionReturn(context.Background(), id, store.ReturnStatusPending, store.ReturnStatusApproved); err != nil {
+				t.Error(err)
+			}
+		})
 	}
 
 	mustOK(t, e.handle(buyerFavour("evt-1", "r-1", "o-1")))
 
-	if got := e.status("r-1"); got != store.ReturnStatusRefunded {
+	if got := e.status("r-1"); got != store.ReturnStatusRefundDecided {
 		t.Fatalf("status = %d, want REFUNDED", got)
 	}
 	if rows := e.refundRows("r-1"); len(rows) != 1 {
@@ -610,19 +640,17 @@ func TestDisputeRefundCASLostAcknowledged(t *testing.T) {
 	e.order("o-1", true)
 	e.ret("r-1", "o-1", 400000, store.ReturnStatusApproved)
 	var once sync.Once
-	e.returns.beforeTrans = func(id string, from, to store.ReturnStatus) {
-		if from == store.ReturnStatusApproved && to == store.ReturnStatusRefunded {
-			once.Do(func() {
-				if _, err := e.returns.PostgresReturnRepository.TransitionReturn(context.Background(), id, from, to); err != nil {
-					t.Error(err)
-				}
-			})
-		}
+	e.returns.beforeRule = func(id string) {
+		once.Do(func() {
+			if _, err := e.returns.RefundReturn(context.Background(), id, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
+				t.Error(err)
+			}
+		})
 	}
 
 	mustOK(t, e.handle(buyerFavour("evt-1", "r-1", "o-1")))
 
-	if got := e.status("r-1"); got != store.ReturnStatusRefunded {
+	if got := e.status("r-1"); got != store.ReturnStatusRefundDecided {
 		t.Fatalf("status = %d, want REFUNDED", got)
 	}
 	if rows := e.refundRows("r-1"); len(rows) != 1 {
@@ -673,35 +701,19 @@ func TestDisputeOrderMismatchPermanent(t *testing.T) {
 }
 
 func TestDisputeMovesAreInTheReturnTable(t *testing.T) {
-	for _, tc := range []struct {
-		name       string
-		from       store.ReturnStatus
-		moves      [][2]store.ReturnStatus
-		reapproves int
-	}{
-		{"pending", store.ReturnStatusPending, [][2]store.ReturnStatus{
-			{store.ReturnStatusPending, store.ReturnStatusApproved},
-			{store.ReturnStatusApproved, store.ReturnStatusRefunded},
-		}, 0},
-		{"approved", store.ReturnStatusApproved, [][2]store.ReturnStatus{{store.ReturnStatusApproved, store.ReturnStatusRefunded}}, 0},
-		{"rejected", store.ReturnStatusRejected, [][2]store.ReturnStatus{{store.ReturnStatusApproved, store.ReturnStatusRefunded}}, 1},
+	for name, from := range map[string]store.ReturnStatus{
+		"pending": store.ReturnStatusPending, "approved": store.ReturnStatusApproved, "rejected": store.ReturnStatusRejected,
 	} {
-		t.Run(tc.name, func(t *testing.T) {
+		t.Run(name, func(t *testing.T) {
 			e := newDEnv(t)
 			e.order("o-1", true)
-			e.ret("r-1", "o-1", 1000, tc.from)
+			e.ret("r-1", "o-1", 1000, from)
 			mustOK(t, e.handle(buyerFavour("evt-1", "r-1", "o-1")))
-			if !slices.Equal(e.returns.transitions, tc.moves) || e.returns.reapproves != tc.reapproves {
-				t.Fatalf("moves %v and %d reapprovals, want %v and %d", e.returns.transitions, e.returns.reapproves, tc.moves, tc.reapproves)
+			if got := e.status("r-1"); got != store.ReturnStatusRefundDecided || e.returns.rulings != 1 {
+				t.Fatalf("status %v after %d rulings", got, e.returns.rulings)
 			}
-			moves := tc.moves
-			if tc.reapproves > 0 {
-				moves = append(moves, [2]store.ReturnStatus{store.ReturnStatusRejected, store.ReturnStatusApproved})
-			}
-			for _, m := range moves {
-				if err := order.CheckReturnTransition(m[0], m[1], order.ActorDispute); err != nil {
-					t.Error(err)
-				}
+			if err := order.CheckReturnTransition(from, store.ReturnStatusRefundDecided, order.ActorDispute); err != nil {
+				t.Error(err)
 			}
 		})
 	}
@@ -719,7 +731,7 @@ func TestDisputeCapsTheReturnAtTheOrderValue(t *testing.T) {
 	}
 	e.ret("r-1", "o-1", 400000, store.ReturnStatusRejected)
 	mustOK(t, e.handle(buyerFavour("evt-1", "r-1", "o-1")))
-	if got := e.status("r-1"); got != store.ReturnStatusRefunded {
+	if got := e.status("r-1"); got != store.ReturnStatusRefundDecided {
 		t.Fatalf("status = %d, want REFUNDED", got)
 	}
 	if rows := e.refundRows("r-1"); len(rows) != 1 || rows[0].GetGoodsAmount() != 500000 || rows[0].GetOrderXuAmount() != 400000 {

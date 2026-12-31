@@ -461,7 +461,7 @@ func assertEqual(t *testing.T, got map[string]any, want map[string]any) {
 var existingOrderRPCs = []string{
 	"CreateOrder", "GetOrder", "ListBuyerOrders", "ListSellerOrders", "UpdateOrderStatus",
 	"CancelOrder", "CalculateShippingFee", "GetSagaState", "ForceFailSaga",
-	"CreateReturnRequest", "GetReturnRequest", "UpdateReturnStatus", "ListOrderReturns",
+	"CreateReturnRequest", "GetReturnRequest", "ListOrderReturns",
 	"CreateShipment", "GetShipmentTracking",
 }
 
@@ -522,7 +522,7 @@ func TestLifecycleContract_EnumsHaveFixedNamesAndNumbers(t *testing.T) {
 		},
 		"ReturnStatus": {
 			"RETURN_STATUS_UNSPECIFIED=0", "RETURN_STATUS_PENDING=1", "RETURN_STATUS_APPROVED=2",
-			"RETURN_STATUS_REJECTED=3", "RETURN_STATUS_REFUNDED=4", "RETURN_STATUS_SETTLED_OUTSIDE=5",
+			"RETURN_STATUS_REJECTED=3", "RETURN_STATUS_REFUND_DECIDED=6",
 		},
 	}
 	for name, want := range cases {
@@ -561,6 +561,7 @@ func TestLifecycleContract_ReturnAndEventAdditionsAreFixed(t *testing.T) {
 		ts("created_at", 8), ts("updated_at", 9), boolean("can_escalate", 10),
 		ts("auto_refund_at", 11), i64("cash_part", 12), i64("xu_part", 13), i64("voucher_part", 14), ts("valued_at", 15),
 		enm("reason_code", 16, orderPkg+"ReturnReason"),
+		enm("money_state", 17, orderPkg+"UndoMoneyState"),
 	}, 0)
 	can, _ := f.message(t, "OrderCancelled")
 	requireFields(t, can, []wf{
@@ -894,7 +895,7 @@ func TestLifecycleContract_DerivationRulesAreDocumented(t *testing.T) {
 		{"Order", "ship_by", []string{"2 days"}},
 		{"Order", "return_window_ends_at", []string{"15 days"}},
 		{"Order", "auto_complete_at", []string{"7 days"}},
-		{"OrderReturn", "can_escalate", []string{"server-computed", "REJECTED", "SHIPPED", "SETTLED_OUTSIDE", "APPROVED", "7 days", "3 days"}},
+		{"OrderReturn", "can_escalate", []string{"server-computed", "REJECTED", "SHIPPED", "cash", "approval", "7 days", "3 days"}},
 	}
 	for _, c := range cases {
 		t.Run(c.msg+"."+c.field, func(t *testing.T) {

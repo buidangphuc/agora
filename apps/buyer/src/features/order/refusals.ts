@@ -50,6 +50,10 @@ const BUYER_REFUSALS: ReadonlyMap<string, string> = new Map([
     "Trạng thái hiện tại của đơn hàng không cho phép thao tác này.",
   ],
   [
+    "RETURN_STATUS_NOT_ALLOWED",
+    "Yêu cầu trả hàng đã đổi trạng thái, không thể thực hiện thao tác này.",
+  ],
+  [
     "RETURN_WINDOW_CLOSED",
     "Đã hết thời hạn trả hàng (15 ngày kể từ khi đơn hoàn thành).",
   ],

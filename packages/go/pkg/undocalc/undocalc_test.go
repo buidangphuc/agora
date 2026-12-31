@@ -172,6 +172,9 @@ func TestAnySeriesOfUndosClosesTheOrder(t *testing.T) {
 			sum.Xu += got.Xu
 			sum.Voucher += got.Voucher
 			sum.Commission += got.Commission
+			if undone := calc.Undone(done); undone != sum {
+				t.Fatalf("undone is %+v, the undos give %+v after %+v", undone, sum, done)
+			}
 		}
 		want := undocalc.Parts{
 			Goods: calc.GoodsPaid(), Shipping: calc.ShippingPaid(), Money: money, Xu: s.Xu,

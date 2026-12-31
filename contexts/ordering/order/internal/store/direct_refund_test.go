@@ -91,8 +91,8 @@ func TestAReturnCanAskOnlyForWhatADirectRefundLeft(t *testing.T) {
 		t.Fatal(err)
 	}
 	r.refundDirectly(rejected, "rpc:b", 100000)
-	if _, err := r.returns.ReapproveReturn(r.ctx, ret.ID, rejected.TotalAmount); !errors.Is(err, store.ErrReturnExceedsRemainder) {
-		t.Errorf("approving the rejected return again: %v, want ErrReturnExceedsRemainder", err)
+	if _, _, err := r.returns.RuleReturn(r.ctx, ret.ID); !errors.Is(err, store.ErrReturnExceedsRemainder) {
+		t.Errorf("ruling the rejected return: %v, want ErrReturnExceedsRemainder", err)
 	}
 }
 

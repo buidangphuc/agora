@@ -18,16 +18,16 @@ func CodPlatformShareReversedEventID(returnID string) string {
 }
 
 func BuildCodPlatformShareReversedOutboxRow(ret store.OrderReturn, _ string) (outbox.Row, error) {
-	if ret.ValuedAt == nil {
+	if ret.Undo == nil {
 		return outbox.Row{}, fmt.Errorf("return %q has no parts", ret.ID)
 	}
-	eventID, reversedAt := CodPlatformShareReversedEventID(ret.ID), timestamppb.New(ret.ValuedAt.UTC())
+	eventID, reversedAt := CodPlatformShareReversedEventID(ret.ID), timestamppb.New(ret.Undo.DecidedAt.UTC())
 	payload, err := proto.Marshal(&orderv1.CodPlatformShareReversed{
 		ReturnId:               ret.ID,
 		OrderId:                ret.OrderID,
 		SellerId:               ret.SellerID,
-		XuAmount:               ret.XuPart,
-		PlatformDiscountAmount: ret.VoucherPart,
+		XuAmount:               ret.Undo.Xu,
+		PlatformDiscountAmount: ret.Undo.Voucher,
 		ReversedAt:             reversedAt,
 	})
 	if err != nil {

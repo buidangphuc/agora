@@ -10,8 +10,8 @@ Reports the open orders and returns of a user, so that an account with obligatio
 `OrderService.GetUserObligations` SHALL return, for the requested `user_id`, `open_buyer_orders` (orders with that
 buyer in status PENDING, PAID or SHIPPED), `open_seller_orders` (the same statuses with that seller) and
 `open_returns` (returns of status PENDING or APPROVED where the user is buyer or seller). An APPROVED return of an order that
-was never paid online SHALL count for the seller only, because its buyer has nothing left to do. A SETTLED_OUTSIDE return SHALL count for the seller for 7 days
-after the settlement, while the buyer can dispute it, and never for the buyer. REJECTED and REFUNDED returns SHALL count for neither. An open
+was never paid online SHALL count for the seller only, because its buyer has nothing left to do. A REFUND_DECIDED return SHALL count for the seller while its cash is in
+SELLER_OWES, SELLER_SAYS_PAID or SELLER_OWES_RULED, and never for the buyer. Every other REFUND_DECIDED return and a REJECTED one SHALL count for neither. An open
 dispute or an open seller flag SHALL NOT count. It SHALL accept only a
 SERVICE principal with scope `order.internal.read` and SHALL NOT be routed at the gateway.
 
@@ -22,7 +22,7 @@ SERVICE principal with scope `order.internal.read` and SHALL NOT be routed at th
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/user_obligations_test.go` `TestGetUserObligationsCounts`; `contexts/identity/identity/internal/upstream/obligations_test.go` `TestObligationsClientMapsCountersAndUserID`; `contexts/ordering/order/internal/store/user_erasure_test.go` `TestUserObligationsCounts`
 
 #### Scenario: OBL-2 Closed orders and returns are not counted
-- **GIVEN** U has only COMPLETED and CANCELLED orders and returns in REJECTED and REFUNDED status, and is the buyer of a SETTLED_OUTSIDE one
+- **GIVEN** U has only COMPLETED and CANCELLED orders and returns in REJECTED and REFUND_DECIDED status, and is the buyer of one whose cash is owed
 - **WHEN** the service calls `GetUserObligations` for U
 - **THEN** the response is `open_buyer_orders` 0, `open_seller_orders` 0, `open_returns` 0
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/user_obligations_test.go` `TestGetUserObligationsClosedAreNotCounted`
@@ -84,11 +84,11 @@ SERVICE principal with scope `order.internal.read` and SHALL NOT be routed at th
 
 #### Scenario: Return endings: A closed cash-on-delivery return is no obligation of either party
 
-- **WHEN** the seller moves that return to SETTLED_OUTSIDE and the service asks for U and then for V 8 days later
+- **WHEN** the refund is decided, the cash ends in CASH_DONE or CASH_CLOSED, and the service asks for U and then for V
 - **THEN** `open_returns` is 0 for both
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/user_erasure_test.go` `TestUserObligationsOfReturnEndings`
 
 #### Scenario: COD claims: A fresh settlement keeps the seller
-- **WHEN** a return is SETTLED_OUTSIDE for 6 days, then for 8 days
-- **THEN** `open_returns` of the seller is 1, then 0, and the buyer reads 0 both times
-- **VERIFIED BY**: `contexts/ordering/order/internal/store/cod_claims_test.go` `TestAFreshSettlementIsAnObligationOfTheSeller`
+- **WHEN** the cash of a decided return is in SELLER_OWES, SELLER_SAYS_PAID and SELLER_OWES_RULED, each for 30 days
+- **THEN** `open_returns` of the seller is 1 each time, and the buyer reads 0
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/cod_claims_test.go` `TestOpenCashIsAnObligationOfTheSeller`

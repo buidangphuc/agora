@@ -129,7 +129,7 @@ func (r *salesRig) refund(order store.Order) error {
 	if _, err := r.returns.TransitionReturn(r.ctx, ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved); err != nil {
 		r.t.Fatal(err)
 	}
-	_, err = r.returns.TransitionReturn(r.ctx, ret.ID, store.ReturnStatusApproved, store.ReturnStatusRefunded)
+	_, err = refundReturn(r.ctx, r.returns, ret.ID)
 	return err
 }
 

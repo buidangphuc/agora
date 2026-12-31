@@ -3,17 +3,10 @@ import React from "react";
 
 import type { ViewDispute } from "@/lib/gateway/disputes";
 import type { ViewOrderReturn } from "@/lib/gateway/orders";
-import { ReturnStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { isCashState } from "@fe-platform/contract/views/orders";
 
-type ClaimedReturn = Pick<ViewOrderReturn, "id" | "status" | "autoRefundAt"> &
+type ClaimedReturn = Pick<ViewOrderReturn, "id" | "status" | "moneyState"> &
   Partial<Pick<ViewOrderReturn, "xuPart" | "valuedAt">>;
-
-function isCashReturn(ret: ClaimedReturn): boolean {
-  return (
-    ret.status === ReturnStatus.SETTLED_OUTSIDE ||
-    (ret.status === ReturnStatus.APPROVED && ret.autoRefundAt === "")
-  );
-}
 
 export function OrderDisputeList({
   disputes,
@@ -58,7 +51,9 @@ export function OrderDisputeList({
                   </p>
                 )}
               {d.ruling === "BUYER_FAVOUR" &&
-                returns.some((r) => r.id === d.returnId && isCashReturn(r)) && (
+                returns.some(
+                  (r) => r.id === d.returnId && isCashState(r.moneyState),
+                ) && (
                   <p className="text-text-secondary">
                     Agora không giữ tiền của đơn COD nên không thể hoàn thay
                     người bán

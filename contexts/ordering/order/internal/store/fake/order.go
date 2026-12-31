@@ -62,6 +62,7 @@ func (r *InMemoryOrderRepository) CreateOrder(_ context.Context, order store.Ord
 	}
 	order.CreatedAt = time.Now().Round(0)
 	order.UpdatedAt = time.Now()
+	order.FillPaid()
 	for i := range order.Items {
 		if order.Items[i].ID == "" {
 			order.Items[i].ID = uuid.NewString()
@@ -523,4 +524,14 @@ func (r *InMemoryOrderRepository) MarkReminderSent(_ context.Context, id string,
 	o.PaymentReminderSentAt = &sent
 	r.orders[id] = o
 	return o, nil
+}
+
+// AddUndone counts an undo on the order, as the decision does in the database.
+func (r *InMemoryOrderRepository) AddUndone(orderID string, goods, shipping int64) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if o, ok := r.orders[orderID]; ok {
+		o.UndoneGoods, o.UndoneShipping = o.UndoneGoods+goods, o.UndoneShipping+shipping
+		r.orders[orderID] = o
+	}
 }

@@ -3,7 +3,10 @@ import React from "react";
 import { describe, expect, it } from "vitest";
 
 import type { ViewDispute } from "@/lib/gateway/disputes";
-import { ReturnStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
+import {
+  ReturnStatus,
+  UndoMoneyState,
+} from "@fe-platform/contract/platform/order/v1/order_pb";
 
 import { OrderDisputeList } from "./OrderDisputeList";
 
@@ -99,8 +102,8 @@ describe("OrderDisputeList", () => {
         returns={[
           {
             id: "r1",
-            status: ReturnStatus.APPROVED,
-            autoRefundAt: "",
+            status: ReturnStatus.REFUND_DECIDED,
+            moneyState: UndoMoneyState.SELLER_OWES_RULED,
             xuPart: 20000,
             valuedAt: "2026-12-25T03:00:00.000Z",
           },
@@ -113,39 +116,31 @@ describe("OrderDisputeList", () => {
     ).toBeInTheDocument();
   });
 
+  const owed = UndoMoneyState.SELLER_SAYS_PAID;
+  const none = UndoMoneyState.UNSPECIFIED;
+
   it.each([
-    ["settled outside", won, ReturnStatus.SETTLED_OUTSIDE, "", true],
-    ["an approved cash return", won, ReturnStatus.APPROVED, "", true],
+    ["cash that is owed", won, owed, true],
+    ["cash that is done", won, UndoMoneyState.CASH_DONE, true],
+    ["a return without a cash state", won, none, false],
     [
-      "an approved online return",
+      "a decided return with no cash to send",
       won,
-      ReturnStatus.APPROVED,
-      "2026-12-28T00:00:00.000Z",
+      UndoMoneyState.NOTHING_TO_SEND,
       false,
     ],
-    ["a refunded return", won, ReturnStatus.REFUNDED, "", false],
-    ["an open claim", base, ReturnStatus.SETTLED_OUTSIDE, "", false],
-    [
-      "a lost claim",
-      { ...won, ruling: "SELLER_FAVOUR" as const },
-      ReturnStatus.SETTLED_OUTSIDE,
-      "",
-      false,
-    ],
-    [
-      "a claim on another return",
-      { ...won, returnId: "r9" },
-      ReturnStatus.SETTLED_OUTSIDE,
-      "",
-      false,
-    ],
+    ["an open claim", base, owed, false],
+    ["a lost claim", { ...won, ruling: "SELLER_FAVOUR" as const }, owed, false],
+    ["a claim on another return", { ...won, returnId: "r9" }, owed, false],
   ])(
     "says that Agora holds no cash only for a won claim on a cash return: %s",
-    (_name, dispute, status, autoRefundAt, shown) => {
+    (_name, dispute, moneyState, shown) => {
       render(
         <OrderDisputeList
           disputes={[dispute]}
-          returns={[{ id: "r1", status, autoRefundAt }]}
+          returns={[
+            { id: "r1", status: ReturnStatus.REFUND_DECIDED, moneyState },
+          ]}
         />,
       );
       expect(screen.queryAllByText(NO_CASH)).toHaveLength(shown ? 1 : 0);

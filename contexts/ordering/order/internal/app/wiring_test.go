@@ -128,8 +128,8 @@ func TestRunRefundingAReturnPublishesTheReducedSoldCount(t *testing.T) {
 	}
 	r := startSweeping(t, seed.url, func(*config.Settings) {})
 
-	_, err = orderv1.NewOrderServiceClient(r.conn).UpdateReturnStatus(userContext(t, "s"),
-		&orderv1.UpdateReturnStatusRequest{Id: ret.ID, Status: orderv1.ReturnStatus_RETURN_STATUS_REFUNDED})
+	_, err = orderv1.NewOrderServiceClient(r.conn).DecideReturn(userContext(t, "s"),
+		&orderv1.DecideReturnRequest{ReturnId: ret.ID, Decision: orderv1.ReturnDecision_RETURN_DECISION_REFUND_NOW})
 	if err != nil {
 		t.Fatalf("refund the return: %v", err)
 	}
@@ -181,13 +181,13 @@ func TestRunSweepRefundsAnApprovedReturnLeftPastTheDeadline(t *testing.T) {
 		t.Fatalf("request a return: %v", err)
 	}
 	id := created.GetReturnRequest().GetId()
-	if _, err := client.UpdateReturnStatus(userContext(t, "s"),
-		&orderv1.UpdateReturnStatusRequest{Id: id, Status: orderv1.ReturnStatus_RETURN_STATUS_APPROVED}); err != nil {
+	if _, err := client.DecideReturn(userContext(t, "s"),
+		&orderv1.DecideReturnRequest{ReturnId: id, Decision: orderv1.ReturnDecision_RETURN_DECISION_APPROVE}); err != nil {
 		t.Fatalf("approve the return: %v", err)
 	}
 	testkit.Eventually(t, 10*time.Second, func() bool {
 		got, err := client.GetReturnRequest(userContext(t, "b"), &orderv1.GetReturnRequestRequest{Id: id})
-		return err == nil && got.GetReturnRequest().GetStatus() == orderv1.ReturnStatus_RETURN_STATUS_REFUNDED
+		return err == nil && got.GetReturnRequest().GetStatus() == orderv1.ReturnStatus_RETURN_STATUS_REFUND_DECIDED
 	})
 	if n := len(seed.outboxPayloads(t, o.ID, "ReturnRefunded")); n != 1 {
 		t.Fatalf("ReturnRefunded rows = %d, want 1", n)

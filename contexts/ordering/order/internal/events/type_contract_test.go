@@ -18,7 +18,10 @@ import (
 func TestEveryOrderEventIsTypedAsItsPayloadMessage(t *testing.T) {
 	at := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 	o := store.Order{ID: "ord-1", BuyerID: "b", SellerID: "s", Currency: "VND", CreatedAt: at, UpdatedAt: at}
-	ret := store.OrderReturn{ID: "ret-1", OrderID: "ord-1", BuyerID: "b", SellerID: "s", CreatedAt: at, UpdatedAt: at}
+	ret := store.OrderReturn{
+		ID: "ret-1", OrderID: "ord-1", BuyerID: "b", SellerID: "s", CreatedAt: at, UpdatedAt: at,
+		Undo: &store.Undo{CashReportedAt: &at},
+	}
 
 	for _, tc := range []struct {
 		message proto.Message

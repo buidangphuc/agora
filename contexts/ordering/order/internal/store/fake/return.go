@@ -2,11 +2,13 @@ package fake
 
 import (
 	"context"
+	"slices"
 	"sort"
 	"sync"
 	"time"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
 // InMemoryReturnRepository
@@ -32,20 +34,12 @@ func (r *InMemoryReturnRepository) SetOrderSource(src store.OrderRepository) {
 	r.orderSource = src
 }
 
-func (r *InMemoryReturnRepository) paidOnline(ctx context.Context, orderID string) (paid, known bool) {
-	if r.orderSource == nil {
-		return false, false
-	}
-	o, err := r.orderSource.GetOrder(ctx, orderID)
-	return err == nil && o.PaidAt != nil, err == nil
-}
-
-func (r *InMemoryReturnRepository) move(ctx context.Context, ret store.OrderReturn, to store.ReturnStatus) store.OrderReturn {
+func (r *InMemoryReturnRepository) move(ret store.OrderReturn, to store.ReturnStatus) store.OrderReturn {
 	ret.Status = to
 	ret.UpdatedAt = time.Now()
 	ret.StatusChangedAt = ret.UpdatedAt
 	ret.AutoRefundAt = nil
-	if paid, _ := r.paidOnline(ctx, ret.OrderID); paid && to == store.ReturnStatusApproved {
+	if to == store.ReturnStatusApproved {
 		ret.AutoRefundAt = store.StampAfter(ret.UpdatedAt, r.autoRefundAfter)
 	}
 	r.returns[ret.ID] = ret
@@ -68,23 +62,38 @@ func (r *InMemoryReturnRepository) CloseReturns(context.Context, string, time.Ti
 	return false, nil
 }
 
-func (r *InMemoryReturnRepository) CreateReturnCapped(_ context.Context, ret store.OrderReturn, orderTotal int64, _ time.Time) (store.OrderReturn, error) {
+func (r *InMemoryReturnRepository) CreateReturnCapped(ctx context.Context, ret store.OrderReturn, _ time.Time) (store.OrderReturn, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	var taken int64
-	for _, existing := range r.returns {
-		if existing.OrderID == ret.OrderID && existing.Status != store.ReturnStatusRejected {
-			taken += existing.RefundAmount
-		}
+	if r.orderSource == nil {
+		return store.OrderReturn{}, store.ErrOrderNotFound
 	}
-	amount, err := store.ReturnRemainder(ret.RefundAmount, orderTotal, taken)
+	o, err := r.orderSource.GetOrder(ctx, ret.OrderID)
+	if err != nil {
+		return store.OrderReturn{}, err
+	}
+	o.FillPaid()
+	reservedGoods, reservedShipping := r.reserved(ret.OrderID, "")
+	goodsLeft := o.GoodsPaid - o.UndoneGoods
+	amount, err := store.ReturnRemainder(ret.RefundAmount, goodsLeft+o.ShippingPaid-o.UndoneShipping, reservedGoods+reservedShipping)
 	if err != nil {
 		return store.OrderReturn{}, err
 	}
 	ret.RefundAmount = amount
+	ret.GoodsAmount, ret.ShippingAmount = store.SplitClaim(amount, goodsLeft-reservedGoods)
 	store.PrepareReturn(&ret, r.autoApproveAfter)
 	r.returns[ret.ID] = ret
 	return ret, nil
+}
+
+func (r *InMemoryReturnRepository) reserved(orderID, exceptID string) (goods, shipping int64) {
+	for _, other := range r.returns {
+		if other.OrderID == orderID && other.ID != exceptID &&
+			(other.Status == store.ReturnStatusPending || other.Status == store.ReturnStatusApproved) {
+			goods, shipping = goods+other.GoodsAmount, shipping+other.ShippingAmount
+		}
+	}
+	return goods, shipping
 }
 
 func (r *InMemoryReturnRepository) GetReturn(_ context.Context, id string) (store.OrderReturn, error) {
@@ -141,7 +150,7 @@ func (r *InMemoryReturnRepository) ListReturnsByOrder(_ context.Context, orderID
 	return res, nil
 }
 
-func (r *InMemoryReturnRepository) TransitionReturn(ctx context.Context, id string, from, to store.ReturnStatus) (store.OrderReturn, error) {
+func (r *InMemoryReturnRepository) TransitionReturn(_ context.Context, id string, from, to store.ReturnStatus) (store.OrderReturn, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -149,45 +158,15 @@ func (r *InMemoryReturnRepository) TransitionReturn(ctx context.Context, id stri
 	if !ok {
 		return store.OrderReturn{}, store.ErrReturnNotFound
 	}
-	if ret.Status != from {
+	allowed := from == store.ReturnStatusPending && (to == store.ReturnStatusApproved || to == store.ReturnStatusRejected) ||
+		from == store.ReturnStatusApproved && to == store.ReturnStatusRejected
+	if ret.Status != from || !allowed {
 		return store.OrderReturn{}, store.ErrReturnStatusConflict
 	}
-	if to == store.ReturnStatusRefunded || to == store.ReturnStatusSettledOutside {
-		if paid, known := r.paidOnline(ctx, ret.OrderID); known && paid != (to == store.ReturnStatusRefunded) {
-			return store.OrderReturn{}, store.ErrReturnEndingNotAllowed
-		}
-	}
-	if to == store.ReturnStatusRejected && ret.ValuedAt != nil {
-		return store.OrderReturn{}, store.ErrReturnStatusConflict
-	}
-	moved := r.move(ctx, ret, to)
-	if to == store.ReturnStatusSettledOutside {
-		moved = r.value(ctx, moved)
-	}
-	return moved, nil
+	return r.move(ret, to), nil
 }
 
-func (r *InMemoryReturnRepository) value(ctx context.Context, ret store.OrderReturn) store.OrderReturn {
-	if ret.ValuedAt != nil || r.orderSource == nil {
-		return ret
-	}
-	o, err := r.orderSource.GetOrder(ctx, ret.OrderID)
-	if err != nil || !o.HasPlatformShare() {
-		return ret
-	}
-	var before int64
-	for _, other := range r.returns {
-		if other.OrderID == ret.OrderID && other.ValuedAt != nil {
-			before += other.RefundAmount
-		}
-	}
-	p, now := o.PartsOf(before, ret.RefundAmount), time.Now()
-	ret.CashPart, ret.XuPart, ret.VoucherPart, ret.ValuedAt, ret.XuReturnOwed = p.Cash, p.Xu, p.Voucher, &now, p.Xu > 0
-	r.returns[ret.ID] = ret
-	return ret
-}
-
-func (r *InMemoryReturnRepository) ValueReturn(ctx context.Context, id string) (store.OrderReturn, error) {
+func (r *InMemoryReturnRepository) RefundReturn(ctx context.Context, id string, actor orderv1.UndoActor) (store.OrderReturn, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	ret, ok := r.returns[id]
@@ -195,27 +174,121 @@ func (r *InMemoryReturnRepository) ValueReturn(ctx context.Context, id string) (
 		return store.OrderReturn{}, store.ErrReturnNotFound
 	}
 	if ret.Status != store.ReturnStatusApproved {
-		return ret, nil
+		return store.OrderReturn{}, store.ErrReturnStatusConflict
 	}
-	return r.value(ctx, ret), nil
+	return r.decide(ctx, ret, actor)
 }
 
-func (r *InMemoryReturnRepository) ListValuable(ctx context.Context, approvedBefore time.Time, limit int) ([]store.OrderReturn, error) {
-	due := r.due(store.ReturnStatusApproved, approvedBefore, 0, func(ret store.OrderReturn) *time.Time { return &ret.StatusChangedAt })
-	var res []store.OrderReturn
-	for _, ret := range due {
-		if ret.ValuedAt != nil || r.orderSource == nil || len(res) == limit {
-			continue
-		}
-		if o, err := r.orderSource.GetOrder(ctx, ret.OrderID); err == nil && o.HasPlatformShare() {
-			res = append(res, ret)
+func (r *InMemoryReturnRepository) RuleReturn(ctx context.Context, id string) (store.OrderReturn, bool, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	ret, ok := r.returns[id]
+	if !ok {
+		return store.OrderReturn{}, false, store.ErrReturnNotFound
+	}
+	switch ret.Status {
+	case store.ReturnStatusRefundDecided:
+		return ret, false, nil
+	case store.ReturnStatusRejected:
+		if r.orderSource != nil {
+			o, err := r.orderSource.GetOrder(ctx, ret.OrderID)
+			if err != nil {
+				return store.OrderReturn{}, false, err
+			}
+			o.FillPaid()
+			reservedGoods, reservedShipping := r.reserved(ret.OrderID, id)
+			goodsLeft := o.GoodsPaid - o.UndoneGoods
+			if _, err := store.ReturnRemainder(ret.RefundAmount, goodsLeft+o.ShippingPaid-o.UndoneShipping, reservedGoods+reservedShipping); err != nil {
+				return store.OrderReturn{}, false, err
+			}
+			ret.GoodsAmount, ret.ShippingAmount = store.SplitClaim(ret.RefundAmount, goodsLeft-reservedGoods)
 		}
 	}
-	return res, nil
+	ret, err := r.decide(ctx, ret, orderv1.UndoActor_UNDO_ACTOR_DISPUTE)
+	return ret, err == nil, err
+}
+
+func (r *InMemoryReturnRepository) decide(ctx context.Context, before store.OrderReturn, actor orderv1.UndoActor) (store.OrderReturn, error) {
+	var undo *store.Undo
+	if r.orderSource != nil {
+		o, err := r.orderSource.GetOrder(ctx, before.OrderID)
+		if err != nil {
+			return store.OrderReturn{}, err
+		}
+		o.FillPaid()
+		reservedGoods, reservedShipping := r.reserved(before.OrderID, before.ID)
+		d, err := store.PlanUndo(o, store.UndoAsk{Actor: actor, Return: &before}, reservedGoods, reservedShipping)
+		if err != nil {
+			return store.OrderReturn{}, err
+		}
+		undo = &d.Undo
+		if src, ok := r.orderSource.(interface{ AddUndone(string, int64, int64) }); ok {
+			src.AddUndone(o.ID, undo.Goods, undo.Shipping)
+		}
+	}
+	before.Undo = undo
+	return r.move(before, store.ReturnStatusRefundDecided), nil
+}
+
+func (r *InMemoryReturnRepository) ReportCashPaid(_ context.Context, id string) (store.OrderReturn, error) {
+	return r.moveCash(id, orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID,
+		orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES)
+}
+
+func (r *InMemoryReturnRepository) ConfirmCash(_ context.Context, id string) (store.OrderReturn, error) {
+	return r.moveCash(id, orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_DONE,
+		orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES, orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID,
+		orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED)
+}
+
+func (r *InMemoryReturnRepository) CloseCash(_ context.Context, id, _ string) (store.OrderReturn, error) {
+	return r.moveCash(id, orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_CLOSED,
+		orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES, orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED)
+}
+
+func (r *InMemoryReturnRepository) FinishReportedCash(_ context.Context, id string) (store.OrderReturn, error) {
+	return r.moveCash(id, orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_DONE,
+		orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID)
+}
+
+func (r *InMemoryReturnRepository) ListReportedCash(_ context.Context, before time.Time, limit int) ([]string, error) {
+	res := r.filter(func(ret store.OrderReturn) bool {
+		return ret.Undo != nil && ret.Undo.MoneyState == orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID &&
+			!ret.Undo.MoneyStateAt.After(before)
+	})
+	sort.Slice(res, func(i, j int) bool { return res[i].ID < res[j].ID })
+	ids := make([]string, 0, len(res))
+	for _, ret := range res[:min(limit, len(res))] {
+		ids = append(ids, ret.ID)
+	}
+	return ids, nil
+}
+
+func (r *InMemoryReturnRepository) moveCash(id string, to orderv1.UndoMoneyState, from ...orderv1.UndoMoneyState) (store.OrderReturn, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	ret, ok := r.returns[id]
+	if !ok {
+		return store.OrderReturn{}, store.ErrReturnNotFound
+	}
+	if ret.Undo != nil && ret.Undo.MoneyState == to {
+		return ret, nil
+	}
+	if ret.Undo == nil || !slices.Contains(from, ret.Undo.MoneyState) {
+		return store.OrderReturn{}, store.ErrReturnStatusConflict
+	}
+	u, now := *ret.Undo, time.Now()
+	u.MoneyState, u.MoneyStateAt = to, now
+	if to == orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID {
+		u.CashReportedAt = &now
+	}
+	ret.Undo, ret.UpdatedAt = &u, now
+	r.returns[id] = ret
+	return ret, nil
 }
 
 func (r *InMemoryReturnRepository) ListXuReturnOwed(_ context.Context, afterID string, limit int) ([]store.OrderReturn, error) {
-	res := r.filter(func(ret store.OrderReturn) bool { return ret.XuReturnOwed && ret.ID > afterID })
+	res := r.filter(func(ret store.OrderReturn) bool { return ret.Undo != nil && ret.Undo.XuOwed && ret.ID > afterID })
 	sort.Slice(res, func(i, j int) bool { return res[i].ID < res[j].ID })
 	return res[:min(limit, len(res))], nil
 }
@@ -224,8 +297,12 @@ func (r *InMemoryReturnRepository) ClearXuReturnOwed(_ context.Context, id strin
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if ret, ok := r.returns[id]; ok {
-		ret.XuReturnOwed = false
-		r.returns[id] = ret
+		if ret.Undo != nil {
+			u := *ret.Undo
+			u.XuOwed = false
+			ret.Undo = &u
+			r.returns[id] = ret
+		}
 	}
 	return nil
 }
@@ -254,26 +331,4 @@ func (r *InMemoryReturnRepository) due(status store.ReturnStatus, now time.Time,
 		res = res[:limit]
 	}
 	return res
-}
-
-func (r *InMemoryReturnRepository) ReapproveReturn(ctx context.Context, id string, orderTotal int64) (store.OrderReturn, error) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	ret, ok := r.returns[id]
-	if !ok {
-		return store.OrderReturn{}, store.ErrReturnNotFound
-	}
-	if ret.Status != store.ReturnStatusRejected {
-		return store.OrderReturn{}, store.ErrReturnStatusConflict
-	}
-	var taken int64
-	for _, existing := range r.returns {
-		if existing.OrderID == ret.OrderID && existing.Status != store.ReturnStatusRejected {
-			taken += existing.RefundAmount
-		}
-	}
-	if _, err := store.ReturnRemainder(ret.RefundAmount, orderTotal, taken); err != nil {
-		return store.OrderReturn{}, err
-	}
-	return r.move(ctx, ret, store.ReturnStatusApproved), nil
 }

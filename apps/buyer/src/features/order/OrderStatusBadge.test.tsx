@@ -30,10 +30,7 @@ describe("OrderStatusBadge", () => {
       orderStatusTone({ kind: "return", status: ReturnStatus.REJECTED }),
     ).toBe("danger");
     expect(
-      orderStatusTone({ kind: "return", status: ReturnStatus.REFUNDED }),
-    ).toBe("success");
-    expect(
-      orderStatusTone({ kind: "return", status: ReturnStatus.SETTLED_OUTSIDE }),
+      orderStatusTone({ kind: "return", status: ReturnStatus.REFUND_DECIDED }),
     ).toBe("success");
   });
 
@@ -58,13 +55,13 @@ describe("OrderStatusBadge", () => {
     render(
       <OrderStatusBadge
         kind="return"
-        status={ReturnStatus.REFUNDED}
-        label="Đã hoàn tiền"
+        status={ReturnStatus.REFUND_DECIDED}
+        label="Đã chấp nhận hoàn tiền"
         data-testid="return-status"
       />,
     );
     expect(screen.getByTestId("return-status")).toHaveTextContent(
-      "Đã hoàn tiền",
+      "Đã chấp nhận hoàn tiền",
     );
   });
 

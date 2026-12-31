@@ -6,49 +6,45 @@ import (
 	"testing"
 	"time"
 
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/order"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store/fake"
 )
 
-func TestUpdateReturnStatusEveryPair(t *testing.T) {
+func TestDecideReturnEveryPair(t *testing.T) {
 	const (
 		fromPending  = "invalid return status transition: pending can only transition to approved or rejected"
-		fromApproved = "invalid return status transition: approved can only transition to refunded or rejected or settled outside"
+		fromApproved = "invalid return status transition: approved can only transition to refund decided or rejected"
 		fromRejected = "invalid return status transition: return is already in terminal state 3"
-		fromRefunded = "invalid return status transition: return is already in terminal state 4"
-		fromSettled  = "invalid return status transition: return is already in terminal state 5"
+		fromDecided  = "invalid return status transition: return is already in terminal state 6"
 		fromUnknown  = "invalid return status transition: unknown return status 9"
 	)
 	const unknown = store.ReturnStatus(9)
 	targets := []store.ReturnStatus{
 		store.ReturnStatusUnspecified, store.ReturnStatusPending, store.ReturnStatusApproved,
-		store.ReturnStatusRejected, store.ReturnStatusRefunded, store.ReturnStatusSettledOutside, unknown,
+		store.ReturnStatusRejected, store.ReturnStatusRefundDecided, unknown,
 	}
 	refusals := map[store.ReturnStatus]string{
-		store.ReturnStatusPending:        fromPending,
-		store.ReturnStatusApproved:       fromApproved,
-		store.ReturnStatusRejected:       fromRejected,
-		store.ReturnStatusRefunded:       fromRefunded,
-		store.ReturnStatusSettledOutside: fromSettled,
-		unknown:                          fromUnknown,
+		store.ReturnStatusPending:       fromPending,
+		store.ReturnStatusApproved:      fromApproved,
+		store.ReturnStatusRejected:      fromRejected,
+		store.ReturnStatusRefundDecided: fromDecided,
+		unknown:                         fromUnknown,
 	}
 	allowed := map[[2]store.ReturnStatus]bool{
-		{store.ReturnStatusPending, store.ReturnStatusApproved}:  true,
-		{store.ReturnStatusPending, store.ReturnStatusRejected}:  true,
-		{store.ReturnStatusApproved, store.ReturnStatusRefunded}: true,
-		{store.ReturnStatusApproved, store.ReturnStatusRejected}: true,
+		{store.ReturnStatusPending, store.ReturnStatusApproved}:       true,
+		{store.ReturnStatusPending, store.ReturnStatusRejected}:       true,
+		{store.ReturnStatusApproved, store.ReturnStatusRefundDecided}: true,
+		{store.ReturnStatusApproved, store.ReturnStatusRejected}:      true,
 	}
 	ctx := context.Background()
 	paid := time.Now()
-	allowed[[2]store.ReturnStatus{store.ReturnStatusApproved, store.ReturnStatusSettledOutside}] = true
 	for from, refusal := range refusals {
 		for _, to := range targets {
 			orders := fake.NewInMemoryOrderRepository()
 			o := store.Order{ID: "o", BuyerID: "b", SellerID: "s", PaidAt: &paid}
-			if to == store.ReturnStatusSettledOutside {
-				o.PaidAt = nil
-			}
 			if _, err := orders.CreateOrder(ctx, o); err != nil {
 				t.Fatal(err)
 			}
@@ -57,7 +53,7 @@ func TestUpdateReturnStatusEveryPair(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			_, err = newSvc(t, orders, nil, returns, nil, nil, nil, nil).UpdateReturnStatus(ctx, ret.ID, to)
+			_, err = moveReturn(ctx, newSvc(t, orders, nil, returns, nil, nil, nil, nil), ret.ID, to)
 			want := from
 			if allowed[[2]store.ReturnStatus{from, to}] {
 				want = to
@@ -83,8 +79,7 @@ func TestReturnTableForEveryActor(t *testing.T) {
 		pending  = store.ReturnStatusPending
 		approved = store.ReturnStatusApproved
 		rejected = store.ReturnStatusRejected
-		refunded = store.ReturnStatusRefunded
-		settled  = store.ReturnStatusSettledOutside
+		refunded = store.ReturnStatusRefundDecided
 	)
 	type move struct {
 		from, to store.ReturnStatus
@@ -97,12 +92,12 @@ func TestReturnTableForEveryActor(t *testing.T) {
 		{approved, rejected, order.ActorSeller}:  true,
 		{pending, approved, order.ActorSystem}:   true,
 		{pending, approved, order.ActorDispute}:  true,
-		{rejected, approved, order.ActorDispute}: true,
+		{pending, refunded, order.ActorDispute}:  true,
+		{rejected, refunded, order.ActorDispute}: true,
 		{approved, refunded, order.ActorDispute}: true,
 		{approved, refunded, order.ActorSystem}:  true,
-		{approved, settled, order.ActorSeller}:   true,
 	}
-	statuses := []store.ReturnStatus{store.ReturnStatusUnspecified, pending, approved, rejected, refunded, settled}
+	statuses := []store.ReturnStatus{store.ReturnStatusUnspecified, pending, approved, rejected, refunded}
 	for _, actor := range []order.Actor{order.ActorNone, order.ActorBuyer, order.ActorSeller, order.ActorSystem, order.ActorDispute} {
 		for _, from := range statuses {
 			for _, to := range statuses {
@@ -142,4 +137,9 @@ func TestAutoApproveMovesAreInTheReturnTable(t *testing.T) {
 	if err := order.CheckReturnTransition(returns.moves[0][0], returns.moves[0][1], order.ActorSystem); err != nil {
 		t.Error(err)
 	}
+}
+
+func (r *movingReturns) RefundReturn(ctx context.Context, id string, actor orderv1.UndoActor) (store.OrderReturn, error) {
+	r.moves = append(r.moves, [2]store.ReturnStatus{store.ReturnStatusApproved, store.ReturnStatusRefundDecided})
+	return r.InMemoryReturnRepository.RefundReturn(ctx, id, actor)
 }

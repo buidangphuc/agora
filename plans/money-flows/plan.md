@@ -214,7 +214,7 @@ NONE         NOT_COLLECTED ──late money found──▶ ON_THE_WAY           
 ```
 
 - The buyer may confirm the cash from every open state, and staff may close it from SELLER_OWES and SELLER_OWES_RULED.
-- The buyer may dispute from SELLER_OWES 3 days after the decision, as today, and from SELLER_SAYS_PAID for 7 days.
+- The buyer may dispute from SELLER_OWES 3 days after the approval, as today (the system decides after 72 h, so at once when nobody decided earlier), and from SELLER_SAYS_PAID for 7 days.
 - The 7 days stand still while a dispute hold of the return is open. A ruling for the seller, or a closed dispute, moves SELLER_SAYS_PAID to CASH_DONE. A ruling for the seller on SELLER_OWES moves it to CASH_CLOSED.
 - A ruling for the buyer that itself writes the undo of a COD return (from PENDING, APPROVED or REJECTED) starts it in SELLER_OWES_RULED, never in SELLER_OWES.
 - SELLER_OWES_RULED, however it was reached, tells `payment`, which writes a row in `cash_debts` with the money part. CASH_DONE and CASH_CLOSED close it.
@@ -268,7 +268,7 @@ One rounding function: `Share(part, done, whole) = floor(part * done / whole)`, 
 
 1. **Lines.** At placement A is spread over the lines by their share of G. Returning q units of a line takes `Share(line, before + q, Q) - Share(line, before, Q)`.
 2. **Cap for goods** = min(asked, A - goods undone - goods reserved by *other* open claims).
-3. **Cap for shipping** = min(asked or due, SH - shipping undone - shipping reserved by *other* open claims). Due: a cancel always; a return when after it every unit of the order counts as undone (section 5) and the fault is not the buyer's (D2). Goodwill: the person chooses.
+3. **Cap for shipping** = min(asked or due, SH - shipping undone - shipping reserved by *other* open claims). Due: a cancel always; a return when after it every unit of the order counts as undone (section 5) and the fault is not the buyer's (D2). Goodwill: the person chooses. Until lines come (M6), a return is asked by amount: goods first, then shipping, whatever the reason.
 4. **value** = goods + shipping. **xu** = share of X over V. **money** = value - xu.
 5. **Platform voucher** = share of PG over A for the goods + share of PS over SH for the shipping. The buyer does not get it; the seller gives it back.
 6. **Commission back** = share of C over A, driven by goods only. Today a refund of shipping gives commission back although shipping never paid any.

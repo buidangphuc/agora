@@ -6,6 +6,7 @@ import {
   OrderStatus,
   ReturnStatus,
   OrderStatus as Status,
+  UndoMoneyState,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { render, screen } from "@testing-library/react";
 import { notFound } from "next/navigation";
@@ -190,7 +191,7 @@ describe("Order page returns tab", () => {
     vi.mocked(getShipmentTracking).mockResolvedValue(null as never);
   });
 
-  it("shows an approved COD return as handled outside the system, without a refund button", async () => {
+  it("offers to refund an approved COD return", async () => {
     vi.mocked(loadSellerOrder).mockResolvedValue(
       shippedOrder({ status: Status.COMPLETED, paidAt: "" }) as never,
     );
@@ -208,13 +209,14 @@ describe("Order page returns tab", () => {
         xuPart: 0,
         voucherPart: 0,
         valuedAt: "",
+        moneyState: UndoMoneyState.UNSPECIFIED,
       },
     ]);
     await renderPage("returns");
     expect(
-      screen.getByRole("button", { name: "Đã hoàn tiền ngoài hệ thống" }),
+      screen.getByRole("button", { name: "Hoàn tiền" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Từ chối" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Hoàn tiền" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Đã trả" })).toBeNull();
   });
 });

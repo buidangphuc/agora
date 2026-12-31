@@ -52,11 +52,15 @@ func settleCashReturn(t *testing.T, client orderv1.OrderServiceClient, orderID s
 	if err != nil {
 		t.Fatalf("request a return: %v", err)
 	}
-	for _, to := range []orderv1.ReturnStatus{orderv1.ReturnStatus_RETURN_STATUS_APPROVED, orderv1.ReturnStatus_RETURN_STATUS_SETTLED_OUTSIDE} {
-		if _, err := client.UpdateReturnStatus(userContext(t, "s"),
-			&orderv1.UpdateReturnStatusRequest{Id: created.GetReturnRequest().GetId(), Status: to}); err != nil {
-			t.Fatalf("move the return to %v: %v", to, err)
+	id := created.GetReturnRequest().GetId()
+	for _, d := range []orderv1.ReturnDecision{orderv1.ReturnDecision_RETURN_DECISION_APPROVE, orderv1.ReturnDecision_RETURN_DECISION_REFUND_NOW} {
+		if _, err := client.DecideReturn(userContext(t, "s"),
+			&orderv1.DecideReturnRequest{ReturnId: id, Decision: d}); err != nil {
+			t.Fatalf("decide the return %v: %v", d, err)
 		}
+	}
+	if _, err := client.ReportCashPaid(userContext(t, "s"), &orderv1.ReportCashPaidRequest{ReturnId: id}); err != nil {
+		t.Fatalf("report the cash: %v", err)
 	}
 }
 

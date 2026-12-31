@@ -1,17 +1,27 @@
+import { ReturnDecision } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { forceCancelOrder, updateReturnStatus } from "@/lib/gateway/orders";
+import {
+  closeCashClaim,
+  decideReturn,
+  forceCancelOrder,
+} from "@/lib/gateway/orders";
 import { getPrincipal } from "@/lib/gateway/session";
 
-import { decideReturnAction, forceCancelAction } from "./actions";
+import {
+  closeCashClaimAction,
+  decideReturnAction,
+  forceCancelAction,
+} from "./actions";
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/gateway/orders", () => ({
   completeOrder: vi.fn(),
   createShipment: vi.fn(),
   forceCancelOrder: vi.fn(),
-  updateReturnStatus: vi.fn(),
+  decideReturn: vi.fn(),
+  closeCashClaim: vi.fn(),
 }));
 vi.mock("@/lib/gateway/session", () => ({ getPrincipal: vi.fn() }));
 vi.mock("@fe-platform/session/guest-guard", () => ({
@@ -48,6 +58,47 @@ describe("order actions", () => {
     expect((await forceCancelAction("o-1")).ok).toBe(false);
     expect((await decideReturnAction("r-1", "approve")).ok).toBe(false);
     expect(forceCancelOrder).not.toHaveBeenCalled();
-    expect(updateReturnStatus).not.toHaveBeenCalled();
+    expect((await closeCashClaimAction("r-1", "lý do")).ok).toBe(false);
+    expect(decideReturn).not.toHaveBeenCalled();
+    expect(closeCashClaim).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["approve", ReturnDecision.APPROVE],
+    ["reject", ReturnDecision.REJECT],
+    ["refund", ReturnDecision.REFUND_NOW],
+  ] as const)("decides a return: %s", async (choice, decision) => {
+    vi.mocked(decideReturn).mockResolvedValue({ status: "ok" });
+    expect((await decideReturnAction("r-1", choice)).ok).toBe(true);
+    expect(decideReturn).toHaveBeenCalledWith("r-1", decision);
+  });
+
+  it("closes the cash with the trimmed note", async () => {
+    vi.mocked(closeCashClaim).mockResolvedValue({ status: "ok" });
+    expect((await closeCashClaimAction("r-1", "  lý do ")).ok).toBe(true);
+    expect(closeCashClaim).toHaveBeenCalledWith("r-1", "lý do");
+    expect(revalidatePath).toHaveBeenCalledWith("/admin/returns");
+  });
+
+  it("sends no close without a note or with a long one", async () => {
+    for (const note of ["  ", "a".repeat(501)]) {
+      expect((await closeCashClaimAction("r-1", note)).ok).toBe(false);
+    }
+    expect(closeCashClaim).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      "refused",
+      "Trạng thái hiện tại không cho phép thao tác này. Hãy tải lại trang.",
+    ],
+    ["forbidden", "Bạn không có quyền thực hiện thao tác này."],
+  ] as const)("maps a refused cash close: %s", async (status, error) => {
+    vi.mocked(closeCashClaim).mockResolvedValue({ status });
+    expect(await closeCashClaimAction("r-1", "lý do")).toEqual({
+      ok: false,
+      error,
+    });
+    expect(revalidatePath).toHaveBeenCalledWith("/admin/returns");
   });
 });

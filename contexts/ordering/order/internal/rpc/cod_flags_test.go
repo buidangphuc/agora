@@ -49,7 +49,10 @@ func (e flagEnv) list(t *testing.T, st orderv1.SellerCodFlagStatus, cursor strin
 
 func (e flagEnv) flag(t *testing.T) *orderv1.SellerCodFlag {
 	t.Helper()
-	e.returnIn(t, false, approvedSt, settledSt)
+	id := e.returnIn(t, false, approvedSt, decidedSt)
+	if err := e.report(rmaSeller(), id); err != nil {
+		t.Fatal(err)
+	}
 	got := e.list(t, flagOpen, "", 10).GetFlags()
 	if len(got) != 1 {
 		t.Fatalf("open flags = %v, want one", got)

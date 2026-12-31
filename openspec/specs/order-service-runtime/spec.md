@@ -235,7 +235,7 @@ Every RPC handler SHALL return errors through `grpcx.Status` with one service `E
 
 ### Requirement: Admin actions and the dispute refund are audited first through the SDK gate
 
-`order` SHALL write the audit event of `ForceFailSaga`, admin `UpdateOrderStatus`, admin `UpdateReturnStatus`, admin `CreateShipment` and of a dispute-driven return change through `auditx.Gate.Do` before the change. When the audit write fails or times out after 2 seconds, the RPC SHALL return `Unavailable` with the message `audit trail unavailable`, and the order, return or shipment SHALL be unchanged. The action's own error SHALL be returned unchanged when the audit write succeeds. Seller-path calls SHALL NOT write audit events and SHALL work while audit is down. The audit event actions, target types and metadata keys of the existing requirements SHALL be unchanged.
+`order` SHALL write the audit event of `ForceFailSaga`, admin `UpdateOrderStatus`, admin `DecideReturn`, `CloseCashClaim`, admin `CreateShipment` and of a dispute-driven return change through `auditx.Gate.Do` before the change. When the audit write fails or times out after 2 seconds, the RPC SHALL return `Unavailable` with the message `audit trail unavailable`, and the order, return or shipment SHALL be unchanged. The action's own error SHALL be returned unchanged when the audit write succeeds. Seller-path calls SHALL NOT write audit events and SHALL work while audit is down. The audit event actions, target types and metadata keys of the existing requirements SHALL be unchanged.
 
 #### Scenario: Admin force-fail with audit down is refused and changes nothing
 - **WHEN** `audit` returns `Unavailable` and an admin holding `order.force_cancel` calls `ForceFailSaga` on a Pending order
@@ -351,7 +351,7 @@ The `engagement.events` dispute consumer SHALL run on `consume.Consumer` with `M
 
 #### Scenario: An audit outage is retried without dead-lettering
 - **WHEN** `audit` fails the first 12 audit writes for a BUYER_FAVOUR `DisputeResolved` event and then answers
-- **THEN** zero records are produced to the DLQ, the offset is committed exactly once after the successful attempt, every retry delay is at most 5 seconds, and the return ends REFUNDED
+- **THEN** zero records are produced to the DLQ, the offset is committed exactly once after the successful attempt, every retry delay is at most 5 seconds, and the return ends REFUND_DECIDED
 - **VERIFIED BY**: `order` `internal/events` `TestDisputeRunRetriesTransientWithoutDLQ`
 
 #### Scenario: A return that no longer fits the order is parked at once
@@ -366,7 +366,7 @@ The `engagement.events` dispute consumer SHALL run on `consume.Consumer` with `M
 
 #### Scenario: A redelivered dispute event refunds once
 - **WHEN** the same BUYER_FAVOUR event id is delivered twice for an APPROVED return of a paid order
-- **THEN** the return reads REFUNDED, exactly one `ReturnRefunded` outbox row exists and one `processed_events` row exists for consumer `order.dispute`
+- **THEN** the return reads REFUND_DECIDED, exactly one `ReturnRefunded` outbox row exists and one `processed_events` row exists for consumer `order.dispute`
 - **VERIFIED BY**: `order` `internal/events` `TestDisputeRedeliveryRefundsOnce`
 
 #### Scenario: The dispute audit event names the resolving admin
@@ -448,7 +448,7 @@ The primary key of `processed_events` SHALL be `(consumer, event_id)`. The migra
 
 ### Requirement: Refusals a user can hit carry a stable reason
 
-A refusal that a buyer or seller can cause or hit in cart, checkout, order status, shipment or return RPCs SHALL carry exactly one `google.rpc.ErrorInfo` detail with domain `order` and a stable UPPER_SNAKE_CASE reason, next to the unchanged gRPC code and message. The reasons SHALL be: `PRICE_CHANGED`, `ADDRESS_CHANGED`, `ADDRESS_NOT_FOUND`, `ADDRESS_UNAVAILABLE`, `CART_EMPTY`, `OWN_LISTING`, `OUT_OF_STOCK`, `RESERVATION_LOST`, `VOUCHER_REJECTED`, `VOUCHER_COMBINATION_INVALID`, `PROMOTION_UNAVAILABLE`, `CHECKOUT_DISABLED`, `CHECKOUT_IN_PROGRESS`, `LISTING_NOT_FOUND`, `CART_ITEM_NOT_FOUND`, `BUNDLE_NOT_FOUND`, `BUNDLE_UNAVAILABLE`, `ORDER_STATUS_NOT_ALLOWED`, `TRACKING_CODE_TAKEN`, `RETURN_WINDOW_CLOSED`, `ORDER_NOT_RETURNABLE`, `NOTHING_TO_RETURN`, `REFUND_AMOUNT_INVALID`, `RETURN_STATUS_NOT_ALLOWED` and `ORDER_NOT_PAID_ONLINE`. The error behind a reason is logged, so it SHALL NOT contain a user id, contact data, a listing title or a voucher code typed by the buyer.
+A refusal that a buyer or seller can cause or hit in cart, checkout, order status, shipment or return RPCs SHALL carry exactly one `google.rpc.ErrorInfo` detail with domain `order` and a stable UPPER_SNAKE_CASE reason, next to the unchanged gRPC code and message. The reasons SHALL be: `PRICE_CHANGED`, `ADDRESS_CHANGED`, `ADDRESS_NOT_FOUND`, `ADDRESS_UNAVAILABLE`, `CART_EMPTY`, `OWN_LISTING`, `OUT_OF_STOCK`, `RESERVATION_LOST`, `VOUCHER_REJECTED`, `VOUCHER_COMBINATION_INVALID`, `PROMOTION_UNAVAILABLE`, `CHECKOUT_DISABLED`, `CHECKOUT_IN_PROGRESS`, `LISTING_NOT_FOUND`, `CART_ITEM_NOT_FOUND`, `BUNDLE_NOT_FOUND`, `BUNDLE_UNAVAILABLE`, `ORDER_STATUS_NOT_ALLOWED`, `TRACKING_CODE_TAKEN`, `RETURN_WINDOW_CLOSED`, `ORDER_NOT_RETURNABLE`, `NOTHING_TO_RETURN`, `REFUND_AMOUNT_INVALID` and `RETURN_STATUS_NOT_ALLOWED`. The error behind a reason is logged, so it SHALL NOT contain a user id, contact data, a listing title or a voucher code typed by the buyer.
 
 #### Scenario: Refusal reasons: a refused checkout names its cause
 - **WHEN** `CreateOrder` or `PreviewCheckout` is refused for a changed price, a changed or missing address, an empty cart, an own listing, short stock, a lost reservation, a rejected or doubled voucher, or the kill-switch

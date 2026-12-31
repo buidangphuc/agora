@@ -29,9 +29,6 @@ var (
 	ErrInvalidReturnStatus = errors.New("invalid return status transition")
 	// ErrNothingToReturn: the order's non-rejected returns already cover its total.
 	ErrNothingToReturn = errors.New("order has no returnable amount left")
-	// ErrNotPaidOnline: a return of an order with no paid_at (never paid through
-	// the payment service, e.g. cash on delivery) cannot be moved to REFUNDED.
-	ErrNotPaidOnline = errors.New("order was not paid online; cash-on-delivery refunds are handled outside the system")
 
 	ErrAddressNotFound    = errors.New("address not found")
 	ErrAddressChanged     = errors.New("address changed")

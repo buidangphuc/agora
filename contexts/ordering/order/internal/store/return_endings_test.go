@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
 const (
@@ -70,7 +71,13 @@ func (r *endingRig) pending(o store.Order, amount int64) store.OrderReturn {
 
 func (r *endingRig) move(id string, from, to store.ReturnStatus) store.OrderReturn {
 	r.t.Helper()
-	ret, err := r.returns.TransitionReturn(r.t.Context(), id, from, to)
+	var ret store.OrderReturn
+	var err error
+	if to == store.ReturnStatusRefundDecided {
+		ret, err = refundReturn(r.t.Context(), r.returns, id)
+	} else {
+		ret, err = r.returns.TransitionReturn(r.t.Context(), id, from, to)
+	}
 	if err != nil {
 		r.t.Fatalf("%v -> %v: %v", from, to, err)
 	}
@@ -100,7 +107,7 @@ func TestApprovalStampsTheAutoRefundDeadline(t *testing.T) {
 		pending  = store.ReturnStatusPending
 		approved = store.ReturnStatusApproved
 		rejected = store.ReturnStatusRejected
-		refunded = store.ReturnStatusRefunded
+		refunded = store.ReturnStatusRefundDecided
 	)
 	r := newEndingRig(t)
 	o := r.order(true)
@@ -109,81 +116,24 @@ func TestApprovalStampsTheAutoRefundDeadline(t *testing.T) {
 		t.Fatalf("a PENDING return has a refund deadline: %v", ret.AutoRefundAt)
 	}
 
-	first := r.move(ret.ID, pending, approved)
-	r.wantDeadline(first)
+	r.wantDeadline(r.move(ret.ID, pending, approved))
 	if got := r.move(ret.ID, approved, rejected); got.AutoRefundAt != nil {
 		t.Fatalf("a rejection kept the deadline %v", got.AutoRefundAt)
 	}
-
-	again, err := r.returns.ReapproveReturn(t.Context(), ret.ID, o.TotalAmount)
-	if err != nil {
-		t.Fatal(err)
-	}
-	r.wantDeadline(again)
-	if !again.AutoRefundAt.After(*first.AutoRefundAt) {
-		t.Fatalf("the second approval kept the first deadline: %v then %v", first.AutoRefundAt, again.AutoRefundAt)
-	}
-	if got := r.move(ret.ID, approved, refunded); got.AutoRefundAt != nil {
+	second := r.pending(o, 200000)
+	r.wantDeadline(r.move(second.ID, pending, approved))
+	if got := r.move(second.ID, approved, refunded); got.AutoRefundAt != nil {
 		t.Fatalf("a refund kept the deadline %v", got.AutoRefundAt)
 	}
 }
 
-func TestApprovalOfACashReturnHasNoDeadline(t *testing.T) {
+func TestApprovalOfACashReturnHasADeadline(t *testing.T) {
 	r := newEndingRig(t)
-	o := r.order(false)
-	ret := r.pending(o, 200000)
-	if got := r.move(ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved); got.AutoRefundAt != nil {
-		t.Fatalf("auto_refund_at = %v for an order never paid online", got.AutoRefundAt)
-	}
-	r.move(ret.ID, store.ReturnStatusApproved, store.ReturnStatusRejected)
-	again, err := r.returns.ReapproveReturn(t.Context(), ret.ID, o.TotalAmount)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if again.Status != store.ReturnStatusApproved || again.AutoRefundAt != nil {
-		t.Fatalf("re-approved cash return = %+v, want APPROVED without a deadline", again)
-	}
+	ret := r.pending(r.order(false), 200000)
+	r.wantDeadline(r.move(ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved))
 }
 
-func TestReturnEndingMatchesHowTheOrderWasPaid(t *testing.T) {
-	for name, tc := range map[string]struct {
-		paid    bool
-		refused store.ReturnStatus
-		allowed store.ReturnStatus
-		facts   int
-	}{
-		"cash on delivery": {false, store.ReturnStatusRefunded, store.ReturnStatusSettledOutside, 0},
-		"paid online":      {true, store.ReturnStatusSettledOutside, store.ReturnStatusRefunded, 1},
-	} {
-		t.Run(name, func(t *testing.T) {
-			r := newEndingRig(t)
-			ret := r.pending(r.order(tc.paid), 200000)
-			before := r.move(ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved)
-
-			_, err := r.returns.TransitionReturn(t.Context(), ret.ID, store.ReturnStatusApproved, tc.refused)
-			if !errors.Is(err, store.ErrReturnEndingNotAllowed) {
-				t.Fatalf("APPROVED -> %v = %v, want ErrReturnEndingNotAllowed", tc.refused, err)
-			}
-			after, err := r.returns.GetReturn(t.Context(), ret.ID)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if after.Status != store.ReturnStatusApproved || !after.UpdatedAt.Equal(before.UpdatedAt) {
-				t.Fatalf("a refused ending changed the return: %+v", after)
-			}
-			if n := r.refundRows(ret.ID); n != 0 {
-				t.Fatalf("a refused ending wrote %d refund rows", n)
-			}
-
-			r.move(ret.ID, store.ReturnStatusApproved, tc.allowed)
-			if n := r.refundRows(ret.ID); n != tc.facts {
-				t.Fatalf("refund rows = %d, want %d", n, tc.facts)
-			}
-		})
-	}
-}
-
-func TestListAutoRefundableSelectsDueOnlineApprovedReturns(t *testing.T) {
+func TestListAutoRefundableSelectsDueApprovedReturns(t *testing.T) {
 	r := newEndingRig(t)
 	approve := func(ret store.OrderReturn) string {
 		return r.move(ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved).ID
@@ -192,11 +142,10 @@ func TestListAutoRefundableSelectsDueOnlineApprovedReturns(t *testing.T) {
 	second := approve(r.pending(r.order(true), 100000))
 	r.pending(r.order(true), 100000)
 	refunded := approve(r.pending(r.order(true), 100000))
-	r.move(refunded, store.ReturnStatusApproved, store.ReturnStatusRefunded)
+	r.move(refunded, store.ReturnStatusApproved, store.ReturnStatusRefundDecided)
 	rejected := approve(r.pending(r.order(true), 100000))
 	r.move(rejected, store.ReturnStatusApproved, store.ReturnStatusRejected)
 	cash := approve(r.pending(r.order(false), 100000))
-	mustExec(t, r.pool, `UPDATE order_returns SET auto_refund_at = now() WHERE id = $1`, cash)
 
 	list := func(now time.Time, limit int) string {
 		t.Helper()
@@ -211,8 +160,8 @@ func TestListAutoRefundableSelectsDueOnlineApprovedReturns(t *testing.T) {
 		return strings.Join(ids, ",")
 	}
 	late := time.Now().Add(refundDelay + time.Hour)
-	if got := list(late, 100); got != first+","+second {
-		t.Fatalf("due = %q, want %q", got, first+","+second)
+	if got := list(late, 100); got != first+","+second+","+cash {
+		t.Fatalf("due = %q, want %q", got, first+","+second+","+cash)
 	}
 	if got := list(late, 1); got != first {
 		t.Fatalf("limit 1 = %q, want the oldest deadline %q", got, first)
@@ -240,7 +189,7 @@ func TestLostEndingsNeedNoSecondConnection(t *testing.T) {
 	errs := make(chan error, 12)
 	for range cap(errs) {
 		go func() {
-			_, err := returns.TransitionReturn(ctx, ret.ID, store.ReturnStatusApproved, store.ReturnStatusRefunded)
+			_, err := refundReturn(ctx, returns, ret.ID)
 			errs <- err
 		}()
 	}
@@ -254,5 +203,29 @@ func TestLostEndingsNeedNoSecondConnection(t *testing.T) {
 	}
 	if n := r.refundRows(ret.ID); wins != 1 || n != 1 {
 		t.Fatalf("wins = %d, refund rows = %d, want 1 and 1", wins, n)
+	}
+}
+
+func TestTheWayOfPayingDecidesTheChannel(t *testing.T) {
+	for name, tc := range map[string]struct {
+		paid    bool
+		channel orderv1.UndoChannel
+		facts   int
+	}{
+		"cash on delivery": {false, orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH, 0},
+		"paid online":      {true, orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER, 1},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := newEndingRig(t)
+			ret := r.pending(r.order(tc.paid), 200000)
+			r.move(ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved)
+			if _, err := r.returns.TransitionReturn(t.Context(), ret.ID, store.ReturnStatusApproved, store.ReturnStatusRefundDecided); !errors.Is(err, store.ErrReturnStatusConflict) {
+				t.Fatalf("a refund through TransitionReturn = %v, want ErrReturnStatusConflict", err)
+			}
+			got := r.move(ret.ID, store.ReturnStatusApproved, store.ReturnStatusRefundDecided)
+			if got.Undo == nil || got.Undo.Channel != tc.channel || r.refundRows(ret.ID) != tc.facts {
+				t.Fatalf("undo = %+v with %d refund rows, want %v with %d", got.Undo, r.refundRows(ret.ID), tc.channel, tc.facts)
+			}
+		})
 	}
 }

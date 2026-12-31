@@ -10,10 +10,6 @@ const SELLER_REFUSALS: ReadonlyMap<string, string> = new Map([
     "RETURN_STATUS_NOT_ALLOWED",
     "Yêu cầu trả hàng đã đổi trạng thái, không thể thực hiện thao tác này.",
   ],
-  [
-    "ORDER_NOT_PAID_ONLINE",
-    "Đơn thanh toán khi nhận hàng (COD): việc hoàn tiền được xử lý ngoài hệ thống.",
-  ],
 ]);
 
 export function sellerOrderError(err: unknown): string {

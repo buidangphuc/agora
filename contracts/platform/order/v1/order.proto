@@ -248,9 +248,12 @@ service OrderService {
   // RMA (Return & Refund Management)
   rpc CreateReturnRequest(CreateReturnRequestRequest) returns (CreateReturnRequestResponse);
   rpc GetReturnRequest(GetReturnRequestRequest) returns (GetReturnRequestResponse);
-  rpc UpdateReturnStatus(UpdateReturnStatusRequest) returns (UpdateReturnStatusResponse);
   // ListOrderReturns lists an order's returns (buyer, seller or admin of the order).
   rpc ListOrderReturns(ListOrderReturnsRequest) returns (ListOrderReturnsResponse);
+  rpc DecideReturn(DecideReturnRequest) returns (DecideReturnResponse);
+  rpc ReportCashPaid(ReportCashPaidRequest) returns (ReportCashPaidResponse);
+  rpc ConfirmCashReceived(ConfirmCashReceivedRequest) returns (ConfirmCashReceivedResponse);
+  rpc CloseCashClaim(CloseCashClaimRequest) returns (CloseCashClaimResponse);
 
   // Shipment & Logistics Tracking
   rpc CreateShipment(CreateShipmentRequest) returns (CreateShipmentResponse);
@@ -343,7 +346,7 @@ message ListReturnsForStaffRequest {
 
 message StaffReturnRow {
   OrderReturn return_request = 1;
-  // Decides how an approved return ends: REFUNDED when true, SETTLED_OUTSIDE when false.
+  // How the money of a decided return goes back: through the payment provider when true, in cash from the seller when false.
   bool paid_online = 2;
 }
 
@@ -433,7 +436,7 @@ message OrderMoney {
   int64 items_subtotal = 7;
   int64 shop_discount_amount = 8;
   int64 platform_discount_amount = 9;
-  // Returns in RETURN_STATUS_REFUNDED.
+  // Returns in RETURN_STATUS_REFUND_DECIDED.
   repeated RefundedReturn refunded_returns = 10;
   // The order was paid through the system, whatever its payment_method.
   bool paid_online = 11;
@@ -517,8 +520,51 @@ enum ReturnStatus {
   RETURN_STATUS_PENDING = 1;     // Buyer requested return/refund
   RETURN_STATUS_APPROVED = 2;    // Seller/System approved return
   RETURN_STATUS_REJECTED = 3;    // Seller/System rejected return
-  RETURN_STATUS_REFUNDED = 4;    // Refund completed
-  RETURN_STATUS_SETTLED_OUTSIDE = 5;
+  reserved 4, 5;
+  reserved "RETURN_STATUS_REFUNDED", "RETURN_STATUS_SETTLED_OUTSIDE";
+  RETURN_STATUS_REFUND_DECIDED = 6; // The refund is decided and its amounts are final. Whether the money arrived is on the undo.
+}
+
+enum ReturnDecision {
+  RETURN_DECISION_UNSPECIFIED = 0;
+  RETURN_DECISION_APPROVE = 1;
+  RETURN_DECISION_REJECT = 2;
+  RETURN_DECISION_REFUND_NOW = 3;
+}
+
+enum UndoKind {
+  UNDO_KIND_UNSPECIFIED = 0;
+  UNDO_KIND_CANCEL = 1;
+  UNDO_KIND_RETURN = 2;
+}
+
+enum UndoActor {
+  UNDO_ACTOR_UNSPECIFIED = 0;
+  UNDO_ACTOR_BUYER = 1;
+  UNDO_ACTOR_SELLER = 2;
+  UNDO_ACTOR_STAFF = 3;
+  UNDO_ACTOR_SYSTEM = 4;
+  UNDO_ACTOR_DISPUTE = 5;
+  UNDO_ACTOR_ENFORCEMENT = 6;
+}
+
+enum UndoChannel {
+  UNDO_CHANNEL_UNSPECIFIED = 0;
+  UNDO_CHANNEL_PROVIDER = 1;    // payment sends the money back
+  UNDO_CHANNEL_SELLER_CASH = 2; // the seller gives the buyer cash
+  UNDO_CHANNEL_NONE = 3;        // the money was never collected
+}
+
+enum UndoMoneyState {
+  UNDO_MONEY_STATE_UNSPECIFIED = 0;
+  UNDO_MONEY_STATE_NOTHING_TO_SEND = 1;
+  UNDO_MONEY_STATE_TO_SEND = 2;
+  UNDO_MONEY_STATE_NOT_COLLECTED = 3;
+  UNDO_MONEY_STATE_SELLER_OWES = 4;
+  UNDO_MONEY_STATE_SELLER_SAYS_PAID = 5;
+  UNDO_MONEY_STATE_SELLER_OWES_RULED = 6;
+  UNDO_MONEY_STATE_CASH_DONE = 7;
+  UNDO_MONEY_STATE_CASH_CLOSED = 8;
 }
 
 enum ShipmentStatus {
@@ -544,8 +590,8 @@ message OrderReturn {
   google.protobuf.Timestamp updated_at = 9;
   // server-computed at read; may be escalated again while true. True when the return is
   // REJECTED and the order is SHIPPED or still inside its return window, or the rejection of a
-  // SHIPPED or COMPLETED order is less than 7 days old; when it is SETTLED_OUTSIDE for less than
-  // 7 days; and when it is APPROVED for 3 days or more and the order was never paid online.
+  // SHIPPED or COMPLETED order is less than 7 days old; when the seller reported the cash of the
+  // return as paid less than 7 days ago; and when he still owes it 3 days or more after the approval.
   bool can_escalate = 10;
   google.protobuf.Timestamp auto_refund_at = 11;
   // The parts of refund_amount for an order that was never paid online: the cash the seller gives back
@@ -557,15 +603,16 @@ message OrderReturn {
   int64 voucher_part = 14;
   // When the parts became final. The return can no longer be rejected after it.
   google.protobuf.Timestamp valued_at = 15;
-  // Not set yet: order sets it from the request. reason stays the note of the buyer.
+  // The reason code of the request. reason stays the note of the buyer.
   ReturnReason reason_code = 16;
+  UndoMoneyState money_state = 17; // The cash of a decided return of an order never paid online; UNSPECIFIED otherwise.
 }
 
 message CreateReturnRequestRequest {
   string order_id = 1;
   string reason = 2;
   int64 refund_amount = 3;
-  // Not read yet: order reads it. reason stays the note of the buyer.
+  // Optional; an unknown number is INVALID_ARGUMENT. reason stays the note of the buyer.
   ReturnReason reason_code = 4;
 }
 
@@ -581,12 +628,37 @@ message GetReturnRequestResponse {
   OrderReturn return_request = 1;
 }
 
-message UpdateReturnStatusRequest {
-  string id = 1;
-  ReturnStatus status = 2;
+message DecideReturnRequest {
+  string return_id = 1;
+  ReturnDecision decision = 2;
 }
 
-message UpdateReturnStatusResponse {
+message DecideReturnResponse {
+  OrderReturn return_request = 1;
+}
+
+message ReportCashPaidRequest {
+  string return_id = 1;
+}
+
+message ReportCashPaidResponse {
+  OrderReturn return_request = 1;
+}
+
+message ConfirmCashReceivedRequest {
+  string return_id = 1;
+}
+
+message ConfirmCashReceivedResponse {
+  OrderReturn return_request = 1;
+}
+
+message CloseCashClaimRequest {
+  string return_id = 1;
+  string note = 2; // 1 to 500 characters
+}
+
+message CloseCashClaimResponse {
   OrderReturn return_request = 1;
 }
 
@@ -934,7 +1006,7 @@ message OrderPaidEvent {
 }
 
 // ReturnRefunded is emitted (via the outbox, to order.events) in the same transaction
-// as the compare-and-set that moves a return from APPROVED to REFUNDED; only orders
+// as the compare-and-set that moves a return from APPROVED to REFUND_DECIDED; only orders
 // paid online can get there. refund_amount is the server-side return amount, in order value (money plus xu).
 // payment refunds it once, keyed by return_id. The event id is stable per return.
 message ReturnRefunded {
@@ -985,7 +1057,7 @@ message OrderRefundRecorded {
 }
 
 // ReturnSettledOutside is emitted (via the outbox, to order.events) in the same transaction as
-// the compare-and-set that moves a cash-on-delivery return from APPROVED to SETTLED_OUTSIDE. It
+// the seller's report that he paid the cash of a decided cash-on-delivery return. It
 // is the claim of the seller, not a refund: no money moves. The event id is stable per return.
 message ReturnSettledOutside {
   string return_id = 1;
@@ -1023,6 +1095,40 @@ message OrderCancelled {
   int64 refunded_amount = 12;
   // Xu used on the order; not part of total_amount.
   int64 xu_amount = 13;
+}
+
+// One decision that takes back a sale, whole or in part. Its amounts never change. Topic order.events, key order id,
+// event id "undo-decided:<undo_id>". value = money + xu = goods_value + shipping_value. Integer VND, 1 xu = 1 VND.
+message UndoDecided {
+  string undo_id = 1; // cancel:<order_id> or return:<return_id>: the refund key of payment
+  string order_id = 2;
+  string buyer_id = 3;
+  string seller_id = 4;
+  int32 seq = 5; // 1, 2, 3 per order
+  UndoKind kind = 6;
+  string return_id = 7; // set for RETURN
+  UndoActor actor = 8;
+  UndoChannel channel = 9;
+  CancelReason cancel_reason = 10; // set for CANCEL
+  ReturnReason return_reason = 11; // set for RETURN; UNSPECIFIED when the buyer sent none
+  int64 before_value = 12;         // value undone before this undo
+  int64 value = 13;
+  int64 goods_value = 14;
+  int64 shipping_value = 15;
+  int64 money = 16;
+  int64 xu = 17;
+  int64 platform_voucher = 18; // the part of the platform voucher that the seller gives back; not part of value
+  string currency = 19;
+  google.protobuf.Timestamp decided_at = 20;
+  int64 order_value = 21;             // money + xu of the whole order
+  int64 goods_paid = 22;              // the part of order_value that paid goods
+  int64 goods_undone = 23;            // sums over the order, this undo and earlier direct refunds included
+  int64 shipping_undone = 24;
+  int64 platform_voucher_undone = 25;
+  bool all_goods_undone = 26;
+  google.protobuf.Timestamp sale_paid_at = 27; // unset when the order was never paid online
+  int64 asked_value = 28;                      // what the claim asked for; 0 for CANCEL. value is lower after a direct refund
+  repeated OrderLineItemFact order_items = 29; // the lines of the whole order, as in OrderPaidEvent
 }
 
 // OrderShipped is emitted (via the outbox, to order.events) when a seller creates
@@ -1104,9 +1210,8 @@ message OrderCompleted {
 }
 
 // CodPlatformShareReversed is emitted once per return (via the outbox, to order.events) in the same
-// transaction that fixes the parts of a return of an order that was never paid online: when the seller
-// settles it outside the system, when it has been approved for 3 days, or when a ruling favours the
-// buyer. payment takes the sum back from the seller, before or after the order is completed.
+// transaction that decides the refund of a return of an order that was never paid online: by the seller
+// or staff, by the sweep after the refund deadline, or by a ruling for the buyer. payment takes the sum back from the seller, before or after the order is completed.
 message CodPlatformShareReversed {
   string return_id = 1;
   string order_id = 2;

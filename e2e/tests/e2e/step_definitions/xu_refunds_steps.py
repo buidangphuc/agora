@@ -17,7 +17,7 @@ def _refund(oic, shop: str, name: str, amount: int | None) -> None:  # noqa: F81
         s.ok(s.post(oic, seller, s.ORDER, "UpdateOrderStatus", body))
     asked = s.ok(rma.request_return(oic, buyer, order_id, amount))["returnRequest"]
     rma.approve(oic, seller, asked["id"])
-    s.ok(rma.set_return_status(oic, seller, asked["id"], rma.REFUNDED))
+    s.ok(rma.decide_return(oic, seller, asked["id"], rma.REFUND_NOW))
 
 
 @when(parsers.parse('the shop "{shop}" refunds a return of {amount:d} for "{name}"'))

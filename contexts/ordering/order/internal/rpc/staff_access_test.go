@@ -63,6 +63,20 @@ func newStaffRig(t *testing.T, outbox *pgOutbox) staffRig {
 	}); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := orders.CreateOrder(t.Context(), store.Order{
+		ID: "ord_cash", BuyerID: "buyer_1", SellerID: "seller_1", Status: store.OrderStatusShipped, TotalAmount: 500000,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := returns.CreateReturn(t.Context(), store.OrderReturn{
+		ID: "ret_cash", OrderID: "ord_cash", BuyerID: "buyer_1", SellerID: "seller_1",
+		Reason: "r", RefundAmount: 1000, Status: store.ReturnStatusApproved,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := returns.RefundReturn(t.Context(), "ret_cash", orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
+		t.Fatal(err)
+	}
 	flags := store.NewPostgresCodFlagRepository(outbox.pool)
 	flagID := fmt.Sprintf("flag_%d", rigSeq.Add(1))
 	if _, err := outbox.pool.Exec(t.Context(), `INSERT INTO seller_cod_flags
@@ -116,8 +130,12 @@ var staffCalls = []staffCall{
 		_, err := r.h.ListOrderReturns(ctx, &orderv1.ListOrderReturnsRequest{OrderId: "ord_done"})
 		return err
 	}},
-	{"UpdateReturnStatus", staffperm.ReturnDecide, func(ctx context.Context, r staffRig) error {
-		_, err := r.h.UpdateReturnStatus(ctx, &orderv1.UpdateReturnStatusRequest{Id: "ret_1", Status: orderv1.ReturnStatus_RETURN_STATUS_APPROVED})
+	{"DecideReturn", staffperm.ReturnDecide, func(ctx context.Context, r staffRig) error {
+		_, err := r.h.DecideReturn(ctx, &orderv1.DecideReturnRequest{ReturnId: "ret_1", Decision: approve})
+		return err
+	}},
+	{"CloseCashClaim", staffperm.ReturnDecide, func(ctx context.Context, r staffRig) error {
+		_, err := r.h.CloseCashClaim(ctx, &orderv1.CloseCashClaimRequest{ReturnId: "ret_cash", Note: "n"})
 		return err
 	}},
 	{"ListSellerCodFlags", staffperm.CodFlagView, func(ctx context.Context, r staffRig) error {
@@ -179,7 +197,7 @@ func TestTheOwnersOfAnOrderNeedNoPermission(t *testing.T) {
 	outbox := newPGOutbox(t.Context(), t)
 	allowed := map[string][]string{
 		"buyer_1":  {"GetOrder", "GetShipmentTracking", "GetSagaState", "GetReturnRequest", "ListOrderReturns"},
-		"seller_1": {"GetOrder", "GetShipmentTracking", "UpdateOrderStatus", "CreateShipment", "GetReturnRequest", "ListOrderReturns", "UpdateReturnStatus"},
+		"seller_1": {"GetOrder", "GetShipmentTracking", "UpdateOrderStatus", "CreateShipment", "GetReturnRequest", "ListOrderReturns", "DecideReturn"},
 	}
 	for user, names := range allowed {
 		for _, rc := range staffCalls {
@@ -237,7 +255,19 @@ func TestEveryStaffChangeIsAuditedFirst(t *testing.T) {
 				return auditCall{"member_1", "shipment.admin_create", "order", "ord_paid", map[string]string{"carrier": "SPX"}}
 			},
 		},
-		"UpdateReturnStatus": {
+		"CloseCashClaim": {
+			func(r staffRig) string {
+				ret, err := r.returns.GetReturn(context.Background(), "ret_cash")
+				if err != nil {
+					t.Fatal(err)
+				}
+				return fmt.Sprint(ret.Undo.MoneyState)
+			},
+			func(staffRig) auditCall {
+				return auditCall{"member_1", "return.cash_close", "return_request", "ret_cash", map[string]string{"order_id": "ord_cash", "return_id": "ret_cash"}}
+			},
+		},
+		"DecideReturn": {
 			func(r staffRig) string {
 				ret, err := r.returns.GetReturn(context.Background(), "ret_1")
 				if err != nil {

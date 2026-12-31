@@ -108,7 +108,7 @@ or badges not present in the order, shipment or saga responses); a block with no
 
 `OrderStatusBadge` SHALL be a `Tag`-based component used wherever an order or return status is shown
 (list rows, detail header, return section). It SHALL map `OrderStatus` (PENDING, PAID, SHIPPED, COMPLETED,
-CANCELLED) and `ReturnStatus` (PENDING, APPROVED, REJECTED, REFUNDED, SETTLED_OUTSIDE) to semantic tones from design tokens
+CANCELLED) and `ReturnStatus` (PENDING, APPROVED, REJECTED, REFUND_DECIDED) to semantic tones from design tokens
 (warning, info, success, danger, neutral), render the status text, use no emoji, no arbitrary font sizes
 (12px), and not use the brand colour. An unknown status SHALL render a neutral tag with its text.
 
@@ -120,7 +120,7 @@ CANCELLED) and `ReturnStatus` (PENDING, APPROVED, REJECTED, REFUNDED, SETTLED_OU
 
 #### Scenario: Return statuses use the same component
 
-- **WHEN** the return section shows a REFUNDED return and a REJECTED return
+- **WHEN** the return section shows a REFUND_DECIDED return and a REJECTED return
 - **THEN** both use `OrderStatusBadge` with success and danger tones, and `data-testid="return-status"` is kept
 - **VERIFIED BY**: `apps/buyer/src/features/order/OrderStatusBadge.test.tsx` `maps return statuses to tones`, `apps/buyer/src/features/order/ReturnRequestSection.test.tsx` `lists every return of the order`
 
@@ -132,8 +132,8 @@ CANCELLED) and `ReturnStatus` (PENDING, APPROVED, REJECTED, REFUNDED, SETTLED_OU
 
 #### Scenario: Return endings: A return settled outside has its own badge
 
-- **WHEN** `OrderStatusBadge` is rendered for a SETTLED_OUTSIDE return in the buyer app and in the seller app
-- **THEN** it shows the success tone with the text `Đã hoàn tiền ngoài hệ thống`, not the neutral tag of an unknown status
+- **WHEN** `OrderStatusBadge` is rendered for a REFUND_DECIDED return in the buyer app and in the seller app
+- **THEN** it shows the success tone with the text `Đã chấp nhận hoàn tiền`, not the neutral tag of an unknown status
 - **VERIFIED BY**: `apps/buyer/src/features/order/OrderStatusBadge.test.tsx` `maps return statuses to tones`, `apps/seller/src/features/order/OrderStatusBadge.test.tsx` `maps return statuses to tones`
 
 ### Requirement: Empty, error and loading states of the list
@@ -250,7 +250,7 @@ kept. The component SHALL be server-compatible (no `"use client"`) and be wrappe
 `OrderStatusBadge`, or an `Empty` ("Chưa có yêu cầu trả hàng") when none exists. The return request form SHALL
 open in a `Modal` from the header button "Yêu cầu trả hàng", with `FormItem` fields: reason (`Select`,
 required) and refund amount (`Input` number, greater than 0 and at most the order total, default the order
-total). Submitting SHALL call `createReturnRequestAction` and, while pending, show `isLoading` on the submit
+total). Submitting SHALL call `createReturnRequestAction` with the reason as text and as `ReturnReason` and, while pending, show `isLoading` on the submit
 button, disable the fields and prevent dismissing the Modal. Success SHALL close the Modal, show a success
 toast and refresh the section from revalidated data; failure SHALL keep the Modal open and show an error toast.
 The buyer's return section SHALL NOT offer any refund control: refunding is a seller action (the seller
@@ -278,7 +278,7 @@ testids `return-section`, `return-reason`, `return-amount`, `return-submit`, `re
 
 #### Scenario: The buyer sees the return status without a refund button
 
-- **WHEN** a buyer opens an order whose return is APPROVED or REFUNDED
+- **WHEN** a buyer opens an order whose return is APPROVED or REFUND_DECIDED
 - **THEN** the return section shows the matching `OrderStatusBadge` and no refund button
   (`return-refund` is absent); the refund itself is performed by the seller
 

@@ -19,7 +19,7 @@ export {
 
 import {
   OrderStatus,
-  ReturnStatus,
+  type ReturnDecision,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";
@@ -122,12 +122,20 @@ export async function getShipmentTracking(
 // Post-purchase: returns / refunds
 // ---------------------------------------------------------------------------
 
-export async function updateReturnStatus(
-  id: string,
-  status: ReturnStatus,
+export async function decideReturn(
+  returnId: string,
+  decision: ReturnDecision,
 ): Promise<ViewOrderReturn> {
-  const res = await gateway().order.updateReturnStatus({ id, status });
-  if (!res.returnRequest) throw new Error("update return status failed");
+  const res = await gateway().order.decideReturn({ returnId, decision });
+  if (!res.returnRequest) throw new Error("decide return failed");
+  return mapReturn(res.returnRequest);
+}
+
+export async function reportCashPaid(
+  returnId: string,
+): Promise<ViewOrderReturn> {
+  const res = await gateway().order.reportCashPaid({ returnId });
+  if (!res.returnRequest) throw new Error("report cash paid failed");
   return mapReturn(res.returnRequest);
 }
 

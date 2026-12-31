@@ -1,6 +1,11 @@
+import { ReturnStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { describe, expect, it } from "vitest";
 
-import { parseOrderFilters, parseReturnFilters } from "./orderFilters";
+import {
+  RETURN_STATUS_TABS,
+  parseOrderFilters,
+  parseReturnFilters,
+} from "./orderFilters";
 
 describe("order filters", () => {
   it("reads days as days of Asia/Ho_Chi_Minh, the end day included", () => {
@@ -24,5 +29,17 @@ describe("order filters", () => {
   it("starts the queue on the waiting returns", () => {
     expect(parseReturnFilters({}).status).toBe("pending");
     expect(parseReturnFilters({ status: "evil" }).status).toBe("pending");
+  });
+
+  it("has one tab for the returns whose refund is decided", () => {
+    const { filters, status } = parseReturnFilters({ status: "decided" });
+    expect(status).toBe("decided");
+    expect(filters.status).toBe(ReturnStatus.REFUND_DECIDED);
+    expect(RETURN_STATUS_TABS.map((t) => t.label)).toEqual([
+      "Chờ duyệt",
+      "Đã duyệt",
+      "Đã từ chối",
+      "Đã chấp nhận hoàn",
+    ]);
   });
 });

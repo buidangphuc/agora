@@ -8,11 +8,14 @@ import (
 	"time"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
 // ── RMA / Return Management ──
 
-func (s *OrderService) CreateReturnRequest(ctx context.Context, buyerID, orderID, reason string, refundAmount int64) (store.OrderReturn, error) {
+func (s *OrderService) CreateReturnRequest(
+	ctx context.Context, buyerID, orderID, reason string, refundAmount int64, reasonCode orderv1.ReturnReason,
+) (store.OrderReturn, error) {
 	if strings.TrimSpace(reason) == "" {
 		return store.OrderReturn{}, ErrInvalidReturnReason
 	}
@@ -42,14 +45,15 @@ func (s *OrderService) CreateReturnRequest(ctx context.Context, buyerID, orderID
 		BuyerID:      buyerID,
 		SellerID:     order.SellerID,
 		Reason:       reason,
+		ReasonCode:   reasonCode,
 		RefundAmount: refundAmount, // <= 0 means "the remainder"
 		Status:       store.ReturnStatusPending,
 	}
 
-	// The cap (order value minus the order's non-rejected returns) is checked and
+	// The cap (what was paid less what is undone or claimed) is checked and
 	// the return inserted under one per-order lock, so concurrent requests never
 	// exceed the order value.
-	created, err := s.returnRepo.CreateReturnCapped(ctx, req, order.Value(), s.now())
+	created, err := s.returnRepo.CreateReturnCapped(ctx, req, s.now())
 	if err != nil {
 		switch {
 		case errors.Is(err, store.ErrReturnExceedsRemainder):
@@ -84,39 +88,33 @@ func (s *OrderService) GetReturnRequest(ctx context.Context, id string) (store.O
 	return s.returnRepo.GetReturn(ctx, id)
 }
 
-func (s *OrderService) UpdateReturnStatus(ctx context.Context, id string, newStatus store.ReturnStatus) (store.OrderReturn, error) {
+func (s *OrderService) DecideReturn(ctx context.Context, id string, decision orderv1.ReturnDecision, actor orderv1.UndoActor) (store.OrderReturn, error) {
 	existing, err := s.returnRepo.GetReturn(ctx, id)
 	if err != nil {
 		return store.OrderReturn{}, err
 	}
 
-	if err := CheckReturnTransition(existing.Status, newStatus, ActorSeller); err != nil {
+	var target store.ReturnStatus
+	switch decision {
+	case orderv1.ReturnDecision_RETURN_DECISION_APPROVE:
+		target = store.ReturnStatusApproved
+	case orderv1.ReturnDecision_RETURN_DECISION_REJECT:
+		target = store.ReturnStatusRejected
+	case orderv1.ReturnDecision_RETURN_DECISION_REFUND_NOW:
+		target = store.ReturnStatusRefundDecided
+	}
+	if err := CheckReturnTransition(existing.Status, target, ActorSeller); err != nil {
 		return store.OrderReturn{}, err
-	}
-
-	if newStatus == store.ReturnStatusRejected && existing.ValuedAt != nil {
-		return store.OrderReturn{}, fmt.Errorf("%w: the xu and the voucher share of the return are already given back", ErrInvalidReturnStatus)
-	}
-
-	// Only an order paid through the payment service can have its return refunded in the
-	// system (design D5). paid_at is written only by the Pending -> Paid CAS and
-	// never cleared, so checking it outside the transition cannot be raced.
-	if newStatus == store.ReturnStatusRefunded || newStatus == store.ReturnStatusSettledOutside {
-		order, err := s.orderRepo.GetOrder(ctx, existing.OrderID)
-		if err != nil {
-			return store.OrderReturn{}, fmt.Errorf("get order %s of return %s: %w", existing.OrderID, id, err)
-		}
-		if newStatus == store.ReturnStatusRefunded && order.PaidAt == nil {
-			return store.OrderReturn{}, ErrNotPaidOnline
-		}
-		if newStatus == store.ReturnStatusSettledOutside && order.PaidAt != nil {
-			return store.OrderReturn{}, fmt.Errorf("%w: an order paid online is refunded in the system", ErrInvalidReturnStatus)
-		}
 	}
 
 	// A compare-and-set from the status read above: a concurrent transition that
 	// got there first makes this one lose (ErrInvalidReturnStatus).
-	updated, err := s.returnRepo.TransitionReturn(ctx, id, existing.Status, newStatus)
+	var updated store.OrderReturn
+	if target == store.ReturnStatusRefundDecided {
+		updated, err = s.returnRepo.RefundReturn(ctx, id, actor)
+	} else {
+		updated, err = s.returnRepo.TransitionReturn(ctx, id, existing.Status, target)
+	}
 	if err != nil {
 		if errors.Is(err, store.ErrReturnStatusConflict) {
 			return store.OrderReturn{}, fmt.Errorf("%w: return status changed concurrently", ErrInvalidReturnStatus)
@@ -124,34 +122,38 @@ func (s *OrderService) UpdateReturnStatus(ctx context.Context, id string, newSta
 		return store.OrderReturn{}, err
 	}
 
-	s.logger.InfoContext(ctx, "updated return request status",
+	s.logger.InfoContext(ctx, "decided return request",
 		"return_id", id,
 		"old_status", int(existing.Status),
-		"new_status", int(newStatus),
+		"new_status", int(target),
 	)
 
 	s.returnXuInline(ctx, updated)
 	return updated, nil
 }
 
-const approvedCashGrace = 3 * 24 * time.Hour
+// cashAnswerWindow is how long the buyer has to dispute a report that the cash was paid.
+const cashAnswerWindow = 7 * 24 * time.Hour
 
 // CanEscalate reports whether the buyer can dispute a return: a rejection while the order is
-// shipped, inside the return window or fresh; a fresh settlement outside the system; and an
-// approved return of an order never paid online that the seller left open.
+// shipped, inside the return window or fresh; cash that the seller still owes after his grace
+// time; and a fresh report that the cash was paid.
 func CanEscalate(ret store.OrderReturn, o store.Order, now time.Time) bool {
-	fresh := now.Before(ret.StatusChangedAt.Add(store.ReturnClaimWindow))
-	switch ret.Status {
-	case store.ReturnStatusSettledOutside:
-		return fresh
-	case store.ReturnStatusApproved:
-		return o.PaidAt == nil && !now.Before(ret.StatusChangedAt.Add(approvedCashGrace))
-	case store.ReturnStatusRejected:
+	if u := ret.Undo; u != nil {
+		switch u.MoneyState {
+		case orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES:
+			return u.DisputeFrom != nil && !now.Before(*u.DisputeFrom)
+		case orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID:
+			return now.Before(u.MoneyStateAt.Add(cashAnswerWindow))
+		}
+		return false
+	}
+	if ret.Status == store.ReturnStatusRejected {
 		switch o.Status {
 		case store.OrderStatusShipped:
 			return true
 		case store.OrderStatusCompleted:
-			return fresh || (o.ReturnWindowEndsAt != nil && now.Before(*o.ReturnWindowEndsAt))
+			return now.Before(ret.StatusChangedAt.Add(store.ReturnClaimWindow)) || (o.ReturnWindowEndsAt != nil && now.Before(*o.ReturnWindowEndsAt))
 		}
 	}
 	return false

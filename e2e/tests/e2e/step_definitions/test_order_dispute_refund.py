@@ -31,9 +31,9 @@ def admin_rules(odr: OicWorld, ruling: str) -> None:
     x.rule(odr, ruling)
 
 
-@then(parsers.parse("within {secs:d} seconds the buyer reads the return as REFUNDED"))
+@then(parsers.parse("within {secs:d} seconds the buyer reads the return as REFUND_DECIDED"))
 def refunded(odr: OicWorld, secs: int) -> None:
-    x.wait_return_state(odr, r.REFUNDED, secs)
+    x.wait_return_state(odr, r.REFUND_DECIDED, secs)
 
 
 @then("the payment of the order shows one return refund of the return amount")

@@ -14,7 +14,10 @@ import {
   listOrderReturns,
 } from "@/lib/gateway/orders";
 import { getPrincipal } from "@/lib/gateway/session";
-import { ReturnStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
+import {
+  ReturnStatus,
+  UndoMoneyState,
+} from "@fe-platform/contract/platform/order/v1/order_pb";
 
 import OrderNotFound from "../not-found";
 import BuyerOrderDetailPage from "./page";
@@ -87,20 +90,21 @@ describe("/account/orders/[id] page", () => {
         orderId: "o1",
         reason: "hỏng",
         refundAmount: 50000,
-        status: ReturnStatus.REFUNDED,
-        statusText: "Đã hoàn tiền",
+        status: ReturnStatus.REFUND_DECIDED,
+        statusText: "Đã chấp nhận hoàn tiền",
         canEscalate: false,
         autoRefundAt: "",
         cashPart: 0,
         xuPart: 0,
         voucherPart: 0,
         valuedAt: "",
+        moneyState: UndoMoneyState.UNSPECIFIED,
       },
     ]);
     await renderPage("o1", "returns");
     expect(listOrderReturns).toHaveBeenCalledWith("o1");
     expect(screen.getByTestId("return-status")).toHaveTextContent(
-      "Đã hoàn tiền",
+      "Đã chấp nhận hoàn tiền",
     );
     expect(screen.queryByRole("button", { name: /Hoàn tiền/ })).toBeNull();
   });

@@ -130,7 +130,7 @@ def shows_confirmation(world: World) -> None:
 @when("the buyer reloads the order after the refund settles")
 def buyer_reloads_after_refund(world: World) -> None:
     w = world_of(world)
-    odr.wait_return_state(w, r.REFUNDED, 60)
+    odr.wait_return_state(w, r.REFUND_DECIDED, 60)
     open_order_as_buyer(world)
 
 

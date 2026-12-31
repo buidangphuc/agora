@@ -359,12 +359,12 @@ func TestShipmentAndRMA_E2E(t *testing.T) {
 	}
 
 	// 7. Seller approves return request
-	updateReturnResp, err := orderClient.UpdateReturnStatus(sellerCtx, &orderv1.UpdateReturnStatusRequest{
-		Id:     returnID,
-		Status: orderv1.ReturnStatus_RETURN_STATUS_APPROVED,
+	updateReturnResp, err := orderClient.DecideReturn(sellerCtx, &orderv1.DecideReturnRequest{
+		ReturnId: returnID,
+		Decision: orderv1.ReturnDecision_RETURN_DECISION_APPROVE,
 	})
 	if err != nil {
-		t.Fatalf("UpdateReturnStatus (APPROVED): %v", err)
+		t.Fatalf("DecideReturn (APPROVE): %v", err)
 	}
 	if updateReturnResp.GetReturnRequest().GetStatus() != orderv1.ReturnStatus_RETURN_STATUS_APPROVED {
 		t.Fatalf("expected APPROVED status, got %v", updateReturnResp.GetReturnRequest().GetStatus())

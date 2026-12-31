@@ -15,13 +15,13 @@ Defines what the platform pays the seller of a cash-on-delivery order that was b
 - **VERIFIED BY**: `contexts/payment/payment/internal/settlement/cod_share_test.go` `TestACompletedCodOrderCreditsItsShareOnce`
 
 #### Scenario: CPS-2 The completion names the share
-- **WHEN** a cash-on-delivery order with 40000 xu and a platform voucher of 10000 is completed after a return was valued, and an order without either is completed
+- **WHEN** a cash-on-delivery order with 40000 xu and a platform voucher of 10000 is completed after a return was decided, and an order without either is completed
 - **THEN** the first event carries 40000 and 10000 in full, and the second carries 0 without a share
 - **VERIFIED BY**: `contexts/ordering/order/internal/events/cod_share_test.go` `TestTheCompletionNamesTheFullShare`
 
 ### Requirement: A return takes the platform share back
 
-`payment` SHALL store every `CodPlatformShareReversed` once per return and write a `COD_SHARE_REVERSAL` entry of its xu plus its voucher share, with the return id as reference, when the share was credited; the credit SHALL write the reversals that came first. A reversal of an order that was never completed SHALL book nothing. Both entry types SHALL need a reference, the share SHALL be positive and the reversal negative. Inside the hold window the share minus its reversals SHALL be held.
+`payment` SHALL store the reversal of a return once, from `UndoDecided` with channel SELLER_CASH or from `CodPlatformShareReversed`, whichever comes first, and write a `COD_SHARE_REVERSAL` entry of its xu plus its voucher share, with the return id as reference, when the share was credited; the credit SHALL write the reversals that came first. A reversal of an order that was never completed SHALL book nothing. Both entry types SHALL need a reference, the share SHALL be positive and the reversal negative. Inside the hold window the share minus its reversals SHALL be held.
 
 #### Scenario: CPS-3 Every order of events ends with the same balance
 - **WHEN** a sale with a share of 50000 is completed and two returns take 20000 and 30000 back, in every order of the three events and each twice
@@ -41,7 +41,7 @@ Defines what the platform pays the seller of a cash-on-delivery order that was b
 
 ### Requirement: A return of a cash-on-delivery order is valued once
 
-For a return of an order that was never paid online and has xu or a platform voucher share, `order` SHALL split the refund amount, under the order row lock, into cash and xu over the returns valued before, and do the same for the voucher share. It SHALL store the three parts with the time and write `CodPlatformShareReversed` in the same transaction. This SHALL happen once, at the first of: the return becomes `SETTLED_OUTSIDE`; it has been `APPROVED` for 3 days; a ruling favours the buyer. After it the return SHALL NOT be rejected. An order without xu and without a platform voucher SHALL be left as it was.
+The refund of a return of an order that was never paid online SHALL be split into cash, xu and voucher share once, when it is decided: by the seller or staff, by the sweep at `auto_refund_at`, or by a ruling for the buyer. The parts SHALL be those of its undo (`undo-record`). `order` SHALL write `CodPlatformShareReversed` with the xu and the voucher share of the undo in the same transaction, after `UndoDecided`, when their sum is above 0. After the decision the return SHALL NOT be rejected.
 
 #### Scenario: CPS-6 Any split of returns closes every part
 - **WHEN** an order of any cash, xu and voucher share is returned in any number of parts
@@ -49,32 +49,32 @@ For a return of an order that was never paid online and has xu or a platform vou
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/cod_return_parts_test.go` `TestAnySplitOfReturnsClosesEveryPart`
 
 #### Scenario: CPS-7 Three ways at once value a return once
-- **WHEN** the seller settles an approved return while the 3 day sweep and a ruling value it
-- **THEN** it has one set of parts and one `CodPlatformShareReversed`
-- **VERIFIED BY**: `contexts/ordering/order/internal/store/cod_return_parts_test.go` `TestThreeWaysAtOnceValueAReturnOnce`
+- **WHEN** the seller decides an approved return while the sweep and a ruling decide it
+- **THEN** it has one undo and one `CodPlatformShareReversed`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/cod_return_parts_test.go` `TestThreeWaysAtOnceDecideAReturnOnce`
 
 #### Scenario: CPS-8 A reject against the sweep has one winner
-- **WHEN** the seller rejects an approved return while the sweep values it
-- **THEN** the return is either rejected without parts or valued and still approved, and a later reject of a valued return is refused
+- **WHEN** the seller rejects an approved return while the sweep decides it
+- **THEN** the return is either rejected without an undo or decided, and a later reject of a decided return is refused
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/cod_return_parts_test.go` `TestARejectAgainstTheSweepHasOneWinner`
 
 #### Scenario: CPS-9 Only returns that wait three days are swept
-- **WHEN** the sweep runs over approved returns of 2 and of 3 days, of an order without a share and of an order paid online
-- **THEN** only the return of 3 days of the order with a share is valued
-- **VERIFIED BY**: `contexts/ordering/order/internal/order/cod_return_xu_test.go` `TestTheSweepValuesOnlyWaitingReturnsWithAShare`
+- **WHEN** the sweep runs over approved cash returns before and after their deadline, with and without a platform share
+- **THEN** only those after their deadline are decided, and only the one with a share writes `CodPlatformShareReversed`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/cod_return_xu_test.go` `TestTheSweepDecidesOnlyReturnsPastTheirDeadline`
 
 #### Scenario: CPS-10 A ruling values the return
 - **WHEN** a ruling favours the buyer of a rejected and of an approved return of a cash-on-delivery order with xu
-- **THEN** both returns are approved and valued, and a repeated ruling changes nothing
-- **VERIFIED BY**: `contexts/ordering/order/internal/events/cod_share_test.go` `TestARulingValuesACodReturn`
+- **THEN** both returns are decided with the cash in SELLER_OWES_RULED, and a repeated ruling changes nothing
+- **VERIFIED BY**: `contexts/ordering/order/internal/events/cod_share_test.go` `TestARulingDecidesACodReturn`
 
 ### Requirement: The xu of a return go back without the seller
 
-`order` SHALL call `ReturnXu` with the order id, the key `return:<return_id>` and the xu part when a return is valued, and repeat it in a sweep until it succeeds. The state of the return SHALL NOT depend on it. `ReturnXu` SHALL accept only a service principal with the scope `promotion.reserve`, return the xu once per key and never more than the order still holds, answer 0 for the hold of an erased user and `NOT_FOUND` for an unknown order.
+`order` SHALL call `ReturnXu` with the order id, the key `return:<return_id>` and the xu part when the refund of a cash return is decided, and repeat it in a sweep until it succeeds. The state of the return SHALL NOT depend on it. `ReturnXu` SHALL accept only a service principal with the scope `promotion.reserve`, return the xu once per key and never more than the order still holds, answer 0 for the hold of an erased user and `NOT_FOUND` for an unknown order.
 
 #### Scenario: CPS-11 The xu follow when promotion is back
-- **WHEN** a return is settled while `promotion` is down and the sweep runs twice after it is back
-- **THEN** the return is `SETTLED_OUTSIDE` at once and the xu return once
+- **WHEN** a cash return is decided while `promotion` is down and the sweep runs twice after it is back
+- **THEN** the return is `REFUND_DECIDED` at once and the xu return once
 - **VERIFIED BY**: `contexts/ordering/order/internal/order/cod_return_xu_test.go` `TestTheXuOfAReturnFollowOnce`
 
 #### Scenario: CPS-12 Only a service may return xu
@@ -84,12 +84,12 @@ For a return of an order that was never paid online and has xu or a platform vou
 
 ### Requirement: Buyer and seller read the parts of a return
 
-`OrderReturn` of an order that was never paid online SHALL carry its cash, xu and voucher parts; before the return is valued they SHALL be the parts it would have now. The seller SHALL read the cash to give back and the platform share that is taken back, and SHALL NOT be asked for the xu. The buyer SHALL read which xu came back. The notification of a return settled outside SHALL name its xu.
+`OrderReturn` of an order that was never paid online SHALL carry its cash, xu and voucher parts; before the refund is decided they SHALL be the parts it would have now. The seller SHALL read the cash to give back and the platform share that is taken back, and SHALL NOT be asked for the xu. The buyer SHALL read which xu came back. The notification that the seller reports the cash as paid SHALL name the xu.
 
 #### Scenario: CPS-13 The parts are known before the return is valued
-- **WHEN** a seller lists a pending return of 50000 of an order with 60000 dong cash and 40000 xu, after a valued one of 50000
+- **WHEN** a seller lists a pending return of 50000 of an order with 60000 dong cash and 40000 xu, after a decided one of 50000
 - **THEN** it carries 30000 cash and 20000 xu without a time, and the return of an order paid online carries none
-- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/cod_return_parts_test.go` `TestAReturnShowsItsPartsBeforeItIsValued`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/cod_return_parts_test.go` `TestAReturnShowsItsPartsBeforeItIsDecided`
 
 #### Scenario: CPS-14 The seller reads the cash to give back
 - **WHEN** the seller opens an approved return with 30000 cash and 20000 xu, and one without xu
@@ -97,11 +97,11 @@ For a return of an order that was never paid online and has xu or a platform vou
 - **VERIFIED BY**: `apps/seller/src/features/seller/SellerReturns.test.tsx` `names the cash the seller owes and the part that Agora returns`
 
 #### Scenario: CPS-15 The buyer reads that the xu came back
-- **WHEN** the buyer opens a valued return with 20000 xu and one that is not valued yet, and the seller settles the first
+- **WHEN** the buyer opens a decided return with 20000 xu and one that is not decided yet, and the seller reports the cash of the first as paid
 - **THEN** the first says that 20000 xu are back, the second does not, and the notification names 20000 xu
 - **VERIFIED BY**: `apps/buyer/src/features/order/ReturnRequestSection.test.tsx` `says which xu came back`, `contexts/messaging/notification/internal/events/cod_return_text_test.go` `TestASettledReturnNamesItsXu`
 
 #### Scenario: CPS-16 A cash-on-delivery sale and its return move the share end to end
-- **WHEN** a cash-on-delivery order with 10000 xu is completed and a return of 50000 is settled outside the system
+- **WHEN** a cash-on-delivery order with 10000 xu is completed and a return of 50000 is decided and its cash reported as paid
 - **THEN** the seller first has 10000 and then less by the xu of the return, and the buyer has these xu back without a word of the seller
 - **VERIFIED BY**: `e2e/tests/e2e/features/payment/cod_platform_share.feature` `CPS-16 A cash-on-delivery sale and its return move the share end to end`

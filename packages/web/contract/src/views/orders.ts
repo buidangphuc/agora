@@ -9,6 +9,7 @@ import {
   type Shipment,
   type ShipmentCheckpoint,
   ShipmentStatus,
+  UndoMoneyState,
 } from "../generated/platform/order/v1/order_pb";
 import type { PaymentMethod } from "../generated/platform/payment/v1/payment_pb";
 import { getPaymentMethodText } from "./payment";
@@ -224,6 +225,8 @@ export interface ViewOrderReturn {
   voucherPart: number;
   /** Empty until the parts are final. */
   valuedAt: string;
+  /** UNSPECIFIED unless the refund of a cash return is decided. */
+  moneyState: UndoMoneyState;
 }
 
 export function getReturnStatusText(s: ReturnStatus): string {
@@ -234,13 +237,58 @@ export function getReturnStatusText(s: ReturnStatus): string {
       return "Đã duyệt";
     case ReturnStatus.REJECTED:
       return "Đã từ chối";
-    case ReturnStatus.REFUNDED:
-      return "Đã hoàn tiền";
-    case ReturnStatus.SETTLED_OUTSIDE:
-      return "Đã hoàn tiền ngoài hệ thống";
+    case ReturnStatus.REFUND_DECIDED:
+      return "Đã chấp nhận hoàn tiền";
     default:
       return "Chưa xác định";
   }
+}
+
+export type CashState = Exclude<
+  UndoMoneyState,
+  | UndoMoneyState.UNSPECIFIED
+  | UndoMoneyState.NOTHING_TO_SEND
+  | UndoMoneyState.TO_SEND
+  | UndoMoneyState.NOT_COLLECTED
+>;
+
+export const BUYER_CASH_TEXT: Record<CashState, string> = {
+  [UndoMoneyState.SELLER_OWES]: "Người bán cần trả bạn {tiền} tiền mặt",
+  [UndoMoneyState.SELLER_SAYS_PAID]: "Người bán báo đã trả {tiền}",
+  [UndoMoneyState.SELLER_OWES_RULED]: "Agora yêu cầu người bán trả bạn {tiền}",
+  [UndoMoneyState.CASH_DONE]: "Đã xong khoản tiền mặt",
+  [UndoMoneyState.CASH_CLOSED]: "Agora đã đóng khoản tiền mặt này",
+};
+
+export const SELLER_CASH_TEXT: Record<CashState, string> = {
+  [UndoMoneyState.SELLER_OWES]:
+    'Trả {tiền} tiền mặt cho người mua, rồi bấm "Đã trả"',
+  [UndoMoneyState.SELLER_SAYS_PAID]: "Chờ người mua xác nhận",
+  [UndoMoneyState.SELLER_OWES_RULED]:
+    "Agora yêu cầu bạn trả {tiền} cho người mua",
+  [UndoMoneyState.CASH_DONE]: "Đã xong khoản tiền mặt",
+  [UndoMoneyState.CASH_CLOSED]: "Agora đã đóng khoản tiền mặt này",
+};
+
+export const STAFF_CASH_TEXT: Record<CashState, string> = {
+  [UndoMoneyState.SELLER_OWES]: "Người bán chưa trả",
+  [UndoMoneyState.SELLER_SAYS_PAID]: "Người bán báo đã trả",
+  [UndoMoneyState.SELLER_OWES_RULED]: "Phải trả theo phán quyết",
+  [UndoMoneyState.CASH_DONE]: "Đã xong",
+  [UndoMoneyState.CASH_CLOSED]: "Agora đã đóng",
+};
+
+export function isCashState(state: UndoMoneyState): state is CashState {
+  return Object.hasOwn(STAFF_CASH_TEXT, state);
+}
+
+export function getCashText(
+  texts: Record<CashState, string>,
+  state: UndoMoneyState,
+  cash: number,
+): string {
+  if (!isCashState(state)) return "";
+  return texts[state].replace("{tiền}", `${cash.toLocaleString("vi-VN")}₫`);
 }
 
 export function mapReturn(r: OrderReturn): ViewOrderReturn {
@@ -257,5 +305,6 @@ export function mapReturn(r: OrderReturn): ViewOrderReturn {
     xuPart: Number(r.xuPart) || 0,
     voucherPart: Number(r.voucherPart) || 0,
     valuedAt: isoTs(r.valuedAt),
+    moneyState: r.moneyState ?? UndoMoneyState.UNSPECIFIED,
   };
 }

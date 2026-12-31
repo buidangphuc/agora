@@ -42,14 +42,16 @@ func (r *flagRig) approvedReturn(orderID, seller string) string {
 	r.t.Helper()
 	r.next++
 	id := fmt.Sprintf("r-%d", r.next)
-	mustExec(r.t, r.pool, `INSERT INTO order_returns (id, order_id, buyer_id, seller_id, reason, refund_amount, status)
-		VALUES ($1, $2, 'b', $3, 'hỏng', 1000, 2)`, id, orderID, seller)
+	mustExec(r.t, r.pool, `INSERT INTO order_returns (id, order_id, buyer_id, seller_id, reason, refund_amount, goods_amount, status)
+		VALUES ($1, $2, 'b', $3, 'hỏng', 1000, 1000, 2)`, id, orderID, seller)
 	return id
 }
 
 func (r *flagRig) settle(returnID string) {
 	r.t.Helper()
-	r.move(returnID, store.ReturnStatusApproved, store.ReturnStatusSettledOutside)
+	if _, err := settleCash(r.t.Context(), r.returns, returnID); err != nil {
+		r.t.Fatal(err)
+	}
 }
 
 func (r *flagRig) settleOrders(seller string, n int, status store.OrderStatus) {
@@ -118,7 +120,7 @@ func TestTheFlagNeedsEnoughOrdersAndAHighShare(t *testing.T) {
 func TestOnlyRecentCashOrdersCount(t *testing.T) {
 	r := newFlagRig(t)
 	r.settleOrders("old", 4, store.OrderStatusCompleted)
-	mustExec(t, r.pool, `UPDATE order_returns SET status_changed_at = now() - interval '31 days'`)
+	mustExec(t, r.pool, `UPDATE order_undos SET cash_reported_at = now() - interval '31 days'`)
 	r.settleOrders("old", 1, store.OrderStatusCompleted)
 	r.wantNoFlag("old")
 
@@ -153,7 +155,7 @@ func TestTwoSettlementsAtOnceLeaveOneFlag(t *testing.T) {
 	var wg sync.WaitGroup
 	for _, id := range ids {
 		wg.Go(func() {
-			if _, err := r.returns.TransitionReturn(t.Context(), id, store.ReturnStatusApproved, store.ReturnStatusSettledOutside); err != nil {
+			if _, err := settleCash(t.Context(), r.returns, id); err != nil {
 				t.Error(err)
 			}
 		})

@@ -257,7 +257,7 @@ func TestOrderService_ReturnRequest(t *testing.T) {
 	ctx := context.Background()
 
 	t.Run("Create Return - Success", func(t *testing.T) {
-		ret, err := s.CreateReturnRequest(ctx, "buyer_1", "ord_delivered", "Hàng bị lỗi rách bao bì", 500000)
+		ret, err := s.CreateReturnRequest(ctx, "buyer_1", "ord_delivered", "Hàng bị lỗi rách bao bì", 500000, 0)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -282,34 +282,34 @@ func TestOrderService_ReturnRequest(t *testing.T) {
 	})
 
 	t.Run("Create Return - Unauthorized Buyer", func(t *testing.T) {
-		_, err := s.CreateReturnRequest(ctx, "other_buyer", "ord_delivered", "Reason", 100000)
+		_, err := s.CreateReturnRequest(ctx, "other_buyer", "ord_delivered", "Reason", 100000, 0)
 		if !errors.Is(err, order.ErrUnauthorizedReturn) {
 			t.Errorf("expected ErrUnauthorizedReturn, got %v", err)
 		}
 	})
 
 	t.Run("Create Return - Invalid Order Status", func(t *testing.T) {
-		_, err := s.CreateReturnRequest(ctx, "buyer_1", "ord_pending", "Reason", 100000)
+		_, err := s.CreateReturnRequest(ctx, "buyer_1", "ord_pending", "Reason", 100000, 0)
 		if err == nil {
 			t.Errorf("expected error for returning pending order, got nil")
 		}
 	})
 
 	t.Run("Create Return - Refund Exceeds Total", func(t *testing.T) {
-		_, err := s.CreateReturnRequest(ctx, "buyer_1", "ord_delivered", "Reason", 900000)
+		_, err := s.CreateReturnRequest(ctx, "buyer_1", "ord_delivered", "Reason", 900000, 0)
 		if err == nil {
 			t.Errorf("expected refund amount error, got nil")
 		}
 	})
 
 	t.Run("Update Return Status - Valid Transitions", func(t *testing.T) {
-		ret, err := s.CreateReturnRequest(ctx, "buyer_1", "ord_paid_online", "Đổi trả hàng", 200000)
+		ret, err := s.CreateReturnRequest(ctx, "buyer_1", "ord_paid_online", "Đổi trả hàng", 200000, 0)
 		if err != nil {
 			t.Fatalf("create return failed: %v", err)
 		}
 
 		// Pending -> Approved
-		approved, err := s.UpdateReturnStatus(ctx, ret.ID, store.ReturnStatusApproved)
+		approved, err := moveReturn(ctx, s, ret.ID, store.ReturnStatusApproved)
 		if err != nil {
 			t.Fatalf("Update to Approved failed: %v", err)
 		}
@@ -318,16 +318,16 @@ func TestOrderService_ReturnRequest(t *testing.T) {
 		}
 
 		// Approved -> Refunded
-		refunded, err := s.UpdateReturnStatus(ctx, ret.ID, store.ReturnStatusRefunded)
+		refunded, err := moveReturn(ctx, s, ret.ID, store.ReturnStatusRefundDecided)
 		if err != nil {
 			t.Fatalf("Update to Refunded failed: %v", err)
 		}
-		if refunded.Status != store.ReturnStatusRefunded {
+		if refunded.Status != store.ReturnStatusRefundDecided {
 			t.Errorf("expected REFUNDED, got %d", refunded.Status)
 		}
 
 		// Refunded -> Approved (Invalid, terminal state)
-		_, err = s.UpdateReturnStatus(ctx, ret.ID, store.ReturnStatusApproved)
+		_, err = moveReturn(ctx, s, ret.ID, store.ReturnStatusApproved)
 		if err == nil {
 			t.Errorf("expected error updating terminal state, got nil")
 		}

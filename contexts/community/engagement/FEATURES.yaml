@@ -4021,10 +4021,11 @@ features:
     preconditions:
       login: admin
     acceptance:
-      - "Return read: The service principal cannot change a return (unit-verified)"
+      - "When `service-engagement` with scope `order.read` calls DecideReturn to approve"
+      - "Then the call returns `PERMISSION_DENIED` and the return status is unchanged"
     tags: [engagement, unit]
     status: not-testable
-    notes: "engagement-dispute-escalation: unit-verified: order `internal/handler` `TestUpdateReturnStatusServicePrincipalDenied`. Not producible end to end."
+    notes: "engagement-dispute-escalation: unit-verified: order `internal/handler` `TestDecideReturnServicePrincipalDenied`. Not producible end to end."
 
   - id: engagement.dispute-edge.unit-edge-anonymous-listdisputes-is-refused
     title: "Dispute edge: Anonymous ListDisputes is refused"

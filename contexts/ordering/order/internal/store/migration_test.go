@@ -2,12 +2,14 @@ package store_test
 
 import (
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -193,5 +195,52 @@ func TestProcessedEventsPrimaryKey(t *testing.T) {
 	pool := pgPool(t)
 	if def := indexDef(t, pool, "processed_events_pkey"); !strings.Contains(def, "UNIQUE") || !strings.Contains(def, "(consumer, event_id)") {
 		t.Fatalf("processed_events_pkey = %q, want a unique key on (consumer, event_id)", def)
+	}
+}
+
+func TestTheUndoMigrationFillsWhatWasPaidAndReverses(t *testing.T) {
+	migrationsDir, url := testkit.UnitMigrations(t), testkit.EmptyDB(t).Owner
+	pool := openPool(t, url)
+	upTo := func(last string) fs.FS {
+		files := fstest.MapFS{}
+		all, err := filepath.Glob(migrationsDir + "/*.sql")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, f := range all {
+			if name := filepath.Base(f); name[:4] <= last {
+				data, err := os.ReadFile(f)
+				if err != nil {
+					t.Fatal(err)
+				}
+				files[name] = &fstest.MapFile{Data: data}
+			}
+		}
+		return files
+	}
+	if err := migrate.Up(t.Context(), url, upTo("0005")); err != nil {
+		t.Fatalf("migrate up: %v", err)
+	}
+	mustExec(t, pool, `INSERT INTO orders (id, buyer_id, seller_id, total_amount, xu_amount, shipping_fee) VALUES ('o', 'b', 's', 900, 100, 30)`)
+	mustExec(t, pool, `INSERT INTO order_returns (id, order_id, buyer_id, seller_id, reason, refund_amount, status) VALUES ('r', 'o', 'b', 's', '', 50, 4)`)
+	if err := migrate.Up(t.Context(), url, upTo("0006")); err != nil {
+		t.Fatalf("migrate to 0006: %v", err)
+	}
+	if n := countRows(t, pool, `SELECT count(*) FROM orders WHERE goods_paid = 970 AND shipping_paid = 30`); n != 1 {
+		t.Fatal("what was paid is not filled")
+	}
+	if n := countRows(t, pool, `SELECT count(*) FROM order_returns WHERE status = 6 AND goods_amount = 50`); n != 1 {
+		t.Fatal("the old return is not decided")
+	}
+	if _, err := pool.Exec(t.Context(), `UPDATE orders SET undone_goods = 971`); err == nil {
+		t.Fatal("more than was paid can be undone")
+	}
+	down, err := os.ReadFile(filepath.Join(migrationsDir, "0006_order_undos.down.sql"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustExec(t, pool, string(down))
+	if n := countRows(t, pool, `SELECT count(*) FROM order_returns WHERE status = 5 AND NOT xu_return_owed`); n != 1 {
+		t.Fatal("the return of a cash order is not settled outside again")
 	}
 }

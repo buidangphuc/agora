@@ -83,9 +83,9 @@ def seller_approves(prm, name):
     r.approve(prm, _seller(prm), _rid(prm, name))
 
 
-@any_step(parsers.parse('the seller moves the return "{name}" to REFUNDED'))
+@any_step(parsers.parse('the seller decides the refund of the return "{name}"'))
 def seller_refunds(prm, name):
-    prm.responses["last"] = r.set_return_status(prm, _seller(prm), _rid(prm, name), r.REFUNDED)
+    prm.responses["last"] = r.decide_return(prm, _seller(prm), _rid(prm, name), r.REFUND_NOW)
     prm.data["refunded_at"] = time.time()
 
 

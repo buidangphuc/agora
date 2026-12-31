@@ -24,7 +24,10 @@ PAYMENT = o.PAYMENT
 PENDING = "RETURN_STATUS_PENDING"
 APPROVED = "RETURN_STATUS_APPROVED"
 REJECTED = "RETURN_STATUS_REJECTED"
-REFUNDED = "RETURN_STATUS_REFUNDED"
+REFUND_DECIDED = "RETURN_STATUS_REFUND_DECIDED"
+APPROVE = "RETURN_DECISION_APPROVE"
+REJECT = "RETURN_DECISION_REJECT"
+REFUND_NOW = "RETURN_DECISION_REFUND_NOW"
 SRC_RETURN = "PAYMENT_REFUND_SOURCE_RETURN"
 PAY_PARTIAL = "PAYMENT_STATUS_PARTIALLY_REFUNDED"
 PAY_REFUNDED = "PAYMENT_STATUS_REFUNDED"
@@ -57,8 +60,12 @@ def new_return(
     return ok(request_return(w, buyer, order_id, amount, reason)).get("returnRequest", {})
 
 
-def set_return_status(w: OicWorld, actor: Actor, return_id: str, status: str) -> httpx.Response:
-    return post(w, actor, ORDER, "UpdateReturnStatus", {"id": return_id, "status": status})
+def decide_return(w: OicWorld, actor: Actor, return_id: str, decision: str) -> httpx.Response:
+    return post(w, actor, ORDER, "DecideReturn", {"returnId": return_id, "decision": decision})
+
+
+def report_cash_paid(w: OicWorld, seller: Actor, return_id: str) -> httpx.Response:
+    return post(w, seller, ORDER, "ReportCashPaid", {"returnId": return_id})
 
 
 def get_return(w: OicWorld, actor: Actor, return_id: str) -> dict:
@@ -70,7 +77,7 @@ def return_status(w: OicWorld, actor: Actor, return_id: str) -> str:
 
 
 def approve(w: OicWorld, seller: Actor, return_id: str) -> None:
-    ok(set_return_status(w, seller, return_id, APPROVED))
+    ok(decide_return(w, seller, return_id, APPROVE))
 
 
 # ── payments ─────────────────────────────────────────────────────────────

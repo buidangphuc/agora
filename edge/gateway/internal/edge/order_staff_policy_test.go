@@ -13,6 +13,7 @@ var staffOrderProcedures = map[string]string{
 	"platform.order.v1.OrderService/ForceFailSaga":        staffperm.OrderForceCancel,
 	"platform.order.v1.OrderService/ListSellerCodFlags":   staffperm.CodFlagView,
 	"platform.order.v1.OrderService/ResolveSellerCodFlag": staffperm.CodFlagDecide,
+	"platform.order.v1.OrderService/CloseCashClaim":       staffperm.ReturnDecide,
 }
 
 func TestOrderProceduresNeedTheirPermission(t *testing.T) {

@@ -1,6 +1,6 @@
 @order
 Feature: Admin actions on orders are written to the audit log
-  ForceFailSaga, UpdateOrderStatus, UpdateReturnStatus and CreateShipment on the staff path each
+  ForceFailSaga, UpdateOrderStatus, DecideReturn and CreateShipment on the staff path each
   write one audit event (queried back through the gateway), a pure seller's own calls write none,
   and the admin path fails closed (unavailable) while audit is down.
   (openspec change order-admin-audit, initiative q3-audit-log; scenario names echo the spec titles)

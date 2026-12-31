@@ -5,8 +5,6 @@ import (
 	"testing"
 	"time"
 
-	"google.golang.org/grpc/codes"
-
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
@@ -15,9 +13,9 @@ const (
 	pendingSt  = orderv1.ReturnStatus_RETURN_STATUS_PENDING
 	approvedSt = orderv1.ReturnStatus_RETURN_STATUS_APPROVED
 	rejectedSt = orderv1.ReturnStatus_RETURN_STATUS_REJECTED
-	refundedSt = orderv1.ReturnStatus_RETURN_STATUS_REFUNDED
-	settledSt  = orderv1.ReturnStatus_RETURN_STATUS_SETTLED_OUTSIDE
 )
+
+const decidedSt = orderv1.ReturnStatus_RETURN_STATUS_REFUND_DECIDED
 
 func newEndingsEnv(t *testing.T, w *fakeAudit) rmaEnv {
 	t.Helper()
@@ -48,76 +46,6 @@ func (e rmaEnv) read(t *testing.T, ctx context.Context, id string) *orderv1.Orde
 	return resp.GetReturnRequest()
 }
 
-func TestSettledOutside_Handler(t *testing.T) {
-	t.Run("the seller closes an approved cash return for good", func(t *testing.T) {
-		e := newEndingsEnv(t, &fakeAudit{})
-		id := e.returnIn(t, false, approvedSt)
-		if err := e.setStatus(rmaSeller(), id, settledSt); err != nil {
-			t.Fatal(err)
-		}
-		for _, st := range []orderv1.ReturnStatus{approvedSt, rejectedSt, refundedSt, settledSt} {
-			wantCode(t, e.setStatus(rmaSeller(), id, st), codes.FailedPrecondition)
-		}
-		if got := e.read(t, rmaSeller(), id); got.GetStatus() != settledSt || !got.GetCanEscalate() {
-			t.Fatalf("return = %v, want SETTLED_OUTSIDE that the buyer can still dispute", got)
-		}
-		if n := len(e.outbox.EnqueuedRows(t.Context())); n != 0 {
-			t.Fatalf("outbox rows = %d, want 0", n)
-		}
-	})
-
-	t.Run("a return of an order paid online is refused", func(t *testing.T) {
-		e := newEndingsEnv(t, &fakeAudit{})
-		id := e.returnIn(t, true, approvedSt)
-		wantRefusal(t, e.setStatus(rmaSeller(), id, settledSt), codes.FailedPrecondition,
-			"invalid return status transition", "RETURN_STATUS_NOT_ALLOWED")
-		if got := e.read(t, rmaSeller(), id); got.GetStatus() != approvedSt || got.GetAutoRefundAt() == nil {
-			t.Fatalf("return = %v, want APPROVED with its deadline", got)
-		}
-	})
-
-	for name, path := range map[string][]orderv1.ReturnStatus{"pending": nil, "rejected": {rejectedSt}} {
-		t.Run("a "+name+" cash return is refused", func(t *testing.T) {
-			e := newEndingsEnv(t, &fakeAudit{})
-			id := e.returnIn(t, false, path...)
-			before := e.read(t, rmaSeller(), id).GetStatus()
-			wantCode(t, e.setStatus(rmaSeller(), id, settledSt), codes.FailedPrecondition)
-			if got := e.read(t, rmaSeller(), id).GetStatus(); got != before {
-				t.Fatalf("return = %v, want %v", got, before)
-			}
-		})
-	}
-
-	t.Run("the buyer is refused", func(t *testing.T) {
-		e := newEndingsEnv(t, &fakeAudit{})
-		id := e.returnIn(t, false, approvedSt)
-		wantCode(t, e.setStatus(buyerCtxForRMA(), id, settledSt), codes.PermissionDenied)
-		if got := e.read(t, rmaSeller(), id).GetStatus(); got != approvedSt {
-			t.Fatalf("return = %v, want APPROVED", got)
-		}
-	})
-}
-
-func TestAdminSettledOutsideIsAuditedOnce(t *testing.T) {
-	w := &fakeAudit{}
-	e := newEndingsEnv(t, w)
-	id := e.returnIn(t, false, approvedSt)
-	seen := pendingSt
-	w.during = func() { seen = e.read(t, rmaSeller(), id).GetStatus() }
-
-	if err := e.setStatus(adminCtx(), id, settledSt); err != nil {
-		t.Fatal(err)
-	}
-	got := e.read(t, rmaSeller(), id)
-	if got.GetStatus() != settledSt || seen != approvedSt {
-		t.Fatalf("return = %v, %v at audit time; want SETTLED_OUTSIDE audited while APPROVED", got.GetStatus(), seen)
-	}
-	wantAudit(t, w, auditCall{
-		"ops", "return.admin_status_update", "return_request", id,
-		map[string]string{"order_id": got.GetOrderId(), "to_status": "RETURN_STATUS_SETTLED_OUTSIDE"},
-	})
-}
-
 func TestAutoRefundDateOnTheWire(t *testing.T) {
 	e := newEndingsEnv(t, &fakeAudit{})
 	online := e.returnIn(t, true, approvedSt)
@@ -128,15 +56,15 @@ func TestAutoRefundDateOnTheWire(t *testing.T) {
 		if want := got.GetUpdatedAt().AsTime().Add(72 * time.Hour); got.GetAutoRefundAt() == nil || !got.GetAutoRefundAt().AsTime().Equal(want) {
 			t.Fatalf("%s reads auto_refund_at %v, want %v", name, got.GetAutoRefundAt(), want)
 		}
-		if at := e.read(t, ctx, cash).GetAutoRefundAt(); at != nil {
-			t.Fatalf("%s reads auto_refund_at %v on a cash return", name, at)
+		if at := e.read(t, ctx, cash).GetAutoRefundAt(); at == nil {
+			t.Fatalf("%s reads no auto_refund_at on a cash return", name)
 		}
 	}
 	listed, err := e.h.ListOrderReturns(buyerCtxForRMA(), &orderv1.ListOrderReturnsRequest{OrderId: e.read(t, rmaSeller(), online).GetOrderId()})
 	if err != nil || len(listed.GetReturns()) != 1 || listed.GetReturns()[0].GetAutoRefundAt() == nil {
 		t.Fatalf("ListOrderReturns = %v (%v), want the deadline", listed, err)
 	}
-	if err := e.setStatus(rmaSeller(), online, refundedSt); err != nil {
+	if err := e.setStatus(rmaSeller(), online, decidedSt); err != nil {
 		t.Fatal(err)
 	}
 	if at := e.read(t, rmaSeller(), online).GetAutoRefundAt(); at != nil {

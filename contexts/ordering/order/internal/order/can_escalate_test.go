@@ -4,6 +4,8 @@ import (
 	"testing"
 	"time"
 
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/order"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 )
@@ -19,41 +21,45 @@ func TestCanEscalateTable(t *testing.T) {
 	past := now.Add(-time.Hour)
 	day := 24 * time.Hour
 	const (
-		approved  = store.ReturnStatusApproved
 		rejected  = store.ReturnStatusRejected
-		settled   = store.ReturnStatusSettledOutside
+		decided   = store.ReturnStatusRefundDecided
 		shipped   = store.OrderStatusShipped
 		completed = store.OrderStatusCompleted
+		owes      = orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES
+		says      = orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID
 	)
+	cashUndo := func(state orderv1.UndoMoneyState, since time.Duration) *store.Undo {
+		from := now.Add(-since).Add(store.ApprovedCashGrace)
+		return &store.Undo{MoneyState: state, MoneyStateAt: now.Add(-since), DisputeFrom: &from}
+	}
 	aged := []struct {
 		name string
 		rs   store.ReturnStatus
 		os   store.OrderStatus
-		paid bool
+		undo *store.Undo
 		age  time.Duration
 		want bool
 	}{
-		{"settled for 6 days", settled, completed, false, 6 * day, true},
-		{"settled for a moment less than 7 days", settled, shipped, false, 7*day - time.Second, true},
-		{"settled for 7 days", settled, shipped, false, 7 * day, false},
-		{"settled for 8 days", settled, completed, false, 8 * day, false},
-		{"approved cash return for 2 days", approved, completed, false, 2 * day, false},
-		{"approved cash return for 3 days", approved, completed, false, 3 * day, true},
-		{"approved cash return for 90 days", approved, completed, false, 90 * day, true},
-		{"approved online return for 4 days", approved, completed, true, 4 * day, false},
-		{"rejected for 6 days after the window", rejected, completed, false, 6 * day, true},
-		{"rejected for 8 days after the window", rejected, completed, false, 8 * day, false},
-		{"rejected on a cancelled order", rejected, store.OrderStatusCancelled, false, day, false},
-		{"refunded for a day", store.ReturnStatusRefunded, completed, true, day, false},
-		{"pending for 5 days", store.ReturnStatusPending, completed, false, 5 * day, false},
+		{"reported for 6 days", decided, completed, cashUndo(says, 6*day), 0, true},
+		{"reported for a moment less than 7 days", decided, shipped, cashUndo(says, 7*day-time.Second), 0, true},
+		{"reported for 7 days", decided, shipped, cashUndo(says, 7*day), 0, false},
+		{"reported for 8 days", decided, completed, cashUndo(says, 8*day), 0, false},
+		{"cash owed for 2 days after the approval", decided, completed, cashUndo(owes, 2*day), 0, false},
+		{"cash owed for 3 days after the approval", decided, completed, cashUndo(owes, 3*day), 0, true},
+		{"cash owed for 90 days", decided, completed, cashUndo(owes, 90*day), 0, true},
+		{"cash done", decided, completed, cashUndo(orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_DONE, 4*day), 0, false},
+		{"cash owed by ruling", decided, completed, cashUndo(orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED, 4*day), 0, false},
+		{"approved and not decided", store.ReturnStatusApproved, completed, nil, 4 * day, false},
+		{"rejected for 6 days after the window", rejected, completed, nil, 6 * day, true},
+		{"rejected for 8 days after the window", rejected, completed, nil, 8 * day, false},
+		{"rejected on a cancelled order", rejected, store.OrderStatusCancelled, nil, day, false},
+		{"refunded online for a day", decided, completed, &store.Undo{MoneyState: orderv1.UndoMoneyState_UNDO_MONEY_STATE_TO_SEND}, day, false},
+		{"pending for 5 days", store.ReturnStatusPending, completed, nil, 5 * day, false},
 	}
 	for _, c := range aged {
 		t.Run(c.name, func(t *testing.T) {
 			o := store.Order{Status: c.os, ReturnWindowEndsAt: &past}
-			if c.paid {
-				o.PaidAt = &past
-			}
-			if got := order.CanEscalate(store.OrderReturn{Status: c.rs, StatusChangedAt: now.Add(-c.age)}, o, now); got != c.want {
+			if got := order.CanEscalate(store.OrderReturn{Status: c.rs, Undo: c.undo, StatusChangedAt: now.Add(-c.age)}, o, now); got != c.want {
 				t.Fatalf("CanEscalate = %v, want %v", got, c.want)
 			}
 		})
@@ -74,7 +80,7 @@ func TestCanEscalateTable(t *testing.T) {
 		{"rejected on paid", store.ReturnStatusRejected, store.OrderStatusPaid, nil, false},
 		{"rejected on cancelled", store.ReturnStatusRejected, store.OrderStatusCancelled, nil, false},
 		{"pending on shipped", store.ReturnStatusPending, store.OrderStatusShipped, nil, false},
-		{"refunded on shipped", store.ReturnStatusRefunded, store.OrderStatusShipped, nil, false},
+		{"refunded on shipped", store.ReturnStatusRefundDecided, store.OrderStatusShipped, nil, false},
 		{"pending completed inside window", store.ReturnStatusPending, store.OrderStatusCompleted, &end, false},
 	}
 	for _, c := range cases {

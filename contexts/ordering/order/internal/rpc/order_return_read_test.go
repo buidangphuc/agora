@@ -74,7 +74,7 @@ func TestGetReturnRequestServiceUnknownNotFound(t *testing.T) {
 	wantCode(t, err, codes.NotFound)
 }
 
-func TestUpdateReturnStatusServicePrincipalDenied(t *testing.T) {
+func TestDecideReturnServicePrincipalDenied(t *testing.T) {
 	e, id := newReturnReadEnv(t)
 	err := e.setStatus(serviceCtx("order.read"), id, orderv1.ReturnStatus_RETURN_STATUS_APPROVED)
 	wantCode(t, err, codes.PermissionDenied)

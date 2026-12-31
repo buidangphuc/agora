@@ -47,8 +47,8 @@ def order_with_return(w: OicWorld, order: str, state: str, ret: str) -> tuple[st
     o.put_in_status(w, order_id, buyer, seller, o.SHIPPED)
     return_id = r.new_return(w, buyer, order_id, 100_000).get("id", "")
     assert return_id, "CreateReturnRequest returned no return id"
-    target = {"rejected": r.REJECTED, "approved": r.APPROVED}[state]
-    ok(r.set_return_status(w, seller, return_id, target))
+    target = {"rejected": r.REJECT, "approved": r.APPROVE}[state]
+    ok(r.decide_return(w, seller, return_id, target))
     w.orders[order] = order_id
     w.data.setdefault("returns", {})[ret] = return_id
     return order_id, return_id

@@ -14,6 +14,7 @@ import { Button } from "@fe-platform/ui/adapters/Button";
 import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
 import { Empty } from "@fe-platform/ui/adapters/Empty";
 import { OrderStatusBadge } from "./OrderStatusBadge";
+import { ReturnCash } from "./ReturnCash";
 import { ReturnRequestModal } from "./ReturnRequestModal";
 import { useReturnState } from "./ReturnState";
 
@@ -43,7 +44,7 @@ export function ReturnRequestSection({
   orderTotal,
   money = orderTotal,
   xu = 0,
-  initialReturns = [],
+  initialReturns,
   canRequest = false,
   sellerId = "",
   disputes: initialDisputes = [],
@@ -108,13 +109,17 @@ export function ReturnRequestSection({
                 {formatXu(ret.xuPart)} đã được trả về tài khoản xu của bạn.
               </p>
             )}
+            <ReturnCash ret={ret} onConfirmed={addReturn} />
             {ret.status === ReturnStatus.APPROVED &&
               ret.autoRefundAt !== "" && (
                 <p
                   data-testid="return-auto-refund"
                   className="text-sm text-text-secondary"
                 >
-                  Hoàn tiền chậm nhất vào {formatDateTime(ret.autoRefundAt)}
+                  {ret.cashPart > 0 || ret.xuPart > 0
+                    ? "Được chấp nhận hoàn chậm nhất vào"
+                    : "Hoàn tiền chậm nhất vào"}{" "}
+                  {formatDateTime(ret.autoRefundAt)}
                 </p>
               )}
             {canEscalateReturn(ret) && (

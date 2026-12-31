@@ -6,6 +6,9 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 )
 
 // OrderMoney is what payment compares with its own books.
@@ -87,22 +90,20 @@ func (r *PostgresOrderRepository) orderMoney(ctx context.Context, sql string, ar
 	for i, m := range orders {
 		at[m.OrderID], ids[i] = i, m.OrderID
 	}
-	rows, err = r.pool.Query(ctx, `SELECT order_id, id, refund_amount, status = $2, xu_part, voucher_part, valued_at IS NOT NULL
-		FROM order_returns WHERE order_id = ANY($1) AND (status = $2 OR valued_at IS NOT NULL) ORDER BY id`,
-		ids, int32(ReturnStatusRefunded))
+	rows, err = r.pool.Query(ctx, `SELECT order_id, return_id, channel, value, xu, platform_voucher
+		FROM order_undos WHERE order_id = ANY($1) AND kind = $2 ORDER BY return_id`,
+		ids, enumtext.Of(orderv1.UndoKind_UNDO_KIND_RETURN))
 	if err != nil {
 		return nil, fmt.Errorf("list returns: %w", err)
 	}
-	var orderID string
+	var orderID, channel string
 	var ret ValuedReturn
-	var amount int64
-	var refunded, valued bool
-	if _, err := pgx.ForEachRow(rows, []any{&orderID, &ret.ID, &amount, &refunded, &ret.Xu, &ret.Voucher, &valued}, func() error {
+	var value int64
+	if _, err := pgx.ForEachRow(rows, []any{&orderID, &ret.ID, &channel, &value, &ret.Xu, &ret.Voucher}, func() error {
 		m := &orders[at[orderID]]
-		if refunded {
-			m.RefundedReturns = append(m.RefundedReturns, RefundedReturn{ID: ret.ID, Amount: amount})
-		}
-		if valued {
+		if channel == enumtext.Of(orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER) {
+			m.RefundedReturns = append(m.RefundedReturns, RefundedReturn{ID: ret.ID, Amount: value})
+		} else {
 			m.ValuedReturns = append(m.ValuedReturns, ret)
 		}
 		return nil

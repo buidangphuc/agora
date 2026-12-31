@@ -20,5 +20,5 @@ Feature: The admin Khiếu nại page in the browser (frontend-dispute-cases)
     Then the dispute detail shows "Đã giải quyết"
     When the dispute buyer is signed in the browser
     And the buyer reloads the order after the refund settles
-    Then the returns tab shows the return as "Đã hoàn tiền"
+    Then the returns tab shows the return as "Đã chấp nhận hoàn tiền"
     And the order detail dispute shows the ruling "Người mua thắng"

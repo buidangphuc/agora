@@ -165,6 +165,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	orderRepo := store.NewPostgresOrderRepository(pool, outStore,
 		store.WithPaidOutbox(events.BuildPaidOutboxRow),
 		store.WithCancelledOutbox(events.BuildCancelledOutboxRow),
+		store.WithUndoOutbox(events.BuildUndoDecidedOutboxRow),
 		store.WithPlacedOutbox(events.BuildPlacedOutboxRow),
 		store.WithReminderOutbox(events.BuildPaymentReminderOutboxRow),
 		store.WithShipReminderOutbox(events.BuildShipReminderOutboxRow),
@@ -177,6 +178,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		store.WithShipByAfter(s.ShipByAfter()))
 	returnRepo := store.NewPostgresReturnRepository(pool, outStore,
 		store.WithReturnOutbox(events.BuildReturnRefundedOutboxRow),
+		store.WithReturnUndoOutbox(events.BuildUndoDecidedOutboxRow),
 		store.WithReturnRequestedOutbox(events.BuildReturnRequestedOutboxRow),
 		store.WithReturnsClosedOutbox(events.BuildReturnsClosedOutboxRow),
 		store.WithReturnSettledOutbox(events.BuildReturnSettledOutsideOutboxRow),
@@ -244,7 +246,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		return fmt.Errorf("kafka: %w", err)
 	}
 	stack.Push(kafkax.Closer(disputeClient))
-	disputeHandler, err := events.NewDisputeHandler(orderRepo, returnRepo, gate, pool, logger)
+	disputeHandler, err := events.NewDisputeHandler(returnRepo, gate, pool, logger)
 	if err != nil {
 		return err
 	}
