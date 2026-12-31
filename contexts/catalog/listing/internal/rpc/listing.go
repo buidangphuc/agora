@@ -138,12 +138,14 @@ func (h *ListingHandler) ListListings(
 		pageSize = p.GetPageSize()
 	}
 
-	// An empty status means published. Any other status (draft, rejected) is a
+	// An unspecified status means published. Any other status (draft, rejected) is a
 	// moderation view: moderator or internal service only. A seller's own drafts
 	// live on ListMyListings.
-	st := store.ListingStatus(req.GetStatus())
-	if st == "" {
-		st = store.StatusPublished
+	st := store.StatusPublished
+	if filter := req.GetStatusFilter(); filter != listingv1.ListingStatus_LISTING_STATUS_UNSPECIFIED {
+		if st = store.ListingStatus(enumtext.Of(filter)); st == "" {
+			return nil, status.Error(codes.InvalidArgument, "unknown status")
+		}
 	}
 	if st != store.StatusPublished && !seesModeration(ctx) {
 		return nil, status.Error(codes.PermissionDenied, "permission denied")
