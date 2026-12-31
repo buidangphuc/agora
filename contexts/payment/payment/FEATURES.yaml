@@ -1743,6 +1743,482 @@ features:
     status: automated
     covered_by: "payment/undo_answers.feature::Undo answers: Agora bears a refund and the seller keeps his money"
 
+  - id: payment.undo-answers-an-event-without-the-breakdown-is-parked
+    title: "An event without the breakdown is parked"
+    persona: seller
+    priority: P1
+    summary: "An event without the breakdown is parked (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When an `OrderPaidEvent` with fields 9-12 absent is consumed, followed by one with them"
+      - "Then the first is on `order.events.payment-settlement.dlq` after one attempt and its seller has no entry, and the second is credited"
+    tags: [seller-commission]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/breakdown_test.go::TestAnEventWithoutTheBreakdownIsParked"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-the-cancel-of-a-free-order-with-other-xu-is-refused
+    title: "The cancel of a free order with other xu is refused"
+    persona: seller
+    priority: P1
+    summary: "The cancel of a free order with other xu is refused (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the undo of the cancel names 40001 xu for a paid order of 0 dong with 40000 xu"
+      - "Then it is REFUSED with SALE_MISMATCH, the payment stays PAID, and the seller keeps his credit"
+    tags: [xu-settlement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/zero_total_test.go::TestTheCancelOfAFreeOrderWithOtherXuIsRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-undo-booking-a-cancel-gives-back-what-order-decided
+    title: "Undo booking: A cancel gives back what order decided"
+    persona: seller
+    priority: P1
+    summary: "Undo booking: A cancel gives back what order decided (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When 82396 of an order with a value of 429000 was returned, and the `UndoDecided` of its cancel over 346604 arrives twice; and on an equal order the return was refused before the same cancel"
+      - "Then the first payment has one refund `cancel:<order_id>` of 346604 and reads REFUNDED; the second has the same refund and reads PARTIALLY_REFUNDED until the return is booked"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/undo_test.go::TestACancelGivesBackWhatOrderDecided"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-undo-booking-a-record-that-cannot-be-answered-is-parked
+    title: "Undo booking: A record that cannot be answered is parked"
+    persona: seller
+    priority: P1
+    summary: "Undo booking: A record that cannot be answered is parked (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When an `UndoDecided` has no undo id or no order id, a record does not decode, a booked undo comes again with other parts, and an undo id comes for another order than the one of its row"
+      - "Then each is parked on `order.events.payment-settlement.dlq` after one attempt, nothing is written, the booking of the last one is unchanged, and the next record is handled"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/undo_test.go::TestARecordThatCannotBeAnsweredIsParked"
+        - "contexts/payment/payment/internal/settlement/undo_answer_test.go::TestAnUndoIDOfAnotherOrderIsParked"
+        - "contexts/payment/payment/internal/store/undo_booking_pg_test.go::TestOneUndoIDOnTwoOrdersAtOnceKeepsTheFirstRow"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-undo-booking-an-undo-before-the-sale-opens-no-debt
+    title: "Undo booking: An undo before the sale opens no debt"
+    persona: seller
+    priority: P1
+    summary: "Undo booking: An undo before the sale opens no debt (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a cash return with 7106 xu and a voucher part of 10377 is booked for an order that is never completed, and another one before the completion of its order"
+      - "Then the first seller has a balance of 0 and no entry, and the second has the share and its reversal once the order is completed"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/undo_test.go::TestAnUndoBeforeTheSaleOpensNoDebt"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-undo-booking-a-failed-write-books-nothing
+    title: "Undo booking: A failed write books nothing"
+    persona: seller
+    priority: P1
+    summary: "Undo booking: A failed write books nothing (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the write of the transfer, of the row, of the batch and of the answer fails in turn"
+      - "Then no row, transfer, batch, change of the payment or answer exists, and the next delivery books everything once"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/undo_booking_pg_test.go::TestAFailedWriteBooksNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-goodwill-booking-a-refund-that-is-booked-after-the-cancel-fills-its-own-gap
+    title: "Goodwill booking: A refund that is booked after the cancel fills its own gap"
+    persona: seller
+    priority: P1
+    summary: "Goodwill booking: A refund that is booked after the cancel fills its own gap (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a goodwill refund of 20000 was refused, the cancel of the order over 409000 is booked, and the goodwill refund is asked for again"
+      - "Then it is BOOKED with its 18276 dong and 1724 xu, the payment reads REFUNDED, and the balance of the seller is 0"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/goodwill_test.go::TestAGoodwillRefundAfterTheCancelFillsItsGap"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-goodwill-booking-an-impossible-goodwill-refund-is-refused
+    title: "Goodwill booking: An impossible goodwill refund is refused"
+    persona: seller
+    priority: P1
+    summary: "Goodwill booking: An impossible goodwill refund is refused (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a goodwill undo has a foreign id, a value of 0, the channel NONE, a cash channel without a return id or a provider channel with one"
+      - "Then each is answered REFUSED with INVALID_UNDO, nothing else is written, and the next record is handled"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/goodwill_test.go::TestAnImpossibleGoodwillRefundIsRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-undo-booking-an-undo-of-value-0-books-its-voucher
+    title: "Undo booking: An undo of value 0 books its voucher"
+    persona: seller
+    priority: P1
+    summary: "Undo booking: An undo of value 0 books its voucher (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When an order with goods of 100000, shipping of 30000, a platform voucher of 100000 and a commission of 5000 has its whole shipping given back as goodwill, and then a cancel of value 0 with a voucher part of 100000 arrives"
+      - "Then the cancel is BOOKED with NOTHING_TO_SEND, takes 100000 of voucher, gives 5000 of commission back, and the balance of the seller is 0"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/undo_test.go::TestAnUndoOfValueZeroBooksItsVoucher"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-undo-booking-any-series-of-undos-ends-at-zero
+    title: "Undo booking: Any series of undos ends at zero"
+    persona: seller
+    priority: P1
+    summary: "Undo booking: Any series of undos ends at zero (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a random order gets returns, goodwill refunds and a cancel in a random order, some refused first and asked for again later, with the credit at a random place, every event twice and random bearers"
+      - "Then every batch sums to 0, and once every undo is booked the balance of the seller is what Agora paid him and did not take back"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/undo_property_test.go::TestAnySeriesOfUndosEndsAtZero"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-undo-booking-both-stores-agree
+    title: "Undo booking: Both stores agree"
+    persona: seller
+    priority: P1
+    summary: "Undo booking: Both stores agree (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When random series of undos with refusals, repeats, bearers and cash states, among them cash orders without xu and voucher, are booked in the in-memory store and in Postgres, with the credit at a random place"
+      - "Then after every step both have the same rows, batches, versions and answers, and the nightly comparison finds nothing once `order` has the answers"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/undo_agreement_test.go::TestAnySeriesBooksTheSameInBothStores"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-undo-answers-every-channel-is-answered
+    title: "Undo answers: Every channel is answered"
+    persona: seller
+    priority: P1
+    summary: "Undo answers: Every channel is answered (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a return through the provider, a cash return, a cash return without xu, an unpaid cancel, a cancel of a cash order and a cancel of value 0 are decided"
+      - "Then each has one answer BOOKED with version 1 and the transfer state ON_THE_WAY, none, none, NOT_COLLECTED, NOT_COLLECTED and NOTHING_TO_SEND"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/undo_answer_test.go::TestEveryChannelIsAnswered"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-undo-answers-the-sale-completes-an-earlier-answer
+    title: "Undo answers: The sale completes an earlier answer"
+    persona: seller
+    priority: P1
+    summary: "Undo answers: The sale completes an earlier answer (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a return of 82396 of the worked order is booked before its `OrderPaidEvent` and the event follows"
+      - "Then the first answer has commission back 0 and seller net 0, and a second one with version 2 has 4638 and -88135"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/undo_answer_test.go::TestTheSaleCompletesAnEarlierAnswer"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-undo-answers-a-question-changes-nothing
+    title: "Undo answers: A question changes nothing"
+    persona: seller
+    priority: P1
+    summary: "Undo answers: A question changes nothing (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a booked undo whose money is on its way is asked about three times"
+      - "Then three more answers with the same version and different event ids go out, and refunds, batches and transfers are unchanged"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/undo_answer_test.go::TestAQuestionAboutABookedUndoChangesNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-undo-answers-each-reason-has-its-code
+    title: "Undo answers: Each reason has its code"
+    persona: seller
+    priority: P1
+    summary: "Undo answers: Each reason has its code (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When an undo comes for an order without a settled payment, for a payment of another value, with 1 dong more than is left, with 1 xu more than is left, and for a payment whose receipt is missing"
+      - "Then the codes are NO_SETTLED_PAYMENT, SALE_MISMATCH, ABOVE_PAYMENT, ABOVE_PAYMENT and ABOVE_RECEIPT, and payment, wallet and transfers are unchanged"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/undo_answer_test.go::TestEachReasonHasItsCode"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-undo-answers-a-refused-undo-can-be-tried-again
+    title: "Undo answers: A refused undo can be tried again"
+    persona: seller
+    priority: P1
+    summary: "Undo answers: A refused undo can be tried again (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a goodwill refund is refused, is asked about again without a change, and once more after its payment was repaired"
+      - "Then the versions are 1, 2 and 3, the last answer is BOOKED, and one transfer and one batch exist"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/undo_answer_test.go::TestARefusedUndoCanBeTriedAgain"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-undo-answers-a-corrected-body-is-booked-under-the-same-id
+    title: "Undo answers: A corrected body is booked under the same id"
+    persona: seller
+    priority: P1
+    summary: "Undo answers: A corrected body is booked under the same id (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When an undo was refused with INVALID_UNDO and with ABOVE_PAYMENT, and comes again under its id with parts that fit"
+      - "Then it is BOOKED with the new parts and the next version, and one transfer and one batch exist"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/undo_answer_test.go::TestACorrectedUndoIsBookedUnderItsId"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-undo-answers-a-seller-without-money-does-not-stop-a-refund
+    title: "Undo answers: A seller without money does not stop a refund"
+    persona: seller
+    priority: P1
+    summary: "Undo answers: A seller without money does not stop a refund (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When undos come for a seller whose wallet is empty, one who is banned, one with an open payout and one whose order is released"
+      - "Then all are BOOKED, and the first balance is below 0"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/undo_answer_test.go::TestTheStateOfTheSellerNeverRefusesAnUndo"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-undo-answers-a-database-fault-is-retried-and-not-answered
+    title: "Undo answers: A database fault is retried and not answered"
+    persona: seller
+    priority: P1
+    summary: "Undo answers: A database fault is retried and not answered (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the store fails for the first two attempts of an undo"
+      - "Then no REFUSED row and no answer exist before the third attempt, which books it"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/undo_booking_pg_test.go::TestADatabaseFaultIsNotARefusal"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-agora-bears-a-goodwill-refund-costs-the-seller-nothing
+    title: "Agora bears: A goodwill refund costs the seller nothing"
+    persona: seller
+    priority: P1
+    summary: "Agora bears: A goodwill refund costs the seller nothing (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a goodwill refund of 20000 of the untouched worked order borne by AGORA is booked, once after and once before the credit"
+      - "Then the seller has -21393 and +21393 for it, the answer after both has the seller net 0, and his balance is 456650"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/agora_bears_test.go::TestAGoodwillRefundByAgoraCostsTheSellerNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-agora-bears-the-whole-order-undone-by-the-seller-takes-it-back
+    title: "Agora bears: The whole order undone by the seller takes it back"
+    persona: seller
+    priority: P1
+    summary: "Agora bears: The whole order undone by the seller takes it back (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the same order is then cancelled by its buyer; and on an equal order the cancel is booked first and the goodwill refund after it"
+      - "Then the balance of both sellers is 0, and COMPENSATION sums to 0 for both orders"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/agora_bears_test.go::TestAnOrderThatEndsTakesTheCompensationBack"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-agora-bears-a-lost-parcel-leaves-the-seller-as-after-the-sale
+    title: "Agora bears: A lost parcel leaves the seller as after the sale"
+    persona: seller
+    priority: P1
+    summary: "Agora bears: A lost parcel leaves the seller as after the sale (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the worked order is cancelled with the bearer AGORA and channel PROVIDER, once untouched and once after the goodwill refund by AGORA"
+      - "Then the buyer gets everything back, and both sellers keep 456650, their credit with the shipping fee that is still part of it"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/agora_bears_test.go::TestALostParcelLeavesTheSellerAsAfterTheSale"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-agora-bears-a-lost-cash-parcel-was-never-a-sale
+    title: "Agora bears: A lost cash parcel was never a sale"
+    persona: seller
+    priority: P1
+    summary: "Agora bears: A lost cash parcel was never a sale (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the same order bought cash on delivery is cancelled with the bearer AGORA and channel NONE, before any completion, twice"
+      - "Then the seller has one entry of +447000, and the undo is BOOKED with the seller net 447000"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/agora_bears_test.go::TestALostCashParcelPaysTheGoods"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-agora-bears-the-cash-part-waits-for-the-cash
+    title: "Agora bears: The cash part waits for the cash"
+    persona: seller
+    priority: P1
+    summary: "Agora bears: The cash part waits for the cash (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a cash goodwill refund of 20000 borne by AGORA is booked, then its cash is reported, then done, each event twice; and that of another order is closed by staff"
+      - "Then the first seller has -4242 and +4242 at once and +18276 only with CASH_DONE, once, and the second never gets the cash part"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/agora_bears_test.go::TestTheCashPartWaitsForTheCash"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-agora-bears-the-cash-was-done-before-the-booking
+    title: "Agora bears: The cash was done before the booking"
+    persona: seller
+    priority: P1
+    summary: "Agora bears: The cash was done before the booking (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the cash of a refused undo borne by AGORA becomes CASH_DONE, and the undo is then asked about and booked"
+      - "Then both compensations are booked once"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/agora_bears_test.go::TestCashThatWasDoneBeforeTheBookingIsPaid"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-agora-bears-a-cash-order-without-xu-and-voucher
+    title: "Agora bears: A cash order without xu and voucher"
+    persona: seller
+    priority: P1
+    summary: "Agora bears: A cash order without xu and voucher (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "Given three completed cash orders of 100000 without xu and voucher, each with a goodwill refund of 20000 borne by AGORA"
+      - "When the cash of the first is done after the booking and of the second before it, and a cash return of the other 80000 borne by the seller follows on both; and on the third the return is booked before the cash of the goodwill is done"
+      - "Then the first two sellers have +20000 once and then -20000, the third has no entry, the balance of each is 0, and COMPENSATION sums to 0 for each order"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/agora_bears_test.go::TestACashOrderWithoutXuAndVoucherEndsAtZero"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-agora-bears-the-end-of-the-cash-is-answered
+    title: "Agora bears: The end of the cash is answered"
+    persona: seller
+    priority: P1
+    summary: "Agora bears: The end of the cash is answered (change undo-answers)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When CASH_DONE of an undo borne by AGORA arrives, once after and once before the `OrderCompleted` of its order, each twice"
+      - "Then one answer with the next version and `cash_done` goes out for each at the first message, and the second undo gets its cash part and one more answer with the completion"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/agora_bears_test.go::TestTheEndOfTheCashIsAnswered"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers-agora-bears-in-the-wallet-of-the-seller
+    title: "Agora bears: In the wallet of the seller"
+    persona: admin
+    priority: P1
+    summary: "Agora bears: In the wallet of the seller (change undo-answers)"
+    entry_route: /
+    services: [payment, order, gateway]
+    acceptance:
+      - "When staff give 20000 of the goods of an order back with Agora as the bearer"
+      - "Then the buyer sees the refund, the seller sees the deductions and \"Agora bù khoản hoàn\", and his balance is what it was"
+    tags: [undo-booking]
+    status: automated
+    covered_by: "payment/undo_answers.feature::Undo answers: Agora bears a refund and the seller keeps his money"
+
   - id: payment.money-reconciliation-an-undo-that-payment-does-not-have-is-found
     title: "Money reconciliation: An undo that payment does not have is found"
     persona: admin
