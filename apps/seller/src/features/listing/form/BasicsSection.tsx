@@ -39,7 +39,7 @@ export function BasicsSection({
           change("title", () => setTitle(e.target.value));
         }}
         onBlur={() => touch("title")}
-        placeholder="VD: Điện thoại iPhone 15 Pro Max 256GB - Hàng Chính Hãng"
+        placeholder="VD: Điện thoại Cua Đồng C15 256GB - Hàng Chính Hãng"
       />
       <Select
         label="Ngành hàng"

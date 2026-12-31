@@ -2,7 +2,7 @@ schema: spec-driven
 
 # Shown to AI when creating/applying artifacts. Keep changes inside these rails.
 context: |
-  AI-first marketplace (Shopee-like) in ONE git repository of independently built units, one
+  AI-first marketplace in ONE git repository of independently built units, one
   directory each ("repo" below means such a directory; units.yaml lists them all). `contracts` holds the
   gRPC contract, `infra/` the compose stack and the cluster, `docs/adr` the decisions, `tools/` the process scripts.
 
