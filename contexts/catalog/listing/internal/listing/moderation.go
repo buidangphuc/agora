@@ -32,7 +32,7 @@ var ErrTransitionNotAllowed = errors.New("moderation transition not allowed")
 
 // moderationTx is the conditional decision write (PgTxWriter provides it).
 type moderationTx interface {
-	ModerateTx(ctx context.Context, id, fromStatus string, loadedUpdatedAt time.Time, d store.ModerationUpdate, ev store.EnqueueFn) (store.Listing, error)
+	ModerateTx(ctx context.Context, id string, fromStatus store.ListingStatus, loadedUpdatedAt time.Time, d store.ModerationUpdate, ev store.EnqueueFn) (store.Listing, error)
 }
 
 // moderationQueue is the pending_review read (PostgresListingRepository provides it).
@@ -42,30 +42,30 @@ type moderationQueue interface {
 
 // moderationTarget returns the status a decision leads to from the stored
 // status, or false when the transition is refused.
-func moderationTarget(from string, d ModerationDecision) (string, bool) {
+func moderationTarget(from store.ListingStatus, d ModerationDecision) (store.ListingStatus, bool) {
 	switch from {
-	case "pending_review":
+	case store.StatusPendingReview:
 		switch d {
 		case DecisionApprove:
-			return "published", true
+			return store.StatusPublished, true
 		case DecisionReject:
-			return "rejected", true
+			return store.StatusRejected, true
 		case DecisionBan:
-			return "banned", true
+			return store.StatusBanned, true
 		}
-	case "held":
+	case store.StatusHeld:
 		switch d {
 		case DecisionReject:
-			return "rejected", true
+			return store.StatusRejected, true
 		case DecisionBan:
-			return "banned", true
+			return store.StatusBanned, true
 		}
-	case "published":
+	case store.StatusPublished:
 		switch d {
 		case DecisionReject:
-			return "rejected", true
+			return store.StatusRejected, true
 		case DecisionBan:
-			return "banned", true
+			return store.StatusBanned, true
 		}
 	}
 	return "", false
@@ -88,20 +88,20 @@ func (s *ListingService) ModerateListing(ctx context.Context, in ModerateInput, 
 		return store.Listing{}, errors.New("moderation writer not configured")
 	}
 	to := target
-	if target == "published" {
+	if target == store.StatusPublished {
 		block, err := s.shops.Block(ctx, existing.SellerID)
 		if err != nil {
 			return store.Listing{}, err
 		}
 		if block != "" {
-			to = "held"
+			to = store.StatusHeld
 		}
 	}
 	ev := auditx.Event{
 		ActorID: actorID, Action: auditx.ActionListingModerate, TargetType: auditx.TargetListing, TargetID: existing.ID,
 		Metadata: map[string]string{
 			"seller_id": existing.SellerID, "decision": string(in.Decision), "reason_code": in.ReasonCode, "note": in.Note,
-			"from_status": existing.Status, "to_status": to,
+			"from_status": string(existing.Status), "to_status": string(to),
 		},
 	}
 	var moderated store.Listing

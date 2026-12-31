@@ -12,7 +12,7 @@ import (
 
 func stockFixture(status string) (*listing.ListingService, *storetest.InMemoryListingRepository, *storetest.InMemoryTxWriter) {
 	repo := storetest.NewInMemoryListingRepository(store.Listing{
-		ID: "L-1", Title: "orig", Currency: "VND", Price: 100, Status: status, SellerID: "seller-a", Stock: 7,
+		ID: "L-1", Title: "orig", Currency: "VND", Price: 100, Status: store.ListingStatus(status), SellerID: "seller-a", Stock: 7,
 		Variants: []store.Variant{
 			{ID: "V1", ListingID: "L-1", Name: "one", Options: named("one"), Price: 10, Stock: 3},
 			{ID: "V2", ListingID: "L-1", Name: "two", Options: named("two"), Price: 20, Stock: 4},

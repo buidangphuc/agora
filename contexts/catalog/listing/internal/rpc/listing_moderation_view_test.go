@@ -20,7 +20,7 @@ var decidedAt = time.Date(2026, 10, 1, 12, 0, 0, 0, time.UTC)
 
 func modListing(id, st string) store.Listing {
 	return store.Listing{
-		ID: id, Title: "t", Price: 1, Currency: "VND", Status: st, Stock: 1, SellerID: "seller-a",
+		ID: id, Title: "t", Price: 1, Currency: "VND", Status: store.ListingStatus(st), Stock: 1, SellerID: "seller-a",
 		ModerationReasonCode: "counterfeit", ModerationNote: "Fake logo",
 		ScreenFlags: []store.ScreenFlag{{Keyword: "replica"}}, ModerationDecidedAt: decidedAt, SubmittedAt: decidedAt,
 	}

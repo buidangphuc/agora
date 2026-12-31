@@ -30,7 +30,7 @@ func (r *batchCountingRepo) GetByIDs(ctx context.Context, ids []string) (map[str
 func batchFixture(t *testing.T) (*rpc.ListingHandler, *batchCountingRepo) {
 	t.Helper()
 	mk := func(id, seller, st string) store.Listing {
-		return store.Listing{ID: id, Title: "Title " + id, Description: "long text", Price: 1, Currency: "VND", Status: st, SellerID: seller, Stock: 1}
+		return store.Listing{ID: id, Title: "Title " + id, Description: "long text", Price: 1, Currency: "VND", Status: store.ListingStatus(st), SellerID: seller, Stock: 1}
 	}
 	rejected := mk("rejected-a", "seller-a", "rejected")
 	rejected.ModerationReasonCode = "misleading"

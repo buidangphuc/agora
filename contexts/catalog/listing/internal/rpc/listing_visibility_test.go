@@ -24,7 +24,7 @@ func visFixture(t *testing.T) (h *rpc.ListingHandler, draftID, rejectedID, pubID
 	// Seeded directly: seller-supplied REJECTED is ignored on create (status ownership),
 	// so a rejected row can only come from the server side.
 	mk := func(id, st string) store.Listing {
-		return store.Listing{ID: id, Title: "t", Price: 1, Currency: "VND", Status: st, Stock: 1, SellerID: "seller-a"}
+		return store.Listing{ID: id, Title: "t", Price: 1, Currency: "VND", Status: store.ListingStatus(st), Stock: 1, SellerID: "seller-a"}
 	}
 	repo := storetest.NewInMemoryListingRepository(
 		mk("vis-draft", "draft"), mk("vis-rejected", "rejected"), mk("vis-pub", "published"))

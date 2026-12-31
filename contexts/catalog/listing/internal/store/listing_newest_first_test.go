@@ -11,7 +11,7 @@ import (
 )
 
 type listReader interface {
-	List(ctx context.Context, cursor string, pageSize int32, status string) (store.Page, error)
+	List(ctx context.Context, cursor string, pageSize int32, status store.ListingStatus) (store.Page, error)
 }
 
 type datedListing struct {

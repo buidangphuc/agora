@@ -33,7 +33,7 @@ func (r sellingRig) shopStatus(t *testing.T, status string, version int64) {
 
 func (r sellingRig) make(t *testing.T, status string) string {
 	t.Helper()
-	l, err := r.listings.CreateWithEvent(t.Context(), store.Listing{Title: "clean", Price: 1000, Currency: "VND", Stock: 5, Status: status}, "owner-1", anyEvent)
+	l, err := r.listings.CreateWithEvent(t.Context(), store.Listing{Title: "clean", Price: 1000, Currency: "VND", Stock: 5, Status: store.ListingStatus(status)}, "owner-1", anyEvent)
 	if err != nil {
 		t.Fatalf("create %s: %v", status, err)
 	}

@@ -10,6 +10,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/consume"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/index"
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/retrieval"
@@ -223,14 +224,8 @@ func envVersion(env *eventsv1.EventEnvelope) int64 {
 }
 
 func statusString(s listingv1.ListingStatus) string {
-	switch s {
-	case listingv1.ListingStatus_LISTING_STATUS_DRAFT:
-		return "draft"
-	case listingv1.ListingStatus_LISTING_STATUS_PUBLISHED:
-		return "published"
-	case listingv1.ListingStatus_LISTING_STATUS_REJECTED:
-		return "rejected"
-	default:
-		return "unspecified"
+	if text := enumtext.Of(s); text != "" {
+		return text
 	}
+	return "unspecified"
 }

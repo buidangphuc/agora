@@ -47,7 +47,7 @@ func newFakeStore() *fakeSellerStore {
 }
 
 func (f *fakeSellerStore) seed(id, seller, status string) {
-	f.listings[id] = &store.Listing{ID: id, SellerID: seller, Status: status}
+	f.listings[id] = &store.Listing{ID: id, SellerID: seller, Status: store.ListingStatus(status)}
 }
 
 func (f *fakeSellerStore) callCount() int {
@@ -56,7 +56,7 @@ func (f *fakeSellerStore) callCount() int {
 	return f.calls
 }
 
-func (f *fakeSellerStore) status(id string) string { return f.listings[id].Status }
+func (f *fakeSellerStore) status(id string) string { return string(f.listings[id].Status) }
 
 func (f *fakeSellerStore) apply(userID, eventID string, at time.Time, enq store.EnqueueFn, hold bool) (int, error) {
 	f.mu.Lock()
@@ -79,9 +79,9 @@ func (f *fakeSellerStore) apply(userID, eventID string, at time.Time, enq store.
 			continue
 		}
 		if hold && (l.Status == "published" || l.Status == "pending_review") {
-			f.prior[l.ID], l.Status, l.ModerationReasonCode = l.Status, "held", "seller_enforcement"
+			f.prior[l.ID], l.Status, l.ModerationReasonCode = string(l.Status), "held", "seller_enforcement"
 		} else if !hold && l.Status == "held" && f.prior[l.ID] != "" {
-			l.Status, l.ModerationReasonCode = f.prior[l.ID], ""
+			l.Status, l.ModerationReasonCode = store.ListingStatus(f.prior[l.ID]), ""
 			delete(f.prior, l.ID)
 		} else {
 			continue

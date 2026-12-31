@@ -71,9 +71,9 @@ func (r *PostgresListingRepository) ReserveStockIdempotent(ctx context.Context, 
 	defer func() { _ = tx.Rollback(ctx) }()
 
 	const ins = `INSERT INTO reservations (reservation_id, listing_id, variant_id, quantity, status, expires_at)
-		VALUES ($1, $2, $3, $4, 'active', $5)
+		VALUES ($1, $2, $3, $4, $5, $6)
 		ON CONFLICT (reservation_id) DO NOTHING`
-	tag, err := tx.Exec(ctx, ins, reservationID, listingID, variantID, quantity, expiresAt)
+	tag, err := tx.Exec(ctx, ins, reservationID, listingID, variantID, quantity, ReservationActive, expiresAt)
 	if err != nil {
 		return fmt.Errorf("insert reservation %q: %w", reservationID, err)
 	}
@@ -98,13 +98,13 @@ func (r *PostgresListingRepository) ReserveStockIdempotent(ctx context.Context, 
 	if variantID == "" {
 		lock = "FOR NO KEY UPDATE"
 	}
-	var listingStatus string
+	var listingStatus ListingStatus
 	switch err := tx.QueryRow(ctx, `SELECT status FROM listings WHERE id = $1 `+lock, listingID).Scan(&listingStatus); {
 	case errors.Is(err, pgx.ErrNoRows):
 		// unknown listing: decrementStock reports it
 	case err != nil:
 		return fmt.Errorf("lookup listing status %q: %w", listingID, err)
-	case listingStatus != "published":
+	case listingStatus != StatusPublished:
 		return ErrListingNotReservable // rolls the inserted reservation back
 	}
 	// New reservation: take the stock. A failure here (out of stock, unknown
@@ -123,6 +123,11 @@ func (r *PostgresListingRepository) ReserveStockIdempotent(ctx context.Context, 
 	return nil
 }
 
+const expiredReservationsSQL = `SELECT reservation_id, listing_id, variant_id, quantity
+	FROM reservations
+	WHERE status = '` + ReservationActive + `' AND expires_at <= $1
+	FOR UPDATE SKIP LOCKED`
+
 // SweepExpiredReservations restores stock for every active reservation past its
 // TTL and marks it released, in one transaction (AD3 domain side). Rows are
 // leased with FOR UPDATE SKIP LOCKED so concurrent sweepers never double-restore.
@@ -133,11 +138,7 @@ func (r *PostgresListingRepository) SweepExpiredReservations(ctx context.Context
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	const sel = `SELECT reservation_id, listing_id, variant_id, quantity
-		FROM reservations
-		WHERE status = 'active' AND expires_at <= $1
-		FOR UPDATE SKIP LOCKED`
-	rows, err := tx.Query(ctx, sel, now)
+	rows, err := tx.Query(ctx, expiredReservationsSQL, now)
 	if err != nil {
 		return 0, fmt.Errorf("select expired reservations: %w", err)
 	}
@@ -172,7 +173,7 @@ func (r *PostgresListingRepository) SweepExpiredReservations(ctx context.Context
 	for _, e := range batch {
 		// The row is locked (FOR UPDATE) and was 'active' in the SELECT; the status
 		// guard keeps "released at most once" true even if that ever changed.
-		tag, err := tx.Exec(ctx, `UPDATE reservations SET status = 'released', released_at = now() WHERE reservation_id = $1 AND status = 'active'`, e.id)
+		tag, err := tx.Exec(ctx, `UPDATE reservations SET status = $2, released_at = now() WHERE reservation_id = $1 AND status = $3`, e.id, ReservationReleased, ReservationActive)
 		if err != nil {
 			return 0, fmt.Errorf("mark reservation %q released: %w", e.id, err)
 		}
@@ -243,12 +244,12 @@ func (r *PostgresListingRepository) ReleaseReservation(ctx context.Context, rese
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	const upd = `UPDATE reservations SET status = 'released', released_at = now()
-		WHERE reservation_id = $1 AND status IN ('active', 'committed')
+	const upd = `UPDATE reservations SET status = $2, released_at = now()
+		WHERE reservation_id = $1 AND status IN ($3, $4)
 		RETURNING listing_id, variant_id, quantity`
 	var listingID, variantID string
 	var quantity int32
-	if err := tx.QueryRow(ctx, upd, reservationID).Scan(&listingID, &variantID, &quantity); err != nil {
+	if err := tx.QueryRow(ctx, upd, reservationID, ReservationReleased, ReservationActive, ReservationCommitted).Scan(&listingID, &variantID, &quantity); err != nil {
 		if !errors.Is(err, pgx.ErrNoRows) {
 			return ReleaseNoOp, fmt.Errorf("release reservation %q: %w", reservationID, err)
 		}
@@ -292,7 +293,7 @@ func (r *PostgresListingRepository) ReleaseReservation(ctx context.Context, rese
 // ErrReservationReleased, absent -> ErrReservationNotFound. No stock changes, so
 // no outbox event is written.
 func (r *PostgresListingRepository) CommitReservation(ctx context.Context, reservationID string) error {
-	tag, err := r.pool.Exec(ctx, `UPDATE reservations SET status = 'committed' WHERE reservation_id = $1 AND status = 'active'`, reservationID)
+	tag, err := r.pool.Exec(ctx, `UPDATE reservations SET status = $2 WHERE reservation_id = $1 AND status = $3`, reservationID, ReservationCommitted, ReservationActive)
 	if err != nil {
 		return fmt.Errorf("commit reservation %q: %w", reservationID, err)
 	}
