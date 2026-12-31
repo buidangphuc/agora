@@ -648,7 +648,7 @@ func TestCreatePaymentConcurrentCallsLeaveOneTransaction(t *testing.T) {
 	svc := newSvc(lookupBarrierRepo{store.NewPostgresPaymentRepository(pool), &arrived}, store.NewPostgresWalletRepository(pool), oc, nil,
 		withWriter(store.NewPgTxWriter(pool, outboxStore(t, pool))),
 		withLedger(store.NewPostgresLedgerRepository(pool)),
-		withSettlement(store.NewPostgresSettlementLedger(pool)))
+		withSettlement(storetest.PostgresLedger(pool)))
 
 	ids := make([]string, workers)
 	errs := make([]error, workers)

@@ -4,13 +4,11 @@ import (
 	"context"
 	"testing"
 
-	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
+	"google.golang.org/protobuf/proto"
 
-	"google.golang.org/protobuf/types/known/timestamppb"
-
-	"github.com/buidangphuc/agora/contexts/payment/payment/internal/settlement"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
 func goodwillMessage(refundID string, u undo) *orderv1.UndoDecided {
@@ -41,29 +39,19 @@ func TestAGoodwillRefundFollowsTheGoods(t *testing.T) {
 	eachUndoRig(t, func(t *testing.T, r undoRig) {
 		r.t = t
 		tx, credit := r.workedSale()
-		if r.pool != nil {
-			r.receipt()
-		}
 		goodwill := goodwillRecord(t, "g1", undo{
 			order: "o", channel: byProvider, value: 20000, xu: 1725, voucher: 2519, before: 82396,
 			goodsPaid: 397000, goodsUndone: 102396, voucherUndone: 12896,
 		})
 		r.handle(credit, partialReturn().record(t), goodwill, goodwill)
-		rows := r.refundRows(t, tx.ID)
-		if len(rows) != 2 || rows[1].ID != "rpc:g1" || rows[1].Source != store.RefundSourceSellerOrAdmin || rows[1].SourceID != "g1" ||
-			rows[1].Reason != "goodwill" || rows[1].Amount != 18275 || rows[1].XuAmount != 1725 {
-			t.Fatalf("refunds %+v, want rpc:g1 of 18275 and 1725 xu", rows)
-		}
 		r.wantBooked("rpc:g1", booked(18275, 1725, 2519, 1126))
+		r.wantStatus(tx.ID, store.PaymentStatusPartiallyRefunded, 102396)
 		if r.pool == nil {
 			return
 		}
 		var n int
-		if err := r.pool.QueryRow(context.Background(), `SELECT count(*) FROM provider_refunds WHERE id = 'rpc:g1'`).Scan(&n); err != nil {
-			t.Fatal(err)
-		}
-		if n != 1 {
-			t.Errorf("%d transfers, want 1", n)
+		if err := r.pool.QueryRow(context.Background(), `SELECT count(*) FROM provider_refunds WHERE id = 'rpc:g1'`).Scan(&n); err != nil || n != 1 {
+			t.Fatalf("%d transfers, %v, want 1", n, err)
 		}
 	})
 }
@@ -83,97 +71,61 @@ func TestAGoodwillRefundOfShippingReturnsNoCommission(t *testing.T) {
 func TestACashGoodwillTakesItsShareOnce(t *testing.T) {
 	eachUndoRig(t, func(t *testing.T, r undoRig) {
 		r.t = t
-		completed := rec{Key: "o", Value: envelope(t, settlement.OrderCompletedEventType, "completed-o", &orderv1.OrderCompleted{
-			OrderId: "o", BuyerId: "buyer", SellerId: "s1", TotalAmount: 392000, XuAmount: 37000, PlatformDiscountAmount: 50000,
-			Currency: "VND", CompletedAt: timestamppb.Now(),
-		})}
-		cash := undo{
-			order: "o", returnID: "g-r1", channel: byCash, value: 20000, xu: 1724, voucher: 2518,
+		goodwill := goodwillRecord(t, "g1", undo{
+			order: "o", returnID: "g-r1", channel: byCash, value: 20000, xu: 1724, voucher: 2518, orderValue: 429000,
 			goodsPaid: 397000, goodsUndone: 20000, voucherUndone: 2518,
-		}
-		goodwill := goodwillRecord(t, "g1", cash)
-		r.handle(goodwill, goodwill, completed, goodwill, goodwill)
-		r.wantBooked("g-r1", map[string]int64{store.LedgerTypeCodShareReversal: -4242})
+		})
+		r.handle(goodwill, goodwill, cashOrderDone(t, "o", 392000, 37000, 50000), goodwill, goodwill)
+		r.wantBooked("rpc:g1", map[string]int64{store.LedgerTypeCodShareReversal: -4242})
 		r.wantBalance(87000 - 4242)
-		if _, err := r.payments.GetTransactionByOrderID(context.Background(), "o"); err == nil {
-			t.Fatal("a payment exists for a cash order")
-		}
-		nothing := cash
-		nothing.returnID, nothing.xu, nothing.voucher = "g-r2", 0, 0
-		r.handle(goodwillRecord(t, "g2", nothing))
-		r.wantBooked("g-r2", map[string]int64{})
 	})
 }
 
-func TestAGoodwillRefundAfterTheCancelIsRecordedWithZero(t *testing.T) {
+func TestAGoodwillRefundAfterTheCancelFillsItsGap(t *testing.T) {
 	eachUndoRig(t, func(t *testing.T, r undoRig) {
 		r.t = t
 		tx, credit := r.workedSale()
-		cancel := wholeCancel()
-		cancel.value, cancel.shipping, cancel.xu, cancel.before = 429000, 32000, 37000, 0
-		r.handle(credit, cancel.record(t))
-		late := goodwillRecord(t, "g1", shippingGoodwill())
-		late.Key = "late"
-		next := cancel.record(t)
-		next.Key = "next"
-		o := feedHandler(t, r.h, late, next)
-		wantNoDLQ(t, o)
-		if n := o.loop.attemptsOf("late"); n != 1 {
-			t.Fatalf("%d attempts, want 1", n)
+		late := goodwillMessage("g1", undo{order: "o", channel: byProvider, value: 20000, xu: 1724, goodsPaid: 397000})
+		late.GoodsValue, late.ShippingValue, late.GoodsUndone = 0, 20000, 0
+		broken := proto.Clone(late).(*orderv1.UndoDecided)
+		broken.AskedValue, broken.GoodsUndone = 20000, 500000
+		cancel := undo{
+			order: "o", kind: undoCancel, channel: byProvider, value: 409000, shipping: 12000, xu: 35276, voucher: 50000,
+			goodsPaid: 397000, goodsUndone: 397000, voucherUndone: 50000, allGoods: true,
 		}
-		if n := o.loop.attemptsOf("next"); n != 1 {
-			t.Fatalf("%d attempts of the next record, want 1", n)
+		r.handle(credit, messageRecord(t, broken), cancel.record(t), messageRecord(t, late))
+		if got := r.last("rpc:g1"); got.state != paymentv1.UndoBookingState_UNDO_BOOKING_STATE_BOOKED || got.version != 2 {
+			t.Fatalf("answer %+v", got)
 		}
-		rows := r.refundRows(t, tx.ID)
-		if len(rows) != 2 || rows[1].ID != "rpc:g1" || rows[1].Value() != 0 || rows[1].RequestedAmount != 32000 {
-			t.Fatalf("refunds %+v, want rpc:g1 of 0", rows)
-		}
-		r.wantBooked("rpc:g1", map[string]int64{})
+		r.wantStatus(tx.ID, store.PaymentStatusRefunded, 429000)
 		r.wantBalance(0)
 	})
 }
 
-func TestAnImpossibleGoodwillRefundIsParked(t *testing.T) {
-	r := newUndoRig(t)
-	tx, credit := r.workedSale()
-	other := r.paidWithXu("other", 1000, 0)
-	r.handle(credit)
-	if _, err := storetest.Decided(context.Background(), r.svc, other.ID, "taken", 100); err != nil {
-		t.Fatal(err)
-	}
+func TestAnImpossibleGoodwillRefundIsRefused(t *testing.T) {
 	bad := map[string]func(*orderv1.UndoDecided){
-		"foreign id":      func(m *orderv1.UndoDecided) { m.UndoId = "return:g1" },
-		"id without one":  func(m *orderv1.UndoDecided) { m.UndoId = "rpc:" },
-		"value of 0":      func(m *orderv1.UndoDecided) { m.Value, m.Money, m.Xu, m.GoodsValue, m.ShippingValue = 0, 0, 0, 0, 0 },
-		"above the asked": func(m *orderv1.UndoDecided) { m.AskedValue = m.Value - 1 },
-		"channel none":    func(m *orderv1.UndoDecided) { m.Channel = byNothing },
-		"cash without a return": func(m *orderv1.UndoDecided) {
-			m.Channel = byCash
-		},
+		"foreign id":             func(m *orderv1.UndoDecided) { m.UndoId = "return:g1" },
+		"value of 0":             func(m *orderv1.UndoDecided) { m.Value, m.Money, m.Xu, m.GoodsValue, m.ShippingValue = 0, 0, 0, 0, 0 },
+		"channel none":           func(m *orderv1.UndoDecided) { m.Channel = byNothing },
+		"cash without a return":  func(m *orderv1.UndoDecided) { m.Channel = byCash },
 		"provider with a return": func(m *orderv1.UndoDecided) { m.ReturnId = "r1" },
-		"borne by agora":         func(m *orderv1.UndoDecided) { m.BorneBy = orderv1.UndoBearer_UNDO_BEARER_AGORA },
-		"key of another payment": func(m *orderv1.UndoDecided) { m.UndoId = "rpc:taken" },
 	}
-	var recs []rec
 	for name, damage := range bad {
-		m := goodwillMessage("g1", shippingGoodwill())
-		damage(m)
-		x := messageRecord(t, m)
-		x.Key = name
-		recs = append(recs, x)
+		t.Run(name, func(t *testing.T) {
+			eachUndoRig(t, func(t *testing.T, r undoRig) {
+				r.t = t
+				tx, credit := r.workedSale()
+				m := goodwillMessage("g1", shippingGoodwill())
+				damage(m)
+				r.handle(credit, messageRecord(t, m), restReturn().record(t))
+				got := r.last(m.GetUndoId())
+				if got.state != paymentv1.UndoBookingState_UNDO_BOOKING_STATE_REFUSED || got.code != paymentv1.UndoRefusal_UNDO_REFUSAL_INVALID_UNDO {
+					t.Fatalf("answer %+v", got)
+				}
+				r.wantStatus(tx.ID, store.PaymentStatusPartiallyRefunded, 346604)
+			})
+		})
 	}
-	next := restReturn().record(t)
-	next.Key = "next"
-	o := feedHandler(t, r.h, append(recs, next)...)
-	if got := o.parked(); len(got) != len(bad) {
-		t.Fatalf("parked %v, want %d records", got, len(bad))
-	}
-	for name := range bad {
-		if n := o.loop.attemptsOf(name); n != 1 {
-			t.Errorf("%s: %d attempts, want 1", name, n)
-		}
-	}
-	r.wantRefund(t, tx.ID, "return:r2", 316711)
 }
 
 func TestAGoodwillRefundLeavesTheVoucherOfKeptGoods(t *testing.T) {

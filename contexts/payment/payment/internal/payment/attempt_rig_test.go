@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
+
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
@@ -103,7 +105,7 @@ func postgresAttemptRig(t *testing.T) *attemptRig {
 	r.build(func(opts ...payment.Option) *payment.Service {
 		return newSvc(repo, store.NewPostgresWalletRepository(pool), r.orders, slog.New(slog.DiscardHandler),
 			withWriter(store.NewPgTxWriter(pool, ob)), withAttempts(r.attempts),
-			withLedger(store.NewPostgresLedgerRepository(pool)), withSettlement(store.NewPostgresSettlementLedger(pool)),
+			withLedger(store.NewPostgresLedgerRepository(pool)), withSettlement(storetest.PostgresLedger(pool)),
 			withOptions(append(opts, payment.WithProvider(provider))...))
 	})
 	return r

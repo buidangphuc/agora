@@ -3,7 +3,6 @@ package store_test
 import (
 	"context"
 	"errors"
-	"fmt"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -110,42 +109,6 @@ func TestApplyRefund_ReplayAndConflict(t *testing.T) {
 }
 
 // Eight concurrent refunds of 125000 on 500000, each with its own key: exactly four win.
-func TestUndosAtOnceNeverPassThePayment(t *testing.T) {
-	eachBackend(t, func(t *testing.T, s stores) {
-		ctx := context.Background()
-		tx := credited(t, s, "o-8x", 500000)
-		var ok, refused atomic.Int32
-		var wg sync.WaitGroup
-		for i := 0; i < 8; i++ {
-			wg.Add(1)
-			go func(i int) {
-				defer wg.Done()
-				res, err := rpcRefund(ctx, s, tx.ID, fmt.Sprintf("k%d", i), 125000)
-				switch {
-				case err == nil && res.Refund.Amount > 0:
-					ok.Add(1)
-				case err == nil:
-					refused.Add(1)
-				default:
-					t.Errorf("unexpected error (CHECK backstop?): %v", err)
-				}
-			}(i)
-		}
-		wg.Wait()
-		if ok.Load() != 4 || refused.Load() != 4 {
-			t.Fatalf("ok=%d refused=%d, want 4/4", ok.Load(), refused.Load())
-		}
-		refunds := wantRefunds(t, s, tx.ID, 500000, store.PaymentStatusRefunded, 8)
-		want := map[string]int64{}
-		for _, r := range refunds {
-			if r.Amount > 0 {
-				want[r.ID] = -125000
-			}
-		}
-		wantDeductions(t, s, want)
-	})
-}
-
 // Two concurrent refunds of 150000 with 200000 left: one wins.
 func TestApplyRefund_ConcurrentNearTheCap(t *testing.T) {
 	eachBackend(t, func(t *testing.T, s stores) {

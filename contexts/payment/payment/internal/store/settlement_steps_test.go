@@ -104,7 +104,7 @@ func tapedLedger(t *testing.T, pool *pgxpool.Pool) (*store.PostgresSettlementLed
 		t.Fatalf("connect: %v", err)
 	}
 	t.Cleanup(taped.Close)
-	return store.NewPostgresSettlementLedger(taped), tape
+	return storetest.PostgresLedger(taped), tape
 }
 
 func moneyState(t *testing.T, pool *pgxpool.Pool) []string {

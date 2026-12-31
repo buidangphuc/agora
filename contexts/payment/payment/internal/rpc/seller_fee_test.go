@@ -55,7 +55,7 @@ func newFeeEnv(ctx context.Context, t *testing.T, backend string) *feeEnv {
 	if backend == "postgres" {
 		pool := feePool(ctx, t)
 		ledger, wallets = store.NewPostgresLedgerRepository(pool), store.NewPostgresWalletRepository(pool)
-		settle = store.NewPostgresSettlementLedger(pool)
+		settle = storetest.PostgresLedger(pool)
 		book = func(b books.Batch) error { return storetest.Write(ctx, pool, b) }
 	}
 	orders := &mockOrderClient{orders: map[string]*orderv1.Order{}}

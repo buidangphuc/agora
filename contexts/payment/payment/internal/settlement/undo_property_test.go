@@ -43,6 +43,7 @@ func runUndoSeries(t *testing.T, seed uint64) {
 
 	var steps []func()
 	var seen, goodsDone, shipDone, returns, goodwills int64
+	voucherGiven := false
 	voucherAt := func(done int64) int64 {
 		if goodsPaid == 0 {
 			return 0
@@ -62,6 +63,9 @@ func runUndoSeries(t *testing.T, seed uint64) {
 		u.xu = undocalc.Share(xu, seen, value) - undocalc.Share(xu, seen-u.value, value)
 		u.goodsPaid, u.goodsUndone, u.voucherUndone = goodsPaid, goodsDone, voucherAt(goodsDone)
 		u.voucher = u.voucherUndone - before
+		if goodsPaid == 0 && u.allGoods && !voucherGiven {
+			voucherGiven, u.voucher = true, platform
+		}
 		x := u.record(t)
 		steps = append(steps, func() { r.handle(x, x) })
 	}

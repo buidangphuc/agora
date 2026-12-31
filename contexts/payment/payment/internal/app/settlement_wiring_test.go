@@ -50,8 +50,8 @@ func TestAConsumedOrderPaysTheConfiguredCommissionAndHoldsTheProceeds(t *testing
 	waitServing(t, r)
 
 	booked := func() []string {
-		rows, err := db.Query(context.Background(), `SELECT concat_ws(' ', seller_id, type, amount, reference_id, commission_rate_bps)
-			FROM wallet_ledger ORDER BY type`)
+		rows, err := db.Query(context.Background(), `SELECT concat_ws(' ', b.seller_id, e.account, e.amount, b.reference_id, b.commission_rate_bps)
+			FROM ledger_batches b JOIN ledger_entries e USING (batch_id) ORDER BY e.account`)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -65,7 +65,7 @@ func TestAConsumedOrderPaysTheConfiguredCommissionAndHoldsTheProceeds(t *testing
 		testkit.Produce(t, brokers, s.Events.OrderTopic, "order-1", orderPaidWithBreakdown(t, "order-1", "seller-1"))
 		return len(booked()) > 0
 	})
-	want := []string{"seller-1 COMMISSION -19600 pay-1 700", "seller-1 ORDER_SETTLEMENT 310000 pay-1"}
+	want := []string{"seller-1 buyer_money -310000 order-1 700", "seller-1 commission 19600 order-1 700", "seller-1 seller 290400 order-1 700"}
 	if got := booked(); !slices.Equal(got, want) {
 		t.Fatalf("ledger %q, want %q", got, want)
 	}

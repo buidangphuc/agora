@@ -28,7 +28,7 @@ func newPayoutRig(t *testing.T) payoutRig {
 		payments: store.NewPostgresPaymentRepository(pool),
 		wallets:  store.NewPostgresWalletRepository(pool),
 		ledger:   store.NewPostgresLedgerRepository(pool),
-		settle:   store.NewPostgresSettlementLedger(pool),
+		settle:   storetest.PostgresLedger(pool),
 	}
 	r.svc = newSvc(r.payments, r.wallets, nil, nil, withLedger(r.ledger),
 		withSettlement(r.settle))

@@ -25,7 +25,7 @@ func commissionStores(pool *pgxpool.Pool) stores {
 	return stores{
 		wallets:  store.NewPostgresWalletRepository(pool),
 		book:     func(b books.Batch) error { return storetest.Write(context.Background(), pool, b) },
-		settle:   store.NewPostgresSettlementLedger(pool),
+		settle:   storetest.PostgresLedger(pool),
 		ledger:   store.NewPostgresLedgerRepository(pool),
 		payments: store.NewPostgresPaymentRepository(pool),
 	}

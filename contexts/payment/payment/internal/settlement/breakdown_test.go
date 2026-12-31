@@ -1,14 +1,8 @@
 package settlement_test
 
 import (
-	"context"
-	"strings"
-	"sync"
 	"testing"
 
-	"go.opentelemetry.io/otel"
-	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
-	"go.opentelemetry.io/otel/sdk/metric/metricdata"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/payment"
@@ -17,41 +11,6 @@ import (
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/fake"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
-
-var (
-	metricsOnce   sync.Once
-	metricsReader *sdkmetric.ManualReader
-)
-
-func skippedNoBreakdown(t *testing.T) int64 {
-	t.Helper()
-	metricsOnce.Do(func() {
-		metricsReader = sdkmetric.NewManualReader()
-		otel.SetMeterProvider(sdkmetric.NewMeterProvider(sdkmetric.WithReader(metricsReader)))
-	})
-	var rm metricdata.ResourceMetrics
-	if err := metricsReader.Collect(context.Background(), &rm); err != nil {
-		t.Fatal(err)
-	}
-	var total int64
-	for _, sm := range rm.ScopeMetrics {
-		for _, m := range sm.Metrics {
-			if !strings.HasPrefix(m.Name, "payment_commission_skipped") {
-				continue
-			}
-			sum, ok := m.Data.(metricdata.Sum[int64])
-			if !ok {
-				t.Fatalf("metric %s is %T, want an int64 counter", m.Name, m.Data)
-			}
-			for _, dp := range sum.DataPoints {
-				if v, ok := dp.Attributes.Value("reason"); ok && v.AsString() == "no_breakdown" {
-					total += dp.Value
-				}
-			}
-		}
-	}
-	return total
-}
 
 type breakdown struct{ items, shipping, shop, platform *int64 }
 
@@ -67,47 +26,33 @@ func paidBreakdownRecord(t *testing.T, orderID string, total int64, b breakdown,
 	return rec{Key: orderID, Value: envelope(t, settlement.OrderPaidEventType, "paid-"+orderID, ev)}
 }
 
-func TestConsumer_EventWithoutTheBreakdownBooksNoCommission(t *testing.T) {
-	f := newFixture(t)
-	f.paid(t, "o1", 320000)
-	before := skippedNoBreakdown(t)
-	dlq := feed(t, f, paidRecord(t, "o1", 320000, "s1"))
-	wantNoDLQ(t, dlq)
-	got := f.entries(t, "s1")
-	if len(got[store.LedgerTypeCommission]) != 0 {
-		t.Fatalf("commission booked without a breakdown: %+v", got[store.LedgerTypeCommission])
-	}
-	if len(got[store.LedgerTypeOrderSettlement]) != 1 || got[store.LedgerTypeOrderSettlement][0].Amount != 320000 {
-		t.Fatalf("credits: %+v", got[store.LedgerTypeOrderSettlement])
-	}
-	if d := skippedNoBreakdown(t) - before; d != 1 {
-		t.Fatalf("payment_commission_skipped_total{reason=no_breakdown} increased by %d, want 1", d)
-	}
-}
-
-func TestConsumer_EventWithoutThePriceBreakdownCreditsThePaidAmountOnly(t *testing.T) {
-	f := newFixture(t)
-	f.paid(t, "o1", 320000)
-	dlq := feed(t, f, paidRecord(t, "o1", 320000, "s1"))
-	wantNoDLQ(t, dlq)
-	got := f.entries(t, "s1")
-	if len(got[store.LedgerTypeOrderSettlement]) != 1 || got[store.LedgerTypeOrderSettlement][0].Amount != 320000 {
-		t.Fatalf("credits: %+v", got[store.LedgerTypeOrderSettlement])
-	}
-	if len(got[store.LedgerTypeCommission]) != 0 {
-		t.Fatalf("commission: %+v", got[store.LedgerTypeCommission])
-	}
+func TestAnEventWithoutTheBreakdownIsParked(t *testing.T) {
+	eachBackend(t, func(t *testing.T, f fixture) {
+		f.paid(t, "o1", 320000)
+		f.paid(t, "o2", 1000)
+		bare := rec{Key: "o1", Value: envelope(t, settlement.OrderPaidEventType, "paid-o1", &orderv1.OrderPaidEvent{
+			OrderId: "o1", BuyerId: "buyer", TotalAmount: 320000, Currency: "VND", PaidAt: timestamppb.Now(),
+			Items: []*orderv1.OrderLineItemFact{{ListingId: "l", SellerId: "s1", Quantity: 1, UnitPrice: 320000}},
+		})}
+		o := feed(t, f, bare, paidRecord(t, "o2", 1000, "s1"))
+		if got := o.parked(); len(got) != 1 || got[0] != "o1" || o.loop.attemptsOf("o1") != 1 {
+			t.Fatalf("parked %v after %d attempts", got, o.loop.attemptsOf("o1"))
+		}
+		if got := f.entries(t, "s1")[store.LedgerTypeOrderSettlement]; len(got) != 1 || got[0].ReferenceID != "o2" {
+			t.Fatalf("credits: %+v", got)
+		}
+	})
 }
 
 func TestConsumer_PlatformVoucherIsCreditedToTheSellerOnTopOfThePaidAmount(t *testing.T) {
 	f := newFixture(t)
-	tx := f.paid(t, "o1", 320000)
+	f.paid(t, "o1", 320000)
 	dlq := feed(t, f, paidBreakdownRecord(t, "o1", 320000,
 		breakdown{items: amt(300000), shipping: amt(30000), shop: amt(0), platform: amt(10000)}, "s1"))
 	wantNoDLQ(t, dlq)
 	got := f.entries(t, "s1")[store.LedgerTypeOrderSettlement]
-	if len(got) != 1 || got[0].Amount != 330000 || got[0].ReferenceID != tx.ID {
-		t.Fatalf("credits: %+v, want one of 330000 referencing %s", got, tx.ID)
+	if len(got) != 1 || got[0].Amount != 330000 || got[0].ReferenceID != "o1" {
+		t.Fatalf("credits: %+v, want one of 330000 referencing o1", got)
 	}
 }
 
@@ -149,14 +94,14 @@ func TestConsumer_CommissionBaseExcludesShippingAndThePlatformVoucher(t *testing
 		t.Fatal(err)
 	}
 	f := fixture{svc: svc, payments: p, ledger: l}
-	tx := f.paid(t, "o1", 320000)
+	f.paid(t, "o1", 320000)
 	dlq := feed(t, f, paidBreakdownRecord(t, "o1", 320000,
 		breakdown{items: amt(300000), shipping: amt(30000), shop: amt(0), platform: amt(10000)}, "s1"))
 	wantNoDLQ(t, dlq)
 	got := f.entries(t, "s1")
 	commission := got[store.LedgerTypeCommission]
-	if len(commission) != 1 || commission[0].Amount != -15000 || commission[0].ReferenceID != tx.ID {
-		t.Fatalf("commission: %+v, want one of -15000 referencing %s", commission, tx.ID)
+	if len(commission) != 1 || commission[0].Amount != -15000 || commission[0].ReferenceID != "o1" {
+		t.Fatalf("commission: %+v, want one of -15000 referencing %s", commission, "o1")
 	}
 	credits := got[store.LedgerTypeOrderSettlement]
 	if len(credits) != 1 || credits[0].Amount != 330000 {

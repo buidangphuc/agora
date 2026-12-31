@@ -34,7 +34,7 @@ func inMemoryStores(*testing.T) stores {
 func postgresStores(t *testing.T) stores {
 	pool := migratedPool(t)
 	return stores{
-		settle:   store.NewPostgresSettlementLedger(pool),
+		settle:   storetest.PostgresLedger(pool),
 		ledger:   store.NewPostgresLedgerRepository(pool),
 		payments: store.NewPostgresPaymentRepository(pool),
 		wallets:  store.NewPostgresWalletRepository(pool),

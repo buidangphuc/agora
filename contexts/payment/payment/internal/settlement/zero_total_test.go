@@ -4,6 +4,8 @@ import (
 	"context"
 	"testing"
 
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
+
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
@@ -31,11 +33,11 @@ func newXuRig(t *testing.T) xuRig {
 	}
 	p, l := store.NewPostgresPaymentRepository(pool), store.NewPostgresLedgerRepository(pool)
 	svc, err := payment.NewService(p, store.NewPostgresWalletRepository(pool), noOrders{}, quiet, store.NewPgTxWriter(pool, ob),
-		store.NewPgAttemptStore(pool, ob), l, store.NewPostgresSettlementLedger(pool), payment.WithCommissionRate(500))
+		store.NewPgAttemptStore(pool, ob), l, storetest.PostgresLedger(pool), payment.WithCommissionRate(500))
 	if err != nil {
 		t.Fatal(err)
 	}
-	return xuRig{fixture: fixture{svc: svc, payments: p, ledger: l}, t: t, pool: pool, h: settlement.NewHandler(svc, quiet)}
+	return xuRig{fixture: fixture{svc: svc, payments: p, ledger: l, pool: pool}, t: t, pool: pool, h: settlement.NewHandler(svc, quiet)}
 }
 
 func (r xuRig) handle(recs ...rec) {
@@ -123,7 +125,7 @@ func TestAFreeOrderIsSettledOnceByItsPlacement(t *testing.T) {
 
 func TestAFreeOrderCancelledWhilePendingCreditsNobody(t *testing.T) {
 	r := newXuRig(t)
-	cancelled := cancelledRecord(t, "free", orderv1.OrderStatus_ORDER_STATUS_PENDING, 0)
+	cancelled := r.cancelled("free", byNothing, sale{xu: 100000}, 0)
 	r.handle(placedRecord(t, "free", notNeeded, 0, 100000), cancelled, cancelled)
 	if got := r.paymentOf("free"); got.Status != store.PaymentStatusRefunded || got.RefundedAmount != 0 || got.RefundedXu != 100000 {
 		t.Fatalf("payment %+v, want it refunded", got)
@@ -156,7 +158,7 @@ func TestAnOrderCoveredByAVoucherIsCredited(t *testing.T) {
 	r.handle(
 		placedRecord(t, "platform", notNeeded, 0, 0), paidBreakdownRecord(t, "platform", 0, goods(100000, 0, 100000), "seller-platform"),
 		placedRecord(t, "shop", notNeeded, 0, 0), paidBreakdownRecord(t, "shop", 0, goods(100000, 100000, 0), "seller-shop"),
-		cancelledRecord(t, "shop", orderv1.OrderStatus_ORDER_STATUS_PAID, 0),
+		r.cancelled("shop", byProvider, sale{}, 0),
 	)
 	r.wantSums("seller-platform", map[string]int64{store.LedgerTypeOrderSettlement: 100000, store.LedgerTypeCommission: -5000})
 	r.wantSums("seller-shop", nil)
@@ -171,7 +173,7 @@ func TestCancellingAFreePaidOrderTakesTheCreditBack(t *testing.T) {
 			r := newXuRig(t)
 			r.handle(placedRecord(t, "free", notNeeded, 0, 40000))
 			paid := paidBreakdownRecord(t, "free", 0, goods(100000, 0, 60000), "seller-free")
-			cancelled := cancelledRecord(t, "free", orderv1.OrderStatus_ORDER_STATUS_PAID, 0)
+			cancelled := r.cancelled("free", byProvider, sale{xu: 40000, platform: 60000}, 0)
 			if cancelFirst {
 				r.handle(cancelled, paid, cancelled, paid)
 			} else {
@@ -184,9 +186,36 @@ func TestCancellingAFreePaidOrderTakesTheCreditBack(t *testing.T) {
 				store.LedgerTypeOrderSettlement: 100000, store.LedgerTypeXuClawback: -40000, store.LedgerTypePlatformVoucherClawback: -60000,
 				store.LedgerTypeCommission: -5000, store.LedgerTypeCommissionReversal: 5000,
 			})
-			if n := r.count(`SELECT count(*) FROM payment_refunds WHERE amount = 0 AND xu_amount = 40000 AND source = 'ORDER_CANCEL'`); n != 1 {
+			if n := r.count(`SELECT count(*) FROM payment_undos WHERE money = 0 AND xu = 40000 AND kind = 'cancel' AND state = 'booked'`); n != 1 {
 				t.Fatalf("%d refunds of 0 dong and 40000 xu, want 1", n)
 			}
 		})
+	}
+}
+
+func TestTheCancelOfAFreeOrderWithOtherXuIsRefused(t *testing.T) {
+	r := newXuRig(t)
+	r.handle(placedRecord(t, "free", notNeeded, 0, 40000), paidBreakdownRecord(t, "free", 0, goods(40000, 0, 0), "seller-free"),
+		r.cancelled("free", byProvider, sale{xu: 40001}, 0))
+	if got := r.paymentOf("free"); got.Status != store.PaymentStatusPaid {
+		t.Fatalf("payment %+v, want PAID", got)
+	}
+	if n := r.count(`SELECT count(*) FROM payment_undos WHERE code = 'sale_mismatch'`); n != 1 {
+		t.Fatalf("%d refusals, want 1", n)
+	}
+	r.wantSums("seller-free", map[string]int64{store.LedgerTypeOrderSettlement: 40000, store.LedgerTypeCommission: -2000})
+}
+
+func TestAFreeOrderPlacedAfterItsCancelGetsNoPayment(t *testing.T) {
+	r := newXuRig(t)
+	r.handle(
+		r.part(orderv1.UndoKind_UNDO_KIND_CANCEL, orderv1.UndoChannel_UNDO_CHANNEL_NONE, "free", "", sale{xu: 40000}, 0, 40000),
+		placedRecord(t, "free", notNeeded, 0, 40000),
+	)
+	if n := r.count(`SELECT count(*) FROM payment_transactions`); n != 0 {
+		t.Fatalf("%d payments, want 0", n)
+	}
+	if n := r.count(`SELECT count(*) FROM payment_outbox_events WHERE event_type = 'platform.payment.v1.PaymentSettled'`); n != 0 {
+		t.Fatalf("%d PaymentSettled rows, want 0", n)
 	}
 }

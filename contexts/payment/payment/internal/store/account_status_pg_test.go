@@ -45,15 +45,17 @@ func TestABanAndADecisionDoNotOverlap(t *testing.T) {
 	w := store.NewPostgresWalletRepository(pool)
 	ctx := context.Background()
 	books := stores{
-		settle:   store.NewPostgresSettlementLedger(pool),
+		settle:   storetest.PostgresLedger(pool),
 		ledger:   store.NewPostgresLedgerRepository(pool),
 		payments: store.NewPostgresPaymentRepository(pool),
 		book:     func(b ledgerbooks.Batch) error { return storetest.Write(ctx, pool, b) },
 	}
 	payout := func(seller string) string {
 		releasedSaleOf(t, books, seller, "o-"+seller, 400000)
-		p, err := w.RequestPayoutTx(ctx, store.PayoutRequest{SellerID: seller, Amount: 1000, BankCode: "VCB",
-			AccountNumber: "1", AccountName: "A", IdempotencyKey: "k-" + seller})
+		p, err := w.RequestPayoutTx(ctx, store.PayoutRequest{
+			SellerID: seller, Amount: 1000, BankCode: "VCB",
+			AccountNumber: "1", AccountName: "A", IdempotencyKey: "k-" + seller,
+		})
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -2,7 +2,12 @@ package store_test
 
 import (
 	"context"
+	"sync"
 	"testing"
+
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/books"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/undocalc"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -211,6 +216,75 @@ func TestAGoodwillRefundIsNotCountedAsOneThatOrderHadNotSeen(t *testing.T) {
 					t.Fatalf("commission %d and voucher %d back, want 8444 and 18891", commission, voucher)
 				}
 			})
+		})
+	}
+}
+
+func TestUndosAtOnceNeverPassThePayment(t *testing.T) {
+	pool := migratedPool(t)
+	ledger := creditedOrder(t, pool, 500000)
+	var wg sync.WaitGroup
+	states := make([]paymentv1.UndoBookingState, 8)
+	for i := range states {
+		wg.Go(func() {
+			got, err := ledger.BookUndo(context.Background(), returnAsked(string(rune('a'+i)), 500000, 0, 125000))
+			if err != nil {
+				t.Error(err)
+			}
+			states[i] = got.State
+		})
+	}
+	wg.Wait()
+	booked := 0
+	for _, s := range states {
+		if s == paymentv1.UndoBookingState_UNDO_BOOKING_STATE_BOOKED {
+			booked++
+		}
+	}
+	if got := booksState(t, pool); booked != 4 || got[1] != 4 || got[2] != 5 || got[3] != 500000 {
+		t.Fatalf("%d booked, state %v", booked, got)
+	}
+}
+
+func TestAnUndoBookedAfterALaterUndoKeepsItsParts(t *testing.T) {
+	for name, creditFirst := range map[string]bool{"credit first": true, "credit last": false} {
+		t.Run(name, func(t *testing.T) {
+			ctx := context.Background()
+			pool := migratedPool(t)
+			ledger := paidOrder(t, pool, 397000)
+			credit := func() {
+				if _, err := ledger.CreditSettlement(ctx, "o", "s1", store.Commissionable{OK: true, Base: 397000, RateBps: 563, PlatformDiscount: 50000}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if creditFirst {
+				credit()
+			}
+			later, earlier := returnAsked("later", 397000, 50000, 132000), returnAsked("earlier", 397000, 0, 50000)
+			later.Undo.Voucher, earlier.Undo.Voucher = 16624, 6297
+			for _, in := range []store.UndoAsked{later, earlier} {
+				if _, err := ledger.BookUndo(ctx, in); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if !creditFirst {
+				credit()
+			}
+			commission := books.CommissionAmount(397000, 563)
+			for id, want := range map[string][2]int64{
+				"return:later":   {16624, undocalc.Share(commission, 182000, 397000) - undocalc.Share(commission, 50000, 397000)},
+				"return:earlier": {6297, undocalc.Share(commission, 50000, 397000)},
+			} {
+				var voucher, back int64
+				if err := pool.QueryRow(ctx, `SELECT e.amount, u.commission_back FROM payment_undos u
+					JOIN ledger_entries e ON e.batch_id = 'undo:' || u.undo_id AND e.account = 'voucher_cost' WHERE u.undo_id = $1`, id).
+					Scan(&voucher, &back); err != nil {
+					t.Fatal(err)
+				}
+				if voucher != want[0] || back != want[1] {
+					t.Errorf("%s: voucher %d and commission %d, want %v", id, voucher, back, want)
+				}
+			}
 		})
 	}
 }

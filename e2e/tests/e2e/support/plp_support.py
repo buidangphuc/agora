@@ -185,6 +185,7 @@ def refund(
     note: str = "e2e",
     refund_id: str | None = None,
     shipping: int = 0,
+    borne_by: str | None = None,
 ) -> httpx.Response:
     """CreateGoodwillRefund through the gateway; `refund_id` is required by the API, so a fresh one
     is generated when the caller gives none. The id used is left in `w.data["last_refund_id"]`."""
@@ -202,6 +203,7 @@ def refund(
             "goodsAmount": goods,
             "shippingAmount": shipping,
             "note": note,
+            **({"borneBy": borne_by} if borne_by else {}),
         },
     )
 

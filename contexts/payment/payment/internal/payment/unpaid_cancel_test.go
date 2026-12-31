@@ -373,7 +373,7 @@ func TestSettleAndCancelRaceConverges(t *testing.T) {
 		withWriter(store.NewPgTxWriter(pool, outboxStore(t, pool))),
 		withAttempts(store.NewPgAttemptStore(pool, outboxStore(t, pool))),
 		withLedger(store.NewPostgresLedgerRepository(pool)),
-		withSettlement(store.NewPostgresSettlementLedger(pool)))
+		withSettlement(storetest.PostgresLedger(pool)))
 	settleAndCancelRace(t, svc, payments, func(id, orderID string) {
 		if _, err := payments.CreateTransaction(context.Background(),
 			store.PaymentTransaction{ID: id, OrderID: orderID, BuyerID: "b", Amount: 300000, Status: store.PaymentStatusPending}); err != nil {

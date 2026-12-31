@@ -5,6 +5,8 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
+
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 )
 
@@ -12,7 +14,7 @@ func coverStores(t *testing.T) (stores, store.WalletRepository) {
 	t.Helper()
 	pool := migratedPool(t)
 	return stores{
-		settle:   store.NewPostgresSettlementLedger(pool),
+		settle:   storetest.PostgresLedger(pool),
 		ledger:   store.NewPostgresLedgerRepository(pool),
 		payments: store.NewPostgresPaymentRepository(pool),
 	}, store.NewPostgresWalletRepository(pool)

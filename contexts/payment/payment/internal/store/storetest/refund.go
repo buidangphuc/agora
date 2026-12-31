@@ -6,6 +6,7 @@ import (
 
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/books"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/payment"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	"github.com/buidangphuc/agora/packages/go/pkg/undocalc"
@@ -55,15 +56,9 @@ func Decided(ctx context.Context, svc *payment.Service, paymentID, id string, am
 	if err != nil {
 		return store.PaymentTransaction{}, err
 	}
-	var platform int64
-	if view, err := svc.GetOrderSettlement(ctx, tx.OrderID); err == nil {
-		platform = view.Credited - tx.Value()
-	}
-	err = svc.BookUndo(ctx, payment.Undo{
-		ID: "rpc:" + id, OrderID: tx.OrderID, Kind: orderv1.UndoKind_UNDO_KIND_GOODWILL, Channel: orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER,
-		Value: amount, Money: amount, AskedValue: amount, Sums: *Sums(tx.Value(), tx.RefundedValue()+amount, platform),
-	})
-	if err != nil {
+	u := part(ctx, svc, tx, amount)
+	u.ID, u.Kind = "rpc:"+id, orderv1.UndoKind_UNDO_KIND_GOODWILL
+	if err := svc.BookUndo(ctx, store.UndoAsked{Undo: store.Undo{Undo: u, Asked: amount}}); err != nil {
 		return store.PaymentTransaction{}, err
 	}
 	return svc.FindTransaction(ctx, paymentID)
@@ -71,13 +66,27 @@ func Decided(ctx context.Context, svc *payment.Service, paymentID, id string, am
 
 // Returned books the refund of a return through the service, as the event of order does.
 func Returned(ctx context.Context, svc *payment.Service, orderID, returnID string, amount int64) error {
-	var value, refunded int64
-	if tx, err := svc.FindTransaction(ctx, orderID); err == nil {
-		value, refunded = tx.Value(), tx.RefundedValue()
+	tx, err := svc.FindTransaction(ctx, orderID)
+	if err != nil {
+		tx = store.PaymentTransaction{OrderID: orderID}
 	}
-	return svc.BookUndo(ctx, payment.Undo{
-		ID: "return:" + returnID, OrderID: orderID, ReturnID: returnID, Kind: orderv1.UndoKind_UNDO_KIND_RETURN,
-		Channel: orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER, Value: amount, Money: amount, AskedValue: amount,
-		Sums: *Sums(value, refunded+amount, 0),
-	})
+	u := part(ctx, svc, tx, amount)
+	u.ID, u.Kind = "return:"+returnID, orderv1.UndoKind_UNDO_KIND_RETURN
+	return svc.BookUndo(ctx, store.UndoAsked{Undo: store.Undo{Undo: u, ReturnID: returnID, Asked: amount}})
+}
+
+// part is an undo of goods worth amount of a payment whose whole value is goods, borne by the seller.
+func part(ctx context.Context, svc *payment.Service, tx store.PaymentTransaction, amount int64) books.Undo {
+	value, before := tx.Value(), tx.RefundedValue()
+	seller, platform := "s1", int64(0)
+	if view, err := svc.GetOrderSettlement(ctx, tx.OrderID); err == nil {
+		seller, platform = view.SellerID, view.Credited-value
+	}
+	xu := undocalc.Share(tx.XuAmount, before+amount, value) - undocalc.Share(tx.XuAmount, before, value)
+	voucher := undocalc.Share(platform, before+amount, value) - undocalc.Share(platform, before, value)
+	return books.Undo{
+		OrderID: tx.OrderID, SellerID: seller, Channel: orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER,
+		BorneBy: orderv1.UndoBearer_UNDO_BEARER_SELLER, Before: before, OrderValue: value, Goods: amount, Money: amount - xu, Xu: xu,
+		Voucher: voucher, VoucherGoods: voucher, GoodsPaid: value, GoodsUndone: before + amount, AllGoodsUndone: before+amount >= value,
+	}
 }
