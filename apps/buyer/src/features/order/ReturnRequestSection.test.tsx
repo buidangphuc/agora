@@ -100,6 +100,7 @@ describe("ReturnRequestSection", () => {
     render(
       escalable({
         canRequest: true,
+        directRefunded: 20000,
         initialReturns: [
           {
             ...pendingReturn,
@@ -112,6 +113,31 @@ describe("ReturnRequestSection", () => {
     );
     await openModal(setupUser());
     expect(screen.getByTestId("return-amount")).toHaveValue(30000);
+  });
+
+  it("limits an online order to what a goodwill refund left without a row", async () => {
+    render(
+      escalable({
+        canRequest: true,
+        directRefunded: 20000,
+        initialReturns: [],
+      }),
+    );
+    await openModal(setupUser());
+    expect(screen.getByTestId("return-amount")).toHaveValue(30000);
+  });
+
+  it("offers no return on an online order given back in full", () => {
+    render(
+      escalable({
+        canRequest: true,
+        directRefunded: 50000,
+        initialReturns: [],
+      }),
+    );
+    expect(
+      screen.queryByRole("button", { name: "Yêu cầu trả hàng" }),
+    ).toBeNull();
   });
 
   it("names a goodwill refund and offers only its cash steps", async () => {

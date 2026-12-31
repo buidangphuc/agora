@@ -277,6 +277,7 @@ describe("OrderActions return", () => {
         <OrderActions
           orderId="o1"
           orderTotal={50000}
+          directRefunded={refundAmount}
           canCancel={false}
           canReturn
         />
@@ -306,6 +307,22 @@ describe("OrderActions return", () => {
 
   it("offers no return when a goodwill refund left nothing", () => {
     renderWith(50000);
+    expect(
+      screen.queryByRole("button", { name: "Yêu cầu trả hàng" }),
+    ).toBeNull();
+  });
+
+  it("limits an online order to what a goodwill refund left without a row", async () => {
+    renderActions({ canReturn: true, directRefunded: 20000 });
+    await setupUser().click(
+      screen.getByRole("button", { name: "Yêu cầu trả hàng" }),
+    );
+    expect(screen.getByTestId("return-amount")).toHaveValue(30000);
+    expect(screen.getByRole("dialog")).toHaveTextContent("Tối đa 30.000₫");
+  });
+
+  it("offers no return on an online order given back in full", () => {
+    renderActions({ canReturn: true, directRefunded: 50000 });
     expect(
       screen.queryByRole("button", { name: "Yêu cầu trả hàng" }),
     ).toBeNull();

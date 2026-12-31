@@ -421,6 +421,17 @@ describe("OrderDetailView lifecycle", () => {
     expect(screen.queryByText(/Tự động hoàn thành vào/)).toBeNull();
   });
 
+  it("offers no return on a shipped order given back in full", () => {
+    render(
+      view(
+        makeOrder("o1", OrderStatus.SHIPPED, { directRefundedAmount: 120000 }),
+      ),
+    );
+    expect(
+      screen.queryByRole("button", { name: "Yêu cầu trả hàng" }),
+    ).toBeNull();
+  });
+
   it("Order lifecycle: a return is offered for shipped orders and inside the window - return action and window text inside the window", () => {
     const first = render(view(makeOrder("o1", OrderStatus.SHIPPED)));
     expect(
