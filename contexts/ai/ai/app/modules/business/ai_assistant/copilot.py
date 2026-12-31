@@ -53,7 +53,16 @@ _PHRASES: Final = (
     ),
     (
         CopilotIntent.PRICE,
-        ("giảm giá", "voucher", "bóp giá", "giá sỉ", "rẻ hơn", "mã giảm", "ưu đãi"),
+        (
+            "giảm giá",
+            "voucher",
+            "vouchers",
+            "bóp giá",
+            "giá sỉ",
+            "rẻ hơn",
+            "mã giảm",
+            "ưu đãi",
+        ),
     ),
     (
         CopilotIntent.QUALITY,
@@ -72,6 +81,7 @@ _PHRASES: Final = (
         CopilotIntent.SIZE,
         (
             "size",
+            "sizes",
             "freesize",
             "oversize",
             "kích thước",

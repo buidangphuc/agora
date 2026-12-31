@@ -52,6 +52,8 @@ async def _first_draft(message: str) -> str:
         ("san pham nay co tinh nang gi", GENERAL),
         ("Mình muốn mua cho con, không biết màu nào hợp", GENERAL),
         ("hàng authen", QUALITY),
+        ("shop có vouchers không", PRICE),
+        ("có những sizes nào", SIZE),
     ],
 )
 async def test_reply_follows_whole_phrases(message: str, expected: str):
