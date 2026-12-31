@@ -5,7 +5,7 @@ from typing import Final
 from loguru import logger
 
 from app.core.redaction import RedactionPolicy
-from app.core.text import has_phrase
+from app.core.text import has_typed_phrase, without_typed_phrases
 from app.modules.business.ai_assistant.adapters.listing import ListingFacts
 from app.modules.business.ai_assistant.copilot_llm import (
     COPILOT_PROMPT_VERSION,
@@ -41,6 +41,7 @@ _PHRASES: Final = (
             "shipping",
             "shipper",
             "freeship",
+            "shipcod",
             "giao hàng",
             "khi nào nhận",
             "hỏa tốc",
@@ -68,7 +69,17 @@ _PHRASES: Final = (
     ),
     (
         CopilotIntent.SIZE,
-        ("size", "kích thước", "cao", "nặng", "mặc vừa", "vừa không", "tư vấn"),
+        (
+            "size",
+            "freesize",
+            "oversize",
+            "kích thước",
+            "cao",
+            "nặng",
+            "mặc vừa",
+            "vừa không",
+            "tư vấn",
+        ),
     ),
 )
 
@@ -176,8 +187,9 @@ def _stock_replies(facts: ListingFacts | None) -> list[str]:
 
 
 def copilot_intent(buyer_message: str) -> CopilotIntent:
+    message = without_typed_phrases(buyer_message, ("tính năng",))
     for intent, phrases in _PHRASES:
-        if has_phrase(buyer_message, phrases, accented_only=("nặng",)):
+        if has_typed_phrase(message, phrases):
             return intent
     return CopilotIntent.GENERAL
 

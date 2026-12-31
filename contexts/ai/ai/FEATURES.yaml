@@ -91,6 +91,23 @@ features:
         - "contexts/ai/ai/tests/unit/modules/business/ai_assistant/test_copilot_intent.py::test_reply_follows_whole_phrases"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: ai.copilot-refusal-clause-keeps-the-stock-claim
+    title: "A refusal in one clause does not cancel a stock claim in the next"
+    persona: seller
+    priority: P2
+    summary: "A refusal in one clause does not cancel a stock claim in the next (change copilot-phrases-share-preview)"
+    entry_route: "/chat/{thread_id}"
+    services: [ai]
+    acceptance:
+      - "When a draft denies in one clause and says the item is in stock in the next"
+      - "Then it is refused for a listing with no stock"
+    tags: [chat, ai]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/business/ai_assistant/test_copilot_intent.py::test_availability_claim_needs_whole_phrase"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: ai.copilot-naming-a-product-is-no-stock-claim
     title: "Naming a product is not a stock claim"
     persona: seller
