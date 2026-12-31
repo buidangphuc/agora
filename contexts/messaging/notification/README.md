@@ -1,8 +1,8 @@
 # notification
 
 Go gRPC service (port `:50058`) that owns the in-app notification inbox, price-drop and
-back-in-stock alert subscriptions, and per-user notification preferences. It also runs four
-Kafka consumers that turn domain events into inbox notifications, and a fifth that erases a deleted user's rows. It is deployed in the root
+back-in-stock alert subscriptions, and per-user notification preferences. It also runs five
+Kafka consumers that turn domain events into inbox notifications, a sixth that sends account mails and a seventh that erases a deleted user's rows. It is deployed in the root
 compose stack. Bounded context: notifications. It owns the `notification_db` database.
 
 It also delivers account mails (the links that confirm an email address and reset a password) through a sender port. The only
@@ -58,11 +58,12 @@ Consumed only (it produces no events except dead-letter records). Each record va
 | `chat.events` | `platform.chat.v1.ChatMessage` | One `CHAT` notification to `recipient_id` (never the sender; skipped if `recipient_id` is empty). Link `/chat/{thread_id}`. `params` holds `sender_name` when known and `message_excerpt` (120 characters). The sender is stored as `actor_id`; for an erased sender the notice holds only `sender_erased`. | `chat.events.dlq` |
 | `identity.events` (`IDENTITY_EVENTS_TOPIC`) | `platform.identity.v1.UserErased` | Deletes the user's `notifications`, `alert_subscriptions`, `notification_prefs` and `mock_mails` rows, leaves only `sender_erased` in the chat notices it sent to others, and remembers a hash of the id for 14 days, all in one transaction (`internal/store/erase_pg.go`). Group `KAFKA_ERASURE_CONSUMER_GROUP`. | `identity.events.notification.dlq` |
 | `identity.events` | `platform.identity.v1.AccountMailRequested` | Fetches address and link token from `identity`, renders the text from the table by language and purpose (`internal/mail/template.go`, Vietnamese only) and hands it to the sender. Logs carry the mail id only. Own group `KAFKA_ACCOUNT_MAIL_CONSUMER_GROUP`, so a failing mail never delays erasure. A second delivery sends a second mail, and only its link then works. | `identity.events.notification-mail.dlq` |
-| `order.events` | `platform.order.v1.OrderShipped` | One `ORDER` notification to `buyer_id` with the carrier and the tracking code; without a code the body names the order instead. Link `/account/orders/{order_id}`. The other order types are listed below. | `order.events.dlq` |
+| `order.events` | `platform.order.v1.OrderShipped` | One `ORDER` notification to `buyer_id` with the code `ORDER_SHIPPED_BUYER` and `params` `order_id` and `tracking_code` (unset when blank); no carrier. Link `/account/orders/{order_id}`. The other order types are listed below. | `order.events.dlq` |
+| `logistics.events` (`LOGISTICS_EVENTS_TOPIC`) | `platform.logistics.v1.ParcelMoved` | Only parcels to the buyer. `OUT_FOR_DELIVERY`, `DELIVERED` and `DELIVERY_FAILED` tell the buyer (codes `PARCEL_OUT_FOR_DELIVERY_BUYER`, `PARCEL_DELIVERED_BUYER`, `PARCEL_DELIVERY_FAILED_BUYER`, the last with `parcel_reason`); `RETURNING` tells the buyer and the seller (`PARCEL_RETURNING_BUYER`, `PARCEL_RETURNING_SELLER`). `params` holds `order_id` and `tracking_code`. Every other state, and every other type, is ignored. Group `NOTIFICATION_PARCEL_CONSUMER_GROUP`. | `logistics.events.notification.dlq` (`LOGISTICS_EVENTS_DLQ_TOPIC`) |
 | `referral.events` | `platform.referral.v1.ReferralRewardReleased` | One `PROMOTION` notification to the inviter (`referrer_id`) with `params.xu`, never the invited account. Link `/account/referral`. Other types are ignored. Topic, group `notification.referral` and DLQ are fixed. | `referral.events.notification.dlq` |
 
-Notices of listings, chat messages and referral rewards are a `NotificationCode` with `NotificationParams` and an empty
-title and body; the reader writes the words. The order notices below, `OrderShipped` among them, still have a title and a body and no code.
+Notices of listings, chat messages, referral rewards, parcels, shipped orders and cancels by delivery are a `NotificationCode` with
+`NotificationParams` and an empty title and body; the reader writes the words. The other order notices below still have a title and a body and no code.
 
 Order-work notifications. In addition to `OrderShipped`, the `order.events` consumer turns these envelope
 types (`platform.order.v1.*`) into `ORDER` notifications: `OrderPlaced` (COD orders), `OrderPaidEvent`,
@@ -70,19 +71,21 @@ types (`platform.order.v1.*`) into `ORDER` notifications: `OrderPlaced` (COD ord
 (to the seller for a new return request), `UndoDecided` and `UndoProgressed` (asks the buyer whether the reported cash came).
 From `UndoDecided` the buyer hears of an accepted return or goodwill refund through the payment provider, of an expired or
 seller-unavailable cancel, and of cash that the seller owes him after a goodwill refund; the seller hears of that cash too when
-staff made the refund. The amounts are the money and the xu of the undo. Low-stock state is kept durably per listing and compared with `LOW_STOCK_THRESHOLD`.
+staff made the refund. A cancel because of the delivery (`PARCEL_RETURNED`, `PARCEL_LOST`, `PARCEL_DAMAGED`, `PICKUP_FAILED`) tells both:
+the buyer with `ORDER_ENDED_BY_DELIVERY_BUYER` (`cancel_reason`; `amount` and `currency` only for money paid online, `xu` when above 0),
+the seller with `ORDER_ENDED_BY_DELIVERY_SELLER` without an amount. The amounts are the money and the xu of the undo. Low-stock state is kept durably per listing and compared with `LOW_STOCK_THRESHOLD`.
 The payment deadline, the return deadline and the ship-by date of a new or late order in these bodies are formatted in `Asia/Ho_Chi_Minh`; the zone
 database is embedded in the binary (`time/tzdata`).
 
 Delivery discipline (`internal/events/`, on `packages/go/pkg/consume`): auto-commit is off, and an offset advances only after the record
 is applied or dead-lettered. A transient error is retried with backoff for 25 s from its first failure (one record per poll), then the record is dead-lettered; a `consume.Permanent` error (bad envelope or payload,
-missing ids) goes to the DLQ at once. Chat, order and referral notifications honour the recipient's `type_enabled` pref (a type
+missing ids) goes to the DLQ at once. Chat, order, parcel and referral notifications honour the recipient's `type_enabled` pref (a type
 with no stored setting counts as enabled). Listing alerts, the low-stock notification and the moderation notice do not check prefs.
 
 Idempotency: a ledger keyed by (`consumer`, `event_id`) in `processed_events`, written in the same
-transaction as the effect. Consumer names: `notification.listing`, `notification.chat`, `notification.order`, `notification.referral`.
+transaction as the effect. Consumer names: `notification.listing`, `notification.chat`, `notification.order`, `notification.parcel`, `notification.referral`.
 
-The consumers always start with the service. Brokers are shared by all six; topic, DLQ and group are per consumer.
+The consumers always start with the service. Brokers are shared by all seven; topic, DLQ and group are per consumer.
 
 ## Data
 
@@ -133,6 +136,8 @@ is checked against `Settings` by a test.
 | `NOTIFICATION_CHAT_CONSUMER_GROUP` | `notification.chat` | |
 | `ORDER_EVENTS_TOPIC` / `ORDER_EVENTS_DLQ_TOPIC` | `order.events` / `order.events.dlq` | |
 | `NOTIFICATION_ORDER_CONSUMER_GROUP` | `notification.order` | |
+| `LOGISTICS_EVENTS_TOPIC` / `LOGISTICS_EVENTS_DLQ_TOPIC` | `logistics.events` / `logistics.events.notification.dlq` | |
+| `NOTIFICATION_PARCEL_CONSUMER_GROUP` | `notification.parcel` | |
 | `IDENTITY_EVENTS_TOPIC` | `identity.events` | Erasure source topic. |
 | `KAFKA_ERASURE_CONSUMER_GROUP` | `notification.erasure` | |
 | `KAFKA_ACCOUNT_MAIL_CONSUMER_GROUP` | `notification.account-mail` | |
@@ -182,11 +187,11 @@ to exist.
 
 ## Spec and verification
 
-- Feature manifest: `FEATURES.yaml` (186 features: 5 `automated`, 181 `not-testable`). Each `automated` feature has a `covered_by` scenario in `e2e`.
+- Feature manifest: `FEATURES.yaml` (209 features: 4 `automated`, 205 `not-testable`). Each `automated` feature has a `covered_by` scenario in `e2e`.
 - Verify coverage: `make -C e2e features-check`; verify a change:
   `make -C e2e spec-check CHANGE=<id>`.
 - Changes go through OpenSpec (`openspec/changes/<id>` at the repo root), per the root README's ASDLC.
-  Related changes: `notify-chat-and-shipment`, `notification-delivery-hardening`.
+  Related changes: `notify-chat-and-shipment`, `notification-delivery-hardening`, `parcel-notices`.
 
 ## Gotchas
 
@@ -201,7 +206,7 @@ to exist.
 - `NOTIFICATION_TYPE_PROMOTION` notifications are never produced by this service.
 - **No scope checks.** Handlers only require a user principal; no RPC calls
   `RequireScopes`. The service trusts the gateway-forwarded principal metadata.
-- **Listing alerts ignore preferences.** Only chat and order notifications check `type_enabled`; low-stock ones do not either.
+- **Listing alerts ignore preferences.** Only chat, order, parcel and referral notifications check `type_enabled`; low-stock ones do not either.
 
 ## Links
 
