@@ -41,12 +41,13 @@ const paymentMethodCOD = 1
 //	Stock reserved  SUCCESS, time of the earliest reservation (none recorded: no time)
 //	Payment         Pending -> PENDING; paid_at set -> SUCCESS at paid_at;
 //	                Cancelled without paid_at -> SKIPPED; a cash-on-delivery order
-//	                shipped but not completed -> PENDING (collected on delivery);
-//	                otherwise (paid before paid_at was recorded, COD completed) ->
-//	                SUCCESS without a time
+//	                shipped and not delivered -> PENDING (collected on delivery);
+//	                otherwise (paid before paid_at was recorded, COD delivered or
+//	                completed) -> SUCCESS without a time
 //	Confirmation    (not cancelled) Pending -> PENDING, otherwise SUCCESS
-//	Compensation    (cancelled) every reservation RELEASED -> COMPENSATED and
-//	                is_compensated; any still held -> PENDING; none recorded -> SKIPPED
+//	Compensation    (cancelled) every reservation RELEASED or WRITTEN_OFF ->
+//	                COMPENSATED and is_compensated; any still held -> PENDING; none
+//	                recorded -> SKIPPED
 func (s *OrderService) SagaView(ctx context.Context, order store.Order) (SagaView, error) {
 	reservations, err := s.sagaRepo.ListReservationsByOrder(ctx, order.ID)
 	if err != nil {
@@ -84,8 +85,10 @@ func (s *OrderService) SagaView(ctx context.Context, order store.Order) (SagaVie
 		payment.Status, payment.Detail = orderv1.SagaStepStatus_SAGA_STEP_STATUS_PENDING, "Đang chờ thanh toán"
 	case cancelled:
 		payment.Status, payment.Detail = orderv1.SagaStepStatus_SAGA_STEP_STATUS_SKIPPED, "Đơn bị hủy trước khi có thanh toán"
-	case order.Status == store.OrderStatusShipped && order.PaymentMethod == paymentMethodCOD:
+	case order.Status == store.OrderStatusShipped && order.PaymentMethod == paymentMethodCOD && order.DeliveredAt == nil:
 		payment.Status, payment.Detail = orderv1.SagaStepStatus_SAGA_STEP_STATUS_PENDING, "Thu tiền khi giao hàng (COD)"
+	case order.PaymentMethod == paymentMethodCOD && order.DeliveredAt != nil:
+		payment.Status, payment.Detail = orderv1.SagaStepStatus_SAGA_STEP_STATUS_SUCCESS, "Đã thu tiền khi giao hàng (COD)"
 	default:
 		payment.Status, payment.Detail = orderv1.SagaStepStatus_SAGA_STEP_STATUS_SUCCESS, "Thanh toán đã hoàn tất (không ghi nhận thời điểm)"
 	}
@@ -111,19 +114,23 @@ func (s *OrderService) SagaView(ctx context.Context, order store.Order) (SagaVie
 		return view, nil
 	}
 	var lastRelease time.Time
-	allReleased := true
+	allEnded, writtenOff := true, false
 	for _, r := range reservations {
-		if r.Status != store.ReservationStatusReleased {
-			allReleased = false
+		writtenOff = writtenOff || r.Status == store.ReservationStatusWrittenOff
+		if r.Status != store.ReservationStatusReleased && r.Status != store.ReservationStatusWrittenOff {
+			allEnded = false
 			continue
 		}
 		if r.UpdatedAt.After(lastRelease) {
 			lastRelease = r.UpdatedAt
 		}
 	}
-	if allReleased {
+	if allEnded {
 		compensation.Status = orderv1.SagaStepStatus_SAGA_STEP_STATUS_COMPENSATED
 		compensation.Detail = "Đã hoàn trả toàn bộ tồn kho (ReleaseStock)"
+		if writtenOff {
+			compensation.Detail = "Hàng mất hoặc hỏng trên đường, không hoàn tồn kho"
+		}
 		compensation.At = &lastRelease
 		view.IsCompensated = true
 		view.CurrentStep = "Đã Hoàn Tác (Compensated)"
