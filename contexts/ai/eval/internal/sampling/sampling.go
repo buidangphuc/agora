@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/buidangphuc/agora/contexts/ai/eval/internal/code"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/langfuse"
 )
 
@@ -33,9 +34,9 @@ func tagValue(tags []string, prefix string) string {
 }
 
 func CandidateFromTrace(tr langfuse.Trace) Candidate {
-	c := Candidate{TraceID: tr.ID, Feature: tagValue(tr.Tags, "feature:"), Synthetic: slices.Contains(tr.Tags, "synthetic")}
+	c := Candidate{TraceID: tr.ID, Feature: tagValue(tr.Tags, code.TagPrefixFeature), Synthetic: slices.Contains(tr.Tags, code.TagSynthetic)}
 	if c.Synthetic {
-		c.Scenario = tagValue(tr.Tags, "scenario:")
+		c.Scenario = tagValue(tr.Tags, code.TagPrefixScenario)
 	}
 	return c
 }

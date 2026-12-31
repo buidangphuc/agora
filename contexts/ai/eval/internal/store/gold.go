@@ -15,7 +15,7 @@ type HandGold struct {
 func (s *Store) HandGold(ctx context.Context, criterion string) ([]HandGold, error) {
 	rows, err := s.pool.Query(ctx, `
 SELECT trace_id, lower(gold_verdict) FROM eval_trace_snapshots
-WHERE 'synthetic' = ANY(tags) AND lower(gold_verdict) = ANY($2) AND gold_criterion = $1
+WHERE '`+code.TagSynthetic+`' = ANY(tags) AND lower(gold_verdict) = ANY($2) AND gold_criterion = $1
 ORDER BY trace_id`, criterion, []string{string(code.VerdictPass), string(code.VerdictFail)})
 	if err != nil {
 		return nil, err
