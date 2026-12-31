@@ -18,7 +18,7 @@ export default async function LoginPage({
   const params = await searchParams;
   const raw = params.next ?? params.returnUrl;
   const returnUrl = safeReturnUrl(typeof raw === "string" ? raw : "");
-  const principal = await sessions.getPrincipal();
+  const principal = params.expired ? null : await sessions.getPrincipal();
   if (principal) {
     if (await mustChangePassword()) redirect("/change-password");
     if (hasViewScope(principal.scopes)) {

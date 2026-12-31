@@ -71,7 +71,13 @@ function invalidInput({
   }
 }
 
-function changeFailure(err: unknown): ChangePasswordResult {
+async function signInAgain(): Promise<never> {
+  await sessions.clearSession();
+  await setMustChangePassword(false);
+  redirect("/login");
+}
+
+async function changeFailure(err: unknown): Promise<ChangePasswordResult> {
   if (errorReason(err, "identity") === "CURRENT_PASSWORD_WRONG") {
     return fieldFail({ oldPassword: "Mật khẩu hiện tại không đúng" });
   }
@@ -79,7 +85,7 @@ function changeFailure(err: unknown): ChangePasswordResult {
     if (err.code === Code.PermissionDenied) {
       return { ok: false, error: FORBIDDEN };
     }
-    if (err.code === Code.Unauthenticated) redirect("/login");
+    if (err.code === Code.Unauthenticated) await signInAgain();
     if (err.code === Code.InvalidArgument) {
       return fieldFail({
         newPassword: "Mật khẩu mới không đáp ứng yêu cầu bảo mật",
@@ -112,7 +118,7 @@ export async function changePasswordAction(
 
   const names = cookieNames(shippingSession, isSecureRequest(h));
   const refresh = (await cookies()).get(names.refresh)?.value;
-  if (!refresh) redirect("/login");
+  if (!refresh) return signInAgain();
   let next = "";
   let nextRefresh = "";
   try {
@@ -120,9 +126,9 @@ export async function changePasswordAction(
     next = res.token;
     nextRefresh = res.refreshToken;
   } catch {
-    redirect("/login");
+    return signInAgain();
   }
-  if (!next) redirect("/login");
+  if (!next) return signInAgain();
   await sessions.setSession({ token: next, refreshToken: nextRefresh });
   await setMustChangePassword(false);
   redirect(

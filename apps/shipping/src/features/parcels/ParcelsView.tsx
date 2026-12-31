@@ -6,7 +6,6 @@ import { Select } from "@fe-platform/ui/adapters/Select";
 import { Tabs } from "@fe-platform/ui/adapters/Tabs";
 
 import { ParcelBoard } from "./ParcelBoard";
-import { Problem } from "./Problem";
 import { type ParcelFilters, listHref } from "./domain/filters";
 import { STATES } from "./domain/moves";
 import type { ParcelRow, ProvinceOption } from "./domain/rows";
@@ -90,11 +89,7 @@ export function ParcelsView({
         }
       />
       <FilterForm filters={filters} provinces={provinces} />
-      {problem ? (
-        <Problem kind={problem} />
-      ) : (
-        <ParcelBoard rows={rows} canEdit={canEdit} />
-      )}
+      <ParcelBoard rows={rows} canEdit={canEdit} problem={problem} />
       {nextPageToken ? (
         <Link href={listHref(filters, { pageToken: nextPageToken })}>
           Trang sau

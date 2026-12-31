@@ -21,7 +21,7 @@ Status: port `:3004`. Stack: React 19, Tailwind 3, Connect-ES, the `@fe-platform
 
 **Moves**: the app never computes what is allowed; it draws `allowed_moves`. Every move opens a dialog; a final state says that it cannot be undone; a failed delivery and a cancel ask for a reason; the note has at most 200 characters. The request (key, target state, expected version, reason, note) is fixed when it is first sent, and "Thử lại" sends it unchanged. Editing the reason or the note, or opening the dialog again, makes a new key. A refusal of the server is shown in words of `@fe-platform/contract/views/parcels`. When `MoveParcels` fails as a whole, the screen says that some parcels may have moved.
 
-**Session** (`@fe-platform/session`, preset `shipping`): cookies `shipping_session` and `shipping_refresh`, `sameSite=strict`, 30 minutes and 8 hours, `__Host-` prefix when the request is secure, and the flag `<access cookie>.mcp` for a forced password change. No hand-off from or to another app.
+**Session** (`@fe-platform/session`, preset `shipping`): cookies `shipping_session` and `shipping_refresh`, `sameSite=strict`, 30 minutes and 8 hours, `__Host-` prefix when the request is secure, and the flag `<access cookie>.mcp` for a forced password change. No hand-off from or to another app. When the server refuses a session that the cookie still shows as usable, the app sends the browser to `/login?expired=1`, which shows the form; a password change that cannot keep the session clears the cookies first.
 
 **Privacy**: every page sends `X-Robots-Tag: noindex, nofollow` and declares `referrer: no-referrer`. The access log writes `/parcels/[code]` and never the query. The return path of the sign-in drops `search`, which can hold an order id.
 
@@ -59,5 +59,5 @@ Checks: `npm run check`, which the CI runs; `npm run build` runs with the image 
 
 ## 5. Known gaps
 
-- No e2e scenario runs yet: the app needs its compose service, gateway origin and seed account first.
+- The e2e scenario `admin/shipping_app.feature` exists and has not run yet.
 - The parcel page has no receiver, sender and items; `order` has no call for them yet.

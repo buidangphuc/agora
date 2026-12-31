@@ -43,23 +43,31 @@ export function ParcelDetailView({
   canEdit: boolean;
   problem?: string;
 }) {
-  if (problem || !parcel) return <Problem kind={problem ?? "unavailable"} />;
+  const shown = problem ? undefined : parcel;
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold text-text-primary">
-        Kiện {parcel.code}
-      </h1>
-      {canEdit ? <DetailMoves parcel={parcel} /> : null}
-      <Descriptions items={items(parcel)} />
-      <Timeline
-        emptyText="Chưa có lịch sử"
-        items={events.map((event) => ({
-          key: String(event.version),
-          title: stateText(event.state),
-          time: event.at,
-          description: detail(event),
-        }))}
-      />
+      {shown ? (
+        <h1 className="text-2xl font-bold text-text-primary">
+          Kiện {shown.code}
+        </h1>
+      ) : (
+        <Problem kind={problem ?? "unavailable"} />
+      )}
+      {canEdit ? <DetailMoves parcel={shown} /> : null}
+      {shown ? (
+        <>
+          <Descriptions items={items(shown)} />
+          <Timeline
+            emptyText="Chưa có lịch sử"
+            items={events.map((event) => ({
+              key: String(event.version),
+              title: stateText(event.state),
+              time: event.at,
+              description: detail(event),
+            }))}
+          />
+        </>
+      ) : null}
     </div>
   );
 }

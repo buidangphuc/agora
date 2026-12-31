@@ -101,6 +101,45 @@ features:
         - "packages/web/session/src/handoff.test.ts::shipping preset cannot hand off"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: shipping-app.a-revoked-session-can-sign-in-again
+    title: "A revoked session can sign in again"
+    persona: admin
+    priority: P2
+    summary: "Change shipping-app."
+    entry_route: "/login"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the server refuses a session whose cookie is still usable"
+      - "Then the sign-in form is shown and the browser is not sent back to the page"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/app/login/revoked.test.ts::shows the sign-in form instead of going back to the page"
+        - "apps/shipping/src/app/login/revoked.test.ts::shows the sign-in form although a password change is pending"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: shipping-app.a-password-change-that-loses-the-session
+    title: "A password change that loses the session"
+    persona: admin
+    priority: P2
+    summary: "Change shipping-app."
+    entry_route: "/change-password"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the session cannot be kept during a forced password change"
+      - "Then the cookies are cleared and the sign-in form is shown"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/features/auth/actions.test.ts::shows the form when %s"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: shipping-app.overview-counts-per-state
     title: "Overview counts per state"
     persona: admin
@@ -189,12 +228,13 @@ features:
       login: admin
     acceptance:
       - "When the service refuses or does not answer a read"
-      - "Then the screen says so and shows no data"
+      - "Then the screen says so and shows no data, and an open move dialog stays"
     tags: [shipping]
     status: not-testable
     tests:
       unit:
         - "apps/shipping/src/features/parcels/screens.test.tsx::shows the %s state"
+        - "apps/shipping/src/features/parcels/screens.test.tsx::stays on %s when the read fails"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: shipping-app.only-moves-that-every-selected-parcel-has
@@ -324,13 +364,14 @@ features:
       login: admin
     acceptance:
       - "When the whole bulk call fails"
-      - "Then the screen says that some parcels may have moved, or only to try again when the service is down"
+      - "Then the screen says that some parcels may have moved, also when the call ran out of time, or only to try again when the service is down"
     tags: [shipping]
     status: not-testable
     tests:
       unit:
         - "apps/shipping/src/features/parcels/actions.test.ts::says that some may have moved when the whole call fails"
         - "apps/shipping/src/features/parcels/actions.test.ts::says that the service is down without claiming more"
+        - "apps/shipping/src/features/parcels/actions.test.ts::says that some may have moved when the call runs out of time"
         - "apps/shipping/src/features/parcels/MoveDialog.test.tsx::says that some parcels may have moved"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 

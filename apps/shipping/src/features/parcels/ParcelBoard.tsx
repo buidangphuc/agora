@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { MoveDialog } from "./MoveDialog";
 import { ParcelTable } from "./ParcelTable";
+import { Problem } from "./Problem";
 import { MAX_MOVES, commonMoves, commonState } from "./domain/moves";
 import type { ParcelRow } from "./domain/rows";
 import { moveText } from "./domain/words";
@@ -13,9 +14,11 @@ import { moveText } from "./domain/words";
 export function ParcelBoard({
   rows,
   canEdit,
+  problem,
 }: {
   rows: ParcelRow[];
   canEdit: boolean;
+  problem?: string;
 }) {
   const [codes, setCodes] = useState<string[]>([]);
   const [dialog, setDialog] = useState<{
@@ -57,32 +60,36 @@ export function ParcelBoard({
           ))}
         </div>
       ) : null}
-      <ParcelTable
-        caption="Danh sách kiện"
-        rows={rows}
-        leading={
-          canEdit
-            ? [
-                {
-                  key: "select",
-                  title: "Chọn",
-                  render: (row) => (
-                    <Checkbox
-                      label={`Chọn ${row.code}`}
-                      labelHidden
-                      checked={codes.includes(row.code)}
-                      disabled={
-                        !codes.includes(row.code) &&
-                        selected.length >= MAX_MOVES
-                      }
-                      onCheckedChange={(checked) => toggle(row.code, checked)}
-                    />
-                  ),
-                },
-              ]
-            : []
-        }
-      />
+      {problem ? (
+        <Problem kind={problem} />
+      ) : (
+        <ParcelTable
+          caption="Danh sách kiện"
+          rows={rows}
+          leading={
+            canEdit
+              ? [
+                  {
+                    key: "select",
+                    title: "Chọn",
+                    render: (row) => (
+                      <Checkbox
+                        label={`Chọn ${row.code}`}
+                        labelHidden
+                        checked={codes.includes(row.code)}
+                        disabled={
+                          !codes.includes(row.code) &&
+                          selected.length >= MAX_MOVES
+                        }
+                        onCheckedChange={(checked) => toggle(row.code, checked)}
+                      />
+                    ),
+                  },
+                ]
+              : []
+          }
+        />
+      )}
       {dialog ? (
         <MoveDialog
           bulk

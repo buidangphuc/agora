@@ -29,6 +29,16 @@ The shipping app SHALL sign staff in with cookies of its own, SHALL require `shi
 - **THEN** it is refused
 - **VERIFIED BY**: `packages/web/session/src/handoff.test.ts` `shipping preset cannot hand off`
 
+#### Scenario: Shipping app: A revoked session can sign in again
+- **WHEN** the server refuses a session whose cookie is still usable
+- **THEN** the sign-in form is shown and the browser is not sent back to the page
+- **VERIFIED BY**: `apps/shipping/src/app/login/revoked.test.ts` `shows the sign-in form instead of going back to the page`, `apps/shipping/src/app/login/revoked.test.ts` `shows the sign-in form although a password change is pending`
+
+#### Scenario: Shipping app: A password change that loses the session
+- **WHEN** the session cannot be kept during a forced password change
+- **THEN** the cookies are cleared and the sign-in form is shown
+- **VERIFIED BY**: `apps/shipping/src/features/auth/actions.test.ts` `shows the form when %s`
+
 ### Requirement: The four screens
 
 The app SHALL show the overview, the parcel list, one parcel and the incidents, each with its empty, refused and unavailable state.
@@ -55,8 +65,8 @@ The app SHALL show the overview, the parcel list, one parcel and the incidents, 
 
 #### Scenario: Shipping app: A service that does not answer
 - **WHEN** the service refuses or does not answer a read
-- **THEN** the screen says so and shows no data
-- **VERIFIED BY**: `apps/shipping/src/features/parcels/screens.test.tsx` `shows the %s state`
+- **THEN** the screen says so and shows no data, and an open move dialog stays
+- **VERIFIED BY**: `apps/shipping/src/features/parcels/screens.test.tsx` `shows the %s state`, `apps/shipping/src/features/parcels/screens.test.tsx` `stays on %s when the read fails`
 
 ### Requirement: Moves ask and never guess
 
@@ -94,8 +104,8 @@ The app SHALL offer only `allowed_moves`, SHALL ask before every move, SHALL sen
 
 #### Scenario: Shipping app: A failed bulk move
 - **WHEN** the whole bulk call fails
-- **THEN** the screen says that some parcels may have moved, or only to try again when the service is down
-- **VERIFIED BY**: `apps/shipping/src/features/parcels/actions.test.ts` `says that some may have moved when the whole call fails`, `apps/shipping/src/features/parcels/actions.test.ts` `says that the service is down without claiming more`, `apps/shipping/src/features/parcels/MoveDialog.test.tsx` `says that some parcels may have moved`
+- **THEN** the screen says that some parcels may have moved, also when the call ran out of time, or only to try again when the service is down
+- **VERIFIED BY**: `apps/shipping/src/features/parcels/actions.test.ts` `says that some may have moved when the whole call fails`, `apps/shipping/src/features/parcels/actions.test.ts` `says that the service is down without claiming more`, `apps/shipping/src/features/parcels/actions.test.ts` `says that some may have moved when the call runs out of time`, `apps/shipping/src/features/parcels/MoveDialog.test.tsx` `says that some parcels may have moved`
 
 #### Scenario: Shipping app: Without shipment edit
 - **WHEN** a member of staff has only shipment.view

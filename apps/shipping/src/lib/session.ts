@@ -1,5 +1,6 @@
 import "server-only";
 
+import { toApiError } from "@fe-platform/contract";
 import {
   type Attempt,
   cookieNames,
@@ -52,12 +53,34 @@ export async function enter(next: string): Promise<void> {
   if (await mustChangePassword()) redirect("/change-password");
 }
 
+export async function attempt<T>(
+  next: string,
+  fn: (clients: ReturnType<typeof makeClients>) => Promise<T>,
+): Promise<Attempt<T>> {
+  let revoked = false;
+  try {
+    return await sessions.attempt(next, async (clients) => {
+      try {
+        return await fn(clients);
+      } catch (err) {
+        revoked = toApiError(err).kind === "unauthenticated";
+        throw err;
+      }
+    });
+  } catch (err) {
+    if (revoked) {
+      redirect(`/login?${new URLSearchParams({ next, expired: "1" })}`);
+    }
+    throw err;
+  }
+}
+
 export async function load<T>(
   next: string,
   fn: (clients: ReturnType<typeof makeClients>) => Promise<T>,
 ): Promise<Attempt<T>> {
   await enter(next);
-  return sessions.attempt(next, fn);
+  return attempt(next, fn);
 }
 
 export async function canEdit(): Promise<boolean> {

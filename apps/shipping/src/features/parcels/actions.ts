@@ -1,8 +1,9 @@
 "use server";
 
+import { Code, ConnectError } from "@connectrpc/connect";
 import { revalidatePath } from "next/cache";
 
-import { canEdit, enter, sessions } from "@/lib/session";
+import { attempt, canEdit, enter } from "@/lib/session";
 
 import {
   MAX_MOVES,
@@ -49,7 +50,7 @@ const request = (move: MoveInput) => ({
 async function send(
   moves: MoveInput[],
   failure: MoveProblem,
-  call: Parameters<typeof sessions.attempt<WireResult[]>>[1],
+  call: Parameters<typeof attempt<WireResult[]>>[1],
 ): Promise<MoveOutcome> {
   await enter("/parcels");
   if (!(await canEdit())) return { ok: false, problem: "forbidden" };
@@ -61,13 +62,22 @@ async function send(
   ) {
     return { ok: false, problem: "invalid" };
   }
-  const answer = await sessions.attempt("/parcels", call);
+  let timedOut = false;
+  const answer = await attempt("/parcels", async (clients) => {
+    try {
+      return await call(clients);
+    } catch (err) {
+      timedOut =
+        err instanceof ConnectError && err.code === Code.DeadlineExceeded;
+      throw err;
+    }
+  });
   revalidatePath("/", "layout");
   if (answer.ok) return { ok: true, results: answer.value.map(resultRow) };
   const problem =
     answer.code === "forbidden" ||
     answer.code === "invalid" ||
-    answer.code === "unavailable"
+    (answer.code === "unavailable" && !timedOut)
       ? answer.code
       : failure;
   return { ok: false, problem };
