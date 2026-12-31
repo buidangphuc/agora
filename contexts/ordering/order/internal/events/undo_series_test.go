@@ -252,10 +252,10 @@ func decidedSeries(t *testing.T, n int) []series {
 			r.order.PaidAt = &r.paidAt
 		}
 		r.order.FillPaid()
-		switch {
-		case kind == kindVoucherAll || kind == kindUnpaidCancel:
+		switch kind {
+		case kindVoucherAll, kindUnpaidCancel:
 			r.cancel()
-		case kind == kindClaimCut:
+		case kindClaimCut:
 			r.cutClaim()
 		default:
 			r.steps()
