@@ -9,6 +9,7 @@ from pytest_bdd import given, parsers, then, when
 from tests.e2e.step_definitions.oic_order_steps import *  # noqa: F401,F403
 from tests.e2e.step_definitions.oic_order_steps import given_voucher_order
 from tests.e2e.support import oic_order_support as s
+from tests.e2e.support import parcel_support
 
 _SETTLE_S = 25.0
 
@@ -32,6 +33,11 @@ def _try_voucher(oic, buyer: str, qty: int, listing: str):
     s.ensure_address(oic, b)
     s.add_to_cart(oic, b, listing, qty)
     return s.checkout(oic, b, voucher=oic.data["voucher"])
+
+
+@when("the parcel of the order is delivered")
+def deliver_the_parcel(oic):
+    parcel_support.deliver((oic.orders["order"], oic.actors["b1"].token))
 
 
 @when(parsers.parse('"{buyer}" confirms receipt of the order'))

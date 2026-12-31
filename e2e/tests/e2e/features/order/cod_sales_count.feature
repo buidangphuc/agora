@@ -9,6 +9,6 @@ Feature: A completed COD order raises the listing's sold count in search
   Scenario: A COD order completed by the buyer is counted
     Given a seller with a listing "L" indexed in search
     And a buyer "b1"
-    And "b1" has a shipped COD order "O" of 2 of "L"
+    And "b1" has a delivered COD order "O" of 2 of "L"
     When "b1" completes the order "O" by confirming receipt
     Then the search sold count of "L" rises by 2

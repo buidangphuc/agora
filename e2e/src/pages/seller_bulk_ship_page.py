@@ -9,7 +9,6 @@ from src.core.base_page import BasePage
 BULK_SHIP = "Gửi hàng loạt"
 BULK_PRINT = "In phiếu hàng loạt"
 RESULTS = "Kết quả gửi hàng loạt"
-CANCELLED_REASON = "Trạng thái đơn không cho phép gửi (có thể đã huỷ hoặc đã gửi)"
 
 
 class SellerBulkShipPage(BasePage):
@@ -39,10 +38,6 @@ class SellerBulkShipPage(BasePage):
     @property
     def modal(self) -> Locator:
         return self.page.get_by_role("dialog")
-
-    @property
-    def tracking_inputs(self) -> Locator:
-        return self.modal.get_by_role("textbox")
 
     @property
     def confirm_button(self) -> Locator:

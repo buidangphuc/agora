@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from playwright.sync_api import Locator
 
 from src.constants import routes
@@ -27,7 +29,7 @@ class SellerOrderDetailPage(BasePage):
 
     @property
     def ship_button(self) -> Locator:
-        return self.page.get_by_role("button", name="Bàn giao vận chuyển", exact=True)
+        return self.page.get_by_role("button", name="Giao cho Chuồn Chuồn", exact=True)
 
     @property
     def print_button(self) -> Locator:
@@ -43,7 +45,7 @@ class SellerOrderDetailPage(BasePage):
 
     @property
     def shipped_toast(self) -> Locator:
-        return self.page.get_by_text("Đã bàn giao vận chuyển", exact=True)
+        return self.page.get_by_role("status").filter(has_text=re.compile(r"CC[0-9]{10}"))
 
     @property
     def not_found(self) -> Locator:

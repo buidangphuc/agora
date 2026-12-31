@@ -12,10 +12,9 @@ Feature: Order lifecycle events reach the right user's notification feed
     When "b1" pays the order
     Then "sa" has exactly one "Đơn hàng mới" notification linking to "/seller/orders/{order_id}"
 
-  Scenario: Order work: A shipment without a tracking code reaches the buyer feed once
+  Scenario: Order work: A shipped order reaches the buyer feed once with its parcel code
     Given a seller "sa" who owns a listing "L" with stock 10
     And a buyer "b1"
     When "b1" places a COD order for 1 of "L"
-    When "sa" ships the order without a tracking code
-    Then "b1" has exactly one "Đơn hàng đã được giao cho đơn vị vận chuyển" notification linking to "/account/orders/{order_id}"
-    And that notification does not mention a tracking code
+    When "sa" ships the order
+    Then "b1" has exactly one shipped notice with the parcel code of the order
