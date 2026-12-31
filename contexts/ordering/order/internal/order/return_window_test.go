@@ -8,6 +8,7 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
+	"github.com/buidangphuc/agora/contexts/ordering/order/internal/events"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/order"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
@@ -32,8 +33,8 @@ func newReturnRig(t *testing.T) *returnRig {
 		store.WithCompletedOutbox(BuildCompletedOutboxRow),
 		store.WithReturnWindow(15*24*time.Hour))
 	r.returns = r.outbox.returns(
-		store.WithReturnOutbox(BuildReturnRefundedOutboxRow),
-		store.WithReturnRequestedOutbox(BuildReturnRequestedOutboxRow))
+		store.WithReturnUndoOutbox(events.BuildUndoDecidedOutboxRow),
+		store.WithReturnChangedOutbox(events.BuildReturnChangedOutboxRow))
 	r.svc = newSvc(t, r.orders, nil, r.returns, nil, nil, nil, nil,
 		order.WithClock(func() time.Time { return r.now }))
 	return r
@@ -70,22 +71,24 @@ func (r *returnRig) order(t *testing.T, to store.OrderStatus) store.Order {
 	return o
 }
 
-func (r *returnRig) requested(t *testing.T) []*orderv1.ReturnRequested {
+func (r *returnRig) requested(t *testing.T) []*orderv1.ReturnChanged {
 	t.Helper()
-	var out []*orderv1.ReturnRequested
+	var out []*orderv1.ReturnChanged
 	for _, row := range r.outbox.EnqueuedRows(t.Context()) {
-		if row.EventType != ReturnRequestedEventType {
+		if row.EventType != events.ReturnChangedEventType {
 			continue
 		}
 		var env eventsv1.EventEnvelope
 		if err := proto.Unmarshal(row.Payload, &env); err != nil {
 			t.Fatal(err)
 		}
-		var ev orderv1.ReturnRequested
+		var ev orderv1.ReturnChanged
 		if err := proto.Unmarshal(env.GetPayload(), &ev); err != nil {
 			t.Fatal(err)
 		}
-		out = append(out, &ev)
+		if ev.GetPreviousStatus() == orderv1.ReturnStatus_RETURN_STATUS_UNSPECIFIED {
+			out = append(out, &ev)
+		}
 	}
 	return out
 }
@@ -112,16 +115,17 @@ func TestCreateReturnOnShippedOrderAcceptedAndAnnounced(t *testing.T) {
 	}
 	got := r.requested(t)
 	if len(got) != 1 {
-		t.Fatalf("want exactly one ReturnRequested, got %d", len(got))
+		t.Fatalf("want exactly one ReturnChanged of a new request, got %d", len(got))
 	}
 	ev := got[0]
 	if ev.GetReturnId() != ret.ID || ev.GetOrderId() != o.ID || ev.GetBuyerId() != "buyer_1" ||
-		ev.GetSellerId() != "seller_1" || ev.GetRefundAmount() != 200000 || ev.GetCurrency() != "VND" || ev.GetRequestedAt() == nil {
-		t.Fatalf("unexpected ReturnRequested: %v", ev)
+		ev.GetSellerId() != "seller_1" || ev.GetRefundAmount() != 200000 || ev.GetStatus() != orderv1.ReturnStatus_RETURN_STATUS_PENDING || ev.GetChangedAt() == nil {
+		t.Fatalf("unexpected ReturnChanged: %v", ev)
 	}
 	for _, row := range r.outbox.EnqueuedRows(t.Context()) {
-		if row.EventType == ReturnRequestedEventType && (row.EventID != ReturnRequestedEventID(ret.ID) || row.AggregateID != o.ID) {
-			t.Fatalf("row keyed %q id %q, want order id and return-requested id", row.AggregateID, row.EventID)
+		if row.EventType == events.ReturnChangedEventType &&
+			(row.EventID != events.ReturnChangedEventID(ret.ID, orderv1.ReturnStatus_RETURN_STATUS_PENDING) || row.AggregateID != o.ID) {
+			t.Fatalf("row keyed %q id %q, want order id and return-changed id", row.AggregateID, row.EventID)
 		}
 	}
 }

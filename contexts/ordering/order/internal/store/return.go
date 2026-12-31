@@ -103,27 +103,6 @@ type ReturnRepository interface {
 	CodReturnRepository
 }
 
-// ReturnRefund is a return whose refund was just decided, with the sale it
-// refunds. Return is the row the compare-and-set returned (its RefundAmount is the
-// stored amount and its UpdatedAt the transition time). GoodsAmount is what the buyer
-// paid in money and xu without shipping; CumulativeRefunded is what is undone of the order, this
-// return included.
-type ReturnRefund struct {
-	Return             OrderReturn
-	Currency           string
-	PaidAt             time.Time
-	Items              []OrderItem
-	GoodsAmount        int64
-	CumulativeRefunded int64
-	OrderTotal         int64
-	OrderXu            int64
-}
-
-// RefundOutboxBuilder turns a won refund into the outbox row to persist alongside
-// that transition (ADR-0013). Injected by internal/events so the repository stays
-// free of an events dependency.
-type RefundOutboxBuilder func(refund ReturnRefund) (outbox.Row, error)
-
 // ReturnOutboxBuilder turns a created return into the outbox row to persist with it;
 // currency is the order's currency.
 type ReturnOutboxBuilder func(ret OrderReturn, currency string) (outbox.Row, error)
@@ -149,10 +128,6 @@ type ReturnRepoOption func(*returnRepoConfig)
 
 type returnRepoConfig struct {
 	closedOutbox       ReturnsClosedOutboxBuilder
-	refundedOutbox     RefundOutboxBuilder
-	requestedOutbox    ReturnOutboxBuilder
-	settledOutbox      ReturnOutboxBuilder
-	reversedOutbox     ReturnOutboxBuilder
 	listingSalesOutbox ListingSalesOutboxBuilder
 	undoOutbox         UndoOutboxBuilder
 	changedOutbox      ReturnChangedOutboxBuilder
@@ -169,24 +144,6 @@ func WithReturnAutoApproveAfter(d time.Duration) ReturnRepoOption {
 
 func WithReturnAutoRefundAfter(d time.Duration) ReturnRepoOption {
 	return func(c *returnRepoConfig) { c.autoRefundAfter = d }
-}
-
-// WithReturnOutbox makes every decided refund of an order paid online write an
-// outbox row built by b in the SAME transaction as the status update. A lost
-// compare-and-set or any other transition writes nothing; if building or
-// enqueueing the row fails, the transition is rolled back too.
-func WithReturnOutbox(b RefundOutboxBuilder) ReturnRepoOption {
-	return func(c *returnRepoConfig) { c.refundedOutbox = b }
-}
-
-// WithReturnRequestedOutbox makes every created return write the row built by b in
-// the same transaction as the insert.
-func WithReturnRequestedOutbox(b ReturnOutboxBuilder) ReturnRepoOption {
-	return func(c *returnRepoConfig) { c.requestedOutbox = b }
-}
-
-func WithReturnSettledOutbox(b ReturnOutboxBuilder) ReturnRepoOption {
-	return func(c *returnRepoConfig) { c.settledOutbox = b }
 }
 
 func WithCodFlagRule(rule CodFlagRule) ReturnRepoOption {
@@ -336,15 +293,6 @@ func (r *PostgresReturnRepository) CreateReturnCapped(ctx context.Context, ret O
 	ret.GoodsAmount, ret.ShippingAmount = SplitClaim(amount, goodsLeft-reservedGoods)
 	if _, err := tx.Exec(ctx, insertReturnSQL, insertReturnArgs(ret)...); err != nil {
 		return OrderReturn{}, fmt.Errorf("insert return request: %w", err)
-	}
-	if r.requestedOutbox != nil {
-		row, err := r.requestedOutbox(ret, currency)
-		if err != nil {
-			return OrderReturn{}, fmt.Errorf("build return requested outbox row: %w", err)
-		}
-		if err := r.outbox.EnqueueTx(ctx, tx, row); err != nil {
-			return OrderReturn{}, err
-		}
 	}
 	if err := r.enqueueChanged(ctx, tx, ret, ReturnStatusUnspecified, orderv1.UndoActor_UNDO_ACTOR_BUYER); err != nil {
 		return OrderReturn{}, err
@@ -616,18 +564,6 @@ func (r *PostgresReturnRepository) decideRefund(ctx context.Context, tx pgx.Tx, 
 		return OrderReturn{}, err
 	}
 	ret.Undo = &d.Undo
-	if err := r.enqueueRefunded(ctx, tx, o, ret); err != nil {
-		return OrderReturn{}, err
-	}
-	if r.reversedOutbox != nil && d.Undo.Channel == orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH && d.Undo.Xu+d.Undo.Voucher > 0 {
-		row, err := r.reversedOutbox(ret, o.Currency)
-		if err != nil {
-			return OrderReturn{}, fmt.Errorf("build platform share reversed outbox row: %w", err)
-		}
-		if err := r.outbox.EnqueueTx(ctx, tx, row); err != nil {
-			return OrderReturn{}, err
-		}
-	}
 	if r.listingSalesOutbox != nil && d.Undo.AllGoodsUndone {
 		if err := r.reverseSales(ctx, tx, o); err != nil {
 			return OrderReturn{}, err
@@ -658,24 +594,4 @@ func (r *PostgresReturnRepository) reverseSales(ctx context.Context, tx pgx.Tx, 
 		}
 	}
 	return reverseOrderSales(ctx, tx, r.outbox, r.listingSalesOutbox, o.ID)
-}
-
-func (r *PostgresReturnRepository) enqueueRefunded(ctx context.Context, tx pgx.Tx, o Order, ret OrderReturn) error {
-	if r.refundedOutbox == nil || o.PaidAt == nil {
-		return nil
-	}
-	row, err := r.refundedOutbox(ReturnRefund{
-		Return:             ret,
-		Currency:           o.Currency,
-		PaidAt:             *o.PaidAt,
-		Items:              o.Items,
-		GoodsAmount:        o.GoodsAmount(),
-		CumulativeRefunded: o.UndoneGoods + o.UndoneShipping + ret.Undo.Value,
-		OrderTotal:         o.TotalAmount,
-		OrderXu:            o.XuAmount,
-	})
-	if err != nil {
-		return fmt.Errorf("build return refunded outbox row: %w", err)
-	}
-	return r.outbox.EnqueueTx(ctx, tx, row)
 }

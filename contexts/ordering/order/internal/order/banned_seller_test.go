@@ -12,6 +12,7 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
+	"github.com/buidangphuc/agora/contexts/ordering/order/internal/events"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/order"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/upstream/upstreamtest"
@@ -48,7 +49,7 @@ func newBanRig(t *testing.T) *banRig {
 			store.WithCancelledOutbox(BuildCancelledOutboxRow),
 			store.WithAutoCompleteAfter(rcAutoComplete)),
 		returns: pg.returns(
-			store.WithReturnOutbox(BuildReturnRefundedOutboxRow),
+			store.WithReturnUndoOutbox(events.BuildUndoDecidedOutboxRow),
 			store.WithReturnAutoApproveAfter(rcAutoApprove),
 			store.WithReturnAutoRefundAfter(3*24*time.Hour)),
 	}
@@ -474,7 +475,7 @@ func TestABanDoesNotDisturbReturnsOfShippedOrders(t *testing.T) {
 	refunds := map[string]int{}
 	for _, row := range r.pg.EnqueuedRows(t.Context()) {
 		for _, id := range []string{approved, unanswered, cashReturn} {
-			if row.EventID == ReturnRefundedEventID(id) {
+			if row.EventID == events.UndoDecidedEventID("return:"+id) {
 				refunds[id]++
 			}
 		}

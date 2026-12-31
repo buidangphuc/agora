@@ -65,10 +65,10 @@ func (r *rig) refund(returnID string) error {
 	return err
 }
 
-func (r *rig) refundFact(returnID string) *orderv1.ReturnRefunded {
+func (r *rig) refundFact(returnID string) *orderv1.UndoDecided {
 	r.t.Helper()
-	var ev orderv1.ReturnRefunded
-	r.factOf(events.ReturnRefundedEventID(returnID), &ev)
+	var ev orderv1.UndoDecided
+	r.factOf(events.UndoDecidedEventID("return:"+returnID), &ev)
 	return &ev
 }
 
@@ -126,11 +126,11 @@ func TestRefundedReturnsCarryTheRunningRefund(t *testing.T) {
 		amount, upTo int64
 	}{{first, 200000, 200000}, {second, 300000, 500000}} {
 		ev := r.refundFact(tc.id)
-		assert.Equal(t, tc.amount, ev.GetRefundAmount())
-		assert.Equal(t, tc.upTo, ev.GetCumulativeRefundedAmount())
-		assert.Equal(t, int64(500000), ev.GetGoodsAmount())
-		assert.True(t, paidAt.Equal(ev.GetPaidAt().AsTime()), "paid_at %v", ev.GetPaidAt().AsTime())
-		assertSaleLines(t, ev.GetItems())
+		assert.Equal(t, tc.amount, ev.GetValue())
+		assert.Equal(t, tc.upTo, ev.GetBeforeValue()+ev.GetValue())
+		assert.Equal(t, int64(500000), ev.GetGoodsPaid())
+		assert.True(t, paidAt.Equal(ev.GetSalePaidAt().AsTime()), "paid_at %v", ev.GetSalePaidAt().AsTime())
+		assertSaleLines(t, ev.GetOrderItems())
 	}
 }
 
@@ -152,7 +152,8 @@ func TestConcurrentRefundsCarryDifferentSums(t *testing.T) {
 		for _, err := range errs {
 			require.NoError(t, err)
 		}
-		sums := []int64{r.refundFact(ids[0]).GetCumulativeRefundedAmount(), r.refundFact(ids[1]).GetCumulativeRefundedAmount()}
+		first, second := r.refundFact(ids[0]), r.refundFact(ids[1])
+		sums := []int64{first.GetBeforeValue() + first.GetValue(), second.GetBeforeValue() + second.GetValue()}
 		assert.Contains(t, [][]int64{{200000, 500000}, {500000, 300000}}, sums, "round %d", round)
 	}
 }

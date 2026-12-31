@@ -15,6 +15,7 @@ import (
 	"google.golang.org/protobuf/proto"
 	"pgregory.net/rapid"
 
+	"github.com/buidangphuc/agora/contexts/ordering/order/internal/events"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
@@ -163,22 +164,24 @@ func storedReturns(ctx context.Context, t *rapid.T, returns *store.PostgresRetur
 	return got
 }
 
-func refundFacts(ctx context.Context, t *rapid.T, pool *pgxpool.Pool, orderID string) []*orderv1.ReturnRefunded {
+func refundFacts(ctx context.Context, t *rapid.T, pool *pgxpool.Pool, orderID string) []*orderv1.UndoDecided {
 	rows, err := pool.Query(ctx, `SELECT payload FROM order_outbox_events WHERE aggregate_id = $1 AND event_type = $2`,
-		orderID, "platform.order.v1.ReturnRefunded")
+		orderID, events.UndoDecidedEventType)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer rows.Close()
-	var out []*orderv1.ReturnRefunded
+	var out []*orderv1.UndoDecided
 	for rows.Next() {
 		var raw []byte
 		var env eventsv1.EventEnvelope
-		var fact orderv1.ReturnRefunded
+		var fact orderv1.UndoDecided
 		if err := errors.Join(rows.Scan(&raw), proto.Unmarshal(raw, &env), proto.Unmarshal(env.GetPayload(), &fact)); err != nil {
 			t.Fatal(err)
 		}
-		out = append(out, &fact)
+		if fact.GetKind() == orderv1.UndoKind_UNDO_KIND_RETURN && fact.GetChannel() == orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER {
+			out = append(out, &fact)
+		}
 	}
 	if err := rows.Err(); err != nil {
 		t.Fatal(err)
@@ -203,10 +206,10 @@ func requireReturnsMatch(ctx context.Context, t *rapid.T, pool *pgxpool.Pool, re
 	facts := refundFacts(ctx, t, pool, orderID)
 	refunded := map[string]int64{}
 	for _, f := range facts {
-		refunded[f.GetReturnId()] = f.GetRefundAmount()
+		refunded[f.GetReturnId()] = f.GetValue()
 	}
 	if len(facts) != len(want) || !maps.Equal(refunded, want) {
-		t.Fatalf("%d ReturnRefunded facts %v, want one per refunded return %v", len(facts), refunded, want)
+		t.Fatalf("%d provider undo facts %v, want one per refunded return %v", len(facts), refunded, want)
 	}
 }
 
@@ -215,7 +218,7 @@ func TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach(t *testing.T) {
 	ctx := context.Background()
 	orders := store.NewPostgresOrderRepository(pool, newOutbox(t, pool))
 	returns := store.NewPostgresReturnRepository(pool, newOutbox(t, pool),
-		store.WithReturnOutbox(BuildReturnRefundedOutboxRow),
+		store.WithReturnUndoOutbox(events.BuildUndoDecidedOutboxRow),
 		store.WithReturnAutoApproveAfter(time.Hour), store.WithReturnAutoRefundAfter(time.Hour))
 	fixture := returnFixture{orders: orders, returns: returns}
 

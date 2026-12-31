@@ -15,7 +15,7 @@ func newCashRig(t *testing.T) (*endingRig, store.OrderReturn) {
 	t.Helper()
 	r := newEndingRig(t)
 	r.returns = store.NewPostgresReturnRepository(r.pool, newOutbox(t, r.pool),
-		store.WithReturnSettledOutbox(events.BuildReturnSettledOutsideOutboxRow))
+		store.WithUndoProgressedOutbox(events.BuildUndoProgressedOutboxRow))
 	o, err := r.orders.CreateOrder(t.Context(), store.Order{
 		BuyerID: uid("b"), SellerID: uid("s"), TotalAmount: 400000, XuAmount: 100000, Currency: "VND",
 		Items: []store.OrderItem{{ListingID: "l", Quantity: 1, UnitPrice: 500000}},
@@ -39,18 +39,18 @@ func (r *endingRig) wantCash(id string, want orderv1.UndoMoneyState) {
 	}
 }
 
-func (r *endingRig) settledEvents(returnID string) []*orderv1.ReturnSettledOutside {
+func (r *endingRig) settledEvents(returnID string) []*orderv1.UndoProgressed {
 	r.t.Helper()
-	rows, err := r.pool.Query(r.t.Context(), `SELECT payload FROM order_outbox_events WHERE event_id = $1`, events.ReturnSettledOutsideEventID(returnID))
+	rows, err := r.pool.Query(r.t.Context(), `SELECT payload FROM order_outbox_events WHERE event_id = $1`, events.UndoProgressedEventID("return:"+returnID, orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID))
 	if err != nil {
 		r.t.Fatal(err)
 	}
 	defer rows.Close()
-	var out []*orderv1.ReturnSettledOutside
+	var out []*orderv1.UndoProgressed
 	for rows.Next() {
 		var raw []byte
 		var env eventsv1.EventEnvelope
-		ev := &orderv1.ReturnSettledOutside{}
+		ev := &orderv1.UndoProgressed{}
 		if err := rows.Scan(&raw); err != nil {
 			r.t.Fatal(err)
 		}
@@ -87,8 +87,8 @@ func TestTheSellerReportsAndTheBuyerConfirms(t *testing.T) {
 	}
 	r.wantCash(ret.ID, orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_DONE)
 	sent := r.settledEvents(ret.ID)
-	if len(sent) != 1 || sent[0].GetXuAmount() != ret.Undo.Xu || !sent[0].GetSettledAt().AsTime().Equal(*reported.Undo.CashReportedAt) {
-		t.Fatalf("ReturnSettledOutside = %v, want one with %d xu written at the report", sent, ret.Undo.Xu)
+	if len(sent) != 1 || sent[0].GetXu() != ret.Undo.Xu || !sent[0].GetChangedAt().AsTime().Equal(*reported.Undo.CashReportedAt) {
+		t.Fatalf("UndoProgressed = %v, want one with %d xu written at the report", sent, ret.Undo.Xu)
 	}
 }
 
@@ -113,7 +113,7 @@ func TestASecondClickChangesNothing(t *testing.T) {
 	twice(func() (store.OrderReturn, error) { return r.returns.ConfirmCash(t.Context(), ret.ID) })
 	r.wantCash(ret.ID, orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_DONE)
 	if n := len(r.settledEvents(ret.ID)); n != 1 {
-		t.Fatalf("ReturnSettledOutside rows = %d, want 1", n)
+		t.Fatalf("UndoProgressed rows = %d, want 1", n)
 	}
 }
 

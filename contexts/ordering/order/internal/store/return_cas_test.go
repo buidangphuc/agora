@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/buidangphuc/agora/contexts/ordering/order/internal/events"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
@@ -20,16 +21,13 @@ import (
 // returnRowsFn counts the outbox rows written for one return.
 type returnRowsFn func(t *testing.T, orderID, returnID string) int
 
-// fakeReturnOutbox is a minimal RefundOutboxBuilder: event id = return id, so a
-// test can count rows per return without the events package.
-func fakeReturnOutbox(refund store.ReturnRefund) (outbox.Row, error) {
-	ret, currency := refund.Return, refund.Currency
+func fakeReturnOutbox(d store.DecidedUndo) (outbox.Row, error) {
 	return outbox.Row{
-		EventID:       "rr-" + ret.ID,
+		EventID:       "rr-" + d.Undo.ReturnID,
 		AggregateType: "Order",
-		AggregateID:   ret.OrderID,
-		EventType:     "test.ReturnRefunded",
-		Payload:       []byte(ret.ID + "|" + currency),
+		AggregateID:   d.Order.ID,
+		EventType:     "test.UndoDecided",
+		Payload:       []byte(d.Undo.ReturnID + "|" + d.Order.Currency),
 	}, nil
 }
 
@@ -280,7 +278,7 @@ func TestReturnRepoContract_Postgres(t *testing.T) {
 	pool := pgPool(t)
 	ctx := context.Background()
 	orders := store.NewPostgresOrderRepository(pool, newOutbox(t, pool))
-	returns := store.NewPostgresReturnRepository(pool, newOutbox(t, pool), store.WithReturnOutbox(fakeReturnOutbox))
+	returns := store.NewPostgresReturnRepository(pool, newOutbox(t, pool), store.WithReturnUndoOutbox(fakeReturnOutbox))
 	rows := func(t *testing.T, orderID, returnID string) int {
 		var n int
 		if err := pool.QueryRow(ctx, `SELECT count(*) FROM order_outbox_events WHERE aggregate_id = $1 AND event_id = $2`,
@@ -292,8 +290,8 @@ func TestReturnRepoContract_Postgres(t *testing.T) {
 	runReturnRepoContract(t, returnFixture{orders: orders, returns: returns, rows: rows})
 
 	// Rollback: a failing builder undoes the transition, and nothing is written.
-	failing := store.NewPostgresReturnRepository(pool, newOutbox(t, pool), store.WithReturnOutbox(
-		func(store.ReturnRefund) (outbox.Row, error) {
+	failing := store.NewPostgresReturnRepository(pool, newOutbox(t, pool), store.WithReturnUndoOutbox(
+		func(store.DecidedUndo) (outbox.Row, error) {
 			return outbox.Row{}, errors.New("boom")
 		}))
 	f := returnFixture{orders: orders, returns: failing, rows: rows}
@@ -330,11 +328,11 @@ func TestReturnRepoContract_Postgres(t *testing.T) {
 
 // With the real builder, the stored row carries the stable id, the type, the
 // order key, the stored amount and the order currency.
-func TestReturnRefundedOutbox_Postgres(t *testing.T) {
+func TestReturnUndoOutbox_Postgres(t *testing.T) {
 	pool := pgPool(t)
 	ctx := context.Background()
 	orders := store.NewPostgresOrderRepository(pool, newOutbox(t, pool))
-	returns := store.NewPostgresReturnRepository(pool, newOutbox(t, pool), store.WithReturnOutbox(BuildReturnRefundedOutboxRow))
+	returns := store.NewPostgresReturnRepository(pool, newOutbox(t, pool), store.WithReturnUndoOutbox(events.BuildUndoDecidedOutboxRow))
 	f := returnFixture{orders: orders, returns: returns}
 	o := newReturnOrder(ctx, t, f, 500000)
 	r := newReturn(ctx, t, f, o, 200000)
@@ -350,19 +348,19 @@ func TestReturnRefundedOutbox_Postgres(t *testing.T) {
 		Scan(&eventID, &eventType, &payload); err != nil {
 		t.Fatal(err)
 	}
-	if eventID != ReturnRefundedEventID(r.ID) || eventType != ReturnRefundedEventType {
+	if eventID != events.UndoDecidedEventID("return:"+r.ID) || eventType != events.UndoDecidedEventType {
 		t.Fatalf("row id/type: %s %s", eventID, eventType)
 	}
 	var env eventsv1.EventEnvelope
 	if err := proto.Unmarshal(payload, &env); err != nil {
 		t.Fatal(err)
 	}
-	var ev orderv1.ReturnRefunded
+	var ev orderv1.UndoDecided
 	if err := proto.Unmarshal(env.GetPayload(), &ev); err != nil {
 		t.Fatal(err)
 	}
 	if ev.GetReturnId() != r.ID || ev.GetOrderId() != o.ID || ev.GetBuyerId() != o.BuyerID || ev.GetSellerId() != o.SellerID ||
-		ev.GetRefundAmount() != 200000 || ev.GetCurrency() != "VND" || ev.GetRefundedAt() == nil {
+		ev.GetValue() != 200000 || ev.GetCurrency() != "VND" || ev.GetDecidedAt() == nil {
 		t.Fatalf("fact: %+v", &ev)
 	}
 }

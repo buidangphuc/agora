@@ -143,7 +143,7 @@ func TestRuleReturn_Postgres(t *testing.T) {
 	pool := pgPool(t)
 	ctx := context.Background()
 	orders := store.NewPostgresOrderRepository(pool, newOutbox(t, pool))
-	returns := store.NewPostgresReturnRepository(pool, newOutbox(t, pool), store.WithReturnOutbox(fakeReturnOutbox))
+	returns := store.NewPostgresReturnRepository(pool, newOutbox(t, pool), store.WithReturnUndoOutbox(fakeReturnOutbox))
 	rows := func(t *testing.T, orderID, returnID string) int {
 		var n int
 		if err := pool.QueryRow(ctx, `SELECT count(*) FROM order_outbox_events WHERE aggregate_id = $1 AND event_id = $2`,

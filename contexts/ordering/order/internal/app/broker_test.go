@@ -102,7 +102,7 @@ func (a *auditStub) WriteAuditEvent(ctx context.Context, in *auditv1.WriteAuditE
 	}
 	call.statusAtAudit = ret.Status
 	if err := a.seed.pool.QueryRow(ctx, `SELECT count(*) FROM order_outbox_events WHERE aggregate_id = $1 AND event_type = $2`,
-		ret.OrderID, events.ReturnRefundedEventType).Scan(&call.refundsAtAudit); err != nil {
+		ret.OrderID, events.UndoDecidedEventType).Scan(&call.refundsAtAudit); err != nil {
 		return nil, err
 	}
 	a.mu.Lock()

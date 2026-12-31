@@ -24,12 +24,6 @@ const OrderShippedEventType = "platform.order.v1.OrderShipped"
 // OrderCancelledEventType is the fully-qualified proto type for OrderCancelled.
 const OrderCancelledEventType = "platform.order.v1.OrderCancelled"
 
-// ReturnRefundedEventType is the fully-qualified proto type for ReturnRefunded.
-const ReturnRefundedEventType = "platform.order.v1.ReturnRefunded"
-
-// ReturnRequestedEventType is the fully-qualified proto type for ReturnRequested.
-const ReturnRequestedEventType = "platform.order.v1.ReturnRequested"
-
 // OrderPlacedEventType is the fully-qualified proto type for OrderPlaced.
 const OrderPlacedEventType = "platform.order.v1.OrderPlaced"
 
@@ -384,102 +378,6 @@ func BuildShippedOutboxRow(s store.Shipment) (outbox.Row, error) {
 		AggregateType: "Order",
 		AggregateID:   s.OrderID,
 		EventType:     OrderShippedEventType,
-		Payload:       value,
-	}, nil
-}
-
-// returnRefundedNamespace seeds deterministic ReturnRefunded event ids. A return
-// reaches REFUNDED at most once (a compare-and-set out of APPROVED into a terminal
-// status), so one id per return is stable across rebuilds and redelivery.
-var returnRefundedNamespace = uuid.NewSHA1(uuid.NameSpaceURL, []byte("agora/order/order.events/ReturnRefunded"))
-
-// ReturnRefundedEventID is the stable EventEnvelope.event_id for a return's REFUNDED fact.
-func ReturnRefundedEventID(returnID string) string {
-	return uuid.NewSHA1(returnRefundedNamespace, []byte(returnID)).String()
-}
-
-// BuildReturnRefundedOutboxRow is the store.RefundOutboxBuilder for
-// the order service: it wraps ReturnRefunded in an EventEnvelope keyed by order_id, ready
-// to commit in the same transaction as the won APPROVED -> REFUNDED
-// compare-and-set. ret is the row that CAS returned, so refund_amount is the
-// stored return amount (never a client value) and ret.UpdatedAt the refund time;
-// currency is the order's.
-func BuildReturnRefundedOutboxRow(refund store.ReturnRefund) (outbox.Row, error) {
-	ret, currency := refund.Return, refund.Currency
-	refundedAt := ret.UpdatedAt
-	if refundedAt.IsZero() {
-		refundedAt = time.Now()
-	}
-	refundedAt = refundedAt.UTC()
-	eventID := ReturnRefundedEventID(ret.ID)
-	payload, err := proto.Marshal(&orderv1.ReturnRefunded{
-		ReturnId:     ret.ID,
-		OrderId:      ret.OrderID,
-		BuyerId:      ret.BuyerID,
-		SellerId:     ret.SellerID,
-		RefundAmount: ret.RefundAmount,
-		Currency:     currency,
-		RefundedAt:   timestamppb.New(refundedAt),
-	})
-	if err != nil {
-		return outbox.Row{}, fmt.Errorf("marshal ReturnRefunded: %w", err)
-	}
-	value, err := proto.Marshal(&eventsv1.EventEnvelope{
-		EventId:    eventID,
-		Type:       ReturnRefundedEventType,
-		OccurredAt: timestamppb.New(refundedAt),
-		Payload:    payload,
-	})
-	if err != nil {
-		return outbox.Row{}, fmt.Errorf("marshal EventEnvelope: %w", err)
-	}
-	return outbox.Row{
-		EventID:       eventID,
-		AggregateType: "Order",
-		AggregateID:   ret.OrderID,
-		EventType:     ReturnRefundedEventType,
-		Payload:       value,
-	}, nil
-}
-
-// ReturnRequestedEventID is the stable event_id of a return's ReturnRequested fact.
-func ReturnRequestedEventID(returnID string) string { return "return-requested:" + returnID }
-
-// BuildReturnRequestedOutboxRow is the store.ReturnOutboxBuilder for a
-// created return: ReturnRequested in an EventEnvelope keyed by order_id.
-func BuildReturnRequestedOutboxRow(ret store.OrderReturn, currency string) (outbox.Row, error) {
-	requestedAt := ret.CreatedAt
-	if requestedAt.IsZero() {
-		requestedAt = time.Now()
-	}
-	requestedAt = requestedAt.UTC()
-	eventID := ReturnRequestedEventID(ret.ID)
-	payload, err := proto.Marshal(&orderv1.ReturnRequested{
-		ReturnId:     ret.ID,
-		OrderId:      ret.OrderID,
-		BuyerId:      ret.BuyerID,
-		SellerId:     ret.SellerID,
-		RefundAmount: ret.RefundAmount,
-		Currency:     currency,
-		RequestedAt:  timestamppb.New(requestedAt),
-	})
-	if err != nil {
-		return outbox.Row{}, fmt.Errorf("marshal ReturnRequested: %w", err)
-	}
-	value, err := proto.Marshal(&eventsv1.EventEnvelope{
-		EventId:    eventID,
-		Type:       ReturnRequestedEventType,
-		OccurredAt: timestamppb.New(requestedAt),
-		Payload:    payload,
-	})
-	if err != nil {
-		return outbox.Row{}, fmt.Errorf("marshal EventEnvelope: %w", err)
-	}
-	return outbox.Row{
-		EventID:       eventID,
-		AggregateType: "Order",
-		AggregateID:   ret.OrderID,
-		EventType:     ReturnRequestedEventType,
 		Payload:       value,
 	}, nil
 }

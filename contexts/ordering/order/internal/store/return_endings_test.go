@@ -37,7 +37,7 @@ func newEndingRigOn(t *testing.T, pool *pgxpool.Pool) *endingRig {
 		t: t, pool: pool,
 		orders: store.NewPostgresOrderRepository(pool, ob),
 		returns: store.NewPostgresReturnRepository(pool, ob,
-			store.WithReturnOutbox(fakeReturnOutbox), store.WithReturnAutoRefundAfter(refundDelay)),
+			store.WithReturnUndoOutbox(fakeReturnOutbox), store.WithReturnAutoRefundAfter(refundDelay)),
 	}
 }
 
@@ -180,7 +180,7 @@ func TestLostEndingsNeedNoSecondConnection(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer small.Close()
-	returns := store.NewPostgresReturnRepository(small, newOutbox(t, small), store.WithReturnOutbox(fakeReturnOutbox))
+	returns := store.NewPostgresReturnRepository(small, newOutbox(t, small), store.WithReturnUndoOutbox(fakeReturnOutbox))
 	ret := r.pending(r.order(true), 200000)
 	r.move(ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved)
 

@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/buidangphuc/agora/contexts/ordering/order/internal/events"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
@@ -21,7 +22,7 @@ func newEndingsEnv(t *testing.T, w *fakeAudit) rmaEnv {
 	t.Helper()
 	outbox := newPGOutbox(t.Context(), t)
 	orders := outbox.orders()
-	returns := outbox.returns(store.WithReturnOutbox(BuildReturnRefundedOutboxRow), store.WithReturnAutoRefundAfter(72*time.Hour))
+	returns := outbox.returns(store.WithReturnUndoOutbox(events.BuildUndoDecidedOutboxRow), store.WithReturnAutoRefundAfter(72*time.Hour))
 	h := newHandler(t, newSvc(t, orders, nil, returns, nil, nil, nil, nil), nil, nil, withAudit(w))
 	return rmaEnv{h: h, orders: orders, outbox: outbox}
 }

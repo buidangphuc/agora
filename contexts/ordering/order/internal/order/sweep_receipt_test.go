@@ -37,7 +37,7 @@ func newRCRig(t *testing.T) *rcRig {
 		store.WithReturnWindow(15*24*time.Hour),
 		store.WithShipByAfter(2*24*time.Hour))
 	returns := outbox.returns(
-		store.WithReturnOutbox(BuildReturnRefundedOutboxRow),
+		store.WithReturnUndoOutbox(events.BuildUndoDecidedOutboxRow),
 		store.WithReturnAutoApproveAfter(rcAutoApprove))
 	return &rcRig{svc: newSvc(t, orders, nil, returns, nil, nil, nil, nil), orders: orders, returns: returns, outbox: outbox}
 }
@@ -361,8 +361,8 @@ func TestAutoApproveUnansweredReturn(t *testing.T) {
 		t.Fatal("return must read APPROVED")
 	}
 	for _, row := range r.outbox.EnqueuedRows(t.Context()) {
-		if row.EventType == ReturnRefundedEventType {
-			t.Fatal("auto-approve must not write ReturnRefunded")
+		if row.EventType == events.UndoDecidedEventType {
+			t.Fatal("auto-approve must not decide an undo")
 		}
 	}
 }

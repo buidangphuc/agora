@@ -17,7 +17,6 @@ const day = 24 * time.Hour
 func newCashSweepRig(t *testing.T) *rcRig {
 	r := newRCRig(t)
 	r.returns = r.outbox.returns(
-		store.WithReturnSettledOutbox(events.BuildReturnSettledOutsideOutboxRow),
 		store.WithReturnsClosedOutbox(events.BuildReturnsClosedOutboxRow),
 		store.WithReturnAutoRefundAfter(3*day))
 	r.svc = newSvc(t, r.orders, nil, r.returns, nil, nil, nil, nil, order.WithClock(time.Now))

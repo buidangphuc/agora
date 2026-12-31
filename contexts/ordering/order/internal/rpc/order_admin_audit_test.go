@@ -14,6 +14,7 @@ import (
 
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 
+	"github.com/buidangphuc/agora/contexts/ordering/order/internal/events"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store/fake"
@@ -357,7 +358,7 @@ type returnRig struct {
 func newReturnRig(t testing.TB, w *fakeAudit) returnRig {
 	outbox := newPGOutbox(t.Context(), t)
 	orders := outbox.orders()
-	returns := outbox.returns(store.WithReturnOutbox(BuildReturnRefundedOutboxRow))
+	returns := outbox.returns(store.WithReturnUndoOutbox(events.BuildUndoDecidedOutboxRow))
 	svc := newSvc(t, orders, nil, returns, nil, nil, nil, nil)
 	h := newHandler(t, svc, nil, nil, opts(w)...)
 	return returnRig{rmaEnv: rmaEnv{h: h, orders: orders, outbox: outbox}, h: h}

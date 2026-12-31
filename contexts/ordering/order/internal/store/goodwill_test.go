@@ -342,9 +342,11 @@ func TestACashGoodwillIsAClaimOnTheCash(t *testing.T) {
 		store.WithReturnUndoOutbox(func(d store.DecidedUndo) (outbox.Row, error) {
 			return undoRow("UndoDecided", d.Undo.ID, d.Order.ID), nil
 		}),
-		store.WithReturnRequestedOutbox(func(ret store.OrderReturn, _ string) (outbox.Row, error) {
-			asked++
-			return undoRow("ReturnRequested", ret.ID, ret.OrderID), nil
+		store.WithReturnChangedOutbox(func(ret store.OrderReturn, previous store.ReturnStatus, _ orderv1.UndoActor) (outbox.Row, error) {
+			if previous == store.ReturnStatusUnspecified {
+				asked++
+			}
+			return undoRow("ReturnChanged", ret.ID, ret.OrderID), nil
 		}))
 	u, err := r.returns.RefundGoodwill(t.Context(), o.ID, byStaff, store.Goodwill{RefundID: "R1", Goods: 20000, Note: "late"}, time.Now())
 	if err != nil {

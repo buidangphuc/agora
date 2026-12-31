@@ -45,13 +45,7 @@ func newUndoRig(t *testing.T) *undoRig {
 	ob := newOutbox(t, r.pool)
 	r.orders = store.NewPostgresOrderRepository(r.pool, ob, store.WithUndoOutbox(build),
 		store.WithCancelledOutbox(func(o store.Order) (outbox.Row, error) { return undoRow("OrderCancelled", o.ID, o.ID), nil }))
-	r.returns = store.NewPostgresReturnRepository(r.pool, ob, store.WithReturnUndoOutbox(build),
-		store.WithReturnOutbox(func(f store.ReturnRefund) (outbox.Row, error) {
-			return undoRow("ReturnRefunded", f.Return.ID, f.Return.OrderID), nil
-		}),
-		store.WithCodShareReversedOutbox(func(ret store.OrderReturn, _ string) (outbox.Row, error) {
-			return undoRow("CodPlatformShareReversed", ret.ID, ret.OrderID), nil
-		}))
+	r.returns = store.NewPostgresReturnRepository(r.pool, ob, store.WithReturnUndoOutbox(build))
 	return r
 }
 
@@ -195,7 +189,7 @@ func TestAReturnByAmountTakesGoodsFirst(t *testing.T) {
 		second.Goods != 314604 || second.Shipping != 32000 || !second.AllGoodsUndone || second.Seq != 2 {
 		t.Fatalf("undos = %+v and %+v", first, second)
 	}
-	r.wantEvents(o.ID, "UndoDecided", "ReturnRefunded", "UndoDecided", "ReturnRefunded")
+	r.wantEvents(o.ID, "UndoDecided", "UndoDecided")
 }
 
 func TestACashReturnIsTheSameProcess(t *testing.T) {
@@ -206,7 +200,7 @@ func TestACashReturnIsTheSameProcess(t *testing.T) {
 		u.Goods != 82396 || u.Xu != 7106 || u.Voucher != 10377 {
 		t.Fatalf("undo = %+v", u)
 	}
-	r.wantEvents(o.ID, "UndoDecided", "CodPlatformShareReversed")
+	r.wantEvents(o.ID, "UndoDecided")
 }
 
 func TestAFailedUndoRollsTheDecisionBack(t *testing.T) {

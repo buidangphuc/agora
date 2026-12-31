@@ -19,10 +19,12 @@ type partsRig struct{ *endingRig }
 func newPartsRig(t *testing.T) *partsRig {
 	t.Helper()
 	r := newEndingRig(t)
-	r.returns = store.NewPostgresReturnRepository(r.pool, newOutbox(t, r.pool), store.WithReturnOutbox(fakeReturnOutbox),
-		store.WithCodShareReversedOutbox(func(ret store.OrderReturn, _ string) (outbox.Row, error) {
-			return outbox.Row{EventID: "reversed-" + ret.ID, AggregateType: "Order", AggregateID: ret.OrderID, EventType: "test", Payload: []byte("x")}, nil
-		}))
+	r.returns = store.NewPostgresReturnRepository(r.pool, newOutbox(t, r.pool), store.WithReturnUndoOutbox(func(d store.DecidedUndo) (outbox.Row, error) {
+		if d.Undo.Channel != orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH || d.Undo.Xu+d.Undo.Voucher == 0 {
+			return fakeReturnOutbox(d)
+		}
+		return outbox.Row{EventID: "reversed-" + d.Undo.ReturnID, AggregateType: "Order", AggregateID: d.Order.ID, EventType: "test", Payload: []byte("x")}, nil
+	}))
 	return &partsRig{r}
 }
 

@@ -18,10 +18,6 @@ type CodReturnRepository interface {
 	ClearXuOwed(ctx context.Context, undoID string) error
 }
 
-func WithCodShareReversedOutbox(b ReturnOutboxBuilder) ReturnRepoOption {
-	return func(c *returnRepoConfig) { c.reversedOutbox = b }
-}
-
 type ReturnParts struct {
 	Cash, Xu, Voucher int64
 }

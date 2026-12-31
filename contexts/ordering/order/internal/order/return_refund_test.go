@@ -8,6 +8,7 @@ import (
 
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 
+	"github.com/buidangphuc/agora/contexts/ordering/order/internal/events"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/order"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 )
@@ -21,7 +22,7 @@ type returnEnv struct {
 func newReturnEnv(t *testing.T) returnEnv {
 	outbox := newPGOutbox(t.Context(), t)
 	orders := outbox.orders()
-	returns := outbox.returns(store.WithReturnOutbox(BuildReturnRefundedOutboxRow))
+	returns := outbox.returns(store.WithReturnUndoOutbox(events.BuildUndoDecidedOutboxRow))
 	return returnEnv{svc: newSvc(t, orders, nil, returns, nil, nil, nil, nil), orders: orders, outbox: outbox}
 }
 
@@ -62,7 +63,7 @@ func (e returnEnv) codOrder(t *testing.T, total int64) store.Order {
 func (e returnEnv) refundRows(ctx context.Context, returnID string) int {
 	n := 0
 	for _, r := range e.outbox.EnqueuedRows(ctx) {
-		if r.EventID == ReturnRefundedEventID(returnID) {
+		if r.EventID == events.UndoDecidedEventID("return:"+returnID) {
 			n++
 		}
 	}

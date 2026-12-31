@@ -2,15 +2,18 @@ package rpc_test
 
 import (
 	"context"
+	"google.golang.org/protobuf/proto"
 	"testing"
 	"time"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/buidangphuc/agora/contexts/ordering/order/internal/events"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
+	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
@@ -24,7 +27,7 @@ type rmaEnv struct {
 func newRMAEnv(ctx context.Context, t testing.TB) rmaEnv {
 	outbox := newPGOutbox(ctx, t)
 	orders := outbox.orders()
-	returns := outbox.returns(store.WithReturnOutbox(BuildReturnRefundedOutboxRow))
+	returns := outbox.returns(store.WithReturnUndoOutbox(events.BuildUndoDecidedOutboxRow))
 	svc := newSvc(t, orders, nil, returns, nil, nil, nil, nil)
 	return rmaEnv{h: newHandler(t, svc, nil, nil, withAudit(&fakeAudit{})), orders: orders, outbox: outbox}
 }
@@ -70,7 +73,7 @@ func (e rmaEnv) setStatus(ctx context.Context, id string, st orderv1.ReturnStatu
 func (e rmaEnv) refundRows(ctx context.Context) int {
 	n := 0
 	for _, r := range e.outbox.EnqueuedRows(ctx) {
-		if r.EventType == ReturnRefundedEventType {
+		if r.EventType == events.UndoDecidedEventType && providerUndo(e.outbox.t, r.Payload) {
 			n++
 		}
 	}
@@ -278,4 +281,17 @@ func TestDecideReturnRejectedStaysTerminal(t *testing.T) {
 			}
 		})
 	}
+}
+
+func providerUndo(t testing.TB, payload []byte) bool {
+	t.Helper()
+	var env eventsv1.EventEnvelope
+	var ev orderv1.UndoDecided
+	if err := proto.Unmarshal(payload, &env); err != nil {
+		t.Fatal(err)
+	}
+	if err := proto.Unmarshal(env.GetPayload(), &ev); err != nil {
+		t.Fatal(err)
+	}
+	return ev.GetKind() == orderv1.UndoKind_UNDO_KIND_RETURN && ev.GetChannel() == orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER
 }

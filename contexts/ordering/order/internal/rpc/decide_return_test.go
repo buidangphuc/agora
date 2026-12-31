@@ -7,6 +7,7 @@ import (
 
 	"google.golang.org/grpc/codes"
 
+	"github.com/buidangphuc/agora/contexts/ordering/order/internal/events"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
@@ -92,7 +93,7 @@ func TestOnlyTheSellerAndStaffDecideAReturn(t *testing.T) {
 	audit := &fakeAudit{}
 	pg := newPGOutbox(ctx, t)
 	orders := pg.orders()
-	returns := pg.returns(store.WithReturnOutbox(BuildReturnRefundedOutboxRow), store.WithReturnAutoRefundAfter(72*time.Hour))
+	returns := pg.returns(store.WithReturnUndoOutbox(events.BuildUndoDecidedOutboxRow), store.WithReturnAutoRefundAfter(72*time.Hour))
 	env := rmaEnv{
 		h:      newHandler(t, newSvc(t, orders, nil, returns, nil, nil, nil, nil), nil, nil, withAudit(audit)),
 		orders: orders, outbox: pg,

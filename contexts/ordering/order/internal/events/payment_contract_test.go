@@ -47,15 +47,6 @@ func TestTheEventsThatPaymentSettlesOnMatchTheirGoldenFiles(t *testing.T) {
 		"order_paid":             {func() (outbox.Row, error) { return events.BuildPaidOutboxRow(paid) }, &orderv1.OrderPaidEvent{}},
 		"order_cancelled_unpaid": {func() (outbox.Row, error) { return events.BuildCancelledOutboxRow(unpaid) }, &orderv1.OrderCancelled{}},
 		"order_cancelled_paid":   {func() (outbox.Row, error) { return events.BuildCancelledOutboxRow(refunded) }, &orderv1.OrderCancelled{}},
-		"return_refunded": {func() (outbox.Row, error) {
-			return events.BuildReturnRefundedOutboxRow(store.ReturnRefund{
-				Return: store.OrderReturn{
-					ID: "return-1", OrderID: paid.ID, BuyerID: paid.BuyerID, SellerID: paid.SellerID,
-					RefundAmount: 120000, UpdatedAt: paidAt.Add(72 * time.Hour),
-				},
-				Currency: paid.Currency, PaidAt: paidAt, Items: paid.Items, GoodsAmount: 270000, CumulativeRefunded: 120000,
-			})
-		}, &orderv1.ReturnRefunded{}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			row, err := c.build()

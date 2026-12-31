@@ -147,18 +147,18 @@ func (e *dEnv) status(id string) store.ReturnStatus {
 
 func (e *dEnv) outboxTotal() int {
 	e.t.Helper()
-	return e.rig.count(`SELECT count(*) FROM order_outbox_events WHERE event_type = $1`, events.ReturnRefundedEventType)
+	return len(e.refunds())
 }
 
-func (e *dEnv) refundRows(returnID string) []*orderv1.ReturnRefunded {
+func (e *dEnv) refunds() []*orderv1.UndoDecided {
 	e.t.Helper()
 	rows, err := e.rig.pool.Query(context.Background(),
-		`SELECT payload FROM order_outbox_events WHERE event_type = $1 ORDER BY seq`, events.ReturnRefundedEventType)
+		`SELECT payload FROM order_outbox_events WHERE event_type = $1 ORDER BY seq`, events.UndoDecidedEventType)
 	if err != nil {
 		e.t.Fatal(err)
 	}
 	defer rows.Close()
-	var out []*orderv1.ReturnRefunded
+	var out []*orderv1.UndoDecided
 	for rows.Next() {
 		var payload []byte
 		if err := rows.Scan(&payload); err != nil {
@@ -168,12 +168,23 @@ func (e *dEnv) refundRows(returnID string) []*orderv1.ReturnRefunded {
 		if err := proto.Unmarshal(payload, &env); err != nil {
 			e.t.Fatal(err)
 		}
-		var rr orderv1.ReturnRefunded
-		if err := proto.Unmarshal(env.GetPayload(), &rr); err != nil {
+		var ev orderv1.UndoDecided
+		if err := proto.Unmarshal(env.GetPayload(), &ev); err != nil {
 			e.t.Fatal(err)
 		}
-		if rr.GetReturnId() == returnID {
-			out = append(out, &rr)
+		if ev.GetKind() == orderv1.UndoKind_UNDO_KIND_RETURN && ev.GetChannel() == orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER {
+			out = append(out, &ev)
+		}
+	}
+	return out
+}
+
+func (e *dEnv) refundRows(returnID string) []*orderv1.UndoDecided {
+	e.t.Helper()
+	var out []*orderv1.UndoDecided
+	for _, ev := range e.refunds() {
+		if ev.GetReturnId() == returnID {
+			out = append(out, ev)
 		}
 	}
 	return out
@@ -284,7 +295,7 @@ func TestDisputeBuyerFavourRejectedReturnRefunded(t *testing.T) {
 		t.Fatalf("status = %d, want REFUNDED", got)
 	}
 	rows := e.refundRows("r-1")
-	if len(rows) != 1 || rows[0].GetRefundAmount() != 400000 {
+	if len(rows) != 1 || rows[0].GetValue() != 400000 {
 		t.Fatalf("refund rows = %+v, want exactly one of 400000", rows)
 	}
 	if !e.processed("evt-1") {
@@ -737,7 +748,7 @@ func TestDisputeCapsTheReturnAtTheOrderValue(t *testing.T) {
 	if got := e.status("r-1"); got != store.ReturnStatusRefundDecided {
 		t.Fatalf("status = %d, want REFUNDED", got)
 	}
-	if rows := e.refundRows("r-1"); len(rows) != 1 || rows[0].GetGoodsAmount() != 500000 || rows[0].GetOrderXuAmount() != 400000 {
+	if rows := e.refundRows("r-1"); len(rows) != 1 || rows[0].GetGoodsValue() != 500000 || rows[0].GetXu() != 400000 {
 		t.Fatalf("refund rows = %+v, want one with goods of 500000 and 400000 xu", rows)
 	}
 }
