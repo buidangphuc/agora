@@ -22,16 +22,12 @@ func TestXuIncomeCountsTheWindowLessRefunds(t *testing.T) {
 			if _, err := s.settle.CreditSettlement(ctx, order, seller, withBreakdown(money+xu, 0, 500)); err != nil {
 				t.Fatal(err)
 			}
-			book(t, s, batchOf(t)(books.Sale{OrderID: order, SellerID: seller, Money: money, Xu: xu}.Batch()))
 			return tx
 		}
 		sell := func(seller, order string, cash, xu, voucher int64) {
 			t.Helper()
 			if err := s.settle.CreditCodShare(ctx, store.CodSale{OrderID: order, SellerID: seller, Cash: cash, Xu: xu, Voucher: voucher}); err != nil {
 				t.Fatal(err)
-			}
-			if b, ok := (books.Sale{OrderID: order, SellerID: seller, Xu: xu, Voucher: voucher, Cash: true}).Batch(); ok {
-				book(t, s, b)
 			}
 		}
 		credit("online", "o1", 60000, 40000)

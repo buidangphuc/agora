@@ -21,6 +21,7 @@ import (
 )
 
 type ledgerFixture struct {
+	st       *stores
 	h        *rpc.Handler
 	svc      *payment.Service
 	payments *fake.InMemoryPaymentRepository
@@ -42,7 +43,7 @@ func newLedgerFixtureWith(t *testing.T, st *stores, released bool) ledgerFixture
 			t.Fatal(err)
 		}
 	}
-	return ledgerFixture{h: newHandler(t, svc, permissiveAudit), svc: svc, payments: st.payments, ledger: st.ledger, wallets: st.wallets}
+	return ledgerFixture{st: st, h: newHandler(t, svc, permissiveAudit), svc: svc, payments: st.payments, ledger: st.ledger, wallets: st.wallets}
 }
 
 func newLedgerFixture(t *testing.T, released bool) ledgerFixture {
@@ -65,6 +66,7 @@ func (f ledgerFixture) payAndCredit(t *testing.T) *paymentv1.PaymentTransaction 
 	if _, err := f.h.ProcessMockPayment(buyer, &paymentv1.ProcessMockPaymentRequest{TransactionId: created.GetTransaction().GetId(), SimulateSuccess: true}); err != nil {
 		t.Fatalf("pay: %v", err)
 	}
+	f.st.receive(t, created.GetTransaction().GetId(), 500000)
 	if err := f.svc.CreditSettlement(context.Background(), "order-L", "seller-L", 500000); err != nil {
 		t.Fatalf("credit: %v", err)
 	}

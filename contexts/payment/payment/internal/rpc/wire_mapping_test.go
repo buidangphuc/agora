@@ -20,14 +20,12 @@ func TestEachAutomaticRefundNamesItsSourceOnTheWire(t *testing.T) {
 	st := newStores()
 	svc := st.service(t, nil)
 	h := newHandler(t, svc, permissiveAudit)
-	st.store(t, store.PaymentTransaction{OrderID: "order-1", BuyerID: "buyer-1", Amount: 500000, Status: store.PaymentStatusPaid})
+	tx := st.store(t, store.PaymentTransaction{OrderID: "order-1", BuyerID: "buyer-1", Amount: 500000, Status: store.PaymentStatusPaid})
+	st.receive(t, tx.ID, 500000)
 	if err := storetest.Returned(t.Context(), svc, "order-1", "return-1", 200000); err != nil {
 		t.Fatal(err)
 	}
-	if err := svc.RefundCancelledOrder(t.Context(), "order-1"); err != nil {
-		t.Fatal(err)
-	}
-	if err := storetest.Returned(t.Context(), svc, "order-1", "return-2", 200000); err != nil {
+	if err := storetest.Cancelled(t.Context(), svc, "order-1"); err != nil {
 		t.Fatal(err)
 	}
 	res, err := h.GetPayment(userCtx("buyer-1"), &paymentv1.GetPaymentRequest{OrderId: "order-1"})
@@ -41,7 +39,6 @@ func TestEachAutomaticRefundNamesItsSourceOnTheWire(t *testing.T) {
 	}{
 		{paymentv1.PaymentRefundSource_PAYMENT_REFUND_SOURCE_RETURN, "return-1", 200000, 200000},
 		{paymentv1.PaymentRefundSource_PAYMENT_REFUND_SOURCE_ORDER_CANCEL, "order-1", 300000, 300000},
-		{paymentv1.PaymentRefundSource_PAYMENT_REFUND_SOURCE_RETURN, "return-2", 200000, 0},
 	}
 	got := res.GetTransaction().GetRefunds()
 	if len(got) != len(want) {

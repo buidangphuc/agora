@@ -72,27 +72,6 @@ func (s *Service) credit(ctx context.Context, orderID, sellerID string, eventTot
 	return nil
 }
 
-// RefundCancelledOrder applies the order service's OrderCancelled for an order cancelled from
-// Paid (design D4): it refunds whatever is still refundable on the order's payment as one
-// refund keyed cancel:<order_id> (remainder mode, reason order_cancelled), so a credited
-// seller gets exactly one deduction for it whichever of the cancel and the credit is
-// applied first. A REFUNDED payment, a remainder of 0 and a redelivered cancel write
-// nothing. ErrNotSettled when the order has no settled transaction.
-func (s *Service) RefundCancelledOrder(ctx context.Context, orderID string) error {
-	if s.settle == nil {
-		return ErrSettlementNotConfigured
-	}
-	tx, err := s.settle.SettledTransaction(ctx, orderID)
-	if err != nil {
-		return err
-	}
-	_, err = s.refund(ctx, store.RefundRequest{
-		PaymentID: tx.ID, Key: "cancel:" + orderID, Source: store.RefundSourceOrderCancel,
-		SourceID: orderID, Reason: "order_cancelled", Mode: store.RefundRemainder,
-	})
-	return err
-}
-
 // unpaidCanceller is the compare-and-set void both repository implementations provide.
 type unpaidCanceller interface {
 	CancelUnpaid(ctx context.Context, orderID string) (store.CancelUnpaidOutcome, error)
@@ -127,17 +106,6 @@ func (s *Service) CreditCodShare(ctx context.Context, sale store.CodSale) error 
 		return err
 	}
 	s.logger.InfoContext(ctx, "cash sale recorded", "order_id", sale.OrderID, "xu", sale.Xu, "voucher", sale.Voucher)
-	return nil
-}
-
-func (s *Service) ReverseCodShare(ctx context.Context, reversal store.CodShareReversal) error {
-	if s.settle == nil {
-		return ErrSettlementNotConfigured
-	}
-	if err := s.settle.ReverseCodShare(ctx, reversal); err != nil {
-		return err
-	}
-	s.logger.InfoContext(ctx, "platform share reversed", "order_id", reversal.OrderID, "return_id", reversal.ReturnID, "xu", reversal.Xu, "voucher", reversal.Voucher)
 	return nil
 }
 

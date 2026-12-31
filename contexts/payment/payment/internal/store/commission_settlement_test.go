@@ -28,6 +28,9 @@ func commissionStores(pool *pgxpool.Pool) stores {
 		settle:   storetest.PostgresLedger(pool),
 		ledger:   store.NewPostgresLedgerRepository(pool),
 		payments: store.NewPostgresPaymentRepository(pool),
+		receive: func(tx store.PaymentTransaction) error {
+			return storetest.Receipt(context.Background(), pool, tx)
+		},
 	}
 }
 
@@ -82,8 +85,8 @@ func TestCommissionSettlement_BooksFivePercentOnSubtotalMinusShopVoucher(t *test
 			t.Fatalf("credit not written: %+v", res)
 		}
 		got, bal := ledgerOf(t, s, "seller")
-		wantOne(t, got[store.LedgerTypeOrderSettlement], 310000, tx.ID)
-		wantOne(t, got[store.LedgerTypeCommission], -14000, tx.ID)
+		wantOne(t, got[store.LedgerTypeOrderSettlement], 310000, tx.OrderID)
+		wantOne(t, got[store.LedgerTypeCommission], -14000, tx.OrderID)
 		if c := got[store.LedgerTypeCommission][0]; c.Status != store.LedgerStatusCompleted || c.SellerID != "seller" {
 			t.Fatalf("commission entry %+v", c)
 		}
@@ -93,7 +96,7 @@ func TestCommissionSettlement_BooksFivePercentOnSubtotalMinusShopVoucher(t *test
 		if pool != nil {
 			var rate *int32
 			if err := pool.QueryRow(context.Background(),
-				`SELECT commission_rate_bps FROM wallet_ledger WHERE type = 'COMMISSION' AND reference_id = $1`, tx.ID).Scan(&rate); err != nil {
+				`SELECT commission_rate_bps FROM ledger_batches WHERE order_id = $1`, tx.OrderID).Scan(&rate); err != nil {
 				t.Fatalf("read rate: %v", err)
 			}
 			if rate == nil || *rate != 500 {
@@ -108,10 +111,10 @@ func TestCommissionSettlement_RecordsTheRateApplied(t *testing.T) {
 	postgresOnly(t, func(t *testing.T, s stores, pool *pgxpool.Pool) {
 		tx, _ := settle(t, s, "o-rate", "seller", 100000, withBreakdown(100000, 0, 3000))
 		got, _ := ledgerOf(t, s, "seller")
-		wantOne(t, got[store.LedgerTypeCommission], -30000, tx.ID)
+		wantOne(t, got[store.LedgerTypeCommission], -30000, tx.OrderID)
 		var rate *int32
 		if err := pool.QueryRow(context.Background(),
-			`SELECT commission_rate_bps FROM wallet_ledger WHERE type = 'COMMISSION' AND reference_id = $1`, tx.ID).Scan(&rate); err != nil {
+			`SELECT commission_rate_bps FROM ledger_batches WHERE order_id = $1`, tx.OrderID).Scan(&rate); err != nil {
 			t.Fatalf("read rate: %v", err)
 		}
 		if rate == nil || *rate != 3000 {
@@ -125,8 +128,8 @@ func TestCommissionSettlement_PlatformVoucherAndShippingOutsideBase(t *testing.T
 	eachCommissionBackend(t, func(t *testing.T, s stores, _ *pgxpool.Pool) {
 		tx, _ := settle(t, s, "o2", "seller", 320000, withBreakdown(300000, 10000, 500))
 		got, bal := ledgerOf(t, s, "seller")
-		wantOne(t, got[store.LedgerTypeOrderSettlement], 330000, tx.ID)
-		wantOne(t, got[store.LedgerTypeCommission], -15000, tx.ID)
+		wantOne(t, got[store.LedgerTypeOrderSettlement], 330000, tx.OrderID)
+		wantOne(t, got[store.LedgerTypeCommission], -15000, tx.OrderID)
 		if bal != 315000 {
 			t.Fatalf("balance %d, want 315000", bal)
 		}
@@ -143,8 +146,8 @@ func TestCommissionSettlement_RoundsHalfUp(t *testing.T) {
 		for _, e := range got[store.LedgerTypeCommission] {
 			byRef[e.ReferenceID] = e.Amount
 		}
-		if byRef[tx1.ID] != -5001 || byRef[tx2.ID] != -5000 || len(byRef) != 2 {
-			t.Fatalf("commissions %+v, want %s:-5001 %s:-5000", byRef, tx1.ID, tx2.ID)
+		if byRef[tx1.OrderID] != -5001 || byRef[tx2.OrderID] != -5000 || len(byRef) != 2 {
+			t.Fatalf("commissions %+v, want %s:-5001 %s:-5000", byRef, tx1.OrderID, tx2.OrderID)
 		}
 	})
 }
@@ -167,7 +170,7 @@ func TestCommissionSettlement_ZeroCommissionWritesNoRow(t *testing.T) {
 					t.Fatalf("credit not written")
 				}
 				got, bal := ledgerOf(t, s, "seller")
-				wantOne(t, got[store.LedgerTypeOrderSettlement], 1000, tx.ID)
+				wantOne(t, got[store.LedgerTypeOrderSettlement], 1000, tx.OrderID)
 				wantNone(t, got[store.LedgerTypeCommission], "COMMISSION")
 				if bal != 1000 {
 					t.Fatalf("balance %d, want 1000", bal)
@@ -182,7 +185,7 @@ func TestCommissionSettlement_PlatformDiscountCreditedWithoutBase(t *testing.T) 
 	eachCommissionBackend(t, func(t *testing.T, s stores, _ *pgxpool.Pool) {
 		tx, _ := settle(t, s, "o-pd", "seller", 1000, withBreakdown(5, 700, 500))
 		got, bal := ledgerOf(t, s, "seller")
-		wantOne(t, got[store.LedgerTypeOrderSettlement], 1700, tx.ID)
+		wantOne(t, got[store.LedgerTypeOrderSettlement], 1700, tx.OrderID)
 		wantNone(t, got[store.LedgerTypeCommission], "COMMISSION")
 		if bal != 1700 {
 			t.Fatalf("balance %d, want 1700", bal)
@@ -206,7 +209,7 @@ func TestCommissionSettlement_RedeliveredEventBooksNoSecondCommission(t *testing
 			t.Fatalf("commission entries = %d, want 2: %+v", n, got[store.LedgerTypeCommission])
 		}
 		for _, e := range got[store.LedgerTypeCommission] {
-			if e.ReferenceID != tx.ID && e.ReferenceID != tx2.ID {
+			if e.ReferenceID != tx.OrderID && e.ReferenceID != tx2.OrderID {
 				t.Fatalf("unexpected commission %+v", e)
 			}
 		}
@@ -224,9 +227,27 @@ func TestCommissionSettlement_ReplayWithAnotherRateKeepsTheFirstCommission(t *te
 			t.Fatalf("replay: %v", err)
 		}
 		got, bal := ledgerOf(t, s, "seller")
-		wantOne(t, got[store.LedgerTypeCommission], -14000, tx.ID)
+		wantOne(t, got[store.LedgerTypeCommission], -14000, tx.OrderID)
 		if bal != 296000 {
 			t.Fatalf("balance %d, want 296000", bal)
+		}
+	})
+}
+
+func TestARepeatAfterAChangeOfTheRateChangesNothing(t *testing.T) {
+	eachCommissionBackend(t, func(t *testing.T, s stores, _ *pgxpool.Pool) {
+		settle(t, s, "o-kept", "seller", 447000, withBreakdown(447000, 0, 500))
+		if _, err := s.settle.CreditSettlement(context.Background(), "o-kept", "seller", withBreakdown(447000, 0, 600)); err != nil {
+			t.Fatalf("repeat: %v", err)
+		}
+		settle(t, s, "o-after", "seller", 447000, withBreakdown(447000, 0, 600))
+		got, _ := ledgerOf(t, s, "seller")
+		byRef := map[string]int64{}
+		for _, e := range got[store.LedgerTypeCommission] {
+			byRef[e.ReferenceID] = e.Amount
+		}
+		if len(byRef) != 2 || byRef["o-kept"] != -22350 || byRef["o-after"] != -26820 {
+			t.Fatalf("commissions %v", byRef)
 		}
 	})
 }
@@ -254,8 +275,8 @@ func TestCommissionSettlement_ConcurrentSettlementsBookOneCommission(t *testing.
 			}
 		}
 		got, bal := ledgerOf(t, s, "seller")
-		wantOne(t, got[store.LedgerTypeOrderSettlement], 310000, tx.ID)
-		wantOne(t, got[store.LedgerTypeCommission], -14000, tx.ID)
+		wantOne(t, got[store.LedgerTypeOrderSettlement], 310000, tx.OrderID)
+		wantOne(t, got[store.LedgerTypeCommission], -14000, tx.OrderID)
 		if bal != 296000 {
 			t.Fatalf("balance %d, want 296000", bal)
 		}
@@ -270,8 +291,8 @@ func TestCommissionSettlement_FailedCommissionInsertRollsBackTheCredit(t *testin
 	tx := paidTx(t, s, "o-fail", 310000)
 	mustExec(t, owner, `CREATE FUNCTION fail_commission() RETURNS trigger LANGUAGE plpgsql AS
 		$$ BEGIN RAISE EXCEPTION 'commission insert blocked'; END $$`)
-	mustExec(t, owner, `CREATE TRIGGER fail_commission BEFORE INSERT ON wallet_ledger
-		FOR EACH ROW WHEN (NEW.type = 'COMMISSION') EXECUTE FUNCTION fail_commission()`)
+	mustExec(t, owner, `CREATE TRIGGER fail_commission BEFORE INSERT ON ledger_entries
+		FOR EACH ROW WHEN (NEW.account = 'commission') EXECUTE FUNCTION fail_commission()`)
 	if _, err := s.settle.CreditSettlement(ctx, "o-fail", "seller", withBreakdown(280000, 0, 500)); err == nil {
 		t.Fatal("credit succeeded although the commission insert failed")
 	}
@@ -281,14 +302,14 @@ func TestCommissionSettlement_FailedCommissionInsertRollsBackTheCredit(t *testin
 	if bal != 0 {
 		t.Fatalf("balance %d after a failed settlement, want 0", bal)
 	}
-	mustExec(t, owner, `DROP TRIGGER fail_commission ON wallet_ledger`)
+	mustExec(t, owner, `DROP TRIGGER fail_commission ON ledger_entries`)
 	res, err := s.settle.CreditSettlement(ctx, "o-fail", "seller", withBreakdown(280000, 0, 500))
 	if err != nil || !res.Credited {
 		t.Fatalf("retry: %+v %v", res, err)
 	}
 	got, bal = ledgerOf(t, s, "seller")
-	wantOne(t, got[store.LedgerTypeOrderSettlement], 310000, tx.ID)
-	wantOne(t, got[store.LedgerTypeCommission], -14000, tx.ID)
+	wantOne(t, got[store.LedgerTypeOrderSettlement], 310000, tx.OrderID)
+	wantOne(t, got[store.LedgerTypeCommission], -14000, tx.OrderID)
 	if bal != 296000 {
 		t.Fatalf("balance %d, want 296000", bal)
 	}
@@ -306,7 +327,7 @@ func TestReversal_PartialRefundReturnsProportionOfCommission(t *testing.T) {
 		ctx := context.Background()
 		tx := commissioned(t, s, "o-40")
 		res, err := rpcRefund(ctx, s, tx.ID, "r1", 124000)
-		if err != nil || !res.Deducted {
+		if err != nil || res.Answer.SellerNet >= 0 {
 			t.Fatalf("refund: %+v %v", res, err)
 		}
 		got, bal := ledgerOf(t, s, "seller")
@@ -390,12 +411,8 @@ func TestReversal_CancellingPaidOrderReturnsWholeCommission(t *testing.T) {
 	eachCommissionBackend(t, func(t *testing.T, s stores, _ *pgxpool.Pool) {
 		ctx := context.Background()
 		tx := commissioned(t, s, "o-cancel")
-		cancel := store.RefundRequest{
-			PaymentID: tx.ID, Key: "cancel:o-cancel", Source: store.RefundSourceOrderCancel, SourceID: "o-cancel",
-			Reason: "cancel", Mode: store.RefundRemainder,
-		}
 		for i := 0; i < 2; i++ {
-			if _, err := s.settle.ApplyRefund(ctx, cancel); err != nil {
+			if _, err := rpcRefund(ctx, s, tx.ID, "cancel:o-cancel", 310000); err != nil {
 				t.Fatalf("cancel %d: %v", i, err)
 			}
 		}
@@ -416,10 +433,7 @@ func TestReversal_CancelAfterPartialRefundReturnsTheRest(t *testing.T) {
 		if _, err := rpcRefund(ctx, s, tx.ID, "r1", 124000); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := s.settle.ApplyRefund(ctx, store.RefundRequest{
-			PaymentID: tx.ID, Key: "cancel:o-cancel2", Source: store.RefundSourceOrderCancel, SourceID: "o-cancel2",
-			Reason: "cancel", Mode: store.RefundRemainder,
-		}); err != nil {
+		if _, err := rpcRefund(ctx, s, tx.ID, "cancel:o-cancel2", 186000); err != nil {
 			t.Fatal(err)
 		}
 		got, bal := ledgerOf(t, s, "seller")
@@ -445,8 +459,8 @@ func TestReversal_RefundBeforeCreditStillGetsItsReversal(t *testing.T) {
 			}
 		}
 		got, bal := ledgerOf(t, s, "seller")
-		wantOne(t, got[store.LedgerTypeOrderSettlement], 310000, tx.ID)
-		wantOne(t, got[store.LedgerTypeCommission], -14000, tx.ID)
+		wantOne(t, got[store.LedgerTypeOrderSettlement], 310000, tx.OrderID)
+		wantOne(t, got[store.LedgerTypeCommission], -14000, tx.OrderID)
 		wantOne(t, got[store.LedgerTypeRefundDeduction], -124000, "rpc:r1")
 		wantOne(t, got[store.LedgerTypeCommissionReversal], 5600, "rpc:r1")
 		if bal != 177600 {
@@ -492,7 +506,7 @@ func TestReversal_ReplayedRefundWritesNoSecondReversal(t *testing.T) {
 		}
 		before, balBefore := ledgerOf(t, s, "seller")
 		res, err := rpcRefund(ctx, s, tx.ID, "r1", 124000)
-		if err != nil || res.Created || res.Deducted {
+		if err != nil || res.Answer.Version != 1 {
 			t.Fatalf("replay: %+v %v", res, err)
 		}
 		after, balAfter := ledgerOf(t, s, "seller")
@@ -511,7 +525,7 @@ func TestReversal_PaymentWithoutCommissionIsRefundedWithoutReversal(t *testing.T
 			t.Fatal(err)
 		}
 		got, bal := ledgerOf(t, s, "seller")
-		wantOne(t, got[store.LedgerTypeOrderSettlement], 320000, tx.ID)
+		wantOne(t, got[store.LedgerTypeOrderSettlement], 320000, tx.OrderID)
 		wantNone(t, got[store.LedgerTypeCommission], "COMMISSION")
 		wantOne(t, got[store.LedgerTypeRefundDeduction], -128000, "rpc:r1")
 		wantNone(t, got[store.LedgerTypeCommissionReversal], "COMMISSION_REVERSAL")

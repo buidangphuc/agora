@@ -13,6 +13,8 @@ var cleared = []string{
 	"payment/wallet_ledger.go", "rpc/order_settlement.go", "rpc/payout_obligations.go", "rpc/payout_queue.go", "rpc/payout_resolve.go",
 	"rpc/seller_fee.go", "rpc/wallet_ledger.go", "store/account_status.go", "store/holdback.go", "store/ledger.go", "store/ledger_lines.go",
 	"store/obligations.go", "store/order_settlement.go", "store/payout_tx.go", "store/wallet.go", "store/wallet_debt.go", "store/xu_income.go",
+	"store/cod_share.go", "store/refund.go", "store/released_order.go", "store/settlement.go", "store/undo.go", "store/undo_book.go",
+	"store/undo_ledger.go",
 }
 
 func TestNoSQLOfThePaymentServiceTypesACode(t *testing.T) {

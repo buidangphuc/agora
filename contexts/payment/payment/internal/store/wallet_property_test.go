@@ -11,9 +11,11 @@ import (
 
 	"pgregory.net/rapid"
 
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/books"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/fake"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
 type walletStores struct {
@@ -97,17 +99,12 @@ func (r *walletRun) credit(t *rapid.T) {
 	x.share = rapid.Int64Range(0, x.paid).Draw(t, "share")
 	x.commission = rapid.Int64Range(0, x.paid).Draw(t, "commission")
 	paySale(r.ctx, t, r.stores, &x.sale)
-	for typ, amount := range map[string]int64{store.LedgerTypeOrderSettlement: x.paid + x.share, store.LedgerTypeCommission: -x.commission} {
-		if amount == 0 {
-			continue
-		}
-		if _, _, err := r.ledger.AppendEntryOnce(r.ctx, store.LedgerEntry{
-			SellerID: r.seller, Type: typ, Amount: amount, ReferenceID: x.payment,
-		}); err != nil {
-			t.Fatal(err)
-		}
-		r.book(typ, x.payment, amount)
+	batch, _ := books.Sale{OrderID: x.order, SellerID: r.seller, Money: x.paid, Voucher: x.share, Commission: x.commission}.Batch()
+	if err := r.stores.book(batch); err != nil {
+		t.Fatal(err)
 	}
+	r.book(store.LedgerTypeOrderSettlement, x.order, x.paid+x.share)
+	r.book(store.LedgerTypeCommission, x.order, -x.commission)
 	r.sales = append(r.sales, x)
 }
 
@@ -119,14 +116,16 @@ func (r *walletRun) refund(t *rapid.T) {
 	x := rapid.SampledFrom(open).Draw(t, "sale")
 	left := x.paid - x.refunded
 	amount := rapid.OneOf(rapid.Just(left), rapid.Int64Range(1, left)).Draw(t, "refunded")
-	key := r.id("r")
-	req := store.RefundRequest{
-		PaymentID: x.payment, Key: key, Source: store.RefundSourceSellerOrAdmin, SourceID: key, Requested: amount, Mode: store.RefundClamp,
-		Value: amount, Undo: storetest.Sums(x.paid, x.refunded+amount, x.share),
+	tx, err := r.payments.GetTransaction(r.ctx, x.payment)
+	if err != nil {
+		t.Fatal(err)
 	}
+	in := storetest.Undo(tx, r.id("r"), amount, r.seller, x.share)
+	key := in.Undo.ID
 	for range 2 {
-		if _, err := r.settle.ApplyRefund(r.ctx, req); err != nil {
-			t.Fatalf("refund %s: %v", key, err)
+		got, err := r.settle.BookUndo(r.ctx, in)
+		if err != nil || got.State != paymentv1.UndoBookingState_UNDO_BOOKING_STATE_BOOKED {
+			t.Fatalf("refund %s: %+v %v", key, got, err)
 		}
 	}
 	d0, r0, c0 := x.entries(x.refunded)
@@ -288,7 +287,14 @@ func TestNoDebitExceedsTheWithdrawableMoney_Property(t *testing.T) {
 		checkWallet(t, func() walletStores {
 			p, l := fake.NewInMemoryPaymentRepository(), fake.NewInMemoryLedgerRepository()
 			return walletStores{
-				stores:  stores{settle: fake.NewInMemorySettlementLedger(p, l), ledger: l, payments: p},
+				stores: stores{
+					settle: fake.NewInMemorySettlementLedger(p, l), ledger: l, payments: p,
+					book: func(b books.Batch) error { _, err := l.Book(b); return err },
+					receive: func(tx store.PaymentTransaction) error {
+						p.LinkReceipt(tx.ID, "mock", "txn-"+tx.ID, tx.Amount)
+						return nil
+					},
+				},
 				wallets: fake.NewInMemoryWalletRepository(l),
 			}
 		})

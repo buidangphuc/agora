@@ -91,8 +91,7 @@ func TestAPlatformShareIsHeldUntilTheReturnsAreClosed(t *testing.T) {
 	if got := funds(); got.Balance != 30000 || got.Held != 30000 || got.Withdrawable != 0 {
 		t.Errorf("before the release: %+v, want 30000 held", got)
 	}
-	debit := store.LedgerEntry{SellerID: "seller-cod", Type: store.LedgerTypePayout, Amount: -1, Status: store.LedgerStatusPending}
-	if _, err := r.ledger.AppendDebit(context.Background(), debit); !errors.Is(err, store.ErrFundsOnHold) {
+	if _, err := r.svc.RequestPayout(context.Background(), "seller-cod", 1, "VCB", "1", "A", "k-held"); !errors.Is(err, store.ErrFundsOnHold) {
 		t.Errorf("a payout of held money: %v, want ErrFundsOnHold", err)
 	}
 	r.handle(returnsClosedRecord(t, "cod", "seller-cod"))

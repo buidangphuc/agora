@@ -5,6 +5,7 @@ import (
 	"flag"
 	"math/big"
 	"strconv"
+	"strings"
 	"testing"
 
 	"pgregory.net/rapid"
@@ -56,6 +57,13 @@ func paySale(ctx context.Context, t *rapid.T, s stores, x *sale) {
 	if _, err := s.payments.UpdateTransactionStatus(ctx, x.payment, store.PaymentStatusPaid, "MOCK-REF"); err != nil {
 		t.Fatalf("pay %s: %v", x.payment, err)
 	}
+	tx, err := s.payments.GetTransaction(ctx, x.payment)
+	if err != nil {
+		t.Fatalf("get %s: %v", x.payment, err)
+	}
+	if err := s.receive(tx); err != nil {
+		t.Fatalf("receipt %s: %v", x.payment, err)
+	}
 }
 
 func bookedFor(ctx context.Context, t *rapid.T, s stores, seller string) map[string]int64 {
@@ -66,6 +74,9 @@ func bookedFor(ctx context.Context, t *rapid.T, s stores, seller string) map[str
 	out := map[string]int64{}
 	for _, e := range entries {
 		key := e.Type + " " + e.ReferenceID
+		if strings.Contains(e.ID, ":back/") {
+			key += ":back"
+		}
 		if _, twice := out[key]; twice {
 			t.Fatalf("%s is booked twice", key)
 		}

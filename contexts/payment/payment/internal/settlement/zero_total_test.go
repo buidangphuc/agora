@@ -2,6 +2,8 @@ package settlement_test
 
 import (
 	"context"
+	"fmt"
+	"sync"
 	"testing"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
@@ -206,16 +208,31 @@ func TestTheCancelOfAFreeOrderWithOtherXuIsRefused(t *testing.T) {
 	r.wantSums("seller-free", map[string]int64{store.LedgerTypeOrderSettlement: 40000, store.LedgerTypeCommission: -2000})
 }
 
-func TestAFreeOrderPlacedAfterItsCancelGetsNoPayment(t *testing.T) {
+func TestAPlacementAfterTheCancelSettlesNothing(t *testing.T) {
 	r := newXuRig(t)
-	r.handle(
-		r.part(orderv1.UndoKind_UNDO_KIND_CANCEL, orderv1.UndoChannel_UNDO_CHANNEL_NONE, "free", "", sale{xu: 40000}, 0, 40000),
-		placedRecord(t, "free", notNeeded, 0, 40000),
-	)
+	cancelOf := func(order string) rec {
+		return r.part(orderv1.UndoKind_UNDO_KIND_CANCEL, orderv1.UndoChannel_UNDO_CHANNEL_NONE, order, "", sale{xu: 40000}, 0, 40000)
+	}
+	r.handle(cancelOf("free"), placedRecord(t, "free", notNeeded, 0, 40000))
 	if n := r.count(`SELECT count(*) FROM payment_transactions`); n != 0 {
 		t.Fatalf("%d payments, want 0", n)
 	}
 	if n := r.count(`SELECT count(*) FROM payment_outbox_events WHERE event_type = 'platform.payment.v1.PaymentSettled'`); n != 0 {
 		t.Fatalf("%d PaymentSettled rows, want 0", n)
+	}
+	for i := range 50 {
+		order := fmt.Sprintf("at-once-%d", i)
+		var wg sync.WaitGroup
+		for _, x := range []rec{cancelOf(order), placedRecord(t, order, notNeeded, 0, 40000)} {
+			wg.Go(func() {
+				if err := r.h.Handle(context.Background(), toRecord(x)); err != nil {
+					t.Errorf("%s: %v", order, err)
+				}
+			})
+		}
+		wg.Wait()
+	}
+	if n := r.count(`SELECT count(*) FROM payment_transactions WHERE status <> $1`, store.PaymentStatusRefunded); n != 0 {
+		t.Fatalf("%d payments that are not REFUNDED", n)
 	}
 }

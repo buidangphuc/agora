@@ -193,8 +193,8 @@ func TestFailedTransactionCanBeResettledBeforeCancel(t *testing.T) {
 	if n := len(f.writer.Rows()); n != 1 {
 		t.Fatalf("%d outbox rows, want 1", n)
 	}
-	// The cancel arriving afterwards finds a settled payment and refunds it (no void).
-	if err := f.svc.VoidCancelledOrder(ctx, "o1"); err != nil {
+	f.payments.LinkReceipt("p1", "mock", "txn-p1", 1000)
+	if err := f.svc.BookUndo(ctx, storetest.Unpaid(f.read(ctx, t, "o1"))); err != nil {
 		t.Fatal(err)
 	}
 	if p := f.read(ctx, t, "o1"); p.Status != store.PaymentStatusRefunded {
@@ -227,76 +227,45 @@ func TestVoidCancelledOrderVoidsUnpaidAndIsIdempotent(t *testing.T) {
 // Scenario: Void that loses the compare-and-set falls back to the refund.
 func TestVoidLosingToSettleRefunds(t *testing.T) {
 	ctx := context.Background()
-	inner := fake.NewInMemoryPaymentRepository()
-	repo := &settleBeforeVoidRepo{InMemoryPaymentRepository: inner}
-	svc := newSvc(repo, fake.NewInMemoryWalletRepository(fake.NewInMemoryLedgerRepository()), &mockOrderClient{},
-		slog.New(slog.DiscardHandler),
-		withSettlement(fake.NewInMemorySettlementLedger(inner, fake.NewInMemoryLedgerRepository())))
-	if _, err := inner.CreateTransaction(ctx, store.PaymentTransaction{ID: "p1", OrderID: "o1", BuyerID: "b", Amount: 500000, Status: store.PaymentStatusPending}); err != nil {
+	f := newCancelFixture(t)
+	tx := f.tx(ctx, t, "p1", "o1", 500000, store.PaymentStatusPending)
+	asked := storetest.Unpaid(tx)
+	if _, err := f.payments.UpdateStatus(ctx, "p1", store.PaymentStatusPaid, "ref"); err != nil {
 		t.Fatal(err)
 	}
-	for i := 0; i < 2; i++ { // second delivery moves no money
-		if err := svc.VoidCancelledOrder(ctx, "o1"); err != nil {
+	f.payments.LinkReceipt("p1", "mock", "txn-p1", 500000)
+	for i := 0; i < 2; i++ {
+		if err := f.svc.BookUndo(ctx, asked); err != nil {
 			t.Fatalf("delivery %d: %v", i, err)
 		}
 	}
-	p, err := svc.GetPayment(ctx, "", "o1")
-	if err != nil {
-		t.Fatal(err)
-	}
+	p := f.read(ctx, t, "o1")
 	if p.Status != store.PaymentStatusRefunded || p.RefundedAmount != 500000 || len(p.Refunds) != 1 ||
 		cancelRefundRows(p, "cancel:o1") != 1 || p.Refunds[0].Amount != 500000 {
 		t.Fatalf("payment: %+v", p)
 	}
 }
 
-// settleBeforeVoidRepo makes the transaction PAID right before the void's compare-and-set.
-type settleBeforeVoidRepo struct {
-	*fake.InMemoryPaymentRepository
-}
-
-func (r *settleBeforeVoidRepo) CancelUnpaid(ctx context.Context, orderID string) (store.CancelUnpaidOutcome, error) {
-	if tx, err := r.GetTransactionByOrderID(ctx, orderID); err == nil && tx.Status == store.PaymentStatusPending {
-		if _, err := r.UpdateStatus(ctx, tx.ID, store.PaymentStatusPaid, "ref"); err != nil {
-			return store.CancelAbsent, err
-		}
-	}
-	return r.InMemoryPaymentRepository.CancelUnpaid(ctx, orderID)
-}
-
 // Scenario: Already refunded payment gets no second refund (and partial gets the remainder once).
 func TestVoidCancelledOrderOnRefundedPayments(t *testing.T) {
 	ctx := context.Background()
-	t.Run("fully refunded is a no-op", func(t *testing.T) {
-		f := newCancelFixture(t)
-		f.tx(ctx, t, "p1", "o1", 500000, store.PaymentStatusPaid)
-		if _, err := storetest.Decided(ctx, f.svc, "p1", "R1", 500000); err != nil {
-			t.Fatal(err)
-		}
-		if err := f.svc.VoidCancelledOrder(ctx, "o1"); err != nil {
-			t.Fatal(err)
-		}
-		p := f.read(ctx, t, "o1")
-		if p.Status != store.PaymentStatusRefunded || len(p.Refunds) != 1 || p.RefundedAmount != 500000 {
-			t.Fatalf("payment: %+v", p)
-		}
-	})
-	t.Run("partially refunded gets the remainder once", func(t *testing.T) {
-		f := newCancelFixture(t)
-		f.tx(ctx, t, "p1", "o1", 500000, store.PaymentStatusPaid)
-		if _, err := storetest.Decided(ctx, f.svc, "p1", "R1", 200000); err != nil {
-			t.Fatal(err)
-		}
-		for i := 0; i < 2; i++ {
+	for name, direct := range map[string]int64{"fully refunded is a no-op": 500000, "partially refunded keeps the rest for the undo": 200000} {
+		t.Run(name, func(t *testing.T) {
+			f := newCancelFixture(t)
+			f.tx(ctx, t, "p1", "o1", 500000, store.PaymentStatusPaid)
+			f.payments.LinkReceipt("p1", "mock", "txn-p1", 500000)
+			if _, err := storetest.Decided(ctx, f.svc, "p1", "R1", direct); err != nil {
+				t.Fatal(err)
+			}
 			if err := f.svc.VoidCancelledOrder(ctx, "o1"); err != nil {
 				t.Fatal(err)
 			}
-		}
-		p := f.read(ctx, t, "o1")
-		if p.Status != store.PaymentStatusRefunded || p.RefundedAmount != 500000 || cancelRefundRows(p, "cancel:o1") != 1 {
-			t.Fatalf("payment: %+v", p)
-		}
-	})
+			p := f.read(ctx, t, "o1")
+			if p.RefundedAmount != direct || len(p.Refunds) != 1 || cancelRefundRows(p, "cancel:o1") != 0 {
+				t.Fatalf("payment: %+v", p)
+			}
+		})
+	}
 }
 
 // settleAndCancelRace runs settle and cancel concurrently on a PENDING transaction.

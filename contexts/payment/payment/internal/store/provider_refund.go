@@ -79,7 +79,7 @@ func UnmatchedRefundID(unmatchedID string) string { return "unmatched:" + unmatc
 const providerRefundSelect = `SELECT p.id, p.provider, p.provider_txn_id, p.amount, p.status, p.provider_refund_ref, p.tries, p.next_try_at,
 	p.last_error_code, p.paid_by_hand, p.note, p.created_at, COALESCE(t.id, ''), COALESCE(t.order_id, ''), COALESCE(u.reason, '')
 	FROM provider_refunds p
-	LEFT JOIN payment_refunds r ON r.id = p.id AND p.unmatched_id IS NULL
+	LEFT JOIN payment_undos r ON r.transfer_id = p.id AND p.unmatched_id IS NULL
 	LEFT JOIN unmatched_money u ON u.id = p.unmatched_id
 	LEFT JOIN payment_transactions t ON t.id = COALESCE(r.payment_id, u.transaction_id) `
 

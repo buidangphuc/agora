@@ -42,16 +42,6 @@ type SettlementLedger interface {
 	BookUndo(ctx context.Context, in UndoAsked) (UndoAnswer, error)
 	// MoveUndoCash stores that the cash of an undo is done or closed.
 	MoveUndoCash(ctx context.Context, undoID string, state orderv1.UndoMoneyState) error
-	// ApplyRefund applies one refund of a payment in one transaction (design D1): lock the
-	// payment row; replay an existing key (same payment and requested amount, or any
-	// amount in remainder mode) or refuse it (ErrRefundIDConflict); apply the mode; write
-	// the refund row, refunded_amount and the status (REFUNDED when fully refunded,
-	// otherwise PARTIALLY_REFUNDED); and, when the payment was credited and the applied
-	// value is positive, one REFUND_DEDUCTION of the money and one XU_CLAWBACK of the xu, both
-	// referencing the key.
-	// ErrTransactionNotFound when the payment does not exist. Never blocked by the
-	// seller's balance or hold.
-	ApplyRefund(ctx context.Context, req RefundRequest) (RefundResult, error)
 	// ListRefunds returns the payment's refunds, oldest first.
 	ListRefunds(ctx context.Context, paymentID string) ([]Refund, error)
 	// ReleaseOrder records, under the seller lock, that the order can no longer be
@@ -61,8 +51,6 @@ type SettlementLedger interface {
 	// COD_PLATFORM_SHARE when it has xu or a platform voucher, with the reversals that came before
 	// it. A repeat changes nothing.
 	CreditCodShare(ctx context.Context, sale CodSale) error
-	// ReverseCodShare stores the reversal of one return and books it when the share is credited.
-	ReverseCodShare(ctx context.Context, reversal CodShareReversal) error
 	// OrderSettlement reads the seller's money movements of the order's settled payment
 	// without writing. ErrNotSettled when the order has no settled payment or no credit yet.
 	OrderSettlement(ctx context.Context, orderID string) (OrderSettlementView, error)
@@ -81,23 +69,12 @@ func NewPostgresSettlementLedger(pool *pgxpool.Pool, ob *outbox.Store, answer An
 }
 
 const settledTxSQL = `SELECT ` + txColumns + ` FROM payment_transactions
-	WHERE order_id = $1 AND status IN (2, 4, 5)
+	WHERE order_id = $1 AND status = ANY($2)
 	ORDER BY created_at DESC, id DESC LIMIT 1`
-
-func commissionOf(ctx context.Context, q DBTX, paymentID string) (int64, error) {
-	e, err := entryByReference(ctx, q, LedgerTypeCommission, paymentID)
-	if errors.Is(err, ErrLedgerEntryNotFound) {
-		return 0, nil
-	}
-	if err != nil {
-		return 0, err
-	}
-	return -e.Amount, nil
-}
 
 func (s *PostgresSettlementLedger) SettledTransaction(ctx context.Context, orderID string) (PaymentTransaction, error) {
 	var t PaymentTransaction
-	if err := scanTransaction(s.pool.QueryRow(ctx, settledTxSQL, orderID), &t); err != nil {
+	if err := scanTransaction(s.pool.QueryRow(ctx, settledTxSQL, orderID, settledPayments), &t); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return PaymentTransaction{}, ErrNotSettled
 		}

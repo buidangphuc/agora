@@ -159,3 +159,8 @@ func startServer(t testing.TB, h *rpc.Handler) paymentv1.PaymentServiceClient {
 	t.Cleanup(func() { _ = conn.Close() })
 	return paymentv1.NewPaymentServiceClient(conn)
 }
+
+func (s *stores) receive(t *testing.T, paymentID string, amount int64) {
+	t.Helper()
+	s.payments.LinkReceipt(paymentID, "mock", "txn-"+paymentID, amount)
+}

@@ -3,14 +3,15 @@ package store_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sync"
-	"sync/atomic"
 	"testing"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/books"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/fake"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
 // stores is one backend under test: the settlement ledger plus the stores it writes.
@@ -20,6 +21,7 @@ type stores struct {
 	payments store.PaymentRepository
 	wallets  store.WalletRepository
 	book     func(books.Batch) error
+	receive  func(store.PaymentTransaction) error
 }
 
 func inMemoryStores(*testing.T) stores {
@@ -28,6 +30,10 @@ func inMemoryStores(*testing.T) stores {
 	return stores{
 		settle: fake.NewInMemorySettlementLedger(p, l), ledger: l, payments: p, wallets: fake.NewInMemoryWalletRepository(l),
 		book: func(b books.Batch) error { _, err := l.Book(b); return err },
+		receive: func(tx store.PaymentTransaction) error {
+			p.LinkReceipt(tx.ID, "mock", "txn-"+tx.ID, tx.Amount)
+			return nil
+		},
 	}
 }
 
@@ -39,6 +45,9 @@ func postgresStores(t *testing.T) stores {
 		payments: store.NewPostgresPaymentRepository(pool),
 		wallets:  store.NewPostgresWalletRepository(pool),
 		book:     func(b books.Batch) error { return storetest.Write(context.Background(), pool, b) },
+		receive: func(tx store.PaymentTransaction) error {
+			return storetest.Receipt(context.Background(), pool, tx)
+		},
 	}
 }
 
@@ -58,6 +67,14 @@ func paidTx(t *testing.T, s stores, orderID string, amount int64) store.PaymentT
 	tx, err = s.payments.UpdateTransactionStatus(ctx, tx.ID, store.PaymentStatusPaid, "MOCK-REF")
 	if err != nil {
 		t.Fatalf("pay tx: %v", err)
+	}
+	if amount > 0 {
+		if err := s.receive(tx); err != nil {
+			t.Fatalf("receipt: %v", err)
+		}
+		if tx, err = s.payments.GetTransaction(ctx, tx.ID); err != nil {
+			t.Fatalf("get tx: %v", err)
+		}
 	}
 	return tx
 }
@@ -88,8 +105,21 @@ func wantOne(t *testing.T, got []store.LedgerEntry, amount int64, ref string) {
 	}
 }
 
-func rpcRefund(ctx context.Context, s stores, txID, id string, amount int64) (store.RefundResult, error) {
-	return storetest.Goodwill(ctx, s.payments, s.settle, txID, id, amount)
+type refunded struct {
+	Transaction store.PaymentTransaction
+	Answer      store.UndoAnswer
+}
+
+func rpcRefund(ctx context.Context, s stores, txID, id string, amount int64) (refunded, error) {
+	answer, err := storetest.Goodwill(ctx, s.payments, s.settle, txID, id, amount)
+	if err != nil {
+		return refunded{}, err
+	}
+	if answer.State != paymentv1.UndoBookingState_UNDO_BOOKING_STATE_BOOKED {
+		return refunded{Answer: answer}, fmt.Errorf("undo %s refused: %v", id, answer.Code)
+	}
+	tx, err := s.payments.GetTransaction(ctx, txID)
+	return refunded{Transaction: tx, Answer: answer}, err
 }
 
 // wantRefunds asserts the payment's refunded amount, status and number of refund rows.
@@ -130,7 +160,7 @@ func TestCreditSettlement_DuplicateIsNoop(t *testing.T) {
 			t.Fatalf("second credit must be a no-op: %+v %v", r2, err)
 		}
 		got, bal := ledgerOf(t, s, "seller")
-		wantOne(t, got[store.LedgerTypeOrderSettlement], 500000, tx.ID)
+		wantOne(t, got[store.LedgerTypeOrderSettlement], 500000, tx.OrderID)
 		if got[store.LedgerTypeOrderSettlement][0].Status != store.LedgerStatusCompleted || bal != 500000 {
 			t.Fatalf("balance %d, entries %+v", bal, got)
 		}
@@ -163,7 +193,7 @@ func TestCreditThenRefund_OneCreditOneDeduction(t *testing.T) {
 			t.Fatal(err)
 		}
 		res, err := rpcRefund(ctx, s, tx.ID, "r1", 200000)
-		if err != nil || !res.Deducted || res.Transaction.Status != store.PaymentStatusPartiallyRefunded || res.Transaction.RefundedAmount != 200000 {
+		if err != nil || res.Answer.SellerNet != -200000 || res.Transaction.Status != store.PaymentStatusPartiallyRefunded || res.Transaction.RefundedAmount != 200000 {
 			t.Fatalf("refund: %+v %v", res, err)
 		}
 		// Redelivered credit after the refund writes nothing more.
@@ -171,13 +201,13 @@ func TestCreditThenRefund_OneCreditOneDeduction(t *testing.T) {
 			t.Fatalf("redelivered credit: %+v %v", r, err)
 		}
 		got, bal := ledgerOf(t, s, "seller")
-		wantOne(t, got[store.LedgerTypeOrderSettlement], 500000, tx.ID)
+		wantOne(t, got[store.LedgerTypeOrderSettlement], 500000, tx.OrderID)
 		wantOne(t, got[store.LedgerTypeRefundDeduction], -200000, "rpc:r1")
 		if bal != 300000 {
 			t.Fatalf("balance %d, want 300000", bal)
 		}
-		if res, err := rpcRefund(ctx, s, tx.ID, "r2", 300001); err != nil || res.Refund.Amount != 300000 {
-			t.Fatalf("refund above the remainder: want the remainder, got %+v %v", res, err)
+		if res, err := rpcRefund(ctx, s, tx.ID, "r2", 300001); err == nil || res.Answer.Code != paymentv1.UndoRefusal_UNDO_REFUSAL_ABOVE_PAYMENT {
+			t.Fatalf("refund above the remainder: want a refusal, got %+v %v", res, err)
 		}
 	})
 }
@@ -187,7 +217,7 @@ func TestRefundThenCredit_OneCreditOneDeduction(t *testing.T) {
 		ctx := context.Background()
 		tx := paidTx(t, s, "o-rc", 500000)
 		res, err := rpcRefund(ctx, s, tx.ID, "r1", 500000)
-		if err != nil || res.Deducted {
+		if err != nil || res.Answer.SellerNet != 0 {
 			t.Fatalf("refund before credit must not deduct: %+v %v", res, err)
 		}
 		if got, bal := ledgerOf(t, s, "seller"); len(got) != 0 || bal != 0 {
@@ -201,7 +231,7 @@ func TestRefundThenCredit_OneCreditOneDeduction(t *testing.T) {
 			t.Fatalf("redelivered credit: %+v %v", r, err)
 		}
 		got, bal := ledgerOf(t, s, "seller")
-		wantOne(t, got[store.LedgerTypeOrderSettlement], 500000, tx.ID)
+		wantOne(t, got[store.LedgerTypeOrderSettlement], 500000, tx.OrderID)
 		wantOne(t, got[store.LedgerTypeRefundDeduction], -500000, "rpc:r1")
 		if bal != 0 {
 			t.Fatalf("balance %d, want 0", bal)
@@ -233,7 +263,6 @@ func TestConcurrentRefunds_SameKeyWritesOnce(t *testing.T) {
 		if _, err := s.settle.CreditSettlement(ctx, "o-race", "seller", store.Commissionable{}); err != nil {
 			t.Fatal(err)
 		}
-		var created atomic.Int32
 		var wg sync.WaitGroup
 		for i := 0; i < 8; i++ {
 			wg.Add(1)
@@ -244,8 +273,8 @@ func TestConcurrentRefunds_SameKeyWritesOnce(t *testing.T) {
 					t.Errorf("unexpected error: %v", err)
 					return
 				}
-				if res.Created {
-					created.Add(1)
+				if res.Answer.Version != 1 {
+					t.Errorf("version %d, want 1", res.Answer.Version)
 				}
 				if res.Transaction.RefundedAmount != 100000 {
 					t.Errorf("refunded %d, want 100000", res.Transaction.RefundedAmount)
@@ -253,9 +282,6 @@ func TestConcurrentRefunds_SameKeyWritesOnce(t *testing.T) {
 			}()
 		}
 		wg.Wait()
-		if created.Load() != 1 {
-			t.Fatalf("created=%d, want 1", created.Load())
-		}
 		wantRefunds(t, s, tx.ID, 100000, store.PaymentStatusPartiallyRefunded, 1)
 		got, bal := ledgerOf(t, s, "seller")
 		wantOne(t, got[store.LedgerTypeRefundDeduction], -100000, "rpc:same")
@@ -283,7 +309,7 @@ func TestConcurrentCreditAndRefund(t *testing.T) {
 			}()
 			go func() {
 				defer wg.Done()
-				if _, err := rpcRefund(ctx, s, tx.ID, "r-"+order, 1000); err != nil {
+				if _, err := s.settle.BookUndo(ctx, storetest.Undo(tx, "r-"+order, 1000, "seller-cr", 0)); err != nil {
 					t.Errorf("refund: %v", err)
 				}
 			}()
@@ -297,46 +323,28 @@ func TestConcurrentCreditAndRefund(t *testing.T) {
 	})
 }
 
-func TestAppendEntryOnce(t *testing.T) {
-	eachBackend(t, func(t *testing.T, s stores) {
-		ctx := context.Background()
-		e := store.LedgerEntry{SellerID: "s1", Type: store.LedgerTypeOrderSettlement, Amount: 7, ReferenceID: "ref-1"}
-		first, created, err := s.ledger.AppendEntryOnce(ctx, e)
-		if err != nil || !created {
-			t.Fatalf("first: %v %v", created, err)
-		}
-		again, created, err := s.ledger.AppendEntryOnce(ctx, e)
-		if err != nil || created || again.ID != first.ID {
-			t.Fatalf("second: created=%v id=%s/%s err=%v", created, again.ID, first.ID, err)
-		}
-		if _, _, err := s.ledger.AppendEntryOnce(ctx, store.LedgerEntry{SellerID: "s1", Type: store.LedgerTypeOrderSettlement, Amount: 7}); !errors.Is(err, store.ErrReferenceRequired) {
-			t.Fatalf("no reference: want ErrReferenceRequired, got %v", err)
-		}
-	})
-}
-
 // The store itself refuses the invalid rows of the seller-settlement-credit store
 // scenarios, through the repository's own insert path.
 func TestLedgerStoreRejectsInvalidRows_Postgres(t *testing.T) {
 	pool := migratedPool(t)
-	s := commissionStores(pool)
-	ctx := context.Background()
-	tx := paidTx(t, s, "o-store", 500)
-	if _, err := s.settle.CreditSettlement(ctx, "o-store", "seller", store.Commissionable{}); err != nil {
+	insert := func(id, typ string, amount int64, reference any) error {
+		_, err := pool.Exec(context.Background(), `INSERT INTO wallet_ledger (id, seller_id, type, amount, status, reference_id)
+			VALUES ($1, 'seller', $2, $3, $4, $5)`, id, typ, amount, store.LedgerStatusCompleted, reference)
+		return err
+	}
+	if err := insert("first", store.LedgerTypeOrderSettlement, 500, "tx"); err != nil {
 		t.Fatal(err)
 	}
-	cases := []struct {
-		name string
-		e    store.LedgerEntry
+	for name, c := range map[string]struct {
+		err  error
 		code string
 	}{
-		{"second settlement for one payment", store.LedgerEntry{SellerID: "seller", Type: store.LedgerTypeOrderSettlement, Amount: 500, ReferenceID: tx.ID}, "23505"},
-		{"settlement that is not positive", store.LedgerEntry{SellerID: "seller", Type: store.LedgerTypeOrderSettlement, Amount: -1, ReferenceID: "fresh-ref"}, "23514"},
-		{"refund deduction without reference", store.LedgerEntry{SellerID: "seller", Type: store.LedgerTypeRefundDeduction, Amount: -1}, "23514"},
-	}
-	for _, c := range cases {
-		if _, err := s.ledger.AppendEntry(ctx, c.e); pgCode(err) != c.code {
-			t.Errorf("%s: want SQLSTATE %s, got %v", c.name, c.code, err)
+		"second settlement for one payment":  {insert("a", store.LedgerTypeOrderSettlement, 500, "tx"), "23505"},
+		"settlement that is not positive":    {insert("b", store.LedgerTypeOrderSettlement, -1, "fresh-ref"), "23514"},
+		"refund deduction without reference": {insert("c", store.LedgerTypeRefundDeduction, -1, nil), "23514"},
+	} {
+		if pgCode(c.err) != c.code {
+			t.Errorf("%s: want SQLSTATE %s, got %v", name, c.code, c.err)
 		}
 	}
 	if bal := scalar[int64](t, pool, `SELECT COALESCE(SUM(amount), 0)::BIGINT FROM wallet_ledger WHERE seller_id = 'seller'`); bal != 500 {

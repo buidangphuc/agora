@@ -545,6 +545,7 @@ func TestService_ProcessMockPayment_RefusesRefundedPayments(t *testing.T) {
 			tx, _ := paymentRepo.CreateTransaction(ctx, store.PaymentTransaction{
 				ID: "tx-" + c.name, OrderID: "order-" + c.name, Amount: 500000, Status: store.PaymentStatusPaid,
 			})
+			paymentRepo.LinkReceipt(tx.ID, "mock", "txn-"+tx.ID, tx.Amount)
 			if _, err := storetest.Decided(ctx, svc, tx.ID, "r1", c.refund); err != nil {
 				t.Fatalf("refund: %v", err)
 			}

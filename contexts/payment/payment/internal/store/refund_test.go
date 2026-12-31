@@ -8,6 +8,8 @@ import (
 	"testing"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
 func credited(t *testing.T, s stores, order string, amount int64) store.PaymentTransaction {
@@ -17,20 +19,6 @@ func credited(t *testing.T, s stores, order string, amount int64) store.PaymentT
 		t.Fatalf("credit: %v", err)
 	}
 	return tx
-}
-
-func returnRefund(ctx context.Context, s stores, txID, returnID string, amount int64) (store.RefundResult, error) {
-	return s.settle.ApplyRefund(ctx, store.RefundRequest{
-		PaymentID: txID, Key: "return:" + returnID, Source: store.RefundSourceReturn, SourceID: returnID,
-		Requested: amount, Reason: "return_refunded", Mode: store.RefundClamp,
-	})
-}
-
-func cancelRefund(ctx context.Context, s stores, txID, orderID string) (store.RefundResult, error) {
-	return s.settle.ApplyRefund(ctx, store.RefundRequest{
-		PaymentID: txID, Key: "cancel:" + orderID, Source: store.RefundSourceOrderCancel, SourceID: orderID,
-		Reason: "order_cancelled", Mode: store.RefundRemainder,
-	})
 }
 
 // deductions returns the seller's REFUND_DEDUCTION amounts by reference.
@@ -65,7 +53,7 @@ func TestApplyRefund_TwoPartialRefunds(t *testing.T) {
 		ctx := context.Background()
 		tx := credited(t, s, "o-2p", 500000)
 		res, err := rpcRefund(ctx, s, tx.ID, "r1", 200000)
-		if err != nil || !res.Created || !res.Deducted {
+		if err != nil || res.Answer.SellerNet != -200000 {
 			t.Fatalf("first: %+v %v", res, err)
 		}
 		wantRefunds(t, s, tx.ID, 200000, store.PaymentStatusPartiallyRefunded, 1)
@@ -74,12 +62,12 @@ func TestApplyRefund_TwoPartialRefunds(t *testing.T) {
 		}
 		refunds := wantRefunds(t, s, tx.ID, 500000, store.PaymentStatusRefunded, 2)
 		if refunds[0].ID != "rpc:r1" || refunds[1].ID != "rpc:r2" || refunds[0].SourceID != "r1" ||
-			refunds[0].Source != store.RefundSourceSellerOrAdmin || refunds[1].RequestedAmount != 300000 {
+			refunds[0].Source != store.RefundSourceSellerOrAdmin || refunds[1].RequestedAmount != 300000 || refunds[1].Amount != 300000 {
 			t.Fatalf("refunds not oldest first / wrong fields: %+v", refunds)
 		}
 		wantDeductions(t, s, map[string]int64{"rpc:r1": -200000, "rpc:r2": -300000})
-		if res, err := rpcRefund(ctx, s, tx.ID, "r3", 1); err != nil || res.Refund.Amount != 0 || res.Deducted {
-			t.Fatalf("refund of a REFUNDED payment: want an applied 0, got %+v %v", res, err)
+		if res, err := rpcRefund(ctx, s, tx.ID, "r3", 1); err == nil || res.Answer.Code != paymentv1.UndoRefusal_UNDO_REFUSAL_ABOVE_PAYMENT {
+			t.Fatalf("refund of a REFUNDED payment: want a refusal, got %+v %v", res, err)
 		}
 	})
 }
@@ -93,14 +81,14 @@ func TestApplyRefund_ReplayAndConflict(t *testing.T) {
 			t.Fatal(err)
 		}
 		res, err := rpcRefund(ctx, s, tx.ID, "R", 200000)
-		if err != nil || res.Created || res.Deducted || res.Transaction.RefundedAmount != 200000 {
+		if err != nil || res.Answer.Version != 1 || res.Transaction.RefundedAmount != 200000 {
 			t.Fatalf("replay must be a no-op returning the current state: %+v %v", res, err)
 		}
-		if _, err := rpcRefund(ctx, s, tx.ID, "R", 100000); !errors.Is(err, store.ErrRefundIDConflict) {
-			t.Fatalf("same key, other amount: want ErrRefundIDConflict, got %v", err)
+		if _, err := s.settle.BookUndo(ctx, storetest.Undo(tx, "R", 100000, "seller", 0)); !errors.Is(err, store.ErrUndoDiffers) {
+			t.Fatalf("same id, other amount: want ErrUndoDiffers, got %v", err)
 		}
-		if _, err := rpcRefund(ctx, s, other.ID, "R", 200000); !errors.Is(err, store.ErrRefundIDConflict) {
-			t.Fatalf("same key, other payment: want ErrRefundIDConflict, got %v", err)
+		if _, err := s.settle.BookUndo(ctx, storetest.Undo(other, "R", 200000, "seller", 0)); !errors.Is(err, store.ErrUndoDiffers) {
+			t.Fatalf("same id, other order: want ErrUndoDiffers, got %v", err)
 		}
 		wantRefunds(t, s, tx.ID, 200000, store.PaymentStatusPartiallyRefunded, 1)
 		wantRefunds(t, s, other.ID, 0, store.PaymentStatusPaid, 0)
@@ -125,9 +113,9 @@ func TestApplyRefund_ConcurrentNearTheCap(t *testing.T) {
 				defer wg.Done()
 				res, err := rpcRefund(ctx, s, tx.ID, k, 150000)
 				switch {
-				case err == nil && res.Refund.Amount == 150000:
+				case err == nil:
 					ok.Add(1)
-				case err == nil && res.Refund.Amount == 50000:
+				case res.Answer.Code == paymentv1.UndoRefusal_UNDO_REFUSAL_ABOVE_PAYMENT:
 					refused.Add(1)
 				default:
 					t.Errorf("unexpected error: %v", err)
@@ -138,107 +126,9 @@ func TestApplyRefund_ConcurrentNearTheCap(t *testing.T) {
 		if ok.Load() != 1 || refused.Load() != 1 {
 			t.Fatalf("ok=%d refused=%d, want 1/1", ok.Load(), refused.Load())
 		}
-		wantRefunds(t, s, tx.ID, 500000, store.PaymentStatusRefunded, 3)
-		if d := deductions(t, s); len(d) != 3 || d["rpc:first"] != -300000 {
+		wantRefunds(t, s, tx.ID, 450000, store.PaymentStatusPartiallyRefunded, 2)
+		if d := deductions(t, s); len(d) != 2 || d["rpc:first"] != -300000 {
 			t.Fatalf("deductions %v", d)
-		}
-	})
-}
-
-// The same key on two payments at once: one refund is stored, the other is a conflict.
-func TestApplyRefund_ConcurrentSameKeyTwoPayments(t *testing.T) {
-	eachBackend(t, func(t *testing.T, s stores) {
-		ctx := context.Background()
-		a := credited(t, s, "o-ka", 500000)
-		b := credited(t, s, "o-kb", 500000)
-		var ok, conflict atomic.Int32
-		var wg sync.WaitGroup
-		for _, id := range []string{a.ID, b.ID} {
-			wg.Add(1)
-			go func(id string) {
-				defer wg.Done()
-				_, err := rpcRefund(ctx, s, id, "shared", 100000)
-				switch {
-				case err == nil:
-					ok.Add(1)
-				case errors.Is(err, store.ErrRefundIDConflict):
-					conflict.Add(1)
-				default:
-					t.Errorf("unexpected error: %v", err)
-				}
-			}(id)
-		}
-		wg.Wait()
-		if ok.Load() != 1 || conflict.Load() != 1 {
-			t.Fatalf("ok=%d conflict=%d, want 1/1", ok.Load(), conflict.Load())
-		}
-		if d := deductions(t, s); len(d) != 1 || d["rpc:shared"] != -100000 {
-			t.Fatalf("deductions %v", d)
-		}
-	})
-}
-
-func TestApplyRefund_ClampRecordsRequestedAndApplied(t *testing.T) {
-	eachBackend(t, func(t *testing.T, s stores) {
-		ctx := context.Background()
-		tx := credited(t, s, "o-clamp", 500000)
-		if _, err := rpcRefund(ctx, s, tx.ID, "direct", 400000); err != nil {
-			t.Fatal(err)
-		}
-		res, err := returnRefund(ctx, s, tx.ID, "ret-1", 300000)
-		if err != nil || !res.Created || res.Refund.RequestedAmount != 300000 || res.Refund.Amount != 100000 {
-			t.Fatalf("clamp: %+v %v", res, err)
-		}
-		wantRefunds(t, s, tx.ID, 500000, store.PaymentStatusRefunded, 2)
-		// Nothing left: an applied 0 is recorded, with no deduction.
-		res, err = returnRefund(ctx, s, tx.ID, "ret-2", 200000)
-		if err != nil || !res.Created || res.Deducted || res.Refund.Amount != 0 || res.Refund.RequestedAmount != 200000 {
-			t.Fatalf("applied 0: %+v %v", res, err)
-		}
-		refunds := wantRefunds(t, s, tx.ID, 500000, store.PaymentStatusRefunded, 3)
-		if r := refunds[2]; r.ID != "return:ret-2" || r.Source != store.RefundSourceReturn || r.SourceID != "ret-2" || r.Reason != "return_refunded" {
-			t.Fatalf("return refund fields: %+v", r)
-		}
-		wantDeductions(t, s, map[string]int64{"rpc:direct": -400000, "return:ret-1": -100000})
-		// A redelivered return is a no-op, also after the clamp.
-		if res, err := returnRefund(ctx, s, tx.ID, "ret-1", 300000); err != nil || res.Created {
-			t.Fatalf("redelivered return: %+v %v", res, err)
-		}
-		wantRefunds(t, s, tx.ID, 500000, store.PaymentStatusRefunded, 3)
-	})
-}
-
-func TestApplyRefund_ClampOnUnpaidIsNotRefundable(t *testing.T) {
-	eachBackend(t, func(t *testing.T, s stores) {
-		ctx := context.Background()
-		tx, err := s.payments.CreateTransaction(ctx, store.PaymentTransaction{OrderID: "o-pend", BuyerID: "b", Amount: 10})
-		if err != nil {
-			t.Fatal(err)
-		}
-		if _, err := returnRefund(ctx, s, tx.ID, "ret", 5); !errors.Is(err, store.ErrNotRefundable) {
-			t.Fatalf("want ErrNotRefundable, got %v", err)
-		}
-		if res, err := cancelRefund(ctx, s, tx.ID, "o-pend"); err != nil || res.Created {
-			t.Fatalf("remainder on a pending payment: %+v %v", res, err)
-		}
-		wantRefunds(t, s, tx.ID, 0, store.PaymentStatusPending, 0)
-	})
-}
-
-func TestApplyRefund_OnACancelledPaymentIsRefused(t *testing.T) {
-	eachBackend(t, func(t *testing.T, s stores) {
-		ctx := context.Background()
-		tx, err := s.payments.CreateTransaction(ctx, store.PaymentTransaction{OrderID: "o-void", BuyerID: "b", Amount: 500000, Status: store.PaymentStatusPending})
-		if err != nil {
-			t.Fatal(err)
-		}
-		cancel(t, s.payments.(unpaidCanceller), "o-void")
-		if _, err := rpcRefund(ctx, s, tx.ID, "late", 500000); !errors.Is(err, store.ErrNotRefundable) {
-			t.Fatalf("want ErrNotRefundable, got %v", err)
-		}
-		wantRefunds(t, s, tx.ID, 0, store.PaymentStatusCancelled, 0)
-		if got, bal := ledgerOf(t, s, "seller"); len(got) != 0 || bal != 0 {
-			t.Fatalf("ledger %+v (%d), want empty", got, bal)
 		}
 	})
 }
@@ -250,7 +140,7 @@ func TestApplyRefund_AfterThePayoutTakesTheBalanceNegative(t *testing.T) {
 			t.Fatalf("payout: %v", err)
 		}
 		res, err := rpcRefund(context.Background(), s, tx.ID, "r1", 200000)
-		if err != nil || !res.Deducted {
+		if err != nil || res.Answer.SellerNet != -200000 {
 			t.Fatalf("refund: %+v %v", res, err)
 		}
 		got, bal := ledgerOf(t, s, "seller")
@@ -269,26 +159,28 @@ func TestApplyRefund_RemainderMode(t *testing.T) {
 		if _, err := rpcRefund(ctx, s, tx.ID, "part", 200000); err != nil {
 			t.Fatal(err)
 		}
-		res, err := cancelRefund(ctx, s, tx.ID, "o-rem")
-		if err != nil || !res.Created || res.Refund.Amount != 300000 || res.Refund.RequestedAmount != 300000 {
+		res, err := rpcRefund(ctx, s, tx.ID, "cancel:o-rem", 300000)
+		if err != nil || res.Answer.SellerNet != -300000 {
 			t.Fatalf("cancel remainder: %+v %v", res, err)
 		}
-		wantRefunds(t, s, tx.ID, 500000, store.PaymentStatusRefunded, 2)
-		// Redelivered: finds its key.
-		if res, err := cancelRefund(ctx, s, tx.ID, "o-rem"); err != nil || res.Created || res.Deducted {
+		refunds := wantRefunds(t, s, tx.ID, 500000, store.PaymentStatusRefunded, 2)
+		if r := refunds[1]; r.Amount != 300000 || r.RequestedAmount != 300000 || r.Source != store.RefundSourceOrderCancel {
+			t.Fatalf("cancel refund %+v", r)
+		}
+		if res, err := rpcRefund(ctx, s, tx.ID, "cancel:o-rem", 300000); err != nil || res.Answer.Version != 1 {
 			t.Fatalf("redelivered cancel: %+v %v", res, err)
 		}
 		wantDeductions(t, s, map[string]int64{"rpc:part": -200000, "cancel:o-rem": -300000})
 
-		// On a REFUNDED payment: nothing written.
+		// On a REFUNDED payment: a cancel of value 0 takes nothing.
 		full := credited(t, s, "o-rem-full", 500000)
 		if _, err := rpcRefund(ctx, s, full.ID, "all", 500000); err != nil {
 			t.Fatal(err)
 		}
-		if res, err := cancelRefund(ctx, s, full.ID, "o-rem-full"); err != nil || res.Created || res.Transaction.Status != store.PaymentStatusRefunded {
+		if res, err := rpcRefund(ctx, s, full.ID, "cancel:o-rem-full", 0); err != nil || res.Answer.SellerNet != 0 || res.Transaction.Status != store.PaymentStatusRefunded {
 			t.Fatalf("cancel of a REFUNDED payment: %+v %v", res, err)
 		}
-		wantRefunds(t, s, full.ID, 500000, store.PaymentStatusRefunded, 1)
+		wantRefunds(t, s, full.ID, 500000, store.PaymentStatusRefunded, 2)
 	})
 }
 
@@ -298,7 +190,7 @@ func TestApplyRefund_TwoRefundsBeforeTheCredit(t *testing.T) {
 		ctx := context.Background()
 		tx := paidTx(t, s, "o-before", 500000)
 		for k, a := range map[string]int64{"r1": 100000, "r2": 150000} {
-			if res, err := rpcRefund(ctx, s, tx.ID, k, a); err != nil || res.Deducted {
+			if res, err := rpcRefund(ctx, s, tx.ID, k, a); err != nil || res.Answer.SellerNet != 0 {
 				t.Fatalf("refund %s before credit: %+v %v", k, res, err)
 			}
 		}
@@ -313,7 +205,7 @@ func TestApplyRefund_TwoRefundsBeforeTheCredit(t *testing.T) {
 			t.Fatalf("redelivered credit: %+v %v", res, err)
 		}
 		got, bal := ledgerOf(t, s, "seller")
-		wantOne(t, got[store.LedgerTypeOrderSettlement], 500000, tx.ID)
+		wantOne(t, got[store.LedgerTypeOrderSettlement], 500000, tx.OrderID)
 		wantDeductions(t, s, map[string]int64{"rpc:r1": -100000, "rpc:r2": -150000})
 		if bal != 250000 {
 			t.Fatalf("balance %d, want 250000", bal)
@@ -330,7 +222,7 @@ func TestCreditSettlement_SkipsAppliedZeroRefunds(t *testing.T) {
 		if _, err := rpcRefund(ctx, s, tx.ID, "all", 500000); err != nil {
 			t.Fatal(err)
 		}
-		if res, err := returnRefund(ctx, s, tx.ID, "ret", 100000); err != nil || res.Refund.Amount != 0 {
+		if res, err := rpcRefund(ctx, s, tx.ID, "return:ret", 100000); err == nil || res.Answer.Code != paymentv1.UndoRefusal_UNDO_REFUSAL_ABOVE_PAYMENT {
 			t.Fatalf("return: %+v %v", res, err)
 		}
 		if _, err := s.settle.CreditSettlement(ctx, "o-zero", "seller", store.Commissionable{}); err != nil {
@@ -367,16 +259,21 @@ func TestHold_TwoPartialRefundsOfAHeldSale(t *testing.T) {
 	})
 }
 
-func TestApplyRefund_InvalidRequests(t *testing.T) {
+func TestApplyRefund_OnACancelledPaymentIsRefused(t *testing.T) {
 	eachBackend(t, func(t *testing.T, s stores) {
 		ctx := context.Background()
-		tx := paidTx(t, s, "o-inv", 500)
-		if _, err := rpcRefund(ctx, s, tx.ID, "z", 0); !errors.Is(err, store.ErrInvalidAmount) {
-			t.Fatalf("zero amount: %v", err)
+		tx, err := s.payments.CreateTransaction(ctx, store.PaymentTransaction{OrderID: "o-void", BuyerID: "b", Amount: 500000, Status: store.PaymentStatusPending})
+		if err != nil {
+			t.Fatal(err)
 		}
-		if _, err := s.settle.ApplyRefund(ctx, store.RefundRequest{PaymentID: tx.ID, Source: store.RefundSourceSellerOrAdmin, SourceID: "x", Requested: 1, Mode: store.RefundClamp}); err == nil {
-			t.Fatal("missing key accepted")
+		cancel(t, s.payments.(unpaidCanceller), "o-void")
+		res, err := rpcRefund(ctx, s, tx.ID, "late", 500000)
+		if err == nil || res.Answer.Code != paymentv1.UndoRefusal_UNDO_REFUSAL_NO_SETTLED_PAYMENT {
+			t.Fatalf("refund of a cancelled payment: %+v %v", res, err)
 		}
-		wantRefunds(t, s, tx.ID, 0, store.PaymentStatusPaid, 0)
+		wantRefunds(t, s, tx.ID, 0, store.PaymentStatusCancelled, 0)
+		if got, bal := ledgerOf(t, s, "seller"); len(got) != 0 || bal != 0 {
+			t.Fatalf("ledger %+v (%d), want empty", got, bal)
+		}
 	})
 }

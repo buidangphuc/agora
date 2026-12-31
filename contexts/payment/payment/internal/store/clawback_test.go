@@ -93,12 +93,8 @@ func TestClawback_FullRefundClawsBackExactlyTheShare(t *testing.T) {
 func TestClawback_CancellingPaidOrderClawsBackWholeShare(t *testing.T) {
 	eachCommissionBackend(t, func(t *testing.T, s stores, _ *pgxpool.Pool) {
 		tx := voucherSale(t, s, "o-cancel")
-		cancel := store.RefundRequest{
-			PaymentID: tx.ID, Key: "cancel:o-cancel", Source: store.RefundSourceOrderCancel, SourceID: "o-cancel",
-			Reason: "cancel", Mode: store.RefundRemainder,
-		}
 		for i := 0; i < 2; i++ {
-			if _, err := s.settle.ApplyRefund(context.Background(), cancel); err != nil {
+			if _, err := rpcRefund(context.Background(), s, tx.ID, "cancel:o-cancel", 320000); err != nil {
 				t.Fatalf("cancel %d: %v", i, err)
 			}
 		}
@@ -134,9 +130,7 @@ func TestClawback_RefundBeforeCreditStillGetsItsClawback(t *testing.T) {
 	eachCommissionBackend(t, func(t *testing.T, s stores, _ *pgxpool.Pool) {
 		ctx := context.Background()
 		tx := paidTx(t, s, "o-early", 320000)
-		early := storetest.Request("r1", 128000)
-		early.PaymentID, early.Undo = tx.ID, storetest.Sums(320000, 128000, 10000)
-		if _, err := s.settle.ApplyRefund(ctx, early); err != nil {
+		if _, err := s.settle.BookUndo(ctx, storetest.Undo(tx, "r1", 128000, "seller", 10000)); err != nil {
 			t.Fatalf("early refund: %v", err)
 		}
 		if got, _ := ledgerOf(t, s, "seller"); len(got) != 0 {
@@ -146,7 +140,7 @@ func TestClawback_RefundBeforeCreditStillGetsItsClawback(t *testing.T) {
 			t.Fatalf("credit: %v", err)
 		}
 		got, bal := ledgerOf(t, s, "seller")
-		wantOne(t, got[store.LedgerTypeOrderSettlement], 330000, tx.ID)
+		wantOne(t, got[store.LedgerTypeOrderSettlement], 330000, tx.OrderID)
 		wantOne(t, got[store.LedgerTypeRefundDeduction], -128000, "rpc:r1")
 		wantOne(t, got[store.LedgerTypePlatformVoucherClawback], -4000, "rpc:r1")
 		if bal != 330000-128000-4000 {

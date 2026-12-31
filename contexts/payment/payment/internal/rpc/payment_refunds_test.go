@@ -61,6 +61,21 @@ func TestAPaymentListsItsRefundsWithFixedReasons(t *testing.T) {
 	}
 }
 
+func TestARefusedUndoIsNotListedAsARefund(t *testing.T) {
+	f := newLedgerFixture(t, true)
+	tx := f.payAndCredit(t)
+	if _, err := storetest.Decided(context.Background(), f.svc, tx.GetId(), "R1", 600000); err != nil {
+		t.Fatal(err)
+	}
+	res, err := f.h.GetPayment(userCtx("buyer-L"), &paymentv1.GetPaymentRequest{OrderId: "order-L"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p := res.GetTransaction(); len(p.GetRefunds()) != 0 || p.GetRefundedAmount() != 0 {
+		t.Fatalf("payment %v, want no refund", p)
+	}
+}
+
 type failingOrderClient struct{}
 
 func (failingOrderClient) GetOrder(context.Context, *orderv1.GetOrderRequest, ...grpc.CallOption) (*orderv1.GetOrderResponse, error) {
@@ -102,9 +117,9 @@ func TestListLedgerEntries_References(t *testing.T) {
 		refs[e.GetReferenceId()] = e.GetEntryType()
 	}
 	want := map[string]paymentv1.WalletTransactionType{
-		tx.GetId(): paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_ORDER_SETTLEMENT,
-		"rpc:R1":   paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_REFUND_DEDUCTION,
-		"rpc:R2":   paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_REFUND_DEDUCTION,
+		tx.GetOrderId(): paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_ORDER_SETTLEMENT,
+		"rpc:R1":        paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_REFUND_DEDUCTION,
+		"rpc:R2":        paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_REFUND_DEDUCTION,
 	}
 	if len(refs) != len(want) {
 		t.Fatalf("references %v, want %v", refs, want)

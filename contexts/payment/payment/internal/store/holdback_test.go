@@ -16,17 +16,11 @@ import (
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
-// creditOf books a referenced settlement credit for seller through the old writer and returns
-// the payment it belongs to, so refunds can follow it.
+// creditOf books the sale of a paid order of seller and returns its payment, so refunds can follow it.
 func creditOf(t *testing.T, s stores, seller, order string, amount int64) store.PaymentTransaction {
 	t.Helper()
 	tx := paidTx(t, s, order, amount)
-	if _, created, err := s.ledger.AppendEntryOnce(context.Background(), store.LedgerEntry{
-		SellerID: seller, Type: store.LedgerTypeOrderSettlement, Amount: amount,
-		Status: store.LedgerStatusCompleted, ReferenceID: tx.ID,
-	}); err != nil || !created {
-		t.Fatalf("credit: %v %v", created, err)
-	}
+	saleOf(t, s, seller, order, amount)
 	return tx
 }
 

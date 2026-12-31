@@ -56,8 +56,8 @@ func TestCommissionIsChargedOnTheItemsAfterTheShopDiscount(t *testing.T) {
 			}
 			got := map[string]store.LedgerEntry{}
 			for _, e := range entries {
-				if e.ReferenceID != tx.ID {
-					t.Fatalf("entry %+v does not reference payment %s", e, tx.ID)
+				if e.ReferenceID != tx.OrderID {
+					t.Fatalf("entry %+v does not reference order %s", e, tx.OrderID)
 				}
 				got[e.Type] = e
 			}
@@ -72,8 +72,8 @@ func TestCommissionIsChargedOnTheItemsAfterTheShopDiscount(t *testing.T) {
 				t.Fatalf("credit %d, want %d", c.Amount, tc.wantCredit)
 			}
 			if tc.wantCommission != 0 {
-				if c := got[store.LedgerTypeCommission]; c.Amount != tc.wantCommission || int64(c.RateBps) != tc.rate {
-					t.Fatalf("commission %d at %d bps, want %d at %d bps", c.Amount, c.RateBps, tc.wantCommission, tc.rate)
+				if c := got[store.LedgerTypeCommission]; c.Amount != tc.wantCommission {
+					t.Fatalf("commission %d, want %d", c.Amount, tc.wantCommission)
 				}
 			}
 		})

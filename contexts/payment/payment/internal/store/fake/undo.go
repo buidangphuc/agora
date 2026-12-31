@@ -34,6 +34,7 @@ func (s *InMemorySettlementLedger) inUndoTx(run func(store.UndoTx) error) error 
 	m := s.ledger.books
 	batches, order, at := maps.Clone(m.batches), slices.Clone(m.order), maps.Clone(m.at)
 	undos, cash, transfers, answers := maps.Clone(s.undos), maps.Clone(s.cashSales), maps.Clone(s.transfers), len(s.answers)
+	undoIDs, createdAt := len(s.undoIDs), maps.Clone(s.createdAt)
 
 	err := run(memoryUndoTx{s})
 	if err != nil {
@@ -42,6 +43,7 @@ func (s *InMemorySettlementLedger) inUndoTx(run func(store.UndoTx) error) error 
 		s.payments.mu.Unlock()
 		m.batches, m.order, m.at = batches, order, at
 		s.undos, s.cashSales, s.transfers, s.answers = undos, cash, transfers, s.answers[:answers]
+		s.undoIDs, s.createdAt = s.undoIDs[:undoIDs], createdAt
 	}
 	return err
 }
@@ -173,6 +175,10 @@ func (t memoryUndoTx) OrderUndos(orderID string) ([]store.UndoRow, error) {
 }
 
 func (t memoryUndoTx) SaveUndo(r store.UndoRow) error {
+	if _, ok := t.s.undos[r.Undo.ID]; !ok {
+		t.s.undoIDs = append(t.s.undoIDs, r.Undo.ID)
+		t.s.createdAt[r.Undo.ID] = time.Now()
+	}
 	t.s.undos[r.Undo.ID] = r
 	return nil
 }

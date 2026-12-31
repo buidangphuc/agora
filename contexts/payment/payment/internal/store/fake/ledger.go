@@ -13,79 +13,16 @@ import (
 )
 
 type InMemoryLedgerRepository struct {
-	mu             sync.RWMutex
-	entries        []store.LedgerEntry
-	seq            int64 // monotonic tiebreaker so ordering is deterministic in tests
-	seqByID        map[string]int64
-	refunds        *refundIndex
-	orderOfPayment func(string) string
-	books          *memoryBooks
-	payoutStatus   func(string) store.PayoutStatus
+	mu           sync.RWMutex
+	entries      []store.LedgerEntry
+	seq          int64 // monotonic tiebreaker so ordering is deterministic in tests
+	seqByID      map[string]int64
+	books        *memoryBooks
+	payoutStatus func(string) store.PayoutStatus
 }
 
 func NewInMemoryLedgerRepository() *InMemoryLedgerRepository {
-	return &InMemoryLedgerRepository{seqByID: make(map[string]int64), books: newMemoryBooks()}
-}
-
-// appendLocked appends e; callers hold r.mu for writing.
-func (r *InMemoryLedgerRepository) appendLocked(e store.LedgerEntry) store.LedgerEntry {
-	e = store.NormalizeEntry(e)
-	r.seq++
-	r.seqByID[e.ID] = r.seq
-	r.entries = append(r.entries, e)
-	return e
-}
-
-// byReferenceLocked finds the entry of type typ for ref; callers hold r.mu.
-func (r *InMemoryLedgerRepository) byReferenceLocked(typ, ref string) (store.LedgerEntry, bool) {
-	for _, x := range r.entries {
-		if ref != "" && x.Type == typ && x.ReferenceID == ref {
-			return x, true
-		}
-	}
-	return store.LedgerEntry{}, false
-}
-
-// appendOnceLocked mirrors insertLedgerOnce; callers hold r.mu for writing.
-func (r *InMemoryLedgerRepository) appendOnceLocked(e store.LedgerEntry) (store.LedgerEntry, bool, error) {
-	if e.ReferenceID == "" {
-		return store.LedgerEntry{}, false, store.ErrReferenceRequired
-	}
-	if existing, ok := r.byReferenceLocked(e.Type, e.ReferenceID); ok {
-		return existing, false, nil
-	}
-	return r.appendLocked(e), true, nil
-}
-
-func (r *InMemoryLedgerRepository) AppendEntry(_ context.Context, e store.LedgerEntry) (store.LedgerEntry, error) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	return r.appendLocked(e), nil
-}
-
-// AppendReleased is AppendEntry. Test seeding only.
-func (r *InMemoryLedgerRepository) AppendReleased(ctx context.Context, e store.LedgerEntry) (store.LedgerEntry, error) {
-	return r.AppendEntry(ctx, e)
-}
-
-func (r *InMemoryLedgerRepository) AppendEntryOnce(_ context.Context, e store.LedgerEntry) (store.LedgerEntry, bool, error) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	return r.appendOnceLocked(e)
-}
-
-// AppendDebit checks the balance and the hold and appends the debit under one write lock.
-func (r *InMemoryLedgerRepository) AppendDebit(_ context.Context, e store.LedgerEntry) (store.LedgerEntry, error) {
-	if e.Amount >= 0 {
-		return store.LedgerEntry{}, store.ErrInvalidAmount
-	}
-	r.mu.Lock()
-	defer r.mu.Unlock()
-
-	if err := store.CheckWithdrawable(r.fundsLocked(e.SellerID, nil), -e.Amount); err != nil {
-		return store.LedgerEntry{}, err
-	}
-	return r.appendLocked(e), nil
+	return &InMemoryLedgerRepository{books: newMemoryBooks()}
 }
 
 // ChargeFee mirrors the Postgres version under one write lock.

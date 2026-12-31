@@ -11,6 +11,7 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
 type settledSale struct {
@@ -25,7 +26,7 @@ type settlementRun struct {
 	ctx   context.Context
 	name  string
 	sales []*settledSale
-	calls []store.RefundRequest
+	calls []store.UndoAsked
 }
 
 func newSettlementRun(ctx context.Context, t *rapid.T, s stores, name string) *settlementRun {
@@ -61,77 +62,54 @@ func (r *settlementRun) credit(t *rapid.T) {
 func (r *settlementRun) refund(t *rapid.T) {
 	x := rapid.SampledFrom(r.sales).Draw(t, "sale")
 	left := x.paid - x.refunded
-	req := store.RefundRequest{PaymentID: x.payment, Reason: "x", SourceID: fmt.Sprint(len(r.calls))}
-	req.Requested = max(1, rapid.OneOf(
+	amount := max(1, rapid.OneOf(
 		rapid.Int64Range(1, 3), rapid.Int64Range(1, x.paid), rapid.Int64Range(max(1, left-1), left+1),
 	).Draw(t, "requested"))
-	req.Mode = rapid.SampledFrom([]store.RefundMode{store.RefundClamp, store.RefundRemainder}).Draw(t, "mode")
-	req.Source = map[store.RefundMode]string{store.RefundClamp: store.RefundSourceReturn, store.RefundRemainder: store.RefundSourceOrderCancel}[req.Mode]
-	if req.Mode == store.RefundClamp {
-		req.Value, req.Undo = req.Requested, storetest.Sums(x.paid, x.refunded+req.Requested, x.share)
+	tx, err := r.payments.GetTransaction(r.ctx, x.payment)
+	if err != nil {
+		t.Fatal(err)
 	}
-	req.Key = r.name + "-r" + req.SourceID
-	r.calls = append(r.calls, req)
-	r.apply(t, req)
+	in := storetest.Undo(tx, fmt.Sprintf("%s-r%d", r.name, len(r.calls)), amount, x.seller, x.share)
+	r.calls = append(r.calls, in)
+	got, err := r.settle.BookUndo(r.ctx, in)
+	if err != nil {
+		t.Fatalf("undo %+v: %v", in, err)
+	}
+	if amount > left {
+		if got.Code != paymentv1.UndoRefusal_UNDO_REFUSAL_ABOVE_PAYMENT {
+			t.Fatalf("undo of %d with %d left: %+v, want a refusal", amount, left, got)
+		}
+		return
+	}
+	if got.State != paymentv1.UndoBookingState_UNDO_BOOKING_STATE_BOOKED {
+		t.Fatalf("undo of %d with %d left: %+v", amount, left, got)
+	}
+	x.refunds = append(x.refunds, store.Refund{ID: in.Undo.ID, Amount: amount})
+	x.refunded += amount
 }
 
 func (r *settlementRun) replay(t *rapid.T) {
 	if len(r.calls) == 0 {
 		return
 	}
-	req := rapid.SampledFrom(r.calls).Draw(t, "call")
-	switch rapid.IntRange(0, 3).Draw(t, "change") {
-	case 0:
-		req.PaymentID = rapid.SampledFrom(r.sales).Draw(t, "sale").payment
-	case 1:
-		req.Requested++
-	}
-	r.apply(t, req)
-}
-
-func (r *settlementRun) expect(req store.RefundRequest) (x *settledSale, applied int64, writes bool, refusal error) {
+	in := rapid.SampledFrom(r.calls).Draw(t, "call")
+	booked := false
 	for _, s := range r.sales {
-		if s.payment == req.PaymentID {
-			x = s
-		}
 		for _, old := range s.refunds {
-			if old.ID != req.Key {
-				continue
-			}
-			if s.payment != req.PaymentID || (req.Mode != store.RefundRemainder && old.RequestedAmount != req.Requested) {
-				return nil, 0, false, store.ErrRefundIDConflict
-			}
-			return s, old.Amount, false, nil
+			booked = booked || old.ID == in.Undo.ID
 		}
 	}
-	left := x.paid - x.refunded
-	if req.Mode == store.RefundRemainder {
-		return x, left, left > 0, nil
-	}
-	return x, min(left, req.Requested), true, nil
-}
-
-func (r *settlementRun) apply(t *rapid.T, req store.RefundRequest) {
-	x, applied, writes, refusal := r.expect(req)
-	got, err := r.settle.ApplyRefund(r.ctx, req)
-	if !errors.Is(err, refusal) {
-		t.Fatalf("refund %+v: %v, want %v", req, err, refusal)
-	}
-	if refusal != nil {
+	if booked && rapid.Bool().Draw(t, "changed") {
+		in.Undo.Asked++
+		if _, err := r.settle.BookUndo(r.ctx, in); !errors.Is(err, store.ErrUndoDiffers) {
+			t.Fatalf("changed replay: %v, want ErrUndoDiffers", err)
+		}
 		return
 	}
-	if got.Created != writes || got.Refund.Amount != applied {
-		t.Fatalf("refund %+v created=%v applied=%d, want %v and %d", req, got.Created, got.Refund.Amount, writes, applied)
+	got, err := r.settle.BookUndo(r.ctx, in)
+	if err != nil || (got.State == paymentv1.UndoBookingState_UNDO_BOOKING_STATE_BOOKED) != booked {
+		t.Fatalf("replay %+v: %+v %v", in, got, err)
 	}
-	if !writes {
-		return
-	}
-	requested := req.Requested
-	if req.Mode == store.RefundRemainder {
-		requested = applied
-	}
-	x.refunds = append(x.refunds, store.Refund{ID: req.Key, RequestedAmount: requested, Amount: applied})
-	x.refunded += applied
 }
 
 func (x *settledSale) booked() map[string]int64 {
@@ -144,8 +122,8 @@ func (x *settledSale) booked() map[string]int64 {
 			out[typ+" "+ref] = amount
 		}
 	}
-	book(store.LedgerTypeOrderSettlement, x.payment, x.paid+x.share)
-	book(store.LedgerTypeCommission, x.payment, -x.commission)
+	book(store.LedgerTypeOrderSettlement, x.order, x.paid+x.share)
+	book(store.LedgerTypeCommission, x.order, -x.commission)
 	var refunded int64
 	for _, r := range x.refunds {
 		d0, r0, c0 := x.entries(refunded)

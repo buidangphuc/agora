@@ -1,8 +1,10 @@
-// Package storetest books refunds for the tests of payment the way a goodwill refund of order does.
+// Package storetest books undos for the tests of payment the way order decides them.
 package storetest
 
 import (
 	"context"
+	"strings"
+	"sync"
 
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 
@@ -16,77 +18,132 @@ type Payments interface {
 	GetTransaction(ctx context.Context, id string) (store.PaymentTransaction, error)
 }
 
-// Sums are the sums of an undo that takes goods worth of the payment, with the platform voucher in step.
-func Sums(value, undone, platform int64) *store.UndoSums {
-	undone = min(undone, value)
-	return &store.UndoSums{
-		GoodsPaid: value, GoodsUndone: undone, VoucherUndone: undocalc.Share(platform, undone, value), AllGoods: undone == value,
+// Undo takes goods worth amount of a payment whose whole value is goods, borne by the seller. The prefix of id gives the
+// kind: "return:", "cancel:" or else a goodwill refund.
+func Undo(tx store.PaymentTransaction, id string, amount int64, seller string, platform int64) store.UndoAsked {
+	value, before := tx.Value(), tx.RefundedValue()
+	xu := undocalc.Share(tx.XuAmount, before+amount, value) - undocalc.Share(tx.XuAmount, before, value)
+	voucher := undocalc.Share(platform, before+amount, value) - undocalc.Share(platform, before, value)
+	u := store.Undo{Undo: books.Undo{
+		ID: id, OrderID: tx.OrderID, SellerID: seller, Kind: orderv1.UndoKind_UNDO_KIND_GOODWILL,
+		Channel: orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER, BorneBy: orderv1.UndoBearer_UNDO_BEARER_SELLER, Before: before,
+		OrderValue: value, Goods: amount, Money: amount - xu, Xu: xu, Voucher: voucher, VoucherGoods: voucher, GoodsPaid: value,
+		GoodsUndone: before + amount, AllGoodsUndone: before+amount >= value,
+	}, Asked: amount}
+	switch {
+	case strings.HasPrefix(id, "return:"):
+		u.Kind, u.ReturnID = orderv1.UndoKind_UNDO_KIND_RETURN, strings.TrimPrefix(id, "return:")
+	case strings.HasPrefix(id, "cancel:"):
+		u.Kind = orderv1.UndoKind_UNDO_KIND_CANCEL
+	default:
+		u.ID = "rpc:" + strings.TrimPrefix(id, "rpc:")
 	}
+	return store.UndoAsked{Undo: u}
 }
 
-func Request(id string, amount int64) store.RefundRequest {
-	return store.RefundRequest{
-		Key: "rpc:" + id, Source: store.RefundSourceSellerOrAdmin, SourceID: id,
-		Requested: amount, Value: amount, Reason: "goodwill", Mode: store.RefundClamp,
+// Asked is the undo of amount of the payment as it stands now. The seller and the platform share come from the credit, so
+// an undo asked before the credit takes no share and names "seller".
+func Asked(ctx context.Context, payments Payments, ledger store.SettlementLedger, paymentID, id string, amount int64) (store.UndoAsked, error) {
+	tx, err := payments.GetTransaction(ctx, paymentID)
+	if err != nil {
+		return store.UndoAsked{}, err
 	}
+	seller, platform := "seller", int64(0)
+	if view, err := ledger.OrderSettlement(ctx, tx.OrderID); err == nil {
+		seller, platform = view.SellerID, view.Credited-tx.Value()
+	}
+	return Undo(tx, id, amount, seller, platform), nil
 }
 
-// Goodwill books a goodwill refund of amount. The platform share is read from the credit, so a refund booked before the
-// credit takes none of it.
-func Goodwill(ctx context.Context, payments Payments, ledger store.SettlementLedger, paymentID, id string, amount int64) (store.RefundResult, error) {
-	req := Request(id, amount)
-	req.PaymentID = paymentID
-	if amount > 0 {
-		tx, err := payments.GetTransaction(ctx, paymentID)
+type asking struct {
+	ledger        store.SettlementLedger
+	paymentID, id string
+}
+
+var sent sync.Map
+
+// Goodwill books a goodwill refund of amount. The same id again sends the same undo again, as order does.
+func Goodwill(ctx context.Context, payments Payments, ledger store.SettlementLedger, paymentID, id string, amount int64) (store.UndoAnswer, error) {
+	key := asking{ledger: ledger, paymentID: paymentID, id: id}
+	stored, ok := sent.Load(key)
+	if !ok {
+		in, err := Asked(ctx, payments, ledger, paymentID, id, amount)
 		if err != nil {
-			return store.RefundResult{}, err
+			return store.UndoAnswer{}, err
 		}
-		var platform int64
-		if view, err := ledger.OrderSettlement(ctx, tx.OrderID); err == nil {
-			platform = view.Credited - tx.Value()
-		}
-		req.Undo = Sums(tx.Value(), tx.RefundedValue()+amount, platform)
+		stored, _ = sent.LoadOrStore(key, in)
 	}
-	return ledger.ApplyRefund(ctx, req)
+	return ledger.BookUndo(ctx, stored.(store.UndoAsked))
 }
 
-// Decided books the same refund through the service, as the event of order does.
+// Cancel books the cancel that takes all that is left of the payment.
+func Cancel(ctx context.Context, payments Payments, ledger store.SettlementLedger, paymentID string) (store.UndoAnswer, error) {
+	tx, err := payments.GetTransaction(ctx, paymentID)
+	if err != nil {
+		return store.UndoAnswer{}, err
+	}
+	return Goodwill(ctx, payments, ledger, paymentID, "cancel:"+tx.OrderID, tx.Value()-tx.RefundedValue())
+}
+
+// Decided books a goodwill refund through the service, as the event of order does.
 func Decided(ctx context.Context, svc *payment.Service, paymentID, id string, amount int64) (store.PaymentTransaction, error) {
 	tx, err := svc.FindTransaction(ctx, paymentID)
 	if err != nil {
 		return store.PaymentTransaction{}, err
 	}
-	u := part(ctx, svc, tx, amount)
-	u.ID, u.Kind = "rpc:"+id, orderv1.UndoKind_UNDO_KIND_GOODWILL
-	if err := svc.BookUndo(ctx, store.UndoAsked{Undo: store.Undo{Undo: u, Asked: amount}}); err != nil {
+	if err := svc.BookUndo(ctx, asked(ctx, svc, tx, "rpc:"+id, amount)); err != nil {
 		return store.PaymentTransaction{}, err
 	}
 	return svc.FindTransaction(ctx, paymentID)
 }
 
-// Returned books the refund of a return through the service, as the event of order does.
+// Returned books the refund of a return through the service, as the event of order does. The same return again sends the
+// same undo again.
 func Returned(ctx context.Context, svc *payment.Service, orderID, returnID string, amount int64) error {
-	tx, err := svc.FindTransaction(ctx, orderID)
-	if err != nil {
-		tx = store.PaymentTransaction{OrderID: orderID}
-	}
-	u := part(ctx, svc, tx, amount)
-	u.ID, u.Kind = "return:"+returnID, orderv1.UndoKind_UNDO_KIND_RETURN
-	return svc.BookUndo(ctx, store.UndoAsked{Undo: store.Undo{Undo: u, ReturnID: returnID, Asked: amount}})
+	_, err := book(ctx, svc, orderID, "return:"+returnID, func(store.PaymentTransaction) int64 { return amount })
+	return err
 }
 
-// part is an undo of goods worth amount of a payment whose whole value is goods, borne by the seller.
-func part(ctx context.Context, svc *payment.Service, tx store.PaymentTransaction, amount int64) books.Undo {
-	value, before := tx.Value(), tx.RefundedValue()
+// Cancelled books the cancel that takes all that is left of the payment of the order.
+func Cancelled(ctx context.Context, svc *payment.Service, orderID string) error {
+	_, err := book(ctx, svc, orderID, "cancel:"+orderID, func(tx store.PaymentTransaction) int64 {
+		return tx.Value() - tx.RefundedValue()
+	})
+	return err
+}
+
+type deciding struct {
+	svc *payment.Service
+	id  string
+}
+
+var decided sync.Map
+
+func book(ctx context.Context, svc *payment.Service, orderID, id string, amount func(store.PaymentTransaction) int64) (store.UndoAsked, error) {
+	key := deciding{svc: svc, id: id}
+	stored, ok := decided.Load(key)
+	if !ok {
+		tx, err := svc.FindTransaction(ctx, orderID)
+		if err != nil {
+			tx = store.PaymentTransaction{OrderID: orderID}
+		}
+		stored, _ = decided.LoadOrStore(key, asked(ctx, svc, tx, id, amount(tx)))
+	}
+	in := stored.(store.UndoAsked)
+	return in, svc.BookUndo(ctx, in)
+}
+
+func asked(ctx context.Context, svc *payment.Service, tx store.PaymentTransaction, id string, amount int64) store.UndoAsked {
 	seller, platform := "s1", int64(0)
 	if view, err := svc.GetOrderSettlement(ctx, tx.OrderID); err == nil {
-		seller, platform = view.SellerID, view.Credited-value
+		seller, platform = view.SellerID, view.Credited-tx.Value()
 	}
-	xu := undocalc.Share(tx.XuAmount, before+amount, value) - undocalc.Share(tx.XuAmount, before, value)
-	voucher := undocalc.Share(platform, before+amount, value) - undocalc.Share(platform, before, value)
-	return books.Undo{
-		OrderID: tx.OrderID, SellerID: seller, Channel: orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER,
-		BorneBy: orderv1.UndoBearer_UNDO_BEARER_SELLER, Before: before, OrderValue: value, Goods: amount, Money: amount - xu, Xu: xu,
-		Voucher: voucher, VoucherGoods: voucher, GoodsPaid: value, GoodsUndone: before + amount, AllGoodsUndone: before+amount >= value,
-	}
+	return Undo(tx, id, amount, seller, platform)
+}
+
+// Unpaid is the cancel of an order that order takes for unpaid.
+func Unpaid(tx store.PaymentTransaction) store.UndoAsked {
+	in := Undo(tx, "cancel:"+tx.OrderID, tx.Value(), "s1", 0)
+	in.Undo.Channel, in.Undo.Before, in.Undo.GoodsUndone, in.Undo.AllGoodsUndone = orderv1.UndoChannel_UNDO_CHANNEL_NONE, 0, tx.Value(), true
+	return in
 }

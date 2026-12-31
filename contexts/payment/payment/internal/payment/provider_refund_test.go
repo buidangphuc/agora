@@ -64,7 +64,7 @@ func TestARefundOfAnOnlinePaymentGoesBackThroughTheProvider(t *testing.T) {
 	if done.OrderID != "o1" || done.ProviderRef == "" || done.UnmatchedReason != "" {
 		t.Fatalf("refund %+v, want the order and the reference of the provider", done)
 	}
-	if err := r.svc.RefundCancelledOrder(ctx, "o1"); err != nil {
+	if err := storetest.Cancelled(ctx, r.svc, "o1"); err != nil {
 		t.Fatal(err)
 	}
 	r.sweep()
@@ -83,14 +83,22 @@ func TestARefundOfAnOnlinePaymentGoesBackThroughTheProvider(t *testing.T) {
 	}
 }
 
-func TestARefundOfAPaymentWithoutAReceiptStaysInTheLedger(t *testing.T) {
+func TestARefundOfAPaymentWithoutAReceipt(t *testing.T) {
 	ctx := context.Background()
 	r := postgresAttemptRig(t)
-	if _, err := r.payments.CreateTransaction(ctx, store.PaymentTransaction{ID: "p1", OrderID: "o1", BuyerID: "b", Amount: 1000, Status: store.PaymentStatusPaid}); err != nil {
-		t.Fatal(err)
+	for order, amount := range map[string]int64{"o1": 1000, "o2": 0} {
+		if _, err := r.payments.CreateTransaction(ctx, store.PaymentTransaction{ID: "p-" + order, OrderID: order, BuyerID: "b", Amount: amount, Status: store.PaymentStatusPaid}); err != nil {
+			t.Fatal(err)
+		}
+		if err := storetest.Cancelled(ctx, r.svc, order); err != nil {
+			t.Fatal(err)
+		}
 	}
-	if err := r.svc.RefundCancelledOrder(ctx, "o1"); err != nil {
-		t.Fatal(err)
+	for order, want := range map[string]string{"o1": "refused above_receipt", "o2": "booked "} {
+		var got string
+		if err := r.pool.QueryRow(ctx, `SELECT state || ' ' || code FROM payment_undos WHERE order_id = $1`, order).Scan(&got); err != nil || got != want {
+			t.Errorf("%s: undo %q %v, want %q", order, got, err, want)
+		}
 	}
 	if rows := r.allRefunds(); len(rows) != 0 {
 		t.Fatalf("refunds %+v, want none", rows)
@@ -137,6 +145,11 @@ func TestRefundsOfOneReceiptStayWithinTheReceivedAmount(t *testing.T) {
 		})
 	}
 	wg.Wait()
+	for _, order := range []string{"o1", "o2"} {
+		if err := storetest.Cancelled(ctx, r.svc, order); err != nil {
+			t.Fatal(err)
+		}
+	}
 	var sum int64
 	for _, row := range r.allRefunds() {
 		sum += row.Amount
@@ -144,11 +157,16 @@ func TestRefundsOfOneReceiptStayWithinTheReceivedAmount(t *testing.T) {
 	if sum != a.Amount {
 		t.Fatalf("refunds of %d for a receipt of %d", sum, a.Amount)
 	}
-	if _, err := r.pool.Exec(ctx, `UPDATE payment_transactions SET amount = amount + 500, status = 5 WHERE order_id = 'o1'`); err != nil {
+	if _, err := r.pool.Exec(ctx, `UPDATE payment_transactions SET amount = amount + 500, status = $1 WHERE order_id = 'o1'`,
+		store.PaymentStatusPartiallyRefunded); err != nil {
 		t.Fatal(err)
 	}
-	if err := storetest.Returned(ctx, r.svc, "o1", "too-much", 500); !errors.Is(err, store.ErrRefundAboveReceipt) {
-		t.Fatalf("got %v, want ErrRefundAboveReceipt", err)
+	if err := storetest.Returned(ctx, r.svc, "o1", "too-much", 500); err != nil {
+		t.Fatal(err)
+	}
+	var code string
+	if err := r.pool.QueryRow(ctx, `SELECT code FROM payment_undos WHERE undo_id = 'return:too-much'`).Scan(&code); err != nil || code != "above_receipt" {
+		t.Fatalf("got %q %v, want above_receipt", code, err)
 	}
 	if tx, err := r.svc.GetPayment(ctx, "", "o1"); err != nil || tx.RefundedAmount != 3000 {
 		t.Fatalf("%+v, %v, want nothing written by the refused refund", tx, err)
@@ -179,7 +197,7 @@ func TestTwoReplicasSendARefundOnce(t *testing.T) {
 	r := postgresAttemptRig(t)
 	r.order("o1", 5000)
 	r.pay("o1")
-	if err := r.svc.RefundCancelledOrder(context.Background(), "o1"); err != nil {
+	if err := storetest.Cancelled(context.Background(), r.svc, "o1"); err != nil {
 		t.Fatal(err)
 	}
 	var wg sync.WaitGroup
@@ -317,7 +335,7 @@ func TestTheRefundListIsPagedAndFiltered(t *testing.T) {
 		a := r.pay(id)
 		if i < 2 {
 			r.complete(a.ID, payment.MockPaid)
-		} else if err := r.svc.RefundCancelledOrder(ctx, id); err != nil {
+		} else if err := storetest.Cancelled(ctx, r.svc, id); err != nil {
 			t.Fatal(err)
 		}
 	}
