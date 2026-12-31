@@ -90,7 +90,7 @@ func TestOrderMoneyHasThePartsThatPaymentCompares(t *testing.T) {
 		m.TotalAmount != 700 || m.XuAmount != 100 || m.ItemsSubtotal != 1000 || m.ShopDiscount != 80 || m.PlatformDiscount != 150 || m.PaidOnline {
 		t.Errorf("money = %+v", m)
 	}
-	if want := []store.RefundedReturn{{ID: "ret0", Amount: 50}}; !slices.Equal(m.RefundedReturns, want) {
+	if want := []store.RefundedReturn{{ID: "ret0", UndoID: "return:ret0", Amount: 50}}; !slices.Equal(m.RefundedReturns, want) {
 		t.Errorf("returns = %v, want %v", m.RefundedReturns, want)
 	}
 	if want := []store.ValuedReturn{{ID: "valued", Xu: 20, Voucher: 15}}; !slices.Equal(m.ValuedReturns, want) {
@@ -101,6 +101,31 @@ func TestOrderMoneyHasThePartsThatPaymentCompares(t *testing.T) {
 	}
 	if got, err = r.orders.OrderMoneyByIDs(r.ctx, []string{o.ID}); err != nil || !got[0].PaidOnline {
 		t.Errorf("a paid order = %+v, %v; want it paid online", got, err)
+	}
+}
+
+func TestARefundedReturnNamesItsUndo(t *testing.T) {
+	r := newSalesRig(t)
+	o := r.newOrder(line{"L", 1})
+	for i, id := range []string{"ret-a", "ret-b"} {
+		if _, err := r.pool.Exec(r.ctx, `INSERT INTO order_returns (id, order_id, buyer_id, seller_id, reason, refund_amount, goods_amount, status)
+			VALUES ($1, $2, 'b', 's', '', 5, 5, $3)`, id, o.ID, int32(store.ReturnStatusRefundDecided)); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := r.pool.Exec(r.ctx, `INSERT INTO order_undos (id, order_id, seq, kind, return_id, actor, channel, before_value, value, goods_value,
+				shipping_value, money, xu, platform_voucher, all_goods_undone, money_state, money_state_at, decided_at)
+			VALUES ('return:' || $1::text, $2, $3, 'return', $1::text, 'seller', 'provider', 0, 5, 5, 0, 5, 0, 0, false, 'to_send', now(), now())`,
+			id, o.ID, i+1); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := r.orders.OrderMoneyByIDs(r.ctx, []string{o.ID})
+	if err != nil || len(got) != 1 {
+		t.Fatalf("money = %v, %v; want one order", got, err)
+	}
+	want := []store.RefundedReturn{{ID: "ret-a", UndoID: "return:ret-a", Amount: 5}, {ID: "ret-b", UndoID: "return:ret-b", Amount: 5}}
+	if !slices.Equal(got[0].RefundedReturns, want) {
+		t.Errorf("returns = %v, want %v", got[0].RefundedReturns, want)
 	}
 }
 
