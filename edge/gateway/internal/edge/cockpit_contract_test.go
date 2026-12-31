@@ -52,8 +52,9 @@ func TestCockpitAnswerIsTheOneTheAdminAppReads(t *testing.T) {
 		}},
 		quality: &analyticsv1.GetTrackingQualityReportResponse{
 			Status: "DEGRADED", Reasons: []string{"lagging"}, LastIngestedAt: timestamppb.New(at),
+			Health: analyticsv1.TrackingHealth_TRACKING_HEALTH_DEGRADED, Issues: []analyticsv1.TrackingIssue{analyticsv1.TrackingIssue_TRACKING_ISSUE_LAGGING},
 			LagP50Seconds: 1.5, LagP95Seconds: 400.5, DecodeFailures: 31, DuplicatesSkipped: 92,
-			Types: []*analyticsv1.TrackingTypeQuality{{EventType: "view", Events: 1201, Visitors: 407, MissingListingRatio: 0.125, ListingScoped: true}},
+			Types: []*analyticsv1.TrackingTypeQuality{{EventType: "view", TrackedType: analyticsv1.EventType_EVENT_TYPE_VIEW, Events: 1201, Visitors: 407, MissingListingRatio: 0.125, ListingScoped: true}},
 		},
 	}
 
