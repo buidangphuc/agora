@@ -41,3 +41,37 @@ The gateway SHALL forward `GetDeliveryDetails` only for a user with `shipment.vi
 - **WHEN** `order` answers `UNAVAILABLE` to `GetDeliveryDetails`
 - **THEN** the gateway calls it again, as for other reads
 - **VERIFIED BY**: `edge/gateway/internal/edge/write_once_test.go` `TestOnlyRepeatableReadsAreRetriedOnUnavailable`
+
+### Requirement: An address is read by shipment staff while the order is on its way
+
+`order` SHALL answer the delivery details only to a user with `shipment.view`, only while the order is SHIPPED, and only after `order.delivery_view` is audited. It SHALL know an erased buyer from the stored address and not from the name.
+
+#### Scenario: Delivery details: Shipment staff read the address of a shipped order
+
+- **WHEN** staff with shipment.view ask for the delivery details of a SHIPPED order
+- **THEN** they read the recipient, phone, street, ward, province and the items, after order.delivery_view was written with the order id only
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/delivery_details_test.go` `TestStaffWhoSeeShipmentsReadTheDeliveryDetails`
+
+#### Scenario: Delivery details: Nobody else reads an address
+
+- **WHEN** a visitor, the buyer, the seller, staff without shipment.view or a service asks
+- **THEN** the call is refused with Unauthenticated for a visitor and PermissionDenied for the others, and nothing is audited
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/delivery_details_test.go` `TestNobodyElseReadsTheDeliveryDetails`
+
+#### Scenario: Delivery details: An address is readable only while the order is shipped
+
+- **WHEN** staff ask for an order that is pending, paid, completed or cancelled
+- **THEN** the call is refused with ORDER_NOT_HANDED_OVER and no address
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/delivery_details_test.go` `TestDeliveryDetailsOnlyWhileTheOrderIsShipped`
+
+#### Scenario: Delivery details: No address without an audit row
+
+- **WHEN** the audit write fails
+- **THEN** the call is Unavailable and answers no address
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/delivery_details_test.go` `TestNoAddressWhenTheAuditIsDown`
+
+#### Scenario: Delivery details: An erased buyer is known by the stored address
+
+- **WHEN** the buyer deleted the account, or another buyer typed the mask as name and street
+- **THEN** only the erased one answers erased with empty texts and the items
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/delivery_details_test.go` `TestAnErasedBuyerIsKnownByTheStoredAddress`, `contexts/ordering/order/internal/rpc/delivery_details_test.go` `TestAnErasedBuyerHasNoDeliveryText`

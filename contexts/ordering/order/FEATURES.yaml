@@ -7241,6 +7241,102 @@ features:
         - "contexts/ordering/order/internal/rpc/delivery_refusal_test.go::TestAnOrderThatWasNotHandedOverHasItsReason"
     notes: "delivery-details: no user journey; verified by the named test."
 
+  - id: order.shipment-staff-read
+    title: "Delivery details: Shipment staff read the address of a shipped order"
+    persona: admin
+    priority: P1
+    summary: "Delivery details: Shipment staff read the address of a shipped order (change delivery-details)"
+    entry_route: "/"
+    services: [order]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When staff with shipment.view ask for the delivery details of a SHIPPED order"
+      - "Then they read the recipient, phone, street, ward, province and the items, after order.delivery_view was written with the order id only"
+    tags: [delivery-details, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/delivery_details_test.go::TestStaffWhoSeeShipmentsReadTheDeliveryDetails"
+    notes: "delivery-details: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.nobody-else-reads
+    title: "Delivery details: Nobody else reads an address"
+    persona: admin
+    priority: P1
+    summary: "Delivery details: Nobody else reads an address (change delivery-details)"
+    entry_route: "/"
+    services: [order]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a visitor, the buyer, the seller, staff without shipment.view or a service asks"
+      - "Then the call is refused with Unauthenticated for a visitor and PermissionDenied for the others, and nothing is audited"
+    tags: [delivery-details, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/delivery_details_test.go::TestNobodyElseReadsTheDeliveryDetails"
+    notes: "delivery-details: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.only-while-shipped
+    title: "Delivery details: An address is readable only while the order is shipped"
+    persona: admin
+    priority: P1
+    summary: "Delivery details: An address is readable only while the order is shipped (change delivery-details)"
+    entry_route: "/"
+    services: [order]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When staff ask for an order that is pending, paid, completed or cancelled"
+      - "Then the call is refused with ORDER_NOT_HANDED_OVER and no address"
+    tags: [delivery-details, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/delivery_details_test.go::TestDeliveryDetailsOnlyWhileTheOrderIsShipped"
+    notes: "delivery-details: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.no-audit-no-address
+    title: "Delivery details: No address without an audit row"
+    persona: admin
+    priority: P1
+    summary: "Delivery details: No address without an audit row (change delivery-details)"
+    entry_route: "/"
+    services: [order]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the audit write fails"
+      - "Then the call is Unavailable and answers no address"
+    tags: [delivery-details, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/delivery_details_test.go::TestNoAddressWhenTheAuditIsDown"
+    notes: "delivery-details: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.erased-buyer
+    title: "Delivery details: An erased buyer is known by the stored address"
+    persona: admin
+    priority: P1
+    summary: "Delivery details: An erased buyer is known by the stored address (change delivery-details)"
+    entry_route: "/"
+    services: [order]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the buyer deleted the account, or another buyer typed the mask as name and street"
+      - "Then only the erased one answers erased with empty texts and the items"
+    tags: [delivery-details, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/delivery_details_test.go::TestAnErasedBuyerIsKnownByTheStoredAddress"
+        - "contexts/ordering/order/internal/rpc/delivery_details_test.go::TestAnErasedBuyerHasNoDeliveryText"
+    notes: "delivery-details: VERIFIED BY the tests above; no e2e scenario."
+
   - id: order.dispute-refund-redelivered-event-refunds-once
     title: "Dispute refund: Redelivered event refunds once"
     kind: async_event

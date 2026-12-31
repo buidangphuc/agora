@@ -7,16 +7,19 @@ Staff of the carrier deliver a parcel and need the name, phone and street of the
 - New RPC `OrderService.GetDeliveryDetails` with the items of the parcel and no price.
 - New audit action `order.delivery_view` and refusal `ORDER_NOT_HANDED_OVER`.
 - The gateway forwards the call for `shipment.view` only.
+- `order` answers it while the order is SHIPPED, after an audit row.
+- The parcel page of the shipping app shows the receiver and the items.
 
 ## Capabilities
 
 ### Modified Capabilities
 - `order-staff-access`: the call, its refusal and its gate at the edge.
 - `audit-query-contract`: the new action.
+- `shipping-app`: the parcel page.
 
 ## Impact
 
-`contracts`, `packages/go/pkg/auditx`, `edge/gateway`, `contexts/ordering/order`, `apps/admin` (one label).
+`contracts`, `packages/go/pkg/auditx`, `edge/gateway`, `contexts/ordering/order`, `apps/shipping`, `apps/admin` (one label).
 
 ## Non-goals
 
@@ -40,4 +43,4 @@ personal data: name, phone and street of the recipient. They travel only in the 
 
 ## Rollout and rollback
 
-Additive. Until `order` implements the call it answers `UNIMPLEMENTED`. Rollback is the previous version.
+Additive, no migration. An app released before `order` shows "Chưa tải được địa chỉ". Rollback is the previous version.

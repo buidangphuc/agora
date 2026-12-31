@@ -114,7 +114,7 @@ Shared library (not a service): **`packages/python/modelregistry`** (package
    `<entity>.<verb>`, catalogue in `audit.proto`), including an admin who owns
    the resource. The write goes via the service's own service principal holding
    `audit.write` (never the caller's principal). If the audit write fails, the
-   RPC returns `Unavailable` and makes no change. A caller without that right (e.g. a seller acting on their own order) is never audited. Opening an order that is not one's own (`order.view`) is audited as `order.staff_view` in the same way.
+   RPC returns `Unavailable` and makes no change. A caller without that right (e.g. a seller acting on their own order) is never audited. Opening an order that is not one's own (`order.view`) is audited as `order.staff_view` in the same way, and reading the address of an order for delivery (`shipment.view`) as `order.delivery_view`.
 
 ## 4. How the pieces wire
 
