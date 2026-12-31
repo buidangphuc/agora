@@ -32,6 +32,7 @@ notification preferences.
 - **WHEN** a buyer asks a question in a thread and the seller replies
 - **THEN** within 30 s the buyer's `ListNotifications` contains one `NOTIFICATION_TYPE_CHAT`
   notification linking to that thread, and the seller has none for their own reply
+- **VERIFIED BY**: `contexts/messaging/notification/internal/events/chat_test.go` `TestChat_NotifiesRecipientOnly`
 
 #### Scenario: Chat notifications respect preferences
 

@@ -196,6 +196,22 @@ features:
         - "contexts/messaging/notification/internal/app/run_test.go::TestChatEventBecomesNotificationWithin30s"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: notification.chat.seller-reply-notifies-the-buyer
+    title: "Seller reply notifies the buyer"
+    persona: buyer
+    priority: P1
+    summary: "Seller reply notifies the buyer (change notices-as-codes)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "Then the buyer has one CHAT notification linking to the thread, and the seller has none for their own reply"
+    tags: [notification]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/chat_test.go::TestChat_NotifiesRecipientOnly"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
   - id: notification.chat-preferences
     title: Chat notifications respect preferences
     persona: buyer
