@@ -3,9 +3,11 @@ package settlement_test
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/settlement"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
@@ -108,6 +110,20 @@ func TestEachReasonHasItsCode(t *testing.T) {
 			})
 		})
 	}
+	t.Run("one xu above what is left", func(t *testing.T) {
+		eachUndoRig(t, func(t *testing.T, r undoRig) {
+			r.t = t
+			tx, credit := r.workedSale()
+			over := wholeUndo()
+			over.xu++
+			r.handle(credit, over.record(t))
+			if got := r.last(over.message().GetUndoId()); got.state != refusing || got.code != paymentv1.UndoRefusal_UNDO_REFUSAL_ABOVE_PAYMENT {
+				t.Fatalf("answer %+v", got)
+			}
+			r.wantStatus(tx.ID, store.PaymentStatusPaid, 0)
+			r.wantBalance(456650)
+		})
+	})
 	t.Run("above the payment and without a receipt", func(t *testing.T) {
 		eachUndoRig(t, func(t *testing.T, r undoRig) {
 			r.t = t
@@ -168,17 +184,44 @@ func TestACorrectedUndoIsBookedUnderItsId(t *testing.T) {
 }
 
 func TestTheStateOfTheSellerNeverRefusesAnUndo(t *testing.T) {
-	eachUndoRig(t, func(t *testing.T, r undoRig) {
-		r.t = t
-		_, credit := r.workedSale()
-		r.handle(credit)
-		if _, _, err := r.ledger.ChargeFee(context.Background(), "s1", 456650, "fee"); err != nil {
-			t.Fatal(err)
-		}
-		r.handle(partialReturn().record(t))
-		if got := r.last("return:r1"); got.state != booking {
-			t.Fatalf("answer %+v", got)
-		}
-		r.wantBalance(-88135)
-	})
+	ctx := context.Background()
+	release := func(r undoRig) error { return r.svc.ReleaseOrder(ctx, "o", "s1", time.Now()) }
+	for name, c := range map[string]struct {
+		state   func(undoRig) error
+		balance int64
+	}{
+		"empty wallet": {func(r undoRig) error {
+			_, _, err := r.ledger.ChargeFee(ctx, "s1", 456650, "fee")
+			return err
+		}, -88135},
+		"banned": {func(r undoRig) error {
+			return r.wallet.ApplyAccountStatus(ctx, "s1", identityv1.UserStatus_USER_STATUS_BANNED, time.Now())
+		}, 368515},
+		"open payout": {func(r undoRig) error {
+			if err := release(r); err != nil {
+				return err
+			}
+			_, err := r.wallet.RequestPayoutTx(ctx, store.PayoutRequest{
+				SellerID: "s1", Amount: 456650, BankCode: "VCB", AccountNumber: "1", AccountName: "A", IdempotencyKey: "k",
+			})
+			return err
+		}, -88135},
+		"released order": {release, 368515},
+	} {
+		t.Run(name, func(t *testing.T) {
+			eachUndoRig(t, func(t *testing.T, r undoRig) {
+				r.t = t
+				_, credit := r.workedSale()
+				r.handle(credit)
+				if err := c.state(r); err != nil {
+					t.Fatal(err)
+				}
+				r.handle(partialReturn().record(t))
+				if got := r.last("return:r1"); got.state != booking {
+					t.Fatalf("answer %+v", got)
+				}
+				r.wantBalance(c.balance)
+			})
+		})
+	}
 }

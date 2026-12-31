@@ -17,6 +17,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/fake"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
 type cancelFixture struct {
@@ -24,6 +25,7 @@ type cancelFixture struct {
 	payments *fake.InMemoryPaymentRepository
 	writer   *fake.InMemoryTxWriter
 	orders   *mockOrderClient
+	ledger   store.SettlementLedger
 }
 
 func newCancelFixture(t *testing.T) cancelFixture {
@@ -31,11 +33,12 @@ func newCancelFixture(t *testing.T) cancelFixture {
 	p := fake.NewInMemoryPaymentRepository()
 	w := fake.NewInMemoryTxWriter(p)
 	oc := &mockOrderClient{orders: map[string]*orderv1.Order{}}
+	ledger := fake.NewInMemorySettlementLedger(p, fake.NewInMemoryLedgerRepository())
 	svc := newSvc(p, fake.NewInMemoryWalletRepository(fake.NewInMemoryLedgerRepository()), oc,
 		slog.New(slog.DiscardHandler),
 		withWriter(w),
-		withSettlement(fake.NewInMemorySettlementLedger(p, fake.NewInMemoryLedgerRepository())))
-	return cancelFixture{svc: svc, payments: p, writer: w, orders: oc}
+		withSettlement(ledger))
+	return cancelFixture{svc: svc, payments: p, writer: w, orders: oc, ledger: ledger}
 }
 
 func (f cancelFixture) order(id string, st orderv1.OrderStatus) {
@@ -269,19 +272,21 @@ func TestVoidCancelledOrderOnRefundedPayments(t *testing.T) {
 	}
 }
 
-// settleAndCancelRace runs settle and cancel concurrently on a PENDING transaction.
-func settleAndCancelRace(t *testing.T, svc *payment.Service, repo store.PaymentRepository, newTx func(id, orderID string)) {
+// settleAndCancelRace runs settle and the undo of the unpaid cancel concurrently on a PENDING transaction.
+func settleAndCancelRace(t *testing.T, svc *payment.Service, ledger store.SettlementLedger,
+	newTx func(id, orderID string) store.PaymentTransaction,
+) {
 	t.Helper()
 	ctx := context.Background()
 	const amount = 300000
 	for i := 0; i < 50; i++ {
 		id, orderID := fmt.Sprintf("race-p-%d", i), fmt.Sprintf("race-o-%d", i)
-		newTx(id, orderID)
+		cancel := storetest.Unpaid(newTx(id, orderID))
 		var wg sync.WaitGroup
 		var settleErr, cancelErr error
 		wg.Add(2)
 		go func() { defer wg.Done(); _, _, _, settleErr = svc.ProcessMockPayment(ctx, id, true) }()
-		go func() { defer wg.Done(); cancelErr = svc.VoidCancelledOrder(ctx, orderID) }()
+		go func() { defer wg.Done(); cancelErr = svc.BookUndo(ctx, cancel) }()
 		wg.Wait()
 		if cancelErr != nil {
 			t.Fatalf("run %d: cancel: %v", i, cancelErr)
@@ -290,9 +295,12 @@ func settleAndCancelRace(t *testing.T, svc *payment.Service, repo store.PaymentR
 		if settleErr != nil && !refunded && !errors.Is(settleErr, payment.ErrPaymentCancelled) {
 			t.Fatalf("run %d: settle: %v", i, settleErr)
 		}
-		// Redelivery of the cancel after the dust settles must not change the end state.
-		if err := svc.VoidCancelledOrder(ctx, orderID); err != nil {
+		answer, err := ledger.BookUndo(ctx, cancel)
+		if err != nil {
 			t.Fatalf("run %d: redelivery: %v", i, err)
+		}
+		if answer.State != paymentv1.UndoBookingState_UNDO_BOOKING_STATE_BOOKED {
+			t.Fatalf("run %d: answer %+v", i, answer)
 		}
 		p, err := svc.GetPayment(ctx, "", orderID)
 		if err != nil {
@@ -301,20 +309,16 @@ func settleAndCancelRace(t *testing.T, svc *payment.Service, repo store.PaymentR
 		if refunded && p.Status != store.PaymentStatusRefunded {
 			t.Fatalf("run %d: settle said refunded, ended %v", i, p.Status)
 		}
-		switch p.Status {
-		case store.PaymentStatusCancelled:
-			if len(p.Refunds) != 0 || p.RefundedAmount != 0 {
-				t.Fatalf("run %d: CANCELLED with refunds %+v", i, p)
-			}
-		case store.PaymentStatusRefunded:
-			if len(p.Refunds) != 1 || p.Refunds[0].Amount != amount || p.RefundedAmount != amount {
-				t.Fatalf("run %d: REFUNDED with %+v", i, p)
-			}
+		sentBack := len(p.Refunds) == 1 && cancelRefundRows(p, "cancel:"+orderID) == 1 && p.Refunds[0].Amount == amount &&
+			answer.Late == amount && answer.Transfer == paymentv1.UndoTransferState_UNDO_TRANSFER_STATE_ON_THE_WAY
+		nothing := len(p.Refunds) == 0 && answer.Late == 0
+		switch {
+		case p.Status == store.PaymentStatusCancelled && p.RefundedAmount == 0 && (nothing || sentBack):
+		case p.Status == store.PaymentStatusRefunded && p.RefundedAmount == amount && sentBack:
 		default:
-			t.Fatalf("run %d: ended %v, want CANCELLED or REFUNDED", i, p.Status)
+			t.Fatalf("run %d: payment %+v answer %+v", i, p, answer)
 		}
 	}
-	_ = repo
 }
 
 // Scenario: Concurrent settle and cancel converge (in-memory).
@@ -324,8 +328,8 @@ func TestSettleAndCancelRaceConverges_InMemory(t *testing.T) {
 	for i := 0; i < 50; i++ {
 		f.order(fmt.Sprintf("race-o-%d", i), orderv1.OrderStatus_ORDER_STATUS_PENDING)
 	}
-	settleAndCancelRace(t, f.svc, f.payments, func(id, orderID string) {
-		f.tx(ctx, t, id, orderID, 300000, store.PaymentStatusPending)
+	settleAndCancelRace(t, f.svc, f.ledger, func(id, orderID string) store.PaymentTransaction {
+		return f.tx(ctx, t, id, orderID, 300000, store.PaymentStatusPending)
 	})
 }
 
@@ -338,17 +342,20 @@ func TestSettleAndCancelRaceConverges(t *testing.T) {
 		id := fmt.Sprintf("race-o-%d", i)
 		oc.orders[id] = &orderv1.Order{Id: id, Status: orderv1.OrderStatus_ORDER_STATUS_PENDING}
 	}
+	ledger := storetest.PostgresLedger(pool)
 	svc := newSvc(payments, store.NewPostgresWalletRepository(pool), oc,
 		slog.New(slog.DiscardHandler),
 		withWriter(store.NewPgTxWriter(pool, outboxStore(t, pool))),
 		withAttempts(store.NewPgAttemptStore(pool, outboxStore(t, pool), events.UndoAnswerRow)),
 		withLedger(store.NewPostgresLedgerRepository(pool)),
-		withSettlement(storetest.PostgresLedger(pool)))
-	settleAndCancelRace(t, svc, payments, func(id, orderID string) {
-		if _, err := payments.CreateTransaction(context.Background(),
-			store.PaymentTransaction{ID: id, OrderID: orderID, BuyerID: "b", Amount: 300000, Status: store.PaymentStatusPending}); err != nil {
+		withSettlement(ledger))
+	settleAndCancelRace(t, svc, ledger, func(id, orderID string) store.PaymentTransaction {
+		tx, err := payments.CreateTransaction(context.Background(),
+			store.PaymentTransaction{ID: id, OrderID: orderID, BuyerID: "b", Amount: 300000, Status: store.PaymentStatusPending})
+		if err != nil {
 			t.Fatal(err)
 		}
+		return tx
 	})
 }
 

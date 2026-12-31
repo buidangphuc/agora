@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 
@@ -21,6 +22,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/fake"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
+	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
@@ -38,6 +40,12 @@ type undoRig struct {
 	t       *testing.T
 	h       *settlement.Handler
 	answers func() []answer
+	wallet  sellerWallet
+}
+
+type sellerWallet interface {
+	store.WalletRepository
+	ApplyAccountStatus(ctx context.Context, userID string, status identityv1.UserStatus, changedAt time.Time) error
 }
 
 func newUndoRig(t *testing.T) undoRig {
@@ -45,12 +53,13 @@ func newUndoRig(t *testing.T) undoRig {
 	p := fake.NewInMemoryPaymentRepository()
 	l := fake.NewInMemoryLedgerRepository()
 	settle := fake.NewInMemorySettlementLedger(p, l)
-	svc, err := payment.NewService(p, fake.NewInMemoryWalletRepository(l), noOrders{}, quiet, fake.NewInMemoryTxWriter(p),
+	wallet := fake.NewInMemoryWalletRepository(l)
+	svc, err := payment.NewService(p, wallet, noOrders{}, quiet, fake.NewInMemoryTxWriter(p),
 		fake.NewInMemoryAttemptStore(p, fake.NewInMemoryTxWriter(p)), l, settle, payment.WithCommissionRate(500))
 	if err != nil {
 		t.Fatal(err)
 	}
-	return undoRig{fixture: fixture{svc: svc, payments: p, ledger: l}, t: t, h: settlement.NewHandler(svc, quiet), answers: func() []answer { return fakeAnswers(settle) }}
+	return undoRig{fixture: fixture{svc: svc, payments: p, ledger: l}, t: t, h: settlement.NewHandler(svc, quiet), answers: func() []answer { return fakeAnswers(settle) }, wallet: wallet}
 }
 
 func newPGUndoRig(t *testing.T) undoRig {
@@ -61,13 +70,14 @@ func newPGUndoRig(t *testing.T) undoRig {
 		t.Fatal(err)
 	}
 	p, l := store.NewPostgresPaymentRepository(pool), store.NewPostgresLedgerRepository(pool)
-	svc, err := payment.NewService(p, store.NewPostgresWalletRepository(pool), noOrders{}, quiet, store.NewPgTxWriter(pool, ob),
+	wallet := store.NewPostgresWalletRepository(pool)
+	svc, err := payment.NewService(p, wallet, noOrders{}, quiet, store.NewPgTxWriter(pool, ob),
 		store.NewPgAttemptStore(pool, ob, events.UndoAnswerRow), l, storetest.PostgresLedger(pool),
 		payment.WithCommissionRate(500))
 	if err != nil {
 		t.Fatal(err)
 	}
-	return undoRig{fixture: fixture{svc: svc, payments: p, ledger: l, pool: pool}, t: t, h: settlement.NewHandler(svc, quiet), answers: func() []answer { return pgAnswers(t, pool) }}
+	return undoRig{fixture: fixture{svc: svc, payments: p, ledger: l, pool: pool}, t: t, h: settlement.NewHandler(svc, quiet), answers: func() []answer { return pgAnswers(t, pool) }, wallet: wallet}
 }
 
 func eachUndoRig(t *testing.T, fn func(t *testing.T, r undoRig)) {
