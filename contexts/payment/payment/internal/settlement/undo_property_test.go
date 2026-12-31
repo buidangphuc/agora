@@ -76,7 +76,7 @@ func runUndoSeries(t *testing.T, seed uint64) {
 			amount := 1 + rng.Int64N(left)
 			directs++
 			id := fmt.Sprint(directs)
-			if rng.IntN(2) == 0 || goodsPaid == 0 {
+			if rng.IntN(2) == 0 {
 				part := min(amount, goodsPaid-goodsDone)
 				goodsDone, shipDone, seen = goodsDone+part, shipDone+amount-part, seen+amount
 				known += amount

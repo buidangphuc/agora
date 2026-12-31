@@ -28,6 +28,7 @@ func TestRefundTargetsFollowTheGoods(t *testing.T) {
 		{"the free order", PaymentTransaction{}, 130000, 5000, 0, &UndoSums{VoucherUndone: 130000, AllGoods: true}, 5000, 130000},
 		{"all shipping refunded, vouchers paid the goods", PaymentTransaction{Amount: 30000}, 130000, 5000, 30000, &UndoSums{ValueUndone: 30000}, 0, 0},
 		{"the undo that closes goods that vouchers paid", PaymentTransaction{Amount: 30000}, 130000, 5000, 30000, &UndoSums{VoucherUndone: 100000, AllGoods: true, ValueUndone: 30000}, 5000, 100000},
+		{"an unseen direct refund completes a payment of goods that vouchers paid", PaymentTransaction{Amount: 30000}, 130000, 5000, 30000, &UndoSums{ValueUndone: 29000}, 5000, 100000},
 		{"a direct refund of goods that vouchers paid", PaymentTransaction{Amount: 30000}, 130000, 5000, 30000, nil, 5000, 100000},
 		{"shipping only, goods kept", sale, 479000, 22350, 1000, &UndoSums{ValueUndone: 1000}, 0, 0},
 		{"shipping only, an unseen direct refund", sale, 479000, 22350, 11000, &UndoSums{ValueUndone: 1000}, 0, 0},

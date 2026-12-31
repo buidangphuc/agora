@@ -210,3 +210,34 @@ func TestAGoodwillRefundLeavesTheVoucherOfKeptGoods(t *testing.T) {
 		})
 	}
 }
+
+func TestAnUnseenDirectRefundThatCompletesGoodsThatVouchersPaidTakesBothBack(t *testing.T) {
+	first := map[string]undo{
+		"goodwill": {kind: orderv1.UndoKind_UNDO_KIND_GOODWILL, refundID: "g1"},
+		"return":   {kind: undoReturn, returnID: "r1"},
+	}
+	closing := map[string]undo{
+		"return": {kind: undoReturn, returnID: "r2"},
+		"cancel": {kind: undoCancel},
+	}
+	for firstName, a := range first {
+		for closingName, b := range closing {
+			t.Run(firstName+" then "+closingName, func(t *testing.T) {
+				eachUndoRig(t, func(t *testing.T, r undoRig) {
+					r.t = t
+					tx := r.paidWithXu("o", 30000, 0)
+					r.handle(paidBreakdownRecord(t, "o", 30000, goods(100000, 0, 100000), "s1"))
+					if _, _, _, err := r.svc.RefundPayment(context.Background(), tx.ID, "d", 1000, "goodwill"); err != nil {
+						t.Fatal(err)
+					}
+					a, b := a, b
+					a.order, a.channel, a.value, a.shipping, a.asked = "o", byProvider, 29500, 29500, 29500
+					b.order, b.channel, b.value, b.shipping, b.asked, b.before = "o", byProvider, 500, 500, 500, 29500
+					b.voucher, b.voucherUndone, b.allGoods = 100000, 100000, true
+					r.handle(a.record(t), b.record(t))
+					r.wantBalance(0)
+				})
+			})
+		}
+	}
+}
