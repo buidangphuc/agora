@@ -11,7 +11,10 @@ vi.mock("@/lib/gateway/listings", () => ({ getListing, getListings }));
 
 import { loadSponsored } from "./data";
 
-function listing(id: string, status = "published"): ViewListing {
+function listing(
+  id: string,
+  status: ViewListing["status"] = "published",
+): ViewListing {
   return {
     id,
     title: `Listing ${id}`,

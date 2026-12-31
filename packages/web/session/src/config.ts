@@ -1,4 +1,4 @@
-export type SessionApp = "buyer" | "seller" | "admin";
+export type SessionApp = "buyer" | "seller" | "admin" | "shipping";
 
 export interface SessionConfig {
   app: SessionApp;
@@ -45,6 +45,17 @@ export const SESSION_PRESETS: Record<SessionApp, SessionConfig> = {
     accessMaxAge: HOUR / 2,
     refreshMaxAge: 8 * HOUR,
     requiredScopes: [],
+    loginPath: "/login",
+    forbiddenPath: "/forbidden",
+  },
+  shipping: {
+    app: "shipping",
+    cookies: { access: "shipping_session", refresh: "shipping_refresh" },
+    hostPrefix: true,
+    sameSite: "strict",
+    accessMaxAge: HOUR / 2,
+    refreshMaxAge: 8 * HOUR,
+    requiredScopes: ["shipment.view"],
     loginPath: "/login",
     forbiddenPath: "/forbidden",
   },

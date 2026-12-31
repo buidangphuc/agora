@@ -12,7 +12,7 @@ import { closeReportAction } from "./reportActions";
 
 // Contract under test (implementer creates src/features/admin/CloseReportDialog.tsx):
 //   <CloseReportDialog reportId isOpen onClose />
-//   Select labelled "Kết quả": "actioned" ("Đã xử lý") / "dismissed" ("Bác bỏ").
+//   Select labelled "Kết quả": "actioned" ("Đã xử lý") / "dismissed" ("Đã bác bỏ").
 //   Textarea labelled /Ghi chú xử lý/ (maxLength 500).
 //   Confirm button "Xác nhận" calls closeReportAction(reportId, outcome, note);
 //   empty/whitespace note -> "Vui lòng nhập ghi chú xử lý." and no call;

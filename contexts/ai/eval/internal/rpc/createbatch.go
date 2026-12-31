@@ -15,6 +15,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/code"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/langfuse"
@@ -57,14 +58,14 @@ func validate(r *evalv1.CreateBatchRequest) error {
 	return nil
 }
 
-func audienceOf(a evalv1.Audience) (sampling.Audience, string) {
+func audienceOf(a evalv1.Audience) (sampling.Audience, code.Audience) {
 	switch a {
 	case evalv1.Audience_AUDIENCE_REAL:
-		return sampling.AudienceReal, "real"
+		return sampling.AudienceReal, code.Audience(enumtext.Of(a))
 	case evalv1.Audience_AUDIENCE_BOTH:
-		return sampling.AudienceBoth, "both"
+		return sampling.AudienceBoth, code.Audience(enumtext.Of(a))
 	default:
-		return sampling.AudienceSynthetic, "synthetic"
+		return sampling.AudienceSynthetic, code.AudienceSynthetic
 	}
 }
 
@@ -72,7 +73,7 @@ type batchDraft struct {
 	req       *evalv1.CreateBatchRequest
 	createdBy string
 	audience  sampling.Audience
-	audName   string
+	audName   code.Audience
 	pool      []sampling.Candidate
 	hmacOf    map[string]string
 	toFetch   []store.NewItem

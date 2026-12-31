@@ -49,7 +49,7 @@ describe("XuPage", () => {
       "300 xu",
       "Điểm danh",
       "200 xu",
-      "Giới thiệu bạn bè",
+      "Thưởng giới thiệu bạn bè",
       "40.000 xu",
       "Đang giữ cho đơn chưa đặt xong1.500 xu",
       "Đã dùng trong 30 ngày qua98.000 xu",

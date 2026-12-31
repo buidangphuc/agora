@@ -17,6 +17,7 @@ The buyer, seller and admin apps each generated the same Connect client and held
 - The contract package SHALL run outside a browser, Next and Node, so that a mobile app can use it: it imports only `@bufbuild/protobuf`, `@connectrpc/connect` and its own files, and the caller passes in the transport and the media URL resolver.
 - `@fe-platform/gateway-server` SHALL hold the server-only helpers: bearer and client IP forwarding, the transport, refresh, revoke, the session token reader, gateway config and the request cache. The app passes in what differs, such as the cookie name.
 - Each app keeps its own service map in `src/lib/gateway/client.ts`, so an app holds only the clients it calls. RPC functions, server actions and screens stay in the apps.
+- The words of an enum SHALL stand once per language in `views/labels/vi.ts` and `en.ts` and be read through `labelOf` of `views/labels`, with Vietnamese as default. The tables import the enums as types only.
 - Neither package SHALL hold a business rule: no eligibility, price, limit or permission decision (ADR-0020 of the platform). A status label or a field mapping is presentation.
 - Something moves into a package only when two apps hold it word for word, or it differs only in a name that becomes a parameter.
 - `src/lib/gateway/{refresh,revoke}.ts`, `src/lib/requestCache.ts` and `src/lib/action-result.ts` remain as one-line re-exports, because specs and test mocks name those paths. `src/lib/gateway/*` also re-exports the view types its functions return. New code imports from the packages.

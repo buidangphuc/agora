@@ -6,6 +6,7 @@ import {
 } from "@/features/notification/actions";
 import { trackEcommerce } from "@fe-platform/analytics";
 import { AlertType } from "@fe-platform/contract/platform/notification/v1/notification_pb";
+import { labelOf } from "@fe-platform/contract/views/labels";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { useState, useTransition } from "react";
 
@@ -23,10 +24,14 @@ const TYPE_META: Record<
   "price_drop" | "back_in_stock",
   { type: AlertType; label: string; icon: string }
 > = {
-  price_drop: { type: AlertType.PRICE_DROP, label: "Giảm giá", icon: "📉" },
+  price_drop: {
+    type: AlertType.PRICE_DROP,
+    label: labelOf("alertType", "PRICE_DROP"),
+    icon: "📉",
+  },
   back_in_stock: {
     type: AlertType.BACK_IN_STOCK,
-    label: "Có hàng lại",
+    label: labelOf("alertType", "BACK_IN_STOCK"),
     icon: "📦",
   },
 };

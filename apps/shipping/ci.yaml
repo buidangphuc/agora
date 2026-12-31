@@ -1,0 +1,5 @@
+checks:
+  web: default
+environments:
+  dev: { deploy: auto }
+  staging: { deploy: manual }

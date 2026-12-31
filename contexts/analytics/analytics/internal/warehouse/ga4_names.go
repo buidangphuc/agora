@@ -1,15 +1,15 @@
 package warehouse
 
-var GA4EventNames = map[string]string{
-	"view":       "view_item",
-	"click":      "select_item",
-	"impression": "view_item_list",
-	"favorite":   "add_to_wishlist",
+var GA4EventNames = map[EventType]string{
+	EventView:       "view_item",
+	EventClick:      "select_item",
+	EventImpression: "view_item_list",
+	EventFavorite:   "add_to_wishlist",
 }
 
-func GA4EventName(eventType string) string {
+func GA4EventName(eventType EventType) string {
 	if name, ok := GA4EventNames[eventType]; ok {
 		return name
 	}
-	return eventType
+	return string(eventType)
 }

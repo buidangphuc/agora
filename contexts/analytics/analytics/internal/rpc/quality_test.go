@@ -29,7 +29,7 @@ func TestDuckDBTrackingQuality(t *testing.T) {
 
 	now := time.Date(2026, 9, 1, 12, 0, 0, 0, time.UTC)
 	rec := func(id, typ, listing, anon string, ago time.Duration) *warehouse.TrackingRecord {
-		return &warehouse.TrackingRecord{EventID: id, EventType: typ, ListingID: listing, AnonymousID: anon, OccurredAt: now.Add(-ago)}
+		return &warehouse.TrackingRecord{EventID: id, EventType: warehouse.EventType(typ), ListingID: listing, AnonymousID: anon, OccurredAt: now.Add(-ago)}
 	}
 	if err := w.Write(ctx, []*warehouse.TrackingRecord{
 		rec("v1", "view", "l1", "a1", 10*time.Minute),
@@ -70,7 +70,7 @@ func TestDuckDBTrackingQuality(t *testing.T) {
 
 	byType := map[string]query.TypeQuality{}
 	for _, ty := range got.Types {
-		byType[ty.EventType] = ty
+		byType[string(ty.EventType)] = ty
 	}
 	view := byType["view"]
 	if view.Events != 5 || view.Visitors != 4 || !view.ListingScoped {

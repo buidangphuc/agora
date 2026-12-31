@@ -1,21 +1,20 @@
 import type { ViewMyShareLink } from "@/lib/gateway/sharing";
 import { ShareTargetType } from "@fe-platform/contract/platform/sharing/v1/sharing_pb";
+import { labelOf } from "@fe-platform/contract/views/labels";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 
 import { DeleteShareLinkButton } from "./DeleteShareLinkButton";
 
-const TARGETS: Record<ShareTargetType, { label: string; path?: string }> = {
-  [ShareTargetType.UNSPECIFIED]: { label: "Không xác định" },
-  [ShareTargetType.LISTING]: { label: "Sản phẩm", path: "/listing/" },
-  [ShareTargetType.SHOP]: { label: "Gian hàng", path: "/shop/" },
-  [ShareTargetType.SELLER]: { label: "Người bán", path: "/shop/" },
-  [ShareTargetType.REFERRAL]: { label: "Lời mời" },
+const PATHS: Partial<Record<ShareTargetType, string>> = {
+  [ShareTargetType.LISTING]: "/listing/",
+  [ShareTargetType.SHOP]: "/shop/",
+  [ShareTargetType.SELLER]: "/shop/",
 };
 
 function Target({ link }: { link: ViewMyShareLink }) {
-  const { label, path } =
-    TARGETS[link.target] ?? TARGETS[ShareTargetType.UNSPECIFIED];
+  const label = labelOf("shareTargetType", ShareTargetType[link.target]);
+  const path = PATHS[link.target];
   if (!path) return <span>{label}</span>;
   return (
     <Link href={`${path}${encodeURIComponent(link.targetId)}`}>{label}</Link>

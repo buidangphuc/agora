@@ -120,7 +120,7 @@ func TestPartialRefundReversesItsShareAndNoUnit(t *testing.T) {
 	for i, want := range []int64{-160000, -40000} {
 		assert.Equal(t, want, rows[i].LineAmount)
 		assert.Zero(t, rows[i].Quantity)
-		assert.Equal(t, "REFUNDED", rows[i].Status)
+		assert.Equal(t, "REFUNDED", string(rows[i].Status))
 		assert.Equal(t, fmt.Sprintf("evt-r1-%d", i), rows[i].EventID)
 		assert.Equal(t, "buyer-1", rows[i].BuyerID)
 		assert.Equal(t, "seller-1", rows[i].SellerID)

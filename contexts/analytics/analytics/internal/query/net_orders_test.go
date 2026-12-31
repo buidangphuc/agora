@@ -51,7 +51,7 @@ func netRepos(t *testing.T, lines []netLine) map[string]query.Repository {
 	for _, l := range lines {
 		facts = append(facts, &warehouse.OrderFactRecord{
 			EventID: l.id, OrderID: l.order, ListingID: l.listing, SellerID: "seller-1", BuyerID: "buyer-1", Quantity: l.units,
-			UnitPrice: 200000, Currency: "VND", OccurredAt: l.at, RecordedAt: l.at, Status: l.status, LineAmount: l.amount,
+			UnitPrice: 200000, Currency: "VND", OccurredAt: l.at, RecordedAt: l.at, Status: warehouse.OrderFactStatus(l.status), LineAmount: l.amount,
 		})
 		memory = append(memory, querytest.Event{
 			SellerID: "seller-1", OrderID: l.order, Revenue: l.amount, SKU: l.listing, ListingID: l.listing,
@@ -66,7 +66,7 @@ func netRepos(t *testing.T, lines []netLine) map[string]query.Repository {
 
 func correction(sale *warehouse.OrderFactRecord, id, status string, units int32, amount int64) *warehouse.OrderFactRecord {
 	row := *sale
-	row.EventID, row.Status, row.Quantity, row.LineAmount = id, status, units, amount
+	row.EventID, row.Status, row.Quantity, row.LineAmount = id, warehouse.OrderFactStatus(status), units, amount
 	return &row
 }
 

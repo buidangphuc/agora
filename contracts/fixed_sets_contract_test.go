@@ -21,10 +21,7 @@ import (
 var fixedSetName = regexp.MustCompile(`(^|_)(status|state|type|kind|reason|reasons|reason_code|role|roles|decision|source|placement|step|surface|action|carrier)$`)
 
 var textFieldsOfFixedSetNames = map[string]string{
-	"analytics.v1.AiSurfaceRow.surface":                      "C4c types it: AI surface of the report",
 	"analytics.v1.ChannelFunnelRow.source":                   "open text: the traffic source of a link, no fixed set",
-	"analytics.v1.TrackingEvent.payment_type":                "C4c types it: name of a PaymentMethod value",
-	"analytics.v1.TrackingTypeQuality.event_type":            "C4c types it: tracking event name",
 	"audit.v1.AuditEvent.action":                             "held to the shared catalogue by the audit catalogue test",
 	"audit.v1.AuditEvent.target_type":                        "held to the shared catalogue by the audit catalogue test",
 	"audit.v1.QueryAuditLogRequest.action":                   "filter on a value of the audit catalogue",

@@ -1,7 +1,7 @@
 # UI System Design & Frontend Architecture
 
 > **Single Source of Truth** for frontend visual language, component taxonomy,
-> design tokens, and technical architecture of the three web apps (`apps/buyer`, `apps/seller`, `apps/admin`)
+> design tokens, and technical architecture of the four web apps (`apps/buyer`, `apps/seller`, `apps/admin`, `apps/shipping`)
 > and the shared packages (`packages/web`).
 > Mirrors backend architectural standards in `ARCHITECTURE.md` and `DATA_ARCHITECTURE.md`.
 
@@ -197,4 +197,4 @@ To avoid heavy `@ant-design` runtime dependencies while adopting its full enterp
      `packages/web/config/src/tailwind.ts`. No raw arbitrary brackets like `bg-[#abc]`.
 3. **Verification Gate**:
    - `npm run check` (Biome, `tsc --noEmit`, `fe-checks tokens`, `fe-checks boundaries`, Vitest) must pass in every app that a PR
-     touches. A change to a shared package must pass in all three apps and in `packages/web`.
+     touches. A change to a shared package must pass in all four apps and in `packages/web`.

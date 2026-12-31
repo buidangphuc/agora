@@ -27,7 +27,7 @@ func (r *PostgresRepository) Follow(ctx context.Context, userID, sellerID string
 		if tag.RowsAffected() == 0 {
 			return nil
 		}
-		if err := enqueueFact(ctx, r.outbox, tx, "Seller", sellerID, &engagementv1.SellerFollowed{UserId: userID, SellerId: sellerID}); err != nil {
+		if err := enqueueFact(ctx, r.outbox, tx, aggregateSeller, sellerID, &engagementv1.SellerFollowed{UserId: userID, SellerId: sellerID}); err != nil {
 			return err
 		}
 		added = true
@@ -49,7 +49,7 @@ func (r *PostgresRepository) Unfollow(ctx context.Context, userID, sellerID stri
 		if tag.RowsAffected() == 0 {
 			return nil
 		}
-		if err := enqueueFact(ctx, r.outbox, tx, "Seller", sellerID, &engagementv1.SellerUnfollowed{UserId: userID, SellerId: sellerID}); err != nil {
+		if err := enqueueFact(ctx, r.outbox, tx, aggregateSeller, sellerID, &engagementv1.SellerUnfollowed{UserId: userID, SellerId: sellerID}); err != nil {
 			return err
 		}
 		removed = true

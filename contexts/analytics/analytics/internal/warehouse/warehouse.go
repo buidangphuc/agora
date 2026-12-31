@@ -16,7 +16,7 @@ type TrackingRecord struct {
 	EventID string
 	// EventType is the normalized lowercase EventType name (e.g. "view",
 	// "click", "add_to_cart", "impression").
-	EventType string
+	EventType EventType
 	ListingID string
 	SessionID string
 	// AnonymousID is the cookie/device id (NOT an authenticated user id).
@@ -31,7 +31,7 @@ type TrackingRecord struct {
 	// PrincipalID / PrincipalType come from the envelope principal (ADR-0003);
 	// empty/anonymous when the actor was not authenticated.
 	PrincipalID   string
-	PrincipalType string
+	PrincipalType PrincipalType
 	// Properties is the open-ended extension bag, persisted as a JSON column.
 	Properties map[string]string
 	// PlacementID is the placement slot (e.g. "home_feed", "similar_items").
@@ -157,7 +157,7 @@ type OrderFactRecord struct {
 	UnitPrice  int64
 	Currency   string
 	OccurredAt time.Time
-	Status     string
+	Status     OrderFactStatus
 	// BuyerID is the buyer's user id from the event; empty is stored
 	// as NULL (unattributed), as are rows ingested before the column existed.
 	BuyerID    string
@@ -240,15 +240,18 @@ type ListingSellerWriter interface {
 	UpsertListingSellers(ctx context.Context, batch []*ListingSellerRecord) error
 }
 
-// Engagement fact names stored in engagement_facts.fact (engagement-fact-events D3).
+// EngagementFact is the name stored in engagement_facts.fact (engagement-fact-events D3).
+type EngagementFact string
+
+// The engagement facts.
 const (
-	FactFavoriteAdded    = "favorite_added"
-	FactFavoriteRemoved  = "favorite_removed"
-	FactSellerFollowed   = "seller_followed"
-	FactSellerUnfollowed = "seller_unfollowed"
-	FactReviewCreated    = "review_created"
-	FactReviewHidden     = "review_hidden"
-	FactReviewUnhidden   = "review_unhidden"
+	FactFavoriteAdded    EngagementFact = "favorite_added"
+	FactFavoriteRemoved  EngagementFact = "favorite_removed"
+	FactSellerFollowed   EngagementFact = "seller_followed"
+	FactSellerUnfollowed EngagementFact = "seller_unfollowed"
+	FactReviewCreated    EngagementFact = "review_created"
+	FactReviewHidden     EngagementFact = "review_hidden"
+	FactReviewUnhidden   EngagementFact = "review_unhidden"
 )
 
 // EngagementFactRecord is one row of engagement_facts: a server-truth preference
@@ -256,7 +259,7 @@ const (
 // empty (Rating is 0 and stored as NULL for every fact but review_created).
 type EngagementFactRecord struct {
 	EventID    string
-	Fact       string
+	Fact       EngagementFact
 	UserID     string
 	ListingID  string
 	SellerID   string

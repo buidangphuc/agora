@@ -1,6 +1,6 @@
 import {
-  VOUCHER_STATE_TEXT,
   voucherState,
+  voucherStateText,
 } from "@fe-platform/contract/views/vouchers";
 import { describe, expect, it } from "vitest";
 
@@ -169,7 +169,7 @@ describe("voucher formatting", () => {
     expect(
       voucherState({ ...stopped, used: 10 }, new Date("2026-11-15T00:00:00Z")),
     ).toBe("stopped");
-    expect(VOUCHER_STATE_TEXT.stopped).toBe("Đã ngừng");
+    expect(voucherStateText("stopped")).toBe("Đã ngừng");
   });
 
   it("describes discounts, usage and Vietnam time", () => {

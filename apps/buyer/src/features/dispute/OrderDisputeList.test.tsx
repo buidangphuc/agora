@@ -13,7 +13,7 @@ import { OrderDisputeList } from "./OrderDisputeList";
 // Contract under test (implementer creates OrderDisputeList.tsx):
 //   <OrderDisputeList disputes={ViewDispute[]} failed?={boolean} />
 //   section heading "Khiếu nại"; one data-testid="dispute-item" per dispute in
-//   the given order, showing statusText, rulingText (when set), resolution and
+//   the given order, showing the status, the ruling (when set), resolution and
 //   reason as plain text; empty => "Chưa có khiếu nại";
 //   failed => "Không tải được danh sách khiếu nại." and no items.
 
@@ -27,9 +27,7 @@ const base: ViewDispute = {
   returnId: "r1",
   evidenceUrls: [],
   status: "OPEN",
-  statusText: "Đang chờ xử lý",
   ruling: "",
-  rulingText: "",
   createdAt: "2026-10-22T00:00:00.000Z",
 };
 
@@ -42,16 +40,13 @@ describe("OrderDisputeList", () => {
             ...base,
             id: "d2",
             status: "RESOLVED",
-            statusText: "Đã giải quyết",
             ruling: "BUYER_FAVOUR",
-            rulingText: "Người mua thắng",
             resolution: "Hoàn tiền",
           },
           {
             ...base,
             id: "d1",
             status: "REJECTED",
-            statusText: "Đã từ chối",
           },
         ]}
       />,

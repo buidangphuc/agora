@@ -26,7 +26,7 @@ func (r *FakeReportRepository) SeedReport(rep store.Report) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if rep.TargetType == "" {
-		rep.TargetType = "LISTING"
+		rep.TargetType = store.ReportTargetListing
 	}
 	if rep.ReasonCode == "" {
 		rep.ReasonCode = "scam"

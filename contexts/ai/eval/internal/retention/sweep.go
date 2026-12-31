@@ -5,6 +5,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/buidangphuc/agora/contexts/ai/eval/internal/code"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/langfuse"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/store"
 )
@@ -33,7 +34,7 @@ func (s *Sweeper) expire(ctx context.Context) error {
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	rows, err := tx.Query(ctx, `SELECT trace_id FROM eval_trace_snapshots
-		WHERE trace_ts < now() - make_interval(days => $1) AND NOT ('synthetic' = ANY(tags))
+		WHERE trace_ts < now() - make_interval(days => $1) AND NOT ('`+code.TagSynthetic+`' = ANY(tags))
 		UNION SELECT r.trace_id FROM eval_review_items r
 		WHERE r.trace_ts < now() - make_interval(days => $1)
 		  AND NOT EXISTS (SELECT 1 FROM eval_trace_snapshots s WHERE s.trace_id = r.trace_id)`, s.cfg.RetentionDays)

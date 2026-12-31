@@ -192,7 +192,7 @@ var engagementFactsReviewIDDDL = fmt.Sprintf(`ALTER TABLE %s ADD COLUMN IF NOT E
 
 // currentStateViewDDL keeps the (user, key) pairs whose latest fact among
 // (onFact, offFact) is onFact. Ties on occurred_at resolve by event_id order.
-func currentStateViewDDL(view, key, onFact, offFact string) string {
+func currentStateViewDDL(view, key string, onFact, offFact warehouse.EngagementFact) string {
 	return fmt.Sprintf(`CREATE OR REPLACE VIEW %[1]s AS
 SELECT user_id, %[2]s, occurred_at
 FROM (
@@ -223,16 +223,17 @@ var countersDDL = fmt.Sprintf(`CREATE TABLE IF NOT EXISTS %s (
 var identityViewDDL = fmt.Sprintf(`CREATE OR REPLACE VIEW %s AS
 SELECT anonymous_id, any_value(principal_id) AS principal_id
 FROM %s
-WHERE principal_type = 'user' AND anonymous_id <> ''
+WHERE principal_type = '%s' AND anonymous_id <> ''
 GROUP BY anonymous_id
-HAVING count(DISTINCT principal_id) = 1`, warehouse.IdentityViewName, warehouse.TableName)
+HAVING count(DISTINCT principal_id) = 1`, warehouse.IdentityViewName, warehouse.TableName, warehouse.PrincipalUser)
 
 // resolvedViewDDL adds user_key: the event's own USER principal, else the
 // stitched principal, else "anon:<anonymous_id>".
-var resolvedViewDDL = fmt.Sprintf(`CREATE OR REPLACE VIEW %s AS
+var resolvedViewDDL = fmt.Sprintf(`CREATE OR REPLACE VIEW %[1]s AS
 SELECT t.*, CASE
-  WHEN t.principal_type = 'user' THEN t.principal_id
+  WHEN t.principal_type = '%[4]s' THEN t.principal_id
   WHEN i.principal_id IS NOT NULL THEN i.principal_id
-  ELSE 'anon:' || t.anonymous_id END AS user_key
-FROM %s t LEFT JOIN %s i USING (anonymous_id)`,
-	warehouse.ResolvedViewName, warehouse.TableName, warehouse.IdentityViewName)
+  ELSE '%[5]s' || t.anonymous_id END AS user_key
+FROM %[2]s t LEFT JOIN %[3]s i USING (anonymous_id)`,
+	warehouse.ResolvedViewName, warehouse.TableName, warehouse.IdentityViewName,
+	warehouse.PrincipalUser, warehouse.AnonUserKeyPrefix)

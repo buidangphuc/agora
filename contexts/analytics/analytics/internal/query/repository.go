@@ -25,6 +25,8 @@ import (
 	"context"
 	"errors"
 	"time"
+
+	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse"
 )
 
 // Funnel is the seller conversion funnel over a [from, to] window.
@@ -109,7 +111,7 @@ type Repository interface {
 
 // TypeQuality is one event type's quality numbers over the report window.
 type TypeQuality struct {
-	EventType string
+	EventType warehouse.EventType
 	Events    int64
 	Visitors  int64 // distinct user_key from tracking_events_resolved
 	// MissingListingRatio is the share of events with an empty listing_id; it is

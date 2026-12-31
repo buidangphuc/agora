@@ -1,18 +1,15 @@
 import { formatPrice } from "@/components/ui/format";
 import type { VoucherView } from "@/lib/gateway/vouchers";
+import { labelOf } from "@fe-platform/contract/views/labels";
 import {
-  VOUCHER_STATE_TEXT,
   type VoucherState,
   voucherState,
+  voucherStateText,
 } from "@fe-platform/contract/views/vouchers";
 import { Badge, type BadgeVariant } from "@fe-platform/ui/adapters/Badge";
 import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
 
-import {
-  SCOPE_LABEL,
-  describeUsage,
-  formatVnDateTime,
-} from "./domain/voucherFormat";
+import { describeUsage, formatVnDateTime } from "./domain/voucherFormat";
 
 const STATE_VARIANT: Record<VoucherState, BadgeVariant> = {
   upcoming: "neutral",
@@ -35,7 +32,7 @@ export function describeDiscount(
   if (v.discountType === "fixed") {
     return `Giảm ${formatPrice(v.discountValue)}`;
   }
-  return "Không xác định";
+  return labelOf("discountType", v.discountType);
 }
 
 export function describeMinSpend(minSpend: number): string {
@@ -52,7 +49,7 @@ export function VoucherStateBadge({
   const state = voucherState(voucher, now);
   return (
     <Badge variant={STATE_VARIANT[state]} data-testid="voucher-state">
-      {VOUCHER_STATE_TEXT[state]}
+      {voucherStateText(state)}
     </Badge>
   );
 }
@@ -81,7 +78,7 @@ export function VoucherDetails({
           {
             key: "scope",
             label: "Phạm vi",
-            children: SCOPE_LABEL[voucher.scope],
+            children: labelOf("voucherScope", voucher.scope),
           },
           {
             key: "discount",

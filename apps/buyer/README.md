@@ -1,6 +1,6 @@
 # buyer
 
-Next.js 15 (App Router, SSR, `output: "standalone"`) buyer app of the marketplace, one of three apps (buyer `:3000`, `seller` `:3001`, `admin` `:3002`; FE-0006). It is the **UI shell**: it renders pages, shapes data for display and holds the `httpOnly` session cookie. It owns no business capability, no database and no Kafka topics. Each feature's logic lives in the service that owns the capability (identity, listing, order, search, ...).
+Next.js 15 (App Router, SSR, `output: "standalone"`) buyer app of the marketplace, one of four apps (buyer `:3000`, `seller` `:3001`, `admin` `:3002`, `shipping` `:3004`; FE-0006, ADR-0028). It is the **UI shell**: it renders pages, shapes data for display and holds the `httpOnly` session cookie. It owns no business capability, no database and no Kafka topics. Each feature's logic lives in the service that owns the capability (identity, listing, order, search, ...).
 
 Status: deployed (compose service `buyer`, port `:3000`). Stack: React 19, Tailwind 3, Connect-ES (`@connectrpc/connect-node`), OpenFeature + Flipt, Biome, Vitest.
 

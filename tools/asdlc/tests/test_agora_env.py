@@ -203,11 +203,12 @@ def _exports(monkeypatch, tmp_path, env, ports):
 
 
 def test_feature_env_exports_ipv4_kafka_app_urls_and_redis_port(monkeypatch, tmp_path):
-    ports = {"19092": 49092, "3000": 33000, "3001": 33001, "3002": 33002, "6379": 36379, "8080": 38080}
+    ports = {"19092": 49092, "3000": 33000, "3001": 33001, "3002": 33002, "3004": 33004, "6379": 36379, "8080": 38080}
     e = _exports(monkeypatch, tmp_path, "q7", ports)
     assert e["KAFKA_BROKERS"] == "127.0.0.1:49092"
     assert e["SELLER_BASE_URL"] == "http://localhost:33001"
     assert e["ADMIN_BASE_URL"] == "http://localhost:33002"
+    assert e["SHIPPING_BASE_URL"] == "http://localhost:33004"
     assert e["FSM_REDIS_PORT"] == "36379"
 
 
@@ -227,6 +228,7 @@ def test_main_env_exports_the_redis_port_for_fsm(monkeypatch, tmp_path):
     e = _exports(monkeypatch, tmp_path, core.MAIN, {})
     assert e["FSM_REDIS_PORT"] == "6379"
     assert e["ADMIN_BASE_URL"] == "http://localhost:3002"
+    assert e["SHIPPING_BASE_URL"] == "http://localhost:3004"
 
 
 def test_down_removes_leftover_job_containers_and_volumes(monkeypatch, tmp_path):
@@ -283,7 +285,7 @@ def test_changed_builders_rebuilds_proto_consumers_on_contract_change(tmp_path):
 
 
 def _frontends(src):
-    apps = {"buyer": "buyer", "seller": "seller", "admin": "admin"}
+    apps = {"buyer": "buyer", "seller": "seller", "admin": "admin", "shipping": "shipping"}
     return {n: {"image": f"{n}:local", "build": {"context": str(src), "dockerfile": f"apps/{d}/Dockerfile"}} for n, d in apps.items()}
 
 

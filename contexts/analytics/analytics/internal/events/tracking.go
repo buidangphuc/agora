@@ -2,6 +2,7 @@ package events
 
 import (
 	"fmt"
+	"strings"
 
 	"google.golang.org/protobuf/proto"
 
@@ -9,6 +10,7 @@ import (
 	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 )
 
 // TrackingEventType is the EventEnvelope.Type discriminator this worker acts on.
@@ -66,8 +68,8 @@ func RecordFromEnvelope(value []byte) (rec *warehouse.TrackingRecord, ok bool, e
 		ItemListID:    te.GetItemListId(),
 		ItemListName:  te.GetItemListName(),
 		EventGroupID:  te.GetEventGroupId(),
-		ShippingTier:  te.GetShippingTier(),
-		PaymentType:   te.GetPaymentType(),
+		ShippingTier:  wordOrText(te.GetDeliveryTier(), te.GetShippingTier()), //nolint:staticcheck
+		PaymentType:   wordOrText(te.GetPaymentMethod(), te.GetPaymentType()), //nolint:staticcheck
 		GaClientID:    gaClientID,
 
 		ConsentVersion:         int(consent.GetVersion()),
@@ -77,69 +79,23 @@ func RecordFromEnvelope(value []byte) (rec *warehouse.TrackingRecord, ok bool, e
 	}, true, nil
 }
 
-// eventTypeName normalizes the EventType enum to a compact lowercase name that
-// is stable in the warehouse (stored as a VARCHAR column).
-func eventTypeName(t analyticsv1.EventType) string {
-	switch t {
-	case analyticsv1.EventType_EVENT_TYPE_SIGN_UP:
-		return "sign_up"
-	case analyticsv1.EventType_EVENT_TYPE_LOGIN:
-		return "login"
-	case analyticsv1.EventType_EVENT_TYPE_FOLLOW_SELLER:
-		return "follow_seller"
-	case analyticsv1.EventType_EVENT_TYPE_REFERRAL_REDEEM:
-		return "referral_redeem"
-	case analyticsv1.EventType_EVENT_TYPE_DAILY_CHECK_IN:
-		return "daily_check_in"
-	case analyticsv1.EventType_EVENT_TYPE_ALERT_SUBSCRIBE:
-		return "alert_subscribe"
-	case analyticsv1.EventType_EVENT_TYPE_EXPERIMENT_EXPOSURE:
-		return "experiment_exposure"
-	case analyticsv1.EventType_EVENT_TYPE_AI_INTERACTION:
-		return "ai_interaction"
-	case analyticsv1.EventType_EVENT_TYPE_VIEW:
-		return "view"
-	case analyticsv1.EventType_EVENT_TYPE_CLICK:
-		return "click"
-	case analyticsv1.EventType_EVENT_TYPE_ADD_TO_CART:
-		return "add_to_cart"
-	case analyticsv1.EventType_EVENT_TYPE_IMPRESSION:
-		return "impression"
-	case analyticsv1.EventType_EVENT_TYPE_REMOVE_FROM_CART:
-		return "remove_from_cart"
-	case analyticsv1.EventType_EVENT_TYPE_BEGIN_CHECKOUT:
-		return "begin_checkout"
-	case analyticsv1.EventType_EVENT_TYPE_APPLY_PROMOTION:
-		return "apply_promotion"
-	case analyticsv1.EventType_EVENT_TYPE_SEARCH_FILTER:
-		return "search_filter"
-	case analyticsv1.EventType_EVENT_TYPE_FAVORITE:
-		return "favorite"
-	case analyticsv1.EventType_EVENT_TYPE_SHARE:
-		return "share"
-	case analyticsv1.EventType_EVENT_TYPE_VIEW_CART:
-		return "view_cart"
-	case analyticsv1.EventType_EVENT_TYPE_ADD_SHIPPING_INFO:
-		return "add_shipping_info"
-	case analyticsv1.EventType_EVENT_TYPE_ADD_PAYMENT_INFO:
-		return "add_payment_info"
-	case analyticsv1.EventType_EVENT_TYPE_PURCHASE:
-		return "purchase"
-	default:
-		return "unspecified"
+func eventTypeName(t analyticsv1.EventType) warehouse.EventType {
+	if word := enumtext.Of(t); word != "" {
+		return warehouse.EventType(word)
 	}
+	return warehouse.EventUnspecified
 }
 
-// principalTypeName normalizes the PrincipalType enum to a lowercase name.
-func principalTypeName(t commonv1.PrincipalType) string {
-	switch t {
-	case commonv1.PrincipalType_PRINCIPAL_TYPE_ANONYMOUS:
-		return "anonymous"
-	case commonv1.PrincipalType_PRINCIPAL_TYPE_USER:
-		return "user"
-	case commonv1.PrincipalType_PRINCIPAL_TYPE_SERVICE:
-		return "service"
-	default:
-		return "unspecified"
+func principalTypeName(t commonv1.PrincipalType) warehouse.PrincipalType {
+	if word := enumtext.Of(t); word != "" {
+		return warehouse.PrincipalType(word)
 	}
+	return warehouse.PrincipalUnspecified
+}
+
+func wordOrText[E enumtext.Enum](typed E, text string) string {
+	if word := enumtext.Of(typed); word != "" {
+		return strings.ToUpper(word)
+	}
+	return text
 }

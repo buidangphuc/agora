@@ -103,7 +103,7 @@ type deletes its row here.
 
 | Type | Today | Stand-in |
 |---|---|---|
-| Accessibility | axe runs in component tests of the three apps and of `packages/web`; no real page is scanned yet, so contrast, heading order and the page as a whole are unchecked | an axe check in the component test of the new or changed screen, and queries by role and label |
+| Accessibility | axe runs in component tests of the four apps and of `packages/web`; no real page is scanned yet, so contrast, heading order and the page as a whole are unchecked | an axe check in the component test of the new or changed screen, and queries by role and label |
 | Load test | nothing | concurrency tests on a real store, inside one service |
 
 The load test proves correct data under load, not capacity: wait until the outbox and the consumers are drained before the check, and only log

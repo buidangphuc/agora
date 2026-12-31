@@ -4479,6 +4479,45 @@ features:
       "Sort options match what the server honours" (frontend/search_facets.feature) and "Selecting a category navigates by URL"
       (frontend/shell.feature). "Changing a filter resets the page" and "Current category is announced" are unit-tested.
 
+  - id: one-label-table.buyer-unknown-stays-unknown
+    title: "Typed values: An unknown value of a shop, a KYC case, a reward or a ruling stays unknown"
+    persona: buyer
+    priority: P2
+    summary: "Typed values: An unknown value of a shop, a KYC case, a reward or a ruling stays unknown (change one-label-table)"
+    entry_route: /account/referral
+    services: [buyer]
+    acceptance:
+      - "When a value of a closed set is shown"
+      - "Then it reads from the one table, and an unknown one reads as unknown"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/shops.test.ts::shows a status that this build does not know as unknown"
+        - "packages/web/contract/src/views/unknown-values.test.ts::keeps an unknown ruling apart from no ruling yet"
+        - "packages/web/contract/src/views/unknown-values.test.ts::keeps a deleted listing apart from an unknown status"
+        - "apps/buyer/src/lib/gateway/unknownValues.test.ts::does not read an unknown referral reward as pending"
+        - "apps/buyer/src/lib/gateway/unknownValues.test.ts::does not read an unknown xu entry as another change"
+    notes: "one-label-table: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: one-label-table.buyer-unknown-offers-nothing
+    title: "Typed values: A screen offers nothing for an unknown value"
+    persona: buyer
+    priority: P2
+    summary: "Typed values: A screen offers nothing for an unknown value (change one-label-table)"
+    entry_route: /account/privacy
+    services: [buyer]
+    acceptance:
+      - "When a value of a closed set is shown"
+      - "Then it reads from the one table, and an unknown one reads as unknown"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/privacy/unknownValues.test.tsx::shows an unknown consent purpose as unknown and not as its code"
+        - "apps/buyer/src/features/privacy/unknownValues.test.tsx::shows an unknown alert type as unknown"
+    notes: "one-label-table: VERIFIED BY the tests above; no e2e scenario."
+
   - id: discovery.filters-are-shareable-urls
     title: "Filters are shareable URLs"
     persona: guest

@@ -31,7 +31,6 @@ it("shows every money column and counter", () => {
           clicks: 1,
           unbilledClicks: 7,
           status: AdCampaignStatus.ACTIVE,
-          statusText: "Đang chạy",
           createdAt: "",
         },
       ]}

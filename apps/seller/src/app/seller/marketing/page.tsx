@@ -11,6 +11,7 @@ import { getListings } from "@/lib/gateway/listings";
 import { listMyCampaigns, listMyShopVouchers } from "@/lib/gateway/promotion";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
 import { CampaignStatus } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
+import { labelOf } from "@fe-platform/contract/views/labels";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Link } from "@fe-platform/ui/adapters/Link";
@@ -28,10 +29,10 @@ const TABS: { id: MarketingTab; label: string }[] = [
 
 const STATUS_FILTERS: { id: string; label: string }[] = [
   { id: "all", label: "Tất cả" },
-  { id: "scheduled", label: "Sắp diễn ra" },
-  { id: "active", label: "Đang diễn ra" },
-  { id: "ended", label: "Đã kết thúc" },
-  { id: "cancelled", label: "Đã huỷ" },
+  { id: "scheduled", label: labelOf("campaignStatus", "scheduled") },
+  { id: "active", label: labelOf("campaignStatus", "active") },
+  { id: "ended", label: labelOf("campaignStatus", "ended") },
+  { id: "cancelled", label: labelOf("campaignStatus", "cancelled") },
 ];
 
 const STATUS_ENUM: Record<string, CampaignStatus> = {

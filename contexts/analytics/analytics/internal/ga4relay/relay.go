@@ -15,6 +15,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/kafkax"
 
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/config"
+	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
@@ -57,8 +58,8 @@ type Relay struct {
 	cfg RelayConfig
 
 	mu       sync.Mutex
-	failed   map[string]int64
-	skipped  map[string]int64
+	failed   map[FailReason]int64
+	skipped  map[SkipReason]int64
 	paidMiss int64
 	stuck    int64
 	locks    map[string]*orderLock
@@ -71,21 +72,21 @@ type orderLock struct {
 
 // NewRelay builds a Relay.
 func NewRelay(cfg RelayConfig) *Relay {
-	return &Relay{cfg: cfg, failed: map[string]int64{}, skipped: map[string]int64{}, locks: map[string]*orderLock{}}
+	return &Relay{cfg: cfg, failed: map[FailReason]int64{}, skipped: map[SkipReason]int64{}, locks: map[string]*orderLock{}}
 }
 
-func (r *Relay) incFailed(reason string)  { r.mu.Lock(); r.failed[reason]++; r.mu.Unlock() }
-func (r *Relay) incSkipped(reason string) { r.mu.Lock(); r.skipped[reason]++; r.mu.Unlock() }
+func (r *Relay) incFailed(reason FailReason)  { r.mu.Lock(); r.failed[reason]++; r.mu.Unlock() }
+func (r *Relay) incSkipped(reason SkipReason) { r.mu.Lock(); r.skipped[reason]++; r.mu.Unlock() }
 
-// FailedCount returns the failed-event count for reason (invalid, 4xx, exhausted).
-func (r *Relay) FailedCount(reason string) int64 {
+// FailedCount returns the failed-event count for reason.
+func (r *Relay) FailedCount(reason FailReason) int64 {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	return r.failed[reason]
 }
 
 // SkippedCount returns the skipped-event count for reason.
-func (r *Relay) SkippedCount(reason string) int64 {
+func (r *Relay) SkippedCount(reason SkipReason) int64 {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	return r.skipped[reason]
@@ -164,7 +165,7 @@ func (r *Relay) logger() *slog.Logger {
 	return slog.Default()
 }
 
-func (r *Relay) deadLetter(rec consume.Record, reason string, cause error) error {
+func (r *Relay) deadLetter(rec consume.Record, reason FailReason, cause error) error {
 	r.incFailed(reason)
 	args := []any{"topic", rec.Topic, "reason", reason}
 	if r.cfg.KeyFP != nil {
@@ -181,7 +182,7 @@ func (r *Relay) deadLetter(rec consume.Record, reason string, cause error) error
 func (r *Relay) Handle(ctx context.Context, rec consume.Record) error {
 	err := r.handle(ctx, rec)
 	if err != nil && !errors.Is(err, ErrDeadLetter) {
-		r.incFailed("store")
+		r.incFailed(FailStore)
 	}
 	return err
 }
@@ -189,14 +190,14 @@ func (r *Relay) Handle(ctx context.Context, rec consume.Record) error {
 func (r *Relay) handle(ctx context.Context, rec consume.Record) error {
 	var env eventsv1.EventEnvelope
 	if err := proto.Unmarshal(rec.Value, &env); err != nil {
-		return r.deadLetter(rec, "invalid", nil)
+		return r.deadLetter(rec, FailInvalid, nil)
 	}
 	if env.GetType() != orderPaidType {
 		return nil
 	}
 	var ev orderv1.OrderPaidEvent
 	if err := proto.Unmarshal(env.GetPayload(), &ev); err != nil || ev.GetOrderId() == "" {
-		return r.deadLetter(rec, "invalid", nil)
+		return r.deadLetter(rec, FailInvalid, nil)
 	}
 	orderID := ev.GetOrderId()
 
@@ -215,7 +216,7 @@ func (r *Relay) handle(ctx context.Context, rec consume.Record) error {
 		return err
 	}
 	if !ok || clientID == "" {
-		r.incSkipped("no_client_id")
+		r.incSkipped(SkipNoClientID)
 		return nil
 	}
 	claimed, err := r.cfg.Ledger.Claim(ctx, orderID)
@@ -223,7 +224,7 @@ func (r *Relay) handle(ctx context.Context, rec consume.Record) error {
 		return err
 	}
 	if !claimed {
-		r.incSkipped("claimed")
+		r.incSkipped(SkipClaimed)
 		return nil
 	}
 	if ev.GetPaidAt() == nil {
@@ -290,7 +291,7 @@ func buildPayload(clientID string, ev *orderv1.OrderPaidEvent) ([]byte, error) {
 	}
 	p := gaPayload{
 		ClientID: clientID,
-		Events: []gaEvent{{Name: "purchase", Params: gaParams{
+		Events: []gaEvent{{Name: warehouse.GA4EventName(warehouse.EventPurchase), Params: gaParams{
 			TransactionID: ev.GetOrderId(), Currency: ev.GetCurrency(), Value: ev.GetTotalAmount(), Items: items,
 		}}},
 	}

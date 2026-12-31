@@ -28,7 +28,7 @@ code and never fork/duplicate a message into a service to "fix it locally".
 
 2. **Generate.** Every consumer reads `contracts` in place (ADR-0021); there are no copies to update.
    ```bash
-   make proto          # Go for every unit, TypeScript for the three apps; ai generates its own before its tests
+   make proto          # Go for every unit, TypeScript for the four apps; ai generates its own before its tests
    ```
    The Go template covers every package. An app that starts to use a package needs it, and the packages it imports,
    under `paths` in `packages/web/contract/buf.gen.yaml`; `ai` needs it in `PACKAGES` of `scripts/gen_proto.py`.

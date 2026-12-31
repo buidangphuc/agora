@@ -13,7 +13,7 @@ import (
 )
 
 type Event struct {
-	Action       string
+	Action       code.EventAction
 	PrincipalID  string
 	ImpressionID string
 }
@@ -132,11 +132,11 @@ func groupByImpression(events []Event) map[string]*impression {
 			groups[e.ImpressionID] = g
 		}
 		switch e.Action {
-		case "impression":
+		case code.ActionImpression:
 			g.seen = true
-		case "card_click":
+		case code.ActionCardClick:
 			g.click = true
-		case "add_to_cart":
+		case code.ActionAddToCart:
 			g.cart = true
 		}
 	}
@@ -217,7 +217,7 @@ SELECT s.request_id, s.trace_id, COALESCE(s.arm, ''), (s.trace_ts AT TIME ZONE '
          WHERE r.user_hmac = s.user_hmac AND r.question_hash = s.question_hash AND r.trace_id <> s.trace_id
            AND r.trace_ts > s.trace_ts AND r.trace_ts <= s.trace_ts + interval '`+repeatWindow+`')
 FROM eval_trace_snapshots s
-WHERE s.request_id = ANY($1) AND NOT ('synthetic' = ANY(s.tags))`, ids)
+WHERE s.request_id = ANY($1) AND NOT ('`+code.TagSynthetic+`' = ANY(s.tags))`, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -267,11 +267,11 @@ func upsertDaily(ctx context.Context, tx pgx.Tx) error {
 	_, err := tx.Exec(ctx, `
 INSERT INTO eval_ab_daily (arm, day, replies, errors, p95_latency_ms, token_cost, consented_impressions, card_clicks, add_to_carts)
 SELECT arm, (trace_ts AT TIME ZONE 'UTC')::date, COUNT(*),
-       COUNT(*) FILTER (WHERE 'guard_error' = ANY(tags)),
+       COUNT(*) FILTER (WHERE '`+code.TagGuardError+`' = ANY(tags)),
        percentile_disc(0.95) WITHIN GROUP (ORDER BY latency_ms),
        AVG(token_cost), 0, 0, 0
 FROM eval_trace_snapshots
-WHERE arm IS NOT NULL AND NOT ('synthetic' = ANY(tags))
+WHERE arm IS NOT NULL AND NOT ('`+code.TagSynthetic+`' = ANY(tags))
 GROUP BY 1, 2
 ON CONFLICT (arm, day) DO UPDATE SET
   replies = EXCLUDED.replies, errors = EXCLUDED.errors,

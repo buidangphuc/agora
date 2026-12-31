@@ -3,6 +3,7 @@ package ga4relay
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"sync"
 	"time"
 )
@@ -10,9 +11,11 @@ import (
 // ledgerTTL is how long a sent order stays in the ledger.
 const ledgerTTL = 90 * 24 * time.Hour
 
+type relayState string
+
 const (
-	stateClaimed = "claimed"
-	stateSent    = "sent"
+	stateClaimed relayState = "claimed"
+	stateSent    relayState = "sent"
 )
 
 // Ledger records orders relayed to GA4: a row is claimed before the send and
@@ -33,15 +36,16 @@ type sqlLedger struct {
 
 // NewSQLLedger returns a durable Ledger backed by table ga4_relay_sent.
 func NewSQLLedger(ctx context.Context, db *sql.DB, now func() time.Time) (Ledger, error) {
+	stateColumn := fmt.Sprintf("state VARCHAR DEFAULT '%s'", stateSent)
 	if _, err := db.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS ga4_relay_sent (
 		order_id VARCHAR PRIMARY KEY,
 		expires_micros BIGINT NOT NULL,
-		state VARCHAR DEFAULT 'sent',
+		`+stateColumn+`,
 		claimed_micros BIGINT DEFAULT 0)`); err != nil {
 		return nil, err
 	}
 	for _, stmt := range []string{
-		`ALTER TABLE ga4_relay_sent ADD COLUMN IF NOT EXISTS state VARCHAR DEFAULT 'sent'`,
+		`ALTER TABLE ga4_relay_sent ADD COLUMN IF NOT EXISTS ` + stateColumn,
 		`ALTER TABLE ga4_relay_sent ADD COLUMN IF NOT EXISTS claimed_micros BIGINT DEFAULT 0`,
 	} {
 		if _, err := db.ExecContext(ctx, stmt); err != nil {
@@ -55,7 +59,7 @@ func (l *sqlLedger) Sent(ctx context.Context, orderID string) (bool, error) {
 	var n int
 	err := l.db.QueryRowContext(ctx,
 		`SELECT count(*) FROM ga4_relay_sent WHERE order_id = ? AND state = ? AND expires_micros > ?`,
-		orderID, stateSent, l.now().UnixMicro()).Scan(&n)
+		orderID, string(stateSent), l.now().UnixMicro()).Scan(&n)
 	return n > 0, err
 }
 
@@ -76,14 +80,14 @@ func (l *sqlLedger) Claim(ctx context.Context, orderID string) (bool, error) {
 	}
 	if _, err := l.db.ExecContext(ctx,
 		`INSERT INTO ga4_relay_sent (order_id, expires_micros, state, claimed_micros) VALUES (?, ?, ?, ?)`,
-		orderID, now.Add(ledgerTTL).UnixMicro(), stateClaimed, now.UnixMicro()); err != nil {
+		orderID, now.Add(ledgerTTL).UnixMicro(), string(stateClaimed), now.UnixMicro()); err != nil {
 		return false, err
 	}
 	return true, nil
 }
 
 func (l *sqlLedger) Release(ctx context.Context, orderID string) error {
-	_, err := l.db.ExecContext(ctx, `DELETE FROM ga4_relay_sent WHERE order_id = ? AND state = ?`, orderID, stateClaimed)
+	_, err := l.db.ExecContext(ctx, `DELETE FROM ga4_relay_sent WHERE order_id = ? AND state = ?`, orderID, string(stateClaimed))
 	return err
 }
 
@@ -92,7 +96,7 @@ func (l *sqlLedger) StuckClaims(ctx context.Context, olderThan time.Duration) (i
 	var n int64
 	err := l.db.QueryRowContext(ctx,
 		`SELECT count(*) FROM ga4_relay_sent WHERE state = ? AND claimed_micros < ? AND expires_micros > ?`,
-		stateClaimed, now.Add(-olderThan).UnixMicro(), now.UnixMicro()).Scan(&n)
+		string(stateClaimed), now.Add(-olderThan).UnixMicro(), now.UnixMicro()).Scan(&n)
 	return n, err
 }
 
@@ -100,7 +104,7 @@ func (l *sqlLedger) MarkSent(ctx context.Context, orderID string) error {
 	_, err := l.db.ExecContext(ctx,
 		`INSERT INTO ga4_relay_sent (order_id, expires_micros, state, claimed_micros) VALUES (?, ?, ?, ?)
 		 ON CONFLICT (order_id) DO UPDATE SET expires_micros = excluded.expires_micros, state = excluded.state`,
-		orderID, l.now().Add(ledgerTTL).UnixMicro(), stateSent, l.now().UnixMicro())
+		orderID, l.now().Add(ledgerTTL).UnixMicro(), string(stateSent), l.now().UnixMicro())
 	return err
 }
 

@@ -43,13 +43,9 @@ describe("FlashSaleTab", () => {
         ]}
       />,
     );
-    expect(
-      within(rowFor("Áo thun")).getByText("Sắp diễn ra"),
-    ).toBeInTheDocument();
+    expect(within(rowFor("Áo thun")).getByText("Sắp chạy")).toBeInTheDocument();
     expect(within(rowFor("Áo thun")).getByText("0/10")).toBeInTheDocument();
-    expect(
-      within(rowFor("Giày")).getByText("Đang diễn ra"),
-    ).toBeInTheDocument();
+    expect(within(rowFor("Giày")).getByText("Đang chạy")).toBeInTheDocument();
     expect(within(rowFor("Giày")).getByText("5/20")).toBeInTheDocument();
   });
 

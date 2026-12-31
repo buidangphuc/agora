@@ -2,12 +2,6 @@ import { formatVnDayFirst } from "@/domain/dateTime";
 import type { VoucherView } from "@/lib/gateway/vouchers";
 import { voucherState } from "@fe-platform/contract/views/vouchers";
 
-export const SCOPE_LABEL: Record<VoucherView["scope"], string> = {
-  platform: "Toàn sàn",
-  shop: "Cửa hàng",
-  unspecified: "Không xác định",
-};
-
 export function formatVnDateTime(iso: string): string {
   if (!iso) return "Không đặt";
   return formatVnDayFirst(iso) ?? iso;

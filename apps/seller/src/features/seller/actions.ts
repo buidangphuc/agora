@@ -27,12 +27,13 @@ import { requestPayout } from "@/lib/gateway/payment";
 import { errorReason } from "@fe-platform/contract/errors";
 import { ListingStatus } from "@fe-platform/contract/platform/listing/v1/listing_pb";
 import { ReturnDecision } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { PlanTier } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 import type { ViewShop } from "@fe-platform/contract/views/shops";
 
 import {
+  type ActivatedSubscription,
   type CreateCampaignInput,
   type ViewAdCampaign,
-  type ViewSubscription,
   cancelMyCampaign,
   cancelSubscription,
   createAdCampaign,
@@ -189,13 +190,16 @@ export async function reportCashPaidAction(
 export async function subscribeAction(
   planId: string,
 ): Promise<
-  { ok: true; data: ViewSubscription } | { ok: false; error: string }
+  { ok: true; data: ActivatedSubscription } | { ok: false; error: string }
 > {
-  let data: ViewSubscription;
+  let data: ActivatedSubscription;
   try {
     const res = await subscribe(planId);
     if (!res.ok) return fail("Đăng ký gói thất bại.");
-    data = res.subscription;
+    data = {
+      ...res.subscription,
+      tier: PlanTier[res.subscription.tier] as keyof typeof PlanTier,
+    };
   } catch (err: unknown) {
     if (err instanceof ConnectError && err.code === Code.FailedPrecondition) {
       return fail("Số dư ví không đủ để trả gói này.");

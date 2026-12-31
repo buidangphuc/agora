@@ -1,13 +1,14 @@
 import type { ViewVoucher } from "@/lib/gateway/promotion";
 import { DiscountType } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
+import { labelOf } from "@fe-platform/contract/views/labels";
 
 export type VoucherTab = "all" | "shipping" | "fixed" | "percent";
 
 export const VOUCHER_TABS: { id: VoucherTab; label: string }[] = [
   { id: "all", label: "Tất cả" },
   { id: "shipping", label: "Freeship" },
-  { id: "fixed", label: "Giảm tiền" },
-  { id: "percent", label: "Giảm %" },
+  { id: "fixed", label: labelOf("discountType", "FIXED") },
+  { id: "percent", label: labelOf("discountType", "PERCENT") },
 ];
 
 export function parseVoucherTab(
