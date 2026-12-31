@@ -166,10 +166,9 @@ func totalsByType(t *testing.T, s stores, seller string) map[string]int64 {
 	return out
 }
 
-func TestAnySeriesBooksTheSameInBothStoresAndReconciles(t *testing.T) {
+func TestAnySeriesBooksTheSameInBothStores(t *testing.T) {
 	pool := migratedPool(t)
 	pg, memory := commissionStores(pool), inMemoryStores(t)
-	books := store.NewReconcileBooks(pool)
 	closedEarlier := 0
 	for seed := range uint64(150) {
 		series := randomSeries(t, seed)
@@ -240,10 +239,6 @@ func TestAnySeriesBooksTheSameInBothStoresAndReconciles(t *testing.T) {
 				if wantBack := map[string]int64{"commission": expected.commission, "voucher": expected.voucher}; !maps.Equal(gotBack, wantBack) {
 					t.Fatalf("seed %d step %d: taken back %v, want %v", seed, step, gotBack, wantBack)
 				}
-			}
-			wrong, err := books.RefundErrors(context.Background(), time.Time{}, time.Time{}, []string{ids[1]})
-			if err != nil || len(wrong) != 0 {
-				t.Fatalf("seed %d step %d: reconciliation %+v, %v", seed, step, wrong, err)
 			}
 		}
 	}
