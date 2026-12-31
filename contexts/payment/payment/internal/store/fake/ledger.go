@@ -19,10 +19,11 @@ type InMemoryLedgerRepository struct {
 	refunds        *refundIndex
 	orderOfPayment func(string) string
 	seeded         map[string]bool
+	books          *memoryBooks
 }
 
 func NewInMemoryLedgerRepository() *InMemoryLedgerRepository {
-	return &InMemoryLedgerRepository{seqByID: make(map[string]int64)}
+	return &InMemoryLedgerRepository{seqByID: make(map[string]int64), books: newMemoryBooks()}
 }
 
 // appendLocked appends e; callers hold r.mu for writing.
