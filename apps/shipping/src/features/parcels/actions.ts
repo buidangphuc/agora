@@ -84,7 +84,7 @@ async function send(
 }
 
 export async function moveParcelAction(move: MoveInput): Promise<MoveOutcome> {
-  return send([move], "unavailable", async ({ logistics }) => {
+  return send([move], "uncertain", async ({ logistics }) => {
     const { result } = await logistics.moveParcel(request(move));
     return result ? [result] : [];
   });

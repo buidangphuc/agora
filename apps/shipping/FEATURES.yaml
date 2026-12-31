@@ -364,7 +364,7 @@ features:
       login: admin
     acceptance:
       - "When the whole bulk call fails"
-      - "Then the screen says that some parcels may have moved, also when the call ran out of time, or only to try again when the service is down"
+      - "Then the screen says that one or some parcels may have moved, also when the call ran out of time, or only to try again when the service is down"
     tags: [shipping]
     status: not-testable
     tests:
@@ -373,6 +373,8 @@ features:
         - "apps/shipping/src/features/parcels/actions.test.ts::says that the service is down without claiming more"
         - "apps/shipping/src/features/parcels/actions.test.ts::says that some may have moved when the call runs out of time"
         - "apps/shipping/src/features/parcels/MoveDialog.test.tsx::says that some parcels may have moved"
+        - "apps/shipping/src/features/parcels/actions.test.ts::says that one parcel may have moved when the call runs out of time"
+        - "apps/shipping/src/features/parcels/MoveDialog.test.tsx::says that one parcel may have moved when no answer came"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: shipping-app.without-shipment-edit

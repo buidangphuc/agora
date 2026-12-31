@@ -54,7 +54,12 @@ export interface MoveResultRow {
   refusal: number | null;
 }
 
-export type MoveProblem = "forbidden" | "invalid" | "unavailable" | "partial";
+export type MoveProblem = 
+  | "forbidden"
+  | "invalid"
+  | "unavailable"
+  | "uncertain"
+  | "partial";
 
 export type MoveOutcome =
   | { ok: true; results: MoveResultRow[] }

@@ -12,4 +12,4 @@
 
 ## 3. Verification
 
-- [ ] 3.1 `parts.py repo` with the wiring in place
+- [x] 3.1 `parts.py repo` with the wiring in place

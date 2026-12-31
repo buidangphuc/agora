@@ -26,6 +26,8 @@ const PROBLEM_TEXT: Record<MoveProblem, string> = {
   forbidden: "Không có quyền",
   invalid: "Yêu cầu không hợp lệ",
   unavailable: "Chưa chuyển được, vui lòng thử lại",
+  uncertain:
+    "Kiện có thể đã được chuyển. Bấm thử lại để gửi lại đúng yêu cầu này.",
   partial:
     "Một số kiện có thể đã được chuyển. Hãy kiểm tra lại trước khi thử lại.",
 };
@@ -81,7 +83,7 @@ export function MoveDialog({
     const ran = await run(() =>
       many ? moveParcelsAction(moves) : moveParcelAction(moves[0]),
     );
-    if (!ran.ok) setProblem(many ? "partial" : "unavailable");
+    if (!ran.ok) setProblem(many ? "partial" : "uncertain");
     else if (ran.value.ok) setResults(ran.value.results);
     else setProblem(ran.value.problem);
   }

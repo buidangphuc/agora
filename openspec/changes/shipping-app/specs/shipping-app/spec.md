@@ -104,8 +104,8 @@ The app SHALL offer only `allowed_moves`, SHALL ask before every move, SHALL sen
 
 #### Scenario: Shipping app: A failed bulk move
 - **WHEN** the whole bulk call fails
-- **THEN** the screen says that some parcels may have moved, also when the call ran out of time, or only to try again when the service is down
-- **VERIFIED BY**: `apps/shipping/src/features/parcels/actions.test.ts` `says that some may have moved when the whole call fails`, `apps/shipping/src/features/parcels/actions.test.ts` `says that the service is down without claiming more`, `apps/shipping/src/features/parcels/actions.test.ts` `says that some may have moved when the call runs out of time`, `apps/shipping/src/features/parcels/MoveDialog.test.tsx` `says that some parcels may have moved`
+- **THEN** the screen says that one or some parcels may have moved, also when the call ran out of time, or only to try again when the service is down
+- **VERIFIED BY**: `apps/shipping/src/features/parcels/actions.test.ts` `says that some may have moved when the whole call fails`, `apps/shipping/src/features/parcels/actions.test.ts` `says that the service is down without claiming more`, `apps/shipping/src/features/parcels/actions.test.ts` `says that some may have moved when the call runs out of time`, `apps/shipping/src/features/parcels/MoveDialog.test.tsx` `says that some parcels may have moved`, `apps/shipping/src/features/parcels/actions.test.ts` `says that one parcel may have moved when the call runs out of time`, `apps/shipping/src/features/parcels/MoveDialog.test.tsx` `says that one parcel may have moved when no answer came`
 
 #### Scenario: Shipping app: Without shipment edit
 - **WHEN** a member of staff has only shipment.view
