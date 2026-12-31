@@ -31,6 +31,7 @@ const row = (over: Partial<ProviderRefundRow> = {}): ProviderRefundRow => ({
   lastErrorCode: "REFUSED",
   paidByHand: false,
   note: "",
+  bankReference: "",
   createdAt: "2026-12-01T17:30:00.000Z",
   ...over,
 });
@@ -108,14 +109,55 @@ describe("RefundsView", () => {
     });
     show([row()]);
     await press("Đã trả thủ công");
+    fireEvent.change(screen.getByLabelText("Mã giao dịch ngân hàng"), {
+      target: { value: "FT1" },
+    });
     await press("Xác nhận đã trả tiền");
     expect(refundPaidByHandAction).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText("Ghi chú"), {
       target: { value: "CK 123" },
     });
     await press("Xác nhận đã trả tiền");
-    expect(refundPaidByHandAction).toHaveBeenCalledWith("r1", "CK 123");
+    expect(refundPaidByHandAction).toHaveBeenCalledWith("r1", "CK 123", "FT1");
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("asks for the bank reference of a refund paid by hand", async () => {
+    vi.mocked(refundPaidByHandAction).mockResolvedValue({
+      ok: true,
+      message: "Đã ghi",
+    });
+    const { baseElement } = show([row()]);
+    await press("Đã trả thủ công");
+    fireEvent.change(screen.getByLabelText("Ghi chú"), {
+      target: { value: "CK 123" },
+    });
+    await press("Xác nhận đã trả tiền");
+    expect(refundPaidByHandAction).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Mã giao dịch ngân hàng")).toBeInvalid();
+    expect(await violations(baseElement)).toEqual([]);
+    fireEvent.change(screen.getByLabelText("Mã giao dịch ngân hàng"), {
+      target: { value: "FT123" },
+    });
+    await press("Xác nhận đã trả tiền");
+    expect(refundPaidByHandAction).toHaveBeenCalledWith(
+      "r1",
+      "CK 123",
+      "FT123",
+    );
+  });
+
+  it("lists the bank reference of a refund paid by hand", () => {
+    show([
+      row({
+        status: ProviderRefundStatus.SUCCEEDED,
+        paidByHand: true,
+        bankReference: "FT123",
+      }),
+    ]);
+    expect(screen.getAllByRole("row")[1]).toHaveTextContent(
+      "Mã giao dịch ngân hàng: FT123",
+    );
   });
 
   it("keeps the dialog open with the error when nothing changed", async () => {
@@ -127,6 +169,9 @@ describe("RefundsView", () => {
     await press("Đã trả thủ công");
     fireEvent.change(screen.getByLabelText("Ghi chú"), {
       target: { value: "CK 123" },
+    });
+    fireEvent.change(screen.getByLabelText("Mã giao dịch ngân hàng"), {
+      target: { value: "FT1" },
     });
     await press("Xác nhận đã trả tiền");
     expect(screen.getByRole("dialog")).toHaveTextContent("Gián đoạn");

@@ -65,6 +65,7 @@ describe("listProviderRefunds", () => {
             lastErrorCode: "REFUSED",
             paidByHand: false,
             note: "",
+            bankReference: "FT1",
             createdAt: Timestamp.fromDate(new Date("2026-12-01T17:30:00Z")),
           },
         ],
@@ -73,7 +74,14 @@ describe("listProviderRefunds", () => {
     });
     expect(await listProviderRefunds("failed", "")).toMatchObject({
       nextCursor: "c1",
-      rows: [{ id: "r1", amount: 5000, createdAt: "2026-12-01T17:30:00.000Z" }],
+      rows: [
+        {
+          id: "r1",
+          amount: 5000,
+          createdAt: "2026-12-01T17:30:00.000Z",
+          bankReference: "FT1",
+        },
+      ],
     });
   });
 
@@ -97,13 +105,14 @@ describe("resolveProviderRefund", () => {
     const payment = stub({
       resolveProviderRefund: vi.fn().mockResolvedValue({}),
     });
-    expect(await resolveProviderRefund("r1", "PAID_BY_HAND", "CK 1")).toBe(
-      "ok",
-    );
+    expect(
+      await resolveProviderRefund("r1", "PAID_BY_HAND", "CK 1", "FT1"),
+    ).toBe("ok");
     expect(payment.resolveProviderRefund.mock.calls[0][0]).toEqual({
       id: "r1",
       resolution: ProviderRefundResolution.PAID_BY_HAND,
       note: "CK 1",
+      bankReference: "FT1",
     });
   });
 
