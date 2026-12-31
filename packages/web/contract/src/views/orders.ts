@@ -241,6 +241,8 @@ export function getReturnStatusText(s: ReturnStatus): string {
       return "Đã từ chối";
     case ReturnStatus.REFUND_DECIDED:
       return "Đã chấp nhận hoàn tiền";
+    case ReturnStatus.CLOSED:
+      return "Đã đóng";
     default:
       return "Chưa xác định";
   }

@@ -101,9 +101,7 @@ describe("noticeText", () => {
   it("names the shipping brand and the reason of a failed delivery", () => {
     expect(
       noticeText(notice("ORDER_SHIPPED_BUYER", { trackingCode: "CC1" })).body,
-    ).toBe(
-      "Đơn hàng của bạn đã được giao cho Chuồn Chuồn. Mã vận đơn: CC1.",
-    );
+    ).toBe("Đơn hàng của bạn đã được giao cho Chuồn Chuồn. Mã vận đơn: CC1.");
     const failed = (parcelReason: string) =>
       noticeText(
         notice("PARCEL_DELIVERY_FAILED_BUYER", {
@@ -118,10 +116,7 @@ describe("noticeText", () => {
   });
 
   it.each([
-    [
-      { amount: "50000", xu: "2000" },
-      " Bạn được hoàn ₫50.000 và 2.000 xu.",
-    ],
+    [{ amount: "50000", xu: "2000" }, " Bạn được hoàn ₫50.000 và 2.000 xu."],
     [{ amount: "50000", xu: "0" }, " Bạn được hoàn ₫50.000."],
     [{ xu: "2000" }, " Bạn được hoàn 2.000 xu."],
     [{ amount: "0" }, ""],

@@ -1462,6 +1462,63 @@ features:
         - "apps/buyer/src/lib/gateway/notification.contract.test.ts::notices map to plain codes and parameters"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: account.typed-values-a-parcel-notice-names-the-brand-and-the-reason
+    title: "Typed values: A parcel notice names the brand and the reason"
+    persona: buyer
+    priority: P2
+    summary: "Typed values: A parcel notice names the brand and the reason (change parcel-order-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the app writes the notice of a handed over order and of a failed delivery"
+      - "Then it names the brand, the tracking code and the reason in words"
+    tags: [typed-values, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/notifications.test.ts::names the shipping brand and the reason of a failed delivery"
+    notes: "parcel-order-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: account.typed-values-the-money-sentence-stands-only-with-money-or-xu
+    title: "Typed values: The money sentence stands only with money or xu"
+    persona: buyer
+    priority: P2
+    summary: "Typed values: The money sentence stands only with money or xu (change parcel-order-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the app writes the notice to a buyer whose order ended"
+      - "Then the body names what goes back only when there is money or xu"
+    tags: [typed-values, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/notifications.test.ts::adds the money that goes back for %o"
+    notes: "parcel-order-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: account.typed-values-the-seller-reads-what-happens-to-the-stock
+    title: "Typed values: The seller reads what happens to the stock"
+    persona: buyer
+    priority: P2
+    summary: "Typed values: The seller reads what happens to the stock (change parcel-order-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the app writes the notice to the seller of a lost parcel"
+      - "Then the body says that the stock is not added back and names no money"
+    tags: [typed-values, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/notifications.test.ts::tells the seller what happens to the stock and no money"
+    notes: "parcel-order-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
   - id: account.typed-values.a-notice-the-app-cannot-write-shows-no-placeholder
     title: "Typed values: A notice the app cannot write shows no placeholder"
     persona: buyer

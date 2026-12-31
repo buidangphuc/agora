@@ -4,6 +4,8 @@ package platform.notification.v1;
 
 import "google/protobuf/timestamp.proto";
 import "platform/listing/v1/listing.proto";
+import "platform/logistics/v1/logistics.proto";
+import "platform/order/v1/order.proto";
 
 service NotificationService {
   rpc ListNotifications(ListNotificationsRequest) returns (ListNotificationsResponse);
@@ -44,7 +46,7 @@ enum NotificationCode {
   NOTIFICATION_CODE_ORDER_PAYMENT_DUE_BUYER = 2;
   // order_id, deadline (ship by).
   NOTIFICATION_CODE_ORDER_SHIP_OVERDUE_SELLER = 3;
-  // order_id, carrier_name, tracking_code.
+  // order_id, tracking_code.
   NOTIFICATION_CODE_ORDER_SHIPPED_BUYER = 4;
   // order_id.
   NOTIFICATION_CODE_ORDER_CANCELLED_PAYMENT_EXPIRED_BUYER = 5;
@@ -81,6 +83,20 @@ enum NotificationCode {
   NOTIFICATION_CODE_CHAT_MESSAGE_RECIPIENT = 20;
   // xu.
   NOTIFICATION_CODE_REFERRAL_REWARD_RELEASED_REFERRER = 21;
+  // order_id, tracking_code.
+  NOTIFICATION_CODE_PARCEL_OUT_FOR_DELIVERY_BUYER = 22;
+  // order_id, tracking_code.
+  NOTIFICATION_CODE_PARCEL_DELIVERED_BUYER = 23;
+  // order_id, tracking_code, parcel_reason.
+  NOTIFICATION_CODE_PARCEL_DELIVERY_FAILED_BUYER = 24;
+  // order_id, tracking_code.
+  NOTIFICATION_CODE_PARCEL_RETURNING_BUYER = 25;
+  // order_id, tracking_code.
+  NOTIFICATION_CODE_PARCEL_RETURNING_SELLER = 26;
+  // order_id, cancel_reason; amount (money part, without xu), xu and currency only for what goes back to the buyer.
+  NOTIFICATION_CODE_ORDER_ENDED_BY_DELIVERY_BUYER = 27;
+  // order_id, cancel_reason.
+  NOTIFICATION_CODE_ORDER_ENDED_BY_DELIVERY_SELLER = 28;
   // Numbers from 100 on are free for the notices of the money flows.
 }
 
@@ -92,7 +108,7 @@ message NotificationParams {
   optional string listing_title = 3;
   optional string sender_name = 4;
   optional string tracking_code = 5;
-  // The carrier as the seller typed it.
+  // Not filled any more.
   optional string carrier_name = 6;
   // Integer VND; the comment of the code says whether it counts xu.
   optional int64 amount = 7;
@@ -106,6 +122,8 @@ message NotificationParams {
   optional string message_excerpt = 14;
   // The account of the sender is erased.
   optional bool sender_erased = 15;
+  optional platform.logistics.v1.ParcelReason parcel_reason = 16;
+  optional platform.order.v1.CancelReason cancel_reason = 17;
 }
 
 message Notification {

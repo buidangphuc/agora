@@ -248,6 +248,14 @@ export const vi: Labels = {
     NO_DATA: "Không có số liệu",
   },
   notificationTitle: {
+    ORDER_SHIPPED_BUYER: "Đơn hàng đã được gửi",
+    PARCEL_OUT_FOR_DELIVERY_BUYER: "Đơn hàng đang được giao",
+    PARCEL_DELIVERED_BUYER: "Đã giao hàng",
+    PARCEL_DELIVERY_FAILED_BUYER: "Giao hàng không thành công",
+    PARCEL_RETURNING_BUYER: "Kiện hàng đang quay về shop",
+    PARCEL_RETURNING_SELLER: "Kiện hàng đang hoàn về bạn",
+    ORDER_ENDED_BY_DELIVERY_BUYER: "Đơn hàng đã bị hủy do không giao được",
+    ORDER_ENDED_BY_DELIVERY_SELLER: "Đơn hàng đã kết thúc do không giao được",
     UNSPECIFIED: "Thông báo",
     LISTING_PRICE_DROPPED_SUBSCRIBER: "Giảm giá!",
     LISTING_BACK_IN_STOCK_SUBSCRIBER: "Đã có hàng trở lại!",
@@ -259,6 +267,20 @@ export const vi: Labels = {
     REFERRAL_REWARD_RELEASED_REFERRER: "Bạn đã nhận thưởng giới thiệu",
   },
   notificationBody: {
+    ORDER_SHIPPED_BUYER:
+      "Đơn hàng của bạn đã được giao cho {brand}. Mã vận đơn: {trackingCode}.",
+    PARCEL_OUT_FOR_DELIVERY_BUYER:
+      "Kiện {trackingCode} đang trên đường đến bạn.",
+    PARCEL_DELIVERED_BUYER:
+      "Kiện {trackingCode} đã được giao. Hãy kiểm tra và xác nhận đã nhận hàng.",
+    PARCEL_DELIVERY_FAILED_BUYER:
+      "Kiện {trackingCode} chưa giao được: {parcelReason}.",
+    PARCEL_RETURNING_BUYER:
+      "Kiện {trackingCode} không giao được và đang được hoàn về shop.",
+    PARCEL_RETURNING_SELLER:
+      "Kiện {trackingCode} không giao được và đang trên đường về shop của bạn.",
+    ORDER_ENDED_BY_DELIVERY_BUYER: "{cancelReason}",
+    ORDER_ENDED_BY_DELIVERY_SELLER: "{cancelReason}",
     UNSPECIFIED: "Nội dung này chưa hiển thị được.",
     LISTING_PRICE_DROPPED_SUBSCRIBER:
       "Sản phẩm bạn theo dõi đã giảm giá còn {amount} (trước đó {previousAmount}).",
@@ -274,6 +296,23 @@ export const vi: Labels = {
     CHAT_MESSAGE_RECIPIENT: "{messageExcerpt}",
     REFERRAL_REWARD_RELEASED_REFERRER:
       "Bạn được cộng {xu} vì bạn bè đã hoàn tất đơn hàng đầu tiên.",
+  },
+  deliveryEndBuyer: {
+    PARCEL_RETURNED: "Không giao được kiện hàng nên đơn đã bị hủy.",
+    PARCEL_LOST: "Kiện hàng bị thất lạc nên đơn đã bị hủy.",
+    PARCEL_DAMAGED: "Kiện hàng bị hư hỏng nên đơn đã bị hủy.",
+    PICKUP_FAILED: "Không lấy được hàng từ shop nên đơn đã bị hủy.",
+  },
+  deliveryEndSeller: {
+    PARCEL_RETURNED: "Kiện hàng đã hoàn về shop. Tồn kho được cộng lại.",
+    PARCEL_LOST: "Kiện hàng bị thất lạc. Tồn kho không được cộng lại.",
+    PARCEL_DAMAGED: "Kiện hàng bị hư hỏng. Tồn kho không được cộng lại.",
+    PICKUP_FAILED: "Không lấy được hàng. Tồn kho được cộng lại.",
+  },
+  noticeMoney: {
+    MONEY: "Bạn được hoàn {amount}.",
+    XU: "Bạn được hoàn {xu}.",
+    MONEY_AND_XU: "Bạn được hoàn {amount} và {xu}.",
   },
   chatNotice: {
     UNNAMED: "Tin nhắn mới",

@@ -61,7 +61,6 @@ export type MoneyNoticeCode =
   | "ORDER_PLACED_SELLER"
   | "ORDER_PAYMENT_DUE_BUYER"
   | "ORDER_SHIP_OVERDUE_SELLER"
-  | "ORDER_SHIPPED_BUYER"
   | "ORDER_CANCELLED_PAYMENT_EXPIRED_BUYER"
   | "ORDER_CANCELLED_SELLER_UNAVAILABLE_BUYER"
   | "ORDER_COMPLETED_BUYER"
@@ -73,6 +72,12 @@ export type MoneyNoticeCode =
   | "RETURN_SETTLED_OUTSIDE_BUYER";
 
 type NoticeCode = Exclude<keyof typeof NotificationCode, MoneyNoticeCode>;
+
+type DeliveryEnd =
+  | "PARCEL_RETURNED"
+  | "PARCEL_LOST"
+  | "PARCEL_DAMAGED"
+  | "PICKUP_FAILED";
 
 export interface Labels {
   kycDocumentType: Record<keyof typeof KycDocumentType, string>;
@@ -111,6 +116,9 @@ export interface Labels {
   notificationTitle: Record<NoticeCode, string>;
   notificationBody: Record<NoticeCode, string>;
   chatNotice: Record<"UNNAMED" | "ERASED", string>;
+  deliveryEndBuyer: Record<DeliveryEnd, string>;
+  deliveryEndSeller: Record<DeliveryEnd, string>;
+  noticeMoney: Record<"MONEY" | "XU" | "MONEY_AND_XU", string>;
   quickReply: Record<keyof typeof QuickReply, string>;
   planAnalytics: Record<keyof typeof PlanAnalytics, string>;
   planBenefit: Record<

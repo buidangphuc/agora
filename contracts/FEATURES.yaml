@@ -4442,7 +4442,7 @@ features:
     services: [contracts]
     acceptance:
       - "When buf breaking and the descriptor test read ReturnStatus and OrderReturn"
-      - "Then no earlier name, number or type changes and RETURN_STATUS_REFUND_DECIDED is 6"
+      - "Then no earlier name, number or type changes, RETURN_STATUS_REFUND_DECIDED is 6 and RETURN_STATUS_CLOSED is 7"
     tags: [undo-contract, unit]
     status: not-testable
     tests:
@@ -15771,6 +15771,63 @@ features:
       unit:
         - "contracts/logistics_contract_test.go::TestOrderCarriesWhatTheParcelNeeds"
     notes: "logistics-contract: no user journey; verified by the named test."
+
+  - id: contracts.logistics-contract-the-notices-of-a-parcel-have-fixed-numbers
+    title: "Logistics contract: The notices of a parcel have fixed numbers"
+    persona: buyer
+    priority: P2
+    summary: "Logistics contract: The notices of a parcel have fixed numbers (change parcel-order-contract)"
+    entry_route: /
+    services: [contracts]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the descriptor test reads NotificationCode"
+      - "Then the numbers 22 to 28 hold the notices of a parcel"
+    tags: [logistics-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/logistics_contract_test.go::TestParcelNoticesHaveFixedNumbers"
+    notes: "parcel-order-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: contracts.logistics-contract-the-reasons-of-a-notice-are-enums
+    title: "Logistics contract: The reasons of a notice are enums"
+    persona: buyer
+    priority: P2
+    summary: "Logistics contract: The reasons of a notice are enums (change parcel-order-contract)"
+    entry_route: /
+    services: [contracts]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the descriptor test reads NotificationParams"
+      - "Then parcel_reason is 16 and cancel_reason is 17, both optional enums"
+    tags: [logistics-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/texts_as_codes_contract_test.go::TestTextsLeaveTheServicesAsFields"
+    notes: "parcel-order-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: contracts.logistics-contract-a-stored-notice-keeps-the-reasons
+    title: "Logistics contract: A stored notice keeps the reasons"
+    persona: buyer
+    priority: P2
+    summary: "Logistics contract: A stored notice keeps the reasons (change parcel-order-contract)"
+    entry_route: /
+    services: [notification]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When notification stores a notice with every parameter"
+      - "Then the parcel reason and the cancel reason are read back unchanged"
+    tags: [logistics-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/store/notice_code_pg_test.go::TestANoticeKeepsItsCodeAndEveryParameter"
+    notes: "parcel-order-contract: VERIFIED BY the tests above; no e2e scenario yet."
 
   - id: contracts.logistics-contract-the-shipping-permissions-are-in-the-catalogue
     title: "Logistics contract: The shipping permissions are in the catalogue"

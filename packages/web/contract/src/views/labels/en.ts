@@ -249,6 +249,14 @@ export const en: Labels = {
     NO_DATA: "No numbers",
   },
   notificationTitle: {
+    ORDER_SHIPPED_BUYER: "Your order is on its way",
+    PARCEL_OUT_FOR_DELIVERY_BUYER: "Your order is out for delivery",
+    PARCEL_DELIVERED_BUYER: "Delivered",
+    PARCEL_DELIVERY_FAILED_BUYER: "Delivery failed",
+    PARCEL_RETURNING_BUYER: "Your parcel is going back to the shop",
+    PARCEL_RETURNING_SELLER: "A parcel is coming back to you",
+    ORDER_ENDED_BY_DELIVERY_BUYER: "Order cancelled, it could not be delivered",
+    ORDER_ENDED_BY_DELIVERY_SELLER: "Order closed, it could not be delivered",
     UNSPECIFIED: "Notification",
     LISTING_PRICE_DROPPED_SUBSCRIBER: "Price drop!",
     LISTING_BACK_IN_STOCK_SUBSCRIBER: "Back in stock!",
@@ -260,6 +268,20 @@ export const en: Labels = {
     REFERRAL_REWARD_RELEASED_REFERRER: "You received a referral reward",
   },
   notificationBody: {
+    ORDER_SHIPPED_BUYER:
+      "Your order was handed to {brand}. Tracking code: {trackingCode}.",
+    PARCEL_OUT_FOR_DELIVERY_BUYER:
+      "Parcel {trackingCode} is on its way to you.",
+    PARCEL_DELIVERED_BUYER:
+      "Parcel {trackingCode} was delivered. Check it and confirm that you received it.",
+    PARCEL_DELIVERY_FAILED_BUYER:
+      "Parcel {trackingCode} could not be delivered: {parcelReason}.",
+    PARCEL_RETURNING_BUYER:
+      "Parcel {trackingCode} could not be delivered and is going back to the shop.",
+    PARCEL_RETURNING_SELLER:
+      "Parcel {trackingCode} could not be delivered and is on its way back to your shop.",
+    ORDER_ENDED_BY_DELIVERY_BUYER: "{cancelReason}",
+    ORDER_ENDED_BY_DELIVERY_SELLER: "{cancelReason}",
     UNSPECIFIED: "This notice cannot be shown here.",
     LISTING_PRICE_DROPPED_SUBSCRIBER:
       "A product you follow now costs {amount} (before: {previousAmount}).",
@@ -275,6 +297,26 @@ export const en: Labels = {
     CHAT_MESSAGE_RECIPIENT: "{messageExcerpt}",
     REFERRAL_REWARD_RELEASED_REFERRER:
       "You got {xu} because a friend completed a first order.",
+  },
+  deliveryEndBuyer: {
+    PARCEL_RETURNED:
+      "The parcel could not be delivered, so the order was cancelled.",
+    PARCEL_LOST: "The parcel was lost, so the order was cancelled.",
+    PARCEL_DAMAGED: "The parcel was damaged, so the order was cancelled.",
+    PICKUP_FAILED:
+      "The goods could not be picked up from the shop, so the order was cancelled.",
+  },
+  deliveryEndSeller: {
+    PARCEL_RETURNED:
+      "The parcel is back at your shop. The stock was added back.",
+    PARCEL_LOST: "The parcel was lost. The stock was not added back.",
+    PARCEL_DAMAGED: "The parcel was damaged. The stock was not added back.",
+    PICKUP_FAILED: "The goods were not picked up. The stock was added back.",
+  },
+  noticeMoney: {
+    MONEY: "You get back {amount}.",
+    XU: "You get back {xu}.",
+    MONEY_AND_XU: "You get back {amount} and {xu}.",
   },
   chatNotice: {
     UNNAMED: "New message",
