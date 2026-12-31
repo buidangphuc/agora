@@ -217,6 +217,11 @@ type orderRig struct {
 	ships  *fake.InMemoryShipmentRepository
 }
 
+func sendable(o store.Order) store.Order {
+	o.ShopID, o.ShipFromProvince, o.ShippingAddress.Province = "shop_"+o.SellerID, 1, 2
+	return o
+}
+
 func newOrderRig(t *testing.T, w *fakeAudit) orderRig {
 	t.Helper()
 	ships := fake.NewInMemoryShipmentRepository()
@@ -225,7 +230,7 @@ func newOrderRig(t *testing.T, w *fakeAudit) orderRig {
 		{ID: "ord_p", BuyerID: "buyer_1", SellerID: "sa", Status: store.OrderStatusPaid},
 		{ID: "ord_pending", BuyerID: "buyer_1", SellerID: "sa", Status: store.OrderStatusCancelled},
 	} {
-		if _, err := orders.CreateOrder(context.Background(), o); err != nil {
+		if _, err := orders.CreateOrder(context.Background(), sendable(o)); err != nil {
 			t.Fatal(err)
 		}
 	}
