@@ -24,6 +24,7 @@ var orderPermissions = []string{
 	staffperm.OrderView, staffperm.OrderEdit, staffperm.OrderForceCancel,
 	staffperm.ReturnView, staffperm.ReturnDecide,
 	staffperm.CodFlagView, staffperm.CodFlagDecide,
+	staffperm.PaymentRefund,
 }
 
 var rigSeq atomic.Int64
@@ -122,6 +123,10 @@ var staffCalls = []staffCall{
 		_, err := r.h.ForceFailSaga(ctx, &orderv1.ForceFailSagaRequest{OrderId: "ord_open"})
 		return err
 	}},
+	{"CreateGoodwillRefund", staffperm.PaymentRefund, func(ctx context.Context, r staffRig) error {
+		_, err := r.h.CreateGoodwillRefund(ctx, &orderv1.CreateGoodwillRefundRequest{OrderId: "ord_done", RefundId: "a", GoodsAmount: 1000, Note: "n"})
+		return err
+	}},
 	{"GetReturnRequest", staffperm.ReturnView, func(ctx context.Context, r staffRig) error {
 		_, err := r.h.GetReturnRequest(ctx, &orderv1.GetReturnRequestRequest{Id: "ret_1"})
 		return err
@@ -197,7 +202,7 @@ func TestTheOwnersOfAnOrderNeedNoPermission(t *testing.T) {
 	outbox := newPGOutbox(t.Context(), t)
 	allowed := map[string][]string{
 		"buyer_1":  {"GetOrder", "GetShipmentTracking", "GetSagaState", "GetReturnRequest", "ListOrderReturns"},
-		"seller_1": {"GetOrder", "GetShipmentTracking", "UpdateOrderStatus", "CreateShipment", "GetReturnRequest", "ListOrderReturns", "DecideReturn"},
+		"seller_1": {"GetOrder", "GetShipmentTracking", "UpdateOrderStatus", "CreateShipment", "GetReturnRequest", "ListOrderReturns", "DecideReturn", "CreateGoodwillRefund"},
 	}
 	for user, names := range allowed {
 		for _, rc := range staffCalls {
@@ -247,6 +252,18 @@ func TestEveryStaffChangeIsAuditedFirst(t *testing.T) {
 			func(r staffRig) string { return orderStatus(r, "ord_paid") },
 			func(staffRig) auditCall {
 				return auditCall{"member_1", "order.admin_status_update", "order", "ord_paid", map[string]string{"seller_id": "seller_1", "to_status": "ORDER_STATUS_SHIPPED"}}
+			},
+		},
+		"CreateGoodwillRefund": {
+			func(r staffRig) string {
+				o, err := r.orders.GetOrder(context.Background(), "ord_done")
+				if err != nil {
+					t.Fatal(err)
+				}
+				return fmt.Sprint(o.UndoneGoods)
+			},
+			func(staffRig) auditCall {
+				return auditCall{"member_1", "order.goodwill_refund", "order", "ord_done", map[string]string{"refund_id": "a", "goods_amount": "1000", "shipping_amount": "0", "borne_by": "UNDO_BEARER_SELLER"}}
 			},
 		},
 		"CreateShipment": {
