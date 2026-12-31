@@ -6,9 +6,9 @@
 
 ## 2. Buyer app (lane B)
 
-- [ ] 2.1 Red: tracking answers, timeline states, receipt and return after delivery, order steps, badge, notice parameters
-- [ ] 2.2 `getTracking`, timeline, steps, cancel note, badge, notice parameters, footer carrier
-- [ ] 2.3 Deltas of `ui-orders` and `order-lifecycle-ui`, README, `FEATURES.yaml` (with the entries of lane W)
+- [x] 2.1 Red: tracking answers, timeline states, receipt and return after delivery, order steps, badge, notice parameters
+- [x] 2.2 `getTracking`, timeline, steps, cancel note, badge, notice parameters, footer carrier
+- [x] 2.3 Deltas of `ui-orders` and `order-lifecycle-ui`, README, `FEATURES.yaml` (with the entries of lane W)
 
 ## 3. Seller app (lane S)
 

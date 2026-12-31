@@ -6422,15 +6422,155 @@ features:
     priority: P2
     summary: "Shipment checkpoints are listed newest first"
     entry_route: /account/orders
-    services: [buyer, gateway, order]
+    services: [buyer]
     preconditions:
       login: buyer
     acceptance:
-      - "When an order has a shipment with several checkpoints"
-      - "Then one `timeline-checkpoint` item per checkpoint is shown, the newest first and marked current, with carrier and tracking code in the header"
+      - "When an order has a parcel with several moves"
+      - "Then one `timeline-checkpoint` item per move is shown, newest first and marked current, with the brand, code and state in the header"
     tags: [buyer]
     status: not-testable
-    notes: "Verified by the Vitest test apps/buyer/src/features/order/OrderTimeline.test.tsx › OrderTimeline › lists checkpoints newest first and marks the newest as current (two checkpoints). NOT E2E-TESTABLE: CreateShipment yields exactly one checkpoint and no RPC adds more, so three checkpoints cannot be seeded through the edge."
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/OrderTimeline.test.tsx::lists the moves of the parcel newest first"
+        - "apps/buyer/src/features/order/OrderTimeline.test.tsx::shows the carrier, the code and the state of the parcel"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uior.an-awaited-parcel-is-said-to-be-awaited
+    title: "An awaited parcel is said to be awaited"
+    persona: buyer
+    priority: P2
+    summary: "An awaited parcel is said to be awaited"
+    entry_route: /account/orders
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a shipped order without delivery has no parcel yet"
+      - "Then the card says that the parcel is awaited"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/OrderTimeline.test.tsx::says that the parcel is awaited"
+        - "apps/buyer/src/features/order/OrderTimeline.test.tsx::awaits a parcel only on an undelivered shipped order"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uior.a-journey-that-did-not-load-keeps-the-order-steps
+    title: "A journey that did not load keeps the order steps"
+    persona: buyer
+    priority: P2
+    summary: "A journey that did not load keeps the order steps"
+    entry_route: /account/orders
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When the parcel cannot be read"
+      - "Then a warning shows above the saga steps"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/OrderTimeline.test.tsx::says that the journey did not load and keeps the order steps"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uior.no-parcel-is-asked-before-the-hand-over
+    title: "No parcel is asked before the hand-over"
+    persona: buyer
+    priority: P2
+    summary: "No parcel is asked before the hand-over"
+    entry_route: /account/orders
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When the order has no tracking number"
+      - "Then no parcel is asked for and the saga steps show"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/OrderTimeline.test.tsx::asks for no parcel before the hand-over"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uior.a-missing-parcel-and-an-outage-read-differently
+    title: "A missing parcel and an outage read differently"
+    persona: buyer
+    priority: P2
+    summary: "A missing parcel and an outage read differently"
+    entry_route: /account/orders
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When the tracking answer is missing or fails"
+      - "Then a missing parcel is awaited and a failure is an outage"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/lib/gateway/orders-tracking.test.ts::tells a missing parcel from an outage"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uior.a-delivered-order-reads-da-giao
+    title: "A delivered order reads Đã giao"
+    persona: buyer
+    priority: P2
+    summary: "A delivered order reads Đã giao"
+    entry_route: /account/orders
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a shipped order has a delivery time"
+      - "Then its badge reads \"Đã giao\" on the list and the detail"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/OrderList.test.tsx::the badge reads Đã giao after delivery"
+        - "apps/buyer/src/features/order/OrderDetailView.test.tsx::the badge reads Đã giao after delivery"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uior.the-order-steps-follow-payment-and-delivery
+    title: "The order steps follow payment and delivery"
+    persona: buyer
+    priority: P2
+    summary: "The order steps follow payment and delivery"
+    entry_route: /account/orders
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a cash order is on the road or an order is delivered"
+      - "Then payment is not shown before it happened and delivery is shown before completion"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/OrderDetailView.test.tsx::a cash order on the road is not paid"
+        - "apps/buyer/src/features/order/OrderDetailView.test.tsx::a delivered order is delivered before it is completed"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uior.a-lost-parcel-does-not-say-that-stock-went-back
+    title: "A lost parcel does not say that stock went back"
+    persona: buyer
+    priority: P2
+    summary: "A lost parcel does not say that stock went back"
+    entry_route: /account/orders
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When an order was cancelled because its parcel was lost"
+      - "Then the alert says nothing about stock"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/OrderDetailView.test.tsx::a lost parcel does not say that stock went back"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uior.a-pending-saga-step-is-distinguished-from-failure
     title: "A pending saga step is distinguished from failure"
@@ -6462,11 +6602,11 @@ features:
     preconditions:
       login: buyer
     acceptance:
-      - "When an order has neither shipment checkpoints nor saga steps"
+      - "When an order has neither a parcel nor saga steps"
       - "Then `timeline-empty` renders an `Empty` with the configured text"
     tags: [buyer]
     status: not-testable
-    notes: "Verified by the Vitest test apps/buyer/src/features/order/OrderTimeline.test.tsx › OrderTimeline › shows an empty state when there is neither shipment nor saga. NOT E2E-TESTABLE: every order created through the edge has saga steps."
+    notes: "Verified by the Vitest test apps/buyer/src/features/order/OrderTimeline.test.tsx › OrderTimeline › shows an empty state when there is neither parcel nor saga. NOT E2E-TESTABLE: every order created through the edge has saga steps."
 
   - id: uior.submitting-a-valid-return
     title: "Submitting a valid return"
@@ -6653,7 +6793,7 @@ features:
     preconditions:
       login: buyer
     acceptance:
-      - "When the detail renders before shipment and saga data arrive"
+      - "When the detail renders before parcel and saga data arrive"
       - "Then a `Skeleton` of the timeline's footprint is shown and replaced without moving the sections below it"
     tags: [buyer]
     status: automated
@@ -6929,7 +7069,7 @@ features:
       data: A buyer with a shipped order.
     api:
       seed: [order.v1.CreateOrder, order.v1.CreateShipment]
-      exercised: [order.v1.GetOrder, order.v1.GetShipmentTracking, order.v1.GetSagaState]
+      exercised: [order.v1.GetOrder, logistics.v1.GetTracking, order.v1.GetSagaState]
     ui:
       key_elements:
         stepper: "role:navigation=Progress"
@@ -11706,6 +11846,24 @@ features:
     status: not-testable
     notes: "VERIFIED BY `apps/buyer/src/features/order/OrderDetailView.test.tsx` `shipped offers receipt and return`. Not producible end to end through the browser (unit level)."
 
+  - id: frontend.olc-receipt-and-return-wait-for-delivery
+    title: "Order lifecycle: receipt and return wait for delivery"
+    persona: buyer
+    priority: P2
+    summary: "Unit-verified scenario of change parcel-in-the-apps."
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "Order lifecycle: receipt and return wait for delivery"
+    tags: [buyer, order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/OrderDetailView.test.tsx::a shipped order offers receipt and return only after delivery"
+        - "apps/buyer/src/features/order/OrderList.test.tsx::a row offers receipt only after delivery"
+        - "apps/buyer/src/features/order/domain/lifecycle.test.ts::no return and no receipt before delivery"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: frontend.olc-cancel-sends-the-reason-code-with-the-label
     title: "Order lifecycle: cancel sends the reason code with the label"
     persona: buyer
@@ -12122,6 +12280,22 @@ features:
     tags: [buyer, order, unit]
     status: not-testable
     notes: "VERIFIED BY `apps/buyer/src/features/order/actions.test.ts` `confirm after auto-complete is explained`. Not producible end to end through the browser (unit level)."
+
+  - id: frontend.olc-a-confirm-before-delivery-is-explained
+    title: "Order lifecycle: a confirm before delivery is explained"
+    persona: buyer
+    priority: P2
+    summary: "Unit-verified scenario of change parcel-in-the-apps."
+    entry_route: /
+    services: [buyer]
+    acceptance:
+      - "Order lifecycle: a confirm before delivery is explained"
+    tags: [buyer, order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/actions.test.ts::a confirm before delivery is not read as completed"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.olc-a-refused-confirm-shows-the-server-error
     title: "Order lifecycle: a refused confirm shows the server error"
@@ -17533,6 +17707,101 @@ features:
       unit:
         - "apps/buyer/src/features/search/FilterSidebar.test.tsx::reads the bounds of a price bucket and never its key"
     notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: typed.cancel-words-every-reason-has-its-text
+    title: "Cancel words: every reason has its text"
+    persona: buyer
+    priority: P2
+    summary: "Cancel words: every reason has its text (change parcel-in-the-apps)"
+    entry_route: /account/orders
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When an app asks for the text of any cancel reason"
+      - "Then both readers have a text"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/cancelReasons.test.ts::has words for every reason in %s"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: typed.cancel-words-an-unknown-reason-reads-as-unspecified
+    title: "Cancel words: an unknown reason reads as unspecified"
+    persona: buyer
+    priority: P2
+    summary: "Cancel words: an unknown reason reads as unspecified (change parcel-in-the-apps)"
+    entry_route: /account/orders
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When an app asks for the text of a reason it does not know"
+      - "Then it gets the text of the unspecified reason"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/cancelReasons.test.ts::has words for every reason in %s"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: typed.cancel-words-lost-goods-are-not-said-to-be-back-in-stock
+    title: "Cancel words: lost goods are not said to be back in stock"
+    persona: buyer
+    priority: P2
+    summary: "Cancel words: lost goods are not said to be back in stock (change parcel-in-the-apps)"
+    entry_route: /account/orders
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a parcel was lost or damaged"
+      - "Then nobody reads that the stock was added back"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/cancelReasons.test.ts::a lost or damaged parcel does not say that stock went back"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: typed.cancel-words-a-parcel-reason-reads-as-its-notice
+    title: "Cancel words: a parcel reason reads as its notice"
+    persona: buyer
+    priority: P2
+    summary: "Cancel words: a parcel reason reads as its notice (change parcel-in-the-apps)"
+    entry_route: /account/orders
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When an order was cancelled by a parcel reason"
+      - "Then each reader reads the sentence of the notice"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/cancelReasons.test.ts::a parcel reason reads as its notice in %s"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: typed.cancel-words-money-is-named-only-when-the-order-had-it
+    title: "Cancel words: money is named only when the order had it"
+    persona: buyer
+    priority: P2
+    summary: "Cancel words: money is named only when the order had it (change parcel-in-the-apps)"
+    entry_route: /account/orders
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a parcel reason cancels orders paid and unpaid, with and without xu"
+      - "Then the note names only what the order had"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/cancelReasons.test.ts::names money only when the order was paid or used xu"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.typed-saga-steps-in-vietnamese
     title: "Typed values: The order timeline names every step"
