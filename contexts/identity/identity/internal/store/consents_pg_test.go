@@ -15,8 +15,8 @@ package store_test
 //   - the initial migration creates table consents(id, user_id, purpose, granted, version, source, recorded_at)
 
 import (
-	"errors"
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
