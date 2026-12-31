@@ -3139,7 +3139,7 @@ features:
     - listing
     - engagement
     acceptance:
-    - When an admin closes an open report as "Bác bỏ" with a note
+    - When an admin closes an open report as "Đã bác bỏ" with a note
     - Then the report moves from "Đang mở" to "Đã bác bỏ" and the listing stays visible to an anonymous visitor
     tags:
     - admin
@@ -5215,7 +5215,7 @@ features:
       exercised: [verification.v1.ListKycSubmissions, verification.v1.GetKycDocumentUrl, verification.v1.ReviewKyc]
     acceptance:
       - "When a member with `kyc.view` opens `/admin/kyc?status=REJECTED` while one submission was rejected with reason code `document_unreadable`"
-      - "Then the row shows status \"Đã từ chối\", the reason code and no \"Duyệt\" or \"Từ chối\" buttons"
+      - "Then the row shows status \"Bị từ chối\", the reason code and no \"Duyệt\" or \"Từ chối\" buttons"
     tags: [admin, kyc_queue]
     status: not-testable
     tests:

@@ -18,6 +18,8 @@
 - `typed-app-values`
 - `seller-marketing-hub`
 - `seller-listing-status-ui`
+- `admin-kyc-queue-ui`
+- `admin-moderation-ui`
 
 ## Impact
 
